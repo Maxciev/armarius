@@ -1,0 +1,102 @@
+{
+  "nav": {
+    "main": "Головна навігація",
+    "library": "Бібліотека",
+    "series": "Серії",
+    "authors": "Автори",
+    "toSort": "Упорядкувати",
+    "missing": "Відсутні книги",
+    "duplicates": "Дублікати",
+    "soon": "Незабаром"
+  },
+  "search": {
+    "label": "Пошук",
+    "placeholder": "Назва, автор, серія…"
+  },
+  "count": {
+    "books_one": "{{count, number}} книга",
+    "books_few": "{{count, number}} книги",
+    "books_many": "{{count, number}} книг",
+    "books_other": "{{count, number}} книги",
+    "authors_one": "{{count, number}} автор",
+    "authors_few": "{{count, number}} автори",
+    "authors_many": "{{count, number}} авторів",
+    "authors_other": "{{count, number}} автора",
+    "series_one": "{{count, number}} серія",
+    "series_few": "{{count, number}} серії",
+    "series_many": "{{count, number}} серій",
+    "series_other": "{{count, number}} серії"
+  },
+  "library": {
+    "title": "Бібліотека",
+    "noneOpen": "Бібліотеку не відкрито.",
+    "results_one": "{{count, number}} книга за запитом «{{query}}»",
+    "results_few": "{{count, number}} книги за запитом «{{query}}»",
+    "results_many": "{{count, number}} книг за запитом «{{query}}»",
+    "results_other": "{{count, number}} книги за запитом «{{query}}»",
+    "noMatch": "Нічого не знайдено.",
+    "sortBy": "Сортувати за",
+    "sort": {
+      "added": "Нещодавно додані",
+      "title": "Назва",
+      "author": "Автор",
+      "pubdate": "Перша публікація"
+    }
+  },
+  "empty": {
+    "title": "Почніть зі своєї бібліотеки",
+    "text": "Librarian копіює базу даних вашої бібліотеки calibre і створює мініатюри обкладинок. У саму бібліотеку він ніколи нічого не записує.",
+    "open": "Відкрити бібліотеку calibre",
+    "dialogTitle": "Виберіть папку вашої бібліотеки calibre"
+  },
+  "foot": {
+    "calibreLibrary": "Бібліотека calibre",
+    "readOn": "Прочитано {{date, datetime}}",
+    "reread": "Перечитати calibre",
+    "change": "Змінити бібліотеку",
+    "openedIn": "Відкрито за {{ms, number}} мс",
+    "language": "Мова"
+  },
+  "import": {
+    "database": "Копіювання бази даних calibre…",
+    "covers": "Мініатюри обкладинок: {{done, number}} з {{total, number}}",
+    "done_one": "{{count, number}} книгу прочитано за {{seconds, number(maximumFractionDigits: 1)}} с",
+    "done_few": "{{count, number}} книги прочитано за {{seconds, number(maximumFractionDigits: 1)}} с",
+    "done_many": "{{count, number}} книг прочитано за {{seconds, number(maximumFractionDigits: 1)}} с",
+    "done_other": "{{count, number}} книги прочитано за {{seconds, number(maximumFractionDigits: 1)}} с",
+    "coversFailed_one": "{{count, number}} обкладинка не читається",
+    "coversFailed_few": "{{count, number}} обкладинки не читаються",
+    "coversFailed_many": "{{count, number}} обкладинок не читаються",
+    "coversFailed_other": "{{count, number}} обкладинки не читаються"
+  },
+  "series": {
+    "title": "Серії",
+    "results_one": "{{count, number}} серія за запитом «{{query}}»",
+    "results_few": "{{count, number}} серії за запитом «{{query}}»",
+    "results_many": "{{count, number}} серій за запитом «{{query}}»",
+    "results_other": "{{count, number}} серії за запитом «{{query}}»",
+    "sortAria": "Сортування серій",
+    "largest": "Найбільші",
+    "name": "Назва",
+    "breadcrumb": "Навігаційний ланцюжок",
+    "owned_one": "{{count, number}} книга в бібліотеці",
+    "owned_few": "{{count, number}} книги в бібліотеці",
+    "owned_many": "{{count, number}} книг у бібліотеці",
+    "owned_other": "{{count, number}} книги в бібліотеці",
+    "filterBy": "Фільтр: {{column}}",
+    "all": "Усі · {{count, number}}",
+    "noCycle": "Поза циклом",
+    "inOrder": "Книги по порядку",
+    "byCycle": "Читати за циклами",
+    "byCycleHint": "Кожен цикл у своєму порядку. Номер — номер у серії.",
+    "laneAlt": "{{title}}, № {{index}}"
+  },
+  "errors": {
+    "notCalibreLibrary": "Ця папка не є бібліотекою calibre: файл «metadata.db» не знайдено в {{detail}}",
+    "copyFailed": "Не вдалося скопіювати базу даних calibre: {{detail}}",
+    "databaseUnreadable": "Не вдалося прочитати базу даних calibre: {{detail}}",
+    "database": "Помилка бази даних: {{detail}}",
+    "io": "Помилка файлу: {{detail}}",
+    "internal": "Непередбачена помилка: {{detail}}"
+  }
+}

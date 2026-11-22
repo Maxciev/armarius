@@ -1,0 +1,118 @@
+{
+  "nav": {
+    "main": "التنقل الرئيسي",
+    "library": "المكتبة",
+    "series": "السلاسل",
+    "authors": "المؤلفون",
+    "toSort": "للترتيب",
+    "missing": "الكتب الناقصة",
+    "duplicates": "النسخ المكررة",
+    "soon": "قريبًا"
+  },
+  "search": {
+    "label": "بحث",
+    "placeholder": "العنوان، المؤلف، السلسلة…"
+  },
+  "count": {
+    "books_zero": "لا توجد كتب",
+    "books_one": "كتاب واحد",
+    "books_two": "كتابان",
+    "books_few": "{{count, number}} كتب",
+    "books_many": "{{count, number}} كتابًا",
+    "books_other": "{{count, number}} كتاب",
+    "authors_zero": "لا يوجد مؤلفون",
+    "authors_one": "مؤلف واحد",
+    "authors_two": "مؤلفان",
+    "authors_few": "{{count, number}} مؤلفين",
+    "authors_many": "{{count, number}} مؤلفًا",
+    "authors_other": "{{count, number}} مؤلف",
+    "series_zero": "لا توجد سلاسل",
+    "series_one": "سلسلة واحدة",
+    "series_two": "سلسلتان",
+    "series_few": "{{count, number}} سلاسل",
+    "series_many": "{{count, number}} سلسلة",
+    "series_other": "{{count, number}} سلسلة"
+  },
+  "library": {
+    "title": "المكتبة",
+    "noneOpen": "لا توجد مكتبة مفتوحة.",
+    "results_zero": "لا توجد كتب لـ «{{query}}»",
+    "results_one": "كتاب واحد لـ «{{query}}»",
+    "results_two": "كتابان لـ «{{query}}»",
+    "results_few": "{{count, number}} كتب لـ «{{query}}»",
+    "results_many": "{{count, number}} كتابًا لـ «{{query}}»",
+    "results_other": "{{count, number}} كتاب لـ «{{query}}»",
+    "noMatch": "لا يوجد كتاب مطابق.",
+    "sortBy": "الترتيب حسب",
+    "sort": {
+      "added": "المضافة حديثًا",
+      "title": "العنوان",
+      "author": "المؤلف",
+      "pubdate": "أول نشر"
+    }
+  },
+  "empty": {
+    "title": "ابدأ بمكتبتك",
+    "text": "يقوم Librarian بنسخ قاعدة بيانات مكتبة calibre الخاصة بك وإنشاء صور مصغرة للأغلفة. ولا يكتب أي شيء في المكتبة نفسها أبدًا.",
+    "open": "فتح مكتبة calibre",
+    "dialogTitle": "اختر مجلد مكتبة calibre الخاصة بك"
+  },
+  "foot": {
+    "calibreLibrary": "مكتبة calibre",
+    "readOn": "قُرئت في {{date, datetime}}",
+    "reread": "إعادة قراءة calibre",
+    "change": "تغيير المكتبة",
+    "openedIn": "فُتحت في {{ms, number}} مللي ثانية",
+    "language": "اللغة"
+  },
+  "import": {
+    "database": "جارٍ نسخ قاعدة بيانات calibre…",
+    "covers": "الصور المصغرة للأغلفة: {{done, number}} من {{total, number}}",
+    "done_zero": "لم يُقرأ أي كتاب ({{seconds, number(maximumFractionDigits: 1)}} ث)",
+    "done_one": "قُرئ كتاب واحد في {{seconds, number(maximumFractionDigits: 1)}} ث",
+    "done_two": "قُرئ كتابان في {{seconds, number(maximumFractionDigits: 1)}} ث",
+    "done_few": "قُرئت {{count, number}} كتب في {{seconds, number(maximumFractionDigits: 1)}} ث",
+    "done_many": "قُرئ {{count, number}} كتابًا في {{seconds, number(maximumFractionDigits: 1)}} ث",
+    "done_other": "قُرئ {{count, number}} كتاب في {{seconds, number(maximumFractionDigits: 1)}} ث",
+    "coversFailed_zero": "لا توجد أغلفة غير مقروءة",
+    "coversFailed_one": "غلاف واحد غير مقروء",
+    "coversFailed_two": "غلافان غير مقروءين",
+    "coversFailed_few": "{{count, number}} أغلفة غير مقروءة",
+    "coversFailed_many": "{{count, number}} غلافًا غير مقروء",
+    "coversFailed_other": "{{count, number}} غلاف غير مقروء"
+  },
+  "series": {
+    "title": "السلاسل",
+    "results_zero": "لا توجد سلاسل لـ «{{query}}»",
+    "results_one": "سلسلة واحدة لـ «{{query}}»",
+    "results_two": "سلسلتان لـ «{{query}}»",
+    "results_few": "{{count, number}} سلاسل لـ «{{query}}»",
+    "results_many": "{{count, number}} سلسلة لـ «{{query}}»",
+    "results_other": "{{count, number}} سلسلة لـ «{{query}}»",
+    "sortAria": "ترتيب السلاسل",
+    "largest": "الأكبر",
+    "name": "الاسم",
+    "breadcrumb": "مسار التنقل",
+    "owned_zero": "لا توجد كتب في المكتبة",
+    "owned_one": "كتاب واحد في المكتبة",
+    "owned_two": "كتابان في المكتبة",
+    "owned_few": "{{count, number}} كتب في المكتبة",
+    "owned_many": "{{count, number}} كتابًا في المكتبة",
+    "owned_other": "{{count, number}} كتاب في المكتبة",
+    "filterBy": "التصفية حسب {{column}}",
+    "all": "الكل · {{count, number}}",
+    "noCycle": "خارج السلاسل الفرعية",
+    "inOrder": "الكتب بالترتيب",
+    "byCycle": "القراءة حسب السلسلة الفرعية",
+    "byCycleHint": "كل سلسلة فرعية بترتيبها الخاص. الرقم هو رقم الكتاب في السلسلة.",
+    "laneAlt": "{{title}}، رقم {{index}}"
+  },
+  "errors": {
+    "notCalibreLibrary": "هذا المجلد ليس مكتبة calibre: لم يُعثر على «metadata.db» في {{detail}}",
+    "copyFailed": "تعذّر نسخ قاعدة بيانات calibre: {{detail}}",
+    "databaseUnreadable": "تعذّرت قراءة قاعدة بيانات calibre: {{detail}}",
+    "database": "خطأ في قاعدة البيانات: {{detail}}",
+    "io": "خطأ في الملف: {{detail}}",
+    "internal": "خطأ غير متوقع: {{detail}}"
+  }
+}

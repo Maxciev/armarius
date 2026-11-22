@@ -1,0 +1,86 @@
+{
+  "nav": {
+    "main": "Hoofdnavigatie",
+    "library": "Bibliotheek",
+    "series": "Reeksen",
+    "authors": "Auteurs",
+    "toSort": "Te ordenen",
+    "missing": "Ontbrekende boeken",
+    "duplicates": "Dubbele exemplaren",
+    "soon": "Binnenkort"
+  },
+  "search": {
+    "label": "Zoeken",
+    "placeholder": "Titel, auteur, reeks…"
+  },
+  "count": {
+    "books_one": "{{count, number}} boek",
+    "books_other": "{{count, number}} boeken",
+    "authors_one": "{{count, number}} auteur",
+    "authors_other": "{{count, number}} auteurs",
+    "series_one": "{{count, number}} reeks",
+    "series_other": "{{count, number}} reeksen"
+  },
+  "library": {
+    "title": "Bibliotheek",
+    "noneOpen": "Geen bibliotheek geopend.",
+    "results_one": "{{count, number}} boek voor ‘{{query}}’",
+    "results_other": "{{count, number}} boeken voor ‘{{query}}’",
+    "noMatch": "Geen boeken gevonden.",
+    "sortBy": "Sorteren op",
+    "sort": {
+      "added": "Onlangs toegevoegd",
+      "title": "Titel",
+      "author": "Auteur",
+      "pubdate": "Eerste publicatie"
+    }
+  },
+  "empty": {
+    "title": "Begin met je bibliotheek",
+    "text": "Librarian kopieert de database van je calibre-bibliotheek en maakt miniaturen van de omslagen. Het schrijft nooit iets in de bibliotheek zelf.",
+    "open": "Een calibre-bibliotheek openen",
+    "dialogTitle": "Kies de map van je calibre-bibliotheek"
+  },
+  "foot": {
+    "calibreLibrary": "calibre-bibliotheek",
+    "readOn": "Ingelezen op {{date, datetime}}",
+    "reread": "calibre opnieuw inlezen",
+    "change": "Andere bibliotheek kiezen",
+    "openedIn": "Geopend in {{ms, number}} ms",
+    "language": "Taal"
+  },
+  "import": {
+    "database": "calibre-database wordt gekopieerd…",
+    "covers": "Omslagminiaturen: {{done, number}} van {{total, number}}",
+    "done_one": "{{count, number}} boek ingelezen in {{seconds, number(maximumFractionDigits: 1)}} s",
+    "done_other": "{{count, number}} boeken ingelezen in {{seconds, number(maximumFractionDigits: 1)}} s",
+    "coversFailed_one": "{{count, number}} onleesbare omslag",
+    "coversFailed_other": "{{count, number}} onleesbare omslagen"
+  },
+  "series": {
+    "title": "Reeksen",
+    "results_one": "{{count, number}} reeks voor ‘{{query}}’",
+    "results_other": "{{count, number}} reeksen voor ‘{{query}}’",
+    "sortAria": "Reeksen sorteren",
+    "largest": "Grootste",
+    "name": "Naam",
+    "breadcrumb": "Kruimelpad",
+    "owned_one": "{{count, number}} boek in bezit",
+    "owned_other": "{{count, number}} boeken in bezit",
+    "filterBy": "Filteren op {{column}}",
+    "all": "Alle · {{count, number}}",
+    "noCycle": "Buiten cyclus",
+    "inOrder": "De boeken op volgorde",
+    "byCycle": "Lezen per cyclus",
+    "byCycleHint": "Elke cyclus in zijn eigen volgorde. Het nummer is dat van de reeks.",
+    "laneAlt": "{{title}}, nr. {{index}}"
+  },
+  "errors": {
+    "notCalibreLibrary": "Deze map is geen calibre-bibliotheek: ‘metadata.db’ niet gevonden in {{detail}}",
+    "copyFailed": "De calibre-database kon niet worden gekopieerd: {{detail}}",
+    "databaseUnreadable": "De calibre-database kon niet worden gelezen: {{detail}}",
+    "database": "Databasefout: {{detail}}",
+    "io": "Bestandsfout: {{detail}}",
+    "internal": "Onverwachte fout: {{detail}}"
+  }
+}

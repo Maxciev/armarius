@@ -34,10 +34,14 @@ export function BookCard({ lib, book, subtitle, badge, dotColor, onOpen }: Props
         )}
         {badge ? <span className="badge">{badge}</span> : null}
       </span>
-      <span className="book-title">{book.title}</span>
+      <span className="book-title" dir="auto">
+        {book.title}
+      </span>
       <span className="book-sub">
         {dotColor ? <span className="dot" style={{ background: dotColor }} aria-hidden="true" /> : null}
-        <span className="ellipsis">{subtitle ?? defaultSubtitle(book)}</span>
+        <span className="ellipsis" dir="auto">
+          {subtitle ?? defaultSubtitle(book)}
+        </span>
       </span>
     </button>
   );

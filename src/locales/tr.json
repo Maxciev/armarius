@@ -1,0 +1,86 @@
+{
+  "nav": {
+    "main": "Ana gezinme",
+    "library": "Kitaplık",
+    "series": "Seriler",
+    "authors": "Yazarlar",
+    "toSort": "Düzenlenecekler",
+    "missing": "Eksik kitaplar",
+    "duplicates": "Kopyalar",
+    "soon": "Yakında"
+  },
+  "search": {
+    "label": "Ara",
+    "placeholder": "Başlık, yazar, seri…"
+  },
+  "count": {
+    "books_one": "{{count, number}} kitap",
+    "books_other": "{{count, number}} kitap",
+    "authors_one": "{{count, number}} yazar",
+    "authors_other": "{{count, number}} yazar",
+    "series_one": "{{count, number}} seri",
+    "series_other": "{{count, number}} seri"
+  },
+  "library": {
+    "title": "Kitaplık",
+    "noneOpen": "Açık kitaplık yok.",
+    "results_one": "“{{query}}” için {{count, number}} kitap",
+    "results_other": "“{{query}}” için {{count, number}} kitap",
+    "noMatch": "Eşleşen kitap yok.",
+    "sortBy": "Sıralama ölçütü",
+    "sort": {
+      "added": "Son eklenenler",
+      "title": "Başlık",
+      "author": "Yazar",
+      "pubdate": "İlk yayın"
+    }
+  },
+  "empty": {
+    "title": "Kitaplığınızla başlayın",
+    "text": "Librarian, calibre kitaplığınızın veritabanını kopyalar ve kapakların küçük resimlerini oluşturur. Kitaplığın kendisine asla hiçbir şey yazmaz.",
+    "open": "Bir calibre kitaplığı aç",
+    "dialogTitle": "calibre kitaplığınızın klasörünü seçin"
+  },
+  "foot": {
+    "calibreLibrary": "calibre kitaplığı",
+    "readOn": "Okunma tarihi: {{date, datetime}}",
+    "reread": "calibre'yi yeniden oku",
+    "change": "Kitaplığı değiştir",
+    "openedIn": "{{ms, number}} ms'de açıldı",
+    "language": "Dil"
+  },
+  "import": {
+    "database": "calibre veritabanı kopyalanıyor…",
+    "covers": "Kapak küçük resimleri: {{done, number}} / {{total, number}}",
+    "done_one": "{{count, number}} kitap {{seconds, number(maximumFractionDigits: 1)}} sn'de okundu",
+    "done_other": "{{count, number}} kitap {{seconds, number(maximumFractionDigits: 1)}} sn'de okundu",
+    "coversFailed_one": "{{count, number}} kapak okunamadı",
+    "coversFailed_other": "{{count, number}} kapak okunamadı"
+  },
+  "series": {
+    "title": "Seriler",
+    "results_one": "“{{query}}” için {{count, number}} seri",
+    "results_other": "“{{query}}” için {{count, number}} seri",
+    "sortAria": "Serileri sırala",
+    "largest": "En büyükler",
+    "name": "Ad",
+    "breadcrumb": "İçerik haritası",
+    "owned_one": "Kitaplıkta {{count, number}} kitap",
+    "owned_other": "Kitaplıkta {{count, number}} kitap",
+    "filterBy": "Filtre: {{column}}",
+    "all": "Tümü · {{count, number}}",
+    "noCycle": "Döngü dışı",
+    "inOrder": "Sırasıyla kitaplar",
+    "byCycle": "Döngüye göre oku",
+    "byCycleHint": "Her döngü kendi sırasında. Numara, serideki numaradır.",
+    "laneAlt": "{{title}}, {{index}}. kitap"
+  },
+  "errors": {
+    "notCalibreLibrary": "Bu klasör bir calibre kitaplığı değil: {{detail}} içinde “metadata.db” bulunamadı",
+    "copyFailed": "calibre veritabanı kopyalanamadı: {{detail}}",
+    "databaseUnreadable": "calibre veritabanı okunamadı: {{detail}}",
+    "database": "Veritabanı hatası: {{detail}}",
+    "io": "Dosya hatası: {{detail}}",
+    "internal": "Beklenmeyen hata: {{detail}}"
+  }
+}

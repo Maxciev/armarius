@@ -118,7 +118,7 @@ function App() {
               <path d="M20 20l-3.5-3.5" />
             </svg>
             <span className="sr-only">{t("search.label")}</span>
-            <input type="search" placeholder={t("search.placeholder")} value={query} onChange={(e) => onSearch(e.currentTarget.value)} />
+            <input type="search" dir="auto" placeholder={t("search.placeholder")} value={query} onChange={(e) => onSearch(e.currentTarget.value)} />
           </label>
         ) : null}
 
@@ -146,7 +146,7 @@ function App() {
           {lib ? (
             <>
               <span className="foot-label">{t("foot.calibreLibrary")}</span>
-              <span className="foot-path" title={lib.calibreLibrary}>
+              <span className="foot-path" title={lib.calibreLibrary} dir="ltr">
                 {lib.calibreLibrary}
               </span>
               <span className="foot-label">

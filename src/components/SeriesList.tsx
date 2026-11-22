@@ -58,8 +58,12 @@ export function SeriesList({ lib, series, query, onOpen }: Props) {
                   )
                   .reverse()}
               </span>
-              <span className="series-name">{s.name}</span>
-              <span className="muted">{s.authors.slice(0, 2).join(", ") + (s.authors.length > 2 ? "…" : "")}</span>
+              <span className="series-name" dir="auto">
+                {s.name}
+              </span>
+              <span className="muted" dir="auto">
+                {s.authors.slice(0, 2).join(", ") + (s.authors.length > 2 ? "…" : "")}
+              </span>
               <span className="pill">
                 {t("count.books", { count: s.books.length })}
                 {years ? ` · ${years}` : ""}

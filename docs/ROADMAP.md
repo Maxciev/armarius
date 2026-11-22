@@ -1,0 +1,58 @@
+# Roadmap
+
+Librarian is built desktop first; the reading app (Android, iOS, e-ink readers) comes in version 2. Nothing below needs a server of ours.
+
+## Done
+
+- Read-only import of a calibre library (database copy + cover thumbnails), checked field by field against calibre itself.
+- Cover wall, search, sorting, series list, series page with cycles.
+- Interface in 17 languages, including right-to-left Arabic and Hebrew.
+- Book language detection and a registry of metadata sources per language (`src/metadata/`).
+
+## Version 1 — desktop
+
+### Missing books and new releases
+- Missing volumes shown greyed out in their place in each series.
+- A light check for new releases: daily for series being read, weekly for the others; finished series are no longer queried.
+- "New" and "Coming soon" lists.
+
+### Buying a missing book
+- "Buy at…" links to several stores (Kobo, Fnac, Apple Books, Amazon, Bookshop.org…), as clearly labelled affiliate links that can be turned off.
+- **Show which stores sell the book DRM-free**, so the reader can pick the edition that will actually land in the library.
+- The purchase happens in the store; Librarian never sells books itself.
+- Downloaded DRM-free files are picked up from a watched folder (Downloads or an "inbox"), identified and proposed for filing. Books locked by DRM (Apple Books, Kindle, Adobe DRM) are recorded as "owned at…" with a link.
+
+### Sorting a library ("To sort")
+- The review page inside the app, with the metadata engine ported from the reference Python scripts.
+- Sources chosen by the book's language (see below); every change shows its source and is validated before it is written, then backed up and checked.
+
+### Metadata sources by language
+- Universal: Wikidata, Wikipedia, Google Books, Open Library, Apple Books (storefront chosen by language), ISFDB for genre fiction.
+- National and community sources first when the language is known: BnF (French), Deutsche Nationalbibliothek (German), Biblioteca Nacional de España, OPAC SBN (Italian), Biblioteca Nacional do Brasil, FantLab (Russian, Ukrainian), Biblioteka Narodowa (Polish), KB (Dutch), NDL Search (Japanese), National Library of Korea, National Central Library of Taiwan, National Library of Israel…
+- Amazon only through its official Creators API (Associates account with enough qualifying sales); never scraped.
+- Sources marked `verify` in `src/metadata/sources.ts` must have their access terms checked before they are wired in.
+
+### Sync: the library is a folder
+- Simple: any folder synced by the user's own tool (Google Drive, Dropbox, OneDrive, iCloud Drive, Proton Drive, pCloud, Syncthing, a NAS…).
+- No database in the shared folder: one folder per book, one journal per device, a local index rebuilt from the folder.
+- Advanced (and needed for phones in v2): WebDAV (Nextcloud, Synology, kDrive, Yandex Disk, Jianguoyun), S3-compatible storage, SFTP; rclone as an optional engine.
+
+### Integrations
+1. Kobo over USB and KOReader: read status, rating and progress come back to the library.
+2. Import of Goodreads and StoryGraph exports, and Hardcover through its API (both ways).
+3. OPDS catalogue on the home network, so any reading app can browse the library.
+4. Readwise (highlights) and Send to Kindle.
+5. Obsidian: one Markdown note per book in a vault folder (metadata, rating, status, then highlights).
+6. Later: Audiobookshelf, public libraries (Libby, PNB), Notion as an option.
+
+### AI
+- Every action is a tool: used by the interface, by Claude Desktop through MCP (no API key), or by an agent with the user's own API key.
+- It works without AI; the AI proposes, the user validates.
+
+## Version 2 — reading
+- The same app on Android and iOS; reading with foliate-js.
+- "You finished this book — your rating?" (1 to 5 stars), and the book shows as read in the library.
+- Direct sync with cloud storage from phones; KOReader plugin for e-ink readers.
+
+## Translations
+English is the reference. The other languages were machine-assisted and need native review; they will move to Weblate (free hosting for free software) once the repository is public.

@@ -1,0 +1,78 @@
+{
+  "nav": {
+    "main": "メインナビゲーション",
+    "library": "ライブラリ",
+    "series": "シリーズ",
+    "authors": "著者",
+    "toSort": "整理待ち",
+    "missing": "未所持の本",
+    "duplicates": "重複",
+    "soon": "近日公開"
+  },
+  "search": {
+    "label": "検索",
+    "placeholder": "タイトル、著者、シリーズ…"
+  },
+  "count": {
+    "books_other": "{{count, number}} 冊",
+    "authors_other": "著者 {{count, number}} 人",
+    "series_other": "{{count, number}} シリーズ"
+  },
+  "library": {
+    "title": "ライブラリ",
+    "noneOpen": "ライブラリが開かれていません。",
+    "results_other": "「{{query}}」の検索結果：{{count, number}} 冊",
+    "noMatch": "一致する本はありません。",
+    "sortBy": "並べ替え",
+    "sort": {
+      "added": "最近追加",
+      "title": "タイトル",
+      "author": "著者",
+      "pubdate": "初版刊行"
+    }
+  },
+  "empty": {
+    "title": "まずはあなたのライブラリから",
+    "text": "Librarian は calibre ライブラリのデータベースをコピーし、表紙のサムネイルを作成します。ライブラリ自体には何も書き込みません。",
+    "open": "calibre ライブラリを開く",
+    "dialogTitle": "calibre ライブラリのフォルダーを選択"
+  },
+  "foot": {
+    "calibreLibrary": "calibre ライブラリ",
+    "readOn": "読み込み日時：{{date, datetime}}",
+    "reread": "calibre を再読み込み",
+    "change": "ライブラリを変更",
+    "openedIn": "{{ms, number}} ミリ秒で起動",
+    "language": "言語"
+  },
+  "import": {
+    "database": "calibre のデータベースをコピー中…",
+    "covers": "表紙のサムネイル：{{done, number}} / {{total, number}}",
+    "done_other": "{{count, number}} 冊を {{seconds, number(maximumFractionDigits: 1)}} 秒で読み込みました",
+    "coversFailed_other": "読み取れない表紙：{{count, number}} 件"
+  },
+  "series": {
+    "title": "シリーズ",
+    "results_other": "「{{query}}」の検索結果：{{count, number}} シリーズ",
+    "sortAria": "シリーズの並べ替え",
+    "largest": "冊数の多い順",
+    "name": "名前",
+    "breadcrumb": "パンくずリスト",
+    "owned_other": "{{count, number}} 冊所持",
+    "filterBy": "{{column}}で絞り込み",
+    "all": "すべて · {{count, number}}",
+    "noCycle": "サブシリーズなし",
+    "inOrder": "順番に並んだ本",
+    "byCycle": "サブシリーズ別に読む",
+    "byCycleHint": "各サブシリーズはそれぞれの順番で並びます。番号はシリーズ内の番号です。",
+    "laneAlt": "{{title}}（第 {{index}} 巻）"
+  },
+  "errors": {
+    "notCalibreLibrary": "このフォルダーは calibre ライブラリではありません：{{detail}} に「metadata.db」が見つかりません",
+    "copyFailed": "calibre のデータベースをコピーできませんでした：{{detail}}",
+    "databaseUnreadable": "calibre のデータベースを読み取れませんでした：{{detail}}",
+    "database": "データベースエラー：{{detail}}",
+    "io": "ファイルエラー：{{detail}}",
+    "internal": "予期しないエラー：{{detail}}"
+  }
+}

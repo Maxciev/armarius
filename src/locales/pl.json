@@ -1,0 +1,102 @@
+{
+  "nav": {
+    "main": "Nawigacja główna",
+    "library": "Biblioteka",
+    "series": "Serie",
+    "authors": "Autorzy",
+    "toSort": "Do uporządkowania",
+    "missing": "Brakujące książki",
+    "duplicates": "Duplikaty",
+    "soon": "Wkrótce"
+  },
+  "search": {
+    "label": "Szukaj",
+    "placeholder": "Tytuł, autor, seria…"
+  },
+  "count": {
+    "books_one": "{{count, number}} książka",
+    "books_few": "{{count, number}} książki",
+    "books_many": "{{count, number}} książek",
+    "books_other": "{{count, number}} książki",
+    "authors_one": "{{count, number}} autor",
+    "authors_few": "{{count, number}} autorów",
+    "authors_many": "{{count, number}} autorów",
+    "authors_other": "{{count, number}} autora",
+    "series_one": "{{count, number}} seria",
+    "series_few": "{{count, number}} serie",
+    "series_many": "{{count, number}} serii",
+    "series_other": "{{count, number}} serii"
+  },
+  "library": {
+    "title": "Biblioteka",
+    "noneOpen": "Nie otwarto żadnej biblioteki.",
+    "results_one": "{{count, number}} książka dla „{{query}}”",
+    "results_few": "{{count, number}} książki dla „{{query}}”",
+    "results_many": "{{count, number}} książek dla „{{query}}”",
+    "results_other": "{{count, number}} książki dla „{{query}}”",
+    "noMatch": "Brak pasujących książek.",
+    "sortBy": "Sortuj według",
+    "sort": {
+      "added": "Ostatnio dodane",
+      "title": "Tytuł",
+      "author": "Autor",
+      "pubdate": "Pierwsze wydanie"
+    }
+  },
+  "empty": {
+    "title": "Zacznij od swojej biblioteki",
+    "text": "Librarian kopiuje bazę danych Twojej biblioteki calibre i tworzy miniatury okładek. Nigdy niczego nie zapisuje w samej bibliotece.",
+    "open": "Otwórz bibliotekę calibre",
+    "dialogTitle": "Wybierz folder swojej biblioteki calibre"
+  },
+  "foot": {
+    "calibreLibrary": "Biblioteka calibre",
+    "readOn": "Wczytano {{date, datetime}}",
+    "reread": "Wczytaj calibre ponownie",
+    "change": "Zmień bibliotekę",
+    "openedIn": "Otwarto w {{ms, number}} ms",
+    "language": "Język"
+  },
+  "import": {
+    "database": "Kopiowanie bazy danych calibre…",
+    "covers": "Miniatury okładek: {{done, number}} z {{total, number}}",
+    "done_one": "Wczytano {{count, number}} książkę w {{seconds, number(maximumFractionDigits: 1)}} s",
+    "done_few": "Wczytano {{count, number}} książki w {{seconds, number(maximumFractionDigits: 1)}} s",
+    "done_many": "Wczytano {{count, number}} książek w {{seconds, number(maximumFractionDigits: 1)}} s",
+    "done_other": "Wczytano {{count, number}} książki w {{seconds, number(maximumFractionDigits: 1)}} s",
+    "coversFailed_one": "{{count, number}} nieczytelna okładka",
+    "coversFailed_few": "{{count, number}} nieczytelne okładki",
+    "coversFailed_many": "{{count, number}} nieczytelnych okładek",
+    "coversFailed_other": "{{count, number}} nieczytelnej okładki"
+  },
+  "series": {
+    "title": "Serie",
+    "results_one": "{{count, number}} seria dla „{{query}}”",
+    "results_few": "{{count, number}} serie dla „{{query}}”",
+    "results_many": "{{count, number}} serii dla „{{query}}”",
+    "results_other": "{{count, number}} serii dla „{{query}}”",
+    "sortAria": "Sortuj serie",
+    "largest": "Największe",
+    "name": "Nazwa",
+    "breadcrumb": "Ścieżka nawigacji",
+    "owned_one": "{{count, number}} książka w bibliotece",
+    "owned_few": "{{count, number}} książki w bibliotece",
+    "owned_many": "{{count, number}} książek w bibliotece",
+    "owned_other": "{{count, number}} książki w bibliotece",
+    "filterBy": "Filtruj według: {{column}}",
+    "all": "Wszystkie · {{count, number}}",
+    "noCycle": "Poza cyklem",
+    "inOrder": "Książki po kolei",
+    "byCycle": "Czytaj według cyklu",
+    "byCycleHint": "Każdy cykl we własnej kolejności. Numer to numer w serii.",
+    "laneAlt": "{{title}}, nr {{index}}"
+  },
+  "errors": {
+    "notCalibreLibrary": "Ten folder nie jest biblioteką calibre: nie znaleziono pliku „metadata.db” w {{detail}}",
+    "copyFailed": "Nie udało się skopiować bazy danych calibre: {{detail}}",
+    "databaseUnreadable": "Nie udało się odczytać bazy danych calibre: {{detail}}",
+    "database": "Błąd bazy danych: {{detail}}",
+    "io": "Błąd pliku: {{detail}}",
+    "internal": "Nieoczekiwany błąd: {{detail}}"
+  }
+}

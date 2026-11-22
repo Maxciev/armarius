@@ -1,0 +1,78 @@
+{
+  "nav": {
+    "main": "主要導覽",
+    "library": "書庫",
+    "series": "系列",
+    "authors": "作者",
+    "toSort": "待整理",
+    "missing": "缺少的書",
+    "duplicates": "重複項",
+    "soon": "即將推出"
+  },
+  "search": {
+    "label": "搜尋",
+    "placeholder": "書名、作者、系列…"
+  },
+  "count": {
+    "books_other": "{{count, number}} 本書",
+    "authors_other": "{{count, number}} 位作者",
+    "series_other": "{{count, number}} 個系列"
+  },
+  "library": {
+    "title": "書庫",
+    "noneOpen": "尚未開啟書庫。",
+    "results_other": "「{{query}}」的搜尋結果：{{count, number}} 本書",
+    "noMatch": "沒有符合的書。",
+    "sortBy": "排序方式",
+    "sort": {
+      "added": "最近新增",
+      "title": "書名",
+      "author": "作者",
+      "pubdate": "首次出版"
+    }
+  },
+  "empty": {
+    "title": "從您的書庫開始",
+    "text": "Librarian 會複製您的 calibre 書庫資料庫，並產生封面縮圖。它絕不會寫入書庫本身。",
+    "open": "開啟 calibre 書庫",
+    "dialogTitle": "選擇您的 calibre 書庫資料夾"
+  },
+  "foot": {
+    "calibreLibrary": "calibre 書庫",
+    "readOn": "讀取於 {{date, datetime}}",
+    "reread": "重新讀取 calibre",
+    "change": "更換書庫",
+    "openedIn": "開啟耗時 {{ms, number}} 毫秒",
+    "language": "語言"
+  },
+  "import": {
+    "database": "正在複製 calibre 資料庫…",
+    "covers": "封面縮圖：{{done, number}} / {{total, number}}",
+    "done_other": "已讀取 {{count, number}} 本書，耗時 {{seconds, number(maximumFractionDigits: 1)}} 秒",
+    "coversFailed_other": "{{count, number}} 個封面無法讀取"
+  },
+  "series": {
+    "title": "系列",
+    "results_other": "「{{query}}」的搜尋結果：{{count, number}} 個系列",
+    "sortAria": "系列排序",
+    "largest": "最大的",
+    "name": "名稱",
+    "breadcrumb": "導覽路徑",
+    "owned_other": "已有 {{count, number}} 本",
+    "filterBy": "依{{column}}篩選",
+    "all": "全部 · {{count, number}}",
+    "noCycle": "不屬於子系列",
+    "inOrder": "依序排列的書",
+    "byCycle": "依子系列閱讀",
+    "byCycleHint": "每個子系列依其自身順序排列。編號為系列中的編號。",
+    "laneAlt": "{{title}}，第 {{index}} 集"
+  },
+  "errors": {
+    "notCalibreLibrary": "此資料夾不是 calibre 書庫：在 {{detail}} 中找不到「metadata.db」",
+    "copyFailed": "無法複製 calibre 資料庫：{{detail}}",
+    "databaseUnreadable": "無法讀取 calibre 資料庫：{{detail}}",
+    "database": "資料庫錯誤：{{detail}}",
+    "io": "檔案錯誤：{{detail}}",
+    "internal": "非預期的錯誤：{{detail}}"
+  }
+}

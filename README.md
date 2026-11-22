@@ -10,7 +10,7 @@ A well-ordered digital library: accurate, sourced metadata, series in reading or
 - **No server**: your library is a folder that you put wherever you like (your disk, Google Drive, Dropbox, iCloud, OneDrive, Syncthing, or your own server).
 - **Simple by default, deeply configurable** for those who want it.
 - **Built for AI**: an MCP connector (Claude Desktop) or an API key, your choice. It also works without AI.
-- **Multilingual**: English, Simplified Chinese, Spanish, French, German, Italian and Russian to start with.
+- **Multilingual**: 17 interface languages, including right-to-left Arabic and Hebrew; metadata sources chosen by the language of each book.
 - **Free software**: GPL v3.
 
 ## What works today
@@ -18,6 +18,9 @@ A well-ordered digital library: accurate, sourced metadata, series in reading or
 - Import of a calibre library, read-only: Librarian copies `metadata.db` and only ever reads its copy, then makes cover thumbnails (1,700 books in about 8 seconds, then about 1 second to refresh).
 - Cover wall, search (title, author, series, cycle), sorting.
 - Series list and series page, with the cycles of a calibre custom series column (such as `#cycle`).
+- Book language detection and a registry of metadata sources per language.
+
+See the [roadmap](docs/ROADMAP.md) for what comes next.
 
 ## Development
 
@@ -27,6 +30,8 @@ Requirements: [Node.js](https://nodejs.org) and [pnpm](https://pnpm.io), [Rust](
 pnpm install
 pnpm tauri dev      # run the app in development mode
 pnpm tauri build    # build the installer
+pnpm test           # run the tests
+pnpm typecheck      # check the types
 ```
 
 Stack: [Tauri 2](https://tauri.app), React and TypeScript, SQLite, [i18next](https://www.i18next.com).
@@ -35,7 +40,7 @@ To run the app on another data folder (tests, portable use), set `LIBRARIAN_DATA
 
 ## Translations
 
-Interface texts live in `src/locales/<language>.json`, with English (`en.json`) as the reference. The first translations were machine-assisted and need review by native speakers: corrections are very welcome.
+Interface texts live in `src/locales/<language>.json`, with English (`en.json`) as the reference. The tests check that every language has every text, every plural form its grammar needs and the same placeholders as English. The first translations were machine-assisted and need review by native speakers: corrections are very welcome.
 
 ## License
 

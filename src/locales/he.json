@@ -1,0 +1,102 @@
+{
+  "nav": {
+    "main": "ניווט ראשי",
+    "library": "ספרייה",
+    "series": "סדרות",
+    "authors": "מחברים",
+    "toSort": "לסידור",
+    "missing": "ספרים חסרים",
+    "duplicates": "כפילויות",
+    "soon": "בקרוב"
+  },
+  "search": {
+    "label": "חיפוש",
+    "placeholder": "כותר, מחבר, סדרה…"
+  },
+  "count": {
+    "books_one": "ספר אחד",
+    "books_two": "שני ספרים",
+    "books_many": "{{count, number}} ספרים",
+    "books_other": "{{count, number}} ספרים",
+    "authors_one": "מחבר אחד",
+    "authors_two": "שני מחברים",
+    "authors_many": "{{count, number}} מחברים",
+    "authors_other": "{{count, number}} מחברים",
+    "series_one": "סדרה אחת",
+    "series_two": "שתי סדרות",
+    "series_many": "{{count, number}} סדרות",
+    "series_other": "{{count, number}} סדרות"
+  },
+  "library": {
+    "title": "ספרייה",
+    "noneOpen": "לא נפתחה ספרייה.",
+    "results_one": "ספר אחד עבור “{{query}}”",
+    "results_two": "שני ספרים עבור “{{query}}”",
+    "results_many": "{{count, number}} ספרים עבור “{{query}}”",
+    "results_other": "{{count, number}} ספרים עבור “{{query}}”",
+    "noMatch": "לא נמצא ספר תואם.",
+    "sortBy": "מיון לפי",
+    "sort": {
+      "added": "נוספו לאחרונה",
+      "title": "כותר",
+      "author": "מחבר",
+      "pubdate": "פרסום ראשון"
+    }
+  },
+  "empty": {
+    "title": "התחילו מהספרייה שלכם",
+    "text": "‏Librarian מעתיק את מסד הנתונים של ספריית ה-calibre שלכם ויוצר תמונות ממוזערות של הכריכות. הוא לעולם אינו כותב דבר לספרייה עצמה.",
+    "open": "פתיחת ספריית calibre",
+    "dialogTitle": "בחרו את התיקייה של ספריית ה-calibre שלכם"
+  },
+  "foot": {
+    "calibreLibrary": "ספריית calibre",
+    "readOn": "נקראה ב-{{date, datetime}}",
+    "reread": "קריאה מחדש של calibre",
+    "change": "החלפת ספרייה",
+    "openedIn": "נפתחה תוך {{ms, number}} אלפיות שנייה",
+    "language": "שפה"
+  },
+  "import": {
+    "database": "מעתיק את מסד הנתונים של calibre…",
+    "covers": "תמונות ממוזערות של כריכות: {{done, number}} מתוך {{total, number}}",
+    "done_one": "ספר אחד נקרא תוך {{seconds, number(maximumFractionDigits: 1)}} שניות",
+    "done_two": "שני ספרים נקראו תוך {{seconds, number(maximumFractionDigits: 1)}} שניות",
+    "done_many": "{{count, number}} ספרים נקראו תוך {{seconds, number(maximumFractionDigits: 1)}} שניות",
+    "done_other": "{{count, number}} ספרים נקראו תוך {{seconds, number(maximumFractionDigits: 1)}} שניות",
+    "coversFailed_one": "כריכה אחת אינה קריאה",
+    "coversFailed_two": "שתי כריכות אינן קריאות",
+    "coversFailed_many": "{{count, number}} כריכות אינן קריאות",
+    "coversFailed_other": "{{count, number}} כריכות אינן קריאות"
+  },
+  "series": {
+    "title": "סדרות",
+    "results_one": "סדרה אחת עבור “{{query}}”",
+    "results_two": "שתי סדרות עבור “{{query}}”",
+    "results_many": "{{count, number}} סדרות עבור “{{query}}”",
+    "results_other": "{{count, number}} סדרות עבור “{{query}}”",
+    "sortAria": "מיון סדרות",
+    "largest": "הגדולות ביותר",
+    "name": "שם",
+    "breadcrumb": "פירורי לחם",
+    "owned_one": "ספר אחד בספרייה",
+    "owned_two": "שני ספרים בספרייה",
+    "owned_many": "{{count, number}} ספרים בספרייה",
+    "owned_other": "{{count, number}} ספרים בספרייה",
+    "filterBy": "סינון לפי {{column}}",
+    "all": "הכול · {{count, number}}",
+    "noCycle": "מחוץ לתת-סדרה",
+    "inOrder": "הספרים לפי הסדר",
+    "byCycle": "קריאה לפי תת-סדרה",
+    "byCycleHint": "כל תת-סדרה בסדר משלה. המספר הוא המספר בסדרה.",
+    "laneAlt": "{{title}}, מס׳ {{index}}"
+  },
+  "errors": {
+    "notCalibreLibrary": "תיקייה זו אינה ספריית calibre: הקובץ “metadata.db” לא נמצא ב-{{detail}}",
+    "copyFailed": "לא ניתן היה להעתיק את מסד הנתונים של calibre: {{detail}}",
+    "databaseUnreadable": "לא ניתן היה לקרוא את מסד הנתונים של calibre: {{detail}}",
+    "database": "שגיאת מסד נתונים: {{detail}}",
+    "io": "שגיאת קובץ: {{detail}}",
+    "internal": "שגיאה לא צפויה: {{detail}}"
+  }
+}

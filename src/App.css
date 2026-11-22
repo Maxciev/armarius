@@ -145,7 +145,7 @@ button {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  text-align: left;
+  text-align: start;
   background: transparent;
   border: 0;
   border-radius: 8px;
@@ -327,7 +327,7 @@ h2 {
   padding: 0;
   color: var(--accent);
   cursor: pointer;
-  text-align: left;
+  text-align: start;
 }
 
 .link.small {
@@ -391,7 +391,7 @@ h2 {
 .cover-row {
   position: absolute;
   top: 0;
-  left: 0;
+  inset-inline-start: 0;
   width: 100%;
   display: grid;
 }
@@ -409,7 +409,7 @@ h2 {
   padding: 0;
   border: 0;
   background: none;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
   min-width: 0;
 }
@@ -453,7 +453,7 @@ h2 {
 
 .badge {
   position: absolute;
-  left: 6px;
+  inset-inline-start: 6px;
   top: 6px;
   min-width: 24px;
   height: 24px;
@@ -506,7 +506,7 @@ h2 {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  text-align: left;
+  text-align: start;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 16px;
@@ -551,19 +551,19 @@ h2 {
 }
 
 .stack-1 {
-  left: 50px;
-  transform: rotate(-1deg) scale(0.92);
+  inset-inline-start: 50px;
+  transform: rotate(calc(-1deg * var(--dir, 1))) scale(0.92);
   transform-origin: bottom;
 }
 
 .stack-2 {
-  left: 96px;
-  transform: rotate(5deg) scale(0.86);
+  inset-inline-start: 96px;
+  transform: rotate(calc(5deg * var(--dir, 1))) scale(0.86);
   transform-origin: bottom;
 }
 
 .stack-0 {
-  left: 0;
+  inset-inline-start: 0;
 }
 
 .lanes {
@@ -634,4 +634,9 @@ h2 {
   border: 1px solid var(--line-strong);
   border-radius: 8px;
   padding: 7px 8px;
+}
+/* Right-to-left languages (Arabic, Hebrew): the layout mirrors itself through logical
+   properties; only the tilt of stacked covers needs flipping. */
+[dir="rtl"] {
+  --dir: -1;
 }

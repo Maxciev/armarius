@@ -14,7 +14,7 @@ interface Props {
 const NO_CYCLE = "\u0000no-cycle";
 
 export function SeriesPage({ lib, info, onBack }: Props) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [filter, setFilter] = useState<string | null>(null);
 
   const cycles = useMemo(() => {
@@ -46,13 +46,13 @@ export function SeriesPage({ lib, info, onBack }: Props) {
         <button type="button" className="link" onClick={onBack}>
           {t("series.title")}
         </button>{" "}
-        › {info.name}
+        {i18n.dir() === "rtl" ? "‹" : "›"} <bdi>{info.name}</bdi>
       </nav>
       <header className="page-head">
         <div>
-          <h1>{info.name}</h1>
+          <h1 dir="auto">{info.name}</h1>
           <p className="lead">
-            {info.authors.slice(0, 3).join(", ")}
+            <bdi>{info.authors.slice(0, 3).join(", ")}</bdi>
             {years ? ` · ${years}` : ""}
           </p>
         </div>
@@ -67,7 +67,7 @@ export function SeriesPage({ lib, info, onBack }: Props) {
           {[...cycles.named, ...(cycles.hasOther ? [NO_CYCLE] : [])].map((name) => (
             <button key={name} type="button" className="chip" aria-pressed={filter === name} onClick={() => setFilter(filter === name ? null : name)}>
               <span className="dot" style={{ background: cycles.color.get(name) ?? "var(--muted)" }} aria-hidden="true" />
-              {label(name)} · {cycles.books.get(name)!.length}
+              <bdi>{label(name)}</bdi> · {cycles.books.get(name)!.length}
             </button>
           ))}
         </div>
@@ -98,7 +98,7 @@ export function SeriesPage({ lib, info, onBack }: Props) {
               <div key={name} className="lane">
                 <div className="lane-name">
                   <span className="dot" style={{ background: cycles.color.get(name) }} aria-hidden="true" />
-                  {name}
+                  <bdi>{name}</bdi>
                 </div>
                 <div className="lane-books">
                   {cycles.books.get(name)!.map((book) => {

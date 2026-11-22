@@ -1,0 +1,78 @@
+{
+  "nav": {
+    "main": "주 메뉴",
+    "library": "서재",
+    "series": "시리즈",
+    "authors": "저자",
+    "toSort": "정리 대기",
+    "missing": "빠진 책",
+    "duplicates": "중복",
+    "soon": "준비 중"
+  },
+  "search": {
+    "label": "검색",
+    "placeholder": "제목, 저자, 시리즈…"
+  },
+  "count": {
+    "books_other": "책 {{count, number}}권",
+    "authors_other": "저자 {{count, number}}명",
+    "series_other": "시리즈 {{count, number}}개"
+  },
+  "library": {
+    "title": "서재",
+    "noneOpen": "열린 서재가 없습니다.",
+    "results_other": "“{{query}}” 검색 결과: 책 {{count, number}}권",
+    "noMatch": "일치하는 책이 없습니다.",
+    "sortBy": "정렬 기준",
+    "sort": {
+      "added": "최근 추가",
+      "title": "제목",
+      "author": "저자",
+      "pubdate": "초판 발행"
+    }
+  },
+  "empty": {
+    "title": "내 서재에서 시작하세요",
+    "text": "Librarian은 calibre 서재의 데이터베이스를 복사하고 표지 미리보기 이미지를 만듭니다. 서재 자체에는 아무것도 기록하지 않습니다.",
+    "open": "calibre 서재 열기",
+    "dialogTitle": "calibre 서재 폴더 선택"
+  },
+  "foot": {
+    "calibreLibrary": "calibre 서재",
+    "readOn": "읽어 온 시각: {{date, datetime}}",
+    "reread": "calibre 다시 읽기",
+    "change": "서재 변경",
+    "openedIn": "{{ms, number}}ms 만에 열림",
+    "language": "언어"
+  },
+  "import": {
+    "database": "calibre 데이터베이스 복사 중…",
+    "covers": "표지 미리보기: {{done, number}} / {{total, number}}",
+    "done_other": "책 {{count, number}}권을 {{seconds, number(maximumFractionDigits: 1)}}초 만에 읽었습니다",
+    "coversFailed_other": "읽을 수 없는 표지 {{count, number}}개"
+  },
+  "series": {
+    "title": "시리즈",
+    "results_other": "“{{query}}” 검색 결과: 시리즈 {{count, number}}개",
+    "sortAria": "시리즈 정렬",
+    "largest": "큰 순서",
+    "name": "이름",
+    "breadcrumb": "탐색 경로",
+    "owned_other": "{{count, number}}권 보유",
+    "filterBy": "{{column}}(으)로 필터",
+    "all": "전체 · {{count, number}}",
+    "noCycle": "하위 시리즈 없음",
+    "inOrder": "순서대로 정렬된 책",
+    "byCycle": "하위 시리즈별로 읽기",
+    "byCycleHint": "각 하위 시리즈는 고유한 순서로 정렬됩니다. 번호는 시리즈 내 번호입니다.",
+    "laneAlt": "{{title}}, {{index}}권"
+  },
+  "errors": {
+    "notCalibreLibrary": "이 폴더는 calibre 서재가 아닙니다: {{detail}}에서 “metadata.db”를 찾을 수 없습니다",
+    "copyFailed": "calibre 데이터베이스를 복사할 수 없습니다: {{detail}}",
+    "databaseUnreadable": "calibre 데이터베이스를 읽을 수 없습니다: {{detail}}",
+    "database": "데이터베이스 오류: {{detail}}",
+    "io": "파일 오류: {{detail}}",
+    "internal": "예기치 않은 오류: {{detail}}"
+  }
+}
