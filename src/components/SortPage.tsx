@@ -1,0 +1,243 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { invoke } from "@tauri-apps/api/core";
+import { open } from "@tauri-apps/plugin-dialog";
+import type { LibraryView } from "../types";
+import { errorMessage, thumbUrl } from "../library";
+import { fmtDateTime } from "../releases";
+import { changeSummary, choiceOf, type BatchSummary, type BookChoice, type ReviewBatch } from "../sorting";
+import { SortBook } from "./SortBook";
+
+interface Props {
+  lib: LibraryView | null;
+}
+
+type Filter = "pending" | "validated" | "all";
+
+export function SortPage({ lib }: Props) {
+  const { t, i18n } = useTranslation();
+  const [batches, setBatches] = useState<BatchSummary[] | null>(null);
+  const [batch, setBatch] = useState<ReviewBatch | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+
+  const refresh = useCallback(async () => {
+    try {
+      setBatches(await invoke<BatchSummary[]>("sort_batches"));
+    } catch (e) {
+      setError(e);
+    }
+  }, []);
+
+  useEffect(() => {
+    refresh();
+  }, [refresh]);
+
+  const openFolder = async () => {
+    const folder = await open({ directory: true, title: t("sort.openBatch") });
+    if (typeof folder !== "string") return;
+    setBusy(true);
+    setError(null);
+    try {
+      setBatch(await invoke<ReviewBatch>("sort_open_batch", { folder }));
+    } catch (e) {
+      setError(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const openBatch = async (id: string) => {
+    setError(null);
+    try {
+      setBatch(await invoke<ReviewBatch>("sort_batch", { id }));
+    } catch (e) {
+      setError(e);
+    }
+  };
+
+  const forget = async (b: BatchSummary) => {
+    if (!window.confirm(t("sort.forgetConfirm", { name: b.name }))) return;
+    try {
+      await invoke("sort_remove_batch", { id: b.id });
+      refresh();
+    } catch (e) {
+      setError(e);
+    }
+  };
+
+  const banner = error ? (
+    <p className="banner banner-error" role="alert">
+      {errorMessage(error)}
+    </p>
+  ) : null;
+
+  if (batch) {
+    return (
+      <BatchView
+        lib={lib}
+        batch={batch}
+        onChange={setBatch}
+        onBack={() => {
+          setBatch(null);
+          refresh();
+        }}
+      />
+    );
+  }
+
+  const nf = new Intl.NumberFormat(i18n.language);
+  return (
+    <>
+      <header className="page-head">
+        <h1>{t("sort.title")}</h1>
+      </header>
+      {banner}
+      <section className="panel sort-intro">
+        <p>{t("sort.intro")}</p>
+        <p className="muted">{t("sort.bridge")}</p>
+        <button type="button" className="primary" onClick={openFolder} disabled={busy}>
+          {busy ? t("sort.opening") : t("sort.openBatch")}
+        </button>
+      </section>
+      {batches && batches.length > 0 ? (
+        <section className="panel" aria-labelledby="t-batches">
+          <h2 id="t-batches">{t("sort.batches")}</h2>
+          <ul className="batch-list">
+            {batches.map((b) => (
+              <li key={b.id} className="batch-row">
+                <span className="batch-main">
+                  <span className="batch-name">
+                    <bdi>{b.name}</bdi>
+                  </span>
+                  <span className="muted small">
+                    {t("sort.bookCount", { count: b.books, n: nf.format(b.books) })} · {t("sort.validatedCount", { count: b.validated, n: nf.format(b.validated) })} ·{" "}
+                    {t("sort.openedAt", { date: fmtDateTime(b.openedAt) })}
+                  </span>
+                </span>
+                <button type="button" className="secondary" onClick={() => openBatch(b.id)}>
+                  {t("sort.open")}
+                </button>
+                <button type="button" className="link small" onClick={() => forget(b)}>
+                  {t("sort.forget")}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+    </>
+  );
+}
+
+function BatchView({ lib, batch, onChange, onBack }: { lib: LibraryView | null; batch: ReviewBatch; onChange: (b: ReviewBatch) => void; onBack: () => void }) {
+  const { t, i18n } = useTranslation();
+  const [filter, setFilter] = useState<Filter>("pending");
+  const [current, setCurrent] = useState<number>(batch.batch.books[0]?.id ?? 0);
+  const [error, setError] = useState<unknown>(null);
+  const books = batch.batch.books;
+  const status = (id: number) => choiceOf(batch, id).status;
+  const counts = useMemo(() => {
+    const validated = books.filter((b) => status(b.id) === "validated").length;
+    return { validated, pending: books.length - validated };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [batch]);
+  const shown = books.filter((b) => filter === "all" || (filter === "validated" ? status(b.id) === "validated" : status(b.id) !== "validated"));
+  const decision = books.find((b) => b.id === current) ?? shown[0] ?? books[0];
+  const position = books.findIndex((b) => b.id === decision?.id) + 1;
+  const byId = useMemo(() => new Map((lib?.books ?? []).map((b) => [b.id, b])), [lib]);
+  const thumbOf = (id: number) => {
+    const book = byId.get(id);
+    return lib && book ? thumbUrl(lib, book) : null;
+  };
+
+  const save = async (id: number, choice: BookChoice, advance: boolean) => {
+    setError(null);
+    try {
+      await invoke("sort_set_choice", { id: batch.id, book: id, choice });
+      const next = { ...batch, choices: { ...batch.choices, [String(id)]: choice } };
+      onChange(next);
+      if (advance) {
+        // next book still to check, after this one
+        const order = books.map((b) => b.id);
+        const start = order.indexOf(id);
+        const after = [...order.slice(start + 1), ...order.slice(0, start)].find((b) => choiceOf(next, b).status === "pending");
+        if (after !== undefined) setCurrent(after);
+      }
+    } catch (e) {
+      setError(e);
+    }
+  };
+
+  const nf = new Intl.NumberFormat(i18n.language);
+  return (
+    <>
+      <header className="page-head sort-head">
+        <div>
+          <button type="button" className="link small" onClick={onBack}>
+            {t("sort.back")}
+          </button>
+          <h1>
+            <bdi>{batch.name}</bdi>
+          </h1>
+          <p className="muted small">{t("sort.bookCount", { count: books.length, n: nf.format(books.length) })}</p>
+        </div>
+        <div className="sort-counts">
+          <span className="pill pill-ok">{t("sort.validatedCount", { count: counts.validated, n: nf.format(counts.validated) })}</span>
+          <span className="pill">{t("sort.toCheckCount", { count: counts.pending, n: nf.format(counts.pending) })}</span>
+        </div>
+      </header>
+      <p className="banner">{t("sort.noteWrite")}</p>
+      {error ? (
+        <p className="banner banner-error" role="alert">
+          {errorMessage(error)}
+        </p>
+      ) : null}
+      <div className="sort-layout">
+        <aside className="panel sort-queue" aria-label={t("sort.queue")}>
+          <div className="chips" role="radiogroup" aria-label={t("sort.filterLabel")}>
+            {(["pending", "validated", "all"] as Filter[]).map((f) => (
+              <button key={f} type="button" role="radio" className="chip" aria-checked={filter === f} aria-pressed={filter === f} onClick={() => setFilter(f)}>
+                {t(`sort.filter.${f}`)}
+              </button>
+            ))}
+          </div>
+          {shown.length === 0 ? <p className="muted small">{filter === "pending" ? t("sort.allDone") : t("sort.emptyFilter")}</p> : null}
+          <ul>
+            {shown.map((b) => {
+              const thumb = thumbOf(b.id);
+              const s = status(b.id);
+              return (
+                <li key={b.id}>
+                  <button type="button" className={b.id === decision?.id ? "queue-item active" : "queue-item"} aria-current={b.id === decision?.id} onClick={() => setCurrent(b.id)}>
+                    {thumb ? <img src={thumb} alt="" loading="lazy" /> : <span className="queue-noimg" aria-hidden="true" />}
+                    <span className="queue-text">
+                      <span className="ellipsis queue-title">
+                        <bdi>{b.proposed.title}</bdi>
+                      </span>
+                      <span className="ellipsis muted small">{changeSummary(t, b)}</span>
+                    </span>
+                    <span className={`queue-status status-${s}`}>
+                      {s === "pending" && b.flags.length ? t("sort.flagCount", { count: b.flags.length, n: nf.format(b.flags.length) }) : t(`sort.status.${s}`)}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </aside>
+        {decision ? (
+          <SortBook
+            key={decision.id}
+            decision={decision}
+            choice={choiceOf(batch, decision.id)}
+            position={position}
+            total={books.length}
+            currentThumb={thumbOf(decision.id)}
+            onSave={(choice, advance) => save(decision.id, choice, advance)}
+          />
+        ) : null}
+      </div>
+    </>
+  );
+}

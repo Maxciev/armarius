@@ -10,6 +10,7 @@
 pub mod arbitrate;
 pub mod evidence;
 pub mod legacy;
+pub mod review;
 pub mod tags;
 mod text;
 

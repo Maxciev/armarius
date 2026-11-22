@@ -19,7 +19,14 @@ export function installDevMock() {
   if (w.__TAURI_INTERNALS__) return;
   w.__TAURI_EVENT_PLUGIN_INTERNALS__ = { unregisterListener: () => {} };
   let next = 1;
-  const settings = { hasHardcoverToken: false, hardcoverTokenFromEnv: false, watchFrequency: "weekly", preferredStore: null as string | null };
+  // "To sort": one batch read from public/dev/sort-batch.json (written by examples/sort_dump.rs)
+  let sortBatch: { id: string; name: string; source: string; openedAt: number; batch: { books: { id: number; flags: unknown[] }[] }; choices: Record<string, { status: string }> } | null = null;
+  let sortOpened = false;
+  const loadSortBatch = async () => {
+    if (!sortBatch) sortBatch = (await readJson("/dev/sort-batch.json")) as typeof sortBatch;
+    return sortBatch;
+  };
+  const settings ={ hasHardcoverToken: false, hardcoverTokenFromEnv: false, watchFrequency: "weekly", preferredStore: null as string | null };
   w.__TAURI_INTERNALS__ = {
     async invoke(cmd, args) {
       switch (cmd) {
@@ -44,6 +51,28 @@ export function installDevMock() {
         case "apple_offer":
           // The browser test mode cannot reach Apple: pretend the book was not found.
           return null;
+        case "sort_batches": {
+          const b = sortOpened ? await loadSortBatch() : null;
+          if (!b) return [];
+          const validated = Object.values(b.choices).filter((c) => c.status === "validated").length;
+          return [{ id: b.id, name: b.name, source: b.source, openedAt: b.openedAt || Date.now() / 1000, books: b.batch.books.length, validated, flagged: b.batch.books.filter((x) => x.flags.length).length }];
+        }
+        case "sort_open_batch":
+        case "sort_batch": {
+          sortOpened = true;
+          return structuredClone(await loadSortBatch());
+        }
+        case "sort_set_choice": {
+          const b = await loadSortBatch();
+          if (b) b.choices[String(args?.book)] = args?.choice as { status: string };
+          return null;
+        }
+        case "sort_remove_batch":
+          sortOpened = false;
+          return null;
+        case "plugin:dialog|open":
+          // the browser cannot pick a folder: pretend one was chosen
+          return "C:/test/work-pratchett";
         case "check_releases":
         case "cancel_releases":
           return false;

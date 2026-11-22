@@ -15,13 +15,14 @@ import { SeriesList } from "./components/SeriesList";
 import { SeriesPage } from "./components/SeriesPage";
 import { MissingPage } from "./components/MissingPage";
 import { SettingsPage } from "./components/SettingsPage";
+import { SortPage } from "./components/SortPage";
 import type { WatchProgress } from "./components/WatchBar";
 
 const STARTED = performance.now();
 
-type View = { kind: "library" } | { kind: "series" } | { kind: "serie"; name: string } | { kind: "missing" } | { kind: "settings" };
+type View = { kind: "library" } | { kind: "series" } | { kind: "serie"; name: string } | { kind: "missing" } | { kind: "sort" } | { kind: "settings" };
 
-const SOON = ["authors", "toSort", "duplicates"] as const;
+const SOON = ["authors", "duplicates"] as const;
 
 function App() {
   const { t, i18n } = useTranslation();
@@ -212,6 +213,11 @@ function App() {
               {t("nav.missing")} <span className="count">{lib && missingCount ? new Intl.NumberFormat(i18n.language).format(missingCount) : ""}</span>
             </button>
           </li>
+          <li>
+            <button type="button" className={view.kind === "sort" ? "nav-item active" : "nav-item"} onClick={() => setView({ kind: "sort" })}>
+              {t("nav.toSort")}
+            </button>
+          </li>
           {SOON.map((key) => (
             <li key={key}>
               <button type="button" className="nav-item" disabled title={t("nav.soon")}>
@@ -276,6 +282,8 @@ function App() {
 
         {status === "loading" ? null : view.kind === "settings" ? (
           <SettingsPage settings={settings} onChange={setSettings} />
+        ) : view.kind === "sort" ? (
+          <SortPage lib={lib} />
         ) : !lib ? (
           <>
             <header className="page-head">

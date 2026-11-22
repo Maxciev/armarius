@@ -10,6 +10,8 @@ Librarian is built desktop first; the reading app (Android, iOS, e-ink readers) 
 - Book language detection and a registry of metadata sources per language (`src/metadata/`).
 - Missing books and release watch: for each series, the volumes listed by Hardcover (with a personal key) or Wikidata (no key), matched with the books owned (titles, or number and year for translated titles, across the whole library); missing volumes shown in their place in each series; "New releases", "Coming soon" and side stories listed apart; large sagas followed cycle by cycle; checks in the background (daily for series with an announced book, then weekly by default), resumable and stoppable.
 - "Where to buy" on each missing or upcoming volume: Kobo, Fnac (French books), Google Play Books, Amazon, Bookshop.org and Apple Books (found through Apple's public search), searched by ISBN when known, with a preferred store listed first. Publishers known to sell DRM-free (Tor, Baen, Angry Robot, Bragelonne, ActuSF, Le Bélial'…) are marked in every store, with the source of that policy; otherwise the panel says DRM depends on the edition and is shown on the store page. Each store says what you get: an EPUB file for the library, or a book that stays in the Kindle or Apple Books app.
+- Sorting engine (`src-tauri/src/sorting/`): the reference Python scripts' arbitration and tag vote, ported. For each book it crosses the sources' findings, proposes clean metadata and covers, gives the source of every change and raises alerts. Checked by `examples/sort_check.rs`: the same decisions as the scripts on all 473 books of the 11 batches sorted so far.
+- "To sort" page: a batch's books with their alerts; for each book the changes (current, proposed, source) with a box to refuse each one, the cover to choose, the title to pick when a book had several; "Skip" or "Validate". Choices are saved in Librarian's data folder. For now a batch comes from a folder prepared by the scripts.
 
 ## Version 1 — desktop
 
@@ -23,9 +25,11 @@ Librarian is built desktop first; the reading app (Android, iOS, e-ink readers) 
 - The purchase happens in the store; Librarian never sells books itself.
 - Downloaded DRM-free files are picked up from a watched folder (Downloads or an "inbox"), identified and proposed for filing. Books locked by DRM (Apple Books, Kindle, Adobe DRM) are recorded as "owned at…" with a link.
 
-### Sorting a library ("To sort")
-- The review page inside the app, with the metadata engine ported from the reference Python scripts.
-- Sources chosen by the book's language (see below); every change shows its source and is validated before it is written, then backed up and checked.
+### Sorting a library ("To sort") (next)
+- Collecting the sources inside the app (ISFDB, Apple Books, Open Library, Wikipedia, Hardcover, Google Books, the book file itself), so any book of the library can be sorted without the scripts.
+- Writing validated choices, with a backup before and a check after, book by book.
+- Identification by the AI (MCP or API key) in the scripts' decision format, and user rules (series names, tags) as settings.
+- Sources chosen by the book's language (see below).
 
 ### Metadata sources by language
 - Universal: Wikidata, Wikipedia, Google Books, Open Library, Apple Books (storefront chosen by language), ISFDB for genre fiction.

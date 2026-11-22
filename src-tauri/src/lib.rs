@@ -155,6 +155,43 @@ fn set_preferred_store(app: AppHandle, store: Option<String>) -> AppResult<setti
     Ok(settings::public(&current))
 }
 
+// ---------------------------------------------------------------- Sorting (review batches)
+
+fn now_secs() -> i64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0)
+}
+
+/// Batches under review, most recent first.
+#[tauri::command]
+fn sort_batches(app: AppHandle) -> AppResult<Vec<sorting::review::BatchSummary>> {
+    Ok(sorting::review::list(&data_dir(&app)?))
+}
+
+/// Opens a batch prepared by the reference scripts (folder with `cand/`), read-only.
+#[tauri::command]
+async fn sort_open_batch(app: AppHandle, folder: String) -> AppResult<sorting::review::ReviewBatch> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || sorting::review::open_scripts_batch(&data, Path::new(&folder), now_secs()))
+        .await
+        .map_err(join_error)?
+}
+
+#[tauri::command]
+async fn sort_batch(app: AppHandle, id: String) -> AppResult<sorting::review::ReviewBatch> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || sorting::review::load(&data, &id)).await.map_err(join_error)?
+}
+
+#[tauri::command]
+fn sort_set_choice(app: AppHandle, id: String, book: i64, choice: sorting::review::BookChoice) -> AppResult<()> {
+    sorting::review::set_choice(&data_dir(&app)?, &id, book, choice)
+}
+
+#[tauri::command]
+fn sort_remove_batch(app: AppHandle, id: String) -> AppResult<()> {
+    sorting::review::remove(&data_dir(&app)?, &id)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -171,7 +208,12 @@ pub fn run() {
             check_releases,
             cancel_releases,
             apple_offer,
-            set_preferred_store
+            set_preferred_store,
+            sort_batches,
+            sort_open_batch,
+            sort_batch,
+            sort_set_choice,
+            sort_remove_batch
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

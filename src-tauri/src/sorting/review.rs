@@ -1,0 +1,229 @@
+//! Review batches: a set of books with the engine's proposals, and the user's choices book by book.
+//!
+//! For now a batch is opened from a folder prepared by the reference Python scripts (`cand/` with
+//! the sources' findings, `overrides.json` with the decisions taken book by book). The batch and
+//! the choices are kept in Librarian's data folder (`sorting/<id>/`); the batch's own folder is
+//! only read. Nothing here writes to a library.
+
+use super::evidence::{read_overrides, Evidence};
+use super::{arbitrate_batch, Batch, SortConfig, TagsConfig};
+use crate::error::{AppError, AppResult};
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+use std::fs;
+use std::path::{Path, PathBuf};
+
+/// What the user decided for one book.
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct BookChoice {
+    /// "pending", "validated" or "skipped".
+    pub status: String,
+    /// Proposed changes the user refused (field names: title, authors, series, cycle, pubdate,
+    /// comments, tags, languages).
+    pub refused: Vec<String>,
+    /// Chosen cover key, "current" to keep the current one, None for the recommended one.
+    pub cover: Option<String>,
+    /// Title picked when the book was published under several titles.
+    pub title: Option<String>,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct ReviewBatch {
+    pub id: String,
+    pub name: String,
+    /// Folder the batch was read from.
+    pub source: String,
+    pub opened_at: i64,
+    pub batch: Batch,
+    pub choices: BTreeMap<i64, BookChoice>,
+}
+
+#[derive(Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct BatchSummary {
+    pub id: String,
+    pub name: String,
+    pub source: String,
+    pub opened_at: i64,
+    pub books: usize,
+    pub validated: usize,
+    pub flagged: usize,
+}
+
+fn root(data: &Path) -> PathBuf {
+    data.join("sorting")
+}
+
+fn batch_file(data: &Path, id: &str) -> PathBuf {
+    root(data).join(id).join("batch.json")
+}
+
+fn choices_file(data: &Path, id: &str) -> PathBuf {
+    root(data).join(id).join("choices.json")
+}
+
+fn write_json<T: Serialize>(path: &Path, value: &T) -> AppResult<()> {
+    if let Some(dir) = path.parent() {
+        fs::create_dir_all(dir)?;
+    }
+    let tmp = path.with_extension("json.tmp");
+    fs::write(&tmp, serde_json::to_vec(value).map_err(|e| AppError::new("internal", e))?)?;
+    fs::rename(&tmp, path)?;
+    Ok(())
+}
+
+fn read_json<T: for<'de> Deserialize<'de>>(path: &Path) -> Option<T> {
+    serde_json::from_slice(&fs::read(path).ok()?).ok()
+}
+
+/// Folder name → identifier usable as a folder name.
+fn slug(name: &str) -> String {
+    let s: String = name.chars().map(|c| if c.is_alphanumeric() || c == '-' { c.to_ascii_lowercase() } else { '-' }).collect();
+    let s = s.trim_matches('-').to_string();
+    if s.is_empty() { "batch".into() } else { s }
+}
+
+/// The scripts' tag settings, read from `librarian_config.json` next to the batch folder.
+/// Only the `tags` block is read: that file also holds personal keys.
+fn scripts_config(folder: &Path) -> SortConfig {
+    let tags = folder
+        .parent()
+        .map(|p| p.join("librarian_config.json"))
+        .and_then(|p| read_json::<serde_json::Value>(&p))
+        .and_then(|v| v.get("tags").cloned())
+        .filter(|t| t.as_object().is_some_and(|o| !o.is_empty()))
+        .map(|t| TagsConfig {
+            replace: t.get("mode").and_then(|m| m.as_str()) == Some("replace"),
+            protected: t.get("protected").and_then(|p| serde_json::from_value(p.clone()).ok()).unwrap_or_default(),
+        });
+    SortConfig { tags, ..Default::default() }
+}
+
+/// Reads a batch prepared by the reference scripts and arbitrates it. Choices already made for a
+/// batch of the same folder are kept.
+pub fn open_scripts_batch(data: &Path, folder: &Path, now: i64) -> AppResult<ReviewBatch> {
+    let cand = folder.join("cand");
+    if !cand.is_dir() {
+        return Err(AppError::new("notABatch", folder.display()));
+    }
+    let mut evidence: Vec<Evidence> = Vec::new();
+    for entry in fs::read_dir(&cand)? {
+        let path = entry?.path();
+        if path.extension().is_some_and(|e| e == "json") {
+            let text = fs::read(&path)?;
+            let e: Evidence = serde_json::from_slice(&text).map_err(|e| AppError::new("badBatchFile", format!("{}: {e}", path.display())))?;
+            evidence.push(e);
+        }
+    }
+    if evidence.is_empty() {
+        return Err(AppError::new("notABatch", folder.display()));
+    }
+    evidence.sort_by_key(|e| e.id);
+    let overrides = read_json::<serde_json::Value>(&folder.join("overrides.json")).map(read_overrides).unwrap_or_default();
+    let batch = arbitrate_batch(&evidence, &overrides, &scripts_config(folder));
+    let name = folder.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+    let source = folder.display().to_string();
+    // same folder opened again: same identifier, choices kept
+    let existing = list(data).into_iter().find(|b| b.source == source);
+    let id = match &existing {
+        Some(b) => b.id.clone(),
+        None => {
+            let base = slug(&name);
+            let mut id = base.clone();
+            let mut n = 2;
+            while root(data).join(&id).exists() {
+                id = format!("{base}-{n}");
+                n += 1;
+            }
+            id
+        }
+    };
+    let mut choices: BTreeMap<i64, BookChoice> = read_json(&choices_file(data, &id)).unwrap_or_default();
+    choices.retain(|book, _| batch.books.iter().any(|b| b.id == *book));
+    let review = ReviewBatch { id: id.clone(), name, source, opened_at: now, batch, choices };
+    write_json(&batch_file(data, &id), &ReviewBatch { choices: BTreeMap::new(), ..review.clone() })?;
+    Ok(review)
+}
+
+pub fn load(data: &Path, id: &str) -> AppResult<ReviewBatch> {
+    let mut b: ReviewBatch = read_json(&batch_file(data, id)).ok_or_else(|| AppError::new("notFound", id))?;
+    b.choices = read_json(&choices_file(data, id)).unwrap_or_default();
+    Ok(b)
+}
+
+pub fn list(data: &Path) -> Vec<BatchSummary> {
+    let Ok(dirs) = fs::read_dir(root(data)) else { return vec![] };
+    let mut out: Vec<BatchSummary> = dirs
+        .filter_map(|d| d.ok())
+        .filter_map(|d| {
+            let id = d.file_name().to_string_lossy().to_string();
+            let b = load(data, &id).ok()?;
+            Some(BatchSummary {
+                validated: b.choices.values().filter(|c| c.status == "validated").count(),
+                flagged: b.batch.books.iter().filter(|d| !d.flags.is_empty()).count(),
+                books: b.batch.books.len(),
+                id,
+                name: b.name,
+                source: b.source,
+                opened_at: b.opened_at,
+            })
+        })
+        .collect();
+    out.sort_by_key(|b| std::cmp::Reverse(b.opened_at));
+    out
+}
+
+/// Records the user's choice for one book.
+pub fn set_choice(data: &Path, id: &str, book: i64, choice: BookChoice) -> AppResult<()> {
+    let b = load(data, id)?;
+    if !b.batch.books.iter().any(|d| d.id == book) {
+        return Err(AppError::new("notFound", book));
+    }
+    let mut choices = b.choices;
+    choices.insert(book, choice);
+    write_json(&choices_file(data, id), &choices)
+}
+
+/// Forgets a batch (its proposals and choices); the batch's own folder is untouched.
+pub fn remove(data: &Path, id: &str) -> AppResult<()> {
+    let dir = root(data).join(id);
+    if dir.parent() != Some(&root(data)) || id.contains(['/', '\\', '.']) {
+        return Err(AppError::new("notFound", id));
+    }
+    if dir.exists() {
+        fs::remove_dir_all(dir)?;
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn opens_a_batch_and_keeps_choices() {
+        let tmp = std::env::temp_dir().join(format!("librarian-review-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let folder = tmp.join("work-test");
+        fs::create_dir_all(folder.join("cand")).unwrap();
+        fs::write(
+            folder.join("cand/7.json"),
+            r#"{"id": 7, "current": {"id": 7, "title": "Mort [4]", "authors": ["Terry Pratchett"], "pubdate": "1988-02-01", "comments_len": 600, "path": "x"}}"#,
+        )
+        .unwrap();
+        let data = tmp.join("data");
+        let b = open_scripts_batch(&data, &folder, 1).unwrap();
+        assert_eq!(b.id, "work-test");
+        assert_eq!(b.batch.books[0].proposed.title, "Mort");
+        set_choice(&data, &b.id, 7, BookChoice { status: "validated".into(), ..Default::default() }).unwrap();
+        let again = open_scripts_batch(&data, &folder, 2).unwrap();
+        assert_eq!(again.id, "work-test");
+        assert_eq!(again.choices[&7].status, "validated");
+        assert_eq!(list(&data)[0].validated, 1);
+        remove(&data, "work-test").unwrap();
+        assert!(list(&data).is_empty());
+        let _ = fs::remove_dir_all(&tmp);
+    }
+}
