@@ -3,6 +3,7 @@ pub mod error;
 pub mod library;
 pub mod releases;
 pub mod settings;
+pub mod sorting;
 pub mod stores;
 pub mod titles;
 

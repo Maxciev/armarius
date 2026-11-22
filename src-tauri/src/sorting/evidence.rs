@@ -1,0 +1,328 @@
+//! What the sources found for one book ("evidence"), as collected before arbitration.
+//!
+//! The shape follows the candidate files of the reference Python scripts (`cand/<id>.json`), so
+//! batches prepared by those scripts can be read as they are. Every source is lenient: a source
+//! that failed (`{"error": …}`) or has an unexpected shape reads as empty instead of failing the book.
+
+use serde::de::{DeserializeOwned, Deserializer};
+use serde::Deserialize;
+use serde_json::Value;
+
+/// Reads a field and falls back to its default when the value has another shape.
+fn lenient<'de, D, T>(d: D) -> Result<T, D::Error>
+where
+    D: Deserializer<'de>,
+    T: DeserializeOwned + Default,
+{
+    let v = Value::deserialize(d)?;
+    Ok(serde_json::from_value(v).unwrap_or_default())
+}
+
+#[derive(Deserialize, Default, Clone, Debug)]
+#[serde(default)]
+pub struct Evidence {
+    pub id: i64,
+    pub current: Current,
+    #[serde(deserialize_with = "lenient")]
+    pub isfdb: Vec<IsfdbEntry>,
+    #[serde(deserialize_with = "lenient")]
+    pub apple: Vec<AppleEntry>,
+    #[serde(deserialize_with = "lenient")]
+    pub ol: Option<OpenLibrary>,
+    #[serde(deserialize_with = "lenient")]
+    pub file: Option<FileInfo>,
+    #[serde(deserialize_with = "lenient")]
+    pub calibre_fetch: Option<CalibreFetch>,
+    #[serde(deserialize_with = "lenient")]
+    pub title_variants: Option<TitleVariants>,
+    #[serde(deserialize_with = "lenient")]
+    pub gbooks: Vec<GoogleBook>,
+    #[serde(deserialize_with = "lenient")]
+    pub hardcover: Option<HardcoverWork>,
+    #[serde(deserialize_with = "lenient")]
+    pub wiki: Option<Wikipedia>,
+    #[serde(deserialize_with = "lenient")]
+    pub wook: Option<Wookieepedia>,
+}
+
+/// The book as it is in the library today.
+#[derive(Deserialize, Default, Clone, Debug)]
+#[serde(default)]
+pub struct Current {
+    pub id: i64,
+    pub title: String,
+    pub authors: Vec<String>,
+    pub series: Option<String>,
+    pub series_index: Option<f64>,
+    pub pubdate: Option<String>,
+    pub comments_len: usize,
+    #[serde(deserialize_with = "lenient")]
+    pub cover: Option<CoverSize>,
+    pub formats: Vec<FileFormat>,
+    pub tags: Vec<String>,
+    pub languages: Vec<String>,
+    pub path: String,
+    /// Identification of the book (by the AI, or a saga table): title, authors, series and kind.
+    #[serde(deserialize_with = "lenient")]
+    pub guess: Option<Guess>,
+    /// Place of the book in a saga's reading order.
+    #[serde(deserialize_with = "lenient")]
+    pub timeline: Option<Timeline>,
+}
+
+#[derive(Deserialize, serde::Serialize, Default, Clone, Debug, PartialEq)]
+#[serde(default)]
+pub struct CoverSize {
+    pub w: u32,
+    pub h: u32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub bytes: Option<u64>,
+}
+
+#[derive(Deserialize, Default, Clone, Debug)]
+#[serde(default)]
+pub struct FileFormat {
+    pub fmt: String,
+}
+
+#[derive(Deserialize, Default, Clone, Debug)]
+#[serde(default)]
+pub struct Guess {
+    pub title: String,
+    pub authors: Vec<String>,
+    pub series: Option<String>,
+    pub series_index: Option<f64>,
+    pub cycle: Option<String>,
+    pub cycle_index: Option<f64>,
+    /// novel, short, junior, anthology, fanfic, script…
+    pub kind: String,
+    pub note: Option<String>,
+    pub pubdate: Option<String>,
+    pub tags: Vec<String>,
+}
+
+#[derive(Deserialize, Default, Clone, Debug)]
+#[serde(default)]
+pub struct Timeline {
+    pub year: Option<String>,
+    pub era: Option<String>,
+    pub manual: bool,
+    pub note: Option<String>,
+}
+
+#[derive(Deserialize, Default, Clone, Debug)]
+#[serde(default)]
+pub struct IsfdbEntry {
+    pub id: Option<String>,
+    pub title: Option<String>,
+    pub authors: Vec<String>,
+    pub date: Option<String>,
+    #[serde(rename = "type")]
+    pub kind: Option<String>,
+    pub series: Option<String>,
+    pub series_number: Option<String>,
+    pub variant_of: Option<String>,
+    pub language: Option<String>,
+    pub error: Option<Value>,
+}
+
+#[derive(Deserialize, Default, Clone, Debug)]
+#[serde(default)]
+pub struct AppleEntry {
+    pub art_base: Option<String>,
+    pub dims: Option<(u32, u32)>,
+    pub store: String,
+    #[serde(rename = "trackId")]
+    pub track_id: i64,
+    pub isbn_in_art: Option<String>,
+    pub description: Option<String>,
+    #[serde(rename = "releaseDate")]
+    pub release_date: Option<String>,
+    pub genres: Vec<String>,
+}
+
+#[derive(Deserialize, Default, Clone, Debug)]
+#[serde(default)]
+pub struct OpenLibrary {
+    pub first_publish_year: Option<i64>,
+    pub exact_title_match: bool,
+    pub covers: Vec<OlCover>,
+    pub subjects: Vec<String>,
+}
+
+#[derive(Deserialize, Default, Clone, Debug)]
+#[serde(default)]
+pub struct OlCover {
+    pub id: i64,
+    pub w: Option<u32>,
+    pub h: Option<u32>,
+    pub source_url: Option<String>,
+    pub publish_date: Option<String>,
+    pub publisher: Option<String>,
+}
+
+#[derive(Deserialize, Default, Clone, Debug)]
+#[serde(default)]
+pub struct FileInfo {
+    pub isbns: Vec<String>,
+    pub text_language: Option<String>,
+    pub declared_languages: Vec<String>,
+    pub chars: Option<u64>,
+}
+
+#[derive(Deserialize, Default, Clone, Debug)]
+#[serde(default)]
+pub struct CalibreFetch {
+    pub title: Option<String>,
+    pub comments: Option<String>,
+    pub creators: Vec<String>,
+}
+
+#[derive(Deserialize, Default, Clone, Debug)]
+#[serde(default)]
+pub struct TitleVariants {
+    pub canonical: Option<CanonicalTitle>,
+    pub variants: Vec<TitleVariant>,
+}
+
+#[derive(Deserialize, Default, Clone, Debug)]
+#[serde(default)]
+pub struct CanonicalTitle {
+    pub title: Option<String>,
+    pub date: Option<String>,
+}
+
+#[derive(Deserialize, Default, Clone, Debug)]
+#[serde(default)]
+pub struct TitleVariant {
+    pub title: String,
+    pub year: Option<String>,
+}
+
+#[derive(Deserialize, Default, Clone, Debug)]
+#[serde(default)]
+pub struct GoogleBook {
+    pub id: String,
+    pub description: Option<String>,
+    pub language: Option<String>,
+    #[serde(deserialize_with = "lenient")]
+    pub cover: Option<GoogleCover>,
+    pub publisher: Option<String>,
+    pub categories: Vec<String>,
+}
+
+#[derive(Deserialize, Default, Clone, Debug)]
+#[serde(default)]
+pub struct GoogleCover {
+    pub w: u32,
+    pub h: u32,
+    pub url: String,
+}
+
+#[derive(Deserialize, Default, Clone, Debug)]
+#[serde(default)]
+pub struct HardcoverWork {
+    pub series: Vec<HardcoverSeries>,
+    pub release_year: Option<i64>,
+    pub description: Option<String>,
+    pub covers: Vec<HardcoverCover>,
+    pub genres: Vec<String>,
+    pub error: Option<Value>,
+}
+
+#[derive(Deserialize, Default, Clone, Debug)]
+#[serde(default)]
+pub struct HardcoverSeries {
+    pub name: String,
+    pub position: Option<f64>,
+    pub featured: bool,
+}
+
+#[derive(Deserialize, Default, Clone, Debug)]
+#[serde(default)]
+pub struct HardcoverCover {
+    pub edition: i64,
+    pub w: u32,
+    pub h: u32,
+    pub url: String,
+    pub date: Option<String>,
+    pub format: Option<String>,
+    pub publisher: Option<String>,
+    pub isbn: Option<String>,
+}
+
+#[derive(Deserialize, Default, Clone, Debug)]
+#[serde(default)]
+pub struct Wikipedia {
+    pub year: Option<String>,
+    pub month: Option<u32>,
+    pub date_raw: Option<String>,
+    pub error: Option<Value>,
+}
+
+#[derive(Deserialize, Default, Clone, Debug)]
+#[serde(default)]
+pub struct Wookieepedia {
+    pub page: Option<String>,
+    pub release_date: Option<String>,
+    pub publisher_summary: Option<String>,
+    pub covers: Vec<WookCover>,
+    pub error: Option<Value>,
+}
+
+#[derive(Deserialize, Default, Clone, Debug)]
+#[serde(default)]
+pub struct WookCover {
+    pub file: String,
+    pub w: u32,
+    pub h: u32,
+    pub caption: Option<String>,
+    pub main: bool,
+}
+
+/// Decisions taken book by book (by the AI after reading the sources, or by the user), applied
+/// on top of the general rules. Same format as the reference scripts' `overrides.json`.
+#[derive(Deserialize, Default, Clone, Debug)]
+#[serde(default)]
+pub struct Override {
+    /// Field → value, replacing the proposal (title, authors, series, series_index, pubdate,
+    /// cycle, cycle_index, tags, languages).
+    pub proposed: serde_json::Map<String, Value>,
+    /// Field → where the value comes from, in plain words.
+    pub sources: serde_json::Map<String, Value>,
+    pub notes: Vec<String>,
+    pub flags: Vec<String>,
+    /// Alerts to drop, by code or by their text in the reference scripts.
+    pub drop_flags: Vec<String>,
+    pub drop_all_flags: bool,
+    pub title_question: Option<TitleQuestionOverride>,
+    pub cover_brief: Option<Value>,
+    #[serde(deserialize_with = "present")]
+    pub cover_recommended: Option<Option<String>>,
+}
+
+/// Tells "absent" (None) from "null" (Some(None)).
+fn present<'de, D: Deserializer<'de>>(d: D) -> Result<Option<Option<String>>, D::Error> {
+    Ok(Some(Option::<String>::deserialize(d)?))
+}
+
+#[derive(Deserialize, Default, Clone, Debug)]
+#[serde(default)]
+pub struct TitleQuestionOverride {
+    pub reason: Option<String>,
+    pub options: Option<Vec<(String, String)>>,
+    pub decided: Option<bool>,
+}
+
+/// Reads a file of decisions keyed by book id; entries that are not decisions (comments) are skipped.
+pub fn read_overrides(v: Value) -> std::collections::HashMap<i64, Override> {
+    let mut out = std::collections::HashMap::new();
+    if let Value::Object(map) = v {
+        for (k, v) in map {
+            if let (Ok(id), Ok(o)) = (k.parse::<i64>(), serde_json::from_value::<Override>(v)) {
+                out.insert(id, o);
+            }
+        }
+    }
+    out
+}
