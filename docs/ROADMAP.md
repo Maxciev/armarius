@@ -9,6 +9,7 @@ Librarian is built desktop first; the reading app (Android, iOS, e-ink readers) 
 - Interface in 17 languages, including right-to-left Arabic and Hebrew.
 - Book language detection and a registry of metadata sources per language (`src/metadata/`).
 - Missing books and release watch: for each series, the volumes listed by Hardcover (with a personal key) or Wikidata (no key), matched with the books owned (titles, or number and year for translated titles, across the whole library); missing volumes shown in their place in each series; "New releases", "Coming soon" and side stories listed apart; large sagas followed cycle by cycle; checks in the background (daily for series with an announced book, then weekly by default), resumable and stoppable.
+- "Where to buy" on each missing or upcoming volume: Kobo, Fnac (French books), Google Play Books, Amazon, Bookshop.org and Apple Books (found through Apple's public search), searched by ISBN when known, with a preferred store listed first. Publishers known to sell DRM-free (Tor, Baen, Angry Robot, Bragelonne, ActuSF, Le Bélial'…) are marked in every store, with the source of that policy; otherwise the panel says DRM depends on the edition and is shown on the store page. Each store says what you get: an EPUB file for the library, or a book that stays in the Kindle or Apple Books app.
 
 ## Version 1 — desktop
 
@@ -17,8 +18,8 @@ Librarian is built desktop first; the reading app (Android, iOS, e-ink readers) 
 - A notification when a new volume appears.
 
 ### Buying a missing book
-- "Buy at…" links to several stores (Kobo, Fnac, Apple Books, Amazon, Bookshop.org…), as clearly labelled affiliate links that can be turned off.
-- **Show which stores sell the book DRM-free**, so the reader can pick the edition that will actually land in the library.
+- Affiliate programmes (Kobo/Rakuten, Fnac, Amazon Associates, Apple, Bookshop.org): clearly labelled links that can be turned off, with the disclosure shown before the first one is enabled. Links carry no tag today.
+- A longer, sourced list of DRM-free publishers, per country.
 - The purchase happens in the store; Librarian never sells books itself.
 - Downloaded DRM-free files are picked up from a watched folder (Downloads or an "inbox"), identified and proposed for filing. Books locked by DRM (Apple Books, Kindle, Adobe DRM) are recorded as "owned at…" with a link.
 

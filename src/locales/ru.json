@@ -157,6 +157,26 @@
       "weekly": "Каждую неделю",
       "monthly": "Каждый месяц",
       "off": "Только по запросу"
-    }
+    },
+    "store": "Предпочитаемый магазин",
+    "storeHint": "Показывается первым в разделе «Где купить».",
+    "storeNone": "Без предпочтения"
+  },
+  "buy": {
+    "open": "Где купить",
+    "close": "Закрыть",
+    "drmFree": "Без DRM",
+    "watermark": "Водяной знак, без DRM",
+    "fileInLibrary": "Файл EPUB для вашей библиотеки",
+    "staysInApple": "Остаётся в приложении Apple Books",
+    "staysInKindle": "Остаётся в приложении Kindle",
+    "kindleEpub": "Можно скачать EPUB",
+    "policyFree": "{{publisher}} продаёт электронные книги без DRM во всех магазинах.",
+    "policyWatermark": "{{publisher}} продаёт электронные книги без DRM, с водяным знаком.",
+    "checkPage": "DRM решает издатель: каждый магазин указывает это на странице книги (Kobo пишет «DRM-free»).",
+    "source": "Источник",
+    "openStore": "Открыть",
+    "lookingApple": "Поиск в Apple Books…",
+    "epubMaybeDrm": "Файл EPUB, возможен DRM"
   }
 }

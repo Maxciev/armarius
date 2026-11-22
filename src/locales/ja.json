@@ -133,6 +133,26 @@
       "weekly": "毎週",
       "monthly": "毎月",
       "off": "手動のみ"
-    }
+    },
+    "store": "優先するストア",
+    "storeHint": "「購入先」で最初に表示されます。",
+    "storeNone": "指定なし"
+  },
+  "buy": {
+    "open": "購入先",
+    "close": "閉じる",
+    "drmFree": "DRMフリー",
+    "watermark": "透かし入り・DRMなし",
+    "fileInLibrary": "ライブラリ用のEPUBファイル",
+    "staysInApple": "Apple Books アプリ内のみ",
+    "staysInKindle": "Kindle アプリ内のみ",
+    "kindleEpub": "EPUBでダウンロード可能",
+    "policyFree": "{{publisher}} は電子書籍をすべてのストアでDRMなしで販売しています。",
+    "policyWatermark": "{{publisher}} は電子書籍をDRMなし・透かし入りで販売しています。",
+    "checkPage": "DRMは出版社の判断です。各ストアの書籍ページに表示されます（Koboでは「DRM-free」）。",
+    "source": "出典",
+    "openStore": "開く",
+    "lookingApple": "Apple Books を検索中…",
+    "epubMaybeDrm": "EPUBファイル（DRMの可能性あり）"
   }
 }

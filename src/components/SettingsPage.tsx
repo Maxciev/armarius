@@ -4,6 +4,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import type { Settings, WatchFrequency } from "../types";
 import { errorMessage } from "../library";
+import { STORE_IDS, STORE_NAMES, type StoreId } from "../stores";
 
 interface Props {
   settings: Settings | null;
@@ -22,6 +23,15 @@ export function SettingsPage({ settings, onChange }: Props) {
       setError(null);
       onChange(await invoke<Settings>("set_hardcover_token", { token: value }));
       setToken("");
+    } catch (e) {
+      setError(e);
+    }
+  };
+
+  const setStore = async (store: StoreId | null) => {
+    try {
+      setError(null);
+      onChange(await invoke<Settings>("set_preferred_store", { store }));
     } catch (e) {
       setError(e);
     }
@@ -88,6 +98,26 @@ export function SettingsPage({ settings, onChange }: Props) {
             </button>
           ) : null}
         </form>
+      </section>
+
+      <section className="panel settings" aria-labelledby="t-store">
+        <h2 id="t-store">{t("settings.store")}</h2>
+        <p className="muted">{t("settings.storeHint")}</p>
+        <div className="chips" role="radiogroup" aria-labelledby="t-store">
+          {[null, ...STORE_IDS].map((id) => (
+            <button
+              key={id ?? "none"}
+              type="button"
+              role="radio"
+              className="chip"
+              aria-checked={(settings?.preferredStore ?? null) === id}
+              aria-pressed={(settings?.preferredStore ?? null) === id}
+              onClick={() => setStore(id)}
+            >
+              {id ? STORE_NAMES[id] : t("settings.storeNone")}
+            </button>
+          ))}
+        </div>
       </section>
 
       <section className="panel settings" aria-labelledby="t-watch">

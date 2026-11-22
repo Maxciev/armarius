@@ -157,6 +157,26 @@
       "weekly": "Щотижня",
       "monthly": "Щомісяця",
       "off": "Лише на запит"
-    }
+    },
+    "store": "Улюблений магазин",
+    "storeHint": "Показується першим у розділі «Де купити».",
+    "storeNone": "Без переваги"
+  },
+  "buy": {
+    "open": "Де купити",
+    "close": "Закрити",
+    "drmFree": "Без DRM",
+    "watermark": "Водяний знак, без DRM",
+    "fileInLibrary": "Файл EPUB для вашої бібліотеки",
+    "staysInApple": "Залишається в застосунку Apple Books",
+    "staysInKindle": "Залишається в застосунку Kindle",
+    "kindleEpub": "Можна завантажити EPUB",
+    "policyFree": "{{publisher}} продає електронні книги без DRM у всіх магазинах.",
+    "policyWatermark": "{{publisher}} продає електронні книги без DRM, з водяним знаком.",
+    "checkPage": "DRM вирішує видавець: кожен магазин зазначає це на сторінці книги (Kobo пише «DRM-free»).",
+    "source": "Джерело",
+    "openStore": "Відкрити",
+    "lookingApple": "Пошук в Apple Books…",
+    "epubMaybeDrm": "Файл EPUB, можливий DRM"
   }
 }

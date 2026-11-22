@@ -54,6 +54,8 @@ export interface Volume {
   ownedBookId: number | null;
   firstSeen: number;
   extra: boolean;
+  publisher: string | null;
+  isbn: string | null;
 }
 
 export interface UnitResult {
@@ -96,6 +98,14 @@ export interface Settings {
   hasHardcoverToken: boolean;
   hardcoverTokenFromEnv: boolean;
   watchFrequency: WatchFrequency;
+  preferredStore: string | null;
+}
+
+export interface Offer {
+  store: string;
+  title: string;
+  url: string;
+  formattedPrice: string | null;
 }
 
 export interface ImportProgress {

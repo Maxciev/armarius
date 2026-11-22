@@ -7,6 +7,8 @@ import "./App.css";
 import type { Book, ImportProgress, ImportReport, LibraryView, ReleaseStore, Settings, WatchEvent } from "./types";
 import { SORT_KEYS, bookMatches, buildSeries, errorMessage, normalize, sortBooks, type SortKey } from "./library";
 import { releasesBySeries } from "./releases";
+import { detectBookLanguage } from "./metadata/languages";
+import { BuyContext, type BuyContextValue, type SeriesBuyInfo } from "./buyContext";
 import { LANGUAGES } from "./i18n";
 import { CoverGrid } from "./components/CoverGrid";
 import { SeriesList } from "./components/SeriesList";
@@ -133,6 +135,20 @@ function App() {
   );
 
   const series = useMemo(() => (lib ? buildSeries(lib.books) : []), [lib]);
+  // For "Where to buy": the main authors and the language of each series.
+  const buyContext: BuyContextValue = useMemo(() => {
+    const map = new Map<string, SeriesBuyInfo>();
+    for (const s of series) {
+      const counts = new Map<string, number>();
+      for (const book of s.books) {
+        const language = detectBookLanguage(book).language;
+        if (language) counts.set(language, (counts.get(language) ?? 0) + 1);
+      }
+      const language = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+      map.set(s.name, { authors: s.authors.slice(0, 2), language });
+    }
+    return { series: map, preferredStore: settings?.preferredStore ?? null };
+  }, [series, settings]);
   const authorCount = useMemo(() => (lib ? new Set(lib.books.flatMap((b) => b.authors)).size : 0), [lib]);
   const words = useMemo(() => normalize(query).split(" ").filter(Boolean), [query]);
   const shownBooks = useMemo(
@@ -157,6 +173,7 @@ function App() {
   const current = view.kind === "serie" ? series.find((s) => s.name === view.name) : undefined;
 
   return (
+    <BuyContext.Provider value={buyContext}>
     <div className="app">
       <nav className="sidebar" aria-label={t("nav.main")}>
         <div className="brand">
@@ -329,6 +346,7 @@ function App() {
         )}
       </main>
     </div>
+    </BuyContext.Provider>
   );
 }
 

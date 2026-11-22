@@ -36,6 +36,9 @@ pub struct Settings {
     pub hardcover_token: Option<String>,
     #[serde(default)]
     pub watch_frequency: WatchFrequency,
+    /// Store listed first in "Where to buy" (kobo, apple, amazon, google, fnac, bookshop).
+    #[serde(default)]
+    pub preferred_store: Option<String>,
 }
 
 /// What the interface may see: never the key itself.
@@ -46,6 +49,7 @@ pub struct PublicSettings {
     /// True when the key comes from the HARDCOVER_API_TOKEN environment variable.
     pub hardcover_token_from_env: bool,
     pub watch_frequency: WatchFrequency,
+    pub preferred_store: Option<String>,
 }
 
 fn path(data: &Path) -> PathBuf {
@@ -81,5 +85,6 @@ pub fn public(settings: &Settings) -> PublicSettings {
         has_hardcover_token: hardcover_token(settings).is_some(),
         hardcover_token_from_env: env_token().is_some(),
         watch_frequency: settings.watch_frequency,
+        preferred_store: settings.preferred_store.clone(),
     }
 }

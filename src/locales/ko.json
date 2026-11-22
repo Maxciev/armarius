@@ -133,6 +133,26 @@
       "weekly": "매주",
       "monthly": "매월",
       "off": "요청할 때만"
-    }
+    },
+    "store": "선호하는 서점",
+    "storeHint": "“구매처”에서 먼저 표시됩니다.",
+    "storeNone": "선호 없음"
+  },
+  "buy": {
+    "open": "구매처",
+    "close": "닫기",
+    "drmFree": "DRM 없음",
+    "watermark": "워터마크, DRM 없음",
+    "fileInLibrary": "서재용 EPUB 파일",
+    "staysInApple": "Apple Books 앱 안에서만",
+    "staysInKindle": "Kindle 앱 안에서만",
+    "kindleEpub": "EPUB 다운로드 가능",
+    "policyFree": "{{publisher}}은(는) 모든 서점에서 전자책을 DRM 없이 판매합니다.",
+    "policyWatermark": "{{publisher}}은(는) 전자책을 DRM 없이 워터마크를 넣어 판매합니다.",
+    "checkPage": "DRM은 출판사가 정합니다. 각 서점의 책 페이지에 표시됩니다(Kobo는 “DRM-free”).",
+    "source": "출처",
+    "openStore": "열기",
+    "lookingApple": "Apple Books에서 찾는 중…",
+    "epubMaybeDrm": "EPUB 파일, DRM이 있을 수 있음"
   }
 }

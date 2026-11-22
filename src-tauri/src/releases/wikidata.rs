@@ -14,10 +14,11 @@ const INTERVAL: Duration = Duration::from_millis(1600);
 
 fn parts_query(qid: &str, language: &str) -> String {
     format!(
-        r#"SELECT ?book ?bookLabel ?ordinal ?date WHERE {{
+        r#"SELECT ?book ?bookLabel ?ordinal ?date ?publisherLabel WHERE {{
   ?book p:P179 ?statement . ?statement ps:P179 wd:{qid} .
   OPTIONAL {{ ?statement pq:P1545 ?ordinal }}
   OPTIONAL {{ ?book wdt:P577 ?date }}
+  OPTIONAL {{ ?book wdt:P123 ?publisher }}
   SERVICE wikibase:label {{ bd:serviceParam wikibase:language "{language},en,mul". }}
 }} LIMIT 600"#
     )
@@ -70,7 +71,8 @@ fn parts(http: &Http, qid: &str, language: &str) -> AppResult<Vec<RawVolume>> {
         let date = value("date").map(|d| d.trim_start_matches('+').chars().take(10).collect::<String>());
         let year = date.as_deref().and_then(|d| d.get(..4)).and_then(|y| y.parse().ok());
         let url = value("book");
-        let volume = RawVolume { position, title, date, year, readers: None, url };
+        let publisher = value("publisherLabel").filter(|p| !(p.starts_with('Q') && p[1..].chars().all(|c| c.is_ascii_digit())));
+        let volume = RawVolume { position, title, date, year, readers: None, url, publisher, isbn: None };
         let key = (position * 1000.0).round() as i64;
         match by_position.get(&key) {
             Some(existing) if existing.date <= volume.date || volume.date.is_none() => {}

@@ -3,6 +3,7 @@ pub mod error;
 pub mod library;
 pub mod releases;
 pub mod settings;
+pub mod stores;
 pub mod titles;
 
 use error::{AppError, AppResult};
@@ -131,6 +132,28 @@ fn cancel_releases(state: State<'_, WatchState>) {
     state.cancel.store(true, Ordering::SeqCst);
 }
 
+// ---------------------------------------------------------------- Stores
+
+/// The Apple Books edition of a missing book, with its price, in the given storefront.
+#[tauri::command]
+async fn apple_offer(title: String, authors: Vec<String>, storefront: String) -> AppResult<Option<stores::Offer>> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let http = releases::http::Http::new();
+        stores::apple(&http, &title, &authors, &storefront)
+    })
+    .await
+    .map_err(join_error)?
+}
+
+#[tauri::command]
+fn set_preferred_store(app: AppHandle, store: Option<String>) -> AppResult<settings::PublicSettings> {
+    let data = data_dir(&app)?;
+    let mut current = settings::load(&data);
+    current.preferred_store = store.filter(|s| !s.is_empty());
+    settings::save(&data, &current)?;
+    Ok(settings::public(&current))
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -145,7 +168,9 @@ pub fn run() {
             set_watch_frequency,
             get_releases,
             check_releases,
-            cancel_releases
+            cancel_releases,
+            apple_offer,
+            set_preferred_store
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

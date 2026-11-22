@@ -19,7 +19,11 @@ const SERIES: &str = r#"query($id: Int!) {
     id name slug
     book_series(order_by: {position: asc}, where: {book: {compilation: {_eq: false}}}) {
       position
-      book { title slug release_date release_year users_count }
+      book {
+        title slug release_date release_year users_count
+        default_ebook_edition { isbn_13 publisher { name } }
+        default_physical_edition { publisher { name } }
+      }
     }
   }
 }"#;
@@ -130,6 +134,12 @@ fn series(http: &Http, token: &str, id: i64) -> AppResult<Catalog> {
             year: book["release_year"].as_i64().map(|y| y as i32),
             readers: Some(readers),
             url: book["slug"].as_str().map(|slug| format!("https://hardcover.app/books/{slug}")),
+            // The ebook edition's publisher decides about DRM; the print one is a fallback.
+            publisher: book["default_ebook_edition"]["publisher"]["name"]
+                .as_str()
+                .or_else(|| book["default_physical_edition"]["publisher"]["name"].as_str())
+                .map(str::to_string),
+            isbn: book["default_ebook_edition"]["isbn_13"].as_str().map(str::to_string),
         };
         let key = (position * 1000.0).round() as i64;
         match best.get(&key) {

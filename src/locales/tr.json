@@ -141,6 +141,26 @@
       "weekly": "Her hafta",
       "monthly": "Her ay",
       "off": "Yalnızca istediğimde"
-    }
+    },
+    "store": "Tercih edilen mağaza",
+    "storeHint": "“Nereden alınır” bölümünde ilk sırada gösterilir.",
+    "storeNone": "Tercih yok"
+  },
+  "buy": {
+    "open": "Nereden alınır",
+    "close": "Kapat",
+    "drmFree": "DRM'siz",
+    "watermark": "Filigranlı, DRM'siz",
+    "fileInLibrary": "Kitaplığınız için EPUB dosyası",
+    "staysInApple": "Apple Books uygulamasında kalır",
+    "staysInKindle": "Kindle uygulamasında kalır",
+    "kindleEpub": "EPUB indirilebilir",
+    "policyFree": "{{publisher}} e-kitaplarını tüm mağazalarda DRM'siz satar.",
+    "policyWatermark": "{{publisher}} e-kitaplarını DRM'siz, filigranla satar.",
+    "checkPage": "DRM yayıncının tercihidir: her mağaza bunu kitap sayfasında belirtir (Kobo “DRM-free” yazar).",
+    "source": "Kaynak",
+    "openStore": "Aç",
+    "lookingApple": "Apple Books'ta aranıyor…",
+    "epubMaybeDrm": "EPUB dosyası, DRM olabilir"
   }
 }

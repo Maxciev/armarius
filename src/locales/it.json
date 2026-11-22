@@ -149,6 +149,26 @@
       "weekly": "Ogni settimana",
       "monthly": "Ogni mese",
       "off": "Solo su richiesta"
-    }
+    },
+    "store": "Negozio preferito",
+    "storeHint": "Mostrato per primo in «Dove comprarlo».",
+    "storeNone": "Nessuna preferenza"
+  },
+  "buy": {
+    "open": "Dove comprarlo",
+    "close": "Chiudi",
+    "drmFree": "Senza DRM",
+    "watermark": "Filigrana, senza DRM",
+    "fileInLibrary": "File EPUB per la tua biblioteca",
+    "staysInApple": "Resta nell’app Apple Books",
+    "staysInKindle": "Resta nell’app Kindle",
+    "kindleEpub": "Download EPUB possibile",
+    "policyFree": "{{publisher}} vende i suoi ebook senza DRM, in tutti i negozi.",
+    "policyWatermark": "{{publisher}} vende i suoi ebook senza DRM, con filigrana.",
+    "checkPage": "Il DRM è una scelta dell’editore: ogni negozio lo indica nella scheda del libro (Kobo mostra «DRM-free»).",
+    "source": "Fonte",
+    "openStore": "Apri",
+    "lookingApple": "Ricerca su Apple Books…",
+    "epubMaybeDrm": "File EPUB, DRM possibile"
   }
 }

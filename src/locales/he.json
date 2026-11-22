@@ -157,6 +157,26 @@
       "weekly": "כל שבוע",
       "monthly": "כל חודש",
       "off": "רק כשאבקש"
-    }
+    },
+    "store": "חנות מועדפת",
+    "storeHint": "מוצגת ראשונה ב„איפה לקנות”.",
+    "storeNone": "ללא העדפה"
+  },
+  "buy": {
+    "open": "איפה לקנות",
+    "close": "סגירה",
+    "drmFree": "ללא DRM",
+    "watermark": "סימן מים, ללא DRM",
+    "fileInLibrary": "קובץ EPUB לספרייה שלכם",
+    "staysInApple": "נשאר באפליקציית Apple Books",
+    "staysInKindle": "נשאר באפליקציית Kindle",
+    "kindleEpub": "אפשר להוריד EPUB",
+    "policyFree": "{{publisher}} מוכרת את הספרים הדיגיטליים שלה ללא DRM בכל החנויות.",
+    "policyWatermark": "{{publisher}} מוכרת את הספרים הדיגיטליים שלה ללא DRM, עם סימן מים.",
+    "checkPage": "ה-DRM הוא החלטת ההוצאה: כל חנות מציינת זאת בדף הספר (Kobo מציגה “DRM-free”).",
+    "source": "מקור",
+    "openStore": "פתיחה",
+    "lookingApple": "מחפש ב-Apple Books…",
+    "epubMaybeDrm": "קובץ EPUB, ייתכן DRM"
   }
 }

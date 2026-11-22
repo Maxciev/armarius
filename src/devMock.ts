@@ -19,7 +19,7 @@ export function installDevMock() {
   if (w.__TAURI_INTERNALS__) return;
   w.__TAURI_EVENT_PLUGIN_INTERNALS__ = { unregisterListener: () => {} };
   let next = 1;
-  const settings = { hasHardcoverToken: false, hardcoverTokenFromEnv: false, watchFrequency: "weekly" };
+  const settings = { hasHardcoverToken: false, hardcoverTokenFromEnv: false, watchFrequency: "weekly", preferredStore: null as string | null };
   w.__TAURI_INTERNALS__ = {
     async invoke(cmd, args) {
       switch (cmd) {
@@ -38,6 +38,12 @@ export function installDevMock() {
         case "set_hardcover_token":
           settings.hasHardcoverToken = !!args?.token;
           return { ...settings };
+        case "set_preferred_store":
+          settings.preferredStore = (args?.store as string | null) ?? null;
+          return { ...settings };
+        case "apple_offer":
+          // The browser test mode cannot reach Apple: pretend the book was not found.
+          return null;
         case "check_releases":
         case "cancel_releases":
           return false;

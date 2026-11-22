@@ -173,6 +173,26 @@
       "weekly": "كل أسبوع",
       "monthly": "كل شهر",
       "off": "عند الطلب فقط"
-    }
+    },
+    "store": "المتجر المفضل",
+    "storeHint": "يظهر أولًا في «أين تشتريه».",
+    "storeNone": "بلا تفضيل"
+  },
+  "buy": {
+    "open": "أين تشتريه",
+    "close": "إغلاق",
+    "drmFree": "بلا DRM",
+    "watermark": "علامة مائية، بلا DRM",
+    "fileInLibrary": "ملف EPUB لمكتبتك",
+    "staysInApple": "يبقى في تطبيق Apple Books",
+    "staysInKindle": "يبقى في تطبيق Kindle",
+    "kindleEpub": "يمكن تنزيله بصيغة EPUB",
+    "policyFree": "تبيع {{publisher}} كتبها الإلكترونية بلا DRM في جميع المتاجر.",
+    "policyWatermark": "تبيع {{publisher}} كتبها الإلكترونية بلا DRM، مع علامة مائية.",
+    "checkPage": "الـ DRM قرار الناشر: يذكره كل متجر في صفحة الكتاب (يعرض Kobo عبارة «DRM-free»).",
+    "source": "المصدر",
+    "openStore": "فتح",
+    "lookingApple": "جارٍ البحث في Apple Books…",
+    "epubMaybeDrm": "ملف EPUB، قد يتضمن DRM"
   }
 }

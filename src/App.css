@@ -696,11 +696,101 @@ h2 {
 }
 
 .volume {
-  display: flex;
-  align-items: center;
-  gap: 14px;
   padding: 10px 0;
   border-bottom: 1px solid var(--line);
+}
+
+.volume-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+
+.volume-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.volume-actions .secondary {
+  margin-top: 0;
+  padding: 7px 12px;
+}
+
+.buy-panel {
+  margin: 12px 0 4px;
+  margin-inline-start: 54px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.buy-panel p {
+  margin: 0;
+}
+
+.buy-policy {
+  color: var(--ok-ink);
+  font-weight: 600;
+}
+
+.stores {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.store {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.store-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.store-name {
+  font-weight: 600;
+}
+
+.store-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.store .secondary {
+  margin-top: 0;
+  padding: 7px 12px;
+}
+
+.badge-ok {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--ok-bg);
+  color: var(--ok-ink);
+  font-size: 12px;
+  font-weight: 700;
 }
 
 .volume:last-child {

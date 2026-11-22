@@ -44,6 +44,9 @@ pub struct RawVolume {
     pub year: Option<i32>,
     pub readers: Option<i64>,
     pub url: Option<String>,
+    pub publisher: Option<String>,
+    /// ISBN-13 of the ebook edition, when the source knows it.
+    pub isbn: Option<String>,
 }
 
 pub struct Catalog {
@@ -78,6 +81,10 @@ pub struct Volume {
     /// A side volume between two numbers (novella, short story, companion: 2.5, 14.5…).
     #[serde(default)]
     pub extra: bool,
+    #[serde(default)]
+    pub publisher: Option<String>,
+    #[serde(default)]
+    pub isbn: Option<String>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
@@ -353,6 +360,8 @@ pub fn classify(catalog: &Catalog, owned: &[OwnedBook], elsewhere: &[OwnedBook],
             owned_book_id: owned_book.map(|o| o.id),
             first_seen: seen.get(&norm(&raw.title)).copied().unwrap_or(now),
             extra: raw.position.fract().abs() > 1e-6,
+            publisher: raw.publisher.clone(),
+            isbn: raw.isbn.clone(),
         });
     }
     // One owned book stands for one volume: other editions it matches are left out
@@ -626,7 +635,16 @@ mod tests {
     use super::*;
 
     fn raw(position: f64, title: &str, date: Option<&str>, year: Option<i32>, readers: i64) -> RawVolume {
-        RawVolume { position, title: title.into(), date: date.map(str::to_string), year, readers: Some(readers), url: None }
+        RawVolume {
+            position,
+            title: title.into(),
+            date: date.map(str::to_string),
+            year,
+            readers: Some(readers),
+            url: None,
+            publisher: None,
+            isbn: None,
+        }
     }
 
     #[test]
@@ -725,6 +743,8 @@ mod tests {
             owned_book_id: None,
             first_seen: 0,
             extra: false,
+            publisher: None,
+            isbn: None,
         });
         assert!(is_due(Some(&previous), week, 1000 + 2 * DAY, false));
     }

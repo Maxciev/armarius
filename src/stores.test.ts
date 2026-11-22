@@ -1,0 +1,59 @@
+import { describe, expect, it } from "vitest";
+import { normalizePublisher, publisherPolicy } from "./metadata/publishers";
+import { appleLink, buyPlan, sortLinks } from "./stores";
+
+describe("publisherPolicy", () => {
+  it.each([
+    ["Tor Books", "tor"],
+    ["Tor Publishing Group", "tor"],
+    ["Baen Books", "baen"],
+    ["Le Bélial'", "belial"],
+    ["Éditions Bragelonne", "bragelonne"],
+    ["Angry Robot", "angry-robot"],
+  ])("%s → %s", (name, id) => {
+    expect(publisherPolicy(name)?.id).toBe(id);
+  });
+
+  it.each(["Torrid Romance", "Del Rey", "Black Library", "", null])("%s has no known DRM-free policy", (name) => {
+    expect(publisherPolicy(name)).toBeNull();
+  });
+
+  it("normalizes names", () => {
+    expect(normalizePublisher("Baen Publishing Enterprises, Inc.")).toBe("baen enterprises");
+  });
+});
+
+describe("buyPlan", () => {
+  it("offers French stores for a French book and searches by ISBN", () => {
+    const plan = buyPlan({ title: "Le Problème à trois corps", authors: ["Liu Cixin"], language: "fr", isbn: "9782330113553" });
+    const ids = plan.links.map((l) => l.id);
+    expect(ids).toContain("fnac");
+    expect(ids).not.toContain("bookshop");
+    const kobo = plan.links.find((l) => l.id === "kobo")!;
+    expect(kobo.url).toBe("https://www.kobo.com/fr/fr/search?query=9782330113553");
+    expect(plan.links.find((l) => l.id === "amazon")!.url).toContain("amazon.fr");
+  });
+
+  it("marks a Tor book DRM-free and downloadable from Kindle", () => {
+    const plan = buyPlan({ title: "Horneater", authors: ["Brandon Sanderson"], language: "en", publisher: "Tor Books" });
+    expect(plan.policy?.id).toBe("tor");
+    expect(plan.links.find((l) => l.id === "kobo")!.drm).toBe("free");
+    expect(plan.links.find((l) => l.id === "amazon")!.delivery).toBe("file");
+    expect(appleLink("https://books.apple.com/us/book/id1", plan.policy).delivery).toBe("app");
+  });
+
+  it("does not guess when the publisher is unknown", () => {
+    const plan = buyPlan({ title: "Anarch", authors: ["Dan Abnett"], language: "en", publisher: "Black Library" });
+    expect(plan.policy).toBeNull();
+    expect(plan.links.every((l) => l.drm === "unknown")).toBe(true);
+    expect(plan.links.find((l) => l.id === "amazon")!.delivery).toBe("app");
+  });
+
+  it("lists the preferred store first, then stores that deliver a file", () => {
+    const plan = buyPlan({ title: "Mort", authors: ["Terry Pratchett"], language: "en" }, { preferred: "amazon" });
+    expect(plan.links[0].id).toBe("amazon");
+    expect(plan.links[1].delivery).toBe("file");
+    const withApple = sortLinks([...plan.links, appleLink("https://books.apple.com/x", null)], "apple");
+    expect(withApple[0].id).toBe("apple");
+  });
+});
