@@ -1,12 +1,13 @@
-//! Lecture d'une base calibre (`metadata.db`), toujours en lecture seule.
-//! Librarian ne lit jamais que sa propre copie de la base, jamais l'originale.
+//! Reading a calibre database (`metadata.db`), always read-only.
+//! Librarian only ever reads its own copy of the database, never the original.
 
+use crate::error::{AppError, AppResult};
 use rusqlite::{Connection, OpenFlags};
 use serde::Serialize;
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
-/// Une colonne personnalisée de calibre de type « série » (par exemple `#cycle`).
+/// A calibre custom column of type "series" (for example `#cycle`).
 #[derive(Serialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct CustomSeries {
@@ -30,58 +31,49 @@ pub struct Book {
     pub tags: Vec<String>,
     pub languages: Vec<String>,
     pub formats: Vec<String>,
-    /// Date de publication telle que calibre l'enregistre (`AAAA-MM-JJ…`), absente si inconnue.
+    /// Publication date as calibre stores it (`YYYY-MM-DD…`), absent when unknown.
     pub pubdate: Option<String>,
-    /// Date d'ajout à la bibliothèque.
+    /// Date the book was added to the library.
     pub added: Option<String>,
-    /// Note calibre, de 0 à 10 (2 = une étoile).
+    /// calibre rating, from 0 to 10 (2 = one star).
     pub rating: Option<i64>,
     pub has_cover: bool,
     pub has_comments: bool,
-    /// Dossier du livre, relatif à la bibliothèque (`Auteur/Titre (id)`).
+    /// Book folder, relative to the library (`Author/Title (id)`).
     pub path: String,
     pub uuid: Option<String>,
 }
 
-pub fn open_read_only(db: &Path) -> Result<Connection, String> {
-    Connection::open_with_flags(
-        db,
-        OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
-    )
-    .map_err(|e| format!("Impossible d'ouvrir la base calibre : {e}"))
+pub fn open_read_only(db: &Path) -> AppResult<Connection> {
+    Connection::open_with_flags(db, OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX)
+        .map_err(|e| AppError::new("databaseUnreadable", e))
 }
 
-/// calibre enregistre une date inconnue comme l'an 101.
+/// calibre stores an unknown date as the year 101.
 fn clean_date(raw: Option<String>) -> Option<String> {
     raw.filter(|d| !d.is_empty() && !d.starts_with("0101") && !d.starts_with("0100"))
 }
 
-fn multi(conn: &Connection, sql: &str) -> Result<HashMap<i64, Vec<String>>, String> {
+fn multi(conn: &Connection, sql: &str) -> AppResult<HashMap<i64, Vec<String>>> {
     let mut out: HashMap<i64, Vec<String>> = HashMap::new();
-    let mut stmt = conn.prepare(sql).map_err(|e| e.to_string())?;
-    let rows = stmt
-        .query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?)))
-        .map_err(|e| e.to_string())?;
+    let mut stmt = conn.prepare(sql)?;
+    let rows = stmt.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?)))?;
     for row in rows {
-        let (book, value) = row.map_err(|e| e.to_string())?;
+        let (book, value) = row?;
         out.entry(book).or_default().push(value);
     }
     Ok(out)
 }
 
 fn table_exists(conn: &Connection, name: &str) -> bool {
-    conn.query_row(
-        "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?1",
-        [name],
-        |_| Ok(()),
-    )
-    .is_ok()
+    conn.query_row("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?1", [name], |_| Ok(()))
+        .is_ok()
 }
 
-pub fn read_books(db: &Path) -> Result<Vec<Book>, String> {
+pub fn read_books(db: &Path) -> AppResult<Vec<Book>> {
     let conn = open_read_only(db)?;
 
-    // calibre remplace la virgule par « | » dans les noms d'auteurs ; l'ordre est celui du lien.
+    // calibre replaces commas with "|" in author names; the order is the link order.
     let authors = multi(
         &conn,
         "SELECT l.book, a.name FROM books_authors_link l JOIN authors a ON a.id = l.author ORDER BY l.book, l.id",
@@ -102,14 +94,11 @@ pub fn read_books(db: &Path) -> Result<Vec<Book>, String> {
 
     let mut ratings: HashMap<i64, i64> = HashMap::new();
     {
-        let mut stmt = conn
-            .prepare("SELECT l.book, r.rating FROM books_ratings_link l JOIN ratings r ON r.id = l.rating")
-            .map_err(|e| e.to_string())?;
-        let rows = stmt
-            .query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, Option<i64>>(1)?)))
-            .map_err(|e| e.to_string())?;
+        let mut stmt =
+            conn.prepare("SELECT l.book, r.rating FROM books_ratings_link l JOIN ratings r ON r.id = l.rating")?;
+        let rows = stmt.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, Option<i64>>(1)?)))?;
         for row in rows {
-            let (book, rating) = row.map_err(|e| e.to_string())?;
+            let (book, rating) = row?;
             if let Some(rating) = rating.filter(|r| *r > 0) {
                 ratings.insert(book, rating);
             }
@@ -118,26 +107,20 @@ pub fn read_books(db: &Path) -> Result<Vec<Book>, String> {
 
     let mut with_comments: HashSet<i64> = HashSet::new();
     {
-        let mut stmt = conn
-            .prepare("SELECT book FROM comments WHERE length(trim(text)) > 0")
-            .map_err(|e| e.to_string())?;
-        let rows = stmt.query_map([], |r| r.get::<_, i64>(0)).map_err(|e| e.to_string())?;
+        let mut stmt = conn.prepare("SELECT book FROM comments WHERE length(trim(text)) > 0")?;
+        let rows = stmt.query_map([], |r| r.get::<_, i64>(0))?;
         for row in rows {
-            with_comments.insert(row.map_err(|e| e.to_string())?);
+            with_comments.insert(row?);
         }
     }
 
-    // Colonnes personnalisées de type « série » (le #cycle de nos grandes sagas, par exemple).
+    // Custom columns of type "series" (the #cycle of large sagas, for example).
     let mut custom: HashMap<i64, Vec<CustomSeries>> = HashMap::new();
     {
-        let mut stmt = conn
-            .prepare("SELECT id, label, name FROM custom_columns WHERE datatype = 'series' ORDER BY id")
-            .map_err(|e| e.to_string())?;
+        let mut stmt = conn.prepare("SELECT id, label, name FROM custom_columns WHERE datatype = 'series' ORDER BY id")?;
         let columns: Vec<(i64, String, String)> = stmt
-            .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
-            .map_err(|e| e.to_string())?
-            .collect::<Result<_, _>>()
-            .map_err(|e| e.to_string())?;
+            .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
+            .collect::<Result<_, _>>()?;
         for (id, label, name) in columns {
             let link = format!("books_custom_column_{id}_link");
             let values = format!("custom_column_{id}");
@@ -145,14 +128,12 @@ pub fn read_books(db: &Path) -> Result<Vec<Book>, String> {
                 continue;
             }
             let sql = format!("SELECT l.book, c.value, l.extra FROM {link} l JOIN {values} c ON c.id = l.value");
-            let mut stmt = conn.prepare(&sql).map_err(|e| e.to_string())?;
-            let rows = stmt
-                .query_map([], |r| {
-                    Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?, r.get::<_, Option<f64>>(2)?))
-                })
-                .map_err(|e| e.to_string())?;
+            let mut stmt = conn.prepare(&sql)?;
+            let rows = stmt.query_map([], |r| {
+                Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?, r.get::<_, Option<f64>>(2)?))
+            })?;
             for row in rows {
-                let (book, value, index) = row.map_err(|e| e.to_string())?;
+                let (book, value, index) = row?;
                 custom.entry(book).or_default().push(CustomSeries {
                     label: label.clone(),
                     name: name.clone(),
@@ -163,34 +144,29 @@ pub fn read_books(db: &Path) -> Result<Vec<Book>, String> {
         }
     }
 
-    let mut stmt = conn
-        .prepare(
-            "SELECT id, title, COALESCE(sort, title), COALESCE(author_sort, ''), series_index,
-                    pubdate, timestamp, has_cover, path, uuid
-             FROM books ORDER BY id",
-        )
-        .map_err(|e| e.to_string())?;
-    let rows = stmt
-        .query_map([], |r| {
-            Ok((
-                r.get::<_, i64>(0)?,
-                r.get::<_, String>(1)?,
-                r.get::<_, String>(2)?,
-                r.get::<_, String>(3)?,
-                r.get::<_, Option<f64>>(4)?,
-                r.get::<_, Option<String>>(5)?,
-                r.get::<_, Option<String>>(6)?,
-                r.get::<_, Option<bool>>(7)?,
-                r.get::<_, String>(8)?,
-                r.get::<_, Option<String>>(9)?,
-            ))
-        })
-        .map_err(|e| e.to_string())?;
+    let mut stmt = conn.prepare(
+        "SELECT id, title, COALESCE(sort, title), COALESCE(author_sort, ''), series_index,
+                pubdate, timestamp, has_cover, path, uuid
+         FROM books ORDER BY id",
+    )?;
+    let rows = stmt.query_map([], |r| {
+        Ok((
+            r.get::<_, i64>(0)?,
+            r.get::<_, String>(1)?,
+            r.get::<_, String>(2)?,
+            r.get::<_, String>(3)?,
+            r.get::<_, Option<f64>>(4)?,
+            r.get::<_, Option<String>>(5)?,
+            r.get::<_, Option<String>>(6)?,
+            r.get::<_, Option<bool>>(7)?,
+            r.get::<_, String>(8)?,
+            r.get::<_, Option<String>>(9)?,
+        ))
+    })?;
 
     let mut books = Vec::new();
     for row in rows {
-        let (id, title, sort, author_sort, series_index, pubdate, added, has_cover, path, uuid) =
-            row.map_err(|e| e.to_string())?;
+        let (id, title, sort, author_sort, series_index, pubdate, added, has_cover, path, uuid) = row?;
         books.push(Book {
             id,
             title,

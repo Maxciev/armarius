@@ -1,0 +1,102 @@
+{
+  "nav": {
+    "main": "Главная навигация",
+    "library": "Библиотека",
+    "series": "Серии",
+    "authors": "Авторы",
+    "toSort": "Навести порядок",
+    "missing": "Недостающие книги",
+    "duplicates": "Дубликаты",
+    "soon": "Скоро"
+  },
+  "search": {
+    "label": "Поиск",
+    "placeholder": "Название, автор, серия…"
+  },
+  "count": {
+    "books_one": "{{count, number}} книга",
+    "books_few": "{{count, number}} книги",
+    "books_many": "{{count, number}} книг",
+    "books_other": "{{count, number}} книги",
+    "authors_one": "{{count, number}} автор",
+    "authors_few": "{{count, number}} автора",
+    "authors_many": "{{count, number}} авторов",
+    "authors_other": "{{count, number}} автора",
+    "series_one": "{{count, number}} серия",
+    "series_few": "{{count, number}} серии",
+    "series_many": "{{count, number}} серий",
+    "series_other": "{{count, number}} серии"
+  },
+  "library": {
+    "title": "Библиотека",
+    "noneOpen": "Библиотека не открыта.",
+    "results_one": "{{count, number}} книга по запросу «{{query}}»",
+    "results_few": "{{count, number}} книги по запросу «{{query}}»",
+    "results_many": "{{count, number}} книг по запросу «{{query}}»",
+    "results_other": "{{count, number}} книги по запросу «{{query}}»",
+    "noMatch": "Ничего не найдено.",
+    "sortBy": "Сортировать по",
+    "sort": {
+      "added": "Недавно добавленные",
+      "title": "Название",
+      "author": "Автор",
+      "pubdate": "Первая публикация"
+    }
+  },
+  "empty": {
+    "title": "Начните со своей библиотеки",
+    "text": "Librarian копирует базу данных вашей библиотеки calibre и создаёт миниатюры обложек. В саму библиотеку он никогда ничего не записывает.",
+    "open": "Открыть библиотеку calibre",
+    "dialogTitle": "Выберите папку вашей библиотеки calibre"
+  },
+  "foot": {
+    "calibreLibrary": "Библиотека calibre",
+    "readOn": "Прочитана {{date, datetime}}",
+    "reread": "Перечитать calibre",
+    "change": "Сменить библиотеку",
+    "openedIn": "Открыта за {{ms, number}} мс",
+    "language": "Язык"
+  },
+  "import": {
+    "database": "Копирование базы данных calibre…",
+    "covers": "Миниатюры обложек: {{done, number}} из {{total, number}}",
+    "done_one": "{{count, number}} книга прочитана за {{seconds, number(maximumFractionDigits: 1)}} с",
+    "done_few": "{{count, number}} книги прочитаны за {{seconds, number(maximumFractionDigits: 1)}} с",
+    "done_many": "{{count, number}} книг прочитано за {{seconds, number(maximumFractionDigits: 1)}} с",
+    "done_other": "{{count, number}} книги прочитано за {{seconds, number(maximumFractionDigits: 1)}} с",
+    "coversFailed_one": "{{count, number}} обложка не читается",
+    "coversFailed_few": "{{count, number}} обложки не читаются",
+    "coversFailed_many": "{{count, number}} обложек не читаются",
+    "coversFailed_other": "{{count, number}} обложки не читаются"
+  },
+  "series": {
+    "title": "Серии",
+    "results_one": "{{count, number}} серия по запросу «{{query}}»",
+    "results_few": "{{count, number}} серии по запросу «{{query}}»",
+    "results_many": "{{count, number}} серий по запросу «{{query}}»",
+    "results_other": "{{count, number}} серии по запросу «{{query}}»",
+    "sortAria": "Сортировка серий",
+    "largest": "Самые большие",
+    "name": "Название",
+    "breadcrumb": "Навигационная цепочка",
+    "owned_one": "{{count, number}} книга в библиотеке",
+    "owned_few": "{{count, number}} книги в библиотеке",
+    "owned_many": "{{count, number}} книг в библиотеке",
+    "owned_other": "{{count, number}} книги в библиотеке",
+    "filterBy": "Фильтр: {{column}}",
+    "all": "Все · {{count, number}}",
+    "noCycle": "Вне цикла",
+    "inOrder": "Книги по порядку",
+    "byCycle": "Читать по циклам",
+    "byCycleHint": "Каждый цикл в своём порядке. Номер — номер в серии.",
+    "laneAlt": "{{title}}, № {{index}}"
+  },
+  "errors": {
+    "notCalibreLibrary": "Эта папка не является библиотекой calibre: файл «metadata.db» не найден в {{detail}}",
+    "copyFailed": "Не удалось скопировать базу данных calibre: {{detail}}",
+    "databaseUnreadable": "Не удалось прочитать базу данных calibre: {{detail}}",
+    "database": "Ошибка базы данных: {{detail}}",
+    "io": "Ошибка файла: {{detail}}",
+    "internal": "Непредвиденная ошибка: {{detail}}"
+  }
+}

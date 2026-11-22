@@ -1,6 +1,6 @@
-// Mode d'essai, en développement seulement : quand l'interface tourne dans un navigateur
-// ordinaire (sans Tauri), elle lit public/dev/library.json et public/dev/thumbs/.
-// Ces fichiers ne sont pas versionnés (voir .gitignore).
+// Development-only test mode: when the interface runs in a regular browser
+// (without Tauri), it reads public/dev/library.json and public/dev/thumbs/.
+// These files are never committed (see .gitignore).
 
 type Internals = {
   invoke: (cmd: string, args?: Record<string, unknown>) => Promise<unknown>;
@@ -19,10 +19,10 @@ export function installDevMock() {
         const res = await fetch("/dev/library.json");
         if (!res.ok) return null;
         const books = await res.json();
-        return { calibreLibrary: "(essai) bibliothèque de démonstration", importedAt: 0, thumbsDir: "/dev/thumbs", books, loadMs: 0 };
+        return { calibreLibrary: "(test) demo library", importedAt: 0, thumbsDir: "/dev/thumbs", books, loadMs: 0 };
       }
       if (cmd.startsWith("plugin:event|")) return next++;
-      throw new Error(`Commande indisponible hors de l'application : ${cmd}`);
+      throw { code: "internal", detail: `command not available outside the app: ${cmd}` };
     },
     convertFileSrc: (path) => `/dev/thumbs/${path.split(/[\\/]/).pop()}`,
     transformCallback: () => next++,

@@ -1,0 +1,86 @@
+{
+  "nav": {
+    "main": "Main navigation",
+    "library": "Library",
+    "series": "Series",
+    "authors": "Authors",
+    "toSort": "To sort",
+    "missing": "Missing books",
+    "duplicates": "Duplicates",
+    "soon": "Coming soon"
+  },
+  "search": {
+    "label": "Search",
+    "placeholder": "Title, author, series…"
+  },
+  "count": {
+    "books_one": "{{count, number}} book",
+    "books_other": "{{count, number}} books",
+    "authors_one": "{{count, number}} author",
+    "authors_other": "{{count, number}} authors",
+    "series_one": "{{count, number}} series",
+    "series_other": "{{count, number}} series"
+  },
+  "library": {
+    "title": "Library",
+    "noneOpen": "No library open.",
+    "results_one": "{{count, number}} book for “{{query}}”",
+    "results_other": "{{count, number}} books for “{{query}}”",
+    "noMatch": "No book matches.",
+    "sortBy": "Sort by",
+    "sort": {
+      "added": "Recently added",
+      "title": "Title",
+      "author": "Author",
+      "pubdate": "First published"
+    }
+  },
+  "empty": {
+    "title": "Start with your library",
+    "text": "Librarian copies the database of your calibre library and makes thumbnails of the covers. It never writes anything to the library itself.",
+    "open": "Open a calibre library",
+    "dialogTitle": "Choose your calibre library folder"
+  },
+  "foot": {
+    "calibreLibrary": "calibre library",
+    "readOn": "Read on {{date, datetime}}",
+    "reread": "Re-read calibre",
+    "change": "Change library",
+    "openedIn": "Opened in {{ms, number}} ms",
+    "language": "Language"
+  },
+  "import": {
+    "database": "Copying the calibre database…",
+    "covers": "Cover thumbnails: {{done, number}} of {{total, number}}",
+    "done_one": "{{count, number}} book read in {{seconds, number(maximumFractionDigits: 1)}} s",
+    "done_other": "{{count, number}} books read in {{seconds, number(maximumFractionDigits: 1)}} s",
+    "coversFailed_one": "{{count, number}} unreadable cover",
+    "coversFailed_other": "{{count, number}} unreadable covers"
+  },
+  "series": {
+    "title": "Series",
+    "results_one": "{{count, number}} series for “{{query}}”",
+    "results_other": "{{count, number}} series for “{{query}}”",
+    "sortAria": "Sort series",
+    "largest": "Largest",
+    "name": "Name",
+    "breadcrumb": "Breadcrumb",
+    "owned_one": "{{count, number}} book owned",
+    "owned_other": "{{count, number}} books owned",
+    "filterBy": "Filter by {{column}}",
+    "all": "All · {{count, number}}",
+    "noCycle": "No cycle",
+    "inOrder": "The books in order",
+    "byCycle": "Read by cycle",
+    "byCycleHint": "Each cycle in its own order. The number is the one in the series.",
+    "laneAlt": "{{title}}, no. {{index}}"
+  },
+  "errors": {
+    "notCalibreLibrary": "This folder is not a calibre library: “metadata.db” was not found in {{detail}}",
+    "copyFailed": "The calibre database could not be copied: {{detail}}",
+    "databaseUnreadable": "The calibre database could not be read: {{detail}}",
+    "database": "Database error: {{detail}}",
+    "io": "File error: {{detail}}",
+    "internal": "Unexpected error: {{detail}}"
+  }
+}

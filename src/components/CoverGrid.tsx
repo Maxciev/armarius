@@ -15,7 +15,7 @@ interface Props {
   onOpen: (book: Book) => void;
 }
 
-/** Mur de couvertures : seules les rangées visibles sont dessinées, même avec 20 000 livres. */
+/** Cover wall: only the visible rows are drawn, even with 20,000 books. */
 export function CoverGrid({ lib, books, scrollRef, onOpen }: Props) {
   const boxRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);

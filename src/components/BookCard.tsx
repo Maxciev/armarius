@@ -4,7 +4,7 @@ import { cycleOf, fmtIndex, thumbUrl, year } from "../library";
 interface Props {
   lib: LibraryView;
   book: Book;
-  /** Sous-titre ; par défaut la série et le rang, sinon l'auteur et l'année. */
+  /** Subtitle; by default the series and number, otherwise the author and year. */
   subtitle?: string;
   badge?: string;
   dotColor?: string;

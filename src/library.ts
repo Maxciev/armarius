@@ -1,15 +1,14 @@
 import { convertFileSrc } from "@tauri-apps/api/core";
+import i18n from "./i18n";
 import type { Book, LibraryView } from "./types";
 
-export const fmtInt = (n: number) => new Intl.NumberFormat("fr-FR").format(n);
-
-/** Minuscules, sans accents ni ponctuation : pour la recherche. */
+/** Lower case, no accents or punctuation: used for search. Non-Latin scripts are kept. */
 export function normalize(text: string): string {
   return text
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/[\s\p{P}\p{S}]+/gu, " ")
     .trim();
 }
 
@@ -17,9 +16,10 @@ export function year(book: Book): string {
   return book.pubdate ? book.pubdate.slice(0, 4) : "";
 }
 
+/** A series number in the current language (3, 2.5 → "2,5" in French). */
 export function fmtIndex(index: number | null | undefined): string {
   if (index === null || index === undefined) return "";
-  return Number.isInteger(index) ? String(index) : String(Number(index.toFixed(2))).replace(".", ",");
+  return new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 2 }).format(index);
 }
 
 export function thumbUrl(lib: LibraryView, book: Book): string | null {
@@ -28,7 +28,7 @@ export function thumbUrl(lib: LibraryView, book: Book): string | null {
   return `${convertFileSrc(`${lib.thumbsDir}${sep}${book.id}.jpg`)}?v=${lib.importedAt}`;
 }
 
-/** Le premier « cycle » du livre (colonne calibre personnalisée de type série). */
+/** The book's first "cycle" (calibre custom column of type series). */
 export function cycleOf(book: Book) {
   return book.customSeries[0] ?? null;
 }
@@ -39,6 +39,15 @@ export interface SeriesInfo {
   authors: string[];
   firstYear: string;
   lastYear: string;
+}
+
+export function yearRange(first: string, last: string): string {
+  if (!first) return "";
+  return first === last ? first : `${first}–${last}`;
+}
+
+function collator() {
+  return new Intl.Collator(i18n.language, { sensitivity: "base", numeric: true });
 }
 
 export function buildSeries(books: Book[]): SeriesInfo[] {
@@ -61,34 +70,35 @@ export function buildSeries(books: Book[]): SeriesInfo[] {
   return out;
 }
 
+export function sortSeries(series: SeriesInfo[], order: "size" | "name"): SeriesInfo[] {
+  const c = collator();
+  return order === "size"
+    ? [...series].sort((a, b) => b.books.length - a.books.length || c.compare(a.name, b.name))
+    : [...series].sort((a, b) => c.compare(a.name, b.name));
+}
+
 export type SortKey = "added" | "title" | "author" | "pubdate";
 
-export const SORTS: { key: SortKey; label: string }[] = [
-  { key: "added", label: "Ajoutés récemment" },
-  { key: "title", label: "Titre" },
-  { key: "author", label: "Auteur" },
-  { key: "pubdate", label: "1re publication" },
-];
-
-const collator = new Intl.Collator("fr", { sensitivity: "base", numeric: true });
+export const SORT_KEYS: SortKey[] = ["added", "title", "author", "pubdate"];
 
 export function sortBooks(books: Book[], key: SortKey): Book[] {
   const list = [...books];
+  const c = collator();
   switch (key) {
     case "added":
       return list.sort((a, b) => (b.added ?? "").localeCompare(a.added ?? "") || b.id - a.id);
     case "title":
-      return list.sort((a, b) => collator.compare(a.sort, b.sort));
+      return list.sort((a, b) => c.compare(a.sort, b.sort));
     case "author":
       return list.sort(
         (a, b) =>
-          collator.compare(a.authorSort, b.authorSort) ||
-          collator.compare(a.series ?? "", b.series ?? "") ||
+          c.compare(a.authorSort, b.authorSort) ||
+          c.compare(a.series ?? "", b.series ?? "") ||
           a.seriesIndex - b.seriesIndex ||
-          collator.compare(a.sort, b.sort),
+          c.compare(a.sort, b.sort),
       );
     case "pubdate":
-      return list.sort((a, b) => (a.pubdate ?? "9999").localeCompare(b.pubdate ?? "9999") || collator.compare(a.sort, b.sort));
+      return list.sort((a, b) => (a.pubdate ?? "9999").localeCompare(b.pubdate ?? "9999") || c.compare(a.sort, b.sort));
   }
 }
 
@@ -98,5 +108,14 @@ export function bookMatches(book: Book, words: string[]): boolean {
   return words.every((w) => hay.includes(w));
 }
 
-/** Couleurs des cycles : nettes en clair comme en sombre, et distinctes aussi par la clarté. */
+/** Cycle colors: readable in light and dark themes, and distinct in lightness too. */
 export const CYCLE_COLORS = ["#2263a0", "#c0661e", "#2f7a47", "#6a4fa3", "#9c3d3d", "#9a7b1c", "#1f7f86", "#a8467a"];
+
+/** Turns an error from the Rust side ({ code, detail }) into a sentence in the user's language. */
+export function errorMessage(error: unknown): string {
+  if (error && typeof error === "object" && "code" in error) {
+    const { code, detail } = error as { code: string; detail?: string };
+    return i18n.t(`errors.${code}`, { detail: detail ?? "", defaultValue: `${code}: ${detail ?? ""}` });
+  }
+  return i18n.t("errors.internal", { detail: String(error) });
+}

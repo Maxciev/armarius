@@ -1,0 +1,94 @@
+{
+  "nav": {
+    "main": "Navegación principal",
+    "library": "Biblioteca",
+    "series": "Series",
+    "authors": "Autores",
+    "toSort": "Por ordenar",
+    "missing": "Libros que faltan",
+    "duplicates": "Duplicados",
+    "soon": "Próximamente"
+  },
+  "search": {
+    "label": "Buscar",
+    "placeholder": "Título, autor, serie…"
+  },
+  "count": {
+    "books_one": "{{count, number}} libro",
+    "books_many": "{{count, number}} libros",
+    "books_other": "{{count, number}} libros",
+    "authors_one": "{{count, number}} autor",
+    "authors_many": "{{count, number}} autores",
+    "authors_other": "{{count, number}} autores",
+    "series_one": "{{count, number}} serie",
+    "series_many": "{{count, number}} series",
+    "series_other": "{{count, number}} series"
+  },
+  "library": {
+    "title": "Biblioteca",
+    "noneOpen": "Ninguna biblioteca abierta.",
+    "results_one": "{{count, number}} libro para «{{query}}»",
+    "results_many": "{{count, number}} libros para «{{query}}»",
+    "results_other": "{{count, number}} libros para «{{query}}»",
+    "noMatch": "Ningún libro coincide.",
+    "sortBy": "Ordenar por",
+    "sort": {
+      "added": "Añadidos recientemente",
+      "title": "Título",
+      "author": "Autor",
+      "pubdate": "Primera publicación"
+    }
+  },
+  "empty": {
+    "title": "Empiece por su biblioteca",
+    "text": "Librarian copia la base de datos de su biblioteca de calibre y crea miniaturas de las portadas. Nunca escribe nada en la propia biblioteca.",
+    "open": "Abrir una biblioteca de calibre",
+    "dialogTitle": "Elija la carpeta de su biblioteca de calibre"
+  },
+  "foot": {
+    "calibreLibrary": "Biblioteca de calibre",
+    "readOn": "Leída el {{date, datetime}}",
+    "reread": "Volver a leer calibre",
+    "change": "Cambiar de biblioteca",
+    "openedIn": "Abierta en {{ms, number}} ms",
+    "language": "Idioma"
+  },
+  "import": {
+    "database": "Copiando la base de datos de calibre…",
+    "covers": "Miniaturas de portadas: {{done, number}} de {{total, number}}",
+    "done_one": "{{count, number}} libro leído en {{seconds, number(maximumFractionDigits: 1)}} s",
+    "done_many": "{{count, number}} libros leídos en {{seconds, number(maximumFractionDigits: 1)}} s",
+    "done_other": "{{count, number}} libros leídos en {{seconds, number(maximumFractionDigits: 1)}} s",
+    "coversFailed_one": "{{count, number}} portada ilegible",
+    "coversFailed_many": "{{count, number}} portadas ilegibles",
+    "coversFailed_other": "{{count, number}} portadas ilegibles"
+  },
+  "series": {
+    "title": "Series",
+    "results_one": "{{count, number}} serie para «{{query}}»",
+    "results_many": "{{count, number}} series para «{{query}}»",
+    "results_other": "{{count, number}} series para «{{query}}»",
+    "sortAria": "Ordenar las series",
+    "largest": "Las más grandes",
+    "name": "Nombre",
+    "breadcrumb": "Ruta de navegación",
+    "owned_one": "{{count, number}} libro en la biblioteca",
+    "owned_many": "{{count, number}} libros en la biblioteca",
+    "owned_other": "{{count, number}} libros en la biblioteca",
+    "filterBy": "Filtrar por {{column}}",
+    "all": "Todos · {{count, number}}",
+    "noCycle": "Sin ciclo",
+    "inOrder": "Los libros en orden",
+    "byCycle": "Leer por ciclo",
+    "byCycleHint": "Cada ciclo en su propio orden. El número es el de la serie.",
+    "laneAlt": "{{title}}, n.º {{index}}"
+  },
+  "errors": {
+    "notCalibreLibrary": "Esta carpeta no es una biblioteca de calibre: no se encontró «metadata.db» en {{detail}}",
+    "copyFailed": "No se pudo copiar la base de datos de calibre: {{detail}}",
+    "databaseUnreadable": "No se pudo leer la base de datos de calibre: {{detail}}",
+    "database": "Error de base de datos: {{detail}}",
+    "io": "Error de archivo: {{detail}}",
+    "internal": "Error inesperado: {{detail}}"
+  }
+}

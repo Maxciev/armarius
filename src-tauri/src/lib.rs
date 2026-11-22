@@ -1,38 +1,42 @@
 pub mod calibre;
+pub mod error;
 pub mod library;
 
-use std::path::PathBuf;
+use error::{AppError, AppResult};
+use std::path::{Path, PathBuf};
 use tauri::{AppHandle, Emitter, Manager};
 
-/// Dossier des données de Librarian. La variable LIBRARIAN_DATA_DIR permet d'en utiliser
-/// un autre (essais, version portable) ; sinon, le dossier de l'application du système.
-fn data_dir(app: &AppHandle) -> Result<PathBuf, String> {
+/// Librarian's data folder. The LIBRARIAN_DATA_DIR variable selects another one
+/// (tests, portable mode); otherwise the system's application data folder.
+fn data_dir(app: &AppHandle) -> AppResult<PathBuf> {
     if let Some(dir) = std::env::var_os("LIBRARIAN_DATA_DIR").filter(|d| !d.is_empty()) {
         return Ok(PathBuf::from(dir));
     }
-    app.path().app_data_dir().map_err(|e| e.to_string())
+    app.path().app_data_dir().map_err(AppError::io)
 }
 
-/// Autorise l'interface à afficher les vignettes de ce dossier, et seulement celles-là.
-fn allow_thumbs(app: &AppHandle, data: &std::path::Path) {
-    let _ = app
-        .asset_protocol_scope()
-        .allow_directory(library::thumbs_dir(data), false);
+/// Lets the interface display the thumbnails of this folder, and only those.
+fn allow_thumbs(app: &AppHandle, data: &Path) {
+    let _ = app.asset_protocol_scope().allow_directory(library::thumbs_dir(data), false);
 }
 
-/// La bibliothèque déjà importée, ou rien au premier lancement.
+fn join_error(e: impl std::fmt::Display) -> AppError {
+    AppError::new("internal", e)
+}
+
+/// The library imported earlier, or nothing on first launch.
 #[tauri::command]
-async fn get_library(app: AppHandle) -> Result<Option<library::LibraryView>, String> {
+async fn get_library(app: AppHandle) -> AppResult<Option<library::LibraryView>> {
     let data = data_dir(&app)?;
     allow_thumbs(&app, &data);
     tauri::async_runtime::spawn_blocking(move || library::load(&data))
         .await
-        .map_err(|e| e.to_string())?
+        .map_err(join_error)?
 }
 
-/// Importe (ou réimporte) une bibliothèque calibre, en lecture seule.
+/// Imports (or re-imports) a calibre library, read-only.
 #[tauri::command]
-async fn import_calibre(app: AppHandle, path: String) -> Result<library::ImportReport, String> {
+async fn import_calibre(app: AppHandle, path: String) -> AppResult<library::ImportReport> {
     let data = data_dir(&app)?;
     allow_thumbs(&app, &data);
     let emitter = app.clone();
@@ -42,7 +46,7 @@ async fn import_calibre(app: AppHandle, path: String) -> Result<library::ImportR
         })
     })
     .await
-    .map_err(|e| e.to_string())?
+    .map_err(join_error)?
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]

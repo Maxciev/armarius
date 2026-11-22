@@ -2,9 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
+import { useTranslation } from "react-i18next";
 import "./App.css";
 import type { Book, ImportProgress, ImportReport, LibraryView } from "./types";
-import { SORTS, bookMatches, buildSeries, fmtInt, normalize, sortBooks, type SortKey } from "./library";
+import { SORT_KEYS, bookMatches, buildSeries, errorMessage, normalize, sortBooks, type SortKey } from "./library";
+import { LANGUAGES } from "./i18n";
 import { CoverGrid } from "./components/CoverGrid";
 import { SeriesList } from "./components/SeriesList";
 import { SeriesPage } from "./components/SeriesPage";
@@ -13,19 +15,16 @@ const STARTED = performance.now();
 
 type View = { kind: "library" } | { kind: "series" } | { kind: "serie"; name: string };
 
-const SOON = ["Auteurs", "À ranger", "Livres manquants", "Doublons"];
-
-function fmtDate(seconds: number): string {
-  return new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeStyle: "short" }).format(new Date(seconds * 1000));
-}
+const SOON = ["authors", "toSort", "missing", "duplicates"] as const;
 
 function App() {
+  const { t, i18n } = useTranslation();
   const [lib, setLib] = useState<LibraryView | null>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "empty">("loading");
   const [openMs, setOpenMs] = useState<number | null>(null);
   const [progress, setProgress] = useState<ImportProgress | null>(null);
   const [message, setMessage] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
   const [view, setView] = useState<View>({ kind: "library" });
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<SortKey>("added");
@@ -39,43 +38,51 @@ function App() {
         requestAnimationFrame(() => setOpenMs(Math.round(performance.now() - STARTED)));
       })
       .catch((e) => {
-        setError(String(e));
+        setError(e);
         setStatus("empty");
       });
   }, []);
 
-  const runImport = useCallback(async (path?: string) => {
-    let target = path;
-    if (!target) {
-      const picked = await open({ directory: true, multiple: false, title: "Choisir le dossier de votre bibliothèque calibre" });
-      if (!picked || Array.isArray(picked)) return;
-      target = picked;
-    }
-    setError(null);
-    setMessage(null);
-    setProgress({ step: "base", done: 0, total: 1 });
-    const unlisten = await listen<ImportProgress>("import-progress", (e) => setProgress(e.payload));
-    try {
-      const report = await invoke<ImportReport>("import_calibre", { path: target });
-      setLib(report.view);
-      setStatus("ready");
-      setView({ kind: "library" });
-      const failed = report.coversFailed.length;
-      setMessage(
-        `${fmtInt(report.view.books.length)} livres lus en ${report.seconds.toFixed(1).replace(".", ",")} s` +
-          (failed ? ` · ${failed} couverture${failed > 1 ? "s" : ""} illisible${failed > 1 ? "s" : ""}` : ""),
-      );
-    } catch (e) {
-      setError(String(e));
-    } finally {
-      unlisten();
-      setProgress(null);
-    }
-  }, []);
+  const runImport = useCallback(
+    async (path?: string) => {
+      let target = path;
+      if (!target) {
+        const picked = await open({ directory: true, multiple: false, title: t("empty.dialogTitle") });
+        if (!picked || Array.isArray(picked)) return;
+        target = picked;
+      }
+      setError(null);
+      setMessage(null);
+      setProgress({ step: "database", done: 0, total: 1 });
+      const unlisten = await listen<ImportProgress>("import-progress", (e) => setProgress(e.payload));
+      try {
+        const report = await invoke<ImportReport>("import_calibre", { path: target });
+        setLib(report.view);
+        setStatus("ready");
+        setView({ kind: "library" });
+        const failed = report.coversFailed.length;
+        setMessage(
+          t("import.done", { count: report.view.books.length, seconds: report.seconds }) +
+            (failed ? ` · ${t("import.coversFailed", { count: failed })}` : ""),
+        );
+      } catch (e) {
+        setError(e);
+      } finally {
+        unlisten();
+        setProgress(null);
+      }
+    },
+    [t],
+  );
 
   const series = useMemo(() => (lib ? buildSeries(lib.books) : []), [lib]);
+  const authorCount = useMemo(() => (lib ? new Set(lib.books.flatMap((b) => b.authors)).size : 0), [lib]);
   const words = useMemo(() => normalize(query).split(" ").filter(Boolean), [query]);
-  const shownBooks = useMemo(() => (lib ? sortBooks(lib.books.filter((b) => bookMatches(b, words)), sort) : []), [lib, words, sort]);
+  const shownBooks = useMemo(
+    () => (lib ? sortBooks(lib.books.filter((b) => bookMatches(b, words)), sort) : []),
+    // The language changes the sort order (collation), so it is a dependency too.
+    [lib, words, sort, i18n.language],
+  );
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: 0 });
@@ -94,7 +101,7 @@ function App() {
 
   return (
     <div className="app">
-      <nav className="sidebar" aria-label="Navigation principale">
+      <nav className="sidebar" aria-label={t("nav.main")}>
         <div className="brand">
           <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M4 19V5a1 1 0 0 1 1-1h3v16H5a1 1 0 0 1-1-1z" />
@@ -110,54 +117,71 @@ function App() {
               <circle cx="11" cy="11" r="7" />
               <path d="M20 20l-3.5-3.5" />
             </svg>
-            <span className="sr-only">Rechercher</span>
-            <input type="search" placeholder="Titre, auteur, série…" value={query} onChange={(e) => onSearch(e.currentTarget.value)} />
+            <span className="sr-only">{t("search.label")}</span>
+            <input type="search" placeholder={t("search.placeholder")} value={query} onChange={(e) => onSearch(e.currentTarget.value)} />
           </label>
         ) : null}
 
         <ul className="nav">
           <li>
             <button type="button" className={view.kind === "library" ? "nav-item active" : "nav-item"} onClick={() => setView({ kind: "library" })} disabled={!lib}>
-              Bibliothèque <span className="count">{lib ? fmtInt(lib.books.length) : ""}</span>
+              {t("nav.library")} <span className="count">{lib ? new Intl.NumberFormat(i18n.language).format(lib.books.length) : ""}</span>
             </button>
           </li>
           <li>
             <button type="button" className={view.kind !== "library" ? "nav-item active" : "nav-item"} onClick={() => setView({ kind: "series" })} disabled={!lib}>
-              Séries <span className="count">{lib ? fmtInt(series.length) : ""}</span>
+              {t("nav.series")} <span className="count">{lib ? new Intl.NumberFormat(i18n.language).format(series.length) : ""}</span>
             </button>
           </li>
-          {SOON.map((label) => (
-            <li key={label}>
-              <button type="button" className="nav-item" disabled title="Bientôt">
-                {label}
+          {SOON.map((key) => (
+            <li key={key}>
+              <button type="button" className="nav-item" disabled title={t("nav.soon")}>
+                {t(`nav.${key}`)}
               </button>
             </li>
           ))}
         </ul>
 
-        {lib ? (
-          <div className="sidebar-foot">
-            <span className="foot-label">Bibliothèque calibre</span>
-            <span className="foot-path" title={lib.calibreLibrary}>
-              {lib.calibreLibrary}
-            </span>
-            <span className="foot-label">Lue le {fmtDate(lib.importedAt)}</span>
-            <button type="button" className="secondary" onClick={() => runImport(lib.calibreLibrary)} disabled={!!progress}>
-              Relire calibre
-            </button>
-            <button type="button" className="link small" onClick={() => runImport()} disabled={!!progress}>
-              Changer de bibliothèque
-            </button>
-            {openMs !== null ? <span className="foot-label">Ouvert en {fmtInt(openMs)} ms</span> : null}
-          </div>
-        ) : null}
+        <div className="sidebar-foot">
+          {lib ? (
+            <>
+              <span className="foot-label">{t("foot.calibreLibrary")}</span>
+              <span className="foot-path" title={lib.calibreLibrary}>
+                {lib.calibreLibrary}
+              </span>
+              <span className="foot-label">
+                {t("foot.readOn", {
+                  date: new Date(lib.importedAt * 1000),
+                  formatParams: { date: { dateStyle: "long", timeStyle: "short" } },
+                })}
+              </span>
+              <button type="button" className="secondary" onClick={() => runImport(lib.calibreLibrary)} disabled={!!progress}>
+                {t("foot.reread")}
+              </button>
+              <button type="button" className="link small" onClick={() => runImport()} disabled={!!progress}>
+                {t("foot.change")}
+              </button>
+            </>
+          ) : null}
+          <label className="language">
+            <span className="foot-label">{t("foot.language")}</span>
+            <select value={i18n.language} onChange={(e) => i18n.changeLanguage(e.currentTarget.value)}>
+              {LANGUAGES.map((l) => (
+                <option key={l.code} value={l.code} lang={l.code}>
+                  {l.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          {openMs !== null && lib ? <span className="foot-label">{t("foot.openedIn", { ms: openMs })}</span> : null}
+        </div>
       </nav>
 
       <main className="content" ref={scrollRef}>
         {progress ? <ImportBar progress={progress} /> : null}
         {error ? (
           <p className="banner banner-error" role="alert">
-            {error}
+            {errorMessage(error)}
           </p>
         ) : null}
         {message ? (
@@ -170,17 +194,15 @@ function App() {
           <>
             <header className="page-head">
               <div>
-                <h1>Bibliothèque</h1>
-                <p className="muted">Aucune bibliothèque ouverte.</p>
+                <h1>{t("library.title")}</h1>
+                <p className="muted">{t("library.noneOpen")}</p>
               </div>
             </header>
             <section className="empty">
-              <h2>Commencez par votre bibliothèque</h2>
-              <p className="muted">
-                Librarian copie la base de votre bibliothèque calibre et en fait des vignettes de couvertures. Il n’écrit jamais rien dans la bibliothèque elle-même.
-              </p>
+              <h2>{t("empty.title")}</h2>
+              <p className="muted">{t("empty.text")}</p>
               <button type="button" className="primary" onClick={() => runImport()} disabled={!!progress}>
-                Ouvrir une bibliothèque calibre
+                {t("empty.open")}
               </button>
             </section>
           </>
@@ -192,17 +214,21 @@ function App() {
           <>
             <header className="page-head">
               <div>
-                <h1>Bibliothèque</h1>
+                <h1>{t("library.title")}</h1>
                 <p className="muted">
                   {query
-                    ? `${fmtInt(shownBooks.length)} livre${shownBooks.length > 1 ? "s" : ""} pour « ${query} »`
-                    : `${fmtInt(lib.books.length)} livres · ${fmtInt(new Set(lib.books.flatMap((b) => b.authors)).size)} auteurs · ${fmtInt(series.length)} séries`}
+                    ? t("library.results", { count: shownBooks.length, query })
+                    : [
+                        t("count.books", { count: lib.books.length }),
+                        t("count.authors", { count: authorCount }),
+                        t("count.series", { count: series.length }),
+                      ].join(" · ")}
                 </p>
               </div>
-              <div className="chips" role="group" aria-label="Trier par">
-                {SORTS.map((s) => (
-                  <button key={s.key} type="button" className="chip" aria-pressed={sort === s.key} onClick={() => setSort(s.key)}>
-                    {s.label}
+              <div className="chips" role="group" aria-label={t("library.sortBy")}>
+                {SORT_KEYS.map((key) => (
+                  <button key={key} type="button" className="chip" aria-pressed={sort === key} onClick={() => setSort(key)}>
+                    {t(`library.sort.${key}`)}
                   </button>
                 ))}
               </div>
@@ -210,7 +236,7 @@ function App() {
             {shownBooks.length ? (
               <CoverGrid lib={lib} books={shownBooks} scrollRef={scrollRef} onOpen={openBook} />
             ) : (
-              <p className="muted">Aucun livre ne correspond.</p>
+              <p className="muted">{t("library.noMatch")}</p>
             )}
           </>
         )}
@@ -220,13 +246,13 @@ function App() {
 }
 
 function ImportBar({ progress }: { progress: ImportProgress }) {
+  const { t } = useTranslation();
   const ratio = progress.total ? progress.done / progress.total : 0;
-  const label =
-    progress.step === "base" ? "Copie de la base calibre…" : `Vignettes des couvertures : ${fmtInt(progress.done)} sur ${fmtInt(progress.total)}`;
+  const label = progress.step === "database" ? t("import.database") : t("import.covers", { done: progress.done, total: progress.total });
   return (
     <div className="import-bar" role="status">
       <span>{label}</span>
-      <progress max={1} value={progress.step === "base" ? undefined : ratio} />
+      <progress max={1} value={progress.step === "database" ? undefined : ratio} />
     </div>
   );
 }

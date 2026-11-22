@@ -1,0 +1,78 @@
+{
+  "nav": {
+    "main": "主导航",
+    "library": "书库",
+    "series": "系列",
+    "authors": "作者",
+    "toSort": "待整理",
+    "missing": "缺失的书",
+    "duplicates": "重复项",
+    "soon": "即将推出"
+  },
+  "search": {
+    "label": "搜索",
+    "placeholder": "书名、作者、系列…"
+  },
+  "count": {
+    "books_other": "{{count, number}} 本书",
+    "authors_other": "{{count, number}} 位作者",
+    "series_other": "{{count, number}} 个系列"
+  },
+  "library": {
+    "title": "书库",
+    "noneOpen": "尚未打开书库。",
+    "results_other": "“{{query}}”的搜索结果：{{count, number}} 本书",
+    "noMatch": "没有匹配的书。",
+    "sortBy": "排序方式",
+    "sort": {
+      "added": "最近添加",
+      "title": "书名",
+      "author": "作者",
+      "pubdate": "首次出版"
+    }
+  },
+  "empty": {
+    "title": "从您的书库开始",
+    "text": "Librarian 会复制您的 calibre 书库数据库，并生成封面缩略图。它绝不会向书库本身写入任何内容。",
+    "open": "打开 calibre 书库",
+    "dialogTitle": "选择您的 calibre 书库文件夹"
+  },
+  "foot": {
+    "calibreLibrary": "calibre 书库",
+    "readOn": "读取于 {{date, datetime}}",
+    "reread": "重新读取 calibre",
+    "change": "更换书库",
+    "openedIn": "打开用时 {{ms, number}} 毫秒",
+    "language": "语言"
+  },
+  "import": {
+    "database": "正在复制 calibre 数据库…",
+    "covers": "封面缩略图：{{done, number}} / {{total, number}}",
+    "done_other": "已读取 {{count, number}} 本书，用时 {{seconds, number(maximumFractionDigits: 1)}} 秒",
+    "coversFailed_other": "{{count, number}} 个封面无法读取"
+  },
+  "series": {
+    "title": "系列",
+    "results_other": "“{{query}}”的搜索结果：{{count, number}} 个系列",
+    "sortAria": "系列排序",
+    "largest": "最大的",
+    "name": "名称",
+    "breadcrumb": "导航路径",
+    "owned_other": "已有 {{count, number}} 本",
+    "filterBy": "按{{column}}筛选",
+    "all": "全部 · {{count, number}}",
+    "noCycle": "不属于子系列",
+    "inOrder": "按顺序排列的书",
+    "byCycle": "按子系列阅读",
+    "byCycleHint": "每个子系列按其自身顺序排列。编号为系列中的编号。",
+    "laneAlt": "{{title}}，第 {{index}} 部"
+  },
+  "errors": {
+    "notCalibreLibrary": "此文件夹不是 calibre 书库：在 {{detail}} 中找不到“metadata.db”",
+    "copyFailed": "无法复制 calibre 数据库：{{detail}}",
+    "databaseUnreadable": "无法读取 calibre 数据库：{{detail}}",
+    "database": "数据库错误：{{detail}}",
+    "io": "文件错误：{{detail}}",
+    "internal": "意外错误：{{detail}}"
+  }
+}

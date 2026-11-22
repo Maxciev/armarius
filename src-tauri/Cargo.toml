@@ -1,7 +1,7 @@
 [package]
 name = "librarian"
 version = "0.1.0"
-description = "Librarian : une bibliothèque numérique bien rangée"
+description = "Librarian: a well-ordered digital library"
 authors = ["Maxime Cievet-Bonfils"]
 edition = "2024"
 license = "GPL-3.0-or-later"
@@ -36,4 +36,5 @@ lto = true
 opt-level = 3
 panic = "abort"
 strip = true
+
 

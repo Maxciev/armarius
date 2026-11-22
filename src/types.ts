@@ -43,7 +43,7 @@ export interface ImportReport {
 }
 
 export interface ImportProgress {
-  step: "base" | "couvertures";
+  step: "database" | "covers";
   done: number;
   total: number;
 }

@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import type { Book, LibraryView } from "../types";
-import { CYCLE_COLORS, cycleOf, fmtIndex, fmtInt, thumbUrl, year, type SeriesInfo } from "../library";
+import { CYCLE_COLORS, cycleOf, fmtIndex, thumbUrl, year, yearRange, type SeriesInfo } from "../library";
 import { BookCard } from "./BookCard";
 
 interface Props {
@@ -9,9 +10,11 @@ interface Props {
   onBack: () => void;
 }
 
-const NO_CYCLE = "Hors cycle";
+/** Internal key for books outside any cycle; never shown as is. */
+const NO_CYCLE = "\u0000no-cycle";
 
 export function SeriesPage({ lib, info, onBack }: Props) {
+  const { t } = useTranslation();
   const [filter, setFilter] = useState<string | null>(null);
 
   const cycles = useMemo(() => {
@@ -33,13 +36,15 @@ export function SeriesPage({ lib, info, onBack }: Props) {
 
   const hasCycles = cycles.named.length > 0;
   const shown = filter ? info.books.filter((b) => (cycleOf(b)?.value ?? NO_CYCLE) === filter) : info.books;
-  const cycleColumn = info.books.map(cycleOf).find(Boolean)?.name;
+  const cycleColumn = info.books.map(cycleOf).find(Boolean)?.name ?? "cycle";
+  const label = (name: string) => (name === NO_CYCLE ? t("series.noCycle") : name);
+  const years = yearRange(info.firstYear, info.lastYear);
 
   return (
     <>
-      <nav className="crumbs" aria-label="Fil d’Ariane">
+      <nav className="crumbs" aria-label={t("series.breadcrumb")}>
         <button type="button" className="link" onClick={onBack}>
-          Séries
+          {t("series.title")}
         </button>{" "}
         › {info.name}
       </nav>
@@ -48,29 +53,27 @@ export function SeriesPage({ lib, info, onBack }: Props) {
           <h1>{info.name}</h1>
           <p className="lead">
             {info.authors.slice(0, 3).join(", ")}
-            {info.firstYear ? ` · ${info.firstYear}${info.lastYear !== info.firstYear ? `–${info.lastYear}` : ""}` : ""}
+            {years ? ` · ${years}` : ""}
           </p>
         </div>
-        <span className="pill pill-ok">
-          {fmtInt(info.books.length)} livre{info.books.length > 1 ? "s" : ""} possédé{info.books.length > 1 ? "s" : ""}
-        </span>
+        <span className="pill pill-ok">{t("series.owned", { count: info.books.length })}</span>
       </header>
 
       {hasCycles ? (
-        <div className="chips" role="group" aria-label={`Filtrer par ${cycleColumn ?? "cycle"}`}>
+        <div className="chips" role="group" aria-label={t("series.filterBy", { column: cycleColumn })}>
           <button type="button" className="chip" aria-pressed={filter === null} onClick={() => setFilter(null)}>
-            Tous · {info.books.length}
+            {t("series.all", { count: info.books.length })}
           </button>
           {[...cycles.named, ...(cycles.hasOther ? [NO_CYCLE] : [])].map((name) => (
             <button key={name} type="button" className="chip" aria-pressed={filter === name} onClick={() => setFilter(filter === name ? null : name)}>
               <span className="dot" style={{ background: cycles.color.get(name) ?? "var(--muted)" }} aria-hidden="true" />
-              {name} · {cycles.books.get(name)!.length}
+              {label(name)} · {cycles.books.get(name)!.length}
             </button>
           ))}
         </div>
       ) : null}
 
-      <section className="book-grid" aria-label="Les livres dans l’ordre">
+      <section className="book-grid" aria-label={t("series.inOrder")}>
         {shown.map((book) => {
           const cycle = cycleOf(book);
           return (
@@ -88,8 +91,8 @@ export function SeriesPage({ lib, info, onBack }: Props) {
 
       {hasCycles ? (
         <section className="panel" aria-labelledby="t-cycles">
-          <h2 id="t-cycles">Lire par cycle</h2>
-          <p className="muted">Chaque cycle dans son ordre. Le numéro est celui de la série.</p>
+          <h2 id="t-cycles">{t("series.byCycle")}</h2>
+          <p className="muted">{t("series.byCycleHint")}</p>
           <div className="lanes">
             {cycles.named.map((name) => (
               <div key={name} className="lane">
@@ -100,8 +103,9 @@ export function SeriesPage({ lib, info, onBack }: Props) {
                 <div className="lane-books">
                   {cycles.books.get(name)!.map((book) => {
                     const src = thumbUrl(lib, book);
+                    const alt = t("series.laneAlt", { title: book.title, index: fmtIndex(book.seriesIndex) });
                     return src ? (
-                      <img key={book.id} src={src} alt={`${book.title}, n° ${fmtIndex(book.seriesIndex)}`} title={book.title} loading="lazy" draggable={false} />
+                      <img key={book.id} src={src} alt={alt} title={book.title} loading="lazy" draggable={false} />
                     ) : (
                       <span key={book.id} className="lane-empty" title={book.title}>
                         {fmtIndex(book.seriesIndex)}

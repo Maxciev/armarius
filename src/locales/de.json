@@ -1,0 +1,86 @@
+{
+  "nav": {
+    "main": "Hauptnavigation",
+    "library": "Bibliothek",
+    "series": "Reihen",
+    "authors": "Autoren",
+    "toSort": "Zu ordnen",
+    "missing": "Fehlende Bücher",
+    "duplicates": "Dubletten",
+    "soon": "Demnächst"
+  },
+  "search": {
+    "label": "Suchen",
+    "placeholder": "Titel, Autor, Reihe…"
+  },
+  "count": {
+    "books_one": "{{count, number}} Buch",
+    "books_other": "{{count, number}} Bücher",
+    "authors_one": "{{count, number}} Autor",
+    "authors_other": "{{count, number}} Autoren",
+    "series_one": "{{count, number}} Reihe",
+    "series_other": "{{count, number}} Reihen"
+  },
+  "library": {
+    "title": "Bibliothek",
+    "noneOpen": "Keine Bibliothek geöffnet.",
+    "results_one": "{{count, number}} Buch für „{{query}}“",
+    "results_other": "{{count, number}} Bücher für „{{query}}“",
+    "noMatch": "Kein Buch gefunden.",
+    "sortBy": "Sortieren nach",
+    "sort": {
+      "added": "Zuletzt hinzugefügt",
+      "title": "Titel",
+      "author": "Autor",
+      "pubdate": "Erstveröffentlichung"
+    }
+  },
+  "empty": {
+    "title": "Beginnen Sie mit Ihrer Bibliothek",
+    "text": "Librarian kopiert die Datenbank Ihrer calibre-Bibliothek und erstellt Vorschaubilder der Cover. In die Bibliothek selbst schreibt es niemals etwas.",
+    "open": "calibre-Bibliothek öffnen",
+    "dialogTitle": "Ordner Ihrer calibre-Bibliothek auswählen"
+  },
+  "foot": {
+    "calibreLibrary": "calibre-Bibliothek",
+    "readOn": "Eingelesen am {{date, datetime}}",
+    "reread": "calibre neu einlesen",
+    "change": "Bibliothek wechseln",
+    "openedIn": "Geöffnet in {{ms, number}} ms",
+    "language": "Sprache"
+  },
+  "import": {
+    "database": "calibre-Datenbank wird kopiert…",
+    "covers": "Cover-Vorschaubilder: {{done, number}} von {{total, number}}",
+    "done_one": "{{count, number}} Buch in {{seconds, number(maximumFractionDigits: 1)}} s eingelesen",
+    "done_other": "{{count, number}} Bücher in {{seconds, number(maximumFractionDigits: 1)}} s eingelesen",
+    "coversFailed_one": "{{count, number}} Cover nicht lesbar",
+    "coversFailed_other": "{{count, number}} Cover nicht lesbar"
+  },
+  "series": {
+    "title": "Reihen",
+    "results_one": "{{count, number}} Reihe für „{{query}}“",
+    "results_other": "{{count, number}} Reihen für „{{query}}“",
+    "sortAria": "Reihen sortieren",
+    "largest": "Die größten",
+    "name": "Name",
+    "breadcrumb": "Brotkrumennavigation",
+    "owned_one": "{{count, number}} Buch vorhanden",
+    "owned_other": "{{count, number}} Bücher vorhanden",
+    "filterBy": "Nach {{column}} filtern",
+    "all": "Alle · {{count, number}}",
+    "noCycle": "Ohne Zyklus",
+    "inOrder": "Die Bücher in Reihenfolge",
+    "byCycle": "Nach Zyklus lesen",
+    "byCycleHint": "Jeder Zyklus in seiner eigenen Reihenfolge. Die Nummer ist die der Reihe.",
+    "laneAlt": "{{title}}, Nr. {{index}}"
+  },
+  "errors": {
+    "notCalibreLibrary": "Dieser Ordner ist keine calibre-Bibliothek: „metadata.db“ wurde in {{detail}} nicht gefunden",
+    "copyFailed": "Die calibre-Datenbank konnte nicht kopiert werden: {{detail}}",
+    "databaseUnreadable": "Die calibre-Datenbank konnte nicht gelesen werden: {{detail}}",
+    "database": "Datenbankfehler: {{detail}}",
+    "io": "Dateifehler: {{detail}}",
+    "internal": "Unerwarteter Fehler: {{detail}}"
+  }
+}

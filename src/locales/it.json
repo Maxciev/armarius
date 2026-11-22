@@ -1,0 +1,94 @@
+{
+  "nav": {
+    "main": "Navigazione principale",
+    "library": "Biblioteca",
+    "series": "Serie",
+    "authors": "Autori",
+    "toSort": "Da riordinare",
+    "missing": "Libri mancanti",
+    "duplicates": "Doppioni",
+    "soon": "Prossimamente"
+  },
+  "search": {
+    "label": "Cerca",
+    "placeholder": "Titolo, autore, serie…"
+  },
+  "count": {
+    "books_one": "{{count, number}} libro",
+    "books_many": "{{count, number}} libri",
+    "books_other": "{{count, number}} libri",
+    "authors_one": "{{count, number}} autore",
+    "authors_many": "{{count, number}} autori",
+    "authors_other": "{{count, number}} autori",
+    "series_one": "{{count, number}} serie",
+    "series_many": "{{count, number}} serie",
+    "series_other": "{{count, number}} serie"
+  },
+  "library": {
+    "title": "Biblioteca",
+    "noneOpen": "Nessuna biblioteca aperta.",
+    "results_one": "{{count, number}} libro per «{{query}}»",
+    "results_many": "{{count, number}} libri per «{{query}}»",
+    "results_other": "{{count, number}} libri per «{{query}}»",
+    "noMatch": "Nessun libro corrisponde.",
+    "sortBy": "Ordina per",
+    "sort": {
+      "added": "Aggiunti di recente",
+      "title": "Titolo",
+      "author": "Autore",
+      "pubdate": "Prima pubblicazione"
+    }
+  },
+  "empty": {
+    "title": "Inizia dalla tua biblioteca",
+    "text": "Librarian copia il database della tua biblioteca calibre e crea le miniature delle copertine. Non scrive mai nulla nella biblioteca stessa.",
+    "open": "Apri una biblioteca calibre",
+    "dialogTitle": "Scegli la cartella della tua biblioteca calibre"
+  },
+  "foot": {
+    "calibreLibrary": "Biblioteca calibre",
+    "readOn": "Letta il {{date, datetime}}",
+    "reread": "Rileggi calibre",
+    "change": "Cambia biblioteca",
+    "openedIn": "Aperta in {{ms, number}} ms",
+    "language": "Lingua"
+  },
+  "import": {
+    "database": "Copia del database di calibre…",
+    "covers": "Miniature delle copertine: {{done, number}} su {{total, number}}",
+    "done_one": "{{count, number}} libro letto in {{seconds, number(maximumFractionDigits: 1)}} s",
+    "done_many": "{{count, number}} libri letti in {{seconds, number(maximumFractionDigits: 1)}} s",
+    "done_other": "{{count, number}} libri letti in {{seconds, number(maximumFractionDigits: 1)}} s",
+    "coversFailed_one": "{{count, number}} copertina illeggibile",
+    "coversFailed_many": "{{count, number}} copertine illeggibili",
+    "coversFailed_other": "{{count, number}} copertine illeggibili"
+  },
+  "series": {
+    "title": "Serie",
+    "results_one": "{{count, number}} serie per «{{query}}»",
+    "results_many": "{{count, number}} serie per «{{query}}»",
+    "results_other": "{{count, number}} serie per «{{query}}»",
+    "sortAria": "Ordina le serie",
+    "largest": "Le più grandi",
+    "name": "Nome",
+    "breadcrumb": "Percorso",
+    "owned_one": "{{count, number}} libro posseduto",
+    "owned_many": "{{count, number}} libri posseduti",
+    "owned_other": "{{count, number}} libri posseduti",
+    "filterBy": "Filtra per {{column}}",
+    "all": "Tutti · {{count, number}}",
+    "noCycle": "Fuori ciclo",
+    "inOrder": "I libri in ordine",
+    "byCycle": "Leggi per ciclo",
+    "byCycleHint": "Ogni ciclo nel proprio ordine. Il numero è quello della serie.",
+    "laneAlt": "{{title}}, n. {{index}}"
+  },
+  "errors": {
+    "notCalibreLibrary": "Questa cartella non è una biblioteca calibre: «metadata.db» non trovato in {{detail}}",
+    "copyFailed": "Impossibile copiare il database di calibre: {{detail}}",
+    "databaseUnreadable": "Impossibile leggere il database di calibre: {{detail}}",
+    "database": "Errore del database: {{detail}}",
+    "io": "Errore di file: {{detail}}",
+    "internal": "Errore imprevisto: {{detail}}"
+  }
+}

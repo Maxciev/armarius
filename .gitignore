@@ -12,7 +12,7 @@ dist
 dist-ssr
 *.local
 
-# Données d'essai du mode développement (bibliothèque personnelle, jamais versionnée)
+# Development test data (personal library, never committed)
 public/dev/
 
 # Editor directories and files

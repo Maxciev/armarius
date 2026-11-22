@@ -81,7 +81,7 @@ button {
   height: 100%;
 }
 
-/* ---------- Barre latérale ---------- */
+/* ---------- Sidebar ---------- */
 .sidebar {
   flex: 0 0 248px;
   padding: 24px 16px;
@@ -194,7 +194,7 @@ button {
   white-space: nowrap;
 }
 
-/* ---------- Contenu ---------- */
+/* ---------- Content ---------- */
 .content {
   position: relative;
   flex: 1;
@@ -382,7 +382,7 @@ h2 {
   align-items: flex-start;
 }
 
-/* ---------- Couvertures ---------- */
+/* ---------- Covers ---------- */
 .cover-grid {
   position: relative;
   flex: none;
@@ -495,7 +495,7 @@ h2 {
   text-overflow: ellipsis;
 }
 
-/* ---------- Séries ---------- */
+/* ---------- Series ---------- */
 .series-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
@@ -618,4 +618,20 @@ h2 {
   color: var(--muted);
   font-size: 12px;
   font-weight: 600;
+}
+
+.language {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.language select {
+  font: inherit;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  padding: 7px 8px;
 }
