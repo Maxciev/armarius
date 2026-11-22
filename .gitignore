@@ -12,6 +12,9 @@ dist
 dist-ssr
 *.local
 
+# Données d'essai du mode développement (bibliothèque personnelle, jamais versionnée)
+public/dev/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
