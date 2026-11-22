@@ -7,7 +7,8 @@
     "toSort": "Para organizar",
     "missing": "Livros que faltam",
     "duplicates": "Duplicatas",
-    "soon": "Em breve"
+    "soon": "Em breve",
+    "settings": "Configurações"
   },
   "search": {
     "label": "Buscar",
@@ -89,6 +90,65 @@
     "databaseUnreadable": "Não foi possível ler o banco de dados do calibre: {{detail}}",
     "database": "Erro de banco de dados: {{detail}}",
     "io": "Erro de arquivo: {{detail}}",
-    "internal": "Erro inesperado: {{detail}}"
+    "internal": "Erro inesperado: {{detail}}",
+    "network": "Erro de rede: {{detail}}",
+    "source": "Uma fonte respondeu com um erro: {{detail}}",
+    "hardcoverToken": "O Hardcover recusou a chave; verifique-a nas configurações. ({{detail}})"
+  },
+  "missing": {
+    "title": "Livros que faltam",
+    "intro": "Os volumes das suas séries que não estão na sua biblioteca, e os anunciados.",
+    "newReleases": "Lançamentos",
+    "newHint": "Publicados nos últimos doze meses.",
+    "upcoming": "Em breve",
+    "fromSeries": "Faltam nas suas séries",
+    "extras": "Contos e livros complementares",
+    "none": "Não falta nada.",
+    "notChecked": "Ainda não verificada.",
+    "notFound": "Esta série não foi encontrada nas fontes.",
+    "released": "Publicado em {{date}}",
+    "expected": "Previsto para {{date}}",
+    "dateUnknown": "Data não anunciada",
+    "newTag": "Novo",
+    "missingTag": "Falta",
+    "upcomingTag": "Em breve",
+    "ownedOf": "{{owned, number}} de {{total, number}} na biblioteca",
+    "openSource": "Ver no {{source}}",
+    "bySource": "Fonte: {{source}} · verificada em {{date}}",
+    "checkSeries": "Verificar esta série",
+    "missingHere": "Faltam nesta série",
+    "byCycle": "acompanhada ciclo a ciclo"
+  },
+  "watch": {
+    "title": "Acompanhamento de lançamentos",
+    "lastRun": "Última verificação: {{date}}",
+    "never": "Suas séries ainda não foram verificadas.",
+    "checkNow": "Verificar agora",
+    "stop": "Parar",
+    "progress": "Verificando séries: {{done, number}} de {{total, number}}",
+    "current": "Agora: {{name}}",
+    "summary": "{{checked, number}} verificadas · {{notFound, number}} não encontradas · {{errors, number}} erros",
+    "noKey": "Sem chave do Hardcover, só o Wikidata é consultado e algumas séries não serão encontradas.",
+    "openSettings": "Adicionar uma chave"
+  },
+  "settings": {
+    "title": "Configurações",
+    "hardcover": "Chave do Hardcover",
+    "hardcoverHint": "Opcional. Uma chave pessoal do Hardcover traz séries mais completas e datas de lançamento. Ela fica neste computador e só é enviada ao Hardcover.",
+    "getKey": "Obter uma chave",
+    "keySaved": "Uma chave está salva.",
+    "keyFromEnv": "A chave vem da variável HARDCOVER_API_TOKEN.",
+    "noKey": "Nenhuma chave ainda.",
+    "placeholder": "Cole sua chave",
+    "save": "Salvar",
+    "remove": "Remover",
+    "watch": "Buscar lançamentos",
+    "watchHint": "As séries com um livro anunciado são verificadas todos os dias, a menos que a verificação esteja desligada.",
+    "freq": {
+      "daily": "Todos os dias",
+      "weekly": "Toda semana",
+      "monthly": "Todo mês",
+      "off": "Só quando eu pedir"
+    }
   }
 }

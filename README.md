@@ -19,6 +19,7 @@ A well-ordered digital library: accurate, sourced metadata, series in reading or
 - Cover wall, search (title, author, series, cycle), sorting.
 - Series list and series page, with the cycles of a calibre custom series column (such as `#cycle`).
 - Book language detection and a registry of metadata sources per language.
+- Missing books and new releases: missing volumes in their place in each series, "New releases" and "Coming soon", checked in the background from Hardcover (optional personal key) or Wikidata.
 
 See the [roadmap](docs/ROADMAP.md) for what comes next.
 

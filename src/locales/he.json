@@ -7,7 +7,8 @@
     "toSort": "לסידור",
     "missing": "ספרים חסרים",
     "duplicates": "כפילויות",
-    "soon": "בקרוב"
+    "soon": "בקרוב",
+    "settings": "הגדרות"
   },
   "search": {
     "label": "חיפוש",
@@ -97,6 +98,65 @@
     "databaseUnreadable": "לא ניתן היה לקרוא את מסד הנתונים של calibre: {{detail}}",
     "database": "שגיאת מסד נתונים: {{detail}}",
     "io": "שגיאת קובץ: {{detail}}",
-    "internal": "שגיאה לא צפויה: {{detail}}"
+    "internal": "שגיאה לא צפויה: {{detail}}",
+    "network": "שגיאת רשת: {{detail}}",
+    "source": "מקור השיב בשגיאה: {{detail}}",
+    "hardcoverToken": "Hardcover דחה את המפתח; בדקו אותו בהגדרות. ({{detail}})"
+  },
+  "missing": {
+    "title": "ספרים חסרים",
+    "intro": "כרכים מהסדרות שלכם שאינם בספרייה, וכרכים שהוכרזו.",
+    "newReleases": "חדשים",
+    "newHint": "יצאו בשנים-עשר החודשים האחרונים.",
+    "upcoming": "בקרוב",
+    "fromSeries": "חסרים בסדרות שלכם",
+    "extras": "סיפורים קצרים וספרים נלווים",
+    "none": "שום דבר לא חסר.",
+    "notChecked": "עדיין לא נבדקה.",
+    "notFound": "הסדרה לא נמצאה במקורות.",
+    "released": "יצא ב-{{date}}",
+    "expected": "צפוי ב-{{date}}",
+    "dateUnknown": "המועד לא הוכרז",
+    "newTag": "חדש",
+    "missingTag": "חסר",
+    "upcomingTag": "בקרוב",
+    "ownedOf": "{{owned, number}} מתוך {{total, number}} בספרייה",
+    "openSource": "צפייה ב-{{source}}",
+    "bySource": "מקור: {{source}} · נבדק ב-{{date}}",
+    "checkSeries": "בדיקת הסדרה",
+    "missingHere": "חסרים בסדרה זו",
+    "byCycle": "נבדקת תת-סדרה אחר תת-סדרה"
+  },
+  "watch": {
+    "title": "מעקב אחר ספרים חדשים",
+    "lastRun": "בדיקה אחרונה: {{date}}",
+    "never": "הסדרות שלכם עדיין לא נבדקו.",
+    "checkNow": "בדיקה עכשיו",
+    "stop": "עצירה",
+    "progress": "בודק סדרות: {{done, number}} מתוך {{total, number}}",
+    "current": "עכשיו: {{name}}",
+    "summary": "נבדקו: {{checked, number}} · לא נמצאו: {{notFound, number}} · שגיאות: {{errors, number}}",
+    "noKey": "בלי מפתח Hardcover משתמשים רק ב-Wikidata, וחלק מהסדרות לא יימצאו.",
+    "openSettings": "הוספת מפתח"
+  },
+  "settings": {
+    "title": "הגדרות",
+    "hardcover": "מפתח Hardcover",
+    "hardcoverHint": "רשות. מפתח אישי של Hardcover מספק סדרות מלאות יותר ותאריכי יציאה. הוא נשמר במחשב זה ונשלח רק ל-Hardcover.",
+    "getKey": "קבלת מפתח",
+    "keySaved": "שמור מפתח.",
+    "keyFromEnv": "המפתח מגיע מהמשתנה HARDCOVER_API_TOKEN.",
+    "noKey": "אין עדיין מפתח.",
+    "placeholder": "הדביקו את המפתח",
+    "save": "שמירה",
+    "remove": "הסרה",
+    "watch": "בדיקת ספרים חדשים",
+    "watchHint": "סדרות שהוכרז בהן ספר נבדקות מדי יום, אלא אם הבדיקה כבויה.",
+    "freq": {
+      "daily": "כל יום",
+      "weekly": "כל שבוע",
+      "monthly": "כל חודש",
+      "off": "רק כשאבקש"
+    }
   }
 }

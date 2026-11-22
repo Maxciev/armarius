@@ -7,7 +7,8 @@
     "toSort": "정리 대기",
     "missing": "빠진 책",
     "duplicates": "중복",
-    "soon": "준비 중"
+    "soon": "준비 중",
+    "settings": "설정"
   },
   "search": {
     "label": "검색",
@@ -73,6 +74,65 @@
     "databaseUnreadable": "calibre 데이터베이스를 읽을 수 없습니다: {{detail}}",
     "database": "데이터베이스 오류: {{detail}}",
     "io": "파일 오류: {{detail}}",
-    "internal": "예기치 않은 오류: {{detail}}"
+    "internal": "예기치 않은 오류: {{detail}}",
+    "network": "네트워크 오류: {{detail}}",
+    "source": "정보원이 오류를 반환했습니다: {{detail}}",
+    "hardcoverToken": "Hardcover가 키를 거부했습니다. 설정에서 확인하세요. ({{detail}})"
+  },
+  "missing": {
+    "title": "빠진 책",
+    "intro": "서재에 없는 시리즈의 책과 출간 예정인 책입니다.",
+    "newReleases": "신간",
+    "newHint": "지난 12개월 동안 출간된 책.",
+    "upcoming": "출간 예정",
+    "fromSeries": "시리즈에서 빠진 책",
+    "extras": "단편과 관련 도서",
+    "none": "빠진 책이 없습니다.",
+    "notChecked": "아직 확인하지 않았습니다.",
+    "notFound": "이 시리즈를 정보원에서 찾지 못했습니다.",
+    "released": "{{date}} 출간",
+    "expected": "{{date}} 출간 예정",
+    "dateUnknown": "출간일 미정",
+    "newTag": "새 소식",
+    "missingTag": "없음",
+    "upcomingTag": "출간 예정",
+    "ownedOf": "{{total, number}}권 중 {{owned, number}}권 보유",
+    "openSource": "{{source}}에서 보기",
+    "bySource": "정보원: {{source}} · 확인 {{date}}",
+    "checkSeries": "이 시리즈 확인",
+    "missingHere": "이 시리즈에서 빠진 책",
+    "byCycle": "하위 시리즈별로 확인"
+  },
+  "watch": {
+    "title": "신간 알림",
+    "lastRun": "마지막 확인: {{date}}",
+    "never": "아직 시리즈를 확인하지 않았습니다.",
+    "checkNow": "지금 확인",
+    "stop": "중지",
+    "progress": "시리즈 확인 중: {{done, number}} / {{total, number}}",
+    "current": "지금: {{name}}",
+    "summary": "확인 {{checked, number}} · 찾지 못함 {{notFound, number}} · 오류 {{errors, number}}",
+    "noKey": "Hardcover 키가 없으면 Wikidata만 사용하므로 일부 시리즈는 찾지 못합니다.",
+    "openSettings": "키 추가"
+  },
+  "settings": {
+    "title": "설정",
+    "hardcover": "Hardcover 키",
+    "hardcoverHint": "선택 사항입니다. Hardcover 개인 키를 쓰면 더 완전한 시리즈 정보와 출간일을 얻을 수 있습니다. 키는 이 컴퓨터에 저장되며 Hardcover에만 전송됩니다.",
+    "getKey": "키 받기",
+    "keySaved": "키가 저장되어 있습니다.",
+    "keyFromEnv": "키는 HARDCOVER_API_TOKEN 변수에서 가져옵니다.",
+    "noKey": "아직 키가 없습니다.",
+    "placeholder": "키 붙여넣기",
+    "save": "저장",
+    "remove": "삭제",
+    "watch": "신간 확인 주기",
+    "watchHint": "출간 예정인 책이 있는 시리즈는 확인을 끄지 않는 한 매일 확인합니다.",
+    "freq": {
+      "daily": "매일",
+      "weekly": "매주",
+      "monthly": "매월",
+      "off": "요청할 때만"
+    }
   }
 }

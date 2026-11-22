@@ -7,7 +7,8 @@
     "toSort": "Te ordenen",
     "missing": "Ontbrekende boeken",
     "duplicates": "Dubbele exemplaren",
-    "soon": "Binnenkort"
+    "soon": "Binnenkort",
+    "settings": "Instellingen"
   },
   "search": {
     "label": "Zoeken",
@@ -81,6 +82,65 @@
     "databaseUnreadable": "De calibre-database kon niet worden gelezen: {{detail}}",
     "database": "Databasefout: {{detail}}",
     "io": "Bestandsfout: {{detail}}",
-    "internal": "Onverwachte fout: {{detail}}"
+    "internal": "Onverwachte fout: {{detail}}",
+    "network": "Netwerkfout: {{detail}}",
+    "source": "Een bron antwoordde met een fout: {{detail}}",
+    "hardcoverToken": "Hardcover weigerde de sleutel; controleer hem in Instellingen. ({{detail}})"
+  },
+  "missing": {
+    "title": "Ontbrekende boeken",
+    "intro": "Delen van je reeksen die niet in je bibliotheek staan, en aangekondigde delen.",
+    "newReleases": "Nieuw verschenen",
+    "newHint": "Verschenen in de afgelopen twaalf maanden.",
+    "upcoming": "Binnenkort",
+    "fromSeries": "Ontbreekt in je reeksen",
+    "extras": "Verhalen en aanvullende boeken",
+    "none": "Er ontbreekt niets.",
+    "notChecked": "Nog niet gecontroleerd.",
+    "notFound": "Deze reeks is niet gevonden in de bronnen.",
+    "released": "Verschenen op {{date}}",
+    "expected": "Verwacht op {{date}}",
+    "dateUnknown": "Datum niet bekend",
+    "newTag": "Nieuw",
+    "missingTag": "Ontbreekt",
+    "upcomingTag": "Binnenkort",
+    "ownedOf": "{{owned, number}} van {{total, number}} in bezit",
+    "openSource": "Bekijk op {{source}}",
+    "bySource": "Bron: {{source}} · gecontroleerd op {{date}}",
+    "checkSeries": "Deze reeks controleren",
+    "missingHere": "Ontbreekt in deze reeks",
+    "byCycle": "per cyclus gevolgd"
+  },
+  "watch": {
+    "title": "Nieuwe uitgaven volgen",
+    "lastRun": "Laatste controle: {{date}}",
+    "never": "Je reeksen zijn nog niet gecontroleerd.",
+    "checkNow": "Nu controleren",
+    "stop": "Stoppen",
+    "progress": "Reeksen controleren: {{done, number}} van {{total, number}}",
+    "current": "Nu: {{name}}",
+    "summary": "{{checked, number}} gecontroleerd · {{notFound, number}} niet gevonden · {{errors, number}} fouten",
+    "noKey": "Zonder Hardcover-sleutel wordt alleen Wikidata gebruikt en worden sommige reeksen niet gevonden.",
+    "openSettings": "Sleutel toevoegen"
+  },
+  "settings": {
+    "title": "Instellingen",
+    "hardcover": "Hardcover-sleutel",
+    "hardcoverHint": "Optioneel. Een persoonlijke Hardcover-sleutel geeft vollediger reeksen en verschijningsdata. Hij blijft op deze computer en wordt alleen naar Hardcover gestuurd.",
+    "getKey": "Sleutel aanvragen",
+    "keySaved": "Er is een sleutel opgeslagen.",
+    "keyFromEnv": "De sleutel komt uit de variabele HARDCOVER_API_TOKEN.",
+    "noKey": "Nog geen sleutel.",
+    "placeholder": "Plak je sleutel",
+    "save": "Opslaan",
+    "remove": "Verwijderen",
+    "watch": "Nieuwe uitgaven zoeken",
+    "watchHint": "Reeksen met een aangekondigd boek worden elke dag gecontroleerd, tenzij controles uit staan.",
+    "freq": {
+      "daily": "Elke dag",
+      "weekly": "Elke week",
+      "monthly": "Elke maand",
+      "off": "Alleen op verzoek"
+    }
   }
 }

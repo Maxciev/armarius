@@ -635,6 +635,220 @@ h2 {
   border-radius: 8px;
   padding: 7px 8px;
 }
+/* ---------- Release watch ---------- */
+.watch-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 14px 18px;
+}
+
+.watch-state {
+  flex: 1 1 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.watch-state .muted {
+  margin: 0;
+}
+
+.watch-state progress {
+  width: 100%;
+  height: 6px;
+  accent-color: var(--accent);
+}
+
+.watch-note {
+  flex-basis: 100%;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+}
+
+.watch-note .link {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.volumes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.volume {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.volume:last-child {
+  border-bottom: 0;
+}
+
+.volume-number {
+  flex: none;
+  min-width: 40px;
+  height: 40px;
+  padding: 0 6px;
+  border-radius: 8px;
+  border: 2px dashed var(--warn-ink);
+  color: var(--warn-ink);
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.volume.upcoming .volume-number {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.volume-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.volume-title {
+  font-weight: 600;
+}
+
+.volume-meta {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.tag-new {
+  margin-inline-start: 8px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--ok-bg);
+  color: var(--ok-ink);
+  font-size: 11px;
+  font-weight: 700;
+  vertical-align: middle;
+}
+
+.missing-group {
+  padding: 14px 0 4px;
+  border-top: 1px solid var(--line);
+}
+
+.missing-group-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.series-link {
+  font-family: var(--font-title);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.extras {
+  margin-top: 6px;
+}
+
+.extras summary {
+  cursor: pointer;
+  color: var(--muted);
+  padding: 6px 0;
+}
+
+.gap-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.gap-cover {
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  border-radius: 5px;
+  border: 2px dashed var(--warn-ink);
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.gap-card.upcoming .gap-cover {
+  border-color: var(--accent);
+  background: var(--ok-bg);
+  color: var(--ok-ink);
+}
+
+.gap-number {
+  font-family: var(--font-title);
+  font-size: 30px;
+  font-weight: 600;
+}
+
+.gap-label {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.gap-card .book-title {
+  color: var(--muted);
+}
+
+.settings p {
+  margin: 0;
+}
+
+.key-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.key-form input {
+  flex: 1 1 280px;
+  font: inherit;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.key-form .secondary {
+  margin-top: 0;
+}
+
 /* Right-to-left languages (Arabic, Hebrew): the layout mirrors itself through logical
    properties; only the tilt of stacked covers needs flipping. */
 [dir="rtl"] {

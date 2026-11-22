@@ -7,7 +7,8 @@
     "toSort": "待整理",
     "missing": "缺少的書",
     "duplicates": "重複項",
-    "soon": "即將推出"
+    "soon": "即將推出",
+    "settings": "設定"
   },
   "search": {
     "label": "搜尋",
@@ -73,6 +74,65 @@
     "databaseUnreadable": "無法讀取 calibre 資料庫：{{detail}}",
     "database": "資料庫錯誤：{{detail}}",
     "io": "檔案錯誤：{{detail}}",
-    "internal": "非預期的錯誤：{{detail}}"
+    "internal": "非預期的錯誤：{{detail}}",
+    "network": "網路錯誤：{{detail}}",
+    "source": "資料來源傳回錯誤：{{detail}}",
+    "hardcoverToken": "Hardcover 拒絕了金鑰，請在設定中檢查。（{{detail}}）"
+  },
+  "missing": {
+    "title": "缺少的書",
+    "intro": "書庫中沒有的系列分冊，以及已公布的新書。",
+    "newReleases": "新書",
+    "newHint": "過去十二個月內出版。",
+    "upcoming": "即將出版",
+    "fromSeries": "系列中缺少的書",
+    "extras": "短篇與相關作品",
+    "none": "沒有缺少。",
+    "notChecked": "尚未檢查。",
+    "notFound": "在資料來源中找不到此系列。",
+    "released": "出版於 {{date}}",
+    "expected": "預計 {{date}} 出版",
+    "dateUnknown": "出版日期未公布",
+    "newTag": "新",
+    "missingTag": "缺少",
+    "upcomingTag": "即將出版",
+    "ownedOf": "已有 {{owned, number}} / {{total, number}}",
+    "openSource": "在 {{source}} 查看",
+    "bySource": "來源：{{source}} · 檢查於 {{date}}",
+    "checkSeries": "檢查此系列",
+    "missingHere": "此系列中缺少的書",
+    "byCycle": "依子系列追蹤"
+  },
+  "watch": {
+    "title": "新書追蹤",
+    "lastRun": "上次檢查：{{date}}",
+    "never": "尚未檢查您的系列。",
+    "checkNow": "立即檢查",
+    "stop": "停止",
+    "progress": "正在檢查系列：{{done, number}} / {{total, number}}",
+    "current": "目前：{{name}}",
+    "summary": "已檢查 {{checked, number}} · 找不到 {{notFound, number}} · 錯誤 {{errors, number}}",
+    "noKey": "沒有 Hardcover 金鑰時只查詢 Wikidata，部分系列將無法找到。",
+    "openSettings": "新增金鑰"
+  },
+  "settings": {
+    "title": "設定",
+    "hardcover": "Hardcover 金鑰",
+    "hardcoverHint": "選用。Hardcover 個人金鑰可提供更完整的系列資訊與出版日期。金鑰儲存在本機，只會傳送給 Hardcover。",
+    "getKey": "取得金鑰",
+    "keySaved": "已儲存金鑰。",
+    "keyFromEnv": "金鑰來自 HARDCOVER_API_TOKEN 變數。",
+    "noKey": "尚無金鑰。",
+    "placeholder": "貼上您的金鑰",
+    "save": "儲存",
+    "remove": "移除",
+    "watch": "檢查新書",
+    "watchHint": "有已公布新書的系列每天檢查一次，除非已關閉檢查。",
+    "freq": {
+      "daily": "每天",
+      "weekly": "每週",
+      "monthly": "每月",
+      "off": "僅在我要求時"
+    }
   }
 }

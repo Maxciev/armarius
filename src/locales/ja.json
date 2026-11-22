@@ -7,7 +7,8 @@
     "toSort": "整理待ち",
     "missing": "未所持の本",
     "duplicates": "重複",
-    "soon": "近日公開"
+    "soon": "近日公開",
+    "settings": "設定"
   },
   "search": {
     "label": "検索",
@@ -73,6 +74,65 @@
     "databaseUnreadable": "calibre のデータベースを読み取れませんでした：{{detail}}",
     "database": "データベースエラー：{{detail}}",
     "io": "ファイルエラー：{{detail}}",
-    "internal": "予期しないエラー：{{detail}}"
+    "internal": "予期しないエラー：{{detail}}",
+    "network": "ネットワークエラー：{{detail}}",
+    "source": "情報源がエラーを返しました：{{detail}}",
+    "hardcoverToken": "Hardcover がキーを拒否しました。設定で確認してください。（{{detail}}）"
+  },
+  "missing": {
+    "title": "未所持の本",
+    "intro": "ライブラリにないシリーズの巻と、刊行予定の巻です。",
+    "newReleases": "新刊",
+    "newHint": "過去12か月以内に刊行。",
+    "upcoming": "刊行予定",
+    "fromSeries": "シリーズの未所持巻",
+    "extras": "短編・関連書",
+    "none": "未所持の巻はありません。",
+    "notChecked": "まだ確認していません。",
+    "notFound": "このシリーズは情報源に見つかりませんでした。",
+    "released": "{{date}} 刊行",
+    "expected": "{{date}} 刊行予定",
+    "dateUnknown": "刊行日未定",
+    "newTag": "新着",
+    "missingTag": "未所持",
+    "upcomingTag": "刊行予定",
+    "ownedOf": "{{total, number}} 冊中 {{owned, number}} 冊所持",
+    "openSource": "{{source}} で見る",
+    "bySource": "情報源：{{source}} · 確認日時 {{date}}",
+    "checkSeries": "このシリーズを確認",
+    "missingHere": "このシリーズの未所持巻",
+    "byCycle": "サブシリーズごとに確認"
+  },
+  "watch": {
+    "title": "新刊チェック",
+    "lastRun": "前回の確認：{{date}}",
+    "never": "シリーズはまだ確認されていません。",
+    "checkNow": "今すぐ確認",
+    "stop": "停止",
+    "progress": "シリーズを確認中：{{done, number}} / {{total, number}}",
+    "current": "確認中：{{name}}",
+    "summary": "確認済み {{checked, number}} · 見つからない {{notFound, number}} · エラー {{errors, number}}",
+    "noKey": "Hardcover のキーがない場合は Wikidata のみを使うため、一部のシリーズは見つかりません。",
+    "openSettings": "キーを追加"
+  },
+  "settings": {
+    "title": "設定",
+    "hardcover": "Hardcover のキー",
+    "hardcoverHint": "任意。Hardcover の個人キーを使うと、より完全なシリーズ情報と刊行日が得られます。キーはこのコンピューターに保存され、Hardcover にのみ送信されます。",
+    "getKey": "キーを取得",
+    "keySaved": "キーは保存されています。",
+    "keyFromEnv": "キーは HARDCOVER_API_TOKEN 変数から取得しています。",
+    "noKey": "キーはまだありません。",
+    "placeholder": "キーを貼り付け",
+    "save": "保存",
+    "remove": "削除",
+    "watch": "新刊を確認する頻度",
+    "watchHint": "刊行予定の本があるシリーズは、確認がオフでない限り毎日確認されます。",
+    "freq": {
+      "daily": "毎日",
+      "weekly": "毎週",
+      "monthly": "毎月",
+      "off": "手動のみ"
+    }
   }
 }

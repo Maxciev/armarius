@@ -42,6 +42,62 @@ export interface ImportReport {
   seconds: number;
 }
 
+export type VolumeStatus = "owned" | "missing" | "upcoming";
+
+export interface Volume {
+  position: number;
+  title: string;
+  date: string | null;
+  year: number | null;
+  url: string | null;
+  status: VolumeStatus;
+  ownedBookId: number | null;
+  firstSeen: number;
+  extra: boolean;
+}
+
+export interface UnitResult {
+  key: string;
+  series: string;
+  cycle: string | null;
+  status: "ok" | "notFound" | "error";
+  source: string | null;
+  sourceName: string | null;
+  sourceUrl: string | null;
+  error: string | null;
+  checkedAt: number;
+  firstCheckedAt: number;
+  byCycle: boolean;
+  volumes: Volume[];
+}
+
+export interface RunSummary {
+  startedAt: number;
+  finishedAt: number;
+  checked: number;
+  notFound: number;
+  errors: number;
+  cancelled: boolean;
+}
+
+export interface ReleaseStore {
+  units: Record<string, UnitResult>;
+  lastRun: RunSummary | null;
+}
+
+export type WatchEvent =
+  | { kind: "progress"; done: number; total: number; current: string }
+  | { kind: "unit"; unit: UnitResult }
+  | { kind: "done"; summary: RunSummary };
+
+export type WatchFrequency = "daily" | "weekly" | "monthly" | "off";
+
+export interface Settings {
+  hasHardcoverToken: boolean;
+  hardcoverTokenFromEnv: boolean;
+  watchFrequency: WatchFrequency;
+}
+
 export interface ImportProgress {
   step: "database" | "covers";
   done: number;

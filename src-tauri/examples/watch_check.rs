@@ -1,0 +1,51 @@
+//! Check tool for the release watch: checks the named series of an imported library
+//! and prints what was found. The Hardcover key comes from HARDCOVER_API_TOKEN.
+//!
+//! cargo run --release --example watch_check -- "<data folder>" "Series one" "Series two"…
+
+use librarian_lib::{library, releases, settings};
+use std::collections::HashSet;
+use std::path::PathBuf;
+use std::sync::atomic::AtomicBool;
+
+fn main() {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let data = PathBuf::from(args.first().expect("usage: watch_check <data folder> [series…]"));
+    let view = library::load(&data).expect("library").expect("an imported library");
+    let only: Option<HashSet<String>> = if args.len() > 1 { Some(args[1..].iter().cloned().collect()) } else { None };
+    let current = settings::load(&data);
+    let summary = releases::run(&data, &view.books, &current, true, only, &AtomicBool::new(false), |event| {
+        if let releases::Event::Unit { unit } = event {
+            let count = |s: releases::VolumeStatus| unit.volumes.iter().filter(|v| v.status == s).count();
+            println!(
+                "{}{} [{:?}, {}] owned {} · missing {} · upcoming {}{}",
+                unit.series,
+                unit.cycle.as_deref().map(|c| format!(" › {c}")).unwrap_or_default(),
+                unit.status,
+                unit.source_name.as_deref().unwrap_or("-"),
+                count(releases::VolumeStatus::Owned),
+                count(releases::VolumeStatus::Missing),
+                count(releases::VolumeStatus::Upcoming),
+                if unit.by_cycle { " (followed by cycle)" } else { "" }
+            );
+            if std::env::var_os("WATCH_VERBOSE").is_some() {
+                for v in unit.volumes.iter().filter(|v| v.status == releases::VolumeStatus::Owned) {
+                    println!("      owned #{} {} -> book {:?}", v.position, v.title, v.owned_book_id);
+                }
+            }
+            if !unit.by_cycle {
+                for v in unit.volumes.iter().filter(|v| v.status != releases::VolumeStatus::Owned).take(8) {
+                    println!("      {:?} #{} {} ({})", v.status, v.position, v.title, v.date.as_deref().or(v.year.map(|_| "").filter(|_| false)).unwrap_or(&v.year.map(|y| y.to_string()).unwrap_or_default()));
+                }
+            }
+            if let Some(error) = &unit.error {
+                println!("      error: {error}");
+            }
+        }
+    })
+    .unwrap_or_else(|e| {
+        eprintln!("failed: {e}");
+        std::process::exit(1);
+    });
+    println!("checked {} · not found {} · errors {}", summary.checked, summary.not_found, summary.errors);
+}

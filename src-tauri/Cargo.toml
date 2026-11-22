@@ -27,6 +27,9 @@ rusqlite = { version = "0.43.0", features = ["bundled"] }
 image = { version = "0.25.10", default-features = false, features = ["jpeg", "png", "webp"] }
 rayon = "1.12.0"
 tauri-plugin-dialog = "2"
+ureq = { version = "3.5.2", features = ["json"] }
+strsim = "0.11.1"
+unicode-normalization = "0.1.26"
 
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration

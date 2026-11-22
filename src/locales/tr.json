@@ -7,7 +7,8 @@
     "toSort": "Düzenlenecekler",
     "missing": "Eksik kitaplar",
     "duplicates": "Kopyalar",
-    "soon": "Yakında"
+    "soon": "Yakında",
+    "settings": "Ayarlar"
   },
   "search": {
     "label": "Ara",
@@ -81,6 +82,65 @@
     "databaseUnreadable": "calibre veritabanı okunamadı: {{detail}}",
     "database": "Veritabanı hatası: {{detail}}",
     "io": "Dosya hatası: {{detail}}",
-    "internal": "Beklenmeyen hata: {{detail}}"
+    "internal": "Beklenmeyen hata: {{detail}}",
+    "network": "Ağ hatası: {{detail}}",
+    "source": "Bir kaynak hatayla yanıt verdi: {{detail}}",
+    "hardcoverToken": "Hardcover anahtarı reddetti; Ayarlar'dan kontrol edin. ({{detail}})"
+  },
+  "missing": {
+    "title": "Eksik kitaplar",
+    "intro": "Serilerinizin kitaplığınızda olmayan ciltleri ve duyurulanlar.",
+    "newReleases": "Yeni çıkanlar",
+    "newHint": "Son on iki ayda yayımlananlar.",
+    "upcoming": "Yakında",
+    "fromSeries": "Serilerinizde eksik olanlar",
+    "extras": "Öyküler ve yan kitaplar",
+    "none": "Eksik bir şey yok.",
+    "notChecked": "Henüz denetlenmedi.",
+    "notFound": "Bu seri kaynaklarda bulunamadı.",
+    "released": "Yayım tarihi: {{date}}",
+    "expected": "Beklenen tarih: {{date}}",
+    "dateUnknown": "Tarih açıklanmadı",
+    "newTag": "Yeni",
+    "missingTag": "Eksik",
+    "upcomingTag": "Yakında",
+    "ownedOf": "{{total, number}} kitaptan {{owned, number}} tanesi kitaplıkta",
+    "openSource": "{{source}} üzerinde gör",
+    "bySource": "Kaynak: {{source}} · denetleme: {{date}}",
+    "checkSeries": "Bu seriyi denetle",
+    "missingHere": "Bu seride eksik olanlar",
+    "byCycle": "döngü döngü izleniyor"
+  },
+  "watch": {
+    "title": "Yeni çıkanları izleme",
+    "lastRun": "Son denetim: {{date}}",
+    "never": "Serileriniz henüz denetlenmedi.",
+    "checkNow": "Şimdi denetle",
+    "stop": "Durdur",
+    "progress": "Seriler denetleniyor: {{done, number}} / {{total, number}}",
+    "current": "Şu an: {{name}}",
+    "summary": "{{checked, number}} denetlendi · {{notFound, number}} bulunamadı · {{errors, number}} hata",
+    "noKey": "Hardcover anahtarı olmadan yalnızca Wikidata kullanılır ve bazı seriler bulunamaz.",
+    "openSettings": "Anahtar ekle"
+  },
+  "settings": {
+    "title": "Ayarlar",
+    "hardcover": "Hardcover anahtarı",
+    "hardcoverHint": "İsteğe bağlı. Kişisel bir Hardcover anahtarı daha eksiksiz seriler ve çıkış tarihleri sağlar. Bu bilgisayarda kalır ve yalnızca Hardcover'a gönderilir.",
+    "getKey": "Anahtar al",
+    "keySaved": "Bir anahtar kayıtlı.",
+    "keyFromEnv": "Anahtar HARDCOVER_API_TOKEN değişkeninden geliyor.",
+    "noKey": "Henüz anahtar yok.",
+    "placeholder": "Anahtarınızı yapıştırın",
+    "save": "Kaydet",
+    "remove": "Kaldır",
+    "watch": "Yeni çıkanları denetle",
+    "watchHint": "Duyurulmuş bir kitabı olan seriler, denetim kapalı değilse her gün denetlenir.",
+    "freq": {
+      "daily": "Her gün",
+      "weekly": "Her hafta",
+      "monthly": "Her ay",
+      "off": "Yalnızca istediğimde"
+    }
   }
 }

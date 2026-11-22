@@ -148,11 +148,10 @@ enum Thumb {
 }
 
 fn make_thumb(source: &Path, target: &Path) -> Result<Thumb, String> {
-    if let (Some(src), Some(dst)) = (modified(source), modified(target)) {
-        if dst >= src {
+    if let (Some(src), Some(dst)) = (modified(source), modified(target))
+        && dst >= src {
             return Ok(Thumb::Reused);
         }
-    }
     let image = ImageReader::open(source)
         .map_err(|e| e.to_string())?
         .with_guessed_format()
@@ -203,7 +202,7 @@ where
             let target = thumbs.join(format!("{}.jpg", book.id));
             let result = make_thumb(&source, &target);
             let n = done.fetch_add(1, Ordering::Relaxed) + 1;
-            if n % 25 == 0 || n == total {
+            if n.is_multiple_of(25) || n == total {
                 progress(Progress { step: "covers", done: n, total });
             }
             match result {

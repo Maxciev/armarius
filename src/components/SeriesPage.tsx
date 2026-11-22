@@ -1,19 +1,26 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { Book, LibraryView } from "../types";
+import type { Book, LibraryView, Volume } from "../types";
 import { CYCLE_COLORS, cycleOf, fmtIndex, thumbUrl, year, yearRange, type SeriesInfo } from "../library";
+import { byReleaseDate, fmtDateTime, fmtReleaseDate, sourceLabel, type SeriesReleases } from "../releases";
 import { BookCard } from "./BookCard";
+import { VolumeRow } from "./VolumeRow";
 
 interface Props {
   lib: LibraryView;
   info: SeriesInfo;
+  releases: SeriesReleases | undefined;
+  watchRunning: boolean;
+  onCheck: (series: string) => void;
   onBack: () => void;
 }
 
 /** Internal key for books outside any cycle; never shown as is. */
 const NO_CYCLE = "\u0000no-cycle";
 
-export function SeriesPage({ lib, info, onBack }: Props) {
+type GridItem = { kind: "book"; position: number; book: Book } | { kind: "gap"; position: number; volume: Volume };
+
+export function SeriesPage({ lib, info, releases, watchRunning, onCheck, onBack }: Props) {
   const { t, i18n } = useTranslation();
   const [filter, setFilter] = useState<string | null>(null);
 
@@ -34,11 +41,32 @@ export function SeriesPage({ lib, info, onBack }: Props) {
     return { named, books, color, hasOther: books.has(NO_CYCLE) };
   }, [info]);
 
+  const gaps = useMemo(() => {
+    const entries = releases?.volumes ?? [];
+    return {
+      main: entries.filter((e) => e.volume.status !== "owned" && !e.volume.extra),
+      extras: entries.filter((e) => e.volume.status === "missing" && e.volume.extra),
+    };
+  }, [releases]);
+
   const hasCycles = cycles.named.length > 0;
   const shown = filter ? info.books.filter((b) => (cycleOf(b)?.value ?? NO_CYCLE) === filter) : info.books;
+  // Missing volumes take their place in the grid when the numbering is the series' own.
+  const grid: GridItem[] = useMemo(() => {
+    const items: GridItem[] = shown.map((book) => ({ kind: "book", position: book.seriesIndex, book }));
+    if (!filter && releases && !releases.byCycle) {
+      for (const { volume } of gaps.main) items.push({ kind: "gap", position: volume.position, volume });
+      items.sort((a, b) => a.position - b.position);
+    }
+    return items;
+  }, [shown, filter, releases, gaps]);
+
   const cycleColumn = info.books.map(cycleOf).find(Boolean)?.name ?? "cycle";
   const label = (name: string) => (name === NO_CYCLE ? t("series.noCycle") : name);
   const years = yearRange(info.firstYear, info.lastYear);
+  const checkedAt = releases?.units.reduce((max, u) => Math.max(max, u.checkedAt), 0) ?? 0;
+  const sources = [...new Set(releases?.units.map((u) => sourceLabel(u.source)).filter(Boolean) ?? [])].join(", ");
+  const found = releases?.units.some((u) => u.status === "ok") ?? false;
 
   return (
     <>
@@ -74,7 +102,25 @@ export function SeriesPage({ lib, info, onBack }: Props) {
       ) : null}
 
       <section className="book-grid" aria-label={t("series.inOrder")}>
-        {shown.map((book) => {
+        {grid.map((item) => {
+          if (item.kind === "gap") {
+            const date = fmtReleaseDate(item.volume);
+            return (
+              <div key={`gap-${item.volume.position}-${item.volume.title}`} className={`gap-card ${item.volume.status}`}>
+                <span className="gap-cover">
+                  <span className="gap-number">{fmtIndex(item.volume.position)}</span>
+                  <span className="gap-label">{item.volume.status === "upcoming" ? t("missing.upcomingTag") : t("missing.missingTag")}</span>
+                </span>
+                <span className="book-title" dir="auto">
+                  {item.volume.title}
+                </span>
+                <span className="book-sub">
+                  <span className="ellipsis">{date ?? t("missing.dateUnknown")}</span>
+                </span>
+              </div>
+            );
+          }
+          const book = item.book;
           const cycle = cycleOf(book);
           return (
             <BookCard
@@ -87,6 +133,49 @@ export function SeriesPage({ lib, info, onBack }: Props) {
             />
           );
         })}
+      </section>
+
+      <section className="panel" aria-labelledby="t-missing-here">
+        <div className="panel-head">
+          <h2 id="t-missing-here">{t("missing.missingHere")}</h2>
+          <button type="button" className="secondary" onClick={() => onCheck(info.name)} disabled={watchRunning}>
+            {t("missing.checkSeries")}
+          </button>
+        </div>
+        {!releases || releases.units.length === 0 ? (
+          <p className="muted">{t("missing.notChecked")}</p>
+        ) : !found ? (
+          <p className="muted">{t("missing.notFound")}</p>
+        ) : (
+          <>
+            <p className="muted">
+              {t("missing.bySource", { source: sources, date: fmtDateTime(checkedAt) })}
+              {releases.byCycle ? ` · ${t("missing.byCycle")}` : ""}
+            </p>
+            {gaps.main.length === 0 && gaps.extras.length === 0 ? <p>{t("missing.none")}</p> : null}
+            {gaps.main.length ? (
+              <ul className="volumes">
+                {[...gaps.main]
+                  .sort((a, b) => a.volume.position - b.volume.position || byReleaseDate(a.volume, b.volume))
+                  .map(({ unit, volume }) => (
+                    <VolumeRow key={unit.key + volume.title} unit={unit} volume={volume} />
+                  ))}
+              </ul>
+            ) : null}
+            {gaps.extras.length ? (
+              <details className="extras">
+                <summary>
+                  {t("missing.extras")} · {gaps.extras.length}
+                </summary>
+                <ul className="volumes">
+                  {gaps.extras.map(({ unit, volume }) => (
+                    <VolumeRow key={unit.key + volume.title} unit={unit} volume={volume} />
+                  ))}
+                </ul>
+              </details>
+            ) : null}
+          </>
+        )}
       </section>
 
       {hasCycles ? (

@@ -7,7 +7,8 @@
     "toSort": "للترتيب",
     "missing": "الكتب الناقصة",
     "duplicates": "النسخ المكررة",
-    "soon": "قريبًا"
+    "soon": "قريبًا",
+    "settings": "الإعدادات"
   },
   "search": {
     "label": "بحث",
@@ -113,6 +114,65 @@
     "databaseUnreadable": "تعذّرت قراءة قاعدة بيانات calibre: {{detail}}",
     "database": "خطأ في قاعدة البيانات: {{detail}}",
     "io": "خطأ في الملف: {{detail}}",
-    "internal": "خطأ غير متوقع: {{detail}}"
+    "internal": "خطأ غير متوقع: {{detail}}",
+    "network": "خطأ في الشبكة: {{detail}}",
+    "source": "أجاب مصدر بخطأ: {{detail}}",
+    "hardcoverToken": "رفض Hardcover المفتاح؛ تحقق منه في الإعدادات. ({{detail}})"
+  },
+  "missing": {
+    "title": "الكتب الناقصة",
+    "intro": "أجزاء سلاسلك غير الموجودة في مكتبتك، والأجزاء المُعلن عنها.",
+    "newReleases": "إصدارات جديدة",
+    "newHint": "صدرت خلال الاثني عشر شهرًا الماضية.",
+    "upcoming": "قريبًا",
+    "fromSeries": "الناقص من سلاسلك",
+    "extras": "قصص قصيرة وكتب مصاحبة",
+    "none": "لا ينقص شيء.",
+    "notChecked": "لم يُتحقق منها بعد.",
+    "notFound": "لم يُعثر على هذه السلسلة في المصادر.",
+    "released": "صدر في {{date}}",
+    "expected": "متوقع في {{date}}",
+    "dateUnknown": "لم يُعلن الموعد",
+    "newTag": "جديد",
+    "missingTag": "ناقص",
+    "upcomingTag": "قريبًا",
+    "ownedOf": "{{owned, number}} من {{total, number}} في المكتبة",
+    "openSource": "عرض على {{source}}",
+    "bySource": "المصدر: {{source}} · تحقق في {{date}}",
+    "checkSeries": "التحقق من هذه السلسلة",
+    "missingHere": "الناقص من هذه السلسلة",
+    "byCycle": "تُتابع سلسلةً فرعية تلو الأخرى"
+  },
+  "watch": {
+    "title": "متابعة الإصدارات",
+    "lastRun": "آخر تحقق: {{date}}",
+    "never": "لم يُتحقق من سلاسلك بعد.",
+    "checkNow": "تحقق الآن",
+    "stop": "إيقاف",
+    "progress": "جارٍ التحقق من السلاسل: {{done, number}} من {{total, number}}",
+    "current": "الآن: {{name}}",
+    "summary": "تم التحقق: {{checked, number}} · لم يُعثر عليها: {{notFound, number}} · أخطاء: {{errors, number}}",
+    "noKey": "من دون مفتاح Hardcover يُستخدم Wikidata وحده، ولن يُعثر على بعض السلاسل.",
+    "openSettings": "إضافة مفتاح"
+  },
+  "settings": {
+    "title": "الإعدادات",
+    "hardcover": "مفتاح Hardcover",
+    "hardcoverHint": "اختياري. يمنحك مفتاح Hardcover الشخصي سلاسل أكمل ومواعيد صدور. يبقى على هذا الحاسوب ولا يُرسل إلا إلى Hardcover.",
+    "getKey": "الحصول على مفتاح",
+    "keySaved": "تم حفظ مفتاح.",
+    "keyFromEnv": "المفتاح مأخوذ من المتغير HARDCOVER_API_TOKEN.",
+    "noKey": "لا يوجد مفتاح بعد.",
+    "placeholder": "الصق مفتاحك",
+    "save": "حفظ",
+    "remove": "إزالة",
+    "watch": "التحقق من الإصدارات الجديدة",
+    "watchHint": "يُتحقق يوميًا من السلاسل التي أُعلن فيها عن كتاب، ما لم يكن التحقق متوقفًا.",
+    "freq": {
+      "daily": "كل يوم",
+      "weekly": "كل أسبوع",
+      "monthly": "كل شهر",
+      "off": "عند الطلب فقط"
+    }
   }
 }

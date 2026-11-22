@@ -7,7 +7,8 @@
     "toSort": "To sort",
     "missing": "Missing books",
     "duplicates": "Duplicates",
-    "soon": "Coming soon"
+    "soon": "Coming soon",
+    "settings": "Settings"
   },
   "search": {
     "label": "Search",
@@ -81,6 +82,65 @@
     "databaseUnreadable": "The calibre database could not be read: {{detail}}",
     "database": "Database error: {{detail}}",
     "io": "File error: {{detail}}",
-    "internal": "Unexpected error: {{detail}}"
+    "internal": "Unexpected error: {{detail}}",
+    "network": "Network error: {{detail}}",
+    "source": "A source answered with an error: {{detail}}",
+    "hardcoverToken": "Hardcover refused the key; check it in Settings. ({{detail}})"
+  },
+  "missing": {
+    "title": "Missing books",
+    "intro": "Volumes of your series that are not in your library, and those announced.",
+    "newReleases": "New releases",
+    "newHint": "Released in the last twelve months.",
+    "upcoming": "Coming soon",
+    "fromSeries": "Missing from your series",
+    "extras": "Side stories and companions",
+    "none": "Nothing is missing.",
+    "notChecked": "Not checked yet.",
+    "notFound": "This series was not found in the sources.",
+    "released": "Released {{date}}",
+    "expected": "Expected {{date}}",
+    "dateUnknown": "Date not announced",
+    "newTag": "New",
+    "missingTag": "Missing",
+    "upcomingTag": "Coming soon",
+    "ownedOf": "{{owned, number}} of {{total, number}} owned",
+    "openSource": "See on {{source}}",
+    "bySource": "Source: {{source}} · checked {{date}}",
+    "checkSeries": "Check this series",
+    "missingHere": "Missing from this series",
+    "byCycle": "followed cycle by cycle"
+  },
+  "watch": {
+    "title": "Release watch",
+    "lastRun": "Last check: {{date}}",
+    "never": "Your series have not been checked yet.",
+    "checkNow": "Check now",
+    "stop": "Stop",
+    "progress": "Checking series: {{done, number}} of {{total, number}}",
+    "current": "Now: {{name}}",
+    "summary": "{{checked, number}} checked · {{notFound, number}} not found · {{errors, number}} errors",
+    "noKey": "Without a Hardcover key, only Wikidata is used and some series will not be found.",
+    "openSettings": "Add a key"
+  },
+  "settings": {
+    "title": "Settings",
+    "hardcover": "Hardcover key",
+    "hardcoverHint": "Optional. A personal key from Hardcover gives more complete series and release dates. It stays on this computer and is only sent to Hardcover.",
+    "getKey": "Get a key",
+    "keySaved": "A key is saved.",
+    "keyFromEnv": "The key comes from the HARDCOVER_API_TOKEN variable.",
+    "noKey": "No key yet.",
+    "placeholder": "Paste your key",
+    "save": "Save",
+    "remove": "Remove",
+    "watch": "Check for new releases",
+    "watchHint": "Series with an announced book are checked every day, unless checks are off.",
+    "freq": {
+      "daily": "Every day",
+      "weekly": "Every week",
+      "monthly": "Every month",
+      "off": "Only when I ask"
+    }
   }
 }

@@ -7,7 +7,8 @@
     "toSort": "Zu ordnen",
     "missing": "Fehlende Bücher",
     "duplicates": "Dubletten",
-    "soon": "Demnächst"
+    "soon": "Demnächst",
+    "settings": "Einstellungen"
   },
   "search": {
     "label": "Suchen",
@@ -81,6 +82,65 @@
     "databaseUnreadable": "Die calibre-Datenbank konnte nicht gelesen werden: {{detail}}",
     "database": "Datenbankfehler: {{detail}}",
     "io": "Dateifehler: {{detail}}",
-    "internal": "Unerwarteter Fehler: {{detail}}"
+    "internal": "Unerwarteter Fehler: {{detail}}",
+    "network": "Netzwerkfehler: {{detail}}",
+    "source": "Eine Quelle hat mit einem Fehler geantwortet: {{detail}}",
+    "hardcoverToken": "Hardcover hat den Schlüssel abgelehnt; prüfen Sie ihn in den Einstellungen. ({{detail}})"
+  },
+  "missing": {
+    "title": "Fehlende Bücher",
+    "intro": "Bände Ihrer Reihen, die nicht in Ihrer Bibliothek sind, und angekündigte Bände.",
+    "newReleases": "Neuerscheinungen",
+    "newHint": "In den letzten zwölf Monaten erschienen.",
+    "upcoming": "Demnächst",
+    "fromSeries": "Fehlt in Ihren Reihen",
+    "extras": "Kurzgeschichten und Begleitbände",
+    "none": "Es fehlt nichts.",
+    "notChecked": "Noch nicht geprüft.",
+    "notFound": "Diese Reihe wurde in den Quellen nicht gefunden.",
+    "released": "Erschienen am {{date}}",
+    "expected": "Erwartet am {{date}}",
+    "dateUnknown": "Termin nicht angekündigt",
+    "newTag": "Neu",
+    "missingTag": "Fehlt",
+    "upcomingTag": "Demnächst",
+    "ownedOf": "{{owned, number}} von {{total, number}} vorhanden",
+    "openSource": "Auf {{source}} ansehen",
+    "bySource": "Quelle: {{source}} · geprüft am {{date}}",
+    "checkSeries": "Diese Reihe prüfen",
+    "missingHere": "Fehlt in dieser Reihe",
+    "byCycle": "Zyklus für Zyklus verfolgt"
+  },
+  "watch": {
+    "title": "Neuerscheinungen beobachten",
+    "lastRun": "Letzte Prüfung: {{date}}",
+    "never": "Ihre Reihen wurden noch nicht geprüft.",
+    "checkNow": "Jetzt prüfen",
+    "stop": "Anhalten",
+    "progress": "Reihen werden geprüft: {{done, number}} von {{total, number}}",
+    "current": "Gerade: {{name}}",
+    "summary": "{{checked, number}} geprüft · {{notFound, number}} nicht gefunden · {{errors, number}} Fehler",
+    "noKey": "Ohne Hardcover-Schlüssel wird nur Wikidata abgefragt, und manche Reihen werden nicht gefunden.",
+    "openSettings": "Schlüssel hinzufügen"
+  },
+  "settings": {
+    "title": "Einstellungen",
+    "hardcover": "Hardcover-Schlüssel",
+    "hardcoverHint": "Optional. Ein persönlicher Hardcover-Schlüssel liefert vollständigere Reihen und Erscheinungstermine. Er bleibt auf diesem Computer und wird nur an Hardcover gesendet.",
+    "getKey": "Schlüssel holen",
+    "keySaved": "Ein Schlüssel ist gespeichert.",
+    "keyFromEnv": "Der Schlüssel stammt aus der Variable HARDCOVER_API_TOKEN.",
+    "noKey": "Noch kein Schlüssel.",
+    "placeholder": "Schlüssel einfügen",
+    "save": "Speichern",
+    "remove": "Entfernen",
+    "watch": "Nach Neuerscheinungen suchen",
+    "watchHint": "Reihen mit einem angekündigten Buch werden täglich geprüft, außer die Prüfung ist ausgeschaltet.",
+    "freq": {
+      "daily": "Täglich",
+      "weekly": "Wöchentlich",
+      "monthly": "Monatlich",
+      "off": "Nur auf Anfrage"
+    }
   }
 }

@@ -4,18 +4,22 @@ import { listen } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
 import { useTranslation } from "react-i18next";
 import "./App.css";
-import type { Book, ImportProgress, ImportReport, LibraryView } from "./types";
+import type { Book, ImportProgress, ImportReport, LibraryView, ReleaseStore, Settings, WatchEvent } from "./types";
 import { SORT_KEYS, bookMatches, buildSeries, errorMessage, normalize, sortBooks, type SortKey } from "./library";
+import { releasesBySeries } from "./releases";
 import { LANGUAGES } from "./i18n";
 import { CoverGrid } from "./components/CoverGrid";
 import { SeriesList } from "./components/SeriesList";
 import { SeriesPage } from "./components/SeriesPage";
+import { MissingPage } from "./components/MissingPage";
+import { SettingsPage } from "./components/SettingsPage";
+import type { WatchProgress } from "./components/WatchBar";
 
 const STARTED = performance.now();
 
-type View = { kind: "library" } | { kind: "series" } | { kind: "serie"; name: string };
+type View = { kind: "library" } | { kind: "series" } | { kind: "serie"; name: string } | { kind: "missing" } | { kind: "settings" };
 
-const SOON = ["authors", "toSort", "missing", "duplicates"] as const;
+const SOON = ["authors", "toSort", "duplicates"] as const;
 
 function App() {
   const { t, i18n } = useTranslation();
@@ -29,6 +33,59 @@ function App() {
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<SortKey>("added");
   const scrollRef = useRef<HTMLElement>(null);
+  const [releases, setReleases] = useState<ReleaseStore | null>(null);
+  const [settings, setSettings] = useState<Settings | null>(null);
+  const [watchRunning, setWatchRunning] = useState(false);
+  const [watchProgress, setWatchProgress] = useState<WatchProgress | null>(null);
+
+  // Release watch: results arrive one series at a time while a check runs.
+  useEffect(() => {
+    const unlisten = [
+      listen<WatchEvent>("releases", (e) => {
+        const event = e.payload;
+        if (event.kind === "progress") {
+          setWatchRunning(true);
+          setWatchProgress({ done: event.done, total: event.total, current: event.current });
+        } else if (event.kind === "unit") {
+          setReleases((store) => ({ lastRun: store?.lastRun ?? null, units: { ...(store?.units ?? {}), [event.unit.key]: event.unit } }));
+        } else {
+          setWatchRunning(false);
+          setWatchProgress(null);
+          invoke<ReleaseStore>("get_releases").then(setReleases);
+        }
+      }),
+      listen("releases-error", (e) => {
+        setWatchRunning(false);
+        setWatchProgress(null);
+        setError(e.payload);
+      }),
+    ];
+    invoke<ReleaseStore>("get_releases").then(setReleases).catch(() => {});
+    invoke<Settings>("get_settings").then(setSettings).catch(() => {});
+    return () => {
+      unlisten.forEach((p) => p.then((f) => f()));
+    };
+  }, []);
+
+  const startWatch = useCallback(async (force: boolean, series?: string[]) => {
+    try {
+      const started = await invoke<boolean>("check_releases", { force, series: series ?? null });
+      if (started) setWatchRunning(true);
+    } catch (e) {
+      setError(e);
+    }
+  }, []);
+
+  // Once the library is open, check the series that are due (in the background).
+  useEffect(() => {
+    if (lib) startWatch(false);
+  }, [lib, startWatch]);
+
+  const releasesMap = useMemo(() => releasesBySeries(releases), [releases]);
+  const missingCount = useMemo(
+    () => [...releasesMap.values()].reduce((n, s) => n + s.volumes.filter((v) => v.volume.status === "missing" && !v.volume.extra).length, 0),
+    [releasesMap],
+  );
 
   useEffect(() => {
     invoke<LibraryView | null>("get_library")
@@ -129,8 +186,13 @@ function App() {
             </button>
           </li>
           <li>
-            <button type="button" className={view.kind !== "library" ? "nav-item active" : "nav-item"} onClick={() => setView({ kind: "series" })} disabled={!lib}>
+            <button type="button" className={view.kind === "series" || view.kind === "serie" ? "nav-item active" : "nav-item"} onClick={() => setView({ kind: "series" })} disabled={!lib}>
               {t("nav.series")} <span className="count">{lib ? new Intl.NumberFormat(i18n.language).format(series.length) : ""}</span>
+            </button>
+          </li>
+          <li>
+            <button type="button" className={view.kind === "missing" ? "nav-item active" : "nav-item"} onClick={() => setView({ kind: "missing" })} disabled={!lib}>
+              {t("nav.missing")} <span className="count">{lib && missingCount ? new Intl.NumberFormat(i18n.language).format(missingCount) : ""}</span>
             </button>
           </li>
           {SOON.map((key) => (
@@ -140,6 +202,11 @@ function App() {
               </button>
             </li>
           ))}
+          <li>
+            <button type="button" className={view.kind === "settings" ? "nav-item active" : "nav-item"} onClick={() => setView({ kind: "settings" })}>
+              {t("nav.settings")}
+            </button>
+          </li>
         </ul>
 
         <div className="sidebar-foot">
@@ -190,7 +257,9 @@ function App() {
           </p>
         ) : null}
 
-        {status === "loading" ? null : !lib ? (
+        {status === "loading" ? null : view.kind === "settings" ? (
+          <SettingsPage settings={settings} onChange={setSettings} />
+        ) : !lib ? (
           <>
             <header className="page-head">
               <div>
@@ -209,7 +278,25 @@ function App() {
         ) : view.kind === "series" ? (
           <SeriesList lib={lib} series={series} query={query} onOpen={(name) => setView({ kind: "serie", name })} />
         ) : view.kind === "serie" && current ? (
-          <SeriesPage lib={lib} info={current} onBack={() => setView({ kind: "series" })} />
+          <SeriesPage
+            lib={lib}
+            info={current}
+            releases={releasesMap.get(current.name)}
+            watchRunning={watchRunning}
+            onCheck={(name) => startWatch(true, [name])}
+            onBack={() => setView({ kind: "series" })}
+          />
+        ) : view.kind === "missing" ? (
+          <MissingPage
+            store={releases}
+            settings={settings}
+            progress={watchProgress}
+            running={watchRunning}
+            onCheck={() => startWatch(true)}
+            onStop={() => invoke("cancel_releases")}
+            onOpenSettings={() => setView({ kind: "settings" })}
+            onOpenSeries={(name) => setView({ kind: "serie", name })}
+          />
         ) : (
           <>
             <header className="page-head">

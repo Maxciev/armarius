@@ -7,7 +7,8 @@
     "toSort": "Упорядкувати",
     "missing": "Відсутні книги",
     "duplicates": "Дублікати",
-    "soon": "Незабаром"
+    "soon": "Незабаром",
+    "settings": "Налаштування"
   },
   "search": {
     "label": "Пошук",
@@ -97,6 +98,65 @@
     "databaseUnreadable": "Не вдалося прочитати базу даних calibre: {{detail}}",
     "database": "Помилка бази даних: {{detail}}",
     "io": "Помилка файлу: {{detail}}",
-    "internal": "Непередбачена помилка: {{detail}}"
+    "internal": "Непередбачена помилка: {{detail}}",
+    "network": "Помилка мережі: {{detail}}",
+    "source": "Джерело відповіло помилкою: {{detail}}",
+    "hardcoverToken": "Hardcover відхилив ключ; перевірте його в налаштуваннях. ({{detail}})"
+  },
+  "missing": {
+    "title": "Відсутні книги",
+    "intro": "Томи ваших серій, яких немає у вашій бібліотеці, і анонсовані книги.",
+    "newReleases": "Новинки",
+    "newHint": "Вийшли за останні дванадцять місяців.",
+    "upcoming": "Незабаром",
+    "fromSeries": "Бракує у ваших серіях",
+    "extras": "Оповідання та додаткові книги",
+    "none": "Нічого не бракує.",
+    "notChecked": "Ще не перевірено.",
+    "notFound": "Цю серію не знайдено в джерелах.",
+    "released": "Вийшла {{date}}",
+    "expected": "Очікується {{date}}",
+    "dateUnknown": "Дату не оголошено",
+    "newTag": "Нове",
+    "missingTag": "Немає",
+    "upcomingTag": "Незабаром",
+    "ownedOf": "У бібліотеці {{owned, number}} з {{total, number}}",
+    "openSource": "Відкрити на {{source}}",
+    "bySource": "Джерело: {{source}} · перевірено {{date}}",
+    "checkSeries": "Перевірити серію",
+    "missingHere": "Бракує в цій серії",
+    "byCycle": "відстежується за циклами"
+  },
+  "watch": {
+    "title": "Відстеження новинок",
+    "lastRun": "Остання перевірка: {{date}}",
+    "never": "Ваші серії ще не перевірялися.",
+    "checkNow": "Перевірити зараз",
+    "stop": "Зупинити",
+    "progress": "Перевірка серій: {{done, number}} з {{total, number}}",
+    "current": "Зараз: {{name}}",
+    "summary": "Перевірено: {{checked, number}} · не знайдено: {{notFound, number}} · помилок: {{errors, number}}",
+    "noKey": "Без ключа Hardcover використовується лише Wikidata, і деякі серії не буде знайдено.",
+    "openSettings": "Додати ключ"
+  },
+  "settings": {
+    "title": "Налаштування",
+    "hardcover": "Ключ Hardcover",
+    "hardcoverHint": "Необов’язково. Особистий ключ Hardcover дає повніші серії та дати виходу. Він зберігається на цьому комп’ютері й надсилається лише до Hardcover.",
+    "getKey": "Отримати ключ",
+    "keySaved": "Ключ збережено.",
+    "keyFromEnv": "Ключ узято зі змінної HARDCOVER_API_TOKEN.",
+    "noKey": "Ключа ще немає.",
+    "placeholder": "Вставте ключ",
+    "save": "Зберегти",
+    "remove": "Видалити",
+    "watch": "Перевіряти новинки",
+    "watchHint": "Серії з анонсованою книгою перевіряються щодня, якщо перевірку не вимкнено.",
+    "freq": {
+      "daily": "Щодня",
+      "weekly": "Щотижня",
+      "monthly": "Щомісяця",
+      "off": "Лише на запит"
+    }
   }
 }

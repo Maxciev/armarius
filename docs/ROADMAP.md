@@ -8,13 +8,13 @@ Librarian is built desktop first; the reading app (Android, iOS, e-ink readers) 
 - Cover wall, search, sorting, series list, series page with cycles.
 - Interface in 17 languages, including right-to-left Arabic and Hebrew.
 - Book language detection and a registry of metadata sources per language (`src/metadata/`).
+- Missing books and release watch: for each series, the volumes listed by Hardcover (with a personal key) or Wikidata (no key), matched with the books owned (titles, or number and year for translated titles, across the whole library); missing volumes shown in their place in each series; "New releases", "Coming soon" and side stories listed apart; large sagas followed cycle by cycle; checks in the background (daily for series with an announced book, then weekly by default), resumable and stoppable.
 
 ## Version 1 — desktop
 
-### Missing books and new releases
-- Missing volumes shown greyed out in their place in each series.
-- A light check for new releases: daily for series being read, weekly for the others; finished series are no longer queried.
-- "New" and "Coming soon" lists.
+### Missing books and new releases (next)
+- More sources for the watch (ISFDB, national libraries), and series names cleaned by sorting the library so fewer series are "not found".
+- A notification when a new volume appears.
 
 ### Buying a missing book
 - "Buy at…" links to several stores (Kobo, Fnac, Apple Books, Amazon, Bookshop.org…), as clearly labelled affiliate links that can be turned off.

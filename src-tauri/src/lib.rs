@@ -1,10 +1,16 @@
 pub mod calibre;
 pub mod error;
 pub mod library;
+pub mod releases;
+pub mod settings;
+pub mod titles;
 
 use error::{AppError, AppResult};
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
-use tauri::{AppHandle, Emitter, Manager};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
+use tauri::{AppHandle, Emitter, Manager, State};
 
 /// Librarian's data folder. The LIBRARIAN_DATA_DIR variable selects another one
 /// (tests, portable mode); otherwise the system's application data folder.
@@ -49,12 +55,98 @@ async fn import_calibre(app: AppHandle, path: String) -> AppResult<library::Impo
     .map_err(join_error)?
 }
 
+// ---------------------------------------------------------------- Settings
+
+#[tauri::command]
+fn get_settings(app: AppHandle) -> AppResult<settings::PublicSettings> {
+    let data = data_dir(&app)?;
+    Ok(settings::public(&settings::load(&data)))
+}
+
+/// Saves (or removes, with an empty value) the Hardcover key. The key never goes back to the interface.
+#[tauri::command]
+fn set_hardcover_token(app: AppHandle, token: Option<String>) -> AppResult<settings::PublicSettings> {
+    let data = data_dir(&app)?;
+    let mut current = settings::load(&data);
+    current.hardcover_token = token.map(|t| t.trim().to_string()).filter(|t| !t.is_empty());
+    settings::save(&data, &current)?;
+    Ok(settings::public(&current))
+}
+
+#[tauri::command]
+fn set_watch_frequency(app: AppHandle, frequency: settings::WatchFrequency) -> AppResult<settings::PublicSettings> {
+    let data = data_dir(&app)?;
+    let mut current = settings::load(&data);
+    current.watch_frequency = frequency;
+    settings::save(&data, &current)?;
+    Ok(settings::public(&current))
+}
+
+// ---------------------------------------------------------------- Release watch
+
+#[derive(Default)]
+struct WatchState {
+    running: Arc<AtomicBool>,
+    cancel: Arc<AtomicBool>,
+}
+
+#[tauri::command]
+fn get_releases(app: AppHandle) -> AppResult<releases::Store> {
+    Ok(releases::load(&data_dir(&app)?))
+}
+
+/// Starts checking the series that are due, in the background. Returns false when a
+/// check is already running. Progress arrives as "releases" events.
+#[tauri::command]
+fn check_releases(app: AppHandle, state: State<'_, WatchState>, force: bool, series: Option<Vec<String>>) -> AppResult<bool> {
+    if state.running.swap(true, Ordering::SeqCst) {
+        return Ok(false);
+    }
+    state.cancel.store(false, Ordering::SeqCst);
+    let data = data_dir(&app)?;
+    let running = state.running.clone();
+    let cancel = state.cancel.clone();
+    std::thread::spawn(move || {
+        let outcome = (|| -> AppResult<()> {
+            let Some(view) = library::load(&data)? else {
+                return Ok(());
+            };
+            let current = settings::load(&data);
+            let only = series.map(|names| names.into_iter().collect::<HashSet<String>>());
+            releases::run(&data, &view.books, &current, force, only, &cancel, |event| {
+                let _ = app.emit("releases", &event);
+            })?;
+            Ok(())
+        })();
+        if let Err(error) = outcome {
+            let _ = app.emit("releases-error", &error);
+        }
+        running.store(false, Ordering::SeqCst);
+    });
+    Ok(true)
+}
+
+#[tauri::command]
+fn cancel_releases(state: State<'_, WatchState>) {
+    state.cancel.store(true, Ordering::SeqCst);
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![get_library, import_calibre])
+        .manage(WatchState::default())
+        .invoke_handler(tauri::generate_handler![
+            get_library,
+            import_calibre,
+            get_settings,
+            set_hardcover_token,
+            set_watch_frequency,
+            get_releases,
+            check_releases,
+            cancel_releases
+        ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
