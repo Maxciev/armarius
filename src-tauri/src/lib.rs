@@ -293,6 +293,50 @@ async fn book_set_cover(app: AppHandle, id: i64, path: String) -> AppResult<cali
 }
 
 #[derive(Default)]
+struct EnhanceState {
+    running: Arc<AtomicBool>,
+    cancel: Arc<AtomicBool>,
+}
+
+/// Whether the book's cover can be sharpened here: its size, and whether the engine is on this
+/// computer or would have to be downloaded first.
+#[tauri::command]
+async fn book_enhance_status(app: AppHandle, id: i64) -> AppResult<folder::enhance::Status> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || folder::enhance::status(&library_folder(&data)?, &data, id)).await.map_err(join_error)?
+}
+
+/// Enlarges the book's small cover four times with Real-ESRGAN; the earlier cover is kept. The
+/// engine is downloaded first when it is not here yet, and only when `download` says the user
+/// agreed. Progress arrives as "book-enhance" events.
+#[tauri::command]
+async fn book_enhance_cover(app: AppHandle, state: State<'_, EnhanceState>, id: i64, download: bool) -> AppResult<folder::enhance::Enhanced> {
+    if state.running.swap(true, Ordering::SeqCst) {
+        return Err(AppError::new("alreadyRunning", ""));
+    }
+    state.cancel.store(false, Ordering::SeqCst);
+    let (running, cancel) = (state.running.clone(), state.cancel.clone());
+    let emitter = app.clone();
+    let result = match data_dir(&app) {
+        Ok(data) => tauri::async_runtime::spawn_blocking(move || {
+            folder::enhance::run(&library_folder(&data)?, &data, id, download, now_secs(), &cancel, &|p| {
+                let _ = emitter.emit("book-enhance", p);
+            })
+        })
+        .await
+        .map_err(join_error),
+        Err(e) => Ok(Err(e)),
+    };
+    running.store(false, Ordering::SeqCst);
+    result?
+}
+
+#[tauri::command]
+fn cancel_book_enhance(state: State<'_, EnhanceState>) {
+    state.cancel.store(true, Ordering::SeqCst);
+}
+
+#[derive(Default)]
 struct CoverSearchState {
     /// What stops the search in progress, when there is one.
     cancel: std::sync::Mutex<Option<Arc<AtomicBool>>>,
@@ -708,6 +752,7 @@ pub fn run() {
         .manage(CollectState::default())
         .manage(AdoptState::default())
         .manage(CoverSearchState::default())
+        .manage(EnhanceState::default())
         .invoke_handler(tauri::generate_handler![
             get_library,
             import_calibre,
@@ -729,6 +774,9 @@ pub fn run() {
             cancel_library_adopt,
             book_cover_search,
             cancel_book_cover_search,
+            book_enhance_status,
+            book_enhance_cover,
+            cancel_book_enhance,
             book_cover_from_web,
             devices,
             device_profiles,

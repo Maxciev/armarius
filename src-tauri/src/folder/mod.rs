@@ -22,6 +22,7 @@ pub mod apply;
 pub mod card;
 pub mod create;
 pub mod edit;
+pub mod enhance;
 pub mod gather;
 pub mod index;
 pub mod names;

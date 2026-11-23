@@ -181,6 +181,29 @@ export interface BookFile {
   size: number;
 }
 
+/** Whether a book's cover can be sharpened on this computer ("Sharpen this cover"). */
+export interface EnhanceStatus {
+  /** False on a kind of computer the engine does not exist for. */
+  supported: boolean;
+  /** The engine is already on this computer. */
+  installed: boolean;
+  /** What downloading the engine weighs. */
+  downloadBytes: number;
+  /** The cover the book has now. */
+  cover: { w: number; h: number } | null;
+  /** The cover is small enough to gain from it. */
+  small: boolean;
+}
+
+/** How far a run is: the engine being downloaded (bytes), then at work (0 to 100). */
+export type EnhanceProgress = { phase: "download"; done: number; total: number } | { phase: "enhance"; percent: number };
+
+/** A sharpened cover: its size before and after. */
+export interface Enhanced {
+  before: { w: number; h: number };
+  after: { w: number; h: number };
+}
+
 /** Everything Librarian knows about one book. */
 export interface BookDetails {
   book: Book;

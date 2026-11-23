@@ -1,0 +1,820 @@
+//! "Sharper cover": a small cover enlarged four times by Real-ESRGAN (the x4plus model), then
+//! brought down to a useful size, as the reference script `enhance.py` does.
+//!
+//! The engine is not part of Librarian. It is the program `realesrgan-ncnn-vulkan` (MIT licence;
+//! its model and the ncnn library it is built on are under the BSD 3-Clause licence), downloaded
+//! once from its authors' release page when the user agrees, checked against the SHA-256 written
+//! here, and kept in Librarian's data folder. It runs as a separate process on this computer's
+//! graphics card, through Vulkan; no image is sent online.
+//!
+//! Like every change to a cover, the earlier one first goes to the book's `history/` folder, so
+//! "Undo the last change" brings it back.
+
+use super::apply::write_cover;
+use super::card::{self, backup, Card, COVER_FILE};
+use super::create::hash_file;
+use super::index;
+use crate::calibre::Book;
+use crate::error::{AppError, AppResult};
+use crate::releases::http::USER_AGENT;
+use crate::sorting::evidence::CoverSize;
+use crate::sorting::Message;
+use image::codecs::jpeg::JpegEncoder;
+use image::imageops::{self, FilterType};
+use image::{ImageFormat, RgbImage};
+use serde::Serialize;
+use std::fs::{self, File};
+use std::io::{BufRead, BufReader, Read, Write};
+use std::path::{Path, PathBuf};
+use std::process::{Child, Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc;
+use std::time::{Duration, Instant};
+
+/// A cover is worth sharpening when it is smaller than this, in both directions.
+pub const SMALL_BELOW: u32 = 1000;
+/// The result is brought down to fit in this (what calibre and the e-readers make use of).
+pub const MAX_HEIGHT: u32 = 2200;
+pub const MAX_WIDTH: u32 = 1650;
+const SCALE: u32 = 4;
+const MODEL: &str = "realesrgan-x4plus";
+const ENGINES_DIR: &str = "engines";
+/// The folder of the engine in Librarian's data folder: its name says which release it is.
+const ENGINE_DIR: &str = "realesrgan-20220424";
+/// A cover takes seconds on a graphics card; past this, something is wrong.
+const TIME_LIMIT: Duration = Duration::from_secs(15 * 60);
+
+// ---------------------------------------------------------------- The engine
+
+/// The engine for one kind of computer, as its authors publish it.
+#[derive(Debug)]
+pub struct Release {
+    pub url: &'static str,
+    pub sha256: &'static str,
+    pub bytes: u64,
+    /// The program's name in the archive.
+    pub program: &'static str,
+    /// What the program needs next to it, besides its model.
+    pub beside: &'static [&'static str],
+}
+
+// https://github.com/xinntao/Real-ESRGAN/releases/tag/v0.2.5.0
+static WINDOWS: Release = Release {
+    url: "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesrgan-ncnn-vulkan-20220424-windows.zip",
+    sha256: "abc02804e17982a3be33675e4d471e91ea374e65b70167abc09e31acb412802d",
+    bytes: 45_474_481,
+    program: "realesrgan-ncnn-vulkan.exe",
+    beside: &["vcomp140.dll"],
+};
+static MACOS: Release = Release {
+    url: "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesrgan-ncnn-vulkan-20220424-macos.zip",
+    sha256: "e0ad05580abfeb25f8d8fb55aaf7bedf552c375b5b4d9bd3c8d59764d2cc333a",
+    bytes: 51_817_124,
+    program: "realesrgan-ncnn-vulkan",
+    beside: &[],
+};
+static LINUX: Release = Release {
+    url: "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesrgan-ncnn-vulkan-20220424-ubuntu.zip",
+    sha256: "e5aa6eb131234b87c0c51f82b89390f5e3e642b7b70f2b9bbe95b6a285a40c96",
+    bytes: 46_931_474,
+    program: "realesrgan-ncnn-vulkan",
+    beside: &[],
+};
+
+/// The engine for this computer; None where its authors publish none.
+pub fn release() -> Option<&'static Release> {
+    if cfg!(all(target_os = "windows", target_arch = "x86_64")) {
+        Some(&WINDOWS)
+    } else if cfg!(target_os = "macos") {
+        Some(&MACOS)
+    } else if cfg!(all(target_os = "linux", target_arch = "x86_64")) {
+        Some(&LINUX)
+    } else {
+        None
+    }
+}
+
+/// The engine, once on this computer.
+#[derive(Debug, Clone)]
+pub struct Engine {
+    pub program: PathBuf,
+    pub models: PathBuf,
+}
+
+fn model_files() -> [String; 2] {
+    [format!("models/{MODEL}.param"), format!("models/{MODEL}.bin")]
+}
+
+/// The engine downloaded earlier, if all of it is there.
+pub fn installed(data: &Path, release: &Release) -> Option<Engine> {
+    let dir = data.join(ENGINES_DIR).join(ENGINE_DIR);
+    let complete = dir.join(release.program).is_file() && release.beside.iter().all(|f| dir.join(f).is_file()) && model_files().iter().all(|f| dir.join(f).is_file());
+    complete.then(|| Engine { program: dir.join(release.program), models: dir.join("models") })
+}
+
+/// Brings the engine's archive to a file. Told how far it is (bytes done, bytes in all).
+pub type Download<'a> = &'a dyn Fn(&Release, &Path, &AtomicBool, &dyn Fn(u64, u64)) -> AppResult<()>;
+
+fn cancelled() -> AppError {
+    AppError::new("cancelled", "")
+}
+
+/// Downloads the engine's archive from its authors' release page.
+pub fn download(release: &Release, target: &Path, cancel: &AtomicBool, progress: &dyn Fn(u64, u64)) -> AppResult<()> {
+    let failed = |e: &dyn std::fmt::Display| AppError::new("enhanceDownloadFailed", e);
+    let agent: ureq::Agent = ureq::Agent::config_builder()
+        .http_status_as_error(true)
+        .timeout_connect(Some(Duration::from_secs(30)))
+        .timeout_recv_response(Some(Duration::from_secs(60)))
+        .timeout_global(Some(Duration::from_secs(45 * 60)))
+        .build()
+        .into();
+    let mut response = agent.get(release.url).header("User-Agent", USER_AGENT).call().map_err(|e| failed(&e))?;
+    // never more than the archive is known to weigh: anything longer is not the engine
+    let mut body = response.body_mut().with_config().limit(release.bytes).reader();
+    let mut file = File::create(target)?;
+    let mut buffer = vec![0u8; 1 << 16];
+    let (mut done, mut told) = (0u64, 0u64);
+    progress(0, release.bytes);
+    loop {
+        if cancel.load(Ordering::Relaxed) {
+            return Err(cancelled());
+        }
+        let n = body.read(&mut buffer).map_err(|e| failed(&e))?;
+        if n == 0 {
+            break;
+        }
+        file.write_all(&buffer[..n])?;
+        done += n as u64;
+        if done - told >= 1 << 18 {
+            told = done;
+            progress(done, release.bytes);
+        }
+    }
+    file.flush()?;
+    progress(done, release.bytes);
+    Ok(())
+}
+
+/// Takes out of the archive what the engine needs, and nothing else.
+fn unpack(archive: &Path, release: &Release, target: &Path) -> AppResult<()> {
+    let corrupt = |e: &dyn std::fmt::Display| AppError::new("enhanceDownloadCorrupt", e);
+    let mut zip = zip::ZipArchive::new(File::open(archive)?).map_err(|e| corrupt(&e))?;
+    fs::create_dir_all(target.join("models"))?;
+    let wanted = [release.program.to_string()].into_iter().chain(release.beside.iter().map(|f| f.to_string())).chain(model_files());
+    for name in wanted {
+        // the names are ours, not the archive's: nothing is written outside the folder
+        let mut entry = zip.by_name(&name).map_err(|e| corrupt(&format!("{name}: {e}")))?;
+        let mut out = File::create(target.join(&name))?;
+        std::io::copy(&mut entry, &mut out).map_err(|e| corrupt(&format!("{name}: {e}")))?;
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(target.join(release.program), fs::Permissions::from_mode(0o755))?;
+    }
+    Ok(())
+}
+
+/// Downloads the engine, checks that it is the file expected, and keeps it in the data folder.
+/// Nothing is kept of a download that failed, was stopped, or is not the file expected.
+pub fn install(data: &Path, release: &Release, fetch: Download, cancel: &AtomicBool, progress: &dyn Fn(u64, u64)) -> AppResult<Engine> {
+    let engines = data.join(ENGINES_DIR);
+    fs::create_dir_all(&engines)?;
+    let archive = engines.join(format!("{ENGINE_DIR}.zip.part"));
+    let unpacked = engines.join(format!("{ENGINE_DIR}.part"));
+    let outcome = (|| -> AppResult<()> {
+        fetch(release, &archive, cancel, progress)?;
+        if cancel.load(Ordering::Relaxed) {
+            return Err(cancelled());
+        }
+        let (sha256, _) = hash_file(&archive)?;
+        if sha256 != release.sha256 {
+            return Err(AppError::new("enhanceDownloadCorrupt", release.url));
+        }
+        let _ = fs::remove_dir_all(&unpacked);
+        unpack(&archive, release, &unpacked)?;
+        let target = engines.join(ENGINE_DIR);
+        let _ = fs::remove_dir_all(&target);
+        fs::rename(&unpacked, &target)?;
+        Ok(())
+    })();
+    let _ = fs::remove_file(&archive);
+    if outcome.is_err() {
+        let _ = fs::remove_dir_all(&unpacked);
+    }
+    outcome?;
+    installed(data, release).ok_or_else(|| AppError::new("enhanceDownloadCorrupt", release.url))
+}
+
+// ---------------------------------------------------------------- Running it
+
+/// "12.50%" → 12.5: how far the engine says it is. It writes numbers as the system's language
+/// does: "12,50%" on a French computer.
+fn percent(line: &str) -> Option<f32> {
+    line.trim().strip_suffix('%')?.replace(',', ".").parse::<f32>().ok().filter(|p| (0.0..=100.0).contains(p))
+}
+
+/// Why the engine made no image: no graphics card it can use, or something else.
+fn diagnose(log: &str, code: Option<i32>) -> AppError {
+    // Windows' "a DLL the program needs was not found": here, vulkan-1.dll
+    const DLL_NOT_FOUND: u32 = 0xC000_0135;
+    let lower = log.to_lowercase();
+    let no_card = ["invalid gpu device", "no vulkan device", "vkcreateinstance", "vkenumeratephysicaldevices", "vulkan-1", "libvulkan"].iter().any(|sign| lower.contains(sign)) || code.is_some_and(|c| c as u32 == DLL_NOT_FOUND);
+    let detail = match (log.trim(), code) {
+        ("", Some(code)) => format!("exit code {code}"),
+        ("", None) => "stopped by the system".to_string(),
+        (log, _) => log.to_string(),
+    };
+    AppError::new(if no_card { "enhanceNoVulkan" } else { "enhanceFailed" }, detail)
+}
+
+/// On Windows, the engine cannot even start without the system's Vulkan library, which comes
+/// with the drivers of the graphics card.
+fn vulkan_missing() -> Option<String> {
+    #[cfg(windows)]
+    {
+        let system = std::env::var_os("SystemRoot").map(PathBuf::from).unwrap_or_else(|| PathBuf::from(r"C:\Windows"));
+        let library = system.join("System32").join("vulkan-1.dll");
+        if !library.is_file() {
+            return Some(library.display().to_string());
+        }
+    }
+    None
+}
+
+#[cfg(windows)]
+fn spawn(command: &mut Command) -> std::io::Result<Child> {
+    use std::os::windows::process::CommandExt;
+    use windows_sys::Win32::System::Diagnostics::Debug::{SetErrorMode, SEM_FAILCRITICALERRORS, SEM_NOGPFAULTERRORBOX};
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    command.creation_flags(CREATE_NO_WINDOW);
+    // SAFETY: SetErrorMode only changes a setting of this process, which the engine inherits: a
+    // library it lacks, or a graphics driver that fails as the engine closes, must come back as an
+    // exit code, not open a system dialog. The earlier setting is put back once the engine runs.
+    unsafe {
+        let earlier = SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX);
+        let child = command.spawn();
+        SetErrorMode(earlier);
+        child
+    }
+}
+
+#[cfg(not(windows))]
+fn spawn(command: &mut Command) -> std::io::Result<Child> {
+    command.spawn()
+}
+
+/// Runs the engine on `input`, an image file, to make `output`, a PNG file four times as large.
+/// `progress` is told how far it is, from 0 to 100.
+pub fn run_engine(engine: &Engine, input: &Path, output: &Path, cancel: &AtomicBool, progress: &dyn Fn(f32)) -> AppResult<()> {
+    if let Some(library) = vulkan_missing() {
+        return Err(AppError::new("enhanceNoVulkan", library));
+    }
+    let mut command = Command::new(&engine.program);
+    command.arg("-i").arg(input).arg("-o").arg(output).args(["-n", MODEL, "-s", "4", "-f", "png", "-m"]).arg(&engine.models);
+    command.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::piped());
+    if let Some(dir) = engine.program.parent() {
+        command.current_dir(dir);
+    }
+    let mut child = spawn(&mut command).map_err(|e| AppError::new("enhanceFailed", format!("{}: {e}", engine.program.display())))?;
+
+    // what the engine says (its progress, then its errors) is read as it comes
+    let (said, heard) = mpsc::channel::<String>();
+    let reader = child.stderr.take().map(|stderr| {
+        std::thread::spawn(move || {
+            let mut lines = BufReader::new(stderr);
+            let mut line = Vec::new();
+            while lines.read_until(b'\n', &mut line).is_ok_and(|n| n > 0) {
+                if said.send(String::from_utf8_lossy(&line).trim().to_string()).is_err() {
+                    break;
+                }
+                line.clear();
+            }
+        })
+    });
+    let mut log: Vec<String> = Vec::new();
+    let listen = |log: &mut Vec<String>| {
+        while let Ok(line) = heard.try_recv() {
+            match percent(&line) {
+                Some(p) => progress(p),
+                // "[0 NVIDIA GeForce…] queueC=2[8]…": the engine describing the graphics cards
+                None if line.is_empty() || line.starts_with('[') => {}
+                None => log.push(line),
+            }
+        }
+    };
+    let started = Instant::now();
+    let status = loop {
+        listen(&mut log);
+        let stop = if cancel.load(Ordering::Relaxed) {
+            Some(cancelled())
+        } else if started.elapsed() > TIME_LIMIT {
+            Some(AppError::new("enhanceFailed", "the engine did not finish"))
+        } else {
+            None
+        };
+        if let Some(error) = stop {
+            let _ = child.kill();
+            let _ = child.wait();
+            return Err(error);
+        }
+        match child.try_wait() {
+            Ok(Some(status)) => break status,
+            Ok(None) => std::thread::sleep(Duration::from_millis(80)),
+            Err(e) => {
+                let _ = child.kill();
+                return Err(AppError::new("enhanceFailed", e));
+            }
+        }
+    };
+    if let Some(reader) = reader {
+        let _ = reader.join();
+    }
+    listen(&mut log);
+    // The image is what counts, not the exit code: some graphics drivers fail as the engine
+    // closes, once the image is written. (Whether the image is right is checked by `enhance`.)
+    if fs::metadata(output).is_ok_and(|m| m.len() > 0) {
+        return Ok(());
+    }
+    let tail = log.iter().rev().take(6).rev().cloned().collect::<Vec<_>>().join(" | ");
+    Err(diagnose(&tail, status.code()))
+}
+
+// ---------------------------------------------------------------- The cover
+
+/// Fits a size in the largest cover kept, without changing its shape.
+pub fn capped(w: u32, h: u32) -> (u32, u32) {
+    let ratio = (f64::from(MAX_HEIGHT) / f64::from(h)).min(f64::from(MAX_WIDTH) / f64::from(w));
+    if ratio >= 1.0 {
+        return (w, h);
+    }
+    let scaled = |side: u32| ((f64::from(side) * ratio).round() as u32).max(1);
+    (scaled(w), scaled(h))
+}
+
+/// The enlarged image → the cover file: brought down to the largest size kept, as a JPEG.
+fn finish(big: RgbImage) -> AppResult<(Vec<u8>, CoverSize)> {
+    let (w, h) = capped(big.width(), big.height());
+    let image = if (w, h) == big.dimensions() { big } else { imageops::resize(&big, w, h, FilterType::Lanczos3) };
+    let mut jpeg = Vec::new();
+    JpegEncoder::new_with_quality(&mut jpeg, 95).encode_image(&image).map_err(|e| AppError::new("enhanceFailed", e))?;
+    let bytes = Some(jpeg.len() as u64);
+    Ok((jpeg, CoverSize { w, h, bytes }))
+}
+
+fn is_small(size: &CoverSize) -> bool {
+    size.w < SMALL_BELOW && size.h < SMALL_BELOW
+}
+
+fn book_dir(library: &Path, data: &Path, id: i64) -> AppResult<(index::Location, PathBuf)> {
+    let location = index::by_id(data, id)?.ok_or_else(|| AppError::new("bookNotInLibrary", id))?;
+    let dir = library.join(&location.folder);
+    Ok((location, dir))
+}
+
+/// The size of the book's cover; None for a book without a cover (or with one that cannot be read).
+fn cover_size(dir: &Path) -> Option<CoverSize> {
+    let path = dir.join(COVER_FILE);
+    let (w, h) = image::ImageReader::open(&path).ok()?.with_guessed_format().ok()?.into_dimensions().ok()?;
+    Some(CoverSize { w, h, bytes: fs::metadata(&path).ok().map(|m| m.len()) })
+}
+
+/// What the book page needs to offer "Sharpen this cover", or not.
+#[derive(Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct Status {
+    /// False on a kind of computer the engine does not exist for.
+    pub supported: bool,
+    /// The engine is already on this computer.
+    pub installed: bool,
+    /// What downloading the engine weighs.
+    pub download_bytes: u64,
+    /// The cover the book has now.
+    pub cover: Option<CoverSize>,
+    /// The cover is small enough to gain from it.
+    pub small: bool,
+}
+
+pub fn status(library: &Path, data: &Path, id: i64) -> AppResult<Status> {
+    let (_, dir) = book_dir(library, data, id)?;
+    let cover = cover_size(&dir);
+    let release = release();
+    Ok(Status {
+        supported: release.is_some(),
+        installed: release.is_some_and(|r| installed(data, r).is_some()),
+        download_bytes: release.map_or(0, |r| r.bytes),
+        small: cover.as_ref().is_some_and(is_small),
+        cover,
+    })
+}
+
+/// Enlarges an image file four times, into a PNG file.
+pub type Upscale<'a> = &'a dyn Fn(&Path, &Path) -> AppResult<()>;
+
+/// A sharpened cover: the book as it is now, and the sizes of its cover before and after.
+#[derive(Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct Enhanced {
+    pub book: Book,
+    pub before: CoverSize,
+    pub after: CoverSize,
+}
+
+/// A folder for the engine's files, removed once done with.
+struct Work(PathBuf);
+
+impl Work {
+    fn new(data: &Path) -> AppResult<Self> {
+        let dir = data.join(ENGINES_DIR).join(format!("work-{}", uuid::Uuid::new_v4().simple()));
+        fs::create_dir_all(&dir)?;
+        Ok(Work(dir))
+    }
+}
+
+impl Drop for Work {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+/// Gives the book its own cover enlarged four times by `upscale` and brought down to the largest
+/// size kept. The earlier cover is kept in the history.
+pub fn enhance(library: &Path, data: &Path, id: i64, now: i64, upscale: Upscale) -> AppResult<Enhanced> {
+    let (location, dir) = book_dir(library, data, id)?;
+    let path = dir.join(COVER_FILE);
+    let small = fs::read(&path).ok().and_then(|bytes| image::load_from_memory(&bytes).ok()).ok_or_else(|| AppError::new("badImage", path.display()))?.to_rgb8();
+    let before = CoverSize { w: small.width(), h: small.height(), bytes: fs::metadata(&path).ok().map(|m| m.len()) };
+    if !is_small(&before) {
+        return Err(AppError::new("enhanceNotNeeded", format!("{} × {}", before.w, before.h)));
+    }
+
+    // the engine works on a copy, in Librarian's own folder: never in the library
+    let work = Work::new(data)?;
+    let (input, output) = (work.0.join("in.png"), work.0.join("out.png"));
+    small.save_with_format(&input, ImageFormat::Png).map_err(|e| AppError::new("enhanceFailed", e))?;
+    upscale(&input, &output)?;
+    let big = image::open(&output).map_err(|e| AppError::new("enhanceFailed", e))?.to_rgb8();
+    if big.dimensions() != (before.w * SCALE, before.h * SCALE) {
+        return Err(AppError::new("enhanceFailed", format!("{} × {} → {} × {}", before.w, before.h, big.width(), big.height())));
+    }
+    let (jpeg, after) = finish(big)?;
+    drop(work);
+
+    // what can fail is done before the first write
+    let mut card = Card::read(&dir)?;
+    backup(&dir, now, true)?;
+    write_cover(&dir, &jpeg)?;
+    card.cover = Some(COVER_FILE.to_string());
+    card.changed.insert("cover".into(), card::iso(now));
+    // where the image came from stays true; that it was sharpened here is added to it
+    let mut source = card.sources.remove("cover").unwrap_or_default();
+    source.retain(|m| m.code != "coverEnhanced");
+    source.push(Message::new("coverEnhanced").with("w", before.w).with("h", before.h));
+    card.sources.insert("cover".into(), source);
+    card.write(&dir)?;
+    let book = index::refresh(library, data, id, &location.folder)?;
+    Ok(Enhanced { book, before, after })
+}
+
+/// How far a run is.
+#[derive(Serialize, Clone, Debug, PartialEq)]
+#[serde(tag = "phase", rename_all = "camelCase")]
+pub enum Progress {
+    /// The engine is being downloaded (bytes).
+    Download { done: u64, total: u64 },
+    /// The engine is at work (0 to 100).
+    Enhance { percent: f32 },
+}
+
+/// Sharpens the cover of a book with the real engine. The engine is downloaded first when it is
+/// not on this computer yet, and only if the user agreed to it (`may_download`).
+pub fn run(library: &Path, data: &Path, id: i64, may_download: bool, now: i64, cancel: &AtomicBool, progress: &dyn Fn(Progress)) -> AppResult<Enhanced> {
+    let release = release().ok_or_else(|| AppError::new("enhanceUnsupported", std::env::consts::OS))?;
+    // a cover that will not be sharpened does not cost a download
+    let (_, dir) = book_dir(library, data, id)?;
+    match cover_size(&dir) {
+        Some(size) if is_small(&size) => {}
+        Some(size) => return Err(AppError::new("enhanceNotNeeded", format!("{} × {}", size.w, size.h))),
+        None => return Err(AppError::new("badImage", dir.join(COVER_FILE).display())),
+    }
+    let engine = match installed(data, release) {
+        Some(engine) => engine,
+        None if may_download => install(data, release, &download, cancel, &|done, total| progress(Progress::Download { done, total }))?,
+        None => return Err(AppError::new("enhanceEngineMissing", "")),
+    };
+    progress(Progress::Enhance { percent: 0.0 });
+    enhance(library, data, id, now, &|input, output| run_engine(&engine, input, output, cancel, &|percent| progress(Progress::Enhance { percent })))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::bookfile::tests::{png, write_epub, MORT_OPF};
+    use crate::folder::{self, add, edit};
+    use std::cell::RefCell;
+
+    fn library(name: &str) -> (PathBuf, PathBuf, PathBuf, i64) {
+        let tmp = std::env::temp_dir().join(format!("librarian-enhance-{name}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let (library, data, inbox) = (tmp.join("library"), tmp.join("data"), tmp.join("inbox"));
+        fs::create_dir_all(&inbox).unwrap();
+        folder::open(&data, &library, 0).unwrap();
+        write_epub(&inbox.join("Mort.epub"), MORT_OPF, Some(("images/the cover.png", &png(80, 120))));
+        let added = add::add(&library, &data, std::slice::from_ref(&inbox), 0, |_, _| {}).unwrap();
+        (tmp, library, data, added.added[0])
+    }
+
+    /// An engine for the tests: every pixel four times as wide and as high.
+    fn fake_engine(input: &Path, output: &Path) -> AppResult<()> {
+        let small = image::open(input).unwrap().to_rgb8();
+        imageops::resize(&small, small.width() * SCALE, small.height() * SCALE, FilterType::Nearest).save_with_format(output, ImageFormat::Png).unwrap();
+        Ok(())
+    }
+
+    fn size_of(bytes: &[u8]) -> (u32, u32) {
+        let image = image::load_from_memory(bytes).unwrap();
+        (image.width(), image.height())
+    }
+
+    #[test]
+    fn caps_the_size_like_the_script() {
+        // small enough: kept as the engine made it
+        assert_eq!(capped(1200, 1800), (1200, 1800));
+        assert_eq!(capped(1650, 2200), (1650, 2200));
+        // too high, too wide, both
+        assert_eq!(capped(2000, 3000), (1467, 2200));
+        assert_eq!(capped(3600, 3600), (1650, 1650));
+        assert_eq!(capped(2400, 3840), (1375, 2200));
+        assert_eq!(capped(3996, 1200), (1650, 495));
+    }
+
+    #[test]
+    fn sharpens_a_small_cover_and_undoes() {
+        let (tmp, library, data, id) = library("undo");
+        let before = edit::cover(&library, &data, id).unwrap();
+        let known = status(&library, &data, id).unwrap();
+        assert_eq!((known.cover.as_ref().map(|c| (c.w, c.h)), known.small), (Some((80, 120)), true));
+        assert_eq!(known.supported, release().is_some());
+        assert!(!known.installed);
+
+        let done = enhance(&library, &data, id, 1_795_429_800, &fake_engine).unwrap();
+        assert_eq!(((done.before.w, done.before.h), (done.after.w, done.after.h)), ((80, 120), (320, 480)));
+        assert!(done.book.has_cover);
+        assert_eq!(size_of(&edit::cover(&library, &data, id).unwrap()), (320, 480));
+        let after = edit::details(&library, &data, id).unwrap();
+        assert_eq!(after.history, 1);
+        assert_eq!(after.sources["cover"].last().unwrap(), &Message::new("coverEnhanced").with("w", 80).with("h", 120));
+        // the engine's files are gone, and nothing but the book's own files is in its folder
+        assert!(fs::read_dir(data.join(ENGINES_DIR)).unwrap().next().is_none());
+
+        // sharpened again: said once, with the size it had then
+        enhance(&library, &data, id, 1_795_429_900, &fake_engine).unwrap();
+        let again = edit::details(&library, &data, id).unwrap();
+        assert_eq!(again.sources["cover"].iter().filter(|m| m.code == "coverEnhanced").count(), 1);
+        assert_eq!(again.sources["cover"].last().unwrap(), &Message::new("coverEnhanced").with("w", 320).with("h", 480));
+        assert_eq!(size_of(&edit::cover(&library, &data, id).unwrap()), (1280, 1920));
+
+        // two undos: back to the first sharpening, then to the cover the book came with
+        edit::undo(&library, &data, id).unwrap();
+        assert_eq!(size_of(&edit::cover(&library, &data, id).unwrap()), (320, 480));
+        edit::undo(&library, &data, id).unwrap();
+        assert_eq!(edit::cover(&library, &data, id).unwrap(), before);
+        let restored = edit::details(&library, &data, id).unwrap();
+        assert_eq!(restored.history, 0);
+        assert!(restored.sources.get("cover").is_none_or(|s| s.iter().all(|m| m.code != "coverEnhanced")));
+        let _ = fs::remove_dir_all(tmp);
+    }
+
+    #[test]
+    fn keeps_where_the_cover_came_from_and_caps_the_result() {
+        let (tmp, library, data, id) = library("cap");
+        let image = tmp.join("found.png");
+        fs::write(&image, png(600, 900)).unwrap();
+        edit::set_cover(&library, &data, id, &image, 10).unwrap();
+
+        let done = enhance(&library, &data, id, 1_795_429_800, &fake_engine).unwrap();
+        // 2400 × 3600 from the engine, brought down to 2200 high
+        assert_eq!((done.after.w, done.after.h), (1467, 2200));
+        assert_eq!(size_of(&edit::cover(&library, &data, id).unwrap()), (1467, 2200));
+        let sources = edit::details(&library, &data, id).unwrap().sources;
+        assert_eq!(sources["cover"], vec![Message::new("manual"), Message::new("coverEnhanced").with("w", 600).with("h", 900)]);
+
+        // large enough now: not offered, and refused if asked
+        assert!(!status(&library, &data, id).unwrap().small);
+        assert_eq!(enhance(&library, &data, id, 20, &fake_engine).unwrap_err().code, "enhanceNotNeeded");
+        let _ = fs::remove_dir_all(tmp);
+    }
+
+    #[test]
+    fn changes_nothing_when_the_engine_fails() {
+        let (tmp, library, data, id) = library("fails");
+        let before = edit::cover(&library, &data, id).unwrap();
+        let unchanged = || {
+            assert_eq!(edit::cover(&library, &data, id).unwrap(), before);
+            assert_eq!(edit::details(&library, &data, id).unwrap().history, 0);
+            assert!(fs::read_dir(data.join(ENGINES_DIR)).unwrap().next().is_none(), "work files left behind");
+        };
+
+        // no graphics card the engine can use
+        let no_card = enhance(&library, &data, id, 10, &|_, _| Err(diagnose("invalid gpu device", Some(-1))));
+        assert_eq!(no_card.unwrap_err().code, "enhanceNoVulkan");
+        unchanged();
+        // stopped by the user
+        assert_eq!(enhance(&library, &data, id, 10, &|_, _| Err(cancelled())).unwrap_err().code, "cancelled");
+        unchanged();
+        // an engine that says all went well and wrote nothing
+        assert_eq!(enhance(&library, &data, id, 10, &|_, _| Ok(())).unwrap_err().code, "enhanceFailed");
+        unchanged();
+        // a file that is not an image
+        let garbage = enhance(&library, &data, id, 10, &|_, output| Ok(fs::write(output, b"not an image")?));
+        assert_eq!(garbage.unwrap_err().code, "enhanceFailed");
+        unchanged();
+        // an image, but not this cover four times as large
+        let wrong = enhance(&library, &data, id, 10, &|_, output| Ok(fs::write(output, png(100, 100))?));
+        assert_eq!(wrong.unwrap_err().code, "enhanceFailed");
+        unchanged();
+
+        // a book without a cover, a book that is not there
+        let dir = PathBuf::from(edit::details(&library, &data, id).unwrap().folder);
+        fs::remove_file(dir.join(COVER_FILE)).unwrap();
+        assert_eq!(enhance(&library, &data, id, 10, &fake_engine).unwrap_err().code, "badImage");
+        let known = status(&library, &data, id).unwrap();
+        assert!(known.cover.is_none() && !known.small);
+        assert_eq!(enhance(&library, &data, id + 99, 10, &fake_engine).unwrap_err().code, "bookNotInLibrary");
+        let _ = fs::remove_dir_all(tmp);
+    }
+
+    /// An archive like the engine's: what is needed, and more that must stay in the archive.
+    fn archive(path: &Path, with_model: bool) -> String {
+        let mut zip = zip::ZipWriter::new(File::create(path).unwrap());
+        let options = zip::write::SimpleFileOptions::default();
+        let mut names = vec!["engine.exe", "beside.dll", "input.jpg", "../outside.txt", "models/other.bin", "models/realesrgan-x4plus.param"];
+        if with_model {
+            names.push("models/realesrgan-x4plus.bin");
+        }
+        for name in names {
+            zip.start_file(name, options).unwrap();
+            zip.write_all(name.as_bytes()).unwrap();
+        }
+        zip.finish().unwrap();
+        hash_file(path).unwrap().0
+    }
+
+    fn test_release(sha256: String, bytes: u64) -> Release {
+        Release { url: "https://example.org/engine.zip", sha256: sha256.leak(), bytes, program: "engine.exe", beside: &["beside.dll"] }
+    }
+
+    #[test]
+    fn installs_the_engine_only_when_it_is_the_file_expected() {
+        let tmp = std::env::temp_dir().join(format!("librarian-enhance-install-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let data = tmp.join("data");
+        fs::create_dir_all(&tmp).unwrap();
+        let (good, incomplete) = (tmp.join("good.zip"), tmp.join("incomplete.zip"));
+        let release = test_release(archive(&good, true), fs::metadata(&good).unwrap().len());
+        let never = AtomicBool::new(false);
+        let copies = |from: PathBuf| move |_: &Release, target: &Path, _: &AtomicBool, progress: &dyn Fn(u64, u64)| -> AppResult<()> {
+            let bytes = fs::copy(&from, target)?;
+            progress(bytes, bytes);
+            Ok(())
+        };
+        let nothing_kept = || fs::read_dir(data.join(ENGINES_DIR)).unwrap().next().is_none();
+        assert!(installed(&data, &release).is_none());
+
+        // the download fails
+        let down = install(&data, &release, &|_, _, _, _| Err(AppError::new("enhanceDownloadFailed", "no network")), &never, &|_, _| {});
+        assert_eq!(down.unwrap_err().code, "enhanceDownloadFailed");
+        assert!(nothing_kept());
+        // another file than the one expected
+        let other = test_release("0".repeat(64), release.bytes);
+        assert_eq!(install(&data, &other, &copies(good.clone()), &never, &|_, _| {}).unwrap_err().code, "enhanceDownloadCorrupt");
+        assert!(nothing_kept());
+        // the file expected, but a part of the engine is not in it
+        let partial = test_release(archive(&incomplete, false), 0);
+        assert_eq!(install(&data, &partial, &copies(incomplete.clone()), &never, &|_, _| {}).unwrap_err().code, "enhanceDownloadCorrupt");
+        assert!(nothing_kept());
+        // stopped by the user
+        let stopped = AtomicBool::new(true);
+        assert_eq!(install(&data, &release, &copies(good.clone()), &stopped, &|_, _| {}).unwrap_err().code, "cancelled");
+        assert!(nothing_kept());
+        assert!(installed(&data, &release).is_none());
+
+        // the file expected
+        let told = RefCell::new(Vec::new());
+        let engine = install(&data, &release, &copies(good.clone()), &never, &|done, total| told.borrow_mut().push((done, total))).unwrap();
+        assert_eq!(told.borrow().last(), Some(&(release.bytes, release.bytes)));
+        let dir = data.join(ENGINES_DIR).join(ENGINE_DIR);
+        assert_eq!((engine.program.clone(), engine.models.clone()), (dir.join("engine.exe"), dir.join("models")));
+        assert_eq!(fs::read(&engine.program).unwrap(), b"engine.exe");
+        assert!(installed(&data, &release).is_some());
+        // only what the engine needs came out of the archive, and the archive is gone
+        let mut kept: Vec<String> = fs::read_dir(&dir).unwrap().chain(fs::read_dir(dir.join("models")).unwrap()).map(|e| e.unwrap().file_name().to_string_lossy().into_owned()).collect();
+        kept.sort();
+        assert_eq!(kept, ["beside.dll", "engine.exe", "models", "realesrgan-x4plus.bin", "realesrgan-x4plus.param"]);
+        assert_eq!(fs::read_dir(data.join(ENGINES_DIR)).unwrap().count(), 1);
+        assert!(!tmp.join("outside.txt").exists() && !data.join("outside.txt").exists());
+
+        // a part of the engine deleted since: it is no longer counted as there
+        fs::remove_file(dir.join("models").join("realesrgan-x4plus.bin")).unwrap();
+        assert!(installed(&data, &release).is_none());
+        let _ = fs::remove_dir_all(tmp);
+    }
+
+    #[test]
+    fn tells_a_missing_graphics_card_from_another_failure() {
+        assert_eq!(diagnose("invalid gpu device", Some(-1)).code, "enhanceNoVulkan");
+        assert_eq!(diagnose("vkCreateInstance failed -9", Some(1)).code, "enhanceNoVulkan");
+        assert_eq!(diagnose("error while loading shared libraries: libvulkan.so.1", Some(127)).code, "enhanceNoVulkan");
+        // Windows: vulkan-1.dll was not found
+        let missing = diagnose("", Some(0xC000_0135u32 as i32));
+        assert_eq!(missing.code, "enhanceNoVulkan");
+        assert!(missing.detail.starts_with("exit code"));
+        let other = diagnose("decode image in.png failed", Some(0));
+        assert_eq!((other.code, other.detail.as_str()), ("enhanceFailed", "decode image in.png failed"));
+        assert_eq!(diagnose("", None).code, "enhanceFailed");
+
+        assert_eq!(percent("12.50%\r"), Some(12.5));
+        assert_eq!(percent("100.00%"), Some(100.0));
+        assert_eq!(percent("8,33%"), Some(8.33));
+        assert_eq!(percent("[0 AMD Radeon]  queueC=1[2]"), None);
+        assert_eq!(percent("250%"), None);
+    }
+
+    #[test]
+    fn says_so_when_the_engine_cannot_start() {
+        let tmp = std::env::temp_dir().join(format!("librarian-enhance-start-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        fs::create_dir_all(&tmp).unwrap();
+        let engine = Engine { program: tmp.join("not-there").join("engine"), models: tmp.join("models") };
+        let error = run_engine(&engine, &tmp.join("in.png"), &tmp.join("out.png"), &AtomicBool::new(false), &|_| {}).unwrap_err();
+        // (a computer without Vulkan says that first)
+        assert!(["enhanceFailed", "enhanceNoVulkan"].contains(&error.code), "{error}");
+        assert!(!tmp.join("out.png").exists());
+        let _ = fs::remove_dir_all(tmp);
+    }
+
+    /// The real engine on a real cover, in a temporary library. Downloads the engine (about
+    /// 45 MB) unless LIBRARIAN_ENHANCE_DATA names a data folder that already holds it.
+    /// `LIBRARIAN_ENHANCE_COVER=<image> cargo test --lib real_engine -- --ignored --nocapture`
+    #[test]
+    #[ignore = "downloads and runs the real engine"]
+    fn real_engine_sharpens_a_real_cover() {
+        let image = PathBuf::from(std::env::var_os("LIBRARIAN_ENHANCE_COVER").expect("LIBRARIAN_ENHANCE_COVER: the image to sharpen"));
+        let (tmp, library, own_data, id) = library("real");
+        // the index of the temporary library is in `own_data`; the engine may be kept elsewhere
+        let kept = std::env::var_os("LIBRARIAN_ENHANCE_DATA").map(PathBuf::from);
+        if let Some(kept) = &kept {
+            let engines = kept.join(ENGINES_DIR);
+            if engines.is_dir() {
+                copy_dir(&engines, &own_data.join(ENGINES_DIR));
+            }
+        }
+        edit::set_cover(&library, &own_data, id, &image, 10).unwrap();
+        let known = status(&library, &own_data, id).unwrap();
+        println!("before: {:?}; engine already here: {}", known.cover, known.installed);
+        assert!(known.supported && known.small);
+
+        // without the user's agreement, nothing is downloaded
+        if !known.installed {
+            let refused = run(&library, &own_data, id, false, 20, &AtomicBool::new(false), &|_| {});
+            assert_eq!(refused.unwrap_err().code, "enhanceEngineMissing");
+        }
+        let started = Instant::now();
+        let last = RefCell::new(None);
+        let done = run(&library, &own_data, id, true, 1_795_429_800, &AtomicBool::new(false), &|p| {
+            let phase = std::mem::discriminant(&p);
+            if last.borrow().as_ref().map(std::mem::discriminant) != Some(phase) {
+                println!("{p:?}");
+            }
+            *last.borrow_mut() = Some(p);
+        })
+        .unwrap();
+        println!("last progress: {:?}", last.borrow());
+        println!("after: {:?} in {:.1} s", done.after, started.elapsed().as_secs_f32());
+        assert_eq!(capped(done.before.w * SCALE, done.before.h * SCALE), (done.after.w, done.after.h));
+        assert_eq!(size_of(&edit::cover(&library, &own_data, id).unwrap()), (done.after.w, done.after.h));
+        assert_eq!(edit::details(&library, &own_data, id).unwrap().sources["cover"].last().unwrap().code, "coverEnhanced");
+        if let Some(out) = std::env::var_os("LIBRARIAN_ENHANCE_OUT") {
+            fs::write(out, edit::cover(&library, &own_data, id).unwrap()).unwrap();
+        }
+        if let Some(kept) = kept.filter(|kept| !kept.join(ENGINES_DIR).join(ENGINE_DIR).is_dir()) {
+            copy_dir(&own_data.join(ENGINES_DIR), &kept.join(ENGINES_DIR));
+        }
+        edit::undo(&library, &own_data, id).unwrap();
+        assert_eq!(size_of(&edit::cover(&library, &own_data, id).unwrap()), (done.before.w, done.before.h));
+        let _ = fs::remove_dir_all(tmp);
+    }
+
+    fn copy_dir(from: &Path, to: &Path) {
+        fs::create_dir_all(to).unwrap();
+        for entry in fs::read_dir(from).unwrap().flatten() {
+            let target = to.join(entry.file_name());
+            if entry.path().is_dir() {
+                copy_dir(&entry.path(), &target);
+            } else {
+                fs::copy(entry.path(), target).unwrap();
+            }
+        }
+    }
+}

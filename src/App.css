@@ -1795,6 +1795,27 @@ button.compare-tile {
 .book-covers-progress {
   width: 100%;
 }
+.book-enhance {
+  display: grid;
+  gap: 0.6rem;
+  justify-items: start;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--line);
+}
+.book-enhance p {
+  margin: 0;
+}
+.book-enhance-run {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0.4rem 0.9rem;
+  width: 100%;
+}
+.book-enhance-run progress {
+  grid-column: 1 / -1;
+  width: 100%;
+}
 
 /* ---- A page that failed ---- */
 .crash {
