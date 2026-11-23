@@ -431,8 +431,7 @@
     "title": "E-reader",
     "needLibrary": "To send books to an e-reader, first create your Librarian library.",
     "none": "No e-reader found.",
-    "howTo": "Plug in your Kobo with its USB cable, then tap “Connect” on its screen. It appears here a few seconds later.",
-    "onlyKobo": "Only Kobo e-readers are recognised for now.",
+    "howTo": "Plug in your e-reader with its USB cable. If it asks, accept the connection on its screen (“Connect” on a Kobo). It appears here a few seconds later.",
     "searchAgain": "Search again",
     "free": "{{free}} free of {{total}}",
     "onReaderCount_one": "{{n}} book of your library is on it.",
@@ -460,7 +459,15 @@
     "noFormatList_other": "{{n}} books have no format this e-reader opens:",
     "failed_one": "{{n}} book could not be sent:",
     "failed_other": "{{n}} books could not be sent:",
-    "cancelled": "Stopped. Books already sent stay on the e-reader."
+    "cancelled": "Stopped. Books already sent stay on the e-reader.",
+    "kinds": "Recognised: Kobo, Kindle, tolino, PocketBook and Vivlio, Nook, Sony, Bookeen, Onyx Boox. Any other e-reader that shows up as a USB disk can be used too.",
+    "notADisk": "E-readers that do not show up as a disk are not handled yet: recent Kindles, Android e-readers such as today’s Boox, the latest Nook.",
+    "which": "Which e-reader",
+    "family": "Brand of this e-reader",
+    "familyOther": "Another e-reader, or a USB disk",
+    "unknownHint": "Librarian does not recognise this disk. Say which brand it is, so that books go to the right folder, in a format it opens.",
+    "chosenHint": "You said which brand this is. Librarian remembers it for this e-reader.",
+    "booksFolder": "Books go to the folder “{{folder}}” of the e-reader."
   },
   "book": {
     "back": "Back",
@@ -509,5 +516,10 @@
     "text": "Nothing is lost: your library was not touched, only the display stopped. If it happens again, the line below says what went wrong.",
     "back": "Back to the library",
     "reload": "Reload the window"
+  },
+  "theme": {
+    "toLight": "Light theme",
+    "toDark": "Dark theme",
+    "system": "Follow the system"
   }
 }

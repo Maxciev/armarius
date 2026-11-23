@@ -21,8 +21,9 @@
   color-scheme: light;
 }
 
+/* Dark: when the system asks for it, unless the user chose light… */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --bg: #171614;
     --sidebar: #1f1d1a;
     --surface: #24221e;
@@ -42,6 +43,28 @@
     --shadow: 0 3px 12px rgba(0, 0, 0, 0.45);
     color-scheme: dark;
   }
+}
+
+/* …or when the user chose dark, whatever the system says. */
+:root[data-theme="dark"] {
+  --bg: #171614;
+  --sidebar: #1f1d1a;
+  --surface: #24221e;
+  --surface-2: #2b2925;
+  --ink: #ece9e3;
+  --muted: #a6a197;
+  --line: #35322d;
+  --line-strong: #47433c;
+  --accent: #5fc9a3;
+  --accent-ink: #10231c;
+  --ok-bg: #1b3229;
+  --ok-ink: #8fdcbf;
+  --warn-bg: #3a2c16;
+  --warn-ink: #f0bd78;
+  --error-bg: #3d1f1c;
+  --error-ink: #f2a59e;
+  --shadow: 0 3px 12px rgba(0, 0, 0, 0.45);
+  color-scheme: dark;
 }
 
 * {
@@ -1559,4 +1582,17 @@ h2 {
 .crash h2,
 .crash p {
   margin: 0;
+}
+
+/* ---- Light / dark ---- */
+.theme-switch {
+  display: grid;
+  gap: 0.3rem;
+  justify-items: start;
+}
+.theme-switch .secondary {
+  width: 100%;
+}
+.reader-family {
+  max-width: 28rem;
 }

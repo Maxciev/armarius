@@ -431,8 +431,7 @@
     "title": "E-kitap okuyucu",
     "needLibrary": "Bir e-kitap okuyucuya kitap göndermek için önce Librarian kitaplığınızı oluşturun.",
     "none": "E-kitap okuyucu bulunamadı.",
-    "howTo": "Kobo'nuzu kendi USB kablosuyla takın, ardından ekranındaki “Bağlan” düğmesine dokunun. Birkaç saniye sonra burada görünür.",
-    "onlyKobo": "Şimdilik yalnızca Kobo e-kitap okuyucular tanınıyor.",
+    "howTo": "E-kitap okuyucunuzu kendi USB kablosuyla takın. Sorarsa, ekranında bağlantıyı kabul edin (Kobo'da “Bağlan”). Birkaç saniye sonra burada görünür.",
     "searchAgain": "Yeniden ara",
     "free": "{{free}} boş (toplam {{total}})",
     "onReaderCount_one": "Kitaplığınızdaki {{n}} kitap bu e-kitap okuyucuda.",
@@ -460,7 +459,15 @@
     "noFormatList_other": "{{n}} kitabın, bu e-kitap okuyucunun açabildiği bir biçimi yok:",
     "failed_one": "{{n}} kitap gönderilemedi:",
     "failed_other": "{{n}} kitap gönderilemedi:",
-    "cancelled": "Durduruldu. Daha önce gönderilen kitaplar e-kitap okuyucuda kalır."
+    "cancelled": "Durduruldu. Daha önce gönderilen kitaplar e-kitap okuyucuda kalır.",
+    "kinds": "Tanınanlar: Kobo, Kindle, tolino, PocketBook ve Vivlio, Nook, Sony, Bookeen, Onyx Boox. USB disk olarak görünen başka her e-kitap okuyucu da kullanılabilir.",
+    "notADisk": "Disk olarak görünmeyen e-kitap okuyucular henüz desteklenmiyor: yeni Kindle'lar, bugünkü Boox'lar gibi Android e-kitap okuyucular, en yeni Nook.",
+    "which": "Hangi e-kitap okuyucu",
+    "family": "Bu e-kitap okuyucunun markası",
+    "familyOther": "Başka bir e-kitap okuyucu veya bir USB disk",
+    "unknownHint": "Librarian bu diski tanımıyor. Kitapların doğru klasöre, cihazın açabildiği bir biçimde gitmesi için markasını belirtin.",
+    "chosenHint": "Markasını belirttiniz. Librarian bunu bu e-kitap okuyucu için hatırlar.",
+    "booksFolder": "Kitaplar e-kitap okuyucunun “{{folder}}” klasörüne gider."
   },
   "book": {
     "back": "Geri",
@@ -509,5 +516,10 @@
     "text": "Hiçbir şey kaybolmadı: kitaplığınıza dokunulmadı, yalnızca görüntüleme durdu. Yeniden olursa, aşağıdaki satır neyin ters gittiğini söyler.",
     "back": "Kitaplığa dön",
     "reload": "Pencereyi yeniden yükle"
+  },
+  "theme": {
+    "toLight": "Açık tema",
+    "toDark": "Koyu tema",
+    "system": "Sistemi izle"
   }
 }

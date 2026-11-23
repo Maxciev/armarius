@@ -29,6 +29,13 @@ export function installDevMock() {
   // Librarian's own library: "created" in memory, to try the screens (?folder in the address starts with it created)
   let libraryFolder: string | null = new URLSearchParams(location.search).has("folder") ? "D:/Books/Librarian" : null;
   let readerBooks: number[] = [];
+  let readerFamily = "generic";
+  const readerProfiles = [
+    { id: "kobo", name: "Kobo", formats: ["KEPUB", "EPUB", "PDF", "CBZ", "CBR", "MOBI", "TXT", "RTF"] },
+    { id: "kindle", name: "Kindle", formats: ["AZW3", "AZW", "MOBI", "PRC", "KFX", "AZW4", "PDF", "TXT"] },
+    { id: "pocketbook", name: "PocketBook / Vivlio", formats: ["EPUB", "PDF", "FB2", "MOBI", "DJVU", "CBZ", "CBR", "DOCX", "RTF", "TXT"] },
+    { id: "generic", name: "", formats: ["EPUB", "KEPUB", "PDF", "MOBI", "AZW3", "FB2", "CBZ", "CBR", "TXT"] },
+  ];
   const bookEdits = new Map<number, { title: string; authors: string[] }>();
   const libraryView = async () => {
     const books = await readJson("/dev/library.json");
@@ -108,7 +115,27 @@ export function installDevMock() {
         case "devices":
           return new URLSearchParams(location.search).has("noreader")
             ? []
-            : [{ root: "E:\\", name: "Kobo Libra 2", firmware: "4.38.21908", freeBytes: 24.6e9, totalBytes: 28.6e9, onDevice: readerBooks }];
+            : [
+                { root: "E:\\", key: "A1-KOBOeReader", name: "Kobo Libra 2", profile: "kobo", recognised: "auto", formats: ["KEPUB", "EPUB", "PDF", "CBZ", "CBR", "MOBI", "TXT", "RTF"], booksFolder: "", firmware: "4.38.21908", freeBytes: 24.6e9, totalBytes: 28.6e9, onDevice: readerBooks },
+                {
+                  root: "F:\\",
+                  key: "B2-MY READER",
+                  name: readerFamily === "generic" ? "MY READER" : (readerProfiles.find((p) => p.id === readerFamily)?.name ?? ""),
+                  profile: readerFamily,
+                  recognised: readerFamily === "generic" ? "none" : "chosen",
+                  formats: readerProfiles.find((p) => p.id === readerFamily)?.formats ?? [],
+                  booksFolder: readerFamily === "generic" ? "" : "Books",
+                  firmware: null,
+                  freeBytes: 3.1e9,
+                  totalBytes: 7.4e9,
+                  onDevice: [],
+                },
+              ];
+        case "device_profiles":
+          return readerProfiles;
+        case "device_set_profile":
+          readerFamily = String(args?.profile) || "generic";
+          return null;
         case "device_send": {
           await new Promise((done) => setTimeout(done, 900));
           const books = (args?.books as number[]) ?? [];

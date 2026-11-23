@@ -2,12 +2,10 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import type { Book, LibraryView, ReaderDevice, SendReport } from "../types";
+import type { Book, LibraryView, ReaderDevice, ReaderProfile, SendReport } from "../types";
 import { bookMatches, errorMessage, fmtBytes, normalize, sortBooks, thumbUrl } from "../library";
 import { seriesText } from "../sorting";
 
-/** Formats a Kobo opens (the same list as `device.rs`). */
-const READER_FORMATS = ["KEPUB", "EPUB", "PDF", "CBZ", "CBR", "MOBI", "TXT", "RTF"];
 /** Rows shown at once; the search narrows the list. */
 const MAX_ROWS = 200;
 
@@ -16,13 +14,11 @@ interface Props {
   onOpenSettings: () => void;
 }
 
-function readable(book: Book): boolean {
-  return book.formats.some((f) => READER_FORMATS.includes(f));
-}
-
 export function ReaderPage({ lib, onOpenSettings }: Props) {
   const { t, i18n } = useTranslation();
   const [devices, setDevices] = useState<ReaderDevice[] | null>(null);
+  const [profiles, setProfiles] = useState<ReaderProfile[]>([]);
+  const [chosen, setChosen] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [showAll, setShowAll] = useState(false);
   const [picked, setPicked] = useState<Set<number>>(new Set());
@@ -50,7 +46,25 @@ export function ReaderPage({ lib, onOpenSettings }: Props) {
     return () => window.clearInterval(timer);
   }, [canSend, refresh]);
 
-  const device = devices?.[0] ?? null;
+  useEffect(() => {
+    invoke<ReaderProfile[]>("device_profiles")
+      .then(setProfiles)
+      .catch(() => {});
+  }, []);
+
+  const device = devices?.find((d) => d.root === chosen) ?? devices?.[0] ?? null;
+  /** Whether this reader opens one of the book's formats. */
+  const readable = (book: Book) => !!device && book.formats.some((f) => device.formats.includes(f));
+  /** Says which brand a disk is; Librarian remembers it for that disk. */
+  const setFamily = async (family: string) => {
+    if (!device) return;
+    try {
+      await invoke("device_set_profile", { key: device.key, profile: family === "generic" ? "" : family });
+      await refresh();
+    } catch (e) {
+      setError(e);
+    }
+  };
   const onReader = useMemo(() => new Set(device?.onDevice ?? []), [device]);
   const words = useMemo(() => normalize(query).split(" ").filter(Boolean), [query]);
   const matching = useMemo(() => {
@@ -123,12 +137,37 @@ export function ReaderPage({ lib, onOpenSettings }: Props) {
       <section className="panel settings" aria-live="polite">
         {device ? (
           <>
+            {devices && devices.length > 1 ? (
+              <div className="chips" role="radiogroup" aria-label={t("reader.which")}>
+                {devices.map((d) => (
+                  <button key={d.root} type="button" role="radio" className="chip" aria-checked={d.root === device.root} aria-pressed={d.root === device.root} onClick={() => setChosen(d.root)} disabled={!!sending}>
+                    <bdi>{d.name || d.root}</bdi>
+                  </button>
+                ))}
+              </div>
+            ) : null}
             <h2>
-              <bdi>{device.name}</bdi>
+              <bdi>{device.name || t("reader.familyOther")}</bdi>
             </h2>
             <p className="muted">
               <span dir="ltr">{device.root}</span>
               {device.freeBytes !== null && device.totalBytes !== null ? ` · ${t("reader.free", { free: fmtBytes(device.freeBytes), total: fmtBytes(device.totalBytes) })}` : ""}
+            </p>
+            {device.recognised === "auto" ? null : (
+              <label className="book-field reader-family">
+                <span>{t("reader.family")}</span>
+                <select value={device.profile} onChange={(e) => setFamily(e.currentTarget.value)} disabled={!!sending}>
+                  {profiles.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name || t("reader.familyOther")}
+                    </option>
+                  ))}
+                </select>
+                <span className="muted small">{device.recognised === "chosen" ? t("reader.chosenHint") : t("reader.unknownHint")}</span>
+              </label>
+            )}
+            <p className="muted">
+              {t("reader.booksFolder", { folder: [device.booksFolder, "Librarian"].filter(Boolean).join("/") })} <span dir="ltr">{device.formats.join(", ")}</span>
             </p>
             <p>{t("reader.onReaderCount", { count: device.onDevice.length, n: nf.format(device.onDevice.length) })}</p>
           </>
@@ -136,7 +175,8 @@ export function ReaderPage({ lib, onOpenSettings }: Props) {
           <>
             <h2>{devices === null ? t("reader.searchAgain") : t("reader.none")}</h2>
             <p>{t("reader.howTo")}</p>
-            <p className="muted">{t("reader.onlyKobo")}</p>
+            <p className="muted">{t("reader.kinds")}</p>
+            <p className="muted">{t("reader.notADisk")}</p>
             <div>
               <button type="button" className="secondary" onClick={refresh}>
                 {t("reader.searchAgain")}

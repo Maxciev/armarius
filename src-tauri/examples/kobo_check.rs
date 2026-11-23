@@ -1,10 +1,11 @@
 //! E-readers: lists the readers found, or sends the books of a TEST library to a reader folder
 //! and reads every sent file back.
 //!
-//!   cargo run --release --example kobo_check
+//!   cargo run --release --example kobo_check -- "<data folder>"
 //!   cargo run --release --example kobo_check -- "<data folder>" "<reader folder>" [number of books]
 //!
-//! The reader folder must hold a ".kobo" folder (a real reader, or a folder made for the test).
+//! The reader folder is a real reader or a folder made for the test (with ".kobo" inside for a
+//! Kobo, "documents" and "system" for a Kindle…); it is passed to Librarian as LIBRARIAN_DEVICE_DIR.
 //! The first five books get a changed title and series in their card first, so that the copies
 //! sent must be rewritten: use a test library.
 
@@ -27,16 +28,28 @@ fn whole(path: &Path) -> bool {
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.len() < 2 {
-        let found = device::detect();
-        println!("{} reader(s) found", found.len());
+        let data = PathBuf::from(args.first().map(String::as_str).unwrap_or("."));
+        let found = device::detect(&data);
+        println!("{} reader(s) or removable disk(s) found", found.len());
         for d in found {
-            println!("  {} at {} (firmware {:?}, {:?} bytes free), {} book(s) sent by Librarian", d.name, d.root, d.firmware, d.free_bytes, device::on_device(Path::new(&d.root)).books.len());
+            println!(
+                "  {} at {} — family {} ({}), books in \"{}\", {:?} bytes free, {} book(s) sent by Librarian",
+                d.name,
+                d.root,
+                d.profile,
+                d.recognised,
+                d.books_folder,
+                d.free_bytes,
+                device::on_device(&d).books.len()
+            );
         }
         return;
     }
     let (data, reader) = (PathBuf::from(&args[0]), PathBuf::from(&args[1]));
+    // SAFETY: set before any other thread exists.
+    unsafe { std::env::set_var("LIBRARIAN_DEVICE_DIR", &reader) };
     let library = PathBuf::from(library::read_config(&data).and_then(|c| c.library_folder).expect("a data folder with a Librarian library"));
-    let device = device::inspect(&reader).expect("a reader folder (with .kobo)");
+    let device = device::at(&data, &reader).expect("a reader folder");
     let mut books = index::load(&data).expect("index");
     if let Some(n) = args.get(2).and_then(|n| n.parse::<usize>().ok()) {
         books.truncate(n);
@@ -51,7 +64,7 @@ fn main() {
     }
     let ids: Vec<i64> = books.iter().map(|b| b.id).collect();
     let started = Instant::now();
-    let report = device::send(&library, &data, &reader, &ids, 0, &AtomicBool::new(false), |_, _, _| {}).expect("send");
+    let report = device::send(&library, &data, &device, &ids, 0, &AtomicBool::new(false), |_, _, _| {}).expect("send");
     println!(
         "{}: {} sent ({:.1} MB) in {:.1} s, {} without a readable format, {} failed",
         device.name,
@@ -65,7 +78,7 @@ fn main() {
         println!("  [{}] {}: {} {}", p.book, p.title, p.code, p.detail);
     }
     // every file on the reader must be a whole book that says what its card says
-    let manifest = device::on_device(&reader);
+    let manifest = device::on_device(&device);
     let (mut same, mut rewritten, mut wrong) = (0, 0, 0);
     for book in books.iter().filter(|b| report.sent.contains(&b.id)) {
         let card = Card::read(&library.join(&book.path)).expect("card");
@@ -76,7 +89,8 @@ fn main() {
         }
         let said = bookfile::read(&sent);
         let series = card.series.as_ref().map(|s| s.name.clone());
-        let source = library.join(&book.path).join(&card.files.iter().find(|f| f.format == "EPUB" || f.format == "KEPUB").expect("epub").name);
+        let Some(original) = card.files.iter().find(|f| f.format == "EPUB" || f.format == "KEPUB") else { continue };
+        let source = library.join(&book.path).join(&original.name);
         let identical = std::fs::read(&sent).ok() == std::fs::read(&source).ok();
         if !whole(&sent) || (!identical && (said.title != card.title || said.authors != card.authors || said.series != series)) {
             wrong += 1;

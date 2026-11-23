@@ -403,8 +403,7 @@
     "title": "电子书阅读器",
     "needLibrary": "要把书发送到电子书阅读器，请先创建您的 Librarian 书库。",
     "none": "没有找到电子书阅读器。",
-    "howTo": "用 USB 线把您的 Kobo 接到电脑上，然后在它的屏幕上点按“连接”。几秒钟后它会出现在这里。",
-    "onlyKobo": "目前只能识别 Kobo 电子书阅读器。",
+    "howTo": "用 USB 线把您的电子书阅读器接到电脑上。如果它询问，请在它的屏幕上接受连接（Kobo 上是“连接”）。几秒钟后它会出现在这里。",
     "searchAgain": "重新查找",
     "free": "可用 {{free}}，共 {{total}}",
     "onReaderCount_other": "您书库中的 {{n}} 本书已在其中。",
@@ -426,7 +425,15 @@
     "replaceNote": "电子书阅读器上已有的书会被替换，不会重复发送。您的书库不会被改动。",
     "noFormatList_other": "{{n}} 本书没有这台电子书阅读器能打开的格式：",
     "failed_other": "{{n}} 本书未能发送：",
-    "cancelled": "已停止。已发送的书会留在电子书阅读器上。"
+    "cancelled": "已停止。已发送的书会留在电子书阅读器上。",
+    "kinds": "可识别：Kobo、Kindle、tolino、PocketBook 和 Vivlio、Nook、Sony、Bookeen、Onyx Boox。其他任何显示为 USB 磁盘的电子书阅读器也可以使用。",
+    "notADisk": "不显示为磁盘的电子书阅读器目前还不支持：较新的 Kindle、Android 电子书阅读器（例如现在的 Boox）、最新的 Nook。",
+    "which": "哪一台电子书阅读器",
+    "family": "这台电子书阅读器的品牌",
+    "familyOther": "其他电子书阅读器，或 USB 磁盘",
+    "unknownHint": "Librarian 无法识别这个磁盘。请说明它是哪个品牌，这样书才会放进正确的文件夹，并采用它能打开的格式。",
+    "chosenHint": "您已说明这是哪个品牌。Librarian 会为这台电子书阅读器记住它。",
+    "booksFolder": "书会放进电子书阅读器的“{{folder}}”文件夹。"
   },
   "book": {
     "back": "返回",
@@ -474,5 +481,10 @@
     "text": "没有丢失任何内容：您的书库没有被改动，只是显示停止了。如果再次发生，下面一行会说明出了什么问题。",
     "back": "返回书库",
     "reload": "重新加载窗口"
+  },
+  "theme": {
+    "toLight": "浅色主题",
+    "toDark": "深色主题",
+    "system": "跟随系统"
   }
 }

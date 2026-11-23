@@ -431,8 +431,7 @@
     "title": "E-Reader",
     "needLibrary": "Um Bücher an einen E-Reader zu senden, legen Sie zuerst Ihre Librarian-Bibliothek an.",
     "none": "Kein E-Reader gefunden.",
-    "howTo": "Schließen Sie Ihren Kobo mit seinem USB-Kabel an und tippen Sie dann auf seinem Bildschirm auf „Verbinden“. Wenige Sekunden später erscheint er hier.",
-    "onlyKobo": "Im Moment werden nur E-Reader von Kobo erkannt.",
+    "howTo": "Schließen Sie Ihren E-Reader mit seinem USB-Kabel an. Wenn er danach fragt, bestätigen Sie die Verbindung auf seinem Bildschirm („Verbinden“ auf einem Kobo). Wenige Sekunden später erscheint er hier.",
     "searchAgain": "Erneut suchen",
     "free": "{{free}} frei von {{total}}",
     "onReaderCount_one": "{{n}} Buch aus Ihrer Bibliothek ist darauf.",
@@ -460,7 +459,15 @@
     "noFormatList_other": "{{n}} Bücher haben kein Format, das dieser E-Reader öffnet:",
     "failed_one": "{{n}} Buch konnte nicht gesendet werden:",
     "failed_other": "{{n}} Bücher konnten nicht gesendet werden:",
-    "cancelled": "Angehalten. Bereits gesendete Bücher bleiben auf dem E-Reader."
+    "cancelled": "Angehalten. Bereits gesendete Bücher bleiben auf dem E-Reader.",
+    "kinds": "Erkannt werden: Kobo, Kindle, tolino, PocketBook und Vivlio, Nook, Sony, Bookeen, Onyx Boox. Jeder andere E-Reader, der als USB-Laufwerk angezeigt wird, kann ebenfalls verwendet werden.",
+    "notADisk": "E-Reader, die nicht als Laufwerk angezeigt werden, werden noch nicht unterstützt: neuere Kindle, Android-E-Reader wie die heutigen Boox, der neueste Nook.",
+    "which": "Welcher E-Reader",
+    "family": "Marke dieses E-Readers",
+    "familyOther": "Ein anderer E-Reader oder ein USB-Laufwerk",
+    "unknownHint": "Librarian erkennt dieses Laufwerk nicht. Geben Sie an, welche Marke es ist, damit die Bücher im richtigen Ordner landen, in einem Format, das das Gerät öffnet.",
+    "chosenHint": "Sie haben angegeben, welche Marke es ist. Librarian merkt sich das für diesen E-Reader.",
+    "booksFolder": "Die Bücher kommen in den Ordner „{{folder}}“ des E-Readers."
   },
   "book": {
     "back": "Zurück",
@@ -509,5 +516,10 @@
     "text": "Es ist nichts verloren: Ihre Bibliothek wurde nicht verändert, nur die Anzeige wurde angehalten. Falls es wieder passiert, steht in der Zeile unten, was schiefgelaufen ist.",
     "back": "Zurück zur Bibliothek",
     "reload": "Fenster neu laden"
+  },
+  "theme": {
+    "toLight": "Helles Design",
+    "toDark": "Dunkles Design",
+    "system": "Dem System folgen"
   }
 }

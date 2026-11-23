@@ -459,8 +459,7 @@
     "title": "Lector electrónico",
     "needLibrary": "Para enviar libros a un lector electrónico, cree primero su biblioteca de Librarian.",
     "none": "No se ha encontrado ningún lector electrónico.",
-    "howTo": "Conecte su Kobo con su cable USB y, después, toque «Conectar» en su pantalla. Aparecerá aquí unos segundos más tarde.",
-    "onlyKobo": "Por ahora solo se reconocen los lectores electrónicos Kobo.",
+    "howTo": "Conecte su lector electrónico con su cable USB. Si se lo pide, acepte la conexión en su pantalla («Conectar» en un Kobo). Aparecerá aquí unos segundos más tarde.",
     "searchAgain": "Buscar de nuevo",
     "free": "{{free}} libres de {{total}}",
     "onReaderCount_one": "{{n}} libro de su biblioteca está en él.",
@@ -494,7 +493,15 @@
     "failed_one": "{{n}} libro no se pudo enviar:",
     "failed_many": "{{n}} libros no se pudieron enviar:",
     "failed_other": "{{n}} libros no se pudieron enviar:",
-    "cancelled": "Detenido. Los libros ya enviados siguen en el lector electrónico."
+    "cancelled": "Detenido. Los libros ya enviados siguen en el lector electrónico.",
+    "kinds": "Reconocidos: Kobo, Kindle, tolino, PocketBook y Vivlio, Nook, Sony, Bookeen, Onyx Boox. También se puede usar cualquier otro lector electrónico que aparezca como un disco USB.",
+    "notADisk": "Los lectores electrónicos que no aparecen como un disco todavía no se admiten: los Kindle recientes, los lectores electrónicos Android como los Boox actuales, el Nook más reciente.",
+    "which": "Qué lector electrónico",
+    "family": "Marca de este lector electrónico",
+    "familyOther": "Otro lector electrónico, o un disco USB",
+    "unknownHint": "Librarian no reconoce este disco. Indique de qué marca es, para que los libros vayan a la carpeta correcta, en un formato que pueda abrir.",
+    "chosenHint": "Ha indicado de qué marca es. Librarian lo recuerda para este lector electrónico.",
+    "booksFolder": "Los libros van a la carpeta «{{folder}}» del lector electrónico."
   },
   "book": {
     "back": "Volver",
@@ -544,5 +551,10 @@
     "text": "No se ha perdido nada: su biblioteca no se ha tocado, solo se ha detenido la pantalla. Si vuelve a ocurrir, la línea de abajo indica qué ha fallado.",
     "back": "Volver a la biblioteca",
     "reload": "Recargar la ventana"
+  },
+  "theme": {
+    "toLight": "Tema claro",
+    "toDark": "Tema oscuro",
+    "system": "Seguir el sistema"
   }
 }

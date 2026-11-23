@@ -4,6 +4,10 @@ import "./i18n";
 import App from "./App";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { installDevMock } from "./devMock";
+import { applyTheme, storedTheme } from "./theme";
+
+// before the first drawing, so the window does not flash in the other theme
+applyTheme(storedTheme());
 
 if (import.meta.env.DEV) installDevMock();
 

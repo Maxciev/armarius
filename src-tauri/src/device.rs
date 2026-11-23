@@ -1,29 +1,204 @@
-//! E-readers plugged in by USB. For now: Kobo readers, which show up as a disk holding a `.kobo`
-//! folder.
+//! E-readers plugged in by USB that show up as a disk: Kobo, Kindle, tolino, PocketBook and
+//! Vivlio, Nook, Sony, Bookeen, Onyx Boox… and any other reader or USB disk.
 //!
-//! Books are sent into a `Librarian` folder on the reader, as a copy that carries the card's
-//! title, authors, series and cover (see `bookfile::embed`). A small file in that folder remembers
-//! which books were sent, so that the library can show what is on the reader and replace a book
-//! instead of sending it twice. Nothing else on the reader is touched.
+//! What each family reads, and the folder its books go to, come from calibre's device drivers.
+//! calibre tells readers apart by their USB identifiers; Librarian looks at the disk itself: a
+//! folder only that family has (`.kobo`, `documents` + `system` on a Kindle…) or the disk's name.
+//! A disk it does not recognise can still be used: the user says which family it is (remembered
+//! for that disk), or uses it as a plain disk.
+//!
+//! Books are sent into a `Librarian` folder inside the reader's books folder, as a copy that
+//! carries the card's title, authors, series and cover (see `bookfile::embed`). A small file in
+//! that folder remembers which books were sent, so that the library can show what is on the reader
+//! and replace a book instead of sending it twice. Nothing else on the reader is touched.
+//!
+//! Not handled yet: readers that do not show up as a disk (recent Kindles, Android readers such
+//! as today's Boox, the latest Nook: they speak MTP), and the old Sony readers that need their own
+//! catalogue file updated.
 
 use crate::bookfile::{self, embed};
 use crate::error::{AppError, AppResult};
 use crate::folder::card::{tmp_path, write_json, Card, COVER_FILE};
 use crate::folder::create::copy_checked;
 use crate::folder::{index, names};
+use crate::settings;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
-/// Formats a Kobo reads, best first.
-pub const KOBO_FORMATS: [&str; 8] = ["KEPUB", "EPUB", "PDF", "CBZ", "CBR", "MOBI", "TXT", "RTF"];
 const FOLDER: &str = "Librarian";
 const MANIFEST: &str = "librarian.json";
+pub const GENERIC: &str = "generic";
+
+/// A family of readers: what it opens and where its books go.
+pub struct Profile {
+    pub id: &'static str,
+    pub name: &'static str,
+    /// Formats the reader opens, best first.
+    pub formats: &'static [&'static str],
+    /// (a folder of the reader, the books folder to use when that folder exists); first match wins.
+    dirs: &'static [(&'static str, &'static str)],
+    /// The books folder when none of `dirs` exists ("" is the reader's root).
+    default_dir: &'static str,
+    /// Folders only this family has: every path of one group present means it is one of them.
+    markers: &'static [&'static [&'static str]],
+    /// Parts of the disk's name that give the family away, in lower case.
+    labels: &'static [&'static str],
+}
+
+/// The families, most telling marks first. Formats and folders: calibre's device drivers.
+pub const PROFILES: [Profile; 9] = [
+    Profile {
+        id: "kobo",
+        name: "Kobo",
+        formats: &["KEPUB", "EPUB", "PDF", "CBZ", "CBR", "MOBI", "TXT", "RTF"],
+        dirs: &[],
+        default_dir: "",
+        markers: &[&[".kobo"]],
+        labels: &["koboereader"],
+    },
+    Profile {
+        id: "kindle",
+        name: "Kindle",
+        formats: &["AZW3", "AZW", "MOBI", "PRC", "KFX", "AZW4", "PDF", "TXT"],
+        dirs: &[],
+        default_dir: "documents",
+        markers: &[&["documents", "system"]],
+        labels: &["kindle"],
+    },
+    Profile {
+        id: "tolino",
+        name: "tolino",
+        formats: &["EPUB", "PDF", "TXT"],
+        dirs: &[],
+        default_dir: "Books",
+        markers: &[&[".tolino"]],
+        labels: &["tolino"],
+    },
+    Profile {
+        id: "sony",
+        name: "Sony Reader",
+        formats: &["EPUB", "PDF", "TXT"],
+        dirs: &[],
+        default_dir: "Sony_Reader/media/books",
+        markers: &[&["Sony_Reader"]],
+        labels: &[],
+    },
+    Profile {
+        id: "nook",
+        name: "Nook",
+        formats: &["EPUB", "PDF"],
+        dirs: &[("NOOK/My Files", "NOOK/My Files/Books"), ("My Files", "My Files/Books"), ("my documents", "my documents")],
+        default_dir: "My Files/Books",
+        markers: &[&["NOOK/My Files"]],
+        labels: &["nook"],
+    },
+    Profile {
+        id: "pocketbook",
+        name: "PocketBook / Vivlio",
+        formats: &["EPUB", "PDF", "FB2", "MOBI", "DJVU", "CBZ", "CBR", "DOCX", "RTF", "TXT"],
+        dirs: &[("Books", "Books"), ("books", "books")],
+        default_dir: "Books",
+        markers: &[],
+        labels: &["pocketbook", "pocket", "vivlio"],
+    },
+    Profile {
+        id: "bookeen",
+        name: "Bookeen / Cybook",
+        formats: &["EPUB", "PDF", "FB2", "DJVU", "TXT"],
+        dirs: &[("Books", "Books"), ("Digital Editions", "Digital Editions"), ("eBooks", "eBooks")],
+        default_dir: "Books",
+        markers: &[],
+        labels: &["cybook", "bookeen"],
+    },
+    Profile {
+        id: "boox",
+        name: "Onyx Boox",
+        formats: &["EPUB", "PDF", "MOBI", "AZW3", "FB2", "DJVU", "CBZ", "CBR", "DOCX", "RTF", "TXT"],
+        dirs: &[("Books", "Books"), ("MyBooks", "MyBooks")],
+        default_dir: "Books",
+        markers: &[],
+        labels: &["boox", "onyx"],
+    },
+    // Any other reader, or a plain USB disk: every format, in the folder readers usually use.
+    Profile {
+        id: GENERIC,
+        name: "",
+        formats: &["EPUB", "KEPUB", "PDF", "MOBI", "AZW3", "AZW", "FB2", "CBZ", "CBR", "DJVU", "DOCX", "RTF", "TXT", "LIT", "ODT", "KFX"],
+        dirs: &[("Books", "Books"), ("books", "books"), ("eBooks", "eBooks"), ("Ebooks", "Ebooks"), ("Documents", "Documents"), ("My Books", "My Books"), ("Book", "Book")],
+        default_dir: "",
+        markers: &[],
+        labels: &[],
+    },
+];
+
+pub fn profile(id: &str) -> Option<&'static Profile> {
+    PROFILES.iter().find(|p| p.id == id)
+}
+
+/// The folder `relative` of the reader as it is really spelled there ("books" for "Books" on a
+/// reader that writes it so), or None when the reader has no such folder.
+fn existing(root: &Path, relative: &str) -> Option<String> {
+    let mut dir = root.to_path_buf();
+    let mut real: Vec<String> = Vec::new();
+    for part in relative.split('/') {
+        let names: Vec<String> = fs::read_dir(&dir).ok()?.flatten().filter(|e| e.path().is_dir()).map(|e| e.file_name().to_string_lossy().to_string()).collect();
+        let name = names.iter().find(|n| n.as_str() == part).or_else(|| names.iter().find(|n| n.eq_ignore_ascii_case(part)))?.clone();
+        dir.push(&name);
+        real.push(name);
+    }
+    Some(real.join("/"))
+}
+
+impl Profile {
+    /// The reader's books folder, relative to its root ("" for the root itself).
+    pub fn books_dir(&self, root: &Path) -> String {
+        self.dirs
+            .iter()
+            .find_map(|(folder, books)| existing(root, folder).map(|real| format!("{real}{}", &books[folder.len()..])))
+            .unwrap_or_else(|| self.default_dir.to_string())
+    }
+
+    /// Whether the disk carries this family's own folders.
+    fn marked(&self, root: &Path) -> bool {
+        self.markers.iter().any(|group| group.iter().all(|path| root.join(path).is_dir()))
+    }
+
+    fn named(&self, label: &str) -> bool {
+        let label = label.to_lowercase();
+        !label.is_empty() && self.labels.iter().any(|part| label.contains(part))
+    }
+}
+
+/// A family the user can pick for a disk Librarian did not recognise.
+#[derive(Serialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ProfileView {
+    pub id: &'static str,
+    /// Empty for "another reader or a USB disk": the interface has the words for it.
+    pub name: &'static str,
+    pub formats: Vec<&'static str>,
+}
+
+pub fn profiles() -> Vec<ProfileView> {
+    PROFILES.iter().map(|p| ProfileView { id: p.id, name: p.name, formats: p.formats.to_vec() }).collect()
+}
+
+/// A disk the system has mounted.
+#[derive(Clone, Debug)]
+struct Mounted {
+    root: PathBuf,
+    removable: bool,
+    /// The name the disk carries ("KOBOeReader", "Kindle").
+    label: String,
+    /// What tells this disk from another of the same name.
+    serial: String,
+}
 
 /// Kobo models, by the last digits of the identifier in `.kobo/version`.
-const MODELS: [(&str, &str); 20] = [
+const KOBO_MODELS: [(&str, &str); 20] = [
     ("310", "Kobo Touch"),
     ("330", "Kobo Glo"),
     ("340", "Kobo Mini"),
@@ -51,8 +226,18 @@ const MODELS: [(&str, &str); 20] = [
 pub struct Device {
     /// Where the reader is mounted (`E:\`, `/Volumes/KOBOeReader`).
     pub root: String,
-    /// "Kobo Clara HD", or "Kobo" when the model is not known here.
+    /// What tells this disk from another: remembered with the family the user chose for it.
+    pub key: String,
+    /// "Kobo Clara HD", "Kindle"…; the disk's own name for a reader that was not recognised.
     pub name: String,
+    /// The family (a `Profile` id); "generic" for a reader or disk that was not recognised.
+    pub profile: String,
+    /// "auto": recognised from the disk. "chosen": the user said so. "none": not recognised.
+    pub recognised: &'static str,
+    /// Formats this reader opens, best first.
+    pub formats: Vec<&'static str>,
+    /// Where books go on the reader, relative to its root.
+    pub books_folder: String,
     pub firmware: Option<String>,
     pub free_bytes: Option<u64>,
     pub total_bytes: Option<u64>,
@@ -76,13 +261,14 @@ pub struct Manifest {
 }
 
 #[cfg(windows)]
-fn mounted() -> Vec<PathBuf> {
-    use windows_sys::Win32::Storage::FileSystem::{GetDriveTypeW, GetLogicalDrives};
+fn mounted() -> Vec<Mounted> {
+    use windows_sys::Win32::Storage::FileSystem::{GetDriveTypeW, GetLogicalDrives, GetVolumeInformationW};
     use windows_sys::Win32::System::Diagnostics::Debug::{SetErrorMode, SEM_FAILCRITICALERRORS};
     const REMOVABLE: u32 = 2;
     const FIXED: u32 = 3;
     let mut out = Vec::new();
-    // SAFETY: plain Win32 calls; the drive name is a NUL-terminated UTF-16 string that outlives the call.
+    // SAFETY: plain Win32 calls; the names are NUL-terminated UTF-16 strings and the buffers
+    // outlive the calls, with their sizes given.
     unsafe {
         // an empty card reader must answer "not ready", not open a dialog
         SetErrorMode(SEM_FAILCRITICALERRORS);
@@ -94,58 +280,140 @@ fn mounted() -> Vec<PathBuf> {
             let letter = (b'A' + n as u8) as char;
             let name: Vec<u16> = format!("{letter}:\\").encode_utf16().chain(std::iter::once(0)).collect();
             let kind = GetDriveTypeW(name.as_ptr());
-            if kind == REMOVABLE || kind == FIXED {
-                out.push(PathBuf::from(format!("{letter}:\\")));
+            if kind != REMOVABLE && kind != FIXED {
+                continue;
             }
+            let mut label = [0u16; 261];
+            let mut serial = 0u32;
+            let known = GetVolumeInformationW(name.as_ptr(), label.as_mut_ptr(), label.len() as u32, &mut serial, std::ptr::null_mut(), std::ptr::null_mut(), std::ptr::null_mut(), 0) != 0;
+            if !known {
+                // no disk in the drive
+                continue;
+            }
+            let end = label.iter().position(|c| *c == 0).unwrap_or(label.len());
+            out.push(Mounted {
+                root: PathBuf::from(format!("{letter}:\\")),
+                removable: kind == REMOVABLE,
+                label: String::from_utf16_lossy(&label[..end]),
+                serial: format!("{serial:08X}"),
+            });
         }
     }
     out
 }
 
 #[cfg(not(windows))]
-fn mounted() -> Vec<PathBuf> {
+fn mounted() -> Vec<Mounted> {
     let mut parents = vec![PathBuf::from("/Volumes"), PathBuf::from("/mnt"), PathBuf::from("/media")];
     if let Some(user) = std::env::var_os("USER") {
         parents.push(Path::new("/media").join(&user));
         parents.push(Path::new("/run/media").join(&user));
     }
-    parents.iter().filter_map(|p| fs::read_dir(p).ok()).flat_map(|d| d.flatten().map(|e| e.path())).filter(|p| p.is_dir()).collect()
+    parents
+        .iter()
+        .filter_map(|p| fs::read_dir(p).ok())
+        .flat_map(|d| d.flatten().map(|e| e.path()))
+        .filter(|p| p.is_dir())
+        .map(|root| {
+            let label = root.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+            // the system's own disk shows up under /Volumes too: it is not a removable one
+            let removable = fs::canonicalize(&root).map(|real| real != Path::new("/")).unwrap_or(true);
+            Mounted { serial: label.clone(), removable, label, root }
+        })
+        .collect()
 }
 
-/// The reader mounted at `root`, if it is one.
-pub fn inspect(root: &Path) -> Option<Device> {
-    if !root.join(".kobo").is_dir() {
-        return None;
-    }
+/// A folder treated as a reader: `LIBRARIAN_DEVICE_DIR` (tests, trying without a reader).
+fn pretend() -> Option<Mounted> {
+    let dir = PathBuf::from(std::env::var_os("LIBRARIAN_DEVICE_DIR").filter(|d| !d.is_empty())?);
+    let label = dir.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+    dir.is_dir().then(|| Mounted { serial: format!("folder-{label}"), removable: true, label, root: dir })
+}
+
+fn kobo_details(root: &Path) -> (Option<String>, Option<String>) {
     let version = fs::read_to_string(root.join(".kobo").join("version")).unwrap_or_default();
     let fields: Vec<&str> = version.trim().split(',').collect();
-    let model = fields.last().and_then(|id| MODELS.iter().find(|(code, _)| id.ends_with(code)).map(|(_, name)| name.to_string()));
+    let model = fields.last().and_then(|id| KOBO_MODELS.iter().find(|(code, _)| id.ends_with(code)).map(|(_, name)| name.to_string()));
+    (model, fields.get(2).map(|f| f.trim().to_string()).filter(|f| !f.is_empty()))
+}
+
+/// The reader on this disk, if the disk can be one. `chosen` is the family the user gave it.
+fn inspect(disk: &Mounted, chosen: Option<&str>) -> Option<Device> {
+    let root = &disk.root;
+    // Folders only one family has are the surest sign; then the user's word; then the disk's name.
+    let by_marker = PROFILES.iter().find(|p| p.marked(root));
+    let by_choice = chosen.and_then(profile);
+    let by_name = PROFILES.iter().find(|p| p.named(&disk.label));
+    let (found, recognised) = match (by_marker, by_choice, by_name) {
+        (Some(p), _, _) => (p, "auto"),
+        (None, Some(p), _) => (p, "chosen"),
+        // a name alone is trusted only on a disk that can be unplugged
+        (None, None, Some(p)) if disk.removable => (p, "auto"),
+        (None, None, _) if disk.removable => (profile(GENERIC).expect("generic profile"), "none"),
+        _ => return None,
+    };
+    let (model, firmware) = if found.id == "kobo" { kobo_details(root) } else { (None, None) };
+    let name = match (found.id, model) {
+        (_, Some(model)) => model,
+        (GENERIC, None) => disk.label.clone(),
+        (_, None) => found.name.to_string(),
+    };
     Some(Device {
         root: root.to_string_lossy().into_owned(),
-        name: model.unwrap_or_else(|| "Kobo".into()),
-        firmware: fields.get(2).map(|f| f.trim().to_string()).filter(|f| !f.is_empty()),
+        key: format!("{}-{}", disk.serial, disk.label),
+        name,
+        profile: found.id.to_string(),
+        recognised,
+        formats: found.formats.to_vec(),
+        books_folder: found.books_dir(root),
+        firmware,
         free_bytes: fs4::available_space(root).ok(),
         total_bytes: fs4::total_space(root).ok(),
     })
 }
 
-/// The readers plugged in now. `LIBRARIAN_DEVICE_DIR` names a folder to treat as one more (tests).
-pub fn detect() -> Vec<Device> {
-    let mut roots = mounted();
-    if let Some(dir) = std::env::var_os("LIBRARIAN_DEVICE_DIR").filter(|d| !d.is_empty()) {
-        roots.push(PathBuf::from(dir));
-    }
-    roots.iter().filter_map(|root| inspect(root)).collect()
+/// The readers plugged in now (and the removable disks that could be used as one).
+pub fn detect(data: &Path) -> Vec<Device> {
+    let chosen = settings::load(data).reader_profiles;
+    mounted()
+        .into_iter()
+        .chain(pretend())
+        .filter_map(|disk| {
+            let key = format!("{}-{}", disk.serial, disk.label);
+            inspect(&disk, chosen.get(&key).map(String::as_str))
+        })
+        .collect()
 }
 
-fn manifest_path(root: &Path) -> PathBuf {
-    root.join(FOLDER).join(MANIFEST)
+/// The reader mounted at `root`, as `detect` sees it now.
+pub fn at(data: &Path, root: &Path) -> AppResult<Device> {
+    detect(data).into_iter().find(|d| Path::new(&d.root) == root).ok_or_else(|| AppError::new("readerGone", root.display()))
+}
+
+/// Remembers which family a disk is ("" or an unknown family forgets it).
+pub fn set_profile(data: &Path, key: &str, family: &str) -> AppResult<()> {
+    let mut current = settings::load(data);
+    if profile(family).is_some() {
+        current.reader_profiles.insert(key.to_string(), family.to_string());
+    } else {
+        current.reader_profiles.remove(key);
+    }
+    settings::save(data, &current)
+}
+
+/// `a/b` from parts, skipping the empty ones.
+fn join(parts: &[&str]) -> String {
+    parts.iter().filter(|p| !p.is_empty()).copied().collect::<Vec<_>>().join("/")
+}
+
+fn manifest_path(device: &Device) -> PathBuf {
+    Path::new(&device.root).join(join(&[&device.books_folder, FOLDER, MANIFEST]))
 }
 
 /// What Librarian sent to this reader and is still there.
-pub fn on_device(root: &Path) -> Manifest {
-    let mut manifest: Manifest = fs::read(manifest_path(root)).ok().and_then(|bytes| serde_json::from_slice(&bytes).ok()).unwrap_or_default();
-    manifest.books.retain(|_, sent| root.join(&sent.path).is_file());
+pub fn on_device(device: &Device) -> Manifest {
+    let mut manifest: Manifest = fs::read(manifest_path(device)).ok().and_then(|bytes| serde_json::from_slice(&bytes).ok()).unwrap_or_default();
+    manifest.books.retain(|_, sent| Path::new(&device.root).join(&sent.path).is_file());
     manifest
 }
 
@@ -171,9 +439,11 @@ pub struct SendReport {
 }
 
 /// Sends one book. Returns the bytes written.
-fn send_book(library: &Path, root: &Path, folder: &str, card: &Card, manifest: &mut Manifest, now: i64, cancel: &AtomicBool) -> Result<u64, AppError> {
+fn send_book(library: &Path, device: &Device, folder: &str, card: &Card, manifest: &mut Manifest, now: i64, cancel: &AtomicBool) -> Result<u64, AppError> {
+    let root = Path::new(&device.root);
     let dir = library.join(folder);
-    let file = KOBO_FORMATS
+    let file = device
+        .formats
         .iter()
         .find_map(|format| card.files.iter().find(|f| f.format.eq_ignore_ascii_case(format) && dir.join(&f.name).is_file()))
         .ok_or_else(|| AppError::new("noReaderFormat", card.files.iter().map(|f| f.format.as_str()).collect::<Vec<_>>().join(", ")))?;
@@ -182,7 +452,8 @@ fn send_book(library: &Path, root: &Path, folder: &str, card: &Card, manifest: &
     if fs4::available_space(root).is_ok_and(|free| free < file.size + (8 << 20)) {
         return Err(AppError::new("readerFull", &card.title));
     }
-    let relative = format!("{FOLDER}/{}/{}.{extension}", names::author_dir(&card.authors), names::file_stem(&card.authors, &card.title));
+    let name = format!("{}.{extension}", names::file_stem(&card.authors, &card.title));
+    let relative = join(&[&device.books_folder, FOLDER, &names::author_dir(&card.authors), &name]);
     let target = root.join(&relative);
     fs::create_dir_all(target.parent().expect("author folder")).map_err(|e| AppError::new("readerWrite", e))?;
 
@@ -212,17 +483,20 @@ fn send_book(library: &Path, root: &Path, folder: &str, card: &Card, manifest: &
         }
     }
     manifest.books.insert(card.id.clone(), Sent { path: relative, title: card.title.clone(), sent_at: crate::folder::card::iso(now) });
-    write_json(&manifest_path(root), manifest).map_err(|e| AppError::new("readerWrite", e.detail))?;
+    write_json(&manifest_path(device), manifest).map_err(|e| AppError::new("readerWrite", e.detail))?;
     Ok(bytes)
 }
 
-/// Sends books of the library (index ids) to the reader mounted at `root`.
-pub fn send<F>(library: &Path, data: &Path, root: &Path, books: &[i64], now: i64, cancel: &AtomicBool, progress: F) -> AppResult<SendReport>
+/// Sends books of the library (index ids) to a reader.
+pub fn send<F>(library: &Path, data: &Path, device: &Device, books: &[i64], now: i64, cancel: &AtomicBool, progress: F) -> AppResult<SendReport>
 where
     F: Fn(usize, usize, &str),
 {
-    inspect(root).ok_or_else(|| AppError::new("readerGone", root.display()))?;
-    let mut manifest = on_device(root);
+    let root = Path::new(&device.root);
+    if !root.is_dir() {
+        return Err(AppError::new("readerGone", root.display()));
+    }
+    let mut manifest = on_device(device);
     let mut report = SendReport::default();
     for (n, id) in books.iter().enumerate() {
         if cancel.load(Ordering::Relaxed) {
@@ -238,7 +512,7 @@ where
             }
         };
         progress(n, books.len(), &card.title);
-        match send_book(library, root, &location.folder, &card, &mut manifest, now, cancel) {
+        match send_book(library, device, &location.folder, &card, &mut manifest, now, cancel) {
             Ok(bytes) => {
                 report.sent.push(*id);
                 report.bytes += bytes;
@@ -249,7 +523,7 @@ where
             }
             Err(e) if e.code == "noReaderFormat" => report.no_format.push(Problem { book: *id, title: card.title.clone(), code: e.code, detail: e.detail }),
             Err(e) => {
-                let stop = e.code == "readerFull" || !root.join(".kobo").is_dir();
+                let stop = e.code == "readerFull" || !root.is_dir();
                 report.failed.push(Problem { book: *id, title: card.title.clone(), code: e.code, detail: e.detail });
                 if stop {
                     break;
@@ -267,19 +541,67 @@ mod tests {
     use crate::bookfile::tests::{png, write_epub, MORT_OPF};
     use crate::folder::{self, add};
 
+    fn disk(root: &Path, label: &str, removable: bool) -> Mounted {
+        Mounted { root: root.to_path_buf(), removable, label: label.into(), serial: "1234ABCD".into() }
+    }
+
+    #[test]
+    fn recognises_readers_from_the_disk() {
+        let tmp = std::env::temp_dir().join(format!("librarian-readers-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let make = |name: &str, folders: &[&str]| {
+            let root = tmp.join(name);
+            fs::create_dir_all(&root).unwrap();
+            for folder in folders {
+                fs::create_dir_all(root.join(folder)).unwrap();
+            }
+            root
+        };
+        // folders only one family has
+        let kobo = make("kobo", &[".kobo"]);
+        fs::write(kobo.join(".kobo/version"), "N249,4.1.15,4.38.21908,4.1.15,4.1.15,00000000-0000-0000-0000-000000000376\n").unwrap();
+        let found = inspect(&disk(&kobo, "KOBOeReader", true), None).unwrap();
+        assert_eq!((found.name.as_str(), found.profile.as_str(), found.recognised, found.firmware.as_deref()), ("Kobo Clara HD", "kobo", "auto", Some("4.38.21908")));
+        assert_eq!(found.books_folder, "");
+        let kindle = inspect(&disk(&make("kindle", &["documents", "system"]), "Kindle", true), None).unwrap();
+        assert_eq!((kindle.name.as_str(), kindle.books_folder.as_str(), kindle.formats[0]), ("Kindle", "documents", "AZW3"));
+        assert!(!kindle.formats.contains(&"EPUB"));
+        assert_eq!(inspect(&disk(&make("tolino", &[".tolino"]), "", true), None).unwrap().profile, "tolino");
+        assert_eq!(inspect(&disk(&make("sony", &["Sony_Reader"]), "READER", true), None).unwrap().books_folder, "Sony_Reader/media/books");
+        let nook = inspect(&disk(&make("nook", &["NOOK/My Files"]), "NOOK", true), None).unwrap();
+        assert_eq!((nook.profile.as_str(), nook.books_folder.as_str()), ("nook", "NOOK/My Files/Books"));
+        // the disk's name, when nothing else tells
+        let pocket = inspect(&disk(&make("pb", &["books"]), "PocketBook", true), None).unwrap();
+        assert_eq!((pocket.profile.as_str(), pocket.recognised, pocket.books_folder.as_str()), ("pocketbook", "auto", "books"));
+        assert_eq!(inspect(&disk(&make("vivlio", &[]), "Vivlio", true), None).unwrap().books_folder, "Books");
+
+        // a disk Librarian does not know: usable as a plain disk, or as the family the user names
+        let other = make("other", &["Documents"]);
+        let plain = inspect(&disk(&other, "MY READER", true), None).unwrap();
+        assert_eq!((plain.name.as_str(), plain.profile.as_str(), plain.recognised, plain.books_folder.as_str()), ("MY READER", GENERIC, "none", "Documents"));
+        let named = inspect(&disk(&other, "MY READER", true), Some("boox")).unwrap();
+        assert_eq!((named.name.as_str(), named.recognised, named.books_folder.as_str()), ("Onyx Boox", "chosen", "Books"));
+        // the folders of a family win over what the user said earlier
+        assert_eq!(inspect(&disk(&kobo, "KOBOeReader", true), Some("kindle")).unwrap().profile, "kobo");
+
+        // a disk that is part of the computer is never offered, whatever it is called…
+        assert_eq!(inspect(&disk(&other, "Kindle", false), None), None);
+        assert_eq!(inspect(&disk(&other, "DATA", false), None), None);
+        // …unless it really has a reader's folders (a reader seen as a fixed disk)
+        assert_eq!(inspect(&disk(&kobo, "", false), None).unwrap().profile, "kobo");
+        assert_eq!(profiles().len(), PROFILES.len());
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
     #[test]
     fn sends_books_to_a_reader() {
         let tmp = std::env::temp_dir().join(format!("librarian-device-{}", std::process::id()));
         let _ = fs::remove_dir_all(&tmp);
         let (library, data, inbox, reader) = (tmp.join("library"), tmp.join("data"), tmp.join("inbox"), tmp.join("KOBOeReader"));
         fs::create_dir_all(&inbox).unwrap();
-        // a folder is a reader only with its ".kobo" folder
-        fs::create_dir_all(&reader).unwrap();
-        assert_eq!(inspect(&reader), None);
         fs::create_dir_all(reader.join(".kobo")).unwrap();
         fs::write(reader.join(".kobo/version"), "N249,4.1.15,4.38.21908,4.1.15,4.1.15,00000000-0000-0000-0000-000000000376\n").unwrap();
-        let device = inspect(&reader).unwrap();
-        assert_eq!((device.name.as_str(), device.firmware.as_deref()), ("Kobo Clara HD", Some("4.38.21908")));
+        let device = inspect(&disk(&reader, "KOBOeReader", true), None).unwrap();
         fs::write(reader.join("my own notes.txt"), b"mine").unwrap();
 
         folder::open(&data, &library, 0).unwrap();
@@ -295,15 +617,14 @@ mod tests {
         let mort = view.books.iter().find(|b| b.title == "Mort").unwrap().id;
 
         let cancel = AtomicBool::new(false);
-        let report = send(&library, &data, &reader, &ids, 1_795_429_800, &cancel, |_, _, _| {}).unwrap();
+        let report = send(&library, &data, &device, &ids, 1_795_429_800, &cancel, |_, _, _| {}).unwrap();
         assert_eq!((report.sent.len(), report.no_format.len(), report.failed.len()), (2, 1, 0));
         assert_eq!((report.no_format[0].title.as_str(), report.no_format[0].detail.as_str()), ("Notes", "AZW3"));
         // the file says what the card says: copied as it is
         let sent = reader.join("Librarian/Terry Pratchett/Mort - Terry Pratchett.epub");
         assert_eq!(fs::read(&sent).unwrap(), fs::read(inbox.join("Mort.epub")).unwrap());
         assert_eq!(fs::read(reader.join("Librarian/Somebody/Plans - Somebody.pdf")).unwrap(), b"a pdf");
-        let manifest = on_device(&reader);
-        assert_eq!(manifest.books.len(), 2);
+        assert_eq!(on_device(&device).books.len(), 2);
 
         // the book is sorted in the library (new title, series and cover), then sent again:
         // the reader gets a copy that says so, in place of the first one
@@ -314,25 +635,43 @@ mod tests {
         card.write(&dir).unwrap();
         let new_cover = bookfile::to_jpeg(&png(300, 450)).unwrap();
         fs::write(dir.join(COVER_FILE), &new_cover).unwrap();
-        let again = send(&library, &data, &reader, &[mort], 1_795_429_900, &cancel, |_, _, _| {}).unwrap();
+        let again = send(&library, &data, &device, &[mort], 1_795_429_900, &cancel, |_, _, _| {}).unwrap();
         assert_eq!(again.sent, vec![mort]);
         assert!(!sent.exists());
         let renamed = reader.join("Librarian/Terry Pratchett/Mort (Discworld) - Terry Pratchett.epub");
         let copy = bookfile::read(&renamed);
         assert_eq!((copy.title.as_str(), copy.series_index), ("Mort (Discworld)", Some(4.5)));
         assert_eq!(copy.cover.as_deref(), Some(new_cover.as_slice()));
-        assert_eq!(on_device(&reader).books.len(), 2);
+        assert_eq!(on_device(&device).books.len(), 2);
         // the library's own file did not change
         assert_eq!(fs::read(dir.join("Mort - Terry Pratchett.epub")).unwrap(), fs::read(inbox.join("Mort.epub")).unwrap());
 
         // a book removed from the reader by hand is no longer counted; the rest of the reader is untouched
         fs::remove_file(reader.join("Librarian/Somebody/Plans - Somebody.pdf")).unwrap();
-        assert_eq!(on_device(&reader).books.len(), 1);
+        assert_eq!(on_device(&device).books.len(), 1);
         assert_eq!(fs::read(reader.join("my own notes.txt")).unwrap(), b"mine");
+
+        // a Kindle takes the Kindle file, in its "documents" folder, and not the EPUB
+        let kindle_root = tmp.join("Kindle");
+        fs::create_dir_all(kindle_root.join("documents")).unwrap();
+        fs::create_dir_all(kindle_root.join("system")).unwrap();
+        let kindle = inspect(&disk(&kindle_root, "Kindle", true), None).unwrap();
+        let report = send(&library, &data, &kindle, &ids, 1_795_430_000, &cancel, |_, _, _| {}).unwrap();
+        assert_eq!((report.sent.len(), report.no_format.len()), (2, 1));
+        assert_eq!(report.no_format[0].title, "Mort (Discworld)");
+        assert_eq!(fs::read(kindle_root.join("documents/Librarian/Somebody/Notes - Somebody.azw3")).unwrap(), b"kindle only");
+        assert!(kindle_root.join("documents/Librarian/librarian.json").is_file());
+        assert!(!kindle_root.join("Librarian").exists());
+
+        // the family the user gives a disk is remembered for that disk
+        set_profile(&data, "1234ABCD-MY READER", "pocketbook").unwrap();
+        assert_eq!(settings::load(&data).reader_profiles["1234ABCD-MY READER"], "pocketbook");
+        set_profile(&data, "1234ABCD-MY READER", "").unwrap();
+        assert!(settings::load(&data).reader_profiles.is_empty());
 
         // unplugged
         fs::remove_dir_all(&reader).unwrap();
-        assert_eq!(send(&library, &data, &reader, &ids, 0, &cancel, |_, _, _| {}).unwrap_err().code, "readerGone");
+        assert_eq!(send(&library, &data, &device, &ids, 0, &cancel, |_, _, _| {}).unwrap_err().code, "readerGone");
         let _ = fs::remove_dir_all(&tmp);
     }
 }

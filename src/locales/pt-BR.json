@@ -459,8 +459,7 @@
     "title": "E-reader",
     "needLibrary": "Para enviar livros a um e-reader, crie primeiro sua biblioteca do Librarian.",
     "none": "Nenhum e-reader encontrado.",
-    "howTo": "Conecte seu Kobo com o cabo USB dele e depois toque em “Conectar” na tela dele. Ele aparece aqui alguns segundos depois.",
-    "onlyKobo": "Por enquanto, só os e-readers Kobo são reconhecidos.",
+    "howTo": "Conecte seu e-reader com o cabo USB dele. Se ele pedir, aceite a conexão na tela dele (“Conectar” em um Kobo). Ele aparece aqui alguns segundos depois.",
     "searchAgain": "Buscar de novo",
     "free": "{{free}} livres de {{total}}",
     "onReaderCount_one": "{{n}} livro da sua biblioteca está nele.",
@@ -494,7 +493,15 @@
     "failed_one": "{{n}} livro não pôde ser enviado:",
     "failed_many": "{{n}} livros não puderam ser enviados:",
     "failed_other": "{{n}} livros não puderam ser enviados:",
-    "cancelled": "Parado. Os livros já enviados continuam no e-reader."
+    "cancelled": "Parado. Os livros já enviados continuam no e-reader.",
+    "kinds": "Reconhecidos: Kobo, Kindle, tolino, PocketBook e Vivlio, Nook, Sony, Bookeen, Onyx Boox. Qualquer outro e-reader que apareça como um disco USB também pode ser usado.",
+    "notADisk": "Os e-readers que não aparecem como um disco ainda não são compatíveis: os Kindle recentes, os e-readers Android, como os Boox atuais, e o Nook mais recente.",
+    "which": "Qual e-reader",
+    "family": "Marca deste e-reader",
+    "familyOther": "Outro e-reader ou um disco USB",
+    "unknownHint": "O Librarian não reconhece este disco. Informe de que marca ele é, para que os livros vão para a pasta certa, em um formato que ele abre.",
+    "chosenHint": "Você informou de que marca ele é. O Librarian se lembra disso para este e-reader.",
+    "booksFolder": "Os livros vão para a pasta “{{folder}}” do e-reader."
   },
   "book": {
     "back": "Voltar",
@@ -544,5 +551,10 @@
     "text": "Nada foi perdido: sua biblioteca não foi alterada, apenas a exibição parou. Se acontecer de novo, a linha abaixo indica o que deu errado.",
     "back": "Voltar à biblioteca",
     "reload": "Recarregar a janela"
+  },
+  "theme": {
+    "toLight": "Tema claro",
+    "toDark": "Tema escuro",
+    "system": "Seguir o sistema"
   }
 }

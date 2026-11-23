@@ -431,8 +431,7 @@
     "title": "E-reader",
     "needLibrary": "Maak eerst je Librarian-bibliotheek aan om boeken naar een e-reader te versturen.",
     "none": "Geen e-reader gevonden.",
-    "howTo": "Sluit je Kobo aan met zijn USB-kabel en tik daarna op zijn scherm op ‘Verbinden’. Een paar seconden later verschijnt hij hier.",
-    "onlyKobo": "Voorlopig worden alleen e-readers van Kobo herkend.",
+    "howTo": "Sluit je e-reader aan met zijn USB-kabel. Als hij erom vraagt, accepteer dan de verbinding op zijn scherm (‘Verbinden’ op een Kobo). Een paar seconden later verschijnt hij hier.",
     "searchAgain": "Opnieuw zoeken",
     "free": "{{free}} vrij van {{total}}",
     "onReaderCount_one": "{{n}} boek uit je bibliotheek staat erop.",
@@ -460,7 +459,15 @@
     "noFormatList_other": "{{n}} boeken hebben geen formaat dat deze e-reader kan openen:",
     "failed_one": "{{n}} boek kon niet worden verstuurd:",
     "failed_other": "{{n}} boeken konden niet worden verstuurd:",
-    "cancelled": "Gestopt. Boeken die al verstuurd zijn, blijven op de e-reader staan."
+    "cancelled": "Gestopt. Boeken die al verstuurd zijn, blijven op de e-reader staan.",
+    "kinds": "Herkend: Kobo, Kindle, tolino, PocketBook en Vivlio, Nook, Sony, Bookeen, Onyx Boox. Elke andere e-reader die als USB-schijf verschijnt, kan ook worden gebruikt.",
+    "notADisk": "E-readers die niet als schijf verschijnen, worden nog niet ondersteund: recente Kindles, Android-e-readers zoals de huidige Boox, de nieuwste Nook.",
+    "which": "Welke e-reader",
+    "family": "Merk van deze e-reader",
+    "familyOther": "Een andere e-reader, of een USB-schijf",
+    "unknownHint": "Librarian herkent deze schijf niet. Geef aan welk merk het is, zodat boeken in de juiste map komen, in een formaat dat hij kan openen.",
+    "chosenHint": "Je hebt aangegeven welk merk dit is. Librarian onthoudt het voor deze e-reader.",
+    "booksFolder": "Boeken komen in de map ‘{{folder}}’ van de e-reader."
   },
   "book": {
     "back": "Terug",
@@ -509,5 +516,10 @@
     "text": "Er is niets verloren: je bibliotheek is niet gewijzigd, alleen de weergave is gestopt. Als het opnieuw gebeurt, staat in de regel hieronder wat er misging.",
     "back": "Terug naar de bibliotheek",
     "reload": "Venster opnieuw laden"
+  },
+  "theme": {
+    "toLight": "Licht thema",
+    "toDark": "Donker thema",
+    "system": "Het systeem volgen"
   }
 }

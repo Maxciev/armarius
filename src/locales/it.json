@@ -459,8 +459,7 @@
     "title": "E-reader",
     "needLibrary": "Per inviare libri a un e-reader, crea prima la tua biblioteca Librarian.",
     "none": "Nessun e-reader trovato.",
-    "howTo": "Collega il tuo Kobo con il suo cavo USB, poi tocca «Connetti» sul suo schermo. Compare qui dopo qualche secondo.",
-    "onlyKobo": "Per ora sono riconosciuti solo gli e-reader Kobo.",
+    "howTo": "Collega il tuo e-reader con il suo cavo USB. Se lo chiede, accetta la connessione sul suo schermo («Connetti» su un Kobo). Compare qui dopo qualche secondo.",
     "searchAgain": "Cerca di nuovo",
     "free": "{{free}} liberi su {{total}}",
     "onReaderCount_one": "{{n}} libro della tua biblioteca è su questo e-reader.",
@@ -494,7 +493,15 @@
     "failed_one": "Non è stato possibile inviare {{n}} libro:",
     "failed_many": "Non è stato possibile inviare {{n}} libri:",
     "failed_other": "Non è stato possibile inviare {{n}} libri:",
-    "cancelled": "Interrotto. I libri già inviati restano sull’e-reader."
+    "cancelled": "Interrotto. I libri già inviati restano sull’e-reader.",
+    "kinds": "Riconosciuti: Kobo, Kindle, tolino, PocketBook e Vivlio, Nook, Sony, Bookeen, Onyx Boox. Si può usare anche qualsiasi altro e-reader che compare come un disco USB.",
+    "notADisk": "Gli e-reader che non compaiono come un disco non sono ancora gestiti: i Kindle recenti, gli e-reader Android come i Boox attuali, l’ultimo Nook.",
+    "which": "Quale e-reader",
+    "family": "Marca di questo e-reader",
+    "familyOther": "Un altro e-reader, o un disco USB",
+    "unknownHint": "Librarian non riconosce questo disco. Indica di che marca è, così i libri vanno nella cartella giusta, in un formato che sa aprire.",
+    "chosenHint": "Hai indicato di che marca è. Librarian se lo ricorda per questo e-reader.",
+    "booksFolder": "I libri vanno nella cartella «{{folder}}» dell’e-reader."
   },
   "book": {
     "back": "Indietro",
@@ -544,5 +551,10 @@
     "text": "Non è andato perso nulla: la tua biblioteca non è stata toccata, si è fermata solo la visualizzazione. Se succede di nuovo, la riga qui sotto indica che cosa non ha funzionato.",
     "back": "Torna alla biblioteca",
     "reload": "Ricarica la finestra"
+  },
+  "theme": {
+    "toLight": "Tema chiaro",
+    "toDark": "Tema scuro",
+    "system": "Segui il sistema"
   }
 }

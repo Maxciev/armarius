@@ -23,6 +23,7 @@ import { AddResult } from "./components/AddResult";
 import { ReaderPage } from "./components/ReaderPage";
 import { BookPage } from "./components/BookPage";
 import { ErrorBoundary } from "./components/ErrorBoundary";
+import { applyTheme, effectiveTheme, storedTheme, type Theme } from "./theme";
 
 const STARTED = performance.now();
 
@@ -52,6 +53,19 @@ function App() {
   const [adding, setAdding] = useState<{ done: number; total: number } | null>(null);
   const [added, setAdded] = useState<AddReport | null>(null);
   const [dropping, setDropping] = useState(false);
+  const [theme, setTheme] = useState<Theme>(storedTheme);
+  // the system changing its own theme (at nightfall, say) redraws the button's label
+  const [, redraw] = useState(0);
+  useEffect(() => {
+    const query = window.matchMedia("(prefers-color-scheme: dark)");
+    const changed = () => redraw((n) => n + 1);
+    query.addEventListener("change", changed);
+    return () => query.removeEventListener("change", changed);
+  }, []);
+  const chooseTheme = (next: Theme) => {
+    applyTheme(next);
+    setTheme(next);
+  };
 
   // Release watch: results arrive one series at a time while a check runs.
   useEffect(() => {
@@ -427,6 +441,16 @@ function App() {
               ))}
             </select>
           </label>
+          <div className="theme-switch">
+            <button type="button" className="secondary" onClick={() => chooseTheme(effectiveTheme(theme) === "dark" ? "light" : "dark")}>
+              {effectiveTheme(theme) === "dark" ? t("theme.toLight") : t("theme.toDark")}
+            </button>
+            {theme === "system" ? null : (
+              <button type="button" className="link small" onClick={() => chooseTheme("system")}>
+                {t("theme.system")}
+              </button>
+            )}
+          </div>
           {openMs !== null && lib ? <span className="foot-label">{t("foot.openedIn", { ms: openMs })}</span> : null}
         </div>
       </nav>

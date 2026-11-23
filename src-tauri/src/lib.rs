@@ -266,12 +266,12 @@ struct DeviceView {
 async fn devices(app: AppHandle) -> AppResult<Vec<DeviceView>> {
     let data = data_dir(&app)?;
     tauri::async_runtime::spawn_blocking(move || {
-        let found = device::detect();
+        let found = device::detect(&data);
         let ids = if found.is_empty() { Default::default() } else { folder::index::ids_by_uuid(&data).unwrap_or_default() };
         Ok(found
             .into_iter()
             .map(|d| {
-                let sent = device::on_device(Path::new(&d.root));
+                let sent = device::on_device(&d);
                 let mut on_device: Vec<i64> = sent.books.keys().filter_map(|uuid| ids.get(uuid).copied()).collect();
                 on_device.sort_unstable();
                 DeviceView { device: d, on_device }
@@ -294,10 +294,8 @@ async fn device_send(app: AppHandle, state: State<'_, SendState>, root: String, 
     let emitter = app.clone();
     let result = tauri::async_runtime::spawn_blocking(move || {
         // only a reader found by Librarian itself is written to, never a path given from outside
-        if !device::detect().iter().any(|d| d.root == root) {
-            return Err(AppError::new("readerGone", &root));
-        }
-        device::send(&library_folder(&data)?, &data, Path::new(&root), &books, now_secs(), &cancel, |done, total, title| {
+        let reader = device::at(&data, Path::new(&root))?;
+        device::send(&library_folder(&data)?, &data, &reader, &books, now_secs(), &cancel, |done, total, title| {
             let _ = emitter.emit("device-send", (done, total, title));
         })
     })
@@ -305,6 +303,18 @@ async fn device_send(app: AppHandle, state: State<'_, SendState>, root: String, 
     .map_err(join_error);
     running.store(false, Ordering::SeqCst);
     result?
+}
+
+/// The families of e-readers Librarian knows, for a disk it did not recognise.
+#[tauri::command]
+fn device_profiles() -> Vec<device::ProfileView> {
+    device::profiles()
+}
+
+/// Remembers which family of e-reader a disk is (an empty family forgets it).
+#[tauri::command]
+fn device_set_profile(app: AppHandle, key: String, profile: String) -> AppResult<()> {
+    device::set_profile(&data_dir(&app)?, &key, &profile)
 }
 
 #[tauri::command]
@@ -496,6 +506,8 @@ pub fn run() {
             book_undo,
             book_remove,
             devices,
+            device_profiles,
+            device_set_profile,
             device_send,
             cancel_device_send,
             get_settings,

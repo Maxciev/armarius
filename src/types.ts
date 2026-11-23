@@ -206,10 +206,28 @@ export interface BookEdit {
   rating: number | null;
 }
 
+/** A family of e-readers: what it opens. */
+export interface ReaderProfile {
+  id: string;
+  /** Empty for "another e-reader or a USB disk". */
+  name: string;
+  formats: string[];
+}
+
 /** An e-reader plugged in by USB. */
 export interface ReaderDevice {
   root: string;
+  /** What tells this disk from another: used to remember the brand the user gave it. */
+  key: string;
   name: string;
+  /** Its family (a `ReaderProfile` id); "generic" when it was not recognised. */
+  profile: string;
+  /** "auto": recognised from the disk. "chosen": the user said so. "none": not recognised. */
+  recognised: "auto" | "chosen" | "none";
+  /** Formats it opens, best first. */
+  formats: string[];
+  /** Where books go on it, relative to its root. */
+  booksFolder: string;
   firmware: string | null;
   freeBytes: number | null;
   totalBytes: number | null;

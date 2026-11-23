@@ -487,8 +487,7 @@
     "title": "Czytnik",
     "needLibrary": "Aby wysyłać książki na czytnik, najpierw utwórz swoją bibliotekę Librarian.",
     "none": "Nie znaleziono czytnika.",
-    "howTo": "Podłącz swój Kobo jego kablem USB, a potem dotknij „Połącz” na jego ekranie. Po kilku sekundach pojawi się tutaj.",
-    "onlyKobo": "Na razie rozpoznawane są tylko czytniki Kobo.",
+    "howTo": "Podłącz swój czytnik jego kablem USB. Jeśli o to zapyta, zaakceptuj połączenie na jego ekranie („Połącz” na Kobo). Po kilku sekundach pojawi się tutaj.",
     "searchAgain": "Szukaj ponownie",
     "free": "Wolne {{free}} z {{total}}",
     "onReaderCount_one": "Jest na nim {{n}} książka z Twojej biblioteki.",
@@ -528,7 +527,15 @@
     "failed_few": "Nie udało się wysłać {{n}} książek:",
     "failed_many": "Nie udało się wysłać {{n}} książek:",
     "failed_other": "Nie udało się wysłać {{n}} książki:",
-    "cancelled": "Zatrzymano. Wysłane już książki zostają na czytniku."
+    "cancelled": "Zatrzymano. Wysłane już książki zostają na czytniku.",
+    "kinds": "Rozpoznawane: Kobo, Kindle, tolino, PocketBook i Vivlio, Nook, Sony, Bookeen, Onyx Boox. Można też używać każdego innego czytnika, który pojawia się jako dysk USB.",
+    "notADisk": "Czytniki, które nie pojawiają się jako dysk, nie są jeszcze obsługiwane: nowsze Kindle, czytniki z systemem Android, takie jak obecne Boox, najnowszy Nook.",
+    "which": "Który czytnik",
+    "family": "Marka tego czytnika",
+    "familyOther": "Inny czytnik albo dysk USB",
+    "unknownHint": "Librarian nie rozpoznaje tego dysku. Wskaż jego markę, aby książki trafiały do właściwego folderu, w formacie, który to urządzenie otwiera.",
+    "chosenHint": "Marka została wskazana. Librarian pamięta ją dla tego czytnika.",
+    "booksFolder": "Książki trafiają do folderu „{{folder}}” na czytniku."
   },
   "book": {
     "back": "Wstecz",
@@ -579,5 +586,10 @@
     "text": "Nic nie przepadło: biblioteka pozostała nietknięta, zatrzymało się tylko wyświetlanie. Jeśli to się powtórzy, wiersz poniżej mówi, co poszło nie tak.",
     "back": "Wróć do biblioteki",
     "reload": "Wczytaj okno ponownie"
+  },
+  "theme": {
+    "toLight": "Jasny motyw",
+    "toDark": "Ciemny motyw",
+    "system": "Jak w systemie"
   }
 }
