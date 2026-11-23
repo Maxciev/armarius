@@ -39,9 +39,26 @@ export function installDevMock() {
     { id: "generic", name: "", formats: ["EPUB", "KEPUB", "PDF", "MOBI", "AZW3", "FB2", "CBZ", "CBR", "TXT"] },
   ];
   const bookEdits = new Map<number, { title: string; authors: string[] }>();
+  // the e-reader: what it "holds" (the books of a few authors), what was read on it
+  const readBooks = new Set<number>();
+  let readerGone = false;
+  const readerShelf = async () => {
+    const books = ((await readJson("/dev/library.json")) as { id: number; title: string; authors: string[]; series: string | null }[] | null) ?? [];
+    const held = books.filter((b) => b.id % 3 !== 0 || readerBooks.includes(b.id));
+    return held.map((b, n) => ({
+      path: `${b.authors[0]}/${b.title}.epub`,
+      title: n % 9 === 0 ? `${b.title} [${(n % 7) + 1}]` : b.title,
+      authors: b.authors,
+      book: b.id,
+      source: readerBooks.includes(b.id) ? "librarian" : "calibre",
+      read: n % 11 === 0 ? { status: "read", percent: 100, date: "2026-11-11T21:28:11Z" } : n % 29 === 0 ? { status: "reading", percent: 40, date: "2026-11-20T21:28:11Z" } : null,
+      outdated: n % 9 === 0 ? ["title"] : n % 40 === 0 ? ["cover"] : [],
+    }));
+  };
   const libraryView = async () => {
-    const books = await readJson("/dev/library.json");
-    if (!books || noLibrary) return null;
+    const raw = (await readJson("/dev/library.json")) as { id: number }[] | null;
+    if (!raw || noLibrary) return null;
+    const books = raw.map((b) => (readBooks.has(b.id) ? { ...b, read: "read" } : b));
     return {
       kind: libraryFolder ? "folder" : "calibre",
       calibreLibrary: "(test) demo library",
@@ -154,11 +171,32 @@ export function installDevMock() {
         case "book_set_cover":
         case "book_remove":
           return null;
+        case "device_shelf": {
+          await new Promise((done) => setTimeout(done, 900));
+          const books = await readerShelf();
+          const finished = books.filter((b) => b.read?.status === "read" && !readBooks.has(b.book)).map((b) => b.book);
+          for (const id of finished) readBooks.add(id);
+          return { books, markedRead: finished, latestFirmware: "4.38.23648", view: finished.length ? await libraryView() : null };
+        }
+        case "readers_known": {
+          const books = (await readerShelf()).map((b) => b.book);
+          return libraryFolder ? [{ key: "A1-KOBOeReader", name: "Kobo Libra 2", profile: "kobo", seenAt: "2026-11-23T20:47:04Z", books }, { key: "C3-Kindle", name: "Kindle", profile: "kindle", seenAt: "2026-08-02T10:00:00Z", books: books.filter((_, n) => n % 5 === 0) }] : [];
+        }
+        case "reader_forget":
+          return null;
+        case "device_eject":
+          await new Promise((done) => setTimeout(done, 700));
+          readerGone = true;
+          return null;
+        case "book_set_read":
+          if (args?.read) readBooks.add(Number(args?.id));
+          else readBooks.delete(Number(args?.id));
+          return null;
         case "devices":
-          return new URLSearchParams(location.search).has("noreader")
+          return readerGone || new URLSearchParams(location.search).has("noreader")
             ? []
             : [
-                { root: "E:\\", key: "A1-KOBOeReader", name: "Kobo Libra 2", profile: "kobo", recognised: "auto", formats: ["KEPUB", "EPUB", "PDF", "CBZ", "CBR", "MOBI", "TXT", "RTF"], booksFolder: "", firmware: "4.38.21908", freeBytes: 24.6e9, totalBytes: 28.6e9, onDevice: readerBooks },
+                { root: "E:\\", key: "A1-KOBOeReader", name: "Kobo Libra 2", profile: "kobo", recognised: "auto", formats: ["KEPUB", "EPUB", "PDF", "CBZ", "CBR", "MOBI", "TXT", "RTF"], booksFolder: "", firmware: "4.31.19086", freeBytes: 24.6e9, totalBytes: 28.6e9, onDevice: readerBooks },
                 {
                   root: "F:\\",
                   key: "B2-MY READER",

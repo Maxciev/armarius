@@ -16,6 +16,9 @@
 //! as today's Boox, the latest Nook: they speak MTP), and the old Sony readers that need their own
 //! catalogue file updated.
 
+pub mod eject;
+pub mod shelf;
+
 use crate::bookfile::{self, embed};
 use crate::error::{AppError, AppResult};
 use crate::folder::card::{tmp_path, write_json, Card, COVER_FILE};
@@ -337,6 +340,12 @@ fn kobo_details(root: &Path) -> (Option<String>, Option<String>) {
     (model, fields.get(2).map(|f| f.trim().to_string()).filter(|f| !f.is_empty()))
 }
 
+/// A Kindle's software version, from `system/version.txt` ("Kindle 5.16.2.1.1 (4144250047)").
+fn kindle_firmware(root: &Path) -> Option<String> {
+    let text = fs::read_to_string(root.join("system").join("version.txt")).ok()?;
+    text.split_whitespace().find(|word| word.contains('.') && word.chars().all(|c| c.is_ascii_digit() || c == '.')).map(str::to_string)
+}
+
 /// The reader on this disk, if the disk can be one. `chosen` is the family the user gave it.
 fn inspect(disk: &Mounted, chosen: Option<&str>) -> Option<Device> {
     let root = &disk.root;
@@ -352,7 +361,11 @@ fn inspect(disk: &Mounted, chosen: Option<&str>) -> Option<Device> {
         (None, None, _) if disk.removable => (profile(GENERIC).expect("generic profile"), "none"),
         _ => return None,
     };
-    let (model, firmware) = if found.id == "kobo" { kobo_details(root) } else { (None, None) };
+    let (model, firmware) = match found.id {
+        "kobo" => kobo_details(root),
+        "kindle" => (None, kindle_firmware(root)),
+        _ => (None, None),
+    };
     let name = match (found.id, model) {
         (_, Some(model)) => model,
         (GENERIC, None) => disk.label.clone(),
@@ -440,7 +453,8 @@ pub struct SendReport {
 }
 
 /// Sends one book. Returns the bytes written.
-fn send_book(library: &Path, device: &Device, folder: &str, card: &Card, manifest: &mut Manifest, now: i64, cancel: &AtomicBool) -> Result<u64, AppError> {
+#[allow(clippy::too_many_arguments)]
+fn send_book(library: &Path, device: &Device, folder: &str, card: &Card, manifest: &mut Manifest, elsewhere: Option<&String>, now: i64, cancel: &AtomicBool) -> Result<u64, AppError> {
     let root = Path::new(&device.root);
     let dir = library.join(folder);
     let file = device
@@ -454,7 +468,14 @@ fn send_book(library: &Path, device: &Device, folder: &str, card: &Card, manifes
         return Err(AppError::new("readerFull", &card.title));
     }
     let name = format!("{}.{extension}", names::file_stem(&card.authors, &card.title));
-    let relative = join(&[&device.books_folder, FOLDER, &names::author_dir(&card.authors), &name]);
+    // A copy another program put on the reader is replaced where it is (the reader keeps one
+    // book, and its place in it), when it is the same kind of file; otherwise the book goes to
+    // Librarian's own folder.
+    let in_place = elsewhere.filter(|path| !manifest.books.contains_key(&card.id) && path.rsplit_once('.').is_some_and(|(_, e)| e.eq_ignore_ascii_case(&extension)) && root.join(path.as_str()).is_file());
+    let relative = match in_place {
+        Some(path) => path.clone(),
+        None => join(&[&device.books_folder, FOLDER, &names::author_dir(&card.authors), &name]),
+    };
     let target = root.join(&relative);
     fs::create_dir_all(target.parent().expect("author folder")).map_err(|e| AppError::new("readerWrite", e))?;
 
@@ -484,7 +505,10 @@ fn send_book(library: &Path, device: &Device, folder: &str, card: &Card, manifes
         }
     }
     manifest.books.insert(card.id.clone(), Sent { path: relative, title: card.title.clone(), sent_at: crate::folder::card::iso(now) });
-    write_json(&manifest_path(device), manifest).map_err(|e| AppError::new("readerWrite", e.detail))?;
+    // (a book replaced where calibre had put it may be the first thing Librarian writes here)
+    let list = manifest_path(device);
+    fs::create_dir_all(list.parent().expect("Librarian's folder")).map_err(|e| AppError::new("readerWrite", e))?;
+    write_json(&list, manifest).map_err(|e| AppError::new("readerWrite", e.detail))?;
     Ok(bytes)
 }
 
@@ -498,6 +522,7 @@ where
         return Err(AppError::new("readerGone", root.display()));
     }
     let mut manifest = on_device(device);
+    let elsewhere = shelf::calibre_paths(root);
     let mut report = SendReport::default();
     for (n, id) in books.iter().enumerate() {
         if cancel.load(Ordering::Relaxed) {
@@ -513,7 +538,7 @@ where
             }
         };
         progress(n, books.len(), &card.title);
-        match send_book(library, device, &location.folder, &card, &mut manifest, now, cancel) {
+        match send_book(library, device, &location.folder, &card, &mut manifest, elsewhere.get(&card.id), now, cancel) {
             Ok(bytes) => {
                 report.sent.push(*id);
                 report.bytes += bytes;
@@ -591,6 +616,93 @@ mod tests {
         // …unless it really has a reader's folders (a reader seen as a fixed disk)
         assert_eq!(inspect(&disk(&kobo, "", false), None).unwrap().profile, "kobo");
         assert_eq!(profiles().len(), PROFILES.len());
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn reads_a_reader_that_calibre_filled() {
+        let tmp = std::env::temp_dir().join(format!("librarian-shelf-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let (library, data, inbox, reader) = (tmp.join("library"), tmp.join("data"), tmp.join("inbox"), tmp.join("KOBOeReader"));
+        fs::create_dir_all(&inbox).unwrap();
+        fs::create_dir_all(reader.join(".kobo")).unwrap();
+        fs::write(reader.join(".kobo/version"), "N418,4.1.15,4.31.19086,4.1.15,4.1.15,00000000-0000-0000-0000-000000000388\n").unwrap();
+        let device = inspect(&disk(&reader, "KOBOeReader", true), None).unwrap();
+        assert_eq!((device.name.as_str(), device.firmware.as_deref()), ("Kobo Libra 2", Some("4.31.19086")));
+
+        folder::open(&data, &library, 0).unwrap();
+        write_epub(&inbox.join("Mort.epub"), MORT_OPF, Some(("images/the cover.png", &png(80, 120))));
+        fs::write(inbox.join("Sourcery - Terry Pratchett.epub"), b"another book").unwrap();
+        let view = add::add(&library, &data, std::slice::from_ref(&inbox), 0, |_, _| {}).unwrap().view.unwrap();
+        let mort = view.books.iter().find(|b| b.title == "Mort").unwrap().clone();
+        let sourcery = view.books.iter().find(|b| b.title == "Sourcery").unwrap().clone();
+
+        // what calibre left: its list, the files where it put them, and the Kobo's own database
+        let on_reader = "Pratchett, Terry/Mort [4] - Terry Pratchett.epub";
+        fs::create_dir_all(reader.join("Pratchett, Terry")).unwrap();
+        fs::write(reader.join(on_reader), b"the copy calibre sent").unwrap();
+        fs::write(reader.join("Pratchett, Terry/Eric - Terry Pratchett.epub"), b"a book the library does not have").unwrap();
+        let list = serde_json::json!([
+            { "lpath": on_reader, "uuid": mort.uuid, "title": "Mort [4]", "authors": ["Terry Pratchett"], "series": "Discworld", "series_index": 4.0 },
+            { "lpath": "Pratchett, Terry/Eric - Terry Pratchett.epub", "uuid": "not-in-the-library", "title": "Eric", "authors": ["Terry Pratchett"], "series": null, "series_index": null },
+            { "lpath": "Pratchett, Terry/Gone - Terry Pratchett.epub", "uuid": sourcery.uuid, "title": "Removed from the reader since", "authors": ["Terry Pratchett"] },
+        ]);
+        fs::write(reader.join("metadata.calibre"), serde_json::to_vec(&list).unwrap()).unwrap();
+        let kobo = rusqlite::Connection::open(reader.join(".kobo/KoboReader.sqlite")).unwrap();
+        kobo.execute_batch(&format!(
+            "CREATE TABLE content (ContentID TEXT, ContentType INTEGER, Title TEXT, Attribution TEXT, ReadStatus INTEGER, ___PercentRead INTEGER, DateLastRead TEXT, Series TEXT, SeriesNumber TEXT);
+             INSERT INTO content VALUES ('file:///mnt/onboard/{on_reader}', 6, 'Mort [4]', 'Terry Pratchett', 2, 100, '2026-11-11T21:28:11Z', 'Discworld', '4');
+             INSERT INTO content VALUES ('file:///mnt/onboard/Pratchett, Terry/Eric - Terry Pratchett.epub', 6, 'Eric', 'Terry Pratchett', 1, 12, '2026-11-12T08:00:00Z', NULL, NULL);
+             INSERT INTO content VALUES ('a-book-bought-in-the-store', 6, 'Store book', 'Somebody', 2, 100, NULL, NULL, NULL);"
+        ))
+        .unwrap();
+        drop(kobo);
+        let before = fs::read(reader.join(".kobo/KoboReader.sqlite")).unwrap();
+
+        let books = shelf::shelf(&library, &data, &device).unwrap();
+        assert_eq!(books.len(), 2, "{books:?}");
+        let eric = books.iter().find(|b| b.title == "Eric").unwrap();
+        assert_eq!((eric.book, eric.source, eric.read.as_ref().map(|r| (r.status, r.percent))), (None, "calibre", Some(("reading", Some(12)))));
+        // calibre's book is the library's "Mort": read on the reader, and named as it no longer is
+        let found = books.iter().find(|b| b.book == Some(mort.id)).unwrap();
+        assert_eq!((found.source, found.path.as_str(), &found.outdated), ("calibre", on_reader, &vec!["title"]));
+        assert_eq!(found.read.as_ref().map(|r| r.status), Some("read"));
+        // reading the reader wrote nothing on it
+        assert_eq!(fs::read(reader.join(".kobo/KoboReader.sqlite")).unwrap(), before);
+
+        // what was read comes back to the library, once
+        assert_eq!(shelf::sync_reading(&library, &data, &device, &books, 1_795_429_800).unwrap(), vec![mort.id]);
+        let card = Card::read(&library.join(&mort.path)).unwrap();
+        let reading = card.reading.unwrap();
+        assert_eq!((reading.status.as_str(), reading.source.as_deref(), reading.date.as_deref()), ("read", Some("Kobo Libra 2"), Some("2026-11-11T21:28:11Z")));
+        assert_eq!(index::load(&data).unwrap().iter().find(|b| b.id == mort.id).unwrap().read.as_deref(), Some("read"));
+        assert!(shelf::sync_reading(&library, &data, &device, &books, 1_795_429_900).unwrap().is_empty());
+
+        // the library remembers what the reader holds, for when it is not plugged in
+        shelf::remember(&library, &data, &device, &books, 1_795_429_800).unwrap();
+        let known = shelf::known(&library, &data);
+        assert_eq!((known.len(), known[0].name.as_str(), &known[0].books), (1, "Kobo Libra 2", &vec![mort.id]));
+        // a folder of the library that is not an author: the books are still found as before
+        assert_eq!(index::book_folders(&library).unwrap().len(), 2);
+
+        // refreshing the book replaces calibre's copy where it is: one book on the reader, not two
+        let report = send(&library, &data, &device, &[mort.id, sourcery.id], 1_795_430_000, &AtomicBool::new(false), |_, _, _| {}).unwrap();
+        assert_eq!(report.sent.len(), 2, "{:?} {:?}", report.failed, report.no_format);
+        assert_ne!(fs::read(reader.join(on_reader)).unwrap(), b"the copy calibre sent");
+        assert!(!reader.join("Librarian/Terry Pratchett/Mort - Terry Pratchett.epub").exists());
+        // a book calibre's list names but that is no longer there goes to Librarian's own folder
+        assert!(reader.join("Librarian/Terry Pratchett/Sourcery - Terry Pratchett.epub").is_file());
+        shelf::remember_sent(&library, &data, &device, &report.sent, 1_795_430_000).unwrap();
+        let mut held = shelf::known(&library, &data)[0].books.clone();
+        held.sort_unstable();
+        let mut both = vec![mort.id, sourcery.id];
+        both.sort_unstable();
+        assert_eq!(held, both);
+        let again = shelf::shelf(&library, &data, &device).unwrap();
+        assert_eq!(again.iter().filter(|b| b.book.is_some()).map(|b| b.source).collect::<Vec<_>>(), vec!["librarian", "librarian"]);
+
+        shelf::forget(&library, &device.key).unwrap();
+        assert!(shelf::known(&library, &data).is_empty());
         let _ = fs::remove_dir_all(&tmp);
     }
 

@@ -42,6 +42,9 @@ pub struct Book {
     /// Book folder, relative to the library (`Author/Title (id)`).
     pub path: String,
     pub uuid: Option<String>,
+    /// "reading" or "read"; absent for a book not begun.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub read: Option<String>,
 }
 
 pub fn open_read_only(db: &Path) -> AppResult<Connection> {
@@ -195,6 +198,7 @@ pub fn read_books(db: &Path) -> AppResult<Vec<Book>> {
             has_comments: with_comments.contains(&id),
             path,
             uuid,
+            read: None,
         });
     }
     Ok(books)

@@ -1,0 +1,478 @@
+//! What a reader holds, whoever put it there, and what the library remembers of it.
+//!
+//! Three lists are read on the reader, none is written:
+//! - Librarian's own (`Librarian/librarian.json`): the books it sent;
+//! - calibre's (`metadata.calibre` at the reader's root): the books calibre sent, each with the
+//!   identity (uuid) it has in the library, which a library taken over from calibre keeps;
+//! - on a Kobo, the reader's own database (`.kobo/KoboReader.sqlite`, read from a copy): every
+//!   book put on it by hand or by a program, with its title as the reader shows it, and whether it
+//!   was read.
+//!
+//! A book of the reader is tied to a book of the library by that identity, else by its title and
+//! author. For a book tied that way, Librarian says what the library has changed since the copy
+//! was made (title, author, series, cover), so that it can be sent again in its place.
+//!
+//! The library remembers what each reader held the last time it was seen
+//! (`.librarian/readers/<reader>.json` in the library folder, one file per reader, so that every
+//! computer sharing the library knows it): which books are on which reader can then be shown
+//! without the reader.
+
+use super::{on_device, Device};
+use crate::calibre::Book;
+use crate::error::{AppError, AppResult};
+use crate::folder::card::{self, write_json, Card, Reading};
+use crate::folder::index;
+use crate::titles;
+use rayon::prelude::*;
+use serde::{Deserialize, Serialize};
+use std::collections::{BTreeMap, HashMap};
+use std::fs;
+use std::path::{Path, PathBuf};
+
+const READERS_DIR: &str = ".librarian/readers";
+const KOBO_PREFIX: &str = "file:///mnt/onboard/";
+
+/// What the reader says about the reading of a book.
+#[derive(Serialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ReadState {
+    /// "reading" or "read".
+    pub status: &'static str,
+    /// Part read, 0 to 100.
+    pub percent: Option<u8>,
+    /// When it was last opened (ISO).
+    pub date: Option<String>,
+}
+
+/// One book found on a reader.
+#[derive(Serialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ReaderBook {
+    /// Path of the file on the reader, relative to its root, with `/`.
+    pub path: String,
+    pub title: String,
+    pub authors: Vec<String>,
+    /// The book of the library it is (index id), when Librarian recognises it.
+    pub book: Option<i64>,
+    /// Who put it there: "librarian", "calibre" or "other".
+    pub source: &'static str,
+    pub read: Option<ReadState>,
+    /// What the library changed since this copy was made: "title", "authors", "series", "cover".
+    pub outdated: Vec<&'static str>,
+}
+
+// ---------------------------------------------------------------- calibre's list
+
+struct CalibreEntry {
+    path: String,
+    uuid: String,
+    title: String,
+    authors: Vec<String>,
+    series: Option<(String, Option<f64>)>,
+}
+
+fn text(value: &serde_json::Value, key: &str) -> String {
+    value[key].as_str().unwrap_or("").trim().to_string()
+}
+
+/// The books calibre says it put on this reader (`metadata.calibre`).
+fn calibre_list(root: &Path) -> Vec<CalibreEntry> {
+    let Ok(bytes) = fs::read(root.join("metadata.calibre")) else { return Vec::new() };
+    let Ok(serde_json::Value::Array(entries)) = serde_json::from_slice::<serde_json::Value>(&bytes) else { return Vec::new() };
+    entries
+        .iter()
+        .filter_map(|e| {
+            let path = text(e, "lpath").replace('\\', "/");
+            (!path.is_empty()).then(|| CalibreEntry {
+                path,
+                uuid: text(e, "uuid"),
+                title: text(e, "title"),
+                authors: e["authors"].as_array().map(|a| a.iter().filter_map(|x| x.as_str()).map(str::to_string).collect()).unwrap_or_default(),
+                series: Some(text(e, "series")).filter(|s| !s.is_empty()).map(|s| (s, e["series_index"].as_f64())),
+            })
+        })
+        .collect()
+}
+
+/// Where calibre put each book of the library on this reader: identity → path.
+pub(super) fn calibre_paths(root: &Path) -> HashMap<String, String> {
+    calibre_list(root).into_iter().filter(|e| !e.uuid.is_empty()).map(|e| (e.uuid, e.path)).collect()
+}
+
+// ---------------------------------------------------------------- the Kobo's own database
+
+struct KoboRow {
+    path: String,
+    title: String,
+    author: String,
+    series: Option<(String, Option<f64>)>,
+    read: Option<ReadState>,
+}
+
+/// The books a Kobo holds besides those bought in its store, as its own database lists them.
+/// The database is read from a copy: the reader's file is never opened by a database engine.
+fn kobo_rows(root: &Path) -> Vec<KoboRow> {
+    let source = root.join(".kobo").join("KoboReader.sqlite");
+    if !source.is_file() {
+        return Vec::new();
+    }
+    let copy = std::env::temp_dir().join(format!("librarian-kobo-{}-{}.sqlite", std::process::id(), uuid::Uuid::new_v4()));
+    let rows = fs::copy(&source, &copy).ok().and_then(|_| read_kobo(&copy).ok()).unwrap_or_default();
+    for leftover in [copy.clone(), PathBuf::from(format!("{}-wal", copy.display())), PathBuf::from(format!("{}-shm", copy.display()))] {
+        let _ = fs::remove_file(leftover);
+    }
+    rows
+}
+
+fn read_kobo(db: &Path) -> Result<Vec<KoboRow>, rusqlite::Error> {
+    let conn = crate::calibre::open_read_only(db).map_err(|_| rusqlite::Error::InvalidQuery)?;
+    // older readers have no series columns
+    let columns: Vec<String> = conn.prepare("PRAGMA table_info(content)")?.query_map([], |r| r.get::<_, String>(1))?.flatten().collect();
+    let series = if columns.iter().any(|c| c == "Series") && columns.iter().any(|c| c == "SeriesNumber") { "Series, SeriesNumber" } else { "NULL, NULL" };
+    let sql = format!("SELECT ContentID, Title, Attribution, ReadStatus, ___PercentRead, DateLastRead, {series} FROM content WHERE ContentType = 6 AND ContentID LIKE '{KOBO_PREFIX}%'");
+    let mut stmt = conn.prepare(&sql)?;
+    let rows = stmt.query_map([], |r| {
+        let id: String = r.get(0)?;
+        let status: i64 = r.get::<_, Option<i64>>(3)?.unwrap_or(0);
+        let percent = r.get::<_, Option<i64>>(4)?.map(|p| p.clamp(0, 100) as u8);
+        let date: Option<String> = r.get::<_, Option<String>>(5)?.filter(|d| !d.is_empty());
+        let series_name: Option<String> = r.get::<_, Option<String>>(6)?.filter(|s| !s.trim().is_empty());
+        // the number is kept as text ("2", "2.5")
+        let series_number = r.get::<_, Option<String>>(7).ok().flatten().and_then(|n| n.trim().parse::<f64>().ok());
+        Ok(KoboRow {
+            path: id[KOBO_PREFIX.len()..].to_string(),
+            title: r.get::<_, Option<String>>(1)?.unwrap_or_default().trim().to_string(),
+            author: r.get::<_, Option<String>>(2)?.unwrap_or_default().trim().to_string(),
+            series: series_name.map(|name| (name.trim().to_string(), series_number)),
+            read: match status {
+                1 => Some(ReadState { status: "reading", percent, date }),
+                2 => Some(ReadState { status: "read", percent, date }),
+                _ => None,
+            },
+        })
+    })?;
+    Ok(rows.flatten().collect())
+}
+
+// ---------------------------------------------------------------- tying to the library
+
+/// Title and author as one key, for books that carry no identity.
+fn key(title: &str, author: &str) -> String {
+    format!("{}|{}", titles::norm(&titles::strip_bracket_number(title)), titles::norm(author))
+}
+
+struct Library {
+    books: HashMap<i64, Book>,
+    by_uuid: HashMap<String, i64>,
+    /// Title and author → the book, when only one book answers to them.
+    by_name: HashMap<String, Option<i64>>,
+}
+
+impl Library {
+    fn load(data: &Path) -> AppResult<Library> {
+        let books = index::load(data)?;
+        let mut by_uuid = HashMap::new();
+        let mut by_name: HashMap<String, Option<i64>> = HashMap::new();
+        for book in &books {
+            if let Some(uuid) = &book.uuid {
+                by_uuid.insert(uuid.clone(), book.id);
+            }
+            for author in &book.authors {
+                by_name.entry(key(&book.title, author)).and_modify(|seen| *seen = None).or_insert(Some(book.id));
+            }
+        }
+        Ok(Library { books: books.into_iter().map(|b| (b.id, b)).collect(), by_uuid, by_name })
+    }
+
+    fn named(&self, title: &str, authors: &[String]) -> Option<i64> {
+        authors.iter().find_map(|author| self.by_name.get(&key(title, author)).copied().flatten())
+    }
+}
+
+/// "A, B & C" as the reader writes several authors → the names.
+fn split_authors(text: &str) -> Vec<String> {
+    text.split([',', '&', ';']).map(|a| a.trim().to_string()).filter(|a| !a.is_empty()).collect()
+}
+
+/// What the reader's copy says that the library no longer says.
+fn differences(book: &Book, title: &str, authors: &[String], series: &Option<(String, Option<f64>)>) -> Vec<&'static str> {
+    let mut out = Vec::new();
+    if !title.is_empty() && title.trim() != book.title.trim() {
+        out.push("title");
+    }
+    // the reader may name only the first of several authors: another person altogether is a change
+    if let Some(first) = authors.first()
+        && !book.authors.iter().any(|a| titles::norm(a) == titles::norm(first))
+    {
+        out.push("authors");
+    }
+    if let (Some((name, number)), Some(mine)) = (series, &book.series) {
+        let same_number = number.is_none_or(|n| (n - book.series_index).abs() < 0.001);
+        if titles::norm(name) != titles::norm(mine) || !same_number {
+            out.push("series");
+        }
+    }
+    out
+}
+
+fn modified_iso(path: &Path) -> Option<String> {
+    let secs = fs::metadata(path).ok()?.modified().ok()?.duration_since(std::time::UNIX_EPOCH).ok()?.as_secs();
+    Some(card::iso(secs as i64))
+}
+
+/// Everything the reader holds that Librarian can read about, tied to the library where it can be.
+pub fn shelf(library: &Path, data: &Path, device: &Device) -> AppResult<Vec<ReaderBook>> {
+    let root = Path::new(&device.root);
+    if !root.is_dir() {
+        return Err(AppError::new("readerGone", root.display()));
+    }
+    let known = Library::load(data)?;
+    let mut found: BTreeMap<String, ReaderBook> = BTreeMap::new();
+    let at = |path: &str| path.to_lowercase();
+
+    // Librarian's own
+    for (uuid, sent) in on_device(device).books {
+        let book = known.by_uuid.get(&uuid).copied();
+        let authors = book.and_then(|id| known.books.get(&id)).map(|b| b.authors.clone()).unwrap_or_default();
+        found.insert(at(&sent.path), ReaderBook { path: sent.path, title: sent.title, authors, book, source: "librarian", read: None, outdated: Vec::new() });
+    }
+    // calibre's
+    for entry in calibre_list(root) {
+        if found.contains_key(&at(&entry.path)) || !root.join(&entry.path).is_file() {
+            continue;
+        }
+        let book = known.by_uuid.get(&entry.uuid).copied().or_else(|| known.named(&entry.title, &entry.authors));
+        let outdated = book.and_then(|id| known.books.get(&id)).map(|b| differences(b, &entry.title, &entry.authors, &entry.series)).unwrap_or_default();
+        found.insert(at(&entry.path), ReaderBook { path: entry.path, title: entry.title, authors: entry.authors, book, source: "calibre", read: None, outdated });
+    }
+    // the reader's own word: what it shows, and what was read
+    if device.profile == "kobo" {
+        for row in kobo_rows(root) {
+            let authors = split_authors(&row.author);
+            match found.get_mut(&at(&row.path)) {
+                Some(seen) => {
+                    if let Some(book) = seen.book.and_then(|id| known.books.get(&id)) {
+                        // what the reader shows is the reference, more than what a list says was sent
+                        seen.outdated = differences(book, &row.title, &authors, &row.series);
+                    }
+                    seen.read = row.read;
+                }
+                None => {
+                    let book = known.named(&row.title, &authors);
+                    let outdated = book.and_then(|id| known.books.get(&id)).map(|b| differences(b, &row.title, &authors, &row.series)).unwrap_or_default();
+                    found.insert(at(&row.path), ReaderBook { path: row.path, title: row.title, authors, book, source: "other", read: row.read, outdated });
+                }
+            }
+        }
+    }
+
+    // a cover changed in the library after the copy was made
+    let mut books: Vec<ReaderBook> = found.into_values().collect();
+    books.par_iter_mut().for_each(|entry| {
+        let Some(book) = entry.book.and_then(|id| known.books.get(&id)) else { return };
+        let Ok(card) = Card::read(&library.join(&book.path)) else { return };
+        if let (Some(changed), Some(copied)) = (card.changed.get("cover"), modified_iso(&root.join(&entry.path)))
+            && *changed > copied
+        {
+            entry.outdated.push("cover");
+        }
+    });
+    books.sort_by(|a, b| a.authors.first().cmp(&b.authors.first()).then(a.title.cmp(&b.title)));
+    Ok(books)
+}
+
+// ---------------------------------------------------------------- reading comes back
+
+/// Writes into the library what the reader says was read: a book finished on the reader is
+/// marked read, a book begun is marked as being read. Nothing is ever unmarked from here.
+/// Returns the books newly marked read.
+pub fn sync_reading(library: &Path, data: &Path, device: &Device, books: &[ReaderBook], now: i64) -> AppResult<Vec<i64>> {
+    let mut marked = Vec::new();
+    for entry in books {
+        let (Some(id), Some(read)) = (entry.book, &entry.read) else { continue };
+        let Some(location) = index::by_id(data, id)? else { continue };
+        let dir = library.join(&location.folder);
+        let Ok(mut card) = Card::read(&dir) else { continue };
+        let already = card.reading.as_ref().map(|r| r.status.as_str()).unwrap_or("");
+        // read stays read; a book being read only moves forward
+        let news = match (already, read.status) {
+            ("read", _) => false,
+            (_, "read") => true,
+            ("reading", _) => card.reading.as_ref().and_then(|r| r.percent) != read.percent,
+            _ => true,
+        };
+        if !news {
+            continue;
+        }
+        card.reading = Some(Reading { status: read.status.to_string(), percent: read.percent, date: read.date.clone(), source: Some(device.name.clone()) });
+        card.changed.insert("reading".into(), card::iso(now));
+        if card.write(&dir).is_ok() {
+            index::refresh(library, data, id, &location.folder)?;
+            if read.status == "read" {
+                marked.push(id);
+            }
+        }
+    }
+    Ok(marked)
+}
+
+// ---------------------------------------------------------------- what the library remembers
+
+/// A reader as the library remembers it.
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Remembered {
+    pub key: String,
+    pub name: String,
+    pub profile: String,
+    pub firmware: Option<String>,
+    /// When it was last plugged in (ISO).
+    pub seen_at: String,
+    /// The books of the library it held then (their identity).
+    pub books: Vec<String>,
+}
+
+fn remembered_path(library: &Path, key: &str) -> PathBuf {
+    let safe: String = key.chars().map(|c| if c.is_alphanumeric() || c == '-' { c } else { '_' }).collect();
+    library.join(READERS_DIR).join(format!("{safe}.json"))
+}
+
+/// Notes in the library what the reader holds now.
+pub fn remember(library: &Path, data: &Path, device: &Device, books: &[ReaderBook], now: i64) -> AppResult<()> {
+    let uuid_of: HashMap<i64, String> = index::ids_by_uuid(data)?.into_iter().map(|(uuid, id)| (id, uuid)).collect();
+    let mut held: Vec<String> = books.iter().filter_map(|b| b.book.and_then(|id| uuid_of.get(&id).cloned())).collect();
+    held.sort();
+    held.dedup();
+    let path = remembered_path(library, &device.key);
+    fs::create_dir_all(path.parent().expect("readers folder"))?;
+    write_json(&path, &Remembered { key: device.key.clone(), name: device.name.clone(), profile: device.profile.clone(), firmware: device.firmware.clone(), seen_at: card::iso(now), books: held })
+}
+
+/// Adds books just sent to what the library remembers of this reader.
+pub fn remember_sent(library: &Path, data: &Path, device: &Device, sent: &[i64], now: i64) -> AppResult<()> {
+    let path = remembered_path(library, &device.key);
+    let mut known: Remembered = fs::read(&path).ok().and_then(|bytes| serde_json::from_slice(&bytes).ok()).unwrap_or_default();
+    let uuid_of: HashMap<i64, String> = index::ids_by_uuid(data)?.into_iter().map(|(uuid, id)| (id, uuid)).collect();
+    known.books.extend(sent.iter().filter_map(|id| uuid_of.get(id).cloned()));
+    known.books.sort();
+    known.books.dedup();
+    known.key = device.key.clone();
+    known.name = device.name.clone();
+    known.profile = device.profile.clone();
+    known.firmware = device.firmware.clone();
+    known.seen_at = card::iso(now);
+    fs::create_dir_all(path.parent().expect("readers folder"))?;
+    write_json(&path, &known)
+}
+
+/// A reader the library knows, with the books it held when last seen (index ids).
+#[derive(Serialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct KnownReader {
+    pub key: String,
+    pub name: String,
+    pub profile: String,
+    pub seen_at: String,
+    pub books: Vec<i64>,
+}
+
+/// Every reader this library was ever sent to or seen with, by name.
+pub fn known(library: &Path, data: &Path) -> Vec<KnownReader> {
+    let ids = index::ids_by_uuid(data).unwrap_or_default();
+    let mut out: Vec<KnownReader> = fs::read_dir(library.join(READERS_DIR))
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter_map(|entry| serde_json::from_slice::<Remembered>(&fs::read(entry.path()).ok()?).ok())
+        .filter(|r| !r.key.is_empty())
+        .map(|r| {
+            let mut books: Vec<i64> = r.books.iter().filter_map(|uuid| ids.get(uuid).copied()).collect();
+            books.sort_unstable();
+            KnownReader { key: r.key, name: r.name, profile: r.profile, seen_at: r.seen_at, books }
+        })
+        .collect();
+    out.sort_by(|a, b| a.name.cmp(&b.name).then(a.key.cmp(&b.key)));
+    out
+}
+
+/// Makes the library forget a reader (one that was sold, say).
+pub fn forget(library: &Path, key: &str) -> AppResult<()> {
+    match fs::remove_file(remembered_path(library, key)) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.into()),
+        _ => Ok(()),
+    }
+}
+
+// ---------------------------------------------------------------- is the reader's software current
+
+/// The latest software Kobo publishes for this reader, when Kobo's update service says so.
+/// The reader's serial number is not sent: only its model, its reseller and its current version.
+pub fn latest_kobo_firmware(root: &Path) -> Option<String> {
+    let version = fs::read_to_string(root.join(".kobo").join("version")).ok()?;
+    let fields: Vec<&str> = version.trim().split(',').collect();
+    let (model, current) = (fields.last()?.trim(), fields.get(2)?.trim());
+    let affiliate = fs::read_to_string(root.join(".kobo").join("affiliate.conf")).ok().and_then(|conf| conf.lines().find_map(|line| line.trim().strip_prefix("affiliate=").map(|a| a.trim().to_string()))).filter(|a| !a.is_empty()).unwrap_or_else(|| "kobo".into());
+    let safe = |text: &str| !text.is_empty() && text.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '.');
+    if !safe(model) || !safe(current) || !safe(&affiliate) {
+        return None;
+    }
+    let url = format!("https://api.kobobooks.com/1.0/UpgradeCheck/Device/{model}/{affiliate}/{current}/N0");
+    let agent: ureq::Agent = ureq::Agent::config_builder().timeout_global(Some(std::time::Duration::from_secs(8))).build().into();
+    let answer: serde_json::Value = agent.get(&url).header("User-Agent", crate::releases::http::USER_AGENT).call().ok()?.body_mut().read_json().ok()?;
+    Some(newer_version(answer["UpgradeURL"].as_str(), current))
+}
+
+/// The version an update address names (`…/kobo-update-4.38.23852.zip`); the current one when
+/// there is no update.
+fn newer_version(url: Option<&str>, current: &str) -> String {
+    url.and_then(|u| u.rsplit('/').next())
+        .and_then(|file| file.strip_prefix("kobo-update-"))
+        .and_then(|rest| rest.strip_suffix(".zip"))
+        .filter(|v| !v.is_empty() && v.chars().all(|c| c.is_ascii_digit() || c == '.'))
+        .unwrap_or(current)
+        .to_string()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reads_the_version_an_update_names() {
+        assert_eq!(newer_version(Some("https://ereaderfiles.kobo.com/firmwares/kobo9/Oct2026/kobo-update-4.38.23852.zip"), "4.31.19086"), "4.38.23852");
+        assert_eq!(newer_version(None, "4.31.19086"), "4.31.19086");
+        assert_eq!(newer_version(Some("https://example.org/other.zip"), "4.31.19086"), "4.31.19086");
+    }
+
+    #[test]
+    fn says_what_the_library_changed() {
+        let book = Book {
+            id: 1,
+            title: "Robot Dreams".into(),
+            sort: "Robot Dreams".into(),
+            authors: vec!["Isaac Asimov".into()],
+            author_sort: "Asimov, Isaac".into(),
+            series: Some("Robots".into()),
+            series_index: 4.0,
+            custom_series: Vec::new(),
+            tags: Vec::new(),
+            languages: Vec::new(),
+            formats: Vec::new(),
+            pubdate: None,
+            added: None,
+            rating: None,
+            has_cover: false,
+            has_comments: false,
+            path: String::new(),
+            uuid: None,
+            read: None,
+        };
+        let asimov = vec!["Isaac Asimov".to_string()];
+        assert!(differences(&book, "Robot Dreams", &asimov, &Some(("Robots".into(), Some(4.0)))).is_empty());
+        assert_eq!(differences(&book, "Robot Dreams [4]", &asimov, &Some(("Robot".into(), Some(4.0)))), vec!["title", "series"]);
+        assert_eq!(differences(&book, "Robot Dreams", &["I. Asimov & friends".to_string()], &Some(("Robots".into(), Some(5.0)))), vec!["authors", "series"]);
+        // a reader that shows no series does not make the book out of date
+        assert!(differences(&book, "Robot Dreams", &asimov, &None).is_empty());
+        assert_eq!(split_authors("Brandon Sanderson, Dan Wells & Isaac Stewart"), vec!["Brandon Sanderson", "Dan Wells", "Isaac Stewart"]);
+    }
+}

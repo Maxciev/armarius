@@ -21,6 +21,7 @@ import { LibraryChooser, adoptionLabel, type Adoption } from "./components/Libra
 import { AdoptResult } from "./components/AdoptResult";
 import { UpdateBanner } from "./components/UpdateNotice";
 import { useUpdates } from "./updates";
+import { ReaderDots, dotsByBook, readerColor, type KnownReader } from "./readers";
 import type { WatchProgress } from "./components/WatchBar";
 import { BOOK_EXTENSIONS } from "./types";
 import { AddResult } from "./components/AddResult";
@@ -61,6 +62,14 @@ function App() {
   const [watchRunning, setWatchRunning] = useState(false);
   const [watchProgress, setWatchProgress] = useState<WatchProgress | null>(null);
   const updates = useUpdates();
+  // the e-readers this library knows, and what each held when last seen
+  const [readers, setReaders] = useState<KnownReader[]>([]);
+  const loadReaders = useCallback(() => {
+    invoke<KnownReader[]>("readers_known")
+      .then(setReaders)
+      .catch(() => {});
+  }, []);
+  const readerDots = useMemo(() => dotsByBook(readers), [readers]);
   // "Later": the new version is not offered again until Librarian starts again
   const [updateLater, setUpdateLater] = useState(false);
   const [adoption, setAdoption] = useState<Adoption>(NO_ADOPTION);
@@ -311,6 +320,11 @@ function App() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const authors = useMemo(() => (lib ? buildAuthors(lib.books) : []), [lib, i18n.language]);
   const authorCount = authors.length;
+  const libraryFolder = lib?.kind === "folder" ? lib.folder : null;
+  useEffect(() => {
+    if (libraryFolder) loadReaders();
+    else setReaders([]);
+  }, [libraryFolder, loadReaders]);
   const words = useMemo(() => normalize(query).split(" ").filter(Boolean), [query]);
   const shownBooks = useMemo(
     () => (lib ? sortBooks(lib.books.filter((b) => bookMatches(b, words)), sort) : []),
@@ -353,6 +367,7 @@ function App() {
   );
 
   return (
+    <ReaderDots.Provider value={readerDots}>
     <BuyContext.Provider value={buyContext}>
     <div className="app">
       <nav className="sidebar" aria-label={t("nav.main")}>
@@ -512,7 +527,7 @@ function App() {
         {status === "loading" ? null : view.kind === "settings" ? (
           <SettingsPage settings={settings} onChange={setSettings} updates={updates} lib={lib} adoption={adoption} onAdopt={startAdopt} onStop={stopAdopt} rescan={rescan} />
         ) : view.kind === "reader" ? (
-          <ReaderPage lib={lib} onOpenSettings={() => setView({ kind: "settings" })} />
+          <ReaderPage lib={lib} readers={readers} onOpenSettings={() => setView({ kind: "settings" })} onLibraryChanged={setLib} onReadersChanged={loadReaders} />
         ) : view.kind === "sort" ? (
           <SortPage lib={lib} onLibraryChanged={reloadLibrary} onOpenSettings={() => setView({ kind: "settings" })} preset={sortPreset} onPresetUsed={() => setSortPreset(null)} />
         ) : !lib ? (
@@ -624,6 +639,15 @@ function App() {
                         t("count.series", { count: series.length }),
                       ].join(" · ")}
                 </p>
+                {readers.length && !query ? (
+                  <p className="muted small reader-legend" title={t("reader.dotsHint")}>
+                    {readers.map((r) => (
+                      <span key={r.key}>
+                        <span className="reader-dot" style={{ background: readerColor(readers, r.key) }} aria-hidden="true" /> <bdi>{r.name}</bdi>
+                      </span>
+                    ))}
+                  </p>
+                ) : null}
               </div>
               <div className="head-actions">
                 {viewChips}
@@ -664,6 +688,7 @@ function App() {
       </main>
     </div>
     </BuyContext.Provider>
+    </ReaderDots.Provider>
   );
 }
 

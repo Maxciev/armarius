@@ -1299,6 +1299,166 @@ h2 {
   margin: 0;
 }
 
+/* ---- E-readers: who holds a book, what was read, the side-by-side view ---- */
+.reader-dot {
+  display: inline-block;
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.85);
+}
+.reader-dot-big {
+  width: 12px;
+  height: 12px;
+  box-shadow: none;
+}
+.reader-dots {
+  position: absolute;
+  inset-inline-start: 6px;
+  bottom: 6px;
+  display: flex;
+  gap: 4px;
+}
+.read-mark {
+  position: absolute;
+  inset-inline-end: 6px;
+  top: 6px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: 11px;
+  background: rgba(28, 27, 25, 0.86);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.reader-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 4px 0 0;
+}
+.reader-legend .reader-dot {
+  box-shadow: none;
+}
+.reader-known {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.7rem;
+}
+.reader-known li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.7rem;
+}
+.reader-outdated {
+  margin: 0.5rem 0 0;
+  padding-inline-start: 1.2rem;
+  max-height: 14rem;
+  overflow: auto;
+}
+.compare {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.2rem;
+}
+.compare-side {
+  min-width: 0;
+  padding: 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+}
+.compare-side h3 {
+  margin: 0 0 0.7rem;
+  font-size: 1rem;
+}
+.compare-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: 10px;
+}
+.compare-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: start;
+}
+button.compare-tile {
+  cursor: pointer;
+}
+.compare-cover {
+  position: relative;
+  display: block;
+  aspect-ratio: 2 / 3;
+  border-radius: 5px;
+  overflow: hidden;
+  background: var(--surface);
+}
+.compare-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.compare-noimg {
+  display: block;
+  padding: 6px;
+  font-size: 11px;
+  overflow: hidden;
+}
+/* in the library only: greyed, until it is chosen */
+.compare-ghost .compare-cover img,
+.compare-ghost .compare-noimg {
+  filter: grayscale(1);
+  opacity: 0.32;
+}
+.compare-ghost .small {
+  opacity: 0.6;
+}
+.compare-ghost:disabled {
+  cursor: default;
+}
+.compare-picked .compare-cover {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.compare-picked .compare-cover img,
+.compare-picked .compare-noimg {
+  filter: none;
+  opacity: 0.75;
+}
+.compare-plus {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+.compare-ghost:disabled .compare-plus {
+  display: none;
+}
+@media (max-width: 760px) {
+  .compare {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* ---- A new version of Librarian ---- */
 .update-banner {
   display: flex;

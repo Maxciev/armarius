@@ -6,7 +6,7 @@
 //! into thin air.
 
 use super::apply::{tidy, write_cover, Fetch};
-use super::card::{self, backup, history, BookFile, Card, SeriesRef, COVER_FILE};
+use super::card::{self, backup, history, BookFile, Card, Reading, SeriesRef, COVER_FILE};
 use super::index;
 use crate::bookfile;
 use crate::calibre::Book;
@@ -263,6 +263,17 @@ pub fn set_cover_from(library: &Path, data: &Path, id: i64, cover: &Cover, now: 
     card.cover = Some(COVER_FILE.to_string());
     card.changed.insert("cover".into(), card::iso(now));
     card.sources.insert("cover".into(), vec![Message::new("coverOnline").with("kind", cover.kind.as_str()).with("url", cover.full.as_str())]);
+    card.write(&dir)?;
+    index::refresh(library, data, id, &location.folder)
+}
+
+/// Marks the book as read, or as not read, on the user's word.
+pub fn set_read(library: &Path, data: &Path, id: i64, read: bool, now: i64) -> AppResult<Book> {
+    let location = located(data, id)?;
+    let dir = library.join(&location.folder);
+    let mut card = Card::read(&dir)?;
+    card.reading = read.then(|| Reading { status: "read".into(), percent: None, date: Some(card::iso(now)), source: None });
+    card.changed.insert("reading".into(), card::iso(now));
     card.write(&dir)?;
     index::refresh(library, data, id, &location.folder)
 }

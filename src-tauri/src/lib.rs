@@ -334,6 +334,13 @@ async fn book_cover_from_web(app: AppHandle, id: i64, cover: sorting::Cover) -> 
     tauri::async_runtime::spawn_blocking(move || folder::edit::set_cover_from(&library_folder(&data)?, &data, id, &cover, now_secs(), &folder::apply::download_cover)).await.map_err(join_error)?
 }
 
+/// Marks a book as read, or as not read.
+#[tauri::command]
+async fn book_set_read(app: AppHandle, id: i64, read: bool) -> AppResult<calibre::Book> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || folder::edit::set_read(&library_folder(&data)?, &data, id, read, now_secs())).await.map_err(join_error)?
+}
+
 /// Undoes the last change made to the book.
 #[tauri::command]
 async fn book_undo(app: AppHandle, id: i64) -> AppResult<calibre::Book> {
@@ -386,6 +393,65 @@ async fn devices(app: AppHandle) -> AppResult<Vec<DeviceView>> {
     .map_err(join_error)?
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ShelfView {
+    books: Vec<device::shelf::ReaderBook>,
+    /// Books just marked read in the library, because the reader says they were finished.
+    marked_read: Vec<i64>,
+    /// The latest software its maker publishes for this reader, when that can be known.
+    latest_firmware: Option<String>,
+    /// The library as it is now, when books were marked.
+    view: Option<library::LibraryView>,
+}
+
+/// Everything a reader holds, tied to the library: which books are there (whoever put them),
+/// which were read, which the library has changed since. What was read is written into the
+/// library, and the library notes what this reader holds.
+#[tauri::command]
+async fn device_shelf(app: AppHandle, root: String) -> AppResult<ShelfView> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let reader = device::at(&data, Path::new(&root))?;
+        let library = library_folder(&data)?;
+        let books = device::shelf::shelf(&library, &data, &reader)?;
+        let marked_read = device::shelf::sync_reading(&library, &data, &reader, &books, now_secs())?;
+        device::shelf::remember(&library, &data, &reader, &books, now_secs())?;
+        let latest_firmware = if reader.profile == "kobo" { device::shelf::latest_kobo_firmware(Path::new(&reader.root)) } else { None };
+        let view = if marked_read.is_empty() { None } else { library::load(&data)? };
+        Ok(ShelfView { books, marked_read, latest_firmware, view })
+    })
+    .await
+    .map_err(join_error)?
+}
+
+/// The readers this library knows, with the books each held when last seen.
+#[tauri::command]
+async fn readers_known(app: AppHandle) -> AppResult<Vec<device::shelf::KnownReader>> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || Ok(library_folder(&data).map(|library| device::shelf::known(&library, &data)).unwrap_or_default())).await.map_err(join_error)?
+}
+
+/// Makes the library forget a reader.
+#[tauri::command]
+fn reader_forget(app: AppHandle, key: String) -> AppResult<()> {
+    let data = data_dir(&app)?;
+    device::shelf::forget(&library_folder(&data)?, &key)
+}
+
+/// Ejects a reader, so that it can be unplugged.
+#[tauri::command]
+async fn device_eject(app: AppHandle, root: String) -> AppResult<()> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        // only a reader found by Librarian itself, never a disk named from outside
+        let reader = device::at(&data, Path::new(&root))?;
+        device::eject::eject(Path::new(&reader.root))
+    })
+    .await
+    .map_err(join_error)?
+}
+
 /// Sends books to a reader. Progress arrives as "device-send" events (done, total, title).
 #[tauri::command]
 async fn device_send(app: AppHandle, state: State<'_, SendState>, root: String, books: Vec<i64>) -> AppResult<device::SendReport> {
@@ -399,9 +465,13 @@ async fn device_send(app: AppHandle, state: State<'_, SendState>, root: String, 
     let result = tauri::async_runtime::spawn_blocking(move || {
         // only a reader found by Librarian itself is written to, never a path given from outside
         let reader = device::at(&data, Path::new(&root))?;
-        device::send(&library_folder(&data)?, &data, &reader, &books, now_secs(), &cancel, |done, total, title| {
+        let library = library_folder(&data)?;
+        let report = device::send(&library, &data, &reader, &books, now_secs(), &cancel, |done, total, title| {
             let _ = emitter.emit("device-send", (done, total, title));
-        })
+        })?;
+        // the library remembers what it put on this reader
+        let _ = device::shelf::remember_sent(&library, &data, &reader, &report.sent, now_secs());
+        Ok(report)
     })
     .await
     .map_err(join_error);
@@ -664,6 +734,11 @@ pub fn run() {
             device_profiles,
             device_set_profile,
             device_send,
+            device_shelf,
+            device_eject,
+            readers_known,
+            reader_forget,
+            book_set_read,
             cancel_device_send,
             get_settings,
             set_hardcover_token,

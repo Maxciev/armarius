@@ -94,7 +94,8 @@
     "badDate": "無法理解這個日期：{{detail}}",
     "badImage": "這個檔案不是 Librarian 能讀取的圖片：{{detail}}",
     "trashFailed": "無法把這本書移到資源回收筒：{{detail}}",
-    "nothingCollected": "未能為這些書收集到任何資訊。"
+    "nothingCollected": "未能為這些書收集到任何資訊。",
+    "readerBusy": "電子書閱讀器仍在被其他程式使用。請關閉正在使用它的程式，然後再試一次。"
   },
   "missing": {
     "title": "缺少的書",
@@ -373,7 +374,6 @@
     "howTo": "用 USB 線把您的電子書閱讀器接上電腦。如果它詢問，請在它的螢幕上接受連線（Kobo 上是「連接」）。幾秒鐘後它會出現在這裡。",
     "searchAgain": "重新尋找",
     "free": "可用 {{free}}，共 {{total}}",
-    "onReaderCount_other": "您書庫中的 {{n}} 本書已在其中。",
     "pick": "要傳送的書",
     "search": "書名、作者、系列…",
     "filterMissing": "不在電子書閱讀器上",
@@ -388,7 +388,7 @@
     "sending": "正在傳送 {{done}}/{{total}}：{{title}}",
     "stop": "停止",
     "sent_other": "已傳送 {{n}} 本書（{{size}}）。",
-    "sentNote": "傳送的副本帶有您書庫中的書名、作者、系列和封面。拔除電子書閱讀器之前，請先在電腦上將它退出。",
+    "sentNote": "傳送的副本帶有您書庫中的書名、作者、系列和封面。拔除電子書閱讀器之前，請先用上方的按鈕將它退出。",
     "replaceNote": "電子書閱讀器上已有的書會被取代，不會重複傳送。您的書庫不會被更動。",
     "noFormatList_other": "{{n}} 本書沒有這台電子書閱讀器能開啟的格式：",
     "failed_other": "{{n}} 本書無法傳送：",
@@ -400,7 +400,31 @@
     "familyOther": "其他電子書閱讀器，或 USB 磁碟",
     "unknownHint": "Librarian 無法辨識這個磁碟。請說明它是哪個品牌，這樣書才會放進正確的資料夾，並採用它能開啟的格式。",
     "chosenHint": "您已說明這是哪個品牌。Librarian 會為這台電子書閱讀器記住它。",
-    "booksFolder": "書會放進電子書閱讀器的「{{folder}}」資料夾。"
+    "firmware": "電子書閱讀器的軟體：{{version}}",
+    "firmwareCurrent": "已是最新版本。",
+    "firmwareOld": "有較新的版本（{{version}}）：請將電子書閱讀器連上 Wi-Fi 並同步，即可安裝。",
+    "eject": "退出電子書閱讀器",
+    "ejecting": "正在退出…",
+    "ejected": "電子書閱讀器已退出：您可以拔除它了。",
+    "reading": "正在讀取電子書閱讀器中的內容…",
+    "reload": "重新讀取電子書閱讀器",
+    "holds_other": "電子書閱讀器上有 {{n}} 本書，其中 {{mine}} 本來自您的書庫。",
+    "markedRead_other": "在電子書閱讀器上讀完的 {{n}} 本書，現已在您的書庫中標記為已讀。",
+    "outdatedTitle": "需要更新的書",
+    "outdated_other": "電子書閱讀器上有 {{n}} 本書與您的書庫不再一致（書名、作者、系列或封面在傳送之後有過變更）。",
+    "outdatedHint": "更新會用您書庫中的副本取代電子書閱讀器上的副本，位置不變。",
+    "refresh_other": "更新 {{n}} 本書",
+    "refreshed_other": "已在電子書閱讀器上更新 {{n}} 本書。",
+    "seeList": "查看清單",
+    "compareTitle": "書庫與電子書閱讀器，並排對照",
+    "compareHint": "輸入一位作者或一個系列，即可在兩邊看到相關的書。彩色：已在電子書閱讀器上。灰色：只在您的書庫中；點選一本書即可選取它。",
+    "comparePlaceholder": "作者或系列…",
+    "mine": "我的書庫",
+    "notInLibrary_other": "另有 {{n}} 本書在電子書閱讀器上，但不在您的書庫中：",
+    "known": "這個書庫認得的電子書閱讀器",
+    "knownLine_other": "您書庫中的 {{n}} 本書，上次連接：{{date}}",
+    "forget": "忘記這台電子書閱讀器",
+    "dotsHint": "封面上的彩色圓點表示這本書在那台電子書閱讀器上，即使它沒有接上電腦。"
   },
   "book": {
     "back": "返回",
@@ -445,7 +469,12 @@
     "formPublishedHint": "年份（1987）、年份和月份（1987-11）或完整日期（1987-11-12）。",
     "formRatingNone": "未評分",
     "formSummary": "簡介",
-    "formSummaryHint": "兩段之間請空一行。"
+    "formSummaryHint": "兩段之間請空一行。",
+    "readingLabel": "閱讀狀態",
+    "read": "已讀",
+    "reading": "正在閱讀",
+    "markRead": "標記為已讀",
+    "markUnread": "標記為未讀"
   },
   "crash": {
     "title": "此頁面發生了問題",

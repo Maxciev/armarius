@@ -54,6 +54,23 @@ pub struct Origin {
     pub calibre: Option<CalibreOrigin>,
 }
 
+/// Where the reader of a book is in it.
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Reading {
+    /// "reading" or "read".
+    pub status: String,
+    /// Part read, 0 to 100, as an e-reader last said.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub percent: Option<u8>,
+    /// When it was last read (ISO).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub date: Option<String>,
+    /// Who said so: an e-reader's name; absent when the user did.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub source: Option<String>,
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Card {
@@ -104,6 +121,9 @@ pub struct Card {
     pub changed: BTreeMap<String, String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub origin: Option<Origin>,
+    /// Whether the book is being read or was read, and how that is known.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reading: Option<Reading>,
     /// Anything else found in the file.
     #[serde(flatten)]
     pub extra: Map<String, Value>,

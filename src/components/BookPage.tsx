@@ -351,6 +351,9 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onOpenSet
               <button type="button" className="secondary" onClick={() => revealItemInDir(details.folder).catch(setError)}>
                 {t("book.openFolder")}
               </button>
+              <button type="button" className="secondary" onClick={() => change(() => invoke("book_set_read", { id, read: b.read !== "read" }), null)} disabled={busy}>
+                {b.read === "read" ? t("book.markUnread") : t("book.markRead")}
+              </button>
               {details.history > 0 ? (
                 <button type="button" className="secondary" onClick={() => change(() => invoke("book_undo", { id }), t("book.undone"))} disabled={busy}>
                   {t("book.undo")}
@@ -541,6 +544,12 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onOpenSet
                   <dd>
                     <span aria-hidden="true">{"★".repeat(Math.round(stars))}</span> <span className="muted">{t("book.stars", { count: stars, n: nf.format(stars) })}</span>
                   </dd>
+                </>
+              ) : null}
+              {b.read ? (
+                <>
+                  <dt>{t("book.readingLabel")}</dt>
+                  <dd>{b.read === "read" ? `✓ ${t("book.read")}` : t("book.reading")}</dd>
                 </>
               ) : null}
               <dt>{t("book.files")}</dt>

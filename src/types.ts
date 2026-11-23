@@ -24,6 +24,8 @@ export interface Book {
   hasComments: boolean;
   path: string;
   uuid: string | null;
+  /** Absent for a book not begun. */
+  read?: "reading" | "read";
 }
 
 export interface LibraryView {
