@@ -234,13 +234,19 @@ pub(crate) fn write_cover(dir: &Path, jpeg: &[u8]) -> AppResult<()> {
     Ok(())
 }
 
+/// Where the book of a batch is: by the library's own number for a batch made in the app, by
+/// calibre's for a batch prepared by the scripts.
+fn locate(data: &Path, id: i64, library_ids: bool) -> AppResult<Option<index::Location>> {
+    if library_ids { index::by_id(data, id) } else { index::by_calibre_id(data, id) }
+}
+
 /// Downloads a cover.
 pub type Fetch<'a> = &'a dyn Fn(&Cover) -> AppResult<Vec<u8>>;
 
 /// Writes the choices validated for one book into its card. Returns what changed and, when
 /// something did, the book as the interface now shows it.
-pub fn apply_decision(library: &Path, data: &Path, d: &Decision, choice: &BookChoice, now: i64, fetch: Fetch) -> AppResult<(Applied, Option<Book>)> {
-    let location = index::by_calibre_id(data, d.id)?.ok_or_else(|| AppError::new("bookNotInLibrary", &d.proposed.title))?;
+pub fn apply_decision(library: &Path, data: &Path, d: &Decision, choice: &BookChoice, library_ids: bool, now: i64, fetch: Fetch) -> AppResult<(Applied, Option<Book>)> {
+    let location = locate(data, d.id, library_ids)?.ok_or_else(|| AppError::new("bookNotInLibrary", &d.proposed.title))?;
     let dir = library.join(&location.folder);
     let mut card = Card::read(&dir)?;
     let fields = set_fields(&mut card, d, choice, now);
@@ -342,7 +348,7 @@ where
     progress(0, todo.len());
     for (n, d) in todo.iter().enumerate() {
         let mut choice = batch.choices[&d.id].clone();
-        match apply_decision(library, data, d, &choice, now, fetch) {
+        match apply_decision(library, data, d, &choice, batch.library_ids, now, fetch) {
             Ok((applied, _)) => {
                 choice.status = "applied".into();
                 choice.applied_at = Some(now);
@@ -360,7 +366,8 @@ where
 pub fn revert_in_batch(library: &Path, data: &Path, batch_id: &str, book: i64) -> AppResult<Book> {
     let batch = review::load(data, batch_id)?;
     let mut choice = batch.choices.get(&book).cloned().ok_or_else(|| AppError::new("notFound", book))?;
-    let restored = revert(library, data, book)?;
+    let location = locate(data, book, batch.library_ids)?.ok_or_else(|| AppError::new("bookNotInLibrary", book))?;
+    let restored = revert_at(library, data, &location)?;
     choice.status = "pending".into();
     choice.applied_at = None;
     review::set_choice(data, batch_id, book, choice)?;
@@ -437,7 +444,7 @@ mod tests {
         let (tmp, lib, data) = library("fields");
         let choice = BookChoice { status: "validated".into(), refused: vec!["tags".into()], ..Default::default() };
         let fetch = |_: &Cover| Ok(jpeg(40, 60, 200));
-        let (applied, book) = apply_decision(&lib, &data, &decision(), &choice, 1_795_429_800, &fetch).unwrap();
+        let (applied, book) = apply_decision(&lib, &data, &decision(), &choice, false, 1_795_429_800, &fetch).unwrap();
         assert_eq!(applied.fields, vec!["title", "pubdate"]);
         assert!(applied.cover);
         // the folder and the file follow the new title
@@ -461,7 +468,7 @@ mod tests {
 
         // applying again changes nothing and downloads nothing
         let none = |_: &Cover| -> AppResult<Vec<u8>> { panic!("no download expected") };
-        let (again, _) = apply_decision(&lib, &data, &decision(), &choice, 1_795_429_900, &none).unwrap();
+        let (again, _) = apply_decision(&lib, &data, &decision(), &choice, false, 1_795_429_900, &none).unwrap();
         assert!(again.fields.is_empty() && !again.cover);
         assert_eq!(history(&dir).len(), 1);
 
@@ -484,12 +491,12 @@ mod tests {
         let before = fs::read(dir.join(CARD_FILE)).unwrap();
         let choice = BookChoice { status: "validated".into(), ..Default::default() };
         let fails = |_: &Cover| -> AppResult<Vec<u8>> { Err(AppError::new("coverUnavailable", "down")) };
-        assert_eq!(apply_decision(&lib, &data, &decision(), &choice, 1, &fails).unwrap_err().code, "coverUnavailable");
+        assert_eq!(apply_decision(&lib, &data, &decision(), &choice, false, 1, &fails).unwrap_err().code, "coverUnavailable");
         assert_eq!(fs::read(dir.join(CARD_FILE)).unwrap(), before);
         assert!(!dir.join(HISTORY_DIR).exists());
         // keeping the current cover: only the fields are written; tags are added, not replaced
         let keep = BookChoice { status: "validated".into(), cover: Some("current".into()), ..Default::default() };
-        let (applied, _) = apply_decision(&lib, &data, &decision(), &keep, 1, &fails).unwrap();
+        let (applied, _) = apply_decision(&lib, &data, &decision(), &keep, false, 1, &fails).unwrap();
         assert_eq!(applied.fields, vec!["title", "pubdate", "tags"]);
         assert_eq!(Card::read(&lib.join(&applied.folder)).unwrap().tags, vec!["Fantasy", "Humour", "Novel"]);
         let _ = fs::remove_dir_all(&tmp);

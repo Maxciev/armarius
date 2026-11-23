@@ -102,6 +102,7 @@ export type WatchFrequency = "daily" | "weekly" | "monthly" | "off";
 export interface Settings {
   hasHardcoverToken: boolean;
   hardcoverTokenFromEnv: boolean;
+  hasGoogleBooksKey: boolean;
   watchFrequency: WatchFrequency;
   preferredStore: string | null;
 }

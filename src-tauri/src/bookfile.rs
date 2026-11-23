@@ -206,6 +206,52 @@ pub fn to_jpeg(bytes: &[u8]) -> Option<Vec<u8>> {
     Some(out)
 }
 
+/// A chapter's HTML → its text, one line per paragraph.
+fn plain(html: &str) -> String {
+    static DROPPED: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| regex::Regex::new(r"(?is)<(head|script|style)\b.*?</(head|script|style)>").expect("regex"));
+    static BREAKS: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| regex::Regex::new(r"(?i)<br\s*/?>|</(p|div|li|tr|h[1-6]|blockquote|title)>").expect("regex"));
+    static TAGS: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| regex::Regex::new(r"(?s)<[^>]+>").expect("regex"));
+    let text = DROPPED.replace_all(html, "");
+    let text = BREAKS.replace_all(&text, "\n");
+    let text = TAGS.replace_all(&text, "");
+    html_escape::decode_html_entities(&text).into_owned()
+}
+
+/// The text of the book, chapter after chapter; EPUB and KEPUB only for now.
+pub fn text(path: &Path) -> Option<String> {
+    const MAX_CHAPTER: u64 = 8 << 20;
+    const MAX_TEXT: usize = 20 << 20;
+    let (format, _) = format_of(path)?;
+    if format != "EPUB" && format != "KEPUB" {
+        return None;
+    }
+    let mut archive = zip::ZipArchive::new(File::open(path).ok()?).ok()?;
+    let container = zip_text(&mut archive, "META-INF/container.xml", 1 << 20)?;
+    let opf_path = {
+        let doc = parse(&container)?;
+        doc.descendants().find(|n| n.has_tag_name("rootfile")).and_then(|n| n.attribute("full-path")).map(percent_decode)?
+    };
+    let opf = zip_text(&mut archive, &opf_path, MAX_OPF_BYTES)?;
+    // the chapters, in reading order
+    let chapters: Vec<String> = {
+        let doc = parse(&opf)?;
+        let element = |name: &'static str| doc.descendants().filter(move |n| n.is_element() && n.tag_name().name() == name);
+        let hrefs: std::collections::HashMap<&str, &str> = element("item").filter_map(|n| Some((n.attribute("id")?, n.attribute("href")?))).collect();
+        element("itemref").filter_map(|n| hrefs.get(n.attribute("idref")?).map(|href| resolve(&opf_path, href))).collect()
+    };
+    let mut out = String::new();
+    for chapter in chapters {
+        if let Some(html) = zip_text(&mut archive, &chapter, MAX_CHAPTER) {
+            out.push_str(&plain(&html));
+            out.push('\n');
+        }
+        if out.len() > MAX_TEXT {
+            break;
+        }
+    }
+    (!out.trim().is_empty()).then_some(out)
+}
+
 /// The image the record names as the cover: (its path in the archive, its media type).
 fn cover_item(doc: &roxmltree::Document, opf_path: &str) -> Option<(String, String)> {
     let element = |name: &'static str| doc.descendants().filter(move |n| n.is_element() && n.tag_name().name() == name);

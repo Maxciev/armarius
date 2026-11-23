@@ -111,7 +111,8 @@
     "emptyTitle": "책에는 제목이 있어야 합니다.",
     "badDate": "이 날짜를 이해할 수 없습니다: {{detail}}",
     "badImage": "이 파일은 Librarian이 읽을 수 있는 이미지가 아닙니다: {{detail}}",
-    "trashFailed": "책을 휴지통으로 옮길 수 없습니다: {{detail}}"
+    "trashFailed": "책을 휴지통으로 옮길 수 없습니다: {{detail}}",
+    "nothingCollected": "이 책들에 대해 아무것도 수집하지 못했습니다."
   },
   "missing": {
     "title": "빠진 책",
@@ -170,7 +171,9 @@
     },
     "store": "선호하는 서점",
     "storeHint": "“구매처”에서 먼저 표시됩니다.",
-    "storeNone": "선호 없음"
+    "storeNone": "선호 없음",
+    "gbooks": "Google Books 키",
+    "gbooksHint": "선택 사항이며 “정리 대기”에서 사용됩니다. 키가 없으면 Google Books는 대부분 응답을 거부합니다. Google의 무료 개인 키를 사용하면 이 제한이 없어집니다. 키는 이 컴퓨터에만 저장되며 Google에만 전송됩니다."
   },
   "buy": {
     "open": "구매처",
@@ -192,7 +195,7 @@
   "sort": {
     "title": "정리 대기",
     "intro": "Librarian은 책마다 깔끔한 메타데이터를 제안하고 각 변경의 출처를 알려 줍니다. 확인하기 전에는 아무것도 기록되지 않습니다.",
-    "bridge": "지금은 calibre-librarian 스크립트로 준비한 묶음(“cand”가 들어 있는 폴더)을 여세요. 곧 Librarian이 직접 출처를 검색하게 됩니다.",
+    "bridge": "calibre-librarian 스크립트로 준비한 묶음(“cand”가 들어 있는 폴더)을 열 수도 있습니다.",
     "openBatch": "묶음 폴더 열기…",
     "opening": "묶음을 읽는 중…",
     "batches": "묶음",
@@ -496,5 +499,19 @@
     "cycleNumber": "하위 시리즈 내 번호",
     "added": "추가한 날짜",
     "formats": "형식"
+  },
+  "collect": {
+    "open": "내 서재의 책 정리하기…",
+    "title": "내 서재의 책 정리하기",
+    "intro": "책을 고르세요. Librarian은 책마다 ISFDB, Apple Books, Open Library, Google Books, Wikipedia, Hardcover에 알고 있는 내용을 묻고, 책 본문도 직접 읽은 다음, 확인할 수 있도록 깔끔한 정보를 제안합니다.",
+    "limits": "지금은 출처를 영어로 검색하므로 다른 언어로 된 책은 답이 더 적습니다. Hardcover에는 설정에 키가 저장되어 있을 때만 묻습니다.",
+    "duration": "책 한 권에 30초쯤 걸립니다. 각 출처가 요구하는 대로 천천히 묻기 때문입니다. 그동안 Librarian을 계속 사용할 수 있습니다.",
+    "needLibrary": "서재의 책을 정리하려면 먼저 Librarian 서재를 만드세요.",
+    "name": "이 묶음의 이름",
+    "defaultName": "{{date}} 묶음",
+    "pick": "정리할 책",
+    "start_other": "출처에서 책 {{n}}권 검색하기",
+    "running": "{{total}}권 중 {{done}}번째: {{title}}",
+    "back": "뒤로"
   }
 }

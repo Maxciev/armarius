@@ -111,6 +111,8 @@ export interface ReviewBatch {
   openedAt: number;
   batch: { minCoverHeight: number; cycleColumn: string | null; books: Decision[] };
   choices: Record<string, BookChoice>;
+  /** True for a batch made in the app from books of the library. */
+  libraryIds?: boolean;
 }
 
 export interface BatchSummary {

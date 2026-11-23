@@ -22,6 +22,17 @@ const FREQUENCIES: WatchFrequency[] = ["daily", "weekly", "monthly", "off"];
 export function SettingsPage({ settings, onChange, lib, creation, onCreate, onStop, rescan }: Props) {
   const { t } = useTranslation();
   const [token, setToken] = useState("");
+  const [googleKey, setGoogleKey] = useState("");
+
+  const saveGoogle = async (value: string | null) => {
+    try {
+      setError(null);
+      onChange(await invoke<Settings>("set_google_books_key", { key: value }));
+      setGoogleKey("");
+    } catch (e) {
+      setError(e);
+    }
+  };
   const [error, setError] = useState<unknown>(null);
 
   const save = async (value: string | null) => {
@@ -102,6 +113,37 @@ export function SettingsPage({ settings, onChange, lib, creation, onCreate, onSt
           </button>
           {settings?.hasHardcoverToken && !settings.hardcoverTokenFromEnv ? (
             <button type="button" className="secondary" onClick={() => save(null)}>
+              {t("settings.remove")}
+            </button>
+          ) : null}
+        </form>
+      </section>
+
+      <section className="panel settings" aria-labelledby="t-gbooks">
+        <h2 id="t-gbooks">{t("settings.gbooks")}</h2>
+        <p className="muted">{t("settings.gbooksHint")}</p>
+        <p>
+          {settings?.hasGoogleBooksKey ? t("settings.keySaved") : t("settings.noKey")}{" "}
+          <button type="button" className="link" onClick={() => openUrl("https://developers.google.com/books/docs/v1/using#APIKey")}>
+            {t("settings.getKey")}
+          </button>
+        </p>
+        <form
+          className="key-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (googleKey.trim()) saveGoogle(googleKey.trim());
+          }}
+        >
+          <label className="sr-only" htmlFor="gbooks-key">
+            {t("settings.gbooks")}
+          </label>
+          <input id="gbooks-key" type="password" autoComplete="off" spellCheck={false} placeholder={t("settings.placeholder")} value={googleKey} onChange={(e) => setGoogleKey(e.currentTarget.value)} />
+          <button type="submit" className="primary" disabled={!googleKey.trim()}>
+            {t("settings.save")}
+          </button>
+          {settings?.hasGoogleBooksKey ? (
+            <button type="button" className="secondary" onClick={() => saveGoogle(null)}>
               {t("settings.remove")}
             </button>
           ) : null}

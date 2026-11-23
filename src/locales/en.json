@@ -119,7 +119,8 @@
     "emptyTitle": "A book needs a title.",
     "badDate": "This date is not understood: {{detail}}",
     "badImage": "This file is not an image Librarian can read: {{detail}}",
-    "trashFailed": "The book could not be moved to the recycle bin: {{detail}}"
+    "trashFailed": "The book could not be moved to the recycle bin: {{detail}}",
+    "nothingCollected": "Nothing could be collected for these books."
   },
   "missing": {
     "title": "Missing books",
@@ -178,7 +179,9 @@
     },
     "store": "Preferred store",
     "storeHint": "Listed first in “Where to buy”.",
-    "storeNone": "No preference"
+    "storeNone": "No preference",
+    "gbooks": "Google Books key",
+    "gbooksHint": "Optional, used by “To sort”. Without a key, Google Books mostly refuses to answer. A free personal key from Google lifts that limit. It stays on this computer and is only sent to Google."
   },
   "buy": {
     "open": "Where to buy",
@@ -200,7 +203,7 @@
   "sort": {
     "title": "To sort",
     "intro": "Librarian proposes clean metadata book by book and says where each change comes from. Nothing is written until you validate.",
-    "bridge": "For now, open a batch prepared by the calibre-librarian scripts (a folder containing “cand”). Librarian will soon search the sources by itself.",
+    "bridge": "You can also open a batch prepared by the calibre-librarian scripts (a folder containing “cand”).",
     "openBatch": "Open a batch folder…",
     "opening": "Reading the batch…",
     "batches": "Batches",
@@ -531,5 +534,20 @@
     "cycleNumber": "Cycle no.",
     "added": "Added",
     "formats": "Formats"
+  },
+  "collect": {
+    "open": "Sort books of my library…",
+    "title": "Sort books of my library",
+    "intro": "Choose the books. For each one, Librarian asks ISFDB, Apple Books, Open Library, Google Books, Wikipedia and Hardcover what they know, reads the book’s own text, then proposes clean details for you to check.",
+    "limits": "For now the sources are searched in English: books in other languages get fewer answers. Hardcover is asked only when a key is saved in Settings.",
+    "duration": "Count about half a minute per book: each source is asked slowly, as it requires. You can keep using Librarian meanwhile.",
+    "needLibrary": "To sort books of your library, first create your Librarian library.",
+    "name": "Name of this batch",
+    "defaultName": "Batch of {{date}}",
+    "pick": "Books to sort",
+    "start_one": "Search the sources for {{n}} book",
+    "start_other": "Search the sources for {{n}} books",
+    "running": "Book {{done}} of {{total}}: {{title}}",
+    "back": "Back"
   }
 }

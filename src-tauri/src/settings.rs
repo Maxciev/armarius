@@ -34,6 +34,10 @@ impl WatchFrequency {
 pub struct Settings {
     #[serde(default)]
     pub hardcover_token: Option<String>,
+    /// The user's own Google Books key (free, from Google Cloud): without one Google Books
+    /// mostly refuses to answer.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub google_books_key: Option<String>,
     #[serde(default)]
     pub watch_frequency: WatchFrequency,
     /// Store listed first in "Where to buy" (kobo, apple, amazon, google, fnac, bookshop).
@@ -49,6 +53,7 @@ pub struct Settings {
 #[serde(rename_all = "camelCase")]
 pub struct PublicSettings {
     pub has_hardcover_token: bool,
+    pub has_google_books_key: bool,
     /// True when the key comes from the HARDCOVER_API_TOKEN environment variable.
     pub hardcover_token_from_env: bool,
     pub watch_frequency: WatchFrequency,
@@ -83,9 +88,15 @@ pub fn hardcover_token(settings: &Settings) -> Option<String> {
     env_token().or_else(|| settings.hardcover_token.clone().filter(|t| !t.trim().is_empty()))
 }
 
+/// The Google Books key to use: the GOOGLE_BOOKS_API_KEY variable first, then the saved setting.
+pub fn google_books_key(settings: &Settings) -> Option<String> {
+    std::env::var("GOOGLE_BOOKS_API_KEY").ok().filter(|k| !k.trim().is_empty()).or_else(|| settings.google_books_key.clone().filter(|k| !k.trim().is_empty()))
+}
+
 pub fn public(settings: &Settings) -> PublicSettings {
     PublicSettings {
         has_hardcover_token: hardcover_token(settings).is_some(),
+        has_google_books_key: google_books_key(settings).is_some(),
         hardcover_token_from_env: env_token().is_some(),
         watch_frequency: settings.watch_frequency,
         preferred_store: settings.preferred_store.clone(),

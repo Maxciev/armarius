@@ -127,7 +127,8 @@
     "emptyTitle": "Un libro necesita un título.",
     "badDate": "No se entiende esta fecha: {{detail}}",
     "badImage": "Este archivo no es una imagen que Librarian pueda leer: {{detail}}",
-    "trashFailed": "No se pudo mover el libro a la papelera de reciclaje: {{detail}}"
+    "trashFailed": "No se pudo mover el libro a la papelera de reciclaje: {{detail}}",
+    "nothingCollected": "No se ha podido reunir nada sobre estos libros."
   },
   "missing": {
     "title": "Libros que faltan",
@@ -186,7 +187,9 @@
     },
     "store": "Tienda preferida",
     "storeHint": "Se muestra primero en «Dónde comprarlo».",
-    "storeNone": "Sin preferencia"
+    "storeNone": "Sin preferencia",
+    "gbooks": "Clave de Google Books",
+    "gbooksHint": "Opcional, la usa «Por ordenar». Sin clave, Google Books casi siempre se niega a responder. Una clave personal gratuita de Google elimina ese límite. Se queda en este ordenador y solo se envía a Google."
   },
   "buy": {
     "open": "Dónde comprarlo",
@@ -208,7 +211,7 @@
   "sort": {
     "title": "Por ordenar",
     "intro": "Librarian propone metadatos limpios libro por libro e indica de dónde viene cada cambio. No se escribe nada hasta que usted lo valide.",
-    "bridge": "Por ahora, abra un lote preparado por los scripts de calibre-librarian (una carpeta que contiene «cand»). Pronto Librarian buscará en las fuentes por sí mismo.",
+    "bridge": "También puede abrir un lote preparado por los scripts de calibre-librarian (una carpeta que contiene «cand»).",
     "openBatch": "Abrir una carpeta de lote…",
     "opening": "Leyendo el lote…",
     "batches": "Lotes",
@@ -566,5 +569,21 @@
     "cycleNumber": "N.º en el ciclo",
     "added": "Añadido",
     "formats": "Formatos"
+  },
+  "collect": {
+    "open": "Ordenar libros de mi biblioteca…",
+    "title": "Ordenar libros de mi biblioteca",
+    "intro": "Elija los libros. Para cada uno, Librarian pregunta a ISFDB, Apple Books, Open Library, Google Books, Wikipedia y Hardcover qué saben de él, lee el texto del propio libro y después propone datos limpios para que usted los revise.",
+    "limits": "Por ahora las fuentes se consultan en inglés: los libros en otros idiomas reciben menos respuestas. Hardcover solo se consulta si hay una clave guardada en Ajustes.",
+    "duration": "Calcule alrededor de medio minuto por libro: cada fuente se consulta despacio, tal como lo exige. Mientras tanto, puede seguir usando Librarian.",
+    "needLibrary": "Para ordenar libros de su biblioteca, cree primero su biblioteca de Librarian.",
+    "name": "Nombre de este lote",
+    "defaultName": "Lote del {{date}}",
+    "pick": "Libros por ordenar",
+    "start_one": "Buscar {{n}} libro en las fuentes",
+    "start_many": "Buscar {{n}} libros en las fuentes",
+    "start_other": "Buscar {{n}} libros en las fuentes",
+    "running": "Libro {{done}} de {{total}}: {{title}}",
+    "back": "Volver"
   }
 }

@@ -135,7 +135,8 @@
     "emptyTitle": "Książka musi mieć tytuł.",
     "badDate": "Ta data jest niezrozumiała: {{detail}}",
     "badImage": "Ten plik nie jest obrazem, który Librarian potrafi odczytać: {{detail}}",
-    "trashFailed": "Nie udało się przenieść książki do kosza: {{detail}}"
+    "trashFailed": "Nie udało się przenieść książki do kosza: {{detail}}",
+    "nothingCollected": "Dla tych książek nie udało się niczego zebrać."
   },
   "missing": {
     "title": "Brakujące książki",
@@ -194,7 +195,9 @@
     },
     "store": "Ulubiony sklep",
     "storeHint": "Wyświetlany jako pierwszy w „Gdzie kupić”.",
-    "storeNone": "Bez preferencji"
+    "storeNone": "Bez preferencji",
+    "gbooks": "Klucz Google Books",
+    "gbooksHint": "Opcjonalny, używany przez „Do uporządkowania”. Bez klucza Google Books najczęściej odmawia odpowiedzi. Bezpłatny osobisty klucz od Google znosi to ograniczenie. Zostaje na tym komputerze i jest wysyłany tylko do Google."
   },
   "buy": {
     "open": "Gdzie kupić",
@@ -216,7 +219,7 @@
   "sort": {
     "title": "Do uporządkowania",
     "intro": "Librarian proponuje uporządkowane metadane książka po książce i podaje, skąd pochodzi każda zmiana. Nic nie zostanie zapisane, dopóki nie zatwierdzisz.",
-    "bridge": "Na razie otwórz partię przygotowaną przez skrypty calibre-librarian (folder zawierający „cand”). Wkrótce Librarian sam przeszuka źródła.",
+    "bridge": "Możesz też otworzyć partię przygotowaną przez skrypty calibre-librarian (folder zawierający „cand”).",
     "openBatch": "Otwórz folder partii…",
     "opening": "Odczytywanie partii…",
     "batches": "Partie",
@@ -601,5 +604,22 @@
     "cycleNumber": "Nr w cyklu",
     "added": "Dodano",
     "formats": "Formaty"
+  },
+  "collect": {
+    "open": "Uporządkuj książki z mojej biblioteki…",
+    "title": "Uporządkuj książki z mojej biblioteki",
+    "intro": "Wybierz książki. Przy każdej z nich Librarian sprawdza, co wiedzą o niej ISFDB, Apple Books, Open Library, Google Books, Wikipedia i Hardcover, czyta tekst samej książki, a potem proponuje uporządkowane informacje do sprawdzenia.",
+    "limits": "Na razie źródła są przeszukiwane po angielsku: książki w innych językach dostają mniej odpowiedzi. Librarian pyta Hardcover tylko wtedy, gdy w ustawieniach jest zapisany klucz.",
+    "duration": "Licz około pół minuty na książkę: każde źródło jest przeszukiwane powoli, tak jak tego wymaga. W tym czasie możesz dalej korzystać z Librarian.",
+    "needLibrary": "Aby uporządkować książki ze swojej biblioteki, najpierw utwórz swoją bibliotekę Librarian.",
+    "name": "Nazwa tej partii",
+    "defaultName": "Partia z {{date}}",
+    "pick": "Książki do uporządkowania",
+    "start_one": "Wyszukaj w źródłach {{n}} książkę",
+    "start_few": "Wyszukaj w źródłach {{n}} książki",
+    "start_many": "Wyszukaj w źródłach {{n}} książek",
+    "start_other": "Wyszukaj w źródłach {{n}} książki",
+    "running": "Książka {{done}} z {{total}}: {{title}}",
+    "back": "Wstecz"
   }
 }

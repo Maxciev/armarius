@@ -127,7 +127,8 @@
     "emptyTitle": "Un livre doit avoir un titre.",
     "badDate": "Cette date n’est pas comprise : {{detail}}",
     "badImage": "Ce fichier n’est pas une image que Librarian sait lire : {{detail}}",
-    "trashFailed": "Le livre n’a pas pu être mis à la corbeille : {{detail}}"
+    "trashFailed": "Le livre n’a pas pu être mis à la corbeille : {{detail}}",
+    "nothingCollected": "Rien n’a pu être collecté pour ces livres."
   },
   "missing": {
     "title": "Livres manquants",
@@ -186,7 +187,9 @@
     },
     "store": "Boutique préférée",
     "storeHint": "Affichée en premier dans « Où l’acheter ».",
-    "storeNone": "Aucune préférence"
+    "storeNone": "Aucune préférence",
+    "gbooks": "Clé Google Books",
+    "gbooksHint": "Facultatif, utilisé par « À ranger ». Sans clé, Google Books refuse le plus souvent de répondre. Une clé personnelle gratuite de Google lève cette limite. Elle reste sur cet ordinateur et n’est envoyée qu’à Google."
   },
   "buy": {
     "open": "Où l’acheter",
@@ -208,7 +211,7 @@
   "sort": {
     "title": "À ranger",
     "intro": "Librarian propose des métadonnées propres, livre par livre, et dit d’où vient chaque modification. Rien n’est écrit avant votre validation.",
-    "bridge": "Pour l’instant, ouvrez un lot préparé par les scripts calibre-librarian (un dossier qui contient « cand »). Librarian interrogera bientôt les sources lui-même.",
+    "bridge": "Vous pouvez aussi ouvrir un lot préparé par les scripts calibre-librarian (un dossier contenant « cand »).",
     "openBatch": "Ouvrir un dossier de lot…",
     "opening": "Lecture du lot…",
     "batches": "Lots",
@@ -566,5 +569,21 @@
     "cycleNumber": "N° cycle",
     "added": "Ajouté le",
     "formats": "Formats"
+  },
+  "collect": {
+    "open": "Ranger des livres de ma bibliothèque…",
+    "title": "Ranger des livres de ma bibliothèque",
+    "intro": "Choisissez les livres. Pour chacun, Librarian demande à ISFDB, Apple Books, Open Library, Google Books, Wikipedia et Hardcover ce qu’ils en savent, lit le texte du livre lui-même, puis propose des informations propres que vous vérifiez.",
+    "limits": "Pour l’instant les sources sont interrogées en anglais : les livres dans d’autres langues reçoivent moins de réponses. Hardcover n’est interrogé que si une clé est enregistrée dans les Réglages.",
+    "duration": "Comptez environ une demi-minute par livre : chaque source est interrogée lentement, comme elle le demande. Vous pouvez continuer à utiliser Librarian pendant ce temps.",
+    "needLibrary": "Pour ranger des livres de votre bibliothèque, créez d’abord votre bibliothèque Librarian.",
+    "name": "Nom de ce lot",
+    "defaultName": "Lot du {{date}}",
+    "pick": "Livres à ranger",
+    "start_one": "Chercher les sources de {{n}} livre",
+    "start_many": "Chercher les sources de {{n}} livres",
+    "start_other": "Chercher les sources de {{n}} livres",
+    "running": "Livre {{done}} sur {{total}} : {{title}}",
+    "back": "Retour"
   }
 }

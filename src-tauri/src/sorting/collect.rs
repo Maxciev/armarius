@@ -1,0 +1,1077 @@
+//! Collecting what the sources say about a book: ISFDB, Apple Books, Open Library, Google Books,
+//! Wikipedia, Hardcover and the book's own file.
+//!
+//! Port of the reference script `calibre-librarian/collect.py`, with its matching rules kept as
+//! they are (same title, same author, same volume number…), so that the two can be compared book
+//! by book (`examples/collect_check.rs`). The result has the shape of the script's candidate
+//! files, which the arbitration engine reads.
+//!
+//! Every source is asked politely: one request at a time per service, with the pause each one
+//! tolerates. A source that fails gives `{"error": …}` for that source and the book goes on.
+//! Nothing here writes to the library.
+
+use super::text::{head, norm as base_norm};
+use crate::bookfile;
+use crate::releases::http::USER_AGENT;
+use fancy_regex::Regex as FancyRegex;
+use regex::Regex;
+use serde_json::{json, Map, Value};
+use std::collections::HashMap;
+use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, LazyLock, Mutex};
+use std::thread::sleep;
+use std::time::{Duration, Instant};
+use unicode_normalization::UnicodeNormalization;
+
+/// The services asked, each with the shortest pause between two requests it tolerates.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub enum Service {
+    Isfdb,
+    Apple,
+    OpenLibrary,
+    OpenLibraryCovers,
+    GoogleBooks,
+    Wikipedia,
+    Hardcover,
+}
+
+impl Service {
+    fn pause(self) -> Duration {
+        Duration::from_millis(match self {
+            Service::Isfdb => 1200,
+            Service::Apple => 3300, // the iTunes Search API tolerates about 20 calls a minute
+            Service::OpenLibrary => 600,
+            Service::OpenLibraryCovers => 150,
+            Service::GoogleBooks => 1000,
+            Service::Wikipedia => 1500, // beyond that Wikipedia answers "too many requests"
+            Service::Hardcover => 1200, // announced limit: 60 requests a minute
+        })
+    }
+}
+
+/// Network access shared by the collectors of a run.
+pub struct Net {
+    agent: ureq::Agent,
+    last: Mutex<HashMap<Service, Arc<Mutex<Option<Instant>>>>>,
+    cancel: Arc<AtomicBool>,
+    hardcover_token: Option<String>,
+    /// Without a personal key Google Books shares one daily allowance between everybody, and
+    /// mostly answers "too many requests".
+    google_books_key: Option<String>,
+}
+
+impl Net {
+    pub fn new(cancel: Arc<AtomicBool>, hardcover_token: Option<String>, google_books_key: Option<String>) -> Self {
+        let agent: ureq::Agent = ureq::Agent::config_builder().http_status_as_error(false).timeout_global(Some(Duration::from_secs(30))).build().into();
+        Net { agent, last: Mutex::new(HashMap::new()), cancel, hardcover_token, google_books_key: google_books_key.filter(|k| !k.trim().is_empty()) }
+    }
+
+    fn cancelled(&self) -> bool {
+        self.cancel.load(Ordering::Relaxed)
+    }
+
+    /// Waits for this service's turn: a minimum time between the STARTS of two requests.
+    fn turn(&self, service: Service) {
+        let slot = self.last.lock().expect("throttles").entry(service).or_default().clone();
+        let mut last = slot.lock().expect("throttle");
+        if let Some(previous) = *last {
+            let elapsed = previous.elapsed();
+            if elapsed < service.pause() {
+                sleep(service.pause() - elapsed);
+            }
+        }
+        *last = Some(Instant::now());
+    }
+
+    fn request(&self, service: Service, url: &str, max_bytes: Option<u64>, user_agent: &str) -> Result<(u16, Vec<u8>, Option<u64>), String> {
+        if self.cancelled() {
+            return Err("cancelled".into());
+        }
+        self.turn(service);
+        let mut response = self.agent.get(url).header("User-Agent", user_agent).header("Accept", "*/*").call().map_err(|e| e.to_string())?;
+        let status = response.status().as_u16();
+        let retry_after = response.headers().get("retry-after").and_then(|v| v.to_str().ok()).and_then(|v| v.trim().parse::<u64>().ok());
+        let bytes = response.body_mut().with_config().limit(max_bytes.unwrap_or(64 << 20)).read_to_vec();
+        // a size limit reached is what was asked for, not a failure
+        let bytes = match (bytes, max_bytes) {
+            (Ok(bytes), _) => bytes,
+            (Err(_), Some(_)) => return Err("partial".into()),
+            (Err(e), None) => return Err(e.to_string()),
+        };
+        Ok((status, bytes, retry_after))
+    }
+
+    /// GET with two more tries after a failure, as the script does.
+    pub fn get(&self, service: Service, url: &str) -> Result<Vec<u8>, String> {
+        let mut last = String::new();
+        for attempt in 0..3u64 {
+            match self.request(service, url, None, USER_AGENT) {
+                Ok((200..=299, bytes, _)) => return Ok(bytes),
+                Ok((status, _, _)) => last = format!("HTTP {status}"),
+                Err(e) if e == "cancelled" => return Err(e),
+                Err(e) => last = e,
+            }
+            if attempt < 2 {
+                sleep(Duration::from_secs(2 + 3 * attempt));
+            }
+        }
+        Err(last)
+    }
+
+    pub fn get_json(&self, service: Service, url: &str) -> Result<Value, String> {
+        serde_json::from_slice(&self.get(service, url)?).map_err(|e| e.to_string())
+    }
+
+    /// Width and height of an image on the web, reading as little of it as possible.
+    pub fn image_dims(&self, service: Service, url: &str) -> Option<(u32, u32)> {
+        if self.cancelled() {
+            return None;
+        }
+        self.turn(service);
+        let mut response = self.agent.get(url).header("User-Agent", USER_AGENT).call().ok()?;
+        if !(200..=299).contains(&response.status().as_u16()) {
+            return None;
+        }
+        // the size is in the first bytes of the file
+        let mut start = Vec::new();
+        let mut reader = response.body_mut().as_reader();
+        let _ = std::io::Read::read_to_end(&mut std::io::Read::take(&mut reader, 262_144), &mut start);
+        let from = |bytes: &[u8]| image::ImageReader::new(std::io::Cursor::new(bytes)).with_guessed_format().ok()?.into_dimensions().ok();
+        if let Some(dims) = from(&start) {
+            return Some(dims);
+        }
+        let mut rest = Vec::new();
+        std::io::Read::read_to_end(&mut std::io::Read::take(&mut reader, 64 << 20), &mut rest).ok()?;
+        start.extend(rest);
+        from(&start)
+    }
+
+    fn wikipedia(&self, params: &[(&str, &str)]) -> Result<Value, String> {
+        let query: Vec<String> = params.iter().chain([("format", "json")].iter()).map(|(k, v)| format!("{k}={}", encode(v))).collect();
+        let url = format!("https://en.wikipedia.org/w/api.php?{}", query.join("&"));
+        for attempt in 0..4u64 {
+            match self.request(Service::Wikipedia, &url, None, USER_AGENT)? {
+                (200..=299, bytes, _) => return serde_json::from_slice(&bytes).map_err(|e| e.to_string()),
+                (429, _, retry_after) if attempt < 3 => sleep(Duration::from_secs(retry_after.filter(|s| *s > 0).unwrap_or(15 * (attempt + 1)).min(120))),
+                (status, _, _) => return Err(format!("HTTP {status}")),
+            }
+        }
+        Err("HTTP 429".into())
+    }
+
+    fn hardcover(&self, query: &str, variables: Value) -> Result<Value, String> {
+        let token = self.hardcover_token.as_deref().ok_or("no token")?;
+        if self.cancelled() {
+            return Err("cancelled".into());
+        }
+        self.turn(Service::Hardcover);
+        let mut response = self
+            .agent
+            .post("https://api.hardcover.app/v1/graphql")
+            .header("User-Agent", USER_AGENT)
+            .header("Authorization", &format!("Bearer {}", token.trim().trim_start_matches("Bearer ").trim()))
+            .send_json(json!({ "query": query, "variables": variables }))
+            .map_err(|e| e.to_string())?;
+        let status = response.status().as_u16();
+        if !(200..=299).contains(&status) {
+            return Err(format!("HTTP {status}"));
+        }
+        let body: Value = response.body_mut().read_json().map_err(|e| e.to_string())?;
+        if let Some(errors) = body.get("errors").filter(|e| !e.is_null()) {
+            return Err(head(&errors.to_string(), 300).to_string());
+        }
+        Ok(body.get("data").cloned().unwrap_or(Value::Null))
+    }
+}
+
+/// Percent-encoding for a query. A space is written "%20", never "+": ISFDB reads its address
+/// as it is and takes "Terry+Pratchett" for a name with a plus sign.
+fn encode(text: &str) -> String {
+    let mut out = String::new();
+    for byte in text.bytes() {
+        match byte {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => out.push(byte as char),
+            other => out.push_str(&format!("%{other:02X}")),
+        }
+    }
+    out
+}
+
+fn query(params: &[(&str, &str)]) -> String {
+    params.iter().map(|(k, v)| format!("{k}={}", encode(v))).collect::<Vec<_>>().join("&")
+}
+
+macro_rules! re {
+    ($pattern:expr) => {{
+        static RE: LazyLock<Regex> = LazyLock::new(|| Regex::new($pattern).expect("regex"));
+        &*RE
+    }};
+}
+
+// ---------------------------------------------------------------- Titles and names
+
+/// Comparable title: lower case, no punctuation or leading article; "vs." reads "versus".
+pub fn norm(text: &str) -> String {
+    let lowered = text.to_lowercase().replace('’', "'").replace('&', "and");
+    base_norm(&re!(r"\bvs\.?(\s)").replace_all(&lowered, "versus$1"))
+}
+
+const NUM_WORDS: [(&str, u32); 20] = [
+    ("one", 1), ("two", 2), ("three", 3), ("four", 4), ("five", 5), ("six", 6), ("seven", 7), ("eight", 8), ("nine", 9), ("ten", 10),
+    ("i", 1), ("ii", 2), ("iii", 3), ("iv", 4), ("v", 5), ("vi", 6), ("vii", 7), ("viii", 8), ("ix", 9), ("x", 10),
+];
+
+/// The volume number in a title: "Part 2", "Part Two", "Part II", "Book 1", "Volume Three".
+pub fn part_number(text: &str) -> Option<u32> {
+    let m = re!(r"(?i)\b(?:part|book|volume|vol\.?|tome|partie)\s+(\d+|[ivx]+|one|two|three|four|five|six|seven|eight|nine|ten)\b").captures(text)?;
+    let word = m[1].to_lowercase();
+    word.parse().ok().or_else(|| NUM_WORDS.iter().find(|(w, _)| *w == word).map(|(_, n)| *n))
+}
+
+/// A numbered volume must get neither another number nor a record without one.
+pub fn same_part(ours: &str, theirs: &str) -> bool {
+    part_number(ours).is_none_or(|n| part_number(theirs) == Some(n))
+}
+
+/// The titles to search for: without a number in brackets or an edition note; both halves of "A / B".
+pub fn title_variants(title: &str) -> Vec<String> {
+    let t = re!(r"\s*[\[{(]\d[\d.,; -]*\]\s*$").replace(title, "").trim().to_string();
+    let cut = re!(r"(?i)\s*\((?:[^()]*\b(?:edition|illustrated|enhanced|anniversary|deluxe|unabridged|book|part|volume|vol)\b[^()]*|the lord of the rings[^()]*)\)?\s*$").replace(&t, "").trim().to_string();
+    let t = if cut.is_empty() { t } else { cut };
+    let parts: Vec<String> = re!(r"\s+/\s+").split(&t).map(str::trim).filter(|p| !p.is_empty()).map(str::to_string).collect();
+    if parts.is_empty() { vec![t] } else { parts }
+}
+
+pub fn strip_tags(html: &str) -> String {
+    let text = re!(r"(?i)<br\s*/?>|</p>|</div>|</li>|</tr>").replace_all(html, "\n");
+    let mut text = re!(r"<[^>]+>").replace_all(&text, "").into_owned();
+    for (from, to) in [("&amp;", "&"), ("&nbsp;", " "), ("&#39;", "'"), ("&quot;", "\""), ("&lt;", "<"), ("&gt;", ">")] {
+        text = text.replace(from, to);
+    }
+    text
+}
+
+/// The part of a title before ":" , "(" or ",".
+fn before(text: &str, stops: &[char]) -> String {
+    text.split(stops).next().unwrap_or("").trim().to_string()
+}
+
+/// A person's name as comparable words: no accents, no dots ("R.R." = "r r").
+fn person(name: &str) -> Vec<String> {
+    let ascii: String = name.nfkd().filter(char::is_ascii).collect::<String>().to_lowercase();
+    re!(r"[^a-z]+").split(&ascii).filter(|w| !w.is_empty()).map(str::to_string).collect()
+}
+
+/// Same family name, same first name (or initial), and the same middle initials when both have
+/// some: "George Martin" (a poker book) is not "George R. R. Martin".
+pub fn same_person(ours: &str, theirs: &str) -> bool {
+    let (o, t) = (person(ours), person(theirs));
+    if o.len() < 2 || t.len() < 2 || o.last() != t.last() || o[0].chars().next() != t[0].chars().next() {
+        return false;
+    }
+    if o[0].len() > 1 && t[0].len() > 1 && o[0] != t[0] {
+        return false;
+    }
+    let (mo, mt) = (&o[1..o.len() - 1], &t[1..t.len() - 1]);
+    if !mo.is_empty() && mt.is_empty() {
+        return false;
+    }
+    let initials = |words: &[String]| words.iter().filter_map(|w| w.chars().next()).collect::<Vec<_>>();
+    mo.is_empty() || mt.is_empty() || initials(mo) == initials(mt)
+}
+
+fn by_author(artist: &str, authors: &[String]) -> bool {
+    re!(r"\s*(?:&|,| and )\s*").split(artist).filter(|p| !p.trim().is_empty()).any(|p| authors.iter().any(|a| same_person(a, p)))
+}
+
+/// The people to search for. Several authors are sometimes written in one field ("Terry
+/// Pratchett| Stephen Briggs", "A & B", "A; B", or "A, B" when each part is a full name): they are
+/// told apart here, for searching only. "Pratchett, Terry" is one person and stays whole.
+pub fn search_authors(authors: &[String]) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for author in authors {
+        let pieces: Vec<&str> = re!(r"\s*(?:\||;|&| and )\s*").split(author).map(str::trim).filter(|p| !p.is_empty()).collect();
+        for piece in pieces {
+            let names: Vec<&str> = piece.split(',').map(str::trim).filter(|p| !p.is_empty()).collect();
+            let full_names = names.len() > 1 && names.iter().all(|n| n.split_whitespace().count() >= 2);
+            for name in if full_names { names } else { vec![piece] } {
+                if !out.iter().any(|known| known == name) {
+                    out.push(name.to_string());
+                }
+            }
+        }
+    }
+    out
+}
+
+/// The family name used in searches (last word of the first author).
+fn last_name(authors: &[String]) -> String {
+    authors.first().and_then(|a| a.split_whitespace().last()).unwrap_or("").to_string()
+}
+
+// ---------------------------------------------------------------- ISFDB
+
+/// The titles of an author on ISFDB: comparable title → record numbers, in the page's order.
+#[derive(Default, Debug)]
+pub struct IsfdbIndex {
+    titles: Vec<(String, Vec<String>)>,
+    /// False when the author's page could not be fetched (the site is down).
+    reached: bool,
+}
+
+impl IsfdbIndex {
+    pub fn parse(html: &str) -> Self {
+        let mut index = IsfdbIndex { titles: Vec::new(), reached: true };
+        for m in re!(r#"title\.cgi\?(\d+)" dir="ltr">([^<]+)"#).captures_iter(html) {
+            let key = norm(&strip_tags(&m[2]));
+            let id = m[1].to_string();
+            match index.titles.iter_mut().find(|(k, _)| *k == key) {
+                Some((_, ids)) if !ids.contains(&id) => ids.push(id),
+                Some(_) => {}
+                None => index.titles.push((key, vec![id])),
+            }
+        }
+        index
+    }
+
+    fn get(&self, key: &str) -> &[String] {
+        self.titles.iter().find(|(k, _)| k == key).map(|(_, ids)| ids.as_slice()).unwrap_or(&[])
+    }
+
+    fn knows(&self, key: &str) -> bool {
+        self.titles.iter().any(|(k, _)| k == key)
+    }
+
+    pub fn len(&self) -> usize {
+        self.titles.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.titles.is_empty()
+    }
+}
+
+fn latin1(bytes: &[u8]) -> String {
+    bytes.iter().map(|b| *b as char).collect()
+}
+
+/// The author's bibliography page on ISFDB, as an index of titles.
+pub fn isfdb_author(net: &Net, author: &str) -> IsfdbIndex {
+    match net.get(Service::Isfdb, &format!("https://www.isfdb.org/cgi-bin/ea.cgi?{}", encode(author))) {
+        Ok(bytes) => IsfdbIndex::parse(&latin1(&bytes)),
+        Err(_) => IsfdbIndex::default(),
+    }
+}
+
+/// One ISFDB title page → the record.
+pub fn isfdb_record(id: &str, html: &str) -> Value {
+    let text = strip_tags(html);
+    let start = text.find("Author Directory").and_then(|p| text[p..].find("Title:").map(|i| p + i));
+    let block: String = match start {
+        Some(i) => text[i..].chars().take(1500).collect(),
+        None => text.chars().take(1500).collect(),
+    };
+    let field = |name: &str| Regex::new(&format!(r"{name}:\s*([^\n]+)")).ok()?.captures(&block).map(|m| m[1].trim().to_string());
+    let authors: Vec<String> = re!(r"(?s)Authors?:\s*(.*?)\n\s*Date:")
+        .captures(&block)
+        .map(|m| re!(r"\n|,| and ").split(&m[1]).map(str::trim).filter(|a| !a.is_empty()).map(str::to_string).collect())
+        .unwrap_or_default();
+    json!({
+        "id": id, "title": field("Title"), "authors": authors, "date": field("Date"), "type": field("Type"),
+        "series": field("Series"), "series_number": field("Series Number"), "language": field("Language"),
+        "variant_of": field("Variant Title of"),
+    })
+}
+
+fn isfdb_lookup(net: &Net, index: &IsfdbIndex, variants: &[String]) -> Vec<Value> {
+    let mut ids: Vec<String> = Vec::new();
+    for v in variants {
+        let n = norm(v);
+        for id in index.get(&n) {
+            if !ids.contains(id) {
+                ids.push(id.clone());
+            }
+        }
+        if ids.is_empty() {
+            // a single partial match, e.g. "First Fall" → "The Chronicles of Pern: First Fall"
+            let hits: Vec<&(String, Vec<String>)> = index.titles.iter().filter(|(k, _)| k.ends_with(&format!(" {n}")) || k.starts_with(&format!("{n} "))).collect();
+            if let [(_, found)] = hits.as_slice() {
+                ids.extend(found.first().cloned());
+            }
+        }
+    }
+    ids.iter()
+        .take(4)
+        .map(|id| {
+            let mut last = String::new();
+            // an overloaded ISFDB sometimes answers with a page that has no record: try again
+            for attempt in 0..3u64 {
+                match net.get(Service::Isfdb, &format!("https://www.isfdb.org/cgi-bin/title.cgi?{id}")) {
+                    Ok(bytes) => {
+                        let html = latin1(&bytes);
+                        if strip_tags(&html).contains("Title:") {
+                            return isfdb_record(id, &html);
+                        }
+                        last = "empty ISFDB record (server overloaded)".into();
+                    }
+                    Err(e) => last = e,
+                }
+                if net.cancelled() || attempt == 2 {
+                    break;
+                }
+                sleep(Duration::from_secs(5 + 10 * attempt));
+            }
+            json!({ "id": id, "error": last })
+        })
+        .collect()
+}
+
+// ---------------------------------------------------------------- Apple Books
+
+/// Same title, with or without a subtitle ("Acorna" = "Acorna: The Unicorn Girl"), or the title
+/// after the series ("Wild Cards: Aces Abroad").
+fn apple_title_ok(v: &str, name: &str, index: &IsfdbIndex) -> bool {
+    if re!(r"(?i)\((?:tome|band|libro|volume)\b").is_match(name) {
+        return false; // translated editions ("Wild Cards (Tome 1)")
+    }
+    let ours = [norm(v), norm(&before(v, &[':', '(', ',']))];
+    let head = norm(&before(name, &[':', '(']));
+    let tail = name.rsplit_once(':').map(|(_, t)| norm(t));
+    if tail.as_ref().is_some_and(|t| ours.contains(t)) || ours.contains(&norm(name)) {
+        return true;
+    }
+    // "Wild Cards: Lowball" is not volume 1 "Wild Cards": what follows the colon is another known title
+    ours.contains(&head) && !tail.is_some_and(|t| index.knows(&t))
+}
+
+fn apple_lookup(net: &Net, variants: &[String], authors: &[String], index: &IsfdbIndex) -> Vec<Value> {
+    let mut seen: Vec<String> = Vec::new();
+    let mut out = Vec::new();
+    let author_last = authors.first().and_then(|a| person(a).pop()).unwrap_or_default();
+    for store in ["us", "gb"] {
+        for v in variants {
+            let url = format!("https://itunes.apple.com/search?{}", query(&[("term", &format!("{v} {author_last}")), ("entity", "ebook"), ("country", store), ("limit", "12")]));
+            let results = match net.get_json(Service::Apple, &url) {
+                Ok(body) => body.get("results").and_then(Value::as_array).cloned().unwrap_or_default(),
+                Err(e) => {
+                    out.push(json!({ "store": store, "error": e }));
+                    continue;
+                }
+            };
+            for r in results {
+                let text = |key: &str| r.get(key).and_then(Value::as_str).unwrap_or("");
+                let name = text("trackName");
+                if !by_author(text("artistName"), authors) || !apple_title_ok(v, name, index) || !same_part(v, name) {
+                    continue;
+                }
+                let Some((base, _)) = text("artworkUrl100").rsplit_once('/') else { continue };
+                if base.is_empty() || seen.iter().any(|s| s == base) {
+                    continue;
+                }
+                seen.push(base.to_string());
+                let dims = net.image_dims(Service::Apple, &format!("{base}/3000x3000bb.jpg"));
+                let isbn = re!(r"/(97[89]\d{10})\.").captures(base).map(|m| m[1].to_string());
+                out.push(json!({
+                    "store": store, "trackId": r.get("trackId"), "title": name, "artist": r.get("artistName"),
+                    "releaseDate": head(text("releaseDate"), 10), "description": text("description"),
+                    "url": r.get("trackViewUrl"), "art_base": base, "dims": dims.map(|(w, h)| vec![w, h]), "isbn_in_art": isbn,
+                    "genres": r.get("genres"),
+                }));
+            }
+        }
+    }
+    out
+}
+
+// ---------------------------------------------------------------- Open Library
+
+fn ol_lookup(net: &Net, variants: &[String], author_last: &str) -> Value {
+    let mut best: Option<(Value, bool)> = None;
+    for v in variants {
+        let title = re!(r"[:;,/]+").replace_all(v, " ").into_owned();
+        let url = format!(
+            "https://openlibrary.org/search.json?{}",
+            query(&[("title", &title), ("author", author_last), ("limit", "5"), ("fields", "key,title,cover_i,first_publish_year,edition_count,author_name,subject")])
+        );
+        let docs = match net.get_json(Service::OpenLibrary, &url) {
+            Ok(body) => body.get("docs").and_then(Value::as_array).cloned().unwrap_or_default(),
+            Err(e) => return json!({ "error": e }),
+        };
+        let exact: Vec<&Value> = docs.iter().filter(|d| norm(d.get("title").and_then(Value::as_str).unwrap_or("")) == norm(v)).collect();
+        let found = exact.first().copied().or(docs.first());
+        if let Some(doc) = found
+            && (best.is_none() || (!exact.is_empty() && !best.as_ref().is_some_and(|(_, e)| *e)))
+        {
+            best = Some((doc.clone(), !exact.is_empty()));
+        }
+        if best.as_ref().is_some_and(|(_, exact)| *exact) {
+            break;
+        }
+    }
+    let Some((work, exact)) = best else { return json!({ "error": "no result" }) };
+    let key = work.get("key").and_then(Value::as_str).unwrap_or("").to_string();
+    let subjects: Vec<Value> = work.get("subject").and_then(Value::as_array).map(|s| s.iter().take(40).cloned().collect()).unwrap_or_default();
+    let mut out = json!({
+        "work": key, "title": work.get("title"), "exact_title_match": exact, "authors": work.get("author_name"),
+        "first_publish_year": work.get("first_publish_year"), "edition_count": work.get("edition_count"),
+        "subjects": subjects, "covers": [],
+    });
+    let editions = match net.get_json(Service::OpenLibrary, &format!("https://openlibrary.org{key}/editions.json?limit=200")) {
+        Ok(body) => body.get("entries").and_then(Value::as_array).cloned().unwrap_or_default(),
+        Err(e) => {
+            out["error"] = json!(e);
+            return out;
+        }
+    };
+    let mut wanted: Vec<String> = variants.iter().map(|v| norm(&before(v, &[':', '(']))).collect();
+    wanted.extend(variants.iter().map(|v| norm(v)));
+    let mut seen: Vec<(i64, &Value)> = Vec::new();
+    for edition in &editions {
+        let languages: Vec<&str> = edition.get("languages").and_then(Value::as_array).map(|l| l.iter().filter_map(|x| x.get("key").and_then(Value::as_str)).collect()).unwrap_or_default();
+        if !languages.is_empty() && !languages.contains(&"/languages/eng") {
+            continue;
+        }
+        // Open Library sometimes files editions of another volume under the work: a titled
+        // edition must carry the book's title (and the same volume number)
+        let title = edition.get("title").and_then(Value::as_str).unwrap_or("");
+        let subtitle = edition.get("subtitle").and_then(Value::as_str).unwrap_or("");
+        if !title.is_empty() && !((wanted.contains(&norm(title)) || wanted.contains(&norm(&before(title, &[':', '('])))) && same_part(&variants[0], &format!("{title} {subtitle}"))) {
+            continue;
+        }
+        for cover in edition.get("covers").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_i64) {
+            if cover > 0 && !seen.iter().any(|(c, _)| *c == cover) {
+                seen.push((cover, edition));
+            }
+        }
+    }
+    let covers: Vec<Value> = seen
+        .iter()
+        .take(30)
+        .filter_map(|(cover, edition)| {
+            let meta = net.get_json(Service::OpenLibraryCovers, &format!("https://covers.openlibrary.org/b/id/{cover}.json")).ok()?;
+            Some(json!({
+                "id": cover, "w": meta.get("width"), "h": meta.get("height"), "source_url": meta.get("source_url").and_then(Value::as_str).unwrap_or(""),
+                "publisher": edition.get("publishers").and_then(Value::as_array).and_then(|p| p.first()), "publish_date": edition.get("publish_date"),
+                "edition": edition.get("key"), "lang_known": edition.get("languages").and_then(Value::as_array).is_some_and(|l| !l.is_empty()),
+            }))
+        })
+        .collect();
+    out["covers"] = json!(covers);
+    out
+}
+
+// ---------------------------------------------------------------- Google Books
+
+fn gbooks_lookup(net: &Net, variants: &[String], author_last: &str) -> Value {
+    let mut queries: Vec<(String, &String)> = Vec::new();
+    for v in variants.iter().take(2) {
+        let base = before(v, &[':', '(', ',']);
+        let q = format!("intitle:\"{base}\"{}", if author_last.is_empty() { String::new() } else { format!(" inauthor:\"{author_last}\"") });
+        let mut wanted: Vec<String> = Vec::new();
+        // a numbered volume: the search with the number finds editions the plain search drowns
+        // among the other volumes, and the other way round: both are made
+        if let Some(n) = part_number(v) {
+            let word = NUM_WORDS.iter().find(|(_, k)| *k == n).map(|(w, _)| *w).unwrap_or("");
+            wanted.push(format!("{q} intitle:{word}"));
+            wanted.push(format!("{base} Part {word} {author_last}").trim().to_string());
+        }
+        wanted.push(q);
+        for q in wanted {
+            if !queries.iter().any(|(known, _)| *known == q) {
+                queries.push((q, v));
+            }
+        }
+    }
+    let mut out: Vec<Value> = Vec::new();
+    let mut seen: Vec<String> = Vec::new();
+    for (q, v) in queries {
+        let mut url = format!("https://www.googleapis.com/books/v1/volumes?{}", query(&[("q", &q), ("maxResults", "20"), ("printType", "books")]));
+        if let Some(key) = &net.google_books_key {
+            url.push_str(&format!("&key={}", encode(key.trim())));
+        }
+        let items = match net.get_json(Service::GoogleBooks, &url) {
+            Ok(body) => body.get("items").and_then(Value::as_array).cloned().unwrap_or_default(),
+            // the address holds the key: the error says what happened, never where
+            Err(e) => return json!({ "error": if e.contains("429") { "Google Books refuses for now (too many requests); a personal key lifts the limit".to_string() } else { e.split("http").next().unwrap_or("").trim().to_string() } }),
+        };
+        for item in items {
+            let Some(id) = item.get("id").and_then(Value::as_str) else { continue };
+            let info = item.get("volumeInfo").cloned().unwrap_or(Value::Null);
+            let text = |key: &str| info.get(key).and_then(Value::as_str).unwrap_or("");
+            let full = [text("title"), text("subtitle")].iter().filter(|x| !x.is_empty()).copied().collect::<Vec<_>>().join(" ");
+            if seen.iter().any(|s| s == id) || norm(&before(text("title"), &[':', '(', ','])) != norm(&before(v, &[':', '(', ','])) || !same_part(v, &full) {
+                continue;
+            }
+            let authors: Vec<&str> = info.get("authors").and_then(Value::as_array).map(|a| a.iter().filter_map(Value::as_str).collect()).unwrap_or_default();
+            if !author_last.is_empty() && !authors.iter().any(|a| a.to_lowercase().contains(&author_last.to_lowercase())) {
+                continue;
+            }
+            seen.push(id.to_string());
+            let isbns: Vec<&str> = info
+                .get("industryIdentifiers")
+                .and_then(Value::as_array)
+                .map(|ids| ids.iter().filter(|x| x.get("type").and_then(Value::as_str).unwrap_or("").starts_with("ISBN")).filter_map(|x| x.get("identifier").and_then(Value::as_str)).collect())
+                .unwrap_or_default();
+            out.push(json!({
+                "id": id, "title": info.get("title"), "subtitle": info.get("subtitle"), "authors": info.get("authors"),
+                "publisher": info.get("publisher"), "publishedDate": info.get("publishedDate"), "language": info.get("language"),
+                "description": text("description"), "pageCount": info.get("pageCount"), "isbns": isbns,
+                "categories": info.get("categories").cloned().unwrap_or(json!([])),
+                "has_image": info.get("imageLinks").is_some_and(|l| !l.is_null()),
+            }));
+        }
+    }
+    // cover: the enlarged version of Google's thumbnail, measured; only for the first illustrated editions
+    for entry in out.iter_mut().filter(|e| e["has_image"] == json!(true)).take(4) {
+        let url = format!("https://books.google.com/books/content?id={}&printsec=frontcover&img=1&zoom=0", entry["id"].as_str().unwrap_or(""));
+        if let Some((w, h)) = net.image_dims(Service::GoogleBooks, &url).filter(|(_, h)| *h >= 300) {
+            entry["cover"] = json!({ "url": url, "w": w, "h": h });
+        }
+    }
+    json!(out)
+}
+
+// ---------------------------------------------------------------- Wikipedia
+
+/// Wiki markup → plain text.
+pub fn wiki_text(text: &str) -> String {
+    let s = re!(r"(?s)<ref[^>]*/>|<ref[^>]*>.*?</ref>").replace_all(text, "");
+    let s = re!(r"\{\{C\|([^{}]*)\}\}").replace_all(&s, "($1)");
+    let s = re!(r"\{\{[^{}]*\}\}").replace_all(&s, "");
+    let s = re!(r"\[\[(?:[^\]|]*\|)?([^\]]*)\]\]").replace_all(&s, "$1");
+    let s = re!(r"'''?").replace_all(&s, "");
+    let s = re!(r"<br\s*/?>").replace_all(&s, "\n");
+    re!(r"<[^>]+>").replace_all(&s, "").trim().to_string()
+}
+
+/// The year, and the month when given, of a date written in an infobox.
+pub fn wiki_date(text: &str) -> (Option<String>, Option<u32>) {
+    if let Some(m) = re!(r"(?i)\{\{\s*(?:start date|publication date|release date)[^|]*\|\s*(\d{4})\s*(?:\|\s*(\d{1,2}))?").captures(text) {
+        return (Some(m[1].to_string()), m.get(2).and_then(|x| x.as_str().parse().ok()));
+    }
+    const MONTHS: [&str; 12] = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
+    let plain = wiki_text(text).to_lowercase();
+    let year = re!(r"\b(1[89]\d\d|20\d\d)\b").captures(&plain).map(|m| m[1].to_string());
+    let month = MONTHS.iter().position(|name| plain.contains(name)).map(|i| i as u32 + 1);
+    match year {
+        Some(year) => (Some(year), month),
+        None => (None, None),
+    }
+}
+
+/// A field of an infobox ("| publisher = …").
+fn infobox_field(infobox: &str, names: &[&str]) -> Option<String> {
+    names.iter().find_map(|name| {
+        let pattern = FancyRegex::new(&format!(r"(?ms)^\s*\|\s*{name}\s*=(.*?)(?=^\s*\||\z)")).ok()?;
+        let found = pattern.captures(infobox).ok()??.get(1)?.as_str().trim().to_string();
+        (!found.is_empty()).then_some(found)
+    })
+}
+
+/// The book's infobox on its Wikipedia page, if the page is the book's.
+pub fn wiki_record(page: &str, wikitext: &str, author_last: &str) -> Option<Value> {
+    let infobox = re!(r"(?is)\{\{\s*Infobox (?:book|novel)(.*?)\n\}\}").captures(wikitext)?.get(1)?.as_str().to_string();
+    let field = |names: &[&str]| infobox_field(&infobox, names);
+    let author = field(&["author", "authors"]).unwrap_or_default();
+    if !author_last.is_empty() && !author.to_lowercase().contains(&author_last.to_lowercase()) {
+        return None;
+    }
+    let raw_date = field(&["release_date", "pub_date", "published", "publication_date"]).unwrap_or_default();
+    let (year, month) = wiki_date(&raw_date);
+    let plain = |names: &[&str]| wiki_text(&field(names).unwrap_or_default());
+    Some(json!({
+        "page": page, "author": wiki_text(&author), "series": plain(&["series"]), "publisher": plain(&["publisher"]),
+        "date_raw": wiki_text(&raw_date), "year": year, "month": month,
+        "preceded_by": plain(&["preceded_by", "preceded by"]), "followed_by": plain(&["followed_by", "followed by"]), "isbn": plain(&["isbn"]),
+    }))
+}
+
+fn wiki_lookup(net: &Net, variants: &[String], author_last: &str) -> Value {
+    let title = before(&variants[0], &[':', '(']);
+    let hits = match net.wikipedia(&[("action", "query"), ("list", "search"), ("srsearch", &format!("{title} {author_last} novel")), ("srlimit", "6")]) {
+        Ok(body) => body["query"]["search"].as_array().cloned().unwrap_or_default(),
+        Err(e) => return json!({ "error": e }),
+    };
+    for hit in hits {
+        let Some(page) = hit.get("title").and_then(Value::as_str) else { continue };
+        if norm(&re!(r"\s*\(.*?\)$").replace(page, "")) != norm(&title) {
+            continue;
+        }
+        let wikitext = match net.wikipedia(&[("action", "parse"), ("page", page), ("prop", "wikitext"), ("redirects", "1")]) {
+            Ok(body) => body["parse"]["wikitext"]["*"].as_str().unwrap_or("").to_string(),
+            Err(e) => return json!({ "error": e }),
+        };
+        if let Some(record) = wiki_record(page, &wikitext, author_last) {
+            return record;
+        }
+    }
+    json!({ "error": "no matching Wikipedia page" })
+}
+
+// ---------------------------------------------------------------- Hardcover
+
+const HC_BOOK_QUERY: &str = "query($id: Int!) {
+  books(where: {id: {_eq: $id}}) {
+    id slug title subtitle release_date release_year description pages
+    cached_contributors
+    book_series { position details featured series { id name primary_books_count } }
+    default_physical_edition { isbn_13 publisher { name } }
+  }
+  editions(where: {book_id: {_eq: $id}, reading_format_id: {_neq: 2}}, order_by: {users_count: desc}, limit: 40) {
+    id edition_format users_count isbn_13 release_date language { code2 } publisher { name } image { url width height }
+  }
+}";
+
+fn hardcover_lookup(net: &Net, variants: &[String], author_last: &str) -> Value {
+    if net.hardcover_token.is_none() {
+        return json!({ "error": "no Hardcover key (not searched)" });
+    }
+    let strings = |d: &Value, key: &str| -> Vec<String> { d.get(key).and_then(Value::as_array).map(|a| a.iter().filter_map(Value::as_str).map(str::to_string).collect()).unwrap_or_default() };
+    let mut hit: Option<Value> = None;
+    for v in variants.iter().take(3) {
+        let title = before(v, &[':', '(']);
+        let result = match net.hardcover("query($q: String!) { search(query: $q, query_type: \"Book\", per_page: 8, page: 1) { results } }", json!({ "q": format!("{title} {author_last}").trim() })) {
+            Ok(data) => data,
+            Err(e) => return json!({ "error": e }),
+        };
+        let documents: Vec<Value> = result["search"]["results"]["hits"].as_array().map(|h| h.iter().filter_map(|x| x.get("document").cloned()).collect()).unwrap_or_default();
+        // the full title; after the colon only when there is one
+        let t = if v.contains(':') { norm(v) } else { norm(&title) };
+        let mut ours = vec![t.clone()];
+        if let Some((_, after)) = v.split_once(':') {
+            ours.push(norm(after));
+        }
+        let same_title = |d: &Value| {
+            let main = d.get("title").and_then(Value::as_str).unwrap_or("");
+            if re!(r"\(\d+ of \d+\)").is_match(main) {
+                return false; // an edition cut into several volumes
+            }
+            let forms = [norm(main), norm(&before(main, &[':', '('])), norm(main.split_once(':').map(|(_, a)| a).unwrap_or(main))];
+            ours.iter().any(|o| forms.contains(o)) || forms.iter().any(|f| f.chars().count() > 6 && ours.iter().any(|o| o.ends_with(&format!(" {f}")) || f.ends_with(&format!(" {o}"))))
+        };
+        let alt_title = |d: &Value| strings(d, "alternative_titles").iter().any(|x| norm(x) == t);
+        let by_author: Vec<&Value> = documents
+            .iter()
+            .filter(|d| author_last.is_empty() || strings(d, "author_names").iter().any(|a| a.to_lowercase().contains(&author_last.to_lowercase())))
+            .filter(|d| same_part(v, d.get("title").and_then(Value::as_str).unwrap_or("")))
+            .collect();
+        let mut docs: Vec<&Value> = by_author.iter().copied().filter(|d| same_title(d)).collect();
+        if docs.is_empty() {
+            docs = by_author.iter().copied().filter(|d| alt_title(d)).collect();
+        }
+        // several records of the same name (play, graphic novel…): the author's alone, then the most read
+        let rank = |d: &Value| (strings(d, "author_names").len() == 1, d.get("users_count").and_then(Value::as_i64).unwrap_or(0));
+        let mut best: Option<&Value> = None;
+        for doc in docs {
+            if best.is_none_or(|b| rank(doc) > rank(b)) {
+                best = Some(doc);
+            }
+        }
+        if let Some(found) = best {
+            hit = Some(found.clone());
+            break;
+        }
+    }
+    let Some(hit) = hit else { return json!({ "error": "no matching Hardcover record" }) };
+    let id = hit.get("id").and_then(|i| i.as_i64().or_else(|| i.as_str().and_then(|s| s.parse().ok()))).unwrap_or(0);
+    let data = match net.hardcover(HC_BOOK_QUERY, json!({ "id": id })) {
+        Ok(data) => data,
+        Err(e) => return json!({ "error": e }),
+    };
+    let book = data["books"].get(0).cloned().unwrap_or(json!({}));
+    let mut covers: Vec<Value> = Vec::new();
+    for edition in data["editions"].as_array().into_iter().flatten() {
+        let image = &edition["image"];
+        let (w, h) = (image["width"].as_f64().unwrap_or(0.0), image["height"].as_f64().unwrap_or(0.0));
+        let language = edition["language"]["code2"].as_str();
+        if image["url"].as_str().is_some_and(|u| !u.is_empty()) && h > 0.0 && matches!(language, None | Some("en")) && (0.56..=0.80).contains(&(w / h)) {
+            covers.push(json!({
+                "edition": edition["id"], "url": image["url"], "w": w as u32, "h": h as u32, "format": edition["edition_format"],
+                "publisher": edition["publisher"]["name"], "date": edition["release_date"], "isbn": edition["isbn_13"],
+            }));
+        }
+    }
+    covers.sort_by_key(|c| std::cmp::Reverse(c["h"].as_u64().unwrap_or(0)));
+    covers.truncate(6);
+    let authors: Vec<Value> = book["cached_contributors"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|x| x["author"]["name"].as_str().is_some_and(|n| !n.is_empty()) && matches!(x["contribution"].as_str(), None | Some("Author")))
+        .map(|x| x["author"]["name"].clone())
+        .collect();
+    let series: Vec<Value> = book["book_series"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|s| !s["series"].is_null())
+        .map(|s| json!({ "name": s["series"]["name"], "position": s["position"], "details": s["details"], "featured": s["featured"] }))
+        .collect();
+    let edition = &book["default_physical_edition"];
+    let tags: Vec<Value> = hit["tags"].as_array().map(|t| t.iter().take(15).cloned().collect()).unwrap_or_default();
+    json!({
+        "id": book["id"], "url": book["slug"].as_str().map(|slug| format!("https://hardcover.app/books/{slug}")),
+        "title": book["title"], "subtitle": book["subtitle"], "authors": authors,
+        "release_date": book["release_date"], "release_year": book["release_year"], "pages": book["pages"],
+        "description": book["description"].as_str().unwrap_or(""), "isbn": edition["isbn_13"], "publisher": edition["publisher"]["name"],
+        "series": series, "genres": hit.get("genres").cloned().unwrap_or(json!([])), "tags": tags, "compilation": hit.get("compilation"),
+        "covers": covers,
+    })
+}
+
+// ---------------------------------------------------------------- The book's own file
+
+/// The most frequent small words: enough to tell the language of a whole novel.
+const STOPWORDS: [(&str, &str); 7] = [
+    ("eng", "the and of to was he that it his her you she had with for not but they said"),
+    ("fra", "le la les et de des un une est que il elle pas dans qui pour sur avec était"),
+    ("spa", "el la los las y de que en un una no se por con para era"),
+    ("deu", "der die das und ist nicht ich sie er es ein eine mit zu den sich war"),
+    ("ita", "il la che di e non un una per è del della con sono era"),
+    ("rus", "и в не на что он я с как она его это то но"),
+    ("pol", "i w nie na się że z to jest do jak ale co"),
+];
+
+/// The language the text is written in, from the heart of the book (past the front matter).
+pub fn text_language(text: &str) -> Option<&'static str> {
+    let chars: Vec<char> = text.chars().collect();
+    let start = chars.len() / 10;
+    let sample: String = chars[start..(start + 200_000).min(chars.len())].iter().collect::<String>().to_lowercase();
+    let words: Vec<&str> = re!(r"\w+").find_iter(&sample).map(|m| m.as_str()).collect();
+    if words.len() < 500 {
+        return None;
+    }
+    let (language, count) = STOPWORDS
+        .iter()
+        .map(|(language, list)| {
+            let small: Vec<&str> = list.split(' ').collect();
+            (*language, words.iter().filter(|w| small.contains(w)).count())
+        })
+        .fold(("", 0), |best, next| if next.1 > best.1 { next } else { best });
+    (count as f64 > 0.12 * words.len() as f64).then_some(language)
+}
+
+/// What the text of the book says: its first lines, the copyright page, the ISBNs printed in it.
+pub fn file_excerpt(format: &str, text: &str, declared: &[String]) -> Value {
+    let lines: Vec<&str> = text.lines().map(str::trim).filter(|l| !l.is_empty()).collect();
+    let marker = re!(r"(?i)copyright|©|\(c\)\s*\d{4}|isbn|first published|first edition|first printing|published by|originally published|library of congress|ebook edition|e-book edition");
+    let mut snippets: Vec<&str> = Vec::new();
+    let mut used: Vec<usize> = Vec::new();
+    for (i, line) in lines.iter().enumerate() {
+        if marker.is_match(line) && line.chars().count() < 400 {
+            for j in [i.wrapping_sub(1), i, i + 1] {
+                if j < lines.len() && !used.contains(&j) && lines[j].chars().count() < 400 {
+                    used.push(j);
+                    snippets.push(lines[j]);
+                }
+            }
+        }
+        if snippets.iter().map(|s| s.chars().count()).sum::<usize>() > 2500 {
+            break;
+        }
+    }
+    let joined = snippets.join(" ");
+    let mut isbns: Vec<String> = re!(r"97[89][\d\- ]{10,16}\d|\b\d[\d\-]{8,11}[\dXx]\b")
+        .find_iter(&joined)
+        .map(|m| m.as_str().chars().filter(|c| c.is_ascii_digit() || *c == 'X' || *c == 'x').collect::<String>())
+        .filter(|isbn| isbn.len() == 10 || isbn.len() == 13)
+        .collect();
+    isbns.sort();
+    isbns.dedup();
+    let first: String = lines.iter().take(40).copied().collect::<Vec<_>>().join("\n");
+    json!({
+        "format": format, "chars": text.chars().count(), "head": head(&first, 2500), "copyright_snippets": snippets, "isbns": isbns,
+        "declared_languages": declared, "text_language": text_language(text),
+    })
+}
+
+fn file_lookup(file: Option<&Path>) -> Value {
+    let Some(path) = file else { return json!({ "error": "no readable format" }) };
+    let format = bookfile::format_of(path).map(|(format, _)| format).unwrap_or_default();
+    match bookfile::text(path) {
+        Some(text) => file_excerpt(&format, &text, &bookfile::read(path).languages),
+        None => json!({ "format": format, "error": "the text of this format cannot be read yet" }),
+    }
+}
+
+// ---------------------------------------------------------------- One book
+
+/// The ISFDB bibliographies already fetched in this run, by author.
+#[derive(Default)]
+pub struct Authors {
+    known: Mutex<HashMap<String, Arc<IsfdbIndex>>>,
+}
+
+impl Authors {
+    fn index(&self, net: &Net, author: &str) -> Arc<IsfdbIndex> {
+        if let Some(found) = self.known.lock().expect("authors").get(author) {
+            return found.clone();
+        }
+        let fetched = Arc::new(isfdb_author(net, author));
+        self.known.lock().expect("authors").insert(author.to_string(), fetched.clone());
+        fetched
+    }
+}
+
+/// Asks every source about one book. `current` describes the book as the library has it (the
+/// script's `books.json` entry); `file` is the book's file to read, when there is one.
+pub fn collect_book(net: &Net, authors_known: &Authors, current: &Value, file: Option<&Path>) -> Value {
+    let title = current["title"].as_str().unwrap_or("");
+    let listed: Vec<String> = current["authors"].as_array().map(|a| a.iter().filter_map(Value::as_str).map(str::to_string).collect()).unwrap_or_default();
+    let authors = search_authors(&listed);
+    let variants = title_variants(title);
+    let author_last = last_name(&authors);
+    let mut out = Map::new();
+    out.insert("id".into(), current["id"].clone());
+    out.insert("current".into(), current.clone());
+    out.insert("variants".into(), json!(variants));
+
+    // the bibliography of the first author ISFDB knows (a cookbook's co-author may not be there)
+    let mut index = Arc::new(IsfdbIndex { titles: Vec::new(), reached: true });
+    for author in authors.iter().take(3) {
+        index = authors_known.index(net, author);
+        if !index.is_empty() || !index.reached {
+            break;
+        }
+    }
+    let isfdb = if index.reached { isfdb_lookup(net, &index, &variants) } else { vec![json!({ "error": "ISFDB bibliography unavailable (site down)" })] };
+    // what to search the web for: the library's title, plus the canonical titles ISFDB gives
+    let mut web_variants = variants.clone();
+    for entry in &isfdb {
+        if matches!(entry["type"].as_str(), Some("ESSAY" | "INTERIORART" | "COVERART" | "REVIEW")) {
+            continue;
+        }
+        for key in ["title", "variant_of"] {
+            if let Some(t) = entry[key].as_str().filter(|t| !t.is_empty())
+                && !web_variants.iter().any(|known| norm(known) == norm(t))
+            {
+                web_variants.push(t.to_string());
+            }
+        }
+    }
+    out.insert("isfdb".into(), json!(isfdb));
+    out.insert("web_variants".into(), json!(web_variants));
+    type Lookup<'a> = Box<dyn Fn() -> Value + 'a>;
+    let steps: Vec<(&str, Lookup)> = vec![
+        ("apple", Box::new(|| json!(apple_lookup(net, &web_variants, &authors, &index)))),
+        ("ol", Box::new(|| ol_lookup(net, &web_variants, &author_last))),
+        ("file", Box::new(|| file_lookup(file))),
+        ("gbooks", Box::new(|| gbooks_lookup(net, &web_variants, &author_last))),
+        ("wiki", Box::new(|| wiki_lookup(net, &web_variants, &author_last))),
+        ("hardcover", Box::new(|| hardcover_lookup(net, &web_variants, &author_last))),
+    ];
+    for (key, lookup) in steps {
+        if net.cancelled() {
+            break;
+        }
+        out.insert(key.into(), lookup());
+    }
+    Value::Object(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn compares_titles_and_volumes() {
+        assert_eq!(norm("Alcatraz vs. the Evil Librarians"), norm("Alcatraz Versus the Evil Librarians"));
+        assert_eq!(norm("The Colour of Magic"), "colour of magic");
+        assert_eq!(part_number("The Book of Lost Tales, Part Two"), Some(2));
+        assert_eq!(part_number("Vol. iii"), Some(3));
+        assert_eq!(part_number("Mort"), None);
+        assert!(same_part("Lost Tales, Part 2", "Lost Tales: Part II") && !same_part("Lost Tales, Part 2", "Lost Tales, Part 1") && !same_part("Lost Tales, Part 2", "Lost Tales"));
+        assert!(same_part("Mort", "Mort, Part 9"));
+        assert_eq!(title_variants("Mort [4]"), vec!["Mort"]);
+        assert_eq!(title_variants("Guards! Guards! [8.5; 9]"), vec!["Guards! Guards!"]);
+        assert_eq!(title_variants("The Fellowship of the Ring (The Lord of the Rings, Part 1)"), vec!["The Fellowship of the Ring"]);
+        assert_eq!(title_variants("Mort (Illustrated Edition)"), vec!["Mort"]);
+        assert_eq!(title_variants("Dragonflight / Dragonquest"), vec!["Dragonflight", "Dragonquest"]);
+        assert_eq!(title_variants("(Illustrated)"), vec!["(Illustrated)"]);
+        assert_eq!(strip_tags("<p>A &amp; B</p><br/>C"), "A & B\n\nC");
+    }
+
+    #[test]
+    fn compares_people() {
+        assert!(same_person("Victor Milán", "Victor Milan"));
+        assert!(same_person("George R. R. Martin", "George R.R. Martin"));
+        assert!(same_person("G. R. R. Martin", "George R. R. Martin"));
+        assert!(!same_person("George R. R. Martin", "George Martin"));
+        assert!(!same_person("George R. R. Martin", "Martin Svolgart"));
+        assert!(!same_person("Terry Pratchett", "Tony Pratchett"));
+        assert!(!same_person("Homer", "Homer"));
+        assert!(by_author("Neil Gaiman & Terry Pratchett", &["Terry Pratchett".to_string()]));
+        assert!(!by_author("Stephen Briggs", &["Terry Pratchett".to_string()]));
+        assert_eq!(last_name(&["Ursula K. Le Guin".to_string()]), "Guin");
+        let people = |text: &str| search_authors(&[text.to_string()]);
+        assert_eq!(people("Terry Pratchett| Stephen Briggs| Tina Hannan"), vec!["Terry Pratchett", "Stephen Briggs", "Tina Hannan"]);
+        assert_eq!(people("Terry Pratchett, Stephen Briggs"), vec!["Terry Pratchett", "Stephen Briggs"]);
+        assert_eq!(people("Pratchett, Terry"), vec!["Pratchett, Terry"]);
+        assert_eq!(people("Neil Gaiman & Terry Pratchett"), vec!["Neil Gaiman", "Terry Pratchett"]);
+        assert_eq!(people("Ursula K. Le Guin"), vec!["Ursula K. Le Guin"]);
+        assert_eq!(search_authors(&["Terry Pratchett".to_string(), "Terry Pratchett; Ian Stewart".to_string()]), vec!["Terry Pratchett", "Ian Stewart"]);
+    }
+
+    #[test]
+    fn reads_isfdb_pages() {
+        let page = r#"<a href="https://www.isfdb.org/cgi-bin/title.cgi?1234" dir="ltr">Mort</a> <a href="/cgi-bin/title.cgi?99" dir="ltr">The Chronicles of Pern: First Fall</a>
+            <a href="/cgi-bin/title.cgi?1234" dir="ltr">Mort</a> <a href="/cgi-bin/title.cgi?77" dir="ltr">Mort</a>"#;
+        let index = IsfdbIndex::parse(page);
+        assert_eq!(index.len(), 2);
+        assert_eq!(index.get("mort"), ["1234".to_string(), "77".to_string()]);
+        assert!(index.knows("chronicles of pern first fall") && !index.knows("sourcery"));
+        let record = isfdb_record(
+            "1234",
+            "<div>Author Directory</div><b>Title:</b> Mort<br><b>Author:</b> <a>Terry Pratchett</a><br><b>Date:</b> 1987-11-12<br><b>Type:</b> NOVEL<br><b>Series:</b> <a>Discworld</a><br><b>Series Number:</b> 4<br><b>Language:</b> English<br>",
+        );
+        assert_eq!(record["title"], "Mort");
+        assert_eq!(record["authors"], json!(["Terry Pratchett"]));
+        assert_eq!((record["date"].as_str(), record["type"].as_str(), record["series"].as_str(), record["series_number"].as_str()), (Some("1987-11-12"), Some("NOVEL"), Some("Discworld"), Some("4")));
+        assert!(record["variant_of"].is_null());
+    }
+
+    #[test]
+    fn matches_apple_titles() {
+        let index = IsfdbIndex::parse(r#"<a href="/cgi-bin/title.cgi?1" dir="ltr">Lowball</a>"#);
+        assert!(apple_title_ok("Acorna", "Acorna: The Unicorn Girl", &index));
+        assert!(apple_title_ok("Aces Abroad", "Wild Cards: Aces Abroad", &index));
+        assert!(apple_title_ok("Mort", "Mort", &index));
+        assert!(!apple_title_ok("Wild Cards", "Wild Cards: Lowball", &index));
+        assert!(!apple_title_ok("Wild Cards", "Wild Cards (Tome 1)", &index));
+        assert!(!apple_title_ok("Mort", "Sourcery", &index));
+    }
+
+    #[test]
+    fn reads_wikipedia_infoboxes() {
+        assert_eq!(wiki_date("{{Start date|1987|11|12|df=y}}"), (Some("1987".into()), Some(11)));
+        assert_eq!(wiki_date("{{Publication date|2004}}"), (Some("2004".into()), None));
+        assert_eq!(wiki_date("12 November 1987 <ref>x</ref>"), (Some("1987".into()), Some(11)));
+        assert_eq!(wiki_date("unknown"), (None, None));
+        assert_eq!(wiki_text("[[Victor Gollancz Ltd|Gollancz]] '''bold''' {{small|x}}<br/>next"), "Gollancz bold \nnext");
+        let wikitext = "{{Short description|x}}\n{{Infobox book\n| name = Mort\n| author = [[Terry Pratchett]]\n| series = ''[[Discworld]]''<br />4th novel\n| publisher = [[Victor Gollancz Ltd|Gollancz]]\n| release_date = 12 November 1987\n| isbn = 0-575-04171-4\n| preceded_by = [[Equal Rites]]\n| followed_by = [[Sourcery]]\n}}\n'''Mort''' is a novel.";
+        let record = wiki_record("Mort", wikitext, "Pratchett").unwrap();
+        assert_eq!((record["year"].as_str(), record["month"].as_u64(), record["publisher"].as_str()), (Some("1987"), Some(11), Some("Gollancz")));
+        assert_eq!((record["followed_by"].as_str(), record["isbn"].as_str()), (Some("Sourcery"), Some("0-575-04171-4")));
+        // the page of another author's book of the same name is not ours
+        assert!(wiki_record("Mort", wikitext, "Gaiman").is_none());
+        assert!(wiki_record("Mort", "'''Mort''' is a town.", "Pratchett").is_none());
+    }
+
+    #[test]
+    fn reads_the_text_of_a_book() {
+        let mut text = String::from("MORT\nTerry Pratchett\n\nFirst published in Great Britain 1987\nCopyright © Terry Pratchett 1987\nISBN 978-0-552-13106-3\nAll rights reserved\n");
+        for _ in 0..400 {
+            text.push_str("This is the story of the day that he was said to have had it with her and of the things they did not do.\n");
+        }
+        let excerpt = file_excerpt("EPUB", &text, &["eng".to_string()]);
+        assert_eq!(excerpt["isbns"], json!(["9780552131063"]));
+        assert_eq!(excerpt["text_language"], "eng");
+        assert_eq!(excerpt["declared_languages"], json!(["eng"]));
+        assert!(excerpt["head"].as_str().unwrap().starts_with("MORT\nTerry Pratchett"));
+        assert!(excerpt["copyright_snippets"].as_array().unwrap().iter().any(|s| s == "Copyright © Terry Pratchett 1987"));
+        assert_eq!(text_language("trop court"), None);
+        let french = "Il est dans la maison et elle était avec un homme qui pour le dire ne sait pas que les jours sont des nuits. ".repeat(60);
+        assert_eq!(text_language(&french), Some("fra"));
+    }
+}

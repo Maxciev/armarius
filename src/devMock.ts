@@ -51,7 +51,7 @@ export function installDevMock() {
       loadMs: 0,
     };
   };
-  const settings ={ hasHardcoverToken: false, hardcoverTokenFromEnv: false, watchFrequency: "weekly", preferredStore: null as string | null };
+  const settings ={ hasGoogleBooksKey: false, hasHardcoverToken: false, hardcoverTokenFromEnv: false, watchFrequency: "weekly", preferredStore: null as string | null };
   w.__TAURI_INTERNALS__ = {
     async invoke(cmd, args) {
       switch (cmd) {
@@ -169,6 +169,9 @@ export function installDevMock() {
         case "set_watch_frequency":
           settings.watchFrequency = String(args?.frequency);
           return { ...settings };
+        case "set_google_books_key":
+          settings.hasGoogleBooksKey = !!args?.key;
+          return { ...settings };
         case "set_hardcover_token":
           settings.hasHardcoverToken = !!args?.token;
           return { ...settings };
@@ -195,6 +198,15 @@ export function installDevMock() {
           if (b) b.choices[String(args?.book)] = args?.choice as { status: string };
           return null;
         }
+        case "sort_collect": {
+          await new Promise((done) => setTimeout(done, 1500));
+          sortOpened = true;
+          const made = structuredClone(await loadSortBatch());
+          if (made) made.name = String(args?.name);
+          return made;
+        }
+        case "cancel_sort_collect":
+          return null;
         case "sort_remove_batch":
           sortOpened = false;
           return null;

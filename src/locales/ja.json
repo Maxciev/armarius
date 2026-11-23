@@ -111,7 +111,8 @@
     "emptyTitle": "本にはタイトルが必要です。",
     "badDate": "この日付を読み取れません：{{detail}}",
     "badImage": "このファイルは Librarian が読み込める画像ではありません：{{detail}}",
-    "trashFailed": "本をごみ箱に移動できませんでした：{{detail}}"
+    "trashFailed": "本をごみ箱に移動できませんでした：{{detail}}",
+    "nothingCollected": "これらの本については何も収集できませんでした。"
   },
   "missing": {
     "title": "未所持の本",
@@ -170,7 +171,9 @@
     },
     "store": "優先するストア",
     "storeHint": "「購入先」で最初に表示されます。",
-    "storeNone": "指定なし"
+    "storeNone": "指定なし",
+    "gbooks": "Google Books キー",
+    "gbooksHint": "任意です。「整理待ち」で使われます。キーがないと、Google Books はほとんどの場合応答を拒否します。Google の無料の個人用キーでこの制限がなくなります。キーはこのコンピューターに保存され、Google にのみ送信されます。"
   },
   "buy": {
     "open": "購入先",
@@ -192,7 +195,7 @@
   "sort": {
     "title": "整理待ち",
     "intro": "Librarian は本ごとに整ったメタデータを提案し、それぞれの変更の出典を示します。確認するまで何も書き込まれません。",
-    "bridge": "現時点では、calibre-librarian のスクリプトで準備したバッチ（「cand」を含むフォルダー）を開いてください。まもなく Librarian 自身がソースを検索するようになります。",
+    "bridge": "calibre-librarian のスクリプトで準備したバッチ（「cand」を含むフォルダー）を開くこともできます。",
     "openBatch": "バッチフォルダーを開く…",
     "opening": "バッチを読み込んでいます…",
     "batches": "バッチ",
@@ -496,5 +499,19 @@
     "cycleNumber": "サブシリーズ内の番号",
     "added": "追加日",
     "formats": "形式"
+  },
+  "collect": {
+    "open": "マイライブラリの本を整理する…",
+    "title": "マイライブラリの本を整理する",
+    "intro": "本を選んでください。Librarian は本ごとに ISFDB、Apple Books、Open Library、Google Books、Wikipedia、Hardcover へ情報を問い合わせ、本そのものの本文も読んだうえで、整った本の情報を提案します。内容はご自身で確認できます。",
+    "limits": "現時点では、ソースの検索は英語で行われるため、ほかの言語の本は得られる回答が少なくなります。Hardcover への問い合わせは、設定にキーが保存されている場合にのみ行われます。",
+    "duration": "1 冊あたり約 30 秒かかります。各ソースの求めに応じて、ゆっくり問い合わせるためです。その間も Librarian を使い続けられます。",
+    "needLibrary": "ライブラリの本を整理するには、まず Librarian ライブラリを作成してください。",
+    "name": "このバッチの名前",
+    "defaultName": "{{date}} のバッチ",
+    "pick": "整理する本",
+    "start_other": "{{n}} 冊の本をソースで検索",
+    "running": "{{total}} 冊中 {{done}} 冊目：{{title}}",
+    "back": "戻る"
   }
 }

@@ -8,6 +8,7 @@ import { errorMessage, thumbUrl } from "../library";
 import { fmtDateTime } from "../releases";
 import { changeSummary, choiceOf, type BatchOutcome, type BatchSummary, type BookChoice, type ReviewBatch } from "../sorting";
 import { SortBook } from "./SortBook";
+import { SortCollect } from "./SortCollect";
 
 interface Props {
   lib: LibraryView | null;
@@ -24,6 +25,8 @@ export function SortPage({ lib, onLibraryChanged, onOpenSettings }: Props) {
   const [batch, setBatch] = useState<ReviewBatch | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  // choosing books of the library to ask the sources about
+  const [collecting, setCollecting] = useState(false);
 
   const refresh = useCallback(async () => {
     try {
@@ -92,6 +95,19 @@ export function SortPage({ lib, onLibraryChanged, onOpenSettings }: Props) {
     );
   }
 
+  if (collecting && lib?.kind === "folder") {
+    return (
+      <SortCollect
+        lib={lib}
+        onBack={() => setCollecting(false)}
+        onDone={(created) => {
+          setCollecting(false);
+          setBatch(created);
+        }}
+      />
+    );
+  }
+
   const nf = new Intl.NumberFormat(i18n.language);
   return (
     <>
@@ -101,10 +117,26 @@ export function SortPage({ lib, onLibraryChanged, onOpenSettings }: Props) {
       {banner}
       <section className="panel sort-intro">
         <p>{t("sort.intro")}</p>
+        {lib?.kind === "folder" ? (
+          <div>
+            <button type="button" className="primary" onClick={() => setCollecting(true)} disabled={busy}>
+              {t("collect.open")}
+            </button>
+          </div>
+        ) : (
+          <div className="banner sort-write">
+            <span>{t("collect.needLibrary")}</span>
+            <button type="button" className="secondary" onClick={onOpenSettings}>
+              {t("folder.bannerAction")}
+            </button>
+          </div>
+        )}
         <p className="muted">{t("sort.bridge")}</p>
-        <button type="button" className="primary" onClick={openFolder} disabled={busy}>
-          {busy ? t("sort.opening") : t("sort.openBatch")}
-        </button>
+        <div>
+          <button type="button" className="secondary" onClick={openFolder} disabled={busy}>
+            {busy ? t("sort.opening") : t("sort.openBatch")}
+          </button>
+        </div>
       </section>
       {batches && batches.length > 0 ? (
         <section className="panel" aria-labelledby="t-batches">

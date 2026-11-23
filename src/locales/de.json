@@ -119,7 +119,8 @@
     "emptyTitle": "Ein Buch braucht einen Titel.",
     "badDate": "Dieses Datum wurde nicht verstanden: {{detail}}",
     "badImage": "Diese Datei ist kein Bild, das Librarian lesen kann: {{detail}}",
-    "trashFailed": "Das Buch konnte nicht in den Papierkorb verschoben werden: {{detail}}"
+    "trashFailed": "Das Buch konnte nicht in den Papierkorb verschoben werden: {{detail}}",
+    "nothingCollected": "Für diese Bücher konnte nichts gesammelt werden."
   },
   "missing": {
     "title": "Fehlende Bücher",
@@ -178,7 +179,9 @@
     },
     "store": "Bevorzugter Shop",
     "storeHint": "Wird unter „Wo kaufen“ zuerst angezeigt.",
-    "storeNone": "Keine Vorliebe"
+    "storeNone": "Keine Vorliebe",
+    "gbooks": "Google-Books-Schlüssel",
+    "gbooksHint": "Optional, wird von „Zu ordnen“ verwendet. Ohne Schlüssel verweigert Google Books meist die Antwort. Ein kostenloser persönlicher Schlüssel von Google hebt diese Grenze auf. Er bleibt auf diesem Computer und wird nur an Google gesendet."
   },
   "buy": {
     "open": "Wo kaufen",
@@ -200,7 +203,7 @@
   "sort": {
     "title": "Zu ordnen",
     "intro": "Librarian schlägt Buch für Buch saubere Metadaten vor und sagt, woher jede Änderung stammt. Nichts wird geschrieben, bevor Sie bestätigen.",
-    "bridge": "Öffnen Sie vorerst einen Stapel, den die calibre-librarian-Skripte vorbereitet haben (einen Ordner, der „cand“ enthält). Bald durchsucht Librarian die Quellen selbst.",
+    "bridge": "Sie können auch einen Stapel öffnen, den die calibre-librarian-Skripte vorbereitet haben (einen Ordner, der „cand“ enthält).",
     "openBatch": "Stapelordner öffnen…",
     "opening": "Stapel wird gelesen…",
     "batches": "Stapel",
@@ -531,5 +534,20 @@
     "cycleNumber": "Nr. im Zyklus",
     "added": "Hinzugefügt",
     "formats": "Formate"
+  },
+  "collect": {
+    "open": "Bücher meiner Bibliothek ordnen…",
+    "title": "Bücher meiner Bibliothek ordnen",
+    "intro": "Wählen Sie die Bücher aus. Zu jedem Buch fragt Librarian ISFDB, Apple Books, Open Library, Google Books, Wikipedia und Hardcover, was sie darüber wissen, liest den Text des Buches selbst und schlägt dann saubere Angaben vor, die Sie prüfen.",
+    "limits": "Vorerst werden die Quellen auf Englisch durchsucht: Bücher in anderen Sprachen erhalten weniger Antworten. Hardcover wird nur gefragt, wenn in den Einstellungen ein Schlüssel gespeichert ist.",
+    "duration": "Rechnen Sie mit etwa einer halben Minute pro Buch: Jede Quelle wird langsam abgefragt, so wie sie es verlangt. Sie können Librarian währenddessen weiter benutzen.",
+    "needLibrary": "Um Bücher Ihrer Bibliothek zu ordnen, legen Sie zuerst Ihre Librarian-Bibliothek an.",
+    "name": "Name dieses Stapels",
+    "defaultName": "Stapel vom {{date}}",
+    "pick": "Zu ordnende Bücher",
+    "start_one": "Quellen nach {{n}} Buch durchsuchen",
+    "start_other": "Quellen nach {{n}} Büchern durchsuchen",
+    "running": "Buch {{done}} von {{total}}: {{title}}",
+    "back": "Zurück"
   }
 }

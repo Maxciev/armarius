@@ -119,7 +119,8 @@
     "emptyTitle": "Bir kitabın başlığı olmalıdır.",
     "badDate": "Bu tarih anlaşılamadı: {{detail}}",
     "badImage": "Bu dosya Librarian'ın okuyabildiği bir resim değil: {{detail}}",
-    "trashFailed": "Kitap Geri Dönüşüm Kutusu'na taşınamadı: {{detail}}"
+    "trashFailed": "Kitap Geri Dönüşüm Kutusu'na taşınamadı: {{detail}}",
+    "nothingCollected": "Bu kitaplar için hiçbir şey toplanamadı."
   },
   "missing": {
     "title": "Eksik kitaplar",
@@ -178,7 +179,9 @@
     },
     "store": "Tercih edilen mağaza",
     "storeHint": "“Nereden alınır” bölümünde ilk sırada gösterilir.",
-    "storeNone": "Tercih yok"
+    "storeNone": "Tercih yok",
+    "gbooks": "Google Books anahtarı",
+    "gbooksHint": "İsteğe bağlı, “Düzenlenecekler” tarafından kullanılır. Anahtar olmadan Google Books çoğu zaman yanıt vermeyi reddeder. Google'dan alınan ücretsiz kişisel bir anahtar bu sınırı kaldırır. Bu bilgisayarda kalır ve yalnızca Google'a gönderilir."
   },
   "buy": {
     "open": "Nereden alınır",
@@ -200,7 +203,7 @@
   "sort": {
     "title": "Düzenlenecekler",
     "intro": "Librarian kitap kitap temiz meta veriler önerir ve her değişikliğin nereden geldiğini söyler. Siz onaylamadan hiçbir şey yazılmaz.",
-    "bridge": "Şimdilik calibre-librarian betiklerinin hazırladığı bir paketi açın (içinde “cand” bulunan bir klasör). Librarian yakında kaynakları kendisi arayacak.",
+    "bridge": "Ayrıca calibre-librarian betiklerinin hazırladığı bir paketi açabilirsiniz (içinde “cand” bulunan bir klasör).",
     "openBatch": "Paket klasörü aç…",
     "opening": "Paket okunuyor…",
     "batches": "Paketler",
@@ -531,5 +534,20 @@
     "cycleNumber": "Döngü no.",
     "added": "Eklenme",
     "formats": "Biçimler"
+  },
+  "collect": {
+    "open": "Kitaplığımdaki kitapları düzenle…",
+    "title": "Kitaplığımdaki kitapları düzenle",
+    "intro": "Kitapları seçin. Librarian her biri için ISFDB, Apple Books, Open Library, Google Books, Wikipedia ve Hardcover'a ne bildiklerini sorar, kitabın kendi metnini okur, ardından kontrol etmeniz için temiz bilgiler önerir.",
+    "limits": "Şimdilik kaynaklarda İngilizce arama yapılıyor: Başka dillerdeki kitaplar için daha az yanıt gelir. Hardcover'a yalnızca Ayarlar'da bir anahtar kayıtlıysa sorulur.",
+    "duration": "Kitap başına yaklaşık yarım dakika hesaplayın: Her kaynağa, kendi istediği gibi, yavaş yavaş sorulur. Bu sırada Librarian'ı kullanmaya devam edebilirsiniz.",
+    "needLibrary": "Kitaplığınızdaki kitapları düzenlemek için önce Librarian kitaplığınızı oluşturun.",
+    "name": "Bu paketin adı",
+    "defaultName": "{{date}} tarihli paket",
+    "pick": "Düzenlenecek kitaplar",
+    "start_one": "{{n}} kitap için kaynakları ara",
+    "start_other": "{{n}} kitap için kaynakları ara",
+    "running": "Kitap {{done}} / {{total}}: {{title}}",
+    "back": "Geri"
   }
 }

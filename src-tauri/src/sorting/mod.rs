@@ -8,11 +8,12 @@
 //! Nothing here writes anything: the engine only proposes.
 
 pub mod arbitrate;
+pub mod collect;
 pub mod evidence;
 pub mod legacy;
 pub mod review;
 pub mod tags;
-mod text;
+pub(crate) mod text;
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};

@@ -41,6 +41,10 @@ pub struct ReviewBatch {
     pub opened_at: i64,
     pub batch: Batch,
     pub choices: BTreeMap<i64, BookChoice>,
+    /// True when the books' numbers are the library's own (a batch made in the app); false when
+    /// they are calibre's (a batch prepared by the scripts).
+    #[serde(default)]
+    pub library_ids: bool,
 }
 
 #[derive(Serialize, Clone, Debug)]
@@ -147,8 +151,47 @@ pub fn open_scripts_batch(data: &Path, folder: &Path, now: i64) -> AppResult<Rev
     };
     let mut choices: BTreeMap<i64, BookChoice> = read_json(&choices_file(data, &id)).unwrap_or_default();
     choices.retain(|book, _| batch.books.iter().any(|b| b.id == *book));
-    let review = ReviewBatch { id: id.clone(), name, source, opened_at: now, batch, choices };
+    let review = ReviewBatch { id: id.clone(), name, source, opened_at: now, batch, choices, library_ids: false };
     write_json(&batch_file(data, &id), &ReviewBatch { choices: BTreeMap::new(), ..review.clone() })?;
+    Ok(review)
+}
+
+/// A new identifier for a batch of this name, not used yet.
+pub fn new_id(data: &Path, name: &str) -> String {
+    let base = slug(name);
+    let mut id = base.clone();
+    let mut n = 2;
+    while root(data).join(&id).exists() {
+        id = format!("{base}-{n}");
+        n += 1;
+    }
+    id
+}
+
+/// Where the sources' answers of a batch made in the app are kept.
+pub fn cand_dir(data: &Path, id: &str) -> PathBuf {
+    root(data).join(id).join("cand")
+}
+
+/// Makes the batch of what the sources answered for books of the library (`cand_dir`).
+/// Tags found in the sources are proposed in addition to the book's own, never in their place.
+pub fn create_collected(data: &Path, id: &str, name: &str, now: i64) -> AppResult<ReviewBatch> {
+    let mut evidence: Vec<Evidence> = Vec::new();
+    for entry in fs::read_dir(cand_dir(data, id))? {
+        let path = entry?.path();
+        if path.extension().is_some_and(|e| e == "json") {
+            let e: Evidence = serde_json::from_slice(&fs::read(&path)?).map_err(|e| AppError::new("badBatchFile", format!("{}: {e}", path.display())))?;
+            evidence.push(e);
+        }
+    }
+    if evidence.is_empty() {
+        return Err(AppError::new("nothingCollected", name));
+    }
+    evidence.sort_by_key(|e| e.id);
+    let config = SortConfig { tags: Some(TagsConfig { replace: false, protected: Vec::new() }), ..Default::default() };
+    let batch = arbitrate_batch(&evidence, &Default::default(), &config);
+    let review = ReviewBatch { id: id.to_string(), name: name.to_string(), source: String::new(), opened_at: now, batch, choices: BTreeMap::new(), library_ids: true };
+    write_json(&batch_file(data, id), &review)?;
     Ok(review)
 }
 

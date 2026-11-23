@@ -127,7 +127,8 @@
     "emptyTitle": "Un libro deve avere un titolo.",
     "badDate": "Questa data non è comprensibile: {{detail}}",
     "badImage": "Questo file non è un’immagine che Librarian sa leggere: {{detail}}",
-    "trashFailed": "Impossibile spostare il libro nel cestino: {{detail}}"
+    "trashFailed": "Impossibile spostare il libro nel cestino: {{detail}}",
+    "nothingCollected": "Non è stato possibile raccogliere nulla per questi libri."
   },
   "missing": {
     "title": "Libri mancanti",
@@ -186,7 +187,9 @@
     },
     "store": "Negozio preferito",
     "storeHint": "Mostrato per primo in «Dove comprarlo».",
-    "storeNone": "Nessuna preferenza"
+    "storeNone": "Nessuna preferenza",
+    "gbooks": "Chiave Google Books",
+    "gbooksHint": "Facoltativa, usata da «Da riordinare». Senza chiave, Google Books rifiuta quasi sempre di rispondere. Una chiave personale gratuita di Google elimina questo limite. Resta su questo computer e viene inviata solo a Google."
   },
   "buy": {
     "open": "Dove comprarlo",
@@ -208,7 +211,7 @@
   "sort": {
     "title": "Da riordinare",
     "intro": "Librarian propone metadati puliti libro per libro e indica da dove viene ogni modifica. Non viene scritto nulla finché non convalidi.",
-    "bridge": "Per ora, apri un lotto preparato dagli script di calibre-librarian (una cartella che contiene «cand»). Presto Librarian cercherà nelle fonti da solo.",
+    "bridge": "Puoi anche aprire un lotto preparato dagli script di calibre-librarian (una cartella che contiene «cand»).",
     "openBatch": "Apri una cartella di lotto…",
     "opening": "Lettura del lotto…",
     "batches": "Lotti",
@@ -566,5 +569,21 @@
     "cycleNumber": "N. nel ciclo",
     "added": "Aggiunto",
     "formats": "Formati"
+  },
+  "collect": {
+    "open": "Riordina libri della mia biblioteca…",
+    "title": "Riordina libri della mia biblioteca",
+    "intro": "Scegli i libri. Per ciascuno, Librarian chiede a ISFDB, Apple Books, Open Library, Google Books, Wikipedia e Hardcover che cosa ne sanno, legge il testo del libro stesso, poi propone dati puliti che tu controlli.",
+    "limits": "Per ora le fonti vengono interrogate in inglese: i libri in altre lingue ricevono meno risposte. Hardcover viene interrogato solo se nelle impostazioni è salvata una chiave.",
+    "duration": "Calcola circa mezzo minuto per libro: ogni fonte viene interrogata lentamente, come richiede. Nel frattempo puoi continuare a usare Librarian.",
+    "needLibrary": "Per riordinare libri della tua biblioteca, crea prima la tua biblioteca Librarian.",
+    "name": "Nome di questo lotto",
+    "defaultName": "Lotto del {{date}}",
+    "pick": "Libri da riordinare",
+    "start_one": "Cerca {{n}} libro nelle fonti",
+    "start_many": "Cerca {{n}} libri nelle fonti",
+    "start_other": "Cerca {{n}} libri nelle fonti",
+    "running": "Libro {{done}} di {{total}}: {{title}}",
+    "back": "Indietro"
   }
 }

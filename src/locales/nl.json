@@ -119,7 +119,8 @@
     "emptyTitle": "Een boek heeft een titel nodig.",
     "badDate": "Deze datum wordt niet begrepen: {{detail}}",
     "badImage": "Dit bestand is geen afbeelding die Librarian kan lezen: {{detail}}",
-    "trashFailed": "Het boek kon niet naar de prullenbak worden verplaatst: {{detail}}"
+    "trashFailed": "Het boek kon niet naar de prullenbak worden verplaatst: {{detail}}",
+    "nothingCollected": "Voor deze boeken kon niets worden verzameld."
   },
   "missing": {
     "title": "Ontbrekende boeken",
@@ -178,7 +179,9 @@
     },
     "store": "Voorkeurswinkel",
     "storeHint": "Staat bovenaan bij ‘Waar te koop’.",
-    "storeNone": "Geen voorkeur"
+    "storeNone": "Geen voorkeur",
+    "gbooks": "Google Books-sleutel",
+    "gbooksHint": "Optioneel, gebruikt door ‘Te ordenen’. Zonder sleutel weigert Google Books meestal te antwoorden. Een gratis persoonlijke sleutel van Google heft die limiet op. Hij blijft op deze computer en wordt alleen naar Google gestuurd."
   },
   "buy": {
     "open": "Waar te koop",
@@ -200,7 +203,7 @@
   "sort": {
     "title": "Te ordenen",
     "intro": "Librarian stelt boek voor boek nette metadata voor en vertelt waar elke wijziging vandaan komt. Er wordt niets geschreven voordat je bevestigt.",
-    "bridge": "Open voorlopig een batch die de calibre-librarian-scripts hebben voorbereid (een map met ‘cand’). Binnenkort doorzoekt Librarian de bronnen zelf.",
+    "bridge": "Je kunt ook een batch openen die de calibre-librarian-scripts hebben voorbereid (een map met ‘cand’).",
     "openBatch": "Batchmap openen…",
     "opening": "Batch wordt gelezen…",
     "batches": "Batches",
@@ -531,5 +534,20 @@
     "cycleNumber": "Nr. in de cyclus",
     "added": "Toegevoegd",
     "formats": "Formaten"
+  },
+  "collect": {
+    "open": "Boeken uit mijn bibliotheek ordenen…",
+    "title": "Boeken uit mijn bibliotheek ordenen",
+    "intro": "Kies de boeken. Voor elk boek vraagt Librarian aan ISFDB, Apple Books, Open Library, Google Books, Wikipedia en Hardcover wat ze erover weten, leest de tekst van het boek zelf en stelt daarna nette gegevens voor die jij controleert.",
+    "limits": "Voorlopig worden de bronnen in het Engels doorzocht: boeken in andere talen krijgen minder antwoorden. Hardcover wordt alleen geraadpleegd als er in Instellingen een sleutel is opgeslagen.",
+    "duration": "Reken op ongeveer een halve minuut per boek: elke bron wordt langzaam geraadpleegd, zoals die dat vraagt. Je kunt Librarian intussen gewoon blijven gebruiken.",
+    "needLibrary": "Maak eerst je Librarian-bibliotheek aan om boeken uit je bibliotheek te ordenen.",
+    "name": "Naam van deze batch",
+    "defaultName": "Batch van {{date}}",
+    "pick": "Te ordenen boeken",
+    "start_one": "Bronnen doorzoeken voor {{n}} boek",
+    "start_other": "Bronnen doorzoeken voor {{n}} boeken",
+    "running": "Boek {{done}} van {{total}}: {{title}}",
+    "back": "Terug"
   }
 }

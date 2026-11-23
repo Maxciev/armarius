@@ -27,7 +27,7 @@ A well-ordered digital library: accurate, sourced metadata, series in reading or
 - A page for each book: its details and summary, where each value comes from, editing by hand, a new cover from an image, undoing the last change, showing its folder, and removing it from the library (to the recycle bin).
 - Sending books to an e-reader plugged in by USB and seen as a disk: Kobo, Kindle, tolino, PocketBook and Vivlio, Nook, Sony, Bookeen, Onyx Boox are recognised, and any other reader or USB disk can be used once its brand is given. Each book goes to the reader's books folder, in the best format that reader opens, as a copy that carries the library's title, authors, series and cover. The library's own files are never changed.
 - Light or dark theme: the system's by default, with a button to choose.
-- "To sort": the metadata engine of the reference scripts, ported and checked against them, with a review page (current and proposed values, source of each change, cover choice). Validated choices are written into the books' cards on request; the earlier card and cover are kept, and each change can be undone. Batches come from the scripts for now.
+- "To sort": the metadata engine of the reference scripts, ported and checked against them, with a review page (current and proposed values, source of each change, cover choice). Validated choices are written into the books' cards on request; the earlier card and cover are kept, and each change can be undone. Librarian asks the sources itself (ISFDB, Apple Books, Open Library, Google Books, Wikipedia, Hardcover and the book's own text) about the books you choose in your library; a batch prepared by the scripts can still be opened.
 
 See the [roadmap](docs/ROADMAP.md) for what comes next.
 

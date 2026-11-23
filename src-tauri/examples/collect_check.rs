@@ -1,0 +1,106 @@
+//! Collects the sources for a few books of a batch prepared by the reference scripts, and
+//! compares what Librarian finds with what the scripts found (the sources change over time, so
+//! small differences are expected; the comparison says where they are).
+//!
+//!   cargo run --release --example collect_check -- "<batch folder>" "<data folder>" "<calibre library>" <book ids…>
+//!
+//!   cargo run --release --example collect_check -- --file "<an EPUB file>"
+//!
+//! The batch folder and the calibre library are only read. The data folder gives the Hardcover
+//! and Google Books keys, when some are saved there (they are never printed). With `--file`, only
+//! what Librarian reads in that book's own text is shown.
+
+use librarian_lib::settings;
+use librarian_lib::sorting::collect::{collect_book, Authors, Net};
+use librarian_lib::sorting::evidence::{Evidence, Override};
+use librarian_lib::sorting::{arbitrate, SortConfig};
+use serde_json::Value;
+use std::collections::BTreeSet;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::AtomicBool;
+use std::sync::Arc;
+use std::time::Instant;
+
+fn ids(list: &Value, key: &str) -> BTreeSet<String> {
+    list.as_array().into_iter().flatten().filter_map(|x| x.get(key)).map(|v| v.to_string().trim_matches('"').to_string()).collect()
+}
+
+fn overlap(name: &str, theirs: &BTreeSet<String>, ours: &BTreeSet<String>) -> String {
+    format!("{name}: {} in common, {} only in the scripts, {} only here", theirs.intersection(ours).count(), theirs.difference(ours).count(), ours.difference(theirs).count())
+}
+
+fn main() {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.len() == 2 && args[0] == "--file" {
+        let path = Path::new(&args[1]);
+        let Some(text) = librarian_lib::bookfile::text(path) else {
+            println!("no text could be read from {}", path.display());
+            return;
+        };
+        let excerpt = librarian_lib::sorting::collect::file_excerpt("EPUB", &text, &librarian_lib::bookfile::read(path).languages);
+        println!("characters {}, language of the text {}, declared {}, ISBNs {}", excerpt["chars"], excerpt["text_language"], excerpt["declared_languages"], excerpt["isbns"]);
+        println!("first lines: {}", excerpt["head"].as_str().unwrap_or("").chars().take(300).collect::<String>().replace('\n', " / "));
+        println!("copyright lines: {}", excerpt["copyright_snippets"].as_array().map_or(0, Vec::len));
+        return;
+    }
+    if args.len() < 4 {
+        eprintln!("usage: collect_check <batch folder> <data folder> <calibre library> <book ids…>");
+        std::process::exit(2);
+    }
+    let (batch, data, library) = (PathBuf::from(&args[0]), PathBuf::from(&args[1]), PathBuf::from(&args[2]));
+    let saved = settings::load(&data);
+    let (token, google) = (settings::hardcover_token(&saved), settings::google_books_key(&saved));
+    println!("Hardcover key: {}, Google Books key: {}", if token.is_some() { "yes" } else { "no" }, if google.is_some() { "yes" } else { "no" });
+    let net = Net::new(Arc::new(AtomicBool::new(false)), token, google);
+    let authors = Authors::default();
+    let config = SortConfig::default();
+    let mut same = 0;
+    for id in &args[3..] {
+        let golden: Value = serde_json::from_slice(&std::fs::read(batch.join("cand").join(format!("{id}.json"))).expect("candidate file")).expect("json");
+        let mut current = golden["current"].clone();
+        // the scripts searched under the title an earlier step had worked out
+        if let Some(guess) = current.get("guess").filter(|g| g.is_object()).cloned() {
+            current["title"] = guess["title"].clone();
+            current["authors"] = guess["authors"].clone();
+        }
+        let file = current["formats"].as_array().and_then(|formats| formats.iter().find(|f| f["fmt"] == "EPUB")).map(|f| {
+            library.join(current["path"].as_str().unwrap_or("")).join(format!("{}.epub", f["name"].as_str().unwrap_or("")))
+        });
+        let started = Instant::now();
+        let found = collect_book(&net, &authors, &current, file.as_deref().filter(|p: &&Path| p.is_file()));
+        println!("\n[{id}] {} — {:.0} s", current["title"].as_str().unwrap_or(""), started.elapsed().as_secs_f64());
+        println!("  {}", overlap("ISFDB records", &ids(&golden["isfdb"], "id"), &ids(&found["isfdb"], "id")));
+        println!("  {}", overlap("Apple editions", &ids(&golden["apple"], "trackId"), &ids(&found["apple"], "trackId")));
+        println!(
+            "  Open Library: work {} / {}, first year {} / {}, covers {} / {}{}",
+            golden["ol"]["work"],
+            found["ol"]["work"],
+            golden["ol"]["first_publish_year"],
+            found["ol"]["first_publish_year"],
+            golden["ol"]["covers"].as_array().map_or(0, Vec::len),
+            found["ol"]["covers"].as_array().map_or(0, Vec::len),
+            found["ol"].get("error").map(|e| format!(" (error: {e})")).unwrap_or_default()
+        );
+        println!("  {}{}", overlap("Google Books", &ids(&golden["gbooks"], "id"), &ids(&found["gbooks"], "id")), found["gbooks"].get("error").map(|e| format!(" (error: {e})")).unwrap_or_default());
+        println!("  Wikipedia: {} {} {} / {} {} {}", golden["wiki"]["page"], golden["wiki"]["year"], golden["wiki"]["month"], found["wiki"]["page"], found["wiki"]["year"], found["wiki"]["month"]);
+        println!("  Hardcover: {} {} / {} {} {}", golden["hardcover"]["id"], golden["hardcover"]["release_year"], found["hardcover"]["id"], found["hardcover"]["release_year"], found["hardcover"].get("error").unwrap_or(&Value::Null));
+        println!(
+            "  file: ISBNs {} / {}, language {} / {}, characters {} / {}",
+            golden["file"]["isbns"], found["file"]["isbns"], golden["file"]["text_language"], found["file"]["text_language"], golden["file"]["chars"], found["file"]["chars"]
+        );
+        // what matters in the end: does the engine propose the same thing from both?
+        let decide = |evidence: &Value| {
+            let evidence: Evidence = serde_json::from_value(evidence.clone()).expect("evidence");
+            arbitrate(&evidence, &Override::default(), &config)
+        };
+        let (theirs, ours) = (decide(&golden), decide(&found));
+        let p = |d: &librarian_lib::sorting::Decision| (d.proposed.title.clone(), d.proposed.authors.clone(), d.proposed.series.clone(), d.proposed.series_index, d.proposed.pubdate.clone(), d.proposed.languages.clone());
+        if p(&theirs) == p(&ours) {
+            same += 1;
+            println!("  proposal: the same (title, authors, series, number, date, language); covers {} / {}, new summary {} / {}", theirs.covers.len(), ours.covers.len(), theirs.proposed.comments_html.is_some(), ours.proposed.comments_html.is_some());
+        } else {
+            println!("  proposal DIFFERS:\n    scripts   {:?}\n    librarian {:?}", p(&theirs), p(&ours));
+        }
+    }
+    println!("\n{same} of {} books get the same proposal", args.len() - 3);
+}

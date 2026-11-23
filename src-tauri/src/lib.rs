@@ -340,6 +340,16 @@ fn set_hardcover_token(app: AppHandle, token: Option<String>) -> AppResult<setti
     Ok(settings::public(&current))
 }
 
+/// Saves (or removes, with an empty value) the Google Books key. The key never goes back to the interface.
+#[tauri::command]
+fn set_google_books_key(app: AppHandle, key: Option<String>) -> AppResult<settings::PublicSettings> {
+    let data = data_dir(&app)?;
+    let mut current = settings::load(&data);
+    current.google_books_key = key.map(|k| k.trim().to_string()).filter(|k| !k.is_empty());
+    settings::save(&data, &current)?;
+    Ok(settings::public(&current))
+}
+
 #[tauri::command]
 fn set_watch_frequency(app: AppHandle, frequency: settings::WatchFrequency) -> AppResult<settings::PublicSettings> {
     let data = data_dir(&app)?;
@@ -457,6 +467,41 @@ fn sort_remove_batch(app: AppHandle, id: String) -> AppResult<()> {
     sorting::review::remove(&data_dir(&app)?, &id)
 }
 
+#[derive(Default)]
+struct CollectState {
+    running: Arc<AtomicBool>,
+    cancel: Arc<AtomicBool>,
+}
+
+/// Asks the sources about books of the library and makes a batch of their answers, to review.
+/// Progress arrives as "sort-collect" events (done, total, title).
+#[tauri::command]
+async fn sort_collect(app: AppHandle, state: State<'_, CollectState>, name: String, books: Vec<i64>) -> AppResult<sorting::review::ReviewBatch> {
+    if state.running.swap(true, Ordering::SeqCst) {
+        return Err(AppError::new("alreadyRunning", ""));
+    }
+    state.cancel.store(false, Ordering::SeqCst);
+    let data = data_dir(&app)?;
+    let (running, cancel) = (state.running.clone(), state.cancel.clone());
+    let emitter = app.clone();
+    let result = tauri::async_runtime::spawn_blocking(move || {
+        let saved = settings::load(&data);
+        let keys = (settings::hardcover_token(&saved), settings::google_books_key(&saved));
+        folder::gather::run(&library_folder(&data)?, &data, &name, &books, keys, now_secs(), cancel, |done, total, title| {
+            let _ = emitter.emit("sort-collect", (done, total, title));
+        })
+    })
+    .await
+    .map_err(join_error);
+    running.store(false, Ordering::SeqCst);
+    result?
+}
+
+#[tauri::command]
+fn cancel_sort_collect(state: State<'_, CollectState>) {
+    state.cancel.store(true, Ordering::SeqCst);
+}
+
 /// Writes the validated books of a batch into Librarian's library (cards and covers), keeping
 /// the earlier version of each. Progress arrives as "sort-apply" events.
 #[tauri::command]
@@ -490,6 +535,7 @@ pub fn run() {
         .manage(WatchState::default())
         .manage(CreateState::default())
         .manage(SendState::default())
+        .manage(CollectState::default())
         .invoke_handler(tauri::generate_handler![
             get_library,
             import_calibre,
@@ -512,6 +558,7 @@ pub fn run() {
             cancel_device_send,
             get_settings,
             set_hardcover_token,
+            set_google_books_key,
             set_watch_frequency,
             get_releases,
             check_releases,
@@ -523,6 +570,8 @@ pub fn run() {
             sort_batch,
             sort_set_choice,
             sort_remove_batch,
+            sort_collect,
+            cancel_sort_collect,
             sort_apply,
             sort_revert
         ])

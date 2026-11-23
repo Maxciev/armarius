@@ -111,7 +111,8 @@
     "emptyTitle": "書必須有書名。",
     "badDate": "無法理解這個日期：{{detail}}",
     "badImage": "這個檔案不是 Librarian 能讀取的圖片：{{detail}}",
-    "trashFailed": "無法把這本書移到資源回收筒：{{detail}}"
+    "trashFailed": "無法把這本書移到資源回收筒：{{detail}}",
+    "nothingCollected": "未能為這些書收集到任何資訊。"
   },
   "missing": {
     "title": "缺少的書",
@@ -170,7 +171,9 @@
     },
     "store": "偏好的書店",
     "storeHint": "在「在哪裡購買」中排在最前。",
-    "storeNone": "無偏好"
+    "storeNone": "無偏好",
+    "gbooks": "Google Books 金鑰",
+    "gbooksHint": "選用，由「待整理」使用。沒有金鑰時，Google Books 多半拒絕回應。Google 提供的免費個人金鑰可解除此限制。金鑰保存在這台電腦上，只會傳送給 Google。"
   },
   "buy": {
     "open": "在哪裡購買",
@@ -192,7 +195,7 @@
   "sort": {
     "title": "待整理",
     "intro": "Librarian 逐本提出整齊的中繼資料，並說明每項變更的來源。在您確認之前，不會寫入任何內容。",
-    "bridge": "目前，請開啟由 calibre-librarian 指令碼準備的批次（包含「cand」的資料夾）。Librarian 很快就能自行查詢各個來源。",
+    "bridge": "您也可以開啟由 calibre-librarian 指令碼準備的批次（包含「cand」的資料夾）。",
     "openBatch": "開啟批次資料夾…",
     "opening": "正在讀取批次…",
     "batches": "批次",
@@ -496,5 +499,19 @@
     "cycleNumber": "子系列內編號",
     "added": "加入日期",
     "formats": "格式"
+  },
+  "collect": {
+    "open": "整理我書庫中的書…",
+    "title": "整理我書庫中的書",
+    "intro": "請選擇要整理的書。對每一本書，Librarian 會向 ISFDB、Apple Books、Open Library、Google Books、Wikipedia 和 Hardcover 查詢相關資訊，讀取書本身的內文，然後提出整齊的書籍資訊，供您核對。",
+    "limits": "目前只以英文查詢各個來源：其他語言的書得到的結果會比較少。只有在設定中儲存了金鑰時，才會查詢 Hardcover。",
+    "duration": "每本書大約需要半分鐘：每個來源都依其要求慢慢查詢。在此期間，您可以繼續使用 Librarian。",
+    "needLibrary": "若要整理您書庫中的書，請先建立您的 Librarian 書庫。",
+    "name": "此批次的名稱",
+    "defaultName": "{{date}} 的批次",
+    "pick": "要整理的書",
+    "start_other": "在來源中查詢 {{n}} 本書",
+    "running": "第 {{done}} 本，共 {{total}} 本：{{title}}",
+    "back": "返回"
   }
 }

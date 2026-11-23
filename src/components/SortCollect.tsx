@@ -1,0 +1,147 @@
+import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
+import type { Book, LibraryView } from "../types";
+import { bookMatches, errorMessage, normalize, sortBooks, thumbUrl } from "../library";
+import { seriesText, type ReviewBatch } from "../sorting";
+
+/** Rows shown at once; the search narrows the list. */
+const MAX_ROWS = 200;
+
+interface Props {
+  lib: LibraryView;
+  onDone: (batch: ReviewBatch) => void;
+  onBack: () => void;
+}
+
+/** Choosing books of the library, then asking the sources about them: the start of a batch. */
+export function SortCollect({ lib, onDone, onBack }: Props) {
+  const { t, i18n } = useTranslation();
+  const today = useMemo(() => new Intl.DateTimeFormat(i18n.language, { dateStyle: "long" }).format(new Date()), [i18n.language]);
+  const [name, setName] = useState(() => t("collect.defaultName", { date: today }));
+  const [query, setQuery] = useState("");
+  const [picked, setPicked] = useState<Set<number>>(new Set());
+  const [running, setRunning] = useState<{ done: number; total: number; title: string } | null>(null);
+  const [stopping, setStopping] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+
+  const words = useMemo(() => normalize(query).split(" ").filter(Boolean), [query]);
+  const matching = useMemo(() => sortBooks(lib.books.filter((b) => bookMatches(b, words)), "added"), [lib, words]);
+  const shown = matching.slice(0, MAX_ROWS);
+  const nf = new Intl.NumberFormat(i18n.language);
+
+  const toggle = (id: number) =>
+    setPicked((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
+  const start = async () => {
+    if (!picked.size) return;
+    setError(null);
+    setStopping(false);
+    setRunning({ done: 0, total: picked.size, title: "" });
+    const unlisten = await listen<[number, number, string]>("sort-collect", (e) => setRunning({ done: e.payload[0], total: e.payload[1], title: e.payload[2] }));
+    try {
+      onDone(await invoke<ReviewBatch>("sort_collect", { name: name.trim() || t("collect.defaultName", { date: today }), books: [...picked] }));
+    } catch (e) {
+      setError(e);
+    } finally {
+      unlisten();
+      setRunning(null);
+    }
+  };
+
+  const stop = () => {
+    setStopping(true);
+    invoke("cancel_sort_collect").catch(() => {});
+  };
+
+  const details = (book: Book) => [book.authors.join(", "), seriesText(t, book.series, book.series ? book.seriesIndex : null)].filter(Boolean).join(" · ");
+
+  return (
+    <>
+      <header className="page-head">
+        <div>
+          <button type="button" className="link small" onClick={onBack} disabled={!!running}>
+            {t("collect.back")}
+          </button>
+          <h1>{t("collect.title")}</h1>
+        </div>
+      </header>
+      {error ? (
+        <p className="banner banner-error" role="alert">
+          {errorMessage(error)}
+        </p>
+      ) : null}
+      <section className="panel sort-intro">
+        <p>{t("collect.intro")}</p>
+        <p className="muted">{t("collect.limits")}</p>
+        <p className="muted">{t("collect.duration")}</p>
+        <label className="book-field reader-family">
+          <span>{t("collect.name")}</span>
+          <input type="text" dir="auto" value={name} onChange={(e) => setName(e.currentTarget.value)} disabled={!!running} />
+        </label>
+      </section>
+
+      <section className="panel reader-pick" aria-labelledby="t-collect-pick">
+        <h2 id="t-collect-pick">{t("collect.pick")}</h2>
+        <label className="search reader-search">
+          <span className="sr-only">{t("search.label")}</span>
+          <input type="search" dir="auto" placeholder={t("reader.search")} value={query} onChange={(e) => setQuery(e.currentTarget.value)} />
+        </label>
+        <div className="folder-actions">
+          <button type="button" className="link small" onClick={() => setPicked((current) => new Set([...current, ...shown.map((b) => b.id)]))} disabled={!!running}>
+            {t("reader.selectShown")}
+          </button>
+          <button type="button" className="link small" onClick={() => setPicked(new Set())} disabled={picked.size === 0 || !!running}>
+            {t("reader.clear")}
+          </button>
+        </div>
+        {shown.length === 0 ? <p className="muted">{t("reader.nothing")}</p> : null}
+        <ul className="reader-list">
+          {shown.map((book) => {
+            const thumb = thumbUrl(lib, book);
+            return (
+              <li key={book.id}>
+                <label className="reader-row">
+                  <input type="checkbox" checked={picked.has(book.id)} disabled={!!running} onChange={() => toggle(book.id)} />
+                  {thumb ? <img src={thumb} alt="" loading="lazy" /> : <span className="queue-noimg" aria-hidden="true" />}
+                  <span className="queue-text">
+                    <span className="ellipsis queue-title">
+                      <bdi>{book.title}</bdi>
+                    </span>
+                    <span className="ellipsis muted small">
+                      <bdi>{details(book)}</bdi>
+                    </span>
+                  </span>
+                </label>
+              </li>
+            );
+          })}
+        </ul>
+        {matching.length > shown.length ? (
+          <p className="muted small">{t("reader.more", { count: matching.length - shown.length, n: nf.format(matching.length - shown.length) })}</p>
+        ) : null}
+        <div className="reader-actions">
+          <span className="small muted" role="status">
+            {running && running.title ? t("collect.running", { done: nf.format(Math.min(running.done + 1, running.total)), total: nf.format(running.total), title: running.title }) : ""}
+          </span>
+          <div>
+            {running ? (
+              <button type="button" className="secondary" onClick={stop} disabled={stopping}>
+                {stopping ? t("folder.stopping") : t("folder.stop")}
+              </button>
+            ) : null}
+            <button type="button" className="primary" onClick={start} disabled={!!running || picked.size === 0}>
+              {t("collect.start", { count: picked.size, n: nf.format(picked.size) })}
+            </button>
+          </div>
+        </div>
+      </section>
+    </>
+  );
+}
