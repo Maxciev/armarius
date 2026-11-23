@@ -26,14 +26,57 @@ export function installDevMock() {
     if (!sortBatch) sortBatch = (await readJson("/dev/sort-batch.json")) as typeof sortBatch;
     return sortBatch;
   };
+  // Librarian's own library: "created" in memory, to try the screens (?folder in the address starts with it created)
+  let libraryFolder: string | null = new URLSearchParams(location.search).has("folder") ? "D:/Books/Librarian" : null;
+  const libraryView = async () => {
+    const books = await readJson("/dev/library.json");
+    if (!books) return null;
+    return {
+      kind: libraryFolder ? "folder" : "calibre",
+      calibreLibrary: "(test) demo library",
+      folder: libraryFolder,
+      folderReachable: true,
+      importedAt: 0,
+      thumbsDir: "/dev/thumbs",
+      books,
+      loadMs: 0,
+    };
+  };
   const settings ={ hasHardcoverToken: false, hardcoverTokenFromEnv: false, watchFrequency: "weekly", preferredStore: null as string | null };
   w.__TAURI_INTERNALS__ = {
     async invoke(cmd, args) {
       switch (cmd) {
-        case "get_library": {
-          const books = await readJson("/dev/library.json");
-          if (!books) return null;
-          return { calibreLibrary: "(test) demo library", importedAt: 0, thumbsDir: "/dev/thumbs", books, loadMs: 0 };
+        case "get_library":
+          return libraryView();
+        case "library_plan": {
+          const view = await libraryView();
+          const books = (view?.books as unknown[] | undefined)?.length ?? 0;
+          return { target: String(args?.target), state: "new", books, files: books + 112, bytes: 4.33e9, freeBytes: 116.8e9 };
+        }
+        case "library_create": {
+          await new Promise((done) => setTimeout(done, 1500));
+          libraryFolder = String(args?.target);
+          const view = await libraryView();
+          const books = (view?.books as unknown[] | undefined)?.length ?? 0;
+          return {
+            books,
+            booksKept: 0,
+            filesCopied: books + 111,
+            bytesCopied: 4.03e9,
+            missingFiles: [{ book: 101, title: "V for Vendetta", detail: "V for Vendetta - Alan Moore.pdf" }],
+            failed: [],
+            verified: books,
+            cancelled: false,
+            seconds: 56,
+            view,
+          };
+        }
+        case "cancel_library_create":
+          return null;
+        case "rescan_library": {
+          const view = await libraryView();
+          const books = (view?.books as unknown[] | undefined)?.length ?? 0;
+          return { view, report: { books, added: 0, updated: 0, removed: 0, unreadable: [], duplicates: [], thumbsMade: 0, seconds: 0.2 } };
         }
         case "get_releases":
           return (await readJson("/dev/releases.json")) ?? { units: {}, lastRun: null };
@@ -55,7 +98,8 @@ export function installDevMock() {
           const b = sortOpened ? await loadSortBatch() : null;
           if (!b) return [];
           const validated = Object.values(b.choices).filter((c) => c.status === "validated").length;
-          return [{ id: b.id, name: b.name, source: b.source, openedAt: b.openedAt || Date.now() / 1000, books: b.batch.books.length, validated, flagged: b.batch.books.filter((x) => x.flags.length).length }];
+          const applied = Object.values(b.choices).filter((c) => c.status === "applied").length;
+          return [{ id: b.id, name: b.name, source: b.source, openedAt: b.openedAt || Date.now() / 1000, books: b.batch.books.length, validated, applied, flagged: b.batch.books.filter((x) => x.flags.length).length }];
         }
         case "sort_open_batch":
         case "sort_batch": {
@@ -70,6 +114,22 @@ export function installDevMock() {
         case "sort_remove_batch":
           sortOpened = false;
           return null;
+        case "sort_apply": {
+          const b = await loadSortBatch();
+          const applied: { book: number; fields: string[]; cover: boolean; folder: string }[] = [];
+          for (const [book, choice] of Object.entries(b?.choices ?? {})) {
+            if (choice.status !== "validated") continue;
+            choice.status = "applied";
+            applied.push({ book: Number(book), fields: ["title"], cover: true, folder: "" });
+          }
+          return { applied, failed: [] };
+        }
+        case "sort_revert": {
+          const b = await loadSortBatch();
+          const choice = b?.choices[String(args?.book)];
+          if (choice) choice.status = "pending";
+          return null;
+        }
         case "plugin:dialog|open":
           // the browser cannot pick a folder: pretend one was chosen
           return "C:/test/work-pratchett";

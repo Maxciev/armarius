@@ -16,12 +16,13 @@ A well-ordered digital library: accurate, sourced metadata, series in reading or
 ## What works today
 
 - Import of a calibre library, read-only: Librarian copies `metadata.db` and only ever reads its copy, then makes cover thumbnails (1,700 books in about 8 seconds, then about 1 second to refresh).
+- Librarian's own library: a folder with one sub-folder per book (the file, the cover and a `book.json` card), created from the calibre library, which is only read. Every file is read back and compared with the original (1,700 books, 4 GB, in about a minute). No database in the folder, so it can live in a synced folder; each device keeps its own index, rebuilt from the folder.
 - Cover wall, search (title, author, series, cycle), sorting.
 - Series list and series page, with the cycles of a calibre custom series column (such as `#cycle`).
 - Book language detection and a registry of metadata sources per language.
 - Missing books and new releases: missing volumes in their place in each series, "New releases" and "Coming soon", checked in the background from Hardcover (optional personal key) or Wikidata.
 - Where to buy a missing book: links to several stores, with the ones that sell it DRM-free marked when the publisher's policy is known.
-- "To sort": the metadata engine of the reference scripts, ported and checked against them, with a review page (current and proposed values, source of each change, cover choice). Batches come from the scripts for now; nothing is written to the library yet.
+- "To sort": the metadata engine of the reference scripts, ported and checked against them, with a review page (current and proposed values, source of each change, cover choice). Validated choices are written into the books' cards on request; the earlier card and cover are kept, and each change can be undone. Batches come from the scripts for now.
 
 See the [roadmap](docs/ROADMAP.md) for what comes next.
 

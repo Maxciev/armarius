@@ -12,8 +12,16 @@ Librarian is built desktop first; the reading app (Android, iOS, e-ink readers) 
 - "Where to buy" on each missing or upcoming volume: Kobo, Fnac (French books), Google Play Books, Amazon, Bookshop.org and Apple Books (found through Apple's public search), searched by ISBN when known, with a preferred store listed first. Publishers known to sell DRM-free (Tor, Baen, Angry Robot, Bragelonne, ActuSF, Le Bélial'…) are marked in every store, with the source of that policy; otherwise the panel says DRM depends on the edition and is shown on the store page. Each store says what you get: an EPUB file for the library, or a book that stays in the Kindle or Apple Books app.
 - Sorting engine (`src-tauri/src/sorting/`): the reference Python scripts' arbitration and tag vote, ported. For each book it crosses the sources' findings, proposes clean metadata and covers, gives the source of every change and raises alerts. Checked by `examples/sort_check.rs`: the same decisions as the scripts on all 473 books of the 11 batches sorted so far.
 - "To sort" page: a batch's books with their alerts; for each book the changes (current, proposed, source) with a box to refuse each one, the cover to choose, the title to pick when a book had several; "Skip" or "Validate". Choices are saved in Librarian's data folder. For now a batch comes from a folder prepared by the scripts.
+- Librarian's own library (`src-tauri/src/folder/`): a folder holding one sub-folder per book (`Author/Title/` with the book's files, `cover.jpg` and the card `book.json`), created from the calibre library, which is only read. Each file is read back after the copy and compared with the original (SHA-256); the work can be stopped and continued, and running it again copies the books added to calibre since without touching the others. No database in the folder: each device keeps an index in its data folder, rebuilt from the folder. Checked by `examples/library_check.rs` against calibre, field by field, on 1,702 books.
+- Writing "To sort" choices: the validated books of a batch are written into their cards (and the chosen cover downloaded and checked) when the user asks; the earlier card and cover go to the book's `history/` folder, the folder and files are renamed after the new title and author, and each change can be undone.
 
 ## Version 1 — desktop
+
+### Doing without calibre (next)
+- Adding books to the library (a file, a folder, a watched "inbox").
+- Sending books to an e-reader (Kobo over USB first), and converting formats when the reader needs it.
+- Editing a card by hand; removing a book.
+- From calibre: custom columns other than a "cycle" series column, reading positions and annotations are not copied yet.
 
 ### Missing books and new releases (next)
 - More sources for the watch (ISFDB, national libraries), and series names cleaned by sorting the library so fewer series are "not found".
@@ -27,7 +35,7 @@ Librarian is built desktop first; the reading app (Android, iOS, e-ink readers) 
 
 ### Sorting a library ("To sort") (next)
 - Collecting the sources inside the app (ISFDB, Apple Books, Open Library, Wikipedia, Hardcover, Google Books, the book file itself), so any book of the library can be sorted without the scripts.
-- Writing validated choices, with a backup before and a check after, book by book.
+- A "simulate" step before writing, and the cover actions of the mock-up (keep a spare cover, add an image).
 - Identification by the AI (MCP or API key) in the scripts' decision format, and user rules (series names, tags) as settings.
 - Sources chosen by the book's language (see below).
 
@@ -39,7 +47,7 @@ Librarian is built desktop first; the reading app (Android, iOS, e-ink readers) 
 
 ### Sync: the library is a folder
 - Simple: any folder synced by the user's own tool (Google Drive, Dropbox, OneDrive, iCloud Drive, Proton Drive, pCloud, Syncthing, a NAS…).
-- No database in the shared folder: one folder per book, one journal per device, a local index rebuilt from the folder.
+- No database in the shared folder: one folder per book and a local index rebuilt from the folder (done); one journal per device for reading status, rating and progress, and merging two versions of a card field by field (the cards already record when each field changed).
 - Advanced (and needed for phones in v2): WebDAV (Nextcloud, Synology, kDrive, Yandex Disk, Jianguoyun), S3-compatible storage, SFTP; rclone as an optional engine.
 
 ### Integrations

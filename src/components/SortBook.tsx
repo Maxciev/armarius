@@ -19,9 +19,11 @@ interface Props {
   total: number;
   currentThumb: string | null;
   onSave: (choice: BookChoice, advance: boolean) => void;
+  /** Undoes what was written into the library for this book. */
+  onRevert: () => void;
 }
 
-export function SortBook({ decision: d, choice, position, total, currentThumb, onSave }: Props) {
+export function SortBook({ decision: d, choice, position, total, currentThumb, onSave, onRevert }: Props) {
   const { t, i18n } = useTranslation();
   const [draft, setDraft] = useState<BookChoice>(choice);
   const [showSummary, setShowSummary] = useState(false);
@@ -62,7 +64,7 @@ export function SortBook({ decision: d, choice, position, total, currentThumb, o
                 {f}
               </span>
             ))}
-            {choice.status === "validated" ? <span className="pill pill-ok">{t("sort.status.validated")}</span> : null}
+            {choice.status === "validated" || choice.status === "applied" ? <span className="pill pill-ok">{t(`sort.status.${choice.status}`)}</span> : null}
           </div>
         </div>
       </section>
@@ -217,6 +219,16 @@ export function SortBook({ decision: d, choice, position, total, currentThumb, o
         </section>
       ) : null}
 
+      {choice.status === "applied" ? (
+        <div className="sort-actions">
+          <span className="small">{t("sort.written")}</span>
+          <div>
+            <button type="button" className="secondary" onClick={onRevert}>
+              {t("sort.revert")}
+            </button>
+          </div>
+        </div>
+      ) : (
       <div className="sort-actions">
         <span className="small">{t("sort.safety")}</span>
         <div>
@@ -234,6 +246,7 @@ export function SortBook({ decision: d, choice, position, total, currentThumb, o
           </button>
         </div>
       </div>
+      )}
     </main>
   );
 }

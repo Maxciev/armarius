@@ -1275,3 +1275,68 @@ h2 {
 .section-head h3 {
   margin: 0;
 }
+
+/* ---- My library (Librarian's own library folder) ---- */
+.folder-points {
+  margin: 0;
+  padding-inline-start: 1.2rem;
+  display: grid;
+  gap: 0.35rem;
+}
+.folder-path {
+  margin: 0;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 0.88rem;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+.folder-inline-path {
+  overflow-wrap: anywhere;
+}
+.folder-plan {
+  display: grid;
+  gap: 0.5rem;
+}
+.folder-plan p {
+  margin: 0;
+}
+.folder-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.folder-progress {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+.folder-progress span {
+  grid-column: 1 / -1;
+}
+.folder-progress progress {
+  width: 100%;
+}
+.folder-problems {
+  margin: 0;
+  padding-inline-start: 1.2rem;
+  font-size: 0.88rem;
+  max-height: 12rem;
+  overflow: auto;
+}
+.folder-banner,
+.sort-write {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+}
+.sort-write ul {
+  margin: 0.3rem 0 0;
+  padding-inline-start: 1.2rem;
+}

@@ -1,0 +1,416 @@
+//! This device's index of the library folder: a small SQLite file in Librarian's data folder, so
+//! that opening the library does not mean reading every card again. It can be deleted at any time:
+//! `scan` rebuilds it from the folder.
+
+use super::card::{self, Card, CARD_FILE, COVER_FILE};
+use super::{names, read_marker, stat};
+use crate::calibre::{Book, CustomSeries};
+use crate::error::{AppError, AppResult};
+use crate::library;
+use rayon::prelude::*;
+use rusqlite::{params, Connection};
+use serde::Serialize;
+use std::collections::{HashMap, HashSet};
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::time::Instant;
+
+pub fn index_path(data: &Path) -> PathBuf {
+    data.join("index.db")
+}
+
+fn open(data: &Path) -> AppResult<Connection> {
+    fs::create_dir_all(data)?;
+    let conn = Connection::open(index_path(data))?;
+    conn.execute_batch(
+        "CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+         CREATE TABLE IF NOT EXISTS books (
+             id INTEGER PRIMARY KEY,
+             uuid TEXT NOT NULL UNIQUE,
+             calibre_id INTEGER,
+             folder TEXT NOT NULL,
+             card_mtime INTEGER NOT NULL,
+             card_size INTEGER NOT NULL,
+             cover_mtime INTEGER,
+             view TEXT NOT NULL
+         );",
+    )?;
+    Ok(conn)
+}
+
+/// The book as the interface shows it, from its card.
+pub fn view(id: i64, folder: &str, card: &Card, has_cover: bool) -> Book {
+    let mut formats: Vec<String> = card.files.iter().map(|f| f.format.to_uppercase()).collect();
+    formats.sort();
+    formats.dedup();
+    Book {
+        id,
+        title: card.title.clone(),
+        sort: card.sort_title.clone().unwrap_or_else(|| card::title_sort(&card.title, card.language())),
+        authors: card.authors.clone(),
+        author_sort: card.author_sort.clone().unwrap_or_else(|| card::author_sort(&card.authors)),
+        series: card.series.as_ref().map(|s| s.name.clone()),
+        series_index: card.series.as_ref().and_then(|s| s.index).unwrap_or(1.0),
+        custom_series: card
+            .cycle
+            .as_ref()
+            .map(|c| vec![CustomSeries { label: "cycle".into(), name: "Cycle".into(), value: c.name.clone(), index: c.index }])
+            .unwrap_or_default(),
+        tags: card.tags.clone(),
+        languages: card.languages.clone(),
+        formats,
+        pubdate: card.published.clone(),
+        added: card.added.clone(),
+        rating: card.rating.map(|stars| (stars * 2.0).round() as i64).filter(|r| *r > 0),
+        has_cover,
+        has_comments: card.description.as_ref().is_some_and(|d| !d.trim().is_empty()),
+        path: folder.to_string(),
+        uuid: Some(card.id.clone()),
+    }
+}
+
+#[derive(Serialize, Clone, Debug, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct ScanReport {
+    pub books: usize,
+    pub added: usize,
+    pub updated: usize,
+    pub removed: usize,
+    /// Folders whose card could not be read.
+    pub unreadable: Vec<String>,
+    /// Folders holding a second copy of a book already found elsewhere.
+    pub duplicates: Vec<String>,
+    pub thumbs_made: usize,
+    pub seconds: f64,
+}
+
+struct Row {
+    id: i64,
+    uuid: String,
+    card_mtime: i64,
+    card_size: i64,
+    cover_mtime: Option<i64>,
+}
+
+pub(crate) struct Found {
+    pub(crate) folder: String,
+    card_mtime: i64,
+    card_size: i64,
+    cover_mtime: Option<i64>,
+}
+
+/// Every book folder of the library: `<Author>/<Title>/book.json`.
+pub(crate) fn book_folders(library: &Path) -> AppResult<Vec<Found>> {
+    let mut authors: Vec<PathBuf> = Vec::new();
+    for entry in fs::read_dir(library).map_err(|e| AppError::new("libraryUnreachable", format!("{}: {e}", library.display())))? {
+        let entry = entry?;
+        if entry.file_name().to_string_lossy().starts_with('.') {
+            continue;
+        }
+        if entry.file_type().is_ok_and(|t| t.is_dir()) {
+            authors.push(entry.path());
+        }
+    }
+    let mut found: Vec<Found> = authors
+        .par_iter()
+        .flat_map_iter(|author| {
+            let author_name = author.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+            let mut out = Vec::new();
+            if let Ok(entries) = fs::read_dir(author) {
+                for entry in entries.flatten() {
+                    let dir = entry.path();
+                    if let Some((card_mtime, card_size)) = stat(&dir.join(CARD_FILE)) {
+                        out.push(Found {
+                            folder: format!("{author_name}/{}", entry.file_name().to_string_lossy()),
+                            card_mtime,
+                            card_size: card_size as i64,
+                            cover_mtime: stat(&dir.join(COVER_FILE)).map(|(m, _)| m),
+                        });
+                    }
+                }
+            }
+            out
+        })
+        .collect();
+    found.sort_by(|a, b| a.folder.cmp(&b.folder));
+    Ok(found)
+}
+
+fn thumb_is_current(data: &Path, id: i64, cover_mtime: i64) -> bool {
+    stat(&library::thumbs_dir(data).join(format!("{id}.jpg"))).is_some_and(|(thumb, _)| thumb >= cover_mtime)
+}
+
+/// Brings the index in line with the folder: new books, changed cards, removed folders, and the
+/// cover thumbnails. Cards that did not change since the last scan are not read again.
+pub fn scan<F>(library: &Path, data: &Path, progress: F) -> AppResult<ScanReport>
+where
+    F: Fn(usize, usize) + Sync,
+{
+    let started = Instant::now();
+    let marker = read_marker(library).ok_or_else(|| AppError::new("notALibrary", library.display()))?;
+    let mut conn = open(data)?;
+    let known: Option<String> = conn.query_row("SELECT value FROM meta WHERE key = 'library'", [], |r| r.get(0)).ok();
+    // The index is of another library: start again, thumbnails included (the same number is
+    // another book there). A first index keeps the thumbnails made from the calibre library, whose
+    // books keep their numbers.
+    let other_library = known.as_deref().is_some_and(|id| id != marker.id);
+    if known.as_deref() != Some(marker.id.as_str()) {
+        conn.execute("DELETE FROM books", [])?;
+        conn.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('library', ?1)", [&marker.id])?;
+    }
+
+    let mut rows: HashMap<String, Row> = HashMap::new();
+    {
+        let mut stmt = conn.prepare("SELECT id, uuid, folder, card_mtime, card_size, cover_mtime FROM books")?;
+        let found = stmt.query_map([], |r| {
+            Ok((r.get::<_, String>(2)?, Row { id: r.get(0)?, uuid: r.get(1)?, card_mtime: r.get(3)?, card_size: r.get(4)?, cover_mtime: r.get(5)? }))
+        })?;
+        for row in found {
+            let (folder, row) = row?;
+            rows.insert(names::key(&folder), row);
+        }
+    }
+    let by_uuid: HashMap<String, i64> = rows.values().map(|r| (r.uuid.clone(), r.id)).collect();
+    let old_cover: HashMap<i64, Option<i64>> = rows.values().map(|r| (r.id, r.cover_mtime)).collect();
+    // books whose cover is another file than at the last scan: their thumbnail is made again
+    let mut new_cover: HashSet<i64> = HashSet::new();
+    let mut used_ids: HashSet<i64> = rows.values().map(|r| r.id).collect();
+    let mut next_id = used_ids.iter().copied().max().unwrap_or(0) + 1;
+
+    let folders = book_folders(library)?;
+    let total = folders.len();
+    progress(0, total);
+
+    // Cards to read: new folders and cards changed since the last scan.
+    let changed: Vec<&Found> = folders
+        .iter()
+        .filter(|f| !rows.get(&names::key(&f.folder)).is_some_and(|r| r.card_mtime == f.card_mtime && r.card_size == f.card_size && r.cover_mtime == f.cover_mtime))
+        .collect();
+    let read: Vec<(&Found, Result<Card, String>)> =
+        changed.par_iter().map(|f| (*f, Card::read(&library.join(&f.folder)).map_err(|e| e.detail))).collect();
+    // numbers of calibre books are theirs: a book that never was in calibre takes one above them all
+    let highest = read.iter().filter_map(|(_, card)| card.as_ref().ok().and_then(Card::calibre_id)).max().unwrap_or(0);
+    next_id = next_id.max(highest + 1);
+
+    let mut report = ScanReport::default();
+    let mut seen: HashSet<String> = HashSet::new();
+    let changed_keys: HashSet<String> = changed.iter().map(|f| names::key(&f.folder)).collect();
+    // Books whose card did not change keep their row.
+    for f in &folders {
+        let key = names::key(&f.folder);
+        if !changed_keys.contains(&key)
+            && let Some(row) = rows.get(&key)
+        {
+            seen.insert(row.uuid.clone());
+        }
+    }
+
+    let tx = conn.transaction()?;
+    let mut covers: Vec<(i64, String, i64)> = Vec::new();
+    for (f, card) in read {
+        let card = match card {
+            Ok(card) => card,
+            Err(_) => {
+                report.unreadable.push(f.folder.clone());
+                continue;
+            }
+        };
+        if !seen.insert(card.id.clone()) {
+            report.duplicates.push(f.folder.clone());
+            continue;
+        }
+        let id = match by_uuid.get(&card.id) {
+            Some(id) => {
+                report.updated += 1;
+                if old_cover.get(id).copied().flatten() != f.cover_mtime {
+                    new_cover.insert(*id);
+                }
+                *id
+            }
+            None => {
+                report.added += 1;
+                let id = card.calibre_id().filter(|id| *id > 0 && !used_ids.contains(id)).unwrap_or_else(|| {
+                    while used_ids.contains(&next_id) {
+                        next_id += 1;
+                    }
+                    next_id
+                });
+                used_ids.insert(id);
+                id
+            }
+        };
+        let book = view(id, &f.folder, &card, f.cover_mtime.is_some());
+        let json = serde_json::to_string(&book).map_err(|e| AppError::new("internal", e))?;
+        tx.execute(
+            "INSERT INTO books (id, uuid, calibre_id, folder, card_mtime, card_size, cover_mtime, view) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+             ON CONFLICT(id) DO UPDATE SET uuid = ?2, calibre_id = ?3, folder = ?4, card_mtime = ?5, card_size = ?6, cover_mtime = ?7, view = ?8",
+            params![id, card.id, card.calibre_id(), f.folder, f.card_mtime, f.card_size, f.cover_mtime, json],
+        )?;
+    }
+    // Books whose folder is gone (or now holds another book).
+    let gone: Vec<i64> = rows.values().filter(|r| !seen.contains(&r.uuid)).map(|r| r.id).collect();
+    for id in &gone {
+        tx.execute("DELETE FROM books WHERE id = ?1", [id])?;
+        let _ = fs::remove_file(library::thumbs_dir(data).join(format!("{id}.jpg")));
+    }
+    report.removed = gone.len();
+    {
+        let mut stmt = tx.prepare("SELECT id, folder, cover_mtime FROM books WHERE cover_mtime IS NOT NULL")?;
+        let found = stmt.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?, r.get::<_, i64>(2)?)))?;
+        for row in found {
+            covers.push(row?);
+        }
+    }
+    report.books = tx.query_row("SELECT count(*) FROM books", [], |r| r.get::<_, i64>(0))? as usize;
+    tx.commit()?;
+
+    // Thumbnails of new and changed covers.
+    let thumbs = library::thumbs_dir(data);
+    fs::create_dir_all(&thumbs)?;
+    let todo: Vec<&(i64, String, i64)> =
+        covers.iter().filter(|(id, _, mtime)| other_library || new_cover.contains(id) || !thumb_is_current(data, *id, *mtime)).collect();
+    let done = std::sync::atomic::AtomicUsize::new(0);
+    let total_thumbs = todo.len();
+    report.thumbs_made = todo
+        .par_iter()
+        .filter(|(id, folder, _)| {
+            let made = library::make_thumb(&library.join(folder).join(COVER_FILE), &thumbs.join(format!("{id}.jpg")), true).is_ok();
+            let n = done.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
+            if n.is_multiple_of(25) || n == total_thumbs {
+                progress(n, total_thumbs);
+            }
+            made
+        })
+        .count();
+    report.seconds = started.elapsed().as_secs_f64();
+    Ok(report)
+}
+
+/// The library's books, from the index.
+pub fn load(data: &Path) -> AppResult<Vec<Book>> {
+    let conn = open(data)?;
+    let mut stmt = conn.prepare("SELECT view FROM books ORDER BY id")?;
+    let rows = stmt.query_map([], |r| r.get::<_, String>(0))?;
+    let mut books = Vec::new();
+    for row in rows {
+        books.push(serde_json::from_str::<Book>(&row?).map_err(|e| AppError::new("internal", e))?);
+    }
+    Ok(books)
+}
+
+/// Where a book is: (index id, folder relative to the library).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Location {
+    pub id: i64,
+    pub folder: String,
+}
+
+/// The book copied from this calibre book, if it is in the library.
+pub fn by_calibre_id(data: &Path, calibre_id: i64) -> AppResult<Option<Location>> {
+    let conn = open(data)?;
+    let found = conn
+        .query_row("SELECT id, folder FROM books WHERE calibre_id = ?1 ORDER BY id LIMIT 1", [calibre_id], |r| Ok(Location { id: r.get(0)?, folder: r.get(1)? }));
+    match found {
+        Ok(location) => Ok(Some(location)),
+        Err(rusqlite::Error::QueryReturnedNoRows) => Ok(None),
+        Err(e) => Err(e.into()),
+    }
+}
+
+/// Updates one book's row after its card (or folder, or cover) was changed here.
+pub fn refresh(library: &Path, data: &Path, id: i64, folder: &str) -> AppResult<Book> {
+    let dir = library.join(folder);
+    let card = Card::read(&dir)?;
+    let (card_mtime, card_size) = stat(&dir.join(CARD_FILE)).ok_or_else(|| AppError::new("badCard", dir.display()))?;
+    let cover_mtime = stat(&dir.join(COVER_FILE)).map(|(m, _)| m);
+    let book = view(id, folder, &card, cover_mtime.is_some());
+    let json = serde_json::to_string(&book).map_err(|e| AppError::new("internal", e))?;
+    let conn = open(data)?;
+    conn.execute(
+        "UPDATE books SET folder = ?2, card_mtime = ?3, card_size = ?4, cover_mtime = ?5, view = ?6 WHERE id = ?1",
+        params![id, folder, card_mtime, card_size as i64, cover_mtime, json],
+    )?;
+    let thumb = library::thumbs_dir(data).join(format!("{id}.jpg"));
+    match cover_mtime {
+        Some(mtime) if !thumb_is_current(data, id, mtime) => {
+            fs::create_dir_all(library::thumbs_dir(data))?;
+            let _ = library::make_thumb(&dir.join(COVER_FILE), &thumb, true);
+        }
+        None => {
+            let _ = fs::remove_file(thumb);
+        }
+        _ => {}
+    }
+    Ok(book)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::folder::card::{CalibreOrigin, Origin, CARD_FORMAT};
+    use crate::folder::ensure_marker;
+
+    fn book(library: &Path, folder: &str, id: &str, title: &str, calibre: Option<i64>) {
+        let dir = library.join(folder);
+        fs::create_dir_all(&dir).unwrap();
+        Card {
+            format: CARD_FORMAT,
+            id: id.into(),
+            title: title.into(),
+            authors: vec!["Ursula K. Le Guin".into()],
+            origin: calibre.map(|id| Origin { calibre: Some(CalibreOrigin { id, library: None }) }),
+            ..Default::default()
+        }
+        .write(&dir)
+        .unwrap();
+    }
+
+    #[test]
+    fn follows_the_folder() {
+        let tmp = std::env::temp_dir().join(format!("librarian-index-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let (library, data) = (tmp.join("library"), tmp.join("data"));
+        assert_eq!(scan(&library, &data, |_, _| {}).unwrap_err().code, "notALibrary");
+        ensure_marker(&library, 0).unwrap();
+        book(&library, "Ursula K. Le Guin/The Dispossessed", "a", "The Dispossessed", Some(40));
+        book(&library, "Ursula K. Le Guin/Rocannon", "b", "Rocannon's World", None);
+        fs::create_dir_all(library.join("Ursula K. Le Guin/Notes")).unwrap();
+
+        let first = scan(&library, &data, |_, _| {}).unwrap();
+        assert_eq!((first.books, first.added, first.updated, first.removed), (2, 2, 0, 0));
+        let books = load(&data).unwrap();
+        // a book from calibre keeps its number; another gets the next free one
+        assert_eq!(books.iter().map(|b| (b.id, b.title.as_str())).collect::<Vec<_>>(), vec![(40, "The Dispossessed"), (41, "Rocannon's World")]);
+        assert_eq!(books[0].sort, "Dispossessed, The");
+        assert_eq!(books[0].author_sort, "Guin, Ursula K. Le");
+        assert_eq!(by_calibre_id(&data, 40).unwrap().unwrap().folder, "Ursula K. Le Guin/The Dispossessed");
+        assert_eq!(by_calibre_id(&data, 41).unwrap(), None);
+
+        // nothing changed: no card is read again
+        let again = scan(&library, &data, |_, _| {}).unwrap();
+        assert_eq!((again.books, again.added, again.updated, again.removed), (2, 0, 0, 0));
+
+        // another device renamed a folder, removed a book, added one, and left a copy and a broken card
+        fs::rename(library.join("Ursula K. Le Guin/The Dispossessed"), library.join("Ursula K. Le Guin/Les Dépossédés")).unwrap();
+        fs::remove_dir_all(library.join("Ursula K. Le Guin/Rocannon")).unwrap();
+        book(&library, "Ursula K. Le Guin/Planet of Exile", "c", "Planet of Exile", None);
+        book(&library, "Ursula K. Le Guin/Planet of Exile (copy)", "c", "Planet of Exile", None);
+        fs::create_dir_all(library.join("Ursula K. Le Guin/Broken")).unwrap();
+        fs::write(library.join("Ursula K. Le Guin/Broken/book.json"), b"{ not json").unwrap();
+        let third = scan(&library, &data, |_, _| {}).unwrap();
+        assert_eq!((third.books, third.added, third.updated, third.removed), (2, 1, 1, 1));
+        assert_eq!(third.unreadable, vec!["Ursula K. Le Guin/Broken"]);
+        assert_eq!(third.duplicates, vec!["Ursula K. Le Guin/Planet of Exile (copy)"]);
+        let books = load(&data).unwrap();
+        // the renamed book is the same book, under the same number
+        assert_eq!((books[0].id, books[0].path.as_str()), (40, "Ursula K. Le Guin/Les Dépossédés"));
+        assert_eq!(books[1].title, "Planet of Exile");
+
+        // the index can be thrown away
+        fs::remove_file(index_path(&data)).unwrap();
+        let rebuilt = scan(&library, &data, |_, _| {}).unwrap();
+        assert_eq!((rebuilt.books, rebuilt.added), (2, 2));
+        assert_eq!(load(&data).unwrap()[0].id, 40);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+}

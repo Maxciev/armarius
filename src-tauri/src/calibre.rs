@@ -3,12 +3,12 @@
 
 use crate::error::{AppError, AppResult};
 use rusqlite::{Connection, OpenFlags};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
 /// A calibre custom column of type "series" (for example `#cycle`).
-#[derive(Serialize, Clone, Debug)]
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct CustomSeries {
     pub label: String,
@@ -17,7 +17,7 @@ pub struct CustomSeries {
     pub index: Option<f64>,
 }
 
-#[derive(Serialize, Clone, Debug)]
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct Book {
     pub id: i64,
@@ -31,7 +31,7 @@ pub struct Book {
     pub tags: Vec<String>,
     pub languages: Vec<String>,
     pub formats: Vec<String>,
-    /// Publication date as calibre stores it (`YYYY-MM-DD…`), absent when unknown.
+    /// Publication day (`YYYY-MM-DD`), absent when unknown.
     pub pubdate: Option<String>,
     /// Date the book was added to the library.
     pub added: Option<String>,
@@ -52,6 +52,12 @@ pub fn open_read_only(db: &Path) -> AppResult<Connection> {
 /// calibre stores an unknown date as the year 101.
 fn clean_date(raw: Option<String>) -> Option<String> {
     raw.filter(|d| !d.is_empty() && !d.starts_with("0101") && !d.starts_with("0100"))
+}
+
+/// The publication day (`YYYY-MM-DD`), read as calibre shows it rather than as it stores it.
+fn publication_day(raw: Option<String>) -> Option<String> {
+    let raw = clean_date(raw)?;
+    crate::folder::card::calibre_date(&raw).or(Some(raw))
 }
 
 fn multi(conn: &Connection, sql: &str) -> AppResult<HashMap<i64, Vec<String>>> {
@@ -182,7 +188,7 @@ pub fn read_books(db: &Path) -> AppResult<Vec<Book>> {
             tags: tags.get(&id).cloned().unwrap_or_default(),
             languages: languages.get(&id).cloned().unwrap_or_default(),
             formats: formats.get(&id).cloned().unwrap_or_default(),
-            pubdate: clean_date(pubdate),
+            pubdate: publication_day(pubdate),
             added: clean_date(added),
             rating: ratings.get(&id).copied(),
             has_cover: has_cover.unwrap_or(false),
@@ -192,4 +198,73 @@ pub fn read_books(db: &Path) -> AppResult<Vec<Book>> {
         });
     }
     Ok(books)
+}
+
+/// A book file as calibre stores it: `<name>.<format in lower case>` in the book's folder.
+#[derive(Clone, Debug)]
+pub struct FileEntry {
+    pub format: String,
+    pub name: String,
+    pub size: u64,
+}
+
+impl FileEntry {
+    pub fn file_name(&self) -> String {
+        format!("{}.{}", self.name, self.format.to_lowercase())
+    }
+}
+
+/// What the wall of covers does not need, but a full copy of the library does.
+#[derive(Clone, Debug, Default)]
+pub struct Details {
+    /// The summary, as HTML.
+    pub comments: Option<String>,
+    pub publisher: Option<String>,
+    /// isbn, google, goodreads…
+    pub identifiers: std::collections::BTreeMap<String, String>,
+    pub files: Vec<FileEntry>,
+}
+
+pub fn read_details(db: &Path) -> AppResult<HashMap<i64, Details>> {
+    let conn = open_read_only(db)?;
+    let mut out: HashMap<i64, Details> = HashMap::new();
+    {
+        let mut stmt = conn.prepare("SELECT book, text FROM comments WHERE length(trim(text)) > 0")?;
+        let rows = stmt.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?)))?;
+        for row in rows {
+            let (book, text) = row?;
+            out.entry(book).or_default().comments = Some(text);
+        }
+    }
+    {
+        let mut stmt = conn.prepare("SELECT l.book, p.name FROM books_publishers_link l JOIN publishers p ON p.id = l.publisher")?;
+        let rows = stmt.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?)))?;
+        for row in rows {
+            let (book, name) = row?;
+            out.entry(book).or_default().publisher = Some(name);
+        }
+    }
+    {
+        let mut stmt = conn.prepare("SELECT book, type, val FROM identifiers ORDER BY book, type")?;
+        let rows = stmt.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?, r.get::<_, String>(2)?)))?;
+        for row in rows {
+            let (book, kind, value) = row?;
+            out.entry(book).or_default().identifiers.insert(kind, value);
+        }
+    }
+    {
+        let mut stmt = conn.prepare("SELECT book, format, name, uncompressed_size FROM data ORDER BY book, format")?;
+        let rows = stmt.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?, r.get::<_, String>(2)?, r.get::<_, Option<i64>>(3)?)))?;
+        for row in rows {
+            let (book, format, name, size) = row?;
+            out.entry(book).or_default().files.push(FileEntry { format, name, size: size.unwrap_or(0).max(0) as u64 });
+        }
+    }
+    Ok(out)
+}
+
+/// The identifier calibre gave this library (kept in each card, to know where a book came from).
+pub fn library_id(db: &Path) -> Option<String> {
+    let conn = open_read_only(db).ok()?;
+    conn.query_row("SELECT uuid FROM library_id LIMIT 1", [], |r| r.get::<_, String>(0)).ok()
 }

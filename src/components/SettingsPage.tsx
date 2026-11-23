@@ -2,18 +2,24 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import type { Settings, WatchFrequency } from "../types";
+import type { LibraryView, ScanReport, Settings, WatchFrequency } from "../types";
+import { LibraryFolder, type Creation } from "./LibraryFolder";
 import { errorMessage } from "../library";
 import { STORE_IDS, STORE_NAMES, type StoreId } from "../stores";
 
 interface Props {
   settings: Settings | null;
   onChange: (settings: Settings) => void;
+  lib: LibraryView | null;
+  creation: Creation;
+  onCreate: (target: string) => void;
+  onStop: () => void;
+  rescan: () => Promise<ScanReport | null>;
 }
 
 const FREQUENCIES: WatchFrequency[] = ["daily", "weekly", "monthly", "off"];
 
-export function SettingsPage({ settings, onChange }: Props) {
+export function SettingsPage({ settings, onChange, lib, creation, onCreate, onStop, rescan }: Props) {
   const { t } = useTranslation();
   const [token, setToken] = useState("");
   const [error, setError] = useState<unknown>(null);
@@ -56,6 +62,8 @@ export function SettingsPage({ settings, onChange }: Props) {
           {errorMessage(error)}
         </p>
       ) : null}
+
+      <LibraryFolder lib={lib} creation={creation} onCreate={onCreate} onStop={onStop} rescan={rescan} />
 
       <section className="panel settings" aria-labelledby="t-hardcover">
         <h2 id="t-hardcover">{t("settings.hardcover")}</h2>

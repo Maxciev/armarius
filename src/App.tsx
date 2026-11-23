@@ -4,8 +4,8 @@ import { listen } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
 import { useTranslation } from "react-i18next";
 import "./App.css";
-import type { Book, ImportProgress, ImportReport, LibraryView, ReleaseStore, Settings, WatchEvent } from "./types";
-import { SORT_KEYS, bookMatches, buildSeries, errorMessage, normalize, sortBooks, type SortKey } from "./library";
+import type { Book, CreateProgress, CreateReport, ImportProgress, ImportReport, LibraryView, ReleaseStore, ScanReport, Settings, WatchEvent } from "./types";
+import { SORT_KEYS, bookMatches, buildSeries, bumpThumbs, errorMessage, normalize, sortBooks, type SortKey } from "./library";
 import { releasesBySeries } from "./releases";
 import { detectBookLanguage } from "./metadata/languages";
 import { BuyContext, type BuyContextValue, type SeriesBuyInfo } from "./buyContext";
@@ -16,6 +16,7 @@ import { SeriesPage } from "./components/SeriesPage";
 import { MissingPage } from "./components/MissingPage";
 import { SettingsPage } from "./components/SettingsPage";
 import { SortPage } from "./components/SortPage";
+import { creationLabel, type Creation } from "./components/LibraryFolder";
 import type { WatchProgress } from "./components/WatchBar";
 
 const STARTED = performance.now();
@@ -23,6 +24,8 @@ const STARTED = performance.now();
 type View = { kind: "library" } | { kind: "series" } | { kind: "serie"; name: string } | { kind: "missing" } | { kind: "sort" } | { kind: "settings" };
 
 const SOON = ["authors", "duplicates"] as const;
+
+const NO_CREATION: Creation = { running: false, stopping: false, progress: null, report: null };
 
 function App() {
   const { t, i18n } = useTranslation();
@@ -40,6 +43,7 @@ function App() {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [watchRunning, setWatchRunning] = useState(false);
   const [watchProgress, setWatchProgress] = useState<WatchProgress | null>(null);
+  const [creation, setCreation] = useState<Creation>(NO_CREATION);
 
   // Release watch: results arrive one series at a time while a check runs.
   useEffect(() => {
@@ -134,6 +138,57 @@ function App() {
     },
     [t],
   );
+
+  // Creating Librarian's own library from calibre (or copying the books added to calibre since).
+  const startCreate = useCallback(async (target: string) => {
+    setError(null);
+    setMessage(null);
+    setCreation({ running: true, stopping: false, progress: { step: "prepare", done: 0, total: 0, bytesDone: 0, bytesTotal: 0 }, report: null });
+    const unlisten = await listen<CreateProgress>("library-create", (e) => setCreation((c) => (c.running ? { ...c, progress: e.payload } : c)));
+    try {
+      const report = await invoke<CreateReport>("library_create", { target });
+      setCreation({ ...NO_CREATION, report });
+      if (report.view) {
+        bumpThumbs();
+        setLib(report.view);
+      }
+    } catch (e) {
+      setCreation(NO_CREATION);
+      setError(e);
+    } finally {
+      unlisten();
+    }
+  }, []);
+
+  const stopCreate = useCallback(() => {
+    setCreation((c) => ({ ...c, stopping: true }));
+    invoke("cancel_library_create").catch(() => {});
+  }, []);
+
+  /** Reads the library folder again (changes made by another device or by hand). */
+  const rescan = useCallback(async (): Promise<ScanReport | null> => {
+    setError(null);
+    try {
+      const { view, report } = await invoke<{ view: LibraryView; report: ScanReport }>("rescan_library");
+      bumpThumbs();
+      setLib(view);
+      return report;
+    } catch (e) {
+      setError(e);
+      return null;
+    }
+  }, []);
+
+  /** After books were written from "To sort": show their new titles and covers. */
+  const reloadLibrary = useCallback(async () => {
+    try {
+      const found = await invoke<LibraryView | null>("get_library");
+      bumpThumbs();
+      if (found) setLib(found);
+    } catch (e) {
+      setError(e);
+    }
+  }, []);
 
   const series = useMemo(() => (lib ? buildSeries(lib.books) : []), [lib]);
   // For "Where to buy": the main authors and the language of each series.
@@ -233,7 +288,17 @@ function App() {
         </ul>
 
         <div className="sidebar-foot">
-          {lib ? (
+          {lib && lib.kind === "folder" ? (
+            <>
+              <span className="foot-label">{t("foot.libraryFolder")}</span>
+              <span className="foot-path" title={lib.folder ?? ""} dir="ltr">
+                {lib.folder}
+              </span>
+              <button type="button" className="secondary" onClick={() => rescan()} disabled={creation.running || !lib.folderReachable}>
+                {t("foot.rescan")}
+              </button>
+            </>
+          ) : lib ? (
             <>
               <span className="foot-label">{t("foot.calibreLibrary")}</span>
               <span className="foot-path" title={lib.calibreLibrary} dir="ltr">
@@ -269,6 +334,20 @@ function App() {
 
       <main className="content" ref={scrollRef}>
         {progress ? <ImportBar progress={progress} /> : null}
+        {creation.running && creation.progress && view.kind !== "settings" ? (
+          <div className="import-bar" role="status">
+            <span>{creationLabel(t, i18n.language, creation.progress)}</span>
+            <progress
+              max={1}
+              value={creation.progress.step === "copy" && creation.progress.bytesTotal ? Math.min(1, creation.progress.bytesDone / creation.progress.bytesTotal) : undefined}
+            />
+          </div>
+        ) : null}
+        {lib && lib.kind === "folder" && !lib.folderReachable && view.kind !== "settings" ? (
+          <p className="banner banner-error" role="alert">
+            {t("folder.unreachable")}
+          </p>
+        ) : null}
         {error ? (
           <p className="banner banner-error" role="alert">
             {errorMessage(error)}
@@ -281,9 +360,9 @@ function App() {
         ) : null}
 
         {status === "loading" ? null : view.kind === "settings" ? (
-          <SettingsPage settings={settings} onChange={setSettings} />
+          <SettingsPage settings={settings} onChange={setSettings} lib={lib} creation={creation} onCreate={startCreate} onStop={stopCreate} rescan={rescan} />
         ) : view.kind === "sort" ? (
-          <SortPage lib={lib} />
+          <SortPage lib={lib} onLibraryChanged={reloadLibrary} onOpenSettings={() => setView({ kind: "settings" })} />
         ) : !lib ? (
           <>
             <header className="page-head">
@@ -345,6 +424,14 @@ function App() {
                 ))}
               </div>
             </header>
+            {lib.kind === "calibre" && !creation.running && !query ? (
+              <p className="banner folder-banner">
+                <span>{t("folder.banner")}</span>
+                <button type="button" className="secondary" onClick={() => setView({ kind: "settings" })}>
+                  {t("folder.bannerAction")}
+                </button>
+              </p>
+            ) : null}
             {shownBooks.length ? (
               <CoverGrid lib={lib} books={shownBooks} scrollRef={scrollRef} onOpen={openBook} />
             ) : (

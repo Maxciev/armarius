@@ -27,7 +27,12 @@ export interface Book {
 }
 
 export interface LibraryView {
+  /** "calibre": a calibre library, read only. "folder": Librarian's own library. */
+  kind: "calibre" | "folder";
   calibreLibrary: string;
+  /** Librarian's library folder, when there is one. */
+  folder: string | null;
+  folderReachable: boolean;
   importedAt: number;
   thumbsDir: string;
   books: Book[];
@@ -106,6 +111,54 @@ export interface Offer {
   title: string;
   url: string;
   formattedPrice: string | null;
+}
+
+/** What creating Librarian's library in a folder would mean. */
+export interface LibraryPlan {
+  target: string;
+  state: "new" | "resume" | "notEmpty" | "insideCalibre" | "containsCalibre";
+  books: number;
+  files: number;
+  bytes: number;
+  freeBytes: number | null;
+}
+
+export interface CreateProgress {
+  step: "prepare" | "copy" | "index";
+  done: number;
+  total: number;
+  bytesDone: number;
+  bytesTotal: number;
+}
+
+export interface CreateProblem {
+  book: number;
+  title: string;
+  detail: string;
+}
+
+export interface CreateReport {
+  books: number;
+  booksKept: number;
+  filesCopied: number;
+  bytesCopied: number;
+  missingFiles: CreateProblem[];
+  failed: CreateProblem[];
+  verified: number;
+  cancelled: boolean;
+  seconds: number;
+  view: LibraryView | null;
+}
+
+export interface ScanReport {
+  books: number;
+  added: number;
+  updated: number;
+  removed: number;
+  unreadable: string[];
+  duplicates: string[];
+  thumbsMade: number;
+  seconds: number;
 }
 
 export interface ImportProgress {

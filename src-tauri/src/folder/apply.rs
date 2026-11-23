@@ -1,0 +1,510 @@
+//! Writing validated choices from the "To sort" page into the books' cards.
+//!
+//! Before a card changes, the current one goes to the book's `history/` folder (and the cover
+//! too, when it is replaced), so that every change can be undone. The book's folder and files are
+//! then renamed after its new title and author.
+
+use super::card::{self, backup, history, tmp_path, Card, SeriesRef, COVER_FILE};
+use super::{index, names};
+use crate::calibre::Book;
+use crate::error::{AppError, AppResult};
+use crate::releases::http::USER_AGENT;
+use crate::sorting::review::{self, BookChoice};
+use crate::sorting::{Cover, Decision, Message};
+use image::codecs::jpeg::JpegEncoder;
+use image::{ImageFormat, ImageReader};
+use serde::Serialize;
+use std::collections::BTreeSet;
+use std::fs;
+use std::io::Cursor;
+use std::path::Path;
+use std::time::Duration;
+
+/// Sites a cover may be downloaded from: the ones the sources of the engine point to.
+const COVER_HOSTS: [&str; 6] = ["mzstatic.com", "openlibrary.org", "archive.org", "books.google.com", "googleusercontent.com", "hardcover.app"];
+const MAX_COVER_BYTES: u64 = 60 << 20;
+
+/// What was written for one book.
+#[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Applied {
+    /// Fields that changed, as the review page names them (title, authors, series, cycle,
+    /// pubdate, comments, tags, languages).
+    pub fields: Vec<String>,
+    pub cover: bool,
+    /// The book's folder after the change.
+    pub folder: String,
+}
+
+fn same_series(a: &Option<SeriesRef>, b: &Option<SeriesRef>) -> bool {
+    match (a, b) {
+        (None, None) => true,
+        (Some(a), Some(b)) => a.name == b.name && (a.index.unwrap_or(1.0) - b.index.unwrap_or(1.0)).abs() < 1e-9,
+        _ => false,
+    }
+}
+
+fn set_of(values: &[String]) -> BTreeSet<&str> {
+    values.iter().map(String::as_str).collect()
+}
+
+/// Notes that a field changed: when, and where the new value comes from.
+fn mark(card: &mut Card, d: &Decision, now: i64, name: &str, sources: &[&str]) {
+    card.changed.insert(name.to_string(), card::iso(now));
+    match sources.iter().find_map(|s| d.sources.get(*s).filter(|v| !v.is_empty())) {
+        Some(source) => card.sources.insert(name.to_string(), source.clone()),
+        None => card.sources.remove(name),
+    };
+}
+
+/// Puts the proposal's accepted values into the card. Returns the fields that changed, as the
+/// review page names them. A value the card already has is left alone, so applying twice changes
+/// nothing.
+pub fn set_fields(card: &mut Card, d: &Decision, choice: &BookChoice, now: i64) -> Vec<String> {
+    let p = &d.proposed;
+    let accepted = |field: &str| !choice.refused.iter().any(|r| r == field);
+    let mut fields: Vec<String> = Vec::new();
+
+    let title = choice.title.clone().filter(|t| !t.trim().is_empty()).unwrap_or_else(|| p.title.clone());
+    if accepted("title") && !title.trim().is_empty() && title != card.title {
+        card.sort_title = Some(card::title_sort(&title, card.language()));
+        card.title = title;
+        mark(card, d, now, "title", &["title"]);
+        fields.push("title".into());
+    }
+    if accepted("authors") && !p.authors.is_empty() && p.authors != card.authors {
+        card.authors = p.authors.clone();
+        card.author_sort = Some(card::author_sort(&card.authors));
+        mark(card, d, now, "authors", &["authors"]);
+        fields.push("authors".into());
+    }
+    if accepted("series") {
+        let series = p.series.clone().filter(|s| !s.trim().is_empty()).map(|name| SeriesRef { name, index: Some(p.series_index.unwrap_or(1.0)) });
+        if !same_series(&series, &card.series) {
+            card.series = series;
+            mark(card, d, now, "series", &["series", "seriesIndex"]);
+            fields.push("series".into());
+        }
+    }
+    if accepted("cycle")
+        && let Some(name) = p.cycle.clone().filter(|c| !c.trim().is_empty())
+    {
+        let cycle = Some(SeriesRef { name, index: p.cycle_index });
+        let same_index = cycle.as_ref().and_then(|c| c.index) == card.cycle.as_ref().and_then(|c| c.index);
+        if !same_series(&cycle, &card.cycle) || !same_index {
+            card.cycle = cycle;
+            mark(card, d, now, "cycle", &["cycle", "cycleIndex"]);
+            fields.push("cycle".into());
+        }
+    }
+    // the sources give a month at best: a change of day alone is not a change
+    if accepted("pubdate")
+        && let Some(date) = p.pubdate.as_deref().filter(|d| d.len() >= 7)
+        && card.published.as_deref().and_then(|c| c.get(..7)) != date.get(..7)
+    {
+        card.published = Some(date.get(..10).unwrap_or(date).to_string());
+        mark(card, d, now, "published", &["pubdate"]);
+        fields.push("pubdate".into());
+    }
+    if accepted("comments")
+        && let Some(html) = p.comments_html.as_ref().filter(|h| !h.trim().is_empty())
+        && card.description.as_ref() != Some(html)
+    {
+        card.description = Some(html.clone());
+        mark(card, d, now, "description", &["comments"]);
+        fields.push("comments".into());
+    }
+    if accepted("tags")
+        && let Some(proposed) = &p.tags
+    {
+        let tags: Vec<String> = if d.tags_replace {
+            proposed.clone()
+        } else {
+            card.tags.iter().chain(proposed.iter()).collect::<BTreeSet<_>>().into_iter().cloned().collect()
+        };
+        if set_of(&tags) != set_of(&card.tags) {
+            card.tags = tags;
+            mark(card, d, now, "tags", &["tags"]);
+            fields.push("tags".into());
+        }
+    }
+    if accepted("languages") && !p.languages.is_empty() && set_of(&p.languages) != set_of(&card.languages) {
+        card.languages = p.languages.clone();
+        mark(card, d, now, "languages", &["languages"]);
+        fields.push("languages".into());
+    }
+    fields
+}
+
+// ---------------------------------------------------------------- Covers
+
+fn host_allowed(url: &str) -> bool {
+    let Some(rest) = url.strip_prefix("https://") else { return false };
+    let host = rest.split(['/', '?', '#']).next().unwrap_or("").split('@').next_back().unwrap_or("");
+    let host = host.split(':').next().unwrap_or("").to_lowercase();
+    COVER_HOSTS.iter().any(|allowed| host == *allowed || host.ends_with(&format!(".{allowed}")))
+}
+
+/// Checks that the bytes are the image expected, and returns it as a JPEG file.
+pub fn checked_jpeg(bytes: &[u8], cover: &Cover) -> Result<Vec<u8>, String> {
+    let reader = ImageReader::new(Cursor::new(bytes)).with_guessed_format().map_err(|e| e.to_string())?;
+    let format = reader.format();
+    let image = reader.decode().map_err(|e| format!("not an image: {e}"))?;
+    let (w, h) = (image.width(), image.height());
+    if (h as f64) < cover.h as f64 * 0.95 || (w as f64) < cover.w as f64 * 0.95 {
+        return Err(format!("unexpected image: {w}x{h} instead of {}x{}", cover.w, cover.h));
+    }
+    if format == Some(ImageFormat::Jpeg) {
+        return Ok(bytes.to_vec());
+    }
+    let mut out = Vec::new();
+    JpegEncoder::new_with_quality(&mut out, 92).encode_image(&image.to_rgb8()).map_err(|e| e.to_string())?;
+    Ok(out)
+}
+
+/// Downloads a cover chosen on the review page: its main address, then the original image
+/// (archive.org) when the main site is down.
+pub fn download_cover(cover: &Cover) -> AppResult<Vec<u8>> {
+    let mut urls = vec![cover.full.clone()];
+    if let Some(source) = &cover.source_url {
+        urls.push(source.replace("http://www.archive.org", "https://archive.org"));
+    }
+    let agent: ureq::Agent = ureq::Agent::config_builder().http_status_as_error(true).timeout_global(Some(Duration::from_secs(90))).build().into();
+    let mut last = AppError::new("coverUnavailable", &cover.full);
+    for url in urls.iter().filter(|u| host_allowed(u)) {
+        let bytes = agent
+            .get(url)
+            .header("User-Agent", USER_AGENT)
+            .call()
+            .map_err(|e| e.to_string())
+            .and_then(|mut response| response.body_mut().with_config().limit(MAX_COVER_BYTES).read_to_vec().map_err(|e| e.to_string()));
+        match bytes.and_then(|b| checked_jpeg(&b, cover)) {
+            Ok(jpeg) => return Ok(jpeg),
+            Err(e) => last = AppError::new("coverUnavailable", format!("{url}: {e}")),
+        }
+    }
+    Err(last)
+}
+
+// ---------------------------------------------------------------- Names
+
+/// Gives the book's files and folder the names its card calls for, and writes the card.
+/// Returns the folder (relative to the library), renamed or not: a folder that cannot be renamed
+/// now (a file open elsewhere) simply keeps its name.
+pub fn tidy(library: &Path, folder: &str, card: &mut Card) -> AppResult<String> {
+    let dir = library.join(folder);
+    let stem = names::file_stem(&card.authors, &card.title);
+    for file in &mut card.files {
+        let extension = file.name.rsplit_once('.').map(|(_, e)| e.to_lowercase()).unwrap_or_else(|| file.format.to_lowercase());
+        let wanted = format!("{stem}.{extension}");
+        if wanted != file.name && !dir.join(&wanted).exists() && fs::rename(dir.join(&file.name), dir.join(&wanted)).is_ok() {
+            file.name = wanted;
+        }
+    }
+    card.write(&dir)?;
+
+    let author = names::author_dir(&card.authors);
+    let base = format!("{author}/{}", names::clean(&card.title, names::MAX_TITLE));
+    if names::key(&base) == names::key(folder) {
+        return Ok(folder.to_string());
+    }
+    let mut wanted = base.clone();
+    let mut n = 2;
+    while library.join(&wanted).exists() {
+        wanted = format!("{base} ({n})");
+        n += 1;
+    }
+    if fs::create_dir_all(library.join(&author)).is_err() || fs::rename(&dir, library.join(&wanted)).is_err() {
+        return Ok(folder.to_string());
+    }
+    // the author's folder, when this was its last book
+    if let Some(parent) = dir.parent() {
+        let _ = fs::remove_dir(parent);
+    }
+    Ok(wanted)
+}
+
+// ---------------------------------------------------------------- One book
+
+fn write_cover(dir: &Path, jpeg: &[u8]) -> AppResult<()> {
+    let target = dir.join(COVER_FILE);
+    let tmp = tmp_path(&target);
+    fs::write(&tmp, jpeg)?;
+    fs::rename(&tmp, &target)?;
+    Ok(())
+}
+
+/// Downloads a cover.
+pub type Fetch<'a> = &'a dyn Fn(&Cover) -> AppResult<Vec<u8>>;
+
+/// Writes the choices validated for one book into its card. Returns what changed and, when
+/// something did, the book as the interface now shows it.
+pub fn apply_decision(library: &Path, data: &Path, d: &Decision, choice: &BookChoice, now: i64, fetch: Fetch) -> AppResult<(Applied, Option<Book>)> {
+    let location = index::by_calibre_id(data, d.id)?.ok_or_else(|| AppError::new("bookNotInLibrary", &d.proposed.title))?;
+    let dir = library.join(&location.folder);
+    let mut card = Card::read(&dir)?;
+    let fields = set_fields(&mut card, d, choice, now);
+
+    let key = choice.cover.clone().or_else(|| d.cover_recommended.clone()).filter(|k| k != "current");
+    let cover = match &key {
+        Some(key) => {
+            let cover = d.covers.iter().find(|c| &c.key == key).ok_or_else(|| AppError::new("coverUnavailable", key))?;
+            // the cover the card already names as its source is not downloaded again
+            let current = card.sources.get("cover").and_then(|s| s.first()).map(|m| m.str("url").to_string());
+            (current.as_deref() != Some(cover.full.as_str())).then_some(cover)
+        }
+        None => None,
+    };
+    if fields.is_empty() && cover.is_none() {
+        return Ok((Applied { fields, cover: false, folder: location.folder }, None));
+    }
+    // Everything that can fail is done before the first write.
+    let jpeg = cover.map(fetch).transpose()?;
+
+    backup(&dir, now, jpeg.is_some())?;
+    if let (Some(jpeg), Some(cover)) = (&jpeg, cover) {
+        write_cover(&dir, jpeg)?;
+        card.cover = Some(COVER_FILE.to_string());
+        card.changed.insert("cover".into(), card::iso(now));
+        card.sources.insert("cover".into(), vec![Message::new("coverFrom").with("kind", cover.kind.as_str()).with("url", cover.full.as_str())]);
+    }
+    let folder = tidy(library, &location.folder, &mut card)?;
+    let book = index::refresh(library, data, location.id, &folder)?;
+    Ok((Applied { fields, cover: jpeg.is_some(), folder }, Some(book)))
+}
+
+/// Undoes the last change written to a book: its card and cover go back to the version kept in
+/// `history/`, which is then removed. The book's files are untouched.
+pub fn revert(library: &Path, data: &Path, calibre_id: i64) -> AppResult<Book> {
+    let location = index::by_calibre_id(data, calibre_id)?.ok_or_else(|| AppError::new("bookNotInLibrary", calibre_id))?;
+    let dir = library.join(&location.folder);
+    let current = Card::read(&dir)?;
+    let entry = history(&dir).pop().ok_or_else(|| AppError::new("nothingToUndo", &current.title))?;
+    let mut restored: Card = serde_json::from_slice(&fs::read(&entry.card)?).map_err(|e| AppError::new("badCard", format!("{}: {e}", entry.card.display())))?;
+    if restored.id != current.id {
+        return Err(AppError::new("badCard", entry.card.display()));
+    }
+    // the files are where they are now, whatever they were called then
+    restored.files = current.files.clone();
+    match &entry.cover {
+        Some(cover) => write_cover(&dir, &fs::read(cover)?)?,
+        None => restored.cover = current.cover.clone(),
+    }
+    let folder = tidy(library, &location.folder, &mut restored)?;
+    let history_dir = library.join(&folder).join(card::HISTORY_DIR);
+    let _ = fs::remove_file(history_dir.join(format!("{}-book.json", entry.stamp)));
+    let _ = fs::remove_file(history_dir.join(format!("{}-cover.jpg", entry.stamp)));
+    let _ = fs::remove_dir(&history_dir);
+    index::refresh(library, data, location.id, &folder)
+}
+
+// ---------------------------------------------------------------- A batch
+
+#[derive(Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct Failure {
+    pub book: i64,
+    pub title: String,
+    pub code: &'static str,
+    pub detail: String,
+}
+
+#[derive(Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct Written {
+    pub book: i64,
+    #[serde(flatten)]
+    pub applied: Applied,
+}
+
+#[derive(Serialize, Clone, Debug, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct BatchOutcome {
+    /// Books written, with what changed.
+    pub applied: Vec<Written>,
+    pub failed: Vec<Failure>,
+}
+
+/// Writes every validated book of a batch. A book that fails stays "validated"; the others
+/// become "applied".
+pub fn apply_batch<F>(library: &Path, data: &Path, batch_id: &str, now: i64, fetch: Fetch, progress: F) -> AppResult<BatchOutcome>
+where
+    F: Fn(usize, usize),
+{
+    let batch = review::load(data, batch_id)?;
+    let todo: Vec<&Decision> = batch.batch.books.iter().filter(|d| batch.choices.get(&d.id).is_some_and(|c| c.status == "validated")).collect();
+    let mut outcome = BatchOutcome::default();
+    progress(0, todo.len());
+    for (n, d) in todo.iter().enumerate() {
+        let mut choice = batch.choices[&d.id].clone();
+        match apply_decision(library, data, d, &choice, now, fetch) {
+            Ok((applied, _)) => {
+                choice.status = "applied".into();
+                choice.applied_at = Some(now);
+                review::set_choice(data, batch_id, d.id, choice)?;
+                outcome.applied.push(Written { book: d.id, applied });
+            }
+            Err(e) => outcome.failed.push(Failure { book: d.id, title: d.proposed.title.clone(), code: e.code, detail: e.detail }),
+        }
+        progress(n + 1, todo.len());
+    }
+    Ok(outcome)
+}
+
+/// Undoes what was written for one book of a batch; the book goes back to "to review".
+pub fn revert_in_batch(library: &Path, data: &Path, batch_id: &str, book: i64) -> AppResult<Book> {
+    let batch = review::load(data, batch_id)?;
+    let mut choice = batch.choices.get(&book).cloned().ok_or_else(|| AppError::new("notFound", book))?;
+    let restored = revert(library, data, book)?;
+    choice.status = "pending".into();
+    choice.applied_at = None;
+    review::set_choice(data, batch_id, book, choice)?;
+    Ok(restored)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::folder::card::{BookFile, CalibreOrigin, Origin, CARD_FILE, CARD_FORMAT, HISTORY_DIR};
+    use crate::folder::ensure_marker;
+    use crate::sorting::Proposed;
+    use std::path::PathBuf;
+
+    fn jpeg(w: u32, h: u32, shade: u8) -> Vec<u8> {
+        let image = image::RgbImage::from_pixel(w, h, image::Rgb([shade, shade, shade]));
+        let mut out = Vec::new();
+        JpegEncoder::new_with_quality(&mut out, 80).encode_image(&image).unwrap();
+        out
+    }
+
+    fn library(name: &str) -> (PathBuf, PathBuf, PathBuf) {
+        let tmp = std::env::temp_dir().join(format!("librarian-apply-{name}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let (lib, data) = (tmp.join("library"), tmp.join("data"));
+        ensure_marker(&lib, 0).unwrap();
+        let dir = lib.join("Terry Pratchett/Mort [4]");
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join("Mort [4] - Terry Pratchett.epub"), b"the book").unwrap();
+        fs::write(dir.join(COVER_FILE), jpeg(20, 30, 10)).unwrap();
+        Card {
+            format: CARD_FORMAT,
+            id: "book-7".into(),
+            title: "Mort [4]".into(),
+            authors: vec!["Terry Pratchett".into()],
+            series: Some(SeriesRef { name: "Discworld".into(), index: Some(4.0) }),
+            tags: vec!["Fantasy".into(), "Humour".into()],
+            languages: vec!["eng".into()],
+            published: Some("1988-02-01".into()),
+            files: vec![BookFile { name: "Mort [4] - Terry Pratchett.epub".into(), format: "EPUB".into(), size: 8 }],
+            cover: Some(COVER_FILE.into()),
+            origin: Some(Origin { calibre: Some(CalibreOrigin { id: 7, library: None }) }),
+            ..Default::default()
+        }
+        .write(&dir)
+        .unwrap();
+        index::scan(&lib, &data, |_, _| {}).unwrap();
+        (tmp, lib, data)
+    }
+
+    fn decision() -> Decision {
+        Decision {
+            id: 7,
+            tags_replace: false,
+            proposed: Proposed {
+                title: "Mort".into(),
+                authors: vec!["Terry Pratchett".into()],
+                series: Some("Discworld".into()),
+                series_index: Some(4.0),
+                pubdate: Some("1987-11-01".into()),
+                tags: Some(vec!["Fantasy".into(), "Novel".into()]),
+                languages: vec!["eng".into()],
+                ..Default::default()
+            },
+            sources: [("title".to_string(), vec![Message::new("numberRemoved")]), ("pubdate".to_string(), vec![Message::new("isfdb")])].into(),
+            covers: vec![Cover { key: "apple-1".into(), w: 40, h: 60, kind: "apple".into(), full: "https://is1-ssl.mzstatic.com/x.jpg".into(), ..Default::default() }],
+            cover_recommended: Some("apple-1".into()),
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn writes_accepted_fields_keeps_history_and_undoes() {
+        let (tmp, lib, data) = library("fields");
+        let choice = BookChoice { status: "validated".into(), refused: vec!["tags".into()], ..Default::default() };
+        let fetch = |_: &Cover| Ok(jpeg(40, 60, 200));
+        let (applied, book) = apply_decision(&lib, &data, &decision(), &choice, 1_795_429_800, &fetch).unwrap();
+        assert_eq!(applied.fields, vec!["title", "pubdate"]);
+        assert!(applied.cover);
+        // the folder and the file follow the new title
+        assert_eq!(applied.folder, "Terry Pratchett/Mort");
+        let dir = lib.join("Terry Pratchett/Mort");
+        assert!(dir.join("Mort - Terry Pratchett.epub").is_file());
+        assert!(!lib.join("Terry Pratchett/Mort [4]").exists());
+        let card = Card::read(&dir).unwrap();
+        assert_eq!((card.title.as_str(), card.published.as_deref()), ("Mort", Some("1987-11-01")));
+        assert_eq!(card.tags, vec!["Fantasy", "Humour"]);
+        assert_eq!(card.sources["title"][0].code, "numberRemoved");
+        assert_eq!(card.changed["published"], "2026-11-23T10:30:00Z");
+        assert_eq!(fs::read(dir.join(COVER_FILE)).unwrap(), jpeg(40, 60, 200));
+        let book = book.unwrap();
+        assert_eq!((book.title.as_str(), book.path.as_str()), ("Mort", "Terry Pratchett/Mort"));
+        assert_eq!(index::load(&data).unwrap()[0].title, "Mort");
+        // the earlier card and cover are kept
+        let kept = history(&dir);
+        assert_eq!(kept.len(), 1);
+        assert_eq!(fs::read(kept[0].cover.as_ref().unwrap()).unwrap(), jpeg(20, 30, 10));
+
+        // applying again changes nothing and downloads nothing
+        let none = |_: &Cover| -> AppResult<Vec<u8>> { panic!("no download expected") };
+        let (again, _) = apply_decision(&lib, &data, &decision(), &choice, 1_795_429_900, &none).unwrap();
+        assert!(again.fields.is_empty() && !again.cover);
+        assert_eq!(history(&dir).len(), 1);
+
+        // undo: card, cover and names come back; the book's file is the same file
+        let book = revert(&lib, &data, 7).unwrap();
+        assert_eq!((book.title.as_str(), book.path.as_str()), ("Mort [4]", "Terry Pratchett/Mort [4]"));
+        let dir = lib.join("Terry Pratchett/Mort [4]");
+        assert_eq!(fs::read(dir.join("Mort [4] - Terry Pratchett.epub")).unwrap(), b"the book");
+        assert_eq!(fs::read(dir.join(COVER_FILE)).unwrap(), jpeg(20, 30, 10));
+        assert_eq!(Card::read(&dir).unwrap().published.as_deref(), Some("1988-02-01"));
+        assert!(!dir.join(HISTORY_DIR).exists());
+        assert_eq!(revert(&lib, &data, 7).unwrap_err().code, "nothingToUndo");
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn a_failed_cover_writes_nothing() {
+        let (tmp, lib, data) = library("cover");
+        let dir = lib.join("Terry Pratchett/Mort [4]");
+        let before = fs::read(dir.join(CARD_FILE)).unwrap();
+        let choice = BookChoice { status: "validated".into(), ..Default::default() };
+        let fails = |_: &Cover| -> AppResult<Vec<u8>> { Err(AppError::new("coverUnavailable", "down")) };
+        assert_eq!(apply_decision(&lib, &data, &decision(), &choice, 1, &fails).unwrap_err().code, "coverUnavailable");
+        assert_eq!(fs::read(dir.join(CARD_FILE)).unwrap(), before);
+        assert!(!dir.join(HISTORY_DIR).exists());
+        // keeping the current cover: only the fields are written; tags are added, not replaced
+        let keep = BookChoice { status: "validated".into(), cover: Some("current".into()), ..Default::default() };
+        let (applied, _) = apply_decision(&lib, &data, &decision(), &keep, 1, &fails).unwrap();
+        assert_eq!(applied.fields, vec!["title", "pubdate", "tags"]);
+        assert_eq!(Card::read(&lib.join(&applied.folder)).unwrap().tags, vec!["Fantasy", "Humour", "Novel"]);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn checks_covers_and_their_addresses() {
+        let cover = Cover { w: 40, h: 60, ..Default::default() };
+        assert!(checked_jpeg(&jpeg(40, 60, 1), &cover).is_ok());
+        assert!(checked_jpeg(&jpeg(20, 30, 1), &cover).is_err());
+        assert!(checked_jpeg(b"<html>not found</html>", &cover).is_err());
+        let mut png = Vec::new();
+        image::RgbImage::new(40, 60).write_to(&mut Cursor::new(&mut png), ImageFormat::Png).unwrap();
+        let converted = checked_jpeg(&png, &cover).unwrap();
+        assert_eq!(image::guess_format(&converted).unwrap(), ImageFormat::Jpeg);
+        assert!(host_allowed("https://is1-ssl.mzstatic.com/image/x.jpg"));
+        assert!(host_allowed("https://covers.openlibrary.org/b/id/1-L.jpg"));
+        assert!(!host_allowed("http://covers.openlibrary.org/b/id/1-L.jpg"));
+        assert!(!host_allowed("https://evil.example/mzstatic.com/x.jpg"));
+        assert!(!host_allowed("https://mzstatic.com.evil.example/x.jpg"));
+        assert!(!host_allowed("https://192.168.1.1/x.jpg"));
+    }
+}

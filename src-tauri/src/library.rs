@@ -25,12 +25,23 @@ pub struct Config {
     pub calibre_library: String,
     /// Seconds since 1970.
     pub imported_at: u64,
+    /// Librarian's own library folder, once it has been created. The books are then read from
+    /// it, and the calibre library is no longer used.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub library_folder: Option<String>,
 }
 
 #[derive(Serialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct LibraryView {
+    /// "calibre": a calibre library, read only. "folder": Librarian's own library.
+    pub kind: &'static str,
     pub calibre_library: String,
+    /// Librarian's library folder, when there is one.
+    pub folder: Option<String>,
+    /// False when that folder cannot be reached (disk unplugged, sync folder not mounted): the
+    /// books shown are the ones known at the last opening.
+    pub folder_reachable: bool,
     pub imported_at: u64,
     pub thumbs_dir: String,
     pub books: Vec<Book>,
@@ -78,7 +89,7 @@ pub fn read_config(data: &Path) -> Option<Config> {
     serde_json::from_str(&text).ok()
 }
 
-fn write_config(data: &Path, config: &Config) -> AppResult<()> {
+pub(crate) fn write_config(data: &Path, config: &Config) -> AppResult<()> {
     let text = serde_json::to_string_pretty(config).map_err(AppError::io)?;
     let tmp = config_path(data).with_extension("json.tmp");
     fs::write(&tmp, text)?;
@@ -91,6 +102,25 @@ pub fn load(data: &Path) -> AppResult<Option<LibraryView>> {
     let Some(config) = read_config(data) else {
         return Ok(None);
     };
+    if let Some(folder) = &config.library_folder {
+        let started = Instant::now();
+        let reachable = crate::folder::read_marker(Path::new(folder)).is_some();
+        if reachable && !crate::folder::index::index_path(data).exists() {
+            // the index was deleted: rebuild it from the folder
+            crate::folder::index::scan(Path::new(folder), data, |_, _| {})?;
+        }
+        let books = crate::folder::index::load(data)?;
+        return Ok(Some(LibraryView {
+            kind: "folder",
+            calibre_library: config.calibre_library,
+            folder: Some(folder.clone()),
+            folder_reachable: reachable,
+            imported_at: config.imported_at,
+            thumbs_dir: thumbs_dir(data).to_string_lossy().into_owned(),
+            books,
+            load_ms: started.elapsed().as_millis(),
+        }));
+    }
     let db = snapshot_path(data);
     if !db.exists() {
         return Ok(None);
@@ -98,7 +128,10 @@ pub fn load(data: &Path) -> AppResult<Option<LibraryView>> {
     let started = Instant::now();
     let books = calibre::read_books(&db)?;
     Ok(Some(LibraryView {
+        kind: "calibre",
         calibre_library: config.calibre_library,
+        folder: None,
+        folder_reachable: true,
         imported_at: config.imported_at,
         thumbs_dir: thumbs_dir(data).to_string_lossy().into_owned(),
         books,
@@ -108,7 +141,7 @@ pub fn load(data: &Path) -> AppResult<Option<LibraryView>> {
 
 /// Copies the calibre database into Librarian's folder, through a temporary
 /// file so that a half-written copy is never left behind.
-fn copy_database(library: &Path, data: &Path) -> AppResult<()> {
+pub(crate) fn copy_database(library: &Path, data: &Path) -> AppResult<()> {
     let source = library.join("metadata.db");
     if !source.is_file() {
         return Err(AppError::new("notCalibreLibrary", library.display()));
@@ -142,13 +175,15 @@ fn modified(path: &Path) -> Option<SystemTime> {
     fs::metadata(path).and_then(|m| m.modified()).ok()
 }
 
-enum Thumb {
+pub(crate) enum Thumb {
     Made,
     Reused,
 }
 
-fn make_thumb(source: &Path, target: &Path) -> Result<Thumb, String> {
-    if let (Some(src), Some(dst)) = (modified(source), modified(target))
+/// Makes a cover's thumbnail. Unless `force` is set, a thumbnail newer than the cover is kept.
+pub(crate) fn make_thumb(source: &Path, target: &Path, force: bool) -> Result<Thumb, String> {
+    if !force
+        && let (Some(src), Some(dst)) = (modified(source), modified(target))
         && dst >= src {
             return Ok(Thumb::Reused);
         }
@@ -200,7 +235,7 @@ where
         .filter_map(|book| {
             let source = library.join(&book.path).join("cover.jpg");
             let target = thumbs.join(format!("{}.jpg", book.id));
-            let result = make_thumb(&source, &target);
+            let result = make_thumb(&source, &target, false);
             let n = done.fetch_add(1, Ordering::Relaxed) + 1;
             if n.is_multiple_of(25) || n == total {
                 progress(Progress { step: "covers", done: n, total });
@@ -230,13 +265,18 @@ where
         }
     }
 
-    let config = Config { calibre_library: library.to_string_lossy().into_owned(), imported_at: now() };
+    // Reading calibre again does not undo the move to Librarian's own library folder.
+    let library_folder = read_config(data).and_then(|c| c.library_folder);
+    let config = Config { calibre_library: library.to_string_lossy().into_owned(), imported_at: now(), library_folder };
     write_config(data, &config)?;
 
     failed.sort_unstable();
     Ok(ImportReport {
         view: LibraryView {
+            kind: "calibre",
             calibre_library: config.calibre_library,
+            folder: None,
+            folder_reachable: true,
             imported_at: config.imported_at,
             thumbs_dir: thumbs.to_string_lossy().into_owned(),
             books,

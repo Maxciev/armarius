@@ -1,5 +1,6 @@
 pub mod calibre;
 pub mod error;
+pub mod folder;
 pub mod library;
 pub mod releases;
 pub mod settings;
@@ -8,6 +9,7 @@ pub mod stores;
 pub mod titles;
 
 use error::{AppError, AppResult};
+use serde::Serialize;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -52,6 +54,83 @@ async fn import_calibre(app: AppHandle, path: String) -> AppResult<library::Impo
         library::import(&PathBuf::from(path), &data, |p| {
             let _ = emitter.emit("import-progress", p);
         })
+    })
+    .await
+    .map_err(join_error)?
+}
+
+// ---------------------------------------------------------------- Librarian's own library
+
+#[derive(Default)]
+struct CreateState {
+    running: Arc<AtomicBool>,
+    cancel: Arc<AtomicBool>,
+}
+
+/// The calibre library and Librarian's library folder, from the configuration.
+fn configured(data: &Path) -> AppResult<library::Config> {
+    library::read_config(data).ok_or_else(|| AppError::new("noLibrary", ""))
+}
+
+fn library_folder(data: &Path) -> AppResult<PathBuf> {
+    configured(data)?.library_folder.map(PathBuf::from).ok_or_else(|| AppError::new("noLibraryFolder", ""))
+}
+
+/// What creating the library in this folder would mean: size, free space, whether it can be used.
+#[tauri::command]
+async fn library_plan(app: AppHandle, target: String) -> AppResult<folder::create::Plan> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let calibre = PathBuf::from(configured(&data)?.calibre_library);
+        folder::create::plan(&calibre, &data, Path::new(&target))
+    })
+    .await
+    .map_err(join_error)?
+}
+
+/// Copies every book of the calibre library into Librarian's own library folder. The calibre
+/// library is only read. Progress arrives as "library-create" events.
+#[tauri::command]
+async fn library_create(app: AppHandle, state: State<'_, CreateState>, target: String) -> AppResult<folder::create::Report> {
+    if state.running.swap(true, Ordering::SeqCst) {
+        return Err(AppError::new("alreadyRunning", ""));
+    }
+    state.cancel.store(false, Ordering::SeqCst);
+    let data = data_dir(&app)?;
+    let (running, cancel) = (state.running.clone(), state.cancel.clone());
+    let emitter = app.clone();
+    let result = tauri::async_runtime::spawn_blocking(move || {
+        let calibre = PathBuf::from(configured(&data)?.calibre_library);
+        folder::create::create(&calibre, &data, Path::new(&target), now_secs(), &cancel, |p| {
+            let _ = emitter.emit("library-create", p);
+        })
+    })
+    .await
+    .map_err(join_error);
+    running.store(false, Ordering::SeqCst);
+    result?
+}
+
+#[tauri::command]
+fn cancel_library_create(state: State<'_, CreateState>) {
+    state.cancel.store(true, Ordering::SeqCst);
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Rescan {
+    view: library::LibraryView,
+    report: folder::index::ScanReport,
+}
+
+/// Reads the library folder again: books added, changed or removed by another device or by hand.
+#[tauri::command]
+async fn rescan_library(app: AppHandle) -> AppResult<Rescan> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let report = folder::index::scan(&library_folder(&data)?, &data, |_, _| {})?;
+        let view = library::load(&data)?.ok_or_else(|| AppError::new("noLibrary", ""))?;
+        Ok(Rescan { view, report })
     })
     .await
     .map_err(join_error)?
@@ -192,15 +271,45 @@ fn sort_remove_batch(app: AppHandle, id: String) -> AppResult<()> {
     sorting::review::remove(&data_dir(&app)?, &id)
 }
 
+/// Writes the validated books of a batch into Librarian's library (cards and covers), keeping
+/// the earlier version of each. Progress arrives as "sort-apply" events.
+#[tauri::command]
+async fn sort_apply(app: AppHandle, id: String) -> AppResult<folder::apply::BatchOutcome> {
+    let data = data_dir(&app)?;
+    let emitter = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let library = library_folder(&data)?;
+        folder::apply::apply_batch(&library, &data, &id, now_secs(), &folder::apply::download_cover, |done, total| {
+            let _ = emitter.emit("sort-apply", (done, total));
+        })
+    })
+    .await
+    .map_err(join_error)?
+}
+
+/// Undoes what was written for one book of a batch.
+#[tauri::command]
+async fn sort_revert(app: AppHandle, id: String, book: i64) -> AppResult<calibre::Book> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || folder::apply::revert_in_batch(&library_folder(&data)?, &data, &id, book))
+        .await
+        .map_err(join_error)?
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .manage(WatchState::default())
+        .manage(CreateState::default())
         .invoke_handler(tauri::generate_handler![
             get_library,
             import_calibre,
+            library_plan,
+            library_create,
+            cancel_library_create,
+            rescan_library,
             get_settings,
             set_hardcover_token,
             set_watch_frequency,
@@ -213,7 +322,9 @@ pub fn run() {
             sort_open_batch,
             sort_batch,
             sort_set_choice,
-            sort_remove_batch
+            sort_remove_batch,
+            sort_apply,
+            sort_revert
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

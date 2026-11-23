@@ -1,20 +1,24 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
 import type { LibraryView } from "../types";
 import { errorMessage, thumbUrl } from "../library";
 import { fmtDateTime } from "../releases";
-import { changeSummary, choiceOf, type BatchSummary, type BookChoice, type ReviewBatch } from "../sorting";
+import { changeSummary, choiceOf, type BatchOutcome, type BatchSummary, type BookChoice, type ReviewBatch } from "../sorting";
 import { SortBook } from "./SortBook";
 
 interface Props {
   lib: LibraryView | null;
+  /** Books were written into the library (or a change was undone): show them as they are now. */
+  onLibraryChanged: () => void;
+  onOpenSettings: () => void;
 }
 
 type Filter = "pending" | "validated" | "all";
 
-export function SortPage({ lib }: Props) {
+export function SortPage({ lib, onLibraryChanged, onOpenSettings }: Props) {
   const { t, i18n } = useTranslation();
   const [batches, setBatches] = useState<BatchSummary[] | null>(null);
   const [batch, setBatch] = useState<ReviewBatch | null>(null);
@@ -78,6 +82,8 @@ export function SortPage({ lib }: Props) {
         lib={lib}
         batch={batch}
         onChange={setBatch}
+        onLibraryChanged={onLibraryChanged}
+        onOpenSettings={onOpenSettings}
         onBack={() => {
           setBatch(null);
           refresh();
@@ -112,6 +118,7 @@ export function SortPage({ lib }: Props) {
                   </span>
                   <span className="muted small">
                     {t("sort.bookCount", { count: b.books, n: nf.format(b.books) })} · {t("sort.validatedCount", { count: b.validated, n: nf.format(b.validated) })} ·{" "}
+                    {b.applied ? `${t("sort.appliedCount", { count: b.applied, n: nf.format(b.applied) })} · ` : ""}
                     {t("sort.openedAt", { date: fmtDateTime(b.openedAt) })}
                   </span>
                 </span>
@@ -130,19 +137,67 @@ export function SortPage({ lib }: Props) {
   );
 }
 
-function BatchView({ lib, batch, onChange, onBack }: { lib: LibraryView | null; batch: ReviewBatch; onChange: (b: ReviewBatch) => void; onBack: () => void }) {
+interface BatchProps {
+  lib: LibraryView | null;
+  batch: ReviewBatch;
+  onChange: (b: ReviewBatch) => void;
+  onBack: () => void;
+  onLibraryChanged: () => void;
+  onOpenSettings: () => void;
+}
+
+function BatchView({ lib, batch, onChange, onBack, onLibraryChanged, onOpenSettings }: BatchProps) {
   const { t, i18n } = useTranslation();
   const [filter, setFilter] = useState<Filter>("pending");
   const [current, setCurrent] = useState<number>(batch.batch.books[0]?.id ?? 0);
   const [error, setError] = useState<unknown>(null);
+  const [applying, setApplying] = useState<{ done: number; total: number } | null>(null);
+  const [outcome, setOutcome] = useState<BatchOutcome | null>(null);
   const books = batch.batch.books;
   const status = (id: number) => choiceOf(batch, id).status;
+  // "validated" in the list means decided: validated, or already written
+  const decided = (id: number) => status(id) === "validated" || status(id) === "applied";
   const counts = useMemo(() => {
     const validated = books.filter((b) => status(b.id) === "validated").length;
-    return { validated, pending: books.length - validated };
+    const applied = books.filter((b) => status(b.id) === "applied").length;
+    return { validated, applied, pending: books.length - validated - applied };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [batch]);
-  const shown = books.filter((b) => filter === "all" || (filter === "validated" ? status(b.id) === "validated" : status(b.id) !== "validated"));
+  const shown = books.filter((b) => filter === "all" || (filter === "validated" ? decided(b.id) : !decided(b.id)));
+  const canWrite = lib?.kind === "folder";
+
+  const reload = async () => onChange(await invoke<ReviewBatch>("sort_batch", { id: batch.id }));
+
+  /** Writes the validated books into the library; the earlier card and cover of each are kept. */
+  const apply = async () => {
+    setError(null);
+    setOutcome(null);
+    setApplying({ done: 0, total: counts.validated });
+    const unlisten = await listen<[number, number]>("sort-apply", (e) => setApplying({ done: e.payload[0], total: e.payload[1] }));
+    try {
+      const result = await invoke<BatchOutcome>("sort_apply", { id: batch.id });
+      setOutcome(result);
+      await reload();
+      if (result.applied.length) onLibraryChanged();
+    } catch (e) {
+      setError(e);
+    } finally {
+      unlisten();
+      setApplying(null);
+    }
+  };
+
+  const revert = async (id: number) => {
+    setError(null);
+    setOutcome(null);
+    try {
+      await invoke("sort_revert", { id: batch.id, book: id });
+      await reload();
+      onLibraryChanged();
+    } catch (e) {
+      setError(e);
+    }
+  };
   const decision = books.find((b) => b.id === current) ?? shown[0] ?? books[0];
   const position = books.findIndex((b) => b.id === decision?.id) + 1;
   const byId = useMemo(() => new Map((lib?.books ?? []).map((b) => [b.id, b])), [lib]);
@@ -183,11 +238,43 @@ function BatchView({ lib, batch, onChange, onBack }: { lib: LibraryView | null; 
           <p className="muted small">{t("sort.bookCount", { count: books.length, n: nf.format(books.length) })}</p>
         </div>
         <div className="sort-counts">
+          {counts.applied ? <span className="pill pill-ok">{t("sort.appliedCount", { count: counts.applied, n: nf.format(counts.applied) })}</span> : null}
           <span className="pill pill-ok">{t("sort.validatedCount", { count: counts.validated, n: nf.format(counts.validated) })}</span>
           <span className="pill">{t("sort.toCheckCount", { count: counts.pending, n: nf.format(counts.pending) })}</span>
         </div>
       </header>
-      <p className="banner">{t("sort.noteWrite")}</p>
+      {canWrite ? (
+        <div className="banner sort-write">
+          <span>{applying ? t("sort.applying", { done: nf.format(applying.done), total: nf.format(applying.total) }) : t("sort.noteWrite")}</span>
+          <button type="button" className="primary" onClick={apply} disabled={!!applying || counts.validated === 0}>
+            {t("sort.apply", { count: counts.validated, n: nf.format(counts.validated) })}
+          </button>
+        </div>
+      ) : (
+        <div className="banner sort-write">
+          <span>{t("sort.needLibrary")}</span>
+          <button type="button" className="secondary" onClick={onOpenSettings}>
+            {t("folder.bannerAction")}
+          </button>
+        </div>
+      )}
+      {outcome && outcome.applied.length ? (
+        <p className="banner banner-ok" role="status">
+          {t("sort.applied", { count: outcome.applied.length, n: nf.format(outcome.applied.length) })}
+        </p>
+      ) : null}
+      {outcome && outcome.failed.length ? (
+        <div className="banner banner-error" role="alert">
+          <p>{t("sort.applyFailed", { count: outcome.failed.length, n: nf.format(outcome.failed.length) })}</p>
+          <ul>
+            {outcome.failed.map((f) => (
+              <li key={f.book}>
+                <bdi>{f.title}</bdi> — {errorMessage(f)}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
       {error ? (
         <p className="banner banner-error" role="alert">
           {errorMessage(error)}
@@ -235,6 +322,7 @@ function BatchView({ lib, batch, onChange, onBack }: { lib: LibraryView | null; 
             total={books.length}
             currentThumb={thumbOf(decision.id)}
             onSave={(choice, advance) => save(decision.id, choice, advance)}
+            onRevert={() => revert(decision.id)}
           />
         ) : null}
       </div>

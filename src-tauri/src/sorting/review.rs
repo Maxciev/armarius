@@ -3,7 +3,7 @@
 //! For now a batch is opened from a folder prepared by the reference Python scripts (`cand/` with
 //! the sources' findings, `overrides.json` with the decisions taken book by book). The batch and
 //! the choices are kept in Librarian's data folder (`sorting/<id>/`); the batch's own folder is
-//! only read. Nothing here writes to a library.
+//! only read. Nothing here writes to a library: `folder::apply` does, for validated books.
 
 use super::evidence::{read_overrides, Evidence};
 use super::{arbitrate_batch, Batch, SortConfig, TagsConfig};
@@ -17,7 +17,7 @@ use std::path::{Path, PathBuf};
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
 #[serde(rename_all = "camelCase", default)]
 pub struct BookChoice {
-    /// "pending", "validated" or "skipped".
+    /// "pending", "validated", "skipped", or "applied" once written into the library.
     pub status: String,
     /// Proposed changes the user refused (field names: title, authors, series, cycle, pubdate,
     /// comments, tags, languages).
@@ -26,6 +26,9 @@ pub struct BookChoice {
     pub cover: Option<String>,
     /// Title picked when the book was published under several titles.
     pub title: Option<String>,
+    /// When the choices were written into the library (seconds since 1970).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub applied_at: Option<i64>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
@@ -49,6 +52,8 @@ pub struct BatchSummary {
     pub opened_at: i64,
     pub books: usize,
     pub validated: usize,
+    /// Books whose choices are written into the library.
+    pub applied: usize,
     pub flagged: usize,
 }
 
@@ -162,6 +167,7 @@ pub fn list(data: &Path) -> Vec<BatchSummary> {
             let b = load(data, &id).ok()?;
             Some(BatchSummary {
                 validated: b.choices.values().filter(|c| c.status == "validated").count(),
+                applied: b.choices.values().filter(|c| c.status == "applied").count(),
                 flagged: b.batch.books.iter().filter(|d| !d.flags.is_empty()).count(),
                 books: b.batch.books.len(),
                 id,

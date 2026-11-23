@@ -87,13 +87,21 @@ export interface Decision {
   titleQuestion: TitleQuestion | null;
 }
 
-export type ChoiceStatus = "pending" | "validated" | "skipped";
+/** "applied": the choices are written into the library. */
+export type ChoiceStatus = "pending" | "validated" | "skipped" | "applied";
 
 export interface BookChoice {
   status: ChoiceStatus;
   refused: string[];
   cover: string | null;
   title: string | null;
+  appliedAt?: number | null;
+}
+
+/** What writing a batch's validated books did. */
+export interface BatchOutcome {
+  applied: { book: number; fields: string[]; cover: boolean; folder: string }[];
+  failed: { book: number; title: string; code: string; detail: string }[];
 }
 
 export interface ReviewBatch {
@@ -112,6 +120,7 @@ export interface BatchSummary {
   openedAt: number;
   books: number;
   validated: number;
+  applied: number;
   flagged: number;
 }
 

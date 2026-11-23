@@ -22,10 +22,29 @@ export function fmtIndex(index: number | null | undefined): string {
   return new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 2 }).format(index);
 }
 
+let thumbsEpoch = 0;
+
+/** Call when covers changed on disk: thumbnails already shown are fetched again. */
+export function bumpThumbs() {
+  thumbsEpoch += 1;
+}
+
 export function thumbUrl(lib: LibraryView, book: Book): string | null {
   if (!book.hasCover) return null;
   const sep = lib.thumbsDir.includes("\\") ? "\\" : "/";
-  return `${convertFileSrc(`${lib.thumbsDir}${sep}${book.id}.jpg`)}?v=${lib.importedAt}`;
+  return `${convertFileSrc(`${lib.thumbsDir}${sep}${book.id}.jpg`)}?v=${lib.importedAt}-${thumbsEpoch}`;
+}
+
+/** A file size in the current language: "3.7 GB", "850 MB". */
+export function fmtBytes(bytes: number): string {
+  const [value, unit] = bytes >= 1e9 ? [bytes / 1e9, "gigabyte"] : bytes >= 1e6 ? [bytes / 1e6, "megabyte"] : [bytes / 1e3, "kilobyte"];
+  return new Intl.NumberFormat(i18n.language, { style: "unit", unit, maximumFractionDigits: value < 10 ? 1 : 0 }).format(value);
+}
+
+/** A duration in the current language: "45 sec", "3 min". */
+export function fmtDuration(seconds: number): string {
+  const [value, unit] = seconds >= 90 ? [Math.round(seconds / 60), "minute"] : [Math.max(1, Math.round(seconds)), "second"];
+  return new Intl.NumberFormat(i18n.language, { style: "unit", unit, unitDisplay: "long" }).format(value);
 }
 
 /** The book's first "cycle" (calibre custom column of type series). */
