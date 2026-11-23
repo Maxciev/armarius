@@ -173,7 +173,9 @@
     "storeHint": "在「在哪裡購買」中排在最前。",
     "storeNone": "無偏好",
     "gbooks": "Google Books 金鑰",
-    "gbooksHint": "選用，由「待整理」使用。沒有金鑰時，Google Books 多半拒絕回應。Google 提供的免費個人金鑰可解除此限制。金鑰保存在這台電腦上，只會傳送給 Google。"
+    "gbooksHint": "選用，由「待整理」使用。沒有金鑰時，Google Books 多半拒絕回應。Google 提供的免費個人金鑰可解除此限制。金鑰保存在這台電腦上，只會傳送給 Google。",
+    "keysVault": "您的金鑰保存在系統的安全儲存區中（Windows 認證管理員、macOS 鑰匙圈、Linux 金鑰圈），並由系統加密。",
+    "keysFile": "此系統沒有安全儲存區：您的金鑰以未加密的方式保存在 Librarian 的設定檔中。"
   },
   "buy": {
     "open": "在哪裡購買",

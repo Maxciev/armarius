@@ -181,7 +181,9 @@
     "storeHint": "Listed first in “Where to buy”.",
     "storeNone": "No preference",
     "gbooks": "Google Books key",
-    "gbooksHint": "Optional, used by “To sort”. Without a key, Google Books mostly refuses to answer. A free personal key from Google lifts that limit. It stays on this computer and is only sent to Google."
+    "gbooksHint": "Optional, used by “To sort”. Without a key, Google Books mostly refuses to answer. A free personal key from Google lifts that limit. It stays on this computer and is only sent to Google.",
+    "keysVault": "Your keys are kept in your system’s secure store (Windows Credential Manager, macOS Keychain, the keyring on Linux), which encrypts them.",
+    "keysFile": "This system has no secure store: your keys are kept in Librarian’s settings file, not encrypted."
   },
   "buy": {
     "open": "Where to buy",

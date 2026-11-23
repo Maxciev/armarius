@@ -79,6 +79,7 @@ export function SettingsPage({ settings, onChange, lib, creation, onCreate, onSt
       <section className="panel settings" aria-labelledby="t-hardcover">
         <h2 id="t-hardcover">{t("settings.hardcover")}</h2>
         <p className="muted">{t("settings.hardcoverHint")}</p>
+        {settings ? <p className="muted">{settings.keysInVault ? t("settings.keysVault") : t("settings.keysFile")}</p> : null}
         <p>
           {settings?.hardcoverTokenFromEnv
             ? t("settings.keyFromEnv")

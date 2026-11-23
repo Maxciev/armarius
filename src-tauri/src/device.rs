@@ -374,7 +374,8 @@ fn inspect(disk: &Mounted, chosen: Option<&str>) -> Option<Device> {
 
 /// The readers plugged in now (and the removable disks that could be used as one).
 pub fn detect(data: &Path) -> Vec<Device> {
-    let chosen = settings::load(data).reader_profiles;
+    // (the settings file is enough here: no key is needed to look at a disk)
+    let chosen = settings::load_file(data).reader_profiles;
     mounted()
         .into_iter()
         .chain(pretend())
@@ -392,7 +393,7 @@ pub fn at(data: &Path, root: &Path) -> AppResult<Device> {
 
 /// Remembers which family a disk is ("" or an unknown family forgets it).
 pub fn set_profile(data: &Path, key: &str, family: &str) -> AppResult<()> {
-    let mut current = settings::load(data);
+    let mut current = settings::load_file(data);
     if profile(family).is_some() {
         current.reader_profiles.insert(key.to_string(), family.to_string());
     } else {
@@ -665,9 +666,9 @@ mod tests {
 
         // the family the user gives a disk is remembered for that disk
         set_profile(&data, "1234ABCD-MY READER", "pocketbook").unwrap();
-        assert_eq!(settings::load(&data).reader_profiles["1234ABCD-MY READER"], "pocketbook");
+        assert_eq!(settings::load_file(&data).reader_profiles["1234ABCD-MY READER"], "pocketbook");
         set_profile(&data, "1234ABCD-MY READER", "").unwrap();
-        assert!(settings::load(&data).reader_profiles.is_empty());
+        assert!(settings::load_file(&data).reader_profiles.is_empty());
 
         // unplugged
         fs::remove_dir_all(&reader).unwrap();

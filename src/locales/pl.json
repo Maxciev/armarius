@@ -197,7 +197,9 @@
     "storeHint": "Wyświetlany jako pierwszy w „Gdzie kupić”.",
     "storeNone": "Bez preferencji",
     "gbooks": "Klucz Google Books",
-    "gbooksHint": "Opcjonalny, używany przez „Do uporządkowania”. Bez klucza Google Books najczęściej odmawia odpowiedzi. Bezpłatny osobisty klucz od Google znosi to ograniczenie. Zostaje na tym komputerze i jest wysyłany tylko do Google."
+    "gbooksHint": "Opcjonalny, używany przez „Do uporządkowania”. Bez klucza Google Books najczęściej odmawia odpowiedzi. Bezpłatny osobisty klucz od Google znosi to ograniczenie. Zostaje na tym komputerze i jest wysyłany tylko do Google.",
+    "keysVault": "Twoje klucze są przechowywane w bezpiecznym magazynie systemu (Menedżer poświadczeń Windows, Pęk kluczy macOS, pęk kluczy w Linuksie), który je szyfruje.",
+    "keysFile": "Ten system nie ma bezpiecznego magazynu: klucze są przechowywane w pliku ustawień Librarian, bez szyfrowania."
   },
   "buy": {
     "open": "Gdzie kupić",

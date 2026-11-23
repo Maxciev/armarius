@@ -189,7 +189,9 @@
     "storeHint": "Affichée en premier dans « Où l’acheter ».",
     "storeNone": "Aucune préférence",
     "gbooks": "Clé Google Books",
-    "gbooksHint": "Facultatif, utilisé par « À ranger ». Sans clé, Google Books refuse le plus souvent de répondre. Une clé personnelle gratuite de Google lève cette limite. Elle reste sur cet ordinateur et n’est envoyée qu’à Google."
+    "gbooksHint": "Facultatif, utilisé par « À ranger ». Sans clé, Google Books refuse le plus souvent de répondre. Une clé personnelle gratuite de Google lève cette limite. Elle reste sur cet ordinateur et n’est envoyée qu’à Google.",
+    "keysVault": "Vos clés sont gardées dans le coffre de votre système (Gestionnaire d’identification de Windows, Trousseau de macOS, trousseau sous Linux), qui les chiffre.",
+    "keysFile": "Ce système n’a pas de coffre : vos clés sont gardées dans le fichier de réglages de Librarian, sans chiffrement."
   },
   "buy": {
     "open": "Où l’acheter",

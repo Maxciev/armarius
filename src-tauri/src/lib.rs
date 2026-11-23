@@ -9,6 +9,7 @@ pub mod settings;
 pub mod sorting;
 pub mod stores;
 pub mod titles;
+pub mod vault;
 
 use error::{AppError, AppResult};
 use serde::Serialize;
@@ -333,20 +334,14 @@ fn get_settings(app: AppHandle) -> AppResult<settings::PublicSettings> {
 /// Saves (or removes, with an empty value) the Hardcover key. The key never goes back to the interface.
 #[tauri::command]
 fn set_hardcover_token(app: AppHandle, token: Option<String>) -> AppResult<settings::PublicSettings> {
-    let data = data_dir(&app)?;
-    let mut current = settings::load(&data);
-    current.hardcover_token = token.map(|t| t.trim().to_string()).filter(|t| !t.is_empty());
-    settings::save(&data, &current)?;
+    let current = settings::set_secret(&data_dir(&app)?, settings::Secret::Hardcover, token)?;
     Ok(settings::public(&current))
 }
 
 /// Saves (or removes, with an empty value) the Google Books key. The key never goes back to the interface.
 #[tauri::command]
 fn set_google_books_key(app: AppHandle, key: Option<String>) -> AppResult<settings::PublicSettings> {
-    let data = data_dir(&app)?;
-    let mut current = settings::load(&data);
-    current.google_books_key = key.map(|k| k.trim().to_string()).filter(|k| !k.is_empty());
-    settings::save(&data, &current)?;
+    let current = settings::set_secret(&data_dir(&app)?, settings::Secret::GoogleBooks, key)?;
     Ok(settings::public(&current))
 }
 

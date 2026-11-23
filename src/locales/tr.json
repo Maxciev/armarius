@@ -181,7 +181,9 @@
     "storeHint": "“Nereden alınır” bölümünde ilk sırada gösterilir.",
     "storeNone": "Tercih yok",
     "gbooks": "Google Books anahtarı",
-    "gbooksHint": "İsteğe bağlı, “Düzenlenecekler” tarafından kullanılır. Anahtar olmadan Google Books çoğu zaman yanıt vermeyi reddeder. Google'dan alınan ücretsiz kişisel bir anahtar bu sınırı kaldırır. Bu bilgisayarda kalır ve yalnızca Google'a gönderilir."
+    "gbooksHint": "İsteğe bağlı, “Düzenlenecekler” tarafından kullanılır. Anahtar olmadan Google Books çoğu zaman yanıt vermeyi reddeder. Google'dan alınan ücretsiz kişisel bir anahtar bu sınırı kaldırır. Bu bilgisayarda kalır ve yalnızca Google'a gönderilir.",
+    "keysVault": "Anahtarlarınız sisteminizin güvenli deposunda saklanır (Windows Kimlik Bilgileri Yöneticisi, macOS Anahtar Zinciri, Linux'ta anahtarlık); depo onları şifreler.",
+    "keysFile": "Bu sistemde güvenli bir depo yok: anahtarlarınız Librarian'ın ayarlar dosyasında şifrelenmeden saklanır."
   },
   "buy": {
     "open": "Nereden alınır",

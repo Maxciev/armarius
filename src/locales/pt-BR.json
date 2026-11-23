@@ -189,7 +189,9 @@
     "storeHint": "Aparece primeiro em “Onde comprar”.",
     "storeNone": "Sem preferência",
     "gbooks": "Chave do Google Books",
-    "gbooksHint": "Opcional, usada por “Para organizar”. Sem chave, o Google Books quase sempre se recusa a responder. Uma chave pessoal gratuita do Google remove esse limite. Ela fica neste computador e só é enviada ao Google."
+    "gbooksHint": "Opcional, usada por “Para organizar”. Sem chave, o Google Books quase sempre se recusa a responder. Uma chave pessoal gratuita do Google remove esse limite. Ela fica neste computador e só é enviada ao Google.",
+    "keysVault": "Suas chaves ficam guardadas no cofre seguro do sistema (Gerenciador de Credenciais do Windows, Chaves do macOS, o chaveiro no Linux), que as criptografa.",
+    "keysFile": "Este sistema não tem um cofre seguro: suas chaves ficam no arquivo de ajustes do Librarian, sem criptografia."
   },
   "buy": {
     "open": "Onde comprar",

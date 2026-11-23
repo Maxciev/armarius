@@ -189,7 +189,9 @@
     "storeHint": "Mostrato per primo in «Dove comprarlo».",
     "storeNone": "Nessuna preferenza",
     "gbooks": "Chiave Google Books",
-    "gbooksHint": "Facoltativa, usata da «Da riordinare». Senza chiave, Google Books rifiuta quasi sempre di rispondere. Una chiave personale gratuita di Google elimina questo limite. Resta su questo computer e viene inviata solo a Google."
+    "gbooksHint": "Facoltativa, usata da «Da riordinare». Senza chiave, Google Books rifiuta quasi sempre di rispondere. Una chiave personale gratuita di Google elimina questo limite. Resta su questo computer e viene inviata solo a Google.",
+    "keysVault": "Le tue chiavi sono conservate nell’archivio sicuro del sistema (Gestione credenziali di Windows, Portachiavi di macOS, il portachiavi su Linux), che le cifra.",
+    "keysFile": "Questo sistema non ha un archivio sicuro: le tue chiavi sono conservate nel file delle impostazioni di Librarian, senza cifratura."
   },
   "buy": {
     "open": "Dove comprarlo",

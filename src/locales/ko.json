@@ -173,7 +173,9 @@
     "storeHint": "“구매처”에서 먼저 표시됩니다.",
     "storeNone": "선호 없음",
     "gbooks": "Google Books 키",
-    "gbooksHint": "선택 사항이며 “정리 대기”에서 사용됩니다. 키가 없으면 Google Books는 대부분 응답을 거부합니다. Google의 무료 개인 키를 사용하면 이 제한이 없어집니다. 키는 이 컴퓨터에만 저장되며 Google에만 전송됩니다."
+    "gbooksHint": "선택 사항이며 “정리 대기”에서 사용됩니다. 키가 없으면 Google Books는 대부분 응답을 거부합니다. Google의 무료 개인 키를 사용하면 이 제한이 없어집니다. 키는 이 컴퓨터에만 저장되며 Google에만 전송됩니다.",
+    "keysVault": "키는 시스템의 보안 저장소(Windows 자격 증명 관리자, macOS 키체인, Linux 키링)에 암호화되어 보관됩니다.",
+    "keysFile": "이 시스템에는 보안 저장소가 없어 키가 Librarian 설정 파일에 암호화되지 않은 채 보관됩니다."
   },
   "buy": {
     "open": "구매처",

@@ -51,7 +51,7 @@ export function installDevMock() {
       loadMs: 0,
     };
   };
-  const settings ={ hasGoogleBooksKey: false, hasHardcoverToken: false, hardcoverTokenFromEnv: false, watchFrequency: "weekly", preferredStore: null as string | null };
+  const settings ={ keysInVault: true, hasGoogleBooksKey: false, hasHardcoverToken: false, hardcoverTokenFromEnv: false, watchFrequency: "weekly", preferredStore: null as string | null };
   w.__TAURI_INTERNALS__ = {
     async invoke(cmd, args) {
       switch (cmd) {

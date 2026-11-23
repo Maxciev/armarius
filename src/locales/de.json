@@ -181,7 +181,9 @@
     "storeHint": "Wird unter „Wo kaufen“ zuerst angezeigt.",
     "storeNone": "Keine Vorliebe",
     "gbooks": "Google-Books-Schlüssel",
-    "gbooksHint": "Optional, wird von „Zu ordnen“ verwendet. Ohne Schlüssel verweigert Google Books meist die Antwort. Ein kostenloser persönlicher Schlüssel von Google hebt diese Grenze auf. Er bleibt auf diesem Computer und wird nur an Google gesendet."
+    "gbooksHint": "Optional, wird von „Zu ordnen“ verwendet. Ohne Schlüssel verweigert Google Books meist die Antwort. Ein kostenloser persönlicher Schlüssel von Google hebt diese Grenze auf. Er bleibt auf diesem Computer und wird nur an Google gesendet.",
+    "keysVault": "Ihre Schlüssel werden im sicheren Speicher Ihres Systems aufbewahrt (Windows-Anmeldeinformationsverwaltung, macOS-Schlüsselbund, Schlüsselbund unter Linux), der sie verschlüsselt.",
+    "keysFile": "Dieses System hat keinen sicheren Speicher: Ihre Schlüssel werden unverschlüsselt in der Einstellungsdatei von Librarian aufbewahrt."
   },
   "buy": {
     "open": "Wo kaufen",

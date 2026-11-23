@@ -173,7 +173,9 @@
     "storeHint": "在“在哪里购买”中排在最前。",
     "storeNone": "无偏好",
     "gbooks": "Google Books 密钥",
-    "gbooksHint": "可选，由“待整理”使用。没有密钥时，Google Books 多半拒绝回答。Google 提供的免费个人密钥可解除此限制。密钥保存在这台电脑上，只会发送给 Google。"
+    "gbooksHint": "可选，由“待整理”使用。没有密钥时，Google Books 多半拒绝回答。Google 提供的免费个人密钥可解除此限制。密钥保存在这台电脑上，只会发送给 Google。",
+    "keysVault": "您的密钥保存在系统的安全存储中（Windows 凭据管理器、macOS 钥匙串、Linux 密钥环），并由系统加密。",
+    "keysFile": "此系统没有安全存储：您的密钥以未加密的方式保存在 Librarian 的设置文件中。"
   },
   "buy": {
     "open": "在哪里购买",

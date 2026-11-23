@@ -103,6 +103,8 @@ export interface Settings {
   hasHardcoverToken: boolean;
   hardcoverTokenFromEnv: boolean;
   hasGoogleBooksKey: boolean;
+  /** True when the keys are in the system's secure store; false when they stay in the settings file. */
+  keysInVault: boolean;
   watchFrequency: WatchFrequency;
   preferredStore: string | null;
 }

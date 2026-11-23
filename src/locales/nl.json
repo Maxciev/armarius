@@ -181,7 +181,9 @@
     "storeHint": "Staat bovenaan bij ‘Waar te koop’.",
     "storeNone": "Geen voorkeur",
     "gbooks": "Google Books-sleutel",
-    "gbooksHint": "Optioneel, gebruikt door ‘Te ordenen’. Zonder sleutel weigert Google Books meestal te antwoorden. Een gratis persoonlijke sleutel van Google heft die limiet op. Hij blijft op deze computer en wordt alleen naar Google gestuurd."
+    "gbooksHint": "Optioneel, gebruikt door ‘Te ordenen’. Zonder sleutel weigert Google Books meestal te antwoorden. Een gratis persoonlijke sleutel van Google heft die limiet op. Hij blijft op deze computer en wordt alleen naar Google gestuurd.",
+    "keysVault": "Je sleutels worden bewaard in de beveiligde opslag van je systeem (Windows Referentiebeheer, macOS Sleutelhanger, de sleutelbos op Linux), die ze versleutelt.",
+    "keysFile": "Dit systeem heeft geen beveiligde opslag: je sleutels worden onversleuteld bewaard in het instellingenbestand van Librarian."
   },
   "buy": {
     "open": "Waar te koop",
