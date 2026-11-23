@@ -15,8 +15,8 @@ A well-ordered digital library: accurate, sourced metadata, series in reading or
 
 ## What works today
 
-- Import of a calibre library, read-only: Librarian copies `metadata.db` and only ever reads its copy, then makes cover thumbnails (1,700 books in about 8 seconds, then about 1 second to refresh).
-- Librarian's own library: a folder with one sub-folder per book (the file, the cover and a `book.json` card), created from the calibre library, which is only read. Every file is read back and compared with the original (1,700 books, 4 GB, in about a minute). No database in the folder, so it can live in a synced folder; each device keeps its own index, rebuilt from the folder.
+- Your library is the folder your books are already in. At the first opening Librarian asks where it is, says what it found there, and takes it as it is: nothing is copied, nothing is deleted. A calibre library keeps every file where it was and each book gets a small card (`book.json`) next to it; a folder of loose book files gets one folder per book. calibre is not needed afterwards.
+- The library is a plain folder: one sub-folder per book (the file, the cover and its card). No database in the folder, so it can live in a synced folder (Google Drive, Dropbox, OneDrive, iCloud Drive…); each device keeps its own index, rebuilt from the folder.
 - Cover wall, search (title, author, series, cycle), sorting.
 - The library as a table too: columns to show or hide, any column to sort on. The series and the cycle each have their name and their number in separate columns.
 - Series list and series page, with the cycles of a calibre custom series column (such as `#cycle`).
@@ -24,9 +24,10 @@ A well-ordered digital library: accurate, sourced metadata, series in reading or
 - Missing books and new releases: missing volumes in their place in each series, "New releases" and "Coming soon", checked in the background from Hardcover (optional personal key) or Wikidata.
 - Where to buy a missing book: links to several stores, with the ones that sell it DRM-free marked when the publisher's policy is known.
 - Adding books: files or folders picked in a dialog or dropped onto the window are copied into the library, each in its own folder, with a card filled from the file (title, authors, series, language, summary, ISBN and cover for EPUB; the file name for other formats). A file already in the library is not added twice. A library can also be started empty, or opened from a folder made on another device, without calibre.
-- A page for each book: its details and summary, where each value comes from, editing by hand, a new cover from an image, undoing the last change, showing its folder, and removing it from the library (to the recycle bin).
+- A page for each book: its details and summary, where each value comes from, editing by hand, a new cover found online (Apple Books, Open Library, Google Books, Hardcover) or taken from an image, undoing the last change, showing its folder, and removing it from the library (to the recycle bin). The author's name, the series and the cycle open the list of their books.
 - Sending books to an e-reader plugged in by USB and seen as a disk: Kobo, Kindle, tolino, PocketBook and Vivlio, Nook, Sony, Bookeen, Onyx Boox are recognised, and any other reader or USB disk can be used once its brand is given. Each book goes to the reader's books folder, in the best format that reader opens, as a copy that carries the library's title, authors, series and cover. The library's own files are never changed.
 - Light or dark theme: the system's by default, with a button to choose.
+- Updates: Librarian looks for a new version when it starts and installs it on request, without downloading the installer again (switched on with the first published release).
 - "To sort": the metadata engine of the reference scripts, ported and checked against them, with a review page (current and proposed values, source of each change, cover choice). Validated choices are written into the books' cards on request; the earlier card and cover are kept, and each change can be undone. Librarian asks the sources itself (ISFDB, Apple Books, Open Library, Google Books, Wikipedia, Hardcover and the book's own text) about the books you choose in your library; a batch prepared by the scripts can still be opened.
 
 See the [roadmap](docs/ROADMAP.md) for what comes next.

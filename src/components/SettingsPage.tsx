@@ -3,7 +3,10 @@ import { useTranslation } from "react-i18next";
 import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import type { LibraryView, ScanReport, Settings, WatchFrequency } from "../types";
-import { LibraryFolder, type Creation } from "./LibraryFolder";
+import { LibraryFolder } from "./LibraryFolder";
+import type { Adoption } from "./LibraryChooser";
+import { UpdateSettings } from "./UpdateNotice";
+import type { Updates } from "../updates";
 import { errorMessage } from "../library";
 import { STORE_IDS, STORE_NAMES, type StoreId } from "../stores";
 
@@ -11,15 +14,16 @@ interface Props {
   settings: Settings | null;
   onChange: (settings: Settings) => void;
   lib: LibraryView | null;
-  creation: Creation;
-  onCreate: (target: string) => void;
+  updates: Updates;
+  adoption: Adoption;
+  onAdopt: (target: string) => void;
   onStop: () => void;
   rescan: () => Promise<ScanReport | null>;
 }
 
 const FREQUENCIES: WatchFrequency[] = ["daily", "weekly", "monthly", "off"];
 
-export function SettingsPage({ settings, onChange, lib, creation, onCreate, onStop, rescan }: Props) {
+export function SettingsPage({ settings, onChange, lib, updates, adoption, onAdopt, onStop, rescan }: Props) {
   const { t } = useTranslation();
   const [token, setToken] = useState("");
   const [googleKey, setGoogleKey] = useState("");
@@ -74,7 +78,7 @@ export function SettingsPage({ settings, onChange, lib, creation, onCreate, onSt
         </p>
       ) : null}
 
-      <LibraryFolder lib={lib} creation={creation} onCreate={onCreate} onStop={onStop} rescan={rescan} />
+      <LibraryFolder lib={lib} adoption={adoption} onAdopt={onAdopt} onStop={onStop} rescan={rescan} />
 
       <section className="panel settings" aria-labelledby="t-hardcover">
         <h2 id="t-hardcover">{t("settings.hardcover")}</h2>
@@ -182,6 +186,8 @@ export function SettingsPage({ settings, onChange, lib, creation, onCreate, onSt
           ))}
         </div>
       </section>
+
+      <UpdateSettings updates={updates} />
     </>
   );
 }

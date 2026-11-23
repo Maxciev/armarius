@@ -17,6 +17,7 @@
 //! Librarian's data folder), which can be thrown away and rebuilt.
 
 pub mod add;
+pub mod adopt;
 pub mod apply;
 pub mod card;
 pub mod create;

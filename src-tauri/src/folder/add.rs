@@ -78,7 +78,7 @@ fn collect(paths: &[PathBuf], library: &Path) -> (Vec<PathBuf>, usize) {
 }
 
 /// Files that are the same book in several formats: same folder, same name, another extension.
-fn group(files: Vec<PathBuf>) -> Vec<Vec<PathBuf>> {
+pub(super) fn group(files: Vec<PathBuf>) -> Vec<Vec<PathBuf>> {
     let mut order: Vec<(PathBuf, String)> = Vec::new();
     let mut groups: HashMap<(PathBuf, String), Vec<PathBuf>> = HashMap::new();
     for file in files {
@@ -91,7 +91,7 @@ fn group(files: Vec<PathBuf>) -> Vec<Vec<PathBuf>> {
     order.into_iter().filter_map(|key| groups.remove(&key)).collect()
 }
 
-fn card_from_file(meta: &FileMeta, now: i64) -> Card {
+pub(super) fn card_from_file(meta: &FileMeta, now: i64) -> Card {
     let language = meta.languages.first().map(String::as_str).unwrap_or("");
     Card {
         format: CARD_FORMAT,

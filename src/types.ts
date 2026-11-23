@@ -117,37 +117,39 @@ export interface Offer {
 }
 
 /** What creating Librarian's library in a folder would mean. */
-export interface LibraryPlan {
+/** What a folder chosen as the library holds. */
+export interface LibraryFound {
   target: string;
-  state: "new" | "resume" | "notEmpty" | "insideCalibre" | "containsCalibre";
+  kind: "librarian" | "calibre" | "books" | "empty" | "nothing";
   books: number;
   files: number;
   bytes: number;
-  freeBytes: number | null;
+  /** For "books": the books that will be moved into a folder of their own. */
+  toMove: number;
 }
 
-export interface CreateProgress {
-  step: "prepare" | "copy" | "index";
+export interface AdoptProgress {
+  step: "read" | "cards" | "index";
   done: number;
   total: number;
-  bytesDone: number;
-  bytesTotal: number;
 }
 
-export interface CreateProblem {
+export interface BookProblem {
   book: number;
+  /** The book's title, or the file concerned. */
   title: string;
   detail: string;
 }
 
-export interface CreateReport {
+/** What taking a folder as the library did. */
+export interface AdoptReport {
+  kind: "librarian" | "calibre" | "books" | "empty";
   books: number;
-  booksKept: number;
-  filesCopied: number;
-  bytesCopied: number;
-  missingFiles: CreateProblem[];
-  failed: CreateProblem[];
-  verified: number;
+  kept: number;
+  moved: number;
+  missingFiles: BookProblem[];
+  failed: BookProblem[];
+  duplicates: BookProblem[];
   cancelled: boolean;
   seconds: number;
   view: LibraryView | null;

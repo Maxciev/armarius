@@ -1299,6 +1299,55 @@ h2 {
   margin: 0;
 }
 
+/* ---- A new version of Librarian ---- */
+.update-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+  border: 1px solid var(--accent);
+}
+.update-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+.update-notes p {
+  white-space: pre-wrap;
+  margin: 0.5rem 0 0;
+}
+
+/* ---- Choosing the library's folder (first opening, and Settings) ---- */
+.welcome {
+  max-width: 720px;
+  gap: 16px;
+}
+.welcome h1 {
+  margin: 0;
+}
+.welcome .lead {
+  margin: 0;
+}
+.welcome-tip {
+  margin: 0;
+  padding: 0.7rem 0.9rem;
+  border-inline-start: 3px solid var(--accent);
+  border-radius: 6px;
+  background: var(--bg);
+}
+.chooser {
+  display: grid;
+  gap: 0.8rem;
+  width: 100%;
+}
+.folder-rule {
+  width: 100%;
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 0.4rem 0;
+}
+
 /* ---- My library (Librarian's own library folder) ---- */
 .folder-points {
   margin: 0;

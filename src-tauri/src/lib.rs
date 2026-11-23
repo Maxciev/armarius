@@ -62,6 +62,25 @@ async fn import_calibre(app: AppHandle, path: String) -> AppResult<library::Impo
     .map_err(join_error)?
 }
 
+// ---------------------------------------------------------------- Updates
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct AppInfo {
+    version: String,
+    /// False for a build that does not know where its updates are published, or how to check
+    /// that they are genuine (a development build): it never looks for one.
+    updates: bool,
+}
+
+#[tauri::command]
+fn app_info(app: AppHandle) -> AppInfo {
+    let updater = app.config().plugins.0.get("updater");
+    let known = |key: &str| updater.and_then(|u| u.get(key));
+    let updates = known("pubkey").and_then(|k| k.as_str()).is_some_and(|k| !k.trim().is_empty()) && known("endpoints").and_then(|e| e.as_array()).is_some_and(|e| !e.is_empty());
+    AppInfo { version: app.package_info().version.to_string(), updates }
+}
+
 // ---------------------------------------------------------------- Librarian's own library
 
 #[derive(Default)]
@@ -148,6 +167,48 @@ async fn library_open(app: AppHandle, target: String) -> AppResult<library::Libr
     tauri::async_runtime::spawn_blocking(move || folder::open(&data, Path::new(&target), now_secs()))
     .await
     .map_err(join_error)?
+}
+
+#[derive(Default)]
+struct AdoptState {
+    running: Arc<AtomicBool>,
+    cancel: Arc<AtomicBool>,
+}
+
+/// What the folder chosen as the library holds: a calibre library, book files, a Librarian
+/// library, nothing. Nothing is changed.
+#[tauri::command]
+async fn library_inspect(target: String) -> AppResult<folder::adopt::Found> {
+    tauri::async_runtime::spawn_blocking(move || folder::adopt::inspect(Path::new(&target))).await.map_err(join_error)?
+}
+
+/// Makes the folder this device's library, where it is: cards are written next to the books of
+/// a calibre library, loose book files get a folder of their own. Nothing is copied or deleted.
+/// Progress arrives as "library-adopt" events.
+#[tauri::command]
+async fn library_adopt(app: AppHandle, state: State<'_, AdoptState>, target: String) -> AppResult<folder::adopt::Report> {
+    if state.running.swap(true, Ordering::SeqCst) {
+        return Err(AppError::new("alreadyRunning", ""));
+    }
+    state.cancel.store(false, Ordering::SeqCst);
+    let data = data_dir(&app)?;
+    allow_thumbs(&app, &data);
+    let (running, cancel) = (state.running.clone(), state.cancel.clone());
+    let emitter = app.clone();
+    let result = tauri::async_runtime::spawn_blocking(move || {
+        folder::adopt::adopt(&data, Path::new(&target), now_secs(), &cancel, |p| {
+            let _ = emitter.emit("library-adopt", p);
+        })
+    })
+    .await
+    .map_err(join_error);
+    running.store(false, Ordering::SeqCst);
+    result?
+}
+
+#[tauri::command]
+fn cancel_library_adopt(state: State<'_, AdoptState>) {
+    state.cancel.store(true, Ordering::SeqCst);
 }
 
 /// Adds book files (or the books found in folders) to the library. The files given are copied,
@@ -569,10 +630,13 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_process::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(WatchState::default())
         .manage(CreateState::default())
         .manage(SendState::default())
         .manage(CollectState::default())
+        .manage(AdoptState::default())
         .manage(CoverSearchState::default())
         .invoke_handler(tauri::generate_handler![
             get_library,
@@ -589,6 +653,10 @@ pub fn run() {
             book_set_cover,
             book_undo,
             book_remove,
+            app_info,
+            library_inspect,
+            library_adopt,
+            cancel_library_adopt,
             book_cover_search,
             cancel_book_cover_search,
             book_cover_from_web,

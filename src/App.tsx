@@ -4,7 +4,7 @@ import { listen } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
 import { useTranslation } from "react-i18next";
 import "./App.css";
-import type { AddReport, Book, CreateProgress, CreateReport, ImportProgress, ImportReport, LibraryView, ReleaseStore, ScanReport, Settings, WatchEvent } from "./types";
+import type { AddReport, AdoptProgress, AdoptReport, Book, LibraryView, ReleaseStore, ScanReport, Settings, WatchEvent } from "./types";
 import { SORT_KEYS, bookMatches, buildSeries, bumpThumbs, errorMessage, normalize, sortBooks, type SortKey, shelfBooks, type ShelfBy } from "./library";
 import { releasesBySeries } from "./releases";
 import { detectBookLanguage } from "./metadata/languages";
@@ -16,7 +16,10 @@ import { SeriesPage } from "./components/SeriesPage";
 import { MissingPage } from "./components/MissingPage";
 import { SettingsPage } from "./components/SettingsPage";
 import { SortPage } from "./components/SortPage";
-import { creationLabel, type Creation } from "./components/LibraryFolder";
+import { LibraryChooser, adoptionLabel, type Adoption } from "./components/LibraryChooser";
+import { AdoptResult } from "./components/AdoptResult";
+import { UpdateBanner } from "./components/UpdateNotice";
+import { useUpdates } from "./updates";
 import type { WatchProgress } from "./components/WatchBar";
 import { BOOK_EXTENSIONS } from "./types";
 import { AddResult } from "./components/AddResult";
@@ -38,14 +41,13 @@ type View =
 
 const SOON = ["authors", "duplicates"] as const;
 
-const NO_CREATION: Creation = { running: false, stopping: false, progress: null, report: null };
+const NO_ADOPTION: Adoption = { running: false, stopping: false, progress: null, report: null };
 
 function App() {
   const { t, i18n } = useTranslation();
   const [lib, setLib] = useState<LibraryView | null>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "empty">("loading");
   const [openMs, setOpenMs] = useState<number | null>(null);
-  const [progress, setProgress] = useState<ImportProgress | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [view, setView] = useState<View>({ kind: "library" });
@@ -56,7 +58,12 @@ function App() {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [watchRunning, setWatchRunning] = useState(false);
   const [watchProgress, setWatchProgress] = useState<WatchProgress | null>(null);
-  const [creation, setCreation] = useState<Creation>(NO_CREATION);
+  const updates = useUpdates();
+  // "Later": the new version is not offered again until Librarian starts again
+  const [updateLater, setUpdateLater] = useState(false);
+  const [adoption, setAdoption] = useState<Adoption>(NO_ADOPTION);
+  // what taking a folder as the library did, shown until closed
+  const [adopted, setAdopted] = useState<AdoptReport | null>(null);
   const [adding, setAdding] = useState<{ done: number; total: number } | null>(null);
   const [added, setAdded] = useState<AddReport | null>(null);
   const [dropping, setDropping] = useState(false);
@@ -158,62 +165,35 @@ function App() {
       });
   }, []);
 
-  const runImport = useCallback(
-    async (path?: string) => {
-      let target = path;
-      if (!target) {
-        const picked = await open({ directory: true, multiple: false, title: t("empty.dialogTitle") });
-        if (!picked || Array.isArray(picked)) return;
-        target = picked;
-      }
-      setError(null);
-      setMessage(null);
-      setProgress({ step: "database", done: 0, total: 1 });
-      const unlisten = await listen<ImportProgress>("import-progress", (e) => setProgress(e.payload));
-      try {
-        const report = await invoke<ImportReport>("import_calibre", { path: target });
-        setLib(report.view);
-        setStatus("ready");
-        setView({ kind: "library" });
-        const failed = report.coversFailed.length;
-        setMessage(
-          t("import.done", { count: report.view.books.length, seconds: report.seconds }) +
-            (failed ? ` · ${t("import.coversFailed", { count: failed })}` : ""),
-        );
-      } catch (e) {
-        setError(e);
-      } finally {
-        unlisten();
-        setProgress(null);
-      }
-    },
-    [t],
-  );
-
-  // Creating Librarian's own library from calibre (or copying the books added to calibre since).
-  const startCreate = useCallback(async (target: string) => {
+  // Taking a folder as the library, where it is: at the first opening, or another folder later.
+  const startAdopt = useCallback(async (target: string) => {
     setError(null);
     setMessage(null);
-    setCreation({ running: true, stopping: false, progress: { step: "prepare", done: 0, total: 0, bytesDone: 0, bytesTotal: 0 }, report: null });
-    const unlisten = await listen<CreateProgress>("library-create", (e) => setCreation((c) => (c.running ? { ...c, progress: e.payload } : c)));
+    setAdopted(null);
+    setAdoption({ running: true, stopping: false, progress: null, report: null });
+    const unlisten = await listen<AdoptProgress>("library-adopt", (e) => setAdoption((a) => (a.running ? { ...a, progress: e.payload } : a)));
     try {
-      const report = await invoke<CreateReport>("library_create", { target });
-      setCreation({ ...NO_CREATION, report });
+      const report = await invoke<AdoptReport>("library_adopt", { target });
+      setAdoption({ ...NO_ADOPTION, report });
       if (report.view) {
         bumpThumbs();
         setLib(report.view);
+        setStatus("ready");
+        setQuery("");
+        setView({ kind: "library" });
+        setAdopted(report);
       }
     } catch (e) {
-      setCreation(NO_CREATION);
+      setAdoption(NO_ADOPTION);
       setError(e);
     } finally {
       unlisten();
     }
   }, []);
 
-  const stopCreate = useCallback(() => {
-    setCreation((c) => ({ ...c, stopping: true }));
-    invoke("cancel_library_create").catch(() => {});
+  const stopAdopt = useCallback(() => {
+    setAdoption((a) => ({ ...a, stopping: true }));
+    invoke("cancel_library_adopt").catch(() => {});
   }, []);
 
   /** Adds book files (picked in a dialog when none are given) to Librarian's library. */
@@ -254,25 +234,8 @@ function App() {
     [t],
   );
 
-  /** Starts an empty Librarian library, or opens one that exists (no calibre needed). */
-  const openFolder = useCallback(async () => {
-    const picked = await open({ directory: true, multiple: false, title: t("empty.folderDialogTitle") });
-    if (typeof picked !== "string") return;
-    setError(null);
-    setMessage(null);
-    try {
-      const found = await invoke<LibraryView>("library_open", { target: picked });
-      bumpThumbs();
-      setLib(found);
-      setStatus("ready");
-      setView({ kind: "library" });
-    } catch (e) {
-      setError(e);
-    }
-  }, [t]);
-
   // Files or folders dropped onto the window are added to the library.
-  const canAdd = lib?.kind === "folder" && lib.folderReachable && !adding && !creation.running;
+  const canAdd = lib?.kind === "folder" && lib.folderReachable && !adding && !adoption.running;
   useEffect(() => {
     if (!canAdd) return;
     let stop: (() => void) | undefined;
@@ -455,7 +418,7 @@ function App() {
               <span className="foot-path" title={lib.folder ?? ""} dir="ltr">
                 {lib.folder}
               </span>
-              <button type="button" className="secondary" onClick={() => rescan()} disabled={creation.running || !lib.folderReachable}>
+              <button type="button" className="secondary" onClick={() => rescan()} disabled={adoption.running || !lib.folderReachable}>
                 {t("foot.rescan")}
               </button>
             </>
@@ -465,17 +428,8 @@ function App() {
               <span className="foot-path" title={lib.calibreLibrary} dir="ltr">
                 {lib.calibreLibrary}
               </span>
-              <span className="foot-label">
-                {t("foot.readOn", {
-                  date: new Date(lib.importedAt * 1000),
-                  formatParams: { date: { dateStyle: "long", timeStyle: "short" } },
-                })}
-              </span>
-              <button type="button" className="secondary" onClick={() => runImport(lib.calibreLibrary)} disabled={!!progress}>
-                {t("foot.reread")}
-              </button>
-              <button type="button" className="link small" onClick={() => runImport()} disabled={!!progress}>
-                {t("foot.change")}
+              <button type="button" className="secondary" onClick={() => setView({ kind: "settings" })}>
+                {t("folder.bannerAction")}
               </button>
             </>
           ) : null}
@@ -509,7 +463,6 @@ function App() {
             <span>{t("add.dropHere")}</span>
           </div>
         ) : null}
-        {progress ? <ImportBar progress={progress} /> : null}
         {adding ? (
           <div className="import-bar" role="status">
             <span>
@@ -520,14 +473,13 @@ function App() {
             <progress max={1} value={adding.total ? adding.done / adding.total : undefined} />
           </div>
         ) : null}
+        {updateLater && updates.state.phase === "available" ? null : <UpdateBanner updates={updates} onLater={() => setUpdateLater(true)} />}
         {added ? <AddResult report={added} onClose={() => setAdded(null)} /> : null}
-        {creation.running && creation.progress && view.kind !== "settings" ? (
+        {adopted ? <AdoptResult report={adopted} onClose={() => setAdopted(null)} /> : null}
+        {adoption.running && lib && view.kind !== "settings" ? (
           <div className="import-bar" role="status">
-            <span>{creationLabel(t, i18n.language, creation.progress)}</span>
-            <progress
-              max={1}
-              value={creation.progress.step === "copy" && creation.progress.bytesTotal ? Math.min(1, creation.progress.bytesDone / creation.progress.bytesTotal) : undefined}
-            />
+            <span>{adoptionLabel(t, i18n.language, adoption.progress)}</span>
+            <progress max={1} value={adoption.progress?.total ? Math.min(1, adoption.progress.done / adoption.progress.total) : undefined} />
           </div>
         ) : null}
         {lib && lib.kind === "folder" && !lib.folderReachable && view.kind !== "settings" ? (
@@ -548,31 +500,19 @@ function App() {
 
         <ErrorBoundary key={`${view.kind}-${"id" in view ? view.id : "name" in view ? view.name : ""}`} onBack={view.kind === "library" ? undefined : () => setView({ kind: "library" })}>
         {status === "loading" ? null : view.kind === "settings" ? (
-          <SettingsPage settings={settings} onChange={setSettings} lib={lib} creation={creation} onCreate={startCreate} onStop={stopCreate} rescan={rescan} />
+          <SettingsPage settings={settings} onChange={setSettings} updates={updates} lib={lib} adoption={adoption} onAdopt={startAdopt} onStop={stopAdopt} rescan={rescan} />
         ) : view.kind === "reader" ? (
           <ReaderPage lib={lib} onOpenSettings={() => setView({ kind: "settings" })} />
         ) : view.kind === "sort" ? (
           <SortPage lib={lib} onLibraryChanged={reloadLibrary} onOpenSettings={() => setView({ kind: "settings" })} preset={sortPreset} onPresetUsed={() => setSortPreset(null)} />
         ) : !lib ? (
-          <>
-            <header className="page-head">
-              <div>
-                <h1>{t("library.title")}</h1>
-                <p className="muted">{t("library.noneOpen")}</p>
-              </div>
-            </header>
-            <section className="empty">
-              <h2>{t("empty.title")}</h2>
-              <p className="muted">{t("empty.text")}</p>
-              <button type="button" className="primary" onClick={() => runImport()} disabled={!!progress}>
-                {t("empty.open")}
-              </button>
-              <p className="muted">{t("empty.noCalibre")}</p>
-              <button type="button" className="secondary" onClick={openFolder} disabled={!!progress}>
-                {t("empty.openFolder")}
-              </button>
-            </section>
-          </>
+          <section className="empty welcome">
+            <h1>{t("welcome.title")}</h1>
+            <p className="lead">{t("welcome.intro")}</p>
+            <LibraryChooser adoption={adoption} onAdopt={startAdopt} onStop={stopAdopt} first />
+            <p className="welcome-tip">{t("welcome.backup")}</p>
+            <p className="muted">{t("welcome.none")}</p>
+          </section>
         ) : view.kind === "series" ? (
           <SeriesList lib={lib} series={series} query={query} onOpen={(name) => setView({ kind: "serie", name })} />
         ) : view.kind === "serie" && current ? (
@@ -683,7 +623,7 @@ function App() {
                 ) : null}
               </div>
             </header>
-            {lib.kind === "calibre" && !creation.running && !query ? (
+            {lib.kind === "calibre" && !adoption.running && !query ? (
               <p className="banner folder-banner">
                 <span>{t("folder.banner")}</span>
                 <button type="button" className="secondary" onClick={() => setView({ kind: "settings" })}>
@@ -704,18 +644,6 @@ function App() {
       </main>
     </div>
     </BuyContext.Provider>
-  );
-}
-
-function ImportBar({ progress }: { progress: ImportProgress }) {
-  const { t } = useTranslation();
-  const ratio = progress.total ? progress.done / progress.total : 0;
-  const label = progress.step === "database" ? t("import.database") : t("import.covers", { done: progress.done, total: progress.total });
-  return (
-    <div className="import-bar" role="status">
-      <span>{label}</span>
-      <progress max={1} value={progress.step === "database" ? undefined : ratio} />
-    </div>
   );
 }
 

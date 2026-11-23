@@ -133,13 +133,13 @@ fn free_space(target: &Path) -> Option<u64> {
 }
 
 /// The calibre library, as the snapshot kept in the data folder describes it.
-struct Snapshot {
-    books: Vec<Book>,
-    details: HashMap<i64, Details>,
-    library_id: Option<String>,
+pub(super) struct Snapshot {
+    pub(super) books: Vec<Book>,
+    pub(super) details: HashMap<i64, Details>,
+    pub(super) library_id: Option<String>,
 }
 
-fn read_calibre(data: &Path) -> AppResult<Snapshot> {
+pub(super) fn read_calibre(data: &Path) -> AppResult<Snapshot> {
     let db = library::snapshot_path(data);
     Ok(Snapshot { books: calibre::read_books(&db)?, details: calibre::read_details(&db)?, library_id: calibre::library_id(&db) })
 }
@@ -229,7 +229,7 @@ pub(crate) fn copy_checked(source: &Path, target: &Path, cancel: &AtomicBool, co
 }
 
 /// The card of a book as calibre describes it.
-fn card_from_calibre(book: &Book, details: &Details, library_id: &Option<String>) -> Card {
+pub(super) fn card_from_calibre(book: &Book, details: &Details, library_id: &Option<String>) -> Card {
     let cycle = book.custom_series.iter().find(|c| c.label == "cycle").or(book.custom_series.first());
     Card {
         format: CARD_FORMAT,
@@ -452,12 +452,12 @@ where
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use rusqlite::Connection;
 
     /// A calibre library with three books: two with the same author and title, one whose file is gone.
-    fn calibre_library(root: &Path) {
+    pub(crate) fn calibre_library(root: &Path) {
         fs::create_dir_all(root).unwrap();
         let conn = Connection::open(root.join("metadata.db")).unwrap();
         conn.execute_batch(

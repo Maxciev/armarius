@@ -28,6 +28,8 @@ export function installDevMock() {
   };
   // Librarian's own library: "created" in memory, to try the screens (?folder in the address starts with it created)
   let libraryFolder: string | null = new URLSearchParams(location.search).has("folder") ? "D:/Books/Librarian" : null;
+  // ?welcome in the address: no library yet, as at the very first opening
+  let noLibrary = new URLSearchParams(location.search).has("welcome");
   let readerBooks: number[] = [];
   let readerFamily = "generic";
   const readerProfiles = [
@@ -39,7 +41,7 @@ export function installDevMock() {
   const bookEdits = new Map<number, { title: string; authors: string[] }>();
   const libraryView = async () => {
     const books = await readJson("/dev/library.json");
-    if (!books) return null;
+    if (!books || noLibrary) return null;
     return {
       kind: libraryFolder ? "folder" : "calibre",
       calibreLibrary: "(test) demo library",
@@ -57,30 +59,53 @@ export function installDevMock() {
       switch (cmd) {
         case "get_library":
           return libraryView();
-        case "library_plan": {
-          const view = await libraryView();
-          const books = (view?.books as unknown[] | undefined)?.length ?? 0;
-          return { target: String(args?.target), state: "new", books, files: books + 112, bytes: 4.33e9, freeBytes: 116.8e9 };
+        // ?update in the address: a new version is waiting
+        case "app_info":
+          return { version: "0.1.0", updates: new URLSearchParams(location.search).has("update") };
+        case "plugin:updater|check":
+          await new Promise((done) => setTimeout(done, 600));
+          return new URLSearchParams(location.search).has("update") ? { rid: 1, currentVersion: "0.1.0", version: "0.2.0", body: "Faster sorting.\nCovers found online from a book's page.", rawJson: {} } : null;
+        case "plugin:updater|download_and_install": {
+          const channel = args?.onEvent as { onmessage: (event: unknown) => void };
+          channel.onmessage({ event: "Started", data: { contentLength: 4000 } });
+          for (let n = 0; n < 4; n++) {
+            await new Promise((done) => setTimeout(done, 400));
+            channel.onmessage({ event: "Progress", data: { chunkLength: 1000 } });
+          }
+          channel.onmessage({ event: "Finished" });
+          await new Promise((done) => setTimeout(done, 800));
+          return null;
         }
-        case "library_create": {
+        case "plugin:process|restart":
+          location.search = "?folder";
+          return null;
+        case "library_inspect": {
+          const books = ((await readJson("/dev/library.json")) as unknown[] | null)?.length ?? 0;
+          // ?found=books|empty|nothing|librarian in the address shows the other answers
+          const kind = new URLSearchParams(location.search).get("found") ?? "calibre";
+          const some = kind === "empty" || kind === "nothing" ? 0 : kind === "books" ? 312 : books;
+          return { target: String(args?.target), kind, books: some, files: some + 112, bytes: 4.33e9, toMove: kind === "books" ? 297 : 0 };
+        }
+        case "library_adopt": {
           await new Promise((done) => setTimeout(done, 1500));
           libraryFolder = String(args?.target);
+          noLibrary = false;
           const view = await libraryView();
           const books = (view?.books as unknown[] | undefined)?.length ?? 0;
           return {
+            kind: new URLSearchParams(location.search).get("found") ?? "calibre",
             books,
-            booksKept: 0,
-            filesCopied: books + 111,
-            bytesCopied: 4.03e9,
+            kept: 0,
+            moved: 0,
             missingFiles: [{ book: 101, title: "V for Vendetta", detail: "V for Vendetta - Alan Moore.pdf" }],
             failed: [],
-            verified: books,
+            duplicates: [],
             cancelled: false,
-            seconds: 56,
+            seconds: 41,
             view,
           };
         }
-        case "cancel_library_create":
+        case "cancel_library_adopt":
           return null;
         case "book_details": {
           const view = await libraryView();
@@ -161,9 +186,6 @@ export function installDevMock() {
         }
         case "cancel_device_send":
           return null;
-        case "library_open":
-          libraryFolder = String(args?.target);
-          return libraryView();
         case "library_add": {
           await new Promise((done) => setTimeout(done, 800));
           return {
