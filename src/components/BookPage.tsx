@@ -112,7 +112,8 @@ function toEdit(form: Form, d: BookDetails): BookEdit {
     authors: lines(form.authors, /\n/),
     series: form.series.trim() ? { name: form.series, index: number(form.seriesIndex) ?? 1 } : null,
     cycle: form.cycle.trim() ? { name: form.cycle, index: number(form.cycleIndex) } : null,
-    tags: lines(form.tags, /[,\n]/),
+    // commas of every script: Latin, Chinese and Japanese, Arabic
+    tags: lines(form.tags, /[,\n、，،]/),
     languages,
     // a date left as it was is sent back as the card holds it (it may know the exact day)
     published: form.published.trim() === initial.published ? (d.book.pubdate?.slice(0, 10) ?? null) : form.published.trim() || null,
