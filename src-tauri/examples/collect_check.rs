@@ -82,6 +82,13 @@ fn main() {
             found["ol"].get("error").map(|e| format!(" (error: {e})")).unwrap_or_default()
         );
         println!("  {}{}", overlap("Google Books", &ids(&golden["gbooks"], "id"), &ids(&found["gbooks"], "id")), found["gbooks"].get("error").map(|e| format!(" (error: {e})")).unwrap_or_default());
+        println!(
+            "  other titles: {} / {} (work {} / {})",
+            golden["title_variants"]["variants"].as_array().map_or(0, Vec::len),
+            found["title_variants"]["variants"].as_array().map_or(0, Vec::len),
+            golden["title_variants"]["canonical"]["title"],
+            found["title_variants"]["canonical"]["title"]
+        );
         println!("  Wikipedia: {} {} {} / {} {} {}", golden["wiki"]["page"], golden["wiki"]["year"], golden["wiki"]["month"], found["wiki"]["page"], found["wiki"]["year"], found["wiki"]["month"]);
         println!("  Hardcover: {} {} / {} {} {}", golden["hardcover"]["id"], golden["hardcover"]["release_year"], found["hardcover"]["id"], found["hardcover"]["release_year"], found["hardcover"].get("error").unwrap_or(&Value::Null));
         println!(

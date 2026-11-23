@@ -54,6 +54,12 @@ function App() {
   const [adding, setAdding] = useState<{ done: number; total: number } | null>(null);
   const [added, setAdded] = useState<AddReport | null>(null);
   const [dropping, setDropping] = useState(false);
+  // books to sort chosen from a book's page or a series
+  const [sortPreset, setSortPreset] = useState<{ ids: number[]; name: string } | null>(null);
+  const startSort = (ids: number[], name: string) => {
+    setSortPreset({ ids, name });
+    setView({ kind: "sort" });
+  };
   const [theme, setTheme] = useState<Theme>(storedTheme);
   // the library as a wall of covers or as a table: kept on this device
   const [asTable, setAsTable] = useState(() => {
@@ -521,7 +527,7 @@ function App() {
         ) : view.kind === "reader" ? (
           <ReaderPage lib={lib} onOpenSettings={() => setView({ kind: "settings" })} />
         ) : view.kind === "sort" ? (
-          <SortPage lib={lib} onLibraryChanged={reloadLibrary} onOpenSettings={() => setView({ kind: "settings" })} />
+          <SortPage lib={lib} onLibraryChanged={reloadLibrary} onOpenSettings={() => setView({ kind: "settings" })} preset={sortPreset} onPresetUsed={() => setSortPreset(null)} />
         ) : !lib ? (
           <>
             <header className="page-head">
@@ -553,6 +559,7 @@ function App() {
             onCheck={(name) => startWatch(true, [name])}
             onBack={() => setView({ kind: "series" })}
             onOpenBook={openBook}
+            onSort={lib.kind === "folder" ? () => startSort(current.books.map((b) => b.id), current.name) : undefined}
           />
         ) : view.kind === "book" ? (
           <BookPage
@@ -562,6 +569,7 @@ function App() {
             onOpenSeries={(name) => setView({ kind: "serie", name })}
             onOpenSettings={() => setView({ kind: "settings" })}
             onChanged={reloadLibrary}
+            onSort={(book) => startSort([book.id], book.title)}
             onRemoved={(title) => {
               setMessage(t("book.removed", { title }));
               setView(view.back.kind === "serie" ? { kind: "library" } : view.back);

@@ -34,6 +34,8 @@ interface Props {
   /** The book changed (or left the library): show the library as it is now. */
   onChanged: () => void;
   onRemoved: (title: string) => void;
+  /** Asks the sources about this book ("To sort"). */
+  onSort: (book: Book) => void;
 }
 
 /** The summary as plain text, one paragraph per block, for the edit box. */
@@ -124,7 +126,7 @@ function toEdit(form: Form, d: BookDetails): BookEdit {
   };
 }
 
-export function BookPage({ lib, id, onBack, onOpenSeries, onOpenSettings, onChanged, onRemoved }: Props) {
+export function BookPage({ lib, id, onBack, onOpenSeries, onOpenSettings, onChanged, onRemoved, onSort }: Props) {
   const { t, i18n } = useTranslation();
   const [details, setDetails] = useState<BookDetails | null>(null);
   const [cover, setCover] = useState<string | null>(null);
@@ -289,6 +291,9 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenSettings, onChan
             <div className="book-side-actions">
               <button type="button" className="secondary" onClick={pickCover} disabled={busy}>
                 {t("book.changeCover")}
+              </button>
+              <button type="button" className="secondary" onClick={() => onSort(b)} disabled={busy}>
+                {t("collect.thisBook")}
               </button>
               <button type="button" className="secondary" onClick={() => revealItemInDir(details.folder).catch(setError)}>
                 {t("book.openFolder")}

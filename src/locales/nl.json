@@ -548,6 +548,8 @@
     "start_one": "Bronnen doorzoeken voor {{n}} boek",
     "start_other": "Bronnen doorzoeken voor {{n}} boeken",
     "running": "Boek {{done}} van {{total}}: {{title}}",
-    "back": "Terug"
+    "back": "Terug",
+    "thisBook": "Dit boek ordenen…",
+    "thisSeries": "Deze reeks ordenen…"
   }
 }

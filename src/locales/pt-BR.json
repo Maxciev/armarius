@@ -584,6 +584,8 @@
     "start_many": "Buscar {{n}} livros nas fontes",
     "start_other": "Buscar {{n}} livros nas fontes",
     "running": "Livro {{done}} de {{total}}: {{title}}",
-    "back": "Voltar"
+    "back": "Voltar",
+    "thisBook": "Organizar este livro…",
+    "thisSeries": "Organizar esta série…"
   }
 }

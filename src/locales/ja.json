@@ -512,6 +512,8 @@
     "pick": "整理する本",
     "start_other": "{{n}} 冊の本をソースで検索",
     "running": "{{total}} 冊中 {{done}} 冊目：{{title}}",
-    "back": "戻る"
+    "back": "戻る",
+    "thisBook": "この本を整理する…",
+    "thisSeries": "このシリーズを整理する…"
   }
 }

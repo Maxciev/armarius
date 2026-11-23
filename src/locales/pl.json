@@ -620,6 +620,8 @@
     "start_many": "Wyszukaj w źródłach {{n}} książek",
     "start_other": "Wyszukaj w źródłach {{n}} książki",
     "running": "Książka {{done}} z {{total}}: {{title}}",
-    "back": "Wstecz"
+    "back": "Wstecz",
+    "thisBook": "Uporządkuj tę książkę…",
+    "thisSeries": "Uporządkuj tę serię…"
   }
 }

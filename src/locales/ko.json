@@ -512,6 +512,8 @@
     "pick": "정리할 책",
     "start_other": "출처에서 책 {{n}}권 검색하기",
     "running": "{{total}}권 중 {{done}}번째: {{title}}",
-    "back": "뒤로"
+    "back": "뒤로",
+    "thisBook": "이 책 정리하기…",
+    "thisSeries": "이 시리즈 정리하기…"
   }
 }

@@ -584,6 +584,8 @@
     "start_many": "Cerca {{n}} libri nelle fonti",
     "start_other": "Cerca {{n}} libri nelle fonti",
     "running": "Libro {{done}} di {{total}}: {{title}}",
-    "back": "Indietro"
+    "back": "Indietro",
+    "thisBook": "Riordina questo libro…",
+    "thisSeries": "Riordina questa serie…"
   }
 }

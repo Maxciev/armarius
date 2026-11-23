@@ -287,17 +287,28 @@ fn by_author(artist: &str, authors: &[String]) -> bool {
 
 /// The people to search for. Several authors are sometimes written in one field ("Terry
 /// Pratchett| Stephen Briggs", "A & B", "A; B", or "A, B" when each part is a full name): they are
-/// told apart here, for searching only. "Pratchett, Terry" is one person and stays whole.
+/// told apart here, for searching only. "Pratchett, Terry" is one person, read "Terry Pratchett".
 pub fn search_authors(authors: &[String]) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     for author in authors {
-        let pieces: Vec<&str> = re!(r"\s*(?:\||;|&| and )\s*").split(author).map(str::trim).filter(|p| !p.is_empty()).collect();
+        // calibre writes a comma inside a name as "|": "Denning| Troy" is "Denning, Troy"
+        let author = match author.split('|').map(str::trim).collect::<Vec<_>>().as_slice() {
+            [last, first] if !first.contains(' ') && !first.is_empty() => format!("{last}, {first}"),
+            _ => author.clone(),
+        };
+        let pieces: Vec<&str> = re!(r"\s*(?:\||;|&| and )\s*").split(&author).map(str::trim).filter(|p| !p.is_empty()).collect();
         for piece in pieces {
             let names: Vec<&str> = piece.split(',').map(str::trim).filter(|p| !p.is_empty()).collect();
             let full_names = names.len() > 1 && names.iter().all(|n| n.split_whitespace().count() >= 2);
-            for name in if full_names { names } else { vec![piece] } {
-                if !out.iter().any(|known| known == name) {
-                    out.push(name.to_string());
+            let people: Vec<String> = match names.as_slice() {
+                _ if full_names => names.iter().map(|n| n.to_string()).collect(),
+                // "Pratchett, Terry" → "Terry Pratchett", as the sources write it
+                [last, first] if !last.contains(' ') => vec![format!("{first} {last}")],
+                _ => vec![piece.to_string()],
+            };
+            for name in people {
+                if !out.contains(&name) {
+                    out.push(name);
                 }
             }
         }
@@ -384,7 +395,7 @@ pub fn isfdb_record(id: &str, html: &str) -> Value {
     })
 }
 
-fn isfdb_lookup(net: &Net, index: &IsfdbIndex, variants: &[String]) -> Vec<Value> {
+fn isfdb_lookup(net: &Net, index: &IsfdbIndex, variants: &[String], pages: &mut HashMap<String, String>) -> Vec<Value> {
     let mut ids: Vec<String> = Vec::new();
     for v in variants {
         let n = norm(v);
@@ -401,9 +412,9 @@ fn isfdb_lookup(net: &Net, index: &IsfdbIndex, variants: &[String]) -> Vec<Value
             }
         }
     }
-    ids.iter()
-        .take(4)
-        .map(|id| {
+    let mut records = Vec::new();
+    for id in ids.iter().take(4) {
+        records.push((|| {
             let mut last = String::new();
             // an overloaded ISFDB sometimes answers with a page that has no record: try again
             for attempt in 0..3u64 {
@@ -411,7 +422,9 @@ fn isfdb_lookup(net: &Net, index: &IsfdbIndex, variants: &[String]) -> Vec<Value
                     Ok(bytes) => {
                         let html = latin1(&bytes);
                         if strip_tags(&html).contains("Title:") {
-                            return isfdb_record(id, &html);
+                            let record = isfdb_record(id, &html);
+                            pages.insert(id.clone(), html);
+                            return record;
                         }
                         last = "empty ISFDB record (server overloaded)".into();
                     }
@@ -423,8 +436,80 @@ fn isfdb_lookup(net: &Net, index: &IsfdbIndex, variants: &[String]) -> Vec<Value
                 sleep(Duration::from_secs(5 + 10 * attempt));
             }
             json!({ "id": id, "error": last })
+        })());
+    }
+    records
+}
+
+/// One field of an ISFDB title page ("<b>Date:</b> 1987-11-12").
+fn isfdb_field(html: &str, name: &str) -> Option<String> {
+    let pattern = Regex::new(&format!(r"(?s)<b>{name}:?</b>:?\s*(.*?)(?:<br|</li|<li|\n)")).ok()?;
+    let found = pattern.captures(html)?.get(1)?.as_str();
+    Some(cell_text(found))
+}
+
+/// The text of a piece of an ISFDB page: no tags, entities read ("&amp;" is "&"), spaces tidied.
+fn cell_text(html: &str) -> String {
+    let plain = re!(r"<[^>]+>").replace_all(html, "");
+    re!(r"\s+").replace_all(&html_escape::decode_html_entities(&plain), " ").trim().to_string()
+}
+
+/// The work a title page describes: its title and date, the work it is a variant of, and the
+/// other titles it was published under (the "Other Titles" table).
+pub fn isfdb_work(id: &str, html: &str) -> Value {
+    let parent = re!(r"(?s)Variant Title of.*?title\.cgi\?(\d+)").captures(html).map(|m| m[1].to_string());
+    let mut variants: Vec<Value> = Vec::new();
+    if let Some(start) = html.find("Other Titles") {
+        let segment: String = html[start..].chars().take(20_000).collect();
+        if let Some(table) = re!(r#"(?s)<td class="variants">(.*?)</table>"#).captures(&segment) {
+            for row in re!(r"(?s)<tr.*?</tr>").find_iter(&table[1]) {
+                let cells: Vec<String> =
+                    re!(r"(?s)<td.*?</td>").find_iter(row.as_str()).map(|c| cell_text(c.as_str())).collect();
+                if cells.len() >= 2 && re!(r"^\d{4}").is_match(&cells[0]) {
+                    variants.push(json!({ "year": head(&cells[0], 4), "title": re!(r"\s*\[as by .*?\]\s*$").replace(&cells[1], "") }));
+                }
+            }
+        }
+    }
+    json!({ "id": id, "title": isfdb_field(html, "Title"), "date": isfdb_field(html, "Date"), "parent": parent, "variants": variants })
+}
+
+/// The other titles the book was published under (British and American titles, for example),
+/// from the ISFDB record of the work.
+fn title_variants_lookup(net: &Net, isfdb: &[Value], pages: &HashMap<String, String>) -> Value {
+    let entries: Vec<&Value> = isfdb.iter().filter(|e| e.get("error").is_none() && matches!(e["language"].as_str(), None | Some("English"))).collect();
+    let big: Vec<&Value> = entries.iter().copied().filter(|e| matches!(e["type"].as_str(), Some("NOVEL" | "COLLECTION" | "OMNIBUS" | "ANTHOLOGY"))).collect();
+    let Some(id) = big.first().or(entries.first()).and_then(|e| e["id"].as_str()) else { return json!({}) };
+    let read = |id: &str| -> Result<Value, String> {
+        let html = match pages.get(id) {
+            Some(html) => html.clone(),
+            None => latin1(&net.get(Service::Isfdb, &format!("https://www.isfdb.org/cgi-bin/title.cgi?{id}"))?),
+        };
+        Ok(isfdb_work(id, &html))
+    };
+    let work = read(id).and_then(|found| match found["parent"].as_str() {
+        // the library's title is itself an alternative title: go up to the work
+        Some(parent) => read(parent),
+        None => Ok(found),
+    });
+    let work = match work {
+        Ok(work) => work,
+        Err(e) => return json!({ "error": e }),
+    };
+    let canonical = norm(work["title"].as_str().unwrap_or(""));
+    let mut others: Vec<&Value> = work["variants"].as_array().into_iter().flatten().filter(|v| norm(v["title"].as_str().unwrap_or("")) != canonical).collect();
+    others.sort_by_key(|v| v["year"].as_str().unwrap_or("").to_string());
+    let mut seen: Vec<String> = Vec::new();
+    let unique: Vec<&Value> = others
+        .into_iter()
+        .filter(|v| {
+            let key = norm(v["title"].as_str().unwrap_or(""));
+            let new = !seen.contains(&key);
+            seen.push(key);
+            new
         })
-        .collect()
+        .collect();
+    json!({ "canonical": { "title": work["title"], "date": work["date"], "id": work["id"] }, "variants": unique })
 }
 
 // ---------------------------------------------------------------- Apple Books
@@ -935,7 +1020,8 @@ pub fn collect_book(net: &Net, authors_known: &Authors, current: &Value, file: O
             break;
         }
     }
-    let isfdb = if index.reached { isfdb_lookup(net, &index, &variants) } else { vec![json!({ "error": "ISFDB bibliography unavailable (site down)" })] };
+    let mut pages: HashMap<String, String> = HashMap::new();
+    let isfdb = if index.reached { isfdb_lookup(net, &index, &variants, &mut pages) } else { vec![json!({ "error": "ISFDB bibliography unavailable (site down)" })] };
     // what to search the web for: the library's title, plus the canonical titles ISFDB gives
     let mut web_variants = variants.clone();
     for entry in &isfdb {
@@ -949,6 +1035,9 @@ pub fn collect_book(net: &Net, authors_known: &Authors, current: &Value, file: O
                 web_variants.push(t.to_string());
             }
         }
+    }
+    if !net.cancelled() {
+        out.insert("title_variants".into(), title_variants_lookup(net, &isfdb, &pages));
     }
     out.insert("isfdb".into(), json!(isfdb));
     out.insert("web_variants".into(), json!(web_variants));
@@ -1007,7 +1096,9 @@ mod tests {
         let people = |text: &str| search_authors(&[text.to_string()]);
         assert_eq!(people("Terry Pratchett| Stephen Briggs| Tina Hannan"), vec!["Terry Pratchett", "Stephen Briggs", "Tina Hannan"]);
         assert_eq!(people("Terry Pratchett, Stephen Briggs"), vec!["Terry Pratchett", "Stephen Briggs"]);
-        assert_eq!(people("Pratchett, Terry"), vec!["Pratchett, Terry"]);
+        assert_eq!(people("Pratchett, Terry"), vec!["Terry Pratchett"]);
+        assert_eq!(people("Denning| Troy"), vec!["Troy Denning"]);
+        assert_eq!(people("Le Guin, Ursula"), vec!["Le Guin, Ursula"]);
         assert_eq!(people("Neil Gaiman & Terry Pratchett"), vec!["Neil Gaiman", "Terry Pratchett"]);
         assert_eq!(people("Ursula K. Le Guin"), vec!["Ursula K. Le Guin"]);
         assert_eq!(search_authors(&["Terry Pratchett".to_string(), "Terry Pratchett; Ian Stewart".to_string()]), vec!["Terry Pratchett", "Ian Stewart"]);
@@ -1029,6 +1120,20 @@ mod tests {
         assert_eq!(record["authors"], json!(["Terry Pratchett"]));
         assert_eq!((record["date"].as_str(), record["type"].as_str(), record["series"].as_str(), record["series_number"].as_str()), (Some("1987-11-12"), Some("NOVEL"), Some("Discworld"), Some("4")));
         assert!(record["variant_of"].is_null());
+
+        // a book published under two titles: the work's page lists the others
+        let work = isfdb_work(
+            "1653",
+            "<li><b>Title:</b> Harry Potter &amp; the Philosopher's Stone\n<li><b>Date:</b> 1997-06-26\n<span>Other Titles</span><table><tr><td class=\"variants\"><table>\
+             <tr><td>Date</td><td>Title</td></tr>\
+             <tr><td>1998-09-00</td><td><a href=\"x\">Harry Potter and the Sorcerer's Stone</a></td></tr>\
+             <tr><td>1999-00-00</td><td>Harry Potter à l'école des sorciers [as by J. K. Rowling]</td></tr></table></td></tr></table>",
+        );
+        assert_eq!((work["title"].as_str(), work["date"].as_str()), (Some("Harry Potter & the Philosopher's Stone"), Some("1997-06-26")));
+        assert!(work["parent"].is_null());
+        assert_eq!(work["variants"], json!([{ "year": "1998", "title": "Harry Potter and the Sorcerer's Stone" }, { "year": "1999", "title": "Harry Potter à l'école des sorciers" }]));
+        let variant = isfdb_work("9", "<b>Title:</b> The Sorcerer's Stone<br><b>Variant Title of:</b> <a href=\"https://www.isfdb.org/cgi-bin/title.cgi?1653\">x</a><br>");
+        assert_eq!(variant["parent"], "1653");
     }
 
     #[test]

@@ -548,6 +548,8 @@
     "start_one": "{{n}} kitap için kaynakları ara",
     "start_other": "{{n}} kitap için kaynakları ara",
     "running": "Kitap {{done}} / {{total}}: {{title}}",
-    "back": "Geri"
+    "back": "Geri",
+    "thisBook": "Bu kitabı düzenle…",
+    "thisSeries": "Bu seriyi düzenle…"
   }
 }

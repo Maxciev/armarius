@@ -15,18 +15,27 @@ interface Props {
   /** Books were written into the library (or a change was undone): show them as they are now. */
   onLibraryChanged: () => void;
   onOpenSettings: () => void;
+  /** Books to sort chosen from a book's page or a series: the picking screen opens with them. */
+  preset: { ids: number[]; name: string } | null;
+  onPresetUsed: () => void;
 }
 
 type Filter = "pending" | "validated" | "all";
 
-export function SortPage({ lib, onLibraryChanged, onOpenSettings }: Props) {
+export function SortPage({ lib, onLibraryChanged, onOpenSettings, preset, onPresetUsed }: Props) {
   const { t, i18n } = useTranslation();
   const [batches, setBatches] = useState<BatchSummary[] | null>(null);
   const [batch, setBatch] = useState<ReviewBatch | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   // choosing books of the library to ask the sources about
-  const [collecting, setCollecting] = useState(false);
+  const [collecting, setCollecting] = useState(!!preset);
+  useEffect(() => {
+    if (preset) {
+      setBatch(null);
+      setCollecting(true);
+    }
+  }, [preset]);
 
   const refresh = useCallback(async () => {
     try {
@@ -98,10 +107,16 @@ export function SortPage({ lib, onLibraryChanged, onOpenSettings }: Props) {
   if (collecting && lib?.kind === "folder") {
     return (
       <SortCollect
+        key={preset ? preset.ids.join(",") : "free"}
         lib={lib}
-        onBack={() => setCollecting(false)}
+        initial={preset}
+        onBack={() => {
+          setCollecting(false);
+          onPresetUsed();
+        }}
         onDone={(created) => {
           setCollecting(false);
+          onPresetUsed();
           setBatch(created);
         }}
       />

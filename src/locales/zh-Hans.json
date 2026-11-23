@@ -512,6 +512,8 @@
     "pick": "要整理的书",
     "start_other": "在来源中查询 {{n}} 本书",
     "running": "第 {{done}} 本，共 {{total}} 本：{{title}}",
-    "back": "返回"
+    "back": "返回",
+    "thisBook": "整理这本书…",
+    "thisSeries": "整理这个系列…"
   }
 }

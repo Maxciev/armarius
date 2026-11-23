@@ -14,6 +14,8 @@ interface Props {
   onCheck: (series: string) => void;
   onBack: () => void;
   onOpenBook: (book: Book) => void;
+  /** Asks the sources about the books of this series ("To sort"); absent when that cannot be done. */
+  onSort?: () => void;
 }
 
 /** Internal key for books outside any cycle; never shown as is. */
@@ -21,7 +23,7 @@ const NO_CYCLE = "\u0000no-cycle";
 
 type GridItem = { kind: "book"; position: number; book: Book } | { kind: "gap"; position: number; volume: Volume };
 
-export function SeriesPage({ lib, info, releases, watchRunning, onCheck, onBack, onOpenBook }: Props) {
+export function SeriesPage({ lib, info, releases, watchRunning, onCheck, onBack, onOpenBook, onSort }: Props) {
   const { t, i18n } = useTranslation();
   const [filter, setFilter] = useState<string | null>(null);
 
@@ -85,7 +87,14 @@ export function SeriesPage({ lib, info, releases, watchRunning, onCheck, onBack,
             {years ? ` · ${years}` : ""}
           </p>
         </div>
-        <span className="pill pill-ok">{t("series.owned", { count: info.books.length })}</span>
+        <div className="head-actions">
+          <span className="pill pill-ok">{t("series.owned", { count: info.books.length })}</span>
+          {onSort ? (
+            <button type="button" className="secondary" onClick={onSort}>
+              {t("collect.thisSeries")}
+            </button>
+          ) : null}
+        </div>
       </header>
 
       {hasCycles ? (

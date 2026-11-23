@@ -548,6 +548,8 @@
     "start_one": "Search the sources for {{n}} book",
     "start_other": "Search the sources for {{n}} books",
     "running": "Book {{done}} of {{total}}: {{title}}",
-    "back": "Back"
+    "back": "Back",
+    "thisBook": "Sort this book…",
+    "thisSeries": "Sort this series…"
   }
 }

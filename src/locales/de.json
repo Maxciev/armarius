@@ -548,6 +548,8 @@
     "start_one": "Quellen nach {{n}} Buch durchsuchen",
     "start_other": "Quellen nach {{n}} Büchern durchsuchen",
     "running": "Buch {{done}} von {{total}}: {{title}}",
-    "back": "Zurück"
+    "back": "Zurück",
+    "thisBook": "Dieses Buch ordnen…",
+    "thisSeries": "Diese Reihe ordnen…"
   }
 }

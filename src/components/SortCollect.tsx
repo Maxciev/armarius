@@ -11,23 +11,30 @@ const MAX_ROWS = 200;
 
 interface Props {
   lib: LibraryView;
+  /** Books already chosen elsewhere (a book's page, a series), and the batch's name. */
+  initial?: { ids: number[]; name: string } | null;
   onDone: (batch: ReviewBatch) => void;
   onBack: () => void;
 }
 
 /** Choosing books of the library, then asking the sources about them: the start of a batch. */
-export function SortCollect({ lib, onDone, onBack }: Props) {
+export function SortCollect({ lib, initial, onDone, onBack }: Props) {
   const { t, i18n } = useTranslation();
   const today = useMemo(() => new Intl.DateTimeFormat(i18n.language, { dateStyle: "long" }).format(new Date()), [i18n.language]);
-  const [name, setName] = useState(() => t("collect.defaultName", { date: today }));
+  const [name, setName] = useState(() => initial?.name || t("collect.defaultName", { date: today }));
   const [query, setQuery] = useState("");
-  const [picked, setPicked] = useState<Set<number>>(new Set());
+  const [picked, setPicked] = useState<Set<number>>(() => new Set(initial?.ids ?? []));
   const [running, setRunning] = useState<{ done: number; total: number; title: string } | null>(null);
   const [stopping, setStopping] = useState(false);
   const [error, setError] = useState<unknown>(null);
 
   const words = useMemo(() => normalize(query).split(" ").filter(Boolean), [query]);
-  const matching = useMemo(() => sortBooks(lib.books.filter((b) => bookMatches(b, words)), "added"), [lib, words]);
+  const matching = useMemo(() => {
+    const found = sortBooks(lib.books.filter((b) => bookMatches(b, words)), "added");
+    // the books chosen before this screen opened come first, so they can be seen and unticked
+    const chosen = new Set(initial?.ids ?? []);
+    return chosen.size ? [...found.filter((b) => chosen.has(b.id)), ...found.filter((b) => !chosen.has(b.id))] : found;
+  }, [lib, words, initial]);
   const shown = matching.slice(0, MAX_ROWS);
   const nf = new Intl.NumberFormat(i18n.language);
 
