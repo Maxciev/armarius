@@ -40,7 +40,10 @@
     "title": "Begin met je bibliotheek",
     "text": "Librarian kopieert de database van je calibre-bibliotheek en maakt miniaturen van de omslagen. Het schrijft nooit iets in de bibliotheek zelf.",
     "open": "Een calibre-bibliotheek openen",
-    "dialogTitle": "Kies de map van je calibre-bibliotheek"
+    "dialogTitle": "Kies de map van je calibre-bibliotheek",
+    "noCalibre": "Geen calibre-bibliotheek? Begin een Librarian-bibliotheek in een lege map, of open de bibliotheek die je al hebt (bijvoorbeeld gemaakt op een andere computer).",
+    "openFolder": "Een Librarian-bibliotheek aanmaken of openen",
+    "folderDialogTitle": "Kies een lege map, of de map van je Librarian-bibliotheek"
   },
   "foot": {
     "calibreLibrary": "calibre-bibliotheek",
@@ -390,5 +393,25 @@
     "fromCalibre": "Nieuwe boeken uit calibre kopiëren",
     "fromCalibreHint": "‘Nieuwe boeken uit calibre kopiëren’ kopieert de boeken die sindsdien aan calibre zijn toegevoegd; boeken die hier al staan, blijven onaangeroerd.",
     "calibreKept": "Je calibre-bibliotheek is niet gewijzigd. Bewaar die als back-up zolang je wilt:"
+  },
+  "add": {
+    "button": "Boeken toevoegen…",
+    "dialogTitle": "Kies de boeken die je wilt toevoegen",
+    "fileType": "Boeken",
+    "running": "Boeken toevoegen: {{done}} van {{total}}…",
+    "done_one": "{{n}} boek toegevoegd aan je bibliotheek.",
+    "done_other": "{{n}} boeken toegevoegd aan je bibliotheek.",
+    "none": "Er is geen boek toegevoegd.",
+    "originals": "De oorspronkelijke bestanden zijn niet verplaatst of verwijderd.",
+    "duplicates_one": "{{n}} bestand stond al in je bibliotheek en is niet opnieuw toegevoegd:",
+    "duplicates_other": "{{n}} bestanden stonden al in je bibliotheek en zijn niet opnieuw toegevoegd:",
+    "duplicateOf": "{{file}}: staat er al als ‘{{title}}’",
+    "failed_one": "{{n}} bestand kon niet worden toegevoegd:",
+    "failed_other": "{{n}} bestanden konden niet worden toegevoegd:",
+    "ignored_one": "{{n}} ander bestand in deze mappen is geen boek en is overgeslagen.",
+    "ignored_other": "{{n}} andere bestanden in deze mappen zijn geen boeken en zijn overgeslagen.",
+    "close": "Sluiten",
+    "dropHere": "Laat je boeken hier los om ze aan je bibliotheek toe te voegen",
+    "emptyLibrary": "Je bibliotheek is leeg. Voeg boeken toe met de knop hierboven, of sleep bestanden of mappen naar dit venster."
   }
 }

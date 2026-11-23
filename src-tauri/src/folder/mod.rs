@@ -16,6 +16,7 @@
 //! small files written one at a time. Each device keeps its own index of the folder (`index.db` in
 //! Librarian's data folder), which can be thrown away and rebuilt.
 
+pub mod add;
 pub mod apply;
 pub mod card;
 pub mod create;
@@ -66,6 +67,22 @@ pub fn ensure_marker(library: &Path, now: i64) -> AppResult<Marker> {
     };
     card::write_json(&library.join(MARKER_FILE), &marker)?;
     Ok(marker)
+}
+
+/// Makes the Librarian library in `target` this device's library: one that exists already (made
+/// on another device, say), or a new, empty one when the folder is empty. No calibre needed.
+pub fn open(data: &Path, target: &Path, now: i64) -> AppResult<crate::library::LibraryView> {
+    if read_marker(target).is_none() && !create::is_empty_folder(target) {
+        return Err(AppError::new("targetNotEmpty", target.display()));
+    }
+    ensure_marker(target, now)?;
+    fs::create_dir_all(data)?;
+    let mut config = crate::library::read_config(data).unwrap_or(crate::library::Config { calibre_library: String::new(), imported_at: 0, library_folder: None });
+    config.imported_at = now.max(0) as u64;
+    config.library_folder = Some(target.to_string_lossy().into_owned());
+    crate::library::write_config(data, &config)?;
+    index::scan(target, data, |_, _| {})?;
+    crate::library::load(data)?.ok_or_else(|| AppError::new("noLibrary", ""))
 }
 
 /// Milliseconds since 1970 of a file's last change, and its size; None when it does not exist.

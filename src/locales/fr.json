@@ -44,7 +44,10 @@
     "title": "Commencez par votre bibliothèque",
     "text": "Librarian copie la base de votre bibliothèque calibre et fait des vignettes des couvertures. Il n’écrit jamais rien dans la bibliothèque elle-même.",
     "open": "Ouvrir une bibliothèque calibre",
-    "dialogTitle": "Choisir le dossier de votre bibliothèque calibre"
+    "dialogTitle": "Choisir le dossier de votre bibliothèque calibre",
+    "noCalibre": "Pas de bibliothèque calibre ? Démarrez une bibliothèque Librarian dans un dossier vide, ou ouvrez celle que vous avez déjà (créée sur un autre ordinateur, par exemple).",
+    "openFolder": "Créer ou ouvrir une bibliothèque Librarian",
+    "folderDialogTitle": "Choisissez un dossier vide, ou le dossier de votre bibliothèque Librarian"
   },
   "foot": {
     "calibreLibrary": "Bibliothèque calibre",
@@ -414,5 +417,29 @@
     "fromCalibre": "Copier les nouveaux livres de calibre",
     "fromCalibreHint": "« Copier les nouveaux livres de calibre » copie les livres ajoutés à calibre depuis ; les livres déjà ici ne sont pas touchés.",
     "calibreKept": "Votre bibliothèque calibre n’a pas été modifiée. Gardez-la comme sauvegarde aussi longtemps que vous voulez :"
+  },
+  "add": {
+    "button": "Ajouter des livres…",
+    "dialogTitle": "Choisissez les livres à ajouter",
+    "fileType": "Livres",
+    "running": "Ajout des livres : {{done}} sur {{total}}…",
+    "done_one": "{{n}} livre ajouté à votre bibliothèque.",
+    "done_many": "{{n}} livres ajoutés à votre bibliothèque.",
+    "done_other": "{{n}} livres ajoutés à votre bibliothèque.",
+    "none": "Aucun livre n’a été ajouté.",
+    "originals": "Les fichiers d’origine n’ont été ni déplacés ni supprimés.",
+    "duplicates_one": "{{n}} fichier était déjà dans votre bibliothèque et n’a pas été ajouté une seconde fois :",
+    "duplicates_many": "{{n}} fichiers étaient déjà dans votre bibliothèque et n’ont pas été ajoutés une seconde fois :",
+    "duplicates_other": "{{n}} fichiers étaient déjà dans votre bibliothèque et n’ont pas été ajoutés une seconde fois :",
+    "duplicateOf": "{{file}} : déjà présent sous le titre « {{title}} »",
+    "failed_one": "{{n}} fichier n’a pas pu être ajouté :",
+    "failed_many": "{{n}} fichiers n’ont pas pu être ajoutés :",
+    "failed_other": "{{n}} fichiers n’ont pas pu être ajoutés :",
+    "ignored_one": "{{n}} autre fichier de ces dossiers n’est pas un livre et a été laissé de côté.",
+    "ignored_many": "{{n}} autres fichiers de ces dossiers ne sont pas des livres et ont été laissés de côté.",
+    "ignored_other": "{{n}} autres fichiers de ces dossiers ne sont pas des livres et ont été laissés de côté.",
+    "close": "Fermer",
+    "dropHere": "Déposez vos livres ici pour les ajouter à votre bibliothèque",
+    "emptyLibrary": "Votre bibliothèque est vide. Ajoutez des livres avec le bouton ci-dessus, ou déposez des fichiers ou des dossiers sur cette fenêtre."
   }
 }

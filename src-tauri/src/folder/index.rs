@@ -15,6 +15,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
+const INDEX_VERSION: &str = "2";
+
 pub fn index_path(data: &Path) -> PathBuf {
     data.join("index.db")
 }
@@ -33,8 +35,16 @@ fn open(data: &Path) -> AppResult<Connection> {
              card_size INTEGER NOT NULL,
              cover_mtime INTEGER,
              view TEXT NOT NULL
-         );",
+         );
+         CREATE TABLE IF NOT EXISTS files (book INTEGER NOT NULL, sha256 TEXT NOT NULL, title TEXT NOT NULL);
+         CREATE INDEX IF NOT EXISTS files_book ON files (book);",
     )?;
+    // An index made by an earlier version does not know everything this one keeps: build it again.
+    let version: Option<String> = conn.query_row("SELECT value FROM meta WHERE key = 'version'", [], |r| r.get(0)).ok();
+    if version.as_deref() != Some(INDEX_VERSION) {
+        conn.execute_batch("DELETE FROM books; DELETE FROM files;")?;
+        conn.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('version', ?1)", [INDEX_VERSION])?;
+    }
     Ok(conn)
 }
 
@@ -155,7 +165,7 @@ where
     // books keep their numbers.
     let other_library = known.as_deref().is_some_and(|id| id != marker.id);
     if known.as_deref() != Some(marker.id.as_str()) {
-        conn.execute("DELETE FROM books", [])?;
+        conn.execute_batch("DELETE FROM books; DELETE FROM files;")?;
         conn.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('library', ?1)", [&marker.id])?;
     }
 
@@ -246,11 +256,13 @@ where
              ON CONFLICT(id) DO UPDATE SET uuid = ?2, calibre_id = ?3, folder = ?4, card_mtime = ?5, card_size = ?6, cover_mtime = ?7, view = ?8",
             params![id, card.id, card.calibre_id(), f.folder, f.card_mtime, f.card_size, f.cover_mtime, json],
         )?;
+        write_files(&tx, id, &card)?;
     }
     // Books whose folder is gone (or now holds another book).
     let gone: Vec<i64> = rows.values().filter(|r| !seen.contains(&r.uuid)).map(|r| r.id).collect();
     for id in &gone {
         tx.execute("DELETE FROM books WHERE id = ?1", [id])?;
+        tx.execute("DELETE FROM files WHERE book = ?1", [id])?;
         let _ = fs::remove_file(library::thumbs_dir(data).join(format!("{id}.jpg")));
     }
     report.removed = gone.len();
@@ -284,6 +296,35 @@ where
         .count();
     report.seconds = started.elapsed().as_secs_f64();
     Ok(report)
+}
+
+fn write_files(conn: &Connection, id: i64, card: &Card) -> AppResult<()> {
+    conn.execute("DELETE FROM files WHERE book = ?1", [id])?;
+    for hash in card.files.iter().filter_map(|f| f.sha256.as_ref()) {
+        conn.execute("INSERT INTO files (book, sha256, title) VALUES (?1, ?2, ?3)", params![id, hash, card.title])?;
+    }
+    Ok(())
+}
+
+/// Every file of the library the index knows by its content: SHA-256 → title of its book.
+pub fn file_hashes(data: &Path) -> AppResult<std::collections::BTreeMap<String, String>> {
+    let conn = open(data)?;
+    let mut stmt = conn.prepare("SELECT sha256, title FROM files")?;
+    let rows = stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?;
+    let mut out = std::collections::BTreeMap::new();
+    for row in rows {
+        let (hash, title) = row?;
+        out.insert(hash, title);
+    }
+    Ok(out)
+}
+
+/// The folders of the library's books, relative to the library.
+pub fn folders(data: &Path) -> AppResult<Vec<String>> {
+    let conn = open(data)?;
+    let mut stmt = conn.prepare("SELECT folder FROM books")?;
+    let rows = stmt.query_map([], |r| r.get::<_, String>(0))?;
+    Ok(rows.collect::<Result<_, _>>()?)
 }
 
 /// The library's books, from the index.
@@ -330,6 +371,7 @@ pub fn refresh(library: &Path, data: &Path, id: i64, folder: &str) -> AppResult<
         "UPDATE books SET folder = ?2, card_mtime = ?3, card_size = ?4, cover_mtime = ?5, view = ?6 WHERE id = ?1",
         params![id, folder, card_mtime, card_size as i64, cover_mtime, json],
     )?;
+    write_files(&conn, id, &card)?;
     let thumb = library::thumbs_dir(data).join(format!("{id}.jpg"));
     match cover_mtime {
         Some(mtime) if !thumb_is_current(data, id, mtime) => {

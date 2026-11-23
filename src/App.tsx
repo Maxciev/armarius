@@ -4,7 +4,7 @@ import { listen } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
 import { useTranslation } from "react-i18next";
 import "./App.css";
-import type { Book, CreateProgress, CreateReport, ImportProgress, ImportReport, LibraryView, ReleaseStore, ScanReport, Settings, WatchEvent } from "./types";
+import type { AddReport, Book, CreateProgress, CreateReport, ImportProgress, ImportReport, LibraryView, ReleaseStore, ScanReport, Settings, WatchEvent } from "./types";
 import { SORT_KEYS, bookMatches, buildSeries, bumpThumbs, errorMessage, normalize, sortBooks, type SortKey } from "./library";
 import { releasesBySeries } from "./releases";
 import { detectBookLanguage } from "./metadata/languages";
@@ -18,6 +18,8 @@ import { SettingsPage } from "./components/SettingsPage";
 import { SortPage } from "./components/SortPage";
 import { creationLabel, type Creation } from "./components/LibraryFolder";
 import type { WatchProgress } from "./components/WatchBar";
+import { BOOK_EXTENSIONS } from "./types";
+import { AddResult } from "./components/AddResult";
 
 const STARTED = performance.now();
 
@@ -44,6 +46,9 @@ function App() {
   const [watchRunning, setWatchRunning] = useState(false);
   const [watchProgress, setWatchProgress] = useState<WatchProgress | null>(null);
   const [creation, setCreation] = useState<Creation>(NO_CREATION);
+  const [adding, setAdding] = useState<{ done: number; total: number } | null>(null);
+  const [added, setAdded] = useState<AddReport | null>(null);
+  const [dropping, setDropping] = useState(false);
 
   // Release watch: results arrive one series at a time while a check runs.
   useEffect(() => {
@@ -164,6 +169,92 @@ function App() {
     setCreation((c) => ({ ...c, stopping: true }));
     invoke("cancel_library_create").catch(() => {});
   }, []);
+
+  /** Adds book files (picked in a dialog when none are given) to Librarian's library. */
+  const addBooks = useCallback(
+    async (paths?: string[]) => {
+      let files = paths;
+      if (!files) {
+        const picked = await open({ multiple: true, title: t("add.dialogTitle"), filters: [{ name: t("add.fileType"), extensions: BOOK_EXTENSIONS }] });
+        if (!picked) return;
+        files = Array.isArray(picked) ? picked : [picked];
+      }
+      if (!files.length) return;
+      setError(null);
+      setMessage(null);
+      setAdded(null);
+      setAdding({ done: 0, total: 0 });
+      const unlisten = await listen<[number, number]>("library-add", (e) => setAdding({ done: e.payload[0], total: e.payload[1] }));
+      try {
+        const report = await invoke<AddReport>("library_add", { paths: files });
+        setAdded(report);
+        if (report.view) {
+          bumpThumbs();
+          setLib(report.view);
+        }
+        if (report.added.length) {
+          // the new books come first under "recently added"
+          setQuery("");
+          setSort("added");
+          setView({ kind: "library" });
+        }
+      } catch (e) {
+        setError(e);
+      } finally {
+        unlisten();
+        setAdding(null);
+      }
+    },
+    [t],
+  );
+
+  /** Starts an empty Librarian library, or opens one that exists (no calibre needed). */
+  const openFolder = useCallback(async () => {
+    const picked = await open({ directory: true, multiple: false, title: t("empty.folderDialogTitle") });
+    if (typeof picked !== "string") return;
+    setError(null);
+    setMessage(null);
+    try {
+      const found = await invoke<LibraryView>("library_open", { target: picked });
+      bumpThumbs();
+      setLib(found);
+      setStatus("ready");
+      setView({ kind: "library" });
+    } catch (e) {
+      setError(e);
+    }
+  }, [t]);
+
+  // Files or folders dropped onto the window are added to the library.
+  const canAdd = lib?.kind === "folder" && lib.folderReachable && !adding && !creation.running;
+  useEffect(() => {
+    if (!canAdd) return;
+    let stop: (() => void) | undefined;
+    let cancelled = false;
+    (async () => {
+      try {
+        const { getCurrentWebview } = await import("@tauri-apps/api/webview");
+        const unlisten = await getCurrentWebview().onDragDropEvent((event) => {
+          const payload = event.payload;
+          if (payload.type === "enter" || payload.type === "over") setDropping(true);
+          else if (payload.type === "leave") setDropping(false);
+          else if (payload.type === "drop") {
+            setDropping(false);
+            addBooks(payload.paths);
+          }
+        });
+        if (cancelled) unlisten();
+        else stop = unlisten;
+      } catch {
+        // outside the app window (browser test mode) there is nothing to listen to
+      }
+    })();
+    return () => {
+      cancelled = true;
+      setDropping(false);
+      stop?.();
+    };
+  }, [canAdd, addBooks]);
 
   /** Reads the library folder again (changes made by another device or by hand). */
   const rescan = useCallback(async (): Promise<ScanReport | null> => {
@@ -333,7 +424,23 @@ function App() {
       </nav>
 
       <main className="content" ref={scrollRef}>
+        {dropping ? (
+          <div className="drop-overlay" role="status">
+            <span>{t("add.dropHere")}</span>
+          </div>
+        ) : null}
         {progress ? <ImportBar progress={progress} /> : null}
+        {adding ? (
+          <div className="import-bar" role="status">
+            <span>
+              {adding.total
+                ? t("add.running", { done: new Intl.NumberFormat(i18n.language).format(adding.done), total: new Intl.NumberFormat(i18n.language).format(adding.total) })
+                : t("folder.rescanning")}
+            </span>
+            <progress max={1} value={adding.total ? adding.done / adding.total : undefined} />
+          </div>
+        ) : null}
+        {added ? <AddResult report={added} onClose={() => setAdded(null)} /> : null}
         {creation.running && creation.progress && view.kind !== "settings" ? (
           <div className="import-bar" role="status">
             <span>{creationLabel(t, i18n.language, creation.progress)}</span>
@@ -377,6 +484,10 @@ function App() {
               <button type="button" className="primary" onClick={() => runImport()} disabled={!!progress}>
                 {t("empty.open")}
               </button>
+              <p className="muted">{t("empty.noCalibre")}</p>
+              <button type="button" className="secondary" onClick={openFolder} disabled={!!progress}>
+                {t("empty.openFolder")}
+              </button>
             </section>
           </>
         ) : view.kind === "series" ? (
@@ -416,12 +527,19 @@ function App() {
                       ].join(" · ")}
                 </p>
               </div>
-              <div className="chips" role="group" aria-label={t("library.sortBy")}>
-                {SORT_KEYS.map((key) => (
-                  <button key={key} type="button" className="chip" aria-pressed={sort === key} onClick={() => setSort(key)}>
-                    {t(`library.sort.${key}`)}
+              <div className="head-actions">
+                <div className="chips" role="group" aria-label={t("library.sortBy")}>
+                  {SORT_KEYS.map((key) => (
+                    <button key={key} type="button" className="chip" aria-pressed={sort === key} onClick={() => setSort(key)}>
+                      {t(`library.sort.${key}`)}
+                    </button>
+                  ))}
+                </div>
+                {lib.kind === "folder" ? (
+                  <button type="button" className="primary" onClick={() => addBooks()} disabled={!canAdd}>
+                    {t("add.button")}
                   </button>
-                ))}
+                ) : null}
               </div>
             </header>
             {lib.kind === "calibre" && !creation.running && !query ? (
@@ -435,7 +553,7 @@ function App() {
             {shownBooks.length ? (
               <CoverGrid lib={lib} books={shownBooks} scrollRef={scrollRef} onOpen={openBook} />
             ) : (
-              <p className="muted">{t("library.noMatch")}</p>
+              <p className="muted">{lib.kind === "folder" && lib.books.length === 0 ? t("add.emptyLibrary") : t("library.noMatch")}</p>
             )}
           </>
         )}

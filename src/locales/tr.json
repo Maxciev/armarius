@@ -40,7 +40,10 @@
     "title": "Kitaplığınızla başlayın",
     "text": "Librarian, calibre kitaplığınızın veritabanını kopyalar ve kapakların küçük resimlerini oluşturur. Kitaplığın kendisine asla hiçbir şey yazmaz.",
     "open": "Bir calibre kitaplığı aç",
-    "dialogTitle": "calibre kitaplığınızın klasörünü seçin"
+    "dialogTitle": "calibre kitaplığınızın klasörünü seçin",
+    "noCalibre": "calibre kitaplığınız yok mu? Boş bir klasörde yeni bir Librarian kitaplığı oluşturun veya zaten sahip olduğunuz kitaplığı açın (örneğin başka bir bilgisayarda oluşturulmuş olanı).",
+    "openFolder": "Librarian kitaplığı oluştur veya aç",
+    "folderDialogTitle": "Boş bir klasör veya Librarian kitaplığınızın klasörünü seçin"
   },
   "foot": {
     "calibreLibrary": "calibre kitaplığı",
@@ -390,5 +393,25 @@
     "fromCalibre": "calibre'den yeni kitapları kopyala",
     "fromCalibreHint": "“calibre'den yeni kitapları kopyala”, o zamandan beri calibre'ye eklenen kitapları kopyalar; zaten burada olan kitaplara dokunulmaz.",
     "calibreKept": "calibre kitaplığınız değiştirilmedi. Onu istediğiniz kadar yedek olarak saklayın:"
+  },
+  "add": {
+    "button": "Kitap ekle…",
+    "dialogTitle": "Eklenecek kitapları seçin",
+    "fileType": "Kitaplar",
+    "running": "Kitaplar ekleniyor: {{done}} / {{total}}…",
+    "done_one": "Kitaplığınıza {{n}} kitap eklendi.",
+    "done_other": "Kitaplığınıza {{n}} kitap eklendi.",
+    "none": "Hiçbir kitap eklenmedi.",
+    "originals": "Özgün dosyalar taşınmadı ve silinmedi.",
+    "duplicates_one": "{{n}} dosya zaten kitaplığınızdaydı ve yeniden eklenmedi:",
+    "duplicates_other": "{{n}} dosya zaten kitaplığınızdaydı ve yeniden eklenmedi:",
+    "duplicateOf": "{{file}}: “{{title}}” adıyla zaten var",
+    "failed_one": "{{n}} dosya eklenemedi:",
+    "failed_other": "{{n}} dosya eklenemedi:",
+    "ignored_one": "Bu klasörlerdeki diğer {{n}} dosya kitap olmadığı için atlandı.",
+    "ignored_other": "Bu klasörlerdeki diğer {{n}} dosya kitap olmadığı için atlandı.",
+    "close": "Kapat",
+    "dropHere": "Kitaplarınızı kitaplığınıza eklemek için buraya bırakın",
+    "emptyLibrary": "Kitaplığınız boş. Yukarıdaki düğmeyle kitap ekleyin veya dosyaları ya da klasörleri bu pencereye bırakın."
   }
 }

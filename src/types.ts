@@ -150,6 +150,24 @@ export interface CreateReport {
   view: LibraryView | null;
 }
 
+export interface AddSkipped {
+  file: string;
+  /** Title of the book already there (duplicate), or what went wrong. */
+  detail: string;
+}
+
+/** What adding book files to the library did. */
+export interface AddReport {
+  added: number[];
+  duplicates: AddSkipped[];
+  failed: AddSkipped[];
+  ignored: number;
+  view: LibraryView | null;
+}
+
+/** File extensions Librarian takes as books (the same list as `bookfile.rs`). */
+export const BOOK_EXTENSIONS = ["epub", "pdf", "mobi", "azw", "azw3", "fb2", "cbz", "cbr", "djvu", "lit", "txt", "rtf", "docx", "odt", "kfx"];
+
 export interface ScanReport {
   books: number;
   added: number;

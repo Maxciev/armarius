@@ -40,7 +40,10 @@
     "title": "Start with your library",
     "text": "Librarian copies the database of your calibre library and makes thumbnails of the covers. It never writes anything to the library itself.",
     "open": "Open a calibre library",
-    "dialogTitle": "Choose your calibre library folder"
+    "dialogTitle": "Choose your calibre library folder",
+    "noCalibre": "No calibre library? Start a Librarian library in an empty folder, or open the one you already have (made on another computer, for example).",
+    "openFolder": "Create or open a Librarian library",
+    "folderDialogTitle": "Choose an empty folder, or the folder of your Librarian library"
   },
   "foot": {
     "calibreLibrary": "calibre library",
@@ -390,5 +393,25 @@
     "fromCalibre": "Copy new books from calibre",
     "fromCalibreHint": "“Copy new books from calibre” copies the books added to calibre since; books already here are not touched.",
     "calibreKept": "Your calibre library was not modified. Keep it as a backup for as long as you like:"
+  },
+  "add": {
+    "button": "Add books…",
+    "dialogTitle": "Choose the books to add",
+    "fileType": "Books",
+    "running": "Adding books: {{done}} of {{total}}…",
+    "done_one": "{{n}} book added to your library.",
+    "done_other": "{{n}} books added to your library.",
+    "none": "No book was added.",
+    "originals": "The original files were not moved or deleted.",
+    "duplicates_one": "{{n}} file was already in your library and was not added again:",
+    "duplicates_other": "{{n}} files were already in your library and were not added again:",
+    "duplicateOf": "{{file}}: already there as “{{title}}”",
+    "failed_one": "{{n}} file could not be added:",
+    "failed_other": "{{n}} files could not be added:",
+    "ignored_one": "{{n}} other file in these folders is not a book and was left out.",
+    "ignored_other": "{{n}} other files in these folders are not books and were left out.",
+    "close": "Close",
+    "dropHere": "Drop your books here to add them to your library",
+    "emptyLibrary": "Your library is empty. Add books with the button above, or drop files or folders onto this window."
   }
 }

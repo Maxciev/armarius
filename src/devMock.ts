@@ -73,6 +73,19 @@ export function installDevMock() {
         }
         case "cancel_library_create":
           return null;
+        case "library_open":
+          libraryFolder = String(args?.target);
+          return libraryView();
+        case "library_add": {
+          await new Promise((done) => setTimeout(done, 800));
+          return {
+            added: [1, 2],
+            duplicates: [{ file: "C:/Users/me/Downloads/Mort - Terry Pratchett.epub", detail: "Mort" }],
+            failed: [],
+            ignored: 3,
+            view: await libraryView(),
+          };
+        }
         case "rescan_library": {
           const view = await libraryView();
           const books = (view?.books as unknown[] | undefined)?.length ?? 0;
@@ -130,9 +143,11 @@ export function installDevMock() {
           if (choice) choice.status = "pending";
           return null;
         }
-        case "plugin:dialog|open":
-          // the browser cannot pick a folder: pretend one was chosen
-          return "C:/test/work-pratchett";
+        case "plugin:dialog|open": {
+          // the browser cannot pick a file or a folder: pretend one was chosen
+          const options = args?.options as { multiple?: boolean } | undefined;
+          return options?.multiple ? ["C:/Users/me/Downloads/books"] : "C:/test/work-pratchett";
+        }
         case "check_releases":
         case "cancel_releases":
           return false;

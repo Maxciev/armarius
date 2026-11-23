@@ -136,9 +136,11 @@ export function LibraryFolder({ lib, creation, onCreate, onStop, rescan }: Props
           <button type="button" className="secondary" onClick={readAgain} disabled={scanning || creation.running || !lib.folderReachable}>
             {scanning ? t("folder.rescanning") : t("foot.rescan")}
           </button>
-          <button type="button" className="secondary" onClick={() => onCreate(lib.folder!)} disabled={creation.running || !lib.folderReachable}>
-            {t("folder.fromCalibre")}
-          </button>
+          {lib.calibreLibrary ? (
+            <button type="button" className="secondary" onClick={() => onCreate(lib.folder!)} disabled={creation.running || !lib.folderReachable}>
+              {t("folder.fromCalibre")}
+            </button>
+          ) : null}
         </div>
         {scan ? (
           <p className="muted" role="status">
@@ -155,12 +157,14 @@ export function LibraryFolder({ lib, creation, onCreate, onStop, rescan }: Props
             </ul>
           </>
         ) : null}
-        <p className="muted">
-          {t("folder.fromCalibreHint")} {t("folder.calibreKept")}{" "}
-          <span dir="ltr" className="folder-inline-path">
-            {lib.calibreLibrary}
-          </span>
-        </p>
+        {lib.calibreLibrary ? (
+          <p className="muted">
+            {t("folder.fromCalibreHint")} {t("folder.calibreKept")}{" "}
+            <span dir="ltr" className="folder-inline-path">
+              {lib.calibreLibrary}
+            </span>
+          </p>
+        ) : null}
       </section>
     );
   }

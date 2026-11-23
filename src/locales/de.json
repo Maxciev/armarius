@@ -40,7 +40,10 @@
     "title": "Beginnen Sie mit Ihrer Bibliothek",
     "text": "Librarian kopiert die Datenbank Ihrer calibre-Bibliothek und erstellt Vorschaubilder der Cover. In die Bibliothek selbst schreibt es niemals etwas.",
     "open": "calibre-Bibliothek öffnen",
-    "dialogTitle": "Ordner Ihrer calibre-Bibliothek auswählen"
+    "dialogTitle": "Ordner Ihrer calibre-Bibliothek auswählen",
+    "noCalibre": "Keine calibre-Bibliothek? Legen Sie eine neue Librarian-Bibliothek in einem leeren Ordner an, oder öffnen Sie die, die Sie schon haben (zum Beispiel auf einem anderen Computer angelegt).",
+    "openFolder": "Librarian-Bibliothek anlegen oder öffnen",
+    "folderDialogTitle": "Leeren Ordner oder den Ordner Ihrer Librarian-Bibliothek auswählen"
   },
   "foot": {
     "calibreLibrary": "calibre-Bibliothek",
@@ -390,5 +393,25 @@
     "fromCalibre": "Neue Bücher aus calibre kopieren",
     "fromCalibreHint": "„Neue Bücher aus calibre kopieren“ kopiert die Bücher, die seitdem zu calibre hinzugefügt wurden; bereits hier vorhandene Bücher werden nicht angetastet.",
     "calibreKept": "Ihre calibre-Bibliothek wurde nicht verändert. Behalten Sie sie als Sicherung, solange Sie möchten:"
+  },
+  "add": {
+    "button": "Bücher hinzufügen…",
+    "dialogTitle": "Bücher zum Hinzufügen auswählen",
+    "fileType": "Bücher",
+    "running": "Bücher werden hinzugefügt: {{done}} von {{total}}…",
+    "done_one": "{{n}} Buch wurde zu Ihrer Bibliothek hinzugefügt.",
+    "done_other": "{{n}} Bücher wurden zu Ihrer Bibliothek hinzugefügt.",
+    "none": "Es wurde kein Buch hinzugefügt.",
+    "originals": "Die Originaldateien wurden weder verschoben noch gelöscht.",
+    "duplicates_one": "{{n}} Datei war bereits in Ihrer Bibliothek und wurde nicht noch einmal hinzugefügt:",
+    "duplicates_other": "{{n}} Dateien waren bereits in Ihrer Bibliothek und wurden nicht noch einmal hinzugefügt:",
+    "duplicateOf": "{{file}}: bereits vorhanden als „{{title}}“",
+    "failed_one": "{{n}} Datei konnte nicht hinzugefügt werden:",
+    "failed_other": "{{n}} Dateien konnten nicht hinzugefügt werden:",
+    "ignored_one": "{{n}} weitere Datei in diesen Ordnern ist kein Buch und wurde ausgelassen.",
+    "ignored_other": "{{n}} weitere Dateien in diesen Ordnern sind keine Bücher und wurden ausgelassen.",
+    "close": "Schließen",
+    "dropHere": "Legen Sie Ihre Bücher hier ab, um sie zu Ihrer Bibliothek hinzuzufügen",
+    "emptyLibrary": "Ihre Bibliothek ist leer. Fügen Sie Bücher mit der Schaltfläche oben hinzu, oder ziehen Sie Dateien oder Ordner auf dieses Fenster."
   }
 }

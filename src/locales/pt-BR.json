@@ -44,7 +44,10 @@
     "title": "Comece pela sua biblioteca",
     "text": "O Librarian copia o banco de dados da sua biblioteca do calibre e cria miniaturas das capas. Ele nunca grava nada na própria biblioteca.",
     "open": "Abrir uma biblioteca do calibre",
-    "dialogTitle": "Escolha a pasta da sua biblioteca do calibre"
+    "dialogTitle": "Escolha a pasta da sua biblioteca do calibre",
+    "noCalibre": "Não tem uma biblioteca do calibre? Comece uma biblioteca do Librarian em uma pasta vazia ou abra a que você já tem (criada em outro computador, por exemplo).",
+    "openFolder": "Criar ou abrir uma biblioteca do Librarian",
+    "folderDialogTitle": "Escolha uma pasta vazia ou a pasta da sua biblioteca do Librarian"
   },
   "foot": {
     "calibreLibrary": "Biblioteca do calibre",
@@ -414,5 +417,29 @@
     "fromCalibre": "Copiar os livros novos do calibre",
     "fromCalibreHint": "“Copiar os livros novos do calibre” copia os livros adicionados ao calibre desde então; os livros que já estão aqui não são alterados.",
     "calibreKept": "Sua biblioteca do calibre não foi alterada. Guarde-a como backup pelo tempo que quiser:"
+  },
+  "add": {
+    "button": "Adicionar livros…",
+    "dialogTitle": "Escolha os livros que deseja adicionar",
+    "fileType": "Livros",
+    "running": "Adicionando livros: {{done}} de {{total}}…",
+    "done_one": "{{n}} livro adicionado à sua biblioteca.",
+    "done_many": "{{n}} livros adicionados à sua biblioteca.",
+    "done_other": "{{n}} livros adicionados à sua biblioteca.",
+    "none": "Nenhum livro foi adicionado.",
+    "originals": "Os arquivos originais não foram movidos nem excluídos.",
+    "duplicates_one": "{{n}} arquivo já estava na sua biblioteca e não foi adicionado de novo:",
+    "duplicates_many": "{{n}} arquivos já estavam na sua biblioteca e não foram adicionados de novo:",
+    "duplicates_other": "{{n}} arquivos já estavam na sua biblioteca e não foram adicionados de novo:",
+    "duplicateOf": "{{file}}: já está na biblioteca como “{{title}}”",
+    "failed_one": "{{n}} arquivo não pôde ser adicionado:",
+    "failed_many": "{{n}} arquivos não puderam ser adicionados:",
+    "failed_other": "{{n}} arquivos não puderam ser adicionados:",
+    "ignored_one": "{{n}} outro arquivo nestas pastas não é um livro e foi deixado de fora.",
+    "ignored_many": "{{n}} outros arquivos nestas pastas não são livros e foram deixados de fora.",
+    "ignored_other": "{{n}} outros arquivos nestas pastas não são livros e foram deixados de fora.",
+    "close": "Fechar",
+    "dropHere": "Solte seus livros aqui para adicioná-los à sua biblioteca",
+    "emptyLibrary": "Sua biblioteca está vazia. Adicione livros com o botão acima ou solte arquivos ou pastas nesta janela."
   }
 }

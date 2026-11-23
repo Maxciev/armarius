@@ -22,6 +22,8 @@ const THUMB_QUALITY: u8 = 82;
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct Config {
+    /// The calibre library the books were read from; empty for a library that never had one.
+    #[serde(default)]
     pub calibre_library: String,
     /// Seconds since 1970.
     pub imported_at: u64,

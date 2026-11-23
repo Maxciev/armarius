@@ -22,6 +22,7 @@ A well-ordered digital library: accurate, sourced metadata, series in reading or
 - Book language detection and a registry of metadata sources per language.
 - Missing books and new releases: missing volumes in their place in each series, "New releases" and "Coming soon", checked in the background from Hardcover (optional personal key) or Wikidata.
 - Where to buy a missing book: links to several stores, with the ones that sell it DRM-free marked when the publisher's policy is known.
+- Adding books: files or folders picked in a dialog or dropped onto the window are copied into the library, each in its own folder, with a card filled from the file (title, authors, series, language, summary, ISBN and cover for EPUB; the file name for other formats). A file already in the library is not added twice. A library can also be started empty, or opened from a folder made on another device, without calibre.
 - "To sort": the metadata engine of the reference scripts, ported and checked against them, with a review page (current and proposed values, source of each change, cover choice). Validated choices are written into the books' cards on request; the earlier card and cover are kept, and each change can be undone. Batches come from the scripts for now.
 
 See the [roadmap](docs/ROADMAP.md) for what comes next.

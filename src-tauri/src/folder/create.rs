@@ -103,7 +103,7 @@ fn resolved(path: &Path) -> PathBuf {
     }
 }
 
-fn is_empty_folder(path: &Path) -> bool {
+pub(crate) fn is_empty_folder(path: &Path) -> bool {
     let Ok(entries) = fs::read_dir(path) else { return !path.exists() };
     entries.flatten().all(|e| IGNORED.contains(&e.file_name().to_string_lossy().to_lowercase().as_str()))
 }
@@ -168,7 +168,7 @@ fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
-fn hash_file(path: &Path) -> std::io::Result<(String, u64)> {
+pub(crate) fn hash_file(path: &Path) -> std::io::Result<(String, u64)> {
     let mut file = File::open(path)?;
     let mut hasher = Sha256::new();
     let mut buffer = vec![0u8; 1 << 20];
@@ -296,8 +296,8 @@ fn copy_book(calibre: &Path, target: &Path, folder: &str, book: &Book, details: 
                 continue;
             }
             let name = format!("{stem}.{}", file.format.to_lowercase());
-            let (_, size) = step(copy_checked(&from, &dir.join(&name), cancel, copied))?;
-            card.files.push(BookFile { name, format: file.format.to_uppercase(), size });
+            let (sha256, size) = step(copy_checked(&from, &dir.join(&name), cancel, copied))?;
+            card.files.push(BookFile { name, format: file.format.to_uppercase(), size, sha256: Some(sha256) });
         }
         let cover = source.join(COVER_FILE);
         if cover.is_file() {

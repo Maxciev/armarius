@@ -1,3 +1,4 @@
+pub mod bookfile;
 pub mod calibre;
 pub mod error;
 pub mod folder;
@@ -131,6 +132,33 @@ async fn rescan_library(app: AppHandle) -> AppResult<Rescan> {
         let report = folder::index::scan(&library_folder(&data)?, &data, |_, _| {})?;
         let view = library::load(&data)?.ok_or_else(|| AppError::new("noLibrary", ""))?;
         Ok(Rescan { view, report })
+    })
+    .await
+    .map_err(join_error)?
+}
+
+/// Opens a Librarian library that already exists (made on another device, say), or starts an
+/// empty one in an empty folder. No calibre library is needed.
+#[tauri::command]
+async fn library_open(app: AppHandle, target: String) -> AppResult<library::LibraryView> {
+    let data = data_dir(&app)?;
+    allow_thumbs(&app, &data);
+    tauri::async_runtime::spawn_blocking(move || folder::open(&data, Path::new(&target), now_secs()))
+    .await
+    .map_err(join_error)?
+}
+
+/// Adds book files (or the books found in folders) to the library. The files given are copied,
+/// not moved. Progress arrives as "library-add" events.
+#[tauri::command]
+async fn library_add(app: AppHandle, paths: Vec<String>) -> AppResult<folder::add::AddReport> {
+    let data = data_dir(&app)?;
+    let emitter = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let paths: Vec<PathBuf> = paths.into_iter().map(PathBuf::from).collect();
+        folder::add::add(&library_folder(&data)?, &data, &paths, now_secs(), |done, total| {
+            let _ = emitter.emit("library-add", (done, total));
+        })
     })
     .await
     .map_err(join_error)?
@@ -310,6 +338,8 @@ pub fn run() {
             library_create,
             cancel_library_create,
             rescan_library,
+            library_open,
+            library_add,
             get_settings,
             set_hardcover_token,
             set_watch_frequency,

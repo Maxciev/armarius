@@ -36,7 +36,10 @@
     "title": "まずはあなたのライブラリから",
     "text": "Librarian は calibre ライブラリのデータベースをコピーし、表紙のサムネイルを作成します。ライブラリ自体には何も書き込みません。",
     "open": "calibre ライブラリを開く",
-    "dialogTitle": "calibre ライブラリのフォルダーを選択"
+    "dialogTitle": "calibre ライブラリのフォルダーを選択",
+    "noCalibre": "calibre ライブラリをお持ちでない場合は、空のフォルダーに Librarian ライブラリを新しく作るか、すでにお持ちの Librarian ライブラリ（別のコンピューターで作成したものなど）を開いてください。",
+    "openFolder": "Librarian ライブラリを作成または開く",
+    "folderDialogTitle": "空のフォルダー、または Librarian ライブラリのフォルダーを選択"
   },
   "foot": {
     "calibreLibrary": "calibre ライブラリ",
@@ -366,5 +369,21 @@
     "fromCalibre": "calibre から新しい本をコピー",
     "fromCalibreHint": "「calibre から新しい本をコピー」は、その後 calibre に追加された本をコピーします。すでにここにある本には手を加えません。",
     "calibreKept": "calibre ライブラリは変更されていません。バックアップとして、お好きなだけ残しておいてください："
+  },
+  "add": {
+    "button": "本を追加…",
+    "dialogTitle": "追加する本を選択",
+    "fileType": "本",
+    "running": "本を追加しています：{{done}} / {{total}}…",
+    "done_other": "{{n}} 冊をライブラリに追加しました。",
+    "none": "追加された本はありません。",
+    "originals": "元のファイルは移動も削除もされていません。",
+    "duplicates_other": "{{n}} 個のファイルはすでにライブラリにあるため、あらためて追加はしませんでした：",
+    "duplicateOf": "{{file}}：「{{title}}」としてすでにあります",
+    "failed_other": "{{n}} 個のファイルを追加できませんでした：",
+    "ignored_other": "これらのフォルダーにあるほかの {{n}} 個のファイルは本ではないため、除外しました。",
+    "close": "閉じる",
+    "dropHere": "ここに本をドロップすると、ライブラリに追加されます",
+    "emptyLibrary": "ライブラリは空です。上のボタンで本を追加するか、ファイルやフォルダーをこのウィンドウにドロップしてください。"
   }
 }

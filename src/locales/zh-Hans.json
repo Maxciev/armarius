@@ -36,7 +36,10 @@
     "title": "从您的书库开始",
     "text": "Librarian 会复制您的 calibre 书库数据库，并生成封面缩略图。它绝不会向书库本身写入任何内容。",
     "open": "打开 calibre 书库",
-    "dialogTitle": "选择您的 calibre 书库文件夹"
+    "dialogTitle": "选择您的 calibre 书库文件夹",
+    "noCalibre": "没有 calibre 书库？您可以在一个空文件夹中新建 Librarian 书库，或打开您已有的书库（例如在另一台电脑上创建的）。",
+    "openFolder": "创建或打开 Librarian 书库",
+    "folderDialogTitle": "选择一个空文件夹，或您的 Librarian 书库所在的文件夹"
   },
   "foot": {
     "calibreLibrary": "calibre 书库",
@@ -366,5 +369,21 @@
     "fromCalibre": "从 calibre 复制新书",
     "fromCalibreHint": "“从 calibre 复制新书”会复制此后添加到 calibre 的书；已在这里的书不会被改动。",
     "calibreKept": "您的 calibre 书库没有被修改。您可以一直把它留作备份："
+  },
+  "add": {
+    "button": "添加书籍…",
+    "dialogTitle": "选择要添加的书",
+    "fileType": "书籍",
+    "running": "正在添加书籍：{{done}} / {{total}}…",
+    "done_other": "已将 {{n}} 本书添加到您的书库。",
+    "none": "没有添加任何书。",
+    "originals": "原始文件没有被移动或删除。",
+    "duplicates_other": "{{n}} 个文件已在您的书库中，没有重复添加：",
+    "duplicateOf": "{{file}}：已在书库中，书名为“{{title}}”",
+    "failed_other": "{{n}} 个文件未能添加：",
+    "ignored_other": "这些文件夹中另有 {{n}} 个文件不是书，已略过。",
+    "close": "关闭",
+    "dropHere": "将书拖放到此处，即可添加到您的书库",
+    "emptyLibrary": "您的书库是空的。请用上方的按钮添加书，或将文件或文件夹拖放到此窗口。"
   }
 }

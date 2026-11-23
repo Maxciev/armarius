@@ -33,6 +33,9 @@ pub struct BookFile {
     /// EPUB, PDF… in upper case.
     pub format: String,
     pub size: u64,
+    /// SHA-256 of the file: tells whether a file is already in the library, or was damaged.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sha256: Option<String>,
 }
 
 /// The calibre library a book was copied from.
