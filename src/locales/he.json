@@ -43,7 +43,10 @@
       "title": "כותר",
       "author": "מחבר",
       "pubdate": "פרסום ראשון"
-    }
+    },
+    "viewWall": "כריכות",
+    "viewTable": "טבלה",
+    "viewLabel": "תצוגה"
   },
   "empty": {
     "title": "התחילו מהספרייה שלכם",
@@ -564,5 +567,12 @@
     "toLight": "ערכת נושא בהירה",
     "toDark": "ערכת נושא כהה",
     "system": "לפי המערכת"
+  },
+  "table": {
+    "columns": "עמודות",
+    "seriesNumber": "מספר בסדרה",
+    "cycleNumber": "מספר בתת-סדרה",
+    "added": "נוסף בתאריך",
+    "formats": "פורמטים"
   }
 }

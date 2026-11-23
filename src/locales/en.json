@@ -35,7 +35,10 @@
       "title": "Title",
       "author": "Author",
       "pubdate": "First published"
-    }
+    },
+    "viewWall": "Covers",
+    "viewTable": "Table",
+    "viewLabel": "Display"
   },
   "empty": {
     "title": "Start with your library",
@@ -521,5 +524,12 @@
     "toLight": "Light theme",
     "toDark": "Dark theme",
     "system": "Follow the system"
+  },
+  "table": {
+    "columns": "Columns",
+    "seriesNumber": "Series no.",
+    "cycleNumber": "Cycle no.",
+    "added": "Added",
+    "formats": "Formats"
   }
 }

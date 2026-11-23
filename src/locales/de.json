@@ -35,7 +35,10 @@
       "title": "Titel",
       "author": "Autor",
       "pubdate": "Erstveröffentlichung"
-    }
+    },
+    "viewWall": "Cover",
+    "viewTable": "Tabelle",
+    "viewLabel": "Ansicht"
   },
   "empty": {
     "title": "Beginnen Sie mit Ihrer Bibliothek",
@@ -521,5 +524,12 @@
     "toLight": "Helles Design",
     "toDark": "Dunkles Design",
     "system": "Dem System folgen"
+  },
+  "table": {
+    "columns": "Spalten",
+    "seriesNumber": "Nr. in der Reihe",
+    "cycleNumber": "Nr. im Zyklus",
+    "added": "Hinzugefügt",
+    "formats": "Formate"
   }
 }

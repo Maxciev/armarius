@@ -35,7 +35,10 @@
       "title": "Başlık",
       "author": "Yazar",
       "pubdate": "İlk yayın"
-    }
+    },
+    "viewWall": "Kapaklar",
+    "viewTable": "Tablo",
+    "viewLabel": "Görünüm"
   },
   "empty": {
     "title": "Kitaplığınızla başlayın",
@@ -521,5 +524,12 @@
     "toLight": "Açık tema",
     "toDark": "Koyu tema",
     "system": "Sistemi izle"
+  },
+  "table": {
+    "columns": "Sütunlar",
+    "seriesNumber": "Seri no.",
+    "cycleNumber": "Döngü no.",
+    "added": "Eklenme",
+    "formats": "Biçimler"
   }
 }

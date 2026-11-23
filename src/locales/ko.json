@@ -31,7 +31,10 @@
       "title": "제목",
       "author": "저자",
       "pubdate": "초판 발행"
-    }
+    },
+    "viewWall": "표지",
+    "viewTable": "표",
+    "viewLabel": "보기"
   },
   "empty": {
     "title": "내 서재에서 시작하세요",
@@ -486,5 +489,12 @@
     "toLight": "밝은 테마",
     "toDark": "어두운 테마",
     "system": "시스템 설정 따르기"
+  },
+  "table": {
+    "columns": "열",
+    "seriesNumber": "시리즈 내 번호",
+    "cycleNumber": "하위 시리즈 내 번호",
+    "added": "추가한 날짜",
+    "formats": "형식"
   }
 }

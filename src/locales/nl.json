@@ -35,7 +35,10 @@
       "title": "Titel",
       "author": "Auteur",
       "pubdate": "Eerste publicatie"
-    }
+    },
+    "viewWall": "Omslagen",
+    "viewTable": "Tabel",
+    "viewLabel": "Weergave"
   },
   "empty": {
     "title": "Begin met je bibliotheek",
@@ -521,5 +524,12 @@
     "toLight": "Licht thema",
     "toDark": "Donker thema",
     "system": "Het systeem volgen"
+  },
+  "table": {
+    "columns": "Kolommen",
+    "seriesNumber": "Nr. in de reeks",
+    "cycleNumber": "Nr. in de cyclus",
+    "added": "Toegevoegd",
+    "formats": "Formaten"
   }
 }

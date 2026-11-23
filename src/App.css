@@ -1596,3 +1596,93 @@ h2 {
 .reader-family {
   max-width: 28rem;
 }
+
+/* ---- The library as a table ---- */
+.table-columns {
+  margin-block-end: 0.6rem;
+}
+.table-columns summary {
+  cursor: pointer;
+  color: var(--muted);
+  width: fit-content;
+}
+.table-columns-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.2rem;
+  padding-block: 0.6rem 0.2rem;
+}
+.table-columns-list label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  cursor: pointer;
+}
+.book-table {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.book-table-head {
+  display: grid;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--line-strong);
+  border-radius: 12px 12px 0 0;
+}
+.book-table-head .table-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+}
+.book-table-head .table-cell:hover,
+.book-table-head .table-cell[aria-sort="ascending"],
+.book-table-head .table-cell[aria-sort="descending"] {
+  color: var(--ink);
+}
+.table-arrow {
+  font-size: 0.65rem;
+  color: var(--accent);
+}
+.book-table-body {
+  position: relative;
+}
+.book-table-row {
+  display: grid;
+  align-items: center;
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.book-table-row:hover,
+.book-table-row:focus-visible {
+  background: var(--surface-2);
+}
+.table-cell {
+  padding: 0.5rem;
+  min-width: 0;
+}
+.book-table .table-number {
+  justify-content: flex-end;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}

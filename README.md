@@ -18,6 +18,7 @@ A well-ordered digital library: accurate, sourced metadata, series in reading or
 - Import of a calibre library, read-only: Librarian copies `metadata.db` and only ever reads its copy, then makes cover thumbnails (1,700 books in about 8 seconds, then about 1 second to refresh).
 - Librarian's own library: a folder with one sub-folder per book (the file, the cover and a `book.json` card), created from the calibre library, which is only read. Every file is read back and compared with the original (1,700 books, 4 GB, in about a minute). No database in the folder, so it can live in a synced folder; each device keeps its own index, rebuilt from the folder.
 - Cover wall, search (title, author, series, cycle), sorting.
+- The library as a table too: columns to show or hide, any column to sort on. The series and the cycle each have their name and their number in separate columns.
 - Series list and series page, with the cycles of a calibre custom series column (such as `#cycle`).
 - Book language detection and a registry of metadata sources per language.
 - Missing books and new releases: missing volumes in their place in each series, "New releases" and "Coming soon", checked in the background from Hardcover (optional personal key) or Wikidata.

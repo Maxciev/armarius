@@ -23,6 +23,7 @@ import { AddResult } from "./components/AddResult";
 import { ReaderPage } from "./components/ReaderPage";
 import { BookPage } from "./components/BookPage";
 import { ErrorBoundary } from "./components/ErrorBoundary";
+import { BookTable } from "./components/BookTable";
 import { applyTheme, effectiveTheme, storedTheme, type Theme } from "./theme";
 
 const STARTED = performance.now();
@@ -54,6 +55,22 @@ function App() {
   const [added, setAdded] = useState<AddReport | null>(null);
   const [dropping, setDropping] = useState(false);
   const [theme, setTheme] = useState<Theme>(storedTheme);
+  // the library as a wall of covers or as a table: kept on this device
+  const [asTable, setAsTable] = useState(() => {
+    try {
+      return localStorage.getItem("librarian.library.view") === "table";
+    } catch {
+      return false;
+    }
+  });
+  const showAs = (table: boolean) => {
+    setAsTable(table);
+    try {
+      localStorage.setItem("librarian.library.view", table ? "table" : "wall");
+    } catch {
+      // kept until the window closes
+    }
+  };
   // the system changing its own theme (at nightfall, say) redraws the button's label
   const [, redraw] = useState(0);
   useEffect(() => {
@@ -577,13 +594,23 @@ function App() {
                 </p>
               </div>
               <div className="head-actions">
-                <div className="chips" role="group" aria-label={t("library.sortBy")}>
-                  {SORT_KEYS.map((key) => (
-                    <button key={key} type="button" className="chip" aria-pressed={sort === key} onClick={() => setSort(key)}>
-                      {t(`library.sort.${key}`)}
-                    </button>
-                  ))}
+                <div className="chips" role="radiogroup" aria-label={t("library.viewLabel")}>
+                  <button type="button" role="radio" className="chip" aria-checked={!asTable} aria-pressed={!asTable} onClick={() => showAs(false)}>
+                    {t("library.viewWall")}
+                  </button>
+                  <button type="button" role="radio" className="chip" aria-checked={asTable} aria-pressed={asTable} onClick={() => showAs(true)}>
+                    {t("library.viewTable")}
+                  </button>
                 </div>
+                {asTable ? null : (
+                  <div className="chips" role="group" aria-label={t("library.sortBy")}>
+                    {SORT_KEYS.map((key) => (
+                      <button key={key} type="button" className="chip" aria-pressed={sort === key} onClick={() => setSort(key)}>
+                        {t(`library.sort.${key}`)}
+                      </button>
+                    ))}
+                  </div>
+                )}
                 {lib.kind === "folder" ? (
                   <button type="button" className="primary" onClick={() => addBooks()} disabled={!canAdd}>
                     {t("add.button")}
@@ -599,7 +626,9 @@ function App() {
                 </button>
               </p>
             ) : null}
-            {shownBooks.length ? (
+            {shownBooks.length && asTable ? (
+              <BookTable books={shownBooks} scrollRef={scrollRef} onOpen={openBook} />
+            ) : shownBooks.length ? (
               <CoverGrid lib={lib} books={shownBooks} scrollRef={scrollRef} onOpen={openBook} />
             ) : (
               <p className="muted">{lib.kind === "folder" && lib.books.length === 0 ? t("add.emptyLibrary") : t("library.noMatch")}</p>

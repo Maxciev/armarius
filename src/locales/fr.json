@@ -39,7 +39,10 @@
       "title": "Titre",
       "author": "Auteur",
       "pubdate": "1re publication"
-    }
+    },
+    "viewWall": "Couvertures",
+    "viewTable": "Tableau",
+    "viewLabel": "Affichage"
   },
   "empty": {
     "title": "Commencez par votre bibliothèque",
@@ -556,5 +559,12 @@
     "toLight": "Thème clair",
     "toDark": "Thème sombre",
     "system": "Suivre le système"
+  },
+  "table": {
+    "columns": "Colonnes",
+    "seriesNumber": "N° série",
+    "cycleNumber": "N° cycle",
+    "added": "Ajouté le",
+    "formats": "Formats"
   }
 }

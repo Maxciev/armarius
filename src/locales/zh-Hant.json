@@ -31,7 +31,10 @@
       "title": "書名",
       "author": "作者",
       "pubdate": "首次出版"
-    }
+    },
+    "viewWall": "封面",
+    "viewTable": "表格",
+    "viewLabel": "顯示方式"
   },
   "empty": {
     "title": "從您的書庫開始",
@@ -486,5 +489,12 @@
     "toLight": "淺色主題",
     "toDark": "深色主題",
     "system": "跟隨系統"
+  },
+  "table": {
+    "columns": "欄位",
+    "seriesNumber": "系列內編號",
+    "cycleNumber": "子系列內編號",
+    "added": "加入日期",
+    "formats": "格式"
   }
 }

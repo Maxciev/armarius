@@ -31,7 +31,10 @@
       "title": "タイトル",
       "author": "著者",
       "pubdate": "初版刊行"
-    }
+    },
+    "viewWall": "表紙",
+    "viewTable": "表",
+    "viewLabel": "表示"
   },
   "empty": {
     "title": "まずはあなたのライブラリから",
@@ -486,5 +489,12 @@
     "toLight": "ライトテーマ",
     "toDark": "ダークテーマ",
     "system": "システムに合わせる"
+  },
+  "table": {
+    "columns": "列",
+    "seriesNumber": "シリーズ内の番号",
+    "cycleNumber": "サブシリーズ内の番号",
+    "added": "追加日",
+    "formats": "形式"
   }
 }

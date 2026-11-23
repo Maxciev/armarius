@@ -1,0 +1,96 @@
+import { describe, expect, it } from "vitest";
+import type { Book } from "./types";
+import { sortForTable } from "./table";
+
+let next = 1;
+function book(title: string, more: Partial<Book> & { cycle?: [string, number | null] } = {}): Book {
+  const { cycle, ...rest } = more;
+  return {
+    id: next++,
+    title,
+    sort: title,
+    authors: ["Brandon Sanderson"],
+    authorSort: "Sanderson, Brandon",
+    series: null,
+    seriesIndex: 1,
+    customSeries: cycle ? [{ label: "cycle", name: "Cycle", value: cycle[0], index: cycle[1] }] : [],
+    tags: [],
+    languages: ["eng"],
+    formats: ["EPUB"],
+    pubdate: null,
+    added: null,
+    rating: null,
+    hasCover: true,
+    hasComments: false,
+    path: "",
+    uuid: null,
+    ...rest,
+  };
+}
+
+const titles = (books: Book[]) => books.map((b) => b.title);
+
+describe("table sorting", () => {
+  const books = [
+    book("Words of Radiance", { series: "Cosmere", seriesIndex: 12, cycle: ["Stormlight", 2] }),
+    book("The Final Empire", { series: "Cosmere", seriesIndex: 3, cycle: ["Mistborn", 1] }),
+    book("Elantris", { series: "Cosmere", seriesIndex: 1 }),
+    book("The Way of Kings", { series: "Cosmere", seriesIndex: 9, cycle: ["Stormlight", 1] }),
+    book("Steelheart", { series: "Reckoners", seriesIndex: 1 }),
+    book("Tress of the Emerald Sea"),
+    book("The Well of Ascension", { series: "Cosmere", seriesIndex: 4, cycle: ["Mistborn", 2] }),
+  ];
+
+  it("orders by cycle name, then by number inside each cycle", () => {
+    expect(titles(sortForTable(books, { column: "cycle", descending: false }, "en"))).toEqual([
+      "The Final Empire",
+      "The Well of Ascension",
+      "The Way of Kings",
+      "Words of Radiance",
+      // books outside any cycle come last, in series order
+      "Elantris",
+      "Steelheart",
+      "Tress of the Emerald Sea",
+    ]);
+    // the other way round: the cycles from Z to A, each still in reading order, and the rest still last
+    expect(titles(sortForTable(books, { column: "cycle", descending: true }, "en")).slice(0, 5)).toEqual([
+      "The Way of Kings",
+      "Words of Radiance",
+      "The Final Empire",
+      "The Well of Ascension",
+      "Elantris",
+    ]);
+  });
+
+  it("orders by series name, then by number", () => {
+    expect(titles(sortForTable(books, { column: "series", descending: false }, "en"))).toEqual([
+      "Elantris",
+      "The Final Empire",
+      "The Well of Ascension",
+      "The Way of Kings",
+      "Words of Radiance",
+      "Steelheart",
+      "Tress of the Emerald Sea",
+    ]);
+  });
+
+  it("sorts numbers as numbers and leaves books without one last", () => {
+    expect(titles(sortForTable(books, { column: "cycleIndex", descending: false }, "en")).slice(0, 4)).toEqual([
+      "The Final Empire",
+      "The Way of Kings",
+      "The Well of Ascension",
+      "Words of Radiance",
+    ]);
+    expect(titles(sortForTable(books, { column: "seriesIndex", descending: true }, "en"))[0]).toBe("Words of Radiance");
+    expect(titles(sortForTable(books, { column: "seriesIndex", descending: true }, "en")).slice(-1)).toEqual(["Tress of the Emerald Sea"]);
+    // 12 after 9, not before it as text would have it
+    const numbers = sortForTable(books, { column: "seriesIndex", descending: false }, "en").map((b) => b.seriesIndex);
+    expect(numbers.slice(0, 6)).toEqual([1, 1, 3, 4, 9, 12]);
+  });
+
+  it("compares text in the user's language", () => {
+    const french = [book("Zadig"), book("Émile"), book("emma"), book("Candide")];
+    expect(titles(sortForTable(french, { column: "title", descending: false }, "fr"))).toEqual(["Candide", "Émile", "emma", "Zadig"]);
+    expect(titles(sortForTable(french, { column: "title", descending: true }, "fr"))[0]).toBe("Zadig");
+  });
+});
