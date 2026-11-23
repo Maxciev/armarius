@@ -20,7 +20,8 @@ Librarian is built desktop first; the reading app (Android, iOS, e-ink readers) 
 ### Doing without calibre (next)
 - Adding books to the library (a file, a folder, a watched "inbox").
 - Sending books to an e-reader (Kobo over USB first), and converting formats when the reader needs it.
-- Editing a card by hand; removing a book.
+- Editing a card by hand; removing a book. In the edit form, a series and a cycle each keep their name and number side by side on one line.
+- A table view of the library besides the cover wall, with columns to choose, sort and hide. The cycle takes two columns, "Cycle" and "Cycle number" (the same for the series): sorting on "Cycle" orders by name, then by number within each cycle. The card already stores the name and the number apart.
 - From calibre: custom columns other than a "cycle" series column, reading positions and annotations are not copied yet.
 
 ### Missing books and new releases (next)
