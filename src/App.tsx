@@ -20,10 +20,11 @@ import { creationLabel, type Creation } from "./components/LibraryFolder";
 import type { WatchProgress } from "./components/WatchBar";
 import { BOOK_EXTENSIONS } from "./types";
 import { AddResult } from "./components/AddResult";
+import { ReaderPage } from "./components/ReaderPage";
 
 const STARTED = performance.now();
 
-type View = { kind: "library" } | { kind: "series" } | { kind: "serie"; name: string } | { kind: "missing" } | { kind: "sort" } | { kind: "settings" };
+type View = { kind: "library" } | { kind: "series" } | { kind: "serie"; name: string } | { kind: "missing" } | { kind: "sort" } | { kind: "reader" } | { kind: "settings" };
 
 const SOON = ["authors", "duplicates"] as const;
 
@@ -364,6 +365,11 @@ function App() {
               {t("nav.toSort")}
             </button>
           </li>
+          <li>
+            <button type="button" className={view.kind === "reader" ? "nav-item active" : "nav-item"} onClick={() => setView({ kind: "reader" })} disabled={!lib}>
+              {t("nav.reader")}
+            </button>
+          </li>
           {SOON.map((key) => (
             <li key={key}>
               <button type="button" className="nav-item" disabled title={t("nav.soon")}>
@@ -468,6 +474,8 @@ function App() {
 
         {status === "loading" ? null : view.kind === "settings" ? (
           <SettingsPage settings={settings} onChange={setSettings} lib={lib} creation={creation} onCreate={startCreate} onStop={stopCreate} rescan={rescan} />
+        ) : view.kind === "reader" ? (
+          <ReaderPage lib={lib} onOpenSettings={() => setView({ kind: "settings" })} />
         ) : view.kind === "sort" ? (
           <SortPage lib={lib} onLibraryChanged={reloadLibrary} onOpenSettings={() => setView({ kind: "settings" })} />
         ) : !lib ? (

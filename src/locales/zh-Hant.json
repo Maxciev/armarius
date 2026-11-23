@@ -8,7 +8,8 @@
     "missing": "缺少的書",
     "duplicates": "重複項",
     "soon": "即將推出",
-    "settings": "設定"
+    "settings": "設定",
+    "reader": "電子書閱讀器"
   },
   "search": {
     "label": "搜尋",
@@ -98,7 +99,12 @@
     "libraryUnreachable": "無法存取書庫資料夾：{{detail}}",
     "bookNotInLibrary": "這本書不在您的書庫中：{{detail}}",
     "coverUnavailable": "無法下載封面：{{detail}}",
-    "nothingToUndo": "這本書沒有可復原的變更。"
+    "nothingToUndo": "這本書沒有可復原的變更。",
+    "readerGone": "電子書閱讀器已不再連接：{{detail}}",
+    "readerFull": "電子書閱讀器已滿。（{{detail}}）",
+    "readerWrite": "無法將檔案寫入電子書閱讀器：{{detail}}",
+    "noReaderFormat": "沒有這台電子書閱讀器能開啟的格式：{{detail}}",
+    "cancelled": "已停止。"
   },
   "missing": {
     "title": "缺少的書",
@@ -385,5 +391,34 @@
     "close": "關閉",
     "dropHere": "將書拖放到這裡，即可加入您的書庫",
     "emptyLibrary": "您的書庫是空的。請用上方的按鈕加入書，或將檔案或資料夾拖放到此視窗。"
+  },
+  "reader": {
+    "title": "電子書閱讀器",
+    "needLibrary": "若要把書傳送到電子書閱讀器，請先建立您的 Librarian 書庫。",
+    "none": "找不到電子書閱讀器。",
+    "howTo": "用 USB 線把您的 Kobo 接上電腦，然後在它的螢幕上點選「連接」。幾秒鐘後它會出現在這裡。",
+    "onlyKobo": "目前只能辨識 Kobo 電子書閱讀器。",
+    "searchAgain": "重新尋找",
+    "free": "可用 {{free}}，共 {{total}}",
+    "onReaderCount_other": "您書庫中的 {{n}} 本書已在其中。",
+    "pick": "要傳送的書",
+    "search": "書名、作者、系列…",
+    "filterMissing": "不在電子書閱讀器上",
+    "filterAll": "全部",
+    "onReader": "已在電子書閱讀器上",
+    "noFormat": "沒有這台電子書閱讀器能開啟的格式（{{formats}}）",
+    "selectShown": "勾選顯示的書",
+    "clear": "全部取消勾選",
+    "more_other": "還有 {{n}} 本書：縮小搜尋範圍即可看到。",
+    "nothing": "這裡沒有書。",
+    "send_other": "傳送 {{n}} 本書",
+    "sending": "正在傳送 {{done}}/{{total}}：{{title}}",
+    "stop": "停止",
+    "sent_other": "已傳送 {{n}} 本書（{{size}}）。",
+    "sentNote": "傳送的副本帶有您書庫中的書名、作者、系列和封面。拔除電子書閱讀器之前，請先在電腦上將它退出。",
+    "replaceNote": "電子書閱讀器上已有的書會被取代，不會重複傳送。您的書庫不會被更動。",
+    "noFormatList_other": "{{n}} 本書沒有這台電子書閱讀器能開啟的格式：",
+    "failed_other": "{{n}} 本書無法傳送：",
+    "cancelled": "已停止。已傳送的書會留在電子書閱讀器上。"
   }
 }

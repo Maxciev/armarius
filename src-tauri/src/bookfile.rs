@@ -4,6 +4,8 @@
 //! read for now ("Title - Author.pdf"). Reading never fails: a file that cannot be understood
 //! simply gives its name.
 
+pub mod embed;
+
 use image::codecs::jpeg::JpegEncoder;
 use image::{ImageFormat, ImageReader};
 use std::collections::BTreeMap;
@@ -204,6 +206,24 @@ pub fn to_jpeg(bytes: &[u8]) -> Option<Vec<u8>> {
     Some(out)
 }
 
+/// The image the record names as the cover: (its path in the archive, its media type).
+fn cover_item(doc: &roxmltree::Document, opf_path: &str) -> Option<(String, String)> {
+    let element = |name: &'static str| doc.descendants().filter(move |n| n.is_element() && n.tag_name().name() == name);
+    let items: Vec<roxmltree::Node> = element("item").collect();
+    let image = |n: &&roxmltree::Node| n.attribute("media-type").is_some_and(|t| t.starts_with("image/"));
+    let named = element("meta").find(|n| n.attribute("name") == Some("cover")).and_then(|n| n.attribute("content")).map(str::trim);
+    let item = items
+        .iter()
+        .find(|n| n.attribute("properties").is_some_and(|p| p.split_whitespace().any(|x| x == "cover-image")))
+        .or_else(|| {
+            let id = named?;
+            items.iter().find(|n| n.attribute("id") == Some(id)).filter(image)
+        })
+        .or_else(|| items.iter().filter(image).find(|n| n.attribute("id").is_some_and(|id| id.to_lowercase().contains("cover"))))?;
+    let kind = item.attribute("media-type").unwrap_or("").trim().to_lowercase();
+    Some((resolve(opf_path, item.attribute("href")?), if kind == "image/jpg" { "image/jpeg".into() } else { kind }))
+}
+
 fn read_epub(path: &Path) -> Option<FileMeta> {
     let mut archive = zip::ZipArchive::new(File::open(path).ok()?).ok()?;
     let container = zip_text(&mut archive, "META-INF/container.xml", 1 << 20)?;
@@ -277,20 +297,9 @@ fn read_epub(path: &Path) -> Option<FileMeta> {
     }
 
     // cover: the image the file names as its cover
-    let items: Vec<roxmltree::Node> = named("item").collect();
-    let image = |n: &&roxmltree::Node| n.attribute("media-type").is_some_and(|t| t.starts_with("image/"));
-    let cover = items
-        .iter()
-        .find(|n| n.attribute("properties").is_some_and(|p| p.split_whitespace().any(|x| x == "cover-image")))
-        .or_else(|| {
-            let id = meta_named("cover")?;
-            items.iter().find(|n| n.attribute("id") == Some(id.as_str())).filter(image)
-        })
-        .or_else(|| items.iter().filter(image).find(|n| n.attribute("id").is_some_and(|id| id.to_lowercase().contains("cover"))))
-        .and_then(|n| n.attribute("href"));
-    if let Some(href) = cover {
+    if let Some((name, _)) = cover_item(&doc, &opf_path) {
         let mut bytes = Vec::new();
-        if let Ok(file) = archive.by_name(&resolve(&opf_path, href))
+        if let Ok(file) = archive.by_name(&name)
             && file.take(MAX_COVER_BYTES).read_to_end(&mut bytes).is_ok()
         {
             meta.cover = to_jpeg(&bytes);

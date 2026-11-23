@@ -8,7 +8,8 @@
     "missing": "Missing books",
     "duplicates": "Duplicates",
     "soon": "Coming soon",
-    "settings": "Settings"
+    "settings": "Settings",
+    "reader": "E-reader"
   },
   "search": {
     "label": "Search",
@@ -106,7 +107,12 @@
     "libraryUnreachable": "The library folder cannot be reached: {{detail}}",
     "bookNotInLibrary": "This book is not in your library: {{detail}}",
     "coverUnavailable": "The cover could not be downloaded: {{detail}}",
-    "nothingToUndo": "There is nothing to undo for this book."
+    "nothingToUndo": "There is nothing to undo for this book.",
+    "readerGone": "The e-reader is no longer there: {{detail}}",
+    "readerFull": "The e-reader is full. ({{detail}})",
+    "readerWrite": "A file could not be written on the e-reader: {{detail}}",
+    "noReaderFormat": "No format this e-reader opens: {{detail}}",
+    "cancelled": "Stopped."
   },
   "missing": {
     "title": "Missing books",
@@ -413,5 +419,40 @@
     "close": "Close",
     "dropHere": "Drop your books here to add them to your library",
     "emptyLibrary": "Your library is empty. Add books with the button above, or drop files or folders onto this window."
+  },
+  "reader": {
+    "title": "E-reader",
+    "needLibrary": "To send books to an e-reader, first create your Librarian library.",
+    "none": "No e-reader found.",
+    "howTo": "Plug in your Kobo with its USB cable, then tap “Connect” on its screen. It appears here a few seconds later.",
+    "onlyKobo": "Only Kobo e-readers are recognised for now.",
+    "searchAgain": "Search again",
+    "free": "{{free}} free of {{total}}",
+    "onReaderCount_one": "{{n}} book of your library is on it.",
+    "onReaderCount_other": "{{n}} books of your library are on it.",
+    "pick": "Books to send",
+    "search": "Title, author, series…",
+    "filterMissing": "Not on the e-reader",
+    "filterAll": "All",
+    "onReader": "On the e-reader",
+    "noFormat": "No format this e-reader opens ({{formats}})",
+    "selectShown": "Tick the books shown",
+    "clear": "Untick all",
+    "more_one": "{{n}} more book: narrow the search to see it.",
+    "more_other": "{{n}} more books: narrow the search to see them.",
+    "nothing": "No book here.",
+    "send_one": "Send {{n}} book",
+    "send_other": "Send {{n}} books",
+    "sending": "Sending {{done}} of {{total}}: {{title}}",
+    "stop": "Stop",
+    "sent_one": "{{n}} book sent ({{size}}).",
+    "sent_other": "{{n}} books sent ({{size}}).",
+    "sentNote": "The copies sent carry the title, authors, series and cover of your library. Before unplugging, eject the e-reader from your computer.",
+    "replaceNote": "A book already on the e-reader is replaced, not sent twice. Your library is not changed.",
+    "noFormatList_one": "{{n}} book has no format this e-reader opens:",
+    "noFormatList_other": "{{n}} books have no format this e-reader opens:",
+    "failed_one": "{{n}} book could not be sent:",
+    "failed_other": "{{n}} books could not be sent:",
+    "cancelled": "Stopped. Books already sent stay on the e-reader."
   }
 }

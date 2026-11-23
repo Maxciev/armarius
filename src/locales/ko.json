@@ -8,7 +8,8 @@
     "missing": "빠진 책",
     "duplicates": "중복",
     "soon": "준비 중",
-    "settings": "설정"
+    "settings": "설정",
+    "reader": "전자책 단말기"
   },
   "search": {
     "label": "검색",
@@ -98,7 +99,12 @@
     "libraryUnreachable": "서재 폴더에 접근할 수 없습니다: {{detail}}",
     "bookNotInLibrary": "이 책은 서재에 없습니다: {{detail}}",
     "coverUnavailable": "표지를 다운로드할 수 없습니다: {{detail}}",
-    "nothingToUndo": "이 책에는 되돌릴 변경이 없습니다."
+    "nothingToUndo": "이 책에는 되돌릴 변경이 없습니다.",
+    "readerGone": "전자책 단말기가 더 이상 연결되어 있지 않습니다: {{detail}}",
+    "readerFull": "전자책 단말기가 가득 찼습니다. ({{detail}})",
+    "readerWrite": "전자책 단말기에 파일을 쓰지 못했습니다: {{detail}}",
+    "noReaderFormat": "이 전자책 단말기에서 열 수 있는 형식이 없습니다: {{detail}}",
+    "cancelled": "중지했습니다."
   },
   "missing": {
     "title": "빠진 책",
@@ -385,5 +391,34 @@
     "close": "닫기",
     "dropHere": "책을 여기에 놓으면 서재에 추가됩니다",
     "emptyLibrary": "서재가 비어 있습니다. 위의 버튼으로 책을 추가하거나, 파일이나 폴더를 이 창에 끌어다 놓으세요."
+  },
+  "reader": {
+    "title": "전자책 단말기",
+    "needLibrary": "전자책 단말기로 책을 보내려면 먼저 Librarian 서재를 만드세요.",
+    "none": "전자책 단말기를 찾지 못했습니다.",
+    "howTo": "Kobo를 전용 USB 케이블로 연결한 다음 Kobo 화면에서 “연결”을 누르세요. 몇 초 뒤에 여기에 나타납니다.",
+    "onlyKobo": "지금은 Kobo 전자책 단말기만 인식합니다.",
+    "searchAgain": "다시 찾기",
+    "free": "{{total}} 중 {{free}} 사용 가능",
+    "onReaderCount_other": "서재의 책 {{n}}권이 들어 있습니다.",
+    "pick": "보낼 책",
+    "search": "제목, 저자, 시리즈…",
+    "filterMissing": "전자책 단말기에 없는 책",
+    "filterAll": "전체",
+    "onReader": "전자책 단말기에 있음",
+    "noFormat": "이 전자책 단말기에서 열 수 있는 형식이 없습니다({{formats}})",
+    "selectShown": "표시된 책 체크",
+    "clear": "모두 체크 해제",
+    "more_other": "책 {{n}}권이 더 있습니다. 검색 범위를 좁히면 볼 수 있습니다.",
+    "nothing": "여기에는 책이 없습니다.",
+    "send_other": "책 {{n}}권 보내기",
+    "sending": "보내는 중 {{done}}/{{total}}: {{title}}",
+    "stop": "중지",
+    "sent_other": "책 {{n}}권을 보냈습니다({{size}}).",
+    "sentNote": "보낸 사본에는 서재의 제목, 저자, 시리즈, 표지가 들어 있습니다. 케이블을 뽑기 전에 컴퓨터에서 전자책 단말기를 안전하게 제거하세요.",
+    "replaceNote": "전자책 단말기에 이미 있는 책은 두 번 보내지 않고 새것으로 바꿉니다. 서재는 변경되지 않습니다.",
+    "noFormatList_other": "책 {{n}}권에는 이 전자책 단말기에서 열 수 있는 형식이 없습니다:",
+    "failed_other": "책 {{n}}권을 보내지 못했습니다:",
+    "cancelled": "중지했습니다. 이미 보낸 책은 전자책 단말기에 그대로 있습니다."
   }
 }

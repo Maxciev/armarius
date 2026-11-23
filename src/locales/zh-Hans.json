@@ -8,7 +8,8 @@
     "missing": "缺失的书",
     "duplicates": "重复项",
     "soon": "即将推出",
-    "settings": "设置"
+    "settings": "设置",
+    "reader": "电子书阅读器"
   },
   "search": {
     "label": "搜索",
@@ -98,7 +99,12 @@
     "libraryUnreachable": "无法访问书库文件夹：{{detail}}",
     "bookNotInLibrary": "这本书不在您的书库中：{{detail}}",
     "coverUnavailable": "无法下载封面：{{detail}}",
-    "nothingToUndo": "这本书没有可撤销的更改。"
+    "nothingToUndo": "这本书没有可撤销的更改。",
+    "readerGone": "电子书阅读器已不再连接：{{detail}}",
+    "readerFull": "电子书阅读器已满。（{{detail}}）",
+    "readerWrite": "无法将文件写入电子书阅读器：{{detail}}",
+    "noReaderFormat": "没有这台电子书阅读器能打开的格式：{{detail}}",
+    "cancelled": "已停止。"
   },
   "missing": {
     "title": "缺失的书",
@@ -385,5 +391,34 @@
     "close": "关闭",
     "dropHere": "将书拖放到此处，即可添加到您的书库",
     "emptyLibrary": "您的书库是空的。请用上方的按钮添加书，或将文件或文件夹拖放到此窗口。"
+  },
+  "reader": {
+    "title": "电子书阅读器",
+    "needLibrary": "要把书发送到电子书阅读器，请先创建您的 Librarian 书库。",
+    "none": "没有找到电子书阅读器。",
+    "howTo": "用 USB 线把您的 Kobo 接到电脑上，然后在它的屏幕上点按“连接”。几秒钟后它会出现在这里。",
+    "onlyKobo": "目前只能识别 Kobo 电子书阅读器。",
+    "searchAgain": "重新查找",
+    "free": "可用 {{free}}，共 {{total}}",
+    "onReaderCount_other": "您书库中的 {{n}} 本书已在其中。",
+    "pick": "要发送的书",
+    "search": "书名、作者、系列…",
+    "filterMissing": "不在电子书阅读器上",
+    "filterAll": "全部",
+    "onReader": "已在电子书阅读器上",
+    "noFormat": "没有这台电子书阅读器能打开的格式（{{formats}}）",
+    "selectShown": "勾选显示的书",
+    "clear": "全部取消勾选",
+    "more_other": "还有 {{n}} 本书：缩小搜索范围即可看到。",
+    "nothing": "这里没有书。",
+    "send_other": "发送 {{n}} 本书",
+    "sending": "正在发送 {{done}}/{{total}}：{{title}}",
+    "stop": "停止",
+    "sent_other": "已发送 {{n}} 本书（{{size}}）。",
+    "sentNote": "发送的副本带有您书库中的书名、作者、系列和封面。拔下电子书阅读器之前，请先在电脑上将它弹出。",
+    "replaceNote": "电子书阅读器上已有的书会被替换，不会重复发送。您的书库不会被改动。",
+    "noFormatList_other": "{{n}} 本书没有这台电子书阅读器能打开的格式：",
+    "failed_other": "{{n}} 本书未能发送：",
+    "cancelled": "已停止。已发送的书会留在电子书阅读器上。"
   }
 }

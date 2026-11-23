@@ -8,7 +8,8 @@
     "missing": "Fehlende Bücher",
     "duplicates": "Dubletten",
     "soon": "Demnächst",
-    "settings": "Einstellungen"
+    "settings": "Einstellungen",
+    "reader": "E-Reader"
   },
   "search": {
     "label": "Suchen",
@@ -106,7 +107,12 @@
     "libraryUnreachable": "Der Bibliotheksordner ist nicht erreichbar: {{detail}}",
     "bookNotInLibrary": "Dieses Buch ist nicht in Ihrer Bibliothek: {{detail}}",
     "coverUnavailable": "Das Cover konnte nicht heruntergeladen werden: {{detail}}",
-    "nothingToUndo": "Für dieses Buch gibt es nichts rückgängig zu machen."
+    "nothingToUndo": "Für dieses Buch gibt es nichts rückgängig zu machen.",
+    "readerGone": "Der E-Reader ist nicht mehr da: {{detail}}",
+    "readerFull": "Der E-Reader ist voll. ({{detail}})",
+    "readerWrite": "Eine Datei konnte nicht auf den E-Reader geschrieben werden: {{detail}}",
+    "noReaderFormat": "Kein Format, das dieser E-Reader öffnet: {{detail}}",
+    "cancelled": "Angehalten."
   },
   "missing": {
     "title": "Fehlende Bücher",
@@ -413,5 +419,40 @@
     "close": "Schließen",
     "dropHere": "Legen Sie Ihre Bücher hier ab, um sie zu Ihrer Bibliothek hinzuzufügen",
     "emptyLibrary": "Ihre Bibliothek ist leer. Fügen Sie Bücher mit der Schaltfläche oben hinzu, oder ziehen Sie Dateien oder Ordner auf dieses Fenster."
+  },
+  "reader": {
+    "title": "E-Reader",
+    "needLibrary": "Um Bücher an einen E-Reader zu senden, legen Sie zuerst Ihre Librarian-Bibliothek an.",
+    "none": "Kein E-Reader gefunden.",
+    "howTo": "Schließen Sie Ihren Kobo mit seinem USB-Kabel an und tippen Sie dann auf seinem Bildschirm auf „Verbinden“. Wenige Sekunden später erscheint er hier.",
+    "onlyKobo": "Im Moment werden nur E-Reader von Kobo erkannt.",
+    "searchAgain": "Erneut suchen",
+    "free": "{{free}} frei von {{total}}",
+    "onReaderCount_one": "{{n}} Buch aus Ihrer Bibliothek ist darauf.",
+    "onReaderCount_other": "{{n}} Bücher aus Ihrer Bibliothek sind darauf.",
+    "pick": "Bücher zum Senden",
+    "search": "Titel, Autor, Reihe…",
+    "filterMissing": "Nicht auf dem E-Reader",
+    "filterAll": "Alle",
+    "onReader": "Auf dem E-Reader",
+    "noFormat": "Kein Format, das dieser E-Reader öffnet ({{formats}})",
+    "selectShown": "Angezeigte Bücher auswählen",
+    "clear": "Auswahl aufheben",
+    "more_one": "{{n}} weiteres Buch: Grenzen Sie die Suche ein, um es zu sehen.",
+    "more_other": "{{n}} weitere Bücher: Grenzen Sie die Suche ein, um sie zu sehen.",
+    "nothing": "Hier ist kein Buch.",
+    "send_one": "{{n}} Buch senden",
+    "send_other": "{{n}} Bücher senden",
+    "sending": "Buch {{done}} von {{total}} wird gesendet: {{title}}",
+    "stop": "Anhalten",
+    "sent_one": "{{n}} Buch gesendet ({{size}}).",
+    "sent_other": "{{n}} Bücher gesendet ({{size}}).",
+    "sentNote": "Die gesendeten Kopien tragen Titel, Autoren, Reihe und Cover aus Ihrer Bibliothek. Werfen Sie den E-Reader an Ihrem Computer aus, bevor Sie ihn abziehen.",
+    "replaceNote": "Ein Buch, das schon auf dem E-Reader ist, wird ersetzt und nicht doppelt gesendet. Ihre Bibliothek wird nicht verändert.",
+    "noFormatList_one": "{{n}} Buch hat kein Format, das dieser E-Reader öffnet:",
+    "noFormatList_other": "{{n}} Bücher haben kein Format, das dieser E-Reader öffnet:",
+    "failed_one": "{{n}} Buch konnte nicht gesendet werden:",
+    "failed_other": "{{n}} Bücher konnten nicht gesendet werden:",
+    "cancelled": "Angehalten. Bereits gesendete Bücher bleiben auf dem E-Reader."
   }
 }

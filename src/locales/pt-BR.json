@@ -8,7 +8,8 @@
     "missing": "Livros que faltam",
     "duplicates": "Duplicatas",
     "soon": "Em breve",
-    "settings": "Configurações"
+    "settings": "Configurações",
+    "reader": "E-reader"
   },
   "search": {
     "label": "Buscar",
@@ -114,7 +115,12 @@
     "libraryUnreachable": "A pasta da biblioteca não está acessível: {{detail}}",
     "bookNotInLibrary": "Este livro não está na sua biblioteca: {{detail}}",
     "coverUnavailable": "Não foi possível baixar a capa: {{detail}}",
-    "nothingToUndo": "Não há nada a desfazer para este livro."
+    "nothingToUndo": "Não há nada a desfazer para este livro.",
+    "readerGone": "O e-reader não está mais conectado: {{detail}}",
+    "readerFull": "O e-reader está cheio. ({{detail}})",
+    "readerWrite": "Um arquivo não pôde ser gravado no e-reader: {{detail}}",
+    "noReaderFormat": "Nenhum formato que este e-reader abre: {{detail}}",
+    "cancelled": "Parado."
   },
   "missing": {
     "title": "Livros que faltam",
@@ -441,5 +447,46 @@
     "close": "Fechar",
     "dropHere": "Solte seus livros aqui para adicioná-los à sua biblioteca",
     "emptyLibrary": "Sua biblioteca está vazia. Adicione livros com o botão acima ou solte arquivos ou pastas nesta janela."
+  },
+  "reader": {
+    "title": "E-reader",
+    "needLibrary": "Para enviar livros a um e-reader, crie primeiro sua biblioteca do Librarian.",
+    "none": "Nenhum e-reader encontrado.",
+    "howTo": "Conecte seu Kobo com o cabo USB dele e depois toque em “Conectar” na tela dele. Ele aparece aqui alguns segundos depois.",
+    "onlyKobo": "Por enquanto, só os e-readers Kobo são reconhecidos.",
+    "searchAgain": "Buscar de novo",
+    "free": "{{free}} livres de {{total}}",
+    "onReaderCount_one": "{{n}} livro da sua biblioteca está nele.",
+    "onReaderCount_many": "{{n}} livros da sua biblioteca estão nele.",
+    "onReaderCount_other": "{{n}} livros da sua biblioteca estão nele.",
+    "pick": "Livros para enviar",
+    "search": "Título, autor, série…",
+    "filterMissing": "Não estão no e-reader",
+    "filterAll": "Todos",
+    "onReader": "No e-reader",
+    "noFormat": "Nenhum formato que este e-reader abre ({{formats}})",
+    "selectShown": "Marcar os livros exibidos",
+    "clear": "Desmarcar tudo",
+    "more_one": "Mais {{n}} livro: refine a busca para vê-lo.",
+    "more_many": "Mais {{n}} livros: refine a busca para vê-los.",
+    "more_other": "Mais {{n}} livros: refine a busca para vê-los.",
+    "nothing": "Nenhum livro aqui.",
+    "send_one": "Enviar {{n}} livro",
+    "send_many": "Enviar {{n}} livros",
+    "send_other": "Enviar {{n}} livros",
+    "sending": "Enviando {{done}} de {{total}}: {{title}}",
+    "stop": "Parar",
+    "sent_one": "{{n}} livro enviado ({{size}}).",
+    "sent_many": "{{n}} livros enviados ({{size}}).",
+    "sent_other": "{{n}} livros enviados ({{size}}).",
+    "sentNote": "As cópias enviadas levam o título, os autores, a série e a capa da sua biblioteca. Antes de desconectar o e-reader, ejete-o no seu computador.",
+    "replaceNote": "Um livro que já está no e-reader é substituído, não enviado duas vezes. Sua biblioteca não é alterada.",
+    "noFormatList_one": "{{n}} livro não tem nenhum formato que este e-reader abre:",
+    "noFormatList_many": "{{n}} livros não têm nenhum formato que este e-reader abre:",
+    "noFormatList_other": "{{n}} livros não têm nenhum formato que este e-reader abre:",
+    "failed_one": "{{n}} livro não pôde ser enviado:",
+    "failed_many": "{{n}} livros não puderam ser enviados:",
+    "failed_other": "{{n}} livros não puderam ser enviados:",
+    "cancelled": "Parado. Os livros já enviados continuam no e-reader."
   }
 }

@@ -8,7 +8,8 @@
     "missing": "Ontbrekende boeken",
     "duplicates": "Dubbele exemplaren",
     "soon": "Binnenkort",
-    "settings": "Instellingen"
+    "settings": "Instellingen",
+    "reader": "E-reader"
   },
   "search": {
     "label": "Zoeken",
@@ -106,7 +107,12 @@
     "libraryUnreachable": "De bibliotheekmap is niet bereikbaar: {{detail}}",
     "bookNotInLibrary": "Dit boek staat niet in je bibliotheek: {{detail}}",
     "coverUnavailable": "De omslag kon niet worden gedownload: {{detail}}",
-    "nothingToUndo": "Er valt voor dit boek niets ongedaan te maken."
+    "nothingToUndo": "Er valt voor dit boek niets ongedaan te maken.",
+    "readerGone": "De e-reader is er niet meer: {{detail}}",
+    "readerFull": "De e-reader is vol. ({{detail}})",
+    "readerWrite": "Een bestand kon niet naar de e-reader worden geschreven: {{detail}}",
+    "noReaderFormat": "Geen formaat dat deze e-reader kan openen: {{detail}}",
+    "cancelled": "Gestopt."
   },
   "missing": {
     "title": "Ontbrekende boeken",
@@ -413,5 +419,40 @@
     "close": "Sluiten",
     "dropHere": "Laat je boeken hier los om ze aan je bibliotheek toe te voegen",
     "emptyLibrary": "Je bibliotheek is leeg. Voeg boeken toe met de knop hierboven, of sleep bestanden of mappen naar dit venster."
+  },
+  "reader": {
+    "title": "E-reader",
+    "needLibrary": "Maak eerst je Librarian-bibliotheek aan om boeken naar een e-reader te versturen.",
+    "none": "Geen e-reader gevonden.",
+    "howTo": "Sluit je Kobo aan met zijn USB-kabel en tik daarna op zijn scherm op ‘Verbinden’. Een paar seconden later verschijnt hij hier.",
+    "onlyKobo": "Voorlopig worden alleen e-readers van Kobo herkend.",
+    "searchAgain": "Opnieuw zoeken",
+    "free": "{{free}} vrij van {{total}}",
+    "onReaderCount_one": "{{n}} boek uit je bibliotheek staat erop.",
+    "onReaderCount_other": "{{n}} boeken uit je bibliotheek staan erop.",
+    "pick": "Te versturen boeken",
+    "search": "Titel, auteur, reeks…",
+    "filterMissing": "Niet op de e-reader",
+    "filterAll": "Alle",
+    "onReader": "Op de e-reader",
+    "noFormat": "Geen formaat dat deze e-reader kan openen ({{formats}})",
+    "selectShown": "Getoonde boeken aanvinken",
+    "clear": "Alles uitvinken",
+    "more_one": "Nog {{n}} boek: verfijn de zoekopdracht om het te zien.",
+    "more_other": "Nog {{n}} boeken: verfijn de zoekopdracht om ze te zien.",
+    "nothing": "Hier staat geen boek.",
+    "send_one": "{{n}} boek versturen",
+    "send_other": "{{n}} boeken versturen",
+    "sending": "Boek {{done}} van {{total}} versturen: {{title}}",
+    "stop": "Stoppen",
+    "sent_one": "{{n}} boek verstuurd ({{size}}).",
+    "sent_other": "{{n}} boeken verstuurd ({{size}}).",
+    "sentNote": "De verstuurde kopieën hebben de titel, auteurs, reeks en omslag uit je bibliotheek. Werp de e-reader uit op je computer voordat je hem loskoppelt.",
+    "replaceNote": "Een boek dat al op de e-reader staat, wordt vervangen en niet nog eens verstuurd. Je bibliotheek wordt niet gewijzigd.",
+    "noFormatList_one": "{{n}} boek heeft geen formaat dat deze e-reader kan openen:",
+    "noFormatList_other": "{{n}} boeken hebben geen formaat dat deze e-reader kan openen:",
+    "failed_one": "{{n}} boek kon niet worden verstuurd:",
+    "failed_other": "{{n}} boeken konden niet worden verstuurd:",
+    "cancelled": "Gestopt. Boeken die al verstuurd zijn, blijven op de e-reader staan."
   }
 }

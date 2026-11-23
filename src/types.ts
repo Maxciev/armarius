@@ -168,6 +168,32 @@ export interface AddReport {
 /** File extensions Librarian takes as books (the same list as `bookfile.rs`). */
 export const BOOK_EXTENSIONS = ["epub", "pdf", "mobi", "azw", "azw3", "fb2", "cbz", "cbr", "djvu", "lit", "txt", "rtf", "docx", "odt", "kfx"];
 
+/** An e-reader plugged in by USB. */
+export interface ReaderDevice {
+  root: string;
+  name: string;
+  firmware: string | null;
+  freeBytes: number | null;
+  totalBytes: number | null;
+  /** Books of the library that Librarian sent to it (index ids). */
+  onDevice: number[];
+}
+
+export interface SendProblem {
+  book: number;
+  title: string;
+  code: string;
+  detail: string;
+}
+
+export interface SendReport {
+  sent: number[];
+  bytes: number;
+  noFormat: SendProblem[];
+  failed: SendProblem[];
+  cancelled: boolean;
+}
+
 export interface ScanReport {
   books: number;
   added: number;

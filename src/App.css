@@ -1388,3 +1388,55 @@ h2 {
   justify-content: space-between;
   gap: 1rem;
 }
+
+/* ---- E-reader ---- */
+.reader-pick {
+  display: grid;
+  gap: 0.8rem;
+}
+.reader-search {
+  max-width: 28rem;
+}
+.reader-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+  max-height: 55vh;
+  overflow: auto;
+}
+.reader-row {
+  display: grid;
+  grid-template-columns: auto 34px 1fr auto;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.35rem 0.5rem;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.reader-row:hover {
+  background: var(--bg);
+}
+.reader-row img,
+.reader-row .queue-noimg {
+  width: 34px;
+  height: 50px;
+  object-fit: cover;
+  border-radius: 3px;
+}
+.reader-row-off {
+  cursor: default;
+  opacity: 0.6;
+}
+.reader-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+}
+.reader-actions > div {
+  display: flex;
+  gap: 0.6rem;
+}

@@ -8,7 +8,8 @@
     "missing": "Eksik kitaplar",
     "duplicates": "Kopyalar",
     "soon": "Yakında",
-    "settings": "Ayarlar"
+    "settings": "Ayarlar",
+    "reader": "E-kitap okuyucu"
   },
   "search": {
     "label": "Ara",
@@ -106,7 +107,12 @@
     "libraryUnreachable": "Kitaplık klasörüne ulaşılamıyor: {{detail}}",
     "bookNotInLibrary": "Bu kitap kitaplığınızda yok: {{detail}}",
     "coverUnavailable": "Kapak indirilemedi: {{detail}}",
-    "nothingToUndo": "Bu kitap için geri alınacak bir şey yok."
+    "nothingToUndo": "Bu kitap için geri alınacak bir şey yok.",
+    "readerGone": "E-kitap okuyucu artık bağlı değil: {{detail}}",
+    "readerFull": "E-kitap okuyucu dolu. ({{detail}})",
+    "readerWrite": "E-kitap okuyucuya bir dosya yazılamadı: {{detail}}",
+    "noReaderFormat": "Bu e-kitap okuyucunun açabildiği bir biçim yok: {{detail}}",
+    "cancelled": "Durduruldu."
   },
   "missing": {
     "title": "Eksik kitaplar",
@@ -413,5 +419,40 @@
     "close": "Kapat",
     "dropHere": "Kitaplarınızı kitaplığınıza eklemek için buraya bırakın",
     "emptyLibrary": "Kitaplığınız boş. Yukarıdaki düğmeyle kitap ekleyin veya dosyaları ya da klasörleri bu pencereye bırakın."
+  },
+  "reader": {
+    "title": "E-kitap okuyucu",
+    "needLibrary": "Bir e-kitap okuyucuya kitap göndermek için önce Librarian kitaplığınızı oluşturun.",
+    "none": "E-kitap okuyucu bulunamadı.",
+    "howTo": "Kobo'nuzu kendi USB kablosuyla takın, ardından ekranındaki “Bağlan” düğmesine dokunun. Birkaç saniye sonra burada görünür.",
+    "onlyKobo": "Şimdilik yalnızca Kobo e-kitap okuyucular tanınıyor.",
+    "searchAgain": "Yeniden ara",
+    "free": "{{free}} boş (toplam {{total}})",
+    "onReaderCount_one": "Kitaplığınızdaki {{n}} kitap bu e-kitap okuyucuda.",
+    "onReaderCount_other": "Kitaplığınızdaki {{n}} kitap bu e-kitap okuyucuda.",
+    "pick": "Gönderilecek kitaplar",
+    "search": "Başlık, yazar, seri…",
+    "filterMissing": "E-kitap okuyucuda olmayanlar",
+    "filterAll": "Tümü",
+    "onReader": "E-kitap okuyucuda",
+    "noFormat": "Bu e-kitap okuyucunun açabildiği bir biçim yok ({{formats}})",
+    "selectShown": "Gösterilen kitapları işaretle",
+    "clear": "Tüm işaretleri kaldır",
+    "more_one": "{{n}} kitap daha var: Görmek için aramayı daraltın.",
+    "more_other": "{{n}} kitap daha var: Görmek için aramayı daraltın.",
+    "nothing": "Burada kitap yok.",
+    "send_one": "{{n}} kitap gönder",
+    "send_other": "{{n}} kitap gönder",
+    "sending": "Gönderiliyor ({{done}} / {{total}}): {{title}}",
+    "stop": "Durdur",
+    "sent_one": "{{n}} kitap gönderildi ({{size}}).",
+    "sent_other": "{{n}} kitap gönderildi ({{size}}).",
+    "sentNote": "Gönderilen kopyalar, kitaplığınızdaki başlığı, yazarları, seriyi ve kapağı taşır. Kabloyu çıkarmadan önce e-kitap okuyucuyu bilgisayarınızdan güvenli şekilde kaldırın.",
+    "replaceNote": "E-kitap okuyucuda zaten bulunan bir kitap ikinci kez gönderilmez, yenisiyle değiştirilir. Kitaplığınız değiştirilmez.",
+    "noFormatList_one": "{{n}} kitabın, bu e-kitap okuyucunun açabildiği bir biçimi yok:",
+    "noFormatList_other": "{{n}} kitabın, bu e-kitap okuyucunun açabildiği bir biçimi yok:",
+    "failed_one": "{{n}} kitap gönderilemedi:",
+    "failed_other": "{{n}} kitap gönderilemedi:",
+    "cancelled": "Durduruldu. Daha önce gönderilen kitaplar e-kitap okuyucuda kalır."
   }
 }

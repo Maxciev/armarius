@@ -28,6 +28,7 @@ export function installDevMock() {
   };
   // Librarian's own library: "created" in memory, to try the screens (?folder in the address starts with it created)
   let libraryFolder: string | null = new URLSearchParams(location.search).has("folder") ? "D:/Books/Librarian" : null;
+  let readerBooks: number[] = [];
   const libraryView = async () => {
     const books = await readJson("/dev/library.json");
     if (!books) return null;
@@ -72,6 +73,18 @@ export function installDevMock() {
           };
         }
         case "cancel_library_create":
+          return null;
+        case "devices":
+          return new URLSearchParams(location.search).has("noreader")
+            ? []
+            : [{ root: "E:\\", name: "Kobo Libra 2", firmware: "4.38.21908", freeBytes: 24.6e9, totalBytes: 28.6e9, onDevice: readerBooks }];
+        case "device_send": {
+          await new Promise((done) => setTimeout(done, 900));
+          const books = (args?.books as number[]) ?? [];
+          readerBooks = [...new Set([...readerBooks, ...books])];
+          return { sent: books, bytes: books.length * 1.4e6, noFormat: [], failed: [], cancelled: false };
+        }
+        case "cancel_device_send":
           return null;
         case "library_open":
           libraryFolder = String(args?.target);

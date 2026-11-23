@@ -8,7 +8,8 @@
     "missing": "未所持の本",
     "duplicates": "重複",
     "soon": "近日公開",
-    "settings": "設定"
+    "settings": "設定",
+    "reader": "電子書籍リーダー"
   },
   "search": {
     "label": "検索",
@@ -98,7 +99,12 @@
     "libraryUnreachable": "ライブラリのフォルダーにアクセスできません：{{detail}}",
     "bookNotInLibrary": "この本はライブラリにありません：{{detail}}",
     "coverUnavailable": "表紙をダウンロードできませんでした：{{detail}}",
-    "nothingToUndo": "この本には元に戻せる変更がありません。"
+    "nothingToUndo": "この本には元に戻せる変更がありません。",
+    "readerGone": "電子書籍リーダーが接続されていません：{{detail}}",
+    "readerFull": "電子書籍リーダーがいっぱいです。（{{detail}}）",
+    "readerWrite": "電子書籍リーダーにファイルを書き込めませんでした：{{detail}}",
+    "noReaderFormat": "この電子書籍リーダーで開ける形式がありません：{{detail}}",
+    "cancelled": "停止しました。"
   },
   "missing": {
     "title": "未所持の本",
@@ -385,5 +391,34 @@
     "close": "閉じる",
     "dropHere": "ここに本をドロップすると、ライブラリに追加されます",
     "emptyLibrary": "ライブラリは空です。上のボタンで本を追加するか、ファイルやフォルダーをこのウィンドウにドロップしてください。"
+  },
+  "reader": {
+    "title": "電子書籍リーダー",
+    "needLibrary": "電子書籍リーダーに本を送るには、まず Librarian ライブラリを作成してください。",
+    "none": "電子書籍リーダーが見つかりません。",
+    "howTo": "Kobo を付属の USB ケーブルでつなぎ、Kobo の画面で「接続」をタップしてください。数秒後にここに表示されます。",
+    "onlyKobo": "今のところ、認識できるのは Kobo の電子書籍リーダーだけです。",
+    "searchAgain": "もう一度探す",
+    "free": "空き {{free}} / {{total}}",
+    "onReaderCount_other": "ライブラリの本のうち {{n}} 冊が入っています。",
+    "pick": "送る本",
+    "search": "タイトル、著者、シリーズ…",
+    "filterMissing": "電子書籍リーダーにない本",
+    "filterAll": "すべて",
+    "onReader": "電子書籍リーダーにあり",
+    "noFormat": "この電子書籍リーダーで開ける形式がありません（{{formats}}）",
+    "selectShown": "表示中の本にチェックを入れる",
+    "clear": "すべてのチェックを外す",
+    "more_other": "ほかに {{n}} 冊あります。検索を絞り込むと表示されます。",
+    "nothing": "ここには本がありません。",
+    "send_other": "{{n}} 冊を送る",
+    "sending": "送信中（{{done}} / {{total}}）：{{title}}",
+    "stop": "停止",
+    "sent_other": "{{n}} 冊を送りました（{{size}}）。",
+    "sentNote": "送ったコピーには、ライブラリのタイトル、著者、シリーズ、表紙が入っています。ケーブルを抜く前に、コンピューター側で電子書籍リーダーを取り出してください。",
+    "replaceNote": "すでに電子書籍リーダーにある本は置き換えられ、二重には送られません。ライブラリは変更されません。",
+    "noFormatList_other": "{{n}} 冊には、この電子書籍リーダーで開ける形式がありません：",
+    "failed_other": "{{n}} 冊を送れませんでした：",
+    "cancelled": "停止しました。送信済みの本は電子書籍リーダーに残ります。"
   }
 }

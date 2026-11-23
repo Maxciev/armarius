@@ -358,6 +358,24 @@ pub fn by_calibre_id(data: &Path, calibre_id: i64) -> AppResult<Option<Location>
     }
 }
 
+/// Where the book with this index id is.
+pub fn by_id(data: &Path, id: i64) -> AppResult<Option<Location>> {
+    let conn = open(data)?;
+    match conn.query_row("SELECT id, folder FROM books WHERE id = ?1", [id], |r| Ok(Location { id: r.get(0)?, folder: r.get(1)? })) {
+        Ok(location) => Ok(Some(location)),
+        Err(rusqlite::Error::QueryReturnedNoRows) => Ok(None),
+        Err(e) => Err(e.into()),
+    }
+}
+
+/// Book identity (the card's id) → index id.
+pub fn ids_by_uuid(data: &Path) -> AppResult<HashMap<String, i64>> {
+    let conn = open(data)?;
+    let mut stmt = conn.prepare("SELECT uuid, id FROM books")?;
+    let rows = stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?)))?;
+    Ok(rows.collect::<Result<_, _>>()?)
+}
+
 /// Updates one book's row after its card (or folder, or cover) was changed here.
 pub fn refresh(library: &Path, data: &Path, id: i64, folder: &str) -> AppResult<Book> {
     let dir = library.join(folder);

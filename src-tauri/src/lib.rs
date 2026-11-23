@@ -1,5 +1,6 @@
 pub mod bookfile;
 pub mod calibre;
+pub mod device;
 pub mod error;
 pub mod folder;
 pub mod library;
@@ -162,6 +163,74 @@ async fn library_add(app: AppHandle, paths: Vec<String>) -> AppResult<folder::ad
     })
     .await
     .map_err(join_error)?
+}
+
+// ---------------------------------------------------------------- E-readers
+
+#[derive(Default)]
+struct SendState {
+    running: Arc<AtomicBool>,
+    cancel: Arc<AtomicBool>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct DeviceView {
+    #[serde(flatten)]
+    device: device::Device,
+    /// Books of the library that Librarian sent to this reader (index ids).
+    on_device: Vec<i64>,
+}
+
+/// The e-readers plugged in now, with the books of the library each one holds.
+#[tauri::command]
+async fn devices(app: AppHandle) -> AppResult<Vec<DeviceView>> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let found = device::detect();
+        let ids = if found.is_empty() { Default::default() } else { folder::index::ids_by_uuid(&data).unwrap_or_default() };
+        Ok(found
+            .into_iter()
+            .map(|d| {
+                let sent = device::on_device(Path::new(&d.root));
+                let mut on_device: Vec<i64> = sent.books.keys().filter_map(|uuid| ids.get(uuid).copied()).collect();
+                on_device.sort_unstable();
+                DeviceView { device: d, on_device }
+            })
+            .collect())
+    })
+    .await
+    .map_err(join_error)?
+}
+
+/// Sends books to a reader. Progress arrives as "device-send" events (done, total, title).
+#[tauri::command]
+async fn device_send(app: AppHandle, state: State<'_, SendState>, root: String, books: Vec<i64>) -> AppResult<device::SendReport> {
+    if state.running.swap(true, Ordering::SeqCst) {
+        return Err(AppError::new("alreadyRunning", ""));
+    }
+    state.cancel.store(false, Ordering::SeqCst);
+    let data = data_dir(&app)?;
+    let (running, cancel) = (state.running.clone(), state.cancel.clone());
+    let emitter = app.clone();
+    let result = tauri::async_runtime::spawn_blocking(move || {
+        // only a reader found by Librarian itself is written to, never a path given from outside
+        if !device::detect().iter().any(|d| d.root == root) {
+            return Err(AppError::new("readerGone", &root));
+        }
+        device::send(&library_folder(&data)?, &data, Path::new(&root), &books, now_secs(), &cancel, |done, total, title| {
+            let _ = emitter.emit("device-send", (done, total, title));
+        })
+    })
+    .await
+    .map_err(join_error);
+    running.store(false, Ordering::SeqCst);
+    result?
+}
+
+#[tauri::command]
+fn cancel_device_send(state: State<'_, SendState>) {
+    state.cancel.store(true, Ordering::SeqCst);
 }
 
 // ---------------------------------------------------------------- Settings
@@ -331,6 +400,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .manage(WatchState::default())
         .manage(CreateState::default())
+        .manage(SendState::default())
         .invoke_handler(tauri::generate_handler![
             get_library,
             import_calibre,
@@ -340,6 +410,9 @@ pub fn run() {
             rescan_library,
             library_open,
             library_add,
+            devices,
+            device_send,
+            cancel_device_send,
             get_settings,
             set_hardcover_token,
             set_watch_frequency,
