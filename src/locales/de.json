@@ -354,7 +354,11 @@
       "mainCover": "Cover des Artikels",
       "manual": "von Hand eingegeben",
       "coverFrom": "in „Zu ordnen“ ausgewählt",
-      "bookFile": "aus der Datei des Buches gelesen"
+      "bookFile": "aus der Datei des Buches gelesen",
+      "singleBookSeries": "einziges Buch von „{{series}}“: keine Reihe übernommen",
+      "sourceKeyRefused": "{{source}} hat Ihren Schlüssel abgelehnt: Prüfen Sie ihn in den Einstellungen. Die Ergebnisse fehlen.",
+      "sourceBusy": "{{source}} antwortet „zu viele Anfragen“: Die Ergebnisse fehlen. Versuchen Sie es später erneut.",
+      "sourceFailed": "{{source}} war nicht erreichbar: Die Ergebnisse fehlen."
     },
     "needLibrary": "Um bestätigte Entscheidungen zu schreiben, legen Sie zuerst Ihre Librarian-Bibliothek an.",
     "apply_one": "{{n}} bestätigtes Buch schreiben",
@@ -552,6 +556,7 @@
     "running": "Buch {{done}} von {{total}}: {{title}}",
     "back": "Zurück",
     "thisBook": "Dieses Buch ordnen…",
-    "thisSeries": "Diese Reihe ordnen…"
+    "thisSeries": "Diese Reihe ordnen…",
+    "theseBooks": "Diese Bücher ordnen…"
   }
 }

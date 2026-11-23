@@ -60,6 +60,10 @@ pub struct SortConfig {
     pub tags: Option<TagsConfig>,
     /// Series names as the sources spell them → name kept in the library.
     pub series_aliases: HashMap<String, String>,
+    /// Rules the reference scripts did not have (a one-book series is no series; the first
+    /// publication of a book known under another title is the work's). Off for batches the
+    /// scripts prepared, so that their decisions stay the scripts' own.
+    pub own_rules: bool,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]

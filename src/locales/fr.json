@@ -369,7 +369,11 @@
       "mainCover": "couverture de la fiche",
       "manual": "saisi à la main",
       "coverFrom": "choisie dans « À ranger »",
-      "bookFile": "lu dans le fichier du livre"
+      "bookFile": "lu dans le fichier du livre",
+      "singleBookSeries": "seul livre de « {{series}} » : pas de série retenue",
+      "sourceKeyRefused": "{{source}} a refusé votre clé : vérifiez-la dans les Réglages. Ses résultats manquent.",
+      "sourceBusy": "{{source}} répond « trop de demandes » : ses résultats manquent. Réessayez plus tard.",
+      "sourceFailed": "{{source}} n’a pas pu être joint : ses résultats manquent."
     },
     "needLibrary": "Pour écrire les choix validés, créez d’abord votre bibliothèque Librarian.",
     "apply_one": "Écrire {{n}} livre validé",
@@ -588,6 +592,7 @@
     "running": "Livre {{done}} sur {{total}} : {{title}}",
     "back": "Retour",
     "thisBook": "Ranger ce livre…",
-    "thisSeries": "Ranger cette série…"
+    "thisSeries": "Ranger cette série…",
+    "theseBooks": "Ranger ces livres…"
   }
 }

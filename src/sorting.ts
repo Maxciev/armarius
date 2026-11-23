@@ -113,6 +113,8 @@ export interface ReviewBatch {
   choices: Record<string, BookChoice>;
   /** True for a batch made in the app from books of the library. */
   libraryIds?: boolean;
+  /** What went wrong while the sources were asked: results are missing. */
+  warnings?: Message[];
 }
 
 export interface BatchSummary {

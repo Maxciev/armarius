@@ -43,6 +43,27 @@ fn main() {
         println!("copyright lines: {}", excerpt["copyright_snippets"].as_array().map_or(0, Vec::len));
         return;
     }
+    if args.len() == 4 && args[0] == "--book" {
+        // one book by title and author: what the sources answer and what would be proposed
+        let data = PathBuf::from(&args[1]);
+        let saved = settings::load(&data);
+        let net = Net::new(Arc::new(AtomicBool::new(false)), settings::hardcover_token(&saved), settings::google_books_key(&saved));
+        let current = serde_json::json!({ "id": 1, "title": args[2], "authors": [args[3]] });
+        let started = Instant::now();
+        let found = collect_book(&net, &Authors::default(), &current, None, &|source| println!("  asking {source} at {:.0} s", started.elapsed().as_secs_f64()));
+        println!("collected in {:.0} s", started.elapsed().as_secs_f64());
+        for entry in found["isfdb"].as_array().into_iter().flatten() {
+            println!("  ISFDB {} {} | {} | series {} #{} (books in it: {}) | {}", entry["id"], entry["title"], entry["language"], entry["series"], entry["series_number"], entry["series_count"], entry["date"]);
+        }
+        println!("  Apple: {} editions: {:?}", found["apple"].as_array().map_or(0, Vec::len), found["apple"].as_array().into_iter().flatten().map(|a| format!("{} / {}", a["title"].as_str().unwrap_or(""), a["artist"].as_str().unwrap_or(""))).collect::<Vec<_>>());
+        println!("  Wikipedia: {} {} {} | Google Books: {} | Hardcover: {}", found["wiki"]["page"], found["wiki"]["year"], found["wiki"]["month"], found["gbooks"].get("error").map(|e| e.to_string()).unwrap_or_else(|| format!("{} editions", found["gbooks"].as_array().map_or(0, Vec::len))), found["hardcover"].get("error").unwrap_or(&found["hardcover"]["id"]));
+        let evidence: Evidence = serde_json::from_value(found).expect("evidence");
+        let config = SortConfig { own_rules: true, ..Default::default() };
+        let d = arbitrate(&evidence, &Override::default(), &config);
+        println!("  proposal: {} | series {:?} #{:?} | first published {:?} | {} covers, recommended {:?}", d.proposed.title, d.proposed.series, d.proposed.series_index, d.proposed.pubdate, d.covers.len(), d.cover_recommended);
+        println!("  notes: {:?}", d.notes.iter().map(|n| n.code.as_str()).collect::<Vec<_>>());
+        return;
+    }
     if args.len() < 4 {
         eprintln!("usage: collect_check <batch folder> <data folder> <calibre library> <book ids…>");
         std::process::exit(2);
@@ -67,7 +88,7 @@ fn main() {
             library.join(current["path"].as_str().unwrap_or("")).join(format!("{}.epub", f["name"].as_str().unwrap_or("")))
         });
         let started = Instant::now();
-        let found = collect_book(&net, &authors, &current, file.as_deref().filter(|p: &&Path| p.is_file()));
+        let found = collect_book(&net, &authors, &current, file.as_deref().filter(|p: &&Path| p.is_file()), &|_| {});
         println!("\n[{id}] {} — {:.0} s", current["title"].as_str().unwrap_or(""), started.elapsed().as_secs_f64());
         println!("  {}", overlap("ISFDB records", &ids(&golden["isfdb"], "id"), &ids(&found["isfdb"], "id")));
         println!("  {}", overlap("Apple editions", &ids(&golden["apple"], "trackId"), &ids(&found["apple"], "trackId")));

@@ -369,7 +369,11 @@
       "mainCover": "capa do artigo",
       "manual": "inserido manualmente",
       "coverFrom": "escolhida em “Para organizar”",
-      "bookFile": "lido no arquivo do livro"
+      "bookFile": "lido no arquivo do livro",
+      "singleBookSeries": "único livro de “{{series}}”: nenhuma série mantida",
+      "sourceKeyRefused": "{{source}} recusou sua chave: confira-a nos ajustes. Faltam os resultados dessa fonte.",
+      "sourceBusy": "{{source}} responde “solicitações demais”: faltam os resultados dessa fonte. Tente de novo mais tarde.",
+      "sourceFailed": "Não foi possível acessar {{source}}: faltam os resultados dessa fonte."
     },
     "needLibrary": "Para gravar as escolhas validadas, crie primeiro sua biblioteca do Librarian.",
     "apply_one": "Gravar {{n}} livro validado",
@@ -588,6 +592,7 @@
     "running": "Livro {{done}} de {{total}}: {{title}}",
     "back": "Voltar",
     "thisBook": "Organizar este livro…",
-    "thisSeries": "Organizar esta série…"
+    "thisSeries": "Organizar esta série…",
+    "theseBooks": "Organizar estes livros…"
   }
 }

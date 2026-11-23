@@ -6,7 +6,7 @@ import { open } from "@tauri-apps/plugin-dialog";
 import type { LibraryView } from "../types";
 import { errorMessage, thumbUrl } from "../library";
 import { fmtDateTime } from "../releases";
-import { changeSummary, choiceOf, type BatchOutcome, type BatchSummary, type BookChoice, type ReviewBatch } from "../sorting";
+import { changeSummary, choiceOf, renderMessage, type BatchOutcome, type BatchSummary, type BookChoice, type ReviewBatch } from "../sorting";
 import { SortBook } from "./SortBook";
 import { SortCollect } from "./SortCollect";
 
@@ -305,6 +305,15 @@ function BatchView({ lib, batch, onChange, onBack, onLibraryChanged, onOpenSetti
           </button>
         </div>
       )}
+      {batch.warnings?.length ? (
+        <div className="banner banner-error" role="alert">
+          <ul className="sort-warnings">
+            {batch.warnings.map((warning, i) => (
+              <li key={i}>{renderMessage(t, warning)}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
       {outcome && outcome.applied.length ? (
         <p className="banner banner-ok" role="status">
           {t("sort.applied", { count: outcome.applied.length, n: nf.format(outcome.applied.length) })}

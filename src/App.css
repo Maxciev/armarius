@@ -1686,3 +1686,11 @@ h2 {
   text-align: end;
   font-variant-numeric: tabular-nums;
 }
+.sort-warnings {
+  margin: 0;
+  padding-inline-start: 1.2rem;
+}
+.book-authors .link,
+.book-facts .link {
+  font: inherit;
+}

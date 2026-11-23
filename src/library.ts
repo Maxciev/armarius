@@ -121,6 +121,29 @@ export function sortBooks(books: Book[], key: SortKey): Book[] {
   }
 }
 
+/** What a shelf gathers: the books of one author, or of one cycle. */
+export type ShelfBy = "author" | "cycle";
+
+/** The books of an author or a cycle, in reading order: series together, then by number and date. */
+export function shelfBooks(books: Book[], by: ShelfBy, name: string): Book[] {
+  const c = collator();
+  if (by === "cycle") {
+    const place = (b: Book) => b.customSeries.find((x) => x.value === name)?.index ?? Number.MAX_VALUE;
+    return books.filter((b) => b.customSeries.some((x) => x.value === name)).sort((a, b) => place(a) - place(b) || a.seriesIndex - b.seriesIndex || c.compare(a.sort, b.sort));
+  }
+  return books
+    .filter((b) => b.authors.includes(name))
+    .sort(
+      (a, b) =>
+        // the series first, each in its order; then the books on their own, oldest first
+        Number(!a.series) - Number(!b.series) ||
+        c.compare(a.series ?? "", b.series ?? "") ||
+        a.seriesIndex - b.seriesIndex ||
+        (a.pubdate ?? "9999").localeCompare(b.pubdate ?? "9999") ||
+        c.compare(a.sort, b.sort),
+    );
+}
+
 export function bookMatches(book: Book, words: string[]): boolean {
   if (words.length === 0) return true;
   const hay = normalize([book.title, ...book.authors, book.series ?? "", ...book.customSeries.map((c) => c.value)].join(" "));

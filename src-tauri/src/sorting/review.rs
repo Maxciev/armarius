@@ -45,6 +45,10 @@ pub struct ReviewBatch {
     /// they are calibre's (a batch prepared by the scripts).
     #[serde(default)]
     pub library_ids: bool,
+    /// What went wrong while the sources were asked (a key refused, a source that did not
+    /// answer): shown above the batch, because results are missing.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub warnings: Vec<super::Message>,
 }
 
 #[derive(Serialize, Clone, Debug)]
@@ -151,7 +155,7 @@ pub fn open_scripts_batch(data: &Path, folder: &Path, now: i64) -> AppResult<Rev
     };
     let mut choices: BTreeMap<i64, BookChoice> = read_json(&choices_file(data, &id)).unwrap_or_default();
     choices.retain(|book, _| batch.books.iter().any(|b| b.id == *book));
-    let review = ReviewBatch { id: id.clone(), name, source, opened_at: now, batch, choices, library_ids: false };
+    let review = ReviewBatch { id: id.clone(), name, source, opened_at: now, batch, choices, library_ids: false, warnings: Vec::new() };
     write_json(&batch_file(data, &id), &ReviewBatch { choices: BTreeMap::new(), ..review.clone() })?;
     Ok(review)
 }
@@ -173,24 +177,53 @@ pub fn cand_dir(data: &Path, id: &str) -> PathBuf {
     root(data).join(id).join("cand")
 }
 
+/// What the user should know about a book's collection: a key the service refused, a service
+/// that did not answer. "Nothing found" is not a failure and is not reported.
+fn source_warnings(found: &serde_json::Value) -> Vec<super::Message> {
+    let mut out = Vec::new();
+    for (key, name) in [("gbooks", "Google Books"), ("hardcover", "Hardcover"), ("ol", "Open Library"), ("wiki", "Wikipedia")] {
+        let Some(error) = found[key]["error"].as_str() else { continue };
+        let code = if ["HTTP 400", "HTTP 401", "HTTP 403"].iter().any(|refused| error.starts_with(refused)) && (key == "gbooks" || key == "hardcover") {
+            "sourceKeyRefused"
+        } else if error.starts_with("HTTP 429") {
+            "sourceBusy"
+        } else if error.starts_with("HTTP") || error.contains("timed out") || error.contains("timeout") {
+            "sourceFailed"
+        } else {
+            continue;
+        };
+        out.push(super::Message::new(code).with("source", name));
+    }
+    out
+}
+
 /// Makes the batch of what the sources answered for books of the library (`cand_dir`).
 /// Tags found in the sources are proposed in addition to the book's own, never in their place.
 pub fn create_collected(data: &Path, id: &str, name: &str, now: i64) -> AppResult<ReviewBatch> {
     let mut evidence: Vec<Evidence> = Vec::new();
+    let mut warnings: Vec<super::Message> = Vec::new();
     for entry in fs::read_dir(cand_dir(data, id))? {
         let path = entry?.path();
         if path.extension().is_some_and(|e| e == "json") {
-            let e: Evidence = serde_json::from_slice(&fs::read(&path)?).map_err(|e| AppError::new("badBatchFile", format!("{}: {e}", path.display())))?;
+            let bytes = fs::read(&path)?;
+            let e: Evidence = serde_json::from_slice(&bytes).map_err(|e| AppError::new("badBatchFile", format!("{}: {e}", path.display())))?;
             evidence.push(e);
+            if let Ok(raw) = serde_json::from_slice::<serde_json::Value>(&bytes) {
+                for warning in source_warnings(&raw) {
+                    if !warnings.contains(&warning) {
+                        warnings.push(warning);
+                    }
+                }
+            }
         }
     }
     if evidence.is_empty() {
         return Err(AppError::new("nothingCollected", name));
     }
     evidence.sort_by_key(|e| e.id);
-    let config = SortConfig { tags: Some(TagsConfig { replace: false, protected: Vec::new() }), ..Default::default() };
+    let config = SortConfig { tags: Some(TagsConfig { replace: false, protected: Vec::new() }), own_rules: true, ..Default::default() };
     let batch = arbitrate_batch(&evidence, &Default::default(), &config);
-    let review = ReviewBatch { id: id.to_string(), name: name.to_string(), source: String::new(), opened_at: now, batch, choices: BTreeMap::new(), library_ids: true };
+    let review = ReviewBatch { id: id.to_string(), name: name.to_string(), source: String::new(), opened_at: now, batch, choices: BTreeMap::new(), library_ids: true, warnings };
     write_json(&batch_file(data, id), &review)?;
     Ok(review)
 }

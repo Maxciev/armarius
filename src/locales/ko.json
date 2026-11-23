@@ -339,7 +339,11 @@
       "mainCover": "문서 표지",
       "manual": "직접 입력",
       "coverFrom": "“정리 대기”에서 선택",
-      "bookFile": "책 파일에서 읽음"
+      "bookFile": "책 파일에서 읽음",
+      "singleBookSeries": "“{{series}}”의 유일한 책이므로 시리즈를 지정하지 않습니다",
+      "sourceKeyRefused": "{{source}}에서 키를 거부했습니다. 설정에서 확인하세요. 이 출처의 결과가 없습니다.",
+      "sourceBusy": "{{source}}에서 “요청이 너무 많음”이라고 응답합니다. 이 출처의 결과가 없습니다. 나중에 다시 시도하세요.",
+      "sourceFailed": "{{source}}에 연결할 수 없습니다. 이 출처의 결과가 없습니다."
     },
     "needLibrary": "확인 완료한 선택을 기록하려면 먼저 Librarian 서재를 만드세요.",
     "apply_other": "확인 완료한 책 {{n}}권 기록",
@@ -516,6 +520,7 @@
     "running": "{{total}}권 중 {{done}}번째: {{title}}",
     "back": "뒤로",
     "thisBook": "이 책 정리하기…",
-    "thisSeries": "이 시리즈 정리하기…"
+    "thisSeries": "이 시리즈 정리하기…",
+    "theseBooks": "이 책들 정리하기…"
   }
 }

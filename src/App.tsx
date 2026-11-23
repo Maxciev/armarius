@@ -5,7 +5,7 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { useTranslation } from "react-i18next";
 import "./App.css";
 import type { AddReport, Book, CreateProgress, CreateReport, ImportProgress, ImportReport, LibraryView, ReleaseStore, ScanReport, Settings, WatchEvent } from "./types";
-import { SORT_KEYS, bookMatches, buildSeries, bumpThumbs, errorMessage, normalize, sortBooks, type SortKey } from "./library";
+import { SORT_KEYS, bookMatches, buildSeries, bumpThumbs, errorMessage, normalize, sortBooks, type SortKey, shelfBooks, type ShelfBy } from "./library";
 import { releasesBySeries } from "./releases";
 import { detectBookLanguage } from "./metadata/languages";
 import { BuyContext, type BuyContextValue, type SeriesBuyInfo } from "./buyContext";
@@ -28,7 +28,13 @@ import { applyTheme, effectiveTheme, storedTheme, type Theme } from "./theme";
 
 const STARTED = performance.now();
 
-type View = { kind: "library" } | { kind: "series" } | { kind: "serie"; name: string } | { kind: "missing" } | { kind: "sort" } | { kind: "reader" } | { kind: "settings" } | { kind: "book"; id: number; back: View };
+type View =
+  | { kind: "library" }
+  | { kind: "series" }
+  | { kind: "serie"; name: string; cycle?: string }
+  /** The books of one author, or of one cycle that belongs to no series. */
+  | { kind: "shelf"; by: ShelfBy; name: string }
+  | { kind: "missing" } | { kind: "sort" } | { kind: "reader" } | { kind: "settings" } | { kind: "book"; id: number; back: View };
 
 const SOON = ["authors", "duplicates"] as const;
 
@@ -344,6 +350,13 @@ function App() {
     [lib, words, sort, i18n.language],
   );
 
+  const shelf = useMemo(
+    () => (lib && view.kind === "shelf" ? shelfBooks(lib.books, view.by, view.name) : []),
+    // The language changes the sort order (collation), so it is a dependency too.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [lib, view, i18n.language],
+  );
+
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: 0 });
   }, [view, sort, lib]);
@@ -354,10 +367,22 @@ function App() {
 
   const onSearch = (value: string) => {
     setQuery(value);
-    if (view.kind === "serie" || view.kind === "book") setView({ kind: "library" });
+    if (view.kind === "serie" || view.kind === "book" || view.kind === "shelf") setView({ kind: "library" });
   };
 
   const current = view.kind === "serie" ? series.find((s) => s.name === view.name) : undefined;
+
+  /** Wall of covers or table: the same choice on every list of books. */
+  const viewChips = (
+    <div className="chips" role="radiogroup" aria-label={t("library.viewLabel")}>
+      <button type="button" role="radio" className="chip" aria-checked={!asTable} aria-pressed={!asTable} onClick={() => showAs(false)}>
+        {t("library.viewWall")}
+      </button>
+      <button type="button" role="radio" className="chip" aria-checked={asTable} aria-pressed={asTable} onClick={() => showAs(true)}>
+        {t("library.viewTable")}
+      </button>
+    </div>
+  );
 
   return (
     <BuyContext.Provider value={buyContext}>
@@ -385,7 +410,7 @@ function App() {
 
         <ul className="nav">
           <li>
-            <button type="button" className={view.kind === "library" || (view.kind === "book" && view.back.kind === "library") ? "nav-item active" : "nav-item"} onClick={() => setView({ kind: "library" })} disabled={!lib}>
+            <button type="button" className={view.kind === "library" || view.kind === "shelf" || (view.kind === "book" && (view.back.kind === "library" || view.back.kind === "shelf")) ? "nav-item active" : "nav-item"} onClick={() => setView({ kind: "library" })} disabled={!lib}>
               {t("nav.library")} <span className="count">{lib ? new Intl.NumberFormat(i18n.language).format(lib.books.length) : ""}</span>
             </button>
           </li>
@@ -557,6 +582,7 @@ function App() {
             releases={releasesMap.get(current.name)}
             watchRunning={watchRunning}
             onCheck={(name) => startWatch(true, [name])}
+            cycle={view.cycle}
             onBack={() => setView({ kind: "series" })}
             onOpenBook={openBook}
             onSort={lib.kind === "folder" ? () => startSort(current.books.map((b) => b.id), current.name) : undefined}
@@ -566,7 +592,12 @@ function App() {
             lib={lib}
             id={view.id}
             onBack={() => setView(view.back)}
-            onOpenSeries={(name) => setView({ kind: "serie", name })}
+            onOpenSeries={(name, cycle) => setView({ kind: "serie", name, cycle })}
+            onOpenShelf={(by, name) => {
+              // the shelf is not a search result: the search box is emptied
+              setQuery("");
+              setView({ kind: "shelf", by, name });
+            }}
             onOpenSettings={() => setView({ kind: "settings" })}
             onChanged={reloadLibrary}
             onSort={(book) => startSort([book.id], book.title)}
@@ -575,6 +606,39 @@ function App() {
               setView(view.back.kind === "serie" ? { kind: "library" } : view.back);
             }}
           />
+        ) : view.kind === "shelf" ? (
+          <>
+            <nav className="crumbs" aria-label={t("series.breadcrumb")}>
+              <button type="button" className="link" onClick={() => setView({ kind: "library" })}>
+                {t("library.title")}
+              </button>{" "}
+              {i18n.dir() === "rtl" ? "‹" : "›"} <bdi>{view.name}</bdi>
+            </nav>
+            <header className="page-head">
+              <div>
+                <h1 dir="auto">{view.name}</h1>
+                <p className="muted">
+                  {view.by === "cycle" ? `${t("sort.fields.cycle")} · ` : ""}
+                  {t("count.books", { count: shelf.length })}
+                </p>
+              </div>
+              <div className="head-actions">
+                {viewChips}
+                {lib.kind === "folder" && shelf.length ? (
+                  <button type="button" className="secondary" onClick={() => startSort(shelf.map((b) => b.id), view.name)}>
+                    {t("collect.theseBooks")}
+                  </button>
+                ) : null}
+              </div>
+            </header>
+            {shelf.length && asTable ? (
+              <BookTable books={shelf} scrollRef={scrollRef} onOpen={openBook} />
+            ) : shelf.length ? (
+              <CoverGrid lib={lib} books={shelf} scrollRef={scrollRef} onOpen={openBook} />
+            ) : (
+              <p className="muted">{t("library.noMatch")}</p>
+            )}
+          </>
         ) : view.kind === "missing" ? (
           <MissingPage
             store={releases}
@@ -602,14 +666,7 @@ function App() {
                 </p>
               </div>
               <div className="head-actions">
-                <div className="chips" role="radiogroup" aria-label={t("library.viewLabel")}>
-                  <button type="button" role="radio" className="chip" aria-checked={!asTable} aria-pressed={!asTable} onClick={() => showAs(false)}>
-                    {t("library.viewWall")}
-                  </button>
-                  <button type="button" role="radio" className="chip" aria-checked={asTable} aria-pressed={asTable} onClick={() => showAs(true)}>
-                    {t("library.viewTable")}
-                  </button>
-                </div>
+                {viewChips}
                 {asTable ? null : (
                   <div className="chips" role="group" aria-label={t("library.sortBy")}>
                     {SORT_KEYS.map((key) => (

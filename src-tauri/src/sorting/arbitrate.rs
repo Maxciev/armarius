@@ -249,7 +249,12 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
             }
             prop.authors = merged;
         }
-        if let Some(series) = isf.series.as_deref().filter(|s| !s.is_empty()) {
+        // a book alone in its "series" (a novel and its translations, say) has no series
+        let alone = config.own_rules && isf.series_count == Some(1);
+        if alone && let Some(series) = isf.series.as_deref().filter(|s| !s.is_empty()) {
+            notes.push(m("singleBookSeries").with("series", series));
+        }
+        if let Some(series) = isf.series.as_deref().filter(|s| !s.is_empty() && !alone) {
             let name = config.series_aliases.get(series).cloned().unwrap_or_else(|| series.to_string());
             let num = isf.series_number.as_deref().filter(|n| !n.is_empty());
             let differs = num.is_some_and(|n| parse_num(n) != Some(prop.series_index.unwrap_or(0.0)));
@@ -268,6 +273,14 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
             if let Some(parent) = isf_all.iter().find(|e| e.title.as_ref() == Some(variant_of)) {
                 date_src = parent.clone();
                 notes.push(m("originallyTitled").with("title", opt_str(&parent.title)));
+            } else if config.own_rules
+                && let Some(work) = c.title_variants.as_ref().and_then(|tv| tv.canonical.as_ref())
+                && work.title.as_ref() == Some(variant_of)
+                && work.date.as_ref().is_some_and(|d| !d.is_empty())
+            {
+                // the work's own record was not among those collected, but its date is known
+                date_src.date = work.date.clone();
+                notes.push(m("originallyTitled").with("title", variant_of.as_str()));
             }
         }
         let (d, month_known) = isfdb_date(date_src.date.as_deref());
@@ -824,6 +837,32 @@ mod tests {
 
     fn run(c: &Evidence) -> Decision {
         arbitrate(c, &Override::default(), &SortConfig::default())
+    }
+
+    #[test]
+    fn a_book_alone_in_its_series_has_none() {
+        let evidence = |count: u32| -> Evidence {
+            serde_json::from_value(json!({
+                "id": 1,
+                "current": {"id": 1, "title": "1984", "authors": ["George Orwell"]},
+                "isfdb": [{"title": "1984", "authors": ["George Orwell"], "date": "1950-07-00", "type": "NOVEL", "series": "Nineteen Eighty-Four", "series_number": "1", "series_count": count, "variant_of": "Nineteen Eighty-Four"}],
+                "title_variants": {"canonical": {"title": "Nineteen Eighty-Four", "date": "1949-06-08"}, "variants": [{"title": "1984", "year": "1950"}]},
+            }))
+            .unwrap()
+        };
+        let own = SortConfig { own_rules: true, ..Default::default() };
+        let alone = arbitrate(&evidence(1), &Override::default(), &own);
+        assert_eq!(alone.proposed.series, None);
+        assert!(alone.notes.contains(&m("singleBookSeries").with("series", "Nineteen Eighty-Four")));
+        // the first publication is the work's, even though only the other title was collected
+        assert_eq!(alone.proposed.pubdate.as_deref().map(|d| &d[..7]), Some("1949-06"));
+        // a real series keeps its name and number
+        let several = arbitrate(&evidence(3), &Override::default(), &own);
+        assert_eq!((several.proposed.series.as_deref(), several.proposed.series_index), (Some("Nineteen Eighty-Four"), Some(1.0)));
+        // batches prepared by the scripts keep the scripts' decisions
+        let scripts = arbitrate(&evidence(1), &Override::default(), &SortConfig::default());
+        assert_eq!(scripts.proposed.series.as_deref(), Some("Nineteen Eighty-Four"));
+        assert_eq!(scripts.proposed.pubdate.as_deref().map(|d| &d[..7]), Some("1950-07"));
     }
 
     #[test]

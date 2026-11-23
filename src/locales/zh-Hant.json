@@ -339,7 +339,11 @@
       "mainCover": "條目封面",
       "manual": "手動輸入",
       "coverFrom": "在「待整理」中選擇",
-      "bookFile": "從書籍檔案中讀取"
+      "bookFile": "從書籍檔案中讀取",
+      "singleBookSeries": "「{{series}}」中唯一的一本書：不保留系列",
+      "sourceKeyRefused": "{{source}} 拒絕了您的金鑰：請在設定中檢查。缺少該來源的結果。",
+      "sourceBusy": "{{source}} 回覆「請求過多」：缺少該來源的結果。請稍後再試。",
+      "sourceFailed": "無法連線至 {{source}}：缺少該來源的結果。"
     },
     "needLibrary": "若要寫入已確認的選擇，請先建立您的 Librarian 書庫。",
     "apply_other": "寫入 {{n}} 本已確認的書",
@@ -516,6 +520,7 @@
     "running": "第 {{done}} 本，共 {{total}} 本：{{title}}",
     "back": "返回",
     "thisBook": "整理這本書…",
-    "thisSeries": "整理這個系列…"
+    "thisSeries": "整理這個系列…",
+    "theseBooks": "整理這些書…"
   }
 }

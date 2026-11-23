@@ -34,6 +34,8 @@ pub enum Service {
     GoogleBooks,
     Wikipedia,
     Hardcover,
+    AppleImages,
+    GoogleImages,
 }
 
 impl Service {
@@ -46,6 +48,8 @@ impl Service {
             Service::GoogleBooks => 1000,
             Service::Wikipedia => 1500, // beyond that Wikipedia answers "too many requests"
             Service::Hardcover => 1200, // announced limit: 60 requests a minute
+            // images come from the stores' file servers, not from their search services
+            Service::AppleImages | Service::GoogleImages => 150,
         })
     }
 }
@@ -392,6 +396,7 @@ pub fn isfdb_record(id: &str, html: &str) -> Value {
         "id": id, "title": field("Title"), "authors": authors, "date": field("Date"), "type": field("Type"),
         "series": field("Series"), "series_number": field("Series Number"), "language": field("Language"),
         "variant_of": field("Variant Title of"),
+        "series_id": re!(r#"Series:</b>\s*<a href="[^"]*/pe\.cgi\?(\d+)""#).captures(html).map(|m| m[1].to_string()),
     })
 }
 
@@ -439,6 +444,32 @@ fn isfdb_lookup(net: &Net, index: &IsfdbIndex, variants: &[String], pages: &mut 
         })());
     }
     records
+}
+
+/// How many books of a series are by one of these authors, from the series' page on ISFDB.
+/// Translations and other titles of the same book are not counted, nor are short pieces
+/// (stories, essays, excerpts), nor books by somebody else (a sequel by another writer).
+pub fn isfdb_series_size(html: &str, authors: &[String]) -> u32 {
+    let entry = re!(r#"(<b>[A-Za-z ]+:</b>\s*(?:<div[^>]*>)?)?<a class\s*=\s*"italic" href="[^"]*title\.cgi\?\d+""#);
+    let starts: Vec<(usize, bool)> = entry.captures_iter(html).map(|m| (m.get(0).expect("match").start(), m.get(1).is_none())).collect();
+    let mut count = 0;
+    for (n, (start, main)) in starts.iter().enumerate() {
+        if !main {
+            continue;
+        }
+        let end = starts.get(n + 1).map(|(next, _)| *next).unwrap_or(html.len());
+        let segment = &html[*start..end];
+        let before_by = segment.split("<b>by</b>").next().unwrap_or("");
+        // "[SF]" short fiction, "[ES]" essay, "[POEM]"… after the date: not a book
+        if re!(r"</b>\)\s*<b>\[").is_match(before_by) {
+            continue;
+        }
+        let people: Vec<String> = re!(r#"ea\.cgi\?[^"]*"[^>]*>([^<]+)</a>"#).captures_iter(segment).map(|m| m[1].to_string()).collect();
+        if people.iter().any(|p| authors.iter().any(|a| same_person(a, p))) {
+            count += 1;
+        }
+    }
+    count
 }
 
 /// One field of an ISFDB title page ("<b>Date:</b> 1987-11-12").
@@ -530,11 +561,27 @@ fn apple_title_ok(v: &str, name: &str, index: &IsfdbIndex) -> bool {
     ours.contains(&head) && !tail.is_some_and(|t| index.knows(&t))
 }
 
+/// An edition that is not the book itself: a translation, a comic adaptation, a study guide.
+fn apple_other_work(name: &str) -> bool {
+    re!(r"(?i)graphic novel|\bmanga\b|\badaptation\b|study guide|\bsummary\b|sparknotes|cliffsnotes|coloring book").is_match(name)
+        || re!(r"(?i)\([^)]*(?:deutsch|german|español|espanol|spanish|edición|edicion|français|francais|french|italiano|italian|português|portugues|portuguese|türkçe|turkce|turkish|çeviri|ceviri|traducción|traduccion|traduction|übersetzung|ubersetzung|nederlands|dutch|polski|polish|russian|svenska|swedish)[^)]*\)").is_match(name)
+}
+
+/// True when the store names somebody the book does not have: a translator, an illustrator.
+fn other_people(artist: &str, authors: &[String]) -> bool {
+    re!(r"\s*(?:&|,| and )\s*").split(artist).filter(|p| !p.trim().is_empty()).any(|p| !authors.iter().any(|a| same_person(a, p)))
+}
+
+/// How many editions are kept per store: a classic has dozens, all with the same text.
+const APPLE_PER_STORE: usize = 6;
+
 fn apple_lookup(net: &Net, variants: &[String], authors: &[String], index: &IsfdbIndex) -> Vec<Value> {
     let mut seen: Vec<String> = Vec::new();
     let mut out = Vec::new();
     let author_last = authors.first().and_then(|a| person(a).pop()).unwrap_or_default();
     for store in ["us", "gb"] {
+        // editions by the author alone first; those naming other people only when there is nothing else
+        let mut found: Vec<(bool, Value, String)> = Vec::new();
         for v in variants {
             let url = format!("https://itunes.apple.com/search?{}", query(&[("term", &format!("{v} {author_last}")), ("entity", "ebook"), ("country", store), ("limit", "12")]));
             let results = match net.get_json(Service::Apple, &url) {
@@ -547,7 +594,7 @@ fn apple_lookup(net: &Net, variants: &[String], authors: &[String], index: &Isfd
             for r in results {
                 let text = |key: &str| r.get(key).and_then(Value::as_str).unwrap_or("");
                 let name = text("trackName");
-                if !by_author(text("artistName"), authors) || !apple_title_ok(v, name, index) || !same_part(v, name) {
+                if !by_author(text("artistName"), authors) || !apple_title_ok(v, name, index) || !same_part(v, name) || apple_other_work(name) {
                     continue;
                 }
                 let Some((base, _)) = text("artworkUrl100").rsplit_once('/') else { continue };
@@ -555,15 +602,21 @@ fn apple_lookup(net: &Net, variants: &[String], authors: &[String], index: &Isfd
                     continue;
                 }
                 seen.push(base.to_string());
-                let dims = net.image_dims(Service::Apple, &format!("{base}/3000x3000bb.jpg"));
                 let isbn = re!(r"/(97[89]\d{10})\.").captures(base).map(|m| m[1].to_string());
-                out.push(json!({
+                let entry = json!({
                     "store": store, "trackId": r.get("trackId"), "title": name, "artist": r.get("artistName"),
                     "releaseDate": head(text("releaseDate"), 10), "description": text("description"),
-                    "url": r.get("trackViewUrl"), "art_base": base, "dims": dims.map(|(w, h)| vec![w, h]), "isbn_in_art": isbn,
+                    "url": r.get("trackViewUrl"), "art_base": base, "isbn_in_art": isbn,
                     "genres": r.get("genres"),
-                }));
+                });
+                found.push((other_people(text("artistName"), authors), entry, base.to_string()));
             }
+        }
+        let alone = found.iter().any(|(others, _, _)| !others);
+        for (_, mut entry, base) in found.into_iter().filter(|(others, _, _)| !(alone && *others)).take(APPLE_PER_STORE) {
+            let dims = net.image_dims(Service::AppleImages, &format!("{base}/3000x3000bb.jpg"));
+            entry["dims"] = json!(dims.map(|(w, h)| vec![w, h]));
+            out.push(entry);
         }
     }
     out
@@ -675,10 +728,15 @@ fn gbooks_lookup(net: &Net, variants: &[String], author_last: &str) -> Value {
         if let Some(key) = &net.google_books_key {
             url.push_str(&format!("&key={}", encode(key.trim())));
         }
-        let items = match net.get_json(Service::GoogleBooks, &url) {
-            Ok(body) => body.get("items").and_then(Value::as_array).cloned().unwrap_or_default(),
-            // the address holds the key: the error says what happened, never where
-            Err(e) => return json!({ "error": if e.contains("429") { "Google Books refuses for now (too many requests); a personal key lifts the limit".to_string() } else { e.split("http").next().unwrap_or("").trim().to_string() } }),
+        // (the address holds the key: errors say what happened, never where)
+        let items = match net.request(Service::GoogleBooks, &url, None, USER_AGENT) {
+            Ok((200..=299, bytes, _)) => serde_json::from_slice::<Value>(&bytes).ok().and_then(|body| body.get("items").and_then(Value::as_array).cloned()).unwrap_or_default(),
+            Ok((429, _, _)) => return json!({ "error": "HTTP 429: too many requests; a personal key lifts the limit" }),
+            Ok((status, bytes, _)) => {
+                let said = serde_json::from_slice::<Value>(&bytes).ok().and_then(|body| body["error"]["message"].as_str().map(str::to_string)).unwrap_or_default();
+                return json!({ "error": format!("HTTP {status}: {}", head(&said, 200)) });
+            }
+            Err(e) => return json!({ "error": e.split("http").next().unwrap_or("").trim() }),
         };
         for item in items {
             let Some(id) = item.get("id").and_then(Value::as_str) else { continue };
@@ -710,7 +768,7 @@ fn gbooks_lookup(net: &Net, variants: &[String], author_last: &str) -> Value {
     // cover: the enlarged version of Google's thumbnail, measured; only for the first illustrated editions
     for entry in out.iter_mut().filter(|e| e["has_image"] == json!(true)).take(4) {
         let url = format!("https://books.google.com/books/content?id={}&printsec=frontcover&img=1&zoom=0", entry["id"].as_str().unwrap_or(""));
-        if let Some((w, h)) = net.image_dims(Service::GoogleBooks, &url).filter(|(_, h)| *h >= 300) {
+        if let Some((w, h)) = net.image_dims(Service::GoogleImages, &url).filter(|(_, h)| *h >= 300) {
             entry["cover"] = json!({ "url": url, "w": w, "h": h });
         }
     }
@@ -773,22 +831,25 @@ pub fn wiki_record(page: &str, wikitext: &str, author_last: &str) -> Option<Valu
 }
 
 fn wiki_lookup(net: &Net, variants: &[String], author_last: &str) -> Value {
-    let title = before(&variants[0], &[':', '(']);
-    let hits = match net.wikipedia(&[("action", "query"), ("list", "search"), ("srsearch", &format!("{title} {author_last} novel")), ("srlimit", "6")]) {
-        Ok(body) => body["query"]["search"].as_array().cloned().unwrap_or_default(),
-        Err(e) => return json!({ "error": e }),
-    };
-    for hit in hits {
-        let Some(page) = hit.get("title").and_then(Value::as_str) else { continue };
-        if norm(&re!(r"\s*\(.*?\)$").replace(page, "")) != norm(&title) {
-            continue;
-        }
-        let wikitext = match net.wikipedia(&[("action", "parse"), ("page", page), ("prop", "wikitext"), ("redirects", "1")]) {
-            Ok(body) => body["parse"]["wikitext"]["*"].as_str().unwrap_or("").to_string(),
+    // the page may be under the book's other title ("Nineteen Eighty-Four" for "1984")
+    for variant in variants.iter().take(3) {
+        let title = before(variant, &[':', '(']);
+        let hits = match net.wikipedia(&[("action", "query"), ("list", "search"), ("srsearch", &format!("{title} {author_last} novel")), ("srlimit", "6")]) {
+            Ok(body) => body["query"]["search"].as_array().cloned().unwrap_or_default(),
             Err(e) => return json!({ "error": e }),
         };
-        if let Some(record) = wiki_record(page, &wikitext, author_last) {
-            return record;
+        for hit in hits {
+            let Some(page) = hit.get("title").and_then(Value::as_str) else { continue };
+            if !variants.iter().take(3).any(|v| norm(&re!(r"\s*\(.*?\)$").replace(page, "")) == norm(&before(v, &[':', '(']))) {
+                continue;
+            }
+            let wikitext = match net.wikipedia(&[("action", "parse"), ("page", page), ("prop", "wikitext"), ("redirects", "1")]) {
+                Ok(body) => body["parse"]["wikitext"]["*"].as_str().unwrap_or("").to_string(),
+                Err(e) => return json!({ "error": e }),
+            };
+            if let Some(record) = wiki_record(page, &wikitext, author_last) {
+                return record;
+            }
         }
     }
     json!({ "error": "no matching Wikipedia page" })
@@ -1001,7 +1062,7 @@ impl Authors {
 
 /// Asks every source about one book. `current` describes the book as the library has it (the
 /// script's `books.json` entry); `file` is the book's file to read, when there is one.
-pub fn collect_book(net: &Net, authors_known: &Authors, current: &Value, file: Option<&Path>) -> Value {
+pub fn collect_book(net: &Net, authors_known: &Authors, current: &Value, file: Option<&Path>, asking: &dyn Fn(&str)) -> Value {
     let title = current["title"].as_str().unwrap_or("");
     let listed: Vec<String> = current["authors"].as_array().map(|a| a.iter().filter_map(Value::as_str).map(str::to_string).collect()).unwrap_or_default();
     let authors = search_authors(&listed);
@@ -1020,8 +1081,9 @@ pub fn collect_book(net: &Net, authors_known: &Authors, current: &Value, file: O
             break;
         }
     }
+    asking("ISFDB");
     let mut pages: HashMap<String, String> = HashMap::new();
-    let isfdb = if index.reached { isfdb_lookup(net, &index, &variants, &mut pages) } else { vec![json!({ "error": "ISFDB bibliography unavailable (site down)" })] };
+    let mut isfdb = if index.reached { isfdb_lookup(net, &index, &variants, &mut pages) } else { vec![json!({ "error": "ISFDB bibliography unavailable (site down)" })] };
     // what to search the web for: the library's title, plus the canonical titles ISFDB gives
     let mut web_variants = variants.clone();
     for entry in &isfdb {
@@ -1039,20 +1101,41 @@ pub fn collect_book(net: &Net, authors_known: &Authors, current: &Value, file: O
     if !net.cancelled() {
         out.insert("title_variants".into(), title_variants_lookup(net, &isfdb, &pages));
     }
+    // how many books the series really has: a "series" of one book is not kept as a series
+    let series_ids: Vec<String> = isfdb.iter().filter_map(|e| e["series_id"].as_str().map(str::to_string)).fold(Vec::new(), |mut ids, id| {
+        if !ids.contains(&id) {
+            ids.push(id);
+        }
+        ids
+    });
+    for id in series_ids.iter().take(2) {
+        if net.cancelled() {
+            break;
+        }
+        if let Ok(bytes) = net.get(Service::Isfdb, &format!("https://www.isfdb.org/cgi-bin/pe.cgi?{id}")) {
+            let size = isfdb_series_size(&latin1(&bytes), &authors);
+            for entry in isfdb.iter_mut().filter(|e| e["series_id"].as_str() == Some(id.as_str())) {
+                entry["series_count"] = json!(size);
+            }
+        }
+    }
     out.insert("isfdb".into(), json!(isfdb));
     out.insert("web_variants".into(), json!(web_variants));
     type Lookup<'a> = Box<dyn Fn() -> Value + 'a>;
-    let steps: Vec<(&str, Lookup)> = vec![
-        ("apple", Box::new(|| json!(apple_lookup(net, &web_variants, &authors, &index)))),
-        ("ol", Box::new(|| ol_lookup(net, &web_variants, &author_last))),
-        ("file", Box::new(|| file_lookup(file))),
-        ("gbooks", Box::new(|| gbooks_lookup(net, &web_variants, &author_last))),
-        ("wiki", Box::new(|| wiki_lookup(net, &web_variants, &author_last))),
-        ("hardcover", Box::new(|| hardcover_lookup(net, &web_variants, &author_last))),
+    let steps: Vec<(&str, &str, Lookup)> = vec![
+        ("apple", "Apple Books", Box::new(|| json!(apple_lookup(net, &web_variants, &authors, &index)))),
+        ("ol", "Open Library", Box::new(|| ol_lookup(net, &web_variants, &author_last))),
+        ("file", "", Box::new(|| file_lookup(file))),
+        ("gbooks", "Google Books", Box::new(|| gbooks_lookup(net, &web_variants, &author_last))),
+        ("wiki", "Wikipedia", Box::new(|| wiki_lookup(net, &web_variants, &author_last))),
+        ("hardcover", "Hardcover", Box::new(|| hardcover_lookup(net, &web_variants, &author_last))),
     ];
-    for (key, lookup) in steps {
+    for (key, name, lookup) in steps {
         if net.cancelled() {
             break;
+        }
+        if !name.is_empty() {
+            asking(name);
         }
         out.insert(key.into(), lookup());
     }
@@ -1134,6 +1217,42 @@ mod tests {
         assert_eq!(work["variants"], json!([{ "year": "1998", "title": "Harry Potter and the Sorcerer's Stone" }, { "year": "1999", "title": "Harry Potter à l'école des sorciers" }]));
         let variant = isfdb_work("9", "<b>Title:</b> The Sorcerer's Stone<br><b>Variant Title of:</b> <a href=\"https://www.isfdb.org/cgi-bin/title.cgi?1653\">x</a><br>");
         assert_eq!(variant["parent"], "1653");
+    }
+
+    #[test]
+    fn counts_the_books_of_a_series() {
+        let authors = vec!["George Orwell".to_string()];
+        let page = r#"<ul><li> 1 <a class = "italic" href="https://www.isfdb.org/cgi-bin/title.cgi?15862" dir="ltr">Nineteen Eighty-Four</a> (<b>1949</b>)
+ <b>by</b>
+ <a href="https://www.isfdb.org/cgi-bin/ea.cgi?221" dir="ltr">George Orwell</a>
+ <b>Translation:</b> <a class="italic" href="https://www.isfdb.org/cgi-bin/title.cgi?1581452" dir="ltr">1984</a> [German] (<b>1950</b>)
+ <b>Variant:</b> <a class="italic" href="https://www.isfdb.org/cgi-bin/title.cgi?2486" dir="ltr">1984</a> (<b>1950</b>)
+<li> <a class = "italic" href="https://www.isfdb.org/cgi-bin/title.cgi?1758016" dir="ltr">Appendix: The Principles of Newspeak</a> (<b>1949</b>) <b>[SF]</b>
+ <b>by</b>
+ <a href="https://www.isfdb.org/cgi-bin/ea.cgi?221" dir="ltr">George Orwell</a>
+<li> <a class = "italic" href="https://www.isfdb.org/cgi-bin/title.cgi?3219547" dir="ltr">Julia</a> (<b>2023</b>)
+ <b>by</b>
+ <a href="https://www.isfdb.org/cgi-bin/ea.cgi?999" dir="ltr">Sandra Newman</a></ul>"#;
+        // one novel by Orwell; the appendix is a short piece, "Julia" is by somebody else
+        assert_eq!(isfdb_series_size(page, &authors), 1);
+        assert_eq!(isfdb_series_size(page, &["Sandra Newman".to_string()]), 1);
+        let two = page.replace("Sandra Newman", "George Orwell");
+        assert_eq!(isfdb_series_size(&two, &authors), 2);
+        assert_eq!(isfdb_series_size("<p>nothing</p>", &authors), 0);
+    }
+
+    #[test]
+    fn leaves_other_works_out_of_apple() {
+        assert!(apple_other_work("1984: The Graphic Novel"));
+        assert!(apple_other_work("1984 (Deutsch)"));
+        assert!(apple_other_work("1984 (edición definitiva avalada por The Orwell Estate)"));
+        assert!(apple_other_work("1984 (Resimli Yeni Çeviri)"));
+        assert!(!apple_other_work("1984"));
+        assert!(!apple_other_work("Nineteen Eighty-Four (Penguin Modern Classics)"));
+        let orwell = vec!["George Orwell".to_string()];
+        assert!(other_people("George Orwell & Fido Nesti", &orwell));
+        assert!(other_people("George Orwell, Batuhan Köse & Özlem Pillik", &orwell));
+        assert!(!other_people("George Orwell", &orwell));
     }
 
     #[test]

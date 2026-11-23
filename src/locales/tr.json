@@ -354,7 +354,11 @@
       "mainCover": "makalenin kapağı",
       "manual": "elle girildi",
       "coverFrom": "“Düzenlenecekler” sayfasında seçildi",
-      "bookFile": "kitabın dosyasından okundu"
+      "bookFile": "kitabın dosyasından okundu",
+      "singleBookSeries": "“{{series}}” içindeki tek kitap: seri yazılmadı",
+      "sourceKeyRefused": "{{source}} anahtarınızı reddetti: Ayarlar'dan kontrol edin. Bu kaynağın sonuçları eksik.",
+      "sourceBusy": "{{source}} “çok fazla istek” yanıtı veriyor: bu kaynağın sonuçları eksik. Daha sonra yeniden deneyin.",
+      "sourceFailed": "{{source}} kaynağına ulaşılamadı: sonuçları eksik."
     },
     "needLibrary": "Onaylanan seçimleri yazmak için önce Librarian kitaplığınızı oluşturun.",
     "apply_one": "Onaylanan {{n}} kitabı yaz",
@@ -552,6 +556,7 @@
     "running": "Kitap {{done}} / {{total}}: {{title}}",
     "back": "Geri",
     "thisBook": "Bu kitabı düzenle…",
-    "thisSeries": "Bu seriyi düzenle…"
+    "thisSeries": "Bu seriyi düzenle…",
+    "theseBooks": "Bu kitapları düzenle…"
   }
 }

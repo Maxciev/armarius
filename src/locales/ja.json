@@ -339,7 +339,11 @@
       "mainCover": "記事の表紙",
       "manual": "手入力",
       "coverFrom": "「整理待ち」で選択",
-      "bookFile": "本のファイルから読み取り"
+      "bookFile": "本のファイルから読み取り",
+      "singleBookSeries": "「{{series}}」の唯一の本のため、シリーズは設定しません",
+      "sourceKeyRefused": "{{source}} がキーを拒否しました。設定で確認してください。このソースの結果はありません。",
+      "sourceBusy": "{{source}} が「リクエストが多すぎます」と応答しています。このソースの結果はありません。後でもう一度お試しください。",
+      "sourceFailed": "{{source}} に接続できませんでした。このソースの結果はありません。"
     },
     "needLibrary": "確認済みの選択を書き込むには、まず Librarian ライブラリを作成してください。",
     "apply_other": "確認済みの {{n}} 冊を書き込む",
@@ -516,6 +520,7 @@
     "running": "{{total}} 冊中 {{done}} 冊目：{{title}}",
     "back": "戻る",
     "thisBook": "この本を整理する…",
-    "thisSeries": "このシリーズを整理する…"
+    "thisSeries": "このシリーズを整理する…",
+    "theseBooks": "これらの本を整理する…"
   }
 }

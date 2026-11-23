@@ -354,7 +354,11 @@
       "mainCover": "cover of the article",
       "manual": "entered by hand",
       "coverFrom": "chosen in “To sort”",
-      "bookFile": "read from the book’s file"
+      "bookFile": "read from the book’s file",
+      "singleBookSeries": "the only book of “{{series}}”: no series kept",
+      "sourceKeyRefused": "{{source}} refused your key: check it in Settings. Its results are missing.",
+      "sourceBusy": "{{source}} is answering “too many requests”: its results are missing. Try again later.",
+      "sourceFailed": "{{source}} could not be reached: its results are missing."
     },
     "needLibrary": "To write validated choices, first create your Librarian library.",
     "apply_one": "Write {{n}} validated book",
@@ -552,6 +556,7 @@
     "running": "Book {{done}} of {{total}}: {{title}}",
     "back": "Back",
     "thisBook": "Sort this book…",
-    "thisSeries": "Sort this series…"
+    "thisSeries": "Sort this series…",
+    "theseBooks": "Sort these books…"
   }
 }

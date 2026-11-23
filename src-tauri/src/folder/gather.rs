@@ -75,7 +75,9 @@ where
                     let card = Card::read(&library.join(&location.folder))?;
                     progress(done.load(Ordering::Relaxed), books.len(), &card.title);
                     let (current, file) = describe(library, *book, &location.folder, &card);
-                    let found = collect_book(&net, &authors, &current, file.as_deref());
+                    // the progress line names the source being asked: "1984 · Apple Books"
+                    let asking = |source: &str| progress(done.load(Ordering::Relaxed), books.len(), &format!("{} · {source}", card.title));
+                    let found = collect_book(&net, &authors, &current, file.as_deref(), &asking);
                     // a book the search was stopped in the middle of is not kept: its answers are incomplete
                     if !cancel.load(Ordering::Relaxed) {
                         fs::write(cand.join(format!("{book}.json")), serde_json::to_vec(&found).map_err(|e| AppError::new("internal", e))?)?;

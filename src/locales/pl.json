@@ -384,7 +384,11 @@
       "mainCover": "okładka z artykułu",
       "manual": "wpisano ręcznie",
       "coverFrom": "wybrana w „Do uporządkowania”",
-      "bookFile": "odczytano z pliku książki"
+      "bookFile": "odczytano z pliku książki",
+      "singleBookSeries": "jedyna książka w „{{series}}”: seria pominięta",
+      "sourceKeyRefused": "{{source}} odrzucił Twój klucz: sprawdź go w ustawieniach. Brakuje wyników z tego źródła.",
+      "sourceBusy": "{{source}} odpowiada „zbyt wiele zapytań”: brakuje wyników z tego źródła. Spróbuj później.",
+      "sourceFailed": "Nie udało się połączyć z {{source}}: brakuje wyników z tego źródła."
     },
     "needLibrary": "Aby zapisać zatwierdzone wybory, najpierw utwórz swoją bibliotekę Librarian.",
     "apply_one": "Zapisz {{n}} zatwierdzoną książkę",
@@ -624,6 +628,7 @@
     "running": "Książka {{done}} z {{total}}: {{title}}",
     "back": "Wstecz",
     "thisBook": "Uporządkuj tę książkę…",
-    "thisSeries": "Uporządkuj tę serię…"
+    "thisSeries": "Uporządkuj tę serię…",
+    "theseBooks": "Uporządkuj te książki…"
   }
 }

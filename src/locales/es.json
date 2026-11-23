@@ -369,7 +369,11 @@
       "mainCover": "portada del artículo",
       "manual": "introducido a mano",
       "coverFrom": "elegida en «Por ordenar»",
-      "bookFile": "leído en el archivo del libro"
+      "bookFile": "leído en el archivo del libro",
+      "singleBookSeries": "único libro de «{{series}}»: no se conserva ninguna serie",
+      "sourceKeyRefused": "{{source}} ha rechazado su clave: revísela en Ajustes. Faltan sus resultados.",
+      "sourceBusy": "{{source}} responde «demasiadas solicitudes»: faltan sus resultados. Inténtelo más tarde.",
+      "sourceFailed": "No se ha podido contactar con {{source}}: faltan sus resultados."
     },
     "needLibrary": "Para escribir las elecciones validadas, cree primero su biblioteca de Librarian.",
     "apply_one": "Escribir {{n}} libro validado",
@@ -588,6 +592,7 @@
     "running": "Libro {{done}} de {{total}}: {{title}}",
     "back": "Volver",
     "thisBook": "Ordenar este libro…",
-    "thisSeries": "Ordenar esta serie…"
+    "thisSeries": "Ordenar esta serie…",
+    "theseBooks": "Ordenar estos libros…"
   }
 }

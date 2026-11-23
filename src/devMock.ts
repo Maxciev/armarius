@@ -20,7 +20,7 @@ export function installDevMock() {
   w.__TAURI_EVENT_PLUGIN_INTERNALS__ = { unregisterListener: () => {} };
   let next = 1;
   // "To sort": one batch read from public/dev/sort-batch.json (written by examples/sort_dump.rs)
-  let sortBatch: { id: string; name: string; source: string; openedAt: number; batch: { books: { id: number; flags: unknown[] }[] }; choices: Record<string, { status: string }> } | null = null;
+  let sortBatch: { id: string; name: string; source: string; openedAt: number; batch: { books: { id: number; flags: unknown[] }[] }; choices: Record<string, { status: string }>; warnings?: unknown[] } | null = null;
   let sortOpened = false;
   const loadSortBatch = async () => {
     if (!sortBatch) sortBatch = (await readJson("/dev/sort-batch.json")) as typeof sortBatch;
@@ -202,7 +202,11 @@ export function installDevMock() {
           await new Promise((done) => setTimeout(done, 1500));
           sortOpened = true;
           const made = structuredClone(await loadSortBatch());
-          if (made) made.name = String(args?.name);
+          if (made) {
+            made.name = String(args?.name);
+            // what a refused key looks like
+            made.warnings = [{ code: "sourceKeyRefused", params: { source: "Hardcover" } }];
+          }
           return made;
         }
         case "cancel_sort_collect":

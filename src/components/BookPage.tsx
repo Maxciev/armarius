@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import type { Book, BookDetails, BookEdit, LibraryView } from "../types";
-import { cycleOf, errorMessage, fmtBytes, thumbUrl } from "../library";
+import { cycleOf, errorMessage, fmtBytes, thumbUrl, type ShelfBy } from "../library";
 import { fmtPubdate, languageName, renderSource, safeSummary, seriesText } from "../sorting";
 
 /** Languages offered in the edit form (ISO 639-2 codes, as the cards hold them). */
@@ -29,7 +29,10 @@ interface Props {
   lib: LibraryView;
   id: number;
   onBack: () => void;
-  onOpenSeries: (name: string) => void;
+  /** Opens a series, on one of its cycles when one is given. */
+  onOpenSeries: (name: string, cycle?: string) => void;
+  /** Opens the books of an author, or of a cycle that belongs to no series. */
+  onOpenShelf: (by: ShelfBy, name: string) => void;
   onOpenSettings: () => void;
   /** The book changed (or left the library): show the library as it is now. */
   onChanged: () => void;
@@ -126,7 +129,7 @@ function toEdit(form: Form, d: BookDetails): BookEdit {
   };
 }
 
-export function BookPage({ lib, id, onBack, onOpenSeries, onOpenSettings, onChanged, onRemoved, onSort }: Props) {
+export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onOpenSettings, onChanged, onRemoved, onSort }: Props) {
   const { t, i18n } = useTranslation();
   const [details, setDetails] = useState<BookDetails | null>(null);
   const [cover, setCover] = useState<string | null>(null);
@@ -373,7 +376,14 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenSettings, onChan
                 <bdi>{b.title}</bdi>
               </h1>
               <p className="book-authors">
-                <bdi>{b.authors.join(", ")}</bdi>
+                {b.authors.map((author, i) => (
+                  <Fragment key={author}>
+                    {i ? ", " : ""}
+                    <button type="button" className="link" onClick={() => onOpenShelf("author", author)}>
+                      <bdi>{author}</bdi>
+                    </button>
+                  </Fragment>
+                ))}
               </p>
               {details.editable ? (
                 <button type="button" className="primary" onClick={() => setForm(toForm(details))} disabled={busy}>
@@ -396,7 +406,9 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenSettings, onChan
                 <>
                   <dt>{t("sort.fields.cycle")}</dt>
                   <dd>
-                    <bdi>{seriesText(t, cycle.value, cycle.index)}</bdi>
+                    <button type="button" className="link" onClick={() => (b.series ? onOpenSeries(b.series, cycle.value) : onOpenShelf("cycle", cycle.value))}>
+                      <bdi>{seriesText(t, cycle.value, cycle.index)}</bdi>
+                    </button>
                   </dd>
                 </>
               ) : null}

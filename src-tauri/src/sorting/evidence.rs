@@ -123,6 +123,8 @@ pub struct IsfdbEntry {
     pub series_number: Option<String>,
     pub variant_of: Option<String>,
     pub language: Option<String>,
+    /// How many books of the series are by this book's authors (from the series' page).
+    pub series_count: Option<u32>,
     pub error: Option<Value>,
 }
 

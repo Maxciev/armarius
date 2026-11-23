@@ -354,7 +354,11 @@
       "mainCover": "omslag van het artikel",
       "manual": "met de hand ingevuld",
       "coverFrom": "gekozen in ‘Te ordenen’",
-      "bookFile": "gelezen uit het bestand van het boek"
+      "bookFile": "gelezen uit het bestand van het boek",
+      "singleBookSeries": "enige boek van ‘{{series}}’: geen reeks behouden",
+      "sourceKeyRefused": "{{source}} heeft je sleutel geweigerd: controleer hem in Instellingen. De resultaten ontbreken.",
+      "sourceBusy": "{{source}} antwoordt ‘te veel verzoeken’: de resultaten ontbreken. Probeer het later opnieuw.",
+      "sourceFailed": "{{source}} was niet bereikbaar: de resultaten ontbreken."
     },
     "needLibrary": "Maak eerst je Librarian-bibliotheek aan om bevestigde keuzes te schrijven.",
     "apply_one": "{{n}} bevestigd boek schrijven",
@@ -552,6 +556,7 @@
     "running": "Boek {{done}} van {{total}}: {{title}}",
     "back": "Terug",
     "thisBook": "Dit boek ordenen…",
-    "thisSeries": "Deze reeks ordenen…"
+    "thisSeries": "Deze reeks ordenen…",
+    "theseBooks": "Deze boeken ordenen…"
   }
 }

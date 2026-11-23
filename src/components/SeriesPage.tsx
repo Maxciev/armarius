@@ -14,6 +14,8 @@ interface Props {
   onCheck: (series: string) => void;
   onBack: () => void;
   onOpenBook: (book: Book) => void;
+  /** The cycle to show first (the page was opened from a book of that cycle). */
+  cycle?: string;
   /** Asks the sources about the books of this series ("To sort"); absent when that cannot be done. */
   onSort?: () => void;
 }
@@ -23,9 +25,9 @@ const NO_CYCLE = "\u0000no-cycle";
 
 type GridItem = { kind: "book"; position: number; book: Book } | { kind: "gap"; position: number; volume: Volume };
 
-export function SeriesPage({ lib, info, releases, watchRunning, onCheck, onBack, onOpenBook, onSort }: Props) {
+export function SeriesPage({ lib, info, releases, watchRunning, onCheck, onBack, onOpenBook, cycle, onSort }: Props) {
   const { t, i18n } = useTranslation();
-  const [filter, setFilter] = useState<string | null>(null);
+  const [filter, setFilter] = useState<string | null>(() => (cycle && info.books.some((b) => cycleOf(b)?.value === cycle) ? cycle : null));
 
   const cycles = useMemo(() => {
     const order: string[] = [];
