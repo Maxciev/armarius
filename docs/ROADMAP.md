@@ -25,6 +25,7 @@ Librarian is built desktop first; the reading app (Android, iOS, e-ink readers) 
 ## Version 1 — desktop
 
 ### Doing without calibre (next)
+- Keys (Hardcover, Google Books) kept in the system's own vault instead of a plain settings file: Windows Credential Manager, macOS Keychain, the Secret Service on Linux. Keys already saved move there by themselves and leave the file; the app still reads them without asking, and the user can see or remove them from the system's own tool.
 - Adding books: details read from MOBI, AZW3 and PDF files (only their name is read today), a watched "inbox" folder, and proposing to attach a new format to a book already in the library.
 - E-readers: read status and progress coming back from the reader (Kobo first: its `KoboReader.sqlite`, table `content`, `ReadStatus` 1 = reading and 2 = read, `___PercentRead`, `DateLastRead`, a sent file being `file:///mnt/onboard/` + its path; KOReader's sidecar files next; calibre itself reads no reading state from modern Kindle files); removing a book from the reader; converting formats the reader does not open (EPUB for a Kindle, AZW3 for a Kobo) and making KEPUB files.
 - E-readers that do not show up as a disk and speak MTP instead: recent Kindles, Android readers such as today's Boox, the latest Nook, Supernote. Old Sony readers (PRS-300 to 950) need their own catalogue file updated. Cover thumbnails some readers want next to the book (Kindle `system/thumbnails`, first Nook) are not written.
