@@ -10,6 +10,7 @@ use super::{card, index, names, read_marker};
 use crate::bookfile::{self, FileMeta};
 use crate::error::{AppError, AppResult};
 use crate::library::{self, LibraryView};
+use crate::sorting::Message;
 use serde::Serialize;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs;
@@ -108,6 +109,8 @@ fn card_from_file(meta: &FileMeta, now: i64) -> Card {
         description: meta.description.clone(),
         // the same shape as the dates that came from calibre, so that "recently added" sorts them together
         added: Some(card::iso(now).replace('T', " ").replace('Z', "+00:00")),
+        // nothing was checked against a source yet: say where these values come from
+        sources: ["title", "authors"].into_iter().map(|field| (field.to_string(), vec![Message::new("bookFile")])).collect(),
         ..Default::default()
     }
 }

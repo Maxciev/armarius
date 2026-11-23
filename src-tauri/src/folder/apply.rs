@@ -226,7 +226,7 @@ pub fn tidy(library: &Path, folder: &str, card: &mut Card) -> AppResult<String> 
 
 // ---------------------------------------------------------------- One book
 
-fn write_cover(dir: &Path, jpeg: &[u8]) -> AppResult<()> {
+pub(crate) fn write_cover(dir: &Path, jpeg: &[u8]) -> AppResult<()> {
     let target = dir.join(COVER_FILE);
     let tmp = tmp_path(&target);
     fs::write(&tmp, jpeg)?;
@@ -277,6 +277,11 @@ pub fn apply_decision(library: &Path, data: &Path, d: &Decision, choice: &BookCh
 /// `history/`, which is then removed. The book's files are untouched.
 pub fn revert(library: &Path, data: &Path, calibre_id: i64) -> AppResult<Book> {
     let location = index::by_calibre_id(data, calibre_id)?.ok_or_else(|| AppError::new("bookNotInLibrary", calibre_id))?;
+    revert_at(library, data, &location)
+}
+
+/// Undoes the last change written to the book at `location`.
+pub fn revert_at(library: &Path, data: &Path, location: &index::Location) -> AppResult<Book> {
     let dir = library.join(&location.folder);
     let current = Card::read(&dir)?;
     let entry = history(&dir).pop().ok_or_else(|| AppError::new("nothingToUndo", &current.title))?;

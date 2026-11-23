@@ -29,6 +29,7 @@ export function installDevMock() {
   // Librarian's own library: "created" in memory, to try the screens (?folder in the address starts with it created)
   let libraryFolder: string | null = new URLSearchParams(location.search).has("folder") ? "D:/Books/Librarian" : null;
   let readerBooks: number[] = [];
+  const bookEdits = new Map<number, { title: string; authors: string[] }>();
   const libraryView = async () => {
     const books = await readJson("/dev/library.json");
     if (!books) return null;
@@ -73,6 +74,36 @@ export function installDevMock() {
           };
         }
         case "cancel_library_create":
+          return null;
+        case "book_details": {
+          const view = await libraryView();
+          const book = (view?.books as { id: number; title: string; hasComments: boolean; formats: string[] }[] | undefined)?.find((b) => b.id === args?.id);
+          if (!book) throw { code: "bookNotInLibrary", detail: String(args?.id) };
+          const edited = bookEdits.get(book.id) ?? {};
+          return {
+            book: { ...book, ...edited },
+            description: book.hasComments ? "<p>Death comes to us all. When he came to Mort, he offered him a job.</p><p>After being assured that being dead was not compulsory, Mort accepted.</p>" : null,
+            publisher: "Gollancz",
+            identifiers: { isbn: "9780552131063" },
+            files: book.formats.map((format) => ({ name: `${book.title}.${format.toLowerCase()}`, format, size: 1.2e6 })),
+            sources: bookEdits.has(book.id) ? { title: [{ code: "manual" }] } : { published: [{ code: "isfdb" }], cover: [{ code: "coverFrom" }] },
+            history: bookEdits.has(book.id) ? 1 : 0,
+            folder: "D:/Books/Librarian/Terry Pratchett/Mort",
+            editable: !!libraryFolder,
+          };
+        }
+        case "book_cover":
+          return (await fetch(`/dev/thumbs/${args?.id}.jpg`)).arrayBuffer();
+        case "book_update": {
+          const edit = args?.edit as { title: string; authors: string[] };
+          bookEdits.set(Number(args?.id), { title: edit.title, authors: edit.authors });
+          return null;
+        }
+        case "book_undo":
+          bookEdits.delete(Number(args?.id));
+          return null;
+        case "book_set_cover":
+        case "book_remove":
           return null;
         case "devices":
           return new URLSearchParams(location.search).has("noreader")

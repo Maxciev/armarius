@@ -1,0 +1,475 @@
+import { useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { invoke } from "@tauri-apps/api/core";
+import { open } from "@tauri-apps/plugin-dialog";
+import { revealItemInDir } from "@tauri-apps/plugin-opener";
+import type { Book, BookDetails, BookEdit, LibraryView } from "../types";
+import { cycleOf, errorMessage, fmtBytes, thumbUrl } from "../library";
+import { fmtPubdate, languageName, renderSource, safeSummary, seriesText } from "../sorting";
+
+/** Languages offered in the edit form (ISO 639-2 codes, as the cards hold them). */
+const LANGUAGE_CODES = ["eng", "fra", "deu", "spa", "ita", "por", "nld", "rus", "ukr", "pol", "tur", "jpn", "kor", "zho", "ara", "heb", "swe", "dan", "nor", "fin", "ces", "hun", "ron", "ell", "cat", "lat"];
+const IMAGE_EXTENSIONS = ["jpg", "jpeg", "png", "webp"];
+/** Card field → the label it has elsewhere in the interface. */
+const FIELD_LABELS: Record<string, string> = {
+  title: "sort.fields.title",
+  authors: "sort.fields.authors",
+  series: "sort.fields.series",
+  cycle: "sort.fields.cycle",
+  published: "sort.fields.pubdate",
+  description: "sort.fields.comments",
+  tags: "sort.fields.tags",
+  languages: "sort.fields.languages",
+  cover: "sort.cover",
+  publisher: "book.publisher",
+  rating: "book.rating",
+};
+
+interface Props {
+  lib: LibraryView;
+  id: number;
+  onBack: () => void;
+  onOpenSeries: (name: string) => void;
+  onOpenSettings: () => void;
+  /** The book changed (or left the library): show the library as it is now. */
+  onChanged: () => void;
+  onRemoved: (title: string) => void;
+}
+
+/** The summary as plain text, one paragraph per block, for the edit box. */
+export function summaryToText(html: string): string {
+  const doc = new DOMParser().parseFromString(html.replace(/<br\s*\/?>/gi, "\n").replace(/<\/(p|div|h[1-6]|li)>/gi, "\n\n"), "text/html");
+  return (doc.body.textContent ?? "")
+    .split(/\n{2,}/)
+    .map((p) => p.trim())
+    .filter(Boolean)
+    .join("\n\n");
+}
+
+/** Plain text typed by the user → simple HTML paragraphs. */
+export function textToSummary(text: string): string {
+  const escape = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  return text
+    .split(/\n\s*\n/)
+    .map((p) => p.trim())
+    .filter(Boolean)
+    .map((p) => `<p>${escape(p).replace(/\n/g, "<br>")}</p>`)
+    .join("");
+}
+
+interface Form {
+  title: string;
+  authors: string;
+  series: string;
+  seriesIndex: string;
+  cycle: string;
+  cycleIndex: string;
+  tags: string;
+  language: string;
+  published: string;
+  publisher: string;
+  rating: number;
+  summary: string;
+}
+
+function toForm(d: BookDetails): Form {
+  const b = d.book;
+  const cycle = cycleOf(b);
+  const date = b.pubdate?.slice(0, 10) ?? "";
+  return {
+    title: b.title,
+    authors: b.authors.join("\n"),
+    series: b.series ?? "",
+    seriesIndex: b.series ? String(b.seriesIndex) : "",
+    cycle: cycle?.value ?? "",
+    cycleIndex: cycle?.index != null ? String(cycle.index) : "",
+    tags: b.tags.join(", "),
+    language: b.languages[0] ?? "",
+    // a date known to the year or the month is shown that way
+    published: date.endsWith("-01-01") ? date.slice(0, 4) : date.endsWith("-01") ? date.slice(0, 7) : date,
+    publisher: d.publisher ?? "",
+    rating: (b.rating ?? 0) / 2,
+    summary: d.description ? summaryToText(d.description) : "",
+  };
+}
+
+function number(text: string): number | null {
+  const n = Number(text.trim().replace(",", "."));
+  return text.trim() && Number.isFinite(n) ? n : null;
+}
+
+function toEdit(form: Form, d: BookDetails): BookEdit {
+  const initial = toForm(d);
+  const lines = (text: string, separator: RegExp) =>
+    text
+      .split(separator)
+      .map((x) => x.trim())
+      .filter(Boolean);
+  // the other languages of a book in several languages are kept
+  const languages = form.language ? [form.language, ...d.book.languages.filter((l) => l !== form.language && l !== d.book.languages[0])] : [];
+  return {
+    title: form.title,
+    authors: lines(form.authors, /\n/),
+    series: form.series.trim() ? { name: form.series, index: number(form.seriesIndex) ?? 1 } : null,
+    cycle: form.cycle.trim() ? { name: form.cycle, index: number(form.cycleIndex) } : null,
+    tags: lines(form.tags, /[,\n]/),
+    languages,
+    // a date left as it was is sent back as the card holds it (it may know the exact day)
+    published: form.published.trim() === initial.published ? (d.book.pubdate?.slice(0, 10) ?? null) : form.published.trim() || null,
+    publisher: form.publisher.trim() || null,
+    // the summary is sent only when it was edited: the card may hold richer formatting
+    description: form.summary.trim() === initial.summary.trim() ? null : textToSummary(form.summary),
+    rating: form.rating || null,
+  };
+}
+
+export function BookPage({ lib, id, onBack, onOpenSeries, onOpenSettings, onChanged, onRemoved }: Props) {
+  const { t, i18n } = useTranslation();
+  const [details, setDetails] = useState<BookDetails | null>(null);
+  const [cover, setCover] = useState<string | null>(null);
+  const [form, setForm] = useState<Form | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
+
+  const load = useCallback(async () => {
+    try {
+      setDetails(await invoke<BookDetails>("book_details", { id }));
+    } catch (e) {
+      setError(e);
+    }
+  }, [id]);
+
+  useEffect(() => {
+    setDetails(null);
+    setForm(null);
+    setNote(null);
+    setError(null);
+    load();
+  }, [load]);
+
+  // The cover at full size, fetched as a file and shown from memory.
+  const stamp = details ? `${details.book.id}-${details.history}-${details.book.hasCover}` : "";
+  useEffect(() => {
+    if (!details?.book.hasCover) {
+      setCover(null);
+      return;
+    }
+    let url: string | null = null;
+    let cancelled = false;
+    invoke<ArrayBuffer>("book_cover", { id })
+      .then((bytes) => {
+        if (cancelled) return;
+        url = URL.createObjectURL(new Blob([bytes], { type: "image/jpeg" }));
+        setCover(url);
+      })
+      .catch(() => setCover(null));
+    return () => {
+      cancelled = true;
+      if (url) URL.revokeObjectURL(url);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stamp]);
+
+  /** Runs a change, then shows the book as it is now. */
+  const change = async (action: () => Promise<unknown>, done: string | null) => {
+    setBusy(true);
+    setError(null);
+    setNote(null);
+    try {
+      await action();
+      await load();
+      onChanged();
+      setNote(done);
+      return true;
+    } catch (e) {
+      setError(e);
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (!details) {
+    return (
+      <>
+        <button type="button" className="link small" onClick={onBack}>
+          {t("book.back")}
+        </button>
+        {error ? (
+          <p className="banner banner-error" role="alert">
+            {errorMessage(error)}
+          </p>
+        ) : null}
+      </>
+    );
+  }
+
+  const b: Book = details.book;
+  const cycle = cycleOf(b);
+  const nf = new Intl.NumberFormat(i18n.language);
+  const stars = (b.rating ?? 0) / 2;
+
+  const save = async () => {
+    if (!form) return;
+    if (await change(() => invoke("book_update", { id, edit: toEdit(form, details) }), t("book.saved"))) setForm(null);
+  };
+
+  const pickCover = async () => {
+    const picked = await open({ multiple: false, title: t("book.coverDialog"), filters: [{ name: t("book.imageType"), extensions: IMAGE_EXTENSIONS }] });
+    if (typeof picked !== "string") return;
+    await change(() => invoke("book_set_cover", { id, path: picked }), t("book.saved"));
+  };
+
+  const remove = async () => {
+    if (!window.confirm(t("book.removeConfirm", { title: b.title }))) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await invoke("book_remove", { id });
+      onChanged();
+      onRemoved(b.title);
+    } catch (e) {
+      setError(e);
+      setBusy(false);
+    }
+  };
+
+  const field = (key: keyof Form, label: string, hint?: string, wide?: boolean) => (
+    <label className={wide ? "book-field book-field-wide" : "book-field"}>
+      <span>{label}</span>
+      <input
+        type="text"
+        dir="auto"
+        value={String(form?.[key] ?? "")}
+        onChange={(e) => {
+          // read now: the event no longer knows its field once the handler has returned
+          const value = e.currentTarget.value;
+          setForm((f) => (f ? { ...f, [key]: value } : f));
+        }}
+      />
+      {hint ? <span className="muted small">{hint}</span> : null}
+    </label>
+  );
+
+  const sources = Object.entries(details.sources).filter(([name]) => FIELD_LABELS[name]);
+  const added = b.added ? new Date(b.added.replace(" ", "T")) : null;
+  const addedOn = added && !Number.isNaN(added.getTime()) ? new Intl.DateTimeFormat(i18n.language, { dateStyle: "long" }).format(added) : "";
+  const shownCover = cover ?? thumbUrl(lib, b);
+
+  return (
+    <>
+      <button type="button" className="link small" onClick={onBack}>
+        {t("book.back")}
+      </button>
+      {error ? (
+        <p className="banner banner-error" role="alert">
+          {errorMessage(error)}
+        </p>
+      ) : null}
+      {note ? (
+        <p className="banner banner-ok" role="status">
+          {note}
+        </p>
+      ) : null}
+      {details.editable ? null : (
+        <div className="banner sort-write">
+          <span>{t("book.readOnly")}</span>
+          <button type="button" className="secondary" onClick={onOpenSettings}>
+            {t("folder.bannerAction")}
+          </button>
+        </div>
+      )}
+
+      <div className="book-page">
+        <aside className="book-side">
+          {shownCover ? <img className="book-big-cover" src={shownCover} alt="" /> : <div className="book-big-cover book-nocover" aria-hidden="true" />}
+          {details.editable ? (
+            <div className="book-side-actions">
+              <button type="button" className="secondary" onClick={pickCover} disabled={busy}>
+                {t("book.changeCover")}
+              </button>
+              <button type="button" className="secondary" onClick={() => revealItemInDir(details.folder).catch(setError)}>
+                {t("book.openFolder")}
+              </button>
+              {details.history > 0 ? (
+                <button type="button" className="secondary" onClick={() => change(() => invoke("book_undo", { id }), t("book.undone"))} disabled={busy}>
+                  {t("book.undo")}
+                </button>
+              ) : null}
+              <button type="button" className="link small" onClick={remove} disabled={busy}>
+                {t("book.remove")}
+              </button>
+            </div>
+          ) : null}
+        </aside>
+
+        {form ? (
+          <form
+            className="panel book-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              save();
+            }}
+          >
+            {field("title", t("book.formTitle"), undefined, true)}
+            <label className="book-field book-field-wide">
+              <span>{t("book.formAuthors")}</span>
+              <textarea dir="auto" rows={Math.max(2, form.authors.split("\n").length)} value={form.authors} onChange={(e) => setForm({ ...form, authors: e.currentTarget.value })} />
+              <span className="muted small">{t("book.formAuthorsHint")}</span>
+            </label>
+            {field("series", t("book.formSeries"))}
+            {field("seriesIndex", t("book.formNumber"))}
+            {field("cycle", t("book.formCycle"), t("book.formCycleHint"))}
+            {field("cycleIndex", t("book.formNumber"))}
+            {field("published", t("book.formPublished"), t("book.formPublishedHint"))}
+            {field("publisher", t("book.publisher"))}
+            <label className="book-field">
+              <span>{t("book.formLanguage")}</span>
+              <select value={form.language} onChange={(e) => setForm({ ...form, language: e.currentTarget.value })}>
+                <option value="">{t("book.formLanguageNone")}</option>
+                {[...new Set([...(form.language ? [form.language] : []), ...LANGUAGE_CODES])].map((code) => (
+                  <option key={code} value={code}>
+                    {languageName(code)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="book-field">
+              <span id="t-rating">{t("book.rating")}</span>
+              <div className="chips" role="radiogroup" aria-labelledby="t-rating">
+                {[0, 1, 2, 3, 4, 5].map((n) => (
+                  <button key={n} type="button" role="radio" className="chip" aria-checked={Math.round(form.rating) === n} aria-pressed={Math.round(form.rating) === n} onClick={() => setForm({ ...form, rating: n })}>
+                    {n === 0 ? t("book.formRatingNone") : "★".repeat(n)}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {field("tags", t("book.formTags"), t("book.formTagsHint"), true)}
+            <label className="book-field book-field-wide">
+              <span>{t("book.formSummary")}</span>
+              <textarea dir="auto" rows={10} value={form.summary} onChange={(e) => setForm({ ...form, summary: e.currentTarget.value })} />
+              <span className="muted small">{t("book.formSummaryHint")}</span>
+            </label>
+            <div className="book-form-actions">
+              <button type="button" className="secondary" onClick={() => setForm(null)} disabled={busy}>
+                {t("book.cancel")}
+              </button>
+              <button type="submit" className="primary" disabled={busy || !form.title.trim()}>
+                {t("book.save")}
+              </button>
+            </div>
+          </form>
+        ) : (
+          <main className="book-main">
+            <header className="book-title">
+              <h1>
+                <bdi>{b.title}</bdi>
+              </h1>
+              <p className="book-authors">
+                <bdi>{b.authors.join(", ")}</bdi>
+              </p>
+              {details.editable ? (
+                <button type="button" className="primary" onClick={() => setForm(toForm(details))} disabled={busy}>
+                  {t("book.edit")}
+                </button>
+              ) : null}
+            </header>
+            <dl className="book-facts">
+              {b.series ? (
+                <>
+                  <dt>{t("sort.fields.series")}</dt>
+                  <dd>
+                    <button type="button" className="link" onClick={() => onOpenSeries(b.series!)}>
+                      <bdi>{seriesText(t, b.series, b.seriesIndex)}</bdi>
+                    </button>
+                  </dd>
+                </>
+              ) : null}
+              {cycle ? (
+                <>
+                  <dt>{t("sort.fields.cycle")}</dt>
+                  <dd>
+                    <bdi>{seriesText(t, cycle.value, cycle.index)}</bdi>
+                  </dd>
+                </>
+              ) : null}
+              {b.pubdate ? (
+                <>
+                  <dt>{t("sort.fields.pubdate")}</dt>
+                  <dd>{fmtPubdate(b.pubdate)}</dd>
+                </>
+              ) : null}
+              {details.publisher ? (
+                <>
+                  <dt>{t("book.publisher")}</dt>
+                  <dd>
+                    <bdi>{details.publisher}</bdi>
+                  </dd>
+                </>
+              ) : null}
+              {b.languages.length ? (
+                <>
+                  <dt>{t("sort.fields.languages")}</dt>
+                  <dd>{b.languages.map(languageName).join(", ")}</dd>
+                </>
+              ) : null}
+              {stars ? (
+                <>
+                  <dt>{t("book.rating")}</dt>
+                  <dd>
+                    <span aria-hidden="true">{"★".repeat(Math.round(stars))}</span> <span className="muted">{t("book.stars", { count: stars, n: nf.format(stars) })}</span>
+                  </dd>
+                </>
+              ) : null}
+              <dt>{t("book.files")}</dt>
+              <dd>
+                {details.files.map((f) => (
+                  <span key={f.name} className="pill" title={f.name}>
+                    {f.format} · {fmtBytes(f.size)}
+                  </span>
+                ))}
+              </dd>
+              {Object.keys(details.identifiers).length ? (
+                <>
+                  <dt>{t("book.identifiers")}</dt>
+                  <dd dir="ltr" className="book-identifiers">
+                    {Object.entries(details.identifiers)
+                      .map(([kind, value]) => `${kind}: ${value}`)
+                      .join(" · ")}
+                  </dd>
+                </>
+              ) : null}
+            </dl>
+            {b.tags.length ? (
+              <div className="pills">
+                {b.tags.map((tag) => (
+                  <span key={tag} className="pill">
+                    <bdi>{tag}</bdi>
+                  </span>
+                ))}
+              </div>
+            ) : null}
+            <section className="panel" aria-labelledby="t-summary">
+              <h2 id="t-summary">{t("sort.fields.comments")}</h2>
+              {details.description ? <div className="book-summary" dir="auto" dangerouslySetInnerHTML={{ __html: safeSummary(details.description) }} /> : <p className="muted">{t("book.noSummary")}</p>}
+            </section>
+            {sources.length ? (
+              <section className="panel" aria-labelledby="t-sources">
+                <h2 id="t-sources">{t("book.sources")}</h2>
+                <ul className="book-sources">
+                  {sources.map(([name, source]) => (
+                    <li key={name}>
+                      <span>{t(FIELD_LABELS[name])}</span> <span className="muted">— {renderSource(t, source)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
+            {addedOn ? <p className="muted small">{t("book.added", { date: addedOn })}</p> : null}
+          </main>
+        )}
+      </div>
+    </>
+  );
+}

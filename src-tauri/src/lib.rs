@@ -165,6 +165,85 @@ async fn library_add(app: AppHandle, paths: Vec<String>) -> AppResult<folder::ad
     .map_err(join_error)?
 }
 
+// ---------------------------------------------------------------- One book
+
+/// A book of the calibre library (read only): what calibre says about it, and where its cover is.
+fn calibre_book(data: &Path, id: i64) -> AppResult<(folder::edit::Details, PathBuf)> {
+    let library = PathBuf::from(configured(data)?.calibre_library);
+    let db = library::snapshot_path(data);
+    let book = calibre::read_books(&db)?.into_iter().find(|b| b.id == id).ok_or_else(|| AppError::new("bookNotInLibrary", id))?;
+    let more = calibre::read_details(&db)?.remove(&id).unwrap_or_default();
+    let dir = library.join(&book.path);
+    let files = more.files.iter().map(|f| folder::card::BookFile { name: f.file_name(), format: f.format.to_uppercase(), size: f.size, sha256: None }).collect();
+    let details = folder::edit::Details {
+        book,
+        description: more.comments,
+        publisher: more.publisher,
+        identifiers: more.identifiers,
+        files,
+        sources: Default::default(),
+        history: 0,
+        folder: dir.to_string_lossy().into_owned(),
+        editable: false,
+    };
+    Ok((details, dir.join("cover.jpg")))
+}
+
+/// Everything known about one book.
+#[tauri::command]
+async fn book_details(app: AppHandle, id: i64) -> AppResult<folder::edit::Details> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || match configured(&data)?.library_folder {
+        Some(library) => folder::edit::details(Path::new(&library), &data, id),
+        None => calibre_book(&data, id).map(|(details, _)| details),
+    })
+    .await
+    .map_err(join_error)?
+}
+
+/// The book's cover at full size, as the bytes of the image file.
+#[tauri::command]
+async fn book_cover(app: AppHandle, id: i64) -> AppResult<tauri::ipc::Response> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let bytes = match configured(&data)?.library_folder {
+            Some(library) => folder::edit::cover(Path::new(&library), &data, id)?,
+            None => std::fs::read(calibre_book(&data, id)?.1)?,
+        };
+        Ok(tauri::ipc::Response::new(bytes))
+    })
+    .await
+    .map_err(join_error)?
+}
+
+/// Writes an edit made by hand into the book's card; the earlier card is kept.
+#[tauri::command]
+async fn book_update(app: AppHandle, id: i64, edit: folder::edit::Edit) -> AppResult<calibre::Book> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || folder::edit::update(&library_folder(&data)?, &data, id, &edit, now_secs())).await.map_err(join_error)?
+}
+
+/// Gives the book an image picked by the user as its cover; the earlier cover is kept.
+#[tauri::command]
+async fn book_set_cover(app: AppHandle, id: i64, path: String) -> AppResult<calibre::Book> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || folder::edit::set_cover(&library_folder(&data)?, &data, id, Path::new(&path), now_secs())).await.map_err(join_error)?
+}
+
+/// Undoes the last change made to the book.
+#[tauri::command]
+async fn book_undo(app: AppHandle, id: i64) -> AppResult<calibre::Book> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || folder::edit::undo(&library_folder(&data)?, &data, id)).await.map_err(join_error)?
+}
+
+/// Removes the book from the library: its folder goes to the system's recycle bin.
+#[tauri::command]
+async fn book_remove(app: AppHandle, id: i64) -> AppResult<()> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || folder::edit::remove(&library_folder(&data)?, &data, id)).await.map_err(join_error)?
+}
+
 // ---------------------------------------------------------------- E-readers
 
 #[derive(Default)]
@@ -410,6 +489,12 @@ pub fn run() {
             rescan_library,
             library_open,
             library_add,
+            book_details,
+            book_cover,
+            book_update,
+            book_set_cover,
+            book_undo,
+            book_remove,
             devices,
             device_send,
             cancel_device_send,

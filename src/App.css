@@ -1440,3 +1440,111 @@ h2 {
   display: flex;
   gap: 0.6rem;
 }
+
+/* ---- One book ---- */
+.book-page {
+  display: grid;
+  grid-template-columns: minmax(180px, 280px) minmax(0, 1fr);
+  gap: 1.5rem 2rem;
+  align-items: start;
+}
+@media (max-width: 760px) {
+  .book-page {
+    grid-template-columns: 1fr;
+  }
+}
+.book-side {
+  display: grid;
+  gap: 0.8rem;
+}
+.book-big-cover {
+  width: 100%;
+  max-width: 280px;
+  aspect-ratio: 2 / 3;
+  object-fit: contain;
+  object-position: top;
+  border-radius: 6px;
+}
+.book-side-actions {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: stretch;
+  max-width: 280px;
+}
+.book-main {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+.book-title {
+  display: grid;
+  gap: 0.3rem;
+  justify-items: start;
+}
+.book-title h1 {
+  margin: 0;
+}
+.book-authors {
+  margin: 0 0 0.4rem;
+  font-size: 1.1rem;
+}
+.book-facts {
+  margin: 0;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.35rem 1.2rem;
+}
+.book-facts dt {
+  color: var(--muted);
+}
+.book-facts dd {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+}
+.book-identifiers {
+  font-size: 0.88rem;
+  overflow-wrap: anywhere;
+}
+.book-summary p {
+  margin: 0 0 0.7rem;
+}
+.book-sources {
+  margin: 0;
+  padding-inline-start: 1.2rem;
+}
+.book-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem 1.2rem;
+}
+.book-field {
+  display: grid;
+  gap: 0.3rem;
+  align-content: start;
+}
+.book-field-wide,
+.book-form-actions {
+  grid-column: 1 / -1;
+}
+.book-field input,
+.book-field textarea,
+.book-field select {
+  width: 100%;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+}
+.book-field textarea {
+  resize: vertical;
+}
+.book-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+}

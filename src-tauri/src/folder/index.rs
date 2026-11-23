@@ -376,6 +376,15 @@ pub fn ids_by_uuid(data: &Path) -> AppResult<HashMap<String, i64>> {
     Ok(rows.collect::<Result<_, _>>()?)
 }
 
+/// Forgets a book that left the library.
+pub fn forget(data: &Path, id: i64) -> AppResult<()> {
+    let conn = open(data)?;
+    conn.execute("DELETE FROM books WHERE id = ?1", [id])?;
+    conn.execute("DELETE FROM files WHERE book = ?1", [id])?;
+    let _ = fs::remove_file(library::thumbs_dir(data).join(format!("{id}.jpg")));
+    Ok(())
+}
+
 /// Updates one book's row after its card (or folder, or cover) was changed here.
 pub fn refresh(library: &Path, data: &Path, id: i64, folder: &str) -> AppResult<Book> {
     let dir = library.join(folder);

@@ -168,6 +168,44 @@ export interface AddReport {
 /** File extensions Librarian takes as books (the same list as `bookfile.rs`). */
 export const BOOK_EXTENSIONS = ["epub", "pdf", "mobi", "azw", "azw3", "fb2", "cbz", "cbr", "djvu", "lit", "txt", "rtf", "docx", "odt", "kfx"];
 
+export interface BookFile {
+  name: string;
+  format: string;
+  size: number;
+}
+
+/** Everything Librarian knows about one book. */
+export interface BookDetails {
+  book: Book;
+  /** The summary, as HTML. */
+  description: string | null;
+  publisher: string | null;
+  identifiers: Record<string, string>;
+  files: BookFile[];
+  /** Field → where its value comes from. */
+  sources: Record<string, { code: string; params?: Record<string, unknown> }[]>;
+  /** How many changes can be undone. */
+  history: number;
+  folder: string;
+  /** False for a book of a calibre library, which is only read. */
+  editable: boolean;
+}
+
+/** The editable part of a book's card, as the edit form sends it. */
+export interface BookEdit {
+  title: string;
+  authors: string[];
+  series: { name: string; index: number | null } | null;
+  cycle: { name: string; index: number | null } | null;
+  tags: string[];
+  languages: string[];
+  published: string | null;
+  publisher: string | null;
+  /** New summary (HTML); null leaves it alone. */
+  description: string | null;
+  rating: number | null;
+}
+
 /** An e-reader plugged in by USB. */
 export interface ReaderDevice {
   root: string;

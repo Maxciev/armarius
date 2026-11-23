@@ -1,0 +1,374 @@
+//! A book seen and changed by hand: its full details, edits to its card, a new cover, and
+//! removal from the library.
+//!
+//! Like every change to a card, an edit first puts the current card (and cover) in the book's
+//! `history/` folder, so it can be undone. A removed book goes to the system's recycle bin, not
+//! into thin air.
+
+use super::apply::{tidy, write_cover};
+use super::card::{self, backup, history, BookFile, Card, SeriesRef, COVER_FILE};
+use super::index;
+use crate::bookfile;
+use crate::calibre::Book;
+use crate::error::{AppError, AppResult};
+use crate::sorting::Message;
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+use std::fs;
+use std::path::Path;
+
+const MAX_IMAGE_BYTES: u64 = 40 << 20;
+
+/// Everything Librarian knows about one book.
+#[derive(Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct Details {
+    pub book: Book,
+    /// The summary, as HTML.
+    pub description: Option<String>,
+    pub publisher: Option<String>,
+    pub identifiers: BTreeMap<String, String>,
+    pub files: Vec<BookFile>,
+    /// Field → where its value comes from.
+    pub sources: BTreeMap<String, Vec<Message>>,
+    /// Earlier versions kept: how many changes can be undone.
+    pub history: usize,
+    /// The book's folder on disk.
+    pub folder: String,
+    /// False for a book of a calibre library, which Librarian only reads.
+    pub editable: bool,
+}
+
+/// The editable part of a card, as the edit form sends it back.
+#[derive(Deserialize, Clone, Debug, Default, PartialEq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Edit {
+    pub title: String,
+    pub authors: Vec<String>,
+    pub series: Option<SeriesRef>,
+    pub cycle: Option<SeriesRef>,
+    pub tags: Vec<String>,
+    pub languages: Vec<String>,
+    /// `YYYY`, `YYYY-MM` or `YYYY-MM-DD`; empty for unknown.
+    pub published: Option<String>,
+    pub publisher: Option<String>,
+    /// New summary (HTML); None leaves the summary alone.
+    pub description: Option<String>,
+    /// Stars, 0 to 5 by halves; 0 or None for no rating.
+    pub rating: Option<f64>,
+}
+
+fn located(data: &Path, id: i64) -> AppResult<index::Location> {
+    index::by_id(data, id)?.ok_or_else(|| AppError::new("bookNotInLibrary", id))
+}
+
+pub fn details(library: &Path, data: &Path, id: i64) -> AppResult<Details> {
+    let location = located(data, id)?;
+    let dir = library.join(&location.folder);
+    let card = Card::read(&dir)?;
+    let book = index::view(id, &location.folder, &card, dir.join(COVER_FILE).is_file());
+    Ok(Details {
+        book,
+        description: card.description,
+        publisher: card.publisher,
+        identifiers: card.identifiers,
+        files: card.files,
+        sources: card.sources,
+        history: history(&dir).len(),
+        folder: dir.to_string_lossy().into_owned(),
+        editable: true,
+    })
+}
+
+/// The book's cover file, if it has one.
+pub fn cover(library: &Path, data: &Path, id: i64) -> AppResult<Vec<u8>> {
+    let location = located(data, id)?;
+    Ok(fs::read(library.join(&location.folder).join(COVER_FILE))?)
+}
+
+fn tidy_text(text: &str) -> String {
+    text.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+fn tidy_list(values: &[String]) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for value in values.iter().map(|v| tidy_text(v)).filter(|v| !v.is_empty()) {
+        if !out.contains(&value) {
+            out.push(value);
+        }
+    }
+    out
+}
+
+fn tidy_series(series: &Option<SeriesRef>) -> Option<SeriesRef> {
+    let series = series.as_ref()?;
+    let name = tidy_text(&series.name);
+    (!name.is_empty()).then(|| SeriesRef { name, index: series.index.filter(|i| i.is_finite()) })
+}
+
+/// "1987", "1987-11", "1987-11-12" → "1987-01-01", "1987-11-01", "1987-11-12".
+fn tidy_date(raw: &Option<String>) -> AppResult<Option<String>> {
+    let Some(raw) = raw.as_deref().map(str::trim).filter(|r| !r.is_empty()) else { return Ok(None) };
+    let parts: Vec<&str> = raw.split('-').collect();
+    let number = |i: usize, digits: usize, range: std::ops::RangeInclusive<u32>| match parts.get(i) {
+        None => Some(1),
+        Some(part) if part.len() == digits => part.parse::<u32>().ok().filter(|n| range.contains(n)),
+        Some(_) => None,
+    };
+    match (parts.len() <= 3, number(0, 4, 1..=2999), number(1, 2, 1..=12), number(2, 2, 1..=31)) {
+        (true, Some(year), Some(month), Some(day)) => Ok(Some(format!("{year:04}-{month:02}-{day:02}"))),
+        _ => Err(AppError::new("badDate", raw)),
+    }
+}
+
+/// Writes an edit made by hand into the book's card. Fields that did not change are left alone
+/// (with what they say about their source); a card that does not change is not rewritten.
+pub fn update(library: &Path, data: &Path, id: i64, edit: &Edit, now: i64) -> AppResult<Book> {
+    let location = located(data, id)?;
+    let dir = library.join(&location.folder);
+    let current = Card::read(&dir)?;
+    let mut card = current.clone();
+
+    let title = tidy_text(&edit.title);
+    if title.is_empty() {
+        return Err(AppError::new("emptyTitle", ""));
+    }
+    let published = tidy_date(&edit.published)?;
+    let mut changed: Vec<&str> = Vec::new();
+    if title != card.title {
+        card.title = title;
+        changed.push("title");
+    }
+    let authors = tidy_list(&edit.authors);
+    if authors != card.authors {
+        card.authors = authors;
+        card.author_sort = Some(card::author_sort(&card.authors)).filter(|s| !s.is_empty());
+        changed.push("authors");
+    }
+    let languages = tidy_list(&edit.languages);
+    if languages != card.languages {
+        card.languages = languages;
+        changed.push("languages");
+    }
+    if changed.contains(&"title") || changed.contains(&"languages") {
+        card.sort_title = Some(card::title_sort(&card.title, card.language()));
+    }
+    let series = tidy_series(&edit.series).map(|s| SeriesRef { index: Some(s.index.unwrap_or(1.0)), ..s });
+    if series != card.series {
+        card.series = series;
+        changed.push("series");
+    }
+    let cycle = tidy_series(&edit.cycle);
+    if cycle != card.cycle {
+        card.cycle = cycle;
+        changed.push("cycle");
+    }
+    let tags = tidy_list(&edit.tags);
+    if tags != card.tags {
+        card.tags = tags;
+        changed.push("tags");
+    }
+    // a date kept as it was typed stays as it was stored (the card may hold the exact day)
+    if published != card.published {
+        card.published = published;
+        changed.push("published");
+    }
+    let publisher = edit.publisher.as_deref().map(tidy_text).filter(|p| !p.is_empty());
+    if publisher != card.publisher {
+        card.publisher = publisher;
+        changed.push("publisher");
+    }
+    if let Some(description) = &edit.description {
+        let description = Some(description.trim().to_string()).filter(|d| !d.is_empty());
+        if description != card.description {
+            card.description = description;
+            changed.push("description");
+        }
+    }
+    let rating = edit.rating.filter(|r| r.is_finite() && *r > 0.0).map(|r| (r.clamp(0.5, 5.0) * 2.0).round() / 2.0);
+    if rating != card.rating {
+        card.rating = rating;
+        changed.push("rating");
+    }
+    if changed.is_empty() {
+        return Ok(index::view(id, &location.folder, &current, dir.join(COVER_FILE).is_file()));
+    }
+    for field in &changed {
+        card.changed.insert(field.to_string(), card::iso(now));
+        card.sources.insert(field.to_string(), vec![Message::new("manual")]);
+    }
+    backup(&dir, now, false)?;
+    let folder = tidy(library, &location.folder, &mut card)?;
+    index::refresh(library, data, id, &folder)
+}
+
+/// Gives the book the image in `image` (any format Librarian reads) as its cover.
+pub fn set_cover(library: &Path, data: &Path, id: i64, image: &Path, now: i64) -> AppResult<Book> {
+    let location = located(data, id)?;
+    let dir = library.join(&location.folder);
+    let mut card = Card::read(&dir)?;
+    if fs::metadata(image).is_ok_and(|m| m.len() > MAX_IMAGE_BYTES) {
+        return Err(AppError::new("badImage", image.display()));
+    }
+    let jpeg = fs::read(image).ok().and_then(|bytes| bookfile::to_jpeg(&bytes)).ok_or_else(|| AppError::new("badImage", image.display()))?;
+    backup(&dir, now, true)?;
+    write_cover(&dir, &jpeg)?;
+    card.cover = Some(COVER_FILE.to_string());
+    card.changed.insert("cover".into(), card::iso(now));
+    card.sources.insert("cover".into(), vec![Message::new("manual")]);
+    card.write(&dir)?;
+    index::refresh(library, data, id, &location.folder)
+}
+
+/// Undoes the last change made to the book (by hand or from "To sort").
+pub fn undo(library: &Path, data: &Path, id: i64) -> AppResult<Book> {
+    super::apply::revert_at(library, data, &located(data, id)?)
+}
+
+/// Removes a book from the library: its folder goes to the system's recycle bin.
+pub fn remove(library: &Path, data: &Path, id: i64) -> AppResult<()> {
+    remove_with(library, data, id, &|dir| trash::delete(dir).map_err(|e| e.to_string()))
+}
+
+/// Removes a book, its folder being disposed of by `dispose`.
+fn remove_with(library: &Path, data: &Path, id: i64, dispose: &dyn Fn(&Path) -> Result<(), String>) -> AppResult<()> {
+    let location = located(data, id)?;
+    let dir = library.join(&location.folder);
+    // only ever a book folder: two levels under the library, with a card
+    if location.folder.split('/').count() != 2 || !dir.join(card::CARD_FILE).is_file() {
+        return Err(AppError::new("badCard", dir.display()));
+    }
+    dispose(&dir).map_err(|e| AppError::new("trashFailed", e))?;
+    if let Some(author) = dir.parent() {
+        let _ = fs::remove_dir(author);
+    }
+    index::forget(data, id)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::bookfile::tests::{png, write_epub, MORT_OPF};
+    use crate::folder::{self, add};
+    use std::path::PathBuf;
+
+    fn library(name: &str) -> (PathBuf, PathBuf, PathBuf, i64) {
+        let tmp = std::env::temp_dir().join(format!("librarian-edit-{name}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let (library, data, inbox) = (tmp.join("library"), tmp.join("data"), tmp.join("inbox"));
+        fs::create_dir_all(&inbox).unwrap();
+        folder::open(&data, &library, 0).unwrap();
+        write_epub(&inbox.join("Mort.epub"), MORT_OPF, Some(("images/the cover.png", &png(80, 120))));
+        let added = add::add(&library, &data, std::slice::from_ref(&inbox), 0, |_, _| {}).unwrap();
+        (tmp, library, data, added.added[0])
+    }
+
+    fn form(d: &Details) -> Edit {
+        Edit {
+            title: d.book.title.clone(),
+            authors: d.book.authors.clone(),
+            series: d.book.series.clone().map(|name| SeriesRef { name, index: Some(d.book.series_index) }),
+            cycle: None,
+            tags: d.book.tags.clone(),
+            languages: d.book.languages.clone(),
+            published: d.book.pubdate.clone(),
+            publisher: d.publisher.clone(),
+            description: None,
+            rating: None,
+        }
+    }
+
+    #[test]
+    fn edits_by_hand_and_undoes() {
+        let (tmp, library, data, id) = library("edit");
+        let before = details(&library, &data, id).unwrap();
+        assert_eq!((before.book.title.as_str(), before.publisher.as_deref(), before.history, before.editable), ("Mort", Some("Gollancz"), 0, true));
+        assert_eq!(before.identifiers["isbn"], "9780552131063");
+        assert_eq!(before.files.len(), 1);
+        assert!(cover(&library, &data, id).unwrap().len() > 100);
+
+        // the form sent back unchanged writes nothing
+        let same = update(&library, &data, id, &form(&before), 10).unwrap();
+        assert_eq!(same.title, "Mort");
+        assert_eq!(details(&library, &data, id).unwrap().history, 0);
+
+        let mut edit = form(&before);
+        edit.title = "  The   Reaper's Apprentice ".into();
+        edit.authors = vec!["Terry Pratchett".into(), " ".into(), "Neil Gaiman".into(), "Terry Pratchett".into()];
+        edit.series = Some(SeriesRef { name: "Discworld".into(), index: Some(4.5) });
+        edit.cycle = Some(SeriesRef { name: "Death".into(), index: Some(1.0) });
+        edit.tags = vec!["Fantasy".into(), "Favourites".into()];
+        edit.published = Some("1987-11".into());
+        edit.publisher = Some(String::new());
+        edit.description = Some("<p>New summary.</p>".into());
+        edit.rating = Some(4.3);
+        let book = update(&library, &data, id, &edit, 1_795_429_800).unwrap();
+        assert_eq!(book.title, "The Reaper's Apprentice");
+        assert_eq!(book.sort, "Reaper's Apprentice, The");
+        assert_eq!(book.authors, vec!["Terry Pratchett", "Neil Gaiman"]);
+        assert_eq!((book.series_index, book.rating, book.pubdate.as_deref()), (4.5, Some(9), Some("1987-11-01")));
+        assert_eq!(book.custom_series[0].value, "Death");
+        // the folder and the file follow the title
+        assert_eq!(book.path, "Terry Pratchett/The Reaper's Apprentice");
+        assert!(library.join(&book.path).join("The Reaper's Apprentice - Terry Pratchett.epub").is_file());
+        let after = details(&library, &data, id).unwrap();
+        assert_eq!((after.publisher.clone(), after.description.as_deref(), after.history), (None, Some("<p>New summary.</p>"), 1));
+        assert_eq!(after.sources["title"][0].code, "manual");
+        assert!(!after.sources.contains_key("languages"));
+
+        // what cannot be right is refused, and nothing is written
+        let mut bad = form(&after);
+        bad.title = "   ".into();
+        assert_eq!(update(&library, &data, id, &bad, 20).unwrap_err().code, "emptyTitle");
+        let mut bad = form(&after);
+        bad.published = Some("November 1987".into());
+        assert_eq!(update(&library, &data, id, &bad, 20).unwrap_err().code, "badDate");
+        assert_eq!(details(&library, &data, id).unwrap().history, 1);
+
+        // a new cover, then two undos: the cover, then the edit
+        let image = tmp.join("new.png");
+        fs::write(&image, png(300, 450)).unwrap();
+        let old_cover = cover(&library, &data, id).unwrap();
+        set_cover(&library, &data, id, &image, 1_795_429_900).unwrap();
+        assert_ne!(cover(&library, &data, id).unwrap(), old_cover);
+        fs::write(tmp.join("notes.txt"), b"not an image").unwrap();
+        assert_eq!(set_cover(&library, &data, id, &tmp.join("notes.txt"), 30).unwrap_err().code, "badImage");
+        assert_eq!(undo(&library, &data, id).unwrap().title, "The Reaper's Apprentice");
+        assert_eq!(cover(&library, &data, id).unwrap(), old_cover);
+        let book = undo(&library, &data, id).unwrap();
+        assert_eq!((book.title.as_str(), book.path.as_str()), ("Mort", "Terry Pratchett/Mort"));
+        assert_eq!(details(&library, &data, id).unwrap().publisher.as_deref(), Some("Gollancz"));
+        assert_eq!(undo(&library, &data, id).unwrap_err().code, "nothingToUndo");
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn removes_a_book() {
+        let (tmp, library, data, id) = library("remove");
+        // the bin refuses: the book stays, in the folder and in the library
+        let refuses = |_: &Path| Err("bin unavailable".to_string());
+        assert_eq!(remove_with(&library, &data, id, &refuses).unwrap_err().code, "trashFailed");
+        assert_eq!(index::load(&data).unwrap().len(), 1);
+        // (the test deletes for good, to leave nothing in the real recycle bin)
+        let deletes = |dir: &Path| fs::remove_dir_all(dir).map_err(|e| e.to_string());
+        remove_with(&library, &data, id, &deletes).unwrap();
+        assert!(index::load(&data).unwrap().is_empty());
+        assert!(!library.join("Terry Pratchett").exists());
+        assert_eq!(details(&library, &data, id).unwrap_err().code, "bookNotInLibrary");
+        // the library itself is still a library
+        assert!(folder::read_marker(&library).is_some());
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn reads_dates_typed_by_hand() {
+        assert_eq!(tidy_date(&Some("1987".into())).unwrap().as_deref(), Some("1987-01-01"));
+        assert_eq!(tidy_date(&Some(" 1987-11 ".into())).unwrap().as_deref(), Some("1987-11-01"));
+        assert_eq!(tidy_date(&Some("1987-11-12".into())).unwrap().as_deref(), Some("1987-11-12"));
+        assert_eq!(tidy_date(&Some("".into())).unwrap(), None);
+        assert_eq!(tidy_date(&None).unwrap(), None);
+        for bad in ["87", "1987-13", "1987-11-32", "1987-1-1", "1987-11-12-01", "soon"] {
+            assert_eq!(tidy_date(&Some(bad.into())).unwrap_err().code, "badDate", "{bad}");
+        }
+    }
+}

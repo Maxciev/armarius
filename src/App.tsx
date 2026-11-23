@@ -21,10 +21,11 @@ import type { WatchProgress } from "./components/WatchBar";
 import { BOOK_EXTENSIONS } from "./types";
 import { AddResult } from "./components/AddResult";
 import { ReaderPage } from "./components/ReaderPage";
+import { BookPage } from "./components/BookPage";
 
 const STARTED = performance.now();
 
-type View = { kind: "library" } | { kind: "series" } | { kind: "serie"; name: string } | { kind: "missing" } | { kind: "sort" } | { kind: "reader" } | { kind: "settings" };
+type View = { kind: "library" } | { kind: "series" } | { kind: "serie"; name: string } | { kind: "missing" } | { kind: "sort" } | { kind: "reader" } | { kind: "settings" } | { kind: "book"; id: number; back: View };
 
 const SOON = ["authors", "duplicates"] as const;
 
@@ -310,12 +311,12 @@ function App() {
   }, [view, sort, lib]);
 
   const openBook = useCallback((book: Book) => {
-    if (book.series) setView({ kind: "serie", name: book.series });
+    setView((from) => ({ kind: "book", id: book.id, back: from.kind === "book" ? from.back : from }));
   }, []);
 
   const onSearch = (value: string) => {
     setQuery(value);
-    if (view.kind === "serie") setView({ kind: "library" });
+    if (view.kind === "serie" || view.kind === "book") setView({ kind: "library" });
   };
 
   const current = view.kind === "serie" ? series.find((s) => s.name === view.name) : undefined;
@@ -346,7 +347,7 @@ function App() {
 
         <ul className="nav">
           <li>
-            <button type="button" className={view.kind === "library" ? "nav-item active" : "nav-item"} onClick={() => setView({ kind: "library" })} disabled={!lib}>
+            <button type="button" className={view.kind === "library" || (view.kind === "book" && view.back.kind === "library") ? "nav-item active" : "nav-item"} onClick={() => setView({ kind: "library" })} disabled={!lib}>
               {t("nav.library")} <span className="count">{lib ? new Intl.NumberFormat(i18n.language).format(lib.books.length) : ""}</span>
             </button>
           </li>
@@ -508,6 +509,20 @@ function App() {
             watchRunning={watchRunning}
             onCheck={(name) => startWatch(true, [name])}
             onBack={() => setView({ kind: "series" })}
+            onOpenBook={openBook}
+          />
+        ) : view.kind === "book" ? (
+          <BookPage
+            lib={lib}
+            id={view.id}
+            onBack={() => setView(view.back)}
+            onOpenSeries={(name) => setView({ kind: "serie", name })}
+            onOpenSettings={() => setView({ kind: "settings" })}
+            onChanged={reloadLibrary}
+            onRemoved={(title) => {
+              setMessage(t("book.removed", { title }));
+              setView(view.back.kind === "serie" ? { kind: "library" } : view.back);
+            }}
           />
         ) : view.kind === "missing" ? (
           <MissingPage

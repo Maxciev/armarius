@@ -13,6 +13,7 @@ interface Props {
   watchRunning: boolean;
   onCheck: (series: string) => void;
   onBack: () => void;
+  onOpenBook: (book: Book) => void;
 }
 
 /** Internal key for books outside any cycle; never shown as is. */
@@ -20,7 +21,7 @@ const NO_CYCLE = "\u0000no-cycle";
 
 type GridItem = { kind: "book"; position: number; book: Book } | { kind: "gap"; position: number; volume: Volume };
 
-export function SeriesPage({ lib, info, releases, watchRunning, onCheck, onBack }: Props) {
+export function SeriesPage({ lib, info, releases, watchRunning, onCheck, onBack, onOpenBook }: Props) {
   const { t, i18n } = useTranslation();
   const [filter, setFilter] = useState<string | null>(null);
 
@@ -127,6 +128,7 @@ export function SeriesPage({ lib, info, releases, watchRunning, onCheck, onBack 
               key={book.id}
               lib={lib}
               book={book}
+              onOpen={onOpenBook}
               badge={fmtIndex(book.seriesIndex)}
               dotColor={cycle ? cycles.color.get(cycle.value) : undefined}
               subtitle={[year(book), cycle ? `${cycle.value} ${fmtIndex(cycle.index)}` : book.authors[0]].filter(Boolean).join(" · ")}
