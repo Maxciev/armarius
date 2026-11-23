@@ -4,7 +4,7 @@
     "library": "Library",
     "series": "Series",
     "authors": "Authors",
-    "toSort": "To sort",
+    "toSort": "To organize",
     "missing": "Missing books",
     "duplicates": "Duplicates",
     "soon": "Coming soon",
@@ -161,7 +161,7 @@
     "storeHint": "Listed first in “Where to buy”.",
     "storeNone": "No preference",
     "gbooks": "Google Books key",
-    "gbooksHint": "Optional, used by “To sort”. Without a key, Google Books mostly refuses to answer. A free personal key from Google lifts that limit. It stays on this computer and is only sent to Google.",
+    "gbooksHint": "Optional, used by “To organize”. Without a key, Google Books mostly refuses to answer. A free personal key from Google lifts that limit. It stays on this computer and is only sent to Google.",
     "keysVault": "Your keys are kept in your system’s secure store (Windows Credential Manager, macOS Keychain, the keyring on Linux), which encrypts them.",
     "keysFile": "This system has no secure store: your keys are kept in Librarian’s settings file, not encrypted."
   },
@@ -183,7 +183,7 @@
     "epubMaybeDrm": "EPUB file, DRM possible"
   },
   "sort": {
-    "title": "To sort",
+    "title": "To organize",
     "intro": "Librarian proposes clean metadata book by book and says where each change comes from. Nothing is written until you validate.",
     "bridge": "You can also open a batch prepared by the calibre-librarian scripts (a folder containing “cand”).",
     "openBatch": "Open a batch folder…",
@@ -333,7 +333,7 @@
       "bothOtherFirst": "both, other title first",
       "mainCover": "cover of the article",
       "manual": "entered by hand",
-      "coverFrom": "chosen in “To sort”",
+      "coverFrom": "chosen in “To organize”",
       "coverOnline": "chosen among the covers found online",
       "bookFile": "read from the book’s file",
       "singleBookSeries": "the only book of “{{series}}”: no series kept",
@@ -356,7 +356,7 @@
   },
   "folder": {
     "title": "My library",
-    "banner": "Your books are only shown from calibre. Choose your library’s folder to sort them and add new ones.",
+    "banner": "Your books are only shown from calibre. Choose your library’s folder to organize them and add new ones.",
     "bannerAction": "Choose my library",
     "stop": "Stop",
     "stopping": "Stopping…",
@@ -496,22 +496,22 @@
     "formats": "Formats"
   },
   "collect": {
-    "open": "Sort books of my library…",
-    "title": "Sort books of my library",
+    "open": "Organize books of my library…",
+    "title": "Organize books of my library",
     "intro": "Choose the books. For each one, Librarian asks ISFDB, Apple Books, Open Library, Google Books, Wikipedia and Hardcover what they know, reads the book’s own text, then proposes clean details for you to check.",
     "limits": "For now the sources are searched in English: books in other languages get fewer answers. Hardcover is asked only when a key is saved in Settings.",
     "duration": "Count about half a minute per book: each source is asked slowly, as it requires. You can keep using Librarian meanwhile.",
-    "needLibrary": "To sort books of your library, first create your Librarian library.",
+    "needLibrary": "To organize books of your library, first create your Librarian library.",
     "name": "Name of this batch",
     "defaultName": "Batch of {{date}}",
-    "pick": "Books to sort",
+    "pick": "Books to organize",
     "start_one": "Search the sources for {{n}} book",
     "start_other": "Search the sources for {{n}} books",
     "running": "Book {{done}} of {{total}}: {{title}}",
     "back": "Back",
-    "thisBook": "Sort this book…",
-    "thisSeries": "Sort this series…",
-    "theseBooks": "Sort these books…"
+    "thisBook": "Organize this book…",
+    "thisSeries": "Organize this series…",
+    "theseBooks": "Organize these books…"
   },
   "welcome": {
     "title": "Where are your books?",
@@ -551,7 +551,7 @@
     "failed_other": "{{n}} books could not be taken in:",
     "duplicates_one": "{{n}} file is the copy of another book and was left where it was:",
     "duplicates_other": "{{n}} files are copies of other books and were left where they were:",
-    "legacy": "This calibre library is only shown, not managed. Choose your library’s folder (it can be this same one) to sort your books and add new ones.",
+    "legacy": "This calibre library is only shown, not managed. Choose your library’s folder (it can be this same one) to organize your books and add new ones.",
     "useCalibre": "Use my calibre library’s folder",
     "change": "To use another folder as your library, choose it here. The current folder is not modified."
   },

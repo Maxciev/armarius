@@ -5,13 +5,14 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { useTranslation } from "react-i18next";
 import "./App.css";
 import type { AddReport, AdoptProgress, AdoptReport, Book, LibraryView, ReleaseStore, ScanReport, Settings, WatchEvent } from "./types";
-import { SORT_KEYS, bookMatches, buildSeries, bumpThumbs, errorMessage, normalize, sortBooks, type SortKey, shelfBooks, type ShelfBy } from "./library";
+import { SORT_KEYS, bookMatches, buildAuthors, buildSeries, bumpThumbs, errorMessage, normalize, sortBooks, type SortKey, shelfBooks, type ShelfBy } from "./library";
 import { releasesBySeries } from "./releases";
 import { detectBookLanguage } from "./metadata/languages";
 import { BuyContext, type BuyContextValue, type SeriesBuyInfo } from "./buyContext";
 import { LANGUAGES } from "./i18n";
 import { CoverGrid } from "./components/CoverGrid";
 import { SeriesList } from "./components/SeriesList";
+import { AuthorsList } from "./components/AuthorsList";
 import { SeriesPage } from "./components/SeriesPage";
 import { MissingPage } from "./components/MissingPage";
 import { SettingsPage } from "./components/SettingsPage";
@@ -34,12 +35,13 @@ const STARTED = performance.now();
 type View =
   | { kind: "library" }
   | { kind: "series" }
+  | { kind: "authors" }
   | { kind: "serie"; name: string; cycle?: string }
   /** The books of one author, or of one cycle that belongs to no series. */
   | { kind: "shelf"; by: ShelfBy; name: string }
   | { kind: "missing" } | { kind: "sort" } | { kind: "reader" } | { kind: "settings" } | { kind: "book"; id: number; back: View };
 
-const SOON = ["authors", "duplicates"] as const;
+const SOON = ["duplicates"] as const;
 
 const NO_ADOPTION: Adoption = { running: false, stopping: false, progress: null, report: null };
 
@@ -305,7 +307,10 @@ function App() {
     }
     return { series: map, preferredStore: settings?.preferredStore ?? null };
   }, [series, settings]);
-  const authorCount = useMemo(() => (lib ? new Set(lib.books.flatMap((b) => b.authors)).size : 0), [lib]);
+  // The language changes the order of each author's books (collation), so it is a dependency too.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const authors = useMemo(() => (lib ? buildAuthors(lib.books) : []), [lib, i18n.language]);
+  const authorCount = authors.length;
   const words = useMemo(() => normalize(query).split(" ").filter(Boolean), [query]);
   const shownBooks = useMemo(
     () => (lib ? sortBooks(lib.books.filter((b) => bookMatches(b, words)), sort) : []),
@@ -330,7 +335,7 @@ function App() {
 
   const onSearch = (value: string) => {
     setQuery(value);
-    if (view.kind === "serie" || view.kind === "book" || view.kind === "shelf") setView({ kind: "library" });
+    if (view.kind === "serie" || view.kind === "book" || view.kind === "shelf") setView({ kind: view.kind === "shelf" && view.by === "author" ? "authors" : "library" });
   };
 
   const current = view.kind === "serie" ? series.find((s) => s.name === view.name) : undefined;
@@ -373,13 +378,18 @@ function App() {
 
         <ul className="nav">
           <li>
-            <button type="button" className={view.kind === "library" || view.kind === "shelf" || (view.kind === "book" && (view.back.kind === "library" || view.back.kind === "shelf")) ? "nav-item active" : "nav-item"} onClick={() => setView({ kind: "library" })} disabled={!lib}>
+            <button type="button" className={view.kind === "library" || (view.kind === "shelf" && view.by === "cycle") || (view.kind === "book" && view.back.kind === "library") ? "nav-item active" : "nav-item"} onClick={() => setView({ kind: "library" })} disabled={!lib}>
               {t("nav.library")} <span className="count">{lib ? new Intl.NumberFormat(i18n.language).format(lib.books.length) : ""}</span>
             </button>
           </li>
           <li>
             <button type="button" className={view.kind === "series" || view.kind === "serie" ? "nav-item active" : "nav-item"} onClick={() => setView({ kind: "series" })} disabled={!lib}>
               {t("nav.series")} <span className="count">{lib ? new Intl.NumberFormat(i18n.language).format(series.length) : ""}</span>
+            </button>
+          </li>
+          <li>
+            <button type="button" className={view.kind === "authors" || (view.kind === "shelf" && view.by === "author") ? "nav-item active" : "nav-item"} onClick={() => setView({ kind: "authors" })} disabled={!lib}>
+              {t("nav.authors")} <span className="count">{lib ? new Intl.NumberFormat(i18n.language).format(authorCount) : ""}</span>
             </button>
           </li>
           <li>
@@ -515,6 +525,16 @@ function App() {
           </section>
         ) : view.kind === "series" ? (
           <SeriesList lib={lib} series={series} query={query} onOpen={(name) => setView({ kind: "serie", name })} />
+        ) : view.kind === "authors" ? (
+          <AuthorsList
+            lib={lib}
+            authors={authors}
+            query={query}
+            onOpen={(name) => {
+              setQuery("");
+              setView({ kind: "shelf", by: "author", name });
+            }}
+          />
         ) : view.kind === "serie" && current ? (
           <SeriesPage
             lib={lib}
@@ -549,8 +569,8 @@ function App() {
         ) : view.kind === "shelf" ? (
           <>
             <nav className="crumbs" aria-label={t("series.breadcrumb")}>
-              <button type="button" className="link" onClick={() => setView({ kind: "library" })}>
-                {t("library.title")}
+              <button type="button" className="link" onClick={() => setView({ kind: view.by === "author" ? "authors" : "library" })}>
+                {view.by === "author" ? t("nav.authors") : t("library.title")}
               </button>{" "}
               {i18n.dir() === "rtl" ? "‹" : "›"} <bdi>{view.name}</bdi>
             </nav>

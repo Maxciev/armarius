@@ -121,6 +121,44 @@ export function sortBooks(books: Book[], key: SortKey): Book[] {
   }
 }
 
+export interface AuthorInfo {
+  name: string;
+  /** "Sanderson, Brandon": what the list is ordered by. */
+  sort: string;
+  /** The author's books, series first. */
+  books: Book[];
+  /** How many series they are in. */
+  series: number;
+}
+
+/** "Brandon Sanderson" → "Sanderson, Brandon", for an author no book gives a sort name for. */
+function lastNameFirst(name: string): string {
+  const parts = name.trim().split(/\s+/);
+  return parts.length > 1 ? `${parts[parts.length - 1]}, ${parts.slice(0, -1).join(" ")}` : name;
+}
+
+export function buildAuthors(books: Book[]): AuthorInfo[] {
+  const names = new Map<string, string>();
+  for (const book of books) {
+    for (const author of book.authors) {
+      // a book by this author alone knows how their name is filed
+      if (book.authors.length === 1 && book.authorSort) names.set(author, book.authorSort);
+      else if (!names.has(author)) names.set(author, "");
+    }
+  }
+  return [...names].map(([name, sort]) => {
+    const own = shelfBooks(books, "author", name);
+    return { name, sort: sort || lastNameFirst(name), books: own, series: new Set(own.map((b) => b.series).filter(Boolean)).size };
+  });
+}
+
+export function sortAuthors(authors: AuthorInfo[], order: "size" | "name"): AuthorInfo[] {
+  const c = collator();
+  return order === "size"
+    ? [...authors].sort((a, b) => b.books.length - a.books.length || c.compare(a.sort, b.sort))
+    : [...authors].sort((a, b) => c.compare(a.sort, b.sort));
+}
+
 /** What a shelf gathers: the books of one author, or of one cycle. */
 export type ShelfBy = "author" | "cycle";
 
