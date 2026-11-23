@@ -503,5 +503,11 @@
     "formRatingNone": "Puan yok",
     "formSummary": "Özet",
     "formSummaryHint": "İki paragraf arasında boş bir satır bırakın."
+  },
+  "crash": {
+    "title": "Bu sayfada bir sorun oluştu",
+    "text": "Hiçbir şey kaybolmadı: kitaplığınıza dokunulmadı, yalnızca görüntüleme durdu. Yeniden olursa, aşağıdaki satır neyin ters gittiğini söyler.",
+    "back": "Kitaplığa dön",
+    "reload": "Pencereyi yeniden yükle"
   }
 }

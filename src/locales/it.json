@@ -538,5 +538,11 @@
     "formRatingNone": "Nessuna valutazione",
     "formSummary": "Riassunto",
     "formSummaryHint": "Lascia una riga vuota tra due paragrafi."
+  },
+  "crash": {
+    "title": "Questa pagina ha avuto un problema",
+    "text": "Non è andato perso nulla: la tua biblioteca non è stata toccata, si è fermata solo la visualizzazione. Se succede di nuovo, la riga qui sotto indica che cosa non ha funzionato.",
+    "back": "Torna alla biblioteca",
+    "reload": "Ricarica la finestra"
   }
 }

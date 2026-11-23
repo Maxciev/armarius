@@ -503,5 +503,11 @@
     "formRatingNone": "Keine Bewertung",
     "formSummary": "Zusammenfassung",
     "formSummaryHint": "Lassen Sie zwischen zwei Absätzen eine Zeile leer."
+  },
+  "crash": {
+    "title": "Auf dieser Seite ist ein Problem aufgetreten",
+    "text": "Es ist nichts verloren: Ihre Bibliothek wurde nicht verändert, nur die Anzeige wurde angehalten. Falls es wieder passiert, steht in der Zeile unten, was schiefgelaufen ist.",
+    "back": "Zurück zur Bibliothek",
+    "reload": "Fenster neu laden"
   }
 }

@@ -503,5 +503,11 @@
     "formRatingNone": "No rating",
     "formSummary": "Summary",
     "formSummaryHint": "Leave an empty line between two paragraphs."
+  },
+  "crash": {
+    "title": "This page ran into a problem",
+    "text": "Nothing is lost: your library was not touched, only the display stopped. If it happens again, the line below says what went wrong.",
+    "back": "Back to the library",
+    "reload": "Reload the window"
   }
 }

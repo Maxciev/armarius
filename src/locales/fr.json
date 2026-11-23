@@ -538,5 +538,11 @@
     "formRatingNone": "Pas de note",
     "formSummary": "Résumé",
     "formSummaryHint": "Laissez une ligne vide entre deux paragraphes."
+  },
+  "crash": {
+    "title": "Cette page a rencontré un problème",
+    "text": "Rien n’est perdu : votre bibliothèque n’a pas été touchée, seul l’affichage s’est arrêté. Si cela se reproduit, la ligne ci-dessous dit ce qui n’a pas marché.",
+    "back": "Retour à la bibliothèque",
+    "reload": "Recharger la fenêtre"
   }
 }

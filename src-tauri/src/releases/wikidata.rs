@@ -68,7 +68,7 @@ fn parts(http: &Http, qid: &str, language: &str) -> AppResult<Vec<RawVolume>> {
             continue;
         };
         // "+1987-11-01T00:00:00Z" → "1987-11-01"
-        let date = value("date").map(|d| d.trim_start_matches('+').chars().take(10).collect::<String>());
+        let date = super::clean_date(value("date").map(|d| d.trim_start_matches('+').to_string()));
         let year = date.as_deref().and_then(|d| d.get(..4)).and_then(|y| y.parse().ok());
         let url = value("book");
         let publisher = value("publisherLabel").filter(|p| !(p.starts_with('Q') && p[1..].chars().all(|c| c.is_ascii_digit())));

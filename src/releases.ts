@@ -1,4 +1,4 @@
-import i18n from "./i18n";
+import i18n from "i18next";
 import { normalize } from "./library";
 import type { ReleaseStore, UnitResult, Volume } from "./types";
 
@@ -39,21 +39,27 @@ export function isNew(unit: UnitResult, volume: Volume, now = Date.now() / 1000)
   return volume.firstSeen > unit.firstCheckedAt && now - volume.firstSeen < 30 * DAY;
 }
 
+/** The volume's release day as a time, or null when the source gave no usable date. */
+export function releaseTime(volume: Volume): number | null {
+  if (!volume.date || !/^\d{4}-\d{2}-\d{2}/.test(volume.date)) return null;
+  const time = Date.parse(`${volume.date.slice(0, 10)}T00:00:00Z`);
+  return Number.isNaN(time) ? null : time;
+}
+
 /** Released in the last twelve months. */
 export function isRecent(volume: Volume, now = Date.now()): boolean {
-  if (!volume.date || volume.date.length < 10) return false;
-  const released = Date.parse(`${volume.date}T00:00:00Z`);
-  return now - released < 365 * DAY * 1000 && released <= now;
+  const released = releaseTime(volume);
+  return released !== null && now - released < 365 * DAY * 1000 && released <= now;
 }
 
 export function fmtReleaseDate(volume: Volume): string | null {
+  const released = releaseTime(volume);
   // Sources write "YYYY-01-01" when they only know the year: show the year alone.
-  if (volume.date && volume.date.length >= 10 && !volume.date.endsWith("-01-01")) {
-    return new Intl.DateTimeFormat(i18n.language, { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${volume.date}T00:00:00Z`));
+  if (released !== null && !volume.date!.slice(0, 10).endsWith("-01-01")) {
+    return new Intl.DateTimeFormat(i18n.language, { dateStyle: "long", timeZone: "UTC" }).format(new Date(released));
   }
   if (volume.year) return String(volume.year);
-  if (volume.date) return volume.date.slice(0, 4);
-  return null;
+  return released !== null ? volume.date!.slice(0, 4) : null;
 }
 
 export function fmtDateTime(seconds: number): string {
@@ -68,7 +74,8 @@ export function sourceLabel(source: string | null): string {
 
 /** Upcoming volumes first by date, unknown dates last. */
 export function byReleaseDate(a: Volume, b: Volume): number {
-  const da = a.date ?? (a.year ? `${a.year}-12-31` : "9999");
-  const db = b.date ?? (b.year ? `${b.year}-12-31` : "9999");
+  const key = (v: Volume) => (releaseTime(v) !== null ? v.date!.slice(0, 10) : v.year ? `${v.year}-12-31` : "9999");
+  const da = key(a);
+  const db = key(b);
   return da.localeCompare(db);
 }

@@ -538,5 +538,11 @@
     "formRatingNone": "Sem avaliação",
     "formSummary": "Resumo",
     "formSummaryHint": "Deixe uma linha em branco entre dois parágrafos."
+  },
+  "crash": {
+    "title": "Esta página teve um problema",
+    "text": "Nada foi perdido: sua biblioteca não foi alterada, apenas a exibição parou. Se acontecer de novo, a linha abaixo indica o que deu errado.",
+    "back": "Voltar à biblioteca",
+    "reload": "Recarregar a janela"
   }
 }

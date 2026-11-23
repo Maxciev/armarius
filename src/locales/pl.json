@@ -573,5 +573,11 @@
     "formRatingNone": "Brak oceny",
     "formSummary": "Opis",
     "formSummaryHint": "Zostaw pusty wiersz między akapitami."
+  },
+  "crash": {
+    "title": "Na tej stronie wystąpił problem",
+    "text": "Nic nie przepadło: biblioteka pozostała nietknięta, zatrzymało się tylko wyświetlanie. Jeśli to się powtórzy, wiersz poniżej mówi, co poszło nie tak.",
+    "back": "Wróć do biblioteki",
+    "reload": "Wczytaj okno ponownie"
   }
 }

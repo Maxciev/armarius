@@ -503,5 +503,11 @@
     "formRatingNone": "Geen beoordeling",
     "formSummary": "Samenvatting",
     "formSummaryHint": "Laat een lege regel tussen twee alinea’s."
+  },
+  "crash": {
+    "title": "Er ging iets mis op deze pagina",
+    "text": "Er is niets verloren: je bibliotheek is niet gewijzigd, alleen de weergave is gestopt. Als het opnieuw gebeurt, staat in de regel hieronder wat er misging.",
+    "back": "Terug naar de bibliotheek",
+    "reload": "Venster opnieuw laden"
   }
 }

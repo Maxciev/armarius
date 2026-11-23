@@ -24,6 +24,9 @@ describe("sorting helpers", () => {
   it("shows the year alone when only the year is known", () => {
     expect(fmtPubdate("1987-01-01")).toBe("1987");
     expect(fmtPubdate(null)).toBe("");
+    // never an error for a value that is not a date
+    expect(fmtPubdate("http://www")).toBe("http://www");
+    expect(fmtPubdate("1987-13-40")).toBe("1987-13-40");
   });
 
   it("marks only the fields that change", () => {

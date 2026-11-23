@@ -183,7 +183,10 @@ export function fmtPubdate(date: string | null | undefined): string {
   const d = date.slice(0, 10);
   if (d.length < 7) return d.slice(0, 4);
   if (d.slice(5, 7) === "01" && d.slice(8, 10) === "01") return d.slice(0, 4);
-  return new Intl.DateTimeFormat(i18n.language, { year: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${d.slice(0, 7)}-01T00:00:00Z`));
+  const month = new Date(`${d.slice(0, 7)}-01T00:00:00Z`);
+  // a date that is not one (a card written by hand, another program) is shown as it is, not refused
+  if (Number.isNaN(month.getTime())) return d;
+  return new Intl.DateTimeFormat(i18n.language, { year: "numeric", month: "long", timeZone: "UTC" }).format(month);
 }
 
 function fmtIndex(n: number | null | undefined): string {

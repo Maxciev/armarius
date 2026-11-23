@@ -1,5 +1,5 @@
 import { convertFileSrc } from "@tauri-apps/api/core";
-import i18n from "./i18n";
+import i18n from "i18next";
 import type { Book, LibraryView } from "./types";
 
 /** Lower case, no accents or punctuation: used for search. Non-Latin scripts are kept. */

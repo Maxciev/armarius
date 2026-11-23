@@ -22,6 +22,7 @@ import { BOOK_EXTENSIONS } from "./types";
 import { AddResult } from "./components/AddResult";
 import { ReaderPage } from "./components/ReaderPage";
 import { BookPage } from "./components/BookPage";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 
 const STARTED = performance.now();
 
@@ -473,6 +474,7 @@ function App() {
           </p>
         ) : null}
 
+        <ErrorBoundary key={`${view.kind}-${"id" in view ? view.id : "name" in view ? view.name : ""}`} onBack={view.kind === "library" ? undefined : () => setView({ kind: "library" })}>
         {status === "loading" ? null : view.kind === "settings" ? (
           <SettingsPage settings={settings} onChange={setSettings} lib={lib} creation={creation} onCreate={startCreate} onStop={stopCreate} rescan={rescan} />
         ) : view.kind === "reader" ? (
@@ -580,6 +582,7 @@ function App() {
             )}
           </>
         )}
+        </ErrorBoundary>
       </main>
     </div>
     </BuyContext.Provider>

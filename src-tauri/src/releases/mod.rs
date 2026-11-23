@@ -395,11 +395,26 @@ fn store_path(data: &Path) -> PathBuf {
     data.join("releases.json")
 }
 
+/// A release date as a source gives it → `YYYY-MM-DD`, or nothing when it is not a date.
+/// (Wikidata answers with an address, not a date, for a book whose date is "unknown".)
+pub(crate) fn clean_date(raw: Option<String>) -> Option<String> {
+    let raw = raw?;
+    let date = raw.trim().get(..10)?;
+    let bytes = date.as_bytes();
+    let digits = |range: std::ops::Range<usize>| date.get(range).filter(|t| t.bytes().all(|b| b.is_ascii_digit())).and_then(|t| t.parse::<u32>().ok());
+    let (year, month, day) = (digits(0..4)?, digits(5..7)?, digits(8..10)?);
+    (bytes[4] == b'-' && bytes[7] == b'-' && year >= 1 && (1..=12).contains(&month) && (1..=31).contains(&day)).then(|| date.to_string())
+}
+
 pub fn load(data: &Path) -> Store {
-    fs::read_to_string(store_path(data))
-        .ok()
-        .and_then(|text| serde_json::from_str(&text).ok())
-        .unwrap_or_default()
+    let mut store: Store = fs::read_to_string(store_path(data)).ok().and_then(|text| serde_json::from_str(&text).ok()).unwrap_or_default();
+    // results kept by an earlier version may hold something that is not a date
+    for unit in store.units.values_mut() {
+        for volume in &mut unit.volumes {
+            volume.date = clean_date(volume.date.take());
+        }
+    }
+    store
 }
 
 fn save(data: &Path, store: &Store) -> AppResult<()> {
@@ -645,6 +660,16 @@ mod tests {
             publisher: None,
             isbn: None,
         }
+    }
+
+    #[test]
+    fn keeps_only_real_dates() {
+        assert_eq!(clean_date(Some("2011-07-12".into())).as_deref(), Some("2011-07-12"));
+        assert_eq!(clean_date(Some("2011-07-12T00:00:00Z".into())).as_deref(), Some("2011-07-12"));
+        for bad in ["http://www.wikidata.org/.well-known/genid/abc", "2011", "2011-13-01", "2011-00-00", "soon", ""] {
+            assert_eq!(clean_date(Some(bad.into())), None, "{bad}");
+        }
+        assert_eq!(clean_date(None), None);
     }
 
     #[test]

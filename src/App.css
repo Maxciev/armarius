@@ -1548,3 +1548,15 @@ h2 {
   justify-content: flex-end;
   gap: 0.6rem;
 }
+
+/* ---- A page that failed ---- */
+.crash {
+  display: grid;
+  gap: 0.7rem;
+  margin: 2rem auto;
+  max-width: 40rem;
+}
+.crash h2,
+.crash p {
+  margin: 0;
+}

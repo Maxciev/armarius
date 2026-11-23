@@ -130,7 +130,7 @@ fn series(http: &Http, token: &str, id: i64) -> AppResult<Catalog> {
         let volume = RawVolume {
             position,
             title,
-            date: book["release_date"].as_str().map(str::trim).filter(|d| !d.is_empty()).map(str::to_string),
+            date: super::clean_date(book["release_date"].as_str().map(str::to_string)),
             year: book["release_year"].as_i64().map(|y| y as i32),
             readers: Some(readers),
             url: book["slug"].as_str().map(|slug| format!("https://hardcover.app/books/{slug}")),
