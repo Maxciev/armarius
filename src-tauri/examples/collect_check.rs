@@ -11,7 +11,7 @@
 //! what Librarian reads in that book's own text is shown.
 
 use librarian_lib::settings;
-use librarian_lib::sorting::collect::{collect_book, Authors, Net};
+use librarian_lib::sorting::collect::{collect_book, collect_covers, Authors, Net};
 use librarian_lib::sorting::evidence::{Evidence, Override};
 use librarian_lib::sorting::{arbitrate, SortConfig};
 use serde_json::Value;
@@ -41,6 +41,22 @@ fn main() {
         println!("characters {}, language of the text {}, declared {}, ISBNs {}", excerpt["chars"], excerpt["text_language"], excerpt["declared_languages"], excerpt["isbns"]);
         println!("first lines: {}", excerpt["head"].as_str().unwrap_or("").chars().take(300).collect::<String>().replace('\n', " / "));
         println!("copyright lines: {}", excerpt["copyright_snippets"].as_array().map_or(0, Vec::len));
+        return;
+    }
+    if args.len() == 4 && args[0] == "--covers" {
+        // the covers the book page's "Change the cover" would offer for a title and an author
+        let data = PathBuf::from(&args[1]);
+        let saved = settings::load(&data);
+        let net = Net::new(Arc::new(AtomicBool::new(false)), settings::hardcover_token(&saved), settings::google_books_key(&saved));
+        let current = serde_json::json!({ "id": 1, "title": args[2], "authors": [args[3]] });
+        let started = Instant::now();
+        let found = collect_covers(&net, &current, &|source| println!("  asking {source} at {:.0} s", started.elapsed().as_secs_f64()));
+        println!("collected in {:.0} s", started.elapsed().as_secs_f64());
+        let evidence: Evidence = serde_json::from_value(found).expect("evidence");
+        let d = arbitrate(&evidence, &Override::default(), &SortConfig { own_rules: true, ..Default::default() });
+        for c in &d.covers {
+            println!("  {}{} {}x{} {}", if Some(&c.key) == d.cover_recommended.as_ref() { "* " } else { "  " }, c.key, c.w, c.h, c.full.chars().take(70).collect::<String>());
+        }
         return;
     }
     if args.len() == 4 && args[0] == "--book" {

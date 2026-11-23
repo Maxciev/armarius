@@ -5,13 +5,15 @@
 //! `history/` folder, so it can be undone. A removed book goes to the system's recycle bin, not
 //! into thin air.
 
-use super::apply::{tidy, write_cover};
+use super::apply::{tidy, write_cover, Fetch};
 use super::card::{self, backup, history, BookFile, Card, SeriesRef, COVER_FILE};
 use super::index;
 use crate::bookfile;
 use crate::calibre::Book;
 use crate::error::{AppError, AppResult};
-use crate::sorting::Message;
+use crate::sorting::collect::{collect_covers, Net};
+use crate::sorting::evidence::{CoverSize, Evidence, Override};
+use crate::sorting::{arbitrate, review, Cover, Message, SortConfig};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::fs;
@@ -220,6 +222,51 @@ pub fn set_cover(library: &Path, data: &Path, id: i64, image: &Path, now: i64) -
     index::refresh(library, data, id, &location.folder)
 }
 
+/// The covers the sources hold for one book.
+#[derive(Serialize, Clone, Debug, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct CoverSearch {
+    /// Best first.
+    pub covers: Vec<Cover>,
+    pub recommended: Option<String>,
+    /// The size of the cover the book has now.
+    pub current: Option<CoverSize>,
+    /// A key the service refused, a service that did not answer.
+    pub warnings: Vec<Message>,
+}
+
+/// Asks the sources that hold cover images about the book, and orders what they have as the
+/// review page does. `asking` is told the name of each source as its turn comes.
+pub fn search_covers(library: &Path, data: &Path, id: i64, net: &Net, asking: &dyn Fn(&str)) -> AppResult<CoverSearch> {
+    let location = located(data, id)?;
+    let card = Card::read(&library.join(&location.folder))?;
+    let (current, _) = super::gather::describe(library, id, &location.folder, &card);
+    let found = collect_covers(net, &current, asking);
+    if net.cancelled() {
+        return Err(AppError::new("cancelled", ""));
+    }
+    let warnings = review::source_warnings(&found);
+    let evidence: Evidence = serde_json::from_value(found).map_err(|e| AppError::new("internal", e))?;
+    let decision = arbitrate(&evidence, &Override::default(), &SortConfig { own_rules: true, ..Default::default() });
+    Ok(CoverSearch { covers: decision.covers, recommended: decision.cover_recommended.filter(|key| key != "current"), current: evidence.current.cover, warnings })
+}
+
+/// Gives the book a cover found by `search_covers`; the earlier cover is kept in the history.
+pub fn set_cover_from(library: &Path, data: &Path, id: i64, cover: &Cover, now: i64, fetch: Fetch) -> AppResult<Book> {
+    let location = located(data, id)?;
+    let dir = library.join(&location.folder);
+    let mut card = Card::read(&dir)?;
+    // what can fail is done before the first write
+    let jpeg = fetch(cover)?;
+    backup(&dir, now, true)?;
+    write_cover(&dir, &jpeg)?;
+    card.cover = Some(COVER_FILE.to_string());
+    card.changed.insert("cover".into(), card::iso(now));
+    card.sources.insert("cover".into(), vec![Message::new("coverOnline").with("kind", cover.kind.as_str()).with("url", cover.full.as_str())]);
+    card.write(&dir)?;
+    index::refresh(library, data, id, &location.folder)
+}
+
 /// Undoes the last change made to the book (by hand or from "To sort").
 pub fn undo(library: &Path, data: &Path, id: i64) -> AppResult<Book> {
     super::apply::revert_at(library, data, &located(data, id)?)
@@ -276,6 +323,29 @@ mod tests {
             description: None,
             rating: None,
         }
+    }
+
+    #[test]
+    fn takes_a_cover_found_online_and_undoes() {
+        let (tmp, library, data, id) = library("cover-online");
+        let before = cover(&library, &data, id).unwrap();
+        let found = Cover { key: "apple:us:1".into(), w: 60, h: 90, kind: "apple".into(), full: "https://is1-ssl.mzstatic.com/x.jpg".into(), ..Default::default() };
+        let jpeg = bookfile::to_jpeg(&png(60, 90)).unwrap();
+
+        // a cover that cannot be downloaded changes nothing
+        let failed = set_cover_from(&library, &data, id, &found, 10, &|_| Err(AppError::new("coverUnavailable", "down")));
+        assert_eq!(failed.unwrap_err().code, "coverUnavailable");
+        assert_eq!(details(&library, &data, id).unwrap().history, 0);
+
+        set_cover_from(&library, &data, id, &found, 1_795_429_800, &|_| Ok(jpeg.clone())).unwrap();
+        let after = details(&library, &data, id).unwrap();
+        assert_eq!(cover(&library, &data, id).unwrap(), jpeg);
+        assert_eq!(after.history, 1);
+        assert_eq!(after.sources["cover"], vec![Message::new("coverOnline").with("kind", "apple").with("url", "https://is1-ssl.mzstatic.com/x.jpg")]);
+
+        undo(&library, &data, id).unwrap();
+        assert_eq!(cover(&library, &data, id).unwrap(), before);
+        let _ = fs::remove_dir_all(tmp);
     }
 
     #[test]

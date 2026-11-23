@@ -231,6 +231,48 @@ async fn book_set_cover(app: AppHandle, id: i64, path: String) -> AppResult<cali
     tauri::async_runtime::spawn_blocking(move || folder::edit::set_cover(&library_folder(&data)?, &data, id, Path::new(&path), now_secs())).await.map_err(join_error)?
 }
 
+#[derive(Default)]
+struct CoverSearchState {
+    /// What stops the search in progress, when there is one.
+    cancel: std::sync::Mutex<Option<Arc<AtomicBool>>>,
+}
+
+/// Asks the sources that hold cover images about one book. The source being asked arrives as
+/// "book-cover-search" events.
+#[tauri::command]
+async fn book_cover_search(app: AppHandle, state: State<'_, CoverSearchState>, id: i64) -> AppResult<folder::edit::CoverSearch> {
+    let cancel = Arc::new(AtomicBool::new(false));
+    // a search still running (for another book, or closed) is stopped: only the latest matters
+    if let Some(earlier) = state.cancel.lock().expect("cover search").replace(cancel.clone()) {
+        earlier.store(true, Ordering::SeqCst);
+    }
+    let data = data_dir(&app)?;
+    let emitter = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let saved = settings::load(&data);
+        let net = sorting::collect::Net::new(cancel, settings::hardcover_token(&saved), settings::google_books_key(&saved));
+        folder::edit::search_covers(&library_folder(&data)?, &data, id, &net, &|source| {
+            let _ = emitter.emit("book-cover-search", source);
+        })
+    })
+    .await
+    .map_err(join_error)?
+}
+
+#[tauri::command]
+fn cancel_book_cover_search(state: State<'_, CoverSearchState>) {
+    if let Some(cancel) = state.cancel.lock().expect("cover search").as_ref() {
+        cancel.store(true, Ordering::SeqCst);
+    }
+}
+
+/// Gives the book a cover found online; the earlier cover is kept.
+#[tauri::command]
+async fn book_cover_from_web(app: AppHandle, id: i64, cover: sorting::Cover) -> AppResult<calibre::Book> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || folder::edit::set_cover_from(&library_folder(&data)?, &data, id, &cover, now_secs(), &folder::apply::download_cover)).await.map_err(join_error)?
+}
+
 /// Undoes the last change made to the book.
 #[tauri::command]
 async fn book_undo(app: AppHandle, id: i64) -> AppResult<calibre::Book> {
@@ -531,6 +573,7 @@ pub fn run() {
         .manage(CreateState::default())
         .manage(SendState::default())
         .manage(CollectState::default())
+        .manage(CoverSearchState::default())
         .invoke_handler(tauri::generate_handler![
             get_library,
             import_calibre,
@@ -546,6 +589,9 @@ pub fn run() {
             book_set_cover,
             book_undo,
             book_remove,
+            book_cover_search,
+            cancel_book_cover_search,
+            book_cover_from_web,
             devices,
             device_profiles,
             device_set_profile,

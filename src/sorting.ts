@@ -57,6 +57,14 @@ export interface Cover {
   sameIsbn: boolean;
 }
 
+/** The covers the sources hold for one book (the book page's "Change the cover"). */
+export interface CoverSearch {
+  covers: Cover[];
+  recommended: string | null;
+  current: CoverSize | null;
+  warnings: Message[];
+}
+
 export interface CoverLink {
   w: number;
   h: number;

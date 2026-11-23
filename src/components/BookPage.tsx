@@ -1,11 +1,12 @@
-import { Fragment, useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import type { Book, BookDetails, BookEdit, LibraryView } from "../types";
 import { cycleOf, errorMessage, fmtBytes, thumbUrl, type ShelfBy } from "../library";
-import { fmtPubdate, languageName, renderSource, safeSummary, seriesText } from "../sorting";
+import { coverLabel, fmtPubdate, languageName, renderMessage, renderSource, safeSummary, seriesText, type CoverSearch } from "../sorting";
 
 /** Languages offered in the edit form (ISO 639-2 codes, as the cards hold them). */
 const LANGUAGE_CODES = ["eng", "fra", "deu", "spa", "ita", "por", "nld", "rus", "ukr", "pol", "tur", "jpn", "kor", "zho", "ara", "heb", "swe", "dan", "nor", "fin", "ces", "hun", "ron", "ell", "cat", "lat"];
@@ -137,6 +138,9 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onOpenSet
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
+  // "Change the cover": what the sources hold, and the one picked
+  const [covers, setCovers] = useState<{ searching: boolean; source: string; found: CoverSearch | null; chosen: string | null } | null>(null);
+  const coverRun = useRef(0);
 
   const load = useCallback(async () => {
     try {
@@ -151,8 +155,19 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onOpenSet
     setForm(null);
     setNote(null);
     setError(null);
+    coverRun.current += 1;
+    setCovers(null);
     load();
   }, [load]);
+
+  // a search still running when the page is left is stopped
+  useEffect(
+    () => () => {
+      coverRun.current += 1;
+      invoke("cancel_book_cover_search").catch(() => {});
+    },
+    [],
+  );
 
   // The cover at full size, fetched as a file and shown from memory.
   const stamp = details ? `${details.book.id}-${details.history}-${details.book.hasCover}` : "";
@@ -224,7 +239,42 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onOpenSet
   const pickCover = async () => {
     const picked = await open({ multiple: false, title: t("book.coverDialog"), filters: [{ name: t("book.imageType"), extensions: IMAGE_EXTENSIONS }] });
     if (typeof picked !== "string") return;
-    await change(() => invoke("book_set_cover", { id, path: picked }), t("book.saved"));
+    if (await change(() => invoke("book_set_cover", { id, path: picked }), t("book.saved"))) closeCovers();
+  };
+
+  const closeCovers = () => {
+    coverRun.current += 1;
+    if (covers?.searching) invoke("cancel_book_cover_search").catch(() => {});
+    setCovers(null);
+  };
+
+  /** Asks the sources for covers of this book; the panel shows them as they are known. */
+  const searchCovers = async () => {
+    const run = ++coverRun.current;
+    setForm(null);
+    setError(null);
+    setNote(null);
+    setCovers({ searching: true, source: "", found: null, chosen: null });
+    const unlisten = await listen<string>("book-cover-search", (e) => {
+      if (coverRun.current === run) setCovers((c) => (c ? { ...c, source: e.payload } : c));
+    });
+    try {
+      const found = await invoke<CoverSearch>("book_cover_search", { id });
+      if (coverRun.current === run) setCovers({ searching: false, source: "", found, chosen: found.recommended ?? found.covers[0]?.key ?? null });
+    } catch (e) {
+      if (coverRun.current === run) {
+        setCovers((c) => (c ? { ...c, searching: false } : c));
+        setError(e);
+      }
+    } finally {
+      unlisten();
+    }
+  };
+
+  const useCover = async () => {
+    const cover = covers?.found?.covers.find((c) => c.key === covers.chosen);
+    if (!cover) return;
+    if (await change(() => invoke("book_cover_from_web", { id, cover }), t("book.saved"))) setCovers(null);
   };
 
   const remove = async () => {
@@ -292,7 +342,7 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onOpenSet
           {shownCover ? <img className="book-big-cover" src={shownCover} alt="" /> : <div className="book-big-cover book-nocover" aria-hidden="true" />}
           {details.editable ? (
             <div className="book-side-actions">
-              <button type="button" className="secondary" onClick={pickCover} disabled={busy}>
+              <button type="button" className="secondary" onClick={searchCovers} disabled={busy || !!covers}>
                 {t("book.changeCover")}
               </button>
               <button type="button" className="secondary" onClick={() => onSort(b)} disabled={busy}>
@@ -313,7 +363,60 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onOpenSet
           ) : null}
         </aside>
 
-        {form ? (
+        {covers ? (
+          <section className="panel book-covers" aria-labelledby="t-covers">
+            <div className="section-head">
+              <h2 id="t-covers">{t("sort.cover")}</h2>
+              <span className="muted small" role="status">
+                {covers.searching
+                  ? `${t("book.coverSearching")} ${covers.source}`
+                  : covers.found?.current
+                    ? t("sort.coverCurrentSize", { size: `${nf.format(covers.found.current.w)} × ${nf.format(covers.found.current.h)}` })
+                    : ""}
+              </span>
+            </div>
+            {covers.searching ? <progress className="book-covers-progress" /> : null}
+            {covers.found?.warnings.length ? (
+              <div className="banner banner-error" role="alert">
+                <ul className="sort-warnings">
+                  {covers.found.warnings.map((warning, i) => (
+                    <li key={i}>{renderMessage(t, warning)}</li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+            {covers.found?.covers.length ? (
+              <div className="cover-grid" role="radiogroup" aria-labelledby="t-covers">
+                {covers.found.covers.map((c) => (
+                  <button key={c.key} type="button" role="radio" aria-checked={covers.chosen === c.key} className="cover-choice" onClick={() => setCovers({ ...covers, chosen: c.key })}>
+                    <img src={c.thumb} alt="" loading="lazy" referrerPolicy="no-referrer" />
+                    <span className="small">
+                      <strong>
+                        {nf.format(c.w)} × {nf.format(c.h)}
+                      </strong>
+                      <br />
+                      <span className="muted">{coverLabel(t, c)}</span>
+                    </span>
+                    {c.key === covers.found?.recommended ? <span className="badge-ok">{t("sort.coverRecommended")}</span> : null}
+                  </button>
+                ))}
+              </div>
+            ) : covers.found ? (
+              <p className="muted">{t("book.coverNoneOnline")}</p>
+            ) : null}
+            <div className="book-form-actions">
+              <button type="button" className="secondary" onClick={pickCover} disabled={busy}>
+                {t("book.coverFromFile")}
+              </button>
+              <button type="button" className="secondary" onClick={closeCovers} disabled={busy}>
+                {t("book.cancel")}
+              </button>
+              <button type="button" className="primary" onClick={useCover} disabled={busy || !covers.chosen}>
+                {t("book.coverUse")}
+              </button>
+            </div>
+          </section>
+        ) : form ? (
           <form
             className="panel book-form"
             onSubmit={(e) => {

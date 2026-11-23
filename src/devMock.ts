@@ -109,6 +109,23 @@ export function installDevMock() {
         case "book_undo":
           bookEdits.delete(Number(args?.id));
           return null;
+        case "book_cover_search": {
+          await new Promise((done) => setTimeout(done, 1200));
+          const sizes = [
+            [1600, 2400, "apple", "us"],
+            [1400, 2100, "apple", "gb"],
+            [800, 1200, "ol", undefined],
+            [128, 192, "gbooks", undefined],
+          ] as const;
+          return {
+            covers: sizes.map(([w, h, kind, store], i) => ({ key: `${kind}:${i}`, w, h, kind, store, scan: false, mine: false, sameIsbn: false, thumb: `/dev/thumbs/${args?.id}.jpg`, full: `/dev/thumbs/${args?.id}.jpg` })),
+            recommended: "apple:0",
+            current: { w: 600, h: 900 },
+            warnings: [{ code: "sourceKeyRefused", params: { source: "Hardcover" } }],
+          };
+        }
+        case "cancel_book_cover_search":
+        case "book_cover_from_web":
         case "book_set_cover":
         case "book_remove":
           return null;

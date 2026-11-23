@@ -1572,6 +1572,21 @@ h2 {
   gap: 0.6rem;
 }
 
+.book-covers {
+  display: grid;
+  gap: 0.9rem;
+  align-content: start;
+}
+.book-covers .section-head {
+  margin: 0;
+}
+.book-covers .section-head h2 {
+  margin: 0;
+}
+.book-covers-progress {
+  width: 100%;
+}
+
 /* ---- A page that failed ---- */
 .crash {
   display: grid;

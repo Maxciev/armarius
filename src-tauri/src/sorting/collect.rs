@@ -71,7 +71,7 @@ impl Net {
         Net { agent, last: Mutex::new(HashMap::new()), cancel, hardcover_token, google_books_key: google_books_key.filter(|k| !k.trim().is_empty()) }
     }
 
-    fn cancelled(&self) -> bool {
+    pub fn cancelled(&self) -> bool {
         self.cancel.load(Ordering::Relaxed)
     }
 
@@ -1058,6 +1058,37 @@ impl Authors {
         self.known.lock().expect("authors").insert(author.to_string(), fetched.clone());
         fetched
     }
+}
+
+/// Asks only the sources that hold cover images about one book: what "Change the cover" on a
+/// book's page needs. ISFDB, Wikipedia and the book's own text are left out, so it takes seconds.
+pub fn collect_covers(net: &Net, current: &Value, asking: &dyn Fn(&str)) -> Value {
+    let title = current["title"].as_str().unwrap_or("");
+    let listed: Vec<String> = current["authors"].as_array().map(|a| a.iter().filter_map(Value::as_str).map(str::to_string).collect()).unwrap_or_default();
+    let authors = search_authors(&listed);
+    let variants = title_variants(title);
+    let author_last = last_name(&authors);
+    let index = IsfdbIndex { titles: Vec::new(), reached: true };
+    let mut out = Map::new();
+    out.insert("id".into(), current["id"].clone());
+    out.insert("current".into(), current.clone());
+    out.insert("variants".into(), json!(variants));
+    out.insert("web_variants".into(), json!(variants));
+    type Lookup<'a> = Box<dyn Fn() -> Value + 'a>;
+    let steps: Vec<(&str, &str, Lookup)> = vec![
+        ("apple", "Apple Books", Box::new(|| json!(apple_lookup(net, &variants, &authors, &index)))),
+        ("ol", "Open Library", Box::new(|| ol_lookup(net, &variants, &author_last))),
+        ("gbooks", "Google Books", Box::new(|| gbooks_lookup(net, &variants, &author_last))),
+        ("hardcover", "Hardcover", Box::new(|| hardcover_lookup(net, &variants, &author_last))),
+    ];
+    for (key, name, lookup) in steps {
+        if net.cancelled() {
+            break;
+        }
+        asking(name);
+        out.insert(key.into(), lookup());
+    }
+    Value::Object(out)
 }
 
 /// Asks every source about one book. `current` describes the book as the library has it (the

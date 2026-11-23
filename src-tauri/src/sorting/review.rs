@@ -179,7 +179,7 @@ pub fn cand_dir(data: &Path, id: &str) -> PathBuf {
 
 /// What the user should know about a book's collection: a key the service refused, a service
 /// that did not answer. "Nothing found" is not a failure and is not reported.
-fn source_warnings(found: &serde_json::Value) -> Vec<super::Message> {
+pub(crate) fn source_warnings(found: &serde_json::Value) -> Vec<super::Message> {
     let mut out = Vec::new();
     for (key, name) in [("gbooks", "Google Books"), ("hardcover", "Hardcover"), ("ol", "Open Library"), ("wiki", "Wikipedia")] {
         let Some(error) = found[key]["error"].as_str() else { continue };
