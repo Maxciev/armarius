@@ -270,6 +270,8 @@ export function installDevMock() {
         case "device_remove":
         case "cancel_device_send":
           return null;
+        case "opened_files":
+          return [];
         case "library_add_look":
           return { books: 2, folders: 0 };
         case "library_add": {

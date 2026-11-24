@@ -208,7 +208,7 @@ function App() {
 
   /** Adds book files (picked in a dialog when none are given) to Librarian's library. */
   const addBooks = useCallback(
-    async (paths?: string[]) => {
+    async (paths?: string[], ask = false) => {
       let files = paths;
       if (!files) {
         const picked = await open({ multiple: true, title: t("add.dialogTitle"), filters: [{ name: t("add.fileType"), extensions: BOOK_EXTENSIONS }] });
@@ -219,7 +219,9 @@ function App() {
       // a whole folder: say how many books will be moved out of it, and ask first
       try {
         const found = await invoke<{ books: number; folders: number }>("library_add_look", { paths: files });
-        if (found.folders > 0 && found.books > 0 && !window.confirm(t("add.confirm", { count: found.books, n: new Intl.NumberFormat(i18n.language).format(found.books) }))) return;
+        // (files opened with Librarian from the system are asked about too: adding moves them)
+        if (ask && found.books === 0) return;
+        if ((ask || found.folders > 0) && found.books > 0 && !window.confirm(t("add.confirm", { count: found.books, n: new Intl.NumberFormat(i18n.language).format(found.books) }))) return;
       } catch {
         // the adding itself says what is wrong
       }
@@ -281,6 +283,24 @@ function App() {
       stop?.();
     };
   }, [canAdd, addBooks]);
+
+  // Books opened with Librarian from the system (a double click, "Open with"): once a library
+  // is there to take them, the user is asked, and they are added.
+  const [openedTick, setOpenedTick] = useState(0);
+  useEffect(() => {
+    const unlisten = listen("open-files", () => setOpenedTick((n) => n + 1));
+    return () => {
+      unlisten.then((stop) => stop());
+    };
+  }, []);
+  useEffect(() => {
+    if (!canAdd) return;
+    invoke<string[]>("opened_files")
+      .then((files) => {
+        if (files.length) addBooks(files, true);
+      })
+      .catch(() => {});
+  }, [canAdd, openedTick, addBooks]);
 
   /** Reads the library folder again (changes made by another device or by hand). */
   const rescan = useCallback(async (): Promise<ScanReport | null> => {

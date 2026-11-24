@@ -242,6 +242,26 @@ async fn library_add(app: AppHandle, paths: Vec<String>) -> AppResult<folder::ad
     .map_err(join_error)?
 }
 
+// ---------------------------------------------------------------- Books opened with Librarian
+
+/// Book files the system gave Librarian ("Open with", a double click): they wait here until the
+/// window asks for them, and nothing is done with them before the user says so.
+#[derive(Default)]
+struct OpenedState {
+    files: std::sync::Mutex<Vec<String>>,
+}
+
+/// The book files among the arguments Librarian was started with.
+fn book_arguments(args: impl IntoIterator<Item = String>) -> Vec<String> {
+    args.into_iter().filter(|arg| !arg.starts_with('-') && Path::new(arg).is_file() && bookfile::format_of(Path::new(arg)).is_some()).collect()
+}
+
+/// The book files opened with Librarian since the window last asked.
+#[tauri::command]
+fn opened_files(state: State<'_, OpenedState>) -> Vec<String> {
+    std::mem::take(&mut *state.files.lock().expect("opened"))
+}
+
 // ---------------------------------------------------------------- One book
 
 /// A book of the calibre library (read only): what calibre says about it, and where its cover is.
@@ -843,8 +863,27 @@ async fn sort_revert(app: AppHandle, id: String, book: i64) -> AppResult<calibre
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
+// (only registered outside development: see `run`)
+#[cfg(debug_assertions)]
+use tauri_plugin_single_instance as _;
+
 pub fn run() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    // One window only (not while developing, where a second copy is wanted): a book opened with
+    // Librarian while it is running goes to the window already there.
+    #[cfg(not(debug_assertions))]
+    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
+        let files = book_arguments(argv.into_iter().skip(1));
+        if !files.is_empty() {
+            app.state::<OpenedState>().files.lock().expect("opened").extend(files);
+            let _ = app.emit("open-files", ());
+        }
+        if let Some(window) = app.get_webview_window("main") {
+            let _ = window.unminimize();
+            let _ = window.set_focus();
+        }
+    }));
+    builder
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_process::init())
@@ -856,6 +895,7 @@ pub fn run() {
         .manage(AdoptState::default())
         .manage(CoverSearchState::default())
         .manage(EnhanceState::default())
+        .manage(OpenedState { files: std::sync::Mutex::new(book_arguments(std::env::args().skip(1))) })
         .invoke_handler(tauri::generate_handler![
             get_library,
             import_calibre,
@@ -866,6 +906,7 @@ pub fn run() {
             library_open,
             library_add_look,
             library_add,
+            opened_files,
             book_details,
             book_cover,
             book_update,

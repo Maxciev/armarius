@@ -62,7 +62,27 @@
         ],
         "displayLanguageSelector": false
       }
-    }
+    },
+    "fileAssociations": [
+      {
+        "ext": [
+          "epub",
+          "kepub",
+          "mobi",
+          "azw",
+          "azw3",
+          "kfx",
+          "fb2",
+          "lit",
+          "djvu",
+          "cbz",
+          "cbr"
+        ],
+        "name": "E-book",
+        "description": "E-book",
+        "role": "Viewer"
+      }
+    ]
   },
   "plugins": {
     "updater": {
