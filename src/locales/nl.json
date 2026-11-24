@@ -44,7 +44,6 @@
     "calibreLibrary": "calibre-bibliotheek",
     "openedIn": "Geopend in {{ms, number}} ms",
     "language": "Taal",
-    "libraryFolder": "Bibliotheekmap",
     "rescan": "Map opnieuw inlezen"
   },
   "series": {
@@ -171,7 +170,10 @@
     "gbooks": "Google Books-sleutel",
     "gbooksHint": "Optioneel, gebruikt door ‘Te ordenen’. Zonder sleutel weigert Google Books meestal te antwoorden. Een gratis persoonlijke sleutel van Google heft die limiet op. Hij blijft op deze computer en wordt alleen naar Google gestuurd.",
     "keysVault": "Je sleutels worden bewaard in de beveiligde opslag van je systeem (Windows Referentiebeheer, macOS Sleutelhanger, de sleutelbos op Linux), die ze versleutelt.",
-    "keysFile": "Dit systeem heeft geen beveiligde opslag: je sleutels worden onversleuteld bewaard in het instellingenbestand van Librarian."
+    "keysFile": "Dit systeem heeft geen beveiligde opslag: je sleutels worden onversleuteld bewaard in het instellingenbestand van Librarian.",
+    "display": "Weergave",
+    "keyChecking": "Sleutel controleren bij {{source}}…",
+    "keyAccepted": "{{source}} accepteert deze sleutel."
   },
   "buy": {
     "open": "Waar te koop",
@@ -361,7 +363,8 @@
     "appliedCount_one": "{{n}} geschreven",
     "appliedCount_other": "{{n}} geschreven",
     "written": "Deze keuzes zijn in je bibliotheek geschreven.",
-    "revert": "Deze wijziging ongedaan maken"
+    "revert": "Deze wijziging ongedaan maken",
+    "choiceSaved": "Je keuzes voor dit boek zijn opgeslagen. Er is nog niets in je bibliotheek geschreven."
   },
   "folder": {
     "title": "Mijn bibliotheek",

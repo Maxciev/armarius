@@ -570,6 +570,30 @@ fn set_hardcover_token(app: AppHandle, token: Option<String>) -> AppResult<setti
     Ok(settings::public(&current))
 }
 
+/// Asks Hardcover whether it accepts the key in use. False when there is no key.
+#[tauri::command]
+async fn check_hardcover_token(app: AppHandle) -> AppResult<bool> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || match settings::hardcover_token(&settings::load(&data)) {
+        Some(token) => releases::check_key(&token).map(|_| true),
+        None => Ok(false),
+    })
+    .await
+    .map_err(join_error)?
+}
+
+/// Asks Google Books whether it accepts the key in use. False when there is no key.
+#[tauri::command]
+async fn check_google_books_key(app: AppHandle) -> AppResult<bool> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || match settings::google_books_key(&settings::load(&data)) {
+        Some(key) => sorting::collect::check_google_key(&key).map(|_| true).map_err(|said| AppError::new("source", format!("Google Books: {said}"))),
+        None => Ok(false),
+    })
+    .await
+    .map_err(join_error)?
+}
+
 /// Saves (or removes, with an empty value) the Google Books key. The key never goes back to the interface.
 #[tauri::command]
 fn set_google_books_key(app: AppHandle, key: Option<String>) -> AppResult<settings::PublicSettings> {
@@ -617,9 +641,13 @@ fn check_releases(app: AppHandle, state: State<'_, WatchState>, force: bool, ser
             };
             let current = settings::load(&data);
             let only = series.map(|names| names.into_iter().collect::<HashSet<String>>());
-            releases::run(&data, &view.books, &current, force, only, &cancel, |event| {
+            let summary = releases::run(&data, &view.books, &current, force, only, &cancel, |event| {
                 let _ = app.emit("releases", &event);
             })?;
+            // the check went to its end without Hardcover: say that its key was refused
+            if let Some(detail) = summary.key_refused {
+                let _ = app.emit("releases-error", AppError::new("hardcoverToken", detail));
+            }
             Ok(())
         })();
         if let Err(error) = outcome {
@@ -806,6 +834,8 @@ pub fn run() {
             cancel_device_send,
             get_settings,
             set_hardcover_token,
+            check_hardcover_token,
+            check_google_books_key,
             set_google_books_key,
             set_watch_frequency,
             get_releases,

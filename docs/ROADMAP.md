@@ -78,6 +78,10 @@ Librarian is built desktop first; the reading app (Android, iOS, e-ink readers) 
 ### AI
 - Every action is a tool: used by the interface, by Claude Desktop through MCP (no API key), or by an agent with the user's own API key.
 - It works without AI; the AI proposes, the user validates.
+- A connector for organizing (asked on 2026-11-24): the rules and the public sources stay the base, but a book they leave bare (an obscure tie-in, a translated edition) could be handed to an AI of the user's choice, local (Ollama) or in the cloud with the user's own key, which proposes the missing details with its reasons; the same review screen validates them. To decide first: which providers, and what is sent (never the book's text without the user's word).
+
+### Duplicates
+- The Duplicates page (greyed, marked "soon"): the same book twice is found by comparing title, author and series together, then ISBN and the files' own bytes, never the title alone; several formats of one book in one folder are not duplicates. The page shows each pair side by side and proposes which to keep; nothing is removed without the user's word.
 
 ### Themes
 - Restful themes that recall a library, in place of today's two plain ones: light oak, dark walnut, metal, paper… each a set of colours, a texture and type, easy on the eyes.

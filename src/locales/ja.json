@@ -40,7 +40,6 @@
     "calibreLibrary": "calibre ライブラリ",
     "openedIn": "{{ms, number}} ミリ秒で起動",
     "language": "言語",
-    "libraryFolder": "ライブラリのフォルダー",
     "rescan": "フォルダーを再読み込み"
   },
   "series": {
@@ -165,7 +164,10 @@
     "gbooks": "Google Books キー",
     "gbooksHint": "任意です。「整理待ち」で使われます。キーがないと、Google Books はほとんどの場合応答を拒否します。Google の無料の個人用キーでこの制限がなくなります。キーはこのコンピューターに保存され、Google にのみ送信されます。",
     "keysVault": "キーはシステムの安全な保管場所（Windows の資格情報マネージャー、macOS のキーチェーン、Linux のキーリング）に暗号化して保存されます。",
-    "keysFile": "このシステムには安全な保管場所がないため、キーは Librarian の設定ファイルに暗号化されずに保存されます。"
+    "keysFile": "このシステムには安全な保管場所がないため、キーは Librarian の設定ファイルに暗号化されずに保存されます。",
+    "display": "表示",
+    "keyChecking": "{{source}} にキーを確認しています…",
+    "keyAccepted": "{{source}} はこのキーを受け付けました。"
   },
   "buy": {
     "open": "購入先",
@@ -344,7 +346,8 @@
     "applyFailed_other": "{{n}} 冊を書き込めませんでした。確認済みのままです：",
     "appliedCount_other": "書き込み済み {{n}} 冊",
     "written": "これらの選択はライブラリに書き込まれています。",
-    "revert": "この変更を元に戻す"
+    "revert": "この変更を元に戻す",
+    "choiceSaved": "この本の選択内容は保存されています。ライブラリにはまだ何も書き込まれていません。"
   },
   "folder": {
     "title": "マイライブラリ",

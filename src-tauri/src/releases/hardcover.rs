@@ -61,6 +61,11 @@ fn gql(http: &Http, token: &str, query: &str, variables: Value) -> AppResult<Val
     Ok(answer["data"].clone())
 }
 
+/// Asks Hardcover whose key this is: an error ("hardcoverToken") when the key is refused.
+pub fn check(http: &Http, token: &str) -> AppResult<()> {
+    gql(http, token, "query { me { id } }", json!({})).map(|_| ())
+}
+
 fn last_name(author: &str) -> String {
     norm(author).split(' ').next_back().unwrap_or_default().to_string()
 }

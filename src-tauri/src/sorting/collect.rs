@@ -154,10 +154,11 @@ impl Net {
     fn wikipedia(&self, params: &[(&str, &str)]) -> Result<Value, String> {
         let query: Vec<String> = params.iter().chain([("format", "json")].iter()).map(|(k, v)| format!("{k}={}", encode(v))).collect();
         let url = format!("https://en.wikipedia.org/w/api.php?{}", query.join("&"));
-        for attempt in 0..4u64 {
+        // someone is waiting in front of the window: one more try after a short wait, not minutes
+        for attempt in 0..2u64 {
             match self.request(Service::Wikipedia, &url, None, USER_AGENT)? {
                 (200..=299, bytes, _) => return serde_json::from_slice(&bytes).map_err(|e| e.to_string()),
-                (429, _, retry_after) if attempt < 3 => sleep(Duration::from_secs(retry_after.filter(|s| *s > 0).unwrap_or(15 * (attempt + 1)).min(120))),
+                (429, _, retry_after) if attempt < 1 => sleep(Duration::from_secs(retry_after.filter(|s| *s > 0).unwrap_or(10).min(20))),
                 (status, _, _) => return Err(format!("HTTP {status}")),
             }
         }
@@ -422,7 +423,7 @@ fn isfdb_lookup(net: &Net, index: &IsfdbIndex, variants: &[String], pages: &mut 
         records.push((|| {
             let mut last = String::new();
             // an overloaded ISFDB sometimes answers with a page that has no record: try again
-            for attempt in 0..3u64 {
+            for attempt in 0..2u64 {
                 match net.get(Service::Isfdb, &format!("https://www.isfdb.org/cgi-bin/title.cgi?{id}")) {
                     Ok(bytes) => {
                         let html = latin1(&bytes);
@@ -435,10 +436,10 @@ fn isfdb_lookup(net: &Net, index: &IsfdbIndex, variants: &[String], pages: &mut 
                     }
                     Err(e) => last = e,
                 }
-                if net.cancelled() || attempt == 2 {
+                if net.cancelled() || attempt == 1 {
                     break;
                 }
-                sleep(Duration::from_secs(5 + 10 * attempt));
+                sleep(Duration::from_secs(5));
             }
             json!({ "id": id, "error": last })
         })());
@@ -1089,6 +1090,21 @@ pub fn collect_covers(net: &Net, current: &Value, asking: &dyn Fn(&str)) -> Valu
         out.insert(key.into(), lookup());
     }
     Value::Object(out)
+}
+
+/// Asks Google Books one small question with this key: an error says what Google answered.
+pub fn check_google_key(key: &str) -> Result<(), String> {
+    let net = Net::new(Arc::new(AtomicBool::new(false)), None, None);
+    let url = format!("https://www.googleapis.com/books/v1/volumes?{}&key={}", query(&[("q", "isbn:9780441172719"), ("maxResults", "1")]), encode(key.trim()));
+    // (the address holds the key: errors say what happened, never where)
+    match net.request(Service::GoogleBooks, &url, None, USER_AGENT) {
+        Ok((200..=299, _, _)) => Ok(()),
+        Ok((status, bytes, _)) => {
+            let said = serde_json::from_slice::<Value>(&bytes).ok().and_then(|body| body["error"]["message"].as_str().map(str::to_string)).unwrap_or_default();
+            Err(format!("HTTP {status}: {}", head(&said, 200)))
+        }
+        Err(e) => Err(e.split("http").next().unwrap_or("").trim().to_string()),
+    }
 }
 
 /// Asks every source about one book. `current` describes the book as the library has it (the

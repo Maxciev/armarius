@@ -241,6 +241,19 @@ button {
   gap: 10px;
 }
 
+.soon {
+  font-size: 11px;
+  color: var(--muted);
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  padding: 1px 8px;
+}
+
+.welcome-language {
+  align-self: flex-end;
+  margin-bottom: 8px;
+}
+
 /* ---------- Content ---------- */
 .content {
   position: relative;
@@ -1962,4 +1975,10 @@ button.compare-tile {
 .book-authors .link,
 .book-facts .link {
   font: inherit;
+}
+
+/* the language chooser, in Settings and on the first screen */
+.settings .language,
+.welcome-language {
+  max-width: 260px;
 }

@@ -200,6 +200,8 @@ function BatchView({ lib, batch, onChange, onBack, onLibraryChanged, onOpenSetti
   const [error, setError] = useState<unknown>(null);
   const [applying, setApplying] = useState<{ done: number; total: number } | null>(null);
   const [outcome, setOutcome] = useState<BatchOutcome | null>(null);
+  // the book whose choices were just saved: said under it until another is opened
+  const [savedBook, setSavedBook] = useState<number | null>(null);
   const books = batch.batch.books;
   const status = (id: number) => choiceOf(batch, id).status;
   // "validated" in the list means decided: validated, or already written
@@ -259,6 +261,7 @@ function BatchView({ lib, batch, onChange, onBack, onLibraryChanged, onOpenSetti
       await invoke("sort_set_choice", { id: batch.id, book: id, choice });
       const next = { ...batch, choices: { ...batch.choices, [String(id)]: choice } };
       onChange(next);
+      setSavedBook(choice.status === "validated" ? id : null);
       if (advance) {
         // next book still to check, after this one
         const order = books.map((b) => b.id);
@@ -379,6 +382,10 @@ function BatchView({ lib, batch, onChange, onBack, onLibraryChanged, onOpenSetti
             currentThumb={thumbOf(decision.id)}
             onSave={(choice, advance) => save(decision.id, choice, advance)}
             onRevert={() => revert(decision.id)}
+            toWrite={counts.validated}
+            onWrite={canWrite ? apply : undefined}
+            writing={!!applying}
+            saved={savedBook === decision.id}
           />
         ) : null}
       </div>

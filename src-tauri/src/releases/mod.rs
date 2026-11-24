@@ -122,6 +122,14 @@ pub struct RunSummary {
     pub not_found: usize,
     pub errors: usize,
     pub cancelled: bool,
+    /// Hardcover refused the key (what it answered): the check went on without Hardcover.
+    #[serde(default)]
+    pub key_refused: Option<String>,
+}
+
+/// Asks Hardcover whether it accepts this key.
+pub fn check_key(token: &str) -> AppResult<()> {
+    hardcover::check(&http::Http::new(), token)
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
@@ -550,7 +558,7 @@ pub fn run<F>(data: &Path, books: &[Book], settings: &Settings, force: bool, onl
 where
     F: Fn(Event),
 {
-    let token = settings::hardcover_token(settings);
+    let mut token = settings::hardcover_token(settings);
     let interval = settings.watch_frequency.interval();
     let mut store = load(data);
     let (series_units, cycles) = units(books);
@@ -601,7 +609,14 @@ where
                 consecutive_errors = 0;
                 result
             }
-            Err(error) if error.code == "hardcoverToken" => return Err(error),
+            Err(error) if error.code == "hardcoverToken" && token.is_some() => {
+                // a refused key must not stop the check: this series again, and the others,
+                // with the sources that need no key
+                summary.key_refused = Some(error.detail);
+                token = None;
+                index -= 1;
+                continue;
+            }
             Err(error) => {
                 consecutive_errors += 1;
                 summary.errors += 1;

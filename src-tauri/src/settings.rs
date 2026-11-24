@@ -146,7 +146,7 @@ pub fn set_secret(data: &Path, secret: Secret, value: Option<String>) -> AppResu
 }
 
 pub fn set_secret_with(data: &Path, secret: Secret, value: Option<String>, vault: &dyn Vault) -> AppResult<Settings> {
-    let value = value.map(|v| v.trim().to_string()).filter(|v| !v.is_empty());
+    let value = value.map(|v| if secret == Secret::Hardcover { bare_token(&v) } else { v.trim().to_string() }).filter(|v| !v.is_empty());
     let name = if secret == Secret::Hardcover { HARDCOVER } else { GOOGLE_BOOKS };
     let stored = match &value {
         Some(value) => vault.set(name, value),
@@ -172,9 +172,19 @@ fn env_token() -> Option<String> {
     std::env::var("HARDCOVER_API_TOKEN").ok().filter(|t| !t.trim().is_empty())
 }
 
+/// Hardcover's site shows a key with "Bearer " in front, and that is what gets copied: only what
+/// follows is the key.
+pub fn bare_token(value: &str) -> String {
+    let value = value.trim();
+    match value.get(..7) {
+        Some(start) if start.eq_ignore_ascii_case("bearer ") => value[7..].trim().to_string(),
+        _ => value.to_string(),
+    }
+}
+
 /// The Hardcover key to use: the environment variable first, then the saved setting.
 pub fn hardcover_token(settings: &Settings) -> Option<String> {
-    env_token().or_else(|| settings.hardcover_token.clone().filter(|t| !t.trim().is_empty()))
+    env_token().or_else(|| settings.hardcover_token.clone()).map(|t| bare_token(&t)).filter(|t| !t.is_empty())
 }
 
 /// The Google Books key to use: the GOOGLE_BOOKS_API_KEY variable first, then the saved setting.
@@ -214,6 +224,8 @@ mod tests {
         fs::write(path(&data), r#"{"hardcoverToken": "old-key", "watchFrequency": "daily", "preferredStore": "kobo"}"#).unwrap();
         let settings = load_with(&data, &vault);
         assert_eq!(settings.hardcover_token.as_deref(), Some("old-key"));
+        // a key copied with the word the site shows in front of it
+        assert_eq!((bare_token("  Bearer abc.def  "), bare_token("bearer abc"), bare_token("abc"), bare_token("Bearer")), ("abc.def".to_string(), "abc".to_string(), "abc".to_string(), "Bearer".to_string()));
         assert_eq!(vault.get(HARDCOVER).unwrap().as_deref(), Some("old-key"));
         // the key left the file; the rest stayed
         let file = fs::read_to_string(path(&data)).unwrap();

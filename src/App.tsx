@@ -29,7 +29,7 @@ import { ReaderPage } from "./components/ReaderPage";
 import { BookPage } from "./components/BookPage";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { BookTable } from "./components/BookTable";
-import { applyTheme, effectiveTheme, storedTheme, type Theme } from "./theme";
+import { applyTheme, storedTheme, type Theme } from "./theme";
 
 const STARTED = performance.now();
 
@@ -432,60 +432,25 @@ function App() {
           </li>
           {SOON.map((key) => (
             <li key={key}>
-              <button type="button" className="nav-item" disabled title={t("nav.soon")}>
-                {t(`nav.${key}`)}
+              <button type="button" className="nav-item" disabled>
+                <span>{t(`nav.${key}`)}</span>
+                <span className="soon">{t("nav.soon")}</span>
               </button>
             </li>
           ))}
         </ul>
 
-        <div className="sidebar-foot">
-          {lib && lib.kind === "folder" ? (
-            <>
-              <span className="foot-label">{t("foot.libraryFolder")}</span>
-              <span className="foot-path" title={lib.folder ?? ""} dir="ltr">
-                {lib.folder}
-              </span>
-              <button type="button" className="link small foot-link" onClick={() => setView({ kind: "settings" })} disabled={adoption.running}>
-                {t("welcome.chooseAnother")}
-              </button>
-              <button type="button" className="secondary" onClick={() => rescan()} disabled={adoption.running || !lib.folderReachable}>
-                {t("foot.rescan")}
-              </button>
-            </>
-          ) : lib ? (
-            <>
-              <span className="foot-label">{t("foot.calibreLibrary")}</span>
-              <span className="foot-path" title={lib.calibreLibrary} dir="ltr">
-                {lib.calibreLibrary}
-              </span>
-              <button type="button" className="secondary" onClick={() => setView({ kind: "settings" })}>
-                {t("folder.bannerAction")}
-              </button>
-            </>
-          ) : null}
-          <label className="language">
-            <span className="foot-label">{t("foot.language")}</span>
-            <select value={i18n.language} onChange={(e) => i18n.changeLanguage(e.currentTarget.value)}>
-              {LANGUAGES.map((l) => (
-                <option key={l.code} value={l.code} lang={l.code}>
-                  {l.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <div className="theme-switch">
-            <button type="button" className="secondary" onClick={() => chooseTheme(effectiveTheme(theme) === "dark" ? "light" : "dark")}>
-              {effectiveTheme(theme) === "dark" ? t("theme.toLight") : t("theme.toDark")}
+        {lib && lib.kind !== "folder" ? (
+          <div className="sidebar-foot">
+            <span className="foot-label">{t("foot.calibreLibrary")}</span>
+            <span className="foot-path" title={lib.calibreLibrary} dir="ltr">
+              {lib.calibreLibrary}
+            </span>
+            <button type="button" className="secondary" onClick={() => setView({ kind: "settings" })}>
+              {t("folder.bannerAction")}
             </button>
-            {theme === "system" ? null : (
-              <button type="button" className="link small" onClick={() => chooseTheme("system")}>
-                {t("theme.system")}
-              </button>
-            )}
           </div>
-          {openMs !== null && lib ? <span className="foot-label">{t("foot.openedIn", { ms: openMs })}</span> : null}
-        </div>
+        ) : null}
         </div>
         <div className="sidebar-bottom">
           {/* settings sit at the bottom left, where people look for them */}
@@ -564,13 +529,39 @@ function App() {
 
         <ErrorBoundary key={`${view.kind}-${"id" in view ? view.id : "name" in view ? view.name : ""}`} onBack={view.kind === "library" ? undefined : () => setView({ kind: "library" })}>
         {status === "loading" ? null : view.kind === "settings" ? (
-          <SettingsPage settings={settings} onChange={setSettings} updates={updates} lib={lib} adoption={adoption} onAdopt={startAdopt} onStop={stopAdopt} rescan={rescan} />
+          <SettingsPage
+            settings={settings}
+            onChange={(next) => {
+              setSettings(next);
+              // a key was just changed: what was said about the old one no longer holds
+              setError((current: unknown) => (isKeyError(current) ? null : current));
+            }}
+            updates={updates}
+            lib={lib}
+            adoption={adoption}
+            onAdopt={startAdopt}
+            onStop={stopAdopt}
+            rescan={rescan}
+            theme={theme}
+            onTheme={chooseTheme}
+            openMs={openMs}
+          />
         ) : view.kind === "reader" ? (
           <ReaderPage lib={lib} readers={readers} onOpenSettings={() => setView({ kind: "settings" })} onLibraryChanged={setLib} onReadersChanged={loadReaders} />
         ) : view.kind === "sort" ? (
           <SortPage lib={lib} onLibraryChanged={reloadLibrary} onOpenSettings={() => setView({ kind: "settings" })} preset={sortPreset} onPresetUsed={() => setSortPreset(null)} />
         ) : !lib ? (
           <section className="empty welcome">
+            <label className="language welcome-language">
+              <span className="foot-label">{t("foot.language")}</span>
+              <select value={i18n.language} onChange={(e) => i18n.changeLanguage(e.currentTarget.value)}>
+                {LANGUAGES.map((l) => (
+                  <option key={l.code} value={l.code} lang={l.code}>
+                    {l.name}
+                  </option>
+                ))}
+              </select>
+            </label>
             <h1>{t("welcome.title")}</h1>
             <p className="lead">{t("welcome.intro")}</p>
             <LibraryChooser adoption={adoption} onAdopt={startAdopt} onStop={stopAdopt} first />

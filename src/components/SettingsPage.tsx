@@ -8,6 +8,8 @@ import type { Adoption } from "./LibraryChooser";
 import { UpdateSettings } from "./UpdateNotice";
 import type { Updates } from "../updates";
 import { errorMessage } from "../library";
+import { LANGUAGES } from "../i18n";
+import type { Theme } from "../theme";
 import { STORE_IDS, STORE_NAMES, type StoreId } from "../stores";
 
 interface Props {
@@ -19,34 +21,77 @@ interface Props {
   onAdopt: (target: string) => void;
   onStop: () => void;
   rescan: () => Promise<ScanReport | null>;
+  theme: Theme;
+  onTheme: (theme: Theme) => void;
+  /** How long the library took to open, shown at the bottom. */
+  openMs: number | null;
 }
+
+const THEMES: [Theme, string][] = [
+  ["light", "theme.toLight"],
+  ["dark", "theme.toDark"],
+  ["system", "theme.system"],
+];
 
 const FREQUENCIES: WatchFrequency[] = ["daily", "weekly", "monthly", "off"];
 
-export function SettingsPage({ settings, onChange, lib, updates, adoption, onAdopt, onStop, rescan }: Props) {
-  const { t } = useTranslation();
+export function SettingsPage({ settings, onChange, lib, updates, adoption, onAdopt, onStop, rescan, theme, onTheme, openMs }: Props) {
+  const { t, i18n } = useTranslation();
   const [token, setToken] = useState("");
+  // what each source said about the key just saved
+  type KeyState = "checking" | "accepted" | { refused: unknown } | null;
+  const [keyState, setKeyState] = useState<KeyState>(null);
+  const [googleState, setGoogleState] = useState<KeyState>(null);
+  /** Asks the source at once whether it takes the key, rather than finding out at the next search. */
+  const checkKey = async (command: string, set: (state: KeyState) => void) => {
+    set("checking");
+    try {
+      set((await invoke<boolean>(command)) ? "accepted" : null);
+    } catch (e) {
+      set({ refused: e });
+    }
+  };
+  const keyNote = (state: KeyState, source: string) =>
+    state === "checking" ? (
+      <p className="muted" role="status">
+        {t("settings.keyChecking", { source })}
+      </p>
+    ) : state === "accepted" ? (
+      <p className="banner banner-ok" role="status">
+        {t("settings.keyAccepted", { source })}
+      </p>
+    ) : state ? (
+      <p className="banner banner-error" role="alert">
+        {errorMessage(state.refused)}
+      </p>
+    ) : null;
   const [googleKey, setGoogleKey] = useState("");
 
   const saveGoogle = async (value: string | null) => {
     try {
       setError(null);
+      setGoogleState(null);
       onChange(await invoke<Settings>("set_google_books_key", { key: value }));
       setGoogleKey("");
     } catch (e) {
       setError(e);
+      return;
     }
+    if (value) await checkKey("check_google_books_key", setGoogleState);
   };
   const [error, setError] = useState<unknown>(null);
 
   const save = async (value: string | null) => {
     try {
       setError(null);
+      setKeyState(null);
       onChange(await invoke<Settings>("set_hardcover_token", { token: value }));
       setToken("");
     } catch (e) {
       setError(e);
+      return;
     }
+    if (value) await checkKey("check_hardcover_token", setKeyState);
   };
 
   const setStore = async (store: StoreId | null) => {
@@ -77,6 +122,27 @@ export function SettingsPage({ settings, onChange, lib, updates, adoption, onAdo
           {errorMessage(error)}
         </p>
       ) : null}
+
+      <section className="panel settings" aria-labelledby="t-display">
+        <h2 id="t-display">{t("settings.display")}</h2>
+        <div className="chips" role="radiogroup" aria-labelledby="t-display">
+          {THEMES.map(([value, label]) => (
+            <button key={value} type="button" role="radio" className="chip" aria-checked={theme === value} aria-pressed={theme === value} onClick={() => onTheme(value)}>
+              {t(label)}
+            </button>
+          ))}
+        </div>
+        <label className="language">
+          <span className="foot-label">{t("foot.language")}</span>
+          <select value={i18n.language} onChange={(e) => i18n.changeLanguage(e.currentTarget.value)}>
+            {LANGUAGES.map((l) => (
+              <option key={l.code} value={l.code} lang={l.code}>
+                {l.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      </section>
 
       <LibraryFolder lib={lib} adoption={adoption} onAdopt={onAdopt} onStop={onStop} rescan={rescan} />
 
@@ -122,6 +188,7 @@ export function SettingsPage({ settings, onChange, lib, updates, adoption, onAdo
             </button>
           ) : null}
         </form>
+        {keyNote(keyState, "Hardcover")}
       </section>
 
       <section className="panel settings" aria-labelledby="t-gbooks">
@@ -153,6 +220,7 @@ export function SettingsPage({ settings, onChange, lib, updates, adoption, onAdo
             </button>
           ) : null}
         </form>
+        {keyNote(googleState, "Google Books")}
       </section>
 
       <section className="panel settings" aria-labelledby="t-store">
@@ -188,6 +256,7 @@ export function SettingsPage({ settings, onChange, lib, updates, adoption, onAdo
       </section>
 
       <UpdateSettings updates={updates} />
+      {openMs !== null && lib ? <p className="muted small">{t("foot.openedIn", { ms: openMs })}</p> : null}
     </>
   );
 }

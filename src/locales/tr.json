@@ -44,7 +44,6 @@
     "calibreLibrary": "calibre kitaplığı",
     "openedIn": "{{ms, number}} ms’de açıldı",
     "language": "Dil",
-    "libraryFolder": "Kitaplık klasörü",
     "rescan": "Klasörü yeniden oku"
   },
   "series": {
@@ -171,7 +170,10 @@
     "gbooks": "Google Books anahtarı",
     "gbooksHint": "İsteğe bağlı, “Düzenlenecekler” tarafından kullanılır. Anahtar olmadan Google Books çoğu zaman yanıt vermeyi reddeder. Google’dan alınan ücretsiz kişisel bir anahtar bu sınırı kaldırır. Bu bilgisayarda kalır ve yalnızca Google’a gönderilir.",
     "keysVault": "Anahtarlarınız sisteminizin güvenli deposunda saklanır (Windows Kimlik Bilgileri Yöneticisi, macOS Anahtar Zinciri, Linux’ta anahtarlık); depo onları şifreler.",
-    "keysFile": "Bu sistemde güvenli bir depo yok: anahtarlarınız Librarian’ın ayarlar dosyasında şifrelenmeden saklanır."
+    "keysFile": "Bu sistemde güvenli bir depo yok: anahtarlarınız Librarian’ın ayarlar dosyasında şifrelenmeden saklanır.",
+    "display": "Görünüm",
+    "keyChecking": "Anahtar {{source}} ile doğrulanıyor…",
+    "keyAccepted": "{{source}} bu anahtarı kabul ediyor."
   },
   "buy": {
     "open": "Nereden alınır",
@@ -361,7 +363,8 @@
     "appliedCount_one": "{{n}} yazıldı",
     "appliedCount_other": "{{n}} yazıldı",
     "written": "Bu seçimler kitaplığınıza yazıldı.",
-    "revert": "Bu değişikliği geri al"
+    "revert": "Bu değişikliği geri al",
+    "choiceSaved": "Bu kitap için seçimleriniz kaydedildi. Kitaplığınıza henüz hiçbir şey yazılmadı."
   },
   "folder": {
     "title": "Kitaplığım",

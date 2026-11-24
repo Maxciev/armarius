@@ -44,7 +44,6 @@
     "calibreLibrary": "calibre library",
     "openedIn": "Opened in {{ms, number}} ms",
     "language": "Language",
-    "libraryFolder": "Library folder",
     "rescan": "Read the folder again"
   },
   "series": {
@@ -171,7 +170,10 @@
     "gbooks": "Google Books key",
     "gbooksHint": "Optional, used by “To organize”. Without a key, Google Books mostly refuses to answer. A free personal key from Google lifts that limit. It stays on this computer and is only sent to Google.",
     "keysVault": "Your keys are kept in your system’s secure store (Windows Credential Manager, macOS Keychain, the keyring on Linux), which encrypts them.",
-    "keysFile": "This system has no secure store: your keys are kept in Librarian’s settings file, not encrypted."
+    "keysFile": "This system has no secure store: your keys are kept in Librarian’s settings file, not encrypted.",
+    "display": "Display",
+    "keyChecking": "Checking the key with {{source}}…",
+    "keyAccepted": "{{source}} accepts this key."
   },
   "buy": {
     "open": "Where to buy",
@@ -361,7 +363,8 @@
     "appliedCount_one": "{{n}} written",
     "appliedCount_other": "{{n}} written",
     "written": "These choices are written into your library.",
-    "revert": "Undo this change"
+    "revert": "Undo this change",
+    "choiceSaved": "Your choices for this book are saved. Nothing is written in your library yet."
   },
   "folder": {
     "title": "My library",

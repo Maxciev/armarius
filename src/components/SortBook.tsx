@@ -21,9 +21,15 @@ interface Props {
   onSave: (choice: BookChoice, advance: boolean) => void;
   /** Undoes what was written into the library for this book. */
   onRevert: () => void;
+  /** Validated books of the batch waiting to be written, and the way to write them (when it can be done). */
+  toWrite: number;
+  onWrite?: () => void;
+  writing: boolean;
+  /** This book's choices were just saved. */
+  saved: boolean;
 }
 
-export function SortBook({ decision: d, choice, position, total, currentThumb, onSave, onRevert }: Props) {
+export function SortBook({ decision: d, choice, position, total, currentThumb, onSave, onRevert, toWrite, onWrite, writing, saved }: Props) {
   const { t, i18n } = useTranslation();
   const [draft, setDraft] = useState<BookChoice>(choice);
   const [showSummary, setShowSummary] = useState(false);
@@ -230,7 +236,9 @@ export function SortBook({ decision: d, choice, position, total, currentThumb, o
         </div>
       ) : (
       <div className="sort-actions">
-        <span className="small">{t("sort.safety")}</span>
+        <span className="small" role="status">
+          {saved ? t("sort.choiceSaved") : t("sort.safety")}
+        </span>
         <div>
           {choice.status === "validated" ? (
             <button type="button" className="secondary" onClick={() => onSave({ ...draft, status: "pending" }, false)}>
@@ -241,9 +249,14 @@ export function SortBook({ decision: d, choice, position, total, currentThumb, o
               {t("sort.skip")}
             </button>
           )}
-          <button type="button" className="primary" onClick={() => onSave({ ...draft, status: "validated" }, true)}>
+          <button type="button" className={choice.status === "validated" && onWrite ? "secondary" : "primary"} onClick={() => onSave({ ...draft, status: "validated" }, true)}>
             {choice.status === "validated" ? t("sort.saveChoice") : t("sort.validate")}
           </button>
+          {choice.status === "validated" && onWrite ? (
+            <button type="button" className="primary" onClick={onWrite} disabled={writing || toWrite === 0}>
+              {t("sort.apply", { count: toWrite, n: new Intl.NumberFormat(i18n.language).format(toWrite) })}
+            </button>
+          ) : null}
         </div>
       </div>
       )}

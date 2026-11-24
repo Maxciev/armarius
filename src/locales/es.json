@@ -48,7 +48,6 @@
     "calibreLibrary": "Biblioteca de calibre",
     "openedIn": "Abierta en {{ms, number}} ms",
     "language": "Idioma",
-    "libraryFolder": "Carpeta de la biblioteca",
     "rescan": "Volver a leer la carpeta"
   },
   "series": {
@@ -177,7 +176,10 @@
     "gbooks": "Clave de Google Books",
     "gbooksHint": "Opcional, la usa «Por ordenar». Sin clave, Google Books casi siempre se niega a responder. Una clave personal gratuita de Google elimina ese límite. Se queda en este ordenador y solo se envía a Google.",
     "keysVault": "Sus claves se guardan en el almacén seguro de su sistema (Administrador de credenciales de Windows, Llavero de macOS, el llavero en Linux), que las cifra.",
-    "keysFile": "Este sistema no tiene almacén seguro: sus claves se guardan en el archivo de ajustes de Librarian, sin cifrar."
+    "keysFile": "Este sistema no tiene almacén seguro: sus claves se guardan en el archivo de ajustes de Librarian, sin cifrar.",
+    "display": "Apariencia",
+    "keyChecking": "Comprobando la clave con {{source}}…",
+    "keyAccepted": "{{source}} acepta esta clave."
   },
   "buy": {
     "open": "Dónde comprarlo",
@@ -378,7 +380,8 @@
     "appliedCount_many": "{{n}} escritos",
     "appliedCount_other": "{{n}} escritos",
     "written": "Estas elecciones están escritas en su biblioteca.",
-    "revert": "Deshacer este cambio"
+    "revert": "Deshacer este cambio",
+    "choiceSaved": "Sus elecciones para este libro están guardadas. Aún no se ha escrito nada en su biblioteca."
   },
   "folder": {
     "title": "Mi biblioteca",

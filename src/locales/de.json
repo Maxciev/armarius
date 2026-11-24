@@ -44,7 +44,6 @@
     "calibreLibrary": "calibre-Bibliothek",
     "openedIn": "Geöffnet in {{ms, number}} ms",
     "language": "Sprache",
-    "libraryFolder": "Bibliotheksordner",
     "rescan": "Ordner neu einlesen"
   },
   "series": {
@@ -171,7 +170,10 @@
     "gbooks": "Google-Books-Schlüssel",
     "gbooksHint": "Optional, wird von „Zu ordnen“ verwendet. Ohne Schlüssel verweigert Google Books meist die Antwort. Ein kostenloser persönlicher Schlüssel von Google hebt diese Grenze auf. Er bleibt auf diesem Computer und wird nur an Google gesendet.",
     "keysVault": "Ihre Schlüssel werden im sicheren Speicher Ihres Systems aufbewahrt (Windows-Anmeldeinformationsverwaltung, macOS-Schlüsselbund, Schlüsselbund unter Linux), der sie verschlüsselt.",
-    "keysFile": "Dieses System hat keinen sicheren Speicher: Ihre Schlüssel werden unverschlüsselt in der Einstellungsdatei von Librarian aufbewahrt."
+    "keysFile": "Dieses System hat keinen sicheren Speicher: Ihre Schlüssel werden unverschlüsselt in der Einstellungsdatei von Librarian aufbewahrt.",
+    "display": "Darstellung",
+    "keyChecking": "Schlüssel wird bei {{source}} geprüft…",
+    "keyAccepted": "{{source}} akzeptiert diesen Schlüssel."
   },
   "buy": {
     "open": "Wo kaufen",
@@ -361,7 +363,8 @@
     "appliedCount_one": "{{n}} geschrieben",
     "appliedCount_other": "{{n}} geschrieben",
     "written": "Diese Entscheidungen sind in Ihre Bibliothek geschrieben.",
-    "revert": "Diese Änderung rückgängig machen"
+    "revert": "Diese Änderung rückgängig machen",
+    "choiceSaved": "Ihre Entscheidungen für dieses Buch sind gespeichert. In Ihre Bibliothek wurde noch nichts geschrieben."
   },
   "folder": {
     "title": "Meine Bibliothek",

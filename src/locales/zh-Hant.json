@@ -40,7 +40,6 @@
     "calibreLibrary": "calibre 書庫",
     "openedIn": "開啟耗時 {{ms, number}} 毫秒",
     "language": "語言",
-    "libraryFolder": "書庫資料夾",
     "rescan": "重新讀取資料夾"
   },
   "series": {
@@ -165,7 +164,10 @@
     "gbooks": "Google Books 金鑰",
     "gbooksHint": "選用，由「待整理」使用。沒有金鑰時，Google Books 多半拒絕回應。Google 提供的免費個人金鑰可解除此限制。金鑰保存在這台電腦上，只會傳送給 Google。",
     "keysVault": "您的金鑰保存在系統的安全儲存區中（Windows 認證管理員、macOS 鑰匙圈、Linux 金鑰圈），並由系統加密。",
-    "keysFile": "此系統沒有安全儲存區：您的金鑰以未加密的方式保存在 Librarian 的設定檔中。"
+    "keysFile": "此系統沒有安全儲存區：您的金鑰以未加密的方式保存在 Librarian 的設定檔中。",
+    "display": "顯示",
+    "keyChecking": "正在向 {{source}} 驗證金鑰…",
+    "keyAccepted": "{{source}} 接受此金鑰。"
   },
   "buy": {
     "open": "在哪裡購買",
@@ -344,7 +346,8 @@
     "applyFailed_other": "{{n}} 本書無法寫入，仍為已確認狀態：",
     "appliedCount_other": "已寫入 {{n}} 本",
     "written": "這些選擇已寫入您的書庫。",
-    "revert": "復原此變更"
+    "revert": "復原此變更",
+    "choiceSaved": "您對這本書的選擇已儲存。尚未將任何內容寫入您的書庫。"
   },
   "folder": {
     "title": "我的書庫",

@@ -81,6 +81,8 @@ export interface UnitResult {
 }
 
 export interface RunSummary {
+  /** Hardcover refused the key: the check went on without it. */
+  keyRefused?: string | null;
   startedAt: number;
   finishedAt: number;
   checked: number;
