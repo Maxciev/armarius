@@ -426,7 +426,6 @@
     "done_many": "Dodano {{n}} książek do Twojej biblioteki.",
     "done_other": "Dodano {{n}} książki do Twojej biblioteki.",
     "none": "Nie dodano żadnej książki.",
-    "originals": "Oryginalne pliki nie zostały przeniesione ani usunięte.",
     "duplicates_one": "{{n}} plik był już w Twojej bibliotece i nie został dodany ponownie:",
     "duplicates_few": "{{n}} pliki były już w Twojej bibliotece i nie zostały dodane ponownie:",
     "duplicates_many": "{{n}} plików było już w Twojej bibliotece i nie zostało dodanych ponownie:",
@@ -441,8 +440,20 @@
     "ignored_many": "{{n}} innych plików w tych folderach nie jest książkami i zostało pominiętych.",
     "ignored_other": "{{n}} innego pliku w tych folderach nie jest książką i zostało pominięte.",
     "close": "Zamknij",
-    "dropHere": "Upuść tutaj swoje książki, aby dodać je do swojej biblioteki",
-    "emptyLibrary": "Twoja biblioteka jest pusta. Dodaj książki przyciskiem powyżej albo upuść pliki lub foldery na to okno."
+    "dropHere": "Upuść tutaj swoje książki: zostaną przeniesione do Twojej biblioteki",
+    "emptyLibrary": "Twoja biblioteka jest pusta. Dodaj książki przyciskiem powyżej albo upuść pliki lub foldery na to okno.",
+    "moved": "Oryginalnych plików nie ma już tam, gdzie były: są teraz w Twojej bibliotece, każdy na swoim miejscu. Kopia zostaje w koszu komputera, jeśli dysk go ma.",
+    "left_one": "{{n}} oryginalny plik został tam, gdzie był:",
+    "left_few": "{{n}} oryginalne pliki zostały tam, gdzie były:",
+    "left_many": "{{n}} oryginalnych plików zostało tam, gdzie były:",
+    "left_other": "{{n}} oryginalnego pliku zostało tam, gdzie było:",
+    "leftReader": "{{file}}: jest na czytniku, który zachowuje swoje książki",
+    "leftFailed": "{{file}}: nie udało się go usunąć ({{detail}})",
+    "confirm_one": "Znaleziono {{n}} książkę. Zostanie przeniesiona do Twojej biblioteki, odłożona na swoje miejsce i usunięta stamtąd, gdzie jest teraz. Kontynuować?",
+    "confirm_few": "Znaleziono {{n}} książki. Zostaną przeniesione do Twojej biblioteki, każda odłożona na swoje miejsce, i usunięte stamtąd, gdzie są teraz. Kontynuować?",
+    "confirm_many": "Znaleziono {{n}} książek. Zostaną przeniesione do Twojej biblioteki, każda odłożona na swoje miejsce, i usunięte stamtąd, gdzie są teraz. Kontynuować?",
+    "confirm_other": "Znaleziono {{n}} książki. Zostaną przeniesione do Twojej biblioteki, każda odłożona na swoje miejsce, i usunięte stamtąd, gdzie są teraz. Kontynuować?",
+    "organize": "Uporządkuj te książki"
   },
   "reader": {
     "title": "Czytnik",
@@ -638,7 +649,7 @@
     "theseBooks": "Uporządkuj te książki…"
   },
   "welcome": {
-    "title": "Gdzie są Twoje książki?",
+    "title": "W którym folderze jest Twoja biblioteka?",
     "intro": "Wybierz folder, w którym przechowywana jest Twoja biblioteka. Librarian znajdzie w nim wszystkie książki i będzie tam trzymać swoje małe pliki. Nic nie jest kopiowane, nic nie jest usuwane.",
     "backup": "Rada: wybierz folder, którego kopia jest przechowywana w internecie (Google Drive, Dropbox, OneDrive, iCloud Drive…). Wtedy Twoje książki i wszystko, co Librarian o nich wie, będą bezpieczne, gdyby ten komputer uległ awarii.",
     "none": "Nie masz jeszcze książek? Wybierz pusty folder: Twoja biblioteka zacznie się właśnie tam.",
@@ -669,7 +680,7 @@
     "foundNothing": "Ten folder zawiera pliki, ale żadnej książki. Wybierz folder ze swoimi książkami albo pusty folder.",
     "use": "Użyj tego folderu",
     "stepRead": "Odczytywanie folderu…",
-    "stepCards": "Książki przyjęte do biblioteki: {{done}} z {{total}}",
+    "stepCards": "Spisane książki: {{done}} z {{total}}",
     "stepIndex": "Przygotowywanie okładek: {{done}} z {{total}}",
     "stopped": "Zatrzymano. Nic nie zostało utracone: wybierz ponownie ten sam folder, aby kontynuować.",
     "done_one": "Twoja biblioteka jest gotowa: {{n}} książka, czas: {{duration}}.",
@@ -695,7 +706,9 @@
     "duplicates_other": "{{n}} pliku jest kopiami innych książek i zostało pozostawione na swoim miejscu:",
     "legacy": "Ta biblioteka calibre jest tylko wyświetlana, a nie zarządzana. Wybierz folder swojej biblioteki (może to być ten sam folder), aby porządkować książki i dodawać nowe.",
     "useCalibre": "Użyj folderu mojej biblioteki calibre",
-    "change": "Aby używać innego folderu jako biblioteki, wybierz go tutaj. Obecny folder nie jest zmieniany."
+    "change": "Aby używać innego folderu jako biblioteki, wybierz go tutaj. Obecny folder nie jest zmieniany.",
+    "next": "Następny krok: uporządkowanie Twojej biblioteki. Dla każdej książki Librarian szuka uporządkowanych danych (tytuł, autor, seria, opis, okładka) i Ci je proponuje. Nic nie zostanie zmienione bez Twojej zgody.",
+    "organize": "Uporządkuj moją bibliotekę"
   },
   "update": {
     "title": "Aktualizacje",

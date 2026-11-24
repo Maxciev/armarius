@@ -406,7 +406,6 @@
     "done_many": "{{n}} libros añadidos a su biblioteca.",
     "done_other": "{{n}} libros añadidos a su biblioteca.",
     "none": "No se añadió ningún libro.",
-    "originals": "Los archivos originales no se movieron ni se eliminaron.",
     "duplicates_one": "{{n}} archivo ya estaba en su biblioteca y no se añadió de nuevo:",
     "duplicates_many": "{{n}} archivos ya estaban en su biblioteca y no se añadieron de nuevo:",
     "duplicates_other": "{{n}} archivos ya estaban en su biblioteca y no se añadieron de nuevo:",
@@ -418,8 +417,18 @@
     "ignored_many": "{{n}} archivos más de estas carpetas no son libros y se dejaron fuera.",
     "ignored_other": "{{n}} archivos más de estas carpetas no son libros y se dejaron fuera.",
     "close": "Cerrar",
-    "dropHere": "Suelte aquí sus libros para añadirlos a su biblioteca",
-    "emptyLibrary": "Su biblioteca está vacía. Añada libros con el botón de arriba, o suelte archivos o carpetas en esta ventana."
+    "dropHere": "Suelte aquí sus libros: se mueven a su biblioteca",
+    "emptyLibrary": "Su biblioteca está vacía. Añada libros con el botón de arriba, o suelte archivos o carpetas en esta ventana.",
+    "moved": "Los archivos originales ya no están donde estaban: ahora están en su biblioteca, cada uno en su sitio. Queda una copia en la papelera de reciclaje del ordenador, si el disco tiene una.",
+    "left_one": "{{n}} archivo original sigue donde estaba:",
+    "left_many": "{{n}} archivos originales siguen donde estaban:",
+    "left_other": "{{n}} archivos originales siguen donde estaban:",
+    "leftReader": "{{file}}: está en un lector electrónico, que conserva sus libros",
+    "leftFailed": "{{file}}: no se pudo quitar ({{detail}})",
+    "confirm_one": "{{n}} libro encontrado. Se moverá a su biblioteca, colocado en su sitio, y se quitará de donde está ahora. ¿Continuar?",
+    "confirm_many": "{{n}} libros encontrados. Se moverán a su biblioteca, cada uno colocado en su sitio, y se quitarán de donde están ahora. ¿Continuar?",
+    "confirm_other": "{{n}} libros encontrados. Se moverán a su biblioteca, cada uno colocado en su sitio, y se quitarán de donde están ahora. ¿Continuar?",
+    "organize": "Ordenar estos libros"
   },
   "reader": {
     "title": "Lector electrónico",
@@ -601,7 +610,7 @@
     "theseBooks": "Ordenar estos libros…"
   },
   "welcome": {
-    "title": "¿Dónde están sus libros?",
+    "title": "¿En qué carpeta está su biblioteca?",
     "intro": "Elija la carpeta donde se guarda su biblioteca. Librarian encuentra en ella todos los libros y guarda allí sus propios archivos pequeños. No se copia nada, no se elimina nada.",
     "backup": "Consejo: elija una carpeta que tenga copia de seguridad en línea (Google Drive, Dropbox, OneDrive, iCloud Drive…). Así, sus libros y todo lo que Librarian sabe de ellos están a salvo si este ordenador se avería.",
     "none": "¿Aún no tiene libros? Elija una carpeta vacía: su biblioteca empieza ahí.",
@@ -628,7 +637,7 @@
     "foundNothing": "Esta carpeta contiene archivos, pero ningún libro. Elija la carpeta de sus libros o una carpeta vacía.",
     "use": "Usar esta carpeta",
     "stepRead": "Leyendo la carpeta…",
-    "stepCards": "Libros incorporados: {{done}} de {{total}}",
+    "stepCards": "Libros registrados: {{done}} de {{total}}",
     "stepIndex": "Preparando las portadas: {{done}} de {{total}}",
     "stopped": "Detenido. No se ha perdido nada: vuelva a elegir la misma carpeta para continuar.",
     "done_one": "Su biblioteca está lista: {{n}} libro, en {{duration}}.",
@@ -649,7 +658,9 @@
     "duplicates_other": "{{n}} archivos son copias de otros libros y se dejaron donde estaban:",
     "legacy": "Esta biblioteca de calibre solo se muestra, no se gestiona. Elija la carpeta de su biblioteca (puede ser esta misma) para ordenar sus libros y añadir otros.",
     "useCalibre": "Usar la carpeta de mi biblioteca de calibre",
-    "change": "Para usar otra carpeta como biblioteca, elíjala aquí. La carpeta actual no se modifica."
+    "change": "Para usar otra carpeta como biblioteca, elíjala aquí. La carpeta actual no se modifica.",
+    "next": "Paso siguiente: ordenar su biblioteca. Para cada libro, Librarian busca datos limpios (título, autor, serie, resumen, portada) y se los propone. No se cambia nada sin su aprobación.",
+    "organize": "Ordenar mi biblioteca"
   },
   "update": {
     "title": "Actualizaciones",

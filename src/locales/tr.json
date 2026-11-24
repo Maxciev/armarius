@@ -386,7 +386,6 @@
     "done_one": "Kitaplığınıza {{n}} kitap eklendi.",
     "done_other": "Kitaplığınıza {{n}} kitap eklendi.",
     "none": "Hiçbir kitap eklenmedi.",
-    "originals": "Özgün dosyalar taşınmadı ve silinmedi.",
     "duplicates_one": "{{n}} dosya zaten kitaplığınızdaydı ve yeniden eklenmedi:",
     "duplicates_other": "{{n}} dosya zaten kitaplığınızdaydı ve yeniden eklenmedi:",
     "duplicateOf": "{{file}}: “{{title}}” adıyla zaten var",
@@ -395,8 +394,16 @@
     "ignored_one": "Bu klasörlerdeki diğer {{n}} dosya kitap olmadığı için atlandı.",
     "ignored_other": "Bu klasörlerdeki diğer {{n}} dosya kitap olmadığı için atlandı.",
     "close": "Kapat",
-    "dropHere": "Kitaplarınızı kitaplığınıza eklemek için buraya bırakın",
-    "emptyLibrary": "Kitaplığınız boş. Yukarıdaki düğmeyle kitap ekleyin veya dosyaları ya da klasörleri bu pencereye bırakın."
+    "dropHere": "Kitaplarınızı buraya bırakın: kitaplığınıza taşınırlar",
+    "emptyLibrary": "Kitaplığınız boş. Yukarıdaki düğmeyle kitap ekleyin veya dosyaları ya da klasörleri bu pencereye bırakın.",
+    "moved": "Özgün dosyalar artık eski yerlerinde değil: şimdi kitaplığınızda, her biri kendi yerinde. Diskin bir Geri Dönüşüm Kutusu varsa, bilgisayarın Geri Dönüşüm Kutusu’nda bir kopya kalır.",
+    "left_one": "{{n}} özgün dosya hâlâ eski yerinde:",
+    "left_other": "{{n}} özgün dosya hâlâ eski yerinde:",
+    "leftReader": "{{file}}: bir e-kitap okuyucuda duruyor; okuyucu kendi kitaplarını saklar",
+    "leftFailed": "{{file}}: kaldırılamadı ({{detail}})",
+    "confirm_one": "{{n}} kitap bulundu. Kitaplığınıza taşınacak, kendi yerine yerleştirilecek ve şu an bulunduğu yerden kaldırılacak. Devam edilsin mi?",
+    "confirm_other": "{{n}} kitap bulundu. Kitaplığınıza taşınacak, her biri kendi yerine yerleştirilecek ve şu an bulundukları yerden kaldırılacaklar. Devam edilsin mi?",
+    "organize": "Bu kitapları düzenle"
   },
   "reader": {
     "title": "E-kitap okuyucu",
@@ -564,7 +571,7 @@
     "theseBooks": "Bu kitapları düzenle…"
   },
   "welcome": {
-    "title": "Kitaplarınız nerede?",
+    "title": "Kitaplığınız hangi klasörde?",
     "intro": "Kitaplığınızın bulunduğu klasörü seçin. Librarian içindeki bütün kitapları bulur ve kendi küçük dosyalarını orada saklar. Hiçbir şey kopyalanmaz, hiçbir şey silinmez.",
     "backup": "Öneri: Çevrimiçi olarak yedeklenen bir klasör seçin (Google Drive, Dropbox, OneDrive, iCloud Drive…). Böylece bu bilgisayar bozulursa kitaplarınız ve Librarian’ın onlar hakkında bildiği her şey güvende olur.",
     "none": "Henüz kitabınız yok mu? Boş bir klasör seçin: Kitaplığınız orada başlar.",
@@ -587,7 +594,7 @@
     "foundNothing": "Bu klasörde dosyalar var ama hiç kitap yok. Kitaplarınızın bulunduğu klasörü veya boş bir klasör seçin.",
     "use": "Bu klasörü kullan",
     "stepRead": "Klasör okunuyor…",
-    "stepCards": "Kitaplığa alınan kitaplar: {{done}} / {{total}}",
+    "stepCards": "Listelenen kitaplar: {{done}} / {{total}}",
     "stepIndex": "Kapaklar hazırlanıyor: {{done}} / {{total}}",
     "stopped": "Durduruldu. Hiçbir şey kaybolmadı: Devam etmek için aynı klasörü yeniden seçin.",
     "done_one": "Kitaplığınız hazır: {{n}} kitap, süre: {{duration}}.",
@@ -603,7 +610,9 @@
     "duplicates_other": "{{n}} dosya başka kitapların kopyası ve oldukları yerde bırakıldı:",
     "legacy": "Bu calibre kitaplığı yalnızca gösteriliyor, yönetilmiyor. Kitaplarınızı düzenlemek ve yenilerini eklemek için kitaplığınızın klasörünü seçin (bu aynı klasör olabilir).",
     "useCalibre": "calibre kitaplığımın klasörünü kullan",
-    "change": "Kitaplığınız olarak başka bir klasör kullanmak için onu buradan seçin. Şu anki klasör değiştirilmez."
+    "change": "Kitaplığınız olarak başka bir klasör kullanmak için onu buradan seçin. Şu anki klasör değiştirilmez.",
+    "next": "Sonraki adım: kitaplığınızı düzenlemek. Librarian her kitap için temiz bilgiler (başlık, yazar, seri, özet, kapak) arar ve bunları size önerir. Onayınız olmadan hiçbir şey değiştirilmez.",
+    "organize": "Kitaplığımı düzenle"
   },
   "update": {
     "title": "Güncellemeler",

@@ -1,8 +1,10 @@
 //! Adds book files to a TEST Librarian library and shows what was read from them.
 //!
-//!   cargo run --release --example add_check -- "<data folder>" "<library folder>" <files or folders…>
+//!   cargo run --release --example add_check -- "<data folder>" "<library folder>" [--move] <files or folders…>
 //!
-//! The library folder is created when it does not exist. The files given are only read.
+//! The library folder is created when it does not exist. The files given are only read, unless
+//! `--move` is given: they are then moved in as the application does it (copied, checked, and the
+//! originals sent to the system's recycle bin). Only ever give `--move` copies made for the test.
 
 use librarian_lib::folder::{self, add, card::Card};
 use std::path::PathBuf;
@@ -11,7 +13,7 @@ use std::time::{Instant, SystemTime, UNIX_EPOCH};
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.len() < 3 {
-        eprintln!("usage: add_check <data folder> <library folder> <files or folders…>");
+        eprintln!("usage: add_check <data folder> <library folder> [--move] <files or folders…>");
         std::process::exit(2);
     }
     let (data, target) = (PathBuf::from(&args[0]), PathBuf::from(&args[1]));
@@ -19,9 +21,15 @@ fn main() {
     std::fs::create_dir_all(&target).expect("library folder");
     folder::open(&data, &target, now).expect("library");
 
-    let paths: Vec<PathBuf> = args[2..].iter().map(PathBuf::from).collect();
+    let moving = args[2..].iter().any(|a| a == "--move");
+    let paths: Vec<PathBuf> = args[2..].iter().filter(|a| *a != "--move").map(PathBuf::from).collect();
+    println!("before: {:?}", add::look(&target, &paths));
     let started = Instant::now();
-    let report = add::add(&target, &data, &paths, now, |_, _| {}).expect("add");
+    let report = if moving { add::add_moving(&target, &data, &paths, &[], now, |_, _| {}) } else { add::add(&target, &data, &paths, now, |_, _| {}) }.expect("add");
+    println!("{} originals taken away, {} still where they were", report.moved, report.left.len());
+    for l in report.left.iter().take(10) {
+        println!("  LEFT {} ({}): {}", l.file, l.reason, l.detail);
+    }
     println!(
         "{} added, {} already there, {} failed, {} other files ignored, in {:.1} s",
         report.added.len(),

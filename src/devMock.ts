@@ -265,6 +265,8 @@ export function installDevMock() {
         }
         case "cancel_device_send":
           return null;
+        case "library_add_look":
+          return { books: 2, folders: 0 };
         case "library_add": {
           await new Promise((done) => setTimeout(done, 800));
           return {
@@ -272,6 +274,8 @@ export function installDevMock() {
             duplicates: [{ file: "C:/Users/me/Downloads/Mort - Terry Pratchett.epub", detail: "Mort" }],
             failed: [],
             ignored: 3,
+            moved: 2,
+            left: [{ file: "H:/Pratchett, Terry/Eric - Terry Pratchett.epub", reason: "reader", detail: "" }],
             view: await libraryView(),
           };
         }

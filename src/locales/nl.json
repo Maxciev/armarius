@@ -386,7 +386,6 @@
     "done_one": "{{n}} boek toegevoegd aan je bibliotheek.",
     "done_other": "{{n}} boeken toegevoegd aan je bibliotheek.",
     "none": "Er is geen boek toegevoegd.",
-    "originals": "De oorspronkelijke bestanden zijn niet verplaatst of verwijderd.",
     "duplicates_one": "{{n}} bestand stond al in je bibliotheek en is niet opnieuw toegevoegd:",
     "duplicates_other": "{{n}} bestanden stonden al in je bibliotheek en zijn niet opnieuw toegevoegd:",
     "duplicateOf": "{{file}}: staat er al als ‘{{title}}’",
@@ -395,8 +394,16 @@
     "ignored_one": "{{n}} ander bestand in deze mappen is geen boek en is overgeslagen.",
     "ignored_other": "{{n}} andere bestanden in deze mappen zijn geen boeken en zijn overgeslagen.",
     "close": "Sluiten",
-    "dropHere": "Laat je boeken hier los om ze aan je bibliotheek toe te voegen",
-    "emptyLibrary": "Je bibliotheek is leeg. Voeg boeken toe met de knop hierboven, of sleep bestanden of mappen naar dit venster."
+    "dropHere": "Laat je boeken hier los: ze worden naar je bibliotheek verplaatst",
+    "emptyLibrary": "Je bibliotheek is leeg. Voeg boeken toe met de knop hierboven, of sleep bestanden of mappen naar dit venster.",
+    "moved": "De oorspronkelijke bestanden staan niet meer waar ze stonden: ze staan nu in je bibliotheek, elk op zijn plaats. Een kopie blijft in de prullenbak van de computer, als de schijf er een heeft.",
+    "left_one": "{{n}} oorspronkelijk bestand staat nog waar het stond:",
+    "left_other": "{{n}} oorspronkelijke bestanden staan nog waar ze stonden:",
+    "leftReader": "{{file}}: het staat op een e-reader, en die houdt zijn boeken",
+    "leftFailed": "{{file}}: het kon niet worden verwijderd ({{detail}})",
+    "confirm_one": "{{n}} boek gevonden. Het wordt naar je bibliotheek verplaatst, op zijn plaats gezet en verwijderd van waar het nu staat. Doorgaan?",
+    "confirm_other": "{{n}} boeken gevonden. Ze worden naar je bibliotheek verplaatst, elk op zijn plaats gezet, en verwijderd van waar ze nu staan. Doorgaan?",
+    "organize": "Deze boeken ordenen"
   },
   "reader": {
     "title": "E-reader",
@@ -564,7 +571,7 @@
     "theseBooks": "Deze boeken ordenen…"
   },
   "welcome": {
-    "title": "Waar staan je boeken?",
+    "title": "In welke map staat je bibliotheek?",
     "intro": "Kies de map waarin je bibliotheek staat. Librarian vindt elk boek dat erin staat en bewaart er zijn eigen kleine bestanden. Er wordt niets gekopieerd en niets verwijderd.",
     "backup": "Advies: kies een map waarvan online een back-up wordt gemaakt (Google Drive, Dropbox, OneDrive, iCloud Drive…). Je boeken, en alles wat Librarian erover weet, zijn dan veilig als deze computer het begeeft.",
     "none": "Nog geen boeken? Kies een lege map: daar begint je bibliotheek.",
@@ -587,7 +594,7 @@
     "foundNothing": "In deze map staan bestanden, maar geen boeken. Kies de map met je boeken, of een lege map.",
     "use": "Deze map gebruiken",
     "stepRead": "Map wordt gelezen…",
-    "stepCards": "Opgenomen boeken: {{done}} van {{total}}",
+    "stepCards": "Boeken in de lijst: {{done}} van {{total}}",
     "stepIndex": "Omslagen worden voorbereid: {{done}} van {{total}}",
     "stopped": "Gestopt. Er is niets verloren: kies dezelfde map opnieuw om verder te gaan.",
     "done_one": "Je bibliotheek is klaar: {{n}} boek, in {{duration}}.",
@@ -603,7 +610,9 @@
     "duplicates_other": "{{n}} bestanden zijn kopieën van andere boeken en zijn gelaten waar ze stonden:",
     "legacy": "Deze calibre-bibliotheek wordt alleen getoond, niet beheerd. Kies de map van je bibliotheek (dat mag dezelfde zijn) om je boeken te ordenen en nieuwe toe te voegen.",
     "useCalibre": "De map van mijn calibre-bibliotheek gebruiken",
-    "change": "Wil je een andere map als bibliotheek gebruiken, kies die dan hier. De huidige map wordt niet gewijzigd."
+    "change": "Wil je een andere map als bibliotheek gebruiken, kies die dan hier. De huidige map wordt niet gewijzigd.",
+    "next": "Volgende stap: je bibliotheek ordenen. Voor elk boek zoekt Librarian nette gegevens (titel, auteur, reeks, samenvatting, omslag) en stelt ze aan je voor. Er wordt niets gewijzigd zonder jouw goedkeuring.",
+    "organize": "Mijn bibliotheek ordenen"
   },
   "update": {
     "title": "Updates",

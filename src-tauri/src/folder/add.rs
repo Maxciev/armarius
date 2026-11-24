@@ -1,8 +1,11 @@
 //! Adding books to the library: files (or folders of files) the user picks or drops.
 //!
-//! Each file is copied into a new book folder, with a card filled from what the file says about
-//! itself and its cover when it has one. The original file is left where it is. A file that is
-//! already in the library (the very same bytes) is not added twice.
+//! Each file is moved into a new book folder, with a card filled from what the file says about
+//! itself and its cover when it has one. Moving is done the safe way round: the file is copied,
+//! the copy is read back and compared, the card is written, and only then is the original taken
+//! away (to the system's recycle bin when the disk has one). A file that is already in the
+//! library (the very same bytes) is not added twice, and stays where it is; so does a file that
+//! sits on an e-reader.
 
 use super::card::{tmp_path, BookFile, Card, SeriesRef, CARD_FILE, CARD_FORMAT, COVER_FILE};
 use super::create::{copy_checked, hash_file};
@@ -29,6 +32,17 @@ pub struct Skipped {
     pub detail: String,
 }
 
+/// An original file that is still where it was, though its book is now in the library.
+#[derive(Serialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Left {
+    pub file: String,
+    /// "reader": the file is on an e-reader, which keeps its books; "failed": it could not be taken away.
+    pub reason: &'static str,
+    /// What the system said, for "failed".
+    pub detail: String,
+}
+
 #[derive(Serialize, Clone, Debug, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct AddReport {
@@ -39,7 +53,51 @@ pub struct AddReport {
     pub failed: Vec<Skipped>,
     /// Files that are not books (in the folders given).
     pub ignored: usize,
+    /// Original files taken away once their copy was safe in the library.
+    pub moved: usize,
+    /// Original files of added books that are still where they were.
+    pub left: Vec<Left>,
     pub view: Option<LibraryView>,
+}
+
+/// What becomes of the original files once their books are in the library.
+pub struct Originals<'a> {
+    /// E-readers plugged in: a file under one of these folders is copied, never taken away.
+    pub readers: &'a [PathBuf],
+    /// Takes one original away.
+    pub discard: &'a dyn Fn(&Path) -> Result<(), String>,
+}
+
+impl Originals<'_> {
+    fn on_reader(&self, file: &Path) -> bool {
+        let real = fs::canonicalize(file).unwrap_or_else(|_| file.to_path_buf());
+        self.readers.iter().any(|reader| fs::canonicalize(reader).is_ok_and(|reader| real.starts_with(reader)))
+    }
+}
+
+/// Takes an original away: to the system's recycle bin, or for good on a disk that has none.
+/// Only ever called once the copy in the library was read back and found identical.
+fn discard(file: &Path) -> Result<(), String> {
+    if trash::delete(file).is_ok() && !file.exists() {
+        return Ok(());
+    }
+    fs::remove_file(file).map_err(|e| e.to_string())
+}
+
+/// What the paths given hold, before anything is done with them.
+#[derive(Serialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Look {
+    /// Books found (several formats of one book count once).
+    pub books: usize,
+    /// How many of the paths are folders.
+    pub folders: usize,
+}
+
+/// Counts the books among `paths` without touching anything: asked before a whole folder is moved.
+pub fn look(library: &Path, paths: &[PathBuf]) -> Look {
+    let (files, _) = collect(paths, library);
+    Look { books: group(files).len(), folders: paths.iter().filter(|p| p.is_dir()).count() }
 }
 
 /// The book files among the paths given: the files themselves, and those found in the folders.
@@ -115,8 +173,9 @@ pub(super) fn card_from_file(meta: &FileMeta, now: i64) -> Card {
     }
 }
 
-/// Adds one book (one or several formats of it). Returns its folder, or the duplicate found.
-fn add_book(library: &Path, files: &[PathBuf], known: &mut BTreeMap<String, String>, taken: &mut HashSet<String>, now: i64) -> Result<Result<String, Skipped>, Skipped> {
+/// Adds one book (one or several formats of it). Returns its folder and the files that were
+/// copied into it, or the duplicate found.
+fn add_book(library: &Path, files: &[PathBuf], known: &mut BTreeMap<String, String>, taken: &mut HashSet<String>, now: i64) -> Result<Result<(String, Vec<PathBuf>), Skipped>, Skipped> {
     let failed = |file: &Path, detail: String| Skipped { file: file.display().to_string(), detail };
     // the same bytes as a file of the library: nothing to add
     let mut fresh: Vec<(&PathBuf, String)> = Vec::new();
@@ -144,6 +203,7 @@ fn add_book(library: &Path, files: &[PathBuf], known: &mut BTreeMap<String, Stri
     }
     taken.insert(names::key(&folder));
     let dir = library.join(&folder);
+    let mut brought: Vec<PathBuf> = Vec::new();
     let outcome = (|| -> Result<(), Skipped> {
         fs::create_dir_all(&dir).map_err(|e| failed(&dir, e.to_string()))?;
         let stem = names::file_stem(&card.authors, &card.title);
@@ -155,8 +215,12 @@ fn add_book(library: &Path, files: &[PathBuf], known: &mut BTreeMap<String, Stri
                 continue;
             }
             let (written, size) = copy_checked(file, &dir.join(&name), &cancel, &copied).map_err(|e| failed(file, e))?;
-            debug_assert_eq!(&written, hash);
+            // the original may be taken away afterwards: the copy must be the file that was looked at
+            if &written != hash {
+                return Err(failed(file, "the file changed while it was being added".into()));
+            }
             card.files.push(BookFile { name, format, size, sha256: Some(written) });
+            brought.push((*file).clone());
         }
         if let Some(jpeg) = &meta.cover {
             let target = dir.join(COVER_FILE);
@@ -179,11 +243,29 @@ fn add_book(library: &Path, files: &[PathBuf], known: &mut BTreeMap<String, Stri
     for (_, hash) in fresh {
         known.insert(hash, card.title.clone());
     }
-    Ok(Ok(folder))
+    Ok(Ok((folder, brought)))
 }
 
-/// Adds the book files among `paths` (files, or folders searched for books) to the library.
+/// Adds the book files among `paths` (files, or folders searched for books) to the library,
+/// leaving every original where it is.
 pub fn add<F>(library: &Path, data: &Path, paths: &[PathBuf], now: i64, progress: F) -> AppResult<AddReport>
+where
+    F: Fn(usize, usize),
+{
+    add_with(library, data, paths, None, now, progress)
+}
+
+/// Moves the book files among `paths` into the library: once a book is safely in, its original
+/// files are taken away, except those on one of the `readers`.
+pub fn add_moving<F>(library: &Path, data: &Path, paths: &[PathBuf], readers: &[PathBuf], now: i64, progress: F) -> AppResult<AddReport>
+where
+    F: Fn(usize, usize),
+{
+    add_with(library, data, paths, Some(&Originals { readers, discard: &discard }), now, progress)
+}
+
+/// Adds books; `originals` says what becomes of the files given (nothing, when `None`).
+pub fn add_with<F>(library: &Path, data: &Path, paths: &[PathBuf], originals: Option<&Originals>, now: i64, progress: F) -> AppResult<AddReport>
 where
     F: Fn(usize, usize),
 {
@@ -200,7 +282,20 @@ where
     progress(0, groups.len());
     for (n, files) in groups.iter().enumerate() {
         match add_book(library, files, &mut known, &mut taken, now) {
-            Ok(Ok(folder)) => folders.push(folder),
+            Ok(Ok((folder, brought))) => {
+                folders.push(folder);
+                // the book is in the library, card and all: its originals can go
+                for (rule, file) in originals.iter().flat_map(|rule| brought.iter().map(move |file| (rule, file))) {
+                    let left = |reason, detail| Left { file: file.display().to_string(), reason, detail };
+                    if rule.on_reader(file) {
+                        report.left.push(left("reader", String::new()));
+                    } else if let Err(problem) = (rule.discard)(file) {
+                        report.left.push(left("failed", problem));
+                    } else {
+                        report.moved += 1;
+                    }
+                }
+            }
             Ok(Err(duplicate)) => report.duplicates.push(duplicate),
             Err(problem) => report.failed.push(problem),
         }
@@ -276,6 +371,58 @@ mod tests {
         // opening the folder again (from another device, say) finds the same books
         let _ = fs::remove_dir_all(&data);
         assert_eq!(crate::folder::open(&data, &library, 0).unwrap().books.len(), 3);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn moves_books_into_the_library() {
+        let tmp = std::env::temp_dir().join(format!("librarian-move-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let (library, data, inbox, reader) = (tmp.join("library"), tmp.join("data"), tmp.join("Downloads"), tmp.join("reader"));
+        crate::folder::open(&data, &library, 0).unwrap();
+        fs::create_dir_all(inbox.join("more")).unwrap();
+        fs::create_dir_all(&reader).unwrap();
+        write_epub(&inbox.join("download (3).epub"), MORT_OPF, None);
+        fs::write(inbox.join("download (3).pdf"), b"the same book, as a PDF").unwrap();
+        fs::write(inbox.join("more/Sourcery - Terry Pratchett.mobi"), b"another book").unwrap();
+        fs::write(inbox.join("more/Stuck - Nobody.epub"), b"a file that will not go").unwrap();
+        fs::write(inbox.join("more/notes.md"), b"not a book").unwrap();
+        fs::write(reader.join("Eric - Terry Pratchett.epub"), b"a book read on the reader").unwrap();
+
+        // counting first changes nothing
+        assert_eq!(look(&library, std::slice::from_ref(&inbox)), Look { books: 3, folders: 1 });
+        assert_eq!(look(&library, &[inbox.join("download (3).epub")]), Look { books: 1, folders: 0 });
+        assert!(inbox.join("download (3).epub").is_file());
+
+        // taken away for good here: a test leaves nothing in the system's recycle bin
+        let take = |file: &Path| if file.ends_with("Stuck - Nobody.epub") { Err("in use".to_string()) } else { fs::remove_file(file).map_err(|e| e.to_string()) };
+        let readers = [reader.clone()];
+        let rule = Originals { readers: &readers, discard: &take };
+        let report = add_with(&library, &data, &[inbox.clone(), reader.clone()], Some(&rule), 1_795_429_800, |_, _| {}).unwrap();
+        assert_eq!((report.added.len(), report.failed.len(), report.ignored, report.moved), (4, 0, 1, 3));
+        // each book is in its place, both formats of the first one together
+        let dir = library.join("Terry Pratchett/Mort");
+        assert_eq!(fs::read(dir.join("Mort - Terry Pratchett.pdf")).unwrap(), b"the same book, as a PDF");
+        assert!(dir.join("Mort - Terry Pratchett.epub").is_file());
+        assert_eq!(fs::read(library.join("Terry Pratchett/Sourcery/Sourcery - Terry Pratchett.mobi")).unwrap(), b"another book");
+        // … and no longer where it was
+        assert!(!inbox.join("download (3).epub").exists() && !inbox.join("download (3).pdf").exists());
+        assert!(!inbox.join("more/Sourcery - Terry Pratchett.mobi").exists());
+        // what is not a book is not touched
+        assert!(inbox.join("more/notes.md").is_file());
+        // an e-reader keeps its books; an original that will not go is said to be still there
+        assert!(reader.join("Eric - Terry Pratchett.epub").is_file());
+        assert!(library.join("Terry Pratchett/Eric/Eric - Terry Pratchett.epub").is_file());
+        assert!(inbox.join("more/Stuck - Nobody.epub").is_file() && library.join("Nobody/Stuck/Stuck - Nobody.epub").is_file());
+        let mut left: Vec<(&str, &str)> = report.left.iter().map(|l| (l.reason, l.detail.as_str())).collect();
+        left.sort_unstable();
+        assert_eq!(left, vec![("failed", "in use"), ("reader", "")]);
+
+        // a file the library already has is not added, and stays where it is
+        fs::write(inbox.join("again.mobi"), b"another book").unwrap();
+        let again = add_with(&library, &data, std::slice::from_ref(&inbox), Some(&Originals { readers: &readers, discard: &|f: &Path| fs::remove_file(f).map_err(|e| e.to_string()) }), 1_795_429_900, |_, _| {}).unwrap();
+        assert_eq!((again.added.len(), again.duplicates.len(), again.moved, again.left.len()), (0, 2, 0, 0));
+        assert!(inbox.join("again.mobi").is_file() && inbox.join("more/Stuck - Nobody.epub").is_file());
         let _ = fs::remove_dir_all(&tmp);
     }
 }

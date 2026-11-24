@@ -163,12 +163,23 @@ export interface AddSkipped {
   detail: string;
 }
 
+/** An original file that is still where it was, though its book is in the library. */
+export interface AddLeft {
+  file: string;
+  /** On an e-reader (which keeps its books), or it could not be taken away. */
+  reason: "reader" | "failed";
+  detail: string;
+}
+
 /** What adding book files to the library did. */
 export interface AddReport {
   added: number[];
   duplicates: AddSkipped[];
   failed: AddSkipped[];
   ignored: number;
+  /** Original files taken away once their copy was safe in the library. */
+  moved: number;
+  left: AddLeft[];
   view: LibraryView | null;
 }
 

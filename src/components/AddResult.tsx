@@ -7,7 +7,7 @@ function fileName(path: string): string {
 }
 
 /** What adding books did: how many were added, which were already there, which failed. */
-export function AddResult({ report, onClose }: { report: AddReport; onClose: () => void }) {
+export function AddResult({ report, onClose, onOrganize }: { report: AddReport; onClose: () => void; onOrganize: (books: number[]) => void }) {
   const { t, i18n } = useTranslation();
   const nf = new Intl.NumberFormat(i18n.language);
   const count = (key: string, n: number) => t(key, { count: n, n: nf.format(n) });
@@ -16,12 +16,31 @@ export function AddResult({ report, onClose }: { report: AddReport; onClose: () 
     <div className={`banner add-result ${problem ? "banner-error" : "banner-ok"}`} role={problem ? "alert" : "status"}>
       <div className="add-result-head">
         <p>
-          {report.added.length ? count("add.done", report.added.length) : t("add.none")} {t("add.originals")}
+          {report.added.length ? count("add.done", report.added.length) : t("add.none")} {report.moved ? t("add.moved") : ""}
         </p>
         <button type="button" className="link small" onClick={onClose}>
           {t("add.close")}
         </button>
       </div>
+      {report.added.length ? (
+        <div className="folder-actions">
+          <button type="button" className="primary" onClick={() => onOrganize(report.added)}>
+            {t("add.organize")}
+          </button>
+        </div>
+      ) : null}
+      {report.left.length ? (
+        <>
+          <p>{count("add.left", report.left.length)}</p>
+          <ul>
+            {report.left.slice(0, 100).map((l, i) => (
+              <li key={i}>
+                <bdi>{l.reason === "reader" ? t("add.leftReader", { file: fileName(l.file) }) : t("add.leftFailed", { file: fileName(l.file), detail: l.detail })}</bdi>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
       {report.duplicates.length ? (
         <>
           <p>{count("add.duplicates", report.duplicates.length)}</p>

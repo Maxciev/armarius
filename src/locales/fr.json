@@ -406,7 +406,6 @@
     "done_many": "{{n}} livres ajoutés à votre bibliothèque.",
     "done_other": "{{n}} livres ajoutés à votre bibliothèque.",
     "none": "Aucun livre n’a été ajouté.",
-    "originals": "Les fichiers d’origine n’ont été ni déplacés ni supprimés.",
     "duplicates_one": "{{n}} fichier était déjà dans votre bibliothèque et n’a pas été ajouté une seconde fois :",
     "duplicates_many": "{{n}} fichiers étaient déjà dans votre bibliothèque et n’ont pas été ajoutés une seconde fois :",
     "duplicates_other": "{{n}} fichiers étaient déjà dans votre bibliothèque et n’ont pas été ajoutés une seconde fois :",
@@ -418,8 +417,18 @@
     "ignored_many": "{{n}} autres fichiers de ces dossiers ne sont pas des livres et ont été laissés de côté.",
     "ignored_other": "{{n}} autres fichiers de ces dossiers ne sont pas des livres et ont été laissés de côté.",
     "close": "Fermer",
-    "dropHere": "Déposez vos livres ici pour les ajouter à votre bibliothèque",
-    "emptyLibrary": "Votre bibliothèque est vide. Ajoutez des livres avec le bouton ci-dessus, ou déposez des fichiers ou des dossiers sur cette fenêtre."
+    "dropHere": "Déposez vos livres ici : ils sont déplacés dans votre bibliothèque",
+    "emptyLibrary": "Votre bibliothèque est vide. Ajoutez des livres avec le bouton ci-dessus, ou déposez des fichiers ou des dossiers sur cette fenêtre.",
+    "moved": "Les fichiers d’origine ne sont plus à leur ancien emplacement : ils sont maintenant dans votre bibliothèque, chacun rangé à sa place. Une copie reste dans la corbeille de l’ordinateur, quand le disque en a une.",
+    "left_one": "{{n}} fichier d’origine est resté où il était :",
+    "left_many": "{{n}} fichiers d’origine sont restés où ils étaient :",
+    "left_other": "{{n}} fichiers d’origine sont restés où ils étaient :",
+    "leftReader": "{{file}} : il est sur une liseuse, qui garde ses livres",
+    "leftFailed": "{{file}} : il n’a pas pu être retiré ({{detail}})",
+    "confirm_one": "{{n}} livre trouvé. Il va être déplacé dans votre bibliothèque, rangé à sa place, et retiré de l’endroit où il est. Continuer ?",
+    "confirm_many": "{{n}} livres trouvés. Ils vont être déplacés dans votre bibliothèque, chacun rangé à sa place, et retirés de l’endroit où ils sont. Continuer ?",
+    "confirm_other": "{{n}} livres trouvés. Ils vont être déplacés dans votre bibliothèque, chacun rangé à sa place, et retirés de l’endroit où ils sont. Continuer ?",
+    "organize": "Organiser ces livres"
   },
   "reader": {
     "title": "Liseuse",
@@ -601,7 +610,7 @@
     "theseBooks": "Organiser ces livres…"
   },
   "welcome": {
-    "title": "Où sont vos livres ?",
+    "title": "Dans quel dossier se situe votre bibliothèque ?",
     "intro": "Choisissez le dossier où se trouve votre bibliothèque. Librarian y trouve tous les livres et y enregistre ses propres petits fichiers. Rien n’est copié, rien n’est supprimé.",
     "backup": "Conseil : choisissez un dossier sauvegardé en ligne (Google Drive, Dropbox, OneDrive, iCloud Drive…). Vos livres, et tout ce que Librarian sait d’eux, sont alors à l’abri si cet ordinateur tombe en panne.",
     "none": "Pas encore de livres ? Choisissez un dossier vide : votre bibliothèque commence là.",
@@ -628,7 +637,7 @@
     "foundNothing": "Ce dossier contient des fichiers, mais aucun livre. Choisissez le dossier de vos livres, ou un dossier vide.",
     "use": "Utiliser ce dossier",
     "stepRead": "Lecture du dossier…",
-    "stepCards": "Livres pris en charge : {{done}} sur {{total}}",
+    "stepCards": "Livres répertoriés : {{done}} sur {{total}}",
     "stepIndex": "Préparation des couvertures : {{done}} sur {{total}}",
     "stopped": "Arrêté. Rien n’est perdu : choisissez de nouveau le même dossier pour continuer.",
     "done_one": "Votre bibliothèque est prête : {{n}} livre, en {{duration}}.",
@@ -649,7 +658,9 @@
     "duplicates_other": "{{n}} fichiers sont des copies d’autres livres et ont été laissés où ils étaient :",
     "legacy": "Cette bibliothèque calibre est seulement affichée, pas gérée. Choisissez le dossier de votre bibliothèque (ce peut être le même) pour organiser vos livres et en ajouter.",
     "useCalibre": "Utiliser le dossier de ma bibliothèque calibre",
-    "change": "Pour utiliser un autre dossier comme bibliothèque, choisissez-le ici. Le dossier actuel n’est pas modifié."
+    "change": "Pour utiliser un autre dossier comme bibliothèque, choisissez-le ici. Le dossier actuel n’est pas modifié.",
+    "next": "Étape suivante : organiser votre bibliothèque. Pour chaque livre, Librarian cherche des métadonnées propres (titre, auteur, série, résumé, couverture) et vous les propose. Rien n’est modifié sans votre accord.",
+    "organize": "Organiser ma bibliothèque"
   },
   "update": {
     "title": "Mises à jour",

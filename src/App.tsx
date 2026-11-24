@@ -217,6 +217,13 @@ function App() {
         files = Array.isArray(picked) ? picked : [picked];
       }
       if (!files.length) return;
+      // a whole folder: say how many books will be moved out of it, and ask first
+      try {
+        const found = await invoke<{ books: number; folders: number }>("library_add_look", { paths: files });
+        if (found.folders > 0 && found.books > 0 && !window.confirm(t("add.confirm", { count: found.books, n: new Intl.NumberFormat(i18n.language).format(found.books) }))) return;
+      } catch {
+        // the adding itself says what is wrong
+      }
       setError(null);
       setMessage(null);
       setAdded(null);
@@ -242,7 +249,7 @@ function App() {
         setAdding(null);
       }
     },
-    [t],
+    [t, i18n],
   );
 
   // Files or folders dropped onto the window are added to the library.
@@ -499,8 +506,26 @@ function App() {
           </div>
         ) : null}
         {updateLater && updates.state.phase === "available" ? null : <UpdateBanner updates={updates} onLater={() => setUpdateLater(true)} />}
-        {added ? <AddResult report={added} onClose={() => setAdded(null)} /> : null}
-        {adopted ? <AdoptResult report={adopted} onClose={() => setAdopted(null)} /> : null}
+        {added ? (
+          <AddResult
+            report={added}
+            onClose={() => setAdded(null)}
+            onOrganize={(ids) => {
+              setAdded(null);
+              startSort(ids, "");
+            }}
+          />
+        ) : null}
+        {adopted ? (
+          <AdoptResult
+            report={adopted}
+            onClose={() => setAdopted(null)}
+            onOrganize={() => {
+              setAdopted(null);
+              startSort([], "");
+            }}
+          />
+        ) : null}
         {adoption.running && lib && view.kind !== "settings" ? (
           <div className="import-bar" role="status">
             <span>{adoptionLabel(t, i18n.language, adoption.progress)}</span>

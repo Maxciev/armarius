@@ -20,7 +20,7 @@ function Problems({ items, files }: { items: BookProblem[]; files?: boolean }) {
 }
 
 /** What taking a folder as the library did, and what the user can do next. */
-export function AdoptResult({ report, onClose }: { report: AdoptReport; onClose: () => void }) {
+export function AdoptResult({ report, onClose, onOrganize }: { report: AdoptReport; onClose: () => void; onOrganize: () => void }) {
   const { t, i18n } = useTranslation();
   const nf = new Intl.NumberFormat(i18n.language);
   const count = (key: string, n: number) => t(key, { count: n, n: nf.format(n) });
@@ -38,6 +38,16 @@ export function AdoptResult({ report, onClose }: { report: AdoptReport; onClose:
         </button>
       </div>
       {report.moved ? <p>{count("welcome.moved", report.moved)}</p> : null}
+      {report.books ? (
+        <>
+          <p>{t("welcome.next")}</p>
+          <div className="folder-actions">
+            <button type="button" className="primary" onClick={onOrganize}>
+              {t("welcome.organize")}
+            </button>
+          </div>
+        </>
+      ) : null}
       {report.failed.length ? (
         <>
           <p>{count("welcome.failed", report.failed.length)}</p>

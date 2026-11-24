@@ -406,7 +406,6 @@
     "done_many": "{{n}} libri aggiunti alla tua biblioteca.",
     "done_other": "{{n}} libri aggiunti alla tua biblioteca.",
     "none": "Nessun libro è stato aggiunto.",
-    "originals": "I file originali non sono stati spostati né eliminati.",
     "duplicates_one": "{{n}} file era già nella tua biblioteca e non è stato aggiunto di nuovo:",
     "duplicates_many": "{{n}} file erano già nella tua biblioteca e non sono stati aggiunti di nuovo:",
     "duplicates_other": "{{n}} file erano già nella tua biblioteca e non sono stati aggiunti di nuovo:",
@@ -418,8 +417,18 @@
     "ignored_many": "{{n}} altri file in queste cartelle non sono libri e sono stati lasciati da parte.",
     "ignored_other": "{{n}} altri file in queste cartelle non sono libri e sono stati lasciati da parte.",
     "close": "Chiudi",
-    "dropHere": "Rilascia qui i tuoi libri per aggiungerli alla tua biblioteca",
-    "emptyLibrary": "La tua biblioteca è vuota. Aggiungi libri con il pulsante qui sopra, oppure trascina file o cartelle su questa finestra."
+    "dropHere": "Rilascia qui i tuoi libri: vengono spostati nella tua biblioteca",
+    "emptyLibrary": "La tua biblioteca è vuota. Aggiungi libri con il pulsante qui sopra, oppure trascina file o cartelle su questa finestra.",
+    "moved": "I file originali non sono più dov’erano: ora sono nella tua biblioteca, ciascuno al suo posto. Una copia resta nel cestino del computer, se il disco ne ha uno.",
+    "left_one": "{{n}} file originale è rimasto dov’era:",
+    "left_many": "{{n}} file originali sono rimasti dov’erano:",
+    "left_other": "{{n}} file originali sono rimasti dov’erano:",
+    "leftReader": "{{file}}: si trova su un e-reader, che conserva i suoi libri",
+    "leftFailed": "{{file}}: non è stato possibile rimuoverlo ({{detail}})",
+    "confirm_one": "{{n}} libro trovato. Verrà spostato nella tua biblioteca, sistemato al suo posto, e rimosso da dove si trova ora. Continuare?",
+    "confirm_many": "{{n}} libri trovati. Verranno spostati nella tua biblioteca, ciascuno sistemato al suo posto, e rimossi da dove si trovano ora. Continuare?",
+    "confirm_other": "{{n}} libri trovati. Verranno spostati nella tua biblioteca, ciascuno sistemato al suo posto, e rimossi da dove si trovano ora. Continuare?",
+    "organize": "Riordina questi libri"
   },
   "reader": {
     "title": "E-reader",
@@ -601,7 +610,7 @@
     "theseBooks": "Riordina questi libri…"
   },
   "welcome": {
-    "title": "Dove sono i tuoi libri?",
+    "title": "In quale cartella si trova la tua biblioteca?",
     "intro": "Scegli la cartella in cui è conservata la tua biblioteca. Librarian vi trova tutti i libri e vi tiene i suoi piccoli file. Niente viene copiato, niente viene eliminato.",
     "backup": "Consiglio: scegli una cartella salvata online (Google Drive, Dropbox, OneDrive, iCloud Drive…). Così i tuoi libri, e tutto ciò che Librarian sa di loro, sono al sicuro se questo computer si guasta.",
     "none": "Non hai ancora libri? Scegli una cartella vuota: la tua biblioteca comincia da lì.",
@@ -628,7 +637,7 @@
     "foundNothing": "Questa cartella contiene dei file, ma nessun libro. Scegli la cartella dei tuoi libri, oppure una cartella vuota.",
     "use": "Usa questa cartella",
     "stepRead": "Lettura della cartella…",
-    "stepCards": "Libri presi in carico: {{done}} su {{total}}",
+    "stepCards": "Libri catalogati: {{done}} su {{total}}",
     "stepIndex": "Preparazione delle copertine: {{done}} su {{total}}",
     "stopped": "Interrotto. Niente è andato perso: scegli di nuovo la stessa cartella per continuare.",
     "done_one": "La tua biblioteca è pronta: {{n}} libro, in {{duration}}.",
@@ -649,7 +658,9 @@
     "duplicates_other": "{{n}} file sono copie di altri libri e sono stati lasciati dov’erano:",
     "legacy": "Questa biblioteca calibre è solo mostrata, non gestita. Scegli la cartella della tua biblioteca (può essere questa stessa) per riordinare i tuoi libri e aggiungerne altri.",
     "useCalibre": "Usa la cartella della mia biblioteca calibre",
-    "change": "Per usare un’altra cartella come biblioteca, sceglila qui. La cartella attuale non viene modificata."
+    "change": "Per usare un’altra cartella come biblioteca, sceglila qui. La cartella attuale non viene modificata.",
+    "next": "Passo successivo: riordinare la tua biblioteca. Per ogni libro, Librarian cerca dati puliti (titolo, autore, serie, riassunto, copertina) e te li propone. Nulla viene modificato senza il tuo consenso.",
+    "organize": "Riordina la mia biblioteca"
   },
   "update": {
     "title": "Aggiornamenti",

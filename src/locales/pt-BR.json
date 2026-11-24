@@ -406,7 +406,6 @@
     "done_many": "{{n}} livros adicionados à sua biblioteca.",
     "done_other": "{{n}} livros adicionados à sua biblioteca.",
     "none": "Nenhum livro foi adicionado.",
-    "originals": "Os arquivos originais não foram movidos nem excluídos.",
     "duplicates_one": "{{n}} arquivo já estava na sua biblioteca e não foi adicionado de novo:",
     "duplicates_many": "{{n}} arquivos já estavam na sua biblioteca e não foram adicionados de novo:",
     "duplicates_other": "{{n}} arquivos já estavam na sua biblioteca e não foram adicionados de novo:",
@@ -418,8 +417,18 @@
     "ignored_many": "{{n}} outros arquivos nestas pastas não são livros e foram deixados de fora.",
     "ignored_other": "{{n}} outros arquivos nestas pastas não são livros e foram deixados de fora.",
     "close": "Fechar",
-    "dropHere": "Solte seus livros aqui para adicioná-los à sua biblioteca",
-    "emptyLibrary": "Sua biblioteca está vazia. Adicione livros com o botão acima ou solte arquivos ou pastas nesta janela."
+    "dropHere": "Solte seus livros aqui: eles são movidos para a sua biblioteca",
+    "emptyLibrary": "Sua biblioteca está vazia. Adicione livros com o botão acima ou solte arquivos ou pastas nesta janela.",
+    "moved": "Os arquivos originais não estão mais onde estavam: agora estão na sua biblioteca, cada um no seu lugar. Uma cópia fica na lixeira do computador, quando o disco tem uma.",
+    "left_one": "{{n}} arquivo original continua onde estava:",
+    "left_many": "{{n}} arquivos originais continuam onde estavam:",
+    "left_other": "{{n}} arquivos originais continuam onde estavam:",
+    "leftReader": "{{file}}: está em um e-reader, que mantém os livros dele",
+    "leftFailed": "{{file}}: não foi possível removê-lo ({{detail}})",
+    "confirm_one": "{{n}} livro encontrado. Ele será movido para a sua biblioteca, guardado no lugar dele, e removido de onde está agora. Continuar?",
+    "confirm_many": "{{n}} livros encontrados. Eles serão movidos para a sua biblioteca, cada um guardado no seu lugar, e removidos de onde estão agora. Continuar?",
+    "confirm_other": "{{n}} livros encontrados. Eles serão movidos para a sua biblioteca, cada um guardado no seu lugar, e removidos de onde estão agora. Continuar?",
+    "organize": "Organizar estes livros"
   },
   "reader": {
     "title": "E-reader",
@@ -601,7 +610,7 @@
     "theseBooks": "Organizar estes livros…"
   },
   "welcome": {
-    "title": "Onde estão seus livros?",
+    "title": "Em qual pasta fica a sua biblioteca?",
     "intro": "Escolha a pasta onde sua biblioteca fica guardada. O Librarian encontra todos os livros que estão nela e guarda ali seus próprios arquivos pequenos. Nada é copiado, nada é excluído.",
     "backup": "Dica: escolha uma pasta que tenha backup on-line (Google Drive, Dropbox, OneDrive, iCloud Drive…). Assim, seus livros e tudo o que o Librarian sabe sobre eles ficam protegidos se este computador falhar.",
     "none": "Ainda não tem livros? Escolha uma pasta vazia: sua biblioteca começa ali.",
@@ -628,7 +637,7 @@
     "foundNothing": "Esta pasta contém arquivos, mas nenhum livro. Escolha a pasta dos seus livros ou uma pasta vazia.",
     "use": "Usar esta pasta",
     "stepRead": "Lendo a pasta…",
-    "stepCards": "Livros registrados: {{done}} de {{total}}",
+    "stepCards": "Livros catalogados: {{done}} de {{total}}",
     "stepIndex": "Preparando as capas: {{done}} de {{total}}",
     "stopped": "Parado. Nada foi perdido: escolha a mesma pasta de novo para continuar.",
     "done_one": "Sua biblioteca está pronta: {{n}} livro, em {{duration}}.",
@@ -649,7 +658,9 @@
     "duplicates_other": "{{n}} arquivos são cópias de outros livros e foram deixados onde estavam:",
     "legacy": "Esta biblioteca do calibre é apenas exibida, não gerenciada. Escolha a pasta da sua biblioteca (pode ser esta mesma) para organizar seus livros e adicionar outros.",
     "useCalibre": "Usar a pasta da minha biblioteca do calibre",
-    "change": "Para usar outra pasta como biblioteca, escolha-a aqui. A pasta atual não é alterada."
+    "change": "Para usar outra pasta como biblioteca, escolha-a aqui. A pasta atual não é alterada.",
+    "next": "Próxima etapa: organizar sua biblioteca. Para cada livro, o Librarian procura dados limpos (título, autor, série, resumo, capa) e os propõe a você. Nada é alterado sem a sua aprovação.",
+    "organize": "Organizar minha biblioteca"
   },
   "update": {
     "title": "Atualizações",

@@ -211,15 +211,30 @@ fn cancel_library_adopt(state: State<'_, AdoptState>) {
     state.cancel.store(true, Ordering::SeqCst);
 }
 
-/// Adds book files (or the books found in folders) to the library. The files given are copied,
-/// not moved. Progress arrives as "library-add" events.
+/// Counts the books among the paths given (files, or folders searched for books), touching
+/// nothing: the window asks before a whole folder is moved into the library.
+#[tauri::command]
+async fn library_add_look(app: AppHandle, paths: Vec<String>) -> AppResult<folder::add::Look> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let paths: Vec<PathBuf> = paths.into_iter().map(PathBuf::from).collect();
+        Ok(folder::add::look(&library_folder(&data)?, &paths))
+    })
+    .await
+    .map_err(join_error)?
+}
+
+/// Moves book files (or the books found in folders) into the library: each is copied to its
+/// place, checked, and only then taken away from where it was. Files on an e-reader stay on it.
+/// Progress arrives as "library-add" events.
 #[tauri::command]
 async fn library_add(app: AppHandle, paths: Vec<String>) -> AppResult<folder::add::AddReport> {
     let data = data_dir(&app)?;
     let emitter = app.clone();
     tauri::async_runtime::spawn_blocking(move || {
         let paths: Vec<PathBuf> = paths.into_iter().map(PathBuf::from).collect();
-        folder::add::add(&library_folder(&data)?, &data, &paths, now_secs(), |done, total| {
+        let readers: Vec<PathBuf> = device::detect(&data).into_iter().map(|d| PathBuf::from(d.root)).collect();
+        folder::add::add_moving(&library_folder(&data)?, &data, &paths, &readers, now_secs(), |done, total| {
             let _ = emitter.emit("library-add", (done, total));
         })
     })
@@ -761,6 +776,7 @@ pub fn run() {
             cancel_library_create,
             rescan_library,
             library_open,
+            library_add_look,
             library_add,
             book_details,
             book_cover,
