@@ -229,6 +229,10 @@ fn differences(book: &Book, title: &str, authors: &[String], series: &Option<(St
 /// What a Kobo shows for a book of the library, against what the library says.
 fn kobo_differences(book: &Book, row: &KoboRow, authors: &[String]) -> Vec<&'static str> {
     let mut out = differences(book, &row.title, authors, &row.series, true);
+    // an author's name written with a comma ("Erikson, Steven") is one name, not two
+    if titles::norm(&row.author) == titles::norm(&book.authors.join(" & ")) {
+        out.retain(|what| *what != "authors");
+    }
     if !row.has_description && book.has_comments {
         out.push("summary");
     }

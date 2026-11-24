@@ -546,6 +546,39 @@ fn send_book(library: &Path, device: &Device, folder: &str, card: &Card, manifes
     Ok(Copied { bytes, path: relative, in_place: in_place.is_some() })
 }
 
+/// A book that is twice on the reader, once where another program had put it and once in
+/// Librarian's own folder (an earlier version sent a second copy of some books instead of replacing
+/// the first): Librarian's copy goes, and Librarian remembers the other one as the book's place.
+/// Returns how many copies were removed.
+fn drop_twins(device: &Device, held: &mut Vec<shelf::ReaderBook>) -> usize {
+    let root = Path::new(&device.root);
+    let own = format!("{}/", join(&[&device.books_folder, FOLDER])).to_lowercase();
+    let mut manifest = on_device(device);
+    let mut removed = 0;
+    for sent in manifest.books.values_mut() {
+        if !sent.path.to_lowercase().starts_with(&own) {
+            continue;
+        }
+        let Some(mine) = held.iter().position(|b| b.path.eq_ignore_ascii_case(&sent.path) && b.book.is_some()) else { continue };
+        let book = held[mine].book;
+        let Some(other) = held.iter().find(|b| b.book == book && !b.path.to_lowercase().starts_with(&own)).map(|b| b.path.clone()) else { continue };
+        let file = root.join(&sent.path);
+        if fs::remove_file(&file).is_err() {
+            continue;
+        }
+        if let Some(parent) = file.parent() {
+            let _ = fs::remove_dir(parent);
+        }
+        sent.path = other;
+        held.remove(mine);
+        removed += 1;
+    }
+    if removed > 0 {
+        let _ = write_json(&manifest_path(device), &manifest);
+    }
+    removed
+}
+
 /// Brings the books of the reader that no longer say what the library says in line with it.
 ///
 /// On a Kobo the details and "read" are written into the reader's own database, and a file is
@@ -556,7 +589,9 @@ pub fn refresh<F>(library: &Path, data: &Path, device: &Device, now: i64, cancel
 where
     F: Fn(usize, usize, &str),
 {
-    let outdated: Vec<shelf::ReaderBook> = shelf::shelf(library, data, device)?.into_iter().filter(|b| b.book.is_some() && !b.outdated.is_empty()).collect();
+    let mut held = shelf::shelf(library, data, device)?;
+    drop_twins(device, &mut held);
+    let outdated: Vec<shelf::ReaderBook> = held.into_iter().filter(|b| b.book.is_some() && !b.outdated.is_empty()).collect();
     if device.profile != "kobo" {
         let ids: Vec<i64> = outdated.iter().filter_map(|b| b.book).collect();
         return send(library, data, device, &ids, now, cancel, progress);
@@ -839,6 +874,19 @@ mod tests {
         assert_eq!(held, both);
         let again = shelf::shelf(&library, &data, &device).unwrap();
         assert_eq!(again.iter().filter(|b| b.book.is_some()).map(|b| b.source).collect::<Vec<_>>(), vec!["librarian", "librarian"]);
+
+        // a second copy of a book, left in Librarian's own folder by an earlier version, goes at
+        // the next update: the book stays where the reader has always had it
+        let twin = "Librarian/Terry Pratchett/Mort - Terry Pratchett.epub";
+        fs::copy(reader.join(on_reader), reader.join(twin)).unwrap();
+        let mut list = on_device(&device);
+        list.books.get_mut(&mort.uuid.clone().unwrap()).unwrap().path = twin.to_string();
+        write_json(&manifest_path(&device), &list).unwrap();
+        assert_eq!(shelf::shelf(&library, &data, &device).unwrap().iter().filter(|b| b.book == Some(mort.id)).count(), 2);
+        refresh(&library, &data, &device, 1_795_430_100, &AtomicBool::new(false), |_, _, _| {}).unwrap();
+        assert!(!reader.join(twin).exists() && reader.join(on_reader).is_file());
+        assert_eq!(on_device(&device).books[&mort.uuid.clone().unwrap()].path, on_reader);
+        assert_eq!(shelf::shelf(&library, &data, &device).unwrap().iter().filter(|b| b.book == Some(mort.id)).count(), 1);
 
         // a book of the reader that the library does not have can be removed from the reader
         let eric = "Pratchett, Terry/Eric - Terry Pratchett.epub";
