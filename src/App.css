@@ -107,12 +107,26 @@ button {
 /* ---------- Sidebar ---------- */
 .sidebar {
   flex: 0 0 248px;
-  padding: 24px 16px;
   background: var(--sidebar);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* everything but Settings scrolls when the window is short */
+.sidebar-scroll {
+  flex: 1;
+  min-height: 0;
+  padding: 24px 16px 16px;
   display: flex;
   flex-direction: column;
   gap: 20px;
   overflow-y: auto;
+}
+
+.sidebar-bottom {
+  padding: 8px 16px 12px;
+  border-top: 1px solid var(--line-strong);
 }
 
 .brand {
@@ -215,6 +229,16 @@ button {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.foot-link {
+  align-self: flex-start;
+}
+
+.settings-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
 }
 
 /* ---------- Content ---------- */

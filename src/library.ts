@@ -191,6 +191,11 @@ export function bookMatches(book: Book, words: string[]): boolean {
 /** Cycle colors: readable in light and dark themes, and distinct in lightness too. */
 export const CYCLE_COLORS = ["#2263a0", "#c0661e", "#2f7a47", "#6a4fa3", "#9c3d3d", "#9a7b1c", "#1f7f86", "#a8467a"];
 
+/** True for an error the user settles in Settings: a key that a source refused. */
+export function isKeyError(error: unknown): boolean {
+  return !!error && typeof error === "object" && "code" in error && (error as { code: string }).code === "hardcoverToken";
+}
+
 /** Turns an error from the Rust side ({ code, detail }) into a sentence in the user's language. */
 export function errorMessage(error: unknown): string {
   if (error && typeof error === "object" && "code" in error) {

@@ -8,7 +8,7 @@
     "missing": "Livres manquants",
     "duplicates": "Doublons",
     "soon": "Bientôt",
-    "settings": "Réglages",
+    "settings": "Paramètres",
     "reader": "Liseuse"
   },
   "search": {
@@ -80,7 +80,7 @@
     "internal": "Erreur inattendue : {{detail}}",
     "network": "Erreur réseau : {{detail}}",
     "source": "Une source a répondu par une erreur : {{detail}}",
-    "hardcoverToken": "Hardcover a refusé la clé ; vérifiez-la dans les réglages. ({{detail}})",
+    "hardcoverToken": "Hardcover a refusé la clé ; vérifiez-la dans les paramètres. ({{detail}})",
     "notABatch": "Ce dossier n’est pas un lot : il ne contient pas de dossier « cand » avec des fiches de livres.",
     "badBatchFile": "Un fichier du lot est illisible.",
     "notFound": "Introuvable.",
@@ -153,7 +153,7 @@
     "openSettings": "Ajouter une clé"
   },
   "settings": {
-    "title": "Réglages",
+    "title": "Paramètres",
     "hardcover": "Clé Hardcover",
     "hardcoverHint": "Facultatif. Une clé personnelle Hardcover donne des séries plus complètes et les dates de sortie. Elle reste sur cet ordinateur et n’est envoyée qu’à Hardcover.",
     "getKey": "Obtenir une clé",
@@ -177,7 +177,7 @@
     "gbooks": "Clé Google Books",
     "gbooksHint": "Facultatif, utilisé par « À organiser ». Sans clé, Google Books refuse le plus souvent de répondre. Une clé personnelle gratuite de Google lève cette limite. Elle reste sur cet ordinateur et n’est envoyée qu’à Google.",
     "keysVault": "Vos clés sont gardées dans le coffre de votre système (Gestionnaire d’identification de Windows, Trousseau de macOS, trousseau sous Linux), qui les chiffre.",
-    "keysFile": "Ce système n’a pas de coffre : vos clés sont gardées dans le fichier de réglages de Librarian, sans chiffrement."
+    "keysFile": "Ce système n’a pas de coffre : vos clés sont gardées dans le fichier de paramètres de Librarian, sans chiffrement."
   },
   "buy": {
     "open": "Où l’acheter",
@@ -359,7 +359,7 @@
       "coverEnhanced": "agrandie et rendue plus nette par Librarian (elle faisait {{w}} × {{h}} px)",
       "bookFile": "lu dans le fichier du livre",
       "singleBookSeries": "seul livre de « {{series}} » : pas de série retenue",
-      "sourceKeyRefused": "{{source}} a refusé votre clé : vérifiez-la dans les Réglages. Ses résultats manquent.",
+      "sourceKeyRefused": "{{source}} a refusé votre clé : vérifiez-la dans les Paramètres. Ses résultats manquent.",
       "sourceBusy": "{{source}} répond « trop de demandes » : ses résultats manquent. Réessayez plus tard.",
       "sourceFailed": "{{source}} n’a pas pu être joint : ses résultats manquent."
     },
@@ -594,7 +594,7 @@
     "open": "Organiser des livres de ma bibliothèque…",
     "title": "Organiser des livres de ma bibliothèque",
     "intro": "Choisissez les livres. Pour chacun, Librarian demande à ISFDB, Apple Books, Open Library, Google Books, Wikipedia et Hardcover ce qu’ils en savent, lit le texte du livre lui-même, puis propose des informations propres que vous vérifiez.",
-    "limits": "Pour l’instant les sources sont interrogées en anglais : les livres dans d’autres langues reçoivent moins de réponses. Hardcover n’est interrogé que si une clé est enregistrée dans les Réglages.",
+    "limits": "Pour l’instant les sources sont interrogées en anglais : les livres dans d’autres langues reçoivent moins de réponses. Hardcover n’est interrogé que si une clé est enregistrée dans les Paramètres.",
     "duration": "Comptez environ une demi-minute par livre : chaque source est interrogée lentement, comme elle le demande. Vous pouvez continuer à utiliser Librarian pendant ce temps.",
     "needLibrary": "Pour organiser des livres de votre bibliothèque, créez d’abord votre bibliothèque Librarian.",
     "name": "Nom de ce lot",
