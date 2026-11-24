@@ -28,13 +28,15 @@ export function SortCollect({ lib, initial, onDone, onBack }: Props) {
   const [stopping, setStopping] = useState(false);
   const [error, setError] = useState<unknown>(null);
 
+  // by default, only the books never gone through (unless books were chosen before coming here)
+  const [todoOnly, setTodoOnly] = useState(() => !initial?.ids.length && lib.books.some((b) => !b.organized));
   const words = useMemo(() => normalize(query).split(" ").filter(Boolean), [query]);
   const matching = useMemo(() => {
-    const found = sortBooks(lib.books.filter((b) => bookMatches(b, words)), "added");
+    const found = sortBooks(lib.books.filter((b) => bookMatches(b, words) && (!todoOnly || !b.organized)), "added");
     // the books chosen before this screen opened come first, so they can be seen and unticked
     const chosen = new Set(initial?.ids ?? []);
     return chosen.size ? [...found.filter((b) => chosen.has(b.id)), ...found.filter((b) => !chosen.has(b.id))] : found;
-  }, [lib, words, initial]);
+  }, [lib, words, initial, todoOnly]);
   const shown = matching.slice(0, MAX_ROWS);
   const nf = new Intl.NumberFormat(i18n.language);
 
@@ -101,6 +103,9 @@ export function SortCollect({ lib, initial, onDone, onBack }: Props) {
           <input type="search" dir="auto" placeholder={t("reader.search")} value={query} onChange={(e) => setQuery(e.currentTarget.value)} />
         </label>
         <div className="folder-actions">
+          <button type="button" className="chip" aria-pressed={todoOnly} onClick={() => setTodoOnly((on) => !on)}>
+            {t("collect.todoOnly")}
+          </button>
           <button type="button" className="link small" onClick={() => setPicked((current) => new Set([...current, ...shown.map((b) => b.id)]))} disabled={!!running}>
             {t("reader.selectShown")}
           </button>

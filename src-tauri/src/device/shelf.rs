@@ -220,6 +220,24 @@ fn modified_iso(path: &Path) -> Option<String> {
     Some(card::iso(secs as i64))
 }
 
+/// Removes one book from the reader, for good (a reader has no recycle bin). Only a file the
+/// reader's own lists name can be removed, never a path given from outside.
+pub fn remove_book(library: &Path, data: &Path, device: &Device, path: &str) -> AppResult<()> {
+    let root = Path::new(&device.root);
+    let book = shelf(library, data, device)?.into_iter().find(|b| b.path == path).ok_or_else(|| AppError::new("notFound", path))?;
+    let file = root.join(&book.path);
+    let inside = fs::canonicalize(&file).ok().zip(fs::canonicalize(root).ok()).is_some_and(|(file, root)| file.starts_with(root));
+    if !inside || !file.is_file() {
+        return Err(AppError::new("notFound", path));
+    }
+    fs::remove_file(&file).map_err(|e| AppError::new("readerWrite", format!("{}: {e}", file.display())))?;
+    // an author's folder left empty goes too; the reader's own lists forget the file by themselves
+    if let Some(parent) = file.parent().filter(|p| *p != root) {
+        let _ = fs::remove_dir(parent);
+    }
+    Ok(())
+}
+
 /// Everything the reader holds that Librarian can read about, tied to the library where it can be.
 pub fn shelf(library: &Path, data: &Path, device: &Device) -> AppResult<Vec<ReaderBook>> {
     let root = Path::new(&device.root);
@@ -257,6 +275,8 @@ pub fn shelf(library: &Path, data: &Path, device: &Device) -> AppResult<Vec<Read
                     }
                     seen.read = row.read;
                 }
+                // (the reader's database still names a file removed since, until the reader looks again)
+                None if !root.join(&row.path).is_file() => {}
                 None => {
                     let book = known.named(&row.title, &authors);
                     let outdated = book.and_then(|id| known.books.get(&id)).map(|b| differences(b, &row.title, &authors, &row.series)).unwrap_or_default();
@@ -466,6 +486,7 @@ mod tests {
             path: String::new(),
             uuid: None,
             read: None,
+            organized: false,
         };
         let asimov = vec!["Isaac Asimov".to_string()];
         assert!(differences(&book, "Robot Dreams", &asimov, &Some(("Robots".into(), Some(4.0)))).is_empty());

@@ -121,6 +121,10 @@ pub struct Card {
     pub changed: BTreeMap<String, String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub origin: Option<Origin>,
+    /// When the user last validated this book's details in "To organize"; absent for a book
+    /// never gone through.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub organized: Option<String>,
     /// Whether the book is being read or was read, and how that is known.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub reading: Option<Reading>,

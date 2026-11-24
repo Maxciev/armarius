@@ -498,6 +498,18 @@ fn reader_forget(app: AppHandle, key: String) -> AppResult<()> {
     device::shelf::forget(&library_folder(&data)?, &key)
 }
 
+/// Removes one book from a reader (the file is deleted from the reader; the library is not touched).
+#[tauri::command]
+async fn device_remove(app: AppHandle, root: String, path: String) -> AppResult<()> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let reader = device::at(&data, Path::new(&root))?;
+        device::shelf::remove_book(&library_folder(&data)?, &data, &reader, &path)
+    })
+    .await
+    .map_err(join_error)?
+}
+
 /// Ejects a reader, so that it can be unplugged.
 #[tauri::command]
 async fn device_eject(app: AppHandle, root: String) -> AppResult<()> {
@@ -828,6 +840,7 @@ pub fn run() {
             device_send,
             device_shelf,
             device_eject,
+            device_remove,
             readers_known,
             reader_forget,
             book_set_read,

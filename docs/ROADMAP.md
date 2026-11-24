@@ -80,8 +80,13 @@ Librarian is built desktop first; the reading app (Android, iOS, e-ink readers) 
 - It works without AI; the AI proposes, the user validates.
 - A connector for organizing (asked on 2026-11-24): the rules and the public sources stay the base, but a book they leave bare (an obscure tie-in, a translated edition) could be handed to an AI of the user's choice, local (Ollama) or in the cloud with the user's own key, which proposes the missing details with its reasons; the same review screen validates them. To decide first: which providers, and what is sent (never the book's text without the user's word).
 
+### Menu and "To organize" (2026-11-24)
+- The menu has two groups: Library, Series, Authors, Missing books; then, under a line, To organize (with the number of books never gone through) and E-reader. Settings stays at the bottom.
+- A book is "organized" once the user validated its details in a batch that was written (`organized` in its card, even when nothing had to change); the count, the first screen of "To organize" and the book picker (which shows the books not organized yet first) come from it. The library can be narrowed to the books read or not read.
+- E-reader: a transfer shows where it is and about how long is left, where the button was pressed; a book of the reader that the library does not have can be removed from the reader (asked first; the reader has no recycle bin). The reader's own database still names a removed file until the reader looks again: only files really there are listed.
+
 ### Duplicates
-- The Duplicates page (greyed, marked "soon"): the same book twice is found by comparing title, author and series together, then ISBN and the files' own bytes, never the title alone; several formats of one book in one folder are not duplicates. The page shows each pair side by side and proposes which to keep; nothing is removed without the user's word.
+- Duplicates, inside "To organize" (announced there, marked "soon"): the same book twice is found by comparing title, author and series together, then ISBN and the files' own bytes, never the title alone; several formats of one book in one folder are not duplicates. The page shows each pair side by side and proposes which to keep; nothing is removed without the user's word.
 
 ### Themes
 - Restful themes that recall a library, in place of today's two plain ones: light oak, dark walnut, metal, paper… each a set of colours, a texture and type, easy on the eyes.

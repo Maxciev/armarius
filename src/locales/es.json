@@ -42,7 +42,9 @@
     },
     "viewWall": "Portadas",
     "viewTable": "Tabla",
-    "viewLabel": "Vista"
+    "viewLabel": "Vista",
+    "read": "Leídos",
+    "unread": "No leídos"
   },
   "foot": {
     "calibreLibrary": "Biblioteca de calibre",
@@ -381,7 +383,12 @@
     "appliedCount_other": "{{n}} escritos",
     "written": "Estas elecciones están escritas en su biblioteca.",
     "revert": "Deshacer este cambio",
-    "choiceSaved": "Sus elecciones para este libro están guardadas. Aún no se ha escrito nada en su biblioteca."
+    "choiceSaved": "Sus elecciones para este libro están guardadas. Aún no se ha escrito nada en su biblioteca.",
+    "todo_one": "{{n}} libro de su biblioteca aún no está ordenado.",
+    "todo_many": "{{n}} libros de su biblioteca aún no están ordenados.",
+    "todo_other": "{{n}} libros de su biblioteca aún no están ordenados.",
+    "todoNone": "Todos los libros de su biblioteca están ordenados.",
+    "duplicatesNote": "Librarian buscará los libros que estén dos veces en su biblioteca comparando título, autor y serie en conjunto, después el ISBN y los propios archivos, nunca solo el título. Los mostrará aquí y propondrá cuál conservar."
   },
   "folder": {
     "title": "Mi biblioteca",
@@ -514,7 +521,10 @@
     "knownLine_many": "{{n}} libros de su biblioteca, última conexión el {{date}}",
     "knownLine_other": "{{n}} libros de su biblioteca, última conexión el {{date}}",
     "forget": "Olvidar este lector electrónico",
-    "dotsHint": "Un punto de color sobre una portada indica que el libro está en ese lector electrónico, aunque no esté enchufado."
+    "dotsHint": "Un punto de color sobre una portada indica que el libro está en ese lector electrónico, aunque no esté enchufado.",
+    "timeLeft": "tiempo restante: aproximadamente {{duration}}",
+    "remove": "Quitar del lector electrónico",
+    "removeConfirm": "¿Quitar «{{title}}» del lector electrónico? El archivo se borra del lector electrónico de forma definitiva. Su biblioteca no se modifica."
   },
   "book": {
     "back": "Volver",
@@ -610,7 +620,8 @@
     "back": "Volver",
     "thisBook": "Ordenar este libro…",
     "thisSeries": "Ordenar esta serie…",
-    "theseBooks": "Ordenar estos libros…"
+    "theseBooks": "Ordenar estos libros…",
+    "todoOnly": "Aún sin ordenar"
   },
   "welcome": {
     "title": "¿En qué carpeta está su biblioteca?",

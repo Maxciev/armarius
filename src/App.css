@@ -254,6 +254,12 @@ button {
   margin-bottom: 8px;
 }
 
+.nav-separator {
+  height: 1px;
+  margin: 8px 8px;
+  background: var(--line-strong);
+}
+
 /* ---------- Content ---------- */
 .content {
   position: relative;

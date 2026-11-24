@@ -38,7 +38,9 @@
     },
     "viewWall": "Omslagen",
     "viewTable": "Tabel",
-    "viewLabel": "Weergave"
+    "viewLabel": "Weergave",
+    "read": "Gelezen",
+    "unread": "Ongelezen"
   },
   "foot": {
     "calibreLibrary": "calibre-bibliotheek",
@@ -364,7 +366,11 @@
     "appliedCount_other": "{{n}} geschreven",
     "written": "Deze keuzes zijn in je bibliotheek geschreven.",
     "revert": "Deze wijziging ongedaan maken",
-    "choiceSaved": "Je keuzes voor dit boek zijn opgeslagen. Er is nog niets in je bibliotheek geschreven."
+    "choiceSaved": "Je keuzes voor dit boek zijn opgeslagen. Er is nog niets in je bibliotheek geschreven.",
+    "todo_one": "{{n}} boek uit je bibliotheek is nog niet geordend.",
+    "todo_other": "{{n}} boeken uit je bibliotheek zijn nog niet geordend.",
+    "todoNone": "Alle boeken uit je bibliotheek zijn geordend.",
+    "duplicatesNote": "Librarian gaat zoeken naar boeken die twee keer in je bibliotheek staan door titel, auteur en reeks samen te vergelijken, daarna het ISBN en de bestanden zelf, nooit alleen de titel. Ze worden hier getoond, met een voorstel welk exemplaar je kunt bewaren."
   },
   "folder": {
     "title": "Mijn bibliotheek",
@@ -477,7 +483,10 @@
     "knownLine_one": "{{n}} boek uit je bibliotheek, laatst aangesloten op {{date}}",
     "knownLine_other": "{{n}} boeken uit je bibliotheek, laatst aangesloten op {{date}}",
     "forget": "Deze e-reader vergeten",
-    "dotsHint": "Een gekleurde stip op een omslag geeft aan dat het boek op die e-reader staat, ook als hij niet is aangesloten."
+    "dotsHint": "Een gekleurde stip op een omslag geeft aan dat het boek op die e-reader staat, ook als hij niet is aangesloten.",
+    "timeLeft": "nog ongeveer {{duration}}",
+    "remove": "Van de e-reader verwijderen",
+    "removeConfirm": "‘{{title}}’ van de e-reader verwijderen? Het bestand wordt definitief van de e-reader gewist. Je bibliotheek wordt niet gewijzigd."
   },
   "book": {
     "back": "Terug",
@@ -571,7 +580,8 @@
     "back": "Terug",
     "thisBook": "Dit boek ordenen…",
     "thisSeries": "Deze reeks ordenen…",
-    "theseBooks": "Deze boeken ordenen…"
+    "theseBooks": "Deze boeken ordenen…",
+    "todoOnly": "Nog niet geordend"
   },
   "welcome": {
     "title": "In welke map staat je bibliotheek?",

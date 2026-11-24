@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type { Book, LibraryView, ReaderDevice, ReaderProfile, SendReport } from "../types";
-import { bookMatches, errorMessage, fmtBytes, normalize, shelfBooks, sortBooks, thumbUrl } from "../library";
+import { bookMatches, errorMessage, fmtBytes, fmtDuration, normalize, shelfBooks, sortBooks, thumbUrl } from "../library";
 import { readerColor, type KnownReader, type ReaderBook } from "../readers";
 import { seriesText } from "../sorting";
 
@@ -50,7 +50,8 @@ export function ReaderPage({ lib, readers, onOpenSettings, onLibraryChanged, onR
   const [query, setQuery] = useState("");
   const [showAll, setShowAll] = useState(false);
   const [picked, setPicked] = useState<Set<number>>(new Set());
-  const [sending, setSending] = useState<{ done: number; total: number; title: string } | null>(null);
+  // a transfer under way: how far it is, when it began, and whether it refreshes books already there
+  const [sending, setSending] = useState<{ done: number; total: number; title: string; startedAt: number; refresh: boolean } | null>(null);
   const [report, setReport] = useState<(SendReport & { refresh: boolean }) | null>(null);
   const [error, setError] = useState<unknown>(null);
   // what the reader holds: read once when it is plugged in, and again on request
@@ -212,8 +213,9 @@ export function ReaderPage({ lib, readers, onOpenSettings, onLibraryChanged, onR
     if (!device || ids.length === 0) return;
     setError(null);
     setReport(null);
-    setSending({ done: 0, total: ids.length, title: "" });
-    const unlisten = await listen<[number, number, string]>("device-send", (e) => setSending({ done: e.payload[0], total: e.payload[1], title: e.payload[2] }));
+    const startedAt = Date.now();
+    setSending({ done: 0, total: ids.length, title: "", startedAt, refresh: refreshCopies });
+    const unlisten = await listen<[number, number, string]>("device-send", (e) => setSending({ done: e.payload[0], total: e.payload[1], title: e.payload[2], startedAt, refresh: refreshCopies }));
     try {
       const result = await invoke<SendReport>("device_send", { root: device.root, books: ids });
       setReport({ ...result, refresh: refreshCopies });
@@ -226,6 +228,19 @@ export function ReaderPage({ lib, readers, onOpenSettings, onLibraryChanged, onR
       unlisten();
       setSending(null);
       refresh();
+    }
+  };
+
+  /** Removes from the reader a book the library does not have. */
+  const removeFromReader = async (book: ReaderBook) => {
+    if (!device || !window.confirm(t("reader.removeConfirm", { title: book.title }))) return;
+    setError(null);
+    try {
+      await invoke("device_remove", { root: device.root, path: book.path });
+      await refresh();
+      onReadersChanged();
+    } catch (e) {
+      setError(e);
     }
   };
 
@@ -276,6 +291,23 @@ export function ReaderPage({ lib, readers, onOpenSettings, onLibraryChanged, onR
   }
 
   const busy = !!sending || ejecting;
+  // where the transfer is, and how long is left at the pace so far
+  const transferBar = (() => {
+    if (!sending) return null;
+    const left = sending.done >= 1 ? (((Date.now() - sending.startedAt) / 1000) * (sending.total - sending.done)) / sending.done : null;
+    return (
+      <div className="folder-progress" role="status">
+        <span>
+          {t("reader.sending", { done: nf.format(Math.min(sending.done + 1, sending.total)), total: nf.format(sending.total), title: sending.title || "…" })}
+          {left !== null && left >= 5 ? ` · ${t("reader.timeLeft", { duration: fmtDuration(left) })}` : ""}
+        </span>
+        <progress max={sending.total || 1} value={sending.done} />
+        <button type="button" className="secondary" onClick={() => invoke("cancel_device_send")}>
+          {t("reader.stop")}
+        </button>
+      </div>
+    );
+  })();
   const mine = shelf ? shelf.books.filter((b) => b.book !== null).length : 0;
   const latest = shelf?.latestFirmware ?? null;
 
@@ -486,21 +518,25 @@ export function ReaderPage({ lib, readers, onOpenSettings, onLibraryChanged, onR
               ))}
             </ul>
           </details>
-          <div className="folder-actions">
-            <button
-              type="button"
-              className="primary"
-              disabled={busy}
-              onClick={() =>
-                transfer(
-                  outdated.map((b) => b.book!),
-                  true,
-                )
-              }
-            >
-              {count("reader.refresh", outdated.length)}
-            </button>
-          </div>
+          {sending?.refresh ? (
+            transferBar
+          ) : (
+            <div className="folder-actions">
+              <button
+                type="button"
+                className="primary"
+                disabled={busy}
+                onClick={() =>
+                  transfer(
+                    outdated.map((b) => b.book!),
+                    true,
+                  )
+                }
+              >
+                {count("reader.refresh", outdated.length)}
+              </button>
+            </div>
+          )}
         </section>
       ) : null}
 
@@ -563,7 +599,10 @@ export function ReaderPage({ lib, readers, onOpenSettings, onLibraryChanged, onR
                   <ul className="reader-outdated">
                     {strangers.map((b) => (
                       <li key={b.path}>
-                        <bdi>{b.title}</bdi>
+                        <bdi>{b.title}</bdi>{" "}
+                        <button type="button" className="link small" onClick={() => removeFromReader(b)} disabled={busy}>
+                          {t("reader.remove")}
+                        </button>
                       </li>
                     ))}
                   </ul>
@@ -607,16 +646,10 @@ export function ReaderPage({ lib, readers, onOpenSettings, onLibraryChanged, onR
               {matching.length > shown.length ? <p className="muted small">{count("reader.more", matching.length - shown.length)}</p> : null}
             </>
           )}
+          {sending && !sending.refresh ? transferBar : null}
           <div className="reader-actions">
-            <span className="small muted" role="status">
-              {sending && sending.title ? t("reader.sending", { done: nf.format(sending.done + 1), total: nf.format(sending.total), title: sending.title }) : t("reader.replaceNote")}
-            </span>
+            <span className="small muted">{t("reader.replaceNote")}</span>
             <div>
-              {sending ? (
-                <button type="button" className="secondary" onClick={() => invoke("cancel_device_send")}>
-                  {t("reader.stop")}
-                </button>
-              ) : null}
               <button type="button" className="primary" onClick={() => transfer([...picked], false)} disabled={busy || picked.size === 0}>
                 {count("reader.send", picked.size)}
               </button>

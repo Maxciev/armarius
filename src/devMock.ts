@@ -263,6 +263,7 @@ export function installDevMock() {
           readerBooks = [...new Set([...readerBooks, ...books])];
           return { sent: books, bytes: books.length * 1.4e6, noFormat: [], failed: [], cancelled: false };
         }
+        case "device_remove":
         case "cancel_device_send":
           return null;
         case "library_add_look":

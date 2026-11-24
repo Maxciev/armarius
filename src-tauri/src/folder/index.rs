@@ -15,7 +15,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
-const INDEX_VERSION: &str = "3";
+const INDEX_VERSION: &str = "4";
 
 pub fn index_path(data: &Path) -> PathBuf {
     data.join("index.db")
@@ -77,6 +77,7 @@ pub fn view(id: i64, folder: &str, card: &Card, has_cover: bool) -> Book {
         path: folder.to_string(),
         uuid: Some(card.id.clone()),
         read: card.reading.as_ref().map(|r| r.status.clone()).filter(|s| s == "read" || s == "reading"),
+        organized: card.organized.is_some(),
     }
 }
 

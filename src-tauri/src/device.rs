@@ -701,6 +701,14 @@ mod tests {
         let again = shelf::shelf(&library, &data, &device).unwrap();
         assert_eq!(again.iter().filter(|b| b.book.is_some()).map(|b| b.source).collect::<Vec<_>>(), vec!["librarian", "librarian"]);
 
+        // a book of the reader that the library does not have can be removed from the reader
+        let eric = "Pratchett, Terry/Eric - Terry Pratchett.epub";
+        assert_eq!(shelf::remove_book(&library, &data, &device, "../library/librarian.json").unwrap_err().code, "notFound");
+        shelf::remove_book(&library, &data, &device, eric).unwrap();
+        assert!(!reader.join(eric).exists());
+        assert!(shelf::shelf(&library, &data, &device).unwrap().iter().all(|b| b.title != "Eric"));
+        assert_eq!(shelf::remove_book(&library, &data, &device, eric).unwrap_err().code, "notFound");
+
         shelf::forget(&library, &device.key).unwrap();
         assert!(shelf::known(&library, &data).is_empty());
         let _ = fs::remove_dir_all(&tmp);

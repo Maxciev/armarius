@@ -26,6 +26,8 @@ export interface Book {
   uuid: string | null;
   /** Absent for a book not begun. */
   read?: "reading" | "read";
+  /** The user validated this book's details in "To organize". */
+  organized?: boolean;
 }
 
 export interface LibraryView {

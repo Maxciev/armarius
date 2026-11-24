@@ -34,7 +34,9 @@
     },
     "viewWall": "封面",
     "viewTable": "表格",
-    "viewLabel": "显示方式"
+    "viewLabel": "显示方式",
+    "read": "已读",
+    "unread": "未读"
   },
   "foot": {
     "calibreLibrary": "calibre 书库",
@@ -347,7 +349,10 @@
     "appliedCount_other": "已写入 {{n}} 本",
     "written": "这些选择已写入您的书库。",
     "revert": "撤销此更改",
-    "choiceSaved": "您对这本书的选择已保存。尚未向您的书库写入任何内容。"
+    "choiceSaved": "您对这本书的选择已保存。尚未向您的书库写入任何内容。",
+    "todo_other": "您的书库中有 {{n}} 本书尚未整理。",
+    "todoNone": "您书库中的书都已整理。",
+    "duplicatesNote": "Librarian 会查找在您的书库中出现两次的书：先综合比较书名、作者和系列，再比较 ISBN 和文件本身，绝不只凭书名判断。它会把这些书显示在这里，并建议保留哪一本。"
   },
   "folder": {
     "title": "我的书库",
@@ -440,7 +445,10 @@
     "known": "这个书库认识的电子书阅读器",
     "knownLine_other": "您书库中的 {{n}} 本书，上次连接：{{date}}",
     "forget": "忘记这台电子书阅读器",
-    "dotsHint": "封面上的彩色圆点表示这本书在那台电子书阅读器上，即使它没有接到电脑上。"
+    "dotsHint": "封面上的彩色圆点表示这本书在那台电子书阅读器上，即使它没有接到电脑上。",
+    "timeLeft": "大约还剩 {{duration}}",
+    "remove": "从电子书阅读器中移除",
+    "removeConfirm": "要把“{{title}}”从电子书阅读器中移除吗？该文件会从电子书阅读器中永久删除。您的书库不会被改动。"
   },
   "book": {
     "back": "返回",
@@ -532,7 +540,8 @@
     "back": "返回",
     "thisBook": "整理这本书…",
     "thisSeries": "整理这个系列…",
-    "theseBooks": "整理这些书…"
+    "theseBooks": "整理这些书…",
+    "todoOnly": "尚未整理"
   },
   "welcome": {
     "title": "您的书库在哪个文件夹？",

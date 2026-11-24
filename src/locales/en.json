@@ -38,7 +38,9 @@
     },
     "viewWall": "Covers",
     "viewTable": "Table",
-    "viewLabel": "Display"
+    "viewLabel": "Display",
+    "read": "Read",
+    "unread": "Unread"
   },
   "foot": {
     "calibreLibrary": "calibre library",
@@ -364,7 +366,11 @@
     "appliedCount_other": "{{n}} written",
     "written": "These choices are written into your library.",
     "revert": "Undo this change",
-    "choiceSaved": "Your choices for this book are saved. Nothing is written in your library yet."
+    "choiceSaved": "Your choices for this book are saved. Nothing is written in your library yet.",
+    "todo_one": "{{n}} book of your library has not been organized yet.",
+    "todo_other": "{{n}} books of your library have not been organized yet.",
+    "todoNone": "Every book of your library has been organized.",
+    "duplicatesNote": "Librarian will look for books that are in your library twice by comparing title, author and series together, then the ISBN and the files themselves, never the title alone. It will show them here and propose which one to keep."
   },
   "folder": {
     "title": "My library",
@@ -477,7 +483,10 @@
     "knownLine_one": "{{n}} book of your library, seen on {{date}}",
     "knownLine_other": "{{n}} books of your library, seen on {{date}}",
     "forget": "Forget this e-reader",
-    "dotsHint": "A coloured dot on a cover says the book is on that e-reader, even when it is not plugged in."
+    "dotsHint": "A coloured dot on a cover says the book is on that e-reader, even when it is not plugged in.",
+    "timeLeft": "about {{duration}} left",
+    "remove": "Remove from the e-reader",
+    "removeConfirm": "Remove “{{title}}” from the e-reader? The file is deleted from the e-reader for good. Your library is not touched."
   },
   "book": {
     "back": "Back",
@@ -571,7 +580,8 @@
     "back": "Back",
     "thisBook": "Organize this book…",
     "thisSeries": "Organize this series…",
-    "theseBooks": "Organize these books…"
+    "theseBooks": "Organize these books…",
+    "todoOnly": "Not organized yet"
   },
   "welcome": {
     "title": "Which folder is your library in?",

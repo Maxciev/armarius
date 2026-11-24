@@ -261,8 +261,12 @@ pub fn apply_decision(library: &Path, data: &Path, d: &Decision, choice: &BookCh
         }
         None => None,
     };
+    // validated by the user, whatever changes: the book no longer counts among those to organize
+    card.organized = Some(card::iso(now));
     if fields.is_empty() && cover.is_none() {
-        return Ok((Applied { fields, cover: false, folder: location.folder }, None));
+        card.write(&dir)?;
+        let book = index::refresh(library, data, location.id, &location.folder)?;
+        return Ok((Applied { fields, cover: false, folder: location.folder }, Some(book)));
     }
     // Everything that can fail is done before the first write.
     let jpeg = cover.map(fetch).transpose()?;
@@ -460,6 +464,8 @@ mod tests {
         assert_eq!(fs::read(dir.join(COVER_FILE)).unwrap(), jpeg(40, 60, 200));
         let book = book.unwrap();
         assert_eq!((book.title.as_str(), book.path.as_str()), ("Mort", "Terry Pratchett/Mort"));
+        // the book is now known as organized
+        assert_eq!((card.organized.as_deref(), book.organized), (Some("2026-11-23T10:30:00Z"), true));
         assert_eq!(index::load(&data).unwrap()[0].title, "Mort");
         // the earlier card and cover are kept
         let kept = history(&dir);

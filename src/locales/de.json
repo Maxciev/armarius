@@ -38,7 +38,9 @@
     },
     "viewWall": "Cover",
     "viewTable": "Tabelle",
-    "viewLabel": "Ansicht"
+    "viewLabel": "Ansicht",
+    "read": "Gelesen",
+    "unread": "Ungelesen"
   },
   "foot": {
     "calibreLibrary": "calibre-Bibliothek",
@@ -364,7 +366,11 @@
     "appliedCount_other": "{{n}} geschrieben",
     "written": "Diese Entscheidungen sind in Ihre Bibliothek geschrieben.",
     "revert": "Diese Änderung rückgängig machen",
-    "choiceSaved": "Ihre Entscheidungen für dieses Buch sind gespeichert. In Ihre Bibliothek wurde noch nichts geschrieben."
+    "choiceSaved": "Ihre Entscheidungen für dieses Buch sind gespeichert. In Ihre Bibliothek wurde noch nichts geschrieben.",
+    "todo_one": "{{n}} Buch Ihrer Bibliothek ist noch nicht geordnet.",
+    "todo_other": "{{n}} Bücher Ihrer Bibliothek sind noch nicht geordnet.",
+    "todoNone": "Alle Bücher Ihrer Bibliothek sind geordnet.",
+    "duplicatesNote": "Librarian wird nach Büchern suchen, die doppelt in Ihrer Bibliothek vorhanden sind, und dabei Titel, Autor und Reihe zusammen vergleichen, dann die ISBN und die Dateien selbst, niemals nur den Titel. Die gefundenen Bücher werden hier angezeigt, mit einem Vorschlag, welches Exemplar Sie behalten."
   },
   "folder": {
     "title": "Meine Bibliothek",
@@ -477,7 +483,10 @@
     "knownLine_one": "{{n}} Buch aus Ihrer Bibliothek, zuletzt angeschlossen am {{date}}",
     "knownLine_other": "{{n}} Bücher aus Ihrer Bibliothek, zuletzt angeschlossen am {{date}}",
     "forget": "Diesen E-Reader vergessen",
-    "dotsHint": "Ein farbiger Punkt auf einem Cover zeigt, dass das Buch auf diesem E-Reader ist, auch wenn er nicht angeschlossen ist."
+    "dotsHint": "Ein farbiger Punkt auf einem Cover zeigt, dass das Buch auf diesem E-Reader ist, auch wenn er nicht angeschlossen ist.",
+    "timeLeft": "noch etwa {{duration}}",
+    "remove": "Vom E-Reader entfernen",
+    "removeConfirm": "„{{title}}“ vom E-Reader entfernen? Die Datei wird endgültig vom E-Reader gelöscht. Ihre Bibliothek wird nicht verändert."
   },
   "book": {
     "back": "Zurück",
@@ -571,7 +580,8 @@
     "back": "Zurück",
     "thisBook": "Dieses Buch ordnen…",
     "thisSeries": "Diese Reihe ordnen…",
-    "theseBooks": "Diese Bücher ordnen…"
+    "theseBooks": "Diese Bücher ordnen…",
+    "todoOnly": "Noch nicht geordnet"
   },
   "welcome": {
     "title": "In welchem Ordner liegt Ihre Bibliothek?",

@@ -124,6 +124,7 @@ export function SortPage({ lib, onLibraryChanged, onOpenSettings, preset, onPres
   }
 
   const nf = new Intl.NumberFormat(i18n.language);
+  const todo = lib?.kind === "folder" ? lib.books.filter((b) => !b.organized).length : 0;
   return (
     <>
       <header className="page-head">
@@ -133,11 +134,16 @@ export function SortPage({ lib, onLibraryChanged, onOpenSettings, preset, onPres
       <section className="panel sort-intro">
         <p>{t("sort.intro")}</p>
         {lib?.kind === "folder" ? (
-          <div>
-            <button type="button" className="primary" onClick={() => setCollecting(true)} disabled={busy}>
-              {t("collect.open")}
-            </button>
-          </div>
+          <>
+            <p>
+              <strong>{todo ? t("sort.todo", { count: todo, n: nf.format(todo) }) : t("sort.todoNone")}</strong>
+            </p>
+            <div>
+              <button type="button" className="primary" onClick={() => setCollecting(true)} disabled={busy}>
+                {t("collect.open")}
+              </button>
+            </div>
+          </>
         ) : (
           <div className="banner sort-write">
             <span>{t("collect.needLibrary")}</span>
@@ -180,6 +186,12 @@ export function SortPage({ lib, onLibraryChanged, onOpenSettings, preset, onPres
           </ul>
         </section>
       ) : null}
+      <section className="panel" aria-labelledby="t-duplicates">
+        <h2 id="t-duplicates">
+          {t("nav.duplicates")} <span className="soon">{t("nav.soon")}</span>
+        </h2>
+        <p className="muted">{t("sort.duplicatesNote")}</p>
+      </section>
     </>
   );
 }

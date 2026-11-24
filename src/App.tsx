@@ -42,7 +42,6 @@ type View =
   | { kind: "shelf"; by: ShelfBy; name: string }
   | { kind: "missing" } | { kind: "sort" } | { kind: "reader" } | { kind: "settings" } | { kind: "book"; id: number; back: View };
 
-const SOON = ["duplicates"] as const;
 
 const NO_ADOPTION: Adoption = { running: false, stopping: false, progress: null, report: null };
 
@@ -333,11 +332,15 @@ function App() {
     else setReaders([]);
   }, [libraryFolder, loadReaders]);
   const words = useMemo(() => normalize(query).split(" ").filter(Boolean), [query]);
+  // the library narrowed to the books read, or to those not read yet
+  const [readFilter, setReadFilter] = useState<"all" | "read" | "unread">("all");
   const shownBooks = useMemo(
-    () => (lib ? sortBooks(lib.books.filter((b) => bookMatches(b, words)), sort) : []),
+    () => (lib ? sortBooks(lib.books.filter((b) => bookMatches(b, words) && (readFilter === "all" || (readFilter === "read") === (b.read === "read"))), sort) : []),
     // The language changes the sort order (collation), so it is a dependency too.
-    [lib, words, sort, i18n.language],
+    [lib, words, sort, readFilter, i18n.language],
   );
+  // books whose details were never validated in "To organize"
+  const todoCount = useMemo(() => (lib?.kind === "folder" ? lib.books.filter((b) => !b.organized).length : 0), [lib]);
 
   const shelf = useMemo(
     () => (lib && view.kind === "shelf" ? shelfBooks(lib.books, view.by, view.name) : []),
@@ -420,9 +423,10 @@ function App() {
               {t("nav.missing")} <span className="count">{lib && missingCount ? new Intl.NumberFormat(i18n.language).format(missingCount) : ""}</span>
             </button>
           </li>
+          <li className="nav-separator" role="separator" />
           <li>
             <button type="button" className={view.kind === "sort" ? "nav-item active" : "nav-item"} onClick={() => setView({ kind: "sort" })}>
-              {t("nav.toSort")}
+              {t("nav.toSort")} <span className="count">{todoCount ? new Intl.NumberFormat(i18n.language).format(todoCount) : ""}</span>
             </button>
           </li>
           <li>
@@ -430,14 +434,6 @@ function App() {
               {t("nav.reader")}
             </button>
           </li>
-          {SOON.map((key) => (
-            <li key={key}>
-              <button type="button" className="nav-item" disabled>
-                <span>{t(`nav.${key}`)}</span>
-                <span className="soon">{t("nav.soon")}</span>
-              </button>
-            </li>
-          ))}
         </ul>
 
         {lib && lib.kind !== "folder" ? (
@@ -690,6 +686,15 @@ function App() {
                     ))}
                   </div>
                 )}
+                {lib.kind === "folder" ? (
+                  <div className="chips" role="group" aria-label={t("book.readingLabel")}>
+                    {(["read", "unread"] as const).map((key) => (
+                      <button key={key} type="button" className="chip" aria-pressed={readFilter === key} onClick={() => setReadFilter((current) => (current === key ? "all" : key))}>
+                        {t(`library.${key}`)}
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
                 {lib.kind === "folder" ? (
                   <button type="button" className="primary" onClick={() => addBooks()} disabled={!canAdd}>
                     {t("add.button")}

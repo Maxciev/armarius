@@ -45,6 +45,9 @@ pub struct Book {
     /// "reading" or "read"; absent for a book not begun.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub read: Option<String>,
+    /// The user validated this book's details in "To organize".
+    #[serde(default)]
+    pub organized: bool,
 }
 
 pub fn open_read_only(db: &Path) -> AppResult<Connection> {
@@ -199,6 +202,7 @@ pub fn read_books(db: &Path) -> AppResult<Vec<Book>> {
             path,
             uuid,
             read: None,
+            organized: false,
         });
     }
     Ok(books)

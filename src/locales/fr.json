@@ -42,7 +42,9 @@
     },
     "viewWall": "Couvertures",
     "viewTable": "Tableau",
-    "viewLabel": "Affichage"
+    "viewLabel": "Affichage",
+    "read": "Lus",
+    "unread": "Non lus"
   },
   "foot": {
     "calibreLibrary": "Bibliothèque calibre",
@@ -381,7 +383,12 @@
     "appliedCount_other": "{{n}} écrits",
     "written": "Ces choix sont écrits dans votre bibliothèque.",
     "revert": "Annuler cette modification",
-    "choiceSaved": "Vos choix pour ce livre sont enregistrés. Rien n’est encore écrit dans votre bibliothèque."
+    "choiceSaved": "Vos choix pour ce livre sont enregistrés. Rien n’est encore écrit dans votre bibliothèque.",
+    "todo_one": "{{n}} livre de votre bibliothèque n’est pas encore organisé.",
+    "todo_many": "{{n}} livres de votre bibliothèque ne sont pas encore organisés.",
+    "todo_other": "{{n}} livres de votre bibliothèque ne sont pas encore organisés.",
+    "todoNone": "Tous les livres de votre bibliothèque sont organisés.",
+    "duplicatesNote": "Librarian cherchera les livres présents deux fois dans votre bibliothèque en comparant titre, auteur et série ensemble, puis l’ISBN et les fichiers eux-mêmes, jamais le titre seul. Il les affichera ici et proposera lequel garder."
   },
   "folder": {
     "title": "Ma bibliothèque",
@@ -514,7 +521,10 @@
     "knownLine_many": "{{n}} livres de votre bibliothèque, vue le {{date}}",
     "knownLine_other": "{{n}} livres de votre bibliothèque, vue le {{date}}",
     "forget": "Oublier cette liseuse",
-    "dotsHint": "Une pastille de couleur sur une couverture indique que le livre est sur cette liseuse, même quand elle n’est pas branchée."
+    "dotsHint": "Une pastille de couleur sur une couverture indique que le livre est sur cette liseuse, même quand elle n’est pas branchée.",
+    "timeLeft": "encore {{duration}} environ",
+    "remove": "Supprimer de la liseuse",
+    "removeConfirm": "Supprimer « {{title}} » de la liseuse ? Le fichier est effacé de la liseuse définitivement. Votre bibliothèque n’est pas touchée."
   },
   "book": {
     "back": "Retour",
@@ -610,7 +620,8 @@
     "back": "Retour",
     "thisBook": "Organiser ce livre…",
     "thisSeries": "Organiser cette série…",
-    "theseBooks": "Organiser ces livres…"
+    "theseBooks": "Organiser ces livres…",
+    "todoOnly": "Pas encore organisés"
   },
   "welcome": {
     "title": "Dans quel dossier se situe votre bibliothèque ?",

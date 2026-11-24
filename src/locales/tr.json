@@ -38,7 +38,9 @@
     },
     "viewWall": "Kapaklar",
     "viewTable": "Tablo",
-    "viewLabel": "Görünüm"
+    "viewLabel": "Görünüm",
+    "read": "Okunanlar",
+    "unread": "Okunmayanlar"
   },
   "foot": {
     "calibreLibrary": "calibre kitaplığı",
@@ -364,7 +366,11 @@
     "appliedCount_other": "{{n}} yazıldı",
     "written": "Bu seçimler kitaplığınıza yazıldı.",
     "revert": "Bu değişikliği geri al",
-    "choiceSaved": "Bu kitap için seçimleriniz kaydedildi. Kitaplığınıza henüz hiçbir şey yazılmadı."
+    "choiceSaved": "Bu kitap için seçimleriniz kaydedildi. Kitaplığınıza henüz hiçbir şey yazılmadı.",
+    "todo_one": "Kitaplığınızdaki {{n}} kitap henüz düzenlenmedi.",
+    "todo_other": "Kitaplığınızdaki {{n}} kitap henüz düzenlenmedi.",
+    "todoNone": "Kitaplığınızdaki tüm kitaplar düzenlendi.",
+    "duplicatesNote": "Librarian, kitaplığınızda iki kez bulunan kitapları arayacak. Bunun için başlık, yazar ve seriyi birlikte, ardından ISBN numarasını ve dosyaların kendisini karşılaştıracak; asla yalnızca başlığa bakmayacak. Bulduklarını burada gösterecek ve hangisinin tutulacağını önerecek."
   },
   "folder": {
     "title": "Kitaplığım",
@@ -477,7 +483,10 @@
     "knownLine_one": "Kitaplığınızdan {{n}} kitap, son bağlantı: {{date}}",
     "knownLine_other": "Kitaplığınızdan {{n}} kitap, son bağlantı: {{date}}",
     "forget": "Bu e-kitap okuyucuyu unut",
-    "dotsHint": "Bir kapaktaki renkli nokta, e-kitap okuyucu takılı olmasa bile kitabın o okuyucuda olduğunu gösterir."
+    "dotsHint": "Bir kapaktaki renkli nokta, e-kitap okuyucu takılı olmasa bile kitabın o okuyucuda olduğunu gösterir.",
+    "timeLeft": "yaklaşık {{duration}} kaldı",
+    "remove": "E-kitap okuyucudan kaldır",
+    "removeConfirm": "“{{title}}” e-kitap okuyucudan kaldırılsın mı? Dosya e-kitap okuyucudan kalıcı olarak silinir. Kitaplığınıza dokunulmaz."
   },
   "book": {
     "back": "Geri",
@@ -571,7 +580,8 @@
     "back": "Geri",
     "thisBook": "Bu kitabı düzenle…",
     "thisSeries": "Bu seriyi düzenle…",
-    "theseBooks": "Bu kitapları düzenle…"
+    "theseBooks": "Bu kitapları düzenle…",
+    "todoOnly": "Henüz düzenlenmeyenler"
   },
   "welcome": {
     "title": "Kitaplığınız hangi klasörde?",

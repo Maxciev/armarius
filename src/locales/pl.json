@@ -46,7 +46,9 @@
     },
     "viewWall": "Okładki",
     "viewTable": "Tabela",
-    "viewLabel": "Widok"
+    "viewLabel": "Widok",
+    "read": "Przeczytane",
+    "unread": "Nieprzeczytane"
   },
   "foot": {
     "calibreLibrary": "Biblioteka calibre",
@@ -398,7 +400,13 @@
     "appliedCount_other": "{{n}} zapisanej",
     "written": "Te wybory są zapisane w Twojej bibliotece.",
     "revert": "Cofnij tę zmianę",
-    "choiceSaved": "Twoje wybory dla tej książki są zachowane. W Twojej bibliotece nic jeszcze nie zostało zapisane."
+    "choiceSaved": "Twoje wybory dla tej książki są zachowane. W Twojej bibliotece nic jeszcze nie zostało zapisane.",
+    "todo_one": "{{n}} książka z Twojej biblioteki nie została jeszcze uporządkowana.",
+    "todo_few": "{{n}} książki z Twojej biblioteki nie zostały jeszcze uporządkowane.",
+    "todo_many": "{{n}} książek z Twojej biblioteki nie zostało jeszcze uporządkowanych.",
+    "todo_other": "{{n}} książki z Twojej biblioteki nie zostało jeszcze uporządkowane.",
+    "todoNone": "Wszystkie książki z Twojej biblioteki zostały uporządkowane.",
+    "duplicatesNote": "Librarian będzie szukać książek, które są w Twojej bibliotece dwa razy, porównując łącznie tytuł, autora i serię, następnie ISBN i same pliki, nigdy sam tytuł. Pokaże je tutaj i zaproponuje, którą zachować."
   },
   "folder": {
     "title": "Moja biblioteka",
@@ -551,7 +559,10 @@
     "knownLine_many": "{{n}} książek z Twojej biblioteki, ostatnie podłączenie: {{date}}",
     "knownLine_other": "{{n}} książki z Twojej biblioteki, ostatnie podłączenie: {{date}}",
     "forget": "Zapomnij ten czytnik",
-    "dotsHint": "Kolorowa kropka na okładce oznacza, że książka jest na tym czytniku, nawet gdy nie jest on podłączony."
+    "dotsHint": "Kolorowa kropka na okładce oznacza, że książka jest na tym czytniku, nawet gdy nie jest on podłączony.",
+    "timeLeft": "jeszcze mniej więcej {{duration}}",
+    "remove": "Usuń z czytnika",
+    "removeConfirm": "Usunąć „{{title}}” z czytnika? Plik zostanie trwale usunięty z czytnika. Twoja biblioteka nie zostanie zmieniona."
   },
   "book": {
     "back": "Wstecz",
@@ -649,7 +660,8 @@
     "back": "Wstecz",
     "thisBook": "Uporządkuj tę książkę…",
     "thisSeries": "Uporządkuj tę serię…",
-    "theseBooks": "Uporządkuj te książki…"
+    "theseBooks": "Uporządkuj te książki…",
+    "todoOnly": "Jeszcze nieuporządkowane"
   },
   "welcome": {
     "title": "W którym folderze jest Twoja biblioteka?",

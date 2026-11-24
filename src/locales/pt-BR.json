@@ -42,7 +42,9 @@
     },
     "viewWall": "Capas",
     "viewTable": "Tabela",
-    "viewLabel": "Exibição"
+    "viewLabel": "Exibição",
+    "read": "Lidos",
+    "unread": "Não lidos"
   },
   "foot": {
     "calibreLibrary": "Biblioteca do calibre",
@@ -381,7 +383,12 @@
     "appliedCount_other": "{{n}} gravados",
     "written": "Estas escolhas estão gravadas na sua biblioteca.",
     "revert": "Desfazer esta alteração",
-    "choiceSaved": "Suas escolhas para este livro estão salvas. Nada foi gravado na sua biblioteca ainda."
+    "choiceSaved": "Suas escolhas para este livro estão salvas. Nada foi gravado na sua biblioteca ainda.",
+    "todo_one": "{{n}} livro da sua biblioteca ainda não foi organizado.",
+    "todo_many": "{{n}} livros da sua biblioteca ainda não foram organizados.",
+    "todo_other": "{{n}} livros da sua biblioteca ainda não foram organizados.",
+    "todoNone": "Todos os livros da sua biblioteca foram organizados.",
+    "duplicatesNote": "O Librarian vai procurar os livros que estão duas vezes na sua biblioteca comparando título, autor e série em conjunto, depois o ISBN e os próprios arquivos, nunca apenas o título. Ele vai mostrá-los aqui e propor qual manter."
   },
   "folder": {
     "title": "Minha biblioteca",
@@ -514,7 +521,10 @@
     "knownLine_many": "{{n}} livros da sua biblioteca, última conexão em {{date}}",
     "knownLine_other": "{{n}} livros da sua biblioteca, última conexão em {{date}}",
     "forget": "Esquecer este e-reader",
-    "dotsHint": "Um ponto colorido em uma capa indica que o livro está naquele e-reader, mesmo quando ele não está conectado."
+    "dotsHint": "Um ponto colorido em uma capa indica que o livro está naquele e-reader, mesmo quando ele não está conectado.",
+    "timeLeft": "tempo restante: cerca de {{duration}}",
+    "remove": "Remover do e-reader",
+    "removeConfirm": "Remover “{{title}}” do e-reader? O arquivo é apagado do e-reader definitivamente. Sua biblioteca não é alterada."
   },
   "book": {
     "back": "Voltar",
@@ -610,7 +620,8 @@
     "back": "Voltar",
     "thisBook": "Organizar este livro…",
     "thisSeries": "Organizar esta série…",
-    "theseBooks": "Organizar estes livros…"
+    "theseBooks": "Organizar estes livros…",
+    "todoOnly": "Ainda não organizados"
   },
   "welcome": {
     "title": "Em qual pasta fica a sua biblioteca?",
