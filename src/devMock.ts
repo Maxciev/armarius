@@ -257,6 +257,10 @@ export function installDevMock() {
         case "device_set_profile":
           readerFamily = String(args?.profile) || "generic";
           return null;
+        case "device_refresh": {
+          await new Promise((done) => setTimeout(done, 900));
+          return { sent: [1, 2], bytes: 0, noFormat: [], failed: [], cancelled: false };
+        }
         case "device_send": {
           await new Promise((done) => setTimeout(done, 900));
           const books = (args?.books as number[]) ?? [];

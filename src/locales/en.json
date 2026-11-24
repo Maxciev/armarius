@@ -486,7 +486,8 @@
     "dotsHint": "A coloured dot on a cover says the book is on that e-reader, even when it is not plugged in.",
     "timeLeft": "about {{duration}} left",
     "remove": "Remove from the e-reader",
-    "removeConfirm": "Remove “{{title}}” from the e-reader? The file is deleted from the e-reader for good. Your library is not touched."
+    "removeConfirm": "Remove “{{title}}” from the e-reader? The file is deleted from the e-reader for good. Your library is not touched.",
+    "outdatedHintKobo": "Updating writes your library’s details into the e-reader itself. What you have read, your place in each book and your collections are kept. A copy of the e-reader’s database is saved on this computer first."
   },
   "book": {
     "back": "Back",

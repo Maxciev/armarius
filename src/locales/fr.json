@@ -524,7 +524,8 @@
     "dotsHint": "Une pastille de couleur sur une couverture indique que le livre est sur cette liseuse, même quand elle n’est pas branchée.",
     "timeLeft": "encore {{duration}} environ",
     "remove": "Supprimer de la liseuse",
-    "removeConfirm": "Supprimer « {{title}} » de la liseuse ? Le fichier est effacé de la liseuse définitivement. Votre bibliothèque n’est pas touchée."
+    "removeConfirm": "Supprimer « {{title}} » de la liseuse ? Le fichier est effacé de la liseuse définitivement. Votre bibliothèque n’est pas touchée.",
+    "outdatedHintKobo": "La mise à jour inscrit les informations de votre bibliothèque dans la liseuse elle-même. Ce que vous avez lu, votre page dans chaque livre et vos collections sont conservés. Une copie de la base de la liseuse est d’abord faite sur cet ordinateur."
   },
   "book": {
     "back": "Retour",

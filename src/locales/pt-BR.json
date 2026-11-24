@@ -524,7 +524,8 @@
     "dotsHint": "Um ponto colorido em uma capa indica que o livro está naquele e-reader, mesmo quando ele não está conectado.",
     "timeLeft": "tempo restante: cerca de {{duration}}",
     "remove": "Remover do e-reader",
-    "removeConfirm": "Remover “{{title}}” do e-reader? O arquivo é apagado do e-reader definitivamente. Sua biblioteca não é alterada."
+    "removeConfirm": "Remover “{{title}}” do e-reader? O arquivo é apagado do e-reader definitivamente. Sua biblioteca não é alterada.",
+    "outdatedHintKobo": "A atualização grava as informações da sua biblioteca no próprio e-reader. O que você já leu, a página em que parou em cada livro e as suas coleções são mantidos. Antes, uma cópia do banco de dados do e-reader é salva neste computador."
   },
   "book": {
     "back": "Voltar",

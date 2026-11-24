@@ -550,6 +550,33 @@ async fn device_send(app: AppHandle, state: State<'_, SendState>, root: String, 
     result?
 }
 
+/// Brings the books of a reader that the library changed since in line with the library (on a
+/// Kobo, through the reader's own database: what was read there is kept). Progress arrives as
+/// "device-send" events.
+#[tauri::command]
+async fn device_refresh(app: AppHandle, state: State<'_, SendState>, root: String) -> AppResult<device::SendReport> {
+    if state.running.swap(true, Ordering::SeqCst) {
+        return Err(AppError::new("alreadyRunning", ""));
+    }
+    state.cancel.store(false, Ordering::SeqCst);
+    let data = data_dir(&app)?;
+    let (running, cancel) = (state.running.clone(), state.cancel.clone());
+    let emitter = app.clone();
+    let result = tauri::async_runtime::spawn_blocking(move || {
+        let reader = device::at(&data, Path::new(&root))?;
+        let library = library_folder(&data)?;
+        let report = device::refresh(&library, &data, &reader, now_secs(), &cancel, |done, total, title| {
+            let _ = emitter.emit("device-send", (done, total, title));
+        })?;
+        let _ = device::shelf::remember_sent(&library, &data, &reader, &report.sent, now_secs());
+        Ok(report)
+    })
+    .await
+    .map_err(join_error);
+    running.store(false, Ordering::SeqCst);
+    result?
+}
+
 /// The families of e-readers Librarian knows, for a disk it did not recognise.
 #[tauri::command]
 fn device_profiles() -> Vec<device::ProfileView> {
@@ -841,6 +868,7 @@ pub fn run() {
             device_shelf,
             device_eject,
             device_remove,
+            device_refresh,
             readers_known,
             reader_forget,
             book_set_read,

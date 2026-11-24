@@ -486,7 +486,8 @@
     "dotsHint": "Ein farbiger Punkt auf einem Cover zeigt, dass das Buch auf diesem E-Reader ist, auch wenn er nicht angeschlossen ist.",
     "timeLeft": "noch etwa {{duration}}",
     "remove": "Vom E-Reader entfernen",
-    "removeConfirm": "„{{title}}“ vom E-Reader entfernen? Die Datei wird endgültig vom E-Reader gelöscht. Ihre Bibliothek wird nicht verändert."
+    "removeConfirm": "„{{title}}“ vom E-Reader entfernen? Die Datei wird endgültig vom E-Reader gelöscht. Ihre Bibliothek wird nicht verändert.",
+    "outdatedHintKobo": "Beim Aktualisieren werden die Angaben aus Ihrer Bibliothek in den E-Reader selbst geschrieben. Was Sie gelesen haben, Ihre Lesestelle in jedem Buch und Ihre Sammlungen bleiben erhalten. Vorher wird eine Kopie der Datenbank des E-Readers auf diesem Computer gespeichert."
   },
   "book": {
     "back": "Zurück",

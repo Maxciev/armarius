@@ -57,8 +57,12 @@ pub struct ReaderBook {
     /// Who put it there: "librarian", "calibre" or "other".
     pub source: &'static str,
     pub read: Option<ReadState>,
-    /// What the library changed since this copy was made: "title", "authors", "series", "cover".
+    /// What the reader does not say as the library does: "title", "authors", "series", "cover",
+    /// "summary" (the reader has none), "read" (read in the library, not begun on the reader).
     pub outdated: Vec<&'static str>,
+    /// The reader's own database knows this file (a Kobo that has taken the book in).
+    #[serde(skip)]
+    pub in_database: bool,
 }
 
 // ---------------------------------------------------------------- calibre's list
@@ -107,6 +111,8 @@ struct KoboRow {
     author: String,
     series: Option<(String, Option<f64>)>,
     read: Option<ReadState>,
+    /// The reader shows a summary for the book.
+    has_description: bool,
 }
 
 /// The books a Kobo holds besides those bought in its store, as its own database lists them.
@@ -129,7 +135,8 @@ fn read_kobo(db: &Path) -> Result<Vec<KoboRow>, rusqlite::Error> {
     // older readers have no series columns
     let columns: Vec<String> = conn.prepare("PRAGMA table_info(content)")?.query_map([], |r| r.get::<_, String>(1))?.flatten().collect();
     let series = if columns.iter().any(|c| c == "Series") && columns.iter().any(|c| c == "SeriesNumber") { "Series, SeriesNumber" } else { "NULL, NULL" };
-    let sql = format!("SELECT ContentID, Title, Attribution, ReadStatus, ___PercentRead, DateLastRead, {series} FROM content WHERE ContentType = 6 AND ContentID LIKE '{KOBO_PREFIX}%'");
+    let described = if columns.iter().any(|c| c == "Description") { "Description IS NOT NULL AND Description <> ''" } else { "1" };
+    let sql = format!("SELECT ContentID, Title, Attribution, ReadStatus, ___PercentRead, DateLastRead, {series}, {described} FROM content WHERE ContentType = 6 AND ContentID LIKE '{KOBO_PREFIX}%'");
     let mut stmt = conn.prepare(&sql)?;
     let rows = stmt.query_map([], |r| {
         let id: String = r.get(0)?;
@@ -149,6 +156,7 @@ fn read_kobo(db: &Path) -> Result<Vec<KoboRow>, rusqlite::Error> {
                 2 => Some(ReadState { status: "read", percent, date }),
                 _ => None,
             },
+            has_description: r.get::<_, Option<bool>>(8)?.unwrap_or(true),
         })
     })?;
     Ok(rows.flatten().collect())
@@ -194,8 +202,9 @@ fn split_authors(text: &str) -> Vec<String> {
     text.split([',', '&', ';']).map(|a| a.trim().to_string()).filter(|a| !a.is_empty()).collect()
 }
 
-/// What the reader's copy says that the library no longer says.
-fn differences(book: &Book, title: &str, authors: &[String], series: &Option<(String, Option<f64>)>) -> Vec<&'static str> {
+/// What the reader's copy says that the library no longer says. `shown`: this is what the
+/// reader itself shows (its database), so a series it does not show at all is a difference too.
+fn differences(book: &Book, title: &str, authors: &[String], series: &Option<(String, Option<f64>)>, shown: bool) -> Vec<&'static str> {
     let mut out = Vec::new();
     if !title.is_empty() && title.trim() != book.title.trim() {
         out.push("title");
@@ -211,6 +220,21 @@ fn differences(book: &Book, title: &str, authors: &[String], series: &Option<(St
         if titles::norm(name) != titles::norm(mine) || !same_number {
             out.push("series");
         }
+    } else if shown && series.is_none() && book.series.is_some() {
+        out.push("series");
+    }
+    out
+}
+
+/// What a Kobo shows for a book of the library, against what the library says.
+fn kobo_differences(book: &Book, row: &KoboRow, authors: &[String]) -> Vec<&'static str> {
+    let mut out = differences(book, &row.title, authors, &row.series, true);
+    if !row.has_description && book.has_comments {
+        out.push("summary");
+    }
+    // read in the library, not even begun on the reader (a book being read again is left alone)
+    if book.read.as_deref() == Some("read") && row.read.is_none() {
+        out.push("read");
     }
     out
 }
@@ -252,7 +276,7 @@ pub fn shelf(library: &Path, data: &Path, device: &Device) -> AppResult<Vec<Read
     for (uuid, sent) in on_device(device).books {
         let book = known.by_uuid.get(&uuid).copied();
         let authors = book.and_then(|id| known.books.get(&id)).map(|b| b.authors.clone()).unwrap_or_default();
-        found.insert(at(&sent.path), ReaderBook { path: sent.path, title: sent.title, authors, book, source: "librarian", read: None, outdated: Vec::new() });
+        found.insert(at(&sent.path), ReaderBook { path: sent.path, title: sent.title, authors, book, source: "librarian", read: None, outdated: Vec::new(), in_database: false });
     }
     // calibre's
     for entry in calibre_list(root) {
@@ -260,8 +284,8 @@ pub fn shelf(library: &Path, data: &Path, device: &Device) -> AppResult<Vec<Read
             continue;
         }
         let book = known.by_uuid.get(&entry.uuid).copied().or_else(|| known.named(&entry.title, &entry.authors));
-        let outdated = book.and_then(|id| known.books.get(&id)).map(|b| differences(b, &entry.title, &entry.authors, &entry.series)).unwrap_or_default();
-        found.insert(at(&entry.path), ReaderBook { path: entry.path, title: entry.title, authors: entry.authors, book, source: "calibre", read: None, outdated });
+        let outdated = book.and_then(|id| known.books.get(&id)).map(|b| differences(b, &entry.title, &entry.authors, &entry.series, false)).unwrap_or_default();
+        found.insert(at(&entry.path), ReaderBook { path: entry.path, title: entry.title, authors: entry.authors, book, source: "calibre", read: None, outdated, in_database: false });
     }
     // the reader's own word: what it shows, and what was read
     if device.profile == "kobo" {
@@ -271,16 +295,17 @@ pub fn shelf(library: &Path, data: &Path, device: &Device) -> AppResult<Vec<Read
                 Some(seen) => {
                     if let Some(book) = seen.book.and_then(|id| known.books.get(&id)) {
                         // what the reader shows is the reference, more than what a list says was sent
-                        seen.outdated = differences(book, &row.title, &authors, &row.series);
+                        seen.outdated = kobo_differences(book, &row, &authors);
                     }
+                    seen.in_database = true;
                     seen.read = row.read;
                 }
                 // (the reader's database still names a file removed since, until the reader looks again)
                 None if !root.join(&row.path).is_file() => {}
                 None => {
                     let book = known.named(&row.title, &authors);
-                    let outdated = book.and_then(|id| known.books.get(&id)).map(|b| differences(b, &row.title, &authors, &row.series)).unwrap_or_default();
-                    found.insert(at(&row.path), ReaderBook { path: row.path, title: row.title, authors, book, source: "other", read: row.read, outdated });
+                    let outdated = book.and_then(|id| known.books.get(&id)).map(|b| kobo_differences(b, &row, &authors)).unwrap_or_default();
+                    found.insert(at(&row.path), ReaderBook { path: row.path, title: row.title, authors, book, source: "other", read: row.read, outdated, in_database: true });
                 }
             }
         }
@@ -489,11 +514,13 @@ mod tests {
             organized: false,
         };
         let asimov = vec!["Isaac Asimov".to_string()];
-        assert!(differences(&book, "Robot Dreams", &asimov, &Some(("Robots".into(), Some(4.0)))).is_empty());
-        assert_eq!(differences(&book, "Robot Dreams [4]", &asimov, &Some(("Robot".into(), Some(4.0)))), vec!["title", "series"]);
-        assert_eq!(differences(&book, "Robot Dreams", &["I. Asimov & friends".to_string()], &Some(("Robots".into(), Some(5.0)))), vec!["authors", "series"]);
+        assert!(differences(&book, "Robot Dreams", &asimov, &Some(("Robots".into(), Some(4.0))), false).is_empty());
+        assert_eq!(differences(&book, "Robot Dreams [4]", &asimov, &Some(("Robot".into(), Some(4.0))), false), vec!["title", "series"]);
+        assert_eq!(differences(&book, "Robot Dreams", &["I. Asimov & friends".to_string()], &Some(("Robots".into(), Some(5.0))), false), vec!["authors", "series"]);
         // a reader that shows no series does not make the book out of date
-        assert!(differences(&book, "Robot Dreams", &asimov, &None).is_empty());
+        assert!(differences(&book, "Robot Dreams", &asimov, &None, false).is_empty());
+        // what a reader's own database shows: no series there, one in the library, is a difference
+        assert_eq!(differences(&book, "Robot Dreams", &asimov, &None, true), vec!["series"]);
         assert_eq!(split_authors("Brandon Sanderson, Dan Wells & Isaac Stewart"), vec!["Brandon Sanderson", "Dan Wells", "Isaac Stewart"]);
     }
 }

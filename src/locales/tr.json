@@ -486,7 +486,8 @@
     "dotsHint": "Bir kapaktaki renkli nokta, e-kitap okuyucu takılı olmasa bile kitabın o okuyucuda olduğunu gösterir.",
     "timeLeft": "yaklaşık {{duration}} kaldı",
     "remove": "E-kitap okuyucudan kaldır",
-    "removeConfirm": "“{{title}}” e-kitap okuyucudan kaldırılsın mı? Dosya e-kitap okuyucudan kalıcı olarak silinir. Kitaplığınıza dokunulmaz."
+    "removeConfirm": "“{{title}}” e-kitap okuyucudan kaldırılsın mı? Dosya e-kitap okuyucudan kalıcı olarak silinir. Kitaplığınıza dokunulmaz.",
+    "outdatedHintKobo": "Güncelleme, kitaplığınızdaki bilgileri e-kitap okuyucunun kendisine yazar. Okuduklarınız, her kitapta kaldığınız yer ve koleksiyonlarınız korunur. Öncesinde, e-kitap okuyucunun veritabanının bir kopyası bu bilgisayara kaydedilir."
   },
   "book": {
     "back": "Geri",

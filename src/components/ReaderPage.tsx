@@ -40,7 +40,7 @@ function newer(candidate: string, current: string): boolean {
   return false;
 }
 
-const CHANGED_LABELS: Record<string, string> = { title: "sort.fields.title", authors: "sort.fields.authors", series: "sort.fields.series", cover: "sort.cover" };
+const CHANGED_LABELS: Record<string, string> = { title: "sort.fields.title", authors: "sort.fields.authors", series: "sort.fields.series", cover: "sort.cover", summary: "sort.fields.comments", read: "book.read" };
 
 export function ReaderPage({ lib, readers, onOpenSettings, onLibraryChanged, onReadersChanged }: Props) {
   const { t, i18n } = useTranslation();
@@ -217,7 +217,8 @@ export function ReaderPage({ lib, readers, onOpenSettings, onLibraryChanged, onR
     setSending({ done: 0, total: ids.length, title: "", startedAt, refresh: refreshCopies });
     const unlisten = await listen<[number, number, string]>("device-send", (e) => setSending({ done: e.payload[0], total: e.payload[1], title: e.payload[2], startedAt, refresh: refreshCopies }));
     try {
-      const result = await invoke<SendReport>("device_send", { root: device.root, books: ids });
+      // "Update" lets the engine decide, book by book, what the reader needs (on a Kobo, mostly a word in its own database)
+      const result = refreshCopies ? await invoke<SendReport>("device_refresh", { root: device.root }) : await invoke<SendReport>("device_send", { root: device.root, books: ids });
       setReport({ ...result, refresh: refreshCopies });
       setSentNow((current) => new Set([...current, ...result.sent]));
       setPicked((current) => new Set([...current].filter((id) => !result.sent.includes(id))));
@@ -507,7 +508,7 @@ export function ReaderPage({ lib, readers, onOpenSettings, onLibraryChanged, onR
         <section className="panel settings" aria-labelledby="t-outdated">
           <h2 id="t-outdated">{t("reader.outdatedTitle")}</h2>
           <p>{count("reader.outdated", outdated.length)}</p>
-          <p className="muted">{t("reader.outdatedHint")}</p>
+          <p className="muted">{device.profile === "kobo" ? t("reader.outdatedHintKobo") : t("reader.outdatedHint")}</p>
           <details>
             <summary>{t("reader.seeList")}</summary>
             <ul className="reader-outdated">

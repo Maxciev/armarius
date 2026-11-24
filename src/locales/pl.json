@@ -562,7 +562,8 @@
     "dotsHint": "Kolorowa kropka na okładce oznacza, że książka jest na tym czytniku, nawet gdy nie jest on podłączony.",
     "timeLeft": "jeszcze mniej więcej {{duration}}",
     "remove": "Usuń z czytnika",
-    "removeConfirm": "Usunąć „{{title}}” z czytnika? Plik zostanie trwale usunięty z czytnika. Twoja biblioteka nie zostanie zmieniona."
+    "removeConfirm": "Usunąć „{{title}}” z czytnika? Plik zostanie trwale usunięty z czytnika. Twoja biblioteka nie zostanie zmieniona.",
+    "outdatedHintKobo": "Aktualizacja zapisuje informacje z Twojej biblioteki w samym czytniku. To, co masz przeczytane, Twoje miejsce w każdej książce i Twoje kolekcje zostają zachowane. Wcześniej kopia bazy danych czytnika jest zapisywana na tym komputerze."
   },
   "book": {
     "back": "Wstecz",

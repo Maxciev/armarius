@@ -17,6 +17,7 @@
 //! catalogue file updated.
 
 pub mod eject;
+pub mod kobo;
 pub mod shelf;
 
 use crate::bookfile::{self, embed};
@@ -453,8 +454,39 @@ pub struct SendReport {
 }
 
 /// Sends one book. Returns the bytes written.
+/// What sending one book did: the size of the copy, where it is on the reader, and whether it
+/// took the place of a copy that was already there.
+struct Copied {
+    bytes: u64,
+    path: String,
+    in_place: bool,
+}
+
+/// The card's details, for a reader's own database.
+fn details_for_kobo(card: &Card) -> kobo::Details {
+    kobo::Details {
+        title: card.title.clone(),
+        authors: card.authors.clone(),
+        description: card.description.clone(),
+        series: card.series.as_ref().map(|s| (s.name.clone(), s.index.unwrap_or(1.0))),
+    }
+}
+
+/// Tells a Kobo's database about the books whose files were replaced or whose details changed,
+/// so that the reader keeps them as the books it knew. The database is copied aside first.
+fn tell_kobo(data: &Path, device: &Device, changes: &[kobo::Change], now: i64) -> AppResult<()> {
+    let root = Path::new(&device.root);
+    if device.profile != "kobo" || changes.is_empty() || !kobo::database(root).is_file() {
+        return Ok(());
+    }
+    kobo::backup(root, data, &device.key, now)?;
+    let (_, covers) = kobo::write(root, changes)?;
+    kobo::forget_covers(root, &covers);
+    Ok(())
+}
+
 #[allow(clippy::too_many_arguments)]
-fn send_book(library: &Path, device: &Device, folder: &str, card: &Card, manifest: &mut Manifest, elsewhere: Option<&String>, now: i64, cancel: &AtomicBool) -> Result<u64, AppError> {
+fn send_book(library: &Path, device: &Device, folder: &str, card: &Card, manifest: &mut Manifest, elsewhere: Option<&String>, now: i64, cancel: &AtomicBool) -> Result<Copied, AppError> {
     let root = Path::new(&device.root);
     let dir = library.join(folder);
     let file = device
@@ -468,11 +500,13 @@ fn send_book(library: &Path, device: &Device, folder: &str, card: &Card, manifes
         return Err(AppError::new("readerFull", &card.title));
     }
     let name = format!("{}.{extension}", names::file_stem(&card.authors, &card.title));
-    // A copy another program put on the reader is replaced where it is (the reader keeps one
-    // book, and its place in it), when it is the same kind of file; otherwise the book goes to
-    // Librarian's own folder.
-    let in_place = elsewhere.filter(|path| !manifest.books.contains_key(&card.id) && path.rsplit_once('.').is_some_and(|(_, e)| e.eq_ignore_ascii_case(&extension)) && root.join(path.as_str()).is_file());
-    let relative = match in_place {
+    // A copy already on the reader, sent by Librarian or put there by another program, is
+    // replaced where it is, under the name it has, when it is the same kind of file: a file that
+    // changes place is another book for the reader, and what was read in it would be lost.
+    // Otherwise the book goes to Librarian's own folder.
+    let existing = manifest.books.get(&card.id).map(|sent| sent.path.clone()).or_else(|| elsewhere.cloned());
+    let in_place = existing.filter(|path| path.rsplit_once('.').is_some_and(|(_, e)| e.eq_ignore_ascii_case(&extension)) && root.join(path.as_str()).is_file());
+    let relative = match &in_place {
         Some(path) => path.clone(),
         None => join(&[&device.books_folder, FOLDER, &names::author_dir(&card.authors), &name]),
     };
@@ -504,12 +538,83 @@ fn send_book(library: &Path, device: &Device, folder: &str, card: &Card, manifes
             let _ = fs::remove_dir(parent);
         }
     }
-    manifest.books.insert(card.id.clone(), Sent { path: relative, title: card.title.clone(), sent_at: crate::folder::card::iso(now) });
+    manifest.books.insert(card.id.clone(), Sent { path: relative.clone(), title: card.title.clone(), sent_at: crate::folder::card::iso(now) });
     // (a book replaced where calibre had put it may be the first thing Librarian writes here)
     let list = manifest_path(device);
     fs::create_dir_all(list.parent().expect("Librarian's folder")).map_err(|e| AppError::new("readerWrite", e))?;
     write_json(&list, manifest).map_err(|e| AppError::new("readerWrite", e.detail))?;
-    Ok(bytes)
+    Ok(Copied { bytes, path: relative, in_place: in_place.is_some() })
+}
+
+/// Brings the books of the reader that no longer say what the library says in line with it.
+///
+/// On a Kobo the details and "read" are written into the reader's own database, and a file is
+/// only replaced when it has to be (a new cover, a book the reader has not taken in): the reader
+/// keeps what was read, the place reached and the collections. On other readers the copy is
+/// replaced where it is.
+pub fn refresh<F>(library: &Path, data: &Path, device: &Device, now: i64, cancel: &AtomicBool, progress: F) -> AppResult<SendReport>
+where
+    F: Fn(usize, usize, &str),
+{
+    let outdated: Vec<shelf::ReaderBook> = shelf::shelf(library, data, device)?.into_iter().filter(|b| b.book.is_some() && !b.outdated.is_empty()).collect();
+    if device.profile != "kobo" {
+        let ids: Vec<i64> = outdated.iter().filter_map(|b| b.book).collect();
+        return send(library, data, device, &ids, now, cancel, progress);
+    }
+    let root = Path::new(&device.root);
+    let mut manifest = on_device(device);
+    let elsewhere = shelf::calibre_paths(root);
+    let mut report = SendReport::default();
+    let mut changes: Vec<kobo::Change> = Vec::new();
+    for (n, entry) in outdated.iter().enumerate() {
+        if cancel.load(Ordering::Relaxed) {
+            report.cancelled = true;
+            break;
+        }
+        let id = entry.book.expect("a book of the library");
+        let Some(location) = index::by_id(data, id)? else { continue };
+        let card = match Card::read(&library.join(&location.folder)) {
+            Ok(card) => card,
+            Err(e) => {
+                report.failed.push(Problem { book: id, title: location.folder.clone(), code: e.code, detail: e.detail });
+                continue;
+            }
+        };
+        progress(n, outdated.len(), &card.title);
+        let mut change = kobo::Change { path: entry.path.clone(), replaced: None, details: Some(details_for_kobo(&card)), read: None };
+        if entry.outdated.contains(&"read") {
+            change.read = Some(card.reading.as_ref().and_then(|r| r.date.clone()).unwrap_or_else(|| crate::folder::card::iso(now)));
+        }
+        // the file itself: only for what the database cannot carry
+        if entry.outdated.contains(&"cover") || !entry.in_database {
+            // (a copy Librarian did not send itself is replaced where the reader has it)
+            let place = elsewhere.get(&card.id).cloned().or_else(|| Some(entry.path.clone()));
+            match send_book(library, device, &location.folder, &card, &mut manifest, place.as_ref(), now, cancel) {
+                Ok(copied) => {
+                    report.bytes += copied.bytes;
+                    change.replaced = copied.in_place.then_some(copied.bytes);
+                    change.path = copied.path;
+                }
+                Err(e) if e.code == "cancelled" => {
+                    report.cancelled = true;
+                    break;
+                }
+                Err(e) => {
+                    let stop = e.code == "readerFull" || !root.is_dir();
+                    report.failed.push(Problem { book: id, title: card.title.clone(), code: e.code, detail: e.detail });
+                    if stop {
+                        break;
+                    }
+                    continue;
+                }
+            }
+        }
+        changes.push(change);
+        report.sent.push(id);
+    }
+    tell_kobo(data, device, &changes, now)?;
+    progress(outdated.len(), outdated.len(), "");
+    Ok(report)
 }
 
 /// Sends books of the library (index ids) to a reader.
@@ -524,6 +629,8 @@ where
     let mut manifest = on_device(device);
     let elsewhere = shelf::calibre_paths(root);
     let mut report = SendReport::default();
+    // books whose copy took the place of one the reader already knew
+    let mut replaced: Vec<kobo::Change> = Vec::new();
     for (n, id) in books.iter().enumerate() {
         if cancel.load(Ordering::Relaxed) {
             report.cancelled = true;
@@ -539,9 +646,12 @@ where
         };
         progress(n, books.len(), &card.title);
         match send_book(library, device, &location.folder, &card, &mut manifest, elsewhere.get(&card.id), now, cancel) {
-            Ok(bytes) => {
+            Ok(copied) => {
                 report.sent.push(*id);
-                report.bytes += bytes;
+                report.bytes += copied.bytes;
+                if copied.in_place {
+                    replaced.push(kobo::Change { path: copied.path, replaced: Some(copied.bytes), details: Some(details_for_kobo(&card)), read: None });
+                }
             }
             Err(e) if e.code == "cancelled" => {
                 report.cancelled = true;
@@ -557,6 +667,7 @@ where
             }
         }
     }
+    tell_kobo(data, device, &replaced, now)?;
     progress(books.len(), books.len(), "");
     Ok(report)
 }
@@ -653,7 +764,10 @@ mod tests {
             "CREATE TABLE content (ContentID TEXT, ContentType INTEGER, Title TEXT, Attribution TEXT, ReadStatus INTEGER, ___PercentRead INTEGER, DateLastRead TEXT, Series TEXT, SeriesNumber TEXT);
              INSERT INTO content VALUES ('file:///mnt/onboard/{on_reader}', 6, 'Mort [4]', 'Terry Pratchett', 2, 100, '2026-11-11T21:28:11Z', 'Discworld', '4');
              INSERT INTO content VALUES ('file:///mnt/onboard/Pratchett, Terry/Eric - Terry Pratchett.epub', 6, 'Eric', 'Terry Pratchett', 1, 12, '2026-11-12T08:00:00Z', NULL, NULL);
-             INSERT INTO content VALUES ('a-book-bought-in-the-store', 6, 'Store book', 'Somebody', 2, 100, NULL, NULL, NULL);"
+             INSERT INTO content VALUES ('a-book-bought-in-the-store', 6, 'Store book', 'Somebody', 2, 100, NULL, NULL, NULL);
+             ALTER TABLE content ADD COLUMN ___FileSize INTEGER; ALTER TABLE content ADD COLUMN Description TEXT; ALTER TABLE content ADD COLUMN FirstTimeReading TEXT;
+             ALTER TABLE content ADD COLUMN ImageId TEXT; ALTER TABLE content ADD COLUMN SeriesID TEXT; ALTER TABLE content ADD COLUMN SeriesNumberFloat REAL;
+             UPDATE content SET ___FileSize = 21, Description = 'A summary.', FirstTimeReading = 'false';"
         ))
         .unwrap();
         drop(kobo);
@@ -665,7 +779,7 @@ mod tests {
         assert_eq!((eric.book, eric.source, eric.read.as_ref().map(|r| (r.status, r.percent))), (None, "calibre", Some(("reading", Some(12)))));
         // calibre's book is the library's "Mort": read on the reader, and named as it no longer is
         let found = books.iter().find(|b| b.book == Some(mort.id)).unwrap();
-        assert_eq!((found.source, found.path.as_str(), &found.outdated), ("calibre", on_reader, &vec!["title"]));
+        assert_eq!((found.source, found.path.as_str(), &found.outdated, found.in_database), ("calibre", on_reader, &vec!["title"], true));
         assert_eq!(found.read.as_ref().map(|r| r.status), Some("read"));
         // reading the reader wrote nothing on it
         assert_eq!(fs::read(reader.join(".kobo/KoboReader.sqlite")).unwrap(), before);
@@ -685,13 +799,38 @@ mod tests {
         // a folder of the library that is not an author: the books are still found as before
         assert_eq!(index::book_folders(&library).unwrap().len(), 2);
 
-        // refreshing the book replaces calibre's copy where it is: one book on the reader, not two
+        // "Update": on a Kobo the new title goes into the reader's own database; the file, and
+        // with it what was read, stay as they are
+        let database = reader.join(".kobo/KoboReader.sqlite");
+        let row = |path: &str| {
+            rusqlite::Connection::open(&database)
+                .unwrap()
+                .query_row("SELECT Title, ReadStatus, ___FileSize FROM content WHERE ContentID = ?1", [format!("file:///mnt/onboard/{path}")], |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?, r.get::<_, i64>(2)?)))
+                .unwrap()
+        };
+        let updated = refresh(&library, &data, &device, 1_795_429_950, &AtomicBool::new(false), |_, _, _| {}).unwrap();
+        assert_eq!((updated.sent.clone(), updated.failed.len()), (vec![mort.id], 0));
+        assert_eq!(fs::read(reader.join(on_reader)).unwrap(), b"the copy calibre sent");
+        assert_eq!(row(on_reader), ("Mort".to_string(), 2, 21));
+        assert!(shelf::shelf(&library, &data, &device).unwrap().iter().all(|b| b.outdated.is_empty()));
+        // the database was copied aside before being written
+        assert_eq!(fs::read_dir(data.join("reader-backups").join(&device.key)).unwrap().count(), 1);
+
+        // sent again, the book replaces calibre's copy where it is: one book on the reader, not two
         let report = send(&library, &data, &device, &[mort.id, sourcery.id], 1_795_430_000, &AtomicBool::new(false), |_, _, _| {}).unwrap();
         assert_eq!(report.sent.len(), 2, "{:?} {:?}", report.failed, report.no_format);
         assert_ne!(fs::read(reader.join(on_reader)).unwrap(), b"the copy calibre sent");
         assert!(!reader.join("Librarian/Terry Pratchett/Mort - Terry Pratchett.epub").exists());
         // a book calibre's list names but that is no longer there goes to Librarian's own folder
         assert!(reader.join("Librarian/Terry Pratchett/Sourcery - Terry Pratchett.epub").is_file());
+        // the reader is told the size of the new file: it keeps the book it knew, read as it was
+        assert_eq!(row(on_reader), ("Mort".to_string(), 2, fs::metadata(reader.join(on_reader)).unwrap().len() as i64));
+        // a reader that lost what was read (its file replaced without a word) is told again
+        rusqlite::Connection::open(&database).unwrap().execute("UPDATE content SET ReadStatus = 0, ___PercentRead = 0 WHERE Title = 'Mort'", []).unwrap();
+        let lost = shelf::shelf(&library, &data, &device).unwrap();
+        assert_eq!(lost.iter().find(|b| b.book == Some(mort.id)).unwrap().outdated, vec!["read"]);
+        refresh(&library, &data, &device, 1_795_430_050, &AtomicBool::new(false), |_, _, _| {}).unwrap();
+        assert_eq!(row(on_reader).1, 2);
         shelf::remember_sent(&library, &data, &device, &report.sent, 1_795_430_000).unwrap();
         let mut held = shelf::known(&library, &data)[0].books.clone();
         held.sort_unstable();
@@ -748,7 +887,8 @@ mod tests {
         assert_eq!(on_device(&device).books.len(), 2);
 
         // the book is sorted in the library (new title, series and cover), then sent again:
-        // the reader gets a copy that says so, in place of the first one
+        // the reader gets a copy that says so, where the first one was and under its name (a
+        // file that changes place is another book for the reader)
         let dir = library.join("Terry Pratchett/Mort");
         let mut card = Card::read(&dir).unwrap();
         card.title = "Mort (Discworld)".into();
@@ -758,9 +898,8 @@ mod tests {
         fs::write(dir.join(COVER_FILE), &new_cover).unwrap();
         let again = send(&library, &data, &device, &[mort], 1_795_429_900, &cancel, |_, _, _| {}).unwrap();
         assert_eq!(again.sent, vec![mort]);
-        assert!(!sent.exists());
-        let renamed = reader.join("Librarian/Terry Pratchett/Mort (Discworld) - Terry Pratchett.epub");
-        let copy = bookfile::read(&renamed);
+        assert!(!reader.join("Librarian/Terry Pratchett/Mort (Discworld) - Terry Pratchett.epub").exists());
+        let copy = bookfile::read(&sent);
         assert_eq!((copy.title.as_str(), copy.series_index), ("Mort (Discworld)", Some(4.5)));
         assert_eq!(copy.cover.as_deref(), Some(new_cover.as_slice()));
         assert_eq!(on_device(&device).books.len(), 2);

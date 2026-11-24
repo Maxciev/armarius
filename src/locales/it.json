@@ -524,7 +524,8 @@
     "dotsHint": "Un pallino colorato su una copertina indica che il libro è su quell’e-reader, anche quando non è collegato.",
     "timeLeft": "ancora {{duration}} circa",
     "remove": "Rimuovi dall’e-reader",
-    "removeConfirm": "Rimuovere «{{title}}» dall’e-reader? Il file viene eliminato dall’e-reader in modo definitivo. La tua biblioteca non viene modificata."
+    "removeConfirm": "Rimuovere «{{title}}» dall’e-reader? Il file viene eliminato dall’e-reader in modo definitivo. La tua biblioteca non viene modificata.",
+    "outdatedHintKobo": "L’aggiornamento scrive le informazioni della tua biblioteca nell’e-reader stesso. Ciò che hai letto, il punto raggiunto in ogni libro e le tue raccolte vengono conservati. Prima, una copia del database dell’e-reader viene salvata su questo computer."
   },
   "book": {
     "back": "Indietro",

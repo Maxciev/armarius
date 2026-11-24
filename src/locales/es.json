@@ -524,7 +524,8 @@
     "dotsHint": "Un punto de color sobre una portada indica que el libro está en ese lector electrónico, aunque no esté enchufado.",
     "timeLeft": "tiempo restante: aproximadamente {{duration}}",
     "remove": "Quitar del lector electrónico",
-    "removeConfirm": "¿Quitar «{{title}}» del lector electrónico? El archivo se borra del lector electrónico de forma definitiva. Su biblioteca no se modifica."
+    "removeConfirm": "¿Quitar «{{title}}» del lector electrónico? El archivo se borra del lector electrónico de forma definitiva. Su biblioteca no se modifica.",
+    "outdatedHintKobo": "Al actualizar, la información de su biblioteca se escribe en el propio lector electrónico. Lo que ha leído, su página en cada libro y sus colecciones se conservan. Antes, se guarda en este equipo una copia de la base de datos del lector electrónico."
   },
   "book": {
     "back": "Volver",

@@ -486,7 +486,8 @@
     "dotsHint": "Een gekleurde stip op een omslag geeft aan dat het boek op die e-reader staat, ook als hij niet is aangesloten.",
     "timeLeft": "nog ongeveer {{duration}}",
     "remove": "Van de e-reader verwijderen",
-    "removeConfirm": "‘{{title}}’ van de e-reader verwijderen? Het bestand wordt definitief van de e-reader gewist. Je bibliotheek wordt niet gewijzigd."
+    "removeConfirm": "‘{{title}}’ van de e-reader verwijderen? Het bestand wordt definitief van de e-reader gewist. Je bibliotheek wordt niet gewijzigd.",
+    "outdatedHintKobo": "Bijwerken schrijft de gegevens uit je bibliotheek naar de e-reader zelf. Wat je hebt gelezen, waar je in elk boek bent gebleven en je collecties blijven behouden. Eerst wordt er een kopie van de database van de e-reader op deze computer opgeslagen."
   },
   "book": {
     "back": "Terug",
