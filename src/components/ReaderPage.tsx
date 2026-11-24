@@ -3,12 +3,19 @@ import { useTranslation } from "react-i18next";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type { Book, LibraryView, ReaderDevice, ReaderProfile, SendReport } from "../types";
-import { bookMatches, errorMessage, fmtBytes, fmtDuration, normalize, shelfBooks, sortBooks, thumbUrl } from "../library";
+import { bookMatches, cycleOf, errorMessage, fmtBytes, fmtDuration, normalize, shelfBooks, sortBooks, thumbUrl } from "../library";
 import { readerColor, type KnownReader, type ReaderBook } from "../readers";
 import { seriesText } from "../sorting";
 
-/** Rows shown at once; the search narrows the list. */
-const MAX_ROWS = 200;
+/** The orders the books to send can be listed in. */
+type ListOrder = "added" | "title" | "author" | "series" | "cycle";
+const LIST_ORDERS: [ListOrder, string][] = [
+  ["added", "library.sort.added"],
+  ["title", "library.sort.title"],
+  ["author", "library.sort.author"],
+  ["series", "sort.fields.series"],
+  ["cycle", "sort.fields.cycle"],
+];
 
 /** What a reader holds, as `device_shelf` answers. */
 interface Shelf {
@@ -49,6 +56,7 @@ export function ReaderPage({ lib, readers, onOpenSettings, onLibraryChanged, onR
   const [chosen, setChosen] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [showAll, setShowAll] = useState(false);
+  const [order, setOrder] = useState<ListOrder>("added");
   const [picked, setPicked] = useState<Set<number>>(new Set());
   // a transfer under way: how far it is, when it began, and whether it refreshes books already there
   const [sending, setSending] = useState<{ done: number; total: number; title: string; startedAt: number; refresh: boolean } | null>(null);
@@ -190,13 +198,21 @@ export function ReaderPage({ lib, readers, onOpenSettings, onLibraryChanged, onR
 
   const matching = useMemo(() => {
     if (!lib || focus) return [];
-    return sortBooks(
-      lib.books.filter((b) => (showAll || !onReader.has(b.id)) && bookMatches(b, words)),
-      "added",
-    );
-    // the language changes nothing here: the order is by date added
-  }, [lib, focus, showAll, onReader, words]);
-  const shown = matching.slice(0, MAX_ROWS);
+    const found = lib.books.filter((b) => (showAll || !onReader.has(b.id)) && bookMatches(b, words));
+    if (order === "series" || order === "cycle") {
+      // books of a series (or of a cycle) together and in their order; those without one last
+      const collator = new Intl.Collator(i18n.language, { sensitivity: "base", numeric: true });
+      const place = (b: Book): [string, number] => (order === "series" ? [b.series ?? "", b.seriesIndex] : [cycleOf(b)?.value ?? "", cycleOf(b)?.index ?? 0]);
+      return [...found].sort((a, b) => {
+        const [nameA, indexA] = place(a);
+        const [nameB, indexB] = place(b);
+        return Number(!nameA) - Number(!nameB) || collator.compare(nameA, nameB) || indexA - indexB || collator.compare(a.sort, b.sort);
+      });
+    }
+    return sortBooks(found, order);
+  }, [lib, focus, showAll, onReader, words, order, i18n.language]);
+  // every book that matches is listed: what is not shown could not be chosen
+  const shown = matching;
   const nf = new Intl.NumberFormat(i18n.language);
   const count = (key: string, n: number, more?: Record<string, unknown>) => t(key, { count: n, n: nf.format(n), ...more });
 
@@ -620,6 +636,13 @@ export function ReaderPage({ lib, readers, onOpenSettings, onLibraryChanged, onR
                   {t("reader.clear")}
                 </button>
               </div>
+              <div className="chips" role="group" aria-label={t("library.sortBy")}>
+                {LIST_ORDERS.map(([key, label]) => (
+                  <button key={key} type="button" className="chip" aria-pressed={order === key} onClick={() => setOrder(key)}>
+                    {t(label)}
+                  </button>
+                ))}
+              </div>
               {shown.length === 0 ? <p className="muted">{t("reader.nothing")}</p> : null}
               <ul className="reader-list">
                 {shown.map((book) => {
@@ -644,7 +667,6 @@ export function ReaderPage({ lib, readers, onOpenSettings, onLibraryChanged, onR
                   );
                 })}
               </ul>
-              {matching.length > shown.length ? <p className="muted small">{count("reader.more", matching.length - shown.length)}</p> : null}
             </>
           )}
           {sending && !sending.refresh ? transferBar : null}

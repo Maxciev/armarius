@@ -5,7 +5,7 @@
 //! `history/` folder, so it can be undone. A removed book goes to the system's recycle bin, not
 //! into thin air.
 
-use super::apply::{tidy, write_cover, Fetch};
+use super::apply::{save_spare, spare_covers, tidy, write_cover, Fetch};
 use super::card::{self, backup, history, BookFile, Card, Reading, SeriesRef, COVER_FILE};
 use super::index;
 use crate::bookfile;
@@ -263,6 +263,72 @@ pub fn set_cover_from(library: &Path, data: &Path, id: i64, cover: &Cover, now: 
     card.cover = Some(COVER_FILE.to_string());
     card.changed.insert("cover".into(), card::iso(now));
     card.sources.insert("cover".into(), vec![Message::new("coverOnline").with("kind", cover.kind.as_str()).with("url", cover.full.as_str())]);
+    card.write(&dir)?;
+    index::refresh(library, data, id, &location.folder)
+}
+
+/// A cover kept in reserve for a book.
+#[derive(Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct Spare {
+    /// Its file, relative to the book's folder, with `/`.
+    pub name: String,
+    /// A small picture of it, in the thumbnails folder.
+    pub thumb: String,
+    pub w: u32,
+    pub h: u32,
+    /// Changes when the picture does (for the window's cache).
+    pub version: i64,
+}
+
+/// The covers kept in reserve for the book, with a small picture of each.
+pub fn spares(library: &Path, data: &Path, id: i64) -> AppResult<Vec<Spare>> {
+    let location = located(data, id)?;
+    let dir = library.join(&location.folder);
+    let thumbs = crate::library::thumbs_dir(data);
+    fs::create_dir_all(&thumbs)?;
+    let mut out = Vec::new();
+    for (n, path) in spare_covers(&dir).iter().enumerate() {
+        let Ok((w, h)) = image::image_dimensions(path) else { continue };
+        let thumb = thumbs.join(format!("spare-{id}-{n}.jpg"));
+        // (always made again: the file behind a name changes when covers are swapped)
+        if crate::library::make_thumb(path, &thumb, true).is_err() {
+            continue;
+        }
+        let version = fs::metadata(path).ok().and_then(|m| m.modified().ok()).and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map_or(0, |d| d.as_secs() as i64);
+        let name = path.strip_prefix(&dir).unwrap_or(path).to_string_lossy().replace('\\', "/");
+        out.push(Spare { name, thumb: thumb.to_string_lossy().into_owned(), w, h, version });
+    }
+    Ok(out)
+}
+
+/// Keeps a cover found online in reserve, next to the book.
+pub fn reserve_cover(library: &Path, data: &Path, id: i64, cover: &Cover, fetch: Fetch) -> AppResult<()> {
+    let location = located(data, id)?;
+    save_spare(&library.join(&location.folder), &fetch(cover)?)
+}
+
+/// Puts a cover of the reserve in use: it becomes the book's cover, and the cover it replaces
+/// takes its place in the reserve. The earlier state is kept in the history as well.
+pub fn use_spare(library: &Path, data: &Path, id: i64, name: &str, now: i64) -> AppResult<Book> {
+    let location = located(data, id)?;
+    let dir = library.join(&location.folder);
+    // only ever a file of the reserve, never a path given from outside
+    let spare = spare_covers(&dir).into_iter().find(|path| path.strip_prefix(&dir).is_ok_and(|p| p.to_string_lossy().replace('\\', "/") == name)).ok_or_else(|| AppError::new("notFound", name))?;
+    // (a picture Librarian put there is already what a cover must be: taken as it is)
+    let bytes = fs::read(&spare)?;
+    let jpeg = if bytes.starts_with(&[0xFF, 0xD8]) { bytes } else { bookfile::to_jpeg(&bytes).ok_or_else(|| AppError::new("coverUnavailable", name))? };
+    let mut card = Card::read(&dir)?;
+    let earlier = fs::read(dir.join(COVER_FILE)).ok();
+    backup(&dir, now, true)?;
+    write_cover(&dir, &jpeg)?;
+    fs::remove_file(&spare)?;
+    if let Some(earlier) = earlier {
+        save_spare(&dir, &earlier)?;
+    }
+    card.cover = Some(COVER_FILE.to_string());
+    card.changed.insert("cover".into(), card::iso(now));
+    card.sources.remove("cover");
     card.write(&dir)?;
     index::refresh(library, data, id, &location.folder)
 }

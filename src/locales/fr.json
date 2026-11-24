@@ -388,7 +388,9 @@
     "todo_many": "{{n}} livres de votre bibliothèque ne sont pas encore organisés.",
     "todo_other": "{{n}} livres de votre bibliothèque ne sont pas encore organisés.",
     "todoNone": "Tous les livres de votre bibliothèque sont organisés.",
-    "duplicatesNote": "Librarian cherchera les livres présents deux fois dans votre bibliothèque en comparant titre, auteur et série ensemble, puis l’ISBN et les fichiers eux-mêmes, jamais le titre seul. Il les affichera ici et proposera lequel garder."
+    "duplicatesNote": "Librarian cherchera les livres présents deux fois dans votre bibliothèque en comparant titre, auteur et série ensemble, puis l’ISBN et les fichiers eux-mêmes, jamais le titre seul. Il les affichera ici et proposera lequel garder.",
+    "coverReserve": "Garder en réserve",
+    "timing": "Sources interrogées en {{duration}} :"
   },
   "folder": {
     "title": "Ma bibliothèque",
@@ -584,7 +586,10 @@
     "read": "Lu",
     "reading": "En cours de lecture",
     "markRead": "Marquer comme lu",
-    "markUnread": "Marquer comme non lu"
+    "markUnread": "Marquer comme non lu",
+    "spareCovers": "Couvertures en réserve",
+    "useSpare": "Utiliser cette couverture",
+    "spareHint": "La couverture remplacée passe en réserve."
   },
   "crash": {
     "title": "Cette page a rencontré un problème",

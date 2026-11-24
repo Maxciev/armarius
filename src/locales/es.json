@@ -388,7 +388,9 @@
     "todo_many": "{{n}} libros de su biblioteca aún no están ordenados.",
     "todo_other": "{{n}} libros de su biblioteca aún no están ordenados.",
     "todoNone": "Todos los libros de su biblioteca están ordenados.",
-    "duplicatesNote": "Librarian buscará los libros que estén dos veces en su biblioteca comparando título, autor y serie en conjunto, después el ISBN y los propios archivos, nunca solo el título. Los mostrará aquí y propondrá cuál conservar."
+    "duplicatesNote": "Librarian buscará los libros que estén dos veces en su biblioteca comparando título, autor y serie en conjunto, después el ISBN y los propios archivos, nunca solo el título. Los mostrará aquí y propondrá cuál conservar.",
+    "coverReserve": "Guardar en reserva",
+    "timing": "Fuentes consultadas en {{duration}}:"
   },
   "folder": {
     "title": "Mi biblioteca",
@@ -584,7 +586,10 @@
     "read": "Leído",
     "reading": "Leyendo",
     "markRead": "Marcar como leído",
-    "markUnread": "Marcar como no leído"
+    "markUnread": "Marcar como no leído",
+    "spareCovers": "Portadas en reserva",
+    "useSpare": "Usar esta portada",
+    "spareHint": "La portada sustituida pasa a la reserva."
   },
   "crash": {
     "title": "Esta página ha tenido un problema",

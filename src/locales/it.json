@@ -388,7 +388,9 @@
     "todo_many": "{{n}} libri della tua biblioteca non sono ancora stati riordinati.",
     "todo_other": "{{n}} libri della tua biblioteca non sono ancora stati riordinati.",
     "todoNone": "Tutti i libri della tua biblioteca sono stati riordinati.",
-    "duplicatesNote": "Librarian cercherà i libri presenti due volte nella tua biblioteca confrontando titolo, autore e serie insieme, poi l’ISBN e i file stessi, mai il solo titolo. Li mostrerà qui e proporrà quale tenere."
+    "duplicatesNote": "Librarian cercherà i libri presenti due volte nella tua biblioteca confrontando titolo, autore e serie insieme, poi l’ISBN e i file stessi, mai il solo titolo. Li mostrerà qui e proporrà quale tenere.",
+    "coverReserve": "Tieni di riserva",
+    "timing": "Fonti interrogate in {{duration}}:"
   },
   "folder": {
     "title": "La mia biblioteca",
@@ -584,7 +586,10 @@
     "read": "Letto",
     "reading": "In lettura",
     "markRead": "Segna come letto",
-    "markUnread": "Segna come non letto"
+    "markUnread": "Segna come non letto",
+    "spareCovers": "Copertine di riserva",
+    "useSpare": "Usa questa copertina",
+    "spareHint": "La copertina sostituita passa tra quelle di riserva."
   },
   "crash": {
     "title": "Questa pagina ha avuto un problema",

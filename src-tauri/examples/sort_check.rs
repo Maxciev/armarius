@@ -140,7 +140,7 @@ fn main() {
     .into_iter()
     .map(|(a, b)| (a.to_string(), b.to_string()))
     .collect();
-    let config = SortConfig { tags, series_aliases: aliases, own_rules: false };
+    let config = SortConfig { tags, series_aliases: aliases, own_rules: false, today: None };
     let only: Vec<&String> = args.iter().skip(2).collect();
     let mut batches: Vec<_> = std::fs::read_dir(root).expect("batches folder").filter_map(|e| e.ok()).map(|e| e.path()).filter(|p| p.join("cand").is_dir()).collect();
     batches.sort();

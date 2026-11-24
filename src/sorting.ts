@@ -103,6 +103,8 @@ export interface BookChoice {
   refused: string[];
   cover: string | null;
   title: string | null;
+  /** Other covers (their keys) to keep next to the book, in reserve. */
+  reserve?: string[];
   appliedAt?: number | null;
 }
 
@@ -123,6 +125,8 @@ export interface ReviewBatch {
   libraryIds?: boolean;
   /** What went wrong while the sources were asked: results are missing. */
   warnings?: Message[];
+  /** How long asking the sources took, book by book (seconds, in all and source by source). */
+  timings?: Record<string, { seconds: number; sources: [string, number][] }>;
 }
 
 export interface BatchSummary {
@@ -136,7 +140,7 @@ export interface BatchSummary {
   flagged: number;
 }
 
-export const EMPTY_CHOICE: BookChoice = { status: "pending", refused: [], cover: null, title: null };
+export const EMPTY_CHOICE: BookChoice = { status: "pending", refused: [], cover: null, title: null, reserve: [] };
 
 export function choiceOf(batch: ReviewBatch, id: number): BookChoice {
   return { ...EMPTY_CHOICE, ...(batch.choices[String(id)] ?? {}) };

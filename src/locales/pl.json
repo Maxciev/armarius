@@ -406,7 +406,9 @@
     "todo_many": "{{n}} książek z Twojej biblioteki nie zostało jeszcze uporządkowanych.",
     "todo_other": "{{n}} książki z Twojej biblioteki nie zostało jeszcze uporządkowane.",
     "todoNone": "Wszystkie książki z Twojej biblioteki zostały uporządkowane.",
-    "duplicatesNote": "Librarian będzie szukać książek, które są w Twojej bibliotece dwa razy, porównując łącznie tytuł, autora i serię, następnie ISBN i same pliki, nigdy sam tytuł. Pokaże je tutaj i zaproponuje, którą zachować."
+    "duplicatesNote": "Librarian będzie szukać książek, które są w Twojej bibliotece dwa razy, porównując łącznie tytuł, autora i serię, następnie ISBN i same pliki, nigdy sam tytuł. Pokaże je tutaj i zaproponuje, którą zachować.",
+    "coverReserve": "Zachowaj w rezerwie",
+    "timing": "Źródła sprawdzone w {{duration}}:"
   },
   "folder": {
     "title": "Moja biblioteka",
@@ -623,7 +625,10 @@
     "read": "Przeczytana",
     "reading": "W trakcie czytania",
     "markRead": "Oznacz jako przeczytaną",
-    "markUnread": "Oznacz jako nieprzeczytaną"
+    "markUnread": "Oznacz jako nieprzeczytaną",
+    "spareCovers": "Okładki w rezerwie",
+    "useSpare": "Użyj tej okładki",
+    "spareHint": "Zastąpiona okładka trafia do rezerwy."
   },
   "crash": {
     "title": "Na tej stronie wystąpił problem",

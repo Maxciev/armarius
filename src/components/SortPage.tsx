@@ -398,6 +398,7 @@ function BatchView({ lib, batch, onChange, onBack, onLibraryChanged, onOpenSetti
             onWrite={canWrite ? apply : undefined}
             writing={!!applying}
             saved={savedBook === decision.id}
+            timing={batch.timings?.[String(decision.id)]}
           />
         ) : null}
       </div>

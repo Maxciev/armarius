@@ -64,6 +64,8 @@ pub struct SortConfig {
     /// publication of a book known under another title is the work's). Off for batches the
     /// scripts prepared, so that their decisions stay the scripts' own.
     pub own_rules: bool,
+    /// Today (`YYYY-MM-DD`), for rules about recent books; None where time must not matter.
+    pub today: Option<String>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]

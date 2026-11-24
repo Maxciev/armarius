@@ -370,7 +370,9 @@
     "todo_one": "{{n}} Buch Ihrer Bibliothek ist noch nicht geordnet.",
     "todo_other": "{{n}} Bücher Ihrer Bibliothek sind noch nicht geordnet.",
     "todoNone": "Alle Bücher Ihrer Bibliothek sind geordnet.",
-    "duplicatesNote": "Librarian wird nach Büchern suchen, die doppelt in Ihrer Bibliothek vorhanden sind, und dabei Titel, Autor und Reihe zusammen vergleichen, dann die ISBN und die Dateien selbst, niemals nur den Titel. Die gefundenen Bücher werden hier angezeigt, mit einem Vorschlag, welches Exemplar Sie behalten."
+    "duplicatesNote": "Librarian wird nach Büchern suchen, die doppelt in Ihrer Bibliothek vorhanden sind, und dabei Titel, Autor und Reihe zusammen vergleichen, dann die ISBN und die Dateien selbst, niemals nur den Titel. Die gefundenen Bücher werden hier angezeigt, mit einem Vorschlag, welches Exemplar Sie behalten.",
+    "coverReserve": "Als Reserve behalten",
+    "timing": "Quellen abgefragt in {{duration}}:"
   },
   "folder": {
     "title": "Meine Bibliothek",
@@ -545,7 +547,10 @@
     "read": "Gelesen",
     "reading": "Wird gelesen",
     "markRead": "Als gelesen markieren",
-    "markUnread": "Als ungelesen markieren"
+    "markUnread": "Als ungelesen markieren",
+    "spareCovers": "Cover in Reserve",
+    "useSpare": "Dieses Cover verwenden",
+    "spareHint": "Das ersetzte Cover kommt in die Reserve."
   },
   "crash": {
     "title": "Auf dieser Seite ist ein Problem aufgetreten",

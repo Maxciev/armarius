@@ -26,6 +26,9 @@ pub struct BookChoice {
     pub cover: Option<String>,
     /// Title picked when the book was published under several titles.
     pub title: Option<String>,
+    /// Other covers (their keys) to keep next to the book, in reserve.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub reserve: Vec<String>,
     /// When the choices were written into the library (seconds since 1970).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub applied_at: Option<i64>,
@@ -49,6 +52,16 @@ pub struct ReviewBatch {
     /// answer): shown above the batch, because results are missing.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub warnings: Vec<super::Message>,
+    /// How long asking the sources took, book by book.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub timings: BTreeMap<i64, Timing>,
+}
+
+/// How long the sources took for one book: in all, and source by source, in seconds.
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
+pub struct Timing {
+    pub seconds: f64,
+    pub sources: Vec<(String, f64)>,
 }
 
 #[derive(Serialize, Clone, Debug)]
@@ -155,7 +168,7 @@ pub fn open_scripts_batch(data: &Path, folder: &Path, now: i64) -> AppResult<Rev
     };
     let mut choices: BTreeMap<i64, BookChoice> = read_json(&choices_file(data, &id)).unwrap_or_default();
     choices.retain(|book, _| batch.books.iter().any(|b| b.id == *book));
-    let review = ReviewBatch { id: id.clone(), name, source, opened_at: now, batch, choices, library_ids: false, warnings: Vec::new() };
+    let review = ReviewBatch { id: id.clone(), name, source, opened_at: now, batch, choices, library_ids: false, warnings: Vec::new(), timings: BTreeMap::new() };
     write_json(&batch_file(data, &id), &ReviewBatch { choices: BTreeMap::new(), ..review.clone() })?;
     Ok(review)
 }
@@ -202,13 +215,18 @@ pub(crate) fn source_warnings(found: &serde_json::Value) -> Vec<super::Message> 
 pub fn create_collected(data: &Path, id: &str, name: &str, now: i64) -> AppResult<ReviewBatch> {
     let mut evidence: Vec<Evidence> = Vec::new();
     let mut warnings: Vec<super::Message> = Vec::new();
+    let mut timings: BTreeMap<i64, Timing> = BTreeMap::new();
     for entry in fs::read_dir(cand_dir(data, id))? {
         let path = entry?.path();
         if path.extension().is_some_and(|e| e == "json") {
             let bytes = fs::read(&path)?;
             let e: Evidence = serde_json::from_slice(&bytes).map_err(|e| AppError::new("badBatchFile", format!("{}: {e}", path.display())))?;
+            let book = e.id;
             evidence.push(e);
             if let Ok(raw) = serde_json::from_slice::<serde_json::Value>(&bytes) {
+                if let Ok(timing) = serde_json::from_value::<Timing>(raw["timing"].clone()) {
+                    timings.insert(book, timing);
+                }
                 for warning in source_warnings(&raw) {
                     if !warnings.contains(&warning) {
                         warnings.push(warning);
@@ -221,9 +239,10 @@ pub fn create_collected(data: &Path, id: &str, name: &str, now: i64) -> AppResul
         return Err(AppError::new("nothingCollected", name));
     }
     evidence.sort_by_key(|e| e.id);
-    let config = SortConfig { tags: Some(TagsConfig { replace: false, protected: Vec::new() }), own_rules: true, ..Default::default() };
+    let today = crate::folder::card::iso(now)[..10].to_string();
+    let config = SortConfig { tags: Some(TagsConfig { replace: false, protected: Vec::new() }), own_rules: true, today: Some(today), ..Default::default() };
     let batch = arbitrate_batch(&evidence, &Default::default(), &config);
-    let review = ReviewBatch { id: id.to_string(), name: name.to_string(), source: String::new(), opened_at: now, batch, choices: BTreeMap::new(), library_ids: true, warnings };
+    let review = ReviewBatch { id: id.to_string(), name: name.to_string(), source: String::new(), opened_at: now, batch, choices: BTreeMap::new(), library_ids: true, warnings, timings };
     write_json(&batch_file(data, id), &review)?;
     Ok(review)
 }

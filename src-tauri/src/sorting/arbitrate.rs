@@ -249,8 +249,11 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
             }
             prop.authors = merged;
         }
-        // a book alone in its "series" (a novel and its translations, say) has no series
-        let alone = config.own_rules && isf.series_count == Some(1);
+        // a book alone in its "series" (a novel and its translations, say) has no series, unless
+        // it has just come out, or is about to: it is then the first of a series that is beginning
+        let year = |date: &Option<String>| date.as_deref().and_then(|d| d.get(..4)).and_then(|y| y.parse::<i32>().ok());
+        let beginning = matches!((year(&isf.date), year(&config.today)), (Some(published), Some(now)) if published >= now - 2);
+        let alone = config.own_rules && isf.series_count == Some(1) && !beginning;
         if alone && let Some(series) = isf.series.as_deref().filter(|s| !s.is_empty()) {
             notes.push(m("singleBookSeries").with("series", series));
         }
@@ -363,6 +366,8 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
                 let pos = feat.position.unwrap();
                 prop.series = Some(feat.name.clone());
                 prop.series_index = Some(pos);
+                // (a series kept after all: the note saying none was kept would contradict it)
+                notes.retain(|n| n.code != "singleBookSeries");
                 sources.insert("series".into(), src("hardcover"));
                 sources.insert("seriesIndex".into(), src("hardcover"));
                 flags.push(m("hcSeriesOnly").with("series", feat.name.as_str()).with("position", fmt_g(pos)));
@@ -856,6 +861,13 @@ mod tests {
         assert!(alone.notes.contains(&m("singleBookSeries").with("series", "Nineteen Eighty-Four")));
         // the first publication is the work's, even though only the other title was collected
         assert_eq!(alone.proposed.pubdate.as_deref().map(|d| &d[..7]), Some("1949-06"));
+        // the first book of a series that is only beginning keeps its series
+        let now = SortConfig { own_rules: true, today: Some("1951-03-01".into()), ..Default::default() };
+        let beginning = arbitrate(&evidence(1), &Override::default(), &now);
+        assert_eq!((beginning.proposed.series.as_deref(), beginning.proposed.series_index), (Some("Nineteen Eighty-Four"), Some(1.0)));
+        assert!(beginning.notes.iter().all(|n| n.code != "singleBookSeries"));
+        let later = SortConfig { own_rules: true, today: Some("2026-11-24".into()), ..Default::default() };
+        assert_eq!(arbitrate(&evidence(1), &Override::default(), &later).proposed.series, None);
         // a real series keeps its name and number
         let several = arbitrate(&evidence(3), &Override::default(), &own);
         assert_eq!((several.proposed.series.as_deref(), several.proposed.series_index), (Some("Nineteen Eighty-Four"), Some(1.0)));

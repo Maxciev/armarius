@@ -27,9 +27,11 @@ interface Props {
   writing: boolean;
   /** This book's choices were just saved. */
   saved: boolean;
+  /** How long the sources took for this book. */
+  timing?: { seconds: number; sources: [string, number][] };
 }
 
-export function SortBook({ decision: d, choice, position, total, currentThumb, onSave, onRevert, toWrite, onWrite, writing, saved }: Props) {
+export function SortBook({ decision: d, choice, position, total, currentThumb, onSave, onRevert, toWrite, onWrite, writing, saved, timing }: Props) {
   const { t, i18n } = useTranslation();
   const [draft, setDraft] = useState<BookChoice>(choice);
   const [showSummary, setShowSummary] = useState(false);
@@ -43,6 +45,10 @@ export function SortBook({ decision: d, choice, position, total, currentThumb, o
 
   const toggle = (key: string) =>
     setDraft((c) => ({ ...c, refused: c.refused.includes(key) ? c.refused.filter((k) => k !== key) : [...c.refused, key] }));
+  // covers liked too: kept next to the book, to be put in use later from the book's page
+  const reserve = draft.reserve ?? [];
+  const toggleReserve = (key: string) => setDraft((c) => ({ ...c, reserve: (c.reserve ?? []).includes(key) ? (c.reserve ?? []).filter((k) => k !== key) : [...(c.reserve ?? []), key] }));
+  const seconds = (n: number) => new Intl.NumberFormat(i18n.language, { style: "unit", unit: "second", unitDisplay: "narrow", maximumFractionDigits: 0 }).format(n);
 
   const subtitle = [
     p.authors.join(", "),
@@ -186,15 +192,21 @@ export function SortBook({ decision: d, choice, position, total, currentThumb, o
             </span>
           </button>
           {d.covers.map((c) => (
-            <button key={c.key} type="button" role="radio" aria-checked={cover === c.key} className="cover-choice" onClick={() => setDraft((x) => ({ ...x, cover: c.key }))}>
-              <img src={c.thumb} alt="" loading="lazy" referrerPolicy="no-referrer" />
-              <span className="small">
-                <strong>{dims(c.w, c.h)}</strong>
-                <br />
-                <span className="muted">{coverLabel(t, c)}</span>
-              </span>
-              {c.key === d.coverRecommended ? <span className="badge-ok">{t("sort.coverRecommended")}</span> : null}
-            </button>
+            <div key={c.key} className="cover-cell">
+              <button type="button" role="radio" aria-checked={cover === c.key} className="cover-choice" onClick={() => setDraft((x) => ({ ...x, cover: c.key }))}>
+                <img src={c.thumb} alt="" loading="lazy" referrerPolicy="no-referrer" />
+                <span className="small">
+                  <strong>{dims(c.w, c.h)}</strong>
+                  <br />
+                  <span className="muted">{coverLabel(t, c)}</span>
+                </span>
+                {c.key === d.coverRecommended ? <span className="badge-ok">{t("sort.coverRecommended")}</span> : null}
+              </button>
+              <label className="cover-reserve small">
+                <input type="checkbox" checked={cover !== c.key && reserve.includes(c.key)} disabled={cover === c.key} onChange={() => toggleReserve(c.key)} />
+                {t("sort.coverReserve")}
+              </label>
+            </div>
           ))}
         </div>
         {d.covers.length === 0 ? <p className="muted small">{t("sort.coverNone")}</p> : null}
@@ -212,6 +224,11 @@ export function SortBook({ decision: d, choice, position, total, currentThumb, o
         ) : null}
       </section>
 
+      {timing ? (
+        <p className="muted small sort-timing">
+          {t("sort.timing", { duration: seconds(timing.seconds) })} {timing.sources.map(([name, n]) => `${name} ${seconds(n)}`).join(" · ")}
+        </p>
+      ) : null}
       {d.notes.length ? (
         <section className="panel" aria-labelledby="t-notes">
           <h3 id="t-notes">{t("sort.notes")}</h3>

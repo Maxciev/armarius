@@ -370,7 +370,9 @@
     "todo_one": "Kitaplığınızdaki {{n}} kitap henüz düzenlenmedi.",
     "todo_other": "Kitaplığınızdaki {{n}} kitap henüz düzenlenmedi.",
     "todoNone": "Kitaplığınızdaki tüm kitaplar düzenlendi.",
-    "duplicatesNote": "Librarian, kitaplığınızda iki kez bulunan kitapları arayacak. Bunun için başlık, yazar ve seriyi birlikte, ardından ISBN numarasını ve dosyaların kendisini karşılaştıracak; asla yalnızca başlığa bakmayacak. Bulduklarını burada gösterecek ve hangisinin tutulacağını önerecek."
+    "duplicatesNote": "Librarian, kitaplığınızda iki kez bulunan kitapları arayacak. Bunun için başlık, yazar ve seriyi birlikte, ardından ISBN numarasını ve dosyaların kendisini karşılaştıracak; asla yalnızca başlığa bakmayacak. Bulduklarını burada gösterecek ve hangisinin tutulacağını önerecek.",
+    "coverReserve": "Yedekte tut",
+    "timing": "Kaynaklar {{duration}} içinde sorgulandı:"
   },
   "folder": {
     "title": "Kitaplığım",
@@ -545,7 +547,10 @@
     "read": "Okundu",
     "reading": "Okunuyor",
     "markRead": "Okundu olarak işaretle",
-    "markUnread": "Okunmadı olarak işaretle"
+    "markUnread": "Okunmadı olarak işaretle",
+    "spareCovers": "Yedek kapaklar",
+    "useSpare": "Bu kapağı kullan",
+    "spareHint": "Değiştirilen kapak yedeğe alınır."
   },
   "crash": {
     "title": "Bu sayfada bir sorun oluştu",

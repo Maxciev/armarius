@@ -393,6 +393,27 @@ async fn book_cover_from_web(app: AppHandle, id: i64, cover: sorting::Cover) -> 
     tauri::async_runtime::spawn_blocking(move || folder::edit::set_cover_from(&library_folder(&data)?, &data, id, &cover, now_secs(), &folder::apply::download_cover)).await.map_err(join_error)?
 }
 
+/// The covers kept in reserve for a book.
+#[tauri::command]
+async fn book_spare_covers(app: AppHandle, id: i64) -> AppResult<Vec<folder::edit::Spare>> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || folder::edit::spares(&library_folder(&data)?, &data, id)).await.map_err(join_error)?
+}
+
+/// Keeps a cover found online in reserve for a book.
+#[tauri::command]
+async fn book_cover_reserve(app: AppHandle, id: i64, cover: sorting::Cover) -> AppResult<()> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || folder::edit::reserve_cover(&library_folder(&data)?, &data, id, &cover, &folder::apply::download_cover)).await.map_err(join_error)?
+}
+
+/// Makes a cover of the reserve the book's cover; the one it replaces goes into the reserve.
+#[tauri::command]
+async fn book_use_spare(app: AppHandle, id: i64, name: String) -> AppResult<calibre::Book> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || folder::edit::use_spare(&library_folder(&data)?, &data, id, &name, now_secs())).await.map_err(join_error)?
+}
+
 /// Marks a book as read, or as not read.
 #[tauri::command]
 async fn book_set_read(app: AppHandle, id: i64, read: bool) -> AppResult<calibre::Book> {
@@ -861,6 +882,9 @@ pub fn run() {
             book_enhance_cover,
             cancel_book_enhance,
             book_cover_from_web,
+            book_spare_covers,
+            book_cover_reserve,
+            book_use_spare,
             devices,
             device_profiles,
             device_set_profile,

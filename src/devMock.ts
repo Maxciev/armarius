@@ -299,6 +299,10 @@ export function installDevMock() {
         case "set_google_books_key":
           settings.hasGoogleBooksKey = !!args?.key;
           return { ...settings };
+        case "book_spare_covers":
+          return [];
+        case "book_cover_reserve":
+          return null;
         case "check_google_books_key":
         case "check_hardcover_token":
           await new Promise((done) => setTimeout(done, 600));

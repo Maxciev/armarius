@@ -352,7 +352,9 @@
     "choiceSaved": "您对这本书的选择已保存。尚未向您的书库写入任何内容。",
     "todo_other": "您的书库中有 {{n}} 本书尚未整理。",
     "todoNone": "您书库中的书都已整理。",
-    "duplicatesNote": "Librarian 会查找在您的书库中出现两次的书：先综合比较书名、作者和系列，再比较 ISBN 和文件本身，绝不只凭书名判断。它会把这些书显示在这里，并建议保留哪一本。"
+    "duplicatesNote": "Librarian 会查找在您的书库中出现两次的书：先综合比较书名、作者和系列，再比较 ISBN 和文件本身，绝不只凭书名判断。它会把这些书显示在这里，并建议保留哪一本。",
+    "coverReserve": "留作备用",
+    "timing": "查询来源用时 {{duration}}："
   },
   "folder": {
     "title": "我的书库",
@@ -506,7 +508,10 @@
     "read": "已读",
     "reading": "正在阅读",
     "markRead": "标记为已读",
-    "markUnread": "标记为未读"
+    "markUnread": "标记为未读",
+    "spareCovers": "备用封面",
+    "useSpare": "使用这个封面",
+    "spareHint": "被替换的封面会放入备用。"
   },
   "crash": {
     "title": "此页面出现了问题",

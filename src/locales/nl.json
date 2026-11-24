@@ -370,7 +370,9 @@
     "todo_one": "{{n}} boek uit je bibliotheek is nog niet geordend.",
     "todo_other": "{{n}} boeken uit je bibliotheek zijn nog niet geordend.",
     "todoNone": "Alle boeken uit je bibliotheek zijn geordend.",
-    "duplicatesNote": "Librarian gaat zoeken naar boeken die twee keer in je bibliotheek staan door titel, auteur en reeks samen te vergelijken, daarna het ISBN en de bestanden zelf, nooit alleen de titel. Ze worden hier getoond, met een voorstel welk exemplaar je kunt bewaren."
+    "duplicatesNote": "Librarian gaat zoeken naar boeken die twee keer in je bibliotheek staan door titel, auteur en reeks samen te vergelijken, daarna het ISBN en de bestanden zelf, nooit alleen de titel. Ze worden hier getoond, met een voorstel welk exemplaar je kunt bewaren.",
+    "coverReserve": "Als reserve bewaren",
+    "timing": "Bronnen geraadpleegd in {{duration}}:"
   },
   "folder": {
     "title": "Mijn bibliotheek",
@@ -545,7 +547,10 @@
     "read": "Gelezen",
     "reading": "Aan het lezen",
     "markRead": "Als gelezen markeren",
-    "markUnread": "Als ongelezen markeren"
+    "markUnread": "Als ongelezen markeren",
+    "spareCovers": "Reserveomslagen",
+    "useSpare": "Deze omslag gebruiken",
+    "spareHint": "De vervangen omslag gaat naar de reserve."
   },
   "crash": {
     "title": "Er ging iets mis op deze pagina",

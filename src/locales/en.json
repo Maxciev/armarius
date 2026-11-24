@@ -370,7 +370,9 @@
     "todo_one": "{{n}} book of your library has not been organized yet.",
     "todo_other": "{{n}} books of your library have not been organized yet.",
     "todoNone": "Every book of your library has been organized.",
-    "duplicatesNote": "Librarian will look for books that are in your library twice by comparing title, author and series together, then the ISBN and the files themselves, never the title alone. It will show them here and propose which one to keep."
+    "duplicatesNote": "Librarian will look for books that are in your library twice by comparing title, author and series together, then the ISBN and the files themselves, never the title alone. It will show them here and propose which one to keep.",
+    "coverReserve": "Keep in reserve",
+    "timing": "Sources asked in {{duration}}:"
   },
   "folder": {
     "title": "My library",
@@ -545,7 +547,10 @@
     "read": "Read",
     "reading": "Being read",
     "markRead": "Mark as read",
-    "markUnread": "Mark as not read"
+    "markUnread": "Mark as not read",
+    "spareCovers": "Covers in reserve",
+    "useSpare": "Use this cover",
+    "spareHint": "The cover it replaces goes into the reserve."
   },
   "crash": {
     "title": "This page ran into a problem",

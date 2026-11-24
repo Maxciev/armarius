@@ -9,7 +9,9 @@ use crate::sorting::collect::{collect_book, Authors, Net};
 use crate::sorting::review::{self, ReviewBatch};
 use serde_json::{json, Value};
 use std::fs;
+use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::time::Instant;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
@@ -48,6 +50,19 @@ pub fn describe(library: &Path, id: i64, folder: &str, card: &Card) -> (Value, O
 /// Asks the sources about the given books (index ids) and makes a batch of their answers.
 /// `keys` are the user's own Hardcover and Google Books keys, when they have some.
 /// Stopped before the end, the batch holds the books already done; with none done, nothing is kept.
+/// The log of how long organizing each book took, kept from one version to the next so that
+/// they can be compared: one line per book in `organize-times.csv`, in the data folder.
+fn log_time(data: &Path, title: &str, seconds: f64, sources: &[(String, f64)], now: i64) {
+    let path = data.join("organize-times.csv");
+    let fresh = !path.is_file();
+    let Ok(mut file) = fs::OpenOptions::new().create(true).append(true).open(&path) else { return };
+    if fresh {
+        let _ = writeln!(file, "date;version;book;seconds;sources");
+    }
+    let detail: Vec<String> = sources.iter().map(|(name, s)| format!("{name}={s}")).collect();
+    let _ = writeln!(file, "{};{};{};{seconds};{}", super::card::iso(now), env!("CARGO_PKG_VERSION"), title.replace([';', '\n', '\r'], ","), detail.join("|"));
+}
+
 #[allow(clippy::too_many_arguments)]
 pub fn run<F>(library: &Path, data: &Path, name: &str, books: &[i64], keys: (Option<String>, Option<String>), now: i64, cancel: Arc<AtomicBool>, progress: F) -> AppResult<ReviewBatch>
 where
@@ -76,8 +91,27 @@ where
                     progress(done.load(Ordering::Relaxed), books.len(), &card.title);
                     let (current, file) = describe(library, *book, &location.folder, &card);
                     // the progress line names the source being asked: "1984 · Apple Books"
-                    let asking = |source: &str| progress(done.load(Ordering::Relaxed), books.len(), &format!("{} · {source}", card.title));
-                    let found = collect_book(&net, &authors, &current, file.as_deref(), &asking);
+                    let started = Instant::now();
+                    let asked: Mutex<Vec<(String, f64)>> = Mutex::new(Vec::new());
+                    let asking = |source: &str| {
+                        asked.lock().expect("asked").push((source.to_string(), started.elapsed().as_secs_f64()));
+                        progress(done.load(Ordering::Relaxed), books.len(), &format!("{} · {source}", card.title));
+                    };
+                    let mut found = collect_book(&net, &authors, &current, file.as_deref(), &asking);
+                    // how long each source took (what comes before the first one named is its own
+                    // preparation: the author's bibliography)
+                    let total = started.elapsed().as_secs_f64();
+                    let marks = asked.into_inner().expect("asked");
+                    let tenth = |seconds: f64| (seconds * 10.0).round() / 10.0;
+                    let sources: Vec<(String, f64)> = marks
+                        .iter()
+                        .enumerate()
+                        .map(|(n, (name, at))| (name.clone(), tenth(marks.get(n + 1).map_or(total, |next| next.1) - if n == 0 { 0.0 } else { *at })))
+                        .collect();
+                    if let Some(answers) = found.as_object_mut() {
+                        answers.insert("timing".into(), json!({ "seconds": tenth(total), "sources": sources }));
+                    }
+                    log_time(data, &card.title, tenth(total), &sources, now);
                     // a book the search was stopped in the middle of is not kept: its answers are incomplete
                     if !cancel.load(Ordering::Relaxed) {
                         fs::write(cand.join(format!("{book}.json")), serde_json::to_vec(&found).map_err(|e| AppError::new("internal", e))?)?;

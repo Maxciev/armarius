@@ -226,6 +226,35 @@ pub fn tidy(library: &Path, folder: &str, card: &mut Card) -> AppResult<String> 
 
 // ---------------------------------------------------------------- One book
 
+/// The covers kept in reserve for a book: files named `cover-reserve…` in its `extras` folder
+/// (and next to the book itself, where the reference scripts put theirs).
+pub fn spare_covers(dir: &Path) -> Vec<std::path::PathBuf> {
+    let mut found: Vec<std::path::PathBuf> = [dir.join(card::EXTRAS_DIR), dir.to_path_buf()]
+        .iter()
+        .flat_map(|folder| fs::read_dir(folder).into_iter().flatten().flatten().map(|e| e.path()))
+        .filter(|path| {
+            let name = path.file_name().map(|n| n.to_string_lossy().to_lowercase()).unwrap_or_default();
+            path.is_file() && name.starts_with("cover-reserve") && [".jpg", ".jpeg", ".png"].iter().any(|e| name.ends_with(e))
+        })
+        .collect();
+    found.sort();
+    found
+}
+
+/// Keeps a cover in reserve next to the book. The same picture is not kept twice.
+pub fn save_spare(dir: &Path, jpeg: &[u8]) -> AppResult<()> {
+    if spare_covers(dir).iter().any(|path| fs::read(path).is_ok_and(|bytes| bytes == jpeg)) || fs::read(dir.join(COVER_FILE)).is_ok_and(|bytes| bytes == jpeg) {
+        return Ok(());
+    }
+    let extras = dir.join(card::EXTRAS_DIR);
+    fs::create_dir_all(&extras)?;
+    let target = (1..).map(|n| extras.join(if n == 1 { "cover-reserve.jpg".to_string() } else { format!("cover-reserve-{n}.jpg") })).find(|path| !path.exists()).expect("a free name");
+    let tmp = tmp_path(&target);
+    fs::write(&tmp, jpeg)?;
+    fs::rename(&tmp, &target)?;
+    Ok(())
+}
+
 pub(crate) fn write_cover(dir: &Path, jpeg: &[u8]) -> AppResult<()> {
     let target = dir.join(COVER_FILE);
     let tmp = tmp_path(&target);
@@ -263,6 +292,12 @@ pub fn apply_decision(library: &Path, data: &Path, d: &Decision, choice: &BookCh
     };
     // validated by the user, whatever changes: the book no longer counts among those to organize
     card.organized = Some(card::iso(now));
+    // covers the user liked too: kept next to the book (one that cannot be fetched is left out)
+    for spare in choice.reserve.iter().filter(|k| Some(*k) != key.as_ref()).filter_map(|k| d.covers.iter().find(|c| &c.key == k)) {
+        if let Ok(jpeg) = fetch(spare) {
+            save_spare(&dir, &jpeg)?;
+        }
+    }
     if fields.is_empty() && cover.is_none() {
         card.write(&dir)?;
         let book = index::refresh(library, data, location.id, &location.folder)?;
@@ -487,6 +522,32 @@ mod tests {
         assert_eq!(Card::read(&dir).unwrap().published.as_deref(), Some("1988-02-01"));
         assert!(!dir.join(HISTORY_DIR).exists());
         assert_eq!(revert(&lib, &data, 7).unwrap_err().code, "nothingToUndo");
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn keeps_covers_in_reserve_and_swaps_them() {
+        let (tmp, lib, data) = library("spare");
+        let choice = BookChoice { status: "validated".into(), ..Default::default() };
+        let fetch = |_: &Cover| Ok(jpeg(40, 60, 200));
+        let (_, book) = apply_decision(&lib, &data, &decision(), &choice, false, 1_795_429_800, &fetch).unwrap();
+        let book = book.unwrap();
+        let dir = lib.join(&book.path);
+        // a second cover the user liked is kept next to the book, once
+        let liked = BookChoice { status: "validated".into(), reserve: vec![decision().covers[0].key.clone(), "current".into()], cover: Some("current".into()), ..Default::default() };
+        let spare = |_: &Cover| Ok(jpeg(60, 90, 90));
+        apply_decision(&lib, &data, &decision(), &liked, false, 1_795_429_850, &spare).unwrap();
+        apply_decision(&lib, &data, &decision(), &liked, false, 1_795_429_860, &spare).unwrap();
+        assert_eq!(spare_covers(&dir).iter().map(|p| p.strip_prefix(&dir).unwrap().to_string_lossy().replace('\\', "/")).collect::<Vec<_>>(), vec!["extras/cover-reserve.jpg"]);
+        assert_eq!(fs::read(dir.join("extras/cover-reserve.jpg")).unwrap(), jpeg(60, 90, 90));
+        // put in use, it becomes the cover and the cover it replaces goes into the reserve
+        let swapped = crate::folder::edit::use_spare(&lib, &data, book.id, "extras/cover-reserve.jpg", 1_795_429_870).unwrap();
+        assert!(swapped.has_cover);
+        assert_eq!(fs::read(dir.join(COVER_FILE)).unwrap(), jpeg(60, 90, 90));
+        assert_eq!(fs::read(dir.join("extras/cover-reserve.jpg")).unwrap(), jpeg(40, 60, 200));
+        assert_eq!(crate::folder::edit::use_spare(&lib, &data, swapped.id, "../cover.jpg", 1_795_429_880).unwrap_err().code, "notFound");
+        assert_eq!(crate::folder::edit::spares(&lib, &data, swapped.id).unwrap().iter().map(|s| (s.name.clone(), s.w, s.h)).collect::<Vec<_>>(), vec![("extras/cover-reserve.jpg".to_string(), 40, 60)]);
+        crate::folder::edit::use_spare(&lib, &data, swapped.id, "extras/cover-reserve.jpg", 1_795_429_890).unwrap();
         let _ = fs::remove_dir_all(&tmp);
     }
 

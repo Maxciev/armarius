@@ -352,7 +352,9 @@
     "choiceSaved": "您對這本書的選擇已儲存。尚未將任何內容寫入您的書庫。",
     "todo_other": "您的書庫中有 {{n}} 本書尚未整理。",
     "todoNone": "您書庫中的書都已整理。",
-    "duplicatesNote": "Librarian 會尋找在您的書庫中出現兩次的書：先綜合比對書名、作者和系列，再比對 ISBN 和檔案本身，絕不只憑書名判斷。它會把這些書顯示在這裡，並建議保留哪一本。"
+    "duplicatesNote": "Librarian 會尋找在您的書庫中出現兩次的書：先綜合比對書名、作者和系列，再比對 ISBN 和檔案本身，絕不只憑書名判斷。它會把這些書顯示在這裡，並建議保留哪一本。",
+    "coverReserve": "留作備用",
+    "timing": "查詢來源耗時 {{duration}}："
   },
   "folder": {
     "title": "我的書庫",
@@ -506,7 +508,10 @@
     "read": "已讀",
     "reading": "正在閱讀",
     "markRead": "標記為已讀",
-    "markUnread": "標記為未讀"
+    "markUnread": "標記為未讀",
+    "spareCovers": "備用封面",
+    "useSpare": "使用這個封面",
+    "spareHint": "被取代的封面會放入備用。"
   },
   "crash": {
     "title": "此頁面發生了問題",

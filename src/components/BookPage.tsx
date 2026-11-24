@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { invoke } from "@tauri-apps/api/core";
+import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
@@ -164,6 +164,18 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onOpenSet
     load();
   }, [load]);
 
+  // the covers kept in reserve for this book
+  const [spares, setSpares] = useState<{ name: string; thumb: string; w: number; h: number; version: number }[]>([]);
+  const loadSpares = useCallback(() => {
+    invoke<{ name: string; thumb: string; w: number; h: number; version: number }[]>("book_spare_covers", { id })
+      .then(setSpares)
+      .catch(() => setSpares([]));
+  }, [id]);
+  useEffect(() => {
+    setSpares([]);
+    loadSpares();
+  }, [loadSpares]);
+
   // a search still running when the page is left is stopped
   useEffect(
     () => () => {
@@ -289,6 +301,27 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onOpenSet
     if (await change(() => invoke("book_cover_from_web", { id, cover }), t("book.saved"))) setCovers(null);
   };
 
+  /** Keeps the cover chosen in the search next to the book, without changing the book's cover. */
+  const reserveCover = async () => {
+    const cover = covers?.found?.covers.find((c) => c.key === covers.chosen);
+    if (!cover) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await invoke("book_cover_reserve", { id, cover });
+      loadSpares();
+    } catch (e) {
+      setError(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  /** A cover of the reserve becomes the book's cover; the one it replaces goes into the reserve. */
+  const useSpare = async (name: string) => {
+    if (await change(() => invoke("book_use_spare", { id, name }), t("book.saved"))) loadSpares();
+  };
+
   /** Enlarges the book's own cover four times and sharpens it, on this computer. */
   const sharpen = async () => {
     if (!sharp?.supported || !sharp.small) return;
@@ -392,6 +425,25 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onOpenSet
       <div className="book-page">
         <aside className="book-side">
           {shownCover ? <img className="book-big-cover" src={shownCover} alt="" /> : <div className="book-big-cover book-nocover" aria-hidden="true" />}
+          {spares.length && details.editable ? (
+            <div className="book-spare-box">
+              <h3 className="small">{t("book.spareCovers")}</h3>
+              <div className="book-spares">
+                {spares.map((spare) => (
+                  <div key={spare.name} className="book-spare">
+                    <img src={`${convertFileSrc(spare.thumb)}?v=${spare.version}`} alt="" />
+                    <span className="muted small">
+                      {nf.format(spare.w)} × {nf.format(spare.h)}
+                    </span>
+                    <button type="button" className="secondary small" onClick={() => useSpare(spare.name)} disabled={busy}>
+                      {t("book.useSpare")}
+                    </button>
+                  </div>
+                ))}
+              </div>
+              <p className="muted small">{t("book.spareHint")}</p>
+            </div>
+          ) : null}
           {details.editable ? (
             <div className="book-side-actions">
               <button type="button" className="secondary" onClick={searchCovers} disabled={busy || !!covers}>
@@ -488,6 +540,9 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onOpenSet
               </button>
               <button type="button" className="secondary" onClick={closeCovers} disabled={busy}>
                 {t("book.cancel")}
+              </button>
+              <button type="button" className="secondary" onClick={reserveCover} disabled={busy || !covers.chosen}>
+                {t("sort.coverReserve")}
               </button>
               <button type="button" className="primary" onClick={useCover} disabled={busy || !covers.chosen}>
                 {t("book.coverUse")}

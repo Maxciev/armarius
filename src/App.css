@@ -1988,3 +1988,45 @@ button.compare-tile {
 .welcome-language {
   max-width: 260px;
 }
+
+/* a cover found online, and the box that keeps it in reserve */
+.cover-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.cover-cell .cover-choice {
+  flex: 1;
+}
+.cover-reserve {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+}
+.sort-timing {
+  margin: 0;
+}
+/* the covers in reserve, on the book's page */
+.book-spares {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.book-spare {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 120px;
+}
+.book-spare img {
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border-radius: 5px;
+}
+/* a long list stays light: rows off screen are not drawn */
+.reader-list > li {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 56px;
+}
