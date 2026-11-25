@@ -281,14 +281,63 @@ pub struct Spare {
     pub version: i64,
 }
 
+/// The cover a book has in use: its size and, when Librarian enlarged it, the size it had.
+#[derive(Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct OwnCover {
+    pub w: u32,
+    pub h: u32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub enhanced_from: Option<CoverSize>,
+}
+
+/// The covers a book has of its own: the one in use, and those kept in reserve.
+#[derive(Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct OwnCovers {
+    pub cover: Option<OwnCover>,
+    pub spares: Vec<Spare>,
+}
+
+/// The book's own covers, as they are on disk now.
+pub fn own_covers(library: &Path, data: &Path, id: i64) -> AppResult<OwnCovers> {
+    let location = located(data, id)?;
+    let dir = library.join(&location.folder);
+    let cover = image::image_dimensions(dir.join(COVER_FILE)).ok().map(|(w, h)| {
+        let size = |m: &Message, key: &str| m.params.get(key).and_then(|v| v.as_u64()).and_then(|n| u32::try_from(n).ok());
+        let enhanced_from = Card::read(&dir)
+            .ok()
+            .and_then(|card| card.sources.get("cover").and_then(|said| said.iter().find(|m| m.code == "coverEnhanced").cloned()))
+            .and_then(|m| Some(CoverSize { w: size(&m, "w")?, h: size(&m, "h")?, bytes: None }));
+        OwnCover { w, h, enhanced_from }
+    });
+    Ok(OwnCovers { cover, spares: spares(library, data, id)? })
+}
+
+/// The file of a cover of the reserve: only ever one of the reserve, never a path from outside.
+fn spare_file(dir: &Path, name: &str) -> AppResult<std::path::PathBuf> {
+    spare_covers(dir).into_iter().find(|path| path.strip_prefix(dir).is_ok_and(|p| p.to_string_lossy().replace('\\', "/") == name)).ok_or_else(|| AppError::new("notFound", name))
+}
+
+/// A cover of the reserve at full size, as the bytes of the image file.
+pub fn spare_cover(library: &Path, data: &Path, id: i64, name: &str) -> AppResult<Vec<u8>> {
+    let location = located(data, id)?;
+    Ok(fs::read(spare_file(&library.join(&location.folder), name)?)?)
+}
+
 /// The covers kept in reserve for the book, with a small picture of each.
 pub fn spares(library: &Path, data: &Path, id: i64) -> AppResult<Vec<Spare>> {
     let location = located(data, id)?;
     let dir = library.join(&location.folder);
     let thumbs = crate::library::thumbs_dir(data);
     fs::create_dir_all(&thumbs)?;
+    let in_use = fs::read(dir.join(COVER_FILE)).ok();
     let mut out = Vec::new();
     for (n, path) in spare_covers(&dir).iter().enumerate() {
+        // (the cover in use, found in the reserve as well after an undo, is not shown twice)
+        if in_use.as_ref().is_some_and(|cover| fs::metadata(path).is_ok_and(|m| m.len() == cover.len() as u64) && fs::read(path).is_ok_and(|bytes| &bytes == cover)) {
+            continue;
+        }
         let Ok((w, h)) = image::image_dimensions(path) else { continue };
         let thumb = thumbs.join(format!("spare-{id}-{n}.jpg"));
         // (always made again: the file behind a name changes when covers are swapped)
@@ -313,8 +362,7 @@ pub fn reserve_cover(library: &Path, data: &Path, id: i64, cover: &Cover, fetch:
 pub fn use_spare(library: &Path, data: &Path, id: i64, name: &str, now: i64) -> AppResult<Book> {
     let location = located(data, id)?;
     let dir = library.join(&location.folder);
-    // only ever a file of the reserve, never a path given from outside
-    let spare = spare_covers(&dir).into_iter().find(|path| path.strip_prefix(&dir).is_ok_and(|p| p.to_string_lossy().replace('\\', "/") == name)).ok_or_else(|| AppError::new("notFound", name))?;
+    let spare = spare_file(&dir, name)?;
     // (a picture Librarian put there is already what a cover must be: taken as it is)
     let bytes = fs::read(&spare)?;
     let jpeg = if bytes.starts_with(&[0xFF, 0xD8]) { bytes } else { bookfile::to_jpeg(&bytes).ok_or_else(|| AppError::new("coverUnavailable", name))? };

@@ -600,5 +600,16 @@
     "checkFailed": "Librarian は新しいバージョンを確認できませんでした：{{detail}}",
     "notes": "変更点",
     "notYet": "Librarian が公開されると、アップデートはここに表示されます。"
+  },
+  "cover": {
+    "view": "大きく表示",
+    "compare": "並べて比較",
+    "previous": "前の表紙",
+    "next": "次の表紙",
+    "choose": "選ぶ",
+    "chosen": "選択中",
+    "zoomHint": "画像をクリックすると拡大し、もう一度クリックすると元に戻ります。",
+    "inReserve": "予備",
+    "enhanced": "鮮明にしました：元は {{size}} px"
   }
 }

@@ -443,11 +443,18 @@ async fn book_cover_from_web(app: AppHandle, id: i64, cover: sorting::Cover) -> 
     tauri::async_runtime::spawn_blocking(move || folder::edit::set_cover_from(&library_folder(&data)?, &data, id, &cover, now_secs(), &folder::apply::download_cover)).await.map_err(join_error)?
 }
 
-/// The covers kept in reserve for a book.
+/// The covers a book has of its own: the one in use, and those kept in reserve.
 #[tauri::command]
-async fn book_spare_covers(app: AppHandle, id: i64) -> AppResult<Vec<folder::edit::Spare>> {
+async fn book_own_covers(app: AppHandle, id: i64) -> AppResult<folder::edit::OwnCovers> {
     let data = data_dir(&app)?;
-    tauri::async_runtime::spawn_blocking(move || folder::edit::spares(&library_folder(&data)?, &data, id)).await.map_err(join_error)?
+    tauri::async_runtime::spawn_blocking(move || folder::edit::own_covers(&library_folder(&data)?, &data, id)).await.map_err(join_error)?
+}
+
+/// A cover of the reserve at full size, as the bytes of the image file.
+#[tauri::command]
+async fn book_spare_cover(app: AppHandle, id: i64, name: String) -> AppResult<tauri::ipc::Response> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || Ok(tauri::ipc::Response::new(folder::edit::spare_cover(&library_folder(&data)?, &data, id, &name)?))).await.map_err(join_error)?
 }
 
 /// Keeps a cover found online in reserve for a book.
@@ -954,7 +961,8 @@ pub fn run() {
             cancel_book_enhance,
             book_enhance_candidate,
             book_cover_from_web,
-            book_spare_covers,
+            book_own_covers,
+            book_spare_cover,
             book_cover_reserve,
             book_use_spare,
             devices,

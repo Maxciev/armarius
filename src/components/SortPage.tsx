@@ -399,6 +399,7 @@ function BatchView({ lib, batch, onChange, onBack, onLibraryChanged, onOpenSetti
             writing={!!applying}
             saved={savedBook === decision.id}
             timing={batch.timings?.[String(decision.id)]}
+            bookId={batch.libraryIds ? decision.id : undefined}
             sharpenId={batch.libraryIds && canWrite && status(decision.id) !== "applied" ? decision.id : undefined}
             onCoverChanged={onLibraryChanged}
           />

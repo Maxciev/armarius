@@ -14,6 +14,8 @@ interface Props {
   /** A cover found online that is chosen instead of the book's own: the tool then works on it. */
   candidate?: { key: string; w: number; h: number } | null;
   disabled?: boolean;
+  /** Changes when the book's cover was changed from outside: what can be done is asked again. */
+  stamp?: number;
   /** The cover was sharpened: what shows it is to be drawn again. */
   onDone: (done: Enhanced) => void;
 }
@@ -22,7 +24,7 @@ interface Props {
  * "Sharper cover", where covers are chosen: offered when the book's own cover is small. The
  * cover is enlarged four times on this computer; the earlier one is kept in the book's history.
  */
-export function CoverSharpen({ id, candidate, disabled, onDone }: Props) {
+export function CoverSharpen({ id, candidate, disabled, stamp, onDone }: Props) {
   const { t, i18n } = useTranslation();
   const [status, setStatus] = useState<EnhanceStatus | null>(null);
   const [run, setRun] = useState<EnhanceProgress | { phase: "start" } | null>(null);
@@ -42,6 +44,11 @@ export function CoverSharpen({ id, candidate, disabled, onDone }: Props) {
     setError(null);
     load();
   }, [load]);
+  useEffect(() => {
+    if (!stamp) return;
+    setDone(null);
+    load();
+  }, [stamp, load]);
   // a run still going when the screen is left is stopped
   useEffect(
     () => () => {

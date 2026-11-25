@@ -600,5 +600,16 @@
     "checkFailed": "Librarian 無法尋找新版本：{{detail}}",
     "notes": "更新內容",
     "notYet": "Librarian 發布後，更新會出現在這裡。"
+  },
+  "cover": {
+    "view": "放大檢視",
+    "compare": "並排比較",
+    "previous": "上一張封面",
+    "next": "下一張封面",
+    "choose": "選擇",
+    "chosen": "已選擇",
+    "zoomHint": "點擊圖片可放大，再點擊一次即可返回。",
+    "inReserve": "備用",
+    "enhanced": "已變清晰：原本是 {{size}} px"
   }
 }

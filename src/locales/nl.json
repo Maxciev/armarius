@@ -649,5 +649,16 @@
     "checkFailed": "Librarian kon niet naar een nieuwe versie zoeken: {{detail}}",
     "notes": "Wat er verandert",
     "notYet": "Updates verschijnen hier zodra Librarian is gepubliceerd."
+  },
+  "cover": {
+    "view": "Groter bekijken",
+    "compare": "Naast elkaar vergelijken",
+    "previous": "Vorige omslag",
+    "next": "Volgende omslag",
+    "choose": "Kiezen",
+    "chosen": "Gekozen",
+    "zoomHint": "Klik op de afbeelding om die te vergroten, klik nog een keer om terug te gaan.",
+    "inReserve": "In reserve",
+    "enhanced": "Scherper gemaakt: eerst {{size}} px"
   }
 }

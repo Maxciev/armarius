@@ -10,7 +10,7 @@
 //! Like every change to a cover, the earlier one first goes to the book's `history/` folder, so
 //! "Undo the last change" brings it back.
 
-use super::apply::write_cover;
+use super::apply::{save_spare, write_cover};
 use super::card::{self, backup, Card, COVER_FILE};
 use super::create::hash_file;
 use super::index;
@@ -444,7 +444,8 @@ impl Drop for Work {
 pub fn enhance(library: &Path, data: &Path, id: i64, now: i64, upscale: Upscale) -> AppResult<Enhanced> {
     let (location, dir) = book_dir(library, data, id)?;
     let path = dir.join(COVER_FILE);
-    let small = fs::read(&path).ok().and_then(|bytes| image::load_from_memory(&bytes).ok()).ok_or_else(|| AppError::new("badImage", path.display()))?.to_rgb8();
+    let earlier = fs::read(&path).map_err(|_| AppError::new("badImage", path.display()))?;
+    let small = image::load_from_memory(&earlier).map_err(|_| AppError::new("badImage", path.display()))?.to_rgb8();
     let before = CoverSize { w: small.width(), h: small.height(), bytes: fs::metadata(&path).ok().map(|m| m.len()) };
     if !is_small(&before) {
         return Err(AppError::new("enhanceNotNeeded", format!("{} × {}", before.w, before.h)));
@@ -466,6 +467,9 @@ pub fn enhance(library: &Path, data: &Path, id: i64, now: i64, upscale: Upscale)
     let mut card = Card::read(&dir)?;
     backup(&dir, now, true)?;
     write_cover(&dir, &jpeg)?;
+    // the cover as it was stays next to the book, in reserve: the two can be compared, and the
+    // earlier one put back in use (the history keeps it too, should this fail)
+    let _ = save_spare(&dir, &earlier);
     card.cover = Some(COVER_FILE.to_string());
     card.changed.insert("cover".into(), card::iso(now));
     // where the image came from stays true; that it was sharpened here is added to it
@@ -566,6 +570,12 @@ mod tests {
         let after = edit::details(&library, &data, id).unwrap();
         assert_eq!(after.history, 1);
         assert_eq!(after.sources["cover"].last().unwrap(), &Message::new("coverEnhanced").with("w", 80).with("h", 120));
+        // the cover as it was is kept in reserve, and the cover in use says what it was made from
+        let own = edit::own_covers(&library, &data, id).unwrap();
+        assert_eq!(own.cover.as_ref().map(|c| ((c.w, c.h), c.enhanced_from.as_ref().map(|s| (s.w, s.h)))), Some(((320, 480), Some((80, 120)))));
+        assert_eq!(own.spares.iter().map(|s| (s.name.as_str(), s.w, s.h)).collect::<Vec<_>>(), vec![("extras/cover-reserve.jpg", 80, 120)]);
+        assert_eq!(edit::spare_cover(&library, &data, id, "extras/cover-reserve.jpg").unwrap(), before);
+        assert_eq!(edit::spare_cover(&library, &data, id, "../cover.jpg").unwrap_err().code, "notFound");
         // the engine's files are gone, and nothing but the book's own files is in its folder
         assert!(fs::read_dir(data.join(ENGINES_DIR)).unwrap().next().is_none());
 
@@ -581,6 +591,10 @@ mod tests {
         assert_eq!(size_of(&edit::cover(&library, &data, id).unwrap()), (320, 480));
         edit::undo(&library, &data, id).unwrap();
         assert_eq!(edit::cover(&library, &data, id).unwrap(), before);
+        // (a cover of the reserve that is the cover in use is not shown twice)
+        let undone = edit::own_covers(&library, &data, id).unwrap();
+        assert_eq!(undone.cover.as_ref().map(|c| (c.w, c.h, c.enhanced_from.is_some())), Some((80, 120, false)));
+        assert_eq!(undone.spares.iter().map(|s| (s.w, s.h)).collect::<Vec<_>>(), vec![(320, 480)]);
         let restored = edit::details(&library, &data, id).unwrap();
         assert_eq!(restored.history, 0);
         assert!(restored.sources.get("cover").is_none_or(|s| s.iter().all(|m| m.code != "coverEnhanced")));

@@ -4,7 +4,8 @@ import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
-import type { Book, BookDetails, BookEdit, Enhanced, EnhanceProgress, EnhanceStatus, LibraryView } from "../types";
+import type { Book, BookDetails, BookEdit, Enhanced, EnhanceProgress, EnhanceStatus, LibraryView, OwnCovers } from "../types";
+import { CoverTile, CoverViewer, type ViewCover } from "./CoverViewer";
 import { cycleOf, errorMessage, fmtBytes, thumbUrl, type ShelfBy } from "../library";
 import { coverLabel, fmtPubdate, languageName, renderMessage, renderSource, safeSummary, seriesText, type CoverSearch } from "../sorting";
 
@@ -172,17 +173,21 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onOpenSet
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [load]);
 
-  // the covers kept in reserve for this book
-  const [spares, setSpares] = useState<{ name: string; thumb: string; w: number; h: number; version: number }[]>([]);
+  // the book's own covers: the one in use, with its size, and those kept in reserve
+  const [own, setOwn] = useState<OwnCovers | null>(null);
   const loadSpares = useCallback(() => {
-    invoke<{ name: string; thumb: string; w: number; h: number; version: number }[]>("book_spare_covers", { id })
-      .then(setSpares)
-      .catch(() => setSpares([]));
+    invoke<OwnCovers>("book_own_covers", { id })
+      .then(setOwn)
+      .catch(() => setOwn(null));
   }, [id]);
   useEffect(() => {
-    setSpares([]);
+    setOwn(null);
+    setViewing(null);
     loadSpares();
   }, [loadSpares]);
+  const spares = own?.spares ?? [];
+  // the cover looked at in large, when one is
+  const [viewing, setViewing] = useState<string | null>(null);
 
   // a search still running when the page is left is stopped
   useEffect(
@@ -225,6 +230,7 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onOpenSet
     try {
       await action();
       await load();
+      loadSpares();
       onChanged();
       setNote(done);
       return true;
@@ -348,6 +354,8 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onOpenSet
       // the engine is downloaded first when it is not here: the button said so, with its size
       const done = await invoke<Enhanced>("book_enhance_cover", { id, download: !sharp.installed });
       await load();
+      // the cover as it was is in reserve now
+      loadSpares();
       onChanged();
       closeCovers();
       const size = (s: { w: number; h: number }) => `${nf.format(s.w)} × ${nf.format(s.h)}`;
@@ -403,6 +411,14 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onOpenSet
   const added = b.added ? new Date(b.added.replace(" ", "T")) : null;
   const addedOn = added && !Number.isNaN(added.getTime()) ? new Intl.DateTimeFormat(i18n.language, { dateStyle: "long" }).format(added) : "";
   const shownCover = cover ?? thumbUrl(lib, b);
+  const coverSize = (s: { w: number; h: number }) => `${nf.format(s.w)} × ${nf.format(s.h)}`;
+  const spareThumb = (s: OwnCovers["spares"][number]) => `${convertFileSrc(s.thumb)}?v=${s.version}`;
+  // every cover of this book that can be looked at in large: its own, then those found online
+  const viewCovers: ViewCover[] = [
+    ...(shownCover ? [{ key: "current", label: t("sort.coverCurrent"), w: own?.cover?.w, h: own?.cover?.h, thumb: shownCover, full: shownCover }] : []),
+    ...spares.map((s) => ({ key: `spare:${s.name}`, label: t("cover.inReserve"), w: s.w, h: s.h, thumb: spareThumb(s), full: () => invoke<ArrayBuffer>("book_spare_cover", { id, name: s.name }) })),
+    ...(covers?.found?.covers ?? []).map((c) => ({ key: c.key, label: coverLabel(t, c), w: c.w, h: c.h, thumb: c.thumb, full: c.full, choosable: true })),
+  ];
   // how far "Sharpen this cover" is, in words: the engine being downloaded, then at work
   const sharpStep = sharpening?.phase === "start" ? (sharp?.installed ? { phase: "enhance" as const, percent: 0 } : { phase: "download" as const, done: 0, total: sharp?.downloadBytes ?? 0 }) : sharpening;
   const sharpLabel = !sharpStep
@@ -437,14 +453,36 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onOpenSet
 
       <div className="book-page">
         <aside className="book-side">
-          {shownCover ? <img className="book-big-cover" src={shownCover} alt="" /> : <div className="book-big-cover book-nocover" aria-hidden="true" />}
+          {shownCover ? (
+            <button type="button" className="cover-zoom" onClick={() => setViewing("current")} aria-label={t("cover.view")} title={t("cover.view")}>
+              <img className="book-big-cover" src={shownCover} alt="" />
+            </button>
+          ) : (
+            <div className="book-big-cover book-nocover" aria-hidden="true" />
+          )}
+          {own?.cover ? (
+            <p className="muted small book-cover-size">
+              {coverSize(own.cover)} px{own.cover.enhancedFrom ? ` · ${t("cover.enhanced", { size: coverSize(own.cover.enhancedFrom) })}` : ""}
+            </p>
+          ) : null}
+          {viewing !== null && viewCovers.length ? (
+            <CoverViewer
+              covers={viewCovers}
+              start={viewing}
+              chosen={covers?.chosen}
+              onChoose={covers ? (key) => setCovers((c) => (c ? { ...c, chosen: key } : c)) : undefined}
+              onClose={() => setViewing(null)}
+            />
+          ) : null}
           {spares.length && details.editable ? (
             <div className="book-spare-box">
               <h3 className="small">{t("book.spareCovers")}</h3>
               <div className="book-spares">
                 {spares.map((spare) => (
                   <div key={spare.name} className="book-spare">
-                    <img src={`${convertFileSrc(spare.thumb)}?v=${spare.version}`} alt="" />
+                    <button type="button" className="cover-zoom" onClick={() => setViewing(`spare:${spare.name}`)} aria-label={t("cover.view")} title={t("cover.view")}>
+                      <img src={spareThumb(spare)} alt="" />
+                    </button>
                     <span className="muted small">
                       {nf.format(spare.w)} × {nf.format(spare.h)}
                     </span>
@@ -531,8 +569,7 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onOpenSet
             {covers.found?.covers.length ? (
               <div className="cover-grid" role="radiogroup" aria-labelledby="t-covers">
                 {covers.found.covers.map((c) => (
-                  <button key={c.key} type="button" role="radio" aria-checked={covers.chosen === c.key} className="cover-choice" onClick={() => setCovers({ ...covers, chosen: c.key })}>
-                    <img src={c.thumb} alt="" loading="lazy" referrerPolicy="no-referrer" />
+                  <CoverTile key={c.key} thumb={c.thumb} checked={covers.chosen === c.key} onChoose={() => setCovers({ ...covers, chosen: c.key })} onView={() => setViewing(c.key)}>
                     <span className="small">
                       <strong>
                         {nf.format(c.w)} × {nf.format(c.h)}
@@ -541,7 +578,7 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onOpenSet
                       <span className="muted">{coverLabel(t, c)}</span>
                     </span>
                     {c.key === covers.found?.recommended ? <span className="badge-ok">{t("sort.coverRecommended")}</span> : null}
-                  </button>
+                  </CoverTile>
                 ))}
               </div>
             ) : covers.found ? (

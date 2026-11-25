@@ -1,7 +1,11 @@
 import { CoverSharpen } from "./CoverSharpen";
-import { useState } from "react";
+import { CoverTile, CoverViewer, type ViewCover } from "./CoverViewer";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
+import { errorMessage } from "../library";
+import type { OwnCovers, SpareCover } from "../types";
 import {
   chosenCover,
   coverLabel,
@@ -30,12 +34,14 @@ interface Props {
   saved: boolean;
   /** How long the sources took for this book. */
   timing?: { seconds: number; sources: [string, number][] };
-  /** The book in the library, when its own cover can be sharpened from here. */
+  /** The book in the library, when the batch is about books of the library. */
+  bookId?: number;
+  /** The book in the library, when its own cover can be changed from here. */
   sharpenId?: number;
   onCoverChanged?: () => void;
 }
 
-export function SortBook({ decision: d, choice, position, total, currentThumb, onSave, onRevert, toWrite, onWrite, writing, saved, timing, sharpenId, onCoverChanged }: Props) {
+export function SortBook({ decision: d, choice, position, total, currentThumb, onSave, onRevert, toWrite, onWrite, writing, saved, timing, bookId, sharpenId, onCoverChanged }: Props) {
   const { t, i18n } = useTranslation();
   const [draft, setDraft] = useState<BookChoice>(choice);
   const [showSummary, setShowSummary] = useState(false);
@@ -46,6 +52,44 @@ export function SortBook({ decision: d, choice, position, total, currentThumb, o
   const title = draft.title ?? p.title;
   const nf = new Intl.NumberFormat(i18n.language);
   const dims = (w: number, h: number) => `${nf.format(w)} × ${nf.format(h)}`;
+
+  // the book's own covers as they are now: the one in use (enlarged here or not), those in reserve
+  const [own, setOwn] = useState<OwnCovers | null>(null);
+  const loadOwn = useCallback(() => {
+    if (bookId === undefined) return;
+    invoke<OwnCovers>("book_own_covers", { id: bookId })
+      .then(setOwn)
+      .catch(() => setOwn(null));
+  }, [bookId]);
+  useEffect(loadOwn, [loadOwn]);
+  const [viewing, setViewing] = useState<string | null>(null);
+  const [coverError, setCoverError] = useState<unknown>(null);
+  const [coverStamp, setCoverStamp] = useState(0);
+  const currentSize = own?.cover ?? d.current.cover ?? null;
+  const spares = own?.spares ?? [];
+  const spareThumb = (s: SpareCover) => `${convertFileSrc(s.thumb)}?v=${s.version}`;
+  // every cover of this book that can be looked at in large, in the order they are shown
+  const viewCovers: ViewCover[] = [
+    ...(currentThumb
+      ? [{ key: "current", label: t("sort.coverCurrent"), w: currentSize?.w, h: currentSize?.h, thumb: currentThumb, full: bookId !== undefined ? () => invoke<ArrayBuffer>("book_cover", { id: bookId }) : currentThumb, choosable: true }]
+      : []),
+    ...spares.map((s) => ({ key: `spare:${s.name}`, label: t("cover.inReserve"), w: s.w, h: s.h, thumb: spareThumb(s), full: () => invoke<ArrayBuffer>("book_spare_cover", { id: bookId, name: s.name }) })),
+    ...d.covers.map((c) => ({ key: c.key, label: coverLabel(t, c), w: c.w, h: c.h, thumb: c.thumb, full: c.full, choosable: true })),
+  ];
+  /** A cover of the reserve becomes the book's cover; the one it replaces goes into the reserve. */
+  const takeSpare = async (name: string) => {
+    if (bookId === undefined) return;
+    setCoverError(null);
+    try {
+      await invoke("book_use_spare", { id: bookId, name });
+      setDraft((c) => ({ ...c, cover: "current" }));
+      setCoverStamp((n) => n + 1);
+      loadOwn();
+      onCoverChanged?.();
+    } catch (e) {
+      setCoverError(e);
+    }
+  };
 
   const toggle = (key: string) =>
     setDraft((c) => ({ ...c, refused: c.refused.includes(key) ? c.refused.filter((k) => k !== key) : [...c.refused, key] }));
@@ -65,7 +109,13 @@ export function SortBook({ decision: d, choice, position, total, currentThumb, o
   return (
     <main className="sort-book" aria-labelledby="t-book">
       <section className="panel book-head">
-        {coverShown ? <img className="book-cover" src={coverShown} alt="" /> : <div className="book-cover book-nocover" aria-hidden="true" />}
+        {coverShown ? (
+          <button type="button" className="cover-zoom" onClick={() => setViewing(cover)} aria-label={t("cover.view")} title={t("cover.view")}>
+            <img className="book-cover" src={coverShown} alt="" />
+          </button>
+        ) : (
+          <div className="book-cover book-nocover" aria-hidden="true" />
+        )}
         <div className="book-head-text">
           <span className="muted small">{t("sort.bookOf", { n: nf.format(position), total: nf.format(total) })}</span>
           <h2 id="t-book">
@@ -178,49 +228,84 @@ export function SortBook({ decision: d, choice, position, total, currentThumb, o
         <div className="section-head">
           <h3 id="t-cover">{t("sort.cover")}</h3>
           <span className="muted small">
-            {d.current.cover ? t("sort.coverCurrentSize", { size: dims(d.current.cover.w, d.current.cover.h) }) : ""}
+            {currentSize ? t("sort.coverCurrentSize", { size: dims(currentSize.w, currentSize.h) }) : ""}
             {d.covers.length ? ` · ${t("sort.coverFound", { count: d.covers.length, n: nf.format(d.covers.length) })}` : ""}
           </span>
         </div>
         <div className="cover-grid" role="radiogroup" aria-labelledby="t-cover">
-          <button type="button" role="radio" aria-checked={cover === "current"} className="cover-choice" onClick={() => setDraft((c) => ({ ...c, cover: "current" }))}>
-            {currentThumb ? <img src={currentThumb} alt="" /> : <span className="book-nocover" aria-hidden="true" />}
+          <CoverTile thumb={currentThumb} checked={cover === "current"} onChoose={() => setDraft((c) => ({ ...c, cover: "current" }))} onView={() => setViewing("current")}>
             <span className="small">
               <strong>{t("sort.coverCurrent")}</strong>
-              {d.current.cover ? (
+              {currentSize ? (
                 <>
                   <br />
-                  {dims(d.current.cover.w, d.current.cover.h)}
+                  {dims(currentSize.w, currentSize.h)}
                 </>
               ) : null}
             </span>
-          </button>
+            {own?.cover?.enhancedFrom ? <span className="small cover-made">{t("cover.enhanced", { size: dims(own.cover.enhancedFrom.w, own.cover.enhancedFrom.h) })}</span> : null}
+          </CoverTile>
+          {spares.map((s) => (
+            <CoverTile
+              key={s.name}
+              thumb={spareThumb(s)}
+              onView={() => setViewing(`spare:${s.name}`)}
+              after={
+                sharpenId !== undefined ? (
+                  <button type="button" className="secondary small" onClick={() => takeSpare(s.name)}>
+                    {t("book.useSpare")}
+                  </button>
+                ) : null
+              }
+            >
+              <span className="small">
+                <strong>{t("cover.inReserve")}</strong>
+                <br />
+                {dims(s.w, s.h)}
+              </span>
+            </CoverTile>
+          ))}
           {d.covers.map((c) => (
-            <div key={c.key} className="cover-cell">
-              <button type="button" role="radio" aria-checked={cover === c.key} className="cover-choice" onClick={() => setDraft((x) => ({ ...x, cover: c.key }))}>
-                <img src={c.thumb} alt="" loading="lazy" referrerPolicy="no-referrer" />
-                <span className="small">
-                  <strong>{dims(c.w, c.h)}</strong>
-                  <br />
-                  <span className="muted">{coverLabel(t, c)}</span>
-                </span>
-                {c.key === d.coverRecommended ? <span className="badge-ok">{t("sort.coverRecommended")}</span> : null}
-              </button>
-              <label className="cover-reserve small">
-                <input type="checkbox" checked={cover !== c.key && reserve.includes(c.key)} disabled={cover === c.key} onChange={() => toggleReserve(c.key)} />
-                {t("sort.coverReserve")}
-              </label>
-            </div>
+            <CoverTile
+              key={c.key}
+              thumb={c.thumb}
+              checked={cover === c.key}
+              onChoose={() => setDraft((x) => ({ ...x, cover: c.key }))}
+              onView={() => setViewing(c.key)}
+              after={
+                <label className="cover-reserve small">
+                  <input type="checkbox" checked={cover !== c.key && reserve.includes(c.key)} disabled={cover === c.key} onChange={() => toggleReserve(c.key)} />
+                  {t("sort.coverReserve")}
+                </label>
+              }
+            >
+              <span className="small">
+                <strong>{dims(c.w, c.h)}</strong>
+                <br />
+                <span className="muted">{coverLabel(t, c)}</span>
+              </span>
+              {c.key === d.coverRecommended ? <span className="badge-ok">{t("sort.coverRecommended")}</span> : null}
+            </CoverTile>
           ))}
         </div>
         {d.covers.length === 0 ? <p className="muted small">{t("sort.coverNone")}</p> : null}
+        {coverError ? (
+          <p className="banner banner-error" role="alert">
+            {errorMessage(coverError)}
+          </p>
+        ) : null}
+        {viewing !== null && viewCovers.length ? (
+          <CoverViewer covers={viewCovers} start={viewing} chosen={cover} onChoose={(key) => setDraft((c) => ({ ...c, cover: key }))} onClose={() => setViewing(null)} />
+        ) : null}
         {sharpenId !== undefined ? (
           <CoverSharpen
             id={sharpenId}
             candidate={cover === "current" ? null : (d.covers.find((c) => c.key === cover) ?? null)}
+            stamp={coverStamp}
             onDone={() => {
-              // the cover just made is the book's own now
+              // the cover just made is the book's own now; the one it was made from is in reserve
               setDraft((c) => ({ ...c, cover: "current" }));
+              loadOwn();
               onCoverChanged?.();
             }}
           />

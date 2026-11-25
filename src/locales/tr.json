@@ -649,5 +649,16 @@
     "checkFailed": "Librarian yeni bir sürüm olup olmadığına bakamadı: {{detail}}",
     "notes": "Neler değişiyor",
     "notYet": "Librarian yayımlandığında güncellemeler burada görünecek."
+  },
+  "cover": {
+    "view": "Daha büyük gör",
+    "compare": "Yan yana karşılaştır",
+    "previous": "Önceki kapak",
+    "next": "Sonraki kapak",
+    "choose": "Seç",
+    "chosen": "Seçili",
+    "zoomHint": "Büyütmek için resme tıklayın, geri dönmek için yeniden tıklayın.",
+    "inReserve": "Yedekte",
+    "enhanced": "Netleştirildi: önce {{size}} px idi"
   }
 }

@@ -649,5 +649,16 @@
     "checkFailed": "Librarian could not look for a new version: {{detail}}",
     "notes": "What changes",
     "notYet": "Updates will arrive here once Librarian is published."
+  },
+  "cover": {
+    "view": "See it larger",
+    "compare": "Compare side by side",
+    "previous": "Previous cover",
+    "next": "Next cover",
+    "choose": "Choose",
+    "chosen": "Chosen",
+    "zoomHint": "Click the picture to enlarge it, click again to go back.",
+    "inReserve": "In reserve",
+    "enhanced": "Quality improved: it was {{size}} px"
   }
 }

@@ -1072,6 +1072,14 @@ h2 {
   overflow-y: auto;
   padding: 12px;
 }
+/* a narrow window: the list goes above the book, and no longer follows the scrolling over it */
+@media (max-width: 1170px) {
+  .sort-queue {
+    position: static;
+    flex-basis: 100%;
+    max-height: 260px;
+  }
+}
 .sort-queue ul {
   list-style: none;
   margin: 8px 0 0;
@@ -1267,8 +1275,8 @@ h2 {
   grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
   gap: 14px;
 }
-.cover-choice {
-  position: relative;
+/* a cover among others: its picture opens it in large, the words under it choose it */
+.cover-cell {
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -1276,25 +1284,187 @@ h2 {
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--surface);
-  color: var(--ink);
-  font: inherit;
-  text-align: start;
-  cursor: pointer;
 }
-.cover-choice[aria-checked="true"] {
+.cover-cell[data-chosen] {
   border: 2px solid var(--accent);
   background: var(--ok-bg);
   padding: 5px;
 }
-.cover-choice img,
-.cover-choice .book-nocover {
+.cover-zoom {
+  display: block;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  line-height: 0;
+  cursor: zoom-in;
+}
+.cover-zoom:disabled {
+  cursor: default;
+}
+.cover-zoom:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.cover-zoom:hover:not(:disabled) img {
+  filter: brightness(1.07);
+}
+.cover-cell .cover-zoom {
+  width: 100%;
+}
+.cover-cell .cover-zoom img,
+.cover-cell .cover-zoom .book-nocover {
+  display: block;
   width: 100%;
   aspect-ratio: 2 / 3;
   object-fit: cover;
   border-radius: 5px;
 }
-.cover-choice .badge-ok {
-  align-self: flex-start;
+.cover-choice {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 2px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.cover-fixed {
+  cursor: default;
+}
+.cover-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+.cover-pick::before {
+  content: "";
+  box-sizing: border-box;
+  width: 13px;
+  height: 13px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+}
+.cover-choice[aria-checked="true"] .cover-pick::before {
+  background: var(--accent);
+  box-shadow: inset 0 0 0 2px var(--ok-bg);
+}
+.cover-choice:hover .cover-pick {
+  text-decoration: underline;
+}
+.cover-made {
+  color: var(--accent);
+}
+.book-side > .cover-zoom {
+  width: 100%;
+  max-width: 280px;
+}
+.book-cover-size {
+  margin: 0;
+}
+
+/* covers in large, over the whole window */
+.viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  background: #12110f;
+  color: #f1ede6;
+}
+.viewer-bar [aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--ok-bg);
+}
+.viewer-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+}
+.viewer-hint {
+  flex: 1;
+  color: #bdb7ab;
+  text-align: center;
+}
+.viewer-panes {
+  display: flex;
+  flex: 1;
+  gap: 16px;
+  min-height: 0;
+  padding: 0 16px;
+}
+.viewer-pane {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding-bottom: 12px;
+}
+.viewer-frame {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 6px;
+  cursor: zoom-in;
+}
+.viewer-frame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: center / contain no-repeat;
+}
+.viewer-zoomed {
+  overflow: auto;
+  cursor: zoom-out;
+}
+.viewer-caption {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.viewer-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 36px;
+}
+.viewer-what {
+  min-width: 0;
+}
+.viewer-what {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 10px;
+}
+.viewer-count {
+  color: #bdb7ab;
+}
+.viewer-step {
+  min-width: 40px;
+  font-size: 1.3rem;
+  line-height: 1;
+}
+[dir="rtl"] .viewer-step span {
+  display: inline-block;
+  transform: scaleX(-1);
 }
 .cover-links {
   margin: 12px 0 0;
@@ -1989,15 +2159,7 @@ button.compare-tile {
   max-width: 260px;
 }
 
-/* a cover found online, and the box that keeps it in reserve */
-.cover-cell {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.cover-cell .cover-choice {
-  flex: 1;
-}
+/* the box that keeps a cover found online in reserve */
 .cover-reserve {
   display: flex;
   align-items: center;
@@ -2019,7 +2181,11 @@ button.compare-tile {
   gap: 6px;
   width: 120px;
 }
+.book-spare .cover-zoom {
+  width: 100%;
+}
 .book-spare img {
+  display: block;
   width: 100%;
   aspect-ratio: 2 / 3;
   object-fit: cover;

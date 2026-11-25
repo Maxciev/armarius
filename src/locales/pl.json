@@ -747,5 +747,16 @@
     "checkFailed": "Librarian nie mógł poszukać nowej wersji: {{detail}}",
     "notes": "Co się zmienia",
     "notYet": "Aktualizacje pojawią się tutaj, gdy Librarian zostanie opublikowany."
+  },
+  "cover": {
+    "view": "Zobacz w powiększeniu",
+    "compare": "Porównaj obok siebie",
+    "previous": "Poprzednia okładka",
+    "next": "Następna okładka",
+    "choose": "Wybierz",
+    "chosen": "Wybrana",
+    "zoomHint": "Kliknij obraz, aby go powiększyć, kliknij ponownie, aby wrócić.",
+    "inReserve": "W rezerwie",
+    "enhanced": "Wyostrzona: wcześniej miała {{size}} px"
   }
 }

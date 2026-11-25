@@ -600,5 +600,16 @@
     "checkFailed": "Librarian이 새 버전을 확인하지 못했습니다: {{detail}}",
     "notes": "달라지는 점",
     "notYet": "Librarian이 공개되면 업데이트가 여기에 표시됩니다."
+  },
+  "cover": {
+    "view": "크게 보기",
+    "compare": "나란히 비교",
+    "previous": "이전 표지",
+    "next": "다음 표지",
+    "choose": "선택",
+    "chosen": "선택됨",
+    "zoomHint": "그림을 클릭하면 확대되고, 다시 클릭하면 돌아갑니다.",
+    "inReserve": "예비",
+    "enhanced": "선명하게 만들었습니다: 이전 크기 {{size}}px"
   }
 }

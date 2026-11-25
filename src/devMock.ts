@@ -302,8 +302,18 @@ export function installDevMock() {
         case "set_google_books_key":
           settings.hasGoogleBooksKey = !!args?.key;
           return { ...settings };
-        case "book_spare_covers":
-          return [];
+        case "book_own_covers": {
+          const done = sharpened.has(Number(args?.id));
+          return {
+            cover: done ? { w: 1467, h: 2200, enhancedFrom: { w: 600, h: 900 } } : { w: 600, h: 900 },
+            spares: done ? [{ name: "extras/cover-reserve.jpg", thumb: `${args?.id}.jpg`, w: 600, h: 900, version: 1 }] : [],
+          };
+        }
+        case "book_spare_cover":
+          return (await fetch(`/dev/thumbs/${args?.id}.jpg`)).arrayBuffer();
+        case "book_use_spare":
+          sharpened.delete(Number(args?.id));
+          return null;
         case "book_cover_reserve":
           return null;
         case "check_google_books_key":

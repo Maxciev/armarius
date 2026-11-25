@@ -213,6 +213,23 @@ export interface EnhanceStatus {
 /** How far a run is: the engine being downloaded (bytes), then at work (0 to 100). */
 export type EnhanceProgress = { phase: "download"; done: number; total: number } | { phase: "enhance"; percent: number };
 
+/** A cover kept in reserve for a book. */
+export interface SpareCover {
+  /** Its file, relative to the book's folder. */
+  name: string;
+  thumb: string;
+  w: number;
+  h: number;
+  version: number;
+}
+
+/** The covers a book has of its own: the one in use, and those kept in reserve. */
+export interface OwnCovers {
+  /** The cover in use: its size and, when Librarian enlarged it, the size it had. */
+  cover: { w: number; h: number; enhancedFrom?: { w: number; h: number } } | null;
+  spares: SpareCover[];
+}
+
 /** A sharpened cover: its size before and after. */
 export interface Enhanced {
   before: { w: number; h: number };
