@@ -7,7 +7,6 @@
     "toSort": "Do uporządkowania",
     "missing": "Brakujące książki",
     "duplicates": "Duplikaty",
-    "soon": "Wkrótce",
     "settings": "Ustawienia",
     "reader": "Czytnik"
   },
@@ -121,7 +120,8 @@
     "badImage": "Ten plik nie jest obrazem, który Librarian potrafi odczytać: {{detail}}",
     "trashFailed": "Nie udało się przenieść książki do kosza: {{detail}}",
     "nothingCollected": "Dla tych książek nie udało się niczego zebrać.",
-    "readerBusy": "Czytnik jest nadal używany przez inny program. Zamknij to, co z niego korzysta, i spróbuj ponownie."
+    "readerBusy": "Czytnik jest nadal używany przez inny program. Zamknij to, co z niego korzysta, i spróbuj ponownie.",
+    "duplicateCopyFailed": "Nie udało się skopiować pliku do książki, którą zachowujesz: {{detail}}. Nic nie zostało usunięte."
   },
   "missing": {
     "title": "Brakujące książki",
@@ -406,7 +406,6 @@
     "todo_many": "{{n}} książek z Twojej biblioteki nie zostało jeszcze uporządkowanych.",
     "todo_other": "{{n}} książki z Twojej biblioteki nie zostało jeszcze uporządkowane.",
     "todoNone": "Wszystkie książki z Twojej biblioteki zostały uporządkowane.",
-    "duplicatesNote": "Librarian będzie szukać książek, które są w Twojej bibliotece dwa razy, porównując łącznie tytuł, autora i serię, następnie ISBN i same pliki, nigdy sam tytuł. Pokaże je tutaj i zaproponuje, którą zachować.",
     "coverReserve": "Zachowaj w rezerwie",
     "timing": "Źródła sprawdzone w {{duration}}:"
   },
@@ -758,5 +757,35 @@
     "zoomHint": "Kliknij obraz, aby go powiększyć, kliknij ponownie, aby wrócić.",
     "inReserve": "W rezerwie",
     "enhanced": "Wyostrzona: wcześniej miała {{size}} px"
+  },
+  "dup": {
+    "intro": "Librarian porównuje łącznie tytuł i autora albo samą zawartość plików; nigdy sam tytuł.",
+    "none": "Żadna książka nie występuje w Twojej bibliotece dwa razy.",
+    "count_one": "{{n}} duplikat do sprawdzenia",
+    "count_few": "{{n}} duplikaty do sprawdzenia",
+    "count_many": "{{n}} duplikatów do sprawdzenia",
+    "count_other": "{{n}} duplikatu do sprawdzenia",
+    "reasonSameFile": "Ten sam plik",
+    "reasonSameTitleAuthor": "Ten sam tytuł i ten sam autor",
+    "reasonSameIsbn": "Ten sam tytuł i ten sam ISBN",
+    "cautionTitlesDiffer": "Ten sam plik występuje pod dwoma tytułami: jedna z tych książek prawdopodobnie nie ma właściwego pliku. Sprawdź, zanim cokolwiek usuniesz.",
+    "cautionSeriesDiffer": "Ich dane nie podają tej samej serii.",
+    "keepThis": "Zachowaj tę",
+    "proposed": "Propozycja: {{why}}",
+    "proposedOldest": "Propozycja: najstarsza w Twojej bibliotece",
+    "whyOrganized": "już uporządkowana",
+    "whyRead": "przeczytana lub zaczęta",
+    "whyFormats": "więcej formatów",
+    "whyCover": "lepsza okładka",
+    "whySummary": "ma opis",
+    "keep": "Zachowaj wybraną książkę",
+    "keepNote": "Pozostałe trafią do kosza na komputerze. Najpierw do zachowanej książki zostaną skopiowane formaty i dane, których jej brakuje.",
+    "confirm": "Zachować ten egzemplarz „{{title}}”? Reszta trafi do kosza na komputerze.",
+    "apart": "To nie są duplikaty",
+    "done": "Zachowano „{{title}}”; reszta jest w koszu.",
+    "doneFormats": "Otrzymane formaty: {{formats}}.",
+    "badgeOrganized": "Uporządkowana",
+    "badgeRead": "Przeczytana lub zaczęta",
+    "added": "Dodano {{date}}"
   }
 }

@@ -7,7 +7,6 @@
     "toSort": "Zu ordnen",
     "missing": "Fehlende Bücher",
     "duplicates": "Dubletten",
-    "soon": "Demnächst",
     "settings": "Einstellungen",
     "reader": "E-Reader"
   },
@@ -109,7 +108,8 @@
     "badImage": "Diese Datei ist kein Bild, das Librarian lesen kann: {{detail}}",
     "trashFailed": "Das Buch konnte nicht in den Papierkorb verschoben werden: {{detail}}",
     "nothingCollected": "Für diese Bücher konnte nichts gesammelt werden.",
-    "readerBusy": "Der E-Reader wird noch von einem anderen Programm verwendet. Schließen Sie, was ihn verwendet, und versuchen Sie es dann erneut."
+    "readerBusy": "Der E-Reader wird noch von einem anderen Programm verwendet. Schließen Sie, was ihn verwendet, und versuchen Sie es dann erneut.",
+    "duplicateCopyFailed": "Eine Datei konnte nicht in das Buch kopiert werden, das Sie behalten: {{detail}}. Es wurde nichts entfernt."
   },
   "missing": {
     "title": "Fehlende Bücher",
@@ -370,7 +370,6 @@
     "todo_one": "{{n}} Buch Ihrer Bibliothek ist noch nicht geordnet.",
     "todo_other": "{{n}} Bücher Ihrer Bibliothek sind noch nicht geordnet.",
     "todoNone": "Alle Bücher Ihrer Bibliothek sind geordnet.",
-    "duplicatesNote": "Librarian wird nach Büchern suchen, die doppelt in Ihrer Bibliothek vorhanden sind, und dabei Titel, Autor und Reihe zusammen vergleichen, dann die ISBN und die Dateien selbst, niemals nur den Titel. Die gefundenen Bücher werden hier angezeigt, mit einem Vorschlag, welches Exemplar Sie behalten.",
     "coverReserve": "Als Reserve behalten",
     "timing": "Quellen abgefragt in {{duration}}:"
   },
@@ -660,5 +659,33 @@
     "zoomHint": "Klicken Sie auf das Bild, um es zu vergrößern, und noch einmal, um zurückzugehen.",
     "inReserve": "In Reserve",
     "enhanced": "Geschärft: vorher {{size}} px"
+  },
+  "dup": {
+    "intro": "Librarian vergleicht Titel und Autor zusammen oder den Inhalt der Dateien selbst; niemals nur den Titel.",
+    "none": "Kein Buch ist doppelt in Ihrer Bibliothek vorhanden.",
+    "count_one": "{{n}} Dublette zu prüfen",
+    "count_other": "{{n}} Dubletten zu prüfen",
+    "reasonSameFile": "Gleiche Datei",
+    "reasonSameTitleAuthor": "Gleicher Titel und gleicher Autor",
+    "reasonSameIsbn": "Gleicher Titel und gleiche ISBN",
+    "cautionTitlesDiffer": "Dieselbe Datei liegt unter zwei Titeln vor: Eines dieser Bücher hat wahrscheinlich nicht die richtige Datei. Bitte prüfen Sie das, bevor Sie etwas entfernen.",
+    "cautionSeriesDiffer": "In den Angaben dieser Bücher steht nicht dieselbe Reihe.",
+    "keepThis": "Dieses behalten",
+    "proposed": "Vorschlag: {{why}}",
+    "proposedOldest": "Vorschlag: das älteste in Ihrer Bibliothek",
+    "whyOrganized": "bereits geordnet",
+    "whyRead": "gelesen oder angefangen",
+    "whyFormats": "mehr Formate",
+    "whyCover": "besseres Cover",
+    "whySummary": "hat eine Zusammenfassung",
+    "keep": "Gewähltes Buch behalten",
+    "keepNote": "Die anderen kommen in den Papierkorb des Computers. Formate und Angaben, die dem behaltenen Buch fehlen, werden vorher hineinkopiert.",
+    "confirm": "Dieses Exemplar von „{{title}}“ behalten? Der Rest kommt in den Papierkorb des Computers.",
+    "apart": "Das sind keine Dubletten",
+    "done": "„{{title}}“ behalten; der Rest liegt im Papierkorb.",
+    "doneFormats": "Erhaltene Formate: {{formats}}.",
+    "badgeOrganized": "Geordnet",
+    "badgeRead": "Gelesen oder angefangen",
+    "added": "Hinzugefügt am {{date}}"
   }
 }

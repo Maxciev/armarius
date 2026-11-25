@@ -7,7 +7,6 @@
     "toSort": "정리 대기",
     "missing": "빠진 책",
     "duplicates": "중복",
-    "soon": "준비 중",
     "settings": "설정",
     "reader": "전자책 단말기"
   },
@@ -103,7 +102,8 @@
     "badImage": "이 파일은 Librarian이 읽을 수 있는 이미지가 아닙니다: {{detail}}",
     "trashFailed": "책을 휴지통으로 옮길 수 없습니다: {{detail}}",
     "nothingCollected": "이 책들에 대해 아무것도 수집하지 못했습니다.",
-    "readerBusy": "전자책 단말기를 다른 프로그램이 아직 사용하고 있습니다. 사용 중인 프로그램을 닫은 다음 다시 시도하세요."
+    "readerBusy": "전자책 단말기를 다른 프로그램이 아직 사용하고 있습니다. 사용 중인 프로그램을 닫은 다음 다시 시도하세요.",
+    "duplicateCopyFailed": "남길 책으로 파일을 복사하지 못했습니다: {{detail}}. 삭제된 것은 없습니다."
   },
   "missing": {
     "title": "빠진 책",
@@ -352,7 +352,6 @@
     "choiceSaved": "이 책에 대한 선택 내용이 저장되었습니다. 서재에는 아직 아무것도 기록되지 않았습니다.",
     "todo_other": "서재의 책 {{n}}권이 아직 정리되지 않았습니다.",
     "todoNone": "서재의 모든 책이 정리되었습니다.",
-    "duplicatesNote": "Librarian이 서재에 두 번 들어 있는 책을 찾을 예정입니다. 제목, 저자, 시리즈를 함께 비교한 다음 ISBN과 파일 자체를 비교하며, 제목만으로 판단하지는 않습니다. 찾은 책은 여기에 표시하고 어느 것을 남길지 제안합니다.",
     "coverReserve": "예비로 보관",
     "timing": "출처 조회에 {{duration}} 소요:"
   },
@@ -611,5 +610,32 @@
     "zoomHint": "그림을 클릭하면 확대되고, 다시 클릭하면 돌아갑니다.",
     "inReserve": "예비",
     "enhanced": "선명하게 만들었습니다: 이전 크기 {{size}}px"
+  },
+  "dup": {
+    "intro": "Librarian은 제목과 저자를 함께 비교하거나 파일의 내용 자체를 비교하며, 제목만으로 판단하지는 않습니다.",
+    "none": "서재에 두 번 들어 있는 책이 없습니다.",
+    "count_other": "확인할 중복 {{n}}건",
+    "reasonSameFile": "같은 파일",
+    "reasonSameTitleAuthor": "같은 제목과 같은 저자",
+    "reasonSameIsbn": "같은 제목과 같은 ISBN",
+    "cautionTitlesDiffer": "같은 파일이 두 가지 제목으로 들어 있습니다. 이 책들 중 하나는 파일이 잘못되었을 가능성이 큽니다. 삭제하기 전에 확인해 주세요.",
+    "cautionSeriesDiffer": "책 정보에 적힌 시리즈가 서로 다릅니다.",
+    "keepThis": "이 책 남기기",
+    "proposed": "제안: {{why}}",
+    "proposedOldest": "제안: 서재에 가장 오래 있던 책",
+    "whyOrganized": "이미 정리됨",
+    "whyRead": "읽었거나 읽기 시작함",
+    "whyFormats": "형식이 더 많음",
+    "whyCover": "표지가 더 좋음",
+    "whySummary": "줄거리가 있음",
+    "keep": "선택한 책 남기기",
+    "keepNote": "나머지는 컴퓨터의 휴지통으로 이동합니다. 남길 책에 없는 형식과 정보는 그 전에 먼저 복사됩니다.",
+    "confirm": "“{{title}}”의 이 책을 남길까요? 나머지는 컴퓨터의 휴지통으로 이동합니다.",
+    "apart": "중복이 아닙니다",
+    "done": "“{{title}}”을(를) 남겼습니다. 나머지는 휴지통에 있습니다.",
+    "doneFormats": "받은 형식: {{formats}}.",
+    "badgeOrganized": "정리됨",
+    "badgeRead": "읽었거나 읽기 시작함",
+    "added": "추가한 날짜: {{date}}"
   }
 }

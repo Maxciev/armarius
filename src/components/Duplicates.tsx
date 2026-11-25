@@ -1,0 +1,195 @@
+import { useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { invoke } from "@tauri-apps/api/core";
+import type { DuplicateGroup, DuplicateTwin, LibraryView } from "../types";
+import { errorMessage, fmtBytes, thumbUrl } from "../library";
+import { seriesText } from "../sorting";
+import { CoverViewer, type ViewCover } from "./CoverViewer";
+
+interface Props {
+  lib: LibraryView;
+  /** A book left the library, or received formats: show the library as it is now. */
+  onLibraryChanged: () => void;
+}
+
+const REASONS: Record<string, string> = { sameFile: "dup.reasonSameFile", sameTitleAuthor: "dup.reasonSameTitleAuthor", sameIsbn: "dup.reasonSameIsbn" };
+const CAUTIONS: Record<string, string> = { titlesDiffer: "dup.cautionTitlesDiffer", seriesDiffer: "dup.cautionSeriesDiffer" };
+const WHYS: Record<string, string> = { organized: "dup.whyOrganized", read: "dup.whyRead", formats: "dup.whyFormats", cover: "dup.whyCover", summary: "dup.whySummary" };
+
+const keyOf = (group: DuplicateGroup) => group.books.map((twin) => twin.book.id).join("-");
+
+/**
+ * "Duplicates", inside "To organize": the books the library holds twice, side by side. The user
+ * keeps one (it receives what it lacks from the others, which go to the recycle bin) or says
+ * they are not the same book. Nothing is removed without the user's word.
+ */
+export function Duplicates({ lib, onLibraryChanged }: Props) {
+  const { t, i18n } = useTranslation();
+  const [groups, setGroups] = useState<DuplicateGroup[] | null>(null);
+  // case → the book the user chose to keep, when it is not the one proposed
+  const [picked, setPicked] = useState<Record<string, number>>({});
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const [viewing, setViewing] = useState<{ group: string; start: string } | null>(null);
+  const nf = new Intl.NumberFormat(i18n.language);
+
+  const load = useCallback(async () => {
+    try {
+      setGroups(await invoke<DuplicateGroup[]>("duplicates_find"));
+    } catch (e) {
+      setError(e);
+      setGroups([]);
+    }
+  }, []);
+  // (looked for again when the library changes: a book added, removed, organized)
+  useEffect(() => {
+    load();
+  }, [load, lib.importedAt, lib.books.length]);
+
+  const act = async (action: () => Promise<string | null>) => {
+    setBusy(true);
+    setError(null);
+    setNote(null);
+    try {
+      setNote(await action());
+    } catch (e) {
+      setError(e);
+    } finally {
+      await load();
+      setBusy(false);
+    }
+  };
+
+  const keep = (group: DuplicateGroup) => {
+    const id = picked[keyOf(group)] ?? group.keep;
+    const kept = group.books.find((twin) => twin.book.id === id);
+    if (!kept || !window.confirm(t("dup.confirm", { title: kept.book.title }))) return;
+    act(async () => {
+      const done = await invoke<{ formats: string[] }>("duplicates_keep", { keep: id, others: group.books.filter((twin) => twin.book.id !== id).map((twin) => twin.book.id) });
+      onLibraryChanged();
+      return [t("dup.done", { title: kept.book.title }), done.formats.length ? t("dup.doneFormats", { formats: done.formats.join(", ") }) : ""].filter(Boolean).join(" ");
+    });
+  };
+
+  const apart = (group: DuplicateGroup) =>
+    act(async () => {
+      await invoke("duplicates_apart", { ids: group.books.map((twin) => twin.book.id) });
+      return null;
+    });
+
+  const addedOn = (twin: DuplicateTwin) => {
+    const added = twin.book.added ? new Date(twin.book.added.replace(" ", "T")) : null;
+    return added && !Number.isNaN(added.getTime()) ? new Intl.DateTimeFormat(i18n.language, { dateStyle: "medium" }).format(added) : "";
+  };
+
+  const shown = viewing ? groups?.find((group) => keyOf(group) === viewing.group) : undefined;
+  const viewCovers: ViewCover[] = (shown?.books ?? [])
+    .filter((twin) => twin.book.hasCover)
+    .map((twin) => ({
+      key: String(twin.book.id),
+      label: twin.book.title,
+      w: twin.cover?.w,
+      h: twin.cover?.h,
+      thumb: thumbUrl(lib, twin.book),
+      full: () => invoke<ArrayBuffer>("book_cover", { id: twin.book.id }),
+    }));
+
+  return (
+    <section className="panel" aria-labelledby="t-duplicates">
+      <div className="section-head">
+        <h2 id="t-duplicates">{t("nav.duplicates")}</h2>
+        {groups?.length ? <span className="muted small">{t("dup.count", { count: groups.length, n: nf.format(groups.length) })}</span> : null}
+      </div>
+      <p className="muted">{t("dup.intro")}</p>
+      {error ? (
+        <p className="banner banner-error" role="alert">
+          {errorMessage(error)}
+        </p>
+      ) : null}
+      {note ? (
+        <p className="banner banner-ok" role="status">
+          {note}
+        </p>
+      ) : null}
+      {groups && groups.length === 0 && !error ? <p>{t("dup.none")}</p> : null}
+      {groups?.map((group) => {
+        const key = keyOf(group);
+        const chosen = picked[key] ?? group.keep;
+        return (
+          <div key={key} className="dup-group">
+            <p className="dup-why">
+              <strong>{group.reasons.map((reason) => t(REASONS[reason] ?? reason)).join(" · ")}</strong>
+            </p>
+            {group.cautions.map((caution) => (
+              <p key={caution} className="banner banner-error">
+                {t(CAUTIONS[caution] ?? caution)}
+              </p>
+            ))}
+            <div className="dup-books" role="radiogroup" aria-label={t("dup.keep")}>
+              {group.books.map((twin) => {
+                const b = twin.book;
+                const thumb = thumbUrl(lib, b);
+                const date = addedOn(twin);
+                return (
+                  <div key={b.id} className="dup-book" data-chosen={chosen === b.id || undefined}>
+                    {thumb ? (
+                      <button type="button" className="cover-zoom" onClick={() => setViewing({ group: key, start: String(b.id) })} aria-label={t("cover.view")} title={t("cover.view")}>
+                        <img src={thumb} alt="" loading="lazy" />
+                      </button>
+                    ) : (
+                      <span className="book-nocover" aria-hidden="true" />
+                    )}
+                    <div className="dup-facts">
+                      <strong>
+                        <bdi>{b.title}</bdi>
+                      </strong>
+                      <span className="muted small">
+                        <bdi>{b.authors.join(", ")}</bdi>
+                      </span>
+                      {b.series ? (
+                        <span className="small">
+                          <bdi>{seriesText(t, b.series, b.seriesIndex)}</bdi>
+                        </span>
+                      ) : null}
+                      <span className="small">{twin.files.map((file) => `${file.format} · ${fmtBytes(file.size)}`).join(", ")}</span>
+                      <span className="muted small">
+                        {[twin.cover ? `${t("sort.cover")} ${nf.format(twin.cover.w)} × ${nf.format(twin.cover.h)} px` : "", twin.isbn ? `ISBN ${twin.isbn}` : ""].filter(Boolean).join(" · ")}
+                      </span>
+                      {date ? <span className="muted small">{t("dup.added", { date })}</span> : null}
+                      {b.organized || b.read ? (
+                        <span className="dup-badges">
+                          {b.organized ? <span className="badge-ok">{t("dup.badgeOrganized")}</span> : null}
+                          {b.read ? <span className="badge-ok">{t("dup.badgeRead")}</span> : null}
+                        </span>
+                      ) : null}
+                      <label className="dup-keep">
+                        <input type="radio" name={`keep-${key}`} checked={chosen === b.id} onChange={() => setPicked((all) => ({ ...all, [key]: b.id }))} disabled={busy} />
+                        {t("dup.keepThis")}
+                      </label>
+                      {b.id === group.keep ? (
+                        <span className="muted small">
+                          {group.keepWhy.length ? t("dup.proposed", { why: group.keepWhy.map((why) => t(WHYS[why] ?? why)).join(", ") }) : t("dup.proposedOldest")}
+                        </span>
+                      ) : null}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            <p className="muted small">{t("dup.keepNote")}</p>
+            <div className="dup-actions">
+              <button type="button" className="secondary" onClick={() => apart(group)} disabled={busy}>
+                {t("dup.apart")}
+              </button>
+              <button type="button" className="primary" onClick={() => keep(group)} disabled={busy}>
+                {t("dup.keep")}
+              </button>
+            </div>
+          </div>
+        );
+      })}
+      {viewing && viewCovers.length ? <CoverViewer covers={viewCovers} start={viewing.start} onClose={() => setViewing(null)} /> : null}
+    </section>
+  );
+}

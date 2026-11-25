@@ -321,6 +321,22 @@ pub fn file_hashes(data: &Path) -> AppResult<std::collections::BTreeMap<String, 
     Ok(out)
 }
 
+/// The files several books hold: for each such file, the books (index ids) that have it.
+pub fn shared_files(data: &Path) -> AppResult<Vec<Vec<i64>>> {
+    let conn = open(data)?;
+    let mut stmt = conn.prepare("SELECT sha256, book FROM files ORDER BY sha256, book")?;
+    let rows = stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?)))?;
+    let mut holders: std::collections::BTreeMap<String, Vec<i64>> = std::collections::BTreeMap::new();
+    for row in rows {
+        let (hash, book) = row?;
+        let books = holders.entry(hash).or_default();
+        if !books.contains(&book) {
+            books.push(book);
+        }
+    }
+    Ok(holders.into_values().filter(|books| books.len() > 1).collect())
+}
+
 /// The folders of the library's books, relative to the library.
 pub fn folders(data: &Path) -> AppResult<Vec<String>> {
     let conn = open(data)?;

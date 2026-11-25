@@ -5,6 +5,7 @@ import { listen } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
 import type { LibraryView } from "../types";
 import { errorMessage, thumbUrl } from "../library";
+import { Duplicates } from "./Duplicates";
 import { fmtDateTime } from "../releases";
 import { changeSummary, choiceOf, renderMessage, type BatchOutcome, type BatchSummary, type BookChoice, type ReviewBatch } from "../sorting";
 import { SortBook } from "./SortBook";
@@ -186,12 +187,7 @@ export function SortPage({ lib, onLibraryChanged, onOpenSettings, preset, onPres
           </ul>
         </section>
       ) : null}
-      <section className="panel" aria-labelledby="t-duplicates">
-        <h2 id="t-duplicates">
-          {t("nav.duplicates")} <span className="soon">{t("nav.soon")}</span>
-        </h2>
-        <p className="muted">{t("sort.duplicatesNote")}</p>
-      </section>
+      {lib?.kind === "folder" ? <Duplicates lib={lib} onLibraryChanged={onLibraryChanged} /> : null}
     </>
   );
 }

@@ -7,7 +7,6 @@
     "toSort": "To organize",
     "missing": "Missing books",
     "duplicates": "Duplicates",
-    "soon": "Coming soon",
     "settings": "Settings",
     "reader": "E-reader"
   },
@@ -109,7 +108,8 @@
     "badImage": "This file is not an image Librarian can read: {{detail}}",
     "trashFailed": "The book could not be moved to the recycle bin: {{detail}}",
     "nothingCollected": "Nothing could be collected for these books.",
-    "readerBusy": "The e-reader is still in use by another program. Close what is using it, then try again."
+    "readerBusy": "The e-reader is still in use by another program. Close what is using it, then try again.",
+    "duplicateCopyFailed": "A file could not be copied into the book you keep: {{detail}}. Nothing was removed."
   },
   "missing": {
     "title": "Missing books",
@@ -370,7 +370,6 @@
     "todo_one": "{{n}} book of your library has not been organized yet.",
     "todo_other": "{{n}} books of your library have not been organized yet.",
     "todoNone": "Every book of your library has been organized.",
-    "duplicatesNote": "Librarian will look for books that are in your library twice by comparing title, author and series together, then the ISBN and the files themselves, never the title alone. It will show them here and propose which one to keep.",
     "coverReserve": "Keep in reserve",
     "timing": "Sources asked in {{duration}}:"
   },
@@ -660,5 +659,33 @@
     "zoomHint": "Click the picture to enlarge it, click again to go back.",
     "inReserve": "In reserve",
     "enhanced": "Quality improved: it was {{size}} px"
+  },
+  "dup": {
+    "intro": "Librarian compares the title and the author together, or the very content of the files; never the title alone.",
+    "none": "No book is in your library twice.",
+    "count_one": "{{n}} duplicate to look at",
+    "count_other": "{{n}} duplicates to look at",
+    "reasonSameFile": "Same file",
+    "reasonSameTitleAuthor": "Same title and same author",
+    "reasonSameIsbn": "Same title and same ISBN",
+    "cautionTitlesDiffer": "The same file is under two titles: one of these books probably does not have the right file. Check before removing anything.",
+    "cautionSeriesDiffer": "Their details do not give the same series.",
+    "keepThis": "Keep this one",
+    "proposed": "Proposed: {{why}}",
+    "proposedOldest": "Proposed: the oldest in your library",
+    "whyOrganized": "already organized",
+    "whyRead": "read or begun",
+    "whyFormats": "more formats",
+    "whyCover": "better cover",
+    "whySummary": "it has a summary",
+    "keep": "Keep the book chosen",
+    "keepNote": "The others go to the computer's recycle bin. The formats and details the book you keep lacks are copied into it first.",
+    "confirm": "Keep this copy of “{{title}}”? The rest goes to the computer's recycle bin.",
+    "apart": "These are not duplicates",
+    "done": "“{{title}}” kept; the rest is in the recycle bin.",
+    "doneFormats": "Formats received: {{formats}}.",
+    "badgeOrganized": "Organized",
+    "badgeRead": "Read or begun",
+    "added": "Added on {{date}}"
   }
 }

@@ -7,7 +7,6 @@
     "toSort": "Por ordenar",
     "missing": "Libros que faltan",
     "duplicates": "Duplicados",
-    "soon": "Próximamente",
     "settings": "Ajustes",
     "reader": "Lector electrónico"
   },
@@ -115,7 +114,8 @@
     "badImage": "Este archivo no es una imagen que Librarian pueda leer: {{detail}}",
     "trashFailed": "No se pudo mover el libro a la papelera de reciclaje: {{detail}}",
     "nothingCollected": "No se ha podido reunir nada sobre estos libros.",
-    "readerBusy": "Otro programa sigue usando el lector electrónico. Cierre lo que lo esté usando y vuelva a intentarlo."
+    "readerBusy": "Otro programa sigue usando el lector electrónico. Cierre lo que lo esté usando y vuelva a intentarlo.",
+    "duplicateCopyFailed": "No se pudo copiar un archivo en el libro que conserva: {{detail}}. No se ha quitado nada."
   },
   "missing": {
     "title": "Libros que faltan",
@@ -388,7 +388,6 @@
     "todo_many": "{{n}} libros de su biblioteca aún no están ordenados.",
     "todo_other": "{{n}} libros de su biblioteca aún no están ordenados.",
     "todoNone": "Todos los libros de su biblioteca están ordenados.",
-    "duplicatesNote": "Librarian buscará los libros que estén dos veces en su biblioteca comparando título, autor y serie en conjunto, después el ISBN y los propios archivos, nunca solo el título. Los mostrará aquí y propondrá cuál conservar.",
     "coverReserve": "Guardar en reserva",
     "timing": "Fuentes consultadas en {{duration}}:"
   },
@@ -709,5 +708,34 @@
     "zoomHint": "Haga clic en la imagen para ampliarla, haga clic de nuevo para volver.",
     "inReserve": "En reserva",
     "enhanced": "Más nítida: antes medía {{size}} px"
+  },
+  "dup": {
+    "intro": "Librarian compara el título y el autor en conjunto, o el propio contenido de los archivos; nunca solo el título.",
+    "none": "Ningún libro está dos veces en su biblioteca.",
+    "count_one": "{{n}} duplicado por revisar",
+    "count_many": "{{n}} duplicados por revisar",
+    "count_other": "{{n}} duplicados por revisar",
+    "reasonSameFile": "Mismo archivo",
+    "reasonSameTitleAuthor": "Mismo título y mismo autor",
+    "reasonSameIsbn": "Mismo título y mismo ISBN",
+    "cautionTitlesDiffer": "El mismo archivo está bajo dos títulos: es probable que uno de estos libros no tenga el archivo correcto. Compruébelo antes de quitar nada.",
+    "cautionSeriesDiffer": "Sus datos no indican la misma serie.",
+    "keepThis": "Conservar este",
+    "proposed": "Propuesto: {{why}}",
+    "proposedOldest": "Propuesto: el más antiguo de su biblioteca",
+    "whyOrganized": "ya ordenado",
+    "whyRead": "leído o empezado",
+    "whyFormats": "más formatos",
+    "whyCover": "mejor portada",
+    "whySummary": "tiene resumen",
+    "keep": "Conservar el libro elegido",
+    "keepNote": "Los demás van a la papelera de reciclaje del ordenador. Antes se copian en el libro que conserva los formatos y los datos que le faltan.",
+    "confirm": "¿Conservar este ejemplar de «{{title}}»? El resto irá a la papelera de reciclaje del ordenador.",
+    "apart": "No son duplicados",
+    "done": "«{{title}}» conservado; el resto está en la papelera de reciclaje.",
+    "doneFormats": "Formatos recibidos: {{formats}}.",
+    "badgeOrganized": "Ordenado",
+    "badgeRead": "Leído o empezado",
+    "added": "Añadido el {{date}}"
   }
 }

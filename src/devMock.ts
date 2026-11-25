@@ -29,6 +29,7 @@ export function installDevMock() {
   let engineHere = false;
   let sharpenStopped = false;
   const sharpened = new Set<number>();
+  const duplicatesGone = new Set<number>();
   // "To sort": one batch read from public/dev/sort-batch.json (written by examples/sort_dump.rs)
   let sortBatch: { id: string; name: string; source: string; openedAt: number; batch: { books: { id: number; flags: unknown[] }[] }; choices: Record<string, { status: string }>; warnings?: unknown[] } | null = null;
   let sortOpened = false;
@@ -302,6 +303,23 @@ export function installDevMock() {
         case "set_google_books_key":
           settings.hasGoogleBooksKey = !!args?.key;
           return { ...settings };
+        // "Duplicates": two cases made of the library's first books
+        case "duplicates_find": {
+          const view = await libraryView();
+          const books = ((view?.books as { id: number }[] | undefined) ?? []).filter((b) => !duplicatesGone.has(b.id));
+          const twin = (book: unknown, size: number, isbn?: string) => ({ book, files: [{ format: "EPUB", size }], cover: { w: 1200, h: 1800 }, hasDescription: true, isbn });
+          if (books.length < 4) return [];
+          return [
+            { books: [twin(books[2], 3364000, "9780786961368"), twin(books[3], 3364000, "9780786961368")], reasons: ["sameFile"], cautions: ["titlesDiffer"], keep: books[2].id, keepWhy: [] },
+            { books: [twin({ ...books[0], organized: true, read: "read" }, 2475000), twin({ ...books[0], id: books[1].id, organized: false }, 3170000, "9780316274128")], reasons: ["sameIsbn", "sameTitleAuthor"], cautions: [], keep: books[0].id, keepWhy: ["organized", "read"] },
+          ];
+        }
+        case "duplicates_apart":
+          for (const id of args?.ids as number[]) duplicatesGone.add(id);
+          return null;
+        case "duplicates_keep":
+          for (const id of [Number(args?.keep), ...(args?.others as number[])]) duplicatesGone.add(id);
+          return { formats: ["AZW3"], removed: 1 };
         case "book_own_covers": {
           const done = sharpened.has(Number(args?.id));
           return {

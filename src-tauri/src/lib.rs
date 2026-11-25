@@ -492,6 +492,29 @@ async fn book_remove(app: AppHandle, id: i64) -> AppResult<()> {
     tauri::async_runtime::spawn_blocking(move || folder::edit::remove(&library_folder(&data)?, &data, id)).await.map_err(join_error)?
 }
 
+// ---------------------------------------------------------------- Duplicates
+
+/// The books the library holds twice.
+#[tauri::command]
+async fn duplicates_find(app: AppHandle) -> AppResult<Vec<folder::duplicates::Group>> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || folder::duplicates::find(&library_folder(&data)?, &data)).await.map_err(join_error)?
+}
+
+/// The user says these books are not the same one.
+#[tauri::command]
+async fn duplicates_apart(app: AppHandle, ids: Vec<i64>) -> AppResult<()> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || folder::duplicates::set_apart(&library_folder(&data)?, &data, &ids)).await.map_err(join_error)?
+}
+
+/// Keeps one book of several taken for the same; the others go to the recycle bin.
+#[tauri::command]
+async fn duplicates_keep(app: AppHandle, keep: i64, others: Vec<i64>) -> AppResult<folder::duplicates::Merged> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || folder::duplicates::merge(&library_folder(&data)?, &data, keep, &others, now_secs())).await.map_err(join_error)?
+}
+
 // ---------------------------------------------------------------- E-readers
 
 #[derive(Default)]
@@ -950,6 +973,9 @@ pub fn run() {
             book_set_cover,
             book_undo,
             book_remove,
+            duplicates_find,
+            duplicates_apart,
+            duplicates_keep,
             app_info,
             library_inspect,
             library_adopt,

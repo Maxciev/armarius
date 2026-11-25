@@ -7,7 +7,6 @@
     "toSort": "Te ordenen",
     "missing": "Ontbrekende boeken",
     "duplicates": "Dubbele exemplaren",
-    "soon": "Binnenkort",
     "settings": "Instellingen",
     "reader": "E-reader"
   },
@@ -109,7 +108,8 @@
     "badImage": "Dit bestand is geen afbeelding die Librarian kan lezen: {{detail}}",
     "trashFailed": "Het boek kon niet naar de prullenbak worden verplaatst: {{detail}}",
     "nothingCollected": "Voor deze boeken kon niets worden verzameld.",
-    "readerBusy": "De e-reader wordt nog gebruikt door een ander programma. Sluit wat hem gebruikt en probeer het dan opnieuw."
+    "readerBusy": "De e-reader wordt nog gebruikt door een ander programma. Sluit wat hem gebruikt en probeer het dan opnieuw.",
+    "duplicateCopyFailed": "Een bestand kon niet worden gekopieerd naar het boek dat je bewaart: {{detail}}. Er is niets verwijderd."
   },
   "missing": {
     "title": "Ontbrekende boeken",
@@ -370,7 +370,6 @@
     "todo_one": "{{n}} boek uit je bibliotheek is nog niet geordend.",
     "todo_other": "{{n}} boeken uit je bibliotheek zijn nog niet geordend.",
     "todoNone": "Alle boeken uit je bibliotheek zijn geordend.",
-    "duplicatesNote": "Librarian gaat zoeken naar boeken die twee keer in je bibliotheek staan door titel, auteur en reeks samen te vergelijken, daarna het ISBN en de bestanden zelf, nooit alleen de titel. Ze worden hier getoond, met een voorstel welk exemplaar je kunt bewaren.",
     "coverReserve": "Als reserve bewaren",
     "timing": "Bronnen geraadpleegd in {{duration}}:"
   },
@@ -660,5 +659,33 @@
     "zoomHint": "Klik op de afbeelding om die te vergroten, klik nog een keer om terug te gaan.",
     "inReserve": "In reserve",
     "enhanced": "Scherper gemaakt: eerst {{size}} px"
+  },
+  "dup": {
+    "intro": "Librarian vergelijkt de titel en de auteur samen, of de inhoud van de bestanden zelf; nooit alleen de titel.",
+    "none": "Er staat geen enkel boek twee keer in je bibliotheek.",
+    "count_one": "{{n}} dubbel exemplaar om te bekijken",
+    "count_other": "{{n}} dubbele exemplaren om te bekijken",
+    "reasonSameFile": "Hetzelfde bestand",
+    "reasonSameTitleAuthor": "Dezelfde titel en dezelfde auteur",
+    "reasonSameIsbn": "Dezelfde titel en hetzelfde ISBN",
+    "cautionTitlesDiffer": "Hetzelfde bestand staat onder twee titels: een van deze boeken heeft waarschijnlijk niet het juiste bestand. Controleer dit voordat je iets verwijdert.",
+    "cautionSeriesDiffer": "Hun gegevens noemen niet dezelfde reeks.",
+    "keepThis": "Dit exemplaar bewaren",
+    "proposed": "Voorstel: {{why}}",
+    "proposedOldest": "Voorstel: het oudste in je bibliotheek",
+    "whyOrganized": "al geordend",
+    "whyRead": "gelezen of begonnen",
+    "whyFormats": "meer formaten",
+    "whyCover": "betere omslag",
+    "whySummary": "heeft een samenvatting",
+    "keep": "Gekozen boek bewaren",
+    "keepNote": "De andere gaan naar de prullenbak van de computer. De formaten en gegevens die het bewaarde boek mist, worden er eerst naartoe gekopieerd.",
+    "confirm": "Dit exemplaar van ‘{{title}}’ bewaren? De rest gaat naar de prullenbak van de computer.",
+    "apart": "Dit zijn geen dubbele exemplaren",
+    "done": "‘{{title}}’ bewaard; de rest staat in de prullenbak.",
+    "doneFormats": "Ontvangen formaten: {{formats}}.",
+    "badgeOrganized": "Geordend",
+    "badgeRead": "Gelezen of begonnen",
+    "added": "Toegevoegd op {{date}}"
   }
 }

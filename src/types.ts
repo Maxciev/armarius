@@ -213,6 +213,28 @@ export interface EnhanceStatus {
 /** How far a run is: the engine being downloaded (bytes), then at work (0 to 100). */
 export type EnhanceProgress = { phase: "download"; done: number; total: number } | { phase: "enhance"; percent: number };
 
+/** One of the books taken for the same one ("Duplicates"). */
+export interface DuplicateTwin {
+  book: Book;
+  files: { format: string; size: number }[];
+  cover?: { w: number; h: number };
+  hasDescription: boolean;
+  isbn?: string;
+}
+
+/** Books taken for the same one, and the one Librarian would keep. */
+export interface DuplicateGroup {
+  books: DuplicateTwin[];
+  /** sameFile, sameTitleAuthor, sameIsbn */
+  reasons: string[];
+  /** titlesDiffer, seriesDiffer */
+  cautions: string[];
+  /** The book proposed to be kept. */
+  keep: number;
+  /** organized, read, formats, cover, summary */
+  keepWhy: string[];
+}
+
 /** A cover kept in reserve for a book. */
 export interface SpareCover {
   /** Its file, relative to the book's folder. */

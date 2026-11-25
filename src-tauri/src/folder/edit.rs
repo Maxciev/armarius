@@ -403,7 +403,7 @@ pub fn remove(library: &Path, data: &Path, id: i64) -> AppResult<()> {
 }
 
 /// Removes a book, its folder being disposed of by `dispose`.
-fn remove_with(library: &Path, data: &Path, id: i64, dispose: &dyn Fn(&Path) -> Result<(), String>) -> AppResult<()> {
+pub(crate) fn remove_with(library: &Path, data: &Path, id: i64, dispose: &dyn Fn(&Path) -> Result<(), String>) -> AppResult<()> {
     let location = located(data, id)?;
     let dir = library.join(&location.folder);
     // only ever a book folder: two levels under the library, with a card

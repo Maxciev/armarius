@@ -7,7 +7,6 @@
     "toSort": "待整理",
     "missing": "缺少的書",
     "duplicates": "重複項",
-    "soon": "即將推出",
     "settings": "設定",
     "reader": "電子書閱讀器"
   },
@@ -103,7 +102,8 @@
     "badImage": "這個檔案不是 Librarian 能讀取的圖片：{{detail}}",
     "trashFailed": "無法把這本書移到資源回收筒：{{detail}}",
     "nothingCollected": "未能為這些書收集到任何資訊。",
-    "readerBusy": "電子書閱讀器仍在被其他程式使用。請關閉正在使用它的程式，然後再試一次。"
+    "readerBusy": "電子書閱讀器仍在被其他程式使用。請關閉正在使用它的程式，然後再試一次。",
+    "duplicateCopyFailed": "有一個檔案無法複製到您保留的那本書中：{{detail}}。沒有移除任何內容。"
   },
   "missing": {
     "title": "缺少的書",
@@ -352,7 +352,6 @@
     "choiceSaved": "您對這本書的選擇已儲存。尚未將任何內容寫入您的書庫。",
     "todo_other": "您的書庫中有 {{n}} 本書尚未整理。",
     "todoNone": "您書庫中的書都已整理。",
-    "duplicatesNote": "Librarian 會尋找在您的書庫中出現兩次的書：先綜合比對書名、作者和系列，再比對 ISBN 和檔案本身，絕不只憑書名判斷。它會把這些書顯示在這裡，並建議保留哪一本。",
     "coverReserve": "留作備用",
     "timing": "查詢來源耗時 {{duration}}："
   },
@@ -611,5 +610,32 @@
     "zoomHint": "點擊圖片可放大，再點擊一次即可返回。",
     "inReserve": "備用",
     "enhanced": "已變清晰：原本是 {{size}} px"
+  },
+  "dup": {
+    "intro": "Librarian 會同時比對書名和作者，或者比對檔案內容本身，絕不只憑書名判斷。",
+    "none": "您的書庫中沒有重複的書。",
+    "count_other": "{{n}} 個重複項待查看",
+    "reasonSameFile": "檔案相同",
+    "reasonSameTitleAuthor": "書名和作者相同",
+    "reasonSameIsbn": "書名和 ISBN 相同",
+    "cautionTitlesDiffer": "同一個檔案出現在兩個書名下：其中一本書的檔案很可能不對。請先核對，再移除任何內容。",
+    "cautionSeriesDiffer": "它們的資訊裡寫的系列不一樣。",
+    "keepThis": "保留這一本",
+    "proposed": "建議：{{why}}",
+    "proposedOldest": "建議：您書庫中最早的那一本",
+    "whyOrganized": "已整理",
+    "whyRead": "已讀或已開始閱讀",
+    "whyFormats": "格式較多",
+    "whyCover": "封面較好",
+    "whySummary": "有簡介",
+    "keep": "保留所選的書",
+    "keepNote": "其餘的會被移到電腦的資源回收筒。在此之前，會先把保留的那本書所缺少的格式和資訊複製進去。",
+    "confirm": "要保留「{{title}}」的這一本嗎？其餘的會被移到電腦的資源回收筒。",
+    "apart": "這些不是重複項",
+    "done": "已保留「{{title}}」；其餘的已在資源回收筒中。",
+    "doneFormats": "收到的格式：{{formats}}。",
+    "badgeOrganized": "已整理",
+    "badgeRead": "已讀或已開始閱讀",
+    "added": "新增於 {{date}}"
   }
 }

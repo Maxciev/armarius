@@ -2196,3 +2196,71 @@ button.compare-tile {
   content-visibility: auto;
   contain-intrinsic-size: auto 56px;
 }
+
+/* "Duplicates": the books taken for the same one, side by side */
+.dup-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.dup-why {
+  margin: 0;
+}
+.dup-books {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 14px;
+}
+.dup-book {
+  display: flex;
+  gap: 14px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.dup-book[data-chosen] {
+  border: 2px solid var(--accent);
+  background: var(--ok-bg);
+  padding: 9px;
+}
+.dup-book .cover-zoom {
+  align-self: flex-start;
+}
+.dup-book .cover-zoom img,
+.dup-book > .book-nocover {
+  display: block;
+  flex: none;
+  width: 96px;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border-radius: 5px;
+}
+.dup-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.dup-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.dup-keep {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.dup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}

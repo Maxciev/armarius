@@ -7,7 +7,6 @@
     "toSort": "À organiser",
     "missing": "Livres manquants",
     "duplicates": "Doublons",
-    "soon": "Bientôt",
     "settings": "Paramètres",
     "reader": "Liseuse"
   },
@@ -115,7 +114,8 @@
     "badImage": "Ce fichier n’est pas une image que Librarian sait lire : {{detail}}",
     "trashFailed": "Le livre n’a pas pu être mis à la corbeille : {{detail}}",
     "nothingCollected": "Rien n’a pu être collecté pour ces livres.",
-    "readerBusy": "La liseuse est encore utilisée par un autre programme. Fermez ce qui l’utilise, puis réessayez."
+    "readerBusy": "La liseuse est encore utilisée par un autre programme. Fermez ce qui l’utilise, puis réessayez.",
+    "duplicateCopyFailed": "Un fichier n’a pas pu être copié dans le livre que vous gardez : {{detail}}. Rien n’a été retiré."
   },
   "missing": {
     "title": "Livres manquants",
@@ -388,7 +388,6 @@
     "todo_many": "{{n}} livres de votre bibliothèque ne sont pas encore organisés.",
     "todo_other": "{{n}} livres de votre bibliothèque ne sont pas encore organisés.",
     "todoNone": "Tous les livres de votre bibliothèque sont organisés.",
-    "duplicatesNote": "Librarian cherchera les livres présents deux fois dans votre bibliothèque en comparant titre, auteur et série ensemble, puis l’ISBN et les fichiers eux-mêmes, jamais le titre seul. Il les affichera ici et proposera lequel garder.",
     "coverReserve": "Garder en réserve",
     "timing": "Sources interrogées en {{duration}} :"
   },
@@ -709,5 +708,34 @@
     "zoomHint": "Cliquez sur l’image pour l’agrandir, cliquez encore pour revenir.",
     "inReserve": "En réserve",
     "enhanced": "Qualité améliorée : elle faisait {{size}} px"
+  },
+  "dup": {
+    "intro": "Librarian compare le titre et l’auteur ensemble, ou le contenu même des fichiers ; jamais le titre seul.",
+    "none": "Aucun livre n’est en double dans votre bibliothèque.",
+    "count_one": "{{n}} doublon à regarder",
+    "count_many": "{{n}} doublons à regarder",
+    "count_other": "{{n}} doublons à regarder",
+    "reasonSameFile": "Même fichier",
+    "reasonSameTitleAuthor": "Même titre et même auteur",
+    "reasonSameIsbn": "Même titre et même ISBN",
+    "cautionTitlesDiffer": "Le même fichier se trouve sous deux titres : l’un de ces livres n’a sans doute pas le bon fichier. Vérifiez avant de retirer quoi que ce soit.",
+    "cautionSeriesDiffer": "Leurs fiches ne donnent pas la même série.",
+    "keepThis": "Garder celui-ci",
+    "proposed": "Proposé : {{why}}",
+    "proposedOldest": "Proposé : le plus ancien dans votre bibliothèque",
+    "whyOrganized": "déjà organisé",
+    "whyRead": "lu ou commencé",
+    "whyFormats": "plus de formats",
+    "whyCover": "meilleure couverture",
+    "whySummary": "il a un résumé",
+    "keep": "Garder le livre choisi",
+    "keepNote": "Les autres partent à la corbeille de l’ordinateur. Les formats et les informations qui manquent au livre gardé y sont d’abord copiés.",
+    "confirm": "Garder cet exemplaire de « {{title}} » ? Le reste part à la corbeille de l’ordinateur.",
+    "apart": "Ce ne sont pas des doublons",
+    "done": "« {{title}} » gardé ; le reste est dans la corbeille.",
+    "doneFormats": "Formats reçus : {{formats}}.",
+    "badgeOrganized": "Organisé",
+    "badgeRead": "Lu ou commencé",
+    "added": "Ajouté le {{date}}"
   }
 }
