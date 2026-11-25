@@ -1,3 +1,4 @@
+import { CoverSharpen } from "./CoverSharpen";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { openUrl } from "@tauri-apps/plugin-opener";
@@ -29,9 +30,12 @@ interface Props {
   saved: boolean;
   /** How long the sources took for this book. */
   timing?: { seconds: number; sources: [string, number][] };
+  /** The book in the library, when its own cover can be sharpened from here. */
+  sharpenId?: number;
+  onCoverChanged?: () => void;
 }
 
-export function SortBook({ decision: d, choice, position, total, currentThumb, onSave, onRevert, toWrite, onWrite, writing, saved, timing }: Props) {
+export function SortBook({ decision: d, choice, position, total, currentThumb, onSave, onRevert, toWrite, onWrite, writing, saved, timing, sharpenId, onCoverChanged }: Props) {
   const { t, i18n } = useTranslation();
   const [draft, setDraft] = useState<BookChoice>(choice);
   const [showSummary, setShowSummary] = useState(false);
@@ -210,6 +214,7 @@ export function SortBook({ decision: d, choice, position, total, currentThumb, o
           ))}
         </div>
         {d.covers.length === 0 ? <p className="muted small">{t("sort.coverNone")}</p> : null}
+        {sharpenId !== undefined ? <CoverSharpen id={sharpenId} onDone={() => onCoverChanged?.()} /> : null}
         {d.wookLinks.length ? (
           <ul className="cover-links">
             {d.wookLinks.map((l) => (

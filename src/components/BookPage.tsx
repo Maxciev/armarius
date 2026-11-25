@@ -162,6 +162,14 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onOpenSet
     setCovers(null);
     setSharp(null);
     load();
+    // "Sharper cover" is offered under the cover itself, not only while other covers are looked for
+    const run = coverRun.current;
+    invoke<EnhanceStatus>("book_enhance_status", { id })
+      .then((status) => {
+        if (coverRun.current === run) setSharp(status);
+      })
+      .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [load]);
 
   // the covers kept in reserve for this book
@@ -263,7 +271,12 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onOpenSet
     coverRun.current += 1;
     if (covers?.searching) invoke("cancel_book_cover_search").catch(() => {});
     setCovers(null);
-    setSharp(null);
+    const run = coverRun.current;
+    invoke<EnhanceStatus>("book_enhance_status", { id })
+      .then((status) => {
+        if (coverRun.current === run) setSharp(status);
+      })
+      .catch(() => {});
   };
 
   /** Asks the sources for covers of this book; the panel shows them as they are known. */
@@ -468,6 +481,29 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onOpenSet
               </button>
             </div>
           ) : null}
+          {details.editable && sharp?.small && sharp.cover ? (
+            <div className="book-enhance">
+              <p className="muted small">
+                {sharp.supported ? t("book.enhanceOffer", { size: `${nf.format(sharp.cover.w)} × ${nf.format(sharp.cover.h)}` }) : errorMessage({ code: "enhanceUnsupported" })}
+                {sharp.supported && !sharp.installed ? ` ${t("book.enhanceNeedsEngine", { size: fmtBytes(sharp.downloadBytes) })}` : ""}
+              </p>
+              {sharpening ? (
+                <div className="book-enhance-run">
+                  {sharpening.phase === "download" ? <progress value={sharpening.done} max={sharpening.total} /> : sharpening.phase === "enhance" ? <progress value={sharpening.percent} max={100} /> : <progress />}
+                  <span className="small" role="status">
+                    {sharpLabel}
+                  </span>
+                  <button type="button" className="secondary" onClick={() => invoke("cancel_book_enhance").catch(() => {})}>
+                    {t("folder.stop")}
+                  </button>
+                </div>
+              ) : (
+                <button type="button" className="secondary" onClick={sharpen} disabled={busy || !sharp.supported}>
+                  {sharp.installed || !sharp.supported ? t("book.enhance") : t("book.enhanceDownload")}
+                </button>
+              )}
+            </div>
+          ) : null}
         </aside>
 
         {covers ? (
@@ -510,29 +546,6 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onOpenSet
               </div>
             ) : covers.found ? (
               <p className="muted">{t("book.coverNoneOnline")}</p>
-            ) : null}
-            {sharp?.small && sharp.cover ? (
-              <div className="book-enhance">
-                <p className="muted small">
-                  {sharp.supported ? t("book.enhanceOffer", { size: `${nf.format(sharp.cover.w)} × ${nf.format(sharp.cover.h)}` }) : errorMessage({ code: "enhanceUnsupported" })}
-                  {sharp.supported && !sharp.installed ? ` ${t("book.enhanceNeedsEngine", { size: fmtBytes(sharp.downloadBytes) })}` : ""}
-                </p>
-                {sharpening ? (
-                  <div className="book-enhance-run">
-                    {sharpening.phase === "download" ? <progress value={sharpening.done} max={sharpening.total} /> : sharpening.phase === "enhance" ? <progress value={sharpening.percent} max={100} /> : <progress />}
-                    <span className="small" role="status">
-                      {sharpLabel}
-                    </span>
-                    <button type="button" className="secondary" onClick={() => invoke("cancel_book_enhance").catch(() => {})}>
-                      {t("folder.stop")}
-                    </button>
-                  </div>
-                ) : (
-                  <button type="button" className="secondary" onClick={sharpen} disabled={busy || !sharp.supported}>
-                    {sharp.installed || !sharp.supported ? t("book.enhance") : t("book.enhanceDownload")}
-                  </button>
-                )}
-              </div>
             ) : null}
             <div className="book-form-actions">
               <button type="button" className="secondary" onClick={pickCover} disabled={busy}>

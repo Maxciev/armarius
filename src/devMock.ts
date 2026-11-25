@@ -343,6 +343,11 @@ export function installDevMock() {
             made.name = String(args?.name);
             // what a refused key looks like
             made.warnings = [{ code: "sourceKeyRefused", params: { source: "Hardcover" } }];
+            // a batch made in the app: its books are the library's, and each was timed
+            Object.assign(made, {
+              libraryIds: true,
+              timings: Object.fromEntries(made.batch.books.map((b) => [String(b.id), { seconds: 12.4, sources: [["ISFDB", 3.1], ["Apple Books", 4.2], ["Open Library", 2], ["Google Books", 1.1], ["Wikipedia", 2]] }])),
+            });
           }
           return made;
         }
