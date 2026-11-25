@@ -95,7 +95,9 @@ Librarian is built desktop first; the reading app (Android, iOS, e-ink readers) 
 
 ### "Sharper cover" where covers are chosen (2026-11-25)
 - The enlargement of a small cover (Real-ESRGAN, `folder/enhance.rs`) was only offered inside the "Change the cover" panel of a book's page, and went unseen. It is now offered under the cover on the book's page as soon as the cover is small (under 1,000 px), and in "To organize" under the covers found (`src/components/CoverSharpen.tsx`), for batches made from the library.
-- The engine's download address answers and its size is the one written in the code; the real engine has not been run from this version on the maintainer's computer yet.
+- Run for real by the maintainer (two covers, 525 × 791 → 1,460 × 2,200), then timed on a copy of one of them on each graphics card of the same laptop: 6 seconds on the separate card (GeForce RTX 5060), 17 seconds on the processor's own (Radeon 890M). A processor's graphics is enough when it knows Vulkan; older ones will be slower, and a computer without Vulkan is told so.
+- The tool is offered below high definition (1,500 px, the review's own bar) rather than below 1,000 px, and in "To organize" it works on the cover that is chosen: the book's own, or a cover found online that is too small as it is (it becomes the book's cover, then is enlarged).
+- A series named after its world ("Dragonlance: The Anvil of Time", as Hardcover and ISFDB write some) is proposed as the cycle (the world) and the series (what follows), the number being the place in the series; a cycle the book already has stays. The review now shows the cycle a book already has.
 
 ### Kobo: the reader's own database (2026-11-24)
 - Found on a real Kobo: replacing a book's file makes the reader take the book as a new one; what was read, the place reached, bookmarks and collections are lost (calibre's driver documents it under "Do not treat replacements as new books"). The first "Update" button did exactly that on 236 books.

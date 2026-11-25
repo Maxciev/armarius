@@ -5,9 +5,14 @@ import { listen } from "@tauri-apps/api/event";
 import type { Enhanced, EnhanceProgress, EnhanceStatus } from "../types";
 import { errorMessage, fmtBytes } from "../library";
 
+/** A cover is worth enlarging below this, in both directions (the same bar as `enhance.rs`). */
+const SMALL_BELOW = 1500;
+
 interface Props {
   /** The book of the library whose cover may be sharpened. */
   id: number;
+  /** A cover found online that is chosen instead of the book's own: the tool then works on it. */
+  candidate?: { key: string; w: number; h: number } | null;
   disabled?: boolean;
   /** The cover was sharpened: what shows it is to be drawn again. */
   onDone: (done: Enhanced) => void;
@@ -17,7 +22,7 @@ interface Props {
  * "Sharper cover", where covers are chosen: offered when the book's own cover is small. The
  * cover is enlarged four times on this computer; the earlier one is kept in the book's history.
  */
-export function CoverSharpen({ id, disabled, onDone }: Props) {
+export function CoverSharpen({ id, candidate, disabled, onDone }: Props) {
   const { t, i18n } = useTranslation();
   const [status, setStatus] = useState<EnhanceStatus | null>(null);
   const [run, setRun] = useState<EnhanceProgress | { phase: "start" } | null>(null);
@@ -45,14 +50,20 @@ export function CoverSharpen({ id, disabled, onDone }: Props) {
     [],
   );
 
+  // what the tool would work on: the cover found online that is chosen, else the book's own
+  const target = candidate ? (candidate.w < SMALL_BELOW && candidate.h < SMALL_BELOW ? { w: candidate.w, h: candidate.h } : null) : status?.small ? status.cover : null;
+
   const sharpen = async () => {
-    if (!status?.supported || !status.small) return;
+    if (!status?.supported || !target) return;
     setError(null);
+    setDone(null);
     setRun({ phase: "start" });
     const unlisten = await listen<EnhanceProgress>("book-enhance", (e) => setRun((current) => (current ? e.payload : current)));
     try {
       // the engine is downloaded first when it is not here: the button said so, with its size
-      const result = await invoke<Enhanced>("book_enhance_cover", { id, download: !status.installed });
+      const result = candidate
+        ? await invoke<Enhanced>("book_enhance_candidate", { id, cover: candidate, download: !status.installed })
+        : await invoke<Enhanced>("book_enhance_cover", { id, download: !status.installed });
       setDone(result);
       onDone(result);
     } catch (e) {
@@ -65,14 +76,13 @@ export function CoverSharpen({ id, disabled, onDone }: Props) {
     }
   };
 
-  if (done) {
-    return (
-      <p className="banner banner-ok" role="status">
-        {t("book.enhanced", { before: size(done.before), after: size(done.after) })}
-      </p>
-    );
-  }
-  if (!status?.small || !status.cover) return null;
+  const said = done ? (
+    <p className="banner banner-ok" role="status">
+      {t("book.enhanced", { before: size(done.before), after: size(done.after) })}
+    </p>
+  ) : null;
+  // (after a cover was done, the tool is offered again for another cover that is chosen)
+  if (!status || !target) return said;
   const step = run?.phase === "start" ? (status.installed ? { phase: "enhance" as const, percent: 0 } : { phase: "download" as const, done: 0, total: status.downloadBytes }) : run;
   const label = !step
     ? ""
@@ -81,13 +91,14 @@ export function CoverSharpen({ id, disabled, onDone }: Props) {
       : t("book.enhanceWorking", { percent: new Intl.NumberFormat(i18n.language, { style: "percent" }).format(step.percent / 100) });
   return (
     <div className="book-enhance">
+      {said}
       {error ? (
         <p className="banner banner-error" role="alert">
           {errorMessage(error)}
         </p>
       ) : null}
       <p className="muted small">
-        {status.supported ? t("book.enhanceOffer", { size: size(status.cover) }) : errorMessage({ code: "enhanceUnsupported" })}
+        {status.supported ? t("book.enhanceOffer", { size: size(target) }) : errorMessage({ code: "enhanceUnsupported" })}
         {status.supported && !status.installed ? ` ${t("book.enhanceNeedsEngine", { size: fmtBytes(status.downloadBytes) })}` : ""}
       </p>
       {step ? (

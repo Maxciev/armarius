@@ -214,7 +214,17 @@ export function SortBook({ decision: d, choice, position, total, currentThumb, o
           ))}
         </div>
         {d.covers.length === 0 ? <p className="muted small">{t("sort.coverNone")}</p> : null}
-        {sharpenId !== undefined ? <CoverSharpen id={sharpenId} onDone={() => onCoverChanged?.()} /> : null}
+        {sharpenId !== undefined ? (
+          <CoverSharpen
+            id={sharpenId}
+            candidate={cover === "current" ? null : (d.covers.find((c) => c.key === cover) ?? null)}
+            onDone={() => {
+              // the cover just made is the book's own now
+              setDraft((c) => ({ ...c, cover: "current" }));
+              onCoverChanged?.();
+            }}
+          />
+        ) : null}
         {d.wookLinks.length ? (
           <ul className="cover-links">
             {d.wookLinks.map((l) => (

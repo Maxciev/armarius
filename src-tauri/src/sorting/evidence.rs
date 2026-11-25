@@ -54,6 +54,9 @@ pub struct Current {
     pub authors: Vec<String>,
     pub series: Option<String>,
     pub series_index: Option<f64>,
+    /// The cycle the book already has, and its place in it.
+    pub cycle: Option<String>,
+    pub cycle_index: Option<f64>,
     pub pubdate: Option<String>,
     pub comments_len: usize,
     #[serde(deserialize_with = "lenient")]

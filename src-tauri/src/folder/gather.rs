@@ -32,6 +32,8 @@ pub fn describe(library: &Path, id: i64, folder: &str, card: &Card) -> (Value, O
         "authors": card.authors,
         "series": card.series.as_ref().map(|s| s.name.clone()),
         "series_index": card.series.as_ref().and_then(|s| s.index),
+        "cycle": card.cycle.as_ref().map(|c| c.name.clone()),
+        "cycle_index": card.cycle.as_ref().and_then(|c| c.index),
         "pubdate": card.published,
         "publisher": card.publisher,
         "tags": card.tags,

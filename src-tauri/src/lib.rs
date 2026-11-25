@@ -366,6 +366,36 @@ async fn book_enhance_cover(app: AppHandle, state: State<'_, EnhanceState>, id: 
     result?
 }
 
+/// Gives the book a cover found online, then enlarges it: for a cover the user likes that is
+/// too small as it is. The earlier cover is kept in the history, as always.
+#[tauri::command]
+async fn book_enhance_candidate(app: AppHandle, state: State<'_, EnhanceState>, id: i64, cover: sorting::Cover, download: bool) -> AppResult<folder::enhance::Enhanced> {
+    if state.running.swap(true, Ordering::SeqCst) {
+        return Err(AppError::new("alreadyRunning", ""));
+    }
+    state.cancel.store(false, Ordering::SeqCst);
+    let (running, cancel) = (state.running.clone(), state.cancel.clone());
+    let emitter = app.clone();
+    let result = match data_dir(&app) {
+        Ok(data) => tauri::async_runtime::spawn_blocking(move || {
+            let library = library_folder(&data)?;
+            // the engine first: nothing is changed for a cover that could not be enlarged after all
+            if !download && !folder::enhance::status(&library, &data, id)?.installed {
+                return Err(AppError::new("enhanceEngineMissing", ""));
+            }
+            folder::edit::set_cover_from(&library, &data, id, &cover, now_secs(), &folder::apply::download_cover)?;
+            folder::enhance::run(&library, &data, id, download, now_secs() + 1, &cancel, &|p| {
+                let _ = emitter.emit("book-enhance", p);
+            })
+        })
+        .await
+        .map_err(join_error),
+        Err(e) => Ok(Err(e)),
+    };
+    running.store(false, Ordering::SeqCst);
+    result?
+}
+
 #[tauri::command]
 fn cancel_book_enhance(state: State<'_, EnhanceState>) {
     state.cancel.store(true, Ordering::SeqCst);
@@ -922,6 +952,7 @@ pub fn run() {
             book_enhance_status,
             book_enhance_cover,
             cancel_book_enhance,
+            book_enhance_candidate,
             book_cover_from_web,
             book_spare_covers,
             book_cover_reserve,

@@ -418,6 +418,30 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
     // (as in the reference script, this slice is taken after the removal above)
     let hc_flags: Vec<Message> = flags[n_flags.min(flags.len())..].to_vec();
 
+    // --- A series named after its world ("Dragonlance: The Anvil of Time"): the world is the
+    // cycle, what follows is the series, and the number is the book's place in that series
+    if config.own_rules
+        && guess.is_none()
+        && let Some(named) = prop.series.clone()
+        && let Some((world, series)) = named.split_once(": ")
+        && !world.trim().is_empty()
+        && !series.trim().is_empty()
+    {
+        prop.series = Some(series.trim().to_string());
+        // (where it comes from, when no source was named: the full name itself)
+        let whole: Source = vec![Message::new("text").with("text", named.as_str())];
+        if !sources.contains_key("series") {
+            sources.insert("series".into(), whole.clone());
+        }
+        // a cycle the book already has is the user's own: it stays
+        if cur.cycle.as_deref().is_none_or(|c| c.trim().is_empty()) {
+            prop.cycle = Some(world.trim().to_string());
+            prop.cycle_index = None;
+            prop.has_cycle = true;
+            sources.insert("cycle".into(), sources.get("series").cloned().unwrap_or(whole));
+        }
+    }
+
     // --- Summary: keep the current one if substantial, otherwise the publisher's text
     let file = c.file.clone().unwrap_or_default();
     let file_isbns: HashSet<&str> = file.isbns.iter().map(String::as_str).collect();
@@ -737,8 +761,8 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
             comments_len: cur.comments_len,
             cover: cur.cover.clone(),
             formats: cur.formats.iter().map(|f| f.fmt.clone()).collect(),
-            cycle: None,
-            cycle_index: None,
+            cycle: cur.cycle.clone(),
+            cycle_index: cur.cycle_index,
             tags: cur.tags.clone(),
             languages: cur.languages.clone(),
         },
@@ -861,6 +885,23 @@ mod tests {
         assert!(alone.notes.contains(&m("singleBookSeries").with("series", "Nineteen Eighty-Four")));
         // the first publication is the work's, even though only the other title was collected
         assert_eq!(alone.proposed.pubdate.as_deref().map(|d| &d[..7]), Some("1949-06"));
+        // a series named after its world: the world is the cycle, the rest is the series
+        let world = |series: &str, current_cycle: Option<&str>| -> Evidence {
+            serde_json::from_value(json!({
+                "id": 1,
+                "current": {"id": 1, "title": "The Survivors", "authors": ["Dan Willis"], "cycle": current_cycle},
+                "isfdb": [{"title": "The Survivors", "authors": ["Dan Willis"], "date": "2008-11-00", "type": "NOVEL", "series": series, "series_number": "2", "series_count": 4}],
+            }))
+            .unwrap()
+        };
+        let split = arbitrate(&world("Dragonlance: The Anvil of Time", None), &Override::default(), &own);
+        assert_eq!((split.proposed.series.as_deref(), split.proposed.series_index), (Some("The Anvil of Time"), Some(2.0)));
+        assert_eq!((split.proposed.cycle.as_deref(), split.proposed.cycle_index, split.proposed.has_cycle), (Some("Dragonlance"), None, true));
+        // a cycle the book already has stays; the scripts' own batches are not touched
+        let kept = arbitrate(&world("Dragonlance: The Anvil of Time", Some("Krynn")), &Override::default(), &own);
+        assert_eq!((kept.proposed.series.as_deref(), kept.proposed.has_cycle), (Some("The Anvil of Time"), false));
+        let scripts = arbitrate(&world("Dragonlance: The Anvil of Time", None), &Override::default(), &SortConfig::default());
+        assert_eq!(scripts.proposed.series.as_deref(), Some("Dragonlance: The Anvil of Time"));
         // the first book of a series that is only beginning keeps its series
         let now = SortConfig { own_rules: true, today: Some("1951-03-01".into()), ..Default::default() };
         let beginning = arbitrate(&evidence(1), &Override::default(), &now);

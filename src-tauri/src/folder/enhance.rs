@@ -31,8 +31,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
-/// A cover is worth sharpening when it is smaller than this, in both directions.
-pub const SMALL_BELOW: u32 = 1000;
+/// A cover is worth enlarging when it is smaller than this in both directions: below what the
+/// review of covers calls high definition.
+pub const SMALL_BELOW: u32 = crate::sorting::MIN_H;
 /// The result is brought down to fit in this (what calibre and the e-readers make use of).
 pub const MAX_HEIGHT: u32 = 2200;
 pub const MAX_WIDTH: u32 = 1650;

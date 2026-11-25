@@ -167,6 +167,7 @@ export function installDevMock() {
           const large = sharp === "large" || sharpened.has(Number(args?.id));
           return { supported: sharp !== "unsupported", installed: engineHere || sharp === "installed", downloadBytes: 45474481, cover: large ? { w: 1467, h: 2200 } : { w: 600, h: 900 }, small: !large };
         }
+        case "book_enhance_candidate":
         case "book_enhance_cover": {
           const sharp = new URLSearchParams(location.search).get("sharp");
           sharpenStopped = false;
