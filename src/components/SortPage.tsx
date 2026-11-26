@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
@@ -7,7 +7,10 @@ import type { Book, LibraryView } from "../types";
 import { errorMessage, thumbUrl } from "../library";
 import { Duplicates } from "./Duplicates";
 import { fmtDateTime } from "../releases";
-import { changeSummary, choiceOf, renderMessage, type BatchOutcome, type BatchSummary, type BookChoice, type ReviewBatch } from "../sorting";
+import { changeSummary, choiceOf, chosenCover, renderMessage, type BatchOutcome, type BatchSummary, type BookChoice, type ReviewBatch } from "../sorting";
+import { useEnhanceLine } from "../enhancing";
+import { SMALL_BELOW } from "./CoverSharpen";
+import { SmallCovers, enhanceMany } from "./EnhanceBar";
 import { SortBook } from "./SortBook";
 import { SortCollect } from "./SortCollect";
 
@@ -189,6 +192,7 @@ export function SortPage({ lib, onLibraryChanged, onOpenSettings, preset, onPres
           </ul>
         </section>
       ) : null}
+      {lib?.kind === "folder" ? <SmallCovers /> : null}
       {lib?.kind === "folder" ? <Duplicates lib={lib} onLibraryChanged={onLibraryChanged} onRead={onRead} /> : null}
     </>
   );
@@ -226,6 +230,40 @@ function BatchView({ lib, batch, onChange, onBack, onLibraryChanged, onOpenSetti
   const canWrite = lib?.kind === "folder";
 
   const reload = async () => onChange(await invoke<ReviewBatch>("sort_batch", { id: batch.id }));
+
+  // A cover chosen in this batch was enlarged in the background: it is the book's own now, and
+  // the choice kept with the batch says so (see `keep_current_cover`). The batch is read again.
+  const line = useEnhanceLine();
+  const madeHere = line.done.filter((d) => d.batch === batch.id).length;
+  const madeSeen = useRef(madeHere);
+  useEffect(() => {
+    if (madeHere > madeSeen.current) reload().catch(() => {});
+    madeSeen.current = madeHere;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [madeHere]);
+
+  /**
+   * Every cover of the batch that is small, enhanced in the background: the book's own cover
+   * when it is the one kept, or the cover chosen online once the book is validated.
+   */
+  const [coverNote, setCoverNote] = useState<string | null>(null);
+  const enhanceAll = async () => {
+    setError(null);
+    setCoverNote(null);
+    const jobs = books.flatMap((d) => {
+      const choice = choiceOf(batch, d.id);
+      const key = choice.status === "applied" ? "current" : chosenCover(d, choice);
+      if (key === "current") return [{ book: d.id }];
+      const cover = d.covers.find((c) => c.key === key);
+      return choice.status === "validated" && cover && cover.w < SMALL_BELOW && cover.h < SMALL_BELOW ? [{ book: d.id, cover, batch: batch.id }] : [];
+    });
+    try {
+      const added = await enhanceMany(t, jobs);
+      if (added !== null) setCoverNote(added ? t("enhance.queued", { count: added, n: new Intl.NumberFormat(i18n.language).format(added) }) : t("enhance.noneSmall"));
+    } catch (e) {
+      setError(e);
+    }
+  };
 
   /** Writes the validated books into the library; the earlier card and cover of each are kept. */
   const apply = async () => {
@@ -318,6 +356,18 @@ function BatchView({ lib, batch, onChange, onBack, onLibraryChanged, onOpenSetti
           </button>
         </div>
       )}
+      {canWrite && batch.libraryIds ? (
+        <div className="sort-tools">
+          <button type="button" className="secondary" onClick={enhanceAll}>
+            {t("enhance.batch")}
+          </button>
+          {coverNote ? (
+            <span className="small" role="status">
+              {coverNote}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
       {batch.warnings?.length ? (
         <div className="banner banner-error" role="alert">
           <ul className="sort-warnings">
@@ -399,6 +449,7 @@ function BatchView({ lib, batch, onChange, onBack, onLibraryChanged, onOpenSetti
             timing={batch.timings?.[String(decision.id)]}
             bookId={batch.libraryIds ? decision.id : undefined}
             sharpenId={batch.libraryIds && canWrite && status(decision.id) !== "applied" ? decision.id : undefined}
+            batchId={batch.id}
             onCoverChanged={onLibraryChanged}
           />
         ) : null}

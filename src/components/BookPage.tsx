@@ -4,8 +4,9 @@ import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
-import type { Book, BookDetails, BookEdit, Enhanced, EnhanceProgress, EnhanceStatus, LibraryView, OwnCovers } from "../types";
+import type { Book, BookDetails, BookEdit, LibraryView, OwnCovers } from "../types";
 import { CoverTile, CoverViewer, type ViewCover } from "./CoverViewer";
+import { CoverSharpen } from "./CoverSharpen";
 import { cycleOf, errorMessage, fmtBytes, thumbUrl, type ShelfBy } from "../library";
 import { readableFormat } from "../reading";
 import { coverLabel, fmtPubdate, languageName, renderMessage, renderSource, safeSummary, seriesText, type CoverSearch } from "../sorting";
@@ -147,9 +148,8 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onOpenSet
   // "Change the cover": what the sources hold, and the one picked
   const [covers, setCovers] = useState<{ searching: boolean; source: string; found: CoverSearch | null; chosen: string | null } | null>(null);
   const coverRun = useRef(0);
-  // "Sharpen this cover": whether it can be offered for this book, and how far a run is
-  const [sharp, setSharp] = useState<EnhanceStatus | null>(null);
-  const [sharpening, setSharpening] = useState<EnhanceProgress | { phase: "start" } | null>(null);
+  // the cover changed (another one chosen, one of the reserve put in use): "Sharper cover" asks again what it can do
+  const [coverStamp, setCoverStamp] = useState(0);
 
   const load = useCallback(async () => {
     try {
@@ -166,15 +166,7 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onOpenSet
     setError(null);
     coverRun.current += 1;
     setCovers(null);
-    setSharp(null);
     load();
-    // "Sharper cover" is offered under the cover itself, not only while other covers are looked for
-    const run = coverRun.current;
-    invoke<EnhanceStatus>("book_enhance_status", { id })
-      .then((status) => {
-        if (coverRun.current === run) setSharp(status);
-      })
-      .catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [load]);
 
@@ -199,7 +191,6 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onOpenSet
     () => () => {
       coverRun.current += 1;
       invoke("cancel_book_cover_search").catch(() => {});
-      invoke("cancel_book_enhance").catch(() => {});
     },
     [],
   );
@@ -236,6 +227,7 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onOpenSet
       await action();
       await load();
       loadSpares();
+      setCoverStamp((n) => n + 1);
       onChanged();
       setNote(done);
       return true;
@@ -282,12 +274,7 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onOpenSet
     coverRun.current += 1;
     if (covers?.searching) invoke("cancel_book_cover_search").catch(() => {});
     setCovers(null);
-    const run = coverRun.current;
-    invoke<EnhanceStatus>("book_enhance_status", { id })
-      .then((status) => {
-        if (coverRun.current === run) setSharp(status);
-      })
-      .catch(() => {});
+    setCoverStamp((n) => n + 1);
   };
 
   /** Asks the sources for covers of this book; the panel shows them as they are known. */
@@ -297,12 +284,6 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onOpenSet
     setError(null);
     setNote(null);
     setCovers({ searching: true, source: "", found: null, chosen: null });
-    setSharp(null);
-    invoke<EnhanceStatus>("book_enhance_status", { id })
-      .then((status) => {
-        if (coverRun.current === run) setSharp(status);
-      })
-      .catch(() => {});
     const unlisten = await listen<string>("book-cover-search", (e) => {
       if (coverRun.current === run) setCovers((c) => (c ? { ...c, source: e.payload } : c));
     });
@@ -344,41 +325,6 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onOpenSet
   /** A cover of the reserve becomes the book's cover; the one it replaces goes into the reserve. */
   const useSpare = async (name: string) => {
     if (await change(() => invoke("book_use_spare", { id, name }), t("book.saved"))) loadSpares();
-  };
-
-  /** Enlarges the book's own cover four times and sharpens it, on this computer. */
-  const sharpen = async () => {
-    if (!sharp?.supported || !sharp.small) return;
-    const run = coverRun.current;
-    setBusy(true);
-    setError(null);
-    setNote(null);
-    setSharpening({ phase: "start" });
-    const unlisten = await listen<EnhanceProgress>("book-enhance", (e) => setSharpening((s) => (s ? e.payload : s)));
-    try {
-      // the engine is downloaded first when it is not here: the button said so, with its size
-      const done = await invoke<Enhanced>("book_enhance_cover", { id, download: !sharp.installed });
-      await load();
-      // the cover as it was is in reserve now
-      loadSpares();
-      onChanged();
-      closeCovers();
-      const size = (s: { w: number; h: number }) => `${nf.format(s.w)} × ${nf.format(s.h)}`;
-      setNote(t("book.enhanced", { before: size(done.before), after: size(done.after) }));
-    } catch (e) {
-      // stopped by the user: nothing to say
-      if (!(e && typeof e === "object" && "code" in e && e.code === "cancelled")) setError(e);
-      // the engine may be here now, even though the cover was not sharpened
-      invoke<EnhanceStatus>("book_enhance_status", { id })
-        .then((status) => {
-          if (coverRun.current === run) setSharp(status);
-        })
-        .catch(() => {});
-    } finally {
-      unlisten();
-      setSharpening(null);
-      setBusy(false);
-    }
   };
 
   const remove = async () => {
@@ -424,13 +370,6 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onOpenSet
     ...spares.map((s) => ({ key: `spare:${s.name}`, label: t("cover.inReserve"), w: s.w, h: s.h, thumb: spareThumb(s), full: () => invoke<ArrayBuffer>("book_spare_cover", { id, name: s.name }) })),
     ...(covers?.found?.covers ?? []).map((c) => ({ key: c.key, label: coverLabel(t, c), w: c.w, h: c.h, thumb: c.thumb, full: c.full, choosable: true })),
   ];
-  // how far "Sharpen this cover" is, in words: the engine being downloaded, then at work
-  const sharpStep = sharpening?.phase === "start" ? (sharp?.installed ? { phase: "enhance" as const, percent: 0 } : { phase: "download" as const, done: 0, total: sharp?.downloadBytes ?? 0 }) : sharpening;
-  const sharpLabel = !sharpStep
-    ? ""
-    : sharpStep.phase === "download"
-      ? t("book.enhanceDownloading", { done: fmtBytes(sharpStep.done), total: fmtBytes(sharpStep.total) })
-      : t("book.enhanceWorking", { percent: new Intl.NumberFormat(i18n.language, { style: "percent" }).format(sharpStep.percent / 100) });
 
   return (
     <>
@@ -530,28 +469,18 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onOpenSet
               </button>
             </div>
           ) : null}
-          {details.editable && sharp?.small && sharp.cover ? (
-            <div className="book-enhance">
-              <p className="muted small">
-                {sharp.supported ? t("book.enhanceOffer", { size: `${nf.format(sharp.cover.w)} × ${nf.format(sharp.cover.h)}` }) : errorMessage({ code: "enhanceUnsupported" })}
-                {sharp.supported && !sharp.installed ? ` ${t("book.enhanceNeedsEngine", { size: fmtBytes(sharp.downloadBytes) })}` : ""}
-              </p>
-              {sharpening ? (
-                <div className="book-enhance-run">
-                  {sharpening.phase === "download" ? <progress value={sharpening.done} max={sharpening.total} /> : sharpening.phase === "enhance" ? <progress value={sharpening.percent} max={100} /> : <progress />}
-                  <span className="small" role="status">
-                    {sharpLabel}
-                  </span>
-                  <button type="button" className="secondary" onClick={() => invoke("cancel_book_enhance").catch(() => {})}>
-                    {t("folder.stop")}
-                  </button>
-                </div>
-              ) : (
-                <button type="button" className="secondary" onClick={sharpen} disabled={busy || !sharp.supported}>
-                  {sharp.installed || !sharp.supported ? t("book.enhance") : t("book.enhanceDownload")}
-                </button>
-              )}
-            </div>
+          {details.editable ? (
+            <CoverSharpen
+              id={id}
+              disabled={busy}
+              stamp={coverStamp}
+              onDone={() => {
+                // the cover as it was is in reserve now
+                load();
+                loadSpares();
+                onChanged();
+              }}
+            />
           ) : null}
         </aside>
 

@@ -657,9 +657,10 @@
     "next": "Volgende omslag",
     "choose": "Kiezen",
     "chosen": "Gekozen",
-    "zoomHint": "Klik op de afbeelding om die te vergroten, klik nog een keer om terug te gaan.",
     "inReserve": "In reserve",
-    "enhanced": "Scherper gemaakt: eerst {{size}} px"
+    "enhanced": "Scherper gemaakt: eerst {{size}} px",
+    "closer": "Van dichterbij bekijken",
+    "closeHint": "Klik op de afbeelding om terug te gaan."
   },
   "dup": {
     "intro": "Librarian vergelijkt de titel en de auteur samen, of de inhoud van de bestanden zelf; nooit alleen de titel.",
@@ -727,5 +728,27 @@
     "fixedNote": "Dit boek heeft een vaste opmaak: de tekstgrootte kan niet worden aangepast.",
     "hideMenu": "Menu verbergen",
     "showMenu": "Menu tonen"
+  },
+  "enhance": {
+    "waiting": "Wacht op zijn beurt…",
+    "goOn": "Je kunt intussen naar andere boeken gaan: het werk gaat op de achtergrond door.",
+    "bar": "Omslagen worden scherper gemaakt: {{done}} van {{total}}",
+    "over_one": "{{n}} omslag scherper gemaakt. De vorige omslag is bij het boek bewaard.",
+    "over_other": "{{n}} omslagen scherper gemaakt. De vorige omslagen zijn bij hun boeken bewaard.",
+    "batch": "De omslagen van deze boeken scherper maken",
+    "queued_one": "{{n}} omslag wordt op de achtergrond scherper gemaakt. Je kunt gewoon verdergaan.",
+    "queued_other": "{{n}} omslagen worden op de achtergrond scherper gemaakt. Je kunt gewoon verdergaan.",
+    "noneSmall": "Geen van deze omslagen hoeft scherper gemaakt te worden.",
+    "title": "Omslagen",
+    "intro": "Librarian kan in één keer alle omslagen die niet in hoge resolutie zijn scherper maken. Het werk gebeurt op de achtergrond, op deze computer, een paar omslagen tegelijk; elke vorige omslag wordt bij zijn boek bewaard.",
+    "find": "Zoeken naar omslagen die scherper kunnen",
+    "finding": "Bezig met zoeken…",
+    "found_one": "{{n}} omslag is niet in hoge resolutie.",
+    "found_other": "{{n}} omslagen zijn niet in hoge resolutie.",
+    "foundNone": "Al je omslagen zijn in hoge resolutie.",
+    "all_one": "{{n}} omslag scherper maken",
+    "all_other": "Deze {{n}} omslagen scherper maken",
+    "confirm_one": "{{n}} omslag scherper maken? De huidige omslag wordt bij het boek bewaard. Je kunt Librarian gewoon blijven gebruiken en op elk moment stoppen.",
+    "confirm_other": "{{n}} omslagen scherper maken? De huidige omslag van elk boek wordt erbij bewaard. Dit kan even duren; je kunt Librarian gewoon blijven gebruiken en op elk moment stoppen."
   }
 }

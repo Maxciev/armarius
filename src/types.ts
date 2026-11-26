@@ -253,11 +253,6 @@ export interface OwnCovers {
 }
 
 /** A sharpened cover: its size before and after. */
-export interface Enhanced {
-  before: { w: number; h: number };
-  after: { w: number; h: number };
-}
-
 /** Everything Librarian knows about one book. */
 export interface BookDetails {
   book: Book;

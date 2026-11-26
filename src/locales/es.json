@@ -706,9 +706,10 @@
     "next": "Portada siguiente",
     "choose": "Elegir",
     "chosen": "Elegida",
-    "zoomHint": "Haga clic en la imagen para ampliarla, haga clic de nuevo para volver.",
     "inReserve": "En reserva",
-    "enhanced": "Más nítida: antes medía {{size}} px"
+    "enhanced": "Más nítida: antes medía {{size}} px",
+    "closer": "Ver de cerca",
+    "closeHint": "Haga clic en la imagen para volver."
   },
   "dup": {
     "intro": "Librarian compara el título y el autor en conjunto, o el propio contenido de los archivos; nunca solo el título.",
@@ -777,5 +778,32 @@
     "fixedNote": "Este libro tiene un diseño fijo: el tamaño de su texto no se puede cambiar.",
     "hideMenu": "Ocultar el menú",
     "showMenu": "Mostrar el menú"
+  },
+  "enhance": {
+    "waiting": "Esperando su turno…",
+    "goOn": "Mientras tanto, puede pasar a otros libros: el trabajo continúa en segundo plano.",
+    "bar": "Mejorando la nitidez de las portadas: {{done}} de {{total}}",
+    "over_one": "{{n}} portada más nítida. La portada anterior se conserva con el libro.",
+    "over_many": "{{n}} portadas más nítidas. Las portadas anteriores se conservan con sus libros.",
+    "over_other": "{{n}} portadas más nítidas. Las portadas anteriores se conservan con sus libros.",
+    "batch": "Hacer más nítidas las portadas de estos libros",
+    "queued_one": "Se está mejorando la nitidez de {{n}} portada en segundo plano. Puede continuar.",
+    "queued_many": "Se está mejorando la nitidez de {{n}} portadas en segundo plano. Puede continuar.",
+    "queued_other": "Se está mejorando la nitidez de {{n}} portadas en segundo plano. Puede continuar.",
+    "noneSmall": "Ninguna de estas portadas necesita más nitidez.",
+    "title": "Portadas",
+    "intro": "Librarian puede hacer más nítidas, de una sola vez, todas las portadas que no están en alta definición. El trabajo se hace en segundo plano, en este equipo, unas pocas portadas a la vez; cada portada anterior se conserva con su libro.",
+    "find": "Buscar portadas para hacerlas más nítidas",
+    "finding": "Buscando…",
+    "found_one": "{{n}} portada no está en alta definición.",
+    "found_many": "{{n}} portadas no están en alta definición.",
+    "found_other": "{{n}} portadas no están en alta definición.",
+    "foundNone": "Todas sus portadas están en alta definición.",
+    "all_one": "Hacer más nítida {{n}} portada",
+    "all_many": "Hacer más nítidas estas {{n}} portadas",
+    "all_other": "Hacer más nítidas estas {{n}} portadas",
+    "confirm_one": "¿Hacer más nítida {{n}} portada? La portada actual se conserva con el libro. Puede seguir usando Librarian y detener el proceso en cualquier momento.",
+    "confirm_many": "¿Hacer más nítidas {{n}} portadas? La portada actual de cada libro se conserva con él. Esto puede tardar un rato; puede seguir usando Librarian y detener el proceso en cualquier momento.",
+    "confirm_other": "¿Hacer más nítidas {{n}} portadas? La portada actual de cada libro se conserva con él. Esto puede tardar un rato; puede seguir usando Librarian y detener el proceso en cualquier momento."
   }
 }

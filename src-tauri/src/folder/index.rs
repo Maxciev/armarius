@@ -24,6 +24,8 @@ pub fn index_path(data: &Path) -> PathBuf {
 fn open(data: &Path) -> AppResult<Connection> {
     fs::create_dir_all(data)?;
     let conn = Connection::open(index_path(data))?;
+    // (several things may write at once, covers being enhanced in the background for one)
+    conn.busy_timeout(std::time::Duration::from_secs(20))?;
     conn.execute_batch(
         "CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
          CREATE TABLE IF NOT EXISTS books (

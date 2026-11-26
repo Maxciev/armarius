@@ -706,9 +706,10 @@
     "next": "Couverture suivante",
     "choose": "Choisir",
     "chosen": "Choisie",
-    "zoomHint": "Cliquez sur l’image pour l’agrandir, cliquez encore pour revenir.",
     "inReserve": "En réserve",
-    "enhanced": "Qualité améliorée : elle faisait {{size}} px"
+    "enhanced": "Qualité améliorée : elle faisait {{size}} px",
+    "closer": "Voir de plus près",
+    "closeHint": "Cliquez sur l’image pour revenir."
   },
   "dup": {
     "intro": "Librarian compare le titre et l’auteur ensemble, ou le contenu même des fichiers ; jamais le titre seul.",
@@ -777,5 +778,32 @@
     "fixedNote": "Ce livre a une mise en page fixe : la taille de son texte ne se règle pas.",
     "hideMenu": "Masquer le menu",
     "showMenu": "Afficher le menu"
+  },
+  "enhance": {
+    "waiting": "En attente de son tour…",
+    "goOn": "Vous pouvez passer aux autres livres en attendant : le travail continue en arrière-plan.",
+    "bar": "Amélioration des couvertures : {{done}} sur {{total}}",
+    "over_one": "{{n}} couverture améliorée. La couverture précédente est conservée avec le livre.",
+    "over_many": "{{n}} couvertures améliorées. Les couvertures précédentes sont conservées avec leurs livres.",
+    "over_other": "{{n}} couvertures améliorées. Les couvertures précédentes sont conservées avec leurs livres.",
+    "batch": "Améliorer les couvertures de ces livres",
+    "queued_one": "{{n}} couverture est en cours d’amélioration, en arrière-plan. Vous pouvez continuer.",
+    "queued_many": "{{n}} couvertures sont en cours d’amélioration, en arrière-plan. Vous pouvez continuer.",
+    "queued_other": "{{n}} couvertures sont en cours d’amélioration, en arrière-plan. Vous pouvez continuer.",
+    "noneSmall": "Aucune de ces couvertures n’a besoin d’être améliorée.",
+    "title": "Couvertures",
+    "intro": "Librarian peut améliorer d’un coup toutes les couvertures qui ne sont pas en haute définition. Le travail se fait en arrière-plan, sur cet ordinateur, quelques couvertures à la fois ; chaque couverture précédente est conservée avec son livre.",
+    "find": "Chercher les couvertures à améliorer",
+    "finding": "Recherche…",
+    "found_one": "{{n}} couverture n’est pas en haute définition.",
+    "found_many": "{{n}} couvertures ne sont pas en haute définition.",
+    "found_other": "{{n}} couvertures ne sont pas en haute définition.",
+    "foundNone": "Toutes vos couvertures sont en haute définition.",
+    "all_one": "Améliorer {{n}} couverture",
+    "all_many": "Améliorer ces {{n}} couvertures",
+    "all_other": "Améliorer ces {{n}} couvertures",
+    "confirm_one": "Améliorer {{n}} couverture ? La couverture actuelle est conservée avec le livre. Vous pouvez arrêter à tout moment.",
+    "confirm_many": "Améliorer {{n}} couvertures ? La couverture actuelle de chaque livre est conservée avec lui. Cela peut prendre du temps ; vous pouvez continuer à utiliser Librarian, et arrêter à tout moment.",
+    "confirm_other": "Améliorer {{n}} couvertures ? La couverture actuelle de chaque livre est conservée avec lui. Cela peut prendre du temps ; vous pouvez continuer à utiliser Librarian, et arrêter à tout moment."
   }
 }

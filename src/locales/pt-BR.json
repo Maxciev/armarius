@@ -706,9 +706,10 @@
     "next": "Próxima capa",
     "choose": "Escolher",
     "chosen": "Escolhida",
-    "zoomHint": "Clique na imagem para ampliá-la, clique de novo para voltar.",
     "inReserve": "Na reserva",
-    "enhanced": "Mais nítida: antes tinha {{size}} px"
+    "enhanced": "Mais nítida: antes tinha {{size}} px",
+    "closer": "Ver mais de perto",
+    "closeHint": "Clique na imagem para voltar."
   },
   "dup": {
     "intro": "O Librarian compara o título e o autor em conjunto, ou o próprio conteúdo dos arquivos; nunca apenas o título.",
@@ -777,5 +778,32 @@
     "fixedNote": "Este livro tem layout fixo: não é possível mudar o tamanho do texto.",
     "hideMenu": "Ocultar o menu",
     "showMenu": "Mostrar o menu"
+  },
+  "enhance": {
+    "waiting": "Aguardando a vez…",
+    "goOn": "Enquanto isso, você pode passar para outros livros: o trabalho continua em segundo plano.",
+    "bar": "Melhorando a nitidez das capas: {{done}} de {{total}}",
+    "over_one": "{{n}} capa ficou mais nítida. A capa anterior fica guardada com o livro.",
+    "over_many": "{{n}} capas ficaram mais nítidas. As capas anteriores ficam guardadas com seus livros.",
+    "over_other": "{{n}} capas ficaram mais nítidas. As capas anteriores ficam guardadas com seus livros.",
+    "batch": "Deixar as capas destes livros mais nítidas",
+    "queued_one": "{{n}} capa está ficando mais nítida, em segundo plano. Você pode continuar.",
+    "queued_many": "{{n}} capas estão ficando mais nítidas, em segundo plano. Você pode continuar.",
+    "queued_other": "{{n}} capas estão ficando mais nítidas, em segundo plano. Você pode continuar.",
+    "noneSmall": "Nenhuma destas capas precisa ficar mais nítida.",
+    "title": "Capas",
+    "intro": "O Librarian pode deixar mais nítidas, de uma só vez, todas as capas que não estão em alta definição. O trabalho é feito em segundo plano, neste computador, algumas capas por vez; cada capa anterior fica guardada com seu livro.",
+    "find": "Procurar capas para deixar mais nítidas",
+    "finding": "Procurando…",
+    "found_one": "{{n}} capa não está em alta definição.",
+    "found_many": "{{n}} capas não estão em alta definição.",
+    "found_other": "{{n}} capas não estão em alta definição.",
+    "foundNone": "Todas as suas capas estão em alta definição.",
+    "all_one": "Deixar {{n}} capa mais nítida",
+    "all_many": "Deixar estas {{n}} capas mais nítidas",
+    "all_other": "Deixar estas {{n}} capas mais nítidas",
+    "confirm_one": "Deixar {{n}} capa mais nítida? A capa atual fica guardada com o livro. Você pode continuar usando o Librarian e parar quando quiser.",
+    "confirm_many": "Deixar {{n}} capas mais nítidas? A capa atual de cada livro fica guardada com ele. Isso pode demorar um pouco; você pode continuar usando o Librarian e parar quando quiser.",
+    "confirm_other": "Deixar {{n}} capas mais nítidas? A capa atual de cada livro fica guardada com ele. Isso pode demorar um pouco; você pode continuar usando o Librarian e parar quando quiser."
   }
 }

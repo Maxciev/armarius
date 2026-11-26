@@ -657,9 +657,10 @@
     "next": "Sonraki kapak",
     "choose": "Seç",
     "chosen": "Seçili",
-    "zoomHint": "Büyütmek için resme tıklayın, geri dönmek için yeniden tıklayın.",
     "inReserve": "Yedekte",
-    "enhanced": "Netleştirildi: önce {{size}} px idi"
+    "enhanced": "Netleştirildi: önce {{size}} px idi",
+    "closer": "Yakından bak",
+    "closeHint": "Geri dönmek için resme tıklayın."
   },
   "dup": {
     "intro": "Librarian, başlığı ve yazarı birlikte ya da dosyaların içeriğinin kendisini karşılaştırır; asla yalnızca başlığa bakmaz.",
@@ -727,5 +728,27 @@
     "fixedNote": "Bu kitabın sayfa düzeni sabit: yazı boyutu değiştirilemez.",
     "hideMenu": "Menüyü gizle",
     "showMenu": "Menüyü göster"
+  },
+  "enhance": {
+    "waiting": "Sırasını bekliyor…",
+    "goOn": "Bu sırada başka kitaplara geçebilirsiniz: İşlem arka planda devam eder.",
+    "bar": "Kapaklar netleştiriliyor: {{done}} / {{total}}",
+    "over_one": "{{n}} kapak netleştirildi. Önceki kapak kitabıyla birlikte saklanıyor.",
+    "over_other": "{{n}} kapak netleştirildi. Önceki kapaklar kitaplarıyla birlikte saklanıyor.",
+    "batch": "Bu kitapların kapaklarını netleştir",
+    "queued_one": "{{n}} kapak arka planda netleştiriliyor. Devam edebilirsiniz.",
+    "queued_other": "{{n}} kapak arka planda netleştiriliyor. Devam edebilirsiniz.",
+    "noneSmall": "Bu kapakların hiçbirinin netleştirilmesi gerekmiyor.",
+    "title": "Kapaklar",
+    "intro": "Librarian, yüksek çözünürlüklü olmayan bütün kapakları tek seferde netleştirebilir. İşlem arka planda, bu bilgisayarda, birkaç kapak birden yapılır; önceki her kapak kitabıyla birlikte saklanır.",
+    "find": "Netleştirilecek kapakları ara",
+    "finding": "Aranıyor…",
+    "found_one": "{{n}} kapak yüksek çözünürlüklü değil.",
+    "found_other": "{{n}} kapak yüksek çözünürlüklü değil.",
+    "foundNone": "Bütün kapaklarınız yüksek çözünürlüklü.",
+    "all_one": "{{n}} kapağı netleştir",
+    "all_other": "Bu {{n}} kapağı netleştir",
+    "confirm_one": "{{n}} kapak netleştirilsin mi? Şimdiki kapak kitabıyla birlikte saklanır. Librarian’ı kullanmaya devam edebilir, işlemi istediğiniz zaman durdurabilirsiniz.",
+    "confirm_other": "{{n}} kapak netleştirilsin mi? Her kitabın şimdiki kapağı kitabıyla birlikte saklanır. Bu biraz zaman alabilir; Librarian’ı kullanmaya devam edebilir, işlemi istediğiniz zaman durdurabilirsiniz."
   }
 }

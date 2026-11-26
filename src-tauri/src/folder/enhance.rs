@@ -28,7 +28,7 @@ use std::io::{BufRead, BufReader, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc;
+use std::sync::{mpsc, Mutex};
 use std::time::{Duration, Instant};
 
 /// A cover is worth enlarging when it is smaller than this in both directions: below what the
@@ -410,6 +410,11 @@ pub fn status(library: &Path, data: &Path, id: i64) -> AppResult<Status> {
     })
 }
 
+/// Covers are written into the library one at a time, however many are being enlarged.
+static WRITING: Mutex<()> = Mutex::new(());
+/// The engine is looked for, and downloaded, by one cover at a time.
+static ENGINE: Mutex<()> = Mutex::new(());
+
 /// Enlarges an image file four times, into a PNG file.
 pub type Upscale<'a> = &'a dyn Fn(&Path, &Path) -> AppResult<()>;
 
@@ -463,6 +468,8 @@ pub fn enhance(library: &Path, data: &Path, id: i64, now: i64, upscale: Upscale)
     let (jpeg, after) = finish(big)?;
     drop(work);
 
+    // several covers may be enlarged at the same time; they are written one at a time
+    let _writing = WRITING.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
     // what can fail is done before the first write
     let mut card = Card::read(&dir)?;
     backup(&dir, now, true)?;
@@ -503,13 +510,51 @@ pub fn run(library: &Path, data: &Path, id: i64, may_download: bool, now: i64, c
         Some(size) => return Err(AppError::new("enhanceNotNeeded", format!("{} × {}", size.w, size.h))),
         None => return Err(AppError::new("badImage", dir.join(COVER_FILE).display())),
     }
-    let engine = match installed(data, release) {
-        Some(engine) => engine,
-        None if may_download => install(data, release, &download, cancel, &|done, total| progress(Progress::Download { done, total }))?,
-        None => return Err(AppError::new("enhanceEngineMissing", "")),
-    };
+    let engine = engine(data, release, may_download, cancel, progress)?;
     progress(Progress::Enhance { percent: 0.0 });
     enhance(library, data, id, now, &|input, output| run_engine(&engine, input, output, cancel, &|percent| progress(Progress::Enhance { percent })))
+}
+
+/// The engine on this computer, downloaded first when it is not here and the user agreed. Of
+/// several covers asked for at once, one downloads it and the others wait for it.
+fn engine(data: &Path, release: &Release, may_download: bool, cancel: &AtomicBool, progress: &dyn Fn(Progress)) -> AppResult<Engine> {
+    let _one = ENGINE.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    match installed(data, release) {
+        Some(engine) => Ok(engine),
+        None if cancel.load(Ordering::Relaxed) => Err(cancelled()),
+        None if may_download => install(data, release, &download, cancel, &|done, total| progress(Progress::Download { done, total })),
+        None => Err(AppError::new("enhanceEngineMissing", "")),
+    }
+}
+
+/// One cover of the line (see `enhance_queue`): the book's own cover, or a cover found online
+/// that first becomes the book's cover. `fetch` downloads that cover.
+pub fn run_job(library: &Path, data: &Path, job: &super::enhance_queue::Job, now: i64, cancel: &AtomicBool, progress: &dyn Fn(Progress), fetch: super::apply::Fetch) -> AppResult<Enhanced> {
+    let Some(cover) = &job.cover else { return run(library, data, job.book, job.download, now, cancel, progress) };
+    // the engine first: nothing is changed for a cover that could not be enlarged after all
+    let release = release().ok_or_else(|| AppError::new("enhanceUnsupported", std::env::consts::OS))?;
+    engine(data, release, job.download, cancel, progress)?;
+    {
+        let _writing = WRITING.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        super::edit::set_cover_from(library, data, job.book, cover, now, fetch)?;
+    }
+    let done = run(library, data, job.book, job.download, now + 1, cancel, progress)?;
+    // the cover chosen is the book's own now: writing the batch must not put the small one back
+    if let Some(batch) = &job.batch {
+        let _ = crate::sorting::review::keep_current_cover(data, batch, job.book);
+    }
+    Ok(done)
+}
+
+/// Among these books (all the library's when none is given), those whose own cover is small
+/// enough to gain from being enlarged. Only the first bytes of each cover are read.
+pub fn small_covers(library: &Path, data: &Path, books: Option<&[i64]>) -> AppResult<Vec<i64>> {
+    use rayon::prelude::*;
+    let all = index::load(data)?;
+    let wanted: Vec<&Book> = all.iter().filter(|b| b.has_cover && books.is_none_or(|ids| ids.contains(&b.id))).collect();
+    let mut small: Vec<i64> = wanted.par_iter().filter(|b| cover_size(&library.join(&b.path)).is_some_and(|size| is_small(&size))).map(|b| b.id).collect();
+    small.sort_unstable();
+    Ok(small)
 }
 
 #[cfg(test)]

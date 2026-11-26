@@ -755,9 +755,10 @@
     "next": "Następna okładka",
     "choose": "Wybierz",
     "chosen": "Wybrana",
-    "zoomHint": "Kliknij obraz, aby go powiększyć, kliknij ponownie, aby wrócić.",
     "inReserve": "W rezerwie",
-    "enhanced": "Wyostrzona: wcześniej miała {{size}} px"
+    "enhanced": "Wyostrzona: wcześniej miała {{size}} px",
+    "closer": "Zobacz z bliska",
+    "closeHint": "Kliknij obraz, aby wrócić."
   },
   "dup": {
     "intro": "Librarian porównuje łącznie tytuł i autora albo samą zawartość plików; nigdy sam tytuł.",
@@ -827,5 +828,37 @@
     "fixedNote": "Ta książka ma stały układ stron: rozmiaru jej tekstu nie da się zmienić.",
     "hideMenu": "Ukryj menu",
     "showMenu": "Pokaż menu"
+  },
+  "enhance": {
+    "waiting": "Czeka na swoją kolej…",
+    "goOn": "W tym czasie możesz przejść do innych książek: praca trwa dalej w tle.",
+    "bar": "Wyostrzanie okładek: {{done}} z {{total}}",
+    "over_one": "Wyostrzono {{n}} okładkę. Wcześniejsza okładka jest zachowana razem z książką.",
+    "over_few": "Wyostrzono {{n}} okładki. Wcześniejsze okładki są zachowane razem z książkami.",
+    "over_many": "Wyostrzono {{n}} okładek. Wcześniejsze okładki są zachowane razem z książkami.",
+    "over_other": "Wyostrzono {{n}} okładki. Wcześniejsze okładki są zachowane razem z książkami.",
+    "batch": "Wyostrz okładki tych książek",
+    "queued_one": "W tle trwa wyostrzanie {{n}} okładki. Możesz kontynuować pracę.",
+    "queued_few": "W tle trwa wyostrzanie {{n}} okładek. Możesz kontynuować pracę.",
+    "queued_many": "W tle trwa wyostrzanie {{n}} okładek. Możesz kontynuować pracę.",
+    "queued_other": "W tle trwa wyostrzanie {{n}} okładki. Możesz kontynuować pracę.",
+    "noneSmall": "Żadna z tych okładek nie wymaga wyostrzenia.",
+    "title": "Okładki",
+    "intro": "Librarian może za jednym razem wyostrzyć wszystkie okładki, które nie są w wysokiej rozdzielczości. Praca odbywa się w tle, na tym komputerze, po kilka okładek naraz; każda wcześniejsza okładka jest zachowana razem ze swoją książką.",
+    "find": "Wyszukaj okładki do wyostrzenia",
+    "finding": "Wyszukiwanie…",
+    "found_one": "{{n}} okładka nie jest w wysokiej rozdzielczości.",
+    "found_few": "{{n}} okładki nie są w wysokiej rozdzielczości.",
+    "found_many": "{{n}} okładek nie jest w wysokiej rozdzielczości.",
+    "found_other": "{{n}} okładki nie jest w wysokiej rozdzielczości.",
+    "foundNone": "Wszystkie twoje okładki są w wysokiej rozdzielczości.",
+    "all_one": "Wyostrz {{n}} okładkę",
+    "all_few": "Wyostrz te {{n}} okładki",
+    "all_many": "Wyostrz tych {{n}} okładek",
+    "all_other": "Wyostrz {{n}} okładki",
+    "confirm_one": "Wyostrzyć {{n}} okładkę? Obecna okładka jest zachowana razem z książką. Możesz dalej korzystać z programu Librarian i zatrzymać pracę w dowolnej chwili.",
+    "confirm_few": "Wyostrzyć {{n}} okładki? Obecna okładka każdej książki jest zachowana razem z nią. To może chwilę potrwać; możesz dalej korzystać z programu Librarian i zatrzymać pracę w dowolnej chwili.",
+    "confirm_many": "Wyostrzyć {{n}} okładek? Obecna okładka każdej książki jest zachowana razem z nią. To może chwilę potrwać; możesz dalej korzystać z programu Librarian i zatrzymać pracę w dowolnej chwili.",
+    "confirm_other": "Wyostrzyć {{n}} okładki? Obecna okładka każdej książki jest zachowana razem z nią. To może chwilę potrwać; możesz dalej korzystać z programu Librarian i zatrzymać pracę w dowolnej chwili."
   }
 }

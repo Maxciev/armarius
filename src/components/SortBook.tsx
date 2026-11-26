@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { errorMessage } from "../library";
-import type { OwnCovers, SpareCover } from "../types";
+import type { BookDetails, OwnCovers, SpareCover } from "../types";
 import {
   chosenCover,
   coverLabel,
@@ -38,13 +38,26 @@ interface Props {
   bookId?: number;
   /** The book in the library, when its own cover can be changed from here. */
   sharpenId?: number;
+  /** The batch the book is looked at in. */
+  batchId?: string;
   onCoverChanged?: () => void;
 }
 
-export function SortBook({ decision: d, choice, position, total, currentThumb, onSave, onRevert, toWrite, onWrite, writing, saved, timing, bookId, sharpenId, onCoverChanged }: Props) {
+export function SortBook({ decision: d, choice, position, total, currentThumb, onSave, onRevert, toWrite, onWrite, writing, saved, timing, bookId, sharpenId, batchId, onCoverChanged }: Props) {
   const { t, i18n } = useTranslation();
   const [draft, setDraft] = useState<BookChoice>(choice);
-  const [showSummary, setShowSummary] = useState(false);
+  // the summary proposed can be read at once; the one the book has now is fetched when asked for
+  const [showSummary, setShowSummary] = useState(true);
+  const [showCurrent, setShowCurrent] = useState(false);
+  const [currentSummary, setCurrentSummary] = useState<string | null>(null);
+  const readCurrent = () => {
+    setShowCurrent((shown) => !shown);
+    if (currentSummary === null && bookId !== undefined) {
+      invoke<BookDetails>("book_details", { id: bookId })
+        .then((details) => setCurrentSummary(details.description ?? ""))
+        .catch(() => setCurrentSummary(""));
+    }
+  };
   const rows = fieldRows(t, d);
   const cover = chosenCover(d, draft);
   const coverShown = cover === "current" ? currentThumb : (d.covers.find((c) => c.key === cover)?.thumb ?? currentThumb);
@@ -197,13 +210,21 @@ export function SortBook({ decision: d, choice, position, total, currentThumb, o
                     </th>
                     <td className="muted">
                       <bdi>{r.current || t("sort.none")}</bdi>
+                      {r.key === "comments" && r.current && bookId !== undefined ? (
+                        <>
+                          {" "}
+                          <button type="button" className="link" aria-expanded={showCurrent} onClick={readCurrent}>
+                            {showCurrent ? t("sort.hideSummary") : t("sort.showSummary")}
+                          </button>
+                        </>
+                      ) : null}
                     </td>
                     <td>
                       <bdi>{r.changed ? r.proposed || t("sort.none") : t("sort.unchanged")}</bdi>
                       {r.key === "comments" && p.commentsHtml ? (
                         <>
                           {" "}
-                          <button type="button" className="link small" aria-expanded={showSummary} onClick={() => setShowSummary((s) => !s)}>
+                          <button type="button" className="link" aria-expanded={showSummary} onClick={() => setShowSummary((s) => !s)}>
                             {showSummary ? t("sort.hideSummary") : t("sort.showSummary")}
                           </button>
                         </>
@@ -218,9 +239,27 @@ export function SortBook({ decision: d, choice, position, total, currentThumb, o
             </tbody>
           </table>
         </div>
-        {showSummary && p.commentsHtml ? (
-          // only bare p, br, b, i, em and strong tags are kept (see safeSummary)
-          <div className="summary-preview" dir="auto" dangerouslySetInnerHTML={{ __html: safeSummary(p.commentsHtml) }} />
+        {(showCurrent && currentSummary) || (showSummary && p.commentsHtml) ? (
+          // the two summaries side by side, each in full; only bare p, br, b, i, em and strong
+          // tags are kept (see safeSummary)
+          <div className="summary-pair">
+            {showCurrent && currentSummary ? (
+              <div className="summary-preview">
+                <span className="foot-label">
+                  {t("sort.fields.comments")} · {t("sort.currentCol")}
+                </span>
+                <div dir="auto" dangerouslySetInnerHTML={{ __html: safeSummary(currentSummary) }} />
+              </div>
+            ) : null}
+            {showSummary && p.commentsHtml ? (
+              <div className="summary-preview">
+                <span className="foot-label">
+                  {t("sort.fields.comments")} · {t("sort.proposedCol")}
+                </span>
+                <div dir="auto" dangerouslySetInnerHTML={{ __html: safeSummary(p.commentsHtml) }} />
+              </div>
+            ) : null}
+          </div>
         ) : null}
       </section>
 
@@ -300,6 +339,7 @@ export function SortBook({ decision: d, choice, position, total, currentThumb, o
         {sharpenId !== undefined ? (
           <CoverSharpen
             id={sharpenId}
+            batch={batchId}
             candidate={cover === "current" ? null : (d.covers.find((c) => c.key === cover) ?? null)}
             stamp={coverStamp}
             onDone={() => {

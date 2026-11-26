@@ -31,7 +31,8 @@ const ZOOM = 2.5;
 
 /**
  * Covers in large, over the whole window: one at a time, or two side by side to compare them.
- * A click on a picture enlarges it further; two pictures side by side move together.
+ * A click on a picture closes the viewer: one click to look, one click to come back. "Closer
+ * view" enlarges the pictures further; two pictures side by side then move together.
  */
 export function CoverViewer({ covers, start, chosen, onChoose, onClose }: Props) {
   const { t, i18n } = useTranslation();
@@ -162,7 +163,10 @@ export function CoverViewer({ covers, start, chosen, onChoose, onClose }: Props)
             {t("cover.compare")}
           </button>
         ) : null}
-        <span className="viewer-hint small">{t("cover.zoomHint")}</span>
+        <button type="button" className="secondary" aria-pressed={zoomed} onClick={() => setZoomed((z) => !z)}>
+          {t("cover.closer")}
+        </button>
+        <span className="viewer-hint small">{t("cover.closeHint")}</span>
         <button type="button" className="secondary" onClick={onClose} data-first>
           {t("add.close")}
         </button>
@@ -177,7 +181,7 @@ export function CoverViewer({ covers, start, chosen, onChoose, onClose }: Props)
                   frames.current[pane] = el;
                 }}
                 onScroll={() => follow(pane)}
-                onClick={() => setZoomed((z) => !z)}
+                onClick={onClose}
               >
                 <img
                   key={cover.key}

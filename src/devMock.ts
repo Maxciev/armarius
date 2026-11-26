@@ -27,12 +27,55 @@ export function installDevMock() {
   };
   // "Sharpen this cover": the engine is "downloaded" once, the cover is then four times as large
   let engineHere = false;
-  let sharpenStopped = false;
   const sharpened = new Set<number>();
+  const lineWaiting: { book: number; cover?: unknown; batch?: string }[] = [];
+  const lineRunning = new Map<number, { percent: number; stopped: boolean }>();
+  const lineDone: { book: number; before: { w: number; h: number }; after: { w: number; h: number }; batch?: string }[] = [];
+  const lineFailed: { book: number; error: { code: string; detail: string } }[] = [];
+  let lineAsked = 0;
+  let lineFinished = 0;
+  const lineView = () => ({
+    running: [...lineRunning].map(([book, run]) => ({ book, progress: { phase: "enhance", percent: run.percent } })),
+    waiting: lineWaiting.map((job) => job.book),
+    done: [...lineDone],
+    failed: [...lineFailed],
+    asked: lineAsked,
+    finished: lineFinished,
+  });
+  const lineStep = () => {
+    while (lineRunning.size < 3 && lineWaiting.length) {
+      const job = lineWaiting.shift()!;
+      const run = { percent: 0, stopped: false };
+      lineRunning.set(job.book, run);
+      const timer = setInterval(() => {
+        run.percent += 12.5;
+        if (run.stopped || run.percent >= 100) {
+          clearInterval(timer);
+          lineRunning.delete(job.book);
+          if (run.stopped) lineAsked -= 1;
+          else if (new URLSearchParams(location.search).get("sharp") === "nocard") {
+            lineFailed.push({ book: job.book, error: { code: "enhanceNoVulkan", detail: "invalid gpu device" } });
+            lineFinished += 1;
+          } else {
+            sharpened.add(job.book);
+            engineHere = true;
+            lineDone.push({ book: job.book, before: { w: 600, h: 900 }, after: { w: 1467, h: 2200 }, batch: job.cover ? job.batch : undefined });
+            // (the cover chosen online is the book's own now: the batch's choice follows)
+            if (job.cover && sortBatch) sortBatch.choices[String(job.book)] = { ...(sortBatch.choices[String(job.book)] ?? { status: "pending", refused: [] }), cover: "current" } as { status: string };
+            lineFinished += 1;
+          }
+          lineStep();
+        }
+        emit("enhance-queue", lineView());
+      }, 450);
+    }
+    emit("enhance-queue", lineView());
+  };
   const duplicatesGone = new Set<number>();
   // "To sort": one batch read from public/dev/sort-batch.json (written by examples/sort_dump.rs)
   let sortBatch: { id: string; name: string; source: string; openedAt: number; batch: { books: { id: number; flags: unknown[] }[] }; choices: Record<string, { status: string }>; warnings?: unknown[] } | null = null;
   let sortOpened = false;
+  let sortCollected: { name: string; libraryIds: boolean } | null = null;
   const loadSortBatch = async () => {
     if (!sortBatch) sortBatch = (await readJson("/dev/sort-batch.json")) as typeof sortBatch;
     return sortBatch;
@@ -179,32 +222,49 @@ export function installDevMock() {
           const large = sharp === "large" || sharpened.has(Number(args?.id));
           return { supported: sharp !== "unsupported", installed: engineHere || sharp === "installed", downloadBytes: 45474481, cover: large ? { w: 1467, h: 2200 } : { w: 600, h: 900 }, small: !large };
         }
-        case "book_enhance_candidate":
-        case "book_enhance_cover": {
-          const sharp = new URLSearchParams(location.search).get("sharp");
-          sharpenStopped = false;
-          const step = async () => {
-            await new Promise((done) => setTimeout(done, 350));
-            if (sharpenStopped) throw { code: "cancelled", detail: "" };
-          };
-          if (!engineHere && sharp !== "installed") {
-            for (let n = 0; n <= 8; n++) {
-              emit("book-enhance", { phase: "download", done: (45474481 * n) / 8, total: 45474481 });
-              await step();
-            }
-            engineHere = true;
+        // covers enhanced in the background: three at a time, each a few seconds
+        case "enhance_queue":
+          return lineView();
+        case "enhance_add": {
+          const jobs = (args?.jobs as { book: number; cover?: unknown; batch?: string }[]).filter((job) => !args?.onlySmall || job.cover || !sharpened.has(job.book));
+          if (!lineRunning.size && !lineWaiting.length) {
+            lineDone.length = 0;
+            lineFailed.length = 0;
+            lineAsked = 0;
+            lineFinished = 0;
           }
-          if (sharp === "nocard") throw { code: "enhanceNoVulkan", detail: "invalid gpu device" };
-          for (let n = 0; n < 6; n++) {
-            emit("book-enhance", { phase: "enhance", percent: (100 * n) / 6 });
-            await step();
+          for (const job of jobs) {
+            if (lineRunning.has(job.book) || lineWaiting.some((w) => w.book === job.book)) continue;
+            lineWaiting.push(job);
+            lineAsked += 1;
           }
-          sharpened.add(Number(args?.id));
-          return { before: { w: 600, h: 900 }, after: { w: 1467, h: 2200 } };
+          lineStep();
+          return lineView();
         }
-        case "cancel_book_enhance":
-          sharpenStopped = true;
-          return null;
+        case "enhance_cancel": {
+          const book = args?.book as number | null;
+          const before = lineWaiting.length;
+          for (let i = lineWaiting.length - 1; i >= 0; i--) if (book === null || lineWaiting[i].book === book) lineWaiting.splice(i, 1);
+          lineAsked -= before - lineWaiting.length;
+          for (const [id, run] of lineRunning) if (book === null || id === book) run.stopped = true;
+          return lineView();
+        }
+        case "enhance_clear":
+          if (!lineRunning.size && !lineWaiting.length) {
+            lineDone.length = 0;
+            lineFailed.length = 0;
+            lineAsked = 0;
+            lineFinished = 0;
+          }
+          return lineView();
+        case "enhance_small_covers": {
+          const view = await libraryView();
+          await new Promise((done) => setTimeout(done, 700));
+          return ((view?.books as { id: number }[] | undefined) ?? [])
+            .filter((b) => b.id % 4 === 0 && !sharpened.has(b.id))
+            .map((b) => b.id)
+            .slice(0, 14);
+        }
         case "book_cover_search": {
           await new Promise((done) => setTimeout(done, 1200));
           const sizes = [
@@ -394,7 +454,9 @@ export function installDevMock() {
         case "sort_open_batch":
         case "sort_batch": {
           sortOpened = true;
-          return structuredClone(await loadSortBatch());
+          const again = structuredClone(await loadSortBatch());
+          // (a batch made in the app stays one when it is read again)
+          return again && sortCollected ? Object.assign(again, sortCollected) : again;
         }
         case "sort_set_choice": {
           const b = await loadSortBatch();
@@ -410,6 +472,7 @@ export function installDevMock() {
             // what a refused key looks like
             made.warnings = [{ code: "sourceKeyRefused", params: { source: "Hardcover" } }];
             // a batch made in the app: its books are the library's, and each was timed
+            sortCollected = { name: made.name, libraryIds: true };
             Object.assign(made, {
               libraryIds: true,
               timings: Object.fromEntries(made.batch.books.map((b) => [String(b.id), { seconds: 12.4, sources: [["ISFDB", 3.1], ["Apple Books", 4.2], ["Open Library", 2], ["Google Books", 1.1], ["Wikipedia", 2]] }])),

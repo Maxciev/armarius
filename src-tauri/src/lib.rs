@@ -328,12 +328,6 @@ async fn book_set_cover(app: AppHandle, id: i64, path: String) -> AppResult<cali
     tauri::async_runtime::spawn_blocking(move || folder::edit::set_cover(&library_folder(&data)?, &data, id, Path::new(&path), now_secs())).await.map_err(join_error)?
 }
 
-#[derive(Default)]
-struct EnhanceState {
-    running: Arc<AtomicBool>,
-    cancel: Arc<AtomicBool>,
-}
-
 /// Whether the book's cover can be sharpened here: its size, and whether the engine is on this
 /// computer or would have to be downloaded first.
 #[tauri::command]
@@ -342,64 +336,80 @@ async fn book_enhance_status(app: AppHandle, id: i64) -> AppResult<folder::enhan
     tauri::async_runtime::spawn_blocking(move || folder::enhance::status(&library_folder(&data)?, &data, id)).await.map_err(join_error)?
 }
 
-/// Enlarges the book's small cover four times with Real-ESRGAN; the earlier cover is kept. The
-/// engine is downloaded first when it is not here yet, and only when `download` says the user
-/// agreed. Progress arrives as "book-enhance" events.
+/// The covers being enhanced in the background (see `folder::enhance_queue`).
+#[derive(Default)]
+struct EnhanceLine(Arc<folder::enhance_queue::Queue>);
+
+/// The line as it is now: what is being done, what waits, what was done.
 #[tauri::command]
-async fn book_enhance_cover(app: AppHandle, state: State<'_, EnhanceState>, id: i64, download: bool) -> AppResult<folder::enhance::Enhanced> {
-    if state.running.swap(true, Ordering::SeqCst) {
-        return Err(AppError::new("alreadyRunning", ""));
-    }
-    state.cancel.store(false, Ordering::SeqCst);
-    let (running, cancel) = (state.running.clone(), state.cancel.clone());
-    let emitter = app.clone();
-    let result = match data_dir(&app) {
-        Ok(data) => tauri::async_runtime::spawn_blocking(move || {
-            folder::enhance::run(&library_folder(&data)?, &data, id, download, now_secs(), &cancel, &|p| {
-                let _ = emitter.emit("book-enhance", p);
-            })
-        })
-        .await
-        .map_err(join_error),
-        Err(e) => Ok(Err(e)),
-    };
-    running.store(false, Ordering::SeqCst);
-    result?
+fn enhance_queue(state: State<'_, EnhanceLine>) -> folder::enhance_queue::View {
+    state.0.view()
 }
 
-/// Gives the book a cover found online, then enlarges it: for a cover the user likes that is
-/// too small as it is. The earlier cover is kept in the history, as always.
+/// Puts covers in the line: each is enlarged four times with Real-ESRGAN, the earlier cover
+/// being kept, while the user goes on. With `only_small`, books whose own cover is already large
+/// are left out. The engine is downloaded first when it is not here yet, and only when a job
+/// says the user agreed. The line is told as "enhance-queue" events each time it changes.
 #[tauri::command]
-async fn book_enhance_candidate(app: AppHandle, state: State<'_, EnhanceState>, id: i64, cover: sorting::Cover, download: bool) -> AppResult<folder::enhance::Enhanced> {
-    if state.running.swap(true, Ordering::SeqCst) {
-        return Err(AppError::new("alreadyRunning", ""));
+async fn enhance_add(app: AppHandle, state: State<'_, EnhanceLine>, jobs: Vec<folder::enhance_queue::Job>, only_small: bool) -> AppResult<folder::enhance_queue::View> {
+    let data = data_dir(&app)?;
+    let library = library_folder(&data)?;
+    let release = folder::enhance::release().ok_or_else(|| AppError::new("enhanceUnsupported", std::env::consts::OS))?;
+    if folder::enhance::installed(&data, release).is_none() && jobs.iter().any(|job| !job.download) {
+        return Err(AppError::new("enhanceEngineMissing", ""));
     }
-    state.cancel.store(false, Ordering::SeqCst);
-    let (running, cancel) = (state.running.clone(), state.cancel.clone());
-    let emitter = app.clone();
-    let result = match data_dir(&app) {
-        Ok(data) => tauri::async_runtime::spawn_blocking(move || {
-            let library = library_folder(&data)?;
-            // the engine first: nothing is changed for a cover that could not be enlarged after all
-            if !download && !folder::enhance::status(&library, &data, id)?.installed {
-                return Err(AppError::new("enhanceEngineMissing", ""));
-            }
-            folder::edit::set_cover_from(&library, &data, id, &cover, now_secs(), &folder::apply::download_cover)?;
-            folder::enhance::run(&library, &data, id, download, now_secs() + 1, &cancel, &|p| {
-                let _ = emitter.emit("book-enhance", p);
-            })
+    let jobs = if only_small {
+        let (library, data) = (library.clone(), data.clone());
+        tauri::async_runtime::spawn_blocking(move || {
+            let ids: Vec<i64> = jobs.iter().map(|job| job.book).collect();
+            let small = folder::enhance::small_covers(&library, &data, Some(&ids))?;
+            Ok::<_, AppError>(jobs.into_iter().filter(|job| job.cover.is_some() || small.contains(&job.book)).collect::<Vec<_>>())
         })
         .await
-        .map_err(join_error),
-        Err(e) => Ok(Err(e)),
+        .map_err(join_error)??
+    } else {
+        jobs
     };
-    running.store(false, Ordering::SeqCst);
-    result?
+    let queue = state.0.clone();
+    for _ in 0..queue.add(jobs) {
+        let (queue, emitter, library, data) = (queue.clone(), app.clone(), library.clone(), data.clone());
+        std::thread::spawn(move || {
+            queue.work(
+                &|job, cancel, progress| folder::enhance::run_job(&library, &data, job, now_secs(), cancel, progress, &folder::apply::download_cover),
+                &|view| {
+                    let _ = emitter.emit("enhance-queue", view);
+                },
+            )
+        });
+    }
+    let view = queue.view();
+    let _ = app.emit("enhance-queue", view.clone());
+    Ok(view)
 }
 
+/// Stops one book's cover, or the whole line when no book is given.
 #[tauri::command]
-fn cancel_book_enhance(state: State<'_, EnhanceState>) {
-    state.cancel.store(true, Ordering::SeqCst);
+fn enhance_cancel(app: AppHandle, state: State<'_, EnhanceLine>, book: Option<i64>) -> folder::enhance_queue::View {
+    state.0.cancel(book);
+    let view = state.0.view();
+    let _ = app.emit("enhance-queue", view.clone());
+    view
+}
+
+/// Forgets what the line did, once it is empty.
+#[tauri::command]
+fn enhance_clear(app: AppHandle, state: State<'_, EnhanceLine>) -> folder::enhance_queue::View {
+    state.0.clear();
+    let view = state.0.view();
+    let _ = app.emit("enhance-queue", view.clone());
+    view
+}
+
+/// The books of the library whose cover would gain from being enlarged.
+#[tauri::command]
+async fn enhance_small_covers(app: AppHandle) -> AppResult<Vec<i64>> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || folder::enhance::small_covers(&library_folder(&data)?, &data, None)).await.map_err(join_error)?
 }
 
 #[derive(Default)]
@@ -1000,7 +1010,7 @@ pub fn run() {
         .manage(CollectState::default())
         .manage(AdoptState::default())
         .manage(CoverSearchState::default())
-        .manage(EnhanceState::default())
+        .manage(EnhanceLine::default())
         .manage(OpenedState { files: std::sync::Mutex::new(book_arguments(std::env::args().skip(1))) })
         .invoke_handler(tauri::generate_handler![
             get_library,
@@ -1035,9 +1045,11 @@ pub fn run() {
             book_cover_search,
             cancel_book_cover_search,
             book_enhance_status,
-            book_enhance_cover,
-            cancel_book_enhance,
-            book_enhance_candidate,
+            enhance_queue,
+            enhance_add,
+            enhance_cancel,
+            enhance_clear,
+            enhance_small_covers,
             book_cover_from_web,
             book_own_covers,
             book_spare_cover,

@@ -31,6 +31,8 @@ import { ErrorBoundary } from "./components/ErrorBoundary";
 import { BookTable } from "./components/BookTable";
 import { applyTheme, storedTheme, type Theme } from "./theme";
 import { ReadingTabs } from "./components/ReadingTabs";
+import { EnhanceBar } from "./components/EnhanceBar";
+import { enhancing, useEnhanceLine } from "./enhancing";
 import { readMemory, readableFormat, readingKey, type ReadingLook, type ReadingMemory, type ReadingPlace } from "./reading";
 
 // (the reader and its engine are only loaded when a book is opened)
@@ -350,6 +352,31 @@ function App() {
     }
   }, []);
 
+  // Covers enhanced in the background: the library shows them as they are made, now and then
+  // while the line is long (every cover drawn again each time would make the wall flicker).
+  const enhanceLine = useEnhanceLine();
+  const coversMade = enhanceLine.done.length;
+  const coversBusy = enhancing(enhanceLine);
+  const coversShown = useRef({ made: 0, at: 0, timer: 0 });
+  useEffect(() => {
+    const shown = coversShown.current;
+    if (coversMade <= shown.made) {
+      shown.made = coversMade;
+      return;
+    }
+    const show = () => {
+      window.clearTimeout(shown.timer);
+      shown.timer = 0;
+      shown.made = coversMade;
+      shown.at = Date.now();
+      reloadLibrary();
+    };
+    const wait = coversBusy ? 15000 - (Date.now() - shown.at) : 0;
+    if (wait <= 0) show();
+    else if (!shown.timer) shown.timer = window.setTimeout(show, wait);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [coversMade, coversBusy]);
+
   const series = useMemo(() => (lib ? buildSeries(lib.books) : []), [lib]);
   // For "Where to buy": the main authors and the language of each series.
   const buyContext: BuyContextValue = useMemo(() => {
@@ -582,6 +609,7 @@ function App() {
           </div>
         ) : null}
         {updateLater && updates.state.phase === "available" ? null : <UpdateBanner updates={updates} onLater={() => setUpdateLater(true)} />}
+        <EnhanceBar books={lib?.books ?? []} />
         {added ? (
           <AddResult
             report={added}

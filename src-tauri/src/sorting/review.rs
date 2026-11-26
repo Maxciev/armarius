@@ -287,6 +287,21 @@ pub fn set_choice(data: &Path, id: &str, book: i64, choice: BookChoice) -> AppRe
     write_json(&choices_file(data, id), &choices)
 }
 
+/// The book's cover was just made from the cover chosen in this batch (found online, then
+/// enlarged): the choice becomes "the book's own cover", so that writing the batch leaves it.
+pub fn keep_current_cover(data: &Path, id: &str, book: i64) -> AppResult<()> {
+    let b = load(data, id)?;
+    let mut choice = b.choices.get(&book).cloned().unwrap_or_default();
+    if choice.status == "applied" {
+        return Ok(());
+    }
+    if choice.status.is_empty() {
+        choice.status = "pending".into();
+    }
+    choice.cover = Some("current".into());
+    set_choice(data, id, book, choice)
+}
+
 /// Forgets a batch (its proposals and choices); the batch's own folder is untouched.
 pub fn remove(data: &Path, id: &str) -> AppResult<()> {
     let dir = root(data).join(id);
@@ -323,6 +338,19 @@ mod tests {
         assert_eq!(again.id, "work-test");
         assert_eq!(again.choices[&7].status, "validated");
         assert_eq!(list(&data)[0].validated, 1);
+
+        // a cover found online was made the book's own and enlarged: the choice follows, and
+        // what else was chosen stays
+        set_choice(&data, &b.id, 7, BookChoice { status: "validated".into(), cover: Some("apple:1".into()), refused: vec!["tags".into()], ..Default::default() }).unwrap();
+        keep_current_cover(&data, &b.id, 7).unwrap();
+        let kept = load(&data, &b.id).unwrap().choices[&7].clone();
+        assert_eq!((kept.status.as_str(), kept.cover.as_deref(), kept.refused.len()), ("validated", Some("current"), 1));
+        // (a book already written into the library is left alone)
+        set_choice(&data, &b.id, 7, BookChoice { status: "applied".into(), cover: Some("apple:1".into()), ..Default::default() }).unwrap();
+        keep_current_cover(&data, &b.id, 7).unwrap();
+        assert_eq!(load(&data, &b.id).unwrap().choices[&7].cover.as_deref(), Some("apple:1"));
+        set_choice(&data, &b.id, 7, BookChoice { status: "validated".into(), ..Default::default() }).unwrap();
+
         remove(&data, "work-test").unwrap();
         assert!(list(&data).is_empty());
         let _ = fs::remove_dir_all(&tmp);

@@ -657,9 +657,10 @@
     "next": "Nächstes Cover",
     "choose": "Auswählen",
     "chosen": "Ausgewählt",
-    "zoomHint": "Klicken Sie auf das Bild, um es zu vergrößern, und noch einmal, um zurückzugehen.",
     "inReserve": "In Reserve",
-    "enhanced": "Geschärft: vorher {{size}} px"
+    "enhanced": "Geschärft: vorher {{size}} px",
+    "closer": "Näher ansehen",
+    "closeHint": "Klicken Sie auf das Bild, um zurückzugehen."
   },
   "dup": {
     "intro": "Librarian vergleicht Titel und Autor zusammen oder den Inhalt der Dateien selbst; niemals nur den Titel.",
@@ -727,5 +728,27 @@
     "fixedNote": "Dieses Buch hat ein festes Layout: Die Textgröße lässt sich nicht ändern.",
     "hideMenu": "Menü ausblenden",
     "showMenu": "Menü einblenden"
+  },
+  "enhance": {
+    "waiting": "Wartet, bis es an der Reihe ist…",
+    "goOn": "Sie können sich inzwischen andere Bücher ansehen: Die Arbeit läuft im Hintergrund weiter.",
+    "bar": "Cover werden geschärft: {{done}} von {{total}}",
+    "over_one": "{{n}} Cover geschärft. Das frühere Cover bleibt beim Buch erhalten.",
+    "over_other": "{{n}} Cover geschärft. Die früheren Cover bleiben bei ihren Büchern erhalten.",
+    "batch": "Die Cover dieser Bücher schärfen",
+    "queued_one": "{{n}} Cover wird im Hintergrund geschärft. Sie können weitermachen.",
+    "queued_other": "{{n}} Cover werden im Hintergrund geschärft. Sie können weitermachen.",
+    "noneSmall": "Keines dieser Cover muss geschärft werden.",
+    "title": "Cover",
+    "intro": "Librarian kann alle Cover, die nicht in hoher Auflösung vorliegen, in einem Durchgang schärfen. Die Arbeit läuft im Hintergrund auf diesem Computer, immer einige Cover gleichzeitig; jedes frühere Cover bleibt bei seinem Buch erhalten.",
+    "find": "Nach Covern suchen, die geschärft werden können",
+    "finding": "Suche läuft…",
+    "found_one": "{{n}} Cover liegt nicht in hoher Auflösung vor.",
+    "found_other": "{{n}} Cover liegen nicht in hoher Auflösung vor.",
+    "foundNone": "Alle Ihre Cover liegen in hoher Auflösung vor.",
+    "all_one": "{{n}} Cover schärfen",
+    "all_other": "Diese {{n}} Cover schärfen",
+    "confirm_one": "{{n}} Cover schärfen? Das jetzige Cover bleibt beim Buch erhalten. Sie können Librarian weiter benutzen und jederzeit anhalten.",
+    "confirm_other": "{{n}} Cover schärfen? Das jetzige Cover jedes Buches bleibt bei ihm erhalten. Das kann eine Weile dauern; Sie können Librarian weiter benutzen und jederzeit anhalten."
   }
 }

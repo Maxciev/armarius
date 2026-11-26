@@ -706,9 +706,10 @@
     "next": "Copertina successiva",
     "choose": "Scegli",
     "chosen": "Scelta",
-    "zoomHint": "Fai clic sull’immagine per ingrandirla, fai clic di nuovo per tornare indietro.",
     "inReserve": "Di riserva",
-    "enhanced": "Più nitida: prima era {{size}} px"
+    "enhanced": "Più nitida: prima era {{size}} px",
+    "closer": "Vedi più da vicino",
+    "closeHint": "Fai clic sull’immagine per tornare indietro."
   },
   "dup": {
     "intro": "Librarian confronta titolo e autore insieme, oppure il contenuto stesso dei file; mai il solo titolo.",
@@ -777,5 +778,32 @@
     "fixedNote": "Questo libro ha un’impaginazione fissa: la dimensione del testo non si può cambiare.",
     "hideMenu": "Nascondi il menu",
     "showMenu": "Mostra il menu"
+  },
+  "enhance": {
+    "waiting": "In attesa del suo turno…",
+    "goOn": "Nel frattempo puoi passare ad altri libri: il lavoro continua in background.",
+    "bar": "Miglioramento delle copertine: {{done}} di {{total}}",
+    "over_one": "{{n}} copertina resa più nitida. La copertina precedente è conservata con il libro.",
+    "over_many": "{{n}} copertine rese più nitide. Le copertine precedenti sono conservate con i loro libri.",
+    "over_other": "{{n}} copertine rese più nitide. Le copertine precedenti sono conservate con i loro libri.",
+    "batch": "Rendi più nitide le copertine di questi libri",
+    "queued_one": "{{n}} copertina è in corso di miglioramento, in background. Puoi continuare.",
+    "queued_many": "{{n}} copertine sono in corso di miglioramento, in background. Puoi continuare.",
+    "queued_other": "{{n}} copertine sono in corso di miglioramento, in background. Puoi continuare.",
+    "noneSmall": "Nessuna di queste copertine ha bisogno di essere resa più nitida.",
+    "title": "Copertine",
+    "intro": "Librarian può rendere più nitide, in una volta sola, tutte le copertine che non sono in alta definizione. Il lavoro si svolge in background, su questo computer, poche copertine alla volta; ogni copertina precedente è conservata con il suo libro.",
+    "find": "Cerca le copertine da rendere più nitide",
+    "finding": "Ricerca in corso…",
+    "found_one": "{{n}} copertina non è in alta definizione.",
+    "found_many": "{{n}} copertine non sono in alta definizione.",
+    "found_other": "{{n}} copertine non sono in alta definizione.",
+    "foundNone": "Tutte le tue copertine sono in alta definizione.",
+    "all_one": "Rendi più nitida {{n}} copertina",
+    "all_many": "Rendi più nitide queste {{n}} copertine",
+    "all_other": "Rendi più nitide queste {{n}} copertine",
+    "confirm_one": "Rendere più nitida {{n}} copertina? La copertina attuale è conservata con il libro. Puoi continuare a usare Librarian e interrompere in qualsiasi momento.",
+    "confirm_many": "Rendere più nitide {{n}} copertine? La copertina attuale di ogni libro è conservata con il libro. Può volerci un po’ di tempo; puoi continuare a usare Librarian e interrompere in qualsiasi momento.",
+    "confirm_other": "Rendere più nitide {{n}} copertine? La copertina attuale di ogni libro è conservata con il libro. Può volerci un po’ di tempo; puoi continuare a usare Librarian e interrompere in qualsiasi momento."
   }
 }

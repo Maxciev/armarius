@@ -657,9 +657,10 @@
     "next": "Next cover",
     "choose": "Choose",
     "chosen": "Chosen",
-    "zoomHint": "Click the picture to enlarge it, click again to go back.",
     "inReserve": "In reserve",
-    "enhanced": "Quality improved: it was {{size}} px"
+    "enhanced": "Quality improved: it was {{size}} px",
+    "closer": "Closer view",
+    "closeHint": "Click the picture to come back."
   },
   "dup": {
     "intro": "Librarian compares the title and the author together, or the very content of the files; never the title alone.",
@@ -727,5 +728,27 @@
     "fixedNote": "This book has a fixed layout: the size of its text cannot be changed.",
     "hideMenu": "Hide the menu",
     "showMenu": "Show the menu"
+  },
+  "enhance": {
+    "waiting": "Waiting for its turn…",
+    "goOn": "You can go on to other books meanwhile: the work continues in the background.",
+    "bar": "Enhancing covers: {{done}} of {{total}}",
+    "over_one": "{{n}} cover enhanced. The earlier cover is kept with the book.",
+    "over_other": "{{n}} covers enhanced. The earlier covers are kept with their books.",
+    "batch": "Enhance the covers of these books",
+    "queued_one": "{{n}} cover is being enhanced in the background. You can go on.",
+    "queued_other": "{{n}} covers are being enhanced in the background. You can go on.",
+    "noneSmall": "None of these covers needs enhancing.",
+    "title": "Covers",
+    "intro": "Librarian can enhance, in one go, every cover that is not in high definition. The work is done in the background, on this computer, a few covers at a time; each earlier cover is kept with its book.",
+    "find": "Look for covers to enhance",
+    "finding": "Looking…",
+    "found_one": "{{n}} cover is not in high definition.",
+    "found_other": "{{n}} covers are not in high definition.",
+    "foundNone": "All your covers are in high definition.",
+    "all_one": "Enhance {{n}} cover",
+    "all_other": "Enhance these {{n}} covers",
+    "confirm_one": "Enhance {{n}} cover? The cover it has now is kept with the book. You can stop at any time.",
+    "confirm_other": "Enhance {{n}} covers? The cover each book has now is kept with it. This can take a while; you can go on using Librarian, and stop at any time."
   }
 }

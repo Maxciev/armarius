@@ -1419,7 +1419,7 @@ h2 {
   min-height: 0;
   overflow: hidden;
   border-radius: 6px;
-  cursor: zoom-in;
+  cursor: pointer;
 }
 .viewer-frame img {
   display: block;
@@ -1430,7 +1430,6 @@ h2 {
 }
 .viewer-zoomed {
   overflow: auto;
-  cursor: zoom-out;
 }
 .viewer-caption {
   display: flex;
@@ -2619,4 +2618,60 @@ button.compare-tile {
 .dup-read:disabled {
   color: var(--muted);
   cursor: default;
+}
+
+/* ---------- Covers enhanced in the background ---------- */
+.enhance-bar {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+.enhance-bar progress {
+  flex: 1 1 200px;
+  width: auto;
+}
+.enhance-bar .secondary {
+  margin-top: 0;
+  padding: 6px 12px;
+}
+.enhance-over {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.enhance-over ul {
+  margin: 4px 0 0;
+  padding-inline-start: 1.2rem;
+}
+.enhance-over .secondary {
+  flex: none;
+  margin-top: 0;
+  padding: 6px 12px;
+}
+.book-enhance-free {
+  grid-column: 1 / -1;
+}
+.sort-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+.sort-tools .secondary {
+  margin-top: 0;
+}
+/* the summary the book has and the one proposed, side by side, each in full */
+.summary-pair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.summary-pair .summary-preview {
+  flex: 1 1 320px;
+  margin-top: 12px;
+  display: grid;
+  gap: 6px;
+  align-content: start;
 }
