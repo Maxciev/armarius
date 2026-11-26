@@ -103,7 +103,8 @@
     "trashFailed": "本をごみ箱に移動できませんでした：{{detail}}",
     "nothingCollected": "これらの本については何も収集できませんでした。",
     "readerBusy": "電子書籍リーダーはまだ別のプログラムで使用中です。使用しているプログラムを閉じてから、もう一度お試しください。",
-    "duplicateCopyFailed": "残す本にファイルをコピーできませんでした：{{detail}}。何も削除されていません。"
+    "duplicateCopyFailed": "残す本にファイルをコピーできませんでした：{{detail}}。何も削除されていません。",
+    "bookFileMissing": "この本のファイルが見つかりません：{{detail}}"
   },
   "missing": {
     "title": "未所持の本",
@@ -637,5 +638,44 @@
     "badgeOrganized": "整理済み",
     "badgeRead": "読了または読みかけ",
     "added": "追加日：{{date}}"
+  },
+  "reading": {
+    "read": "読む",
+    "resume": "続きを読む（{{percent}}）",
+    "cannot": "Librarian はまだこの形式を表示できません（{{formats}}）。",
+    "tabs": "開いている本",
+    "closeTab": "「{{title}}」を閉じる",
+    "close": "この本を閉じる",
+    "opening": "本を開いています…",
+    "failed": "この本は表示できません。",
+    "failedHint": "コピー防止（DRM）がかかっている場合は、販売元のアプリでしか開けません。",
+    "contents": "目次",
+    "noContents": "この本には目次がありません。",
+    "back": "元の場所に戻る",
+    "previousPage": "前のページ",
+    "nextPage": "次のページ",
+    "position": "本の中の位置",
+    "look": "表示",
+    "paper": "紙",
+    "papers": {
+      "eink": "電子インク",
+      "cream": "クリーム",
+      "night": "夜"
+    },
+    "size": "文字サイズ",
+    "smaller": "小さく",
+    "larger": "大きく",
+    "font": "フォント",
+    "fonts": {
+      "book": "本の指定どおり",
+      "serif": "クラシック",
+      "sans": "シンプル"
+    },
+    "pages": "ページ",
+    "onePage": "1ページ表示",
+    "twoPages": "2ページ表示",
+    "fixedNote": "この本はレイアウトが固定されているため、文字サイズを変更できません。",
+    "hideMenu": "メニューを隠す",
+    "showMenu": "メニューを表示"
   }
 }

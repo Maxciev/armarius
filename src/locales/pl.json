@@ -121,7 +121,8 @@
     "trashFailed": "Nie udało się przenieść książki do kosza: {{detail}}",
     "nothingCollected": "Dla tych książek nie udało się niczego zebrać.",
     "readerBusy": "Czytnik jest nadal używany przez inny program. Zamknij to, co z niego korzysta, i spróbuj ponownie.",
-    "duplicateCopyFailed": "Nie udało się skopiować pliku do książki, którą zachowujesz: {{detail}}. Nic nie zostało usunięte."
+    "duplicateCopyFailed": "Nie udało się skopiować pliku do książki, którą zachowujesz: {{detail}}. Nic nie zostało usunięte.",
+    "bookFileMissing": "Nie można znaleźć pliku tej książki: {{detail}}"
   },
   "missing": {
     "title": "Brakujące książki",
@@ -787,5 +788,44 @@
     "badgeOrganized": "Uporządkowana",
     "badgeRead": "Przeczytana lub zaczęta",
     "added": "Dodano {{date}}"
+  },
+  "reading": {
+    "read": "Czytaj",
+    "resume": "Czytaj dalej ({{percent}})",
+    "cannot": "Librarian nie potrafi jeszcze wyświetlić tego formatu ({{formats}}).",
+    "tabs": "Otwarte książki",
+    "closeTab": "Zamknij „{{title}}”",
+    "close": "Zamknij tę książkę",
+    "opening": "Otwieranie książki…",
+    "failed": "Nie można wyświetlić tej książki.",
+    "failedHint": "Jeśli jest zabezpieczona przed kopiowaniem (DRM), otworzy ją tylko aplikacja jej sprzedawcy.",
+    "contents": "Spis treści",
+    "noContents": "Ta książka nie ma spisu treści.",
+    "back": "Wróć do poprzedniego miejsca",
+    "previousPage": "Poprzednia strona",
+    "nextPage": "Następna strona",
+    "position": "Miejsce w książce",
+    "look": "Wygląd",
+    "paper": "Papier",
+    "papers": {
+      "eink": "E-papier",
+      "cream": "Kremowy",
+      "night": "Nocny"
+    },
+    "size": "Rozmiar tekstu",
+    "smaller": "Mniejszy",
+    "larger": "Większy",
+    "font": "Czcionka",
+    "fonts": {
+      "book": "Ta z książki",
+      "serif": "Klasyczna",
+      "sans": "Prosta"
+    },
+    "pages": "Strony",
+    "onePage": "Jedna strona",
+    "twoPages": "Dwie strony",
+    "fixedNote": "Ta książka ma stały układ stron: rozmiaru jej tekstu nie da się zmienić.",
+    "hideMenu": "Ukryj menu",
+    "showMenu": "Pokaż menu"
   }
 }

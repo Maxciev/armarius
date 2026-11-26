@@ -1,0 +1,407 @@
+import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { invoke } from "@tauri-apps/api/core";
+import type { Book, LibraryView } from "../types";
+import type { Relocation, TocItem, View as FoliateView } from "../vendor/foliate-js/view.js";
+import { errorMessage } from "../library";
+import { FONTS, PAPERS, SIZE_MAX, SIZE_MIN, SIZE_STEP, guardBook, pageStyles, readableFormat, readingFileName, type ReadingLook, type ReadingPlace } from "../reading";
+
+interface Props {
+  lib: LibraryView;
+  book: Book;
+  /** Where the book was left, read once when it opens. */
+  place: ReadingPlace | null;
+  look: ReadingLook;
+  onLook: (look: ReadingLook) => void;
+  /** The page changed: the place to remember. */
+  onPlace: (place: ReadingPlace) => void;
+  /** The book's card now says "reading" or "read". */
+  onBookChanged: (book: Book) => void;
+  /** The menu and the tabs are hidden: only the book shows. */
+  wide: boolean;
+  onWide: (wide: boolean) => void;
+  onClose: () => void;
+}
+
+/**
+ * Pages turned forward before Librarian notes on the book's card that it is being read: leafing
+ * through a book to see what it is (two books that look the same, say) is not reading it.
+ */
+const TURNS_TO_COUNT = 10;
+
+const typing = (target: EventTarget | null) => target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
+
+/**
+ * A book of the library, read here: one page at a time on paper that looks like an e-ink
+ * screen. The place reached is remembered at every page; nothing in the library changes, except
+ * the card's "reading / read" once the book is really being read.
+ */
+export function BookReader({ lib, book, place, look, onLook, onPlace, onBookChanged, wide, onWide, onClose }: Props) {
+  const { t, i18n } = useTranslation();
+  const [format] = useState(() => readableFormat(book, place?.format));
+  const [status, setStatus] = useState<"opening" | "ready" | "failed">("opening");
+  const [error, setError] = useState<unknown>(null);
+  const [toc, setToc] = useState<TocItem[]>([]);
+  const [fixed, setFixed] = useState(false);
+  const [rtl, setRtl] = useState(false);
+  const [at, setAt] = useState<{ fraction: number; label: string; href: string | null; page?: [number, number] }>({ fraction: place?.fraction ?? 0, label: "", href: null });
+  const [seek, setSeek] = useState<number | null>(null);
+  const [panel, setPanel] = useState<"contents" | "look" | null>(null);
+  const [canBack, setCanBack] = useState(false);
+  const host = useRef<HTMLDivElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const view = useRef<FoliateView | null>(null);
+  const started = useRef(place);
+  const turns = useRef(0);
+  const fraction = useRef(place?.fraction ?? 0);
+  const marked = useRef(-1);
+  const wheeled = useRef(0);
+  const seeking = useRef<number | undefined>(undefined);
+
+  /** Next or previous page; pages turned forward are counted as reading. */
+  const turn = (by: 1 | -1) => {
+    const shown = view.current;
+    if (!shown) return;
+    if (by > 0) turns.current += 1;
+    (by > 0 ? shown.next() : shown.prev()).catch(() => {});
+  };
+  /** The page on that side of the one shown (a book in Arabic or Hebrew goes the other way). */
+  const side = (to: "left" | "right") => turn((to === "right") !== rtl ? 1 : -1);
+
+  /** Notes on the card how far the book was read, once it is really being read. */
+  const mark = () => {
+    if (lib.kind !== "folder" || turns.current < TURNS_TO_COUNT) return;
+    const percent = Math.round(fraction.current * 100);
+    if (percent === marked.current) return;
+    marked.current = percent;
+    invoke<Book>("book_mark_reading", { id: book.id, percent })
+      .then((changed) => latest.current.onBookChanged(changed))
+      .catch(() => {});
+  };
+
+  const onKey = (e: KeyboardEvent) => {
+    if (e.ctrlKey || e.altKey || e.metaKey || typing(e.target)) return;
+    // (the space bar presses the button it is on)
+    if (e.key === " " && e.target instanceof HTMLElement && e.target.closest("button, a")) return;
+    if (e.key === "Escape") {
+      if (panel) setPanel(null);
+      else if (wide) onWide(false);
+      else return;
+    } else if (e.key === "ArrowLeft") side("left");
+    else if (e.key === "ArrowRight") side("right");
+    else if (e.key === "PageDown" || e.key === "ArrowDown" || (e.key === " " && !e.shiftKey)) turn(1);
+    else if (e.key === "PageUp" || e.key === "ArrowUp" || (e.key === " " && e.shiftKey)) turn(-1);
+    else return;
+    e.preventDefault();
+  };
+  const onWheel = (e: WheelEvent) => {
+    // (with the contents open, the wheel moves through the contents)
+    if (panel || e.ctrlKey || Math.abs(e.deltaY) < Math.abs(e.deltaX) || Math.abs(e.deltaY) < 4) return;
+    const now = performance.now();
+    if (now - wheeled.current < 260) return;
+    wheeled.current = now;
+    turn(e.deltaY > 0 ? 1 : -1);
+  };
+  /** A click near an edge of the page turns it; in the middle, the text is left to the reader. */
+  const onPageClick = (e: MouseEvent, doc: Document) => {
+    const target = e.target as Element | null;
+    const frame = doc.defaultView?.frameElement;
+    if (!stage.current || !frame || target?.closest?.("a[href]") || !(doc.getSelection()?.isCollapsed ?? true)) return;
+    const box = stage.current.getBoundingClientRect();
+    const share = (frame.getBoundingClientRect().left + e.clientX - box.left) / Math.max(1, box.width);
+    if (share < 0.25) side("left");
+    else if (share > 0.75) side("right");
+  };
+
+  // what the listeners set once on the book's pages call: always the handlers of this drawing
+  const latest = useRef({ onKey, onWheel, onPageClick, onPlace, onBookChanged, mark });
+  latest.current = { onKey, onWheel, onPageClick, onPlace, onBookChanged, mark };
+  const lookNow = useRef(look);
+  lookNow.current = look;
+
+  /** Size of a line and number of pages; the styles of the page itself. */
+  const dress = (shown: FoliateView, with_: ReadingLook) => {
+    const renderer = shown.renderer;
+    renderer.setAttribute("max-column-count", String(with_.pages));
+    renderer.setAttribute("max-inline-size", `${Math.round(5.6 * with_.size)}px`);
+    renderer.setAttribute("gap", "6%");
+    renderer.setAttribute("margin", "40px");
+    renderer.setStyles?.(pageStyles(with_));
+  };
+
+  // the book opens once: its file is read, its pages are shown where it was left
+  useEffect(() => {
+    let closed = false;
+    let shown: FoliateView | null = null;
+    let saving: number | undefined;
+    let marking: number | undefined;
+    let pending: ReadingPlace | null = null;
+    const flush = () => {
+      window.clearTimeout(saving);
+      if (pending) latest.current.onPlace(pending);
+      pending = null;
+    };
+    (async () => {
+      try {
+        if (!format) throw { code: "bookFileMissing", detail: book.formats.join(", ") };
+        const [{ makeBook }, bytes] = await Promise.all([import("../vendor/foliate-js/view.js"), invoke<ArrayBuffer>("book_file", { id: book.id, format })]);
+        const opened = await makeBook(new File([bytes], readingFileName(format)));
+        if (closed || !host.current) return;
+        guardBook(opened);
+        shown = document.createElement("foliate-view") as FoliateView;
+        host.current.replaceChildren(shown);
+        shown.addEventListener("relocate", (e) => {
+          const detail = (e as CustomEvent<Relocation>).detail;
+          const part = Number.isFinite(detail.fraction) ? Math.min(1, Math.max(0, detail.fraction as number)) : 0;
+          fraction.current = part;
+          setAt({ fraction: part, label: detail.tocItem?.label?.trim() ?? "", href: detail.tocItem?.href ?? null, page: detail.section ? [detail.section.current + 1, detail.section.total] : undefined });
+          pending = { format, cfi: detail.cfi ?? null, fraction: part };
+          window.clearTimeout(saving);
+          saving = window.setTimeout(flush, 400);
+          window.clearTimeout(marking);
+          marking = window.setTimeout(() => latest.current.mark(), part >= 0.99 ? 1500 : 20000);
+        });
+        shown.addEventListener("load", (e) => {
+          const { doc } = (e as CustomEvent<{ doc: Document }>).detail;
+          // (while developing: the page shown, for a test to look at)
+          if (import.meta.env.DEV) (window as unknown as { __readingPage?: Document }).__readingPage = doc;
+          doc.addEventListener("keydown", (event) => latest.current.onKey(event));
+          doc.addEventListener("wheel", (event) => latest.current.onWheel(event), { passive: true });
+          doc.addEventListener("click", (event) => latest.current.onPageClick(event, doc));
+        });
+        // (a link to a website inside a book opens nothing here)
+        shown.addEventListener("external-link", (e) => e.preventDefault());
+        shown.history.addEventListener("index-change", () => setCanBack(!!shown?.history.canGoBack));
+        await shown.open(opened);
+        if (closed) return;
+        view.current = shown;
+        setToc(opened.toc ?? []);
+        setFixed(shown.isFixedLayout);
+        setRtl(opened.dir === "rtl");
+        dress(shown, lookNow.current);
+        const left = started.current;
+        const exact = left && left.format === format ? left.cfi : null;
+        // (a book never opened starts at its very first page: its cover, as on an e-reader)
+        if (exact || !left || left.fraction <= 0) await shown.init({ lastLocation: exact, showTextStart: false });
+        else await shown.goToFraction(left.fraction);
+        // the place could not be found again (the file changed): the part read is used instead
+        if (exact && !shown.lastLocation && left) await shown.goToFraction(left.fraction);
+        if (!closed) setStatus("ready");
+      } catch (e) {
+        if (!closed) {
+          console.error("book could not be opened", e);
+          setError(e);
+          setStatus("failed");
+        }
+      }
+    })();
+    return () => {
+      closed = true;
+      window.clearTimeout(marking);
+      flush();
+      latest.current.mark();
+      view.current = null;
+      try {
+        shown?.close();
+      } catch {
+        // a book half opened has nothing to close
+      }
+      shown?.remove();
+    };
+    // (the book and its format do not change while the tab is open)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [book.id, format]);
+
+  // the look chosen applies at once, and to every book
+  useEffect(() => {
+    if (status === "ready" && view.current) dress(view.current, look);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [look, status]);
+
+  // the keyboard turns the pages wherever the pointer is
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => latest.current.onKey(e);
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, []);
+
+  const percent = new Intl.NumberFormat(i18n.language, { style: "percent" }).format(seek ?? at.fraction);
+  const size = new Intl.NumberFormat(i18n.language, { style: "percent" }).format(look.size / 100);
+  // a comic names its pages after their files: their number says more
+  const nf = new Intl.NumberFormat(i18n.language);
+  const where = fixed && at.page ? `${nf.format(at.page[0])} / ${nf.format(at.page[1])}` : at.label;
+
+  const goTo = (item: TocItem) => {
+    setPanel(null);
+    view.current?.goTo(item.href).catch(() => {});
+  };
+  const contents = (items: TocItem[], depth: number) => (
+    <ul className={depth ? "reading-toc reading-toc-sub" : "reading-toc"}>
+      {items.map((item, n) => (
+        <li key={`${depth}-${n}-${item.href}`}>
+          <button type="button" className="reading-toc-item" aria-current={item.href === at.href ? "true" : undefined} onClick={() => goTo(item)}>
+            <bdi>{item.label?.trim() || "—"}</bdi>
+          </button>
+          {item.subitems?.length ? contents(item.subitems, depth + 1) : null}
+        </li>
+      ))}
+    </ul>
+  );
+
+  return (
+    <div className="reading">
+      <header className="reading-bar">
+        <div className="reading-tools">
+          <button type="button" className="secondary" aria-pressed={panel === "contents"} onClick={() => setPanel((open) => (open === "contents" ? null : "contents"))} disabled={status !== "ready"}>
+            {t("reading.contents")}
+          </button>
+          {canBack ? (
+            <button type="button" className="secondary" onClick={() => view.current?.history.back()}>
+              {t("reading.back")}
+            </button>
+          ) : null}
+        </div>
+        <p className="reading-title">
+          <strong>
+            <bdi>{book.title}</bdi>
+          </strong>
+          {book.authors.length ? (
+            <span className="muted">
+              {" "}
+              · <bdi>{book.authors.join(", ")}</bdi>
+            </span>
+          ) : null}
+        </p>
+        <div className="reading-tools">
+          <button type="button" className="secondary" aria-pressed={panel === "look"} onClick={() => setPanel((open) => (open === "look" ? null : "look"))}>
+            {t("reading.look")}
+          </button>
+          <button type="button" className="secondary" aria-pressed={wide} onClick={() => onWide(!wide)}>
+            {wide ? t("reading.showMenu") : t("reading.hideMenu")}
+          </button>
+        </div>
+      </header>
+
+      <div className="reading-stage" data-paper={look.paper} data-fixed={fixed || undefined} ref={stage} onWheel={(e) => onWheel(e.nativeEvent)}>
+        <div className="reading-page" ref={host} />
+        {status === "opening" ? (
+          <p className="reading-note" role="status">
+            {t("reading.opening")}
+          </p>
+        ) : null}
+        {status === "failed" ? (
+          <div className="reading-note" role="alert">
+            <p>
+              <strong>{t("reading.failed")}</strong>
+            </p>
+            <p>{t("reading.failedHint")}</p>
+            <p className="small" dir="auto">
+              {error && typeof error === "object" && "code" in error ? errorMessage(error) : String((error as Error | null)?.message ?? error ?? "")}
+            </p>
+            <button type="button" className="secondary" onClick={onClose}>
+              {t("reading.close")}
+            </button>
+          </div>
+        ) : null}
+        {status === "ready" ? (
+          <>
+            <button type="button" className="reading-turn reading-turn-left" onClick={() => side("left")} aria-label={rtl ? t("reading.nextPage") : t("reading.previousPage")} title={rtl ? t("reading.nextPage") : t("reading.previousPage")}>
+              <span aria-hidden="true">‹</span>
+            </button>
+            <button type="button" className="reading-turn reading-turn-right" onClick={() => side("right")} aria-label={rtl ? t("reading.previousPage") : t("reading.nextPage")} title={rtl ? t("reading.previousPage") : t("reading.nextPage")}>
+              <span aria-hidden="true">›</span>
+            </button>
+          </>
+        ) : null}
+        {panel ? <div className="reading-shade" onClick={() => setPanel(null)} /> : null}
+        {panel === "contents" ? (
+          <nav className="reading-panel reading-contents" aria-label={t("reading.contents")}>
+            {toc.length ? contents(toc, 0) : <p className="muted">{t("reading.noContents")}</p>}
+          </nav>
+        ) : null}
+        {panel === "look" ? (
+          <div className="reading-panel reading-look" role="group" aria-label={t("reading.look")}>
+            <div className="reading-choice">
+              <span className="foot-label">{t("reading.paper")}</span>
+              <div className="chips" role="radiogroup" aria-label={t("reading.paper")}>
+                {PAPERS.map((paper) => (
+                  <button key={paper} type="button" role="radio" className="chip" aria-checked={look.paper === paper} aria-pressed={look.paper === paper} onClick={() => onLook({ ...look, paper })}>
+                    {t(`reading.papers.${paper}`)}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {fixed ? (
+              <p className="muted small">{t("reading.fixedNote")}</p>
+            ) : (
+              <>
+                <div className="reading-choice">
+                  <span className="foot-label">{t("reading.size")}</span>
+                  <div className="reading-size">
+                    <button type="button" className="secondary" onClick={() => onLook({ ...look, size: look.size - SIZE_STEP })} disabled={look.size <= SIZE_MIN} aria-label={t("reading.smaller")} title={t("reading.smaller")}>
+                      <span aria-hidden="true">A−</span>
+                    </button>
+                    <span aria-live="polite">{size}</span>
+                    <button type="button" className="secondary" onClick={() => onLook({ ...look, size: look.size + SIZE_STEP })} disabled={look.size >= SIZE_MAX} aria-label={t("reading.larger")} title={t("reading.larger")}>
+                      <span aria-hidden="true">A+</span>
+                    </button>
+                  </div>
+                </div>
+                <div className="reading-choice">
+                  <span className="foot-label">{t("reading.font")}</span>
+                  <div className="chips" role="radiogroup" aria-label={t("reading.font")}>
+                    {FONTS.map((font) => (
+                      <button key={font} type="button" role="radio" className="chip" aria-checked={look.font === font} aria-pressed={look.font === font} onClick={() => onLook({ ...look, font })}>
+                        {t(`reading.fonts.${font}`)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="reading-choice">
+                  <span className="foot-label">{t("reading.pages")}</span>
+                  <div className="chips" role="radiogroup" aria-label={t("reading.pages")}>
+                    {([1, 2] as const).map((pages) => (
+                      <button key={pages} type="button" role="radio" className="chip" aria-checked={look.pages === pages} aria-pressed={look.pages === pages} onClick={() => onLook({ ...look, pages })}>
+                        {t(pages === 1 ? "reading.onePage" : "reading.twoPages")}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
+        ) : null}
+      </div>
+
+      <footer className="reading-foot">
+        <span className="reading-chapter muted small">
+          <bdi>{where}</bdi>
+        </span>
+        <input
+          type="range"
+          className="reading-progress"
+          min={0}
+          max={1000}
+          value={Math.round((seek ?? at.fraction) * 1000)}
+          aria-label={t("reading.position")}
+          aria-valuetext={percent}
+          disabled={status !== "ready"}
+          onChange={(e) => {
+            const to = Number(e.currentTarget.value) / 1000;
+            setSeek(to);
+            window.clearTimeout(seeking.current);
+            seeking.current = window.setTimeout(() => {
+              view.current
+                ?.goToFraction(to)
+                .catch(() => {})
+                .finally(() => setSeek(null));
+            }, 180);
+          }}
+        />
+        <span className="reading-percent small">{percent}</span>
+      </footer>
+    </div>
+  );
+}
+
+export default BookReader;

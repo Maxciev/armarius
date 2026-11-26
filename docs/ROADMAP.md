@@ -117,6 +117,17 @@ Librarian is built desktop first; the reading app (Android, iOS, e-ink readers) 
 - Tried by `examples/duplicates_check.rs` on a copy of the maintainer's index, the library only read: 7 cases in 0.3 second, none of the fourteen false ones. Keeping one is covered by a test and seen in the preview, not yet done on a real library.
 - Not done: books that are the same under different titles (a translated title, an omnibus), near-identical files (the same book re-saved), duplicates across formats when the cards share neither author nor ISBN.
 
+### Reading in the app (2026-11-26)
+- A book of the library is read inside Librarian (`src/components/BookReader.tsx`, `src/reading.ts`, `src-tauri/src/reading.rs`): "Read" on a book's page and next to each of two books that look the same in "Duplicates", where reading is the surest way to tell them apart.
+- Not another window: a tab. Once a book is open, a row of tabs shows above the window, the library first, then one tab per book. The tabs, the one shown, and the place reached in each book are kept in Librarian's data folder (`reading.json`, written at every page): closing Librarian and coming back days later finds every book at its page. A place is exact in the file it was taken in (an EPUB CFI) and is also kept as a part of the book, which holds in any format. A tab closed keeps its place for the day the book is opened again.
+- The page is drawn by foliate-js, the engine of the Foliate reader (MIT), copied into `src/vendor/foliate-js` with what was changed for Librarian written in its README. It shows EPUB, KEPUB, MOBI, AZW3, FB2 and CBZ: in the maintainer's library, every book but eleven (six PDF, five CBR), for which "Read" is greyed with the reason. The reader and its engine are only loaded when a book is opened.
+- The paper looks like an e-ink screen: a light warm grey with a fine grain, never white; one ink, a very dark grey, for all the text whatever colours the book asks for; no background of the book's own; the page is laid over the paper like ink, so that a picture on a white ground takes the colour of the paper. No animation when a page turns. Two other papers (cream, night), the size of the text, the typeface (the book's own, a classic one, a plain one) and one or two pages are chosen under "Display", for all books. "Hide the menu" leaves only the book.
+- Pages turn with the arrow keys, the space bar, the wheel, a click near an edge of the page or on the strip at each side; the contents of the book open from the left; a slider shows the place and moves through the book; "Back to where I was" after a jump.
+- The book's card says "reading" with the part read once ten pages have been turned (opening a book and leafing through it changes nothing), and "read" when the end is reached; a book already read stays read.
+- A book is content from anywhere, so it runs no code here, by three barriers: every page of an EPUB has its scripts, frames, `on…` attributes and `javascript:` addresses removed before it is shown; the frame a book is shown in is sandboxed without scripts (all engines but WebKit, which needs them for the reader's own events); and the application now has a Content Security Policy (`tauri.conf.json`) that only lets Librarian's own scripts run. Tried with a book made to misbehave (`inline script`, script file, `onload`, `onerror`, `javascript:` links, a frame, a plug-in): nothing ran, in the preview and in the real window.
+- Tried in the real window (the built application started on a scratch library and data folder, driven through WebView2's debugging port): an EPUB and a MOBI read, the tabs, the card marked "reading", and, after the application was killed and started again, the last book back at its page. The maintainer's library was only read, to copy one book of each format for these trials.
+- Not done: PDF and CBR; searching inside a book; notes and highlights; the place read on an e-reader brought back here (and the reverse); a scrolled view; the dictionary; real full screen. The place is kept on this computer only, not with the library.
+
 ### Themes
 - Restful themes that recall a library, in place of today's two plain ones: light oak, dark walnut, metal, paper… each a set of colours, a texture and type, easy on the eyes.
 - A theme is a small file of named colours (the interface already takes all its colours from such names), so several can be offered, switched between, and imported.
@@ -127,7 +138,7 @@ Librarian is built desktop first; the reading app (Android, iOS, e-ink readers) 
 - Then publishing (see "Publishing" above), so that later versions arrive by themselves.
 
 ## Version 2 — reading
-- The same app on Android and iOS; reading with foliate-js.
+- The same app on Android and iOS, reading with foliate-js as the desktop app already does (see "Reading in the app").
 - "You finished this book — your rating?" (1 to 5 stars), and the book shows as read in the library.
 - Direct sync with cloud storage from phones; KOReader plugin for e-ink readers.
 

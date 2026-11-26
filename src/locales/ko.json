@@ -103,7 +103,8 @@
     "trashFailed": "책을 휴지통으로 옮길 수 없습니다: {{detail}}",
     "nothingCollected": "이 책들에 대해 아무것도 수집하지 못했습니다.",
     "readerBusy": "전자책 단말기를 다른 프로그램이 아직 사용하고 있습니다. 사용 중인 프로그램을 닫은 다음 다시 시도하세요.",
-    "duplicateCopyFailed": "남길 책으로 파일을 복사하지 못했습니다: {{detail}}. 삭제된 것은 없습니다."
+    "duplicateCopyFailed": "남길 책으로 파일을 복사하지 못했습니다: {{detail}}. 삭제된 것은 없습니다.",
+    "bookFileMissing": "이 책의 파일을 찾을 수 없습니다: {{detail}}"
   },
   "missing": {
     "title": "빠진 책",
@@ -637,5 +638,44 @@
     "badgeOrganized": "정리됨",
     "badgeRead": "읽었거나 읽기 시작함",
     "added": "추가한 날짜: {{date}}"
+  },
+  "reading": {
+    "read": "읽기",
+    "resume": "이어서 읽기 ({{percent}})",
+    "cannot": "Librarian은 아직 이 형식을 표시할 수 없습니다 ({{formats}}).",
+    "tabs": "열린 책",
+    "closeTab": "“{{title}}” 닫기",
+    "close": "이 책 닫기",
+    "opening": "책을 여는 중…",
+    "failed": "이 책을 표시할 수 없습니다.",
+    "failedHint": "복사 방지(DRM)가 걸려 있다면 판매처의 앱에서만 열 수 있습니다.",
+    "contents": "목차",
+    "noContents": "이 책에는 목차가 없습니다.",
+    "back": "보던 곳으로 돌아가기",
+    "previousPage": "이전 페이지",
+    "nextPage": "다음 페이지",
+    "position": "책 속 위치",
+    "look": "보기 설정",
+    "paper": "종이",
+    "papers": {
+      "eink": "전자잉크",
+      "cream": "크림",
+      "night": "야간"
+    },
+    "size": "글자 크기",
+    "smaller": "작게",
+    "larger": "크게",
+    "font": "글꼴",
+    "fonts": {
+      "book": "책 기본 글꼴",
+      "serif": "클래식",
+      "sans": "심플"
+    },
+    "pages": "페이지",
+    "onePage": "한 페이지",
+    "twoPages": "두 페이지",
+    "fixedNote": "이 책은 레이아웃이 고정되어 있어 글자 크기를 바꿀 수 없습니다.",
+    "hideMenu": "메뉴 숨기기",
+    "showMenu": "메뉴 표시"
   }
 }

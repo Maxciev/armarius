@@ -109,7 +109,8 @@
     "trashFailed": "Kitap Geri Dönüşüm Kutusu’na taşınamadı: {{detail}}",
     "nothingCollected": "Bu kitaplar için hiçbir şey toplanamadı.",
     "readerBusy": "E-kitap okuyucu hâlâ başka bir program tarafından kullanılıyor. Onu kullanan programı kapatın, sonra yeniden deneyin.",
-    "duplicateCopyFailed": "Bir dosya, tuttuğunuz kitaba kopyalanamadı: {{detail}}. Hiçbir şey kaldırılmadı."
+    "duplicateCopyFailed": "Bir dosya, tuttuğunuz kitaba kopyalanamadı: {{detail}}. Hiçbir şey kaldırılmadı.",
+    "bookFileMissing": "Bu kitabın dosyası bulunamadı: {{detail}}"
   },
   "missing": {
     "title": "Eksik kitaplar",
@@ -687,5 +688,44 @@
     "badgeOrganized": "Düzenlendi",
     "badgeRead": "Okundu ya da başlandı",
     "added": "{{date}} tarihinde eklendi"
+  },
+  "reading": {
+    "read": "Oku",
+    "resume": "Okumaya devam et ({{percent}})",
+    "cannot": "Librarian bu biçimi henüz gösteremiyor ({{formats}}).",
+    "tabs": "Açık kitaplar",
+    "closeTab": "“{{title}}” kitabını kapat",
+    "close": "Bu kitabı kapat",
+    "opening": "Kitap açılıyor…",
+    "failed": "Bu kitap gösterilemiyor.",
+    "failedHint": "Kopyalamaya karşı korumalıysa (DRM), onu yalnızca satıcısının uygulaması açabilir.",
+    "contents": "İçindekiler",
+    "noContents": "Bu kitabın içindekiler bölümü yok.",
+    "back": "Önceki yerime dön",
+    "previousPage": "Önceki sayfa",
+    "nextPage": "Sonraki sayfa",
+    "position": "Kitaptaki yer",
+    "look": "Görünüm",
+    "paper": "Kâğıt",
+    "papers": {
+      "eink": "Elektronik mürekkep",
+      "cream": "Krem",
+      "night": "Gece"
+    },
+    "size": "Yazı boyutu",
+    "smaller": "Daha küçük",
+    "larger": "Daha büyük",
+    "font": "Yazı tipi",
+    "fonts": {
+      "book": "Kitabınki",
+      "serif": "Klasik",
+      "sans": "Sade"
+    },
+    "pages": "Sayfalar",
+    "onePage": "Tek sayfa",
+    "twoPages": "İki sayfa",
+    "fixedNote": "Bu kitabın sayfa düzeni sabit: yazı boyutu değiştirilemez.",
+    "hideMenu": "Menüyü gizle",
+    "showMenu": "Menüyü göster"
   }
 }

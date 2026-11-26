@@ -109,7 +109,8 @@
     "trashFailed": "Het boek kon niet naar de prullenbak worden verplaatst: {{detail}}",
     "nothingCollected": "Voor deze boeken kon niets worden verzameld.",
     "readerBusy": "De e-reader wordt nog gebruikt door een ander programma. Sluit wat hem gebruikt en probeer het dan opnieuw.",
-    "duplicateCopyFailed": "Een bestand kon niet worden gekopieerd naar het boek dat je bewaart: {{detail}}. Er is niets verwijderd."
+    "duplicateCopyFailed": "Een bestand kon niet worden gekopieerd naar het boek dat je bewaart: {{detail}}. Er is niets verwijderd.",
+    "bookFileMissing": "Het bestand van dit boek is niet gevonden: {{detail}}"
   },
   "missing": {
     "title": "Ontbrekende boeken",
@@ -687,5 +688,44 @@
     "badgeOrganized": "Geordend",
     "badgeRead": "Gelezen of begonnen",
     "added": "Toegevoegd op {{date}}"
+  },
+  "reading": {
+    "read": "Lezen",
+    "resume": "Verder lezen ({{percent}})",
+    "cannot": "Librarian kan dit formaat nog niet weergeven ({{formats}}).",
+    "tabs": "Geopende boeken",
+    "closeTab": "“{{title}}” sluiten",
+    "close": "Dit boek sluiten",
+    "opening": "Het boek wordt geopend…",
+    "failed": "Dit boek kan niet worden weergegeven.",
+    "failedHint": "Als het tegen kopiëren is beveiligd (DRM), kan alleen de app van de verkoper het openen.",
+    "contents": "Inhoud",
+    "noContents": "Dit boek heeft geen inhoudsopgave.",
+    "back": "Terug naar waar ik was",
+    "previousPage": "Vorige pagina",
+    "nextPage": "Volgende pagina",
+    "position": "Plaats in het boek",
+    "look": "Weergave",
+    "paper": "Papier",
+    "papers": {
+      "eink": "E-ink",
+      "cream": "Crème",
+      "night": "Nacht"
+    },
+    "size": "Tekstgrootte",
+    "smaller": "Kleiner",
+    "larger": "Groter",
+    "font": "Lettertype",
+    "fonts": {
+      "book": "Dat van het boek",
+      "serif": "Klassiek",
+      "sans": "Eenvoudig"
+    },
+    "pages": "Pagina’s",
+    "onePage": "Eén pagina",
+    "twoPages": "Twee pagina’s",
+    "fixedNote": "Dit boek heeft een vaste opmaak: de tekstgrootte kan niet worden aangepast.",
+    "hideMenu": "Menu verbergen",
+    "showMenu": "Menu tonen"
   }
 }

@@ -4,6 +4,7 @@ pub mod device;
 pub mod error;
 pub mod folder;
 pub mod library;
+pub mod reading;
 pub mod releases;
 pub mod settings;
 pub mod sorting;
@@ -492,6 +493,51 @@ async fn book_remove(app: AppHandle, id: i64) -> AppResult<()> {
     tauri::async_runtime::spawn_blocking(move || folder::edit::remove(&library_folder(&data)?, &data, id)).await.map_err(join_error)?
 }
 
+// ---------------------------------------------------------------- Reading
+
+/// What Librarian remembers about reading: the tabs, the place reached in each book, the page.
+#[tauri::command]
+fn reading_memory(app: AppHandle) -> AppResult<reading::Memory> {
+    Ok(reading::load(&data_dir(&app)?))
+}
+
+#[tauri::command]
+fn reading_save_tabs(app: AppHandle, tabs: Vec<String>, active: Option<String>) -> AppResult<()> {
+    reading::save_tabs(&data_dir(&app)?, tabs, active)
+}
+
+#[tauri::command]
+fn reading_save_place(app: AppHandle, book: String, place: reading::Place) -> AppResult<()> {
+    reading::save_place(&data_dir(&app)?, &book, place, now_secs())
+}
+
+#[tauri::command]
+fn reading_save_look(app: AppHandle, look: serde_json::Value) -> AppResult<()> {
+    reading::save_look(&data_dir(&app)?, look)
+}
+
+/// The book's file in this format, as bytes, for the reading engine.
+#[tauri::command]
+async fn book_file(app: AppHandle, id: i64, format: String) -> AppResult<tauri::ipc::Response> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let details = match configured(&data)?.library_folder {
+            Some(library) => folder::edit::details(Path::new(&library), &data, id)?,
+            None => calibre_book(&data, id)?.0,
+        };
+        Ok(tauri::ipc::Response::new(reading::file(Path::new(&details.folder), &details.files, &format)?))
+    })
+    .await
+    .map_err(join_error)?
+}
+
+/// Notes on the book's card how far it was read in Librarian.
+#[tauri::command]
+async fn book_mark_reading(app: AppHandle, id: i64, percent: u8) -> AppResult<calibre::Book> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || folder::edit::mark_reading(&library_folder(&data)?, &data, id, percent, now_secs())).await.map_err(join_error)?
+}
+
 // ---------------------------------------------------------------- Duplicates
 
 /// The books the library holds twice.
@@ -976,6 +1022,12 @@ pub fn run() {
             duplicates_find,
             duplicates_apart,
             duplicates_keep,
+            reading_memory,
+            reading_save_tabs,
+            reading_save_place,
+            reading_save_look,
+            book_file,
+            book_mark_reading,
             app_info,
             library_inspect,
             library_adopt,

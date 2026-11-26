@@ -115,7 +115,8 @@
     "trashFailed": "No se pudo mover el libro a la papelera de reciclaje: {{detail}}",
     "nothingCollected": "No se ha podido reunir nada sobre estos libros.",
     "readerBusy": "Otro programa sigue usando el lector electrónico. Cierre lo que lo esté usando y vuelva a intentarlo.",
-    "duplicateCopyFailed": "No se pudo copiar un archivo en el libro que conserva: {{detail}}. No se ha quitado nada."
+    "duplicateCopyFailed": "No se pudo copiar un archivo en el libro que conserva: {{detail}}. No se ha quitado nada.",
+    "bookFileMissing": "No se encuentra el archivo de este libro: {{detail}}"
   },
   "missing": {
     "title": "Libros que faltan",
@@ -737,5 +738,44 @@
     "badgeOrganized": "Ordenado",
     "badgeRead": "Leído o empezado",
     "added": "Añadido el {{date}}"
+  },
+  "reading": {
+    "read": "Leer",
+    "resume": "Seguir leyendo ({{percent}})",
+    "cannot": "Librarian todavía no puede mostrar este formato ({{formats}}).",
+    "tabs": "Libros abiertos",
+    "closeTab": "Cerrar «{{title}}»",
+    "close": "Cerrar este libro",
+    "opening": "Abriendo el libro…",
+    "failed": "Este libro no se puede mostrar.",
+    "failedHint": "Si está protegido contra copia (DRM), solo la aplicación de su vendedor puede abrirlo.",
+    "contents": "Índice",
+    "noContents": "Este libro no tiene índice.",
+    "back": "Volver adonde estaba",
+    "previousPage": "Página anterior",
+    "nextPage": "Página siguiente",
+    "position": "Posición en el libro",
+    "look": "Visualización",
+    "paper": "Papel",
+    "papers": {
+      "eink": "Tinta electrónica",
+      "cream": "Crema",
+      "night": "Noche"
+    },
+    "size": "Tamaño del texto",
+    "smaller": "Más pequeño",
+    "larger": "Más grande",
+    "font": "Tipo de letra",
+    "fonts": {
+      "book": "El del libro",
+      "serif": "Clásico",
+      "sans": "Sencillo"
+    },
+    "pages": "Páginas",
+    "onePage": "Una página",
+    "twoPages": "Dos páginas",
+    "fixedNote": "Este libro tiene un diseño fijo: el tamaño de su texto no se puede cambiar.",
+    "hideMenu": "Ocultar el menú",
+    "showMenu": "Mostrar el menú"
   }
 }

@@ -109,7 +109,8 @@
     "trashFailed": "Das Buch konnte nicht in den Papierkorb verschoben werden: {{detail}}",
     "nothingCollected": "Für diese Bücher konnte nichts gesammelt werden.",
     "readerBusy": "Der E-Reader wird noch von einem anderen Programm verwendet. Schließen Sie, was ihn verwendet, und versuchen Sie es dann erneut.",
-    "duplicateCopyFailed": "Eine Datei konnte nicht in das Buch kopiert werden, das Sie behalten: {{detail}}. Es wurde nichts entfernt."
+    "duplicateCopyFailed": "Eine Datei konnte nicht in das Buch kopiert werden, das Sie behalten: {{detail}}. Es wurde nichts entfernt.",
+    "bookFileMissing": "Die Datei dieses Buches wurde nicht gefunden: {{detail}}"
   },
   "missing": {
     "title": "Fehlende Bücher",
@@ -687,5 +688,44 @@
     "badgeOrganized": "Geordnet",
     "badgeRead": "Gelesen oder angefangen",
     "added": "Hinzugefügt am {{date}}"
+  },
+  "reading": {
+    "read": "Lesen",
+    "resume": "Weiterlesen ({{percent}})",
+    "cannot": "Librarian kann dieses Format noch nicht anzeigen ({{formats}}).",
+    "tabs": "Geöffnete Bücher",
+    "closeTab": "„{{title}}“ schließen",
+    "close": "Dieses Buch schließen",
+    "opening": "Das Buch wird geöffnet…",
+    "failed": "Dieses Buch kann nicht angezeigt werden.",
+    "failedHint": "Wenn es kopiergeschützt ist (DRM), lässt es sich nur mit der App des Verkäufers öffnen.",
+    "contents": "Inhalt",
+    "noContents": "Dieses Buch hat kein Inhaltsverzeichnis.",
+    "back": "Zurück zur vorherigen Stelle",
+    "previousPage": "Vorherige Seite",
+    "nextPage": "Nächste Seite",
+    "position": "Stelle im Buch",
+    "look": "Darstellung",
+    "paper": "Papier",
+    "papers": {
+      "eink": "E-Ink",
+      "cream": "Creme",
+      "night": "Nacht"
+    },
+    "size": "Textgröße",
+    "smaller": "Kleiner",
+    "larger": "Größer",
+    "font": "Schriftart",
+    "fonts": {
+      "book": "Die des Buches",
+      "serif": "Klassisch",
+      "sans": "Schlicht"
+    },
+    "pages": "Seiten",
+    "onePage": "Eine Seite",
+    "twoPages": "Zwei Seiten",
+    "fixedNote": "Dieses Buch hat ein festes Layout: Die Textgröße lässt sich nicht ändern.",
+    "hideMenu": "Menü ausblenden",
+    "showMenu": "Menü einblenden"
   }
 }

@@ -50,6 +50,17 @@ export function installDevMock() {
     { id: "generic", name: "", formats: ["EPUB", "KEPUB", "PDF", "MOBI", "AZW3", "FB2", "CBZ", "CBR", "TXT"] },
   ];
   const bookEdits = new Map<number, { title: string; authors: string[] }>();
+  const readingNotes = (): Record<string, unknown> => {
+    try {
+      return JSON.parse(localStorage.getItem("librarian.dev.reading") ?? "{}") ?? {};
+    } catch {
+      return {};
+    }
+  };
+  const keepReading = (change: Record<string, unknown>) => {
+    localStorage.setItem("librarian.dev.reading", JSON.stringify({ ...readingNotes(), ...change }));
+    return null;
+  };
   // the e-reader: what it "holds" (the books of a few authors), what was read on it
   const readBooks = new Set<number>();
   let readerGone = false;
@@ -317,6 +328,32 @@ export function installDevMock() {
         case "duplicates_apart":
           for (const id of args?.ids as number[]) duplicatesGone.add(id);
           return null;
+        // Reading: the memory is kept in this browser, so that closing the page and coming back
+        // finds the tabs and the pages again; the books are public/dev/books/sample.<format>
+        // (?hostile in the address: a book whose pages try to run code)
+        case "reading_memory":
+          return readingNotes();
+        case "reading_save_tabs":
+          return keepReading({ tabs: args?.tabs, active: args?.active ?? null });
+        case "reading_save_place": {
+          const notes = readingNotes();
+          return keepReading({ places: { ...(notes.places as object), [String(args?.book)]: { ...(args?.place as object), at: new Date().toISOString() } } });
+        }
+        case "reading_save_look":
+          return keepReading({ look: args?.look });
+        case "book_file": {
+          const hostile = new URLSearchParams(location.search).has("hostile");
+          const res = await fetch(hostile ? "/dev/books/hostile.epub" : `/dev/books/sample.${String(args?.format).toLowerCase()}`);
+          if (!res.ok || res.headers.get("content-type")?.includes("text/html")) throw { code: "bookFileMissing", detail: String(args?.format) };
+          return res.arrayBuffer();
+        }
+        case "book_mark_reading": {
+          const view = await libraryView();
+          const book = (view?.books as { id: number }[] | undefined)?.find((b) => b.id === args?.id);
+          if (!book) throw { code: "bookNotInLibrary", detail: String(args?.id) };
+          if (Number(args?.percent) >= 99) readBooks.add(book.id);
+          return { ...book, read: Number(args?.percent) >= 99 ? "read" : "reading" };
+        }
         case "duplicates_keep":
           for (const id of [Number(args?.keep), ...(args?.others as number[])]) duplicatesGone.add(id);
           return { formats: ["AZW3"], removed: 1 };

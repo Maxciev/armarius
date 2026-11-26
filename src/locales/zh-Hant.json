@@ -103,7 +103,8 @@
     "trashFailed": "無法把這本書移到資源回收筒：{{detail}}",
     "nothingCollected": "未能為這些書收集到任何資訊。",
     "readerBusy": "電子書閱讀器仍在被其他程式使用。請關閉正在使用它的程式，然後再試一次。",
-    "duplicateCopyFailed": "有一個檔案無法複製到您保留的那本書中：{{detail}}。沒有移除任何內容。"
+    "duplicateCopyFailed": "有一個檔案無法複製到您保留的那本書中：{{detail}}。沒有移除任何內容。",
+    "bookFileMissing": "找不到這本書的檔案：{{detail}}"
   },
   "missing": {
     "title": "缺少的書",
@@ -637,5 +638,44 @@
     "badgeOrganized": "已整理",
     "badgeRead": "已讀或已開始閱讀",
     "added": "新增於 {{date}}"
+  },
+  "reading": {
+    "read": "閱讀",
+    "resume": "繼續閱讀（{{percent}}）",
+    "cannot": "Librarian 目前還無法顯示這種格式（{{formats}}）。",
+    "tabs": "已開啟的書",
+    "closeTab": "關閉「{{title}}」",
+    "close": "關閉這本書",
+    "opening": "正在開啟這本書……",
+    "failed": "無法顯示這本書。",
+    "failedHint": "如果這本書有防拷保護（DRM），就只能用販售商的應用程式開啟。",
+    "contents": "目錄",
+    "noContents": "這本書沒有目錄。",
+    "back": "回到剛才的位置",
+    "previousPage": "上一頁",
+    "nextPage": "下一頁",
+    "position": "在書中的位置",
+    "look": "顯示",
+    "paper": "紙張",
+    "papers": {
+      "eink": "電子墨水",
+      "cream": "米黃",
+      "night": "夜間"
+    },
+    "size": "文字大小",
+    "smaller": "調小",
+    "larger": "調大",
+    "font": "字型",
+    "fonts": {
+      "book": "書本原有",
+      "serif": "經典",
+      "sans": "簡潔"
+    },
+    "pages": "頁面",
+    "onePage": "單頁",
+    "twoPages": "雙頁",
+    "fixedNote": "這本書採用固定版面，無法調整文字大小。",
+    "hideMenu": "隱藏選單",
+    "showMenu": "顯示選單"
   }
 }

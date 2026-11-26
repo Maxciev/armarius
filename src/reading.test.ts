@@ -1,0 +1,113 @@
+import { describe, expect, it } from "vitest";
+import type { Book } from "./types";
+import { DEFAULT_LOOK, pageStyles, readLook, readMemory, readableFormat, readingFileName, readingKey } from "./reading";
+
+const book = (formats: string[], uuid: string | null = "u-1"): Book => ({
+  id: 7,
+  title: "Mort",
+  sort: "Mort",
+  authors: ["Terry Pratchett"],
+  authorSort: "Pratchett, Terry",
+  series: null,
+  seriesIndex: 1,
+  customSeries: [],
+  tags: [],
+  languages: [],
+  formats,
+  pubdate: null,
+  added: null,
+  rating: null,
+  hasCover: false,
+  hasComments: false,
+  path: "Terry Pratchett/Mort",
+  uuid,
+});
+
+describe("what can be read here", () => {
+  it("prefers the most comfortable format the book has", () => {
+    expect(readableFormat(book(["MOBI", "EPUB"]))).toBe("EPUB");
+    expect(readableFormat(book(["mobi", "PDF"]))).toBe("MOBI");
+    expect(readableFormat(book(["AZW3"]))).toBe("AZW3");
+    expect(readableFormat(book(["CBZ"]))).toBe("CBZ");
+  });
+
+  it("offers nothing for formats the reader does not show", () => {
+    expect(readableFormat(book(["PDF"]))).toBeNull();
+    expect(readableFormat(book(["CBR", "LIT"]))).toBeNull();
+    expect(readableFormat(book([]))).toBeNull();
+  });
+
+  it("goes back to the format the book was begun in, while the book still has it", () => {
+    expect(readableFormat(book(["EPUB", "MOBI"]), "MOBI")).toBe("MOBI");
+    expect(readableFormat(book(["EPUB"]), "MOBI")).toBe("EPUB");
+    expect(readableFormat(book(["EPUB", "PDF"]), "PDF")).toBe("EPUB");
+  });
+
+  it("names the file so that the engine recognises its format", () => {
+    expect(readingFileName("EPUB")).toBe("book.epub");
+    expect(readingFileName("KEPUB")).toBe("book.kepub.epub");
+    expect(readingFileName("CBZ")).toBe("book.cbz");
+    expect(readingFileName("FB2")).toBe("book.fb2");
+    expect(readingFileName("AZW")).toBe("book.mobi");
+  });
+
+  it("remembers a book by its card, whatever its number in the index", () => {
+    expect(readingKey(book(["EPUB"]))).toBe("u-1");
+    expect(readingKey(book(["EPUB"], null))).toBe("id:7");
+  });
+});
+
+describe("what is remembered from one opening to the next", () => {
+  it("starts with nothing open and the usual look", () => {
+    for (const nothing of [null, undefined, "x", 3, {}]) {
+      expect(readMemory(nothing)).toEqual({ tabs: [], active: null, places: {}, look: DEFAULT_LOOK });
+    }
+  });
+
+  it("keeps tabs, the tab shown and the places", () => {
+    const memory = readMemory({
+      tabs: ["a", "b", "a", 5, ""],
+      active: "b",
+      places: { a: { format: "EPUB", cfi: "epubcfi(/6/4!/4)", fraction: 0.42, at: "2026-11-26T08:00:00Z" }, b: { fraction: 7 }, c: { fraction: "half" }, d: null },
+      look: { paper: "night", size: 134, font: "sans", pages: 2 },
+    });
+    expect(memory.tabs).toEqual(["a", "b"]);
+    expect(memory.active).toBe("b");
+    expect(memory.places.a).toEqual({ format: "EPUB", cfi: "epubcfi(/6/4!/4)", fraction: 0.42, at: "2026-11-26T08:00:00Z" });
+    expect(memory.places.b.fraction).toBe(1);
+    expect(Object.keys(memory.places)).toEqual(["a", "b"]);
+    expect(memory.look).toEqual({ paper: "night", size: 130, font: "sans", pages: 2 });
+  });
+
+  it("shows the library when the tab shown is no longer open", () => {
+    expect(readMemory({ tabs: ["a"], active: "gone" }).active).toBeNull();
+  });
+
+  it("brings an odd look back to something readable", () => {
+    expect(readLook({ paper: "pink", size: 9000, font: "comic", pages: 3 })).toEqual({ paper: "eink", size: 220, font: "book", pages: 1 });
+    expect(readLook({ size: 1 }).size).toBe(70);
+    expect(readLook({ size: Number.NaN }).size).toBe(DEFAULT_LOOK.size);
+  });
+});
+
+describe("the page", () => {
+  it("is ink on Librarian's paper: one colour, no background of the book's own", () => {
+    const css = pageStyles(DEFAULT_LOOK);
+    expect(css).toContain("background: none !important");
+    expect(css).toContain("color: #22211f !important");
+    expect(css).toContain("font-size: 110% !important");
+    expect(css).not.toContain("#000");
+    expect(css).not.toContain("#fff");
+  });
+
+  it("imposes a typeface only when the reader asks for one", () => {
+    expect(pageStyles(DEFAULT_LOOK)).not.toContain("font-family: \"Inter\"");
+    expect(pageStyles({ ...DEFAULT_LOOK, font: "sans" })).toMatch(/body \*:not\([^)]*\) \{ font-family: "Inter"[^}]*!important/);
+    expect(pageStyles({ ...DEFAULT_LOOK, font: "serif" })).toMatch(/font-family: "Literata"[^}]*!important/);
+  });
+
+  it("dims pictures at night", () => {
+    expect(pageStyles({ ...DEFAULT_LOOK, paper: "night" })).toContain("brightness(0.82)");
+    expect(pageStyles(DEFAULT_LOOK)).not.toContain("brightness");
+  });
+});

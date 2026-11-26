@@ -1,15 +1,18 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { invoke } from "@tauri-apps/api/core";
-import type { DuplicateGroup, DuplicateTwin, LibraryView } from "../types";
+import type { Book, DuplicateGroup, DuplicateTwin, LibraryView } from "../types";
 import { errorMessage, fmtBytes, thumbUrl } from "../library";
 import { seriesText } from "../sorting";
+import { readableFormat } from "../reading";
 import { CoverViewer, type ViewCover } from "./CoverViewer";
 
 interface Props {
   lib: LibraryView;
   /** A book left the library, or received formats: show the library as it is now. */
   onLibraryChanged: () => void;
+  /** Opens a book in Librarian's reader: the surest way to tell two books apart. */
+  onRead: (book: Book) => void;
 }
 
 const REASONS: Record<string, string> = { sameFile: "dup.reasonSameFile", sameTitleAuthor: "dup.reasonSameTitleAuthor", sameIsbn: "dup.reasonSameIsbn" };
@@ -23,7 +26,7 @@ const keyOf = (group: DuplicateGroup) => group.books.map((twin) => twin.book.id)
  * keeps one (it receives what it lacks from the others, which go to the recycle bin) or says
  * they are not the same book. Nothing is removed without the user's word.
  */
-export function Duplicates({ lib, onLibraryChanged }: Props) {
+export function Duplicates({ lib, onLibraryChanged, onRead }: Props) {
   const { t, i18n } = useTranslation();
   const [groups, setGroups] = useState<DuplicateGroup[] | null>(null);
   // case → the book the user chose to keep, when it is not the one proposed
@@ -163,6 +166,9 @@ export function Duplicates({ lib, onLibraryChanged }: Props) {
                           {b.read ? <span className="badge-ok">{t("dup.badgeRead")}</span> : null}
                         </span>
                       ) : null}
+                      <button type="button" className="link small dup-read" onClick={() => onRead(b)} disabled={!readableFormat(b)} title={readableFormat(b) ? undefined : t("reading.cannot", { formats: b.formats.join(", ") })}>
+                        {t("reading.read")}
+                      </button>
                       <label className="dup-keep">
                         <input type="radio" name={`keep-${key}`} checked={chosen === b.id} onChange={() => setPicked((all) => ({ ...all, [key]: b.id }))} disabled={busy} />
                         {t("dup.keepThis")}

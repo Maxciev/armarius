@@ -115,7 +115,8 @@
     "trashFailed": "Não foi possível mover o livro para a lixeira: {{detail}}",
     "nothingCollected": "Não foi possível reunir nada sobre estes livros.",
     "readerBusy": "O e-reader ainda está sendo usado por outro programa. Feche o que está usando o e-reader e tente de novo.",
-    "duplicateCopyFailed": "Não foi possível copiar um arquivo para o livro que você vai manter: {{detail}}. Nada foi removido."
+    "duplicateCopyFailed": "Não foi possível copiar um arquivo para o livro que você vai manter: {{detail}}. Nada foi removido.",
+    "bookFileMissing": "Não foi possível encontrar o arquivo deste livro: {{detail}}"
   },
   "missing": {
     "title": "Livros que faltam",
@@ -737,5 +738,44 @@
     "badgeOrganized": "Organizado",
     "badgeRead": "Lido ou começado",
     "added": "Adicionado em {{date}}"
+  },
+  "reading": {
+    "read": "Ler",
+    "resume": "Continuar lendo ({{percent}})",
+    "cannot": "O Librarian ainda não consegue mostrar este formato ({{formats}}).",
+    "tabs": "Livros abertos",
+    "closeTab": "Fechar “{{title}}”",
+    "close": "Fechar este livro",
+    "opening": "Abrindo o livro…",
+    "failed": "Não é possível mostrar este livro.",
+    "failedHint": "Se ele for protegido contra cópia (DRM), só o aplicativo do vendedor consegue abri-lo.",
+    "contents": "Sumário",
+    "noContents": "Este livro não tem sumário.",
+    "back": "Voltar para onde eu estava",
+    "previousPage": "Página anterior",
+    "nextPage": "Próxima página",
+    "position": "Posição no livro",
+    "look": "Exibição",
+    "paper": "Papel",
+    "papers": {
+      "eink": "Tinta eletrônica",
+      "cream": "Creme",
+      "night": "Noite"
+    },
+    "size": "Tamanho do texto",
+    "smaller": "Menor",
+    "larger": "Maior",
+    "font": "Fonte",
+    "fonts": {
+      "book": "A do livro",
+      "serif": "Clássica",
+      "sans": "Simples"
+    },
+    "pages": "Páginas",
+    "onePage": "Uma página",
+    "twoPages": "Duas páginas",
+    "fixedNote": "Este livro tem layout fixo: não é possível mudar o tamanho do texto.",
+    "hideMenu": "Ocultar o menu",
+    "showMenu": "Mostrar o menu"
   }
 }

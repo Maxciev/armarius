@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type SetStateAction } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
@@ -30,6 +30,11 @@ import { BookPage } from "./components/BookPage";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { BookTable } from "./components/BookTable";
 import { applyTheme, storedTheme, type Theme } from "./theme";
+import { ReadingTabs } from "./components/ReadingTabs";
+import { readMemory, readableFormat, readingKey, type ReadingLook, type ReadingMemory, type ReadingPlace } from "./reading";
+
+// (the reader and its engine are only loaded when a book is opened)
+const BookReader = lazy(() => import("./components/BookReader"));
 
 const STARTED = performance.now();
 
@@ -52,7 +57,25 @@ function App() {
   const [openMs, setOpenMs] = useState<number | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
-  const [view, setView] = useState<View>({ kind: "library" });
+  const [view, setViewOnly] = useState<View>({ kind: "library" });
+  // Reading: the books open in tabs, the place reached in each, the look of the page. Kept by
+  // Librarian from one opening to the next (see `reading.rs`).
+  const [reading, setReading] = useState<ReadingMemory | null>(null);
+  // the menu and the tabs hidden while reading
+  const [readingWide, setReadingWide] = useState(false);
+  /** Shows a tab: a book being read, or the library (null). */
+  const showTab = useCallback((key: string | null) => {
+    setReading((memory) => (memory && memory.active !== key ? { ...memory, active: key } : memory));
+    if (key === null) setReadingWide(false);
+  }, []);
+  /** Goes to a page of the library; a book being read stays in its tab. */
+  const setView = useCallback(
+    (next: SetStateAction<View>) => {
+      setViewOnly(next);
+      showTab(null);
+    },
+    [showTab],
+  );
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<SortKey>("added");
   const scrollRef = useRef<HTMLElement>(null);
@@ -373,9 +396,69 @@ function App() {
     scrollRef.current?.scrollTo({ top: 0 });
   }, [view, sort, lib]);
 
+  // What was being read when Librarian was closed.
+  useEffect(() => {
+    invoke<unknown>("reading_memory")
+      .then((raw) => setReading(readMemory(raw)))
+      .catch(() => setReading(readMemory(null)));
+  }, []);
+  const booksByKey = useMemo(() => new Map((lib?.books ?? []).map((b) => [readingKey(b), b])), [lib]);
+  // a book that left the library leaves its tab
+  useEffect(() => {
+    if (!lib || !reading) return;
+    const tabs = reading.tabs.filter((key) => booksByKey.has(key));
+    if (tabs.length !== reading.tabs.length) setReading({ ...reading, tabs, active: reading.active && tabs.includes(reading.active) ? reading.active : null });
+  }, [lib, reading, booksByKey]);
+  const tabsKey = reading ? JSON.stringify([reading.tabs, reading.active]) : null;
+  const tabsSaved = useRef<string | null>(null);
+  useEffect(() => {
+    if (!reading || !lib || tabsKey === null) return;
+    // (what was just read from the notes is not written back)
+    if (tabsSaved.current === null) tabsSaved.current = tabsKey;
+    if (tabsSaved.current === tabsKey) return;
+    tabsSaved.current = tabsKey;
+    invoke("reading_save_tabs", { tabs: reading.tabs, active: reading.active }).catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tabsKey, lib]);
+  const readingBooks = useMemo(() => (reading ? reading.tabs.map((key) => booksByKey.get(key)).filter((b): b is Book => !!b) : []), [reading, booksByKey]);
+  const readingBook = reading?.active ? booksByKey.get(reading.active) : undefined;
+  const readingProgress = useMemo(() => Object.fromEntries(Object.entries(reading?.places ?? {}).map(([key, place]) => [key, place.fraction])), [reading]);
+
+  /** Opens a book in a tab, at the page where it was left. */
+  const readBook = useCallback((book: Book) => {
+    if (!readableFormat(book)) return;
+    const key = readingKey(book);
+    setReading((memory) => (memory ? { ...memory, tabs: memory.tabs.includes(key) ? memory.tabs : [...memory.tabs, key], active: key } : memory));
+  }, []);
+  const closeTab = useCallback((key: string) => {
+    setReading((memory) => {
+      if (!memory) return memory;
+      const at = memory.tabs.indexOf(key);
+      const tabs = memory.tabs.filter((tab) => tab !== key);
+      // the tab next to the one closed is shown, as in a browser
+      const active = memory.active === key ? (tabs[Math.min(at, tabs.length - 1)] ?? null) : memory.active;
+      return { ...memory, tabs, active };
+    });
+  }, []);
+  const savePlace = useCallback((key: string, place: ReadingPlace) => {
+    setReading((memory) => (memory ? { ...memory, places: { ...memory.places, [key]: place } } : memory));
+    invoke("reading_save_place", { book: key, place }).catch(() => {});
+  }, []);
+  const saveLook = useCallback((look: ReadingLook) => {
+    setReading((memory) => (memory ? { ...memory, look } : memory));
+    invoke("reading_save_look", { look }).catch(() => {});
+  }, []);
+  /** A book's card changed while it was read ("reading", "read"): the library shows it. */
+  const bookChanged = useCallback((book: Book) => {
+    setLib((current) => (current ? { ...current, books: current.books.map((b) => (b.id === book.id ? book : b)) } : current));
+  }, []);
+  useEffect(() => {
+    if (!readingBook) setReadingWide(false);
+  }, [readingBook]);
+
   const openBook = useCallback((book: Book) => {
     setView((from) => ({ kind: "book", id: book.id, back: from.kind === "book" ? from.back : from }));
-  }, []);
+  }, [setView]);
 
   const onSearch = (value: string) => {
     setQuery(value);
@@ -399,7 +482,7 @@ function App() {
   return (
     <ReaderDots.Provider value={readerDots}>
     <BuyContext.Provider value={buyContext}>
-    <div className="app">
+    <div className={readingBook && readingWide ? "app reading-wide" : "app"}>
       <nav className="sidebar" aria-label={t("nav.main")}>
         <div className="sidebar-scroll">
         <div className="brand">
@@ -479,7 +562,10 @@ function App() {
         </div>
       </nav>
 
-      <main className="content" ref={scrollRef}>
+      <div className="workspace">
+      {lib && readingBooks.length ? <ReadingTabs lib={lib} books={readingBooks} active={readingBook ? readingKey(readingBook) : null} progress={readingProgress} onSelect={showTab} onClose={closeTab} /> : null}
+      <div className="workspace-body">
+      <main className="content" ref={scrollRef} inert={!!readingBook}>
         {dropping ? (
           <div className="drop-overlay" role="status">
             <span>{t("add.dropHere")}</span>
@@ -565,7 +651,7 @@ function App() {
         ) : view.kind === "reader" ? (
           <ReaderPage lib={lib} readers={readers} onOpenSettings={() => setView({ kind: "settings" })} onLibraryChanged={setLib} onReadersChanged={loadReaders} />
         ) : view.kind === "sort" ? (
-          <SortPage lib={lib} onLibraryChanged={reloadLibrary} onOpenSettings={() => setView({ kind: "settings" })} preset={sortPreset} onPresetUsed={() => setSortPreset(null)} />
+          <SortPage lib={lib} onLibraryChanged={reloadLibrary} onOpenSettings={() => setView({ kind: "settings" })} preset={sortPreset} onPresetUsed={() => setSortPreset(null)} onRead={readBook} />
         ) : !lib ? (
           <section className="empty welcome">
             <label className="language welcome-language">
@@ -622,6 +708,11 @@ function App() {
             onOpenSettings={() => setView({ kind: "settings" })}
             onChanged={reloadLibrary}
             onSort={(book) => startSort([book.id], book.title)}
+            onRead={readBook}
+            readAt={(() => {
+              const shown = lib.books.find((b) => b.id === view.id);
+              return shown ? reading?.places[readingKey(shown)]?.fraction : undefined;
+            })()}
             onRemoved={(title) => {
               setMessage(t("book.removed", { title }));
               setView(view.back.kind === "serie" ? { kind: "library" } : view.back);
@@ -741,6 +832,29 @@ function App() {
         )}
         </ErrorBoundary>
       </main>
+      {lib && reading && readingBook ? (
+        <div className="reading-layer">
+          <ErrorBoundary key={readingKey(readingBook)} onBack={() => closeTab(readingKey(readingBook))}>
+            <Suspense fallback={<p className="reading-note" role="status">{t("reading.opening")}</p>}>
+              <BookReader
+                key={readingKey(readingBook)}
+                lib={lib}
+                book={readingBook}
+                place={reading.places[readingKey(readingBook)] ?? null}
+                look={reading.look}
+                onLook={saveLook}
+                onPlace={(place) => savePlace(readingKey(readingBook), place)}
+                onBookChanged={bookChanged}
+                wide={readingWide}
+                onWide={setReadingWide}
+                onClose={() => closeTab(readingKey(readingBook))}
+              />
+            </Suspense>
+          </ErrorBoundary>
+        </div>
+      ) : null}
+      </div>
+      </div>
     </div>
     </BuyContext.Provider>
     </ReaderDots.Provider>

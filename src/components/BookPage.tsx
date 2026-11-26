@@ -7,6 +7,7 @@ import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import type { Book, BookDetails, BookEdit, Enhanced, EnhanceProgress, EnhanceStatus, LibraryView, OwnCovers } from "../types";
 import { CoverTile, CoverViewer, type ViewCover } from "./CoverViewer";
 import { cycleOf, errorMessage, fmtBytes, thumbUrl, type ShelfBy } from "../library";
+import { readableFormat } from "../reading";
 import { coverLabel, fmtPubdate, languageName, renderMessage, renderSource, safeSummary, seriesText, type CoverSearch } from "../sorting";
 
 /** Languages offered in the edit form (ISO 639-2 codes, as the cards hold them). */
@@ -41,6 +42,10 @@ interface Props {
   onRemoved: (title: string) => void;
   /** Asks the sources about this book ("To sort"). */
   onSort: (book: Book) => void;
+  /** Opens the book in Librarian's reader. */
+  onRead: (book: Book) => void;
+  /** The part already read here, 0 to 1, when the book was begun. */
+  readAt?: number;
 }
 
 /** The summary as plain text, one paragraph per block, for the edit box. */
@@ -131,7 +136,7 @@ function toEdit(form: Form, d: BookDetails): BookEdit {
   };
 }
 
-export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onOpenSettings, onChanged, onRemoved, onSort }: Props) {
+export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onOpenSettings, onChanged, onRemoved, onSort, onRead, readAt }: Props) {
   const { t, i18n } = useTranslation();
   const [details, setDetails] = useState<BookDetails | null>(null);
   const [cover, setCover] = useState<string | null>(null);
@@ -495,6 +500,12 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onOpenSet
               <p className="muted small">{t("book.spareHint")}</p>
             </div>
           ) : null}
+          <div className="book-read">
+            <button type="button" className="primary" onClick={() => onRead(b)} disabled={!readableFormat(b)}>
+              {readAt && readAt > 0 && readAt < 1 ? t("reading.resume", { percent: new Intl.NumberFormat(i18n.language, { style: "percent" }).format(readAt) }) : t("reading.read")}
+            </button>
+            {readableFormat(b) ? null : <p className="muted small">{t("reading.cannot", { formats: b.formats.join(", ") })}</p>}
+          </div>
           {details.editable ? (
             <div className="book-side-actions">
               <button type="button" className="secondary" onClick={searchCovers} disabled={busy || !!covers}>

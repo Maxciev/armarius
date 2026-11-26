@@ -109,7 +109,8 @@
     "trashFailed": "The book could not be moved to the recycle bin: {{detail}}",
     "nothingCollected": "Nothing could be collected for these books.",
     "readerBusy": "The e-reader is still in use by another program. Close what is using it, then try again.",
-    "duplicateCopyFailed": "A file could not be copied into the book you keep: {{detail}}. Nothing was removed."
+    "duplicateCopyFailed": "A file could not be copied into the book you keep: {{detail}}. Nothing was removed.",
+    "bookFileMissing": "The file of this book cannot be found: {{detail}}"
   },
   "missing": {
     "title": "Missing books",
@@ -687,5 +688,44 @@
     "badgeOrganized": "Organized",
     "badgeRead": "Read or begun",
     "added": "Added on {{date}}"
+  },
+  "reading": {
+    "read": "Read",
+    "resume": "Continue reading ({{percent}})",
+    "cannot": "Librarian cannot show this format yet ({{formats}}).",
+    "tabs": "Open books",
+    "closeTab": "Close “{{title}}”",
+    "close": "Close this book",
+    "opening": "Opening the book…",
+    "failed": "This book cannot be shown.",
+    "failedHint": "If it is protected against copying (DRM), only its seller’s application can open it.",
+    "contents": "Contents",
+    "noContents": "This book has no table of contents.",
+    "back": "Back to where I was",
+    "previousPage": "Previous page",
+    "nextPage": "Next page",
+    "position": "Place in the book",
+    "look": "Display",
+    "paper": "Paper",
+    "papers": {
+      "eink": "E-ink",
+      "cream": "Cream",
+      "night": "Night"
+    },
+    "size": "Text size",
+    "smaller": "Smaller",
+    "larger": "Larger",
+    "font": "Typeface",
+    "fonts": {
+      "book": "The book’s own",
+      "serif": "Classic",
+      "sans": "Plain"
+    },
+    "pages": "Pages",
+    "onePage": "One page",
+    "twoPages": "Two pages",
+    "fixedNote": "This book has a fixed layout: the size of its text cannot be changed.",
+    "hideMenu": "Hide the menu",
+    "showMenu": "Show the menu"
   }
 }

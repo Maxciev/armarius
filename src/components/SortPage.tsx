@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
-import type { LibraryView } from "../types";
+import type { Book, LibraryView } from "../types";
 import { errorMessage, thumbUrl } from "../library";
 import { Duplicates } from "./Duplicates";
 import { fmtDateTime } from "../releases";
@@ -19,11 +19,13 @@ interface Props {
   /** Books to sort chosen from a book's page or a series: the picking screen opens with them. */
   preset: { ids: number[]; name: string } | null;
   onPresetUsed: () => void;
+  /** Opens a book in Librarian's reader. */
+  onRead: (book: Book) => void;
 }
 
 type Filter = "pending" | "validated" | "all";
 
-export function SortPage({ lib, onLibraryChanged, onOpenSettings, preset, onPresetUsed }: Props) {
+export function SortPage({ lib, onLibraryChanged, onOpenSettings, preset, onPresetUsed, onRead }: Props) {
   const { t, i18n } = useTranslation();
   const [batches, setBatches] = useState<BatchSummary[] | null>(null);
   const [batch, setBatch] = useState<ReviewBatch | null>(null);
@@ -187,7 +189,7 @@ export function SortPage({ lib, onLibraryChanged, onOpenSettings, preset, onPres
           </ul>
         </section>
       ) : null}
-      {lib?.kind === "folder" ? <Duplicates lib={lib} onLibraryChanged={onLibraryChanged} /> : null}
+      {lib?.kind === "folder" ? <Duplicates lib={lib} onLibraryChanged={onLibraryChanged} onRead={onRead} /> : null}
     </>
   );
 }

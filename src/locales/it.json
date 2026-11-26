@@ -115,7 +115,8 @@
     "trashFailed": "Impossibile spostare il libro nel cestino: {{detail}}",
     "nothingCollected": "Non è stato possibile raccogliere nulla per questi libri.",
     "readerBusy": "L’e-reader è ancora in uso da un altro programma. Chiudi ciò che lo sta usando, poi riprova.",
-    "duplicateCopyFailed": "Non è stato possibile copiare un file nel libro che tieni: {{detail}}. Non è stato rimosso nulla."
+    "duplicateCopyFailed": "Non è stato possibile copiare un file nel libro che tieni: {{detail}}. Non è stato rimosso nulla.",
+    "bookFileMissing": "Impossibile trovare il file di questo libro: {{detail}}"
   },
   "missing": {
     "title": "Libri mancanti",
@@ -737,5 +738,44 @@
     "badgeOrganized": "Riordinato",
     "badgeRead": "Letto o iniziato",
     "added": "Aggiunto il {{date}}"
+  },
+  "reading": {
+    "read": "Leggi",
+    "resume": "Riprendi la lettura ({{percent}})",
+    "cannot": "Librarian non può ancora mostrare questo formato ({{formats}}).",
+    "tabs": "Libri aperti",
+    "closeTab": "Chiudi «{{title}}»",
+    "close": "Chiudi questo libro",
+    "opening": "Apertura del libro…",
+    "failed": "Questo libro non può essere mostrato.",
+    "failedHint": "Se è protetto contro la copia (DRM), può aprirlo solo l’applicazione del suo venditore.",
+    "contents": "Indice",
+    "noContents": "Questo libro non ha un indice.",
+    "back": "Torna dov’ero",
+    "previousPage": "Pagina precedente",
+    "nextPage": "Pagina successiva",
+    "position": "Posizione nel libro",
+    "look": "Visualizzazione",
+    "paper": "Carta",
+    "papers": {
+      "eink": "Inchiostro elettronico",
+      "cream": "Crema",
+      "night": "Notte"
+    },
+    "size": "Dimensione del testo",
+    "smaller": "Più piccolo",
+    "larger": "Più grande",
+    "font": "Carattere",
+    "fonts": {
+      "book": "Quello del libro",
+      "serif": "Classico",
+      "sans": "Semplice"
+    },
+    "pages": "Pagine",
+    "onePage": "Una pagina",
+    "twoPages": "Due pagine",
+    "fixedNote": "Questo libro ha un’impaginazione fissa: la dimensione del testo non si può cambiare.",
+    "hideMenu": "Nascondi il menu",
+    "showMenu": "Mostra il menu"
   }
 }

@@ -115,7 +115,8 @@
     "trashFailed": "Le livre n’a pas pu être mis à la corbeille : {{detail}}",
     "nothingCollected": "Rien n’a pu être collecté pour ces livres.",
     "readerBusy": "La liseuse est encore utilisée par un autre programme. Fermez ce qui l’utilise, puis réessayez.",
-    "duplicateCopyFailed": "Un fichier n’a pas pu être copié dans le livre que vous gardez : {{detail}}. Rien n’a été retiré."
+    "duplicateCopyFailed": "Un fichier n’a pas pu être copié dans le livre que vous gardez : {{detail}}. Rien n’a été retiré.",
+    "bookFileMissing": "Le fichier de ce livre est introuvable : {{detail}}"
   },
   "missing": {
     "title": "Livres manquants",
@@ -737,5 +738,44 @@
     "badgeOrganized": "Organisé",
     "badgeRead": "Lu ou commencé",
     "added": "Ajouté le {{date}}"
+  },
+  "reading": {
+    "read": "Lire",
+    "resume": "Reprendre la lecture ({{percent}})",
+    "cannot": "Librarian n’affiche pas encore ce format ({{formats}}).",
+    "tabs": "Livres ouverts",
+    "closeTab": "Fermer « {{title}} »",
+    "close": "Fermer ce livre",
+    "opening": "Ouverture du livre…",
+    "failed": "Ce livre ne peut pas être affiché.",
+    "failedHint": "S’il est protégé contre la copie (DRM), seule l’application de son vendeur peut l’ouvrir.",
+    "contents": "Sommaire",
+    "noContents": "Ce livre n’a pas de sommaire.",
+    "back": "Revenir où j’étais",
+    "previousPage": "Page précédente",
+    "nextPage": "Page suivante",
+    "position": "Position dans le livre",
+    "look": "Affichage",
+    "paper": "Papier",
+    "papers": {
+      "eink": "Encre électronique",
+      "cream": "Crème",
+      "night": "Nuit"
+    },
+    "size": "Taille du texte",
+    "smaller": "Plus petit",
+    "larger": "Plus grand",
+    "font": "Police",
+    "fonts": {
+      "book": "Celle du livre",
+      "serif": "Classique",
+      "sans": "Simple"
+    },
+    "pages": "Pages",
+    "onePage": "Une page",
+    "twoPages": "Deux pages",
+    "fixedNote": "Ce livre a une mise en page fixe : la taille de son texte ne se règle pas.",
+    "hideMenu": "Masquer le menu",
+    "showMenu": "Afficher le menu"
   }
 }

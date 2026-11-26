@@ -103,7 +103,8 @@
     "trashFailed": "无法把这本书移到回收站：{{detail}}",
     "nothingCollected": "未能为这些书收集到任何信息。",
     "readerBusy": "电子书阅读器仍在被其他程序使用。请关闭正在使用它的程序，然后重试。",
-    "duplicateCopyFailed": "有一个文件无法复制到您保留的那本书中：{{detail}}。没有移除任何内容。"
+    "duplicateCopyFailed": "有一个文件无法复制到您保留的那本书中：{{detail}}。没有移除任何内容。",
+    "bookFileMissing": "找不到这本书的文件：{{detail}}"
   },
   "missing": {
     "title": "缺失的书",
@@ -637,5 +638,44 @@
     "badgeOrganized": "已整理",
     "badgeRead": "已读或已开始阅读",
     "added": "添加于 {{date}}"
+  },
+  "reading": {
+    "read": "阅读",
+    "resume": "继续阅读（{{percent}}）",
+    "cannot": "Librarian 暂时还不能显示这种格式（{{formats}}）。",
+    "tabs": "已打开的书",
+    "closeTab": "关闭“{{title}}”",
+    "close": "关闭这本书",
+    "opening": "正在打开这本书……",
+    "failed": "无法显示这本书。",
+    "failedHint": "如果这本书有防复制保护（DRM），就只能用卖家的应用打开。",
+    "contents": "目录",
+    "noContents": "这本书没有目录。",
+    "back": "回到刚才的位置",
+    "previousPage": "上一页",
+    "nextPage": "下一页",
+    "position": "在书中的位置",
+    "look": "显示",
+    "paper": "纸张",
+    "papers": {
+      "eink": "电子墨水",
+      "cream": "米黄",
+      "night": "夜间"
+    },
+    "size": "文字大小",
+    "smaller": "调小",
+    "larger": "调大",
+    "font": "字体",
+    "fonts": {
+      "book": "书本自带",
+      "serif": "经典",
+      "sans": "简洁"
+    },
+    "pages": "页面",
+    "onePage": "单页",
+    "twoPages": "双页",
+    "fixedNote": "这本书是固定版式，不能调整文字大小。",
+    "hideMenu": "隐藏菜单",
+    "showMenu": "显示菜单"
   }
 }

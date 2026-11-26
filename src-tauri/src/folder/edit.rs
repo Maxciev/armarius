@@ -392,6 +392,33 @@ pub fn set_read(library: &Path, data: &Path, id: i64, read: bool, now: i64) -> A
     index::refresh(library, data, id, &location.folder)
 }
 
+/// The name under which Librarian's own reader signs what it notes on a card.
+pub const OWN_READER: &str = "Librarian";
+
+/// Notes how far the book was read in Librarian's own reader: "reading" with the part read, and
+/// "read" once the end is reached. A book already read stays read (reading it again undoes
+/// nothing), and a card that would not change is not rewritten.
+pub fn mark_reading(library: &Path, data: &Path, id: i64, percent: u8, now: i64) -> AppResult<Book> {
+    let location = located(data, id)?;
+    let dir = library.join(&location.folder);
+    let mut card = Card::read(&dir)?;
+    let percent = percent.min(100);
+    let was_read = card.reading.as_ref().is_some_and(|r| r.status == "read");
+    let same_place = card.reading.as_ref().is_some_and(|r| r.status == "reading" && r.percent == Some(percent));
+    if !was_read && !same_place {
+        let finished = percent >= 99;
+        card.reading = Some(Reading {
+            status: if finished { "read" } else { "reading" }.into(),
+            percent: (!finished).then_some(percent),
+            date: Some(card::iso(now)),
+            source: Some(OWN_READER.into()),
+        });
+        card.changed.insert("reading".into(), card::iso(now));
+        card.write(&dir)?;
+    }
+    index::refresh(library, data, id, &location.folder)
+}
+
 /// Undoes the last change made to the book (by hand or from "To sort").
 pub fn undo(library: &Path, data: &Path, id: i64) -> AppResult<Book> {
     super::apply::revert_at(library, data, &located(data, id)?)
@@ -552,6 +579,33 @@ mod tests {
         assert_eq!(details(&library, &data, id).unwrap_err().code, "bookNotInLibrary");
         // the library itself is still a library
         assert!(folder::read_marker(&library).is_some());
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn notes_how_far_a_book_was_read_here() {
+        let (tmp, library, data, id) = library("reading");
+        let dir = PathBuf::from(details(&library, &data, id).unwrap().folder);
+        // the file the reading engine is given is the book's own
+        let files = details(&library, &data, id).unwrap().files;
+        assert!(crate::reading::file(&dir, &files, "EPUB").unwrap().starts_with(b"PK"));
+
+        let book = mark_reading(&library, &data, id, 12, 1_795_000_000).unwrap();
+        assert_eq!(book.read.as_deref(), Some("reading"));
+        let reading = Card::read(&dir).unwrap().reading.unwrap();
+        assert_eq!((reading.status.as_str(), reading.percent, reading.source.as_deref()), ("reading", Some(12), Some(OWN_READER)));
+
+        // the same place again: the card is left as it is
+        let written = fs::metadata(dir.join(card::CARD_FILE)).unwrap().modified().unwrap();
+        mark_reading(&library, &data, id, 12, 1_795_000_500).unwrap();
+        assert_eq!(fs::metadata(dir.join(card::CARD_FILE)).unwrap().modified().unwrap(), written);
+
+        // the end reached: the book is read, and reading it again undoes nothing
+        let book = mark_reading(&library, &data, id, 100, 1_795_001_000).unwrap();
+        assert_eq!(book.read.as_deref(), Some("read"));
+        assert_eq!(Card::read(&dir).unwrap().reading.unwrap().percent, None);
+        let book = mark_reading(&library, &data, id, 5, 1_795_002_000).unwrap();
+        assert_eq!(book.read.as_deref(), Some("read"));
         let _ = fs::remove_dir_all(&tmp);
     }
 

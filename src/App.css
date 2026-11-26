@@ -2264,3 +2264,359 @@ button.compare-tile {
   justify-content: flex-end;
   gap: 10px;
 }
+
+/* ---------- Reading: the tabs above the window ---------- */
+.workspace {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.workspace-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.tabs {
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  padding: 6px 10px 0;
+  background: var(--sidebar);
+  border-bottom: 1px solid var(--line);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tab {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 250px;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  border-radius: 8px 8px 0 0;
+  color: var(--muted);
+}
+.tab:first-child {
+  flex: none;
+}
+.tab:hover {
+  color: var(--ink);
+}
+.tab[data-active] {
+  background: var(--bg);
+  border-color: var(--line);
+  color: var(--ink);
+  margin-bottom: -1px;
+  padding-bottom: 1px;
+}
+.tab-open {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 7px 12px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font-weight: 600;
+}
+.tab-open:not(:only-child) {
+  padding-inline-end: 4px;
+}
+.tab-open img {
+  flex: none;
+  width: 16px;
+  height: 24px;
+  object-fit: cover;
+  border-radius: 2px;
+}
+.tab-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tab-progress {
+  flex: none;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.tab-close {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin-inline-end: 6px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 1;
+  color: var(--muted);
+}
+.tab-close:hover {
+  background: var(--line);
+  color: var(--ink);
+}
+/* only the book: the menu and the tabs step aside */
+.app.reading-wide .sidebar,
+.app.reading-wide .tabs {
+  display: none;
+}
+
+/* ---------- Reading: the book ---------- */
+.reading-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--bg);
+}
+.reading-layer > .crash {
+  margin: 32px 40px;
+}
+.reading {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.reading-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--line);
+}
+.reading-tools {
+  flex: none;
+  display: flex;
+  gap: 8px;
+}
+.reading-bar .secondary {
+  margin-top: 0;
+  padding: 6px 12px;
+  border-radius: 8px;
+}
+.reading-bar .secondary[aria-pressed="true"] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--bg);
+}
+.reading-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/*
+ * The paper. An e-ink screen is neither white nor smooth: a light warm grey with a fine grain,
+ * and an ink that is a very dark grey. The grain is drawn here, behind the page; the page of the
+ * book has no background of its own and is laid over it like ink (multiply), so that a picture
+ * on a white ground takes the colour of the paper too.
+ */
+.reading-stage {
+  --paper: #e3e1d9;
+  --paper-ink: #22211f;
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  color: var(--paper-ink);
+  background-color: var(--paper);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.17 0 0 0 -0.03'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23g)'/%3E%3C/svg%3E");
+}
+.reading-stage[data-paper="cream"] {
+  --paper: #eee4cf;
+  --paper-ink: #33291b;
+}
+.reading-stage[data-paper="night"] {
+  --paper: #1a1917;
+  --paper-ink: #b9b5ab;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0.1 0 0 0 -0.02'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23g)'/%3E%3C/svg%3E");
+}
+.reading-page {
+  position: absolute;
+  inset: 0;
+}
+.reading-page foliate-view {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.reading-stage:not([data-paper="night"], [data-fixed]) foliate-view::part(filter) {
+  mix-blend-mode: multiply;
+}
+.reading-note {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  margin: 0;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-align: center;
+}
+.reading-note p {
+  margin: 0;
+  max-width: 560px;
+}
+/* a thin strip on each side turns the page; it only shows under the pointer */
+.reading-turn {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 2;
+  width: clamp(28px, 4%, 64px);
+  border: 0;
+  background: none;
+  color: var(--paper-ink);
+  font-size: 30px;
+  cursor: pointer;
+  opacity: 0;
+}
+.reading-turn:hover,
+.reading-turn:focus-visible {
+  opacity: 0.5;
+}
+.reading-turn-left {
+  left: 0;
+}
+.reading-turn-right {
+  right: 0;
+}
+.reading-shade {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: rgba(0, 0, 0, 0.14);
+}
+.reading-panel {
+  position: absolute;
+  z-index: 4;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+}
+.reading-contents {
+  top: 0;
+  bottom: 0;
+  inset-inline-start: 0;
+  width: min(380px, 86%);
+  padding: 10px;
+  overflow-y: auto;
+  border-width: 0;
+  border-inline-end-width: 1px;
+}
+.reading-look {
+  top: 8px;
+  inset-inline-end: 12px;
+  width: min(330px, calc(100% - 24px));
+  padding: 14px;
+  border-radius: 12px;
+  display: grid;
+  gap: 14px;
+}
+.reading-choice {
+  display: grid;
+  gap: 6px;
+}
+.reading-size {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.reading-size .secondary {
+  margin-top: 0;
+  padding: 6px 14px;
+}
+.reading-size > span {
+  min-width: 4em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.reading-toc {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.reading-toc-sub {
+  padding-inline-start: 16px;
+}
+.reading-toc-item {
+  display: block;
+  width: 100%;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  text-align: start;
+  cursor: pointer;
+}
+.reading-toc-item:hover {
+  background: var(--surface-2);
+}
+.reading-toc-item[aria-current] {
+  background: var(--surface-2);
+  font-weight: 600;
+}
+.reading-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 6px 16px;
+  border-top: 1px solid var(--line);
+}
+.reading-chapter {
+  flex: 0 1 32%;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.reading-progress {
+  flex: 1;
+  min-width: 80px;
+  accent-color: var(--muted);
+}
+.reading-percent {
+  flex: none;
+  min-width: 3.2em;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+/* "Read", on a book's page and next to each of two books that look the same */
+.book-read {
+  display: grid;
+  gap: 6px;
+  max-width: 280px;
+}
+.book-read p {
+  margin: 0;
+}
+.dup-read {
+  justify-self: start;
+  align-self: flex-start;
+  font-size: 14px;
+  font-weight: 600;
+}
+.dup-read:disabled {
+  color: var(--muted);
+  cursor: default;
+}
