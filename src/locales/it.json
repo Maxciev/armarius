@@ -116,7 +116,9 @@
     "nothingCollected": "Non è stato possibile raccogliere nulla per questi libri.",
     "readerBusy": "L’e-reader è ancora in uso da un altro programma. Chiudi ciò che lo sta usando, poi riprova.",
     "duplicateCopyFailed": "Non è stato possibile copiare un file nel libro che tieni: {{detail}}. Non è stato rimosso nulla.",
-    "bookFileMissing": "Impossibile trovare il file di questo libro: {{detail}}"
+    "bookFileMissing": "Impossibile trovare il file di questo libro: {{detail}}",
+    "hardcoverConnect": "L’accesso a Hardcover non è riuscito. ({{detail}})",
+    "hardcoverConnectTimeout": "L’accesso a Hardcover ha richiesto troppo tempo. Riprovate."
   },
   "missing": {
     "title": "Libri mancanti",
@@ -152,7 +154,9 @@
     "current": "In corso: {{name}}",
     "summary": "{{checked, number}} verificate · {{notFound, number}} non trovate · {{errors, number}} errori",
     "noKey": "Senza una chiave Hardcover si interroga solo Wikidata e alcune serie non saranno trovate.",
-    "openSettings": "Aggiungi una chiave"
+    "openSettings": "Aggiungi una chiave",
+    "noSignIn": "Senza Hardcover viene interrogato solo Wikidata e alcune serie non saranno trovate.",
+    "signIn": "Accedi"
   },
   "settings": {
     "title": "Impostazioni",
@@ -182,7 +186,20 @@
     "keysFile": "Questo sistema non ha un archivio sicuro: le tue chiavi sono conservate nel file delle impostazioni di Librarian, senza cifratura.",
     "display": "Aspetto",
     "keyChecking": "Verifica della chiave presso {{source}}…",
-    "keyAccepted": "{{source}} accetta questa chiave."
+    "keyAccepted": "{{source}} accetta questa chiave.",
+    "signInHint": "Facoltativo. Hardcover fornisce serie più complete e le date di uscita. L’accesso apre Hardcover nel browser: lì date il consenso e poi tornate. Niente da copiare.",
+    "signIn": "Accedi a Hardcover",
+    "signInWaiting": "Date il consenso nel browser, poi tornate qui.",
+    "signInCopy": "Il browser non si è aperto? Copia il link",
+    "signInCopied": "Link copiato",
+    "signInCancel": "Annulla",
+    "signedIn": "Accesso a Hardcover effettuato.",
+    "signedInAs": "Accesso a Hardcover effettuato come {{name}}.",
+    "signOut": "Esci",
+    "signInEnded": "La connessione a Hardcover è terminata. Accedete di nuovo per continuare a ricevere serie e date di uscita.",
+    "signInDone": "Accesso effettuato. Potete chiudere questa scheda e tornare a Librarian.",
+    "signInFailed": "L’accesso non è riuscito. Tornate a Librarian e riprovate.",
+    "keyStill": "Una chiave personale salvata in precedenza è ancora presente. Dopo l’accesso non serve più."
   },
   "buy": {
     "open": "Dove comprarlo",

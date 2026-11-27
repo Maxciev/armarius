@@ -110,7 +110,9 @@
     "nothingCollected": "Voor deze boeken kon niets worden verzameld.",
     "readerBusy": "De e-reader wordt nog gebruikt door een ander programma. Sluit wat hem gebruikt en probeer het dan opnieuw.",
     "duplicateCopyFailed": "Een bestand kon niet worden gekopieerd naar het boek dat je bewaart: {{detail}}. Er is niets verwijderd.",
-    "bookFileMissing": "Het bestand van dit boek is niet gevonden: {{detail}}"
+    "bookFileMissing": "Het bestand van dit boek is niet gevonden: {{detail}}",
+    "hardcoverConnect": "Aanmelden bij Hardcover is niet gelukt. ({{detail}})",
+    "hardcoverConnectTimeout": "Aanmelden bij Hardcover duurde te lang. Probeer het opnieuw."
   },
   "missing": {
     "title": "Ontbrekende boeken",
@@ -146,7 +148,9 @@
     "current": "Nu: {{name}}",
     "summary": "{{checked, number}} gecontroleerd · {{notFound, number}} niet gevonden · {{errors, number}} fouten",
     "noKey": "Zonder Hardcover-sleutel wordt alleen Wikidata gebruikt en worden sommige reeksen niet gevonden.",
-    "openSettings": "Sleutel toevoegen"
+    "openSettings": "Sleutel toevoegen",
+    "noSignIn": "Zonder Hardcover wordt alleen Wikidata geraadpleegd en worden sommige reeksen niet gevonden.",
+    "signIn": "Aanmelden"
   },
   "settings": {
     "title": "Instellingen",
@@ -176,7 +180,20 @@
     "keysFile": "Dit systeem heeft geen beveiligde opslag: je sleutels worden onversleuteld bewaard in het instellingenbestand van Librarian.",
     "display": "Weergave",
     "keyChecking": "Sleutel controleren bij {{source}}…",
-    "keyAccepted": "{{source}} accepteert deze sleutel."
+    "keyAccepted": "{{source}} accepteert deze sleutel.",
+    "signInHint": "Optioneel. Hardcover geeft vollediger reeksen en verschijningsdata. Aanmelden opent Hardcover in uw browser: daar geeft u toestemming en komt u terug. Niets te kopiëren.",
+    "signIn": "Aanmelden bij Hardcover",
+    "signInWaiting": "Geef toestemming in uw browser en kom daarna hier terug.",
+    "signInCopy": "Browser niet geopend? Link kopiëren",
+    "signInCopied": "Link gekopieerd",
+    "signInCancel": "Annuleren",
+    "signedIn": "Aangemeld bij Hardcover.",
+    "signedInAs": "Aangemeld bij Hardcover als {{name}}.",
+    "signOut": "Afmelden",
+    "signInEnded": "Uw verbinding met Hardcover is beëindigd. Meld u opnieuw aan om reeksen en verschijningsdata te blijven ontvangen.",
+    "signInDone": "U bent aangemeld. U kunt dit tabblad sluiten en teruggaan naar Librarian.",
+    "signInFailed": "Aanmelden is niet gelukt. Ga terug naar Librarian en probeer het opnieuw.",
+    "keyStill": "Een eerder opgeslagen persoonlijke sleutel staat er nog. Na het aanmelden hebt u die niet meer nodig."
   },
   "buy": {
     "open": "Waar te koop",

@@ -122,7 +122,9 @@
     "nothingCollected": "Dla tych książek nie udało się niczego zebrać.",
     "readerBusy": "Czytnik jest nadal używany przez inny program. Zamknij to, co z niego korzysta, i spróbuj ponownie.",
     "duplicateCopyFailed": "Nie udało się skopiować pliku do książki, którą zachowujesz: {{detail}}. Nic nie zostało usunięte.",
-    "bookFileMissing": "Nie można znaleźć pliku tej książki: {{detail}}"
+    "bookFileMissing": "Nie można znaleźć pliku tej książki: {{detail}}",
+    "hardcoverConnect": "Logowanie do Hardcover się nie powiodło. ({{detail}})",
+    "hardcoverConnectTimeout": "Logowanie do Hardcover trwało zbyt długo. Spróbuj ponownie."
   },
   "missing": {
     "title": "Brakujące książki",
@@ -158,7 +160,9 @@
     "current": "Teraz: {{name}}",
     "summary": "Sprawdzono: {{checked, number}} · nie znaleziono: {{notFound, number}} · błędy: {{errors, number}}",
     "noKey": "Bez klucza Hardcover używana jest tylko Wikidata i niektóre serie nie zostaną znalezione.",
-    "openSettings": "Dodaj klucz"
+    "openSettings": "Dodaj klucz",
+    "noSignIn": "Bez Hardcover odpytywana jest tylko Wikidata i niektóre serie nie zostaną znalezione.",
+    "signIn": "Zaloguj się"
   },
   "settings": {
     "title": "Ustawienia",
@@ -188,7 +192,20 @@
     "keysFile": "Ten system nie ma bezpiecznego magazynu: klucze są przechowywane w pliku ustawień Librarian, bez szyfrowania.",
     "display": "Wygląd",
     "keyChecking": "Sprawdzanie klucza w {{source}}…",
-    "keyAccepted": "{{source}} akceptuje ten klucz."
+    "keyAccepted": "{{source}} akceptuje ten klucz.",
+    "signInHint": "Opcjonalne. Hardcover podaje pełniejsze serie i daty premier. Logowanie otwiera Hardcover w przeglądarce: tam wyrażasz zgodę i wracasz. Niczego nie trzeba kopiować.",
+    "signIn": "Zaloguj się do Hardcover",
+    "signInWaiting": "Wyraź zgodę w przeglądarce, a potem wróć tutaj.",
+    "signInCopy": "Przeglądarka się nie otworzyła? Skopiuj link",
+    "signInCopied": "Link skopiowany",
+    "signInCancel": "Anuluj",
+    "signedIn": "Zalogowano do Hardcover.",
+    "signedInAs": "Zalogowano do Hardcover jako {{name}}.",
+    "signOut": "Wyloguj się",
+    "signInEnded": "Połączenie z Hardcover wygasło. Zaloguj się ponownie, aby nadal otrzymywać serie i daty premier.",
+    "signInDone": "Zalogowano. Możesz zamknąć tę kartę i wrócić do Librarian.",
+    "signInFailed": "Logowanie się nie powiodło. Wróć do Librarian i spróbuj ponownie.",
+    "keyStill": "Zapisany wcześniej klucz osobisty nadal tu jest. Po zalogowaniu nie jest już potrzebny."
   },
   "buy": {
     "open": "Gdzie kupić",

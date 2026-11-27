@@ -3,6 +3,7 @@ pub mod calibre;
 pub mod device;
 pub mod error;
 pub mod folder;
+pub mod hardcover_auth;
 pub mod library;
 pub mod reading;
 pub mod releases;
@@ -430,7 +431,7 @@ async fn book_cover_search(app: AppHandle, state: State<'_, CoverSearchState>, i
     let data = data_dir(&app)?;
     let emitter = app.clone();
     tauri::async_runtime::spawn_blocking(move || {
-        let saved = settings::load(&data);
+        let saved = settings::load_for_sources(&data);
         let net = sorting::collect::Net::new(cancel, settings::hardcover_token(&saved), settings::google_books_key(&saved));
         folder::edit::search_covers(&library_folder(&data)?, &data, id, &net, &|source| {
             let _ = emitter.emit("book-cover-search", source);
@@ -770,9 +771,68 @@ fn set_hardcover_token(app: AppHandle, token: Option<String>) -> AppResult<setti
 #[tauri::command]
 async fn check_hardcover_token(app: AppHandle) -> AppResult<bool> {
     let data = data_dir(&app)?;
-    tauri::async_runtime::spawn_blocking(move || match settings::hardcover_token(&settings::load(&data)) {
+    tauri::async_runtime::spawn_blocking(move || match settings::hardcover_token(&settings::load_for_sources(&data)) {
         Some(token) => releases::check_key(&token).map(|_| true),
         None => Ok(false),
+    })
+    .await
+    .map_err(join_error)?
+}
+
+/// A sign-in to Hardcover in progress, so that the reader can give it up.
+#[derive(Default)]
+struct SignInState {
+    cancel: std::sync::Mutex<Option<Arc<AtomicBool>>>,
+}
+
+/// Signs the reader in to Hardcover: opens their browser on Hardcover's consent page and waits
+/// for them to come back. `done` and `failed` are what the browser tab then says, in the
+/// reader's language. The address of the consent page arrives as a "hardcover-sign-in" event,
+/// for a browser that did not open by itself. Giving up returns the settings unchanged.
+#[tauri::command]
+async fn hardcover_sign_in(app: AppHandle, state: State<'_, SignInState>, done: String, failed: String) -> AppResult<settings::PublicSettings> {
+    use tauri_plugin_opener::OpenerExt;
+    let data = data_dir(&app)?;
+    let client = hardcover_auth::client_id().ok_or_else(|| AppError::new("hardcoverConnect", "Librarian is not registered at Hardcover"))?;
+    let endpoints = hardcover_auth::Endpoints::hardcover();
+    let pending = hardcover_auth::begin(&endpoints, &client)?;
+    let cancel = Arc::new(AtomicBool::new(false));
+    // a sign-in started earlier and left waiting gives way to this one
+    if let Some(earlier) = state.cancel.lock().expect("sign-in").replace(cancel.clone()) {
+        earlier.store(true, Ordering::SeqCst);
+    }
+    let _ = app.emit("hardcover-sign-in", &pending.url);
+    let _ = app.opener().open_url(&pending.url, None::<&str>);
+    tauri::async_runtime::spawn_blocking(move || {
+        let page = hardcover_auth::Page { done: &done, failed: &failed };
+        let patience = std::time::Duration::from_secs(10 * 60);
+        let Some(mut session) = hardcover_auth::finish(&endpoints, &client, pending, &cancel, patience, &page, now_secs().max(0) as u64)? else {
+            return Ok(settings::public(&settings::load(&data)));
+        };
+        // who signed in, to say so in the settings; the connection is good without it
+        session.username = releases::hardcover_username(&session.access_token).ok().flatten();
+        Ok(settings::public(&settings::set_session(&data, Some(session))?))
+    })
+    .await
+    .map_err(join_error)?
+}
+
+#[tauri::command]
+fn cancel_hardcover_sign_in(state: State<'_, SignInState>) {
+    if let Some(cancel) = state.cancel.lock().expect("sign-in").as_ref() {
+        cancel.store(true, Ordering::SeqCst);
+    }
+}
+
+/// Signs the reader out of Hardcover: tells Hardcover, then forgets the connection.
+#[tauri::command]
+async fn hardcover_sign_out(app: AppHandle) -> AppResult<settings::PublicSettings> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        if let (Some(session), Some(client)) = (settings::load(&data).hardcover_session, hardcover_auth::client_id()) {
+            hardcover_auth::revoke(&hardcover_auth::Endpoints::hardcover(), &client, &session);
+        }
+        Ok(settings::public(&settings::set_session(&data, None)?))
     })
     .await
     .map_err(join_error)?
@@ -835,13 +895,17 @@ fn check_releases(app: AppHandle, state: State<'_, WatchState>, force: bool, ser
             let Some(view) = library::load(&data)? else {
                 return Ok(());
             };
-            let current = settings::load(&data);
+            let current = settings::load_for_sources(&data);
             let only = series.map(|names| names.into_iter().collect::<HashSet<String>>());
             let summary = releases::run(&data, &view.books, &current, force, only, &cancel, |event| {
                 let _ = app.emit("releases", &event);
             })?;
             // the check went to its end without Hardcover: say that its key was refused
             if let Some(detail) = summary.key_refused {
+                // when it was the reader's connection, Hardcover ended it: they have to sign in again
+                if let Some(session) = current.hardcover_session.filter(|s| settings::hardcover_token(&settings::load(&data)).as_deref() == Some(s.access_token.as_str())) {
+                    let _ = settings::set_session(&data, Some(hardcover_auth::Session { ended: true, ..session }));
+                }
                 let _ = app.emit("releases-error", AppError::new("hardcoverToken", detail));
             }
             Ok(())
@@ -936,7 +1000,7 @@ async fn sort_collect(app: AppHandle, state: State<'_, CollectState>, name: Stri
     let (running, cancel) = (state.running.clone(), state.cancel.clone());
     let emitter = app.clone();
     let result = tauri::async_runtime::spawn_blocking(move || {
-        let saved = settings::load(&data);
+        let saved = settings::load_for_sources(&data);
         let keys = (settings::hardcover_token(&saved), settings::google_books_key(&saved));
         folder::gather::run(&library_folder(&data)?, &data, &name, &books, keys, now_secs(), cancel, |done, total, title| {
             let _ = emitter.emit("sort-collect", (done, total, title));
@@ -1010,6 +1074,7 @@ pub fn run() {
         .manage(CollectState::default())
         .manage(AdoptState::default())
         .manage(CoverSearchState::default())
+        .manage(SignInState::default())
         .manage(EnhanceLine::default())
         .manage(OpenedState { files: std::sync::Mutex::new(book_arguments(std::env::args().skip(1))) })
         .invoke_handler(tauri::generate_handler![
@@ -1070,6 +1135,9 @@ pub fn run() {
             get_settings,
             set_hardcover_token,
             check_hardcover_token,
+            hardcover_sign_in,
+            cancel_hardcover_sign_in,
+            hardcover_sign_out,
             check_google_books_key,
             set_google_books_key,
             set_watch_frequency,

@@ -51,9 +51,9 @@ export function WatchBar({ store, settings, progress, running, onCheck, onStop, 
       )}
       {settings && !settings.hasHardcoverToken ? (
         <p className="watch-note">
-          {t("watch.noKey")}{" "}
+          {t(settings.hardcoverSignIn ? "watch.noSignIn" : "watch.noKey")}{" "}
           <button type="button" className="link" onClick={onOpenSettings}>
-            {t("watch.openSettings")}
+            {t(settings.hardcoverSignIn ? "watch.signIn" : "watch.openSettings")}
           </button>
         </p>
       ) : null}

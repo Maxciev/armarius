@@ -122,7 +122,9 @@
     "nothingCollected": "לא ניתן היה לאסוף דבר על הספרים האלה.",
     "readerBusy": "הקורא האלקטרוני עדיין בשימוש של תוכנה אחרת. סגרו את מה שמשתמש בו ונסו שוב.",
     "duplicateCopyFailed": "לא ניתן היה להעתיק קובץ אל הספר שאתם שומרים: {{detail}}. שום דבר לא הוסר.",
-    "bookFileMissing": "הקובץ של הספר הזה לא נמצא: {{detail}}"
+    "bookFileMissing": "הקובץ של הספר הזה לא נמצא: {{detail}}",
+    "hardcoverConnect": "הכניסה ל־Hardcover לא הצליחה. ({{detail}})",
+    "hardcoverConnectTimeout": "הכניסה ל־Hardcover ארכה זמן רב מדי. נסו שוב."
   },
   "missing": {
     "title": "ספרים חסרים",
@@ -158,7 +160,9 @@
     "current": "עכשיו: {{name}}",
     "summary": "נבדקו: {{checked, number}} · לא נמצאו: {{notFound, number}} · שגיאות: {{errors, number}}",
     "noKey": "בלי מפתח Hardcover משתמשים רק ב-Wikidata, וחלק מהסדרות לא יימצאו.",
-    "openSettings": "הוספת מפתח"
+    "openSettings": "הוספת מפתח",
+    "noSignIn": "בלי Hardcover נעשה שימוש רק ב־Wikidata, וחלק מהסדרות לא יימצאו.",
+    "signIn": "כניסה"
   },
   "settings": {
     "title": "הגדרות",
@@ -188,7 +192,20 @@
     "keysFile": "במערכת הזאת אין מאגר מאובטח: המפתחות נשמרים בקובץ ההגדרות של Librarian, ללא הצפנה.",
     "display": "תצוגה",
     "keyChecking": "בדיקת המפתח מול {{source}}…",
-    "keyAccepted": "{{source}} מקבל את המפתח הזה."
+    "keyAccepted": "{{source}} מקבל את המפתח הזה.",
+    "signInHint": "אופציונלי. Hardcover מספק סדרות מלאות יותר ותאריכי יציאה. הכניסה פותחת את Hardcover בדפדפן: מאשרים שם וחוזרים. אין מה להעתיק.",
+    "signIn": "כניסה ל־Hardcover",
+    "signInWaiting": "אשרו את הגישה בדפדפן ואז חזרו לכאן.",
+    "signInCopy": "הדפדפן לא נפתח? העתקת הקישור",
+    "signInCopied": "הקישור הועתק",
+    "signInCancel": "ביטול",
+    "signedIn": "מחוברים ל־Hardcover.",
+    "signedInAs": "מחוברים ל־Hardcover בשם {{name}}.",
+    "signOut": "יציאה",
+    "signInEnded": "החיבור ל־Hardcover הסתיים. היכנסו שוב כדי להמשיך לקבל סדרות ותאריכי יציאה.",
+    "signInDone": "נכנסתם. אפשר לסגור את הלשונית ולחזור ל־Librarian.",
+    "signInFailed": "הכניסה לא הצליחה. חזרו ל־Librarian ונסו שוב.",
+    "keyStill": "מפתח אישי שנשמר בעבר עדיין כאן. אחרי הכניסה אין בו עוד צורך."
   },
   "buy": {
     "open": "איפה לקנות",

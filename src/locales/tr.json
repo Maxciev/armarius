@@ -110,7 +110,9 @@
     "nothingCollected": "Bu kitaplar için hiçbir şey toplanamadı.",
     "readerBusy": "E-kitap okuyucu hâlâ başka bir program tarafından kullanılıyor. Onu kullanan programı kapatın, sonra yeniden deneyin.",
     "duplicateCopyFailed": "Bir dosya, tuttuğunuz kitaba kopyalanamadı: {{detail}}. Hiçbir şey kaldırılmadı.",
-    "bookFileMissing": "Bu kitabın dosyası bulunamadı: {{detail}}"
+    "bookFileMissing": "Bu kitabın dosyası bulunamadı: {{detail}}",
+    "hardcoverConnect": "Hardcover’da oturum açılamadı. ({{detail}})",
+    "hardcoverConnectTimeout": "Hardcover’da oturum açmak çok uzun sürdü. Yeniden deneyin."
   },
   "missing": {
     "title": "Eksik kitaplar",
@@ -146,7 +148,9 @@
     "current": "Şu an: {{name}}",
     "summary": "{{checked, number}} denetlendi · {{notFound, number}} bulunamadı · {{errors, number}} hata",
     "noKey": "Hardcover anahtarı olmadan yalnızca Wikidata kullanılır ve bazı seriler bulunamaz.",
-    "openSettings": "Anahtar ekle"
+    "openSettings": "Anahtar ekle",
+    "noSignIn": "Hardcover olmadan yalnızca Wikidata sorgulanır ve bazı seriler bulunamaz.",
+    "signIn": "Oturum aç"
   },
   "settings": {
     "title": "Ayarlar",
@@ -176,7 +180,20 @@
     "keysFile": "Bu sistemde güvenli bir depo yok: anahtarlarınız Librarian’ın ayarlar dosyasında şifrelenmeden saklanır.",
     "display": "Görünüm",
     "keyChecking": "Anahtar {{source}} ile doğrulanıyor…",
-    "keyAccepted": "{{source}} bu anahtarı kabul ediyor."
+    "keyAccepted": "{{source}} bu anahtarı kabul ediyor.",
+    "signInHint": "İsteğe bağlı. Hardcover daha eksiksiz seriler ve çıkış tarihleri sağlar. Oturum açmak Hardcover’ı tarayıcınızda açar: orada onay verir ve geri dönersiniz. Kopyalanacak bir şey yok.",
+    "signIn": "Hardcover’da oturum aç",
+    "signInWaiting": "Tarayıcınızda erişimi onaylayın, sonra buraya dönün.",
+    "signInCopy": "Tarayıcı açılmadı mı? Bağlantıyı kopyala",
+    "signInCopied": "Bağlantı kopyalandı",
+    "signInCancel": "İptal",
+    "signedIn": "Hardcover’da oturum açıldı.",
+    "signedInAs": "Hardcover’da {{name}} olarak oturum açıldı.",
+    "signOut": "Oturumu kapat",
+    "signInEnded": "Hardcover bağlantınız sona erdi. Serileri ve çıkış tarihlerini almaya devam etmek için yeniden oturum açın.",
+    "signInDone": "Oturum açtınız. Bu sekmeyi kapatıp Librarian’a dönebilirsiniz.",
+    "signInFailed": "Oturum açılamadı. Librarian’a dönüp yeniden deneyin.",
+    "keyStill": "Daha önce kaydedilmiş kişisel bir anahtar hâlâ duruyor. Oturum açtıktan sonra ona gerek kalmaz."
   },
   "buy": {
     "open": "Nereden alınır",

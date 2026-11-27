@@ -110,7 +110,9 @@
     "nothingCollected": "Nothing could be collected for these books.",
     "readerBusy": "The e-reader is still in use by another program. Close what is using it, then try again.",
     "duplicateCopyFailed": "A file could not be copied into the book you keep: {{detail}}. Nothing was removed.",
-    "bookFileMissing": "The file of this book cannot be found: {{detail}}"
+    "bookFileMissing": "The file of this book cannot be found: {{detail}}",
+    "hardcoverConnect": "Signing in to Hardcover did not work. ({{detail}})",
+    "hardcoverConnectTimeout": "Signing in to Hardcover took too long. Try again."
   },
   "missing": {
     "title": "Missing books",
@@ -146,7 +148,9 @@
     "current": "Now: {{name}}",
     "summary": "{{checked, number}} checked · {{notFound, number}} not found · {{errors, number}} errors",
     "noKey": "Without a Hardcover key, only Wikidata is used and some series will not be found.",
-    "openSettings": "Add a key"
+    "openSettings": "Add a key",
+    "noSignIn": "Without Hardcover, only Wikidata is used and some series will not be found.",
+    "signIn": "Sign in"
   },
   "settings": {
     "title": "Settings",
@@ -176,7 +180,20 @@
     "keysFile": "This system has no secure store: your keys are kept in Librarian’s settings file, not encrypted.",
     "display": "Display",
     "keyChecking": "Checking the key with {{source}}…",
-    "keyAccepted": "{{source}} accepts this key."
+    "keyAccepted": "{{source}} accepts this key.",
+    "signInHint": "Optional. Hardcover gives more complete series and release dates. Signing in opens Hardcover in your browser: you approve there and come back. Nothing to copy.",
+    "signIn": "Sign in to Hardcover",
+    "signInWaiting": "Approve the access in your browser, then come back here.",
+    "signInCopy": "Browser did not open? Copy the link",
+    "signInCopied": "Link copied",
+    "signInCancel": "Cancel",
+    "signedIn": "Signed in to Hardcover.",
+    "signedInAs": "Signed in to Hardcover as {{name}}.",
+    "signOut": "Sign out",
+    "signInEnded": "Your connection to Hardcover has ended. Sign in again to keep getting its series and release dates.",
+    "signInDone": "You are signed in. You can close this tab and go back to Librarian.",
+    "signInFailed": "Signing in did not work. Go back to Librarian and try again.",
+    "keyStill": "A personal key saved earlier is still here. You no longer need it once signed in."
   },
   "buy": {
     "open": "Where to buy",

@@ -104,7 +104,9 @@
     "nothingCollected": "이 책들에 대해 아무것도 수집하지 못했습니다.",
     "readerBusy": "전자책 단말기를 다른 프로그램이 아직 사용하고 있습니다. 사용 중인 프로그램을 닫은 다음 다시 시도하세요.",
     "duplicateCopyFailed": "남길 책으로 파일을 복사하지 못했습니다: {{detail}}. 삭제된 것은 없습니다.",
-    "bookFileMissing": "이 책의 파일을 찾을 수 없습니다: {{detail}}"
+    "bookFileMissing": "이 책의 파일을 찾을 수 없습니다: {{detail}}",
+    "hardcoverConnect": "Hardcover에 로그인하지 못했습니다. ({{detail}})",
+    "hardcoverConnectTimeout": "Hardcover 로그인에 시간이 너무 오래 걸렸습니다. 다시 시도하세요."
   },
   "missing": {
     "title": "빠진 책",
@@ -140,7 +142,9 @@
     "current": "지금: {{name}}",
     "summary": "확인 {{checked, number}} · 찾지 못함 {{notFound, number}} · 오류 {{errors, number}}",
     "noKey": "Hardcover 키가 없으면 Wikidata만 사용하므로 일부 시리즈는 찾지 못합니다.",
-    "openSettings": "키 추가"
+    "openSettings": "키 추가",
+    "noSignIn": "Hardcover가 없으면 Wikidata만 조회되어 일부 시리즈를 찾지 못합니다.",
+    "signIn": "로그인"
   },
   "settings": {
     "title": "설정",
@@ -170,7 +174,20 @@
     "keysFile": "이 시스템에는 보안 저장소가 없어 키가 Librarian 설정 파일에 암호화되지 않은 채 보관됩니다.",
     "display": "화면",
     "keyChecking": "{{source}}에 키를 확인하는 중…",
-    "keyAccepted": "{{source}}가 이 키를 수락했습니다."
+    "keyAccepted": "{{source}}가 이 키를 수락했습니다.",
+    "signInHint": "선택 사항입니다. Hardcover를 쓰면 시리즈가 더 완전해지고 출간일도 알 수 있습니다. 로그인하면 브라우저에서 Hardcover가 열립니다. 거기서 승인하고 돌아오면 되며, 복사할 것은 없습니다.",
+    "signIn": "Hardcover에 로그인",
+    "signInWaiting": "브라우저에서 접근을 승인한 뒤 여기로 돌아오세요.",
+    "signInCopy": "브라우저가 열리지 않았나요? 링크 복사",
+    "signInCopied": "링크를 복사했습니다",
+    "signInCancel": "취소",
+    "signedIn": "Hardcover에 로그인되어 있습니다.",
+    "signedInAs": "{{name}}(으)로 Hardcover에 로그인되어 있습니다.",
+    "signOut": "로그아웃",
+    "signInEnded": "Hardcover 연결이 끝났습니다. 시리즈와 출간일을 계속 받으려면 다시 로그인하세요.",
+    "signInDone": "로그인했습니다. 이 탭을 닫고 Librarian으로 돌아가도 됩니다.",
+    "signInFailed": "로그인하지 못했습니다. Librarian으로 돌아가 다시 시도하세요.",
+    "keyStill": "이전에 저장한 개인 키가 아직 남아 있습니다. 로그인한 뒤에는 필요 없습니다."
   },
   "buy": {
     "open": "구매처",

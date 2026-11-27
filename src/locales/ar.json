@@ -134,7 +134,9 @@
     "nothingCollected": "تعذّر جمع أي معلومات عن هذه الكتب.",
     "readerBusy": "القارئ الإلكتروني ما زال مستخدمًا من برنامج آخر. أغلق ما يستخدمه، ثم حاول من جديد.",
     "duplicateCopyFailed": "تعذّر نسخ ملف إلى الكتاب الذي تحتفظ به: {{detail}}. لم يُزَل أي شيء.",
-    "bookFileMissing": "تعذّر العثور على ملف هذا الكتاب: {{detail}}"
+    "bookFileMissing": "تعذّر العثور على ملف هذا الكتاب: {{detail}}",
+    "hardcoverConnect": "لم ينجح تسجيل الدخول إلى Hardcover. ({{detail}})",
+    "hardcoverConnectTimeout": "استغرق تسجيل الدخول إلى Hardcover وقتًا طويلًا. حاول مرة أخرى."
   },
   "missing": {
     "title": "الكتب الناقصة",
@@ -170,7 +172,9 @@
     "current": "الآن: {{name}}",
     "summary": "تم التحقق: {{checked, number}} · لم يُعثر عليها: {{notFound, number}} · أخطاء: {{errors, number}}",
     "noKey": "من دون مفتاح Hardcover يُستخدم Wikidata وحده، ولن يُعثر على بعض السلاسل.",
-    "openSettings": "إضافة مفتاح"
+    "openSettings": "إضافة مفتاح",
+    "noSignIn": "بدون Hardcover يُستعلم من Wikidata فقط، ولن يُعثر على بعض السلاسل.",
+    "signIn": "تسجيل الدخول"
   },
   "settings": {
     "title": "الإعدادات",
@@ -200,7 +204,20 @@
     "keysFile": "هذا النظام ليس فيه مخزن آمن: تُحفظ مفاتيحك في ملف إعدادات Librarian دون تشفير.",
     "display": "المظهر",
     "keyChecking": "جارٍ التحقق من المفتاح لدى {{source}}…",
-    "keyAccepted": "يقبل {{source}} هذا المفتاح."
+    "keyAccepted": "يقبل {{source}} هذا المفتاح.",
+    "signInHint": "اختياري. يقدّم Hardcover سلاسل أكمل وتواريخ الصدور. عند تسجيل الدخول يُفتح Hardcover في متصفحك: توافق هناك ثم تعود. لا شيء لتنسخه.",
+    "signIn": "تسجيل الدخول إلى Hardcover",
+    "signInWaiting": "وافق على الوصول في متصفحك ثم عُد إلى هنا.",
+    "signInCopy": "لم يُفتح المتصفح؟ انسخ الرابط",
+    "signInCopied": "تم نسخ الرابط",
+    "signInCancel": "إلغاء",
+    "signedIn": "تم تسجيل الدخول إلى Hardcover.",
+    "signedInAs": "تم تسجيل الدخول إلى Hardcover باسم {{name}}.",
+    "signOut": "تسجيل الخروج",
+    "signInEnded": "انتهى اتصالك بـ Hardcover. سجّل الدخول من جديد لتستمر في الحصول على السلاسل وتواريخ الصدور.",
+    "signInDone": "تم تسجيل دخولك. يمكنك إغلاق هذا التبويب والعودة إلى Librarian.",
+    "signInFailed": "لم ينجح تسجيل الدخول. عُد إلى Librarian وحاول مرة أخرى.",
+    "keyStill": "ما زال هنا مفتاح شخصي محفوظ من قبل. لن تحتاج إليه بعد تسجيل الدخول."
   },
   "buy": {
     "open": "أين تشتريه",

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import type { LibraryView, ScanReport, Settings, WatchFrequency } from "../types";
 import { LibraryFolder } from "./LibraryFolder";
@@ -94,6 +95,40 @@ export function SettingsPage({ settings, onChange, lib, updates, adoption, onAdo
     if (value) await checkKey("check_hardcover_token", setKeyState);
   };
 
+  /** Signing in to Hardcover: waiting for the reader to come back from their browser. */
+  const [signIn, setSignIn] = useState<{ url: string | null; copied: boolean } | null>(null);
+  const startSignIn = async () => {
+    setError(null);
+    setSignIn({ url: null, copied: false });
+    // the address of Hardcover's page, for a browser that did not open by itself
+    const unlisten = await listen<string>("hardcover-sign-in", (e) => setSignIn((s) => (s ? { ...s, url: e.payload } : s)));
+    try {
+      onChange(await invoke<Settings>("hardcover_sign_in", { done: t("settings.signInDone"), failed: t("settings.signInFailed") }));
+    } catch (e) {
+      setError(e);
+    } finally {
+      unlisten();
+      setSignIn(null);
+    }
+  };
+  const copySignIn = async () => {
+    if (!signIn?.url) return;
+    try {
+      await navigator.clipboard.writeText(signIn.url);
+      setSignIn((s) => (s ? { ...s, copied: true } : s));
+    } catch (e) {
+      setError(e);
+    }
+  };
+  const signOut = async () => {
+    try {
+      setError(null);
+      onChange(await invoke<Settings>("hardcover_sign_out"));
+    } catch (e) {
+      setError(e);
+    }
+  };
+
   const setStore = async (store: StoreId | null) => {
     try {
       setError(null);
@@ -146,6 +181,58 @@ export function SettingsPage({ settings, onChange, lib, updates, adoption, onAdo
 
       <LibraryFolder lib={lib} adoption={adoption} onAdopt={onAdopt} onStop={onStop} rescan={rescan} />
 
+      {settings?.hardcoverSignIn ? (
+        // Librarian is registered at Hardcover: the reader signs in there, with no key to copy
+        <section className="panel settings" aria-labelledby="t-hardcover">
+          <h2 id="t-hardcover">Hardcover</h2>
+          <p className="muted">{t("settings.signInHint")}</p>
+          {settings.keysInVault ? null : <p className="muted">{t("settings.keysFile")}</p>}
+          {settings.hardcoverTokenFromEnv ? <p>{t("settings.keyFromEnv")}</p> : null}
+          {signIn ? (
+            <>
+              <p role="status">{t("settings.signInWaiting")}</p>
+              <div className="key-form">
+                {signIn.url ? (
+                  <button type="button" className="link" onClick={copySignIn}>
+                    {signIn.copied ? t("settings.signInCopied") : t("settings.signInCopy")}
+                  </button>
+                ) : null}
+                <button type="button" className="secondary" onClick={() => invoke("cancel_hardcover_sign_in")}>
+                  {t("settings.signInCancel")}
+                </button>
+              </div>
+            </>
+          ) : settings.hardcoverSignedIn ? (
+            <div className="key-form">
+              <p>{settings.hardcoverAccount ? t("settings.signedInAs", { name: settings.hardcoverAccount }) : t("settings.signedIn")}</p>
+              <button type="button" className="secondary" onClick={signOut}>
+                {t("settings.signOut")}
+              </button>
+            </div>
+          ) : (
+            <>
+              {settings.hardcoverSignInEnded ? (
+                <p className="banner banner-error" role="status">
+                  {t("settings.signInEnded")}
+                </p>
+              ) : null}
+              <div className="key-form">
+                <button type="button" className="primary" onClick={startSignIn}>
+                  {t("settings.signIn")}
+                </button>
+              </div>
+            </>
+          )}
+          {settings.hardcoverKeySaved ? (
+            <div className="key-form">
+              <p className="muted">{t("settings.keyStill")}</p>
+              <button type="button" className="secondary" onClick={() => save(null)}>
+                {t("settings.remove")}
+              </button>
+            </div>
+          ) : null}
+        </section>
+      ) : (
       <section className="panel settings" aria-labelledby="t-hardcover">
         <h2 id="t-hardcover">{t("settings.hardcover")}</h2>
         <p className="muted">{t("settings.hardcoverHint")}</p>
@@ -190,6 +277,7 @@ export function SettingsPage({ settings, onChange, lib, updates, adoption, onAdo
         </form>
         {keyNote(keyState, "Hardcover")}
       </section>
+      )}
 
       <section className="panel settings" aria-labelledby="t-gbooks">
         <h2 id="t-gbooks">{t("settings.gbooks")}</h2>

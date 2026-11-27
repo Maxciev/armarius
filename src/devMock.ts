@@ -135,7 +135,21 @@ export function installDevMock() {
       loadMs: 0,
     };
   };
-  const settings ={ keysInVault: true, hasGoogleBooksKey: false, hasHardcoverToken: false, hardcoverTokenFromEnv: false, watchFrequency: "weekly", preferredStore: null as string | null };
+  const settings = {
+    keysInVault: true,
+    hasGoogleBooksKey: false,
+    hasHardcoverToken: false,
+    hardcoverTokenFromEnv: false,
+    hardcoverKeySaved: false,
+    // "?hardcover-key" shows the settings as they are while Librarian is not registered at Hardcover
+    hardcoverSignIn: !new URLSearchParams(location.search).has("hardcover-key"),
+    hardcoverSignedIn: false,
+    hardcoverAccount: null as string | null,
+    hardcoverSignInEnded: false,
+    watchFrequency: "weekly",
+    preferredStore: null as string | null,
+  };
+  let signInGivenUp: (() => void) | null = null;
   w.__TAURI_INTERNALS__ = {
     async invoke(cmd, args) {
       switch (cmd) {
@@ -436,7 +450,28 @@ export function installDevMock() {
           await new Promise((done) => setTimeout(done, 600));
           return true;
         case "set_hardcover_token":
-          settings.hasHardcoverToken = !!args?.token;
+          settings.hardcoverKeySaved = !!args?.token;
+          settings.hasHardcoverToken = settings.hardcoverKeySaved || settings.hardcoverSignedIn;
+          return { ...settings };
+        case "hardcover_sign_in": {
+          // the reader "approves" in their browser after a few seconds, unless they give up first
+          emit("hardcover-sign-in", "https://hardcover.app/oauth2/authorize?client_id=librarian&state=dev");
+          const approved = await new Promise<boolean>((done) => {
+            const timer = setTimeout(() => done(true), 4000);
+            signInGivenUp = () => {
+              clearTimeout(timer);
+              done(false);
+            };
+          });
+          signInGivenUp = null;
+          if (approved) Object.assign(settings, { hardcoverSignedIn: true, hardcoverAccount: "lectrice", hardcoverSignInEnded: false, hasHardcoverToken: true });
+          return { ...settings };
+        }
+        case "cancel_hardcover_sign_in":
+          signInGivenUp?.();
+          return null;
+        case "hardcover_sign_out":
+          Object.assign(settings, { hardcoverSignedIn: false, hardcoverAccount: null, hasHardcoverToken: settings.hardcoverKeySaved });
           return { ...settings };
         case "set_preferred_store":
           settings.preferredStore = (args?.store as string | null) ?? null;

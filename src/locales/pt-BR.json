@@ -116,7 +116,9 @@
     "nothingCollected": "Não foi possível reunir nada sobre estes livros.",
     "readerBusy": "O e-reader ainda está sendo usado por outro programa. Feche o que está usando o e-reader e tente de novo.",
     "duplicateCopyFailed": "Não foi possível copiar um arquivo para o livro que você vai manter: {{detail}}. Nada foi removido.",
-    "bookFileMissing": "Não foi possível encontrar o arquivo deste livro: {{detail}}"
+    "bookFileMissing": "Não foi possível encontrar o arquivo deste livro: {{detail}}",
+    "hardcoverConnect": "Não foi possível entrar no Hardcover. ({{detail}})",
+    "hardcoverConnectTimeout": "A entrada no Hardcover demorou demais. Tente de novo."
   },
   "missing": {
     "title": "Livros que faltam",
@@ -152,7 +154,9 @@
     "current": "Agora: {{name}}",
     "summary": "{{checked, number}} verificadas · {{notFound, number}} não encontradas · {{errors, number}} erros",
     "noKey": "Sem chave do Hardcover, só o Wikidata é consultado e algumas séries não serão encontradas.",
-    "openSettings": "Adicionar uma chave"
+    "openSettings": "Adicionar uma chave",
+    "noSignIn": "Sem o Hardcover, só o Wikidata é consultado e algumas séries não serão encontradas.",
+    "signIn": "Entrar"
   },
   "settings": {
     "title": "Configurações",
@@ -182,7 +186,20 @@
     "keysFile": "Este sistema não tem um cofre seguro: suas chaves ficam no arquivo de ajustes do Librarian, sem criptografia.",
     "display": "Aparência",
     "keyChecking": "Verificando a chave com o {{source}}…",
-    "keyAccepted": "O {{source}} aceita esta chave."
+    "keyAccepted": "O {{source}} aceita esta chave.",
+    "signInHint": "Opcional. O Hardcover traz séries mais completas e datas de lançamento. Ao entrar, o Hardcover abre no seu navegador: você aprova lá e volta. Nada para copiar.",
+    "signIn": "Entrar no Hardcover",
+    "signInWaiting": "Aprove o acesso no navegador e volte para cá.",
+    "signInCopy": "O navegador não abriu? Copiar o link",
+    "signInCopied": "Link copiado",
+    "signInCancel": "Cancelar",
+    "signedIn": "Conectado ao Hardcover.",
+    "signedInAs": "Conectado ao Hardcover como {{name}}.",
+    "signOut": "Sair",
+    "signInEnded": "Sua conexão com o Hardcover terminou. Entre de novo para continuar recebendo séries e datas de lançamento.",
+    "signInDone": "Você entrou. Pode fechar esta aba e voltar ao Librarian.",
+    "signInFailed": "Não foi possível entrar. Volte ao Librarian e tente de novo.",
+    "keyStill": "Uma chave pessoal salva antes continua aqui. Depois de entrar, você não precisa mais dela."
   },
   "buy": {
     "open": "Onde comprar",

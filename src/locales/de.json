@@ -110,7 +110,9 @@
     "nothingCollected": "Für diese Bücher konnte nichts gesammelt werden.",
     "readerBusy": "Der E-Reader wird noch von einem anderen Programm verwendet. Schließen Sie, was ihn verwendet, und versuchen Sie es dann erneut.",
     "duplicateCopyFailed": "Eine Datei konnte nicht in das Buch kopiert werden, das Sie behalten: {{detail}}. Es wurde nichts entfernt.",
-    "bookFileMissing": "Die Datei dieses Buches wurde nicht gefunden: {{detail}}"
+    "bookFileMissing": "Die Datei dieses Buches wurde nicht gefunden: {{detail}}",
+    "hardcoverConnect": "Die Anmeldung bei Hardcover hat nicht funktioniert. ({{detail}})",
+    "hardcoverConnectTimeout": "Die Anmeldung bei Hardcover hat zu lange gedauert. Versuchen Sie es erneut."
   },
   "missing": {
     "title": "Fehlende Bücher",
@@ -146,7 +148,9 @@
     "current": "Gerade: {{name}}",
     "summary": "{{checked, number}} geprüft · {{notFound, number}} nicht gefunden · {{errors, number}} Fehler",
     "noKey": "Ohne Hardcover-Schlüssel wird nur Wikidata abgefragt, und manche Reihen werden nicht gefunden.",
-    "openSettings": "Schlüssel hinzufügen"
+    "openSettings": "Schlüssel hinzufügen",
+    "noSignIn": "Ohne Hardcover wird nur Wikidata abgefragt, und manche Reihen werden nicht gefunden.",
+    "signIn": "Anmelden"
   },
   "settings": {
     "title": "Einstellungen",
@@ -176,7 +180,20 @@
     "keysFile": "Dieses System hat keinen sicheren Speicher: Ihre Schlüssel werden unverschlüsselt in der Einstellungsdatei von Librarian aufbewahrt.",
     "display": "Darstellung",
     "keyChecking": "Schlüssel wird bei {{source}} geprüft…",
-    "keyAccepted": "{{source}} akzeptiert diesen Schlüssel."
+    "keyAccepted": "{{source}} akzeptiert diesen Schlüssel.",
+    "signInHint": "Optional. Hardcover liefert vollständigere Reihen und Erscheinungstermine. Die Anmeldung öffnet Hardcover in Ihrem Browser: Sie stimmen dort zu und kommen zurück. Nichts zu kopieren.",
+    "signIn": "Bei Hardcover anmelden",
+    "signInWaiting": "Stimmen Sie dem Zugriff in Ihrem Browser zu und kommen Sie dann hierher zurück.",
+    "signInCopy": "Browser hat sich nicht geöffnet? Link kopieren",
+    "signInCopied": "Link kopiert",
+    "signInCancel": "Abbrechen",
+    "signedIn": "Bei Hardcover angemeldet.",
+    "signedInAs": "Bei Hardcover als {{name}} angemeldet.",
+    "signOut": "Abmelden",
+    "signInEnded": "Ihre Verbindung zu Hardcover ist beendet. Melden Sie sich erneut an, um weiterhin Reihen und Erscheinungstermine zu erhalten.",
+    "signInDone": "Sie sind angemeldet. Sie können diesen Tab schließen und zu Librarian zurückkehren.",
+    "signInFailed": "Die Anmeldung hat nicht funktioniert. Kehren Sie zu Librarian zurück und versuchen Sie es erneut.",
+    "keyStill": "Ein früher gespeicherter persönlicher Schlüssel ist noch vorhanden. Nach der Anmeldung brauchen Sie ihn nicht mehr."
   },
   "buy": {
     "open": "Wo kaufen",

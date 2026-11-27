@@ -116,7 +116,9 @@
     "nothingCollected": "Rien n’a pu être collecté pour ces livres.",
     "readerBusy": "La liseuse est encore utilisée par un autre programme. Fermez ce qui l’utilise, puis réessayez.",
     "duplicateCopyFailed": "Un fichier n’a pas pu être copié dans le livre que vous gardez : {{detail}}. Rien n’a été retiré.",
-    "bookFileMissing": "Le fichier de ce livre est introuvable : {{detail}}"
+    "bookFileMissing": "Le fichier de ce livre est introuvable : {{detail}}",
+    "hardcoverConnect": "La connexion à Hardcover n’a pas abouti. ({{detail}})",
+    "hardcoverConnectTimeout": "La connexion à Hardcover a pris trop de temps. Réessayez."
   },
   "missing": {
     "title": "Livres manquants",
@@ -152,7 +154,9 @@
     "current": "En cours : {{name}}",
     "summary": "{{checked, number}} vérifiées · {{notFound, number}} introuvables · {{errors, number}} erreurs",
     "noKey": "Sans clé Hardcover, seul Wikidata est interrogé et certaines séries ne seront pas trouvées.",
-    "openSettings": "Ajouter une clé"
+    "openSettings": "Ajouter une clé",
+    "noSignIn": "Sans Hardcover, seul Wikidata est interrogé et certaines séries ne seront pas trouvées.",
+    "signIn": "Se connecter"
   },
   "settings": {
     "title": "Paramètres",
@@ -182,7 +186,20 @@
     "keysFile": "Ce système n’a pas de coffre : vos clés sont gardées dans le fichier de paramètres de Librarian, sans chiffrement.",
     "display": "Affichage",
     "keyChecking": "Vérification de la clé auprès de {{source}}…",
-    "keyAccepted": "{{source}} accepte cette clé."
+    "keyAccepted": "{{source}} accepte cette clé.",
+    "signInHint": "Facultatif. Hardcover donne des séries plus complètes et les dates de sortie. La connexion ouvre Hardcover dans votre navigateur : vous y donnez votre accord, puis vous revenez. Rien à copier.",
+    "signIn": "Se connecter à Hardcover",
+    "signInWaiting": "Donnez votre accord dans votre navigateur, puis revenez ici.",
+    "signInCopy": "Le navigateur ne s’est pas ouvert ? Copier le lien",
+    "signInCopied": "Lien copié",
+    "signInCancel": "Annuler",
+    "signedIn": "Connecté à Hardcover.",
+    "signedInAs": "Connecté à Hardcover en tant que {{name}}.",
+    "signOut": "Se déconnecter",
+    "signInEnded": "Votre connexion à Hardcover a pris fin. Reconnectez-vous pour retrouver ses séries et ses dates de sortie.",
+    "signInDone": "Vous êtes connecté. Vous pouvez fermer cet onglet et revenir à Librarian.",
+    "signInFailed": "La connexion n’a pas abouti. Revenez à Librarian et réessayez.",
+    "keyStill": "Une clé personnelle enregistrée auparavant est toujours là. Une fois connecté, vous n’en avez plus besoin."
   },
   "buy": {
     "open": "Où l’acheter",

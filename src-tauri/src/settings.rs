@@ -6,6 +6,7 @@
 //! secure store keeps them in the file.
 
 use crate::error::AppResult;
+use crate::hardcover_auth::{self, Session};
 use crate::vault::{self, Vault};
 use serde::{Deserialize, Serialize};
 use std::fs;
@@ -40,6 +41,9 @@ impl WatchFrequency {
 pub struct Settings {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hardcover_token: Option<String>,
+    /// The reader signed in to Hardcover (`hardcover_auth`): kept where the keys are.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hardcover_session: Option<Session>,
     /// The user's own Google Books key (free, from Google Cloud): without one Google Books
     /// mostly refuses to answer.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -65,6 +69,16 @@ pub struct PublicSettings {
     pub keys_in_vault: bool,
     /// True when the key comes from the HARDCOVER_API_TOKEN environment variable.
     pub hardcover_token_from_env: bool,
+    /// True when a personal Hardcover key is saved (the earlier way, still honoured).
+    pub hardcover_key_saved: bool,
+    /// True when signing in to Hardcover is offered (Librarian is registered there).
+    pub hardcover_sign_in: bool,
+    /// True when the reader is signed in to Hardcover.
+    pub hardcover_signed_in: bool,
+    /// Their name there, when Hardcover gave it.
+    pub hardcover_account: Option<String>,
+    /// True when Hardcover no longer renews the connection: the reader has to sign in again.
+    pub hardcover_sign_in_ended: bool,
     pub watch_frequency: WatchFrequency,
     pub preferred_store: Option<String>,
 }
@@ -76,6 +90,7 @@ fn path(data: &Path) -> PathBuf {
 /// Names of the keys in the secure store.
 const HARDCOVER: &str = "hardcover";
 const GOOGLE_BOOKS: &str = "google-books";
+const HARDCOVER_SESSION: &str = "hardcover-session";
 
 /// One of the user's keys.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -118,6 +133,13 @@ pub fn load_with(data: &Path, vault: &dyn Vault) -> Settings {
             *field = found;
         }
     }
+    // the connection to Hardcover follows the same rule
+    if let Some(session) = &settings.hardcover_session {
+        moved |= vault.set(HARDCOVER_SESSION, &serde_json::to_string(session).expect("session serialize")).is_ok();
+    }
+    if let Ok(found) = vault.get(HARDCOVER_SESSION) {
+        settings.hardcover_session = found.and_then(|text| serde_json::from_str(&text).ok());
+    }
     if moved {
         // the file no longer holds what the store now keeps
         let _ = save_with(data, &settings, vault);
@@ -135,6 +157,7 @@ pub fn save_with(data: &Path, settings: &Settings, vault: &dyn Vault) -> AppResu
     if vault.get(HARDCOVER).is_ok() {
         out.hardcover_token = None;
         out.google_books_key = None;
+        out.hardcover_session = None;
     }
     write_file(data, &out)
 }
@@ -163,6 +186,36 @@ pub fn set_secret_with(data: &Path, secret: Secret, value: Option<String>, vault
     Ok(settings)
 }
 
+/// Saves the reader's connection to Hardcover (or forgets it, with nothing): in the secure
+/// store, or in the settings file on a system without one. Returns the settings as they now are.
+pub fn set_session(data: &Path, session: Option<Session>) -> AppResult<Settings> {
+    set_session_with(data, session, vault::keys().as_ref())
+}
+
+pub fn set_session_with(data: &Path, session: Option<Session>, vault: &dyn Vault) -> AppResult<Settings> {
+    let stored = match &session {
+        Some(session) => vault.set(HARDCOVER_SESSION, &serde_json::to_string(session).expect("session serialize")),
+        None => vault.remove(HARDCOVER_SESSION),
+    };
+    let mut settings = load_with(data, vault);
+    settings.hardcover_session = session;
+    if stored.is_err() {
+        write_file(data, &settings)?;
+    }
+    Ok(settings)
+}
+
+/// The settings for a job that asks the sources: the connection to Hardcover is renewed first
+/// when it is about to run out, which can take the time of one request.
+pub fn load_for_sources(data: &Path) -> Settings {
+    hardcover_auth::keep_fresh(data, now());
+    load(data)
+}
+
+fn now() -> u64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
+}
+
 /// Whether the keys are kept in the system's secure store.
 pub fn keys_in_vault() -> bool {
     vault::keys().get(HARDCOVER).is_ok()
@@ -182,9 +235,16 @@ pub fn bare_token(value: &str) -> String {
     }
 }
 
-/// The Hardcover key to use: the environment variable first, then the saved setting.
+/// What to send Hardcover: the environment variable first, then the reader's connection when
+/// they signed in, then the personal key saved earlier.
 pub fn hardcover_token(settings: &Settings) -> Option<String> {
-    env_token().or_else(|| settings.hardcover_token.clone()).map(|t| bare_token(&t)).filter(|t| !t.is_empty())
+    env_token().or_else(|| saved_hardcover_token(settings, now()))
+}
+
+/// The same without the environment variable.
+fn saved_hardcover_token(settings: &Settings, now: u64) -> Option<String> {
+    let signed_in = settings.hardcover_session.as_ref().filter(|s| s.usable(now)).map(|s| s.access_token.clone());
+    signed_in.or_else(|| settings.hardcover_token.clone()).map(|t| bare_token(&t)).filter(|t| !t.is_empty())
 }
 
 /// The Google Books key to use: the GOOGLE_BOOKS_API_KEY variable first, then the saved setting.
@@ -193,11 +253,19 @@ pub fn google_books_key(settings: &Settings) -> Option<String> {
 }
 
 pub fn public(settings: &Settings) -> PublicSettings {
+    let session = settings.hardcover_session.as_ref();
+    // a connection that only needs renewing still counts: it is renewed before it is used
+    let signed_in = session.is_some_and(|s| !s.ended && (s.usable(now()) || s.refresh_token.is_some()));
     PublicSettings {
-        has_hardcover_token: hardcover_token(settings).is_some(),
+        has_hardcover_token: signed_in || hardcover_token(settings).is_some(),
         has_google_books_key: google_books_key(settings).is_some(),
         keys_in_vault: keys_in_vault(),
         hardcover_token_from_env: env_token().is_some(),
+        hardcover_key_saved: settings.hardcover_token.as_deref().is_some_and(|key| !key.trim().is_empty()),
+        hardcover_sign_in: hardcover_auth::client_id().is_some(),
+        hardcover_signed_in: signed_in,
+        hardcover_account: session.filter(|_| signed_in).and_then(|s| s.username.clone()),
+        hardcover_sign_in_ended: session.is_some_and(|_| !signed_in),
         watch_frequency: settings.watch_frequency,
         preferred_store: settings.preferred_store.clone(),
     }
@@ -253,6 +321,40 @@ mod tests {
         assert_eq!(settings.hardcover_token, None);
         assert_eq!(vault.get(HARDCOVER).unwrap(), None);
         assert_eq!(load_with(&data, &vault).google_books_key.as_deref(), Some("g-key"));
+        let _ = fs::remove_dir_all(&data);
+    }
+
+    #[test]
+    fn the_connection_to_hardcover_is_kept_like_a_key() {
+        let data = folder("session");
+        let vault = Memory::default();
+        let session = Session { access_token: "hc_at_1".into(), refresh_token: Some("hc_rt_1".into()), expires_at: 5_000, username: Some("reader".into()), ended: false };
+        let settings = set_session_with(&data, Some(session.clone()), &vault).unwrap();
+        assert_eq!(settings.hardcover_session.as_ref(), Some(&session));
+        // in the store, not in the file
+        assert!(vault.get(HARDCOVER_SESSION).unwrap().unwrap().contains("hc_rt_1"));
+        save_with(&data, &settings, &vault).unwrap();
+        assert!(!fs::read_to_string(path(&data)).unwrap().contains("hc_"));
+        assert_eq!(load_with(&data, &vault).hardcover_session, Some(session.clone()));
+
+        // it is what Hardcover is sent while it lasts, before a personal key saved earlier
+        let with_key = set_secret_with(&data, Secret::Hardcover, Some("old-key".into()), &vault).unwrap();
+        assert_eq!(saved_hardcover_token(&with_key, 4_999).as_deref(), Some("hc_at_1"));
+        assert_eq!(saved_hardcover_token(&with_key, 5_000).as_deref(), Some("old-key"));
+        let ended = Settings { hardcover_session: Some(Session { ended: true, ..session.clone() }), hardcover_token: None, ..with_key };
+        assert_eq!(saved_hardcover_token(&ended, 0), None);
+
+        // signing out forgets it
+        assert_eq!(set_session_with(&data, None, &vault).unwrap().hardcover_session, None);
+        assert_eq!((vault.get(HARDCOVER_SESSION).unwrap(), load_with(&data, &vault).hardcover_session), (None, None));
+        let _ = fs::remove_dir_all(&data);
+
+        // a system without a store keeps it in the file, like the keys
+        let data = folder("session-file");
+        set_session_with(&data, Some(session.clone()), &Unavailable).unwrap();
+        assert_eq!(load_with(&data, &Unavailable).hardcover_session, Some(session));
+        assert_eq!(set_session_with(&data, None, &Unavailable).unwrap().hardcover_session, None);
+        assert_eq!(load_with(&data, &Unavailable).hardcover_session, None);
         let _ = fs::remove_dir_all(&data);
     }
 

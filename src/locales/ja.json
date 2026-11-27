@@ -104,7 +104,9 @@
     "nothingCollected": "これらの本については何も収集できませんでした。",
     "readerBusy": "電子書籍リーダーはまだ別のプログラムで使用中です。使用しているプログラムを閉じてから、もう一度お試しください。",
     "duplicateCopyFailed": "残す本にファイルをコピーできませんでした：{{detail}}。何も削除されていません。",
-    "bookFileMissing": "この本のファイルが見つかりません：{{detail}}"
+    "bookFileMissing": "この本のファイルが見つかりません：{{detail}}",
+    "hardcoverConnect": "Hardcover にサインインできませんでした。（{{detail}}）",
+    "hardcoverConnectTimeout": "Hardcover へのサインインに時間がかかりすぎました。もう一度お試しください。"
   },
   "missing": {
     "title": "未所持の本",
@@ -140,7 +142,9 @@
     "current": "確認中：{{name}}",
     "summary": "確認済み {{checked, number}} · 見つからない {{notFound, number}} · エラー {{errors, number}}",
     "noKey": "Hardcover のキーがない場合は Wikidata のみを使うため、一部のシリーズは見つかりません。",
-    "openSettings": "キーを追加"
+    "openSettings": "キーを追加",
+    "noSignIn": "Hardcover がないと Wikidata だけが使われ、見つからないシリーズがあります。",
+    "signIn": "サインイン"
   },
   "settings": {
     "title": "設定",
@@ -170,7 +174,20 @@
     "keysFile": "このシステムには安全な保管場所がないため、キーは Librarian の設定ファイルに暗号化されずに保存されます。",
     "display": "表示",
     "keyChecking": "{{source}} にキーを確認しています…",
-    "keyAccepted": "{{source}} はこのキーを受け付けました。"
+    "keyAccepted": "{{source}} はこのキーを受け付けました。",
+    "signInHint": "任意です。Hardcover を使うと、シリーズがより完全になり、発売日もわかります。サインインするとブラウザーで Hardcover が開きます。そこで許可して戻るだけで、コピーするものはありません。",
+    "signIn": "Hardcover にサインイン",
+    "signInWaiting": "ブラウザーでアクセスを許可してから、ここに戻ってください。",
+    "signInCopy": "ブラウザーが開きませんか？リンクをコピー",
+    "signInCopied": "リンクをコピーしました",
+    "signInCancel": "キャンセル",
+    "signedIn": "Hardcover にサインインしています。",
+    "signedInAs": "{{name}} として Hardcover にサインインしています。",
+    "signOut": "サインアウト",
+    "signInEnded": "Hardcover との接続が終了しました。シリーズと発売日を引き続き取得するには、もう一度サインインしてください。",
+    "signInDone": "サインインしました。このタブを閉じて Librarian に戻れます。",
+    "signInFailed": "サインインできませんでした。Librarian に戻ってもう一度お試しください。",
+    "keyStill": "以前に保存した個人キーが残っています。サインイン後は不要です。"
   },
   "buy": {
     "open": "購入先",

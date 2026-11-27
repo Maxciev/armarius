@@ -108,6 +108,15 @@ export type WatchFrequency = "daily" | "weekly" | "monthly" | "off";
 export interface Settings {
   hasHardcoverToken: boolean;
   hardcoverTokenFromEnv: boolean;
+  /** True when a personal Hardcover key is saved (the earlier way). */
+  hardcoverKeySaved: boolean;
+  /** True when signing in to Hardcover is offered (Librarian is registered there). */
+  hardcoverSignIn: boolean;
+  hardcoverSignedIn: boolean;
+  /** The reader's name at Hardcover, when it is known. */
+  hardcoverAccount: string | null;
+  /** True when Hardcover no longer renews the connection: the reader has to sign in again. */
+  hardcoverSignInEnded: boolean;
   hasGoogleBooksKey: boolean;
   /** True when the keys are in the system's secure store; false when they stay in the settings file. */
   keysInVault: boolean;

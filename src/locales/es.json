@@ -116,7 +116,9 @@
     "nothingCollected": "No se ha podido reunir nada sobre estos libros.",
     "readerBusy": "Otro programa sigue usando el lector electrónico. Cierre lo que lo esté usando y vuelva a intentarlo.",
     "duplicateCopyFailed": "No se pudo copiar un archivo en el libro que conserva: {{detail}}. No se ha quitado nada.",
-    "bookFileMissing": "No se encuentra el archivo de este libro: {{detail}}"
+    "bookFileMissing": "No se encuentra el archivo de este libro: {{detail}}",
+    "hardcoverConnect": "No se pudo iniciar sesión en Hardcover. ({{detail}})",
+    "hardcoverConnectTimeout": "El inicio de sesión en Hardcover tardó demasiado. Inténtelo de nuevo."
   },
   "missing": {
     "title": "Libros que faltan",
@@ -152,7 +154,9 @@
     "current": "Ahora: {{name}}",
     "summary": "{{checked, number}} comprobadas · {{notFound, number}} no encontradas · {{errors, number}} errores",
     "noKey": "Sin clave de Hardcover solo se consulta Wikidata y algunas series no se encontrarán.",
-    "openSettings": "Añadir una clave"
+    "openSettings": "Añadir una clave",
+    "noSignIn": "Sin Hardcover solo se consulta Wikidata y algunas series no se encontrarán.",
+    "signIn": "Iniciar sesión"
   },
   "settings": {
     "title": "Ajustes",
@@ -182,7 +186,20 @@
     "keysFile": "Este sistema no tiene almacén seguro: sus claves se guardan en el archivo de ajustes de Librarian, sin cifrar.",
     "display": "Apariencia",
     "keyChecking": "Comprobando la clave con {{source}}…",
-    "keyAccepted": "{{source}} acepta esta clave."
+    "keyAccepted": "{{source}} acepta esta clave.",
+    "signInHint": "Opcional. Hardcover ofrece series más completas y fechas de publicación. Al iniciar sesión se abre Hardcover en su navegador: allí da su aprobación y vuelve. Nada que copiar.",
+    "signIn": "Iniciar sesión en Hardcover",
+    "signInWaiting": "Apruebe el acceso en su navegador y vuelva aquí.",
+    "signInCopy": "¿No se abrió el navegador? Copiar el enlace",
+    "signInCopied": "Enlace copiado",
+    "signInCancel": "Cancelar",
+    "signedIn": "Sesión iniciada en Hardcover.",
+    "signedInAs": "Sesión iniciada en Hardcover como {{name}}.",
+    "signOut": "Cerrar sesión",
+    "signInEnded": "Su conexión con Hardcover ha terminado. Inicie sesión de nuevo para seguir recibiendo sus series y fechas de publicación.",
+    "signInDone": "Ha iniciado sesión. Puede cerrar esta pestaña y volver a Librarian.",
+    "signInFailed": "No se pudo iniciar sesión. Vuelva a Librarian e inténtelo de nuevo.",
+    "keyStill": "Sigue guardada una clave personal anterior. Una vez iniciada la sesión, ya no la necesita."
   },
   "buy": {
     "open": "Dónde comprarlo",

@@ -104,7 +104,9 @@
     "nothingCollected": "未能为这些书收集到任何信息。",
     "readerBusy": "电子书阅读器仍在被其他程序使用。请关闭正在使用它的程序，然后重试。",
     "duplicateCopyFailed": "有一个文件无法复制到您保留的那本书中：{{detail}}。没有移除任何内容。",
-    "bookFileMissing": "找不到这本书的文件：{{detail}}"
+    "bookFileMissing": "找不到这本书的文件：{{detail}}",
+    "hardcoverConnect": "登录 Hardcover 未成功。（{{detail}}）",
+    "hardcoverConnectTimeout": "登录 Hardcover 用时过长。请重试。"
   },
   "missing": {
     "title": "缺失的书",
@@ -140,7 +142,9 @@
     "current": "当前：{{name}}",
     "summary": "已检查 {{checked, number}} · 未找到 {{notFound, number}} · 错误 {{errors, number}}",
     "noKey": "没有 Hardcover 密钥时只查询 Wikidata，部分系列将无法找到。",
-    "openSettings": "添加密钥"
+    "openSettings": "添加密钥",
+    "noSignIn": "没有 Hardcover 时只查询 Wikidata，有些系列将找不到。",
+    "signIn": "登录"
   },
   "settings": {
     "title": "设置",
@@ -170,7 +174,20 @@
     "keysFile": "此系统没有安全存储：您的密钥以未加密的方式保存在 Librarian 的设置文件中。",
     "display": "显示",
     "keyChecking": "正在向 {{source}} 验证密钥…",
-    "keyAccepted": "{{source}} 接受此密钥。"
+    "keyAccepted": "{{source}} 接受此密钥。",
+    "signInHint": "可选。Hardcover 能提供更完整的系列和出版日期。登录时会在浏览器中打开 Hardcover：在那里同意后返回即可，无需复制任何内容。",
+    "signIn": "登录 Hardcover",
+    "signInWaiting": "请在浏览器中同意访问，然后回到这里。",
+    "signInCopy": "浏览器没有打开？复制链接",
+    "signInCopied": "链接已复制",
+    "signInCancel": "取消",
+    "signedIn": "已登录 Hardcover。",
+    "signedInAs": "已以 {{name}} 的身份登录 Hardcover。",
+    "signOut": "退出登录",
+    "signInEnded": "与 Hardcover 的连接已结束。请重新登录，以继续获取系列和出版日期。",
+    "signInDone": "您已登录。可以关闭此标签页并返回 Librarian。",
+    "signInFailed": "登录未成功。请返回 Librarian 重试。",
+    "keyStill": "之前保存的个人密钥仍在这里。登录后就不再需要它了。"
   },
   "buy": {
     "open": "在哪里购买",

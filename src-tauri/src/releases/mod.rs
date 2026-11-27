@@ -132,6 +132,11 @@ pub fn check_key(token: &str) -> AppResult<()> {
     hardcover::check(&http::Http::new(), token)
 }
 
+/// The Hardcover name of the reader who signed in, when Hardcover gives it.
+pub fn hardcover_username(token: &str) -> AppResult<Option<String>> {
+    hardcover::username(&http::Http::new(), token)
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct Store {

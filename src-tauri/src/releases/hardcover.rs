@@ -66,6 +66,13 @@ pub fn check(http: &Http, token: &str) -> AppResult<()> {
     gql(http, token, "query { me { id } }", json!({})).map(|_| ())
 }
 
+/// The name of the reader this key or connection belongs to. Hardcover answers `me` as a list.
+pub fn username(http: &Http, token: &str) -> AppResult<Option<String>> {
+    let data = gql(http, token, "query { me { username } }", json!({}))?;
+    let me = if data["me"].is_array() { &data["me"][0] } else { &data["me"] };
+    Ok(me["username"].as_str().map(str::to_string).filter(|name| !name.is_empty()))
+}
+
 fn last_name(author: &str) -> String {
     norm(author).split(' ').next_back().unwrap_or_default().to_string()
 }
