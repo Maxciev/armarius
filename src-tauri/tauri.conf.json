@@ -101,7 +101,7 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEI1M0JFQUJBMEE0NEZDNkUKUldSdS9FUUt1dW83dGExR0oxYm9rOFJ4OWNtTkhxTG95algrL2kzS21WdkxUV3NQazBpRy9STWIK",
       "endpoints": [
         "https://armarius.app/releases/latest.json"
       ]
