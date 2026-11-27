@@ -117,11 +117,8 @@
     "convertFailed": "Het boek kon niet worden omgezet: {{detail}}",
     "convertAlready": "Het boek heeft al een {{detail}}-bestand.",
     "convertNoSource": "Geen enkel bestand van dit boek kan worden omgezet ({{detail}}).",
-    "convertNoEngine": "De converter van calibre is niet gevonden.",
     "convertUnknownFormat": "Librarian kan geen {{detail}}-bestanden maken.",
-    "convertDownloadFailed": "De converter kon niet worden gedownload. Controleer je internetverbinding en probeer het opnieuw. ({{detail}})",
-    "convertDownloadCorrupt": "Het gedownloade bestand is niet de verwachte converter; het is verwijderd. Probeer het later opnieuw. ({{detail}})",
-    "convertDownloadUnsupported": "Librarian kan de converter op dit systeem nog niet downloaden: installeer calibre, dan vindt Librarian het."
+    "convertPdfNoText": "Deze pdf bevat alleen afbeeldingen van pagina's (een scan of een strip): er is geen tekst om een e-book van te maken."
   },
   "missing": {
     "title": "Ontbrekende boeken",
@@ -517,34 +514,20 @@
     "removeConfirm": "‘{{title}}’ van de e-reader verwijderen? Het bestand wordt definitief van de e-reader gewist. Je bibliotheek wordt niet gewijzigd.",
     "outdatedHintKobo": "Bijwerken schrijft de gegevens uit je bibliotheek naar de e-reader zelf. Wat je hebt gelezen, waar je in elk boek bent gebleven en je collecties blijven behouden. Eerst wordt er een kopie van de database van de e-reader op deze computer opgeslagen.",
     "willConvert": "Wordt bij verzenden omgezet van {{from}} naar {{to}}",
-    "needsConverter": "Moet naar {{to}} worden omgezet: calibre nodig",
     "converting": "{{done}} van {{total}}: “{{title}}” wordt omgezet naar {{format}}… {{percent}}%",
-    "converterHint": "De converter van calibre (vrije software) kan ze omzetten: Librarian kan hem downloaden, of calibre vinden zodra het geïnstalleerd is.",
-    "convertConfirm_one": "{{n}} boek wordt vóór verzending door {{engine}} omgezet naar {{formats}}. Het nieuwe bestand blijft in de bibliotheek, naast het origineel. Omzetten?",
-    "convertConfirm_other": "{{n}} boeken worden vóór verzending door {{engine}} omgezet naar {{formats}}. Elk nieuw bestand blijft in de bibliotheek, naast het origineel. Omzetten?",
+    "convertConfirm_one": "{{n}} boek wordt vóór verzending omgezet naar {{formats}}. Het nieuwe bestand blijft in de bibliotheek, naast het origineel. Omzetten?",
+    "convertConfirm_other": "{{n}} boeken worden vóór verzending omgezet naar {{formats}}. Elk nieuw bestand blijft in de bibliotheek, naast het origineel. Omzetten?",
     "converted_one": "{{n}} boek is eerst omgezet; het nieuwe bestand staat in de bibliotheek.",
     "converted_other": "{{n}} boeken zijn eerst omgezet; de nieuwe bestanden staan in de bibliotheek.",
-    "asFormat": "{{who}} · verstuurd als {{format}}",
-    "needCalibre_one": "{{n}} boek opent op deze e-reader pas als calibre het heeft omgezet.",
-    "needCalibre_other": "{{n}} boeken openen op deze e-reader pas als calibre ze heeft omgezet."
+    "asFormat": "{{who}} · verstuurd als {{format}}"
   },
   "convert": {
     "title": "Omzetten",
     "hint": "Gemaakt van het {{format}}-bestand en bewaard in de map van het boek, naast dat bestand, dat niet verandert.",
-    "noEngine": "Voor de andere formaten is de converter van calibre (vrije software) nodig.",
-    "lookAgain": "Opnieuw naar calibre zoeken",
     "pagesWarning": "Een {{format}}-bestand bevat pagina's in plaats van tekst: controleer het resultaat voordat u het houdt.",
     "running": "Omzetten naar {{format}}… {{percent}}",
     "done": "Het {{format}}-bestand is aan het boek toegevoegd.",
-    "from": "uit {{format}}",
-    "by": "EPUB en KEPUB maakt Librarian, de andere formaten {{engine}}.",
-    "needsCalibre": "Heeft de converter van calibre nodig",
-    "downloadOffer": "Librarian kan hem downloaden van de site van calibre: {{size}} om te downloaden, {{disk}} op de schijf, bewaard bij de gegevens van Librarian. Of installeer calibre: Librarian vindt het.",
-    "installOffer": "Installeer calibre (gratis, op calibre-ebook.com): Librarian vindt het.",
-    "download": "Converter downloaden ({{size}})",
-    "downloading": "Converter wordt gedownload… {{done}} van {{total}}",
-    "unpacking": "Converter wordt geïnstalleerd…",
-    "alreadyInstalled": "calibre is al geïnstalleerd"
+    "from": "uit {{format}}"
   },
   "book": {
     "back": "Terug",

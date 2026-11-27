@@ -727,7 +727,7 @@ async fn device_eject(app: AppHandle, root: String) -> AppResult<()> {
 
 /// Sends books to a reader. Progress arrives as "device-send" events (done, total, title).
 #[tauri::command]
-async fn device_send(app: AppHandle, state: State<'_, SendState>, converter: State<'_, ConvertState>, root: String, books: Vec<i64>, convert: Option<bool>) -> AppResult<device::SendReport> {
+async fn device_send(app: AppHandle, state: State<'_, SendState>, root: String, books: Vec<i64>, convert: Option<bool>) -> AppResult<device::SendReport> {
     if state.running.swap(true, Ordering::SeqCst) {
         return Err(AppError::new("alreadyRunning", ""));
     }
@@ -735,17 +735,15 @@ async fn device_send(app: AppHandle, state: State<'_, SendState>, converter: Sta
     let data = data_dir(&app)?;
     let (running, cancel) = (state.running.clone(), state.cancel.clone());
     let emitter = app.clone();
-    let engine = converter.engine.lock().ok().and_then(|cached| cached.clone().flatten());
     let result = tauri::async_runtime::spawn_blocking(move || {
         // only a reader found by Librarian itself is written to, never a path given from outside
         let reader = device::at(&data, Path::new(&root))?;
         let library = library_folder(&data)?;
-        // a KEPUB for a Kobo is made by Librarian; calibre converts the rest when the user said so
-        let engine = if convert == Some(true) { engine.or_else(|| convert::engine(None, &data)) } else { None };
+        // a KEPUB for a Kobo is made without asking; books the reader cannot open when the user said so
         let converting = |title: &str, to: &str, percent: f32| {
             let _ = emitter.emit("device-convert", (title, to, percent));
         };
-        let report = device::send_converting(&library, &data, &reader, &books, device::Converting { native: true, calibre: engine.as_ref() }, now_secs(), &cancel, |done, total, title| {
+        let report = device::send_converting(&library, &data, &reader, &books, device::Converting { better: true, needed: convert == Some(true) }, now_secs(), &cancel, |done, total, title| {
             let _ = emitter.emit("device-send", (done, total, title));
         }, &converting)?;
         // the library remembers what it put on this reader
@@ -806,26 +804,8 @@ fn cancel_device_send(state: State<'_, SendState>) {
 
 #[derive(Default)]
 struct ConvertState {
-    /// The converter found, once looked for (asking calibre its version takes a second).
-    engine: std::sync::Mutex<Option<Option<convert::calibre::Engine>>>,
     running: Arc<AtomicBool>,
     cancel: Arc<AtomicBool>,
-}
-
-/// calibre's converter, if the user has it. `again` looks for it anew (after installing it).
-#[tauri::command]
-async fn convert_engine(app: AppHandle, state: State<'_, ConvertState>, again: Option<bool>) -> AppResult<Option<convert::calibre::Engine>> {
-    if again != Some(true)
-        && let Some(known) = state.engine.lock().ok().and_then(|cached| cached.clone())
-    {
-        return Ok(known);
-    }
-    let data = data_dir(&app)?;
-    let found = tauri::async_runtime::spawn_blocking(move || convert::engine(None, &data)).await.map_err(join_error)?;
-    if let Ok(mut cached) = state.engine.lock() {
-        *cached = Some(found.clone());
-    }
-    Ok(found)
 }
 
 #[derive(Serialize)]
@@ -835,8 +815,6 @@ struct Planned {
     title: String,
     #[serde(flatten)]
     plan: convert::plan::Plan,
-    /// Made by Librarian itself, without calibre.
-    native: bool,
 }
 
 /// For books of the library (all of them when `books` is None), what sending them to this reader
@@ -855,8 +833,7 @@ async fn convert_plans(app: AppHandle, root: String, books: Option<Vec<i64>>) ->
             .filter_map(|b| {
                 let kept = b.uuid.as_deref().and_then(|id| device::kept_format(&reader, &held, &elsewhere, id));
                 let plan = convert::plan::plan(&reader.profile, &reader.formats, &b.formats, kept.as_deref());
-                let native = matches!(&plan, convert::plan::Plan::Convert { from, to, .. } if convert::native(from, to));
-                (!matches!(plan, convert::plan::Plan::Send { .. })).then(|| Planned { book: b.id, title: b.title.clone(), plan, native })
+                (!matches!(plan, convert::plan::Plan::Send { .. })).then(|| Planned { book: b.id, title: b.title.clone(), plan })
             })
             .collect())
     })
@@ -866,17 +843,14 @@ async fn convert_plans(app: AppHandle, root: String, books: Option<Vec<i64>>) ->
 
 /// The formats a book can be given, each with the format it would be made from.
 #[tauri::command]
-async fn convert_offers(app: AppHandle, id: i64) -> AppResult<Vec<(String, String, bool)>> {
+async fn convert_offers(app: AppHandle, id: i64) -> AppResult<Vec<(String, String)>> {
     let data = data_dir(&app)?;
     tauri::async_runtime::spawn_blocking(move || {
         let location = folder::index::by_id(&data, id)?.ok_or_else(|| AppError::new("bookNotInLibrary", id))?;
         let dir = library_folder(&data)?.join(&location.folder);
         let card = folder::card::Card::read(&dir)?;
         let formats: Vec<String> = card.files.iter().filter(|f| dir.join(&f.name).is_file()).map(|f| f.format.to_uppercase()).collect();
-        Ok(convert::plan::offers(&formats).into_iter().map(|(from, to)| {
-            let native = convert::native(&from, &to);
-            (from, to, native)
-        }).collect())
+        Ok(convert::plan::offers(&formats))
     })
     .await
     .map_err(join_error)?
@@ -892,12 +866,10 @@ async fn convert_book(app: AppHandle, state: State<'_, ConvertState>, id: i64, f
     state.cancel.store(false, Ordering::SeqCst);
     let data = data_dir(&app)?;
     let (running, cancel) = (state.running.clone(), state.cancel.clone());
-    let cached = state.engine.lock().ok().and_then(|cached| cached.clone().flatten());
     let emitter = app.clone();
     let result = tauri::async_runtime::spawn_blocking(move || {
-        let engine = cached.or_else(|| convert::engine(None, &data));
         let library = library_folder(&data)?;
-        convert::convert(&library, &data, engine.as_ref(), id, from.as_deref(), &to, now_secs(), &cancel, &|percent| {
+        convert::convert(&library, &data, id, from.as_deref(), &to, now_secs(), &cancel, &|percent| {
             let _ = emitter.emit("book-convert", (id, percent));
         })
     })
@@ -905,41 +877,6 @@ async fn convert_book(app: AppHandle, state: State<'_, ConvertState>, id: i64, f
     .map_err(join_error);
     running.store(false, Ordering::SeqCst);
     result?
-}
-
-/// The converter Librarian can download for this computer (None where it cannot): its version,
-/// what it weighs to download and on the disk.
-#[tauri::command]
-fn convert_download_info() -> Option<convert::download::Release> {
-    convert::download::release().cloned()
-}
-
-/// Downloads calibre's converter into Librarian's data folder, when the user asked. Progress
-/// arrives as "convert-download" events (bytes done, bytes in all; done = all while it unpacks).
-#[tauri::command]
-async fn convert_download(app: AppHandle, state: State<'_, ConvertState>) -> AppResult<Option<convert::calibre::Engine>> {
-    if state.running.swap(true, Ordering::SeqCst) {
-        return Err(AppError::new("alreadyRunning", ""));
-    }
-    state.cancel.store(false, Ordering::SeqCst);
-    let data = data_dir(&app)?;
-    let (running, cancel) = (state.running.clone(), state.cancel.clone());
-    let emitter = app.clone();
-    let result = tauri::async_runtime::spawn_blocking(move || {
-        let release = convert::download::release().ok_or_else(|| AppError::new("convertDownloadUnsupported", std::env::consts::OS))?;
-        convert::download::install(&data, release, &convert::download::fetch, &convert::download::unpack, &cancel, &|done, total| {
-            let _ = emitter.emit("convert-download", (done, total));
-        })?;
-        Ok::<_, AppError>(convert::engine(None, &data))
-    })
-    .await
-    .map_err(join_error);
-    running.store(false, Ordering::SeqCst);
-    let found = result??;
-    if let Ok(mut cached) = state.engine.lock() {
-        *cached = Some(found.clone());
-    }
-    Ok(found)
 }
 
 #[tauri::command]
@@ -1331,13 +1268,10 @@ pub fn run() {
             reader_forget,
             book_set_read,
             cancel_device_send,
-            convert_engine,
             convert_plans,
             convert_offers,
             convert_book,
             cancel_convert,
-            convert_download_info,
-            convert_download,
             get_settings,
             set_hardcover_token,
             check_hardcover_token,

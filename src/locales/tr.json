@@ -117,11 +117,8 @@
     "convertFailed": "Kitap dönüştürülemedi: {{detail}}",
     "convertAlready": "Kitabın zaten bir {{detail}} dosyası var.",
     "convertNoSource": "Bu kitabın hiçbir dosyası dönüştürülemez ({{detail}}).",
-    "convertNoEngine": "calibre'nin dönüştürücüsü bulunamadı.",
     "convertUnknownFormat": "Librarian {{detail}} dosyası oluşturamaz.",
-    "convertDownloadFailed": "Dönüştürücü indirilemedi. İnternet bağlantınızı kontrol edip yeniden deneyin. ({{detail}})",
-    "convertDownloadCorrupt": "İndirilen dosya beklenen dönüştürücü değil; silindi. Daha sonra yeniden deneyin. ({{detail}})",
-    "convertDownloadUnsupported": "Librarian bu sistemde dönüştürücüyü henüz indiremiyor: calibre'yi kurun, Librarian onu bulur."
+    "convertPdfNoText": "Bu PDF yalnızca sayfa görüntüleri içeriyor (tarama ya da çizgi roman): e-kitap yapılacak metin yok."
   },
   "missing": {
     "title": "Eksik kitaplar",
@@ -517,34 +514,20 @@
     "removeConfirm": "“{{title}}” e-kitap okuyucudan kaldırılsın mı? Dosya e-kitap okuyucudan kalıcı olarak silinir. Kitaplığınıza dokunulmaz.",
     "outdatedHintKobo": "Güncelleme, kitaplığınızdaki bilgileri e-kitap okuyucunun kendisine yazar. Okuduklarınız, her kitapta kaldığınız yer ve koleksiyonlarınız korunur. Öncesinde, e-kitap okuyucunun veritabanının bir kopyası bu bilgisayara kaydedilir.",
     "willConvert": "Gönderilirken {{from}} biçiminden {{to}} biçimine dönüştürülür",
-    "needsConverter": "{{to}} biçimine dönüştürülmeli: calibre gerekir",
     "converting": "{{done}} / {{total}}: “{{title}}” {{format}} biçimine dönüştürülüyor… %{{percent}}",
-    "converterHint": "calibre'nin dönüştürücüsü (özgür yazılım) bunları dönüştürebilir: Librarian onu indirebilir ya da kurulduktan sonra calibre'yi bulabilir.",
-    "convertConfirm_one": "{{n}} kitap gönderilmeden önce {{engine}} ile {{formats}} biçimine dönüştürülecek. Yeni dosya kütüphanede, kaynağının yanında kalır. Dönüştürülsün mü?",
-    "convertConfirm_other": "{{n}} kitap gönderilmeden önce {{engine}} ile {{formats}} biçimine dönüştürülecek. Her yeni dosya kütüphanede, kaynağının yanında kalır. Dönüştürülsün mü?",
+    "convertConfirm_one": "{{n}} kitap gönderilmeden önce {{formats}} biçimine dönüştürülecek. Yeni dosya kütüphanede, kaynağının yanında kalır. Dönüştürülsün mü?",
+    "convertConfirm_other": "{{n}} kitap gönderilmeden önce {{formats}} biçimine dönüştürülecek. Her yeni dosya kütüphanede, kaynağının yanında kalır. Dönüştürülsün mü?",
     "converted_one": "{{n}} kitap önce dönüştürüldü; yeni dosya kütüphanede.",
     "converted_other": "{{n}} kitap önce dönüştürüldü; yeni dosyalar kütüphanede.",
-    "asFormat": "{{who}} · {{format}} olarak gönderilir",
-    "needCalibre_one": "{{n}} kitap bu okuyucuda ancak calibre dönüştürdükten sonra açılır.",
-    "needCalibre_other": "{{n}} kitap bu okuyucuda ancak calibre dönüştürdükten sonra açılır."
+    "asFormat": "{{who}} · {{format}} olarak gönderilir"
   },
   "convert": {
     "title": "Dönüştür",
     "hint": "{{format}} dosyasından yapıldı ve kitabın klasöründe onun yanına kondu; o dosya değiştirilmez.",
-    "noEngine": "Diğer biçimler için calibre'nin dönüştürücüsü (özgür yazılım) gerekir.",
-    "lookAgain": "calibre'yi yeniden ara",
     "pagesWarning": "Bir {{format}} dosyası metin değil sayfa içerir: saklamadan önce sonucu kontrol edin.",
     "running": "{{format}} biçimine dönüştürülüyor… {{percent}}",
     "done": "{{format}} dosyası kitaba eklendi.",
-    "from": "{{format}} kaynaklı",
-    "by": "EPUB ve KEPUB'u Librarian yapar, diğer biçimleri {{engine}}.",
-    "needsCalibre": "calibre'nin dönüştürücüsü gerekir",
-    "downloadOffer": "Librarian onu calibre'nin sitesinden indirebilir: indirilecek {{size}}, diskte {{disk}}, Librarian'ın kendi verileriyle birlikte tutulur. Ya da calibre'yi kurun: Librarian onu bulur.",
-    "installOffer": "calibre'yi kurun (ücretsiz, calibre-ebook.com'da): Librarian onu bulur.",
-    "download": "Dönüştürücüyü indir ({{size}})",
-    "downloading": "Dönüştürücü indiriliyor… {{done}} / {{total}}",
-    "unpacking": "Dönüştürücü kuruluyor…",
-    "alreadyInstalled": "calibre zaten kurulu"
+    "from": "{{format}} kaynaklı"
   },
   "book": {
     "back": "Geri",

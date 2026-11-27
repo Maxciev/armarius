@@ -1,24 +1,18 @@
 //! Which file of a book goes to a reader: one it has, or one to make first.
 //!
 //! Pure functions: the reader's formats (best first), the book's formats, the format of the copy
-//! already on the reader, and what the engine can write give the plan. See `docs/CONVERSION.md`.
+//! already on the reader, and what Librarian can write give the plan. See `docs/CONVERSION.md`.
 
 use serde::Serialize;
 
-/// Formats a book is converted into: EPUB and KEPUB by Librarian itself (from each other) or by
-/// calibre's `ebook-convert`, the others by calibre. KFX needs a third-party plugin and Amazon's
-/// Kindle Previewer; AZW4, PRC and the comic formats are not written by calibre at all; PDF is
-/// left out: a book made into pages loses what a reader does with text, and calibre needs its
-/// web engine (200 MB) to write one.
-pub const WRITABLE: [&str; 8] = ["EPUB", "KEPUB", "AZW3", "MOBI", "FB2", "DOCX", "RTF", "TXT"];
+/// Formats Librarian makes: what e-readers open (EPUB everywhere, KEPUB on a Kobo, AZW3 on a
+/// Kindle). Old Mobipocket (MOBI 6) is not made: every Kindle since 2012 opens AZW3. Formats for
+/// other programs (DOCX, RTF, TXT, PDF) have no use on a reader.
+pub const WRITABLE: [&str; 3] = ["EPUB", "KEPUB", "AZW3"];
 
-/// Formats a target is never chosen in by itself: they lose the book's layout. Only used when the
-/// reader opens nothing better.
-const LOSSY_TARGETS: [&str; 2] = ["RTF", "TXT"];
-
-/// Formats to convert from, best first: a reflowable book is converted from a reflowable file;
-/// pages (PDF, DjVu) and comics come last.
-pub const SOURCES: [&str; 17] = ["EPUB", "KEPUB", "AZW3", "AZW", "MOBI", "PRC", "FB2", "DOCX", "ODT", "HTMLZ", "RTF", "LIT", "TXT", "PDF", "DJVU", "CBZ", "CBR"];
+/// Formats Librarian reads to convert from, best first: a reflowable book is converted from a
+/// reflowable file; PDF, whose pages have to be made into text again, comes last.
+pub const SOURCES: [&str; 14] = ["EPUB", "KEPUB", "AZW3", "AZW", "MOBI", "PRC", "FB2", "DOCX", "ODT", "HTMLZ", "HTML", "RTF", "TXT", "PDF"];
 
 /// Formats that hold pages rather than text: not converted on sending (the user decides, on the
 /// book's page), since the result has to be checked.
@@ -110,6 +104,7 @@ fn first_time(profile: &str, reader: &[&str], book_upper: &[String]) -> Plan {
     let Some(source) = source else {
         return match sendable {
             Some(format) => Plan::Send { format: format.to_string() },
+            None if PAGE_FORMATS.iter().any(|f| has(&book_upper, f)) => Plan::Impossible { why: Blocked::PagesOnly },
             None => Plan::Impossible { why: Blocked::NoSource },
         };
     };
@@ -120,17 +115,17 @@ fn first_time(profile: &str, reader: &[&str], book_upper: &[String]) -> Plan {
         };
     }
     let writable = |f: &&&str| WRITABLE.contains(f) && !f.eq_ignore_ascii_case(source);
-    let target = reader.iter().filter(writable).find(|f| !LOSSY_TARGETS.contains(f)).or_else(|| reader.iter().find(|f| writable(f)));
+    let target = reader.iter().find(writable);
     match (target, sendable) {
         // converting to something as poor as what the book has gains nothing
-        (Some(to), Some(format)) if poor_on(profile, to, &book_upper) || LOSSY_TARGETS.contains(to) => Plan::Send { format: format.to_string() },
+        (Some(to), Some(format)) if poor_on(profile, to, &book_upper) => Plan::Send { format: format.to_string() },
         (Some(to), _) => Plan::Convert { from: source.to_string(), to: to.to_string(), why },
         (None, Some(format)) => Plan::Send { format: format.to_string() },
         (None, None) => Plan::Impossible { why: Blocked::NoTarget },
     }
 }
 
-/// The formats a book can be given from its page: those the engine writes and the book lacks,
+/// The formats a book can be given from its page: those Librarian writes and the book lacks,
 /// with the file each would be made from. Pages and comics can be made into an EPUB from here.
 pub fn offers(book: &[String]) -> Vec<(String, String)> {
     let Some(source) = SOURCES.iter().find(|format| has(book, format)) else { return Vec::new() };
@@ -225,9 +220,10 @@ mod tests {
     fn what_a_book_page_offers() {
         let book = vec!["MOBI".to_string(), "PDF".to_string()];
         let offered: Vec<String> = offers(&book).into_iter().map(|(from, to)| format!("{from}>{to}")).collect();
-        assert_eq!(offered, ["MOBI>EPUB", "MOBI>KEPUB", "MOBI>AZW3", "MOBI>FB2", "MOBI>DOCX", "MOBI>RTF", "MOBI>TXT"]);
+        assert_eq!(offered, ["MOBI>EPUB", "MOBI>KEPUB", "MOBI>AZW3"]);
         assert_eq!(offers(&["PDF".to_string()]), [("PDF".to_string(), "EPUB".to_string())]);
-        assert_eq!(offers(&["CBR".to_string()]), [("CBR".to_string(), "EPUB".to_string())]);
+        // comics are not read: nothing to offer
+        assert!(offers(&["CBR".to_string()]).is_empty());
         assert!(offers(&["KFX".to_string()]).is_empty());
     }
 }

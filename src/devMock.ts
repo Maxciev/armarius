@@ -86,8 +86,6 @@ export function installDevMock() {
   let noLibrary = new URLSearchParams(location.search).has("welcome");
   let readerBooks: number[] = [];
   let readerFamily = "generic";
-  // no calibre at first: the preview offers to download it
-  let mockEngine: { program: string; version: string; own: boolean } | null = null;
   const readerProfiles = [
     { id: "kobo", name: "Kobo", formats: ["KEPUB", "EPUB", "PDF", "CBZ", "CBR", "MOBI", "TXT", "RTF"] },
     { id: "kindle", name: "Kindle", formats: ["AZW3", "AZW", "MOBI", "PRC", "KFX", "AZW4", "PDF", "TXT"] },
@@ -97,7 +95,7 @@ export function installDevMock() {
   const bookEdits = new Map<number, { title: string; authors: string[] }>();
   // "Convert": formats made by the pretend converter, by book
   const convertedFormats = new Map<number, { format: string; from: string }[]>();
-  const WRITABLE = ["EPUB", "KEPUB", "AZW3", "MOBI", "FB2", "DOCX", "RTF", "TXT"];
+  const WRITABLE = ["EPUB", "KEPUB", "AZW3"];
   const formatsOf = (book: { id: number; formats: string[] }) => [...book.formats, ...(convertedFormats.get(book.id) ?? []).map((c) => c.format)];
   const readingNotes = (): Record<string, unknown> => {
     try {
@@ -221,7 +219,7 @@ export function installDevMock() {
             identifiers: { isbn: "9780552131063" },
             files: [
               ...book.formats.map((format) => ({ name: `${book.title}.${format.toLowerCase()}`, format, size: 1.2e6 })),
-              ...(convertedFormats.get(book.id) ?? []).map((c) => ({ name: `${book.title}.${c.format.toLowerCase()}`, format: c.format, size: 0.9e6, converted: { from: c.from, engine: "calibre 9.19.0", date: "2026-11-27T14:00:00Z" } })),
+              ...(convertedFormats.get(book.id) ?? []).map((c) => ({ name: `${book.title}.${c.format.toLowerCase()}`, format: c.format, size: 0.9e6, converted: { from: c.from, engine: "Librarian 0.1.0", date: "2026-11-27T14:00:00Z" } })),
             ],
             sources: bookEdits.has(book.id) ? { title: [{ code: "manual" }] } : { published: [{ code: "isfdb" }], cover: [{ code: "coverFrom" }] },
             history: bookEdits.has(book.id) ? 1 : 0,
@@ -350,30 +348,17 @@ export function installDevMock() {
               ];
         case "device_profiles":
           return readerProfiles;
-        case "convert_engine":
-          return mockEngine;
-        case "convert_download_info":
-          return { version: "9.19.0", bytes: 259_843_848, keptBytes: 282_000_000 };
-        case "convert_download": {
-          for (const done of [0, 0.3, 0.7, 1]) {
-            emit("convert-download", [done * 259_843_848, 259_843_848]);
-            await new Promise((ok) => setTimeout(ok, 500));
-          }
-          mockEngine = { program: "C:/Users/x/AppData/Roaming/librarian/engines/calibre-9.19.0/Calibre/ebook-convert.exe", version: "calibre 9.19.0", own: true };
-          return mockEngine;
-        }
         case "convert_plans": {
           const view = await libraryView();
           const formats = args?.root === "E:\\" ? readerProfiles[0].formats : (readerProfiles.find((p) => p.id === readerFamily)?.formats ?? []);
           const target = formats.find((f) => WRITABLE.includes(f));
-          const native = (from: string, to: string) => (from === "EPUB" && to === "KEPUB") || (from === "KEPUB" && to === "EPUB");
           const kobo = formats[0] === "KEPUB";
           const books = (view?.books ?? []) as { id: number; title: string; formats: string[] }[];
           // a new book on a Kobo goes as a KEPUB, made by Librarian
-          const better = kobo ? books.filter((b) => formatsOf(b).includes("EPUB") && !formatsOf(b).includes("KEPUB") && !readerBooks.includes(b.id)).map((b) => ({ book: b.id, title: b.title, kind: "convert", from: "EPUB", to: "KEPUB", why: "better", native: true })) : [];
+          const better = kobo ? books.filter((b) => formatsOf(b).includes("EPUB") && !formatsOf(b).includes("KEPUB") && !readerBooks.includes(b.id)).map((b) => ({ book: b.id, title: b.title, kind: "convert", from: "EPUB", to: "KEPUB", why: "better" })) : [];
           const unreadable = books
             .filter((b) => !formatsOf(b).some((f) => formats.includes(f)))
-            .map((b) => (target && b.formats.length ? { book: b.id, title: b.title, kind: "convert", from: b.formats[0], to: target, why: "unreadable", native: native(b.formats[0], target) } : { book: b.id, title: b.title, kind: "impossible", why: "noSource", native: false }));
+            .map((b) => (target && b.formats.length ? { book: b.id, title: b.title, kind: "convert", from: b.formats[0], to: target, why: "unreadable" } : { book: b.id, title: b.title, kind: "impossible", why: "noSource" }));
           return [...better, ...unreadable];
         }
         case "convert_offers": {
@@ -381,7 +366,7 @@ export function installDevMock() {
           const book = ((view?.books ?? []) as { id: number; formats: string[] }[]).find((b) => b.id === args?.id);
           if (!book || !book.formats.length) return [];
           const have = formatsOf(book);
-          return WRITABLE.filter((f) => !have.includes(f)).map((to) => [book.formats[0], to, (book.formats[0] === "EPUB" && to === "KEPUB") || (book.formats[0] === "KEPUB" && to === "EPUB")]);
+          return WRITABLE.filter((f) => !have.includes(f)).map((to) => [book.formats[0], to]);
         }
         case "convert_book": {
           const id = Number(args?.id);
@@ -391,7 +376,7 @@ export function installDevMock() {
           }
           const made = { format: String(args?.to), from: String(args?.from) };
           convertedFormats.set(id, [...(convertedFormats.get(id) ?? []), made]);
-          return { book: id, file: { name: `book.${made.format.toLowerCase()}`, format: made.format, size: 0.9e6, converted: { from: made.from, engine: made.format === "KEPUB" ? "Librarian 0.1.0" : "calibre 9.19.0", date: "" } } };
+          return { book: id, file: { name: `book.${made.format.toLowerCase()}`, format: made.format, size: 0.9e6, converted: { from: made.from, engine: "Librarian 0.1.0", date: "" } } };
         }
         case "cancel_convert":
           return null;

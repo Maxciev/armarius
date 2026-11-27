@@ -117,11 +117,8 @@
     "convertFailed": "Das Buch konnte nicht umgewandelt werden: {{detail}}",
     "convertAlready": "Das Buch hat bereits eine {{detail}}-Datei.",
     "convertNoSource": "Keine Datei dieses Buchs kann umgewandelt werden ({{detail}}).",
-    "convertNoEngine": "Der Konverter von calibre wurde nicht gefunden.",
     "convertUnknownFormat": "Librarian kann keine {{detail}}-Dateien erstellen.",
-    "convertDownloadFailed": "Der Konverter konnte nicht heruntergeladen werden. Prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut. ({{detail}})",
-    "convertDownloadCorrupt": "Die heruntergeladene Datei ist nicht der erwartete Konverter; sie wurde gelöscht. Versuchen Sie es später erneut. ({{detail}})",
-    "convertDownloadUnsupported": "Auf diesem System kann Librarian den Konverter noch nicht herunterladen: Installieren Sie calibre, Librarian findet es."
+    "convertPdfNoText": "Dieses PDF enthält nur Bilder von Seiten (ein Scan oder ein Comic): Es gibt keinen Text, aus dem ein E-Book werden kann."
   },
   "missing": {
     "title": "Fehlende Bücher",
@@ -517,34 +514,20 @@
     "removeConfirm": "„{{title}}“ vom E-Reader entfernen? Die Datei wird endgültig vom E-Reader gelöscht. Ihre Bibliothek wird nicht verändert.",
     "outdatedHintKobo": "Beim Aktualisieren werden die Angaben aus Ihrer Bibliothek in den E-Reader selbst geschrieben. Was Sie gelesen haben, Ihre Lesestelle in jedem Buch und Ihre Sammlungen bleiben erhalten. Vorher wird eine Kopie der Datenbank des E-Readers auf diesem Computer gespeichert.",
     "willConvert": "Wird beim Senden von {{from}} in {{to}} umgewandelt",
-    "needsConverter": "Muss in {{to}} umgewandelt werden: calibre nötig",
     "converting": "{{done}} von {{total}}: „{{title}}“ wird in {{format}} umgewandelt… {{percent}} %",
-    "converterHint": "Der Konverter von calibre (freie Software) kann sie umwandeln: Librarian kann ihn herunterladen oder findet calibre, sobald es installiert ist.",
-    "convertConfirm_one": "{{n}} Buch wird vor dem Senden von {{engine}} in {{formats}} umgewandelt. Die neue Datei bleibt in der Bibliothek, neben der, aus der sie entsteht. Umwandeln?",
-    "convertConfirm_other": "{{n}} Bücher werden vor dem Senden von {{engine}} in {{formats}} umgewandelt. Jede neue Datei bleibt in der Bibliothek, neben der, aus der sie entsteht. Umwandeln?",
+    "convertConfirm_one": "{{n}} Buch wird vor dem Senden in {{formats}} umgewandelt. Die neue Datei bleibt in der Bibliothek, neben der, aus der sie entsteht. Umwandeln?",
+    "convertConfirm_other": "{{n}} Bücher werden vor dem Senden in {{formats}} umgewandelt. Jede neue Datei bleibt in der Bibliothek, neben der, aus der sie entsteht. Umwandeln?",
     "converted_one": "{{n}} Buch wurde zuerst umgewandelt; die neue Datei liegt in der Bibliothek.",
     "converted_other": "{{n}} Bücher wurden zuerst umgewandelt; die neuen Dateien liegen in der Bibliothek.",
-    "asFormat": "{{who}} · als {{format}} gesendet",
-    "needCalibre_one": "{{n}} Buch lässt sich auf diesem Reader erst öffnen, wenn calibre es umgewandelt hat.",
-    "needCalibre_other": "{{n}} Bücher lassen sich auf diesem Reader erst öffnen, wenn calibre sie umgewandelt hat."
+    "asFormat": "{{who}} · als {{format}} gesendet"
   },
   "convert": {
     "title": "Umwandeln",
     "hint": "Aus der {{format}}-Datei erstellt und im Ordner des Buchs neben ihr abgelegt; sie selbst bleibt unverändert.",
-    "noEngine": "Für die anderen Formate wird der Konverter von calibre (freie Software) gebraucht.",
-    "lookAgain": "Erneut nach calibre suchen",
     "pagesWarning": "Eine {{format}}-Datei enthält Seiten statt Text: Prüfen Sie das Ergebnis, bevor Sie es behalten.",
     "running": "Umwandlung in {{format}}… {{percent}}",
     "done": "Die {{format}}-Datei wurde dem Buch hinzugefügt.",
-    "from": "aus {{format}}",
-    "by": "EPUB und KEPUB erstellt Librarian, die anderen Formate {{engine}}.",
-    "needsCalibre": "Braucht den Konverter von calibre",
-    "downloadOffer": "Librarian kann ihn von der Website von calibre herunterladen: {{size}} Download, {{disk}} auf dem Datenträger, bei den Daten von Librarian abgelegt. Oder installieren Sie calibre: Librarian findet es.",
-    "installOffer": "Installieren Sie calibre (kostenlos, auf calibre-ebook.com): Librarian findet es.",
-    "download": "Konverter herunterladen ({{size}})",
-    "downloading": "Konverter wird heruntergeladen… {{done}} von {{total}}",
-    "unpacking": "Konverter wird installiert…",
-    "alreadyInstalled": "calibre ist schon installiert"
+    "from": "aus {{format}}"
   },
   "book": {
     "back": "Zurück",

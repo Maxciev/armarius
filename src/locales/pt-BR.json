@@ -123,11 +123,8 @@
     "convertFailed": "Não foi possível converter o livro: {{detail}}",
     "convertAlready": "O livro já tem um arquivo {{detail}}.",
     "convertNoSource": "Nenhum arquivo deste livro pode ser convertido ({{detail}}).",
-    "convertNoEngine": "O conversor do calibre não foi encontrado.",
     "convertUnknownFormat": "O Librarian não sabe criar arquivos {{detail}}.",
-    "convertDownloadFailed": "Não foi possível baixar o conversor. Verifique sua conexão com a Internet e tente de novo. ({{detail}})",
-    "convertDownloadCorrupt": "O arquivo baixado não é o conversor esperado; ele foi apagado. Tente mais tarde. ({{detail}})",
-    "convertDownloadUnsupported": "O Librarian ainda não sabe baixar o conversor neste sistema: instale o calibre e o Librarian vai encontrá-lo."
+    "convertPdfNoText": "Este PDF só tem imagens de páginas (uma digitalização ou um quadrinho): não há texto para fazer um e-book."
   },
   "missing": {
     "title": "Livros que faltam",
@@ -555,37 +552,22 @@
     "removeConfirm": "Remover “{{title}}” do e-reader? O arquivo é apagado do e-reader definitivamente. Sua biblioteca não é alterada.",
     "outdatedHintKobo": "A atualização grava as informações da sua biblioteca no próprio e-reader. O que você já leu, a página em que parou em cada livro e as suas coleções são mantidos. Antes, uma cópia do banco de dados do e-reader é salva neste computador.",
     "willConvert": "Convertido de {{from}} para {{to}} no envio",
-    "needsConverter": "Precisa ser convertido para {{to}}: requer o calibre",
     "converting": "{{done}} de {{total}}: convertendo “{{title}}” para {{format}}… {{percent}}%",
-    "converterHint": "O conversor do calibre (software livre) pode convertê-los: o Librarian pode baixá-lo ou encontrar o calibre depois de instalado.",
-    "convertConfirm_one": "{{n}} livro será convertido para {{formats}} pelo {{engine}} antes do envio. O novo arquivo fica na biblioteca, ao lado do original. Converter?",
-    "convertConfirm_many": "{{n}} livros serão convertidos para {{formats}} pelo {{engine}} antes do envio. Cada novo arquivo fica na biblioteca, ao lado do original. Converter?",
-    "convertConfirm_other": "{{n}} livros serão convertidos para {{formats}} pelo {{engine}} antes do envio. Cada novo arquivo fica na biblioteca, ao lado do original. Converter?",
+    "convertConfirm_one": "{{n}} livro será convertido para {{formats}} antes do envio. O novo arquivo fica na biblioteca, ao lado do original. Converter?",
+    "convertConfirm_many": "{{n}} livros serão convertidos para {{formats}} antes do envio. Cada novo arquivo fica na biblioteca, ao lado do original. Converter?",
+    "convertConfirm_other": "{{n}} livros serão convertidos para {{formats}} antes do envio. Cada novo arquivo fica na biblioteca, ao lado do original. Converter?",
     "converted_one": "{{n}} livro foi convertido antes; o novo arquivo está na biblioteca.",
     "converted_many": "{{n}} livros foram convertidos antes; os novos arquivos estão na biblioteca.",
     "converted_other": "{{n}} livros foram convertidos antes; os novos arquivos estão na biblioteca.",
-    "asFormat": "{{who}} · enviado em {{format}}",
-    "needCalibre_one": "{{n}} livro só abre neste leitor depois de convertido pelo calibre.",
-    "needCalibre_many": "{{n}} livros só abrem neste leitor depois de convertidos pelo calibre.",
-    "needCalibre_other": "{{n}} livros só abrem neste leitor depois de convertidos pelo calibre."
+    "asFormat": "{{who}} · enviado em {{format}}"
   },
   "convert": {
     "title": "Converter",
     "hint": "Feito a partir do arquivo {{format}} e guardado na pasta do livro ao lado dele, que não é alterado.",
-    "noEngine": "Os outros formatos precisam do conversor do calibre (software livre).",
-    "lookAgain": "Procurar o calibre de novo",
     "pagesWarning": "Um arquivo {{format}} contém páginas em vez de texto: confira o resultado antes de mantê-lo.",
     "running": "Convertendo para {{format}}… {{percent}}",
     "done": "O arquivo {{format}} foi adicionado ao livro.",
-    "from": "de {{format}}",
-    "by": "O EPUB e o KEPUB são feitos pelo Librarian; os outros formatos, pelo {{engine}}.",
-    "needsCalibre": "Precisa do conversor do calibre",
-    "downloadOffer": "O Librarian pode baixá-lo do site do calibre: {{size}} para baixar, {{disk}} no disco, guardados com os dados do Librarian. Ou instale o calibre: o Librarian vai encontrá-lo.",
-    "installOffer": "Instale o calibre (gratuito, em calibre-ebook.com): o Librarian vai encontrá-lo.",
-    "download": "Baixar o conversor ({{size}})",
-    "downloading": "Baixando o conversor… {{done}} de {{total}}",
-    "unpacking": "Instalando o conversor…",
-    "alreadyInstalled": "O calibre já está instalado"
+    "from": "de {{format}}"
   },
   "book": {
     "back": "Voltar",

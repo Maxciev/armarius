@@ -207,28 +207,10 @@ export interface BookFile {
   converted?: { from: string; engine: string; date: string };
 }
 
-/** calibre's converter, when the user has it, or Librarian's own copy. */
-export interface ConvertEngine {
-  program: string;
-  /** "calibre 9.19.0". */
-  version: string;
-  /** Librarian downloaded it for itself. */
-  own: boolean;
-}
-
-/** calibre's converter as Librarian can download it on this computer. */
-export interface ConvertDownload {
-  version: string;
-  /** What the download weighs. */
-  bytes: number;
-  /** What stays on the disk. */
-  keptBytes: number;
-}
-
 /** What sending a book to a reader takes, when it is more than copying a file it has. */
 export type ConvertPlan = { book: number; title: string } & (
-  | { kind: "convert"; from: string; to: string; why: "unreadable" | "poor" | "better"; native: boolean }
-  | { kind: "impossible"; why: "noSource" | "pagesOnly" | "noTarget"; native: boolean }
+  | { kind: "convert"; from: string; to: string; why: "unreadable" | "poor" | "better" }
+  | { kind: "impossible"; why: "noSource" | "pagesOnly" | "noTarget" }
 );
 
 /** Whether a book's cover can be sharpened on this computer ("Sharpen this cover"). */

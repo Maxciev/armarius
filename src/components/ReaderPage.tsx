@@ -3,11 +3,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import type { Book, ConvertEngine, ConvertPlan, LibraryView, ReaderDevice, ReaderProfile, SendReport } from "../types";
+import type { Book, ConvertPlan, LibraryView, ReaderDevice, ReaderProfile, SendReport } from "../types";
 import { bookMatches, cycleOf, errorMessage, fmtBytes, fmtDuration, normalize, shelfBooks, sortBooks, thumbUrl } from "../library";
 import { readerColor, type KnownReader, type ReaderBook } from "../readers";
 import { seriesText } from "../sorting";
-import { ConverterDownload } from "./ConverterDownload";
 
 /** The orders the books to send can be listed in. */
 type ListOrder = "added" | "title" | "author" | "series" | "cycle";
@@ -73,8 +72,7 @@ export function ReaderPage({ lib, readers, onOpenSettings, onLibraryChanged, onR
   const [sentNow, setSentNow] = useState<Set<number>>(new Set());
   const [ejecting, setEjecting] = useState(false);
   const [ejected, setEjected] = useState(false);
-  // calibre's converter, and what sending each book to this reader takes when it is more than a copy
-  const [engine, setEngine] = useState<ConvertEngine | null>(null);
+  // what sending each book to this reader takes when it is more than a copy
   const [plans, setPlans] = useState<Map<number, ConvertPlan>>(new Map());
   const [converting, setConverting] = useState<{ title: string; to: string; percent: number } | null>(null);
   const canSend = lib?.kind === "folder";
@@ -97,12 +95,6 @@ export function ReaderPage({ lib, readers, onOpenSettings, onLibraryChanged, onR
     }, 5000);
     return () => window.clearInterval(timer);
   }, [canSend, refresh]);
-
-  useEffect(() => {
-    invoke<ConvertEngine | null>("convert_engine")
-      .then(setEngine)
-      .catch(() => setEngine(null));
-  }, []);
 
   useEffect(() => {
     invoke<ReaderProfile[]>("device_profiles")
@@ -174,22 +166,17 @@ export function ReaderPage({ lib, readers, onOpenSettings, onLibraryChanged, onR
     const plan = plans.get(book.id);
     return plan?.kind === "convert" ? plan : null;
   };
-  /** Whether the book's conversion can be done here: by Librarian itself, or by calibre. */
-  const canConvert = (plan: ConvertPlan | null) => !!plan && (plan.native || !!engine);
   /** Whether this reader opens one of the book's formats, or will once the book is converted. */
-  const readable = (book: Book) => !!device && (book.formats.some((f) => device.formats.includes(f)) || canConvert(conversion(book)));
+  const readable = (book: Book) => !!device && (book.formats.some((f) => device.formats.includes(f)) || !!conversion(book));
   /** What is said under a book: who wrote it, or what sending it takes. */
   const formatNote = (book: Book) => {
     const plan = conversion(book);
     // a KEPUB for a Kobo: said in passing, the book is sent all the same
     if (plan?.kind === "convert" && plan.why === "better") return t("reader.asFormat", { who: titleOf(book), format: plan.to });
-    if (plan && canConvert(plan)) return t("reader.willConvert", { from: plan.from, to: plan.to });
-    if (plan) return t("reader.needsConverter", { to: plan.to });
+    if (plan) return t("reader.willConvert", { from: plan.from, to: plan.to });
     if (readable(book)) return titleOf(book);
     return t("reader.noFormat", { formats: book.formats.join(", ") });
   };
-  /** Books of this reader only calibre can convert, while calibre is not here. */
-  const waitingForCalibre = engine ? 0 : [...plans.values()].filter((p) => p.kind === "convert" && !p.native).length;
   /** Says which brand a disk is; Librarian remembers it for that disk. */
   const setFamily = async (family: string) => {
     if (!device) return;
@@ -275,13 +262,13 @@ export function ReaderPage({ lib, readers, onOpenSettings, onLibraryChanged, onR
   /** Sends books to the reader: new ones, or ("refresh") the up-to-date copy of books already there. */
   const transfer = async (ids: number[], refreshCopies: boolean) => {
     if (!device || ids.length === 0) return;
-    // books calibre converts first: nothing is converted before the user said so (a KEPUB for a
-    // Kobo, made by Librarian itself in a moment, is not asked about)
-    const toConvert = refreshCopies ? [] : ids.map((id) => plans.get(id)).filter((p): p is ConvertPlan & { kind: "convert" } => p?.kind === "convert" && !p.native);
+    // books the reader cannot open are converted first, once the user said so (a KEPUB for a Kobo,
+    // the same book in the Kobo's own format, is not asked about)
+    const toConvert = refreshCopies ? [] : ids.map((id) => plans.get(id)).filter((p): p is ConvertPlan & { kind: "convert" } => p?.kind === "convert" && p.why !== "better");
     let convert = false;
-    if (toConvert.length && engine) {
+    if (toConvert.length) {
       const formats = [...new Set(toConvert.map((p) => p.to))].join(", ");
-      convert = await confirmFirst(count("reader.convertConfirm", toConvert.length, { formats, engine: engine.version }));
+      convert = await confirmFirst(count("reader.convertConfirm", toConvert.length, { formats }));
     }
     setError(null);
     setReport(null);
@@ -581,7 +568,6 @@ export function ReaderPage({ lib, readers, onOpenSettings, onLibraryChanged, onR
                   </li>
                 ))}
               </ul>
-              {!engine && report.noFormat.some((f) => plans.get(f.book)?.kind === "convert") ? <p className="muted">{t("reader.converterHint")}</p> : null}
             </>
           ) : null}
         </div>
@@ -710,12 +696,6 @@ export function ReaderPage({ lib, readers, onOpenSettings, onLibraryChanged, onR
                   </button>
                 ))}
               </div>
-              {waitingForCalibre ? (
-                <div className="reader-calibre">
-                  <p className="small">{count("reader.needCalibre", waitingForCalibre)}</p>
-                  <ConverterDownload disabled={busy} onEngine={setEngine} />
-                </div>
-              ) : null}
               {shown.length === 0 ? <p className="muted">{t("reader.nothing")}</p> : null}
               <ul className="reader-list">
                 {shown.map((book) => {

@@ -129,11 +129,8 @@
     "convertFailed": "לא ניתן היה להמיר את הספר: {{detail}}",
     "convertAlready": "לספר כבר יש קובץ {{detail}}.",
     "convertNoSource": "אף קובץ של ספר זה אינו ניתן להמרה ({{detail}}).",
-    "convertNoEngine": "הממיר של calibre לא נמצא.",
     "convertUnknownFormat": "Librarian אינו יודע ליצור קובצי {{detail}}.",
-    "convertDownloadFailed": "לא ניתן היה להוריד את הממיר. בדקו את החיבור לאינטרנט ונסו שוב. ({{detail}})",
-    "convertDownloadCorrupt": "הקובץ שהורד אינו הממיר הצפוי; הוא נמחק. נסו שוב מאוחר יותר. ({{detail}})",
-    "convertDownloadUnsupported": "Librarian עדיין לא יודע להוריד את הממיר במערכת הזו: התקינו את calibre ו־Librarian ימצא אותו."
+    "convertPdfNoText": "קובץ ה־PDF הזה מכיל רק תמונות של עמודים (סריקה או קומיקס): אין בו טקסט ליצירת ספר אלקטרוני."
   },
   "missing": {
     "title": "ספרים חסרים",
@@ -561,37 +558,22 @@
     "removeConfirm": "להסיר את “{{title}}” מהקורא האלקטרוני? הקובץ יימחק מהקורא האלקטרוני לצמיתות. הספרייה שלכם אינה משתנה.",
     "outdatedHintKobo": "העדכון כותב את פרטי הספרייה שלכם אל הקורא האלקטרוני עצמו. מה שקראתם, המקום שלכם בכל ספר והאוספים שלכם נשמרים. לפני כן נשמר במחשב הזה עותק של מסד הנתונים של הקורא האלקטרוני.",
     "willConvert": "יומר מ־{{from}} ל־{{to}} בשליחה",
-    "needsConverter": "יש להמיר ל־{{to}}: נדרש calibre",
     "converting": "{{done}} מתוך {{total}}: ממיר את „{{title}}” ל־{{format}}… {{percent}}%",
-    "converterHint": "הממיר של calibre (תוכנה חופשית) יכול להמיר אותם: Librarian יכול להוריד אותו, או למצוא את calibre אחרי שיותקן.",
-    "convertConfirm_one": "ספר אחד ({{n}}) יומר ל־{{formats}} על ידי {{engine}} לפני שליחתו. הקובץ החדש נשאר בספרייה, לצד המקור. להמיר?",
-    "convertConfirm_two": "שני ספרים ({{n}}) יומרו ל־{{formats}} על ידי {{engine}} לפני שליחתם. כל קובץ חדש נשאר בספרייה, לצד המקור. להמיר?",
-    "convertConfirm_other": "{{n}} ספרים יומרו ל־{{formats}} על ידי {{engine}} לפני שליחתם. כל קובץ חדש נשאר בספרייה, לצד המקור. להמיר?",
+    "convertConfirm_one": "ספר אחד ({{n}}) יומר ל־{{formats}} לפני שליחתו. הקובץ החדש נשאר בספרייה, לצד המקור. להמיר?",
+    "convertConfirm_two": "שני ספרים ({{n}}) יומרו ל־{{formats}} לפני שליחתם. כל קובץ חדש נשאר בספרייה, לצד המקור. להמיר?",
+    "convertConfirm_other": "{{n}} ספרים יומרו ל־{{formats}} לפני שליחתם. כל קובץ חדש נשאר בספרייה, לצד המקור. להמיר?",
     "converted_one": "ספר אחד ({{n}}) הומר תחילה; הקובץ החדש בספרייה.",
     "converted_two": "שני ספרים ({{n}}) הומרו תחילה; הקבצים החדשים בספרייה.",
     "converted_other": "{{n}} ספרים הומרו תחילה; הקבצים החדשים בספרייה.",
-    "asFormat": "{{who}} · נשלח כ־{{format}}",
-    "needCalibre_one": "ספר אחד ({{n}}) ייפתח בקורא הזה רק אחרי ש־calibre ימיר אותו.",
-    "needCalibre_two": "שני ספרים ({{n}}) ייפתחו בקורא הזה רק אחרי ש־calibre ימיר אותם.",
-    "needCalibre_other": "{{n}} ספרים ייפתחו בקורא הזה רק אחרי ש־calibre ימיר אותם."
+    "asFormat": "{{who}} · נשלח כ־{{format}}"
   },
   "convert": {
     "title": "המרה",
     "hint": "נוצר מקובץ ה־{{format}} ונשמר בתיקיית הספר לצדו; הקובץ עצמו לא משתנה.",
-    "noEngine": "שאר הפורמטים דורשים את הממיר של calibre (תוכנה חופשית).",
-    "lookAgain": "לחפש את calibre שוב",
     "pagesWarning": "קובץ {{format}} מכיל עמודים ולא טקסט: בדקו את התוצאה לפני שתשמרו אותה.",
     "running": "ממיר ל־{{format}}… {{percent}}",
     "done": "קובץ ה־{{format}} נוסף לספר.",
-    "from": "מ־{{format}}",
-    "by": "את ה־EPUB וה־KEPUB יוצר Librarian, את שאר הפורמטים {{engine}}.",
-    "needsCalibre": "דורש את הממיר של calibre",
-    "downloadOffer": "Librarian יכול להוריד אותו מהאתר של calibre: {{size}} להורדה, {{disk}} בדיסק, נשמר עם הנתונים של Librarian. או התקינו את calibre: Librarian ימצא אותו.",
-    "installOffer": "התקינו את calibre (חינם, ב־calibre-ebook.com): Librarian ימצא אותו.",
-    "download": "הורדת הממיר ({{size}})",
-    "downloading": "מוריד את הממיר… {{done}} מתוך {{total}}",
-    "unpacking": "מתקין את הממיר…",
-    "alreadyInstalled": "calibre כבר מותקן"
+    "from": "מ־{{format}}"
   },
   "book": {
     "back": "חזרה",

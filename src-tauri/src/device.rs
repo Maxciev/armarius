@@ -690,11 +690,11 @@ where
 
 /// What may be converted on sending.
 #[derive(Clone, Copy, Default)]
-pub struct Converting<'a> {
-    /// What Librarian makes by itself (a KEPUB for a Kobo): done without asking.
-    pub native: bool,
-    /// calibre's converter, for the rest, when the user said yes.
-    pub calibre: Option<&'a convert::calibre::Engine>,
+pub struct Converting {
+    /// The reader's own better format (a KEPUB for a Kobo): made without asking.
+    pub better: bool,
+    /// Books the reader cannot open, or opens poorly: made when the user said yes.
+    pub needed: bool,
 }
 
 /// Sends books of the library to a reader, converting first the books the reader cannot open,
@@ -733,9 +733,9 @@ where
         let formats: Vec<String> = card.files.iter().filter(|f| dir.join(&f.name).is_file()).map(|f| f.format.clone()).collect();
         let kept = kept_format(device, &manifest, &elsewhere, &card.id);
         if let convert::plan::Plan::Convert { from, to, why } = convert::plan::plan(&device.profile, &device.formats, &formats, kept.as_deref()) {
-            let native = convert::native(&from, &to);
-            if (native && allowed.native) || (!native && allowed.calibre.is_some()) {
-                match convert::convert(library, data, allowed.calibre, *id, Some(&from), &to, now, cancel, &|p| converting(&card.title, &to, p)) {
+            let better = why == convert::plan::Why::Better;
+            if (better && allowed.better) || (!better && allowed.needed) {
+                match convert::convert(library, data, *id, Some(&from), &to, now, cancel, &|p| converting(&card.title, &to, p)) {
                     Ok(done) => {
                         report.converted.push(*id);
                         card.files.push(done.file);
@@ -977,14 +977,10 @@ mod tests {
         let _ = fs::remove_dir_all(&tmp);
     }
 
-    /// With calibre installed: a Kindle cannot open an EPUB, so the book is converted into AZW3,
-    /// kept in the library next to its EPUB, and the AZW3 is sent.
+    /// A Kindle cannot open an EPUB, so the book is converted into AZW3, kept in the library next
+    /// to its EPUB, and the AZW3 is sent.
     #[test]
     fn converts_what_a_kindle_cannot_open() {
-        let Some(engine) = convert::engine(None, Path::new("no data folder")) else {
-            eprintln!("calibre is not installed here: skipped");
-            return;
-        };
         let tmp = std::env::temp_dir().join(format!("librarian-device-convert-{}", std::process::id()));
         let _ = fs::remove_dir_all(&tmp);
         let (library, data, inbox, reader) = (tmp.join("library"), tmp.join("data"), tmp.join("inbox"), tmp.join("Kindle"));
@@ -1004,7 +1000,7 @@ mod tests {
         assert_eq!((plain.sent.len(), plain.no_format.len()), (0, 1));
 
         let heard = std::sync::Mutex::new(Vec::new());
-        let report = send_converting(&library, &data, &device, &[id], Converting { native: true, calibre: Some(&engine) }, 1_795_429_900, &cancel, |_, _, _| {}, &|title, to, p| heard.lock().unwrap().push((title.to_string(), to.to_string(), p))).unwrap();
+        let report = send_converting(&library, &data, &device, &[id], Converting { better: true, needed: true }, 1_795_429_900, &cancel, |_, _, _| {}, &|title, to, p| heard.lock().unwrap().push((title.to_string(), to.to_string(), p))).unwrap();
         assert_eq!((report.sent.clone(), report.converted.clone(), report.no_format.len(), report.failed.len()), (vec![id], vec![id], 0, 0));
         assert!(heard.lock().unwrap().iter().any(|(title, to, _)| title == "Mort" && to == "AZW3"));
         let sent = reader.join("documents/Librarian/Terry Pratchett/Mort - Terry Pratchett.azw3");
@@ -1014,7 +1010,7 @@ mod tests {
         let formats: Vec<&str> = card.files.iter().map(|f| f.format.as_str()).collect();
         assert_eq!(formats, ["EPUB", "AZW3"]);
         // sent again: the AZW3 the library now has is sent, nothing is converted twice
-        let again = send_converting(&library, &data, &device, &[id], Converting { native: true, calibre: Some(&engine) }, 1_795_430_000, &cancel, |_, _, _| {}, &|_, _, _| {}).unwrap();
+        let again = send_converting(&library, &data, &device, &[id], Converting { better: true, needed: true }, 1_795_430_000, &cancel, |_, _, _| {}, &|_, _, _| {}).unwrap();
         assert_eq!((again.sent.len(), again.converted.len()), (1, 0));
         let _ = fs::remove_dir_all(&tmp);
     }
@@ -1048,7 +1044,7 @@ mod tests {
         write_epub(&inbox.join("b/Eric.epub"), &opf, None);
         let added = add::add(&library, &data, std::slice::from_ref(&inbox.join("b")), 0, |_, _| {}).unwrap();
         let new = added.view.unwrap().books.iter().find(|b| b.id != old).unwrap().id;
-        let both = send_converting(&library, &data, &device, &[old, new], Converting { native: true, calibre: None }, 1_795_429_900, &cancel, |_, _, _| {}, &|_, _, _| {}).unwrap();
+        let both = send_converting(&library, &data, &device, &[old, new], Converting { better: true, needed: false }, 1_795_429_900, &cancel, |_, _, _| {}, &|_, _, _| {}).unwrap();
         assert_eq!((both.sent.len(), both.converted.clone(), both.failed.len()), (2, vec![new], 0));
         let manifest = on_device(&device);
         let paths: Vec<&str> = manifest.books.values().map(|s| s.path.as_str()).collect();
@@ -1057,8 +1053,8 @@ mod tests {
         assert!(reader.join(&epub_path).is_file());
 
         // the old book is given a KEPUB from its page: the reader still gets its EPUB, in place
-        convert::convert(&library, &data, None, old, None, "KEPUB", 1_795_430_000, &cancel, &|_| {}).unwrap();
-        let again = send_converting(&library, &data, &device, &[old], Converting { native: true, calibre: None }, 1_795_430_100, &cancel, |_, _, _| {}, &|_, _, _| {}).unwrap();
+        convert::convert(&library, &data, old, None, "KEPUB", 1_795_430_000, &cancel, &|_| {}).unwrap();
+        let again = send_converting(&library, &data, &device, &[old], Converting { better: true, needed: false }, 1_795_430_100, &cancel, |_, _, _| {}, &|_, _, _| {}).unwrap();
         assert_eq!((again.sent.len(), again.converted.len()), (1, 0));
         assert_eq!(on_device(&device).books.len(), 2);
         assert!(reader.join(&epub_path).is_file());

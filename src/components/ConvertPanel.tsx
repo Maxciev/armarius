@@ -2,9 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import type { BookFile, ConvertEngine } from "../types";
+import type { BookFile } from "../types";
 import { errorMessage } from "../library";
-import { ConverterDownload } from "./ConverterDownload";
 
 interface Props {
   /** The book of the library. */
@@ -20,15 +19,14 @@ interface Props {
 const PAGES = ["PDF", "DJVU", "CBZ", "CBR"];
 
 /**
- * "Convert", on a book's page: the formats the book lacks that can be made, EPUB and KEPUB by
- * Librarian itself, the others by calibre's converter. The new file is kept in the book's folder
- * next to the one it was made from, which is not touched.
+ * "Convert", on a book's page: the formats the book lacks that Librarian can make (EPUB, KEPUB,
+ * AZW3). The new file is kept in the book's folder next to the one it was made from, which is
+ * not touched.
  */
 export function ConvertPanel({ id, files, disabled, onDone }: Props) {
   const { t, i18n } = useTranslation();
-  const [engine, setEngine] = useState<ConvertEngine | null | undefined>(undefined);
-  /** [from, to, made by Librarian itself] */
-  const [offers, setOffers] = useState<[string, string, boolean][]>([]);
+  /** [from, to] */
+  const [offers, setOffers] = useState<[string, string][]>([]);
   const [running, setRunning] = useState<{ to: string; percent: number } | null>(null);
   const [made, setMade] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
@@ -44,13 +42,7 @@ export function ConvertPanel({ id, files, disabled, onDone }: Props) {
   }, []);
 
   useEffect(() => {
-    invoke<ConvertEngine | null>("convert_engine")
-      .then((found) => alive.current && setEngine(found))
-      .catch(() => alive.current && setEngine(null));
-  }, []);
-
-  useEffect(() => {
-    invoke<[string, string, boolean][]>("convert_offers", { id })
+    invoke<[string, string][]>("convert_offers", { id })
       .then((found) => alive.current && setOffers(found))
       .catch(() => alive.current && setOffers([]));
   }, [id, formats]);
@@ -75,17 +67,15 @@ export function ConvertPanel({ id, files, disabled, onDone }: Props) {
     }
   };
 
-  if (engine === undefined || offers.length === 0) return null;
+  if (offers.length === 0) return null;
   const source = offers[0][0];
-  // without calibre, what Librarian makes by itself is offered all the same; the rest is greyed
-  const needsCalibre = !engine && offers.some(([, , native]) => !native);
   return (
     <details className="convert-panel">
       <summary>{t("convert.title")}</summary>
       <p className="muted small">
-        {t("convert.hint", { format: source })} {engine ? t("convert.by", { engine: engine.version }) : null}
+        {t("convert.hint", { format: source })}
       </p>
-      {PAGES.includes(source) && engine ? <p className="small">{t("convert.pagesWarning", { format: source })}</p> : null}
+      {PAGES.includes(source) ? <p className="small">{t("convert.pagesWarning", { format: source })}</p> : null}
       {running ? (
         <div className="folder-progress" role="status">
           <span>{t("convert.running", { format: running.to, percent: pf.format(running.percent / 100) })}</span>
@@ -96,19 +86,13 @@ export function ConvertPanel({ id, files, disabled, onDone }: Props) {
         </div>
       ) : (
         <div className="pills">
-          {offers.map(([from, to, native]) => (
-            <button key={to} type="button" className="chip" disabled={disabled || (!native && !engine)} title={!native && !engine ? t("convert.needsCalibre") : undefined} onClick={() => run(from, to)}>
+          {offers.map(([from, to]) => (
+            <button key={to} type="button" className="chip" disabled={disabled} onClick={() => run(from, to)}>
               {to}
             </button>
           ))}
         </div>
       )}
-      {needsCalibre && !running ? (
-        <>
-          <p className="muted small">{t("convert.noEngine")}</p>
-          <ConverterDownload disabled={disabled} onEngine={setEngine} />
-        </>
-      ) : null}
       {made ? (
         <p className="small" role="status">
           {t("convert.done", { format: made })}

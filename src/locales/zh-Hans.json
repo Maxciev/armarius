@@ -111,11 +111,8 @@
     "convertFailed": "无法转换这本书：{{detail}}",
     "convertAlready": "这本书已有 {{detail}} 文件。",
     "convertNoSource": "这本书没有可转换的文件（{{detail}}）。",
-    "convertNoEngine": "未找到 calibre 的转换器。",
     "convertUnknownFormat": "Librarian 无法生成 {{detail}} 文件。",
-    "convertDownloadFailed": "无法下载转换器。请检查网络连接后重试。（{{detail}}）",
-    "convertDownloadCorrupt": "下载的文件不是预期的转换器，已删除。请稍后重试。（{{detail}}）",
-    "convertDownloadUnsupported": "Librarian 还不能在此系统上下载转换器：请安装 calibre，Librarian 会找到它。"
+    "convertPdfNoText": "此 PDF 只包含页面图像（扫描件或漫画）：没有可用于制作电子书的文字。"
   },
   "missing": {
     "title": "缺失的书",
@@ -479,31 +476,18 @@
     "removeConfirm": "要把“{{title}}”从电子书阅读器中移除吗？该文件会从电子书阅读器中永久删除。您的书库不会被改动。",
     "outdatedHintKobo": "更新会把您书库中的信息写入电子书阅读器本身。您的阅读记录、每本书读到的位置和您的收藏集都会保留。更新前，会先在这台电脑上保存一份电子书阅读器数据库的副本。",
     "willConvert": "发送时从 {{from}} 转换为 {{to}}",
-    "needsConverter": "需要转换为 {{to}}：需要 calibre",
     "converting": "{{done}}/{{total}}：正在将《{{title}}》转换为 {{format}}… {{percent}}%",
-    "converterHint": "calibre 的转换器（自由软件）可以转换它们：Librarian 可以下载它，或在安装后找到 calibre。",
-    "convertConfirm_other": "发送前将用 {{engine}} 把 {{n}} 本书转换为 {{formats}}。新文件保留在书库中，与原文件并列。要转换吗？",
+    "convertConfirm_other": "发送前将把 {{n}} 本书转换为 {{formats}}。新文件保留在书库中，与原文件并列。要转换吗？",
     "converted_other": "已先转换 {{n}} 本书；新文件在书库中。",
-    "asFormat": "{{who}} · 以 {{format}} 发送",
-    "needCalibre_other": "{{n}} 本书需经 calibre 转换后才能在这台阅读器上打开。"
+    "asFormat": "{{who}} · 以 {{format}} 发送"
   },
   "convert": {
     "title": "转换",
     "hint": "由 {{format}} 文件生成，并存放在书的文件夹中、与原文件并列；原文件不会改动。",
-    "noEngine": "其他格式需要 calibre 的转换器（自由软件）。",
-    "lookAgain": "重新查找 calibre",
     "pagesWarning": "{{format}} 文件包含的是页面而非文本：保留前请检查结果。",
     "running": "正在转换为 {{format}}… {{percent}}",
     "done": "{{format}} 文件已添加到这本书。",
-    "from": "由 {{format}} 转换",
-    "by": "EPUB 和 KEPUB 由 Librarian 生成，其他格式由 {{engine}} 生成。",
-    "needsCalibre": "需要 calibre 的转换器",
-    "downloadOffer": "Librarian 可以从 calibre 网站下载它：下载 {{size}}，占用磁盘 {{disk}}，与 Librarian 的数据放在一起。也可以安装 calibre：Librarian 会找到它。",
-    "installOffer": "请安装 calibre（免费，calibre-ebook.com）：Librarian 会找到它。",
-    "download": "下载转换器（{{size}}）",
-    "downloading": "正在下载转换器… {{done}} / {{total}}",
-    "unpacking": "正在安装转换器…",
-    "alreadyInstalled": "已安装 calibre"
+    "from": "由 {{format}} 转换"
   },
   "book": {
     "back": "返回",
