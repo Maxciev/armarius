@@ -8,7 +8,7 @@
 //! only read.
 
 use librarian_lib::convert::book::{Book, Toc};
-use librarian_lib::convert::kf8;
+use librarian_lib::convert::{kf8, mobi};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::Instant;
@@ -79,11 +79,13 @@ fn main() {
                 println!("    missing: {g}");
             }
         }
+        // read back by Librarian's own reader
+        let own = mobi::read(&azw3).map(|b| kept(&w0, &words(&b)) * 100.0).unwrap_or(-1.0);
         let inspect = Command::new(Path::new(CALIBRE).join("calibre-debug.exe")).arg("--inspect-mobi").arg(&azw3).current_dir(&scratch).output().unwrap();
         let said = format!("{}{}", String::from_utf8_lossy(&inspect.stdout), String::from_utf8_lossy(&inspect.stderr));
         let problems: Vec<&str> = said.lines().filter(|l| l.contains("Traceback") || l.contains("Error") || l.contains("error") || l.contains("Warning")).take(2).collect();
         println!(
-            "{name:<44} {ours:>7.2} {theirs:>9.2} {:>9} {:>4}/{:<4} {:>7.1}% {:>3}/{:<3}  {}",
+            "{name:<44} {ours:>7.2} {theirs:>9.2} {:>9} {:>4}/{:<4} {:>7.1}% {:>3}/{:<3} own {own:>5.1}%  {}",
             std::fs::metadata(&azw3).unwrap().len(),
             w1.len() * 100 / w0.len().max(1),
             100,

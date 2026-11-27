@@ -485,11 +485,21 @@ impl Book {
         if !self.toc.is_empty() {
             return self.toc.clone();
         }
+        // each page named by its first heading, else by its own title when that is not the
+        // book's, else by its number
+        let heading = regex::Regex::new(r"(?is)<h[1-3][^>]*>(.*?)</h[1-3]>").expect("a pattern");
         let title = regex::Regex::new(r"(?is)<title[^>]*>(.*?)</title>").expect("a pattern");
+        let tags = regex::Regex::new(r"<[^>]*>").expect("a pattern");
+        let clean = |raw: &str| html_escape::decode_html_entities(&tags.replace_all(raw, " ")).split_whitespace().collect::<Vec<_>>().join(" ");
+        let book_title = self.meta.title.trim().to_lowercase();
         self.pages()
             .enumerate()
             .map(|(n, (href, page))| {
-                let named = title.captures(&page).map(|c| html_escape::decode_html_entities(c[1].trim()).into_owned()).filter(|t| !t.is_empty() && !t.eq_ignore_ascii_case("unknown"));
+                let named = heading
+                    .captures(&page)
+                    .map(|c| clean(&c[1]))
+                    .filter(|t| !t.is_empty())
+                    .or_else(|| title.captures(&page).map(|c| clean(&c[1])).filter(|t| !t.is_empty() && !t.eq_ignore_ascii_case("unknown") && t.to_lowercase() != book_title));
                 Toc { title: named.unwrap_or_else(|| format!("{}", n + 1)), href: href.to_string(), children: Vec::new() }
             })
             .collect()

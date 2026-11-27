@@ -12,6 +12,7 @@
 pub mod book;
 pub mod kepub;
 pub mod kf8;
+pub mod mobi;
 pub mod palm;
 pub mod plan;
 pub mod xhtml;
@@ -64,6 +65,7 @@ fn looks_like(format: &str, path: &Path) -> bool {
 pub fn read(path: &Path, format: &str) -> AppResult<Book> {
     match format {
         "EPUB" | "KEPUB" => Book::read_epub(path),
+        "AZW3" | "AZW" | "MOBI" | "PRC" | "PDB" => mobi::read(path),
         other => Err(AppError::new("convertUnknownFormat", other)),
     }
 }
@@ -262,6 +264,13 @@ pub(crate) mod tests {
         let kepub = convert(&library, &data, id, Some("EPUB"), "KEPUB", 1_700_000_300, &AtomicBool::new(false), &|_| {}).unwrap();
         assert!(kepub.file.name.ends_with(".kepub.epub"), "{}", kepub.file.name);
         assert_eq!(bookfile::format_of(&dir.join(&kepub.file.name)).unwrap().0, "KEPUB");
+        // an EPUB made from the AZW3 alone has the text, and says what the card says
+        fs::remove_file(dir.join(&original.name)).unwrap();
+        let back = convert(&library, &data, id, Some("AZW3"), "EPUB", 1_700_000_400, &AtomicBool::new(false), &|_| {}).unwrap();
+        let read = Book::read_epub(&dir.join(&back.file.name)).unwrap();
+        assert_eq!(read.meta.title, "Mort");
+        assert_eq!(read.meta.authors, ["Terry Pratchett"]);
+        assert_eq!(read.plain_text().matches("Death rode out of the morning mist.").count(), 40);
         assert!(!data.join(WORK_DIR).read_dir().is_ok_and(|mut d| d.next().is_some()));
         fs::remove_dir_all(&base).unwrap();
     }

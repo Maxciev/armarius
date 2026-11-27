@@ -33,7 +33,14 @@ fn write_node(node: &NodeRef, out: &mut String, in_foreign: bool) {
     let (local, ns) = qual;
     let foreign = ns == SVG_NS || ns == MATHML_NS;
     let name = if foreign { local.clone() } else { local.to_lowercase() };
-    if DROPPED.contains(&name.as_str()) || !valid_name(&name) {
+    if DROPPED.contains(&name.as_str()) {
+        return;
+    }
+    // an element of a vocabulary the page does not declare (`mbp:nu`, `o:p`…): its text is kept
+    if !valid_name(&name) {
+        for child in node.children() {
+            write_node(&child, out, in_foreign);
+        }
         return;
     }
     out.push('<');
