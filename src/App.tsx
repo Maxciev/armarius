@@ -679,7 +679,7 @@ function App() {
         ) : view.kind === "reader" ? (
           <ReaderPage lib={lib} readers={readers} onOpenSettings={() => setView({ kind: "settings" })} onLibraryChanged={setLib} onReadersChanged={loadReaders} />
         ) : view.kind === "sort" ? (
-          <SortPage lib={lib} onLibraryChanged={reloadLibrary} onOpenSettings={() => setView({ kind: "settings" })} preset={sortPreset} onPresetUsed={() => setSortPreset(null)} onRead={readBook} />
+          <SortPage lib={lib} onLibraryChanged={reloadLibrary} onOpenSettings={() => setView({ kind: "settings" })} preset={sortPreset} onPresetUsed={() => setSortPreset(null)} onRead={readBook} onOpenBook={openBook} />
         ) : !lib ? (
           <section className="empty welcome">
             <label className="language welcome-language">

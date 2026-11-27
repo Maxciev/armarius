@@ -750,5 +750,24 @@
     "all_other": "Diese {{n}} Cover schärfen",
     "confirm_one": "{{n}} Cover schärfen? Das jetzige Cover bleibt beim Buch erhalten. Sie können Librarian weiter benutzen und jederzeit anhalten.",
     "confirm_other": "{{n}} Cover schärfen? Das jetzige Cover jedes Buches bleibt bei ihm erhalten. Das kann eine Weile dauern; Sie können Librarian weiter benutzen und jederzeit anhalten."
+  },
+  "overlap": {
+    "title": "Bücher, die in anderen enthalten sind",
+    "intro": "Ein Erzählband kann Geschichten enthalten, die Sie auch in anderen Büchern haben; ein Sammelband die Bände, die Sie einzeln besitzen; dasselbe Buch kann unter zwei Titeln vorhanden sein. Weder der Titel noch die ISBN verrät das: Librarian vergleicht den Text Ihrer Bücher. Dazu werden EPUB-Dateien gelesen; beim ersten Mal dauert das einige Minuten, danach nur noch wenige Sekunden.",
+    "find": "Den Text meiner Bücher vergleichen",
+    "again": "Erneut vergleichen",
+    "reading": "Bücher werden gelesen… {{done}} von {{total}}",
+    "comparing": "Vergleich läuft…",
+    "none": "Keines Ihrer Bücher ist in einem anderen enthalten.",
+    "count_one": "{{n}} Buch enthält andere",
+    "count_other": "{{n}} Bücher enthalten andere",
+    "holds": "Sein Text enthält ganz oder teilweise:",
+    "share": "{{percent}} seines Textes sind dort enthalten",
+    "sameText": "Derselbe Text, unter anderem Titel oder in einer anderen Ausgabe",
+    "open": "Seite des Buches öffnen",
+    "dismiss": "Diese beiden nicht mehr zusammen anzeigen",
+    "note": "Von hier aus wird nichts entfernt: Lesen Sie, vergleichen Sie und entscheiden Sie selbst, ob ein Buch überflüssig ist.",
+    "skipped_one": "{{n}} Buch konnte nicht verglichen werden (anderes Format als EPUB oder Datei nicht lesbar).",
+    "skipped_other": "{{n}} Bücher konnten nicht verglichen werden (anderes Format als EPUB oder Dateien nicht lesbar)."
   }
 }

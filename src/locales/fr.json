@@ -805,5 +805,26 @@
     "confirm_one": "Améliorer {{n}} couverture ? La couverture actuelle est conservée avec le livre. Vous pouvez arrêter à tout moment.",
     "confirm_many": "Améliorer {{n}} couvertures ? La couverture actuelle de chaque livre est conservée avec lui. Cela peut prendre du temps ; vous pouvez continuer à utiliser Librarian, et arrêter à tout moment.",
     "confirm_other": "Améliorer {{n}} couvertures ? La couverture actuelle de chaque livre est conservée avec lui. Cela peut prendre du temps ; vous pouvez continuer à utiliser Librarian, et arrêter à tout moment."
+  },
+  "overlap": {
+    "title": "Livres contenus dans d’autres",
+    "intro": "Un recueil peut contenir des nouvelles que vous avez aussi dans d’autres livres ; une intégrale, les tomes que vous avez un par un ; le même livre peut être là sous deux titres. Ni le titre ni l’ISBN ne le disent : Librarian compare le texte de vos livres. Il lit les fichiers EPUB ; la première fois prend quelques minutes, les suivantes quelques secondes.",
+    "find": "Comparer le texte de mes livres",
+    "again": "Comparer à nouveau",
+    "reading": "Lecture des livres… {{done}} sur {{total}}",
+    "comparing": "Comparaison…",
+    "none": "Aucun de vos livres ne se retrouve dans un autre.",
+    "count_one": "{{n}} livre en contient d’autres",
+    "count_many": "{{n}} livres en contiennent d’autres",
+    "count_other": "{{n}} livres en contiennent d’autres",
+    "holds": "Son texte contient, en partie ou en entier :",
+    "share": "{{percent}} de son texte s’y retrouve",
+    "sameText": "Le même texte, sous un autre titre ou dans une autre édition",
+    "open": "Voir sa fiche",
+    "dismiss": "Ne plus signaler ces deux livres ensemble",
+    "note": "Rien n’est retiré d’ici : lisez, comparez, et décidez vous-même si un livre fait double emploi.",
+    "skipped_one": "{{n}} livre n’a pas pu être comparé (autre format qu’EPUB, ou fichier illisible).",
+    "skipped_many": "{{n}} livres n’ont pas pu être comparés (autre format qu’EPUB, ou fichiers illisibles).",
+    "skipped_other": "{{n}} livres n’ont pas pu être comparés (autre format qu’EPUB, ou fichiers illisibles)."
   }
 }

@@ -805,5 +805,26 @@
     "confirm_one": "Deixar {{n}} capa mais nítida? A capa atual fica guardada com o livro. Você pode continuar usando o Librarian e parar quando quiser.",
     "confirm_many": "Deixar {{n}} capas mais nítidas? A capa atual de cada livro fica guardada com ele. Isso pode demorar um pouco; você pode continuar usando o Librarian e parar quando quiser.",
     "confirm_other": "Deixar {{n}} capas mais nítidas? A capa atual de cada livro fica guardada com ele. Isso pode demorar um pouco; você pode continuar usando o Librarian e parar quando quiser."
+  },
+  "overlap": {
+    "title": "Livros contidos em outros",
+    "intro": "Uma coletânea pode conter contos que você também tem em outros livros; uma edição integral, os volumes que você tem separados; o mesmo livro pode estar lá com dois títulos. Nem o título nem o ISBN dizem isso: o Librarian compara o texto dos seus livros. Ele lê os arquivos EPUB; a primeira vez leva alguns minutos, as seguintes, alguns segundos.",
+    "find": "Comparar o texto dos meus livros",
+    "again": "Comparar de novo",
+    "reading": "Lendo os livros… {{done}} de {{total}}",
+    "comparing": "Comparando…",
+    "none": "Nenhum dos seus livros está contido em outro.",
+    "count_one": "{{n}} livro contém outros",
+    "count_many": "{{n}} livros contêm outros",
+    "count_other": "{{n}} livros contêm outros",
+    "holds": "O texto dele contém, em parte ou por inteiro:",
+    "share": "{{percent}} do texto dele se encontra ali",
+    "sameText": "O mesmo texto, com outro título ou em outra edição",
+    "open": "Abrir a página do livro",
+    "dismiss": "Não mostrar mais estes dois livros juntos",
+    "note": "Nada é removido daqui: leia, compare e decida por conta própria se um livro está sobrando.",
+    "skipped_one": "Não foi possível comparar {{n}} livro (formato diferente de EPUB ou arquivo ilegível).",
+    "skipped_many": "Não foi possível comparar {{n}} livros (formato diferente de EPUB ou arquivos ilegíveis).",
+    "skipped_other": "Não foi possível comparar {{n}} livros (formato diferente de EPUB ou arquivos ilegíveis)."
   }
 }

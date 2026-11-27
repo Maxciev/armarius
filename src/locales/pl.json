@@ -860,5 +860,28 @@
     "confirm_few": "Wyostrzyć {{n}} okładki? Obecna okładka każdej książki jest zachowana razem z nią. To może chwilę potrwać; możesz dalej korzystać z programu Librarian i zatrzymać pracę w dowolnej chwili.",
     "confirm_many": "Wyostrzyć {{n}} okładek? Obecna okładka każdej książki jest zachowana razem z nią. To może chwilę potrwać; możesz dalej korzystać z programu Librarian i zatrzymać pracę w dowolnej chwili.",
     "confirm_other": "Wyostrzyć {{n}} okładki? Obecna okładka każdej książki jest zachowana razem z nią. To może chwilę potrwać; możesz dalej korzystać z programu Librarian i zatrzymać pracę w dowolnej chwili."
+  },
+  "overlap": {
+    "title": "Książki zawarte w innych",
+    "intro": "Zbiór opowiadań może zawierać teksty, które masz też w innych książkach; wydanie zbiorcze — tomy, które masz osobno; ta sama książka może tu być pod dwoma tytułami. Nie widać tego ani po tytule, ani po numerze ISBN: Librarian porównuje tekst Twoich książek. Czyta pliki EPUB; za pierwszym razem trwa to kilka minut, później kilka sekund.",
+    "find": "Porównaj tekst moich książek",
+    "again": "Porównaj ponownie",
+    "reading": "Czytanie książek… {{done}} z {{total}}",
+    "comparing": "Porównywanie…",
+    "none": "Żadna z Twoich książek nie zawiera się w innej.",
+    "count_one": "{{n}} książka zawiera inne",
+    "count_few": "{{n}} książki zawierają inne",
+    "count_many": "{{n}} książek zawiera inne",
+    "count_other": "{{n}} książki zawiera inne",
+    "holds": "Jej tekst zawiera, w części lub w całości:",
+    "share": "Znajduje się tam {{percent}} jej tekstu",
+    "sameText": "Ten sam tekst pod innym tytułem lub w innym wydaniu",
+    "open": "Otwórz jej stronę",
+    "dismiss": "Nie pokazuj więcej tych dwóch książek razem",
+    "note": "Stąd nic nie jest usuwane: czytaj, porównuj i samodzielnie zdecyduj, czy któraś książka jest zbędna.",
+    "skipped_one": "Nie udało się porównać {{n}} książki (format inny niż EPUB albo plik, którego nie da się odczytać).",
+    "skipped_few": "Nie udało się porównać {{n}} książek (format inny niż EPUB albo pliki, których nie da się odczytać).",
+    "skipped_many": "Nie udało się porównać {{n}} książek (format inny niż EPUB albo pliki, których nie da się odczytać).",
+    "skipped_other": "Nie udało się porównać {{n}} książki (format inny niż EPUB albo pliki, których nie da się odczytać)."
   }
 }

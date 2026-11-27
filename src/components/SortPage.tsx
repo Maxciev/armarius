@@ -6,6 +6,7 @@ import { open } from "@tauri-apps/plugin-dialog";
 import type { Book, LibraryView } from "../types";
 import { errorMessage, thumbUrl } from "../library";
 import { Duplicates } from "./Duplicates";
+import { Overlaps } from "./Overlaps";
 import { fmtDateTime } from "../releases";
 import { changeSummary, choiceOf, chosenCover, renderMessage, type BatchOutcome, type BatchSummary, type BookChoice, type ReviewBatch } from "../sorting";
 import { useEnhanceLine } from "../enhancing";
@@ -24,11 +25,13 @@ interface Props {
   onPresetUsed: () => void;
   /** Opens a book in Librarian's reader. */
   onRead: (book: Book) => void;
+  /** Opens a book's page. */
+  onOpenBook: (book: Book) => void;
 }
 
 type Filter = "pending" | "validated" | "all";
 
-export function SortPage({ lib, onLibraryChanged, onOpenSettings, preset, onPresetUsed, onRead }: Props) {
+export function SortPage({ lib, onLibraryChanged, onOpenSettings, preset, onPresetUsed, onRead, onOpenBook }: Props) {
   const { t, i18n } = useTranslation();
   const [batches, setBatches] = useState<BatchSummary[] | null>(null);
   const [batch, setBatch] = useState<ReviewBatch | null>(null);
@@ -194,6 +197,7 @@ export function SortPage({ lib, onLibraryChanged, onOpenSettings, preset, onPres
       ) : null}
       {lib?.kind === "folder" ? <SmallCovers /> : null}
       {lib?.kind === "folder" ? <Duplicates lib={lib} onLibraryChanged={onLibraryChanged} onRead={onRead} /> : null}
+      {lib?.kind === "folder" ? <Overlaps lib={lib} onRead={onRead} onOpenBook={onOpenBook} /> : null}
     </>
   );
 }

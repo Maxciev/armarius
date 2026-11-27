@@ -750,5 +750,24 @@
     "all_other": "Deze {{n}} omslagen scherper maken",
     "confirm_one": "{{n}} omslag scherper maken? De huidige omslag wordt bij het boek bewaard. Je kunt Librarian gewoon blijven gebruiken en op elk moment stoppen.",
     "confirm_other": "{{n}} omslagen scherper maken? De huidige omslag van elk boek wordt erbij bewaard. Dit kan even duren; je kunt Librarian gewoon blijven gebruiken en op elk moment stoppen."
+  },
+  "overlap": {
+    "title": "Boeken die in andere boeken zitten",
+    "intro": "Een verhalenbundel kan verhalen bevatten die je ook in andere boeken hebt; een omnibus de delen die je los hebt; hetzelfde boek kan er onder twee titels staan. De titel en het ISBN verraden dat niet: Librarian vergelijkt de tekst van je boeken. Daarvoor worden EPUB-bestanden gelezen; de eerste keer duurt dat een paar minuten, daarna een paar seconden.",
+    "find": "De tekst van mijn boeken vergelijken",
+    "again": "Opnieuw vergelijken",
+    "reading": "Boeken worden gelezen… {{done}} van {{total}}",
+    "comparing": "Bezig met vergelijken…",
+    "none": "Geen van je boeken zit in een ander boek.",
+    "count_one": "{{n}} boek bevat andere boeken",
+    "count_other": "{{n}} boeken bevatten andere boeken",
+    "holds": "De tekst ervan bevat, geheel of gedeeltelijk:",
+    "share": "{{percent}} van de tekst is daarin terug te vinden",
+    "sameText": "Dezelfde tekst, onder een andere titel of in een andere uitgave",
+    "open": "Pagina van het boek openen",
+    "dismiss": "Deze twee niet meer samen tonen",
+    "note": "Hier wordt niets verwijderd: lees, vergelijk en beslis zelf of een boek overbodig is.",
+    "skipped_one": "{{n}} boek kon niet worden vergeleken (een ander formaat dan EPUB, of een bestand dat niet kan worden gelezen).",
+    "skipped_other": "{{n}} boeken konden niet worden vergeleken (een ander formaat dan EPUB, of bestanden die niet kunnen worden gelezen)."
   }
 }

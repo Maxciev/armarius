@@ -503,6 +503,49 @@ async fn book_remove(app: AppHandle, id: i64) -> AppResult<()> {
     tauri::async_runtime::spawn_blocking(move || folder::edit::remove(&library_folder(&data)?, &data, id)).await.map_err(join_error)?
 }
 
+// ---------------------------------------------------------------- Books found in others
+
+#[derive(Default)]
+struct OverlapState {
+    running: Arc<AtomicBool>,
+    cancel: Arc<AtomicBool>,
+}
+
+/// The books whose text is found in another book (a collection and its stories, the same book
+/// under two titles). Books not read yet are read first: how far that is arrives as "overlaps"
+/// events (books read, books to read).
+#[tauri::command]
+async fn overlaps_find(app: AppHandle, state: State<'_, OverlapState>) -> AppResult<folder::overlap::Found> {
+    if state.running.swap(true, Ordering::SeqCst) {
+        return Err(AppError::new("alreadyRunning", ""));
+    }
+    state.cancel.store(false, Ordering::SeqCst);
+    let (running, cancel) = (state.running.clone(), state.cancel.clone());
+    let emitter = app.clone();
+    let result = match data_dir(&app) {
+        Ok(data) => tauri::async_runtime::spawn_blocking(move || {
+            let last = std::sync::atomic::AtomicUsize::new(0);
+            folder::overlap::find(&library_folder(&data)?, &data, &cancel, &|done, total| {
+                // (told now and then: thousands of books are read)
+                if done == total || done == 0 || done >= last.load(Ordering::Relaxed) + total.div_ceil(200).max(1) {
+                    last.store(done, Ordering::Relaxed);
+                    let _ = emitter.emit("overlaps", (done, total));
+                }
+            })
+        })
+        .await
+        .map_err(join_error),
+        Err(e) => Ok(Err(e)),
+    };
+    running.store(false, Ordering::SeqCst);
+    result?
+}
+
+#[tauri::command]
+fn cancel_overlaps(state: State<'_, OverlapState>) {
+    state.cancel.store(true, Ordering::SeqCst);
+}
+
 // ---------------------------------------------------------------- Reading
 
 /// What Librarian remembers about reading: the tabs, the place reached in each book, the page.
@@ -1011,6 +1054,7 @@ pub fn run() {
         .manage(AdoptState::default())
         .manage(CoverSearchState::default())
         .manage(EnhanceLine::default())
+        .manage(OverlapState::default())
         .manage(OpenedState { files: std::sync::Mutex::new(book_arguments(std::env::args().skip(1))) })
         .invoke_handler(tauri::generate_handler![
             get_library,
@@ -1032,6 +1076,8 @@ pub fn run() {
             duplicates_find,
             duplicates_apart,
             duplicates_keep,
+            overlaps_find,
+            cancel_overlaps,
             reading_memory,
             reading_save_tabs,
             reading_save_place,

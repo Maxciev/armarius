@@ -130,12 +130,12 @@ fn ignored_path(library: &Path) -> PathBuf {
     library.join(IGNORED_FILE)
 }
 
-fn read_ignored(library: &Path) -> BTreeSet<String> {
+pub(crate) fn read_ignored(library: &Path) -> BTreeSet<String> {
     fs::read(ignored_path(library)).ok().and_then(|bytes| serde_json::from_slice(&bytes).ok()).unwrap_or_default()
 }
 
 /// Two books' identities as one key, the same in either order.
-fn pair_key(a: &str, b: &str) -> String {
+pub(crate) fn pair_key(a: &str, b: &str) -> String {
     if a <= b { format!("{a}|{b}") } else { format!("{b}|{a}") }
 }
 

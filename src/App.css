@@ -2675,3 +2675,54 @@ button.compare-tile {
   gap: 6px;
   align-content: start;
 }
+
+/* ---------- Books found in others ---------- */
+.overlap-group {
+  display: grid;
+  gap: 10px;
+}
+.overlap-whole {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+.overlap-cover {
+  flex: none;
+  width: 64px;
+  height: 96px;
+  object-fit: cover;
+  border-radius: 4px;
+}
+.overlap-cover-small {
+  width: 40px;
+  height: 60px;
+}
+.overlap-text {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.overlap-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+.overlap-links .link:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+.overlap-parts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.overlap-parts li {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}

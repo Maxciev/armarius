@@ -28,6 +28,7 @@ pub mod enhance_queue;
 pub mod gather;
 pub mod index;
 pub mod names;
+pub mod overlap;
 
 use crate::error::{AppError, AppResult};
 use serde::{Deserialize, Serialize};

@@ -805,5 +805,26 @@
     "confirm_one": "¿Hacer más nítida {{n}} portada? La portada actual se conserva con el libro. Puede seguir usando Librarian y detener el proceso en cualquier momento.",
     "confirm_many": "¿Hacer más nítidas {{n}} portadas? La portada actual de cada libro se conserva con él. Esto puede tardar un rato; puede seguir usando Librarian y detener el proceso en cualquier momento.",
     "confirm_other": "¿Hacer más nítidas {{n}} portadas? La portada actual de cada libro se conserva con él. Esto puede tardar un rato; puede seguir usando Librarian y detener el proceso en cualquier momento."
+  },
+  "overlap": {
+    "title": "Libros contenidos en otros",
+    "intro": "Una recopilación puede contener relatos que también tiene en otros libros; una edición integral, los tomos que tiene por separado; el mismo libro puede estar bajo dos títulos. Ni el título ni el ISBN lo dicen: Librarian compara el texto de sus libros. Lee los archivos EPUB; la primera vez tarda unos minutos, las siguientes unos segundos.",
+    "find": "Comparar el texto de mis libros",
+    "again": "Volver a comparar",
+    "reading": "Leyendo los libros… {{done}} de {{total}}",
+    "comparing": "Comparando…",
+    "none": "Ninguno de sus libros se encuentra dentro de otro.",
+    "count_one": "{{n}} libro contiene otros",
+    "count_many": "{{n}} libros contienen otros",
+    "count_other": "{{n}} libros contienen otros",
+    "holds": "Su texto contiene, en parte o por completo:",
+    "share": "El {{percent}} de su texto se encuentra ahí",
+    "sameText": "El mismo texto, con otro título o en otra edición",
+    "open": "Ver su ficha",
+    "dismiss": "No volver a mostrar estos dos libros juntos",
+    "note": "Aquí no se elimina nada: lea, compare y decida por su cuenta si un libro está de más.",
+    "skipped_one": "{{n}} libro no se pudo comparar (formato distinto de EPUB o archivo ilegible).",
+    "skipped_many": "{{n}} libros no se pudieron comparar (formato distinto de EPUB o archivos ilegibles).",
+    "skipped_other": "{{n}} libros no se pudieron comparar (formato distinto de EPUB o archivos ilegibles)."
   }
 }

@@ -414,6 +414,25 @@ export function installDevMock() {
           if (Number(args?.percent) >= 99) readBooks.add(book.id);
           return { ...book, read: Number(args?.percent) >= 99 ? "read" : "reading" };
         }
+        case "overlaps_find": {
+          const view = await libraryView();
+          const books = (view?.books as { id: number }[] | undefined) ?? [];
+          for (const done of [0, 400, 900, 1300, 1704]) {
+            emit("overlaps", [done, 1704]);
+            await new Promise((over) => setTimeout(over, 350));
+          }
+          if (books.length < 12) return { wholes: [], compared: books.length, skipped: 0 };
+          return {
+            wholes: [
+              { book: books[4], parts: [{ book: books[5], share: 0.91, ofWhole: 0.34, sameText: false }, { book: books[6], share: 0.78, ofWhole: 0.27, sameText: false }, { book: books[7], share: 0.42, ofWhole: 0.11, sameText: false }] },
+              { book: books[9], parts: [{ book: books[10], share: 0.97, ofWhole: 0.95, sameText: true }] },
+            ],
+            compared: books.length - 11,
+            skipped: 11,
+          };
+        }
+        case "cancel_overlaps":
+          return null;
         case "duplicates_keep":
           for (const id of [Number(args?.keep), ...(args?.others as number[])]) duplicatesGone.add(id);
           return { formats: ["AZW3"], removed: 1 };

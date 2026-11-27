@@ -213,6 +213,25 @@ export interface EnhanceStatus {
 /** How far a run is: the engine being downloaded (bytes), then at work (0 to 100). */
 export type EnhanceProgress = { phase: "download"; done: number; total: number } | { phase: "enhance"; percent: number };
 
+/** A book found, in part or whole, in another (see `overlap.rs`). */
+export interface OverlapPart {
+  book: Book;
+  /** The part of this book's text found in the other, 0 to 1. */
+  share: number;
+  /** The part of the other book that this one makes up, 0 to 1. */
+  ofWhole: number;
+  /** The two are the same text (another title, another edition). */
+  sameText: boolean;
+}
+
+export interface OverlapsFound {
+  /** Books that hold others. */
+  wholes: { book: Book; parts: OverlapPart[] }[];
+  compared: number;
+  /** Books that could not be compared (no EPUB, or unreadable). */
+  skipped: number;
+}
+
 /** One of the books taken for the same one ("Duplicates"). */
 export interface DuplicateTwin {
   book: Book;

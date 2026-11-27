@@ -1,0 +1,391 @@
+//! Books whose text is found in another book: a collection and the stories published elsewhere,
+//! an omnibus and its volumes, the same book under two titles. Neither the title nor the ISBN
+//! says so ("The Complete Robot" and "I, Robot"): only the text does.
+//!
+//! Each book's text is cut into sentences; a sentence is brought down to its letters and digits
+//! (so that quotation marks, hyphens and spacing do not count) and turned into a number. One
+//! sentence in four is kept, the same ones in every book, which is enough to say what part of a
+//! book is found in another. The numbers are kept in Librarian's data folder (`texts.db`), so a
+//! book is read once: the first comparison of a library takes minutes, the next ones seconds.
+//!
+//! Only EPUB files are read for now. The library is only read; nothing is ever removed from here.
+
+use super::card::Card;
+use super::{duplicates, index};
+use crate::bookfile;
+use crate::calibre::Book;
+use crate::error::{AppError, AppResult};
+use rayon::prelude::*;
+use rusqlite::{params, Connection};
+use serde::Serialize;
+use std::collections::{BTreeMap, HashMap, HashSet};
+use std::path::Path;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::Mutex;
+use unicode_normalization::UnicodeNormalization;
+
+/// Changes when the way a text is cut and numbered changes: what was kept is then made again.
+const VERSION: i64 = 1;
+/// A sentence with fewer letters says nothing ("He nodded." is in every book).
+const MIN_LETTERS: usize = 40;
+/// One sentence in this many is kept.
+const KEEP_ONE_IN: u64 = 4;
+/// A sentence found in more books than this is not a story: a copyright page, a publisher's
+/// notice, the licence of a free edition.
+const TOO_COMMON: usize = 8;
+/// Sentences kept that two books must share before anything is said: a chapter offered at the
+/// end of another book, a quotation, are not worth a line.
+const MIN_SHARED: usize = 30;
+/// The part of a book that must be found in another for the pair to be shown.
+const WORTH_SAYING: f64 = 0.3;
+/// Above this in both directions, the two books are the same text.
+const SAME_TEXT: f64 = 0.8;
+
+/// A sentence as a number: FNV-1a over its letters and digits, lower-cased, accents apart.
+fn sentence_number(letters: &str) -> u64 {
+    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+    for byte in letters.bytes() {
+        hash ^= u64::from(byte);
+        hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
+    }
+    hash ^ (hash >> 29)
+}
+
+/// The sentences of a text that are kept, as numbers, in order and once each.
+pub fn print(text: &str) -> Vec<u64> {
+    let mut kept: Vec<u64> = Vec::new();
+    let mut letters = String::new();
+    let mut count = 0usize;
+    let mut close = |letters: &mut String, count: &mut usize| {
+        if *count >= MIN_LETTERS {
+            let number = sentence_number(letters);
+            if number.is_multiple_of(KEEP_ONE_IN) {
+                kept.push(number);
+            }
+        }
+        letters.clear();
+        *count = 0;
+    };
+    for ch in text.chars() {
+        if matches!(ch, '.' | '!' | '?' | '…' | '\n' | '。' | '！' | '？') {
+            close(&mut letters, &mut count);
+        } else if ch.is_alphanumeric() {
+            for part in ch.nfkd().filter(|c| c.is_alphanumeric()) {
+                letters.extend(part.to_lowercase());
+                count += 1;
+            }
+        }
+    }
+    close(&mut letters, &mut count);
+    kept.sort_unstable();
+    kept.dedup();
+    kept
+}
+
+// ---------------------------------------------------------------- What was read already
+
+fn open(data: &Path) -> AppResult<Connection> {
+    std::fs::create_dir_all(data)?;
+    let conn = Connection::open(data.join("texts.db"))?;
+    conn.busy_timeout(std::time::Duration::from_secs(20))?;
+    conn.execute_batch(
+        "CREATE TABLE IF NOT EXISTS prints (
+             uuid TEXT PRIMARY KEY,
+             card_mtime INTEGER NOT NULL,
+             file TEXT NOT NULL,
+             version INTEGER NOT NULL,
+             numbers BLOB NOT NULL
+         );",
+    )?;
+    Ok(conn)
+}
+
+/// What is kept about one book: the card it was read under, the file read, its sentences.
+struct Kept {
+    card_mtime: i64,
+    file: String,
+    numbers: Vec<u64>,
+}
+
+fn to_blob(numbers: &[u64]) -> Vec<u8> {
+    numbers.iter().flat_map(|n| n.to_le_bytes()).collect()
+}
+
+fn from_blob(blob: &[u8]) -> Vec<u64> {
+    blob.as_chunks::<8>().0.iter().map(|chunk| u64::from_le_bytes(*chunk)).collect()
+}
+
+fn load_kept(conn: &Connection) -> AppResult<HashMap<String, Kept>> {
+    let mut stmt = conn.prepare("SELECT uuid, card_mtime, file, numbers FROM prints WHERE version = ?1")?;
+    let rows = stmt.query_map([VERSION], |r| Ok((r.get::<_, String>(0)?, Kept { card_mtime: r.get(1)?, file: r.get(2)?, numbers: from_blob(&r.get::<_, Vec<u8>>(3)?) })))?;
+    let mut out = HashMap::new();
+    for row in rows {
+        let (uuid, kept) = row?;
+        out.insert(uuid, kept);
+    }
+    Ok(out)
+}
+
+/// The EPUB file of a book, and what names its content: its SHA-256 when the card has it, its
+/// name and size otherwise.
+fn readable(card: &Card) -> Option<(&str, String)> {
+    let file = card.files.iter().find(|f| f.format.eq_ignore_ascii_case("EPUB")).or_else(|| card.files.iter().find(|f| f.format.eq_ignore_ascii_case("KEPUB")))?;
+    Some((file.name.as_str(), file.sha256.clone().unwrap_or_else(|| format!("{}:{}", file.name, file.size))))
+}
+
+// ---------------------------------------------------------------- Comparing
+
+/// A book found, in part or whole, in another.
+#[derive(Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct Part {
+    pub book: Book,
+    /// The part of this book's text found in the other, 0 to 1.
+    pub share: f64,
+    /// The part of the other book that this one makes up, 0 to 1.
+    pub of_whole: f64,
+    /// The two are the same text (another title, another edition).
+    pub same_text: bool,
+}
+
+/// A book that holds others.
+#[derive(Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct Whole {
+    pub book: Book,
+    pub parts: Vec<Part>,
+}
+
+#[derive(Serialize, Clone, Debug, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct Found {
+    pub wholes: Vec<Whole>,
+    /// Books whose text was compared, and books that could not be (no EPUB, or unreadable).
+    pub compared: usize,
+    pub skipped: usize,
+}
+
+/// Pairs of books that share enough sentences: (a, b) → sentences in common, a < b by position.
+fn shared(prints: &[&[u64]]) -> HashMap<(u32, u32), u32> {
+    let mut holders: HashMap<u64, Vec<u32>> = HashMap::new();
+    for (book, numbers) in prints.iter().enumerate() {
+        for number in *numbers {
+            holders.entry(*number).or_default().push(book as u32);
+        }
+    }
+    let mut pairs: HashMap<(u32, u32), u32> = HashMap::new();
+    for books in holders.values().filter(|books| books.len() > 1 && books.len() <= TOO_COMMON) {
+        for (n, a) in books.iter().enumerate() {
+            for b in &books[n + 1..] {
+                *pairs.entry((*a, *b)).or_default() += 1;
+            }
+        }
+    }
+    pairs
+}
+
+/// Reads the books not read yet (or changed since), then says which books are found in others.
+/// `progress` is told how many books were read out of those to read; `cancel` stops the reading,
+/// what was read being kept for the next time.
+pub fn find(library: &Path, data: &Path, cancel: &AtomicBool, progress: &(dyn Fn(usize, usize) + Sync)) -> AppResult<Found> {
+    let books = index::load(data)?;
+    let times = index::card_times(data)?;
+    let conn = open(data)?;
+    let mut kept = load_kept(&conn)?;
+
+    // the books whose card changed since they were read, or that were never read
+    let todo: Vec<&Book> = books.iter().filter(|b| b.uuid.as_ref().is_some_and(|uuid| kept.get(uuid).is_none_or(|k| Some(&k.card_mtime) != times.get(&b.id)))).collect();
+    let total = todo.len();
+    let done = AtomicUsize::new(0);
+    let fresh: Mutex<Vec<(String, Kept)>> = Mutex::new(Vec::new());
+    progress(0, total);
+    todo.par_iter().for_each(|book| {
+        if cancel.load(Ordering::Relaxed) {
+            return;
+        }
+        let (Some(uuid), Some(card_mtime)) = (book.uuid.clone(), times.get(&book.id).copied()) else { return };
+        let dir = library.join(&book.path);
+        // (a card that cannot be read now is tried again next time)
+        if let Ok(card) = Card::read(&dir) {
+            let made = match readable(&card) {
+                // the same file as last time under a card that changed: nothing to read again
+                Some((_, file)) if kept.get(&uuid).is_some_and(|k| k.file == file) => Kept { card_mtime, file, numbers: kept[&uuid].numbers.clone() },
+                Some((name, file)) => Kept { card_mtime, file, numbers: bookfile::text(&dir.join(name)).map(|text| print(&text)).unwrap_or_default() },
+                None => Kept { card_mtime, file: String::new(), numbers: Vec::new() },
+            };
+            fresh.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).push((uuid, made));
+        }
+        progress(done.fetch_add(1, Ordering::Relaxed) + 1, total);
+    });
+    let fresh = fresh.into_inner().unwrap_or_else(|poisoned| poisoned.into_inner());
+    if !fresh.is_empty() {
+        let tx = conn.unchecked_transaction()?;
+        for (uuid, made) in &fresh {
+            tx.execute(
+                "INSERT INTO prints (uuid, card_mtime, file, version, numbers) VALUES (?1, ?2, ?3, ?4, ?5)
+                 ON CONFLICT(uuid) DO UPDATE SET card_mtime = ?2, file = ?3, version = ?4, numbers = ?5",
+                params![uuid, made.card_mtime, made.file, VERSION, to_blob(&made.numbers)],
+            )?;
+        }
+        tx.commit()?;
+        kept.extend(fresh);
+    }
+    if cancel.load(Ordering::Relaxed) {
+        return Err(AppError::new("cancelled", ""));
+    }
+
+    // books that can be compared, each with its sentences
+    let known: Vec<(&Book, &[u64])> = books.iter().filter_map(|b| Some((b, kept.get(b.uuid.as_ref()?)?.numbers.as_slice()))).filter(|(_, numbers)| numbers.len() >= MIN_SHARED).collect();
+    let prints: Vec<&[u64]> = known.iter().map(|(_, numbers)| *numbers).collect();
+    let pairs = shared(&prints);
+
+    // what is already said elsewhere, or was set aside by the user, is not said again
+    let ignored = duplicates::read_ignored(library);
+    let mut said: HashSet<(i64, i64)> = HashSet::new();
+    for group in duplicates::find(library, data).unwrap_or_default() {
+        for a in &group.books {
+            for b in &group.books {
+                said.insert((a.book.id, b.book.id));
+            }
+        }
+    }
+
+    let mut wholes: BTreeMap<i64, Whole> = BTreeMap::new();
+    for ((a, b), count) in pairs {
+        let (book_a, numbers_a) = known[a as usize];
+        let (book_b, numbers_b) = known[b as usize];
+        let (share_a, share_b) = (f64::from(count) / numbers_a.len() as f64, f64::from(count) / numbers_b.len() as f64);
+        if (count as usize) < MIN_SHARED || share_a.max(share_b) < WORTH_SAYING || said.contains(&(book_a.id, book_b.id)) {
+            continue;
+        }
+        if matches!((&book_a.uuid, &book_b.uuid), (Some(x), Some(y)) if ignored.contains(&duplicates::pair_key(x, y))) {
+            continue;
+        }
+        // the book that holds the other is the one a smaller part of which is shared
+        let (whole, part, share, of_whole) = if share_a >= share_b { (book_b, book_a, share_a, share_b) } else { (book_a, book_b, share_b, share_a) };
+        wholes.entry(whole.id).or_insert_with(|| Whole { book: whole.clone(), parts: Vec::new() }).parts.push(Part {
+            book: part.clone(),
+            share: share.min(1.0),
+            of_whole: of_whole.min(1.0),
+            same_text: of_whole >= SAME_TEXT,
+        });
+    }
+    let mut wholes: Vec<Whole> = wholes.into_values().collect();
+    for whole in &mut wholes {
+        whole.parts.sort_by(|x, y| y.share.total_cmp(&x.share).then_with(|| x.book.sort.cmp(&y.book.sort)));
+    }
+    wholes.sort_by(|x, y| x.book.author_sort.cmp(&y.book.author_sort).then_with(|| x.book.sort.cmp(&y.book.sort)));
+    let compared = known.len();
+    Ok(Found { wholes, compared, skipped: books.len() - compared })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::folder::{self, add};
+    use std::fs;
+    use std::io::Write;
+    use std::path::PathBuf;
+
+    /// A story of its own: sentences no other story has.
+    fn story(name: &str, sentences: usize) -> String {
+        (0..sentences).map(|n| format!("<p>In the {name} tale, traveller number {n} crossed the old stone bridge and counted {} lanterns along the river before midnight.</p>", n * 7 + 3)).collect()
+    }
+
+    fn write_book(path: &Path, title: &str, author: &str, chapters: &[String]) {
+        let mut zip = zip::ZipWriter::new(fs::File::create(path).unwrap());
+        let options = zip::write::SimpleFileOptions::default();
+        zip.start_file("mimetype", options).unwrap();
+        zip.write_all(b"application/epub+zip").unwrap();
+        zip.start_file("META-INF/container.xml", options).unwrap();
+        zip.write_all(br#"<?xml version="1.0"?><container xmlns="urn:oasis:names:tc:opendocument:xmlns:container" version="1.0"><rootfiles><rootfile full-path="content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>"#).unwrap();
+        let items: String = (0..chapters.len()).map(|n| format!(r#"<item id="c{n}" href="c{n}.xhtml" media-type="application/xhtml+xml"/>"#)).collect();
+        let spine: String = (0..chapters.len()).map(|n| format!(r#"<itemref idref="c{n}"/>"#)).collect();
+        zip.start_file("content.opf", options).unwrap();
+        zip.write_all(
+            format!(
+                r#"<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf" version="2.0"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>{title}</dc:title><dc:creator>{author}</dc:creator><dc:language>en</dc:language></metadata><manifest>{items}</manifest><spine>{spine}</spine></package>"#
+            )
+            .as_bytes(),
+        )
+        .unwrap();
+        for (n, chapter) in chapters.iter().enumerate() {
+            zip.start_file(format!("c{n}.xhtml"), options).unwrap();
+            zip.write_all(format!("<html><head><title>x</title><style>p {{ color: red }}</style></head><body><p>Copyright notice of the publishing house, all rights reserved in every country of the world.</p>{chapter}</body></html>").as_bytes()).unwrap();
+        }
+        zip.finish().unwrap();
+    }
+
+    #[test]
+    fn numbers_a_sentence_whatever_its_dress() {
+        let plain = print("The quick brown fox jumps over the lazy dog, again and again, until the evening comes.\n");
+        let dressed = print("“The quick brown fox jumps over the lazy dog — again and again — until the evening comes!”");
+        let accents = print("THE QUICK BROWN FOX JUMPS OVER THE LAZY DOG AGAIN AND AGAIN UNTIL THE EVENING COMES");
+        assert_eq!(plain, dressed);
+        assert_eq!(plain, accents);
+        // short sentences are not kept, and a text is known by a part of its sentences only
+        assert!(print("He nodded. She left. It rained.").is_empty());
+        let many: String = (0..400).map(|n| format!("Sentence number {n} of this long book speaks of a lighthouse keeper and his many lamps. ")).collect();
+        let kept = print(&many).len();
+        assert!((60..=140).contains(&kept), "{kept}");
+        assert_eq!(print("Élève très appliqué, il relisait chaque soir les leçons de la journée entière."), print("Eleve tres applique, il relisait chaque soir les lecons de la journee entiere."));
+    }
+
+    #[test]
+    fn finds_the_stories_a_collection_holds() {
+        let tmp = std::env::temp_dir().join(format!("librarian-overlap-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let (library, data, inbox) = (tmp.join("library"), tmp.join("data"), tmp.join("inbox"));
+        fs::create_dir_all(&inbox).unwrap();
+        folder::open(&data, &library, 0).unwrap();
+        let (robots, rest, caves, other) = (story("robot", 500), story("rest", 400), story("caves", 600), story("garden", 500));
+        // a collection of two books of stories; a novel that shares nothing; the first book
+        // again under another title; a book that only quotes a few lines of another
+        write_book(&inbox.join("a.epub"), "I, Robot", "Isaac Asimov", std::slice::from_ref(&robots));
+        write_book(&inbox.join("b.epub"), "The Rest of the Robots", "Isaac Asimov", std::slice::from_ref(&rest));
+        write_book(&inbox.join("c.epub"), "The Complete Robot", "Isaac Asimov", &[robots.clone(), rest.clone(), story("more", 300)]);
+        write_book(&inbox.join("d.epub"), "The Caves of Steel", "Isaac Asimov", std::slice::from_ref(&caves));
+        write_book(&inbox.join("e.epub"), "Robots, Tome 1", "Isaac Asimov", std::slice::from_ref(&robots));
+        write_book(&inbox.join("f.epub"), "A Garden", "Someone Else", &[other, story("caves", 20)]);
+        add::add(&library, &data, std::slice::from_ref(&inbox), 0, |_, _| {}).unwrap();
+
+        let reads = AtomicUsize::new(0);
+        let cancel = AtomicBool::new(false);
+        let found = find(&library, &data, &cancel, &|_, total| {
+            reads.fetch_max(total, Ordering::SeqCst);
+        })
+        .unwrap();
+        assert_eq!(reads.load(Ordering::SeqCst), 6);
+        assert_eq!((found.compared, found.skipped), (6, 0));
+        let named: Vec<(String, Vec<(String, bool)>)> = found.wholes.iter().map(|w| (w.book.title.clone(), w.parts.iter().map(|p| (p.book.title.clone(), p.same_text)).collect())).collect();
+        let complete = named.iter().find(|(title, _)| title == "The Complete Robot").expect("the collection");
+        let mut held: Vec<&str> = complete.1.iter().map(|(title, _)| title.as_str()).collect();
+        held.sort();
+        assert_eq!(held, ["I, Robot", "Robots, Tome 1", "The Rest of the Robots"]);
+        assert!(complete.1.iter().all(|(_, same)| !same));
+        // the same text under two titles is said so, once
+        let twins: Vec<&(String, Vec<(String, bool)>)> = named.iter().filter(|(title, _)| title == "I, Robot" || title == "Robots, Tome 1").collect();
+        assert_eq!(twins.len(), 1, "{named:?}");
+        assert!(twins[0].1.iter().any(|(_, same)| *same));
+        // the novel, and the book that quotes it, are in no one's list
+        assert!(!named.iter().any(|(title, parts)| title == "The Caves of Steel" || title == "A Garden" || parts.iter().any(|(t, _)| t == "The Caves of Steel" || t == "A Garden")), "{named:?}");
+        let part = found.wholes.iter().find(|w| w.book.title == "The Complete Robot").unwrap().parts.iter().find(|p| p.book.title == "I, Robot").unwrap();
+        assert!(part.share > 0.95 && part.of_whole > 0.3 && part.of_whole < 0.55, "{} {}", part.share, part.of_whole);
+
+        // the second time, no book is read again
+        let again = find(&library, &data, &cancel, &|_, total| assert_eq!(total, 0)).unwrap();
+        assert_eq!(again.wholes.len(), found.wholes.len());
+
+        // two books the user set apart are no longer shown together
+        let ids: Vec<i64> = found.wholes.iter().filter(|w| w.book.title == "The Complete Robot").flat_map(|w| [w.book.id, w.parts.iter().find(|p| p.book.title == "The Rest of the Robots").unwrap().book.id]).collect();
+        duplicates::set_apart(&library, &data, &ids).unwrap();
+        let after = find(&library, &data, &cancel, &|_, _| {}).unwrap();
+        assert_eq!(after.wholes.iter().find(|w| w.book.title == "The Complete Robot").unwrap().parts.len(), 2);
+
+        // stopped: nothing is said, and nothing is lost
+        cancel.store(true, Ordering::SeqCst);
+        assert_eq!(find(&library, &data, &cancel, &|_, _| {}).unwrap_err().code, "cancelled");
+        let _ = fs::remove_dir_all(&tmp);
+        let _: PathBuf = tmp;
+    }
+}
