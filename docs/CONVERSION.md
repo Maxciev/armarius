@@ -27,11 +27,11 @@ Work happens on the `book-conversion` branch, merged once the other branches hav
 | EPUB ↔ KEPUB | `kepub.rs` | each sentence in a Kobo span, the body in the Kobo's columns, the cover marked; back to EPUB gives every page again byte for byte |
 | AZW3 (KF8) out | `kf8.rs` | see below |
 | Palm database, PalmDoc | `palm.rs` | the container of MOBI/AZW files and the compression of their text |
-| MOBI, AZW, AZW3, PRC in | `mobi/` | (being written) |
-| FB2, TXT, HTML, DOCX, ODT, RTF in | `input/` | (being written) |
-| PDF in | `pdf/` | (being written) |
+| MOBI, AZW, AZW3, PRC in | `mobi/` | Palm database, PalmDoc and HUFF/CDIC text, old Mobipocket (MOBI 6) and KF8 (the KF8 part of a joint file first), its indexes, pictures, fonts, cover and table of contents; a protected file is told apart and refused |
+| FB2, FBZ, TXT, HTML, HTMLZ, DOCX, ODT, RTF in | `input/` | each into XHTML pages: FB2 sections and notes, paragraphs and headings found in plain text (and its encoding guessed), Word and OpenDocument styles made into italic, bold and headings, RTF groups and code pages; pictures kept |
+| PDF in | `pdf/` | the text of each page put back into a flowing book (see below), with pdfboss (MIT or Apache 2.0, pure Rust) reading the PDF itself |
 
-Formats made: EPUB, KEPUB, AZW3 — what readers open. Old Mobipocket (MOBI 6) is not made: every Kindle since 2012 opens AZW3. DOCX, RTF, TXT and PDF are formats for other programs, with no use on a reader. Formats read: EPUB, KEPUB, AZW3, AZW, MOBI, PRC, FB2, DOCX, ODT, HTMLZ, HTML, RTF, TXT, PDF. Not read: LIT (Microsoft Reader, dead since 2012), DjVu and comics (pictures of pages, nothing to reflow).
+Formats made: EPUB, KEPUB, AZW3 — what readers open. Old Mobipocket (MOBI 6) is not made: every Kindle since 2012 opens AZW3. DOCX, RTF, TXT and PDF are formats for other programs, with no use on a reader. Formats read: EPUB, KEPUB, AZW3, AZW, MOBI, PRC, FB2, FBZ, DOCX, ODT, HTMLZ, HTML, RTF, TXT, PDF. Not read: LIT (Microsoft Reader, dead since 2012), DjVu and comics (pictures of pages, nothing to reflow).
 
 Each run converts into Librarian's data folder (`convert-work/`), not into the library, so a synchronised drive never sees half a file. The output is checked (an EPUB/KEPUB is a ZIP with `META-INF/container.xml`; an AZW3 a Palm database of type `BOOKMOBI`), copied into the book's folder and read back (SHA-256), then added to the card with what it was made from (format, SHA-256 of the source, `Librarian <version>`, date). The earlier card goes to `history/` as for every change.
 
@@ -68,9 +68,12 @@ The plan is one of: send as it is (format); convert (from, to, why: the reader o
 ## PDF to EPUB, the grail
 
 What comes out depends on what the PDF holds:
-- **A novel set in pages (text PDF).** The text of each page, with its position and font, is put back into lines and paragraphs; running headers, footers and page numbers are taken out; hyphens at the ends of lines joined; paragraphs cut by a page break joined; italics kept.
-- **A scan.** No text at all: it would need character recognition first. Librarian says so.
-- **A comic, a picture book.** Reflowing destroys it: kept as a PDF (or CBZ).
+- **A novel set in pages (text PDF).** `pdf/layout.rs` takes the runs of text of each page, with their place, size and font, and makes them into lines in reading order (a page in two columns is read one column after the other). Running heads and feet go: lines repeated on nearby pages, page numbers bare or as "Page n", roman numbers in the front matter, the book's title or author. Notes at the foot of a page are held back until the paragraph running over the page ends. Paragraphs come from indents, gaps, lines ending short when the next word would have fitted, a page ending early on a full stop; otherwise a paragraph goes on onto the next page. A word cut by a hyphen at the end of a line is joined again or kept as a compound by the words the book itself uses. Headings come from a bigger size, or a short line that is bold, centred or starts with "Chapter", "Prologue" and the like. Italic, bold, superscripts, drop caps, ligatures are kept. The book is cut into one page per chapter at the PDF's bookmarks, or at its headings when it has none, and the table of contents is made from either. The cover is the first page's picture when it covers the page. A PDF needing a password is refused as protected.
+- **A scan or a comic.** No text to make a book from: Librarian says so (`convertPdfNoText`) without converting anything. A scan with a text layer (recognised characters) is converted.
+
+Tried on 10 PDFs, 3 of them real ones from the maintainer's library and 6 made from EPUBs, so that the text found could be compared with the original's (calibre on the developer's computer as a measuring stick): 99.5 to 100 % of the original's 5-word sequences, as many paragraphs found as calibre or more, no page number and no running title left (calibre leaves one in most books), no word wrongly joined or cut (calibre: up to 6 in a book), a table of contents where calibre found none (*The Tombs of Atuan*: 12 chapters), in 0.07 to 0.40 seconds a book, 10 to 40 times faster than calibre. A graphic novel of 86 MB is refused in 0.06 s (calibre "converts" it in 38 s into pictures). 40 cut or damaged copies of the real PDFs gave a partial book or an error, never a crash. `examples/pdf_check.rs` runs the comparison.
+
+Not done yet: the pictures inside the text (figures, illustrations) are left out; tables become one line or paragraph a row; text set sideways is left out; right-to-left and Chinese, Japanese or Korean text are barely handled; notes are put after their paragraph without a link back to the call. The details the PDF gives about itself are often wrong, so the card's details always go over them.
 
 ## Later
 

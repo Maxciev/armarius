@@ -163,13 +163,12 @@ pub fn percent_decode(s: &str) -> String {
     let mut out = Vec::with_capacity(bytes.len());
     let mut i = 0;
     while i < bytes.len() {
-        if bytes[i] == b'%' && i + 2 < bytes.len() && s.is_char_boundary(i + 3) {
-            if let Ok(v) = u8::from_str_radix(&s[i + 1..i + 3], 16) {
+        if bytes[i] == b'%' && i + 2 < bytes.len() && s.is_char_boundary(i + 3)
+            && let Ok(v) = u8::from_str_radix(&s[i + 1..i + 3], 16) {
                 out.push(v);
                 i += 3;
                 continue;
             }
-        }
         out.push(bytes[i]);
         i += 1;
     }
@@ -328,11 +327,10 @@ impl Book {
                 toc_path = Some(ncx.path.clone());
             }
             for itemref in spine.children().filter(|n| n.has_tag_name("itemref")) {
-                if let Some(e) = itemref.attribute("idref").and_then(|id| by_id.get(id)) {
-                    if entries.contains_key(&e.path) {
+                if let Some(e) = itemref.attribute("idref").and_then(|id| by_id.get(id))
+                    && entries.contains_key(&e.path) {
                         book.spine.push(href_of(&e.path));
                     }
-                }
             }
         }
 
@@ -388,11 +386,10 @@ impl Book {
         if let Some((path, text)) = nav {
             book.toc = read_nav(&text, &path, &root);
         }
-        if book.toc.is_empty() {
-            if let Some((path, text)) = toc_path.and_then(|p| entries.get(&p).map(|d| (p, String::from_utf8_lossy(d).into_owned()))) {
+        if book.toc.is_empty()
+            && let Some((path, text)) = toc_path.and_then(|p| entries.get(&p).map(|d| (p, String::from_utf8_lossy(d).into_owned()))) {
                 book.toc = read_ncx(&text, &path, &root);
             }
-        }
         Ok(book)
     }
 
@@ -657,8 +654,7 @@ mod tests {
 
     #[test]
     fn writes_an_epub_and_reads_it_back() {
-        let mut book = Book::default();
-        book.meta = Meta { title: "Mort & co".into(), authors: vec!["Terry Pratchett".into()], language: Some("en".into()), isbn: Some("9780552131063".into()), series: Some(("Discworld".into(), 4.0)), tags: vec!["Fantasy".into()], ..Meta::default() };
+        let mut book = Book { meta: Meta { title: "Mort & co".into(), authors: vec!["Terry Pratchett".into()], language: Some("en".into()), isbn: Some("9780552131063".into()), series: Some(("Discworld".into(), 4.0)), tags: vec!["Fantasy".into()], ..Meta::default() }, ..Book::default() };
         let page = r#"<?xml version="1.0" encoding="utf-8"?><html xmlns="http://www.w3.org/1999/xhtml"><head><title>One</title></head><body><p>Death <img src="../images/a b.png" alt=""/></p></body></html>"#;
         book.add("text/one.xhtml", XHTML, page.as_bytes().to_vec());
         book.add("images/a b.png", "image/png", b"\x89PNGfake".to_vec());

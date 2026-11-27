@@ -93,7 +93,7 @@ fn trailing_entry(raw: &[u8]) -> Vec<u8> {
 }
 
 fn align4(mut v: Vec<u8>) -> Vec<u8> {
-    while v.len() % 4 != 0 {
+    while !v.len().is_multiple_of(4) {
         v.push(0);
     }
     v
@@ -355,11 +355,10 @@ impl Chunker {
                 cut -= 1;
             }
             // between two words, so that no reader shows a word cut in two
-            if cut < rest.len() {
-                if let Some(space) = rest[..cut].rfind([' ', '\n']).filter(|s| *s > CHUNK_SIZE / 2) {
+            if cut < rest.len()
+                && let Some(space) = rest[..cut].rfind([' ', '\n']).filter(|s| *s > CHUNK_SIZE / 2) {
                     cut = space + 1;
                 }
-            }
             let (piece, after) = rest.split_at(cut);
             let raw = if first { piece.to_string() } else { format!("<span class=\"AmznBigTextBlock\">{piece}</span>") };
             self.chunks.push(Chunk { raw, starts: Vec::new(), ends: Vec::new(), selector: self.selector.clone(), insert_pos: 0 });
@@ -378,15 +377,14 @@ impl Chunker {
         let mut kept: Vec<Node> = Vec::new();
         let mut iter = children.into_iter().peekable();
         // the text before the first child
-        if let Some(Node::Text(_)) = iter.peek() {
-            if let Some(Node::Text(t)) = iter.next() {
+        if let Some(Node::Text(_)) = iter.peek()
+            && let Some(Node::Text(t)) = iter.next() {
                 if t.trim().is_empty() {
                     kept.push(Node::Text(t));
                 } else {
                     self.text_chunks(&t);
                 }
             }
-        }
         while let Some(node) = iter.next() {
             let Node::El(mut child) = node else { continue };
             let tail = match iter.peek() {
@@ -562,10 +560,13 @@ fn shifts(mask: u8) -> u32 {
     mask.trailing_zeros()
 }
 
-/// An index: entries (a name and values for each tag) and its strings (CNCX).
+/// An index entry: its name and the values of each of its tags.
+type Entry = (Vec<u8>, HashMap<&'static str, Vec<u64>>);
+
+/// An index: entries and its strings (CNCX).
 struct Index {
     tags: Vec<(&'static str, Tag)>,
-    entries: Vec<(Vec<u8>, HashMap<&'static str, Vec<u64>>)>,
+    entries: Vec<Entry>,
     cncx: Vec<Vec<u8>>,
 }
 
@@ -602,7 +603,9 @@ impl Index {
         const HEADER: usize = 192;
         const LIMIT: usize = 0x10000 - HEADER - 1048;
         let control_count = self.tags.iter().filter(|(_, t)| t.end == 1).count();
-        let mut blocks: Vec<(Vec<u8>, Vec<u8>, usize, Vec<u8>)> = vec![(Vec::new(), Vec::new(), 0, Vec::new())];
+        // each record: its entries, their offsets, how many, the last entry's name
+        type Block = (Vec<u8>, Vec<u8>, usize, Vec<u8>);
+        let mut blocks: Vec<Block> = vec![(Vec::new(), Vec::new(), 0, Vec::new())];
         for (name, values) in &self.entries {
             let mut raw = vec![name.len() as u8];
             raw.extend_from_slice(name);
@@ -1193,12 +1196,11 @@ fn build_text(book: &Book, embed: &dyn Fn(&str, &str) -> Option<String>, flows: 
     let mut first_names_cover = false;
     for href in &spine {
         let raw = String::from_utf8_lossy(&book.item(href).expect("in the spine").data).into_owned();
-        if pages.is_empty() {
-            if let Some(cover) = &book.cover {
+        if pages.is_empty()
+            && let Some(cover) = &book.cover {
                 let name = cover.rsplit('/').next().unwrap_or(cover);
                 first_names_cover = raw.contains(name) || raw.contains(&book::percent_encode(name));
             }
-        }
         let parsed = roxmltree::Document::parse_with_options(&raw, roxmltree::ParsingOptions { allow_dtd: true, ..Default::default() })
             .ok()
             .map(|_| raw.clone())
@@ -1301,20 +1303,18 @@ fn build_text(book: &Book, embed: &dyn Fn(&str, &str) -> Option<String>, flows: 
                 el.remove_attr("aid");
                 el.remove_attr("cid");
                 for attr in ["id", "name"] {
-                    if let Some(v) = el.attr(attr).map(str::to_string) {
-                        if !seen.insert(v) {
+                    if let Some(v) = el.attr(attr).map(str::to_string)
+                        && !seen.insert(v) {
                             el.remove_attr(attr);
                         }
-                    }
                 }
-                if el.name == "a" && el.attr("id").is_none() {
-                    if let Some(name) = el.attr("name").map(str::to_string) {
+                if el.name == "a" && el.attr("id").is_none()
+                    && let Some(name) = el.attr("name").map(str::to_string) {
                         el.set_attr("id", &name);
                     }
-                }
-                if el.name == "img" {
-                    if let Some(src) = el.attr("src").map(str::to_string) {
-                        if !src.starts_with("kindle:") {
+                if el.name == "img"
+                    && let Some(src) = el.attr("src").map(str::to_string)
+                        && !src.starts_with("kindle:") {
                             let target = book::resolve(href, &src).map(|(t, _)| t);
                             if let Some(n) = target.as_ref().and_then(|t| svg_files.get(t)) {
                                 el.set_attr("src", &format!("kindle:flow:{}?mime=image/svg+xml", base32(*n as u64, 4)));
@@ -1322,27 +1322,21 @@ fn build_text(book: &Book, embed: &dyn Fn(&str, &str) -> Option<String>, flows: 
                                 el.set_attr("src", &p);
                             }
                         }
-                    }
-                }
-                if el.name == "a" {
-                    if let Some(link) = el.attr("href").map(str::to_string) {
-                        if let Some((target, fragment)) = book::resolve(href, &link) {
-                            if spine_set.contains(&target) {
+                if el.name == "a"
+                    && let Some(link) = el.attr("href").map(str::to_string)
+                        && let Some((target, fragment)) = book::resolve(href, &link)
+                            && spine_set.contains(&target) {
                                 count += 1;
                                 let placeholder = format!("kindle:pos:fid:0000:off:{}", base32(count, 10));
                                 link_map.insert(placeholder.clone(), (target, fragment.unwrap_or_default()));
                                 el.set_attr("href", &placeholder);
                             }
-                        }
-                    }
-                }
                 // a body with a set height shows black pages on some Kindles
-                if el.name == "body" {
-                    if let Some(style) = el.attr("style").map(str::to_string) {
+                if el.name == "body"
+                    && let Some(style) = el.attr("style").map(str::to_string) {
                         let kept: Vec<&str> = style.split(';').filter(|d| !d.trim().to_lowercase().starts_with("height")).collect();
                         el.set_attr("style", &kept.join(";"));
                     }
-                }
             },
             0,
         );
@@ -1639,7 +1633,7 @@ pub fn build(book: &Book) -> AppResult<Vec<u8>> {
     }
     let text_size: usize = text_records.iter().map(Vec::len).sum();
     records.extend(text_records);
-    if text_size % 4 != 0 {
+    if !text_size.is_multiple_of(4) {
         records.push(vec![0; text_size % 4]);
     }
     let first_non_text = records.len();

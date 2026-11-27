@@ -69,6 +69,7 @@ pub fn read(path: &Path, format: &str) -> AppResult<Book> {
         "EPUB" | "KEPUB" => Book::read_epub(path),
         "AZW3" | "AZW" | "MOBI" | "PRC" | "PDB" => mobi::read(path),
         "FB2" | "FBZ" | "TXT" | "HTML" | "HTM" | "XHTML" | "HTMLZ" | "DOCX" | "ODT" | "RTF" => input::read(path, format),
+        "PDF" => pdf::read(path),
         other => Err(AppError::new("convertUnknownFormat", other)),
     }
 }
@@ -162,7 +163,10 @@ pub fn convert(library: &Path, data: &Path, id: i64, from: Option<&str>, to: &st
         progress(0.0);
         let made = work.join(format!("book.{}", extension(&to)));
         let cover = fs::read(dir.join(COVER_FILE)).ok();
-        make(&dir.join(&source.name), &from, &to, &made, &work, &card, cover, cancel, progress)?;
+        // a reader that trips on a damaged file gives an error, never closes Librarian
+        let source_path = dir.join(&source.name);
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| make(&source_path, &from, &to, &made, &work, &card, cover, cancel, progress)))
+            .map_err(|_| AppError::new("convertFailed", format!("the {from} file could not be read")))??;
         if !looks_like(&to, &made) {
             return Err(AppError::new("convertFailed", format!("the {to} file made cannot be read")));
         }

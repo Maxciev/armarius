@@ -57,7 +57,8 @@ pdfboss-text = "2.16"
 codegen-units = 1
 lto = true
 opt-level = 3
-panic = "abort"
+# unwind, not abort: a converter that trips on a damaged book gives an error instead of closing the window
+panic = "unwind"
 strip = true
 
 [target."cfg(windows)".dependencies]
