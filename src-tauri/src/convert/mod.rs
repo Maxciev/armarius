@@ -10,6 +10,7 @@
 //! Nothing in the book's folder is replaced: a format the book already has is not made again.
 
 pub mod book;
+pub mod input;
 pub mod kepub;
 pub mod kf8;
 pub mod mobi;
@@ -66,6 +67,7 @@ pub fn read(path: &Path, format: &str) -> AppResult<Book> {
     match format {
         "EPUB" | "KEPUB" => Book::read_epub(path),
         "AZW3" | "AZW" | "MOBI" | "PRC" | "PDB" => mobi::read(path),
+        "FB2" | "FBZ" | "TXT" | "HTML" | "HTM" | "XHTML" | "HTMLZ" | "DOCX" | "ODT" | "RTF" => input::read(path, format),
         other => Err(AppError::new("convertUnknownFormat", other)),
     }
 }
