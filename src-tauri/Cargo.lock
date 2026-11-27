@@ -2452,6 +2452,7 @@ dependencies = [
  "dom_query 0.29.0",
  "encoding_rs",
  "fancy-regex",
+ "flate2",
  "fs4",
  "html-escape",
  "image",

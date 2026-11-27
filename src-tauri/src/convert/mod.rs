@@ -13,6 +13,7 @@ pub mod book;
 pub mod calibre;
 pub mod download;
 pub mod kepub;
+pub mod kf8;
 pub mod palm;
 pub mod plan;
 pub mod xhtml;
