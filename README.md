@@ -48,6 +48,17 @@ Stack: [Tauri 2](https://tauri.app), React and TypeScript, SQLite, [i18next](htt
 
 To run the app on another data folder (tests, portable use), set `ARMARIUS_DATA_DIR`.
 
+### Publishing a release
+
+Releases are served from [armarius.app](https://armarius.app), where the app looks for updates (`/releases/latest.json`). Updates are signed: the public key goes in `plugins.updater.pubkey` of `src-tauri/tauri.conf.json`, the private key stays with the maintainer (by default `~/.tauri/armarius.key`, never in this repository).
+
+```powershell
+$env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = "…"
+node scripts/release.mjs 0.2.0 --notes "What changed"
+```
+
+The script sets the version, builds the signed Windows installer and lays it out in the website's repository (`../armarius-site/releases/`, or `--site <path>`) with `latest.json` and `downloads.json`. It uploads and commits nothing.
+
 ## Translations
 
 Interface texts live in `src/locales/<language>.json`, with English (`en.json`) as the reference. The tests check that every language has every text, every plural form its grammar needs and the same placeholders as English. The first translations were machine-assisted and need review by native speakers: corrections are very welcome.
