@@ -55,6 +55,22 @@ if (env.TAURI_SIGNING_PRIVATE_KEY_PASSWORD === undefined) {
   fail('set the key\'s password for this terminal first: $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = "…"');
 }
 
+// The password is checked now, on a scratch file, rather than after a build of several minutes.
+const probe = join(tmpdir(), `armarius-key-check-${process.pid}.txt`);
+writeFileSync(probe, "Armarius\n");
+let keyProblem = null;
+try {
+  execFileSync("pnpm", ["tauri", "signer", "sign", `"${probe}"`], {
+    cwd: ROOT, env, stdio: "pipe", shell: process.platform === "win32",
+  });
+} catch (e) {
+  const said = `${e.stderr ?? ""}${e.stdout ?? ""}`;
+  keyProblem = /password/i.test(said) ? "wrong password for the signing key: nothing was built" : `the signing key could not be used: ${said.trim()}`;
+}
+rmSync(probe, { force: true });
+rmSync(`${probe}.sig`, { force: true });
+if (keyProblem) fail(keyProblem);
+
 const conf = JSON.parse(readFileSync(join(ROOT, "src-tauri/tauri.conf.json"), "utf8"));
 if (!conf.plugins?.updater?.pubkey && !configOverride) {
   fail("plugins.updater.pubkey is empty in tauri.conf.json: put the public key there first, or the application will refuse its own updates");
@@ -72,6 +88,8 @@ setVersion("src-tauri/tauri.conf.json", /"version":\s*"[^"]+"/, `"version": "${v
 setVersion("src-tauri/Cargo.toml", /^version\s*=\s*"[^"]+"/m, `version = "${version}"`);
 
 // ---------- build ----------
+// A signature left by an earlier build must never be taken for this one's.
+rmSync(join(ROOT, `src-tauri/target/release/bundle/nsis/Armarius_${version}_x64-setup.exe.sig`), { force: true });
 const extra = configOverride ? JSON.parse(configOverride) : {};
 const buildConfig = { ...extra, bundle: { ...(extra.bundle ?? {}), createUpdaterArtifacts: true } };
 // Passed as a file: on Windows the shell would strip the quotes of inline JSON.
