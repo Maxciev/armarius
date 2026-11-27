@@ -161,6 +161,12 @@ Armarius is built desktop first; the reading app (Android, iOS, e-ink readers) c
 - Restful themes that recall a library, in place of today's two plain ones: light oak, dark walnut, metal, paper… each a set of colours, a texture and type, easy on the eyes.
 - A theme is a small file of named colours (the interface already takes all its colours from such names), so several can be offered, switched between, and imported.
 - "Make your own with your AI": Settings gives a ready-made prompt describing the theme file; the user pastes it into their assistant, gets a file back and imports it. An imported theme is checked before it is applied (colours only, text contrast high enough to read).
+- More to choose from (idea, 2026-11-27): typefaces for the interface, not only colours; other themes (with plants, for one); themes for a time of year or an event (Christmas, Halloween…), offered when the time comes and never forced.
+
+### Ideas for the reader (2026-11-27, for later)
+- Typeface and size: today three typefaces (the book's own, a classic one, a plain one) and the size of the text under "Display". More typefaces to choose from, perhaps one of the user's own.
+- Highlights and notes: highlight a passage of a book and write a note on it, kept with the library (not only on this computer). At the end of a book, a page gathers its highlights and notes, to read again or export: to Obsidian (one Markdown note per book, see "Integrations"), or another tool of the kind.
+- Encouragement (reading goals): a goal the reader sets (hours or pages a week), and kind words when it is met or near ("Well done, 100 pages this week", "2 hours of your 4 this week, nearly there"). Counted from what is read in Armarius (time with a book open and pages turned, idle time left out), later from the phone app and, if its database gives it, the Kobo. Off unless the reader turns it on; never a reproach.
 
 ### A first version to live with
 - An installer built from the repository (`pnpm tauri build`), tried in the real window on the maintainer's own library: opening the library in place, organizing a batch, sending to and refreshing a real Kobo, ejecting it.
@@ -168,6 +174,7 @@ Armarius is built desktop first; the reading app (Android, iOS, e-ink readers) c
 
 ## Version 2 — reading
 - The same app on Android and iOS, reading with foliate-js as the desktop app already does (see "Reading in the app").
+- A companion for phones and tablets: the library and an integrated reader, in step with the library on the computer (see "Sync: the library is a folder"). It opens on a page made to look like e-ink, the paper of the desktop reader, with the light of the screen lowered and warmed as a night light does, by itself, to tire the eyes less. For people who have no e-reader: a public of its own. (An app sets its own brightness and colours; the system's night light is not its to change.)
 - "You finished this book — your rating?" (1 to 5 stars), and the book shows as read in the library.
 - Direct sync with cloud storage from phones; KOReader plugin for e-ink readers.
 
