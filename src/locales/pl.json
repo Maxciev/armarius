@@ -124,7 +124,13 @@
     "duplicateCopyFailed": "Nie udało się skopiować pliku do książki, którą zachowujesz: {{detail}}. Nic nie zostało usunięte.",
     "bookFileMissing": "Nie można znaleźć pliku tej książki: {{detail}}",
     "hardcoverConnect": "Logowanie do Hardcover się nie powiodło. ({{detail}})",
-    "hardcoverConnectTimeout": "Logowanie do Hardcover trwało zbyt długo. Spróbuj ponownie."
+    "hardcoverConnectTimeout": "Logowanie do Hardcover trwało zbyt długo. Spróbuj ponownie.",
+    "convertDrm": "Ten plik jest chroniony przed kopiowaniem (DRM): nie można go przekonwertować.",
+    "convertFailed": "Nie udało się przekonwertować książki: {{detail}}",
+    "convertAlready": "Książka ma już plik {{detail}}.",
+    "convertNoSource": "Żadnego pliku tej książki nie można przekonwertować ({{detail}}).",
+    "convertUnknownFormat": "Armarius nie potrafi tworzyć plików {{detail}}.",
+    "convertPdfNoText": "Ten PDF zawiera tylko obrazy stron (skan lub komiks): nie ma tekstu, z którego można zrobić e-book."
   },
   "missing": {
     "title": "Brakujące książki",
@@ -582,7 +588,26 @@
     "timeLeft": "jeszcze mniej więcej {{duration}}",
     "remove": "Usuń z czytnika",
     "removeConfirm": "Usunąć „{{title}}” z czytnika? Plik zostanie trwale usunięty z czytnika. Twoja biblioteka nie zostanie zmieniona.",
-    "outdatedHintKobo": "Aktualizacja zapisuje informacje z Twojej biblioteki w samym czytniku. To, co masz przeczytane, Twoje miejsce w każdej książce i Twoje kolekcje zostają zachowane. Wcześniej kopia bazy danych czytnika jest zapisywana na tym komputerze."
+    "outdatedHintKobo": "Aktualizacja zapisuje informacje z Twojej biblioteki w samym czytniku. To, co masz przeczytane, Twoje miejsce w każdej książce i Twoje kolekcje zostają zachowane. Wcześniej kopia bazy danych czytnika jest zapisywana na tym komputerze.",
+    "willConvert": "Przy wysyłaniu konwertowany z {{from}} do {{to}}",
+    "converting": "{{done}} z {{total}}: konwersja „{{title}}” do {{format}}… {{percent}}%",
+    "convertConfirm_one": "{{n}} książka zostanie przekonwertowana do {{formats}} przed wysłaniem. Nowy plik zostaje w bibliotece obok oryginału. Konwertować?",
+    "convertConfirm_few": "{{n}} książki zostaną przekonwertowane do {{formats}} przed wysłaniem. Każdy nowy plik zostaje w bibliotece obok oryginału. Konwertować?",
+    "convertConfirm_many": "{{n}} książek zostanie przekonwertowanych do {{formats}} przed wysłaniem. Każdy nowy plik zostaje w bibliotece obok oryginału. Konwertować?",
+    "convertConfirm_other": "{{n}} książki zostanie przekonwertowanych do {{formats}} przed wysłaniem. Każdy nowy plik zostaje w bibliotece obok oryginału. Konwertować?",
+    "converted_one": "{{n}} książka została najpierw przekonwertowana; nowy plik jest w bibliotece.",
+    "converted_few": "{{n}} książki zostały najpierw przekonwertowane; nowe pliki są w bibliotece.",
+    "converted_many": "{{n}} książek zostało najpierw przekonwertowanych; nowe pliki są w bibliotece.",
+    "converted_other": "{{n}} książki zostało najpierw przekonwertowanych; nowe pliki są w bibliotece.",
+    "asFormat": "{{who}} · wysłana jako {{format}}"
+  },
+  "convert": {
+    "title": "Konwertuj",
+    "hint": "Utworzony z pliku {{format}} i zapisany w folderze książki obok niego; ten plik się nie zmienia.",
+    "pagesWarning": "Plik {{format}} zawiera strony, a nie tekst: sprawdź wynik, zanim go zachowasz.",
+    "running": "Konwersja do {{format}}… {{percent}}",
+    "done": "Plik {{format}} został dodany do książki.",
+    "from": "z {{format}}"
   },
   "book": {
     "back": "Wstecz",

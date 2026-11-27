@@ -6,6 +6,7 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import type { Book, BookDetails, BookEdit, LibraryView, OwnCovers } from "../types";
 import { CoverTile, CoverViewer, type ViewCover } from "./CoverViewer";
+import { ConvertPanel } from "./ConvertPanel";
 import { CoverSharpen } from "./CoverSharpen";
 import { cycleOf, errorMessage, fmtBytes, thumbUrl, type ShelfBy } from "../library";
 import { readableFormat } from "../reading";
@@ -676,10 +677,20 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onOpenSet
               <dt>{t("book.files")}</dt>
               <dd>
                 {details.files.map((f) => (
-                  <span key={f.name} className="pill" title={f.name}>
+                  <span key={f.name} className="pill" title={f.converted ? `${f.name} — ${f.converted.engine}` : f.name}>
                     {f.format} · {fmtBytes(f.size)}
+                    {f.converted ? ` · ${t("convert.from", { format: f.converted.from })}` : ""}
                   </span>
                 ))}
+                <ConvertPanel
+                  id={id}
+                  files={details.files}
+                  disabled={busy}
+                  onDone={() => {
+                    load();
+                    onChanged();
+                  }}
+                />
               </dd>
               {Object.keys(details.identifiers).length ? (
                 <>

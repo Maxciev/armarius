@@ -106,7 +106,13 @@
     "duplicateCopyFailed": "有一個檔案無法複製到您保留的那本書中：{{detail}}。沒有移除任何內容。",
     "bookFileMissing": "找不到這本書的檔案：{{detail}}",
     "hardcoverConnect": "登入 Hardcover 未成功。（{{detail}}）",
-    "hardcoverConnectTimeout": "登入 Hardcover 花費的時間過長。請再試一次。"
+    "hardcoverConnectTimeout": "登入 Hardcover 花費的時間過長。請再試一次。",
+    "convertDrm": "此檔案受複製保護（DRM），無法轉換。",
+    "convertFailed": "無法轉換這本書：{{detail}}",
+    "convertAlready": "這本書已有 {{detail}} 檔案。",
+    "convertNoSource": "這本書沒有可轉換的檔案（{{detail}}）。",
+    "convertUnknownFormat": "Armarius 無法產生 {{detail}} 檔案。",
+    "convertPdfNoText": "此 PDF 只包含頁面影像（掃描檔或漫畫）：沒有可用於製作電子書的文字。"
   },
   "missing": {
     "title": "缺少的書",
@@ -468,7 +474,20 @@
     "timeLeft": "大約還剩 {{duration}}",
     "remove": "從電子書閱讀器中移除",
     "removeConfirm": "要把「{{title}}」從電子書閱讀器中移除嗎？該檔案會從電子書閱讀器中永久刪除。您的書庫不會被更動。",
-    "outdatedHintKobo": "更新會把您書庫中的資訊寫入電子書閱讀器本身。您的閱讀紀錄、每本書讀到的位置和您的收藏集都會保留。更新前，會先在這台電腦上儲存一份電子書閱讀器資料庫的副本。"
+    "outdatedHintKobo": "更新會把您書庫中的資訊寫入電子書閱讀器本身。您的閱讀紀錄、每本書讀到的位置和您的收藏集都會保留。更新前，會先在這台電腦上儲存一份電子書閱讀器資料庫的副本。",
+    "willConvert": "傳送時從 {{from}} 轉換為 {{to}}",
+    "converting": "{{done}}/{{total}}：正在將《{{title}}》轉換為 {{format}}… {{percent}}%",
+    "convertConfirm_other": "傳送前將把 {{n}} 本書轉換為 {{formats}}。新檔案保留在書庫中，與原檔案並列。要轉換嗎？",
+    "converted_other": "已先轉換 {{n}} 本書；新檔案在書庫中。",
+    "asFormat": "{{who}} · 以 {{format}} 傳送"
+  },
+  "convert": {
+    "title": "轉換",
+    "hint": "由 {{format}} 檔案產生，並存放在書的資料夾中、與原檔案並列；原檔案不會更動。",
+    "pagesWarning": "{{format}} 檔案包含的是頁面而非文字：保留前請檢查結果。",
+    "running": "正在轉換為 {{format}}… {{percent}}",
+    "done": "{{format}} 檔案已加入這本書。",
+    "from": "由 {{format}} 轉換"
   },
   "book": {
     "back": "返回",

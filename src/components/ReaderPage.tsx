@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import type { Book, LibraryView, ReaderDevice, ReaderProfile, SendReport } from "../types";
+import type { Book, ConvertPlan, LibraryView, ReaderDevice, ReaderProfile, SendReport } from "../types";
 import { bookMatches, cycleOf, errorMessage, fmtBytes, fmtDuration, normalize, shelfBooks, sortBooks, thumbUrl } from "../library";
 import { readerColor, type KnownReader, type ReaderBook } from "../readers";
 import { seriesText } from "../sorting";
@@ -72,6 +72,9 @@ export function ReaderPage({ lib, readers, onOpenSettings, onLibraryChanged, onR
   const [sentNow, setSentNow] = useState<Set<number>>(new Set());
   const [ejecting, setEjecting] = useState(false);
   const [ejected, setEjected] = useState(false);
+  // what sending each book to this reader takes when it is more than a copy
+  const [plans, setPlans] = useState<Map<number, ConvertPlan>>(new Map());
+  const [converting, setConverting] = useState<{ title: string; to: string; percent: number } | null>(null);
   const canSend = lib?.kind === "folder";
 
   const refresh = useCallback(async () => {
@@ -102,6 +105,7 @@ export function ReaderPage({ lib, readers, onOpenSettings, onLibraryChanged, onR
   const device = devices?.find((d) => d.root === chosen) ?? devices?.[0] ?? null;
   const deviceKey = device?.key ?? null;
   const deviceRoot = device?.root ?? null;
+  const deviceFamily = device?.profile ?? null;
 
   /** Reads what the reader holds; what was read on it is marked in the library. */
   const readShelf = useCallback(
@@ -141,8 +145,38 @@ export function ReaderPage({ lib, readers, onOpenSettings, onLibraryChanged, onR
     readShelf(deviceKey, deviceRoot);
   }, [deviceKey, deviceRoot, readShelf]);
 
-  /** Whether this reader opens one of the book's formats. */
-  const readable = (book: Book) => !!device && book.formats.some((f) => device.formats.includes(f));
+  // what each book needs on this reader; asked again when the library changes (a book converted)
+  // and when the user names the reader's family, which decides its formats
+  useEffect(() => {
+    if (!deviceRoot || !canSend) {
+      setPlans(new Map());
+      return;
+    }
+    let current = true;
+    invoke<ConvertPlan[]>("convert_plans", { root: deviceRoot })
+      .then((found) => current && setPlans(new Map(found.map((p) => [p.book, p]))))
+      .catch(() => current && setPlans(new Map()));
+    return () => {
+      current = false;
+    };
+  }, [deviceRoot, deviceFamily, canSend, lib]);
+
+  /** The format a book will be converted into before it is sent, if it will be. */
+  const conversion = (book: Book) => {
+    const plan = plans.get(book.id);
+    return plan?.kind === "convert" ? plan : null;
+  };
+  /** Whether this reader opens one of the book's formats, or will once the book is converted. */
+  const readable = (book: Book) => !!device && (book.formats.some((f) => device.formats.includes(f)) || !!conversion(book));
+  /** What is said under a book: who wrote it, or what sending it takes. */
+  const formatNote = (book: Book) => {
+    const plan = conversion(book);
+    // a KEPUB for a Kobo: said in passing, the book is sent all the same
+    if (plan?.kind === "convert" && plan.why === "better") return t("reader.asFormat", { who: titleOf(book), format: plan.to });
+    if (plan) return t("reader.willConvert", { from: plan.from, to: plan.to });
+    if (readable(book)) return titleOf(book);
+    return t("reader.noFormat", { formats: book.formats.join(", ") });
+  };
   /** Says which brand a disk is; Armarius remembers it for that disk. */
   const setFamily = async (family: string) => {
     if (!device) return;
@@ -228,14 +262,27 @@ export function ReaderPage({ lib, readers, onOpenSettings, onLibraryChanged, onR
   /** Sends books to the reader: new ones, or ("refresh") the up-to-date copy of books already there. */
   const transfer = async (ids: number[], refreshCopies: boolean) => {
     if (!device || ids.length === 0) return;
+    // books the reader cannot open are converted first, once the user said so (a KEPUB for a Kobo,
+    // the same book in the Kobo's own format, is not asked about)
+    const toConvert = refreshCopies ? [] : ids.map((id) => plans.get(id)).filter((p): p is ConvertPlan & { kind: "convert" } => p?.kind === "convert" && p.why !== "better");
+    let convert = false;
+    if (toConvert.length) {
+      const formats = [...new Set(toConvert.map((p) => p.to))].join(", ");
+      convert = await confirmFirst(count("reader.convertConfirm", toConvert.length, { formats }));
+    }
     setError(null);
     setReport(null);
+    setConverting(null);
     const startedAt = Date.now();
     setSending({ done: 0, total: ids.length, title: "", startedAt, refresh: refreshCopies });
-    const unlisten = await listen<[number, number, string]>("device-send", (e) => setSending({ done: e.payload[0], total: e.payload[1], title: e.payload[2], startedAt, refresh: refreshCopies }));
+    const unlisten = await listen<[number, number, string]>("device-send", (e) => {
+      setConverting(null);
+      setSending({ done: e.payload[0], total: e.payload[1], title: e.payload[2], startedAt, refresh: refreshCopies });
+    });
+    const unlistenConvert = await listen<[string, string, number]>("device-convert", (e) => setConverting({ title: e.payload[0], to: e.payload[1], percent: e.payload[2] }));
     try {
       // "Update" lets the engine decide, book by book, what the reader needs (on a Kobo, mostly a word in its own database)
-      const result = refreshCopies ? await invoke<SendReport>("device_refresh", { root: device.root }) : await invoke<SendReport>("device_send", { root: device.root, books: ids });
+      const result = refreshCopies ? await invoke<SendReport>("device_refresh", { root: device.root }) : await invoke<SendReport>("device_send", { root: device.root, books: ids, convert });
       setReport({ ...result, refresh: refreshCopies });
       setSentNow((current) => new Set([...current, ...result.sent]));
       setPicked((current) => new Set([...current].filter((id) => !result.sent.includes(id))));
@@ -244,6 +291,8 @@ export function ReaderPage({ lib, readers, onOpenSettings, onLibraryChanged, onR
       setError(e);
     } finally {
       unlisten();
+      unlistenConvert();
+      setConverting(null);
       setSending(null);
       refresh();
     }
@@ -316,7 +365,9 @@ export function ReaderPage({ lib, readers, onOpenSettings, onLibraryChanged, onR
     return (
       <div className="folder-progress" role="status">
         <span>
-          {t("reader.sending", { done: nf.format(Math.min(sending.done + 1, sending.total)), total: nf.format(sending.total), title: sending.title || "…" })}
+          {converting
+            ? t("reader.converting", { done: nf.format(Math.min(sending.done + 1, sending.total)), total: nf.format(sending.total), title: converting.title, format: converting.to, percent: Math.round(converting.percent) })
+            : t("reader.sending", { done: nf.format(Math.min(sending.done + 1, sending.total)), total: nf.format(sending.total), title: sending.title || "…" })}
           {left !== null && left >= 5 ? ` · ${t("reader.timeLeft", { duration: fmtDuration(left) })}` : ""}
         </span>
         <progress max={sending.total || 1} value={sending.done} />
@@ -359,7 +410,7 @@ export function ReaderPage({ lib, readers, onOpenSettings, onLibraryChanged, onR
         className={picked.has(book.id) ? "compare-tile compare-ghost compare-picked" : "compare-tile compare-ghost"}
         aria-pressed={picked.has(book.id)}
         disabled={!ok || busy}
-        title={ok ? book.title : t("reader.noFormat", { formats: book.formats.join(", ") })}
+        title={ok && !conversion(book) ? book.title : formatNote(book)}
         onClick={() => toggle(book.id)}
       >
         <span className="compare-cover">
@@ -492,6 +543,7 @@ export function ReaderPage({ lib, readers, onOpenSettings, onLibraryChanged, onR
       {report ? (
         <div className={`banner add-result ${report.failed.length ? "banner-error" : "banner-ok"}`} role="status">
           {report.sent.length ? <p>{report.refresh ? count("reader.refreshed", report.sent.length) : t("reader.sent", { count: report.sent.length, n: nf.format(report.sent.length), size: fmtBytes(report.bytes) })}</p> : null}
+          {report.converted.length ? <p>{count("reader.converted", report.converted.length)}</p> : null}
           {report.cancelled ? <p>{t("reader.cancelled")}</p> : null}
           {report.sent.length ? <p>{t("reader.sentNote")}</p> : null}
           {report.failed.length ? (
@@ -659,7 +711,7 @@ export function ReaderPage({ lib, readers, onOpenSettings, onLibraryChanged, onR
                             <bdi>{book.title}</bdi>
                           </span>
                           <span className="ellipsis muted small">
-                            <bdi>{ok ? titleOf(book) : t("reader.noFormat", { formats: book.formats.join(", ") })}</bdi>
+                            <bdi>{formatNote(book)}</bdi>
                           </span>
                         </span>
                         {onReader.has(book.id) ? <span className="pill pill-ok">{t("reader.onReader")}</span> : null}

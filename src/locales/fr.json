@@ -118,7 +118,13 @@
     "duplicateCopyFailed": "Un fichier n’a pas pu être copié dans le livre que vous gardez : {{detail}}. Rien n’a été retiré.",
     "bookFileMissing": "Le fichier de ce livre est introuvable : {{detail}}",
     "hardcoverConnect": "La connexion à Hardcover n’a pas abouti. ({{detail}})",
-    "hardcoverConnectTimeout": "La connexion à Hardcover a pris trop de temps. Réessayez."
+    "hardcoverConnectTimeout": "La connexion à Hardcover a pris trop de temps. Réessayez.",
+    "convertDrm": "Ce fichier est protégé contre la copie (DRM) : il ne peut pas être converti.",
+    "convertFailed": "Le livre n'a pas pu être converti : {{detail}}",
+    "convertAlready": "Le livre a déjà un fichier {{detail}}.",
+    "convertNoSource": "Aucun fichier de ce livre ne peut être converti ({{detail}}).",
+    "convertUnknownFormat": "Armarius ne sait pas créer de fichiers {{detail}}.",
+    "convertPdfNoText": "Ce PDF ne contient que des images de pages (un scan ou une BD) : il n'y a pas de texte pour en faire un livre numérique."
   },
   "missing": {
     "title": "Livres manquants",
@@ -544,7 +550,24 @@
     "timeLeft": "encore {{duration}} environ",
     "remove": "Supprimer de la liseuse",
     "removeConfirm": "Supprimer « {{title}} » de la liseuse ? Le fichier est effacé de la liseuse définitivement. Votre bibliothèque n’est pas touchée.",
-    "outdatedHintKobo": "La mise à jour inscrit les informations de votre bibliothèque dans la liseuse elle-même. Ce que vous avez lu, votre page dans chaque livre et vos collections sont conservés. Une copie de la base de la liseuse est d’abord faite sur cet ordinateur."
+    "outdatedHintKobo": "La mise à jour inscrit les informations de votre bibliothèque dans la liseuse elle-même. Ce que vous avez lu, votre page dans chaque livre et vos collections sont conservés. Une copie de la base de la liseuse est d’abord faite sur cet ordinateur.",
+    "willConvert": "Converti de {{from}} en {{to}} à l'envoi",
+    "converting": "{{done}} sur {{total}} : conversion de « {{title}} » en {{format}}… {{percent}} %",
+    "convertConfirm_one": "{{n}} livre sera converti en {{formats}} avant d'être envoyé. Le nouveau fichier reste dans la bibliothèque, à côté de celui dont il est tiré. Le convertir ?",
+    "convertConfirm_many": "{{n}} livres seront convertis en {{formats}} avant d'être envoyés. Chaque nouveau fichier reste dans la bibliothèque, à côté de celui dont il est tiré. Les convertir ?",
+    "convertConfirm_other": "{{n}} livres seront convertis en {{formats}} avant d'être envoyés. Chaque nouveau fichier reste dans la bibliothèque, à côté de celui dont il est tiré. Les convertir ?",
+    "converted_one": "{{n}} livre a d'abord été converti ; le nouveau fichier est dans la bibliothèque.",
+    "converted_many": "{{n}} livres ont d'abord été convertis ; les nouveaux fichiers sont dans la bibliothèque.",
+    "converted_other": "{{n}} livres ont d'abord été convertis ; les nouveaux fichiers sont dans la bibliothèque.",
+    "asFormat": "{{who}} · envoyé en {{format}}"
+  },
+  "convert": {
+    "title": "Convertir",
+    "hint": "Fait à partir du fichier {{format}} et rangé dans le dossier du livre, à côté de lui, qui n'est pas modifié.",
+    "pagesWarning": "Un fichier {{format}} contient des pages plutôt que du texte : vérifiez le résultat avant de le garder.",
+    "running": "Conversion en {{format}}… {{percent}}",
+    "done": "Le fichier {{format}} a été ajouté au livre.",
+    "from": "depuis {{format}}"
   },
   "book": {
     "back": "Retour",

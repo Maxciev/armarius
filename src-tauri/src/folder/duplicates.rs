@@ -362,7 +362,7 @@ pub(crate) fn merge_with(library: &Path, data: &Path, keep: i64, others: &[i64],
                 let target = dir.join(&name);
                 let (sha256, size) = copy_checked(&from.join(&file.name), &target, &cancel, &copied).map_err(|e| AppError::new("duplicateCopyFailed", e))?;
                 written.push(target);
-                card.files.push(BookFile { name, format: file.format.to_uppercase(), size, sha256: Some(sha256) });
+                card.files.push(BookFile { name, format: file.format.to_uppercase(), size, sha256: Some(sha256), converted: None });
                 formats.push(file.format.to_uppercase());
             }
             if !dir.join(COVER_FILE).is_file() && from.join(COVER_FILE).is_file() {
@@ -483,7 +483,7 @@ mod tests {
         let dir = library.join(&place.folder);
         fs::write(dir.join("Mort.azw3"), b"not a real book").unwrap();
         let mut card = Card::read(&dir).unwrap();
-        card.files.push(BookFile { name: "Mort.azw3".into(), format: "AZW3".into(), size: 15, sha256: None });
+        card.files.push(BookFile { name: "Mort.azw3".into(), format: "AZW3".into(), size: 15, sha256: None, converted: None });
         card.reading = Some(card::Reading { status: "read".into(), ..Default::default() });
         card.write(&dir).unwrap();
         index::refresh(&library, &data, second, &place.folder).unwrap();

@@ -73,12 +73,16 @@ dependencies = [
 name = "armarius"
 version = "0.1.0"
 dependencies = [
+ "dom_query 0.29.0",
  "encoding_rs",
  "fancy-regex",
+ "flate2",
  "fs4",
  "html-escape",
  "image",
  "keyring",
+ "pdfboss-core",
+ "pdfboss-text",
  "rayon",
  "regex",
  "roxmltree",
@@ -1048,6 +1052,7 @@ dependencies = [
  "cssparser 0.38.0",
  "foldhash",
  "html5ever 0.40.1",
+ "memchr",
  "precomputed-hash",
  "selectors 0.41.0",
  "tendril",
@@ -3115,6 +3120,34 @@ dependencies = [
  "redox_syscall",
  "smallvec",
  "windows-link",
+]
+
+[[package]]
+name = "pdfboss-core"
+version = "2.16.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d353c152cd5c71356f6b3594cd96a0ec3707b826c0cb852867fe026af504f397"
+dependencies = [
+ "flate2",
+ "getrandom 0.4.3",
+ "memchr",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "pdfboss-encoding"
+version = "2.16.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "51c0cc69dc7b6fd7958e1aaea364754a79da2467213b663b7861e676c77b4770"
+
+[[package]]
+name = "pdfboss-text"
+version = "2.16.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f2eaa6f9f5138b86cc991ed47c6bf230a2f5107c2d97a3ca1fdefa75ac6a3895"
+dependencies = [
+ "pdfboss-core",
+ "pdfboss-encoding",
 ]
 
 [[package]]

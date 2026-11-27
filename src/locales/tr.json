@@ -112,7 +112,13 @@
     "duplicateCopyFailed": "Bir dosya, tuttuğunuz kitaba kopyalanamadı: {{detail}}. Hiçbir şey kaldırılmadı.",
     "bookFileMissing": "Bu kitabın dosyası bulunamadı: {{detail}}",
     "hardcoverConnect": "Hardcover’da oturum açılamadı. ({{detail}})",
-    "hardcoverConnectTimeout": "Hardcover’da oturum açmak çok uzun sürdü. Yeniden deneyin."
+    "hardcoverConnectTimeout": "Hardcover’da oturum açmak çok uzun sürdü. Yeniden deneyin.",
+    "convertDrm": "Bu dosya kopyalamaya karşı korumalı (DRM): dönüştürülemez.",
+    "convertFailed": "Kitap dönüştürülemedi: {{detail}}",
+    "convertAlready": "Kitabın zaten bir {{detail}} dosyası var.",
+    "convertNoSource": "Bu kitabın hiçbir dosyası dönüştürülemez ({{detail}}).",
+    "convertUnknownFormat": "Armarius {{detail}} dosyası oluşturamaz.",
+    "convertPdfNoText": "Bu PDF yalnızca sayfa görüntüleri içeriyor (tarama ya da çizgi roman): e-kitap yapılacak metin yok."
   },
   "missing": {
     "title": "Eksik kitaplar",
@@ -506,7 +512,22 @@
     "timeLeft": "yaklaşık {{duration}} kaldı",
     "remove": "E-kitap okuyucudan kaldır",
     "removeConfirm": "“{{title}}” e-kitap okuyucudan kaldırılsın mı? Dosya e-kitap okuyucudan kalıcı olarak silinir. Kitaplığınıza dokunulmaz.",
-    "outdatedHintKobo": "Güncelleme, kitaplığınızdaki bilgileri e-kitap okuyucunun kendisine yazar. Okuduklarınız, her kitapta kaldığınız yer ve koleksiyonlarınız korunur. Öncesinde, e-kitap okuyucunun veritabanının bir kopyası bu bilgisayara kaydedilir."
+    "outdatedHintKobo": "Güncelleme, kitaplığınızdaki bilgileri e-kitap okuyucunun kendisine yazar. Okuduklarınız, her kitapta kaldığınız yer ve koleksiyonlarınız korunur. Öncesinde, e-kitap okuyucunun veritabanının bir kopyası bu bilgisayara kaydedilir.",
+    "willConvert": "Gönderilirken {{from}} biçiminden {{to}} biçimine dönüştürülür",
+    "converting": "{{done}} / {{total}}: “{{title}}” {{format}} biçimine dönüştürülüyor… %{{percent}}",
+    "convertConfirm_one": "{{n}} kitap gönderilmeden önce {{formats}} biçimine dönüştürülecek. Yeni dosya kütüphanede, kaynağının yanında kalır. Dönüştürülsün mü?",
+    "convertConfirm_other": "{{n}} kitap gönderilmeden önce {{formats}} biçimine dönüştürülecek. Her yeni dosya kütüphanede, kaynağının yanında kalır. Dönüştürülsün mü?",
+    "converted_one": "{{n}} kitap önce dönüştürüldü; yeni dosya kütüphanede.",
+    "converted_other": "{{n}} kitap önce dönüştürüldü; yeni dosyalar kütüphanede.",
+    "asFormat": "{{who}} · {{format}} olarak gönderilir"
+  },
+  "convert": {
+    "title": "Dönüştür",
+    "hint": "{{format}} dosyasından yapıldı ve kitabın klasöründe onun yanına kondu; o dosya değiştirilmez.",
+    "pagesWarning": "Bir {{format}} dosyası metin değil sayfa içerir: saklamadan önce sonucu kontrol edin.",
+    "running": "{{format}} biçimine dönüştürülüyor… {{percent}}",
+    "done": "{{format}} dosyası kitaba eklendi.",
+    "from": "{{format}} kaynaklı"
   },
   "book": {
     "back": "Geri",

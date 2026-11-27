@@ -118,7 +118,13 @@
     "duplicateCopyFailed": "No se pudo copiar un archivo en el libro que conserva: {{detail}}. No se ha quitado nada.",
     "bookFileMissing": "No se encuentra el archivo de este libro: {{detail}}",
     "hardcoverConnect": "No se pudo iniciar sesión en Hardcover. ({{detail}})",
-    "hardcoverConnectTimeout": "El inicio de sesión en Hardcover tardó demasiado. Inténtelo de nuevo."
+    "hardcoverConnectTimeout": "El inicio de sesión en Hardcover tardó demasiado. Inténtelo de nuevo.",
+    "convertDrm": "Este archivo está protegido contra copia (DRM): no se puede convertir.",
+    "convertFailed": "No se pudo convertir el libro: {{detail}}",
+    "convertAlready": "El libro ya tiene un archivo {{detail}}.",
+    "convertNoSource": "Ningún archivo de este libro se puede convertir ({{detail}}).",
+    "convertUnknownFormat": "Armarius no puede crear archivos {{detail}}.",
+    "convertPdfNoText": "Este PDF solo contiene imágenes de páginas (un escaneo o un cómic): no hay texto con el que hacer un libro electrónico."
   },
   "missing": {
     "title": "Libros que faltan",
@@ -544,7 +550,24 @@
     "timeLeft": "tiempo restante: aproximadamente {{duration}}",
     "remove": "Quitar del lector electrónico",
     "removeConfirm": "¿Quitar «{{title}}» del lector electrónico? El archivo se borra del lector electrónico de forma definitiva. Su biblioteca no se modifica.",
-    "outdatedHintKobo": "Al actualizar, la información de su biblioteca se escribe en el propio lector electrónico. Lo que ha leído, su página en cada libro y sus colecciones se conservan. Antes, se guarda en este equipo una copia de la base de datos del lector electrónico."
+    "outdatedHintKobo": "Al actualizar, la información de su biblioteca se escribe en el propio lector electrónico. Lo que ha leído, su página en cada libro y sus colecciones se conservan. Antes, se guarda en este equipo una copia de la base de datos del lector electrónico.",
+    "willConvert": "Se convertirá de {{from}} a {{to}} al enviarlo",
+    "converting": "{{done}} de {{total}}: convirtiendo «{{title}}» a {{format}}… {{percent}} %",
+    "convertConfirm_one": "{{n}} libro se convertirá a {{formats}} antes de enviarlo. El nuevo archivo se queda en la biblioteca, junto al original. ¿Convertirlo?",
+    "convertConfirm_many": "{{n}} libros se convertirán a {{formats}} antes de enviarlos. Cada nuevo archivo se queda en la biblioteca, junto al original. ¿Convertirlos?",
+    "convertConfirm_other": "{{n}} libros se convertirán a {{formats}} antes de enviarlos. Cada nuevo archivo se queda en la biblioteca, junto al original. ¿Convertirlos?",
+    "converted_one": "{{n}} libro se convirtió primero; el nuevo archivo está en la biblioteca.",
+    "converted_many": "{{n}} libros se convirtieron primero; los nuevos archivos están en la biblioteca.",
+    "converted_other": "{{n}} libros se convirtieron primero; los nuevos archivos están en la biblioteca.",
+    "asFormat": "{{who}} · enviado en {{format}}"
+  },
+  "convert": {
+    "title": "Convertir",
+    "hint": "Creado a partir del archivo {{format}} y guardado en la carpeta del libro junto a él, que no se modifica.",
+    "pagesWarning": "Un archivo {{format}} contiene páginas y no texto: revise el resultado antes de conservarlo.",
+    "running": "Convirtiendo a {{format}}… {{percent}}",
+    "done": "El archivo {{format}} se ha añadido al libro.",
+    "from": "desde {{format}}"
   },
   "book": {
     "back": "Volver",

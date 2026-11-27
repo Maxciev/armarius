@@ -21,6 +21,7 @@ pub mod kobo;
 pub mod shelf;
 
 use crate::bookfile::{self, embed};
+use crate::convert;
 use crate::error::{AppError, AppResult};
 use crate::folder::card::{tmp_path, write_json, Card, COVER_FILE};
 use crate::folder::create::copy_checked;
@@ -449,6 +450,8 @@ pub struct SendReport {
     pub bytes: u64,
     /// Books none of whose formats the reader can open.
     pub no_format: Vec<Problem>,
+    /// Books converted into a format the reader opens before they were sent (index ids).
+    pub converted: Vec<i64>,
     pub failed: Vec<Problem>,
     pub cancelled: bool,
 }
@@ -485,13 +488,39 @@ fn tell_kobo(data: &Path, device: &Device, changes: &[kobo::Change], now: i64) -
     Ok(())
 }
 
+/// Where the copy of a book already on the reader is (sent by Armarius, or put there by
+/// calibre), if it is still there.
+fn kept_path(root: &Path, manifest: &Manifest, elsewhere: Option<&String>, id: &str) -> Option<String> {
+    manifest.books.get(id).map(|sent| sent.path.clone()).or_else(|| elsewhere.cloned()).filter(|path| root.join(path.as_str()).is_file())
+}
+
+/// The format of a file on the reader, from its name (`.kepub.epub` is a KEPUB).
+fn format_on_reader(path: &str) -> Option<String> {
+    bookfile::format_of(Path::new(path)).map(|(format, _)| format)
+}
+
+/// What the reader holds of the library: what Armarius sent, and where calibre put books.
+pub fn held(device: &Device) -> (Manifest, std::collections::HashMap<String, String>) {
+    (on_device(device), shelf::calibre_paths(Path::new(&device.root)))
+}
+
+/// The format of the copy of a book already on the reader, if there is one.
+pub fn kept_format(device: &Device, manifest: &Manifest, elsewhere: &std::collections::HashMap<String, String>, id: &str) -> Option<String> {
+    kept_path(Path::new(&device.root), manifest, elsewhere.get(id), id).and_then(|path| format_on_reader(&path))
+}
+
 #[allow(clippy::too_many_arguments)]
 fn send_book(library: &Path, device: &Device, folder: &str, card: &Card, manifest: &mut Manifest, elsewhere: Option<&String>, now: i64, cancel: &AtomicBool) -> Result<Copied, AppError> {
     let root = Path::new(&device.root);
     let dir = library.join(folder);
-    let file = device
-        .formats
+    let existing = kept_path(root, manifest, elsewhere, &card.id);
+    // the format of the copy already there first (another format would be another book for the
+    // reader), then the reader's best
+    let kept = existing.as_deref().and_then(format_on_reader).filter(|kept| device.formats.iter().any(|f| f.eq_ignore_ascii_case(kept)));
+    let file = kept
         .iter()
+        .map(String::as_str)
+        .chain(device.formats.iter().copied())
         .find_map(|format| card.files.iter().find(|f| f.format.eq_ignore_ascii_case(format) && dir.join(&f.name).is_file()))
         .ok_or_else(|| AppError::new("noReaderFormat", card.files.iter().map(|f| f.format.as_str()).collect::<Vec<_>>().join(", ")))?;
     let source = dir.join(&file.name);
@@ -504,8 +533,7 @@ fn send_book(library: &Path, device: &Device, folder: &str, card: &Card, manifes
     // replaced where it is, under the name it has, when it is the same kind of file: a file that
     // changes place is another book for the reader, and what was read in it would be lost.
     // Otherwise the book goes to Armarius's own folder.
-    let existing = manifest.books.get(&card.id).map(|sent| sent.path.clone()).or_else(|| elsewhere.cloned());
-    let in_place = existing.filter(|path| path.rsplit_once('.').is_some_and(|(_, e)| e.eq_ignore_ascii_case(&extension)) && root.join(path.as_str()).is_file());
+    let in_place = existing.filter(|path| format_on_reader(path).is_some_and(|f| f == format));
     let relative = match &in_place {
         Some(path) => path.clone(),
         None => join(&[&device.books_folder, FOLDER, &names::author_dir(&card.authors), &name]),
@@ -657,6 +685,27 @@ pub fn send<F>(library: &Path, data: &Path, device: &Device, books: &[i64], now:
 where
     F: Fn(usize, usize, &str),
 {
+    send_converting(library, data, device, books, Converting::default(), now, cancel, progress, &|_, _, _| {})
+}
+
+/// What may be converted on sending.
+#[derive(Clone, Copy, Default)]
+pub struct Converting {
+    /// The reader's own better format (a KEPUB for a Kobo): made without asking.
+    pub better: bool,
+    /// Books the reader cannot open, or opens poorly: made when the user said yes.
+    pub needed: bool,
+}
+
+/// Sends books of the library to a reader, converting first the books the reader cannot open,
+/// opens poorly, or opens better in its own format (`convert::plan`), as far as `allowed` goes;
+/// the converted file stays in the library. `converting` is told the book's title, the format
+/// being made and how far it is (0 to 100).
+#[allow(clippy::too_many_arguments)]
+pub fn send_converting<F>(library: &Path, data: &Path, device: &Device, books: &[i64], allowed: Converting, now: i64, cancel: &AtomicBool, progress: F, converting: &dyn Fn(&str, &str, f32)) -> AppResult<SendReport>
+where
+    F: Fn(usize, usize, &str),
+{
     let root = Path::new(&device.root);
     if !root.is_dir() {
         return Err(AppError::new("readerGone", root.display()));
@@ -672,7 +721,7 @@ where
             break;
         }
         let Some(location) = index::by_id(data, *id)? else { continue };
-        let card = match Card::read(&library.join(&location.folder)) {
+        let mut card = match Card::read(&library.join(&location.folder)) {
             Ok(card) => card,
             Err(e) => {
                 report.failed.push(Problem { book: *id, title: location.folder.clone(), code: e.code, detail: e.detail });
@@ -680,6 +729,33 @@ where
             }
         };
         progress(n, books.len(), &card.title);
+        let dir = library.join(&location.folder);
+        let formats: Vec<String> = card.files.iter().filter(|f| dir.join(&f.name).is_file()).map(|f| f.format.clone()).collect();
+        let kept = kept_format(device, &manifest, &elsewhere, &card.id);
+        if let convert::plan::Plan::Convert { from, to, why } = convert::plan::plan(&device.profile, &device.formats, &formats, kept.as_deref()) {
+            let better = why == convert::plan::Why::Better;
+            if (better && allowed.better) || (!better && allowed.needed) {
+                match convert::convert(library, data, *id, Some(&from), &to, now, cancel, &|p| converting(&card.title, &to, p)) {
+                    Ok(done) => {
+                        report.converted.push(*id);
+                        card.files.push(done.file);
+                    }
+                    Err(e) if e.code == "cancelled" => {
+                        report.cancelled = true;
+                        break;
+                    }
+                    // a book its reader opens well enough is sent as it is, without a word
+                    Err(_) if why == convert::plan::Why::Better => {}
+                    Err(e) => {
+                        report.failed.push(Problem { book: *id, title: card.title.clone(), code: e.code, detail: e.detail });
+                        // a book the reader opens poorly is still sent as it is
+                        if why == convert::plan::Why::Unreadable {
+                            continue;
+                        }
+                    }
+                }
+            }
+        }
         match send_book(library, device, &location.folder, &card, &mut manifest, elsewhere.get(&card.id), now, cancel) {
             Ok(copied) => {
                 report.sent.push(*id);
@@ -898,6 +974,90 @@ mod tests {
 
         shelf::forget(&library, &device.key).unwrap();
         assert!(shelf::known(&library, &data).is_empty());
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    /// A Kindle cannot open an EPUB, so the book is converted into AZW3, kept in the library next
+    /// to its EPUB, and the AZW3 is sent.
+    #[test]
+    fn converts_what_a_kindle_cannot_open() {
+        let tmp = std::env::temp_dir().join(format!("armarius-device-convert-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let (library, data, inbox, reader) = (tmp.join("library"), tmp.join("data"), tmp.join("inbox"), tmp.join("Kindle"));
+        fs::create_dir_all(&inbox).unwrap();
+        fs::create_dir_all(reader.join("documents")).unwrap();
+        fs::create_dir_all(reader.join("system")).unwrap();
+        let device = inspect(&disk(&reader, "Kindle", true), None).unwrap();
+        assert_eq!(device.profile, "kindle");
+        folder::open(&data, &library, 0).unwrap();
+        convert::tests::readable_epub(&inbox.join("Mort.epub"));
+        let added = add::add(&library, &data, std::slice::from_ref(&inbox), 0, |_, _| {}).unwrap();
+        let id = added.view.unwrap().books[0].id;
+
+        // without the engine, nothing the Kindle opens
+        let cancel = AtomicBool::new(false);
+        let plain = send(&library, &data, &device, &[id], 1_795_429_800, &cancel, |_, _, _| {}).unwrap();
+        assert_eq!((plain.sent.len(), plain.no_format.len()), (0, 1));
+
+        let heard = std::sync::Mutex::new(Vec::new());
+        let report = send_converting(&library, &data, &device, &[id], Converting { better: true, needed: true }, 1_795_429_900, &cancel, |_, _, _| {}, &|title, to, p| heard.lock().unwrap().push((title.to_string(), to.to_string(), p))).unwrap();
+        assert_eq!((report.sent.clone(), report.converted.clone(), report.no_format.len(), report.failed.len()), (vec![id], vec![id], 0, 0));
+        assert!(heard.lock().unwrap().iter().any(|(title, to, _)| title == "Mort" && to == "AZW3"));
+        let sent = reader.join("documents/Armarius/Terry Pratchett/Mort - Terry Pratchett.azw3");
+        assert!(sent.is_file(), "{:?}", on_device(&device).books);
+        let dir = library.join(index::by_id(&data, id).unwrap().unwrap().folder);
+        let card = Card::read(&dir).unwrap();
+        let formats: Vec<&str> = card.files.iter().map(|f| f.format.as_str()).collect();
+        assert_eq!(formats, ["EPUB", "AZW3"]);
+        // sent again: the AZW3 the library now has is sent, nothing is converted twice
+        let again = send_converting(&library, &data, &device, &[id], Converting { better: true, needed: true }, 1_795_430_000, &cancel, |_, _, _| {}, &|_, _, _| {}).unwrap();
+        assert_eq!((again.sent.len(), again.converted.len()), (1, 0));
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    /// A Kobo gets a KEPUB made by Armarius, without calibre; a book it already holds as an EPUB
+    /// stays an EPUB, replaced where it is.
+    #[test]
+    fn a_kobo_gets_a_kepub_for_a_new_book_only() {
+        let tmp = std::env::temp_dir().join(format!("armarius-device-kepub-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let (library, data, inbox, reader) = (tmp.join("library"), tmp.join("data"), tmp.join("inbox"), tmp.join("KOBOeReader"));
+        fs::create_dir_all(inbox.join("a")).unwrap();
+        fs::create_dir_all(inbox.join("b")).unwrap();
+        fs::create_dir_all(reader.join(".kobo")).unwrap();
+        fs::write(reader.join(".kobo/version"), "N249,4.1.15,4.38.21908,4.1.15,4.1.15,00000000-0000-0000-0000-000000000376\n").unwrap();
+        let device = inspect(&disk(&reader, "KOBOeReader", true), None).unwrap();
+        folder::open(&data, &library, 0).unwrap();
+        convert::tests::readable_epub(&inbox.join("a/Mort.epub"));
+        let added = add::add(&library, &data, std::slice::from_ref(&inbox.join("a")), 0, |_, _| {}).unwrap();
+        let old = added.view.unwrap().books[0].id;
+        let cancel = AtomicBool::new(false);
+
+        // sent before as an EPUB, without converting
+        let first = send(&library, &data, &device, &[old], 1_795_429_800, &cancel, |_, _, _| {}).unwrap();
+        assert_eq!((first.sent.len(), first.converted.len()), (1, 0));
+        let epub_path = on_device(&device).books.values().next().unwrap().path.clone();
+        assert!(epub_path.ends_with(".epub") && !epub_path.ends_with(".kepub.epub"), "{epub_path}");
+
+        // a new book: converted by Armarius, without calibre, and sent as a KEPUB
+        let opf = MORT_OPF.replace("Mort", "Eric").replace("978-0-552-13106-3", "978-0-552-15282-6").replace(">1b2c<", ">9z8y<");
+        write_epub(&inbox.join("b/Eric.epub"), &opf, None);
+        let added = add::add(&library, &data, std::slice::from_ref(&inbox.join("b")), 0, |_, _| {}).unwrap();
+        let new = added.view.unwrap().books.iter().find(|b| b.id != old).unwrap().id;
+        let both = send_converting(&library, &data, &device, &[old, new], Converting { better: true, needed: false }, 1_795_429_900, &cancel, |_, _, _| {}, &|_, _, _| {}).unwrap();
+        assert_eq!((both.sent.len(), both.converted.clone(), both.failed.len()), (2, vec![new], 0));
+        let manifest = on_device(&device);
+        let paths: Vec<&str> = manifest.books.values().map(|s| s.path.as_str()).collect();
+        assert!(paths.contains(&epub_path.as_str()), "{paths:?}");
+        assert!(paths.iter().any(|p| p.ends_with("Eric - Terry Pratchett.kepub.epub")), "{paths:?}");
+        assert!(reader.join(&epub_path).is_file());
+
+        // the old book is given a KEPUB from its page: the reader still gets its EPUB, in place
+        convert::convert(&library, &data, old, None, "KEPUB", 1_795_430_000, &cancel, &|_| {}).unwrap();
+        let again = send_converting(&library, &data, &device, &[old], Converting { better: true, needed: false }, 1_795_430_100, &cancel, |_, _, _| {}, &|_, _, _| {}).unwrap();
+        assert_eq!((again.sent.len(), again.converted.len()), (1, 0));
+        assert_eq!(on_device(&device).books.len(), 2);
+        assert!(reader.join(&epub_path).is_file());
         let _ = fs::remove_dir_all(&tmp);
     }
 
