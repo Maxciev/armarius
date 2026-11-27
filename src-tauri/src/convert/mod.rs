@@ -12,6 +12,7 @@
 pub mod book;
 pub mod calibre;
 pub mod download;
+pub mod input;
 pub mod kepub;
 pub mod palm;
 pub mod plan;
