@@ -1,7 +1,7 @@
 //! Signing in to Hardcover without a key to copy: OAuth for an application installed on the
 //! reader's own computer (authorization code with PKCE, RFC 6749 and RFC 7636; no secret).
 //!
-//! Librarian opens the browser on Hardcover's consent page and listens on a local address for
+//! Armarius opens the browser on Hardcover's consent page and listens on a local address for
 //! the reader coming back. The code they bring back is exchanged for an access token, which
 //! works like a personal key, and a refresh token, which renews it. Both are kept with the
 //! user's keys (`settings`), in the system's secure store.
@@ -24,13 +24,13 @@ use std::sync::Mutex;
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
-/// Librarian's public identifier at Hardcover. It is not a secret: anyone can read it in the
+/// Armarius's public identifier at Hardcover. It is not a secret: anyone can read it in the
 /// installed application, which is why the flow relies on PKCE. Were it empty, signing in would
 /// not be offered and the personal key would stay the only way. Registered on 2026-11-27 under
 /// the name "Armarium".
 const CLIENT_ID: &str = "653f06ac-2b9f-4c88-b9d2-a3a6af69670c";
 
-/// What Librarian asks for: the public catalogue (series, books, editions, search), the reader's
+/// What Armarius asks for: the public catalogue (series, books, editions, search), the reader's
 /// public profile (their name, to show who is signed in), and renewing the access in the
 /// background, for the check of new releases at startup.
 pub const SCOPE: &str = "read:catalog read:me:content offline_access";
@@ -40,10 +40,10 @@ const CALLBACK_PATH: &str = "/callback";
 /// An access token is renewed when it has less than this left.
 const MARGIN: u64 = 120;
 
-/// The identifier in use: the LIBRARIAN_HARDCOVER_CLIENT_ID variable (trying a registration
-/// before it is built in), then the one built in. None when Librarian is not registered.
+/// The identifier in use: the ARMARIUS_HARDCOVER_CLIENT_ID variable (trying a registration
+/// before it is built in), then the one built in. None when Armarius is not registered.
 pub fn client_id() -> Option<String> {
-    std::env::var("LIBRARIAN_HARDCOVER_CLIENT_ID")
+    std::env::var("ARMARIUS_HARDCOVER_CLIENT_ID")
         .ok()
         .map(|id| id.trim().to_string())
         .filter(|id| !id.is_empty())
@@ -229,7 +229,7 @@ pub fn begin(endpoints: &Endpoints, client_id: &str) -> AppResult<Pending> {
 }
 
 /// Waits for the reader to come back from Hardcover, checks what they bring and exchanges it for
-/// the connection. Nothing (and no error) when the reader gave up in Librarian.
+/// the connection. Nothing (and no error) when the reader gave up in Armarius.
 pub fn finish(endpoints: &Endpoints, client_id: &str, pending: Pending, cancel: &AtomicBool, patience: Duration, page: &Page, now: u64) -> AppResult<Option<Session>> {
     let Some((params, mut tab)) = wait_for_reader(&pending.listener, cancel, patience)? else {
         return Ok(None);
@@ -239,7 +239,7 @@ pub fn finish(endpoints: &Endpoints, client_id: &str, pending: Pending, cancel: 
             // "access_denied" when the reader said no on Hardcover's page
             return Err(connect_error(param(&params, "error_description").unwrap_or(error)));
         }
-        // the state proves this answer belongs to the sign-in Librarian started
+        // the state proves this answer belongs to the sign-in Armarius started
         let code = param(&params, "code").filter(|_| param(&params, "state") == Some(pending.state.as_str())).ok_or_else(|| connect_error("unexpected answer"))?;
         if param(&params, "iss") != Some(endpoints.issuer.as_str()) {
             return Err(connect_error("the answer does not come from Hardcover"));
@@ -324,10 +324,10 @@ fn respond(stream: &mut TcpStream, status: &str, body: &str) {
 
 fn tab_page(sentence: &str) -> String {
     format!(
-        "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>Librarian</title>\
+        "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>Armarius</title>\
          <style>body{{font:1.05rem/1.5 system-ui,sans-serif;margin:18vh auto 0;max-width:30em;padding:0 1.5em;text-align:center;color:#2a2622;background:#f7f3ea}}\
          h1{{font-size:1.4rem}}@media(prefers-color-scheme:dark){{body{{color:#ece7dc;background:#1d1b18}}}}</style></head>\
-         <body><h1>Librarian</h1><p>{}</p></body></html>",
+         <body><h1>Armarius</h1><p>{}</p></body></html>",
         html_escape::encode_text(sentence)
     )
 }
@@ -468,7 +468,7 @@ mod tests {
                     ("GET", "/oauth2/authorize") => {
                         let asked = parse_query(query);
                         let get = |name: &str| param(&asked, name).unwrap_or_default().to_string();
-                        assert_eq!((get("response_type"), get("client_id"), get("code_challenge_method"), get("scope")), ("code".into(), "librarian-test".into(), "S256".into(), SCOPE.to_string()));
+                        assert_eq!((get("response_type"), get("client_id"), get("code_challenge_method"), get("scope")), ("code".into(), "armarius-test".into(), "S256".into(), SCOPE.to_string()));
                         let mut seen = record.lock().unwrap();
                         seen.challenge = get("code_challenge");
                         seen.redirect_uri = get("redirect_uri");
@@ -486,8 +486,8 @@ mod tests {
                         let get = |name: &str| param(&form, name).unwrap_or_default().to_string();
                         let seen = record.lock().unwrap();
                         let granted = match get("grant_type").as_str() {
-                            "authorization_code" => (get("code") == "the-code" && challenge(&get("code_verifier")) == seen.challenge && get("redirect_uri") == seen.redirect_uri && get("client_id") == "librarian-test").then_some(1),
-                            "refresh_token" => (get("refresh_token") == "hc_rt_1" && get("client_id") == "librarian-test").then_some(2),
+                            "authorization_code" => (get("code") == "the-code" && challenge(&get("code_verifier")) == seen.challenge && get("redirect_uri") == seen.redirect_uri && get("client_id") == "armarius-test").then_some(1),
+                            "refresh_token" => (get("refresh_token") == "hc_rt_1" && get("client_id") == "armarius-test").then_some(2),
                             _ => None,
                         };
                         match granted {
@@ -507,7 +507,7 @@ mod tests {
         (endpoints, seen)
     }
 
-    /// The reader's browser: goes to the consent page, is sent back to Librarian's local
+    /// The reader's browser: goes to the consent page, is sent back to Armarius's local
     /// address, and returns the page it ends on.
     fn browser(url: String) -> std::thread::JoinHandle<String> {
         std::thread::spawn(move || ureq::get(&url).call().ok().and_then(|mut r| r.body_mut().read_to_string().ok()).unwrap_or_default())
@@ -517,9 +517,9 @@ mod tests {
 
     fn sign_in(reader: Reader) -> (AppResult<Option<Session>>, String, Endpoints, Arc<Mutex<Seen>>) {
         let (endpoints, seen) = hardcover(reader);
-        let pending = begin(&endpoints, "librarian-test").unwrap();
+        let pending = begin(&endpoints, "armarius-test").unwrap();
         let tab = browser(pending.url.clone());
-        let outcome = finish(&endpoints, "librarian-test", pending, &AtomicBool::new(false), Duration::from_secs(20), &PAGE, 1_000);
+        let outcome = finish(&endpoints, "armarius-test", pending, &AtomicBool::new(false), Duration::from_secs(20), &PAGE, 1_000);
         (outcome, tab.join().unwrap(), endpoints, seen)
     }
 
@@ -538,14 +538,14 @@ mod tests {
         assert!(session.usable(4_599) && !session.usable(4_600));
         assert!(!session.due(4_000) && session.due(4_600 - MARGIN));
         let named = Session { username: Some("maxime".into()), ..session.clone() };
-        let renewed = renew(&endpoints, "librarian-test", &named, 5_000).unwrap();
+        let renewed = renew(&endpoints, "armarius-test", &named, 5_000).unwrap();
         assert_eq!((renewed.access_token.as_str(), renewed.refresh_token.as_deref(), renewed.expires_at, renewed.username.as_deref()), ("hc_at_2", Some("hc_rt_2"), 8_600, Some("maxime")));
         // a refresh token Hardcover no longer knows is refused, which is not a network failure
-        assert_eq!(renew(&endpoints, "librarian-test", &renewed, 5_000), Err(TokenError::Refused("That grant is not valid".into())));
-        assert_eq!(renew(&endpoints, "librarian-test", &Session { refresh_token: None, ..session.clone() }, 5_000), Err(TokenError::Refused("no refresh token".into())));
+        assert_eq!(renew(&endpoints, "armarius-test", &renewed, 5_000), Err(TokenError::Refused("That grant is not valid".into())));
+        assert_eq!(renew(&endpoints, "armarius-test", &Session { refresh_token: None, ..session.clone() }, 5_000), Err(TokenError::Refused("no refresh token".into())));
 
         // signing out tells Hardcover
-        revoke(&endpoints, "librarian-test", &session);
+        revoke(&endpoints, "armarius-test", &session);
         assert_eq!(seen.lock().unwrap().revoked, vec!["hc_rt_1".to_string(), "hc_at_1".to_string()]);
     }
 
@@ -569,12 +569,12 @@ mod tests {
     #[test]
     fn giving_up_and_never_coming_back() {
         let (endpoints, _) = hardcover(Reader::Approves);
-        // the reader pressed Cancel in Librarian
-        let pending = begin(&endpoints, "librarian-test").unwrap();
-        assert_eq!(finish(&endpoints, "librarian-test", pending, &AtomicBool::new(true), Duration::from_secs(20), &PAGE, 0).unwrap(), None);
+        // the reader pressed Cancel in Armarius
+        let pending = begin(&endpoints, "armarius-test").unwrap();
+        assert_eq!(finish(&endpoints, "armarius-test", pending, &AtomicBool::new(true), Duration::from_secs(20), &PAGE, 0).unwrap(), None);
         // the reader never came back
-        let pending = begin(&endpoints, "librarian-test").unwrap();
-        let error = finish(&endpoints, "librarian-test", pending, &AtomicBool::new(false), Duration::from_millis(250), &PAGE, 0).unwrap_err();
+        let pending = begin(&endpoints, "armarius-test").unwrap();
+        let error = finish(&endpoints, "armarius-test", pending, &AtomicBool::new(false), Duration::from_millis(250), &PAGE, 0).unwrap_err();
         assert_eq!(error.code, "hardcoverConnectTimeout");
     }
 
@@ -585,7 +585,7 @@ mod tests {
         let base = format!("http://127.0.0.1:{port}");
         let endpoints = Endpoints { authorize: base.clone(), token: format!("{base}/token"), revoke: format!("{base}/revoke"), issuer: base };
         let session = Session { access_token: "a".into(), refresh_token: Some("r".into()), expires_at: 10, ..Default::default() };
-        assert!(matches!(renew(&endpoints, "librarian-test", &session, 0), Err(TokenError::Unreachable(_))));
+        assert!(matches!(renew(&endpoints, "armarius-test", &session, 0), Err(TokenError::Unreachable(_))));
     }
 
     #[test]

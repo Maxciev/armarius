@@ -1,7 +1,7 @@
 //! What a reader holds, whoever put it there, and what the library remembers of it.
 //!
 //! Three lists are read on the reader, none is written:
-//! - Librarian's own (`Librarian/librarian.json`): the books it sent;
+//! - Armarius's own (`Armarius/armarius.json`): the books it sent;
 //! - calibre's (`metadata.calibre` at the reader's root): the books calibre sent, each with the
 //!   identity (uuid) it has in the library, which a library taken over from calibre keeps;
 //! - on a Kobo, the reader's own database (`.kobo/KoboReader.sqlite`, read from a copy): every
@@ -9,11 +9,11 @@
 //!   was read.
 //!
 //! A book of the reader is tied to a book of the library by that identity, else by its title and
-//! author. For a book tied that way, Librarian says what the library has changed since the copy
+//! author. For a book tied that way, Armarius says what the library has changed since the copy
 //! was made (title, author, series, cover), so that it can be sent again in its place.
 //!
 //! The library remembers what each reader held the last time it was seen
-//! (`.librarian/readers/<reader>.json` in the library folder, one file per reader, so that every
+//! (`.armarius/readers/<reader>.json` in the library folder, one file per reader, so that every
 //! computer sharing the library knows it): which books are on which reader can then be shown
 //! without the reader.
 
@@ -29,7 +29,7 @@ use std::collections::{BTreeMap, HashMap};
 use std::fs;
 use std::path::{Path, PathBuf};
 
-const READERS_DIR: &str = ".librarian/readers";
+const READERS_DIR: &str = ".armarius/readers";
 const KOBO_PREFIX: &str = "file:///mnt/onboard/";
 
 /// What the reader says about the reading of a book.
@@ -52,9 +52,9 @@ pub struct ReaderBook {
     pub path: String,
     pub title: String,
     pub authors: Vec<String>,
-    /// The book of the library it is (index id), when Librarian recognises it.
+    /// The book of the library it is (index id), when Armarius recognises it.
     pub book: Option<i64>,
-    /// Who put it there: "librarian", "calibre" or "other".
+    /// Who put it there: "armarius", "calibre" or "other".
     pub source: &'static str,
     pub read: Option<ReadState>,
     /// What the reader does not say as the library does: "title", "authors", "series", "cover",
@@ -122,7 +122,7 @@ fn kobo_rows(root: &Path) -> Vec<KoboRow> {
     if !source.is_file() {
         return Vec::new();
     }
-    let copy = std::env::temp_dir().join(format!("librarian-kobo-{}-{}.sqlite", std::process::id(), uuid::Uuid::new_v4()));
+    let copy = std::env::temp_dir().join(format!("armarius-kobo-{}-{}.sqlite", std::process::id(), uuid::Uuid::new_v4()));
     let rows = fs::copy(&source, &copy).ok().and_then(|_| read_kobo(&copy).ok()).unwrap_or_default();
     for leftover in [copy.clone(), PathBuf::from(format!("{}-wal", copy.display())), PathBuf::from(format!("{}-shm", copy.display()))] {
         let _ = fs::remove_file(leftover);
@@ -266,7 +266,7 @@ pub fn remove_book(library: &Path, data: &Path, device: &Device, path: &str) -> 
     Ok(())
 }
 
-/// Everything the reader holds that Librarian can read about, tied to the library where it can be.
+/// Everything the reader holds that Armarius can read about, tied to the library where it can be.
 pub fn shelf(library: &Path, data: &Path, device: &Device) -> AppResult<Vec<ReaderBook>> {
     let root = Path::new(&device.root);
     if !root.is_dir() {
@@ -276,11 +276,11 @@ pub fn shelf(library: &Path, data: &Path, device: &Device) -> AppResult<Vec<Read
     let mut found: BTreeMap<String, ReaderBook> = BTreeMap::new();
     let at = |path: &str| path.to_lowercase();
 
-    // Librarian's own
+    // Armarius's own
     for (uuid, sent) in on_device(device).books {
         let book = known.by_uuid.get(&uuid).copied();
         let authors = book.and_then(|id| known.books.get(&id)).map(|b| b.authors.clone()).unwrap_or_default();
-        found.insert(at(&sent.path), ReaderBook { path: sent.path, title: sent.title, authors, book, source: "librarian", read: None, outdated: Vec::new(), in_database: false });
+        found.insert(at(&sent.path), ReaderBook { path: sent.path, title: sent.title, authors, book, source: "armarius", read: None, outdated: Vec::new(), in_database: false });
     }
     // calibre's
     for entry in calibre_list(root) {

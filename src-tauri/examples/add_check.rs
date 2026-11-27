@@ -1,4 +1,4 @@
-//! Adds book files to a TEST Librarian library and shows what was read from them.
+//! Adds book files to a TEST Armarius library and shows what was read from them.
 //!
 //!   cargo run --release --example add_check -- "<data folder>" "<library folder>" [--move] <files or folders…>
 //!
@@ -6,7 +6,7 @@
 //! `--move` is given: they are then moved in as the application does it (copied, checked, and the
 //! originals sent to the system's recycle bin). Only ever give `--move` copies made for the test.
 
-use librarian_lib::folder::{self, add, card::Card};
+use armarius_lib::folder::{self, add, card::Card};
 use std::path::PathBuf;
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 

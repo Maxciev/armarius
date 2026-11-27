@@ -143,7 +143,7 @@ export function ReaderPage({ lib, readers, onOpenSettings, onLibraryChanged, onR
 
   /** Whether this reader opens one of the book's formats. */
   const readable = (book: Book) => !!device && book.formats.some((f) => device.formats.includes(f));
-  /** Says which brand a disk is; Librarian remembers it for that disk. */
+  /** Says which brand a disk is; Armarius remembers it for that disk. */
   const setFamily = async (family: string) => {
     if (!device) return;
     try {

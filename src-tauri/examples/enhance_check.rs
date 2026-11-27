@@ -6,9 +6,9 @@
 //! data folder (`engines/`). `workers` is how many covers are worked on at once (the application
 //! uses `enhance_queue::WORKERS`).
 
-use librarian_lib::folder::apply::download_cover;
-use librarian_lib::folder::enhance;
-use librarian_lib::folder::enhance_queue::{Job, Queue, WORKERS};
+use armarius_lib::folder::apply::download_cover;
+use armarius_lib::folder::enhance;
+use armarius_lib::folder::enhance_queue::{Job, Queue, WORKERS};
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Instant;

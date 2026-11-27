@@ -5,8 +5,8 @@
 //! The data folder is a COPY (its `index.db` is opened, its `config.json` names the library); the
 //! library itself is only read: cards and cover sizes of the books found.
 
-use librarian_lib::folder::duplicates;
-use librarian_lib::library;
+use armarius_lib::folder::duplicates;
+use armarius_lib::library;
 use std::path::PathBuf;
 use std::time::Instant;
 

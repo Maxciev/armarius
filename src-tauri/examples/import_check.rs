@@ -3,7 +3,7 @@
 //!
 //! cargo run --release --example import_check -- "<calibre library>" "<data folder>" [books.json]
 
-use librarian_lib::library;
+use armarius_lib::library;
 use std::path::PathBuf;
 
 fn main() {

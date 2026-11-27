@@ -1,15 +1,15 @@
 //! Tries "Update" on a COPY of a Kobo, and says what it wrote into the copy of its database.
 //!
-//!   LIBRARIAN_DEVICE_DIR="<folder standing for the reader>" \
+//!   ARMARIUS_DEVICE_DIR="<folder standing for the reader>" \
 //!   cargo run --example kobo_update_check -- "<copy of the data folder>"
 //!
 //! The folder standing for the reader holds copies of the reader's lists (`.kobo/KoboReader.sqlite`,
-//! `.kobo/version`, `metadata.calibre`, `Librarian/librarian.json`) and a file, even an empty one,
+//! `.kobo/version`, `metadata.calibre`, `Armarius/armarius.json`) and a file, even an empty one,
 //! at the place of each book. NEVER the reader itself: this example writes into that folder. The
 //! data folder is a copy too (its `config.json` names the library, which is only read).
 
-use librarian_lib::device::{self, kobo, shelf};
-use librarian_lib::library;
+use armarius_lib::device::{self, kobo, shelf};
+use armarius_lib::library;
 use rusqlite::Connection;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -43,7 +43,7 @@ fn main() {
     let data = PathBuf::from(std::env::args().nth(1).expect("usage: kobo_update_check <copy of the data folder>"));
     let now = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0);
     let library = PathBuf::from(library::read_config(&data).and_then(|c| c.library_folder).expect("a library folder in the data folder's configuration"));
-    let pretend = std::env::var_os("LIBRARIAN_DEVICE_DIR").map(PathBuf::from).expect("LIBRARIAN_DEVICE_DIR");
+    let pretend = std::env::var_os("ARMARIUS_DEVICE_DIR").map(PathBuf::from).expect("ARMARIUS_DEVICE_DIR");
     let reader = device::detect(&data).into_iter().find(|d| Path::new(&d.root) == pretend).expect("the folder standing for the reader is not seen as one");
     println!("reader: {} ({})", reader.name, reader.profile);
 

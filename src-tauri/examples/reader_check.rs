@@ -1,6 +1,6 @@
-//! Reads what an e-reader holds and ties it to a library, then says what Librarian would do.
+//! Reads what an e-reader holds and ties it to a library, then says what Armarius would do.
 //!
-//!   LIBRARIAN_DEVICE_DIR="<folder standing for the reader>" \
+//!   ARMARIUS_DEVICE_DIR="<folder standing for the reader>" \
 //!   cargo run --release --example reader_check -- "<data folder>" [--write]
 //!
 //! The folder standing for the reader is a COPY of a reader's lists (`metadata.calibre`,
@@ -8,8 +8,8 @@
 //! the library (its `config.json`). Without `--write`, nothing is written anywhere; with it, what
 //! was read is written into the library's cards and the library notes what the reader holds.
 
-use librarian_lib::device::{self, shelf};
-use librarian_lib::library;
+use armarius_lib::device::{self, shelf};
+use armarius_lib::library;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
@@ -24,7 +24,7 @@ fn main() {
     let write = args.iter().any(|a| a == "--write");
     let now = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0);
     let library = PathBuf::from(library::read_config(&data).and_then(|c| c.library_folder).expect("a library folder in the data folder's configuration"));
-    let pretend = std::env::var_os("LIBRARIAN_DEVICE_DIR").map(PathBuf::from).expect("LIBRARIAN_DEVICE_DIR");
+    let pretend = std::env::var_os("ARMARIUS_DEVICE_DIR").map(PathBuf::from).expect("ARMARIUS_DEVICE_DIR");
     let reader = device::detect(&data).into_iter().find(|d| Path::new(&d.root) == pretend).expect("the folder standing for the reader is not seen as one");
     println!("reader: {} ({}), software {:?}, books go to {:?}", reader.name, reader.profile, reader.firmware, reader.books_folder);
 

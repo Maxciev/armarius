@@ -9,7 +9,7 @@ const resources = Object.fromEntries(
   Object.entries(files).map(([path, mod]) => [path.replace(/^.*\/(.+)\.json$/, "$1"), { translation: mod.default }]),
 );
 
-const STORAGE_KEY = "librarian.language";
+const STORAGE_KEY = "armarius.language";
 
 function initialLanguage(): string {
   try {

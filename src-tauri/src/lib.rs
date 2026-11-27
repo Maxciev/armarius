@@ -5,6 +5,7 @@ pub mod error;
 pub mod folder;
 pub mod hardcover_auth;
 pub mod library;
+pub mod migrate;
 pub mod reading;
 pub mod releases;
 pub mod settings;
@@ -21,10 +22,10 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use tauri::{AppHandle, Emitter, Manager, State};
 
-/// Librarian's data folder. The LIBRARIAN_DATA_DIR variable selects another one
+/// Armarius's data folder. The ARMARIUS_DATA_DIR variable selects another one
 /// (tests, portable mode); otherwise the system's application data folder.
 fn data_dir(app: &AppHandle) -> AppResult<PathBuf> {
-    if let Some(dir) = std::env::var_os("LIBRARIAN_DATA_DIR").filter(|d| !d.is_empty()) {
+    if let Some(dir) = std::env::var_os("ARMARIUS_DATA_DIR").filter(|d| !d.is_empty()) {
         return Ok(PathBuf::from(dir));
     }
     app.path().app_data_dir().map_err(AppError::io)
@@ -83,7 +84,7 @@ fn app_info(app: AppHandle) -> AppInfo {
     AppInfo { version: app.package_info().version.to_string(), updates }
 }
 
-// ---------------------------------------------------------------- Librarian's own library
+// ---------------------------------------------------------------- Armarius's own library
 
 #[derive(Default)]
 struct CreateState {
@@ -91,7 +92,7 @@ struct CreateState {
     cancel: Arc<AtomicBool>,
 }
 
-/// The calibre library and Librarian's library folder, from the configuration.
+/// The calibre library and Armarius's library folder, from the configuration.
 fn configured(data: &Path) -> AppResult<library::Config> {
     library::read_config(data).ok_or_else(|| AppError::new("noLibrary", ""))
 }
@@ -112,7 +113,7 @@ async fn library_plan(app: AppHandle, target: String) -> AppResult<folder::creat
     .map_err(join_error)?
 }
 
-/// Copies every book of the calibre library into Librarian's own library folder. The calibre
+/// Copies every book of the calibre library into Armarius's own library folder. The calibre
 /// library is only read. Progress arrives as "library-create" events.
 #[tauri::command]
 async fn library_create(app: AppHandle, state: State<'_, CreateState>, target: String) -> AppResult<folder::create::Report> {
@@ -160,7 +161,7 @@ async fn rescan_library(app: AppHandle) -> AppResult<Rescan> {
     .map_err(join_error)?
 }
 
-/// Opens a Librarian library that already exists (made on another device, say), or starts an
+/// Opens an Armarius library that already exists (made on another device, say), or starts an
 /// empty one in an empty folder. No calibre library is needed.
 #[tauri::command]
 async fn library_open(app: AppHandle, target: String) -> AppResult<library::LibraryView> {
@@ -177,7 +178,7 @@ struct AdoptState {
     cancel: Arc<AtomicBool>,
 }
 
-/// What the folder chosen as the library holds: a calibre library, book files, a Librarian
+/// What the folder chosen as the library holds: a calibre library, book files, an Armarius
 /// library, nothing. Nothing is changed.
 #[tauri::command]
 async fn library_inspect(target: String) -> AppResult<folder::adopt::Found> {
@@ -244,21 +245,21 @@ async fn library_add(app: AppHandle, paths: Vec<String>) -> AppResult<folder::ad
     .map_err(join_error)?
 }
 
-// ---------------------------------------------------------------- Books opened with Librarian
+// ---------------------------------------------------------------- Books opened with Armarius
 
-/// Book files the system gave Librarian ("Open with", a double click): they wait here until the
+/// Book files the system gave Armarius ("Open with", a double click): they wait here until the
 /// window asks for them, and nothing is done with them before the user says so.
 #[derive(Default)]
 struct OpenedState {
     files: std::sync::Mutex<Vec<String>>,
 }
 
-/// The book files among the arguments Librarian was started with.
+/// The book files among the arguments Armarius was started with.
 fn book_arguments(args: impl IntoIterator<Item = String>) -> Vec<String> {
     args.into_iter().filter(|arg| !arg.starts_with('-') && Path::new(arg).is_file() && bookfile::format_of(Path::new(arg)).is_some()).collect()
 }
 
-/// The book files opened with Librarian since the window last asked.
+/// The book files opened with Armarius since the window last asked.
 #[tauri::command]
 fn opened_files(state: State<'_, OpenedState>) -> Vec<String> {
     std::mem::take(&mut *state.files.lock().expect("opened"))
@@ -549,7 +550,7 @@ fn cancel_overlaps(state: State<'_, OverlapState>) {
 
 // ---------------------------------------------------------------- Reading
 
-/// What Librarian remembers about reading: the tabs, the place reached in each book, the page.
+/// What Armarius remembers about reading: the tabs, the place reached in each book, the page.
 #[tauri::command]
 fn reading_memory(app: AppHandle) -> AppResult<reading::Memory> {
     Ok(reading::load(&data_dir(&app)?))
@@ -585,7 +586,7 @@ async fn book_file(app: AppHandle, id: i64, format: String) -> AppResult<tauri::
     .map_err(join_error)?
 }
 
-/// Notes on the book's card how far it was read in Librarian.
+/// Notes on the book's card how far it was read in Armarius.
 #[tauri::command]
 async fn book_mark_reading(app: AppHandle, id: i64, percent: u8) -> AppResult<calibre::Book> {
     let data = data_dir(&app)?;
@@ -628,7 +629,7 @@ struct SendState {
 struct DeviceView {
     #[serde(flatten)]
     device: device::Device,
-    /// Books of the library that Librarian sent to this reader (index ids).
+    /// Books of the library that Armarius sent to this reader (index ids).
     on_device: Vec<i64>,
 }
 
@@ -716,7 +717,7 @@ async fn device_remove(app: AppHandle, root: String, path: String) -> AppResult<
 async fn device_eject(app: AppHandle, root: String) -> AppResult<()> {
     let data = data_dir(&app)?;
     tauri::async_runtime::spawn_blocking(move || {
-        // only a reader found by Librarian itself, never a disk named from outside
+        // only a reader found by Armarius itself, never a disk named from outside
         let reader = device::at(&data, Path::new(&root))?;
         device::eject::eject(Path::new(&reader.root))
     })
@@ -735,7 +736,7 @@ async fn device_send(app: AppHandle, state: State<'_, SendState>, root: String, 
     let (running, cancel) = (state.running.clone(), state.cancel.clone());
     let emitter = app.clone();
     let result = tauri::async_runtime::spawn_blocking(move || {
-        // only a reader found by Librarian itself is written to, never a path given from outside
+        // only a reader found by Armarius itself is written to, never a path given from outside
         let reader = device::at(&data, Path::new(&root))?;
         let library = library_folder(&data)?;
         let report = device::send(&library, &data, &reader, &books, now_secs(), &cancel, |done, total, title| {
@@ -778,7 +779,7 @@ async fn device_refresh(app: AppHandle, state: State<'_, SendState>, root: Strin
     result?
 }
 
-/// The families of e-readers Librarian knows, for a disk it did not recognise.
+/// The families of e-readers Armarius knows, for a disk it did not recognise.
 #[tauri::command]
 fn device_profiles() -> Vec<device::ProfileView> {
     device::profiles()
@@ -836,7 +837,7 @@ struct SignInState {
 async fn hardcover_sign_in(app: AppHandle, state: State<'_, SignInState>, done: String, failed: String) -> AppResult<settings::PublicSettings> {
     use tauri_plugin_opener::OpenerExt;
     let data = data_dir(&app)?;
-    let client = hardcover_auth::client_id().ok_or_else(|| AppError::new("hardcoverConnect", "Librarian is not registered at Hardcover"))?;
+    let client = hardcover_auth::client_id().ok_or_else(|| AppError::new("hardcoverConnect", "Armarius is not registered at Hardcover"))?;
     let endpoints = hardcover_auth::Endpoints::hardcover();
     let pending = hardcover_auth::begin(&endpoints, &client)?;
     let cancel = Arc::new(AtomicBool::new(false));
@@ -1060,7 +1061,7 @@ fn cancel_sort_collect(state: State<'_, CollectState>) {
     state.cancel.store(true, Ordering::SeqCst);
 }
 
-/// Writes the validated books of a batch into Librarian's library (cards and covers), keeping
+/// Writes the validated books of a batch into Armarius's library (cards and covers), keeping
 /// the earlier version of each. Progress arrives as "sort-apply" events.
 #[tauri::command]
 async fn sort_apply(app: AppHandle, id: String) -> AppResult<folder::apply::BatchOutcome> {
@@ -1091,9 +1092,11 @@ async fn sort_revert(app: AppHandle, id: String, book: i64) -> AppResult<calibre
 use tauri_plugin_single_instance as _;
 
 pub fn run() {
+    // before any window: the data of the builds named Librarian moves to Armarius's folders
+    migrate::move_old_data();
     let builder = tauri::Builder::default();
     // One window only (not while developing, where a second copy is wanted): a book opened with
-    // Librarian while it is running goes to the window already there.
+    // Armarius while it is running goes to the window already there.
     #[cfg(not(debug_assertions))]
     let builder = builder.plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
         let files = book_arguments(argv.into_iter().skip(1));

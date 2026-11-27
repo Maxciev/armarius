@@ -2,12 +2,12 @@
 //! Vivlio, Nook, Sony, Bookeen, Onyx Boox… and any other reader or USB disk.
 //!
 //! What each family reads, and the folder its books go to, come from calibre's device drivers.
-//! calibre tells readers apart by their USB identifiers; Librarian looks at the disk itself: a
+//! calibre tells readers apart by their USB identifiers; Armarius looks at the disk itself: a
 //! folder only that family has (`.kobo`, `documents` + `system` on a Kindle…) or the disk's name.
 //! A disk it does not recognise can still be used: the user says which family it is (remembered
 //! for that disk), or uses it as a plain disk.
 //!
-//! Books are sent into a `Librarian` folder inside the reader's books folder, as a copy that
+//! Books are sent into a `Armarius` folder inside the reader's books folder, as a copy that
 //! carries the card's title, authors, series and cover (see `bookfile::embed`). A small file in
 //! that folder remembers which books were sent, so that the library can show what is on the reader
 //! and replace a book instead of sending it twice. Nothing else on the reader is touched.
@@ -32,8 +32,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
-const FOLDER: &str = "Librarian";
-const MANIFEST: &str = "librarian.json";
+const FOLDER: &str = "Armarius";
+const MANIFEST: &str = "armarius.json";
 pub const GENERIC: &str = "generic";
 
 /// A family of readers: what it opens and where its books go.
@@ -176,7 +176,7 @@ impl Profile {
     }
 }
 
-/// A family the user can pick for a disk Librarian did not recognise.
+/// A family the user can pick for a disk Armarius did not recognise.
 #[derive(Serialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct ProfileView {
@@ -257,7 +257,7 @@ pub struct Sent {
     pub sent_at: String,
 }
 
-/// `Librarian/librarian.json` on the reader: book id → what was sent.
+/// `Armarius/armarius.json` on the reader: book id → what was sent.
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Manifest {
@@ -327,9 +327,9 @@ fn mounted() -> Vec<Mounted> {
         .collect()
 }
 
-/// A folder treated as a reader: `LIBRARIAN_DEVICE_DIR` (tests, trying without a reader).
+/// A folder treated as a reader: `ARMARIUS_DEVICE_DIR` (tests, trying without a reader).
 fn pretend() -> Option<Mounted> {
-    let dir = PathBuf::from(std::env::var_os("LIBRARIAN_DEVICE_DIR").filter(|d| !d.is_empty())?);
+    let dir = PathBuf::from(std::env::var_os("ARMARIUS_DEVICE_DIR").filter(|d| !d.is_empty())?);
     let label = dir.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
     dir.is_dir().then(|| Mounted { serial: format!("folder-{label}"), removable: true, label, root: dir })
 }
@@ -425,7 +425,7 @@ fn manifest_path(device: &Device) -> PathBuf {
     Path::new(&device.root).join(join(&[&device.books_folder, FOLDER, MANIFEST]))
 }
 
-/// What Librarian sent to this reader and is still there.
+/// What Armarius sent to this reader and is still there.
 pub fn on_device(device: &Device) -> Manifest {
     let mut manifest: Manifest = fs::read(manifest_path(device)).ok().and_then(|bytes| serde_json::from_slice(&bytes).ok()).unwrap_or_default();
     manifest.books.retain(|_, sent| Path::new(&device.root).join(&sent.path).is_file());
@@ -500,10 +500,10 @@ fn send_book(library: &Path, device: &Device, folder: &str, card: &Card, manifes
         return Err(AppError::new("readerFull", &card.title));
     }
     let name = format!("{}.{extension}", names::file_stem(&card.authors, &card.title));
-    // A copy already on the reader, sent by Librarian or put there by another program, is
+    // A copy already on the reader, sent by Armarius or put there by another program, is
     // replaced where it is, under the name it has, when it is the same kind of file: a file that
     // changes place is another book for the reader, and what was read in it would be lost.
-    // Otherwise the book goes to Librarian's own folder.
+    // Otherwise the book goes to Armarius's own folder.
     let existing = manifest.books.get(&card.id).map(|sent| sent.path.clone()).or_else(|| elsewhere.cloned());
     let in_place = existing.filter(|path| path.rsplit_once('.').is_some_and(|(_, e)| e.eq_ignore_ascii_case(&extension)) && root.join(path.as_str()).is_file());
     let relative = match &in_place {
@@ -539,16 +539,16 @@ fn send_book(library: &Path, device: &Device, folder: &str, card: &Card, manifes
         }
     }
     manifest.books.insert(card.id.clone(), Sent { path: relative.clone(), title: card.title.clone(), sent_at: crate::folder::card::iso(now) });
-    // (a book replaced where calibre had put it may be the first thing Librarian writes here)
+    // (a book replaced where calibre had put it may be the first thing Armarius writes here)
     let list = manifest_path(device);
-    fs::create_dir_all(list.parent().expect("Librarian's folder")).map_err(|e| AppError::new("readerWrite", e))?;
+    fs::create_dir_all(list.parent().expect("Armarius's folder")).map_err(|e| AppError::new("readerWrite", e))?;
     write_json(&list, manifest).map_err(|e| AppError::new("readerWrite", e.detail))?;
     Ok(Copied { bytes, path: relative, in_place: in_place.is_some() })
 }
 
 /// A book that is twice on the reader, once where another program had put it and once in
-/// Librarian's own folder (an earlier version sent a second copy of some books instead of replacing
-/// the first): Librarian's copy goes, and Librarian remembers the other one as the book's place.
+/// Armarius's own folder (an earlier version sent a second copy of some books instead of replacing
+/// the first): Armarius's copy goes, and Armarius remembers the other one as the book's place.
 /// Returns how many copies were removed.
 fn drop_twins(device: &Device, held: &mut Vec<shelf::ReaderBook>) -> usize {
     let root = Path::new(&device.root);
@@ -622,7 +622,7 @@ where
         }
         // the file itself: only for what the database cannot carry
         if entry.outdated.contains(&"cover") || !entry.in_database {
-            // (a copy Librarian did not send itself is replaced where the reader has it)
+            // (a copy Armarius did not send itself is replaced where the reader has it)
             let place = elsewhere.get(&card.id).cloned().or_else(|| Some(entry.path.clone()));
             match send_book(library, device, &location.folder, &card, &mut manifest, place.as_ref(), now, cancel) {
                 Ok(copied) => {
@@ -719,7 +719,7 @@ mod tests {
 
     #[test]
     fn recognises_readers_from_the_disk() {
-        let tmp = std::env::temp_dir().join(format!("librarian-readers-{}", std::process::id()));
+        let tmp = std::env::temp_dir().join(format!("armarius-readers-{}", std::process::id()));
         let _ = fs::remove_dir_all(&tmp);
         let make = |name: &str, folders: &[&str]| {
             let root = tmp.join(name);
@@ -747,7 +747,7 @@ mod tests {
         assert_eq!((pocket.profile.as_str(), pocket.recognised, pocket.books_folder.as_str()), ("pocketbook", "auto", "books"));
         assert_eq!(inspect(&disk(&make("vivlio", &[]), "Vivlio", true), None).unwrap().books_folder, "Books");
 
-        // a disk Librarian does not know: usable as a plain disk, or as the family the user names
+        // a disk Armarius does not know: usable as a plain disk, or as the family the user names
         let other = make("other", &["Documents"]);
         let plain = inspect(&disk(&other, "MY READER", true), None).unwrap();
         assert_eq!((plain.name.as_str(), plain.profile.as_str(), plain.recognised, plain.books_folder.as_str()), ("MY READER", GENERIC, "none", "Documents"));
@@ -767,7 +767,7 @@ mod tests {
 
     #[test]
     fn reads_a_reader_that_calibre_filled() {
-        let tmp = std::env::temp_dir().join(format!("librarian-shelf-{}", std::process::id()));
+        let tmp = std::env::temp_dir().join(format!("armarius-shelf-{}", std::process::id()));
         let _ = fs::remove_dir_all(&tmp);
         let (library, data, inbox, reader) = (tmp.join("library"), tmp.join("data"), tmp.join("inbox"), tmp.join("KOBOeReader"));
         fs::create_dir_all(&inbox).unwrap();
@@ -855,9 +855,9 @@ mod tests {
         let report = send(&library, &data, &device, &[mort.id, sourcery.id], 1_795_430_000, &AtomicBool::new(false), |_, _, _| {}).unwrap();
         assert_eq!(report.sent.len(), 2, "{:?} {:?}", report.failed, report.no_format);
         assert_ne!(fs::read(reader.join(on_reader)).unwrap(), b"the copy calibre sent");
-        assert!(!reader.join("Librarian/Terry Pratchett/Mort - Terry Pratchett.epub").exists());
-        // a book calibre's list names but that is no longer there goes to Librarian's own folder
-        assert!(reader.join("Librarian/Terry Pratchett/Sourcery - Terry Pratchett.epub").is_file());
+        assert!(!reader.join("Armarius/Terry Pratchett/Mort - Terry Pratchett.epub").exists());
+        // a book calibre's list names but that is no longer there goes to Armarius's own folder
+        assert!(reader.join("Armarius/Terry Pratchett/Sourcery - Terry Pratchett.epub").is_file());
         // the reader is told the size of the new file: it keeps the book it knew, read as it was
         assert_eq!(row(on_reader), ("Mort".to_string(), 2, fs::metadata(reader.join(on_reader)).unwrap().len() as i64));
         // a reader that lost what was read (its file replaced without a word) is told again
@@ -873,11 +873,11 @@ mod tests {
         both.sort_unstable();
         assert_eq!(held, both);
         let again = shelf::shelf(&library, &data, &device).unwrap();
-        assert_eq!(again.iter().filter(|b| b.book.is_some()).map(|b| b.source).collect::<Vec<_>>(), vec!["librarian", "librarian"]);
+        assert_eq!(again.iter().filter(|b| b.book.is_some()).map(|b| b.source).collect::<Vec<_>>(), vec!["armarius", "armarius"]);
 
-        // a second copy of a book, left in Librarian's own folder by an earlier version, goes at
+        // a second copy of a book, left in Armarius's own folder by an earlier version, goes at
         // the next update: the book stays where the reader has always had it
-        let twin = "Librarian/Terry Pratchett/Mort - Terry Pratchett.epub";
+        let twin = "Armarius/Terry Pratchett/Mort - Terry Pratchett.epub";
         fs::copy(reader.join(on_reader), reader.join(twin)).unwrap();
         let mut list = on_device(&device);
         list.books.get_mut(&mort.uuid.clone().unwrap()).unwrap().path = twin.to_string();
@@ -890,7 +890,7 @@ mod tests {
 
         // a book of the reader that the library does not have can be removed from the reader
         let eric = "Pratchett, Terry/Eric - Terry Pratchett.epub";
-        assert_eq!(shelf::remove_book(&library, &data, &device, "../library/librarian.json").unwrap_err().code, "notFound");
+        assert_eq!(shelf::remove_book(&library, &data, &device, "../library/armarius.json").unwrap_err().code, "notFound");
         shelf::remove_book(&library, &data, &device, eric).unwrap();
         assert!(!reader.join(eric).exists());
         assert!(shelf::shelf(&library, &data, &device).unwrap().iter().all(|b| b.title != "Eric"));
@@ -903,7 +903,7 @@ mod tests {
 
     #[test]
     fn sends_books_to_a_reader() {
-        let tmp = std::env::temp_dir().join(format!("librarian-device-{}", std::process::id()));
+        let tmp = std::env::temp_dir().join(format!("armarius-device-{}", std::process::id()));
         let _ = fs::remove_dir_all(&tmp);
         let (library, data, inbox, reader) = (tmp.join("library"), tmp.join("data"), tmp.join("inbox"), tmp.join("KOBOeReader"));
         fs::create_dir_all(&inbox).unwrap();
@@ -929,9 +929,9 @@ mod tests {
         assert_eq!((report.sent.len(), report.no_format.len(), report.failed.len()), (2, 1, 0));
         assert_eq!((report.no_format[0].title.as_str(), report.no_format[0].detail.as_str()), ("Notes", "AZW3"));
         // the file says what the card says: copied as it is
-        let sent = reader.join("Librarian/Terry Pratchett/Mort - Terry Pratchett.epub");
+        let sent = reader.join("Armarius/Terry Pratchett/Mort - Terry Pratchett.epub");
         assert_eq!(fs::read(&sent).unwrap(), fs::read(inbox.join("Mort.epub")).unwrap());
-        assert_eq!(fs::read(reader.join("Librarian/Somebody/Plans - Somebody.pdf")).unwrap(), b"a pdf");
+        assert_eq!(fs::read(reader.join("Armarius/Somebody/Plans - Somebody.pdf")).unwrap(), b"a pdf");
         assert_eq!(on_device(&device).books.len(), 2);
 
         // the book is sorted in the library (new title, series and cover), then sent again:
@@ -946,7 +946,7 @@ mod tests {
         fs::write(dir.join(COVER_FILE), &new_cover).unwrap();
         let again = send(&library, &data, &device, &[mort], 1_795_429_900, &cancel, |_, _, _| {}).unwrap();
         assert_eq!(again.sent, vec![mort]);
-        assert!(!reader.join("Librarian/Terry Pratchett/Mort (Discworld) - Terry Pratchett.epub").exists());
+        assert!(!reader.join("Armarius/Terry Pratchett/Mort (Discworld) - Terry Pratchett.epub").exists());
         let copy = bookfile::read(&sent);
         assert_eq!((copy.title.as_str(), copy.series_index), ("Mort (Discworld)", Some(4.5)));
         assert_eq!(copy.cover.as_deref(), Some(new_cover.as_slice()));
@@ -955,7 +955,7 @@ mod tests {
         assert_eq!(fs::read(dir.join("Mort - Terry Pratchett.epub")).unwrap(), fs::read(inbox.join("Mort.epub")).unwrap());
 
         // a book removed from the reader by hand is no longer counted; the rest of the reader is untouched
-        fs::remove_file(reader.join("Librarian/Somebody/Plans - Somebody.pdf")).unwrap();
+        fs::remove_file(reader.join("Armarius/Somebody/Plans - Somebody.pdf")).unwrap();
         assert_eq!(on_device(&device).books.len(), 1);
         assert_eq!(fs::read(reader.join("my own notes.txt")).unwrap(), b"mine");
 
@@ -967,9 +967,9 @@ mod tests {
         let report = send(&library, &data, &kindle, &ids, 1_795_430_000, &cancel, |_, _, _| {}).unwrap();
         assert_eq!((report.sent.len(), report.no_format.len()), (2, 1));
         assert_eq!(report.no_format[0].title, "Mort (Discworld)");
-        assert_eq!(fs::read(kindle_root.join("documents/Librarian/Somebody/Notes - Somebody.azw3")).unwrap(), b"kindle only");
-        assert!(kindle_root.join("documents/Librarian/librarian.json").is_file());
-        assert!(!kindle_root.join("Librarian").exists());
+        assert_eq!(fs::read(kindle_root.join("documents/Armarius/Somebody/Notes - Somebody.azw3")).unwrap(), b"kindle only");
+        assert!(kindle_root.join("documents/Armarius/armarius.json").is_file());
+        assert!(!kindle_root.join("Armarius").exists());
 
         // the family the user gives a disk is remembered for that disk
         set_profile(&data, "1234ABCD-MY READER", "pocketbook").unwrap();

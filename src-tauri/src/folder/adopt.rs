@@ -1,8 +1,8 @@
-//! Making a folder that already holds books Librarian's library, in place: nothing is copied.
+//! Making a folder that already holds books Armarius's library, in place: nothing is copied.
 //!
-//! Two kinds of folders are recognised, besides an empty one and a Librarian library:
+//! Two kinds of folders are recognised, besides an empty one and an Armarius library:
 //!
-//! - a calibre library (`metadata.db`): each book already has its folder. Librarian writes its
+//! - a calibre library (`metadata.db`): each book already has its folder. Armarius writes its
 //!   card (`book.json`) next to the book's files, from what calibre knows about the book.
 //!   calibre's own files (`metadata.db`, `metadata.opf`) and the book files are left as they are.
 //! - a folder of book files, in any arrangement: a book alone in an `<Author>/<Title>` folder
@@ -37,7 +37,7 @@ const MAX_DEPTH: usize = 8;
 #[serde(rename_all = "camelCase")]
 pub struct Found {
     pub target: String,
-    /// "librarian": already a Librarian library. "calibre": a calibre library. "books": book
+    /// "armarius": already an Armarius library. "calibre": a calibre library. "books": book
     /// files. "empty": nothing yet (a new library starts there). "nothing": files, but no book.
     pub kind: &'static str,
     pub books: usize,
@@ -135,7 +135,7 @@ fn loose_books(target: &Path) -> Vec<Loose> {
 /// How many books and files calibre lists. Its database is read from a copy put aside: opening
 /// the original, even to read, can make the database engine write files next to it.
 fn calibre_counts(target: &Path) -> (usize, usize, u64) {
-    let copy = std::env::temp_dir().join(format!("librarian-look-{}-{}.db", std::process::id(), uuid::Uuid::new_v4()));
+    let copy = std::env::temp_dir().join(format!("armarius-look-{}-{}.db", std::process::id(), uuid::Uuid::new_v4()));
     let wal = PathBuf::from(format!("{}-wal", copy.display()));
     if fs::copy(target.join("metadata.db"), &copy).is_err() {
         return (0, 0, 0);
@@ -161,7 +161,7 @@ fn read_counts(db: &Path) -> (usize, usize, u64) {
 pub fn inspect(target: &Path) -> AppResult<Found> {
     let found = |kind, books, files, bytes, to_move| Found { target: target.to_string_lossy().into_owned(), kind, books, files, bytes, to_move };
     if read_marker(target).is_some() {
-        return Ok(found("librarian", index::book_folders(target)?.len(), 0, 0, 0));
+        return Ok(found("armarius", index::book_folders(target)?.len(), 0, 0, 0));
     }
     if target.join("metadata.db").is_file() {
         let (books, files, bytes) = calibre_counts(target);
@@ -410,7 +410,7 @@ fn adopt_books<F: Fn(Progress) + Sync>(data: &Path, target: &Path, now: i64, can
     Ok(report)
 }
 
-/// Makes `target` this device's library, whatever it holds: a Librarian library is opened, an
+/// Makes `target` this device's library, whatever it holds: an Armarius library is opened, an
 /// empty folder becomes a new library, a calibre library or a folder of book files is taken in
 /// where it is. A folder that holds files but no book is refused.
 pub fn adopt<F: Fn(Progress) + Sync>(data: &Path, target: &Path, now: i64, cancel: &AtomicBool, progress: F) -> AppResult<Report> {
@@ -435,7 +435,7 @@ mod tests {
     use crate::folder::create::tests::calibre_library;
 
     fn tmp(name: &str) -> PathBuf {
-        let tmp = std::env::temp_dir().join(format!("librarian-adopt-{name}-{}", std::process::id()));
+        let tmp = std::env::temp_dir().join(format!("armarius-adopt-{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&tmp);
         tmp
     }
@@ -482,7 +482,7 @@ mod tests {
         let added: Vec<&str> = after.iter().filter(|f| !before.contains(f)).map(|(name, _)| name.as_str()).collect();
         assert_eq!(added.iter().filter(|name| name.ends_with("/book.json")).count(), 3);
         assert_eq!(added.len(), 4, "{added:?}");
-        assert!(added.contains(&"librarian.json"));
+        assert!(added.contains(&"armarius.json"));
         assert!(before.iter().all(|f| after.contains(f)));
         // each card names the files that are there, read byte for byte
         let first = view.books.iter().find(|b| b.id == 7).unwrap();
@@ -496,7 +496,7 @@ mod tests {
         edited.title = "Sorted since".into();
         edited.write(&library.join(&first.path)).unwrap();
         let again = adopt(&data, &library, 1_795_429_900, &AtomicBool::new(false), |_| {}).unwrap();
-        assert_eq!((again.kind, again.books), ("librarian", 3));
+        assert_eq!((again.kind, again.books), ("armarius", 3));
         assert_eq!(Card::read(&library.join(&first.path)).unwrap().title, "Sorted since");
         let _ = fs::remove_dir_all(tmp);
     }

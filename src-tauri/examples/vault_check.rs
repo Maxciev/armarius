@@ -3,10 +3,10 @@
 //!
 //!   cargo run --example vault_check
 
-use librarian_lib::vault::{System, Vault};
+use armarius_lib::vault::{System, Vault};
 
 fn main() {
-    let store = System { service: "Librarian (store check)" };
+    let store = System { service: "Armarius (store check)" };
     let name = "throwaway";
     println!("before: {:?}", store.get(name));
     println!("write:  {:?}", store.set(name, "not a real key"));

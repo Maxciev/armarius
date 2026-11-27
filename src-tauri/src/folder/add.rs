@@ -317,7 +317,7 @@ mod tests {
 
     #[test]
     fn adds_books_once() {
-        let tmp = std::env::temp_dir().join(format!("librarian-add-{}", std::process::id()));
+        let tmp = std::env::temp_dir().join(format!("armarius-add-{}", std::process::id()));
         let _ = fs::remove_dir_all(&tmp);
         let (library, data, inbox) = (tmp.join("library"), tmp.join("data"), tmp.join("Downloads"));
         // an empty folder becomes an empty library; a folder with other things in it does not
@@ -376,7 +376,7 @@ mod tests {
 
     #[test]
     fn moves_books_into_the_library() {
-        let tmp = std::env::temp_dir().join(format!("librarian-move-{}", std::process::id()));
+        let tmp = std::env::temp_dir().join(format!("armarius-move-{}", std::process::id()));
         let _ = fs::remove_dir_all(&tmp);
         let (library, data, inbox, reader) = (tmp.join("library"), tmp.join("data"), tmp.join("Downloads"), tmp.join("reader"));
         crate::folder::open(&data, &library, 0).unwrap();

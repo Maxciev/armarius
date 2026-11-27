@@ -1,9 +1,9 @@
 //! The system's own secure store for the user's keys: Windows Credential Manager, macOS
 //! Keychain, the Secret Service on Linux (GNOME Keyring, KWallet). The system encrypts what is
-//! put there with the user's session; Librarian reads it back without asking anything.
+//! put there with the user's session; Armarius reads it back without asking anything.
 //!
 //! A system without such a store (a Linux session without a keyring) is not an error: the keys
-//! then stay in Librarian's settings file, as before, and the interface says so.
+//! then stay in Armarius's settings file, as before, and the interface says so.
 
 /// A place where secrets are kept by name.
 pub trait Vault {
@@ -14,7 +14,7 @@ pub trait Vault {
     fn remove(&self, name: &str) -> Result<(), String>;
 }
 
-/// The system's store, under a service name ("Librarian").
+/// The system's store, under a service name ("Armarius").
 pub struct System {
     pub service: &'static str,
 }
@@ -64,10 +64,45 @@ impl Vault for Unavailable {
     }
 }
 
-/// The store Librarian's keys live in.
+/// A store whose keys were kept under another name before: a key not found where it is now is
+/// looked for there, put where it is now, and removed from the old place. Writing or removing a key
+/// leaves nothing under the old name either.
+pub struct Renamed<N: Vault, B: Vault> {
+    pub now: N,
+    pub before: B,
+}
+
+impl<N: Vault, B: Vault> Vault for Renamed<N, B> {
+    fn get(&self, name: &str) -> Result<Option<String>, String> {
+        if let Some(value) = self.now.get(name)? {
+            return Ok(Some(value));
+        }
+        match self.before.get(name) {
+            Ok(Some(value)) => {
+                self.now.set(name, &value)?;
+                let _ = self.before.remove(name);
+                Ok(Some(value))
+            }
+            _ => Ok(None),
+        }
+    }
+
+    fn set(&self, name: &str, value: &str) -> Result<(), String> {
+        self.now.set(name, value)?;
+        let _ = self.before.remove(name);
+        Ok(())
+    }
+
+    fn remove(&self, name: &str) -> Result<(), String> {
+        let _ = self.before.remove(name);
+        self.now.remove(name)
+    }
+}
+
+/// The store Armarius's keys live in (the builds named Librarian kept them under that name).
 #[cfg(not(test))]
 pub fn keys() -> Box<dyn Vault> {
-    Box::new(System { service: "Librarian" })
+    Box::new(Renamed { now: System { service: "Armarius" }, before: System { service: "Librarian" } })
 }
 
 /// Tests never read or write the user's real keys.
@@ -100,5 +135,29 @@ pub mod tests {
             self.0.lock().unwrap().remove(name);
             Ok(())
         }
+    }
+
+    fn memory(pairs: &[(&str, &str)]) -> Memory {
+        Memory(Mutex::new(pairs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect()))
+    }
+
+    #[test]
+    fn takes_a_key_kept_under_the_old_name() {
+        let vault = Renamed { now: memory(&[]), before: memory(&[("hardcover", "hc_1"), ("other", "x")]) };
+        assert_eq!(vault.get("hardcover").unwrap().as_deref(), Some("hc_1"));
+        // moved: now under the new name only
+        assert_eq!(vault.now.get("hardcover").unwrap().as_deref(), Some("hc_1"));
+        assert_eq!(vault.before.get("hardcover").unwrap(), None);
+        assert_eq!(vault.get("missing").unwrap(), None);
+        // a key under the new name wins, and writing or removing clears the old name too
+        let vault = Renamed { now: memory(&[("hardcover", "new")]), before: memory(&[("hardcover", "old"), ("other", "x")]) };
+        assert_eq!(vault.get("hardcover").unwrap().as_deref(), Some("new"));
+        vault.set("other", "y").unwrap();
+        assert_eq!((vault.now.get("other").unwrap().as_deref(), vault.before.get("other").unwrap()), (Some("y"), None));
+        vault.remove("hardcover").unwrap();
+        assert_eq!((vault.now.get("hardcover").unwrap(), vault.before.get("hardcover").unwrap()), (None, None));
+        // no old store at all (a system without one) is not an error
+        let vault = Renamed { now: memory(&[]), before: Unavailable };
+        assert_eq!(vault.get("hardcover").unwrap(), None);
     }
 }

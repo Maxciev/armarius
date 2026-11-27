@@ -25,14 +25,14 @@ interface Props {
   adoption: Adoption;
   onAdopt: (target: string) => void;
   onStop: () => void;
-  /** A folder to propose with one click (the calibre library Librarian was showing). */
+  /** A folder to propose with one click (the calibre library Armarius was showing). */
   suggest?: string;
   /** False when a library is already open: the button then says "another folder". */
   first: boolean;
 }
 
 /**
- * Choosing the folder of the library: Librarian says what it found there and what it will do,
+ * Choosing the folder of the library: Armarius says what it found there and what it will do,
  * and only then, on the user's word, takes the folder as its library.
  */
 export function LibraryChooser({ adoption, onAdopt, onStop, suggest, first }: Props) {
@@ -107,9 +107,9 @@ export function LibraryChooser({ adoption, onAdopt, onStop, suggest, first }: Pr
               </p>
               <p>{found.toMove ? count("welcome.booksMove", found.toMove) : t("welcome.booksStay")}</p>
             </>
-          ) : found.kind === "librarian" ? (
+          ) : found.kind === "armarius" ? (
             <p>
-              <strong>{count("welcome.foundLibrarian", found.books)}</strong>
+              <strong>{count("welcome.foundArmarius", found.books)}</strong>
             </p>
           ) : found.kind === "empty" ? (
             <p>

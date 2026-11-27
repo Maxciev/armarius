@@ -80,8 +80,8 @@ export function installDevMock() {
     if (!sortBatch) sortBatch = (await readJson("/dev/sort-batch.json")) as typeof sortBatch;
     return sortBatch;
   };
-  // Librarian's own library: "created" in memory, to try the screens (?folder in the address starts with it created)
-  let libraryFolder: string | null = new URLSearchParams(location.search).has("folder") ? "D:/Books/Librarian" : null;
+  // Armarius's own library: "created" in memory, to try the screens (?folder in the address starts with it created)
+  let libraryFolder: string | null = new URLSearchParams(location.search).has("folder") ? "D:/Books/Armarius" : null;
   // ?welcome in the address: no library yet, as at the very first opening
   let noLibrary = new URLSearchParams(location.search).has("welcome");
   let readerBooks: number[] = [];
@@ -95,13 +95,13 @@ export function installDevMock() {
   const bookEdits = new Map<number, { title: string; authors: string[] }>();
   const readingNotes = (): Record<string, unknown> => {
     try {
-      return JSON.parse(localStorage.getItem("librarian.dev.reading") ?? "{}") ?? {};
+      return JSON.parse(localStorage.getItem("armarius.dev.reading") ?? "{}") ?? {};
     } catch {
       return {};
     }
   };
   const keepReading = (change: Record<string, unknown>) => {
-    localStorage.setItem("librarian.dev.reading", JSON.stringify({ ...readingNotes(), ...change }));
+    localStorage.setItem("armarius.dev.reading", JSON.stringify({ ...readingNotes(), ...change }));
     return null;
   };
   // the e-reader: what it "holds" (the books of a few authors), what was read on it
@@ -115,7 +115,7 @@ export function installDevMock() {
       title: n % 9 === 0 ? `${b.title} [${(n % 7) + 1}]` : b.title,
       authors: b.authors,
       book: b.id,
-      source: readerBooks.includes(b.id) ? "librarian" : "calibre",
+      source: readerBooks.includes(b.id) ? "armarius" : "calibre",
       read: n % 11 === 0 ? { status: "read", percent: 100, date: "2026-11-11T21:28:11Z" } : n % 29 === 0 ? { status: "reading", percent: 40, date: "2026-11-20T21:28:11Z" } : null,
       outdated: n % 9 === 0 ? ["title"] : n % 40 === 0 ? ["cover"] : [],
     }));
@@ -141,7 +141,7 @@ export function installDevMock() {
     hasHardcoverToken: false,
     hardcoverTokenFromEnv: false,
     hardcoverKeySaved: false,
-    // "?hardcover-key" shows the settings as they are while Librarian is not registered at Hardcover
+    // "?hardcover-key" shows the settings as they are while Armarius is not registered at Hardcover
     hardcoverSignIn: !new URLSearchParams(location.search).has("hardcover-key"),
     hardcoverSignedIn: false,
     hardcoverAccount: null as string | null,
@@ -177,7 +177,7 @@ export function installDevMock() {
           return null;
         case "library_inspect": {
           const books = ((await readJson("/dev/library.json")) as unknown[] | null)?.length ?? 0;
-          // ?found=books|empty|nothing|librarian in the address shows the other answers
+          // ?found=books|empty|nothing|armarius in the address shows the other answers
           const kind = new URLSearchParams(location.search).get("found") ?? "calibre";
           const some = kind === "empty" || kind === "nothing" ? 0 : kind === "books" ? 312 : books;
           return { target: String(args?.target), kind, books: some, files: some + 112, bytes: 4.33e9, toMove: kind === "books" ? 297 : 0 };
@@ -216,7 +216,7 @@ export function installDevMock() {
             files: book.formats.map((format) => ({ name: `${book.title}.${format.toLowerCase()}`, format, size: 1.2e6 })),
             sources: bookEdits.has(book.id) ? { title: [{ code: "manual" }] } : { published: [{ code: "isfdb" }], cover: [{ code: "coverFrom" }] },
             history: bookEdits.has(book.id) ? 1 : 0,
-            folder: "D:/Books/Librarian/Terry Pratchett/Mort",
+            folder: "D:/Books/Armarius/Terry Pratchett/Mort",
             editable: !!libraryFolder,
           };
         }
@@ -474,7 +474,7 @@ export function installDevMock() {
           return { ...settings };
         case "hardcover_sign_in": {
           // the reader "approves" in their browser after a few seconds, unless they give up first
-          emit("hardcover-sign-in", "https://hardcover.app/oauth2/authorize?client_id=librarian&state=dev");
+          emit("hardcover-sign-in", "https://hardcover.app/oauth2/authorize?client_id=armarius&state=dev");
           const approved = await new Promise<boolean>((done) => {
             const timer = setTimeout(() => done(true), 4000);
             signInGivenUp = () => {

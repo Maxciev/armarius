@@ -1,14 +1,14 @@
-//! Makes a folder of books Librarian's library where it is, and checks that nothing in it was
+//! Makes a folder of books Armarius's library where it is, and checks that nothing in it was
 //! moved or changed.
 //!
 //!   cargo run --release --example adopt_check -- "<folder>" "<data folder>"
 //!
 //! The folder is written to (cards are added, loose book files are moved into folders of their
 //! own): give it a COPY made for the test, never a library in use. For a calibre library, what
-//! Librarian then shows is compared with what calibre holds, field by field.
+//! Armarius then shows is compared with what calibre holds, field by field.
 
-use librarian_lib::folder::{adopt, card::Card, index};
-use librarian_lib::{calibre, library};
+use armarius_lib::folder::{adopt, card::Card, index};
+use armarius_lib::{calibre, library};
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
@@ -95,7 +95,7 @@ fn main() {
             println!("A FILE OF THE CALIBRE LIBRARY MOVED OR CHANGED");
             differences += 1;
         }
-        // Field by field: what Librarian now shows against what calibre holds.
+        // Field by field: what Armarius now shows against what calibre holds.
         let original = calibre::read_books(&library::snapshot_path(&data)).expect("calibre");
         let details = calibre::read_details(&library::snapshot_path(&data)).expect("details");
         let started = Instant::now();
@@ -122,7 +122,7 @@ fn main() {
             if &expected != mine {
                 differences += 1;
                 if differences <= 20 {
-                    println!("  [{}] {}:\n    calibre   {:?}\n    librarian {:?}", book.id, book.title, expected, mine);
+                    println!("  [{}] {}:\n    calibre   {:?}\n    armarius {:?}", book.id, book.title, expected, mine);
                 }
                 continue;
             }

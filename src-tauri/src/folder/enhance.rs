@@ -1,10 +1,10 @@
 //! "Sharper cover": a small cover enlarged four times by Real-ESRGAN (the x4plus model), then
 //! brought down to a useful size, as the reference script `enhance.py` does.
 //!
-//! The engine is not part of Librarian. It is the program `realesrgan-ncnn-vulkan` (MIT licence;
+//! The engine is not part of Armarius. It is the program `realesrgan-ncnn-vulkan` (MIT licence;
 //! its model and the ncnn library it is built on are under the BSD 3-Clause licence), downloaded
 //! once from its authors' release page when the user agrees, checked against the SHA-256 written
-//! here, and kept in Librarian's data folder. It runs as a separate process on this computer's
+//! here, and kept in Armarius's data folder. It runs as a separate process on this computer's
 //! graphics card, through Vulkan; no image is sent online.
 //!
 //! Like every change to a cover, the earlier one first goes to the book's `history/` folder, so
@@ -40,7 +40,7 @@ pub const MAX_WIDTH: u32 = 1650;
 const SCALE: u32 = 4;
 const MODEL: &str = "realesrgan-x4plus";
 const ENGINES_DIR: &str = "engines";
-/// The folder of the engine in Librarian's data folder: its name says which release it is.
+/// The folder of the engine in Armarius's data folder: its name says which release it is.
 const ENGINE_DIR: &str = "realesrgan-20220424";
 /// A cover takes seconds on a graphics card; past this, something is wrong.
 const TIME_LIMIT: Duration = Duration::from_secs(15 * 60);
@@ -456,7 +456,7 @@ pub fn enhance(library: &Path, data: &Path, id: i64, now: i64, upscale: Upscale)
         return Err(AppError::new("enhanceNotNeeded", format!("{} × {}", before.w, before.h)));
     }
 
-    // the engine works on a copy, in Librarian's own folder: never in the library
+    // the engine works on a copy, in Armarius's own folder: never in the library
     let work = Work::new(data)?;
     let (input, output) = (work.0.join("in.png"), work.0.join("out.png"));
     small.save_with_format(&input, ImageFormat::Png).map_err(|e| AppError::new("enhanceFailed", e))?;
@@ -565,7 +565,7 @@ mod tests {
     use std::cell::RefCell;
 
     fn library(name: &str) -> (PathBuf, PathBuf, PathBuf, i64) {
-        let tmp = std::env::temp_dir().join(format!("librarian-enhance-{name}-{}", std::process::id()));
+        let tmp = std::env::temp_dir().join(format!("armarius-enhance-{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&tmp);
         let (library, data, inbox) = (tmp.join("library"), tmp.join("data"), tmp.join("inbox"));
         fs::create_dir_all(&inbox).unwrap();
@@ -727,7 +727,7 @@ mod tests {
 
     #[test]
     fn installs_the_engine_only_when_it_is_the_file_expected() {
-        let tmp = std::env::temp_dir().join(format!("librarian-enhance-install-{}", std::process::id()));
+        let tmp = std::env::temp_dir().join(format!("armarius-enhance-install-{}", std::process::id()));
         let _ = fs::remove_dir_all(&tmp);
         let data = tmp.join("data");
         fs::create_dir_all(&tmp).unwrap();
@@ -803,7 +803,7 @@ mod tests {
 
     #[test]
     fn says_so_when_the_engine_cannot_start() {
-        let tmp = std::env::temp_dir().join(format!("librarian-enhance-start-{}", std::process::id()));
+        let tmp = std::env::temp_dir().join(format!("armarius-enhance-start-{}", std::process::id()));
         let _ = fs::remove_dir_all(&tmp);
         fs::create_dir_all(&tmp).unwrap();
         let engine = Engine { program: tmp.join("not-there").join("engine"), models: tmp.join("models") };
@@ -815,15 +815,15 @@ mod tests {
     }
 
     /// The real engine on a real cover, in a temporary library. Downloads the engine (about
-    /// 45 MB) unless LIBRARIAN_ENHANCE_DATA names a data folder that already holds it.
-    /// `LIBRARIAN_ENHANCE_COVER=<image> cargo test --lib real_engine -- --ignored --nocapture`
+    /// 45 MB) unless ARMARIUS_ENHANCE_DATA names a data folder that already holds it.
+    /// `ARMARIUS_ENHANCE_COVER=<image> cargo test --lib real_engine -- --ignored --nocapture`
     #[test]
     #[ignore = "downloads and runs the real engine"]
     fn real_engine_sharpens_a_real_cover() {
-        let image = PathBuf::from(std::env::var_os("LIBRARIAN_ENHANCE_COVER").expect("LIBRARIAN_ENHANCE_COVER: the image to sharpen"));
+        let image = PathBuf::from(std::env::var_os("ARMARIUS_ENHANCE_COVER").expect("ARMARIUS_ENHANCE_COVER: the image to sharpen"));
         let (tmp, library, own_data, id) = library("real");
         // the index of the temporary library is in `own_data`; the engine may be kept elsewhere
-        let kept = std::env::var_os("LIBRARIAN_ENHANCE_DATA").map(PathBuf::from);
+        let kept = std::env::var_os("ARMARIUS_ENHANCE_DATA").map(PathBuf::from);
         if let Some(kept) = &kept {
             let engines = kept.join(ENGINES_DIR);
             if engines.is_dir() {
@@ -855,7 +855,7 @@ mod tests {
         assert_eq!(capped(done.before.w * SCALE, done.before.h * SCALE), (done.after.w, done.after.h));
         assert_eq!(size_of(&edit::cover(&library, &own_data, id).unwrap()), (done.after.w, done.after.h));
         assert_eq!(edit::details(&library, &own_data, id).unwrap().sources["cover"].last().unwrap().code, "coverEnhanced");
-        if let Some(out) = std::env::var_os("LIBRARIAN_ENHANCE_OUT") {
+        if let Some(out) = std::env::var_os("ARMARIUS_ENHANCE_OUT") {
             fs::write(out, edit::cover(&library, &own_data, id).unwrap()).unwrap();
         }
         if let Some(kept) = kept.filter(|kept| !kept.join(ENGINES_DIR).join(ENGINE_DIR).is_dir()) {

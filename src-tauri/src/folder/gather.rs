@@ -1,5 +1,5 @@
 //! Starting a "To sort" batch from books of the library: the sources are asked about each book
-//! (`sorting::collect`), and what they answer is kept in Librarian's data folder, where the
+//! (`sorting::collect`), and what they answer is kept in Armarius's data folder, where the
 //! arbitration engine reads it. The library itself is only read.
 
 use super::card::{Card, COVER_FILE};

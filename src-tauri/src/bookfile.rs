@@ -17,7 +17,7 @@ use std::fs::File;
 use std::io::{Cursor, Read};
 use std::path::Path;
 
-/// File extensions Librarian takes as books, in lower case.
+/// File extensions Armarius takes as books, in lower case.
 pub const EXTENSIONS: [&str; 16] = ["epub", "kepub", "pdf", "mobi", "azw", "azw3", "fb2", "cbz", "cbr", "djvu", "lit", "txt", "rtf", "docx", "odt", "kfx"];
 
 const MAX_COVER_BYTES: u64 = 40 << 20;
@@ -200,7 +200,7 @@ fn isbn(raw: &str) -> Option<String> {
     (plain && (digits.len() == 10 || digits.len() == 13)).then(|| digits.to_uppercase())
 }
 
-/// Any image → a JPEG file; None when the bytes are not an image Librarian reads.
+/// Any image → a JPEG file; None when the bytes are not an image Armarius reads.
 pub fn to_jpeg(bytes: &[u8]) -> Option<Vec<u8>> {
     let reader = ImageReader::new(Cursor::new(bytes)).with_guessed_format().ok()?;
     let format = reader.format();
@@ -430,7 +430,7 @@ pub(crate) mod tests {
 
     #[test]
     fn reads_an_epub() {
-        let tmp = std::env::temp_dir().join(format!("librarian-bookfile-{}", std::process::id()));
+        let tmp = std::env::temp_dir().join(format!("armarius-bookfile-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&tmp);
         std::fs::create_dir_all(&tmp).unwrap();
         let path = tmp.join("whatever.epub");

@@ -94,8 +94,8 @@ export function sortForTable(books: Book[], sort: TableSort, language: string): 
   return rows.map((row) => row.book);
 }
 
-const COLUMNS_KEY = "librarian.table.columns";
-const SORT_KEY = "librarian.table.sort";
+const COLUMNS_KEY = "armarius.table.columns";
+const SORT_KEY = "armarius.table.sort";
 
 /** The columns the user chose to show, on this device. */
 export function storedColumns(): TableColumn[] {

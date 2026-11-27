@@ -1,4 +1,4 @@
-//! A book's card: `book.json` in the book's folder. It holds everything Librarian knows about the
+//! A book's card: `book.json` in the book's folder. It holds everything Armarius knows about the
 //! book, in a form a person can read and another program can use.
 //!
 //! Fields this version does not know are kept as they are when a card is rewritten, so that a
@@ -113,7 +113,7 @@ pub struct Card {
     /// The cover's file name in the book's folder.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cover: Option<String>,
-    /// Field → where its value comes from, when Librarian set it.
+    /// Field → where its value comes from, when Armarius set it.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub sources: BTreeMap<String, Vec<Message>>,
     /// Field → when it was last changed. Lets two versions of a card be merged field by field.
@@ -386,7 +386,7 @@ mod tests {
 
     #[test]
     fn keeps_unknown_fields_and_history() {
-        let dir = std::env::temp_dir().join(format!("librarian-card-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("armarius-card-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         fs::write(dir.join(CARD_FILE), r#"{"format": 1, "id": "abc", "title": "Mort", "futureField": {"x": 1}}"#).unwrap();

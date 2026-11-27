@@ -1,4 +1,4 @@
-//! Creating Librarian's library from a calibre library: every book is copied into its own
+//! Creating Armarius's library from a calibre library: every book is copied into its own
 //! folder with its cover and its card. The calibre library is only read.
 //!
 //! Each file is read back after it is copied and compared with the original (SHA-256). The work
@@ -29,7 +29,7 @@ const IGNORED: [&str; 3] = ["desktop.ini", "thumbs.db", ".ds_store"];
 #[serde(rename_all = "camelCase")]
 pub struct Plan {
     pub target: String,
-    /// "new": the folder is empty or does not exist. "resume": it already is a Librarian library
+    /// "new": the folder is empty or does not exist. "resume": it already is an Armarius library
     /// (a creation that was stopped, or books to add). "notEmpty", "insideCalibre",
     /// "containsCalibre": the folder cannot be used.
     pub state: &'static str,
@@ -77,7 +77,7 @@ pub struct Report {
     pub cancelled: bool,
     pub seconds: f64,
     /// The library, now read from the new folder. Absent when the work was stopped or a book
-    /// could not be copied: Librarian then keeps showing the calibre library.
+    /// could not be copied: Armarius then keeps showing the calibre library.
     pub view: Option<LibraryView>,
 }
 
@@ -516,7 +516,7 @@ pub(crate) mod tests {
 
     #[test]
     fn creates_a_library_and_resumes() {
-        let tmp = std::env::temp_dir().join(format!("librarian-create-{}", std::process::id()));
+        let tmp = std::env::temp_dir().join(format!("armarius-create-{}", std::process::id()));
         let _ = fs::remove_dir_all(&tmp);
         let (source, data, target) = (tmp.join("calibre"), tmp.join("data"), tmp.join("My library"));
         calibre_library(&source);
@@ -594,7 +594,7 @@ pub(crate) mod tests {
 
     #[test]
     fn a_copy_is_checked_against_its_original() {
-        let tmp = std::env::temp_dir().join(format!("librarian-copy-{}", std::process::id()));
+        let tmp = std::env::temp_dir().join(format!("armarius-copy-{}", std::process::id()));
         let _ = fs::remove_dir_all(&tmp);
         fs::create_dir_all(&tmp).unwrap();
         let bytes: Vec<u8> = (0..3_000_000u32).map(|n| (n % 251) as u8).collect();

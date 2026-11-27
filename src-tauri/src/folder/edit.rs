@@ -21,7 +21,7 @@ use std::path::Path;
 
 const MAX_IMAGE_BYTES: u64 = 40 << 20;
 
-/// Everything Librarian knows about one book.
+/// Everything Armarius knows about one book.
 #[derive(Serialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct Details {
@@ -37,7 +37,7 @@ pub struct Details {
     pub history: usize,
     /// The book's folder on disk.
     pub folder: String,
-    /// False for a book of a calibre library, which Librarian only reads.
+    /// False for a book of a calibre library, which Armarius only reads.
     pub editable: bool,
 }
 
@@ -204,7 +204,7 @@ pub fn update(library: &Path, data: &Path, id: i64, edit: &Edit, now: i64) -> Ap
     index::refresh(library, data, id, &folder)
 }
 
-/// Gives the book the image in `image` (any format Librarian reads) as its cover.
+/// Gives the book the image in `image` (any format Armarius reads) as its cover.
 pub fn set_cover(library: &Path, data: &Path, id: i64, image: &Path, now: i64) -> AppResult<Book> {
     let location = located(data, id)?;
     let dir = library.join(&location.folder);
@@ -281,7 +281,7 @@ pub struct Spare {
     pub version: i64,
 }
 
-/// The cover a book has in use: its size and, when Librarian enlarged it, the size it had.
+/// The cover a book has in use: its size and, when Armarius enlarged it, the size it had.
 #[derive(Serialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct OwnCover {
@@ -363,7 +363,7 @@ pub fn use_spare(library: &Path, data: &Path, id: i64, name: &str, now: i64) -> 
     let location = located(data, id)?;
     let dir = library.join(&location.folder);
     let spare = spare_file(&dir, name)?;
-    // (a picture Librarian put there is already what a cover must be: taken as it is)
+    // (a picture Armarius put there is already what a cover must be: taken as it is)
     let bytes = fs::read(&spare)?;
     let jpeg = if bytes.starts_with(&[0xFF, 0xD8]) { bytes } else { bookfile::to_jpeg(&bytes).ok_or_else(|| AppError::new("coverUnavailable", name))? };
     let mut card = Card::read(&dir)?;
@@ -392,10 +392,10 @@ pub fn set_read(library: &Path, data: &Path, id: i64, read: bool, now: i64) -> A
     index::refresh(library, data, id, &location.folder)
 }
 
-/// The name under which Librarian's own reader signs what it notes on a card.
-pub const OWN_READER: &str = "Librarian";
+/// The name under which Armarius's own reader signs what it notes on a card.
+pub const OWN_READER: &str = "Armarius";
 
-/// Notes how far the book was read in Librarian's own reader: "reading" with the part read, and
+/// Notes how far the book was read in Armarius's own reader: "reading" with the part read, and
 /// "read" once the end is reached. A book already read stays read (reading it again undoes
 /// nothing), and a card that would not change is not rewritten.
 pub fn mark_reading(library: &Path, data: &Path, id: i64, percent: u8, now: i64) -> AppResult<Book> {
@@ -452,7 +452,7 @@ mod tests {
     use std::path::PathBuf;
 
     fn library(name: &str) -> (PathBuf, PathBuf, PathBuf, i64) {
-        let tmp = std::env::temp_dir().join(format!("librarian-edit-{name}-{}", std::process::id()));
+        let tmp = std::env::temp_dir().join(format!("armarius-edit-{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&tmp);
         let (library, data, inbox) = (tmp.join("library"), tmp.join("data"), tmp.join("inbox"));
         fs::create_dir_all(&inbox).unwrap();

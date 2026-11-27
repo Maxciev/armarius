@@ -8,7 +8,7 @@ use std::sync::Mutex;
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
-pub const USER_AGENT: &str = concat!("Librarian/", env!("CARGO_PKG_VERSION"), " (https://github.com/Maxciev/librarian)");
+pub const USER_AGENT: &str = concat!("Armarius/", env!("CARGO_PKG_VERSION"), " (https://armarius.app)");
 
 pub struct Http {
     agent: ureq::Agent,

@@ -24,7 +24,7 @@ export interface Updates {
   state: UpdateState;
   /** Looks for a new version now (the user asked). */
   look: () => void;
-  /** Downloads the version found, installs it and starts Librarian again. */
+  /** Downloads the version found, installs it and starts Armarius again. */
   install: () => void;
 }
 
@@ -33,7 +33,7 @@ function detail(error: unknown): string {
 }
 
 /**
- * Looks for a new version when Librarian starts, and installs it when the user says so. Nothing
+ * Looks for a new version when Armarius starts, and installs it when the user says so. Nothing
  * is downloaded before that. A build that does not know where its updates are (a development
  * build) never looks.
  */

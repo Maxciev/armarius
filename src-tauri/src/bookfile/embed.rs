@@ -85,7 +85,7 @@ pub fn rewrite_opf(opf: &str, meta: &Embed) -> Option<String> {
     for (n, author) in meta.authors.iter().enumerate() {
         if epub3 {
             added.push_str(&format!(
-                "<{prefix}creator id=\"librarian-creator-{n}\">{}</{prefix}creator><meta refines=\"#librarian-creator-{n}\" property=\"role\" scheme=\"marc:relators\">aut</meta>",
+                "<{prefix}creator id=\"armarius-creator-{n}\">{}</{prefix}creator><meta refines=\"#armarius-creator-{n}\" property=\"role\" scheme=\"marc:relators\">aut</meta>",
                 escape(author)
             ));
         } else {
@@ -96,7 +96,7 @@ pub fn rewrite_opf(opf: &str, meta: &Embed) -> Option<String> {
         added.push_str(&format!("<meta name=\"calibre:series\" content=\"{}\"/><meta name=\"calibre:series_index\" content=\"{}\"/>", escape(series), number(index)));
         if epub3 {
             added.push_str(&format!(
-                "<meta property=\"belongs-to-collection\" id=\"librarian-series\">{}</meta><meta refines=\"#librarian-series\" property=\"collection-type\">series</meta><meta refines=\"#librarian-series\" property=\"group-position\">{}</meta>",
+                "<meta property=\"belongs-to-collection\" id=\"armarius-series\">{}</meta><meta refines=\"#armarius-series\" property=\"collection-type\">series</meta><meta refines=\"#armarius-series\" property=\"group-position\">{}</meta>",
                 escape(series),
                 number(index)
             ));
@@ -191,7 +191,7 @@ mod tests {
 
     #[test]
     fn writes_the_card_into_a_copy() {
-        let tmp = std::env::temp_dir().join(format!("librarian-embed-{}", std::process::id()));
+        let tmp = std::env::temp_dir().join(format!("armarius-embed-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&tmp);
         std::fs::create_dir_all(&tmp).unwrap();
         // an EPUB whose cover is a JPEG, with a messy title
@@ -237,7 +237,7 @@ mod tests {
         let authors = vec!["Alain Damasio".to_string()];
         let meta = Embed { title: "La Horde du Contrevent", authors: &authors, series: None, cover: Some(&new_cover) };
         let out = rewrite_opf(epub3, &meta).unwrap();
-        assert!(out.contains("<dc:creator id=\"librarian-creator-0\">Alain Damasio</dc:creator>") && out.contains("Someone Else"));
+        assert!(out.contains("<dc:creator id=\"armarius-creator-0\">Alain Damasio</dc:creator>") && out.contains("Someone Else"));
         assert!(!out.contains("#a1") && !out.contains("belongs-to-collection") && !out.contains("#c1") && out.contains("#a2"));
         // a PNG cover is left alone: the file would lie about its type
         let source3 = tmp.join("three.epub");

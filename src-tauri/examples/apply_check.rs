@@ -1,14 +1,14 @@
-//! Writes a few books of a batch into a Librarian library, checks the result, then undoes it.
+//! Writes a few books of a batch into an Armarius library, checks the result, then undoes it.
 //!
 //!   cargo run --release --example apply_check -- "<data folder>" "<batch folder>" [number of books]
 //!
 //! The data folder must be the one of a TEST library (see `library_check`): its cards and covers
 //! are changed, then put back. Covers are really downloaded.
 
-use librarian_lib::folder::card::{history, Card, CARD_FILE, COVER_FILE};
-use librarian_lib::folder::{apply, index};
-use librarian_lib::library;
-use librarian_lib::sorting::review::{self, BookChoice};
+use armarius_lib::folder::card::{history, Card, CARD_FILE, COVER_FILE};
+use armarius_lib::folder::{apply, index};
+use armarius_lib::library;
+use armarius_lib::sorting::review::{self, BookChoice};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -30,7 +30,7 @@ fn main() {
     let data = PathBuf::from(&args[0]);
     let count: usize = args.get(2).and_then(|n| n.parse().ok()).unwrap_or(3);
     let now = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0);
-    let library = PathBuf::from(library::read_config(&data).and_then(|c| c.library_folder).expect("a data folder with a Librarian library"));
+    let library = PathBuf::from(library::read_config(&data).and_then(|c| c.library_folder).expect("a data folder with an Armarius library"));
 
     let batch = review::open_scripts_batch(&data, Path::new(&args[1]), now).expect("batch");
     let picked: Vec<i64> = batch.batch.books.iter().filter(|d| index::by_calibre_id(&data, d.id).ok().flatten().is_some()).map(|d| d.id).take(count).collect();

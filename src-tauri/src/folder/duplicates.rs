@@ -8,7 +8,7 @@
 //! Never the ISBN alone either: files carry wrong ISBNs often enough ("Hyperion" and "The Fall of
 //! Hyperion" sharing one, in a real library) for it to count only next to the title.
 //!
-//! Nothing is removed on Librarian's own word. The user keeps one; the formats it lacks are copied
+//! Nothing is removed on Armarius's own word. The user keeps one; the formats it lacks are copied
 //! into it from the other, which then goes to the system's recycle bin, whole.
 
 use super::card::{self, backup, BookFile, Card, COVER_FILE};
@@ -25,7 +25,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64};
 
 /// Pairs the user said are not the same book, kept with the library.
-const IGNORED_FILE: &str = ".librarian/not-duplicates.json";
+const IGNORED_FILE: &str = ".armarius/not-duplicates.json";
 
 /// One file of a book, as the page shows it.
 #[derive(Serialize, Clone, Debug, PartialEq)]
@@ -48,7 +48,7 @@ pub struct Twin {
     pub isbn: Option<String>,
 }
 
-/// Books taken for the same one, and the one Librarian would keep.
+/// Books taken for the same one, and the one Armarius would keep.
 #[derive(Serialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct Group {
@@ -463,7 +463,7 @@ mod tests {
 
     #[test]
     fn finds_the_same_book_twice_and_keeps_one() {
-        let tmp = std::env::temp_dir().join(format!("librarian-duplicates-{}", std::process::id()));
+        let tmp = std::env::temp_dir().join(format!("armarius-duplicates-{}", std::process::id()));
         let _ = fs::remove_dir_all(&tmp);
         let (library, data) = (tmp.join("library"), tmp.join("data"));
         folder::open(&data, &library, 0).unwrap();

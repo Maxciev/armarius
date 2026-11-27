@@ -65,7 +65,7 @@ function App() {
   // while the book is looked at, and is there again, at the same place, on the way back.
   const page: Exclude<View, { kind: "book" }> = view.kind === "book" ? (view.back as Exclude<View, { kind: "book" }>) : view;
   // Reading: the books open in tabs, the place reached in each, the look of the page. Kept by
-  // Librarian from one opening to the next (see `reading.rs`).
+  // Armarius from one opening to the next (see `reading.rs`).
   const [reading, setReading] = useState<ReadingMemory | null>(null);
   // the menu and the tabs hidden while reading
   const [readingWide, setReadingWide] = useState(false);
@@ -98,7 +98,7 @@ function App() {
       .catch(() => {});
   }, []);
   const readerDots = useMemo(() => dotsByBook(readers), [readers]);
-  // "Later": the new version is not offered again until Librarian starts again
+  // "Later": the new version is not offered again until Armarius starts again
   const [updateLater, setUpdateLater] = useState(false);
   const [adoption, setAdoption] = useState<Adoption>(NO_ADOPTION);
   // what taking a folder as the library did, shown until closed
@@ -116,7 +116,7 @@ function App() {
   // the library as a wall of covers or as a table: kept on this device
   const [asTable, setAsTable] = useState(() => {
     try {
-      return localStorage.getItem("librarian.library.view") === "table";
+      return localStorage.getItem("armarius.library.view") === "table";
     } catch {
       return false;
     }
@@ -124,7 +124,7 @@ function App() {
   const showAs = (table: boolean) => {
     setAsTable(table);
     try {
-      localStorage.setItem("librarian.library.view", table ? "table" : "wall");
+      localStorage.setItem("armarius.library.view", table ? "table" : "wall");
     } catch {
       // kept until the window closes
     }
@@ -235,7 +235,7 @@ function App() {
     invoke("cancel_library_adopt").catch(() => {});
   }, []);
 
-  /** Adds book files (picked in a dialog when none are given) to Librarian's library. */
+  /** Adds book files (picked in a dialog when none are given) to Armarius's library. */
   const addBooks = useCallback(
     async (paths?: string[], ask = false) => {
       let files = paths;
@@ -248,7 +248,7 @@ function App() {
       // a whole folder: say how many books will be moved out of it, and ask first
       try {
         const found = await invoke<{ books: number; folders: number }>("library_add_look", { paths: files });
-        // (files opened with Librarian from the system are asked about too: adding moves them)
+        // (files opened with Armarius from the system are asked about too: adding moves them)
         if (ask && found.books === 0) return;
         if ((ask || found.folders > 0) && found.books > 0 && !(await confirmFirst(t("add.confirm", { count: found.books, n: new Intl.NumberFormat(i18n.language).format(found.books) })))) return;
       } catch {
@@ -313,7 +313,7 @@ function App() {
     };
   }, [canAdd, addBooks]);
 
-  // Books opened with Librarian from the system (a double click, "Open with"): once a library
+  // Books opened with Armarius from the system (a double click, "Open with"): once a library
   // is there to take them, the user is asked, and they are added.
   const [openedTick, setOpenedTick] = useState(0);
   useEffect(() => {
@@ -437,7 +437,7 @@ function App() {
     return () => window.clearTimeout(timer);
   }, [message]);
 
-  // What was being read when Librarian was closed.
+  // What was being read when Armarius was closed.
   useEffect(() => {
     invoke<unknown>("reading_memory")
       .then((raw) => setReading(readMemory(raw)))
@@ -532,7 +532,7 @@ function App() {
             <path d="M8 4h4v16H8" />
             <path d="M14.5 5.2l3.2-.8 3.3 14.6-3.2.8z" />
           </svg>
-          <span>Librarian</span>
+          <span>Armarius</span>
         </div>
 
         {lib ? (

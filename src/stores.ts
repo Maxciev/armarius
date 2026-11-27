@@ -1,6 +1,6 @@
 // Where to buy a missing book: the stores that matter for the book's language, how
 // the book is delivered (a file for the library, or locked in the store's app) and
-// what is known about DRM. Purchases happen in the store; Librarian sells nothing.
+// what is known about DRM. Purchases happen in the store; Armarius sells nothing.
 
 import { publisherPolicy, type PublisherPolicy } from "./metadata/publishers";
 import { sourcesFor } from "./metadata/sources";
@@ -47,7 +47,7 @@ const KOBO_PATH: Record<string, string> = {
 };
 
 /**
- * Affiliate identifiers, by store. Empty until Librarian joins the programs; links
+ * Affiliate identifiers, by store. Empty until Armarius joins the programs; links
  * are plain search links meanwhile. When filled, each link must be disclosed as an
  * affiliate link and the user must be able to turn them off.
  */

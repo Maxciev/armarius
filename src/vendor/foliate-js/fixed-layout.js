@@ -1,4 +1,4 @@
-// Librarian: only WebKit needs `allow-scripts` (see where the sandbox is set); everywhere
+// Armarius: only WebKit needs `allow-scripts` (see where the sandbox is set); everywhere
 // else the frame of a book runs no script at all
 const SANDBOX = /AppleWebKit/.test(navigator.userAgent) && !/Chrome|Chromium|Edg\//.test(navigator.userAgent)
     ? 'allow-same-origin allow-scripts' : 'allow-same-origin'

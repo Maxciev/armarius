@@ -1,3 +1,5 @@
+// first: the interface's choices kept under the old name are moved before anything reads them
+import "./oldNames";
 import React from "react";
 import ReactDOM from "react-dom/client";
 import "./i18n";

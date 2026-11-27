@@ -182,7 +182,7 @@ export function SettingsPage({ settings, onChange, lib, updates, adoption, onAdo
       <LibraryFolder lib={lib} adoption={adoption} onAdopt={onAdopt} onStop={onStop} rescan={rescan} />
 
       {settings?.hardcoverSignIn ? (
-        // Librarian is registered at Hardcover: the reader signs in there, with no key to copy
+        // Armarius is registered at Hardcover: the reader signs in there, with no key to copy
         <section className="panel settings" aria-labelledby="t-hardcover">
           <h2 id="t-hardcover">Hardcover</h2>
           <p className="muted">{t("settings.signInHint")}</p>

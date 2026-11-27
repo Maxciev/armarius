@@ -44,7 +44,7 @@ interface Props {
   onRemoved: (title: string) => void;
   /** Asks the sources about this book ("To sort"). */
   onSort: (book: Book) => void;
-  /** Opens the book in Librarian's reader. */
+  /** Opens the book in Armarius's reader. */
   onRead: (book: Book) => void;
   /** The part already read here, 0 to 1, when the book was begun. */
   readAt?: number;

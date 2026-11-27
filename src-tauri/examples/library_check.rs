@@ -1,12 +1,12 @@
-//! Creates a Librarian library from a calibre library and checks the result against calibre.
+//! Creates an Armarius library from a calibre library and checks the result against calibre.
 //!
 //!   cargo run --release --example library_check -- "<calibre library>" "<data folder>" "<target folder>"
 //!
 //! The calibre library is only read. The data folder and the target folder are written: use
 //! folders made for the test.
 
-use librarian_lib::folder::{card::Card, create, index};
-use librarian_lib::{calibre, library};
+use armarius_lib::folder::{card::Card, create, index};
+use armarius_lib::{calibre, library};
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
@@ -60,7 +60,7 @@ fn main() {
         println!("  [{}] {}: {}", p.book, p.title, p.detail);
     }
 
-    // Field by field: what Librarian now shows against what calibre holds.
+    // Field by field: what Armarius now shows against what calibre holds.
     let original = calibre::read_books(&library::snapshot_path(&data)).expect("calibre");
     let details = calibre::read_details(&library::snapshot_path(&data)).expect("details");
     let started = Instant::now();
@@ -89,7 +89,7 @@ fn main() {
         if &expected != mine {
             differences += 1;
             if differences <= 20 {
-                println!("  [{}] {}:\n    calibre   {:?}\n    librarian {:?}", book.id, book.title, expected, mine);
+                println!("  [{}] {}:\n    calibre   {:?}\n    armarius {:?}", book.id, book.title, expected, mine);
             }
             continue;
         }

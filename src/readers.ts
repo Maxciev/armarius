@@ -16,10 +16,10 @@ export interface ReaderBook {
   path: string;
   title: string;
   authors: string[];
-  /** The book of the library it is, when Librarian recognises it. */
+  /** The book of the library it is, when Armarius recognises it. */
   book: number | null;
   /** Who put it there. */
-  source: "librarian" | "calibre" | "other";
+  source: "armarius" | "calibre" | "other";
   read: { status: "reading" | "read"; percent: number | null; date: string | null } | null;
   /** What the library changed since this copy was made. */
   outdated: ("title" | "authors" | "series" | "cover")[];

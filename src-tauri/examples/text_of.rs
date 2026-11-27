@@ -1,9 +1,9 @@
-//! Says what Librarian reads of the text of one book file.
+//! Says what Armarius reads of the text of one book file.
 //!
 //!   cargo run --release --example text_of -- "<a book file>"
 
-use librarian_lib::bookfile;
-use librarian_lib::folder::overlap;
+use armarius_lib::bookfile;
+use armarius_lib::folder::overlap;
 use std::path::PathBuf;
 
 fn main() {

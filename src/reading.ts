@@ -1,4 +1,4 @@
-// Reading a book inside Librarian: which books can be read here, what is remembered from one
+// Reading a book inside Armarius: which books can be read here, what is remembered from one
 // opening to the next, and how a page is dressed (paper, ink, size of the text).
 
 import type { Book } from "./types";
@@ -72,7 +72,7 @@ export function readingKey(book: Book): string {
   return book.uuid || `id:${book.id}`;
 }
 
-/** The formats Librarian's reader shows, the most comfortable first. */
+/** The formats Armarius's reader shows, the most comfortable first. */
 export const READABLE_FORMATS = ["EPUB", "KEPUB", "AZW3", "MOBI", "AZW", "PRC", "FB2", "FBZ", "CBZ"];
 
 /** The format the book is read in here; nothing when it has none the reader shows. */
@@ -102,7 +102,7 @@ const SANS = `"Inter", "Segoe UI", "Helvetica Neue", system-ui, sans-serif`;
 
 /**
  * The styles given to every page of a book. One ink for all the text and no background of the
- * book's own (the paper is Librarian's, behind the page, and shows through it: see `.reading-stage`
+ * book's own (the paper is Armarius's, behind the page, and shows through it: see `.reading-stage`
  * in the styles), as on an e-ink screen; pictures keep their colours.
  */
 export function pageStyles(look: ReadingLook): string {

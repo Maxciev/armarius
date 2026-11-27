@@ -1,8 +1,8 @@
-# Librarian
+# Armarius
 
 A well-ordered digital library: accurate, sourced metadata, series in reading order, missing books and new releases, high-resolution covers. Nothing is written without your approval.
 
-> Early development. Working name.
+> Early development. Website: [armarius.app](https://armarius.app).
 
 ## Principles
 
@@ -15,7 +15,7 @@ A well-ordered digital library: accurate, sourced metadata, series in reading or
 
 ## What works today
 
-- Your library is the folder your books are already in. At the first opening Librarian asks which folder it is in, says what it found there, lists the books and takes the folder as it is: nothing is copied, nothing is deleted. It then offers to organize the library (clean details for each book, proposed and never written without approval). A calibre library keeps every file where it was and each book gets a small card (`book.json`) next to it; a folder of loose book files gets one folder per book. calibre is not needed afterwards.
+- Your library is the folder your books are already in. At the first opening Armarius asks which folder it is in, says what it found there, lists the books and takes the folder as it is: nothing is copied, nothing is deleted. It then offers to organize the library (clean details for each book, proposed and never written without approval). A calibre library keeps every file where it was and each book gets a small card (`book.json`) next to it; a folder of loose book files gets one folder per book. calibre is not needed afterwards.
 - The library is a plain folder: one sub-folder per book (the file, the cover and its card). No database in the folder, so it can live in a synced folder (Google Drive, Dropbox, OneDrive, iCloud Drive…); each device keeps its own index, rebuilt from the folder.
 - Cover wall, search (title, author, series, cycle), sorting; an Authors page (each author with a few covers) beside the Series page.
 - The library as a table too: columns to show or hide, any column to sort on. The series and the cycle each have their name and their number in separate columns.
@@ -23,12 +23,12 @@ A well-ordered digital library: accurate, sourced metadata, series in reading or
 - Book language detection and a registry of metadata sources per language.
 - Missing books and new releases: missing volumes in their place in each series, "New releases" and "Coming soon", checked in the background from Hardcover (optional personal key) or Wikidata.
 - Where to buy a missing book: links to several stores, with the ones that sell it DRM-free marked when the publisher's policy is known.
-- Adding books: files or folders picked in a dialog or dropped onto the window are moved into the library, each to its own folder (the copy is checked before the original is sent to the recycle bin; for a whole folder Librarian says how many books it found and asks first; a book on an e-reader stays on it), with a card filled from the file (title, authors, series, language, summary, ISBN and cover for EPUB; the file name for other formats). A file already in the library is not added twice. A library can also be started empty, or opened from a folder made on another device, without calibre.
+- Adding books: files or folders picked in a dialog or dropped onto the window are moved into the library, each to its own folder (the copy is checked before the original is sent to the recycle bin; for a whole folder Armarius says how many books it found and asks first; a book on an e-reader stays on it), with a card filled from the file (title, authors, series, language, summary, ISBN and cover for EPUB; the file name for other formats). A file already in the library is not added twice. A library can also be started empty, or opened from a folder made on another device, without calibre.
 - A page for each book: its details and summary, where each value comes from, editing by hand, a new cover found online (Apple Books, Open Library, Google Books, Hardcover) or taken from an image, a small cover enlarged four times and sharpened on your own computer (with Real-ESRGAN, a separate engine downloaded once with your agreement; it needs a graphics card that supports Vulkan), undoing the last change, showing its folder, and removing it from the library (to the recycle bin). The author's name, the series and the cycle open the list of their books.
-- E-readers plugged in by USB and seen as a disk: Kobo (with its model and whether its software is current), Kindle, tolino, PocketBook and Vivlio, Nook, Sony, Bookeen, Onyx Boox, and any other reader or USB disk once its brand is given. Librarian reads what the reader already holds, whoever put it there (its own books, and those calibre sent), marks as read in the library the books finished on a Kobo, lists the books the library has changed since and brings them up to date (on a Kobo through the reader's own database, so that what was read there is kept; elsewhere by replacing the copy in place), shows an author's or a series' books side by side (library and reader), sends books in the best format the reader opens, and ejects the reader. The library remembers what each reader held: a coloured dot on a cover says which reader has the book, even unplugged.
+- E-readers plugged in by USB and seen as a disk: Kobo (with its model and whether its software is current), Kindle, tolino, PocketBook and Vivlio, Nook, Sony, Bookeen, Onyx Boox, and any other reader or USB disk once its brand is given. Armarius reads what the reader already holds, whoever put it there (its own books, and those calibre sent), marks as read in the library the books finished on a Kobo, lists the books the library has changed since and brings them up to date (on a Kobo through the reader's own database, so that what was read there is kept; elsewhere by replacing the copy in place), shows an author's or a series' books side by side (library and reader), sends books in the best format the reader opens, and ejects the reader. The library remembers what each reader held: a coloured dot on a cover says which reader has the book, even unplugged.
 - Light or dark theme: the system's by default, with a button to choose.
-- Updates: Librarian looks for a new version when it starts and installs it on request, without downloading the installer again (switched on with the first published release).
-- "To sort": the metadata engine of the reference scripts, ported and checked against them, with a review page (current and proposed values, source of each change, cover choice). Validated choices are written into the books' cards on request; the earlier card and cover are kept, and each change can be undone. Librarian asks the sources itself (ISFDB, Apple Books, Open Library, Google Books, Wikipedia, Hardcover and the book's own text) about the books you choose in your library; a batch prepared by the scripts can still be opened.
+- Updates: Armarius looks for a new version when it starts and installs it on request, without downloading the installer again (switched on with the first published release).
+- "To sort": the metadata engine of the reference scripts, ported and checked against them, with a review page (current and proposed values, source of each change, cover choice). Validated choices are written into the books' cards on request; the earlier card and cover are kept, and each change can be undone. Armarius asks the sources itself (ISFDB, Apple Books, Open Library, Google Books, Wikipedia, Hardcover and the book's own text) about the books you choose in your library; a batch prepared by the scripts can still be opened.
 
 See the [roadmap](docs/ROADMAP.md) for what comes next.
 
@@ -46,7 +46,7 @@ pnpm typecheck      # check the types
 
 Stack: [Tauri 2](https://tauri.app), React and TypeScript, SQLite, [i18next](https://www.i18next.com).
 
-To run the app on another data folder (tests, portable use), set `LIBRARIAN_DATA_DIR`.
+To run the app on another data folder (tests, portable use), set `ARMARIUS_DATA_DIR`.
 
 ## Translations
 
@@ -55,3 +55,5 @@ Interface texts live in `src/locales/<language>.json`, with English (`en.json`) 
 ## License
 
 [GNU GPL v3 or later](LICENSE).
+
+"Armarius" is a trademark of its maintainer: the license covers the code, not the name. A fork must be published under another name (see [TRADEMARKS.md](TRADEMARKS.md)).

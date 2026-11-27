@@ -5,8 +5,8 @@
 //! The data folder is a COPY (its `index.db` is opened, its `config.json` names the library, and
 //! `texts.db` is written into it); the library itself is only read: cards and EPUB files.
 
-use librarian_lib::folder::overlap;
-use librarian_lib::library;
+use armarius_lib::folder::overlap;
+use armarius_lib::library;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::time::Instant;

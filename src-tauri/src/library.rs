@@ -27,7 +27,7 @@ pub struct Config {
     pub calibre_library: String,
     /// Seconds since 1970.
     pub imported_at: u64,
-    /// Librarian's own library folder, once it has been created. The books are then read from
+    /// Armarius's own library folder, once it has been created. The books are then read from
     /// it, and the calibre library is no longer used.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub library_folder: Option<String>,
@@ -36,10 +36,10 @@ pub struct Config {
 #[derive(Serialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct LibraryView {
-    /// "calibre": a calibre library, read only. "folder": Librarian's own library.
+    /// "calibre": a calibre library, read only. "folder": Armarius's own library.
     pub kind: &'static str,
     pub calibre_library: String,
-    /// Librarian's library folder, when there is one.
+    /// Armarius's library folder, when there is one.
     pub folder: Option<String>,
     /// False when that folder cannot be reached (disk unplugged, sync folder not mounted): the
     /// books shown are the ones known at the last opening.
@@ -141,7 +141,7 @@ pub fn load(data: &Path) -> AppResult<Option<LibraryView>> {
     }))
 }
 
-/// Copies the calibre database into Librarian's folder, through a temporary
+/// Copies the calibre database into Armarius's folder, through a temporary
 /// file so that a half-written copy is never left behind.
 pub(crate) fn copy_database(library: &Path, data: &Path) -> AppResult<()> {
     let source = library.join("metadata.db");
@@ -267,7 +267,7 @@ where
         }
     }
 
-    // Reading calibre again does not undo the move to Librarian's own library folder.
+    // Reading calibre again does not undo the move to Armarius's own library folder.
     let library_folder = read_config(data).and_then(|c| c.library_folder);
     let config = Config { calibre_library: library.to_string_lossy().into_owned(), imported_at: now(), library_folder };
     write_config(data, &config)?;

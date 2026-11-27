@@ -1,5 +1,5 @@
 //! Collects the sources for a few books of a batch prepared by the reference scripts, and
-//! compares what Librarian finds with what the scripts found (the sources change over time, so
+//! compares what Armarius finds with what the scripts found (the sources change over time, so
 //! small differences are expected; the comparison says where they are).
 //!
 //!   cargo run --release --example collect_check -- "<batch folder>" "<data folder>" "<calibre library>" <book ids…>
@@ -8,12 +8,12 @@
 //!
 //! The batch folder and the calibre library are only read. The data folder gives the Hardcover
 //! and Google Books keys, when some are saved there (they are never printed). With `--file`, only
-//! what Librarian reads in that book's own text is shown.
+//! what Armarius reads in that book's own text is shown.
 
-use librarian_lib::settings;
-use librarian_lib::sorting::collect::{collect_book, collect_covers, Authors, Net};
-use librarian_lib::sorting::evidence::{Evidence, Override};
-use librarian_lib::sorting::{arbitrate, SortConfig};
+use armarius_lib::settings;
+use armarius_lib::sorting::collect::{collect_book, collect_covers, Authors, Net};
+use armarius_lib::sorting::evidence::{Evidence, Override};
+use armarius_lib::sorting::{arbitrate, SortConfig};
 use serde_json::Value;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -33,11 +33,11 @@ fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.len() == 2 && args[0] == "--file" {
         let path = Path::new(&args[1]);
-        let Some(text) = librarian_lib::bookfile::text(path) else {
+        let Some(text) = armarius_lib::bookfile::text(path) else {
             println!("no text could be read from {}", path.display());
             return;
         };
-        let excerpt = librarian_lib::sorting::collect::file_excerpt("EPUB", &text, &librarian_lib::bookfile::read(path).languages);
+        let excerpt = armarius_lib::sorting::collect::file_excerpt("EPUB", &text, &armarius_lib::bookfile::read(path).languages);
         println!("characters {}, language of the text {}, declared {}, ISBNs {}", excerpt["chars"], excerpt["text_language"], excerpt["declared_languages"], excerpt["isbns"]);
         println!("first lines: {}", excerpt["head"].as_str().unwrap_or("").chars().take(300).collect::<String>().replace('\n', " / "));
         println!("copyright lines: {}", excerpt["copyright_snippets"].as_array().map_or(0, Vec::len));
@@ -138,12 +138,12 @@ fn main() {
             arbitrate(&evidence, &Override::default(), &config)
         };
         let (theirs, ours) = (decide(&golden), decide(&found));
-        let p = |d: &librarian_lib::sorting::Decision| (d.proposed.title.clone(), d.proposed.authors.clone(), d.proposed.series.clone(), d.proposed.series_index, d.proposed.pubdate.clone(), d.proposed.languages.clone());
+        let p = |d: &armarius_lib::sorting::Decision| (d.proposed.title.clone(), d.proposed.authors.clone(), d.proposed.series.clone(), d.proposed.series_index, d.proposed.pubdate.clone(), d.proposed.languages.clone());
         if p(&theirs) == p(&ours) {
             same += 1;
             println!("  proposal: the same (title, authors, series, number, date, language); covers {} / {}, new summary {} / {}", theirs.covers.len(), ours.covers.len(), theirs.proposed.comments_html.is_some(), ours.proposed.comments_html.is_some());
         } else {
-            println!("  proposal DIFFERS:\n    scripts   {:?}\n    librarian {:?}", p(&theirs), p(&ours));
+            println!("  proposal DIFFERS:\n    scripts   {:?}\n    armarius {:?}", p(&theirs), p(&ours));
         }
     }
     println!("\n{same} of {} books get the same proposal", args.len() - 3);

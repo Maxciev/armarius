@@ -5,10 +5,10 @@
 //!
 //!   cargo run --example hardcover_check -- <client id>
 //!
-//! (or the LIBRARIAN_HARDCOVER_CLIENT_ID variable). Someone has to approve in the browser.
+//! (or the ARMARIUS_HARDCOVER_CLIENT_ID variable). Someone has to approve in the browser.
 
-use librarian_lib::hardcover_auth::{self, Endpoints, Page, TokenError};
-use librarian_lib::releases;
+use armarius_lib::hardcover_auth::{self, Endpoints, Page, TokenError};
+use armarius_lib::releases;
 use serde_json::{json, Value};
 use std::sync::atomic::AtomicBool;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -50,7 +50,7 @@ fn main() {
     println!("consent page: {}", pending.url);
     println!("browser opened: {:?}", tauri_plugin_opener::open_url(&pending.url, None::<&str>).map_err(|e| e.to_string()));
     println!("waiting for the approval in the browser (ten minutes at most)…");
-    let page = Page { done: "Vous êtes connecté. Vous pouvez fermer cet onglet et revenir à Librarian.", failed: "La connexion n’a pas abouti. Revenez à Librarian et réessayez." };
+    let page = Page { done: "Vous êtes connecté. Vous pouvez fermer cet onglet et revenir à Armarius.", failed: "La connexion n’a pas abouti. Revenez à Armarius et réessayez." };
     let session = match hardcover_auth::finish(&endpoints, &client, pending, &AtomicBool::new(false), Duration::from_secs(600), &page, now()) {
         Ok(Some(session)) => session,
         other => {
@@ -67,7 +67,7 @@ fn main() {
     let lookup = graphql(&session.access_token, r#"query { series(limit: 1, where: {name: {_eq: "Discworld"}}) { id name books_count } }"#);
     println!("catalogue lookup: {}", lookup.map(|d| format!("ok, {}", d["series"])).unwrap_or_else(|e| format!("REFUSED — {e}")));
 
-    // the renewal Librarian does by itself before the access token runs out
+    // the renewal Armarius does by itself before the access token runs out
     let renewed = match hardcover_auth::renew(&endpoints, &client, &session, now()) {
         Ok(renewed) => {
             println!("renewed: new access token {}, refresh token {}, good for {} s", renewed.access_token != session.access_token, if renewed.refresh_token != session.refresh_token { "replaced" } else { "kept" }, renewed.expires_at.saturating_sub(now()));

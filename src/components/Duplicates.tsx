@@ -12,7 +12,7 @@ interface Props {
   lib: LibraryView;
   /** A book left the library, or received formats: show the library as it is now. */
   onLibraryChanged: () => void;
-  /** Opens a book in Librarian's reader: the surest way to tell two books apart. */
+  /** Opens a book in Armarius's reader: the surest way to tell two books apart. */
   onRead: (book: Book) => void;
 }
 

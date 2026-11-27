@@ -1,4 +1,4 @@
-//! This device's index of the library folder: a small SQLite file in Librarian's data folder, so
+//! This device's index of the library folder: a small SQLite file in Armarius's data folder, so
 //! that opening the library does not mean reading every card again. It can be deleted at any time:
 //! `scan` rebuilds it from the folder.
 
@@ -469,7 +469,7 @@ mod tests {
 
     #[test]
     fn follows_the_folder() {
-        let tmp = std::env::temp_dir().join(format!("librarian-index-{}", std::process::id()));
+        let tmp = std::env::temp_dir().join(format!("armarius-index-{}", std::process::id()));
         let _ = fs::remove_dir_all(&tmp);
         let (library, data) = (tmp.join("library"), tmp.join("data"));
         assert_eq!(scan(&library, &data, |_, _| {}).unwrap_err().code, "notALibrary");

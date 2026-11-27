@@ -5,8 +5,8 @@
 //! The data folder is a COPY (its `index.db` is opened, its `config.json` names the library); of
 //! the library itself only the first bytes of each cover are read.
 
-use librarian_lib::folder::enhance;
-use librarian_lib::library;
+use armarius_lib::folder::enhance;
+use armarius_lib::library;
 use std::path::PathBuf;
 use std::time::Instant;
 

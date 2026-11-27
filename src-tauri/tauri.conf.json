@@ -1,8 +1,9 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Librarian",
+  "productName": "Armarius",
+  "mainBinaryName": "Armarius",
   "version": "0.1.0",
-  "identifier": "io.github.maxciev.librarian",
+  "identifier": "app.armarius",
   "build": {
     "beforeDevCommand": "pnpm dev",
     "devUrl": "http://localhost:1420",
@@ -12,7 +13,7 @@
   "app": {
     "windows": [
       {
-        "title": "Librarian",
+        "title": "Armarius",
         "width": 1280,
         "height": 820,
         "minWidth": 900,
@@ -44,6 +45,7 @@
   },
   "bundle": {
     "active": true,
+    "publisher": "Maxime Cievet-Bonfils",
     "targets": "all",
     "icon": [
       "icons/32x32.png",
@@ -101,7 +103,7 @@
     "updater": {
       "pubkey": "",
       "endpoints": [
-        "https://github.com/Maxciev/librarian/releases/latest/download/latest.json"
+        "https://armarius.app/releases/latest.json"
       ]
     }
   }

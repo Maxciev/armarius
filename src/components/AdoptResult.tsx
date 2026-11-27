@@ -25,7 +25,7 @@ export function AdoptResult({ report, onClose, onOrganize }: { report: AdoptRepo
   const nf = new Intl.NumberFormat(i18n.language);
   const count = (key: string, n: number) => t(key, { count: n, n: nf.format(n) });
   const problem = report.failed.length > 0;
-  // a library Librarian already managed, or a new one: nothing to say about another program
+  // a library Armarius already managed, or a new one: nothing to say about another program
   const taken = report.kind === "calibre" || report.kind === "books";
   return (
     <div className={`banner add-result ${problem ? "banner-error" : "banner-ok"}`} role={problem ? "alert" : "status"}>

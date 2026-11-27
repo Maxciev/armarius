@@ -1,5 +1,5 @@
 //! Reading a calibre database (`metadata.db`), always read-only.
-//! Librarian only ever reads its own copy of the database, never the original.
+//! Armarius only ever reads its own copy of the database, never the original.
 
 use crate::error::{AppError, AppResult};
 use rusqlite::{Connection, OpenFlags};

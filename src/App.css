@@ -1671,7 +1671,7 @@ button.compare-tile {
   }
 }
 
-/* ---- A new version of Librarian ---- */
+/* ---- A new version of Armarius ---- */
 .update-banner {
   display: flex;
   flex-wrap: wrap;
@@ -1720,7 +1720,7 @@ button.compare-tile {
   margin: 0.4rem 0;
 }
 
-/* ---- My library (Librarian's own library folder) ---- */
+/* ---- My library (Armarius's own library folder) ---- */
 .folder-points {
   margin: 0;
   padding-inline-start: 1.2rem;

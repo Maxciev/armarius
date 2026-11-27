@@ -74,7 +74,7 @@ fn number(n: f64) -> String {
     }
 }
 
-/// Copies the reader's database into Librarian's data folder before it is written to.
+/// Copies the reader's database into Armarius's data folder before it is written to.
 pub fn backup(root: &Path, data: &Path, key: &str, now: i64) -> AppResult<PathBuf> {
     let safe: String = key.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect();
     let dir = data.join("reader-backups").join(safe);
@@ -200,7 +200,7 @@ pub fn forget_covers(root: &Path, images: &[String]) -> usize {
 pub mod tests {
     use super::*;
 
-    /// A reader's database with the columns a recent Kobo has (those Librarian reads or writes).
+    /// A reader's database with the columns a recent Kobo has (those Armarius reads or writes).
     pub fn kobo_database(root: &Path, rows: &[(&str, &str, &str, i64, i64)]) {
         fs::create_dir_all(root.join(".kobo")).unwrap();
         let conn = Connection::open(database(root)).unwrap();
@@ -222,7 +222,7 @@ pub mod tests {
 
     #[test]
     fn writes_details_keeps_replaced_books_and_marks_read() {
-        let tmp = std::env::temp_dir().join(format!("librarian-kobo-{}", std::process::id()));
+        let tmp = std::env::temp_dir().join(format!("armarius-kobo-{}", std::process::id()));
         let _ = fs::remove_dir_all(&tmp);
         let (root, data) = (tmp.join("KOBOeReader"), tmp.join("data"));
         kobo_database(&root, &[("A/Mort [4] - T. Pratchett.kepub.epub", "Mort [4]", "T. Pratchett", 0, 1000), ("A/Sourcery.epub", "Sourcery", "Terry Pratchett", 1, 2000), ("A/Eric.epub", "Eric", "Terry Pratchett", 2, 3000)]);

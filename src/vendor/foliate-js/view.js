@@ -103,7 +103,7 @@ export const makeBook = async file => {
             book = await new EPUB(loader).init()
         }
     }
-    // Librarian: PDF is not read here (pdf.js is not shipped)
+    // Armarius: PDF is not read here (pdf.js is not shipped)
     else if (await isPDF(file)) throw new UnsupportedTypeError('PDF is not supported')
     else {
         const { isMOBI, MOBI } = await import('./mobi.js')

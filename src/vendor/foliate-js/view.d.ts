@@ -1,4 +1,4 @@
-// The part of foliate-js (see README.md in this folder) that Librarian uses, typed.
+// The part of foliate-js (see README.md in this folder) that Armarius uses, typed.
 
 export interface TocItem {
   id?: number;

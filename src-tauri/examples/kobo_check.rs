@@ -5,14 +5,14 @@
 //!   cargo run --release --example kobo_check -- "<data folder>" "<reader folder>" [number of books]
 //!
 //! The reader folder is a real reader or a folder made for the test (with ".kobo" inside for a
-//! Kobo, "documents" and "system" for a Kindle…); it is passed to Librarian as LIBRARIAN_DEVICE_DIR.
+//! Kobo, "documents" and "system" for a Kindle…); it is passed to Armarius as ARMARIUS_DEVICE_DIR.
 //! The first five books get a changed title and series in their card first, so that the copies
 //! sent must be rewritten: use a test library.
 
-use librarian_lib::bookfile;
-use librarian_lib::device;
-use librarian_lib::folder::{card::Card, index};
-use librarian_lib::library;
+use armarius_lib::bookfile;
+use armarius_lib::device;
+use armarius_lib::folder::{card::Card, index};
+use armarius_lib::library;
 use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
@@ -33,7 +33,7 @@ fn main() {
         println!("{} reader(s) or removable disk(s) found", found.len());
         for d in found {
             println!(
-                "  {} at {} — family {} ({}), books in \"{}\", {:?} bytes free, {} book(s) sent by Librarian",
+                "  {} at {} — family {} ({}), books in \"{}\", {:?} bytes free, {} book(s) sent by Armarius",
                 d.name,
                 d.root,
                 d.profile,
@@ -47,8 +47,8 @@ fn main() {
     }
     let (data, reader) = (PathBuf::from(&args[0]), PathBuf::from(&args[1]));
     // SAFETY: set before any other thread exists.
-    unsafe { std::env::set_var("LIBRARIAN_DEVICE_DIR", &reader) };
-    let library = PathBuf::from(library::read_config(&data).and_then(|c| c.library_folder).expect("a data folder with a Librarian library"));
+    unsafe { std::env::set_var("ARMARIUS_DEVICE_DIR", &reader) };
+    let library = PathBuf::from(library::read_config(&data).and_then(|c| c.library_folder).expect("a data folder with an Armarius library"));
     let device = device::at(&data, &reader).expect("a reader folder");
     let mut books = index::load(&data).expect("index");
     if let Some(n) = args.get(2).and_then(|n| n.parse::<usize>().ok()) {
@@ -59,7 +59,7 @@ fn main() {
         let dir = library.join(&book.path);
         let mut card = Card::read(&dir).expect("card");
         card.title = format!("{} (test)", card.title.split(" [").next().unwrap_or(&card.title));
-        card.series = Some(librarian_lib::folder::card::SeriesRef { name: "Test series".into(), index: Some(2.5) });
+        card.series = Some(armarius_lib::folder::card::SeriesRef { name: "Test series".into(), index: Some(2.5) });
         card.write(&dir).expect("write card");
     }
     let ids: Vec<i64> = books.iter().map(|b| b.id).collect();

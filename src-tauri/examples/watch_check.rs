@@ -3,7 +3,7 @@
 //!
 //! cargo run --release --example watch_check -- "<data folder>" "Series one" "Series two"…
 
-use librarian_lib::{library, releases, settings};
+use armarius_lib::{library, releases, settings};
 use std::collections::HashSet;
 use std::path::PathBuf;
 use std::sync::atomic::AtomicBool;

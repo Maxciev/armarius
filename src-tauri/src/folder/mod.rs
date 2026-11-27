@@ -1,9 +1,9 @@
-//! Librarian's own library: a folder the user puts wherever they like (their disk, a folder synced
+//! Armarius's own library: a folder the user puts wherever they like (their disk, a folder synced
 //! by Google Drive, Dropbox, Syncthing…).
 //!
 //! ```text
 //! <library>/
-//!   librarian.json               what this folder is
+//!   armarius.json               what this folder is
 //!   <Author>/<Title>/
 //!     book.json                  the book's card: metadata and where each value comes from
 //!     cover.jpg
@@ -14,7 +14,7 @@
 //!
 //! There is no database in the folder: a sync service can corrupt one, and cannot corrupt a set of
 //! small files written one at a time. Each device keeps its own index of the folder (`index.db` in
-//! Librarian's data folder), which can be thrown away and rebuilt.
+//! Armarius's data folder), which can be thrown away and rebuilt.
 
 pub mod add;
 pub mod adopt;
@@ -35,9 +35,9 @@ use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::Path;
 
-pub const MARKER_FILE: &str = "librarian.json";
+pub const MARKER_FILE: &str = "armarius.json";
 
-/// `librarian.json`, at the root of a library.
+/// `armarius.json`, at the root of a library.
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Marker {
@@ -51,9 +51,41 @@ pub struct Marker {
     pub extra: serde_json::Map<String, serde_json::Value>,
 }
 
+/// What the builds named Librarian wrote in a library: their marker and their own folder.
+const OLD_MARKER_FILE: &str = "librarian.json";
+const OLD_OWN_DIR: &str = ".librarian";
+/// Armarius's own small files in a library (readers, books that are not duplicates).
+const OWN_DIR: &str = ".armarius";
+
+fn parse_marker(path: &Path, app: &str) -> Option<Marker> {
+    let marker: Marker = serde_json::from_slice(&fs::read(path).ok()?).ok()?;
+    (marker.app == app && !marker.id.is_empty()).then_some(marker)
+}
+
+/// The library's marker. A library made by a build named Librarian is renamed on the way, keeping
+/// its identity: `librarian.json` becomes `armarius.json` and `.librarian/` becomes `.armarius/`.
+/// When the folder cannot be written, the old marker is still read.
 pub fn read_marker(library: &Path) -> Option<Marker> {
-    let marker: Marker = serde_json::from_slice(&fs::read(library.join(MARKER_FILE)).ok()?).ok()?;
-    (marker.app == "Librarian" && !marker.id.is_empty()).then_some(marker)
+    if let Some(marker) = parse_marker(&library.join(MARKER_FILE), "Armarius") {
+        move_old_own_dir(library);
+        return Some(marker);
+    }
+    let old = library.join(OLD_MARKER_FILE);
+    let mut marker = parse_marker(&old, "Librarian")?;
+    marker.app = "Armarius".into();
+    if card::write_json(&library.join(MARKER_FILE), &marker).is_ok() {
+        let _ = fs::remove_file(&old);
+        move_old_own_dir(library);
+    }
+    Some(marker)
+}
+
+fn move_old_own_dir(library: &Path) {
+    let old = library.join(OLD_OWN_DIR);
+    let new = library.join(OWN_DIR);
+    if old.is_dir() && !new.exists() {
+        let _ = fs::rename(old, new);
+    }
 }
 
 /// The marker of an existing library, or a new one written now.
@@ -66,7 +98,7 @@ pub fn ensure_marker(library: &Path, now: i64) -> AppResult<Marker> {
     }
     fs::create_dir_all(library)?;
     let marker = Marker {
-        app: "Librarian".into(),
+        app: "Armarius".into(),
         format: card::CARD_FORMAT,
         id: uuid::Uuid::new_v4().to_string(),
         created_at: card::iso(now),
@@ -76,7 +108,7 @@ pub fn ensure_marker(library: &Path, now: i64) -> AppResult<Marker> {
     Ok(marker)
 }
 
-/// Makes the Librarian library in `target` this device's library: one that exists already (made
+/// Makes the Armarius library in `target` this device's library: one that exists already (made
 /// on another device, say), or a new, empty one when the folder is empty. No calibre needed.
 pub fn open(data: &Path, target: &Path, now: i64) -> AppResult<crate::library::LibraryView> {
     if read_marker(target).is_none() && !create::is_empty_folder(target) {
@@ -100,4 +132,33 @@ pub(crate) fn stat(path: &Path) -> Option<(i64, u64)> {
     }
     let modified = meta.modified().ok()?.duration_since(std::time::UNIX_EPOCH).ok()?.as_millis() as i64;
     Some((modified, meta.len()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn renames_a_library_made_by_librarian() {
+        let lib = std::env::temp_dir().join(format!("armarius-old-names-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&lib);
+        fs::create_dir_all(lib.join(".librarian/readers")).unwrap();
+        fs::write(lib.join(".librarian/readers/kobo.json"), "{}").unwrap();
+        fs::write(lib.join(OLD_MARKER_FILE), r#"{"app":"Librarian","format":1,"id":"abc","createdAt":"2026-11-01T00:00:00Z","note":"kept"}"#).unwrap();
+
+        let marker = read_marker(&lib).unwrap();
+        assert_eq!((marker.app.as_str(), marker.id.as_str()), ("Armarius", "abc"));
+        assert!(!lib.join(OLD_MARKER_FILE).exists() && !lib.join(OLD_OWN_DIR).exists());
+        assert!(lib.join(".armarius/readers/kobo.json").is_file());
+        let again: Marker = serde_json::from_slice(&fs::read(lib.join(MARKER_FILE)).unwrap()).unwrap();
+        assert_eq!((again.app.as_str(), again.id.as_str(), again.created_at.as_str()), ("Armarius", "abc", "2026-11-01T00:00:00Z"));
+        assert_eq!(again.extra.get("note").and_then(|v| v.as_str()), Some("kept"));
+        assert_eq!(read_marker(&lib), Some(again));
+
+        // a marker written by another program is not taken
+        fs::remove_file(lib.join(MARKER_FILE)).unwrap();
+        fs::write(lib.join(OLD_MARKER_FILE), r#"{"app":"Other","id":"x"}"#).unwrap();
+        assert_eq!(read_marker(&lib), None);
+        let _ = fs::remove_dir_all(&lib);
+    }
 }

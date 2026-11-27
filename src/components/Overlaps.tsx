@@ -9,7 +9,7 @@ import { confirmFirst } from "../dialogs";
 
 interface Props {
   lib: LibraryView;
-  /** Opens a book in Librarian's reader. */
+  /** Opens a book in Armarius's reader. */
   onRead: (book: Book) => void;
   /** Opens a book's page. */
   onOpenBook: (book: Book) => void;
@@ -17,12 +17,12 @@ interface Props {
   onRemoved: (title: string) => void;
 }
 
-// what was found last, kept while Librarian is open: coming back from a book's page shows it again
+// what was found last, kept while Armarius is open: coming back from a book's page shows it again
 let last: OverlapsFound | null = null;
 
 /**
  * "Books found in others", in "To organize": a collection and the stories published elsewhere,
- * an omnibus and its volumes, the same book under two titles. Librarian compares the text of
+ * an omnibus and its volumes, the same book under two titles. Armarius compares the text of
  * the books; it removes nothing by itself: the user reads, looks at each book, and decides. A
  * book can be removed from here, once the user said yes: its folder goes to the recycle bin.
  */

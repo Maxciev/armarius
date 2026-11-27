@@ -429,7 +429,7 @@ mod tests {
     }
 
     fn library(name: &str) -> (PathBuf, PathBuf, PathBuf) {
-        let tmp = std::env::temp_dir().join(format!("librarian-apply-{name}-{}", std::process::id()));
+        let tmp = std::env::temp_dir().join(format!("armarius-apply-{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&tmp);
         let (lib, data) = (tmp.join("library"), tmp.join("data"));
         ensure_marker(&lib, 0).unwrap();

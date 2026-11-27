@@ -6,9 +6,9 @@
 //! Each batch folder holds `cand/<id>.json`, optionally `overrides.json`, and the reference
 //! `decisions.json` written by `arbitrate.py` on the same files.
 
-use librarian_lib::sorting::evidence::{read_overrides, Evidence};
-use librarian_lib::sorting::legacy::{cover_label, render, render_source};
-use librarian_lib::sorting::{arbitrate_batch, Decision, SortConfig, TagsConfig};
+use armarius_lib::sorting::evidence::{read_overrides, Evidence};
+use armarius_lib::sorting::legacy::{cover_label, render, render_source};
+use armarius_lib::sorting::{arbitrate_batch, Decision, SortConfig, TagsConfig};
 use serde_json::{json, Map, Value};
 use std::collections::HashMap;
 use std::path::Path;

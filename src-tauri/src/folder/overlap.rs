@@ -5,7 +5,7 @@
 //! Each book's text is cut into sentences; a sentence is brought down to its letters and digits
 //! (so that quotation marks, hyphens and spacing do not count) and turned into a number. One
 //! sentence in four is kept, the same ones in every book, which is enough to say what part of a
-//! book is found in another. The numbers are kept in Librarian's data folder (`texts.db`), so a
+//! book is found in another. The numbers are kept in Armarius's data folder (`texts.db`), so a
 //! book is read once: the first comparison of a library takes minutes, the next ones seconds.
 //!
 //! A book is read in the surest of its formats whose text can be read (`bookfile::TEXT_FORMATS`:
@@ -364,7 +364,7 @@ mod tests {
 
     #[test]
     fn reads_other_formats_than_epub() {
-        let tmp = std::env::temp_dir().join(format!("librarian-overlap-formats-{}", std::process::id()));
+        let tmp = std::env::temp_dir().join(format!("armarius-overlap-formats-{}", std::process::id()));
         let _ = fs::remove_dir_all(&tmp);
         let (library, data, inbox) = (tmp.join("library"), tmp.join("data"), tmp.join("inbox"));
         fs::create_dir_all(&inbox).unwrap();
@@ -404,7 +404,7 @@ mod tests {
 
     #[test]
     fn finds_the_stories_a_collection_holds() {
-        let tmp = std::env::temp_dir().join(format!("librarian-overlap-{}", std::process::id()));
+        let tmp = std::env::temp_dir().join(format!("armarius-overlap-{}", std::process::id()));
         let _ = fs::remove_dir_all(&tmp);
         let (library, data, inbox) = (tmp.join("library"), tmp.join("data"), tmp.join("inbox"));
         fs::create_dir_all(&inbox).unwrap();

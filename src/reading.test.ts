@@ -92,7 +92,7 @@ describe("what is remembered from one opening to the next", () => {
 });
 
 describe("the page", () => {
-  it("is ink on Librarian's paper: one colour, no background of the book's own", () => {
+  it("is ink on Armarius's paper: one colour, no background of the book's own", () => {
     const css = pageStyles(DEFAULT_LOOK);
     expect(css).toContain("background: none !important");
     expect(css).toContain("color: #22211f !important");

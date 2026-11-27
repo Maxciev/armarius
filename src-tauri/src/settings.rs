@@ -53,7 +53,7 @@ pub struct Settings {
     /// Store listed first in "Where to buy" (kobo, apple, amazon, google, fnac, bookshop).
     #[serde(default)]
     pub preferred_store: Option<String>,
-    /// Disk → the family of e-reader the user said it is, for readers Librarian cannot recognise.
+    /// Disk → the family of e-reader the user said it is, for readers Armarius cannot recognise.
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub reader_profiles: std::collections::BTreeMap<String, String>,
 }
@@ -71,7 +71,7 @@ pub struct PublicSettings {
     pub hardcover_token_from_env: bool,
     /// True when a personal Hardcover key is saved (the earlier way, still honoured).
     pub hardcover_key_saved: bool,
-    /// True when signing in to Hardcover is offered (Librarian is registered there).
+    /// True when signing in to Hardcover is offered (Armarius is registered there).
     pub hardcover_sign_in: bool,
     /// True when the reader is signed in to Hardcover.
     pub hardcover_signed_in: bool,
@@ -278,7 +278,7 @@ mod tests {
     use crate::vault::Unavailable;
 
     fn folder(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("librarian-settings-{name}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("armarius-settings-{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         dir

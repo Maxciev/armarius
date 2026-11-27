@@ -1,6 +1,6 @@
 # foliate-js
 
-The engine that shows a book's pages in Librarian's own reader: EPUB, MOBI, AZW3 (KF8), FB2
+The engine that shows a book's pages in Armarius's own reader: EPUB, MOBI, AZW3 (KF8), FB2
 and CBZ.
 
 - Source: <https://github.com/johnfactotum/foliate-js> (the engine of the Foliate e-book reader)
@@ -11,9 +11,9 @@ and CBZ.
 The project publishes no package of its own, so its files are copied here. Only the files the
 reader needs are kept (no PDF engine, no dictionary or catalogue client).
 
-## Changes made for Librarian
+## Changes made for Armarius
 
-Each is marked `Librarian:` in the code.
+Each is marked `Armarius:` in the code.
 
 1. `view.js`: a PDF is refused (its engine, pdf.js, weighs several megabytes and is not shipped).
 2. `paginator.js`, `fixed-layout.js`: the frame a book is shown in runs no script
@@ -22,7 +22,7 @@ Each is marked `Librarian:` in the code.
 3. `paginator.js`: setting the styles of a book closed in the meantime no longer fails.
 4. Line endings normalised.
 
-`view.d.ts` is Librarian's own: the types of the part it uses.
+`view.d.ts` is Armarius's own: the types of the part it uses.
 
 A book is content from anywhere: besides the two barriers above, `src/reading.ts` removes scripts
 from every page of an EPUB before it is shown.

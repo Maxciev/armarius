@@ -7,10 +7,10 @@
 //! The data folder is a COPY (its `index.db` is opened, its `config.json` names the library); the
 //! library itself is only read.
 
-use librarian_lib::bookfile;
-use librarian_lib::folder::card::Card;
-use librarian_lib::folder::{index, overlap};
-use librarian_lib::library;
+use armarius_lib::bookfile;
+use armarius_lib::folder::card::Card;
+use armarius_lib::folder::{index, overlap};
+use armarius_lib::library;
 use std::collections::HashSet;
 use std::path::PathBuf;
 

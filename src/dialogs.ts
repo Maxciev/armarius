@@ -11,7 +11,7 @@ import { ask } from "@tauri-apps/plugin-dialog";
  */
 export async function confirmFirst(message: string): Promise<boolean> {
   try {
-    return await ask(message, { title: "Librarian", kind: "warning" });
+    return await ask(message, { title: "Armarius", kind: "warning" });
   } catch {
     // no answer could be had: nothing is done
     return false;

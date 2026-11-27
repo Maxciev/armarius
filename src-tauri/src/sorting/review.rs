@@ -2,7 +2,7 @@
 //!
 //! For now a batch is opened from a folder prepared by the reference Python scripts (`cand/` with
 //! the sources' findings, `overrides.json` with the decisions taken book by book). The batch and
-//! the choices are kept in Librarian's data folder (`sorting/<id>/`); the batch's own folder is
+//! the choices are kept in Armarius's data folder (`sorting/<id>/`); the batch's own folder is
 //! only read. Nothing here writes to a library: `folder::apply` does, for validated books.
 
 use super::evidence::{read_overrides, Evidence};
@@ -320,7 +320,7 @@ mod tests {
 
     #[test]
     fn opens_a_batch_and_keeps_choices() {
-        let tmp = std::env::temp_dir().join(format!("librarian-review-{}", std::process::id()));
+        let tmp = std::env::temp_dir().join(format!("armarius-review-{}", std::process::id()));
         let _ = fs::remove_dir_all(&tmp);
         let folder = tmp.join("work-test");
         fs::create_dir_all(folder.join("cand")).unwrap();

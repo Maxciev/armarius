@@ -17,7 +17,7 @@ interface Props {
 
 /**
  * The tabs above the window, shown once a book is open: the library first, then one tab per
- * book being read. They are still there when Librarian is opened again.
+ * book being read. They are still there when Armarius is opened again.
  */
 export function ReadingTabs({ lib, books, active, progress, onSelect, onClose }: Props) {
   const { t, i18n } = useTranslation();

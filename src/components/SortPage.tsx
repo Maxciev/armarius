@@ -24,7 +24,7 @@ interface Props {
   /** Books to sort chosen from a book's page or a series: the picking screen opens with them. */
   preset: { ids: number[]; name: string } | null;
   onPresetUsed: () => void;
-  /** Opens a book in Librarian's reader. */
+  /** Opens a book in Armarius's reader. */
   onRead: (book: Book) => void;
   /** Opens a book's page. */
   onOpenBook: (book: Book) => void;

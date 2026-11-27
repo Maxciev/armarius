@@ -2,7 +2,7 @@
 
 export type Theme = "system" | "light" | "dark";
 
-const KEY = "librarian.theme";
+const KEY = "armarius.theme";
 
 export function storedTheme(): Theme {
   try {

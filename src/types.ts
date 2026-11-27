@@ -31,10 +31,10 @@ export interface Book {
 }
 
 export interface LibraryView {
-  /** "calibre": a calibre library, read only. "folder": Librarian's own library. */
+  /** "calibre": a calibre library, read only. "folder": Armarius's own library. */
   kind: "calibre" | "folder";
   calibreLibrary: string;
-  /** Librarian's library folder, when there is one. */
+  /** Armarius's library folder, when there is one. */
   folder: string | null;
   folderReachable: boolean;
   importedAt: number;
@@ -110,7 +110,7 @@ export interface Settings {
   hardcoverTokenFromEnv: boolean;
   /** True when a personal Hardcover key is saved (the earlier way). */
   hardcoverKeySaved: boolean;
-  /** True when signing in to Hardcover is offered (Librarian is registered there). */
+  /** True when signing in to Hardcover is offered (Armarius is registered there). */
   hardcoverSignIn: boolean;
   hardcoverSignedIn: boolean;
   /** The reader's name at Hardcover, when it is known. */
@@ -131,11 +131,11 @@ export interface Offer {
   formattedPrice: string | null;
 }
 
-/** What creating Librarian's library in a folder would mean. */
+/** What creating Armarius's library in a folder would mean. */
 /** What a folder chosen as the library holds. */
 export interface LibraryFound {
   target: string;
-  kind: "librarian" | "calibre" | "books" | "empty" | "nothing";
+  kind: "armarius" | "calibre" | "books" | "empty" | "nothing";
   books: number;
   files: number;
   bytes: number;
@@ -158,7 +158,7 @@ export interface BookProblem {
 
 /** What taking a folder as the library did. */
 export interface AdoptReport {
-  kind: "librarian" | "calibre" | "books" | "empty";
+  kind: "armarius" | "calibre" | "books" | "empty";
   books: number;
   kept: number;
   moved: number;
@@ -196,7 +196,7 @@ export interface AddReport {
   view: LibraryView | null;
 }
 
-/** File extensions Librarian takes as books (the same list as `bookfile.rs`). */
+/** File extensions Armarius takes as books (the same list as `bookfile.rs`). */
 export const BOOK_EXTENSIONS = ["epub", "pdf", "mobi", "azw", "azw3", "fb2", "cbz", "cbr", "djvu", "lit", "txt", "rtf", "docx", "odt", "kfx"];
 
 export interface BookFile {
@@ -250,7 +250,7 @@ export interface DuplicateTwin {
   isbn?: string;
 }
 
-/** Books taken for the same one, and the one Librarian would keep. */
+/** Books taken for the same one, and the one Armarius would keep. */
 export interface DuplicateGroup {
   books: DuplicateTwin[];
   /** sameFile, sameTitleAuthor, sameIsbn */
@@ -275,13 +275,13 @@ export interface SpareCover {
 
 /** The covers a book has of its own: the one in use, and those kept in reserve. */
 export interface OwnCovers {
-  /** The cover in use: its size and, when Librarian enlarged it, the size it had. */
+  /** The cover in use: its size and, when Armarius enlarged it, the size it had. */
   cover: { w: number; h: number; enhancedFrom?: { w: number; h: number } } | null;
   spares: SpareCover[];
 }
 
 /** A sharpened cover: its size before and after. */
-/** Everything Librarian knows about one book. */
+/** Everything Armarius knows about one book. */
 export interface BookDetails {
   book: Book;
   /** The summary, as HTML. */
@@ -338,7 +338,7 @@ export interface ReaderDevice {
   firmware: string | null;
   freeBytes: number | null;
   totalBytes: number | null;
-  /** Books of the library that Librarian sent to it (index ids). */
+  /** Books of the library that Armarius sent to it (index ids). */
   onDevice: number[];
 }
 

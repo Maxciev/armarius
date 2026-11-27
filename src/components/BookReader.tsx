@@ -24,7 +24,7 @@ interface Props {
 }
 
 /**
- * Pages turned forward before Librarian notes on the book's card that it is being read: leafing
+ * Pages turned forward before Armarius notes on the book's card that it is being read: leafing
  * through a book to see what it is (two books that look the same, say) is not reading it.
  */
 const TURNS_TO_COUNT = 10;

@@ -70,6 +70,39 @@ dependencies = [
 ]
 
 [[package]]
+name = "armarius"
+version = "0.1.0"
+dependencies = [
+ "encoding_rs",
+ "fancy-regex",
+ "fs4",
+ "html-escape",
+ "image",
+ "keyring",
+ "rayon",
+ "regex",
+ "roxmltree",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "sha2 0.11.1",
+ "strsim",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-dialog",
+ "tauri-plugin-opener",
+ "tauri-plugin-process",
+ "tauri-plugin-single-instance",
+ "tauri-plugin-updater",
+ "trash",
+ "unicode-normalization",
+ "ureq",
+ "uuid",
+ "windows-sys 0.59.0",
+ "zip",
+]
+
+[[package]]
 name = "async-broadcast"
 version = "0.7.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2442,39 +2475,6 @@ checksum = "b67380fd3b2fbe7527a606e18729d21c6f3951633d0500574c4dc22d2d638b9f"
 dependencies = [
  "cfg-if",
  "winapi",
-]
-
-[[package]]
-name = "librarian"
-version = "0.1.0"
-dependencies = [
- "encoding_rs",
- "fancy-regex",
- "fs4",
- "html-escape",
- "image",
- "keyring",
- "rayon",
- "regex",
- "roxmltree",
- "rusqlite",
- "serde",
- "serde_json",
- "sha2 0.11.1",
- "strsim",
- "tauri",
- "tauri-build",
- "tauri-plugin-dialog",
- "tauri-plugin-opener",
- "tauri-plugin-process",
- "tauri-plugin-single-instance",
- "tauri-plugin-updater",
- "trash",
- "unicode-normalization",
- "ureq",
- "uuid",
- "windows-sys 0.59.0",
- "zip",
 ]
 
 [[package]]

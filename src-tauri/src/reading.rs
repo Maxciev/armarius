@@ -1,6 +1,6 @@
-//! Reading a book inside Librarian: the books open in tabs, the place reached in each, and how
-//! the page looks. All of it is kept in Librarian's data folder (`reading.json`), on this
-//! computer: closing Librarian and coming back days later finds every tab at its page.
+//! Reading a book inside Armarius: the books open in tabs, the place reached in each, and how
+//! the page looks. All of it is kept in Armarius's data folder (`reading.json`), on this
+//! computer: closing Armarius and coming back days later finds every tab at its page.
 //!
 //! The library itself is only read here (the file of a book); what a book's card says about
 //! reading ("reading", "read") is written by `folder::edit::mark_reading`.
@@ -28,13 +28,13 @@ pub struct Place {
     pub at: String,
 }
 
-/// What Librarian remembers about reading, from one opening to the next.
+/// What Armarius remembers about reading, from one opening to the next.
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Memory {
     /// The books open in tabs (their cards' ids), in the order of the tabs.
     pub tabs: Vec<String>,
-    /// The tab shown when Librarian was closed; absent when it was the library.
+    /// The tab shown when Armarius was closed; absent when it was the library.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub active: Option<String>,
     /// Book (its card's id) → the place reached. Kept when a tab is closed.
@@ -50,7 +50,7 @@ fn path(data: &Path) -> PathBuf {
     data.join("reading.json")
 }
 
-/// What was remembered; nothing when Librarian never read a book, or cannot read its notes.
+/// What was remembered; nothing when Armarius never read a book, or cannot read its notes.
 pub fn load(data: &Path) -> Memory {
     fs::read_to_string(path(data)).ok().and_then(|text| serde_json::from_str(&text).ok()).unwrap_or_default()
 }
@@ -107,7 +107,7 @@ mod tests {
     use super::*;
 
     fn scratch(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("librarian-reading-{name}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("armarius-reading-{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         dir

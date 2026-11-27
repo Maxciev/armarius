@@ -1,4 +1,4 @@
-// Librarian: only WebKit needs `allow-scripts` (see where the sandbox is set); everywhere
+// Armarius: only WebKit needs `allow-scripts` (see where the sandbox is set); everywhere
 // else the frame of a book runs no script at all
 const SANDBOX = /AppleWebKit/.test(navigator.userAgent) && !/Chrome|Chromium|Edg\//.test(navigator.userAgent)
     ? 'allow-same-origin allow-scripts' : 'allow-same-origin'
@@ -1114,7 +1114,7 @@ export class Paginator extends HTMLElement {
         } else $style.textContent = styles
 
         // NOTE: needs `requestAnimationFrame` in Chromium
-        // Librarian: the book may have been closed in the meantime
+        // Armarius: the book may have been closed in the meantime
         requestAnimationFrame(() => {
             if (this.#view?.document) this.#background.style.background = getBackground(this.#view.document)
         })
