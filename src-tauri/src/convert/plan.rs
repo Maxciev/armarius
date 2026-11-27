@@ -12,7 +12,7 @@ pub const WRITABLE: [&str; 3] = ["EPUB", "KEPUB", "AZW3"];
 
 /// Formats Librarian reads to convert from, best first: a reflowable book is converted from a
 /// reflowable file; PDF, whose pages have to be made into text again, comes last.
-pub const SOURCES: [&str; 14] = ["EPUB", "KEPUB", "AZW3", "AZW", "MOBI", "PRC", "FB2", "DOCX", "ODT", "HTMLZ", "HTML", "RTF", "TXT", "PDF"];
+pub const SOURCES: [&str; 15] = ["EPUB", "KEPUB", "AZW3", "AZW", "MOBI", "PRC", "FB2", "FBZ", "DOCX", "ODT", "HTMLZ", "HTML", "RTF", "TXT", "PDF"];
 
 /// Formats that hold pages rather than text: not converted on sending (the user decides, on the
 /// book's page), since the result has to be checked.

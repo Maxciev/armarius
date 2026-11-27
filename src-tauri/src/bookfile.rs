@@ -18,7 +18,7 @@ use std::io::{Cursor, Read};
 use std::path::Path;
 
 /// File extensions Librarian takes as books, in lower case.
-pub const EXTENSIONS: [&str; 16] = ["epub", "kepub", "pdf", "mobi", "azw", "azw3", "fb2", "cbz", "cbr", "djvu", "lit", "txt", "rtf", "docx", "odt", "kfx"];
+pub const EXTENSIONS: [&str; 19] = ["epub", "kepub", "pdf", "mobi", "azw", "azw3", "prc", "fb2", "fbz", "htmlz", "cbz", "cbr", "djvu", "lit", "txt", "rtf", "docx", "odt", "kfx"];
 
 const MAX_COVER_BYTES: u64 = 40 << 20;
 const MAX_OPF_BYTES: u64 = 8 << 20;
