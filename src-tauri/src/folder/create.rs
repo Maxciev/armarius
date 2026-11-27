@@ -297,7 +297,7 @@ fn copy_book(calibre: &Path, target: &Path, folder: &str, book: &Book, details: 
             }
             let name = format!("{stem}.{}", file.format.to_lowercase());
             let (sha256, size) = step(copy_checked(&from, &dir.join(&name), cancel, copied))?;
-            card.files.push(BookFile { name, format: file.format.to_uppercase(), size, sha256: Some(sha256) });
+            card.files.push(BookFile { name, format: file.format.to_uppercase(), size, sha256: Some(sha256), converted: None });
         }
         let cover = source.join(COVER_FILE);
         if cover.is_file() {

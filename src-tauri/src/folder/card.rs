@@ -36,6 +36,24 @@ pub struct BookFile {
     /// SHA-256 of the file: tells whether a file is already in the library, or was damaged.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sha256: Option<String>,
+    /// Set when Librarian made this file from another of the book's files.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub converted: Option<Converted>,
+}
+
+/// What a file Librarian converted was made from, and how.
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Converted {
+    /// The format it was made from ("EPUB").
+    pub from: String,
+    /// SHA-256 of the file it was made from: when that file changes, this one is out of date.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub from_sha256: Option<String>,
+    /// The program that made it ("calibre 9.19.0").
+    pub engine: String,
+    /// When (ISO).
+    pub date: String,
 }
 
 /// The calibre library a book was copied from.

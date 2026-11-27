@@ -212,7 +212,7 @@ fn card_calibre_book(target: &Path, book: &calibre::Book, details: &Details, lib
     for file in &details.files {
         let name = file.file_name();
         match hash_file(&dir.join(&name)) {
-            Ok((sha256, size)) => card.files.push(BookFile { name, format: file.format.to_uppercase(), size, sha256: Some(sha256) }),
+            Ok((sha256, size)) => card.files.push(BookFile { name, format: file.format.to_uppercase(), size, sha256: Some(sha256), converted: None }),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => missing.push(name),
             Err(e) => return Outcome::Failed(format!("{}: {e}", dir.join(&name).display())),
         }
@@ -326,7 +326,7 @@ fn card_loose_book(target: &Path, book: &Loose, known: &mut HashMap<String, Stri
             }
             fs::rename(file, dir.join(&name)).map_err(|e| problem(file, e.to_string()))?;
         }
-        card.files.push(BookFile { name, format, size: *size, sha256: Some(hash.clone()) });
+        card.files.push(BookFile { name, format, size: *size, sha256: Some(hash.clone()), converted: None });
     }
     let cover = dir.join(COVER_FILE);
     if !cover.is_file()

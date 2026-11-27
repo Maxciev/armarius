@@ -21,6 +21,7 @@ pub mod kobo;
 pub mod shelf;
 
 use crate::bookfile::{self, embed};
+use crate::convert;
 use crate::error::{AppError, AppResult};
 use crate::folder::card::{tmp_path, write_json, Card, COVER_FILE};
 use crate::folder::create::copy_checked;
@@ -449,6 +450,8 @@ pub struct SendReport {
     pub bytes: u64,
     /// Books none of whose formats the reader can open.
     pub no_format: Vec<Problem>,
+    /// Books converted into a format the reader opens before they were sent (index ids).
+    pub converted: Vec<i64>,
     pub failed: Vec<Problem>,
     pub cancelled: bool,
 }
@@ -657,6 +660,17 @@ pub fn send<F>(library: &Path, data: &Path, device: &Device, books: &[i64], now:
 where
     F: Fn(usize, usize, &str),
 {
+    send_converting(library, data, device, books, None, now, cancel, progress, &|_, _, _| {})
+}
+
+/// Sends books of the library to a reader, converting first, with `engine`, the books the reader
+/// cannot open or opens poorly (`convert::plan`); the converted file stays in the library.
+/// `converting` is told the book's title, the format being made and how far it is (0 to 100).
+#[allow(clippy::too_many_arguments)]
+pub fn send_converting<F>(library: &Path, data: &Path, device: &Device, books: &[i64], engine: Option<&convert::calibre::Engine>, now: i64, cancel: &AtomicBool, progress: F, converting: &dyn Fn(&str, &str, f32)) -> AppResult<SendReport>
+where
+    F: Fn(usize, usize, &str),
+{
     let root = Path::new(&device.root);
     if !root.is_dir() {
         return Err(AppError::new("readerGone", root.display()));
@@ -672,7 +686,7 @@ where
             break;
         }
         let Some(location) = index::by_id(data, *id)? else { continue };
-        let card = match Card::read(&library.join(&location.folder)) {
+        let mut card = match Card::read(&library.join(&location.folder)) {
             Ok(card) => card,
             Err(e) => {
                 report.failed.push(Problem { book: *id, title: location.folder.clone(), code: e.code, detail: e.detail });
@@ -680,6 +694,29 @@ where
             }
         };
         progress(n, books.len(), &card.title);
+        if let Some(engine) = engine {
+            let dir = library.join(&location.folder);
+            let formats: Vec<String> = card.files.iter().filter(|f| dir.join(&f.name).is_file()).map(|f| f.format.clone()).collect();
+            if let convert::plan::Plan::Convert { from, to, why } = convert::plan::plan(&device.profile, &device.formats, &formats) {
+                match convert::convert(library, data, engine, *id, Some(&from), &to, now, cancel, &|p| converting(&card.title, &to, p)) {
+                    Ok(done) => {
+                        report.converted.push(*id);
+                        card.files.push(done.file);
+                    }
+                    Err(e) if e.code == "cancelled" => {
+                        report.cancelled = true;
+                        break;
+                    }
+                    Err(e) => {
+                        report.failed.push(Problem { book: *id, title: card.title.clone(), code: e.code, detail: e.detail });
+                        // a book the reader opens poorly is still sent as it is
+                        if why == convert::plan::Why::Unreadable {
+                            continue;
+                        }
+                    }
+                }
+            }
+        }
         match send_book(library, device, &location.folder, &card, &mut manifest, elsewhere.get(&card.id), now, cancel) {
             Ok(copied) => {
                 report.sent.push(*id);
@@ -898,6 +935,48 @@ mod tests {
 
         shelf::forget(&library, &device.key).unwrap();
         assert!(shelf::known(&library, &data).is_empty());
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    /// With calibre installed: a Kindle cannot open an EPUB, so the book is converted into AZW3,
+    /// kept in the library next to its EPUB, and the AZW3 is sent.
+    #[test]
+    fn converts_what_a_kindle_cannot_open() {
+        let Some(engine) = convert::engine(None) else {
+            eprintln!("calibre is not installed here: skipped");
+            return;
+        };
+        let tmp = std::env::temp_dir().join(format!("librarian-device-convert-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let (library, data, inbox, reader) = (tmp.join("library"), tmp.join("data"), tmp.join("inbox"), tmp.join("Kindle"));
+        fs::create_dir_all(&inbox).unwrap();
+        fs::create_dir_all(reader.join("documents")).unwrap();
+        fs::create_dir_all(reader.join("system")).unwrap();
+        let device = inspect(&disk(&reader, "Kindle", true), None).unwrap();
+        assert_eq!(device.profile, "kindle");
+        folder::open(&data, &library, 0).unwrap();
+        convert::tests::readable_epub(&inbox.join("Mort.epub"));
+        let added = add::add(&library, &data, std::slice::from_ref(&inbox), 0, |_, _| {}).unwrap();
+        let id = added.view.unwrap().books[0].id;
+
+        // without the engine, nothing the Kindle opens
+        let cancel = AtomicBool::new(false);
+        let plain = send(&library, &data, &device, &[id], 1_795_429_800, &cancel, |_, _, _| {}).unwrap();
+        assert_eq!((plain.sent.len(), plain.no_format.len()), (0, 1));
+
+        let heard = std::sync::Mutex::new(Vec::new());
+        let report = send_converting(&library, &data, &device, &[id], Some(&engine), 1_795_429_900, &cancel, |_, _, _| {}, &|title, to, p| heard.lock().unwrap().push((title.to_string(), to.to_string(), p))).unwrap();
+        assert_eq!((report.sent.clone(), report.converted.clone(), report.no_format.len(), report.failed.len()), (vec![id], vec![id], 0, 0));
+        assert!(heard.lock().unwrap().iter().any(|(title, to, _)| title == "Mort" && to == "AZW3"));
+        let sent = reader.join("documents/Librarian/Terry Pratchett/Mort - Terry Pratchett.azw3");
+        assert!(sent.is_file(), "{:?}", on_device(&device).books);
+        let dir = library.join(index::by_id(&data, id).unwrap().unwrap().folder);
+        let card = Card::read(&dir).unwrap();
+        let formats: Vec<&str> = card.files.iter().map(|f| f.format.as_str()).collect();
+        assert_eq!(formats, ["EPUB", "AZW3"]);
+        // sent again: the AZW3 the library now has is sent, nothing is converted twice
+        let again = send_converting(&library, &data, &device, &[id], Some(&engine), 1_795_430_000, &cancel, |_, _, _| {}, &|_, _, _| {}).unwrap();
+        assert_eq!((again.sent.len(), again.converted.len()), (1, 0));
         let _ = fs::remove_dir_all(&tmp);
     }
 

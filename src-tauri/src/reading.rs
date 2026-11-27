@@ -157,9 +157,9 @@ mod tests {
         fs::create_dir_all(&book).unwrap();
         fs::write(book.join("Mort.epub"), b"the book").unwrap();
         let files = vec![
-            BookFile { name: "Mort.epub".into(), format: "EPUB".into(), size: 8, sha256: None },
-            BookFile { name: "../secret.txt".into(), format: "MOBI".into(), size: 2, sha256: None },
-            BookFile { name: "gone.fb2".into(), format: "FB2".into(), size: 2, sha256: None },
+            BookFile { name: "Mort.epub".into(), format: "EPUB".into(), size: 8, sha256: None, converted: None },
+            BookFile { name: "../secret.txt".into(), format: "MOBI".into(), size: 2, sha256: None, converted: None },
+            BookFile { name: "gone.fb2".into(), format: "FB2".into(), size: 2, sha256: None, converted: None },
         ];
         assert_eq!(file(&book, &files, "epub").unwrap(), b"the book");
         assert_eq!(file(&book, &files, "MOBI").unwrap_err().code, "bookFileMissing");

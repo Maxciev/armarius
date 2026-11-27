@@ -446,7 +446,7 @@ mod tests {
             tags: vec!["Fantasy".into(), "Humour".into()],
             languages: vec!["eng".into()],
             published: Some("1988-02-01".into()),
-            files: vec![BookFile { name: "Mort [4] - Terry Pratchett.epub".into(), format: "EPUB".into(), size: 8, sha256: None }],
+            files: vec![BookFile { name: "Mort [4] - Terry Pratchett.epub".into(), format: "EPUB".into(), size: 8, sha256: None, converted: None }],
             cover: Some(COVER_FILE.into()),
             origin: Some(Origin { calibre: Some(CalibreOrigin { id: 7, library: None }) }),
             ..Default::default()

@@ -1,5 +1,6 @@
 pub mod bookfile;
 pub mod calibre;
+pub mod convert;
 pub mod device;
 pub mod error;
 pub mod folder;
@@ -273,7 +274,7 @@ fn calibre_book(data: &Path, id: i64) -> AppResult<(folder::edit::Details, PathB
     let book = calibre::read_books(&db)?.into_iter().find(|b| b.id == id).ok_or_else(|| AppError::new("bookNotInLibrary", id))?;
     let more = calibre::read_details(&db)?.remove(&id).unwrap_or_default();
     let dir = library.join(&book.path);
-    let files = more.files.iter().map(|f| folder::card::BookFile { name: f.file_name(), format: f.format.to_uppercase(), size: f.size, sha256: None }).collect();
+    let files = more.files.iter().map(|f| folder::card::BookFile { name: f.file_name(), format: f.format.to_uppercase(), size: f.size, sha256: None, converted: None }).collect();
     let details = folder::edit::Details {
         book,
         description: more.comments,
@@ -726,7 +727,7 @@ async fn device_eject(app: AppHandle, root: String) -> AppResult<()> {
 
 /// Sends books to a reader. Progress arrives as "device-send" events (done, total, title).
 #[tauri::command]
-async fn device_send(app: AppHandle, state: State<'_, SendState>, root: String, books: Vec<i64>) -> AppResult<device::SendReport> {
+async fn device_send(app: AppHandle, state: State<'_, SendState>, converter: State<'_, ConvertState>, root: String, books: Vec<i64>, convert: Option<bool>) -> AppResult<device::SendReport> {
     if state.running.swap(true, Ordering::SeqCst) {
         return Err(AppError::new("alreadyRunning", ""));
     }
@@ -734,13 +735,19 @@ async fn device_send(app: AppHandle, state: State<'_, SendState>, root: String, 
     let data = data_dir(&app)?;
     let (running, cancel) = (state.running.clone(), state.cancel.clone());
     let emitter = app.clone();
+    let engine = converter.engine.lock().ok().and_then(|cached| cached.clone().flatten());
     let result = tauri::async_runtime::spawn_blocking(move || {
         // only a reader found by Librarian itself is written to, never a path given from outside
         let reader = device::at(&data, Path::new(&root))?;
         let library = library_folder(&data)?;
-        let report = device::send(&library, &data, &reader, &books, now_secs(), &cancel, |done, total, title| {
+        // books the reader cannot open are converted first, when the user said so
+        let engine = if convert == Some(true) { engine.or_else(|| convert::engine(None)) } else { None };
+        let converting = |title: &str, to: &str, percent: f32| {
+            let _ = emitter.emit("device-convert", (title, to, percent));
+        };
+        let report = device::send_converting(&library, &data, &reader, &books, engine.as_ref(), now_secs(), &cancel, |done, total, title| {
             let _ = emitter.emit("device-send", (done, total, title));
-        })?;
+        }, &converting)?;
         // the library remembers what it put on this reader
         let _ = device::shelf::remember_sent(&library, &data, &reader, &report.sent, now_secs());
         Ok(report)
@@ -792,6 +799,107 @@ fn device_set_profile(app: AppHandle, key: String, profile: String) -> AppResult
 
 #[tauri::command]
 fn cancel_device_send(state: State<'_, SendState>) {
+    state.cancel.store(true, Ordering::SeqCst);
+}
+
+// ---------------------------------------------------------------- Converting books
+
+#[derive(Default)]
+struct ConvertState {
+    /// The converter found, once looked for (asking calibre its version takes a second).
+    engine: std::sync::Mutex<Option<Option<convert::calibre::Engine>>>,
+    running: Arc<AtomicBool>,
+    cancel: Arc<AtomicBool>,
+}
+
+/// calibre's converter, if the user has it. `again` looks for it anew (after installing it).
+#[tauri::command]
+async fn convert_engine(state: State<'_, ConvertState>, again: Option<bool>) -> AppResult<Option<convert::calibre::Engine>> {
+    if again != Some(true)
+        && let Some(known) = state.engine.lock().ok().and_then(|cached| cached.clone())
+    {
+        return Ok(known);
+    }
+    let found = tauri::async_runtime::spawn_blocking(|| convert::engine(None)).await.map_err(join_error)?;
+    if let Ok(mut cached) = state.engine.lock() {
+        *cached = Some(found.clone());
+    }
+    Ok(found)
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Planned {
+    book: i64,
+    title: String,
+    #[serde(flatten)]
+    plan: convert::plan::Plan,
+}
+
+/// For books of the library (all of them when `books` is None), what sending them to this reader
+/// takes: only the books that need converting, or that cannot be sent at all, are listed.
+#[tauri::command]
+async fn convert_plans(app: AppHandle, root: String, books: Option<Vec<i64>>) -> AppResult<Vec<Planned>> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let reader = device::at(&data, Path::new(&root))?;
+        let wanted: Option<HashSet<i64>> = books.map(|ids| ids.into_iter().collect());
+        let all = folder::index::load(&data)?;
+        Ok(all
+            .into_iter()
+            .filter(|b| wanted.as_ref().is_none_or(|w| w.contains(&b.id)))
+            .filter_map(|b| {
+                let plan = convert::plan::plan(&reader.profile, &reader.formats, &b.formats);
+                (!matches!(plan, convert::plan::Plan::Send { .. })).then(|| Planned { book: b.id, title: b.title.clone(), plan })
+            })
+            .collect())
+    })
+    .await
+    .map_err(join_error)?
+}
+
+/// The formats a book can be given, each with the format it would be made from.
+#[tauri::command]
+async fn convert_offers(app: AppHandle, id: i64) -> AppResult<Vec<(String, String)>> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let location = folder::index::by_id(&data, id)?.ok_or_else(|| AppError::new("bookNotInLibrary", id))?;
+        let dir = library_folder(&data)?.join(&location.folder);
+        let card = folder::card::Card::read(&dir)?;
+        let formats: Vec<String> = card.files.iter().filter(|f| dir.join(&f.name).is_file()).map(|f| f.format.to_uppercase()).collect();
+        Ok(convert::plan::offers(&formats))
+    })
+    .await
+    .map_err(join_error)?
+}
+
+/// Converts a book into `to` (from its `from` file, or its best one). Progress arrives as
+/// "book-convert" events (book, percent).
+#[tauri::command]
+async fn convert_book(app: AppHandle, state: State<'_, ConvertState>, id: i64, from: Option<String>, to: String) -> AppResult<convert::Done> {
+    if state.running.swap(true, Ordering::SeqCst) {
+        return Err(AppError::new("alreadyRunning", ""));
+    }
+    state.cancel.store(false, Ordering::SeqCst);
+    let data = data_dir(&app)?;
+    let (running, cancel) = (state.running.clone(), state.cancel.clone());
+    let cached = state.engine.lock().ok().and_then(|cached| cached.clone().flatten());
+    let emitter = app.clone();
+    let result = tauri::async_runtime::spawn_blocking(move || {
+        let engine = cached.or_else(|| convert::engine(None)).ok_or_else(|| AppError::new("convertNoEngine", ""))?;
+        let library = library_folder(&data)?;
+        convert::convert(&library, &data, &engine, id, from.as_deref(), &to, now_secs(), &cancel, &|percent| {
+            let _ = emitter.emit("book-convert", (id, percent));
+        })
+    })
+    .await
+    .map_err(join_error);
+    running.store(false, Ordering::SeqCst);
+    result?
+}
+
+#[tauri::command]
+fn cancel_convert(state: State<'_, ConvertState>) {
     state.cancel.store(true, Ordering::SeqCst);
 }
 
@@ -1114,6 +1222,7 @@ pub fn run() {
         .manage(WatchState::default())
         .manage(CreateState::default())
         .manage(SendState::default())
+        .manage(ConvertState::default())
         .manage(CollectState::default())
         .manage(AdoptState::default())
         .manage(CoverSearchState::default())
@@ -1178,6 +1287,11 @@ pub fn run() {
             reader_forget,
             book_set_read,
             cancel_device_send,
+            convert_engine,
+            convert_plans,
+            convert_offers,
+            convert_book,
+            cancel_convert,
             get_settings,
             set_hardcover_token,
             check_hardcover_token,

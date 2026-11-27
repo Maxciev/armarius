@@ -219,7 +219,7 @@ fn add_book(library: &Path, files: &[PathBuf], known: &mut BTreeMap<String, Stri
             if &written != hash {
                 return Err(failed(file, "the file changed while it was being added".into()));
             }
-            card.files.push(BookFile { name, format, size, sha256: Some(written) });
+            card.files.push(BookFile { name, format, size, sha256: Some(written), converted: None });
             brought.push((*file).clone());
         }
         if let Some(jpeg) = &meta.cover {
