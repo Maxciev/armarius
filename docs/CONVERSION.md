@@ -17,13 +17,15 @@ Writing Kindle files (KF8/AZW3, MOBI) is the hard part: no maintained library ou
 Tried on the maintainer's computer (calibre 9.19, Windows): from one EPUB, AZW3, MOBI, KEPUB, FB2 and DOCX are each written in under a second, PDF in 3.6 seconds; KEPUB, AZW3 and PDF are read back into EPUB. It prints its progress (`34% Running transforms…`), which the transfer bar can follow.
 
 Where it is found, in order:
-1. a path the user gave in Settings;
+1. a path the user gives (`LIBRARIAN_EBOOK_CONVERT` today; a field in Settings later);
 2. calibre installed in the usual places: `C:\Program Files\Calibre2\`, `Calibre Portable\Calibre\` next to Librarian or in the user's folder (Windows); `/Applications/calibre.app/Contents/MacOS/` (macOS); `/opt/calibre/`, `/usr/bin/` (Linux);
 3. `ebook-convert` on the system's `PATH`.
 
 This follows the rule that Librarian recognises what the user already has. Without calibre, the plan says which conversions need it and Settings says how to get it. Downloading it for the user, the way the cover engine is downloaded, is possible later (an administrative install of the MSI unpacks it without installing anything), but calibre is about 900 MB unpacked: it is offered, never fetched silently.
 
 Each run converts a copy into Librarian's data folder (`convert-work/`), not into the library, so a synchronised drive never sees half a file. The card's details go with it (`--title`, `--authors`, `--series`, `--series-index`, `--language`, `--publisher`, `--pubdate`, `--isbn`, `--tags`, `--comments`, `--cover`), so the converted file says what the card says. The output is checked (an EPUB/KEPUB is a ZIP with `META-INF/container.xml`; AZW3/MOBI/AZW start with a Palm database whose type is `BOOKMOBI`; a PDF starts with `%PDF`), copied into the book's folder and read back (SHA-256), then added to the card. The earlier card goes to `history/` as for every change.
+
+Converting a PDF, calibre names the pages of the new book after the temporary folder it worked in, which holds the user's name (`C:/Users/<name>/AppData/Local/Temp/…`). Every EPUB and KEPUB Librarian makes is cleaned of the paths of the computer (that folder, the work folder, the user's folder) before it is kept: a page titled that way gets the book's title. The AZW3 files made from the same books carry none (checked by converting them back).
 
 A file protected against copying (DRM) cannot be converted, and Librarian does not remove protections: calibre's own message is recognised and the user is told the file is protected.
 
@@ -51,7 +53,16 @@ What comes out depends on what the PDF holds:
 - **A scan.** No text at all: it needs character recognition (Tesseract, Apache 2.0) before anything, and a proof-reading.
 - **A comic, a picture book, a manual laid out in pages.** Reflowing destroys it. The right conversion is CBZ (the pages as images) or a fixed-layout EPUB.
 
-So PDF conversion is offered from the book's page only, with what kind of PDF it is (text or images, found by reading its first pages) and a warning that the result is to be checked. The maintainer's own six PDFs are comics and picture books: they would become CBZ, not EPUB.
+So PDF conversion is offered from the book's page only, and only into EPUB (any other format is then made from that EPUB, once checked), with what kind of PDF it is (text or images, found by reading its first pages) and a warning that the result is to be checked. The maintainer's own six PDFs are comics and picture books: they would become CBZ, not EPUB.
+
+## Tried on real books (2026-11-27)
+
+`examples/convert_check.rs` copies book files into a scratch library and converts each the way a Kindle and a Kobo would need, and every PDF into EPUB, then compares the number of words before and after. On fifteen books of the maintainer's library picked at random by format (three each of EPUB, MOBI, AZW3, PDF, FB2), the library only read:
+
+- 18 conversions, none failed: EPUB → AZW3 in about a second, MOBI/AZW3 → KEPUB in 2 to 5 seconds, FB2 → AZW3 and KEPUB in about a second.
+- The text is kept: the same number of words within 1 % (FB2 notes and tables of contents account for the difference).
+- "Tombs of Atuan", a novel in PDF: an EPUB of 46,400 words in 1.6 seconds, paragraphs whole, no page numbers left in the text; 25 words keep a hyphen where a line was cut ("Empire- a"). Better than expected, because that PDF was itself made from an e-book.
+- "First Woman", a graphic novel in PDF (86 MB): 41 seconds for an EPUB of 72 MB with 4,500 words around the pictures. It confirms that a comic is to become a CBZ, not an EPUB.
 
 ## Later
 
@@ -63,6 +74,6 @@ So PDF conversion is offered from the book's page only, with what kind of PDF it
 
 ## Open questions for the maintainer
 
-1. Kobo: send new books as KEPUB (converted, kept in the library) or as EPUB (today)? Books already on the reader keep their format either way.
+1. Kobo: send new books as KEPUB (today a Kobo gets KEPUB only when the book has no EPUB: the plan takes the reader's best format it can make, and KEPUB comes first) (converted, kept in the library) or as EPUB (today)? Books already on the reader keep their format either way.
 2. Without calibre: only say how to install it, or also offer to download it for the user (about 200 MB to download, 900 MB on disk)?
 3. Converted copies take room in the library (about the size of the source each). Keep them all, as asked, or only those sent to a reader?

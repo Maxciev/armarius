@@ -203,7 +203,22 @@ export interface BookFile {
   name: string;
   format: string;
   size: number;
+  /** Set when Librarian made this file from another of the book's files. */
+  converted?: { from: string; engine: string; date: string };
 }
+
+/** calibre's converter, when the user has it. */
+export interface ConvertEngine {
+  program: string;
+  /** "calibre 9.19.0". */
+  version: string;
+}
+
+/** What sending a book to a reader takes, when it is more than copying a file it has. */
+export type ConvertPlan = { book: number; title: string } & (
+  | { kind: "convert"; from: string; to: string; why: "unreadable" | "poor" }
+  | { kind: "impossible"; why: "noSource" | "pagesOnly" | "noTarget" }
+);
 
 /** Whether a book's cover can be sharpened on this computer ("Sharpen this cover"). */
 export interface EnhanceStatus {
@@ -353,6 +368,8 @@ export interface SendReport {
   sent: number[];
   bytes: number;
   noFormat: SendProblem[];
+  /** Books converted into a format the reader opens before they were sent. */
+  converted: number[];
   failed: SendProblem[];
   cancelled: boolean;
 }

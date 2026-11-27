@@ -106,7 +106,13 @@
     "duplicateCopyFailed": "남길 책으로 파일을 복사하지 못했습니다: {{detail}}. 삭제된 것은 없습니다.",
     "bookFileMissing": "이 책의 파일을 찾을 수 없습니다: {{detail}}",
     "hardcoverConnect": "Hardcover에 로그인하지 못했습니다. ({{detail}})",
-    "hardcoverConnectTimeout": "Hardcover 로그인에 시간이 너무 오래 걸렸습니다. 다시 시도하세요."
+    "hardcoverConnectTimeout": "Hardcover 로그인에 시간이 너무 오래 걸렸습니다. 다시 시도하세요.",
+    "convertDrm": "이 파일은 복사 방지(DRM)되어 있어 변환할 수 없습니다.",
+    "convertFailed": "책을 변환하지 못했습니다: {{detail}}",
+    "convertAlready": "이 책에는 이미 {{detail}} 파일이 있습니다.",
+    "convertNoSource": "이 책의 어떤 파일도 변환할 수 없습니다({{detail}}).",
+    "convertNoEngine": "calibre의 변환기를 찾을 수 없습니다.",
+    "convertUnknownFormat": "Librarian은 {{detail}} 파일을 만들 수 없습니다."
   },
   "missing": {
     "title": "빠진 책",
@@ -468,7 +474,23 @@
     "timeLeft": "약 {{duration}} 남음",
     "remove": "전자책 단말기에서 삭제",
     "removeConfirm": "“{{title}}”을(를) 전자책 단말기에서 삭제할까요? 파일은 전자책 단말기에서 영구적으로 삭제됩니다. 서재는 변경되지 않습니다.",
-    "outdatedHintKobo": "업데이트하면 서재의 정보가 전자책 단말기 자체에 기록됩니다. 읽은 기록, 책마다 읽던 위치, 컬렉션은 그대로 유지됩니다. 그 전에 전자책 단말기 데이터베이스의 사본이 이 컴퓨터에 저장됩니다."
+    "outdatedHintKobo": "업데이트하면 서재의 정보가 전자책 단말기 자체에 기록됩니다. 읽은 기록, 책마다 읽던 위치, 컬렉션은 그대로 유지됩니다. 그 전에 전자책 단말기 데이터베이스의 사본이 이 컴퓨터에 저장됩니다.",
+    "willConvert": "보낼 때 {{from}}에서 {{to}}(으)로 변환",
+    "needsConverter": "{{to}}(으)로 변환 필요: calibre 필요",
+    "converting": "{{done}}/{{total}}: “{{title}}”을(를) {{format}}(으)로 변환 중… {{percent}}%",
+    "converterHint": "calibre의 변환기(자유 소프트웨어)로 변환할 수 있습니다. calibre를 설치하면 Librarian이 찾아냅니다.",
+    "convertConfirm_other": "책 {{n}}권을 보내기 전에 {{engine}}(으)로 {{formats}}(으)로 변환합니다. 새 파일은 원본 옆에 라이브러리에 남습니다. 변환할까요?",
+    "converted_other": "책 {{n}}권을 먼저 변환했습니다. 새 파일은 라이브러리에 있습니다."
+  },
+  "convert": {
+    "title": "변환",
+    "hint": "{{format}} 파일로부터 {{engine}}(으)로 만들어 책 폴더의 그 옆에 보관합니다. 원본 파일은 바뀌지 않습니다.",
+    "noEngine": "변환하려면 calibre의 변환기(자유 소프트웨어)가 필요합니다. calibre를 설치한 다음",
+    "lookAgain": "다시 찾기",
+    "pagesWarning": "{{format}} 파일은 텍스트가 아니라 페이지를 담고 있습니다. 보관하기 전에 결과를 확인하세요.",
+    "running": "{{format}}(으)로 변환 중… {{percent}}",
+    "done": "{{format}} 파일을 책에 추가했습니다.",
+    "from": "{{format}}에서"
   },
   "book": {
     "back": "뒤로",

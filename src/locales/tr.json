@@ -112,7 +112,13 @@
     "duplicateCopyFailed": "Bir dosya, tuttuğunuz kitaba kopyalanamadı: {{detail}}. Hiçbir şey kaldırılmadı.",
     "bookFileMissing": "Bu kitabın dosyası bulunamadı: {{detail}}",
     "hardcoverConnect": "Hardcover’da oturum açılamadı. ({{detail}})",
-    "hardcoverConnectTimeout": "Hardcover’da oturum açmak çok uzun sürdü. Yeniden deneyin."
+    "hardcoverConnectTimeout": "Hardcover’da oturum açmak çok uzun sürdü. Yeniden deneyin.",
+    "convertDrm": "Bu dosya kopyalamaya karşı korumalı (DRM): dönüştürülemez.",
+    "convertFailed": "Kitap dönüştürülemedi: {{detail}}",
+    "convertAlready": "Kitabın zaten bir {{detail}} dosyası var.",
+    "convertNoSource": "Bu kitabın hiçbir dosyası dönüştürülemez ({{detail}}).",
+    "convertNoEngine": "calibre'nin dönüştürücüsü bulunamadı.",
+    "convertUnknownFormat": "Librarian {{detail}} dosyası oluşturamaz."
   },
   "missing": {
     "title": "Eksik kitaplar",
@@ -506,7 +512,25 @@
     "timeLeft": "yaklaşık {{duration}} kaldı",
     "remove": "E-kitap okuyucudan kaldır",
     "removeConfirm": "“{{title}}” e-kitap okuyucudan kaldırılsın mı? Dosya e-kitap okuyucudan kalıcı olarak silinir. Kitaplığınıza dokunulmaz.",
-    "outdatedHintKobo": "Güncelleme, kitaplığınızdaki bilgileri e-kitap okuyucunun kendisine yazar. Okuduklarınız, her kitapta kaldığınız yer ve koleksiyonlarınız korunur. Öncesinde, e-kitap okuyucunun veritabanının bir kopyası bu bilgisayara kaydedilir."
+    "outdatedHintKobo": "Güncelleme, kitaplığınızdaki bilgileri e-kitap okuyucunun kendisine yazar. Okuduklarınız, her kitapta kaldığınız yer ve koleksiyonlarınız korunur. Öncesinde, e-kitap okuyucunun veritabanının bir kopyası bu bilgisayara kaydedilir.",
+    "willConvert": "Gönderilirken {{from}} biçiminden {{to}} biçimine dönüştürülür",
+    "needsConverter": "{{to}} biçimine dönüştürülmeli: calibre gerekir",
+    "converting": "{{done}} / {{total}}: “{{title}}” {{format}} biçimine dönüştürülüyor… %{{percent}}",
+    "converterHint": "calibre'nin dönüştürücüsü (özgür yazılım) bunları dönüştürebilir: calibre'yi kurun, Librarian onu bulacaktır.",
+    "convertConfirm_one": "{{n}} kitap gönderilmeden önce {{engine}} ile {{formats}} biçimine dönüştürülecek. Yeni dosya kütüphanede, kaynağının yanında kalır. Dönüştürülsün mü?",
+    "convertConfirm_other": "{{n}} kitap gönderilmeden önce {{engine}} ile {{formats}} biçimine dönüştürülecek. Her yeni dosya kütüphanede, kaynağının yanında kalır. Dönüştürülsün mü?",
+    "converted_one": "{{n}} kitap önce dönüştürüldü; yeni dosya kütüphanede.",
+    "converted_other": "{{n}} kitap önce dönüştürüldü; yeni dosyalar kütüphanede."
+  },
+  "convert": {
+    "title": "Dönüştür",
+    "hint": "{{format}} dosyasından {{engine}} ile yapılır ve kitabın klasöründe onun yanında saklanır; o dosyaya dokunulmaz.",
+    "noEngine": "Dönüştürmek için calibre'nin dönüştürücüsü (özgür yazılım) gerekir. calibre'yi kurun, sonra",
+    "lookAgain": "yeniden arayın",
+    "pagesWarning": "Bir {{format}} dosyası metin değil sayfa içerir: saklamadan önce sonucu kontrol edin.",
+    "running": "{{format}} biçimine dönüştürülüyor… {{percent}}",
+    "done": "{{format}} dosyası kitaba eklendi.",
+    "from": "{{format}} kaynaklı"
   },
   "book": {
     "back": "Geri",

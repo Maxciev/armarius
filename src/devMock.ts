@@ -93,6 +93,10 @@ export function installDevMock() {
     { id: "generic", name: "", formats: ["EPUB", "KEPUB", "PDF", "MOBI", "AZW3", "FB2", "CBZ", "CBR", "TXT"] },
   ];
   const bookEdits = new Map<number, { title: string; authors: string[] }>();
+  // "Convert": formats made by the pretend converter, by book
+  const convertedFormats = new Map<number, { format: string; from: string }[]>();
+  const WRITABLE = ["EPUB", "KEPUB", "AZW3", "MOBI", "PDF", "FB2", "DOCX", "RTF", "TXT"];
+  const formatsOf = (book: { id: number; formats: string[] }) => [...book.formats, ...(convertedFormats.get(book.id) ?? []).map((c) => c.format)];
   const readingNotes = (): Record<string, unknown> => {
     try {
       return JSON.parse(localStorage.getItem("librarian.dev.reading") ?? "{}") ?? {};
@@ -213,7 +217,10 @@ export function installDevMock() {
             description: book.hasComments ? "<p>Death comes to us all. When he came to Mort, he offered him a job.</p><p>After being assured that being dead was not compulsory, Mort accepted.</p>" : null,
             publisher: "Gollancz",
             identifiers: { isbn: "9780552131063" },
-            files: book.formats.map((format) => ({ name: `${book.title}.${format.toLowerCase()}`, format, size: 1.2e6 })),
+            files: [
+              ...book.formats.map((format) => ({ name: `${book.title}.${format.toLowerCase()}`, format, size: 1.2e6 })),
+              ...(convertedFormats.get(book.id) ?? []).map((c) => ({ name: `${book.title}.${c.format.toLowerCase()}`, format: c.format, size: 0.9e6, converted: { from: c.from, engine: "calibre 9.19.0", date: "2026-11-27T14:00:00Z" } })),
+            ],
             sources: bookEdits.has(book.id) ? { title: [{ code: "manual" }] } : { published: [{ code: "isfdb" }], cover: [{ code: "coverFrom" }] },
             history: bookEdits.has(book.id) ? 1 : 0,
             folder: "D:/Books/Librarian/Terry Pratchett/Mort",
@@ -341,18 +348,47 @@ export function installDevMock() {
               ];
         case "device_profiles":
           return readerProfiles;
+        case "convert_engine":
+          return { program: "C:/Program Files/Calibre2/ebook-convert.exe", version: "calibre 9.19.0" };
+        case "convert_plans": {
+          const view = await libraryView();
+          const formats = args?.root === "E:\\" ? readerProfiles[0].formats : (readerProfiles.find((p) => p.id === readerFamily)?.formats ?? []);
+          const target = formats.find((f) => WRITABLE.includes(f));
+          return ((view?.books ?? []) as { id: number; title: string; formats: string[] }[])
+            .filter((b) => !formatsOf(b).some((f) => formats.includes(f)))
+            .map((b) => (target && b.formats.length ? { book: b.id, title: b.title, kind: "convert", from: b.formats[0], to: target, why: "unreadable" } : { book: b.id, title: b.title, kind: "impossible", why: "noSource" }));
+        }
+        case "convert_offers": {
+          const view = await libraryView();
+          const book = ((view?.books ?? []) as { id: number; formats: string[] }[]).find((b) => b.id === args?.id);
+          if (!book || !book.formats.length) return [];
+          const have = formatsOf(book);
+          return WRITABLE.filter((f) => !have.includes(f)).map((to) => [book.formats[0], to]);
+        }
+        case "convert_book": {
+          const id = Number(args?.id);
+          for (const percent of [1, 34, 67, 100]) {
+            emit("book-convert", [id, percent]);
+            await new Promise((done) => setTimeout(done, 300));
+          }
+          const made = { format: String(args?.to), from: String(args?.from) };
+          convertedFormats.set(id, [...(convertedFormats.get(id) ?? []), made]);
+          return { book: id, file: { name: `book.${made.format.toLowerCase()}`, format: made.format, size: 0.9e6, converted: { from: made.from, engine: "calibre 9.19.0", date: "" } } };
+        }
+        case "cancel_convert":
+          return null;
         case "device_set_profile":
           readerFamily = String(args?.profile) || "generic";
           return null;
         case "device_refresh": {
           await new Promise((done) => setTimeout(done, 900));
-          return { sent: [1, 2], bytes: 0, noFormat: [], failed: [], cancelled: false };
+          return { sent: [1, 2], bytes: 0, noFormat: [], converted: [], failed: [], cancelled: false };
         }
         case "device_send": {
           await new Promise((done) => setTimeout(done, 900));
           const books = (args?.books as number[]) ?? [];
           readerBooks = [...new Set([...readerBooks, ...books])];
-          return { sent: books, bytes: books.length * 1.4e6, noFormat: [], failed: [], cancelled: false };
+          return { sent: books, bytes: books.length * 1.4e6, noFormat: [], converted: args?.convert ? books.slice(0, 1) : [], failed: [], cancelled: false };
         }
         case "device_remove":
         case "cancel_device_send":

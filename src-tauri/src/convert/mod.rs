@@ -17,7 +17,7 @@ use crate::folder::create::copy_checked;
 use crate::folder::index;
 use calibre::Engine;
 use std::fs::{self, File};
-use std::io::Read;
+use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64};
 
@@ -59,6 +59,76 @@ fn looks_like(format: &str, path: &Path) -> bool {
         "RTF" => head.starts_with(b"{\\rtf"),
         _ => !head.is_empty(),
     }
+}
+
+/// The places of this computer a converter may write into a book: its temporary folder (calibre
+/// names the pages of a PDF after the folder it unpacked them in), the work folder, the user's
+/// folder. Each with `/` and `\`, longest first.
+fn local_paths(work: &Path) -> Vec<String> {
+    let home = std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME")).map(PathBuf::from);
+    let mut paths: Vec<String> = [Some(work.to_path_buf()), Some(std::env::temp_dir()), home]
+        .into_iter()
+        .flatten()
+        .map(|p| p.to_string_lossy().trim_end_matches(['/', '\\']).to_string())
+        .filter(|p| p.len() > 3)
+        .flat_map(|p| [p.replace('\\', "/"), p.replace('/', "\\")])
+        .collect();
+    paths.sort_by_key(|p| std::cmp::Reverse(p.len()));
+    paths.dedup();
+    paths
+}
+
+/// Takes the paths of this computer out of the text of an EPUB (or KEPUB) the converter made: a
+/// page titled after a temporary folder gets the book's title, any other mention is removed. The
+/// book may be sent to a reader or lent; it must not carry the user's name. Returns whether
+/// anything was found.
+fn scrub(path: &Path, paths: &[String], title: &str) -> AppResult<bool> {
+    let lower: Vec<String> = paths.iter().map(|p| p.to_lowercase()).collect();
+    let mention = |text: &str| {
+        let text = text.to_lowercase();
+        lower.iter().any(|p| text.contains(p.as_str()))
+    };
+    let mut zip = zip::ZipArchive::new(File::open(path)?).map_err(|e| AppError::new("convertFailed", e))?;
+    let titled = regex::Regex::new(r"(?s)<title>(.*?)</title>").expect("a pattern");
+    let mut entries: Vec<(String, Vec<u8>, bool)> = Vec::new();
+    let mut found = false;
+    for i in 0..zip.len() {
+        let mut entry = zip.by_index(i).map_err(|e| AppError::new("convertFailed", e))?;
+        let name = entry.name().map_err(|e| AppError::new("convertFailed", e))?.to_string();
+        let mut bytes = Vec::new();
+        entry.read_to_end(&mut bytes)?;
+        let textual = [".html", ".xhtml", ".htm", ".opf", ".ncx", ".xml", ".css"].iter().any(|e| name.to_lowercase().ends_with(e));
+        if textual
+            && let Ok(text) = std::str::from_utf8(&bytes)
+            && mention(text)
+        {
+            found = true;
+            let mut text = titled
+                .replace_all(text, |c: &regex::Captures| if mention(&c[1]) { format!("<title>{}</title>", html_escape::encode_text(title)) } else { c[0].to_string() })
+                .into_owned();
+            // (case aside: Windows paths are written in any case)
+            for l in &lower {
+                let anywhere = regex::Regex::new(&format!("(?i){}", regex::escape(l))).expect("a pattern");
+                text = anywhere.replace_all(&text, "").into_owned();
+            }
+            bytes = text.into_bytes();
+        }
+        entries.push((name, bytes, entry.compression() == zip::CompressionMethod::Stored));
+    }
+    if !found {
+        return Ok(false);
+    }
+    let tmp = crate::folder::card::tmp_path(path);
+    let mut writer = zip::ZipWriter::new(File::create(&tmp)?);
+    let deflated = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
+    let stored = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
+    for (name, bytes, was_stored) in &entries {
+        writer.start_file(name.as_str(), if *was_stored { stored } else { deflated }).map_err(|e| AppError::new("convertFailed", e))?;
+        writer.write_all(bytes)?;
+    }
+    writer.finish().map_err(|e| AppError::new("convertFailed", e))?;
+    fs::rename(&tmp, path)?;
+    Ok(true)
 }
 
 /// A free name for a file in `dir`: `name`, or `name (2)`… (`.kepub.epub` kept whole).
@@ -124,6 +194,9 @@ pub fn convert(library: &Path, data: &Path, engine: &Engine, id: i64, from: Opti
         let (extension, asked) = extensions(&to);
         let made = work.join(format!("book.{asked}"));
         calibre::run(engine, &dir.join(&source.name), &made, &details(&card, &dir), cancel, progress)?;
+        if matches!(to.as_str(), "EPUB" | "KEPUB") {
+            scrub(&made, &local_paths(&work), &card.title)?;
+        }
         if !looks_like(&to, &made) {
             return Err(AppError::new("convertFailed", format!("the converter's {to} file cannot be read")));
         }
@@ -160,7 +233,6 @@ pub(crate) mod tests {
     use super::*;
     use crate::bookfile::tests::{write_epub, MORT_OPF};
     use crate::folder::{self, add};
-    use std::io::Write;
 
     /// An EPUB with a chapter of text in its spine, as the converter needs.
     pub(crate) fn readable_epub(path: &Path) {
@@ -195,6 +267,35 @@ pub(crate) mod tests {
         fs::write(dir.join("a.pdf"), b"%PDF-1.7").unwrap();
         assert!(looks_like("PDF", &dir.join("a.pdf")));
         assert!(!looks_like("PDF", &dir.join("missing.pdf")));
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn takes_the_computers_paths_out_of_a_converted_book() {
+        let dir = std::env::temp_dir().join(format!("librarian-convert-scrub-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let book = dir.join("made.epub");
+        {
+            let mut zip = zip::ZipWriter::new(File::create(&book).unwrap());
+            let stored = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
+            zip.start_file("mimetype", stored).unwrap();
+            zip.write_all(b"application/epub+zip").unwrap();
+            zip.start_file("index_split_000.html", zip::write::SimpleFileOptions::default()).unwrap();
+            zip.write_all(br"<html><head><title>c:/users/someone/AppData/Local/Temp/calibre_x/index</title></head><body><p>See C:\Users\Someone\AppData\Local\Temp\calibre_x\a.png. The maximum.</p></body></html>").unwrap();
+            zip.finish().unwrap();
+        }
+        let paths: Vec<String> = ["C:/Users/Someone/AppData/Local/Temp", r"C:\Users\Someone\AppData\Local\Temp", "C:/Users/Someone", r"C:\Users\Someone"].map(String::from).to_vec();
+        assert!(scrub(&book, &paths, "Tombs & Atuan").unwrap());
+        let mut zip = zip::ZipArchive::new(File::open(&book).unwrap()).unwrap();
+        assert_eq!(zip.by_index(0).unwrap().compression(), zip::CompressionMethod::Stored);
+        let mut page = String::new();
+        zip.by_name("index_split_000.html").unwrap().read_to_string(&mut page).unwrap();
+        assert!(page.contains("<title>Tombs &amp; Atuan</title>"), "{page}");
+        assert!(!page.to_lowercase().contains("someone"), "{page}");
+        assert!(page.contains("The maximum."));
+        drop(zip);
+        // nothing to take out: the file is left as it is
+        assert!(!scrub(&book, &paths, "Tombs").unwrap());
         fs::remove_dir_all(&dir).unwrap();
     }
 

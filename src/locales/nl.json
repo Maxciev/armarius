@@ -112,7 +112,13 @@
     "duplicateCopyFailed": "Een bestand kon niet worden gekopieerd naar het boek dat je bewaart: {{detail}}. Er is niets verwijderd.",
     "bookFileMissing": "Het bestand van dit boek is niet gevonden: {{detail}}",
     "hardcoverConnect": "Aanmelden bij Hardcover is niet gelukt. ({{detail}})",
-    "hardcoverConnectTimeout": "Aanmelden bij Hardcover duurde te lang. Probeer het opnieuw."
+    "hardcoverConnectTimeout": "Aanmelden bij Hardcover duurde te lang. Probeer het opnieuw.",
+    "convertDrm": "Dit bestand is beveiligd tegen kopiëren (DRM) en kan niet worden omgezet.",
+    "convertFailed": "Het boek kon niet worden omgezet: {{detail}}",
+    "convertAlready": "Het boek heeft al een {{detail}}-bestand.",
+    "convertNoSource": "Geen enkel bestand van dit boek kan worden omgezet ({{detail}}).",
+    "convertNoEngine": "De converter van calibre is niet gevonden.",
+    "convertUnknownFormat": "Librarian kan geen {{detail}}-bestanden maken."
   },
   "missing": {
     "title": "Ontbrekende boeken",
@@ -506,7 +512,25 @@
     "timeLeft": "nog ongeveer {{duration}}",
     "remove": "Van de e-reader verwijderen",
     "removeConfirm": "‘{{title}}’ van de e-reader verwijderen? Het bestand wordt definitief van de e-reader gewist. Je bibliotheek wordt niet gewijzigd.",
-    "outdatedHintKobo": "Bijwerken schrijft de gegevens uit je bibliotheek naar de e-reader zelf. Wat je hebt gelezen, waar je in elk boek bent gebleven en je collecties blijven behouden. Eerst wordt er een kopie van de database van de e-reader op deze computer opgeslagen."
+    "outdatedHintKobo": "Bijwerken schrijft de gegevens uit je bibliotheek naar de e-reader zelf. Wat je hebt gelezen, waar je in elk boek bent gebleven en je collecties blijven behouden. Eerst wordt er een kopie van de database van de e-reader op deze computer opgeslagen.",
+    "willConvert": "Wordt bij verzenden omgezet van {{from}} naar {{to}}",
+    "needsConverter": "Moet naar {{to}} worden omgezet: calibre nodig",
+    "converting": "{{done}} van {{total}}: “{{title}}” wordt omgezet naar {{format}}… {{percent}}%",
+    "converterHint": "De converter van calibre (vrije software) kan ze omzetten: installeer calibre en Librarian vindt hem.",
+    "convertConfirm_one": "{{n}} boek wordt vóór verzending door {{engine}} omgezet naar {{formats}}. Het nieuwe bestand blijft in de bibliotheek, naast het origineel. Omzetten?",
+    "convertConfirm_other": "{{n}} boeken worden vóór verzending door {{engine}} omgezet naar {{formats}}. Elk nieuw bestand blijft in de bibliotheek, naast het origineel. Omzetten?",
+    "converted_one": "{{n}} boek is eerst omgezet; het nieuwe bestand staat in de bibliotheek.",
+    "converted_other": "{{n}} boeken zijn eerst omgezet; de nieuwe bestanden staan in de bibliotheek."
+  },
+  "convert": {
+    "title": "Omzetten",
+    "hint": "Gemaakt van het {{format}}-bestand door {{engine}} en ernaast in de map van het boek bewaard; dat bestand blijft ongewijzigd.",
+    "noEngine": "Omzetten gebeurt met de converter van calibre (vrije software). Installeer calibre en",
+    "lookAgain": "zoek opnieuw",
+    "pagesWarning": "Een {{format}}-bestand bevat pagina's in plaats van tekst: controleer het resultaat voordat u het houdt.",
+    "running": "Omzetten naar {{format}}… {{percent}}",
+    "done": "Het {{format}}-bestand is aan het boek toegevoegd.",
+    "from": "uit {{format}}"
   },
   "book": {
     "back": "Terug",

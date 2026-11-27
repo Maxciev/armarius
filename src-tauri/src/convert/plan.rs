@@ -106,10 +106,12 @@ pub fn plan(profile: &str, reader: &[&str], book: &[String]) -> Plan {
 }
 
 /// The formats a book can be given from its page: those the engine writes and the book lacks,
-/// with the file each would be made from. Pages and comics can be converted from here.
+/// with the file each would be made from. Pages and comics can be made into an EPUB from here.
 pub fn offers(book: &[String]) -> Vec<(String, String)> {
     let Some(source) = SOURCES.iter().find(|format| has(book, format)) else { return Vec::new() };
-    WRITABLE.iter().filter(|to| !has(book, to) && *to != source).map(|to| (source.to_string(), to.to_string())).collect()
+    // pages are made into an EPUB first, to be checked; the other formats are made from it
+    let targets: &[&str] = if PAGE_FORMATS.contains(source) { &["EPUB"] } else { &WRITABLE };
+    targets.iter().filter(|to| !has(book, to) && *to != source).map(|to| (source.to_string(), to.to_string())).collect()
 }
 
 #[cfg(test)]
@@ -180,8 +182,8 @@ mod tests {
         let book = vec!["MOBI".to_string(), "PDF".to_string()];
         let offered: Vec<String> = offers(&book).into_iter().map(|(from, to)| format!("{from}>{to}")).collect();
         assert_eq!(offered, ["MOBI>EPUB", "MOBI>KEPUB", "MOBI>AZW3", "MOBI>FB2", "MOBI>DOCX", "MOBI>RTF", "MOBI>TXT"]);
-        assert_eq!(offers(&["PDF".to_string()])[0], ("PDF".to_string(), "EPUB".to_string()));
-        assert_eq!(offers(&["CBR".to_string()])[0], ("CBR".to_string(), "EPUB".to_string()));
+        assert_eq!(offers(&["PDF".to_string()]), [("PDF".to_string(), "EPUB".to_string())]);
+        assert_eq!(offers(&["CBR".to_string()]), [("CBR".to_string(), "EPUB".to_string())]);
         assert!(offers(&["KFX".to_string()]).is_empty());
     }
 }

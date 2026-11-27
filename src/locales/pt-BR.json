@@ -118,7 +118,13 @@
     "duplicateCopyFailed": "Não foi possível copiar um arquivo para o livro que você vai manter: {{detail}}. Nada foi removido.",
     "bookFileMissing": "Não foi possível encontrar o arquivo deste livro: {{detail}}",
     "hardcoverConnect": "Não foi possível entrar no Hardcover. ({{detail}})",
-    "hardcoverConnectTimeout": "A entrada no Hardcover demorou demais. Tente de novo."
+    "hardcoverConnectTimeout": "A entrada no Hardcover demorou demais. Tente de novo.",
+    "convertDrm": "Este arquivo é protegido contra cópia (DRM): não pode ser convertido.",
+    "convertFailed": "Não foi possível converter o livro: {{detail}}",
+    "convertAlready": "O livro já tem um arquivo {{detail}}.",
+    "convertNoSource": "Nenhum arquivo deste livro pode ser convertido ({{detail}}).",
+    "convertNoEngine": "O conversor do calibre não foi encontrado.",
+    "convertUnknownFormat": "O Librarian não sabe criar arquivos {{detail}}."
   },
   "missing": {
     "title": "Livros que faltam",
@@ -544,7 +550,27 @@
     "timeLeft": "tempo restante: cerca de {{duration}}",
     "remove": "Remover do e-reader",
     "removeConfirm": "Remover “{{title}}” do e-reader? O arquivo é apagado do e-reader definitivamente. Sua biblioteca não é alterada.",
-    "outdatedHintKobo": "A atualização grava as informações da sua biblioteca no próprio e-reader. O que você já leu, a página em que parou em cada livro e as suas coleções são mantidos. Antes, uma cópia do banco de dados do e-reader é salva neste computador."
+    "outdatedHintKobo": "A atualização grava as informações da sua biblioteca no próprio e-reader. O que você já leu, a página em que parou em cada livro e as suas coleções são mantidos. Antes, uma cópia do banco de dados do e-reader é salva neste computador.",
+    "willConvert": "Convertido de {{from}} para {{to}} no envio",
+    "needsConverter": "Precisa ser convertido para {{to}}: requer o calibre",
+    "converting": "{{done}} de {{total}}: convertendo “{{title}}” para {{format}}… {{percent}}%",
+    "converterHint": "O conversor do calibre (software livre) pode convertê-los: instale o calibre e o Librarian vai encontrá-lo.",
+    "convertConfirm_one": "{{n}} livro será convertido para {{formats}} pelo {{engine}} antes do envio. O novo arquivo fica na biblioteca, ao lado do original. Converter?",
+    "convertConfirm_many": "{{n}} livros serão convertidos para {{formats}} pelo {{engine}} antes do envio. Cada novo arquivo fica na biblioteca, ao lado do original. Converter?",
+    "convertConfirm_other": "{{n}} livros serão convertidos para {{formats}} pelo {{engine}} antes do envio. Cada novo arquivo fica na biblioteca, ao lado do original. Converter?",
+    "converted_one": "{{n}} livro foi convertido antes; o novo arquivo está na biblioteca.",
+    "converted_many": "{{n}} livros foram convertidos antes; os novos arquivos estão na biblioteca.",
+    "converted_other": "{{n}} livros foram convertidos antes; os novos arquivos estão na biblioteca."
+  },
+  "convert": {
+    "title": "Converter",
+    "hint": "Feito a partir do arquivo {{format}} pelo {{engine}} e guardado na pasta do livro ao lado dele, que não é alterado.",
+    "noEngine": "Para converter é preciso o conversor do calibre (software livre). Instale o calibre e depois",
+    "lookAgain": "procure de novo",
+    "pagesWarning": "Um arquivo {{format}} contém páginas em vez de texto: confira o resultado antes de mantê-lo.",
+    "running": "Convertendo para {{format}}… {{percent}}",
+    "done": "O arquivo {{format}} foi adicionado ao livro.",
+    "from": "de {{format}}"
   },
   "book": {
     "back": "Voltar",

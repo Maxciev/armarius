@@ -106,7 +106,13 @@
     "duplicateCopyFailed": "残す本にファイルをコピーできませんでした：{{detail}}。何も削除されていません。",
     "bookFileMissing": "この本のファイルが見つかりません：{{detail}}",
     "hardcoverConnect": "Hardcover にサインインできませんでした。（{{detail}}）",
-    "hardcoverConnectTimeout": "Hardcover へのサインインに時間がかかりすぎました。もう一度お試しください。"
+    "hardcoverConnectTimeout": "Hardcover へのサインインに時間がかかりすぎました。もう一度お試しください。",
+    "convertDrm": "このファイルはコピー防止（DRM）されているため変換できません。",
+    "convertFailed": "本を変換できませんでした：{{detail}}",
+    "convertAlready": "この本にはすでに {{detail}} ファイルがあります。",
+    "convertNoSource": "この本のファイルはどれも変換できません（{{detail}}）。",
+    "convertNoEngine": "calibre の変換ツールが見つかりません。",
+    "convertUnknownFormat": "Librarian は {{detail}} ファイルを作成できません。"
   },
   "missing": {
     "title": "未所持の本",
@@ -468,7 +474,23 @@
     "timeLeft": "残り約 {{duration}}",
     "remove": "電子書籍リーダーから削除",
     "removeConfirm": "「{{title}}」を電子書籍リーダーから削除しますか？ファイルは電子書籍リーダーから完全に削除されます。ライブラリは変更されません。",
-    "outdatedHintKobo": "更新すると、ライブラリの情報が電子書籍リーダー本体に書き込まれます。読んだ本の記録、それぞれの本の読みかけの位置、コレクションはそのまま残ります。その前に、電子書籍リーダーのデータベースのコピーがこのコンピューターに保存されます。"
+    "outdatedHintKobo": "更新すると、ライブラリの情報が電子書籍リーダー本体に書き込まれます。読んだ本の記録、それぞれの本の読みかけの位置、コレクションはそのまま残ります。その前に、電子書籍リーダーのデータベースのコピーがこのコンピューターに保存されます。",
+    "willConvert": "送信時に {{from}} から {{to}} に変換",
+    "needsConverter": "{{to}} への変換が必要：calibre が必要です",
+    "converting": "{{done}} / {{total}}：「{{title}}」を {{format}} に変換中… {{percent}}%",
+    "converterHint": "calibre の変換ツール（フリーソフトウェア）で変換できます。calibre をインストールすると Librarian が見つけます。",
+    "convertConfirm_other": "{{n}} 冊の本を送信前に {{engine}} で {{formats}} に変換します。新しいファイルは元のファイルの隣にライブラリーに残ります。変換しますか？",
+    "converted_other": "{{n}} 冊を先に変換しました。新しいファイルはライブラリーにあります。"
+  },
+  "convert": {
+    "title": "変換",
+    "hint": "{{format}} ファイルから {{engine}} で作成し、本のフォルダーのその隣に保存します。元のファイルは変更されません。",
+    "noEngine": "変換には calibre の変換ツール（フリーソフトウェア）が必要です。calibre をインストールしてから",
+    "lookAgain": "もう一度探す",
+    "pagesWarning": "{{format}} ファイルはテキストではなくページを含みます。残す前に結果を確認してください。",
+    "running": "{{format}} に変換中… {{percent}}",
+    "done": "{{format}} ファイルを本に追加しました。",
+    "from": "{{format}} から"
   },
   "book": {
     "back": "戻る",

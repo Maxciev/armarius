@@ -112,7 +112,13 @@
     "duplicateCopyFailed": "A file could not be copied into the book you keep: {{detail}}. Nothing was removed.",
     "bookFileMissing": "The file of this book cannot be found: {{detail}}",
     "hardcoverConnect": "Signing in to Hardcover did not work. ({{detail}})",
-    "hardcoverConnectTimeout": "Signing in to Hardcover took too long. Try again."
+    "hardcoverConnectTimeout": "Signing in to Hardcover took too long. Try again.",
+    "convertDrm": "This file is protected against copying (DRM): it cannot be converted.",
+    "convertFailed": "The book could not be converted: {{detail}}",
+    "convertAlready": "The book already has a {{detail}} file.",
+    "convertNoSource": "None of this book's files can be converted ({{detail}}).",
+    "convertNoEngine": "calibre's converter was not found.",
+    "convertUnknownFormat": "Librarian cannot make {{detail}} files."
   },
   "missing": {
     "title": "Missing books",
@@ -506,7 +512,25 @@
     "timeLeft": "about {{duration}} left",
     "remove": "Remove from the e-reader",
     "removeConfirm": "Remove “{{title}}” from the e-reader? The file is deleted from the e-reader for good. Your library is not touched.",
-    "outdatedHintKobo": "Updating writes your library’s details into the e-reader itself. What you have read, your place in each book and your collections are kept. A copy of the e-reader’s database is saved on this computer first."
+    "outdatedHintKobo": "Updating writes your library’s details into the e-reader itself. What you have read, your place in each book and your collections are kept. A copy of the e-reader’s database is saved on this computer first.",
+    "willConvert": "Converted from {{from}} into {{to}} when sent",
+    "needsConverter": "To be converted into {{to}}: needs calibre",
+    "converting": "{{done}} of {{total}}: converting “{{title}}” into {{format}}… {{percent}}%",
+    "converterHint": "calibre's converter (free software) can convert them: install calibre and Librarian will find it.",
+    "convertConfirm_one": "{{n}} book will be converted into {{formats}} by {{engine}} before it is sent. The new file is kept in the library, next to the one it is made from. Convert it?",
+    "convertConfirm_other": "{{n}} books will be converted into {{formats}} by {{engine}} before they are sent. Each new file is kept in the library, next to the one it is made from. Convert them?",
+    "converted_one": "{{n}} book was converted first; the new file is in the library.",
+    "converted_other": "{{n}} books were converted first; the new files are in the library."
+  },
+  "convert": {
+    "title": "Convert",
+    "hint": "Made from the {{format}} file by {{engine}}, and kept in the book's folder next to it, which is not touched.",
+    "noEngine": "Converting needs calibre's converter (free software). Install calibre, then",
+    "lookAgain": "look for it again",
+    "pagesWarning": "A {{format}} file holds pages rather than text: check the result before keeping it.",
+    "running": "Converting into {{format}}… {{percent}}",
+    "done": "The {{format}} file was added to the book.",
+    "from": "from {{format}}"
   },
   "book": {
     "back": "Back",
