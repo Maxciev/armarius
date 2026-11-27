@@ -388,6 +388,19 @@ pub fn by_id(data: &Path, id: i64) -> AppResult<Option<Location>> {
     }
 }
 
+/// When each book's card was last written, as the index saw it: index id → time.
+pub fn card_times(data: &Path) -> AppResult<HashMap<i64, i64>> {
+    let conn = open(data)?;
+    let mut stmt = conn.prepare("SELECT id, card_mtime FROM books")?;
+    let rows = stmt.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?)))?;
+    let mut out = HashMap::new();
+    for row in rows {
+        let (id, time) = row?;
+        out.insert(id, time);
+    }
+    Ok(out)
+}
+
 /// Book identity (the card's id) → index id.
 pub fn ids_by_uuid(data: &Path) -> AppResult<HashMap<String, i64>> {
     let conn = open(data)?;

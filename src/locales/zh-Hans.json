@@ -694,7 +694,12 @@
     "twoPages": "双页",
     "fixedNote": "这本书是固定版式，不能调整文字大小。",
     "hideMenu": "隐藏菜单",
-    "showMenu": "显示菜单"
+    "showMenu": "显示菜单",
+    "pageOf": "第 {{page}} 页，共 {{total}} 页",
+    "pageOfChapter": "本章第 {{page}} 页，共 {{total}} 页",
+    "pageNumbers": "页码",
+    "numbersBook": "全书",
+    "numbersChapter": "本章"
   },
   "enhance": {
     "waiting": "正在排队等候…",
@@ -712,5 +717,22 @@
     "foundNone": "您的所有封面都是高清的。",
     "all_other": "让这 {{n}} 张封面更清晰",
     "confirm_other": "要让 {{n}} 张封面更清晰吗？每本书现在的封面都会随书保留。这可能需要一些时间；您可以继续使用 Librarian，也可以随时停止。"
+  },
+  "overlap": {
+    "title": "包含在其他书中的书",
+    "intro": "一本合集里可能收有您在其他书中也有的短篇；一本合订本里可能包含您已逐册拥有的各卷；同一本书也可能以两个书名出现。这些情况从书名和 ISBN 都看不出来：Librarian 会比较您藏书的正文。它读取 EPUB、Kindle（MOBI、AZW3）、FB2、Word、OpenDocument、RTF 和纯文本文件，但不读取 PDF 文件和漫画。第一次需要几分钟，之后只需几秒钟。",
+    "find": "比较我的书的正文",
+    "again": "重新比较",
+    "reading": "正在读取书籍… {{done}} / {{total}}",
+    "comparing": "正在比较…",
+    "none": "您的书没有一本包含在另一本书中。",
+    "count_other": "{{n}} 本书包含其他书",
+    "holds": "它的正文部分或全部包含：",
+    "share": "它的正文有 {{percent}} 包含在其中",
+    "sameText": "同一正文，只是书名或版本不同",
+    "open": "查看这本书的页面",
+    "dismiss": "不再把这两本书放在一起显示",
+    "note": "除非您要求，否则不会移除任何东西：请自行阅读、比较，再决定某本书是否多余。您移除的书会进入电脑的回收站。",
+    "skipped_other": "有 {{n}} 本书无法比较（PDF 文件、漫画、有防复制保护的书，或无法读取的文件）。"
   }
 }

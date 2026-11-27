@@ -744,7 +744,12 @@
     "twoPages": "Two pages",
     "fixedNote": "This book has a fixed layout: the size of its text cannot be changed.",
     "hideMenu": "Hide the menu",
-    "showMenu": "Show the menu"
+    "showMenu": "Show the menu",
+    "pageOf": "Page {{page}} of {{total}}",
+    "pageOfChapter": "Page {{page}} of {{total}} in this chapter",
+    "pageNumbers": "Page numbers",
+    "numbersBook": "In the book",
+    "numbersChapter": "In the chapter"
   },
   "enhance": {
     "waiting": "Waiting for its turn…",
@@ -767,5 +772,24 @@
     "all_other": "Enhance these {{n}} covers",
     "confirm_one": "Enhance {{n}} cover? The cover it has now is kept with the book. You can stop at any time.",
     "confirm_other": "Enhance {{n}} covers? The cover each book has now is kept with it. This can take a while; you can go on using Librarian, and stop at any time."
+  },
+  "overlap": {
+    "title": "Books found in others",
+    "intro": "A collection may hold stories you also have in other books; an omnibus, the volumes you have one by one; the same book may be there under two titles. Neither the title nor the ISBN says so: Librarian compares the text of your books. It reads EPUB, Kindle (MOBI, AZW3), FB2, Word, OpenDocument, RTF and plain text files, not PDF files nor comics. The first time takes a few minutes, later times a few seconds.",
+    "find": "Compare the text of my books",
+    "again": "Compare again",
+    "reading": "Reading the books… {{done}} of {{total}}",
+    "comparing": "Comparing…",
+    "none": "No book of yours is found in another.",
+    "count_one": "{{n}} book holds others",
+    "count_other": "{{n}} books hold others",
+    "holds": "Its text holds, in part or whole:",
+    "share": "{{percent}} of its text is found there",
+    "sameText": "The same text, under another title or in another edition",
+    "open": "Open its page",
+    "dismiss": "Do not show these two together",
+    "note": "Nothing is removed unless you ask: read, compare, and decide for yourself whether a book is one too many. A book you remove goes to the computer’s recycle bin.",
+    "skipped_one": "{{n}} book could not be compared (a PDF file, a comic, a book protected against copying, or a file that cannot be read).",
+    "skipped_other": "{{n}} books could not be compared (PDF files, comics, books protected against copying, or files that cannot be read)."
   }
 }

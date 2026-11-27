@@ -5,6 +5,7 @@ import type { Book, DuplicateGroup, DuplicateTwin, LibraryView } from "../types"
 import { errorMessage, fmtBytes, thumbUrl } from "../library";
 import { seriesText } from "../sorting";
 import { readableFormat } from "../reading";
+import { confirmFirst } from "../dialogs";
 import { CoverViewer, type ViewCover } from "./CoverViewer";
 
 interface Props {
@@ -64,10 +65,10 @@ export function Duplicates({ lib, onLibraryChanged, onRead }: Props) {
     }
   };
 
-  const keep = (group: DuplicateGroup) => {
+  const keep = async (group: DuplicateGroup) => {
     const id = picked[keyOf(group)] ?? group.keep;
     const kept = group.books.find((twin) => twin.book.id === id);
-    if (!kept || !window.confirm(t("dup.confirm", { title: kept.book.title }))) return;
+    if (!kept || !(await confirmFirst(t("dup.confirm", { title: kept.book.title })))) return;
     act(async () => {
       const done = await invoke<{ formats: string[] }>("duplicates_keep", { keep: id, others: group.books.filter((twin) => twin.book.id !== id).map((twin) => twin.book.id) });
       onLibraryChanged();

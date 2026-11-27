@@ -744,7 +744,12 @@
     "twoPages": "İki sayfa",
     "fixedNote": "Bu kitabın sayfa düzeni sabit: yazı boyutu değiştirilemez.",
     "hideMenu": "Menüyü gizle",
-    "showMenu": "Menüyü göster"
+    "showMenu": "Menüyü göster",
+    "pageOf": "Sayfa {{page}} / {{total}}",
+    "pageOfChapter": "Bu bölümde sayfa {{page}} / {{total}}",
+    "pageNumbers": "Sayfa numaraları",
+    "numbersBook": "Kitapta",
+    "numbersChapter": "Bölümde"
   },
   "enhance": {
     "waiting": "Sırasını bekliyor…",
@@ -767,5 +772,24 @@
     "all_other": "Bu {{n}} kapağı netleştir",
     "confirm_one": "{{n}} kapak netleştirilsin mi? Şimdiki kapak kitabıyla birlikte saklanır. Librarian’ı kullanmaya devam edebilir, işlemi istediğiniz zaman durdurabilirsiniz.",
     "confirm_other": "{{n}} kapak netleştirilsin mi? Her kitabın şimdiki kapağı kitabıyla birlikte saklanır. Bu biraz zaman alabilir; Librarian’ı kullanmaya devam edebilir, işlemi istediğiniz zaman durdurabilirsiniz."
+  },
+  "overlap": {
+    "title": "Başka kitapların içinde bulunan kitaplar",
+    "intro": "Bir öykü derlemesinde, başka kitaplarınızda da bulunan öyküler olabilir; birkaç cildi bir araya getiren toplu bir baskıda, ayrı ayrı sahip olduğunuz ciltler olabilir; aynı kitap iki farklı başlıkla da bulunabilir. Bunu ne başlık ne de ISBN gösterir: Librarian kitaplarınızın metnini karşılaştırır. EPUB, Kindle (MOBI, AZW3), FB2, Word, OpenDocument, RTF ve düz metin dosyalarını okur; PDF dosyalarını ve çizgi romanları okumaz. İlk seferde birkaç dakika, sonraki seferlerde birkaç saniye sürer.",
+    "find": "Kitaplarımın metnini karşılaştır",
+    "again": "Yeniden karşılaştır",
+    "reading": "Kitaplar okunuyor… {{done}} / {{total}}",
+    "comparing": "Karşılaştırılıyor…",
+    "none": "Kitaplarınızdan hiçbiri başka bir kitabın içinde bulunmuyor.",
+    "count_one": "{{n}} kitap başka kitapları içeriyor",
+    "count_other": "{{n}} kitap başka kitapları içeriyor",
+    "holds": "Metni şunları kısmen veya tamamen içeriyor:",
+    "share": "Metninin {{percent}} kadarı orada bulunuyor",
+    "sameText": "Aynı metin, başka bir başlıkla veya başka bir baskıda",
+    "open": "Sayfasını aç",
+    "dismiss": "Bu iki kitabı artık birlikte gösterme",
+    "note": "Siz istemedikçe hiçbir şey kaldırılmaz: okuyun, karşılaştırın ve bir kitabın fazla olup olmadığına kendiniz karar verin. Kaldırdığınız kitap bilgisayarın Geri Dönüşüm Kutusu’na gider.",
+    "skipped_one": "{{n}} kitap karşılaştırılamadı (bir PDF dosyası, bir çizgi roman, kopyalamaya karşı korumalı bir kitap veya okunamayan bir dosya).",
+    "skipped_other": "{{n}} kitap karşılaştırılamadı (PDF dosyaları, çizgi romanlar, kopyalamaya karşı korumalı kitaplar veya okunamayan dosyalar)."
   }
 }

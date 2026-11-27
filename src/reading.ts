@@ -22,6 +22,8 @@ export interface ReadingLook {
   font: ReadingFont;
   /** One page, or two side by side when the window is wide enough. */
   pages: 1 | 2;
+  /** Page numbers: through the whole book, or inside the chapter being read. */
+  numbers: "book" | "chapter";
 }
 
 export interface ReadingMemory {
@@ -36,7 +38,7 @@ export const FONTS: ReadingFont[] = ["book", "serif", "sans"];
 export const SIZE_MIN = 70;
 export const SIZE_MAX = 220;
 export const SIZE_STEP = 10;
-export const DEFAULT_LOOK: ReadingLook = { paper: "eink", size: 110, font: "book", pages: 1 };
+export const DEFAULT_LOOK: ReadingLook = { paper: "eink", size: 110, font: "book", pages: 1, numbers: "book" };
 
 /** What was remembered, whatever its age: anything missing or odd takes its usual value. */
 export function readLook(raw: unknown): ReadingLook {
@@ -47,6 +49,7 @@ export function readLook(raw: unknown): ReadingLook {
     size: Math.min(SIZE_MAX, Math.max(SIZE_MIN, size)),
     font: FONTS.includes(given.font as ReadingFont) ? (given.font as ReadingFont) : DEFAULT_LOOK.font,
     pages: given.pages === 2 ? 2 : 1,
+    numbers: given.numbers === "chapter" ? "chapter" : "book",
   };
 }
 

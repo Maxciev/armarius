@@ -29,6 +29,9 @@ export interface Relocation {
 
 export interface FoliateRenderer extends HTMLElement {
   setStyles?: (css: string | [string, string]) => void;
+  /** The page shown of the chapter (from 1), and the chapter's pages plus two (one blank at each end). */
+  page?: number;
+  pages?: number;
   next: () => Promise<void>;
   prev: () => Promise<void>;
 }

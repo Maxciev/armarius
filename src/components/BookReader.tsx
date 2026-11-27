@@ -29,6 +29,13 @@ interface Props {
  */
 const TURNS_TO_COUNT = 10;
 
+/**
+ * The engine counts a book in "places" of 1,500 bytes of its files. A page of a printed novel
+ * holds nearly twice as much (about 2,000 letters, plus what marks the paragraphs): with this,
+ * a novel of 650 printed pages counts about 600 here.
+ */
+const PLACES_A_PAGE = 1.8;
+
 const typing = (target: EventTarget | null) => target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
 
 /**
@@ -44,7 +51,7 @@ export function BookReader({ lib, book, place, look, onLook, onPlace, onBookChan
   const [toc, setToc] = useState<TocItem[]>([]);
   const [fixed, setFixed] = useState(false);
   const [rtl, setRtl] = useState(false);
-  const [at, setAt] = useState<{ fraction: number; label: string; href: string | null; page?: [number, number] }>({ fraction: place?.fraction ?? 0, label: "", href: null });
+  const [at, setAt] = useState<{ fraction: number; label: string; href: string | null; page?: [number, number]; ofBook?: [number, number]; ofChapter?: [number, number] }>({ fraction: place?.fraction ?? 0, label: "", href: null });
   const [seek, setSeek] = useState<number | null>(null);
   const [panel, setPanel] = useState<"contents" | "look" | null>(null);
   const [canBack, setCanBack] = useState(false);
@@ -154,7 +161,18 @@ export function BookReader({ lib, book, place, look, onLook, onPlace, onBookChan
           const detail = (e as CustomEvent<Relocation>).detail;
           const part = Number.isFinite(detail.fraction) ? Math.min(1, Math.max(0, detail.fraction as number)) : 0;
           fraction.current = part;
-          setAt({ fraction: part, label: detail.tocItem?.label?.trim() ?? "", href: detail.tocItem?.href ?? null, page: detail.section ? [detail.section.current + 1, detail.section.total] : undefined });
+          // pages of the whole book: a page is a fixed amount of text, as in a printed book, so
+          // its number does not change with the size of the window or of the letters; pages of
+          // the chapter: the pages as they are laid out now
+          const inChapter = shown?.renderer.pages && shown.renderer.pages > 2 ? ([Math.min(Math.max(1, shown.renderer.page ?? 1), shown.renderer.pages - 2), shown.renderer.pages - 2] as [number, number]) : undefined;
+          setAt({
+            fraction: part,
+            label: detail.tocItem?.label?.trim() ?? "",
+            href: detail.tocItem?.href ?? null,
+            page: detail.section ? [detail.section.current + 1, detail.section.total] : undefined,
+            ofBook: detail.location && detail.location.total > 0 ? [Math.min(Math.floor(detail.location.current / PLACES_A_PAGE) + 1, Math.ceil(detail.location.total / PLACES_A_PAGE)), Math.max(1, Math.ceil(detail.location.total / PLACES_A_PAGE))] : undefined,
+            ofChapter: inChapter,
+          });
           pending = { format, cfi: detail.cfi ?? null, fraction: part };
           window.clearTimeout(saving);
           saving = window.setTimeout(flush, 400);
@@ -230,6 +248,8 @@ export function BookReader({ lib, book, place, look, onLook, onPlace, onBookChan
   // a comic names its pages after their files: their number says more
   const nf = new Intl.NumberFormat(i18n.language);
   const where = fixed && at.page ? `${nf.format(at.page[0])} / ${nf.format(at.page[1])}` : at.label;
+  const counted = fixed || seek !== null ? undefined : look.numbers === "chapter" ? (at.ofChapter ?? at.ofBook) : at.ofBook;
+  const pageText = !counted ? "" : t(look.numbers === "chapter" && at.ofChapter ? "reading.pageOfChapter" : "reading.pageOf", { page: nf.format(counted[0]), total: nf.format(counted[1]) });
 
   const goTo = (item: TocItem) => {
     setPanel(null);
@@ -358,6 +378,16 @@ export function BookReader({ lib, book, place, look, onLook, onPlace, onBookChan
                   </div>
                 </div>
                 <div className="reading-choice">
+                  <span className="foot-label">{t("reading.pageNumbers")}</span>
+                  <div className="chips" role="radiogroup" aria-label={t("reading.pageNumbers")}>
+                    {(["book", "chapter"] as const).map((numbers) => (
+                      <button key={numbers} type="button" role="radio" className="chip" aria-checked={look.numbers === numbers} aria-pressed={look.numbers === numbers} onClick={() => onLook({ ...look, numbers })}>
+                        {t(numbers === "book" ? "reading.numbersBook" : "reading.numbersChapter")}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="reading-choice">
                   <span className="foot-label">{t("reading.pages")}</span>
                   <div className="chips" role="radiogroup" aria-label={t("reading.pages")}>
                     {([1, 2] as const).map((pages) => (
@@ -398,7 +428,7 @@ export function BookReader({ lib, book, place, look, onLook, onPlace, onBookChan
             }, 180);
           }}
         />
-        <span className="reading-percent small">{percent}</span>
+        <span className="reading-percent small">{pageText ? `${pageText} · ${percent}` : percent}</span>
       </footer>
     </div>
   );

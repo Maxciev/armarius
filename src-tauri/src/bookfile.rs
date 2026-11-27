@@ -3,8 +3,12 @@
 //! EPUB files (and Kobo's KEPUB) carry a full record. For the other formats only the file name is
 //! read for now ("Title - Author.pdf"). Reading never fails: a file that cannot be understood
 //! simply gives its name.
+//!
+//! The text of a book is another matter: it is read from EPUB files here, and from the Kindle
+//! formats, FictionBook, Word, OpenDocument, RTF and plain text in `text.rs`.
 
 pub mod embed;
+mod text;
 
 use image::codecs::jpeg::JpegEncoder;
 use image::{ImageFormat, ImageReader};
@@ -151,7 +155,13 @@ fn percent_decode(text: &str) -> String {
 
 /// A path written in the OPF file → the path inside the archive.
 fn resolve(opf_path: &str, href: &str) -> String {
-    let href = percent_decode(href.split('#').next().unwrap_or(""));
+    resolve_whole(opf_path, href.split('#').next().unwrap_or(""))
+}
+
+/// The same, for a path taken as it is written: some files have a "#" in the name of their
+/// chapters ("Title # Author_split_004.htm"), which is not the start of a place in the chapter.
+fn resolve_whole(opf_path: &str, href: &str) -> String {
+    let href = percent_decode(href);
     let mut parts: Vec<&str> = match opf_path.rsplit_once('/') {
         Some((dir, _)) if !href.starts_with('/') => dir.split('/').collect(),
         _ => Vec::new(),
@@ -207,7 +217,7 @@ pub fn to_jpeg(bytes: &[u8]) -> Option<Vec<u8>> {
 }
 
 /// A chapter's HTML → its text, one line per paragraph.
-fn plain(html: &str) -> String {
+pub(crate) fn plain(html: &str) -> String {
     static DROPPED: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| regex::Regex::new(r"(?is)<(head|script|style)\b.*?</(head|script|style)>").expect("regex"));
     static BREAKS: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| regex::Regex::new(r"(?i)<br\s*/?>|</(p|div|li|tr|h[1-6]|blockquote|title)>").expect("regex"));
     static TAGS: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| regex::Regex::new(r"(?s)<[^>]+>").expect("regex"));
@@ -217,14 +227,24 @@ fn plain(html: &str) -> String {
     html_escape::decode_html_entities(&text).into_owned()
 }
 
-/// The text of the book, chapter after chapter; EPUB and KEPUB only for now.
+/// The formats whose text can be read, the surest first: EPUB, then the Kindle formats, then
+/// the others (see `text.rs`). PDF, comics, DjVu, LIT and KFX are not read.
+pub const TEXT_FORMATS: [&str; 11] = ["EPUB", "KEPUB", "AZW3", "MOBI", "AZW", "PRC", "FB2", "DOCX", "ODT", "RTF", "TXT"];
+
+/// The text of the book, a line for each paragraph; nothing for a format that is not read, a
+/// file that cannot be understood, or one protected against copying.
 pub fn text(path: &Path) -> Option<String> {
+    let (format, _) = format_of(path)?;
+    match format.as_str() {
+        "EPUB" | "KEPUB" => epub_text(path),
+        other => text::read(path, other),
+    }
+}
+
+/// The text of an EPUB file, chapter after chapter.
+fn epub_text(path: &Path) -> Option<String> {
     const MAX_CHAPTER: u64 = 8 << 20;
     const MAX_TEXT: usize = 20 << 20;
-    let (format, _) = format_of(path)?;
-    if format != "EPUB" && format != "KEPUB" {
-        return None;
-    }
     let mut archive = zip::ZipArchive::new(File::open(path).ok()?).ok()?;
     let container = zip_text(&mut archive, "META-INF/container.xml", 1 << 20)?;
     let opf_path = {
@@ -233,15 +253,15 @@ pub fn text(path: &Path) -> Option<String> {
     };
     let opf = zip_text(&mut archive, &opf_path, MAX_OPF_BYTES)?;
     // the chapters, in reading order
-    let chapters: Vec<String> = {
+    let chapters: Vec<(String, String)> = {
         let doc = parse(&opf)?;
         let element = |name: &'static str| doc.descendants().filter(move |n| n.is_element() && n.tag_name().name() == name);
         let hrefs: std::collections::HashMap<&str, &str> = element("item").filter_map(|n| Some((n.attribute("id")?, n.attribute("href")?))).collect();
-        element("itemref").filter_map(|n| hrefs.get(n.attribute("idref")?).map(|href| resolve(&opf_path, href))).collect()
+        element("itemref").filter_map(|n| hrefs.get(n.attribute("idref")?).map(|href| (resolve_whole(&opf_path, href), resolve(&opf_path, href)))).collect()
     };
     let mut out = String::new();
-    for chapter in chapters {
-        if let Some(html) = zip_text(&mut archive, &chapter, MAX_CHAPTER) {
+    for (whole, chapter) in chapters {
+        if let Some(html) = zip_text(&mut archive, &whole, MAX_CHAPTER).or_else(|| zip_text(&mut archive, &chapter, MAX_CHAPTER)) {
             out.push_str(&plain(&html));
             out.push('\n');
         }
