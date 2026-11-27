@@ -5,6 +5,7 @@ import { listen } from "@tauri-apps/api/event";
 import type { Book, LibraryView, OverlapsFound } from "../types";
 import { errorMessage, thumbUrl } from "../library";
 import { readableFormat } from "../reading";
+import { confirmFirst } from "../dialogs";
 
 interface Props {
   lib: LibraryView;
@@ -12,6 +13,8 @@ interface Props {
   onRead: (book: Book) => void;
   /** Opens a book's page. */
   onOpenBook: (book: Book) => void;
+  /** A book was removed from the library (its folder is in the recycle bin). */
+  onRemoved: (title: string) => void;
 }
 
 // what was found last, kept while Librarian is open: coming back from a book's page shows it again
@@ -20,9 +23,10 @@ let last: OverlapsFound | null = null;
 /**
  * "Books found in others", in "To organize": a collection and the stories published elsewhere,
  * an omnibus and its volumes, the same book under two titles. Librarian compares the text of
- * the books; it removes nothing: the user reads, looks at each book, and decides.
+ * the books; it removes nothing by itself: the user reads, looks at each book, and decides. A
+ * book can be removed from here, once the user said yes: its folder goes to the recycle bin.
  */
-export function Overlaps({ lib, onRead, onOpenBook }: Props) {
+export function Overlaps({ lib, onRead, onOpenBook, onRemoved }: Props) {
   const { t, i18n } = useTranslation();
   const [found, setFound] = useState<OverlapsFound | null>(last);
   const [running, setRunning] = useState<{ done: number; total: number } | null>(null);
@@ -65,6 +69,22 @@ export function Overlaps({ lib, onRead, onOpenBook }: Props) {
     }
   };
 
+  /** Removes a book from the library, once the user said yes: its folder goes to the recycle bin. */
+  const [removing, setRemoving] = useState<number | null>(null);
+  const remove = async (book: Book) => {
+    if (!(await confirmFirst(t("book.removeConfirm", { title: book.title })))) return;
+    setError(null);
+    setRemoving(book.id);
+    try {
+      await invoke("book_remove", { id: book.id });
+      onRemoved(book.title);
+    } catch (e) {
+      setError(e);
+    } finally {
+      setRemoving(null);
+    }
+  };
+
   const face = (book: Book, small: boolean) => {
     const thumb = thumbUrl(lib, book);
     return thumb ? <img className={small ? "overlap-cover overlap-cover-small" : "overlap-cover"} src={thumb} alt="" loading="lazy" /> : <span className={small ? "overlap-cover overlap-cover-small book-nocover" : "overlap-cover book-nocover"} aria-hidden="true" />;
@@ -78,6 +98,11 @@ export function Overlaps({ lib, onRead, onOpenBook }: Props) {
         {t("overlap.open")}
       </button>
     </>
+  );
+  const removal = (book: Book) => (
+    <button type="button" className="link small overlap-remove" onClick={() => remove(book)} disabled={removing !== null}>
+      {t("book.remove")}
+    </button>
   );
 
   return (
@@ -119,7 +144,10 @@ export function Overlaps({ lib, onRead, onOpenBook }: Props) {
               <span className="muted small">
                 <bdi>{whole.book.authors.join(", ")}</bdi>
               </span>
-              <span className="overlap-links">{links(whole.book)}</span>
+              <span className="overlap-links">
+                {links(whole.book)}
+                {removal(whole.book)}
+              </span>
             </div>
           </div>
           <p className="muted small">{t("overlap.holds")}</p>
@@ -142,6 +170,7 @@ export function Overlaps({ lib, onRead, onOpenBook }: Props) {
                     <button type="button" className="link small" onClick={() => dismiss(whole.book, part.book)}>
                       {t("overlap.dismiss")}
                     </button>
+                    {removal(part.book)}
                   </span>
                 </div>
               </li>

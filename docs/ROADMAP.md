@@ -149,6 +149,13 @@ Librarian is built desktop first; the reading app (Android, iOS, e-ink readers) 
 - Found on the way, and fixed: an EPUB whose chapters have a "#" in their file names gave no text.
 - Not done: PDF (its text needs a whole engine, and the maintainer's six are comics and picture books) and comics; which stories two books share, by name; turning "the same text" into a duplicate that "keep one" can merge; a different translation of the same book (the text differs: nothing can be said).
 
+### After the maintainer's use of "Books found in others" (2026-11-27)
+- **A question that did not wait.** Every confirmation of the interface used `window.confirm`. Inside the application the dialog plugin replaces it with a function that answers at once with a promise, which counts as "yes", while its box is still on screen: a book was removed before the maintainer had answered. All seven places (removing a book, keeping one of two duplicates, removing a book from an e-reader, forgetting a batch, adding a whole folder, enhancing every cover, downloading the engine) now ask through `confirmFirst` (`src/dialogs.ts`), which waits for Yes or No and does nothing without an answer. Tried in the real window: with the question on screen the book is still there, "No" leaves it, "Yes" removes it. `window.confirm` must not come back.
+- "Remove from the library" next to each book in "Books found in others", after that question; the book's folder goes to the recycle bin.
+- A book's page opens over the page it was opened from, which stays as it was underneath (its place, what was typed, what was found): "Back" returns to the same place, not to the top. The page no longer goes back to its top when the books change (a book removed, a cover enhanced in the background), only for another page, another order or another library.
+- What was just done ("… was removed from your library") is said in a message above everything, with a cross to close it, and goes away by itself after fifteen seconds.
+- The reader shows page numbers: "Page 128 of 410" through the whole book, where a page is a fixed amount of text about the size of a printed page (so the number does not change with the window or the size of the letters), or, as a choice under "Display", the pages of the chapter as they are laid out now.
+
 ### Themes
 - Restful themes that recall a library, in place of today's two plain ones: light oak, dark walnut, metal, paper… each a set of colours, a texture and type, easy on the eyes.
 - A theme is a small file of named colours (the interface already takes all its colours from such names), so several can be offered, switched between, and imported.

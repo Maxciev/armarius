@@ -677,7 +677,12 @@
     "twoPages": "雙頁",
     "fixedNote": "這本書採用固定版面，無法調整文字大小。",
     "hideMenu": "隱藏選單",
-    "showMenu": "顯示選單"
+    "showMenu": "顯示選單",
+    "pageOf": "第 {{page}} 頁，共 {{total}} 頁",
+    "pageOfChapter": "本章第 {{page}} 頁，共 {{total}} 頁",
+    "pageNumbers": "頁碼",
+    "numbersBook": "全書",
+    "numbersChapter": "本章"
   },
   "enhance": {
     "waiting": "正在排隊等候…",
@@ -710,7 +715,7 @@
     "sameText": "同一內文，只是書名或版本不同",
     "open": "查看這本書的頁面",
     "dismiss": "不再把這兩本書放在一起顯示",
-    "note": "這裡不會移除任何東西：請自行閱讀、比對，再決定某本書是否多餘。",
+    "note": "除非您要求，否則不會移除任何東西：請自行閱讀、比對，再決定某本書是否多餘。您移除的書會進入電腦的資源回收筒。",
     "skipped_other": "有 {{n}} 本書無法比對（PDF 檔案、漫畫、有防拷保護的書，或無法讀取的檔案）。"
   }
 }

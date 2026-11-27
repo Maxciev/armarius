@@ -827,7 +827,12 @@
     "twoPages": "Dwie strony",
     "fixedNote": "Ta książka ma stały układ stron: rozmiaru jej tekstu nie da się zmienić.",
     "hideMenu": "Ukryj menu",
-    "showMenu": "Pokaż menu"
+    "showMenu": "Pokaż menu",
+    "pageOf": "Strona {{page}} z {{total}}",
+    "pageOfChapter": "Strona {{page}} z {{total}} w tym rozdziale",
+    "pageNumbers": "Numery stron",
+    "numbersBook": "W książce",
+    "numbersChapter": "W rozdziale"
   },
   "enhance": {
     "waiting": "Czeka na swoją kolej…",
@@ -878,7 +883,7 @@
     "sameText": "Ten sam tekst pod innym tytułem lub w innym wydaniu",
     "open": "Otwórz jej stronę",
     "dismiss": "Nie pokazuj więcej tych dwóch książek razem",
-    "note": "Stąd nic nie jest usuwane: czytaj, porównuj i samodzielnie zdecyduj, czy któraś książka jest zbędna.",
+    "note": "Nic nie jest usuwane, dopóki o to nie poprosisz: czytaj, porównuj i samodzielnie zdecyduj, czy któraś książka jest zbędna. Książka, którą usuniesz, trafia do kosza na komputerze.",
     "skipped_one": "Nie udało się porównać {{n}} książki (plik PDF, komiks, książka zabezpieczona przed kopiowaniem albo plik, którego nie da się odczytać).",
     "skipped_few": "Nie udało się porównać {{n}} książek (pliki PDF, komiksy, książki zabezpieczone przed kopiowaniem albo pliki, których nie da się odczytać).",
     "skipped_many": "Nie udało się porównać {{n}} książek (pliki PDF, komiksy, książki zabezpieczone przed kopiowaniem albo pliki, których nie da się odczytać).",

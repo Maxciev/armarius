@@ -777,7 +777,12 @@
     "twoPages": "Duas páginas",
     "fixedNote": "Este livro tem layout fixo: não é possível mudar o tamanho do texto.",
     "hideMenu": "Ocultar o menu",
-    "showMenu": "Mostrar o menu"
+    "showMenu": "Mostrar o menu",
+    "pageOf": "Página {{page}} de {{total}}",
+    "pageOfChapter": "Página {{page}} de {{total}} neste capítulo",
+    "pageNumbers": "Números de página",
+    "numbersBook": "No livro",
+    "numbersChapter": "No capítulo"
   },
   "enhance": {
     "waiting": "Aguardando a vez…",
@@ -822,7 +827,7 @@
     "sameText": "O mesmo texto, com outro título ou em outra edição",
     "open": "Abrir a página do livro",
     "dismiss": "Não mostrar mais estes dois livros juntos",
-    "note": "Nada é removido daqui: leia, compare e decida por conta própria se um livro está sobrando.",
+    "note": "Nada é removido sem que você peça: leia, compare e decida por conta própria se um livro está sobrando. Um livro que você remove vai para a lixeira do computador.",
     "skipped_one": "Não foi possível comparar {{n}} livro (arquivo PDF, história em quadrinhos, livro protegido contra cópia ou arquivo ilegível).",
     "skipped_many": "Não foi possível comparar {{n}} livros (arquivos PDF, histórias em quadrinhos, livros protegidos contra cópia ou arquivos ilegíveis).",
     "skipped_other": "Não foi possível comparar {{n}} livros (arquivos PDF, histórias em quadrinhos, livros protegidos contra cópia ou arquivos ilegíveis)."

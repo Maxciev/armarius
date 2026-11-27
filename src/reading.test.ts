@@ -69,14 +69,14 @@ describe("what is remembered from one opening to the next", () => {
       tabs: ["a", "b", "a", 5, ""],
       active: "b",
       places: { a: { format: "EPUB", cfi: "epubcfi(/6/4!/4)", fraction: 0.42, at: "2026-11-26T08:00:00Z" }, b: { fraction: 7 }, c: { fraction: "half" }, d: null },
-      look: { paper: "night", size: 134, font: "sans", pages: 2 },
+      look: { paper: "night", size: 134, font: "sans", pages: 2, numbers: "nonsense" },
     });
     expect(memory.tabs).toEqual(["a", "b"]);
     expect(memory.active).toBe("b");
     expect(memory.places.a).toEqual({ format: "EPUB", cfi: "epubcfi(/6/4!/4)", fraction: 0.42, at: "2026-11-26T08:00:00Z" });
     expect(memory.places.b.fraction).toBe(1);
     expect(Object.keys(memory.places)).toEqual(["a", "b"]);
-    expect(memory.look).toEqual({ paper: "night", size: 130, font: "sans", pages: 2 });
+    expect(memory.look).toEqual({ paper: "night", size: 130, font: "sans", pages: 2, numbers: "book" });
   });
 
   it("shows the library when the tab shown is no longer open", () => {
@@ -84,7 +84,8 @@ describe("what is remembered from one opening to the next", () => {
   });
 
   it("brings an odd look back to something readable", () => {
-    expect(readLook({ paper: "pink", size: 9000, font: "comic", pages: 3 })).toEqual({ paper: "eink", size: 220, font: "book", pages: 1 });
+    expect(readLook({ paper: "pink", size: 9000, font: "comic", pages: 3 })).toEqual({ paper: "eink", size: 220, font: "book", pages: 1, numbers: "book" });
+    expect(readLook({ numbers: "chapter" }).numbers).toBe("chapter");
     expect(readLook({ size: 1 }).size).toBe(70);
     expect(readLook({ size: Number.NaN }).size).toBe(DEFAULT_LOOK.size);
   });

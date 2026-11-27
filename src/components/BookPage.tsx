@@ -9,6 +9,7 @@ import { CoverTile, CoverViewer, type ViewCover } from "./CoverViewer";
 import { CoverSharpen } from "./CoverSharpen";
 import { cycleOf, errorMessage, fmtBytes, thumbUrl, type ShelfBy } from "../library";
 import { readableFormat } from "../reading";
+import { confirmFirst } from "../dialogs";
 import { coverLabel, fmtPubdate, languageName, renderMessage, renderSource, safeSummary, seriesText, type CoverSearch } from "../sorting";
 
 /** Languages offered in the edit form (ISO 639-2 codes, as the cards hold them). */
@@ -328,7 +329,7 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onOpenSet
   };
 
   const remove = async () => {
-    if (!window.confirm(t("book.removeConfirm", { title: b.title }))) return;
+    if (!(await confirmFirst(t("book.removeConfirm", { title: b.title })))) return;
     setBusy(true);
     setError(null);
     try {

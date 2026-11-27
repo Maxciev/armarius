@@ -520,6 +520,11 @@ export function installDevMock() {
           if (choice) choice.status = "pending";
           return null;
         }
+        case "plugin:dialog|message": {
+          // a question of the application (see dialogs.ts), asked with the browser's own box
+          const yes = window.confirm(String(args?.message));
+          return args?.buttons === "YesNo" ? (yes ? "Yes" : "No") : yes ? "Ok" : "Cancel";
+        }
         case "plugin:dialog|open": {
           // the browser cannot pick a file or a folder: pretend one was chosen
           const options = args?.options as { multiple?: boolean } | undefined;

@@ -1,3 +1,4 @@
+import { confirmFirst } from "../dialogs";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { invoke } from "@tauri-apps/api/core";
@@ -250,7 +251,7 @@ export function ReaderPage({ lib, readers, onOpenSettings, onLibraryChanged, onR
 
   /** Removes from the reader a book the library does not have. */
   const removeFromReader = async (book: ReaderBook) => {
-    if (!device || !window.confirm(t("reader.removeConfirm", { title: book.title }))) return;
+    if (!device || !(await confirmFirst(t("reader.removeConfirm", { title: book.title })))) return;
     setError(null);
     try {
       await invoke("device_remove", { root: device.root, path: book.path });

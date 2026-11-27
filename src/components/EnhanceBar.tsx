@@ -4,6 +4,7 @@ import type { TFunction } from "i18next";
 import { invoke } from "@tauri-apps/api/core";
 import type { Book, EnhanceStatus } from "../types";
 import { errorMessage, fmtBytes } from "../library";
+import { confirmFirst } from "../dialogs";
 import { enhanceCovers, enhancing, forgetEnhanced, stopEnhancing, useEnhanceLine, type EnhanceJob } from "../enhancing";
 
 /**
@@ -59,7 +60,7 @@ export async function enhanceMany(t: TFunction, jobs: Omit<EnhanceJob, "download
   if (!jobs.length) return 0;
   const status = await invoke<EnhanceStatus>("book_enhance_status", { id: jobs[0].book });
   if (!status.supported) throw { code: "enhanceUnsupported", detail: "" };
-  if (!status.installed && !window.confirm(t("book.enhanceNeedsEngine", { size: fmtBytes(status.downloadBytes) }))) return null;
+  if (!status.installed && !(await confirmFirst(t("book.enhanceNeedsEngine", { size: fmtBytes(status.downloadBytes) })))) return null;
   return enhanceCovers(
     jobs.map((job) => ({ ...job, download: !status.installed })),
     true,
@@ -92,7 +93,7 @@ export function SmallCovers() {
     }
   };
   const all = async () => {
-    if (!found?.length || !window.confirm(t("enhance.confirm", { count: found.length, n: nf.format(found.length) }))) return;
+    if (!found?.length || !(await confirmFirst(t("enhance.confirm", { count: found.length, n: nf.format(found.length) })))) return;
     setError(null);
     try {
       const added = await enhanceMany(

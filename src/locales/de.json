@@ -727,7 +727,12 @@
     "twoPages": "Zwei Seiten",
     "fixedNote": "Dieses Buch hat ein festes Layout: Die Textgröße lässt sich nicht ändern.",
     "hideMenu": "Menü ausblenden",
-    "showMenu": "Menü einblenden"
+    "showMenu": "Menü einblenden",
+    "pageOf": "Seite {{page}} von {{total}}",
+    "pageOfChapter": "Seite {{page}} von {{total}} in diesem Kapitel",
+    "pageNumbers": "Seitenzahlen",
+    "numbersBook": "Im Buch",
+    "numbersChapter": "Im Kapitel"
   },
   "enhance": {
     "waiting": "Wartet, bis es an der Reihe ist…",
@@ -766,7 +771,7 @@
     "sameText": "Derselbe Text, unter anderem Titel oder in einer anderen Ausgabe",
     "open": "Seite des Buches öffnen",
     "dismiss": "Diese beiden nicht mehr zusammen anzeigen",
-    "note": "Von hier aus wird nichts entfernt: Lesen Sie, vergleichen Sie und entscheiden Sie selbst, ob ein Buch überflüssig ist.",
+    "note": "Ohne Ihr Zutun wird nichts entfernt: Lesen Sie, vergleichen Sie und entscheiden Sie selbst, ob ein Buch überflüssig ist. Ein Buch, das Sie entfernen, landet im Papierkorb des Computers.",
     "skipped_one": "{{n}} Buch konnte nicht verglichen werden (PDF-Datei, Comic, kopiergeschütztes Buch oder nicht lesbare Datei).",
     "skipped_other": "{{n}} Bücher konnten nicht verglichen werden (PDF-Dateien, Comics, kopiergeschützte Bücher oder nicht lesbare Dateien)."
   }

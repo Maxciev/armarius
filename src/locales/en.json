@@ -727,7 +727,12 @@
     "twoPages": "Two pages",
     "fixedNote": "This book has a fixed layout: the size of its text cannot be changed.",
     "hideMenu": "Hide the menu",
-    "showMenu": "Show the menu"
+    "showMenu": "Show the menu",
+    "pageOf": "Page {{page}} of {{total}}",
+    "pageOfChapter": "Page {{page}} of {{total}} in this chapter",
+    "pageNumbers": "Page numbers",
+    "numbersBook": "In the book",
+    "numbersChapter": "In the chapter"
   },
   "enhance": {
     "waiting": "Waiting for its turn…",
@@ -766,7 +771,7 @@
     "sameText": "The same text, under another title or in another edition",
     "open": "Open its page",
     "dismiss": "Do not show these two together",
-    "note": "Nothing is removed from here: read, compare, and decide for yourself whether a book is one too many.",
+    "note": "Nothing is removed unless you ask: read, compare, and decide for yourself whether a book is one too many. A book you remove goes to the computer’s recycle bin.",
     "skipped_one": "{{n}} book could not be compared (a PDF file, a comic, a book protected against copying, or a file that cannot be read).",
     "skipped_other": "{{n}} books could not be compared (PDF files, comics, books protected against copying, or files that cannot be read)."
   }

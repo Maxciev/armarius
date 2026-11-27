@@ -777,7 +777,12 @@
     "twoPages": "Deux pages",
     "fixedNote": "Ce livre a une mise en page fixe : la taille de son texte ne se règle pas.",
     "hideMenu": "Masquer le menu",
-    "showMenu": "Afficher le menu"
+    "showMenu": "Afficher le menu",
+    "pageOf": "Page {{page}} sur {{total}}",
+    "pageOfChapter": "Page {{page}} sur {{total}} dans ce chapitre",
+    "pageNumbers": "Numéros de page",
+    "numbersBook": "Dans le livre",
+    "numbersChapter": "Dans le chapitre"
   },
   "enhance": {
     "waiting": "En attente de son tour…",
@@ -822,7 +827,7 @@
     "sameText": "Le même texte, sous un autre titre ou dans une autre édition",
     "open": "Voir sa fiche",
     "dismiss": "Ne plus signaler ces deux livres ensemble",
-    "note": "Rien n’est retiré d’ici : lisez, comparez, et décidez vous-même si un livre fait double emploi.",
+    "note": "Rien n’est retiré sans que vous le demandiez : lisez, comparez, et décidez vous-même si un livre fait double emploi. Un livre retiré part dans la corbeille de l’ordinateur.",
     "skipped_one": "{{n}} livre n’a pas pu être comparé (PDF, bande dessinée, livre protégé contre la copie, ou fichier illisible).",
     "skipped_many": "{{n}} livres n’ont pas pu être comparés (PDF, bandes dessinées, livres protégés contre la copie, ou fichiers illisibles).",
     "skipped_other": "{{n}} livres n’ont pas pu être comparés (PDF, bandes dessinées, livres protégés contre la copie, ou fichiers illisibles)."

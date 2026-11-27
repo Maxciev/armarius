@@ -727,7 +727,12 @@
     "twoPages": "İki sayfa",
     "fixedNote": "Bu kitabın sayfa düzeni sabit: yazı boyutu değiştirilemez.",
     "hideMenu": "Menüyü gizle",
-    "showMenu": "Menüyü göster"
+    "showMenu": "Menüyü göster",
+    "pageOf": "Sayfa {{page}} / {{total}}",
+    "pageOfChapter": "Bu bölümde sayfa {{page}} / {{total}}",
+    "pageNumbers": "Sayfa numaraları",
+    "numbersBook": "Kitapta",
+    "numbersChapter": "Bölümde"
   },
   "enhance": {
     "waiting": "Sırasını bekliyor…",
@@ -766,7 +771,7 @@
     "sameText": "Aynı metin, başka bir başlıkla veya başka bir baskıda",
     "open": "Sayfasını aç",
     "dismiss": "Bu iki kitabı artık birlikte gösterme",
-    "note": "Buradan hiçbir şey kaldırılmaz: okuyun, karşılaştırın ve bir kitabın fazla olup olmadığına kendiniz karar verin.",
+    "note": "Siz istemedikçe hiçbir şey kaldırılmaz: okuyun, karşılaştırın ve bir kitabın fazla olup olmadığına kendiniz karar verin. Kaldırdığınız kitap bilgisayarın Geri Dönüşüm Kutusu’na gider.",
     "skipped_one": "{{n}} kitap karşılaştırılamadı (bir PDF dosyası, bir çizgi roman, kopyalamaya karşı korumalı bir kitap veya okunamayan bir dosya).",
     "skipped_other": "{{n}} kitap karşılaştırılamadı (PDF dosyaları, çizgi romanlar, kopyalamaya karşı korumalı kitaplar veya okunamayan dosyalar)."
   }
