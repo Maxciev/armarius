@@ -30,7 +30,7 @@ A well-ordered digital library: accurate, sourced metadata, series in reading or
 - Updates: Armarius looks for a new version when it starts and installs it on request, without downloading the installer again (switched on with the first published release).
 - "To sort": the metadata engine of the reference scripts, ported and checked against them, with a review page (current and proposed values, source of each change, cover choice). Validated choices are written into the books' cards on request; the earlier card and cover are kept, and each change can be undone. Armarius asks the sources itself (ISFDB, Apple Books, Open Library, Google Books, Wikipedia, Hardcover and the book's own text) about the books you choose in your library; a batch prepared by the scripts can still be opened.
 
-See the [roadmap](docs/ROADMAP.md) for what comes next.
+See the [roadmap](docs/ROADMAP.md) for what comes next, and [why Tauri and Rust](docs/TECH-CHOICES.md) for how it is built.
 
 ## Development
 
