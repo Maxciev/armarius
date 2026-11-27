@@ -8,7 +8,9 @@
 //! book is found in another. The numbers are kept in Librarian's data folder (`texts.db`), so a
 //! book is read once: the first comparison of a library takes minutes, the next ones seconds.
 //!
-//! Only EPUB files are read for now. The library is only read; nothing is ever removed from here.
+//! A book is read in the surest of its formats whose text can be read (`bookfile::TEXT_FORMATS`:
+//! EPUB, the Kindle formats, FB2, Word, OpenDocument, RTF, plain text); PDF files and comics are
+//! not. The library is only read; nothing is ever removed from here.
 
 use super::card::Card;
 use super::{duplicates, index};
@@ -36,6 +38,11 @@ const TOO_COMMON: usize = 8;
 /// Sentences kept that two books must share before anything is said: a chapter offered at the
 /// end of another book, a quotation, are not worth a line.
 const MIN_SHARED: usize = 30;
+/// Sentences kept below which a book is too short for anything to be said of it.
+const MIN_KEPT: usize = 8;
+/// A short book (a story sold by itself) shares fewer sentences than `MIN_SHARED` with the
+/// collection that holds it: it is shown when this much of it is found there.
+const SHORT_SHARE: f64 = 0.6;
 /// The part of a book that must be found in another for the pair to be shown.
 const WORTH_SAYING: f64 = 0.3;
 /// Above this in both directions, the two books are the same text.
@@ -126,11 +133,24 @@ fn load_kept(conn: &Connection) -> AppResult<HashMap<String, Kept>> {
     Ok(out)
 }
 
-/// The EPUB file of a book, and what names its content: its SHA-256 when the card has it, its
-/// name and size otherwise.
-fn readable(card: &Card) -> Option<(&str, String)> {
-    let file = card.files.iter().find(|f| f.format.eq_ignore_ascii_case("EPUB")).or_else(|| card.files.iter().find(|f| f.format.eq_ignore_ascii_case("KEPUB")))?;
-    Some((file.name.as_str(), file.sha256.clone().unwrap_or_else(|| format!("{}:{}", file.name, file.size))))
+/// What is written in place of a file's name for a book no file of which gave any text: such a
+/// book is not tried again until its card changes. (Books written down as having nothing before
+/// other formats than EPUB were read do not start with this, and are tried once more.)
+const NOTHING: &str = "none2:";
+
+/// The files of a book whose text can be read, the surest format first, each with what names
+/// its content: its SHA-256 when the card has it, its name and size otherwise.
+fn readable(card: &Card) -> Vec<(&str, String)> {
+    bookfile::TEXT_FORMATS
+        .iter()
+        .filter_map(|format| card.files.iter().find(|f| f.format.eq_ignore_ascii_case(format)))
+        .map(|file| (file.name.as_str(), file.sha256.clone().unwrap_or_else(|| format!("{}:{}", file.name, file.size))))
+        .collect()
+}
+
+/// A book of which nothing was read can be tried again: it has a format that is read now.
+fn worth_another_try(book: &Book, kept: &Kept) -> bool {
+    kept.numbers.is_empty() && !kept.file.starts_with(NOTHING) && book.formats.iter().any(|format| bookfile::TEXT_FORMATS.iter().any(|known| format.eq_ignore_ascii_case(known)))
 }
 
 // ---------------------------------------------------------------- Comparing
@@ -194,7 +214,7 @@ pub fn find(library: &Path, data: &Path, cancel: &AtomicBool, progress: &(dyn Fn
     let mut kept = load_kept(&conn)?;
 
     // the books whose card changed since they were read, or that were never read
-    let todo: Vec<&Book> = books.iter().filter(|b| b.uuid.as_ref().is_some_and(|uuid| kept.get(uuid).is_none_or(|k| Some(&k.card_mtime) != times.get(&b.id)))).collect();
+    let todo: Vec<&Book> = books.iter().filter(|b| b.uuid.as_ref().is_some_and(|uuid| kept.get(uuid).is_none_or(|k| Some(&k.card_mtime) != times.get(&b.id) || worth_another_try(b, k)))).collect();
     let total = todo.len();
     let done = AtomicUsize::new(0);
     let fresh: Mutex<Vec<(String, Kept)>> = Mutex::new(Vec::new());
@@ -207,11 +227,19 @@ pub fn find(library: &Path, data: &Path, cancel: &AtomicBool, progress: &(dyn Fn
         let dir = library.join(&book.path);
         // (a card that cannot be read now is tried again next time)
         if let Ok(card) = Card::read(&dir) {
-            let made = match readable(&card) {
+            let files = readable(&card);
+            let before = kept.get(&uuid).filter(|k| !k.numbers.is_empty() && files.iter().any(|(_, file)| *file == k.file));
+            let made = match before {
                 // the same file as last time under a card that changed: nothing to read again
-                Some((_, file)) if kept.get(&uuid).is_some_and(|k| k.file == file) => Kept { card_mtime, file, numbers: kept[&uuid].numbers.clone() },
-                Some((name, file)) => Kept { card_mtime, file, numbers: bookfile::text(&dir.join(name)).map(|text| print(&text)).unwrap_or_default() },
-                None => Kept { card_mtime, file: String::new(), numbers: Vec::new() },
+                Some(before) => Kept { card_mtime, file: before.file.clone(), numbers: before.numbers.clone() },
+                // the first of its files that gives text
+                None => files
+                    .iter()
+                    .find_map(|(name, file)| {
+                        let numbers = bookfile::text(&dir.join(name)).map(|text| print(&text)).filter(|numbers| !numbers.is_empty())?;
+                        Some(Kept { card_mtime, file: file.clone(), numbers })
+                    })
+                    .unwrap_or_else(|| Kept { card_mtime, file: format!("{NOTHING}{}", files.first().map_or("", |(_, file)| file.as_str())), numbers: Vec::new() }),
             };
             fresh.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).push((uuid, made));
         }
@@ -235,7 +263,7 @@ pub fn find(library: &Path, data: &Path, cancel: &AtomicBool, progress: &(dyn Fn
     }
 
     // books that can be compared, each with its sentences
-    let known: Vec<(&Book, &[u64])> = books.iter().filter_map(|b| Some((b, kept.get(b.uuid.as_ref()?)?.numbers.as_slice()))).filter(|(_, numbers)| numbers.len() >= MIN_SHARED).collect();
+    let known: Vec<(&Book, &[u64])> = books.iter().filter_map(|b| Some((b, kept.get(b.uuid.as_ref()?)?.numbers.as_slice()))).filter(|(_, numbers)| numbers.len() >= MIN_KEPT).collect();
     let prints: Vec<&[u64]> = known.iter().map(|(_, numbers)| *numbers).collect();
     let pairs = shared(&prints);
 
@@ -255,7 +283,9 @@ pub fn find(library: &Path, data: &Path, cancel: &AtomicBool, progress: &(dyn Fn
         let (book_a, numbers_a) = known[a as usize];
         let (book_b, numbers_b) = known[b as usize];
         let (share_a, share_b) = (f64::from(count) / numbers_a.len() as f64, f64::from(count) / numbers_b.len() as f64);
-        if (count as usize) < MIN_SHARED || share_a.max(share_b) < WORTH_SAYING || said.contains(&(book_a.id, book_b.id)) {
+        let most = share_a.max(share_b);
+        let enough = (count as usize >= MIN_SHARED && most >= WORTH_SAYING) || (count as usize >= MIN_KEPT && most >= SHORT_SHARE);
+        if !enough || said.contains(&(book_a.id, book_b.id)) {
             continue;
         }
         if matches!((&book_a.uuid, &book_b.uuid), (Some(x), Some(y)) if ignored.contains(&duplicates::pair_key(x, y))) {
@@ -299,7 +329,7 @@ mod tests {
         zip.write_all(b"application/epub+zip").unwrap();
         zip.start_file("META-INF/container.xml", options).unwrap();
         zip.write_all(br#"<?xml version="1.0"?><container xmlns="urn:oasis:names:tc:opendocument:xmlns:container" version="1.0"><rootfiles><rootfile full-path="content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>"#).unwrap();
-        let items: String = (0..chapters.len()).map(|n| format!(r#"<item id="c{n}" href="c{n}.xhtml" media-type="application/xhtml+xml"/>"#)).collect();
+        let items: String = (0..chapters.len()).map(|n| format!(r#"<item id="c{n}" href="part #{n}.xhtml" media-type="application/xhtml+xml"/>"#)).collect();
         let spine: String = (0..chapters.len()).map(|n| format!(r#"<itemref idref="c{n}"/>"#)).collect();
         zip.start_file("content.opf", options).unwrap();
         zip.write_all(
@@ -310,7 +340,8 @@ mod tests {
         )
         .unwrap();
         for (n, chapter) in chapters.iter().enumerate() {
-            zip.start_file(format!("c{n}.xhtml"), options).unwrap();
+            // (a "#" in a chapter's name, as some real files have)
+            zip.start_file(format!("part #{n}.xhtml"), options).unwrap();
             zip.write_all(format!("<html><head><title>x</title><style>p {{ color: red }}</style></head><body><p>Copyright notice of the publishing house, all rights reserved in every country of the world.</p>{chapter}</body></html>").as_bytes()).unwrap();
         }
         zip.finish().unwrap();
@@ -332,6 +363,46 @@ mod tests {
     }
 
     #[test]
+    fn reads_other_formats_than_epub() {
+        let tmp = std::env::temp_dir().join(format!("librarian-overlap-formats-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let (library, data, inbox) = (tmp.join("library"), tmp.join("data"), tmp.join("inbox"));
+        fs::create_dir_all(&inbox).unwrap();
+        folder::open(&data, &library, 0).unwrap();
+        // the same story as an EPUB file and as a plain text file under another name
+        let tale = story("harbour", 500);
+        write_book(&inbox.join("a.epub"), "The Harbour", "Ann Author", std::slice::from_ref(&tale));
+        fs::write(inbox.join("Le Port - Ann Author.txt"), tale.replace("<p>", "").replace("</p>", "
+")).unwrap();
+        add::add(&library, &data, std::slice::from_ref(&inbox), 0, |_, _| {}).unwrap();
+        let cancel = AtomicBool::new(false);
+        let found = find(&library, &data, &cancel, &|_, _| {}).unwrap();
+        assert_eq!((found.compared, found.skipped), (2, 0));
+        assert_eq!(found.wholes.len(), 1);
+        assert!(found.wholes[0].parts[0].same_text);
+
+        // a book written down as having no text before its format was read is tried once more
+        let conn = open(&data).unwrap();
+        let text_book = index::load(&data).unwrap().into_iter().find(|b| b.formats == ["TXT"]).unwrap();
+        conn.execute("UPDATE prints SET file = '', numbers = x'' WHERE uuid = ?1", [text_book.uuid.as_ref().unwrap()]).unwrap();
+        drop(conn);
+        let reads = AtomicUsize::new(0);
+        let again = find(&library, &data, &cancel, &|_, total| {
+            reads.fetch_max(total, Ordering::SeqCst);
+        })
+        .unwrap();
+        assert_eq!(reads.load(Ordering::SeqCst), 1);
+        assert_eq!(again.wholes.len(), 1);
+        // a book no file of which gives text is not tried again and again
+        let conn = open(&data).unwrap();
+        conn.execute("UPDATE prints SET file = ?2, numbers = x'' WHERE uuid = ?1", params![text_book.uuid.as_ref().unwrap(), format!("{NOTHING}x")]).unwrap();
+        drop(conn);
+        let none = find(&library, &data, &cancel, &|_, total| assert_eq!(total, 0)).unwrap();
+        assert_eq!((none.compared, none.skipped, none.wholes.len()), (1, 1, 0));
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
     fn finds_the_stories_a_collection_holds() {
         let tmp = std::env::temp_dir().join(format!("librarian-overlap-{}", std::process::id()));
         let _ = fs::remove_dir_all(&tmp);
@@ -347,6 +418,8 @@ mod tests {
         write_book(&inbox.join("d.epub"), "The Caves of Steel", "Isaac Asimov", std::slice::from_ref(&caves));
         write_book(&inbox.join("e.epub"), "Robots, Tome 1", "Isaac Asimov", std::slice::from_ref(&robots));
         write_book(&inbox.join("f.epub"), "A Garden", "Someone Else", &[other, story("caves", 20)]);
+        // a short story sold by itself, which the collection holds too
+        write_book(&inbox.join("g.epub"), "A Short Tale", "Isaac Asimov", &[story("more", 70)]);
         add::add(&library, &data, std::slice::from_ref(&inbox), 0, |_, _| {}).unwrap();
 
         let reads = AtomicUsize::new(0);
@@ -355,13 +428,13 @@ mod tests {
             reads.fetch_max(total, Ordering::SeqCst);
         })
         .unwrap();
-        assert_eq!(reads.load(Ordering::SeqCst), 6);
-        assert_eq!((found.compared, found.skipped), (6, 0));
+        assert_eq!(reads.load(Ordering::SeqCst), 7);
+        assert_eq!((found.compared, found.skipped), (7, 0));
         let named: Vec<(String, Vec<(String, bool)>)> = found.wholes.iter().map(|w| (w.book.title.clone(), w.parts.iter().map(|p| (p.book.title.clone(), p.same_text)).collect())).collect();
         let complete = named.iter().find(|(title, _)| title == "The Complete Robot").expect("the collection");
         let mut held: Vec<&str> = complete.1.iter().map(|(title, _)| title.as_str()).collect();
         held.sort();
-        assert_eq!(held, ["I, Robot", "Robots, Tome 1", "The Rest of the Robots"]);
+        assert_eq!(held, ["A Short Tale", "I, Robot", "Robots, Tome 1", "The Rest of the Robots"]);
         assert!(complete.1.iter().all(|(_, same)| !same));
         // the same text under two titles is said so, once
         let twins: Vec<&(String, Vec<(String, bool)>)> = named.iter().filter(|(title, _)| title == "I, Robot" || title == "Robots, Tome 1").collect();
@@ -380,7 +453,7 @@ mod tests {
         let ids: Vec<i64> = found.wholes.iter().filter(|w| w.book.title == "The Complete Robot").flat_map(|w| [w.book.id, w.parts.iter().find(|p| p.book.title == "The Rest of the Robots").unwrap().book.id]).collect();
         duplicates::set_apart(&library, &data, &ids).unwrap();
         let after = find(&library, &data, &cancel, &|_, _| {}).unwrap();
-        assert_eq!(after.wholes.iter().find(|w| w.book.title == "The Complete Robot").unwrap().parts.len(), 2);
+        assert_eq!(after.wholes.iter().find(|w| w.book.title == "The Complete Robot").unwrap().parts.len(), 3);
 
         // stopped: nothing is said, and nothing is lost
         cancel.store(true, Ordering::SeqCst);

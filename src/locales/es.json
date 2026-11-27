@@ -808,7 +808,7 @@
   },
   "overlap": {
     "title": "Libros contenidos en otros",
-    "intro": "Una recopilación puede contener relatos que también tiene en otros libros; una edición integral, los tomos que tiene por separado; el mismo libro puede estar bajo dos títulos. Ni el título ni el ISBN lo dicen: Librarian compara el texto de sus libros. Lee los archivos EPUB; la primera vez tarda unos minutos, las siguientes unos segundos.",
+    "intro": "Una recopilación puede contener relatos que también tiene en otros libros; una edición integral, los tomos que tiene por separado; el mismo libro puede estar bajo dos títulos. Ni el título ni el ISBN lo dicen: Librarian compara el texto de sus libros. Lee los archivos EPUB, Kindle (MOBI, AZW3), FB2, Word, OpenDocument, RTF y de texto sin formato, pero no los PDF ni los cómics. La primera vez tarda unos minutos, las siguientes unos segundos.",
     "find": "Comparar el texto de mis libros",
     "again": "Volver a comparar",
     "reading": "Leyendo los libros… {{done}} de {{total}}",
@@ -823,8 +823,8 @@
     "open": "Ver su ficha",
     "dismiss": "No volver a mostrar estos dos libros juntos",
     "note": "Aquí no se elimina nada: lea, compare y decida por su cuenta si un libro está de más.",
-    "skipped_one": "{{n}} libro no se pudo comparar (formato distinto de EPUB o archivo ilegible).",
-    "skipped_many": "{{n}} libros no se pudieron comparar (formato distinto de EPUB o archivos ilegibles).",
-    "skipped_other": "{{n}} libros no se pudieron comparar (formato distinto de EPUB o archivos ilegibles)."
+    "skipped_one": "{{n}} libro no se pudo comparar (PDF, cómic, libro protegido contra copia o archivo ilegible).",
+    "skipped_many": "{{n}} libros no se pudieron comparar (PDF, cómics, libros protegidos contra copia o archivos ilegibles).",
+    "skipped_other": "{{n}} libros no se pudieron comparar (PDF, cómics, libros protegidos contra copia o archivos ilegibles)."
   }
 }

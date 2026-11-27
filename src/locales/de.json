@@ -753,7 +753,7 @@
   },
   "overlap": {
     "title": "Bücher, die in anderen enthalten sind",
-    "intro": "Ein Erzählband kann Geschichten enthalten, die Sie auch in anderen Büchern haben; ein Sammelband die Bände, die Sie einzeln besitzen; dasselbe Buch kann unter zwei Titeln vorhanden sein. Weder der Titel noch die ISBN verrät das: Librarian vergleicht den Text Ihrer Bücher. Dazu werden EPUB-Dateien gelesen; beim ersten Mal dauert das einige Minuten, danach nur noch wenige Sekunden.",
+    "intro": "Ein Erzählband kann Geschichten enthalten, die Sie auch in anderen Büchern haben; ein Sammelband die Bände, die Sie einzeln besitzen; dasselbe Buch kann unter zwei Titeln vorhanden sein. Weder der Titel noch die ISBN verrät das: Librarian vergleicht den Text Ihrer Bücher. Dazu werden Dateien in den Formaten EPUB, Kindle (MOBI, AZW3), FB2, Word, OpenDocument und RTF sowie reine Textdateien gelesen, nicht aber PDF-Dateien und Comics. Beim ersten Mal dauert das einige Minuten, danach nur noch wenige Sekunden.",
     "find": "Den Text meiner Bücher vergleichen",
     "again": "Erneut vergleichen",
     "reading": "Bücher werden gelesen… {{done}} von {{total}}",
@@ -767,7 +767,7 @@
     "open": "Seite des Buches öffnen",
     "dismiss": "Diese beiden nicht mehr zusammen anzeigen",
     "note": "Von hier aus wird nichts entfernt: Lesen Sie, vergleichen Sie und entscheiden Sie selbst, ob ein Buch überflüssig ist.",
-    "skipped_one": "{{n}} Buch konnte nicht verglichen werden (anderes Format als EPUB oder Datei nicht lesbar).",
-    "skipped_other": "{{n}} Bücher konnten nicht verglichen werden (anderes Format als EPUB oder Dateien nicht lesbar)."
+    "skipped_one": "{{n}} Buch konnte nicht verglichen werden (PDF-Datei, Comic, kopiergeschütztes Buch oder nicht lesbare Datei).",
+    "skipped_other": "{{n}} Bücher konnten nicht verglichen werden (PDF-Dateien, Comics, kopiergeschützte Bücher oder nicht lesbare Dateien)."
   }
 }

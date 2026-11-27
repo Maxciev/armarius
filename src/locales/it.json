@@ -808,7 +808,7 @@
   },
   "overlap": {
     "title": "Libri contenuti in altri",
-    "intro": "Una raccolta può contenere racconti che hai anche in altri libri; un’edizione integrale, i volumi che hai uno per uno; lo stesso libro può esserci sotto due titoli. Né il titolo né l’ISBN lo dicono: Librarian confronta il testo dei tuoi libri. Legge i file EPUB; la prima volta richiede qualche minuto, le successive pochi secondi.",
+    "intro": "Una raccolta può contenere racconti che hai anche in altri libri; un’edizione integrale, i volumi che hai uno per uno; lo stesso libro può esserci sotto due titoli. Né il titolo né l’ISBN lo dicono: Librarian confronta il testo dei tuoi libri. Legge i file EPUB, Kindle (MOBI, AZW3), FB2, Word, OpenDocument, RTF e di testo semplice, ma non i PDF né i fumetti. La prima volta richiede qualche minuto, le successive pochi secondi.",
     "find": "Confronta il testo dei miei libri",
     "again": "Confronta di nuovo",
     "reading": "Lettura dei libri… {{done}} di {{total}}",
@@ -823,8 +823,8 @@
     "open": "Apri la sua scheda",
     "dismiss": "Non mostrare più questi due libri insieme",
     "note": "Da qui non viene tolto nulla: leggi, confronta e decidi tu se un libro è di troppo.",
-    "skipped_one": "Non è stato possibile confrontare {{n}} libro (formato diverso da EPUB o file illeggibile).",
-    "skipped_many": "Non è stato possibile confrontare {{n}} libri (formato diverso da EPUB o file illeggibili).",
-    "skipped_other": "Non è stato possibile confrontare {{n}} libri (formato diverso da EPUB o file illeggibili)."
+    "skipped_one": "Non è stato possibile confrontare {{n}} libro (PDF, fumetto, libro protetto contro la copia o file illeggibile).",
+    "skipped_many": "Non è stato possibile confrontare {{n}} libri (PDF, fumetti, libri protetti contro la copia o file illeggibili).",
+    "skipped_other": "Non è stato possibile confrontare {{n}} libri (PDF, fumetti, libri protetti contro la copia o file illeggibili)."
   }
 }

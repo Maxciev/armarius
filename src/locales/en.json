@@ -753,7 +753,7 @@
   },
   "overlap": {
     "title": "Books found in others",
-    "intro": "A collection may hold stories you also have in other books; an omnibus, the volumes you have one by one; the same book may be there under two titles. Neither the title nor the ISBN says so: Librarian compares the text of your books. It reads EPUB files; the first time takes a few minutes, later times a few seconds.",
+    "intro": "A collection may hold stories you also have in other books; an omnibus, the volumes you have one by one; the same book may be there under two titles. Neither the title nor the ISBN says so: Librarian compares the text of your books. It reads EPUB, Kindle (MOBI, AZW3), FB2, Word, OpenDocument, RTF and plain text files, not PDF files nor comics. The first time takes a few minutes, later times a few seconds.",
     "find": "Compare the text of my books",
     "again": "Compare again",
     "reading": "Reading the books… {{done}} of {{total}}",
@@ -767,7 +767,7 @@
     "open": "Open its page",
     "dismiss": "Do not show these two together",
     "note": "Nothing is removed from here: read, compare, and decide for yourself whether a book is one too many.",
-    "skipped_one": "{{n}} book could not be compared (another format than EPUB, or a file that cannot be read).",
-    "skipped_other": "{{n}} books could not be compared (another format than EPUB, or files that cannot be read)."
+    "skipped_one": "{{n}} book could not be compared (a PDF file, a comic, a book protected against copying, or a file that cannot be read).",
+    "skipped_other": "{{n}} books could not be compared (PDF files, comics, books protected against copying, or files that cannot be read)."
   }
 }

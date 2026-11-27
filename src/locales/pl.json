@@ -863,7 +863,7 @@
   },
   "overlap": {
     "title": "Książki zawarte w innych",
-    "intro": "Zbiór opowiadań może zawierać teksty, które masz też w innych książkach; wydanie zbiorcze — tomy, które masz osobno; ta sama książka może tu być pod dwoma tytułami. Nie widać tego ani po tytule, ani po numerze ISBN: Librarian porównuje tekst Twoich książek. Czyta pliki EPUB; za pierwszym razem trwa to kilka minut, później kilka sekund.",
+    "intro": "Zbiór opowiadań może zawierać teksty, które masz też w innych książkach; wydanie zbiorcze — tomy, które masz osobno; ta sama książka może tu być pod dwoma tytułami. Nie widać tego ani po tytule, ani po numerze ISBN: Librarian porównuje tekst Twoich książek. Czyta pliki EPUB, Kindle (MOBI, AZW3), FB2, Word, OpenDocument, RTF i zwykłe pliki tekstowe, ale nie pliki PDF ani komiksy. Za pierwszym razem trwa to kilka minut, później kilka sekund.",
     "find": "Porównaj tekst moich książek",
     "again": "Porównaj ponownie",
     "reading": "Czytanie książek… {{done}} z {{total}}",
@@ -879,9 +879,9 @@
     "open": "Otwórz jej stronę",
     "dismiss": "Nie pokazuj więcej tych dwóch książek razem",
     "note": "Stąd nic nie jest usuwane: czytaj, porównuj i samodzielnie zdecyduj, czy któraś książka jest zbędna.",
-    "skipped_one": "Nie udało się porównać {{n}} książki (format inny niż EPUB albo plik, którego nie da się odczytać).",
-    "skipped_few": "Nie udało się porównać {{n}} książek (format inny niż EPUB albo pliki, których nie da się odczytać).",
-    "skipped_many": "Nie udało się porównać {{n}} książek (format inny niż EPUB albo pliki, których nie da się odczytać).",
-    "skipped_other": "Nie udało się porównać {{n}} książki (format inny niż EPUB albo pliki, których nie da się odczytać)."
+    "skipped_one": "Nie udało się porównać {{n}} książki (plik PDF, komiks, książka zabezpieczona przed kopiowaniem albo plik, którego nie da się odczytać).",
+    "skipped_few": "Nie udało się porównać {{n}} książek (pliki PDF, komiksy, książki zabezpieczone przed kopiowaniem albo pliki, których nie da się odczytać).",
+    "skipped_many": "Nie udało się porównać {{n}} książek (pliki PDF, komiksy, książki zabezpieczone przed kopiowaniem albo pliki, których nie da się odczytać).",
+    "skipped_other": "Nie udało się porównać {{n}} książki (pliki PDF, komiksy, książki zabezpieczone przed kopiowaniem albo pliki, których nie da się odczytać)."
   }
 }

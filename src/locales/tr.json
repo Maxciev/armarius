@@ -753,7 +753,7 @@
   },
   "overlap": {
     "title": "Başka kitapların içinde bulunan kitaplar",
-    "intro": "Bir öykü derlemesinde, başka kitaplarınızda da bulunan öyküler olabilir; birkaç cildi bir araya getiren toplu bir baskıda, ayrı ayrı sahip olduğunuz ciltler olabilir; aynı kitap iki farklı başlıkla da bulunabilir. Bunu ne başlık ne de ISBN gösterir: Librarian kitaplarınızın metnini karşılaştırır. EPUB dosyalarını okur; ilk seferde birkaç dakika, sonraki seferlerde birkaç saniye sürer.",
+    "intro": "Bir öykü derlemesinde, başka kitaplarınızda da bulunan öyküler olabilir; birkaç cildi bir araya getiren toplu bir baskıda, ayrı ayrı sahip olduğunuz ciltler olabilir; aynı kitap iki farklı başlıkla da bulunabilir. Bunu ne başlık ne de ISBN gösterir: Librarian kitaplarınızın metnini karşılaştırır. EPUB, Kindle (MOBI, AZW3), FB2, Word, OpenDocument, RTF ve düz metin dosyalarını okur; PDF dosyalarını ve çizgi romanları okumaz. İlk seferde birkaç dakika, sonraki seferlerde birkaç saniye sürer.",
     "find": "Kitaplarımın metnini karşılaştır",
     "again": "Yeniden karşılaştır",
     "reading": "Kitaplar okunuyor… {{done}} / {{total}}",
@@ -767,7 +767,7 @@
     "open": "Sayfasını aç",
     "dismiss": "Bu iki kitabı artık birlikte gösterme",
     "note": "Buradan hiçbir şey kaldırılmaz: okuyun, karşılaştırın ve bir kitabın fazla olup olmadığına kendiniz karar verin.",
-    "skipped_one": "{{n}} kitap karşılaştırılamadı (EPUB dışında bir biçim veya okunamayan bir dosya).",
-    "skipped_other": "{{n}} kitap karşılaştırılamadı (EPUB dışında bir biçim veya okunamayan dosyalar)."
+    "skipped_one": "{{n}} kitap karşılaştırılamadı (bir PDF dosyası, bir çizgi roman, kopyalamaya karşı korumalı bir kitap veya okunamayan bir dosya).",
+    "skipped_other": "{{n}} kitap karşılaştırılamadı (PDF dosyaları, çizgi romanlar, kopyalamaya karşı korumalı kitaplar veya okunamayan dosyalar)."
   }
 }

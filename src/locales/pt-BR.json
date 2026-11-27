@@ -808,7 +808,7 @@
   },
   "overlap": {
     "title": "Livros contidos em outros",
-    "intro": "Uma coletânea pode conter contos que você também tem em outros livros; uma edição integral, os volumes que você tem separados; o mesmo livro pode estar lá com dois títulos. Nem o título nem o ISBN dizem isso: o Librarian compara o texto dos seus livros. Ele lê os arquivos EPUB; a primeira vez leva alguns minutos, as seguintes, alguns segundos.",
+    "intro": "Uma coletânea pode conter contos que você também tem em outros livros; uma edição integral, os volumes que você tem separados; o mesmo livro pode estar lá com dois títulos. Nem o título nem o ISBN dizem isso: o Librarian compara o texto dos seus livros. Ele lê os arquivos EPUB, Kindle (MOBI, AZW3), FB2, Word, OpenDocument, RTF e de texto simples, mas não os arquivos PDF nem as histórias em quadrinhos. A primeira vez leva alguns minutos, as seguintes, alguns segundos.",
     "find": "Comparar o texto dos meus livros",
     "again": "Comparar de novo",
     "reading": "Lendo os livros… {{done}} de {{total}}",
@@ -823,8 +823,8 @@
     "open": "Abrir a página do livro",
     "dismiss": "Não mostrar mais estes dois livros juntos",
     "note": "Nada é removido daqui: leia, compare e decida por conta própria se um livro está sobrando.",
-    "skipped_one": "Não foi possível comparar {{n}} livro (formato diferente de EPUB ou arquivo ilegível).",
-    "skipped_many": "Não foi possível comparar {{n}} livros (formato diferente de EPUB ou arquivos ilegíveis).",
-    "skipped_other": "Não foi possível comparar {{n}} livros (formato diferente de EPUB ou arquivos ilegíveis)."
+    "skipped_one": "Não foi possível comparar {{n}} livro (arquivo PDF, história em quadrinhos, livro protegido contra cópia ou arquivo ilegível).",
+    "skipped_many": "Não foi possível comparar {{n}} livros (arquivos PDF, histórias em quadrinhos, livros protegidos contra cópia ou arquivos ilegíveis).",
+    "skipped_other": "Não foi possível comparar {{n}} livros (arquivos PDF, histórias em quadrinhos, livros protegidos contra cópia ou arquivos ilegíveis)."
   }
 }

@@ -753,7 +753,7 @@
   },
   "overlap": {
     "title": "Boeken die in andere boeken zitten",
-    "intro": "Een verhalenbundel kan verhalen bevatten die je ook in andere boeken hebt; een omnibus de delen die je los hebt; hetzelfde boek kan er onder twee titels staan. De titel en het ISBN verraden dat niet: Librarian vergelijkt de tekst van je boeken. Daarvoor worden EPUB-bestanden gelezen; de eerste keer duurt dat een paar minuten, daarna een paar seconden.",
+    "intro": "Een verhalenbundel kan verhalen bevatten die je ook in andere boeken hebt; een omnibus de delen die je los hebt; hetzelfde boek kan er onder twee titels staan. De titel en het ISBN verraden dat niet: Librarian vergelijkt de tekst van je boeken. Daarvoor worden bestanden in de formaten EPUB, Kindle (MOBI, AZW3), FB2, Word, OpenDocument en RTF en ook gewone tekstbestanden gelezen, maar geen PDF-bestanden en geen strips. De eerste keer duurt dat een paar minuten, daarna een paar seconden.",
     "find": "De tekst van mijn boeken vergelijken",
     "again": "Opnieuw vergelijken",
     "reading": "Boeken worden gelezen… {{done}} van {{total}}",
@@ -767,7 +767,7 @@
     "open": "Pagina van het boek openen",
     "dismiss": "Deze twee niet meer samen tonen",
     "note": "Hier wordt niets verwijderd: lees, vergelijk en beslis zelf of een boek overbodig is.",
-    "skipped_one": "{{n}} boek kon niet worden vergeleken (een ander formaat dan EPUB, of een bestand dat niet kan worden gelezen).",
-    "skipped_other": "{{n}} boeken konden niet worden vergeleken (een ander formaat dan EPUB, of bestanden die niet kunnen worden gelezen)."
+    "skipped_one": "{{n}} boek kon niet worden vergeleken (een PDF-bestand, een strip, een boek met kopieerbeveiliging, of een bestand dat niet kan worden gelezen).",
+    "skipped_other": "{{n}} boeken konden niet worden vergeleken (PDF-bestanden, strips, boeken met kopieerbeveiliging, of bestanden die niet kunnen worden gelezen)."
   }
 }
