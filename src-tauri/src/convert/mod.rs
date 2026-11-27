@@ -15,6 +15,7 @@ pub mod kepub;
 pub mod kf8;
 pub mod mobi;
 pub mod palm;
+pub mod pdf;
 pub mod plan;
 pub mod xhtml;
 

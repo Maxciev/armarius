@@ -47,6 +47,9 @@ encoding_rs = "0.8.44"
 # already built for Tauri: html5ever, as a browser reads HTML
 dom_query = "0.29"
 flate2 = "1"
+# reading PDFs: fonts, encodings and the place of each run of text, in pure Rust
+pdfboss-core = "2.16"
+pdfboss-text = "2.16"
 
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration
