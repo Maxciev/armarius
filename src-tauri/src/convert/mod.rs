@@ -1,13 +1,17 @@
 //! Converting a book into another format, kept in the book's folder next to the file it was made
 //! from. See `docs/CONVERSION.md`.
 //!
-//! The work is done by calibre's converter when the user has it (`calibre.rs`); which format a
-//! reader needs, and from which file, is decided in `plan.rs`. The new file is made in Librarian's
+//! EPUB and KEPUB are made from each other by Librarian itself (`kepub.rs`); every other
+//! conversion is done by calibre's converter, the user's or the one Librarian downloads for them
+//! (`calibre.rs`, `download.rs`). Which format a reader needs, and from which file, is decided in
+//! `plan.rs`. The new file is made in Librarian's
 //! data folder, checked, then copied into the library and read back, so that a synchronised
 //! library never sees half a file. Nothing in the book's folder is replaced: a format the book
 //! already has is not made again.
 
 pub mod calibre;
+pub mod download;
+pub mod kepub;
 pub mod plan;
 
 use crate::bookfile;
@@ -156,6 +160,11 @@ fn details(card: &Card, dir: &Path) -> calibre::Details {
     }
 }
 
+/// Whether Librarian makes `to` from `from` by itself, without calibre.
+pub fn native(from: &str, to: &str) -> bool {
+    matches!((from.to_uppercase().as_str(), to.to_uppercase().as_str()), ("EPUB", "KEPUB") | ("KEPUB", "EPUB"))
+}
+
 /// What converting did.
 #[derive(serde::Serialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
@@ -165,9 +174,10 @@ pub struct Done {
 }
 
 /// Makes a file of `to` for book `id` from its `from` file (its best one when `from` is None),
-/// adds it to the book's folder and card, and returns it. `progress` goes from 0 to 100.
+/// adds it to the book's folder and card, and returns it. `progress` goes from 0 to 100. Without
+/// `engine`, only what Librarian makes by itself can be made.
 #[allow(clippy::too_many_arguments)]
-pub fn convert(library: &Path, data: &Path, engine: &Engine, id: i64, from: Option<&str>, to: &str, now: i64, cancel: &AtomicBool, progress: &dyn Fn(f32)) -> AppResult<Done> {
+pub fn convert(library: &Path, data: &Path, engine: Option<&Engine>, id: i64, from: Option<&str>, to: &str, now: i64, cancel: &AtomicBool, progress: &dyn Fn(f32)) -> AppResult<Done> {
     let to = to.to_uppercase();
     if !plan::WRITABLE.contains(&to.as_str()) {
         return Err(AppError::new("convertUnknownFormat", &to));
@@ -181,7 +191,11 @@ pub fn convert(library: &Path, data: &Path, engine: &Engine, id: i64, from: Opti
     let present: Vec<&BookFile> = card.files.iter().filter(|f| dir.join(&f.name).is_file()).collect();
     let source = match from {
         Some(from) => present.iter().find(|f| f.format.eq_ignore_ascii_case(from)),
-        None => plan::SOURCES.iter().find_map(|format| present.iter().find(|f| f.format.eq_ignore_ascii_case(format))),
+        // what Librarian makes by itself first, then the best file to convert from
+        None => present
+            .iter()
+            .find(|f| native(&f.format, &to))
+            .or_else(|| plan::SOURCES.iter().find_map(|format| present.iter().find(|f| f.format.eq_ignore_ascii_case(format)))),
     }
     .copied()
     .cloned()
@@ -193,10 +207,19 @@ pub fn convert(library: &Path, data: &Path, engine: &Engine, id: i64, from: Opti
     let outcome = (|| -> AppResult<Done> {
         let (extension, asked) = extensions(&to);
         let made = work.join(format!("book.{asked}"));
-        calibre::run(engine, &dir.join(&source.name), &made, &details(&card, &dir), cancel, progress)?;
-        if matches!(to.as_str(), "EPUB" | "KEPUB") {
-            scrub(&made, &local_paths(&work), &card.title)?;
-        }
+        let by = if native(&source.format, &to) {
+            progress(0.0);
+            kepub::convert(&dir.join(&source.name), &made, if to == "KEPUB" { kepub::Way::ToKepub } else { kepub::Way::ToEpub })?;
+            progress(100.0);
+            format!("Librarian {}", env!("CARGO_PKG_VERSION"))
+        } else {
+            let engine = engine.ok_or_else(|| AppError::new("convertNoEngine", &to))?;
+            calibre::run(engine, &dir.join(&source.name), &made, &details(&card, &dir), cancel, progress)?;
+            if matches!(to.as_str(), "EPUB" | "KEPUB") {
+                scrub(&made, &local_paths(&work), &card.title)?;
+            }
+            engine.version.clone()
+        };
         if !looks_like(&to, &made) {
             return Err(AppError::new("convertFailed", format!("the converter's {to} file cannot be read")));
         }
@@ -209,7 +232,7 @@ pub fn convert(library: &Path, data: &Path, engine: &Engine, id: i64, from: Opti
             format: to.clone(),
             size,
             sha256: Some(sha256),
-            converted: Some(Converted { from: source.format.to_uppercase(), from_sha256: source.sha256.clone(), engine: engine.version.clone(), date: card::iso(now) }),
+            converted: Some(Converted { from: source.format.to_uppercase(), from_sha256: source.sha256.clone(), engine: by, date: card::iso(now) }),
         };
         card.files.push(file.clone());
         if let Err(e) = card.write(&dir) {
@@ -223,9 +246,10 @@ pub fn convert(library: &Path, data: &Path, engine: &Engine, id: i64, from: Opti
     outcome
 }
 
-/// The converter, with the path the user chose in the settings first.
-pub fn engine(chosen: Option<PathBuf>) -> Option<Engine> {
-    calibre::find(chosen.as_deref())
+/// calibre's converter: the path the user chose in the settings first, then calibre installed,
+/// then the one Librarian downloaded into its data folder.
+pub fn engine(chosen: Option<PathBuf>, data: &Path) -> Option<Engine> {
+    calibre::find(chosen.as_deref(), download::own(data))
 }
 
 #[cfg(test)]
@@ -299,6 +323,32 @@ pub(crate) mod tests {
         fs::remove_dir_all(&dir).unwrap();
     }
 
+    /// Without calibre: a KEPUB is made all the same, and anything else says calibre is needed.
+    #[test]
+    fn makes_a_kepub_without_calibre() {
+        let base = std::env::temp_dir().join(format!("librarian-convert-native-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        let (library, data, inbox) = (base.join("library"), base.join("data"), base.join("inbox"));
+        fs::create_dir_all(&inbox).unwrap();
+        folder::open(&data, &library, 0).unwrap();
+        let epub = inbox.join("Mort.epub");
+        readable_epub(&epub);
+        let added = add::add(&library, &data, std::slice::from_ref(&epub), 1_700_000_000, |_, _| {}).unwrap();
+        let id = added.view.unwrap().books[0].id;
+        let none = convert(&library, &data, None, id, None, "AZW3", 1_700_000_100, &AtomicBool::new(false), &|_| {});
+        assert_eq!(none.unwrap_err().code, "convertNoEngine");
+        let told = std::cell::RefCell::new(Vec::new());
+        let done = convert(&library, &data, None, id, None, "KEPUB", 1_700_000_200, &AtomicBool::new(false), &|p| told.borrow_mut().push(p)).unwrap();
+        assert_eq!(done.file.format, "KEPUB");
+        assert_eq!(told.borrow().last(), Some(&100.0));
+        let dir = library.join(index::by_id(&data, id).unwrap().unwrap().folder);
+        assert!(looks_like("KEPUB", &dir.join(&done.file.name)));
+        assert_eq!(bookfile::format_of(&dir.join(&done.file.name)).unwrap().0, "KEPUB");
+        let converted = done.file.converted.unwrap();
+        assert_eq!((converted.from.as_str(), converted.engine.starts_with("Librarian ")), ("EPUB", true));
+        fs::remove_dir_all(&base).unwrap();
+    }
+
     #[test]
     fn names_never_take_an_existing_file() {
         let dir = std::env::temp_dir().join(format!("librarian-convert-names-{}", std::process::id()));
@@ -313,7 +363,7 @@ pub(crate) mod tests {
     /// the old one, on the card with what it was made from, and the old one is untouched.
     #[test]
     fn converts_a_book_with_calibre_when_it_is_there() {
-        let Some(engine) = engine(None) else {
+        let Some(engine) = engine(None, Path::new("no data folder")) else {
             eprintln!("calibre is not installed here: skipped");
             return;
         };
@@ -327,7 +377,7 @@ pub(crate) mod tests {
         let before = fs::read(&epub).unwrap();
         let added = add::add(&library, &data, std::slice::from_ref(&epub), 1_700_000_000, |_, _| {}).unwrap();
         let id = added.view.unwrap().books[0].id;
-        let done = convert(&library, &data, &engine, id, None, "AZW3", 1_700_000_100, &AtomicBool::new(false), &|_| {}).unwrap();
+        let done = convert(&library, &data, Some(&engine), id, None, "AZW3", 1_700_000_100, &AtomicBool::new(false), &|_| {}).unwrap();
         assert_eq!(done.file.format, "AZW3");
         assert_eq!(done.file.converted.as_ref().unwrap().from, "EPUB");
         let location = index::by_id(&data, id).unwrap().unwrap();
@@ -338,11 +388,13 @@ pub(crate) mod tests {
         let original = card.files.iter().find(|f| f.format == "EPUB").unwrap();
         assert_eq!(fs::read(dir.join(&original.name)).unwrap(), before);
         // a format the book has is not made again
-        let again = convert(&library, &data, &engine, id, None, "AZW3", 1_700_000_200, &AtomicBool::new(false), &|_| {});
+        let again = convert(&library, &data, Some(&engine), id, None, "AZW3", 1_700_000_200, &AtomicBool::new(false), &|_| {});
         assert_eq!(again.unwrap_err().code, "convertAlready");
         // KEPUB keeps its double extension
-        let kepub = convert(&library, &data, &engine, id, Some("EPUB"), "KEPUB", 1_700_000_300, &AtomicBool::new(false), &|_| {}).unwrap();
+        let kepub = convert(&library, &data, Some(&engine), id, Some("EPUB"), "KEPUB", 1_700_000_300, &AtomicBool::new(false), &|_| {}).unwrap();
         assert!(kepub.file.name.ends_with(".kepub.epub"), "{}", kepub.file.name);
+        // made by Librarian itself
+        assert!(kepub.file.converted.as_ref().unwrap().engine.starts_with("Librarian"));
         assert!(!data.join(WORK_DIR).read_dir().is_ok_and(|mut d| d.next().is_some()));
         fs::remove_dir_all(&base).unwrap();
     }

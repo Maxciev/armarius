@@ -329,6 +329,17 @@ h2 {
   cursor: pointer;
 }
 
+/* a choice that cannot be made yet (it needs something first): greyed, never a dead button */
+.chip:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* "Download the converter", with "look again" next to it */
+.converter-download .pills {
+  align-items: center;
+}
+
 .chip[aria-pressed="true"] {
   background: var(--ink);
   border-color: var(--ink);

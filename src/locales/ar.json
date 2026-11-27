@@ -142,7 +142,10 @@
     "convertAlready": "للكتاب ملف {{detail}} بالفعل.",
     "convertNoSource": "لا يمكن تحويل أي ملف من ملفات هذا الكتاب ({{detail}}).",
     "convertNoEngine": "لم يُعثر على محوّل calibre.",
-    "convertUnknownFormat": "لا يستطيع Librarian إنشاء ملفات {{detail}}."
+    "convertUnknownFormat": "لا يستطيع Librarian إنشاء ملفات {{detail}}.",
+    "convertDownloadFailed": "تعذّر تنزيل المحوّل. تحقق من اتصالك بالإنترنت ثم أعد المحاولة. ({{detail}})",
+    "convertDownloadCorrupt": "الملف المنزّل ليس المحوّل المتوقع؛ وقد حُذف. أعد المحاولة لاحقًا. ({{detail}})",
+    "convertDownloadUnsupported": "لا يستطيع Librarian بعدُ تنزيل المحوّل على هذا النظام: ثبّت calibre وسيجده Librarian."
   },
   "missing": {
     "title": "الكتب الناقصة",
@@ -668,7 +671,7 @@
     "willConvert": "يُحوَّل من {{from}} إلى {{to}} عند الإرسال",
     "needsConverter": "يجب تحويله إلى {{to}}: يتطلب calibre",
     "converting": "{{done}} من {{total}}: تحويل «{{title}}» إلى {{format}}… {{percent}}٪",
-    "converterHint": "يستطيع محوّل calibre (برنامج حر) تحويلها: ثبّت calibre وسيعثر عليه Librarian.",
+    "converterHint": "يستطيع محوّل calibre (برنامج حر) تحويلها: يمكن لـ Librarian تنزيله، أو إيجاد calibre بعد تثبيته.",
     "convertConfirm_zero": "لن يُحوَّل أي كتاب ({{n}}) إلى {{formats}} بواسطة {{engine}}. تحويل؟",
     "convertConfirm_one": "سيُحوَّل كتاب واحد ({{n}}) إلى {{formats}} بواسطة {{engine}} قبل إرساله. يبقى الملف الجديد في المكتبة بجانب الأصل. تحويل؟",
     "convertConfirm_two": "سيُحوَّل كتابان ({{n}}) إلى {{formats}} بواسطة {{engine}} قبل إرسالهما. يبقى كل ملف جديد في المكتبة بجانب الأصل. تحويل؟",
@@ -680,17 +683,32 @@
     "converted_two": "حُوِّل كتابان ({{n}}) أولًا؛ الملفات الجديدة في المكتبة.",
     "converted_few": "حُوِّلت {{n}} كتب أولًا؛ الملفات الجديدة في المكتبة.",
     "converted_many": "حُوِّل {{n}} كتابًا أولًا؛ الملفات الجديدة في المكتبة.",
-    "converted_other": "حُوِّل {{n}} كتاب أولًا؛ الملفات الجديدة في المكتبة."
+    "converted_other": "حُوِّل {{n}} كتاب أولًا؛ الملفات الجديدة في المكتبة.",
+    "asFormat": "{{who}} · يُرسل بصيغة {{format}}",
+    "needCalibre_zero": "لا يحتاج أي كتاب ({{n}}) إلى calibre ليُفتح على هذا القارئ.",
+    "needCalibre_one": "كتاب واحد ({{n}}) لا يُفتح على هذا القارئ إلا بعد أن يحوّله calibre.",
+    "needCalibre_two": "كتابان ({{n}}) لا يُفتحان على هذا القارئ إلا بعد أن يحوّلهما calibre.",
+    "needCalibre_few": "{{n}} كتب لا تُفتح على هذا القارئ إلا بعد أن يحوّلها calibre.",
+    "needCalibre_many": "{{n}} كتابًا لا تُفتح على هذا القارئ إلا بعد أن يحوّلها calibre.",
+    "needCalibre_other": "{{n}} كتاب لا تُفتح على هذا القارئ إلا بعد أن يحوّلها calibre."
   },
   "convert": {
     "title": "تحويل",
-    "hint": "يُصنع من ملف {{format}} بواسطة {{engine}} ويُحفظ في مجلد الكتاب بجانبه، دون المساس به.",
-    "noEngine": "يحتاج التحويل إلى محوّل calibre (برنامج حر). ثبّت calibre، ثم",
-    "lookAgain": "ابحث عنه مجددًا",
+    "hint": "صُنع من ملف {{format}} ووُضع في مجلد الكتاب بجانبه، ولا يُغيَّر الملف الأصلي.",
+    "noEngine": "تحتاج الصيغ الأخرى إلى محوّل calibre (برنامج حر).",
+    "lookAgain": "ابحث عن calibre مجددًا",
     "pagesWarning": "ملف {{format}} يحوي صفحات لا نصًا: راجع النتيجة قبل الاحتفاظ بها.",
     "running": "جارٍ التحويل إلى {{format}}… {{percent}}",
     "done": "أُضيف ملف {{format}} إلى الكتاب.",
-    "from": "من {{format}}"
+    "from": "من {{format}}",
+    "by": "يصنع Librarian ملفي EPUB وKEPUB، ويصنع {{engine}} الصيغ الأخرى.",
+    "needsCalibre": "يحتاج إلى محوّل calibre",
+    "downloadOffer": "يستطيع Librarian تنزيله من موقع calibre: {{size}} للتنزيل، و{{disk}} على القرص، يُحفظ مع بيانات Librarian. أو ثبّت calibre: سيجده Librarian.",
+    "installOffer": "ثبّت calibre (مجاني، من calibre-ebook.com): سيجده Librarian.",
+    "download": "نزّل المحوّل ({{size}})",
+    "downloading": "جارٍ تنزيل المحوّل… {{done}} من {{total}}",
+    "unpacking": "جارٍ تثبيت المحوّل…",
+    "alreadyInstalled": "calibre مثبّت بالفعل"
   },
   "book": {
     "back": "رجوع",

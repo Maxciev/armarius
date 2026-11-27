@@ -118,7 +118,10 @@
     "convertAlready": "The book already has a {{detail}} file.",
     "convertNoSource": "None of this book's files can be converted ({{detail}}).",
     "convertNoEngine": "calibre's converter was not found.",
-    "convertUnknownFormat": "Librarian cannot make {{detail}} files."
+    "convertUnknownFormat": "Librarian cannot make {{detail}} files.",
+    "convertDownloadFailed": "The converter could not be downloaded. Check your Internet connection, then try again. ({{detail}})",
+    "convertDownloadCorrupt": "The file downloaded is not the converter expected; it was deleted. Try again later. ({{detail}})",
+    "convertDownloadUnsupported": "Librarian cannot download the converter on this system yet: install calibre, and Librarian will find it."
   },
   "missing": {
     "title": "Missing books",
@@ -516,21 +519,32 @@
     "willConvert": "Converted from {{from}} into {{to}} when sent",
     "needsConverter": "To be converted into {{to}}: needs calibre",
     "converting": "{{done}} of {{total}}: converting “{{title}}” into {{format}}… {{percent}}%",
-    "converterHint": "calibre's converter (free software) can convert them: install calibre and Librarian will find it.",
+    "converterHint": "calibre's converter (free software) can convert them: Librarian can download it, or find calibre once installed.",
     "convertConfirm_one": "{{n}} book will be converted into {{formats}} by {{engine}} before it is sent. The new file is kept in the library, next to the one it is made from. Convert it?",
     "convertConfirm_other": "{{n}} books will be converted into {{formats}} by {{engine}} before they are sent. Each new file is kept in the library, next to the one it is made from. Convert them?",
     "converted_one": "{{n}} book was converted first; the new file is in the library.",
-    "converted_other": "{{n}} books were converted first; the new files are in the library."
+    "converted_other": "{{n}} books were converted first; the new files are in the library.",
+    "asFormat": "{{who}} · sent as {{format}}",
+    "needCalibre_one": "{{n}} book opens on this reader only once calibre has converted it.",
+    "needCalibre_other": "{{n}} books open on this reader only once calibre has converted them."
   },
   "convert": {
     "title": "Convert",
-    "hint": "Made from the {{format}} file by {{engine}}, and kept in the book's folder next to it, which is not touched.",
-    "noEngine": "Converting needs calibre's converter (free software). Install calibre, then",
-    "lookAgain": "look for it again",
+    "hint": "Made from the {{format}} file and kept in the book's folder next to it, which is not touched.",
+    "noEngine": "The other formats need calibre's converter (free software).",
+    "lookAgain": "Look for calibre again",
     "pagesWarning": "A {{format}} file holds pages rather than text: check the result before keeping it.",
     "running": "Converting into {{format}}… {{percent}}",
     "done": "The {{format}} file was added to the book.",
-    "from": "from {{format}}"
+    "from": "from {{format}}",
+    "by": "EPUB and KEPUB are made by Librarian, the other formats by {{engine}}.",
+    "needsCalibre": "Needs calibre's converter",
+    "downloadOffer": "Librarian can download it from calibre's site: {{size}} to download, {{disk}} on the disk, kept with Librarian's own data. Or install calibre: Librarian will find it.",
+    "installOffer": "Install calibre (free, from calibre-ebook.com): Librarian will find it.",
+    "download": "Download the converter ({{size}})",
+    "downloading": "Downloading the converter… {{done}} of {{total}}",
+    "unpacking": "Installing the converter…",
+    "alreadyInstalled": "calibre is installed already"
   },
   "book": {
     "back": "Back",

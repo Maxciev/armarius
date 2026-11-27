@@ -112,7 +112,10 @@
     "convertAlready": "この本にはすでに {{detail}} ファイルがあります。",
     "convertNoSource": "この本のファイルはどれも変換できません（{{detail}}）。",
     "convertNoEngine": "calibre の変換ツールが見つかりません。",
-    "convertUnknownFormat": "Librarian は {{detail}} ファイルを作成できません。"
+    "convertUnknownFormat": "Librarian は {{detail}} ファイルを作成できません。",
+    "convertDownloadFailed": "変換ツールをダウンロードできませんでした。インターネット接続を確認して、もう一度お試しください。（{{detail}}）",
+    "convertDownloadCorrupt": "ダウンロードしたファイルは想定した変換ツールではないため、削除しました。後でもう一度お試しください。（{{detail}}）",
+    "convertDownloadUnsupported": "このシステムでは Librarian はまだ変換ツールをダウンロードできません。calibre をインストールすると Librarian が見つけます。"
   },
   "missing": {
     "title": "未所持の本",
@@ -478,19 +481,29 @@
     "willConvert": "送信時に {{from}} から {{to}} に変換",
     "needsConverter": "{{to}} への変換が必要：calibre が必要です",
     "converting": "{{done}} / {{total}}：「{{title}}」を {{format}} に変換中… {{percent}}%",
-    "converterHint": "calibre の変換ツール（フリーソフトウェア）で変換できます。calibre をインストールすると Librarian が見つけます。",
+    "converterHint": "calibre の変換ツール（フリーソフトウェア）で変換できます。Librarian がダウンロードするか、インストール後の calibre を見つけます。",
     "convertConfirm_other": "{{n}} 冊の本を送信前に {{engine}} で {{formats}} に変換します。新しいファイルは元のファイルの隣にライブラリーに残ります。変換しますか？",
-    "converted_other": "{{n}} 冊を先に変換しました。新しいファイルはライブラリーにあります。"
+    "converted_other": "{{n}} 冊を先に変換しました。新しいファイルはライブラリーにあります。",
+    "asFormat": "{{who}} · {{format}} で送信",
+    "needCalibre_other": "{{n}} 冊の本は calibre で変換しないとこのリーダーで開けません。"
   },
   "convert": {
     "title": "変換",
-    "hint": "{{format}} ファイルから {{engine}} で作成し、本のフォルダーのその隣に保存します。元のファイルは変更されません。",
-    "noEngine": "変換には calibre の変換ツール（フリーソフトウェア）が必要です。calibre をインストールしてから",
-    "lookAgain": "もう一度探す",
+    "hint": "{{format}} ファイルから作成し、本のフォルダーの元ファイルの隣に保存します。元ファイルは変更されません。",
+    "noEngine": "その他の形式には calibre の変換ツール（フリーソフトウェア）が必要です。",
+    "lookAgain": "calibre をもう一度探す",
     "pagesWarning": "{{format}} ファイルはテキストではなくページを含みます。残す前に結果を確認してください。",
     "running": "{{format}} に変換中… {{percent}}",
     "done": "{{format}} ファイルを本に追加しました。",
-    "from": "{{format}} から"
+    "from": "{{format}} から",
+    "by": "EPUB と KEPUB は Librarian が、その他の形式は {{engine}} が作成します。",
+    "needsCalibre": "calibre の変換ツールが必要",
+    "downloadOffer": "Librarian が calibre のサイトからダウンロードできます：ダウンロード {{size}}、ディスク上 {{disk}}、Librarian のデータと一緒に保存します。または calibre をインストールしてください。Librarian が見つけます。",
+    "installOffer": "calibre（無料、calibre-ebook.com）をインストールしてください。Librarian が見つけます。",
+    "download": "変換ツールをダウンロード（{{size}}）",
+    "downloading": "変換ツールをダウンロード中… {{done}} / {{total}}",
+    "unpacking": "変換ツールをインストール中…",
+    "alreadyInstalled": "calibre はインストール済み"
   },
   "book": {
     "back": "戻る",

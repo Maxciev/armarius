@@ -7,6 +7,7 @@ import type { Book, ConvertEngine, ConvertPlan, LibraryView, ReaderDevice, Reade
 import { bookMatches, cycleOf, errorMessage, fmtBytes, fmtDuration, normalize, shelfBooks, sortBooks, thumbUrl } from "../library";
 import { readerColor, type KnownReader, type ReaderBook } from "../readers";
 import { seriesText } from "../sorting";
+import { ConverterDownload } from "./ConverterDownload";
 
 /** The orders the books to send can be listed in. */
 type ListOrder = "added" | "title" | "author" | "series" | "cycle";
@@ -173,15 +174,22 @@ export function ReaderPage({ lib, readers, onOpenSettings, onLibraryChanged, onR
     const plan = plans.get(book.id);
     return plan?.kind === "convert" ? plan : null;
   };
+  /** Whether the book's conversion can be done here: by Librarian itself, or by calibre. */
+  const canConvert = (plan: ConvertPlan | null) => !!plan && (plan.native || !!engine);
   /** Whether this reader opens one of the book's formats, or will once the book is converted. */
-  const readable = (book: Book) => !!device && (book.formats.some((f) => device.formats.includes(f)) || (!!engine && !!conversion(book)));
-  /** What is said under a book that the reader cannot open as it is. */
+  const readable = (book: Book) => !!device && (book.formats.some((f) => device.formats.includes(f)) || canConvert(conversion(book)));
+  /** What is said under a book: who wrote it, or what sending it takes. */
   const formatNote = (book: Book) => {
     const plan = conversion(book);
-    if (plan && engine) return t("reader.willConvert", { from: plan.from, to: plan.to });
+    // a KEPUB for a Kobo: said in passing, the book is sent all the same
+    if (plan?.kind === "convert" && plan.why === "better") return t("reader.asFormat", { who: titleOf(book), format: plan.to });
+    if (plan && canConvert(plan)) return t("reader.willConvert", { from: plan.from, to: plan.to });
     if (plan) return t("reader.needsConverter", { to: plan.to });
+    if (readable(book)) return titleOf(book);
     return t("reader.noFormat", { formats: book.formats.join(", ") });
   };
+  /** Books of this reader only calibre can convert, while calibre is not here. */
+  const waitingForCalibre = engine ? 0 : [...plans.values()].filter((p) => p.kind === "convert" && !p.native).length;
   /** Says which brand a disk is; Librarian remembers it for that disk. */
   const setFamily = async (family: string) => {
     if (!device) return;
@@ -267,8 +275,9 @@ export function ReaderPage({ lib, readers, onOpenSettings, onLibraryChanged, onR
   /** Sends books to the reader: new ones, or ("refresh") the up-to-date copy of books already there. */
   const transfer = async (ids: number[], refreshCopies: boolean) => {
     if (!device || ids.length === 0) return;
-    // books to convert first: nothing is converted before the user said so
-    const toConvert = refreshCopies ? [] : ids.map((id) => plans.get(id)).filter((p): p is ConvertPlan & { kind: "convert" } => p?.kind === "convert");
+    // books calibre converts first: nothing is converted before the user said so (a KEPUB for a
+    // Kobo, made by Librarian itself in a moment, is not asked about)
+    const toConvert = refreshCopies ? [] : ids.map((id) => plans.get(id)).filter((p): p is ConvertPlan & { kind: "convert" } => p?.kind === "convert" && !p.native);
     let convert = false;
     if (toConvert.length && engine) {
       const formats = [...new Set(toConvert.map((p) => p.to))].join(", ");
@@ -701,6 +710,12 @@ export function ReaderPage({ lib, readers, onOpenSettings, onLibraryChanged, onR
                   </button>
                 ))}
               </div>
+              {waitingForCalibre ? (
+                <div className="reader-calibre">
+                  <p className="small">{count("reader.needCalibre", waitingForCalibre)}</p>
+                  <ConverterDownload disabled={busy} onEngine={setEngine} />
+                </div>
+              ) : null}
               {shown.length === 0 ? <p className="muted">{t("reader.nothing")}</p> : null}
               <ul className="reader-list">
                 {shown.map((book) => {
@@ -716,7 +731,7 @@ export function ReaderPage({ lib, readers, onOpenSettings, onLibraryChanged, onR
                             <bdi>{book.title}</bdi>
                           </span>
                           <span className="ellipsis muted small">
-                            <bdi>{ok && !(conversion(book) && engine) ? titleOf(book) : formatNote(book)}</bdi>
+                            <bdi>{formatNote(book)}</bdi>
                           </span>
                         </span>
                         {onReader.has(book.id) ? <span className="pill pill-ok">{t("reader.onReader")}</span> : null}

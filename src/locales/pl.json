@@ -130,7 +130,10 @@
     "convertAlready": "Książka ma już plik {{detail}}.",
     "convertNoSource": "Żadnego pliku tej książki nie można przekonwertować ({{detail}}).",
     "convertNoEngine": "Nie znaleziono konwertera calibre.",
-    "convertUnknownFormat": "Librarian nie potrafi tworzyć plików {{detail}}."
+    "convertUnknownFormat": "Librarian nie potrafi tworzyć plików {{detail}}.",
+    "convertDownloadFailed": "Nie udało się pobrać konwertera. Sprawdź połączenie z internetem i spróbuj ponownie. ({{detail}})",
+    "convertDownloadCorrupt": "Pobrany plik nie jest oczekiwanym konwerterem; został usunięty. Spróbuj później. ({{detail}})",
+    "convertDownloadUnsupported": "Librarian nie umie jeszcze pobrać konwertera w tym systemie: zainstaluj calibre, a Librarian go znajdzie."
   },
   "missing": {
     "title": "Brakujące książki",
@@ -592,7 +595,7 @@
     "willConvert": "Przy wysyłaniu konwertowany z {{from}} do {{to}}",
     "needsConverter": "Do konwersji na {{to}}: potrzebne calibre",
     "converting": "{{done}} z {{total}}: konwersja „{{title}}” do {{format}}… {{percent}}%",
-    "converterHint": "Konwerter calibre (wolne oprogramowanie) może je przekonwertować: zainstaluj calibre, a Librarian go znajdzie.",
+    "converterHint": "Konwerter calibre (wolne oprogramowanie) może je przekonwertować: Librarian może go pobrać albo znaleźć calibre po instalacji.",
     "convertConfirm_one": "{{n}} książka zostanie przekonwertowana do {{formats}} przez {{engine}} przed wysłaniem. Nowy plik zostaje w bibliotece obok oryginału. Konwertować?",
     "convertConfirm_few": "{{n}} książki zostaną przekonwertowane do {{formats}} przez {{engine}} przed wysłaniem. Każdy nowy plik zostaje w bibliotece obok oryginału. Konwertować?",
     "convertConfirm_many": "{{n}} książek zostanie przekonwertowanych do {{formats}} przez {{engine}} przed wysłaniem. Każdy nowy plik zostaje w bibliotece obok oryginału. Konwertować?",
@@ -600,17 +603,30 @@
     "converted_one": "{{n}} książka została najpierw przekonwertowana; nowy plik jest w bibliotece.",
     "converted_few": "{{n}} książki zostały najpierw przekonwertowane; nowe pliki są w bibliotece.",
     "converted_many": "{{n}} książek zostało najpierw przekonwertowanych; nowe pliki są w bibliotece.",
-    "converted_other": "{{n}} książki zostało najpierw przekonwertowanych; nowe pliki są w bibliotece."
+    "converted_other": "{{n}} książki zostało najpierw przekonwertowanych; nowe pliki są w bibliotece.",
+    "asFormat": "{{who}} · wysłana jako {{format}}",
+    "needCalibre_one": "{{n}} książka otworzy się na tym czytniku dopiero po konwersji przez calibre.",
+    "needCalibre_few": "{{n}} książki otworzą się na tym czytniku dopiero po konwersji przez calibre.",
+    "needCalibre_many": "{{n}} książek otworzy się na tym czytniku dopiero po konwersji przez calibre.",
+    "needCalibre_other": "{{n}} książki otworzą się na tym czytniku dopiero po konwersji przez calibre."
   },
   "convert": {
     "title": "Konwertuj",
-    "hint": "Utworzony z pliku {{format}} przez {{engine}} i zapisany w folderze książki obok niego; tamten plik pozostaje bez zmian.",
-    "noEngine": "Do konwersji potrzebny jest konwerter calibre (wolne oprogramowanie). Zainstaluj calibre, a potem",
-    "lookAgain": "poszukaj go ponownie",
+    "hint": "Utworzony z pliku {{format}} i zapisany w folderze książki obok niego; ten plik się nie zmienia.",
+    "noEngine": "Pozostałe formaty wymagają konwertera calibre (wolne oprogramowanie).",
+    "lookAgain": "Poszukaj calibre ponownie",
     "pagesWarning": "Plik {{format}} zawiera strony, a nie tekst: sprawdź wynik, zanim go zachowasz.",
     "running": "Konwersja do {{format}}… {{percent}}",
     "done": "Plik {{format}} został dodany do książki.",
-    "from": "z {{format}}"
+    "from": "z {{format}}",
+    "by": "EPUB i KEPUB tworzy Librarian, pozostałe formaty {{engine}}.",
+    "needsCalibre": "Wymaga konwertera calibre",
+    "downloadOffer": "Librarian może go pobrać ze strony calibre: {{size}} do pobrania, {{disk}} na dysku, przechowywane z danymi Librarian. Albo zainstaluj calibre: Librarian go znajdzie.",
+    "installOffer": "Zainstaluj calibre (bezpłatny, na calibre-ebook.com): Librarian go znajdzie.",
+    "download": "Pobierz konwerter ({{size}})",
+    "downloading": "Pobieranie konwertera… {{done}} z {{total}}",
+    "unpacking": "Instalowanie konwertera…",
+    "alreadyInstalled": "calibre jest już zainstalowany"
   },
   "book": {
     "back": "Wstecz",

@@ -122,7 +122,12 @@ fn cancelled() -> AppError {
 
 /// Downloads the engine's archive from its authors' release page.
 pub fn download(release: &Release, target: &Path, cancel: &AtomicBool, progress: &dyn Fn(u64, u64)) -> AppResult<()> {
-    let failed = |e: &dyn std::fmt::Display| AppError::new("enhanceDownloadFailed", e);
+    fetch_to(release.url, release.bytes, target, "enhanceDownloadFailed", cancel, progress)
+}
+
+/// Downloads `url`, which weighs `bytes`, to `target`; `failed` is the error's code.
+pub fn fetch_to(url: &str, bytes: u64, target: &Path, failed: &'static str, cancel: &AtomicBool, progress: &dyn Fn(u64, u64)) -> AppResult<()> {
+    let failed = |e: &dyn std::fmt::Display| AppError::new(failed, e);
     let agent: ureq::Agent = ureq::Agent::config_builder()
         .http_status_as_error(true)
         .timeout_connect(Some(Duration::from_secs(30)))
@@ -130,13 +135,13 @@ pub fn download(release: &Release, target: &Path, cancel: &AtomicBool, progress:
         .timeout_global(Some(Duration::from_secs(45 * 60)))
         .build()
         .into();
-    let mut response = agent.get(release.url).header("User-Agent", USER_AGENT).call().map_err(|e| failed(&e))?;
+    let mut response = agent.get(url).header("User-Agent", USER_AGENT).call().map_err(|e| failed(&e))?;
     // never more than the archive is known to weigh: anything longer is not the engine
-    let mut body = response.body_mut().with_config().limit(release.bytes).reader();
+    let mut body = response.body_mut().with_config().limit(bytes).reader();
     let mut file = File::create(target)?;
     let mut buffer = vec![0u8; 1 << 16];
     let (mut done, mut told) = (0u64, 0u64);
-    progress(0, release.bytes);
+    progress(0, bytes);
     loop {
         if cancel.load(Ordering::Relaxed) {
             return Err(cancelled());
@@ -149,11 +154,11 @@ pub fn download(release: &Release, target: &Path, cancel: &AtomicBool, progress:
         done += n as u64;
         if done - told >= 1 << 18 {
             told = done;
-            progress(done, release.bytes);
+            progress(done, bytes);
         }
     }
     file.flush()?;
-    progress(done, release.bytes);
+    progress(done, bytes);
     Ok(())
 }
 

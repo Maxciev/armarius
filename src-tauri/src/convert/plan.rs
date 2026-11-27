@@ -1,18 +1,20 @@
 //! Which file of a book goes to a reader: one it has, or one to make first.
 //!
-//! Pure functions: the reader's formats (best first), the book's formats, and what the engine can
-//! write give the plan. See `docs/CONVERSION.md`.
+//! Pure functions: the reader's formats (best first), the book's formats, the format of the copy
+//! already on the reader, and what the engine can write give the plan. See `docs/CONVERSION.md`.
 
 use serde::Serialize;
 
-/// Formats the engine (calibre's `ebook-convert`) writes well enough to send to a reader. KFX
-/// needs a third-party plugin and Amazon's Kindle Previewer; AZW4, PRC and the comic formats are
-/// not written by it at all.
-pub const WRITABLE: [&str; 9] = ["EPUB", "KEPUB", "AZW3", "MOBI", "PDF", "FB2", "DOCX", "RTF", "TXT"];
+/// Formats a book is converted into: EPUB and KEPUB by Librarian itself (from each other) or by
+/// calibre's `ebook-convert`, the others by calibre. KFX needs a third-party plugin and Amazon's
+/// Kindle Previewer; AZW4, PRC and the comic formats are not written by calibre at all; PDF is
+/// left out: a book made into pages loses what a reader does with text, and calibre needs its
+/// web engine (200 MB) to write one.
+pub const WRITABLE: [&str; 8] = ["EPUB", "KEPUB", "AZW3", "MOBI", "FB2", "DOCX", "RTF", "TXT"];
 
 /// Formats a target is never chosen in by itself: they lose the book's layout. Only used when the
 /// reader opens nothing better.
-const LOSSY_TARGETS: [&str; 3] = ["PDF", "RTF", "TXT"];
+const LOSSY_TARGETS: [&str; 2] = ["RTF", "TXT"];
 
 /// Formats to convert from, best first: a reflowable book is converted from a reflowable file;
 /// pages (PDF, DjVu) and comics come last.
@@ -41,6 +43,9 @@ pub enum Why {
     Unreadable,
     /// The reader opens the book's format poorly (MOBI on a Kobo, plain text…).
     Poor,
+    /// The reader opens the book's format, and its own is better: a KEPUB on a Kobo (its reading
+    /// statistics, faster pages). When the conversion fails, the book is sent as it is.
+    Better,
 }
 
 #[derive(Serialize, Clone, Copy, Debug, PartialEq)]
@@ -72,10 +77,30 @@ fn poor_on(profile: &str, format: &str, formats: &[String]) -> bool {
 }
 
 /// The plan for a book (its formats, in any case) on a reader (its profile id and formats, best
-/// first). The plan does not depend on the engine being there: without one, a book that needs
-/// converting is still planned as such, so that the interface can say what the engine would do.
-pub fn plan(profile: &str, reader: &[&str], book: &[String]) -> Plan {
+/// first), `kept` being the format of the copy already on the reader, if there is one. The plan
+/// does not depend on the engine being there: without one, a book that needs converting is still
+/// planned as such, so that the interface can say what the engine would do.
+pub fn plan(profile: &str, reader: &[&str], book: &[String], kept: Option<&str>) -> Plan {
     let book_upper: Vec<String> = book.iter().map(|f| f.to_uppercase()).collect();
+    // A book already on the reader keeps its format: a file whose name or type changes is another
+    // book for the reader, and what was read in it would be lost.
+    if let Some(kept) = kept.map(str::to_uppercase)
+        && has(&book_upper, &kept)
+        && reader.iter().any(|f| f.eq_ignore_ascii_case(&kept))
+        && !poor_on(profile, &kept, &book_upper)
+    {
+        return Plan::Send { format: kept };
+    }
+    match first_time(profile, reader, &book_upper) {
+        // a new book on a Kobo goes as a KEPUB
+        Plan::Send { format } if profile == "kobo" && format == "EPUB" && kept.is_none() => Plan::Convert { from: format, to: "KEPUB".into(), why: Why::Better },
+        plan => plan,
+    }
+}
+
+/// The plan for a book the reader does not hold yet (formats in upper case).
+fn first_time(profile: &str, reader: &[&str], book_upper: &[String]) -> Plan {
+    let book_upper = book_upper.to_vec();
     let sendable = reader.iter().find(|format| has(&book_upper, format));
     if let Some(format) = sendable.filter(|f| !poor_on(profile, f, &book_upper)) {
         return Plan::Send { format: format.to_string() };
@@ -120,8 +145,12 @@ mod tests {
     use crate::device::profile;
 
     fn plan_for(reader: &str, formats: &[&str]) -> Plan {
+        kept_on(reader, formats, None)
+    }
+
+    fn kept_on(reader: &str, formats: &[&str], kept: Option<&str>) -> Plan {
         let p = profile(reader).expect("a profile");
-        plan(p.id, p.formats, &formats.iter().map(|f| f.to_string()).collect::<Vec<_>>())
+        plan(p.id, p.formats, &formats.iter().map(|f| f.to_string()).collect::<Vec<_>>(), kept)
     }
 
     fn convert(from: &str, to: &str, why: Why) -> Plan {
@@ -130,7 +159,6 @@ mod tests {
 
     #[test]
     fn a_format_the_reader_opens_is_sent_as_it_is() {
-        assert_eq!(plan_for("kobo", &["EPUB"]), Plan::Send { format: "EPUB".into() });
         assert_eq!(plan_for("kobo", &["EPUB", "KEPUB"]), Plan::Send { format: "KEPUB".into() });
         assert_eq!(plan_for("kindle", &["MOBI", "EPUB"]), Plan::Send { format: "MOBI".into() });
         assert_eq!(plan_for("kindle", &["azw3"]), Plan::Send { format: "AZW3".into() });
@@ -157,6 +185,22 @@ mod tests {
         assert_eq!(plan_for("tolino", &["TXT"]), Plan::Send { format: "TXT".into() });
         // MOBI is fine on readers that know it
         assert_eq!(plan_for("pocketbook", &["MOBI"]), Plan::Send { format: "MOBI".into() });
+    }
+
+    #[test]
+    fn a_kobo_gets_its_own_kepub_unless_it_holds_the_book_already() {
+        assert_eq!(plan_for("kobo", &["EPUB"]), convert("EPUB", "KEPUB", Why::Better));
+        // already there as an EPUB: it stays one, even when the book has a KEPUB since
+        assert_eq!(kept_on("kobo", &["EPUB"], Some("EPUB")), Plan::Send { format: "EPUB".into() });
+        assert_eq!(kept_on("kobo", &["EPUB", "KEPUB"], Some("epub")), Plan::Send { format: "EPUB".into() });
+        assert_eq!(kept_on("kobo", &["EPUB", "KEPUB"], Some("KEPUB")), Plan::Send { format: "KEPUB".into() });
+        // a MOBI on a Kobo is poor: replaced all the same
+        assert_eq!(kept_on("kobo", &["MOBI"], Some("MOBI")), convert("MOBI", "KEPUB", Why::Poor));
+        // the copy on the reader is of a format the book no longer has
+        assert_eq!(kept_on("kobo", &["EPUB"], Some("PDF")), Plan::Send { format: "EPUB".into() });
+        // other readers are not concerned
+        assert_eq!(plan_for("tolino", &["EPUB"]), Plan::Send { format: "EPUB".into() });
+        assert_eq!(kept_on("kindle", &["MOBI", "EPUB"], Some("MOBI")), Plan::Send { format: "MOBI".into() });
     }
 
     #[test]

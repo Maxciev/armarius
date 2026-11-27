@@ -20,7 +20,7 @@ fn words(text: &Option<String>) -> usize {
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     let (inbox, scratch) = (PathBuf::from(&args[1]), PathBuf::from(&args[2]));
-    let engine = convert::engine(None).expect("calibre's converter is needed");
+    let engine = convert::engine(None, &scratch.join("data")).expect("calibre's converter is needed");
     println!("engine: {} ({})", engine.version, engine.program.display());
     let _ = std::fs::remove_dir_all(&scratch);
     let (library, data) = (scratch.join("library"), scratch.join("data"));
@@ -33,7 +33,7 @@ fn main() {
     for book in &books {
         let mut wanted: Vec<String> = Vec::new();
         for reader in [kindle, kobo] {
-            if let plan::Plan::Convert { to, .. } = plan::plan(reader.id, reader.formats, &book.formats) {
+            if let plan::Plan::Convert { to, .. } = plan::plan(reader.id, reader.formats, &book.formats, None) {
                 wanted.push(to);
             }
         }
@@ -43,7 +43,7 @@ fn main() {
         wanted.dedup();
         for to in wanted {
             let started = Instant::now();
-            let done = convert::convert(&library, &data, &engine, book.id, None, &to, 1, &AtomicBool::new(false), &|_| {});
+            let done = convert::convert(&library, &data, Some(&engine), book.id, None, &to, 1, &AtomicBool::new(false), &|_| {});
             let seconds = started.elapsed().as_secs_f32();
             let dir = library.join(index::by_id(&data, book.id).unwrap().unwrap().folder);
             match done {

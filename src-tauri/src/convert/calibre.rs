@@ -1,7 +1,8 @@
 //! calibre's converter, `ebook-convert`, run as a program of its own.
 //!
 //! Librarian ships none of calibre: it uses the copy the user has installed, found in the usual
-//! places, or the program a path in the settings (or `LIBRARIAN_EBOOK_CONVERT`) names.
+//! places, or the program a path in the settings (or `LIBRARIAN_EBOOK_CONVERT`) names, or the
+//! converter Librarian downloaded from calibre's site when the user asked (`download.rs`).
 
 use crate::error::{AppError, AppResult};
 use serde::Serialize;
@@ -23,6 +24,11 @@ pub struct Engine {
     pub program: PathBuf,
     /// "calibre 9.19.0".
     pub version: String,
+    /// Librarian's own copy, downloaded for it: its settings are kept in Librarian's data folder,
+    /// not in the user's.
+    pub own: bool,
+    #[serde(skip)]
+    pub config: Option<PathBuf>,
 }
 
 #[cfg(windows)]
@@ -62,10 +68,11 @@ fn usual_places() -> Vec<PathBuf> {
         places.push(PathBuf::from("/usr/bin").join(PROGRAM));
         places.push(PathBuf::from("/usr/local/bin").join(PROGRAM));
     }
-    if let Some(path) = std::env::var_os("PATH") {
-        places.extend(std::env::split_paths(&path).map(|dir| dir.join(PROGRAM)));
-    }
     places
+}
+
+fn on_path() -> Vec<PathBuf> {
+    std::env::var_os("PATH").map(|path| std::env::split_paths(&path).map(|dir| dir.join(PROGRAM)).collect()).unwrap_or_default()
 }
 
 #[cfg(windows)]
@@ -81,8 +88,11 @@ fn spawn(command: &mut Command) -> std::io::Result<Child> {
 }
 
 /// "ebook-convert.exe (calibre 9.19.0)" → "calibre 9.19.0".
-fn version_of(program: &Path) -> Option<String> {
+fn version_of(program: &Path, config: Option<&Path>) -> Option<String> {
     let mut command = Command::new(program);
+    if let Some(config) = config {
+        command.env("CALIBRE_CONFIG_DIRECTORY", config);
+    }
     command.arg("--version").stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null());
     let output = spawn(&mut command).ok()?.wait_with_output().ok()?;
     let text = String::from_utf8_lossy(&output.stdout);
@@ -91,12 +101,16 @@ fn version_of(program: &Path) -> Option<String> {
     Some(rest[..rest.find(')').unwrap_or(rest.len())].trim().to_string())
 }
 
-/// The converter, if there is one: `chosen` (a path the user gave) first, then the usual places.
-pub fn find(chosen: Option<&Path>) -> Option<Engine> {
+/// The converter, if there is one: `chosen` (a path the user gave) first, then calibre where it is
+/// installed (kept up to date by the user), then Librarian's own copy (`own`: its program and the
+/// folder for its settings), then the system's `PATH`.
+pub fn find(chosen: Option<&Path>, own: Option<(PathBuf, PathBuf)>) -> Option<Engine> {
     let env = std::env::var_os("LIBRARIAN_EBOOK_CONVERT").map(PathBuf::from);
-    chosen.map(Path::to_path_buf).into_iter().chain(env).chain(usual_places()).filter(|p| p.is_file()).find_map(|program| {
-        let version = version_of(&program)?;
-        Some(Engine { program, version })
+    let theirs = chosen.map(Path::to_path_buf).into_iter().chain(env).chain(usual_places()).map(|p| (p, None));
+    let ours = own.into_iter().map(|(program, config)| (program, Some(config)));
+    theirs.chain(ours).chain(on_path().into_iter().map(|p| (p, None))).filter(|(p, _)| p.is_file()).find_map(|(program, config)| {
+        let version = version_of(&program, config.as_deref())?;
+        Some(Engine { program, version, own: config.is_some(), config })
     })
 }
 
@@ -153,16 +167,36 @@ fn diagnose(log: &[String], code: Option<i32>) -> AppError {
     if all.contains("DRMError") || all.contains(" DRM") {
         return AppError::new("convertDrm", "");
     }
+    // a page too long to be cut where the converter wants (EPUB and KEPUB are cut in pieces of
+    // 260 KB for old readers): done again in one piece
+    if all.contains("SplitError") {
+        return AppError::new(SPLIT, "");
+    }
     let said: Vec<&String> = log.iter().filter(|l| !l.trim().is_empty()).collect();
     let tail = said[said.len().saturating_sub(4)..].iter().map(|l| l.as_str()).collect::<Vec<_>>().join(" | ");
     AppError::new("convertFailed", if tail.is_empty() { format!("exit code {}", code.unwrap_or(-1)) } else { tail })
 }
 
+const SPLIT: &str = "convertSplit";
+
 /// Converts `input` into `output`, whose extension gives the format (`.kepub` for KEPUB).
 /// `progress` is told how far it is, from 0 to 100.
 pub fn run(engine: &Engine, input: &Path, output: &Path, details: &Details, cancel: &AtomicBool, progress: &dyn Fn(f32)) -> AppResult<()> {
+    match run_with(engine, input, output, details, &[], cancel, progress) {
+        Err(e) if e.code == SPLIT => run_with(engine, input, output, details, &["--flow-size", "0"], cancel, progress).map_err(|e| {
+            if e.code == SPLIT { AppError::new("convertFailed", "a page cannot be cut") } else { e }
+        }),
+        other => other,
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn run_with(engine: &Engine, input: &Path, output: &Path, details: &Details, extra: &[&str], cancel: &AtomicBool, progress: &dyn Fn(f32)) -> AppResult<()> {
     let mut command = Command::new(&engine.program);
-    command.arg(input).arg(output).args(details.args());
+    command.arg(input).arg(output).args(details.args()).args(extra);
+    if let Some(config) = &engine.config {
+        command.env("CALIBRE_CONFIG_DIRECTORY", config);
+    }
     command.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
     // (the converter speaks the system's language; its progress lines start with a number all the same)
     let mut child = spawn(&mut command).map_err(|e| AppError::new("convertFailed", format!("{}: {e}", engine.program.display())))?;
@@ -268,5 +302,7 @@ mod tests {
         let log = vec!["Traceback…".to_string(), "calibre.ebooks.DRMError: This file is locked with DRM.".to_string()];
         assert_eq!(diagnose(&log, Some(1)).code, "convertDrm");
         assert_eq!(diagnose(&["".into()], Some(2)).detail, "exit code 2");
+        let split = vec!["calibre.ebooks.oeb.transforms.split.SplitError: Could not find reasonable point at which to split".to_string()];
+        assert_eq!(diagnose(&split, Some(1)).code, SPLIT);
     }
 }
