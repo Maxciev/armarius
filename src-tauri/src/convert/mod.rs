@@ -9,10 +9,13 @@
 //! library never sees half a file. Nothing in the book's folder is replaced: a format the book
 //! already has is not made again.
 
+pub mod book;
 pub mod calibre;
 pub mod download;
 pub mod kepub;
+pub mod palm;
 pub mod plan;
+pub mod xhtml;
 
 use crate::bookfile;
 use crate::error::{AppError, AppResult};

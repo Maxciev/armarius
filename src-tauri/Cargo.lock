@@ -1015,6 +1015,7 @@ dependencies = [
  "cssparser 0.38.0",
  "foldhash",
  "html5ever 0.40.1",
+ "memchr",
  "precomputed-hash",
  "selectors 0.41.0",
  "tendril",
@@ -2448,6 +2449,7 @@ dependencies = [
 name = "librarian"
 version = "0.1.0"
 dependencies = [
+ "dom_query 0.29.0",
  "encoding_rs",
  "fancy-regex",
  "fs4",
