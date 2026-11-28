@@ -1,10 +1,17 @@
-//! "Sharper cover": a small cover enlarged four times by Real-ESRGAN (the x4plus model), then
-//! brought down to a useful size, as the reference script `enhance.py` does.
+//! "Sharper cover": a small cover enlarged four times by Real-ESRGAN, then brought down to a
+//! useful size, as the reference script `enhance.py` does.
+//!
+//! The model is the compact one of the engine's release (`realesr-animevideov3`, 1.2 MB), not
+//! the large `realesrgan-x4plus` (32 MB) that `enhance.py` uses. Compared blind on 14 small
+//! covers of a real library (2026-11-28), at the size they are seen at, the compact one was
+//! preferred 10 times out of 14; it is 3 to 10 times faster (1.2 s a cover on an NVIDIA card,
+//! 1 s on an AMD Radeon 890M, against 4 s and 10.6 s) and keeps 7.5 MB on disk instead of 39.
 //!
 //! The engine is not part of Armarius. It is the program `realesrgan-ncnn-vulkan` (MIT licence;
 //! its model and the ncnn library it is built on are under the BSD 3-Clause licence), downloaded
 //! once from its authors' release page when the user agrees, checked against the SHA-256 written
-//! here, and kept in Armarius's data folder. It runs as a separate process on this computer's
+//! here, and kept in Armarius's data folder (only the program and the one model: the rest of the
+//! archive is not kept). It runs as a separate process on this computer's
 //! graphics card, through Vulkan; no image is sent online.
 //!
 //! Like every change to a cover, the earlier one first goes to the book's `history/` folder, so
@@ -38,7 +45,8 @@ pub const SMALL_BELOW: u32 = crate::sorting::MIN_H;
 pub const MAX_HEIGHT: u32 = 2200;
 pub const MAX_WIDTH: u32 = 1650;
 const SCALE: u32 = 4;
-const MODEL: &str = "realesrgan-x4plus";
+/// The model, as the engine names it: with `-s 4`, it reads `models/realesr-animevideov3-x4.*`.
+const MODEL: &str = "realesr-animevideov3";
 const ENGINES_DIR: &str = "engines";
 /// The folder of the engine in Armarius's data folder: its name says which release it is.
 const ENGINE_DIR: &str = "realesrgan-20220424";
@@ -103,10 +111,11 @@ pub struct Engine {
 }
 
 fn model_files() -> [String; 2] {
-    [format!("models/{MODEL}.param"), format!("models/{MODEL}.bin")]
+    [format!("models/{MODEL}-x{SCALE}.param"), format!("models/{MODEL}-x{SCALE}.bin")]
 }
 
-/// The engine downloaded earlier, if all of it is there.
+/// The engine downloaded earlier, if all of it is there. (An engine kept before the model changed
+/// is not complete: downloading it again replaces it, and the old model goes with it.)
 pub fn installed(data: &Path, release: &Release) -> Option<Engine> {
     let dir = data.join(ENGINES_DIR).join(ENGINE_DIR);
     let complete = dir.join(release.program).is_file() && release.beside.iter().all(|f| dir.join(f).is_file()) && model_files().iter().all(|f| dir.join(f).is_file());
@@ -278,7 +287,7 @@ pub fn run_engine(engine: &Engine, input: &Path, output: &Path, cancel: &AtomicB
         return Err(AppError::new("enhanceNoVulkan", library));
     }
     let mut command = Command::new(&engine.program);
-    command.arg("-i").arg(input).arg("-o").arg(output).args(["-n", MODEL, "-s", "4", "-f", "png", "-m"]).arg(&engine.models);
+    command.arg("-i").arg(input).arg("-o").arg(output).args(["-n", MODEL, "-s", &SCALE.to_string(), "-f", "png", "-m"]).arg(&engine.models);
     command.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::piped());
     if let Some(dir) = engine.program.parent() {
         command.current_dir(dir);
@@ -714,9 +723,9 @@ mod tests {
     fn archive(path: &Path, with_model: bool) -> String {
         let mut zip = zip::ZipWriter::new(File::create(path).unwrap());
         let options = zip::write::SimpleFileOptions::default();
-        let mut names = vec!["engine.exe", "beside.dll", "input.jpg", "../outside.txt", "models/other.bin", "models/realesrgan-x4plus.param"];
+        let mut names = vec!["engine.exe", "beside.dll", "input.jpg", "../outside.txt", "models/other.bin", "models/realesrgan-x4plus.bin", "models/realesr-animevideov3-x4.param"];
         if with_model {
-            names.push("models/realesrgan-x4plus.bin");
+            names.push("models/realesr-animevideov3-x4.bin");
         }
         for name in names {
             zip.start_file(name, options).unwrap();
@@ -776,13 +785,21 @@ mod tests {
         // only what the engine needs came out of the archive, and the archive is gone
         let mut kept: Vec<String> = fs::read_dir(&dir).unwrap().chain(fs::read_dir(dir.join("models")).unwrap()).map(|e| e.unwrap().file_name().to_string_lossy().into_owned()).collect();
         kept.sort();
-        assert_eq!(kept, ["beside.dll", "engine.exe", "models", "realesrgan-x4plus.bin", "realesrgan-x4plus.param"]);
+        assert_eq!(kept, ["beside.dll", "engine.exe", "models", "realesr-animevideov3-x4.bin", "realesr-animevideov3-x4.param"]);
         assert_eq!(fs::read_dir(data.join(ENGINES_DIR)).unwrap().count(), 1);
         assert!(!tmp.join("outside.txt").exists() && !data.join("outside.txt").exists());
 
         // a part of the engine deleted since: it is no longer counted as there
-        fs::remove_file(dir.join("models").join("realesrgan-x4plus.bin")).unwrap();
+        fs::remove_file(dir.join("models").join("realesr-animevideov3-x4.bin")).unwrap();
         assert!(installed(&data, &release).is_none());
+        // an engine kept with the earlier model only: not counted as there, replaced when downloaded
+        fs::remove_file(dir.join("models").join("realesr-animevideov3-x4.param")).unwrap();
+        fs::write(dir.join("models").join("realesrgan-x4plus.bin"), b"old").unwrap();
+        fs::write(dir.join("models").join("realesrgan-x4plus.param"), b"old").unwrap();
+        assert!(installed(&data, &release).is_none());
+        install(&data, &release, &copies(good.clone()), &never, &|_, _| {}).unwrap();
+        assert!(installed(&data, &release).is_some());
+        assert!(!dir.join("models").join("realesrgan-x4plus.bin").exists());
         let _ = fs::remove_dir_all(tmp);
     }
 
