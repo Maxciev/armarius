@@ -357,8 +357,7 @@ fn enhance_queue(state: State<'_, EnhanceLine>) -> folder::enhance_queue::View {
 async fn enhance_add(app: AppHandle, state: State<'_, EnhanceLine>, jobs: Vec<folder::enhance_queue::Job>, only_small: bool) -> AppResult<folder::enhance_queue::View> {
     let data = data_dir(&app)?;
     let library = library_folder(&data)?;
-    let release = folder::enhance::release().ok_or_else(|| AppError::new("enhanceUnsupported", std::env::consts::OS))?;
-    if folder::enhance::installed(&data, release).is_none() && jobs.iter().any(|job| !job.download) {
+    if !folder::enhance::engine_here(&data)? && jobs.iter().any(|job| !job.download) {
         return Err(AppError::new("enhanceEngineMissing", ""));
     }
     let jobs = if only_small {

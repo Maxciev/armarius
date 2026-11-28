@@ -443,6 +443,16 @@ pub struct Status {
     pub small: bool,
 }
 
+/// Whether the engine is here, with nothing to download: shipped with Armarius, or downloaded
+/// earlier. An error when this system has neither.
+pub fn engine_here(data: &Path) -> AppResult<bool> {
+    if ncnn::bundled().is_some() {
+        return Ok(true);
+    }
+    let release = release().ok_or_else(|| AppError::new("enhanceUnsupported", std::env::consts::OS))?;
+    Ok(installed(data, release).is_some())
+}
+
 pub fn status(library: &Path, data: &Path, id: i64) -> AppResult<Status> {
     let (_, dir) = book_dir(library, data, id)?;
     let cover = cover_size(&dir);
@@ -450,7 +460,7 @@ pub fn status(library: &Path, data: &Path, id: i64) -> AppResult<Status> {
     let bundled = ncnn::bundled().is_some();
     Ok(Status {
         supported: bundled || release.is_some(),
-        installed: bundled || release.is_some_and(|r| installed(data, r).is_some()),
+        installed: engine_here(data).unwrap_or(false),
         download_bytes: if bundled { 0 } else { release.map_or(0, |r| r.bytes) },
         small: cover.as_ref().is_some_and(is_small),
         cover,
@@ -691,6 +701,8 @@ mod tests {
         let bundled = ncnn::bundled().is_some();
         assert_eq!(known.supported, bundled || release().is_some());
         assert_eq!((known.installed, known.download_bytes == 0), (bundled, bundled || release().is_none()));
+        // what the line of covers asks before it takes a job the user did not agree to download for
+        assert_eq!(engine_here(&data).unwrap_or(false), bundled);
 
         let done = enhance(&library, &data, id, 1_795_429_800, &fake_engine).unwrap();
         assert_eq!(((done.before.w, done.before.h), (done.after.w, done.after.h)), ((80, 120), (320, 480)));
