@@ -203,6 +203,7 @@
     "fileInLibrary": "서재용 EPUB 파일",
     "staysInApple": "Apple Books 앱 안에서만",
     "staysInKindle": "Kindle 앱 안에서만",
+    "staysInApp": "{{store}} 앱 안에서만",
     "kindleEpub": "EPUB 다운로드 가능",
     "policyFree": "{{publisher}}은(는) 모든 서점에서 전자책을 DRM 없이 판매합니다.",
     "policyWatermark": "{{publisher}}은(는) 전자책을 DRM 없이 워터마크를 넣어 판매합니다.",
@@ -210,7 +211,8 @@
     "source": "출처",
     "openStore": "열기",
     "lookingApple": "Apple Books에서 찾는 중…",
-    "epubMaybeDrm": "EPUB 파일, DRM이 있을 수 있음"
+    "epubMaybeDrm": "EPUB 파일, DRM이 있을 수 있음",
+    "affiliate": "제휴 링크"
   },
   "sort": {
     "title": "정리 대기",

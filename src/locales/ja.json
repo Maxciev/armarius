@@ -203,6 +203,7 @@
     "fileInLibrary": "ライブラリ用のEPUBファイル",
     "staysInApple": "Apple Books アプリ内のみ",
     "staysInKindle": "Kindle アプリ内のみ",
+    "staysInApp": "{{store}} アプリ内のみ",
     "kindleEpub": "EPUBでダウンロード可能",
     "policyFree": "{{publisher}} は電子書籍をすべてのストアでDRMなしで販売しています。",
     "policyWatermark": "{{publisher}} は電子書籍をDRMなし・透かし入りで販売しています。",
@@ -210,7 +211,8 @@
     "source": "出典",
     "openStore": "開く",
     "lookingApple": "Apple Books を検索中…",
-    "epubMaybeDrm": "EPUBファイル（DRMの可能性あり）"
+    "epubMaybeDrm": "EPUBファイル（DRMの可能性あり）",
+    "affiliate": "アフィリエイトリンク"
   },
   "sort": {
     "title": "整理待ち",

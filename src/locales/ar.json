@@ -233,6 +233,7 @@
     "fileInLibrary": "ملف EPUB لمكتبتك",
     "staysInApple": "يبقى في تطبيق Apple Books",
     "staysInKindle": "يبقى في تطبيق Kindle",
+    "staysInApp": "يبقى في تطبيق {{store}}",
     "kindleEpub": "يمكن تنزيله بصيغة EPUB",
     "policyFree": "تبيع {{publisher}} كتبها الإلكترونية بلا DRM في جميع المتاجر.",
     "policyWatermark": "تبيع {{publisher}} كتبها الإلكترونية بلا DRM، مع علامة مائية.",
@@ -240,7 +241,8 @@
     "source": "المصدر",
     "openStore": "فتح",
     "lookingApple": "جارٍ البحث في Apple Books…",
-    "epubMaybeDrm": "ملف EPUB، قد يتضمن DRM"
+    "epubMaybeDrm": "ملف EPUB، قد يتضمن DRM",
+    "affiliate": "رابط تابع"
   },
   "sort": {
     "title": "للترتيب",

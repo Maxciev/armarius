@@ -209,6 +209,7 @@
     "fileInLibrary": "Kitaplığınız için EPUB dosyası",
     "staysInApple": "Apple Books uygulamasında kalır",
     "staysInKindle": "Kindle uygulamasında kalır",
+    "staysInApp": "{{store}} uygulamasında kalır",
     "kindleEpub": "EPUB indirilebilir",
     "policyFree": "{{publisher}} e-kitaplarını tüm mağazalarda DRM’siz satar.",
     "policyWatermark": "{{publisher}} e-kitaplarını DRM’siz, filigranla satar.",
@@ -216,7 +217,8 @@
     "source": "Kaynak",
     "openStore": "Aç",
     "lookingApple": "Apple Books’ta aranıyor…",
-    "epubMaybeDrm": "EPUB dosyası, DRM olabilir"
+    "epubMaybeDrm": "EPUB dosyası, DRM olabilir",
+    "affiliate": "Ortaklık bağlantısı"
   },
   "sort": {
     "title": "Düzenlenecekler",

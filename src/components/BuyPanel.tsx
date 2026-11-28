@@ -47,6 +47,7 @@ export function BuyPanel({ unit, volume }: Props) {
   const delivery = (link: StoreLink) => {
     if (link.id === "apple") return t("buy.staysInApple");
     if (link.id === "amazon") return link.delivery === "file" ? t("buy.kindleEpub") : t("buy.staysInKindle");
+    if (link.delivery === "app") return t("buy.staysInApp", { store: "Bookshop.org" });
     // Without a known DRM-free policy the EPUB may be locked (Adobe DRM).
     return link.drm === "unknown" ? t("buy.epubMaybeDrm") : t("buy.fileInLibrary");
   };
@@ -73,6 +74,7 @@ export function BuyPanel({ unit, volume }: Props) {
                 {link.drm === "watermark" ? <span className="badge-ok">{t("buy.watermark")}</span> : null}
                 <span>{delivery(link)}</span>
                 {link.id === "apple" && apple.state === "ok" && apple.offer.formattedPrice ? <span>· {apple.offer.formattedPrice}</span> : null}
+                {link.affiliate ? <span className="badge-affiliate">{t("buy.affiliate")}</span> : null}
               </span>
             </span>
             <button type="button" className="secondary" onClick={() => openUrl(link.url)}>

@@ -221,6 +221,7 @@
     "fileInLibrary": "Файл EPUB для вашої бібліотеки",
     "staysInApple": "Залишається в застосунку Apple Books",
     "staysInKindle": "Залишається в застосунку Kindle",
+    "staysInApp": "Залишається в застосунку {{store}}",
     "kindleEpub": "Можна завантажити EPUB",
     "policyFree": "{{publisher}} продає електронні книги без DRM у всіх магазинах.",
     "policyWatermark": "{{publisher}} продає електронні книги без DRM, з водяним знаком.",
@@ -228,7 +229,8 @@
     "source": "Джерело",
     "openStore": "Відкрити",
     "lookingApple": "Пошук в Apple Books…",
-    "epubMaybeDrm": "Файл EPUB, можливий DRM"
+    "epubMaybeDrm": "Файл EPUB, можливий DRM",
+    "affiliate": "Партнерське посилання"
   },
   "sort": {
     "title": "Упорядкувати",

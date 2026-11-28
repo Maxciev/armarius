@@ -215,6 +215,7 @@
     "fileInLibrary": "Fichier EPUB pour votre bibliothèque",
     "staysInApple": "Reste dans l’app Apple Books",
     "staysInKindle": "Reste dans l’app Kindle",
+    "staysInApp": "Reste dans l’app {{store}}",
     "kindleEpub": "Téléchargement EPUB possible",
     "policyFree": "{{publisher}} vend ses ebooks sans DRM, dans toutes les boutiques.",
     "policyWatermark": "{{publisher}} vend ses ebooks sans DRM, avec un tatouage.",
@@ -222,7 +223,8 @@
     "source": "Source",
     "openStore": "Ouvrir",
     "lookingApple": "Recherche sur Apple Books…",
-    "epubMaybeDrm": "Fichier EPUB, DRM possible"
+    "epubMaybeDrm": "Fichier EPUB, DRM possible",
+    "affiliate": "Lien affilié"
   },
   "sort": {
     "title": "À organiser",

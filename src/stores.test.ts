@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { normalizePublisher, publisherPolicy } from "./metadata/publishers";
-import { appleLink, buyPlan, sortLinks } from "./stores";
+import { affiliateUrl, appleLink, buyPlan, sortLinks } from "./stores";
 
 describe("publisherPolicy", () => {
   it.each([
@@ -55,5 +55,37 @@ describe("buyPlan", () => {
     expect(plan.links[1].delivery).toBe("file");
     const withApple = sortLinks([...plan.links, appleLink("https://books.apple.com/x", null)], "apple");
     expect(withApple[0].id).toBe("apple");
+  });
+
+  it.each([
+    ["fr", ["kobo", "fnac", "cultura", "leslibraires", "google", "amazon"]],
+    ["de", ["kobo", "thalia", "buecher", "google", "amazon"]],
+    ["es", ["kobo", "casadellibro", "google", "amazon"]],
+    ["it", ["kobo", "ibs", "feltrinelli", "google", "amazon"]],
+    ["en", ["kobo", "google", "bookshop", "bookshopUk", "ebooks", "amazon"]],
+  ])("offers the bookshops of the book's language (%s)", (language, ids) => {
+    const plan = buyPlan({ title: "Mort", authors: ["Terry Pratchett"], language, isbn: "9780552131063" });
+    expect(plan.links.map((l) => l.id).sort()).toEqual([...ids].sort());
+  });
+
+  it("builds each store's search from the ISBN", () => {
+    const url = (language: string, id: string) =>
+      buyPlan({ title: "x", authors: [], language, isbn: "9782330113553" }).links.find((l) => l.id === id)!.url;
+    expect(url("fr", "leslibraires")).toBe("https://www.leslibraires.fr/recherche/?q=9782330113553");
+    expect(url("it", "ibs")).toBe("https://www.ibs.it/algolia-search?ts=as&query=9782330113553");
+    // "quicksearch=9782330113553" in base64
+    expect(url("de", "buecher")).toBe("https://www.buecher.de/ni/search/quick_search/q/cXVpY2tzZWFyY2g9OTc4MjMzMDExMzU1Mw==/");
+  });
+
+  it("says Bookshop.org keeps a locked ebook in its app", () => {
+    const plan = buyPlan({ title: "Anarch", authors: ["Dan Abnett"], language: "en", publisher: "Black Library" });
+    expect(plan.links.find((l) => l.id === "bookshopUk")!.delivery).toBe("app");
+  });
+
+  it("gives plain links until a program has accepted Armarius", () => {
+    const plan = buyPlan({ title: "Mort", authors: ["Terry Pratchett"], language: "fr" });
+    expect(plan.links.every((l) => !l.affiliate)).toBe(true);
+    expect(affiliateUrl("fnac", "https://www.fnac.com/")).toBeNull();
+    expect(affiliateUrl("kobo", "https://www.kobo.com/")).toBeNull();
   });
 });

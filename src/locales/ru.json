@@ -221,6 +221,7 @@
     "fileInLibrary": "Файл EPUB для вашей библиотеки",
     "staysInApple": "Остаётся в приложении Apple Books",
     "staysInKindle": "Остаётся в приложении Kindle",
+    "staysInApp": "Остаётся в приложении {{store}}",
     "kindleEpub": "Можно скачать EPUB",
     "policyFree": "{{publisher}} продаёт электронные книги без DRM во всех магазинах.",
     "policyWatermark": "{{publisher}} продаёт электронные книги без DRM, с водяным знаком.",
@@ -228,7 +229,8 @@
     "source": "Источник",
     "openStore": "Открыть",
     "lookingApple": "Поиск в Apple Books…",
-    "epubMaybeDrm": "Файл EPUB, возможен DRM"
+    "epubMaybeDrm": "Файл EPUB, возможен DRM",
+    "affiliate": "Партнёрская ссылка"
   },
   "sort": {
     "title": "Навести порядок",

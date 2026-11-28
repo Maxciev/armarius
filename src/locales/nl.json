@@ -209,6 +209,7 @@
     "fileInLibrary": "EPUB-bestand voor je bibliotheek",
     "staysInApple": "Blijft in de Apple Books-app",
     "staysInKindle": "Blijft in de Kindle-app",
+    "staysInApp": "Blijft in de {{store}}-app",
     "kindleEpub": "EPUB-download mogelijk",
     "policyFree": "{{publisher}} verkoopt zijn e-books zonder DRM, in alle winkels.",
     "policyWatermark": "{{publisher}} verkoopt zijn e-books zonder DRM, met een watermerk.",
@@ -216,7 +217,8 @@
     "source": "Bron",
     "openStore": "Openen",
     "lookingApple": "Zoeken bij Apple Books…",
-    "epubMaybeDrm": "EPUB-bestand, DRM mogelijk"
+    "epubMaybeDrm": "EPUB-bestand, DRM mogelijk",
+    "affiliate": "Affiliatelink"
   },
   "sort": {
     "title": "Te ordenen",

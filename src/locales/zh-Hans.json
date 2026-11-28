@@ -203,6 +203,7 @@
     "fileInLibrary": "可放入书库的 EPUB 文件",
     "staysInApple": "只能在 Apple Books 应用中阅读",
     "staysInKindle": "只能在 Kindle 应用中阅读",
+    "staysInApp": "只能在 {{store}} 应用中阅读",
     "kindleEpub": "可下载 EPUB",
     "policyFree": "{{publisher}} 在所有书店出售无 DRM 的电子书。",
     "policyWatermark": "{{publisher}} 出售无 DRM、带水印的电子书。",
@@ -210,7 +211,8 @@
     "source": "来源",
     "openStore": "打开",
     "lookingApple": "正在 Apple Books 中查找…",
-    "epubMaybeDrm": "EPUB 文件，可能有 DRM"
+    "epubMaybeDrm": "EPUB 文件，可能有 DRM",
+    "affiliate": "推广链接"
   },
   "sort": {
     "title": "待整理",

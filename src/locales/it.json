@@ -215,6 +215,7 @@
     "fileInLibrary": "File EPUB per la tua biblioteca",
     "staysInApple": "Resta nell’app Apple Books",
     "staysInKindle": "Resta nell’app Kindle",
+    "staysInApp": "Resta nell’app {{store}}",
     "kindleEpub": "Download EPUB possibile",
     "policyFree": "{{publisher}} vende i suoi ebook senza DRM, in tutti i negozi.",
     "policyWatermark": "{{publisher}} vende i suoi ebook senza DRM, con filigrana.",
@@ -222,7 +223,8 @@
     "source": "Fonte",
     "openStore": "Apri",
     "lookingApple": "Ricerca su Apple Books…",
-    "epubMaybeDrm": "File EPUB, DRM possibile"
+    "epubMaybeDrm": "File EPUB, DRM possibile",
+    "affiliate": "Link di affiliazione"
   },
   "sort": {
     "title": "Da riordinare",

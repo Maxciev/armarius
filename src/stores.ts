@@ -5,7 +5,22 @@
 import { publisherPolicy, type PublisherPolicy } from "./metadata/publishers";
 import { sourcesFor } from "./metadata/sources";
 
-export type StoreId = "kobo" | "apple" | "amazon" | "google" | "fnac" | "bookshop";
+export type StoreId =
+  | "kobo"
+  | "apple"
+  | "amazon"
+  | "google"
+  | "fnac"
+  | "cultura"
+  | "leslibraires"
+  | "thalia"
+  | "buecher"
+  | "casadellibro"
+  | "ibs"
+  | "feltrinelli"
+  | "bookshop"
+  | "bookshopUk"
+  | "ebooks";
 
 export const STORE_NAMES: Record<StoreId, string> = {
   kobo: "Kobo",
@@ -13,7 +28,16 @@ export const STORE_NAMES: Record<StoreId, string> = {
   amazon: "Amazon Kindle",
   google: "Google Play Books",
   fnac: "Fnac",
-  bookshop: "Bookshop.org",
+  cultura: "Cultura",
+  leslibraires: "Leslibraires.fr",
+  thalia: "Thalia",
+  buecher: "bücher.de",
+  casadellibro: "Casa del Libro",
+  ibs: "IBS",
+  feltrinelli: "laFeltrinelli",
+  bookshop: "Bookshop.org (US)",
+  bookshopUk: "Bookshop.org (UK)",
+  ebooks: "eBooks.com",
 };
 
 export const STORE_IDS = Object.keys(STORE_NAMES) as StoreId[];
@@ -29,6 +53,8 @@ export interface StoreLink {
   url: string;
   delivery: Delivery;
   drm: Drm;
+  /** The link pays Armarius a commission; the panel must say so. */
+  affiliate: boolean;
 }
 
 /** Kobo store paths (country/language) by book language. */
@@ -47,18 +73,45 @@ const KOBO_PATH: Record<string, string> = {
 };
 
 /**
- * Affiliate identifiers, by store. Empty until Armarius joins the programs; links
- * are plain search links meanwhile. When filled, each link must be disclosed as an
- * affiliate link and the user must be able to turn them off.
+ * Affiliate programs. Until a store accepts Armarius, its link is a plain link.
+ * Every paid link is labelled in the panel ("affiliate" on StoreLink).
+ *
+ * Awin: one publisher id for Armarius (Awin dashboard, top right), and per store
+ * the advertiser id below. A store goes into AWIN_ACCEPTED once it has accepted.
+ * IBS and Feltrinelli are on Awin too: add their advertiser ids from the dashboard.
  */
-export const AFFILIATE_TAGS: Partial<Record<StoreId, { param: string; value: string }>> = {};
+export const AWIN_PUBLISHER_ID = "";
+export const AWIN_ADVERTISERS: Partial<Record<StoreId, number>> = {
+  fnac: 12665,
+  cultura: 113876,
+  thalia: 14158,
+  buecher: 14584,
+  casadellibro: 21491,
+  bookshopUk: 62675,
+};
+export const AWIN_ACCEPTED: StoreId[] = [];
 
-function withAffiliate(id: StoreId, url: string, affiliate: boolean): string {
-  const tag = AFFILIATE_TAGS[id];
-  if (!affiliate || !tag) return url;
-  const u = new URL(url);
-  u.searchParams.set(tag.param, tag.value);
-  return u.toString();
+/** Rakuten Advertising, for Kobo: publisher id and Kobo's advertiser id (mid), once accepted. */
+export const RAKUTEN_KOBO = { id: "", mid: "" };
+
+/** The paid version of a store link, or null when Armarius has no accepted program for that store. */
+export function affiliateUrl(id: StoreId, url: string): string | null {
+  const awin = AWIN_ADVERTISERS[id];
+  if (AWIN_PUBLISHER_ID && awin && AWIN_ACCEPTED.includes(id)) {
+    return `https://www.awin1.com/cread.php?awinmid=${awin}&awinaffid=${AWIN_PUBLISHER_ID}&ued=${encodeURIComponent(url)}`;
+  }
+  if (id === "kobo" && RAKUTEN_KOBO.id && RAKUTEN_KOBO.mid) {
+    return `https://click.linksynergy.com/deeplink?id=${RAKUTEN_KOBO.id}&mid=${RAKUTEN_KOBO.mid}&murl=${encodeURIComponent(url)}`;
+  }
+  return null;
+}
+
+/** bücher.de puts its query in the path, as base64 of "quicksearch=<words>". */
+function buecherSearch(query: string): string {
+  const bytes = new TextEncoder().encode(`quicksearch=${query.replace(/\s+/g, "+")}`);
+  const base64 = btoa(String.fromCharCode(...bytes));
+  // Keep "=" as the site writes it; "/" and "+" would break the path.
+  return `https://www.buecher.de/ni/search/quick_search/q/${base64.replace(/\//g, "%2F").replace(/\+/g, "%2B")}/`;
 }
 
 export interface BookToBuy {
@@ -84,15 +137,37 @@ export function buyPlan(book: BookToBuy, options: { preferred?: string | null; a
   const q = encodeURIComponent(query);
   const drm: Drm = policy?.drm ?? "unknown";
   const links: StoreLink[] = [];
-  const add = (id: StoreId, url: string, delivery: Delivery, linkDrm: Drm = drm) =>
-    links.push({ id, name: STORE_NAMES[id], url: withAffiliate(id, url, options.affiliate ?? true), delivery, drm: linkDrm });
+  const add = (id: StoreId, url: string, delivery: Delivery, linkDrm: Drm = drm) => {
+    const paid = options.affiliate === false ? null : affiliateUrl(id, url);
+    links.push({ id, name: STORE_NAMES[id], url: paid ?? url, delivery, drm: linkDrm, affiliate: paid !== null });
+  };
+  // Bookshop.org reads its ebooks in its own app; only DRM-free titles download as a file.
+  const bookshopDelivery: Delivery = policy ? "file" : "app";
+  const english = !language || language === "en";
 
   add("kobo", `https://www.kobo.com/${(language && KOBO_PATH[language]) || "us/en"}/search?query=${q}`, "file");
-  if (language === "fr") add("fnac", `https://www.fnac.com/SearchResult/ResultList.aspx?Search=${q}`, "file");
+  if (language === "fr") {
+    add("fnac", `https://www.fnac.com/SearchResult/ResultList.aspx?Search=${q}`, "file");
+    add("cultura", `https://www.cultura.com/search/results?search_query=${q}`, "file");
+    add("leslibraires", `https://www.leslibraires.fr/recherche/?q=${q}`, "file");
+  }
+  if (language === "de") {
+    add("thalia", `https://www.thalia.de/suche?sq=${q}`, "file");
+    add("buecher", buecherSearch(query), "file");
+  }
+  if (language === "es") add("casadellibro", `https://www.casadellibro.com/?query=${q}`, "file");
+  if (language === "it") {
+    add("ibs", `https://www.ibs.it/algolia-search?ts=as&query=${q}`, "file");
+    add("feltrinelli", `https://www.lafeltrinelli.it/algolia-search?ts=as&query=${q}`, "file");
+  }
   add("google", `https://play.google.com/store/search?q=${q}&c=books${language ? `&hl=${language}` : ""}`, "file");
   // Since 2026, Kindle lets DRM-free titles be downloaded as EPUB; the others stay in the Kindle app.
   add("amazon", `https://www.${plan.amazonMarketplace}/s?k=${q}&i=digital-text`, policy ? "file" : "app");
-  if (!language || language === "en") add("bookshop", `https://bookshop.org/search?keywords=${q}`, "file");
+  if (english) {
+    add("bookshop", `https://bookshop.org/search?keywords=${q}`, bookshopDelivery);
+    add("bookshopUk", `https://uk.bookshop.org/search?keywords=${q}`, bookshopDelivery);
+    add("ebooks", `https://www.ebooks.com/searchapp/searchresults.net?term=${q}`, "file");
+  }
   // Apple Books has no web search: its link comes from its search API (appleLink), with the price.
 
   return { links: sortLinks(links, options.preferred), policy, appleStorefront: plan.appleStorefront };
@@ -106,5 +181,5 @@ export function sortLinks(links: StoreLink[], preferred?: string | null): StoreL
 
 /** The Apple Books entry, built from the offer its search API returned. Apple never hands out the file. */
 export function appleLink(url: string, policy: PublisherPolicy | null): StoreLink {
-  return { id: "apple", name: STORE_NAMES.apple, url, delivery: "app", drm: policy?.drm ?? "unknown" };
+  return { id: "apple", name: STORE_NAMES.apple, url, delivery: "app", drm: policy?.drm ?? "unknown", affiliate: false };
 }

@@ -865,6 +865,14 @@ h2 {
   font-weight: 700;
 }
 
+/* Said next to every paid link: plain, readable, not hidden. */
+.badge-affiliate {
+  padding: 0 7px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 12px;
+}
+
 .volume:last-child {
   border-bottom: 0;
 }

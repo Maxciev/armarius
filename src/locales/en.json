@@ -209,6 +209,7 @@
     "fileInLibrary": "EPUB file for your library",
     "staysInApple": "Stays in the Apple Books app",
     "staysInKindle": "Stays in the Kindle app",
+    "staysInApp": "Stays in the {{store}} app",
     "kindleEpub": "EPUB download possible",
     "policyFree": "{{publisher}} sells its ebooks without DRM, in every store.",
     "policyWatermark": "{{publisher}} sells its ebooks without DRM, with a watermark.",
@@ -216,7 +217,8 @@
     "source": "Source",
     "openStore": "Open",
     "lookingApple": "Looking on Apple Books…",
-    "epubMaybeDrm": "EPUB file, DRM possible"
+    "epubMaybeDrm": "EPUB file, DRM possible",
+    "affiliate": "Affiliate link"
   },
   "sort": {
     "title": "To organize",

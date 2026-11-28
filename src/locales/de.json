@@ -209,6 +209,7 @@
     "fileInLibrary": "EPUB-Datei für Ihre Bibliothek",
     "staysInApple": "Bleibt in der Apple-Books-App",
     "staysInKindle": "Bleibt in der Kindle-App",
+    "staysInApp": "Bleibt in der {{store}}-App",
     "kindleEpub": "EPUB-Download möglich",
     "policyFree": "{{publisher}} verkauft seine E-Books ohne DRM, in allen Shops.",
     "policyWatermark": "{{publisher}} verkauft seine E-Books ohne DRM, mit Wasserzeichen.",
@@ -216,7 +217,8 @@
     "source": "Quelle",
     "openStore": "Öffnen",
     "lookingApple": "Suche bei Apple Books…",
-    "epubMaybeDrm": "EPUB-Datei, DRM möglich"
+    "epubMaybeDrm": "EPUB-Datei, DRM möglich",
+    "affiliate": "Affiliate-Link"
   },
   "sort": {
     "title": "Zu ordnen",

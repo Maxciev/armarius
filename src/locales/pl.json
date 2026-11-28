@@ -221,6 +221,7 @@
     "fileInLibrary": "Plik EPUB do Twojej biblioteki",
     "staysInApple": "Zostaje w aplikacji Apple Books",
     "staysInKindle": "Zostaje w aplikacji Kindle",
+    "staysInApp": "Zostaje w aplikacji {{store}}",
     "kindleEpub": "Możliwe pobranie EPUB",
     "policyFree": "{{publisher}} sprzedaje e-booki bez DRM we wszystkich sklepach.",
     "policyWatermark": "{{publisher}} sprzedaje e-booki bez DRM, ze znakiem wodnym.",
@@ -228,7 +229,8 @@
     "source": "Źródło",
     "openStore": "Otwórz",
     "lookingApple": "Szukanie w Apple Books…",
-    "epubMaybeDrm": "Plik EPUB, możliwy DRM"
+    "epubMaybeDrm": "Plik EPUB, możliwy DRM",
+    "affiliate": "Link partnerski"
   },
   "sort": {
     "title": "Do uporządkowania",
