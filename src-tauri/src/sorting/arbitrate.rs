@@ -442,18 +442,20 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
         }
     }
 
-    // --- The cycle's number, when none is known: the book's place among all the saga's books on
-    // ISFDB, in the order they came out ("Brothers in Arms" in "Dragonlance"). The user's choice
-    // (2026-11-28): numbers that never change, with gaps for the books not owned.
+    // --- The cycle's number: the book's place among all the saga's books on ISFDB, in the order
+    // they came out ("Brothers in Arms" is 94th in "Dragonlance"). The user's choice (2026-11-28):
+    // each book has one number for good, with gaps where books are missing, which shows them. A
+    // number given otherwise (the place among the books owned, as the older scripts did) gives
+    // way to it; the review shows both before anything is written.
     let same_saga = |saga: &str, cycle: &str| {
         let (s, c) = (norm(saga), norm(cycle));
         s == c || s == format!("{c} universe") || c == format!("{s} universe")
     };
     if config.own_rules
         && prop.cycle_index.is_none()
-        && cur.cycle_index.is_none()
         && let Some(cycle) = prop.cycle.clone().or_else(|| cur.cycle.clone()).filter(|c| !c.trim().is_empty())
         && let Some(place) = isf.as_ref().and_then(|e| e.saga.iter().find(|s| same_saga(&s.name, &cycle)))
+        && cur.cycle_index != Some(f64::from(place.position))
     {
         // (the cycle the book has stays as it is: only its number is added)
         prop.cycle = Some(cycle.clone());
@@ -943,9 +945,12 @@ mod tests {
         // the cycle the book already has, by its name or with "Universe"
         let added = arbitrate(&placed(Some("Forgotten Realms"), None, "Forgotten Realms Universe"), &Override::default(), &own);
         assert_eq!((added.proposed.cycle.as_deref(), added.proposed.cycle_index, added.proposed.has_cycle), (Some("Forgotten Realms"), Some(131.0), true));
-        // a number the book already has is the user's own; another saga says nothing
-        let mine = arbitrate(&placed(Some("Dragonlance"), Some(12.0), "Dragonlance"), &Override::default(), &own);
-        assert_eq!((mine.proposed.cycle_index, mine.proposed.has_cycle), (None, false));
+        // a number given otherwise (the place among the books owned) gives way; the right one stays
+        let older = arbitrate(&placed(Some("Dragonlance"), Some(12.0), "Dragonlance"), &Override::default(), &own);
+        assert_eq!((older.proposed.cycle.as_deref(), older.proposed.cycle_index, older.proposed.has_cycle), (Some("Dragonlance"), Some(131.0), true));
+        let right = arbitrate(&placed(Some("Dragonlance"), Some(131.0), "Dragonlance"), &Override::default(), &own);
+        assert_eq!((right.proposed.cycle_index, right.proposed.has_cycle), (None, false));
+        // another saga says nothing
         let other = arbitrate(&placed(Some("Krynn"), None, "Dragonlance"), &Override::default(), &own);
         assert_eq!((other.proposed.cycle_index, other.proposed.has_cycle), (None, false));
         // the first book of a series that is only beginning keeps its series
