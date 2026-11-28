@@ -59,6 +59,7 @@ pub fn render(msg: &Message) -> String {
         "numberRemoved" => "numéro retiré du titre".into(),
         "fanficSeries" => "série à part pour les fanfictions (choix de Maxime)".into(),
         "sagaTimeline" => "frise de lecture Wookieepedia".into(),
+        "isfdbSagaPlace" => format!("place dans toute la saga {} sur ISFDB : {} sur {}, dans l’ordre de parution", p("saga"), p("position"), p("total")),
         "noSeriesRule" => "hors série (choix de Maxime)".into(),
         "aiIdentShifted" => "identification IA (champs décalés à l’import)".into(),
         "aiIdent" => "identification IA".into(),

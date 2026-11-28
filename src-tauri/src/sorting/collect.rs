@@ -473,6 +473,60 @@ pub fn isfdb_series_size(html: &str, authors: &[String]) -> u32 {
     count
 }
 
+/// The series a series page says it belongs to ("Sub-series of: Dragonlance"): its ISFDB number
+/// and its name.
+pub fn isfdb_parent(html: &str) -> Option<(String, String)> {
+    let found = re!(r#"Sub-series of:</b>\s*<a href="[^"]*/pe\.cgi\?(\d+)"[^>]*>([^<]+)</a>"#).captures(html)?;
+    Some((found[1].to_string(), cell_text(&found[2])))
+}
+
+/// A book of a series page on ISFDB, with those of all its sub-series.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SeriesTitle {
+    pub id: String,
+    pub title: String,
+    pub year: u32,
+}
+
+/// The books on a series page of ISFDB, its sub-series' included, in the order of the page:
+/// novels, collections and anthologies. Not short pieces (stories, essays, poems), books about
+/// the series, omnibus volumes (books already counted), translations or other titles of a book,
+/// nor what has no year. Each book once.
+pub fn isfdb_series_titles(html: &str) -> Vec<SeriesTitle> {
+    let entry = re!(r#"(<b>[A-Za-z ]+:</b>\s*(?:<div[^>]*>)?)?<a class\s*=\s*"italic" href="[^"]*title\.cgi\?(\d+)"[^>]*>([^<]*)</a>"#);
+    let found: Vec<(usize, bool, String, String)> =
+        entry.captures_iter(html).map(|m| (m.get(0).expect("match").start(), m.get(1).is_none(), m[2].to_string(), cell_text(&m[3]))).collect();
+    let mut titles: Vec<SeriesTitle> = Vec::new();
+    for (n, (start, main, id, title)) in found.iter().enumerate() {
+        if !main || titles.iter().any(|t| t.id == *id) {
+            continue;
+        }
+        let end = found.get(n + 1).map(|next| next.0).unwrap_or(html.len());
+        let before_by = html[*start..end].split("<b>by</b>").next().unwrap_or("");
+        // "[SF]" short fiction, "[O]" omnibus… after the date; "[C]" collection, "[A]" anthology
+        if re!(r"</b>\)\s*<b>\[([A-Z]+)\]").captures(before_by).is_some_and(|kind| !matches!(&kind[1], "C" | "A")) {
+            continue;
+        }
+        let Some(year) = re!(r"\(<b>(\d{4})</b>\)").captures(before_by).and_then(|y| y[1].parse().ok()).filter(|y| *y > 0) else { continue };
+        titles.push(SeriesTitle { id: id.clone(), title: title.clone(), year });
+    }
+    titles
+}
+
+/// The place of a book among those of a saga, in the order they came out (those of one year in
+/// the order of ISFDB's page): its number, and how many there are. The book is found by its
+/// ISFDB number, else by its title or the title it is a variant of.
+pub fn saga_place(titles: &[SeriesTitle], entry: &Value) -> Option<(usize, usize)> {
+    let mut ordered: Vec<&SeriesTitle> = titles.iter().collect();
+    ordered.sort_by_key(|t| t.year);
+    let names: Vec<String> = ["title", "variant_of"].iter().filter_map(|k| entry[*k].as_str()).map(norm).filter(|n| !n.is_empty()).collect();
+    let at = ordered
+        .iter()
+        .position(|t| entry["id"].as_str() == Some(t.id.as_str()))
+        .or_else(|| ordered.iter().position(|t| names.contains(&norm(&t.title))))?;
+    Some((at + 1, ordered.len()))
+}
+
 /// One field of an ISFDB title page ("<b>Date:</b> 1987-11-12").
 fn isfdb_field(html: &str, name: &str) -> Option<String> {
     let pattern = Regex::new(&format!(r"(?s)<b>{name}:?</b>:?\s*(.*?)(?:<br|</li|<li|\n)")).ok()?;
@@ -1044,13 +1098,32 @@ fn file_lookup(file: Option<&Path>) -> Value {
 
 // ---------------------------------------------------------------- One book
 
-/// The ISFDB bibliographies already fetched in this run, by author.
+/// The ISFDB bibliographies already fetched in this run, by author, and the series pages, by
+/// series (a saga's page is asked for once for all its books).
 #[derive(Default)]
 pub struct Authors {
     known: Mutex<HashMap<String, Arc<IsfdbIndex>>>,
+    series: Mutex<HashMap<String, Arc<SeriesPage>>>,
+}
+
+/// A series page of ISFDB, as read.
+pub struct SeriesPage {
+    html: String,
+    parent: Option<(String, String)>,
+    titles: Vec<SeriesTitle>,
 }
 
 impl Authors {
+    fn series(&self, net: &Net, id: &str) -> Option<Arc<SeriesPage>> {
+        if let Some(found) = self.series.lock().expect("series").get(id) {
+            return Some(found.clone());
+        }
+        let html = latin1(&net.get(Service::Isfdb, &format!("https://www.isfdb.org/cgi-bin/pe.cgi?{id}")).ok()?);
+        let page = Arc::new(SeriesPage { parent: isfdb_parent(&html), titles: isfdb_series_titles(&html), html });
+        self.series.lock().expect("series").insert(id.to_string(), page.clone());
+        Some(page)
+    }
+
     fn index(&self, net: &Net, author: &str) -> Arc<IsfdbIndex> {
         if let Some(found) = self.known.lock().expect("authors").get(author) {
             return found.clone();
@@ -1148,7 +1221,9 @@ pub fn collect_book(net: &Net, authors_known: &Authors, current: &Value, file: O
     if !net.cancelled() {
         out.insert("title_variants".into(), title_variants_lookup(net, &isfdb, &pages));
     }
-    // how many books the series really has: a "series" of one book is not kept as a series
+    // how many books the series really has: a "series" of one book is not kept as a series; and,
+    // in the sagas it is part of ("Dragonlance: Raistlin Chronicles" in "Dragonlance"), the
+    // book's place in the order they came out
     let series_ids: Vec<String> = isfdb.iter().filter_map(|e| e["series_id"].as_str().map(str::to_string)).fold(Vec::new(), |mut ids, id| {
         if !ids.contains(&id) {
             ids.push(id);
@@ -1159,10 +1234,24 @@ pub fn collect_book(net: &Net, authors_known: &Authors, current: &Value, file: O
         if net.cancelled() {
             break;
         }
-        if let Ok(bytes) = net.get(Service::Isfdb, &format!("https://www.isfdb.org/cgi-bin/pe.cgi?{id}")) {
-            let size = isfdb_series_size(&latin1(&bytes), &authors);
-            for entry in isfdb.iter_mut().filter(|e| e["series_id"].as_str() == Some(id.as_str())) {
-                entry["series_count"] = json!(size);
+        let Some(page) = authors_known.series(net, id) else { continue };
+        let size = isfdb_series_size(&page.html, &authors);
+        let mut sagas: Vec<(String, Arc<SeriesPage>)> = Vec::new();
+        let mut parent = page.parent.clone();
+        // (a few levels at most: a saga of sagas is rare)
+        while let Some((up, name)) = parent.take().filter(|_| sagas.len() < 3 && !net.cancelled()) {
+            let Some(saga) = authors_known.series(net, &up) else { break };
+            parent = saga.parent.clone();
+            sagas.push((name, saga));
+        }
+        for entry in isfdb.iter_mut().filter(|e| e["series_id"].as_str() == Some(id.as_str())) {
+            entry["series_count"] = json!(size);
+            let places: Vec<Value> = sagas
+                .iter()
+                .filter_map(|(name, saga)| saga_place(&saga.titles, entry).map(|(position, total)| json!({ "name": name, "position": position, "total": total })))
+                .collect();
+            if !places.is_empty() {
+                entry["saga"] = json!(places);
             }
         }
     }
@@ -1286,6 +1375,38 @@ mod tests {
         let two = page.replace("Sandra Newman", "George Orwell");
         assert_eq!(isfdb_series_size(&two, &authors), 2);
         assert_eq!(isfdb_series_size("<p>nothing</p>", &authors), 0);
+    }
+
+    #[test]
+    fn finds_a_books_place_in_its_saga() {
+        // as ISFDB writes a saga's page: its sub-series inside, stories, translations, an omnibus
+        let page = r#"<li><b>Sub-series of:</b> <a href="https://www.isfdb.org/cgi-bin/pe.cgi?1" dir="ltr">Krynn &amp; Beyond</a>
+<ul><li> <a href="https://www.isfdb.org/cgi-bin/pe.cgi?2169" dir="ltr">Dragonlance</a><ul>
+<li> <a class = "italic" href="https://www.isfdb.org/cgi-bin/title.cgi?649825" dir="ltr">The Test of the Twins</a> (<b>1984</b>) <b>[SF]</b> <b>by</b> <a href="https://www.isfdb.org/cgi-bin/ea.cgi?671" dir="ltr">Margaret Weis</a>
+<li> 1 <a class = "italic" href="https://www.isfdb.org/cgi-bin/title.cgi?100" dir="ltr">Dragons of Autumn Twilight</a> (<b>1984</b>) <b>by</b> <a href="https://www.isfdb.org/cgi-bin/ea.cgi?671" dir="ltr">Margaret Weis</a>
+ also appeared as:<ul><li> <b>Translation:</b> <div class="tooltip tooltipright"><a class="italic" href="https://www.isfdb.org/cgi-bin/title.cgi?101" dir="ltr">L'Automne</a></div> [French] (<b>1990</b>)</ul>
+<li> <a href="https://www.isfdb.org/cgi-bin/pe.cgi?7915" dir="ltr">Dragonlance: Raistlin Chronicles</a><ul>
+<li> 1 <a class = "italic" href="https://www.isfdb.org/cgi-bin/title.cgi?24000" dir="ltr">The Soulforge</a> (<b>1998</b>) <b>by</b> <a href="https://www.isfdb.org/cgi-bin/ea.cgi?671" dir="ltr">Margaret Weis</a>
+<li> 2 <a class = "italic" href="https://www.isfdb.org/cgi-bin/title.cgi?25933" dir="ltr">Brothers in Arms</a> (<b>1999</b>) <b>by</b> <a href="https://www.isfdb.org/cgi-bin/ea.cgi?2" dir="ltr">Don Perrin</a>
+<li> <a class = "italic" href="https://www.isfdb.org/cgi-bin/title.cgi?30000" dir="ltr">The Raistlin Chronicles</a> (<b>2010</b>) <b>[O]</b> <b>by</b> <a href="https://www.isfdb.org/cgi-bin/ea.cgi?2" dir="ltr">Don Perrin</a>
+</ul>
+<li> 2 <a class = "italic" href="https://www.isfdb.org/cgi-bin/title.cgi?200" dir="ltr">Dragons of Winter Night</a> (<b>1985</b>) <b>by</b> <a href="https://www.isfdb.org/cgi-bin/ea.cgi?671" dir="ltr">Margaret Weis</a>
+<li> <a class = "italic" href="https://www.isfdb.org/cgi-bin/title.cgi?300" dir="ltr">The Magic of Krynn</a> (<b>1987</b>) <b>[A]</b> <b>by</b> <a href="https://www.isfdb.org/cgi-bin/ea.cgi?671" dir="ltr">Margaret Weis</a>
+<li> <a class = "italic" href="https://www.isfdb.org/cgi-bin/title.cgi?400" dir="ltr">Dragons of a Fallen Sun</a> (<b>2000</b>) <b>by</b> <a href="https://www.isfdb.org/cgi-bin/ea.cgi?671" dir="ltr">Margaret Weis</a>
+</ul></ul>"#;
+        assert_eq!(isfdb_parent(page), Some(("1".to_string(), "Krynn & Beyond".to_string())));
+        let titles = isfdb_series_titles(page);
+        let years: Vec<(&str, u32)> = titles.iter().map(|t| (t.title.as_str(), t.year)).collect();
+        assert_eq!(
+            years,
+            vec![("Dragons of Autumn Twilight", 1984), ("The Soulforge", 1998), ("Brothers in Arms", 1999), ("Dragons of Winter Night", 1985), ("The Magic of Krynn", 1987), ("Dragons of a Fallen Sun", 2000)]
+        );
+        // in the order they came out: 1984, 1985, 1987, 1998, 1999, 2000
+        assert_eq!(saga_place(&titles, &json!({ "id": "25933", "title": "Brothers in Arms" })), Some((5, 6)));
+        // found by its title when ISFDB gave another number (a variant title)
+        assert_eq!(saga_place(&titles, &json!({ "id": "9", "title": "Raistlin's Brother", "variant_of": "The Soulforge" })), Some((4, 6)));
+        assert_eq!(saga_place(&titles, &json!({ "id": "9", "title": "Elsewhere" })), None);
+        assert_eq!(isfdb_parent("<p>no parent</p>"), None);
     }
 
     #[test]

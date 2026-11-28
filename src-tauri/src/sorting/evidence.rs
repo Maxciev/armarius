@@ -128,7 +128,18 @@ pub struct IsfdbEntry {
     pub language: Option<String>,
     /// How many books of the series are by this book's authors (from the series' page).
     pub series_count: Option<u32>,
+    /// The sagas the series is part of, the nearest first, and the book's place in each.
+    pub saga: Vec<SagaPlace>,
     pub error: Option<Value>,
+}
+
+/// A book's place in a saga, among all the saga's books on ISFDB in the order they came out.
+#[derive(Deserialize, Default, Clone, Debug)]
+#[serde(default)]
+pub struct SagaPlace {
+    pub name: String,
+    pub position: u32,
+    pub total: u32,
 }
 
 #[derive(Deserialize, Default, Clone, Debug)]

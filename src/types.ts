@@ -223,8 +223,10 @@ export interface EnhanceStatus {
   downloadBytes: number;
   /** The cover the book has now. */
   cover: { w: number; h: number } | null;
-  /** The cover is small enough to gain from it. */
+  /** The cover is worth enlarging: small, or blurry. */
   small: boolean;
+  /** It is large in pixels but blurry: it was enlarged before it got here. */
+  blurry: boolean;
 }
 
 /** How far a run is: the engine being downloaded (bytes), then at work (0 to 100). */

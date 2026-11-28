@@ -31,10 +31,10 @@ use crate::calibre::Book;
 use crate::error::{AppError, AppResult};
 use crate::releases::http::USER_AGENT;
 use crate::sorting::evidence::CoverSize;
-use crate::sorting::Message;
+use crate::sorting::{Cover, Message};
 use image::codecs::jpeg::JpegEncoder;
 use image::imageops::{self, FilterType};
-use image::{ImageFormat, RgbImage};
+use image::{DynamicImage, ImageFormat, RgbImage};
 use serde::Serialize;
 use std::fs::{self, File};
 use std::io::{BufRead, BufReader, Read, Write};
@@ -47,6 +47,11 @@ use std::time::{Duration, Instant};
 /// A cover is worth enlarging when it is smaller than this in both directions: below what the
 /// review of covers calls high definition.
 pub const SMALL_BELOW: u32 = crate::sorting::MIN_H;
+/// Below this, a cover large in pixels holds the detail of a small one: it was enlarged before it
+/// got here, by its publisher or the site it comes from (see `fine_detail`). Measured on covers:
+/// enlarged four times, 0.2 to 0.5; twice, 0.5 to 1.2; in high definition, 1.4 and above
+/// (examples/fine_detail.rs measures any image).
+pub const BLURRY_BELOW: f32 = 1.2;
 /// The result is brought down to fit in this (what calibre and the e-readers make use of).
 pub const MAX_HEIGHT: u32 = 2200;
 pub const MAX_WIDTH: u32 = 1650;
@@ -414,6 +419,55 @@ fn is_small(size: &CoverSize) -> bool {
     size.w < SMALL_BELOW && size.h < SMALL_BELOW
 }
 
+/// How much fine detail an image holds: what it loses, on average, in levels of brightness (0 to
+/// 255), when brought to half its size and back. An image that was only enlarged loses next to
+/// nothing: it had no more detail than its half.
+pub fn fine_detail(image: &RgbImage) -> f32 {
+    let (w, h) = image.dimensions();
+    if w < 32 || h < 32 {
+        return f32::MAX;
+    }
+    let luma = DynamicImage::ImageRgb8(image.clone()).to_luma32f();
+    let half = imageops::resize(&luma, w / 2, h / 2, FilterType::Lanczos3);
+    let back = imageops::resize(&half, w, h, FilterType::CatmullRom);
+    // the edges are left out: the filters see beyond them
+    let (mut sum, mut n) = (0f64, 0u64);
+    for y in 4..h - 4 {
+        for x in 4..w - 4 {
+            sum += f64::from((luma.get_pixel(x, y).0[0] - back.get_pixel(x, y).0[0]).abs());
+            n += 1;
+        }
+    }
+    (sum / n as f64 * 255.0) as f32
+}
+
+/// A cover large in pixels that holds the detail of a small one.
+fn is_blurry(image: &RgbImage) -> bool {
+    fine_detail(image) < BLURRY_BELOW
+}
+
+/// The book's cover was enlarged by Armarius already. Its engine's work scores low as well (its
+/// detail is drawn, not photographed): it is not offered again.
+fn enhanced_here(dir: &Path) -> bool {
+    Card::read(dir).ok().is_some_and(|card| card.sources.get("cover").is_some_and(|said| said.iter().any(|m| m.code == "coverEnhanced")))
+}
+
+/// The book's cover is large in pixels but blurry (see `is_blurry`), and not Armarius's own work.
+fn blurry_cover(dir: &Path) -> bool {
+    !enhanced_here(dir) && image::open(dir.join(COVER_FILE)).is_ok_and(|image| is_blurry(&image.to_rgb8()))
+}
+
+/// Whether a cover found online is blurry although large: it is downloaded (by `fetch`) and
+/// measured. False for a small one, which is offered for its size.
+pub fn candidate_blurry(cover: &Cover, fetch: super::apply::Fetch) -> AppResult<bool> {
+    if cover.w < SMALL_BELOW && cover.h < SMALL_BELOW {
+        return Ok(false);
+    }
+    let bytes = fetch(cover)?;
+    let image = image::load_from_memory(&bytes).map_err(|_| AppError::new("badImage", &cover.full))?.to_rgb8();
+    Ok(is_blurry(&image))
+}
+
 fn book_dir(library: &Path, data: &Path, id: i64) -> AppResult<(index::Location, PathBuf)> {
     let location = index::by_id(data, id)?.ok_or_else(|| AppError::new("bookNotInLibrary", id))?;
     let dir = library.join(&location.folder);
@@ -439,8 +493,10 @@ pub struct Status {
     pub download_bytes: u64,
     /// The cover the book has now.
     pub cover: Option<CoverSize>,
-    /// The cover is small enough to gain from it.
+    /// The cover is worth enlarging: small, or blurry.
     pub small: bool,
+    /// It is large in pixels, but blurry: it was enlarged before it got here.
+    pub blurry: bool,
 }
 
 /// Whether the engine is here, with nothing to download: shipped with Armarius, or downloaded
@@ -456,13 +512,16 @@ pub fn engine_here(data: &Path) -> AppResult<bool> {
 pub fn status(library: &Path, data: &Path, id: i64) -> AppResult<Status> {
     let (_, dir) = book_dir(library, data, id)?;
     let cover = cover_size(&dir);
+    let small = cover.as_ref().is_some_and(is_small);
+    let blurry = !small && cover.is_some() && blurry_cover(&dir);
     let release = release();
     let bundled = ncnn::bundled().is_some();
     Ok(Status {
         supported: bundled || release.is_some(),
         installed: engine_here(data).unwrap_or(false),
         download_bytes: if bundled { 0 } else { release.map_or(0, |r| r.bytes) },
-        small: cover.as_ref().is_some_and(is_small),
+        small: small || blurry,
+        blurry,
         cover,
     })
 }
@@ -506,16 +565,23 @@ impl Drop for Work {
 }
 
 /// Gives the book its own cover enlarged four times by `upscale` and brought down to the largest
-/// size kept. The earlier cover is kept in the history.
+/// size kept. The earlier cover is kept in the history. A blurry cover, large in pixels, is first
+/// brought down to a quarter of that size: the engine is given the detail there is, no more.
 pub fn enhance(library: &Path, data: &Path, id: i64, now: i64, upscale: Upscale) -> AppResult<Enhanced> {
     let (location, dir) = book_dir(library, data, id)?;
     let path = dir.join(COVER_FILE);
     let earlier = fs::read(&path).map_err(|_| AppError::new("badImage", path.display()))?;
-    let small = image::load_from_memory(&earlier).map_err(|_| AppError::new("badImage", path.display()))?.to_rgb8();
-    let before = CoverSize { w: small.width(), h: small.height(), bytes: fs::metadata(&path).ok().map(|m| m.len()) };
-    if !is_small(&before) {
+    let cover = image::load_from_memory(&earlier).map_err(|_| AppError::new("badImage", path.display()))?.to_rgb8();
+    let before = CoverSize { w: cover.width(), h: cover.height(), bytes: fs::metadata(&path).ok().map(|m| m.len()) };
+    let small = if is_small(&before) {
+        cover
+    } else if !enhanced_here(&dir) && is_blurry(&cover) {
+        let (w, h) = capped(before.w, before.h);
+        let (w, h) = ((w / SCALE).max(1), (h / SCALE).max(1));
+        imageops::resize(&cover, w, h, FilterType::Lanczos3)
+    } else {
         return Err(AppError::new("enhanceNotNeeded", format!("{} × {}", before.w, before.h)));
-    }
+    };
 
     // the engine works on a copy, in Armarius's own folder: never in the library
     let work = Work::new(data)?;
@@ -523,8 +589,8 @@ pub fn enhance(library: &Path, data: &Path, id: i64, now: i64, upscale: Upscale)
     small.save_with_format(&input, ImageFormat::Png).map_err(|e| AppError::new("enhanceFailed", e))?;
     upscale(&input, &output)?;
     let big = image::open(&output).map_err(|e| AppError::new("enhanceFailed", e))?.to_rgb8();
-    if big.dimensions() != (before.w * SCALE, before.h * SCALE) {
-        return Err(AppError::new("enhanceFailed", format!("{} × {} → {} × {}", before.w, before.h, big.width(), big.height())));
+    if big.dimensions() != (small.width() * SCALE, small.height() * SCALE) {
+        return Err(AppError::new("enhanceFailed", format!("{} × {} → {} × {}", small.width(), small.height(), big.width(), big.height())));
     }
     let (jpeg, after) = finish(big)?;
     drop(work);
@@ -566,7 +632,7 @@ pub fn run(library: &Path, data: &Path, id: i64, may_download: bool, now: i64, c
     // a cover that will not be sharpened does not cost a download
     let (_, dir) = book_dir(library, data, id)?;
     match cover_size(&dir) {
-        Some(size) if is_small(&size) => {}
+        Some(size) if is_small(&size) || blurry_cover(&dir) => {}
         Some(size) => return Err(AppError::new("enhanceNotNeeded", format!("{} × {}", size.w, size.h))),
         None => return Err(AppError::new("badImage", dir.join(COVER_FILE).display())),
     }
@@ -639,7 +705,8 @@ fn forget_downloaded(data: &Path) {
 }
 
 /// Among these books (all the library's when none is given), those whose own cover is small
-/// enough to gain from being enlarged. Only the first bytes of each cover are read.
+/// enough to gain from being enlarged. Only the first bytes of each cover are read: a blurry cover,
+/// large in pixels, is not looked for here (each would have to be read whole).
 pub fn small_covers(library: &Path, data: &Path, books: Option<&[i64]>) -> AppResult<Vec<i64>> {
     use rayon::prelude::*;
     let all = index::load(data)?;
@@ -739,6 +806,54 @@ mod tests {
         let restored = edit::details(&library, &data, id).unwrap();
         assert_eq!(restored.history, 0);
         assert!(restored.sources.get("cover").is_none_or(|s| s.iter().all(|m| m.code != "coverEnhanced")));
+        let _ = fs::remove_dir_all(tmp);
+    }
+
+    /// A picture full of fine detail: grain, every pixel its own (in a quarter of the levels, as
+    /// contrasted as a cover's detail).
+    fn grain(w: u32, h: u32) -> RgbImage {
+        let mut seed = 7u32;
+        RgbImage::from_fn(w, h, |_, _| {
+            seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            let v = 96 + (seed >> 26) as u8;
+            image::Rgb([v, v / 2, 255 - v])
+        })
+    }
+
+    #[test]
+    fn sharpens_a_large_cover_that_was_only_enlarged() {
+        assert!(fine_detail(&grain(250, 375)) > 2.0 * BLURRY_BELOW, "{}", fine_detail(&grain(250, 375)));
+        let enlarged = imageops::resize(&grain(250, 375), 1000, 1500, FilterType::CatmullRom);
+        assert!(fine_detail(&enlarged) < BLURRY_BELOW, "{}", fine_detail(&enlarged));
+
+        let (tmp, library, data, id) = library("blurry");
+        // a cover in high definition: not offered, and refused if asked
+        let sharp = tmp.join("sharp.png");
+        grain(1000, 1500).save(&sharp).unwrap();
+        edit::set_cover(&library, &data, id, &sharp, 10).unwrap();
+        let known = status(&library, &data, id).unwrap();
+        assert_eq!((known.small, known.blurry), (false, false));
+        assert_eq!(enhance(&library, &data, id, 20, &fake_engine).unwrap_err().code, "enhanceNotNeeded");
+
+        // as large, but only enlarged: offered, and the engine is given a quarter of it
+        let blurry = tmp.join("blurry.png");
+        enlarged.save(&blurry).unwrap();
+        edit::set_cover(&library, &data, id, &blurry, 30).unwrap();
+        let known = status(&library, &data, id).unwrap();
+        assert_eq!((known.small, known.blurry), (true, true));
+        let given = RefCell::new((0, 0));
+        let engine = |input: &Path, output: &Path| {
+            *given.borrow_mut() = image::image_dimensions(input).unwrap();
+            fake_engine(input, output)
+        };
+        let done = enhance(&library, &data, id, 40, &engine).unwrap();
+        assert_eq!(*given.borrow(), (250, 375));
+        assert_eq!(((done.before.w, done.before.h), (done.after.w, done.after.h)), ((1000, 1500), (1000, 1500)));
+
+        // what Armarius made is not offered again, though its detail is drawn rather than seen
+        let known = status(&library, &data, id).unwrap();
+        assert_eq!((known.small, known.blurry), (false, false));
+        assert_eq!(enhance(&library, &data, id, 50, &fake_engine).unwrap_err().code, "enhanceNotNeeded");
         let _ = fs::remove_dir_all(tmp);
     }
 

@@ -237,12 +237,16 @@ export function installDevMock() {
         case "book_undo":
           bookEdits.delete(Number(args?.id));
           return null;
-        // ?sharp=installed|unsupported|nocard|large in the address shows the other answers
+        // ?sharp=installed|unsupported|nocard|large|blurry in the address shows the other answers
         case "book_enhance_status": {
           const sharp = new URLSearchParams(location.search).get("sharp");
           const large = sharp === "large" || sharpened.has(Number(args?.id));
-          return { supported: sharp !== "unsupported", installed: engineHere || sharp === "installed", downloadBytes: 45474481, cover: large ? { w: 1467, h: 2200 } : { w: 600, h: 900 }, small: !large };
+          const blurry = sharp === "blurry" && !large;
+          const cover = large ? { w: 1467, h: 2200 } : blurry ? { w: 1744, h: 2632 } : { w: 600, h: 900 };
+          return { supported: sharp !== "unsupported", installed: engineHere || sharp === "installed", downloadBytes: 45474481, cover, small: !large, blurry };
         }
+        case "enhance_candidate_blurry":
+          return new URLSearchParams(location.search).get("sharp") === "blurry";
         // covers enhanced in the background: three at a time, each a few seconds
         case "enhance_queue":
           return lineView();

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { invoke } from "@tauri-apps/api/core";
 import type { EnhanceStatus } from "../types";
+import type { Cover } from "../sorting";
 import { errorMessage, fmtBytes } from "../library";
 import { enhanceCovers, stopEnhancing, useEnhanceLine, type EnhanceDone } from "../enhancing";
 
@@ -12,7 +13,7 @@ interface Props {
   /** The book of the library whose cover may be sharpened. */
   id: number;
   /** A cover found online that is chosen instead of the book's own: the tool then works on it. */
-  candidate?: { key: string; w: number; h: number } | null;
+  candidate?: Cover | null;
   /** The batch of "To organize" the book is looked at in: its choice of cover follows. */
   batch?: string;
   disabled?: boolean;
@@ -32,6 +33,8 @@ export function CoverSharpen({ id, candidate, batch, disabled, stamp, onDone }: 
   const [status, setStatus] = useState<EnhanceStatus | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [asking, setAsking] = useState(false);
+  // a cover found online, large in pixels: blurry or not, once downloaded and measured
+  const [candidateBlurry, setCandidateBlurry] = useState<{ full: string; blurry: boolean } | null>(null);
   const line = useEnhanceLine();
   const running = line.running.find((r) => r.book === id);
   const waiting = line.waiting.includes(id);
@@ -53,6 +56,17 @@ export function CoverSharpen({ id, candidate, batch, disabled, stamp, onDone }: 
   useEffect(() => {
     if (stamp) load();
   }, [stamp, load]);
+  const candidateLarge = !!candidate && (candidate.w >= SMALL_BELOW || candidate.h >= SMALL_BELOW);
+  useEffect(() => {
+    if (!candidate || !candidateLarge) return;
+    let current = true;
+    invoke<boolean>("enhance_candidate_blurry", { cover: candidate })
+      .then((blurry) => current && setCandidateBlurry({ full: candidate.full, blurry }))
+      .catch(() => current && setCandidateBlurry({ full: candidate.full, blurry: false }));
+    return () => {
+      current = false;
+    };
+  }, [candidate, candidateLarge]);
 
   // the cover of this book was just done (or could not be): the screen shows it as it is now
   const busy = !!running || waiting;
@@ -68,7 +82,9 @@ export function CoverSharpen({ id, candidate, batch, disabled, stamp, onDone }: 
   }, [busy, done, load]);
 
   // what the tool would work on: the cover found online that is chosen, else the book's own
-  const target = candidate ? (candidate.w < SMALL_BELOW && candidate.h < SMALL_BELOW ? { w: candidate.w, h: candidate.h } : null) : status?.small ? status.cover : null;
+  // (a large one only once it was found blurry)
+  const blurry = candidate ? candidateLarge && candidateBlurry?.full === candidate.full && candidateBlurry.blurry : !!status?.blurry;
+  const target = candidate ? (!candidateLarge || blurry ? { w: candidate.w, h: candidate.h } : null) : status?.small ? status.cover : null;
 
   const sharpen = async () => {
     if (!status?.supported || !target) return;
@@ -103,7 +119,7 @@ export function CoverSharpen({ id, candidate, batch, disabled, stamp, onDone }: 
       ) : null}
       {busy || !status || !target ? null : (
         <p className="muted small">
-          {status.supported ? t("book.enhanceOffer", { size: size(target) }) : errorMessage({ code: "enhanceUnsupported" })}
+          {status.supported ? t(blurry ? "book.enhanceOfferBlurry" : "book.enhanceOffer", { size: size(target) }) : errorMessage({ code: "enhanceUnsupported" })}
           {status.supported && !status.installed ? ` ${t("book.enhanceNeedsEngine", { size: fmtBytes(status.downloadBytes) })}` : ""}
         </p>
       )}
