@@ -272,7 +272,21 @@ export function SortBook({ decision: d, choice, position, total, currentThumb, o
           </span>
         </div>
         <div className="cover-grid" role="radiogroup" aria-labelledby="t-cover">
-          <CoverTile thumb={currentThumb} checked={cover === "current"} onChoose={() => setDraft((c) => ({ ...c, cover: "current" }))} onView={() => setViewing("current")}>
+          <CoverTile
+            thumb={currentThumb}
+            checked={cover === "current"}
+            onChoose={() => setDraft((c) => ({ ...c, cover: "current" }))}
+            onView={() => setViewing("current")}
+            after={
+              // the book's own cover (enlarged here, say) can be kept when another one is chosen
+              currentThumb ? (
+                <label className="cover-reserve small">
+                  <input type="checkbox" checked={cover !== "current" && reserve.includes("current")} disabled={cover === "current"} onChange={() => toggleReserve("current")} />
+                  {t("sort.coverReserve")}
+                </label>
+              ) : null
+            }
+          >
             <span className="small">
               <strong>{t("sort.coverCurrent")}</strong>
               {currentSize ? (

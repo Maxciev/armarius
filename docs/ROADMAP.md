@@ -40,6 +40,7 @@ Armarius is built desktop first; the reading app (Android, iOS, e-ink readers) c
 - Editing several books at once; merging two books that are the same one; attaching another format to a book.
 - In the table view: columns to reorder and resize, the publisher as a column, and choosing several books to act on them at once.
 - From calibre: custom columns other than a "cycle" series column, reading positions and annotations are not taken yet. The read-only view of a calibre library, from before libraries were taken in place, is still in the code (`library::import`) and can go.
+- Book folders named by calibre (`Title (123)`, the number being calibre's id for the book, of no use to Armarius): a folder is renamed `Author/Title` only when a change is made to its book (`folder::apply::tidy`). Untouched books, and books validated in "To organize" with nothing changed, keep the number. Wanted (2026-11-28, for later): one action that renames every folder cleanly, with the same rules (`Title (2)` for a second book of the same name, a folder in use keeps its name, an emptied author folder goes), and the renaming also done when a book is validated as it is.
 
 ### Missing books and new releases (next)
 - More sources for the watch (ISFDB, national libraries), and series names cleaned by sorting the library so fewer series are "not found".
