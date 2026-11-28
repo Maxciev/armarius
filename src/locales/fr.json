@@ -669,7 +669,18 @@
     "thisBook": "Organiser ce livre…",
     "thisSeries": "Organiser cette série…",
     "theseBooks": "Organiser ces livres…",
-    "todoOnly": "Pas encore organisés"
+    "todoOnly": "Pas encore organisés",
+    "search": "Titre, auteur, série, étiquette, résumé…",
+    "online": "Chercher « {{name}} » en ligne",
+    "onlineSearching": "Recherche en ligne…",
+    "onlineHint": "Trouve les livres que Wikidata (et Hardcover, s’il est connecté dans les Paramètres) liste sous cette série ou cet univers, même quand leurs informations ne le disent pas.",
+    "onlineFound_one": "{{sources}} : {{n}} livre de votre bibliothèque est listé sous « {{name}} ».",
+    "onlineFound_many": "{{sources}} : {{n}} livres de votre bibliothèque sont listés sous « {{name}} ».",
+    "onlineFound_other": "{{sources}} : {{n}} livres de votre bibliothèque sont listés sous « {{name}} ».",
+    "onlineNone": "Aucun livre de votre bibliothèque n’est listé en ligne sous « {{name}} ».",
+    "onlineFailed": "{{sources}} n’a pas pu être interrogé.",
+    "inSummary": "trouvé dans son résumé",
+    "listedBy": "listé par {{source}}"
   },
   "welcome": {
     "title": "Dans quel dossier se situe votre bibliothèque ?",

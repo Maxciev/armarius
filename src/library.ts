@@ -188,6 +188,32 @@ export function bookMatches(book: Book, words: string[]): boolean {
   return words.every((w) => hay.includes(w));
 }
 
+/** A text ready for `wideMatch`: normalized, and the same without spaces. */
+export interface SearchText {
+  words: string;
+  compact: string;
+}
+
+export function searchText(text: string): SearchText {
+  const words = normalize(text);
+  return { words, compact: words.replace(/ /g, "") };
+}
+
+/** What the search of "To organize" reads on a card: also the tags and the folder's name. */
+export function cardSearchText(book: Book): SearchText {
+  return searchText([book.title, ...book.authors, book.series ?? "", ...book.customSeries.map((c) => c.value), ...book.tags, book.path].join(" "));
+}
+
+/**
+ * True when every word is in the text, spaces not counting: "dragon lance" finds "Dragonlance",
+ * and "dragonlance" finds "Dragon Lance".
+ */
+export function wideMatch(text: SearchText, words: string[]): boolean {
+  if (words.length === 0) return true;
+  if (words.every((w) => text.words.includes(w) || text.compact.includes(w))) return true;
+  return words.length > 1 && text.compact.includes(words.join(""));
+}
+
 /** Cycle colors: readable in light and dark themes, and distinct in lightness too. */
 export const CYCLE_COLORS = ["#2263a0", "#c0661e", "#2f7a47", "#6a4fa3", "#9c3d3d", "#9a7b1c", "#1f7f86", "#a8467a"];
 

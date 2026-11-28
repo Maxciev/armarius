@@ -9,6 +9,7 @@ pub mod library;
 pub mod migrate;
 pub mod reading;
 pub mod releases;
+pub mod series_search;
 pub mod settings;
 pub mod sorting;
 pub mod stores;
@@ -17,7 +18,7 @@ pub mod vault;
 
 use error::{AppError, AppResult};
 use serde::Serialize;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -1151,6 +1152,28 @@ async fn sort_collect(app: AppHandle, state: State<'_, CollectState>, name: Stri
     result?
 }
 
+/// Each book's summary as plain text, for the search of "To organize" (book id → text).
+#[tauri::command]
+async fn book_about_texts(app: AppHandle) -> AppResult<HashMap<i64, String>> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || library::about_texts(&data)).await.map_err(join_error)?
+}
+
+/// The books of the library that Wikidata and Hardcover list under a series or universe name.
+#[tauri::command]
+async fn find_series_online(app: AppHandle, name: String, language: String) -> AppResult<series_search::Found> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let Some(view) = library::load(&data)? else {
+            return Ok(series_search::Found::default());
+        };
+        let token = settings::hardcover_token(&settings::load_for_sources(&data));
+        series_search::find(&releases::http::Http::new(), &name, &language, token.as_deref(), &view.books)
+    })
+    .await
+    .map_err(join_error)?
+}
+
 #[tauri::command]
 fn cancel_sort_collect(state: State<'_, CollectState>) {
     state.cancel.store(true, Ordering::SeqCst);
@@ -1303,6 +1326,8 @@ pub fn run() {
             sort_remove_batch,
             sort_collect,
             cancel_sort_collect,
+            book_about_texts,
+            find_series_online,
             sort_apply,
             sort_revert
         ])

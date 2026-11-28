@@ -585,7 +585,16 @@
     "thisBook": "整理这本书…",
     "thisSeries": "整理这个系列…",
     "theseBooks": "整理这些书…",
-    "todoOnly": "尚未整理"
+    "todoOnly": "尚未整理",
+    "search": "书名、作者、系列、标签、简介…",
+    "online": "在线查找“{{name}}”",
+    "onlineSearching": "正在在线查找…",
+    "onlineHint": "找出 Wikidata（以及在设置中已连接的 Hardcover）列在这个系列或世界观下的书，即使书的资料里没有写明。",
+    "onlineFound_other": "{{sources}}：您书库中有 {{n}} 本书列在“{{name}}”下。",
+    "onlineNone": "您书库中没有书在网上列在“{{name}}”下。",
+    "onlineFailed": "无法查询 {{sources}}。",
+    "inSummary": "在简介中找到",
+    "listedBy": "{{source}} 列出"
   },
   "welcome": {
     "title": "您的书库在哪个文件夹？",

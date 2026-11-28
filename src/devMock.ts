@@ -579,6 +579,24 @@ export function installDevMock() {
         }
         case "cancel_sort_collect":
           return null;
+        // one book in five has a summary naming Krynn
+        case "book_about_texts": {
+          const view = await libraryView();
+          return Object.fromEntries((view?.books ?? []).filter((b) => b.id % 5 === 0).map((b) => [String(b.id), "An adventure in the world of Krynn, from the Dragonlance saga."]));
+        }
+        // the sources list one book in seven under any name (none for "nothing")
+        case "find_series_online": {
+          await new Promise((done) => setTimeout(done, 1200));
+          const view = await libraryView();
+          const name = String(args?.name);
+          if (name.toLowerCase() === "nothing") return { sources: [], matches: [], failed: [] };
+          const books = (view?.books ?? []).filter((b) => b.id % 7 === 0) as unknown as { id: number; title: string }[];
+          return {
+            sources: [{ source: "wikidata", name, url: "https://www.wikidata.org/wiki/Q746244", listed: 133 }],
+            matches: books.map((b) => ({ book: b.id, source: "wikidata", title: b.title })),
+            failed: name.toLowerCase().includes("fail") ? ["hardcover"] : [],
+          };
+        }
         case "sort_remove_batch":
           sortOpened = false;
           return null;

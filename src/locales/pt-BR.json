@@ -669,7 +669,18 @@
     "thisBook": "Organizar este livro…",
     "thisSeries": "Organizar esta série…",
     "theseBooks": "Organizar estes livros…",
-    "todoOnly": "Ainda não organizados"
+    "todoOnly": "Ainda não organizados",
+    "search": "Título, autor, série, etiqueta, sinopse…",
+    "online": "Procurar “{{name}}” on-line",
+    "onlineSearching": "Procurando on-line…",
+    "onlineHint": "Encontra os livros que o Wikidata (e o Hardcover, se conectado nas Configurações) lista nesta série ou universo, mesmo quando os dados deles não dizem.",
+    "onlineFound_one": "{{sources}}: {{n}} livro da sua biblioteca está listado em “{{name}}”.",
+    "onlineFound_many": "{{sources}}: {{n}} livros da sua biblioteca estão listados em “{{name}}”.",
+    "onlineFound_other": "{{sources}}: {{n}} livros da sua biblioteca estão listados em “{{name}}”.",
+    "onlineNone": "Nenhum livro da sua biblioteca está listado on-line em “{{name}}”.",
+    "onlineFailed": "Não foi possível consultar {{sources}}.",
+    "inSummary": "encontrado na sinopse",
+    "listedBy": "listado por {{source}}"
   },
   "welcome": {
     "title": "Em qual pasta fica a sua biblioteca?",

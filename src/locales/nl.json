@@ -627,7 +627,17 @@
     "thisBook": "Dit boek ordenen…",
     "thisSeries": "Deze reeks ordenen…",
     "theseBooks": "Deze boeken ordenen…",
-    "todoOnly": "Nog niet geordend"
+    "todoOnly": "Nog niet geordend",
+    "search": "Titel, auteur, reeks, label, samenvatting…",
+    "online": "Online zoeken naar ‘{{name}}’",
+    "onlineSearching": "Online zoeken…",
+    "onlineHint": "Vindt de boeken die Wikidata (en Hardcover, als het in Instellingen is gekoppeld) onder deze reeks of wereld noemt, ook als hun gegevens het niet zeggen.",
+    "onlineFound_one": "{{sources}}: {{n}} boek uit je bibliotheek staat onder ‘{{name}}’.",
+    "onlineFound_other": "{{sources}}: {{n}} boeken uit je bibliotheek staan onder ‘{{name}}’.",
+    "onlineNone": "Geen boek uit je bibliotheek staat online onder ‘{{name}}’.",
+    "onlineFailed": "{{sources}} kon niet worden geraadpleegd.",
+    "inSummary": "gevonden in de samenvatting",
+    "listedBy": "genoemd door {{source}}"
   },
   "welcome": {
     "title": "In welke map staat je bibliotheek?",

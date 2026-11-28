@@ -627,7 +627,17 @@
     "thisBook": "Bu kitabı düzenle…",
     "thisSeries": "Bu seriyi düzenle…",
     "theseBooks": "Bu kitapları düzenle…",
-    "todoOnly": "Henüz düzenlenmeyenler"
+    "todoOnly": "Henüz düzenlenmeyenler",
+    "search": "Başlık, yazar, seri, etiket, özet…",
+    "online": "“{{name}}” için çevrimiçi ara",
+    "onlineSearching": "Çevrimiçi aranıyor…",
+    "onlineHint": "Wikidata’nın (ve Ayarlar’da bağlıysa Hardcover’ın) bu seri ya da evren altında listelediği kitapları, bilgileri bunu söylemese bile bulur.",
+    "onlineFound_one": "{{sources}}: kitaplığınızdan {{n}} kitap “{{name}}” altında listeleniyor.",
+    "onlineFound_other": "{{sources}}: kitaplığınızdan {{n}} kitap “{{name}}” altında listeleniyor.",
+    "onlineNone": "Kitaplığınızdan hiçbir kitap çevrimiçi olarak “{{name}}” altında listelenmiyor.",
+    "onlineFailed": "{{sources}} sorgulanamadı.",
+    "inSummary": "özetinde bulundu",
+    "listedBy": "{{source}} listesinde"
   },
   "welcome": {
     "title": "Kitaplığınız hangi klasörde?",

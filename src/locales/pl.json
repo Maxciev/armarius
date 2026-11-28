@@ -711,7 +711,19 @@
     "thisBook": "Uporządkuj tę książkę…",
     "thisSeries": "Uporządkuj tę serię…",
     "theseBooks": "Uporządkuj te książki…",
-    "todoOnly": "Jeszcze nieuporządkowane"
+    "todoOnly": "Jeszcze nieuporządkowane",
+    "search": "Tytuł, autor, seria, etykieta, opis…",
+    "online": "Szukaj „{{name}}” w internecie",
+    "onlineSearching": "Szukam w internecie…",
+    "onlineHint": "Znajduje książki, które Wikidata (i Hardcover, jeśli jest połączony w Ustawieniach) zalicza do tej serii lub świata, nawet gdy ich dane tego nie mówią.",
+    "onlineFound_one": "{{sources}}: pod „{{name}}” jest {{n}} książka z twojej biblioteki.",
+    "onlineFound_few": "{{sources}}: pod „{{name}}” są {{n}} książki z twojej biblioteki.",
+    "onlineFound_many": "{{sources}}: pod „{{name}}” jest {{n}} książek z twojej biblioteki.",
+    "onlineFound_other": "{{sources}}: pod „{{name}}” jest {{n}} książki z twojej biblioteki.",
+    "onlineNone": "W internecie pod „{{name}}” nie ma żadnej książki z twojej biblioteki.",
+    "onlineFailed": "Nie udało się zapytać {{sources}}.",
+    "inSummary": "znaleziono w opisie",
+    "listedBy": "według {{source}}"
   },
   "welcome": {
     "title": "W którym folderze jest Twoja biblioteka?",

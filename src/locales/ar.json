@@ -795,7 +795,21 @@
     "thisBook": "ترتيب هذا الكتاب…",
     "thisSeries": "ترتيب هذه السلسلة…",
     "theseBooks": "ترتيب هذه الكتب…",
-    "todoOnly": "لم تُرتَّب بعد"
+    "todoOnly": "لم تُرتَّب بعد",
+    "search": "العنوان، المؤلف، السلسلة، الوسم، الملخص…",
+    "online": "البحث عن «{{name}}» عبر الإنترنت",
+    "onlineSearching": "جارٍ البحث عبر الإنترنت…",
+    "onlineHint": "يجد الكتب التي يدرجها Wikidata (وHardcover إن كان متصلًا في الإعدادات) ضمن هذه السلسلة أو هذا العالم، حتى عندما لا تذكر بياناتها ذلك.",
+    "onlineFound_zero": "{{sources}}: {{n}} كتاب من مكتبتك مدرج ضمن «{{name}}».",
+    "onlineFound_one": "{{sources}}: {{n}} كتاب من مكتبتك مدرج ضمن «{{name}}».",
+    "onlineFound_two": "{{sources}}: كتابان ({{n}}) من مكتبتك مدرجان ضمن «{{name}}».",
+    "onlineFound_few": "{{sources}}: {{n}} كتب من مكتبتك مدرجة ضمن «{{name}}».",
+    "onlineFound_many": "{{sources}}: {{n}} كتابًا من مكتبتك مدرجة ضمن «{{name}}».",
+    "onlineFound_other": "{{sources}}: {{n}} كتاب من مكتبتك مدرجة ضمن «{{name}}».",
+    "onlineNone": "لا يوجد كتاب من مكتبتك مدرج عبر الإنترنت ضمن «{{name}}».",
+    "onlineFailed": "تعذّر الاستعلام من {{sources}}.",
+    "inSummary": "وُجد في ملخصه",
+    "listedBy": "مدرج لدى {{source}}"
   },
   "welcome": {
     "title": "في أي مجلد توجد مكتبتك؟",

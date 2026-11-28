@@ -585,7 +585,16 @@
     "thisBook": "整理這本書…",
     "thisSeries": "整理這個系列…",
     "theseBooks": "整理這些書…",
-    "todoOnly": "尚未整理"
+    "todoOnly": "尚未整理",
+    "search": "書名、作者、系列、標籤、簡介…",
+    "online": "在線上尋找「{{name}}」",
+    "onlineSearching": "正在線上尋找…",
+    "onlineHint": "找出 Wikidata（以及在設定中已連結的 Hardcover）列在這個系列或世界觀下的書，即使書的資料裡沒有寫明。",
+    "onlineFound_other": "{{sources}}：您書庫中有 {{n}} 本書列在「{{name}}」下。",
+    "onlineNone": "您書庫中沒有書在網路上列在「{{name}}」下。",
+    "onlineFailed": "無法查詢 {{sources}}。",
+    "inSummary": "在簡介中找到",
+    "listedBy": "{{source}} 列出"
   },
   "welcome": {
     "title": "您的書庫在哪個資料夾？",

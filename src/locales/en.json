@@ -627,7 +627,17 @@
     "thisBook": "Organize this book…",
     "thisSeries": "Organize this series…",
     "theseBooks": "Organize these books…",
-    "todoOnly": "Not organized yet"
+    "todoOnly": "Not organized yet",
+    "search": "Title, author, series, tag, summary…",
+    "online": "Look for “{{name}}” online",
+    "onlineSearching": "Looking online…",
+    "onlineHint": "Finds the books that Wikidata (and Hardcover, when connected in Settings) list under this series or universe, even when their details do not say so.",
+    "onlineFound_one": "{{sources}}: {{n}} book of your library is listed under “{{name}}”.",
+    "onlineFound_other": "{{sources}}: {{n}} books of your library are listed under “{{name}}”.",
+    "onlineNone": "No book of your library is listed online under “{{name}}”.",
+    "onlineFailed": "{{sources}} could not be asked.",
+    "inSummary": "found in its summary",
+    "listedBy": "listed by {{source}}"
   },
   "welcome": {
     "title": "Which folder is your library in?",

@@ -675,7 +675,18 @@
     "thisBook": "סידור הספר הזה…",
     "thisSeries": "סידור הסדרה הזאת…",
     "theseBooks": "סידור הספרים האלה…",
-    "todoOnly": "עדיין לא סודרו"
+    "todoOnly": "עדיין לא סודרו",
+    "search": "כותר, מחבר, סדרה, תגית, תקציר…",
+    "online": "חיפוש “{{name}}” ברשת",
+    "onlineSearching": "מחפש ברשת…",
+    "onlineHint": "מוצא את הספרים ש-Wikidata (ו-Hardcover, אם הוא מחובר בהגדרות) מונה בסדרה או בעולם הזה, גם כשהפרטים שלהם לא אומרים זאת.",
+    "onlineFound_one": "{{sources}}: {{n}} ספר מהספרייה שלכם מופיע תחת “{{name}}”.",
+    "onlineFound_two": "{{sources}}: {{n}} ספרים מהספרייה שלכם מופיעים תחת “{{name}}”.",
+    "onlineFound_other": "{{sources}}: {{n}} ספרים מהספרייה שלכם מופיעים תחת “{{name}}”.",
+    "onlineNone": "אף ספר מהספרייה שלכם אינו מופיע ברשת תחת “{{name}}”.",
+    "onlineFailed": "לא ניתן היה לפנות אל {{sources}}.",
+    "inSummary": "נמצא בתקציר",
+    "listedBy": "מופיע אצל {{source}}"
   },
   "welcome": {
     "title": "באיזו תיקייה נמצאת הספרייה שלכם?",

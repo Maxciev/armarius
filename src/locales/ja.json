@@ -585,7 +585,16 @@
     "thisBook": "この本を整理する…",
     "thisSeries": "このシリーズを整理する…",
     "theseBooks": "これらの本を整理する…",
-    "todoOnly": "未整理"
+    "todoOnly": "未整理",
+    "search": "タイトル、著者、シリーズ、タグ、あらすじ…",
+    "online": "「{{name}}」をオンラインで探す",
+    "onlineSearching": "オンラインで検索中…",
+    "onlineHint": "Wikidata（設定で接続していれば Hardcover も）がこのシリーズや世界観に挙げている本を、本の情報に書かれていなくても見つけます。",
+    "onlineFound_other": "{{sources}}：ライブラリの {{n}} 冊が「{{name}}」に挙げられています。",
+    "onlineNone": "ライブラリの本で、オンラインで「{{name}}」に挙げられているものはありません。",
+    "onlineFailed": "{{sources}} に問い合わせできませんでした。",
+    "inSummary": "あらすじで見つかりました",
+    "listedBy": "{{source}} に掲載"
   },
   "welcome": {
     "title": "ライブラリはどのフォルダーにありますか？",

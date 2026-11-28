@@ -1847,6 +1847,17 @@ button.compare-tile {
 .reader-search {
   max-width: 28rem;
 }
+/* "Look for it online", under the search of "To organize" */
+.collect-online {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.4rem 0.8rem;
+  margin: 0.6rem 0;
+}
+.collect-online p {
+  margin: 0;
+}
 .reader-list {
   list-style: none;
   margin: 0;

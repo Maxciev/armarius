@@ -36,11 +36,17 @@ fn open(data: &Path) -> AppResult<Connection> {
              card_mtime INTEGER NOT NULL,
              card_size INTEGER NOT NULL,
              cover_mtime INTEGER,
-             view TEXT NOT NULL
+             view TEXT NOT NULL,
+             about TEXT
          );
          CREATE TABLE IF NOT EXISTS files (book INTEGER NOT NULL, sha256 TEXT NOT NULL, title TEXT NOT NULL);
          CREATE INDEX IF NOT EXISTS files_book ON files (book);",
     )?;
+    // The summary searched by "To organize" came after: an older index gets the column, and each
+    // book's summary is read from its card the first time it is asked for (`about_texts`).
+    if conn.prepare("SELECT about FROM books LIMIT 0").is_err() {
+        conn.execute_batch("ALTER TABLE books ADD COLUMN about TEXT;")?;
+    }
     // An index made by an earlier version does not know everything this one keeps: build it again.
     let version: Option<String> = conn.query_row("SELECT value FROM meta WHERE key = 'version'", [], |r| r.get(0)).ok();
     if version.as_deref() != Some(INDEX_VERSION) {
@@ -48,6 +54,12 @@ fn open(data: &Path) -> AppResult<Connection> {
         conn.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('version', ?1)", [INDEX_VERSION])?;
     }
     Ok(conn)
+}
+
+/// The card's summary as plain text, for searching ("" when it has none).
+pub fn about(card: &Card) -> String {
+    let text = card.description.as_deref().map(crate::bookfile::plain).unwrap_or_default();
+    text.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 /// The book as the interface shows it, from its card.
@@ -256,9 +268,9 @@ where
         let book = view(id, &f.folder, &card, f.cover_mtime.is_some());
         let json = serde_json::to_string(&book).map_err(|e| AppError::new("internal", e))?;
         tx.execute(
-            "INSERT INTO books (id, uuid, calibre_id, folder, card_mtime, card_size, cover_mtime, view) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
-             ON CONFLICT(id) DO UPDATE SET uuid = ?2, calibre_id = ?3, folder = ?4, card_mtime = ?5, card_size = ?6, cover_mtime = ?7, view = ?8",
-            params![id, card.id, card.calibre_id(), f.folder, f.card_mtime, f.card_size, f.cover_mtime, json],
+            "INSERT INTO books (id, uuid, calibre_id, folder, card_mtime, card_size, cover_mtime, view, about) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+             ON CONFLICT(id) DO UPDATE SET uuid = ?2, calibre_id = ?3, folder = ?4, card_mtime = ?5, card_size = ?6, cover_mtime = ?7, view = ?8, about = ?9",
+            params![id, card.id, card.calibre_id(), f.folder, f.card_mtime, f.card_size, f.cover_mtime, json, about(&card)],
         )?;
         write_files(&tx, id, &card)?;
     }
@@ -359,6 +371,38 @@ pub fn load(data: &Path) -> AppResult<Vec<Book>> {
     Ok(books)
 }
 
+/// Each book's summary as plain text (books without one left out), for the search of "To
+/// organize". A summary the index does not hold yet (an index made before it kept them) is read
+/// from the book's card once, then kept.
+pub fn about_texts(library: &Path, data: &Path) -> AppResult<HashMap<i64, String>> {
+    let mut conn = open(data)?;
+    let mut known: HashMap<i64, String> = HashMap::new();
+    let mut missing: Vec<(i64, String)> = Vec::new();
+    {
+        let mut stmt = conn.prepare("SELECT id, folder, about FROM books")?;
+        let rows = stmt.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?, r.get::<_, Option<String>>(2)?)))?;
+        for row in rows {
+            match row? {
+                (id, _, Some(text)) => {
+                    known.insert(id, text);
+                }
+                (id, folder, None) => missing.push((id, folder)),
+            }
+        }
+    }
+    if !missing.is_empty() && library.is_dir() {
+        let read: Vec<(i64, String)> = missing.par_iter().filter_map(|(id, folder)| Card::read(&library.join(folder)).ok().map(|card| (*id, about(&card)))).collect();
+        let tx = conn.transaction()?;
+        for (id, text) in &read {
+            tx.execute("UPDATE books SET about = ?2 WHERE id = ?1", params![id, text])?;
+        }
+        tx.commit()?;
+        known.extend(read);
+    }
+    known.retain(|_, text| !text.is_empty());
+    Ok(known)
+}
+
 /// Where a book is: (index id, folder relative to the library).
 #[derive(Clone, Debug, PartialEq)]
 pub struct Location {
@@ -428,8 +472,8 @@ pub fn refresh(library: &Path, data: &Path, id: i64, folder: &str) -> AppResult<
     let json = serde_json::to_string(&book).map_err(|e| AppError::new("internal", e))?;
     let conn = open(data)?;
     conn.execute(
-        "UPDATE books SET folder = ?2, card_mtime = ?3, card_size = ?4, cover_mtime = ?5, view = ?6 WHERE id = ?1",
-        params![id, folder, card_mtime, card_size as i64, cover_mtime, json],
+        "UPDATE books SET folder = ?2, card_mtime = ?3, card_size = ?4, cover_mtime = ?5, view = ?6, about = ?7 WHERE id = ?1",
+        params![id, folder, card_mtime, card_size as i64, cover_mtime, json, about(&card)],
     )?;
     write_files(&conn, id, &card)?;
     let thumb = library::thumbs_dir(data).join(format!("{id}.jpg"));

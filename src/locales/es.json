@@ -669,7 +669,18 @@
     "thisBook": "Ordenar este libro…",
     "thisSeries": "Ordenar esta serie…",
     "theseBooks": "Ordenar estos libros…",
-    "todoOnly": "Aún sin ordenar"
+    "todoOnly": "Aún sin ordenar",
+    "search": "Título, autor, serie, etiqueta, sinopsis…",
+    "online": "Buscar «{{name}}» en línea",
+    "onlineSearching": "Buscando en línea…",
+    "onlineHint": "Encuentra los libros que Wikidata (y Hardcover, si está conectado en Ajustes) incluye en esta serie o universo, aunque sus datos no lo digan.",
+    "onlineFound_one": "{{sources}}: {{n}} libro de su biblioteca figura en «{{name}}».",
+    "onlineFound_many": "{{sources}}: {{n}} libros de su biblioteca figuran en «{{name}}».",
+    "onlineFound_other": "{{sources}}: {{n}} libros de su biblioteca figuran en «{{name}}».",
+    "onlineNone": "Ningún libro de su biblioteca figura en línea en «{{name}}».",
+    "onlineFailed": "No se pudo consultar {{sources}}.",
+    "inSummary": "encontrado en su sinopsis",
+    "listedBy": "incluido por {{source}}"
   },
   "welcome": {
     "title": "¿En qué carpeta está su biblioteca?",

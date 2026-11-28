@@ -8,7 +8,7 @@ use image::imageops::FilterType;
 use image::ImageReader;
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::io::BufWriter;
 use std::path::{Path, PathBuf};
@@ -139,6 +139,32 @@ pub fn load(data: &Path) -> AppResult<Option<LibraryView>> {
         books,
         load_ms: started.elapsed().as_millis(),
     }))
+}
+
+/// Each book's summary as plain text (books without one left out), for the search of "To
+/// organize".
+pub fn about_texts(data: &Path) -> AppResult<HashMap<i64, String>> {
+    let Some(config) = read_config(data) else {
+        return Ok(HashMap::new());
+    };
+    if let Some(folder) = &config.library_folder {
+        return crate::folder::index::about_texts(Path::new(folder), data);
+    }
+    let db = snapshot_path(data);
+    if !db.exists() {
+        return Ok(HashMap::new());
+    }
+    let conn = calibre::open_read_only(&db)?;
+    let mut stmt = conn.prepare("SELECT book, text FROM comments").map_err(|e| AppError::new("databaseUnreadable", e))?;
+    let rows = stmt.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?))).map_err(|e| AppError::new("databaseUnreadable", e))?;
+    let mut out = HashMap::new();
+    for (id, html) in rows.flatten() {
+        let text = crate::bookfile::plain(&html).split_whitespace().collect::<Vec<_>>().join(" ");
+        if !text.is_empty() {
+            out.insert(id, text);
+        }
+    }
+    Ok(out)
 }
 
 /// Copies the calibre database into Armarius's folder, through a temporary

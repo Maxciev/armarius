@@ -585,7 +585,16 @@
     "thisBook": "이 책 정리하기…",
     "thisSeries": "이 시리즈 정리하기…",
     "theseBooks": "이 책들 정리하기…",
-    "todoOnly": "아직 정리되지 않음"
+    "todoOnly": "아직 정리되지 않음",
+    "search": "제목, 저자, 시리즈, 태그, 줄거리…",
+    "online": "‘{{name}}’ 온라인에서 찾기",
+    "onlineSearching": "온라인에서 찾는 중…",
+    "onlineHint": "Wikidata(설정에서 연결했다면 Hardcover도)가 이 시리즈나 세계관에 올려 둔 책을, 책 정보에 적혀 있지 않아도 찾아냅니다.",
+    "onlineFound_other": "{{sources}}: 서재의 책 {{n}}권이 ‘{{name}}’에 올라 있습니다.",
+    "onlineNone": "온라인에서 ‘{{name}}’에 올라 있는 서재의 책이 없습니다.",
+    "onlineFailed": "{{sources}}에 물어볼 수 없었습니다.",
+    "inSummary": "줄거리에서 찾음",
+    "listedBy": "{{source}}에 올라 있음"
   },
   "welcome": {
     "title": "서재가 어느 폴더에 있나요?",

@@ -627,7 +627,17 @@
     "thisBook": "Dieses Buch ordnen…",
     "thisSeries": "Diese Reihe ordnen…",
     "theseBooks": "Diese Bücher ordnen…",
-    "todoOnly": "Noch nicht geordnet"
+    "todoOnly": "Noch nicht geordnet",
+    "search": "Titel, Autor, Reihe, Schlagwort, Inhaltsangabe…",
+    "online": "„{{name}}“ online suchen",
+    "onlineSearching": "Online-Suche…",
+    "onlineHint": "Findet die Bücher, die Wikidata (und Hardcover, wenn es in den Einstellungen verbunden ist) unter dieser Reihe oder Welt führt, auch wenn ihre Angaben es nicht sagen.",
+    "onlineFound_one": "{{sources}}: {{n}} Buch Ihrer Bibliothek ist unter „{{name}}“ aufgeführt.",
+    "onlineFound_other": "{{sources}}: {{n}} Bücher Ihrer Bibliothek sind unter „{{name}}“ aufgeführt.",
+    "onlineNone": "Kein Buch Ihrer Bibliothek ist online unter „{{name}}“ aufgeführt.",
+    "onlineFailed": "{{sources}} konnte nicht abgefragt werden.",
+    "inSummary": "in der Inhaltsangabe gefunden",
+    "listedBy": "von {{source}} aufgeführt"
   },
   "welcome": {
     "title": "In welchem Ordner liegt Ihre Bibliothek?",
