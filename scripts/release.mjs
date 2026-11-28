@@ -90,8 +90,12 @@ setVersion("src-tauri/Cargo.toml", /^version\s*=\s*"[^"]+"/m, `version = "${vers
 // ---------- build ----------
 // A signature left by an earlier build must never be taken for this one's.
 rmSync(join(ROOT, `src-tauri/target/release/bundle/nsis/Armarius_${version}_x64-setup.exe.sig`), { force: true });
+// The cover engine's library goes into the installer, beside the program (folder/ncnn.rs), with
+// the licences of the library and of the model built into Armarius.
+execFileSync(process.execPath, [join(ROOT, "scripts", "fetch-engine.mjs")], { cwd: ROOT, stdio: "inherit" });
+const engine = Object.fromEntries(["ncnn.dll", "ncnn-LICENSE.txt", "Real-ESRGAN-LICENSE.txt"].map((f) => [`engine/${f}`, `engine/${f}`]));
 const extra = configOverride ? JSON.parse(configOverride) : {};
-const buildConfig = { ...extra, bundle: { ...(extra.bundle ?? {}), createUpdaterArtifacts: true } };
+const buildConfig = { ...extra, bundle: { ...(extra.bundle ?? {}), resources: { ...engine, ...(extra.bundle?.resources ?? {}) }, createUpdaterArtifacts: true } };
 // Passed as a file: on Windows the shell would strip the quotes of inline JSON.
 const buildConfigFile = join(tmpdir(), `armarius-release-${process.pid}.json`);
 writeFileSync(buildConfigFile, JSON.stringify(buildConfig));

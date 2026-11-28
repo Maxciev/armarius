@@ -25,6 +25,7 @@ pub mod duplicates;
 pub mod edit;
 pub mod enhance;
 pub mod enhance_queue;
+pub mod ncnn;
 pub mod gather;
 pub mod index;
 pub mod names;

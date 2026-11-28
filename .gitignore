@@ -25,3 +25,7 @@ public/dev/
 *.njsproj
 *.sln
 *.sw?
+
+# The cover engine's library, fetched by scripts/fetch-engine.mjs (the model is kept)
+src-tauri/engine/ncnn.dll
+src-tauri/engine/*.sha256

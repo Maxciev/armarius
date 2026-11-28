@@ -44,6 +44,8 @@ tauri-plugin-updater = "2"
 tauri-plugin-process = "2"
 tauri-plugin-single-instance = "2"
 encoding_rs = "0.8.44"
+# the cover engine: the ncnn library beside Armarius, loaded when a cover is enlarged
+libloading = "0.9"
 # already built for Tauri: html5ever, as a browser reads HTML
 dom_query = "0.29"
 flate2 = "1"

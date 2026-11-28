@@ -7,12 +7,17 @@
 //! preferred 10 times out of 14; it is 3 to 10 times faster (1.2 s a cover on an NVIDIA card,
 //! 1 s on an AMD Radeon 890M, against 4 s and 10.6 s) and keeps 7.5 MB on disk instead of 39.
 //!
-//! The engine is not part of Armarius. It is the program `realesrgan-ncnn-vulkan` (MIT licence;
-//! its model and the ncnn library it is built on are under the BSD 3-Clause licence), downloaded
-//! once from its authors' release page when the user agrees, checked against the SHA-256 written
-//! here, and kept in Armarius's data folder (only the program and the one model: the rest of the
-//! archive is not kept). It runs as a separate process on this computer's
-//! graphics card, through Vulkan; no image is sent online.
+//! The engine ships with Armarius where it can (`ncnn.rs`): the ncnn library beside the program
+//! and the model built in, run by Armarius itself in a separate process, on the graphics card when
+//! there is one it can use and on the processor otherwise. Nothing is downloaded.
+//!
+//! Where Armarius was built without it, the engine is the program `realesrgan-ncnn-vulkan` (MIT
+//! licence; its model and the ncnn library it is built on are under the BSD 3-Clause licence),
+//! downloaded once from its authors' release page when the user agrees, checked against the
+//! SHA-256 written here, and kept in Armarius's data folder (only the program and the one model:
+//! the rest of the archive is not kept). It needs a graphics card it can use, through Vulkan.
+//!
+//! Either way the engine runs on this computer, on a copy of the cover: no image is sent online.
 //!
 //! Like every change to a cover, the earlier one first goes to the book's `history/` folder, so
 //! "Undo the last change" brings it back.
@@ -21,6 +26,7 @@ use super::apply::{save_spare, write_cover};
 use super::card::{self, backup, Card, COVER_FILE};
 use super::create::hash_file;
 use super::index;
+use super::ncnn;
 use crate::calibre::Book;
 use crate::error::{AppError, AppResult};
 use crate::releases::http::USER_AGENT;
@@ -104,10 +110,12 @@ pub fn release() -> Option<&'static Release> {
 }
 
 /// The engine, once on this computer.
-#[derive(Debug, Clone)]
-pub struct Engine {
-    pub program: PathBuf,
-    pub models: PathBuf,
+#[derive(Debug, Clone, PartialEq)]
+pub enum Engine {
+    /// ncnn, shipped with Armarius, which runs it in a separate process of its own.
+    Bundled { library: PathBuf },
+    /// `realesrgan-ncnn-vulkan`, downloaded.
+    Program { program: PathBuf, models: PathBuf },
 }
 
 fn model_files() -> [String; 2] {
@@ -119,7 +127,7 @@ fn model_files() -> [String; 2] {
 pub fn installed(data: &Path, release: &Release) -> Option<Engine> {
     let dir = data.join(ENGINES_DIR).join(ENGINE_DIR);
     let complete = dir.join(release.program).is_file() && release.beside.iter().all(|f| dir.join(f).is_file()) && model_files().iter().all(|f| dir.join(f).is_file());
-    complete.then(|| Engine { program: dir.join(release.program), models: dir.join("models") })
+    complete.then(|| Engine::Program { program: dir.join(release.program), models: dir.join("models") })
 }
 
 /// Brings the engine's archive to a file. Told how far it is (bytes done, bytes in all).
@@ -280,19 +288,40 @@ fn spawn(command: &mut Command) -> std::io::Result<Child> {
     command.spawn()
 }
 
+/// The program that runs the engine shipped with Armarius: Armarius itself. (The tests name the
+/// built program with ARMARIUS_WORKER, the test program not being Armarius.)
+fn worker_program() -> AppResult<PathBuf> {
+    #[cfg(test)]
+    if let Some(program) = std::env::var_os("ARMARIUS_WORKER") {
+        return Ok(PathBuf::from(program));
+    }
+    std::env::current_exe().map_err(|e| AppError::new("enhanceFailed", e))
+}
+
 /// Runs the engine on `input`, an image file, to make `output`, a PNG file four times as large.
-/// `progress` is told how far it is, from 0 to 100.
-pub fn run_engine(engine: &Engine, input: &Path, output: &Path, cancel: &AtomicBool, progress: &dyn Fn(f32)) -> AppResult<()> {
-    if let Some(library) = vulkan_missing() {
-        return Err(AppError::new("enhanceNoVulkan", library));
-    }
-    let mut command = Command::new(&engine.program);
-    command.arg("-i").arg(input).arg("-o").arg(output).args(["-n", MODEL, "-s", &SCALE.to_string(), "-f", "png", "-m"]).arg(&engine.models);
+/// `progress` is told how far it is, from 0 to 100. `device` is for the engine shipped with
+/// Armarius; the downloaded one always uses the graphics card.
+pub fn run_engine(engine: &Engine, device: ncnn::Device, input: &Path, output: &Path, cancel: &AtomicBool, progress: &dyn Fn(f32)) -> AppResult<()> {
+    let mut command = match engine {
+        Engine::Bundled { library } => {
+            let mut command = Command::new(worker_program()?);
+            command.arg(ncnn::WORKER).arg(library).arg(input).arg(output).arg(if device == ncnn::Device::Processor { "cpu" } else { "auto" });
+            command
+        }
+        Engine::Program { program, models } => {
+            if let Some(library) = vulkan_missing() {
+                return Err(AppError::new("enhanceNoVulkan", library));
+            }
+            let mut command = Command::new(program);
+            command.arg("-i").arg(input).arg("-o").arg(output).args(["-n", MODEL, "-s", &SCALE.to_string(), "-f", "png", "-m"]).arg(models);
+            if let Some(dir) = program.parent() {
+                command.current_dir(dir);
+            }
+            command
+        }
+    };
     command.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::piped());
-    if let Some(dir) = engine.program.parent() {
-        command.current_dir(dir);
-    }
-    let mut child = spawn(&mut command).map_err(|e| AppError::new("enhanceFailed", format!("{}: {e}", engine.program.display())))?;
+    let mut child = spawn(&mut command).map_err(|e| AppError::new("enhanceFailed", format!("{}: {e}", command.get_program().to_string_lossy())))?;
 
     // what the engine says (its progress, then its errors) is read as it comes
     let (said, heard) = mpsc::channel::<String>();
@@ -313,6 +342,9 @@ pub fn run_engine(engine: &Engine, input: &Path, output: &Path, cancel: &AtomicB
         while let Ok(line) = heard.try_recv() {
             match percent(&line) {
                 Some(p) => progress(p),
+                // Armarius's own engine saying where it works
+                None if line.starts_with("[cpu]") => ON_PROCESSOR.store(true, Ordering::Relaxed),
+                None if line.starts_with("[gpu]") => ON_PROCESSOR.store(false, Ordering::Relaxed),
                 // "[0 NVIDIA GeForce…] queueC=2[8]…": the engine describing the graphics cards
                 None if line.is_empty() || line.starts_with('[') => {}
                 None => log.push(line),
@@ -415,10 +447,11 @@ pub fn status(library: &Path, data: &Path, id: i64) -> AppResult<Status> {
     let (_, dir) = book_dir(library, data, id)?;
     let cover = cover_size(&dir);
     let release = release();
+    let bundled = ncnn::bundled().is_some();
     Ok(Status {
-        supported: release.is_some(),
-        installed: release.is_some_and(|r| installed(data, r).is_some()),
-        download_bytes: release.map_or(0, |r| r.bytes),
+        supported: bundled || release.is_some(),
+        installed: bundled || release.is_some_and(|r| installed(data, r).is_some()),
+        download_bytes: if bundled { 0 } else { release.map_or(0, |r| r.bytes) },
         small: cover.as_ref().is_some_and(is_small),
         cover,
     })
@@ -428,6 +461,10 @@ pub fn status(library: &Path, data: &Path, id: i64) -> AppResult<Status> {
 static WRITING: Mutex<()> = Mutex::new(());
 /// The engine is looked for, and downloaded, by one cover at a time.
 static ENGINE: Mutex<()> = Mutex::new(());
+/// The engine shipped with Armarius said it works on the processor (no graphics card it can use):
+/// covers then go one at a time, each with all the cores, rather than several sharing them.
+static ON_PROCESSOR: AtomicBool = AtomicBool::new(false);
+static PROCESSOR: Mutex<()> = Mutex::new(());
 
 /// Enlarges an image file four times, into a PNG file.
 pub type Upscale<'a> = &'a dyn Fn(&Path, &Path) -> AppResult<()>;
@@ -516,7 +553,6 @@ pub enum Progress {
 /// Sharpens the cover of a book with the real engine. The engine is downloaded first when it is
 /// not on this computer yet, and only if the user agreed to it (`may_download`).
 pub fn run(library: &Path, data: &Path, id: i64, may_download: bool, now: i64, cancel: &AtomicBool, progress: &dyn Fn(Progress)) -> AppResult<Enhanced> {
-    let release = release().ok_or_else(|| AppError::new("enhanceUnsupported", std::env::consts::OS))?;
     // a cover that will not be sharpened does not cost a download
     let (_, dir) = book_dir(library, data, id)?;
     match cover_size(&dir) {
@@ -524,14 +560,38 @@ pub fn run(library: &Path, data: &Path, id: i64, may_download: bool, now: i64, c
         Some(size) => return Err(AppError::new("enhanceNotNeeded", format!("{} × {}", size.w, size.h))),
         None => return Err(AppError::new("badImage", dir.join(COVER_FILE).display())),
     }
-    let engine = engine(data, release, may_download, cancel, progress)?;
+    let engine = engine(data, may_download, cancel, progress)?;
     progress(Progress::Enhance { percent: 0.0 });
-    enhance(library, data, id, now, &|input, output| run_engine(&engine, input, output, cancel, &|percent| progress(Progress::Enhance { percent })))
+    enhance(library, data, id, now, &|input, output| upscale_with(&engine, input, output, cancel, &|percent| progress(Progress::Enhance { percent })))
 }
 
-/// The engine on this computer, downloaded first when it is not here and the user agreed. Of
-/// several covers asked for at once, one downloads it and the others wait for it.
-fn engine(data: &Path, release: &Release, may_download: bool, cancel: &AtomicBool, progress: &dyn Fn(Progress)) -> AppResult<Engine> {
+/// The engine shipped with Armarius tries the graphics card, then the processor should the card
+/// fail (a driver that gives up, a card without enough memory).
+fn upscale_with(engine: &Engine, input: &Path, output: &Path, cancel: &AtomicBool, progress: &dyn Fn(f32)) -> AppResult<()> {
+    let once = |device: ncnn::Device| {
+        let alone = device == ncnn::Device::Processor || ON_PROCESSOR.load(Ordering::Relaxed);
+        let _turn = alone.then(|| PROCESSOR.lock().unwrap_or_else(|poisoned| poisoned.into_inner()));
+        run_engine(engine, device, input, output, cancel, progress)
+    };
+    match once(ncnn::Device::Auto) {
+        Err(e) if matches!(engine, Engine::Bundled { .. }) && e.code != "cancelled" => {
+            let _ = fs::remove_file(output);
+            progress(0.0);
+            once(ncnn::Device::Processor)
+        }
+        done => done,
+    }
+}
+
+/// The engine on this computer: the one shipped with Armarius, else the one downloaded, downloaded
+/// first when it is not here and the user agreed. Of several covers asked for at once, one
+/// downloads it and the others wait for it.
+fn engine(data: &Path, may_download: bool, cancel: &AtomicBool, progress: &dyn Fn(Progress)) -> AppResult<Engine> {
+    if let Some(library) = ncnn::bundled() {
+        forget_downloaded(data);
+        return Ok(Engine::Bundled { library });
+    }
+    let release = release().ok_or_else(|| AppError::new("enhanceUnsupported", std::env::consts::OS))?;
     let _one = ENGINE.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
     match installed(data, release) {
         Some(engine) => Ok(engine),
@@ -546,8 +606,7 @@ fn engine(data: &Path, release: &Release, may_download: bool, cancel: &AtomicBoo
 pub fn run_job(library: &Path, data: &Path, job: &super::enhance_queue::Job, now: i64, cancel: &AtomicBool, progress: &dyn Fn(Progress), fetch: super::apply::Fetch) -> AppResult<Enhanced> {
     let Some(cover) = &job.cover else { return run(library, data, job.book, job.download, now, cancel, progress) };
     // the engine first: nothing is changed for a cover that could not be enlarged after all
-    let release = release().ok_or_else(|| AppError::new("enhanceUnsupported", std::env::consts::OS))?;
-    engine(data, release, job.download, cancel, progress)?;
+    engine(data, job.download, cancel, progress)?;
     {
         let _writing = WRITING.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         super::edit::set_cover_from(library, data, job.book, cover, now, fetch)?;
@@ -558,6 +617,15 @@ pub fn run_job(library: &Path, data: &Path, job: &super::enhance_queue::Job, now
         let _ = crate::sorting::review::keep_current_cover(data, batch, job.book);
     }
     Ok(done)
+}
+
+/// An engine downloaded by an earlier Armarius, now that one ships with it: its folder goes (some
+/// 40 MB). Only the folder Armarius made for it is touched.
+fn forget_downloaded(data: &Path) {
+    let old = data.join(ENGINES_DIR).join(ENGINE_DIR);
+    if old.is_dir() {
+        let _ = fs::remove_dir_all(old);
+    }
 }
 
 /// Among these books (all the library's when none is given), those whose own cover is small
@@ -619,8 +687,10 @@ mod tests {
         let before = edit::cover(&library, &data, id).unwrap();
         let known = status(&library, &data, id).unwrap();
         assert_eq!((known.cover.as_ref().map(|c| (c.w, c.h)), known.small), (Some((80, 120)), true));
-        assert_eq!(known.supported, release().is_some());
-        assert!(!known.installed);
+        // (where the engine ships with Armarius, nothing is to be downloaded)
+        let bundled = ncnn::bundled().is_some();
+        assert_eq!(known.supported, bundled || release().is_some());
+        assert_eq!((known.installed, known.download_bytes == 0), (bundled, bundled || release().is_none()));
 
         let done = enhance(&library, &data, id, 1_795_429_800, &fake_engine).unwrap();
         assert_eq!(((done.before.w, done.before.h), (done.after.w, done.after.h)), ((80, 120), (320, 480)));
@@ -779,8 +849,8 @@ mod tests {
         let engine = install(&data, &release, &copies(good.clone()), &never, &|done, total| told.borrow_mut().push((done, total))).unwrap();
         assert_eq!(told.borrow().last(), Some(&(release.bytes, release.bytes)));
         let dir = data.join(ENGINES_DIR).join(ENGINE_DIR);
-        assert_eq!((engine.program.clone(), engine.models.clone()), (dir.join("engine.exe"), dir.join("models")));
-        assert_eq!(fs::read(&engine.program).unwrap(), b"engine.exe");
+        assert_eq!(engine, Engine::Program { program: dir.join("engine.exe"), models: dir.join("models") });
+        assert_eq!(fs::read(dir.join("engine.exe")).unwrap(), b"engine.exe");
         assert!(installed(&data, &release).is_some());
         // only what the engine needs came out of the archive, and the archive is gone
         let mut kept: Vec<String> = fs::read_dir(&dir).unwrap().chain(fs::read_dir(dir.join("models")).unwrap()).map(|e| e.unwrap().file_name().to_string_lossy().into_owned()).collect();
@@ -828,8 +898,8 @@ mod tests {
         let tmp = std::env::temp_dir().join(format!("armarius-enhance-start-{}", std::process::id()));
         let _ = fs::remove_dir_all(&tmp);
         fs::create_dir_all(&tmp).unwrap();
-        let engine = Engine { program: tmp.join("not-there").join("engine"), models: tmp.join("models") };
-        let error = run_engine(&engine, &tmp.join("in.png"), &tmp.join("out.png"), &AtomicBool::new(false), &|_| {}).unwrap_err();
+        let engine = Engine::Program { program: tmp.join("not-there").join("engine"), models: tmp.join("models") };
+        let error = run_engine(&engine, ncnn::Device::Auto, &tmp.join("in.png"), &tmp.join("out.png"), &AtomicBool::new(false), &|_| {}).unwrap_err();
         // (a computer without Vulkan says that first)
         assert!(["enhanceFailed", "enhanceNoVulkan"].contains(&error.code), "{error}");
         assert!(!tmp.join("out.png").exists());
