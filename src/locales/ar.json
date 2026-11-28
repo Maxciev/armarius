@@ -162,6 +162,8 @@
     "missingTag": "ناقص",
     "upcomingTag": "قريبًا",
     "ownedOf": "{{owned, number}} من {{total, number}} في المكتبة",
+    "numbersFromList": "الأرقام من قائمة «{{name}}» على {{source}}",
+    "numbersFromSource": "الأرقام من {{source}}",
     "openSource": "عرض على {{source}}",
     "bySource": "المصدر: {{source}} · تحقق في {{date}}",
     "checkSeries": "التحقق من هذه السلسلة",

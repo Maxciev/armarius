@@ -150,6 +150,8 @@
     "missingTag": "Brak",
     "upcomingTag": "Wkrótce",
     "ownedOf": "W bibliotece: {{owned, number}} z {{total, number}}",
+    "numbersFromList": "numery z listy „{{name}}” w serwisie {{source}}",
+    "numbersFromSource": "numery z serwisu {{source}}",
     "openSource": "Zobacz w {{source}}",
     "bySource": "Źródło: {{source}} · sprawdzono {{date}}",
     "checkSeries": "Sprawdź tę serię",

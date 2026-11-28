@@ -155,9 +155,74 @@ pub fn split_edition_base(title: &str) -> Option<String> {
     (!base.is_empty()).then_some(base)
 }
 
+/// The volumes a book holding several of them covers.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Omnibus {
+    /// The whole series ("The Complete … Series", "Omnibus", "L'Intégrale").
+    Whole,
+    /// Volumes `from` to `to` ("Books 1-3", "Tomes 1 à 3").
+    Range(f64, f64),
+}
+
+/// Words before a range of volume numbers ("Books 1-3", "Tomes 4 à 6", "Band 1 bis 3").
+const RANGE_MARKERS: &[&str] = &["book", "books", "volume", "volumes", "vol", "vols", "tome", "tomes", "livre", "livres", "band", "bande", "libro", "libros", "libri", "boek", "boeken"];
+/// Words between the two numbers of a range ("1 to 3", "1 à 3"); a dash leaves none.
+const RANGE_LINKS: &[&str] = &["to", "through", "thru", "a", "au", "bis", "al", "tot", "do"];
+/// Words that name a book holding the whole series.
+const WHOLE_WORDS: &[&str] = &["omnibus", "integrale", "gesamtausgabe", "coffret"];
+const WHOLE_PHRASES: &[&str] = &["box set", "boxed set"];
+/// "Complete" names the whole series only next to one of these ("The Complete Malazan … Series").
+const COMPLETE_WITH: &[&str] = &["series", "saga", "collection", "set", "cycle", "trilogy", "quartet", "books", "novels"];
+
+/// When a title names a book that holds several volumes of its series, which ones.
+pub fn omnibus(title: &str) -> Option<Omnibus> {
+    let normalized = norm(&strip_bracket_number(title));
+    let words: Vec<&str> = normalized.split(' ').collect();
+    let has = |w: &str| words.contains(&w);
+    let whole = WHOLE_WORDS.iter().any(|w| has(w))
+        || WHOLE_PHRASES.iter().any(|p| format!(" {normalized} ").contains(&format!(" {p} ")))
+        || (has("complete") && COMPLETE_WITH.iter().any(|w| has(w)));
+    let number = |w: &str| w.parse::<u32>().ok();
+    for i in 0..words.len() {
+        let Some(from) = number(words[i]) else { continue };
+        let to = match (words.get(i + 1), words.get(i + 2)) {
+            (Some(next), _) if number(next).is_some() => number(next),
+            (Some(link), Some(next)) if RANGE_LINKS.contains(link) => number(next),
+            _ => None,
+        };
+        let Some(to) = to else { continue };
+        let marked = i > 0 && RANGE_MARKERS.contains(&words[i - 1]);
+        let lower = title.to_lowercase();
+        let dashed = ["-", "–", "—", " - ", " – "].iter().any(|d| lower.contains(&format!("{from}{d}{to}")));
+        if to > from && to - from <= 30 && (marked || whole || dashed) {
+            return Some(Omnibus::Range(from as f64, to as f64));
+        }
+    }
+    whole.then_some(Omnibus::Whole)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn recognizes_books_holding_several_volumes() {
+        assert_eq!(omnibus("The Malazan Empire [Complete Malazan Book Of The Fallen Series]"), Some(Omnibus::Whole));
+        assert_eq!(omnibus("Discworld Omnibus"), Some(Omnibus::Whole));
+        assert_eq!(omnibus("L'Intégrale"), Some(Omnibus::Whole));
+        assert_eq!(omnibus("The Wheel of Time Box Set"), Some(Omnibus::Whole));
+        assert_eq!(omnibus("The Farseer Trilogy: Books 1-3"), Some(Omnibus::Range(1.0, 3.0)));
+        assert_eq!(omnibus("Les Rois maudits, tomes 4 à 7"), Some(Omnibus::Range(4.0, 7.0)));
+        assert_eq!(omnibus("The Expanse 1–3"), Some(Omnibus::Range(1.0, 3.0)));
+        assert_eq!(omnibus("Omnibus 2: Books 4 to 6 [2]"), Some(Omnibus::Range(4.0, 6.0)));
+        // Ordinary titles.
+        assert_eq!(omnibus("The Sword of Shannara"), None);
+        assert_eq!(omnibus("The Complete Guide to Middle-earth"), None);
+        assert_eq!(omnibus("Fahrenheit 451"), None);
+        assert_eq!(omnibus("Word and The Void 1_Running With the Demon [1]"), None);
+        assert_eq!(omnibus("2001 2010"), None);
+        assert_eq!(omnibus("Royal Assassin [2]"), None);
+    }
 
     #[test]
     fn normalizes_articles_accents_and_punctuation() {

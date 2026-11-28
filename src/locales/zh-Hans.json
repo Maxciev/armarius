@@ -132,6 +132,8 @@
     "missingTag": "缺失",
     "upcomingTag": "即将出版",
     "ownedOf": "已有 {{owned, number}} / {{total, number}}",
+    "numbersFromList": "编号来自 {{source}} 的“{{name}}”列表",
+    "numbersFromSource": "编号来自 {{source}}",
     "openSource": "在 {{source}} 查看",
     "bySource": "来源：{{source}} · 检查于 {{date}}",
     "checkSeries": "检查此系列",

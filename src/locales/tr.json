@@ -138,6 +138,8 @@
     "missingTag": "Eksik",
     "upcomingTag": "Yakında",
     "ownedOf": "{{total, number}} kitaptan {{owned, number}} tanesi kitaplıkta",
+    "numbersFromList": "numaralar {{source}} üzerindeki “{{name}}” listesinden",
+    "numbersFromSource": "numaralar {{source}} kaynağından",
     "openSource": "{{source}} üzerinde gör",
     "bySource": "Kaynak: {{source}} · denetleme: {{date}}",
     "checkSeries": "Bu seriyi denetle",

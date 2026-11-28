@@ -132,6 +132,8 @@
     "missingTag": "없음",
     "upcomingTag": "출간 예정",
     "ownedOf": "{{total, number}}권 중 {{owned, number}}권 보유",
+    "numbersFromList": "번호: {{source}}의 「{{name}}」 목록 기준",
+    "numbersFromSource": "번호: {{source}} 기준",
     "openSource": "{{source}}에서 보기",
     "bySource": "정보원: {{source}} · 확인 {{date}}",
     "checkSeries": "이 시리즈 확인",

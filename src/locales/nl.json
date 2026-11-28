@@ -138,6 +138,8 @@
     "missingTag": "Ontbreekt",
     "upcomingTag": "Binnenkort",
     "ownedOf": "{{owned, number}} van {{total, number}} in bezit",
+    "numbersFromList": "nummers uit de lijst ‘{{name}}’ op {{source}}",
+    "numbersFromSource": "nummers van {{source}}",
     "openSource": "Bekijk op {{source}}",
     "bySource": "Bron: {{source}} · gecontroleerd op {{date}}",
     "checkSeries": "Deze reeks controleren",

@@ -150,6 +150,8 @@
     "missingTag": "Немає",
     "upcomingTag": "Незабаром",
     "ownedOf": "У бібліотеці {{owned, number}} з {{total, number}}",
+    "numbersFromList": "номери зі списку «{{name}}» на {{source}}",
+    "numbersFromSource": "номери з {{source}}",
     "openSource": "Відкрити на {{source}}",
     "bySource": "Джерело: {{source}} · перевірено {{date}}",
     "checkSeries": "Перевірити серію",

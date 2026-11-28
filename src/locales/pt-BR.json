@@ -144,6 +144,8 @@
     "missingTag": "Falta",
     "upcomingTag": "Em breve",
     "ownedOf": "{{owned, number}} de {{total, number}} na biblioteca",
+    "numbersFromList": "números da lista “{{name}}” no {{source}}",
+    "numbersFromSource": "números do {{source}}",
     "openSource": "Ver no {{source}}",
     "bySource": "Fonte: {{source}} · verificada em {{date}}",
     "checkSeries": "Verificar esta série",

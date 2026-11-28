@@ -132,6 +132,8 @@
     "missingTag": "未所持",
     "upcomingTag": "刊行予定",
     "ownedOf": "{{total, number}} 冊中 {{owned, number}} 冊所持",
+    "numbersFromList": "番号は {{source}} のリスト「{{name}}」による",
+    "numbersFromSource": "番号は {{source}} による",
     "openSource": "{{source}} で見る",
     "bySource": "情報源：{{source}} · 確認日時 {{date}}",
     "checkSeries": "このシリーズを確認",

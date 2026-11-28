@@ -138,6 +138,8 @@
     "missingTag": "Fehlt",
     "upcomingTag": "Demnächst",
     "ownedOf": "{{owned, number}} von {{total, number}} vorhanden",
+    "numbersFromList": "Nummern aus der Liste „{{name}}“ auf {{source}}",
+    "numbersFromSource": "Nummern von {{source}}",
     "openSource": "Auf {{source}} ansehen",
     "bySource": "Quelle: {{source}} · geprüft am {{date}}",
     "checkSeries": "Diese Reihe prüfen",

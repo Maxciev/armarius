@@ -138,6 +138,8 @@
     "missingTag": "Missing",
     "upcomingTag": "Coming soon",
     "ownedOf": "{{owned, number}} of {{total, number}} owned",
+    "numbersFromList": "numbers from the “{{name}}” list on {{source}}",
+    "numbersFromSource": "numbers from {{source}}",
     "openSource": "See on {{source}}",
     "bySource": "Source: {{source}} · checked {{date}}",
     "checkSeries": "Check this series",

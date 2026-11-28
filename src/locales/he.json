@@ -150,6 +150,8 @@
     "missingTag": "חסר",
     "upcomingTag": "בקרוב",
     "ownedOf": "{{owned, number}} מתוך {{total, number}} בספרייה",
+    "numbersFromList": "המספרים מהרשימה „{{name}}” ב־{{source}}",
+    "numbersFromSource": "המספרים מ־{{source}}",
     "openSource": "צפייה ב-{{source}}",
     "bySource": "מקור: {{source}} · נבדק ב-{{date}}",
     "checkSeries": "בדיקת הסדרה",
