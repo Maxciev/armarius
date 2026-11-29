@@ -24,13 +24,13 @@ describe("publisherPolicy", () => {
 });
 
 describe("buyPlan", () => {
-  it("offers French stores for a French book and searches by ISBN", () => {
+  it("offers French stores for a French book and searches by title and author", () => {
     const plan = buyPlan({ title: "Le Problème à trois corps", authors: ["Liu Cixin"], language: "fr", isbn: "9782330113553" });
     const ids = plan.links.map((l) => l.id);
     expect(ids).toContain("fnac");
     expect(ids).not.toContain("bookshop");
     const kobo = plan.links.find((l) => l.id === "kobo")!;
-    expect(kobo.url).toBe("https://www.kobo.com/fr/fr/search?query=9782330113553");
+    expect(kobo.url).toBe("https://www.kobo.com/fr/fr/search?query=Le%20Probl%C3%A8me%20%C3%A0%20trois%20corps%20Liu%20Cixin");
     expect(plan.links.find((l) => l.id === "amazon")!.url).toContain("amazon.fr");
   });
 
@@ -68,13 +68,17 @@ describe("buyPlan", () => {
     expect(plan.links.map((l) => l.id).sort()).toEqual([...ids].sort());
   });
 
-  it("builds each store's search from the ISBN", () => {
-    const url = (language: string, id: string) =>
-      buyPlan({ title: "x", authors: [], language, isbn: "9782330113553" }).links.find((l) => l.id === id)!.url;
-    expect(url("fr", "leslibraires")).toBe("https://www.leslibraires.fr/recherche/?q=9782330113553");
-    expect(url("it", "ibs")).toBe("https://www.ibs.it/algolia-search?ts=as&query=9782330113553");
-    // "quicksearch=9782330113553" in base64
-    expect(url("de", "buecher")).toBe("https://www.buecher.de/ni/search/quick_search/q/cXVpY2tzZWFyY2g9OTc4MjMzMDExMzU1Mw==/");
+  it("searches by title and author, the ISBN only at Leslibraires.fr", () => {
+    const url = (language: string, id: string, isbn: string | null = "9780000000000") =>
+      buyPlan({ title: "Der Herr der Ringe", authors: ["J.R.R. Tolkien"], language, isbn }).links.find((l) => l.id === id)!.url;
+    // The ISBN we know is often a print edition's, which ebook stores do not find.
+    expect(url("it", "ibs")).toBe("https://www.ibs.it/algolia-search?ts=as&query=Der%20Herr%20der%20Ringe%20J.R.R.%20Tolkien");
+    expect(url("en", "ebooks")).toBe("https://www.ebooks.com/searchapp/searchresults.net?term=Der%20Herr%20der%20Ringe%20J.R.R.%20Tolkien");
+    // "quicksearch=Der+Herr+der+Ringe+J.R.R.+Tolkien" in base64
+    expect(url("de", "buecher")).toBe("https://www.buecher.de/ni/search/quick_search/q/cXVpY2tzZWFyY2g9RGVyK0hlcnIrZGVyK1JpbmdlK0ouUi5SLitUb2xraWVu/");
+    // Leslibraires.fr opens the book's page from its ISBN; without one, it searches the title.
+    expect(url("fr", "leslibraires")).toBe("https://www.leslibraires.fr/recherche/?q=9780000000000");
+    expect(url("fr", "leslibraires", null)).toBe("https://www.leslibraires.fr/recherche/?q=Der%20Herr%20der%20Ringe%20J.R.R.%20Tolkien");
   });
 
   it("says Bookshop.org keeps a locked ebook in its app", () => {

@@ -133,8 +133,12 @@ export function buyPlan(book: BookToBuy, options: { preferred?: string | null; a
   const plan = sourcesFor(language);
   const policy = publisherPolicy(book.publisher);
   const author = book.authors[0] ?? "";
-  const query = book.isbn || `${book.title} ${author}`.trim();
+  // Title and author, not the ISBN: the ISBN we know is often a print edition's,
+  // which ebook stores do not find. Leslibraires.fr is the exception: its search
+  // opens the book's own page from the ISBN.
+  const query = `${book.title} ${author}`.trim();
   const q = encodeURIComponent(query);
+  const isbnOrQuery = encodeURIComponent(book.isbn || query);
   const drm: Drm = policy?.drm ?? "unknown";
   const links: StoreLink[] = [];
   const add = (id: StoreId, url: string, delivery: Delivery, linkDrm: Drm = drm) => {
@@ -149,7 +153,7 @@ export function buyPlan(book: BookToBuy, options: { preferred?: string | null; a
   if (language === "fr") {
     add("fnac", `https://www.fnac.com/SearchResult/ResultList.aspx?Search=${q}`, "file");
     add("cultura", `https://www.cultura.com/search/results?search_query=${q}`, "file");
-    add("leslibraires", `https://www.leslibraires.fr/recherche/?q=${q}`, "file");
+    add("leslibraires", `https://www.leslibraires.fr/recherche/?q=${isbnOrQuery}`, "file");
   }
   if (language === "de") {
     add("thalia", `https://www.thalia.de/suche?sq=${q}`, "file");
