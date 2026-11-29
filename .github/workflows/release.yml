@@ -1,0 +1,112 @@
+# Builds the Windows installer of a release and has it signed by SignPath Foundation.
+#
+# Started by pushing a tag vX.Y.Z whose version is the one in src-tauri/tauri.conf.json (set by
+# `node scripts/release.mjs prepare X.Y.Z`). The signing request waits for a maintainer's
+# approval on SignPath; the signed installer is then kept as the artifact "Armarius-signed",
+# which `node scripts/release.mjs publish X.Y.Z` downloads, signs for the updater (that key never
+# leaves the maintainer's computer) and lays out for armarius.app.
+#
+# Until the SignPath project exists (repository variable SIGNPATH_ORGANIZATION_ID unset), the
+# workflow stops after the unsigned build, which is kept as "Armarius-unsigned".
+#
+# See the code signing policy in README.md and .signpath/artifact-configuration.xml.
+
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  windows:
+    # GitHub-hosted runner: SignPath Foundation signs only what such a runner built.
+    runs-on: windows-latest
+    # the signing request waits for a person: up to four hours, below the six allowed
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Version from the tag
+        id: version
+        shell: pwsh
+        run: |
+          $version = "${{ github.ref_name }}".TrimStart("v")
+          $conf = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+          if ($conf -ne $version) {
+            Write-Error "The tag says $version but src-tauri/tauri.conf.json says $($conf); run node scripts/release.mjs prepare $version and commit first."
+            exit 1
+          }
+          "version=$version" >> $env:GITHUB_OUTPUT
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Tests
+        run: |
+          pnpm typecheck
+          pnpm test
+
+      - name: Build the installer
+        run: node scripts/release.mjs build
+
+      - name: Keep the unsigned installer
+        id: unsigned
+        uses: actions/upload-artifact@v7
+        with:
+          name: Armarius-unsigned
+          path: src-tauri/target/release/bundle/nsis/Armarius_${{ steps.version.outputs.version }}_x64-setup.exe
+          if-no-files-found: error
+
+      - name: Sign with SignPath Foundation
+        if: vars.SIGNPATH_ORGANIZATION_ID != ''
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'armarius' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG || 'release-signing' }}
+          github-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 14400
+          output-artifact-directory: signed
+          parameters: |
+            version: "${{ steps.version.outputs.version }}"
+
+      - name: Check the signature
+        if: vars.SIGNPATH_ORGANIZATION_ID != ''
+        shell: pwsh
+        run: |
+          $file = Get-Item "signed/Armarius_${{ steps.version.outputs.version }}_x64-setup.exe"
+          $signature = Get-AuthenticodeSignature $file.FullName
+          if ($signature.Status -ne "Valid") { Write-Error "Signature: $($signature.Status) $($signature.StatusMessage)"; exit 1 }
+          Write-Host "Signed by $($signature.SignerCertificate.Subject)"
+
+      - name: Keep the signed installer
+        if: vars.SIGNPATH_ORGANIZATION_ID != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: Armarius-signed
+          path: signed/Armarius_${{ steps.version.outputs.version }}_x64-setup.exe
+          if-no-files-found: error

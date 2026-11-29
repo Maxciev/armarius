@@ -53,12 +53,41 @@ To run the app on another data folder (tests, portable use), set `ARMARIUS_DATA_
 
 Releases are served from [armarius.app](https://armarius.app), where the app looks for updates (`/releases/latest.json`). Updates are signed: the public key goes in `plugins.updater.pubkey` of `src-tauri/tauri.conf.json`, the private key stays with the maintainer (by default `~/.tauri/armarius.key`, never in this repository).
 
+The Windows installer is built on GitHub and signed by SignPath Foundation (see the [code signing policy](#code-signing-policy)); the update signature is made on the maintainer's computer.
+
 ```powershell
-$env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = "…"
-node scripts/release.mjs 0.2.0 --notes "What changed"
+node scripts/release.mjs prepare 0.2.1
+git commit -am "Release 0.2.1"
+git tag v0.2.1
+git push origin main v0.2.1
 ```
 
-The script sets the version, builds the signed Windows installer and lays it out in the website's repository (`../armarius-site/releases/`, or `--site <path>`) with `latest.json` and `downloads.json`. It uploads and commits nothing.
+Pushing the tag starts the [release workflow](.github/workflows/release.yml): it builds the installer and sends it to SignPath, where a maintainer approves the signing request. When the run is green:
+
+```powershell
+$env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = "…"
+node scripts/release.mjs publish 0.2.1 --notes "What changed"
+```
+
+The script downloads the signed installer (with the [GitHub CLI](https://cli.github.com)), checks its code signature, signs it for the updater and lays it out in the website's repository (`../armarius-site/releases/`, or `--site <path>`) with `latest.json` and `downloads.json`. It uploads and commits nothing. `node scripts/release.mjs 0.2.1` still builds everything locally, without code signing.
+
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
+- Committers and reviewers: [Maxciev](https://github.com/Maxciev)
+- Approvers: [Maxciev](https://github.com/Maxciev)
+
+Only the Windows installer built from this repository by the [release workflow](.github/workflows/release.yml), on GitHub's own machines, is signed, and every signing request is approved by hand. The installer also carries, unchanged, the [ncnn](https://github.com/Tencent/ncnn) library (BSD 3-Clause), downloaded from Tencent's release page and checked against its SHA-256 by [scripts/fetch-engine.mjs](scripts/fetch-engine.mjs).
+
+## Privacy
+
+Armarius has no account, no analytics and no server of its own: your library stays in your folder. It connects to other systems only for what follows.
+
+- **When it starts**: it asks [armarius.app](https://armarius.app) whether a new version exists (nothing is downloaded until you say so), and, if your library has series, checks for their new releases at [Hardcover](https://hardcover.app) (when you have signed in or given a key) or [Wikidata](https://www.wikidata.org), sending the names of those series.
+- **When you ask for it**: looking up a book's details or cover sends its title, authors or ISBN to the sources you use (ISFDB, Apple Books, Open Library, Google Books, Wikipedia, Hardcover, national libraries); the AI features send what you ask about to the AI you chose (Claude Desktop through the MCP connector, or the provider of your API key); a store link opens in your browser.
+
+Each of these services has its own privacy policy. The website [armarius.app](https://armarius.app) sets no cookies and only counts downloads.
 
 ## Translations
 

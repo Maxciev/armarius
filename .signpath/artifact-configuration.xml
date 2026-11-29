@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Artifact configuration of the Armarius project on SignPath (kept here for reference: SignPath
+  reads the copy pasted into the project, not this file).
+
+  The workflow (.github/workflows/release.yml) uploads the NSIS installer as a GitHub artifact,
+  which GitHub zips; the installer is signed inside that zip. Its product name and version are
+  enforced, as SignPath Foundation requires; the version comes from the tag, as a parameter.
+-->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <parameters>
+    <parameter name="version" required="true" />
+  </parameters>
+  <zip-file>
+    <pe-file path="Armarius_${version}_x64-setup.exe" product-name="Armarius" product-version="${version}">
+      <authenticode-sign />
+    </pe-file>
+  </zip-file>
+</artifact-configuration>
