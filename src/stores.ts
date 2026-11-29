@@ -74,7 +74,9 @@ const KOBO_PATH: Record<string, string> = {
 
 /**
  * Affiliate programs. Until a store accepts Armarius, its link is a plain link.
- * Every paid link is labelled in the panel ("affiliate" on StoreLink).
+ * Every paid link is labelled in the panel ("affiliate" on StoreLink), and the
+ * panel says above the list why: the reader chooses the store, and an affiliate
+ * link costs nothing more. There is deliberately no switch to turn them off.
  *
  * Awin: one publisher id for Armarius (Awin dashboard, top right), and per store
  * the advertiser id below. A store goes into AWIN_ACCEPTED once it has accepted.

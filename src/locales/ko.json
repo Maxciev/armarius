@@ -214,7 +214,9 @@
     "openStore": "열기",
     "lookingApple": "Apple Books에서 찾는 중…",
     "epubMaybeDrm": "EPUB 파일, DRM이 있을 수 있음",
-    "affiliate": "제휴 링크"
+    "affiliate": "제휴 링크",
+    "supportLead": "Armarius는 지금도 앞으로도 자유롭고 무료인 소프트웨어입니다.",
+    "supportText": "원하는 서점에서 이 책을 구입하세요. 일부 링크는 제휴 링크입니다. 이 링크로 구입해도 가격은 같으며, 판매 금액의 작은 일부가 Armarius를 계속 이어 가는 데 도움이 됩니다."
   },
   "sort": {
     "title": "정리 대기",

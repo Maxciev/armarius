@@ -54,6 +54,12 @@ export function BuyPanel({ unit, volume }: Props) {
 
   return (
     <div className="buy-panel">
+      {/* Said once, before the list, as soon as one of its links pays Armarius. */}
+      {links.some((link) => link.affiliate) ? (
+        <p className="buy-support">
+          <strong>{t("buy.supportLead")}</strong> {t("buy.supportText")}
+        </p>
+      ) : null}
       {plan.policy ? (
         <p className="buy-policy">
           {t(plan.policy.drm === "watermark" ? "buy.policyWatermark" : "buy.policyFree", { publisher: volume.publisher })}{" "}

@@ -226,7 +226,9 @@
     "openStore": "Abrir",
     "lookingApple": "Buscando en Apple Books…",
     "epubMaybeDrm": "Archivo EPUB, DRM posible",
-    "affiliate": "Enlace de afiliado"
+    "affiliate": "Enlace de afiliado",
+    "supportLead": "Armarius es y seguirá siendo libre y gratuito.",
+    "supportText": "Compre este libro en la librería que prefiera. Algunos enlaces son de afiliado: si los usa, no paga más, y una pequeña parte de la venta ayuda a que Armarius siga adelante."
   },
   "sort": {
     "title": "Por ordenar",

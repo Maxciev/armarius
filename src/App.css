@@ -865,6 +865,11 @@ h2 {
   font-weight: 700;
 }
 
+/* Why some links are affiliate links, at the top of "Where to buy". */
+.buy-support {
+  margin: 0 0 0.6rem;
+}
+
 /* Said next to every paid link: plain, readable, not hidden. */
 .badge-affiliate {
   padding: 0 7px;

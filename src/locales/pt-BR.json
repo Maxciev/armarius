@@ -226,7 +226,9 @@
     "openStore": "Abrir",
     "lookingApple": "Procurando na Apple Books…",
     "epubMaybeDrm": "Arquivo EPUB, DRM possível",
-    "affiliate": "Link de afiliado"
+    "affiliate": "Link de afiliado",
+    "supportLead": "O Armarius é e continuará sendo livre e gratuito.",
+    "supportText": "Compre este livro na livraria que preferir. Alguns links são de afiliado: usando-os, você não paga mais, e uma pequena parte da venda ajuda o Armarius a continuar existindo."
   },
   "sort": {
     "title": "Para organizar",

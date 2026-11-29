@@ -214,7 +214,9 @@
     "openStore": "打开",
     "lookingApple": "正在 Apple Books 中查找…",
     "epubMaybeDrm": "EPUB 文件，可能有 DRM",
-    "affiliate": "推广链接"
+    "affiliate": "推广链接",
+    "supportLead": "Armarius 现在是、将来也会是自由且免费的软件。",
+    "supportText": "您可以在任意书店购买这本书。部分链接是推广链接：通过它们购买不会多花钱，销售额的一小部分将帮助 Armarius 持续发展。"
   },
   "sort": {
     "title": "待整理",

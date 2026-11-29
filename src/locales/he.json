@@ -232,7 +232,9 @@
     "openStore": "פתיחה",
     "lookingApple": "מחפש ב-Apple Books…",
     "epubMaybeDrm": "קובץ EPUB, ייתכן DRM",
-    "affiliate": "קישור שותפים"
+    "affiliate": "קישור שותפים",
+    "supportLead": "Armarius חופשי וחינמי, וכך יישאר.",
+    "supportText": "קנו את הספר בחנות הספרים שתבחרו. חלק מהקישורים הם קישורי שותפים: דרכם לא תשלמו יותר, וחלק קטן מהמכירה עוזר ל-Armarius להמשיך להתקיים."
   },
   "sort": {
     "title": "לסידור",
