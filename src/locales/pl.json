@@ -276,6 +276,8 @@
       "applied": "Zapisana"
     },
     "allDone": "Wszystkie książki z tej partii zostały przejrzane.",
+    "notWritten": "W Twojej bibliotece nic jeszcze nie zapisano.",
+    "leaveUnwritten": "Zatwierdzone książki z „{{name}}” nie są jeszcze zapisane w Twojej bibliotece. Zapisać je teraz?",
     "emptyFilter": "Brak książek.",
     "noteWrite": "Twoje wybory są zachowywane na bieżąco. Nic nie zostanie zapisane w Twojej bibliotece, dopóki nie naciśniesz „Zapisz”.",
     "bookOf": "Książka {{n}} z {{total}}",
@@ -650,6 +652,7 @@
     "removed": "Usunięto „{{title}}” z Twojej biblioteki. Folder książki jest w koszu.",
     "readOnly": "Ta książka jest w Twojej bibliotece calibre, którą Armarius tylko odczytuje. Utwórz swoją bibliotekę Armarius, aby ją edytować.",
     "saved": "Zapisano. Wcześniejsza wersja jest zachowana: możesz cofnąć zmianę.",
+    "savedClosed": "Zapisano „{{title}}”. Aby cofnąć, otwórz ponownie jej stronę.",
     "undone": "Cofnięto ostatnią zmianę.",
     "save": "Zapisz",
     "cancel": "Anuluj",
@@ -694,7 +697,8 @@
     "seriesNumber": "Nr w serii",
     "cycleNumber": "Nr w cyklu",
     "added": "Dodano",
-    "formats": "Formaty"
+    "formats": "Formaty",
+    "resize": "Przeciągnij, aby zmienić szerokość kolumny „{{column}}” (dwuklik: zwykłe szerokości)"
   },
   "collect": {
     "open": "Uporządkuj książki z mojej biblioteki…",

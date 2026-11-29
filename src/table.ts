@@ -96,6 +96,7 @@ export function sortForTable(books: Book[], sort: TableSort, language: string): 
 
 const COLUMNS_KEY = "armarius.table.columns";
 const SORT_KEY = "armarius.table.sort";
+const WIDTHS_KEY = "armarius.table.widths";
 
 /** The columns the user chose to show, on this device. */
 export function storedColumns(): TableColumn[] {
@@ -132,6 +133,74 @@ export function storedSort(): TableSort {
 export function storeSort(sort: TableSort) {
   try {
     localStorage.setItem(SORT_KEY, JSON.stringify(sort));
+  } catch {
+    // kept until the window closes
+  }
+}
+
+/**
+ * The widths the user gave the columns by dragging their edges, as shares of the table's width
+ * (the width each one had in pixels then): the table keeps its proportions when the window
+ * changes size. Empty until a column is resized.
+ */
+export type TableWidths = Partial<Record<TableColumn, number>>;
+
+/** The narrowest a column can be made, in pixels. */
+export const MIN_COLUMN = 48;
+
+/**
+ * Moves the edge after column `at` by `delta` pixels, the table keeping its width. Widening takes
+ * the room from the columns after the edge, the nearest first; narrowing gives it to the next
+ * column, the columns before the edge narrowing in turn, the nearest first. None goes below
+ * `MIN_COLUMN`.
+ */
+export function moveEdge(widths: number[], at: number, delta: number): number[] {
+  if (at < 0 || at >= widths.length - 1 || delta === 0) return widths;
+  const next = [...widths];
+  // the columns that give room, nearest first, and the one that receives it
+  const givers = delta > 0 ? widths.map((_, i) => i).slice(at + 1) : widths.map((_, i) => i).slice(0, at + 1).reverse();
+  const taker = delta > 0 ? at : at + 1;
+  let left = Math.abs(delta);
+  for (const i of givers) {
+    const spare = Math.max(next[i] - MIN_COLUMN, 0);
+    const taken = Math.min(spare, left);
+    next[i] -= taken;
+    next[taker] += taken;
+    left -= taken;
+    if (left <= 0) break;
+  }
+  return next;
+}
+
+/** The grid's columns: the widths given by the user where there are some, else `fallback`. */
+export function columnTemplate(columns: TableColumn[], widths: TableWidths, fallback: Record<TableColumn, string>, fallbackShare: Record<TableColumn, number>): string {
+  const resized = columns.some((c) => widths[c]);
+  if (!resized) return columns.map((c) => fallback[c]).join(" ");
+  // a column shown since the others were resized takes its usual share, on the same scale
+  return columns.map((c) => `minmax(${MIN_COLUMN}px, ${Math.round(widths[c] ?? fallbackShare[c])}fr)`).join(" ");
+}
+
+export function storedWidths(): TableWidths {
+  try {
+    const stored = JSON.parse(localStorage.getItem(WIDTHS_KEY) ?? "null") as Record<string, unknown> | null;
+    if (stored && typeof stored === "object") {
+      const out: TableWidths = {};
+      for (const column of TABLE_COLUMNS) {
+        const value = stored[column];
+        if (typeof value === "number" && Number.isFinite(value) && value > 0) out[column] = value;
+      }
+      return out;
+    }
+  } catch {
+    // the usual widths will do
+  }
+  return {};
+}
+
+export function storeWidths(widths: TableWidths) {
+  try {
+    if (Object.keys(widths).length) localStorage.setItem(WIDTHS_KEY, JSON.stringify(widths));
+    else localStorage.removeItem(WIDTHS_KEY);
   } catch {
     // kept until the window closes
   }

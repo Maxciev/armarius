@@ -42,6 +42,8 @@ interface Props {
   onOpenSettings: () => void;
   /** The book changed (or left the library): show the library as it is now. */
   onChanged: () => void;
+  /** The details typed by hand were saved: the page closes, back where the user came from. */
+  onSaved: (title: string) => void;
   onRemoved: (title: string) => void;
   /** Asks the sources about this book ("To sort"). */
   onSort: (book: Book) => void;
@@ -139,7 +141,7 @@ function toEdit(form: Form, d: BookDetails): BookEdit {
   };
 }
 
-export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onOpenSettings, onChanged, onRemoved, onSort, onRead, readAt }: Props) {
+export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onOpenSettings, onChanged, onSaved, onRemoved, onSort, onRead, readAt }: Props) {
   const { t, i18n } = useTranslation();
   const [details, setDetails] = useState<BookDetails | null>(null);
   const [cover, setCover] = useState<string | null>(null);
@@ -263,7 +265,10 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onOpenSet
 
   const save = async () => {
     if (!form) return;
-    if (await change(() => invoke("book_update", { id, edit: toEdit(form, details) }), t("book.saved"))) setForm(null);
+    if (await change(() => invoke("book_update", { id, edit: toEdit(form, details) }), t("book.saved"))) {
+      setForm(null);
+      onSaved(form.title.trim());
+    }
   };
 
   const pickCover = async () => {

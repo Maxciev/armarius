@@ -256,6 +256,8 @@
       "applied": "Yazıldı"
     },
     "allDone": "Bu paketteki tüm kitaplar incelendi.",
+    "notWritten": "Kitaplığınıza henüz hiçbir şey yazılmadı.",
+    "leaveUnwritten": "“{{name}}” içinde onaylanan kitaplar henüz kitaplığınıza yazılmadı. Şimdi yazılsın mı?",
     "emptyFilter": "Burada kitap yok.",
     "noteWrite": "Seçimleriniz siz ilerledikçe kaydedilir. “Yaz” düğmesine basana kadar kitaplığınıza hiçbir şey yazılmaz.",
     "bookOf": "Kitap {{n}} / {{total}}",
@@ -568,6 +570,7 @@
     "removed": "“{{title}}” kitaplığınızdan kaldırıldı. Kitabın klasörü Geri Dönüşüm Kutusu’nda.",
     "readOnly": "Bu kitap calibre kitaplığınızda; Armarius bu kitaplığı yalnızca okur. Kitabı düzenlemek için Armarius kitaplığınızı oluşturun.",
     "saved": "Kaydedildi. Önceki sürüm saklanıyor: Değişikliği geri alabilirsiniz.",
+    "savedClosed": "“{{title}}” kaydedildi. Geri almak için sayfasını yeniden açın.",
     "undone": "Son değişiklik geri alındı.",
     "save": "Kaydet",
     "cancel": "İptal",
@@ -612,7 +615,8 @@
     "seriesNumber": "Seri no.",
     "cycleNumber": "Döngü no.",
     "added": "Eklenme",
-    "formats": "Biçimler"
+    "formats": "Biçimler",
+    "resize": "“{{column}}” sütununun genişliğini değiştirmek için sürükleyin (çift tıklama: olağan genişlikler)"
   },
   "collect": {
     "open": "Kitaplığımdaki kitapları düzenle…",

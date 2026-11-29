@@ -266,6 +266,8 @@
       "applied": "Écrit"
     },
     "allDone": "Tous les livres de ce lot sont revus.",
+    "notWritten": "Rien n’est encore écrit dans votre bibliothèque.",
+    "leaveUnwritten": "Des livres validés dans « {{name}} » ne sont pas encore écrits dans votre bibliothèque. Les écrire maintenant ?",
     "emptyFilter": "Aucun livre ici.",
     "noteWrite": "Vos choix sont enregistrés au fur et à mesure. Rien n’est écrit dans votre bibliothèque tant que vous n’appuyez pas sur « Écrire ».",
     "bookOf": "Livre {{n}} sur {{total}}",
@@ -609,6 +611,7 @@
     "removed": "« {{title}} » a été retiré de votre bibliothèque. Son dossier est dans la corbeille.",
     "readOnly": "Ce livre est dans votre bibliothèque calibre, qu’Armarius ne fait que lire. Créez votre bibliothèque Armarius pour le modifier.",
     "saved": "Enregistré. La version précédente est conservée : vous pouvez annuler.",
+    "savedClosed": "« {{title}} » est enregistré. Pour annuler, rouvrez sa fiche.",
     "undone": "La dernière modification a été annulée.",
     "save": "Enregistrer",
     "cancel": "Annuler",
@@ -653,7 +656,8 @@
     "seriesNumber": "N° série",
     "cycleNumber": "N° cycle",
     "added": "Ajouté le",
-    "formats": "Formats"
+    "formats": "Formats",
+    "resize": "Glisser pour changer la largeur de « {{column}} » (double-clic : largeurs d’origine)"
   },
   "collect": {
     "open": "Organiser des livres de ma bibliothèque…",

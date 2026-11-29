@@ -256,6 +256,8 @@
       "applied": "Geschreven"
     },
     "allDone": "Alle boeken van deze batch zijn bekeken.",
+    "notWritten": "Er is nog niets in je bibliotheek geschreven.",
+    "leaveUnwritten": "Bevestigde boeken in ‘{{name}}’ zijn nog niet in je bibliotheek geschreven. Nu schrijven?",
     "emptyFilter": "Hier staat geen boek.",
     "noteWrite": "Je keuzes worden onderweg bewaard. Er wordt niets in je bibliotheek geschreven totdat je op ‘Schrijven’ drukt.",
     "bookOf": "Boek {{n}} van {{total}}",
@@ -568,6 +570,7 @@
     "removed": "‘{{title}}’ is uit je bibliotheek verwijderd. De map van het boek staat in de prullenbak.",
     "readOnly": "Dit boek staat in je calibre-bibliotheek, die Armarius alleen leest. Maak je Armarius-bibliotheek aan om het te bewerken.",
     "saved": "Opgeslagen. De vorige versie is bewaard: je kunt de wijziging ongedaan maken.",
+    "savedClosed": "‘{{title}}’ is opgeslagen. Open de pagina van het boek opnieuw om dit ongedaan te maken.",
     "undone": "De laatste wijziging is ongedaan gemaakt.",
     "save": "Opslaan",
     "cancel": "Annuleren",
@@ -612,7 +615,8 @@
     "seriesNumber": "Nr. in de reeks",
     "cycleNumber": "Nr. in de cyclus",
     "added": "Toegevoegd",
-    "formats": "Formaten"
+    "formats": "Formaten",
+    "resize": "Sleep om de breedte van ‘{{column}}’ te wijzigen (dubbelklik: gewone breedtes)"
   },
   "collect": {
     "open": "Boeken uit mijn bibliotheek ordenen…",

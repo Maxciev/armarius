@@ -246,6 +246,8 @@
       "applied": "已写入"
     },
     "allDone": "此批次的所有书都已审阅。",
+    "notWritten": "尚未向您的书库写入任何内容。",
+    "leaveUnwritten": "“{{name}}”中已确认的书尚未写入您的书库。现在写入吗？",
     "emptyFilter": "这里没有书。",
     "noteWrite": "您的选择会随时保存。在您按下“写入”之前，不会向您的书库写入任何内容。",
     "bookOf": "第 {{n}} 本，共 {{total}} 本",
@@ -527,6 +529,7 @@
     "removed": "“{{title}}”已从您的书库中移除。它的文件夹在回收站里。",
     "readOnly": "这本书在您的 calibre 书库里，Armarius 只读取它。创建您的 Armarius 书库，就可以编辑这本书。",
     "saved": "已保存。之前的版本会保留：您可以撤销。",
+    "savedClosed": "“{{title}}”已保存。如需撤销，请重新打开它的页面。",
     "undone": "已撤销上一次更改。",
     "save": "保存",
     "cancel": "取消",
@@ -571,7 +574,8 @@
     "seriesNumber": "系列内编号",
     "cycleNumber": "子系列内编号",
     "added": "添加日期",
-    "formats": "格式"
+    "formats": "格式",
+    "resize": "拖动以更改“{{column}}”的宽度（双击：恢复默认宽度）"
   },
   "collect": {
     "open": "整理我书库中的书…",

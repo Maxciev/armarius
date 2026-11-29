@@ -1,10 +1,24 @@
-import { useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import type { Book } from "../types";
 import { cycleOf, fmtIndex } from "../library";
 import { fmtPubdate, languageName } from "../sorting";
-import { TABLE_COLUMNS, sortForTable, storeColumns, storeSort, storedColumns, storedSort, type TableColumn, type TableSort } from "../table";
+import {
+  TABLE_COLUMNS,
+  columnTemplate,
+  moveEdge,
+  sortForTable,
+  storeColumns,
+  storeSort,
+  storeWidths,
+  storedColumns,
+  storedSort,
+  storedWidths,
+  type TableColumn,
+  type TableSort,
+  type TableWidths,
+} from "../table";
 
 const ROW_HEIGHT = 38;
 
@@ -37,7 +51,25 @@ const WIDTHS: Record<TableColumn, string> = {
   formats: "6rem",
   rating: "5rem",
 };
+/** About the width of each column in pixels on a usual window: the share a column takes when it
+ *  is shown again after others were resized. */
+const SHARES: Record<TableColumn, number> = {
+  title: 260,
+  authors: 190,
+  series: 200,
+  seriesIndex: 88,
+  cycle: 180,
+  cycleIndex: 88,
+  published: 120,
+  added: 112,
+  languages: 96,
+  tags: 180,
+  formats: 96,
+  rating: 80,
+};
 const NUMERIC: TableColumn[] = ["seriesIndex", "cycleIndex"];
+/** How far an arrow key moves a column's edge, in pixels. */
+const KEY_STEP = 16;
 
 interface Props {
   /** The books to show (already narrowed by the search). */
@@ -51,8 +83,12 @@ export function BookTable({ books, scrollRef, onOpen }: Props) {
   const { t, i18n } = useTranslation();
   const [columns, setColumns] = useState<TableColumn[]>(storedColumns);
   const [sort, setSort] = useState<TableSort>(storedSort);
+  const [widths, setWidths] = useState<TableWidths>(storedWidths);
   const boxRef = useRef<HTMLDivElement>(null);
+  const headRef = useRef<HTMLDivElement>(null);
   const [offset, setOffset] = useState(0);
+  // the edge being dragged: where the pointer started, and the widths of the columns then
+  const drag = useRef<{ at: number; x: number; start: number[]; rtl: boolean; last?: TableWidths } | null>(null);
 
   const sorted = useMemo(() => sortForTable(books, sort, i18n.language), [books, sort, i18n.language]);
 
@@ -88,6 +124,58 @@ export function BookTable({ books, scrollRef, onOpen }: Props) {
     storeColumns(next);
   };
 
+  /** The columns as wide as they are on screen now, in pixels. */
+  const measured = (): number[] => [...(headRef.current?.children ?? [])].map((cell) => cell.getBoundingClientRect().width);
+  const rtl = () => !!headRef.current && getComputedStyle(headRef.current).direction === "rtl";
+  const withWidths = (px: number[]): TableWidths => ({ ...widths, ...Object.fromEntries(columns.map((c, i) => [c, px[i]])) });
+
+  const startDrag = (at: number, e: PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    drag.current = { at, x: e.clientX, start: measured(), rtl: rtl() };
+    document.body.classList.add("resizing-columns");
+  };
+  const moveDrag = (e: PointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    if (!d) return;
+    // the edge follows the pointer; in a right-to-left table the next column is on the left
+    const delta = (e.clientX - d.x) * (d.rtl ? -1 : 1);
+    // the hand trembling during a click is not a drag
+    if (!d.last && Math.abs(delta) < 3) return;
+    d.last = withWidths(moveEdge(d.start, d.at, delta));
+    setWidths(d.last);
+  };
+  const endDrag = () => {
+    const d = drag.current;
+    if (!d) return;
+    drag.current = null;
+    document.body.classList.remove("resizing-columns");
+    // a click that moved nothing (half of a double click, say) keeps nothing
+    if (d.last) storeWidths(d.last);
+  };
+  /** The arrow keys move a focused edge too. */
+  const keyEdge = (at: number, e: KeyboardEvent<HTMLDivElement>) => {
+    const step = e.key === "ArrowRight" ? KEY_STEP : e.key === "ArrowLeft" ? -KEY_STEP : 0;
+    if (!step) return;
+    e.preventDefault();
+    const next = withWidths(moveEdge(measured(), at, rtl() ? -step : step));
+    setWidths(next);
+    storeWidths(next);
+  };
+  /** A double click on an edge gives every column its usual width again. */
+  const resetWidths = () => {
+    setWidths({});
+    storeWidths({});
+  };
+  /** The part of the table's width a resized column takes, in percent (for screen readers). */
+  const share = (column: TableColumn): number | undefined => {
+    const own = widths[column];
+    if (!own) return undefined;
+    const total = columns.reduce((sum, c) => sum + (widths[c] ?? SHARES[c]), 0);
+    return Math.round((own / total) * 100);
+  };
+
   const dateAdded = useMemo(() => new Intl.DateTimeFormat(i18n.language, { dateStyle: "medium" }), [i18n.language]);
   const cell = (book: Book, column: TableColumn): ReactNode => {
     const cycle = cycleOf(book);
@@ -121,7 +209,7 @@ export function BookTable({ books, scrollRef, onOpen }: Props) {
     }
   };
 
-  const template = columns.map((c) => WIDTHS[c]).join(" ");
+  const template = columnTemplate(columns, widths, WIDTHS, SHARES);
   return (
     <>
       <details className="table-columns">
@@ -135,23 +223,41 @@ export function BookTable({ books, scrollRef, onOpen }: Props) {
         </div>
       </details>
       <div className="book-table" role="table" aria-rowcount={sorted.length + 1}>
-        <div className="book-table-head" role="row" style={{ gridTemplateColumns: template }}>
-          {columns.map((column) => (
-            <button
-              key={column}
-              type="button"
-              role="columnheader"
-              className={NUMERIC.includes(column) ? "table-cell table-number" : "table-cell"}
-              title={t(LABELS[column])}
-              aria-sort={sort.column === column ? (sort.descending ? "descending" : "ascending") : "none"}
-              onClick={() => sortOn(column)}
-            >
-              <span className="ellipsis">{t(LABELS[column])}</span>
-              <span aria-hidden="true" className="table-arrow">
-                {sort.column === column ? (sort.descending ? "▼" : "▲") : ""}
-              </span>
-            </button>
-          ))}
+        <div ref={headRef} className="book-table-head" role="row" style={{ gridTemplateColumns: template }}>
+          {columns.map((column, i) => {
+            const label = t(LABELS[column]);
+            const percent = share(column);
+            return (
+              <div key={column} role="columnheader" className="table-head-cell" aria-sort={sort.column === column ? (sort.descending ? "descending" : "ascending") : "none"}>
+                <button type="button" className={NUMERIC.includes(column) ? "table-cell table-number" : "table-cell"} title={label} onClick={() => sortOn(column)}>
+                  <span className="ellipsis">{label}</span>
+                  <span aria-hidden="true" className="table-arrow">
+                    {sort.column === column ? (sort.descending ? "▼" : "▲") : ""}
+                  </span>
+                </button>
+                {i < columns.length - 1 ? (
+                  <div
+                    role="separator"
+                    aria-orientation="vertical"
+                    aria-label={t("table.resize", { column: label })}
+                    aria-valuenow={percent}
+                    aria-valuemin={percent === undefined ? undefined : 0}
+                    aria-valuemax={percent === undefined ? undefined : 100}
+                    title={t("table.resize", { column: label })}
+                    tabIndex={0}
+                    className="col-resize"
+                    onPointerDown={(e) => startDrag(i, e)}
+                    onPointerMove={moveDrag}
+                    onPointerUp={endDrag}
+                    onPointerCancel={endDrag}
+                    onLostPointerCapture={endDrag}
+                    onDoubleClick={resetWidths}
+                    onKeyDown={(e) => keyEdge(i, e)}
+                  />
+                ) : null}
+              </div>
+            );
+          })}
         </div>
         <div ref={boxRef} className="book-table-body" role="rowgroup" style={{ height: virtualizer.getTotalSize() }}>
           {virtualizer.getVirtualItems().map((row) => {

@@ -256,6 +256,8 @@
       "applied": "Written"
     },
     "allDone": "Every book of this batch is reviewed.",
+    "notWritten": "Nothing is written into your library yet.",
+    "leaveUnwritten": "Books validated in “{{name}}” are not written into your library yet. Write them now?",
     "emptyFilter": "No book here.",
     "noteWrite": "Your choices are saved as you go. Nothing is written into your library until you press “Write”.",
     "bookOf": "Book {{n}} of {{total}}",
@@ -568,6 +570,7 @@
     "removed": "“{{title}}” was removed from your library. Its folder is in the recycle bin.",
     "readOnly": "This book is in your calibre library, which Armarius only reads. Create your Armarius library to edit it.",
     "saved": "Saved. The earlier version is kept: you can undo.",
+    "savedClosed": "“{{title}}” is saved. To undo, open its page again.",
     "undone": "The last change was undone.",
     "save": "Save",
     "cancel": "Cancel",
@@ -612,7 +615,8 @@
     "seriesNumber": "Series no.",
     "cycleNumber": "Cycle no.",
     "added": "Added",
-    "formats": "Formats"
+    "formats": "Formats",
+    "resize": "Drag to change the width of “{{column}}” (double-click: usual widths)"
   },
   "collect": {
     "open": "Organize books of my library…",

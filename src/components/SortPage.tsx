@@ -186,6 +186,8 @@ export function SortPage({ lib, onLibraryChanged, onOpenSettings, preset, onPres
                     {b.applied ? `${t("sort.appliedCount", { count: b.applied, n: nf.format(b.applied) })} · ` : ""}
                     {t("sort.openedAt", { date: fmtDateTime(b.openedAt) })}
                   </span>
+                  {/* validated is not written: said, or the books stay as they were without the user knowing */}
+                  {b.validated ? <span className="small batch-unwritten">{t("sort.notWritten")}</span> : null}
                 </span>
                 <button type="button" className="secondary" onClick={() => openBatch(b.id)}>
                   {t("sort.open")}
@@ -273,7 +275,7 @@ function BatchView({ lib, batch, onChange, onBack, onLibraryChanged, onOpenSetti
   };
 
   /** Writes the validated books into the library; the earlier card and cover of each are kept. */
-  const apply = async () => {
+  const apply = async (): Promise<boolean> => {
     setError(null);
     setOutcome(null);
     setApplying({ done: 0, total: counts.validated });
@@ -283,12 +285,25 @@ function BatchView({ lib, batch, onChange, onBack, onLibraryChanged, onOpenSetti
       setOutcome(result);
       await reload();
       if (result.applied.length) onLibraryChanged();
+      return result.failed.length === 0;
     } catch (e) {
       setError(e);
+      return false;
     } finally {
       unlisten();
       setApplying(null);
     }
+  };
+
+  /**
+   * Back to the list of batches. Validating a book writes nothing yet: books validated and not
+   * written would stay as they were without the user knowing, so writing them is offered first.
+   */
+  const leave = async () => {
+    if (canWrite && counts.validated > 0 && !applying && (await confirmFirst(t("sort.leaveUnwritten", { name: batch.name })))) {
+      if (!(await apply())) return;
+    }
+    onBack();
   };
 
   const revert = async (id: number) => {
@@ -334,7 +349,7 @@ function BatchView({ lib, batch, onChange, onBack, onLibraryChanged, onOpenSetti
     <>
       <header className="page-head sort-head">
         <div>
-          <button type="button" className="link small" onClick={onBack}>
+          <button type="button" className="link small" onClick={leave}>
             {t("sort.back")}
           </button>
           <h1>
@@ -415,7 +430,17 @@ function BatchView({ lib, batch, onChange, onBack, onLibraryChanged, onOpenSetti
               </button>
             ))}
           </div>
-          {shown.length === 0 ? <p className="muted small">{filter === "pending" ? t("sort.allDone") : t("sort.emptyFilter")}</p> : null}
+          {shown.length === 0 && !(filter === "pending" && canWrite && counts.validated > 0) ? <p className="muted small">{filter === "pending" ? t("sort.allDone") : t("sort.emptyFilter")}</p> : null}
+          {counts.pending === 0 && canWrite && counts.validated > 0 ? (
+            <div className="sort-ready" role="status">
+              <p className="small">
+                {t("sort.allDone")} <strong>{t("sort.notWritten")}</strong>
+              </p>
+              <button type="button" className="primary" onClick={apply} disabled={!!applying}>
+                {t("sort.apply", { count: counts.validated, n: nf.format(counts.validated) })}
+              </button>
+            </div>
+          ) : null}
           <ul>
             {shown.map((b) => {
               const thumb = thumbOf(b.id);

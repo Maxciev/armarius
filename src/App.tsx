@@ -867,6 +867,10 @@ function App() {
               }}
               onOpenSettings={() => setView({ kind: "settings" })}
               onChanged={reloadLibrary}
+              onSaved={(title) => {
+                setMessage(t("book.savedClosed", { title }));
+                setView(view.back);
+              }}
               onSort={(book) => startSort([book.id], book.title)}
               onRead={readBook}
               readAt={(() => {

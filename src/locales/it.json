@@ -266,6 +266,8 @@
       "applied": "Scritto"
     },
     "allDone": "Tutti i libri di questo lotto sono stati esaminati.",
+    "notWritten": "Nella tua biblioteca non è ancora scritto nulla.",
+    "leaveUnwritten": "I libri convalidati in «{{name}}» non sono ancora scritti nella tua biblioteca. Scriverli adesso?",
     "emptyFilter": "Nessun libro qui.",
     "noteWrite": "Le tue scelte vengono salvate man mano. Non viene scritto nulla nella tua biblioteca finché non premi «Scrivi».",
     "bookOf": "Libro {{n}} di {{total}}",
@@ -609,6 +611,7 @@
     "removed": "«{{title}}» è stato rimosso dalla tua biblioteca. La cartella del libro è nel cestino.",
     "readOnly": "Questo libro è nella tua biblioteca calibre, che Armarius si limita a leggere. Crea la tua biblioteca Armarius per modificarlo.",
     "saved": "Salvato. La versione precedente è conservata: puoi annullare.",
+    "savedClosed": "«{{title}}» è salvato. Per annullare, riapri la sua scheda.",
     "undone": "L’ultima modifica è stata annullata.",
     "save": "Salva",
     "cancel": "Annulla",
@@ -653,7 +656,8 @@
     "seriesNumber": "N. nella serie",
     "cycleNumber": "N. nel ciclo",
     "added": "Aggiunto",
-    "formats": "Formati"
+    "formats": "Formati",
+    "resize": "Trascina per cambiare la larghezza di «{{column}}» (doppio clic: larghezze abituali)"
   },
   "collect": {
     "open": "Riordina libri della mia biblioteca…",

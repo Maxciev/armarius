@@ -266,6 +266,8 @@
       "applied": "Gravado"
     },
     "allDone": "Todos os livros deste lote foram revisados.",
+    "notWritten": "Nada foi gravado na sua biblioteca ainda.",
+    "leaveUnwritten": "Livros validados em “{{name}}” ainda não foram gravados na sua biblioteca. Gravá-los agora?",
     "emptyFilter": "Nenhum livro aqui.",
     "noteWrite": "Suas escolhas são salvas à medida que você avança. Nada é gravado na sua biblioteca até você pressionar “Gravar”.",
     "bookOf": "Livro {{n}} de {{total}}",
@@ -609,6 +611,7 @@
     "removed": "“{{title}}” foi removido da sua biblioteca. A pasta do livro está na lixeira.",
     "readOnly": "Este livro está na sua biblioteca do calibre, que o Armarius apenas lê. Crie sua biblioteca do Armarius para editá-lo.",
     "saved": "Salvo. A versão anterior fica guardada: você pode desfazer.",
+    "savedClosed": "“{{title}}” foi salvo. Para desfazer, abra a página dele de novo.",
     "undone": "A última alteração foi desfeita.",
     "save": "Salvar",
     "cancel": "Cancelar",
@@ -653,7 +656,8 @@
     "seriesNumber": "N.º na série",
     "cycleNumber": "N.º no ciclo",
     "added": "Adicionado",
-    "formats": "Formatos"
+    "formats": "Formatos",
+    "resize": "Arraste para mudar a largura de “{{column}}” (clique duplo: larguras habituais)"
   },
   "collect": {
     "open": "Organizar livros da minha biblioteca…",

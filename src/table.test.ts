@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Book } from "./types";
-import { sortForTable } from "./table";
+import { MIN_COLUMN, columnTemplate, moveEdge, sortForTable, type TableColumn } from "./table";
 
 let next = 1;
 function book(title: string, more: Partial<Book> & { cycle?: [string, number | null] } = {}): Book {
@@ -92,5 +92,36 @@ describe("table sorting", () => {
     const french = [book("Zadig"), book("Émile"), book("emma"), book("Candide")];
     expect(titles(sortForTable(french, { column: "title", descending: false }, "fr"))).toEqual(["Candide", "Émile", "emma", "Zadig"]);
     expect(titles(sortForTable(french, { column: "title", descending: true }, "fr"))[0]).toBe("Zadig");
+  });
+});
+
+describe("column widths", () => {
+  it("moves the edge between two columns without changing the table's width", () => {
+    expect(moveEdge([200, 100, 80], 0, 40)).toEqual([240, 60, 80]);
+    expect(moveEdge([200, 100, 80], 1, -30)).toEqual([200, 70, 110]);
+  });
+
+  it("keeps both columns at least as wide as the narrowest allowed", () => {
+    expect(moveEdge([200, 100], 0, 500)).toEqual([300 - MIN_COLUMN, MIN_COLUMN]);
+    expect(moveEdge([200, 100], 0, -500)).toEqual([MIN_COLUMN, 300 - MIN_COLUMN]);
+  });
+
+  it("takes the room from the following columns once the next one is as narrow as it can be", () => {
+    expect(moveEdge([100, 60, 100, 80], 0, 80)).toEqual([180, MIN_COLUMN, MIN_COLUMN, 64]);
+    // narrowing: the columns before the edge narrow in turn, the next column gains it all
+    expect(moveEdge([60, 100, 80], 1, -100)).toEqual([MIN_COLUMN, MIN_COLUMN, 144]);
+    // no more room: the edge stops
+    expect(moveEdge([60, 60], 0, 500)).toEqual([72, MIN_COLUMN]);
+  });
+
+  it("has no edge after the last column", () => {
+    expect(moveEdge([200, 100], 1, 40)).toEqual([200, 100]);
+  });
+
+  it("uses the usual widths until a column is resized, then shares", () => {
+    const fallback = { title: "2fr", authors: "1fr" } as Record<TableColumn, string>;
+    const shares = { title: 260, authors: 190 } as Record<TableColumn, number>;
+    expect(columnTemplate(["title", "authors"], {}, fallback, shares)).toBe("2fr 1fr");
+    expect(columnTemplate(["title", "authors"], { title: 400.4 }, fallback, shares)).toBe(`minmax(${MIN_COLUMN}px, 400fr) minmax(${MIN_COLUMN}px, 190fr)`);
   });
 });
