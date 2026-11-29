@@ -1,8 +1,10 @@
 //! What a book file says about itself: title, authors, series, cover…
 //!
-//! EPUB files (and Kobo's KEPUB) carry a full record. For the other formats only the file name is
-//! read for now ("Title - Author.pdf"). Reading never fails: a file that cannot be understood
-//! simply gives its name.
+//! EPUB files (and Kobo's KEPUB) carry a full record. The Kindle formats (MOBI, AZW, AZW3, PRC)
+//! carry one in their EXTH header, with a cover picture; PDF files in their Info dictionary and
+//! XMP packet, with the picture of the first page when that is a cover. For the other formats
+//! only the file name is read ("Title - Author.fb2"). Reading never fails: a file that cannot be
+//! understood simply gives its name, which also fills in what the file leaves out.
 //!
 //! The text of a book is another matter: it is read from EPUB files here, and from the Kindle
 //! formats, FictionBook, Word, OpenDocument, RTF and plain text in `text.rs`.
@@ -76,8 +78,15 @@ pub fn from_name(stem: &str) -> FileMeta {
 /// What the file says about itself, completed by its name.
 pub fn read(path: &Path) -> FileMeta {
     let named = from_name(&stem_of(path));
-    let is_epub = format_of(path).is_some_and(|(format, _)| format == "EPUB" || format == "KEPUB");
-    let Some(mut meta) = is_epub.then(|| read_epub(path)).flatten() else { return named };
+    let format = format_of(path).map(|(format, _)| format).unwrap_or_default();
+    let read = match format.as_str() {
+        "EPUB" | "KEPUB" => read_epub(path),
+        "MOBI" | "AZW" | "AZW3" | "PRC" => read_kindle(path),
+        // the PDF reader is not ours: a file it cannot make sense of must not stop an adding
+        "PDF" => std::panic::catch_unwind(|| read_pdf(path)).ok().flatten(),
+        _ => None,
+    };
+    let Some(mut meta) = read else { return named };
     if meta.title.trim().is_empty() {
         meta.title = named.title;
     }
@@ -85,6 +94,70 @@ pub fn read(path: &Path) -> FileMeta {
         meta.authors = named.authors;
     }
     meta
+}
+
+/// How much a format says about its book, the most first: of several files of one book, the
+/// one whose details are taken.
+pub fn knows_most(path: &Path) -> u8 {
+    match format_of(path).map(|(format, _)| format).as_deref() {
+        Some("EPUB" | "KEPUB") => 0,
+        Some("AZW3") => 1,
+        Some("MOBI" | "AZW" | "PRC") => 2,
+        Some("PDF") => 3,
+        _ => 4,
+    }
+}
+
+// ---------------------------------------------------------------- Kindle formats and PDF
+
+/// The details the converter reads (BCP 47 languages, plain-text summaries…) in this module's
+/// terms; the cover made a JPEG file.
+fn from_converter(details: crate::convert::book::Meta, cover: Option<Vec<u8>>) -> FileMeta {
+    // calibre writes "Unknown" for what it did not know
+    let known = |t: &String| !t.is_empty() && !t.eq_ignore_ascii_case("unknown");
+    let mut meta = FileMeta { title: Some(details.title.split_whitespace().collect::<Vec<_>>().join(" ")).filter(known).unwrap_or_default(), ..Default::default() };
+    // "A & B", "A; B" in one field: each author by name
+    for name in details.authors.iter().flat_map(|a| a.split([';', '&'])).map(|a| a.split_whitespace().collect::<Vec<_>>().join(" ")) {
+        if known(&name) && !meta.authors.contains(&name) {
+            meta.authors.push(name);
+        }
+    }
+    meta.languages = details.language.as_deref().and_then(language_code).into_iter().collect();
+    meta.publisher = details.publisher.map(|p| p.trim().to_string()).filter(|p| !p.is_empty());
+    meta.published = details.published.as_deref().and_then(date);
+    meta.description = details.description.map(|d| d.trim().to_string()).filter(|d| !d.is_empty()).map(|d| {
+        if d.contains('<') { d } else { d.split("\n\n").map(|p| format!("<p>{}</p>", html_escape::encode_text(p.trim()))).collect() }
+    });
+    if let Some(number) = details.isbn.as_deref().and_then(isbn) {
+        meta.identifiers.insert("isbn".into(), number);
+    }
+    for tag in details.tags {
+        if !meta.tags.contains(&tag) && meta.tags.len() < 20 && tag.chars().count() <= 60 {
+            meta.tags.push(tag);
+        }
+    }
+    if let Some((series, index)) = details.series.filter(|(s, _)| !s.trim().is_empty()) {
+        meta.series = Some(series.trim().to_string());
+        meta.series_index = Some(index);
+    }
+    meta.cover = cover.as_deref().and_then(to_jpeg);
+    meta
+}
+
+fn read_kindle(path: &Path) -> Option<FileMeta> {
+    let data = std::fs::read(path).ok()?;
+    let details = crate::convert::mobi::details_of(&data)?;
+    let mut meta = from_converter(details.meta, details.cover);
+    if let Some(asin) = details.asin {
+        // the name calibre gives it
+        meta.identifiers.insert("mobi-asin".into(), asin);
+    }
+    Some(meta)
+}
+
+fn read_pdf(path: &Path) -> Option<FileMeta> {
+    let (details, cover) = crate::convert::pdf::details_of(path)?;
+    Some(from_converter(details, cover))
 }
 
 // ---------------------------------------------------------------- Languages
@@ -473,6 +546,86 @@ pub(crate) mod tests {
         let _ = std::fs::remove_dir_all(&tmp);
     }
 
+    /// A MOBI file: record 0 with an EXTH block of `exth` (id, text), then one text record and
+    /// the cover picture.
+    fn write_mobi(path: &Path, exth: &[(u32, &str)], cover: &[u8]) {
+        let mut record = vec![0u8; 16 + 232];
+        record[16..20].copy_from_slice(b"MOBI");
+        record[20..24].copy_from_slice(&232u32.to_be_bytes());
+        record[28..32].copy_from_slice(&65001u32.to_be_bytes());
+        record[0x5C..0x60].copy_from_slice(&0x040Cu32.to_be_bytes());
+        record[0x68..0x6C].copy_from_slice(&6u32.to_be_bytes());
+        record[0x6C..0x70].copy_from_slice(&2u32.to_be_bytes());
+        record[0x80..0x84].copy_from_slice(&0x40u32.to_be_bytes());
+        let mut entries: Vec<(u32, Vec<u8>)> = exth.iter().map(|(id, text)| (*id, text.as_bytes().to_vec())).collect();
+        entries.push((201, 0u32.to_be_bytes().to_vec()));
+        let body: Vec<u8> = entries.iter().flat_map(|(id, v)| [id.to_be_bytes().to_vec(), ((v.len() + 8) as u32).to_be_bytes().to_vec(), v.clone()].concat()).collect();
+        record.extend_from_slice(b"EXTH");
+        record.extend_from_slice(&((body.len() + 12) as u32).to_be_bytes());
+        record.extend_from_slice(&(entries.len() as u32).to_be_bytes());
+        record.extend_from_slice(&body);
+        std::fs::write(path, crate::convert::palm::write_pdb("Some_Name", b"BOOKMOBI", &[record, b"text".to_vec(), cover.to_vec()])).unwrap();
+    }
+
+    #[test]
+    fn reads_kindle_files_and_pdfs() {
+        let tmp = std::env::temp_dir().join(format!("armarius-bookfile-kindle-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&tmp);
+        std::fs::create_dir_all(&tmp).unwrap();
+        let path = tmp.join("B000W94FE6_EBOK.azw3");
+        let exth = [(100, "Pratchett, Terry"), (101, "Corgi"), (103, "Death takes an apprentice & regrets it."), (104, "0-552-13106-7"), (105, "Fantasy; Humour"), (106, "1987-11-12T00:00:00+00:00"), (113, "B000W94FE6"), (503, "Mort"), (524, "en-GB")];
+        write_mobi(&path, &exth, &png(80, 120));
+        let meta = read(&path);
+        assert_eq!((meta.title.as_str(), meta.authors.clone()), ("Mort", vec!["Terry Pratchett".to_string()]));
+        assert_eq!((meta.languages.clone(), meta.publisher.as_deref(), meta.published.as_deref()), (vec!["eng".to_string()], Some("Corgi"), Some("1987-11-12")));
+        assert_eq!(meta.description.as_deref(), Some("<p>Death takes an apprentice &amp; regrets it.</p>"));
+        assert_eq!(meta.identifiers, BTreeMap::from([("isbn".to_string(), "0552131067".to_string()), ("mobi-asin".to_string(), "B000W94FE6".to_string())]));
+        assert_eq!(meta.tags, vec!["Fantasy", "Humour"]);
+        assert_eq!(image::guess_format(meta.cover.as_ref().unwrap()).unwrap(), ImageFormat::Jpeg);
+
+        // what the file leaves out, its name says; "Unknown" is not a name
+        let path = tmp.join("Sourcery - Terry Pratchett.mobi");
+        write_mobi(&path, &[(100, "Unknown"), (503, "Sourcery"), (100, "")], b"not a picture");
+        let meta = read(&path);
+        assert_eq!((meta.title.as_str(), meta.authors.clone()), ("Sourcery", vec!["Terry Pratchett".to_string()]));
+        assert_eq!(meta.languages, vec!["fra"], "from the header's language id");
+        assert!(meta.cover.is_none());
+
+        // the details of a PDF
+        let pdf = |info: &str| {
+            let objects = ["<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>", "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >>", info];
+            let mut out = b"%PDF-1.7\n".to_vec();
+            let mut offsets = Vec::new();
+            for (n, o) in objects.iter().enumerate() {
+                offsets.push(out.len());
+                out.extend_from_slice(format!("{} 0 obj\n{o}\nendobj\n", n + 1).as_bytes());
+            }
+            let xref = out.len();
+            out.extend_from_slice(b"xref\n0 5\n0000000000 65535 f \n");
+            for o in offsets {
+                out.extend_from_slice(format!("{o:010} 00000 n \n").as_bytes());
+            }
+            out.extend_from_slice(format!("trailer\n<< /Size 5 /Root 1 0 R /Info 4 0 R >>\nstartxref\n{xref}\n%%EOF\n").as_bytes());
+            out
+        };
+        let path = tmp.join("download (3).pdf");
+        std::fs::write(&path, pdf("<< /Title (Good Omens) /Author (Terry Pratchett & Neil Gaiman) /Subject (The world ends on Saturday.) >>")).unwrap();
+        let meta = read(&path);
+        assert_eq!((meta.title.as_str(), meta.authors.clone()), ("Good Omens", vec!["Terry Pratchett".to_string(), "Neil Gaiman".to_string()]));
+        assert_eq!(meta.description.as_deref(), Some("<p>The world ends on Saturday.</p>"));
+        let path = tmp.join("Eric - Terry Pratchett.pdf");
+        std::fs::write(&path, pdf("<< /Title (eric.indd) >>")).unwrap();
+        assert_eq!(read(&path), from_name("Eric - Terry Pratchett"));
+        std::fs::write(&path, b"%PDF-1.4 cut short").unwrap();
+        assert_eq!(read(&path), from_name("Eric - Terry Pratchett"));
+
+        // of several files of one book, the one that knows most
+        let mut files = [Path::new("a.pdf"), Path::new("a.txt"), Path::new("a.mobi"), Path::new("a.azw3")];
+        files.sort_by_key(|f| knows_most(f));
+        assert_eq!(files, [Path::new("a.azw3"), Path::new("a.mobi"), Path::new("a.pdf"), Path::new("a.txt")]);
+        let _ = std::fs::remove_dir_all(&tmp);
+    }
+
     #[test]
     fn reads_names_dates_and_codes() {
         assert_eq!(from_name("Mort - Terry Pratchett"), FileMeta { title: "Mort".into(), authors: vec!["Terry Pratchett".into()], ..Default::default() });
@@ -496,3 +649,4 @@ pub(crate) mod tests {
         assert_eq!(resolve("content.opf", "cover.jpg"), "cover.jpg");
     }
 }
+

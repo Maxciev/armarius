@@ -22,6 +22,7 @@ use super::book::{Book, Meta};
 use super::palm::{self, Pdb};
 use crate::error::{AppError, AppResult};
 use headers::Header;
+pub use headers::check_isbn;
 use std::collections::HashSet;
 use std::path::Path;
 
@@ -82,6 +83,52 @@ pub fn read_bytes(data: &[u8]) -> AppResult<Book> {
             }
         }
     mobi6::read(records, &header, &pdb.name)
+}
+
+/// What a MOBI-family file says about itself, read from its headers alone, without its text.
+pub struct Details {
+    pub meta: Meta,
+    /// The ASIN of a book bought from Amazon (EXTH 113), when it looks like one.
+    pub asin: Option<String>,
+    /// The bytes of the cover picture, as they are in the file.
+    pub cover: Option<Vec<u8>>,
+}
+
+/// The details of a MOBI, AZW, AZW3 or PRC file: its EXTH block (title, authors, publisher,
+/// summary, ISBN…) and its cover picture. These are not encrypted even in a book protected
+/// against copying, so they are read from those too. None when the file is not a MOBI book.
+pub fn details_of(data: &[u8]) -> Option<Details> {
+    let pdb = Pdb::parse(data).ok()?;
+    let textread = match pdb.kind.to_ascii_uppercase().as_slice() {
+        b"BOOKMOBI" => false,
+        b"TEXTREAD" => true,
+        _ => return None,
+    };
+    let records = &pdb.records;
+    let header = Header::parse(records.first()?, textread);
+    // a joint file: its KF8 header, after a BOUNDARY record, may say more
+    let kf8 = header
+        .exth
+        .as_ref()
+        .and_then(|e| e.kf8_header)
+        .map(|k| k as usize)
+        .filter(|&k| k >= 1 && k < records.len() && records[k - 1] == b"BOUNDARY")
+        .map(|k| Header::parse(records[k], false));
+    // no name from the Palm database: "Mort-Terry_Pratchett" says less than the file's own name
+    let meta = details(&header, kf8.as_ref(), "");
+    let exth = header.exth.as_ref().or_else(|| kf8.as_ref()?.exth.as_ref());
+    let asin = exth.and_then(|e| e.asin.clone()).filter(|a| a.len() == 10 && a.chars().all(|c| c.is_ascii_alphanumeric()));
+    // the cover: the picture the EXTH names, counted from the first picture record in record 0's
+    // numbering (which the two books of a joint file share), else the thumbnail
+    let cover = (header.first_image != headers::NULL)
+        .then(|| {
+            let first = header.first_image as usize;
+            let picture = |offset: Option<u32>| offset.and_then(|o| records.get(first.checked_add(o as usize)?)).filter(|r| !is_not_a_resource(r) && !r.starts_with(b"FONT"));
+            picture(exth.and_then(|e| e.cover_offset)).or_else(|| picture(exth.and_then(|e| e.thumbnail_offset)))
+        })
+        .flatten()
+        .map(|r| r.to_vec());
+    Some(Details { meta, asin, cover })
 }
 
 /// How many bytes at the end of a text record are trailing entries, not text: one entry for each

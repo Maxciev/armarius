@@ -284,8 +284,8 @@ fn card_loose_book(target: &Path, book: &Loose, known: &mut HashMap<String, Stri
         }
     }
     let Some((first, _, _)) = fresh.first() else { return Ok(None) };
-    // the EPUB knows most about the book
-    let source = fresh.iter().map(|(f, _, _)| *f).find(|f| bookfile::format_of(f).is_some_and(|(format, _)| format == "EPUB" || format == "KEPUB")).unwrap_or(first);
+    // the EPUB knows most about the book, then the Kindle formats, then the PDF
+    let source = fresh.iter().map(|(f, _, _)| *f).min_by_key(|f| bookfile::knows_most(f)).unwrap_or(first);
     let meta = bookfile::read(source);
     let mut card = card_from_file(&meta, now);
     // a file that names no author, in an <Author>/<Title> folder: the folders say who and what

@@ -474,6 +474,47 @@ fn reads_fonts() {
     assert_eq!(book.item("fonts/00001.ttf").unwrap().data, ttf);
 }
 
+#[test]
+fn reads_the_details_alone() {
+    // MOBI 6, protected against copying: the headers are still there to read
+    let head = Head {
+        text_records: 1,
+        encryption: 2,
+        first_image: 2,
+        exth: vec![
+            exth_text(100, "Pratchett, Terry"),
+            exth_text(101, "Corgi"),
+            exth_text(103, "Death takes an apprentice."),
+            exth_text(104, "978-0-552-13106-3"),
+            exth_text(113, "B000W94FE6"),
+            exth_text(503, "Mort"),
+            (201, 1u32.to_be_bytes().to_vec()),
+        ],
+        ..Head::default()
+    };
+    let file = write_pdb("Mort-Terry_Pratchett", b"BOOKMOBI", &[record0(&head), b"secret".to_vec(), PNG.to_vec(), JPEG.to_vec()]);
+    let details = details_of(&file).unwrap();
+    assert_eq!((details.meta.title.as_str(), details.meta.authors.clone()), ("Mort", vec!["Terry Pratchett".to_string()]));
+    assert_eq!((details.meta.publisher.as_deref(), details.meta.isbn.as_deref()), (Some("Corgi"), Some("9780552131063")));
+    assert_eq!(details.meta.description.as_deref(), Some("Death takes an apprentice."));
+    assert_eq!(details.asin.as_deref(), Some("B000W94FE6"));
+    assert_eq!(details.cover.as_deref(), Some(JPEG));
+
+    // without an EXTH block: the header's title, the Windows language id, no cover
+    let bare = write_pdb("Bare_Book", b"BOOKMOBI", &[record0(&Head { text_records: 1, ..Head::default() }), b"text".to_vec()]);
+    let details = details_of(&bare).unwrap();
+    assert_eq!((details.meta.title.as_str(), details.meta.language.as_deref()), ("Test_Book", Some("en")));
+    assert!(details.cover.is_none() && details.asin.is_none());
+
+    // AZW3 and a joint file: the cover picture each names
+    for joint in [false, true] {
+        let details = details_of(&kf8_book(joint)).unwrap();
+        assert_eq!((details.meta.title.as_str(), details.meta.authors.clone()), ("Two Chapters", vec!["Gene Wolfe".to_string()]));
+        assert_eq!(details.cover.as_deref(), Some(JPEG), "joint: {joint}");
+    }
+    assert!(details_of(b"PK\x03\x04 a zip file, long enough to be taken for a Palm database by its length alone, if not by its type").is_none());
+}
+
 fn kf8_resources_for_tests(records: &[&[u8]], book: &mut Book) -> Vec<Option<String>> {
     kf8::resources_for_tests(records, book)
 }

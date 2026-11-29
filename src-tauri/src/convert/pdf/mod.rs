@@ -74,6 +74,17 @@ pub fn read(path: &Path) -> AppResult<Book> {
     Ok(book)
 }
 
+/// What a PDF says about itself (its Info dictionary and XMP packet), and the picture of its
+/// first page when that is its cover, read without the text of its pages. None when the file
+/// is not a PDF or needs a password.
+pub fn details_of(path: &Path) -> Option<(Meta, Option<Vec<u8>>)> {
+    let doc = Document::open(path).ok()?;
+    if doc.is_locked() {
+        return None;
+    }
+    Some((details(&doc), cover(&doc)))
+}
+
 // ------------------------------------------------------------------ reading the pages
 
 /// The runs of text of a page, upright, measured from its top left corner. Running heads and
@@ -150,13 +161,19 @@ fn details(doc: &Document) -> Meta {
     };
     authors.retain(|a| !a.is_empty() && !junk_title(a));
     let language = doc.language().or(xmp.language).map(|l| l.trim().to_string()).filter(|l| !l.is_empty() && l.len() <= 35 && l.to_lowercase() != "x-unknown");
-    let tags = info.keywords.map(|k| k.split([',', ';']).map(|t| t.trim().to_string()).filter(|t| !t.is_empty()).collect()).unwrap_or_default();
+    let mut tags: Vec<String> = info.keywords.map(|k| k.split([',', ';']).map(|t| t.trim().to_string()).filter(|t| !t.is_empty()).collect()).unwrap_or_default();
+    if tags.is_empty() {
+        tags = xmp.subjects;
+    }
     Meta {
         title,
         authors,
         language,
         publisher: xmp.publisher,
+        published: xmp.published,
+        isbn: xmp.isbn,
         description: usable(&info.subject).or(xmp.description),
+        series: xmp.series,
         tags,
         ..Meta::default()
     }
@@ -184,6 +201,12 @@ struct Xmp {
     language: Option<String>,
     publisher: Option<String>,
     description: Option<String>,
+    /// `dc:date`, where calibre writes the date the book was published.
+    published: Option<String>,
+    subjects: Vec<String>,
+    isbn: Option<String>,
+    /// calibre's own series, with its number (1 when it writes none).
+    series: Option<(String, f64)>,
 }
 
 /// The Dublin Core details of the XMP packet in the catalog's `/Metadata`.
@@ -209,12 +232,37 @@ fn parse_xmp(text: &str) -> Option<Xmp> {
             .filter(|t| !t.is_empty())
             .collect()
     };
+    // the ISBN: `prism:isbn`, `pdfx:ISBN`…, or an identifier, `xmp:Identifier` (where calibre
+    // writes it, its scheme beside it) or `dc:identifier`
+    let isbn = doc
+        .descendants()
+        .filter(|n| n.is_element() && n.tag_name().name().eq_ignore_ascii_case("isbn"))
+        .chain(doc.descendants().filter(|n| n.is_element() && n.tag_name().name().eq_ignore_ascii_case("identifier")).flat_map(|n| n.descendants()))
+        .filter_map(|n| n.text())
+        .find_map(|t| {
+            let t = t.trim();
+            let lower = t.to_lowercase();
+            let number = lower.strip_prefix("urn:isbn:").or_else(|| lower.strip_prefix("isbn:")).unwrap_or(&lower).trim();
+            // only a number: the digits of a uuid are not an ISBN
+            number.chars().all(|c| c.is_ascii_digit() || matches!(c, 'x' | '-' | ' ')).then(|| super::mobi::check_isbn(number)).flatten()
+        });
+    // calibre's series: <calibre:series><rdf:value>…</rdf:value><calibreSI:series_index>…
+    const CALIBRE: &str = "http://calibre-ebook.com/xmp-namespace";
+    let series = doc.descendants().find(|n| n.tag_name().namespace() == Some(CALIBRE) && n.tag_name().name() == "series").and_then(|n| {
+        let name = n.descendants().find(|c| c.tag_name().name() == "value").and_then(|c| c.text()).map(str::trim).filter(|t| !t.is_empty())?;
+        let index = n.descendants().find(|c| c.tag_name().name() == "series_index").and_then(|c| c.text()).and_then(|t| t.trim().parse::<f64>().ok()).filter(|i| i.is_finite() && *i >= 0.0);
+        Some((name.to_string(), index.unwrap_or(1.0)))
+    });
     Some(Xmp {
         title: items("title").into_iter().next(),
         authors: items("creator"),
         language: items("language").into_iter().next(),
         publisher: items("publisher").into_iter().next(),
         description: items("description").into_iter().next(),
+        published: items("date").into_iter().next(),
+        subjects: items("subject"),
+        isbn,
+        series,
     })
 }
 
@@ -462,6 +510,45 @@ mod tests {
         assert_eq!(x.title.as_deref(), Some("Les Tombeaux"));
         assert_eq!(x.authors, ["Ursula K. Le Guin", "Someone Else"]);
         assert_eq!(x.language.as_deref(), Some("fr"));
+        assert!(x.isbn.is_none() && x.series.is_none());
+
+        // what calibre writes in a PDF
+        let calibre = r#"<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+            <rdf:Description xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title><rdf:Alt><rdf:li xml:lang="x-default">Mort</rdf:li></rdf:Alt></dc:title>
+              <dc:date><rdf:Seq><rdf:li>1987-11-12T00:00:00+00:00</rdf:li></rdf:Seq></dc:date>
+              <dc:subject><rdf:Bag><rdf:li>Fantasy</rdf:li><rdf:li>Humour</rdf:li></rdf:Bag></dc:subject>
+              <dc:identifier>urn:uuid:12345678-9012-3456-7890-123456789012</dc:identifier></rdf:Description>
+            <rdf:Description xmlns:xmp="http://ns.adobe.com/xap/1.0/" xmlns:xmpidq="http://ns.adobe.com/xmp/Identifier/qual/1.0/"><xmp:Identifier><rdf:Bag>
+              <rdf:li rdf:parseType="Resource"><xmpidq:Scheme>isbn</xmpidq:Scheme><rdf:value>9780552131063</rdf:value></rdf:li></rdf:Bag></xmp:Identifier></rdf:Description>
+            <rdf:Description xmlns:calibre="http://calibre-ebook.com/xmp-namespace" xmlns:calibreSI="http://calibre-ebook.com/xmp-namespace-series-index">
+              <calibre:series rdf:parseType="Resource"><rdf:value>Discworld</rdf:value><calibreSI:series_index>4.00</calibreSI:series_index></calibre:series></rdf:Description>
+            </rdf:RDF></x:xmpmeta>"#;
+        let x = parse_xmp(calibre).expect("parsed");
+        assert_eq!(x.published.as_deref(), Some("1987-11-12T00:00:00+00:00"));
+        assert_eq!(x.subjects, ["Fantasy", "Humour"]);
+        assert_eq!(x.isbn.as_deref(), Some("9780552131063"));
+        assert_eq!(x.series, Some(("Discworld".to_string(), 4.0)));
+    }
+
+    #[test]
+    fn reads_the_details_alone() {
+        let dir = std::env::temp_dir().join(format!("armarius-pdf-details-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("scan.pdf");
+        // a page without text: its details are read all the same
+        let data = pdf(
+            &["<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>", "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >>", "<< /Title (Microsoft Word - mort.doc) /Author (Terry Pratchett & Neil Gaiman) /Keywords (Fantasy, Humour) >>"],
+            "/Info 4 0 R",
+        );
+        std::fs::write(&path, &data).unwrap();
+        let (meta, cover) = details_of(&path).expect("read");
+        assert_eq!(meta.title, "", "a word processor's title is not the book's");
+        assert_eq!(meta.authors, ["Terry Pratchett", "Neil Gaiman"]);
+        assert_eq!(meta.tags, ["Fantasy", "Humour"]);
+        assert!(cover.is_none());
+        std::fs::write(&path, b"this is not a PDF").unwrap();
+        assert!(details_of(&path).is_none());
+        std::fs::remove_dir_all(&dir).ok();
     }
 
     #[test]

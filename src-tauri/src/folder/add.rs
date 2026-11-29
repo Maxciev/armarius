@@ -191,8 +191,8 @@ fn add_book(library: &Path, files: &[PathBuf], known: &mut BTreeMap<String, Stri
         let file = &files[0];
         return Ok(Err(Skipped { file: file.display().to_string(), detail: bookfile::stem_of(file) }));
     };
-    // the EPUB knows most about the book
-    let source = fresh.iter().map(|(f, _)| *f).find(|f| bookfile::format_of(f).is_some_and(|(format, _)| format == "EPUB" || format == "KEPUB")).unwrap_or(first);
+    // the EPUB knows most about the book, then the Kindle formats, then the PDF
+    let source = fresh.iter().map(|(f, _)| *f).min_by_key(|f| bookfile::knows_most(f)).unwrap_or(first);
     let meta = bookfile::read(source);
     let mut card = card_from_file(&meta, now);
 
