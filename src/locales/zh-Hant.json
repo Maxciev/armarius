@@ -167,6 +167,11 @@
     "remove": "移除",
     "watch": "檢查新書",
     "watchHint": "有已公布新書的系列每天檢查一次，除非已關閉檢查。",
+    "report": "遇到問題或有想法？",
+    "reportHint": "請寫信至 {{address}}：郵件程式中會開啟一封已寫明 Armarius 版本的郵件。在您寄出之前，不會傳送任何內容。",
+    "reportWrite": "寫郵件",
+    "reportCopy": "複製地址",
+    "reportCopied": "地址已複製",
     "freq": {
       "daily": "每天",
       "weekly": "每週",
@@ -316,6 +321,10 @@
       "hardcoverVote": "Hardcover + {{agree}}（ISFDB 為 {{isfdbYear}}）",
       "apple": "Apple Books {{store}}",
       "googleBooks": "Google Books",
+      "bnf": "BnF",
+      "bnfOldest": "BnF（最早的版本）",
+      "bnfOriginalTitle": "譯自《{{title}}》。",
+      "fromTitle": "從書名中讀取",
       "wookSummary": "Wookieepedia（出版社文案）",
       "googleBooksCalibre": "Google Books（透過 calibre）",
       "tagsVote": "各來源一致：{{list}}",
@@ -349,6 +358,7 @@
       "hcDateDiffers": "首次出版：目前日期為 {{year}}，Hardcover 為 {{hcYear}}。請檢查。",
       "isfdbHcDate": "首次出版：ISFDB 為 {{isfdbYear}}，Hardcover 為 {{hcYear}}。請檢查。",
       "noSummary": "找不到出版社簡介。",
+      "noSummaryInLanguage": "未找到該書語言的簡介。",
       "hdScansOnly": "高解析度封面只有圖書館掃描檔（品質不一）：請自行選擇。",
       "noHdBest": "沒有高解析度封面（高度至少 {{min}} px）：找到的最佳封面為 {{w}} × {{h}}。",
       "noHdSmall": "沒有高解析度封面（高度至少 {{min}} px）：只有較小的圖片或掃描檔可選。",
@@ -560,11 +570,16 @@
     "useSpare": "使用這個封面",
     "spareHint": "被取代的封面會放入備用。"
   },
+  "report": {
+    "subject": "Armarius {{version}}: ",
+    "body": "發生了什麼（以及您原本期望的）：\n\n\n—\nArmarius {{version}} · {{system}}{{detail}}"
+  },
   "crash": {
     "title": "此頁面發生了問題",
     "text": "沒有遺失任何內容：您的書庫沒有被更動，只是顯示停止了。如果再次發生，下面一行會說明出了什麼問題。",
     "back": "返回書庫",
-    "reload": "重新載入視窗"
+    "reload": "重新載入視窗",
+    "report": "回報此問題"
   },
   "theme": {
     "toLight": "淺色主題",

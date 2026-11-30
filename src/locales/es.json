@@ -179,6 +179,11 @@
     "remove": "Quitar",
     "watch": "Buscar novedades",
     "watchHint": "Las series con un libro anunciado se comprueban cada día, salvo si la comprobación está desactivada.",
+    "report": "¿Un problema, una idea?",
+    "reportHint": "Escriba a {{address}}: se abre un mensaje en su programa de correo, con la versión de Armarius ya indicada. No se envía nada hasta que usted lo envíe.",
+    "reportWrite": "Escribir un mensaje",
+    "reportCopy": "Copiar la dirección",
+    "reportCopied": "Dirección copiada",
     "freq": {
       "daily": "Cada día",
       "weekly": "Cada semana",
@@ -342,6 +347,10 @@
       "hardcoverVote": "Hardcover + {{agree}} (ISFDB indica {{isfdbYear}})",
       "apple": "Apple Books {{store}}",
       "googleBooks": "Google Books",
+      "bnf": "BnF",
+      "bnfOldest": "BnF (edición más antigua)",
+      "bnfOriginalTitle": "Traducido de «{{title}}».",
+      "fromTitle": "Leído en el título",
       "wookSummary": "Wookieepedia (texto del editor)",
       "googleBooksCalibre": "Google Books (a través de calibre)",
       "tagsVote": "Las fuentes coinciden: {{list}}",
@@ -375,6 +384,7 @@
       "hcDateDiffers": "Primera publicación: la fecha actual indica {{year}}, Hardcover indica {{hcYear}}. Revíselo.",
       "isfdbHcDate": "Primera publicación: ISFDB indica {{isfdbYear}}, Hardcover indica {{hcYear}}. Revíselo.",
       "noSummary": "No se encontró ningún resumen del editor.",
+      "noSummaryInLanguage": "No se encontró ningún resumen en el idioma del libro.",
       "hdScansOnly": "Portadas HD solo como escaneos de biblioteca (calidad variable): elija usted.",
       "noHdBest": "Ninguna portada HD (al menos {{min}} px de alto): la mejor encontrada mide {{w}} × {{h}}.",
       "noHdSmall": "Ninguna portada HD (al menos {{min}} px de alto): solo se ofrecen imágenes más pequeñas o escaneos.",
@@ -642,11 +652,16 @@
     "useSpare": "Usar esta portada",
     "spareHint": "La portada sustituida pasa a la reserva."
   },
+  "report": {
+    "subject": "Armarius {{version}}: ",
+    "body": "¿Qué ha pasado (y qué esperaba)?\n\n\n—\nArmarius {{version}} · {{system}}{{detail}}"
+  },
   "crash": {
     "title": "Esta página ha tenido un problema",
     "text": "No se ha perdido nada: su biblioteca no se ha tocado, solo se ha detenido la pantalla. Si vuelve a ocurrir, la línea de abajo indica qué ha fallado.",
     "back": "Volver a la biblioteca",
-    "reload": "Recargar la ventana"
+    "reload": "Recargar la ventana",
+    "report": "Informar de este problema"
   },
   "theme": {
     "toLight": "Tema claro",

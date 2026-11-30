@@ -88,7 +88,7 @@ fn opt_str(s: &Option<String>) -> &str {
 
 /// Arbitrates one book.
 pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
-    static TITLE_NUMBER: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\s*[\[{(]\d[\d.,; -]*\]\s*$").unwrap());
+    static TITLE_NUMBER: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\s*[\[{(|]\d[\d.,; -]*\]\s*$").unwrap());
     static YEAR: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(19|20)\d\d").unwrap());
     let cur = &c.current;
     let cur_pubdate = opt_str(&cur.pubdate);
@@ -99,8 +99,20 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
     let kind = guess.map(|g| g.kind.as_str());
     let unpublished = matches!(kind, Some("fanfic" | "script"));
     let wook = c.wook.as_ref().filter(|w| w.error.is_none());
+    // The book's language (its text's, else its file's, else its card's): a book in another
+    // language than English keeps its own title, series names and summary, never ISFDB's,
+    // Hardcover's or an English edition's (the user's choice, 2026-11-29)
+    let file = c.file.clone().unwrap_or_default();
+    let book_langs: Vec<String> = match file.text_language.clone().filter(|l| !l.is_empty()) {
+        Some(l) => vec![l],
+        None if !file.declared_languages.is_empty() => file.declared_languages.clone(),
+        None => cur.languages.clone(),
+    };
+    let foreign = !book_langs.is_empty() && !book_langs.iter().any(|l| l == "eng");
+    let lang = book_langs.first().cloned().unwrap_or_else(|| "eng".into());
+    let bnf: Vec<&evidence::BnfEdition> = if foreign { c.bnf.as_ref().map(|b| b.editions.iter().collect()).unwrap_or_default() } else { Vec::new() };
     let mut prop = Proposed {
-        title: TITLE_NUMBER.replace(&cur.title, "").trim().to_string(),
+        title: super::collect::strip_leading_number(TITLE_NUMBER.replace(&cur.title, "").trim()),
         authors: cur.authors.clone(),
         series: cur.series.clone(),
         series_index: cur.series_index,
@@ -234,7 +246,7 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
             flags.push(m("notFoundSaga"));
         }
     } else if let Some(isf) = &isf {
-        if let Some(t) = isf.title.as_deref().filter(|t| !t.is_empty() && no_variant(isf)) {
+        if let Some(t) = isf.title.as_deref().filter(|t| !t.is_empty() && no_variant(isf) && !foreign) {
             if t != prop.title {
                 sources.insert("title".into(), src("isfdb"));
             }
@@ -254,10 +266,11 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
         let year = |date: &Option<String>| date.as_deref().and_then(|d| d.get(..4)).and_then(|y| y.parse::<i32>().ok());
         let beginning = matches!((year(&isf.date), year(&config.today)), (Some(published), Some(now)) if published >= now - 2);
         let alone = config.own_rules && isf.series_count == Some(1) && !beginning;
-        if alone && let Some(series) = isf.series.as_deref().filter(|s| !s.is_empty()) {
+        if alone && !foreign && let Some(series) = isf.series.as_deref().filter(|s| !s.is_empty()) {
             notes.push(m("singleBookSeries").with("series", series));
         }
-        if let Some(series) = isf.series.as_deref().filter(|s| !s.is_empty() && !alone) {
+        // (a book in another language: the series under its name in that language, below)
+        if let Some(series) = isf.series.as_deref().filter(|s| !s.is_empty() && !alone && !foreign) {
             let name = config.series_aliases.get(series).cloned().unwrap_or_else(|| series.to_string());
             let num = isf.series_number.as_deref().filter(|n| !n.is_empty());
             let differs = num.is_some_and(|n| parse_num(n) != Some(prop.series_index.unwrap_or(0.0)));
@@ -303,12 +316,15 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
     } else {
         if let (Some(y), true) = (ol.first_publish_year.filter(|y| *y != 0), ol.exact_title_match) {
             let y = y.to_string();
-            if head(cur_pubdate, 4) != y {
+            // (a book in another language: Open Library mixes the editions; an older year only)
+            if head(cur_pubdate, 4) != y && (!foreign || head(cur_pubdate, 4).len() != 4 || y.as_str() < head(cur_pubdate, 4)) {
                 prop.pubdate = Some(format!("{y}-01-01"));
                 sources.insert("pubdate".into(), src("openLibrary"));
             }
         }
-        flags.push(not_in_isfdb.clone());
+        if !foreign {
+            flags.push(not_in_isfdb.clone());
+        }
     }
 
     // --- Wikipedia (infobox): checks the date of first publication; adds the month when only the year is known
@@ -342,6 +358,72 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
             }
         }
 
+    // --- The BnF (books in French): the title as the edition prints it, the series under its
+    // French name, the original title of a translation, and the date of a book written in French
+    if let Some(best) = bnf.first().filter(|_| guess.is_none()) {
+        if let Some(t) = title_within(&prop.title, &best.title) {
+            prop.title = t;
+            sources.insert("title".into(), src("bnf"));
+        }
+        let named = bnf.iter().flat_map(|e| e.series.iter()).find(|s| !s.name.trim().is_empty());
+        if let Some(s) = named {
+            // the user's spelling of the same name stays
+            let name = match prop.series.as_deref() {
+                Some(mine) if norm(mine) == norm(&s.name) => mine.to_string(),
+                _ => s.name.clone(),
+            };
+            let num = s.number.as_deref().and_then(parse_num);
+            if Some(name.as_str()) != prop.series.as_deref() || num.is_some_and(|n| Some(n) != prop.series_index) {
+                sources.insert("series".into(), src("bnf"));
+                sources.insert("seriesIndex".into(), src("bnf"));
+            }
+            prop.series = Some(name);
+            if num.is_some() {
+                prop.series_index = num;
+            }
+        }
+        let translated = bnf.iter().any(|e| {
+            !e.original_titles.is_empty() || !e.translators.is_empty() || e.original_language.as_deref().is_some_and(|o| Some(o) != e.language.as_deref())
+        });
+        if let Some(original) = bnf.iter().flat_map(|e| e.original_titles.iter()).next() {
+            notes.push(m("bnfOriginalTitle").with("title", original.as_str()));
+        }
+        // written in French: the oldest edition in the national catalogue is the first publication,
+        // when it is older than the date the book has (the catalogue may lack the first editions)
+        let from_ol = sources.get("pubdate").and_then(|s| s.first()).is_some_and(|s| s.code.starts_with("openLibrary"));
+        let oldest = bnf.iter().filter_map(|e| e.year.as_deref()).filter(|y| y.len() == 4).min();
+        let known = head(prop.pubdate.as_deref().unwrap_or(""), 4).to_string();
+        if !translated && oldest.is_some_and(|y| y == head(cur_pubdate, 4) && known != y) {
+            // (another source moved it; the oldest edition says the book's own year was right)
+            prop.pubdate = cur.pubdate.clone();
+            sources.remove("pubdate");
+        } else if !translated
+            && (!sources.contains_key("pubdate") || from_ol)
+            && let Some(year) = oldest
+            && (known.len() != 4 || year < known.as_str())
+        {
+            prop.pubdate = Some(format!("{year}-01-01"));
+            sources.insert("pubdate".into(), src("bnfOldest"));
+        }
+    }
+
+    // --- A book in another language whose title names its series ("Skyward 2,5 - Missions
+    // stellaires"), when no source gave a series: the series, its number and the title, as written
+    static SERIES_TITLE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^(.+?)\s+(\d{1,2}(?:[.,]\d+)?)\s*[-–—:]\s+(\S.*)$").unwrap());
+    if foreign
+        && guess.is_none()
+        && prop.series.as_deref().is_none_or(|s| s.trim().is_empty())
+        && let Some(m) = SERIES_TITLE.captures(&prop.title.clone())
+        && let Some(n) = parse_num(&m[2].replace(',', "."))
+    {
+        prop.title = m[3].trim().to_string();
+        prop.series = Some(m[1].trim().to_string());
+        prop.series_index = Some(n);
+        for key in ["title", "series", "seriesIndex"] {
+            sources.insert(key.into(), src("fromTitle"));
+        }
+    }
+
     // --- Hardcover: checks the number in the series; gives the series when no other source knows it
     let hc = c.hardcover.clone().filter(|h| h.error.is_none()).unwrap_or_default();
     let has_hc = c.hardcover.as_ref().is_some_and(|h| h.error.is_none());
@@ -360,7 +442,7 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
                     flags.push(m("hcRank").with("position", fmt_g(pos)).with("series", same.name.as_str()).with("mine", fmt_g(idx)));
                 }
             }
-        } else {
+        } else if !foreign {
             let feat = hc_series.iter().find(|s| s.featured).or(hc_series.first());
             if let Some(feat) = feat {
                 let pos = feat.position.unwrap();
@@ -375,7 +457,8 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
         }
         let hy = hc.release_year.filter(|y| *y != 0).map(|y| y.to_string()).unwrap_or_default();
         let pd = prop.pubdate.clone().unwrap_or_default();
-        if !hy.is_empty() && !sources.contains_key("pubdate") && head(&pd, 4) != hy {
+        // (a book in another language: Hardcover's year is that of some edition in English)
+        if !hy.is_empty() && !foreign && !sources.contains_key("pubdate") && head(&pd, 4) != hy {
             let shown = prop.pubdate.clone().filter(|p| !p.is_empty()).unwrap_or_else(|| "?".into());
             flags.push(m("hcDateDiffers").with("year", head(&shown, 4)).with("hcYear", hy.as_str()));
         }
@@ -467,12 +550,37 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
     }
 
     // --- Summary: keep the current one if substantial, otherwise the publisher's text
-    let file = c.file.clone().unwrap_or_default();
     let file_isbns: HashSet<&str> = file.isbns.iter().map(String::as_str).collect();
     let apple: Vec<_> = c.apple.iter().filter(|a| a.art_base.as_deref().is_some_and(|b| !b.is_empty())).collect();
     let is_mine = |a: &&evidence::AppleEntry| a.isbn_in_art.as_deref().is_some_and(|i| !i.is_empty() && file_isbns.contains(i));
     let matched: Vec<_> = apple.iter().copied().filter(|a| is_mine(a)).collect();
-    if cur.comments_len < KEEP_COMMENTS_FROM {
+    if cur.comments_len < KEEP_COMMENTS_FROM && foreign {
+        // a book in another language: a summary in that language, or none (never an English one)
+        let stores = super::collect::apple_stores(&lang);
+        let mut ranked: Vec<&evidence::AppleEntry> = matched.clone();
+        ranked.extend(apple.iter().copied().filter(|a| stores.contains(&a.store.as_str()) && !is_mine(a)));
+        let tl = |a: &evidence::AppleEntry| text_len(opt_str(&a.description));
+        let long = ranked.iter().copied().find(|a| tl(a) >= 400);
+        let national = bnf.iter().find(|e| e.mine && text_len(opt_str(&e.summary)) >= 150).or_else(|| bnf.iter().find(|e| text_len(opt_str(&e.summary)) >= 150));
+        let shorter = first_max(ranked.iter().copied().filter(|a| tl(a) >= 150), |a| tl(a));
+        let two = super::collect::two_letters(&lang);
+        let gb_best = first_max(c.gbooks.iter().filter(|g| text_len(opt_str(&g.description)) >= 150 && g.language.as_deref() == Some(two)), |g| char_len(opt_str(&g.description)));
+        if let Some(best) = long {
+            prop.comments_html = Some(clean_html(opt_str(&best.description)));
+            sources.insert("comments".into(), vec![m("apple").with("store", best.store.to_uppercase())]);
+        } else if let Some(e) = national {
+            prop.comments_html = Some(paragraphs(opt_str(&e.summary)));
+            sources.insert("comments".into(), src("bnf"));
+        } else if let Some(best) = shorter {
+            prop.comments_html = Some(clean_html(opt_str(&best.description)));
+            sources.insert("comments".into(), vec![m("apple").with("store", best.store.to_uppercase())]);
+        } else if let Some(g) = gb_best {
+            prop.comments_html = Some(clean_html(opt_str(&g.description)));
+            sources.insert("comments".into(), src("googleBooks"));
+        } else if !unpublished {
+            flags.push(m("noSummaryInLanguage"));
+        }
+    } else if cur.comments_len < KEEP_COMMENTS_FROM {
         let mut ranked: Vec<&evidence::AppleEntry> = matched.clone();
         ranked.extend(apple.iter().copied().filter(|a| a.store == "us" && !is_mine(a)));
         ranked.extend(apple.iter().copied().filter(|a| a.store == "gb" && !is_mine(a)));
@@ -586,7 +694,8 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
     }
     wook_links.sort_by_key(|l| std::cmp::Reverse(l.h));
     wook_links.truncate(4);
-    for g in &c.gbooks {
+    let two = super::collect::two_letters(&lang);
+    for g in c.gbooks.iter().filter(|g| !foreign || g.language.as_deref().is_none_or(|l| l == two)) {
         if let Some(cv) = g.cover.as_ref().filter(|cv| cv.h > 0 && ratio_ok(cv.w, cv.h)) {
             covers.push(Cover {
                 key: format!("gbooks:{}", g.id),
@@ -659,7 +768,7 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
     // --- Book published under several titles: not decided here, asked (with the reason when known)
     static BRACKET_END: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\[\d+\]$").unwrap());
     let mut title_question = None;
-    if let Some(tv) = &c.title_variants {
+    if let Some(tv) = c.title_variants.as_ref().filter(|_| !foreign) {
         let canonical = tv.canonical.clone().unwrap_or_default();
         if let Some(canon) = canonical.title.as_deref().filter(|t| !t.is_empty()) {
             let prefix = format!("{} ", norm(canon));
@@ -708,11 +817,7 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
     // --- Language: the text's own, otherwise the one the file declares
     let txt_lang = file.text_language.clone().filter(|l| !l.is_empty());
     let decl = &file.declared_languages;
-    let want: Vec<String> = match &txt_lang {
-        Some(l) => vec![l.clone()],
-        None if !decl.is_empty() => decl.clone(),
-        None => cur.languages.clone(),
-    };
+    let want: Vec<String> = book_langs.clone();
     prop.languages = want.clone();
     let as_set = |v: &[String]| v.iter().cloned().collect::<HashSet<_>>();
     if as_set(&want) != as_set(&cur.languages) {
@@ -802,6 +907,26 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
         cover_recommended: recommended,
         title_question,
         cover_brief: ov.cover_brief.clone(),
+    }
+}
+
+/// The catalogue's title when ours is it with more around it: "Skyward 1 - Vers les étoiles" →
+/// "Vers les étoiles", in our own capitals. None when they are the same title (the catalogue's
+/// lower case, "La horde du contrevent", is not a change) or when ours does not hold it.
+fn title_within(ours: &str, theirs: &str) -> Option<String> {
+    let (o, t) = (norm(ours), norm(theirs));
+    if t.chars().count() < 3 || o == t || !o.contains(&t) {
+        return None;
+    }
+    // what is taken away must be a series and its number, not a subtitle
+    let rest = o.replacen(&t, "", 1);
+    if !rest.chars().any(|c| c.is_ascii_digit()) {
+        return None;
+    }
+    let (lo, lt) = (ours.to_lowercase(), theirs.to_lowercase());
+    match lo.find(&lt) {
+        Some(at) if lo.len() == ours.len() => Some(ours[at..at + lt.len()].to_string()),
+        _ => Some(theirs.to_string()),
     }
 }
 
@@ -982,6 +1107,15 @@ mod tests {
     }
 
     #[test]
+    fn a_number_in_front_of_the_title_is_removed() {
+        let mut c = book(json!({}));
+        c.current.title = "01 Lord of the Silver Bow".into();
+        let d = run(&c);
+        assert_eq!(d.proposed.title, "Lord of the Silver Bow");
+        assert_eq!(d.sources["title"], src("numberRemoved"));
+    }
+
+    #[test]
     fn wikipedia_adds_the_month() {
         let d = run(&book(json!({
             "isfdb": [{"title": "Red Star Rising", "authors": ["Anne McCaffrey"], "date": "1996-00-00", "type": "NOVEL"}],
@@ -1031,5 +1165,59 @@ mod tests {
         assert_eq!(d.proposed.series_index, Some(4.0));
         assert_eq!(d.sources["series"], vec![Message::text("decision: reading order")]);
         assert!(!d.flags.contains(&m("notInIsfdb")));
+    }
+
+    #[test]
+    fn a_book_in_french_keeps_french_names() {
+        let translated: Evidence = serde_json::from_value(json!({
+            "id": 1,
+            "current": {"id": 1, "title": "Skyward 1 - Vers les étoiles", "authors": ["Brandon Sanderson"], "pubdate": "2019-05-01", "comments_len": 0, "languages": ["fra"]},
+            "file": {"text_language": "fra", "isbns": ["9782075107458"]},
+            "isfdb": [{"title": "Skyward", "authors": ["Brandon Sanderson"], "date": "2018-11-06", "type": "NOVEL", "series": "Skyward", "series_number": "1", "series_count": 4, "language": "English"}],
+            "title_variants": {"canonical": {"title": "Skyward", "date": "2018-11-06"}, "variants": [{"title": "Starsight", "year": "2019"}]},
+            "hardcover": {"series": [{"name": "Skyward", "position": 1.0, "featured": true}], "release_year": 2018, "description": "An English summary long enough to be taken as the book's summary if nothing stopped it. ".repeat(3)},
+            "apple": [
+                {"store": "us", "trackId": 1, "art_base": "https://a/us", "dims": [1600, 2400], "description": "English text. ".repeat(50)},
+                {"store": "fr", "trackId": 2, "art_base": "https://a/fr", "dims": [1400, 2100], "description": "Un texte en français. ".repeat(30)}
+            ],
+            "bnf": {"editions": [{"title": "Vers les étoiles", "authors": ["Brandon Sanderson"], "translators": ["Mélanie Fazi"], "year": "2019", "original_titles": ["Skyward"],
+                                  "series": [{"name": "Skyward", "number": "1"}], "mine": true}]}
+        }))
+        .unwrap();
+        let d = arbitrate(&translated, &Override::default(), &SortConfig { own_rules: true, ..Default::default() });
+        // the edition's title, in the book's own capitals; never ISFDB's English one
+        assert_eq!(d.proposed.title, "Vers les étoiles");
+        assert_eq!((d.proposed.series.as_deref(), d.proposed.series_index), (Some("Skyward"), Some(1.0)));
+        // the first publication is still the work's
+        assert_eq!(d.proposed.pubdate.as_deref().map(|p| &p[..4]), Some("2018"));
+        // a summary in French, from the French store
+        assert!(d.proposed.comments_html.as_deref().is_some_and(|c| c.contains("français")));
+        assert_eq!(d.sources["comments"], vec![m("apple").with("store", "FR")]);
+        // no question about English titles, and the original title said
+        assert!(d.title_question.is_none());
+        assert!(d.notes.contains(&m("bnfOriginalTitle").with("title", "Skyward")));
+
+        // written in French, not in ISFDB: the series under its French name, the oldest edition's
+        // year, no ISFDB alert, and no English summary when there is no French one
+        let french: Evidence = serde_json::from_value(json!({
+            "id": 2,
+            "current": {"id": 2, "title": "Le Roi de fer |1]", "authors": ["Maurice Druon"], "series": "Rois Maudits", "series_index": 1.0, "pubdate": "2014-01-01", "comments_len": 0, "languages": ["fra"]},
+            "file": {"text_language": "fra"},
+            "hardcover": {"series": [{"name": "The Accursed Kings", "position": 1.0, "featured": true}], "description": "An English summary long enough to be taken as the book's summary if nothing stopped it. ".repeat(3)},
+            "bnf": {"editions": [
+                {"title": "Le roi de fer", "authors": ["Maurice Druon"], "year": "2014", "series": [{"name": "Les Rois maudits", "number": "1"}]},
+                {"title": "Le roi de fer", "authors": ["Maurice Druon"], "year": "1955", "series": []}
+            ]}
+        }))
+        .unwrap();
+        let d = arbitrate(&french, &Override::default(), &SortConfig { own_rules: true, ..Default::default() });
+        assert_eq!(d.proposed.title, "Le Roi de fer");
+        assert_eq!(d.proposed.series.as_deref(), Some("Les Rois maudits"));
+        assert_eq!(d.proposed.pubdate.as_deref(), Some("1955-01-01"));
+        assert_eq!(d.sources["pubdate"], src("bnfOldest"));
+        assert!(!d.flags.iter().any(|f| f.code == "notInIsfdb" || f.code == "hcSeriesOnly"));
+        assert!(d.proposed.comments_html.is_none() && d.flags.iter().any(|f| f.code == "noSummaryInLanguage"));
+        assert_eq!(title_within("Les Lames du Cardinal", "Les lames du cardinal"), None);
+        assert_eq!(title_within("Mortimer : une histoire", "Mortimer"), None);
     }
 }

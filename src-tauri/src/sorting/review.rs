@@ -194,7 +194,7 @@ pub fn cand_dir(data: &Path, id: &str) -> PathBuf {
 /// that did not answer. "Nothing found" is not a failure and is not reported.
 pub(crate) fn source_warnings(found: &serde_json::Value) -> Vec<super::Message> {
     let mut out = Vec::new();
-    for (key, name) in [("gbooks", "Google Books"), ("hardcover", "Hardcover"), ("ol", "Open Library"), ("wiki", "Wikipedia")] {
+    for (key, name) in [("gbooks", "Google Books"), ("hardcover", "Hardcover"), ("ol", "Open Library"), ("wiki", "Wikipedia"), ("bnf", "BnF")] {
         let Some(error) = found[key]["error"].as_str() else { continue };
         let code = if ["HTTP 400", "HTTP 401", "HTTP 403"].iter().any(|refused| error.starts_with(refused)) && (key == "gbooks" || key == "hardcover") {
             "sourceKeyRefused"

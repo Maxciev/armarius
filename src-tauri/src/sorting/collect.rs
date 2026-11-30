@@ -1,5 +1,10 @@
 //! Collecting what the sources say about a book: ISFDB, Apple Books, Open Library, Google Books,
-//! Wikipedia, Hardcover and the book's own file.
+//! Wikipedia, Hardcover, the BnF (books in French) and the book's own file.
+//!
+//! The book's language is read first (its text, else its file, else its card) and decides where
+//! to look: Apple's store of that language, Google Books and Open Library editions in it, the
+//! national catalogue (the BnF for French). Sources in English (ISFDB, Wikipedia, Hardcover) are
+//! asked about a translated book under its original title. For a book in English nothing changes.
 //!
 //! Port of the reference script `calibre-librarian/collect.py`, with its matching rules kept as
 //! they are (same title, same author, same volume number…), so that the two can be compared book
@@ -36,6 +41,7 @@ pub enum Service {
     Hardcover,
     AppleImages,
     GoogleImages,
+    Bnf,
 }
 
 impl Service {
@@ -48,6 +54,7 @@ impl Service {
             Service::GoogleBooks => 1000,
             Service::Wikipedia => 1500, // beyond that Wikipedia answers "too many requests"
             Service::Hardcover => 1200, // announced limit: 60 requests a minute
+            Service::Bnf => 1000, // no limit published: one request a second at most
             // images come from the stores' file servers, not from their search services
             Service::AppleImages | Service::GoogleImages => 150,
         })
@@ -241,11 +248,24 @@ pub fn same_part(ours: &str, theirs: &str) -> bool {
 
 /// The titles to search for: without a number in brackets or an edition note; both halves of "A / B".
 pub fn title_variants(title: &str) -> Vec<String> {
-    let t = re!(r"\s*[\[{(]\d[\d.,; -]*\]\s*$").replace(title, "").trim().to_string();
+    // ("|1]": a slip of the key for "[1]", seen in real libraries)
+    let t = re!(r"\s*[\[{(|]\d[\d.,; -]*\]\s*$").replace(title, "").trim().to_string();
+    let t = strip_leading_number(&t);
     let cut = re!(r"(?i)\s*\((?:[^()]*\b(?:edition|illustrated|enhanced|anniversary|deluxe|unabridged|book|part|volume|vol)\b[^()]*|the lord of the rings[^()]*)\)?\s*$").replace(&t, "").trim().to_string();
     let t = if cut.is_empty() { t } else { cut };
     let parts: Vec<String> = re!(r"\s+/\s+").split(&t).map(str::trim).filter(|p| !p.is_empty()).map(str::to_string).collect();
     if parts.is_empty() { vec![t] } else { parts }
+}
+
+/// "01 Lord of the Silver Bow", "1 - Mort", "#3 Title", "[02] Title" → the title without the
+/// volume number written in front of it, as the files of a series are often named. A number that
+/// belongs to the title stays: "1984", "2001: A Space Odyssey", "12 Rules for Life".
+pub fn strip_leading_number(title: &str) -> String {
+    let front = re!(r"^\s*(?:#\s*\d+(?:[.,]\d+)?\s*[-–—._)]?|[\[(]\s*\d+(?:[.,]\d+)?\s*[\])]|0\d*(?:[.,]\d+)?\s*[-–—._)]?|\d+(?:[.,]\d+)?\s*[-–—_)]|\d+\.\s)\s*[-–—]?\s*(\p{L}.*)$");
+    match front.captures(title) {
+        Some(m) => m[1].trim().to_string(),
+        None => title.to_string(),
+    }
 }
 
 pub fn strip_tags(html: &str) -> String {
@@ -257,8 +277,15 @@ pub fn strip_tags(html: &str) -> String {
     text
 }
 
+/// "Skyward 1 - Vers les étoiles" → "Vers les étoiles": the title written after its series and
+/// number, as many files of books in French are named.
+pub fn after_series_number(title: &str) -> Option<String> {
+    let m = re!(r"^(.+?)\s+\d+(?:[.,]\d+)?\s*[-–—:]\s+(\S.*)$").captures(title)?;
+    Some(m[2].trim().to_string())
+}
+
 /// The part of a title before ":" , "(" or ",".
-fn before(text: &str, stops: &[char]) -> String {
+pub fn before(text: &str, stops: &[char]) -> String {
     text.split(stops).next().unwrap_or("").trim().to_string()
 }
 
@@ -324,6 +351,55 @@ pub fn search_authors(authors: &[String]) -> Vec<String> {
 /// The family name used in searches (last word of the first author).
 fn last_name(authors: &[String]) -> String {
     authors.first().and_then(|a| a.split_whitespace().last()).unwrap_or("").to_string()
+}
+
+// ---------------------------------------------------------------- The book's language
+
+/// The language the book is written in (ISO 639-2: "eng", "fra"): the text's own, else the one
+/// its file declares, else the card's; English when nothing says. The same rule as arbitration's.
+pub fn book_language(current: &Value, file: &Value) -> String {
+    let first = |v: &Value| v.as_array().and_then(|l| l.first()).and_then(Value::as_str).map(str::to_string);
+    file["text_language"]
+        .as_str()
+        .map(str::to_string)
+        .or_else(|| first(&file["declared_languages"]))
+        .or_else(|| first(&current["languages"]))
+        .and_then(|l| bookfile::language_code(&l))
+        .unwrap_or_else(|| "eng".into())
+}
+
+/// ISO 639-1, as Google Books and Hardcover write a language ("" when not known here).
+pub fn two_letters(lang: &str) -> &'static str {
+    match lang {
+        "eng" => "en", "fra" => "fr", "deu" => "de", "spa" => "es", "ita" => "it", "por" => "pt", "nld" => "nl", "rus" => "ru",
+        "ukr" => "uk", "pol" => "pl", "jpn" => "ja", "kor" => "ko", "zho" => "zh", "ara" => "ar", "heb" => "he", "tur" => "tr",
+        "swe" => "sv", "dan" => "da", "nor" | "nob" => "no", "fin" => "fi", "ces" => "cs", "hun" => "hu", "ron" => "ro", "ell" => "el",
+        "cat" => "ca",
+        _ => "",
+    }
+}
+
+/// The Apple Books stores where editions in this language are sold.
+pub fn apple_stores(lang: &str) -> &'static [&'static str] {
+    match lang {
+        "fra" => &["fr"],
+        "deu" => &["de"],
+        "spa" => &["es", "mx"],
+        "ita" => &["it"],
+        "por" => &["br", "pt"],
+        "nld" => &["nl"],
+        "jpn" => &["jp"],
+        _ => &["us", "gb"],
+    }
+}
+
+/// The language as Open Library names it ("/languages/fre": MARC's codes).
+fn ol_language(lang: &str) -> String {
+    let marc = match lang {
+        "fra" => "fre", "deu" => "ger", "nld" => "dut", "zho" => "chi", "ces" => "cze", "ell" => "gre", "ron" => "rum",
+        other => other,
+    };
+    format!("/languages/{marc}")
 }
 
 // ---------------------------------------------------------------- ISFDB
@@ -602,8 +678,8 @@ fn title_variants_lookup(net: &Net, isfdb: &[Value], pages: &HashMap<String, Str
 
 /// Same title, with or without a subtitle ("Acorna" = "Acorna: The Unicorn Girl"), or the title
 /// after the series ("Wild Cards: Aces Abroad").
-fn apple_title_ok(v: &str, name: &str, index: &IsfdbIndex) -> bool {
-    if re!(r"(?i)\((?:tome|band|libro|volume)\b").is_match(name) {
+fn apple_title_ok(v: &str, name: &str, index: &IsfdbIndex, lang: &str) -> bool {
+    if lang == "eng" && re!(r"(?i)\((?:tome|band|libro|volume)\b").is_match(name) {
         return false; // translated editions ("Wild Cards (Tome 1)")
     }
     let ours = [norm(v), norm(&before(v, &[':', '(', ',']))];
@@ -617,9 +693,10 @@ fn apple_title_ok(v: &str, name: &str, index: &IsfdbIndex) -> bool {
 }
 
 /// An edition that is not the book itself: a translation, a comic adaptation, a study guide.
-fn apple_other_work(name: &str) -> bool {
-    re!(r"(?i)graphic novel|\bmanga\b|\badaptation\b|study guide|\bsummary\b|sparknotes|cliffsnotes|coloring book").is_match(name)
-        || re!(r"(?i)\([^)]*(?:deutsch|german|español|espanol|spanish|edición|edicion|français|francais|french|italiano|italian|português|portugues|portuguese|türkçe|turkce|turkish|çeviri|ceviri|traducción|traduccion|traduction|übersetzung|ubersetzung|nederlands|dutch|polski|polish|russian|svenska|swedish)[^)]*\)").is_match(name)
+/// (For a book in another language than English, the editions in its language are the right ones.)
+fn apple_other_work(name: &str, lang: &str) -> bool {
+    re!(r"(?i)graphic novel|\bmanga\b|\badaptation\b|study guide|\bsummary\b|sparknotes|cliffsnotes|coloring book|bande dessinée|roman graphique|fiche de lecture|\(bd\)|\(extrait\)").is_match(name)
+        || lang == "eng" && re!(r"(?i)\([^)]*(?:deutsch|german|español|espanol|spanish|edición|edicion|français|francais|french|italiano|italian|português|portugues|portuguese|türkçe|turkce|turkish|çeviri|ceviri|traducción|traduccion|traduction|übersetzung|ubersetzung|nederlands|dutch|polski|polish|russian|svenska|swedish)[^)]*\)").is_match(name)
 }
 
 /// True when the store names somebody the book does not have: a translator, an illustrator.
@@ -630,11 +707,11 @@ fn other_people(artist: &str, authors: &[String]) -> bool {
 /// How many editions are kept per store: a classic has dozens, all with the same text.
 const APPLE_PER_STORE: usize = 6;
 
-fn apple_lookup(net: &Net, variants: &[String], authors: &[String], index: &IsfdbIndex) -> Vec<Value> {
+fn apple_lookup(net: &Net, variants: &[String], authors: &[String], index: &IsfdbIndex, lang: &str) -> Vec<Value> {
     let mut seen: Vec<String> = Vec::new();
     let mut out = Vec::new();
     let author_last = authors.first().and_then(|a| person(a).pop()).unwrap_or_default();
-    for store in ["us", "gb"] {
+    for &store in apple_stores(lang) {
         // editions by the author alone first; those naming other people only when there is nothing else
         let mut found: Vec<(bool, Value, String)> = Vec::new();
         for v in variants {
@@ -649,7 +726,7 @@ fn apple_lookup(net: &Net, variants: &[String], authors: &[String], index: &Isfd
             for r in results {
                 let text = |key: &str| r.get(key).and_then(Value::as_str).unwrap_or("");
                 let name = text("trackName");
-                if !by_author(text("artistName"), authors) || !apple_title_ok(v, name, index) || !same_part(v, name) || apple_other_work(name) {
+                if !by_author(text("artistName"), authors) || !apple_title_ok(v, name, index, lang) || !same_part(v, name) || apple_other_work(name, lang) {
                     continue;
                 }
                 let Some((base, _)) = text("artworkUrl100").rsplit_once('/') else { continue };
@@ -679,7 +756,7 @@ fn apple_lookup(net: &Net, variants: &[String], authors: &[String], index: &Isfd
 
 // ---------------------------------------------------------------- Open Library
 
-fn ol_lookup(net: &Net, variants: &[String], author_last: &str) -> Value {
+fn ol_lookup(net: &Net, variants: &[String], author_last: &str, lang: &str) -> Value {
     let mut best: Option<(Value, bool)> = None;
     for v in variants {
         let title = re!(r"[:;,/]+").replace_all(v, " ").into_owned();
@@ -722,7 +799,7 @@ fn ol_lookup(net: &Net, variants: &[String], author_last: &str) -> Value {
     let mut seen: Vec<(i64, &Value)> = Vec::new();
     for edition in &editions {
         let languages: Vec<&str> = edition.get("languages").and_then(Value::as_array).map(|l| l.iter().filter_map(|x| x.get("key").and_then(Value::as_str)).collect()).unwrap_or_default();
-        if !languages.is_empty() && !languages.contains(&"/languages/eng") {
+        if !languages.is_empty() && !languages.contains(&ol_language(lang).as_str()) {
             continue;
         }
         // Open Library sometimes files editions of another volume under the work: a titled
@@ -756,7 +833,7 @@ fn ol_lookup(net: &Net, variants: &[String], author_last: &str) -> Value {
 
 // ---------------------------------------------------------------- Google Books
 
-fn gbooks_lookup(net: &Net, variants: &[String], author_last: &str) -> Value {
+fn gbooks_lookup(net: &Net, variants: &[String], author_last: &str, lang: &str) -> Value {
     let mut queries: Vec<(String, &String)> = Vec::new();
     for v in variants.iter().take(2) {
         let base = before(v, &[':', '(', ',']);
@@ -780,6 +857,10 @@ fn gbooks_lookup(net: &Net, variants: &[String], author_last: &str) -> Value {
     let mut seen: Vec<String> = Vec::new();
     for (q, v) in queries {
         let mut url = format!("https://www.googleapis.com/books/v1/volumes?{}", query(&[("q", &q), ("maxResults", "20"), ("printType", "books")]));
+        // a book in another language: the editions in its own language only
+        if lang != "eng" && !two_letters(lang).is_empty() {
+            url.push_str(&format!("&langRestrict={}", two_letters(lang)));
+        }
         if let Some(key) = &net.google_books_key {
             url.push_str(&format!("&key={}", encode(key.trim())));
         }
@@ -924,7 +1005,7 @@ const HC_BOOK_QUERY: &str = "query($id: Int!) {
   }
 }";
 
-fn hardcover_lookup(net: &Net, variants: &[String], author_last: &str) -> Value {
+fn hardcover_lookup(net: &Net, variants: &[String], author_last: &str, lang: &str) -> Value {
     if net.hardcover_token.is_none() {
         return json!({ "error": "no Hardcover key (not searched)" });
     }
@@ -986,7 +1067,9 @@ fn hardcover_lookup(net: &Net, variants: &[String], author_last: &str) -> Value 
         let image = &edition["image"];
         let (w, h) = (image["width"].as_f64().unwrap_or(0.0), image["height"].as_f64().unwrap_or(0.0));
         let language = edition["language"]["code2"].as_str();
-        if image["url"].as_str().is_some_and(|u| !u.is_empty()) && h > 0.0 && matches!(language, None | Some("en")) && (0.56..=0.80).contains(&(w / h)) {
+        // covers of editions in the book's language (an edition that names none is taken as English)
+        let ours = if lang == "eng" { matches!(language, None | Some("en")) } else { language == Some(two_letters(lang)) };
+        if image["url"].as_str().is_some_and(|u| !u.is_empty()) && h > 0.0 && ours && (0.56..=0.80).contains(&(w / h)) {
             covers.push(json!({
                 "edition": edition["id"], "url": image["url"], "w": w as u32, "h": h as u32, "format": edition["edition_format"],
                 "publisher": edition["publisher"]["name"], "date": edition["release_date"], "isbn": edition["isbn_13"],
@@ -1143,17 +1226,29 @@ pub fn collect_covers(net: &Net, current: &Value, asking: &dyn Fn(&str)) -> Valu
     let variants = title_variants(title);
     let author_last = last_name(&authors);
     let index = IsfdbIndex { titles: Vec::new(), reached: true };
+    // the covers of the editions in the book's language
+    let lang = book_language(current, &Value::Null);
+    let mut variants = variants;
+    if lang != "eng" {
+        let more: Vec<String> = variants.iter().filter_map(|v| after_series_number(v)).collect();
+        for v in more {
+            if !variants.iter().any(|k| norm(k) == norm(&v)) {
+                variants.push(v);
+            }
+        }
+    }
     let mut out = Map::new();
     out.insert("id".into(), current["id"].clone());
     out.insert("current".into(), current.clone());
+    out.insert("language".into(), json!(lang));
     out.insert("variants".into(), json!(variants));
     out.insert("web_variants".into(), json!(variants));
     type Lookup<'a> = Box<dyn Fn() -> Value + 'a>;
     let steps: Vec<(&str, &str, Lookup)> = vec![
-        ("apple", "Apple Books", Box::new(|| json!(apple_lookup(net, &variants, &authors, &index)))),
-        ("ol", "Open Library", Box::new(|| ol_lookup(net, &variants, &author_last))),
-        ("gbooks", "Google Books", Box::new(|| gbooks_lookup(net, &variants, &author_last))),
-        ("hardcover", "Hardcover", Box::new(|| hardcover_lookup(net, &variants, &author_last))),
+        ("apple", "Apple Books", Box::new(|| json!(apple_lookup(net, &variants, &authors, &index, &lang)))),
+        ("ol", "Open Library", Box::new(|| ol_lookup(net, &variants, &author_last, &lang))),
+        ("gbooks", "Google Books", Box::new(|| gbooks_lookup(net, &variants, &author_last, &lang))),
+        ("hardcover", "Hardcover", Box::new(|| hardcover_lookup(net, &variants, &author_last, &lang))),
     ];
     for (key, name, lookup) in steps {
         if net.cancelled() {
@@ -1193,6 +1288,48 @@ pub fn collect_book(net: &Net, authors_known: &Authors, current: &Value, file: O
     out.insert("current".into(), current.clone());
     out.insert("variants".into(), json!(variants));
 
+    // the book's own file first: its language decides where to look
+    let read = file_lookup(file);
+    let lang = book_language(current, &read);
+    let foreign = lang != "eng";
+    out.insert("language".into(), json!(lang));
+    // the titles in the book's language, and, for a translation, the original's
+    let mut own = variants.clone();
+    let mut originals: Vec<String> = Vec::new();
+    let add = |list: &mut Vec<String>, title: &str| {
+        if !title.trim().is_empty() && !list.iter().any(|known| norm(known) == norm(title)) {
+            list.push(title.trim().to_string());
+        }
+    };
+    if foreign {
+        for v in variants.iter().filter_map(|v| after_series_number(v)) {
+            add(&mut own, &v);
+        }
+    }
+    if lang == "fra" && !net.cancelled() {
+        asking("BnF");
+        let mut isbns: Vec<String> = read["isbns"].as_array().into_iter().flatten().filter_map(Value::as_str).map(str::to_string).collect();
+        if let Some(isbn) = current["identifiers"]["isbn"].as_str() {
+            let isbn: String = isbn.chars().filter(|c| c.is_ascii_digit() || *c == 'X').collect();
+            if !isbns.contains(&isbn) {
+                isbns.insert(0, isbn);
+            }
+        }
+        let found = super::bnf::lookup(net, &own, &authors, &isbns);
+        for edition in found["editions"].as_array().into_iter().flatten() {
+            add(&mut own, edition["title"].as_str().unwrap_or(""));
+            for original in edition["original_titles"].as_array().into_iter().flatten().filter_map(Value::as_str) {
+                add(&mut originals, original);
+            }
+        }
+        out.insert("bnf".into(), found);
+    }
+    out.insert("file".into(), read);
+    if foreign {
+        out.insert("own_variants".into(), json!(own));
+        out.insert("original_variants".into(), json!(originals));
+    }
+
     // the bibliography of the first author ISFDB knows (a cookbook's co-author may not be there)
     let mut index = Arc::new(IsfdbIndex { titles: Vec::new(), reached: true });
     for author in authors.iter().take(3) {
@@ -1203,7 +1340,9 @@ pub fn collect_book(net: &Net, authors_known: &Authors, current: &Value, file: O
     }
     asking("ISFDB");
     let mut pages: HashMap<String, String> = HashMap::new();
-    let mut isfdb = if index.reached { isfdb_lookup(net, &index, &variants, &mut pages) } else { vec![json!({ "error": "ISFDB bibliography unavailable (site down)" })] };
+    // a translation is found on ISFDB under its original title
+    let isfdb_variants: Vec<String> = if foreign { originals.iter().chain(own.iter()).cloned().collect() } else { variants.clone() };
+    let mut isfdb = if index.reached { isfdb_lookup(net, &index, &isfdb_variants, &mut pages) } else { vec![json!({ "error": "ISFDB bibliography unavailable (site down)" })] };
     // what to search the web for: the library's title, plus the canonical titles ISFDB gives
     let mut web_variants = variants.clone();
     for entry in &isfdb {
@@ -1218,7 +1357,8 @@ pub fn collect_book(net: &Net, authors_known: &Authors, current: &Value, file: O
             }
         }
     }
-    if !net.cancelled() {
+    // (the other English titles of a book: a question only for a book in English)
+    if !net.cancelled() && !foreign {
         out.insert("title_variants".into(), title_variants_lookup(net, &isfdb, &pages));
     }
     // how many books the series really has: a "series" of one book is not kept as a series; and,
@@ -1256,15 +1396,31 @@ pub fn collect_book(net: &Net, authors_known: &Authors, current: &Value, file: O
         }
     }
     out.insert("isfdb".into(), json!(isfdb));
-    out.insert("web_variants".into(), json!(web_variants));
+    // a book in another language: its editions are searched under its own titles; the sources in
+    // English (Wikipedia, Hardcover) under the original title, then its own
+    let (editions, english): (Vec<String>, Vec<String>) = if foreign {
+        let mut english: Vec<String> = originals.clone();
+        for t in web_variants.iter().skip(variants.len()) {
+            add(&mut english, t);
+        }
+        let mut both = english.clone();
+        for t in &own {
+            add(&mut both, t);
+        }
+        (own.clone(), if english.is_empty() { own.clone() } else { both })
+    } else {
+        (web_variants.clone(), web_variants.clone())
+    };
+    let english_known = !foreign || !originals.is_empty() || web_variants.len() > variants.len();
+    out.insert("web_variants".into(), json!(editions));
     type Lookup<'a> = Box<dyn Fn() -> Value + 'a>;
     let steps: Vec<(&str, &str, Lookup)> = vec![
-        ("apple", "Apple Books", Box::new(|| json!(apple_lookup(net, &web_variants, &authors, &index)))),
-        ("ol", "Open Library", Box::new(|| ol_lookup(net, &web_variants, &author_last))),
-        ("file", "", Box::new(|| file_lookup(file))),
-        ("gbooks", "Google Books", Box::new(|| gbooks_lookup(net, &web_variants, &author_last))),
-        ("wiki", "Wikipedia", Box::new(|| wiki_lookup(net, &web_variants, &author_last))),
-        ("hardcover", "Hardcover", Box::new(|| hardcover_lookup(net, &web_variants, &author_last))),
+        ("apple", "Apple Books", Box::new(|| json!(apple_lookup(net, &editions, &authors, &index, &lang)))),
+        ("ol", "Open Library", Box::new(|| ol_lookup(net, &editions, &author_last, &lang))),
+        ("gbooks", "Google Books", Box::new(|| gbooks_lookup(net, &editions, &author_last, &lang))),
+        // (English Wikipedia knows a book in another language by its English title only)
+        ("wiki", if english_known { "Wikipedia" } else { "" }, Box::new(|| if english_known { wiki_lookup(net, &english, &author_last) } else { json!({ "error": "not searched: no English title" }) })),
+        ("hardcover", "Hardcover", Box::new(|| hardcover_lookup(net, &english, &author_last, &lang))),
     ];
     for (key, name, lookup) in steps {
         if net.cancelled() {
@@ -1297,6 +1453,16 @@ mod tests {
         assert_eq!(title_variants("Mort (Illustrated Edition)"), vec!["Mort"]);
         assert_eq!(title_variants("Dragonflight / Dragonquest"), vec!["Dragonflight", "Dragonquest"]);
         assert_eq!(title_variants("(Illustrated)"), vec!["(Illustrated)"]);
+        // a volume number in front of the title, as series files are often named
+        assert_eq!(title_variants("01 Lord of the Silver Bow"), vec!["Lord of the Silver Bow"]);
+        assert_eq!(title_variants("02 - Shield of the Sky [2]"), vec!["Shield of the Sky"]);
+        for (raw, title) in [("1 - Mort", "Mort"), ("1. Mort", "Mort"), ("#4 Mort", "Mort"), ("[04] Mort", "Mort"), ("(4) Mort", "Mort"), ("4_Mort", "Mort"), ("3.5 – Mort", "Mort")] {
+            assert_eq!(strip_leading_number(raw), title, "{raw}");
+        }
+        // numbers that belong to the title stay
+        for title in ["1984", "2001: A Space Odyssey", "12 Rules for Life", "20,000 Leagues Under the Sea", "11/22/63", "1Q84", "Fahrenheit 451", "01"] {
+            assert_eq!(strip_leading_number(title), title);
+        }
         assert_eq!(strip_tags("<p>A &amp; B</p><br/>C"), "A & B\n\nC");
     }
 
@@ -1411,12 +1577,12 @@ mod tests {
 
     #[test]
     fn leaves_other_works_out_of_apple() {
-        assert!(apple_other_work("1984: The Graphic Novel"));
-        assert!(apple_other_work("1984 (Deutsch)"));
-        assert!(apple_other_work("1984 (edición definitiva avalada por The Orwell Estate)"));
-        assert!(apple_other_work("1984 (Resimli Yeni Çeviri)"));
-        assert!(!apple_other_work("1984"));
-        assert!(!apple_other_work("Nineteen Eighty-Four (Penguin Modern Classics)"));
+        assert!(apple_other_work("1984: The Graphic Novel", "eng"));
+        assert!(apple_other_work("1984 (Deutsch)", "eng"));
+        assert!(apple_other_work("1984 (edición definitiva avalada por The Orwell Estate)", "eng"));
+        assert!(apple_other_work("1984 (Resimli Yeni Çeviri)", "eng"));
+        assert!(!apple_other_work("1984", "eng"));
+        assert!(!apple_other_work("Nineteen Eighty-Four (Penguin Modern Classics)", "eng"));
         let orwell = vec!["George Orwell".to_string()];
         assert!(other_people("George Orwell & Fido Nesti", &orwell));
         assert!(other_people("George Orwell, Batuhan Köse & Özlem Pillik", &orwell));
@@ -1426,12 +1592,12 @@ mod tests {
     #[test]
     fn matches_apple_titles() {
         let index = IsfdbIndex::parse(r#"<a href="/cgi-bin/title.cgi?1" dir="ltr">Lowball</a>"#);
-        assert!(apple_title_ok("Acorna", "Acorna: The Unicorn Girl", &index));
-        assert!(apple_title_ok("Aces Abroad", "Wild Cards: Aces Abroad", &index));
-        assert!(apple_title_ok("Mort", "Mort", &index));
-        assert!(!apple_title_ok("Wild Cards", "Wild Cards: Lowball", &index));
-        assert!(!apple_title_ok("Wild Cards", "Wild Cards (Tome 1)", &index));
-        assert!(!apple_title_ok("Mort", "Sourcery", &index));
+        assert!(apple_title_ok("Acorna", "Acorna: The Unicorn Girl", &index, "eng"));
+        assert!(apple_title_ok("Aces Abroad", "Wild Cards: Aces Abroad", &index, "eng"));
+        assert!(apple_title_ok("Mort", "Mort", &index, "eng"));
+        assert!(!apple_title_ok("Wild Cards", "Wild Cards: Lowball", &index, "eng"));
+        assert!(!apple_title_ok("Wild Cards", "Wild Cards (Tome 1)", &index, "eng"));
+        assert!(!apple_title_ok("Mort", "Sourcery", &index, "eng"));
     }
 
     #[test]
@@ -1465,5 +1631,26 @@ mod tests {
         assert_eq!(text_language("trop court"), None);
         let french = "Il est dans la maison et elle était avec un homme qui pour le dire ne sait pas que les jours sont des nuits. ".repeat(60);
         assert_eq!(text_language(&french), Some("fra"));
+    }
+
+    #[test]
+    fn books_in_french() {
+        assert_eq!(title_variants("Le Roi de fer |1]"), vec!["Le Roi de fer"]);
+        assert_eq!(after_series_number("Skyward 1 - Vers les étoiles").as_deref(), Some("Vers les étoiles"));
+        assert_eq!(after_series_number("Skyward 2,5 - Missions stellaires").as_deref(), Some("Missions stellaires"));
+        assert_eq!(after_series_number("Les Lames du Cardinal"), None);
+        assert_eq!(after_series_number("2048"), None);
+        let current = json!({ "languages": ["fra"] });
+        assert_eq!(book_language(&current, &Value::Null), "fra");
+        assert_eq!(book_language(&current, &json!({ "text_language": "eng" })), "eng");
+        assert_eq!(book_language(&json!({}), &json!({ "declared_languages": ["fr-FR"] })), "fra");
+        assert_eq!(book_language(&json!({}), &Value::Null), "eng");
+        assert_eq!((apple_stores("fra"), apple_stores("eng"), two_letters("fra"), ol_language("fra")), (&["fr"][..], &["us", "gb"][..], "fr", "/languages/fre".to_string()));
+        // in French, a volume's edition is the book, not a translation
+        let index = IsfdbIndex::default();
+        assert!(apple_title_ok("Vers les étoiles", "Vers les étoiles (Skyward, Tome 1)", &index, "fra"));
+        assert!(!apple_title_ok("Wild Cards", "Wild Cards (Tome 1)", &index, "eng"));
+        assert!(!apple_other_work("Mortimer (édition française)", "fra") && apple_other_work("1984 (French Edition)", "eng"));
+        assert!(apple_other_work("La Horde du Contrevent (bande dessinée)", "fra"));
     }
 }

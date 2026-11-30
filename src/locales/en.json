@@ -173,6 +173,11 @@
     "remove": "Remove",
     "watch": "Check for new releases",
     "watchHint": "Series with an announced book are checked every day, unless checks are off.",
+    "report": "A problem, an idea?",
+    "reportHint": "Write to {{address}}: a message opens in your mail program, with the version of Armarius already written. Nothing is sent until you send it.",
+    "reportWrite": "Write a message",
+    "reportCopy": "Copy the address",
+    "reportCopied": "Address copied",
     "freq": {
       "daily": "Every day",
       "weekly": "Every week",
@@ -329,6 +334,10 @@
       "hardcoverVote": "Hardcover + {{agree}} (ISFDB says {{isfdbYear}})",
       "apple": "Apple Books {{store}}",
       "googleBooks": "Google Books",
+      "bnf": "BnF",
+      "bnfOldest": "BnF (oldest edition)",
+      "bnfOriginalTitle": "Translated from “{{title}}”.",
+      "fromTitle": "Read from the title",
       "wookSummary": "Wookieepedia (publisher’s text)",
       "googleBooksCalibre": "Google Books (through calibre)",
       "tagsVote": "Sources agree: {{list}}",
@@ -362,6 +371,7 @@
       "hcDateDiffers": "First publication: the current date says {{year}}, Hardcover says {{hcYear}}. Please check.",
       "isfdbHcDate": "First publication: ISFDB says {{isfdbYear}}, Hardcover says {{hcYear}}. Please check.",
       "noSummary": "No publisher’s summary found.",
+      "noSummaryInLanguage": "No summary found in the book’s language.",
       "hdScansOnly": "HD covers only as library scans (quality varies): choose one yourself.",
       "noHdBest": "No HD cover (at least {{min}} px high): the best one found is {{w}} × {{h}}.",
       "noHdSmall": "No HD cover (at least {{min}} px high): only smaller images or scans are offered.",
@@ -601,11 +611,16 @@
     "useSpare": "Use this cover",
     "spareHint": "The cover it replaces goes into the reserve."
   },
+  "report": {
+    "subject": "Armarius {{version}}: ",
+    "body": "What happened (and what you expected):\n\n\n—\nArmarius {{version}} · {{system}}{{detail}}"
+  },
   "crash": {
     "title": "This page ran into a problem",
     "text": "Nothing is lost: your library was not touched, only the display stopped. If it happens again, the line below says what went wrong.",
     "back": "Back to the library",
-    "reload": "Reload the window"
+    "reload": "Reload the window",
+    "report": "Report this problem"
   },
   "theme": {
     "toLight": "Light theme",

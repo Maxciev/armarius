@@ -185,6 +185,11 @@
     "remove": "הסרה",
     "watch": "בדיקת ספרים חדשים",
     "watchHint": "סדרות שהוכרז בהן ספר נבדקות מדי יום, אלא אם הבדיקה כבויה.",
+    "report": "בעיה או רעיון?",
+    "reportHint": "כתבו אל {{address}}: בתוכנת הדואר תיפתח הודעה שבה כבר כתובה גרסת Armarius. שום דבר לא נשלח עד שתשלחו בעצמכם.",
+    "reportWrite": "כתיבת הודעה",
+    "reportCopy": "העתקת הכתובת",
+    "reportCopied": "הכתובת הועתקה",
     "freq": {
       "daily": "כל יום",
       "weekly": "כל שבוע",
@@ -348,6 +353,10 @@
       "hardcoverVote": "Hardcover + {{agree}} (ב-ISFDB: {{isfdbYear}})",
       "apple": "Apple Books {{store}}",
       "googleBooks": "Google Books",
+      "bnf": "BnF",
+      "bnfOldest": "BnF (המהדורה הוותיקה ביותר)",
+      "bnfOriginalTitle": "תורגם מ„{{title}}”.",
+      "fromTitle": "נקרא מהכותרת",
       "wookSummary": "Wookieepedia (טקסט ההוצאה)",
       "googleBooksCalibre": "Google Books (דרך calibre)",
       "tagsVote": "המקורות מסכימים: {{list}}",
@@ -381,6 +390,7 @@
       "hcDateDiffers": "פרסום ראשון: התאריך הנוכחי הוא {{year}}, ב-Hardcover מופיע {{hcYear}}. נא לבדוק.",
       "isfdbHcDate": "פרסום ראשון: ב-ISFDB מופיע {{isfdbYear}}, ב-Hardcover מופיע {{hcYear}}. נא לבדוק.",
       "noSummary": "לא נמצא תקציר של ההוצאה.",
+      "noSummaryInLanguage": "לא נמצא תקציר בשפת הספר.",
       "hdScansOnly": "כריכות HD רק כסריקות של ספריות (איכות משתנה): בחרו בעצמכם.",
       "noHdBest": "אין כריכת HD (גובה של {{min}} px לפחות): הטובה ביותר שנמצאה היא {{w}} × {{h}}.",
       "noHdSmall": "אין כריכת HD (גובה של {{min}} px לפחות): מוצעות רק תמונות קטנות יותר או סריקות.",
@@ -648,11 +658,16 @@
     "useSpare": "שימוש בכריכה הזאת",
     "spareHint": "הכריכה שהוחלפה עוברת לרזרבה."
   },
+  "report": {
+    "subject": "Armarius {{version}}: ",
+    "body": "מה קרה (ולמה ציפיתם):\n\n\n—\nArmarius {{version}} · {{system}}{{detail}}"
+  },
   "crash": {
     "title": "אירעה בעיה בעמוד הזה",
     "text": "דבר לא אבד: הספרייה שלכם לא השתנתה, רק התצוגה נעצרה. אם זה יקרה שוב, השורה שלמטה מסבירה מה השתבש.",
     "back": "חזרה לספרייה",
-    "reload": "טעינת החלון מחדש"
+    "reload": "טעינת החלון מחדש",
+    "report": "דיווח על הבעיה"
   },
   "theme": {
     "toLight": "ערכת נושא בהירה",

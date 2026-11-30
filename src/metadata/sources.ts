@@ -137,10 +137,10 @@ export const SOURCES: Source[] = [
     name: "Bibliothèque nationale de France",
     url: "https://catalogue.bnf.fr",
     languages: ["fr"],
-    provides: ["identity", "series", "date", "isbn"],
+    provides: ["identity", "series", "date", "isbn", "summary"],
     access: "open",
-    status: "planned",
-    note: "SRU API, free and without authentication.",
+    status: "active",
+    note: "SRU API, free and without authentication. Asked for every book in French.",
   },
   {
     id: "babelio",

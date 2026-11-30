@@ -167,6 +167,11 @@
     "remove": "삭제",
     "watch": "신간 확인 주기",
     "watchHint": "출간 예정인 책이 있는 시리즈는 확인을 끄지 않는 한 매일 확인합니다.",
+    "report": "문제나 아이디어가 있나요?",
+    "reportHint": "{{address}}(으)로 보내 주세요. 메일 프로그램에 Armarius 버전이 미리 적힌 메시지가 열립니다. 직접 보내기 전에는 아무것도 전송되지 않습니다.",
+    "reportWrite": "메시지 쓰기",
+    "reportCopy": "주소 복사",
+    "reportCopied": "주소를 복사했습니다",
     "freq": {
       "daily": "매일",
       "weekly": "매주",
@@ -316,6 +321,10 @@
       "hardcoverVote": "Hardcover + {{agree}}(ISFDB는 {{isfdbYear}})",
       "apple": "Apple Books {{store}}",
       "googleBooks": "Google Books",
+      "bnf": "BnF",
+      "bnfOldest": "BnF(가장 오래된 판)",
+      "bnfOriginalTitle": "원제 “{{title}}”의 번역본.",
+      "fromTitle": "제목에서 읽음",
       "wookSummary": "Wookieepedia(출판사 소개글)",
       "googleBooksCalibre": "Google Books(calibre 경유)",
       "tagsVote": "출처 일치: {{list}}",
@@ -349,6 +358,7 @@
       "hcDateDiffers": "초판 발행: 현재 날짜는 {{year}}, Hardcover는 {{hcYear}}입니다. 확인하세요.",
       "isfdbHcDate": "초판 발행: ISFDB는 {{isfdbYear}}, Hardcover는 {{hcYear}}입니다. 확인하세요.",
       "noSummary": "출판사 줄거리를 찾지 못했습니다.",
+      "noSummaryInLanguage": "책의 언어로 된 줄거리를 찾지 못했습니다.",
       "hdScansOnly": "HD 표지는 도서관 스캔본뿐입니다(품질이 제각각). 직접 고르세요.",
       "noHdBest": "HD 표지 없음(높이 {{min}}px 이상): 찾은 것 중 가장 좋은 것은 {{w}} × {{h}}입니다.",
       "noHdSmall": "HD 표지 없음(높이 {{min}}px 이상): 더 작은 이미지나 스캔본만 있습니다.",
@@ -560,11 +570,16 @@
     "useSpare": "이 표지 사용",
     "spareHint": "교체된 표지는 예비로 옮겨집니다."
   },
+  "report": {
+    "subject": "Armarius {{version}}: ",
+    "body": "무슨 일이 있었는지 (그리고 기대한 결과):\n\n\n—\nArmarius {{version}} · {{system}}{{detail}}"
+  },
   "crash": {
     "title": "이 페이지에 문제가 발생했습니다",
     "text": "잃어버린 것은 없습니다. 서재는 그대로이며 화면 표시만 멈췄습니다. 다시 발생하면 아래 줄에 무엇이 잘못되었는지 나옵니다.",
     "back": "서재로 돌아가기",
-    "reload": "창 새로 고침"
+    "reload": "창 새로 고침",
+    "report": "이 문제 신고"
   },
   "theme": {
     "toLight": "밝은 테마",

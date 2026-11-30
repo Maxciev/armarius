@@ -173,6 +173,11 @@
     "remove": "Verwijderen",
     "watch": "Nieuwe uitgaven zoeken",
     "watchHint": "Reeksen met een aangekondigd boek worden elke dag gecontroleerd, tenzij controles uit staan.",
+    "report": "Een probleem, een idee?",
+    "reportHint": "Schrijf naar {{address}}: er opent een bericht in uw e-mailprogramma, met de versie van Armarius er al in. Er wordt niets verstuurd voordat u het verstuurt.",
+    "reportWrite": "Bericht schrijven",
+    "reportCopy": "Adres kopiëren",
+    "reportCopied": "Adres gekopieerd",
     "freq": {
       "daily": "Elke dag",
       "weekly": "Elke week",
@@ -329,6 +334,10 @@
       "hardcoverVote": "Hardcover + {{agree}} (ISFDB geeft {{isfdbYear}})",
       "apple": "Apple Books {{store}}",
       "googleBooks": "Google Books",
+      "bnf": "BnF",
+      "bnfOldest": "BnF (oudste uitgave)",
+      "bnfOriginalTitle": "Vertaald uit ‘{{title}}’.",
+      "fromTitle": "Uit de titel gelezen",
       "wookSummary": "Wookieepedia (tekst van de uitgever)",
       "googleBooksCalibre": "Google Books (via calibre)",
       "tagsVote": "Bronnen zijn het eens: {{list}}",
@@ -362,6 +371,7 @@
       "hcDateDiffers": "Eerste publicatie: de huidige datum geeft {{year}}, Hardcover geeft {{hcYear}}. Controleer dit.",
       "isfdbHcDate": "Eerste publicatie: ISFDB geeft {{isfdbYear}}, Hardcover geeft {{hcYear}}. Controleer dit.",
       "noSummary": "Geen samenvatting van de uitgever gevonden.",
+      "noSummaryInLanguage": "Geen samenvatting gevonden in de taal van het boek.",
       "hdScansOnly": "HD-omslagen alleen als bibliotheekscans (wisselende kwaliteit): kies zelf.",
       "noHdBest": "Geen HD-omslag (minstens {{min}} px hoog): de beste gevonden is {{w}} × {{h}}.",
       "noHdSmall": "Geen HD-omslag (minstens {{min}} px hoog): alleen kleinere afbeeldingen of scans beschikbaar.",
@@ -601,11 +611,16 @@
     "useSpare": "Deze omslag gebruiken",
     "spareHint": "De vervangen omslag gaat naar de reserve."
   },
+  "report": {
+    "subject": "Armarius {{version}}: ",
+    "body": "Wat er gebeurde (en wat u verwachtte):\n\n\n—\nArmarius {{version}} · {{system}}{{detail}}"
+  },
   "crash": {
     "title": "Er ging iets mis op deze pagina",
     "text": "Er is niets verloren: je bibliotheek is niet gewijzigd, alleen de weergave is gestopt. Als het opnieuw gebeurt, staat in de regel hieronder wat er misging.",
     "back": "Terug naar de bibliotheek",
-    "reload": "Venster opnieuw laden"
+    "reload": "Venster opnieuw laden",
+    "report": "Dit probleem melden"
   },
   "theme": {
     "toLight": "Licht thema",

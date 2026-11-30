@@ -2,15 +2,15 @@
 
 A well-ordered digital library: accurate, sourced metadata, series in reading order, missing books and new releases, high-resolution covers. Nothing is written without your approval.
 
-> Early development. Website: [armarius.app](https://armarius.app).
+> Early access, on Windows today; macOS and Linux come with version 1.0. Website: [armarius.app](https://armarius.app).
 
 ## Principles
 
 - **Nothing is written without your consent**: every change is proposed with its source, then backed up and verified.
 - **No server**: your library is a folder that you put wherever you like (your disk, Google Drive, Dropbox, iCloud, OneDrive, Syncthing, or your own server).
 - **Simple by default, deeply configurable** for those who want it.
-- **Built for AI**: an MCP connector (Claude Desktop) or an API key, your choice. It also works without AI.
-- **Multilingual**: 17 interface languages, including right-to-left Arabic and Hebrew; metadata sources chosen by the language of each book.
+- **No AI needed**: everything works without it. A connector for AI assistants (MCP) is planned for version 2.
+- **Multilingual**: 17 interface languages, including right-to-left Arabic and Hebrew; metadata sources chosen by the language of each book (for books in French, the catalogue of the Bibliothèque nationale de France).
 - **Free software**: GPL v3.
 
 ## What works today
@@ -28,7 +28,10 @@ A well-ordered digital library: accurate, sourced metadata, series in reading or
 - E-readers plugged in by USB and seen as a disk: Kobo (with its model and whether its software is current), Kindle, tolino, PocketBook and Vivlio, Nook, Sony, Bookeen, Onyx Boox, and any other reader or USB disk once its brand is given. Armarius reads what the reader already holds, whoever put it there (its own books, and those calibre sent), marks as read in the library the books finished on a Kobo, lists the books the library has changed since and brings them up to date (on a Kobo through the reader's own database, so that what was read there is kept; elsewhere by replacing the copy in place), shows an author's or a series' books side by side (library and reader), sends books in the best format the reader opens, and ejects the reader. The library remembers what each reader held: a coloured dot on a cover says which reader has the book, even unplugged.
 - Light or dark theme: the system's by default, with a button to choose.
 - Updates: Armarius looks for a new version when it starts and installs it on request, without downloading the installer again (switched on with the first published release).
-- "To sort": the metadata engine of the reference scripts, ported and checked against them, with a review page (current and proposed values, source of each change, cover choice). Validated choices are written into the books' cards on request; the earlier card and cover are kept, and each change can be undone. Armarius asks the sources itself (ISFDB, Apple Books, Open Library, Google Books, Wikipedia, Hardcover and the book's own text) about the books you choose in your library; a batch prepared by the scripts can still be opened.
+- "To organize": the metadata engine of the reference scripts, ported and checked against them, with a review page (current and proposed values, source of each change, cover choice). Validated choices are written into the books' cards on request; the earlier card and cover are kept, and each change can be undone. Armarius asks the sources itself (ISFDB, Apple Books, Open Library, Google Books, Wikipedia, Hardcover and the book's own text) about the books you choose in your library; a batch prepared by the scripts can still be opened.
+- Books in another language than English are organized in their own language: Apple's store, Google Books and Open Library editions in that language, and for books in French the catalogue of the Bibliothèque nationale de France (the edition's title, the series under its French name, the original title of a translation, the publisher's summary). A translated book keeps its title, series name and summary in its language; the English sources still give the date of first publication.
+- Reading books inside Armarius, on a page made to look like e-ink; converting books between formats (EPUB, KEPUB, AZW3, MOBI, PDF and more) with Armarius's own engine; enlarging and sharpening small covers on your own computer.
+- A problem or an idea: Settings opens a message to contact@armarius.app in your mail program, with the version of Armarius already written. Armarius sends nothing itself.
 
 See the [roadmap](docs/ROADMAP.md) for what comes next, and [why Tauri and Rust](docs/TECH-CHOICES.md) for how it is built.
 
@@ -85,7 +88,7 @@ Only the Windows installer built from this repository by the [release workflow](
 Armarius has no account, no analytics and no server of its own: your library stays in your folder. It connects to other systems only for what follows.
 
 - **When it starts**: it asks [armarius.app](https://armarius.app) whether a new version exists (nothing is downloaded until you say so), and, if your library has series, checks for their new releases at [Hardcover](https://hardcover.app) (when you have signed in or given a key) or [Wikidata](https://www.wikidata.org), sending the names of those series.
-- **When you ask for it**: looking up a book's details or cover sends its title, authors or ISBN to the sources you use (ISFDB, Apple Books, Open Library, Google Books, Wikipedia, Hardcover, national libraries); the AI features send what you ask about to the AI you chose (Claude Desktop through the MCP connector, or the provider of your API key); a store link opens in your browser.
+- **When you ask for it**: looking up a book's details or cover sends its title, authors or ISBN to the sources you use (ISFDB, Apple Books, Open Library, Google Books, Wikipedia, Hardcover, and the Bibliothèque nationale de France for books in French); a store link opens in your browser; "Write a message" opens your own mail program, and nothing leaves until you send it.
 
 Each of these services has its own privacy policy. The website [armarius.app](https://armarius.app) sets no cookies and only counts downloads.
 
