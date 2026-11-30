@@ -18,6 +18,7 @@
 
 pub mod eject;
 pub mod kobo;
+pub mod koreader;
 pub mod shelf;
 
 use crate::bookfile::{self, embed};
@@ -974,6 +975,63 @@ mod tests {
 
         shelf::forget(&library, &device.key).unwrap();
         assert!(shelf::known(&library, &data).is_empty());
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    /// KOReader on a PocketBook: a book put there by hand, read to the end with KOReader and given
+    /// stars, comes back to the library as read, with its stars; the reader is not written to.
+    #[test]
+    fn reading_comes_back_from_koreader() {
+        let tmp = std::env::temp_dir().join(format!("armarius-koreader-shelf-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let (library, data, inbox, reader) = (tmp.join("library"), tmp.join("data"), tmp.join("inbox"), tmp.join("PocketBook"));
+        fs::create_dir_all(&inbox).unwrap();
+        fs::create_dir_all(reader.join("Books")).unwrap();
+        let device = inspect(&disk(&reader, "PocketBook", true), None).unwrap();
+        assert_eq!(device.profile, "pocketbook");
+
+        folder::open(&data, &library, 0).unwrap();
+        write_epub(&inbox.join("Mort.epub"), MORT_OPF, None);
+        fs::write(inbox.join("Sourcery - Terry Pratchett.epub"), b"another book").unwrap();
+        let view = add::add(&library, &data, std::slice::from_ref(&inbox), 0, |_, _| {}).unwrap().view.unwrap();
+        let mort = view.books.iter().find(|b| b.title == "Mort").unwrap().clone();
+        let sourcery = view.books.iter().find(|b| b.title == "Sourcery").unwrap().clone();
+        // stars the user gave in the library are never replaced by the reader's
+        let sourcery_dir = library.join(&sourcery.path);
+        let mut card = Card::read(&sourcery_dir).unwrap();
+        card.rating = Some(2.0);
+        card.write(&sourcery_dir).unwrap();
+        index::refresh(&library, &data, sourcery.id, &sourcery.path).unwrap();
+
+        // put there by hand; KOReader's notes next to each
+        fs::write(reader.join("Books/Mort.epub"), b"a copy").unwrap();
+        fs::create_dir_all(reader.join("Books/Mort.sdr")).unwrap();
+        fs::write(reader.join("Books/Mort.sdr/metadata.epub.lua"), koreader::tests::MORT.replace("/mnt/onboard/", "/mnt/ext1/")).unwrap();
+        fs::write(reader.join("Books/Sourcery.epub"), b"a copy").unwrap();
+        fs::create_dir_all(reader.join("Books/Sourcery.sdr")).unwrap();
+        fs::write(
+            reader.join("Books/Sourcery.sdr/metadata.epub.lua"),
+            "return {\n    [\"doc_props\"] = { [\"authors\"] = \"Terry Pratchett\", [\"title\"] = \"Sourcery\" },\n    [\"percent_finished\"] = 0.25,\n    [\"summary\"] = { [\"rating\"] = 5, [\"status\"] = \"reading\" },\n}\n",
+        )
+        .unwrap();
+        let before = fs::read(reader.join("Books/Mort.sdr/metadata.epub.lua")).unwrap();
+
+        let books = shelf::shelf(&library, &data, &device).unwrap();
+        assert_eq!(books.len(), 2, "{books:?}");
+        let found = books.iter().find(|b| b.book == Some(mort.id)).unwrap();
+        assert_eq!((found.source, found.path.as_str(), found.rating, found.outdated.is_empty()), ("other", "Books/Mort.epub", Some(4), true));
+        assert_eq!(found.read.as_ref().map(|r| (r.status, r.date.as_deref())), Some(("read", Some("2026-11-20T12:00:00Z"))));
+
+        assert_eq!(shelf::sync_reading(&library, &data, &device, &books, 1_795_429_800).unwrap(), vec![mort.id]);
+        let card = Card::read(&library.join(&mort.path)).unwrap();
+        assert_eq!((card.reading.as_ref().map(|r| (r.status.as_str(), r.source.as_deref())), card.rating), (Some(("read", Some(device.name.as_str()))), Some(4.0)));
+        let indexed = index::load(&data).unwrap();
+        assert_eq!(indexed.iter().find(|b| b.id == mort.id).map(|b| (b.read.as_deref(), b.rating)), Some((Some("read"), Some(8))));
+        let card = Card::read(&sourcery_dir).unwrap();
+        assert_eq!((card.reading.as_ref().map(|r| (r.status.as_str(), r.percent)), card.rating), (Some(("reading", Some(25))), Some(2.0)));
+        // once only, and nothing written on the reader
+        assert!(shelf::sync_reading(&library, &data, &device, &books, 1_795_429_900).unwrap().is_empty());
+        assert_eq!(fs::read(reader.join("Books/Mort.sdr/metadata.epub.lua")).unwrap(), before);
         let _ = fs::remove_dir_all(&tmp);
     }
 

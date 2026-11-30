@@ -6,7 +6,9 @@
 //!   identity (uuid) it has in the library, which a library taken over from calibre keeps;
 //! - on a Kobo, the reader's own database (`.kobo/KoboReader.sqlite`, read from a copy): every
 //!   book put on it by hand or by a program, with its title as the reader shows it, and whether it
-//!   was read.
+//!   was read;
+//! - on any reader, the files KOReader keeps for each book opened with it (see `koreader`): how
+//!   far it was read, and the stars given.
 //!
 //! A book of the reader is tied to a book of the library by that identity, else by its title and
 //! author. For a book tied that way, Armarius says what the library has changed since the copy
@@ -17,7 +19,7 @@
 //! computer sharing the library knows it): which books are on which reader can then be shown
 //! without the reader.
 
-use super::{on_device, Device};
+use super::{koreader, on_device, Device};
 use crate::calibre::Book;
 use crate::error::{AppError, AppResult};
 use crate::folder::card::{self, write_json, Card, Reading};
@@ -57,6 +59,9 @@ pub struct ReaderBook {
     /// Who put it there: "armarius", "calibre" or "other".
     pub source: &'static str,
     pub read: Option<ReadState>,
+    /// Stars given on the reader (KOReader), 1 to 5.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub rating: Option<u8>,
     /// What the reader does not say as the library does: "title", "authors", "series", "cover",
     /// "summary" (the reader has none), "read" (read in the library, not begun on the reader).
     pub outdated: Vec<&'static str>,
@@ -160,6 +165,24 @@ fn read_kobo(db: &Path) -> Result<Vec<KoboRow>, rusqlite::Error> {
         })
     })?;
     Ok(rows.flatten().collect())
+}
+
+/// Of two things said about the reading of a book (by the reader's database, by KOReader), the
+/// one further on: read before being read, then the one said last.
+fn further(a: Option<ReadState>, b: Option<ReadState>) -> Option<ReadState> {
+    match (a, b) {
+        (None, x) | (x, None) => x,
+        (Some(a), Some(b)) => {
+            let finished = |r: &ReadState| r.status == "read";
+            Some(if finished(&a) != finished(&b) {
+                if finished(&a) { a } else { b }
+            } else if b.date > a.date {
+                b
+            } else {
+                a
+            })
+        }
+    }
 }
 
 // ---------------------------------------------------------------- tying to the library
@@ -280,7 +303,7 @@ pub fn shelf(library: &Path, data: &Path, device: &Device) -> AppResult<Vec<Read
     for (uuid, sent) in on_device(device).books {
         let book = known.by_uuid.get(&uuid).copied();
         let authors = book.and_then(|id| known.books.get(&id)).map(|b| b.authors.clone()).unwrap_or_default();
-        found.insert(at(&sent.path), ReaderBook { path: sent.path, title: sent.title, authors, book, source: "armarius", read: None, outdated: Vec::new(), in_database: false });
+        found.insert(at(&sent.path), ReaderBook { path: sent.path, title: sent.title, authors, book, source: "armarius", read: None, rating: None, outdated: Vec::new(), in_database: false });
     }
     // calibre's
     for entry in calibre_list(root) {
@@ -289,7 +312,7 @@ pub fn shelf(library: &Path, data: &Path, device: &Device) -> AppResult<Vec<Read
         }
         let book = known.by_uuid.get(&entry.uuid).copied().or_else(|| known.named(&entry.title, &entry.authors));
         let outdated = book.and_then(|id| known.books.get(&id)).map(|b| differences(b, &entry.title, &entry.authors, &entry.series, false)).unwrap_or_default();
-        found.insert(at(&entry.path), ReaderBook { path: entry.path, title: entry.title, authors: entry.authors, book, source: "calibre", read: None, outdated, in_database: false });
+        found.insert(at(&entry.path), ReaderBook { path: entry.path, title: entry.title, authors: entry.authors, book, source: "calibre", read: None, rating: None, outdated, in_database: false });
     }
     // the reader's own word: what it shows, and what was read
     if device.profile == "kobo" {
@@ -302,15 +325,31 @@ pub fn shelf(library: &Path, data: &Path, device: &Device) -> AppResult<Vec<Read
                         seen.outdated = kobo_differences(book, &row, &authors);
                     }
                     seen.in_database = true;
-                    seen.read = row.read;
+                    seen.read = further(seen.read.take(), row.read);
                 }
                 // (the reader's database still names a file removed since, until the reader looks again)
                 None if !root.join(&row.path).is_file() => {}
                 None => {
                     let book = known.named(&row.title, &authors);
                     let outdated = book.and_then(|id| known.books.get(&id)).map(|b| kobo_differences(b, &row, &authors)).unwrap_or_default();
-                    found.insert(at(&row.path), ReaderBook { path: row.path, title: row.title, authors, book, source: "other", read: row.read, outdated, in_database: true });
+                    found.insert(at(&row.path), ReaderBook { path: row.path, title: row.title, authors, book, source: "other", read: row.read, rating: None, outdated, in_database: true });
                 }
+            }
+        }
+    }
+
+    // what KOReader says, on any reader it may be installed on
+    for side in koreader::sidecars(root) {
+        match found.get_mut(&at(&side.path)) {
+            Some(seen) => {
+                seen.read = further(seen.read.take(), side.read);
+                seen.rating = seen.rating.or(side.rating);
+            }
+            None => {
+                let book = known.named(&side.title, &side.authors);
+                // nothing is said out of date: on most readers "Update" would send a second copy
+                // beside this one, which KOReader would take for another book
+                found.insert(at(&side.path), ReaderBook { path: side.path, title: side.title, authors: side.authors, book, source: "other", read: side.read, rating: side.rating, outdated: Vec::new(), in_database: false });
             }
         }
     }
@@ -333,31 +372,42 @@ pub fn shelf(library: &Path, data: &Path, device: &Device) -> AppResult<Vec<Read
 // ---------------------------------------------------------------- reading comes back
 
 /// Writes into the library what the reader says was read: a book finished on the reader is
-/// marked read, a book begun is marked as being read. Nothing is ever unmarked from here.
+/// marked read, a book begun is marked as being read. Nothing is ever unmarked from here. Stars
+/// given on the reader are taken by a book that has none in the library (never over the user's).
 /// Returns the books newly marked read.
 pub fn sync_reading(library: &Path, data: &Path, device: &Device, books: &[ReaderBook], now: i64) -> AppResult<Vec<i64>> {
     let mut marked = Vec::new();
     for entry in books {
-        let (Some(id), Some(read)) = (entry.book, &entry.read) else { continue };
+        let Some(id) = entry.book else { continue };
+        if entry.read.is_none() && entry.rating.is_none() {
+            continue;
+        }
         let Some(location) = index::by_id(data, id)? else { continue };
         let dir = library.join(&location.folder);
         let Ok(mut card) = Card::read(&dir) else { continue };
         let already = card.reading.as_ref().map(|r| r.status.as_str()).unwrap_or("");
         // read stays read; a book being read only moves forward
-        let news = match (already, read.status) {
+        let news = entry.read.as_ref().filter(|read| match (already, read.status) {
             ("read", _) => false,
             (_, "read") => true,
             ("reading", _) => card.reading.as_ref().and_then(|r| r.percent) != read.percent,
             _ => true,
-        };
-        if !news {
+        });
+        let stars = entry.rating.filter(|_| card.rating.is_none());
+        if news.is_none() && stars.is_none() {
             continue;
         }
-        card.reading = Some(Reading { status: read.status.to_string(), percent: read.percent, date: read.date.clone(), source: Some(device.name.clone()) });
-        card.changed.insert("reading".into(), card::iso(now));
+        if let Some(read) = news {
+            card.reading = Some(Reading { status: read.status.to_string(), percent: read.percent, date: read.date.clone(), source: Some(device.name.clone()) });
+            card.changed.insert("reading".into(), card::iso(now));
+        }
+        if let Some(stars) = stars {
+            card.rating = Some(f64::from(stars));
+            card.changed.insert("rating".into(), card::iso(now));
+        }
         if card.write(&dir).is_ok() {
             index::refresh(library, data, id, &location.folder)?;
-            if read.status == "read" {
+            if news.is_some_and(|read| read.status == "read") {
                 marked.push(id);
             }
         }
