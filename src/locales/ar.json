@@ -197,6 +197,11 @@
     "remove": "إزالة",
     "watch": "التحقق من الإصدارات الجديدة",
     "watchHint": "يُتحقق يوميًا من السلاسل التي أُعلن فيها عن كتاب، ما لم يكن التحقق متوقفًا.",
+    "report": "مشكلة أو فكرة؟",
+    "reportHint": "اكتب إلى {{address}}: تُفتح رسالة في برنامج البريد لديك وقد كُتب فيها إصدار Armarius. لا يُرسل شيء حتى ترسلها بنفسك.",
+    "reportWrite": "كتابة رسالة",
+    "reportCopy": "نسخ العنوان",
+    "reportCopied": "تم نسخ العنوان",
     "freq": {
       "daily": "كل يوم",
       "weekly": "كل أسبوع",
@@ -381,6 +386,10 @@
       "hardcoverVote": "Hardcover + {{agree}} (يذكر ISFDB {{isfdbYear}})",
       "apple": "Apple Books {{store}}",
       "googleBooks": "Google Books",
+      "bnf": "BnF",
+      "bnfOldest": "BnF (أقدم طبعة)",
+      "bnfOriginalTitle": "مترجم عن «{{title}}».",
+      "fromTitle": "مأخوذ من العنوان",
       "wookSummary": "Wookieepedia (نص الناشر)",
       "googleBooksCalibre": "Google Books (عبر calibre)",
       "tagsVote": "المصادر متفقة: {{list}}",
@@ -414,6 +423,7 @@
       "hcDateDiffers": "أول نشر: التاريخ الحالي {{year}}، ويذكر Hardcover {{hcYear}}. يرجى التحقق.",
       "isfdbHcDate": "أول نشر: يذكر ISFDB {{isfdbYear}}، ويذكر Hardcover {{hcYear}}. يرجى التحقق.",
       "noSummary": "لم يُعثر على ملخص من الناشر.",
+      "noSummaryInLanguage": "لم يُعثر على ملخص بلغة الكتاب.",
       "hdScansOnly": "أغلفة HD متوفرة فقط كمسح ضوئي من المكتبات (جودة متفاوتة): اختر بنفسك.",
       "noHdBest": "لا يوجد غلاف HD (ارتفاع {{min}} بكسل على الأقل): أفضل ما وُجد مقاسه {{w}} × {{h}}.",
       "noHdSmall": "لا يوجد غلاف HD (ارتفاع {{min}} بكسل على الأقل): لا تتوفر إلا صور أصغر أو مسوح ضوئية.",
@@ -765,11 +775,16 @@
     "useSpare": "استخدام هذا الغلاف",
     "spareHint": "الغلاف المستبدَل ينتقل إلى الأغلفة الاحتياطية."
   },
+  "report": {
+    "subject": "Armarius {{version}}: ",
+    "body": "ما الذي حدث (وما الذي كنت تتوقعه):\n\n\n—\nArmarius {{version}} · {{system}}{{detail}}"
+  },
   "crash": {
     "title": "حدثت مشكلة في هذه الصفحة",
     "text": "لم يُفقد شيء: مكتبتك لم تُمَس، والعرض فقط هو الذي توقف. إذا تكرر ذلك، فالسطر أدناه يوضح ما الخطأ.",
     "back": "العودة إلى المكتبة",
-    "reload": "إعادة تحميل النافذة"
+    "reload": "إعادة تحميل النافذة",
+    "report": "الإبلاغ عن هذه المشكلة"
   },
   "theme": {
     "toLight": "المظهر الفاتح",

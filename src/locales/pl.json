@@ -185,6 +185,11 @@
     "remove": "Usuń",
     "watch": "Sprawdzaj nowości",
     "watchHint": "Serie z zapowiedzianą książką są sprawdzane codziennie, chyba że sprawdzanie jest wyłączone.",
+    "report": "Problem, pomysł?",
+    "reportHint": "Napisz na {{address}}: w programie pocztowym otworzy się wiadomość z wpisaną już wersją Armariusa. Nic nie zostanie wysłane, dopóki sam jej nie wyślesz.",
+    "reportWrite": "Napisz wiadomość",
+    "reportCopy": "Kopiuj adres",
+    "reportCopied": "Adres skopiowany",
     "freq": {
       "daily": "Codziennie",
       "weekly": "Co tydzień",
@@ -355,6 +360,10 @@
       "hardcoverVote": "Hardcover + {{agree}} (ISFDB podaje {{isfdbYear}})",
       "apple": "Apple Books {{store}}",
       "googleBooks": "Google Books",
+      "bnf": "BnF",
+      "bnfOldest": "BnF (najstarsze wydanie)",
+      "bnfOriginalTitle": "Przekład z „{{title}}”.",
+      "fromTitle": "Odczytane z tytułu",
       "wookSummary": "Wookieepedia (tekst wydawcy)",
       "googleBooksCalibre": "Google Books (przez calibre)",
       "tagsVote": "Źródła są zgodne: {{list}}",
@@ -388,6 +397,7 @@
       "hcDateDiffers": "Pierwsze wydanie: obecna data to {{year}}, Hardcover podaje {{hcYear}}. Sprawdź.",
       "isfdbHcDate": "Pierwsze wydanie: ISFDB podaje {{isfdbYear}}, Hardcover podaje {{hcYear}}. Sprawdź.",
       "noSummary": "Nie znaleziono opisu wydawcy.",
+      "noSummaryInLanguage": "Nie znaleziono opisu w języku książki.",
       "hdScansOnly": "Okładki HD tylko jako skany biblioteczne (różna jakość): wybierz samodzielnie.",
       "noHdBest": "Brak okładki HD (co najmniej {{min}} px wysokości): najlepsza znaleziona ma {{w}} × {{h}}.",
       "noHdSmall": "Brak okładki HD (co najmniej {{min}} px wysokości): dostępne są tylko mniejsze obrazy lub skany.",
@@ -683,11 +693,16 @@
     "useSpare": "Użyj tej okładki",
     "spareHint": "Zastąpiona okładka trafia do rezerwy."
   },
+  "report": {
+    "subject": "Armarius {{version}}: ",
+    "body": "Co się stało (i czego się spodziewałeś):\n\n\n—\nArmarius {{version}} · {{system}}{{detail}}"
+  },
   "crash": {
     "title": "Na tej stronie wystąpił problem",
     "text": "Nic nie przepadło: biblioteka pozostała nietknięta, zatrzymało się tylko wyświetlanie. Jeśli to się powtórzy, wiersz poniżej mówi, co poszło nie tak.",
     "back": "Wróć do biblioteki",
-    "reload": "Wczytaj okno ponownie"
+    "reload": "Wczytaj okno ponownie",
+    "report": "Zgłoś ten problem"
   },
   "theme": {
     "toLight": "Jasny motyw",

@@ -31,6 +31,28 @@ Armarius is built desktop first; the reading app (Android, iOS, e-ink readers) c
 
 ## Version 1 — desktop
 
+### Before the first announcement (decided 2026-11-29)
+The announcement comes when these are done, within one to two weeks; the first testers read French.
+- Done: books in French organized in French (see "Books in another language" below).
+- Done: "A problem, an idea?" in Settings, and "Report this problem" on a page that failed: a message to contact@armarius.app opens in the user's own mail program with the version and the system written in (and what went wrong, from an error page). Armarius sends nothing itself; the address can be copied for those without a mail program.
+- The Windows installer signed by SignPath Foundation (application sent on 2026-11-29); without it, Windows warns at the first start.
+- macOS and Linux for version 1.0 (below).
+- The website: conversion, sharper covers and the reader shown with the rest.
+- The trademark filed (INPI, word mark ARMARIUS, classes 9 and 42).
+
+### macOS and Linux (version 1.0)
+- The release workflow builds them on GitHub's machines next to Windows: a universal `.dmg` for macOS (Apple silicon and Intel), an AppImage and a `.deb` for Linux, each with its updater signature in `latest.json` (`darwin-aarch64`, `darwin-x86_64`, `linux-x86_64`) and its line in `downloads.json`.
+- macOS without an Apple Developer ID (99 € a year) is not notarized: Gatekeeper refuses the first opening and the user has to allow it in System Settings → Privacy & Security. To decide before the announcement: pay for notarization, or explain the step on the download page.
+- The cover engine: ncnn's macOS (Vulkan through MoltenVK) and Linux libraries put beside the program, as on Windows; tried on the maintainer's Mac at home.
+- To try on each: opening a library in place, organizing, reading, converting, an e-reader plugged in and ejected (macOS and Linux mount and eject readers their own way), "Open with", the secure store for keys (Keychain, Secret Service), and an update from one version to the next.
+
+### Books in another language (2026-11-29)
+- The user's choices: a book in French keeps French names — its title as its edition prints it, its series as the French edition names it ("Les Annales du Disque-monde", not "Discworld"); with no summary in French, none is proposed (never an English one) and the review says so.
+- Done (`src-tauri/src/sorting/bnf.rs`, `collect.rs`, `arbitrate.rs`): the book's language is read first (its text, else its file, else its card) and decides where to look. Apple Books is asked in the store of that language (`fr` for French), Google Books with `langRestrict`, Open Library and Hardcover for editions in that language only. For French, the catalogue of the Bibliothèque nationale de France (SRU, free, no key; every book published in France is there by legal deposit) is asked by the file's ISBN and by title and author: the edition's title ("Skyward 1 - Vers les étoiles" becomes "Vers les étoiles"), the series and its number, the translator, the original title of a translation, the publisher's summary, and the year of each edition. A translation is looked for on ISFDB, Hardcover and English Wikipedia under its original title, which gives the date of first publication and the place in a saga, but never its title, series name or summary. A book written in French takes the year of its oldest edition at the BnF when that is older than the date it has. ISFDB's "not in the bibliography" alert, a catalogue of science fiction in English, is not raised for a book in another language. Apple's French genre names count for tags.
+- Checked by `examples/language_check.rs` (organizes books of a real library and prints each proposal with its source, nothing written) on the maintainer's 35 books in French: French originals (Pevel, Grimbert, Druon, Bottero) and translations (Sanderson's Skyward).
+- For books in English nothing changes: every rule above applies only when the book's language is another.
+- Next: other national catalogues (Deutsche Nationalbibliothek, Biblioteca Nacional de España…, see "Metadata sources by language"); noosfere for French science fiction (summaries and covers of French editions; its terms are to be checked first); covers from the BnF are not given (they are not open).
+
 ### Doing without calibre (next)
 - Publishing, so that updates work: a signing key (`pnpm tauri signer generate`; the public half goes in `plugins.updater.pubkey`, the private half stays with the maintainer and in the build's secrets), `bundle.createUpdaterArtifacts`, a release workflow that builds the installers for Windows, macOS and Linux, and their upload to `https://armarius.app/releases/`: the installers in a folder per version, `latest.json` (Tauri's format, with signatures; the address the app asks, set in `tauri.conf.json`) and `downloads.json` (what the website's download box shows, format in the `armarius-site` README). Until the public key is set, the app does not look for updates and says so.
 - Sharper covers: trying the macOS and Linux engines; an engine for computers without a Vulkan graphics card (an ONNX runtime inside the app is the candidate); sharpening the small covers of several books at once; removing the engine from Settings.
@@ -74,10 +96,11 @@ Armarius is built desktop first; the reading app (Android, iOS, e-ink readers) c
 2. Import of Goodreads and StoryGraph exports, and Hardcover through its API (both ways).
 3. OPDS catalogue on the home network, so any reading app can browse the library.
 4. Readwise (highlights) and Send to Kindle.
-5. Obsidian: one Markdown note per book in a vault folder (metadata, rating, status, then highlights).
+5. Obsidian and other note-taking tools: one Markdown note per book in a vault folder (metadata, rating, status, then highlights); see "Highlights and notes".
 6. Later: Audiobookshelf, public libraries (Libby, PNB), Notion as an option.
 
-### AI
+### AI (version 2, decided 2026-11-29)
+- Moved to version 2: version 1 is announced without AI, and the README no longer promises a connector.
 - Every action is a tool: used by the interface, by Claude Desktop through MCP (no API key), or by an agent with the user's own API key.
 - It works without AI; the AI proposes, the user validates.
 - A connector for organizing (asked on 2026-11-24): the rules and the public sources stay the base, but a book they leave bare (an obscure tie-in, a translated edition) could be handed to an AI of the user's choice, local (Ollama) or in the cloud with the user's own key, which proposes the missing details with its reasons; the same review screen validates them. To decide first: which providers, and what is sent (never the book's text without the user's word).
@@ -191,6 +214,16 @@ Armarius is built desktop first; the reading app (Android, iOS, e-ink readers) c
 - A theme is a small file of named colours (the interface already takes all its colours from such names), so several can be offered, switched between, and imported.
 - "Make your own with your AI": Settings gives a ready-made prompt describing the theme file; the user pastes it into their assistant, gets a file back and imports it. An imported theme is checked before it is applied (colours only, text contrast high enough to read).
 - More to choose from (idea, 2026-11-27): typefaces for the interface, not only colours; other themes (with plants, for one); themes for a time of year or an event (Christmas, Halloween…), offered when the time comes and never forced.
+
+### Highlights and notes, sent to Obsidian and other note-taking tools (asked 2026-11-29)
+- Asked by the maintainer: a reader who highlights passages of a book in Armarius and writes notes must be able to take them out and send them to their Obsidian, and to the other tools of the kind.
+- In the reader: select a passage, choose a colour, add a note if wished; a list of the book's highlights and notes, each opening its place in the book. A highlight is kept by its place (EPUB CFI, as reading positions already are) and its text, so that it survives a new file of the same book.
+- Kept with the library, not on one computer: one file per book in its folder (`notes.json`, beside `book.json`), so that a synced library carries them to every device and to the phone app of version 2. The card says how many there are.
+- Also gathered from where people already highlight: the Kobo (its database's `Bookmark` table holds highlights and notes, read the way reading status already is) and KOReader (its sidecar files), so that notes made on an e-reader land in the same list.
+- Out to Obsidian: in Settings, the vault's folder (and a sub-folder, "Books" by default); one Markdown note per book, its properties at the top (title, authors, series and number, rating, reading status, dates, ISBN, cover) and the highlights as quotations with their notes under them. Sent on request (one book, or all books with notes) and, if the user wants, each time a book is closed. A note already in the vault is updated between markers, so that what the user wrote around it stays. Writing files in the vault's folder is how Obsidian itself works: no plug-in, no account.
+- The same Markdown suits Logseq and any folder of Markdown notes; then, by demand: Joplin (its local service), Notion (a token of the user's own, or the export to import), Readwise (its API: it passes the highlights on to many other tools), Evernote (an ENEX file to import), a plain Markdown or text export to copy anywhere.
+- Never anything without the user's word: nothing is sent to a service they did not set up; the vault is only written in the folder chosen.
+- When: after version 1.0 (the reader's first feature of version 1.x), unless the announcement needs it.
 
 ### Ideas for the reader (2026-11-27, for later)
 - Typeface and size: today three typefaces (the book's own, a classic one, a plain one) and the size of the text under "Display". More typefaces to choose from, perhaps one of the user's own.

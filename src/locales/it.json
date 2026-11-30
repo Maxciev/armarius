@@ -179,6 +179,11 @@
     "remove": "Rimuovi",
     "watch": "Cerca nuove uscite",
     "watchHint": "Le serie con un libro annunciato vengono verificate ogni giorno, a meno che la verifica non sia disattivata.",
+    "report": "Un problema, un’idea?",
+    "reportHint": "Scrivete a {{address}}: si apre un messaggio nel vostro programma di posta, con la versione di Armarius già indicata. Non viene inviato nulla finché non lo inviate voi.",
+    "reportWrite": "Scrivi un messaggio",
+    "reportCopy": "Copia l’indirizzo",
+    "reportCopied": "Indirizzo copiato",
     "freq": {
       "daily": "Ogni giorno",
       "weekly": "Ogni settimana",
@@ -342,6 +347,10 @@
       "hardcoverVote": "Hardcover + {{agree}} (ISFDB indica {{isfdbYear}})",
       "apple": "Apple Books {{store}}",
       "googleBooks": "Google Books",
+      "bnf": "BnF",
+      "bnfOldest": "BnF (edizione più antica)",
+      "bnfOriginalTitle": "Tradotto da «{{title}}».",
+      "fromTitle": "Letto nel titolo",
       "wookSummary": "Wookieepedia (testo dell’editore)",
       "googleBooksCalibre": "Google Books (tramite calibre)",
       "tagsVote": "Le fonti concordano: {{list}}",
@@ -375,6 +384,7 @@
       "hcDateDiffers": "Prima pubblicazione: la data attuale indica {{year}}, Hardcover indica {{hcYear}}. Da verificare.",
       "isfdbHcDate": "Prima pubblicazione: ISFDB indica {{isfdbYear}}, Hardcover indica {{hcYear}}. Da verificare.",
       "noSummary": "Nessun riassunto dell’editore trovato.",
+      "noSummaryInLanguage": "Nessun riassunto trovato nella lingua del libro.",
       "hdScansOnly": "Copertine HD solo come scansioni di biblioteca (qualità variabile): scegli tu.",
       "noHdBest": "Nessuna copertina HD (almeno {{min}} px di altezza): la migliore trovata misura {{w}} × {{h}}.",
       "noHdSmall": "Nessuna copertina HD (almeno {{min}} px di altezza): sono proposte solo immagini più piccole o scansioni.",
@@ -642,11 +652,16 @@
     "useSpare": "Usa questa copertina",
     "spareHint": "La copertina sostituita passa tra quelle di riserva."
   },
+  "report": {
+    "subject": "Armarius {{version}}: ",
+    "body": "Che cosa è successo (e che cosa vi aspettavate)?\n\n\n—\nArmarius {{version}} · {{system}}{{detail}}"
+  },
   "crash": {
     "title": "Questa pagina ha avuto un problema",
     "text": "Non è andato perso nulla: la tua biblioteca non è stata toccata, si è fermata solo la visualizzazione. Se succede di nuovo, la riga qui sotto indica che cosa non ha funzionato.",
     "back": "Torna alla biblioteca",
-    "reload": "Ricarica la finestra"
+    "reload": "Ricarica la finestra",
+    "report": "Segnala questo problema"
   },
   "theme": {
     "toLight": "Tema chiaro",

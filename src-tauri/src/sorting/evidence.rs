@@ -43,6 +43,9 @@ pub struct Evidence {
     pub wiki: Option<Wikipedia>,
     #[serde(deserialize_with = "lenient")]
     pub wook: Option<Wookieepedia>,
+    /// The catalogue of the Bibliothèque nationale de France (books in French).
+    #[serde(deserialize_with = "lenient")]
+    pub bnf: Option<Bnf>,
 }
 
 /// The book as it is in the library today.
@@ -274,6 +277,43 @@ pub struct Wikipedia {
     pub month: Option<u32>,
     pub date_raw: Option<String>,
     pub error: Option<Value>,
+}
+
+#[derive(Deserialize, Default, Clone, Debug)]
+#[serde(default)]
+pub struct Bnf {
+    /// The book's edition first (same ISBN), then the others from the oldest.
+    #[serde(deserialize_with = "lenient")]
+    pub editions: Vec<BnfEdition>,
+    pub error: Option<Value>,
+}
+
+#[derive(Deserialize, Default, Clone, Debug)]
+#[serde(default)]
+pub struct BnfEdition {
+    pub ark: Option<String>,
+    pub title: String,
+    pub isbns: Vec<String>,
+    pub authors: Vec<String>,
+    pub translators: Vec<String>,
+    pub year: Option<String>,
+    pub publisher: Option<String>,
+    pub language: Option<String>,
+    pub original_language: Option<String>,
+    pub original_titles: Vec<String>,
+    #[serde(deserialize_with = "lenient")]
+    pub series: Vec<BnfSeries>,
+    pub collections: Vec<String>,
+    pub summary: Option<String>,
+    /// The edition with the very ISBN of the book.
+    pub mine: bool,
+}
+
+#[derive(Deserialize, Default, Clone, Debug)]
+#[serde(default)]
+pub struct BnfSeries {
+    pub name: String,
+    pub number: Option<String>,
 }
 
 #[derive(Deserialize, Default, Clone, Debug)]

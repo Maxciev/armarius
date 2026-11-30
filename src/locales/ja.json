@@ -167,6 +167,11 @@
     "remove": "削除",
     "watch": "新刊を確認する頻度",
     "watchHint": "刊行予定の本があるシリーズは、確認がオフでない限り毎日確認されます。",
+    "report": "問題やアイデアがありますか？",
+    "reportHint": "{{address}} までお書きください。メールソフトに、Armarius のバージョンが記入済みのメッセージが開きます。送信するまで何も送られません。",
+    "reportWrite": "メッセージを書く",
+    "reportCopy": "アドレスをコピー",
+    "reportCopied": "アドレスをコピーしました",
     "freq": {
       "daily": "毎日",
       "weekly": "毎週",
@@ -316,6 +321,10 @@
       "hardcoverVote": "Hardcover + {{agree}}（ISFDB では {{isfdbYear}}）",
       "apple": "Apple Books {{store}}",
       "googleBooks": "Google Books",
+      "bnf": "BnF",
+      "bnfOldest": "BnF（最も古い版）",
+      "bnfOriginalTitle": "原題「{{title}}」の翻訳。",
+      "fromTitle": "タイトルから読み取り",
       "wookSummary": "Wookieepedia（出版社の紹介文）",
       "googleBooksCalibre": "Google Books（calibre 経由）",
       "tagsVote": "ソースが一致：{{list}}",
@@ -349,6 +358,7 @@
       "hcDateDiffers": "初版刊行：現在の日付は {{year}}、Hardcover では {{hcYear}}。確認してください。",
       "isfdbHcDate": "初版刊行：ISFDB では {{isfdbYear}}、Hardcover では {{hcYear}}。確認してください。",
       "noSummary": "出版社のあらすじは見つかりませんでした。",
+      "noSummaryInLanguage": "本の言語のあらすじが見つかりません。",
       "hdScansOnly": "HD の表紙は図書館のスキャンのみです（品質はまちまち）。ご自身で選んでください。",
       "noHdBest": "HD の表紙なし（高さ {{min}} px 以上）：見つかった最良のものは {{w}} × {{h}} です。",
       "noHdSmall": "HD の表紙なし（高さ {{min}} px 以上）：より小さい画像かスキャンしかありません。",
@@ -560,11 +570,16 @@
     "useSpare": "この表紙を使う",
     "spareHint": "置き換えられた表紙は予備に移ります。"
   },
+  "report": {
+    "subject": "Armarius {{version}}: ",
+    "body": "何が起きたか（そして期待していたこと）：\n\n\n—\nArmarius {{version}} · {{system}}{{detail}}"
+  },
   "crash": {
     "title": "このページで問題が発生しました",
     "text": "何も失われていません。ライブラリには手が加えられておらず、表示が止まっただけです。再び起きた場合は、下の行に原因が示されます。",
     "back": "ライブラリに戻る",
-    "reload": "ウィンドウを再読み込み"
+    "reload": "ウィンドウを再読み込み",
+    "report": "この問題を報告"
   },
   "theme": {
     "toLight": "ライトテーマ",

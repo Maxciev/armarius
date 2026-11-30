@@ -173,6 +173,11 @@
     "remove": "Entfernen",
     "watch": "Nach Neuerscheinungen suchen",
     "watchHint": "Reihen mit einem angekündigten Buch werden täglich geprüft, außer die Prüfung ist ausgeschaltet.",
+    "report": "Ein Problem, eine Idee?",
+    "reportHint": "Schreiben Sie an {{address}}: In Ihrem E-Mail-Programm öffnet sich eine Nachricht, in der die Version von Armarius schon steht. Nichts wird gesendet, bevor Sie es senden.",
+    "reportWrite": "Nachricht schreiben",
+    "reportCopy": "Adresse kopieren",
+    "reportCopied": "Adresse kopiert",
     "freq": {
       "daily": "Täglich",
       "weekly": "Wöchentlich",
@@ -329,6 +334,10 @@
       "hardcoverVote": "Hardcover + {{agree}} (ISFDB nennt {{isfdbYear}})",
       "apple": "Apple Books {{store}}",
       "googleBooks": "Google Books",
+      "bnf": "BnF",
+      "bnfOldest": "BnF (älteste Ausgabe)",
+      "bnfOriginalTitle": "Übersetzt aus „{{title}}“.",
+      "fromTitle": "Aus dem Titel gelesen",
       "wookSummary": "Wookieepedia (Verlagstext)",
       "googleBooksCalibre": "Google Books (über calibre)",
       "tagsVote": "Quellen stimmen überein: {{list}}",
@@ -362,6 +371,7 @@
       "hcDateDiffers": "Erstveröffentlichung: Das aktuelle Datum nennt {{year}}, Hardcover nennt {{hcYear}}. Bitte prüfen.",
       "isfdbHcDate": "Erstveröffentlichung: ISFDB nennt {{isfdbYear}}, Hardcover nennt {{hcYear}}. Bitte prüfen.",
       "noSummary": "Keine Verlagszusammenfassung gefunden.",
+      "noSummaryInLanguage": "Keine Zusammenfassung in der Sprache des Buches gefunden.",
       "hdScansOnly": "HD-Cover nur als Bibliotheksscans (Qualität schwankt): Wählen Sie selbst.",
       "noHdBest": "Kein HD-Cover (mindestens {{min}} px hoch): Das beste gefundene misst {{w}} × {{h}}.",
       "noHdSmall": "Kein HD-Cover (mindestens {{min}} px hoch): Nur kleinere Bilder oder Scans sind verfügbar.",
@@ -601,11 +611,16 @@
     "useSpare": "Dieses Cover verwenden",
     "spareHint": "Das ersetzte Cover kommt in die Reserve."
   },
+  "report": {
+    "subject": "Armarius {{version}}: ",
+    "body": "Was ist passiert (und was haben Sie erwartet)?\n\n\n—\nArmarius {{version}} · {{system}}{{detail}}"
+  },
   "crash": {
     "title": "Auf dieser Seite ist ein Problem aufgetreten",
     "text": "Es ist nichts verloren: Ihre Bibliothek wurde nicht verändert, nur die Anzeige wurde angehalten. Falls es wieder passiert, steht in der Zeile unten, was schiefgelaufen ist.",
     "back": "Zurück zur Bibliothek",
-    "reload": "Fenster neu laden"
+    "reload": "Fenster neu laden",
+    "report": "Dieses Problem melden"
   },
   "theme": {
     "toLight": "Helles Design",

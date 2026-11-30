@@ -173,6 +173,11 @@
     "remove": "Kaldır",
     "watch": "Yeni çıkanları denetle",
     "watchHint": "Duyurulmuş bir kitabı olan seriler, denetim kapalı değilse her gün denetlenir.",
+    "report": "Bir sorun mu, bir fikir mi?",
+    "reportHint": "{{address}} adresine yazın: e-posta programınızda, Armarius sürümü yazılmış bir ileti açılır. Siz göndermedikçe hiçbir şey gönderilmez.",
+    "reportWrite": "İleti yaz",
+    "reportCopy": "Adresi kopyala",
+    "reportCopied": "Adres kopyalandı",
     "freq": {
       "daily": "Her gün",
       "weekly": "Her hafta",
@@ -329,6 +334,10 @@
       "hardcoverVote": "Hardcover + {{agree}} (ISFDB’ye göre {{isfdbYear}})",
       "apple": "Apple Books {{store}}",
       "googleBooks": "Google Books",
+      "bnf": "BnF",
+      "bnfOldest": "BnF (en eski baskı)",
+      "bnfOriginalTitle": "“{{title}}” kitabından çeviri.",
+      "fromTitle": "Başlıktan okundu",
       "wookSummary": "Wookieepedia (yayıncı metni)",
       "googleBooksCalibre": "Google Books (calibre üzerinden)",
       "tagsVote": "Kaynaklar hemfikir: {{list}}",
@@ -362,6 +371,7 @@
       "hcDateDiffers": "İlk yayın: Mevcut tarihe göre {{year}}, Hardcover’a göre {{hcYear}}. Lütfen kontrol edin.",
       "isfdbHcDate": "İlk yayın: ISFDB’ye göre {{isfdbYear}}, Hardcover’a göre {{hcYear}}. Lütfen kontrol edin.",
       "noSummary": "Yayıncı özeti bulunamadı.",
+      "noSummaryInLanguage": "Kitabın dilinde özet bulunamadı.",
       "hdScansOnly": "HD kapaklar yalnızca kütüphane taraması olarak var (kalite değişken): Kendiniz seçin.",
       "noHdBest": "HD kapak yok (en az {{min}} px yükseklik): Bulunan en iyisi {{w}} × {{h}}.",
       "noHdSmall": "HD kapak yok (en az {{min}} px yükseklik): Yalnızca daha küçük görseller veya taramalar sunuluyor.",
@@ -601,11 +611,16 @@
     "useSpare": "Bu kapağı kullan",
     "spareHint": "Değiştirilen kapak yedeğe alınır."
   },
+  "report": {
+    "subject": "Armarius {{version}}: ",
+    "body": "Ne oldu (ve ne bekliyordunuz):\n\n\n—\nArmarius {{version}} · {{system}}{{detail}}"
+  },
   "crash": {
     "title": "Bu sayfada bir sorun oluştu",
     "text": "Hiçbir şey kaybolmadı: kitaplığınıza dokunulmadı, yalnızca görüntüleme durdu. Yeniden olursa, aşağıdaki satır neyin ters gittiğini söyler.",
     "back": "Kitaplığa dön",
-    "reload": "Pencereyi yeniden yükle"
+    "reload": "Pencereyi yeniden yükle",
+    "report": "Bu sorunu bildir"
   },
   "theme": {
     "toLight": "Açık tema",

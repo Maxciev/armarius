@@ -1,5 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import i18n from "i18next";
+import { reportProblem } from "../report";
 
 interface Props {
   children: ReactNode;
@@ -52,6 +53,9 @@ export class ErrorBoundary extends Component<Props, State> {
           ) : null}
           <button type="button" className="secondary" onClick={() => window.location.reload()}>
             {i18n.t("crash.reload")}
+          </button>
+          <button type="button" className="link" onClick={() => void reportProblem(i18n.t, `${error.name}: ${error.message}`)}>
+            {i18n.t("crash.report")}
           </button>
         </div>
       </section>

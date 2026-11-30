@@ -12,6 +12,7 @@ import { errorMessage } from "../library";
 import { LANGUAGES } from "../i18n";
 import type { Theme } from "../theme";
 import { STORE_IDS, STORE_NAMES, type StoreId } from "../stores";
+import { CONTACT, reportProblem } from "../report";
 
 interface Props {
   settings: Settings | null;
@@ -39,6 +40,7 @@ const FREQUENCIES: WatchFrequency[] = ["daily", "weekly", "monthly", "off"];
 export function SettingsPage({ settings, onChange, lib, updates, adoption, onAdopt, onStop, rescan, theme, onTheme, openMs }: Props) {
   const { t, i18n } = useTranslation();
   const [token, setToken] = useState("");
+  const [copied, setCopied] = useState(false);
   // what each source said about the key just saved
   type KeyState = "checking" | "accepted" | { refused: unknown } | null;
   const [keyState, setKeyState] = useState<KeyState>(null);
@@ -344,6 +346,25 @@ export function SettingsPage({ settings, onChange, lib, updates, adoption, onAdo
       </section>
 
       <UpdateSettings updates={updates} />
+
+      <section className="panel settings" aria-labelledby="t-report">
+        <h2 id="t-report">{t("settings.report")}</h2>
+        <p className="muted">{t("settings.reportHint", { address: CONTACT })}</p>
+        <div className="folder-actions">
+          <button type="button" className="secondary" onClick={() => void reportProblem(t)}>
+            {t("settings.reportWrite")}
+          </button>
+          <button
+            type="button"
+            className="link"
+            onClick={() => {
+              void navigator.clipboard.writeText(CONTACT).then(() => setCopied(true));
+            }}
+          >
+            {copied ? t("settings.reportCopied") : t("settings.reportCopy")}
+          </button>
+        </div>
+      </section>
       {openMs !== null && lib ? <p className="muted small">{t("foot.openedIn", { ms: openMs })}</p> : null}
     </>
   );

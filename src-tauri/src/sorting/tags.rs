@@ -24,29 +24,29 @@ const GENRES: &[(&str, &[&str])] = &[
     ("Hard Science Fiction", &[r"hard (science fiction|sf|sci-?fi)"]),
     ("Cyberpunk", &[r"cyberpunk"]),
     ("Dystopian", &[r"dystopi"]),
-    ("Post-Apocalyptic", &[r"apocalyptic"]),
+    ("Post-Apocalyptic", &[r"apocalyptic", r"apocalyptique"]),
     ("Time Travel", &[r"time travel"]),
-    ("Alternate History", &[r"alternat(e|ive) history"]),
+    ("Alternate History", &[r"alternat(e|ive) history", r"uchroni"]),
     ("Steampunk", &[r"steampunk"]),
     ("Superheroes", &[r"superhero"]),
-    ("Horror", &[r"\bhorror\b", r"\bterror\b"]),
-    ("Mystery", &[r"\bmyster", r"\bdetective", r"crime"]),
+    ("Horror", &[r"\bhorror\b", r"\bterror\b", r"\bhorreur\b", r"épouvante"]),
+    ("Mystery", &[r"\bmyster", r"\bdetective", r"crime", r"polici", r"\bpolars?\b"]),
     ("Thriller", &[r"thriller", r"suspense"]),
-    ("Historical Fiction", &[r"historical fiction", r"fiction\s*[-/:]\s*historical", r"^historical$"]),
-    ("Romance", &[r"\bromance\b"]),
-    ("Humor", &[r"^humou?r$", r"humou?rous fiction", r"fiction\s*[-/:]\s*humou?rous"]),
-    ("Classics", &[r"^classics?$", r"fiction\s*[-/:]\s*classics"]),
+    ("Historical Fiction", &[r"historical fiction", r"fiction\s*[-/:]\s*historical", r"^historical$", r"romans? historiques?", r"fiction historique"]),
+    ("Romance", &[r"\bromance\b", r"sentimenta"]),
+    ("Humor", &[r"^humou?r$", r"humou?rous fiction", r"fiction\s*[-/:]\s*humou?rous", r"^humour$"]),
+    ("Classics", &[r"^classics?$", r"fiction\s*[-/:]\s*classics", r"^classiques?$"]),
     ("Literary Fiction", &[r"literary fiction", r"^literary$"]),
     ("Poetry", &[r"\bpoetry\b", r"^poems?$", r"\bpoésie\b"]),
     ("Magic", &[r"^magic$", r"fantasy & magic", r"magic\s*[-/:]"]),
     ("Dragons", &[r"dragons"]),
-    ("Young Adult", &[r"young adult", r"\bteen\b", r"^ya$"]),
-    ("Middle Grade", &[r"middle grade", r"children'?s", r"juvenile fiction", r"\bkids\b"]),
+    ("Young Adult", &[r"young adult", r"\bteen\b", r"^ya$", r"jeunes? adultes?", r"\badolescents?\b"]),
+    ("Middle Grade", &[r"middle grade", r"children'?s", r"juvenile fiction", r"\bkids\b", r"^jeunesse$"]),
     ("Media Tie-In", &[r"media tie-in", r"tie-in"]),
     ("Graphic Novel", &[r"graphic novel", r"\bcomics?\b", r"bandes? dessin"]),
-    ("Short Stories", &[r"short stories", r"^ss$"]),
+    ("Short Stories", &[r"short stories", r"^ss$", r"^nouvelles$"]),
     ("Anthology", &[r"antholog"]),
-    ("Non-Fiction", &[r"non-?fiction", r"^essays?$"]),
+    ("Non-Fiction", &[r"non-?fiction", r"^essays?$", r"^essais?$"]),
 ];
 
 /// Forms: decided by the ISFDB record, the file format or the AI, not by vote.
@@ -114,13 +114,13 @@ fn records_by_source(c: &Evidence) -> Vec<(&'static str, Vec<Vec<String>>)> {
 /// Tags recognised in a list of labels.
 fn tags_of(labels: &[String]) -> BTreeSet<&'static str> {
     static AMBIGUOUS: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r"(science fiction|sci-?fi|\bsf\b).*(fantasy)|(fantasy).*(science fiction|sci-?fi|\bsf\b)").unwrap()
+        Regex::new(r"(science[- ]fiction|sci-?fi|\bsf\b).*(fantasy)|(fantasy).*(science[- ]fiction|sci-?fi|\bsf\b)").unwrap()
     });
     static SPLIT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\s*[/;,]\s*|\s+-\s+").unwrap());
     let mut hit = BTreeSet::new();
     for label in labels {
         let low = label.trim().to_lowercase();
-        // "Sci-Fi & Fantasy" decides nothing
+        // "Sci-Fi & Fantasy" ("Science-fiction et fantasy") decides nothing
         if AMBIGUOUS.is_match(&low) {
             continue;
         }

@@ -8,6 +8,7 @@
 //! Nothing here writes anything: the engine only proposes.
 
 pub mod arbitrate;
+pub mod bnf;
 pub mod collect;
 pub mod evidence;
 pub mod legacy;
