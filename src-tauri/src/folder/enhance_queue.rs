@@ -47,6 +47,9 @@ struct Running {
     book: i64,
     cancel: Arc<AtomicBool>,
     progress: Option<Progress>,
+    /// Another cover was worked on at some time while this one was: a failure may come from
+    /// sharing the graphics card, even if the others are over when it comes.
+    company: bool,
 }
 
 #[derive(Serialize, Clone, Debug, PartialEq)]
@@ -196,7 +199,11 @@ impl Queue {
                     return;
                 };
                 let cancel = Arc::new(AtomicBool::new(false));
-                q.running.push(Running { book: job.book, cancel: cancel.clone(), progress: None });
+                let company = !q.running.is_empty();
+                for other in q.running.iter_mut() {
+                    other.company = true;
+                }
+                q.running.push(Running { book: job.book, cancel: cancel.clone(), progress: None, company });
                 (job, cancel)
             };
             changed(self.view());
@@ -219,7 +226,7 @@ impl Queue {
             });
             {
                 let mut q = self.lock();
-                let alone = q.running.len() == 1;
+                let alone = !q.running.iter().any(|r| r.book == job.book && r.company);
                 q.running.retain(|r| r.book != job.book);
                 match result {
                     Ok(done) => {
@@ -330,6 +337,7 @@ mod tests {
         let (t, seen) = (together.clone(), tries.clone());
         let gate = Arc::new(Barrier::new(WORKERS));
         let first = Arc::new(AtomicUsize::new(0));
+        let book_two = Arc::new(AtomicUsize::new(0));
         drain(
             &queue,
             workers,
@@ -339,9 +347,10 @@ mod tests {
                     gate.wait();
                 }
                 seen.lock().unwrap().push((job.book, now));
-                // book 2 fails while others are at work, and succeeds alone; book 5 always fails
+                // book 2 fails the first time, with books 1 and 3 (all three start together), and
+                // succeeds alone; book 5 always fails
                 let result = match job.book {
-                    2 if now > 1 || t.load(Ordering::SeqCst) > 1 => Err(AppError::new("enhanceFailed", "vkAllocateMemory failed")),
+                    2 if book_two.fetch_add(1, Ordering::SeqCst) == 0 => Err(AppError::new("enhanceFailed", "vkAllocateMemory failed")),
                     5 => Err(AppError::new("enhanceFailed", "no")),
                     _ => Ok(enhanced()),
                 };
@@ -358,6 +367,39 @@ mod tests {
         let again = tries.iter().rposition(|(book, _)| *book == 2).unwrap();
         assert!(tries.iter().filter(|(book, _)| *book == 2).count() == 2);
         assert!(tries[again..].iter().all(|(_, together)| *together == 1), "{tries:?}");
+    }
+
+    #[test]
+    fn a_cover_failing_after_its_company_is_over_is_tried_again() {
+        let queue = Arc::new(Queue::default());
+        let workers = queue.add(vec![job(1), job(2)]);
+        assert_eq!(workers, 2);
+        let gate = Arc::new(Barrier::new(2));
+        let tries = Arc::new(AtomicUsize::new(0));
+        let (q, n) = (queue.clone(), tries.clone());
+        drain(
+            &queue,
+            workers,
+            Arc::new(move |job, _, _| {
+                if job.book == 1 {
+                    gate.wait();
+                    return Ok(enhanced());
+                }
+                // book 2 started with book 1, and fails only once book 1 is over
+                if n.fetch_add(1, Ordering::SeqCst) == 0 {
+                    gate.wait();
+                    while !q.view().done.iter().any(|d| d.book == 1) {
+                        std::thread::yield_now();
+                    }
+                    return Err(AppError::new("enhanceFailed", "vkAllocateMemory failed"));
+                }
+                Ok(enhanced())
+            }),
+        );
+        let view = queue.view();
+        assert_eq!(tries.load(Ordering::SeqCst), 2);
+        assert!(view.failed.is_empty(), "{:?}", view.failed);
+        assert_eq!((view.asked, view.finished, view.done.len()), (2, 2, 2));
     }
 
     #[test]
