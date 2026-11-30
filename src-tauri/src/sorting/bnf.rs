@@ -11,9 +11,9 @@ use serde_json::{json, Value};
 
 const SRU: &str = "https://catalogue.bnf.fr/api/SRU";
 
-/// A CQL string: quotes and backslashes escaped.
+/// A CQL string: quotes and backslashes taken out.
 fn cql(text: &str) -> String {
-    text.replace('\\', " ").replace('"', " ").split_whitespace().collect::<Vec<_>>().join(" ")
+    text.replace(['\\', '"'], " ").split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 fn sru_url(query: &str) -> String {
