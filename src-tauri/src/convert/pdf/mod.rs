@@ -165,6 +165,13 @@ fn details(doc: &Document) -> Meta {
     if tags.is_empty() {
         tags = xmp.subjects;
     }
+    // the subject is a summary, or a genre in a few words ("Fantasy Fiction"): that is a tag
+    let mut description = usable(&info.subject);
+    if let Some(genre) = description.take_if(|s| s.split_whitespace().count() <= 4 && !s.contains(['.', '!', '?'])) {
+        if !tags.contains(&genre) {
+            tags.push(genre);
+        }
+    }
     Meta {
         title,
         authors,
@@ -172,7 +179,7 @@ fn details(doc: &Document) -> Meta {
         publisher: xmp.publisher,
         published: xmp.published,
         isbn: xmp.isbn,
-        description: usable(&info.subject).or(xmp.description),
+        description: description.or(xmp.description),
         series: xmp.series,
         tags,
         ..Meta::default()

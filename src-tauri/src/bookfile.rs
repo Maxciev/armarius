@@ -87,6 +87,15 @@ pub fn read(path: &Path) -> FileMeta {
         _ => None,
     };
     let Some(mut meta) = read else { return named };
+    // a PDF's author is often whoever made the file (a scanner's name): when the file's name
+    // gives another author, one with no name in common, the file's name is believed
+    let words = |names: &[String]| -> Vec<String> { names.iter().flat_map(|n| n.split(|c: char| !c.is_alphabetic())).filter(|w| w.chars().count() >= 3).map(str::to_lowercase).collect() };
+    if format == "PDF" && !named.authors.is_empty() && !meta.authors.is_empty() {
+        let theirs = words(&named.authors);
+        if !words(&meta.authors).iter().any(|w| theirs.contains(w)) {
+            meta.authors.clear();
+        }
+    }
     if meta.title.trim().is_empty() {
         meta.title = named.title;
     }
@@ -616,6 +625,12 @@ pub(crate) mod tests {
         let path = tmp.join("Eric - Terry Pratchett.pdf");
         std::fs::write(&path, pdf("<< /Title (eric.indd) >>")).unwrap();
         assert_eq!(read(&path), from_name("Eric - Terry Pratchett"));
+        // the one who scanned it is not the author; a genre is not a summary
+        std::fs::write(&path, pdf("<< /Title (Eric) /Author (Abbas) /Subject (Fantasy Fiction) >>")).unwrap();
+        let meta = read(&path);
+        assert_eq!((meta.authors.clone(), meta.tags.clone(), meta.description.clone()), (vec!["Terry Pratchett".to_string()], vec!["Fantasy Fiction".to_string()], None));
+        std::fs::write(&path, pdf("<< /Title (Eric) /Author (Sir Terry Pratchett) >>")).unwrap();
+        assert_eq!(read(&path).authors, vec!["Sir Terry Pratchett"]);
         std::fs::write(&path, b"%PDF-1.4 cut short").unwrap();
         assert_eq!(read(&path), from_name("Eric - Terry Pratchett"));
 
