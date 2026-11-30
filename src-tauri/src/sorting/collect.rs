@@ -242,10 +242,22 @@ pub fn same_part(ours: &str, theirs: &str) -> bool {
 /// The titles to search for: without a number in brackets or an edition note; both halves of "A / B".
 pub fn title_variants(title: &str) -> Vec<String> {
     let t = re!(r"\s*[\[{(]\d[\d.,; -]*\]\s*$").replace(title, "").trim().to_string();
+    let t = strip_leading_number(&t);
     let cut = re!(r"(?i)\s*\((?:[^()]*\b(?:edition|illustrated|enhanced|anniversary|deluxe|unabridged|book|part|volume|vol)\b[^()]*|the lord of the rings[^()]*)\)?\s*$").replace(&t, "").trim().to_string();
     let t = if cut.is_empty() { t } else { cut };
     let parts: Vec<String> = re!(r"\s+/\s+").split(&t).map(str::trim).filter(|p| !p.is_empty()).map(str::to_string).collect();
     if parts.is_empty() { vec![t] } else { parts }
+}
+
+/// "01 Lord of the Silver Bow", "1 - Mort", "#3 Title", "[02] Title" → the title without the
+/// volume number written in front of it, as the files of a series are often named. A number that
+/// belongs to the title stays: "1984", "2001: A Space Odyssey", "12 Rules for Life".
+pub fn strip_leading_number(title: &str) -> String {
+    let front = re!(r"^\s*(?:#\s*\d+(?:[.,]\d+)?\s*[-–—._)]?|[\[(]\s*\d+(?:[.,]\d+)?\s*[\])]|0\d*(?:[.,]\d+)?\s*[-–—._)]?|\d+(?:[.,]\d+)?\s*[-–—_)]|\d+\.\s)\s*[-–—]?\s*(\p{L}.*)$");
+    match front.captures(title) {
+        Some(m) => m[1].trim().to_string(),
+        None => title.to_string(),
+    }
 }
 
 pub fn strip_tags(html: &str) -> String {
@@ -1297,6 +1309,16 @@ mod tests {
         assert_eq!(title_variants("Mort (Illustrated Edition)"), vec!["Mort"]);
         assert_eq!(title_variants("Dragonflight / Dragonquest"), vec!["Dragonflight", "Dragonquest"]);
         assert_eq!(title_variants("(Illustrated)"), vec!["(Illustrated)"]);
+        // a volume number in front of the title, as series files are often named
+        assert_eq!(title_variants("01 Lord of the Silver Bow"), vec!["Lord of the Silver Bow"]);
+        assert_eq!(title_variants("02 - Shield of the Sky [2]"), vec!["Shield of the Sky"]);
+        for (raw, title) in [("1 - Mort", "Mort"), ("1. Mort", "Mort"), ("#4 Mort", "Mort"), ("[04] Mort", "Mort"), ("(4) Mort", "Mort"), ("4_Mort", "Mort"), ("3.5 – Mort", "Mort")] {
+            assert_eq!(strip_leading_number(raw), title, "{raw}");
+        }
+        // numbers that belong to the title stay
+        for title in ["1984", "2001: A Space Odyssey", "12 Rules for Life", "20,000 Leagues Under the Sea", "11/22/63", "1Q84", "Fahrenheit 451", "01"] {
+            assert_eq!(strip_leading_number(title), title);
+        }
         assert_eq!(strip_tags("<p>A &amp; B</p><br/>C"), "A & B\n\nC");
     }
 

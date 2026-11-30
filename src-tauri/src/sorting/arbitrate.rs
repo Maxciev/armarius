@@ -100,7 +100,7 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
     let unpublished = matches!(kind, Some("fanfic" | "script"));
     let wook = c.wook.as_ref().filter(|w| w.error.is_none());
     let mut prop = Proposed {
-        title: TITLE_NUMBER.replace(&cur.title, "").trim().to_string(),
+        title: super::collect::strip_leading_number(TITLE_NUMBER.replace(&cur.title, "").trim()),
         authors: cur.authors.clone(),
         series: cur.series.clone(),
         series_index: cur.series_index,
@@ -979,6 +979,15 @@ mod tests {
         assert_eq!(d.sources["title"], src("numberRemoved"));
         assert_eq!(d.proposed.pubdate.as_deref(), Some("1996-08-01"));
         assert_eq!(d.notes[0], m("originallyTitled").with("title", "Red Star Rising"));
+    }
+
+    #[test]
+    fn a_number_in_front_of_the_title_is_removed() {
+        let mut c = book(json!({}));
+        c.current.title = "01 Lord of the Silver Bow".into();
+        let d = run(&c);
+        assert_eq!(d.proposed.title, "Lord of the Silver Bow");
+        assert_eq!(d.sources["title"], src("numberRemoved"));
     }
 
     #[test]
