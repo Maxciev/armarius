@@ -166,7 +166,7 @@ fn details(doc: &Document) -> Meta {
         tags = xmp.subjects;
     }
     // the subject is a summary, or a genre in a few words ("Fantasy Fiction"): that is a tag
-    let mut description = usable(&info.subject);
+    let mut description = usable(&info.subject).or(xmp.description);
     if let Some(genre) = description.take_if(|s| s.split_whitespace().count() <= 4 && !s.contains(['.', '!', '?']))
         && !tags.contains(&genre)
     {
@@ -179,7 +179,7 @@ fn details(doc: &Document) -> Meta {
         publisher: xmp.publisher,
         published: xmp.published,
         isbn: xmp.isbn,
-        description: description.or(xmp.description),
+        description,
         series: xmp.series,
         tags,
         ..Meta::default()
@@ -553,6 +553,16 @@ mod tests {
         assert_eq!(meta.authors, ["Terry Pratchett", "Neil Gaiman"]);
         assert_eq!(meta.tags, ["Fantasy", "Humour"]);
         assert!(cover.is_none());
+
+        // a genre as the XMP's description, with a Subject that says the same
+        let packet = r#"<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:description><rdf:Alt><rdf:li xml:lang="x-default">Fantasy Fiction</rdf:li></rdf:Alt></dc:description></rdf:Description></rdf:RDF></x:xmpmeta>"#;
+        let stream = format!("<< /Type /Metadata /Subtype /XML /Length {} >>\nstream\n{packet}\nendstream", packet.len());
+        for info in ["<< /Title (A Wizard of Earthsea) >>", "<< /Title (A Wizard of Earthsea) /Subject (Fantasy Fiction) >>"] {
+            let data = pdf(&["<< /Type /Catalog /Pages 2 0 R /Metadata 5 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>", "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >>", info, &stream], "/Info 4 0 R");
+            std::fs::write(&path, &data).unwrap();
+            let (meta, _) = details_of(&path).expect("read");
+            assert_eq!((meta.description, meta.tags), (None, vec!["Fantasy Fiction".to_string()]), "{info}");
+        }
         std::fs::write(&path, b"this is not a PDF").unwrap();
         assert!(details_of(&path).is_none());
         std::fs::remove_dir_all(&dir).ok();
