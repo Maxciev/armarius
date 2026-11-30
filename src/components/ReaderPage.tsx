@@ -48,7 +48,36 @@ function newer(candidate: string, current: string): boolean {
   return false;
 }
 
-const CHANGED_LABELS: Record<string, string> = { title: "sort.fields.title", authors: "sort.fields.authors", series: "sort.fields.series", cover: "sort.cover", summary: "sort.fields.comments", read: "book.read" };
+/**
+ * What the reader plugged in holds, kept when the page is left: coming back to the page does not
+ * read the reader again while it stays plugged in. `lib` is the library the contents were read
+ * against; when it has changed since, they are read again, out of sight.
+ */
+let kept: { key: string; shelf: Shelf; sentNow: Set<number>; lib: LibraryView | null } | null = null;
+let watching = 0;
+
+/** While the page is closed, forgets what was kept as soon as the reader is unplugged. */
+function watchUnplugged() {
+  if (watching || !kept) return;
+  watching = window.setInterval(() => {
+    if (!kept) {
+      stopWatching();
+      return;
+    }
+    invoke<ReaderDevice[]>("devices")
+      .then((found) => {
+        if (kept && !found.some((d) => d.key === kept!.key)) kept = null;
+      })
+      .catch(() => {});
+  }, 3000);
+}
+
+function stopWatching() {
+  window.clearInterval(watching);
+  watching = 0;
+}
+
+const CHANGED_LABELS: Record<string, string> ={ title: "sort.fields.title", authors: "sort.fields.authors", series: "sort.fields.series", cover: "sort.cover", summary: "sort.fields.comments", read: "book.read" };
 
 export function ReaderPage({ lib, readers, onOpenSettings, onLibraryChanged, onReadersChanged }: Props) {
   const { t, i18n } = useTranslation();
@@ -64,12 +93,28 @@ export function ReaderPage({ lib, readers, onOpenSettings, onLibraryChanged, onR
   const [report, setReport] = useState<(SendReport & { refresh: boolean }) | null>(null);
   const [error, setError] = useState<unknown>(null);
   // what the reader holds: read once when it is plugged in, and again on request
-  const [shelf, setShelf] = useState<Shelf | null>(null);
-  const [reading, setReading] = useState(false);
+  const [shelf, setShelf] = useState<Shelf | null>(() => kept?.shelf ?? null);
+  // "shown" while the user waits for it; "quiet" when what was kept stays on screen meanwhile
+  const [reading, setReading] = useState<"shown" | "quiet" | null>(null);
   const [marked, setMarked] = useState(0);
-  const shelfOf = useRef<string | null>(null);
+  const shelfOf = useRef<string | null>(kept?.key ?? null);
+  // the library the contents were read against
+  const shelfLib = useRef<LibraryView | null>(kept?.lib ?? null);
+  // what was kept was read against another library: read again, out of sight
+  const stale = useRef(!!kept && kept.lib !== lib);
+  const libNow = useRef(lib);
+  libNow.current = lib;
   // books put on the reader since its contents were read
-  const [sentNow, setSentNow] = useState<Set<number>>(new Set());
+  const [sentNow, setSentNow] = useState<Set<number>>(() => kept?.sentNow ?? new Set());
+
+  // the page closes: what was read is kept until the reader is unplugged
+  useEffect(() => {
+    stopWatching();
+    return watchUnplugged;
+  }, []);
+  useEffect(() => {
+    if (shelf && shelfOf.current) kept = { key: shelfOf.current, shelf, sentNow, lib: shelfLib.current };
+  }, [shelf, sentNow]);
   const [ejecting, setEjecting] = useState(false);
   const [ejected, setEjected] = useState(false);
   // what sending each book to this reader takes when it is more than a copy
@@ -109,13 +154,14 @@ export function ReaderPage({ lib, readers, onOpenSettings, onLibraryChanged, onR
 
   /** Reads what the reader holds; what was read on it is marked in the library. */
   const readShelf = useCallback(
-    async (key: string, root: string) => {
+    async (key: string, root: string, quiet = false) => {
       shelfOf.current = key;
-      setReading(true);
+      setReading(quiet ? "quiet" : "shown");
       setError(null);
       try {
         const found = await invoke<Shelf>("device_shelf", { root });
         if (shelfOf.current !== key) return;
+        shelfLib.current = found.view ?? libNow.current;
         setShelf(found);
         setSentNow(new Set());
         setMarked(found.markedRead.length);
@@ -124,26 +170,36 @@ export function ReaderPage({ lib, readers, onOpenSettings, onLibraryChanged, onR
       } catch (e) {
         if (shelfOf.current === key) setError(e);
       } finally {
-        if (shelfOf.current === key) setReading(false);
+        if (shelfOf.current === key) setReading(null);
       }
     },
     [onLibraryChanged, onReadersChanged],
   );
 
   useEffect(() => {
+    // the readers plugged in are not known yet: what was kept stays on screen
+    if (devices === null) return;
     if (!deviceKey || !deviceRoot) {
       shelfOf.current = null;
+      kept = null;
       setShelf(null);
-      setReading(false);
+      setReading(null);
       return;
     }
-    if (shelfOf.current === deviceKey) return;
+    if (shelfOf.current === deviceKey) {
+      if (stale.current) {
+        stale.current = false;
+        readShelf(deviceKey, deviceRoot, true);
+      }
+      return;
+    }
+    stale.current = false;
     setShelf(null);
     setMarked(0);
     setEjected(false);
     setReport(null);
     readShelf(deviceKey, deviceRoot);
-  }, [deviceKey, deviceRoot, readShelf]);
+  }, [devices, deviceKey, deviceRoot, readShelf]);
 
   // what each book needs on this reader; asked again when the library changes (a book converted)
   // and when the user names the reader's family, which decides its formats
@@ -456,7 +512,7 @@ export function ReaderPage({ lib, readers, onOpenSettings, onLibraryChanged, onR
               <h2>
                 <span className="reader-dot reader-dot-big" style={{ background: readerColor(readers, device.key) }} aria-hidden="true" /> <bdi>{device.name || t("reader.familyOther")}</bdi>
               </h2>
-              <button type="button" className="secondary" onClick={eject} disabled={busy || reading}>
+              <button type="button" className="secondary" onClick={eject} disabled={busy || !!reading}>
                 {ejecting ? t("reader.ejecting") : t("reader.eject")}
               </button>
             </div>
@@ -482,7 +538,7 @@ export function ReaderPage({ lib, readers, onOpenSettings, onLibraryChanged, onR
                 <span className="muted small">{device.recognised === "chosen" ? t("reader.chosenHint") : t("reader.unknownHint")}</span>
               </label>
             )}
-            {reading ? (
+            {reading === "shown" ? (
               <div className="folder-progress" role="status">
                 <span>{t("reader.reading")}</span>
                 <progress />
@@ -490,7 +546,7 @@ export function ReaderPage({ lib, readers, onOpenSettings, onLibraryChanged, onR
             ) : shelf ? (
               <div className="section-head">
                 <p>{count("reader.holds", shelf.books.length, { mine: nf.format(mine) })}</p>
-                <button type="button" className="link small" onClick={() => readShelf(device.key, device.root)} disabled={busy}>
+                <button type="button" className="link small" onClick={() => readShelf(device.key, device.root)} disabled={busy || !!reading}>
                   {t("reader.reload")}
                 </button>
               </div>
