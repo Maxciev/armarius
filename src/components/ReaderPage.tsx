@@ -537,7 +537,7 @@ export function ReaderPage({ lib, readers, onOpenSettings, onLibraryChanged, onR
                     </option>
                   ))}
                 </select>
-                <span className="muted small">{device.recognised === "chosen" ? t("reader.chosenHint") : t("reader.unknownHint")}</span>
+                <span className="muted small">{device.recognised === "chosen" ? t("reader.chosenHint") : t(device.transport === "mtp" ? "reader.unknownHintMtp" : "reader.unknownHint")}</span>
               </label>
             )}
             {reading === "shown" ? (
@@ -603,7 +603,7 @@ export function ReaderPage({ lib, readers, onOpenSettings, onLibraryChanged, onR
           {report.sent.length ? <p>{report.refresh ? count("reader.refreshed", report.sent.length) : t("reader.sent", { count: report.sent.length, n: nf.format(report.sent.length), size: fmtBytes(report.bytes) })}</p> : null}
           {report.converted.length ? <p>{count("reader.converted", report.converted.length)}</p> : null}
           {report.cancelled ? <p>{t("reader.cancelled")}</p> : null}
-          {report.sent.length ? <p>{t("reader.sentNote")}</p> : null}
+          {report.sent.length ? <p>{t(device?.transport === "mtp" ? "reader.sentNoteMtp" : "reader.sentNote")}</p> : null}
           {report.failed.length ? (
             <>
               <p>{count("reader.failed", report.failed.length)}</p>
