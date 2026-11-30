@@ -88,11 +88,11 @@ pub fn cover(library: &Path, data: &Path, id: i64) -> AppResult<Vec<u8>> {
     Ok(fs::read(library.join(&location.folder).join(COVER_FILE))?)
 }
 
-fn tidy_text(text: &str) -> String {
+pub(crate) fn tidy_text(text: &str) -> String {
     text.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-fn tidy_list(values: &[String]) -> Vec<String> {
+pub(crate) fn tidy_list(values: &[String]) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     for value in values.iter().map(|v| tidy_text(v)).filter(|v| !v.is_empty()) {
         if !out.contains(&value) {
@@ -109,7 +109,7 @@ fn tidy_series(series: &Option<SeriesRef>) -> Option<SeriesRef> {
 }
 
 /// "1987", "1987-11", "1987-11-12" → "1987-01-01", "1987-11-01", "1987-11-12".
-fn tidy_date(raw: &Option<String>) -> AppResult<Option<String>> {
+pub(crate) fn tidy_date(raw: &Option<String>) -> AppResult<Option<String>> {
     let Some(raw) = raw.as_deref().map(str::trim).filter(|r| !r.is_empty()) else { return Ok(None) };
     let parts: Vec<&str> = raw.split('-').collect();
     let number = |i: usize, digits: usize, range: std::ops::RangeInclusive<u32>| match parts.get(i) {

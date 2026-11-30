@@ -5,7 +5,7 @@
 //! then renamed after its new title and author.
 
 use super::card::{self, backup, history, tmp_path, Card, SeriesRef, COVER_FILE};
-use super::{index, names};
+use super::{edit, index, names};
 use crate::calibre::Book;
 use crate::error::{AppError, AppResult};
 use crate::releases::http::USER_AGENT;
@@ -57,15 +57,62 @@ fn mark(card: &mut Card, d: &Decision, now: i64, name: &str, sources: &[&str]) {
     };
 }
 
-/// Puts the proposal's accepted values into the card. Returns the fields that changed, as the
-/// review page names them. A value the card already has is left alone, so applying twice changes
-/// nothing.
+/// The proposal with the values the user typed in its place ("My choice"), and the fields they
+/// replace. Those values are written as the proposal's would be, marked as typed by hand; one
+/// that cannot be read (an empty title, a date that is none) is left out.
+fn with_own(d: &Decision, own: &review::OwnValues) -> (Decision, Vec<&'static str>) {
+    let mut d = d.clone();
+    let mut typed: Vec<&'static str> = Vec::new();
+    let mut by_hand = |d: &mut Decision, field: &'static str| {
+        d.sources.insert(field.to_string(), vec![Message::new("manual")]);
+        typed.push(field);
+    };
+    if let Some(title) = own.title.as_deref().map(edit::tidy_text).filter(|t| !t.is_empty()) {
+        d.proposed.title = title;
+        by_hand(&mut d, "title");
+    }
+    if let Some(authors) = own.authors.as_deref().map(edit::tidy_list).filter(|a| !a.is_empty()) {
+        d.proposed.authors = authors;
+        by_hand(&mut d, "authors");
+    }
+    let index = |i: Option<f64>| i.filter(|i| i.is_finite() && *i >= 0.0);
+    if let Some(series) = &own.series {
+        let name = edit::tidy_text(&series.name);
+        d.proposed.series_index = index(series.index);
+        d.proposed.series = (!name.is_empty()).then_some(name);
+        by_hand(&mut d, "series");
+    }
+    if let Some(cycle) = &own.cycle {
+        let name = edit::tidy_text(&cycle.name);
+        d.proposed.cycle_index = index(cycle.index);
+        d.proposed.cycle = (!name.is_empty()).then_some(name);
+        by_hand(&mut d, "cycle");
+    }
+    if let Ok(Some(date)) = edit::tidy_date(&own.pubdate) {
+        d.proposed.pubdate = Some(date);
+        by_hand(&mut d, "pubdate");
+    }
+    if let Some(tags) = &own.tags {
+        d.proposed.tags = Some(edit::tidy_list(tags));
+        d.tags_replace = true;
+        by_hand(&mut d, "tags");
+    }
+    (d, typed)
+}
+
+/// Puts the proposal's accepted values into the card, or the ones the user typed in their place.
+/// Returns the fields that changed, as the review page names them. A value the card already has
+/// is left alone, so applying twice changes nothing.
 pub fn set_fields(card: &mut Card, d: &Decision, choice: &BookChoice, now: i64) -> Vec<String> {
+    let (d, typed) = with_own(d, &choice.own);
+    let d = &d;
     let p = &d.proposed;
-    let accepted = |field: &str| !choice.refused.iter().any(|r| r == field);
+    let accepted = |field: &str| typed.contains(&field) || !choice.refused.iter().any(|r| r == field);
     let mut fields: Vec<String> = Vec::new();
 
-    let title = choice.title.clone().filter(|t| !t.trim().is_empty()).unwrap_or_else(|| p.title.clone());
+    // a title typed by hand wins over the one picked among the book's titles
+    let picked = choice.title.clone().filter(|t| !t.trim().is_empty() && !typed.contains(&"title"));
+    let title = picked.unwrap_or_else(|| p.title.clone());
     if accepted("title") && !title.trim().is_empty() && title != card.title {
         card.sort_title = Some(card::title_sort(&title, card.language()));
         card.title = title;
@@ -86,10 +133,9 @@ pub fn set_fields(card: &mut Card, d: &Decision, choice: &BookChoice, now: i64) 
             fields.push("series".into());
         }
     }
-    if accepted("cycle")
-        && let Some(name) = p.cycle.clone().filter(|c| !c.trim().is_empty())
-    {
-        let cycle = Some(SeriesRef { name, index: p.cycle_index });
+    // a proposal without a cycle leaves the card's alone; "no cycle" typed by hand takes it away
+    let cycle = p.cycle.clone().filter(|c| !c.trim().is_empty()).map(|name| SeriesRef { name, index: p.cycle_index });
+    if accepted("cycle") && (cycle.is_some() || typed.contains(&"cycle")) {
         let same_index = cycle.as_ref().and_then(|c| c.index) == card.cycle.as_ref().and_then(|c| c.index);
         if !same_series(&cycle, &card.cycle) || !same_index {
             card.cycle = cycle;
@@ -97,10 +143,14 @@ pub fn set_fields(card: &mut Card, d: &Decision, choice: &BookChoice, now: i64) 
             fields.push("cycle".into());
         }
     }
-    // the sources give a month at best: a change of day alone is not a change
+    // the sources give a month at best: a change of day alone is not a change, unless it was typed
+    let same_date = |date: &str| match typed.contains(&"pubdate") {
+        true => card.published.as_deref() == Some(date),
+        false => card.published.as_deref().and_then(|c| c.get(..7)) == date.get(..7),
+    };
     if accepted("pubdate")
         && let Some(date) = p.pubdate.as_deref().filter(|d| d.len() >= 7)
-        && card.published.as_deref().and_then(|c| c.get(..7)) != date.get(..7)
+        && !same_date(date)
     {
         card.published = Some(date.get(..10).unwrap_or(date).to_string());
         mark(card, d, now, "published", &["pubdate"]);
@@ -528,6 +578,51 @@ mod tests {
         assert!(!dir.join(HISTORY_DIR).exists());
         assert_eq!(revert(&lib, &data, 7).unwrap_err().code, "nothingToUndo");
         let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn writes_the_values_typed_in_place_of_the_proposal() {
+        use review::{OwnSeries, OwnValues};
+        let fresh = || Card {
+            title: "Mort [4]".into(),
+            authors: vec!["Terry Pratchett".into()],
+            series: Some(SeriesRef { name: "Discworld".into(), index: Some(4.0) }),
+            cycle: Some(SeriesRef { name: "Death".into(), index: Some(1.0) }),
+            tags: vec!["Fantasy".into(), "Humour".into()],
+            published: Some("1987-11-01".into()),
+            ..Default::default()
+        };
+        let own = OwnValues {
+            title: Some("  Mort,   a Discworld novel ".into()),
+            series: Some(OwnSeries { name: "Discworld".into(), index: Some(6.0) }),
+            cycle: Some(OwnSeries { name: " ".into(), index: None }),
+            pubdate: Some("1987-11-12".into()),
+            tags: Some(vec!["Humour".into(), " ".into()]),
+            ..Default::default()
+        };
+        // typed values win over a refusal and over the title picked among the book's titles
+        let choice = BookChoice { status: "validated".into(), refused: vec!["series".into(), "pubdate".into()], title: Some("Mortality".into()), own, ..Default::default() };
+        let mut card = fresh();
+        let fields = set_fields(&mut card, &decision(), &choice, 1_795_429_800);
+        assert_eq!(fields, vec!["title", "series", "cycle", "pubdate", "tags", "languages"]);
+        assert_eq!(card.title, "Mort, a Discworld novel");
+        assert_eq!(card.series, Some(SeriesRef { name: "Discworld".into(), index: Some(6.0) }));
+        assert_eq!(card.cycle, None);
+        // a day typed by hand is a change, where one from the sources is not
+        assert_eq!(card.published.as_deref(), Some("1987-11-12"));
+        assert_eq!(card.tags, vec!["Humour"]);
+        assert_eq!(card.sources["series"][0].code, "manual");
+        assert_eq!(card.sources["published"][0].code, "manual");
+        // writing the same choice again changes nothing
+        assert!(set_fields(&mut card, &decision(), &choice, 1_795_429_900).is_empty());
+
+        // a value that cannot be read is left out: the proposal goes on as if nothing was typed
+        let unreadable = OwnValues { title: Some("  ".into()), pubdate: Some("soon".into()), ..Default::default() };
+        let mut card = fresh();
+        let choice = BookChoice { status: "validated".into(), refused: vec!["pubdate".into()], own: unreadable, ..Default::default() };
+        let fields = set_fields(&mut card, &decision(), &choice, 1_795_429_800);
+        assert_eq!(card.title, "Mort");
+        assert!(!fields.contains(&"pubdate".to_string()));
     }
 
     #[test]

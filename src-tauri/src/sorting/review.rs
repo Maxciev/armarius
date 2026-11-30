@@ -29,9 +29,48 @@ pub struct BookChoice {
     /// Other covers (their keys) to keep next to the book, in reserve.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub reserve: Vec<String>,
+    /// Values the user typed in place of the proposal's ("My choice"), field by field.
+    #[serde(default, skip_serializing_if = "OwnValues::is_empty")]
+    pub own: OwnValues,
     /// When the choices were written into the library (seconds since 1970).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub applied_at: Option<i64>,
+}
+
+/// Values the user typed on the review page instead of taking the current or the proposed one.
+/// A field set here is written as typed, whatever the proposal says.
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct OwnValues {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub authors: Option<Vec<String>>,
+    /// A name left empty means no series.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub series: Option<OwnSeries>,
+    /// A name left empty means no cycle.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cycle: Option<OwnSeries>,
+    /// "1987", "1987-11" or "1987-11-12".
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pubdate: Option<String>,
+    /// The book's whole list of tags (an empty one takes them all away).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tags: Option<Vec<String>>,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct OwnSeries {
+    pub name: String,
+    pub index: Option<f64>,
+}
+
+impl OwnValues {
+    pub fn is_empty(&self) -> bool {
+        *self == Self::default()
+    }
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
