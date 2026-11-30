@@ -167,10 +167,10 @@ fn details(doc: &Document) -> Meta {
     }
     // the subject is a summary, or a genre in a few words ("Fantasy Fiction"): that is a tag
     let mut description = usable(&info.subject);
-    if let Some(genre) = description.take_if(|s| s.split_whitespace().count() <= 4 && !s.contains(['.', '!', '?'])) {
-        if !tags.contains(&genre) {
-            tags.push(genre);
-        }
+    if let Some(genre) = description.take_if(|s| s.split_whitespace().count() <= 4 && !s.contains(['.', '!', '?']))
+        && !tags.contains(&genre)
+    {
+        tags.push(genre);
     }
     Meta {
         title,
