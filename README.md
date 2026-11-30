@@ -56,32 +56,14 @@ To run the app on another data folder (tests, portable use), set `ARMARIUS_DATA_
 
 Releases are served from [armarius.app](https://armarius.app), where the app looks for updates (`/releases/latest.json`). Updates are signed: the public key goes in `plugins.updater.pubkey` of `src-tauri/tauri.conf.json`, the private key stays with the maintainer (by default `~/.tauri/armarius.key`, never in this repository).
 
-The Windows installer is built on GitHub and signed by SignPath Foundation (see the [code signing policy](#code-signing-policy)); the update signature is made on the maintainer's computer.
-
-```powershell
-node scripts/release.mjs prepare 0.2.1
-git commit -am "Release 0.2.1"
-git tag v0.2.1
-git push origin main v0.2.1
-```
-
-Pushing the tag starts the [release workflow](.github/workflows/release.yml): it builds the installer and sends it to SignPath, where a maintainer approves the signing request. When the run is green:
+The Windows installer has no code signature yet, so Windows warns before installing it; code signing is being set up. Until then a release is built and laid out on the maintainer's computer:
 
 ```powershell
 $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = "…"
-node scripts/release.mjs publish 0.2.1 --notes "What changed"
+node scripts/release.mjs 0.2.1 --notes "What changed"
 ```
 
-The script downloads the signed installer (with the [GitHub CLI](https://cli.github.com)), checks its code signature, signs it for the updater and lays it out in the website's repository (`../armarius-site/releases/`, or `--site <path>`) with `latest.json` and `downloads.json`. It uploads and commits nothing. `node scripts/release.mjs 0.2.1` still builds everything locally, without code signing.
-
-## Code signing policy
-
-Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
-
-- Committers and reviewers: [Maxciev](https://github.com/Maxciev)
-- Approvers: [Maxciev](https://github.com/Maxciev)
-
-Only the Windows installer built from this repository by the [release workflow](.github/workflows/release.yml), on GitHub's own machines, is signed, and every signing request is approved by hand. The installer also carries, unchanged, the [ncnn](https://github.com/Tencent/ncnn) library (BSD 3-Clause), downloaded from Tencent's release page and checked against its SHA-256 by [scripts/fetch-engine.mjs](scripts/fetch-engine.mjs).
+The script sets the version, builds the installer, signs it for the updater and lays it out in the website's repository (`../armarius-site/releases/`, or `--site <path>`) with `latest.json` and `downloads.json`. It uploads and commits nothing.
 
 ## Privacy
 
