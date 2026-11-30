@@ -35,7 +35,7 @@ Armarius is built desktop first; the reading app (Android, iOS, e-ink readers) c
 The announcement comes when these are done, within one to two weeks; the first testers read French.
 - Done: books in French organized in French (see "Books in another language" below).
 - Done: "A problem, an idea?" in Settings, and "Report this problem" on a page that failed: a message to contact@armarius.app opens in the user's own mail program with the version and the system written in (and what went wrong, from an error page). Armarius sends nothing itself; the address can be copied for those without a mail program.
-- The Windows installer signed by SignPath Foundation (application sent on 2026-11-29); without it, Windows warns at the first start.
+- The Windows installer code-signed; without it, Windows warns at the first start. SignPath Foundation declined on 2026-11-30 (not enough public visibility yet); Azure Artifact Signing is the next way, and the release workflow's signing step is to be switched to it.
 - macOS and Linux for version 1.0 (below).
 - The website: conversion, sharper covers and the reader shown with the rest.
 - The trademark filed (INPI, word mark ARMARIUS, classes 9 and 42).

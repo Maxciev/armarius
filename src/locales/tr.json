@@ -39,7 +39,12 @@
     "viewTable": "Tablo",
     "viewLabel": "Görünüm",
     "read": "Okunanlar",
-    "unread": "Okunmayanlar"
+    "unread": "Okunmayanlar",
+    "language": "Dil",
+    "allLanguages": "Tüm diller",
+    "noLanguage": "Dil bilinmiyor",
+    "shown_one": "{{count, number}} kitap / {{total, number}}",
+    "shown_other": "{{count, number}} kitap / {{total, number}}"
   },
   "foot": {
     "calibreLibrary": "calibre kitaplığı",

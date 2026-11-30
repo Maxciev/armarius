@@ -1,6 +1,7 @@
 import { convertFileSrc } from "@tauri-apps/api/core";
 import i18n from "i18next";
 import type { Book, LibraryView } from "./types";
+import { normalizeLanguage } from "./metadata/languages";
 
 /** Lower case, no accents or punctuation: used for search. Non-Latin scripts are kept. */
 export function normalize(text: string): string {
@@ -186,6 +187,42 @@ export function bookMatches(book: Book, words: string[]): boolean {
   if (words.length === 0) return true;
   const hay = normalize([book.title, ...book.authors, book.series ?? "", ...book.customSeries.map((c) => c.value)].join(" "));
   return words.every((w) => hay.includes(w));
+}
+
+/** The group of books whose language was never filled in. */
+export const NO_LANGUAGE = "und";
+
+/** The languages of a book, one code each ("fre" and "fra" → "fr"); a book with none is NO_LANGUAGE. */
+export function bookLanguageKeys(book: Book): string[] {
+  const keys = new Set<string>();
+  for (const code of book.languages) {
+    const lower = code.trim().toLowerCase();
+    // a code the table does not know ("tlh") still makes its own group
+    const key = normalizeLanguage(lower) ?? (["", "und", "mul", "zxx"].includes(lower) ? null : lower);
+    if (key) keys.add(key);
+  }
+  return keys.size ? [...keys] : [NO_LANGUAGE];
+}
+
+export interface LanguageCount {
+  code: string;
+  count: number;
+}
+
+/** The languages found in a library, the most common first; "language unknown" always last. */
+export function languageCounts(books: Book[]): LanguageCount[] {
+  const counts = new Map<string, number>();
+  for (const book of books) {
+    for (const key of bookLanguageKeys(book)) counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  return [...counts]
+    .map(([code, count]) => ({ code, count }))
+    .sort((a, b) => Number(a.code === NO_LANGUAGE) - Number(b.code === NO_LANGUAGE) || b.count - a.count || a.code.localeCompare(b.code));
+}
+
+/** Whether a book is in the chosen language; null is "all languages". */
+export function inLanguage(book: Book, code: string | null): boolean {
+  return code === null || bookLanguageKeys(book).includes(code);
 }
 
 /** A text ready for `wideMatch`: normalized, and the same without spaces. */

@@ -5,7 +5,8 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { useTranslation } from "react-i18next";
 import "./App.css";
 import type { AddReport, AdoptProgress, AdoptReport, Book, LibraryView, ReleaseStore, ScanReport, Settings, WatchEvent } from "./types";
-import { SORT_KEYS, bookMatches, buildAuthors, buildSeries, bumpThumbs, errorMessage, isKeyError, normalize, sortBooks, type SortKey, shelfBooks, type ShelfBy } from "./library";
+import { SORT_KEYS, bookMatches, buildAuthors, buildSeries, bumpThumbs, errorMessage, inLanguage, isKeyError, languageCounts, normalize, sortBooks, type SortKey, shelfBooks, type ShelfBy } from "./library";
+import { LanguageFilter } from "./components/LanguageFilter";
 import { releasesBySeries } from "./releases";
 import { detectBookLanguage } from "./metadata/languages";
 import { BuyContext, type BuyContextValue, type SeriesBuyInfo } from "./buyContext";
@@ -408,10 +409,21 @@ function App() {
   const words = useMemo(() => normalize(query).split(" ").filter(Boolean), [query]);
   // the library narrowed to the books read, or to those not read yet
   const [readFilter, setReadFilter] = useState<"all" | "read" | "unread">("all");
+  // the library narrowed to the books in one language (null: all of them)
+  const languageGroups = useMemo(() => (lib ? languageCounts(lib.books) : []), [lib]);
+  const [chosenLanguage, setChosenLanguage] = useState<string | null>(null);
+  // a language no book is in any more (another library, books removed) is forgotten
+  const languageFilter = languageGroups.some((g) => g.code === chosenLanguage) ? chosenLanguage : null;
   const shownBooks = useMemo(
-    () => (lib ? sortBooks(lib.books.filter((b) => bookMatches(b, words) && (readFilter === "all" || (readFilter === "read") === (b.read === "read"))), sort) : []),
+    () =>
+      lib
+        ? sortBooks(
+            lib.books.filter((b) => bookMatches(b, words) && (readFilter === "all" || (readFilter === "read") === (b.read === "read")) && inLanguage(b, languageFilter)),
+            sort,
+          )
+        : [],
     // The language changes the sort order (collation), so it is a dependency too.
-    [lib, words, sort, readFilter, i18n.language],
+    [lib, words, sort, readFilter, languageFilter, i18n.language],
   );
   // books whose details were never validated in "To organize"
   const todoCount = useMemo(() => (lib?.kind === "folder" ? lib.books.filter((b) => !b.organized).length : 0), [lib]);
@@ -790,7 +802,10 @@ function App() {
                 <p className="muted">
                   {query
                     ? t("library.results", { count: shownBooks.length, query })
-                    : [
+                    : readFilter !== "all" || languageFilter !== null
+                      ? // a filter is on (read, language): how many of the library are shown
+                        t("library.shown", { count: shownBooks.length, total: lib.books.length })
+                      : [
                         t("count.books", { count: lib.books.length }),
                         t("count.authors", { count: authorCount }),
                         t("count.series", { count: series.length }),
@@ -826,6 +841,7 @@ function App() {
                     ))}
                   </div>
                 ) : null}
+                {languageGroups.length > 1 ? <LanguageFilter counts={languageGroups} value={languageFilter} onChange={setChosenLanguage} /> : null}
                 {lib.kind === "folder" ? (
                   <button type="button" className="primary" onClick={() => addBooks()} disabled={!canAdd}>
                     {t("add.button")}

@@ -35,7 +35,11 @@
     "viewTable": "表格",
     "viewLabel": "顯示方式",
     "read": "已讀",
-    "unread": "未讀"
+    "unread": "未讀",
+    "language": "語言",
+    "allLanguages": "所有語言",
+    "noLanguage": "語言未知",
+    "shown_other": "{{count, number}} 本書（共 {{total, number}} 本）"
   },
   "foot": {
     "calibreLibrary": "calibre 書庫",

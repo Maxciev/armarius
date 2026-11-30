@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Book } from "./types";
-import { cardSearchText, normalize, searchText, shelfBooks, wideMatch } from "./library";
+import { NO_LANGUAGE, bookLanguageKeys, cardSearchText, inLanguage, languageCounts, normalize, searchText, shelfBooks, wideMatch } from "./library";
 
 let next = 1;
 function book(title: string, more: Partial<Book> & { cycle?: [string, number | null] } = {}): Book {
@@ -82,5 +82,46 @@ describe("the wide search of \"To organize\"", () => {
   it("needs every word", () => {
     expect(wideMatch(cardSearchText(twins as unknown as Book), words("dragonlance"))).toBe(false);
     expect(wideMatch(searchText("The dragons of Krynn"), words("krynn twins"))).toBe(false);
+  });
+});
+
+describe("the languages of the library", () => {
+  it("brings the codes of calibre and of the files together", () => {
+    expect(bookLanguageKeys(book("A", { languages: ["fre", "fra", "FR"] }))).toEqual(["fr"]);
+    expect(bookLanguageKeys(book("B", { languages: ["eng", "fr-CA"] }))).toEqual(["en", "fr"]);
+  });
+
+  it("puts a book with no language in its own group", () => {
+    expect(bookLanguageKeys(book("C", { languages: [] }))).toEqual([NO_LANGUAGE]);
+    expect(bookLanguageKeys(book("D", { languages: ["und", ""] }))).toEqual([NO_LANGUAGE]);
+  });
+
+  it("keeps a code it does not know as its own language", () => {
+    expect(bookLanguageKeys(book("E", { languages: ["tlh"] }))).toEqual(["tlh"]);
+  });
+
+  it("counts the most common language first, the unknown one last", () => {
+    const books = [
+      book("1", { languages: [] }),
+      book("2", { languages: [] }),
+      book("3", { languages: [] }),
+      book("4", { languages: ["fre"] }),
+      book("5", { languages: ["eng"] }),
+      book("6", { languages: ["eng", "fre"] }),
+      book("7", { languages: ["eng"] }),
+    ];
+    expect(languageCounts(books)).toEqual([
+      { code: "en", count: 3 },
+      { code: "fr", count: 2 },
+      { code: NO_LANGUAGE, count: 3 },
+    ]);
+  });
+
+  it("shows a book in two languages under both", () => {
+    const both = book("Bilingue", { languages: ["eng", "fre"] });
+    expect(inLanguage(both, "fr")).toBe(true);
+    expect(inLanguage(both, "en")).toBe(true);
+    expect(inLanguage(both, "de")).toBe(false);
+    expect(inLanguage(both, null)).toBe(true);
   });
 });

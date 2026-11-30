@@ -35,7 +35,11 @@
     "viewTable": "표",
     "viewLabel": "보기",
     "read": "읽음",
-    "unread": "읽지 않음"
+    "unread": "읽지 않음",
+    "language": "언어",
+    "allLanguages": "모든 언어",
+    "noLanguage": "언어 알 수 없음",
+    "shown_other": "책 {{total, number}}권 중 {{count, number}}권"
   },
   "foot": {
     "calibreLibrary": "calibre 서재",

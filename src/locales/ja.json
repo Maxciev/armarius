@@ -35,7 +35,11 @@
     "viewTable": "表",
     "viewLabel": "表示",
     "read": "読了",
-    "unread": "未読"
+    "unread": "未読",
+    "language": "言語",
+    "allLanguages": "すべての言語",
+    "noLanguage": "言語不明",
+    "shown_other": "{{total, number}} 冊中 {{count, number}} 冊"
   },
   "foot": {
     "calibreLibrary": "calibre ライブラリ",
