@@ -7,15 +7,26 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { errorMessage } from "../library";
 import type { BookDetails, OwnCovers, SpareCover } from "../types";
 import {
+  canTypeOwn,
   chosenCover,
   coverLabel,
   fieldRows,
+  ownStart,
+  ownTextOf,
+  parseOwn,
   renderMessage,
   safeSummary,
   seriesText,
   type BookChoice,
   type Decision,
+  type FieldRow,
+  type OwnInput,
+  type OwnKey,
+  type OwnText,
 } from "../sorting";
+
+/** Which value a row of the table keeps: the book's, the proposal's, or one typed by hand. */
+type Pick = "current" | "proposed" | "own";
 
 interface Props {
   decision: Decision;
@@ -43,6 +54,48 @@ interface Props {
   onCoverChanged?: () => void;
 }
 
+/** The boxes to type one field's own value in: a text, a list, a series and its number, a date. */
+function OwnEditor({ field, label, input, error, onType }: { field: OwnKey; label: string; input: OwnInput; error?: string; onType: (input: Partial<OwnInput>) => void }) {
+  const { t } = useTranslation();
+  const errorId = `own-${field}-error`;
+  const common = { dir: "auto" as const, "aria-label": label, "aria-invalid": error ? true : undefined, "aria-describedby": error ? errorId : undefined };
+  return (
+    <div className="own-editor">
+      {field === "authors" ? (
+        <textarea {...common} rows={Math.max(2, input.text.split("\n").length)} value={input.text} placeholder={t("book.formAuthorsHint")} onChange={(e) => onType({ text: e.currentTarget.value })} />
+      ) : field === "series" || field === "cycle" ? (
+        <div className="own-series">
+          <input {...common} type="text" value={input.text} placeholder={t("sort.ownNoSeries")} onChange={(e) => onType({ text: e.currentTarget.value })} />
+          <input
+            type="text"
+            inputMode="decimal"
+            className="own-index"
+            aria-label={`${label} · ${t("book.formNumber")}`}
+            aria-invalid={error ? true : undefined}
+            placeholder={t("book.formNumber")}
+            value={input.index ?? ""}
+            onChange={(e) => onType({ index: e.currentTarget.value })}
+          />
+        </div>
+      ) : (
+        <input
+          {...common}
+          type="text"
+          value={input.text}
+          placeholder={field === "pubdate" ? "1987-11" : field === "tags" ? t("book.formTagsHint") : undefined}
+          title={field === "pubdate" ? t("book.formPublishedHint") : undefined}
+          onChange={(e) => onType({ text: e.currentTarget.value })}
+        />
+      )}
+      {error ? (
+        <span id={errorId} className="own-error small">
+          {t(error)}
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
 export function SortBook({ decision: d, choice, position, total, currentThumb, onSave, onRevert, toWrite, onWrite, writing, saved, timing, bookId, sharpenId, batchId, onCoverChanged }: Props) {
   const { t, i18n } = useTranslation();
   const [draft, setDraft] = useState<BookChoice>(choice);
@@ -62,7 +115,33 @@ export function SortBook({ decision: d, choice, position, total, currentThumb, o
   const cover = chosenCover(d, draft);
   const coverShown = cover === "current" ? currentThumb : (d.covers.find((c) => c.key === cover)?.thumb ?? currentThumb);
   const p = d.proposed;
-  const title = draft.title ?? p.title;
+
+  // "My choice": values typed in place of the current and the proposed ones, kept as typed
+  // until the choice is saved
+  const [ownText, setOwnText] = useState<OwnText>(() => ownTextOf(choice.own));
+  const typed = parseOwn(ownText);
+  const blocked = Object.keys(typed.errors).length > 0;
+  const withOwn = (c: BookChoice): BookChoice => ({ ...c, own: typed.own });
+  const pickOf = (r: FieldRow): Pick => (canTypeOwn(r.key) && ownText[r.key] ? "own" : r.changed && !draft.refused.includes(r.key) ? "proposed" : "current");
+  const choose = (r: FieldRow, pick: Pick) => {
+    const before = pickOf(r);
+    setDraft((c) => {
+      const refused = c.refused.filter((k) => k !== r.key);
+      return { ...c, refused: pick === "current" && r.changed ? [...refused, r.key] : refused };
+    });
+    if (!canTypeOwn(r.key)) return;
+    const key: OwnKey = r.key;
+    setOwnText((o) => {
+      if (pick !== "own") {
+        const { [key]: _, ...rest } = o;
+        return rest;
+      }
+      return o[key] ? o : { ...o, [key]: ownStart(d, key, before === "proposed") };
+    });
+  };
+  const typeOwn = (key: OwnKey, input: Partial<OwnInput>) => setOwnText((o) => ({ ...o, [key]: { ...(o[key] ?? { text: "" }), ...input } }));
+
+  const title = typed.own.title ?? draft.title ?? p.title;
   const nf = new Intl.NumberFormat(i18n.language);
   const dims = (w: number, h: number) => `${nf.format(w)} × ${nf.format(h)}`;
 
@@ -104,18 +183,15 @@ export function SortBook({ decision: d, choice, position, total, currentThumb, o
     }
   };
 
-  const toggle = (key: string) =>
-    setDraft((c) => ({ ...c, refused: c.refused.includes(key) ? c.refused.filter((k) => k !== key) : [...c.refused, key] }));
   // covers liked too: kept next to the book, to be put in use later from the book's page
   const reserve = draft.reserve ?? [];
   const toggleReserve = (key: string) => setDraft((c) => ({ ...c, reserve: (c.reserve ?? []).includes(key) ? (c.reserve ?? []).filter((k) => k !== key) : [...(c.reserve ?? []), key] }));
   const seconds = (n: number) => new Intl.NumberFormat(i18n.language, { style: "unit", unit: "second", unitDisplay: "narrow", maximumFractionDigits: 0 }).format(n);
 
-  const subtitle = [
-    p.authors.join(", "),
-    seriesText(t, p.series, p.seriesIndex),
-    p.cycle ? seriesText(t, p.cycle, p.cycleIndex) : "",
-  ]
+  const mine = typed.own;
+  const series = mine.series ? seriesText(t, mine.series.name, mine.series.index) : seriesText(t, p.series, p.seriesIndex);
+  const cycle = mine.cycle ? seriesText(t, mine.cycle.name, mine.cycle.index) : p.cycle ? seriesText(t, p.cycle, p.cycleIndex) : "";
+  const subtitle = [(mine.authors ?? p.authors).join(", "), series, cycle]
     .filter(Boolean)
     .join(" · ");
 
@@ -170,7 +246,16 @@ export function SortBook({ decision: d, choice, position, total, currentThumb, o
           <div className="title-options" role="radiogroup" aria-labelledby="t-titleq">
             {d.titleQuestion.options.map((o) => (
               <label key={o.title} className="title-option">
-                <input type="radio" name={`title-${d.id}`} checked={title === o.title} onChange={() => setDraft((c) => ({ ...c, title: o.title }))} />
+                <input
+                  type="radio"
+                  name={`title-${d.id}`}
+                  checked={title === o.title}
+                  onChange={() => {
+                    // one of the book's titles is picked: the one typed is let go
+                    setDraft((c) => ({ ...c, title: o.title, refused: c.refused.filter((k) => k !== "title") }));
+                    setOwnText(({ title: _, ...rest }) => rest);
+                  }}
+                />
                 <span>
                   <strong>
                     <bdi>{o.title}</bdi>
@@ -189,27 +274,32 @@ export function SortBook({ decision: d, choice, position, total, currentThumb, o
           <table className="changes">
             <thead>
               <tr>
-                <th scope="col">
-                  <span className="sr-only">{t("sort.keep")}</span>
-                </th>
                 <th scope="col">{t("sort.field")}</th>
                 <th scope="col">{t("sort.currentCol")}</th>
                 <th scope="col">{t("sort.proposedCol")}</th>
+                <th scope="col">{t("sort.ownCol")}</th>
                 <th scope="col">{t("sort.source")}</th>
               </tr>
             </thead>
             <tbody>
               {rows.map((r) => {
                 const id = `f-${d.id}-${r.key}`;
-                const kept = !draft.refused.includes(r.key);
+                const pick = pickOf(r);
+                const typable = canTypeOwn(r.key);
+                const field = t(`sort.fields.${r.key}`);
+                // a row offers a choice when something changes, or when a value can be typed
+                const radio = (value: Pick, label: string) => (
+                  <input type="radio" name={id} checked={pick === value} onChange={() => choose(r, value)} aria-label={`${field} · ${label}`} />
+                );
+                const rowClass = pick === "own" ? (r.changed ? "own" : "own same") : r.changed ? (pick === "proposed" ? "changed" : "refused") : "same";
                 return (
-                  <tr key={r.key} className={r.changed ? (kept ? "changed" : "refused") : "same"}>
-                    <td>{r.changed ? <input id={id} type="checkbox" checked={kept} onChange={() => toggle(r.key)} /> : null}</td>
-                    <th scope="row">
-                      <label htmlFor={r.changed ? id : undefined}>{t(`sort.fields.${r.key}`)}</label>
-                    </th>
-                    <td className="muted">
-                      <bdi>{r.current || t("sort.none")}</bdi>
+                  <tr key={r.key} className={rowClass}>
+                    <th scope="row">{field}</th>
+                    <td className="col-current">
+                      <label className={r.changed || typable ? "pick" : undefined}>
+                        {r.changed || typable ? radio("current", t("sort.currentCol")) : null}
+                        <bdi>{r.current || t("sort.none")}</bdi>
+                      </label>
                       {r.key === "comments" && r.current && bookId !== undefined ? (
                         <>
                           {" "}
@@ -219,14 +309,28 @@ export function SortBook({ decision: d, choice, position, total, currentThumb, o
                         </>
                       ) : null}
                     </td>
-                    <td>
-                      <bdi>{r.changed ? r.proposed || t("sort.none") : t("sort.unchanged")}</bdi>
+                    <td className="col-proposed">
+                      <label className={r.changed ? "pick" : undefined}>
+                        {r.changed ? radio("proposed", t("sort.proposedCol")) : null}
+                        <bdi>{r.changed ? r.proposed || t("sort.none") : t("sort.unchanged")}</bdi>
+                      </label>
                       {r.key === "comments" && p.commentsHtml ? (
                         <>
                           {" "}
                           <button type="button" className="link" aria-expanded={showSummary} onClick={() => setShowSummary((s) => !s)}>
                             {showSummary ? t("sort.hideSummary") : t("sort.showSummary")}
                           </button>
+                        </>
+                      ) : null}
+                    </td>
+                    <td className="col-own">
+                      {typable ? (
+                        <>
+                          <label className="pick">
+                            {radio("own", t("sort.ownCol"))}
+                            {pick === "own" ? null : <span className="muted">{t("sort.ownType")}</span>}
+                          </label>
+                          {pick === "own" ? <OwnEditor field={r.key as OwnKey} label={field} input={ownText[r.key as OwnKey]!} error={typed.errors[r.key as OwnKey]} onType={(input) => typeOwn(r.key as OwnKey, input)} /> : null}
                         </>
                       ) : null}
                     </td>
@@ -408,19 +512,24 @@ export function SortBook({ decision: d, choice, position, total, currentThumb, o
       ) : (
       <div className="sort-actions">
         <span className="small" role="status">
-          {saved ? t("sort.choiceSaved") : t("sort.safety")}
+          {blocked ? t("sort.ownToFix") : saved ? t("sort.choiceSaved") : t("sort.safety")}
         </span>
         <div>
           {choice.status === "validated" ? (
-            <button type="button" className="secondary" onClick={() => onSave({ ...draft, status: "pending" }, false)}>
+            <button type="button" className="secondary" onClick={() => onSave(withOwn({ ...draft, status: "pending" }), false)}>
               {t("sort.undo")}
             </button>
           ) : (
-            <button type="button" className="secondary" onClick={() => onSave({ ...draft, status: "skipped" }, true)}>
+            <button type="button" className="secondary" onClick={() => onSave(withOwn({ ...draft, status: "skipped" }), true)}>
               {t("sort.skip")}
             </button>
           )}
-          <button type="button" className={choice.status === "validated" && onWrite ? "secondary" : "primary"} onClick={() => onSave({ ...draft, status: "validated" }, true)}>
+          <button
+            type="button"
+            className={choice.status === "validated" && onWrite ? "secondary" : "primary"}
+            disabled={blocked}
+            onClick={() => onSave(withOwn({ ...draft, status: "validated" }), true)}
+          >
             {choice.status === "validated" ? t("sort.saveChoice") : t("sort.validate")}
           </button>
           {choice.status === "validated" && onWrite ? (

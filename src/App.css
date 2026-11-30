@@ -1280,7 +1280,7 @@ h2 {
 }
 .changes {
   width: 100%;
-  min-width: 620px;
+  min-width: 640px;
   border-collapse: collapse;
 }
 .changes th,
@@ -1297,28 +1297,66 @@ h2 {
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
-.changes td:first-child {
-  width: 28px;
-}
-.changes input[type="checkbox"] {
-  width: 18px;
-  height: 18px;
-  margin: 0;
+.changes input[type="radio"] {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 2px 0 0;
   accent-color: var(--accent);
 }
 .changes tbody th {
   font-weight: 600;
   white-space: nowrap;
 }
-.changes tr.changed td:nth-child(4) {
-  font-weight: 600;
+/* each value can be clicked to be the one kept: the book's, the proposal's, or one typed */
+.changes label.pick {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 8px;
+  cursor: pointer;
 }
-.changes tr.refused td:nth-child(4) {
+.changes .col-current,
+.changes tr.same .col-proposed {
+  color: var(--muted);
+}
+.changes tr.changed .col-proposed,
+.changes tr.refused .col-current {
+  font-weight: 600;
+  color: inherit;
+}
+.changes tr.refused .col-proposed,
+.changes tr.own:not(.same) .col-proposed {
   text-decoration: line-through;
   color: var(--muted);
 }
-.changes tr.same td:nth-child(4) {
-  color: var(--muted);
+.changes .col-own {
+  min-width: 160px;
+}
+.own-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 6px;
+}
+.own-editor input,
+.own-editor textarea {
+  width: 100%;
+  font: inherit;
+  font-weight: 600;
+}
+.own-series {
+  display: flex;
+  gap: 6px;
+}
+.own-series .own-index {
+  flex: 0 0 64px;
+  width: 64px;
+}
+.own-editor [aria-invalid="true"] {
+  border-color: var(--error-ink);
+}
+.own-error {
+  color: var(--error-ink);
 }
 .summary-preview {
   margin-top: 12px;

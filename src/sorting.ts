@@ -105,7 +105,150 @@ export interface BookChoice {
   title: string | null;
   /** Other covers (their keys) to keep next to the book, in reserve. */
   reserve?: string[];
+  /** Values typed in place of the proposal's ("My choice"), field by field. */
+  own?: OwnValues;
   appliedAt?: number | null;
+}
+
+/** A series or a cycle typed by hand: an empty name means none. */
+export interface OwnSeries {
+  name: string;
+  index: number | null;
+}
+
+/** Values the user typed instead of taking the current or the proposed one. */
+export interface OwnValues {
+  title?: string;
+  authors?: string[];
+  series?: OwnSeries;
+  cycle?: OwnSeries;
+  /** "1987", "1987-11" or "1987-11-12". */
+  pubdate?: string;
+  /** The book's whole list of tags. */
+  tags?: string[];
+}
+
+export type OwnKey = keyof OwnValues;
+
+/** The fields a value can be typed for (the summary and the languages are changed on the book's page). */
+export const OWN_KEYS: readonly OwnKey[] = ["title", "authors", "series", "cycle", "pubdate", "tags"];
+
+export function canTypeOwn(key: string): key is OwnKey {
+  return (OWN_KEYS as readonly string[]).includes(key);
+}
+
+/** What is being typed for a field: its text, and the number of a series or a cycle. */
+export interface OwnInput {
+  text: string;
+  index?: string;
+}
+
+export type OwnText = Partial<Record<OwnKey, OwnInput>>;
+
+const AUTHORS_SEPARATOR = /\n/;
+// commas of every script: Latin, Chinese and Japanese, Arabic
+const TAGS_SEPARATOR = /[,\n、，،]/;
+
+function splitList(text: string, separator: RegExp): string[] {
+  return text
+    .split(separator)
+    .map((x) => x.trim())
+    .filter(Boolean);
+}
+
+/** "1987-01-01" → "1987", "1987-11-01" → "1987-11": a date as it is typed. */
+function typedDate(date: string | null | undefined): string {
+  const d = (date ?? "").slice(0, 10);
+  return d.endsWith("-01-01") ? d.slice(0, 4) : d.endsWith("-01") ? d.slice(0, 7) : d;
+}
+
+function typedIndex(index: number | null | undefined): string {
+  return index === null || index === undefined ? "" : String(index);
+}
+
+/** The values kept with a choice, as they are shown to be edited again. */
+export function ownTextOf(own: OwnValues | undefined): OwnText {
+  const out: OwnText = {};
+  if (!own) return out;
+  if (own.title !== undefined) out.title = { text: own.title };
+  if (own.authors) out.authors = { text: own.authors.join("\n") };
+  if (own.series) out.series = { text: own.series.name, index: typedIndex(own.series.index) };
+  if (own.cycle) out.cycle = { text: own.cycle.name, index: typedIndex(own.cycle.index) };
+  if (own.pubdate !== undefined) out.pubdate = { text: typedDate(own.pubdate) };
+  if (own.tags) out.tags = { text: own.tags.join(", ") };
+  return out;
+}
+
+/** What a field starts from when the user chooses to type it: the value they had picked. */
+export function ownStart(d: Decision, key: OwnKey, fromProposal: boolean): OwnInput {
+  const c = d.current;
+  const p = d.proposed;
+  switch (key) {
+    case "title":
+      return { text: fromProposal ? p.title : c.title };
+    case "authors":
+      return { text: (fromProposal ? p.authors : c.authors).join("\n") };
+    case "series":
+      return fromProposal ? { text: p.series ?? "", index: p.series ? typedIndex(p.seriesIndex) : "" } : { text: c.series ?? "", index: c.series ? typedIndex(c.seriesIndex) : "" };
+    case "cycle":
+      // the book's own cycle is not part of what the review shows
+      return { text: p.cycle ?? "", index: p.cycle ? typedIndex(p.cycleIndex) : "" };
+    case "pubdate":
+      return { text: typedDate(fromProposal ? p.pubdate : c.pubdate) };
+    case "tags": {
+      // what the proposal would leave: its tags alone, or added to the book's
+      const proposed = d.tagsReplace ? (p.tags ?? []) : [...new Set([...c.tags, ...(p.tags ?? [])])];
+      return { text: (fromProposal ? proposed : c.tags).join(", ") };
+    }
+  }
+}
+
+/** A number typed by hand: "6", "2,5", "2.5"; null when nothing is typed, NaN when it is no number. */
+function typedNumber(text: string | undefined): number | null {
+  const s = (text ?? "").trim().replace(",", ".");
+  if (!s) return null;
+  const n = Number(s);
+  return Number.isFinite(n) && n >= 0 ? n : NaN;
+}
+
+const DATE = /^\d{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?)?$/;
+
+/** The values typed, as they are kept with the choice, and what must be corrected (keys of messages). */
+export function parseOwn(text: OwnText): { own: OwnValues; errors: Partial<Record<OwnKey, string>> } {
+  const own: OwnValues = {};
+  const errors: Partial<Record<OwnKey, string>> = {};
+  for (const key of OWN_KEYS) {
+    const input = text[key];
+    if (!input) continue;
+    const value = input.text.trim();
+    switch (key) {
+      case "title":
+        if (value) own.title = value;
+        else errors.title = "sort.ownRequired";
+        break;
+      case "authors": {
+        const authors = splitList(input.text, AUTHORS_SEPARATOR);
+        if (authors.length) own.authors = authors;
+        else errors.authors = "sort.ownRequired";
+        break;
+      }
+      case "series":
+      case "cycle": {
+        const index = typedNumber(input.index);
+        if (Number.isNaN(index)) errors[key] = "sort.ownBadNumber";
+        else own[key] = { name: value, index: value ? index : null };
+        break;
+      }
+      case "pubdate":
+        if (DATE.test(value) && Number(value.slice(0, 4)) > 0) own.pubdate = value;
+        else errors.pubdate = value ? "sort.ownBadDate" : "sort.ownRequired";
+        break;
+      case "tags":
+        own.tags = splitList(input.text, TAGS_SEPARATOR);
+        break;
+    }
+  }
+  return { own, errors };
 }
 
 /** What writing a batch's validated books did. */
@@ -140,7 +283,7 @@ export interface BatchSummary {
   flagged: number;
 }
 
-export const EMPTY_CHOICE: BookChoice = { status: "pending", refused: [], cover: null, title: null, reserve: [] };
+export const EMPTY_CHOICE: BookChoice = { status: "pending", refused: [], cover: null, title: null, reserve: [], own: {} };
 
 export function choiceOf(batch: ReviewBatch, id: number): BookChoice {
   return { ...EMPTY_CHOICE, ...(batch.choices[String(id)] ?? {}) };
