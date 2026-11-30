@@ -3,7 +3,7 @@
 //! raise) is the reference script's.
 
 use super::evidence::{Evidence, IsfdbEntry, Override};
-use super::tags::{is_genre, propose_tags};
+use super::tags::propose_tags;
 use super::text::{char_len, clean_html, fmt_g, head, norm, paragraphs, parse_num, slice, text_len};
 use super::*;
 use fancy_regex::Regex as FancyRegex;
@@ -809,7 +809,7 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
         }
         if p.unsure {
             flags.push(m("tagsUnsure").with("tags", p.tags.clone()));
-        } else if !p.tags.iter().any(|t| is_genre(t)) {
+        } else if !p.has_genre {
             flags.push(m("noGenre"));
         }
     }
