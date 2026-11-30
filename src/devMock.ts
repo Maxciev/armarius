@@ -335,9 +335,10 @@ export function installDevMock() {
           return readerGone || new URLSearchParams(location.search).has("noreader")
             ? []
             : [
-                { root: "E:\\", key: "A1-KOBOeReader", name: "Kobo Libra 2", profile: "kobo", recognised: "auto", formats: ["KEPUB", "EPUB", "PDF", "CBZ", "CBR", "MOBI", "TXT", "RTF"], booksFolder: "", firmware: "4.31.19086", freeBytes: 24.6e9, totalBytes: 28.6e9, onDevice: readerBooks },
+                { root: "E:\\", transport: "disk", key: "A1-KOBOeReader", name: "Kobo Libra 2", profile: "kobo", recognised: "auto", formats: ["KEPUB", "EPUB", "PDF", "CBZ", "CBR", "MOBI", "TXT", "RTF"], booksFolder: "", firmware: "4.31.19086", freeBytes: 24.6e9, totalBytes: 28.6e9, onDevice: readerBooks },
                 {
                   root: "F:\\",
+                  transport: "disk",
                   key: "B2-MY READER",
                   name: readerFamily === "generic" ? "MY READER" : (readerProfiles.find((p) => p.id === readerFamily)?.name ?? ""),
                   profile: readerFamily,
@@ -349,6 +350,8 @@ export function installDevMock() {
                   totalBytes: 7.4e9,
                   onDevice: [],
                 },
+                // a reader that speaks MTP
+                { root: "mtp:G000PW1234567890", transport: "mtp", key: "mtp-1949-G000PW1234567890", name: "Kindle Paperwhite", profile: "kindle", recognised: "auto", formats: ["AZW3", "AZW", "MOBI", "PRC", "KFX", "AZW4", "PDF", "TXT"], booksFolder: "documents", firmware: "5.17.1", freeBytes: 12.2e9, totalBytes: 13.1e9, onDevice: [] },
               ];
         case "device_profiles":
           return readerProfiles;

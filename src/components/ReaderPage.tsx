@@ -512,12 +512,14 @@ export function ReaderPage({ lib, readers, onOpenSettings, onLibraryChanged, onR
               <h2>
                 <span className="reader-dot reader-dot-big" style={{ background: readerColor(readers, device.key) }} aria-hidden="true" /> <bdi>{device.name || t("reader.familyOther")}</bdi>
               </h2>
-              <button type="button" className="secondary" onClick={eject} disabled={busy || !!reading}>
-                {ejecting ? t("reader.ejecting") : t("reader.eject")}
-              </button>
+              {device.transport === "mtp" ? null : (
+                <button type="button" className="secondary" onClick={eject} disabled={busy || !!reading}>
+                  {ejecting ? t("reader.ejecting") : t("reader.eject")}
+                </button>
+              )}
             </div>
             <p className="muted">
-              <span dir="ltr">{device.root}</span>
+              {device.transport === "mtp" ? t("reader.mtp") : <span dir="ltr">{device.root}</span>}
               {device.freeBytes !== null && device.totalBytes !== null ? ` · ${t("reader.free", { free: fmtBytes(device.freeBytes), total: fmtBytes(device.totalBytes) })}` : ""}
             </p>
             {device.firmware ? (

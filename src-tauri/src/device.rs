@@ -12,27 +12,31 @@
 //! that folder remembers which books were sent, so that the library can show what is on the reader
 //! and replace a book instead of sending it twice. Nothing else on the reader is touched.
 //!
-//! Not handled yet: readers that do not show up as a disk (recent Kindles, Android readers such
-//! as today's Boox, the latest Nook: they speak MTP), and the old Sony readers that need their own
-//! catalogue file updated.
+//! Readers that do not show up as a disk and speak MTP instead (recent Kindles, Android readers
+//! such as today's Boox, the latest Nook, Supernote, any Android phone or tablet) are used the
+//! same way, through `store` and `mtp`; they are told apart by their USB maker's number.
+//!
+//! Not handled yet: the old Sony readers that need their own catalogue file updated.
 
 pub mod eject;
 pub mod kobo;
 pub mod koreader;
+pub mod mtp;
 pub mod shelf;
+pub mod store;
 
 use crate::bookfile::{self, embed};
 use crate::convert;
 use crate::error::{AppError, AppResult};
-use crate::folder::card::{tmp_path, write_json, Card, COVER_FILE};
-use crate::folder::create::copy_checked;
+use crate::folder::card::{Card, COVER_FILE};
 use crate::folder::{index, names};
 use crate::settings;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, Ordering};
+use store::Store;
 
 const FOLDER: &str = "Armarius";
 const MANIFEST: &str = "armarius.json";
@@ -52,10 +56,12 @@ pub struct Profile {
     markers: &'static [&'static [&'static str]],
     /// Parts of the disk's name that give the family away, in lower case.
     labels: &'static [&'static str],
+    /// USB makers' numbers (and products, 0 for any) that give the family away on an MTP device.
+    usb: &'static [(u16, u16)],
 }
 
 /// The families, most telling marks first. Formats and folders: calibre's device drivers.
-pub const PROFILES: [Profile; 9] = [
+pub const PROFILES: [Profile; 10] = [
     Profile {
         id: "kobo",
         name: "Kobo",
@@ -64,6 +70,7 @@ pub const PROFILES: [Profile; 9] = [
         default_dir: "",
         markers: &[&[".kobo"]],
         labels: &["koboereader"],
+        usb: &[],
     },
     Profile {
         id: "kindle",
@@ -73,6 +80,8 @@ pub const PROFILES: [Profile; 9] = [
         default_dir: "documents",
         markers: &[&["documents", "system"]],
         labels: &["kindle"],
+        // Amazon
+        usb: &[(0x1949, 0)],
     },
     Profile {
         id: "tolino",
@@ -82,6 +91,7 @@ pub const PROFILES: [Profile; 9] = [
         default_dir: "Books",
         markers: &[&[".tolino"]],
         labels: &["tolino"],
+        usb: &[],
     },
     Profile {
         id: "sony",
@@ -91,15 +101,19 @@ pub const PROFILES: [Profile; 9] = [
         default_dir: "Sony_Reader/media/books",
         markers: &[&["Sony_Reader"]],
         labels: &[],
+        usb: &[],
     },
     Profile {
         id: "nook",
         name: "Nook",
         formats: &["EPUB", "PDF"],
-        dirs: &[("NOOK/My Files", "NOOK/My Files/Books"), ("My Files", "My Files/Books"), ("my documents", "my documents")],
+        // (the latest Nook, in MTP, has `NOOK/My Books` and does not let files be written at its root)
+        dirs: &[("NOOK/My Files", "NOOK/My Files/Books"), ("NOOK/My Books", "NOOK/My Books"), ("My Files", "My Files/Books"), ("my documents", "my documents"), ("NOOK", "NOOK")],
         default_dir: "My Files/Books",
         markers: &[&["NOOK/My Files"]],
         labels: &["nook"],
+        // Barnes & Noble
+        usb: &[(0x2080, 0)],
     },
     Profile {
         id: "pocketbook",
@@ -109,6 +123,7 @@ pub const PROFILES: [Profile; 9] = [
         default_dir: "Books",
         markers: &[],
         labels: &["pocketbook", "pocket", "vivlio"],
+        usb: &[],
     },
     Profile {
         id: "bookeen",
@@ -118,6 +133,7 @@ pub const PROFILES: [Profile; 9] = [
         default_dir: "Books",
         markers: &[],
         labels: &["cybook", "bookeen"],
+        usb: &[],
     },
     Profile {
         id: "boox",
@@ -126,7 +142,20 @@ pub const PROFILES: [Profile; 9] = [
         dirs: &[("Books", "Books"), ("MyBooks", "MyBooks")],
         default_dir: "Books",
         markers: &[],
+        // (an MTP Boox says "ONYX" as its maker: see `inspect_mtp`)
         labels: &["boox", "onyx"],
+        usb: &[],
+    },
+    // Supernote: its USB numbers and its folder come from calibre's MTP device defaults.
+    Profile {
+        id: "supernote",
+        name: "Supernote",
+        formats: &["EPUB", "PDF", "CBZ", "FB2", "DOCX", "TXT"],
+        dirs: &[("Document", "Document"), ("Documents", "Documents")],
+        default_dir: "Document",
+        markers: &[],
+        labels: &["supernote"],
+        usb: &[(0x2207, 0x0031), (0x2207, 0x0011), (0x2207, 0x0007), (0x2207, 0x0017)],
     },
     // Any other reader, or a plain USB disk: every format, in the folder readers usually use.
     Profile {
@@ -137,6 +166,7 @@ pub const PROFILES: [Profile; 9] = [
         default_dir: "",
         markers: &[],
         labels: &[],
+        usb: &[],
     },
 ];
 
@@ -146,13 +176,11 @@ pub fn profile(id: &str) -> Option<&'static Profile> {
 
 /// The folder `relative` of the reader as it is really spelled there ("books" for "Books" on a
 /// reader that writes it so), or None when the reader has no such folder.
-fn existing(root: &Path, relative: &str) -> Option<String> {
-    let mut dir = root.to_path_buf();
+fn existing(store: &Store, relative: &str) -> Option<String> {
     let mut real: Vec<String> = Vec::new();
     for part in relative.split('/') {
-        let names: Vec<String> = fs::read_dir(&dir).ok()?.flatten().filter(|e| e.path().is_dir()).map(|e| e.file_name().to_string_lossy().to_string()).collect();
+        let names: Vec<String> = store.list(&real.join("/")).into_iter().filter(|e| e.is_dir).map(|e| e.name).collect();
         let name = names.iter().find(|n| n.as_str() == part).or_else(|| names.iter().find(|n| n.eq_ignore_ascii_case(part)))?.clone();
-        dir.push(&name);
         real.push(name);
     }
     Some(real.join("/"))
@@ -160,16 +188,21 @@ fn existing(root: &Path, relative: &str) -> Option<String> {
 
 impl Profile {
     /// The reader's books folder, relative to its root ("" for the root itself).
-    pub fn books_dir(&self, root: &Path) -> String {
+    pub fn books_dir(&self, store: &Store) -> String {
         self.dirs
             .iter()
-            .find_map(|(folder, books)| existing(root, folder).map(|real| format!("{real}{}", &books[folder.len()..])))
+            .find_map(|(folder, books)| existing(store, folder).map(|real| format!("{real}{}", &books[folder.len()..])))
             .unwrap_or_else(|| self.default_dir.to_string())
     }
 
     /// Whether the disk carries this family's own folders.
-    fn marked(&self, root: &Path) -> bool {
-        self.markers.iter().any(|group| group.iter().all(|path| root.join(path).is_dir()))
+    fn marked(&self, store: &Store) -> bool {
+        self.markers.iter().any(|group| group.iter().all(|path| store.is_dir(path)))
+    }
+
+    /// Whether an MTP device's USB numbers are this family's.
+    fn made_by(&self, vendor: u16, product: u16) -> bool {
+        self.usb.iter().any(|(v, p)| *v == vendor && (*p == 0 || *p == product))
     }
 
     fn named(&self, label: &str) -> bool {
@@ -230,8 +263,11 @@ const KOBO_MODELS: [(&str, &str); 20] = [
 #[derive(Serialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct Device {
-    /// Where the reader is mounted (`E:\`, `/Volumes/KOBOeReader`).
+    /// Where the reader is mounted (`E:\`, `/Volumes/KOBOeReader`); `mtp:<serial number>` for a
+    /// reader that speaks MTP.
     pub root: String,
+    /// "disk", or "mtp": a reader that is not a disk (nothing to eject, slower to read).
+    pub transport: &'static str,
     /// What tells this disk from another: remembered with the family the user chose for it.
     pub key: String,
     /// "Kobo Clara HD", "Kindle"…; the disk's own name for a reader that was not recognised.
@@ -352,8 +388,9 @@ fn kindle_firmware(root: &Path) -> Option<String> {
 /// The reader on this disk, if the disk can be one. `chosen` is the family the user gave it.
 fn inspect(disk: &Mounted, chosen: Option<&str>) -> Option<Device> {
     let root = &disk.root;
+    let store = Store::Disk(root.clone());
     // Folders only one family has are the surest sign; then the user's word; then the disk's name.
-    let by_marker = PROFILES.iter().find(|p| p.marked(root));
+    let by_marker = PROFILES.iter().find(|p| p.marked(&store));
     let by_choice = chosen.and_then(profile);
     let by_name = PROFILES.iter().find(|p| p.named(&disk.label));
     let (found, recognised) = match (by_marker, by_choice, by_name) {
@@ -376,34 +413,83 @@ fn inspect(disk: &Mounted, chosen: Option<&str>) -> Option<Device> {
     };
     Some(Device {
         root: root.to_string_lossy().into_owned(),
+        transport: "disk",
         key: format!("{}-{}", disk.serial, disk.label),
         name,
         profile: found.id.to_string(),
         recognised,
         formats: found.formats.to_vec(),
-        books_folder: found.books_dir(root),
+        books_folder: found.books_dir(&store),
         firmware,
         free_bytes: fs4::available_space(root).ok(),
         total_bytes: fs4::total_space(root).ok(),
     })
 }
 
+/// What remembers the family the user gave an MTP device.
+fn mtp_key(conn: &mtp::Conn) -> String {
+    format!("mtp-{:04x}-{}", conn.vendor_id, conn.serial)
+}
+
+/// The reader an MTP device is. Its USB maker tells first (Amazon is a Kindle), then the maker
+/// it gives itself (ONYX is a Boox), then its folders, then the user's word. Anything else (an
+/// Android phone or tablet, a reader Armarius does not know) is usable as "another reader".
+fn inspect_mtp(conn: &std::sync::Arc<mtp::Conn>, chosen: Option<&str>) -> Device {
+    let store = Store::Mtp(conn.clone());
+    let maker = conn.maker.to_lowercase();
+    let by_usb = PROFILES.iter().find(|p| p.made_by(conn.vendor_id, conn.product_id));
+    let by_maker = if maker.contains("onyx") { profile("boox") } else { None }.or_else(|| PROFILES.iter().find(|p| p.named(&conn.model)));
+    let by_marker = || PROFILES.iter().find(|p| p.id != GENERIC && p.marked(&store));
+    let (found, recognised) = match (by_usb.or(by_maker), chosen.and_then(profile)) {
+        (Some(p), _) => (p, "auto"),
+        (None, chosen) => match (by_marker(), chosen) {
+            (Some(p), _) => (p, "auto"),
+            (None, Some(p)) => (p, "chosen"),
+            (None, None) => (profile(GENERIC).expect("generic profile"), "none"),
+        },
+    };
+    // "Kindle Paperwhite", "Pixel 11 Pro XL" with its maker when the model does not say it
+    let name = if conn.model.is_empty() {
+        if found.id == GENERIC { conn.maker.clone() } else { found.name.to_string() }
+    } else if conn.maker.is_empty() || conn.model.to_lowercase().contains(&maker) || found.id != GENERIC {
+        conn.model.clone()
+    } else {
+        format!("{} {}", conn.maker, conn.model)
+    };
+    Device {
+        root: conn.root(),
+        transport: "mtp",
+        key: mtp_key(conn),
+        name,
+        profile: found.id.to_string(),
+        recognised,
+        formats: found.formats.to_vec(),
+        books_folder: found.books_dir(&store),
+        // a phone's version says nothing worth showing
+        firmware: Some(conn.version.clone()).filter(|v| !v.is_empty() && found.id != GENERIC),
+        free_bytes: Some(conn.free_bytes()),
+        total_bytes: Some(conn.total_bytes),
+    }
+}
+
 /// The readers plugged in now (and the removable disks that could be used as one).
 pub fn detect(data: &Path) -> Vec<Device> {
     // (the settings file is enough here: no key is needed to look at a disk)
     let chosen = settings::load_file(data).reader_profiles;
-    mounted()
-        .into_iter()
-        .chain(pretend())
-        .filter_map(|disk| {
-            let key = format!("{}-{}", disk.serial, disk.label);
-            inspect(&disk, chosen.get(&key).map(String::as_str))
-        })
-        .collect()
+    let disks = mounted().into_iter().chain(pretend()).filter_map(|disk| {
+        let key = format!("{}-{}", disk.serial, disk.label);
+        inspect(&disk, chosen.get(&key).map(String::as_str))
+    });
+    let devices = mtp::plugged().into_iter().map(|conn| inspect_mtp(&conn, chosen.get(&mtp_key(&conn)).map(String::as_str)));
+    disks.chain(devices).collect()
 }
 
-/// The reader mounted at `root`, as `detect` sees it now.
+/// The reader at `root`, as `detect` sees it now. An MTP device is read afresh from here on (it
+/// may have been changed by hand since it was last looked at).
 pub fn at(data: &Path, root: &Path) -> AppResult<Device> {
+    if let Some(conn) = root.to_str().and_then(mtp::by_root) {
+        conn.forget_listings();
+    }
     detect(data).into_iter().find(|d| Path::new(&d.root) == root).ok_or_else(|| AppError::new("readerGone", root.display()))
 }
 
@@ -423,14 +509,18 @@ fn join(parts: &[&str]) -> String {
     parts.iter().filter(|p| !p.is_empty()).copied().collect::<Vec<_>>().join("/")
 }
 
-fn manifest_path(device: &Device) -> PathBuf {
-    Path::new(&device.root).join(join(&[&device.books_folder, FOLDER, MANIFEST]))
+fn manifest_rel(device: &Device) -> String {
+    join(&[&device.books_folder, FOLDER, MANIFEST])
 }
 
 /// What Armarius sent to this reader and is still there.
 pub fn on_device(device: &Device) -> Manifest {
-    let mut manifest: Manifest = fs::read(manifest_path(device)).ok().and_then(|bytes| serde_json::from_slice(&bytes).ok()).unwrap_or_default();
-    manifest.books.retain(|_, sent| Path::new(&device.root).join(&sent.path).is_file());
+    Store::of(device).map(|store| manifest_on(&store, device)).unwrap_or_default()
+}
+
+fn manifest_on(store: &Store, device: &Device) -> Manifest {
+    let mut manifest: Manifest = store.read(&manifest_rel(device)).and_then(|bytes| serde_json::from_slice(&bytes).ok()).unwrap_or_default();
+    manifest.books.retain(|_, sent| store.is_file(&sent.path));
     manifest
 }
 
@@ -478,8 +568,9 @@ fn details_for_kobo(card: &Card) -> kobo::Details {
 
 /// Tells a Kobo's database about the books whose files were replaced or whose details changed,
 /// so that the reader keeps them as the books it knew. The database is copied aside first.
-fn tell_kobo(data: &Path, device: &Device, changes: &[kobo::Change], now: i64) -> AppResult<()> {
-    let root = Path::new(&device.root);
+fn tell_kobo(data: &Path, device: &Device, store: &Store, changes: &[kobo::Change], now: i64) -> AppResult<()> {
+    // (a Kobo is always a disk)
+    let Some(root) = store.disk() else { return Ok(()) };
     if device.profile != "kobo" || changes.is_empty() || !kobo::database(root).is_file() {
         return Ok(());
     }
@@ -491,8 +582,8 @@ fn tell_kobo(data: &Path, device: &Device, changes: &[kobo::Change], now: i64) -
 
 /// Where the copy of a book already on the reader is (sent by Armarius, or put there by
 /// calibre), if it is still there.
-fn kept_path(root: &Path, manifest: &Manifest, elsewhere: Option<&String>, id: &str) -> Option<String> {
-    manifest.books.get(id).map(|sent| sent.path.clone()).or_else(|| elsewhere.cloned()).filter(|path| root.join(path.as_str()).is_file())
+fn kept_path(store: &Store, manifest: &Manifest, elsewhere: Option<&String>, id: &str) -> Option<String> {
+    manifest.books.get(id).map(|sent| sent.path.clone()).or_else(|| elsewhere.cloned()).filter(|path| store.is_file(path))
 }
 
 /// The format of a file on the reader, from its name (`.kepub.epub` is a KEPUB).
@@ -502,19 +593,22 @@ fn format_on_reader(path: &str) -> Option<String> {
 
 /// What the reader holds of the library: what Armarius sent, and where calibre put books.
 pub fn held(device: &Device) -> (Manifest, std::collections::HashMap<String, String>) {
-    (on_device(device), shelf::calibre_paths(Path::new(&device.root)))
+    match Store::of(device) {
+        Ok(store) => (manifest_on(&store, device), shelf::calibre_paths(&store)),
+        Err(_) => Default::default(),
+    }
 }
 
 /// The format of the copy of a book already on the reader, if there is one.
 pub fn kept_format(device: &Device, manifest: &Manifest, elsewhere: &std::collections::HashMap<String, String>, id: &str) -> Option<String> {
-    kept_path(Path::new(&device.root), manifest, elsewhere.get(id), id).and_then(|path| format_on_reader(&path))
+    let store = Store::of(device).ok()?;
+    kept_path(&store, manifest, elsewhere.get(id), id).and_then(|path| format_on_reader(&path))
 }
 
 #[allow(clippy::too_many_arguments)]
-fn send_book(library: &Path, device: &Device, folder: &str, card: &Card, manifest: &mut Manifest, elsewhere: Option<&String>, now: i64, cancel: &AtomicBool) -> Result<Copied, AppError> {
-    let root = Path::new(&device.root);
+fn send_book(library: &Path, device: &Device, store: &Store, folder: &str, card: &Card, manifest: &mut Manifest, elsewhere: Option<&String>, now: i64, cancel: &AtomicBool) -> Result<Copied, AppError> {
     let dir = library.join(folder);
-    let existing = kept_path(root, manifest, elsewhere, &card.id);
+    let existing = kept_path(store, manifest, elsewhere, &card.id);
     // the format of the copy already there first (another format would be another book for the
     // reader), then the reader's best
     let kept = existing.as_deref().and_then(format_on_reader).filter(|kept| device.formats.iter().any(|f| f.eq_ignore_ascii_case(kept)));
@@ -526,7 +620,7 @@ fn send_book(library: &Path, device: &Device, folder: &str, card: &Card, manifes
         .ok_or_else(|| AppError::new("noReaderFormat", card.files.iter().map(|f| f.format.as_str()).collect::<Vec<_>>().join(", ")))?;
     let source = dir.join(&file.name);
     let (format, extension) = bookfile::format_of(&source).unwrap_or_else(|| (file.format.clone(), file.format.to_lowercase()));
-    if fs4::available_space(root).is_ok_and(|free| free < file.size + (8 << 20)) {
+    if store.available().is_some_and(|free| free < file.size + (8 << 20)) {
         return Err(AppError::new("readerFull", &card.title));
     }
     let name = format!("{}.{extension}", names::file_stem(&card.authors, &card.title));
@@ -539,8 +633,7 @@ fn send_book(library: &Path, device: &Device, folder: &str, card: &Card, manifes
         Some(path) => path.clone(),
         None => join(&[&device.books_folder, FOLDER, &names::author_dir(&card.authors), &name]),
     };
-    let target = root.join(&relative);
-    fs::create_dir_all(target.parent().expect("author folder")).map_err(|e| AppError::new("readerWrite", e))?;
+    store.create_dir_all(store::parent(&relative)).map_err(|e| AppError::new("readerWrite", e))?;
 
     // EPUB: a copy that says what the card says, when the file itself says something else
     let cover = fs::read(dir.join(COVER_FILE)).ok();
@@ -550,28 +643,19 @@ fn send_book(library: &Path, device: &Device, folder: &str, card: &Card, manifes
         series: card.series.as_ref().map(|s| (s.name.as_str(), s.index.unwrap_or(1.0))),
         cover: cover.as_deref(),
     };
-    let tmp = tmp_path(&target);
-    let embedded = (format == "EPUB" || format == "KEPUB") && !embed::already_says(&source, &meta) && embed::write_copy(&source, &tmp, &meta).is_ok();
-    if embedded {
-        fs::rename(&tmp, &target).map_err(|e| AppError::new("readerWrite", e))?;
-    } else {
-        copy_checked(&source, &target, cancel, &AtomicU64::new(0)).map_err(|e| AppError::new(if e == "cancelled" { "cancelled" } else { "readerWrite" }, e))?;
-    }
-    let bytes = fs::metadata(&target).map(|m| m.len()).unwrap_or(0);
+    let staged = store.staging(&relative);
+    let embedded = (format == "EPUB" || format == "KEPUB") && !embed::already_says(&source, &meta) && embed::write_copy(&source, &staged, &meta).is_ok();
+    let written = if embedded { store.put_staged(&relative, &staged, cancel) } else { store.put_file(&relative, &source, cancel) };
+    let bytes = written.map_err(|e| AppError::new(if e == "cancelled" { "cancelled" } else { "readerWrite" }, e))?;
 
     // the book was on the reader under another name (its title changed since): one copy is enough
-    if let Some(previous) = manifest.books.get(&card.id).filter(|p| p.path != relative) {
-        let old = root.join(&previous.path);
-        let _ = fs::remove_file(&old);
-        if let Some(parent) = old.parent() {
-            let _ = fs::remove_dir(parent);
-        }
+    if let Some(previous) = manifest.books.get(&card.id).filter(|p| !p.path.eq_ignore_ascii_case(&relative)) {
+        let _ = store.remove_file(&previous.path);
+        store.remove_dir_if_empty(store::parent(&previous.path));
     }
     manifest.books.insert(card.id.clone(), Sent { path: relative.clone(), title: card.title.clone(), sent_at: crate::folder::card::iso(now) });
     // (a book replaced where calibre had put it may be the first thing Armarius writes here)
-    let list = manifest_path(device);
-    fs::create_dir_all(list.parent().expect("Armarius's folder")).map_err(|e| AppError::new("readerWrite", e))?;
-    write_json(&list, manifest).map_err(|e| AppError::new("readerWrite", e.detail))?;
+    store.write_json(&manifest_rel(device), manifest).map_err(|e| AppError::new("readerWrite", e))?;
     Ok(Copied { bytes, path: relative, in_place: in_place.is_some() })
 }
 
@@ -579,10 +663,9 @@ fn send_book(library: &Path, device: &Device, folder: &str, card: &Card, manifes
 /// Armarius's own folder (an earlier version sent a second copy of some books instead of replacing
 /// the first): Armarius's copy goes, and Armarius remembers the other one as the book's place.
 /// Returns how many copies were removed.
-fn drop_twins(device: &Device, held: &mut Vec<shelf::ReaderBook>) -> usize {
-    let root = Path::new(&device.root);
+fn drop_twins(device: &Device, store: &Store, held: &mut Vec<shelf::ReaderBook>) -> usize {
     let own = format!("{}/", join(&[&device.books_folder, FOLDER])).to_lowercase();
-    let mut manifest = on_device(device);
+    let mut manifest = manifest_on(store, device);
     let mut removed = 0;
     for sent in manifest.books.values_mut() {
         if !sent.path.to_lowercase().starts_with(&own) {
@@ -591,19 +674,16 @@ fn drop_twins(device: &Device, held: &mut Vec<shelf::ReaderBook>) -> usize {
         let Some(mine) = held.iter().position(|b| b.path.eq_ignore_ascii_case(&sent.path) && b.book.is_some()) else { continue };
         let book = held[mine].book;
         let Some(other) = held.iter().find(|b| b.book == book && !b.path.to_lowercase().starts_with(&own)).map(|b| b.path.clone()) else { continue };
-        let file = root.join(&sent.path);
-        if fs::remove_file(&file).is_err() {
+        if store.remove_file(&sent.path).is_err() {
             continue;
         }
-        if let Some(parent) = file.parent() {
-            let _ = fs::remove_dir(parent);
-        }
+        store.remove_dir_if_empty(store::parent(&sent.path));
         sent.path = other;
         held.remove(mine);
         removed += 1;
     }
     if removed > 0 {
-        let _ = write_json(&manifest_path(device), &manifest);
+        let _ = store.write_json(&manifest_rel(device), &manifest);
     }
     removed
 }
@@ -618,16 +698,16 @@ pub fn refresh<F>(library: &Path, data: &Path, device: &Device, now: i64, cancel
 where
     F: Fn(usize, usize, &str),
 {
+    let store = Store::of(device)?;
     let mut held = shelf::shelf(library, data, device)?;
-    drop_twins(device, &mut held);
+    drop_twins(device, &store, &mut held);
     let outdated: Vec<shelf::ReaderBook> = held.into_iter().filter(|b| b.book.is_some() && !b.outdated.is_empty()).collect();
     if device.profile != "kobo" {
         let ids: Vec<i64> = outdated.iter().filter_map(|b| b.book).collect();
         return send(library, data, device, &ids, now, cancel, progress);
     }
-    let root = Path::new(&device.root);
-    let mut manifest = on_device(device);
-    let elsewhere = shelf::calibre_paths(root);
+    let mut manifest = manifest_on(&store, device);
+    let elsewhere = shelf::calibre_paths(&store);
     let mut report = SendReport::default();
     let mut changes: Vec<kobo::Change> = Vec::new();
     for (n, entry) in outdated.iter().enumerate() {
@@ -653,7 +733,7 @@ where
         if entry.outdated.contains(&"cover") || !entry.in_database {
             // (a copy Armarius did not send itself is replaced where the reader has it)
             let place = elsewhere.get(&card.id).cloned().or_else(|| Some(entry.path.clone()));
-            match send_book(library, device, &location.folder, &card, &mut manifest, place.as_ref(), now, cancel) {
+            match send_book(library, device, &store, &location.folder, &card, &mut manifest, place.as_ref(), now, cancel) {
                 Ok(copied) => {
                     report.bytes += copied.bytes;
                     change.replaced = copied.in_place.then_some(copied.bytes);
@@ -664,7 +744,7 @@ where
                     break;
                 }
                 Err(e) => {
-                    let stop = e.code == "readerFull" || !root.is_dir();
+                    let stop = e.code == "readerFull" || !store.here();
                     report.failed.push(Problem { book: id, title: card.title.clone(), code: e.code, detail: e.detail });
                     if stop {
                         break;
@@ -676,7 +756,7 @@ where
         changes.push(change);
         report.sent.push(id);
     }
-    tell_kobo(data, device, &changes, now)?;
+    tell_kobo(data, device, &store, &changes, now)?;
     progress(outdated.len(), outdated.len(), "");
     Ok(report)
 }
@@ -707,12 +787,12 @@ pub fn send_converting<F>(library: &Path, data: &Path, device: &Device, books: &
 where
     F: Fn(usize, usize, &str),
 {
-    let root = Path::new(&device.root);
-    if !root.is_dir() {
-        return Err(AppError::new("readerGone", root.display()));
+    let store = Store::of(device)?;
+    if !store.here() {
+        return Err(AppError::new("readerGone", &device.root));
     }
-    let mut manifest = on_device(device);
-    let elsewhere = shelf::calibre_paths(root);
+    let mut manifest = manifest_on(&store, device);
+    let elsewhere = shelf::calibre_paths(&store);
     let mut report = SendReport::default();
     // books whose copy took the place of one the reader already knew
     let mut replaced: Vec<kobo::Change> = Vec::new();
@@ -757,7 +837,7 @@ where
                 }
             }
         }
-        match send_book(library, device, &location.folder, &card, &mut manifest, elsewhere.get(&card.id), now, cancel) {
+        match send_book(library, device, &store, &location.folder, &card, &mut manifest, elsewhere.get(&card.id), now, cancel) {
             Ok(copied) => {
                 report.sent.push(*id);
                 report.bytes += copied.bytes;
@@ -771,7 +851,7 @@ where
             }
             Err(e) if e.code == "noReaderFormat" => report.no_format.push(Problem { book: *id, title: card.title.clone(), code: e.code, detail: e.detail }),
             Err(e) => {
-                let stop = e.code == "readerFull" || !root.is_dir();
+                let stop = e.code == "readerFull" || !store.here();
                 report.failed.push(Problem { book: *id, title: card.title.clone(), code: e.code, detail: e.detail });
                 if stop {
                     break;
@@ -779,7 +859,7 @@ where
             }
         }
     }
-    tell_kobo(data, device, &replaced, now)?;
+    tell_kobo(data, device, &store, &replaced, now)?;
     progress(books.len(), books.len(), "");
     Ok(report)
 }
@@ -958,7 +1038,7 @@ mod tests {
         fs::copy(reader.join(on_reader), reader.join(twin)).unwrap();
         let mut list = on_device(&device);
         list.books.get_mut(&mort.uuid.clone().unwrap()).unwrap().path = twin.to_string();
-        write_json(&manifest_path(&device), &list).unwrap();
+        Store::of(&device).unwrap().write_json(&manifest_rel(&device), &list).unwrap();
         assert_eq!(shelf::shelf(&library, &data, &device).unwrap().iter().filter(|b| b.book == Some(mort.id)).count(), 2);
         refresh(&library, &data, &device, 1_795_430_100, &AtomicBool::new(false), |_, _, _| {}).unwrap();
         assert!(!reader.join(twin).exists() && reader.join(on_reader).is_file());
@@ -1197,6 +1277,73 @@ mod tests {
 
         // unplugged
         fs::remove_dir_all(&reader).unwrap();
+        assert_eq!(send(&library, &data, &device, &ids, 0, &cancel, |_, _, _| {}).unwrap_err().code, "readerGone");
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    /// A Boox that speaks MTP (a device made from a folder): recognised by its maker, books sent
+    /// into its "Books" folder, replaced in their place, read by KOReader, removed.
+    #[test]
+    fn an_mtp_reader_is_used_like_a_disk() {
+        let tmp = std::env::temp_dir().join(format!("armarius-mtp-reader-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let (library, data, inbox, backing) = (tmp.join("library"), tmp.join("data"), tmp.join("inbox"), tmp.join("boox"));
+        fs::create_dir_all(&inbox).unwrap();
+        fs::create_dir_all(backing.join("Books/Hand.sdr")).unwrap();
+        // put there by hand and read with KOReader
+        fs::write(backing.join("Books/Hand.epub"), b"a copy").unwrap();
+        fs::write(backing.join("Books/Hand.sdr/metadata.epub.lua"), koreader::tests::MORT).unwrap();
+        fs::write(backing.join("my notes.txt"), b"mine").unwrap();
+
+        let plugged = mtp::tests::plug(&backing, "ONYX", "NoteAir3C", "virtual-boox");
+        let device = detect(&data).into_iter().find(|d| d.root == plugged.root).expect("the device is found");
+        assert_eq!(
+            (device.transport, device.profile.as_str(), device.recognised, device.books_folder.as_str(), device.name.as_str()),
+            ("mtp", "boox", "auto", "Books", "NoteAir3C")
+        );
+        let device = at(&data, Path::new(&plugged.root)).unwrap();
+
+        folder::open(&data, &library, 0).unwrap();
+        write_epub(&inbox.join("Mort.epub"), MORT_OPF, None);
+        fs::write(inbox.join("Plans - Somebody.pdf"), b"a pdf").unwrap();
+        let view = add::add(&library, &data, std::slice::from_ref(&inbox), 0, |_, _| {}).unwrap().view.unwrap();
+        let ids: Vec<i64> = view.books.iter().map(|b| b.id).collect();
+        let mort = view.books.iter().find(|b| b.title == "Mort").unwrap().id;
+        let plans = view.books.iter().find(|b| b.title == "Plans").unwrap().id;
+
+        let cancel = AtomicBool::new(false);
+        let report = send(&library, &data, &device, &ids, 1_795_429_800, &cancel, |_, _, _| {}).unwrap();
+        assert_eq!((report.sent.len(), report.failed.len()), (2, 0), "{:?}", report.failed);
+        let sent = backing.join("Books/Armarius/Terry Pratchett/Mort - Terry Pratchett.epub");
+        assert_eq!(fs::read(&sent).unwrap(), fs::read(inbox.join("Mort.epub")).unwrap());
+        assert_eq!(fs::read(backing.join("Books/Armarius/Somebody/Plans - Somebody.pdf")).unwrap(), b"a pdf");
+        assert_eq!(on_device(&device).books.len(), 2);
+
+        // sorted in the library, sent again: the copy says so, in its place and under its name
+        let dir = library.join("Terry Pratchett/Mort");
+        let mut card = Card::read(&dir).unwrap();
+        card.title = "Mort (Discworld)".into();
+        card.write(&dir).unwrap();
+        let again = send(&library, &data, &device, &[mort], 1_795_429_900, &cancel, |_, _, _| {}).unwrap();
+        assert_eq!(again.sent, vec![mort]);
+        assert_eq!(bookfile::read(&sent).title, "Mort (Discworld)");
+        let names: Vec<String> = fs::read_dir(backing.join("Books/Armarius/Terry Pratchett")).unwrap().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect();
+        assert_eq!(names, ["Mort - Terry Pratchett.epub"]);
+
+        // what the reader holds: Armarius's books, and the one KOReader finished
+        let books = shelf::shelf(&library, &data, &device).unwrap();
+        assert_eq!(books.iter().filter(|b| b.source == "armarius").count(), 2, "{books:?}");
+        let hand = books.iter().find(|b| b.path == "Books/Hand.epub").expect("KOReader's book");
+        assert_eq!(hand.read.as_ref().map(|r| r.status), Some("read"));
+
+        // removed for good, its author's folder with it; the rest of the reader untouched
+        shelf::remove_book(&library, &data, &device, "Books/Armarius/Somebody/Plans - Somebody.pdf").unwrap();
+        assert!(!backing.join("Books/Armarius/Somebody").exists());
+        assert!(!on_device(&device).books.contains_key(&Card::read(&library.join(&view.books.iter().find(|b| b.id == plans).unwrap().path)).unwrap().id));
+        assert_eq!(fs::read(backing.join("my notes.txt")).unwrap(), b"mine");
+
+        // unplugged: the reader is gone, nothing is sent
+        drop(plugged);
         assert_eq!(send(&library, &data, &device, &ids, 0, &cancel, |_, _, _| {}).unwrap_err().code, "readerGone");
         let _ = fs::remove_dir_all(&tmp);
     }

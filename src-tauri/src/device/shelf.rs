@@ -19,7 +19,8 @@
 //! computer sharing the library knows it): which books are on which reader can then be shown
 //! without the reader.
 
-use super::{koreader, on_device, Device};
+use super::store::{self, Store};
+use super::{koreader, manifest_on, Device};
 use crate::calibre::Book;
 use crate::error::{AppError, AppResult};
 use crate::folder::card::{self, write_json, Card, Reading};
@@ -85,8 +86,8 @@ fn text(value: &serde_json::Value, key: &str) -> String {
 }
 
 /// The books calibre says it put on this reader (`metadata.calibre`).
-fn calibre_list(root: &Path) -> Vec<CalibreEntry> {
-    let Ok(bytes) = fs::read(root.join("metadata.calibre")) else { return Vec::new() };
+fn calibre_list(store: &Store) -> Vec<CalibreEntry> {
+    let Some(bytes) = store.read("metadata.calibre") else { return Vec::new() };
     let Ok(serde_json::Value::Array(entries)) = serde_json::from_slice::<serde_json::Value>(&bytes) else { return Vec::new() };
     entries
         .iter()
@@ -104,8 +105,8 @@ fn calibre_list(root: &Path) -> Vec<CalibreEntry> {
 }
 
 /// Where calibre put each book of the library on this reader: identity → path.
-pub(super) fn calibre_paths(root: &Path) -> HashMap<String, String> {
-    calibre_list(root).into_iter().filter(|e| !e.uuid.is_empty()).map(|e| (e.uuid, e.path)).collect()
+pub(super) fn calibre_paths(store: &Store) -> HashMap<String, String> {
+    calibre_list(store).into_iter().filter(|e| !e.uuid.is_empty()).map(|e| (e.uuid, e.path)).collect()
 }
 
 // ---------------------------------------------------------------- the Kobo's own database
@@ -266,48 +267,51 @@ fn kobo_differences(book: &Book, row: &KoboRow, authors: &[String]) -> Vec<&'sta
     out
 }
 
-fn modified_iso(path: &Path) -> Option<String> {
-    let secs = fs::metadata(path).ok()?.modified().ok()?.duration_since(std::time::UNIX_EPOCH).ok()?.as_secs();
-    Some(card::iso(secs as i64))
+fn modified_iso(store: &Store, path: &str) -> Option<String> {
+    store.stat(path)?.modified.map(card::iso)
 }
 
 /// Removes one book from the reader, for good (a reader has no recycle bin). Only a file the
 /// reader's own lists name can be removed, never a path given from outside.
 pub fn remove_book(library: &Path, data: &Path, device: &Device, path: &str) -> AppResult<()> {
-    let root = Path::new(&device.root);
+    let store = Store::of(device)?;
     let book = shelf(library, data, device)?.into_iter().find(|b| b.path == path).ok_or_else(|| AppError::new("notFound", path))?;
-    let file = root.join(&book.path);
-    let inside = fs::canonicalize(&file).ok().zip(fs::canonicalize(root).ok()).is_some_and(|(file, root)| file.starts_with(root));
-    if !inside || !file.is_file() {
+    // (the store never goes out of the reader: a path with `..` is not found)
+    if let Some(root) = store.disk() {
+        let file = root.join(&book.path);
+        let inside = fs::canonicalize(&file).ok().zip(fs::canonicalize(root).ok()).is_some_and(|(file, root)| file.starts_with(root));
+        if !inside {
+            return Err(AppError::new("notFound", path));
+        }
+    }
+    if !store.is_file(&book.path) {
         return Err(AppError::new("notFound", path));
     }
-    fs::remove_file(&file).map_err(|e| AppError::new("readerWrite", format!("{}: {e}", file.display())))?;
+    store.remove_file(&book.path).map_err(|e| AppError::new("readerWrite", format!("{}: {e}", book.path)))?;
     // an author's folder left empty goes too; the reader's own lists forget the file by themselves
-    if let Some(parent) = file.parent().filter(|p| *p != root) {
-        let _ = fs::remove_dir(parent);
-    }
+    store.remove_dir_if_empty(store::parent(&book.path));
     Ok(())
 }
 
 /// Everything the reader holds that Armarius can read about, tied to the library where it can be.
 pub fn shelf(library: &Path, data: &Path, device: &Device) -> AppResult<Vec<ReaderBook>> {
-    let root = Path::new(&device.root);
-    if !root.is_dir() {
-        return Err(AppError::new("readerGone", root.display()));
+    let store = Store::of(device)?;
+    if !store.here() {
+        return Err(AppError::new("readerGone", &device.root));
     }
     let known = Library::load(data)?;
     let mut found: BTreeMap<String, ReaderBook> = BTreeMap::new();
     let at = |path: &str| path.to_lowercase();
 
     // Armarius's own
-    for (uuid, sent) in on_device(device).books {
+    for (uuid, sent) in manifest_on(&store, device).books {
         let book = known.by_uuid.get(&uuid).copied();
         let authors = book.and_then(|id| known.books.get(&id)).map(|b| b.authors.clone()).unwrap_or_default();
         found.insert(at(&sent.path), ReaderBook { path: sent.path, title: sent.title, authors, book, source: "armarius", read: None, rating: None, outdated: Vec::new(), in_database: false });
     }
     // calibre's
-    for entry in calibre_list(root) {
-        if found.contains_key(&at(&entry.path)) || !root.join(&entry.path).is_file() {
+    for entry in calibre_list(&store) {
+        if found.contains_key(&at(&entry.path)) || !store.is_file(&entry.path) {
             continue;
         }
         let book = known.by_uuid.get(&entry.uuid).copied().or_else(|| known.named(&entry.title, &entry.authors));
@@ -315,7 +319,8 @@ pub fn shelf(library: &Path, data: &Path, device: &Device) -> AppResult<Vec<Read
         found.insert(at(&entry.path), ReaderBook { path: entry.path, title: entry.title, authors: entry.authors, book, source: "calibre", read: None, rating: None, outdated, in_database: false });
     }
     // the reader's own word: what it shows, and what was read
-    if device.profile == "kobo" {
+    // (a Kobo is always a disk)
+    if let (Some(root), "kobo") = (store.disk(), device.profile.as_str()) {
         for row in kobo_rows(root) {
             let authors = split_authors(&row.author);
             match found.get_mut(&at(&row.path)) {
@@ -328,7 +333,7 @@ pub fn shelf(library: &Path, data: &Path, device: &Device) -> AppResult<Vec<Read
                     seen.read = further(seen.read.take(), row.read);
                 }
                 // (the reader's database still names a file removed since, until the reader looks again)
-                None if !root.join(&row.path).is_file() => {}
+                None if !store.is_file(&row.path) => {}
                 None => {
                     let book = known.named(&row.title, &authors);
                     let outdated = book.and_then(|id| known.books.get(&id)).map(|b| kobo_differences(b, &row, &authors)).unwrap_or_default();
@@ -339,7 +344,7 @@ pub fn shelf(library: &Path, data: &Path, device: &Device) -> AppResult<Vec<Read
     }
 
     // what KOReader says, on any reader it may be installed on
-    for side in koreader::sidecars(root) {
+    for side in koreader::sidecars(&store) {
         match found.get_mut(&at(&side.path)) {
             Some(seen) => {
                 seen.read = further(seen.read.take(), side.read);
@@ -359,7 +364,7 @@ pub fn shelf(library: &Path, data: &Path, device: &Device) -> AppResult<Vec<Read
     books.par_iter_mut().for_each(|entry| {
         let Some(book) = entry.book.and_then(|id| known.books.get(&id)) else { return };
         let Ok(card) = Card::read(&library.join(&book.path)) else { return };
-        if let (Some(changed), Some(copied)) = (card.changed.get("cover"), modified_iso(&root.join(&entry.path)))
+        if let (Some(changed), Some(copied)) = (card.changed.get("cover"), modified_iso(&store, &entry.path))
             && *changed > copied
         {
             entry.outdated.push("cover");

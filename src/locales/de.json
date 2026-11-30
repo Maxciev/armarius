@@ -502,6 +502,7 @@
     "eject": "E-Reader auswerfen",
     "ejecting": "Wird ausgeworfen…",
     "ejected": "Der E-Reader ist ausgeworfen: Sie können ihn abziehen.",
+    "mtp": "Über MTP verbunden: nichts auszuwerfen, Sie können ihn abziehen, sobald nichts mehr übertragen wird.",
     "reading": "Inhalt des E-Readers wird gelesen…",
     "reload": "E-Reader erneut einlesen",
     "holds_one": "Auf dem E-Reader: {{n}} Buch, davon {{mine}} aus Ihrer Bibliothek.",

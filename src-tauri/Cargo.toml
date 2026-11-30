@@ -52,6 +52,11 @@ flate2 = "1"
 # reading PDFs: fonts, encodings and the place of each run of text, in pure Rust
 pdfboss-core = "2.16"
 pdfboss-text = "2.16"
+# e-readers that speak MTP instead of showing up as a disk (recent Kindles, Boox…): Windows' own
+# MTP stack on Windows, USB on macOS and Linux, in pure Rust
+mtp-rs = "0.38"
+futures = "0.3"
+bytes = "1"
 
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration
@@ -64,6 +69,8 @@ panic = "unwind"
 strip = true
 
 [target."cfg(windows)".dependencies]
-windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_Diagnostics_Debug", "Win32_System_IO", "Win32_System_Ioctl"] }
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_Diagnostics_Debug", "Win32_System_IO", "Win32_System_Ioctl", "Win32_System_Time"] }
 
-
+[dev-dependencies]
+# a device made from a folder, for the tests of readers that speak MTP
+mtp-rs = { version = "0.38", features = ["virtual-device"] }

@@ -533,6 +533,7 @@
     "eject": "Expulsar el lector electrónico",
     "ejecting": "Expulsando…",
     "ejected": "El lector electrónico se ha expulsado: ya puede desenchufarlo.",
+    "mtp": "Conectado por MTP: no hay nada que expulsar, puede desenchufarlo cuando no haya ningún envío en curso.",
     "reading": "Leyendo el contenido del lector electrónico…",
     "reload": "Volver a leer el lector electrónico",
     "holds_one": "En el lector electrónico: {{n}} libro; de su biblioteca: {{mine}}.",

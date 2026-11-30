@@ -533,6 +533,7 @@
     "eject": "Éjecter la liseuse",
     "ejecting": "Éjection…",
     "ejected": "La liseuse est éjectée : vous pouvez la débrancher.",
+    "mtp": "Branchée en MTP : rien à éjecter, vous pouvez la débrancher dès qu’aucun envoi n’est en cours.",
     "reading": "Lecture du contenu de la liseuse…",
     "reload": "Relire la liseuse",
     "holds_one": "Sur la liseuse : {{n}} livre, dont {{mine}} de votre bibliothèque.",

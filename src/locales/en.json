@@ -502,6 +502,7 @@
     "eject": "Eject the e-reader",
     "ejecting": "Ejecting…",
     "ejected": "The e-reader is ejected: you can unplug it.",
+    "mtp": "Connected over MTP: nothing to eject, you can unplug it once nothing is being sent.",
     "reading": "Reading what the e-reader holds…",
     "reload": "Read the e-reader again",
     "holds_one": "On the e-reader: {{n}} book, {{mine}} of them from your library.",

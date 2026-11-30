@@ -533,6 +533,7 @@
     "eject": "Espelli l’e-reader",
     "ejecting": "Espulsione…",
     "ejected": "L’e-reader è stato espulso: puoi scollegarlo.",
+    "mtp": "Collegato tramite MTP: niente da espellere, puoi scollegarlo quando non c’è alcun invio in corso.",
     "reading": "Lettura del contenuto dell’e-reader…",
     "reload": "Rileggi l’e-reader",
     "holds_one": "Sull’e-reader: {{n}} libro, di cui {{mine}} della tua biblioteca.",

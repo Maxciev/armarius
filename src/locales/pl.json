@@ -564,6 +564,7 @@
     "eject": "Wysuń czytnik",
     "ejecting": "Wysuwanie…",
     "ejected": "Czytnik został wysunięty: możesz go odłączyć.",
+    "mtp": "Połączony przez MTP: nie trzeba go wysuwać, możesz go odłączyć, gdy nic nie jest przesyłane.",
     "reading": "Odczytywanie zawartości czytnika…",
     "reload": "Odczytaj czytnik ponownie",
     "holds_one": "Na czytniku: {{n}} książka, w tym z Twojej biblioteki: {{mine}}.",

@@ -13,15 +13,18 @@
 //! `/mnt/onboard/…` on a Kobo, `/mnt/us/…` on a Kindle, `/mnt/ext1/…` on a PocketBook).
 
 use super::shelf::ReadState;
+use super::store::Store;
 use crate::folder::card;
 use serde_json::Value;
 use std::collections::BTreeMap;
-use std::fs;
-use std::path::{Component, Path};
 
 /// Folders never looked into: the reader's own pictures and lists, and the systems' own.
 const SKIPPED: [&str; 7] = [".kobo", ".kobo-images", "$RECYCLE.BIN", "System Volume Information", ".Trashes", ".Spotlight-V100", ".fseventsd"];
+/// On an MTP device (an Android reader or phone, a recent Kindle), where each folder is a trip
+/// over USB: also the folders of pictures, music and apps, and the Kindle's own.
+const SKIPPED_MTP: [&str; 13] = ["Android", "DCIM", "Pictures", "Movies", "Music", "Podcasts", "Ringtones", "Alarms", "Notifications", "Recordings", "Audiobooks", ".trash-storage", "system"];
 const MAX_DEPTH: usize = 12;
+const MAX_DEPTH_MTP: usize = 6;
 /// A file bigger than this is not KOReader's (its notes on a long book are a few hundred KB).
 const MAX_SIZE: u64 = 16 << 20;
 
@@ -41,10 +44,10 @@ pub struct Sidecar {
 
 /// Every book of the reader KOReader has notes on. When two of its files speak of the same book
 /// (one next to the book, an older one in its own folder), the one written last is taken.
-pub fn sidecars(root: &Path) -> Vec<Sidecar> {
+pub fn sidecars(store: &Store) -> Vec<Sidecar> {
     let mut files = Vec::new();
-    find(root, 0, &mut files);
-    let mut read: Vec<(Option<std::time::SystemTime>, Sidecar)> = files.iter().filter_map(|(sdr, file)| Some((fs::metadata(file).and_then(|m| m.modified()).ok(), sidecar(root, sdr, file)?))).collect();
+    find(store, "", 0, &mut files);
+    let mut read: Vec<(Option<i64>, Sidecar)> = files.iter().filter_map(|found| Some((found.modified, sidecar(store, found)?))).collect();
     read.sort_by_key(|(when, _)| *when);
     let mut by_path: BTreeMap<String, Sidecar> = BTreeMap::new();
     for (_, side) in read {
@@ -53,53 +56,55 @@ pub fn sidecars(root: &Path) -> Vec<Sidecar> {
     by_path.into_values().collect()
 }
 
-/// The `metadata.*.lua` files under `dir`: (their `.sdr` folder, the file).
-fn find(dir: &Path, depth: usize, out: &mut Vec<(std::path::PathBuf, std::path::PathBuf)>) {
-    for entry in fs::read_dir(dir).into_iter().flatten().flatten() {
-        // (a link is not followed: it could lead out of the reader, or round in circles)
-        if !entry.file_type().is_ok_and(|t| t.is_dir()) {
-            continue;
-        }
-        let path = entry.path();
-        let name = entry.file_name().to_string_lossy().into_owned();
-        if name.ends_with(".sdr") {
-            for file in fs::read_dir(&path).into_iter().flatten().flatten() {
-                let file_name = file.file_name().to_string_lossy().into_owned();
+/// One of KOReader's files: its `.sdr` folder and itself, from the reader's root, with `/`.
+struct Found {
+    sdr: String,
+    file: String,
+    size: u64,
+    modified: Option<i64>,
+}
+
+fn under(dir: &str, name: &str) -> String {
+    if dir.is_empty() { name.to_string() } else { format!("{dir}/{name}") }
+}
+
+/// The `metadata.*.lua` files under `dir`.
+fn find(store: &Store, dir: &str, depth: usize, out: &mut Vec<Found>) {
+    let mtp = store.disk().is_none();
+    // (a link is not listed: it could lead out of the reader, or round in circles)
+    for entry in store.list(dir).into_iter().filter(|e| e.is_dir) {
+        let path = under(dir, &entry.name);
+        if entry.name.ends_with(".sdr") {
+            for file in store.list(&path) {
                 // (`metadata.epub.lua.old` is KOReader's previous copy)
-                if file_name.starts_with("metadata.") && file_name.ends_with(".lua") && file.file_type().is_ok_and(|t| t.is_file()) {
-                    out.push((path.clone(), file.path()));
+                if !file.is_dir && file.name.starts_with("metadata.") && file.name.ends_with(".lua") {
+                    out.push(Found { sdr: path.clone(), file: under(&path, &file.name), size: file.size, modified: file.modified });
                 }
             }
-        } else if depth < MAX_DEPTH && !SKIPPED.iter().any(|s| s.eq_ignore_ascii_case(&name)) {
-            find(&path, depth + 1, out);
+        } else if depth < if mtp { MAX_DEPTH_MTP } else { MAX_DEPTH }
+            && !SKIPPED.iter().any(|s| s.eq_ignore_ascii_case(&entry.name))
+            && !(mtp && depth == 0 && SKIPPED_MTP.iter().any(|s| s.eq_ignore_ascii_case(&entry.name)))
+        {
+            find(store, &path, depth + 1, out);
         }
     }
 }
 
-/// `path` relative to `root`, with `/`.
-fn relative(root: &Path, path: &Path) -> Option<String> {
-    let rest = path.strip_prefix(root).ok()?;
-    let parts: Vec<String> = rest.components().map(|c| match c {
-        Component::Normal(part) => Some(part.to_string_lossy().into_owned()),
-        _ => None,
-    }).collect::<Option<_>>()?;
-    (!parts.is_empty()).then(|| parts.join("/"))
-}
-
 /// The book next to its `.sdr` folder: `Mort.sdr/metadata.epub.lua` speaks of `Mort.epub`.
-fn beside(root: &Path, sdr: &Path, extension: &str) -> Option<String> {
-    let stem = sdr.file_name()?.to_str()?.strip_suffix(".sdr")?;
-    let book = sdr.parent()?.join(format!("{stem}.{extension}"));
-    book.is_file().then(|| relative(root, &book)).flatten()
+fn beside(store: &Store, sdr: &str, extension: &str) -> Option<String> {
+    let (folder, name) = sdr.rsplit_once('/').unwrap_or(("", sdr));
+    let stem = name.strip_suffix(".sdr")?;
+    let book = under(folder, &format!("{stem}.{extension}"));
+    store.is_file(&book).then_some(book)
 }
 
 /// The book at the path KOReader wrote, as the reader's system names it: the longest end of that
-/// path that is a file of this disk (`/mnt/onboard/Books/Mort.epub` → `Books/Mort.epub`).
-fn at_doc_path(root: &Path, doc_path: &str) -> Option<String> {
+/// path that is a file of this reader (`/mnt/onboard/Books/Mort.epub` → `Books/Mort.epub`).
+fn at_doc_path(store: &Store, doc_path: &str) -> Option<String> {
     let parts: Vec<&str> = doc_path.split(['/', '\\']).filter(|p| !p.is_empty() && *p != "." && *p != "..").collect();
     (0..parts.len()).find_map(|from| {
-        let book = parts[from..].iter().fold(root.to_path_buf(), |path, part| path.join(part));
-        book.is_file().then(|| relative(root, &book)).flatten()
+        let book = parts[from..].join("/");
+        store.is_file(&book).then_some(book)
     })
 }
 
@@ -125,13 +130,13 @@ fn series_of(props: &Value) -> Option<(String, Option<f64>)> {
 }
 
 /// What one of KOReader's files says, and the book it speaks of.
-fn sidecar(root: &Path, sdr: &Path, file: &Path) -> Option<Sidecar> {
-    if fs::metadata(file).ok()?.len() > MAX_SIZE {
+fn sidecar(store: &Store, found: &Found) -> Option<Sidecar> {
+    if found.size > MAX_SIZE {
         return None;
     }
-    let table = lua::parse(&fs::read(file).ok()?)?;
-    let extension = file.file_name()?.to_str()?.strip_prefix("metadata.")?.strip_suffix(".lua")?;
-    let path = beside(root, sdr, extension).or_else(|| at_doc_path(root, table["doc_path"].as_str()?))?;
+    let table = lua::parse(&store.read(&found.file)?)?;
+    let extension = found.file.rsplit('/').next()?.strip_prefix("metadata.")?.strip_suffix(".lua")?;
+    let path = beside(store, &found.sdr, extension).or_else(|| at_doc_path(store, table["doc_path"].as_str()?))?;
 
     let props = &table["doc_props"];
     let stem = path.rsplit('/').next().unwrap_or(&path);
@@ -143,7 +148,7 @@ fn sidecar(root: &Path, sdr: &Path, file: &Path) -> Option<Sidecar> {
     let summary = &table["summary"];
     let percent = number(&table["percent_finished"]).filter(|p| p.is_finite()).map(|p| (p * 100.0).round().clamp(0.0, 100.0) as u8);
     // the file is written each time the book is closed: when it was last read
-    let last_read = fs::metadata(file).and_then(|m| m.modified()).ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| card::iso(d.as_secs() as i64));
+    let last_read = found.modified.map(card::iso);
     // the day it was said finished (noon, so that no time zone moves it to another day)
     let finished = text(&summary["modified"]).filter(|d| d.len() == 10 && d.as_bytes()[4] == b'-' && d.as_bytes()[7] == b'-' && d.bytes().filter(u8::is_ascii_digit).count() == 8).map(|d| format!("{d}T12:00:00Z"));
     let read = match summary["status"].as_str().unwrap_or("") {
@@ -528,6 +533,8 @@ pub mod lua {
 #[cfg(test)]
 pub mod tests {
     use super::*;
+    use std::fs;
+    use std::path::Path;
 
     /// A file as KOReader 2025 writes one (its `dump`): sorted keys, `%q` strings, a line break
     /// in a string written as `\` and a line break.
@@ -647,7 +654,7 @@ line ]] still]==], --[[ a comment
         // inside the Kobo's own folders: never looked at
         write(&root.join(".kobo/Hidden.sdr/metadata.epub.lua"), MORT);
 
-        let found = sidecars(&root);
+        let found = sidecars(&Store::Disk(root.clone()));
         let paths: Vec<&str> = found.iter().map(|s| s.path.as_str()).collect();
         assert_eq!(paths, vec!["Books/Dull.pdf", "Books/Mort.epub", "Books/Unread.epub", "documents/Eric.azw3", "Pratchett/Sourcery.kepub.epub"]);
 

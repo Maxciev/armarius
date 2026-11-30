@@ -533,6 +533,7 @@
     "eject": "Ejetar o e-reader",
     "ejecting": "Ejetando…",
     "ejected": "O e-reader foi ejetado: você pode desconectá-lo.",
+    "mtp": "Conectado por MTP: não há nada para ejetar, você pode desconectá-lo quando nenhum envio estiver em andamento.",
     "reading": "Lendo o conteúdo do e-reader…",
     "reload": "Ler o e-reader de novo",
     "holds_one": "No e-reader: {{n}} livro, sendo {{mine}} da sua biblioteca.",

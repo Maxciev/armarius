@@ -502,6 +502,7 @@
     "eject": "E-kitap okuyucuyu güvenli şekilde kaldır",
     "ejecting": "Güvenli şekilde kaldırılıyor…",
     "ejected": "E-kitap okuyucu güvenli şekilde kaldırıldı: Kabloyu çıkarabilirsiniz.",
+    "mtp": "MTP ile bağlı: kaldırılacak bir şey yok, gönderim sürmüyorsa kabloyu çıkarabilirsiniz.",
     "reading": "E-kitap okuyucunun içindekiler okunuyor…",
     "reload": "E-kitap okuyucuyu yeniden oku",
     "holds_one": "E-kitap okuyucuda {{n}} kitap var, {{mine}} tanesi kitaplığınızdan.",

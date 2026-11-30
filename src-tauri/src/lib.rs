@@ -727,6 +727,11 @@ async fn device_eject(app: AppHandle, root: String) -> AppResult<()> {
     tauri::async_runtime::spawn_blocking(move || {
         // only a reader found by Armarius itself, never a disk named from outside
         let reader = device::at(&data, Path::new(&root))?;
+        if reader.transport == "mtp" {
+            // nothing to eject: once Armarius lets go of it, it can be unplugged
+            device::mtp::release(&reader.root);
+            return Ok(());
+        }
         device::eject::eject(Path::new(&reader.root))
     })
     .await

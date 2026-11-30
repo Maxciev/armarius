@@ -333,7 +333,10 @@ export interface ReaderProfile {
 
 /** An e-reader plugged in by USB. */
 export interface ReaderDevice {
+  /** Where it is mounted; `mtp:<serial number>` for a reader that speaks MTP. */
   root: string;
+  /** "mtp": a reader that is not a disk (recent Kindles, Android readers and phones): nothing to eject. */
+  transport: "disk" | "mtp";
   /** What tells this disk from another: used to remember the brand the user gave it. */
   key: string;
   name: string;

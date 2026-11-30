@@ -502,6 +502,7 @@
     "eject": "E-reader uitwerpen",
     "ejecting": "Bezig met uitwerpen…",
     "ejected": "De e-reader is uitgeworpen: je kunt hem loskoppelen.",
+    "mtp": "Verbonden via MTP: niets uit te werpen, je kunt hem loskoppelen zodra er niets meer wordt verzonden.",
     "reading": "Inhoud van de e-reader wordt gelezen…",
     "reload": "E-reader opnieuw lezen",
     "holds_one": "Op de e-reader: {{n}} boek, waarvan {{mine}} uit je bibliotheek.",
