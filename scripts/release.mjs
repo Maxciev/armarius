@@ -185,7 +185,8 @@ function downloadSigned(v, into) {
 }
 
 // ---------- lay out the release ----------
-function layOut(v, installer, signatureFile) {
+/** `signedBy`: who signed the installer's code, written in downloads.json for the website. */
+function layOut(v, installer, signatureFile, signedBy = null) {
   const out = join(site, "releases");
   const versionDir = join(out, v);
   mkdirSync(versionDir, { recursive: true });
@@ -207,6 +208,7 @@ function layOut(v, installer, signatureFile) {
     version: v,
     date: now.toISOString().slice(0, 10),
     files: { windows: { url: path, size: statSync(join(versionDir, name)).size } },
+    ...(signedBy ? { signedBy } : {}),
   }, null, 2) + "\n");
 
   console.log(`
@@ -247,7 +249,7 @@ GitHub then builds the installer and asks SignPath to sign it: approve the reque
     console.log(`Code signature valid: ${signature.subject}`);
     // after the code signature, which changes the file: the updater checks the file as served
     updateSign(installer, env);
-    layOut(version, installer, `${installer}.sig`);
+    layOut(version, installer, `${installer}.sig`, SIGNER);
   } finally {
     rmSync(work, { recursive: true, force: true });
   }
