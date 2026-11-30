@@ -94,8 +94,8 @@ The announcement comes when these are done, within one to two weeks; the first t
 ### Integrations
 1. Kobo over USB and KOReader: read status, rating and progress come back to the library (done, see below).
 2. Import of Goodreads and StoryGraph exports, and Hardcover through its API (both ways).
-3. OPDS catalogue on the home network, so any reading app can browse the library.
-4. Readwise (highlights) and Send to Kindle.
+3. OPDS catalogue on the home network, so any reading app can browse the library (version 2, with sending over Wi-Fi: see "Version 2 — reading").
+4. Readwise (highlights) and Send to Kindle (Send to Kindle in version 2, with sending over Wi-Fi).
 5. Obsidian and other note-taking tools: one Markdown note per book in a vault folder (metadata, rating, status, then highlights); see "Highlights and notes".
 6. Later: Audiobookshelf, public libraries (Libby, PNB), Notion as an option.
 
@@ -245,6 +245,13 @@ The announcement comes when these are done, within one to two weeks; the first t
 - A companion for phones and tablets: the library and an integrated reader, in step with the library on the computer (see "Sync: the library is a folder"). It opens on a page made to look like e-ink, the paper of the desktop reader, with the light of the screen lowered and warmed as a night light does, by itself, to tire the eyes less. For people who have no e-reader: a public of its own. (An app sets its own brightness and colours; the system's night light is not its to change.)
 - "You finished this book — your rating?" (1 to 5 stars), and the book shows as read in the library.
 - Direct sync with cloud storage from phones; KOReader plugin for e-ink readers.
+- Sending books to an e-reader over Wi-Fi, without the cable (asked by a beta tester, 2026-11-30). Version 1 sends over USB only, for every brand. What each reader can take differs, so each family gets its own way:
+  - Kobo: no e-mail address of its own. Recent models read a Dropbox folder of their own (`Apps/Rakuten Kobo`) and Google Drive: Armarius copies the book, in the best format the reader opens, into that folder when it is synced on the computer. Which models, and which folder Google Drive uses, to be checked on real readers. With KOReader installed: the OPDS catalogue.
+  - Kindle: Send to Kindle, by e-mail to the reader's address (EPUB accepted), from the user's own mail account; nothing goes through a server of ours.
+  - PocketBook and Vivlio: their e-mail address and their cloud.
+  - Onyx Boox and other Android readers, and KOReader on any reader: the OPDS catalogue on the home network (see "Integrations"), browsed and downloaded from the reader itself.
+  - tolino: its cloud has no public way in; the user drops the file on the bookseller's site, and Armarius says how.
+  - Read status, rating and progress still come back by USB (Kobo's database) or through KOReader's plugin.
 
 ## Translations
 English is the reference. The other languages were machine-assisted and need native review; they will move to Weblate (free hosting for free software) once the repository is public.
