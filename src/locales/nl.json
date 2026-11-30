@@ -39,7 +39,12 @@
     "viewTable": "Tabel",
     "viewLabel": "Weergave",
     "read": "Gelezen",
-    "unread": "Ongelezen"
+    "unread": "Ongelezen",
+    "language": "Taal",
+    "allLanguages": "Alle talen",
+    "noLanguage": "Taal onbekend",
+    "shown_one": "{{count, number}} boek van {{total, number}}",
+    "shown_other": "{{count, number}} boeken van {{total, number}}"
   },
   "foot": {
     "calibreLibrary": "calibre-bibliotheek",

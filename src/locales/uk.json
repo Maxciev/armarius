@@ -47,7 +47,14 @@
     "viewTable": "Таблиця",
     "viewLabel": "Вигляд",
     "read": "Прочитані",
-    "unread": "Непрочитані"
+    "unread": "Непрочитані",
+    "language": "Мова",
+    "allLanguages": "Усі мови",
+    "noLanguage": "Мову не вказано",
+    "shown_one": "{{count, number}} книга з {{total, number}}",
+    "shown_few": "{{count, number}} книги з {{total, number}}",
+    "shown_many": "{{count, number}} книг з {{total, number}}",
+    "shown_other": "{{count, number}} книги з {{total, number}}"
   },
   "foot": {
     "calibreLibrary": "Бібліотека calibre",

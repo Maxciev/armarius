@@ -55,7 +55,16 @@
     "viewTable": "جدول",
     "viewLabel": "العرض",
     "read": "مقروءة",
-    "unread": "غير مقروءة"
+    "unread": "غير مقروءة",
+    "language": "اللغة",
+    "allLanguages": "كل اللغات",
+    "noLanguage": "لغة غير معروفة",
+    "shown_zero": "لا توجد كتب من {{total, number}}",
+    "shown_one": "كتاب واحد من {{total, number}}",
+    "shown_two": "كتابان من {{total, number}}",
+    "shown_few": "{{count, number}} كتب من {{total, number}}",
+    "shown_many": "{{count, number}} كتابًا من {{total, number}}",
+    "shown_other": "{{count, number}} كتاب من {{total, number}}"
   },
   "foot": {
     "calibreLibrary": "مكتبة calibre",

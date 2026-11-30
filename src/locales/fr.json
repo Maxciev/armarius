@@ -43,7 +43,13 @@
     "viewTable": "Tableau",
     "viewLabel": "Affichage",
     "read": "Lus",
-    "unread": "Non lus"
+    "unread": "Non lus",
+    "language": "Langue",
+    "allLanguages": "Toutes les langues",
+    "noLanguage": "Langue inconnue",
+    "shown_one": "{{count, number}} livre sur {{total, number}}",
+    "shown_many": "{{count, number}} livres sur {{total, number}}",
+    "shown_other": "{{count, number}} livres sur {{total, number}}"
   },
   "foot": {
     "calibreLibrary": "Bibliothèque calibre",

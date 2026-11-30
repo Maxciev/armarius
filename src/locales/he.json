@@ -47,7 +47,14 @@
     "viewTable": "טבלה",
     "viewLabel": "תצוגה",
     "read": "נקראו",
-    "unread": "לא נקראו"
+    "unread": "לא נקראו",
+    "language": "שפה",
+    "allLanguages": "כל השפות",
+    "noLanguage": "שפה לא ידועה",
+    "shown_one": "ספר אחד מתוך {{total, number}}",
+    "shown_two": "שני ספרים מתוך {{total, number}}",
+    "shown_many": "{{count, number}} ספרים מתוך {{total, number}}",
+    "shown_other": "{{count, number}} ספרים מתוך {{total, number}}"
   },
   "foot": {
     "calibreLibrary": "ספריית calibre",
