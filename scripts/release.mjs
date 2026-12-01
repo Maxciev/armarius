@@ -157,8 +157,11 @@ function buildInstaller(v, { env = process.env, updaterArtifacts = false } = {})
 function codeSignature(file) {
   const script = "$s = Get-AuthenticodeSignature -LiteralPath $env:ARMARIUS_FILE; "
     + "[pscustomobject]@{ status = [string]$s.Status; message = $s.StatusMessage; subject = $s.SignerCertificate.Subject } | ConvertTo-Json -Compress";
+  // Without PSModulePath: started from PowerShell 7, Node hands its module folders down to Windows
+  // PowerShell, which then finds PowerShell 7's Security module and cannot load it.
+  const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => name.toLowerCase() !== "psmodulepath"));
   const out = execFileSync("powershell", ["-NoProfile", "-NonInteractive", "-Command", script], {
-    env: { ...process.env, ARMARIUS_FILE: file }, encoding: "utf8",
+    env: { ...env, ARMARIUS_FILE: file }, encoding: "utf8",
   });
   return JSON.parse(out);
 }
