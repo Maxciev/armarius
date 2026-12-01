@@ -806,6 +806,19 @@ fn device_profiles() -> Vec<device::ProfileView> {
     device::profiles()
 }
 
+/// The devices plugged in that may not be e-readers (phones, tablets…): offered, not used.
+#[tauri::command]
+async fn devices_other(app: AppHandle) -> AppResult<Vec<device::Device>> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || Ok(device::others(&data))).await.map_err(join_error)?
+}
+
+/// Uses a device that may not be an e-reader as one, or stops using it as one.
+#[tauri::command]
+fn device_allow(app: AppHandle, key: String, allowed: bool) -> AppResult<()> {
+    device::allow(&data_dir(&app)?, &key, allowed)
+}
+
 /// Remembers which family of e-reader a disk is (an empty family forgets it).
 #[tauri::command]
 fn device_set_profile(app: AppHandle, key: String, profile: String) -> AppResult<()> {
@@ -1301,6 +1314,8 @@ pub fn run() {
             devices,
             device_profiles,
             device_set_profile,
+            devices_other,
+            device_allow,
             device_send,
             device_shelf,
             device_eject,

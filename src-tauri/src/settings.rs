@@ -56,6 +56,10 @@ pub struct Settings {
     /// Disk → the family of e-reader the user said it is, for readers Armarius cannot recognise.
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub reader_profiles: std::collections::BTreeMap<String, String>,
+    /// MTP devices Armarius does not know as e-readers (phones, tablets…) that the user asked to
+    /// use as one.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeSet::is_empty")]
+    pub mtp_readers: std::collections::BTreeSet<String>,
 }
 
 /// What the interface may see: never the key itself.

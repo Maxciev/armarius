@@ -92,6 +92,8 @@ export function installDevMock() {
     { id: "pocketbook", name: "PocketBook / Vivlio", formats: ["EPUB", "PDF", "FB2", "MOBI", "DJVU", "CBZ", "CBR", "DOCX", "RTF", "TXT"] },
     { id: "generic", name: "", formats: ["EPUB", "KEPUB", "PDF", "MOBI", "AZW3", "FB2", "CBZ", "CBR", "TXT"] },
   ];
+  // the pretend phone, once the user said to use it as a reader
+  let phoneAllowed = false;
   const bookEdits = new Map<number, { title: string; authors: string[] }>();
   // "Convert": formats made by the pretend converter, by book
   const convertedFormats = new Map<number, { format: string; from: string }[]>();
@@ -350,6 +352,7 @@ export function installDevMock() {
                   totalBytes: 7.4e9,
                   onDevice: [],
                 },
+                ...(phoneAllowed ? [{ root: "mtp:PIXEL0001", transport: "mtp", key: "mtp-18d1-PIXEL0001", name: "Google Pixel 9", profile: "generic", recognised: "none", formats: readerProfiles[3].formats, booksFolder: "Documents", firmware: null, freeBytes: 90e9, totalBytes: 241e9, onDevice: [] }] : []),
                 // a reader that speaks MTP
                 { root: "mtp:G000PW1234567890", transport: "mtp", key: "mtp-1949-G000PW1234567890", name: "Kindle Paperwhite", profile: "kindle", recognised: "auto", formats: ["AZW3", "AZW", "MOBI", "PRC", "KFX", "AZW4", "PDF", "TXT"], booksFolder: "documents", firmware: "5.17.1", freeBytes: 12.2e9, totalBytes: 13.1e9, onDevice: [] },
               ];
@@ -386,6 +389,11 @@ export function installDevMock() {
           return { book: id, file: { name: `book.${made.format.toLowerCase()}`, format: made.format, size: 0.9e6, converted: { from: made.from, engine: "Armarius 0.1.0", date: "" } } };
         }
         case "cancel_convert":
+          return null;
+        case "devices_other":
+          return phoneAllowed ? [] : [{ root: "mtp:PIXEL0001", transport: "mtp", key: "mtp-18d1-PIXEL0001", name: "Google Pixel 9", profile: "generic", recognised: "none", formats: [], booksFolder: "Documents", firmware: null, freeBytes: 90e9, totalBytes: 241e9, onDevice: [] }];
+        case "device_allow":
+          phoneAllowed = !!args?.allowed;
           return null;
         case "device_set_profile":
           readerFamily = String(args?.profile) || "generic";

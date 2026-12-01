@@ -484,8 +484,36 @@ pub fn detect(data: &Path) -> Vec<Device> {
         let key = format!("{}-{}", disk.serial, disk.label);
         inspect(&disk, chosen.get(&key).map(String::as_str))
     });
-    let devices = mtp::plugged().into_iter().map(|conn| inspect_mtp(&conn, chosen.get(&mtp_key(&conn)).map(String::as_str)));
-    disks.chain(devices).collect()
+    disks.chain(mtp_devices(data).0).collect()
+}
+
+/// The MTP devices plugged in: those that are e-readers, and apart those Armarius does not know
+/// as one. Any Android phone or tablet speaks MTP: it is not offered as a reader, nor written
+/// to, until the user says so (`allow`), or says which family of reader it is.
+fn mtp_devices(data: &Path) -> (Vec<Device>, Vec<Device>) {
+    let settings = settings::load_file(data);
+    mtp::plugged()
+        .into_iter()
+        .map(|conn| inspect_mtp(&conn, settings.reader_profiles.get(&mtp_key(&conn)).map(String::as_str)))
+        .partition(|d| d.recognised != "none" || settings.mtp_readers.contains(&d.key))
+}
+
+/// The devices plugged in that may not be e-readers (phones, tablets…), offered to the user.
+pub fn others(data: &Path) -> Vec<Device> {
+    mtp_devices(data).1
+}
+
+/// Uses an MTP device Armarius does not know as an e-reader, or stops using it as one (it then
+/// forgets the family the user gave it too).
+pub fn allow(data: &Path, key: &str, allowed: bool) -> AppResult<()> {
+    let mut current = settings::load_file(data);
+    if allowed {
+        current.mtp_readers.insert(key.to_string());
+    } else {
+        current.mtp_readers.remove(key);
+        current.reader_profiles.remove(key);
+    }
+    settings::save(data, &current)
 }
 
 /// The reader at `root`, as `detect` sees it now. An MTP device is read afresh from here on (it
@@ -1447,6 +1475,36 @@ mod tests {
         let path = on_device(&device).books[&card.id].path.clone();
         shelf::remove_book(&library, &data, &device, &path).unwrap();
         assert!(!thumb.exists() && !kept.exists() && !pages.exists());
+        drop(plugged);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+    /// An Android phone speaks MTP like a Boox: it is only offered, until the user says to use it.
+    #[test]
+    fn a_phone_is_offered_not_used() {
+        let tmp = std::env::temp_dir().join(format!("armarius-phone-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let (data, backing) = (tmp.join("data"), tmp.join("phone"));
+        fs::create_dir_all(backing.join("Documents")).unwrap();
+        fs::create_dir_all(&data).unwrap();
+        let plugged = mtp::tests::plug(&backing, "Google", "Pixel 9", "virtual-phone");
+        let here = |list: Vec<Device>| list.into_iter().find(|d| d.root == plugged.root);
+
+        // offered apart, not a reader: nothing can be sent to it
+        assert!(here(detect(&data)).is_none());
+        let offered = here(others(&data)).expect("offered");
+        assert_eq!((offered.name.as_str(), offered.recognised), ("Google Pixel 9", "none"));
+        assert_eq!(at(&data, Path::new(&plugged.root)).unwrap_err().code, "readerGone");
+
+        // the user says to use it: a reader like another, its books going to "Documents"
+        allow(&data, &offered.key, true).unwrap();
+        assert!(here(others(&data)).is_none());
+        let reader = at(&data, Path::new(&plugged.root)).unwrap();
+        assert_eq!((reader.profile.as_str(), reader.books_folder.as_str()), (GENERIC, "Documents"));
+        // a family given to it is forgotten with the rest when the user stops using it
+        set_profile(&data, &offered.key, "boox").unwrap();
+        assert_eq!(here(detect(&data)).unwrap().recognised, "chosen");
+        allow(&data, &offered.key, false).unwrap();
+        assert!(here(detect(&data)).is_none() && here(others(&data)).is_some());
         drop(plugged);
         let _ = fs::remove_dir_all(&tmp);
     }

@@ -122,7 +122,13 @@ export function ReaderPage({ lib, readers, onOpenSettings, onLibraryChanged, onR
   const [converting, setConverting] = useState<{ title: string; to: string; percent: number } | null>(null);
   const canSend = lib?.kind === "folder";
 
+  // devices plugged in that may not be e-readers (phones, tablets): offered, not used
+  const [others, setOthers] = useState<ReaderDevice[]>([]);
+
   const refresh = useCallback(async () => {
+    invoke<ReaderDevice[]>("devices_other")
+      .then(setOthers)
+      .catch(() => setOthers([]));
     try {
       setDevices(await invoke<ReaderDevice[]>("devices"));
     } catch (e) {
@@ -130,6 +136,16 @@ export function ReaderPage({ lib, readers, onOpenSettings, onLibraryChanged, onR
       setDevices([]);
     }
   }, []);
+
+  /** Uses a device that may not be an e-reader as one, or stops using it as one. */
+  const allow = async (key: string, allowed: boolean) => {
+    try {
+      await invoke("device_allow", { key, allowed });
+      await refresh();
+    } catch (e) {
+      setError(e);
+    }
+  };
 
   // Look for a reader when the page opens, then every few seconds: plugging one in is enough.
   useEffect(() => {
@@ -540,6 +556,13 @@ export function ReaderPage({ lib, readers, onOpenSettings, onLibraryChanged, onR
                 <span className="muted small">{device.recognised === "chosen" ? t("reader.chosenHint") : t(device.transport === "mtp" ? "reader.unknownHintMtp" : "reader.unknownHint")}</span>
               </label>
             )}
+            {device.transport === "mtp" && device.recognised !== "auto" ? (
+              <div>
+                <button type="button" className="link small" onClick={() => allow(device.key, false)} disabled={busy}>
+                  {t("reader.stopUsing")}
+                </button>
+              </div>
+            ) : null}
             {reading === "shown" ? (
               <div className="folder-progress" role="status">
                 <span>{t("reader.reading")}</span>
@@ -572,6 +595,14 @@ export function ReaderPage({ lib, readers, onOpenSettings, onLibraryChanged, onR
             </div>
           </>
         )}
+        {others.map((o) => (
+          <p key={o.key} className="muted">
+            {t("reader.other", { name: o.name })}{" "}
+            <button type="button" className="link small" onClick={() => allow(o.key, true)} disabled={busy}>
+              {t("reader.useAsReader")}
+            </button>
+          </p>
+        ))}
       </section>
 
       {!device && readers.length ? (
