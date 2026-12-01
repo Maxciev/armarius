@@ -683,6 +683,10 @@ async fn device_shelf(app: AppHandle, root: String) -> AppResult<ShelfView> {
     tauri::async_runtime::spawn_blocking(move || {
         let reader = device::at(&data, Path::new(&root))?;
         let library = library_folder(&data)?;
+        if reader.profile == "kindle" {
+            // the cover pictures Amazon's bug took from the Kindle are put back
+            let _ = device::store::Store::of(&reader).map(|store| device::kindle::restore(&store));
+        }
         let books = device::shelf::shelf(&library, &data, &reader)?;
         let marked_read = device::shelf::sync_reading(&library, &data, &reader, &books, now_secs())?;
         device::shelf::remember(&library, &data, &reader, &books, now_secs())?;

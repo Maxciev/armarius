@@ -8,7 +8,7 @@
 use super::mtp::{self, Conn, Entry};
 use super::Device;
 use crate::error::{AppError, AppResult};
-use crate::folder::card::{tmp_path, write_json};
+use crate::folder::card::tmp_path;
 use crate::folder::create::copy_checked;
 use serde::Serialize;
 use std::fs;
@@ -129,6 +129,13 @@ impl Store {
 
     /// Writes a small file in one go (a list kept on the reader); it appears whole or not at all.
     pub fn write_json<T: Serialize>(&self, rel: &str, value: &T) -> Result<(), String> {
+        let mut text = serde_json::to_string_pretty(value).map_err(|e| e.to_string())?;
+        text.push('\n');
+        self.write(rel, text.as_bytes())
+    }
+
+    /// Writes a small file in one go; it appears whole or not at all.
+    pub fn write(&self, rel: &str, bytes: &[u8]) -> Result<(), String> {
         if !inside(rel) {
             return Err(format!("{rel}: outside the reader"));
         }
@@ -138,13 +145,14 @@ impl Store {
                 if let Some(parent) = path.parent() {
                     fs::create_dir_all(parent).map_err(|e| e.to_string())?;
                 }
-                write_json(&path, value).map_err(|e| e.detail)
+                let tmp = tmp_path(&path);
+                fs::write(&tmp, bytes).map_err(|e| e.to_string())?;
+                fs::rename(&tmp, &path).map_err(|e| {
+                    let _ = fs::remove_file(&tmp);
+                    e.to_string()
+                })
             }
-            Store::Mtp(conn) => {
-                let mut text = serde_json::to_string_pretty(value).map_err(|e| e.to_string())?;
-                text.push('\n');
-                conn.write(rel, text.as_bytes())
-            }
+            Store::Mtp(conn) => conn.write(rel, bytes),
         }
     }
 

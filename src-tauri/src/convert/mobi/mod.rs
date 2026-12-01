@@ -94,6 +94,23 @@ pub struct Details {
     pub cover: Option<Vec<u8>>,
 }
 
+/// What a Kindle knows a MOBI, AZW or AZW3 file by: the identifier in its EXTH 113 (an ASIN,
+/// or the uuid calibre and Armarius write there) and its kind of document in 501 ("EBOK",
+/// "PDOC"). The Kindle names the cover thumbnail of the book after them. None for another file.
+pub fn kindle_key(data: &[u8]) -> Option<(String, String)> {
+    let pdb = Pdb::parse(data).ok()?;
+    if !pdb.kind.eq_ignore_ascii_case(b"BOOKMOBI") {
+        return None;
+    }
+    let records = &pdb.records;
+    let header = Header::parse(records.first()?, false);
+    let kf8 = header.exth.as_ref().and_then(|e| e.kf8_header).map(|k| k as usize).filter(|&k| k >= 1 && k < records.len() && records[k - 1] == b"BOUNDARY").map(|k| Header::parse(records[k], false));
+    let exths = [header.exth.as_ref(), kf8.as_ref().and_then(|h| h.exth.as_ref())];
+    let id = exths.iter().flatten().find_map(|e| e.asin.clone())?;
+    let kind = exths.iter().flatten().find_map(|e| e.cdetype.clone())?;
+    Some((id, kind))
+}
+
 /// The details of a MOBI, AZW, AZW3 or PRC file: its EXTH block (title, authors, publisher,
 /// summary, ISBN…) and its cover picture. These are not encrypted even in a book protected
 /// against copying, so they are read from those too. None when the file is not a MOBI book.

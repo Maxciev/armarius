@@ -49,6 +49,8 @@ pub struct Exth {
     /// A calibre uuid (`calibre:…` in 112) or the ASIN (113).
     pub uuid: Option<String>,
     pub asin: Option<String>,
+    /// The kind of document (501): "EBOK" for a book, "PDOC" for a personal document.
+    pub cdetype: Option<String>,
     /// Index of the cover among the book's pictures, from the first one.
     pub cover_offset: Option<u32>,
     pub thumbnail_offset: Option<u32>,
@@ -185,6 +187,7 @@ impl Exth {
                 121 => exth.kf8_header = number().filter(|&n| n != NULL),
                 201 => exth.cover_offset = number().filter(|&n| n != NULL),
                 202 => exth.thumbnail_offset = number().filter(|&n| n != NULL),
+                501 => exth.cdetype = Some(text()).filter(|t| !t.is_empty() && t.is_ascii()),
                 503 => exth.title = Some(text()).filter(|t| !t.is_empty()),
                 524 => exth.language = canonical_language(&text()),
                 _ => {}

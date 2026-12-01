@@ -20,7 +20,7 @@
 //! without the reader.
 
 use super::store::{self, Store};
-use super::{koreader, manifest_on, Device};
+use super::{kindle, koreader, manifest_on, Device};
 use crate::calibre::Book;
 use crate::error::{AppError, AppResult};
 use crate::folder::card::{self, write_json, Card, Reading};
@@ -287,7 +287,15 @@ pub fn remove_book(library: &Path, data: &Path, device: &Device, path: &str) -> 
     if !store.is_file(&book.path) {
         return Err(AppError::new("notFound", path));
     }
+    // a Kindle's cover picture of the book goes with it: named in Armarius's list, else after
+    // what the file says
+    let thumbnail = (device.profile == "kindle").then(|| {
+        manifest_on(&store, device).books.into_values().find(|s| s.path == book.path).and_then(|s| s.thumbnail).or_else(|| kindle::thumbnail_name(&store.read(&book.path)?))
+    });
     store.remove_file(&book.path).map_err(|e| AppError::new("readerWrite", format!("{}: {e}", book.path)))?;
+    if let Some(name) = thumbnail.flatten() {
+        kindle::remove(&store, &name);
+    }
     // an author's folder left empty goes too; the reader's own lists forget the file by themselves
     store.remove_dir_if_empty(store::parent(&book.path));
     Ok(())

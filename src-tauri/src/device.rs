@@ -19,6 +19,7 @@
 //! Not handled yet: the old Sony readers that need their own catalogue file updated.
 
 pub mod eject;
+pub mod kindle;
 pub mod kobo;
 pub mod koreader;
 pub mod mtp;
@@ -293,6 +294,9 @@ pub struct Sent {
     pub path: String,
     pub title: String,
     pub sent_at: String,
+    /// On a Kindle, the name of the book's cover picture in `system/thumbnails`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub thumbnail: Option<String>,
 }
 
 /// `Armarius/armarius.json` on the reader: book id → what was sent.
@@ -648,12 +652,15 @@ fn send_book(library: &Path, device: &Device, store: &Store, folder: &str, card:
     let written = if embedded { store.put_staged(&relative, &staged, cancel) } else { store.put_file(&relative, &source, cancel) };
     let bytes = written.map_err(|e| AppError::new(if e == "cancelled" { "cancelled" } else { "readerWrite" }, e))?;
 
+    // a Kindle shows the cover from a picture of its own, beside the book
+    let thumbnail = if device.profile == "kindle" && kindle::FORMATS.contains(&format.as_str()) { kindle::put_for(store, &source, cover.as_deref()) } else { None };
+
     // the book was on the reader under another name (its title changed since): one copy is enough
     if let Some(previous) = manifest.books.get(&card.id).filter(|p| !p.path.eq_ignore_ascii_case(&relative)) {
         let _ = store.remove_file(&previous.path);
         store.remove_dir_if_empty(store::parent(&previous.path));
     }
-    manifest.books.insert(card.id.clone(), Sent { path: relative.clone(), title: card.title.clone(), sent_at: crate::folder::card::iso(now) });
+    manifest.books.insert(card.id.clone(), Sent { path: relative.clone(), title: card.title.clone(), sent_at: crate::folder::card::iso(now), thumbnail });
     // (a book replaced where calibre had put it may be the first thing Armarius writes here)
     store.write_json(&manifest_rel(device), manifest).map_err(|e| AppError::new("readerWrite", e))?;
     Ok(Copied { bytes, path: relative, in_place: in_place.is_some() })
@@ -1132,6 +1139,10 @@ mod tests {
         let added = add::add(&library, &data, std::slice::from_ref(&inbox), 0, |_, _| {}).unwrap();
         let id = added.view.unwrap().books[0].id;
 
+        // a tall cover: the Kindle's picture of it is made 500 pixels high
+        let dir = library.join(index::by_id(&data, id).unwrap().unwrap().folder);
+        fs::write(dir.join(COVER_FILE), bookfile::to_jpeg(&png(400, 800)).unwrap()).unwrap();
+
         // without the engine, nothing the Kindle opens
         let cancel = AtomicBool::new(false);
         let plain = send(&library, &data, &device, &[id], 1_795_429_800, &cancel, |_, _, _| {}).unwrap();
@@ -1143,13 +1154,35 @@ mod tests {
         assert!(heard.lock().unwrap().iter().any(|(title, to, _)| title == "Mort" && to == "AZW3"));
         let sent = reader.join("documents/Armarius/Terry Pratchett/Mort - Terry Pratchett.azw3");
         assert!(sent.is_file(), "{:?}", on_device(&device).books);
-        let dir = library.join(index::by_id(&data, id).unwrap().unwrap().folder);
         let card = Card::read(&dir).unwrap();
+
+        // the Kindle's own picture of the cover, named after what the file says, and its copy
+        // against Amazon's cover bug
+        let name = kindle::thumbnail_name(&fs::read(&sent).unwrap()).unwrap();
+        assert_eq!(name, format!("thumbnail_{}_EBOK_portrait.jpg", card.id));
+        let thumb = reader.join("system/thumbnails").join(&name);
+        let kept = reader.join("amazon-cover-bug").join(&name);
+        let picture = image::load_from_memory(&fs::read(&thumb).unwrap()).unwrap();
+        assert_eq!((picture.width(), picture.height()), (250, 500));
+        assert_eq!(fs::read(&kept).unwrap(), fs::read(&thumb).unwrap());
+        assert_eq!(on_device(&device).books[&card.id].thumbnail.as_deref(), Some(name.as_str()));
+        // the bug: a blank picture in its place, put back when the Kindle is read again
+        fs::write(&thumb, b"blank").unwrap();
+        let store = Store::of(&device).unwrap();
+        assert_eq!(kindle::restore(&store), 1);
+        assert_eq!(fs::read(&thumb).unwrap(), fs::read(&kept).unwrap());
+        assert_eq!(kindle::restore(&store), 0);
         let formats: Vec<&str> = card.files.iter().map(|f| f.format.as_str()).collect();
         assert_eq!(formats, ["EPUB", "AZW3"]);
         // sent again: the AZW3 the library now has is sent, nothing is converted twice
         let again = send_converting(&library, &data, &device, &[id], Converting { better: true, needed: true }, 1_795_430_000, &cancel, |_, _, _| {}, &|_, _, _| {}).unwrap();
         assert_eq!((again.sent.len(), again.converted.len()), (1, 0));
+        assert!(thumb.is_file());
+
+        // removed from the Kindle: its picture and the copy go with it
+        let path = on_device(&device).books[&card.id].path.clone();
+        shelf::remove_book(&library, &data, &device, &path).unwrap();
+        assert!(!thumb.exists() && !kept.exists() && !sent.exists());
         let _ = fs::remove_dir_all(&tmp);
     }
 
@@ -1345,6 +1378,50 @@ mod tests {
         // unplugged: the reader is gone, nothing is sent
         drop(plugged);
         assert_eq!(send(&library, &data, &device, &ids, 0, &cancel, |_, _, _| {}).unwrap_err().code, "readerGone");
+        let _ = fs::remove_dir_all(&tmp);
+    }
+    /// A recent Kindle speaks MTP: its cover pictures are written, kept and put back the same way.
+    #[test]
+    fn an_mtp_kindle_gets_its_cover_pictures() {
+        let tmp = std::env::temp_dir().join(format!("armarius-mtp-kindle-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let (library, data, inbox, backing) = (tmp.join("library"), tmp.join("data"), tmp.join("inbox"), tmp.join("kindle"));
+        fs::create_dir_all(&inbox).unwrap();
+        fs::create_dir_all(backing.join("documents")).unwrap();
+        fs::create_dir_all(backing.join("system/thumbnails")).unwrap();
+        let plugged = mtp::tests::plug(&backing, "Amazon", "Kindle Paperwhite", "virtual-kindle");
+        let device = at(&data, Path::new(&plugged.root)).unwrap();
+        assert_eq!((device.profile.as_str(), device.books_folder.as_str()), ("kindle", "documents"));
+
+        folder::open(&data, &library, 0).unwrap();
+        convert::tests::readable_epub(&inbox.join("Mort.epub"));
+        let id = add::add(&library, &data, std::slice::from_ref(&inbox), 0, |_, _| {}).unwrap().view.unwrap().books[0].id;
+        let dir = library.join(index::by_id(&data, id).unwrap().unwrap().folder);
+        fs::write(dir.join(COVER_FILE), bookfile::to_jpeg(&png(300, 450)).unwrap()).unwrap();
+        let cancel = AtomicBool::new(false);
+        let report = send_converting(&library, &data, &device, &[id], Converting { better: true, needed: true }, 1_795_429_900, &cancel, |_, _, _| {}, &|_, _, _| {}).unwrap();
+        assert_eq!((report.sent.len(), report.failed.len()), (1, 0), "{:?}", report.failed);
+
+        let card = Card::read(&dir).unwrap();
+        let name = format!("thumbnail_{}_EBOK_portrait.jpg", card.id);
+        let thumb = backing.join("system/thumbnails").join(&name);
+        let kept = backing.join("amazon-cover-bug").join(&name);
+        // a cover smaller than 500 pixels is not enlarged
+        assert_eq!(image::load_from_memory(&fs::read(&thumb).unwrap()).unwrap().height(), 450);
+        assert_eq!(fs::read(&kept).unwrap(), fs::read(&thumb).unwrap());
+
+        fs::write(&thumb, b"blank").unwrap();
+        let store = Store::of(&device).unwrap();
+        if let Store::Mtp(conn) = &store {
+            conn.forget_listings();
+        }
+        assert_eq!(kindle::restore(&store), 1);
+        assert_eq!(fs::read(&thumb).unwrap(), fs::read(&kept).unwrap());
+
+        let path = on_device(&device).books[&card.id].path.clone();
+        shelf::remove_book(&library, &data, &device, &path).unwrap();
+        assert!(!thumb.exists() && !kept.exists());
+        drop(plugged);
         let _ = fs::remove_dir_all(&tmp);
     }
 }
