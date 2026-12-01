@@ -87,6 +87,12 @@ pub fn forms(title: &str) -> HashSet<String> {
         raw.push(before.to_string());
         raw.push(after.to_string());
     }
+    // Imports write the subtitle, or the series before the title, after an underscore:
+    // "Dispossessed_An Ambiguous Utopia [5]", "Genesis of Shannara 3_Gypsy Morph [6]".
+    if let Some((before, after)) = title.split_once('_') {
+        raw.push(before.to_string());
+        raw.push(after.to_string());
+    }
     if let Some(index) = title.to_lowercase().find(", or ") {
         raw.push(title[..index].to_string());
     }
@@ -112,10 +118,34 @@ pub fn strip_bracket_number(title: &str) -> String {
     trimmed.to_string()
 }
 
+/// Small words that translations and editions add or drop ("The Tower of the Swallow" /
+/// "The Tower of Swallows").
+const LINK_WORDS: &[&str] = &["the", "a", "an", "of", "and"];
+
+/// The title's main words, without small words nor a plural "s": "tower swallow".
+/// None when fewer than two words remain (too little to tell works apart).
+pub fn skeleton(title: &str) -> Option<String> {
+    let normalized = numbers_as_digits(&norm(&strip_bracket_number(title)));
+    let words: Vec<&str> = normalized
+        .split(' ')
+        .filter(|w| !w.is_empty() && !LINK_WORDS.contains(w))
+        .map(|w| if w.chars().count() > 3 { w.strip_suffix('s').unwrap_or(w) } else { w })
+        .collect();
+    (words.len() >= 2 && words.iter().map(|w| w.chars().count()).sum::<usize>() >= 8).then(|| format!("~{}", words.join(" ")))
+}
+
+/// Every key a title is known by: its forms and its skeleton. Two titles sharing a key
+/// name the same work (see `same_work`, which also accepts a few looser cases).
+pub fn title_keys(title: &str) -> HashSet<String> {
+    let mut keys = forms(title);
+    keys.extend(skeleton(title));
+    keys
+}
+
 /// True when two titles name the same work.
 pub fn same_work(a: &str, b: &str) -> bool {
-    let fa = forms(a);
-    let fb = forms(b);
+    let fa = title_keys(a);
+    let fb = title_keys(b);
     if fa.intersection(&fb).next().is_some() {
         return true;
     }
@@ -137,7 +167,8 @@ pub fn same_work(a: &str, b: &str) -> bool {
 /// For a split edition ("The Way of Kings, Part 1", "Oathbringer (Part Two)"), the
 /// normalized title of the whole work; None for an ordinary title.
 pub fn split_edition_base(title: &str) -> Option<String> {
-    let lower = title.to_lowercase();
+    // "A Game of Thrones, Part.1 : The Lords of Winterfell"
+    let lower = title.to_lowercase().replace("part.", "part ");
     let cut = [", part ", " (part ", ": part ", " - part "].iter().filter_map(|marker| lower.rfind(marker)).max()?;
     let tail = &lower[cut..];
     let mentions_number = tail.chars().any(|c| c.is_ascii_digit())
@@ -169,13 +200,24 @@ const RANGE_MARKERS: &[&str] = &["book", "books", "volume", "volumes", "vol", "v
 /// Words between the two numbers of a range ("1 to 3", "1 à 3"); a dash leaves none.
 const RANGE_LINKS: &[&str] = &["to", "through", "thru", "a", "au", "bis", "al", "tot", "do"];
 /// Words that name a book holding the whole series.
-const WHOLE_WORDS: &[&str] = &["omnibus", "integrale", "gesamtausgabe", "coffret"];
+const WHOLE_WORDS: &[&str] = &["omnibus", "integrale", "integral", "gesamtausgabe", "coffret"];
 const WHOLE_PHRASES: &[&str] = &["box set", "boxed set"];
 /// "Complete" names the whole series only next to one of these ("The Complete Malazan … Series").
 const COMPLETE_WITH: &[&str] = &["series", "saga", "collection", "set", "cycle", "trilogy", "quartet", "books", "novels"];
 
 /// When a title names a book that holds several volumes of its series, which ones.
 pub fn omnibus(title: &str) -> Option<Omnibus> {
+    // The numbers an import puts in brackets: "Shadow and Betrayal [1, 2]" holds 1 and 2.
+    let trimmed = title.trim_end();
+    if let Some(inner) = trimmed.rfind('[').and_then(|open| trimmed[open + 1..].strip_suffix(']')) {
+        let numbers: Vec<u32> = inner.split(',').filter_map(|n| n.trim().parse().ok()).collect();
+        if numbers.len() >= 2 && numbers.len() == inner.split(',').count() {
+            let (from, to) = (*numbers.iter().min().unwrap(), *numbers.iter().max().unwrap());
+            if to > from && to - from <= 30 {
+                return Some(Omnibus::Range(from as f64, to as f64));
+            }
+        }
+    }
     let normalized = norm(&strip_bracket_number(title));
     let words: Vec<&str> = normalized.split(' ').collect();
     let has = |w: &str| words.contains(&w);
@@ -215,6 +257,9 @@ mod tests {
         assert_eq!(omnibus("Les Rois maudits, tomes 4 à 7"), Some(Omnibus::Range(4.0, 7.0)));
         assert_eq!(omnibus("The Expanse 1–3"), Some(Omnibus::Range(1.0, 3.0)));
         assert_eq!(omnibus("Omnibus 2: Books 4 to 6 [2]"), Some(Omnibus::Range(4.0, 6.0)));
+        assert_eq!(omnibus("Shadow and Betrayal [1, 2]"), Some(Omnibus::Range(1.0, 2.0)));
+        assert_eq!(omnibus("Seasons of War [3,4]"), Some(Omnibus::Range(3.0, 4.0)));
+        assert_eq!(omnibus("Demon Princes [Integral]"), Some(Omnibus::Whole));
         // Ordinary titles.
         assert_eq!(omnibus("The Sword of Shannara"), None);
         assert_eq!(omnibus("The Complete Guide to Middle-earth"), None);
@@ -242,6 +287,11 @@ mod tests {
         assert!(same_work("The Fellowship of the Ring: Part One", "Fellowship of the Ring: Part 1"));
         assert!(same_work("Royal Assassin", "Royal assassin [2]"));
         assert!(same_work("Mort", "Mort [4]"));
+        assert!(same_work("The Dispossessed", "Dispossessed_An Ambiguous Utopia [5]"));
+        assert!(same_work("Gypsy Morph", "Genesis of Shannara 3_Gypsy Morph [6]"));
+        assert!(same_work("The Tower of the Swallow", "The Tower of Swallows [6]"));
+        assert!(same_work("The Kagonesti", "Kagonesti"));
+        assert!(same_work("I, Strahd: The Memoirs of a Vampire", "I, Strahd"));
     }
 
     #[test]
@@ -250,6 +300,7 @@ mod tests {
         assert_eq!(split_edition_base("The Hero of Ages, Part 1 of 3").as_deref(), Some("hero of ages"));
         assert_eq!(split_edition_base("Oathbringer (Part Two)").as_deref(), Some("oathbringer"));
         assert_eq!(split_edition_base("Royal Assassin (Split Edition), Part 1 of 2").as_deref(), Some("royal assassin"));
+        assert_eq!(split_edition_base("A Game of Thrones, Part.1 : The Lords of Winterfell").as_deref(), Some("game of thrones"));
         assert_eq!(split_edition_base("Words of Radiance"), None);
     }
 
@@ -260,5 +311,8 @@ mod tests {
         assert!(!same_work("Mort", "Thud!"));
         assert!(!same_work("Dragonflight", "Dragonquest"));
         assert!(!same_work("The Light Fantastic", "The Colour of Magic"));
+        assert!(!same_work("Realms of the Dragons", "Realms of the Dragons II"));
+        assert!(!same_work("Tales from the Empire", "Tales from the New Republic"));
+        assert!(!same_work("The Tower of Fools", "The Tower of Swallows"));
     }
 }

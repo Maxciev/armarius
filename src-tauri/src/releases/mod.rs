@@ -11,7 +11,7 @@ pub mod wikidata;
 use crate::calibre::Book;
 use crate::error::{AppError, AppResult};
 use crate::settings::{self, Settings};
-use crate::titles::{norm, omnibus, same_work, Omnibus};
+use crate::titles::{norm, omnibus, same_work, title_keys, Omnibus};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs;
@@ -33,6 +33,7 @@ pub struct OwnedBook {
     /// Position in this series (or cycle).
     pub index: Option<f64>,
     pub year: Option<i32>,
+    pub authors: Vec<String>,
 }
 
 /// A volume as a source lists it.
@@ -47,6 +48,8 @@ pub struct RawVolume {
     pub publisher: Option<String>,
     /// ISBN-13 of the ebook edition, when the source knows it.
     pub isbn: Option<String>,
+    /// Who wrote it, when the source says.
+    pub authors: Vec<String>,
 }
 
 pub struct Catalog {
@@ -85,6 +88,8 @@ pub struct Volume {
     pub publisher: Option<String>,
     #[serde(default)]
     pub isbn: Option<String>,
+    #[serde(default)]
+    pub authors: Vec<String>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
@@ -163,6 +168,9 @@ pub struct WatchUnit {
     pub owned: Vec<OwnedBook>,
     /// The same authors' other books: a volume may sit outside the series in calibre.
     pub elsewhere: Vec<OwnedBook>,
+    /// The saga around the series, when its books name one ("Forgotten Realms" around
+    /// The Wilds): sources often call the series by it ("Forgotten Realms: The Wilds").
+    pub saga: Option<String>,
 }
 
 // ---------------------------------------------------------------- Dates
@@ -186,14 +194,85 @@ pub fn ymd(seconds: u64) -> String {
     format!("{y:04}-{m:02}-{d:02}")
 }
 
-fn is_upcoming(volume: &RawVolume, today: &str) -> bool {
+/// Not out yet. `undated_is_upcoming`: the source gives every released book a date
+/// (Hardcover), so a book without any is one not announced yet ("The Winds of Winter").
+fn is_upcoming(volume: &RawVolume, today: &str, undated_is_upcoming: bool) -> bool {
     if volume.title.to_lowercase().starts_with("untitled") {
         return true;
     }
     match (&volume.date, volume.year) {
         (Some(date), _) if date.len() >= 10 => date.as_str() > today,
         (_, Some(year)) => year > today[..4].parse::<i32>().unwrap_or(0),
-        _ => false,
+        _ => undated_is_upcoming,
+    }
+}
+
+// ---------------------------------------------------------------- Authors
+
+/// The name an author is compared by: the last name, lower case, without accents
+/// ("Ursula K. le Guin" and "Le Guin, Ursula" → "guin").
+pub(crate) fn surname(author: &str) -> String {
+    let name = match author.split_once(',') {
+        Some((last, first)) if !first.trim().is_empty() && !["jr", "sr", "jr.", "sr."].contains(&first.trim().to_lowercase().as_str()) => last,
+        _ => author,
+    };
+    norm(name).rsplit(' ').next().unwrap_or_default().to_string()
+}
+
+/// Two last names of one person, allowing a small spelling slip ("Gemmel" / "Gemmell").
+fn same_surname(a: &str, b: &str) -> bool {
+    if a.is_empty() || b.is_empty() {
+        return false;
+    }
+    a == b || (a.chars().count() >= 5 && b.chars().count() >= 5 && a.chars().take(4).eq(b.chars().take(4)) && strsim::normalized_levenshtein(a, b) >= 0.83)
+}
+
+fn shares_author(a: &[String], b: &[String]) -> bool {
+    a.iter().any(|x| {
+        let x = surname(x);
+        b.iter().any(|y| same_surname(&x, &surname(y)))
+    })
+}
+
+/// Every book of the library, found by title: a volume may sit in another series of the
+/// library ("Crown of Fire" in Shandril's Saga, listed in The Harpers too) or in none.
+#[derive(Default)]
+pub struct Shelf {
+    books: Vec<OwnedBook>,
+    /// Each book's series, normalized, with spaces around: " warhammer space wolf ".
+    series: Vec<String>,
+    by_key: HashMap<String, Vec<usize>>,
+}
+
+impl Shelf {
+    pub fn new(books: &[Book]) -> Shelf {
+        let mut shelf = Shelf::default();
+        for book in books {
+            let index = shelf.books.len();
+            for key in title_keys(&book.title) {
+                shelf.by_key.entry(key).or_default().push(index);
+            }
+            shelf.books.push(as_owned(book, None));
+            shelf.series.push(book.series.as_deref().map(|s| format!(" {} ", norm(s))).unwrap_or_default());
+        }
+        shelf
+    }
+
+    /// The book of the library with this volume's title and, to be sure it is this work, one
+    /// of the authors the source names, or a series named like the source's list (an import
+    /// files "Sons of Fenris" under "Warhammer.Space Wolf.Warhammer.1._.ICBF" and under
+    /// another name than the source's author). A title alone is too common.
+    fn find(&self, volume: &RawVolume, list: &str) -> Option<&OwnedBook> {
+        let list_names: Vec<String> = crate::titles::forms(list).into_iter().filter(|n| n.chars().count() >= 6).map(|n| format!(" {n} ")).collect();
+        title_keys(&volume.title)
+            .iter()
+            .filter_map(|key| self.by_key.get(key))
+            .flatten()
+            .find(|&&i| {
+                (!volume.authors.is_empty() && shares_author(&volume.authors, &self.books[i].authors))
+                    || list_names.iter().any(|name| self.series[i].contains(name.as_str()))
+            })
+            .map(|&i| &self.books[i])
     }
 }
 
@@ -247,29 +326,48 @@ pub fn cycle_key(series: &str, cycle: &str) -> String {
 }
 
 fn as_owned(book: &Book, index: Option<f64>) -> OwnedBook {
-    OwnedBook { id: book.id, title: book.title.clone(), index, year: year_of(book) }
+    OwnedBook { id: book.id, title: book.title.clone(), index, year: year_of(book), authors: book.authors.clone() }
 }
 
 /// One unit per series, plus one per cycle (used only when the saga is too large).
+///
+/// A cycle is a part of its series ("Darth Bane" in Star Wars Legends) only when all its
+/// books are in that series. A cycle spread over several series is the saga around them
+/// ("Forgotten Realms" around The Druidhome Trilogy, The Harpers…): it is no cycle to check.
 pub fn units(books: &[Book]) -> (Vec<WatchUnit>, HashMap<String, Vec<WatchUnit>>) {
     let mut by_series: BTreeMap<&str, Vec<&Book>> = BTreeMap::new();
-    let mut by_author: HashMap<&str, Vec<&Book>> = HashMap::new();
+    let mut by_surname: HashMap<String, Vec<&Book>> = HashMap::new();
+    let mut cycle_series: HashMap<&str, HashSet<Option<&str>>> = HashMap::new();
     for book in books {
         if let Some(series) = &book.series {
             by_series.entry(series.as_str()).or_default().push(book);
         }
         for author in &book.authors {
-            by_author.entry(author.as_str()).or_default().push(book);
+            by_surname.entry(surname(author)).or_default().push(book);
+        }
+        if let Some(cycle) = book.custom_series.first() {
+            cycle_series.entry(cycle.value.as_str()).or_default().insert(book.series.as_deref());
         }
     }
-    // The other books of the main authors, outside the given books.
-    let elsewhere = |authors: &[String], inside: &[&Book]| -> Vec<OwnedBook> {
-        let inside: HashSet<i64> = inside.iter().map(|b| b.id).collect();
+    // The last names written a little differently ("Gemmel" for "Gemmell"), by their first letters.
+    let mut by_prefix: HashMap<String, Vec<&str>> = HashMap::new();
+    for name in by_surname.keys() {
+        by_prefix.entry(name.chars().take(4).collect()).or_default().push(name.as_str());
+    }
+    // The other books of the authors of the given books (all of them, not only the main
+    // ones), outside those books.
+    let elsewhere = |inside: &[&Book]| -> Vec<OwnedBook> {
+        let ids: HashSet<i64> = inside.iter().map(|b| b.id).collect();
+        let names: HashSet<String> = inside.iter().flat_map(|b| b.authors.iter().map(|a| surname(a))).collect();
         let mut seen = HashSet::new();
-        authors
+        names
             .iter()
-            .flat_map(|a| by_author.get(a.as_str()).cloned().unwrap_or_default())
-            .filter(|b| !inside.contains(&b.id) && seen.insert(b.id))
+            .flat_map(|name| {
+                let prefix: String = name.chars().take(4).collect();
+                by_prefix.get(&prefix).into_iter().flatten().filter(|other| same_surname(name, other)).collect::<Vec<_>>()
+            })
+            .flat_map(|name| by_surname.get(*name).into_iter().flatten())
+            .filter(|b| !ids.contains(&b.id) && seen.insert(b.id))
             .map(|b| as_owned(b, None))
             .collect()
     };
@@ -277,32 +375,49 @@ pub fn units(books: &[Book]) -> (Vec<WatchUnit>, HashMap<String, Vec<WatchUnit>>
     let mut cycles: HashMap<String, Vec<WatchUnit>> = HashMap::new();
     for (series, list) in by_series {
         let owned = list.iter().map(|b| as_owned(b, Some(b.series_index))).collect();
-        let authors = main_authors(&list);
+        let mut sagas: HashMap<&str, usize> = HashMap::new();
+        for book in &list {
+            if let Some(cycle) = book.custom_series.first()
+                && cycle_series.get(cycle.value.as_str()).map(|s| s.len() > 1).unwrap_or(false)
+            {
+                *sagas.entry(cycle.value.as_str()).or_default() += 1;
+            }
+        }
+        let saga = sagas.into_iter().filter(|(_, n)| n * 2 >= list.len()).max_by(|a, b| a.1.cmp(&b.1).then(b.0.cmp(a.0))).map(|(name, _)| name.to_string());
         series_units.push(WatchUnit {
             key: series_key(series),
             series: series.to_string(),
             cycle: None,
-            elsewhere: elsewhere(&authors, &list),
-            authors,
+            saga,
+            elsewhere: elsewhere(&list),
+            authors: main_authors(&list),
             language: main_language(&list),
             owned,
         });
         let mut by_cycle: BTreeMap<&str, Vec<&Book>> = BTreeMap::new();
         for book in &list {
-            if let Some(cycle) = book.custom_series.first() {
+            if let Some(cycle) = book.custom_series.first()
+                && cycle_series.get(cycle.value.as_str()).map(|s| s.len() == 1).unwrap_or(false)
+            {
                 by_cycle.entry(cycle.value.as_str()).or_default().push(book);
             }
         }
         let cycle_units = by_cycle
             .into_iter()
             .map(|(cycle, cbooks)| {
-                let authors = main_authors(&cbooks);
+                // The rest of the saga first: "Tales from the Empire", in Star Wars Legends
+                // without a cycle, is a volume of the "Star Wars Tales" cycle.
+                let in_cycle: HashSet<i64> = cbooks.iter().map(|b| b.id).collect();
+                let mut around: Vec<OwnedBook> = list.iter().filter(|b| !in_cycle.contains(&b.id)).map(|b| as_owned(b, None)).collect();
+                let around_ids: HashSet<i64> = around.iter().map(|b| b.id).collect();
+                around.extend(elsewhere(&cbooks).into_iter().filter(|b| !around_ids.contains(&b.id)));
                 WatchUnit {
                     key: cycle_key(series, cycle),
                     series: series.to_string(),
                     cycle: Some(cycle.to_string()),
-                    elsewhere: elsewhere(&authors, &cbooks),
-                    authors,
+                    saga: None,
+                    elsewhere: around,
+                    authors: main_authors(&cbooks),
                     language: main_language(&cbooks),
                     owned: cbooks.iter().map(|b| as_owned(b, b.custom_series.first().and_then(|c| c.index))).collect(),
                 }
@@ -322,7 +437,11 @@ pub fn units(books: &[Book]) -> (Vec<WatchUnit>, HashMap<String, Vec<WatchUnit>>
 /// `by_title_only` holds the books never matched by position: their title already names
 /// another volume of the list, they hold several volumes, or the user numbers the series
 /// otherwise ("Gypsy Morph", the user's 6, is not the source's 6 "Imaginary Friends").
-fn owned_match<'a>(volume: &RawVolume, owned: &'a [OwnedBook], elsewhere: &'a [OwnedBook], by_title_only: &HashSet<i64>) -> Option<&'a OwnedBook> {
+/// `numbering_agrees`: the user numbers the series as the source does (every book found by
+/// title sits at the source's number): a book at the volume's number is that volume even in a
+/// later edition under another title ("Suldrun's Garden", 2016, for "Lyonesse", 1983).
+#[allow(clippy::too_many_arguments)]
+fn owned_match<'a>(volume: &RawVolume, list: &str, owned: &'a [OwnedBook], elsewhere: &'a [OwnedBook], shelf: &'a Shelf, by_title_only: &HashSet<i64>, numbering_agrees: bool) -> Option<&'a OwnedBook> {
     owned
         .iter()
         .find(|o| same_work(&volume.title, &o.title))
@@ -330,10 +449,33 @@ fn owned_match<'a>(volume: &RawVolume, owned: &'a [OwnedBook], elsewhere: &'a [O
             owned.iter().find(|o| {
                 !by_title_only.contains(&o.id)
                     && o.index.map(|i| (i - volume.position).abs() < 1e-6).unwrap_or(false)
-                    && matches!((o.year, volume.year), (Some(a), Some(b)) if (a - b).abs() <= 1)
+                    && match (o.year, volume.year) {
+                        (Some(a), Some(b)) => (a - b).abs() <= 1 || (numbering_agrees && a > b),
+                        _ => numbering_agrees,
+                    }
             })
         })
         .or_else(|| elsewhere.iter().find(|o| same_work(&volume.title, &o.title)))
+        .or_else(|| shelf.find(volume, list))
+}
+
+/// The volumes listed twice under two numbers ("George R. R. Martin Presents Wild Cards: House
+/// Rules" at 33, "House Rules: A Novel in Stories" at 34): same work, same year. The most read
+/// one is kept, then the first.
+fn listed_twice(volumes: &[RawVolume]) -> HashSet<usize> {
+    let mut drop = HashSet::new();
+    for i in 0..volumes.len() {
+        for j in i + 1..volumes.len() {
+            let (a, b) = (&volumes[i], &volumes[j]);
+            if drop.contains(&i) || drop.contains(&j) || a.year.is_none() || a.year != b.year || (a.position - b.position).abs() < 1e-6 {
+                continue;
+            }
+            if same_work(&a.title, &b.title) {
+                drop.insert(if b.readers.unwrap_or(0) > a.readers.unwrap_or(0) { i } else { j });
+            }
+        }
+    }
+    drop
 }
 
 /// The volumes a book holding several of them holds: (book, first number, last number).
@@ -372,7 +514,8 @@ fn omnibus_holding<'a>(volume: &RawVolume, spans: &[(&'a OwnedBook, f64, f64)]) 
         .map(|(book, _, _)| *book)
 }
 
-pub fn classify(catalog: &Catalog, owned: &[OwnedBook], elsewhere: &[OwnedBook], previous: Option<&UnitResult>, today: &str, now: u64) -> Vec<Volume> {
+#[allow(clippy::too_many_arguments)]
+pub fn classify(catalog: &Catalog, owned: &[OwnedBook], elsewhere: &[OwnedBook], shelf: &Shelf, previous: Option<&UnitResult>, today: &str, now: u64) -> Vec<Volume> {
     let seen: HashMap<String, u64> = previous
         .map(|p| p.volumes.iter().map(|v| (norm(&v.title), v.first_seen)).collect())
         .unwrap_or_default();
@@ -399,24 +542,29 @@ pub fn classify(catalog: &Catalog, owned: &[OwnedBook], elsewhere: &[OwnedBook],
     if named > 0 && same_number * 2 < named {
         by_title_only.extend(owned.iter().map(|o| o.id));
     }
+    let numbering_agrees = named >= 2 && same_number == named;
+    let twice = listed_twice(&catalog.volumes);
     let mut volumes: Vec<Volume> = Vec::new();
-    for raw in &catalog.volumes {
+    for (i, raw) in catalog.volumes.iter().enumerate() {
         let split = crate::titles::split_edition_base(&raw.title)
             .map(|base| whole_titles.contains(&(base, raw.position.floor() as i64)))
             .unwrap_or(false);
-        if split {
+        if split || twice.contains(&i) {
             continue;
         }
-        let upcoming = is_upcoming(raw, today);
+        // Hardcover dates every released book; a side volume (2.5) may still lack a date.
+        let undated = raw.date.is_none() && raw.year.is_none() && !raw.title.to_lowercase().starts_with("untitled");
+        let upcoming = is_upcoming(raw, today, catalog.source == "hardcover" && raw.position.fract().abs() < 1e-6);
         // A book holding several volumes stands for each of them (even one few readers list).
-        let owned_book = owned_match(raw, owned, elsewhere, &by_title_only).or_else(|| (!upcoming).then(|| omnibus_holding(raw, &omnibuses)).flatten());
+        let owned_book = owned_match(raw, &catalog.name, owned, elsewhere, shelf, &by_title_only, numbering_agrees).or_else(|| (!upcoming).then(|| omnibus_holding(raw, &omnibuses)).flatten());
         let status = match (owned_book, upcoming) {
             (Some(_), _) => VolumeStatus::Owned,
             (None, true) => VolumeStatus::Upcoming,
             (None, false) => VolumeStatus::Missing,
         };
-        // Little-known editions are left out, unless the book is new or announced.
-        if status == VolumeStatus::Missing
+        // Little-known editions are left out, unless the book is new or announced (a book
+        // only known as not out yet must be awaited by enough readers).
+        if (status == VolumeStatus::Missing || (status == VolumeStatus::Upcoming && undated))
             && let (Some(min), Some(readers)) = (catalog.min_readers, raw.readers) {
                 let recent = raw.year.map(|y| y >= current_year - 1).unwrap_or(false);
                 if readers < min && !recent {
@@ -435,6 +583,7 @@ pub fn classify(catalog: &Catalog, owned: &[OwnedBook], elsewhere: &[OwnedBook],
             extra: raw.position.fract().abs() > 1e-6,
             publisher: raw.publisher.clone(),
             isbn: raw.isbn.clone(),
+            authors: raw.authors.clone(),
         });
     }
     // One owned book stands for one volume: other editions it matches are left out
@@ -494,6 +643,60 @@ pub fn load(data: &Path) -> Store {
     store
 }
 
+/// The last results against the library as it is now, without asking the sources again: a
+/// book added or renamed since the check stops being missing, a volume whose day has come
+/// stops being upcoming, and the matching rules of this version apply to older results.
+pub fn refresh(store: &mut Store, books: &[Book], now: u64) {
+    let (series_units, cycles) = units(books);
+    let shelf = Shelf::new(books);
+    let all: HashMap<&str, &WatchUnit> = series_units.iter().chain(cycles.values().flatten()).map(|u| (u.key.as_str(), u)).collect();
+    // The cycles that are no longer checked (a saga around several series is no cycle) go,
+    // and a series without cycles left is shown for itself.
+    store.units.retain(|key, unit| unit.cycle.is_none() || all.contains_key(key.as_str()));
+    let today = ymd(now);
+    for result in store.units.values_mut() {
+        if result.cycle.is_none() && result.by_cycle && !cycles.contains_key(&result.key) {
+            result.by_cycle = false;
+        }
+        let Some(unit) = all.get(result.key.as_str()) else { continue };
+        if result.volumes.is_empty() {
+            continue;
+        }
+        let source = match result.source.as_deref() {
+            Some("hardcover") => "hardcover",
+            Some("wikidata") => "wikidata",
+            _ => "",
+        };
+        let catalog = Catalog {
+            source,
+            name: result.source_name.clone().unwrap_or_default(),
+            url: result.source_url.clone().unwrap_or_default(),
+            volumes: result
+                .volumes
+                .iter()
+                .map(|v| RawVolume {
+                    position: v.position,
+                    title: v.title.clone(),
+                    date: v.date.clone(),
+                    year: v.year,
+                    readers: None,
+                    url: v.url.clone(),
+                    publisher: v.publisher.clone(),
+                    isbn: v.isbn.clone(),
+                    authors: v.authors.clone(),
+                })
+                .collect(),
+            // the little-known editions were left out when the results were made
+            min_readers: None,
+        };
+        let previous = result.clone();
+        result.volumes = classify(&catalog, &unit.owned, &unit.elsewhere, &shelf, Some(&previous), &today, now);
+        if result.cycle.is_none() && !cycles.contains_key(&result.key) && recognizes_too_few(&result.volumes, unit.owned.len()) {
+            not_this_series(result);
+        }
+    }
+}
+
 fn save(data: &Path, store: &Store) -> AppResult<()> {
     let tmp = store_path(data).with_extension("json.tmp");
     fs::write(&tmp, serde_json::to_string(store).map_err(AppError::io)?)?;
@@ -550,27 +753,71 @@ pub fn search_names(name: &str) -> Vec<String> {
     if norm(&simpler) != norm(name) && !simpler.trim().is_empty() {
         names.push(simpler.trim().to_string());
     }
+    // The bare name: "The Druidhome Trilogy" is "Forgotten Realms: Druidhome" on Hardcover.
+    let mut bare = simpler.trim().to_string();
+    if bare.to_lowercase().starts_with("the ") && bare.len() > 7 {
+        bare = bare[4..].to_string();
+    }
+    for suffix in [" trilogy", " duology", " quartet", " quintet", " sequence"] {
+        if bare.to_lowercase().ends_with(suffix) && bare.len() > suffix.len() + 3 {
+            bare.truncate(bare.len() - suffix.len());
+        }
+    }
+    let bare = bare.trim().to_string();
+    if !bare.is_empty() && names.iter().all(|n| n.to_lowercase() != bare.to_lowercase()) {
+        names.push(bare);
+    }
     names
 }
 
-fn check_unit(http: &http::Http, token: Option<&str>, unit: &WatchUnit, previous: Option<&UnitResult>, now: u64) -> AppResult<UnitResult> {
+/// A list that recognizes fewer than half of the books owned (three or more) is another
+/// series of the same name, or a poor list: "The Wilds" of Vita Ayala for the Forgotten
+/// Realms one.
+fn recognizes_too_few(volumes: &[Volume], owned: usize) -> bool {
+    owned >= 3 && volumes.iter().filter(|v| v.status == VolumeStatus::Owned).count() * 2 < owned
+}
+
+/// The list found is not the user's series: the series counts as not found.
+fn not_this_series(result: &mut UnitResult) {
+    result.status = UnitStatus::NotFound;
+    result.source = None;
+    result.source_name = None;
+    result.source_url = None;
+    result.volumes.clear();
+}
+
+fn check_unit(http: &http::Http, token: Option<&str>, unit: &WatchUnit, shelf: &Shelf, previous: Option<&UnitResult>, now: u64) -> AppResult<UnitResult> {
     let query = unit.cycle.as_deref().unwrap_or(&unit.series);
-    let mut catalog = None;
+    let today = ymd(now);
+    let mut names = search_names(query);
+    if let Some(saga) = &unit.saga {
+        names.insert(1, format!("{saga}: {query}"));
+    }
+    // The first list that recognizes the books owned; else the first list found.
+    let mut found: Option<(Catalog, Vec<Volume>)> = None;
     if let Some(token) = token {
-        for name in search_names(query) {
-            catalog = hardcover::find(http, token, &name, &unit.authors, &unit.owned)?;
-            if catalog.is_some() {
-                break;
+        for name in names {
+            if let Some(catalog) = hardcover::find(http, token, &name, &unit.authors, &unit.owned)? {
+                let volumes = classify(&catalog, &unit.owned, &unit.elsewhere, shelf, previous, &today, now);
+                let trusted = !recognizes_too_few(&volumes, unit.owned.len());
+                if found.is_none() || trusted {
+                    found = Some((catalog, volumes));
+                }
+                if trusted {
+                    break;
+                }
             }
         }
     }
-    if catalog.is_none() {
-        catalog = wikidata::find(http, query, &unit.language, &unit.owned)?;
+    if found.is_none()
+        && let Some(catalog) = wikidata::find(http, query, &unit.language, &unit.owned)?
+    {
+        let volumes = classify(&catalog, &unit.owned, &unit.elsewhere, shelf, previous, &today, now);
+        found = Some((catalog, volumes));
     }
-    let today = ymd(now);
     let first_checked_at = previous.map(|p| p.first_checked_at).unwrap_or(now);
-    Ok(match catalog {
-        Some(catalog) => UnitResult {
+    Ok(match found {
+        Some((catalog, volumes)) => UnitResult {
             key: unit.key.clone(),
             series: unit.series.clone(),
             cycle: unit.cycle.clone(),
@@ -582,7 +829,7 @@ fn check_unit(http: &http::Http, token: Option<&str>, unit: &WatchUnit, previous
             checked_at: now,
             first_checked_at,
             by_cycle: false,
-            volumes: classify(&catalog, &unit.owned, &unit.elsewhere, previous, &today, now),
+            volumes,
         },
         None => UnitResult {
             key: unit.key.clone(),
@@ -631,6 +878,7 @@ where
     let interval = settings.watch_frequency.interval();
     let mut store = load(data);
     let (series_units, cycles) = units(books);
+    let shelf = Shelf::new(books);
     let started_at = now();
     let mut summary = RunSummary { started_at, ..Default::default() };
 
@@ -650,7 +898,7 @@ where
         .filter(|u| {
             // A saga already followed by cycle: its cycles are what is due.
             let previous = store.units.get(&u.key);
-            if previous.map(|p| p.by_cycle).unwrap_or(false) && !forced {
+            if previous.map(|p| p.by_cycle).unwrap_or(false) && cycles.contains_key(&u.key) && !forced {
                 cycles.get(&u.key).map(|cs| cs.iter().any(|c| is_due(store.units.get(&c.key), interval, now(), false))).unwrap_or(false)
                     || is_due(previous, interval.map(|i| i * 4), now(), false)
             } else {
@@ -673,7 +921,7 @@ where
         emit(Event::Progress { done, total, current: unit.cycle.clone().unwrap_or_else(|| unit.series.clone()) });
         let previous = store.units.get(&unit.key).cloned();
         let at = now();
-        let mut result = match check_unit(&http, token.as_deref(), &unit, previous.as_ref(), at) {
+        let mut result = match check_unit(&http, token.as_deref(), &unit, &shelf, previous.as_ref(), at) {
             Ok(result) => {
                 consecutive_errors = 0;
                 result
@@ -698,8 +946,8 @@ where
         };
         // A saga whose catalog would drown the real gaps, or does not recognize half of
         // the books owned, is followed cycle by cycle.
-        if unit.cycle.is_none() && result.status != UnitStatus::Error
-            && let Some(cycle_units) = cycles.get(&unit.key) {
+        if unit.cycle.is_none() && result.status != UnitStatus::Error {
+            if let Some(cycle_units) = cycles.get(&unit.key) {
                 let missing = result.volumes.iter().filter(|v| v.status == VolumeStatus::Missing && !v.extra).count();
                 let recognized = result.volumes.iter().filter(|v| v.status == VolumeStatus::Owned).count();
                 if missing >= FLOOD_MISSING || recognized * 2 < unit.owned.len() {
@@ -711,7 +959,10 @@ where
                         }
                     }
                 }
+            } else if recognizes_too_few(&result.volumes, unit.owned.len()) {
+                not_this_series(&mut result);
             }
+        }
         if result.status == UnitStatus::NotFound {
             summary.not_found += 1;
         }
@@ -743,6 +994,7 @@ mod tests {
             url: None,
             publisher: None,
             isbn: None,
+            authors: Vec::new(),
         }
     }
 
@@ -779,11 +1031,11 @@ mod tests {
             min_readers: Some(20),
         };
         let owned = vec![
-            OwnedBook { id: 1, title: "The Colour of Magic".into(), index: Some(1.0), year: Some(1983) },
+            OwnedBook { id: 1, title: "The Colour of Magic".into(), index: Some(1.0), year: Some(1983), authors: vec![] },
             // A translated title is recognized by its position and year.
-            OwnedBook { id: 4, title: "Mortimer".into(), index: Some(4.0), year: Some(1987) },
+            OwnedBook { id: 4, title: "Mortimer".into(), index: Some(4.0), year: Some(1987), authors: vec![] },
         ];
-        let volumes = classify(&catalog, &owned, &[], None, "2026-11-22", 100);
+        let volumes = classify(&catalog, &owned, &[], &Shelf::default(), None, "2026-11-22", 100);
         let status: Vec<(f64, VolumeStatus)> = volumes.iter().map(|v| (v.position, v.status)).collect();
         assert_eq!(
             status,
@@ -809,10 +1061,10 @@ mod tests {
         };
         let owned = vec![
             // Not in the list, and its own number 6 is the source's 6: still not "Imaginary Friends".
-            OwnedBook { id: 6, title: "Genesis of Shannara 3_Gypsy Morph [6]".into(), index: Some(6.0), year: Some(2010) },
-            OwnedBook { id: 17, title: "Voyage of Jerle Shannara 3_Morgawr [17]".into(), index: Some(17.0), year: Some(2002) },
+            OwnedBook { id: 6, title: "Genesis of Shannara 3_Gypsy Morph [6]".into(), index: Some(6.0), year: Some(2010), authors: vec![] },
+            OwnedBook { id: 17, title: "Voyage of Jerle Shannara 3_Morgawr [17]".into(), index: Some(17.0), year: Some(2002), authors: vec![] },
         ];
-        let volumes = classify(&catalog, &owned, &[], None, "2026-11-28", 100);
+        let volumes = classify(&catalog, &owned, &[], &Shelf::default(), None, "2026-11-28", 100);
         let summary: Vec<(f64, VolumeStatus, Option<i64>)> = volumes.iter().map(|v| (v.position, v.status, v.owned_book_id)).collect();
         assert_eq!(
             summary,
@@ -842,8 +1094,8 @@ mod tests {
             ],
             min_readers: Some(20),
         };
-        let owned = vec![OwnedBook { id: 717, title: "The Malazan Empire [Complete Malazan Book Of The Fallen Series]".into(), index: Some(1.0), year: Some(2013) }];
-        let volumes = classify(&catalog, &owned, &[], None, "2026-11-28", 100);
+        let owned = vec![OwnedBook { id: 717, title: "The Malazan Empire [Complete Malazan Book Of The Fallen Series]".into(), index: Some(1.0), year: Some(2013), authors: vec![] }];
+        let volumes = classify(&catalog, &owned, &[], &Shelf::default(), None, "2026-11-28", 100);
         let summary: Vec<(f64, VolumeStatus)> = volumes.iter().map(|v| (v.position, v.status)).collect();
         assert_eq!(
             summary,
@@ -857,8 +1109,8 @@ mod tests {
             ]
         );
 
-        let ranged = vec![OwnedBook { id: 5, title: "Malazan: Books 1-2".into(), index: Some(1.0), year: Some(2013) }];
-        let volumes = classify(&catalog, &ranged, &[], None, "2026-11-28", 100);
+        let ranged = vec![OwnedBook { id: 5, title: "Malazan: Books 1-2".into(), index: Some(1.0), year: Some(2013), authors: vec![] }];
+        let volumes = classify(&catalog, &ranged, &[], &Shelf::default(), None, "2026-11-28", 100);
         let owned_positions: Vec<f64> = volumes.iter().filter(|v| v.status == VolumeStatus::Owned).map(|v| v.position).collect();
         assert_eq!(owned_positions, vec![1.0, 2.0]);
     }
@@ -872,7 +1124,7 @@ mod tests {
             volumes: vec![raw(1.0, "Book One", Some("2030-01-01"), Some(2030), 0)],
             min_readers: None,
         };
-        let first = classify(&catalog, &[], &[], None, "2026-11-22", 100);
+        let first = classify(&catalog, &[], &[], &Shelf::default(), None, "2026-11-22", 100);
         let previous = UnitResult {
             key: "s:S".into(),
             series: "S".into(),
@@ -887,7 +1139,7 @@ mod tests {
             by_cycle: false,
             volumes: first,
         };
-        let second = classify(&catalog, &[], &[], Some(&previous), "2026-11-23", 200);
+        let second = classify(&catalog, &[], &[], &Shelf::default(), Some(&previous), "2026-11-23", 200);
         assert_eq!(second[0].first_seen, 100);
         assert_eq!(second[0].status, VolumeStatus::Upcoming);
     }
@@ -925,6 +1177,7 @@ mod tests {
             extra: false,
             publisher: None,
             isbn: None,
+            authors: Vec::new(),
         });
         assert!(is_due(Some(&previous), week, 1000 + 2 * DAY, false));
     }
@@ -934,6 +1187,62 @@ mod tests {
         assert_eq!(search_names("Warhammer 40k Ciaphas Cain"), vec!["Warhammer 40k Ciaphas Cain", "Ciaphas Cain"]);
         assert_eq!(search_names("Darksun series"), vec!["Darksun series", "Darksun"]);
         assert_eq!(search_names("Discworld"), vec!["Discworld"]);
+        assert_eq!(search_names("The Druidhome Trilogy"), vec!["The Druidhome Trilogy", "Druidhome"]);
+        assert_eq!(search_names("The Wilds"), vec!["The Wilds", "Wilds"]);
+    }
+
+    #[test]
+    fn the_saga_around_a_series_is_known() {
+        let books = vec![
+            book(1, "The Fanged Crown", "Jenna Helland", Some("The Wilds"), 1.0, Some(("Forgotten Realms", 218.0)), "2009-01-01"),
+            book(2, "The Restless Shore", "James P. Davis", Some("The Wilds"), 2.0, Some(("Forgotten Realms", 222.0)), "2009-01-01"),
+            book(3, "Whisper of Waves", "Philip Athans", Some("The Watercourse Trilogy"), 1.0, Some(("Forgotten Realms", 173.0)), "2005-01-01"),
+            book(4, "Path of Destruction", "Drew Karpyshyn", Some("Star Wars Legends"), 1.0, Some(("Darth Bane", 1.0)), "2006-01-01"),
+        ];
+        let (series, _) = units(&books);
+        let saga = |name: &str| series.iter().find(|u| u.series == name).unwrap().saga.clone();
+        assert_eq!(saga("The Wilds").as_deref(), Some("Forgotten Realms"));
+        assert_eq!(saga("Star Wars Legends"), None);
+    }
+
+    #[test]
+    fn a_volume_filed_under_a_series_named_like_the_list() {
+        let books = vec![
+            book(5, "Sons of Fenris", "Lee Lightner", Some("Warhammer.Space Wolf.Warhammer.1._.ICBF"), 5.0, None, "2002-01-01"),
+            book(6, "Sons of Fenris", "Lee Lightner", Some("Unrelated"), 1.0, None, "2002-01-01"),
+        ];
+        let shelf = Shelf::new(&books);
+        let catalog = Catalog {
+            source: "hardcover",
+            name: "Space Wolf".into(),
+            url: String::new(),
+            volumes: vec![with_authors(raw(5.0, "Sons of Fenris", Some("2002-05-21"), Some(2002), 200), &["William King"])],
+            min_readers: Some(20),
+        };
+        let volumes = classify(&catalog, &[], &[], &shelf, None, "2026-12-01", 100);
+        assert_eq!(volumes[0].owned_book_id, Some(5));
+    }
+
+    #[test]
+    fn a_list_recognizing_few_of_the_books_is_another_series() {
+        let volume = |status| Volume {
+            position: 1.0,
+            title: "x".into(),
+            date: None,
+            year: None,
+            url: None,
+            status,
+            owned_book_id: None,
+            first_seen: 0,
+            extra: false,
+            publisher: None,
+            isbn: None,
+            authors: Vec::new(),
+        };
+        let one_of_four = vec![volume(VolumeStatus::Owned), volume(VolumeStatus::Missing)];
+        assert!(recognizes_too_few(&one_of_four, 4));
+        assert!(!recognizes_too_few(&one_of_four, 2));
+        assert!(!recognizes_too_few(&[volume(VolumeStatus::Owned), volume(VolumeStatus::Owned)], 4));
     }
 
     #[test]
@@ -951,9 +1260,9 @@ mod tests {
             ],
             min_readers: Some(20),
         };
-        let owned = vec![OwnedBook { id: 11, title: "The Way of Kings".into(), index: Some(1.0), year: Some(2010) }];
-        let elsewhere = vec![OwnedBook { id: 99, title: "Elsecaller".into(), index: None, year: Some(2025) }];
-        let volumes = classify(&catalog, &owned, &elsewhere, None, "2026-11-22", 100);
+        let owned = vec![OwnedBook { id: 11, title: "The Way of Kings".into(), index: Some(1.0), year: Some(2010), authors: vec![] }];
+        let elsewhere = vec![OwnedBook { id: 99, title: "Elsecaller".into(), index: None, year: Some(2025), authors: vec![] }];
+        let volumes = classify(&catalog, &owned, &elsewhere, &Shelf::default(), None, "2026-11-22", 100);
         let summary: Vec<(f64, VolumeStatus, bool)> = volumes.iter().map(|v| (v.position, v.status, v.extra)).collect();
         assert_eq!(
             summary,
@@ -964,5 +1273,226 @@ mod tests {
                 (2.6, VolumeStatus::Owned, true),
             ]
         );
+    }
+
+    fn book(id: i64, title: &str, author: &str, series: Option<&str>, index: f64, cycle: Option<(&str, f64)>, pubdate: &str) -> Book {
+        Book {
+            id,
+            title: title.into(),
+            authors: vec![author.into()],
+            series: series.map(str::to_string),
+            series_index: index,
+            custom_series: cycle
+                .map(|(value, index)| vec![crate::calibre::CustomSeries { label: "cycle".into(), name: "Cycle".into(), value: value.into(), index: Some(index) }])
+                .unwrap_or_default(),
+            pubdate: Some(pubdate.into()),
+            ..Book::default()
+        }
+    }
+
+    fn with_authors(mut volume: RawVolume, authors: &[&str]) -> RawVolume {
+        volume.authors = authors.iter().map(|a| a.to_string()).collect();
+        volume
+    }
+
+    #[test]
+    fn a_saga_around_several_series_is_no_cycle() {
+        let books = vec![
+            book(1, "Prophet of Moonshae", "Douglas Niles", Some("The Druidhome Trilogy"), 1.0, Some(("Forgotten Realms", 32.0)), "1992-01-01"),
+            book(2, "The Coral Kingdom", "Douglas Niles", Some("The Druidhome Trilogy"), 2.0, Some(("Forgotten Realms", 28.0)), "1992-01-01"),
+            book(3, "Whisper of Waves", "Philip Athans", Some("The Watercourse Trilogy"), 1.0, Some(("Forgotten Realms", 173.0)), "2005-01-01"),
+            book(4, "Path of Destruction", "Drew Karpyshyn", Some("Star Wars Legends"), 1.0, Some(("Darth Bane", 1.0)), "2006-01-01"),
+            book(5, "Tales from the Empire", "Peter Schweighofer", Some("Star Wars Legends"), 127.0, None, "1997-01-01"),
+            book(6, "Tales from Jabba's Palace", "Kevin J. Anderson", Some("Star Wars Legends"), 126.0, Some(("Star Wars Tales", 2.0)), "1996-01-01"),
+        ];
+        let (_, cycles) = units(&books);
+        assert!(!cycles.contains_key(&series_key("The Druidhome Trilogy")));
+        assert!(!cycles.contains_key(&series_key("The Watercourse Trilogy")));
+        let legends = &cycles[&series_key("Star Wars Legends")];
+        assert_eq!(legends.iter().map(|u| u.cycle.clone().unwrap()).collect::<Vec<_>>(), vec!["Darth Bane", "Star Wars Tales"]);
+        // The rest of the saga is looked at for a cycle's volumes.
+        let tales = legends.iter().find(|u| u.cycle.as_deref() == Some("Star Wars Tales")).unwrap();
+        assert!(tales.elsewhere.iter().any(|b| b.title == "Tales from the Empire"));
+    }
+
+    #[test]
+    fn other_books_of_the_authors_include_a_misspelt_name() {
+        let books = vec![
+            book(1, "Legend", "David Gemmell", Some("The Drenai Saga"), 1.0, None, "1984-01-01"),
+            book(2, "White Wolf", "David Gemmel", Some("Skilgannon the Damned"), 1.0, None, "2003-01-01"),
+            book(3, "The White Wolf: The Elric Saga Part 3", "Michael Moorcock", Some("The Elric Saga"), 3.0, None, "2022-01-01"),
+        ];
+        let (series, _) = units(&books);
+        let drenai = series.iter().find(|u| u.series == "The Drenai Saga").unwrap();
+        assert_eq!(drenai.elsewhere.iter().map(|b| b.id).collect::<Vec<_>>(), vec![2]);
+    }
+
+    #[test]
+    fn a_volume_owned_in_another_series_by_its_author() {
+        let books = vec![
+            book(43, "Crown of Fire", "Ed Greenwood", Some("Shandril's Saga"), 2.0, None, "1994-01-01"),
+            book(27, "The Companions", "R. A. Salvatore", Some("The Legend of Drizzt"), 27.0, None, "2013-01-01"),
+            book(99, "The Companions", "Tina Daniel", None, 1.0, None, "1999-01-01"),
+        ];
+        let shelf = Shelf::new(&books);
+        let catalog = Catalog {
+            source: "hardcover",
+            name: "The Sundering".into(),
+            url: String::new(),
+            volumes: vec![
+                with_authors(raw(1.0, "The Companions", Some("2013-08-06"), Some(2013), 900), &["R.A. Salvatore"]),
+                with_authors(raw(2.0, "The Godborn", Some("2013-10-01"), Some(2013), 300), &["Paul S. Kemp"]),
+                // Same title, another author: not this book.
+                with_authors(raw(9.0, "Crown of Fire", Some("1994-04-01"), Some(1994), 300), &["Someone Else"]),
+            ],
+            min_readers: Some(20),
+        };
+        let volumes = classify(&catalog, &[], &[], &shelf, None, "2026-12-01", 100);
+        let summary: Vec<(f64, VolumeStatus, Option<i64>)> = volumes.iter().map(|v| (v.position, v.status, v.owned_book_id)).collect();
+        assert_eq!(summary, vec![(1.0, VolumeStatus::Owned, Some(27)), (2.0, VolumeStatus::Missing, None), (9.0, VolumeStatus::Missing, None)]);
+    }
+
+    #[test]
+    fn an_undated_book_on_hardcover_is_not_out_yet() {
+        let catalog = Catalog {
+            source: "hardcover",
+            name: "A Song of Ice and Fire".into(),
+            url: String::new(),
+            volumes: vec![raw(5.0, "A Dance with Dragons", Some("2011-07-12"), Some(2011), 9000), raw(6.0, "The Winds of Winter", None, None, 5000)],
+            min_readers: Some(20),
+        };
+        let volumes = classify(&catalog, &[], &[], &Shelf::default(), None, "2026-12-01", 100);
+        assert_eq!(volumes.iter().map(|v| v.status).collect::<Vec<_>>(), vec![VolumeStatus::Missing, VolumeStatus::Upcoming]);
+        // Wikidata often has no date for old books: they stay missing.
+        let wikidata = Catalog { source: "wikidata", min_readers: None, ..catalog };
+        let volumes = classify(&wikidata, &[], &[], &Shelf::default(), None, "2026-12-01", 100);
+        assert_eq!(volumes[1].status, VolumeStatus::Missing);
+    }
+
+    #[test]
+    fn a_book_listed_under_two_numbers_is_shown_once() {
+        let catalog = Catalog {
+            source: "hardcover",
+            name: "Wild Cards".into(),
+            url: String::new(),
+            volumes: vec![
+                raw(8.0, "Ace in the Hole", Some("1990-01-01"), Some(1990), 400),
+                raw(33.0, "George R. R. Martin Presents Wild Cards: House Rules", Some("2025-02-25"), Some(2025), 40),
+                raw(34.0, "House Rules : A Novel in Stories", Some("2025-02-25"), Some(2025), 90),
+            ],
+            min_readers: Some(20),
+        };
+        let volumes = classify(&catalog, &[], &[], &Shelf::default(), None, "2026-12-01", 100);
+        assert_eq!(volumes.iter().map(|v| v.position).collect::<Vec<_>>(), vec![8.0, 34.0]);
+    }
+
+    #[test]
+    fn a_later_edition_at_the_same_number_when_the_numbering_agrees() {
+        let catalog = Catalog {
+            source: "wikidata",
+            name: "Lyonesse Trilogy".into(),
+            url: String::new(),
+            volumes: vec![raw(1.0, "Lyonesse", Some("1983-04-01"), Some(1983), 0), raw(2.0, "The Green Pearl", Some("1985-01-01"), Some(1985), 0), raw(3.0, "Madouc", Some("1989-01-01"), Some(1989), 0)],
+            min_readers: None,
+        };
+        let owned = vec![
+            OwnedBook { id: 1, title: "Suldrun's Garden".into(), index: Some(1.0), year: Some(2016), authors: vec![] },
+            OwnedBook { id: 2, title: "The Green Pearl".into(), index: Some(2.0), year: Some(2012), authors: vec![] },
+            OwnedBook { id: 3, title: "Madouc".into(), index: Some(3.0), year: Some(1992), authors: vec![] },
+        ];
+        let volumes = classify(&catalog, &owned, &[], &Shelf::default(), None, "2026-12-01", 100);
+        assert!(volumes.iter().all(|v| v.status == VolumeStatus::Owned));
+        assert_eq!(volumes[0].owned_book_id, Some(1));
+    }
+
+    #[test]
+    fn books_holding_numbered_volumes_own_them() {
+        let catalog = Catalog {
+            source: "hardcover",
+            name: "Long Price Quartet".into(),
+            url: String::new(),
+            volumes: vec![
+                raw(1.0, "A Shadow in Summer", Some("2006-03-07"), Some(2006), 900),
+                raw(2.0, "A Betrayal in Winter", Some("2007-01-01"), Some(2007), 600),
+                raw(3.0, "An Autumn War", Some("2008-01-01"), Some(2008), 500),
+                raw(4.0, "The Price of Spring", Some("2009-01-01"), Some(2009), 500),
+            ],
+            min_readers: Some(20),
+        };
+        let owned = vec![
+            OwnedBook { id: 1, title: "Shadow and Betrayal [1, 2]".into(), index: Some(1.2), year: Some(2010), authors: vec![] },
+            OwnedBook { id: 2, title: "Seasons of War [3, 4]".into(), index: Some(3.4), year: Some(2010), authors: vec![] },
+        ];
+        let volumes = classify(&catalog, &owned, &[], &Shelf::default(), None, "2026-12-01", 100);
+        assert!(volumes.iter().all(|v| v.status == VolumeStatus::Owned), "{volumes:?}");
+    }
+
+    #[test]
+    fn refresh_follows_the_library_and_drops_saga_cycles() {
+        let catalog_volume = |position: f64, title: &str, year: i32, status: VolumeStatus| Volume {
+            position,
+            title: title.into(),
+            date: Some(format!("{year}-06-01")),
+            year: Some(year),
+            url: None,
+            status,
+            owned_book_id: None,
+            first_seen: 50,
+            extra: false,
+            publisher: None,
+            isbn: None,
+            authors: Vec::new(),
+        };
+        let result = |key: &str, series: &str, cycle: Option<&str>, by_cycle: bool, volumes: Vec<Volume>| UnitResult {
+            key: key.into(),
+            series: series.into(),
+            cycle: cycle.map(str::to_string),
+            status: if volumes.is_empty() { UnitStatus::NotFound } else { UnitStatus::Ok },
+            source: Some("hardcover".into()),
+            source_name: Some(series.into()),
+            source_url: None,
+            error: None,
+            checked_at: 50,
+            first_checked_at: 50,
+            by_cycle,
+            volumes,
+        };
+        let mut store = Store::default();
+        for unit in [
+            result(
+                "s:Sword of Truth",
+                "Sword of Truth",
+                None,
+                false,
+                vec![catalog_volume(1.0, "Wizard's First Rule", 1994, VolumeStatus::Missing), catalog_volume(2.0, "Stone of Tears", 1995, VolumeStatus::Missing)],
+            ),
+            result("s:The Druidhome Trilogy", "The Druidhome Trilogy", None, true, vec![]),
+            result(&cycle_key("The Druidhome Trilogy", "Forgotten Realms"), "The Druidhome Trilogy", Some("Forgotten Realms"), false, vec![catalog_volume(1.0, "Waterdeep and the North", 1987, VolumeStatus::Missing)]),
+        ] {
+            store.units.insert(unit.key.clone(), unit);
+        }
+        let books = vec![
+            // Added after the check.
+            book(1969, "Wizard's First Rule", "Terry Goodkind", Some("Sword of Truth"), 1.0, None, "1994-08-15"),
+            book(1, "Prophet of Moonshae", "Douglas Niles", Some("The Druidhome Trilogy"), 1.0, Some(("Forgotten Realms", 32.0)), "1992-01-01"),
+            book(2, "Whisper of Waves", "Philip Athans", Some("The Watercourse Trilogy"), 1.0, Some(("Forgotten Realms", 173.0)), "2005-01-01"),
+        ];
+        refresh(&mut store, &books, 1_796_000_000);
+        let sword = &store.units["s:Sword of Truth"];
+        assert_eq!(sword.volumes.iter().map(|v| v.status).collect::<Vec<_>>(), vec![VolumeStatus::Owned, VolumeStatus::Missing]);
+        assert_eq!(sword.volumes[0].owned_book_id, Some(1969));
+        assert_eq!(sword.volumes[1].first_seen, 50);
+        assert!(!store.units.contains_key(&cycle_key("The Druidhome Trilogy", "Forgotten Realms")));
+        assert!(!store.units["s:The Druidhome Trilogy"].by_cycle);
+    }
+
+    #[test]
+    fn compares_authors_by_last_name() {
+        assert_eq!(surname("Ursula K. le Guin"), "guin");
+        assert_eq!(surname("Le Guin, Ursula"), "guin");
+        assert_eq!(surname("Thompson, Paul"), "thompson");
+        assert!(shares_author(&["R.A. Salvatore".into()], &["R. A. Salvatore".into()]));
+        assert!(shares_author(&["David Gemmell".into()], &["David Gemmel".into()]));
+        assert!(!shares_author(&["Paul S. Kemp".into()], &["Ed Greenwood".into()]));
     }
 }

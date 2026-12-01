@@ -1052,7 +1052,13 @@ struct WatchState {
 
 #[tauri::command]
 fn get_releases(app: AppHandle) -> AppResult<releases::Store> {
-    Ok(releases::load(&data_dir(&app)?))
+    let data = data_dir(&app)?;
+    let mut store = releases::load(&data);
+    // what was found, against the books as they are now
+    if let Some(view) = library::load(&data)? {
+        releases::refresh(&mut store, &view.books, releases::now());
+    }
+    Ok(store)
 }
 
 /// Starts checking the series that are due, in the background. Returns false when a
