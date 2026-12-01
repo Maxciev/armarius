@@ -190,7 +190,17 @@
     "gbooksHint": "任意です。「整理待ち」で使われます。キーがないと、Google Books はほとんどの場合応答を拒否します。Google の無料の個人用キーでこの制限がなくなります。キーはこのコンピューターに保存され、Google にのみ送信されます。",
     "keysVault": "キーはシステムの安全な保管場所（Windows の資格情報マネージャー、macOS のキーチェーン、Linux のキーリング）に暗号化して保存されます。",
     "keysFile": "このシステムには安全な保管場所がないため、キーは Armarius の設定ファイルに暗号化されずに保存されます。",
-    "display": "表示",
+    "design": "デザイン",
+    "theme": "テーマ",
+    "readerColors": "各リーダーの色",
+    "readerColorsHint": "各電子書籍リーダーは、入っている本の表紙に点で印を付けます。家族それぞれが自分のリーダーの色を選べます。",
+    "readerColorsNone": "まだリーダーがありません。接続するとここに表示されます。",
+    "readerColorAuto": "自動",
+    "colorNumber": "色 {{number}}",
+    "comingSoon": "近日公開",
+    "comingFont": "本文のフォントとサイズ",
+    "comingThemes": "Armarius 用のテーマと、あなたの AI で作る独自のテーマ",
+    "comingSeasons": "季節のテーマ（クリスマス、ハロウィンなど）、その時期にご提案",
     "keyChecking": "{{source}} にキーを確認しています…",
     "keyAccepted": "{{source}} はこのキーを受け付けました。",
     "signInHint": "任意です。Hardcover を使うと、シリーズがより完全になり、発売日もわかります。サインインするとブラウザーで Hardcover が開きます。そこで許可して戻るだけで、コピーするものはありません。",
@@ -205,7 +215,117 @@
     "signInEnded": "Hardcover との接続が終了しました。シリーズと発売日を引き続き取得するには、もう一度サインインしてください。",
     "signInDone": "サインインしました。このタブを閉じて Armarius に戻れます。",
     "signInFailed": "サインインできませんでした。Armarius に戻ってもう一度お試しください。",
-    "keyStill": "以前に保存した個人キーが残っています。サインイン後は不要です。"
+    "keyStill": "以前に保存した個人キーが残っています。サインイン後は不要です。",
+    "readerOwner": "持ち主",
+    "readerOwnerPlaceholder": "名前",
+    "accent": "アクセントカラー",
+    "accents": {
+      "theme": "テーマの色",
+      "blue": "青",
+      "burgundy": "ボルドー",
+      "amber": "琥珀",
+      "violet": "紫",
+      "teal": "ティール",
+      "graphite": "グラファイト"
+    },
+    "covers": "表紙",
+    "density": {
+      "xsmall": "とても小さい",
+      "small": "小",
+      "medium": "中",
+      "large": "大",
+      "xlarge": "とても大きい"
+    },
+    "shelves": "木の本棚に並べる",
+    "coversHint": "表紙の一覧で Ctrl + マウスホイールでも変えられます。",
+    "evening": "夜の読書",
+    "eveningHint": "寝る前に目を休めるための、暖かく明るさを抑えた色。",
+    "eveningMode": {
+      "off": "オフ",
+      "scheduled": "毎晩",
+      "always": "常に"
+    },
+    "eveningFrom": "開始",
+    "eveningTo": "終了",
+    "access": "アクセシビリティ",
+    "size": "画面の大きさ",
+    "sizePercent": "{{size}}%",
+    "contrast": "高コントラスト",
+    "themes": "読み込んだテーマ",
+    "themeLight": "ライト",
+    "themeDark": "ダーク",
+    "importTheme": "テーマを読み込む…",
+    "themeImported": "テーマ「{{name}}」を追加して選択しました。",
+    "themeRefused": "読みにくいためテーマを読み込めませんでした：{{reasons}}。",
+    "themeTooLow": "{{what}} {{ratio}}:1（{{min}}:1 以上が必要）",
+    "themeBadFile": "このファイルは Armarius のテーマではありません（下のテキストの形式の .json ファイルが必要です）。",
+    "themeRemove": "「{{name}}」を削除",
+    "themeAi": "AI で自分のテーマを作る",
+    "themeAiHint": "このテキストをアシスタント（ChatGPT、Claude、Gemini など）にコピーし、角かっこの行を希望のテーマに置き換え、返答を .json ファイルとして保存して、上から読み込んでください。Armarius が読みやすさを確認します。",
+    "themeAiCopy": "テキストをコピー",
+    "themeAiCopied": "コピーしました",
+    "themePromptDescribe": "[希望のテーマをここに書いてください。例：ローズウッドの机、秋の雰囲気、モスグリーンのボタン]",
+    "contrastChecks": {
+      "ink": "背景上の文字：",
+      "inkSurface": "パネル上の文字：",
+      "muted": "補助テキスト：",
+      "sidebar": "サイドバーの文字：",
+      "accentInk": "アクセント上の文字：",
+      "accent": "背景上のアクセント："
+    },
+    "compose": "本棚を組み立てる",
+    "composeHint": "左側の柱になるサイドバーの素材を選び、次に背景を選んでください。色・棚・コントラストは自動で決まります。",
+    "column": "サイドバー",
+    "back": "背景",
+    "families": {
+      "wood": "木",
+      "metal": "金属",
+      "paper": "紙"
+    },
+    "materials": {
+      "oak": "ライトオーク",
+      "birch": "バーチ",
+      "cherry": "チェリー",
+      "walnut": "ウォルナット",
+      "mahogany": "マホガニー",
+      "ebony": "エボニー",
+      "steel": "スチール",
+      "alu": "アルミニウム",
+      "bronze": "ブロンズ",
+      "cream": "クリーム紙",
+      "kraft": "クラフト紙"
+    },
+    "leathers": {
+      "green": "英国風グリーンレザー",
+      "burgundy": "ボルドーレザー",
+      "navy": "ミッドナイトブルーレザー",
+      "cognac": "コニャックレザー",
+      "black": "ブラックレザー"
+    },
+    "sameMaterial": {
+      "wood": "同じ木",
+      "metal": "同じ金属",
+      "paper": "同じ紙"
+    },
+    "orLeather": "またはレザー",
+    "orPaint": "またはペイント",
+    "paints": {
+      "terracotta": "テラコッタ",
+      "olive": "オリーブグリーン",
+      "duck": "ダックブルー",
+      "sage": "セージグリーン",
+      "griotte": "グリオット"
+    },
+    "paintOwn": "好きな色",
+    "orWallpaper": "または壁紙",
+    "wallpapers": {
+      "stripes": "ストライプ",
+      "floral": "フローラル",
+      "leopard": "レオパード",
+      "own": "自分の壁紙"
+    },
+    "wallpaperImport": "自分の壁紙を読み込む…",
+    "wallpaperBad": "この画像を読み込めませんでした。JPEG か PNG をお試しください。"
   },
   "buy": {
     "open": "購入先",
@@ -516,7 +636,8 @@
     "converting": "{{done}} / {{total}}：「{{title}}」を {{format}} に変換中… {{percent}}%",
     "convertConfirm_other": "{{n}} 冊の本を送信前に {{formats}} に変換します。新しいファイルは元のファイルの隣にライブラリーに残ります。変換しますか？",
     "converted_other": "{{n}} 冊を先に変換しました。新しいファイルはライブラリーにあります。",
-    "asFormat": "{{who}} · {{format}} で送信"
+    "asFormat": "{{who}} · {{format}} で送信",
+    "ofOwner": "{{owner}}の{{device}}"
   },
   "convert": {
     "title": "変換",
@@ -602,7 +723,8 @@
   "theme": {
     "toLight": "ライトテーマ",
     "toDark": "ダークテーマ",
-    "system": "システムに合わせる"
+    "system": "システムに合わせる",
+    "terminal": "ターミナル"
   },
   "table": {
     "columns": "列",
@@ -754,13 +876,12 @@
       "night": "夜"
     },
     "size": "文字サイズ",
+    "sizeWheel": "ページ上で Ctrl + マウスホイールでも変えられます。",
     "smaller": "小さく",
     "larger": "大きく",
     "font": "フォント",
     "fonts": {
-      "book": "本の指定どおり",
-      "serif": "クラシック",
-      "sans": "シンプル"
+      "book": "本の指定どおり"
     },
     "pages": "ページ",
     "onePage": "1ページ表示",

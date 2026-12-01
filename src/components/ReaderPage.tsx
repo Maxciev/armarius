@@ -5,7 +5,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type { Book, ConvertPlan, LibraryView, ReaderDevice, ReaderProfile, SendReport } from "../types";
 import { bookMatches, cycleOf, errorMessage, fmtBytes, fmtDuration, normalize, shelfBooks, sortBooks, thumbUrl } from "../library";
-import { readerColor, type KnownReader, type ReaderBook } from "../readers";
+import { readerColor, readerLabel, type KnownReader, type ReaderBook } from "../readers";
 import { seriesText } from "../sorting";
 
 /** The orders the books to send can be listed in. */
@@ -531,7 +531,7 @@ export function ReaderPage({ lib, readers, onOpenSettings, onLibraryChanged, onR
             ) : null}
             <div className="section-head">
               <h2>
-                <span className="reader-dot reader-dot-big" style={{ background: readerColor(readers, device.key) }} aria-hidden="true" /> <bdi>{device.name || t("reader.familyOther")}</bdi>
+                <span className="reader-dot reader-dot-big" style={{ background: readerColor(readers, device.key) }} aria-hidden="true" /> <bdi>{readerLabel({ name: device.name, owner: readers.find((r) => r.key === device.key)?.owner }, t("reader.familyOther"))}</bdi>
               </h2>
               {device.transport === "mtp" ? null : (
                 <button type="button" className="secondary" onClick={eject} disabled={busy || !!reading}>
@@ -623,7 +623,7 @@ export function ReaderPage({ lib, readers, onOpenSettings, onLibraryChanged, onR
                 <span className="reader-dot reader-dot-big" style={{ background: readerColor(readers, r.key) }} aria-hidden="true" />
                 <span>
                   <strong>
-                    <bdi>{r.name}</bdi>
+                    <bdi>{readerLabel(r)}</bdi>
                   </strong>
                   <br />
                   <span className="muted small">{count("reader.knownLine", r.books.length, { date: fmtDate(r.seenAt) })}</span>
@@ -755,7 +755,7 @@ export function ReaderPage({ lib, readers, onOpenSettings, onLibraryChanged, onR
                 </div>
                 <div className="compare-side">
                   <h3>
-                    <bdi>{device.name || t("reader.title")}</bdi> <span className="muted">· {nf.format(compared.filter((b) => onReader.has(b.id)).length)}</span>
+                    <bdi>{readerLabel({ name: device.name, owner: readers.find((r) => r.key === device.key)?.owner }, t("reader.title"))}</bdi> <span className="muted">· {nf.format(compared.filter((b) => onReader.has(b.id)).length)}</span>
                   </h3>
                   <div className="compare-grid">{compared.map((b) => tile(b, "reader"))}</div>
                 </div>

@@ -27,6 +27,9 @@ export function installDevMock() {
   };
   // "Sharpen this cover": the engine is "downloaded" once, the cover is then four times as large
   let engineHere = false;
+  // the colour chosen for each reader, in Settings › Design
+  const readerColors = new Map<string, string>();
+  const readerOwners = new Map<string, string>();
   const sharpened = new Set<number>();
   const lineWaiting: { book: number; cover?: unknown; batch?: string }[] = [];
   const lineRunning = new Map<number, { percent: number; stopped: boolean }>();
@@ -321,7 +324,20 @@ export function installDevMock() {
         }
         case "readers_known": {
           const books = (await readerShelf()).map((b) => b.book);
-          return libraryFolder ? [{ key: "A1-KOBOeReader", name: "Kobo Libra 2", profile: "kobo", seenAt: "2026-11-23T20:47:04Z", books }, { key: "C3-Kindle", name: "Kindle", profile: "kindle", seenAt: "2026-08-02T10:00:00Z", books: books.filter((_, n) => n % 5 === 0) }] : [];
+          const known = [{ key: "A1-KOBOeReader", name: "Kobo Libra 2", profile: "kobo", seenAt: "2026-11-23T20:47:04Z", books }, { key: "C3-Kindle", name: "Kindle", profile: "kindle", seenAt: "2026-08-02T10:00:00Z", books: books.filter((_, n) => n % 5 === 0) }];
+          return libraryFolder ? known.map((r) => ({ ...r, color: readerColors.get(r.key) ?? null, owner: readerOwners.get(r.key) ?? null })) : [];
+        }
+        case "reader_set_owner": {
+          const { key, owner } = args as { key: string; owner: string };
+          if (owner.trim()) readerOwners.set(key, owner.trim());
+          else readerOwners.delete(key);
+          return null;
+        }
+        case "reader_set_color": {
+          const { key, color } = args as { key: string; color: string | null };
+          if (color) readerColors.set(key, color);
+          else readerColors.delete(key);
+          return null;
         }
         case "reader_forget":
           return null;

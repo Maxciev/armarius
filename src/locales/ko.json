@@ -190,7 +190,17 @@
     "gbooksHint": "선택 사항이며 “정리 대기”에서 사용됩니다. 키가 없으면 Google Books는 대부분 응답을 거부합니다. Google의 무료 개인 키를 사용하면 이 제한이 없어집니다. 키는 이 컴퓨터에만 저장되며 Google에만 전송됩니다.",
     "keysVault": "키는 시스템의 보안 저장소(Windows 자격 증명 관리자, macOS 키체인, Linux 키링)에 암호화되어 보관됩니다.",
     "keysFile": "이 시스템에는 보안 저장소가 없어 키가 Armarius 설정 파일에 암호화되지 않은 채 보관됩니다.",
-    "display": "화면",
+    "design": "디자인",
+    "theme": "테마",
+    "readerColors": "각 리더기의 색",
+    "readerColorsHint": "각 전자책 리더기는 담긴 책의 표지에 점으로 표시합니다. 가족 모두가 자기 리더기의 색을 고릅니다.",
+    "readerColorsNone": "아직 리더기가 없습니다. 연결하면 여기에 표시됩니다.",
+    "readerColorAuto": "자동",
+    "colorNumber": "색 {{number}}",
+    "comingSoon": "곧 제공",
+    "comingFont": "책 본문의 글꼴과 크기",
+    "comingThemes": "Armarius용 테마와, 내 AI로 만드는 나만의 테마",
+    "comingSeasons": "계절 테마(크리스마스, 핼러윈…), 때가 되면 제안",
     "keyChecking": "{{source}}에 키를 확인하는 중…",
     "keyAccepted": "{{source}}가 이 키를 수락했습니다.",
     "signInHint": "선택 사항입니다. Hardcover를 쓰면 시리즈가 더 완전해지고 출간일도 알 수 있습니다. 로그인하면 브라우저에서 Hardcover가 열립니다. 거기서 승인하고 돌아오면 되며, 복사할 것은 없습니다.",
@@ -205,7 +215,117 @@
     "signInEnded": "Hardcover 연결이 끝났습니다. 시리즈와 출간일을 계속 받으려면 다시 로그인하세요.",
     "signInDone": "로그인했습니다. 이 탭을 닫고 Armarius로 돌아가도 됩니다.",
     "signInFailed": "로그인하지 못했습니다. Armarius로 돌아가 다시 시도하세요.",
-    "keyStill": "이전에 저장한 개인 키가 아직 남아 있습니다. 로그인한 뒤에는 필요 없습니다."
+    "keyStill": "이전에 저장한 개인 키가 아직 남아 있습니다. 로그인한 뒤에는 필요 없습니다.",
+    "readerOwner": "누구의 것?",
+    "readerOwnerPlaceholder": "이름",
+    "accent": "강조 색",
+    "accents": {
+      "theme": "테마 색",
+      "blue": "파랑",
+      "burgundy": "버건디",
+      "amber": "호박색",
+      "violet": "보라",
+      "teal": "청록",
+      "graphite": "그래파이트"
+    },
+    "covers": "표지",
+    "density": {
+      "xsmall": "아주 작게",
+      "small": "작게",
+      "medium": "보통",
+      "large": "크게",
+      "xlarge": "아주 크게"
+    },
+    "shelves": "나무 책장에 꽂기",
+    "coversHint": "표지 벽에서 Ctrl + 마우스 휠로도 바꿀 수 있습니다.",
+    "evening": "저녁 독서",
+    "eveningHint": "잠들기 전 눈을 쉬게 하는 더 따뜻하고 덜 밝은 색.",
+    "eveningMode": {
+      "off": "끔",
+      "scheduled": "매일 저녁",
+      "always": "항상"
+    },
+    "eveningFrom": "시작",
+    "eveningTo": "끝",
+    "access": "접근성",
+    "size": "화면 크기",
+    "sizePercent": "{{size}}%",
+    "contrast": "고대비",
+    "themes": "가져온 테마",
+    "themeLight": "밝게",
+    "themeDark": "어둡게",
+    "importTheme": "테마 가져오기…",
+    "themeImported": "테마 “{{name}}”을(를) 추가하고 선택했습니다.",
+    "themeRefused": "가독성이 부족해 테마를 거부했습니다: {{reasons}}.",
+    "themeTooLow": "{{what}} {{ratio}}:1 ({{min}}:1 이상 필요)",
+    "themeBadFile": "이 파일은 Armarius 테마가 아닙니다(아래 복사할 텍스트 형식의 .json 파일이어야 합니다).",
+    "themeRemove": "“{{name}}” 삭제",
+    "themeAi": "AI로 나만의 테마 만들기",
+    "themeAiHint": "이 텍스트를 AI 도우미(ChatGPT, Claude, Gemini 등)에 붙여 넣고, 대괄호 줄을 원하는 테마로 바꾼 뒤, 답변을 .json 파일로 저장하여 위에서 가져오세요. Armarius가 읽기 쉬운지 확인합니다.",
+    "themeAiCopy": "텍스트 복사",
+    "themeAiCopied": "복사했습니다",
+    "themePromptDescribe": "[원하는 테마를 여기에 적으세요. 예: 자단나무 책상, 가을 분위기, 이끼색 버튼]",
+    "contrastChecks": {
+      "ink": "배경 위 텍스트:",
+      "inkSurface": "패널 위 텍스트:",
+      "muted": "보조 텍스트:",
+      "sidebar": "사이드바 텍스트:",
+      "accentInk": "강조색 위 텍스트:",
+      "accent": "배경 위 강조색:"
+    },
+    "compose": "책장 꾸미기",
+    "composeHint": "책장의 왼쪽 기둥인 사이드바의 재질을 고른 뒤 배경을 고르세요. 색, 선반, 대비가 자동으로 정해집니다.",
+    "column": "사이드바",
+    "back": "배경",
+    "families": {
+      "wood": "나무",
+      "metal": "금속",
+      "paper": "종이"
+    },
+    "materials": {
+      "oak": "밝은 오크",
+      "birch": "자작나무",
+      "cherry": "체리",
+      "walnut": "월넛",
+      "mahogany": "마호가니",
+      "ebony": "흑단",
+      "steel": "스틸",
+      "alu": "알루미늄",
+      "bronze": "청동",
+      "cream": "크림 종이",
+      "kraft": "크라프트"
+    },
+    "leathers": {
+      "green": "영국식 초록 가죽",
+      "burgundy": "버건디 가죽",
+      "navy": "미드나이트 블루 가죽",
+      "cognac": "코냑 가죽",
+      "black": "검정 가죽"
+    },
+    "sameMaterial": {
+      "wood": "같은 나무",
+      "metal": "같은 금속",
+      "paper": "같은 종이"
+    },
+    "orLeather": "또는 가죽",
+    "orPaint": "또는 페인트",
+    "paints": {
+      "terracotta": "테라코타",
+      "olive": "올리브 그린",
+      "duck": "덕 블루",
+      "sage": "세이지 그린",
+      "griotte": "그리오트"
+    },
+    "paintOwn": "원하는 색",
+    "orWallpaper": "또는 벽지",
+    "wallpapers": {
+      "stripes": "스트라이프",
+      "floral": "플로럴",
+      "leopard": "레오파드",
+      "own": "내 벽지"
+    },
+    "wallpaperImport": "내 벽지 가져오기…",
+    "wallpaperBad": "이 이미지를 읽을 수 없습니다. JPEG 또는 PNG로 시도해 보세요."
   },
   "buy": {
     "open": "구매처",
@@ -516,7 +636,8 @@
     "converting": "{{done}}/{{total}}: “{{title}}”을(를) {{format}}(으)로 변환 중… {{percent}}%",
     "convertConfirm_other": "책 {{n}}권을 보내기 전에 {{formats}}(으)로 변환합니다. 새 파일은 원본 옆에 라이브러리에 남습니다. 변환할까요?",
     "converted_other": "책 {{n}}권을 먼저 변환했습니다. 새 파일은 라이브러리에 있습니다.",
-    "asFormat": "{{who}} · {{format}}(으)로 보냄"
+    "asFormat": "{{who}} · {{format}}(으)로 보냄",
+    "ofOwner": "{{owner}}의 {{device}}"
   },
   "convert": {
     "title": "변환",
@@ -602,7 +723,8 @@
   "theme": {
     "toLight": "밝은 테마",
     "toDark": "어두운 테마",
-    "system": "시스템 설정 따르기"
+    "system": "시스템 설정 따르기",
+    "terminal": "터미널"
   },
   "table": {
     "columns": "열",
@@ -754,13 +876,12 @@
       "night": "야간"
     },
     "size": "글자 크기",
+    "sizeWheel": "페이지에서 Ctrl + 마우스 휠로도 바꿀 수 있습니다.",
     "smaller": "작게",
     "larger": "크게",
     "font": "글꼴",
     "fonts": {
-      "book": "책 기본 글꼴",
-      "serif": "클래식",
-      "sans": "심플"
+      "book": "책 기본 글꼴"
     },
     "pages": "페이지",
     "onePage": "한 페이지",

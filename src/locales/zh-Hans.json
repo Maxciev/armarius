@@ -190,7 +190,17 @@
     "gbooksHint": "可选，由“待整理”使用。没有密钥时，Google Books 多半拒绝回答。Google 提供的免费个人密钥可解除此限制。密钥保存在这台电脑上，只会发送给 Google。",
     "keysVault": "您的密钥保存在系统的安全存储中（Windows 凭据管理器、macOS 钥匙串、Linux 密钥环），并由系统加密。",
     "keysFile": "此系统没有安全存储：您的密钥以未加密的方式保存在 Armarius 的设置文件中。",
-    "display": "显示",
+    "design": "外观",
+    "theme": "主题",
+    "readerColors": "每台阅读器的颜色",
+    "readerColorsHint": "每台电子阅读器都会在它所含图书的封面上标一个圆点。家里每个人都可以为自己的阅读器选颜色。",
+    "readerColorsNone": "还没有阅读器：连接一台，它就会出现在这里。",
+    "readerColorAuto": "自动",
+    "colorNumber": "颜色 {{number}}",
+    "comingSoon": "即将推出",
+    "comingFont": "书籍正文的字体和字号",
+    "comingThemes": "为 Armarius 制作的主题，以及用你的 AI 制作的专属主题",
+    "comingSeasons": "节日主题（圣诞、万圣节……），到时候再提供",
     "keyChecking": "正在向 {{source}} 验证密钥…",
     "keyAccepted": "{{source}} 接受此密钥。",
     "signInHint": "可选。Hardcover 能提供更完整的系列和出版日期。登录时会在浏览器中打开 Hardcover：在那里同意后返回即可，无需复制任何内容。",
@@ -205,7 +215,117 @@
     "signInEnded": "与 Hardcover 的连接已结束。请重新登录，以继续获取系列和出版日期。",
     "signInDone": "您已登录。可以关闭此标签页并返回 Armarius。",
     "signInFailed": "登录未成功。请返回 Armarius 重试。",
-    "keyStill": "之前保存的个人密钥仍在这里。登录后就不再需要它了。"
+    "keyStill": "之前保存的个人密钥仍在这里。登录后就不再需要它了。",
+    "readerOwner": "属于谁？",
+    "readerOwnerPlaceholder": "名字",
+    "accent": "强调色",
+    "accents": {
+      "theme": "主题色",
+      "blue": "蓝色",
+      "burgundy": "酒红",
+      "amber": "琥珀",
+      "violet": "紫色",
+      "teal": "青色",
+      "graphite": "石墨"
+    },
+    "covers": "封面",
+    "density": {
+      "xsmall": "很小",
+      "small": "小",
+      "medium": "中",
+      "large": "大",
+      "xlarge": "很大"
+    },
+    "shelves": "摆在木书架上",
+    "coversHint": "也可在封面墙上按住 Ctrl 滚动鼠标滚轮。",
+    "evening": "夜间阅读",
+    "eveningHint": "更暖、更暗的颜色，让眼睛在睡前休息。",
+    "eveningMode": {
+      "off": "关闭",
+      "scheduled": "每晚",
+      "always": "始终"
+    },
+    "eveningFrom": "从",
+    "eveningTo": "到",
+    "access": "无障碍",
+    "size": "界面大小",
+    "sizePercent": "{{size}}%",
+    "contrast": "高对比度",
+    "themes": "你导入的主题",
+    "themeLight": "浅色",
+    "themeDark": "深色",
+    "importTheme": "导入主题…",
+    "themeImported": "已添加并选用主题“{{name}}”。",
+    "themeRefused": "主题不够易读，已拒绝：{{reasons}}。",
+    "themeTooLow": "{{what}} {{ratio}}:1，至少需要 {{min}}:1",
+    "themeBadFile": "此文件不是 Armarius 主题（需要按下方文本格式编写的 .json 文件）。",
+    "themeRemove": "移除“{{name}}”",
+    "themeAi": "用你的 AI 制作专属主题",
+    "themeAiHint": "把这段文字复制到你的助手（ChatGPT、Claude、Gemini 等），把方括号那一行换成你想要的主题，将回答保存为 .json 文件，然后在上方导入。Armarius 会检查它是否易读。",
+    "themeAiCopy": "复制文字",
+    "themeAiCopied": "已复制",
+    "themePromptDescribe": "[在此描述你想要的主题，例如：红木书桌、秋日氛围、苔绿色按钮]",
+    "contrastChecks": {
+      "ink": "背景上的文字：",
+      "inkSurface": "面板上的文字：",
+      "muted": "次要文字：",
+      "sidebar": "侧栏文字：",
+      "accentInk": "强调色上的文字：",
+      "accent": "背景上的强调色："
+    },
+    "compose": "组合你的书柜",
+    "composeHint": "先选侧栏（书柜左侧立板）的材质，再选背景：颜色、搁板和对比度会随之确定。",
+    "column": "侧栏",
+    "back": "背景",
+    "families": {
+      "wood": "木材",
+      "metal": "金属",
+      "paper": "纸张"
+    },
+    "materials": {
+      "oak": "浅橡木",
+      "birch": "桦木",
+      "cherry": "樱桃木",
+      "walnut": "胡桃木",
+      "mahogany": "桃花心木",
+      "ebony": "乌木",
+      "steel": "钢",
+      "alu": "铝",
+      "bronze": "青铜",
+      "cream": "奶油色纸",
+      "kraft": "牛皮纸"
+    },
+    "leathers": {
+      "green": "英式绿皮革",
+      "burgundy": "酒红皮革",
+      "navy": "午夜蓝皮革",
+      "cognac": "干邑色皮革",
+      "black": "黑色皮革"
+    },
+    "sameMaterial": {
+      "wood": "同样的木材",
+      "metal": "同样的金属",
+      "paper": "同样的纸"
+    },
+    "orLeather": "或皮革",
+    "orPaint": "或涂料",
+    "paints": {
+      "terracotta": "陶土色",
+      "olive": "橄榄绿",
+      "duck": "鸭蓝色",
+      "sage": "鼠尾草绿",
+      "griotte": "酸樱桃红"
+    },
+    "paintOwn": "自定颜色",
+    "orWallpaper": "或壁纸",
+    "wallpapers": {
+      "stripes": "条纹",
+      "floral": "花卉",
+      "leopard": "豹纹",
+      "own": "你的壁纸"
+    },
+    "wallpaperImport": "导入你的壁纸…",
+    "wallpaperBad": "无法读取这张图片。请试试 JPEG 或 PNG。"
   },
   "buy": {
     "open": "在哪里购买",
@@ -516,7 +636,8 @@
     "converting": "{{done}}/{{total}}：正在将《{{title}}》转换为 {{format}}… {{percent}}%",
     "convertConfirm_other": "发送前将把 {{n}} 本书转换为 {{formats}}。新文件保留在书库中，与原文件并列。要转换吗？",
     "converted_other": "已先转换 {{n}} 本书；新文件在书库中。",
-    "asFormat": "{{who}} · 以 {{format}} 发送"
+    "asFormat": "{{who}} · 以 {{format}} 发送",
+    "ofOwner": "{{owner}}的{{device}}"
   },
   "convert": {
     "title": "转换",
@@ -602,7 +723,8 @@
   "theme": {
     "toLight": "浅色主题",
     "toDark": "深色主题",
-    "system": "跟随系统"
+    "system": "跟随系统",
+    "terminal": "终端"
   },
   "table": {
     "columns": "列",
@@ -754,13 +876,12 @@
       "night": "夜间"
     },
     "size": "文字大小",
+    "sizeWheel": "也可在页面上按住 Ctrl 滚动鼠标滚轮。",
     "smaller": "调小",
     "larger": "调大",
     "font": "字体",
     "fonts": {
-      "book": "书本自带",
-      "serif": "经典",
-      "sans": "简洁"
+      "book": "书本自带"
     },
     "pages": "页面",
     "onePage": "单页",

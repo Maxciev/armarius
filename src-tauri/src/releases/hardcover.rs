@@ -21,6 +21,7 @@ const SERIES: &str = r#"query($id: Int!) {
       position
       book {
         title slug release_date release_year users_count
+        contributions(limit: 6) { contribution author { name } }
         default_ebook_edition { isbn_13 publisher { name } }
         default_physical_edition { publisher { name } }
       }
@@ -74,7 +75,7 @@ pub fn username(http: &Http, token: &str) -> AppResult<Option<String>> {
 }
 
 fn last_name(author: &str) -> String {
-    norm(author).split(' ').next_back().unwrap_or_default().to_string()
+    super::surname(author)
 }
 
 struct Candidate {
@@ -123,6 +124,20 @@ pub fn find(http: &Http, token: &str, query: &str, authors: &[String], owned: &[
     series(http, token, best.id).map(Some)
 }
 
+/// The writers among a book's contributors (not its translator, narrator or illustrator).
+fn writers(contributions: &Value) -> Vec<String> {
+    contributions
+        .as_array()
+        .map(|list| {
+            list.iter()
+                .filter(|c| c["contribution"].as_str().map(|role| role.eq_ignore_ascii_case("author")).unwrap_or(true))
+                .filter_map(|c| c["author"]["name"].as_str())
+                .map(str::to_string)
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
 fn series(http: &Http, token: &str, id: i64) -> AppResult<Catalog> {
     let data = gql(http, token, SERIES, json!({ "id": id }))?;
     let s = &data["series_by_pk"];
@@ -152,6 +167,7 @@ fn series(http: &Http, token: &str, id: i64) -> AppResult<Catalog> {
                 .or_else(|| book["default_physical_edition"]["publisher"]["name"].as_str())
                 .map(str::to_string),
             isbn: book["default_ebook_edition"]["isbn_13"].as_str().map(str::to_string),
+            authors: writers(&book["contributions"]),
         };
         let key = (position * 1000.0).round() as i64;
         match best.get(&key) {

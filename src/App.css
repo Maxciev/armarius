@@ -79,7 +79,7 @@ body,
 }
 
 body {
-  background: var(--bg);
+  background: var(--bg-texture, none), var(--bg);
   color: var(--ink);
   font: 14px/1.45 var(--font-ui);
   -webkit-font-smoothing: antialiased;
@@ -107,7 +107,7 @@ button {
 /* ---------- Sidebar ---------- */
 .sidebar {
   flex: 0 0 248px;
-  background: var(--sidebar);
+  background: var(--sidebar-texture, none), var(--sidebar);
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -511,7 +511,7 @@ h2 {
 
 .book-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(var(--cover-min, 132px), 1fr));
   gap: 28px 20px;
 }
 
@@ -1618,6 +1618,20 @@ h2 {
   border-radius: 50%;
   box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.85);
 }
+/* a reader someone owns: their initial in its dot, for colours that look alike */
+.reader-dot-initial {
+  width: 15px;
+  height: 15px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1;
+  text-shadow: 0 0 2px rgba(0, 0, 0, 0.55);
+  vertical-align: middle;
+}
 .reader-dot-big {
   width: 12px;
   height: 12px;
@@ -2317,6 +2331,106 @@ body.resizing-columns {
   font: inherit;
 }
 
+/* Settings › Design: the theme, each reader's colour, what is coming */
+.settings-sub {
+  margin: 0.4rem 0 0;
+  font-size: 14px;
+}
+.reader-colors {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.8rem;
+}
+.reader-colors li {
+  display: grid;
+  gap: 0.4rem;
+}
+.reader-color-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+.owner-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-inline-start: 10px;
+  font-weight: 400;
+}
+.owner-field input {
+  width: 9rem;
+  font: inherit;
+  font-size: 13px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  padding: 3px 8px;
+}
+.reader-color-name {
+  flex-wrap: wrap;
+}
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.swatch {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid var(--surface);
+  box-shadow: 0 0 0 1px var(--line-strong);
+  cursor: pointer;
+}
+.swatch[aria-checked="true"] {
+  box-shadow: 0 0 0 2px var(--ink);
+}
+.swatch:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.settings .check input {
+  accent-color: var(--accent);
+}
+.settings .check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.evening-hours {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.evening-hours input {
+  font: inherit;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  padding: 3px 6px;
+}
+.chips > .muted {
+  align-self: center;
+  margin-inline-end: 4px;
+}
+.chip-small {
+  padding: 4px 10px;
+  font-size: 13px;
+}
+.coming-soon {
+  margin: 0;
+  padding-inline-start: 1.2rem;
+  color: var(--muted);
+}
+
 /* the language chooser, in Settings and on the first screen */
 .settings .language,
 .welcome-language {
@@ -2937,4 +3051,565 @@ body.resizing-columns {
 }
 .reading-percent {
   white-space: nowrap;
+}
+
+/* ---- Settings › Design (src/design.ts): each choice is an attribute on <html> ---- */
+
+/* Accent: the colour of buttons and links, the light theme's first, then the dark one's. */
+:root[data-accent="blue"] {
+  --accent: #1f5fa8;
+  --accent-ink: #ffffff;
+}
+:root[data-accent="burgundy"] {
+  --accent: #8e2c3a;
+  --accent-ink: #ffffff;
+}
+:root[data-accent="amber"] {
+  --accent: #9a4d0e;
+  --accent-ink: #ffffff;
+}
+:root[data-accent="violet"] {
+  --accent: #5d3f9e;
+  --accent-ink: #ffffff;
+}
+:root[data-accent="teal"] {
+  --accent: #0f6f78;
+  --accent-ink: #ffffff;
+}
+:root[data-accent="graphite"] {
+  --accent: #3d3a35;
+  --accent-ink: #ffffff;
+}
+:root[data-theme="dark"][data-accent="blue"] {
+  --accent: #82b6ee;
+  --accent-ink: #0d1b2b;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"])[data-accent="blue"] {
+    --accent: #82b6ee;
+    --accent-ink: #0d1b2b;
+  }
+}
+:root[data-theme="dark"][data-accent="burgundy"] {
+  --accent: #ec97a3;
+  --accent-ink: #2b0f15;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"])[data-accent="burgundy"] {
+    --accent: #ec97a3;
+    --accent-ink: #2b0f15;
+  }
+}
+:root[data-theme="dark"][data-accent="amber"] {
+  --accent: #f2a865;
+  --accent-ink: #2b1605;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"])[data-accent="amber"] {
+    --accent: #f2a865;
+    --accent-ink: #2b1605;
+  }
+}
+:root[data-theme="dark"][data-accent="violet"] {
+  --accent: #b7a2ec;
+  --accent-ink: #1d1433;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"])[data-accent="violet"] {
+    --accent: #b7a2ec;
+    --accent-ink: #1d1433;
+  }
+}
+:root[data-theme="dark"][data-accent="teal"] {
+  --accent: #6fd0d9;
+  --accent-ink: #0a2427;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"])[data-accent="teal"] {
+    --accent: #6fd0d9;
+    --accent-ink: #0a2427;
+  }
+}
+:root[data-theme="dark"][data-accent="graphite"] {
+  --accent: #d3cec5;
+  --accent-ink: #1c1b19;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"])[data-accent="graphite"] {
+    --accent: #d3cec5;
+    --accent-ink: #1c1b19;
+  }
+}
+
+/* High contrast: darker text and lines (light), brighter ones (dark), a stronger focus ring. */
+:root[data-contrast="high"] {
+  --ink: #000000;
+  --muted: #3a3731;
+  --line: #a59d90;
+  --line-strong: #6f685d;
+}
+:root[data-theme="dark"][data-contrast="high"] {
+  --ink: #ffffff;
+  --muted: #dcd7cd;
+  --line: #6a645a;
+  --line-strong: #948d81;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"])[data-contrast="high"] {
+    --ink: #ffffff;
+    --muted: #dcd7cd;
+    --line: #6a645a;
+    --line-strong: #948d81;
+  }
+}
+:root[data-contrast="high"] :focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* Density: the smallest width of a cover in the grids drawn by CSS (the wall computes its own). */
+:root[data-density="xsmall"] {
+  --cover-min: 84px;
+}
+:root[data-density="small"] {
+  --cover-min: 100px;
+}
+:root[data-density="large"] {
+  --cover-min: 176px;
+}
+:root[data-density="xlarge"] {
+  --cover-min: 236px;
+}
+
+/* Evening: a warm veil over everything, which also dims it; clicks go through. */
+:root[data-evening="on"] body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  pointer-events: none;
+  background: rgba(255, 138, 40, 0.16);
+  mix-blend-mode: multiply;
+}
+
+/* Shelves: the covers of the wall stand on a wooden plank, oak in light, walnut in dark
+   (an Armarius theme brings its own, on <html>). */
+:root {
+  --shelf-top: #d8b682;
+  --shelf-front: #b4874f;
+  --shelf-edge: #8c6236;
+}
+:root[data-theme="dark"] {
+  --shelf-top: #7a5536;
+  --shelf-front: #5a3b23;
+  --shelf-edge: #3f2716;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --shelf-top: #7a5536;
+    --shelf-front: #5a3b23;
+    --shelf-edge: #3f2716;
+  }
+}
+
+/* An Armarius theme: the column has its own ink, on its wood, paper or metal. */
+:root[data-skin] .sidebar {
+  --ink: var(--sidebar-ink);
+  --muted: var(--sidebar-muted);
+  --line: var(--sidebar-line);
+  --line-strong: var(--sidebar-line);
+  /* its fields and buttons are of the column too, not of the page (a leather back stays behind) */
+  --surface: var(--sidebar-surface);
+  --surface-2: var(--sidebar-surface-2);
+  color: var(--ink);
+}
+
+/*
+ * Panels, fields and buttons of an Armarius theme have their own ink: on a leather back they are
+ * light wood with dark text, while the text standing on the leather is light. Inside them, the
+ * "page" is the panel (so a pressed chip, ink on bg, stays readable). The column has its own rule.
+ */
+/* (the weight of one class: above "button", below what a component says of a state, as a pressed chip) */
+:where(:root[data-skin]) :is(.search, .chip, .language-menu, .pill, .secondary, .import-bar, .panel, .series-card, .language select, .watch-bar, .buy-panel, .store, .key-form input, .summary-preview, .cover-cell, .drop-overlay span, .book-table, .sort-ready, .owner-field input, .evening-hours input, .dup-book, .reading-panel, .theme-prompt):where(:not(.sidebar *)) {
+  --ink: var(--surface-ink);
+  --muted: var(--surface-muted);
+  --line: var(--surface-line);
+  --line-strong: var(--surface-line-strong);
+  --bg: var(--surface);
+  color: var(--ink);
+}
+
+/* Settings › Design: the gallery of themes */
+.theme-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+}
+.theme-card {
+  position: relative;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  background: none;
+  cursor: pointer;
+  text-align: start;
+  color: var(--ink);
+}
+.theme-card[aria-checked="true"] {
+  border-color: var(--accent);
+}
+.theme-card:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.theme-sample {
+  display: grid;
+  grid-template-columns: 34% 1fr;
+  height: 64px;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px var(--line-strong);
+}
+.theme-sample > span {
+  display: flex;
+  align-items: flex-end;
+  padding: 6px;
+  gap: 3px;
+  min-width: 0;
+}
+.theme-sample i {
+  display: block;
+  width: 9px;
+  border-radius: 1px;
+}
+.theme-sample b {
+  margin-inline-start: auto;
+  align-self: center;
+  flex: none;
+  width: 18px;
+  height: 10px;
+  border-radius: 5px;
+}
+.theme-card-name {
+  padding: 6px 4px 2px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.theme-card-kind {
+  padding: 0 4px 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.theme-remove {
+  position: absolute;
+  top: 4px;
+  inset-inline-end: 4px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(0, 0, 0, 0.55);
+  color: #ffffff;
+  cursor: pointer;
+  line-height: 1;
+}
+.theme-ai summary {
+  cursor: pointer;
+  font-weight: 600;
+  margin: 6px 0;
+}
+.theme-ai[open] {
+  display: grid;
+  gap: 8px;
+}
+.theme-prompt {
+  white-space: pre-wrap;
+  max-height: 16rem;
+  overflow: auto;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--surface-2);
+  font: 12px/1.5 ui-monospace, Consolas, monospace;
+}
+/*
+ * The bookcase, in perspective: the eye stands before the middle of the page, a little above the
+ * shelves; the light comes from the upper left. The column is the left upright, a thin one stands
+ * on the right: of each, the inner face shows, receding toward the back (the left one in shade,
+ * the right one in the light). Each row of covers stands on a shelf: its top, seen from above and
+ * narrower at the back, then its front, a solid board; under it, its shadow on the back.
+ */
+.cover-grid {
+  --case-pad: 40px; /* the page's padding: the shelves run from upright to upright */
+  --case-depth: 34px; /* the uprights' inner faces, seen at a slant */
+  --shelf-depth-h: 16px; /* the top of a shelf, seen from above */
+  --shelf-front-h: 26px;
+  --upright: 16px;
+}
+.cover-grid.shelves {
+  isolation: isolate;
+}
+.cover-grid.shelves .cover-row::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: calc(-1 * var(--case-pad));
+  inset-inline-end: calc(var(--upright) - var(--case-pad));
+  /* the covers stand a little behind the shelf's front edge */
+  top: calc(var(--cover-height) - var(--shelf-depth-h) + 5px);
+  height: calc(var(--shelf-depth-h) + var(--shelf-front-h));
+  clip-path: polygon(var(--case-depth) 0, calc(100% - var(--case-depth)) 0, 100% var(--shelf-depth-h), 100% 100%, 0 100%, 0 var(--shelf-depth-h));
+  background:
+    /* the top: its back in the shade of the shelf above, its ends in the corners' */
+    linear-gradient(to bottom, rgba(0, 0, 0, 0.42), rgba(0, 0, 0, 0.14) 45%, rgba(0, 0, 0, 0) 85%, rgba(255, 255, 255, 0.07)) 0 0 / 100% var(--shelf-depth-h) no-repeat,
+    linear-gradient(to right, rgba(0, 0, 0, 0.38), rgba(0, 0, 0, 0) 90px, rgba(0, 0, 0, 0) calc(100% - 90px), rgba(0, 0, 0, 0.2)) 0 0 / 100% var(--shelf-depth-h) no-repeat,
+    /* the front: its edge eased, barely catching the light (oiled wood hardly shines), the lower edge turning away */
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.14) 0 1px, rgba(255, 255, 255, 0.06) 1px 4px, rgba(255, 255, 255, 0) 8px, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.22) calc(100% - 3px), rgba(0, 0, 0, 0.5)) 0 var(--shelf-depth-h) / 100% var(--shelf-front-h) no-repeat,
+    var(--plank, none) 0 var(--shelf-depth-h) / 920px 400px repeat-x,
+    var(--plank-top, none) 0 0 / 920px 160px repeat-x,
+    linear-gradient(var(--shelf-front), var(--shelf-front)) 0 var(--shelf-depth-h) / 100% 100% no-repeat,
+    var(--shelf-top);
+}
+/* the shadow a shelf casts on the back below it (under the titles, not over them) */
+.cover-grid.shelves .cover-row::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset-inline-start: calc(-1 * var(--case-pad));
+  inset-inline-end: calc(var(--upright) - var(--case-pad));
+  top: calc(var(--cover-height) + 5px + var(--shelf-front-h));
+  height: 60px;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.46), rgba(0, 0, 0, 0.16) 30%, rgba(0, 0, 0, 0));
+  pointer-events: none;
+}
+.cover-grid.shelves .book-card .cover {
+  margin-bottom: 40px;
+}
+/* the covers cast their shadow away from the light, on the back and on the shelf */
+:root[data-furniture="wood"] .cover-grid.shelves .book-card .cover,
+:root[data-furniture="metal"] .cover-grid.shelves .book-card .cover {
+  box-shadow: var(--shadow), 7px 3px 12px rgba(0, 0, 0, 0.32);
+}
+/* the uprights' inner faces, the whole height of the bookcase, behind the shelves */
+:root[data-furniture="wood"] .cover-grid.shelves::before,
+:root[data-furniture="metal"] .cover-grid.shelves::before,
+:root[data-furniture="wood"] .cover-grid.shelves::after,
+:root[data-furniture="metal"] .cover-grid.shelves::after {
+  content: "";
+  position: absolute;
+  /* up to the top of the page: the title and the buttons stand inside the bookcase too */
+  top: -1000px;
+  bottom: -60px;
+  z-index: -1;
+  pointer-events: none;
+}
+/* the column's inner face: in shade, darker toward the back, and the shadow it casts there */
+:root[data-furniture="wood"] .cover-grid.shelves::before,
+:root[data-furniture="metal"] .cover-grid.shelves::before {
+  inset-inline-start: calc(-1 * var(--case-pad));
+  width: var(--case-depth);
+  background:
+    linear-gradient(to right, rgba(255, 255, 255, 0.18) 0 1px, rgba(0, 0, 0, 0.3) 1px, rgba(0, 0, 0, 0.42) 70%, rgba(0, 0, 0, 0.6) calc(100% - 1px), rgba(0, 0, 0, 0.78)),
+    var(--side, none) 0 0 / 120px 920px repeat-y,
+    var(--upright-front);
+  box-shadow: 16px 0 26px -8px rgba(0, 0, 0, 0.4);
+}
+/* the right upright: its inner face in the light, a crease at the back, then its front */
+:root[data-furniture="wood"] .cover-grid.shelves::after,
+:root[data-furniture="metal"] .cover-grid.shelves::after {
+  inset-inline-end: calc(-1 * var(--case-pad));
+  width: calc(var(--case-depth) + var(--upright));
+  background:
+    linear-gradient(to right, rgba(0, 0, 0, 0.4) 0 1px, rgba(255, 255, 255, 0.24) 1px 2px, rgba(255, 255, 255, 0) 4px, rgba(0, 0, 0, 0.16)) right 0 / var(--upright) 100% no-repeat,
+    linear-gradient(to left, rgba(0, 0, 0, 0) 0 var(--upright), rgba(255, 255, 255, 0.14) var(--upright), rgba(255, 255, 255, 0.04) 60%, rgba(0, 0, 0, 0.3) calc(100% - 2px), rgba(0, 0, 0, 0.5)),
+    var(--side, none) right 0 / 120px 920px repeat-y,
+    var(--upright-front);
+  box-shadow: -8px 0 16px -8px rgba(0, 0, 0, 0.3);
+}
+/* metal: a shelf of folded sheet steel, its lip catching the light; slotted uprights */
+:root[data-furniture="metal"] .cover-grid {
+  --shelf-depth-h: 15px;
+  --shelf-front-h: 7px;
+  --upright: 12px;
+}
+:root[data-furniture="metal"] .cover-grid.shelves .cover-row::before {
+  background:
+    linear-gradient(to bottom, rgba(0, 0, 0, 0.34), rgba(0, 0, 0, 0.06) 40%, rgba(255, 255, 255, 0.06) calc(100% - 2px), rgba(255, 255, 255, 0.3)) 0 0 / 100% var(--shelf-depth-h) no-repeat,
+    linear-gradient(to right, rgba(0, 0, 0, 0.32), rgba(0, 0, 0, 0) 80px, rgba(0, 0, 0, 0) calc(100% - 80px), rgba(0, 0, 0, 0.18)) 0 0 / 100% var(--shelf-depth-h) no-repeat,
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.55) 0 1px, rgba(255, 255, 255, 0.12) 1px 3px, rgba(0, 0, 0, 0.06) 50%, rgba(0, 0, 0, 0.32) calc(100% - 1px), rgba(0, 0, 0, 0.55)) 0 var(--shelf-depth-h) / 100% var(--shelf-front-h) no-repeat,
+    var(--plank, none) 0 var(--shelf-depth-h) / 640px 360px repeat-x,
+    var(--plank-top, none) 0 0 / 640px 120px repeat-x,
+    linear-gradient(var(--shelf-front), var(--shelf-front)) 0 var(--shelf-depth-h) / 100% 100% no-repeat,
+    var(--shelf-top);
+}
+/* on steel the covers stand further back, and the polished top mirrors them faintly */
+:root[data-furniture="metal"] .cover-grid.shelves .cover-row::before {
+  top: calc(var(--cover-height) - var(--shelf-depth-h) + 11px);
+}
+:root[data-furniture="metal"] .cover-grid.shelves .book-card .cover {
+  -webkit-box-reflect: below 0 linear-gradient(to bottom, rgba(255, 255, 255, 0) calc(100% - 11px), rgba(255, 255, 255, 0.32));
+}
+:root[data-furniture="metal"] .cover-grid.shelves .cover-row::after {
+  top: calc(var(--cover-height) + 11px + var(--shelf-front-h));
+  height: 34px;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.36), rgba(0, 0, 0, 0));
+}
+:root[data-furniture="metal"] .cover-grid.shelves::after {
+  background:
+    repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0) 0 10px, rgba(0, 0, 0, 0.62) 10px 21px, rgba(255, 255, 255, 0.22) 21px 22px, rgba(0, 0, 0, 0) 22px 30px) right 4px top 0 / 4px 100% no-repeat,
+    linear-gradient(to right, rgba(0, 0, 0, 0.45) 0 1px, rgba(255, 255, 255, 0.45) 1px 2px, rgba(255, 255, 255, 0.08) 4px, rgba(0, 0, 0, 0.2)) right 0 / var(--upright) 100% no-repeat,
+    linear-gradient(to left, rgba(0, 0, 0, 0) 0 var(--upright), rgba(255, 255, 255, 0.16) var(--upright), rgba(255, 255, 255, 0.05) 60%, rgba(0, 0, 0, 0.3) calc(100% - 2px), rgba(0, 0, 0, 0.5)),
+    var(--side, none) right 0 / 640px 360px repeat-y,
+    var(--upright-front);
+}
+:root[data-furniture="metal"] .cover-grid.shelves::before {
+  background:
+    linear-gradient(to right, rgba(255, 255, 255, 0.3) 0 1px, rgba(0, 0, 0, 0.26) 1px, rgba(0, 0, 0, 0.4) 70%, rgba(0, 0, 0, 0.6) calc(100% - 1px), rgba(0, 0, 0, 0.75)),
+    var(--side, none) 0 0 / 640px 360px repeat-y,
+    var(--upright-front);
+}
+/* paper: no furniture, a printer's rule under each row, thick and thin, in the theme's red (its accent) */
+:root[data-furniture="paper"] .cover-grid.shelves .cover-row::before {
+  inset-inline: 0;
+  top: calc(var(--cover-height) + 12px);
+  height: 5px;
+  clip-path: none;
+  background: linear-gradient(to bottom, var(--accent) 0 2px, rgba(0, 0, 0, 0) 2px 3px, var(--accent) 3px 4px, rgba(0, 0, 0, 0) 4px);
+  opacity: 0.8;
+}
+:root[data-furniture="paper"] .cover-grid.shelves .cover-row::after {
+  display: none;
+}
+
+/* paper: the column and the page meet on a printer's rule, thick and thin, like the rows */
+:root[data-furniture="paper"] .sidebar {
+  position: relative;
+  z-index: 2;
+  border-inline-end: 2px solid color-mix(in srgb, var(--accent) 80%, var(--bg));
+  box-shadow:
+    3px 0 0 var(--bg),
+    4px 0 0 color-mix(in srgb, var(--accent) 80%, var(--bg)),
+    12px 0 18px -10px rgba(0, 0, 0, 0.2);
+}
+
+/*
+ * Terminal: green phosphor on black, for those who code. Everything in monospace, faint scan
+ * lines, a prompt before the page's title and a cursor after it; nothing under the rows.
+ */
+:root[data-skin="terminal"] {
+  --font-ui: "Cascadia Mono", "SF Mono", Menlo, "JetBrains Mono", Consolas, "DejaVu Sans Mono", ui-monospace, monospace;
+  --font-title: var(--font-ui);
+}
+:root[data-skin="terminal"] body {
+  background:
+    repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0) 0 2px, rgba(0, 0, 0, 0.3) 2px 3px),
+    radial-gradient(ellipse at 50% 40%, #0b1d10, #030604 80%) fixed,
+    var(--bg);
+  text-shadow: 0 0 6px rgba(61, 255, 122, 0.3);
+}
+:root[data-skin="terminal"] .sidebar {
+  border-inline-end: 1px solid var(--line-strong);
+}
+:root[data-skin="terminal"] main h1::before {
+  content: "> ";
+  opacity: 0.7;
+}
+:root[data-skin="terminal"] main h1::after {
+  content: "\2588";
+  margin-inline-start: 0.2em;
+  font-size: 0.8em;
+  animation: terminal-cursor 1.1s steps(1) infinite;
+}
+@keyframes terminal-cursor {
+  50% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-skin="terminal"] main h1::after {
+    animation: none;
+  }
+}
+:root[data-skin="terminal"] .cover {
+  box-shadow: 0 0 0 1px var(--line-strong), 0 0 14px rgba(61, 255, 122, 0.12);
+}
+:root[data-furniture="screen"] .cover-grid.shelves .cover-row::before,
+:root[data-furniture="screen"] .cover-grid.shelves .cover-row::after {
+  display: none;
+}
+
+/* Settings › Design: composing one's bookcase */
+.composer {
+  display: grid;
+  gap: 8px;
+}
+.composer-row {
+  display: grid;
+  grid-template-columns: 5.5rem 1fr;
+  gap: 10px;
+  align-items: start;
+}
+.composer-row .foot-label {
+  padding-top: 7px;
+}
+.composer-family {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-inline-end: 10px;
+}
+.chip.material {
+  padding-inline-start: 4px;
+}
+.chip.material i {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25);
+}
+/* one's own paint: the chip holds the colour picker, invisible over it */
+.chip.material:has(.color-pick) {
+  position: relative;
+}
+.color-pick {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.chip.material:has(.color-pick:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* a wallpaper is busy: the text standing on it gets a soft halo of its ground */
+:root[data-back="pattern"] main {
+  text-shadow:
+    0 0 3px var(--bg),
+    0 0 7px var(--bg),
+    0 0 12px var(--bg);
+}
+:root[data-back="pattern"] main :is(.chip, .secondary, .primary, .panel, .search, .pill, .import-bar, .watch-bar, .cover-cell, .book-table, .dup-book) {
+  text-shadow: none;
+}
+/* under each cover, its title and series on a small label of the ground, like a card on a shelf */
+:root[data-back="pattern"] .book-card :is(.book-title, .book-sub) {
+  padding: 2px 7px;
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  backdrop-filter: blur(2px);
+}
+:root[data-back="pattern"] .book-card .book-title {
+  padding-top: 5px;
+  border-radius: 4px 4px 0 0;
+}
+:root[data-back="pattern"] .book-card .book-sub {
+  margin-top: -8px;
+  padding-bottom: 5px;
+  border-radius: 0 0 4px 4px;
 }

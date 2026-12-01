@@ -204,7 +204,17 @@
     "gbooksHint": "Facoltativa, usata da «Da riordinare». Senza chiave, Google Books rifiuta quasi sempre di rispondere. Una chiave personale gratuita di Google elimina questo limite. Resta su questo computer e viene inviata solo a Google.",
     "keysVault": "Le tue chiavi sono conservate nell’archivio sicuro del sistema (Gestione credenziali di Windows, Portachiavi di macOS, il portachiavi su Linux), che le cifra.",
     "keysFile": "Questo sistema non ha un archivio sicuro: le tue chiavi sono conservate nel file delle impostazioni di Armarius, senza cifratura.",
-    "display": "Aspetto",
+    "design": "Design",
+    "theme": "Tema",
+    "readerColors": "Colore di ogni lettore",
+    "readerColorsHint": "Ogni e-reader segna con un pallino le copertine dei libri che contiene. Ognuno in famiglia sceglie il colore del proprio.",
+    "readerColorsNone": "Ancora nessun e-reader: collegane uno e apparirà qui.",
+    "readerColorAuto": "Automatico",
+    "colorNumber": "Colore {{number}}",
+    "comingSoon": "Prossimamente",
+    "comingFont": "Carattere e dimensione del testo dei libri",
+    "comingThemes": "Temi creati per Armarius, e il tuo, fatto con la tua IA",
+    "comingSeasons": "Temi stagionali (Natale, Halloween…), proposti al momento giusto",
     "keyChecking": "Verifica della chiave presso {{source}}…",
     "keyAccepted": "{{source}} accetta questa chiave.",
     "signInHint": "Facoltativo. Hardcover fornisce serie più complete e le date di uscita. L’accesso apre Hardcover nel browser: lì date il consenso e poi tornate. Niente da copiare.",
@@ -219,7 +229,117 @@
     "signInEnded": "La connessione a Hardcover è terminata. Accedete di nuovo per continuare a ricevere serie e date di uscita.",
     "signInDone": "Accesso effettuato. Potete chiudere questa scheda e tornare ad Armarius.",
     "signInFailed": "L’accesso non è riuscito. Tornate ad Armarius e riprovate.",
-    "keyStill": "Una chiave personale salvata in precedenza è ancora presente. Dopo l’accesso non serve più."
+    "keyStill": "Una chiave personale salvata in precedenza è ancora presente. Dopo l’accesso non serve più.",
+    "readerOwner": "Di chi è?",
+    "readerOwnerPlaceholder": "Nome",
+    "accent": "Colore di accento",
+    "accents": {
+      "theme": "Quello del tema",
+      "blue": "Blu",
+      "burgundy": "Bordeaux",
+      "amber": "Ambra",
+      "violet": "Viola",
+      "teal": "Verde petrolio",
+      "graphite": "Grafite"
+    },
+    "covers": "Copertine",
+    "density": {
+      "xsmall": "Piccolissime",
+      "small": "Piccole",
+      "medium": "Medie",
+      "large": "Grandi",
+      "xlarge": "Grandissime"
+    },
+    "shelves": "Su scaffali di legno",
+    "coversHint": "Oppure Ctrl + rotellina sul muro di copertine.",
+    "evening": "Lettura serale",
+    "eveningHint": "Colori più caldi e meno luminosi, per riposare gli occhi prima di dormire.",
+    "eveningMode": {
+      "off": "Disattivata",
+      "scheduled": "Ogni sera",
+      "always": "Sempre"
+    },
+    "eveningFrom": "dalle",
+    "eveningTo": "alle",
+    "access": "Accessibilità",
+    "size": "Dimensione dell’interfaccia",
+    "sizePercent": "{{size}}%",
+    "contrast": "Contrasto elevato",
+    "themes": "I tuoi temi importati",
+    "themeLight": "Chiaro",
+    "themeDark": "Scuro",
+    "importTheme": "Importa un tema…",
+    "themeImported": "Tema «{{name}}» aggiunto e scelto.",
+    "themeRefused": "Tema rifiutato, poco leggibile: {{reasons}}.",
+    "themeTooLow": "{{what}} {{ratio}}:1 invece di {{min}}:1",
+    "themeBadFile": "Questo file non è un tema di Armarius (un file .json nel formato del testo da copiare qui sotto).",
+    "themeRemove": "Rimuovi «{{name}}»",
+    "themeAi": "Crea il tuo tema con la tua IA",
+    "themeAiHint": "Copia questo testo nel tuo assistente (ChatGPT, Claude, Gemini…), sostituisci la riga tra parentesi quadre con il tema che vuoi, salva la risposta in un file .json e importalo qui sopra. Armarius verifica che resti leggibile.",
+    "themeAiCopy": "Copia il testo",
+    "themeAiCopied": "Testo copiato",
+    "themePromptDescribe": "[descrivi qui il tema che vuoi, ad esempio: una scrivania in palissandro, atmosfera autunnale, pulsanti verde muschio]",
+    "contrastChecks": {
+      "ink": "testo sullo sfondo:",
+      "inkSurface": "testo sui pannelli:",
+      "muted": "testo secondario:",
+      "sidebar": "testo della colonna:",
+      "accentInk": "testo sull’accento:",
+      "accent": "accento sullo sfondo:"
+    },
+    "compose": "Componi la tua libreria",
+    "composeHint": "Scegli il materiale della colonna, il fianco sinistro del mobile, poi lo sfondo: colori, ripiani e contrasto ne derivano.",
+    "column": "Colonna",
+    "back": "Sfondo",
+    "families": {
+      "wood": "Legno",
+      "metal": "Metallo",
+      "paper": "Carta"
+    },
+    "materials": {
+      "oak": "Rovere chiaro",
+      "birch": "Betulla",
+      "cherry": "Ciliegio",
+      "walnut": "Noce",
+      "mahogany": "Mogano",
+      "ebony": "Ebano",
+      "steel": "Acciaio",
+      "alu": "Alluminio",
+      "bronze": "Bronzo",
+      "cream": "Carta crema",
+      "kraft": "Kraft"
+    },
+    "leathers": {
+      "green": "Pelle verde inglese",
+      "burgundy": "Pelle bordeaux",
+      "navy": "Pelle blu notte",
+      "cognac": "Pelle cognac",
+      "black": "Pelle nera"
+    },
+    "sameMaterial": {
+      "wood": "Lo stesso legno",
+      "metal": "Lo stesso metallo",
+      "paper": "La stessa carta"
+    },
+    "orLeather": "oppure una pelle",
+    "orPaint": "oppure una pittura",
+    "paints": {
+      "terracotta": "Terracotta",
+      "olive": "Verde oliva",
+      "duck": "Blu petrolio",
+      "sage": "Verde salvia",
+      "griotte": "Amarena"
+    },
+    "paintOwn": "Il tuo colore",
+    "orWallpaper": "oppure una carta da parati",
+    "wallpapers": {
+      "stripes": "Righe",
+      "floral": "Floreale",
+      "leopard": "Leopardato",
+      "own": "La tua"
+    },
+    "wallpaperImport": "Importa la tua…",
+    "wallpaperBad": "Impossibile leggere questa immagine. Prova un JPEG o un PNG."
   },
   "buy": {
     "open": "Dove comprarlo",
@@ -598,7 +718,8 @@
     "converted_one": "{{n}} libro è stato prima convertito; il nuovo file è nella biblioteca.",
     "converted_many": "{{n}} libri sono stati prima convertiti; i nuovi file sono nella biblioteca.",
     "converted_other": "{{n}} libri sono stati prima convertiti; i nuovi file sono nella biblioteca.",
-    "asFormat": "{{who}} · inviato in {{format}}"
+    "asFormat": "{{who}} · inviato in {{format}}",
+    "ofOwner": "{{device}} di {{owner}}"
   },
   "convert": {
     "title": "Converti",
@@ -686,7 +807,8 @@
   "theme": {
     "toLight": "Tema chiaro",
     "toDark": "Tema scuro",
-    "system": "Segui il sistema"
+    "system": "Segui il sistema",
+    "terminal": "Terminale"
   },
   "table": {
     "columns": "Colonne",
@@ -862,13 +984,12 @@
       "night": "Notte"
     },
     "size": "Dimensione del testo",
+    "sizeWheel": "Oppure Ctrl + rotellina sulla pagina.",
     "smaller": "Più piccolo",
     "larger": "Più grande",
     "font": "Carattere",
     "fonts": {
-      "book": "Quello del libro",
-      "serif": "Classico",
-      "sans": "Semplice"
+      "book": "Quello del libro"
     },
     "pages": "Pagine",
     "onePage": "Una pagina",

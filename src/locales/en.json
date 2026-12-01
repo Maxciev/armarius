@@ -197,7 +197,17 @@
     "gbooksHint": "Optional, used by “To organize”. Without a key, Google Books mostly refuses to answer. A free personal key from Google lifts that limit. It stays on this computer and is only sent to Google.",
     "keysVault": "Your keys are kept in your system’s secure store (Windows Credential Manager, macOS Keychain, the keyring on Linux), which encrypts them.",
     "keysFile": "This system has no secure store: your keys are kept in Armarius’s settings file, not encrypted.",
-    "display": "Display",
+    "design": "Design",
+    "theme": "Theme",
+    "readerColors": "Each reader’s colour",
+    "readerColorsHint": "Each e-reader marks the covers of the books it holds with a dot. Everyone in the family picks the colour of their own.",
+    "readerColorsNone": "No e-reader yet: plug one in and it will show here.",
+    "readerColorAuto": "Automatic",
+    "colorNumber": "Colour {{number}}",
+    "comingSoon": "Coming soon",
+    "comingFont": "Typeface and size of the books’ text",
+    "comingThemes": "Themes made for Armarius, and your own, made with your AI",
+    "comingSeasons": "Seasonal themes (Christmas, Halloween…), offered when the time comes",
     "keyChecking": "Checking the key with {{source}}…",
     "keyAccepted": "{{source}} accepts this key.",
     "signInHint": "Optional. Hardcover gives more complete series and release dates. Signing in opens Hardcover in your browser: you approve there and come back. Nothing to copy.",
@@ -212,7 +222,117 @@
     "signInEnded": "Your connection to Hardcover has ended. Sign in again to keep getting its series and release dates.",
     "signInDone": "You are signed in. You can close this tab and go back to Armarius.",
     "signInFailed": "Signing in did not work. Go back to Armarius and try again.",
-    "keyStill": "A personal key saved earlier is still here. You no longer need it once signed in."
+    "keyStill": "A personal key saved earlier is still here. You no longer need it once signed in.",
+    "readerOwner": "Whose?",
+    "readerOwnerPlaceholder": "First name",
+    "accent": "Accent colour",
+    "accents": {
+      "theme": "The theme’s",
+      "blue": "Blue",
+      "burgundy": "Burgundy",
+      "amber": "Amber",
+      "violet": "Violet",
+      "teal": "Teal",
+      "graphite": "Graphite"
+    },
+    "covers": "Covers",
+    "density": {
+      "xsmall": "Very small",
+      "small": "Small",
+      "medium": "Medium",
+      "large": "Large",
+      "xlarge": "Very large"
+    },
+    "shelves": "On wooden shelves",
+    "coversHint": "Or Ctrl + mouse wheel on the cover wall.",
+    "evening": "Evening reading",
+    "eveningHint": "Warmer, dimmer colours, to rest your eyes before sleep.",
+    "eveningMode": {
+      "off": "Off",
+      "scheduled": "Every evening",
+      "always": "Always"
+    },
+    "eveningFrom": "from",
+    "eveningTo": "to",
+    "access": "Accessibility",
+    "size": "Interface size",
+    "sizePercent": "{{size}}%",
+    "contrast": "Higher contrast",
+    "themes": "Your imported themes",
+    "themeLight": "Light",
+    "themeDark": "Dark",
+    "importTheme": "Import a theme…",
+    "themeImported": "Theme “{{name}}” added and chosen.",
+    "themeRefused": "Theme refused, not readable enough: {{reasons}}.",
+    "themeTooLow": "{{what}} {{ratio}}:1 instead of {{min}}:1",
+    "themeBadFile": "This file is not an Armarius theme (a .json file in the format of the text to copy below).",
+    "themeRemove": "Remove “{{name}}”",
+    "themeAi": "Make your own theme with your AI",
+    "themeAiHint": "Copy this text into your assistant (ChatGPT, Claude, Gemini…), replace the line in brackets with the theme you want, save its answer as a .json file, then import it above. Armarius checks that it stays readable.",
+    "themeAiCopy": "Copy the text",
+    "themeAiCopied": "Text copied",
+    "themePromptDescribe": "[describe the theme you want here, for example: a rosewood desk, an autumn mood, moss-green buttons]",
+    "contrastChecks": {
+      "ink": "text on the background:",
+      "inkSurface": "text on the panels:",
+      "muted": "secondary text:",
+      "sidebar": "text of the column:",
+      "accentInk": "text on the accent:",
+      "accent": "accent on the background:"
+    },
+    "compose": "Compose your bookcase",
+    "composeHint": "Choose what the column, the bookcase's left upright, is made of, then the back: colours, shelves and contrast follow.",
+    "column": "Column",
+    "back": "Back",
+    "families": {
+      "wood": "Wood",
+      "metal": "Metal",
+      "paper": "Paper"
+    },
+    "materials": {
+      "oak": "Light oak",
+      "birch": "Birch",
+      "cherry": "Cherry",
+      "walnut": "Walnut",
+      "mahogany": "Mahogany",
+      "ebony": "Ebony",
+      "steel": "Steel",
+      "alu": "Aluminium",
+      "bronze": "Bronze",
+      "cream": "Cream paper",
+      "kraft": "Kraft"
+    },
+    "leathers": {
+      "green": "English green leather",
+      "burgundy": "Burgundy leather",
+      "navy": "Midnight blue leather",
+      "cognac": "Cognac leather",
+      "black": "Black leather"
+    },
+    "sameMaterial": {
+      "wood": "The same wood",
+      "metal": "The same metal",
+      "paper": "The same paper"
+    },
+    "orLeather": "or a leather",
+    "orPaint": "or a paint",
+    "paints": {
+      "terracotta": "Terracotta",
+      "olive": "Olive green",
+      "duck": "Teal blue",
+      "sage": "Sage green",
+      "griotte": "Morello red"
+    },
+    "paintOwn": "Your colour",
+    "orWallpaper": "or a wallpaper",
+    "wallpapers": {
+      "stripes": "Stripes",
+      "floral": "Floral",
+      "leopard": "Leopard",
+      "own": "Your own"
+    },
+    "wallpaperImport": "Import your own…",
+    "wallpaperBad": "This image could not be read. Try a JPEG or a PNG."
   },
   "buy": {
     "open": "Where to buy",
@@ -557,7 +677,8 @@
     "convertConfirm_other": "{{n}} books will be converted into {{formats}} before they are sent. Each new file is kept in the library, next to the one it is made from. Convert them?",
     "converted_one": "{{n}} book was converted first; the new file is in the library.",
     "converted_other": "{{n}} books were converted first; the new files are in the library.",
-    "asFormat": "{{who}} · sent as {{format}}"
+    "asFormat": "{{who}} · sent as {{format}}",
+    "ofOwner": "{{owner}}’s {{device}}"
   },
   "convert": {
     "title": "Convert",
@@ -644,7 +765,8 @@
   "theme": {
     "toLight": "Light theme",
     "toDark": "Dark theme",
-    "system": "Follow the system"
+    "system": "Follow the system",
+    "terminal": "Terminal"
   },
   "table": {
     "columns": "Columns",
@@ -808,13 +930,12 @@
       "night": "Night"
     },
     "size": "Text size",
+    "sizeWheel": "Or Ctrl + mouse wheel on the page.",
     "smaller": "Smaller",
     "larger": "Larger",
     "font": "Typeface",
     "fonts": {
-      "book": "The book’s own",
-      "serif": "Classic",
-      "sans": "Plain"
+      "book": "The book’s own"
     },
     "pages": "Pages",
     "onePage": "One page",

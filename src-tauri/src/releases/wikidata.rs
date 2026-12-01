@@ -14,11 +14,12 @@ const INTERVAL: Duration = Duration::from_millis(1600);
 
 fn parts_query(qid: &str, language: &str) -> String {
     format!(
-        r#"SELECT ?book ?bookLabel ?ordinal ?date ?publisherLabel WHERE {{
+        r#"SELECT ?book ?bookLabel ?ordinal ?date ?publisherLabel ?authorLabel WHERE {{
   ?book p:P179 ?statement . ?statement ps:P179 wd:{qid} .
   OPTIONAL {{ ?statement pq:P1545 ?ordinal }}
   OPTIONAL {{ ?book wdt:P577 ?date }}
   OPTIONAL {{ ?book wdt:P123 ?publisher }}
+  OPTIONAL {{ ?book wdt:P50 ?author }}
   SERVICE wikibase:label {{ bd:serviceParam wikibase:language "{language},en,mul". }}
 }} LIMIT 600"#
     )
@@ -59,6 +60,8 @@ fn parts(http: &Http, qid: &str, language: &str) -> AppResult<Vec<RawVolume>> {
         "source",
     )?;
     let mut by_position: BTreeMap<i64, RawVolume> = BTreeMap::new();
+    // One row per author (and per date): each book's authors, gathered.
+    let mut authors: BTreeMap<String, Vec<String>> = BTreeMap::new();
     for row in answer["results"]["bindings"].as_array().cloned().unwrap_or_default() {
         let value = |key: &str| row[key]["value"].as_str().map(str::to_string);
         let Some(position) = value("ordinal").and_then(|o| o.trim().parse::<f64>().ok()).filter(|p| *p > 0.0) else {
@@ -72,7 +75,13 @@ fn parts(http: &Http, qid: &str, language: &str) -> AppResult<Vec<RawVolume>> {
         let year = date.as_deref().and_then(|d| d.get(..4)).and_then(|y| y.parse().ok());
         let url = value("book");
         let publisher = value("publisherLabel").filter(|p| !(p.starts_with('Q') && p[1..].chars().all(|c| c.is_ascii_digit())));
-        let volume = RawVolume { position, title, date, year, readers: None, url, publisher, isbn: None };
+        if let (Some(book), Some(author)) = (&url, value("authorLabel").filter(|a| !(a.starts_with('Q') && a[1..].chars().all(|c| c.is_ascii_digit())))) {
+            let list = authors.entry(book.clone()).or_default();
+            if !list.contains(&author) {
+                list.push(author);
+            }
+        }
+        let volume = RawVolume { position, title, date, year, readers: None, url, publisher, isbn: None, authors: Vec::new() };
         let key = (position * 1000.0).round() as i64;
         match by_position.get(&key) {
             Some(existing) if existing.date <= volume.date || volume.date.is_none() => {}
@@ -81,7 +90,13 @@ fn parts(http: &Http, qid: &str, language: &str) -> AppResult<Vec<RawVolume>> {
             }
         }
     }
-    Ok(by_position.into_values().collect())
+    Ok(by_position
+        .into_values()
+        .map(|mut volume| {
+            volume.authors = volume.url.as_ref().and_then(|u| authors.get(u)).cloned().unwrap_or_default();
+            volume
+        })
+        .collect())
 }
 
 /// Finds the Wikidata series matching the user's books (at least one shared title).

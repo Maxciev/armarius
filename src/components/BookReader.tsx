@@ -4,7 +4,7 @@ import { invoke } from "@tauri-apps/api/core";
 import type { Book, LibraryView } from "../types";
 import type { Relocation, TocItem, View as FoliateView } from "../vendor/foliate-js/view.js";
 import { errorMessage } from "../library";
-import { FONTS, PAPERS, SIZE_MAX, SIZE_MIN, SIZE_STEP, guardBook, pageStyles, readableFormat, readingFileName, type ReadingLook, type ReadingPlace } from "../reading";
+import { FONTS, FONT_FACES, PAPERS, fontFaces, SIZE_MAX, SIZE_MIN, SIZE_STEP, guardBook, pageStyles, readableFormat, readingFileName, type ReadingLook, type ReadingPlace } from "../reading";
 
 interface Props {
   lib: LibraryView;
@@ -102,8 +102,18 @@ export function BookReader({ lib, book, place, look, onLook, onPlace, onBookChan
     e.preventDefault();
   };
   const onWheel = (e: WheelEvent) => {
+    // Ctrl and the wheel: larger or smaller letters, as a zoom (not for a comic's fixed pages)
+    if (e.ctrlKey) {
+      e.preventDefault();
+      const now = performance.now();
+      if (fixed || Math.abs(e.deltaY) < 1 || now - wheeled.current < 120) return;
+      wheeled.current = now;
+      const size = Math.min(SIZE_MAX, Math.max(SIZE_MIN, lookNow.current.size + (e.deltaY < 0 ? SIZE_STEP : -SIZE_STEP)));
+      if (size !== lookNow.current.size) onLook({ ...lookNow.current, size });
+      return;
+    }
     // (with the contents open, the wheel moves through the contents)
-    if (panel || e.ctrlKey || Math.abs(e.deltaY) < Math.abs(e.deltaX) || Math.abs(e.deltaY) < 4) return;
+    if (panel || Math.abs(e.deltaY) < Math.abs(e.deltaX) || Math.abs(e.deltaY) < 4) return;
     const now = performance.now();
     if (now - wheeled.current < 260) return;
     wheeled.current = now;
@@ -184,7 +194,7 @@ export function BookReader({ lib, book, place, look, onLook, onPlace, onBookChan
           // (while developing: the page shown, for a test to look at)
           if (import.meta.env.DEV) (window as unknown as { __readingPage?: Document }).__readingPage = doc;
           doc.addEventListener("keydown", (event) => latest.current.onKey(event));
-          doc.addEventListener("wheel", (event) => latest.current.onWheel(event), { passive: true });
+          doc.addEventListener("wheel", (event) => latest.current.onWheel(event), { passive: false });
           doc.addEventListener("click", (event) => latest.current.onPageClick(event, doc));
         });
         // (a link to a website inside a book opens nothing here)
@@ -235,6 +245,24 @@ export function BookReader({ lib, book, place, look, onLook, onPlace, onBookChan
     if (status === "ready" && view.current) dress(view.current, look);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [look, status]);
+
+  // the wheel over the stage, outside the page itself (not passive: Ctrl and the wheel must not zoom the window)
+  useEffect(() => {
+    const element = stage.current;
+    if (!element) return;
+    const wheel = (e: WheelEvent) => latest.current.onWheel(e);
+    element.addEventListener("wheel", wheel, { passive: false });
+    return () => element.removeEventListener("wheel", wheel);
+  }, []);
+
+  // the typefaces offered, for their names in the choice of typeface (the pages get their own)
+  useEffect(() => {
+    if (document.getElementById("reading-fonts")) return;
+    const style = document.createElement("style");
+    style.id = "reading-fonts";
+    style.textContent = fontFaces();
+    document.head.append(style);
+  }, []);
 
   // the keyboard turns the pages wherever the pointer is
   useEffect(() => {
@@ -302,7 +330,7 @@ export function BookReader({ lib, book, place, look, onLook, onPlace, onBookChan
         </div>
       </header>
 
-      <div className="reading-stage" data-paper={look.paper} data-fixed={fixed || undefined} ref={stage} onWheel={(e) => onWheel(e.nativeEvent)}>
+      <div className="reading-stage" data-paper={look.paper} data-fixed={fixed || undefined} ref={stage}>
         <div className="reading-page" ref={host} />
         {status === "opening" ? (
           <p className="reading-note" role="status">
@@ -366,13 +394,23 @@ export function BookReader({ lib, book, place, look, onLook, onPlace, onBookChan
                       <span aria-hidden="true">A+</span>
                     </button>
                   </div>
+                  <span className="muted small">{t("reading.sizeWheel")}</span>
                 </div>
                 <div className="reading-choice">
                   <span className="foot-label">{t("reading.font")}</span>
                   <div className="chips" role="radiogroup" aria-label={t("reading.font")}>
                     {FONTS.map((font) => (
-                      <button key={font} type="button" role="radio" className="chip" aria-checked={look.font === font} aria-pressed={look.font === font} onClick={() => onLook({ ...look, font })}>
-                        {t(`reading.fonts.${font}`)}
+                      <button
+                        key={font}
+                        type="button"
+                        role="radio"
+                        className="chip"
+                        aria-checked={look.font === font}
+                        aria-pressed={look.font === font}
+                        onClick={() => onLook({ ...look, font })}
+                        style={font === "book" ? undefined : { fontFamily: FONT_FACES[font].stack }}
+                      >
+                        {font === "book" ? t("reading.fonts.book") : FONT_FACES[font].name}
                       </button>
                     ))}
                   </div>

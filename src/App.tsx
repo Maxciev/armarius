@@ -22,7 +22,7 @@ import { LibraryChooser, adoptionLabel, type Adoption } from "./components/Libra
 import { AdoptResult } from "./components/AdoptResult";
 import { UpdateBanner } from "./components/UpdateNotice";
 import { useUpdates } from "./updates";
-import { ReaderDots, dotsByBook, readerColor, type KnownReader } from "./readers";
+import { ReaderDots, dotsByBook, readerColor, readerInitial, readerLabel, type KnownReader } from "./readers";
 import type { WatchProgress } from "./components/WatchBar";
 import { BOOK_EXTENSIONS } from "./types";
 import { AddResult } from "./components/AddResult";
@@ -30,7 +30,8 @@ import { ReaderPage } from "./components/ReaderPage";
 import { BookPage } from "./components/BookPage";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { BookTable } from "./components/BookTable";
-import { applyTheme, storedTheme, type Theme } from "./theme";
+import { applyTheme, storedTheme, themeFile, type Theme } from "./theme";
+import { DesignContext, applyDesign, saveDesign, storedDesign, type Design } from "./design";
 import { ReadingTabs } from "./components/ReadingTabs";
 import { EnhanceBar } from "./components/EnhanceBar";
 import { enhancing, useEnhanceLine } from "./enhancing";
@@ -142,6 +143,21 @@ function App() {
     applyTheme(next);
     setTheme(next);
   };
+  // Settings › Design: the choices kept on this device
+  const [design, setDesign] = useState<Design>(storedDesign);
+  const chooseDesign = (next: Design) => {
+    saveDesign(next);
+    setDesign(next);
+  };
+  // a bookcase theme always has its shelves; the terminal never (its rows stand free)
+  const furniture = themeFile(theme)?.furniture;
+  const designContext = useMemo(() => ({ design: furniture ? { ...design, shelves: furniture !== "screen" } : design, choose: (next: Design) => chooseDesign({ ...next, shelves: design.shelves }) }), [design, theme]); // eslint-disable-line react-hooks/exhaustive-deps
+  // the evening colours come and go with the clock
+  useEffect(() => {
+    if (design.evening.mode !== "scheduled") return;
+    const timer = window.setInterval(() => applyDesign(design), 30_000);
+    return () => window.clearInterval(timer);
+  }, [design]);
 
   // Release watch: results arrive one series at a time while a check runs.
   useEffect(() => {
@@ -533,6 +549,7 @@ function App() {
   );
 
   return (
+    <DesignContext.Provider value={designContext}>
     <ReaderDots.Provider value={readerDots}>
     <BuyContext.Provider value={buyContext}>
     <div className={readingBook && readingWide ? "app reading-wide" : "app"}>
@@ -695,7 +712,11 @@ function App() {
             rescan={rescan}
             theme={theme}
             onTheme={chooseTheme}
+            design={design}
+            onDesign={chooseDesign}
             openMs={openMs}
+            readers={readers}
+            onReadersChanged={loadReaders}
           />
         ) : page.kind === "reader" ? (
           <ReaderPage lib={lib} readers={readers} onOpenSettings={() => setView({ kind: "settings" })} onLibraryChanged={setLib} onReadersChanged={loadReaders} />
@@ -815,7 +836,10 @@ function App() {
                   <p className="muted small reader-legend" title={t("reader.dotsHint")}>
                     {readers.map((r) => (
                       <span key={r.key}>
-                        <span className="reader-dot" style={{ background: readerColor(readers, r.key) }} aria-hidden="true" /> <bdi>{r.name}</bdi>
+                        <span className={r.owner ? "reader-dot reader-dot-initial" : "reader-dot"} style={{ background: readerColor(readers, r.key) }} aria-hidden="true">
+                          {readerInitial(r.owner)}
+                        </span>{" "}
+                        <bdi>{readerLabel(r)}</bdi>
                       </span>
                     ))}
                   </p>
@@ -935,6 +959,7 @@ function App() {
     </div>
     </BuyContext.Provider>
     </ReaderDots.Provider>
+    </DesignContext.Provider>
   );
 }
 

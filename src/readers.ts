@@ -1,4 +1,5 @@
 import { createContext } from "react";
+import i18n from "i18next";
 import { CYCLE_COLORS } from "./library";
 
 /** An e-reader the library knows, with the books it held when last seen (index ids). */
@@ -8,6 +9,10 @@ export interface KnownReader {
   profile: string;
   seenAt: string;
   books: number[];
+  /** The colour its owner chose for its mark ("#rrggbb"), or none: the app gives one. */
+  color?: string | null;
+  /** Whose it is: a first name, or none. */
+  owner?: string | null;
 }
 
 /** One book found on an e-reader. */
@@ -32,19 +37,39 @@ export interface ReaderDot {
   key: string;
   name: string;
   color: string;
+  owner?: string | null;
 }
 
-/** Each reader keeps its colour: the place of its name among the readers known. */
-export function readerColor(readers: KnownReader[], key: string): string {
+/** A reader as people call it: "Léa's Kobo Libra 2" when someone owns it, else its own name. */
+export function readerLabel(reader: { name: string; owner?: string | null }, fallback = ""): string {
+  const device = reader.name || fallback;
+  return reader.owner ? i18n.t("reader.ofOwner", { owner: reader.owner, device }) : device;
+}
+
+/** The letter shown in a reader's dot: its owner's initial (helps when two colours look alike). */
+export function readerInitial(owner?: string | null): string {
+  return owner ? Array.from(owner.trim())[0]?.toLocaleUpperCase() ?? "" : "";
+}
+
+/** The colours a reader's owner can choose from: those of the cycles, and four more. */
+export const READER_COLORS = [...CYCLE_COLORS, "#e06c9f", "#5f9e2f", "#3949ab", "#4b4b4b"];
+
+/** The colour the app gives a reader nobody chose one for: the place of its name among the readers known. */
+export function autoReaderColor(readers: KnownReader[], key: string): string {
   const index = readers.findIndex((r) => r.key === key);
-  return CYCLE_COLORS[(index < 0 ? readers.length : index) % CYCLE_COLORS.length];
+  return READER_COLORS[(index < 0 ? readers.length : index) % READER_COLORS.length];
+}
+
+/** Each reader keeps its colour: the one its owner chose, or the one the app gives. */
+export function readerColor(readers: KnownReader[], key: string): string {
+  return readers.find((r) => r.key === key)?.color || autoReaderColor(readers, key);
 }
 
 /** Book → the readers that hold it. */
 export function dotsByBook(readers: KnownReader[]): Map<number, ReaderDot[]> {
   const out = new Map<number, ReaderDot[]>();
   for (const reader of readers) {
-    const dot = { key: reader.key, name: reader.name, color: readerColor(readers, reader.key) };
+    const dot = { key: reader.key, name: reader.name, color: readerColor(readers, reader.key), owner: reader.owner };
     for (const book of reader.books) {
       const dots = out.get(book);
       if (dots) dots.push(dot);

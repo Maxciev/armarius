@@ -1,12 +1,13 @@
 // Releases of Armarius for Windows, laid out for armarius.app.
 //
-// The installer is built on GitHub and signed there by SignPath Foundation (code signing, so that
-// Windows shows a known publisher); the update signature is made here, with the maintainer's key.
+// The installer is built on GitHub and code-signed there with Azure Artifact Signing, in the name
+// of Alder'Hand (so that Windows shows a known publisher); the update signature is made here, with
+// the maintainer's key.
 //
 //   node scripts/release.mjs prepare <version>
 //       Sets <version> in package.json, src-tauri/tauri.conf.json, src-tauri/Cargo.toml and
 //       src-tauri/Cargo.lock, and says how to commit, tag and push: pushing the tag vX.Y.Z starts
-//       .github/workflows/release.yml, whose signing request is then approved on SignPath.
+//       .github/workflows/release.yml, which builds and signs the installer.
 //
 //   node scripts/release.mjs publish <version> [--notes "What changed"] [--site <path>]
 //       Downloads the signed installer that the workflow kept for the tag v<version> (with the
@@ -37,8 +38,8 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const SITE_URL = "https://armarius.app";
 const WORKFLOW = "release.yml";
 const SIGNED_ARTIFACT = "Armarius-signed";
-/** The publisher written in certificates that SignPath Foundation issues. */
-const SIGNER = "SignPath Foundation";
+/** The publisher written in Armarius's code signing certificates (Azure Artifact Signing). */
+const SIGNER = "CN=Alder'Hand";
 const BUNDLE_DIR = join(ROOT, "src-tauri/target/release/bundle/nsis");
 const shell = process.platform === "win32";
 
@@ -176,11 +177,11 @@ function downloadSigned(v, into) {
   const runs = JSON.parse(gh(["run", "list", "--workflow", WORKFLOW, "--branch", tag, "--limit", "1", "--json", "databaseId,status,conclusion,url"]));
   if (!runs.length) fail(`no run of ${WORKFLOW} for the tag ${tag}: push it first (git push origin ${tag})`);
   const run = runs[0];
-  if (run.status !== "completed") fail(`the build of ${tag} is not finished (${run.status}); if it waits for signing, approve the request on SignPath. ${run.url}`);
+  if (run.status !== "completed") fail(`the build of ${tag} is not finished (${run.status}): ${run.url}`);
   if (run.conclusion !== "success") fail(`the build of ${tag} did not succeed (${run.conclusion}): ${run.url}`);
   gh(["run", "download", String(run.databaseId), "--name", SIGNED_ARTIFACT, "--dir", into]);
   const installer = join(into, installerName(v));
-  if (!existsSync(installer)) fail(`the run of ${tag} kept no signed installer (was SignPath set up?): ${run.url}`);
+  if (!existsSync(installer)) fail(`the run of ${tag} kept no signed installer (did the signing step run?): ${run.url}`);
   return installer;
 }
 
@@ -227,8 +228,7 @@ Next:
   git commit -am "Release ${version}"
   git tag v${version}
   git push origin main v${version}
-GitHub then builds the installer and asks SignPath to sign it: approve the request there
-(SignPath sends an email). When the build is green:
+GitHub then builds the installer and signs it (Actions → Release). When the build is green:
   node scripts/release.mjs publish ${version} --notes "What changed"`);
 } else if (command === "build") {
   buildInstaller(readConf().version);
@@ -249,7 +249,7 @@ GitHub then builds the installer and asks SignPath to sign it: approve the reque
     console.log(`Code signature valid: ${signature.subject}`);
     // after the code signature, which changes the file: the updater checks the file as served
     updateSign(installer, env);
-    layOut(version, installer, `${installer}.sig`, SIGNER);
+    layOut(version, installer, `${installer}.sig`, "Alder'Hand");
   } finally {
     rmSync(work, { recursive: true, force: true });
   }

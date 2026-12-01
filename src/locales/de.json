@@ -197,7 +197,17 @@
     "gbooksHint": "Optional, wird von „Zu ordnen“ verwendet. Ohne Schlüssel verweigert Google Books meist die Antwort. Ein kostenloser persönlicher Schlüssel von Google hebt diese Grenze auf. Er bleibt auf diesem Computer und wird nur an Google gesendet.",
     "keysVault": "Ihre Schlüssel werden im sicheren Speicher Ihres Systems aufbewahrt (Windows-Anmeldeinformationsverwaltung, macOS-Schlüsselbund, Schlüsselbund unter Linux), der sie verschlüsselt.",
     "keysFile": "Dieses System hat keinen sicheren Speicher: Ihre Schlüssel werden unverschlüsselt in der Einstellungsdatei von Armarius aufbewahrt.",
-    "display": "Darstellung",
+    "design": "Design",
+    "theme": "Design-Thema",
+    "readerColors": "Farbe jedes Lesegeräts",
+    "readerColorsHint": "Jedes Lesegerät markiert die Cover der Bücher, die es enthält, mit einem Punkt. Jeder in der Familie wählt die Farbe seines eigenen.",
+    "readerColorsNone": "Noch kein Lesegerät: Schließen Sie eines an, dann erscheint es hier.",
+    "readerColorAuto": "Automatisch",
+    "colorNumber": "Farbe {{number}}",
+    "comingSoon": "Demnächst",
+    "comingFont": "Schriftart und -größe der Bücher",
+    "comingThemes": "Für Armarius gemachte Themen und Ihr eigenes, mit Ihrer KI erstellt",
+    "comingSeasons": "Saisonale Themen (Weihnachten, Halloween…), zur passenden Zeit angeboten",
     "keyChecking": "Schlüssel wird bei {{source}} geprüft…",
     "keyAccepted": "{{source}} akzeptiert diesen Schlüssel.",
     "signInHint": "Optional. Hardcover liefert vollständigere Reihen und Erscheinungstermine. Die Anmeldung öffnet Hardcover in Ihrem Browser: Sie stimmen dort zu und kommen zurück. Nichts zu kopieren.",
@@ -212,7 +222,117 @@
     "signInEnded": "Ihre Verbindung zu Hardcover ist beendet. Melden Sie sich erneut an, um weiterhin Reihen und Erscheinungstermine zu erhalten.",
     "signInDone": "Sie sind angemeldet. Sie können diesen Tab schließen und zu Armarius zurückkehren.",
     "signInFailed": "Die Anmeldung hat nicht funktioniert. Kehren Sie zu Armarius zurück und versuchen Sie es erneut.",
-    "keyStill": "Ein früher gespeicherter persönlicher Schlüssel ist noch vorhanden. Nach der Anmeldung brauchen Sie ihn nicht mehr."
+    "keyStill": "Ein früher gespeicherter persönlicher Schlüssel ist noch vorhanden. Nach der Anmeldung brauchen Sie ihn nicht mehr.",
+    "readerOwner": "Wem gehört es?",
+    "readerOwnerPlaceholder": "Vorname",
+    "accent": "Akzentfarbe",
+    "accents": {
+      "theme": "Die des Themas",
+      "blue": "Blau",
+      "burgundy": "Bordeaux",
+      "amber": "Bernstein",
+      "violet": "Violett",
+      "teal": "Petrol",
+      "graphite": "Graphit"
+    },
+    "covers": "Cover",
+    "density": {
+      "xsmall": "Sehr klein",
+      "small": "Klein",
+      "medium": "Mittel",
+      "large": "Groß",
+      "xlarge": "Sehr groß"
+    },
+    "shelves": "Auf Holzregalen",
+    "coversHint": "Oder Strg + Mausrad auf der Cover-Wand.",
+    "evening": "Abendlesen",
+    "eveningHint": "Wärmere, weniger helle Farben, um die Augen vor dem Schlafen zu schonen.",
+    "eveningMode": {
+      "off": "Aus",
+      "scheduled": "Jeden Abend",
+      "always": "Immer"
+    },
+    "eveningFrom": "von",
+    "eveningTo": "bis",
+    "access": "Barrierefreiheit",
+    "size": "Größe der Oberfläche",
+    "sizePercent": "{{size}} %",
+    "contrast": "Höherer Kontrast",
+    "themes": "Ihre importierten Designs",
+    "themeLight": "Hell",
+    "themeDark": "Dunkel",
+    "importTheme": "Thema importieren…",
+    "themeImported": "Thema „{{name}}“ hinzugefügt und gewählt.",
+    "themeRefused": "Thema abgelehnt, nicht gut genug lesbar: {{reasons}}.",
+    "themeTooLow": "{{what}} {{ratio}}:1 statt {{min}}:1",
+    "themeBadFile": "Diese Datei ist kein Armarius-Thema (eine .json-Datei im Format des unten zu kopierenden Texts).",
+    "themeRemove": "„{{name}}“ entfernen",
+    "themeAi": "Eigenes Thema mit Ihrer KI erstellen",
+    "themeAiHint": "Kopieren Sie diesen Text in Ihren Assistenten (ChatGPT, Claude, Gemini…), ersetzen Sie die Zeile in Klammern durch das gewünschte Thema, speichern Sie die Antwort als .json-Datei und importieren Sie sie oben. Armarius prüft, ob es lesbar bleibt.",
+    "themeAiCopy": "Text kopieren",
+    "themeAiCopied": "Text kopiert",
+    "themePromptDescribe": "[beschreiben Sie hier das gewünschte Thema, z. B.: ein Schreibtisch aus Rosenholz, Herbststimmung, moosgrüne Schaltflächen]",
+    "contrastChecks": {
+      "ink": "Text auf dem Hintergrund:",
+      "inkSurface": "Text auf den Feldern:",
+      "muted": "Nebentext:",
+      "sidebar": "Text der Seitenleiste:",
+      "accentInk": "Text auf der Akzentfarbe:",
+      "accent": "Akzentfarbe auf dem Hintergrund:"
+    },
+    "compose": "Ihr Regal zusammenstellen",
+    "composeHint": "Wählen Sie das Material der Seitenleiste, der linken Regalwand, dann die Rückwand: Farben, Regalböden und Kontrast ergeben sich daraus.",
+    "column": "Seitenleiste",
+    "back": "Rückwand",
+    "families": {
+      "wood": "Holz",
+      "metal": "Metall",
+      "paper": "Papier"
+    },
+    "materials": {
+      "oak": "Helle Eiche",
+      "birch": "Birke",
+      "cherry": "Kirschbaum",
+      "walnut": "Nussbaum",
+      "mahogany": "Mahagoni",
+      "ebony": "Ebenholz",
+      "steel": "Stahl",
+      "alu": "Aluminium",
+      "bronze": "Bronze",
+      "cream": "Cremepapier",
+      "kraft": "Kraftpapier"
+    },
+    "leathers": {
+      "green": "Englisches grünes Leder",
+      "burgundy": "Bordeauxrotes Leder",
+      "navy": "Nachtblaues Leder",
+      "cognac": "Cognacfarbenes Leder",
+      "black": "Schwarzes Leder"
+    },
+    "sameMaterial": {
+      "wood": "Dasselbe Holz",
+      "metal": "Dasselbe Metall",
+      "paper": "Dasselbe Papier"
+    },
+    "orLeather": "oder ein Leder",
+    "orPaint": "oder eine Wandfarbe",
+    "paints": {
+      "terracotta": "Terrakotta",
+      "olive": "Olivgrün",
+      "duck": "Petrolblau",
+      "sage": "Salbeigrün",
+      "griotte": "Sauerkirschrot"
+    },
+    "paintOwn": "Ihre Farbe",
+    "orWallpaper": "oder eine Tapete",
+    "wallpapers": {
+      "stripes": "Streifen",
+      "floral": "Blumen",
+      "leopard": "Leopard",
+      "own": "Ihre eigene"
+    },
+    "wallpaperImport": "Eigene importieren…",
+    "wallpaperBad": "Dieses Bild konnte nicht gelesen werden. Versuchen Sie ein JPEG oder PNG."
   },
   "buy": {
     "open": "Wo kaufen",
@@ -557,7 +677,8 @@
     "convertConfirm_other": "{{n}} Bücher werden vor dem Senden in {{formats}} umgewandelt. Jede neue Datei bleibt in der Bibliothek, neben der, aus der sie entsteht. Umwandeln?",
     "converted_one": "{{n}} Buch wurde zuerst umgewandelt; die neue Datei liegt in der Bibliothek.",
     "converted_other": "{{n}} Bücher wurden zuerst umgewandelt; die neuen Dateien liegen in der Bibliothek.",
-    "asFormat": "{{who}} · als {{format}} gesendet"
+    "asFormat": "{{who}} · als {{format}} gesendet",
+    "ofOwner": "{{device}} von {{owner}}"
   },
   "convert": {
     "title": "Umwandeln",
@@ -644,7 +765,8 @@
   "theme": {
     "toLight": "Helles Design",
     "toDark": "Dunkles Design",
-    "system": "Dem System folgen"
+    "system": "Dem System folgen",
+    "terminal": "Terminal"
   },
   "table": {
     "columns": "Spalten",
@@ -808,13 +930,12 @@
       "night": "Nacht"
     },
     "size": "Textgröße",
+    "sizeWheel": "Oder Strg + Mausrad auf der Seite.",
     "smaller": "Kleiner",
     "larger": "Größer",
     "font": "Schriftart",
     "fonts": {
-      "book": "Die des Buches",
-      "serif": "Klassisch",
-      "sans": "Schlicht"
+      "book": "Die des Buches"
     },
     "pages": "Seiten",
     "onePage": "Eine Seite",

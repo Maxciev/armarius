@@ -2,6 +2,7 @@
 // opening to the next, and how a page is dressed (paper, ink, size of the text).
 
 import type { Book } from "./types";
+import { READING_FONT_FACES } from "./readingFonts";
 
 /** Where the reader is in one book (see `reading.rs`). */
 export interface ReadingPlace {
@@ -12,7 +13,8 @@ export interface ReadingPlace {
 }
 
 export type Paper = "eink" | "cream" | "night";
-export type ReadingFont = "book" | "serif" | "sans";
+/** The book's own typeface, or one of seven chosen among those of printed books. */
+export type ReadingFont = "book" | "garamond" | "baskerville" | "caslon" | "crimson" | "sourceSerif" | "literata" | "atkinson";
 
 /** How the page looks; the same for every book. */
 export interface ReadingLook {
@@ -34,7 +36,35 @@ export interface ReadingMemory {
 }
 
 export const PAPERS: Paper[] = ["eink", "cream", "night"];
-export const FONTS: ReadingFont[] = ["book", "serif", "sans"];
+export const FONTS: ReadingFont[] = ["book", "garamond", "baskerville", "caslon", "crimson", "sourceSerif", "literata", "atkinson"];
+
+/**
+ * Each typeface offered, as it is named and the family it sets (shipped with Armarius, see
+ * readingFonts.ts), with the system's look-alikes after it. Chosen among the faces most set in
+ * printed books: Garamond, Baskerville and Caslon, the classics; Crimson (after Minion and
+ * Garamond) and Source Serif (after Fournier), from the same families; Literata, made for long
+ * reading on screens; Atkinson Hyperlegible, a plain face drawn for readers who see poorly.
+ */
+export const FONT_FACES: Record<Exclude<ReadingFont, "book">, { name: string; stack: string }> = {
+  garamond: { name: "Garamond", stack: `"EB Garamond", Garamond, "Adobe Garamond Pro", serif` },
+  baskerville: { name: "Baskerville", stack: `"Libre Baskerville", Baskerville, "Baskerville Old Face", serif` },
+  caslon: { name: "Caslon", stack: `"Libre Caslon Text", "Adobe Caslon Pro", "Big Caslon", serif` },
+  crimson: { name: "Crimson", stack: `"Crimson Pro", "Minion Pro", serif` },
+  sourceSerif: { name: "Source Serif", stack: `"Source Serif 4", "Source Serif Pro", serif` },
+  literata: { name: "Literata", stack: `"Literata", "Bookerly", "Sitka Text", Georgia, serif` },
+  atkinson: { name: "Atkinson Hyperlegible", stack: `"Atkinson Hyperlegible Next", "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif` },
+};
+
+/** The typefaces' @font-face rules, with addresses that hold inside a book's own pages too. */
+export function fontFaces(base = typeof location === "undefined" ? "http://localhost/" : location.href): string {
+  return READING_FONT_FACES.map(
+    ([family, weight, italic, range, url]) =>
+      `@font-face { font-family: "${family}"; font-style: ${italic ? "italic" : "normal"}; font-weight: ${weight}; font-display: swap; src: url("${new URL(url, base).href}") format("woff2"); unicode-range: ${range}; }`,
+  ).join("\n");
+}
+
+/** A choice remembered from before the seven typefaces: the classic one is Literata, the plain one Atkinson. */
+const OLD_FONTS: Record<string, ReadingFont> = { serif: "literata", sans: "atkinson" };
 export const SIZE_MIN = 70;
 export const SIZE_MAX = 220;
 export const SIZE_STEP = 10;
@@ -47,7 +77,7 @@ export function readLook(raw: unknown): ReadingLook {
   return {
     paper: PAPERS.includes(given.paper as Paper) ? (given.paper as Paper) : DEFAULT_LOOK.paper,
     size: Math.min(SIZE_MAX, Math.max(SIZE_MIN, size)),
-    font: FONTS.includes(given.font as ReadingFont) ? (given.font as ReadingFont) : DEFAULT_LOOK.font,
+    font: FONTS.includes(given.font as ReadingFont) ? (given.font as ReadingFont) : (OLD_FONTS[given.font as string] ?? DEFAULT_LOOK.font),
     pages: given.pages === 2 ? 2 : 1,
     numbers: given.numbers === "chapter" ? "chapter" : "book",
   };
@@ -98,7 +128,6 @@ export const PAPER_INK: Record<Paper, { ink: string; link: string; scheme: "ligh
 };
 
 const SERIF = `"Literata", "Bookerly", "Sitka Text", "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif`;
-const SANS = `"Inter", "Segoe UI", "Helvetica Neue", system-ui, sans-serif`;
 
 /**
  * The styles given to every page of a book. One ink for all the text and no background of the
@@ -107,9 +136,10 @@ const SANS = `"Inter", "Segoe UI", "Helvetica Neue", system-ui, sans-serif`;
  */
 export function pageStyles(look: ReadingLook): string {
   const { ink, link, scheme } = PAPER_INK[look.paper];
-  const forced = look.font === "book" ? "" : `body, body *:not(pre, code, kbd, samp, tt, math, math *) { font-family: ${look.font === "sans" ? SANS : SERIF} !important; }`;
+  const forced = look.font === "book" ? "" : `body, body *:not(pre, code, kbd, samp, tt, math, math *) { font-family: ${FONT_FACES[look.font].stack} !important; }`;
   return `
     @namespace epub "http://www.idpf.org/2007/ops";
+    ${fontFaces()}
     html {
       color-scheme: ${scheme};
       color: ${ink} !important;

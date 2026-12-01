@@ -197,7 +197,17 @@
     "gbooksHint": "Optioneel, gebruikt door ‘Te ordenen’. Zonder sleutel weigert Google Books meestal te antwoorden. Een gratis persoonlijke sleutel van Google heft die limiet op. Hij blijft op deze computer en wordt alleen naar Google gestuurd.",
     "keysVault": "Je sleutels worden bewaard in de beveiligde opslag van je systeem (Windows Referentiebeheer, macOS Sleutelhanger, de sleutelbos op Linux), die ze versleutelt.",
     "keysFile": "Dit systeem heeft geen beveiligde opslag: je sleutels worden onversleuteld bewaard in het instellingenbestand van Armarius.",
-    "display": "Weergave",
+    "design": "Vormgeving",
+    "theme": "Thema",
+    "readerColors": "Kleur van elke e-reader",
+    "readerColorsHint": "Elke e-reader markeert de omslagen van de boeken die erop staan met een stip. Iedereen in het gezin kiest de kleur van de eigen e-reader.",
+    "readerColorsNone": "Nog geen e-reader: sluit er een aan en hij verschijnt hier.",
+    "readerColorAuto": "Automatisch",
+    "colorNumber": "Kleur {{number}}",
+    "comingSoon": "Binnenkort",
+    "comingFont": "Lettertype en -grootte van de boeken",
+    "comingThemes": "Thema’s gemaakt voor Armarius, en je eigen thema, gemaakt met je AI",
+    "comingSeasons": "Seizoensthema’s (Kerstmis, Halloween…), aangeboden wanneer het zover is",
     "keyChecking": "Sleutel controleren bij {{source}}…",
     "keyAccepted": "{{source}} accepteert deze sleutel.",
     "signInHint": "Optioneel. Hardcover geeft vollediger reeksen en verschijningsdata. Aanmelden opent Hardcover in uw browser: daar geeft u toestemming en komt u terug. Niets te kopiëren.",
@@ -212,7 +222,117 @@
     "signInEnded": "Uw verbinding met Hardcover is beëindigd. Meld u opnieuw aan om reeksen en verschijningsdata te blijven ontvangen.",
     "signInDone": "U bent aangemeld. U kunt dit tabblad sluiten en teruggaan naar Armarius.",
     "signInFailed": "Aanmelden is niet gelukt. Ga terug naar Armarius en probeer het opnieuw.",
-    "keyStill": "Een eerder opgeslagen persoonlijke sleutel staat er nog. Na het aanmelden hebt u die niet meer nodig."
+    "keyStill": "Een eerder opgeslagen persoonlijke sleutel staat er nog. Na het aanmelden hebt u die niet meer nodig.",
+    "readerOwner": "Van wie?",
+    "readerOwnerPlaceholder": "Voornaam",
+    "accent": "Accentkleur",
+    "accents": {
+      "theme": "Die van het thema",
+      "blue": "Blauw",
+      "burgundy": "Bordeaux",
+      "amber": "Amber",
+      "violet": "Violet",
+      "teal": "Petrol",
+      "graphite": "Grafiet"
+    },
+    "covers": "Omslagen",
+    "density": {
+      "xsmall": "Heel klein",
+      "small": "Klein",
+      "medium": "Middel",
+      "large": "Groot",
+      "xlarge": "Heel groot"
+    },
+    "shelves": "Op houten planken",
+    "coversHint": "Of Ctrl + scrollwiel op de omslagwand.",
+    "evening": "Avondlezen",
+    "eveningHint": "Warmere, minder felle kleuren, om je ogen rust te geven voor het slapengaan.",
+    "eveningMode": {
+      "off": "Uit",
+      "scheduled": "Elke avond",
+      "always": "Altijd"
+    },
+    "eveningFrom": "van",
+    "eveningTo": "tot",
+    "access": "Toegankelijkheid",
+    "size": "Grootte van de interface",
+    "sizePercent": "{{size}}%",
+    "contrast": "Meer contrast",
+    "themes": "Je geïmporteerde thema's",
+    "themeLight": "Licht",
+    "themeDark": "Donker",
+    "importTheme": "Thema importeren…",
+    "themeImported": "Thema ‘{{name}}’ toegevoegd en gekozen.",
+    "themeRefused": "Thema geweigerd, niet leesbaar genoeg: {{reasons}}.",
+    "themeTooLow": "{{what}} {{ratio}}:1 in plaats van {{min}}:1",
+    "themeBadFile": "Dit bestand is geen Armarius-thema (een .json-bestand in het formaat van de tekst hieronder).",
+    "themeRemove": "‘{{name}}’ verwijderen",
+    "themeAi": "Maak je eigen thema met je AI",
+    "themeAiHint": "Kopieer deze tekst naar je assistent (ChatGPT, Claude, Gemini…), vervang de regel tussen haken door het thema dat je wilt, sla het antwoord op als .json-bestand en importeer het hierboven. Armarius controleert of het leesbaar blijft.",
+    "themeAiCopy": "Tekst kopiëren",
+    "themeAiCopied": "Tekst gekopieerd",
+    "themePromptDescribe": "[beschrijf hier het gewenste thema, bijvoorbeeld: een bureau van palissander, herfstsfeer, mosgroene knoppen]",
+    "contrastChecks": {
+      "ink": "tekst op de achtergrond:",
+      "inkSurface": "tekst op de panelen:",
+      "muted": "bijtekst:",
+      "sidebar": "tekst van de kolom:",
+      "accentInk": "tekst op de accentkleur:",
+      "accent": "accentkleur op de achtergrond:"
+    },
+    "compose": "Stel je boekenkast samen",
+    "composeHint": "Kies het materiaal van de kolom, de linkerzijde van de kast, en daarna de achterwand: kleuren, planken en contrast volgen daaruit.",
+    "column": "Kolom",
+    "back": "Achterwand",
+    "families": {
+      "wood": "Hout",
+      "metal": "Metaal",
+      "paper": "Papier"
+    },
+    "materials": {
+      "oak": "Licht eiken",
+      "birch": "Berken",
+      "cherry": "Kersenhout",
+      "walnut": "Notenhout",
+      "mahogany": "Mahonie",
+      "ebony": "Ebbenhout",
+      "steel": "Staal",
+      "alu": "Aluminium",
+      "bronze": "Brons",
+      "cream": "Crèmepapier",
+      "kraft": "Kraftpapier"
+    },
+    "leathers": {
+      "green": "Engels groen leer",
+      "burgundy": "Bordeauxrood leer",
+      "navy": "Nachtblauw leer",
+      "cognac": "Cognackleurig leer",
+      "black": "Zwart leer"
+    },
+    "sameMaterial": {
+      "wood": "Hetzelfde hout",
+      "metal": "Hetzelfde metaal",
+      "paper": "Hetzelfde papier"
+    },
+    "orLeather": "of leer",
+    "orPaint": "of verf",
+    "paints": {
+      "terracotta": "Terracotta",
+      "olive": "Olijfgroen",
+      "duck": "Petrolblauw",
+      "sage": "Saliegroen",
+      "griotte": "Morellenrood"
+    },
+    "paintOwn": "Je eigen kleur",
+    "orWallpaper": "of behang",
+    "wallpapers": {
+      "stripes": "Strepen",
+      "floral": "Bloemen",
+      "leopard": "Luipaard",
+      "own": "Je eigen"
+    },
+    "wallpaperImport": "Eigen behang importeren…",
+    "wallpaperBad": "Deze afbeelding kon niet worden gelezen. Probeer een JPEG of PNG."
   },
   "buy": {
     "open": "Waar te koop",
@@ -557,7 +677,8 @@
     "convertConfirm_other": "{{n}} boeken worden vóór verzending omgezet naar {{formats}}. Elk nieuw bestand blijft in de bibliotheek, naast het origineel. Omzetten?",
     "converted_one": "{{n}} boek is eerst omgezet; het nieuwe bestand staat in de bibliotheek.",
     "converted_other": "{{n}} boeken zijn eerst omgezet; de nieuwe bestanden staan in de bibliotheek.",
-    "asFormat": "{{who}} · verstuurd als {{format}}"
+    "asFormat": "{{who}} · verstuurd als {{format}}",
+    "ofOwner": "{{device}} van {{owner}}"
   },
   "convert": {
     "title": "Omzetten",
@@ -644,7 +765,8 @@
   "theme": {
     "toLight": "Licht thema",
     "toDark": "Donker thema",
-    "system": "Het systeem volgen"
+    "system": "Het systeem volgen",
+    "terminal": "Terminal"
   },
   "table": {
     "columns": "Kolommen",
@@ -808,13 +930,12 @@
       "night": "Nacht"
     },
     "size": "Tekstgrootte",
+    "sizeWheel": "Of Ctrl + scrollwiel op de pagina.",
     "smaller": "Kleiner",
     "larger": "Groter",
     "font": "Lettertype",
     "fonts": {
-      "book": "Dat van het boek",
-      "serif": "Klassiek",
-      "sans": "Eenvoudig"
+      "book": "Dat van het boek"
     },
     "pages": "Pagina’s",
     "onePage": "Eén pagina",
