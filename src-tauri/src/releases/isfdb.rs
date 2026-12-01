@@ -499,11 +499,16 @@ fn ask(http: &Http, query: &str, authors: &[String], language: &str, owned: &[Ow
     Ok(None)
 }
 
+/// ISFDB failed a moment ago and is left alone for now.
+pub fn resting() -> bool {
+    RESTING.lock().expect("isfdb rest").is_some_and(|since| since.elapsed() < REST)
+}
+
 /// Finds the ISFDB series holding the user's books (at least one shared title). ISFDB being
 /// down is not an error of the check: the next source is asked, and ISFDB is left alone a
 /// while.
 pub fn find(http: &Http, query: &str, authors: &[String], language: &str, owned: &[OwnedBook]) -> Option<Catalog> {
-    if RESTING.lock().expect("isfdb rest").is_some_and(|since| since.elapsed() < REST) {
+    if resting() {
         return None;
     }
     match ask(http, query, authors, language, owned) {
