@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { heldCount, type ReaderBook } from "./readers";
 
-const book = (path: string, id: number | null): ReaderBook => ({ path, title: path, authors: [], book: id, source: "armarius", read: null }) as ReaderBook;
+const book = (path: string, id: number | null): ReaderBook => ({ path, title: path, authors: [], book: id, source: "armarius", read: null, outdated: [] });
 
 describe("heldCount", () => {
   it("counts what was read on the reader", () => {
