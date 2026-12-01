@@ -37,6 +37,7 @@ import { EnhanceBar } from "./components/EnhanceBar";
 import { enhancing, useEnhanceLine } from "./enhancing";
 import { confirmFirst } from "./dialogs";
 import { readMemory, readableFormat, readingKey, type ReadingLook, type ReadingMemory, type ReadingPlace } from "./reading";
+import { Logo } from "./components/Logo";
 
 // (the reader and its engine are only loaded when a book is opened)
 const BookReader = lazy(() => import("./components/BookReader"));
@@ -556,11 +557,7 @@ function App() {
       <nav className="sidebar" aria-label={t("nav.main")}>
         <div className="sidebar-scroll">
         <div className="brand">
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M4 19V5a1 1 0 0 1 1-1h3v16H5a1 1 0 0 1-1-1z" />
-            <path d="M8 4h4v16H8" />
-            <path d="M14.5 5.2l3.2-.8 3.3 14.6-3.2.8z" />
-          </svg>
+          <Logo />
           <span>Armarius</span>
         </div>
 
