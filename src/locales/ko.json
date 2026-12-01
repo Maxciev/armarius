@@ -154,9 +154,9 @@
     "progress": "시리즈 확인 중: {{done, number}} / {{total, number}}",
     "current": "지금: {{name}}",
     "summary": "확인 {{checked, number}} · 찾지 못함 {{notFound, number}} · 오류 {{errors, number}}",
-    "noKey": "Hardcover 키가 없으면 Wikidata만 사용하므로 일부 시리즈는 찾지 못합니다.",
+    "noKey": "Hardcover 키가 없으면 ISFDB와 Wikidata만 사용하므로 일부 시리즈는 찾지 못합니다.",
     "openSettings": "키 추가",
-    "noSignIn": "Hardcover가 없으면 Wikidata만 조회되어 일부 시리즈를 찾지 못합니다.",
+    "noSignIn": "Hardcover가 없으면 ISFDB와 Wikidata만 조회되어 일부 시리즈를 찾지 못합니다.",
     "signIn": "로그인"
   },
   "settings": {

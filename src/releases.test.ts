@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { byReleaseDate, fmtReleaseDate, isRecent, releaseTime } from "./releases";
+import { byReleaseDate, fmtReleaseDate, isRecent, releaseTime, sourceLabel } from "./releases";
 import type { Volume } from "./types";
 
 function volume(date: string | null, year: number | null = null): Volume {
@@ -28,5 +28,13 @@ describe("release dates", () => {
     }
     const list = [volume("http://www"), volume("2011-07-12"), volume(null, 2005)];
     expect(list.sort(byReleaseDate).map((v) => v.date ?? v.year)).toEqual([2005, "2011-07-12", "http://www"]);
+  });
+});
+
+describe("sources", () => {
+  it("names each source the watch asks", () => {
+    expect(sourceLabel("hardcover")).toBe("Hardcover");
+    expect(sourceLabel("isfdb")).toBe("ISFDB");
+    expect(sourceLabel("wikidata")).toBe("Wikidata");
   });
 });

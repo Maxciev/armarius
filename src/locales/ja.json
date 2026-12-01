@@ -154,9 +154,9 @@
     "progress": "シリーズを確認中：{{done, number}} / {{total, number}}",
     "current": "確認中：{{name}}",
     "summary": "確認済み {{checked, number}} · 見つからない {{notFound, number}} · エラー {{errors, number}}",
-    "noKey": "Hardcover のキーがない場合は Wikidata のみを使うため、一部のシリーズは見つかりません。",
+    "noKey": "Hardcover のキーがない場合は ISFDB と Wikidata のみを使うため、一部のシリーズは見つかりません。",
     "openSettings": "キーを追加",
-    "noSignIn": "Hardcover がないと Wikidata だけが使われ、見つからないシリーズがあります。",
+    "noSignIn": "Hardcover がないと ISFDB と Wikidata だけが使われ、見つからないシリーズがあります。",
     "signIn": "サインイン"
   },
   "settings": {

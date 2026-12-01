@@ -189,9 +189,9 @@
     "progress": "جارٍ التحقق من السلاسل: {{done, number}} من {{total, number}}",
     "current": "الآن: {{name}}",
     "summary": "تم التحقق: {{checked, number}} · لم يُعثر عليها: {{notFound, number}} · أخطاء: {{errors, number}}",
-    "noKey": "من دون مفتاح Hardcover يُستخدم Wikidata وحده، ولن يُعثر على بعض السلاسل.",
+    "noKey": "من دون مفتاح Hardcover يُستخدم ISFDB وWikidata وحدهما، ولن يُعثر على بعض السلاسل.",
     "openSettings": "إضافة مفتاح",
-    "noSignIn": "بدون Hardcover يُستعلم من Wikidata فقط، ولن يُعثر على بعض السلاسل.",
+    "noSignIn": "بدون Hardcover يُستعلم من ISFDB وWikidata فقط، ولن يُعثر على بعض السلاسل.",
     "signIn": "تسجيل الدخول"
   },
   "settings": {

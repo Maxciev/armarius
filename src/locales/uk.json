@@ -175,9 +175,9 @@
     "progress": "Перевірка серій: {{done, number}} з {{total, number}}",
     "current": "Зараз: {{name}}",
     "summary": "Перевірено: {{checked, number}} · не знайдено: {{notFound, number}} · помилок: {{errors, number}}",
-    "noKey": "Без ключа Hardcover використовується лише Wikidata, і деякі серії не буде знайдено.",
+    "noKey": "Без ключа Hardcover використовуються лише ISFDB і Wikidata, і деякі серії не буде знайдено.",
     "openSettings": "Додати ключ",
-    "noSignIn": "Без Hardcover використовується лише Wikidata, і деякі серії не буде знайдено.",
+    "noSignIn": "Без Hardcover використовуються лише ISFDB і Wikidata, і деякі серії не буде знайдено.",
     "signIn": "Увійти"
   },
   "settings": {

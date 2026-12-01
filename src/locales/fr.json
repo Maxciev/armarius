@@ -168,9 +168,9 @@
     "progress": "Vérification des séries : {{done, number}} sur {{total, number}}",
     "current": "En cours : {{name}}",
     "summary": "{{checked, number}} vérifiées · {{notFound, number}} introuvables · {{errors, number}} erreurs",
-    "noKey": "Sans clé Hardcover, seul Wikidata est interrogé et certaines séries ne seront pas trouvées.",
+    "noKey": "Sans clé Hardcover, seuls ISFDB et Wikidata sont interrogés et certaines séries ne seront pas trouvées.",
     "openSettings": "Ajouter une clé",
-    "noSignIn": "Sans Hardcover, seul Wikidata est interrogé et certaines séries ne seront pas trouvées.",
+    "noSignIn": "Sans Hardcover, seuls ISFDB et Wikidata sont interrogés et certaines séries ne seront pas trouvées.",
     "signIn": "Se connecter"
   },
   "settings": {

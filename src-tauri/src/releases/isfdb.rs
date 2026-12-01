@@ -1,0 +1,692 @@
+//! ISFDB (https://www.isfdb.org): free and without an account, the reference for science
+//! fiction, fantasy and horror. An author's bibliography holds all their series in one page,
+//! in series order, with each book's year of first publication and its other titles
+//! (translations, American titles…); the series that holds the books owned is read from it.
+//! When the author is not found there, the series is looked for by its name.
+//!
+//! ISFDB is asked as the organizing asks it (`sorting::collect`): one request at a time, a
+//! pause between two, Armarius's User-Agent and nothing about the reader.
+
+use super::http::Http;
+use super::{search_names, Catalog, OwnedBook, RawVolume, FORTHCOMING};
+use crate::sorting::collect::{cell_text, encode, same_person};
+use crate::titles::{norm, same_work};
+use regex::Regex;
+use std::collections::HashMap;
+use std::sync::{Arc, LazyLock, Mutex};
+use std::time::{Duration, Instant};
+
+const BASE: &str = "https://www.isfdb.org/cgi-bin/";
+const SERVICE: &str = "isfdb";
+/// The pause the organizing keeps between two ISFDB requests.
+const INTERVAL: Duration = Duration::from_millis(1200);
+/// An author's page is kept this long: their other series need it again in the same check.
+const KEEP: Duration = Duration::from_secs(30 * 60);
+/// After a failure ISFDB is left alone this long; the other sources go on answering.
+const REST: Duration = Duration::from_secs(10 * 60);
+/// Pages of this year's books read for their release day, at most, per series.
+const MAX_DATES: usize = 4;
+/// Series pages read for one name, at most.
+const MAX_SERIES_PAGES: usize = 2;
+
+macro_rules! re {
+    ($pattern:expr) => {{
+        static RE: LazyLock<Regex> = LazyLock::new(|| Regex::new($pattern).expect("regex"));
+        &*RE
+    }};
+}
+
+// ---------------------------------------------------------------- Pages
+
+/// ISFDB says its pages are ISO-8859-1 but writes them in Windows-1252: 0x97 is a dash, 0x9C
+/// an "œ" ("Trois sœurcières").
+fn decode(bytes: &[u8]) -> String {
+    const HIGH: [char; 32] = [
+        '€', '\u{81}', '‚', 'ƒ', '„', '…', '†', '‡', 'ˆ', '‰', 'Š', '‹', 'Œ', '\u{8d}', 'Ž', '\u{8f}', '\u{90}', '‘', '’', '“', '”', '•',
+        '–', '—', '˜', '™', 'š', '›', 'œ', '\u{9d}', 'ž', 'Ÿ',
+    ];
+    bytes.iter().map(|&b| if (0x80..0xA0).contains(&b) { HIGH[(b - 0x80) as usize] } else { b as char }).collect()
+}
+
+/// When a title came out, as a list of ISFDB writes it.
+#[derive(Clone, Debug, PartialEq)]
+enum When {
+    Year(i32),
+    Unknown,
+    /// Announced, no date yet.
+    Forthcoming,
+    /// Never published (a cancelled book).
+    Unpublished,
+}
+
+#[derive(Clone, Debug)]
+struct Entry {
+    id: String,
+    /// Its number in the series, when the series numbers it.
+    number: Option<f64>,
+    title: String,
+    when: When,
+    /// "[SF]" short fiction, "[C]" collection, "[O/1-3]" omnibus… nothing for a novel.
+    kind: Option<String>,
+    /// Given on a series page; an author's page lists only their own titles.
+    authors: Vec<String>,
+    /// The other titles of the work: (language, title), no language for a variant title.
+    others: Vec<(Option<String>, String)>,
+    /// A title listed in its own language ("[Italian]"): a book published only in translation,
+    /// such as an omnibus of another country.
+    language: Option<String>,
+}
+
+impl Entry {
+    fn year(&self) -> Option<i32> {
+        match self.when {
+            When::Year(year) => Some(year),
+            _ => None,
+        }
+    }
+
+    fn titles(&self) -> impl Iterator<Item = &str> {
+        std::iter::once(self.title.as_str()).chain(self.others.iter().map(|(_, t)| t.as_str()))
+    }
+
+    fn is(&self, book: &OwnedBook) -> bool {
+        self.titles().any(|t| same_work(t, &book.title))
+    }
+}
+
+#[derive(Clone, Debug, Default)]
+struct Node {
+    id: String,
+    name: String,
+    /// Its number in the series above it.
+    number: Option<f64>,
+    entries: Vec<Entry>,
+    children: Vec<Node>,
+}
+
+impl Node {
+    fn walk<'a>(&'a self, out: &mut Vec<&'a Node>) {
+        out.push(self);
+        for child in &self.children {
+            child.walk(out);
+        }
+    }
+}
+
+/// The part of a page that lists series: an author page's "Fiction Series", or a series page
+/// from its first heading.
+fn series_part(html: &str) -> &str {
+    if let Some(start) = html.find("<b>Fiction Series</b>") {
+        let rest = &html[start..];
+        // the next section ("Novels", "Collections"…) ends it
+        let end = re!(r"\n<b>[A-Za-z ]+</b>\s*\n").find_at(rest, 1).map(|m| m.start()).unwrap_or(rest.len());
+        return &rest[..end];
+    }
+    let Some(start) = re!(r#"<li>\s*(?:[\d.]+\s*)?<a href="[^"]*pe\.cgi\?\d+""#).find(html).map(|m| m.start()) else {
+        return "";
+    };
+    let end = html[start..].find(r#"<div id="bottom">"#).map(|e| start + e).unwrap_or(html.len());
+    &html[start..end]
+}
+
+fn number(text: Option<regex::Match>) -> Option<f64> {
+    text.and_then(|m| m.as_str().trim().parse::<f64>().ok()).filter(|n| n.is_finite() && *n >= 0.0)
+}
+
+fn when(text: &str) -> When {
+    match text.trim() {
+        "forthcoming" => When::Forthcoming,
+        "unpublished" => When::Unpublished,
+        year => year.parse::<i32>().ok().filter(|y| *y > 0 && *y < 8888).map(When::Year).unwrap_or(When::Unknown),
+    }
+}
+
+/// The series of a page, as a tree: each with its titles in the page's order and its
+/// sub-series. The page is read through its lists: a title at the level of a series belongs
+/// to it, a title one level below to the title before (its other titles).
+fn parse(html: &str) -> Vec<Node> {
+    let text = series_part(html);
+    let heading = re!(r#"(?s)^\s*([\d.]+)?\s*<a href="[^"]*pe\.cgi\?(\d+)"[^>]*>(.*?)</a>"#);
+    let title = re!(r#"(?s)^\s*([\d.]+)?\s*(?:<div[^>]*>)?<a class\s*=\s*"italic" href="[^"]*title\.cgi\?(\d+)"[^>]*>(.*?)</a>(.*)$"#);
+    let other = re!(r#"(?s)^\s*<b>(Variant|Translation):</b>\s*(?:<div[^>]*>)?<a class\s*=\s*"italic" href="[^"]*title\.cgi\?\d+"[^>]*>(.*?)</a>(.*)$"#);
+    let year = re!(r"\(<b>([^<]*)</b>\)");
+    let kind = re!(r"\(<b>[^<]*</b>\)\s*<b>\[([^\]]+)\]</b>");
+    let own_language = re!(r"(?s)^(?:\s*<sup.*?</div>)?\s*\[([A-Za-z ]+)\]\s*\(<b>");
+    let person = re!(r#"ea\.cgi\?[^"]*"[^>]*>([^<]+)</a>"#);
+    let language = re!(r"\[([A-Za-z ]+)\]\s*\(<b>");
+
+    // series as they are read, with the series they belong to
+    let mut nodes: Vec<(Option<Node>, Option<usize>)> = Vec::new();
+    // the series still open, with the list depth of their titles
+    let mut open: Vec<(usize, i32)> = Vec::new();
+    let mut last: Option<(usize, usize, i32)> = None;
+    let mut serializations: Option<i32> = None;
+    let mut depth = 0i32;
+    let tokens: Vec<regex::Match> = re!(r"(?i)<ul[^>]*>|</ul>|<li[^>]*>").find_iter(text).collect();
+    for (i, token) in tokens.iter().enumerate() {
+        let tag = token.as_str().to_ascii_lowercase();
+        // a series' list may close and open again (its titles, then its sub-series): a series
+        // ends only at the next item above its titles
+        if tag.starts_with("</ul") {
+            depth -= 1;
+            if serializations.is_some_and(|d| depth < d) {
+                serializations = None;
+            }
+            continue;
+        }
+        if tag.starts_with("<ul") {
+            depth += 1;
+            continue;
+        }
+        let end = tokens.get(i + 1).map(|t| t.start()).unwrap_or(text.len());
+        let chunk = &text[token.end()..end];
+        // a work published in parts ("Part 1 of 3") is not another title of it
+        if chunk.contains("<b>Serializations:</b>") {
+            serializations = Some(depth);
+            continue;
+        }
+        if serializations.is_some_and(|d| depth >= d) {
+            continue;
+        }
+        while open.last().is_some_and(|(_, d)| *d > depth) {
+            open.pop();
+        }
+        let here = open.last().filter(|(_, d)| *d == depth).map(|(n, _)| *n);
+        if let Some(m) = heading.captures(chunk) {
+            let node = Node { id: m[2].to_string(), name: cell_text(&m[3]), number: number(m.get(1)), ..Default::default() };
+            nodes.push((Some(node), here));
+            open.push((nodes.len() - 1, depth + 1));
+            last = None;
+        } else if let Some(m) = title.captures(chunk) {
+            let Some(n) = here else { continue };
+            let rest = &m[4];
+            let before_by = rest.split("<b>by</b>").next().unwrap_or("");
+            let entry = Entry {
+                id: m[2].to_string(),
+                number: number(m.get(1)),
+                title: cell_text(&m[3]),
+                when: year.captures(before_by).map(|y| when(&y[1])).unwrap_or(When::Unknown),
+                kind: kind.captures(before_by).map(|k| k[1].trim().to_string()),
+                authors: rest.split_once("<b>by</b>").map(|(_, by)| person.captures_iter(by).map(|p| cell_text(&p[1])).collect()).unwrap_or_default(),
+                others: Vec::new(),
+                language: own_language.captures(rest).map(|l| l[1].trim().to_string()),
+            };
+            let entries = &mut nodes[n].0.as_mut().expect("open series").entries;
+            entries.push(entry);
+            last = Some((n, entries.len() - 1, depth));
+        } else if let Some(m) = other.captures(chunk)
+            && let Some((n, e, _)) = last.filter(|(_, _, d)| d + 1 == depth)
+        {
+            let lang = if &m[1] == "Translation" { language.captures(&m[3]).map(|l| l[1].trim().to_string()) } else { None };
+            nodes[n].0.as_mut().expect("series").entries[e].others.push((lang, cell_text(&m[2])));
+        }
+    }
+    // put each series under the one it belongs to (the last read first, so the order holds)
+    let mut roots = Vec::new();
+    for i in (0..nodes.len()).rev() {
+        let node = nodes[i].0.take().expect("series");
+        match nodes[i].1 {
+            Some(parent) => nodes[parent].0.as_mut().expect("parent").children.insert(0, node),
+            None => roots.insert(0, node),
+        }
+    }
+    roots
+}
+
+/// The series a search by name lists: (number, name).
+fn search_results(html: &str) -> Vec<(String, String)> {
+    re!(r#"<tr[^>]*>\s*<td><a href="[^"]*pe\.cgi\?(\d+)"[^>]*>(.*?)</a></td>"#)
+        .captures_iter(html)
+        .map(|m| (m[1].to_string(), cell_text(&m[2])))
+        .collect()
+}
+
+/// A title page's date: (year, month, day), 0 when unknown.
+fn title_date(html: &str) -> Option<(i32, u32, u32)> {
+    let m = re!(r"<b>Date:</b>\s*(\d{4})-(\d{2})-(\d{2})").captures(html)?;
+    Some((m[1].parse().ok()?, m[2].parse().ok()?, m[3].parse().ok()?))
+}
+
+// ---------------------------------------------------------------- Reading a series
+
+/// The ISFDB name of a language, from its two-letter code.
+fn language_name(code: &str) -> Option<&'static str> {
+    Some(match code {
+        "fr" => "French",
+        "de" => "German",
+        "es" => "Spanish",
+        "it" => "Italian",
+        "pt" => "Portuguese",
+        "ru" => "Russian",
+        "ja" => "Japanese",
+        "zh" => "Chinese",
+        _ => return None,
+    })
+}
+
+/// Letters and digits of a series name, without what ISFDB adds in brackets ("Amber (Roger
+/// Zelazny)") nor a leading article.
+fn name_key(name: &str) -> String {
+    let name = re!(r"\s*\([^)]*\)\s*$").replace(name, "");
+    norm(&name).trim_start_matches("the ").chars().filter(|c| c.is_alphanumeric()).collect()
+}
+
+/// How well an ISFDB series name says the one asked for: 2 the same name ("Chronicles of Amber
+/// (Corwin)" for "The Chronicles of Amber"), 1 one holding the other ("Amber (Roger Zelazny)",
+/// "Discworld Screenplays" for "Discworld"), 0 another name.
+fn name_match(isfdb: &str, names: &[String]) -> u8 {
+    let theirs = name_key(isfdb);
+    names
+        .iter()
+        .map(|n| name_key(n))
+        .map(|ours| {
+            let (short, long) = if ours.len() < theirs.len() { (&ours, &theirs) } else { (&theirs, &ours) };
+            if ours == theirs && !ours.is_empty() {
+                2
+            } else {
+                u8::from(short.len() >= 4 && long.contains(short.as_str()))
+            }
+        })
+        .max()
+        .unwrap_or(0)
+}
+
+/// Kinds that are not a book of the series: omnibus volumes, nonfiction, essays, poems, comics.
+fn not_a_volume(kind: &str) -> bool {
+    kind.starts_with('O') || matches!(kind, "NF" | "ES" | "POEM" | "graphic format" | "INTERIORART" | "COVERART")
+}
+
+/// The series' books with their positions. A series that numbers its titles gives its own
+/// numbers; one whose sub-series are numbered ("The Book of the North", "The Book of the
+/// South"…) lists them one after the other; one that numbers nothing lists its novels in the
+/// order they came out. Novels the series does not number come after the last book out before
+/// them (2.5…). Short pieces, omnibus volumes and books about the series are left out.
+fn volumes<'a>(node: &'a Node, keep: &dyn Fn(&Entry) -> bool) -> Vec<(f64, &'a Entry)> {
+    let usable = |e: &&Entry| keep(e) && e.when != When::Unpublished && !e.title.to_lowercase().contains("excerpt") && !e.kind.as_deref().is_some_and(not_a_volume);
+    let mut items: Vec<(f64, &Entry)> = node.entries.iter().filter(usable).filter_map(|e| e.number.map(|n| (n, e))).collect();
+    if items.is_empty() {
+        let mut offset = 0.0;
+        for child in node.children.iter().filter(|c| c.number.is_some()) {
+            let part = volumes(child, keep);
+            // a sub-series that goes on with the numbers of the one before keeps its own (6 to 10)
+            let first = part.iter().map(|(p, _)| *p).fold(f64::INFINITY, f64::min);
+            let shift = if first > offset { 0.0 } else { offset };
+            let last = part.iter().map(|(p, _)| p.floor() + shift).fold(offset, f64::max);
+            items.extend(part.into_iter().map(|(p, e)| (p + shift, e)));
+            offset = last;
+        }
+    }
+    let mut loose: Vec<&Entry> = node.entries.iter().filter(usable).filter(|e| e.number.is_none() && e.kind.is_none()).collect();
+    // a novel out before the first book, or the same year, is mostly its magazine serial
+    // ("Dune World", "The Prophet of Dune")
+    let first_year = items.iter().filter_map(|(_, e)| e.year()).min();
+    loose.retain(|e| items.is_empty() || matches!((e.year(), first_year), (Some(y), Some(first)) if y > first));
+    if items.is_empty() {
+        loose.sort_by_key(|e| e.year().unwrap_or(9999));
+        return loose.into_iter().enumerate().map(|(i, e)| ((i + 1) as f64, e)).collect();
+    }
+    for entry in loose {
+        let Some(year) = entry.year() else { continue };
+        let after = items.iter().filter(|(p, e)| p.fract() == 0.0 && e.year().is_some_and(|y| y <= year)).map(|(p, _)| *p).fold(0.0, f64::max);
+        let mut position = after + 0.5;
+        while items.iter().any(|(p, _)| (p - position).abs() < 1e-6) {
+            position += 0.1;
+        }
+        items.push((position, entry));
+    }
+    items.sort_by(|a, b| a.0.total_cmp(&b.0));
+    items
+}
+
+/// The title shown for a book: the one the reader owns it under, else its title in the
+/// language of the series' books, else its original title.
+fn shown_title(entry: &Entry, language: &str, owned: &[OwnedBook]) -> String {
+    if let Some(t) = entry.titles().find(|t| owned.iter().any(|o| same_work(t, &o.title))) {
+        return t.to_string();
+    }
+    language_name(language)
+        .and_then(|lang| entry.others.iter().find(|(l, _)| l.as_deref() == Some(lang)).map(|(_, t)| t.clone()))
+        .unwrap_or_else(|| entry.title.clone())
+}
+
+/// Books owned it holds, how well its name says the one asked for, books it lists.
+type PickKey = (usize, u8, usize);
+/// A candidate series: its rank, its node, its books with their positions.
+type Candidate<'a> = (PickKey, &'a Node, Vec<(f64, &'a Entry)>);
+
+/// The series of these pages that holds the books owned, read as a catalog: the one holding the
+/// most of them, then the one whose name says it best, then the longest. One whose name is not
+/// the one asked for must hold most of the books owned and not many more: the reader's
+/// "Tiffany Aching" is not the whole of Discworld.
+fn pick(roots: &[Node], names: &[String], authors: &[String], language: &str, owned: &[OwnedBook]) -> Option<Catalog> {
+    let mut all = Vec::new();
+    for root in roots {
+        root.walk(&mut all);
+    }
+    // on a series page, the books of somebody else (a sequel by another writer) are left out
+    let theirs = |e: &Entry| e.authors.iter().any(|a| authors.iter().any(|ours| same_person(ours, a)));
+    let mine_listed = all.iter().any(|n| n.entries.iter().any(theirs));
+    // a book published only in another language than the reader's is not one of the series'
+    let readable = |e: &Entry| e.language.is_none() || e.language.as_deref() == language_name(language);
+    let keep = |e: &Entry| readable(e) && (e.authors.is_empty() || !mine_listed || theirs(e));
+    let mut best: Option<Candidate> = None;
+    for node in all {
+        let items = volumes(node, &keep);
+        let shared = owned.iter().filter(|o| items.iter().any(|(_, e)| e.is(o))).count();
+        if shared == 0 {
+            continue;
+        }
+        let named = name_match(&node.name, names);
+        if named == 0 && (shared * 2 < owned.len() || items.len() > owned.len() * 3 + 6) {
+            continue;
+        }
+        let key = (shared, named, items.len());
+        if best.as_ref().is_none_or(|(k, _, _)| key > *k) {
+            best = Some((key, node, items));
+        }
+    }
+    let (_, node, items) = best?;
+    Some(Catalog {
+        source: "isfdb",
+        name: node.name.clone(),
+        url: format!("{BASE}pe.cgi?{}", node.id),
+        volumes: items
+            .into_iter()
+            .map(|(position, e)| RawVolume {
+                position,
+                title: shown_title(e, language, owned),
+                date: (e.when == When::Forthcoming).then(|| FORTHCOMING.to_string()),
+                year: e.year(),
+                readers: None,
+                url: Some(format!("{BASE}title.cgi?{}", e.id)),
+                publisher: None,
+                isbn: None,
+                authors: e.authors.clone(),
+            })
+            .collect(),
+        min_readers: None,
+    })
+}
+
+/// This year's books not owned: their day from their own page, so that one announced for
+/// next month comes out as coming. A month without a day still says "coming" when it is
+/// after this one.
+fn fill_dates(http: &Http, catalog: &mut Catalog, owned: &[OwnedBook]) {
+    let today = super::ymd(super::now());
+    let (year, month): (i32, u32) = (today[..4].parse().unwrap_or(0), today[5..7].parse().unwrap_or(0));
+    let mut asked = 0;
+    for volume in catalog.volumes.iter_mut().filter(|v| v.year == Some(year) && v.date.is_none()) {
+        if asked >= MAX_DATES || owned.iter().any(|o| same_work(&volume.title, &o.title)) {
+            continue;
+        }
+        let Some(url) = volume.url.clone() else { continue };
+        asked += 1;
+        // without its page the book keeps its year
+        let Ok(bytes) = http.bytes(SERVICE, INTERVAL, &url) else { break };
+        match title_date(&decode(&bytes)) {
+            Some((y, m, d)) if m > 0 && d > 0 => volume.date = Some(format!("{y:04}-{m:02}-{d:02}")),
+            Some((y, m, _)) if (y, m) > (year, month) => volume.date = Some(FORTHCOMING.to_string()),
+            _ => {}
+        }
+    }
+}
+
+// ---------------------------------------------------------------- Asking ISFDB
+
+/// Pages kept, by address: when they were read, and their text.
+type Pages = HashMap<String, (Instant, Arc<String>)>;
+
+static PAGES: LazyLock<Mutex<Pages>> = LazyLock::new(Default::default);
+static RESTING: Mutex<Option<Instant>> = Mutex::new(None);
+
+fn page(http: &Http, url: &str, keep: bool) -> Result<Arc<String>, crate::error::AppError> {
+    if keep
+        && let Some((at, html)) = PAGES.lock().expect("isfdb pages").get(url)
+        && at.elapsed() < KEEP
+    {
+        return Ok(html.clone());
+    }
+    let html = Arc::new(decode(&http.bytes(SERVICE, INTERVAL, url)?));
+    if keep {
+        let mut pages = PAGES.lock().expect("isfdb pages");
+        pages.retain(|_, (at, _)| at.elapsed() < KEEP);
+        if pages.len() >= 64 {
+            pages.clear();
+        }
+        pages.insert(url.to_string(), (Instant::now(), html.clone()));
+    }
+    Ok(html)
+}
+
+fn ask(http: &Http, query: &str, authors: &[String], language: &str, owned: &[OwnedBook]) -> Result<Option<Catalog>, crate::error::AppError> {
+    let names = search_names(query);
+    // the authors' bibliographies: one page for all their series
+    for author in authors.iter().take(2) {
+        let html = page(http, &format!("{BASE}ea.cgi?{}", encode(author)), true)?;
+        if let Some(mut catalog) = pick(&parse(&html), &names, authors, language, owned) {
+            // an author's page lists their own books
+            for volume in catalog.volumes.iter_mut().filter(|v| v.authors.is_empty()) {
+                volume.authors = vec![author.clone()];
+            }
+            fill_dates(http, &mut catalog, owned);
+            return Ok(Some(catalog));
+        }
+    }
+    // the series by its name
+    for name in names.iter().take(2) {
+        let html = page(http, &format!("{BASE}se.cgi?arg={}&type=Series", encode(name)), false)?;
+        // a search that finds one series answers with its page
+        let pages: Vec<Arc<String>> = if html.contains("<title>Series:") {
+            vec![html]
+        } else {
+            let mut found = search_results(&html);
+            found.retain(|(_, n)| name_match(n, &names) > 0);
+            // the same name first
+            found.sort_by_key(|(_, n)| std::cmp::Reverse(name_match(n, &names)));
+            let mut pages = Vec::new();
+            for (id, _) in found.iter().take(MAX_SERIES_PAGES) {
+                pages.push(page(http, &format!("{BASE}pe.cgi?{id}"), false)?);
+            }
+            pages
+        };
+        for html in pages {
+            if let Some(mut catalog) = pick(&parse(&html), &names, authors, language, owned) {
+                fill_dates(http, &mut catalog, owned);
+                return Ok(Some(catalog));
+            }
+        }
+    }
+    Ok(None)
+}
+
+/// Finds the ISFDB series holding the user's books (at least one shared title). ISFDB being
+/// down is not an error of the check: the next source is asked, and ISFDB is left alone a
+/// while.
+pub fn find(http: &Http, query: &str, authors: &[String], language: &str, owned: &[OwnedBook]) -> Option<Catalog> {
+    if RESTING.lock().expect("isfdb rest").is_some_and(|since| since.elapsed() < REST) {
+        return None;
+    }
+    match ask(http, query, authors, language, owned) {
+        Ok(found) => found,
+        Err(_) => {
+            *RESTING.lock().expect("isfdb rest") = Some(Instant::now());
+            None
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn page(name: &str) -> String {
+        let bytes: &[u8] = match name {
+            "discworld" => include_bytes!("isfdb_pages/series_discworld.html"),
+            "zelazny" => include_bytes!("isfdb_pages/author_zelazny.html"),
+            "cook" => include_bytes!("isfdb_pages/author_cook.html"),
+            "search" => include_bytes!("isfdb_pages/search_discworld.html"),
+            _ => unreachable!(),
+        };
+        decode(bytes)
+    }
+
+    fn book(id: i64, title: &str, index: f64) -> OwnedBook {
+        OwnedBook { id, title: title.into(), index: Some(index), year: None, authors: Vec::new() }
+    }
+
+    fn names(query: &str) -> Vec<String> {
+        search_names(query)
+    }
+
+    fn summary(catalog: &Catalog) -> Vec<(f64, String)> {
+        catalog.volumes.iter().map(|v| (v.position, v.title.clone())).collect()
+    }
+
+    #[test]
+    fn reads_a_series_page() {
+        let roots = parse(&page("discworld"));
+        assert_eq!(roots.len(), 1);
+        let discworld = &roots[0];
+        assert_eq!((discworld.id.as_str(), discworld.name.as_str()), ("186", "Discworld"));
+        let numbered: Vec<&Entry> = discworld.entries.iter().filter(|e| e.number.is_some()).collect();
+        assert_eq!(numbered.len(), 41);
+        let mort = numbered.iter().find(|e| e.number == Some(4.0)).unwrap();
+        assert_eq!((mort.title.as_str(), mort.when.clone(), mort.authors.clone()), ("Mort", When::Year(1987), vec!["Terry Pratchett".to_string()]));
+        assert!(mort.others.contains(&(Some("French".into()), "Mortimer".into())));
+        // a variant title has no language; a serialization is not another title
+        let colour = numbered.iter().find(|e| e.number == Some(1.0)).unwrap();
+        assert!(colour.others.contains(&(None, "The Color of Magic".into())));
+        let light = numbered.iter().find(|e| e.number == Some(2.0)).unwrap();
+        assert!(light.others.iter().all(|(_, t)| !t.contains("Part 1 of 3")));
+        // titles ISFDB has not published are marked so; sub-series are read under it
+        assert!(discworld.entries.iter().any(|e| e.when == When::Unpublished));
+        let mut all = Vec::new();
+        discworld.walk(&mut all);
+        assert!(discworld.children.iter().any(|c| c.name == "Discworld - Children's"));
+        assert!(all.iter().any(|c| c.name == "Tiffany Aching"));
+        assert_eq!(discworld.entries.iter().find(|e| e.title == "Death's Domain").and_then(|e| e.kind.clone()).as_deref(), Some("C"));
+    }
+
+    #[test]
+    fn a_numbered_series_keeps_its_numbers_and_the_readers_language() {
+        let roots = parse(&page("discworld"));
+        let authors = vec!["Terry Pratchett".to_string()];
+        let owned = vec![book(1, "The Colour of Magic", 1.0), book(2, "Mortimer", 4.0)];
+        let catalog = pick(&roots, &names("Discworld"), &authors, "fr", &owned).unwrap();
+        assert_eq!((catalog.source, catalog.name.as_str(), catalog.url.as_str()), ("isfdb", "Discworld", "https://www.isfdb.org/cgi-bin/pe.cgi?186"));
+        let titles: Vec<(f64, String)> = summary(&catalog).into_iter().filter(|(p, _)| p.fract() == 0.0).collect();
+        assert_eq!(titles.len(), 41, "{titles:?}");
+        assert_eq!(titles[5], (6.0, "Trois sœurcières".into()));
+        assert_eq!(titles[0], (1.0, "The Colour of Magic".into()));
+        // owned under its French title, shown under it; the others in French when ISFDB knows it
+        assert_eq!(titles[3], (4.0, "Mortimer".into()));
+        assert_eq!(titles[1], (2.0, "Le huitième sortilège".into()));
+        let last = catalog.volumes.last().unwrap();
+        assert_eq!((last.position, last.year), (41.0, Some(2015)));
+        assert_eq!(last.url.as_deref(), Some("https://www.isfdb.org/cgi-bin/title.cgi?1883521"));
+        // an English reader gets the original titles
+        let english = pick(&roots, &names("Discworld"), &authors, "en", &owned[..1]).unwrap();
+        assert_eq!(english.volumes.get(1).map(|v| v.title.as_str()), Some("The Light Fantastic"), "{} {:?}", english.name, summary(&english));
+    }
+
+    #[test]
+    fn numbered_sub_series_follow_one_another() {
+        let roots = parse(&page("zelazny"));
+        let authors = vec!["Roger Zelazny".to_string()];
+        let titles = [
+            "Nine Princes in Amber", "The Guns of Avalon", "Sign of the Unicorn", "The Hand of Oberon", "The Courts of Chaos",
+            "Trumps of Doom", "Blood of Amber", "Sign of Chaos", "Knight of Shadows", "Prince of Chaos",
+        ];
+        let owned: Vec<OwnedBook> = titles.iter().enumerate().map(|(i, t)| book(i as i64, t, (i + 1) as f64)).collect();
+        let catalog = pick(&roots, &names("The Chronicles of Amber"), &authors, "en", &owned).unwrap();
+        assert_eq!(catalog.url, "https://www.isfdb.org/cgi-bin/pe.cgi?379");
+        let list = summary(&catalog);
+        for (i, title) in titles.iter().enumerate() {
+            assert!(list.contains(&((i + 1) as f64, title.to_string())), "{title} at {}: {list:?}", i + 1);
+        }
+        // only the first five owned: the five of Corwin are the series asked for
+        let corwin = pick(&roots, &names("The Chronicles of Amber"), &authors, "en", &owned[..5]).unwrap();
+        assert_eq!(corwin.url, "https://www.isfdb.org/cgi-bin/pe.cgi?616");
+        assert_eq!(corwin.volumes.iter().filter(|v| v.position.fract() == 0.0).count(), 5);
+    }
+
+    #[test]
+    fn a_saga_in_books_and_a_novel_it_does_not_number() {
+        let roots = parse(&page("cook"));
+        let authors = vec!["Glen Cook".to_string()];
+        let owned = vec![book(1, "BC1 - The Black Company", 1.0), book(4, "BC4- Shadow Games", 4.0), book(9, "BC9 - Soldiers Live", 9.0)];
+        let catalog = pick(&roots, &names("The Chronicles of The Black Company"), &authors, "en", &owned).unwrap();
+        assert_eq!(catalog.url, "https://www.isfdb.org/cgi-bin/pe.cgi?237");
+        let list = summary(&catalog);
+        let at = |p: f64| list.iter().find(|(q, _)| *q == p).map(|(_, t)| t.as_str());
+        assert_eq!(at(1.0), Some("The Black Company"));
+        assert_eq!(at(4.0), Some("Shadow Games"));
+        assert_eq!(at(5.0), Some("The Silver Spike"));
+        assert_eq!(at(10.0), Some("Soldiers Live"));
+        assert_eq!(at(11.0), Some("Lies Weeping"));
+        // "Port of Shadows" (2018), a novel ISFDB does not number, comes after the last book out before it
+        assert_eq!(at(10.5), Some("Port of Shadows"));
+        // short stories and omnibus volumes are not books of the series
+        assert!(list.iter().all(|(_, t)| t != "Bone Candy" && !t.starts_with("Annals")));
+    }
+
+    #[test]
+    fn another_series_of_the_author_is_not_taken_for_the_one_asked() {
+        let roots = parse(&page("discworld"));
+        let authors = vec!["Terry Pratchett".to_string()];
+        // "Tiffany Aching" books are numbered in Discworld: the whole of Discworld is not their series
+        let owned = vec![book(1, "The Wee Free Men", 1.0), book(2, "A Hat Full of Sky", 2.0)];
+        assert!(pick(&roots, &names("Tiffany Aching"), &authors, "en", &owned).is_none());
+        // nothing owned in common: nothing found
+        assert!(pick(&roots, &names("Discworld"), &authors, "en", &[book(1, "Good Omens", 1.0)]).is_none());
+    }
+
+    #[test]
+    fn reads_a_search_and_a_title_page() {
+        let found = search_results(&page("search"));
+        assert_eq!(found.len(), 13);
+        assert_eq!(found[0], ("186".to_string(), "Discworld".to_string()));
+        assert_eq!(name_match("Amber (Roger Zelazny)", &names("The Chronicles of Amber")), 1);
+        assert_eq!(name_match("Chronicles of Amber (Corwin)", &names("The Chronicles of Amber")), 2);
+        assert_eq!(name_match("Chronicles of the Black Company", &names("The Chronicles of The Black Company")), 2);
+        assert_eq!(name_match("Dark Sun", &names("Darksun series")), 2);
+        assert_eq!(name_match("Discworld Maps", &names("Malazan")), 0);
+        assert_eq!(title_date("<b>Date:</b>  2026-09-15<br>"), Some((2026, 9, 15)));
+        assert_eq!(title_date("<b>Date:</b> 2027-03-00"), Some((2027, 3, 0)));
+    }
+
+    #[test]
+    fn announced_books_are_coming() {
+        let html = r#"<b>Fiction Series</b>
+<ul>
+<li>  <a href="https://www.isfdb.org/cgi-bin/pe.cgi?1" dir="ltr">Saga</a>
+<ul>
+<li> 1
+ <a class = "italic" href="https://www.isfdb.org/cgi-bin/title.cgi?10" dir="ltr">Old Book</a> (<b>2019</b>)
+<li> 2
+ <a class = "italic" href="https://www.isfdb.org/cgi-bin/title.cgi?11" dir="ltr">Next Year</a> (<b>2027</b>)
+<li> 3
+ <a class = "italic" href="https://www.isfdb.org/cgi-bin/title.cgi?12" dir="ltr">Some Day</a> (<b>forthcoming</b>)
+<li> 4
+ <a class = "italic" href="https://www.isfdb.org/cgi-bin/title.cgi?13" dir="ltr">Never</a> (<b>unpublished</b>)
+<li>
+ <a class = "italic" href="https://www.isfdb.org/cgi-bin/title.cgi?14" dir="ltr">Old Book Serial</a> (<b>2018</b>)
+<li>
+ <a class = "italic" href="https://www.isfdb.org/cgi-bin/title.cgi?15" dir="ltr">Le livre et la suite</a> [French] (<b>2021</b>) <b>[O/1,2]</b>
+<li>
+ <a class = "italic" href="https://www.isfdb.org/cgi-bin/title.cgi?16" dir="ltr">Il libro</a> [Italian] (<b>2022</b>)
+<li>
+ <a class = "italic" href="https://www.isfdb.org/cgi-bin/title.cgi?17" dir="ltr">A Side Novel</a> (<b>2020</b>)
+</ul>
+</ul>
+<b>Novels</b>
+"#;
+        let catalog = pick(&parse(html), &names("Saga"), &[], "en", &[book(1, "Old Book", 1.0)]).unwrap();
+        let volumes = super::super::classify(&catalog, &[book(1, "Old Book", 1.0)], &[], &super::super::Shelf::default(), None, "2026-12-01", 100);
+        let status: Vec<(f64, super::super::VolumeStatus, Option<String>)> = volumes.iter().map(|v| (v.position, v.status, v.date.clone())).collect();
+        use super::super::VolumeStatus::*;
+        // the serial before the first book, an omnibus and a book only in Italian are left out
+        assert_eq!(status, vec![(1.0, Owned, None), (1.5, Missing, None), (2.0, Upcoming, None), (3.0, Upcoming, None)]);
+        assert_eq!(volumes[1].title, "A Side Novel");
+    }
+}

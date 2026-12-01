@@ -161,9 +161,9 @@
     "progress": "Reihen werden geprüft: {{done, number}} von {{total, number}}",
     "current": "Gerade: {{name}}",
     "summary": "{{checked, number}} geprüft · {{notFound, number}} nicht gefunden · {{errors, number}} Fehler",
-    "noKey": "Ohne Hardcover-Schlüssel wird nur Wikidata abgefragt, und manche Reihen werden nicht gefunden.",
+    "noKey": "Ohne Hardcover-Schlüssel werden nur ISFDB und Wikidata abgefragt, und manche Reihen werden nicht gefunden.",
     "openSettings": "Schlüssel hinzufügen",
-    "noSignIn": "Ohne Hardcover wird nur Wikidata abgefragt, und manche Reihen werden nicht gefunden.",
+    "noSignIn": "Ohne Hardcover werden nur ISFDB und Wikidata abgefragt, und manche Reihen werden nicht gefunden.",
     "signIn": "Anmelden"
   },
   "settings": {

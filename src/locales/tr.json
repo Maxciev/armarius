@@ -161,9 +161,9 @@
     "progress": "Seriler denetleniyor: {{done, number}} / {{total, number}}",
     "current": "Şu an: {{name}}",
     "summary": "{{checked, number}} denetlendi · {{notFound, number}} bulunamadı · {{errors, number}} hata",
-    "noKey": "Hardcover anahtarı olmadan yalnızca Wikidata kullanılır ve bazı seriler bulunamaz.",
+    "noKey": "Hardcover anahtarı olmadan yalnızca ISFDB ve Wikidata kullanılır ve bazı seriler bulunamaz.",
     "openSettings": "Anahtar ekle",
-    "noSignIn": "Hardcover olmadan yalnızca Wikidata sorgulanır ve bazı seriler bulunamaz.",
+    "noSignIn": "Hardcover olmadan yalnızca ISFDB ve Wikidata sorgulanır ve bazı seriler bulunamaz.",
     "signIn": "Oturum aç"
   },
   "settings": {

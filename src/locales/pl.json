@@ -175,9 +175,9 @@
     "progress": "Sprawdzanie serii: {{done, number}} z {{total, number}}",
     "current": "Teraz: {{name}}",
     "summary": "Sprawdzono: {{checked, number}} · nie znaleziono: {{notFound, number}} · błędy: {{errors, number}}",
-    "noKey": "Bez klucza Hardcover używana jest tylko Wikidata i niektóre serie nie zostaną znalezione.",
+    "noKey": "Bez klucza Hardcover używane są tylko ISFDB i Wikidata, a niektóre serie nie zostaną znalezione.",
     "openSettings": "Dodaj klucz",
-    "noSignIn": "Bez Hardcover odpytywana jest tylko Wikidata i niektóre serie nie zostaną znalezione.",
+    "noSignIn": "Bez Hardcover odpytywane są tylko ISFDB i Wikidata, a niektóre serie nie zostaną znalezione.",
     "signIn": "Zaloguj się"
   },
   "settings": {

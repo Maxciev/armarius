@@ -68,6 +68,7 @@ export function fmtDateTime(seconds: number): string {
 
 export function sourceLabel(source: string | null): string {
   if (source === "hardcover") return "Hardcover";
+  if (source === "isfdb") return "ISFDB";
   if (source === "wikidata") return "Wikidata";
   return source ?? "";
 }

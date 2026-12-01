@@ -175,9 +175,9 @@
     "progress": "בודק סדרות: {{done, number}} מתוך {{total, number}}",
     "current": "עכשיו: {{name}}",
     "summary": "נבדקו: {{checked, number}} · לא נמצאו: {{notFound, number}} · שגיאות: {{errors, number}}",
-    "noKey": "בלי מפתח Hardcover משתמשים רק ב-Wikidata, וחלק מהסדרות לא יימצאו.",
+    "noKey": "בלי מפתח Hardcover משתמשים רק ב-ISFDB וב-Wikidata, וחלק מהסדרות לא יימצאו.",
     "openSettings": "הוספת מפתח",
-    "noSignIn": "בלי Hardcover נעשה שימוש רק ב־Wikidata, וחלק מהסדרות לא יימצאו.",
+    "noSignIn": "בלי Hardcover נעשה שימוש רק ב־ISFDB וב־Wikidata, וחלק מהסדרות לא יימצאו.",
     "signIn": "כניסה"
   },
   "settings": {

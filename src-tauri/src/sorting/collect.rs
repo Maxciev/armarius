@@ -199,7 +199,7 @@ impl Net {
 
 /// Percent-encoding for a query. A space is written "%20", never "+": ISFDB reads its address
 /// as it is and takes "Terry+Pratchett" for a name with a plus sign.
-fn encode(text: &str) -> String {
+pub(crate) fn encode(text: &str) -> String {
     let mut out = String::new();
     for byte in text.bytes() {
         match byte {
@@ -611,7 +611,7 @@ fn isfdb_field(html: &str, name: &str) -> Option<String> {
 }
 
 /// The text of a piece of an ISFDB page: no tags, entities read ("&amp;" is "&"), spaces tidied.
-fn cell_text(html: &str) -> String {
+pub(crate) fn cell_text(html: &str) -> String {
     let plain = re!(r"<[^>]+>").replace_all(html, "");
     re!(r"\s+").replace_all(&html_escape::decode_html_entities(&plain), " ").trim().to_string()
 }

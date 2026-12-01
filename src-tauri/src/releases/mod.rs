@@ -6,6 +6,7 @@
 
 pub mod hardcover;
 pub mod http;
+pub mod isfdb;
 pub mod wikidata;
 
 use crate::calibre::Book;
@@ -22,6 +23,9 @@ use std::time::{SystemTime, UNIX_EPOCH};
 const DAY: u64 = 24 * 3600;
 /// A saga is checked cycle by cycle when its catalog lists this many unowned volumes or more.
 const FLOOD_MISSING: usize = 25;
+/// The date of a volume a source announces without a day (ISFDB's "forthcoming"): it is
+/// coming, and it has no date to show.
+pub(crate) const FORTHCOMING: &str = "forthcoming";
 
 // ---------------------------------------------------------------- Types
 
@@ -197,7 +201,7 @@ pub fn ymd(seconds: u64) -> String {
 /// Not out yet. `undated_is_upcoming`: the source gives every released book a date
 /// (Hardcover), so a book without any is one not announced yet ("The Winds of Winter").
 fn is_upcoming(volume: &RawVolume, today: &str, undated_is_upcoming: bool) -> bool {
-    if volume.title.to_lowercase().starts_with("untitled") {
+    if volume.title.to_lowercase().starts_with("untitled") || volume.date.as_deref() == Some(FORTHCOMING) {
         return true;
     }
     match (&volume.date, volume.year) {
@@ -574,7 +578,7 @@ pub fn classify(catalog: &Catalog, owned: &[OwnedBook], elsewhere: &[OwnedBook],
         volumes.push(Volume {
             position: raw.position,
             title: raw.title.clone(),
-            date: raw.date.clone(),
+            date: raw.date.clone().filter(|d| d != FORTHCOMING),
             year: raw.year,
             url: raw.url.clone(),
             status,
@@ -809,7 +813,15 @@ fn check_unit(http: &http::Http, token: Option<&str>, unit: &WatchUnit, shelf: &
             }
         }
     }
+    // Without an account: ISFDB (science fiction, fantasy, horror), then Wikidata, also asked
+    // when the ISFDB list recognizes too few of the books owned.
     if found.is_none()
+        && let Some(catalog) = isfdb::find(http, query, &unit.authors, &unit.language, &unit.owned)
+    {
+        let volumes = classify(&catalog, &unit.owned, &unit.elsewhere, shelf, previous, &today, now);
+        found = Some((catalog, volumes));
+    }
+    if found.as_ref().is_none_or(|(catalog, volumes)| catalog.source == "isfdb" && recognizes_too_few(volumes, unit.owned.len()))
         && let Some(catalog) = wikidata::find(http, query, &unit.language, &unit.owned)?
     {
         let volumes = classify(&catalog, &unit.owned, &unit.elsewhere, shelf, previous, &today, now);

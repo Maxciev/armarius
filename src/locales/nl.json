@@ -161,9 +161,9 @@
     "progress": "Reeksen controleren: {{done, number}} van {{total, number}}",
     "current": "Nu: {{name}}",
     "summary": "{{checked, number}} gecontroleerd · {{notFound, number}} niet gevonden · {{errors, number}} fouten",
-    "noKey": "Zonder Hardcover-sleutel wordt alleen Wikidata gebruikt en worden sommige reeksen niet gevonden.",
+    "noKey": "Zonder Hardcover-sleutel worden alleen ISFDB en Wikidata gebruikt en worden sommige reeksen niet gevonden.",
     "openSettings": "Sleutel toevoegen",
-    "noSignIn": "Zonder Hardcover wordt alleen Wikidata geraadpleegd en worden sommige reeksen niet gevonden.",
+    "noSignIn": "Zonder Hardcover worden alleen ISFDB en Wikidata geraadpleegd en worden sommige reeksen niet gevonden.",
     "signIn": "Aanmelden"
   },
   "settings": {

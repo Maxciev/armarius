@@ -161,9 +161,9 @@
     "progress": "Checking series: {{done, number}} of {{total, number}}",
     "current": "Now: {{name}}",
     "summary": "{{checked, number}} checked · {{notFound, number}} not found · {{errors, number}} errors",
-    "noKey": "Without a Hardcover key, only Wikidata is used and some series will not be found.",
+    "noKey": "Without a Hardcover key, only ISFDB and Wikidata are asked, and some series will not be found.",
     "openSettings": "Add a key",
-    "noSignIn": "Without Hardcover, only Wikidata is used and some series will not be found.",
+    "noSignIn": "Without Hardcover, only ISFDB and Wikidata are asked, and some series will not be found.",
     "signIn": "Sign in"
   },
   "settings": {

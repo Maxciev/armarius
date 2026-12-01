@@ -1,2 +1,4 @@
 # the cover engine's model, built into Armarius byte for byte: never converted
 src-tauri/engine/** -text
+# saved ISFDB pages for the release watch's tests: kept byte for byte (Windows-1252)
+src-tauri/src/releases/isfdb_pages/** -text
