@@ -13,6 +13,8 @@ import { LANGUAGES } from "../i18n";
 import type { Theme } from "../theme";
 import { STORE_IDS, STORE_NAMES, type StoreId } from "../stores";
 import { CONTACT, reportProblem } from "../report";
+import { ACCENTS, ACCENT_SWATCH, DENSITIES, EVENING_MODES, UI_SIZES, type Design } from "../design";
+import { READER_COLORS, autoReaderColor, readerColor, readerInitial, type KnownReader } from "../readers";
 
 interface Props {
   settings: Settings | null;
@@ -25,8 +27,13 @@ interface Props {
   rescan: () => Promise<ScanReport | null>;
   theme: Theme;
   onTheme: (theme: Theme) => void;
+  design: Design;
+  onDesign: (design: Design) => void;
   /** How long the library took to open, shown at the bottom. */
   openMs: number | null;
+  /** The e-readers the library knows, each with the colour of its mark. */
+  readers: KnownReader[];
+  onReadersChanged: () => void;
 }
 
 const THEMES: [Theme, string][] = [
@@ -37,7 +44,7 @@ const THEMES: [Theme, string][] = [
 
 const FREQUENCIES: WatchFrequency[] = ["daily", "weekly", "monthly", "off"];
 
-export function SettingsPage({ settings, onChange, lib, updates, adoption, onAdopt, onStop, rescan, theme, onTheme, openMs }: Props) {
+export function SettingsPage({ settings, onChange, lib, updates, adoption, onAdopt, onStop, rescan, theme, onTheme, design, onDesign, openMs, readers, onReadersChanged }: Props) {
   const { t, i18n } = useTranslation();
   const [token, setToken] = useState("");
   const [copied, setCopied] = useState(false);
@@ -140,6 +147,28 @@ export function SettingsPage({ settings, onChange, lib, updates, adoption, onAdo
     }
   };
 
+  /** Each one in the family picks the colour of their own reader (null: the one the app gives). */
+  const setReaderColor = async (key: string, color: string | null) => {
+    try {
+      setError(null);
+      await invoke("reader_set_color", { key, color });
+      onReadersChanged();
+    } catch (e) {
+      setError(e);
+    }
+  };
+
+  /** Whose reader it is: a first name, saved when the field is left. */
+  const setReaderOwner = async (key: string, owner: string) => {
+    try {
+      setError(null);
+      await invoke("reader_set_owner", { key, owner });
+      onReadersChanged();
+    } catch (e) {
+      setError(e);
+    }
+  };
+
   const setFrequency = async (frequency: WatchFrequency) => {
     try {
       setError(null);
@@ -160,17 +189,151 @@ export function SettingsPage({ settings, onChange, lib, updates, adoption, onAdo
         </p>
       ) : null}
 
-      <section className="panel settings" aria-labelledby="t-display">
-        <h2 id="t-display">{t("settings.display")}</h2>
-        <div className="chips" role="radiogroup" aria-labelledby="t-display">
+      <section className="panel settings" aria-labelledby="t-design">
+        <h2 id="t-design">{t("settings.design")}</h2>
+        <h3 id="t-theme" className="settings-sub">{t("settings.theme")}</h3>
+        <div className="chips" role="radiogroup" aria-labelledby="t-theme">
           {THEMES.map(([value, label]) => (
             <button key={value} type="button" role="radio" className="chip" aria-checked={theme === value} aria-pressed={theme === value} onClick={() => onTheme(value)}>
               {t(label)}
             </button>
           ))}
         </div>
+
+        <h3 id="t-accent" className="settings-sub">{t("settings.accent")}</h3>
+        <div className="swatches" role="radiogroup" aria-labelledby="t-accent">
+          {ACCENTS.map((accent) => (
+            <button
+              key={accent}
+              type="button"
+              role="radio"
+              className="swatch"
+              style={{ background: ACCENT_SWATCH[accent] }}
+              aria-checked={design.accent === accent}
+              aria-label={t(`settings.accents.${accent}`)}
+              title={t(`settings.accents.${accent}`)}
+              onClick={() => onDesign({ ...design, accent })}
+            />
+          ))}
+        </div>
+
+        <h3 id="t-covers" className="settings-sub">{t("settings.covers")}</h3>
+        <div className="chips" role="radiogroup" aria-labelledby="t-covers">
+          {DENSITIES.map((density) => (
+            <button key={density} type="button" role="radio" className="chip" aria-checked={design.density === density} aria-pressed={design.density === density} onClick={() => onDesign({ ...design, density })}>
+              {t(`settings.density.${density}`)}
+            </button>
+          ))}
+        </div>
+        <label className="check">
+          <input type="checkbox" checked={design.shelves} onChange={(e) => onDesign({ ...design, shelves: e.currentTarget.checked })} /> {t("settings.shelves")}
+        </label>
+
+        <h3 id="t-evening" className="settings-sub">{t("settings.evening")}</h3>
+        <p className="muted">{t("settings.eveningHint")}</p>
+        <div className="chips" role="radiogroup" aria-labelledby="t-evening">
+          {EVENING_MODES.map((mode) => (
+            <button
+              key={mode}
+              type="button"
+              role="radio"
+              className="chip"
+              aria-checked={design.evening.mode === mode}
+              aria-pressed={design.evening.mode === mode}
+              onClick={() => onDesign({ ...design, evening: { ...design.evening, mode } })}
+            >
+              {t(`settings.eveningMode.${mode}`)}
+            </button>
+          ))}
+        </div>
+        {design.evening.mode === "scheduled" ? (
+          <p className="evening-hours">
+            <label>
+              {t("settings.eveningFrom")}{" "}
+              <input type="time" value={design.evening.from} onChange={(e) => e.currentTarget.value && onDesign({ ...design, evening: { ...design.evening, from: e.currentTarget.value } })} />
+            </label>{" "}
+            <label>
+              {t("settings.eveningTo")}{" "}
+              <input type="time" value={design.evening.to} onChange={(e) => e.currentTarget.value && onDesign({ ...design, evening: { ...design.evening, to: e.currentTarget.value } })} />
+            </label>
+          </p>
+        ) : null}
+
+        <h3 id="t-access" className="settings-sub">{t("settings.access")}</h3>
+        <div className="chips" role="radiogroup" aria-label={t("settings.size")}>
+          <span className="muted small">{t("settings.size")}</span>
+          {UI_SIZES.map((size) => (
+            <button key={size} type="button" role="radio" className="chip" aria-checked={design.size === size} aria-pressed={design.size === size} onClick={() => onDesign({ ...design, size })}>
+              {t("settings.sizePercent", { size })}
+            </button>
+          ))}
+        </div>
+        <label className="check">
+          <input type="checkbox" checked={design.highContrast} onChange={(e) => onDesign({ ...design, highContrast: e.currentTarget.checked })} /> {t("settings.contrast")}
+        </label>
+
+        <h3 id="t-reader-colors" className="settings-sub">{t("settings.readerColors")}</h3>
+        <p className="muted">{t("settings.readerColorsHint")}</p>
+        {readers.length === 0 ? (
+          <p className="muted">{t("settings.readerColorsNone")}</p>
+        ) : (
+          <ul className="reader-colors">
+            {readers.map((reader) => {
+              const current = readerColor(readers, reader.key);
+              const nameId = `reader-color-${reader.key}`;
+              return (
+                <li key={reader.key}>
+                  <span className="reader-color-name">
+                    <span className={reader.owner ? "reader-dot reader-dot-initial" : "reader-dot reader-dot-big"} style={{ background: current }} aria-hidden="true">
+                      {readerInitial(reader.owner)}
+                    </span>{" "}
+                    <bdi id={nameId}>{reader.name || t("reader.familyOther")}</bdi>
+                    <OwnerField owner={reader.owner ?? ""} onSave={(owner) => setReaderOwner(reader.key, owner)} />
+                  </span>
+                  <div className="swatches" role="radiogroup" aria-labelledby={nameId}>
+                    {READER_COLORS.map((color, i) => (
+                      <button
+                        key={color}
+                        type="button"
+                        role="radio"
+                        className="swatch"
+                        style={{ background: color }}
+                        aria-checked={reader.color === color}
+                        aria-label={t("settings.colorNumber", { number: i + 1 })}
+                        title={t("settings.colorNumber", { number: i + 1 })}
+                        onClick={() => setReaderColor(reader.key, color)}
+                      />
+                    ))}
+                    <button
+                      type="button"
+                      role="radio"
+                      className="chip chip-small"
+                      aria-checked={!reader.color}
+                      aria-pressed={!reader.color}
+                      onClick={() => setReaderColor(reader.key, null)}
+                    >
+                      <span className="reader-dot" style={{ background: autoReaderColor(readers, reader.key) }} aria-hidden="true" />
+                      {t("settings.readerColorAuto")}
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+
+        <h3 className="settings-sub">{t("settings.comingSoon")}</h3>
+        <ul className="coming-soon" aria-disabled="true">
+          <li>{t("settings.comingFont")}</li>
+          <li>{t("settings.comingThemes")}</li>
+          <li>{t("settings.comingSeasons")}</li>
+        </ul>
+      </section>
+
+      <section className="panel settings" aria-labelledby="t-language">
+        <h2 id="t-language">{t("foot.language")}</h2>
         <label className="language">
-          <span className="foot-label">{t("foot.language")}</span>
+          <span className="sr-only">{t("foot.language")}</span>
           <select value={i18n.language} onChange={(e) => i18n.changeLanguage(e.currentTarget.value)}>
             {LANGUAGES.map((l) => (
               <option key={l.code} value={l.code} lang={l.code}>
@@ -367,5 +530,31 @@ export function SettingsPage({ settings, onChange, lib, updates, adoption, onAdo
       </section>
       {openMs !== null && lib ? <p className="muted small">{t("foot.openedIn", { ms: openMs })}</p> : null}
     </>
+  );
+}
+
+/** Whose reader it is, typed in place and saved when the field is left or Enter is pressed. */
+function OwnerField({ owner, onSave }: { owner: string; onSave: (owner: string) => void }) {
+  const { t } = useTranslation();
+  const [value, setValue] = useState(owner);
+  const save = () => {
+    if (value.trim() !== owner) onSave(value.trim());
+  };
+  return (
+    <label className="owner-field">
+      <span className="muted small">{t("settings.readerOwner")}</span>
+      <input
+        type="text"
+        value={value}
+        maxLength={40}
+        autoComplete="off"
+        placeholder={t("settings.readerOwnerPlaceholder")}
+        onChange={(e) => setValue(e.currentTarget.value)}
+        onBlur={save}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") e.currentTarget.blur();
+        }}
+      />
+    </label>
   );
 }

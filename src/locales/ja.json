@@ -189,7 +189,17 @@
     "gbooksHint": "任意です。「整理待ち」で使われます。キーがないと、Google Books はほとんどの場合応答を拒否します。Google の無料の個人用キーでこの制限がなくなります。キーはこのコンピューターに保存され、Google にのみ送信されます。",
     "keysVault": "キーはシステムの安全な保管場所（Windows の資格情報マネージャー、macOS のキーチェーン、Linux のキーリング）に暗号化して保存されます。",
     "keysFile": "このシステムには安全な保管場所がないため、キーは Armarius の設定ファイルに暗号化されずに保存されます。",
-    "display": "表示",
+    "design": "デザイン",
+    "theme": "テーマ",
+    "readerColors": "各リーダーの色",
+    "readerColorsHint": "各電子書籍リーダーは、入っている本の表紙に点で印を付けます。家族それぞれが自分のリーダーの色を選べます。",
+    "readerColorsNone": "まだリーダーがありません。接続するとここに表示されます。",
+    "readerColorAuto": "自動",
+    "colorNumber": "色 {{number}}",
+    "comingSoon": "近日公開",
+    "comingFont": "本文のフォントとサイズ",
+    "comingThemes": "Armarius 用のテーマと、あなたの AI で作る独自のテーマ",
+    "comingSeasons": "季節のテーマ（クリスマス、ハロウィンなど）、その時期にご提案",
     "keyChecking": "{{source}} にキーを確認しています…",
     "keyAccepted": "{{source}} はこのキーを受け付けました。",
     "signInHint": "任意です。Hardcover を使うと、シリーズがより完全になり、発売日もわかります。サインインするとブラウザーで Hardcover が開きます。そこで許可して戻るだけで、コピーするものはありません。",
@@ -204,7 +214,39 @@
     "signInEnded": "Hardcover との接続が終了しました。シリーズと発売日を引き続き取得するには、もう一度サインインしてください。",
     "signInDone": "サインインしました。このタブを閉じて Armarius に戻れます。",
     "signInFailed": "サインインできませんでした。Armarius に戻ってもう一度お試しください。",
-    "keyStill": "以前に保存した個人キーが残っています。サインイン後は不要です。"
+    "keyStill": "以前に保存した個人キーが残っています。サインイン後は不要です。",
+    "readerOwner": "持ち主",
+    "readerOwnerPlaceholder": "名前",
+    "accent": "アクセントカラー",
+    "accents": {
+      "theme": "テーマの色",
+      "blue": "青",
+      "burgundy": "ボルドー",
+      "amber": "琥珀",
+      "violet": "紫",
+      "teal": "ティール",
+      "graphite": "グラファイト"
+    },
+    "covers": "表紙",
+    "density": {
+      "small": "小",
+      "medium": "中",
+      "large": "大"
+    },
+    "shelves": "木の本棚に並べる",
+    "evening": "夜の読書",
+    "eveningHint": "寝る前に目を休めるための、暖かく明るさを抑えた色。",
+    "eveningMode": {
+      "off": "オフ",
+      "scheduled": "毎晩",
+      "always": "常に"
+    },
+    "eveningFrom": "開始",
+    "eveningTo": "終了",
+    "access": "アクセシビリティ",
+    "size": "画面の大きさ",
+    "sizePercent": "{{size}}%",
+    "contrast": "高コントラスト"
   },
   "buy": {
     "open": "購入先",
@@ -514,7 +556,8 @@
     "converting": "{{done}} / {{total}}：「{{title}}」を {{format}} に変換中… {{percent}}%",
     "convertConfirm_other": "{{n}} 冊の本を送信前に {{formats}} に変換します。新しいファイルは元のファイルの隣にライブラリーに残ります。変換しますか？",
     "converted_other": "{{n}} 冊を先に変換しました。新しいファイルはライブラリーにあります。",
-    "asFormat": "{{who}} · {{format}} で送信"
+    "asFormat": "{{who}} · {{format}} で送信",
+    "ofOwner": "{{owner}}の{{device}}"
   },
   "convert": {
     "title": "変換",

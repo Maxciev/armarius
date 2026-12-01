@@ -511,7 +511,7 @@ h2 {
 
 .book-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(var(--cover-min, 132px), 1fr));
   gap: 28px 20px;
 }
 
@@ -1618,6 +1618,20 @@ h2 {
   border-radius: 50%;
   box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.85);
 }
+/* a reader someone owns: their initial in its dot, for colours that look alike */
+.reader-dot-initial {
+  width: 15px;
+  height: 15px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1;
+  text-shadow: 0 0 2px rgba(0, 0, 0, 0.55);
+  vertical-align: middle;
+}
 .reader-dot-big {
   width: 12px;
   height: 12px;
@@ -2317,6 +2331,106 @@ body.resizing-columns {
   font: inherit;
 }
 
+/* Settings › Design: the theme, each reader's colour, what is coming */
+.settings-sub {
+  margin: 0.4rem 0 0;
+  font-size: 14px;
+}
+.reader-colors {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.8rem;
+}
+.reader-colors li {
+  display: grid;
+  gap: 0.4rem;
+}
+.reader-color-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+.owner-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-inline-start: 10px;
+  font-weight: 400;
+}
+.owner-field input {
+  width: 9rem;
+  font: inherit;
+  font-size: 13px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  padding: 3px 8px;
+}
+.reader-color-name {
+  flex-wrap: wrap;
+}
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.swatch {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid var(--surface);
+  box-shadow: 0 0 0 1px var(--line-strong);
+  cursor: pointer;
+}
+.swatch[aria-checked="true"] {
+  box-shadow: 0 0 0 2px var(--ink);
+}
+.swatch:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.settings .check input {
+  accent-color: var(--accent);
+}
+.settings .check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.evening-hours {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.evening-hours input {
+  font: inherit;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  padding: 3px 6px;
+}
+.chips > .muted {
+  align-self: center;
+  margin-inline-end: 4px;
+}
+.chip-small {
+  padding: 4px 10px;
+  font-size: 13px;
+}
+.coming-soon {
+  margin: 0;
+  padding-inline-start: 1.2rem;
+  color: var(--muted);
+}
+
 /* the language chooser, in Settings and on the first screen */
 .settings .language,
 .welcome-language {
@@ -2937,4 +3051,169 @@ body.resizing-columns {
 }
 .reading-percent {
   white-space: nowrap;
+}
+
+/* ---- Settings › Design (src/design.ts): each choice is an attribute on <html> ---- */
+
+/* Accent: the colour of buttons and links, the light theme's first, then the dark one's. */
+:root[data-accent="blue"] {
+  --accent: #1f5fa8;
+  --accent-ink: #ffffff;
+}
+:root[data-accent="burgundy"] {
+  --accent: #8e2c3a;
+  --accent-ink: #ffffff;
+}
+:root[data-accent="amber"] {
+  --accent: #9a4d0e;
+  --accent-ink: #ffffff;
+}
+:root[data-accent="violet"] {
+  --accent: #5d3f9e;
+  --accent-ink: #ffffff;
+}
+:root[data-accent="teal"] {
+  --accent: #0f6f78;
+  --accent-ink: #ffffff;
+}
+:root[data-accent="graphite"] {
+  --accent: #3d3a35;
+  --accent-ink: #ffffff;
+}
+:root[data-theme="dark"][data-accent="blue"] {
+  --accent: #82b6ee;
+  --accent-ink: #0d1b2b;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"])[data-accent="blue"] {
+    --accent: #82b6ee;
+    --accent-ink: #0d1b2b;
+  }
+}
+:root[data-theme="dark"][data-accent="burgundy"] {
+  --accent: #ec97a3;
+  --accent-ink: #2b0f15;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"])[data-accent="burgundy"] {
+    --accent: #ec97a3;
+    --accent-ink: #2b0f15;
+  }
+}
+:root[data-theme="dark"][data-accent="amber"] {
+  --accent: #f2a865;
+  --accent-ink: #2b1605;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"])[data-accent="amber"] {
+    --accent: #f2a865;
+    --accent-ink: #2b1605;
+  }
+}
+:root[data-theme="dark"][data-accent="violet"] {
+  --accent: #b7a2ec;
+  --accent-ink: #1d1433;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"])[data-accent="violet"] {
+    --accent: #b7a2ec;
+    --accent-ink: #1d1433;
+  }
+}
+:root[data-theme="dark"][data-accent="teal"] {
+  --accent: #6fd0d9;
+  --accent-ink: #0a2427;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"])[data-accent="teal"] {
+    --accent: #6fd0d9;
+    --accent-ink: #0a2427;
+  }
+}
+:root[data-theme="dark"][data-accent="graphite"] {
+  --accent: #d3cec5;
+  --accent-ink: #1c1b19;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"])[data-accent="graphite"] {
+    --accent: #d3cec5;
+    --accent-ink: #1c1b19;
+  }
+}
+
+/* High contrast: darker text and lines (light), brighter ones (dark), a stronger focus ring. */
+:root[data-contrast="high"] {
+  --ink: #000000;
+  --muted: #3a3731;
+  --line: #a59d90;
+  --line-strong: #6f685d;
+}
+:root[data-theme="dark"][data-contrast="high"] {
+  --ink: #ffffff;
+  --muted: #dcd7cd;
+  --line: #6a645a;
+  --line-strong: #948d81;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"])[data-contrast="high"] {
+    --ink: #ffffff;
+    --muted: #dcd7cd;
+    --line: #6a645a;
+    --line-strong: #948d81;
+  }
+}
+:root[data-contrast="high"] :focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* Density: the smallest width of a cover in the grids drawn by CSS (the wall computes its own). */
+:root[data-density="small"] {
+  --cover-min: 100px;
+}
+:root[data-density="large"] {
+  --cover-min: 180px;
+}
+
+/* Evening: a warm veil over everything, which also dims it; clicks go through. */
+:root[data-evening="on"] body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  pointer-events: none;
+  background: rgba(255, 138, 40, 0.16);
+  mix-blend-mode: multiply;
+}
+
+/* Shelves: the covers of the wall stand on a wooden plank, oak in light, walnut in dark. */
+.cover-grid.shelves {
+  --shelf-top: #d8b682;
+  --shelf-front: #b4874f;
+  --shelf-edge: #8c6236;
+}
+:root[data-theme="dark"] .cover-grid.shelves {
+  --shelf-top: #7a5536;
+  --shelf-front: #5a3b23;
+  --shelf-edge: #3f2716;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .cover-grid.shelves {
+    --shelf-top: #7a5536;
+    --shelf-front: #5a3b23;
+    --shelf-edge: #3f2716;
+  }
+}
+.cover-grid.shelves .cover-row::before {
+  content: "";
+  position: absolute;
+  inset-inline: -10px;
+  top: var(--cover-height);
+  height: 12px;
+  border-radius: 2px;
+  background: linear-gradient(to bottom, var(--shelf-top) 0 3px, var(--shelf-front) 3px 9px, var(--shelf-edge) 9px);
+  box-shadow: 0 7px 9px -5px rgba(0, 0, 0, 0.45);
+}
+.cover-grid.shelves .book-card .cover {
+  margin-bottom: 14px;
 }

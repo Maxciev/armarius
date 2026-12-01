@@ -196,7 +196,17 @@
     "gbooksHint": "İsteğe bağlı, “Düzenlenecekler” tarafından kullanılır. Anahtar olmadan Google Books çoğu zaman yanıt vermeyi reddeder. Google’dan alınan ücretsiz kişisel bir anahtar bu sınırı kaldırır. Bu bilgisayarda kalır ve yalnızca Google’a gönderilir.",
     "keysVault": "Anahtarlarınız sisteminizin güvenli deposunda saklanır (Windows Kimlik Bilgileri Yöneticisi, macOS Anahtar Zinciri, Linux’ta anahtarlık); depo onları şifreler.",
     "keysFile": "Bu sistemde güvenli bir depo yok: anahtarlarınız Armarius’un ayarlar dosyasında şifrelenmeden saklanır.",
-    "display": "Görünüm",
+    "design": "Tasarım",
+    "theme": "Tema",
+    "readerColors": "Her okuyucunun rengi",
+    "readerColorsHint": "Her e-okuyucu, içindeki kitapların kapaklarını bir noktayla işaretler. Ailedeki herkes kendi okuyucusunun rengini seçer.",
+    "readerColorsNone": "Henüz e-okuyucu yok: birini takın, burada görünecek.",
+    "readerColorAuto": "Otomatik",
+    "colorNumber": "Renk {{number}}",
+    "comingSoon": "Yakında",
+    "comingFont": "Kitap metninin yazı tipi ve boyutu",
+    "comingThemes": "Armarius için yapılmış temalar ve yapay zekânızla yaptığınız kendi temanız",
+    "comingSeasons": "Mevsim temaları (Noel, Cadılar Bayramı…), zamanı geldiğinde sunulur",
     "keyChecking": "Anahtar {{source}} ile doğrulanıyor…",
     "keyAccepted": "{{source}} bu anahtarı kabul ediyor.",
     "signInHint": "İsteğe bağlı. Hardcover daha eksiksiz seriler ve çıkış tarihleri sağlar. Oturum açmak Hardcover’ı tarayıcınızda açar: orada onay verir ve geri dönersiniz. Kopyalanacak bir şey yok.",
@@ -211,7 +221,39 @@
     "signInEnded": "Hardcover bağlantınız sona erdi. Serileri ve çıkış tarihlerini almaya devam etmek için yeniden oturum açın.",
     "signInDone": "Oturum açtınız. Bu sekmeyi kapatıp Armarius’a dönebilirsiniz.",
     "signInFailed": "Oturum açılamadı. Armarius’a dönüp yeniden deneyin.",
-    "keyStill": "Daha önce kaydedilmiş kişisel bir anahtar hâlâ duruyor. Oturum açtıktan sonra ona gerek kalmaz."
+    "keyStill": "Daha önce kaydedilmiş kişisel bir anahtar hâlâ duruyor. Oturum açtıktan sonra ona gerek kalmaz.",
+    "readerOwner": "Kimin?",
+    "readerOwnerPlaceholder": "Ad",
+    "accent": "Vurgu rengi",
+    "accents": {
+      "theme": "Temanın rengi",
+      "blue": "Mavi",
+      "burgundy": "Bordo",
+      "amber": "Kehribar",
+      "violet": "Mor",
+      "teal": "Petrol mavisi",
+      "graphite": "Grafit"
+    },
+    "covers": "Kapaklar",
+    "density": {
+      "small": "Küçük",
+      "medium": "Orta",
+      "large": "Büyük"
+    },
+    "shelves": "Ahşap raflarda",
+    "evening": "Akşam okuması",
+    "eveningHint": "Uyumadan önce gözlerinizi dinlendirmek için daha sıcak, daha az parlak renkler.",
+    "eveningMode": {
+      "off": "Kapalı",
+      "scheduled": "Her akşam",
+      "always": "Her zaman"
+    },
+    "eveningFrom": "başlangıç",
+    "eveningTo": "bitiş",
+    "access": "Erişilebilirlik",
+    "size": "Arayüz boyutu",
+    "sizePercent": "%{{size}}",
+    "contrast": "Yüksek karşıtlık"
   },
   "buy": {
     "open": "Nereden alınır",
@@ -555,7 +597,8 @@
     "convertConfirm_other": "{{n}} kitap gönderilmeden önce {{formats}} biçimine dönüştürülecek. Her yeni dosya kütüphanede, kaynağının yanında kalır. Dönüştürülsün mü?",
     "converted_one": "{{n}} kitap önce dönüştürüldü; yeni dosya kütüphanede.",
     "converted_other": "{{n}} kitap önce dönüştürüldü; yeni dosyalar kütüphanede.",
-    "asFormat": "{{who}} · {{format}} olarak gönderilir"
+    "asFormat": "{{who}} · {{format}} olarak gönderilir",
+    "ofOwner": "{{owner}} – {{device}}"
   },
   "convert": {
     "title": "Dönüştür",

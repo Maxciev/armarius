@@ -189,7 +189,17 @@
     "gbooksHint": "選用，由「待整理」使用。沒有金鑰時，Google Books 多半拒絕回應。Google 提供的免費個人金鑰可解除此限制。金鑰保存在這台電腦上，只會傳送給 Google。",
     "keysVault": "您的金鑰保存在系統的安全儲存區中（Windows 認證管理員、macOS 鑰匙圈、Linux 金鑰圈），並由系統加密。",
     "keysFile": "此系統沒有安全儲存區：您的金鑰以未加密的方式保存在 Armarius 的設定檔中。",
-    "display": "顯示",
+    "design": "外觀",
+    "theme": "主題",
+    "readerColors": "每台閱讀器的顏色",
+    "readerColorsHint": "每台電子閱讀器都會在它所含書籍的封面上標一個圓點。家裡每個人都可以為自己的閱讀器選顏色。",
+    "readerColorsNone": "還沒有閱讀器：連接一台，它就會出現在這裡。",
+    "readerColorAuto": "自動",
+    "colorNumber": "顏色 {{number}}",
+    "comingSoon": "即將推出",
+    "comingFont": "書籍內文的字型和字級",
+    "comingThemes": "為 Armarius 製作的主題，以及用你的 AI 製作的專屬主題",
+    "comingSeasons": "節日主題（聖誕、萬聖節……），時候到了再提供",
     "keyChecking": "正在向 {{source}} 驗證金鑰…",
     "keyAccepted": "{{source}} 接受此金鑰。",
     "signInHint": "選用。Hardcover 能提供更完整的系列和出版日期。登入時會在瀏覽器中開啟 Hardcover：在那裡同意後返回即可，不必複製任何內容。",
@@ -204,7 +214,39 @@
     "signInEnded": "與 Hardcover 的連線已結束。請重新登入，以繼續取得系列和出版日期。",
     "signInDone": "您已登入。可以關閉此分頁並返回 Armarius。",
     "signInFailed": "登入未成功。請返回 Armarius 再試一次。",
-    "keyStill": "先前儲存的個人金鑰仍在這裡。登入後就不再需要它了。"
+    "keyStill": "先前儲存的個人金鑰仍在這裡。登入後就不再需要它了。",
+    "readerOwner": "屬於誰？",
+    "readerOwnerPlaceholder": "名字",
+    "accent": "強調色",
+    "accents": {
+      "theme": "主題色",
+      "blue": "藍色",
+      "burgundy": "酒紅",
+      "amber": "琥珀",
+      "violet": "紫色",
+      "teal": "青色",
+      "graphite": "石墨"
+    },
+    "covers": "封面",
+    "density": {
+      "small": "小",
+      "medium": "中",
+      "large": "大"
+    },
+    "shelves": "擺在木書架上",
+    "evening": "夜間閱讀",
+    "eveningHint": "更暖、更暗的顏色，讓眼睛在睡前休息。",
+    "eveningMode": {
+      "off": "關閉",
+      "scheduled": "每晚",
+      "always": "一律"
+    },
+    "eveningFrom": "從",
+    "eveningTo": "到",
+    "access": "無障礙",
+    "size": "介面大小",
+    "sizePercent": "{{size}}%",
+    "contrast": "高對比"
   },
   "buy": {
     "open": "在哪裡購買",
@@ -514,7 +556,8 @@
     "converting": "{{done}}/{{total}}：正在將《{{title}}》轉換為 {{format}}… {{percent}}%",
     "convertConfirm_other": "傳送前將把 {{n}} 本書轉換為 {{formats}}。新檔案保留在書庫中，與原檔案並列。要轉換嗎？",
     "converted_other": "已先轉換 {{n}} 本書；新檔案在書庫中。",
-    "asFormat": "{{who}} · 以 {{format}} 傳送"
+    "asFormat": "{{who}} · 以 {{format}} 傳送",
+    "ofOwner": "{{owner}}的{{device}}"
   },
   "convert": {
     "title": "轉換",

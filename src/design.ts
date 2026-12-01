@@ -1,0 +1,133 @@
+// Settings › Design: how the app looks on this device (kept here, like the theme).
+// Each choice is shown by an attribute on <html> that App.css reads, except the size,
+// which zooms the whole window.
+
+import { createContext } from "react";
+import { getCurrentWebview } from "@tauri-apps/api/webview";
+
+export type Density = "small" | "medium" | "large";
+export type Accent = "theme" | "blue" | "burgundy" | "amber" | "violet" | "teal" | "graphite";
+export type EveningMode = "off" | "scheduled" | "always";
+export type UiSize = 100 | 115 | 130;
+
+export interface Design {
+  /** How large the covers of the wall are. */
+  density: Density;
+  /** The colour of buttons and links; "theme" keeps the theme's own. */
+  accent: Accent;
+  /** Warmer, dimmer colours in the evening. */
+  evening: { mode: EveningMode; from: string; to: string };
+  /** Covers standing on wooden shelves. */
+  shelves: boolean;
+  /** The whole interface, in percent. */
+  size: UiSize;
+  /** Stronger text and lines. */
+  highContrast: boolean;
+}
+
+export const DENSITIES: Density[] = ["small", "medium", "large"];
+export const ACCENTS: Accent[] = ["theme", "blue", "burgundy", "amber", "violet", "teal", "graphite"];
+/** The colour shown on each accent's button (the light theme's). */
+export const ACCENT_SWATCH: Record<Accent, string> = {
+  theme: "#0b6e4f",
+  blue: "#1f5fa8",
+  burgundy: "#8e2c3a",
+  amber: "#9a4d0e",
+  violet: "#5d3f9e",
+  teal: "#0f6f78",
+  graphite: "#3d3a35",
+};
+export const EVENING_MODES: EveningMode[] = ["off", "scheduled", "always"];
+export const UI_SIZES: UiSize[] = [100, 115, 130];
+
+/** The smallest width of a cover on the wall, in pixels, for each density. */
+export const COVER_WIDTH: Record<Density, number> = { small: 100, medium: 132, large: 180 };
+
+export const DEFAULT_DESIGN: Design = {
+  density: "medium",
+  accent: "theme",
+  evening: { mode: "off", from: "21:00", to: "07:00" },
+  shelves: false,
+  size: 100,
+  highContrast: false,
+};
+
+const KEY = "armarius.design";
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/** What was chosen on this device; anything unknown falls back to the default. */
+export function storedDesign(): Design {
+  let raw: Partial<Design> = {};
+  try {
+    raw = JSON.parse(localStorage.getItem(KEY) ?? "{}") ?? {};
+  } catch {
+    // nothing kept, or something unreadable: the defaults
+  }
+  const pick = <T,>(value: unknown, allowed: readonly T[], fallback: T): T => (allowed.includes(value as T) ? (value as T) : fallback);
+  const evening = (raw.evening ?? {}) as Partial<Design["evening"]>;
+  return {
+    density: pick(raw.density, DENSITIES, DEFAULT_DESIGN.density),
+    accent: pick(raw.accent, ACCENTS, DEFAULT_DESIGN.accent),
+    evening: {
+      mode: pick(evening.mode, EVENING_MODES, DEFAULT_DESIGN.evening.mode),
+      from: typeof evening.from === "string" && TIME.test(evening.from) ? evening.from : DEFAULT_DESIGN.evening.from,
+      to: typeof evening.to === "string" && TIME.test(evening.to) ? evening.to : DEFAULT_DESIGN.evening.to,
+    },
+    shelves: raw.shelves === true,
+    size: pick(raw.size, UI_SIZES, DEFAULT_DESIGN.size),
+    highContrast: raw.highContrast === true,
+  };
+}
+
+/** True when the evening colours should show at this time ("HH:MM" bounds; the span may cross midnight). */
+export function eveningActive(evening: Design["evening"], now: Date): boolean {
+  if (evening.mode === "always") return true;
+  if (evening.mode === "off") return false;
+  const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+  const at = now.getHours() * 60 + now.getMinutes();
+  const from = minutes(evening.from);
+  const to = minutes(evening.to);
+  if (from === to) return false;
+  return from < to ? at >= from && at < to : at >= from || at < to;
+}
+
+let zoomShown: number | null = null;
+
+/** Zooms the whole window: the webview's own zoom in the app, CSS zoom in a plain browser. */
+async function applySize(size: UiSize) {
+  const scale = size / 100;
+  if (zoomShown === scale) return;
+  zoomShown = scale;
+  try {
+    await getCurrentWebview().setZoom(scale);
+  } catch {
+    document.documentElement.style.zoom = scale === 1 ? "" : String(scale);
+  }
+}
+
+/** Shows the choices (the evening as it should be now). */
+export function applyDesign(design: Design, now = new Date()) {
+  const root = document.documentElement.dataset;
+  const set = (name: string, value: string | null) => {
+    if (value === null) delete root[name];
+    else root[name] = value;
+  };
+  set("accent", design.accent === "theme" ? null : design.accent);
+  set("density", design.density === "medium" ? null : design.density);
+  set("evening", eveningActive(design.evening, now) ? "on" : null);
+  set("contrast", design.highContrast ? "high" : null);
+  void applySize(design.size);
+}
+
+/** Remembers the choices on this device and shows them. */
+export function saveDesign(design: Design) {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(design));
+  } catch {
+    // the choice simply lasts until the window closes
+  }
+  applyDesign(design);
+}
+
+/** The design chosen, for the parts of the interface that draw with it (the cover wall). */
+export const DesignContext = createContext<Design>(DEFAULT_DESIGN);

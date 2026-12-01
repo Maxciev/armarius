@@ -215,11 +215,26 @@ The announcement comes when these are done, within one to two weeks; the first t
 - Checked on books of the maintainer's library copied aside, with calibre on the developer's computer as a measuring stick only: 29 EPUBs to AZW3, the same words and table of contents read back by calibre, 2 to 15 times faster; 34 MOBI-family books read within 0.07 % of calibre's words; 48 FB2/TXT/HTML/DOCX/ODT/RTF files within 0.5 %, 10 to 100 times faster; 10 PDFs as good as calibre or better (99.5 to 100 % of the words, no page number or running title left), 10 to 40 times faster; 102 files of every format read, written as AZW3 and KEPUB and the AZW3 read back, every readable one whole (the 3 refused: a file whose header is blank, which calibre cannot read either, and 2 PDFs of pictures only); 40 damaged PDFs gave a partial book or an error, none a crash. Not tried yet: the application's own window, a real reader.
 - Not done: pictures inside a PDF's text; making a converted copy again when its source or the card changes; MOBI 6 for Kindles before 2012; PDF to CBZ for comics; several books at once from the library.
 
-### Themes
-- Restful themes that recall a library, in place of today's two plain ones: light oak, dark walnut, metal, paper… each a set of colours, a texture and type, easy on the eyes.
-- A theme is a small file of named colours (the interface already takes all its colours from such names), so several can be offered, switched between, and imported.
-- "Make your own with your AI": Settings gives a ready-made prompt describing the theme file; the user pastes it into their assistant, gets a file back and imports it. An imported theme is checked before it is applied (colours only, text contrast high enough to read).
-- More to choose from (idea, 2026-11-27): typefaces for the interface, not only colours; other themes (with plants, for one); themes for a time of year or an event (Christmas, Halloween…), offered when the time comes and never forced.
+### Design (Settings › Design, asked 2026-12-01)
+Settings has a "Design" section since 2026-12-01: the theme, the colour of each e-reader, and what is coming, greyed until it is built. To do:
+- **Armarius's logo**: for the app's icon, the window, the site armarius.app and the stores.
+- **Typeface and size of the books' text**: five to seven typefaces chosen among the best-loved for reading, no more (today three: the book's own, a classic one, a plain one), and the size; the choice applies to the reader in the app and is kept on the device.
+- **Theme of the application**:
+  - a few themes chosen together beforehand, restful and recalling a library, in place of today's two plain ones: light oak, dark walnut, metal, paper, plants… each a set of colours, a texture and type, easy on the eyes;
+  - a theme is a small file of named colours (the interface already takes all its colours from such names), so several can be offered, switched between, and imported;
+  - "Make your own with your AI": Settings gives a ready-made prompt describing the theme file, to paste into one's own assistant; a button imports the file it gives back. An imported theme is checked before it is applied (colours only, text contrast high enough to read);
+  - typefaces for the interface, not only colours.
+- **Seasonal themes**: Christmas, Halloween… offered when the time comes, never forced.
+- Done (2026-12-01), in Settings › Design, all kept on the device like the theme (`src/design.ts`):
+  - **whose reader it is**: a first name per reader ("Léa's Kobo"), kept in the library with the reader; its initial is written in the reader's dot on the covers, for colours that look alike and for colour-blind eyes;
+  - **density of the cover wall**: small, medium or large covers, more or fewer books a row (the wall and the other grids of covers);
+  - **accent colour**: the colour of buttons and links, apart from the theme (the theme's own, blue, burgundy, amber, violet, teal, graphite), each with its light and dark value;
+  - **evening reading**: a warm veil that also dims, off, every evening between two hours (21:00 to 07:00 by default, across midnight) or always;
+  - **wooden shelves**: the covers of the wall standing on a plank, light oak in the light theme, walnut in the dark one;
+  - **accessibility**: the whole interface at 100, 115 or 130 % (the window's own zoom in the app), and a higher contrast for text and lines, with a stronger focus ring.
+  - Not tried yet in the application's own window: the zoom of the window (tried in the browser test mode only).
+- Waiting for the logo: **application icons matching the theme chosen** (the window's and the taskbar's icon on Windows and Linux; the Dock's on macOS).
+- Done: **each reader's colour**. Every e-reader marks the covers of the books it holds with a dot; in Settings › Design everyone in the family picks the colour of their own among 12 (the 8 of the cycles and 4 more), or leaves the one the app gives. The choice is kept in the library with the reader (`.armarius/readers/`), so every computer using the library shows the same colours, and plugging the reader in again keeps it.
 
 ### Highlights and notes, sent to Obsidian and other note-taking tools (asked 2026-11-29)
 - Asked by the maintainer: a reader who highlights passages of a book in Armarius and writes notes must be able to take them out and send them to their Obsidian, and to the other tools of the kind.

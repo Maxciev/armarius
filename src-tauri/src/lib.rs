@@ -712,6 +712,20 @@ fn reader_forget(app: AppHandle, key: String) -> AppResult<()> {
     device::shelf::forget(&library_folder(&data)?, &key)
 }
 
+/// Chooses the colour of a reader's mark on the covers (None: the one the app gives).
+#[tauri::command]
+fn reader_set_color(app: AppHandle, key: String, color: Option<String>) -> AppResult<()> {
+    let data = data_dir(&app)?;
+    device::shelf::set_color(&library_folder(&data)?, &key, color.as_deref())
+}
+
+/// Says whose reader it is (a first name; empty: nobody's in particular).
+#[tauri::command]
+fn reader_set_owner(app: AppHandle, key: String, owner: String) -> AppResult<()> {
+    let data = data_dir(&app)?;
+    device::shelf::set_owner(&library_folder(&data)?, &key, &owner)
+}
+
 /// Removes one book from a reader (the file is deleted from the reader; the library is not touched).
 #[tauri::command]
 async fn device_remove(app: AppHandle, root: String, path: String) -> AppResult<()> {
@@ -1323,6 +1337,8 @@ pub fn run() {
             device_refresh,
             readers_known,
             reader_forget,
+            reader_set_color,
+            reader_set_owner,
             book_set_read,
             cancel_device_send,
             convert_plans,

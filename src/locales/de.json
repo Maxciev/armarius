@@ -196,7 +196,17 @@
     "gbooksHint": "Optional, wird von „Zu ordnen“ verwendet. Ohne Schlüssel verweigert Google Books meist die Antwort. Ein kostenloser persönlicher Schlüssel von Google hebt diese Grenze auf. Er bleibt auf diesem Computer und wird nur an Google gesendet.",
     "keysVault": "Ihre Schlüssel werden im sicheren Speicher Ihres Systems aufbewahrt (Windows-Anmeldeinformationsverwaltung, macOS-Schlüsselbund, Schlüsselbund unter Linux), der sie verschlüsselt.",
     "keysFile": "Dieses System hat keinen sicheren Speicher: Ihre Schlüssel werden unverschlüsselt in der Einstellungsdatei von Armarius aufbewahrt.",
-    "display": "Darstellung",
+    "design": "Design",
+    "theme": "Design-Thema",
+    "readerColors": "Farbe jedes Lesegeräts",
+    "readerColorsHint": "Jedes Lesegerät markiert die Cover der Bücher, die es enthält, mit einem Punkt. Jeder in der Familie wählt die Farbe seines eigenen.",
+    "readerColorsNone": "Noch kein Lesegerät: Schließen Sie eines an, dann erscheint es hier.",
+    "readerColorAuto": "Automatisch",
+    "colorNumber": "Farbe {{number}}",
+    "comingSoon": "Demnächst",
+    "comingFont": "Schriftart und -größe der Bücher",
+    "comingThemes": "Für Armarius gemachte Themen und Ihr eigenes, mit Ihrer KI erstellt",
+    "comingSeasons": "Saisonale Themen (Weihnachten, Halloween…), zur passenden Zeit angeboten",
     "keyChecking": "Schlüssel wird bei {{source}} geprüft…",
     "keyAccepted": "{{source}} akzeptiert diesen Schlüssel.",
     "signInHint": "Optional. Hardcover liefert vollständigere Reihen und Erscheinungstermine. Die Anmeldung öffnet Hardcover in Ihrem Browser: Sie stimmen dort zu und kommen zurück. Nichts zu kopieren.",
@@ -211,7 +221,39 @@
     "signInEnded": "Ihre Verbindung zu Hardcover ist beendet. Melden Sie sich erneut an, um weiterhin Reihen und Erscheinungstermine zu erhalten.",
     "signInDone": "Sie sind angemeldet. Sie können diesen Tab schließen und zu Armarius zurückkehren.",
     "signInFailed": "Die Anmeldung hat nicht funktioniert. Kehren Sie zu Armarius zurück und versuchen Sie es erneut.",
-    "keyStill": "Ein früher gespeicherter persönlicher Schlüssel ist noch vorhanden. Nach der Anmeldung brauchen Sie ihn nicht mehr."
+    "keyStill": "Ein früher gespeicherter persönlicher Schlüssel ist noch vorhanden. Nach der Anmeldung brauchen Sie ihn nicht mehr.",
+    "readerOwner": "Wem gehört es?",
+    "readerOwnerPlaceholder": "Vorname",
+    "accent": "Akzentfarbe",
+    "accents": {
+      "theme": "Die des Themas",
+      "blue": "Blau",
+      "burgundy": "Bordeaux",
+      "amber": "Bernstein",
+      "violet": "Violett",
+      "teal": "Petrol",
+      "graphite": "Graphit"
+    },
+    "covers": "Cover",
+    "density": {
+      "small": "Klein",
+      "medium": "Mittel",
+      "large": "Groß"
+    },
+    "shelves": "Auf Holzregalen",
+    "evening": "Abendlesen",
+    "eveningHint": "Wärmere, weniger helle Farben, um die Augen vor dem Schlafen zu schonen.",
+    "eveningMode": {
+      "off": "Aus",
+      "scheduled": "Jeden Abend",
+      "always": "Immer"
+    },
+    "eveningFrom": "von",
+    "eveningTo": "bis",
+    "access": "Barrierefreiheit",
+    "size": "Größe der Oberfläche",
+    "sizePercent": "{{size}} %",
+    "contrast": "Höherer Kontrast"
   },
   "buy": {
     "open": "Wo kaufen",
@@ -555,7 +597,8 @@
     "convertConfirm_other": "{{n}} Bücher werden vor dem Senden in {{formats}} umgewandelt. Jede neue Datei bleibt in der Bibliothek, neben der, aus der sie entsteht. Umwandeln?",
     "converted_one": "{{n}} Buch wurde zuerst umgewandelt; die neue Datei liegt in der Bibliothek.",
     "converted_other": "{{n}} Bücher wurden zuerst umgewandelt; die neuen Dateien liegen in der Bibliothek.",
-    "asFormat": "{{who}} · als {{format}} gesendet"
+    "asFormat": "{{who}} · als {{format}} gesendet",
+    "ofOwner": "{{device}} von {{owner}}"
   },
   "convert": {
     "title": "Umwandeln",

@@ -445,6 +445,10 @@ pub struct Remembered {
     pub seen_at: String,
     /// The books of the library it held then (their identity).
     pub books: Vec<String>,
+    /// The colour its owner chose for its mark on the covers ("#rrggbb"), if any.
+    pub color: Option<String>,
+    /// Whose it is: a first name, shown with the reader's name ("Léa's Kobo").
+    pub owner: Option<String>,
 }
 
 fn remembered_path(library: &Path, key: &str) -> PathBuf {
@@ -459,8 +463,11 @@ pub fn remember(library: &Path, data: &Path, device: &Device, books: &[ReaderBoo
     held.sort();
     held.dedup();
     let path = remembered_path(library, &device.key);
+    // the colour and the owner chosen for it stay
+    let earlier = fs::read(&path).ok().and_then(|bytes| serde_json::from_slice::<Remembered>(&bytes).ok()).unwrap_or_default();
+    let (color, owner) = (earlier.color, earlier.owner);
     fs::create_dir_all(path.parent().expect("readers folder"))?;
-    write_json(&path, &Remembered { key: device.key.clone(), name: device.name.clone(), profile: device.profile.clone(), firmware: device.firmware.clone(), seen_at: card::iso(now), books: held })
+    write_json(&path, &Remembered { key: device.key.clone(), name: device.name.clone(), profile: device.profile.clone(), firmware: device.firmware.clone(), seen_at: card::iso(now), books: held, color, owner })
 }
 
 /// Adds books just sent to what the library remembers of this reader.
@@ -489,6 +496,8 @@ pub struct KnownReader {
     pub profile: String,
     pub seen_at: String,
     pub books: Vec<i64>,
+    pub color: Option<String>,
+    pub owner: Option<String>,
 }
 
 /// Every reader this library was ever sent to or seen with, by name.
@@ -503,11 +512,33 @@ pub fn known(library: &Path, data: &Path) -> Vec<KnownReader> {
         .map(|r| {
             let mut books: Vec<i64> = r.books.iter().filter_map(|uuid| ids.get(uuid).copied()).collect();
             books.sort_unstable();
-            KnownReader { key: r.key, name: r.name, profile: r.profile, seen_at: r.seen_at, books }
+            KnownReader { key: r.key, name: r.name, profile: r.profile, seen_at: r.seen_at, books, color: r.color.filter(|c| is_color(c)), owner: r.owner.filter(|o| !o.trim().is_empty()) }
         })
         .collect();
     out.sort_by(|a, b| a.name.cmp(&b.name).then(a.key.cmp(&b.key)));
     out
+}
+
+/// A colour as the app writes it: "#" and six hexadecimal digits.
+fn is_color(text: &str) -> bool {
+    text.len() == 7 && text.starts_with('#') && text[1..].chars().all(|c| c.is_ascii_hexdigit())
+}
+
+/// Gives a reader the colour of its mark on the covers (None: back to the one the app gives).
+pub fn set_color(library: &Path, key: &str, color: Option<&str>) -> AppResult<()> {
+    let path = remembered_path(library, key);
+    let mut known: Remembered = serde_json::from_slice(&fs::read(&path)?).map_err(AppError::io)?;
+    known.color = color.filter(|c| is_color(c)).map(str::to_lowercase);
+    write_json(&path, &known)
+}
+
+/// Says whose reader it is (a first name; empty: nobody's in particular).
+pub fn set_owner(library: &Path, key: &str, owner: &str) -> AppResult<()> {
+    let path = remembered_path(library, key);
+    let mut known: Remembered = serde_json::from_slice(&fs::read(&path)?).map_err(AppError::io)?;
+    let owner: String = owner.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(40).collect();
+    known.owner = (!owner.is_empty()).then_some(owner);
+    write_json(&path, &known)
 }
 
 /// Makes the library forget a reader (one that was sold, say).
@@ -592,5 +623,30 @@ mod tests {
         // what a reader's own database shows: no series there, one in the library, is a difference
         assert_eq!(differences(&book, "Robot Dreams", &asimov, &None, true), vec!["series"]);
         assert_eq!(split_authors("Brandon Sanderson, Dan Wells & Isaac Stewart"), vec!["Brandon Sanderson", "Dan Wells", "Isaac Stewart"]);
+    }
+
+    #[test]
+    fn keeps_the_colour_chosen_for_a_reader() {
+        let tmp = std::env::temp_dir().join(format!("armarius-reader-colour-{}", std::process::id()));
+        let (library, data) = (tmp.join("library"), tmp.join("data"));
+        fs::create_dir_all(library.join(READERS_DIR)).unwrap();
+        fs::create_dir_all(&data).unwrap();
+        let path = remembered_path(&library, "kobo-1");
+        write_json(&path, &Remembered { key: "kobo-1".into(), name: "Kobo Clara".into(), ..Default::default() }).unwrap();
+        assert_eq!(known(&library, &data)[0].color, None);
+        set_color(&library, "kobo-1", Some("#E06C9F")).unwrap();
+        assert_eq!(known(&library, &data)[0].color.as_deref(), Some("#e06c9f"));
+        // anything but a colour is not kept
+        set_color(&library, "kobo-1", Some("red; background: url(x)")).unwrap();
+        assert_eq!(known(&library, &data)[0].color, None);
+        // a reader the library does not know is an error, not a new file
+        assert!(set_color(&library, "unknown", Some("#000000")).is_err());
+        assert!(!remembered_path(&library, "unknown").exists());
+        // whose it is: spaces tidied, nothing at all is nobody
+        set_owner(&library, "kobo-1", "  Léa   Marie ").unwrap();
+        assert_eq!(known(&library, &data)[0].owner.as_deref(), Some("Léa Marie"));
+        set_owner(&library, "kobo-1", "   ").unwrap();
+        assert_eq!(known(&library, &data)[0].owner, None);
+        fs::remove_dir_all(&tmp).ok();
     }
 }

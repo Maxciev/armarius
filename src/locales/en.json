@@ -196,7 +196,17 @@
     "gbooksHint": "Optional, used by “To organize”. Without a key, Google Books mostly refuses to answer. A free personal key from Google lifts that limit. It stays on this computer and is only sent to Google.",
     "keysVault": "Your keys are kept in your system’s secure store (Windows Credential Manager, macOS Keychain, the keyring on Linux), which encrypts them.",
     "keysFile": "This system has no secure store: your keys are kept in Armarius’s settings file, not encrypted.",
-    "display": "Display",
+    "design": "Design",
+    "theme": "Theme",
+    "readerColors": "Each reader’s colour",
+    "readerColorsHint": "Each e-reader marks the covers of the books it holds with a dot. Everyone in the family picks the colour of their own.",
+    "readerColorsNone": "No e-reader yet: plug one in and it will show here.",
+    "readerColorAuto": "Automatic",
+    "colorNumber": "Colour {{number}}",
+    "comingSoon": "Coming soon",
+    "comingFont": "Typeface and size of the books’ text",
+    "comingThemes": "Themes made for Armarius, and your own, made with your AI",
+    "comingSeasons": "Seasonal themes (Christmas, Halloween…), offered when the time comes",
     "keyChecking": "Checking the key with {{source}}…",
     "keyAccepted": "{{source}} accepts this key.",
     "signInHint": "Optional. Hardcover gives more complete series and release dates. Signing in opens Hardcover in your browser: you approve there and come back. Nothing to copy.",
@@ -211,7 +221,39 @@
     "signInEnded": "Your connection to Hardcover has ended. Sign in again to keep getting its series and release dates.",
     "signInDone": "You are signed in. You can close this tab and go back to Armarius.",
     "signInFailed": "Signing in did not work. Go back to Armarius and try again.",
-    "keyStill": "A personal key saved earlier is still here. You no longer need it once signed in."
+    "keyStill": "A personal key saved earlier is still here. You no longer need it once signed in.",
+    "readerOwner": "Whose?",
+    "readerOwnerPlaceholder": "First name",
+    "accent": "Accent colour",
+    "accents": {
+      "theme": "The theme’s",
+      "blue": "Blue",
+      "burgundy": "Burgundy",
+      "amber": "Amber",
+      "violet": "Violet",
+      "teal": "Teal",
+      "graphite": "Graphite"
+    },
+    "covers": "Covers",
+    "density": {
+      "small": "Small",
+      "medium": "Medium",
+      "large": "Large"
+    },
+    "shelves": "On wooden shelves",
+    "evening": "Evening reading",
+    "eveningHint": "Warmer, dimmer colours, to rest your eyes before sleep.",
+    "eveningMode": {
+      "off": "Off",
+      "scheduled": "Every evening",
+      "always": "Always"
+    },
+    "eveningFrom": "from",
+    "eveningTo": "to",
+    "access": "Accessibility",
+    "size": "Interface size",
+    "sizePercent": "{{size}}%",
+    "contrast": "Higher contrast"
   },
   "buy": {
     "open": "Where to buy",
@@ -555,7 +597,8 @@
     "convertConfirm_other": "{{n}} books will be converted into {{formats}} before they are sent. Each new file is kept in the library, next to the one it is made from. Convert them?",
     "converted_one": "{{n}} book was converted first; the new file is in the library.",
     "converted_other": "{{n}} books were converted first; the new files are in the library.",
-    "asFormat": "{{who}} · sent as {{format}}"
+    "asFormat": "{{who}} · sent as {{format}}",
+    "ofOwner": "{{owner}}’s {{device}}"
   },
   "convert": {
     "title": "Convert",

@@ -1,7 +1,7 @@
 import { useContext } from "react";
 import { useTranslation } from "react-i18next";
 import type { Book, LibraryView } from "../types";
-import { ReaderDots } from "../readers";
+import { ReaderDots, readerInitial, readerLabel } from "../readers";
 import { cycleOf, fmtIndex, thumbUrl, year } from "../library";
 
 interface Props {
@@ -30,7 +30,7 @@ export function BookCard({ lib, book, subtitle, badge, dotColor, onOpen }: Props
       type="button"
       className="book-card"
       onClick={() => onOpen?.(book)}
-      title={[book.title, book.authors.join(" & "), cycle ? `${cycle.value} ${fmtIndex(cycle.index)}` : "", book.read ? t(book.read === "read" ? "book.read" : "book.reading") : "", ...(dots ?? []).map((d) => d.name)].filter(Boolean).join("\n")}
+      title={[book.title, book.authors.join(" & "), cycle ? `${cycle.value} ${fmtIndex(cycle.index)}` : "", book.read ? t(book.read === "read" ? "book.read" : "book.reading") : "", ...(dots ?? []).map((d) => readerLabel(d))].filter(Boolean).join("\n")}
     >
       <span className="cover">
         {src ? (
@@ -47,7 +47,9 @@ export function BookCard({ lib, book, subtitle, badge, dotColor, onOpen }: Props
         {dots ? (
           <span className="reader-dots" aria-hidden="true">
             {dots.map((d) => (
-              <span key={d.key} className="reader-dot" style={{ background: d.color }} />
+              <span key={d.key} className={d.owner ? "reader-dot reader-dot-initial" : "reader-dot"} style={{ background: d.color }}>
+                {readerInitial(d.owner)}
+              </span>
             ))}
           </span>
         ) : null}

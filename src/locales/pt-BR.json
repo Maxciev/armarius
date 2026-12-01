@@ -203,7 +203,17 @@
     "gbooksHint": "Opcional, usada por “Para organizar”. Sem chave, o Google Books quase sempre se recusa a responder. Uma chave pessoal gratuita do Google remove esse limite. Ela fica neste computador e só é enviada ao Google.",
     "keysVault": "Suas chaves ficam guardadas no cofre seguro do sistema (Gerenciador de Credenciais do Windows, Chaves do macOS, o chaveiro no Linux), que as criptografa.",
     "keysFile": "Este sistema não tem um cofre seguro: suas chaves ficam no arquivo de ajustes do Armarius, sem criptografia.",
-    "display": "Aparência",
+    "design": "Design",
+    "theme": "Tema",
+    "readerColors": "Cor de cada leitor",
+    "readerColorsHint": "Cada leitor digital marca com um ponto as capas dos livros que contém. Cada um na família escolhe a cor do seu.",
+    "readerColorsNone": "Ainda não há nenhum leitor: conecte um e ele aparecerá aqui.",
+    "readerColorAuto": "Automático",
+    "colorNumber": "Cor {{number}}",
+    "comingSoon": "Em breve",
+    "comingFont": "Fonte e tamanho do texto dos livros",
+    "comingThemes": "Temas feitos para o Armarius, e o seu, feito com a sua IA",
+    "comingSeasons": "Temas sazonais (Natal, Halloween…), oferecidos na hora certa",
     "keyChecking": "Verificando a chave com o {{source}}…",
     "keyAccepted": "O {{source}} aceita esta chave.",
     "signInHint": "Opcional. O Hardcover traz séries mais completas e datas de lançamento. Ao entrar, o Hardcover abre no seu navegador: você aprova lá e volta. Nada para copiar.",
@@ -218,7 +228,39 @@
     "signInEnded": "Sua conexão com o Hardcover terminou. Entre de novo para continuar recebendo séries e datas de lançamento.",
     "signInDone": "Você entrou. Pode fechar esta aba e voltar ao Armarius.",
     "signInFailed": "Não foi possível entrar. Volte ao Armarius e tente de novo.",
-    "keyStill": "Uma chave pessoal salva antes continua aqui. Depois de entrar, você não precisa mais dela."
+    "keyStill": "Uma chave pessoal salva antes continua aqui. Depois de entrar, você não precisa mais dela.",
+    "readerOwner": "De quem?",
+    "readerOwnerPlaceholder": "Nome",
+    "accent": "Cor de destaque",
+    "accents": {
+      "theme": "A do tema",
+      "blue": "Azul",
+      "burgundy": "Bordô",
+      "amber": "Âmbar",
+      "violet": "Violeta",
+      "teal": "Azul-petróleo",
+      "graphite": "Grafite"
+    },
+    "covers": "Capas",
+    "density": {
+      "small": "Pequenas",
+      "medium": "Médias",
+      "large": "Grandes"
+    },
+    "shelves": "Em prateleiras de madeira",
+    "evening": "Leitura noturna",
+    "eveningHint": "Cores mais quentes e menos brilhantes, para descansar os olhos antes de dormir.",
+    "eveningMode": {
+      "off": "Desativada",
+      "scheduled": "Toda noite",
+      "always": "Sempre"
+    },
+    "eveningFrom": "das",
+    "eveningTo": "às",
+    "access": "Acessibilidade",
+    "size": "Tamanho da interface",
+    "sizePercent": "{{size}}%",
+    "contrast": "Contraste reforçado"
   },
   "buy": {
     "open": "Onde comprar",
@@ -596,7 +638,8 @@
     "converted_one": "{{n}} livro foi convertido antes; o novo arquivo está na biblioteca.",
     "converted_many": "{{n}} livros foram convertidos antes; os novos arquivos estão na biblioteca.",
     "converted_other": "{{n}} livros foram convertidos antes; os novos arquivos estão na biblioteca.",
-    "asFormat": "{{who}} · enviado em {{format}}"
+    "asFormat": "{{who}} · enviado em {{format}}",
+    "ofOwner": "{{device}} de {{owner}}"
   },
   "convert": {
     "title": "Converter",
