@@ -5,7 +5,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type { Book, ConvertPlan, LibraryView, ReaderDevice, ReaderProfile, SendReport } from "../types";
 import { bookMatches, cycleOf, errorMessage, fmtBytes, fmtDuration, normalize, shelfBooks, sortBooks, thumbUrl } from "../library";
-import { readerColor, readerLabel, type KnownReader, type ReaderBook } from "../readers";
+import { heldCount, readerColor, readerLabel, type KnownReader, type ReaderBook } from "../readers";
 import { seriesText } from "../sorting";
 
 /** The orders the books to send can be listed in. */
@@ -381,6 +381,7 @@ export function ReaderPage({ lib, readers, onOpenSettings, onLibraryChanged, onR
     setError(null);
     try {
       await invoke("device_remove", { root: device.root, path: book.path });
+      setShelf((current) => (current ? { ...current, books: current.books.filter((b) => b.path !== book.path) } : current));
       await refresh();
       onReadersChanged();
     } catch (e) {
@@ -454,7 +455,8 @@ export function ReaderPage({ lib, readers, onOpenSettings, onLibraryChanged, onR
       </div>
     );
   })();
-  const mine = shelf ? shelf.books.filter((b) => b.book !== null).length : 0;
+  // what was read on the reader, and what was sent to it since
+  const held = heldCount(shelf?.books ?? [], sentNow);
   const latest = shelf?.latestFirmware ?? null;
 
   /** One cover of the side-by-side view. */
@@ -575,7 +577,7 @@ export function ReaderPage({ lib, readers, onOpenSettings, onLibraryChanged, onR
               </div>
             ) : shelf ? (
               <div className="section-head">
-                <p>{count("reader.holds", shelf.books.length, { mine: nf.format(mine) })}</p>
+                <p>{count("reader.holds", held.all, { mine: nf.format(held.mine) })}</p>
                 <button type="button" className="link small" onClick={() => readShelf(device.key, device.root)} disabled={busy || !!reading}>
                   {t("reader.reload")}
                 </button>

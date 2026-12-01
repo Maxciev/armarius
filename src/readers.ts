@@ -81,3 +81,15 @@ export function dotsByBook(readers: KnownReader[]): Map<number, ReaderDot[]> {
 
 /** The readers holding each book, for every cover drawn anywhere in the app. */
 export const ReaderDots = createContext<Map<number, ReaderDot[]>>(new Map());
+
+/**
+ * How many books a reader holds, and how many of them are the library's: what was read on it,
+ * plus the books sent since that were not on it already (a book sent again replaces its copy).
+ */
+export function heldCount(books: ReaderBook[], sentSince: Iterable<number>): { all: number; mine: number } {
+  const mine = books.filter((b) => b.book !== null);
+  const there = new Set(mine.map((b) => b.book));
+  let added = 0;
+  for (const id of new Set(sentSince)) if (!there.has(id)) added += 1;
+  return { all: books.length + added, mine: mine.length + added };
+}
