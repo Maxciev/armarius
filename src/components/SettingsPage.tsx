@@ -228,6 +228,7 @@ export function SettingsPage({ settings, onChange, lib, updates, adoption, onAdo
         <label className="check">
           <input type="checkbox" checked={design.shelves} onChange={(e) => onDesign({ ...design, shelves: e.currentTarget.checked })} /> {t("settings.shelves")}
         </label>
+        <p className="muted small">{t("settings.coversHint")}</p>
 
         <h3 id="t-evening" className="settings-sub">{t("settings.evening")}</h3>
         <p className="muted">{t("settings.eveningHint")}</p>

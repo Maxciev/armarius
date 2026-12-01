@@ -229,11 +229,14 @@
     },
     "covers": "封面",
     "density": {
+      "xsmall": "很小",
       "small": "小",
       "medium": "中",
-      "large": "大"
+      "large": "大",
+      "xlarge": "很大"
     },
     "shelves": "擺在木書架上",
+    "coversHint": "也可在封面牆上按住 Ctrl 捲動滑鼠滾輪。",
     "evening": "夜間閱讀",
     "eveningHint": "更暖、更暗的顏色，讓眼睛在睡前休息。",
     "eveningMode": {
@@ -795,13 +798,12 @@
       "night": "夜間"
     },
     "size": "文字大小",
+    "sizeWheel": "也可在頁面上按住 Ctrl 捲動滑鼠滾輪。",
     "smaller": "調小",
     "larger": "調大",
     "font": "字型",
     "fonts": {
-      "book": "書本原有",
-      "serif": "經典",
-      "sans": "簡潔"
+      "book": "書本原有"
     },
     "pages": "頁面",
     "onePage": "單頁",

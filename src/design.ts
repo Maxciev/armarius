@@ -5,7 +5,7 @@
 import { createContext } from "react";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 
-export type Density = "small" | "medium" | "large";
+export type Density = "xsmall" | "small" | "medium" | "large" | "xlarge";
 export type Accent = "theme" | "blue" | "burgundy" | "amber" | "violet" | "teal" | "graphite";
 export type EveningMode = "off" | "scheduled" | "always";
 export type UiSize = 100 | 115 | 130;
@@ -25,7 +25,7 @@ export interface Design {
   highContrast: boolean;
 }
 
-export const DENSITIES: Density[] = ["small", "medium", "large"];
+export const DENSITIES: Density[] = ["xsmall", "small", "medium", "large", "xlarge"];
 export const ACCENTS: Accent[] = ["theme", "blue", "burgundy", "amber", "violet", "teal", "graphite"];
 /** The colour shown on each accent's button (the light theme's). */
 export const ACCENT_SWATCH: Record<Accent, string> = {
@@ -41,7 +41,13 @@ export const EVENING_MODES: EveningMode[] = ["off", "scheduled", "always"];
 export const UI_SIZES: UiSize[] = [100, 115, 130];
 
 /** The smallest width of a cover on the wall, in pixels, for each density. */
-export const COVER_WIDTH: Record<Density, number> = { small: 100, medium: 132, large: 180 };
+export const COVER_WIDTH: Record<Density, number> = { xsmall: 84, small: 104, medium: 132, large: 176, xlarge: 236 };
+
+/** One size up (+1) or down (-1), as Ctrl and the wheel do; the same at either end. */
+export function nextDensity(density: Density, step: 1 | -1): Density {
+  const at = DENSITIES.indexOf(density) + step;
+  return DENSITIES[Math.min(DENSITIES.length - 1, Math.max(0, at))];
+}
 
 export const DEFAULT_DESIGN: Design = {
   density: "medium",
@@ -129,5 +135,5 @@ export function saveDesign(design: Design) {
   applyDesign(design);
 }
 
-/** The design chosen, for the parts of the interface that draw with it (the cover wall). */
-export const DesignContext = createContext<Design>(DEFAULT_DESIGN);
+/** The design chosen, for the parts of the interface that draw with it (the cover wall), and a way to change it. */
+export const DesignContext = createContext<{ design: Design; choose: (design: Design) => void }>({ design: DEFAULT_DESIGN, choose: () => {} });

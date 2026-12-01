@@ -149,6 +149,7 @@ function App() {
     saveDesign(next);
     setDesign(next);
   };
+  const designContext = useMemo(() => ({ design, choose: chooseDesign }), [design]); // eslint-disable-line react-hooks/exhaustive-deps
   // the evening colours come and go with the clock
   useEffect(() => {
     if (design.evening.mode !== "scheduled") return;
@@ -546,7 +547,7 @@ function App() {
   );
 
   return (
-    <DesignContext.Provider value={design}>
+    <DesignContext.Provider value={designContext}>
     <ReaderDots.Provider value={readerDots}>
     <BuyContext.Provider value={buyContext}>
     <div className={readingBook && readingWide ? "app reading-wide" : "app"}>

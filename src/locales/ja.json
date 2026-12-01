@@ -229,11 +229,14 @@
     },
     "covers": "表紙",
     "density": {
+      "xsmall": "とても小さい",
       "small": "小",
       "medium": "中",
-      "large": "大"
+      "large": "大",
+      "xlarge": "とても大きい"
     },
     "shelves": "木の本棚に並べる",
+    "coversHint": "表紙の一覧で Ctrl + マウスホイールでも変えられます。",
     "evening": "夜の読書",
     "eveningHint": "寝る前に目を休めるための、暖かく明るさを抑えた色。",
     "eveningMode": {
@@ -795,13 +798,12 @@
       "night": "夜"
     },
     "size": "文字サイズ",
+    "sizeWheel": "ページ上で Ctrl + マウスホイールでも変えられます。",
     "smaller": "小さく",
     "larger": "大きく",
     "font": "フォント",
     "fonts": {
-      "book": "本の指定どおり",
-      "serif": "クラシック",
-      "sans": "シンプル"
+      "book": "本の指定どおり"
     },
     "pages": "ページ",
     "onePage": "1ページ表示",

@@ -218,7 +218,7 @@ The announcement comes when these are done, within one to two weeks; the first t
 ### Design (Settings › Design, asked 2026-12-01)
 Settings has a "Design" section since 2026-12-01: the theme, the colour of each e-reader, and what is coming, greyed until it is built. To do:
 - **Armarius's logo**: for the app's icon, the window, the site armarius.app and the stores.
-- **Typeface and size of the books' text**: five to seven typefaces chosen among the best-loved for reading, no more (today three: the book's own, a classic one, a plain one), and the size; the choice applies to the reader in the app and is kept on the device.
+- Done (2026-12-01): **typefaces of the books' text**. Besides the book's own, seven, shipped with the app (SIL Open Font License, `scripts/reading-fonts.mjs` writes `src/readingFonts.ts`), in regular, italic and bold, for Latin, Cyrillic and Greek: Garamond (EB Garamond), Baskerville (Libre Baskerville) and Caslon (Libre Caslon Text), the classics of printed books; Crimson Pro (after Minion and Garamond) and Source Serif (after Fournier); Literata, made for long reading on screens; Atkinson Hyperlegible, a plain face for readers who see poorly. The size was already there. Ctrl and the wheel change the size of the text on the page, and the size of the covers on the cover wall (five sizes now).
 - **Theme of the application**:
   - a few themes chosen together beforehand, restful and recalling a library, in place of today's two plain ones: light oak, dark walnut, metal, paper, plants… each a set of colours, a texture and type, easy on the eyes;
   - a theme is a small file of named colours (the interface already takes all its colours from such names), so several can be offered, switched between, and imported;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Book } from "./types";
-import { DEFAULT_LOOK, pageStyles, readLook, readMemory, readableFormat, readingFileName, readingKey } from "./reading";
+import { DEFAULT_LOOK, FONT_FACES, fontFaces, pageStyles, readLook, readMemory, readableFormat, readingFileName, readingKey } from "./reading";
 
 const book = (formats: string[], uuid: string | null = "u-1"): Book => ({
   id: 7,
@@ -76,7 +76,8 @@ describe("what is remembered from one opening to the next", () => {
     expect(memory.places.a).toEqual({ format: "EPUB", cfi: "epubcfi(/6/4!/4)", fraction: 0.42, at: "2026-11-26T08:00:00Z" });
     expect(memory.places.b.fraction).toBe(1);
     expect(Object.keys(memory.places)).toEqual(["a", "b"]);
-    expect(memory.look).toEqual({ paper: "night", size: 130, font: "sans", pages: 2, numbers: "book" });
+    // (a choice made before the seven typefaces: the plain one is now Atkinson Hyperlegible)
+    expect(memory.look).toEqual({ paper: "night", size: 130, font: "atkinson", pages: 2, numbers: "book" });
   });
 
   it("shows the library when the tab shown is no longer open", () => {
@@ -102,13 +103,28 @@ describe("the page", () => {
   });
 
   it("imposes a typeface only when the reader asks for one", () => {
-    expect(pageStyles(DEFAULT_LOOK)).not.toContain("font-family: \"Inter\"");
-    expect(pageStyles({ ...DEFAULT_LOOK, font: "sans" })).toMatch(/body \*:not\([^)]*\) \{ font-family: "Inter"[^}]*!important/);
-    expect(pageStyles({ ...DEFAULT_LOOK, font: "serif" })).toMatch(/font-family: "Literata"[^}]*!important/);
+    expect(pageStyles(DEFAULT_LOOK)).not.toMatch(/body \*:not\([^)]*\) \{ font-family/);
+    expect(pageStyles({ ...DEFAULT_LOOK, font: "atkinson" })).toMatch(/body \*:not\([^)]*\) \{ font-family: "Atkinson Hyperlegible Next"[^}]*!important/);
+    expect(pageStyles({ ...DEFAULT_LOOK, font: "garamond" })).toMatch(/font-family: "EB Garamond"[^}]*!important/);
+    expect(readLook({ font: "serif" }).font).toBe("literata");
   });
 
   it("dims pictures at night", () => {
     expect(pageStyles({ ...DEFAULT_LOOK, paper: "night" })).toContain("brightness(0.82)");
     expect(pageStyles(DEFAULT_LOOK)).not.toContain("brightness");
+  });
+});
+
+describe("typefaces for reading", () => {
+  it("ships every typeface offered, in regular, italic and bold", () => {
+    const css = fontFaces("http://tauri.localhost/");
+    for (const { stack } of Object.values(FONT_FACES)) {
+      const family = /^"([^"]+)"/.exec(stack)?.[1];
+      expect(css).toContain(`font-family: "${family}"; font-style: normal; font-weight: 400;`);
+      expect(css).toContain(`font-family: "${family}"; font-style: italic; font-weight: 400;`);
+      expect(css).toContain(`font-family: "${family}"; font-style: normal; font-weight: 700;`);
+    }
+    // addresses that hold inside a book's page, whose own address is a blob
+    expect(css).not.toMatch(/url\("\//);
   });
 });

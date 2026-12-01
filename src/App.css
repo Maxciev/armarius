@@ -3168,11 +3168,17 @@ body.resizing-columns {
 }
 
 /* Density: the smallest width of a cover in the grids drawn by CSS (the wall computes its own). */
+:root[data-density="xsmall"] {
+  --cover-min: 84px;
+}
 :root[data-density="small"] {
   --cover-min: 100px;
 }
 :root[data-density="large"] {
-  --cover-min: 180px;
+  --cover-min: 176px;
+}
+:root[data-density="xlarge"] {
+  --cover-min: 236px;
 }
 
 /* Evening: a warm veil over everything, which also dims it; clicks go through. */

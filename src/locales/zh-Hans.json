@@ -229,11 +229,14 @@
     },
     "covers": "封面",
     "density": {
+      "xsmall": "很小",
       "small": "小",
       "medium": "中",
-      "large": "大"
+      "large": "大",
+      "xlarge": "很大"
     },
     "shelves": "摆在木书架上",
+    "coversHint": "也可在封面墙上按住 Ctrl 滚动鼠标滚轮。",
     "evening": "夜间阅读",
     "eveningHint": "更暖、更暗的颜色，让眼睛在睡前休息。",
     "eveningMode": {
@@ -795,13 +798,12 @@
       "night": "夜间"
     },
     "size": "文字大小",
+    "sizeWheel": "也可在页面上按住 Ctrl 滚动鼠标滚轮。",
     "smaller": "调小",
     "larger": "调大",
     "font": "字体",
     "fonts": {
-      "book": "书本自带",
-      "serif": "经典",
-      "sans": "简洁"
+      "book": "书本自带"
     },
     "pages": "页面",
     "onePage": "单页",

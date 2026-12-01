@@ -243,11 +243,14 @@
     },
     "covers": "Capas",
     "density": {
+      "xsmall": "Muito pequenas",
       "small": "Pequenas",
       "medium": "Médias",
-      "large": "Grandes"
+      "large": "Grandes",
+      "xlarge": "Muito grandes"
     },
     "shelves": "Em prateleiras de madeira",
+    "coversHint": "Ou Ctrl + roda do mouse no mural de capas.",
     "evening": "Leitura noturna",
     "eveningHint": "Cores mais quentes e menos brilhantes, para descansar os olhos antes de dormir.",
     "eveningMode": {
@@ -903,13 +906,12 @@
       "night": "Noite"
     },
     "size": "Tamanho do texto",
+    "sizeWheel": "Ou Ctrl + roda do mouse na página.",
     "smaller": "Menor",
     "larger": "Maior",
     "font": "Fonte",
     "fonts": {
-      "book": "A do livro",
-      "serif": "Clássica",
-      "sans": "Simples"
+      "book": "A do livro"
     },
     "pages": "Páginas",
     "onePage": "Uma página",

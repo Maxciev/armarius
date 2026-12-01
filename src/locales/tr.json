@@ -236,11 +236,14 @@
     },
     "covers": "Kapaklar",
     "density": {
+      "xsmall": "Çok küçük",
       "small": "Küçük",
       "medium": "Orta",
-      "large": "Büyük"
+      "large": "Büyük",
+      "xlarge": "Çok büyük"
     },
     "shelves": "Ahşap raflarda",
+    "coversHint": "Ya da kapak duvarında Ctrl + fare tekerleği.",
     "evening": "Akşam okuması",
     "eveningHint": "Uyumadan önce gözlerinizi dinlendirmek için daha sıcak, daha az parlak renkler.",
     "eveningMode": {
@@ -849,13 +852,12 @@
       "night": "Gece"
     },
     "size": "Yazı boyutu",
+    "sizeWheel": "Ya da sayfada Ctrl + fare tekerleği.",
     "smaller": "Daha küçük",
     "larger": "Daha büyük",
     "font": "Yazı tipi",
     "fonts": {
-      "book": "Kitabınki",
-      "serif": "Klasik",
-      "sans": "Sade"
+      "book": "Kitabınki"
     },
     "pages": "Sayfalar",
     "onePage": "Tek sayfa",

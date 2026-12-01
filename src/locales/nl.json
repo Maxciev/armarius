@@ -236,11 +236,14 @@
     },
     "covers": "Omslagen",
     "density": {
+      "xsmall": "Heel klein",
       "small": "Klein",
       "medium": "Middel",
-      "large": "Groot"
+      "large": "Groot",
+      "xlarge": "Heel groot"
     },
     "shelves": "Op houten planken",
+    "coversHint": "Of Ctrl + scrollwiel op de omslagwand.",
     "evening": "Avondlezen",
     "eveningHint": "Warmere, minder felle kleuren, om je ogen rust te geven voor het slapengaan.",
     "eveningMode": {
@@ -849,13 +852,12 @@
       "night": "Nacht"
     },
     "size": "Tekstgrootte",
+    "sizeWheel": "Of Ctrl + scrollwiel op de pagina.",
     "smaller": "Kleiner",
     "larger": "Groter",
     "font": "Lettertype",
     "fonts": {
-      "book": "Dat van het boek",
-      "serif": "Klassiek",
-      "sans": "Eenvoudig"
+      "book": "Dat van het boek"
     },
     "pages": "Pagina’s",
     "onePage": "Eén pagina",

@@ -82,4 +82,6 @@ Interface texts live in `src/locales/<language>.json`, with English (`en.json`) 
 
 [GNU GPL v3 or later](LICENSE).
 
+The typefaces offered for reading books (EB Garamond, Libre Baskerville, Libre Caslon Text, Crimson Pro, Source Serif 4, Literata, Atkinson Hyperlegible Next) are shipped with Armarius under the [SIL Open Font License 1.1](https://openfontlicense.org/), from their `@fontsource` packages, which carry each licence.
+
 "Armarius" is a trademark of its maintainer: the license covers the code, not the name. A fork must be published under another name (see [TRADEMARKS.md](TRADEMARKS.md)).

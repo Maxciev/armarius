@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_DESIGN, eveningActive, storedDesign } from "./design";
+import { DEFAULT_DESIGN, eveningActive, nextDensity, storedDesign } from "./design";
 
 const at = (time: string) => new Date(`2026-12-01T${time}:00`);
 
@@ -32,5 +32,14 @@ describe("evening reading", () => {
 describe("design kept on the device", () => {
   it("falls back to the defaults when nothing can be read", () => {
     expect(storedDesign()).toEqual(DEFAULT_DESIGN);
+  });
+});
+
+describe("Ctrl and the wheel on the cover wall", () => {
+  it("goes one size at a time, and stops at either end", () => {
+    expect(nextDensity("medium", 1)).toBe("large");
+    expect(nextDensity("medium", -1)).toBe("small");
+    expect(nextDensity("xlarge", 1)).toBe("xlarge");
+    expect(nextDensity("xsmall", -1)).toBe("xsmall");
   });
 });
