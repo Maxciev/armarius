@@ -263,7 +263,82 @@
     "access": "Acessibilidade",
     "size": "Tamanho da interface",
     "sizePercent": "{{size}}%",
-    "contrast": "Contraste reforçado"
+    "contrast": "Contraste reforçado",
+    "themes": "Seus temas importados",
+    "themeLight": "Claro",
+    "themeDark": "Escuro",
+    "importTheme": "Importar um tema…",
+    "themeImported": "Tema “{{name}}” adicionado e escolhido.",
+    "themeRefused": "Tema recusado, pouco legível: {{reasons}}.",
+    "themeTooLow": "{{what}} {{ratio}}:1 em vez de {{min}}:1",
+    "themeBadFile": "Este arquivo não é um tema do Armarius (um arquivo .json no formato do texto para copiar abaixo).",
+    "themeRemove": "Remover “{{name}}”",
+    "themeAi": "Crie seu tema com sua IA",
+    "themeAiHint": "Copie este texto para o seu assistente (ChatGPT, Claude, Gemini…), substitua a linha entre colchetes pelo tema que você quer, salve a resposta em um arquivo .json e importe-o acima. O Armarius verifica se continua legível.",
+    "themeAiCopy": "Copiar o texto",
+    "themeAiCopied": "Texto copiado",
+    "themePromptDescribe": "[descreva aqui o tema que você quer, por exemplo: uma escrivaninha de jacarandá, clima de outono, botões verde-musgo]",
+    "contrastChecks": {
+      "ink": "texto sobre o fundo:",
+      "inkSurface": "texto sobre os painéis:",
+      "muted": "texto secundário:",
+      "sidebar": "texto da coluna:",
+      "accentInk": "texto sobre o destaque:",
+      "accent": "destaque sobre o fundo:"
+    },
+    "compose": "Monte sua estante",
+    "composeHint": "Escolha o material da coluna, a lateral esquerda do móvel, e depois o fundo: cores, prateleiras e contraste decorrem disso.",
+    "column": "Coluna",
+    "back": "Fundo",
+    "families": {
+      "wood": "Madeira",
+      "metal": "Metal",
+      "paper": "Papel"
+    },
+    "materials": {
+      "oak": "Carvalho claro",
+      "birch": "Bétula",
+      "cherry": "Cerejeira",
+      "walnut": "Nogueira",
+      "mahogany": "Mogno",
+      "ebony": "Ébano",
+      "steel": "Aço",
+      "alu": "Alumínio",
+      "bronze": "Bronze",
+      "cream": "Papel creme",
+      "kraft": "Kraft"
+    },
+    "leathers": {
+      "green": "Couro verde inglês",
+      "burgundy": "Couro bordô",
+      "navy": "Couro azul-noite",
+      "cognac": "Couro conhaque",
+      "black": "Couro preto"
+    },
+    "sameMaterial": {
+      "wood": "A mesma madeira",
+      "metal": "O mesmo metal",
+      "paper": "O mesmo papel"
+    },
+    "orLeather": "ou um couro",
+    "orPaint": "ou uma pintura",
+    "paints": {
+      "terracotta": "Terracota",
+      "olive": "Verde-oliva",
+      "duck": "Azul-petróleo",
+      "sage": "Verde-sálvia",
+      "griotte": "Ginja"
+    },
+    "paintOwn": "Sua cor",
+    "orWallpaper": "ou um papel de parede",
+    "wallpapers": {
+      "stripes": "Listras",
+      "floral": "Floral",
+      "leopard": "Oncinha",
+      "own": "O seu"
+    },
+    "wallpaperImport": "Importar o seu…",
+    "wallpaperBad": "Não foi possível ler esta imagem. Tente um JPEG ou um PNG."
   },
   "buy": {
     "open": "Onde comprar",
@@ -730,7 +805,8 @@
   "theme": {
     "toLight": "Tema claro",
     "toDark": "Tema escuro",
-    "system": "Seguir o sistema"
+    "system": "Seguir o sistema",
+    "terminal": "Terminal"
   },
   "table": {
     "columns": "Colunas",

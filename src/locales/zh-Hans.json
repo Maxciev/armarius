@@ -249,7 +249,82 @@
     "access": "无障碍",
     "size": "界面大小",
     "sizePercent": "{{size}}%",
-    "contrast": "高对比度"
+    "contrast": "高对比度",
+    "themes": "你导入的主题",
+    "themeLight": "浅色",
+    "themeDark": "深色",
+    "importTheme": "导入主题…",
+    "themeImported": "已添加并选用主题“{{name}}”。",
+    "themeRefused": "主题不够易读，已拒绝：{{reasons}}。",
+    "themeTooLow": "{{what}} {{ratio}}:1，至少需要 {{min}}:1",
+    "themeBadFile": "此文件不是 Armarius 主题（需要按下方文本格式编写的 .json 文件）。",
+    "themeRemove": "移除“{{name}}”",
+    "themeAi": "用你的 AI 制作专属主题",
+    "themeAiHint": "把这段文字复制到你的助手（ChatGPT、Claude、Gemini 等），把方括号那一行换成你想要的主题，将回答保存为 .json 文件，然后在上方导入。Armarius 会检查它是否易读。",
+    "themeAiCopy": "复制文字",
+    "themeAiCopied": "已复制",
+    "themePromptDescribe": "[在此描述你想要的主题，例如：红木书桌、秋日氛围、苔绿色按钮]",
+    "contrastChecks": {
+      "ink": "背景上的文字：",
+      "inkSurface": "面板上的文字：",
+      "muted": "次要文字：",
+      "sidebar": "侧栏文字：",
+      "accentInk": "强调色上的文字：",
+      "accent": "背景上的强调色："
+    },
+    "compose": "组合你的书柜",
+    "composeHint": "先选侧栏（书柜左侧立板）的材质，再选背景：颜色、搁板和对比度会随之确定。",
+    "column": "侧栏",
+    "back": "背景",
+    "families": {
+      "wood": "木材",
+      "metal": "金属",
+      "paper": "纸张"
+    },
+    "materials": {
+      "oak": "浅橡木",
+      "birch": "桦木",
+      "cherry": "樱桃木",
+      "walnut": "胡桃木",
+      "mahogany": "桃花心木",
+      "ebony": "乌木",
+      "steel": "钢",
+      "alu": "铝",
+      "bronze": "青铜",
+      "cream": "奶油色纸",
+      "kraft": "牛皮纸"
+    },
+    "leathers": {
+      "green": "英式绿皮革",
+      "burgundy": "酒红皮革",
+      "navy": "午夜蓝皮革",
+      "cognac": "干邑色皮革",
+      "black": "黑色皮革"
+    },
+    "sameMaterial": {
+      "wood": "同样的木材",
+      "metal": "同样的金属",
+      "paper": "同样的纸"
+    },
+    "orLeather": "或皮革",
+    "orPaint": "或涂料",
+    "paints": {
+      "terracotta": "陶土色",
+      "olive": "橄榄绿",
+      "duck": "鸭蓝色",
+      "sage": "鼠尾草绿",
+      "griotte": "酸樱桃红"
+    },
+    "paintOwn": "自定颜色",
+    "orWallpaper": "或壁纸",
+    "wallpapers": {
+      "stripes": "条纹",
+      "floral": "花卉",
+      "leopard": "豹纹",
+      "own": "你的壁纸"
+    },
+    "wallpaperImport": "导入你的壁纸…",
+    "wallpaperBad": "无法读取这张图片。请试试 JPEG 或 PNG。"
   },
   "buy": {
     "open": "在哪里购买",
@@ -646,7 +721,8 @@
   "theme": {
     "toLight": "浅色主题",
     "toDark": "深色主题",
-    "system": "跟随系统"
+    "system": "跟随系统",
+    "terminal": "终端"
   },
   "table": {
     "columns": "列",

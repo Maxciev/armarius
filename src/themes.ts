@@ -1,0 +1,475 @@
+// Armarius's themes: composed from a column and a back (eight ready-made), and those people import (a small JSON file,
+// often made by their own AI from the prompt in Settings). Every theme, built in or imported, is
+// the same kind of file: named colours, a texture for the column and the page, the shelves'
+// colours. Base light and dark stay in App.css; a theme paints over them, on <html>.
+
+import { drawTexture, drawWallpaper, WALLPAPER_GROUND, type WallpaperPattern } from "./textures";
+
+export type Texture = "none" | "wood" | "paper" | "brushed" | "leather" | "paint" | WallpaperPattern;
+export const TEXTURES: Texture[] = ["none", "wood", "paper", "brushed", "leather", "paint", "stripes", "floral", "leopard"];
+const PATTERNS: Texture[] = ["stripes", "floral", "leopard"];
+
+export interface ThemeColors {
+  bg: string;
+  surface: string;
+  surface2: string;
+  sidebar: string;
+  sidebarInk: string;
+  ink: string;
+  muted: string;
+  line: string;
+  lineStrong: string;
+  accent: string;
+  accentInk: string;
+  /** Text on the panels and buttons, when it differs from the page's (light wood on a leather back). */
+  surfaceInk?: string;
+}
+
+/** A theme file, as imported (and as the built-in themes are written). */
+export interface ThemeFile {
+  armariusTheme: 1;
+  name: string;
+  dark: boolean;
+  colors: ThemeColors;
+  texture?: { sidebar?: Texture; sidebarGrain?: string; page?: Texture; pageGrain?: string; sidebarStrength?: number; pageStrength?: number };
+  shelf?: { top: string; front: string; edge: string };
+  /** A bookcase: a shelf in the column's wood under each row of covers (whatever the Design setting). */
+  bookcase?: boolean;
+  /** The furniture drawn around the covers: wooden shelves, wire shelves, or a printer's rule. */
+  furniture?: Furniture;
+  /** The colour of a metal furniture's wires. */
+  wire?: string;
+  /** A wallpaper of the user's own (an image kept on this device; never read from a theme file). */
+  wallpaper?: { url: string; width: number };
+}
+
+export type Furniture = "wood" | "metal" | "paper" | "screen";
+
+export const COLOR_KEYS: (keyof ThemeColors)[] = ["bg", "surface", "surface2", "sidebar", "sidebarInk", "ink", "muted", "line", "lineStrong", "accent", "accentInk"];
+const COLOR = /^#[0-9a-f]{6}$/i;
+
+// ---------------------------------------------------------------- colours
+
+const channels = (c: string) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255);
+
+/** Relative luminance (WCAG). */
+export function luminance(c: string): number {
+  const [r, g, b] = channels(c).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** Contrast ratio between two colours (WCAG), from 1 to 21. */
+export function contrast(a: string, b: string): number {
+  const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m);
+  return (x + 0.05) / (y + 0.05);
+}
+
+/** `a` moved toward `b` by `share` (0 to 1). */
+export function mix(a: string, b: string, share: number): string {
+  const to = channels(b);
+  return `#${channels(a)
+    .map((v, i) => Math.round((v * (1 - share) + to[i] * share) * 255).toString(16).padStart(2, "0"))
+    .join("")}`;
+}
+
+// ---------------------------------------------------------------- composing one's bookcase
+
+/** What the column — the bookcase's left upright — can be made of. */
+export type ColumnMaterial = "oak" | "birch" | "cherry" | "walnut" | "mahogany" | "ebony" | "steel" | "alu" | "bronze" | "cream" | "kraft";
+/** The leathers the back of a wooden bookcase can be lined with. */
+export type Leather = "green" | "burgundy" | "navy" | "cognac" | "black";
+/** Wall paints of the moment, for the back of a wooden bookcase (or one's own colour, "paint-#rrggbb"). */
+export type Paint = "terracotta" | "olive" | "duck" | "sage" | "griotte";
+export const PAINTS: Record<Paint, string> = { terracotta: "#b4583a", olive: "#6e6b3d", duck: "#1e5a62", sage: "#9aab8f", griotte: "#7a1f2b" };
+export const PAINT_ORDER = Object.keys(PAINTS) as Paint[];
+/** Wallpapers: three drawn ones, and the user's own image ("wall-own"). */
+export const WALLPAPER_ORDER: WallpaperPattern[] = ["stripes", "floral", "leopard"];
+export type Back = "same" | Leather | `paint-${string}` | `wall-${WallpaperPattern | "own"}`;
+
+/** Whether a back is one Armarius knows (a stored choice may be old or hand-edited). */
+export function isBack(value: string): value is Back {
+  if (value === "same" || value in LEATHERS) return true;
+  const paint = /^paint-(.+)$/.exec(value)?.[1];
+  if (paint) return paint in PAINTS || COLOR.test(paint);
+  const wall = /^wall-(.+)$/.exec(value)?.[1];
+  return !!wall && (wall === "own" || (WALLPAPER_ORDER as string[]).includes(wall));
+}
+
+/** A wall's colour, moved as little as needed for text to read on it (a mid tone reads in neither black nor white). */
+export function wallColour(colour: string): string {
+  const steps = [0, 0.08, 0.16, 0.24, 0.32, 0.4, 0.5];
+  const tries = steps.flatMap((share) => [mix(colour, "#000000", share), mix(colour, "#ffffff", share)]);
+  return tries.find((c) => Math.max(contrast("#000000", c), contrast("#ffffff", c)) >= 7.6) ?? mix(colour, "#000000", 0.6);
+}
+
+/** The user's own wallpaper, as kept on the device (theme.ts). */
+export interface OwnWallpaper {
+  url: string;
+  width: number;
+  average: string;
+}
+
+export const COLUMNS: Record<ColumnMaterial, { family: Furniture; base: string; grain: string; strength: number; accent: string; wire?: string }> = {
+  oak: { family: "wood", base: "#d8b98d", grain: "#8a5a2c", strength: 0.75, accent: "#2f5a3a" },
+  birch: { family: "wood", base: "#e6dac4", grain: "#ad946c", strength: 0.6, accent: "#4f6b4b" },
+  cherry: { family: "wood", base: "#d39a72", grain: "#743617", strength: 0.7, accent: "#1f5f63" },
+  walnut: { family: "wood", base: "#3a2719", grain: "#120903", strength: 0.85, accent: "#c9a15a" },
+  mahogany: { family: "wood", base: "#5a2419", grain: "#1e0803", strength: 0.8, accent: "#d6b06a" },
+  ebony: { family: "wood", base: "#1c1816", grain: "#000000", strength: 0.9, accent: "#e8dcc2" },
+  steel: { family: "metal", base: "#34373c", grain: "#5b6068", strength: 0.42, accent: "#c27a4e", wire: "#9aa0a8" },
+  alu: { family: "metal", base: "#c4c8cd", grain: "#868b92", strength: 0.42, accent: "#1f5fa8", wire: "#7d838b" },
+  bronze: { family: "metal", base: "#56452f", grain: "#b0925f", strength: 0.55, accent: "#e2b46a", wire: "#c9a86c" },
+  cream: { family: "paper", base: "#f3ead9", grain: "#9c855f", strength: 0.34, accent: "#8e2c2c" },
+  kraft: { family: "paper", base: "#cfae84", grain: "#6d5434", strength: 0.4, accent: "#2f4a2a" },
+};
+export const COLUMN_ORDER = Object.keys(COLUMNS) as ColumnMaterial[];
+
+export const LEATHERS: Record<Leather, { base: string; grain: string }> = {
+  green: { base: "#1d3027", grain: "#0a140f" },
+  burgundy: { base: "#3e161b", grain: "#1a0609" },
+  navy: { base: "#19233a", grain: "#080d18" },
+  cognac: { base: "#6e4122", grain: "#2c1508" },
+  black: { base: "#181615", grain: "#000000" },
+};
+export const LEATHER_ORDER = Object.keys(LEATHERS) as Leather[];
+
+/** The first colour that reads on `bg` at `min` contrast, or the one that reads best. */
+function readable(bg: string, min: number, ...candidates: string[]): string {
+  return candidates.find((c) => contrast(c, bg) >= min) ?? candidates.reduce((best, c) => (contrast(c, bg) > contrast(best, bg) ? c : best));
+}
+
+/** A column and a back → a whole theme: every colour follows from the two materials. */
+export function composeTheme(column: ColumnMaterial, back: Back, name = `${column}:${back}`, own?: OwnWallpaper | null): ThemeFile {
+  const col = COLUMNS[column];
+  // what lines the back of a wooden bookcase when it is not the same wood: leather, paint, wallpaper
+  const lining = col.family === "wood" && back !== "same" ? liningOf(back, own) : null;
+  // the back of a bookcase is recessed, in the furniture's shade; a page of paper is not
+  // (as deep as the text still reads on it)
+  const shades = col.family === "paper" ? [0] : col.family === "wood" ? [0.2, 0.16, 0.12, 0.08] : [0.1];
+  const backs = shades.map((share) => mix(col.base, "#000000", share));
+  const bg = lining ? lining.bg : (backs.find((b) => Math.max(contrast("#000000", b), contrast("#ffffff", b)) >= 7.6) ?? backs[backs.length - 1]);
+  const dark = luminance(bg) < 0.18;
+  // the panels and buttons: on a lined back they are the furniture's wood, its own text on them
+  const woodPanel = luminance(col.base) < 0.18 ? mix(col.base, "#ffffff", 0.08) : mix(col.base, "#ffffff", 0.45);
+  const woodInk = readable(woodPanel, 7, luminance(col.base) < 0.18 ? "#f2ebe0" : "#22180e", luminance(col.base) < 0.18 ? "#ffffff" : "#000000");
+  const surface = lining ? woodPanel : dark ? mix(bg, "#ffffff", 0.07) : mix(bg, "#ffffff", 0.7);
+  // the text must read on the page and on the panels: on a dark page the panels are the harder
+  const ink = readable(dark && !lining ? surface : bg, 7, dark ? "#f2ebe0" : "#22180e", dark ? "#ffffff" : "#000000");
+  // the palest secondary text that still reads
+  const muted = [0.4, 0.34, 0.28, 0.22, 0.16, 0.1].map((share) => mix(ink, bg, share)).find((c) => contrast(c, bg) >= 4.5) ?? ink;
+  const accent = readable(bg, 3, col.accent, dark ? "#d6b06a" : "#2f5a3a", dark ? "#e8dcc2" : "#1f2a44");
+  // the shelves are the column's wood: their top catches the light, their front is the column's face
+  const top = luminance(col.base) < 0.18 ? 0.14 : 0.22;
+  const front = luminance(col.base) < 0.18 ? 0.04 : 0.03;
+  const material = col.family === "wood" ? "wood" : col.family === "metal" ? "brushed" : "paper";
+  return {
+    armariusTheme: 1,
+    name,
+    dark,
+    colors: {
+      bg,
+      surface,
+      surface2: lining ? mix(woodPanel, "#ffffff", 0.06) : dark ? mix(bg, "#ffffff", 0.11) : mix(bg, "#ffffff", 0.5),
+      sidebar: col.base,
+      sidebarInk: readable(col.base, 7, luminance(col.base) < 0.18 ? "#f2ebe0" : "#22180e", luminance(col.base) < 0.18 ? "#ffffff" : "#000000"),
+      ink,
+      muted,
+      line: mix(ink, bg, 0.85),
+      lineStrong: mix(ink, bg, 0.7),
+      accent,
+      accentInk: readable(accent, 4.5, "#ffffff", "#141210"),
+      ...(lining ? { surfaceInk: woodInk } : {}),
+    },
+    texture: {
+      sidebar: material,
+      sidebarGrain: col.grain,
+      sidebarStrength: col.strength,
+      page: lining ? lining.page : material,
+      pageGrain: lining ? lining.grain : col.grain,
+      pageStrength: lining ? lining.strength : col.family === "wood" ? 0.55 : col.strength * 0.8,
+    },
+    shelf: { top: mix(col.base, "#ffffff", top), front: mix(col.base, "#ffffff", front), edge: mix(col.base, "#000000", 0.4) },
+    bookcase: col.family === "wood",
+    furniture: col.family,
+    wire: col.wire,
+    ...(lining?.wallpaper ? { wallpaper: lining.wallpaper } : {}),
+  };
+}
+
+/** The back's colour (for the text on it) and its texture. */
+function liningOf(back: Back, own?: OwnWallpaper | null): { bg: string; page: Texture; grain: string; strength: number; wallpaper?: { url: string; width: number } } {
+  if (back in LEATHERS) {
+    const leather = LEATHERS[back as Leather];
+    return { bg: leather.base, page: "leather", grain: leather.grain, strength: 0.7 };
+  }
+  const paint = /^paint-(.+)$/.exec(back)?.[1];
+  if (paint) {
+    const bg = wallColour(paint in PAINTS ? PAINTS[paint as Paint] : COLOR.test(paint) ? paint.toLowerCase() : PAINTS.sage);
+    return { bg, page: "paint", grain: mix(bg, "#000000", 0.45), strength: 0.16 };
+  }
+  const wall = /^wall-(.+)$/.exec(back)?.[1];
+  if (wall === "own" && own) return { bg: wallColour(own.average), page: "none", grain: own.average, strength: 0, wallpaper: { url: own.url, width: own.width } };
+  const pattern = (WALLPAPER_ORDER as string[]).includes(wall ?? "") ? (wall as WallpaperPattern) : "stripes";
+  return { bg: WALLPAPER_GROUND[pattern], page: pattern, grain: WALLPAPER_GROUND[pattern], strength: 1 };
+}
+
+/** Whether the back is busy (a wallpaper): the text standing on it gets a soft halo (App.css). */
+export function patterned(theme: ThemeFile): boolean {
+  return !!theme.wallpaper || PATTERNS.includes(theme.texture?.page ?? "none");
+}
+
+// ---------------------------------------------------------------- the terminal, for those who code
+
+/** Green phosphor on black: no furniture, a dashed line under each row, everything in monospace (App.css). */
+export const TERMINAL: ThemeFile = {
+  armariusTheme: 1,
+  name: "Terminal",
+  dark: true,
+  colors: {
+    bg: "#050a06",
+    surface: "#0a140c",
+    surface2: "#0f1d12",
+    sidebar: "#020503",
+    sidebarInk: "#3dff7a",
+    ink: "#3dff7a",
+    muted: "#22b552",
+    line: "#123d1d",
+    lineStrong: "#1e6630",
+    accent: "#3dff7a",
+    accentInk: "#021006",
+  },
+  furniture: "screen",
+};
+
+// ---------------------------------------------------------------- the eight made with the app
+
+export type BuiltInTheme = "oak" | "walnut" | "steel" | "paper" | "english" | "birch" | "cherry" | "ebony";
+export const BUILT_IN_ORDER: BuiltInTheme[] = ["oak", "paper", "birch", "cherry", "walnut", "steel", "english", "ebony"];
+
+/** Each of the eight is a column and a back. */
+export const PRESETS: Record<BuiltInTheme, [ColumnMaterial, Back]> = {
+  oak: ["oak", "same"],
+  paper: ["cream", "same"],
+  birch: ["birch", "same"],
+  cherry: ["cherry", "same"],
+  walnut: ["walnut", "same"],
+  steel: ["steel", "same"],
+  english: ["mahogany", "green"],
+  ebony: ["ebony", "same"],
+};
+
+export const BUILT_IN = Object.fromEntries(BUILT_IN_ORDER.map((id) => [id, composeTheme(...PRESETS[id], id)])) as Record<BuiltInTheme, ThemeFile>;
+
+/** What a theme must reach to be readable; checked on import. */
+export const CONTRAST_CHECKS: { key: string; fg: keyof ThemeColors; bg: keyof ThemeColors; min: number }[] = [
+  { key: "ink", fg: "ink", bg: "bg", min: 7 },
+  { key: "inkSurface", fg: "ink", bg: "surface", min: 7 },
+  { key: "muted", fg: "muted", bg: "bg", min: 4.5 },
+  { key: "sidebar", fg: "sidebarInk", bg: "sidebar", min: 7 },
+  { key: "accentInk", fg: "accentInk", bg: "accent", min: 4.5 },
+  { key: "accent", fg: "accent", bg: "bg", min: 3 },
+];
+
+export type ThemeProblem = { kind: "format"; detail: string } | { kind: "contrast"; check: string; ratio: number; min: number };
+
+/**
+ * Reads a theme file: anything but the keys known is dropped, every colour must be "#rrggbb",
+ * and the text must be readable. Returns the clean theme, or what is wrong with it.
+ */
+export function readThemeFile(raw: unknown): { theme: ThemeFile } | { problems: ThemeProblem[] } {
+  const file = (raw && typeof raw === "object" ? raw : {}) as Partial<Record<string, unknown>>;
+  const problems: ThemeProblem[] = [];
+  if (file.armariusTheme !== 1) problems.push({ kind: "format", detail: "armariusTheme" });
+  const given = (file.colors && typeof file.colors === "object" ? file.colors : {}) as Record<string, unknown>;
+  const colors = {} as ThemeColors;
+  for (const key of COLOR_KEYS) {
+    const value = given[key];
+    if (typeof value === "string" && COLOR.test(value)) colors[key] = value.toLowerCase();
+    else problems.push({ kind: "format", detail: key });
+  }
+  if (typeof given.surfaceInk === "string" && COLOR.test(given.surfaceInk)) colors.surfaceInk = given.surfaceInk.toLowerCase();
+  if (problems.length) return { problems };
+  for (const check of CONTRAST_CHECKS) {
+    const fg = check.key === "inkSurface" ? (colors.surfaceInk ?? colors.ink) : colors[check.fg]!;
+    const ratio = contrast(fg, colors[check.bg]!);
+    if (ratio < check.min) problems.push({ kind: "contrast", check: check.key, ratio: Math.round(ratio * 10) / 10, min: check.min });
+  }
+  if (problems.length) return { problems };
+
+  const t = (file.texture && typeof file.texture === "object" ? file.texture : {}) as Record<string, unknown>;
+  const kind = (value: unknown): Texture => (TEXTURES.includes(value as Texture) ? (value as Texture) : "none");
+  const grain = (value: unknown, fallback: string) => (typeof value === "string" && COLOR.test(value) ? value.toLowerCase() : fallback);
+  const strength = (value: unknown) => (typeof value === "number" && Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : undefined);
+  const s = (file.shelf && typeof file.shelf === "object" ? file.shelf : {}) as Record<string, unknown>;
+  const dark = luminance(colors.bg) < 0.2;
+  const shelf = ["top", "front", "edge"].every((k) => typeof s[k] === "string" && COLOR.test(s[k] as string))
+    ? { top: (s.top as string).toLowerCase(), front: (s.front as string).toLowerCase(), edge: (s.edge as string).toLowerCase() }
+    : undefined;
+  return {
+    theme: {
+      armariusTheme: 1,
+      name: (typeof file.name === "string" && file.name.trim() ? file.name.trim() : "Theme").slice(0, 60),
+      // what the colours say, rather than what the file says
+      dark,
+      colors,
+      texture: {
+        sidebar: kind(t.sidebar),
+        sidebarGrain: grain(t.sidebarGrain, mix(colors.sidebar, dark ? "#000000" : "#5a3c1e", 0.5)),
+        page: kind(t.page),
+        pageGrain: grain(t.pageGrain, mix(colors.bg, dark ? "#000000" : "#5a3c1e", 0.5)),
+        sidebarStrength: strength(t.sidebarStrength),
+        pageStrength: strength(t.pageStrength),
+      },
+      shelf,
+      bookcase: file.bookcase === true,
+      furniture: file.bookcase === true ? "wood" : undefined,
+    },
+  };
+}
+
+// ---------------------------------------------------------------- textures
+
+/** How far each material goes from its base toward its grain, when the file does not say. */
+const STRENGTH: Record<Exclude<Texture, "none">, number> = { wood: 0.7, paper: 0.3, brushed: 0.4, leather: 0.6, paint: 0.16, stripes: 1, floral: 1, leopard: 1 };
+
+/** A texture as a CSS background layer, or "none". The page gets less of it than the column unless told. */
+export function textureImage(kind: Texture | undefined, base: string, grain: string, strength?: number, page = false, scale?: number): string {
+  if (!kind || kind === "none") return "none";
+  if (PATTERNS.includes(kind)) return drawWallpaper(kind as WallpaperPattern, { scale });
+  return drawTexture(kind as Exclude<Texture, "none" | WallpaperPattern>, base, grain, strength ?? (page ? STRENGTH[kind] * 0.6 : STRENGTH[kind]), { scale, seed: page ? 3 : 0 });
+}
+
+/** The textures of a theme (slow to draw: a fraction of a second), apart from its colours. */
+export function themeTextures(theme: ThemeFile, scale?: number): Record<string, string> {
+  const c = theme.colors;
+  const t = theme.texture ?? {};
+  const out: Record<string, string> = {
+    "--sidebar-texture": textureImage(t.sidebar, c.sidebar, t.sidebarGrain ?? c.line, t.sidebarStrength, false, scale),
+    "--bg-texture": theme.wallpaper ? `url("${theme.wallpaper.url}") 0 0 / ${theme.wallpaper.width}px auto` : textureImage(t.page, c.bg, t.pageGrain ?? c.line, t.pageStrength, true, scale),
+  };
+  // the shelves: a plank of the column's wood (the page's when the column is not wood), grain along it
+  const wood = t.sidebar === "wood" ? t.sidebarGrain : t.page === "wood" ? t.pageGrain : undefined;
+  // the furniture's pieces, as images the bookcase sizes itself (App.css): the shelves' front and
+  // top (grain along them), and the uprights' inner faces
+  const metal = theme.furniture === "metal";
+  if (theme.shelf && (wood || metal)) {
+    const kind = wood ? "wood" : "brushed";
+    const grain = wood ?? t.sidebarGrain ?? c.line;
+    const strength = wood ? 0.7 : 0.42;
+    const url = (layer: string) => (layer === "none" ? "none" : layer.slice(0, layer.indexOf('")') + 2));
+    out["--plank"] = url(drawTexture(kind, theme.shelf.front, grain, strength, { along: "horizontal", scale }));
+    out["--plank-top"] = url(drawTexture(kind, theme.shelf.top, grain, strength * 0.85, { along: "horizontal", scale, seed: 3 }));
+    out["--side"] = url(drawTexture(kind, c.sidebar, grain, strength, { scale, seed: 5 }));
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- what <html> gets
+
+/** The user's accent, when not the theme's own: [light, dark] value and ink (same as App.css). */
+export const ACCENT_VALUES: Record<string, [[string, string], [string, string]]> = {
+  blue: [["#1f5fa8", "#ffffff"], ["#82b6ee", "#0d1b2b"]],
+  burgundy: [["#8e2c3a", "#ffffff"], ["#ec97a3", "#2b0f15"]],
+  amber: [["#9a4d0e", "#ffffff"], ["#f2a865", "#2b1605"]],
+  violet: [["#5d3f9e", "#ffffff"], ["#b7a2ec", "#1d1433"]],
+  teal: [["#0f6f78", "#ffffff"], ["#6fd0d9", "#0a2427"]],
+  graphite: [["#3d3a35", "#ffffff"], ["#d3cec5", "#1c1b19"]],
+};
+
+/** The text of the panels and buttons: the theme's own when it has one, else the page's. */
+function surfaceVars(c: ThemeColors): Record<string, string> {
+  const ink = c.surfaceInk ?? c.ink;
+  const muted = c.surfaceInk ? ([0.4, 0.34, 0.28, 0.22, 0.16, 0.1].map((share) => mix(ink, c.surface, share)).find((m) => contrast(m, c.surface) >= 4.5) ?? ink) : c.muted;
+  return {
+    "--surface-ink": ink,
+    "--surface-muted": muted,
+    "--surface-line": c.surfaceInk ? mix(ink, c.surface, 0.85) : c.line,
+    "--surface-line-strong": c.surfaceInk ? mix(ink, c.surface, 0.7) : c.lineStrong,
+  };
+}
+
+/** The colours a theme sets (its textures: themeTextures), with the user's accent and contrast choices on top. */
+export function themeVars(theme: ThemeFile, options: { accent?: string; highContrast?: boolean } = {}): Record<string, string> {
+  const c = { ...theme.colors };
+  const accent = options.accent ? ACCENT_VALUES[options.accent] : undefined;
+  if (accent) [c.accent, c.accentInk] = accent[theme.dark ? 1 : 0];
+  if (options.highContrast) {
+    // each text goes all the way to black or white, by what it stands on
+    const strongOn = (background: string) => (luminance(background) < 0.18 ? "#ffffff" : "#000000");
+    const strong = strongOn(c.bg);
+    c.ink = strong;
+    c.sidebarInk = strongOn(c.sidebar);
+    if (c.surfaceInk) c.surfaceInk = strongOn(c.surface);
+    c.muted = mix(c.muted, strong, 0.45);
+    c.line = mix(c.line, strong, 0.25);
+    c.lineStrong = mix(c.lineStrong, strong, 0.35);
+  }
+  const shelf = theme.shelf;
+  return {
+    "--bg": c.bg,
+    "--surface": c.surface,
+    "--surface-2": c.surface2,
+    "--sidebar": c.sidebar,
+    "--sidebar-ink": c.sidebarInk,
+    "--sidebar-muted": mix(c.sidebarInk, c.sidebar, 0.36),
+    "--sidebar-line": mix(c.sidebarInk, c.sidebar, 0.78),
+    "--sidebar-surface": mix(c.sidebar, "#ffffff", luminance(c.sidebar) < 0.18 ? 0.08 : 0.55),
+    "--sidebar-surface-2": mix(c.sidebar, "#ffffff", luminance(c.sidebar) < 0.18 ? 0.12 : 0.4),
+    "--ink": c.ink,
+    "--muted": c.muted,
+    "--line": c.line,
+    "--line-strong": c.lineStrong,
+    "--accent": c.accent,
+    "--accent-ink": c.accentInk,
+    ...surfaceVars(c),
+    ...(shelf ? { "--shelf-top": shelf.top, "--shelf-front": shelf.front, "--shelf-edge": shelf.edge } : {}),
+    "--upright-front": mix(c.sidebar, "#000000", 0.08),
+    ...(theme.wire ? { "--wire": theme.wire } : {}),
+  };
+}
+
+// ---------------------------------------------------------------- the prompt for one's own AI
+
+/** What a person pastes into their assistant to have a theme made; `describe` is the line they fill in. */
+export function themePrompt(describe: string): string {
+  return `You will design a colour theme for Armarius, a desktop app for a library of e-books.
+Answer with one JSON object and nothing else: no explanation, no comments, no code fence.
+
+The theme I want: ${describe}
+
+Exact format (every colour as "#rrggbb"):
+{
+  "armariusTheme": 1,
+  "name": "Name of the theme",
+  "dark": false,
+  "colors": {
+    "bg": "page background",
+    "surface": "panels and cards",
+    "surface2": "secondary panels, hover",
+    "sidebar": "left column",
+    "sidebarInk": "text of the left column",
+    "ink": "main text",
+    "muted": "secondary text",
+    "line": "faint rules",
+    "lineStrong": "borders of buttons and fields",
+    "accent": "main buttons, links, the active choice",
+    "accentInk": "text on the accent",
+    "surfaceInk": "optional: text on panels and buttons, when it must differ from ink"
+  },
+  "texture": {
+    "sidebar": "none | wood | paper | brushed | leather",
+    "sidebarGrain": "colour of the grain of the column",
+    "page": "none | wood | paper | brushed | leather | paint | stripes | floral | leopard",
+    "pageGrain": "colour of the grain of the page"
+  },
+  "shelf": { "top": "#…", "front": "#…", "edge": "#…" },
+  "bookcase": false
+}
+("dark" is true when the background is dark; "shelf" is the plank under each row of covers, its top, front and lower edge; "bookcase": true puts a shelf under every row, made of the column's wood when its texture is wood.)
+
+Rules:
+- Contrast: "ink" on "bg" at least 7:1, and on "surface" too (or "surfaceInk" on "surface" when given); "muted" on "bg" at least 4.5:1; "sidebarInk" on "sidebar" at least 7:1; "accentInk" on "accent" at least 4.5:1; "accent" on "bg" at least 3:1. Armarius refuses a theme below these.
+- Book covers are bright: keep the background and the column calm and not too saturated.
+- One accent colour only.
+- No URL, no image, no font: only these keys.`;
+}

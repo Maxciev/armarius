@@ -249,7 +249,82 @@
     "access": "접근성",
     "size": "화면 크기",
     "sizePercent": "{{size}}%",
-    "contrast": "고대비"
+    "contrast": "고대비",
+    "themes": "가져온 테마",
+    "themeLight": "밝게",
+    "themeDark": "어둡게",
+    "importTheme": "테마 가져오기…",
+    "themeImported": "테마 “{{name}}”을(를) 추가하고 선택했습니다.",
+    "themeRefused": "가독성이 부족해 테마를 거부했습니다: {{reasons}}.",
+    "themeTooLow": "{{what}} {{ratio}}:1 ({{min}}:1 이상 필요)",
+    "themeBadFile": "이 파일은 Armarius 테마가 아닙니다(아래 복사할 텍스트 형식의 .json 파일이어야 합니다).",
+    "themeRemove": "“{{name}}” 삭제",
+    "themeAi": "AI로 나만의 테마 만들기",
+    "themeAiHint": "이 텍스트를 AI 도우미(ChatGPT, Claude, Gemini 등)에 붙여 넣고, 대괄호 줄을 원하는 테마로 바꾼 뒤, 답변을 .json 파일로 저장하여 위에서 가져오세요. Armarius가 읽기 쉬운지 확인합니다.",
+    "themeAiCopy": "텍스트 복사",
+    "themeAiCopied": "복사했습니다",
+    "themePromptDescribe": "[원하는 테마를 여기에 적으세요. 예: 자단나무 책상, 가을 분위기, 이끼색 버튼]",
+    "contrastChecks": {
+      "ink": "배경 위 텍스트:",
+      "inkSurface": "패널 위 텍스트:",
+      "muted": "보조 텍스트:",
+      "sidebar": "사이드바 텍스트:",
+      "accentInk": "강조색 위 텍스트:",
+      "accent": "배경 위 강조색:"
+    },
+    "compose": "책장 꾸미기",
+    "composeHint": "책장의 왼쪽 기둥인 사이드바의 재질을 고른 뒤 배경을 고르세요. 색, 선반, 대비가 자동으로 정해집니다.",
+    "column": "사이드바",
+    "back": "배경",
+    "families": {
+      "wood": "나무",
+      "metal": "금속",
+      "paper": "종이"
+    },
+    "materials": {
+      "oak": "밝은 오크",
+      "birch": "자작나무",
+      "cherry": "체리",
+      "walnut": "월넛",
+      "mahogany": "마호가니",
+      "ebony": "흑단",
+      "steel": "스틸",
+      "alu": "알루미늄",
+      "bronze": "청동",
+      "cream": "크림 종이",
+      "kraft": "크라프트"
+    },
+    "leathers": {
+      "green": "영국식 초록 가죽",
+      "burgundy": "버건디 가죽",
+      "navy": "미드나이트 블루 가죽",
+      "cognac": "코냑 가죽",
+      "black": "검정 가죽"
+    },
+    "sameMaterial": {
+      "wood": "같은 나무",
+      "metal": "같은 금속",
+      "paper": "같은 종이"
+    },
+    "orLeather": "또는 가죽",
+    "orPaint": "또는 페인트",
+    "paints": {
+      "terracotta": "테라코타",
+      "olive": "올리브 그린",
+      "duck": "덕 블루",
+      "sage": "세이지 그린",
+      "griotte": "그리오트"
+    },
+    "paintOwn": "원하는 색",
+    "orWallpaper": "또는 벽지",
+    "wallpapers": {
+      "stripes": "스트라이프",
+      "floral": "플로럴",
+      "leopard": "레오파드",
+      "own": "내 벽지"
+    },
+    "wallpaperImport": "내 벽지 가져오기…",
+    "wallpaperBad": "이 이미지를 읽을 수 없습니다. JPEG 또는 PNG로 시도해 보세요."
   },
   "buy": {
     "open": "구매처",
@@ -646,7 +721,8 @@
   "theme": {
     "toLight": "밝은 테마",
     "toDark": "어두운 테마",
-    "system": "시스템 설정 따르기"
+    "system": "시스템 설정 따르기",
+    "terminal": "터미널"
   },
   "table": {
     "columns": "열",

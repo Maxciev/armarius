@@ -284,7 +284,82 @@
     "access": "إمكانية الوصول",
     "size": "حجم الواجهة",
     "sizePercent": "{{size}}٪",
-    "contrast": "تباين أعلى"
+    "contrast": "تباين أعلى",
+    "themes": "سماتك المستوردة",
+    "themeLight": "فاتحة",
+    "themeDark": "داكنة",
+    "importTheme": "استيراد سمة…",
+    "themeImported": "أُضيفت السمة «{{name}}» واختيرت.",
+    "themeRefused": "رُفضت السمة لأنها غير مقروءة بما يكفي: {{reasons}}.",
+    "themeTooLow": "{{what}} {{ratio}}:1 بدلًا من {{min}}:1",
+    "themeBadFile": "هذا الملف ليس سمة Armarius (ملف ‎.json بصيغة النص المنسوخ أدناه).",
+    "themeRemove": "إزالة «{{name}}»",
+    "themeAi": "اصنع سمتك بذكائك الاصطناعي",
+    "themeAiHint": "انسخ هذا النص إلى مساعدك (ChatGPT أو Claude أو Gemini…)، واستبدل السطر بين القوسين المربعين بالسمة التي تريدها، واحفظ رده في ملف ‎.json، ثم استورده أعلاه. يتحقق Armarius من أنها تبقى مقروءة.",
+    "themeAiCopy": "نسخ النص",
+    "themeAiCopied": "نُسخ النص",
+    "themePromptDescribe": "[صف هنا السمة التي تريدها، مثلًا: مكتب من خشب الورد، أجواء خريفية، أزرار بلون الطحلب]",
+    "contrastChecks": {
+      "ink": "النص على الخلفية:",
+      "inkSurface": "النص على اللوحات:",
+      "muted": "النص الثانوي:",
+      "sidebar": "نص العمود:",
+      "accentInk": "النص على لون التمييز:",
+      "accent": "لون التمييز على الخلفية:"
+    },
+    "compose": "صمّم خزانة كتبك",
+    "composeHint": "اختر مادة العمود، أي الجانب الأيسر من الخزانة، ثم الخلفية: تتبع ذلك الألوانُ والرفوف والتباين.",
+    "column": "العمود",
+    "back": "الخلفية",
+    "families": {
+      "wood": "خشب",
+      "metal": "معدن",
+      "paper": "ورق"
+    },
+    "materials": {
+      "oak": "بلوط فاتح",
+      "birch": "بتولا",
+      "cherry": "كرز",
+      "walnut": "جوز",
+      "mahogany": "ماهوغني",
+      "ebony": "أبنوس",
+      "steel": "فولاذ",
+      "alu": "ألومنيوم",
+      "bronze": "برونز",
+      "cream": "ورق كريمي",
+      "kraft": "ورق كرافت"
+    },
+    "leathers": {
+      "green": "جلد أخضر إنجليزي",
+      "burgundy": "جلد عنابي",
+      "navy": "جلد أزرق داكن",
+      "cognac": "جلد كونياكي",
+      "black": "جلد أسود"
+    },
+    "sameMaterial": {
+      "wood": "الخشب نفسه",
+      "metal": "المعدن نفسه",
+      "paper": "الورق نفسه"
+    },
+    "orLeather": "أو جلد",
+    "orPaint": "أو طلاء",
+    "paints": {
+      "terracotta": "تيراكوتا",
+      "olive": "أخضر زيتوني",
+      "duck": "أزرق بترولي",
+      "sage": "أخضر مريمية",
+      "griotte": "كرزي داكن"
+    },
+    "paintOwn": "لونك الخاص",
+    "orWallpaper": "أو ورق جدران",
+    "wallpapers": {
+      "stripes": "خطوط",
+      "floral": "زهور",
+      "leopard": "نقش النمر",
+      "own": "ورقك الخاص"
+    },
+    "wallpaperImport": "استورد ورقك…",
+    "wallpaperBad": "تعذّرت قراءة هذه الصورة. جرّب JPEG أو PNG."
   },
   "buy": {
     "open": "أين تشتريه",
@@ -856,7 +931,8 @@
   "theme": {
     "toLight": "المظهر الفاتح",
     "toDark": "المظهر الداكن",
-    "system": "اتباع النظام"
+    "system": "اتباع النظام",
+    "terminal": "الطرفية"
   },
   "table": {
     "columns": "الأعمدة",

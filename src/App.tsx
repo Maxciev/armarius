@@ -30,7 +30,7 @@ import { ReaderPage } from "./components/ReaderPage";
 import { BookPage } from "./components/BookPage";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { BookTable } from "./components/BookTable";
-import { applyTheme, storedTheme, type Theme } from "./theme";
+import { applyTheme, storedTheme, themeFile, type Theme } from "./theme";
 import { DesignContext, applyDesign, saveDesign, storedDesign, type Design } from "./design";
 import { ReadingTabs } from "./components/ReadingTabs";
 import { EnhanceBar } from "./components/EnhanceBar";
@@ -149,7 +149,9 @@ function App() {
     saveDesign(next);
     setDesign(next);
   };
-  const designContext = useMemo(() => ({ design, choose: chooseDesign }), [design]); // eslint-disable-line react-hooks/exhaustive-deps
+  // a bookcase theme always has its shelves; the terminal never (its rows stand free)
+  const furniture = themeFile(theme)?.furniture;
+  const designContext = useMemo(() => ({ design: furniture ? { ...design, shelves: furniture !== "screen" } : design, choose: (next: Design) => chooseDesign({ ...next, shelves: design.shelves }) }), [design, theme]); // eslint-disable-line react-hooks/exhaustive-deps
   // the evening colours come and go with the clock
   useEffect(() => {
     if (design.evening.mode !== "scheduled") return;

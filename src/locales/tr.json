@@ -256,7 +256,82 @@
     "access": "Erişilebilirlik",
     "size": "Arayüz boyutu",
     "sizePercent": "%{{size}}",
-    "contrast": "Yüksek karşıtlık"
+    "contrast": "Yüksek karşıtlık",
+    "themes": "İçe aktardığınız temalar",
+    "themeLight": "Açık",
+    "themeDark": "Koyu",
+    "importTheme": "Tema içe aktar…",
+    "themeImported": "“{{name}}” teması eklendi ve seçildi.",
+    "themeRefused": "Tema reddedildi, yeterince okunaklı değil: {{reasons}}.",
+    "themeTooLow": "{{what}} {{min}}:1 yerine {{ratio}}:1",
+    "themeBadFile": "Bu dosya bir Armarius teması değil (aşağıda kopyalanacak metnin biçiminde bir .json dosyası).",
+    "themeRemove": "“{{name}}” kaldır",
+    "themeAi": "Yapay zekânızla kendi temanızı yapın",
+    "themeAiHint": "Bu metni asistanınıza (ChatGPT, Claude, Gemini…) kopyalayın, köşeli parantez içindeki satırı istediğiniz temayla değiştirin, yanıtı .json dosyası olarak kaydedin ve yukarıdan içe aktarın. Armarius okunaklı kaldığını denetler.",
+    "themeAiCopy": "Metni kopyala",
+    "themeAiCopied": "Metin kopyalandı",
+    "themePromptDescribe": "[istediğiniz temayı buraya yazın, örneğin: gül ağacından bir masa, sonbahar havası, yosun yeşili düğmeler]",
+    "contrastChecks": {
+      "ink": "arka plandaki metin:",
+      "inkSurface": "panellerdeki metin:",
+      "muted": "ikincil metin:",
+      "sidebar": "sütun metni:",
+      "accentInk": "vurgu üzerindeki metin:",
+      "accent": "arka plandaki vurgu:"
+    },
+    "compose": "Kitaplığınızı oluşturun",
+    "composeHint": "Kitaplığın sol dikmesi olan sütunun malzemesini, ardından arka planı seçin: renkler, raflar ve karşıtlık buna göre belirlenir.",
+    "column": "Sütun",
+    "back": "Arka plan",
+    "families": {
+      "wood": "Ahşap",
+      "metal": "Metal",
+      "paper": "Kâğıt"
+    },
+    "materials": {
+      "oak": "Açık meşe",
+      "birch": "Huş",
+      "cherry": "Kiraz",
+      "walnut": "Ceviz",
+      "mahogany": "Maun",
+      "ebony": "Abanoz",
+      "steel": "Çelik",
+      "alu": "Alüminyum",
+      "bronze": "Bronz",
+      "cream": "Krem kâğıt",
+      "kraft": "Kraft"
+    },
+    "leathers": {
+      "green": "İngiliz yeşili deri",
+      "burgundy": "Bordo deri",
+      "navy": "Gece mavisi deri",
+      "cognac": "Konyak rengi deri",
+      "black": "Siyah deri"
+    },
+    "sameMaterial": {
+      "wood": "Aynı ahşap",
+      "metal": "Aynı metal",
+      "paper": "Aynı kâğıt"
+    },
+    "orLeather": "ya da bir deri",
+    "orPaint": "ya da bir boya",
+    "paints": {
+      "terracotta": "Kiremit",
+      "olive": "Zeytin yeşili",
+      "duck": "Petrol mavisi",
+      "sage": "Adaçayı yeşili",
+      "griotte": "Vişne"
+    },
+    "paintOwn": "Kendi renginiz",
+    "orWallpaper": "ya da bir duvar kâğıdı",
+    "wallpapers": {
+      "stripes": "Çizgili",
+      "floral": "Çiçekli",
+      "leopard": "Leopar",
+      "own": "Sizinki"
+    },
+    "wallpaperImport": "Kendinizinkini içe aktarın…",
+    "wallpaperBad": "Bu görsel okunamadı. JPEG ya da PNG deneyin."
   },
   "buy": {
     "open": "Nereden alınır",
@@ -688,7 +763,8 @@
   "theme": {
     "toLight": "Açık tema",
     "toDark": "Koyu tema",
-    "system": "Sistemi izle"
+    "system": "Sistemi izle",
+    "terminal": "Terminal"
   },
   "table": {
     "columns": "Sütunlar",

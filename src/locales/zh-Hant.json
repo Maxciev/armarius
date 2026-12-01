@@ -249,7 +249,82 @@
     "access": "無障礙",
     "size": "介面大小",
     "sizePercent": "{{size}}%",
-    "contrast": "高對比"
+    "contrast": "高對比",
+    "themes": "你匯入的主題",
+    "themeLight": "淺色",
+    "themeDark": "深色",
+    "importTheme": "匯入主題…",
+    "themeImported": "已新增並選用主題「{{name}}」。",
+    "themeRefused": "主題不夠易讀，已拒絕：{{reasons}}。",
+    "themeTooLow": "{{what}} {{ratio}}:1，至少需要 {{min}}:1",
+    "themeBadFile": "此檔案不是 Armarius 主題（需要依下方文字格式撰寫的 .json 檔）。",
+    "themeRemove": "移除「{{name}}」",
+    "themeAi": "用你的 AI 製作專屬主題",
+    "themeAiHint": "把這段文字複製到你的助理（ChatGPT、Claude、Gemini 等），把方括號那一行換成你想要的主題，將回答儲存為 .json 檔，然後在上方匯入。Armarius 會檢查它是否易讀。",
+    "themeAiCopy": "複製文字",
+    "themeAiCopied": "已複製",
+    "themePromptDescribe": "[在此描述你想要的主題，例如：紅木書桌、秋日氛圍、苔綠色按鈕]",
+    "contrastChecks": {
+      "ink": "背景上的文字：",
+      "inkSurface": "面板上的文字：",
+      "muted": "次要文字：",
+      "sidebar": "側欄文字：",
+      "accentInk": "強調色上的文字：",
+      "accent": "背景上的強調色："
+    },
+    "compose": "組合你的書櫃",
+    "composeHint": "先選側欄（書櫃左側立板）的材質，再選背景：顏色、層板和對比度會隨之確定。",
+    "column": "側欄",
+    "back": "背景",
+    "families": {
+      "wood": "木材",
+      "metal": "金屬",
+      "paper": "紙張"
+    },
+    "materials": {
+      "oak": "淺橡木",
+      "birch": "樺木",
+      "cherry": "櫻桃木",
+      "walnut": "胡桃木",
+      "mahogany": "桃花心木",
+      "ebony": "烏木",
+      "steel": "鋼",
+      "alu": "鋁",
+      "bronze": "青銅",
+      "cream": "奶油色紙",
+      "kraft": "牛皮紙"
+    },
+    "leathers": {
+      "green": "英式綠皮革",
+      "burgundy": "酒紅皮革",
+      "navy": "午夜藍皮革",
+      "cognac": "干邑色皮革",
+      "black": "黑色皮革"
+    },
+    "sameMaterial": {
+      "wood": "同樣的木材",
+      "metal": "同樣的金屬",
+      "paper": "同樣的紙"
+    },
+    "orLeather": "或皮革",
+    "orPaint": "或塗料",
+    "paints": {
+      "terracotta": "陶土色",
+      "olive": "橄欖綠",
+      "duck": "鴨藍色",
+      "sage": "鼠尾草綠",
+      "griotte": "酸櫻桃紅"
+    },
+    "paintOwn": "自訂顏色",
+    "orWallpaper": "或壁紙",
+    "wallpapers": {
+      "stripes": "條紋",
+      "floral": "花卉",
+      "leopard": "豹紋",
+      "own": "你的壁紙"
+    },
+    "wallpaperImport": "匯入你的壁紙…",
+    "wallpaperBad": "無法讀取這張圖片。請試試 JPEG 或 PNG。"
   },
   "buy": {
     "open": "在哪裡購買",
@@ -646,7 +721,8 @@
   "theme": {
     "toLight": "淺色主題",
     "toDark": "深色主題",
-    "system": "跟隨系統"
+    "system": "跟隨系統",
+    "terminal": "終端機"
   },
   "table": {
     "columns": "欄位",

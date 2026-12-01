@@ -256,7 +256,82 @@
     "access": "Accessibility",
     "size": "Interface size",
     "sizePercent": "{{size}}%",
-    "contrast": "Higher contrast"
+    "contrast": "Higher contrast",
+    "themes": "Your imported themes",
+    "themeLight": "Light",
+    "themeDark": "Dark",
+    "importTheme": "Import a theme…",
+    "themeImported": "Theme “{{name}}” added and chosen.",
+    "themeRefused": "Theme refused, not readable enough: {{reasons}}.",
+    "themeTooLow": "{{what}} {{ratio}}:1 instead of {{min}}:1",
+    "themeBadFile": "This file is not an Armarius theme (a .json file in the format of the text to copy below).",
+    "themeRemove": "Remove “{{name}}”",
+    "themeAi": "Make your own theme with your AI",
+    "themeAiHint": "Copy this text into your assistant (ChatGPT, Claude, Gemini…), replace the line in brackets with the theme you want, save its answer as a .json file, then import it above. Armarius checks that it stays readable.",
+    "themeAiCopy": "Copy the text",
+    "themeAiCopied": "Text copied",
+    "themePromptDescribe": "[describe the theme you want here, for example: a rosewood desk, an autumn mood, moss-green buttons]",
+    "contrastChecks": {
+      "ink": "text on the background:",
+      "inkSurface": "text on the panels:",
+      "muted": "secondary text:",
+      "sidebar": "text of the column:",
+      "accentInk": "text on the accent:",
+      "accent": "accent on the background:"
+    },
+    "compose": "Compose your bookcase",
+    "composeHint": "Choose what the column, the bookcase's left upright, is made of, then the back: colours, shelves and contrast follow.",
+    "column": "Column",
+    "back": "Back",
+    "families": {
+      "wood": "Wood",
+      "metal": "Metal",
+      "paper": "Paper"
+    },
+    "materials": {
+      "oak": "Light oak",
+      "birch": "Birch",
+      "cherry": "Cherry",
+      "walnut": "Walnut",
+      "mahogany": "Mahogany",
+      "ebony": "Ebony",
+      "steel": "Steel",
+      "alu": "Aluminium",
+      "bronze": "Bronze",
+      "cream": "Cream paper",
+      "kraft": "Kraft"
+    },
+    "leathers": {
+      "green": "English green leather",
+      "burgundy": "Burgundy leather",
+      "navy": "Midnight blue leather",
+      "cognac": "Cognac leather",
+      "black": "Black leather"
+    },
+    "sameMaterial": {
+      "wood": "The same wood",
+      "metal": "The same metal",
+      "paper": "The same paper"
+    },
+    "orLeather": "or a leather",
+    "orPaint": "or a paint",
+    "paints": {
+      "terracotta": "Terracotta",
+      "olive": "Olive green",
+      "duck": "Teal blue",
+      "sage": "Sage green",
+      "griotte": "Morello red"
+    },
+    "paintOwn": "Your colour",
+    "orWallpaper": "or a wallpaper",
+    "wallpapers": {
+      "stripes": "Stripes",
+      "floral": "Floral",
+      "leopard": "Leopard",
+      "own": "Your own"
+    },
+    "wallpaperImport": "Import your own…",
+    "wallpaperBad": "This image could not be read. Try a JPEG or a PNG."
   },
   "buy": {
     "open": "Where to buy",
@@ -688,7 +763,8 @@
   "theme": {
     "toLight": "Light theme",
     "toDark": "Dark theme",
-    "system": "Follow the system"
+    "system": "Follow the system",
+    "terminal": "Terminal"
   },
   "table": {
     "columns": "Columns",

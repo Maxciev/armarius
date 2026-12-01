@@ -4,6 +4,7 @@
 
 import { createContext } from "react";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
+import { themeOptions } from "./theme";
 
 export type Density = "xsmall" | "small" | "medium" | "large" | "xlarge";
 export type Accent = "theme" | "blue" | "burgundy" | "amber" | "violet" | "teal" | "graphite";
@@ -122,6 +123,8 @@ export function applyDesign(design: Design, now = new Date()) {
   set("density", design.density === "medium" ? null : design.density);
   set("evening", eveningActive(design.evening, now) ? "on" : null);
   set("contrast", design.highContrast ? "high" : null);
+  // an Armarius theme sets its colours itself: it is told the accent and contrast chosen
+  themeOptions({ accent: design.accent === "theme" ? undefined : design.accent, highContrast: design.highContrast });
   void applySize(design.size);
 }
 

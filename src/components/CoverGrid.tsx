@@ -8,7 +8,7 @@ const GAP_X = 20;
 const GAP_Y = 28;
 const TEXT_HEIGHT = 58;
 /** Room taken by the shelf under the covers, when they stand on shelves. */
-const SHELF = 14;
+const SHELF = 40;
 
 interface Props {
   lib: LibraryView;

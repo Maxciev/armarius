@@ -270,7 +270,82 @@
     "access": "נגישות",
     "size": "גודל הממשק",
     "sizePercent": "{{size}}%",
-    "contrast": "ניגודיות גבוהה"
+    "contrast": "ניגודיות גבוהה",
+    "themes": "ערכות הנושא שייבאתם",
+    "themeLight": "בהירה",
+    "themeDark": "כהה",
+    "importTheme": "ייבוא ערכת נושא…",
+    "themeImported": "ערכת הנושא „{{name}}” נוספה ונבחרה.",
+    "themeRefused": "ערכת הנושא נדחתה, אינה קריאה מספיק: {{reasons}}.",
+    "themeTooLow": "{{what}} {{ratio}}:1 במקום {{min}}:1",
+    "themeBadFile": "קובץ זה אינו ערכת נושא של Armarius (קובץ ‎.json בתבנית הטקסט להעתקה שלמטה).",
+    "themeRemove": "הסרת „{{name}}”",
+    "themeAi": "צרו ערכת נושא משלכם עם ה-AI שלכם",
+    "themeAiHint": "העתיקו את הטקסט הזה לעוזר שלכם (ChatGPT,‏ Claude,‏ Gemini…), החליפו את השורה שבסוגריים המרובעים בערכת הנושא הרצויה, שמרו את התשובה כקובץ ‎.json וייבאו אותו למעלה. Armarius בודק שהיא נשארת קריאה.",
+    "themeAiCopy": "העתקת הטקסט",
+    "themeAiCopied": "הטקסט הועתק",
+    "themePromptDescribe": "[תארו כאן את ערכת הנושא הרצויה, למשל: שולחן כתיבה מעץ ורד, אווירת סתיו, כפתורים בירוק טחב]",
+    "contrastChecks": {
+      "ink": "טקסט על הרקע:",
+      "inkSurface": "טקסט על הלוחות:",
+      "muted": "טקסט משני:",
+      "sidebar": "טקסט העמודה:",
+      "accentInk": "טקסט על צבע ההדגשה:",
+      "accent": "צבע ההדגשה על הרקע:"
+    },
+    "compose": "הרכיבו את כוננית הספרים",
+    "composeHint": "בחרו את חומר העמודה, הדופן השמאלית של הכוננית, ואחר כך את הרקע: הצבעים, המדפים והניגודיות נגזרים מכך.",
+    "column": "עמודה",
+    "back": "רקע",
+    "families": {
+      "wood": "עץ",
+      "metal": "מתכת",
+      "paper": "נייר"
+    },
+    "materials": {
+      "oak": "אלון בהיר",
+      "birch": "ליבנה",
+      "cherry": "דובדבן",
+      "walnut": "אגוז",
+      "mahogany": "מהגוני",
+      "ebony": "הובנה",
+      "steel": "פלדה",
+      "alu": "אלומיניום",
+      "bronze": "ארד",
+      "cream": "נייר שמנת",
+      "kraft": "נייר קרפט"
+    },
+    "leathers": {
+      "green": "עור ירוק אנגלי",
+      "burgundy": "עור בורדו",
+      "navy": "עור כחול לילה",
+      "cognac": "עור קוניאק",
+      "black": "עור שחור"
+    },
+    "sameMaterial": {
+      "wood": "אותו עץ",
+      "metal": "אותה מתכת",
+      "paper": "אותו נייר"
+    },
+    "orLeather": "או עור",
+    "orPaint": "או צבע קיר",
+    "paints": {
+      "terracotta": "טרקוטה",
+      "olive": "ירוק זית",
+      "duck": "כחול פטרול",
+      "sage": "ירוק מרווה",
+      "griotte": "דובדבן חמוץ"
+    },
+    "paintOwn": "הצבע שלכם",
+    "orWallpaper": "או טפט",
+    "wallpapers": {
+      "stripes": "פסים",
+      "floral": "פרחוני",
+      "leopard": "נמר",
+      "own": "הטפט שלכם"
+    },
+    "wallpaperImport": "ייבוא טפט משלכם…",
+    "wallpaperBad": "לא ניתן לקרוא את התמונה. נסו JPEG או PNG."
   },
   "buy": {
     "open": "איפה לקנות",
@@ -737,7 +812,8 @@
   "theme": {
     "toLight": "ערכת נושא בהירה",
     "toDark": "ערכת נושא כהה",
-    "system": "לפי המערכת"
+    "system": "לפי המערכת",
+    "terminal": "מסוף"
   },
   "table": {
     "columns": "עמודות",

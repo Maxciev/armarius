@@ -256,7 +256,82 @@
     "access": "Barrierefreiheit",
     "size": "Größe der Oberfläche",
     "sizePercent": "{{size}} %",
-    "contrast": "Höherer Kontrast"
+    "contrast": "Höherer Kontrast",
+    "themes": "Ihre importierten Designs",
+    "themeLight": "Hell",
+    "themeDark": "Dunkel",
+    "importTheme": "Thema importieren…",
+    "themeImported": "Thema „{{name}}“ hinzugefügt und gewählt.",
+    "themeRefused": "Thema abgelehnt, nicht gut genug lesbar: {{reasons}}.",
+    "themeTooLow": "{{what}} {{ratio}}:1 statt {{min}}:1",
+    "themeBadFile": "Diese Datei ist kein Armarius-Thema (eine .json-Datei im Format des unten zu kopierenden Texts).",
+    "themeRemove": "„{{name}}“ entfernen",
+    "themeAi": "Eigenes Thema mit Ihrer KI erstellen",
+    "themeAiHint": "Kopieren Sie diesen Text in Ihren Assistenten (ChatGPT, Claude, Gemini…), ersetzen Sie die Zeile in Klammern durch das gewünschte Thema, speichern Sie die Antwort als .json-Datei und importieren Sie sie oben. Armarius prüft, ob es lesbar bleibt.",
+    "themeAiCopy": "Text kopieren",
+    "themeAiCopied": "Text kopiert",
+    "themePromptDescribe": "[beschreiben Sie hier das gewünschte Thema, z. B.: ein Schreibtisch aus Rosenholz, Herbststimmung, moosgrüne Schaltflächen]",
+    "contrastChecks": {
+      "ink": "Text auf dem Hintergrund:",
+      "inkSurface": "Text auf den Feldern:",
+      "muted": "Nebentext:",
+      "sidebar": "Text der Seitenleiste:",
+      "accentInk": "Text auf der Akzentfarbe:",
+      "accent": "Akzentfarbe auf dem Hintergrund:"
+    },
+    "compose": "Ihr Regal zusammenstellen",
+    "composeHint": "Wählen Sie das Material der Seitenleiste, der linken Regalwand, dann die Rückwand: Farben, Regalböden und Kontrast ergeben sich daraus.",
+    "column": "Seitenleiste",
+    "back": "Rückwand",
+    "families": {
+      "wood": "Holz",
+      "metal": "Metall",
+      "paper": "Papier"
+    },
+    "materials": {
+      "oak": "Helle Eiche",
+      "birch": "Birke",
+      "cherry": "Kirschbaum",
+      "walnut": "Nussbaum",
+      "mahogany": "Mahagoni",
+      "ebony": "Ebenholz",
+      "steel": "Stahl",
+      "alu": "Aluminium",
+      "bronze": "Bronze",
+      "cream": "Cremepapier",
+      "kraft": "Kraftpapier"
+    },
+    "leathers": {
+      "green": "Englisches grünes Leder",
+      "burgundy": "Bordeauxrotes Leder",
+      "navy": "Nachtblaues Leder",
+      "cognac": "Cognacfarbenes Leder",
+      "black": "Schwarzes Leder"
+    },
+    "sameMaterial": {
+      "wood": "Dasselbe Holz",
+      "metal": "Dasselbe Metall",
+      "paper": "Dasselbe Papier"
+    },
+    "orLeather": "oder ein Leder",
+    "orPaint": "oder eine Wandfarbe",
+    "paints": {
+      "terracotta": "Terrakotta",
+      "olive": "Olivgrün",
+      "duck": "Petrolblau",
+      "sage": "Salbeigrün",
+      "griotte": "Sauerkirschrot"
+    },
+    "paintOwn": "Ihre Farbe",
+    "orWallpaper": "oder eine Tapete",
+    "wallpapers": {
+      "stripes": "Streifen",
+      "floral": "Blumen",
+      "leopard": "Leopard",
+      "own": "Ihre eigene"
+    },
+    "wallpaperImport": "Eigene importieren…",
+    "wallpaperBad": "Dieses Bild konnte nicht gelesen werden. Versuchen Sie ein JPEG oder PNG."
   },
   "buy": {
     "open": "Wo kaufen",
@@ -688,7 +763,8 @@
   "theme": {
     "toLight": "Helles Design",
     "toDark": "Dunkles Design",
-    "system": "Dem System folgen"
+    "system": "Dem System folgen",
+    "terminal": "Terminal"
   },
   "table": {
     "columns": "Spalten",
