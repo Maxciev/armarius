@@ -94,21 +94,46 @@ pub struct Details {
     pub cover: Option<Vec<u8>>,
 }
 
-/// What a Kindle knows a MOBI, AZW or AZW3 file by: the identifier in its EXTH 113 (an ASIN,
-/// or the uuid calibre and Armarius write there) and its kind of document in 501 ("EBOK",
-/// "PDOC"). The Kindle names the cover thumbnail of the book after them. None for another file.
-pub fn kindle_key(data: &[u8]) -> Option<(String, String)> {
+/// What a Kindle wants to know of a MOBI, AZW or AZW3 file, besides the book itself.
+pub struct KindleFacts {
+    /// The Palm database's name.
+    pub name: String,
+    /// The length of the text without compression (record 0 says it).
+    pub text_length: u32,
+    /// The MOBI version of record 0: 8 for a KF8 book (AZW3), 6 for an older one.
+    pub version: u32,
+    /// The identifier in EXTH 113 (an ASIN, or the uuid calibre and Armarius write there).
+    pub id: Option<String>,
+    /// The kind of document in EXTH 501 ("EBOK", "PDOC").
+    pub kind: Option<String>,
+}
+
+/// What a Kindle wants to know of a MOBI, AZW or AZW3 file; None for another file.
+pub fn kindle_facts(data: &[u8]) -> Option<KindleFacts> {
     let pdb = Pdb::parse(data).ok()?;
     if !pdb.kind.eq_ignore_ascii_case(b"BOOKMOBI") {
         return None;
     }
     let records = &pdb.records;
-    let header = Header::parse(records.first()?, false);
+    let record0 = records.first()?;
+    let header = Header::parse(record0, false);
     let kf8 = header.exth.as_ref().and_then(|e| e.kf8_header).map(|k| k as usize).filter(|&k| k >= 1 && k < records.len() && records[k - 1] == b"BOUNDARY").map(|k| Header::parse(records[k], false));
     let exths = [header.exth.as_ref(), kf8.as_ref().and_then(|h| h.exth.as_ref())];
-    let id = exths.iter().flatten().find_map(|e| e.asin.clone())?;
-    let kind = exths.iter().flatten().find_map(|e| e.cdetype.clone())?;
-    Some((id, kind))
+    Some(KindleFacts {
+        name: pdb.name.clone(),
+        text_length: headers::be32(record0, 4)?,
+        version: header.version,
+        id: exths.iter().flatten().find_map(|e| e.asin.clone()),
+        kind: exths.iter().flatten().find_map(|e| e.cdetype.clone()),
+    })
+}
+
+/// What a Kindle knows a MOBI, AZW or AZW3 file by: the identifier in its EXTH 113 and its kind
+/// of document in 501. The Kindle names the cover thumbnail of the book after them. None for
+/// another file, or one that does not say.
+pub fn kindle_key(data: &[u8]) -> Option<(String, String)> {
+    let facts = kindle_facts(data)?;
+    Some((facts.id?, facts.kind?))
 }
 
 /// The details of a MOBI, AZW, AZW3 or PRC file: its EXTH block (title, authors, publisher,

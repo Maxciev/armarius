@@ -652,12 +652,16 @@ fn send_book(library: &Path, device: &Device, store: &Store, folder: &str, card:
     let written = if embedded { store.put_staged(&relative, &staged, cancel) } else { store.put_file(&relative, &source, cancel) };
     let bytes = written.map_err(|e| AppError::new(if e == "cancelled" { "cancelled" } else { "readerWrite" }, e))?;
 
-    // a Kindle shows the cover from a picture of its own, beside the book
-    let thumbnail = if device.profile == "kindle" && kindle::FORMATS.contains(&format.as_str()) { kindle::put_for(store, &source, cover.as_deref()) } else { None };
+    // a Kindle shows the cover from a picture of its own, and page numbers from a map beside the book
+    let kindle = device.profile == "kindle" && kindle::FORMATS.contains(&format.as_str());
+    let thumbnail = if kindle { kindle::put_extras(store, &device.books_folder, &source, &relative, cover.as_deref()) } else { None };
 
     // the book was on the reader under another name (its title changed since): one copy is enough
     if let Some(previous) = manifest.books.get(&card.id).filter(|p| !p.path.eq_ignore_ascii_case(&relative)) {
         let _ = store.remove_file(&previous.path);
+        if device.profile == "kindle" {
+            kindle::remove_pages(store, &previous.path);
+        }
         store.remove_dir_if_empty(store::parent(&previous.path));
     }
     manifest.books.insert(card.id.clone(), Sent { path: relative.clone(), title: card.title.clone(), sent_at: crate::folder::card::iso(now), thumbnail });
@@ -683,6 +687,9 @@ fn drop_twins(device: &Device, store: &Store, held: &mut Vec<shelf::ReaderBook>)
         let Some(other) = held.iter().find(|b| b.book == book && !b.path.to_lowercase().starts_with(&own)).map(|b| b.path.clone()) else { continue };
         if store.remove_file(&sent.path).is_err() {
             continue;
+        }
+        if device.profile == "kindle" {
+            kindle::remove_pages(store, &sent.path);
         }
         store.remove_dir_if_empty(store::parent(&sent.path));
         sent.path = other;
@@ -1166,6 +1173,17 @@ mod tests {
         assert_eq!((picture.width(), picture.height()), (250, 500));
         assert_eq!(fs::read(&kept).unwrap(), fs::read(&thumb).unwrap());
         assert_eq!(on_device(&device).books[&card.id].thumbnail.as_deref(), Some(name.as_str()));
+        // page numbers: a map beside the book, this Kindle keeping no `.sdr` folder yet
+        let folder = reader.join("documents/Armarius/Terry Pratchett");
+        let beside = folder.join("Mort - Terry Pratchett.apnx");
+        let inside = folder.join("Mort - Terry Pratchett.sdr/Mort - Terry Pratchett.apnx");
+        let apnx = fs::read(&beside).unwrap();
+        assert_eq!(&apnx[..4], &65537u32.to_be_bytes());
+        let length = u32::from_be_bytes(apnx[8..12].try_into().unwrap()) as usize;
+        let header = std::str::from_utf8(&apnx[12..12 + length]).unwrap();
+        assert!(header.contains(&format!("\"asin\":\"{}\"", card.id)) && header.contains("\"cdeType\":\"EBOK\"") && header.contains("\"format\":\"MOBI_8\""), "{header}");
+        assert!(!inside.exists());
+
         // the bug: a blank picture in its place, put back when the Kindle is read again
         fs::write(&thumb, b"blank").unwrap();
         let store = Store::of(&device).unwrap();
@@ -1174,15 +1192,20 @@ mod tests {
         assert_eq!(kindle::restore(&store), 0);
         let formats: Vec<&str> = card.files.iter().map(|f| f.format.as_str()).collect();
         assert_eq!(formats, ["EPUB", "AZW3"]);
+        // sent again, once the Kindle keeps `.sdr` folders by its books: the map goes inside
+        fs::create_dir_all(reader.join("documents/Other.sdr")).unwrap();
         // sent again: the AZW3 the library now has is sent, nothing is converted twice
         let again = send_converting(&library, &data, &device, &[id], Converting { better: true, needed: true }, 1_795_430_000, &cancel, |_, _, _| {}, &|_, _, _| {}).unwrap();
         assert_eq!((again.sent.len(), again.converted.len()), (1, 0));
         assert!(thumb.is_file());
+        assert!(inside.is_file() && !beside.exists());
 
         // removed from the Kindle: its picture and the copy go with it
         let path = on_device(&device).books[&card.id].path.clone();
         shelf::remove_book(&library, &data, &device, &path).unwrap();
         assert!(!thumb.exists() && !kept.exists() && !sent.exists());
+        // and its page map, with the `.sdr` folder and the author's folder left empty
+        assert!(!inside.exists() && !folder.exists());
         let _ = fs::remove_dir_all(&tmp);
     }
 
@@ -1409,6 +1432,9 @@ mod tests {
         // a cover smaller than 500 pixels is not enlarged
         assert_eq!(image::load_from_memory(&fs::read(&thumb).unwrap()).unwrap().height(), 450);
         assert_eq!(fs::read(&kept).unwrap(), fs::read(&thumb).unwrap());
+        // a Kindle that speaks MTP keeps a `.sdr` folder by each book: the page map goes there
+        let pages = backing.join("documents/Armarius/Terry Pratchett/Mort - Terry Pratchett.sdr/Mort - Terry Pratchett.apnx");
+        assert_eq!(&fs::read(&pages).unwrap()[..4], &65537u32.to_be_bytes());
 
         fs::write(&thumb, b"blank").unwrap();
         let store = Store::of(&device).unwrap();
@@ -1420,7 +1446,7 @@ mod tests {
 
         let path = on_device(&device).books[&card.id].path.clone();
         shelf::remove_book(&library, &data, &device, &path).unwrap();
-        assert!(!thumb.exists() && !kept.exists());
+        assert!(!thumb.exists() && !kept.exists() && !pages.exists());
         drop(plugged);
         let _ = fs::remove_dir_all(&tmp);
     }

@@ -296,6 +296,9 @@ pub fn remove_book(library: &Path, data: &Path, device: &Device, path: &str) -> 
     if let Some(name) = thumbnail.flatten() {
         kindle::remove(&store, &name);
     }
+    if device.profile == "kindle" {
+        kindle::remove_pages(&store, &book.path);
+    }
     // an author's folder left empty goes too; the reader's own lists forget the file by themselves
     store.remove_dir_if_empty(store::parent(&book.path));
     Ok(())
