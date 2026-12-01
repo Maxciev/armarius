@@ -80,6 +80,7 @@ dependencies = [
  "flate2",
  "fs4",
  "futures",
+ "futures-timer",
  "html-escape",
  "image",
  "keyring",

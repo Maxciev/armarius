@@ -498,6 +498,11 @@ fn mtp_devices(data: &Path) -> (Vec<Device>, Vec<Device>) {
         .partition(|d| d.recognised != "none" || settings.mtp_readers.contains(&d.key))
 }
 
+/// The names of the devices plugged in that stopped answering (see `mtp`).
+pub fn stuck() -> Vec<String> {
+    mtp::stuck()
+}
+
 /// The devices plugged in that may not be e-readers (phones, tablets…), offered to the user.
 pub fn others(data: &Path) -> Vec<Device> {
     mtp_devices(data).1
@@ -665,7 +670,7 @@ fn send_book(library: &Path, device: &Device, store: &Store, folder: &str, card:
         Some(path) => path.clone(),
         None => join(&[&device.books_folder, FOLDER, &names::author_dir(&card.authors), &name]),
     };
-    store.create_dir_all(store::parent(&relative)).map_err(|e| AppError::new("readerWrite", e))?;
+    store.create_dir_all(store::parent(&relative)).map_err(store::write_error)?;
 
     // EPUB: a copy that says what the card says, when the file itself says something else
     let cover = fs::read(dir.join(COVER_FILE)).ok();
@@ -678,7 +683,7 @@ fn send_book(library: &Path, device: &Device, store: &Store, folder: &str, card:
     let staged = store.staging(&relative);
     let embedded = (format == "EPUB" || format == "KEPUB") && !embed::already_says(&source, &meta) && embed::write_copy(&source, &staged, &meta).is_ok();
     let written = if embedded { store.put_staged(&relative, &staged, cancel) } else { store.put_file(&relative, &source, cancel) };
-    let bytes = written.map_err(|e| AppError::new(if e == "cancelled" { "cancelled" } else { "readerWrite" }, e))?;
+    let bytes = written.map_err(store::write_error)?;
 
     // a Kindle shows the cover from a picture of its own, and page numbers from a map beside the book
     let kindle = device.profile == "kindle" && kindle::FORMATS.contains(&format.as_str());
@@ -694,7 +699,7 @@ fn send_book(library: &Path, device: &Device, store: &Store, folder: &str, card:
     }
     manifest.books.insert(card.id.clone(), Sent { path: relative.clone(), title: card.title.clone(), sent_at: crate::folder::card::iso(now), thumbnail });
     // (a book replaced where calibre had put it may be the first thing Armarius writes here)
-    store.write_json(&manifest_rel(device), manifest).map_err(|e| AppError::new("readerWrite", e))?;
+    store.write_json(&manifest_rel(device), manifest).map_err(store::write_error)?;
     Ok(Copied { bytes, path: relative, in_place: in_place.is_some() })
 }
 

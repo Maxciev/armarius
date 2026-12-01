@@ -390,6 +390,8 @@ export function installDevMock() {
         }
         case "cancel_convert":
           return null;
+        case "devices_stuck":
+          return new URLSearchParams(location.search).has("stuck") ? ["Kindle Scribe"] : [];
         case "devices_other":
           return phoneAllowed ? [] : [{ root: "mtp:PIXEL0001", transport: "mtp", key: "mtp-18d1-PIXEL0001", name: "Google Pixel 9", profile: "generic", recognised: "none", formats: [], booksFolder: "Documents", firmware: null, freeBytes: 90e9, totalBytes: 241e9, onDevice: [] }];
         case "device_allow":

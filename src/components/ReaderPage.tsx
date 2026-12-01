@@ -124,11 +124,16 @@ export function ReaderPage({ lib, readers, onOpenSettings, onLibraryChanged, onR
 
   // devices plugged in that may not be e-readers (phones, tablets): offered, not used
   const [others, setOthers] = useState<ReaderDevice[]>([]);
+  // devices plugged in that stopped answering: to be unplugged and plugged in again
+  const [stuck, setStuck] = useState<string[]>([]);
 
   const refresh = useCallback(async () => {
     invoke<ReaderDevice[]>("devices_other")
       .then(setOthers)
       .catch(() => setOthers([]));
+    invoke<string[]>("devices_stuck")
+      .then(setStuck)
+      .catch(() => setStuck([]));
     try {
       setDevices(await invoke<ReaderDevice[]>("devices"));
     } catch (e) {
@@ -595,6 +600,9 @@ export function ReaderPage({ lib, readers, onOpenSettings, onLibraryChanged, onR
             </div>
           </>
         )}
+        {stuck.map((name) => (
+          <p key={name}>{t("reader.stuck", { name })}</p>
+        ))}
         {others.map((o) => (
           <p key={o.key} className="muted">
             {t("reader.other", { name: o.name })}{" "}

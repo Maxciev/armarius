@@ -56,6 +56,7 @@ pdfboss-text = "2.16"
 # MTP stack on Windows, USB on macOS and Linux, in pure Rust
 mtp-rs = "0.38"
 futures = "0.3"
+futures-timer = "3"
 bytes = "1"
 
 

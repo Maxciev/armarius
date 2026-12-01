@@ -14,20 +14,39 @@
 //! A device is opened once, when it is first seen plugged in, and kept open until it is unplugged
 //! or ejected. A device that refuses to be opened (another kind of USB device, an Android phone
 //! still locked) is tried again a little later, not on every look.
+//!
+//! A device can stop answering in the middle of a call (an Android phone does, after a transfer
+//! cut short) and Windows' MTP stack then waits for ever. No call is waited for longer than the
+//! device stays silent: past `CALL_LIMIT` without an answer, or without taking any more of a file
+//! being sent, the call is given up, and the device is no longer used until it is unplugged.
 
 use futures::executor::block_on;
-use mtp_rs::{MtpDevice, NewObjectInfo, ObjectHandle, ObjectInfo, Storage, UtcOffset};
+use futures::future::{select, Either};
+use mtp_rs::{MtpDevice, MtpDeviceInfo, NewObjectInfo, ObjectHandle, ObjectInfo, Storage, UtcOffset};
 use std::collections::HashMap;
+use std::future::Future;
 use std::io::Read;
 use std::path::Path;
+use std::pin::pin;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{mpsc, Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
 /// What a reader's `root` starts with when it is an MTP device: `mtp:<serial number>`.
 pub const PREFIX: &str = "mtp:";
 /// A device that refused to be opened is tried again after this long.
 const RETRY_AFTER: Duration = Duration::from_secs(20);
+/// A device silent for this long during a call has stopped answering.
+const CALL_LIMIT: Duration = Duration::from_secs(45);
+/// Opening a device takes no longer than this.
+const OPEN_LIMIT: Duration = Duration::from_secs(20);
+/// A file read from the device is given this much longer per megabyte (what it has read so far
+/// is not seen).
+const READ_PER_MB: Duration = Duration::from_secs(1);
+/// How often a call waited for is looked at.
+const TICK: Duration = Duration::from_millis(250);
+/// The error of a call given up: the device stopped answering.
+pub const STALLED: &str = "the reader stopped answering";
 /// What is sent at a time while a file goes to the device.
 const CHUNK: usize = 1 << 20;
 
@@ -60,6 +79,19 @@ pub struct Conn {
     free_bytes: AtomicU64,
     /// Folder listings, by the folder's path in lower case ("" is the root).
     listings: Mutex<HashMap<String, Vec<ObjectInfo>>>,
+    opened: Instant,
+    /// When the device last answered or took part of a file, in milliseconds after `opened`.
+    heard: AtomicU64,
+    /// It stopped answering: nothing more is asked of it.
+    stalled: AtomicBool,
+}
+
+/// A device plugged in that stopped answering.
+struct Stuck {
+    location: u64,
+    name: String,
+    /// Kept until the device is unplugged: letting it go waits for the call it is stuck in.
+    conn: Option<Arc<Conn>>,
 }
 
 #[derive(Default)]
@@ -67,6 +99,7 @@ struct Registry {
     open: Vec<Arc<Conn>>,
     /// USB locations that refused to be opened, and when.
     refused: HashMap<u64, Instant>,
+    stuck: Vec<Stuck>,
 }
 
 fn registry() -> &'static Mutex<Registry> {
@@ -74,8 +107,31 @@ fn registry() -> &'static Mutex<Registry> {
     REGISTRY.get_or_init(Default::default)
 }
 
+fn lock() -> std::sync::MutexGuard<'static, Registry> {
+    registry().lock().unwrap_or_else(|e| e.into_inner())
+}
+
 fn text(e: impl std::fmt::Display) -> String {
     e.to_string()
+}
+
+/// "Pixel 11 Pro XL" with its maker when the model does not say it.
+fn label(maker: &str, model: &str) -> String {
+    match (maker.trim(), model.trim()) {
+        ("", model) => model.to_string(),
+        (maker, "") => maker.to_string(),
+        (maker, model) if model.to_lowercase().contains(&maker.to_lowercase()) => model.to_string(),
+        (maker, model) => format!("{maker} {model}"),
+    }
+}
+
+/// What `work` gives, unless it takes longer than `limit`: it is then left to finish on its own.
+fn within<T: Send + 'static>(limit: Duration, work: impl FnOnce() -> T + Send + 'static) -> Option<T> {
+    let (tx, rx) = mpsc::channel();
+    std::thread::spawn(move || {
+        let _ = tx.send(work());
+    });
+    rx.recv_timeout(limit).ok()
 }
 
 /// "documents/Armarius" → ["documents", "Armarius"]; "" → [].
@@ -143,40 +199,65 @@ fn open(info: &mtp_rs::MtpDeviceInfo) -> Result<Conn, String> {
         storage,
         device,
         listings: Mutex::new(HashMap::new()),
+        opened: Instant::now(),
+        heard: AtomicU64::new(0),
+        stalled: AtomicBool::new(false),
     })
 }
 
 /// The MTP devices plugged in and ready, opened once and kept open.
 pub fn plugged() -> Vec<Arc<Conn>> {
+    plugged_within(OPEN_LIMIT)
+}
+
+fn plugged_within(open_limit: Duration) -> Vec<Arc<Conn>> {
     let listed = MtpDevice::list_devices().unwrap_or_default();
-    let mut reg = registry().lock().unwrap_or_else(|e| e.into_inner());
+    let mut reg = lock();
     // a device unplugged is forgotten
     reg.open.retain(|c| listed.iter().any(|l| l.location_id == c.location && l.vendor_id == c.vendor_id && l.product_id == c.product_id));
     reg.refused.retain(|location, when| listed.iter().any(|l| l.location_id == *location) && when.elapsed() < RETRY_AFTER);
+    // one that stopped answering too, on a thread of its own (letting it go may wait)
+    let (gone, stuck): (Vec<Stuck>, Vec<Stuck>) = std::mem::take(&mut reg.stuck).into_iter().partition(|s| !listed.iter().any(|l| l.location_id == s.location));
+    reg.stuck = stuck;
+    for conn in gone.into_iter().filter_map(|s| s.conn) {
+        std::thread::spawn(move || drop(conn));
+    }
     for info in &listed {
-        if reg.open.iter().any(|c| c.location == info.location_id) || reg.refused.contains_key(&info.location_id) {
+        let location = info.location_id;
+        if reg.open.iter().any(|c| c.location == location) || reg.refused.contains_key(&location) || reg.stuck.iter().any(|s| s.location == location) {
             continue;
         }
-        match open(info) {
-            Ok(conn) => reg.open.push(Arc::new(conn)),
-            Err(_) => {
-                reg.refused.insert(info.location_id, Instant::now());
+        let asked: MtpDeviceInfo = info.clone();
+        match within(open_limit, move || open(&asked)) {
+            Some(Ok(conn)) => reg.open.push(Arc::new(conn)),
+            Some(Err(_)) => {
+                reg.refused.insert(location, Instant::now());
+            }
+            None => {
+                let name = label(info.manufacturer.as_deref().unwrap_or(""), info.product.as_deref().unwrap_or(""));
+                reg.stuck.push(Stuck { location, name, conn: None });
             }
         }
     }
     reg.open.clone()
 }
 
+/// The names of the devices plugged in that stopped answering: they are to be unplugged and
+/// plugged in again.
+pub fn stuck() -> Vec<String> {
+    lock().stuck.iter().map(|s| s.name.clone()).collect()
+}
+
 /// The device whose root is `root` (`mtp:<serial>`), if it is still open.
 pub fn by_root(root: &str) -> Option<Arc<Conn>> {
     let serial = root.strip_prefix(PREFIX)?;
-    registry().lock().unwrap_or_else(|e| e.into_inner()).open.iter().find(|c| c.serial == serial).cloned()
+    lock().open.iter().find(|c| c.serial == serial).cloned()
 }
 
 /// Closes the device: it can be unplugged. It is opened again if it stays plugged in and is
 /// looked for.
 pub fn release(root: &str) {
-    let mut reg = registry().lock().unwrap_or_else(|e| e.into_inner());
+    let mut reg = lock();
     if let Some(at) = reg.open.iter().position(|c| root.strip_prefix(PREFIX) == Some(c.serial.as_str())) {
         let conn = reg.open.remove(at);
         // not opened again at once: the user is about to unplug it
@@ -197,10 +278,61 @@ impl Conn {
         self.device.supports_rename()
     }
 
+    /// The device answered, or took part of a file.
+    fn heard(&self) {
+        self.heard.store(self.opened.elapsed().as_millis() as u64, Ordering::Relaxed);
+    }
+
+    fn silent_for(&self) -> Duration {
+        self.opened.elapsed().saturating_sub(Duration::from_millis(self.heard.load(Ordering::Relaxed)))
+    }
+
+    /// Waits for a call to the device as long as the device is not silent for `limit`. Past that
+    /// the call is given up (`STALLED`), and the device is no longer used: it is kept apart until
+    /// it is unplugged.
+    fn wait<F: Future>(&self, call: F, limit: Duration) -> Result<F::Output, String> {
+        if self.stalled.load(Ordering::Relaxed) {
+            return Err(STALLED.into());
+        }
+        self.heard();
+        let watch = async {
+            while self.silent_for() < limit {
+                futures_timer::Delay::new(TICK).await;
+            }
+        };
+        match block_on(select(pin!(call), pin!(watch))) {
+            Either::Left((done, _)) => {
+                self.heard();
+                Ok(done)
+            }
+            Either::Right(_) => {
+                self.stall();
+                Err(STALLED.into())
+            }
+        }
+    }
+
+    /// A call to the device that gives a result, waited for as long as the device answers.
+    fn call<T, E: std::fmt::Display>(&self, call: impl Future<Output = Result<T, E>>) -> Result<T, String> {
+        self.wait(call, CALL_LIMIT)?.map_err(text)
+    }
+
+    fn stall(&self) {
+        if self.stalled.swap(true, Ordering::Relaxed) {
+            return;
+        }
+        let mut reg = lock();
+        if let Some(at) = reg.open.iter().position(|c| std::ptr::eq(Arc::as_ptr(c), self)) {
+            let conn = reg.open.remove(at);
+            let name = label(&conn.maker, &conn.model);
+            reg.stuck.push(Stuck { location: conn.location, name, conn: Some(conn) });
+        }
+    }
+
     /// Forgets the folder listings: the device is read afresh (it may have been changed by hand).
     pub fn forget_listings(&self) {
         self.listings.lock().unwrap_or_else(|e| e.into_inner()).clear();
-        if let Ok(fresh) = block_on(self.device.storage(self.storage.id())) {
+        if let Ok(fresh) = self.call(self.device.storage(self.storage.id())) {
             self.free_bytes.store(fresh.info().free_space, Ordering::Relaxed);
         }
     }
@@ -226,7 +358,7 @@ impl Conn {
             }
             Some(found.handle)
         };
-        let listed = block_on(self.storage.list_objects(parent)).map_err(text)?;
+        let listed = self.call(self.storage.list_objects(parent))?;
         self.listings.lock().unwrap_or_else(|e| e.into_inner()).insert(k, listed.clone());
         Ok(listed)
     }
@@ -264,7 +396,8 @@ impl Conn {
 
     pub fn read(&self, path: &str) -> Result<Vec<u8>, String> {
         let found = self.find(path)?.filter(|o| !o.is_folder()).ok_or_else(|| format!("{path}: not found"))?;
-        block_on(self.storage.download_to_vec(found.handle)).map_err(text)
+        let limit = CALL_LIMIT + READ_PER_MB * (found.size >> 20) as u32;
+        self.wait(self.storage.download_to_vec(found.handle), limit)?.map_err(text)
     }
 
     /// The folder at `path`, made if it is not there (and the folders above it).
@@ -278,7 +411,7 @@ impl Conn {
                 Some(o) if o.is_folder() => (o.handle, o.filename),
                 Some(_) => return Err(format!("{part}: a file has that name")),
                 None => {
-                    let made = block_on(self.storage.create_folder(parent, part)).map_err(text)?;
+                    let made = self.call(self.storage.create_folder(parent, part))?;
                     self.forget(&folder);
                     (made, part.to_string())
                 }
@@ -304,33 +437,34 @@ impl Conn {
         let old = self.children(&folder)?.into_iter().find(|o| !o.is_folder() && o.filename.eq_ignore_ascii_case(&name));
         let staged = old.is_some() && self.supports_rename();
         if let (Some(old), false) = (&old, staged) {
-            block_on(self.storage.delete(old.handle)).map_err(text)?;
+            self.call(self.storage.delete(old.handle))?;
             self.forget(&folder);
         }
         let upload_name = if staged { format!(".{name}.part") } else { name.clone() };
-        let chunks = Chunks { data, cancel, left: size };
-        let uploaded = block_on(self.storage.upload(parent, NewObjectInfo::file(upload_name, size), futures::stream::iter(chunks)));
+        let chunks = Chunks { data, cancel, left: size, conn: self };
+        // (each part of the file the device takes counts as an answer)
+        let uploaded = self.wait(self.storage.upload(parent, NewObjectInfo::file(upload_name, size), futures::stream::iter(chunks)), CALL_LIMIT)?;
         self.forget(&folder);
         let handle = match uploaded {
             Ok(handle) => handle,
             Err(e) => {
                 if let Some(partial) = e.partial {
-                    let _ = block_on(self.storage.delete(partial));
+                    let _ = self.call(self.storage.delete(partial));
                 }
                 return Err(if cancel.load(Ordering::Relaxed) { "cancelled".into() } else { text(e.source) });
             }
         };
         // the device says how much it holds: a file cut short is not left there
-        let written = block_on(self.storage.get_object_info(handle)).map_err(text)?;
+        let written = self.call(self.storage.get_object_info(handle))?;
         if written.size != size {
-            let _ = block_on(self.storage.delete(handle));
+            let _ = self.call(self.storage.delete(handle));
             return Err(format!("{path}: {} bytes written of {size}", written.size));
         }
         if staged {
             if let Some(old) = &old {
-                block_on(self.storage.delete(old.handle)).map_err(text)?;
+                self.call(self.storage.delete(old.handle))?;
             }
-            block_on(self.storage.rename(handle, &name)).map_err(text)?;
+            self.call(self.storage.rename(handle, &name))?;
             self.forget(&folder);
         }
         let free = self.free_bytes().saturating_sub(size) + old.map_or(0, |o| o.size);
@@ -350,7 +484,7 @@ impl Conn {
 
     pub fn remove_file(&self, path: &str) -> Result<(), String> {
         let found = self.find(path)?.filter(|o| !o.is_folder()).ok_or_else(|| format!("{path}: not found"))?;
-        block_on(self.storage.delete(found.handle)).map_err(text)?;
+        self.call(self.storage.delete(found.handle))?;
         self.forget(&split(path).0);
         self.free_bytes.fetch_add(found.size, Ordering::Relaxed);
         Ok(())
@@ -362,7 +496,7 @@ impl Conn {
             return;
         }
         let Ok(Some(found)) = self.find(path) else { return };
-        if found.is_folder() && self.children(path).is_ok_and(|inside| inside.is_empty()) && block_on(self.storage.delete(found.handle)).is_ok() {
+        if found.is_folder() && self.children(path).is_ok_and(|inside| inside.is_empty()) && self.call(self.storage.delete(found.handle)).is_ok() {
             self.forget(&split(path).0);
             self.forget(path);
         }
@@ -374,12 +508,15 @@ struct Chunks<'a, R> {
     data: R,
     cancel: &'a AtomicBool,
     left: u64,
+    /// Told each time the device takes a part.
+    conn: &'a Conn,
 }
 
 impl<R: Read> Iterator for Chunks<'_, R> {
     type Item = Result<bytes::Bytes, std::io::Error>;
 
     fn next(&mut self) -> Option<Self::Item> {
+        self.conn.heard();
         if self.left == 0 {
             return None;
         }
@@ -473,6 +610,55 @@ pub(crate) mod tests {
         conn.remove_file("Documents/Armarius/Pratchett/Mort.epub").unwrap();
         conn.remove_dir_if_empty("Documents/Armarius/Pratchett");
         assert!(!dir.join("Documents/Armarius/Pratchett").exists());
+        drop(plugged);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn slow_work_is_left_behind() {
+        assert_eq!(within(Duration::from_secs(5), || 5), Some(5));
+        let started = Instant::now();
+        assert_eq!(within(Duration::from_millis(100), || std::thread::sleep(Duration::from_secs(3))), None);
+        assert!(started.elapsed() < Duration::from_secs(1));
+    }
+
+    #[test]
+    fn a_device_that_stops_answering_is_set_aside_until_unplugged() {
+        let dir = std::env::temp_dir().join(format!("armarius-mtp-stall-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("Documents")).unwrap();
+        std::fs::write(dir.join("Documents/a.txt"), "a").unwrap();
+        let plugged = plug(&dir, "Google", "Pixel Stall", "virtual-stall");
+        let conn = by_root(&plugged.root).unwrap();
+        let location = plugged.location;
+
+        // a call that takes long but hears from the device all along is waited for
+        let limit = Duration::from_millis(400);
+        let talking = async {
+            for _ in 0..6 {
+                futures_timer::Delay::new(Duration::from_millis(150)).await;
+                conn.heard();
+            }
+            "done"
+        };
+        assert_eq!(conn.wait(talking, limit), Ok("done"));
+
+        // a call the device never answers is given up
+        let started = Instant::now();
+        assert_eq!(conn.wait(futures::future::pending::<()>(), limit).unwrap_err(), STALLED);
+        assert!(started.elapsed() < Duration::from_secs(2));
+        // and the device is no longer used: nothing more is asked of it, it is not opened again
+        assert!(by_root(&plugged.root).is_none());
+        assert_eq!(conn.read("Documents/a.txt").unwrap_err(), STALLED);
+        assert_eq!(super::super::store::write_error(STALLED.into()).code, "readerStalled");
+        assert!(plugged_within(OPEN_LIMIT).iter().all(|c| c.location != location));
+        assert!(stuck().contains(&"Google Pixel Stall".to_string()));
+
+        // unplugged, it is forgotten; plugged in again, it is opened afresh
+        unregister_virtual_device(location);
+        plugged_within(OPEN_LIMIT);
+        assert!(!stuck().contains(&"Google Pixel Stall".to_string()));
+        drop(conn);
         drop(plugged);
         let _ = std::fs::remove_dir_all(&dir);
     }

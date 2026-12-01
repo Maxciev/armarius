@@ -292,7 +292,7 @@ pub fn remove_book(library: &Path, data: &Path, device: &Device, path: &str) -> 
     let thumbnail = (device.profile == "kindle").then(|| {
         manifest_on(&store, device).books.into_values().find(|s| s.path == book.path).and_then(|s| s.thumbnail).or_else(|| kindle::thumbnail_name(&store.read(&book.path)?))
     });
-    store.remove_file(&book.path).map_err(|e| AppError::new("readerWrite", format!("{}: {e}", book.path)))?;
+    store.remove_file(&book.path).map_err(|e| store::write_error(if e == super::mtp::STALLED { e } else { format!("{}: {e}", book.path) }))?;
     if let Some(name) = thumbnail.flatten() {
         kindle::remove(&store, &name);
     }

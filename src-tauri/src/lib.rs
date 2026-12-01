@@ -813,6 +813,12 @@ async fn devices_other(app: AppHandle) -> AppResult<Vec<device::Device>> {
     tauri::async_runtime::spawn_blocking(move || Ok(device::others(&data))).await.map_err(join_error)?
 }
 
+/// The devices plugged in that stopped answering: to be unplugged and plugged in again.
+#[tauri::command]
+fn devices_stuck() -> Vec<String> {
+    device::stuck()
+}
+
 /// Uses a device that may not be an e-reader as one, or stops using it as one.
 #[tauri::command]
 fn device_allow(app: AppHandle, key: String, allowed: bool) -> AppResult<()> {
@@ -1315,6 +1321,7 @@ pub fn run() {
             device_profiles,
             device_set_profile,
             devices_other,
+            devices_stuck,
             device_allow,
             device_send,
             device_shelf,

@@ -21,6 +21,17 @@ pub enum Store {
     Mtp(Arc<Conn>),
 }
 
+/// The error of a file not written to (or removed from) the reader: the user cancelled, the
+/// reader stopped answering, or it refused.
+pub fn write_error(e: String) -> AppError {
+    let code = match e.as_str() {
+        "cancelled" => "cancelled",
+        mtp::STALLED => "readerStalled",
+        _ => "readerWrite",
+    };
+    AppError::new(code, e)
+}
+
 /// `rel` as parts of a path that stay inside the reader: no `..`, no drive, no root.
 fn inside(rel: &str) -> bool {
     Path::new(rel).components().all(|c| matches!(c, Component::Normal(_) | Component::CurDir))
