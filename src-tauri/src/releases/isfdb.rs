@@ -339,7 +339,8 @@ fn volumes<'a>(node: &'a Node, keep: &dyn Fn(&Entry) -> bool, nested: bool) -> V
         // is the series asked for (`nested`), not the world around it
         if nested && node.children.iter().all(|c| c.number.is_none()) {
             for child in &node.children {
-                loose.extend(volumes(child, keep, nested).into_iter().map(|(_, e)| e));
+                // their novels: the novellas of "Yeowe and Werel" are not books of "Hainish"
+                loose.extend(volumes(child, keep, nested).into_iter().map(|(_, e)| e).filter(|e| e.kind.is_none()));
             }
         }
         loose.sort_by_key(|e| e.year().unwrap_or(9999));
@@ -943,6 +944,21 @@ mod tests {
         assert_eq!(world.volumes[0].title, "The Magicians' Guild");
         assert_eq!((world.volumes[3].position, world.volumes[3].title.as_str()), (4.0, "The Magician's Apprentice"));
         assert!(pick(&roots, &names("Crystal Singer"), &[], "en", &[book(1, "Crystal Singer", 1.0)]).is_none());
+    }
+
+    #[test]
+    fn short_pieces_a_series_of_novels_numbers_are_left_out() {
+        let li = |n: usize, title: &str, kind: &str| format!("<li> {n}\n <a class = \"italic\" href=\"https://www.isfdb.org/cgi-bin/title.cgi?{n}\" dir=\"ltr\">{title}</a> (<b>1995</b>){kind}\n");
+        let novels: String = ["Rocannon's World", "Planet of Exile", "City of Illusions"].iter().enumerate().map(|(i, t)| li(i + 1, t, "")).collect();
+        let novellas: String = ["Betrayals", "Forgiveness Day"].iter().enumerate().map(|(i, t)| li(i + 11, t, " <b>[SF]</b>")).collect();
+        // ISFDB's "Hainish": novels it does not number, and a sub-series of novellas
+        let html = format!(
+            "<b>Fiction Series</b>\n<ul>\n<li>  <a href=\"https://www.isfdb.org/cgi-bin/pe.cgi?1\" dir=\"ltr\">Hainish</a>\n<ul>\n{}<li>  <a href=\"https://www.isfdb.org/cgi-bin/pe.cgi?2\" dir=\"ltr\">Yeowe and Werel</a>\n<ul>\n{novellas}</ul>\n</ul>\n</ul>\n",
+            novels.replace("<li> 1\n", "<li>\n").replace("<li> 2\n", "<li>\n").replace("<li> 3\n", "<li>\n"),
+        );
+        let catalog = pick(&parse(&html), &names("Hainish Cycle"), &[], "en", &[book(1, "Rocannon's World [1]", 1.0)]).unwrap();
+        let titles: Vec<String> = catalog.volumes.iter().map(|v| v.title.clone()).collect();
+        assert_eq!(titles, ["Rocannon's World", "Planet of Exile", "City of Illusions"]);
     }
 
     #[test]

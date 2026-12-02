@@ -25,7 +25,7 @@ fn main() {
         .and_then(|t| serde_json::from_str(&t).ok())
         .unwrap_or(Value::Null);
     let only: Vec<&String> = args.iter().skip(2).collect();
-    let (units, _) = releases::units(&books);
+    let (units, cycles) = releases::units(&books);
     let http = Http::new();
     // the authors' pages, kept a few hours from one check to the next, as the app does
     isfdb::keep_pages_in(std::env::temp_dir().join("armarius-isfdb-check"));
@@ -80,8 +80,16 @@ fn main() {
                         )
                     })
                     .collect();
+                // as the watch does: a list recognizing fewer than half the books owned is not
+                // the series; a saga is then followed cycle by cycle
+                let weak = unit.owned.len() >= 3 && count(VolumeStatus::Owned) * 2 < unit.owned.len();
+                let verdict = match (weak, cycles.contains_key(&unit.key)) {
+                    (false, _) => "",
+                    (true, true) => " (too few recognized: followed cycle by cycle)",
+                    (true, false) => " (too few recognized: not this series)",
+                };
                 format!(
-                    "{} [ISFDB: {}] owned {}/{} · missing {} · upcoming {} | Wikidata: {}  {}",
+                    "{} [ISFDB: {}]{verdict} owned {}/{} · missing {} · upcoming {} | Wikidata: {}  {}",
                     unit.series,
                     catalog.name,
                     count(VolumeStatus::Owned),
