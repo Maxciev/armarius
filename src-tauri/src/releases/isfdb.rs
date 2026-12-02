@@ -313,13 +313,13 @@ fn not_a_volume(kind: &str) -> bool {
 /// order they came out, with those of its sub-series. Novels the series does not number come
 /// after the last book out before them (2.5…). Short pieces, omnibus volumes and books about the
 /// series are left out.
-fn volumes<'a>(node: &'a Node, keep: &dyn Fn(&Entry) -> bool) -> Vec<(f64, &'a Entry)> {
+fn volumes<'a>(node: &'a Node, keep: &dyn Fn(&Entry) -> bool, nested: bool) -> Vec<(f64, &'a Entry)> {
     let usable = |e: &&Entry| keep(e) && e.when != When::Unpublished && !e.title.to_lowercase().contains("excerpt") && !e.kind.as_deref().is_some_and(not_a_volume);
     let mut items: Vec<(f64, &Entry)> = node.entries.iter().filter(usable).filter_map(|e| e.number.map(|n| (n, e))).collect();
     if items.is_empty() {
         let mut offset = 0.0;
         for child in node.children.iter().filter(|c| c.number.is_some()) {
-            let part = volumes(child, keep);
+            let part = volumes(child, keep, nested);
             // a sub-series that goes on with the numbers of the one before keeps its own (6 to 10)
             let first = part.iter().map(|(p, _)| *p).fold(f64::INFINITY, f64::min);
             let shift = if first > offset { 0.0 } else { offset };
@@ -335,10 +335,11 @@ fn volumes<'a>(node: &'a Node, keep: &dyn Fn(&Entry) -> bool) -> Vec<(f64, &'a E
     loose.retain(|e| items.is_empty() || matches!((e.year(), first_year), (Some(y), Some(first)) if y > first));
     if items.is_empty() {
         // a series made of sub-series it does not number ("Dark Sun": "The Prism Pentad",
-        // "Tribe of One"…) lists their books with its own, in the order they came out
-        if node.children.iter().all(|c| c.number.is_none()) {
+        // "Tribe of One"…) lists their books with its own, in the order they came out, when it
+        // is the series asked for (`nested`), not the world around it
+        if nested && node.children.iter().all(|c| c.number.is_none()) {
             for child in &node.children {
-                loose.extend(volumes(child, keep).into_iter().map(|(_, e)| e));
+                loose.extend(volumes(child, keep, nested).into_iter().map(|(_, e)| e));
             }
         }
         loose.sort_by_key(|e| e.year().unwrap_or(9999));
@@ -398,11 +399,15 @@ fn pick(roots: &[Node], names: &[String], authors: &[String], language: &str, ow
     let (bundles, singles): (Vec<&OwnedBook>, Vec<&OwnedBook>) = owned.iter().partition(|o| omnibus(&o.title).is_some());
     let mut best: Option<Candidate> = None;
     for node in all {
-        let items = volumes(node, &keep);
-        if items.is_empty() {
+        // a list of shortened editions is not the series ("Crystal Singer (abridgements)")
+        if node.name.to_lowercase().contains("abridg") {
             continue;
         }
         let named = name_match(&node.name, names);
+        let items = volumes(node, &keep, named > 0);
+        if items.is_empty() {
+            continue;
+        }
         let mut shared = singles.iter().filter(|o| items.iter().any(|(_, e)| e.is(o))).count();
         if shared > 0 || named > 0 {
             let has = |p: u32| items.iter().any(|(q, _)| (*q - p as f64).abs() < 1e-6);
@@ -896,6 +901,48 @@ mod tests {
         assert!(file_for(&folder, &url).exists());
         *FOLDER.lock().unwrap() = None;
         let _ = std::fs::remove_dir_all(&folder);
+    }
+
+    #[test]
+    fn the_world_around_a_book_and_shortened_editions() {
+        let li = |id: u32, n: &str, title: &str, year: u32| format!("<li> {n}
+ <a class = \"italic\" href=\"https://www.isfdb.org/cgi-bin/title.cgi?{id}\" dir=\"ltr\">{title}</a> (<b>{year}</b>)
+");
+        let series = |id: u32, name: &str| format!("<li>  <a href=\"https://www.isfdb.org/cgi-bin/pe.cgi?{id}\" dir=\"ltr\">{name}</a>
+");
+        let html = format!(
+            "<b>Fiction Series</b>
+<ul>
+{}<ul>
+{}{}<ul>
+{}{}{}</ul>
+{}<ul>
+{}{}{}</ul>
+</ul>
+{}<ul>
+{}{}</ul>
+</ul>
+",
+            series(1, "Black Magician World"),
+            li(10, "", "The Magician's Apprentice", 2009),
+            series(2, "Black Magician"),
+            li(11, "1", "The Magicians' Guild", 2001), li(12, "2", "The Novice", 2002), li(13, "3", "The High Lord", 2003),
+            series(3, "Traitor Spy"),
+            li(14, "1", "The Ambassador's Mission", 2010), li(15, "2", "The Rogue", 2011), li(16, "3", "The Traitor Queen", 2012),
+            series(4, "Crystal Singer (abridgements)"),
+            li(20, "1", "Crystal Singer", 1982), li(21, "2", "Killashandra", 1985),
+        );
+        let roots = parse(&html);
+        // one book of the world, asked under its own name: the world is not flattened for it
+        let owned = [book(1, "The Magician’s Apprentice", 1.0)];
+        let found = pick(&roots, &names("The Magician’s Apprentice"), &[], "en", &owned).unwrap();
+        assert_eq!((found.name.as_str(), found.volumes.len()), ("Black Magician World", 1));
+        // asked under the world's name, its sub-series follow one another as they came out
+        let world = pick(&roots, &names("Black Magician World"), &[], "en", &owned).unwrap();
+        assert_eq!(world.volumes.len(), 7);
+        assert_eq!(world.volumes[0].title, "The Magicians' Guild");
+        assert_eq!((world.volumes[3].position, world.volumes[3].title.as_str()), (4.0, "The Magician's Apprentice"));
+        assert!(pick(&roots, &names("Crystal Singer"), &[], "en", &[book(1, "Crystal Singer", 1.0)]).is_none());
     }
 
     #[test]

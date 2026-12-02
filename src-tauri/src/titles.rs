@@ -218,7 +218,8 @@ pub fn omnibus(title: &str) -> Option<Omnibus> {
         let numbers: Vec<u32> = inner.split(',').filter_map(|n| n.trim().parse().ok()).collect();
         if numbers.len() >= 2 && numbers.len() == inner.split(',').count() {
             let (from, to) = (*numbers.iter().min().unwrap(), *numbers.iter().max().unwrap());
-            if to > from && to - from <= 30 {
+            // "[0,5]" is volume 0.5 written with a decimal comma: no range starts at 0
+            if from > 0 && to > from && to - from <= 30 {
                 return Some(Omnibus::Range(from as f64, to as f64));
             }
         }
@@ -272,6 +273,7 @@ mod tests {
         assert_eq!(omnibus("Word and The Void 1_Running With the Demon [1]"), None);
         assert_eq!(omnibus("2001 2010"), None);
         assert_eq!(omnibus("Royal Assassin [2]"), None);
+        assert_eq!(omnibus("The Magician's Apprentice [0,5]"), None);
     }
 
     #[test]
