@@ -277,8 +277,8 @@ fn name_key(name: &str) -> String {
 }
 
 /// How well an ISFDB series name says the one asked for: 2 the same name ("Chronicles of Amber
-/// (Corwin)" for "The Chronicles of Amber"), 1 one holding the other ("Amber (Roger Zelazny)",
-/// "Discworld Screenplays" for "Discworld"), 0 another name.
+/// (Corwin)" for "The Chronicles of Amber", "Blood Angels" for "Blood Angel"), 1 one holding the
+/// other ("Amber (Roger Zelazny)", "Discworld Screenplays" for "Discworld"), 0 another name.
 fn name_match(isfdb: &str, names: &[String]) -> u8 {
     let theirs = name_key(isfdb);
     names
@@ -286,7 +286,8 @@ fn name_match(isfdb: &str, names: &[String]) -> u8 {
         .map(|n| name_key(n))
         .map(|ours| {
             let (short, long) = if ours.len() < theirs.len() { (&ours, &theirs) } else { (&theirs, &ours) };
-            if ours == theirs && !ours.is_empty() {
+            let plural = short.len() >= 4 && long.len() == short.len() + 1 && long.starts_with(short.as_str()) && long.ends_with('s');
+            if (ours == theirs && !ours.is_empty()) || plural {
                 2
             } else {
                 u8::from(short.len() >= 4 && long.contains(short.as_str()))
@@ -304,8 +305,9 @@ fn not_a_volume(kind: &str) -> bool {
 /// The series' books with their positions. A series that numbers its titles gives its own
 /// numbers; one whose sub-series are numbered ("The Book of the North", "The Book of the
 /// South"…) lists them one after the other; one that numbers nothing lists its novels in the
-/// order they came out. Novels the series does not number come after the last book out before
-/// them (2.5…). Short pieces, omnibus volumes and books about the series are left out.
+/// order they came out, with those of its sub-series. Novels the series does not number come
+/// after the last book out before them (2.5…). Short pieces, omnibus volumes and books about the
+/// series are left out.
 fn volumes<'a>(node: &'a Node, keep: &dyn Fn(&Entry) -> bool) -> Vec<(f64, &'a Entry)> {
     let usable = |e: &&Entry| keep(e) && e.when != When::Unpublished && !e.title.to_lowercase().contains("excerpt") && !e.kind.as_deref().is_some_and(not_a_volume);
     let mut items: Vec<(f64, &Entry)> = node.entries.iter().filter(usable).filter_map(|e| e.number.map(|n| (n, e))).collect();
@@ -327,6 +329,13 @@ fn volumes<'a>(node: &'a Node, keep: &dyn Fn(&Entry) -> bool) -> Vec<(f64, &'a E
     let first_year = items.iter().filter_map(|(_, e)| e.year()).min();
     loose.retain(|e| items.is_empty() || matches!((e.year(), first_year), (Some(y), Some(first)) if y > first));
     if items.is_empty() {
+        // a series made of sub-series it does not number ("Dark Sun": "The Prism Pentad",
+        // "Tribe of One"…) lists their books with its own, in the order they came out
+        if node.children.iter().all(|c| c.number.is_none()) {
+            for child in &node.children {
+                loose.extend(volumes(child, keep).into_iter().map(|(_, e)| e));
+            }
+        }
         loose.sort_by_key(|e| e.year().unwrap_or(9999));
         return loose.into_iter().enumerate().map(|(i, e)| ((i + 1) as f64, e)).collect();
     }
@@ -354,13 +363,14 @@ fn shown_title(entry: &Entry, language: &str, owned: &[OwnedBook]) -> String {
         .unwrap_or_else(|| entry.title.clone())
 }
 
-/// Books owned it holds, how well its name says the one asked for, books it lists.
-type PickKey = (usize, u8, usize);
+/// Books owned it holds, how well its name says the one asked for, fewer books listed (the
+/// series itself rather than the world around it).
+type PickKey = (usize, u8, std::cmp::Reverse<usize>);
 /// A candidate series: its rank, its node, its books with their positions.
 type Candidate<'a> = (PickKey, &'a Node, Vec<(f64, &'a Entry)>);
 
 /// The series of these pages that holds the books owned, read as a catalog: the one holding the
-/// most of them, then the one whose name says it best, then the longest. One whose name is not
+/// most of them, then the one whose name says it best, then the shortest. One whose name is not
 /// the one asked for must hold most of the books owned and not many more: the reader's
 /// "Tiffany Aching" is not the whole of Discworld.
 fn pick(roots: &[Node], names: &[String], authors: &[String], language: &str, owned: &[OwnedBook]) -> Option<Catalog> {
@@ -368,14 +378,18 @@ fn pick(roots: &[Node], names: &[String], authors: &[String], language: &str, ow
     for root in roots {
         root.walk(&mut all);
     }
-    // on a series page, the books of somebody else (a sequel by another writer) are left out
+    // on a series page, the books of somebody else (a sequel by another writer) are left out,
+    // unless the reader's own books are by several hands ("Dark Sun")
+    let authors: Vec<String> = authors.iter().map(|a| author_name(a)).collect();
     let theirs = |e: &Entry| e.authors.iter().any(|a| authors.iter().any(|ours| same_person(ours, a)));
-    let mine_listed = all.iter().any(|n| n.entries.iter().any(theirs));
+    let shared_world = owned.iter().any(|o| o.authors.iter().any(|a| !authors.iter().any(|ours| same_person(ours, &author_name(a)))));
+    let mine_listed = !shared_world && all.iter().any(|n| n.entries.iter().any(theirs));
     // a book published only in another language than the reader's is not one of the series'
     let readable = |e: &Entry| e.language.is_none() || e.language.as_deref() == language_name(language);
     let keep = |e: &Entry| readable(e) && (e.authors.is_empty() || !mine_listed || theirs(e));
-    // books holding several volumes ("Wool [1-5]") are not listed as such: only the others
-    // are looked for, and a whole-series one is held by the series of its name
+    // books holding several volumes ("Wool [1-5]") are not listed as such: the others are
+    // looked for, then these count for a series that holds the volumes they say, and a
+    // whole-series one for the series of its name
     let (bundles, singles): (Vec<&OwnedBook>, Vec<&OwnedBook>) = owned.iter().partition(|o| omnibus(&o.title).is_some());
     let mut best: Option<Candidate> = None;
     for node in all {
@@ -384,16 +398,28 @@ fn pick(roots: &[Node], names: &[String], authors: &[String], language: &str, ow
             continue;
         }
         let named = name_match(&node.name, names);
-        let wholes = if named == 2 { bundles.iter().filter(|o| omnibus(&o.title) == Some(Omnibus::Whole)).count() } else { 0 };
-        let shared = singles.iter().filter(|o| items.iter().any(|(_, e)| e.is(o))).count() + wholes;
+        let mut shared = singles.iter().filter(|o| items.iter().any(|(_, e)| e.is(o))).count();
+        if shared > 0 || named > 0 {
+            let has = |p: u32| items.iter().any(|(q, _)| (*q - p as f64).abs() < 1e-6);
+            shared += bundles
+                .iter()
+                .filter(|o| match omnibus(&o.title) {
+                    Some(Omnibus::Whole) => named == 2,
+                    Some(Omnibus::Range(from, to)) => (from as u32..=to as u32).all(has),
+                    None => false,
+                })
+                .count();
+        }
         if shared == 0 {
             continue;
         }
         if named == 0 && (shared * 2 < singles.len() || items.len() > owned.len() * 3 + 6) {
             continue;
         }
-        let key = (shared, named, items.len());
-        if best.as_ref().is_none_or(|(k, _, _)| key > *k) {
+        let key = (shared, named, std::cmp::Reverse(items.len()));
+        // on a tie the series inside wins over the one around it, read before it ("Silo" in
+        // "Silo Universe")
+        if best.as_ref().is_none_or(|(k, _, _)| key >= *k) {
             best = Some((key, node, items));
         }
     }
@@ -472,17 +498,46 @@ fn page(http: &Http, url: &str, keep: bool) -> Result<Arc<String>, crate::error:
 
 /// An author's name as ISFDB writes it, which finds their page only so: first name first, and
 /// a space after each initial ("Erikson, Steven" → "Steven Erikson", "R.A. Salvatore" → "R. A.
-/// Salvatore").
+/// Salvatore"), a hyphen where a file name put an underscore ("Dembski_Bowden").
 fn author_name(author: &str) -> String {
-    re!(r"\.(\p{Lu})").replace_all(&natural_order(author), ". $1").into_owned()
+    re!(r"\.(\p{Lu})").replace_all(&natural_order(author), ". $1").replace('_', "-")
+}
+
+/// For the page of a pen name without series of its own, the number of the writer's page.
+fn writer_behind(html: &str) -> Option<String> {
+    if html.contains("<b>Fiction Series</b>") {
+        return None;
+    }
+    re!(r#"Used As Alternate Name By:</b>\s*<a href="[^"]*ea\.cgi\?(\d+)""#).captures(html).map(|m| m[1].to_string())
+}
+
+/// The reader owns books of this series by another writer than the one whose page gave it, and
+/// the page left them out.
+fn by_others_left_out(catalog: &Catalog, author: &str, owned: &[OwnedBook]) -> bool {
+    let author = author_name(author);
+    owned
+        .iter()
+        .filter(|o| omnibus(&o.title).is_none() && !catalog.volumes.iter().any(|v| same_work(&v.title, &o.title)))
+        .any(|o| o.authors.iter().any(|a| !same_person(&author, &author_name(a))))
 }
 
 fn ask(http: &Http, query: &str, authors: &[String], language: &str, owned: &[OwnedBook]) -> Result<Option<Catalog>, crate::error::AppError> {
     let names = search_names(query);
     // the authors' bibliographies: one page for all their series
     for author in authors.iter().take(2) {
-        let html = page(http, &format!("{BASE}ea.cgi?{}", encode(&author_name(author))), true)?;
+        let mut html = page(http, &format!("{BASE}ea.cgi?{}", encode(&author_name(author))), true)?;
+        // a pen name's page sends to the writer's own ("Sandy Mitchell", "Alex Stewart")
+        if let Some(id) = writer_behind(&html) {
+            html = page(http, &format!("{BASE}ea.cgi?{id}"), true)?;
+        }
         if let Some(mut catalog) = pick(&parse(&html), &names, authors, language, owned) {
+            // a series of several writers shows only this one's books here: when the reader has
+            // some of the others', its own page lists them all
+            if by_others_left_out(&catalog, author, owned)
+                && let Some(whole) = pick(&parse(&page(http, &catalog.url, false)?), &names, authors, language, owned)
+            {
+                catalog = whole;
+            }
             // an author's page lists their own books
             for volume in catalog.volumes.iter_mut().filter(|v| v.authors.is_empty()) {
                 volume.authors = vec![author.clone()];
@@ -553,6 +608,10 @@ mod tests {
             "liu" => include_bytes!("isfdb_pages/author_liu.html"),
             "howey" => include_bytes!("isfdb_pages/author_howey.html"),
             "erikson" => include_bytes!("isfdb_pages/author_erikson.html"),
+            "denning" => include_bytes!("isfdb_pages/author_denning.html"),
+            "darksun" => include_bytes!("isfdb_pages/series_darksun.html"),
+            "mitchell" => include_bytes!("isfdb_pages/author_mitchell.html"),
+            "counter" => include_bytes!("isfdb_pages/author_counter.html"),
             _ => unreachable!(),
         };
         decode(bytes)
@@ -709,6 +768,48 @@ mod tests {
         assert_eq!((catalog.name.as_str(), catalog.volumes.len()), ("Malazan Book of the Fallen", 10));
         // nor does an omnibus alone pick a series of another name
         assert!(pick(&roots, &names("Malazan"), &["Erikson, Steven".to_string()], "en", &owned).is_none());
+    }
+
+    #[test]
+    fn a_series_of_several_writers_is_read_from_its_own_page() {
+        let books = [
+            ("The Verdant Passage", "Denning, Troy"), ("The Crimson Legion", "Denning, Troy"), ("The Amber Enchantress", "Denning, Troy"),
+            ("The Obsidian Oracle", "Denning, Troy"), ("The Cerulean Storm", "Denning, Troy"), ("The Outcast", "Simon Hawke"),
+            ("The Seeker", "Simon Hawke"), ("The Nomad", "Simon Hawke"), ("The Broken Blade", "Simon Hawke"), ("The Brazen Gambit", "Lynn Abbey"),
+            ("Cinnabar Shadows", "Lynn Abbey"), ("The Rise and Fall of a Dragon King", "Lynn Abbey"), ("The Darkness Before the Dawn", "Ryan Hughes"),
+            ("City Under the Sand", "Jeff Mariotte"), ("Death Mark", "Robert J. Schwalb"), ("Untold Adventures", "John Shirley"),
+        ];
+        let owned: Vec<OwnedBook> = books.iter().enumerate().map(|(i, (t, a))| OwnedBook { authors: vec![a.to_string()], ..book(i as i64, t, 1.0) }).collect();
+        let authors = vec!["Denning, Troy".to_string(), "Simon Hawke".to_string(), "Lynn Abbey".to_string()];
+        // one writer's page: "Dark Sun" (not "Darksun") holds only his sub-series
+        let part = pick(&parse(&page("denning")), &names("Darksun series"), &authors, "en", &owned).unwrap();
+        assert_eq!((part.name.as_str(), part.url.as_str(), part.volumes.len()), ("Dark Sun", "https://www.isfdb.org/cgi-bin/pe.cgi?1391", 5));
+        assert!(by_others_left_out(&part, "Denning, Troy", &owned));
+        assert!(!by_others_left_out(&part, "Denning, Troy", &owned[..5]));
+        // the series page: its sub-series one after the other, as they came out, by every writer
+        let whole = pick(&parse(&page("darksun")), &names("Darksun series"), &authors, "en", &owned).unwrap();
+        assert_eq!(whole.name, "Dark Sun");
+        let list = summary(&whole);
+        assert_eq!(list.len(), 15, "{list:?}");
+        assert_eq!(list[0], (1.0, "The Verdant Passage".into()));
+        assert_eq!(list[14], (15.0, "Death Mark".into()));
+        assert!(list.iter().any(|(_, t)| t == "The Darkness Before the Dawn"));
+        // a short story is not a book of it
+        assert!(list.iter().all(|(_, t)| t != "Blood Oasis"));
+    }
+
+    #[test]
+    fn pen_names_omnibus_series_and_names_written_otherwise() {
+        assert_eq!(writer_behind(&page("mitchell")), Some("10630".to_string()));
+        assert_eq!(writer_behind(&page("denning")), None);
+        assert_eq!(author_name("Aaron Dembski_Bowden"), "Aaron Dembski-Bowden");
+        assert_eq!(name_match("Blood Angels", &names("Warhammer 40k Blood Angel Omnibus")), 2);
+        assert_eq!(name_match("Blood Angels", &names("Blood")), 1);
+        // a series the library names after its omnibus, owned as that omnibus
+        let owned = vec![book(1, "The Soul Drinker's Omnibus", 1.0)];
+        let catalog = pick(&parse(&page("counter")), &names("Warhammer 40k Soul Drinkers Omnibus"), &["Ben Counter".to_string()], "en", &owned).unwrap();
+        assert_eq!(catalog.name, "Soul Drinkers");
+        assert_eq!(catalog.volumes.first().map(|v| v.title.as_str()), Some("Soul Drinker"));
     }
 
     #[test]

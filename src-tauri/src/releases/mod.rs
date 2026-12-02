@@ -762,7 +762,7 @@ pub fn search_names(name: &str) -> Vec<String> {
     if bare.to_lowercase().starts_with("the ") && bare.len() > 7 {
         bare = bare[4..].to_string();
     }
-    for suffix in [" trilogy", " duology", " quartet", " quintet", " sequence"] {
+    for suffix in [" trilogy", " duology", " quartet", " quintet", " sequence", " omnibus"] {
         if bare.to_lowercase().ends_with(suffix) && bare.len() > suffix.len() + 3 {
             bare.truncate(bare.len() - suffix.len());
         }
