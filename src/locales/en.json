@@ -447,6 +447,7 @@
     "ownBadNumber": "A number, such as 6 or 2.5",
     "ownBadDate": "A year (1987), a year and a month (1987-11) or a full date (1987-11-12)",
     "ownNoSeries": "Name (empty: none)",
+    "ownNoCycle": "Name (empty: none)",
     "ownToFix": "A value typed under “My choice” needs correcting before validating.",
     "source": "Source",
     "fields": {

@@ -458,6 +458,7 @@
     "ownBadNumber": "Un número, por ejemplo 6 o 2,5",
     "ownBadDate": "Un año (1987), un año y un mes (1987-11) o una fecha completa (1987-11-12)",
     "ownNoSeries": "Nombre (vacío: ninguna)",
+    "ownNoCycle": "Nombre (vacío: ninguno)",
     "ownToFix": "Hay que corregir un valor de «Mi elección» antes de validar.",
     "source": "Fuente",
     "fields": {

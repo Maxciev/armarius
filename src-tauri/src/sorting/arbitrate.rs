@@ -534,6 +534,25 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
         let (s, c) = (norm(saga), norm(cycle));
         s == c || s == format!("{c} universe") || c == format!("{s} universe")
     };
+    // --- The saga ISFDB says the book's series is part of ("Renunciates", a sub-series of
+    // "Darkover"): the cycle of a book that has none, the nearest saga only, named without its
+    // "Universe". Not the series itself under another name ("Dune" in "Dune Universe"), nor for a
+    // book in another language, whose series keep their names in that language.
+    if config.own_rules
+        && guess.is_none()
+        && !foreign
+        && prop.cycle.is_none()
+        && cur.cycle.as_deref().is_none_or(|c| c.trim().is_empty())
+        && let Some(saga) = isf.as_ref().and_then(|e| e.saga.first())
+        && !saga.name.trim().is_empty()
+        && !prop.series.as_deref().is_some_and(|series| same_saga(&saga.name, series))
+    {
+        let name = saga.name.trim();
+        let name = if name.is_ascii() && name.to_lowercase().ends_with(" universe") { name[..name.len() - " universe".len()].trim_end() } else { name };
+        prop.cycle = Some(name.to_string());
+        prop.has_cycle = true;
+        sources.insert("cycle".into(), src("isfdb"));
+    }
     if config.own_rules
         && prop.cycle_index.is_none()
         && let Some(cycle) = prop.cycle.clone().or_else(|| cur.cycle.clone()).filter(|c| !c.trim().is_empty())
@@ -1078,6 +1097,34 @@ mod tests {
         // another saga says nothing
         let other = arbitrate(&placed(Some("Krynn"), None, "Dragonlance"), &Override::default(), &own);
         assert_eq!((other.proposed.cycle_index, other.proposed.has_cycle), (None, false));
+
+        // the saga ISFDB says the series is part of is the cycle of a book that has none
+        let within = |series: &str, sagas: serde_json::Value, language: &str| -> Evidence {
+            serde_json::from_value(json!({
+                "id": 1,
+                "current": {"id": 1, "title": "The Shattered Chain", "authors": ["Marion Zimmer Bradley"], "languages": [language]},
+                "isfdb": [{"title": "The Shattered Chain", "authors": ["Marion Zimmer Bradley"], "date": "1976-04-00", "type": "NOVEL",
+                           "series": series, "series_number": "1", "series_count": 3, "saga": sagas}],
+            }))
+            .unwrap()
+        };
+        let darkover = json!([{"name": "Darkover", "position": 12, "total": 40}, {"name": "Wider Worlds", "position": 30, "total": 90}]);
+        let inside = arbitrate(&within("Renunciates", darkover.clone(), "eng"), &Override::default(), &own);
+        assert_eq!((inside.proposed.series.as_deref(), inside.proposed.series_index), (Some("Renunciates"), Some(1.0)));
+        // (the nearest saga, with the book's place in it)
+        assert_eq!((inside.proposed.cycle.as_deref(), inside.proposed.cycle_index, inside.proposed.has_cycle), (Some("Darkover"), Some(12.0), true));
+        assert_eq!(inside.sources["cycle"].iter().map(|m| m.code.as_str()).collect::<Vec<_>>(), vec!["isfdb", "isfdbSagaPlace"]);
+        // a saga named "… Universe" gives the cycle of the same name
+        let universe = arbitrate(&within("Renunciates", json!([{"name": "Darkover Universe", "position": 12, "total": 40}]), "eng"), &Override::default(), &own);
+        assert_eq!((universe.proposed.cycle.as_deref(), universe.proposed.cycle_index), (Some("Darkover"), Some(12.0)));
+        // the series itself under another name is no cycle
+        let itself = arbitrate(&within("Darkover", json!([{"name": "Darkover Universe", "position": 12, "total": 40}]), "eng"), &Override::default(), &own);
+        assert_eq!((itself.proposed.series.as_deref(), itself.proposed.cycle.as_deref(), itself.proposed.has_cycle), (Some("Darkover"), None, false));
+        // a book in another language is not given a cycle under its English name; nor are the scripts' batches
+        let french = arbitrate(&within("Renunciates", darkover.clone(), "fra"), &Override::default(), &own);
+        assert_eq!((french.proposed.cycle.as_deref(), french.proposed.has_cycle), (None, false));
+        let scripts = arbitrate(&within("Renunciates", darkover, "eng"), &Override::default(), &SortConfig::default());
+        assert_eq!((scripts.proposed.cycle.as_deref(), scripts.proposed.has_cycle), (None, false));
         // the first book of a series that is only beginning keeps its series
         let now = SortConfig { own_rules: true, today: Some("1951-03-01".into()), ..Default::default() };
         let beginning = arbitrate(&evidence(1), &Override::default(), &now);

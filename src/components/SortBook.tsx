@@ -65,7 +65,7 @@ function OwnEditor({ field, label, input, error, onType }: { field: OwnKey; labe
         <textarea {...common} rows={Math.max(2, input.text.split("\n").length)} value={input.text} placeholder={t("book.formAuthorsHint")} onChange={(e) => onType({ text: e.currentTarget.value })} />
       ) : field === "series" || field === "cycle" ? (
         <div className="own-series">
-          <input {...common} type="text" value={input.text} placeholder={t("sort.ownNoSeries")} onChange={(e) => onType({ text: e.currentTarget.value })} />
+          <input {...common} type="text" value={input.text} placeholder={t(field === "cycle" ? "sort.ownNoCycle" : "sort.ownNoSeries")} onChange={(e) => onType({ text: e.currentTarget.value })} />
           <input
             type="text"
             inputMode="decimal"
@@ -190,7 +190,8 @@ export function SortBook({ decision: d, choice, position, total, currentThumb, o
 
   const mine = typed.own;
   const series = mine.series ? seriesText(t, mine.series.name, mine.series.index) : seriesText(t, p.series, p.seriesIndex);
-  const cycle = mine.cycle ? seriesText(t, mine.cycle.name, mine.cycle.index) : p.cycle ? seriesText(t, p.cycle, p.cycleIndex) : "";
+  // (a proposal without a cycle leaves the book's own)
+  const cycle = mine.cycle ? seriesText(t, mine.cycle.name, mine.cycle.index) : p.cycle ? seriesText(t, p.cycle, p.cycleIndex) : seriesText(t, d.current.cycle, d.current.cycleIndex);
   const subtitle = [(mine.authors ?? p.authors).join(", "), series, cycle]
     .filter(Boolean)
     .join(" · ");

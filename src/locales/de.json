@@ -447,6 +447,7 @@
     "ownBadNumber": "Eine Zahl, z. B. 6 oder 2,5",
     "ownBadDate": "Ein Jahr (1987), Jahr und Monat (1987-11) oder ein vollständiges Datum (1987-11-12)",
     "ownNoSeries": "Name (leer: keine)",
+    "ownNoCycle": "Name (leer: keiner)",
     "ownToFix": "Ein Wert unter „Meine Wahl“ muss vor dem Bestätigen korrigiert werden.",
     "source": "Quelle",
     "fields": {
