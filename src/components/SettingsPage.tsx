@@ -10,7 +10,7 @@ import { UpdateSettings } from "./UpdateNotice";
 import type { Updates } from "../updates";
 import { errorMessage } from "../library";
 import { LANGUAGES } from "../i18n";
-import { addCustomTheme, composition, importWallpaper, removeCustomTheme, storedCustomThemes, storedWallpaper, type Theme } from "../theme";
+import { addCustomTheme, composition, importWallpaper, removeCustomTheme, storedCustomThemes, storedWallpaper, themeFile, type Theme } from "../theme";
 import { BUILT_IN_ORDER, COLUMN_ORDER, COLUMNS, LEATHER_ORDER, LEATHERS, PAINT_ORDER, PAINTS, PRESETS, WALLPAPER_ORDER, wallColour, readThemeFile, themePrompt, themeTextures, type Back, type BuiltInTheme, type ColumnMaterial, type ThemeFile } from "../themes";
 import { drawTexture, drawWallpaper } from "../textures";
 import { STORE_IDS, STORE_NAMES, type StoreId } from "../stores";
@@ -212,7 +212,8 @@ export function SettingsPage({ settings, onChange, lib, updates, adoption, onAdo
               type="button"
               role="radio"
               className="swatch"
-              style={{ background: ACCENT_SWATCH[accent] }}
+              // the first is "the theme's own": it shows that theme's accent, not always a green
+              style={{ background: accent === "theme" ? (themeFile(theme)?.colors.accent ?? ACCENT_SWATCH.theme) : ACCENT_SWATCH[accent] }}
               aria-checked={design.accent === accent}
               aria-label={t(`settings.accents.${accent}`)}
               title={t(`settings.accents.${accent}`)}

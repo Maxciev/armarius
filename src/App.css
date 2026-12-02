@@ -134,7 +134,8 @@ button {
   align-items: center;
   gap: 10px;
   padding: 0 8px;
-  color: var(--accent);
+  /* the accent as it reads on the column (themes.ts), which is not always the page's */
+  color: var(--sidebar-accent, var(--accent));
 }
 
 .brand span {
@@ -3496,8 +3497,8 @@ body.resizing-columns {
 }
 
 /*
- * Terminal: green phosphor on black, for those who code. Everything in monospace, faint scan
- * lines, a prompt before the page's title and a cursor after it; nothing under the rows.
+ * Terminal: white and green phosphor on black, for those who code. Everything in monospace, faint
+ * scan lines, a prompt before the page's title and a blue cursor after it; nothing under the rows.
  */
 :root[data-skin="terminal"] {
   --font-ui: "Cascadia Mono", "SF Mono", Menlo, "JetBrains Mono", Consolas, "DejaVu Sans Mono", ui-monospace, monospace;
@@ -3521,6 +3522,8 @@ body.resizing-columns {
   content: "\2588";
   margin-inline-start: 0.2em;
   font-size: 0.8em;
+  color: #7fd4ff;
+  text-shadow: 0 0 8px rgba(127, 212, 255, 0.45);
   animation: terminal-cursor 1.1s steps(1) infinite;
 }
 @keyframes terminal-cursor {
