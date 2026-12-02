@@ -889,6 +889,8 @@ where
     let mut token = settings::hardcover_token(settings);
     let interval = settings.watch_frequency.interval();
     let mut store = load(data);
+    // ISFDB's authors' pages, kept a few hours between two checks
+    isfdb::keep_pages_in(data.join("isfdb"));
     let (series_units, cycles) = units(books);
     let shelf = Shelf::new(books);
     let started_at = now();

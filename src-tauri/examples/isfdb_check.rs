@@ -27,6 +27,8 @@ fn main() {
     let only: Vec<&String> = args.iter().skip(2).collect();
     let (units, _) = releases::units(&books);
     let http = Http::new();
+    // the authors' pages, kept a few hours from one check to the next, as the app does
+    isfdb::keep_pages_in(std::env::temp_dir().join("armarius-isfdb-check"));
     let shelf = releases::Shelf::new(&books);
     let today = releases::ymd(releases::now());
     let (mut gained, mut both, mut lost, mut neither, mut unreachable) =

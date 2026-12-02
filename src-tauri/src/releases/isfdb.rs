@@ -14,6 +14,7 @@ use crate::sorting::collect::{cell_text, encode, same_person};
 use crate::titles::{norm, omnibus, same_work, Omnibus};
 use regex::Regex;
 use std::collections::HashMap;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, LazyLock, Mutex};
 use std::time::{Duration, Instant};
 
@@ -21,8 +22,12 @@ const BASE: &str = "https://www.isfdb.org/cgi-bin/";
 const SERVICE: &str = "isfdb";
 /// The pause the organizing keeps between two ISFDB requests.
 const INTERVAL: Duration = Duration::from_millis(1200);
-/// An author's page is kept this long: their other series need it again in the same check.
-const KEEP: Duration = Duration::from_secs(30 * 60);
+/// An author's page is kept this long, on disk too: their other series need it again in the
+/// same check, or in one started again; less than a day, so that a daily check still sees a
+/// book just announced.
+const KEEP: Duration = Duration::from_secs(20 * 3600);
+/// Authors' pages kept in memory, at most.
+const MAX_KEPT: usize = 64;
 /// After a failure ISFDB is left alone this long; the other sources go on answering.
 const REST: Duration = Duration::from_secs(3 * 60);
 /// ISFDB is slow: a prolific author's page can take a minute to come.
@@ -475,24 +480,79 @@ fn fill_dates(http: &Http, catalog: &mut Catalog, owned: &[OwnedBook]) {
 type Pages = HashMap<String, (Instant, Arc<String>)>;
 
 static PAGES: LazyLock<Mutex<Pages>> = LazyLock::new(Default::default);
+static FOLDER: Mutex<Option<PathBuf>> = Mutex::new(None);
 static RESTING: Mutex<Option<Instant>> = Mutex::new(None);
 
+/// Keeps the authors' pages in this folder too, and throws away the ones too old.
+pub fn keep_pages_in(folder: PathBuf) {
+    if let Ok(files) = std::fs::read_dir(&folder) {
+        for file in files.flatten() {
+            if file.metadata().and_then(|m| m.modified()).ok().and_then(|t| t.elapsed().ok()).is_none_or(|age| age >= KEEP) {
+                let _ = std::fs::remove_file(file.path());
+            }
+        }
+    }
+    *FOLDER.lock().expect("isfdb folder") = Some(folder);
+}
+
+/// What is kept of an author's page: its series, or for a pen name the writer it sends to.
+/// 15 to 60 KB, a quarter to three quarters of the page.
+fn kept_part(html: &str) -> String {
+    if html.contains("<b>Fiction Series</b>") {
+        series_part(html).to_string()
+    } else if let Some(id) = writer_behind(html) {
+        format!(r#"<b>Used As Alternate Name By:</b> <a href="{BASE}ea.cgi?{id}">"#)
+    } else {
+        String::new()
+    }
+}
+
+/// The file a page is kept in: a name made from its address.
+fn file_for(folder: &Path, url: &str) -> PathBuf {
+    // FNV-1a: the same name from one version of Armarius to the next
+    let hash = url.bytes().fold(0xcbf2_9ce4_8422_2325u64, |h, b| (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3));
+    folder.join(format!("author-{hash:016x}.html"))
+}
+
+fn from_disk(folder: &Path, url: &str) -> Option<String> {
+    let file = file_for(folder, url);
+    let age = std::fs::metadata(&file).and_then(|m| m.modified()).ok()?.elapsed().ok()?;
+    (age < KEEP).then(|| std::fs::read_to_string(&file).ok()).flatten()
+}
+
+fn to_disk(folder: &Path, url: &str, text: &str) {
+    // a page not written is asked again next time
+    let _ = std::fs::create_dir_all(folder).and_then(|_| std::fs::write(file_for(folder, url), text));
+}
+
+/// A page of ISFDB. An author's page (`keep`) is kept, in memory and on disk, for the
+/// author's other series.
 fn page(http: &Http, url: &str, keep: bool) -> Result<Arc<String>, crate::error::AppError> {
-    if keep
-        && let Some((at, html)) = PAGES.lock().expect("isfdb pages").get(url)
+    if !keep {
+        return Ok(Arc::new(decode(&http.bytes(SERVICE, INTERVAL, TIMEOUT, url)?)));
+    }
+    if let Some((at, html)) = PAGES.lock().expect("isfdb pages").get(url)
         && at.elapsed() < KEEP
     {
         return Ok(html.clone());
     }
-    let html = Arc::new(decode(&http.bytes(SERVICE, INTERVAL, TIMEOUT, url)?));
-    if keep {
-        let mut pages = PAGES.lock().expect("isfdb pages");
-        pages.retain(|_, (at, _)| at.elapsed() < KEEP);
-        if pages.len() >= 64 {
-            pages.clear();
+    let folder = FOLDER.lock().expect("isfdb folder").clone();
+    let html = match folder.as_deref().and_then(|f| from_disk(f, url)) {
+        Some(text) => Arc::new(text),
+        None => {
+            let text = kept_part(&decode(&http.bytes(SERVICE, INTERVAL, TIMEOUT, url)?));
+            if let Some(folder) = &folder {
+                to_disk(folder, url, &text);
+            }
+            Arc::new(text)
         }
-        pages.insert(url.to_string(), (Instant::now(), html.clone()));
+    };
+    let mut pages = PAGES.lock().expect("isfdb pages");
+    pages.retain(|_, (at, _)| at.elapsed() < KEEP);
+    if pages.len() >= MAX_KEPT {
+        pages.clear();
     }
+    pages.insert(url.to_string(), (Instant::now(), html.clone()));
     Ok(html)
 }
 
@@ -810,6 +870,32 @@ mod tests {
         let catalog = pick(&parse(&page("counter")), &names("Warhammer 40k Soul Drinkers Omnibus"), &["Ben Counter".to_string()], "en", &owned).unwrap();
         assert_eq!(catalog.name, "Soul Drinkers");
         assert_eq!(catalog.volumes.first().map(|v| v.title.as_str()), Some("Soul Drinker"));
+    }
+
+    #[test]
+    fn authors_pages_are_kept_short_and_on_disk() {
+        // the part kept reads as the whole page
+        for name in ["salvatore", "liu", "howey"] {
+            let whole = page(name);
+            let kept = kept_part(&whole);
+            assert!(kept.len() < whole.len());
+            let titles = |html: &str| parse(html).iter().map(|n| (n.name.clone(), n.entries.len(), n.children.len())).collect::<Vec<_>>();
+            assert_eq!(titles(&kept), titles(&whole), "{name}");
+        }
+        let pen_name = kept_part(&page("mitchell"));
+        assert_eq!(writer_behind(&pen_name), Some("10630".to_string()));
+        // written, read back, and named after the address alone
+        let folder = std::env::temp_dir().join(format!("armarius-isfdb-test-{}", std::process::id()));
+        let url = format!("{BASE}ea.cgi?R.%20A.%20Salvatore");
+        assert_eq!(from_disk(&folder, &url), None);
+        to_disk(&folder, &url, "<b>Fiction Series</b>");
+        assert_eq!(from_disk(&folder, &url).as_deref(), Some("<b>Fiction Series</b>"));
+        assert_ne!(file_for(&folder, &url), file_for(&folder, &format!("{BASE}ea.cgi?Ed%20Greenwood")));
+        // a fresh page stays when the folder is opened; it is not the one being read here
+        keep_pages_in(folder.clone());
+        assert!(file_for(&folder, &url).exists());
+        *FOLDER.lock().unwrap() = None;
+        let _ = std::fs::remove_dir_all(&folder);
     }
 
     #[test]
