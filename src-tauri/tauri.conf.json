@@ -75,7 +75,8 @@
           "Arabic",
           "Hebrew"
         ],
-        "displayLanguageSelector": false
+        "displayLanguageSelector": false,
+        "installerIcon": "icons/icon.ico"
       }
     },
     "fileAssociations": [
