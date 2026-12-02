@@ -23,7 +23,9 @@ const INTERVAL: Duration = Duration::from_millis(1200);
 /// An author's page is kept this long: their other series need it again in the same check.
 const KEEP: Duration = Duration::from_secs(30 * 60);
 /// After a failure ISFDB is left alone this long; the other sources go on answering.
-const REST: Duration = Duration::from_secs(10 * 60);
+const REST: Duration = Duration::from_secs(3 * 60);
+/// ISFDB is slow: a prolific author's page can take a minute to come.
+const TIMEOUT: Duration = Duration::from_secs(120);
 /// Pages of this year's books read for their release day, at most, per series.
 const MAX_DATES: usize = 4;
 /// Series pages read for one name, at most.
@@ -422,7 +424,7 @@ fn fill_dates(http: &Http, catalog: &mut Catalog, owned: &[OwnedBook]) {
         let Some(url) = volume.url.clone() else { continue };
         asked += 1;
         // without its page the book keeps its year
-        let Ok(bytes) = http.bytes(SERVICE, INTERVAL, &url) else { break };
+        let Ok(bytes) = http.bytes(SERVICE, INTERVAL, TIMEOUT, &url) else { break };
         match title_date(&decode(&bytes)) {
             Some((y, m, d)) if m > 0 && d > 0 => volume.date = Some(format!("{y:04}-{m:02}-{d:02}")),
             Some((y, m, _)) if (y, m) > (year, month) => volume.date = Some(FORTHCOMING.to_string()),
@@ -446,7 +448,7 @@ fn page(http: &Http, url: &str, keep: bool) -> Result<Arc<String>, crate::error:
     {
         return Ok(html.clone());
     }
-    let html = Arc::new(decode(&http.bytes(SERVICE, INTERVAL, url)?));
+    let html = Arc::new(decode(&http.bytes(SERVICE, INTERVAL, TIMEOUT, url)?));
     if keep {
         let mut pages = PAGES.lock().expect("isfdb pages");
         pages.retain(|_, (at, _)| at.elapsed() < KEEP);

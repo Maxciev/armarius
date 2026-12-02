@@ -55,15 +55,16 @@ impl Http {
         body: Body,
         auth_error: &'static str,
     ) -> AppResult<Value> {
-        self.send(service, interval, method, url, query, headers, body, auth_error, |response| {
+        self.send(service, interval, method, url, query, headers, body, auth_error, None, |response| {
             response.body_mut().read_json::<Value>().map_err(|e| AppError::new("source", format!("{service}: {e}")))
         })
     }
 
     /// GET of a page, as bytes (the caller knows its encoding), with the same patience as
-    /// `json`. The address is sent as it is written: no query is added to it.
-    pub fn bytes(&self, service: &'static str, interval: Duration, url: &str) -> AppResult<Vec<u8>> {
-        self.send(service, interval, "GET", url, &[], &[], Body::None, "source", |response| {
+    /// `json`, and as long as `timeout` for each try (a slow site's large pages). The address
+    /// is sent as it is written: no query is added to it.
+    pub fn bytes(&self, service: &'static str, interval: Duration, timeout: Duration, url: &str) -> AppResult<Vec<u8>> {
+        self.send(service, interval, "GET", url, &[], &[], Body::None, "source", Some(timeout), |response| {
             response.body_mut().with_config().limit(16 << 20).read_to_vec().map_err(|e| AppError::new("source", format!("{service}: {e}")))
         })
     }
@@ -79,6 +80,7 @@ impl Http {
         headers: &[(&str, &str)],
         body: Body,
         auth_error: &'static str,
+        timeout: Option<Duration>,
         read: impl Fn(&mut ureq::http::Response<ureq::Body>) -> AppResult<T>,
     ) -> AppResult<T> {
         let mut attempt = 0;
@@ -103,6 +105,9 @@ impl Http {
                     }
                     for (k, v) in headers {
                         request = request.header(*k, *v);
+                    }
+                    if let Some(timeout) = timeout {
+                        request = request.config().timeout_global(Some(timeout)).build();
                     }
                     request.call()
                 }
