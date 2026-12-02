@@ -35,7 +35,7 @@ A well-ordered digital library: accurate, sourced metadata, series in reading or
 - Reading books inside Armarius, on a page made to look like e-ink; converting books between formats (EPUB, KEPUB, AZW3, MOBI, PDF and more) with Armarius's own engine; enlarging and sharpening small covers on your own computer.
 - A problem or an idea: Settings opens a message to contact@armarius.app in your mail program, with the version of Armarius already written. Armarius sends nothing itself.
 
-See the [roadmap](docs/ROADMAP.md) for what comes next, and [why Tauri and Rust](docs/TECH-CHOICES.md) for how it is built.
+See the [roadmap](docs/ROADMAP.md) for what comes next, the [journal](docs/JOURNAL.md) for what was done and why, and [why Tauri and Rust](docs/TECH-CHOICES.md) for how it is built.
 
 ## Development
 

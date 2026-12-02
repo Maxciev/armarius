@@ -80,4 +80,4 @@ Not done yet: the pictures inside the text (figures, illustrations) are left out
 - **Kept up to date.** A converted file carries the card's details of the day it was made. When the source file or the card's details change, the converted copy is out of date and is made again before it is sent; it is Armarius's own, so replacing it loses nothing.
 - **MOBI 6** for Kindles from before 2012, if anyone asks.
 - **Several books at once** from the library (a series, a selection), with the total size added to the library shown first.
-- **Sending to a Kindle by e-mail** (Send to Kindle accepts EPUB and converts it itself): see the roadmap's integrations.
+- **Sending to a Kindle by e-mail** (Send to Kindle accepts EPUB and converts it itself): see "Version 2: everywhere" in the roadmap.
