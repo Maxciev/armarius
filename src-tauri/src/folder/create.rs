@@ -8,6 +8,7 @@
 use super::card::{tmp_path, BookFile, CalibreOrigin, Card, Origin, SeriesRef, CARD_FILE, CARD_FORMAT, COVER_FILE, EXTRAS_DIR};
 use super::{ensure_marker, index, names, read_marker, stat};
 use crate::calibre::{self, Book, Details};
+use crate::durable;
 use crate::error::{AppError, AppResult};
 use crate::library::{self, LibraryView};
 use rayon::prelude::*;
@@ -185,7 +186,7 @@ pub(crate) fn hash_file(path: &Path) -> std::io::Result<(String, u64)> {
 }
 
 /// Copies a file and checks the copy: the bytes written, read back, must be the bytes read.
-/// The copy appears under its final name only once it is complete and checked.
+/// The copy appears under its final name only once it is complete, on the disk and checked.
 pub(crate) fn copy_checked(source: &Path, target: &Path, cancel: &AtomicBool, copied: &AtomicU64) -> Result<(String, u64), String> {
     let tmp = tmp_path(target);
     let outcome = (|| -> Result<(String, u64), String> {
@@ -208,18 +209,19 @@ pub(crate) fn copy_checked(source: &Path, target: &Path, cancel: &AtomicBool, co
             size += n as u64;
             copied.fetch_add(n as u64, Ordering::Relaxed);
         }
-        output.flush().map_err(|e| e.to_string())?;
         // keep the file's date: the book is not newer because it was copied
         if let Some(modified) = modified {
             let _ = output.set_modified(modified);
         }
+        // on the disk, not only in the system's memory: the original may be taken away once this returns
+        durable::sync(&output).map_err(|e| format!("{}: {e}", tmp.display()))?;
         drop(output);
         let expected = hex(&hasher.finalize());
         let (written, written_size) = hash_file(&tmp).map_err(|e| format!("{}: {e}", tmp.display()))?;
         if written != expected || written_size != size {
             return Err(format!("{}: the copy differs from the original", target.display()));
         }
-        fs::rename(&tmp, target).map_err(|e| format!("{}: {e}", target.display()))?;
+        durable::rename(&tmp, target).map_err(|e| format!("{}: {e}", target.display()))?;
         Ok((expected, size))
     })();
     if outcome.is_err() {

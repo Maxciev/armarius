@@ -4,9 +4,10 @@
 //! too, when it is replaced), so that every change can be undone. The book's folder and files are
 //! then renamed after its new title and author.
 
-use super::card::{self, backup, history, tmp_path, Card, SeriesRef, COVER_FILE};
+use super::card::{self, backup, history, Card, SeriesRef, COVER_FILE};
 use super::{edit, index, names};
 use crate::calibre::Book;
+use crate::durable;
 use crate::error::{AppError, AppResult};
 use crate::releases::http::USER_AGENT;
 use crate::sorting::review::{self, BookChoice};
@@ -299,17 +300,13 @@ pub fn save_spare(dir: &Path, jpeg: &[u8]) -> AppResult<()> {
     let extras = dir.join(card::EXTRAS_DIR);
     fs::create_dir_all(&extras)?;
     let target = (1..).map(|n| extras.join(if n == 1 { "cover-reserve.jpg".to_string() } else { format!("cover-reserve-{n}.jpg") })).find(|path| !path.exists()).expect("a free name");
-    let tmp = tmp_path(&target);
-    fs::write(&tmp, jpeg)?;
-    fs::rename(&tmp, &target)?;
+    durable::write(&target, jpeg)?;
     Ok(())
 }
 
 pub(crate) fn write_cover(dir: &Path, jpeg: &[u8]) -> AppResult<()> {
     let target = dir.join(COVER_FILE);
-    let tmp = tmp_path(&target);
-    fs::write(&tmp, jpeg)?;
-    fs::rename(&tmp, &target)?;
+    durable::write(&target, jpeg)?;
     Ok(())
 }
 

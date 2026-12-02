@@ -28,8 +28,7 @@ Before the first announcement. Nothing here shows on screen; all of it is what t
 
 ### No book is ever lost
 
-- **A copy is on the disk before its original goes.** Copies and cards are written through to the disk (`sync_all`) before they take their name and before the original is taken away (`copy_checked` in `folder/create.rs`, `folder/card.rs`). Today the copy is read back from the system's memory, so a power cut just after adding a book could leave none.
-- **An original is never deleted for good unasked.** Where the recycle bin fails or does not exist, the original stays where it is and Armarius says so, unless the user agreed beforehand (`discard` in `folder/add.rs`).
+- **Written through, to finish.** Copies, cards and covers are on the disk before they take their name, and an original the recycle bin does not take stays where it is (done 2026-12-02, see the journal). Left: a `.part` file left by a cut is not yet found and offered back when the folder is read; and none of it was tried by cutting the power for real, nor on a disk without a recycle bin.
 - **One writer per book.** A lock for each book inside Armarius, and the card looked at again just before it is written: the window, the covers being enhanced, a reader being read and the user's sync tool can all write the same card today, and one of them can be lost (`folder/edit.rs`, `folder/apply.rs`).
 - **Conflict copies are seen.** The copies a sync tool leaves when two devices wrote the same card ("book (conflict).json") are found when the folder is read, and shown.
 - **A book keeps one identity.** A batch of "To organize" and a cover thumbnail name their book by the identifier in its card, not by its number in the index, which changes when the index is built again (`folder/index.rs`, `locate` in `folder/apply.rs`). Everything else that keeps a book's number is checked the same way.
@@ -41,7 +40,7 @@ Before the first announcement. Nothing here shows on screen; all of it is what t
 
 ### Checked at every change
 
-- A workflow on every push: the Rust tests (`cargo test --lib --bins`), clippy, rustfmt, the type check and the interface's tests. Today the Rust tests run on the maintainer's computer only, and the workflow that builds a release is the only one there is.
+- The workflow that runs on every push (`.github/workflows/ci.yml`: the type check, the interface's tests, the Rust tests, clippy) gains rustfmt, once the code has been formatted in a commit of its own, then ESLint.
 - ESLint (with the rules for React hooks and for accessibility) and Prettier; a `rustfmt.toml`.
 - The first tests of the interface itself: going from page to page, the cover wall, the reader's frame. Then one run through the whole application at each release, the way it was done by hand (WebView2's debugging port).
 - Tests where there are none: `lib.rs`, `library.rs`, `calibre.rs`, `releases/http.rs`, and more than one for `folder/index.rs`.

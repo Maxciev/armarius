@@ -2,6 +2,7 @@ pub mod bookfile;
 pub mod calibre;
 pub mod convert;
 pub mod device;
+pub mod durable;
 pub mod error;
 pub mod folder;
 pub mod hardcover_auth;

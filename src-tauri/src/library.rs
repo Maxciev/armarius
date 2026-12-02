@@ -93,9 +93,7 @@ pub fn read_config(data: &Path) -> Option<Config> {
 
 pub(crate) fn write_config(data: &Path, config: &Config) -> AppResult<()> {
     let text = serde_json::to_string_pretty(config).map_err(AppError::io)?;
-    let tmp = config_path(data).with_extension("json.tmp");
-    fs::write(&tmp, text)?;
-    fs::rename(&tmp, config_path(data))?;
+    crate::durable::write(&config_path(data), text.as_bytes())?;
     Ok(())
 }
 

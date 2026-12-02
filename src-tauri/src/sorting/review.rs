@@ -133,9 +133,8 @@ fn write_json<T: Serialize>(path: &Path, value: &T) -> AppResult<()> {
     if let Some(dir) = path.parent() {
         fs::create_dir_all(dir)?;
     }
-    let tmp = path.with_extension("json.tmp");
-    fs::write(&tmp, serde_json::to_vec(value).map_err(|e| AppError::new("internal", e))?)?;
-    fs::rename(&tmp, path)?;
+    // on the disk before it takes its name: these are the choices the user made, book by book
+    crate::durable::write(path, &serde_json::to_vec(value).map_err(|e| AppError::new("internal", e))?)?;
     Ok(())
 }
 

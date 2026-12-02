@@ -4,6 +4,8 @@
 //! Fields this version does not know are kept as they are when a card is rewritten, so that a
 //! card written by a newer version on another device loses nothing here.
 
+use crate::durable;
+pub use crate::durable::tmp_path;
 use crate::error::{AppError, AppResult};
 use crate::sorting::Message;
 use serde::{Deserialize, Serialize};
@@ -174,26 +176,19 @@ impl Card {
         Ok(card)
     }
 
-    /// Writes the card through a temporary file: a half-written card is never left behind.
+    /// Writes the card through a temporary file, forced onto the disk before it takes the card's
+    /// name: a half-written card is never left behind, even by a power cut.
     pub fn write(&self, dir: &Path) -> AppResult<()> {
         write_json(&dir.join(CARD_FILE), self)
     }
 }
 
+/// Writes a value as JSON, on the disk before it takes its name (see [`crate::durable`]).
 pub fn write_json<T: Serialize>(path: &Path, value: &T) -> AppResult<()> {
     let mut text = serde_json::to_string_pretty(value).map_err(|e| AppError::new("internal", e))?;
     text.push('\n');
-    let tmp = tmp_path(path);
-    fs::write(&tmp, text)?;
-    fs::rename(&tmp, path)?;
+    durable::write(path, text.as_bytes())?;
     Ok(())
-}
-
-/// `book.json` → `book.json.part`: the name of a file being written.
-pub fn tmp_path(path: &Path) -> PathBuf {
-    let mut name = path.file_name().map(|n| n.to_os_string()).unwrap_or_default();
-    name.push(".part");
-    path.with_file_name(name)
 }
 
 // ---------------------------------------------------------------- History
@@ -218,10 +213,11 @@ pub fn backup(dir: &Path, now: i64, with_cover: bool) -> AppResult<String> {
         name = format!("{base}-{n}");
         n += 1;
     }
-    fs::copy(dir.join(CARD_FILE), history.join(format!("{name}-book.json")))?;
+    // what is kept must be on the disk before the card and the cover it was copied from are replaced
+    durable::write(&history.join(format!("{name}-book.json")), &fs::read(dir.join(CARD_FILE))?)?;
     let cover = dir.join(COVER_FILE);
     if with_cover && cover.is_file() {
-        fs::copy(&cover, history.join(format!("{name}-cover.jpg")))?;
+        durable::write(&history.join(format!("{name}-cover.jpg")), &fs::read(&cover)?)?;
     }
     Ok(name)
 }
