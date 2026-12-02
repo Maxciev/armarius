@@ -3,13 +3,13 @@
 // colours and textures over the light or dark base it belongs to.
 
 import { woodGrainReady } from "./textures";
-import { BUILT_IN, BUILT_IN_ORDER, COLUMNS, TERMINAL, composeTheme, isBack, patterned, type OwnWallpaper, readThemeFile, themeTextures, themeVars, type Back, type BuiltInTheme, type ColumnMaterial, type ThemeFile } from "./themes";
+import { BUILT_IN, BUILT_IN_ORDER, COLUMNS, TERMINAL, composeTheme, isBack, patterned, readThemeFile, themeTextures, themeVars, type Back, type BuiltInTheme, type ColumnMaterial, type ThemeFile } from "./themes";
+import { wallpaperOfBack, wallpapersReady } from "./wallpapers";
 
 /** Plain light or dark, a ready-made theme, a bookcase composed in Design ("compose:oak:green"), or an imported one. */
 export type Theme = "system" | "light" | "dark" | "terminal" | BuiltInTheme | `compose:${string}` | `custom:${string}`;
 
 const KEY = "armarius.theme";
-const WALLPAPER_KEY = "armarius.wallpaper";
 const CUSTOM_KEY = "armarius.customThemes";
 
 /** A theme the user imported, kept on this device. */
@@ -60,7 +60,7 @@ export function composition(theme: Theme): [ColumnMaterial, Back] | null {
   const wood = COLUMNS[column as ColumnMaterial].family === "wood";
   if (!wood || !back || !isBack(back)) return [column as ColumnMaterial, "same"];
   // one's own wallpaper only while it is kept
-  if (back === "wall-own" && !storedWallpaper()) return [column as ColumnMaterial, "same"];
+  if (back.startsWith("wall-own") && !wallpaperOfBack(back)) return [column as ColumnMaterial, "same"];
   return [column as ColumnMaterial, back];
 }
 
@@ -82,7 +82,7 @@ export function themeFile(theme: Theme): ThemeFile | null {
   if (theme === "terminal") return TERMINAL;
   if (isBuiltIn(theme)) return BUILT_IN[theme];
   const composed = composition(theme);
-  if (composed) return composeTheme(composed[0], composed[1], `${composed[0]}:${composed[1]}`, storedWallpaper());
+  if (composed) return composeTheme(composed[0], composed[1], `${composed[0]}:${composed[1]}`, wallpaperOfBack(composed[1]));
   if (theme.startsWith("custom:")) return storedCustomThemes().find((t) => `custom:${t.id}` === theme)?.file ?? null;
   return null;
 }
@@ -132,9 +132,10 @@ function paint() {
     }
   };
   set(themeVars(file, shownOptions));
-  // the materials take a moment to draw: the colours show at once, the textures right after
-  void woodGrainReady().then(() => {
-    if (turn === painting) set(themeTextures(file));
+  // the materials take a moment to draw, one's own wallpaper a moment to read: the colours show
+  // at once, the textures right after (the theme is read again: the wallpaper's image is there now)
+  void Promise.all([woodGrainReady(), file.wallpaper ? wallpapersReady() : null]).then(() => {
+    if (turn === painting) set(themeTextures(themeFile(shownTheme) ?? file));
   });
 }
 
@@ -153,57 +154,5 @@ export function applyTheme(theme: Theme) {
     else localStorage.setItem(KEY, theme);
   } catch {
     // the choice simply lasts until the window closes
-  }
-}
-
-// ---------------------------------------------------------------- one's own wallpaper
-
-/** The wallpaper the user imported, kept on this device (one at a time). */
-export function storedWallpaper(): OwnWallpaper | null {
-  try {
-    const raw = JSON.parse(localStorage.getItem(WALLPAPER_KEY) ?? "null");
-    return raw && typeof raw.url === "string" && raw.url.startsWith("data:image/") && typeof raw.width === "number" && /^#[0-9a-f]{6}$/.test(raw.average) ? raw : null;
-  } catch {
-    return null;
-  }
-}
-
-/**
- * Reads an image as a wallpaper: brought down to at most 900 pixels a side (shown at half that,
- * sharp on a high-density screen), kept as JPEG, with its average colour for the text on it.
- * Returns null when it is not an image the webview can read.
- */
-export async function importWallpaper(file: File): Promise<OwnWallpaper | null> {
-  const url = URL.createObjectURL(file);
-  try {
-    const image = new Image();
-    await new Promise<void>((resolve, reject) => {
-      image.onload = () => resolve();
-      image.onerror = () => reject(new Error("not an image"));
-      image.src = url;
-    });
-    const fit = Math.min(1, 900 / Math.max(image.naturalWidth, image.naturalHeight));
-    const width = Math.max(1, Math.round(image.naturalWidth * fit));
-    const height = Math.max(1, Math.round(image.naturalHeight * fit));
-    const canvas = document.createElement("canvas");
-    canvas.width = width;
-    canvas.height = height;
-    const context = canvas.getContext("2d");
-    if (!context) return null;
-    context.drawImage(image, 0, 0, width, height);
-    // its average colour: the whole picture drawn into one pixel
-    const one = document.createElement("canvas");
-    one.width = one.height = 1;
-    const dot = one.getContext("2d");
-    dot?.drawImage(canvas, 0, 0, 1, 1);
-    const [r, g, b] = dot ? Array.from(dot.getImageData(0, 0, 1, 1).data) : [128, 128, 128];
-    const average = `#${[r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("")}`;
-    const wallpaper: OwnWallpaper = { url: canvas.toDataURL("image/jpeg", 0.85), width: Math.round(width / 2), average };
-    localStorage.setItem(WALLPAPER_KEY, JSON.stringify(wallpaper));
-    return wallpaper;
-  } catch {
-    return null;
-  } finally {
-    URL.revokeObjectURL(url);
   }
 }

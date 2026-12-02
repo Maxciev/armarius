@@ -332,7 +332,47 @@
       "own": "Your own"
     },
     "wallpaperImport": "Import your own…",
-    "wallpaperBad": "This image could not be read. Try a JPEG or a PNG."
+    "wallpaperBad": "This image could not be read. Try a JPEG or a PNG.",
+    "wallpaperRemove": "Take down “{{name}}”",
+    "hang": {
+      "title": "Hang your wallpaper",
+      "reading": "Looking for the repeat of the motif…",
+      "preview": "Preview: the wallpaper behind two shelves of books",
+      "how": "Hanging",
+      "size": "Size of the motif",
+      "hang": "Hang this wallpaper",
+      "notKept": "This wallpaper could not be kept on this device.",
+      "coverSmall": "The image is too small for this: its longest side must be at least {{min}} pixels.",
+      "crop": "Crop the image",
+      "cropHint": "Drag a frame around the part of the paper to keep: no furniture, no object, no border. The repeat is then looked for inside it.",
+      "cropKeep": "Look inside this frame",
+      "cropAll": "The whole image",
+      "cropTip": "Furniture, an object or a border in the image? Crop it to the paper alone.",
+      "found": {
+        "straight": "Repeat found: a straight match. One motif was cut out; it joins with itself on every side.",
+        "drop": "Repeat found: a half-drop match — each strip hangs half a motif lower than the one before. It is hung that way.",
+        "ready": "This image is already a tile made to repeat: it is hung as it is.",
+        "across": "The motif repeats from left to right, but the image does not show a whole motif from top to bottom. Choose below how to join the top and the bottom.",
+        "down": "The motif repeats from top to bottom, but the image does not show a whole motif from left to right. Choose below how to join the sides.",
+        "drawing": "The drawing repeats, but not its colours: every shape is filled differently. The paper is hung at the repeat of the drawing, its joins hidden along the lines.",
+        "maybe": "No repeat was found inside this image, but its edges seem to meet: it may be a tile made to repeat. It is shown repeated as it is — check the joins in the preview.",
+        "none": "No repeat found: this image shows less than one whole motif, so its edges cannot meet. For a seamless result, use an image that shows the motif at least twice in each direction, or the repeating tile from the maker’s site. Otherwise, choose below."
+      },
+      "modes": {
+        "match": "At the repeat",
+        "drawn": "At the drawing’s repeat",
+        "mirror": "Mirrored",
+        "plain": "As it is",
+        "cover": "One image over the whole back"
+      },
+      "hints": {
+        "match": "One motif, repeated: the joins cannot be seen.",
+        "drawn": "As many motifs as the image shows, each with its own colours: the joins follow the lines of the drawing.",
+        "mirror": "Every other strip is turned over: the edges always meet, but the motif shows mirrored.",
+        "plain": "The image repeated as it is: only right if it was made to repeat.",
+        "cover": "The image once, spread over the whole back; its edges may be cropped."
+      }
+    }
   },
   "buy": {
     "open": "Where to buy",

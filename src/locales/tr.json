@@ -332,7 +332,47 @@
       "own": "Sizinki"
     },
     "wallpaperImport": "Kendinizinkini içe aktarın…",
-    "wallpaperBad": "Bu görsel okunamadı. JPEG ya da PNG deneyin."
+    "wallpaperBad": "Bu görsel okunamadı. JPEG ya da PNG deneyin.",
+    "wallpaperRemove": "“{{name}}” duvar kâğıdını sök",
+    "hang": {
+      "title": "Duvar kâğıdınızı uygulayın",
+      "reading": "Desenin tekrarı aranıyor…",
+      "preview": "Önizleme: iki kitap rafının arkasındaki duvar kâğıdı",
+      "how": "Uygulama",
+      "size": "Desenin boyutu",
+      "hang": "Bu duvar kâğıdını uygula",
+      "notKept": "Bu duvar kâğıdı bu cihazda saklanamadı.",
+      "coverSmall": "Görsel bunun için çok küçük: uzun kenarı en az {{min}} piksel olmalı.",
+      "crop": "Görüntüyü kırp",
+      "cropHint": "Kâğıdın kalmasını istediğiniz bölümünün çevresine bir çerçeve çizin: mobilyasız, nesnesiz, kenarsız. Desen tekrarı sonra bu çerçevenin içinde aranır.",
+      "cropKeep": "Bu çerçevede ara",
+      "cropAll": "Görüntünün tamamı",
+      "cropTip": "Görüntüde mobilya, bir nesne ya da kenar mı var? Yalnızca kâğıt kalacak biçimde kırpın.",
+      "found": {
+        "straight": "Tekrar bulundu: düz eşleşme. Bir desen kesildi; her yanından kendisiyle birleşiyor.",
+        "drop": "Tekrar bulundu: kaydırmalı eşleşme — her şerit bir öncekinden yarım desen aşağıda durur. Böyle uygulanır.",
+        "ready": "Bu görsel zaten tekrarlanmak için yapılmış bir karo: olduğu gibi uygulanır.",
+        "across": "Desen soldan sağa tekrarlanıyor, ancak görsel yukarıdan aşağıya tam bir desen göstermiyor. Üst ve altın nasıl birleşeceğini aşağıdan seçin.",
+        "down": "Desen yukarıdan aşağıya tekrarlanıyor, ancak görsel soldan sağa tam bir desen göstermiyor. Yanların nasıl birleşeceğini aşağıdan seçin.",
+        "drawing": "Çizim yineleniyor, ama renkleri yinelenmiyor: her biçim farklı doldurulmuş. Kâğıt çizimin tekrarına göre asılır, ek yerleri çizgiler boyunca gizlenir.",
+        "maybe": "Bu görselin içinde tekrar bulunamadı, ancak kenarları birleşiyor gibi görünüyor: tekrarlanmak için yapılmış bir karo olabilir. Olduğu gibi tekrarlanarak gösteriliyor — ek yerlerini önizlemede kontrol edin.",
+        "none": "Tekrar bulunamadı: bu görsel tam bir desenden azını gösteriyor, bu yüzden kenarları birleşemez. Ek yeri görünmeyen bir sonuç için deseni her yönde en az iki kez gösteren bir görsel ya da üreticinin sitesindeki tekrarlanabilir karoyu kullanın. Aksi halde aşağıdan seçin."
+      },
+      "modes": {
+        "match": "Tekrara göre",
+        "drawn": "Çizimin tekrarına göre",
+        "mirror": "Aynalı",
+        "plain": "Olduğu gibi",
+        "cover": "Tüm arka planda tek görsel"
+      },
+      "hints": {
+        "match": "Tek desen, tekrarlanmış: ek yerleri görünmez.",
+        "drawn": "Görüntünün gösterdiği kadar motif, her biri kendi renkleriyle: ek yerleri çizimin çizgilerini izler.",
+        "mirror": "Her iki şeritten biri ters çevrilir: kenarlar her zaman birleşir, ancak desen aynalı görünür.",
+        "plain": "Görsel olduğu gibi tekrarlanır: yalnızca tekrarlanmak için yapıldıysa uygundur.",
+        "cover": "Görsel bir kez, tüm arka plana yayılır; kenarları kırpılabilir."
+      }
+    }
   },
   "buy": {
     "open": "Nereden alınır",

@@ -40,7 +40,7 @@ export interface ThemeFile {
   /** The colour of a metal furniture's wires. */
   wire?: string;
   /** A wallpaper of the user's own (an image kept on this device; never read from a theme file). */
-  wallpaper?: { url: string; width: number };
+  wallpaper?: { url: string; width: number; cover?: boolean };
 }
 
 export type Furniture = "wood" | "metal" | "paper" | "screen";
@@ -82,9 +82,9 @@ export type Leather = "green" | "burgundy" | "navy" | "cognac" | "black";
 export type Paint = "terracotta" | "olive" | "duck" | "sage" | "griotte";
 export const PAINTS: Record<Paint, string> = { terracotta: "#b4583a", olive: "#6e6b3d", duck: "#1e5a62", sage: "#9aab8f", griotte: "#7a1f2b" };
 export const PAINT_ORDER = Object.keys(PAINTS) as Paint[];
-/** Wallpapers: three drawn ones, and the user's own image ("wall-own"). */
+/** Wallpapers: three drawn ones, and the user's own images ("wall-own-<id>", each kept on this device; "wall-own" is the single one of the first versions). */
 export const WALLPAPER_ORDER: WallpaperPattern[] = ["stripes", "floral", "leopard"];
-export type Back = "same" | Leather | `paint-${string}` | `wall-${WallpaperPattern | "own"}`;
+export type Back = "same" | Leather | `paint-${string}` | `wall-${WallpaperPattern | "own"}` | `wall-own-${string}`;
 
 /** Whether a back is one Armarius knows (a stored choice may be old or hand-edited). */
 export function isBack(value: string): value is Back {
@@ -92,7 +92,7 @@ export function isBack(value: string): value is Back {
   const paint = /^paint-(.+)$/.exec(value)?.[1];
   if (paint) return paint in PAINTS || COLOR.test(paint);
   const wall = /^wall-(.+)$/.exec(value)?.[1];
-  return !!wall && (wall === "own" || (WALLPAPER_ORDER as string[]).includes(wall));
+  return !!wall && (/^own(-[a-z0-9]+)?$/.test(wall) || (WALLPAPER_ORDER as string[]).includes(wall));
 }
 
 /** A wall's colour, moved as little as needed for text to read on it (a mid tone reads in neither black nor white). */
@@ -102,11 +102,14 @@ export function wallColour(colour: string): string {
   return tries.find((c) => Math.max(contrast("#000000", c), contrast("#ffffff", c)) >= 7.6) ?? mix(colour, "#000000", 0.6);
 }
 
-/** The user's own wallpaper, as kept on the device (theme.ts). */
+/** One of the user's own wallpapers, as kept on the device (wallpapers.ts). Its image may come a moment after its colour: `url` is then empty. */
 export interface OwnWallpaper {
   url: string;
+  /** The width of one tile, in CSS pixels. */
   width: number;
   average: string;
+  /** Hung once over the whole back, not repeated. */
+  cover?: boolean;
 }
 
 export const COLUMNS: Record<ColumnMaterial, { family: Furniture; base: string; grain: string; strength: number; accent: string; wire?: string }> = {
@@ -197,7 +200,7 @@ export function composeTheme(column: ColumnMaterial, back: Back, name = `${colum
 }
 
 /** The back's colour (for the text on it) and its texture. */
-function liningOf(back: Back, own?: OwnWallpaper | null): { bg: string; page: Texture; grain: string; strength: number; wallpaper?: { url: string; width: number } } {
+function liningOf(back: Back, own?: OwnWallpaper | null): { bg: string; page: Texture; grain: string; strength: number; wallpaper?: { url: string; width: number; cover?: boolean } } {
   if (back in LEATHERS) {
     const leather = LEATHERS[back as Leather];
     return { bg: leather.base, page: "leather", grain: leather.grain, strength: 0.7 };
@@ -208,7 +211,7 @@ function liningOf(back: Back, own?: OwnWallpaper | null): { bg: string; page: Te
     return { bg, page: "paint", grain: mix(bg, "#000000", 0.45), strength: 0.16 };
   }
   const wall = /^wall-(.+)$/.exec(back)?.[1];
-  if (wall === "own" && own) return { bg: wallColour(own.average), page: "none", grain: own.average, strength: 0, wallpaper: { url: own.url, width: own.width } };
+  if (wall?.startsWith("own") && own) return { bg: wallColour(own.average), page: "none", grain: own.average, strength: 0, wallpaper: { url: own.url, width: own.width, ...(own.cover ? { cover: true } : {}) } };
   const pattern = (WALLPAPER_ORDER as string[]).includes(wall ?? "") ? (wall as WallpaperPattern) : "stripes";
   return { bg: WALLPAPER_GROUND[pattern], page: pattern, grain: WALLPAPER_GROUND[pattern], strength: 1 };
 }
@@ -343,13 +346,19 @@ export function textureImage(kind: Texture | undefined, base: string, grain: str
   return drawTexture(kind as Exclude<Texture, "none" | WallpaperPattern>, base, grain, strength ?? (page ? STRENGTH[kind] * 0.6 : STRENGTH[kind]), { scale, seed: page ? 3 : 0 });
 }
 
+/** One's own wallpaper as a background layer: its tile repeated from the top left corner, or the picture once over the whole back. */
+export function ownWallpaperLayer(wallpaper: { url: string; width: number; cover?: boolean }): string {
+  if (!wallpaper.url) return "none";
+  return wallpaper.cover ? `url("${wallpaper.url}") center / cover no-repeat` : `url("${wallpaper.url}") 0 0 / ${wallpaper.width}px auto`;
+}
+
 /** The textures of a theme (slow to draw: a fraction of a second), apart from its colours. */
 export function themeTextures(theme: ThemeFile, scale?: number): Record<string, string> {
   const c = theme.colors;
   const t = theme.texture ?? {};
   const out: Record<string, string> = {
     "--sidebar-texture": textureImage(t.sidebar, c.sidebar, t.sidebarGrain ?? c.line, t.sidebarStrength, false, scale),
-    "--bg-texture": theme.wallpaper ? `url("${theme.wallpaper.url}") 0 0 / ${theme.wallpaper.width}px auto` : textureImage(t.page, c.bg, t.pageGrain ?? c.line, t.pageStrength, true, scale),
+    "--bg-texture": theme.wallpaper ? ownWallpaperLayer(theme.wallpaper) : textureImage(t.page, c.bg, t.pageGrain ?? c.line, t.pageStrength, true, scale),
   };
   // the shelves: a plank of the column's wood (the page's when the column is not wood), grain along it
   const wood = t.sidebar === "wood" ? t.sidebarGrain : t.page === "wood" ? t.pageGrain : undefined;

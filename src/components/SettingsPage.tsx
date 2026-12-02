@@ -10,7 +10,9 @@ import { UpdateSettings } from "./UpdateNotice";
 import type { Updates } from "../updates";
 import { errorMessage } from "../library";
 import { LANGUAGES } from "../i18n";
-import { addCustomTheme, composition, importWallpaper, removeCustomTheme, storedCustomThemes, storedWallpaper, themeFile, type Theme } from "../theme";
+import { addCustomTheme, composition, removeCustomTheme, storedCustomThemes, themeFile, type Theme } from "../theme";
+import { LEGACY_ID, keptWallpapers, removeWallpaper, wallpaperUrl, wallpapersReady } from "../wallpapers";
+import { WallpaperImport } from "./WallpaperImport";
 import { BUILT_IN_ORDER, COLUMN_ORDER, COLUMNS, LEATHER_ORDER, LEATHERS, PAINT_ORDER, PAINTS, PRESETS, WALLPAPER_ORDER, wallColour, readThemeFile, themePrompt, themeTextures, type Back, type BuiltInTheme, type ColumnMaterial, type ThemeFile } from "../themes";
 import { drawTexture, drawWallpaper } from "../textures";
 import { STORE_IDS, STORE_NAMES, type StoreId } from "../stores";
@@ -696,14 +698,26 @@ function ThemeGallery({ theme, onTheme }: { theme: Theme; onTheme: (theme: Theme
 /**
  * Compose one's bookcase: the column's material, then the back. Metal and paper keep their own;
  * a wooden bookcase can be lined with the same wood, a leather, a wall paint (or one's own colour)
- * or a wallpaper (or one's own image).
+ * or a wallpaper (or one's own images, each hung through WallpaperImport and kept on this device).
  */
 function BookcaseComposer({ theme, onTheme }: { theme: Theme; onTheme: (theme: Theme) => void }) {
   const { t } = useTranslation();
   const chosen = composition(theme) ?? ((BUILT_IN_ORDER as string[]).includes(theme) ? PRESETS[theme as BuiltInTheme] : null);
   const [column, back] = chosen ?? ["oak", "same"];
-  const [own, setOwn] = useState(storedWallpaper);
-  const [note, setNote] = useState<string | null>(null);
+  const [kept, setKept] = useState(keptWallpapers);
+  // the image a wallpaper is being hung from (the window of WallpaperImport is open)
+  const [hanging, setHanging] = useState<File | null>(null);
+  // the kept wallpapers' images are read a moment after the page opens: their samples follow
+  const [, setRead] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    void wallpapersReady().then(() => alive && setRead(true));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  const ownId = /^wall-own(?:-(.+))?$/.exec(back);
+  const hungId = ownId ? (ownId[1] ?? LEGACY_ID) : null;
   const wallPicker = useRef<HTMLInputElement>(null);
   const ownPaint = /^paint-(#[0-9a-f]{6})$/i.exec(back)?.[1] ?? null;
   // small samples of each material, drawn once
@@ -729,18 +743,10 @@ function BookcaseComposer({ theme, onTheme }: { theme: Theme; onTheme: (theme: T
   const families = ["wood", "metal", "paper"] as const;
   const wood = COLUMNS[column].family === "wood";
 
-  const importOwn = async (file: File | undefined) => {
-    if (!file) return;
-    setNote(null);
-    const read = await importWallpaper(file);
-    if (!read) {
-      setNote(t("settings.wallpaperBad"));
-      return;
-    }
-    setOwn(read);
-    // a new image under the same choice: the theme is drawn again
-    onTheme(`compose:${column}:same`);
-    window.setTimeout(() => choose(column, "wall-own"), 0);
+  const takeDown = (id: string) => {
+    // the back it lined goes back to the bookcase's own wood
+    if (chosen && hungId === id) choose(column, "same");
+    void removeWallpaper(id).then(() => setKept(keptWallpapers()));
   };
 
   return (
@@ -785,7 +791,18 @@ function BookcaseComposer({ theme, onTheme }: { theme: Theme; onTheme: (theme: T
               <span className="composer-family">
                 <span className="muted small">{t("settings.orWallpaper")}</span>
                 {WALLPAPER_ORDER.map((id) => pick(`wall-${id}`, t(`settings.wallpapers.${id}`), !!chosen && back === `wall-${id}`, () => choose(column, `wall-${id}`)))}
-                {own ? pick("wall-own", t("settings.wallpapers.own"), !!chosen && back === "wall-own", () => choose(column, "wall-own"), `url("${own.url}") center / cover`) : null}
+                {kept.map((w) => {
+                  const url = wallpaperUrl(w.id);
+                  const name = w.name || t("settings.wallpapers.own");
+                  return (
+                    <span key={w.id} className="kept-wallpaper">
+                      {pick(`wall-own-${w.id}`, name, !!chosen && hungId === w.id, () => choose(column, `wall-own-${w.id}`), url ? `url("${url}") center / cover, ${w.average}` : w.average)}
+                      <button type="button" className="chip-remove" aria-label={t("settings.wallpaperRemove", { name })} title={t("settings.wallpaperRemove", { name })} onClick={() => takeDown(w.id)}>
+                        ×
+                      </button>
+                    </span>
+                  );
+                })}
                 <button type="button" className="chip" onClick={() => wallPicker.current?.click()}>
                   {t("settings.wallpaperImport")}
                 </button>
@@ -795,7 +812,7 @@ function BookcaseComposer({ theme, onTheme }: { theme: Theme; onTheme: (theme: T
                   accept="image/*"
                   hidden
                   onChange={(e) => {
-                    void importOwn(e.currentTarget.files?.[0]);
+                    setHanging(e.currentTarget.files?.[0] ?? null);
                     e.currentTarget.value = "";
                   }}
                 />
@@ -804,10 +821,16 @@ function BookcaseComposer({ theme, onTheme }: { theme: Theme; onTheme: (theme: T
           ) : null}
         </div>
       </div>
-      {note ? (
-        <p className="banner banner-error" role="status">
-          {note}
-        </p>
+      {hanging ? (
+        <WallpaperImport
+          file={hanging}
+          onClose={() => setHanging(null)}
+          onKept={(w) => {
+            setHanging(null);
+            setKept(keptWallpapers());
+            choose(column, `wall-own-${w.id}`);
+          }}
+        />
       ) : null}
     </div>
   );
