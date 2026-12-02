@@ -1,0 +1,66 @@
+# Checks every change: the interface's types and tests, then the Rust tests and clippy.
+#
+# Runs on every push, and on pull requests that come from a fork (one from a branch of this
+# repository is already checked by its push). It builds no installer and signs nothing: that is
+# the release workflow's work.
+#
+# On Windows, the one system Armarius is published for today; macOS and Linux join with their
+# builds.
+
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Interface, types
+        run: pnpm typecheck
+
+      - name: Interface, tests
+        run: pnpm test
+
+      # The library and the program only: the examples are tools run by hand against real
+      # libraries and readers, and linking all of them at once has run a computer out of memory.
+      - name: Rust, tests
+        working-directory: src-tauri
+        run: cargo test --lib --bins
+
+      - name: Rust, clippy
+        working-directory: src-tauri
+        run: cargo clippy --lib --bins --tests -- -D warnings
