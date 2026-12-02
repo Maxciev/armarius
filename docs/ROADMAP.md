@@ -53,6 +53,14 @@ So far only a Kobo (as a disk) and an Android phone (MTP, over Windows) have bee
 - Not handled yet: the old Sony readers (PRS-300 to 950) need their own catalogue file updated; the cover thumbnails the first Nook wants; a Kindle's cover picture for KFX files; calibre's other ways of making page numbers ("accurate", page breaks) and a book's own printed page numbers.
 - Not tried in the application's window: removing from the reader a book the library does not have (the page drops it at once since 2026-12-01).
 
+### Tried by the maintainer in the application's window (2026-12-02)
+Seven checks on what versions 0.3.0 and 0.4.0 brought, done by hand on the maintainer's own library; all seven passed. (The zoom of the window, tried the same day, is noted under "Design".)
+- Reading: the seven typefaces in a real book, in regular, italic and bold, and on a book in Cyrillic or Greek. Ctrl and the wheel change the size of the text in a book (not in a comic) and go through the five sizes of covers on the wall; the window itself never zooms.
+- The "Language" button: the number of books per language, "29 books out of 1,704" under the title, together with the search, read/unread and the table view.
+- "My choice" in "To organize": a value typed for each field, a value that cannot be read keeps "Validate" greyed, and the card notes the manual edit.
+- Genres: a book already tagged keeps its genres when the sources do not agree (the Druon books keep "Historique").
+- Missing books: Forgotten Realms and Druidhome without the TSR sourcebooks, "Tower of the Swallow", omnibus volumes, and an undated Hardcover volume listed as coming, not missing. A missing volume added to the library is gone from the page when it is opened again, with no new request.
+
 ### Books in another language (2026-11-29)
 - The user's choices: a book in French keeps French names — its title as its edition prints it, its series as the French edition names it ("Les Annales du Disque-monde", not "Discworld"); with no summary in French, none is proposed (never an English one) and the review says so.
 - Done (`src-tauri/src/sorting/bnf.rs`, `collect.rs`, `arbitrate.rs`): the book's language is read first (its text, else its file, else its card) and decides where to look. Apple Books is asked in the store of that language (`fr` for French), Google Books with `langRestrict`, Open Library and Hardcover for editions in that language only. For French, the catalogue of the Bibliothèque nationale de France (SRU, free, no key; every book published in France is there by legal deposit) is asked by the file's ISBN and by title and author: the edition's title ("Skyward 1 - Vers les étoiles" becomes "Vers les étoiles"), the series and its number, the translator, the original title of a translation, the publisher's summary, and the year of each edition. A translation is looked for on ISFDB, Hardcover and English Wikipedia under its original title, which gives the date of first publication and the place in a saga, but never its title, series name or summary. A book written in French takes the year of its oldest edition at the BnF when that is older than the date it has. ISFDB's "not in the bibliography" alert, a catalogue of science fiction in English, is not raised for a book in another language. Apple's French genre names count for tags.
@@ -246,7 +254,7 @@ Settings has a "Design" section since 2026-12-01: the theme, the colour of each 
   - **evening reading**: a warm veil that also dims, off, every evening between two hours (21:00 to 07:00 by default, across midnight) or always;
   - **wooden shelves**: the covers of the wall standing on a plank, light oak in the light theme, walnut in the dark one;
   - **accessibility**: the whole interface at 100, 115 or 130 % (the window's own zoom in the app), and a higher contrast for text and lines, with a stronger focus ring.
-  - Not tried yet in the application's own window: the zoom of the window (tried in the browser test mode only).
+  - Tried by the maintainer in the application's own window (2026-12-02): the zoom of the window at 100, 115 and 130 % works.
 - Now possible (the logo is done): **application icons matching the theme chosen** (the window's and the taskbar's icon on Windows and Linux; the Dock's on macOS).
 - Done: **each reader's colour**. Every e-reader marks the covers of the books it holds with a dot; in Settings › Design everyone in the family picks the colour of their own among 12 (the 8 of the cycles and 4 more), or leaves the one the app gives. The choice is kept in the library with the reader (`.armarius/readers/`), so every computer using the library shows the same colours, and plugging the reader in again keeps it.
 
