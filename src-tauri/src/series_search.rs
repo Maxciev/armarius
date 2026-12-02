@@ -86,7 +86,7 @@ fn name_holds(name: &str, asked: &str) -> bool {
 }
 
 /// "Thompson, Paul" → "Paul Thompson"; other names as they are.
-fn natural_order(name: &str) -> String {
+pub(crate) fn natural_order(name: &str) -> String {
     match name.split_once(',') {
         Some((last, first)) if !first.contains(',') && !first.trim().is_empty() => format!("{} {}", first.trim(), last.trim()),
         _ => name.trim().to_string(),

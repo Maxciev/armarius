@@ -105,15 +105,20 @@ pub fn forms(title: &str) -> HashSet<String> {
         .collect()
 }
 
-/// Removes a trailing series number in brackets: "Royal Assassin [2]", "Mort [4.5]".
+/// Removes a trailing series number in brackets: "Royal Assassin [2]", "Mort [4.5]", or a
+/// reading-order tag ending in one: "Homeland [Drizzt1]", "Elminster Must Die [Elminster 6]".
 pub fn strip_bracket_number(title: &str) -> String {
     let trimmed = title.trim_end();
     if let Some(open) = trimmed.rfind('[') {
         let inside = &trimmed[open + 1..];
-        if let Some(inner) = inside.strip_suffix(']')
-            && !inner.is_empty() && inner.chars().all(|c| c.is_ascii_digit() || c == '.' || c == ',') {
+        if let Some(inner) = inside.strip_suffix(']') {
+            let number = |s: &str| !s.is_empty() && s.chars().all(|c| c.is_ascii_digit() || c == '.' || c == ',');
+            let tag = inner.trim_end_matches(|c: char| c.is_ascii_digit());
+            let tagged = tag.len() < inner.len() && tag.chars().next().is_some_and(char::is_alphabetic) && tag.chars().all(|c| c.is_alphabetic() || c == ' ');
+            if number(inner) || tagged {
                 return trimmed[..open].trim_end().to_string();
             }
+        }
     }
     trimmed.to_string()
 }
@@ -267,6 +272,18 @@ mod tests {
         assert_eq!(omnibus("Word and The Void 1_Running With the Demon [1]"), None);
         assert_eq!(omnibus("2001 2010"), None);
         assert_eq!(omnibus("Royal Assassin [2]"), None);
+    }
+
+    #[test]
+    fn leaves_out_a_bracketed_number_or_reading_order_tag() {
+        assert_eq!(strip_bracket_number("Royal Assassin [2]"), "Royal Assassin");
+        assert_eq!(strip_bracket_number("Homeland [Drizzt1]"), "Homeland");
+        assert_eq!(strip_bracket_number("Elminster Must Die [Elminster 6]"), "Elminster Must Die");
+        assert!(same_work("The Making of a Mage [Elminster1]", "Elminster: The Making of a Mage"));
+        // what names the book is kept: a range of volumes, a word without a number
+        assert_eq!(strip_bracket_number("Wool [1-5]"), "Wool [1-5]");
+        assert_eq!(strip_bracket_number("Demon Princes [Integral]"), "Demon Princes [Integral]");
+        assert_eq!(strip_bracket_number("Fahrenheit 451"), "Fahrenheit 451");
     }
 
     #[test]

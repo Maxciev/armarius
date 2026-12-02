@@ -9,8 +9,9 @@
 
 use super::http::Http;
 use super::{search_names, Catalog, OwnedBook, RawVolume, FORTHCOMING};
+use crate::series_search::natural_order;
 use crate::sorting::collect::{cell_text, encode, same_person};
-use crate::titles::{norm, same_work};
+use crate::titles::{norm, omnibus, same_work, Omnibus};
 use regex::Regex;
 use std::collections::HashMap;
 use std::sync::{Arc, LazyLock, Mutex};
@@ -124,7 +125,7 @@ fn series_part(html: &str) -> &str {
         let end = re!(r"\n<b>[A-Za-z ]+</b>\s*\n").find_at(rest, 1).map(|m| m.start()).unwrap_or(rest.len());
         return &rest[..end];
     }
-    let Some(start) = re!(r#"<li>\s*(?:[\d.]+\s*)?<a href="[^"]*pe\.cgi\?\d+""#).find(html).map(|m| m.start()) else {
+    let Some(start) = re!(r#"<li>\s*(?:[\d.]+\s*)?(?:<div[^>]*>)?<a href="[^"]*pe\.cgi\?\d+""#).find(html).map(|m| m.start()) else {
         return "";
     };
     let end = html[start..].find(r#"<div id="bottom">"#).map(|e| start + e).unwrap_or(html.len());
@@ -148,7 +149,8 @@ fn when(text: &str) -> When {
 /// to it, a title one level below to the title before (its other titles).
 fn parse(html: &str) -> Vec<Node> {
     let text = series_part(html);
-    let heading = re!(r#"(?s)^\s*([\d.]+)?\s*<a href="[^"]*pe\.cgi\?(\d+)"[^>]*>(.*?)</a>"#);
+    // a name in another script comes with its reading in a tooltip ("三体系列 / Santi / …")
+    let heading = re!(r#"(?s)^\s*([\d.]+)?\s*(?:<div[^>]*>)?<a href="[^"]*pe\.cgi\?(\d+)"[^>]*>(.*?)</a>"#);
     let title = re!(r#"(?s)^\s*([\d.]+)?\s*(?:<div[^>]*>)?<a class\s*=\s*"italic" href="[^"]*title\.cgi\?(\d+)"[^>]*>(.*?)</a>(.*)$"#);
     let other = re!(r#"(?s)^\s*<b>(Variant|Translation):</b>\s*(?:<div[^>]*>)?<a class\s*=\s*"italic" href="[^"]*title\.cgi\?\d+"[^>]*>(.*?)</a>(.*)$"#);
     let year = re!(r"\(<b>([^<]*)</b>\)");
@@ -254,6 +256,7 @@ fn title_date(html: &str) -> Option<(i32, u32, u32)> {
 /// The ISFDB name of a language, from its two-letter code.
 fn language_name(code: &str) -> Option<&'static str> {
     Some(match code {
+        "en" => "English",
         "fr" => "French",
         "de" => "German",
         "es" => "Spanish",
@@ -371,15 +374,22 @@ fn pick(roots: &[Node], names: &[String], authors: &[String], language: &str, ow
     // a book published only in another language than the reader's is not one of the series'
     let readable = |e: &Entry| e.language.is_none() || e.language.as_deref() == language_name(language);
     let keep = |e: &Entry| readable(e) && (e.authors.is_empty() || !mine_listed || theirs(e));
+    // books holding several volumes ("Wool [1-5]") are not listed as such: only the others
+    // are looked for, and a whole-series one is held by the series of its name
+    let (bundles, singles): (Vec<&OwnedBook>, Vec<&OwnedBook>) = owned.iter().partition(|o| omnibus(&o.title).is_some());
     let mut best: Option<Candidate> = None;
     for node in all {
         let items = volumes(node, &keep);
-        let shared = owned.iter().filter(|o| items.iter().any(|(_, e)| e.is(o))).count();
-        if shared == 0 {
+        if items.is_empty() {
             continue;
         }
         let named = name_match(&node.name, names);
-        if named == 0 && (shared * 2 < owned.len() || items.len() > owned.len() * 3 + 6) {
+        let wholes = if named == 2 { bundles.iter().filter(|o| omnibus(&o.title) == Some(Omnibus::Whole)).count() } else { 0 };
+        let shared = singles.iter().filter(|o| items.iter().any(|(_, e)| e.is(o))).count() + wholes;
+        if shared == 0 {
+            continue;
+        }
+        if named == 0 && (shared * 2 < singles.len() || items.len() > owned.len() * 3 + 6) {
             continue;
         }
         let key = (shared, named, items.len());
@@ -460,11 +470,18 @@ fn page(http: &Http, url: &str, keep: bool) -> Result<Arc<String>, crate::error:
     Ok(html)
 }
 
+/// An author's name as ISFDB writes it, which finds their page only so: first name first, and
+/// a space after each initial ("Erikson, Steven" → "Steven Erikson", "R.A. Salvatore" → "R. A.
+/// Salvatore").
+fn author_name(author: &str) -> String {
+    re!(r"\.(\p{Lu})").replace_all(&natural_order(author), ". $1").into_owned()
+}
+
 fn ask(http: &Http, query: &str, authors: &[String], language: &str, owned: &[OwnedBook]) -> Result<Option<Catalog>, crate::error::AppError> {
     let names = search_names(query);
     // the authors' bibliographies: one page for all their series
     for author in authors.iter().take(2) {
-        let html = page(http, &format!("{BASE}ea.cgi?{}", encode(author)), true)?;
+        let html = page(http, &format!("{BASE}ea.cgi?{}", encode(&author_name(author))), true)?;
         if let Some(mut catalog) = pick(&parse(&html), &names, authors, language, owned) {
             // an author's page lists their own books
             for volume in catalog.volumes.iter_mut().filter(|v| v.authors.is_empty()) {
@@ -532,6 +549,10 @@ mod tests {
             "zelazny" => include_bytes!("isfdb_pages/author_zelazny.html"),
             "cook" => include_bytes!("isfdb_pages/author_cook.html"),
             "search" => include_bytes!("isfdb_pages/search_discworld.html"),
+            "salvatore" => include_bytes!("isfdb_pages/author_salvatore.html"),
+            "liu" => include_bytes!("isfdb_pages/author_liu.html"),
+            "howey" => include_bytes!("isfdb_pages/author_howey.html"),
+            "erikson" => include_bytes!("isfdb_pages/author_erikson.html"),
             _ => unreachable!(),
         };
         decode(bytes)
@@ -649,6 +670,48 @@ mod tests {
     }
 
     #[test]
+    fn library_titles_and_names_written_otherwise() {
+        // a reading-order tag after the title, the author's initials without a space
+        assert_eq!(author_name("R.A. Salvatore"), "R. A. Salvatore");
+        assert_eq!(author_name("Erikson, Steven"), "Steven Erikson");
+        assert_eq!(author_name("George R. R. Martin"), "George R. R. Martin");
+        let roots = parse(&page("salvatore"));
+        let authors = vec!["R.A. Salvatore".to_string()];
+        let owned = vec![book(1, "Homeland [Drizzt1]", 1.0), book(2, "Exile [Drizzt2]", 2.0), book(3, "Sojourn [Drizzt3]", 3.0)];
+        let catalog = pick(&roots, &names("Dark Elf Trilogy"), &authors, "en", &owned).unwrap();
+        assert_eq!(catalog.name, "Forgotten Realms: The Dark Elf Trilogy");
+        assert_eq!(summary(&catalog), vec![(1.0, "Homeland".into()), (2.0, "Exile".into()), (3.0, "Sojourn".into())]);
+        // a series named in another script: its heading comes with a tooltip; the reader's
+        // language gives the titles
+        let roots = parse(&page("liu"));
+        let owned = vec![book(1, "The Three-Body Problem [1]", 1.0), book(2, "The Dark Forest [2]", 2.0)];
+        let catalog = pick(&roots, &names("The Remembrance of Earth's Past"), &["Cixin Liu".to_string()], "en", &owned).unwrap();
+        assert!(catalog.name.ends_with("Remembrance of Earth's Past"), "{}", catalog.name);
+        assert_eq!(catalog.volumes.get(2).map(|v| (v.position, v.title.as_str())), Some((3.0, "Death's End")));
+    }
+
+    #[test]
+    fn books_holding_several_volumes() {
+        use super::super::VolumeStatus::*;
+        // owned as omnibus volumes ("Wool [1-5]", "Shift [6-8]") and one novel: Silo, the
+        // series holding them, numbered through its parts
+        let roots = parse(&page("howey"));
+        let owned = vec![book(1, "Shift [6-8]", 0.0), book(2, "Wool [1-5]", 0.0), book(3, "Dust [9]", 0.0)];
+        let catalog = pick(&roots, &names("The Wool Trilogy"), &["Hugh Howey".to_string()], "en", &owned).unwrap();
+        assert_eq!(catalog.name, "Silo");
+        let volumes = super::super::classify(&catalog, &owned, &[], &super::super::Shelf::default(), None, "2026-12-01", 100);
+        let numbered: Vec<_> = volumes.iter().filter(|v| v.position.fract() == 0.0).map(|v| (v.position, v.status)).collect();
+        assert_eq!(numbered, (1..=9).map(|p| (p as f64, Owned)).collect::<Vec<_>>(), "{:?}", summary(&catalog));
+        // the whole series in one book: the series of that name
+        let roots = parse(&page("erikson"));
+        let owned = vec![book(1, "The Malazan Empire [Complete Malazan Book Of The Fallen Series]", 0.0)];
+        let catalog = pick(&roots, &names("Malazan Book Of The Fallen"), &["Erikson, Steven".to_string()], "en", &owned).unwrap();
+        assert_eq!((catalog.name.as_str(), catalog.volumes.len()), ("Malazan Book of the Fallen", 10));
+        // nor does an omnibus alone pick a series of another name
+        assert!(pick(&roots, &names("Malazan"), &["Erikson, Steven".to_string()], "en", &owned).is_none());
+    }
+
+    #[test]
     fn reads_a_search_and_a_title_page() {
         let found = search_results(&page("search"));
         assert_eq!(found.len(), 13);
@@ -697,3 +760,4 @@ mod tests {
         assert_eq!(volumes[1].title, "A Side Novel");
     }
 }
+
