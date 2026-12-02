@@ -1029,5 +1029,62 @@
     "note": "Er wordt niets verwijderd tenzij je erom vraagt: lees, vergelijk en beslis zelf of een boek overbodig is. Een boek dat je verwijdert, gaat naar de prullenbak van de computer.",
     "skipped_one": "{{n}} boek kon niet worden vergeleken (een PDF-bestand, een strip, een boek met kopieerbeveiliging, of een bestand dat niet kan worden gelezen).",
     "skipped_other": "{{n}} boeken konden niet worden vergeleken (PDF-bestanden, strips, boeken met kopieerbeveiliging, of bestanden die niet kunnen worden gelezen)."
+  },
+  "selection": {
+    "label": "Gekozen boeken",
+    "chosen": "gekozen",
+    "count_one": "{{count, number}} boek gekozen",
+    "count_other": "{{count, number}} boeken gekozen",
+    "working": "{{done}} van {{total}}…",
+    "organize": "Ordenen…",
+    "remove": "Verwijderen…",
+    "more": "Meer acties",
+    "clear": "Niets kiezen",
+    "all": "Alles kiezen",
+    "removeConfirm_one": "Dit boek uit je bibliotheek verwijderen? De map gaat met de bestanden naar de prullenbak van je computer.",
+    "removeConfirm_other": "Deze {{count, number}} boeken uit je bibliotheek verwijderen? De mappen gaan met de bestanden naar de prullenbak van je computer.",
+    "removed_one": "{{count, number}} boek is uit je bibliotheek verwijderd. De map staat in de prullenbak.",
+    "removed_other": "{{count, number}} boeken zijn uit je bibliotheek verwijderd. De mappen staan in de prullenbak."
+  },
+  "menu": {
+    "open": "Openen",
+    "series": "Serie: {{name}}",
+    "author": "Alle boeken: {{name}}",
+    "choose": "Dit boek kiezen",
+    "allRead": "Alles als gelezen markeren",
+    "allUnread": "Alles als ongelezen markeren"
+  },
+  "palette": {
+    "label": "Pagina’s en acties",
+    "placeholder": "Een pagina, een actie, een boek, een serie, een auteur…",
+    "none": "Niets gevonden."
+  },
+  "shortcuts": {
+    "title": "Sneltoetsen",
+    "groups": {
+      "around": "Navigeren",
+      "books": "Op de omslagenwand en in de tabel"
+    },
+    "palette": "Alle pagina’s en alle acties, op naam",
+    "search": "Zoeken",
+    "back": "Terug",
+    "forward": "Vooruit",
+    "escape": "Sluiten, of geen boek meer kiezen",
+    "arrows": "Van boek naar boek",
+    "open": "Het boek openen",
+    "choose": "Het boek kiezen, of niet meer kiezen",
+    "extend": "Een reeks boeken kiezen",
+    "all": "Alle getoonde boeken kiezen",
+    "menu": "Het menu van het boek",
+    "remove": "Uit de bibliotheek verwijderen (na bevestiging)",
+    "mouse": "Met de muis: Ctrl en een klik kiest een boek, Shift en een klik alle boeken tot daar; een rechterklik opent het menu van een boek, een serie of een auteur; de knoppen terug en vooruit van de muis gaan naar de vorige en de volgende pagina.",
+    "keys": {
+      "ctrl": "Ctrl",
+      "shift": "Shift",
+      "enter": "Enter",
+      "space": "Spatie",
+      "delete": "Delete",
+      "esc": "Esc"
+    }
   }
 }

@@ -1090,5 +1090,65 @@
     "skipped_one": "{{n}} libro no se pudo comparar (PDF, cómic, libro protegido contra copia o archivo ilegible).",
     "skipped_many": "{{n}} libros no se pudieron comparar (PDF, cómics, libros protegidos contra copia o archivos ilegibles).",
     "skipped_other": "{{n}} libros no se pudieron comparar (PDF, cómics, libros protegidos contra copia o archivos ilegibles)."
+  },
+  "selection": {
+    "label": "Libros elegidos",
+    "chosen": "elegido",
+    "count_one": "{{count, number}} libro elegido",
+    "count_many": "{{count, number}} libros elegidos",
+    "count_other": "{{count, number}} libros elegidos",
+    "working": "{{done}} de {{total}}…",
+    "organize": "Ordenar…",
+    "remove": "Quitar…",
+    "more": "Más acciones",
+    "clear": "No elegir ninguno",
+    "all": "Elegir todos",
+    "removeConfirm_one": "¿Quitar este libro de su biblioteca? Su carpeta, con sus archivos, irá a la papelera de reciclaje de su ordenador.",
+    "removeConfirm_many": "¿Quitar estos {{count, number}} libros de su biblioteca? Sus carpetas, con sus archivos, irán a la papelera de reciclaje de su ordenador.",
+    "removeConfirm_other": "¿Quitar estos {{count, number}} libros de su biblioteca? Sus carpetas, con sus archivos, irán a la papelera de reciclaje de su ordenador.",
+    "removed_one": "Se quitó {{count, number}} libro de su biblioteca. Su carpeta está en la papelera de reciclaje.",
+    "removed_many": "Se quitaron {{count, number}} libros de su biblioteca. Sus carpetas están en la papelera de reciclaje.",
+    "removed_other": "Se quitaron {{count, number}} libros de su biblioteca. Sus carpetas están en la papelera de reciclaje."
+  },
+  "menu": {
+    "open": "Abrir",
+    "series": "Serie: {{name}}",
+    "author": "Todos sus libros: {{name}}",
+    "choose": "Elegir este libro",
+    "allRead": "Marcar todos como leídos",
+    "allUnread": "Marcar todos como no leídos"
+  },
+  "palette": {
+    "label": "Páginas y acciones",
+    "placeholder": "Una página, una acción, un libro, una serie, un autor…",
+    "none": "Nada coincide."
+  },
+  "shortcuts": {
+    "title": "Atajos de teclado",
+    "groups": {
+      "around": "Moverse",
+      "books": "En el muro de portadas y en la tabla"
+    },
+    "palette": "Todas las páginas y todas las acciones, por su nombre",
+    "search": "Buscar",
+    "back": "Atrás",
+    "forward": "Adelante",
+    "escape": "Cerrar, o no elegir ningún libro",
+    "arrows": "Pasar de un libro a otro",
+    "open": "Abrir el libro",
+    "choose": "Elegir el libro, o dejar de elegirlo",
+    "extend": "Elegir varios libros seguidos",
+    "all": "Elegir todos los libros mostrados",
+    "menu": "El menú del libro",
+    "remove": "Quitar de la biblioteca (se pregunta antes)",
+    "mouse": "Con el ratón: Ctrl y un clic elige un libro, Mayús y un clic todos los libros hasta él; un clic derecho abre el menú de un libro, de una serie o de un autor; los botones atrás y adelante del ratón cambian de página.",
+    "keys": {
+      "ctrl": "Ctrl",
+      "shift": "Mayús",
+      "enter": "Intro",
+      "space": "Espacio",
+      "delete": "Supr",
+      "esc": "Esc"
+    }
   }
 }

@@ -1029,5 +1029,62 @@
     "note": "Siz istemedikçe hiçbir şey kaldırılmaz: okuyun, karşılaştırın ve bir kitabın fazla olup olmadığına kendiniz karar verin. Kaldırdığınız kitap bilgisayarın Geri Dönüşüm Kutusu’na gider.",
     "skipped_one": "{{n}} kitap karşılaştırılamadı (bir PDF dosyası, bir çizgi roman, kopyalamaya karşı korumalı bir kitap veya okunamayan bir dosya).",
     "skipped_other": "{{n}} kitap karşılaştırılamadı (PDF dosyaları, çizgi romanlar, kopyalamaya karşı korumalı kitaplar veya okunamayan dosyalar)."
+  },
+  "selection": {
+    "label": "Seçilen kitaplar",
+    "chosen": "seçildi",
+    "count_one": "{{count, number}} kitap seçildi",
+    "count_other": "{{count, number}} kitap seçildi",
+    "working": "{{done}} / {{total}}…",
+    "organize": "Düzenle…",
+    "remove": "Kaldır…",
+    "more": "Diğer işlemler",
+    "clear": "Seçimi kaldır",
+    "all": "Tümünü seç",
+    "removeConfirm_one": "Bu kitap kitaplığınızdan kaldırılsın mı? Klasörü, içindeki dosyalarla birlikte bilgisayarınızın Geri Dönüşüm Kutusu’na gider.",
+    "removeConfirm_other": "Bu {{count, number}} kitap kitaplığınızdan kaldırılsın mı? Klasörleri, içindeki dosyalarla birlikte bilgisayarınızın Geri Dönüşüm Kutusu’na gider.",
+    "removed_one": "{{count, number}} kitap kitaplığınızdan kaldırıldı. Klasörü Geri Dönüşüm Kutusu’nda.",
+    "removed_other": "{{count, number}} kitap kitaplığınızdan kaldırıldı. Klasörleri Geri Dönüşüm Kutusu’nda."
+  },
+  "menu": {
+    "open": "Aç",
+    "series": "Seri: {{name}}",
+    "author": "Tüm kitapları: {{name}}",
+    "choose": "Bu kitabı seç",
+    "allRead": "Tümünü okundu olarak işaretle",
+    "allUnread": "Tümünü okunmadı olarak işaretle"
+  },
+  "palette": {
+    "label": "Sayfalar ve işlemler",
+    "placeholder": "Bir sayfa, bir işlem, bir kitap, bir seri, bir yazar…",
+    "none": "Eşleşen bir şey yok."
+  },
+  "shortcuts": {
+    "title": "Klavye kısayolları",
+    "groups": {
+      "around": "Gezinme",
+      "books": "Kapak duvarında ve tabloda"
+    },
+    "palette": "Tüm sayfalar ve tüm işlemler, adıyla",
+    "search": "Ara",
+    "back": "Geri",
+    "forward": "İleri",
+    "escape": "Kapat veya seçimi kaldır",
+    "arrows": "Bir kitaptan diğerine geç",
+    "open": "Kitabı aç",
+    "choose": "Kitabı seç veya seçimden çıkar",
+    "extend": "Art arda kitaplar seç",
+    "all": "Gösterilen tüm kitapları seç",
+    "menu": "Kitabın menüsü",
+    "remove": "Kitaplıktan kaldır (önce sorulur)",
+    "mouse": "Fareyle: Ctrl ve tıklama bir kitabı seçer, Shift ve tıklama o kitaba kadar olanların hepsini; sağ tıklama bir kitabın, bir serinin veya bir yazarın menüsünü açar; farenin geri ve ileri düğmeleri sayfalar arasında gezinir.",
+    "keys": {
+      "ctrl": "Ctrl",
+      "shift": "Shift",
+      "enter": "Enter",
+      "space": "Boşluk",
+      "delete": "Delete",
+      "esc": "Esc"
+    }
   }
 }

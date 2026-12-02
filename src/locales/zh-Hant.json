@@ -968,5 +968,59 @@
     "dismiss": "不再把這兩本書放在一起顯示",
     "note": "除非您要求，否則不會移除任何東西：請自行閱讀、比對，再決定某本書是否多餘。您移除的書會進入電腦的資源回收筒。",
     "skipped_other": "有 {{n}} 本書無法比對（PDF 檔案、漫畫、有防拷保護的書，或無法讀取的檔案）。"
+  },
+  "selection": {
+    "label": "已選的書",
+    "chosen": "已選",
+    "count_other": "已選 {{count, number}} 本書",
+    "working": "{{done}} / {{total}}…",
+    "organize": "整理…",
+    "remove": "移除…",
+    "more": "更多操作",
+    "clear": "取消選取",
+    "all": "全選",
+    "removeConfirm_other": "要把這 {{count, number}} 本書從您的書庫中移除嗎？它們的資料夾連同其中的檔案會被移到電腦的資源回收筒。",
+    "removed_other": "已從您的書庫中移除 {{count, number}} 本書。它們的資料夾在資源回收筒裡。"
+  },
+  "menu": {
+    "open": "開啟",
+    "series": "系列：{{name}}",
+    "author": "{{name}} 的全部書籍",
+    "choose": "選取這本書",
+    "allRead": "全部標記為已讀",
+    "allUnread": "全部標記為未讀"
+  },
+  "palette": {
+    "label": "頁面和操作",
+    "placeholder": "頁面、操作、書、系列、作者…",
+    "none": "沒有符合的項目。"
+  },
+  "shortcuts": {
+    "title": "鍵盤快速鍵",
+    "groups": {
+      "around": "瀏覽",
+      "books": "在封面牆和表格中"
+    },
+    "palette": "依名稱找到所有頁面和操作",
+    "search": "搜尋",
+    "back": "上一頁",
+    "forward": "下一頁",
+    "escape": "關閉，或取消選取",
+    "arrows": "從一本書移到另一本",
+    "open": "開啟這本書",
+    "choose": "選取這本書，或取消選取",
+    "extend": "連續選取多本書",
+    "all": "選取顯示的所有書",
+    "menu": "書的選單",
+    "remove": "從書庫中移除（先確認）",
+    "mouse": "使用滑鼠：按住 Ctrl 點一下可選取一本書，按住 Shift 點一下可選取到該書為止的所有書；按右鍵可開啟書、系列或作者的選單；滑鼠的上一頁和下一頁按鈕可在頁面之間切換。",
+    "keys": {
+      "ctrl": "Ctrl",
+      "shift": "Shift",
+      "enter": "Enter",
+      "space": "Space",
+      "delete": "Delete",
+      "esc": "Esc"
+    }
   }
 }

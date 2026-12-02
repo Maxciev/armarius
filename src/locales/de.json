@@ -1029,5 +1029,62 @@
     "note": "Ohne Ihr Zutun wird nichts entfernt: Lesen Sie, vergleichen Sie und entscheiden Sie selbst, ob ein Buch überflüssig ist. Ein Buch, das Sie entfernen, landet im Papierkorb des Computers.",
     "skipped_one": "{{n}} Buch konnte nicht verglichen werden (PDF-Datei, Comic, kopiergeschütztes Buch oder nicht lesbare Datei).",
     "skipped_other": "{{n}} Bücher konnten nicht verglichen werden (PDF-Dateien, Comics, kopiergeschützte Bücher oder nicht lesbare Dateien)."
+  },
+  "selection": {
+    "label": "Ausgewählte Bücher",
+    "chosen": "ausgewählt",
+    "count_one": "{{count, number}} Buch ausgewählt",
+    "count_other": "{{count, number}} Bücher ausgewählt",
+    "working": "{{done}} von {{total}} …",
+    "organize": "Ordnen…",
+    "remove": "Entfernen…",
+    "more": "Weitere Aktionen",
+    "clear": "Auswahl aufheben",
+    "all": "Alle auswählen",
+    "removeConfirm_one": "Dieses Buch aus Ihrer Bibliothek entfernen? Sein Ordner kommt mit seinen Dateien in den Papierkorb Ihres Computers.",
+    "removeConfirm_other": "Diese {{count, number}} Bücher aus Ihrer Bibliothek entfernen? Ihre Ordner kommen mit ihren Dateien in den Papierkorb Ihres Computers.",
+    "removed_one": "{{count, number}} Buch wurde aus Ihrer Bibliothek entfernt. Sein Ordner liegt im Papierkorb.",
+    "removed_other": "{{count, number}} Bücher wurden aus Ihrer Bibliothek entfernt. Ihre Ordner liegen im Papierkorb."
+  },
+  "menu": {
+    "open": "Öffnen",
+    "series": "Reihe: {{name}}",
+    "author": "Alle Bücher: {{name}}",
+    "choose": "Dieses Buch auswählen",
+    "allRead": "Alle als gelesen markieren",
+    "allUnread": "Alle als ungelesen markieren"
+  },
+  "palette": {
+    "label": "Seiten und Aktionen",
+    "placeholder": "Eine Seite, eine Aktion, ein Buch, eine Reihe, ein Autor…",
+    "none": "Nichts gefunden."
+  },
+  "shortcuts": {
+    "title": "Tastenkürzel",
+    "groups": {
+      "around": "Navigieren",
+      "books": "In der Cover-Ansicht und in der Tabelle"
+    },
+    "palette": "Alle Seiten und alle Aktionen, nach Namen",
+    "search": "Suchen",
+    "back": "Zurück",
+    "forward": "Vorwärts",
+    "escape": "Schließen oder Auswahl aufheben",
+    "arrows": "Von Buch zu Buch",
+    "open": "Das Buch öffnen",
+    "choose": "Das Buch auswählen oder abwählen",
+    "extend": "Mehrere Bücher in Folge auswählen",
+    "all": "Alle angezeigten Bücher auswählen",
+    "menu": "Das Menü des Buches",
+    "remove": "Aus der Bibliothek entfernen (nach Rückfrage)",
+    "mouse": "Mit der Maus: Strg und ein Klick wählt ein Buch aus, Umschalt und ein Klick alle Bücher bis dorthin; ein Rechtsklick öffnet das Menü eines Buches, einer Reihe oder eines Autors; die Vor- und Zurück-Tasten der Maus blättern zwischen den Seiten.",
+    "keys": {
+      "ctrl": "Strg",
+      "shift": "Umschalt",
+      "enter": "Eingabe",
+      "space": "Leertaste",
+      "delete": "Entf",
+      "esc": "Esc"
+    }
   }
 }

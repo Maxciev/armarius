@@ -1029,5 +1029,62 @@
     "note": "Nothing is removed unless you ask: read, compare, and decide for yourself whether a book is one too many. A book you remove goes to the computer’s recycle bin.",
     "skipped_one": "{{n}} book could not be compared (a PDF file, a comic, a book protected against copying, or a file that cannot be read).",
     "skipped_other": "{{n}} books could not be compared (PDF files, comics, books protected against copying, or files that cannot be read)."
+  },
+  "selection": {
+    "label": "Books chosen",
+    "chosen": "chosen",
+    "count_one": "{{count, number}} book chosen",
+    "count_other": "{{count, number}} books chosen",
+    "working": "{{done}} of {{total}}…",
+    "organize": "Organize…",
+    "remove": "Remove…",
+    "more": "More actions",
+    "clear": "Choose none",
+    "all": "Choose all",
+    "removeConfirm_one": "Remove this book from your library? Its folder, with its files, goes to the recycle bin of your computer.",
+    "removeConfirm_other": "Remove these {{count, number}} books from your library? Their folders, with their files, go to the recycle bin of your computer.",
+    "removed_one": "{{count, number}} book was removed from your library. Its folder is in the recycle bin.",
+    "removed_other": "{{count, number}} books were removed from your library. Their folders are in the recycle bin."
+  },
+  "menu": {
+    "open": "Open",
+    "series": "Series: {{name}}",
+    "author": "More by {{name}}",
+    "choose": "Choose this book",
+    "allRead": "Mark all as read",
+    "allUnread": "Mark all as not read"
+  },
+  "palette": {
+    "label": "Pages and actions",
+    "placeholder": "A page, an action, a book, a series, an author…",
+    "none": "Nothing matches."
+  },
+  "shortcuts": {
+    "title": "Keyboard shortcuts",
+    "groups": {
+      "around": "Getting around",
+      "books": "On the wall of covers and in the table"
+    },
+    "palette": "Every page and every action, by name",
+    "search": "Search",
+    "back": "Back",
+    "forward": "Forward",
+    "escape": "Close, or choose no book",
+    "arrows": "From one book to the next",
+    "open": "Open the book",
+    "choose": "Choose the book, or leave it out",
+    "extend": "Choose a run of books",
+    "all": "Choose every book shown",
+    "menu": "The book’s menu",
+    "remove": "Remove from the library (asked first)",
+    "mouse": "With the mouse: Ctrl and a click chooses a book, Shift and a click every book up to it; a right click opens the menu of a book, a series or an author; the mouse’s back and forward buttons go back and forward.",
+    "keys": {
+      "ctrl": "Ctrl",
+      "shift": "Shift",
+      "enter": "Enter",
+      "space": "Space",
+      "delete": "Delete",
+      "esc": "Esc"
+    }
   }
 }

@@ -115,6 +115,9 @@ export function installDevMock() {
   };
   // the e-reader: what it "holds" (the books of a few authors), what was read on it
   const readBooks = new Set<number>();
+  const unreadBooks = new Set<number>();
+  // books "removed" from the library (until the page is loaded again)
+  const removedBooks = new Set<number>();
   let readerGone = false;
   const readerShelf = async () => {
     const books = ((await readJson("/dev/library.json")) as { id: number; title: string; authors: string[]; series: string | null }[] | null) ?? [];
@@ -132,7 +135,7 @@ export function installDevMock() {
   const libraryView = async () => {
     const raw = (await readJson("/dev/library.json")) as { id: number }[] | null;
     if (!raw || noLibrary) return null;
-    const books = raw.map((b) => (readBooks.has(b.id) ? { ...b, read: "read" } : b));
+    const books = raw.filter((b) => !removedBooks.has(b.id)).map((b) => (readBooks.has(b.id) ? { ...b, read: "read" } : unreadBooks.has(b.id) ? { ...b, read: undefined } : b));
     return {
       kind: libraryFolder ? "folder" : "calibre",
       calibreLibrary: "(test) demo library",
@@ -313,7 +316,9 @@ export function installDevMock() {
         case "cancel_book_cover_search":
         case "book_cover_from_web":
         case "book_set_cover":
+          return null;
         case "book_remove":
+          removedBooks.add(Number(args?.id));
           return null;
         case "device_shelf": {
           await new Promise((done) => setTimeout(done, 900));
@@ -346,8 +351,13 @@ export function installDevMock() {
           readerGone = true;
           return null;
         case "book_set_read":
-          if (args?.read) readBooks.add(Number(args?.id));
-          else readBooks.delete(Number(args?.id));
+          if (args?.read) {
+            readBooks.add(Number(args?.id));
+            unreadBooks.delete(Number(args?.id));
+          } else {
+            readBooks.delete(Number(args?.id));
+            unreadBooks.add(Number(args?.id));
+          }
           return null;
         case "devices":
           return readerGone || new URLSearchParams(location.search).has("noreader")

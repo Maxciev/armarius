@@ -19,6 +19,7 @@ A well-ordered digital library: accurate, sourced metadata, series in reading or
 - The library is a plain folder: one sub-folder per book (the file, the cover and its card). No database in the folder, so it can live in a synced folder (Google Drive, Dropbox, OneDrive, iCloud Drive…); each device keeps its own index, rebuilt from the folder.
 - Cover wall, search (title, author, series, cycle), sorting; an Authors page (each author with a few covers) beside the Series page.
 - The library as a table too: columns to show or hide, any column to sort on. The series and the cycle each have their name and their number in separate columns.
+- Everyday gestures: several books chosen at once (Ctrl or Shift with a click, Ctrl+A) and marked read, organized or removed together; a right-click menu on a book, a series, an author; the keyboard on the wall and in the table (arrows, Enter, Delete, Ctrl+F, and Ctrl+K for a palette of every page and action); back and forward (Alt+Left, the mouse's side buttons), each page found again as it was left.
 - Series list and series page, with the cycles of a calibre custom series column (such as `#cycle`).
 - Book language detection and a registry of metadata sources per language.
 - Missing books and new releases: missing volumes in their place in each series, "New releases" and "Coming soon", checked in the background from Hardcover (optional sign-in or key), else ISFDB (science fiction, fantasy, horror) and Wikidata, which need no account.

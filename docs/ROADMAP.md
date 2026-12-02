@@ -17,7 +17,7 @@ What does not change: nothing is written without the user's consent, the library
 
 ## How the work is ordered
 
-1. **Depth before breadth.** Armarius already does many things (its own converter, readers over MTP, covers enlarged, wallpapers hung at their repeat) while everyday gestures are missing (choosing several books, a filter by tag, a right-click menu, the keyboard). No new field of work starts before "Now" is done, and everyday use comes before anything else.
+1. **Depth before breadth.** Armarius already does many things (its own converter, readers over MTP, covers enlarged, wallpapers hung at their repeat) while everyday gestures are missing (a filter by tag, shelves, several books edited at once). No new field of work starts before "Now" is done, and everyday use comes before anything else.
 2. **Speed is measured, not felt.** A made-up library of 100,000 books, and budgets checked on it at every change (see "Fast at any size").
 3. **Tried on the real thing.** A part checked only on a device made from a folder, or on one library, says so until someone has tried it for real. Testers are wanted with what the maintainer's library lacks: non-fiction, comics and manga, PDFs, 20,000 books and more, a Mac, a Kindle.
 4. **This page stays short.** One line per thing to do. What was done, and why, goes to the journal.
@@ -86,10 +86,7 @@ Everything under "Finding" stands on this.
 
 ### Getting around
 
-- Back and forward (Alt+Left, the mouse's back button), each page found again at its place, with its search and its order.
-- The order, the filters and the order of series and authors are remembered.
-- The keyboard: arrows and Enter on the wall and in the table, Ctrl+F or `/` to search, Ctrl+A, Delete, Escape; a palette of every action (Ctrl+K); the list of shortcuts in Settings.
-- A right-click menu on a book, a series, an author.
+- Back and forward, the keyboard, the palette and the right-click menu (done 2026-12-02 and checked in a browser) tried in the application's own window: Alt+Left, the mouse's side buttons and the menu key above all.
 - A home page: continue reading, recently added, new in my series, left to organize.
 
 ### Finding
@@ -102,8 +99,7 @@ Everything under "Finding" stands on this.
 
 ### Acting on several books
 
-- Choosing several books on the wall and in the table (Ctrl and Shift with a click, Ctrl+A).
-- For all those chosen: edit (tags added or removed, series, author, language, publisher, rating, read), send to the reader, convert, organize, enhance the covers, put on a shelf, remove.
+- For all the books chosen: edit (tags added or removed, series, author, language, publisher, rating), send to the reader, convert, put on a shelf.
 - Merging two books that are the same one; attaching another format to a book.
 - A book dragged onto a shelf or onto the reader.
 - In the table: columns to reorder, the publisher as a column.

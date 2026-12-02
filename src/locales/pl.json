@@ -1151,5 +1151,68 @@
     "skipped_few": "Nie udało się porównać {{n}} książek (pliki PDF, komiksy, książki zabezpieczone przed kopiowaniem albo pliki, których nie da się odczytać).",
     "skipped_many": "Nie udało się porównać {{n}} książek (pliki PDF, komiksy, książki zabezpieczone przed kopiowaniem albo pliki, których nie da się odczytać).",
     "skipped_other": "Nie udało się porównać {{n}} książki (pliki PDF, komiksy, książki zabezpieczone przed kopiowaniem albo pliki, których nie da się odczytać)."
+  },
+  "selection": {
+    "label": "Wybrane książki",
+    "chosen": "wybrana",
+    "count_one": "Wybrano {{count, number}} książkę",
+    "count_few": "Wybrano {{count, number}} książki",
+    "count_many": "Wybrano {{count, number}} książek",
+    "count_other": "Wybrano {{count, number}} książki",
+    "working": "{{done}} z {{total}}…",
+    "organize": "Uporządkuj…",
+    "remove": "Usuń…",
+    "more": "Więcej działań",
+    "clear": "Odznacz wszystko",
+    "all": "Wybierz wszystkie",
+    "removeConfirm_one": "Usunąć tę książkę z Twojej biblioteki? Jej folder wraz z plikami trafi do kosza na Twoim komputerze.",
+    "removeConfirm_few": "Usunąć te {{count, number}} książki z Twojej biblioteki? Ich foldery wraz z plikami trafią do kosza na Twoim komputerze.",
+    "removeConfirm_many": "Usunąć tych {{count, number}} książek z Twojej biblioteki? Ich foldery wraz z plikami trafią do kosza na Twoim komputerze.",
+    "removeConfirm_other": "Usunąć te {{count, number}} książki z Twojej biblioteki? Ich foldery wraz z plikami trafią do kosza na Twoim komputerze.",
+    "removed_one": "Usunięto {{count, number}} książkę z Twojej biblioteki. Jej folder jest w koszu.",
+    "removed_few": "Usunięto {{count, number}} książki z Twojej biblioteki. Ich foldery są w koszu.",
+    "removed_many": "Usunięto {{count, number}} książek z Twojej biblioteki. Ich foldery są w koszu.",
+    "removed_other": "Usunięto {{count, number}} książki z Twojej biblioteki. Ich foldery są w koszu."
+  },
+  "menu": {
+    "open": "Otwórz",
+    "series": "Seria: {{name}}",
+    "author": "Wszystkie książki: {{name}}",
+    "choose": "Wybierz tę książkę",
+    "allRead": "Oznacz wszystkie jako przeczytane",
+    "allUnread": "Oznacz wszystkie jako nieprzeczytane"
+  },
+  "palette": {
+    "label": "Strony i działania",
+    "placeholder": "Strona, działanie, książka, seria, autor…",
+    "none": "Nic nie pasuje."
+  },
+  "shortcuts": {
+    "title": "Skróty klawiszowe",
+    "groups": {
+      "around": "Poruszanie się",
+      "books": "Na ścianie okładek i w tabeli"
+    },
+    "palette": "Wszystkie strony i wszystkie działania, po nazwie",
+    "search": "Szukaj",
+    "back": "Wstecz",
+    "forward": "Dalej",
+    "escape": "Zamknij albo odznacz wszystko",
+    "arrows": "Przejście od książki do książki",
+    "open": "Otwórz książkę",
+    "choose": "Wybierz książkę albo ją odznacz",
+    "extend": "Wybierz kilka książek z rzędu",
+    "all": "Wybierz wszystkie pokazane książki",
+    "menu": "Menu książki",
+    "remove": "Usuń z biblioteki (po potwierdzeniu)",
+    "mouse": "Myszą: Ctrl i kliknięcie wybiera książkę, Shift i kliknięcie — wszystkie książki aż do niej; kliknięcie prawym przyciskiem otwiera menu książki, serii lub autora; przyciski myszy „wstecz” i „dalej” przechodzą między stronami.",
+    "keys": {
+      "ctrl": "Ctrl",
+      "shift": "Shift",
+      "enter": "Enter",
+      "space": "Spacja",
+      "delete": "Delete",
+      "esc": "Esc"
+    }
   }
 }
