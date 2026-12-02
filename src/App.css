@@ -3787,3 +3787,306 @@ body.resizing-columns {
   padding-bottom: 5px;
   border-radius: 0 0 4px 4px;
 }
+
+/* ---------- Finding: search tips, filters, shelves ---------- */
+
+/* under the search box: what can be typed there */
+.search-tips {
+  position: relative;
+  margin-top: -14px;
+  padding-inline: 12px;
+}
+.search-tips > .link {
+  color: var(--muted);
+}
+.search-tips > .link:hover {
+  color: var(--sidebar-accent, var(--accent));
+}
+.tips-panel {
+  position: absolute;
+  inset-block-start: calc(100% + 6px);
+  inset-inline: 0;
+  z-index: 40;
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+  font-size: 14px;
+}
+.tips-panel p {
+  margin: 0;
+}
+.tips-panel dl {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+.tips-panel dd {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.tips-panel code,
+.shelf-query {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--surface-2);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+/* the "Filters" button of the library and its panel */
+.filter-box,
+.shelf-menu-box {
+  position: relative;
+}
+.filter-count {
+  min-width: 1.4em;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+}
+.filter-panel,
+.shelf-menu {
+  position: absolute;
+  inset-block-start: calc(100% + 6px);
+  inset-inline-end: 0;
+  z-index: 30;
+  display: grid;
+  gap: 14px;
+  width: min(24rem, 86vw);
+  max-height: min(70vh, 40rem);
+  overflow-y: auto;
+  padding: 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+  font-weight: 400;
+  text-align: start;
+}
+.filter-panel section {
+  display: grid;
+  gap: 6px;
+}
+.filter-panel h3,
+.shelf-menu h3 {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.filter-panel input[type="search"],
+.filter-years input,
+.shelf-name input {
+  min-width: 0;
+  padding: 7px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+}
+.filter-panel input:focus-visible,
+.shelf-name input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.filter-list {
+  display: grid;
+  max-height: 11.5rem;
+  overflow-y: auto;
+}
+.filter-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 6px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.filter-row:hover {
+  background: var(--surface-2);
+}
+.filter-row bdi {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.filter-years {
+  display: flex;
+  gap: 10px;
+}
+.filter-years label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--muted);
+}
+.filter-years input {
+  flex: 1;
+  width: 100%;
+}
+.filter-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.filter-foot .secondary {
+  margin-top: 0;
+  padding: 7px 14px;
+}
+.filter-foot .link:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+
+/* the filters that are set, under the title */
+.active-filters {
+  align-items: center;
+  margin-top: 8px;
+}
+.filter-shown {
+  cursor: default;
+}
+.corrections {
+  margin: 6px 0 0;
+}
+
+/* shelves: in the menu, on their page, and the button that puts books on them */
+.nav-shelf {
+  min-height: 34px;
+  padding-block: 6px;
+  padding-inline-start: 26px;
+  gap: 8px;
+  font-size: 0.94em;
+}
+.nav-shelf bdi {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.shelf-smart {
+  color: var(--accent);
+}
+.shelf-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.shelf-name input {
+  flex: 1 1 12rem;
+  max-width: 24rem;
+}
+.shelf-name .secondary {
+  margin-top: 0;
+  padding: 7px 14px;
+}
+.shelf-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  max-width: 46rem;
+}
+.shelf-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 4px;
+  border-bottom: 1px solid var(--line);
+}
+.shelf-open {
+  font-size: 1.05em;
+  font-weight: 600;
+}
+.shelf-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-inline-start: auto;
+}
+.shelf-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.shelf-search .active-filters {
+  margin-top: 0;
+}
+.shelf-menu {
+  gap: 4px;
+  width: min(21rem, 86vw);
+  padding: 8px;
+}
+.shelf-menu h3 {
+  padding: 8px 8px 2px;
+}
+.shelf-menu > p {
+  margin: 0;
+  padding: 6px 8px;
+}
+.shelf-menu .shelf-name {
+  padding: 4px;
+}
+.shelf-menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.shelf-menu-item:hover {
+  background: var(--surface-2);
+}
+/* on a book's page the button is as wide as its neighbours, and its menu opens under it */
+.book-shelves {
+  display: grid;
+}
+.book-shelves > .secondary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.book-shelves .shelf-menu {
+  inset-inline: 0;
+  width: auto;
+}
+/* in a bookcase theme, the panels are paper like the other surfaces */
+:where(:root[data-skin]) :is(.filter-panel, .shelf-menu):where(:not(.sidebar *)) {
+  --ink: var(--surface-ink);
+  --muted: var(--surface-muted);
+  --line: var(--surface-line);
+  --line-strong: var(--surface-line-strong);
+  --bg: var(--surface);
+  color: var(--ink);
+}

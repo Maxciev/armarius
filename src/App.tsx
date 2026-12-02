@@ -5,8 +5,11 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { useTranslation } from "react-i18next";
 import "./App.css";
 import type { AddReport, AdoptProgress, AdoptReport, Book, LibraryView, ReleaseStore, ScanReport, Settings, WatchEvent } from "./types";
-import { SORT_KEYS, bookMatches, buildAuthors, buildSeries, bumpThumbs, errorMessage, inLanguage, isKeyError, languageCounts, normalize, sortBooks, type SortKey, shelfBooks, type ShelfBy } from "./library";
+import { SORT_KEYS, buildAuthors, buildSeries, bumpThumbs, errorMessage, isKeyError, languageCounts, sortBooks, type SortKey, shelfBooks, type ShelfBy } from "./library";
 import { LanguageFilter } from "./components/LanguageFilter";
+import { asking, filterCount, tidy, useFacets, useFound, useShelves, type Filters } from "./finding";
+import { ActiveFilters, Corrections, FilterPanel, SearchTips } from "./components/FindControls";
+import { ShelfMenu, ShelfPage, ShelvesNav, ShelvesPage } from "./components/Shelves";
 import { releasesBySeries } from "./releases";
 import { detectBookLanguage } from "./metadata/languages";
 import { BuyContext, type BuyContextValue, type SeriesBuyInfo } from "./buyContext";
@@ -51,6 +54,9 @@ type View =
   | { kind: "serie"; name: string; cycle?: string }
   /** The books of one author, or of one cycle that belongs to no series. */
   | { kind: "shelf"; by: ShelfBy; name: string }
+  /** The shelves the user made (by hand, or a search kept), and the page of one of them. */
+  | { kind: "shelves" }
+  | { kind: "userShelf"; id: string }
   | { kind: "missing" } | { kind: "sort" } | { kind: "reader" } | { kind: "settings" } | { kind: "book"; id: number; back: View };
 
 
@@ -87,6 +93,12 @@ function App() {
   );
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<SortKey>("added");
+  // what narrows the library beside the words typed: read, language, tags, format, rating…
+  const [filters, setFilters] = useState<Filters>({});
+  // words typed: the best answers first, until another order is chosen
+  const [byRelevance, setByRelevance] = useState(true);
+  // the smart shelf whose search was opened in the library, to change it
+  const [fromShelf, setFromShelf] = useState<string | null>(null);
   const scrollRef = useRef<HTMLElement>(null);
   const [releases, setReleases] = useState<ReleaseStore | null>(null);
   const [settings, setSettings] = useState<Settings | null>(null);
@@ -237,6 +249,7 @@ function App() {
         setLib(report.view);
         setStatus("ready");
         setQuery("");
+        setFilters({});
         setView({ kind: "library" });
         setAdopted(report);
       }
@@ -287,6 +300,7 @@ function App() {
         if (report.added.length) {
           // the new books come first under "recently added"
           setQuery("");
+          setFilters({});
           setSort("added");
           setView({ kind: "library" });
         }
@@ -423,24 +437,32 @@ function App() {
     if (libraryFolder) loadReaders();
     else setReaders([]);
   }, [libraryFolder, loadReaders]);
-  const words = useMemo(() => normalize(query).split(" ").filter(Boolean), [query]);
-  // the library narrowed to the books read, or to those not read yet
-  const [readFilter, setReadFilter] = useState<"all" | "read" | "unread">("all");
-  // the library narrowed to the books in one language (null: all of them)
+  // Finding: what is typed and the filters go to the index, which answers with the books (see
+  // `finding.ts`); the shelves are kept with the library.
+  const found = useFound(lib, query, filters, readers);
+  const facets = useFacets(lib);
+  const shelves = useShelves(lib, setError);
   const languageGroups = useMemo(() => (lib ? languageCounts(lib.books) : []), [lib]);
-  const [chosenLanguage, setChosenLanguage] = useState<string | null>(null);
-  // a language no book is in any more (another library, books removed) is forgotten
-  const languageFilter = languageGroups.some((g) => g.code === chosenLanguage) ? chosenLanguage : null;
+  // the best answers first, while words are typed and no other order was asked for
+  const relevance = byRelevance && found.ranked;
+  const booksById = useMemo(() => new Map((lib?.books ?? []).map((b) => [b.id, b])), [lib]);
   const shownBooks = useMemo(
-    () =>
-      lib
-        ? sortBooks(
-            lib.books.filter((b) => bookMatches(b, words) && (readFilter === "all" || (readFilter === "read") === (b.read === "read")) && inLanguage(b, languageFilter)),
-            sort,
-          )
-        : [],
+    () => {
+      if (!lib) return [];
+      if (!found.ids) return sortBooks(lib.books, sort);
+      const books = found.ids.map((id) => booksById.get(id)).filter((b): b is Book => !!b);
+      return relevance ? books : sortBooks(books, sort);
+    },
     // The language changes the sort order (collation), so it is a dependency too.
-    [lib, words, sort, readFilter, languageFilter, i18n.language],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [lib, booksById, found, sort, relevance, i18n.language],
+  );
+  // the shelf whose page is shown, and its books
+  const userShelf = page.kind === "userShelf" ? shelves.list.find((s) => s.id === page.id) : undefined;
+  const userShelfBooks = useMemo(
+    () => (userShelf ? sortBooks(userShelf.books.map((id) => booksById.get(id)).filter((b): b is Book => !!b), sort) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [userShelf, booksById, sort, i18n.language],
   );
   // books whose details were never validated in "To organize"
   const todoCount = useMemo(() => (lib?.kind === "folder" ? lib.books.filter((b) => !b.organized).length : 0), [lib]);
@@ -532,8 +554,35 @@ function App() {
 
   const onSearch = (value: string) => {
     setQuery(value);
-    if (view.kind === "serie" || view.kind === "book" || view.kind === "shelf") setView({ kind: view.kind === "shelf" && view.by === "author" ? "authors" : "library" });
+    // (the next words typed are answered by relevance again)
+    if (!value.trim()) setByRelevance(true);
+    if (view.kind === "serie" || view.kind === "book" || view.kind === "shelf" || view.kind === "shelves" || view.kind === "userShelf") setView({ kind: view.kind === "shelf" && view.by === "author" ? "authors" : "library" });
   };
+
+  /** The order of a list of books; in the library, "relevance" too while words are typed. */
+  const sortChips = (withRelevance: boolean) => (
+    <div className="chips" role="group" aria-label={t("library.sortBy")}>
+      {withRelevance ? (
+        <button type="button" className="chip" aria-pressed={relevance} onClick={() => setByRelevance(true)}>
+          {t("library.sort.relevance")}
+        </button>
+      ) : null}
+      {SORT_KEYS.map((key) => (
+        <button
+          key={key}
+          type="button"
+          className="chip"
+          aria-pressed={!(withRelevance && relevance) && sort === key}
+          onClick={() => {
+            setSort(key);
+            if (withRelevance) setByRelevance(false);
+          }}
+        >
+          {t(`library.sort.${key}`)}
+        </button>
+      ))}
+    </div>
+  );
 
   const current = page.kind === "serie" ? series.find((s) => s.name === page.name) : undefined;
 
@@ -571,6 +620,7 @@ function App() {
             <input type="search" dir="auto" placeholder={t("search.placeholder")} value={query} onChange={(e) => onSearch(e.currentTarget.value)} />
           </label>
         ) : null}
+        {lib ? <SearchTips onTry={onSearch} /> : null}
 
         <ul className="nav">
           <li>
@@ -588,6 +638,9 @@ function App() {
               {t("nav.authors")} <span className="count">{lib ? new Intl.NumberFormat(i18n.language).format(authorCount) : ""}</span>
             </button>
           </li>
+          {lib?.kind === "folder" ? (
+            <ShelvesNav shelves={shelves.list} active={page.kind === "shelves" ? "all" : page.kind === "userShelf" ? page.id : null} onAll={() => setView({ kind: "shelves" })} onOpen={(id) => setView({ kind: "userShelf", id })} />
+          ) : null}
           <li>
             <button type="button" className={page.kind === "missing" ? "nav-item active" : "nav-item"} onClick={() => setView({ kind: "missing" })} disabled={!lib}>
               {t("nav.missing")} <span className="count">{lib && missingCount ? new Intl.NumberFormat(i18n.language).format(missingCount) : ""}</span>
@@ -692,7 +745,7 @@ function App() {
           </p>
         ) : null}
 
-        <ErrorBoundary key={`${page.kind}-${"name" in page ? page.name : ""}`} onBack={page.kind === "library" ? undefined : () => setView({ kind: "library" })}>
+        <ErrorBoundary key={`${page.kind}-${"name" in page ? page.name : "id" in page ? page.id : ""}`} onBack={page.kind === "library" ? undefined : () => setView({ kind: "library" })}>
         {status === "loading" ? null : page.kind === "settings" ? (
           <SettingsPage
             settings={settings}
@@ -801,6 +854,36 @@ function App() {
               <p className="muted">{t("library.noMatch")}</p>
             )}
           </>
+        ) : page.kind === "userShelf" && userShelf ? (
+          <ShelfPage
+            shelf={userShelf}
+            shelves={shelves}
+            readers={readers}
+            count={userShelfBooks.length}
+            controls={
+              <>
+                {viewChips}
+                {asTable ? null : sortChips(false)}
+              </>
+            }
+            onBack={() => setView({ kind: "shelves" })}
+            onOpenSearch={() => {
+              if (!userShelf.search) return;
+              setQuery(userShelf.search.query);
+              setFilters(tidy(userShelf.search.filters));
+              setByRelevance(true);
+              setFromShelf(userShelf.id);
+              setView({ kind: "library" });
+            }}
+            onRemoved={(name) => {
+              setMessage(t("shelves.removed", { name }));
+              setView({ kind: "shelves" });
+            }}
+          >
+            {asTable ? <BookTable books={userShelfBooks} scrollRef={scrollRef} onOpen={openBook} /> : <CoverGrid lib={lib} books={userShelfBooks} scrollRef={scrollRef} onOpen={openBook} />}
+          </ShelfPage>
+        ) : page.kind === "shelves" || page.kind === "userShelf" ? (
+          <ShelvesPage shelves={shelves} onOpen={(id) => setView({ kind: "userShelf", id })} onMessage={setMessage} />
         ) : page.kind === "missing" ? (
           <MissingPage
             store={releases}
@@ -818,10 +901,10 @@ function App() {
               <div>
                 <h1>{t("library.title")}</h1>
                 <p className="muted">
-                  {query
-                    ? t("library.results", { count: shownBooks.length, query })
-                    : readFilter !== "all" || languageFilter !== null
-                      ? // a filter is on (read, language): how many of the library are shown
+                  {query.trim()
+                    ? t("library.results", { count: shownBooks.length, query: query.trim() })
+                    : filterCount(filters) > 0
+                      ? // a filter is on (read, language, tags…): how many of the library are shown
                         t("library.shown", { count: shownBooks.length, total: lib.books.length })
                       : [
                         t("count.books", { count: lib.books.length }),
@@ -829,6 +912,8 @@ function App() {
                         t("count.series", { count: series.length }),
                       ].join(" · ")}
                 </p>
+                <Corrections corrected={found.corrected} />
+                <ActiveFilters filters={filters} onChange={setFilters} readers={readers} skip={["read", "languages"]} />
                 {readers.length && !query ? (
                   <p className="muted small reader-legend" title={t("reader.dotsHint")}>
                     {readers.map((r) => (
@@ -844,25 +929,29 @@ function App() {
               </div>
               <div className="head-actions">
                 {viewChips}
-                {asTable ? null : (
-                  <div className="chips" role="group" aria-label={t("library.sortBy")}>
-                    {SORT_KEYS.map((key) => (
-                      <button key={key} type="button" className="chip" aria-pressed={sort === key} onClick={() => setSort(key)}>
-                        {t(`library.sort.${key}`)}
-                      </button>
-                    ))}
-                  </div>
-                )}
+                {asTable ? null : sortChips(found.ranked)}
                 {lib.kind === "folder" ? (
                   <div className="chips" role="group" aria-label={t("book.readingLabel")}>
                     {(["read", "unread"] as const).map((key) => (
-                      <button key={key} type="button" className="chip" aria-pressed={readFilter === key} onClick={() => setReadFilter((current) => (current === key ? "all" : key))}>
+                      <button key={key} type="button" className="chip" aria-pressed={filters.read === key} onClick={() => setFilters((current) => tidy({ ...current, read: current.read === key ? undefined : key }))}>
                         {t(`library.${key}`)}
                       </button>
                     ))}
                   </div>
                 ) : null}
-                {languageGroups.length > 1 ? <LanguageFilter counts={languageGroups} value={languageFilter} onChange={setChosenLanguage} /> : null}
+                {languageGroups.length > 1 || filters.languages?.length ? (
+                  <LanguageFilter counts={languageGroups} value={filters.languages?.[0] ?? null} onChange={(code) => setFilters((current) => tidy({ ...current, languages: code ? [code] : undefined }))} />
+                ) : null}
+                <FilterPanel facets={facets} filters={filters} onChange={setFilters} readers={readers} organizable={lib.kind === "folder"} />
+                {lib.kind === "folder" ? (
+                  <ShelfMenu
+                    shelves={shelves}
+                    search={asking(query, filters) ? { query, filters } : null}
+                    books={shownBooks.map((b) => b.id)}
+                    from={shelves.list.find((s) => s.id === fromShelf) ?? null}
+                    onMessage={setMessage}
+                  />
+                ) : null}
                 {lib.kind === "folder" ? (
                   <button type="button" className="primary" onClick={() => addBooks()} disabled={!canAdd}>
                     {t("add.button")}
@@ -910,6 +999,7 @@ function App() {
               }}
               onSort={(book) => startSort([book.id], book.title)}
               onRead={readBook}
+              shelves={lib.kind === "folder" ? shelves : undefined}
               readAt={(() => {
                 const shown = lib.books.find((b) => b.id === view.id);
                 return shown ? reading?.places[readingKey(shown)]?.fraction : undefined;

@@ -17,7 +17,8 @@ A well-ordered digital library: accurate, sourced metadata, series in reading or
 
 - Your library is the folder your books are already in. At the first opening Armarius asks which folder it is in, says what it found there, lists the books and takes the folder as it is: nothing is copied, nothing is deleted. It then offers to organize the library (clean details for each book, proposed and never written without approval). A calibre library keeps every file where it was and each book gets a small card (`book.json`) next to it; a folder of loose book files gets one folder per book. calibre is not needed afterwards.
 - The library is a plain folder: one sub-folder per book (the file, the cover and its card). No database in the folder, so it can live in a synced folder (Google Drive, Dropbox, OneDrive, iCloud Drive…); each device keeps its own index, rebuilt from the folder.
-- Cover wall, search (title, author, series, cycle), sorting; an Authors page (each author with a few covers) beside the Series page.
+- Cover wall, sorting; an Authors page (each author with a few covers) beside the Series page.
+- Search in every field (title, author, series, tags, publisher, ISBN, summary, format), by field for those who want it (`tag:`, `author:`, `rating:4+`, `read:no`, `year:1980..1999`…), forgiving a wrong letter. Filters that add up: tags, format, rating, year, date added, publisher, e-reader. Shelves made by hand, and smart shelves that keep a search and fill by themselves; they are kept in the library folder.
 - The library as a table too: columns to show or hide, any column to sort on. The series and the cycle each have their name and their number in separate columns.
 - Series list and series page, with the cycles of a calibre custom series column (such as `#cycle`).
 - Book language detection and a registry of metadata sources per language.

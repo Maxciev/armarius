@@ -11,6 +11,8 @@ import { CoverSharpen } from "./CoverSharpen";
 import { cycleOf, errorMessage, fmtBytes, thumbUrl, type ShelfBy } from "../library";
 import { readableFormat } from "../reading";
 import { confirmFirst } from "../dialogs";
+import type { Shelves } from "../finding";
+import { BookShelves } from "./Shelves";
 import { coverLabel, fmtPubdate, languageName, renderMessage, renderSource, safeSummary, seriesText, type CoverSearch } from "../sorting";
 
 /** Languages offered in the edit form (ISO 639-2 codes, as the cards hold them). */
@@ -51,6 +53,8 @@ interface Props {
   onRead: (book: Book) => void;
   /** The part already read here, 0 to 1, when the book was begun. */
   readAt?: number;
+  /** The library's shelves, where it keeps some: the book is put on them from here. */
+  shelves?: Shelves;
 }
 
 /** The summary as plain text, one paragraph per block, for the edit box. */
@@ -141,7 +145,7 @@ function toEdit(form: Form, d: BookDetails): BookEdit {
   };
 }
 
-export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onOpenSettings, onChanged, onSaved, onRemoved, onSort, onRead, readAt }: Props) {
+export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onOpenSettings, onChanged, onSaved, onRemoved, onSort, onRead, readAt, shelves }: Props) {
   const { t, i18n } = useTranslation();
   const [details, setDetails] = useState<BookDetails | null>(null);
   const [cover, setCover] = useState<string | null>(null);
@@ -460,6 +464,7 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onOpenSet
               <button type="button" className="secondary" onClick={() => onSort(b)} disabled={busy}>
                 {t("collect.thisBook")}
               </button>
+              {shelves ? <BookShelves shelves={shelves} book={id} /> : null}
               <button type="button" className="secondary" onClick={() => revealItemInDir(details.folder).catch(setError)}>
                 {t("book.openFolder")}
               </button>

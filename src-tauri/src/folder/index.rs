@@ -3,7 +3,7 @@
 //! `scan` rebuilds it from the folder.
 
 use super::card::{self, Card, CARD_FILE, COVER_FILE};
-use super::{names, read_marker, stat};
+use super::{find, names, read_marker, stat};
 use crate::calibre::{Book, CustomSeries};
 use crate::error::{AppError, AppResult};
 use crate::library;
@@ -22,7 +22,7 @@ pub fn index_path(data: &Path) -> PathBuf {
     data.join("index.db")
 }
 
-fn open(data: &Path) -> AppResult<Connection> {
+pub(super) fn open(data: &Path) -> AppResult<Connection> {
     fs::create_dir_all(data)?;
     let conn = Connection::open(index_path(data))?;
     // (several things may write at once, covers being enhanced in the background for one)
@@ -48,6 +48,8 @@ fn open(data: &Path) -> AppResult<Connection> {
     if conn.prepare("SELECT about FROM books LIMIT 0").is_err() {
         conn.execute_batch("ALTER TABLE books ADD COLUMN about TEXT;")?;
     }
+    // What searching stands on (see `find`).
+    find::prepare(&conn)?;
     // An index made by an earlier version does not know everything this one keeps: every card is
     // read again at the next scan. The rows stay, and with them each book's number: a book is not
     // given another number because Armarius was updated.
@@ -211,6 +213,7 @@ where
     let other_library = known.as_deref().is_some_and(|id| id != marker.id);
     if known.as_deref() != Some(marker.id.as_str()) {
         conn.execute_batch("DELETE FROM books; DELETE FROM files;")?;
+        find::clear(&conn)?;
         conn.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('library', ?1)", [&marker.id])?;
     }
 
@@ -302,12 +305,14 @@ where
             params![id, card.id, card.calibre_id(), f.folder, f.card_mtime, f.card_size, f.cover_mtime, json, about(&card)],
         )?;
         write_files(&tx, id, &card)?;
+        find::write(&tx, id, &card, &book)?;
     }
     // Books whose folder is gone (or now holds another book).
     let gone: Vec<&Row> = rows.values().filter(|r| !seen.contains(&r.uuid)).collect();
     for row in &gone {
         tx.execute("DELETE FROM books WHERE id = ?1", [row.id])?;
         tx.execute("DELETE FROM files WHERE book = ?1", [row.id])?;
+        find::forget(&tx, row.id)?;
         let _ = fs::remove_file(thumb_path(data, &row.uuid));
     }
     report.removed = gone.len();
@@ -386,6 +391,13 @@ pub fn folders(data: &Path) -> AppResult<Vec<String>> {
     let mut stmt = conn.prepare("SELECT folder FROM books")?;
     let rows = stmt.query_map([], |r| r.get::<_, String>(0))?;
     Ok(rows.collect::<Result<_, _>>()?)
+}
+
+/// True when cards have to be read again: an index made by an earlier version, which did not
+/// keep everything this one does (what searching needs, or anything else `open` marks to be read
+/// again). A scan settles it.
+pub fn stale(data: &Path) -> bool {
+    open(data).is_ok_and(|conn| find::stale(&conn) || conn.query_row("SELECT EXISTS (SELECT 1 FROM books WHERE card_mtime < 0)", [], |r| r.get::<_, bool>(0)).unwrap_or(false))
 }
 
 /// The library's books, from the index.
@@ -509,6 +521,7 @@ pub fn forget(data: &Path, id: i64) -> AppResult<()> {
     let card_id: Option<String> = conn.query_row("SELECT uuid FROM books WHERE id = ?1", [id], |r| r.get(0)).ok();
     conn.execute("DELETE FROM books WHERE id = ?1", [id])?;
     conn.execute("DELETE FROM files WHERE book = ?1", [id])?;
+    find::forget(&conn, id)?;
     if let Some(card_id) = card_id {
         let _ = fs::remove_file(thumb_path(data, &card_id));
     }
@@ -524,11 +537,15 @@ pub fn refresh(library: &Path, data: &Path, id: i64, folder: &str) -> AppResult<
     let book = view(id, folder, &card, cover_mtime.is_some());
     let json = serde_json::to_string(&book).map_err(|e| AppError::new("internal", e))?;
     let conn = open(data)?;
-    conn.execute(
+    // (one write to the disk for the book's row, its files and what the search keeps of it)
+    let tx = conn.unchecked_transaction()?;
+    tx.execute(
         "UPDATE books SET folder = ?2, card_mtime = ?3, card_size = ?4, cover_mtime = ?5, view = ?6, about = ?7 WHERE id = ?1",
         params![id, folder, card_mtime, card_size as i64, cover_mtime, json, about(&card)],
     )?;
-    write_files(&conn, id, &card)?;
+    write_files(&tx, id, &card)?;
+    find::write(&tx, id, &card, &book)?;
+    tx.commit()?;
     let thumb = thumb_path(data, &card.id);
     match cover_mtime {
         Some(mtime) if !thumb_is_current(data, &card.id, mtime) => {

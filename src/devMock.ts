@@ -1,6 +1,8 @@
 // Development-only test mode: when the interface runs in a regular browser
 // (without Tauri), it reads public/dev/library.json, public/dev/releases.json and
 // public/dev/thumbs/. These files are never committed (see .gitignore).
+import { facetsLocally, findLocally, type Filters, type Shelf, type ShelfSearch } from "./finding";
+import type { Book } from "./types";
 
 type Internals = {
   invoke: (cmd: string, args?: Record<string, unknown>) => Promise<unknown>;
@@ -143,6 +145,14 @@ export function installDevMock() {
       books,
       loadMs: 0,
     };
+  };
+  // the shelves made in this page; a smart one holds what its search finds now
+  const keptShelves: Shelf[] = [];
+  let shelfCount = 0;
+  const shownShelf = async (shelf: Shelf): Promise<Shelf> => {
+    if (!shelf.search) return { ...shelf };
+    const view = await libraryView();
+    return { ...shelf, books: findLocally((view?.books ?? []) as unknown as Book[], shelf.search.query, shelf.search.filters) };
   };
   const settings = {
     keysInVault: true,
@@ -471,6 +481,47 @@ export function installDevMock() {
             { books: [twin({ ...books[0], organized: true, read: "read" }, 2475000), twin({ ...books[0], id: books[1].id, organized: false }, 3170000, "9780316274128")], reasons: ["sameIsbn", "sameTitleAuthor"], cautions: [], keep: books[0].id, keepWhy: ["organized", "read"] },
           ];
         }
+        // Finding: no index here, the window's own plain search answers; the shelves live until
+        // the page is closed
+        case "library_find": {
+          const view = await libraryView();
+          const started = performance.now();
+          const ids = findLocally((view?.books ?? []) as unknown as Book[], String(args?.query ?? ""), (args?.filters ?? {}) as Filters);
+          return { ids, ranked: false, corrected: [], ms: performance.now() - started };
+        }
+        case "library_facets": {
+          const view = await libraryView();
+          return facetsLocally((view?.books ?? []) as unknown as Book[]);
+        }
+        case "shelves":
+          return Promise.all(keptShelves.map(shownShelf));
+        case "shelf_create": {
+          const name = String(args?.name ?? "").trim();
+          if (!name) throw { code: "shelfName", detail: "" };
+          const shelf: Shelf = { id: `shelf-${++shelfCount}`, name, search: (args?.search as ShelfSearch | null) ?? null, pinned: true, books: [...((args?.books as number[]) ?? [])], created: new Date().toISOString() };
+          keptShelves.push(shelf);
+          return shownShelf(shelf);
+        }
+        case "shelf_change": {
+          const shelf = keptShelves.find((s) => s.id === args?.id);
+          if (!shelf) throw { code: "shelfMissing", detail: "" };
+          const change = (args?.change ?? {}) as { name?: string; pinned?: boolean; search?: ShelfSearch };
+          if (change.name?.trim()) shelf.name = change.name.trim();
+          if (change.pinned !== undefined) shelf.pinned = change.pinned;
+          if (change.search && shelf.search) shelf.search = change.search;
+          return shownShelf(shelf);
+        }
+        case "shelf_put": {
+          const shelf = keptShelves.find((s) => s.id === args?.id);
+          if (!shelf) throw { code: "shelfMissing", detail: "" };
+          if (shelf.search) throw { code: "shelfSmart", detail: "" };
+          const books = (args?.books as number[]) ?? [];
+          shelf.books = args?.on ? [...shelf.books, ...books.filter((id) => !shelf.books.includes(id))] : shelf.books.filter((id) => !books.includes(id));
+          return shownShelf(shelf);
+        }
+        case "shelf_remove":
+          keptShelves.splice(0, keptShelves.length, ...keptShelves.filter((s) => s.id !== args?.id));
+          return null;
         case "duplicates_apart":
           for (const id of args?.ids as number[]) duplicatesGone.add(id);
           return null;

@@ -1,0 +1,279 @@
+//! Shelves: books gathered by the user under a name. A shelf is made by hand (books put on it
+//! one by one) or smart (a search that is kept: the shelf fills by itself with what it finds).
+//!
+//! Shelves are kept with the library, one small file per shelf (`.armarius/shelves/<id>.json`),
+//! so that every computer sharing the folder has them. A book is named there by its identity
+//! (the `id` of its card), which is the same on every device.
+
+use super::card;
+use super::find::{self, Filters};
+use super::index;
+use crate::error::{AppError, AppResult};
+use serde::{Deserialize, Serialize};
+use std::collections::{HashMap, HashSet};
+use std::fs;
+use std::path::{Path, PathBuf};
+
+const SHELVES_DIR: &str = ".armarius/shelves";
+const NAME_LENGTH: usize = 80;
+
+/// The search a smart shelf keeps.
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Search {
+    pub query: String,
+    pub filters: Filters,
+}
+
+/// A shelf as its file holds it.
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
+#[serde(rename_all = "camelCase", default)]
+struct Kept {
+    id: String,
+    name: String,
+    /// The books put on the shelf by hand (their cards' ids), in the order they were put.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    books: Vec<String>,
+    /// A smart shelf: the search that fills it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    search: Option<Search>,
+    /// Shown in the menu.
+    pinned: bool,
+    created: String,
+    changed: String,
+    /// Anything else found in the file (a newer version's): kept as it is.
+    #[serde(flatten)]
+    extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// A shelf as the window shows it.
+#[derive(Serialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Shelf {
+    pub id: String,
+    pub name: String,
+    /// The search of a smart shelf; absent for a shelf made by hand.
+    pub search: Option<Search>,
+    pub pinned: bool,
+    /// The books on it now (index ids): in the order they were put, or as the search finds them.
+    pub books: Vec<i64>,
+    pub created: String,
+}
+
+fn path(library: &Path, id: &str) -> AppResult<PathBuf> {
+    // (an id comes back from the window: it never names a file outside the shelves' folder)
+    if id.is_empty() || id.len() > 64 || !id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {
+        return Err(AppError::new("shelfMissing", id));
+    }
+    Ok(library.join(SHELVES_DIR).join(format!("{id}.json")))
+}
+
+fn read(library: &Path, id: &str) -> AppResult<Kept> {
+    let bytes = fs::read(path(library, id)?).map_err(|_| AppError::new("shelfMissing", id))?;
+    let kept: Kept = serde_json::from_slice(&bytes).map_err(|_| AppError::new("shelfMissing", id))?;
+    Ok(Kept { id: id.to_string(), ..kept })
+}
+
+fn write(library: &Path, kept: &Kept) -> AppResult<()> {
+    fs::create_dir_all(library.join(SHELVES_DIR))?;
+    card::write_json(&path(library, &kept.id)?, kept)
+}
+
+fn clean_name(name: &str) -> AppResult<String> {
+    let name: String = name.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(NAME_LENGTH).collect();
+    if name.is_empty() {
+        return Err(AppError::new("shelfName", ""));
+    }
+    Ok(name)
+}
+
+/// The shelf with its books as they are in the library now.
+fn shown(library: &Path, data: &Path, kept: Kept, ids: &HashMap<String, i64>, now: i64) -> Shelf {
+    let books = match &kept.search {
+        // (a search that cannot be answered now shows an empty shelf, not an error for every shelf)
+        Some(search) => find::find(data, Some(library), &search.query, &search.filters, now).map(|found| found.ids).unwrap_or_default(),
+        None => kept.books.iter().filter_map(|uuid| ids.get(uuid).copied()).collect(),
+    };
+    Shelf { id: kept.id, name: kept.name, search: kept.search, pinned: kept.pinned, books, created: kept.created }
+}
+
+fn show(library: &Path, data: &Path, kept: Kept, now: i64) -> AppResult<Shelf> {
+    Ok(shown(library, data, kept, &index::ids_by_uuid(data)?, now))
+}
+
+/// Every shelf of the library, by name.
+pub fn list(library: &Path, data: &Path, now: i64) -> AppResult<Vec<Shelf>> {
+    let ids = index::ids_by_uuid(data)?;
+    let mut shelves: Vec<Shelf> = fs::read_dir(library.join(SHELVES_DIR))
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter_map(|entry| {
+            let name = entry.file_name().to_string_lossy().into_owned();
+            read(library, name.strip_suffix(".json")?).ok()
+        })
+        .map(|kept| shown(library, data, kept, &ids, now))
+        .collect();
+    shelves.sort_by(|a, b| find::fold(&a.name).cmp(&find::fold(&b.name)).then(a.id.cmp(&b.id)));
+    Ok(shelves)
+}
+
+/// A new shelf: smart when a search is given, else made by hand, with these books on it.
+pub fn create(library: &Path, data: &Path, name: &str, search: Option<Search>, books: &[i64], now: i64) -> AppResult<Shelf> {
+    let uuids: HashMap<i64, String> = index::ids_by_uuid(data)?.into_iter().map(|(uuid, id)| (id, uuid)).collect();
+    let kept = Kept {
+        id: uuid::Uuid::new_v4().to_string(),
+        name: clean_name(name)?,
+        books: if search.is_some() { Vec::new() } else { books.iter().filter_map(|id| uuids.get(id).cloned()).collect() },
+        search,
+        pinned: true,
+        created: card::iso(now),
+        changed: card::iso(now),
+        extra: Default::default(),
+    };
+    write(library, &kept)?;
+    show(library, data, kept, now)
+}
+
+/// What can be changed of a shelf; what is absent stays as it is.
+#[derive(Deserialize, Clone, Debug, Default)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Change {
+    pub name: Option<String>,
+    pub pinned: Option<bool>,
+    /// Another search for a smart shelf.
+    pub search: Option<Search>,
+}
+
+pub fn change(library: &Path, data: &Path, id: &str, change: Change, now: i64) -> AppResult<Shelf> {
+    let mut kept = read(library, id)?;
+    if let Some(name) = change.name {
+        kept.name = clean_name(&name)?;
+    }
+    if let Some(pinned) = change.pinned {
+        kept.pinned = pinned;
+    }
+    // (a shelf made by hand stays one: its books would be lost)
+    if let Some(search) = change.search.filter(|_| kept.search.is_some()) {
+        kept.search = Some(search);
+    }
+    kept.changed = card::iso(now);
+    write(library, &kept)?;
+    show(library, data, kept, now)
+}
+
+/// Puts books on a shelf made by hand, or takes them off it.
+pub fn put(library: &Path, data: &Path, id: &str, books: &[i64], on: bool, now: i64) -> AppResult<Shelf> {
+    let mut kept = read(library, id)?;
+    if kept.search.is_some() {
+        return Err(AppError::new("shelfSmart", &kept.name));
+    }
+    let uuids: HashMap<i64, String> = index::ids_by_uuid(data)?.into_iter().map(|(uuid, id)| (id, uuid)).collect();
+    let chosen: Vec<&String> = books.iter().filter_map(|id| uuids.get(id)).collect();
+    if on {
+        let mut there: HashSet<String> = kept.books.iter().cloned().collect();
+        for uuid in chosen {
+            if there.insert(uuid.clone()) {
+                kept.books.push(uuid.clone());
+            }
+        }
+    } else {
+        let off: HashSet<&String> = chosen.into_iter().collect();
+        kept.books.retain(|uuid| !off.contains(uuid));
+    }
+    kept.changed = card::iso(now);
+    write(library, &kept)?;
+    show(library, data, kept, now)
+}
+
+/// Removes a shelf. Its books stay in the library.
+pub fn remove(library: &Path, id: &str) -> AppResult<()> {
+    match fs::remove_file(path(library, id)?) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.into()),
+        _ => Ok(()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::folder::card::{Card, CARD_FORMAT};
+    use crate::folder::ensure_marker;
+
+    #[test]
+    fn keeps_shelves_with_the_library() {
+        let tmp = std::env::temp_dir().join(format!("armarius-shelves-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let (library, data) = (tmp.join("library"), tmp.join("data"));
+        ensure_marker(&library, 0).unwrap();
+        for (id, title, tag) in [("a", "Mort", "Fantasy"), ("b", "Sourcery", "Fantasy"), ("c", "Dune", "Science fiction")] {
+            let dir = library.join("Author").join(title);
+            fs::create_dir_all(&dir).unwrap();
+            Card { format: CARD_FORMAT, id: id.into(), title: title.into(), authors: vec!["Author".into()], tags: vec![tag.into()], ..Default::default() }.write(&dir).unwrap();
+        }
+        index::scan(&library, &data, |_, _| {}).unwrap();
+        let id_of = |title: &str| index::load(&data).unwrap().into_iter().find(|b| b.title == title).unwrap().id;
+        let (mort, sourcery, dune) = (id_of("Mort"), id_of("Sourcery"), id_of("Dune"));
+        assert!(list(&library, &data, 0).unwrap().is_empty());
+
+        // by hand: the books in the order they were put, none twice
+        let summer = create(&library, &data, "  For the   summer ", None, &[dune], 100).unwrap();
+        assert_eq!((summer.name.as_str(), summer.books.clone(), summer.pinned, summer.search.is_none()), ("For the summer", vec![dune], true, true));
+        let summer = put(&library, &data, &summer.id, &[mort, dune, 999], true, 200).unwrap();
+        assert_eq!(summer.books, vec![dune, mort]);
+        assert_eq!(put(&library, &data, &summer.id, &[dune], false, 300).unwrap().books, vec![mort]);
+        assert_eq!(create(&library, &data, "   ", None, &[], 0).unwrap_err().code, "shelfName");
+
+        // smart: it holds what its search finds now
+        let fantasy = Search { query: "tag:fantasy".into(), filters: Filters::default() };
+        let smart = create(&library, &data, "Fantasy", Some(fantasy.clone()), &[dune], 400).unwrap();
+        assert_eq!((smart.books.clone(), smart.search.clone()), (vec![mort, sourcery], Some(fantasy)));
+        assert_eq!(put(&library, &data, &smart.id, &[dune], true, 0).unwrap_err().code, "shelfSmart");
+        let narrowed = Search { query: String::new(), filters: Filters { tags: vec!["Science fiction".into()], ..Default::default() } };
+        let smart = change(&library, &data, &smart.id, Change { name: Some("SF".into()), pinned: Some(false), search: Some(narrowed) }, 500).unwrap();
+        assert_eq!((smart.name.as_str(), smart.pinned, smart.books.clone()), ("SF", false, vec![dune]));
+        // a shelf made by hand does not become a search
+        let renamed = change(&library, &data, &summer.id, Change { name: Some("Été".into()), search: Some(Search::default()), ..Default::default() }, 600).unwrap();
+        assert_eq!((renamed.name.as_str(), renamed.books.clone(), renamed.search.is_none()), ("Été", vec![mort], true));
+
+        // by name, accents not counting; kept in the library's folder, one file per shelf
+        assert_eq!(list(&library, &data, 0).unwrap().iter().map(|s| s.name.as_str()).collect::<Vec<_>>(), ["Été", "SF"]);
+        assert_eq!(fs::read_dir(library.join(SHELVES_DIR)).unwrap().count(), 2);
+
+        // a book that leaves the library leaves the shelf shown; a newer version's fields stay in the file
+        let file = path(&library, &summer.id).unwrap();
+        let mut raw: serde_json::Value = serde_json::from_slice(&fs::read(&file).unwrap()).unwrap();
+        raw["colour"] = "green".into();
+        fs::write(&file, raw.to_string()).unwrap();
+        index::forget(&data, mort).unwrap();
+        assert!(put(&library, &data, &summer.id, &[sourcery], true, 700).unwrap().books == vec![sourcery]);
+        let raw: serde_json::Value = serde_json::from_slice(&fs::read(&file).unwrap()).unwrap();
+        assert_eq!((raw["colour"].as_str(), raw["books"].as_array().unwrap().len()), (Some("green"), 2));
+
+        // an id that is not one never reaches a file
+        assert_eq!(read(&library, "../armarius").unwrap_err().code, "shelfMissing");
+        assert_eq!(change(&library, &data, "nothing-here", Change::default(), 0).unwrap_err().code, "shelfMissing");
+        remove(&library, &summer.id).unwrap();
+        remove(&library, &summer.id).unwrap();
+        assert_eq!(list(&library, &data, 0).unwrap().len(), 1);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    /// What the window sends (see `finding.ts`) is read as it is written there.
+    #[test]
+    fn reads_what_the_window_sends() {
+        let search: Search = serde_json::from_value(serde_json::json!({
+            "query": "tag:fantasy tolkien",
+            "filters": { "read": "unread", "languages": ["fr", "und"], "tags": ["Fantasy"], "formats": ["EPUB"], "rating": 4, "publishers": ["Gollancz"], "yearFrom": 1970, "yearTo": 1990, "addedDays": 30, "organized": false, "reader": "none" }
+        }))
+        .unwrap();
+        let f = &search.filters;
+        assert_eq!(search.query, "tag:fantasy tolkien");
+        assert_eq!((f.read.as_deref(), f.rating, f.year_from, f.year_to, f.added_days, f.organized, f.reader.as_deref()), (Some("unread"), Some(4), Some(1970), Some(1990), Some(30), Some(false), Some("none")));
+        assert_eq!((f.languages.len(), f.tags.len(), f.formats.len(), f.publishers.len()), (2, 1, 1, 1));
+        // written back the same, without what is not set
+        assert_eq!(serde_json::to_value(Search { query: "mort".into(), filters: Filters { rating: Some(0), ..Filters::default() } }).unwrap(), serde_json::json!({ "query": "mort", "filters": { "rating": 0 } }));
+        let change: Change = serde_json::from_value(serde_json::json!({ "pinned": false })).unwrap();
+        assert_eq!((change.name, change.pinned, change.search.is_none()), (None, Some(false), true));
+    }
+}

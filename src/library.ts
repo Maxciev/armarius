@@ -3,12 +3,16 @@ import i18n from "i18next";
 import type { Book, LibraryView } from "./types";
 import { normalizeLanguage } from "./metadata/languages";
 
+/** Letters that are two letters for who types them: "coeur" finds "cœur" (as the index does). */
+const TWO_LETTERS: Record<string, string> = { œ: "oe", æ: "ae", ß: "ss", ø: "o", đ: "d", ł: "l" };
+
 /** Lower case, no accents or punctuation: used for search. Non-Latin scripts are kept. */
 export function normalize(text: string): string {
   return text
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")
     .toLowerCase()
+    .replace(/[œæßøđł]/g, (letter) => TWO_LETTERS[letter])
     .replace(/[\s\p{P}\p{S}]+/gu, " ")
     .trim();
 }

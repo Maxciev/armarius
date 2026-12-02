@@ -78,7 +78,7 @@ Before the first announcement. Nothing here shows on screen; all of it is what t
 
 Everything under "Finding" stands on this.
 
-- The index keeps each book's details in columns and a full-text table (SQLite FTS5); searching, ordering and filtering are done there, not in the window.
+- Ordering is done in the index too. (Searching and filtering are, since 2026-12-02: the details are in columns and a full-text table, SQLite FTS5. The order is still the window's, which knows each language's alphabet.)
 - The window receives the page it shows and what changed, not the whole library at each change.
 - One connection kept open (WAL), instead of one opened per call.
 - The folder is watched: a book added, changed or removed from outside (a sync tool, another program) shows without "rescan".
@@ -93,11 +93,12 @@ Everything under "Finding" stands on this.
 
 ### Finding
 
-- Every field is searched: tags, publisher, ISBN, summary and format with title, author, series and cycle.
-- By field for those who want it (`tag:`, `author:`, `series:`, `lang:`, `format:`, `rating:`, `read:`), and a search that forgives a wrong letter.
-- Filters beside "read" and "language": tags, format, rating, publisher, year, date added, organized or not, on which reader. They add up.
+Done on 2026-12-02 (see the journal): every field searched, by field for those who want it, a wrong letter forgiven; filters that add up; shelves made by hand and smart shelves, kept with the library.
+
+- To try in the application's window on a real library: the first start after the update reads every card once more, to fill the search.
 - The wall grouped by series, author, tag or year; a Tags page.
-- **Shelves**: made by hand, and smart shelves (a search kept, which fills by itself), pinned in the menu and kept with the library.
+- Books put on a shelf from a selection of several, or dragged onto it in the menu (with "Acting on several books").
+- The Series and Authors pages still search names only; a calibre library that is only read has the plain search (no publisher, ISBN or summary, no wrong letter forgiven).
 
 ### Acting on several books
 

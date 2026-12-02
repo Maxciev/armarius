@@ -105,8 +105,9 @@ pub fn load(data: &Path) -> AppResult<Option<LibraryView>> {
     if let Some(folder) = &config.library_folder {
         let started = Instant::now();
         let reachable = crate::folder::read_marker(Path::new(folder)).is_some();
-        if reachable && !crate::folder::index::index_path(data).exists() {
-            // the index was deleted: rebuild it from the folder
+        if reachable && (!crate::folder::index::index_path(data).exists() || crate::folder::index::stale(data)) {
+            // the index was deleted, or was made by a version that kept less of each book (it
+            // could not be searched): it is brought up to date from the folder
             crate::folder::index::scan(Path::new(folder), data, |_, _| {})?;
         }
         let books = crate::folder::index::load(data)?;
