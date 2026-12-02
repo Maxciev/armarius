@@ -87,6 +87,17 @@ pub struct ReviewBatch {
     /// they are calibre's (a batch prepared by the scripts).
     #[serde(default)]
     pub library_ids: bool,
+    /// For a batch made in the app: the number each book has in this batch → the id in its card.
+    /// A book is found again by its card, whatever number the index gives it by then (the index
+    /// can be built again, and the folder be another library's). Empty for a batch made before
+    /// this was noted, and for one prepared by the scripts (calibre's number is in the card).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub cards: BTreeMap<i64, String>,
+    /// For a batch made in the app, as sent to the interface: the number each book has in this
+    /// batch → its number in the library now. A book that is no longer there has none. Worked
+    /// out each time the batch is opened (`folder::apply::placed`), never read from the file.
+    #[serde(default, skip_deserializing, skip_serializing_if = "Option::is_none")]
+    pub in_library: Option<BTreeMap<i64, i64>>,
     /// What went wrong while the sources were asked (a key refused, a source that did not
     /// answer): shown above the batch, because results are missing.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -206,7 +217,7 @@ pub fn open_scripts_batch(data: &Path, folder: &Path, now: i64) -> AppResult<Rev
     };
     let mut choices: BTreeMap<i64, BookChoice> = read_json(&choices_file(data, &id)).unwrap_or_default();
     choices.retain(|book, _| batch.books.iter().any(|b| b.id == *book));
-    let review = ReviewBatch { id: id.clone(), name, source, opened_at: now, batch, choices, library_ids: false, warnings: Vec::new(), timings: BTreeMap::new() };
+    let review = ReviewBatch { id: id.clone(), name, source, opened_at: now, batch, choices, ..Default::default() };
     write_json(&batch_file(data, &id), &ReviewBatch { choices: BTreeMap::new(), ..review.clone() })?;
     Ok(review)
 }
@@ -254,6 +265,7 @@ pub fn create_collected(data: &Path, id: &str, name: &str, now: i64) -> AppResul
     let mut evidence: Vec<Evidence> = Vec::new();
     let mut warnings: Vec<super::Message> = Vec::new();
     let mut timings: BTreeMap<i64, Timing> = BTreeMap::new();
+    let mut cards: BTreeMap<i64, String> = BTreeMap::new();
     for entry in fs::read_dir(cand_dir(data, id))? {
         let path = entry?.path();
         if path.extension().is_some_and(|e| e == "json") {
@@ -264,6 +276,9 @@ pub fn create_collected(data: &Path, id: &str, name: &str, now: i64) -> AppResul
             if let Ok(raw) = serde_json::from_slice::<serde_json::Value>(&bytes) {
                 if let Ok(timing) = serde_json::from_value::<Timing>(raw["timing"].clone()) {
                     timings.insert(book, timing);
+                }
+                if let Some(card) = raw["card"].as_str().filter(|card| !card.is_empty()) {
+                    cards.insert(book, card.to_string());
                 }
                 for warning in source_warnings(&raw) {
                     if !warnings.contains(&warning) {
@@ -280,7 +295,7 @@ pub fn create_collected(data: &Path, id: &str, name: &str, now: i64) -> AppResul
     let today = crate::folder::card::iso(now)[..10].to_string();
     let config = SortConfig { tags: Some(TagsConfig { replace: false, protected: Vec::new() }), own_rules: true, today: Some(today), ..Default::default() };
     let batch = arbitrate_batch(&evidence, &Default::default(), &config);
-    let review = ReviewBatch { id: id.to_string(), name: name.to_string(), source: String::new(), opened_at: now, batch, choices: BTreeMap::new(), library_ids: true, warnings, timings };
+    let review = ReviewBatch { id: id.to_string(), name: name.to_string(), source: String::new(), opened_at: now, batch, choices: BTreeMap::new(), library_ids: true, cards, in_library: None, warnings, timings };
     write_json(&batch_file(data, id), &review)?;
     Ok(review)
 }
@@ -323,6 +338,17 @@ pub fn set_choice(data: &Path, id: &str, book: i64, choice: BookChoice) -> AppRe
     let mut choices = b.choices;
     choices.insert(book, choice);
     write_json(&choices_file(data, id), &choices)
+}
+
+/// The number a batch gives the book whose card has this id; none when the batch does not hold
+/// that book. A batch that did not note its books' cards (made before it did, or prepared by
+/// the scripts) knows a book by the number it has in the library, `number`.
+pub fn number_in(data: &Path, id: &str, card: Option<&str>, number: i64) -> Option<i64> {
+    let cards = read_json::<ReviewBatch>(&batch_file(data, id)).map(|b| b.cards).unwrap_or_default();
+    if cards.is_empty() {
+        return Some(number);
+    }
+    cards.iter().find(|(_, noted)| Some(noted.as_str()) == card).map(|(n, _)| *n)
 }
 
 /// The book's cover was just made from the cover chosen in this batch (found online, then
@@ -391,6 +417,29 @@ mod tests {
 
         remove(&data, "work-test").unwrap();
         assert!(list(&data).is_empty());
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn a_batch_knows_its_books_by_their_cards() {
+        let tmp = std::env::temp_dir().join(format!("armarius-review-cards-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let data = tmp.join("data");
+        let noted = ReviewBatch { id: "noted".into(), library_ids: true, cards: BTreeMap::from([(7, "card-mort".to_string())]), in_library: Some(BTreeMap::from([(7, 12)])), ..Default::default() };
+        write_json(&batch_file(&data, "noted"), &noted).unwrap();
+        write_json(&batch_file(&data, "number-only"), &ReviewBatch { id: "number-only".into(), library_ids: true, ..Default::default() }).unwrap();
+
+        // the book the library now calls 12 is the batch's 7
+        assert_eq!(number_in(&data, "noted", Some("card-mort"), 12), Some(7));
+        // another book has no number in this batch, whatever its number in the library
+        assert_eq!(number_in(&data, "noted", Some("card-other"), 7), None);
+        assert_eq!(number_in(&data, "noted", None, 7), None);
+        // a batch that noted no card only has the library's number to go by
+        assert_eq!(number_in(&data, "number-only", Some("card-mort"), 12), Some(12));
+
+        // the cards are kept with the batch; where its books are now is worked out each time
+        let kept = load(&data, "noted").unwrap();
+        assert_eq!((kept.cards.get(&7).map(String::as_str), kept.in_library), (Some("card-mort"), None));
         let _ = fs::remove_dir_all(&tmp);
     }
 }

@@ -266,6 +266,12 @@ export interface ReviewBatch {
   choices: Record<string, BookChoice>;
   /** True for a batch made in the app from books of the library. */
   libraryIds?: boolean;
+  /**
+   * For such a batch: the number each of its books has in the library now (batch number →
+   * library number). The two differ once the index was built again; a book that left the
+   * library has none.
+   */
+  inLibrary?: Record<string, number>;
   /** What went wrong while the sources were asked: results are missing. */
   warnings?: Message[];
   /** How long asking the sources took, book by book (seconds, in all and source by source). */

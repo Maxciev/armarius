@@ -1158,7 +1158,7 @@ async fn sort_open_batch(app: AppHandle, folder: String) -> AppResult<sorting::r
 #[tauri::command]
 async fn sort_batch(app: AppHandle, id: String) -> AppResult<sorting::review::ReviewBatch> {
     let data = data_dir(&app)?;
-    tauri::async_runtime::spawn_blocking(move || sorting::review::load(&data, &id)).await.map_err(join_error)?
+    tauri::async_runtime::spawn_blocking(move || sorting::review::load(&data, &id).map(|batch| folder::apply::placed(&data, batch))).await.map_err(join_error)?
 }
 
 #[tauri::command]
@@ -1194,6 +1194,7 @@ async fn sort_collect(app: AppHandle, state: State<'_, CollectState>, name: Stri
         folder::gather::run(&library_folder(&data)?, &data, &name, &books, keys, now_secs(), cancel, |done, total, title| {
             let _ = emitter.emit("sort-collect", (done, total, title));
         })
+        .map(|batch| folder::apply::placed(&data, batch))
     })
     .await
     .map_err(join_error);

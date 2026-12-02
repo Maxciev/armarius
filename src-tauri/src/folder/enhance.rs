@@ -690,7 +690,11 @@ pub fn run_job(library: &Path, data: &Path, job: &super::enhance_queue::Job, now
     let done = run(library, data, job.book, job.download, now + 1, cancel, progress)?;
     // the cover chosen is the book's own now: writing the batch must not put the small one back
     if let Some(batch) = &job.batch {
-        let _ = crate::sorting::review::keep_current_cover(data, batch, job.book);
+        // (the batch has its own number for the book: the one it had when the batch was made)
+        let card = super::index::card_id_of(data, job.book).ok().flatten();
+        if let Some(number) = crate::sorting::review::number_in(data, batch, card.as_deref(), job.book) {
+            let _ = crate::sorting::review::keep_current_cover(data, batch, number);
+        }
     }
     Ok(done)
 }

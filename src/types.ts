@@ -21,6 +21,8 @@ export interface Book {
   added: string | null;
   rating: number | null;
   hasCover: boolean;
+  /** The file of the cover's thumbnail, in `thumbsDir`. Absent: the file is named after `id`. */
+  thumb?: string | null;
   hasComments: boolean;
   path: string;
   uuid: string | null;

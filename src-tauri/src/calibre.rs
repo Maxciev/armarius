@@ -42,6 +42,10 @@ pub struct Book {
     /// Book folder, relative to the library (`Author/Title (id)`).
     pub path: String,
     pub uuid: Option<String>,
+    /// The file name of the cover's thumbnail in the thumbnails folder; absent for a book of a
+    /// calibre library only read, whose thumbnail is named after its number.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub thumb: Option<String>,
     /// "reading" or "read"; absent for a book not begun.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub read: Option<String>,
@@ -201,6 +205,7 @@ pub fn read_books(db: &Path) -> AppResult<Vec<Book>> {
             has_comments: with_comments.contains(&id),
             path,
             uuid,
+            thumb: None,
             read: None,
             organized: false,
         });

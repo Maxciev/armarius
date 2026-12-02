@@ -33,7 +33,7 @@ export function bumpThumbs() {
 export function thumbUrl(lib: LibraryView, book: Book): string | null {
   if (!book.hasCover) return null;
   const sep = lib.thumbsDir.includes("\\") ? "\\" : "/";
-  return `${convertFileSrc(`${lib.thumbsDir}${sep}${book.id}.jpg`)}?v=${lib.importedAt}-${thumbsEpoch}`;
+  return `${convertFileSrc(`${lib.thumbsDir}${sep}${book.thumb ?? `${book.id}.jpg`}`)}?v=${lib.importedAt}-${thumbsEpoch}`;
 }
 
 /** A file size in the current language: "3.7 GB", "850 MB". */

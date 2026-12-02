@@ -237,6 +237,12 @@ function BatchView({ lib, batch, onChange, onBack, onLibraryChanged, onOpenSetti
   }, [batch]);
   const shown = books.filter((b) => filter === "all" || (filter === "validated" ? decided(b.id) : !decided(b.id)));
   const canWrite = lib?.kind === "folder";
+  /**
+   * The number a book of the batch has in the library now: the batch keeps the number the book
+   * had when it was made, and the library may have given that one to another book since.
+   * Undefined when the book is no longer in the library.
+   */
+  const inLibrary = (id: number): number | undefined => (batch.inLibrary ? batch.inLibrary[String(id)] : id);
 
   const reload = async () => onChange(await invoke<ReviewBatch>("sort_batch", { id: batch.id }));
 
@@ -260,11 +266,13 @@ function BatchView({ lib, batch, onChange, onBack, onLibraryChanged, onOpenSetti
     setError(null);
     setCoverNote(null);
     const jobs = books.flatMap((d) => {
+      const book = inLibrary(d.id);
+      if (book === undefined) return [];
       const choice = choiceOf(batch, d.id);
       const key = choice.status === "applied" ? "current" : chosenCover(d, choice);
-      if (key === "current") return [{ book: d.id }];
+      if (key === "current") return [{ book }];
       const cover = d.covers.find((c) => c.key === key);
-      return choice.status === "validated" && cover && cover.w < SMALL_BELOW && cover.h < SMALL_BELOW ? [{ book: d.id, cover, batch: batch.id }] : [];
+      return choice.status === "validated" && cover && cover.w < SMALL_BELOW && cover.h < SMALL_BELOW ? [{ book, cover, batch: batch.id }] : [];
     });
     try {
       const added = await enhanceMany(t, jobs);
@@ -321,7 +329,8 @@ function BatchView({ lib, batch, onChange, onBack, onLibraryChanged, onOpenSetti
   const position = books.findIndex((b) => b.id === decision?.id) + 1;
   const byId = useMemo(() => new Map((lib?.books ?? []).map((b) => [b.id, b])), [lib]);
   const thumbOf = (id: number) => {
-    const book = byId.get(id);
+    const number = inLibrary(id);
+    const book = number === undefined ? undefined : byId.get(number);
     return lib && book ? thumbUrl(lib, book) : null;
   };
 
@@ -479,8 +488,8 @@ function BatchView({ lib, batch, onChange, onBack, onLibraryChanged, onOpenSetti
             writing={!!applying}
             saved={savedBook === decision.id}
             timing={batch.timings?.[String(decision.id)]}
-            bookId={batch.libraryIds ? decision.id : undefined}
-            sharpenId={batch.libraryIds && canWrite && status(decision.id) !== "applied" ? decision.id : undefined}
+            bookId={batch.libraryIds ? inLibrary(decision.id) : undefined}
+            sharpenId={batch.libraryIds && canWrite && status(decision.id) !== "applied" ? inLibrary(decision.id) : undefined}
             batchId={batch.id}
             onCoverChanged={onLibraryChanged}
           />

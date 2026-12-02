@@ -10,12 +10,12 @@ use crate::calibre::Book;
 use crate::durable;
 use crate::error::{AppError, AppResult};
 use crate::releases::http::USER_AGENT;
-use crate::sorting::review::{self, BookChoice};
+use crate::sorting::review::{self, BookChoice, ReviewBatch};
 use crate::sorting::{Cover, Decision, Message};
 use image::codecs::jpeg::JpegEncoder;
 use image::{ImageFormat, ImageReader};
 use serde::Serialize;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fs;
 use std::io::Cursor;
 use std::path::Path;
@@ -310,19 +310,62 @@ pub(crate) fn write_cover(dir: &Path, jpeg: &[u8]) -> AppResult<()> {
     Ok(())
 }
 
-/// Where the book of a batch is: by the library's own number for a batch made in the app, by
-/// calibre's for a batch prepared by the scripts.
-fn locate(data: &Path, id: i64, library_ids: bool) -> AppResult<Option<index::Location>> {
-    if library_ids { index::by_id(data, id) } else { index::by_calibre_id(data, id) }
+/// Whether the book found under a batch's number can be the book the batch looked at: it is
+/// still in the folder it was in then, or bears a title the batch knows it by. Only asked for a
+/// batch made in the app before batches noted their books' cards, which has the number alone
+/// to go by; a number the index has since given to another book is refused here.
+fn looks_the_same(d: &Decision, choice: Option<&BookChoice>, folder: &str, title: &str) -> bool {
+    let known = [Some(d.current.title.as_str()), Some(d.proposed.title.as_str()), choice.and_then(|c| c.title.as_deref()), choice.and_then(|c| c.own.title.as_deref())];
+    let plain = |text: &str| text.trim().to_lowercase();
+    names::key(folder) == names::key(&d.path) || known.into_iter().flatten().any(|known| !known.trim().is_empty() && plain(known) == plain(title))
+}
+
+/// Where the book of a batch is in the library now. A batch made in the app names its books by
+/// the id in their cards; one prepared by the scripts, by calibre's number, which the card keeps
+/// too. Neither depends on the number the index gives a book, which can change.
+fn locate(library: &Path, data: &Path, batch: &ReviewBatch, d: &Decision) -> AppResult<Option<index::Location>> {
+    if !batch.library_ids {
+        return index::by_calibre_id(data, d.id);
+    }
+    if let Some(card) = batch.cards.get(&d.id) {
+        return index::by_card_id(data, card);
+    }
+    let Some(location) = index::by_id(data, d.id)? else { return Ok(None) };
+    let title = Card::read(&library.join(&location.folder))?.title;
+    Ok(looks_the_same(d, batch.choices.get(&d.id), &location.folder, &title).then_some(location))
+}
+
+/// The batch as the interface needs it: for one made in the app, with the number each of its
+/// books has in the library now (`in_library`). The page shows a book's cover and opens its
+/// card by that number, never by the batch's own.
+pub fn placed(data: &Path, mut batch: ReviewBatch) -> ReviewBatch {
+    if !batch.library_ids {
+        return batch;
+    }
+    let books = index::load(data).unwrap_or_default();
+    let by_card: HashMap<&str, &Book> = books.iter().filter_map(|b| Some((b.uuid.as_deref()?, b))).collect();
+    let by_number: HashMap<i64, &Book> = books.iter().map(|b| (b.id, b)).collect();
+    let mut now = BTreeMap::new();
+    for d in &batch.batch.books {
+        let found = match batch.cards.get(&d.id) {
+            Some(card) => by_card.get(card.as_str()).copied(),
+            None => by_number.get(&d.id).copied().filter(|b| looks_the_same(d, batch.choices.get(&d.id), &b.path, &b.title)),
+        };
+        if let Some(book) = found {
+            now.insert(d.id, book.id);
+        }
+    }
+    batch.in_library = Some(now);
+    batch
 }
 
 /// Downloads a cover.
 pub type Fetch<'a> = &'a dyn Fn(&Cover) -> AppResult<Vec<u8>>;
 
-/// Writes the choices validated for one book into its card. Returns what changed and, when
-/// something did, the book as the interface now shows it.
-pub fn apply_decision(library: &Path, data: &Path, d: &Decision, choice: &BookChoice, library_ids: bool, now: i64, fetch: Fetch) -> AppResult<(Applied, Option<Book>)> {
-    let location = locate(data, d.id, library_ids)?.ok_or_else(|| AppError::new("bookNotInLibrary", &d.proposed.title))?;
+/// Writes the choices validated for one book into the card of the book at `location`. Returns
+/// what changed and, when something did, the book as the interface now shows it.
+pub fn apply_at(library: &Path, data: &Path, location: &index::Location, d: &Decision, choice: &BookChoice, now: i64, fetch: Fetch) -> AppResult<(Applied, Option<Book>)> {
+    let location = location.clone();
     let dir = library.join(&location.folder);
     let mut card = Card::read(&dir)?;
     let fields = set_fields(&mut card, d, choice, now);
@@ -439,7 +482,10 @@ where
     progress(0, todo.len());
     for (n, d) in todo.iter().enumerate() {
         let mut choice = batch.choices[&d.id].clone();
-        match apply_decision(library, data, d, &choice, batch.library_ids, now, fetch) {
+        let written = locate(library, data, &batch, d)
+            .and_then(|found| found.ok_or_else(|| AppError::new("bookNotInLibrary", &d.proposed.title)))
+            .and_then(|location| apply_at(library, data, &location, d, &choice, now, fetch));
+        match written {
             Ok((applied, _)) => {
                 choice.status = "applied".into();
                 choice.applied_at = Some(now);
@@ -457,7 +503,8 @@ where
 pub fn revert_in_batch(library: &Path, data: &Path, batch_id: &str, book: i64) -> AppResult<Book> {
     let batch = review::load(data, batch_id)?;
     let mut choice = batch.choices.get(&book).cloned().ok_or_else(|| AppError::new("notFound", book))?;
-    let location = locate(data, book, batch.library_ids)?.ok_or_else(|| AppError::new("bookNotInLibrary", book))?;
+    let d = batch.batch.books.iter().find(|d| d.id == book).ok_or_else(|| AppError::new("notFound", book))?;
+    let location = locate(library, data, &batch, d)?.ok_or_else(|| AppError::new("bookNotInLibrary", &d.proposed.title))?;
     let restored = revert_at(library, data, &location)?;
     choice.status = "pending".into();
     choice.applied_at = None;
@@ -530,12 +577,97 @@ mod tests {
         }
     }
 
+    /// Writes a proposal into the book calibre gave its number to, as a batch prepared by the
+    /// scripts names its books.
+    fn apply_decision(library: &Path, data: &Path, d: &Decision, choice: &BookChoice, now: i64, fetch: Fetch) -> AppResult<(Applied, Option<Book>)> {
+        let location = index::by_calibre_id(data, d.id)?.ok_or_else(|| AppError::new("bookNotInLibrary", &d.proposed.title))?;
+        apply_at(library, data, &location, d, choice, now, fetch)
+    }
+
+    fn plain_book(lib: &Path, folder: &str, id: &str, title: &str) {
+        let dir = lib.join(folder);
+        fs::create_dir_all(&dir).unwrap();
+        Card { format: CARD_FORMAT, id: id.into(), title: title.into(), authors: vec!["Ann Author".into()], ..Default::default() }.write(&dir).unwrap();
+    }
+
+    /// A batch made in the app, kept where `review` keeps batches.
+    fn keep_batch(data: &Path, id: &str, book: Decision, cards: &[(i64, &str)]) {
+        let number = book.id;
+        let batch = ReviewBatch {
+            id: id.into(),
+            library_ids: true,
+            batch: crate::sorting::Batch { books: vec![book], ..Default::default() },
+            cards: cards.iter().map(|(n, card)| (*n, card.to_string())).collect(),
+            ..Default::default()
+        };
+        let dir = data.join("sorting").join(id);
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join("batch.json"), serde_json::to_vec(&batch).unwrap()).unwrap();
+        review::set_choice(data, id, number, BookChoice { status: "validated".into(), ..Default::default() }).unwrap();
+    }
+
+    #[test]
+    fn a_batch_finds_its_book_by_its_card_whatever_its_number() {
+        let tmp = std::env::temp_dir().join(format!("armarius-apply-identity-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let (lib, data) = (tmp.join("library"), tmp.join("data"));
+        ensure_marker(&lib, 0).unwrap();
+        plain_book(&lib, "Ann Author/Alpha", "card-alpha", "Alpha");
+        plain_book(&lib, "Ann Author/Beta", "card-beta", "Beta");
+        index::scan(&lib, &data, |_, _| {}).unwrap();
+        let number = |card: &str| index::by_card_id(&data, card).unwrap().unwrap().id;
+        assert_eq!((number("card-alpha"), number("card-beta")), (1, 2));
+
+        // two batches about "Alpha", book 1 that day: one notes its card, one (as batches were
+        // made before) has the number alone
+        let proposal = || Decision {
+            id: 1,
+            path: "Ann Author/Alpha".into(),
+            current: crate::sorting::CurrentView { title: "Alpha".into(), ..Default::default() },
+            proposed: Proposed { title: "Alpha, the First".into(), authors: vec!["Ann Author".into()], ..Default::default() },
+            ..Default::default()
+        };
+        keep_batch(&data, "noted", proposal(), &[(1, "card-alpha")]);
+        keep_batch(&data, "number-only", proposal(), &[]);
+
+        // the index is built again, and a book added since now comes first: every number moves
+        plain_book(&lib, "Aaron First/Prelude", "card-prelude", "Prelude");
+        fs::remove_file(index::index_path(&data)).unwrap();
+        index::scan(&lib, &data, |_, _| {}).unwrap();
+        assert_eq!((number("card-prelude"), number("card-alpha"), number("card-beta")), (1, 2, 3));
+        let title = |folder: &str| Card::read(&lib.join(folder)).unwrap().title;
+        let none: Fetch = &|_| Err(AppError::new("coverUnavailable", "no network in tests"));
+
+        // the batch without cards finds another book under its number: it writes nothing
+        assert_eq!(placed(&data, review::load(&data, "number-only").unwrap()).in_library, Some(BTreeMap::new()));
+        let refused = apply_batch(&lib, &data, "number-only", 1_795_429_800, none, |_, _| {}).unwrap();
+        assert_eq!((refused.applied.len(), refused.failed.len(), refused.failed[0].code), (0, 1, "bookNotInLibrary"));
+        assert_eq!((title("Aaron First/Prelude"), title("Ann Author/Alpha")), ("Prelude".to_string(), "Alpha".to_string()));
+        assert_eq!(revert_in_batch(&lib, &data, "number-only", 1).unwrap_err().code, "bookNotInLibrary");
+
+        // the batch that noted the card writes to "Alpha", now book 2, and tells the page so
+        assert_eq!(placed(&data, review::load(&data, "noted").unwrap()).in_library, Some(BTreeMap::from([(1, 2)])));
+        let written = apply_batch(&lib, &data, "noted", 1_795_429_800, none, |_, _| {}).unwrap();
+        assert_eq!((written.applied.len(), written.failed.len()), (1, 0));
+        assert_eq!(written.applied[0].applied.folder, "Ann Author/Alpha, the First");
+        assert_eq!((title("Aaron First/Prelude"), title("Ann Author/Alpha, the First")), ("Prelude".to_string(), "Alpha, the First".to_string()));
+        // … and undoes it there
+        assert_eq!(revert_in_batch(&lib, &data, "noted", 1).unwrap().title, "Alpha");
+        assert_eq!(title("Aaron First/Prelude"), "Prelude");
+
+        // a batch without cards whose book kept its number is still written: the folder is the one it knew
+        keep_batch(&data, "number-still-right", Decision { id: 2, ..proposal() }, &[]);
+        assert_eq!(placed(&data, review::load(&data, "number-still-right").unwrap()).in_library, Some(BTreeMap::from([(2, 2)])));
+        assert_eq!(apply_batch(&lib, &data, "number-still-right", 1_795_429_900, none, |_, _| {}).unwrap().applied.len(), 1);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
     #[test]
     fn writes_accepted_fields_keeps_history_and_undoes() {
         let (tmp, lib, data) = library("fields");
         let choice = BookChoice { status: "validated".into(), refused: vec!["tags".into()], ..Default::default() };
         let fetch = |_: &Cover| Ok(jpeg(40, 60, 200));
-        let (applied, book) = apply_decision(&lib, &data, &decision(), &choice, false, 1_795_429_800, &fetch).unwrap();
+        let (applied, book) = apply_decision(&lib, &data, &decision(), &choice, 1_795_429_800, &fetch).unwrap();
         assert_eq!(applied.fields, vec!["title", "pubdate"]);
         assert!(applied.cover);
         // the folder and the file follow the new title
@@ -561,7 +693,7 @@ mod tests {
 
         // applying again changes nothing and downloads nothing
         let none = |_: &Cover| -> AppResult<Vec<u8>> { panic!("no download expected") };
-        let (again, _) = apply_decision(&lib, &data, &decision(), &choice, false, 1_795_429_900, &none).unwrap();
+        let (again, _) = apply_decision(&lib, &data, &decision(), &choice, 1_795_429_900, &none).unwrap();
         assert!(again.fields.is_empty() && !again.cover);
         assert_eq!(history(&dir).len(), 1);
 
@@ -627,14 +759,14 @@ mod tests {
         let (tmp, lib, data) = library("spare");
         let choice = BookChoice { status: "validated".into(), ..Default::default() };
         let fetch = |_: &Cover| Ok(jpeg(40, 60, 200));
-        let (_, book) = apply_decision(&lib, &data, &decision(), &choice, false, 1_795_429_800, &fetch).unwrap();
+        let (_, book) = apply_decision(&lib, &data, &decision(), &choice, 1_795_429_800, &fetch).unwrap();
         let book = book.unwrap();
         let dir = lib.join(&book.path);
         // a second cover the user liked is kept next to the book, once
         let liked = BookChoice { status: "validated".into(), reserve: vec![decision().covers[0].key.clone(), "current".into()], cover: Some("current".into()), ..Default::default() };
         let spare = |_: &Cover| Ok(jpeg(60, 90, 90));
-        apply_decision(&lib, &data, &decision(), &liked, false, 1_795_429_850, &spare).unwrap();
-        apply_decision(&lib, &data, &decision(), &liked, false, 1_795_429_860, &spare).unwrap();
+        apply_decision(&lib, &data, &decision(), &liked, 1_795_429_850, &spare).unwrap();
+        apply_decision(&lib, &data, &decision(), &liked, 1_795_429_860, &spare).unwrap();
         assert_eq!(spare_covers(&dir).iter().map(|p| p.strip_prefix(&dir).unwrap().to_string_lossy().replace('\\', "/")).collect::<Vec<_>>(), vec!["extras/cover-reserve.jpg"]);
         assert_eq!(fs::read(dir.join("extras/cover-reserve.jpg")).unwrap(), jpeg(60, 90, 90));
         // put in use, it becomes the cover and the cover it replaces goes into the reserve
@@ -654,14 +786,14 @@ mod tests {
         // not asked: the cover replaced is only in the history
         let (tmp, lib, data) = library("replaced-not-kept");
         let choice = BookChoice { status: "validated".into(), cover: Some("apple-1".into()), ..Default::default() };
-        let book = apply_decision(&lib, &data, &decision(), &choice, false, 1_795_429_800, &fetch).unwrap().1.unwrap();
+        let book = apply_decision(&lib, &data, &decision(), &choice, 1_795_429_800, &fetch).unwrap().1.unwrap();
         assert!(spare_covers(&lib.join(&book.path)).is_empty());
         let _ = fs::remove_dir_all(&tmp);
 
         // asked ("current" in the reserve): the book's own cover stays next to it, in reserve
         let (tmp, lib, data) = library("replaced-kept");
         let choice = BookChoice { status: "validated".into(), cover: Some("apple-1".into()), reserve: vec!["current".into()], ..Default::default() };
-        let book = apply_decision(&lib, &data, &decision(), &choice, false, 1_795_429_800, &fetch).unwrap().1.unwrap();
+        let book = apply_decision(&lib, &data, &decision(), &choice, 1_795_429_800, &fetch).unwrap().1.unwrap();
         let dir = lib.join(&book.path);
         assert_eq!(fs::read(dir.join(COVER_FILE)).unwrap(), jpeg(40, 60, 200));
         assert_eq!(spare_covers(&dir).len(), 1);
@@ -676,12 +808,12 @@ mod tests {
         let before = fs::read(dir.join(CARD_FILE)).unwrap();
         let choice = BookChoice { status: "validated".into(), ..Default::default() };
         let fails = |_: &Cover| -> AppResult<Vec<u8>> { Err(AppError::new("coverUnavailable", "down")) };
-        assert_eq!(apply_decision(&lib, &data, &decision(), &choice, false, 1, &fails).unwrap_err().code, "coverUnavailable");
+        assert_eq!(apply_decision(&lib, &data, &decision(), &choice, 1, &fails).unwrap_err().code, "coverUnavailable");
         assert_eq!(fs::read(dir.join(CARD_FILE)).unwrap(), before);
         assert!(!dir.join(HISTORY_DIR).exists());
         // keeping the current cover: only the fields are written; tags are added, not replaced
         let keep = BookChoice { status: "validated".into(), cover: Some("current".into()), ..Default::default() };
-        let (applied, _) = apply_decision(&lib, &data, &decision(), &keep, false, 1, &fails).unwrap();
+        let (applied, _) = apply_decision(&lib, &data, &decision(), &keep, 1, &fails).unwrap();
         assert_eq!(applied.fields, vec!["title", "pubdate", "tags"]);
         assert_eq!(Card::read(&lib.join(&applied.folder)).unwrap().tags, vec!["Fantasy", "Humour", "Novel"]);
         let _ = fs::remove_dir_all(&tmp);

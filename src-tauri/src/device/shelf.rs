@@ -611,6 +611,7 @@ mod tests {
             has_comments: false,
             path: String::new(),
             uuid: None,
+            thumb: None,
             read: None,
             organized: false,
         };
