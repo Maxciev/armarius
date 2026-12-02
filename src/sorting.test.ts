@@ -4,10 +4,10 @@ import { fieldRows, fmtPubdate, ownStart, ownTextOf, parseOwn, safeSummary, type
 
 const t = ((key: string, opts?: Record<string, unknown>) => (opts && "series" in opts ? `${opts.series} #${opts.index}` : key)) as unknown as TFunction;
 
-function decision(over: Partial<Decision["proposed"]> = {}): Decision {
+function decision(over: Partial<Decision["proposed"]> = {}, now: Partial<Decision["current"]> = {}): Decision {
   const current = {
     title: "Mort [4]", authors: ["Terry Pratchett"], series: "Discworld", seriesIndex: 4, pubdate: "1988-02-01",
-    commentsLen: 640, cover: null, formats: ["EPUB"], tags: ["Fantasy"], languages: ["eng"],
+    commentsLen: 640, cover: null, formats: ["EPUB"], tags: ["Fantasy"], languages: ["eng"], ...now,
   };
   return {
     id: 1, path: "", current, tagsReplace: true, kind: null, wookieepedia: null, wookLinks: [],
@@ -35,6 +35,28 @@ describe("sorting helpers", () => {
     expect(changed).toEqual(["title", "pubdate"]);
     expect(rows.find((r) => r.key === "series")?.proposed).toBe("Discworld #4");
     expect(fieldRows(t, decision({ seriesIndex: 5 })).find((r) => r.key === "series")?.changed).toBe(true);
+  });
+
+  it("shows the cycle and its number like the series", () => {
+    const cycle = (d: Decision) => fieldRows(t, d).find((r) => r.key === "cycle");
+    // no cycle anywhere: the row is there all the same, to type one
+    expect(cycle(decision())).toMatchObject({ current: "", proposed: "", changed: false });
+    expect(fieldRows(t, decision()).map((r) => r.key)).toEqual(["title", "authors", "series", "cycle", "pubdate", "comments", "tags", "languages"]);
+    // the book's own cycle is shown; a proposal without one leaves it alone
+    expect(cycle(decision({}, { cycle: "Death", cycleIndex: 1 }))).toMatchObject({ current: "Death #1", changed: false });
+    // a cycle the sources give, or another number for the book's own
+    expect(cycle(decision({ cycle: "Death", cycleIndex: 1 }))).toMatchObject({ current: "", proposed: "Death #1", changed: true });
+    expect(cycle(decision({ cycle: "Death", cycleIndex: 2 }, { cycle: "Death", cycleIndex: 1 }))).toMatchObject({ current: "Death #1", proposed: "Death #2", changed: true });
+    expect(cycle(decision({ cycle: "Death" }, { cycle: "Death", cycleIndex: null }))?.changed).toBe(false);
+    // a typed cycle starts from the value picked, and is read back with its number
+    const d = decision({ cycle: "Death", cycleIndex: 2 }, { cycle: "Ankh-Morpork", cycleIndex: 7 });
+    expect(ownStart(d, "cycle", true)).toEqual({ text: "Death", index: "2" });
+    expect(ownStart(d, "cycle", false)).toEqual({ text: "Ankh-Morpork", index: "7" });
+    expect(ownStart(decision(), "cycle", false)).toEqual({ text: "", index: "" });
+    expect(parseOwn({ cycle: { text: " Death ", index: "1,5" } })).toEqual({ own: { cycle: { name: "Death", index: 1.5 } }, errors: {} });
+    expect(parseOwn({ cycle: { text: "Death", index: "one" } }).errors).toEqual({ cycle: "sort.ownBadNumber" });
+    // no cycle at all
+    expect(parseOwn({ cycle: { text: "", index: "3" } }).own.cycle).toEqual({ name: "", index: null });
   });
 
   it("starts a typed value from the one picked, and reads it back", () => {

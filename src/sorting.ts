@@ -33,6 +33,9 @@ export interface CurrentView {
   authors: string[];
   series: string | null;
   seriesIndex: number | null;
+  /** The cycle the book already has (absent from batches kept from earlier versions). */
+  cycle?: string | null;
+  cycleIndex?: number | null;
   pubdate: string | null;
   commentsLen: number;
   cover: CoverSize | null;
@@ -191,8 +194,7 @@ export function ownStart(d: Decision, key: OwnKey, fromProposal: boolean): OwnIn
     case "series":
       return fromProposal ? { text: p.series ?? "", index: p.series ? typedIndex(p.seriesIndex) : "" } : { text: c.series ?? "", index: c.series ? typedIndex(c.seriesIndex) : "" };
     case "cycle":
-      // the book's own cycle is not part of what the review shows
-      return { text: p.cycle ?? "", index: p.cycle ? typedIndex(p.cycleIndex) : "" };
+      return fromProposal ? { text: p.cycle ?? "", index: p.cycle ? typedIndex(p.cycleIndex) : "" } : { text: c.cycle ?? "", index: c.cycle ? typedIndex(c.cycleIndex) : "" };
     case "pubdate":
       return { text: typedDate(fromProposal ? p.pubdate : c.pubdate) };
     case "tags": {
@@ -386,9 +388,15 @@ export function fieldRows(t: TFunction, d: Decision): FieldRow[] {
       source: src("series", "seriesIndex"),
     },
   ];
-  if (p.cycle !== undefined || p.cycleIndex !== undefined) {
-    rows.push({ key: "cycle", current: "", proposed: seriesText(t, p.cycle, p.cycleIndex), changed: !!p.cycle, source: src("cycle", "cycleIndex") });
-  }
+  // the cycle is always shown, so that one can be typed where the sources say nothing; a proposal
+  // without a cycle leaves the book's own alone
+  rows.push({
+    key: "cycle",
+    current: seriesText(t, c.cycle, c.cycle ? c.cycleIndex : null),
+    proposed: seriesText(t, p.cycle, p.cycleIndex),
+    changed: !!p.cycle && ((c.cycle ?? "") !== p.cycle || (c.cycleIndex ?? null) !== (p.cycleIndex ?? null)),
+    source: src("cycle", "cycleIndex"),
+  });
   const pubChanged = (c.pubdate ?? "").slice(0, 10) !== (p.pubdate ?? "").slice(0, 10);
   rows.push({ key: "pubdate", current: fmtPubdate(c.pubdate), proposed: fmtPubdate(p.pubdate), changed: pubChanged, source: src("pubdate") });
   rows.push({

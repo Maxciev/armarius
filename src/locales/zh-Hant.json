@@ -436,6 +436,7 @@
     "ownBadNumber": "數字，例如 6 或 2.5",
     "ownBadDate": "年份（1987）、年月（1987-11）或完整日期（1987-11-12）",
     "ownNoSeries": "名稱（留空：無）",
+    "ownNoCycle": "名稱（留空：無）",
     "ownToFix": "確認前請先修正「我的選擇」中的值。",
     "source": "來源",
     "fields": {
