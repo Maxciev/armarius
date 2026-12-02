@@ -3344,12 +3344,15 @@ body.resizing-columns {
  * the right one in the light). Each row of covers stands on a shelf: its top, seen from above and
  * narrower at the back, then its front, a solid board; under it, its shadow on the back.
  */
-.cover-grid {
+/* (the uprights' measures are the page's: what stands above the shelves keeps clear of them) */
+.content {
   --case-pad: 40px; /* the page's padding: the shelves run from upright to upright */
   --case-depth: 34px; /* the uprights' inner faces, seen at a slant */
+  --upright: 16px;
+}
+.cover-grid {
   --shelf-depth-h: 16px; /* the top of a shelf, seen from above */
   --shelf-front-h: 26px;
-  --upright: 16px;
 }
 .cover-grid.shelves {
   isolation: isolate;
@@ -3430,11 +3433,18 @@ body.resizing-columns {
     var(--upright-front);
   box-shadow: -8px 0 16px -8px rgba(0, 0, 0, 0.3);
 }
+/* the right upright stands a little way into the page: the title's buttons (and a banner) stop short of it */
+:root[data-furniture="wood"] .content:has(> .cover-grid.shelves) > :is(.page-head, .banner),
+:root[data-furniture="metal"] .content:has(> .cover-grid.shelves) > :is(.page-head, .banner) {
+  margin-inline-end: calc(var(--case-depth) + var(--upright) - var(--case-pad) + 12px);
+}
 /* metal: a shelf of folded sheet steel, its lip catching the light; slotted uprights */
+:root[data-furniture="metal"] .content {
+  --upright: 12px;
+}
 :root[data-furniture="metal"] .cover-grid {
   --shelf-depth-h: 15px;
   --shelf-front-h: 7px;
-  --upright: 12px;
 }
 :root[data-furniture="metal"] .cover-grid.shelves .cover-row::before {
   background:
