@@ -339,7 +339,47 @@
       "own": "El suyo"
     },
     "wallpaperImport": "Importar el suyo…",
-    "wallpaperBad": "No se pudo leer esta imagen. Pruebe con un JPEG o un PNG."
+    "wallpaperBad": "No se pudo leer esta imagen. Pruebe con un JPEG o un PNG.",
+    "wallpaperRemove": "Descolgar «{{name}}»",
+    "hang": {
+      "title": "Colocar su papel pintado",
+      "reading": "Buscando la repetición del motivo…",
+      "preview": "Vista previa: el papel pintado detrás de dos estantes de libros",
+      "how": "Colocación",
+      "size": "Tamaño del motivo",
+      "hang": "Colocar este papel pintado",
+      "notKept": "Este papel pintado no se ha podido guardar en este dispositivo.",
+      "coverSmall": "La imagen es demasiado pequeña para esto: su lado más largo debe tener al menos {{min}} píxeles.",
+      "crop": "Recortar la imagen",
+      "cropHint": "Trace con el ratón un marco alrededor de la parte del papel que quiere conservar: sin muebles, sin objetos, sin borde. El empalme se busca después dentro de ese marco.",
+      "cropKeep": "Buscar en este marco",
+      "cropAll": "Toda la imagen",
+      "cropTip": "¿Muebles, un objeto o un borde en la imagen? Recórtela para dejar solo el papel.",
+      "found": {
+        "straight": "Repetición encontrada: casado recto. Se ha recortado un motivo; casa consigo mismo por todos los lados.",
+        "drop": "Repetición encontrada: casado a salto: cada tira se coloca medio motivo más abajo que la anterior. Se coloca así.",
+        "ready": "Esta imagen ya es una pieza hecha para repetirse: se coloca tal cual.",
+        "across": "El motivo se repite de izquierda a derecha, pero la imagen no muestra un motivo entero de arriba abajo. Elija abajo cómo unir la parte superior y la inferior.",
+        "down": "El motivo se repite de arriba abajo, pero la imagen no muestra un motivo entero de izquierda a derecha. Elija abajo cómo unir los lados.",
+        "drawing": "El dibujo se repite, pero no sus colores: cada forma está rellena de manera distinta. El papel se coloca en el empalme del dibujo, con las juntas ocultas a lo largo de las líneas.",
+        "maybe": "No se ha encontrado ninguna repetición dentro de esta imagen, pero sus bordes parecen casar: puede que sea una pieza hecha para repetirse. Se muestra repetida tal cual; compruebe las juntas en la vista previa.",
+        "none": "No se ha encontrado ninguna repetición: esta imagen muestra menos de un motivo entero, así que sus bordes no pueden casar. Para un resultado sin juntas, use una imagen que muestre el motivo al menos dos veces en cada sentido, o la pieza repetible del sitio del fabricante. Si no, elija abajo."
+      },
+      "modes": {
+        "match": "Casado",
+        "drawn": "En el empalme del dibujo",
+        "mirror": "En espejo",
+        "plain": "Tal cual",
+        "cover": "Una sola imagen en todo el fondo"
+      },
+      "hints": {
+        "match": "Un motivo, repetido: las juntas no se ven.",
+        "drawn": "Tantos motivos como muestra la imagen, cada uno con sus colores: las juntas siguen las líneas del dibujo.",
+        "mirror": "Una tira de cada dos se da la vuelta: los bordes siempre casan, pero el motivo aparece en espejo.",
+        "plain": "La imagen repetida tal cual: solo es adecuado si se hizo para repetirse.",
+        "cover": "La imagen una sola vez, extendida por todo el fondo; sus bordes pueden quedar recortados."
+      }
+    }
   },
   "buy": {
     "open": "Dónde comprarlo",

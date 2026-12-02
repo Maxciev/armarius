@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BUILT_IN, BUILT_IN_ORDER, COLUMN_ORDER, COLUMNS, LEATHER_ORDER, PAINT_ORDER, TERMINAL, WALLPAPER_ORDER, composeTheme, contrast, readThemeFile, themePrompt, themeTextures, themeVars } from "./themes";
+import { BUILT_IN, BUILT_IN_ORDER, COLUMN_ORDER, COLUMNS, LEATHER_ORDER, PAINT_ORDER, TERMINAL, WALLPAPER_ORDER, composeTheme, contrast, isBack, readThemeFile, themePrompt, themeTextures, themeVars } from "./themes";
 
 // the first theme made by another AI from the prompt: a cyberpunk one
 const NIGHT_CITY = {
@@ -65,6 +65,21 @@ describe("Armarius's own themes", () => {
         expect(read, `${column} + ${back}`).toHaveProperty("theme");
       }
     }
+  });
+
+  it("hang one's own wallpaper: its tile repeated, or the picture once over the whole back", () => {
+    expect(isBack("wall-own")).toBe(true);
+    expect(isBack("wall-own-mx64fkugih")).toBe(true);
+    expect(isBack("wall-own-../x")).toBe(false);
+    const tiled = composeTheme("oak", "wall-own-abc", "x", { url: "blob:tile", width: 225, average: "#31392c" });
+    expect(readThemeFile(tiled)).toHaveProperty("theme");
+    expect(themeTextures(tiled)["--bg-texture"]).toBe('url("blob:tile") 0 0 / 225px auto');
+    const once = composeTheme("oak", "wall-own-abc", "x", { url: "blob:picture", width: 0, average: "#31392c", cover: true });
+    expect(themeTextures(once)["--bg-texture"]).toBe('url("blob:picture") center / cover no-repeat');
+    // its image is read a moment after its colour: nothing is drawn until then, the text already reads
+    const waiting = composeTheme("oak", "wall-own-abc", "x", { url: "", width: 225, average: "#31392c" });
+    expect(themeTextures(waiting)["--bg-texture"]).toBe("none");
+    expect(contrast(waiting.colors.ink, waiting.colors.bg)).toBeGreaterThanOrEqual(7);
   });
 
   it("give way to the accent and the contrast the user chose", () => {

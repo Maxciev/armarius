@@ -332,7 +332,47 @@
       "own": "Ihre eigene"
     },
     "wallpaperImport": "Eigene importieren…",
-    "wallpaperBad": "Dieses Bild konnte nicht gelesen werden. Versuchen Sie ein JPEG oder PNG."
+    "wallpaperBad": "Dieses Bild konnte nicht gelesen werden. Versuchen Sie ein JPEG oder PNG.",
+    "wallpaperRemove": "„{{name}}“ abnehmen",
+    "hang": {
+      "title": "Ihre Tapete anbringen",
+      "reading": "Der Rapport des Musters wird gesucht…",
+      "preview": "Vorschau: die Tapete hinter zwei Regalböden mit Büchern",
+      "how": "Anbringen",
+      "size": "Größe des Musters",
+      "hang": "Diese Tapete anbringen",
+      "notKept": "Diese Tapete konnte auf diesem Gerät nicht gespeichert werden.",
+      "coverSmall": "Das Bild ist dafür zu klein: Seine längste Seite muss mindestens {{min}} Pixel haben.",
+      "crop": "Bild zuschneiden",
+      "cropHint": "Ziehen Sie einen Rahmen um den Teil der Tapete, der bleiben soll: ohne Möbel, ohne Gegenstand, ohne Rand. Der Rapport wird dann in diesem Rahmen gesucht.",
+      "cropKeep": "In diesem Rahmen suchen",
+      "cropAll": "Das ganze Bild",
+      "cropTip": "Möbel, ein Gegenstand oder ein Rand im Bild? Schneiden Sie es auf die Tapete allein zu.",
+      "found": {
+        "straight": "Rapport gefunden: gerader Ansatz. Ein Muster wurde ausgeschnitten; es schließt auf allen Seiten an sich selbst an.",
+        "drop": "Rapport gefunden: versetzter Ansatz – jede Bahn sitzt ein halbes Muster tiefer als die vorige. So wird sie angebracht.",
+        "ready": "Dieses Bild ist bereits eine Kachel, die sich wiederholen lässt: Es wird unverändert angebracht.",
+        "across": "Das Muster wiederholt sich von links nach rechts, aber das Bild zeigt von oben nach unten kein ganzes Muster. Wählen Sie unten, wie oben und unten aneinander anschließen sollen.",
+        "down": "Das Muster wiederholt sich von oben nach unten, aber das Bild zeigt von links nach rechts kein ganzes Muster. Wählen Sie unten, wie die Seiten aneinander anschließen sollen.",
+        "drawing": "Die Zeichnung wiederholt sich, ihre Farben aber nicht: Jede Form ist anders gefüllt. Die Tapete wird im Rapport der Zeichnung angesetzt, die Nähte verlaufen verdeckt entlang der Linien.",
+        "maybe": "In diesem Bild wurde kein Rapport gefunden, aber seine Ränder scheinen aneinander anzuschließen: Vielleicht ist es eine Kachel, die sich wiederholen lässt. Es wird unverändert wiederholt gezeigt – prüfen Sie die Nähte in der Vorschau.",
+        "none": "Kein Rapport gefunden: Dieses Bild zeigt weniger als ein ganzes Muster, seine Ränder können also nicht aneinander anschließen. Für ein nahtloses Ergebnis verwenden Sie ein Bild, das das Muster in jeder Richtung mindestens zweimal zeigt, oder die wiederholbare Kachel von der Website des Herstellers. Andernfalls wählen Sie unten."
+      },
+      "modes": {
+        "match": "Im Rapport",
+        "drawn": "Im Rapport der Zeichnung",
+        "mirror": "Gespiegelt",
+        "plain": "Unverändert",
+        "cover": "Ein einziges Bild über die ganze Rückwand"
+      },
+      "hints": {
+        "match": "Ein Muster, wiederholt: Die Nähte sind nicht zu sehen.",
+        "drawn": "So viele Motive, wie das Bild zeigt, jedes mit seinen eigenen Farben: Die Nähte folgen den Linien der Zeichnung.",
+        "mirror": "Jede zweite Bahn wird umgedreht: Die Ränder schließen immer an, aber das Muster erscheint gespiegelt.",
+        "plain": "Das Bild unverändert wiederholt: nur richtig, wenn es zum Wiederholen gemacht wurde.",
+        "cover": "Das Bild ein einziges Mal, über die ganze Rückwand gespannt; seine Ränder können beschnitten werden."
+      }
+    }
   },
   "buy": {
     "open": "Wo kaufen",

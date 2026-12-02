@@ -346,7 +346,47 @@
       "own": "Twoja"
     },
     "wallpaperImport": "Zaimportuj własną…",
-    "wallpaperBad": "Nie udało się odczytać tego obrazu. Spróbuj JPEG lub PNG."
+    "wallpaperBad": "Nie udało się odczytać tego obrazu. Spróbuj JPEG lub PNG.",
+    "wallpaperRemove": "Zdejmij „{{name}}”",
+    "hang": {
+      "title": "Połóż swoją tapetę",
+      "reading": "Szukanie raportu wzoru…",
+      "preview": "Podgląd: tapeta za dwiema półkami z książkami",
+      "how": "Układanie",
+      "size": "Wielkość wzoru",
+      "hang": "Połóż tę tapetę",
+      "notKept": "Nie udało się zachować tej tapety na tym urządzeniu.",
+      "coverSmall": "Obraz jest na to za mały: jego dłuższy bok musi mieć co najmniej {{min}} pikseli.",
+      "crop": "Przytnij obraz",
+      "cropHint": "Przeciągnij ramkę wokół części tapety, którą chcesz zachować: bez mebli, bez przedmiotów, bez brzegu. Raport wzoru jest potem szukany w tej ramce.",
+      "cropKeep": "Szukaj w tej ramce",
+      "cropAll": "Cały obraz",
+      "cropTip": "Meble, przedmiot lub brzeg na obrazie? Przytnij go do samej tapety.",
+      "found": {
+        "straight": "Znaleziono raport: pasowanie proste. Wycięto jeden wzór; łączy się sam ze sobą ze wszystkich stron.",
+        "drop": "Znaleziono raport: pasowanie z przesunięciem — każdy bryt jest położony o pół wzoru niżej niż poprzedni. Tak zostanie położona.",
+        "ready": "Ten obraz jest już kafelkiem przygotowanym do powtarzania: zostanie położony bez zmian.",
+        "across": "Wzór powtarza się od lewej do prawej, ale obraz nie pokazuje całego wzoru od góry do dołu. Wybierz poniżej, jak połączyć górę z dołem.",
+        "down": "Wzór powtarza się od góry do dołu, ale obraz nie pokazuje całego wzoru od lewej do prawej. Wybierz poniżej, jak połączyć boki.",
+        "drawing": "Rysunek się powtarza, ale jego kolory nie: każdy kształt jest wypełniony inaczej. Tapeta jest układana w raporcie rysunku, a łączenia są ukryte wzdłuż linii.",
+        "maybe": "W tym obrazie nie znaleziono raportu, ale jego krawędzie zdają się łączyć: być może to kafelek przygotowany do powtarzania. Jest pokazany powtórzony bez zmian — sprawdź łączenia na podglądzie.",
+        "none": "Nie znaleziono raportu: ten obraz pokazuje mniej niż jeden cały wzór, więc jego krawędzie nie mogą się połączyć. Aby łączenia nie było widać, użyj obrazu, który pokazuje wzór co najmniej dwa razy w każdym kierunku, albo powtarzalnego kafelka ze strony producenta. W przeciwnym razie wybierz poniżej."
+      },
+      "modes": {
+        "match": "Według raportu",
+        "drawn": "W raporcie rysunku",
+        "mirror": "W lustrze",
+        "plain": "Bez zmian",
+        "cover": "Jeden obraz na całym tle"
+      },
+      "hints": {
+        "match": "Jeden wzór, powtórzony: łączeń nie widać.",
+        "drawn": "Tyle motywów, ile pokazuje obraz, każdy z własnymi kolorami: łączenia biegną wzdłuż linii rysunku.",
+        "mirror": "Co drugi bryt jest odwrócony: krawędzie zawsze się łączą, ale wzór pojawia się w lustrzanym odbiciu.",
+        "plain": "Obraz powtórzony bez zmian: właściwe tylko wtedy, gdy przygotowano go do powtarzania.",
+        "cover": "Obraz jeden raz, rozciągnięty na całe tło; jego krawędzie mogą zostać przycięte."
+      }
+    }
   },
   "buy": {
     "open": "Gdzie kupić",

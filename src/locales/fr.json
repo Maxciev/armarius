@@ -339,7 +339,47 @@
       "own": "Le vôtre"
     },
     "wallpaperImport": "Importer le vôtre…",
-    "wallpaperBad": "Cette image n'a pas pu être lue. Essayez un JPEG ou un PNG."
+    "wallpaperBad": "Cette image n'a pas pu être lue. Essayez un JPEG ou un PNG.",
+    "wallpaperRemove": "Décrocher « {{name}} »",
+    "hang": {
+      "title": "Poser votre papier peint",
+      "reading": "Recherche du raccord du motif…",
+      "preview": "Aperçu : le papier peint derrière deux étagères de livres",
+      "how": "Pose",
+      "size": "Taille du motif",
+      "hang": "Poser ce papier peint",
+      "notKept": "Ce papier peint n’a pas pu être gardé sur cet appareil.",
+      "coverSmall": "L’image est trop petite pour cela : son plus grand côté doit faire au moins {{min}} pixels.",
+      "crop": "Recadrer l’image",
+      "cropHint": "Tracez à la souris un cadre autour de la partie du papier à garder : sans meuble, sans objet, sans bord. Le raccord est ensuite recherché dans ce cadre.",
+      "cropKeep": "Chercher dans ce cadre",
+      "cropAll": "Toute l’image",
+      "cropTip": "Des meubles, un objet ou un bord dans l’image ? Recadrez-la sur le papier seul.",
+      "found": {
+        "straight": "Raccord trouvé : un raccord droit. Un motif a été découpé ; il se raccorde avec lui-même de tous les côtés.",
+        "drop": "Raccord trouvé : un raccord sauté — chaque lé est posé un demi-motif plus bas que le précédent. Il est posé ainsi.",
+        "ready": "Cette image est déjà un carreau fait pour se répéter : elle est posée telle quelle.",
+        "across": "Le motif se répète de gauche à droite, mais l’image ne montre pas un motif entier de haut en bas. Choisissez ci-dessous comment raccorder le haut et le bas.",
+        "down": "Le motif se répète de haut en bas, mais l’image ne montre pas un motif entier de gauche à droite. Choisissez ci-dessous comment raccorder les côtés.",
+        "drawing": "Le dessin se répète, mais pas ses couleurs : chaque forme est remplie différemment. Le papier est posé au raccord du dessin, les joints cachés le long des traits.",
+        "maybe": "Aucun raccord trouvé à l’intérieur de cette image, mais ses bords semblent se rejoindre : c’est peut-être un carreau fait pour se répéter. Elle est montrée répétée telle quelle — vérifiez les raccords dans l’aperçu.",
+        "none": "Aucun raccord trouvé : cette image montre moins d’un motif entier, ses bords ne peuvent donc pas se rejoindre. Pour une pose sans raccord visible, utilisez une image qui montre le motif au moins deux fois dans chaque sens, ou le carreau répétable du site du fabricant. Sinon, choisissez ci-dessous."
+      },
+      "modes": {
+        "match": "Au raccord",
+        "drawn": "Au raccord du dessin",
+        "mirror": "En miroir",
+        "plain": "Telle quelle",
+        "cover": "Une seule image sur tout le fond"
+      },
+      "hints": {
+        "match": "Un motif, répété : les raccords ne se voient pas.",
+        "drawn": "Autant de motifs que l’image en montre, chacun avec ses couleurs : les joints suivent les traits du dessin.",
+        "mirror": "Un lé sur deux est retourné : les bords se rejoignent toujours, mais le motif apparaît en miroir.",
+        "plain": "L’image répétée telle quelle : à choisir seulement si elle a été faite pour se répéter.",
+        "cover": "L’image une seule fois, étendue sur tout le fond ; ses bords peuvent être rognés."
+      }
+    }
   },
   "buy": {
     "open": "Où l’acheter",

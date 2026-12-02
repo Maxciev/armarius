@@ -339,7 +339,47 @@
       "own": "La tua"
     },
     "wallpaperImport": "Importa la tua…",
-    "wallpaperBad": "Impossibile leggere questa immagine. Prova un JPEG o un PNG."
+    "wallpaperBad": "Impossibile leggere questa immagine. Prova un JPEG o un PNG.",
+    "wallpaperRemove": "Stacca «{{name}}»",
+    "hang": {
+      "title": "Posa la tua carta da parati",
+      "reading": "Ricerca del rapporto del motivo…",
+      "preview": "Anteprima: la carta da parati dietro due ripiani di libri",
+      "how": "Posa",
+      "size": "Dimensione del motivo",
+      "hang": "Posa questa carta da parati",
+      "notKept": "Non è stato possibile conservare questa carta da parati su questo dispositivo.",
+      "coverSmall": "L’immagine è troppo piccola per questo: il lato più lungo deve misurare almeno {{min}} pixel.",
+      "crop": "Ritaglia l’immagine",
+      "cropHint": "Trascinate una cornice attorno alla parte della carta da tenere: senza mobili, senza oggetti, senza bordo. Il rapporto viene poi cercato in questa cornice.",
+      "cropKeep": "Cerca in questa cornice",
+      "cropAll": "Tutta l’immagine",
+      "cropTip": "Mobili, un oggetto o un bordo nell’immagine? Ritagliatela sulla sola carta.",
+      "found": {
+        "straight": "Rapporto trovato: raccordo dritto. È stato ritagliato un motivo; combacia con sé stesso su tutti i lati.",
+        "drop": "Rapporto trovato: raccordo sfalsato: ogni telo è posato mezzo motivo più in basso del precedente. Viene posata così.",
+        "ready": "Questa immagine è già un modulo fatto per ripetersi: viene posata così com’è.",
+        "across": "Il motivo si ripete da sinistra a destra, ma l’immagine non mostra un motivo intero dall’alto in basso. Scegli qui sotto come raccordare la parte alta e quella bassa.",
+        "down": "Il motivo si ripete dall’alto in basso, ma l’immagine non mostra un motivo intero da sinistra a destra. Scegli qui sotto come raccordare i lati.",
+        "drawing": "Il disegno si ripete, ma non i suoi colori: ogni forma è riempita in modo diverso. La carta viene posata al rapporto del disegno, con le giunzioni nascoste lungo le linee.",
+        "maybe": "Nessun rapporto trovato all’interno di questa immagine, ma i suoi bordi sembrano combaciare: forse è un modulo fatto per ripetersi. È mostrata ripetuta così com’è: controlla le giunte nell’anteprima.",
+        "none": "Nessun rapporto trovato: questa immagine mostra meno di un motivo intero, quindi i suoi bordi non possono combaciare. Per una posa senza giunte visibili, usa un’immagine che mostri il motivo almeno due volte in ogni direzione, oppure il modulo ripetibile dal sito del produttore. Altrimenti scegli qui sotto."
+      },
+      "modes": {
+        "match": "A rapporto",
+        "drawn": "Al rapporto del disegno",
+        "mirror": "A specchio",
+        "plain": "Così com’è",
+        "cover": "Una sola immagine su tutto lo sfondo"
+      },
+      "hints": {
+        "match": "Un motivo, ripetuto: le giunte non si vedono.",
+        "drawn": "Tanti motivi quanti ne mostra l’immagine, ciascuno con i propri colori: le giunzioni seguono le linee del disegno.",
+        "mirror": "Un telo su due è ribaltato: i bordi combaciano sempre, ma il motivo appare a specchio.",
+        "plain": "L’immagine ripetuta così com’è: adatto solo se è stata fatta per ripetersi.",
+        "cover": "L’immagine una sola volta, estesa su tutto lo sfondo; i bordi possono essere ritagliati."
+      }
+    }
   },
   "buy": {
     "open": "Dove comprarlo",

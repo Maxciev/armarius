@@ -3601,6 +3601,167 @@ body.resizing-columns {
   outline-offset: 2px;
 }
 
+/* one's own wallpapers: each kept one has its sample, its name, and a small cross to take it down */
+.kept-wallpaper {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.kept-wallpaper .chip {
+  max-width: 14rem;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.kept-wallpaper .chip i {
+  flex: none;
+}
+.chip-remove {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--surface-ink, var(--ink));
+  cursor: pointer;
+  line-height: 1;
+  text-shadow: none;
+}
+.chip-remove:hover {
+  border-color: var(--danger, #b3261e);
+  color: var(--danger, #b3261e);
+}
+
+/* hanging one's own wallpaper: a window over the page, with a piece of bookcase to judge by */
+.veil {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(0, 0, 0, 0.55);
+  text-shadow: none;
+}
+.hang {
+  width: min(760px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  padding: 22px 24px;
+  gap: 12px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+}
+.hang:focus {
+  outline: none;
+}
+.hang h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.hang .banner {
+  margin: 0;
+}
+/* the back, at the size it will have in the library: two shelves and their books give the scale */
+.hang-preview {
+  height: 360px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  border-radius: 10px;
+  border: 1px solid var(--line-strong);
+  background-color: var(--surface2);
+  overflow: hidden;
+}
+.hang-preview[aria-busy="true"] {
+  opacity: 0.5;
+}
+.hang-shelf {
+  display: flex;
+  align-items: flex-end;
+  gap: 22px;
+  padding: 0 28px;
+  border-bottom: 12px solid var(--shelf-front, #b4874f);
+  box-shadow:
+    0 1px 0 var(--shelf-edge, #8c6236),
+    0 8px 12px rgba(0, 0, 0, 0.35);
+}
+.hang-shelf:nth-child(even) {
+  justify-content: flex-end;
+}
+.hang-shelf i {
+  width: 82px;
+  flex: none;
+  border-radius: 2px 4px 4px 2px;
+  box-shadow:
+    inset 3px 0 0 rgba(255, 255, 255, 0.12),
+    2px 0 6px rgba(0, 0, 0, 0.4);
+}
+.hang-row {
+  display: grid;
+  grid-template-columns: 7rem 1fr;
+  gap: 10px;
+  align-items: center;
+}
+.hang-hint {
+  margin: -4px 0 0;
+  padding-inline-start: calc(7rem + 10px);
+}
+.hang-size {
+  width: 100%;
+  accent-color: var(--accent);
+}
+/* the image itself, to draw a frame on: the part of it that is the paper alone */
+.hang-crop {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  flex: none;
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: 10px;
+  border: 1px solid var(--line-strong);
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}
+.hang-crop img {
+  display: block;
+  max-width: 100%;
+  max-height: 420px;
+  pointer-events: none;
+}
+.hang-crop-frame {
+  position: absolute;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+}
+.hang-crop-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+.hang-crop-tip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: -4px;
+}
+.hang-crop-tip .chip {
+  flex: none;
+}
+.hang-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.hang-actions .secondary {
+  margin-top: 0;
+}
+
 /* a wallpaper is busy: the text standing on it gets a soft halo of its ground */
 :root[data-back="pattern"] main {
   text-shadow:

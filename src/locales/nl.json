@@ -332,7 +332,47 @@
       "own": "Je eigen"
     },
     "wallpaperImport": "Eigen behang importeren…",
-    "wallpaperBad": "Deze afbeelding kon niet worden gelezen. Probeer een JPEG of PNG."
+    "wallpaperBad": "Deze afbeelding kon niet worden gelezen. Probeer een JPEG of PNG.",
+    "wallpaperRemove": "‘{{name}}’ weghalen",
+    "hang": {
+      "title": "Je behang aanbrengen",
+      "reading": "Het patroonrapport wordt gezocht…",
+      "preview": "Voorbeeld: het behang achter twee planken met boeken",
+      "how": "Aanbrengen",
+      "size": "Grootte van het patroon",
+      "hang": "Dit behang aanbrengen",
+      "notKept": "Dit behang kon niet op dit apparaat worden bewaard.",
+      "coverSmall": "De afbeelding is hiervoor te klein: de langste zijde moet minstens {{min}} pixels zijn.",
+      "crop": "Afbeelding bijsnijden",
+      "cropHint": "Sleep een kader om het deel van het behang dat u wilt houden: zonder meubels, zonder voorwerp, zonder rand. Het patroonrapport wordt daarna in dit kader gezocht.",
+      "cropKeep": "In dit kader zoeken",
+      "cropAll": "De hele afbeelding",
+      "cropTip": "Meubels, een voorwerp of een rand in de afbeelding? Snijd haar bij tot alleen het behang.",
+      "found": {
+        "straight": "Rapport gevonden: recht patroon. Er is één patroon uitgesneden; het sluit aan alle kanten op zichzelf aan.",
+        "drop": "Rapport gevonden: verspringend patroon – elke baan hangt een half patroon lager dan de vorige. Zo wordt het aangebracht.",
+        "ready": "Deze afbeelding is al een tegel die gemaakt is om te herhalen: ze wordt aangebracht zoals ze is.",
+        "across": "Het patroon herhaalt zich van links naar rechts, maar de afbeelding toont van boven naar beneden geen heel patroon. Kies hieronder hoe de boven- en onderkant op elkaar aansluiten.",
+        "down": "Het patroon herhaalt zich van boven naar beneden, maar de afbeelding toont van links naar rechts geen heel patroon. Kies hieronder hoe de zijkanten op elkaar aansluiten.",
+        "drawing": "De tekening herhaalt zich, maar haar kleuren niet: elke vorm is anders ingekleurd. Het behang wordt op het rapport van de tekening geplakt, met de naden verborgen langs de lijnen.",
+        "maybe": "In deze afbeelding is geen rapport gevonden, maar de randen lijken op elkaar aan te sluiten: misschien is het een tegel die gemaakt is om te herhalen. Ze wordt herhaald getoond zoals ze is – controleer de naden in het voorbeeld.",
+        "none": "Geen rapport gevonden: deze afbeelding toont minder dan één heel patroon, dus de randen kunnen niet op elkaar aansluiten. Gebruik voor een naadloos resultaat een afbeelding die het patroon in elke richting minstens twee keer toont, of de herhaalbare tegel van de site van de fabrikant. Kies anders hieronder."
+      },
+      "modes": {
+        "match": "Op rapport",
+        "drawn": "Op het rapport van de tekening",
+        "mirror": "Gespiegeld",
+        "plain": "Zoals ze is",
+        "cover": "Eén afbeelding over de hele achterwand"
+      },
+      "hints": {
+        "match": "Eén patroon, herhaald: de naden zijn niet te zien.",
+        "drawn": "Zoveel motieven als de afbeelding toont, elk met zijn eigen kleuren: de naden volgen de lijnen van de tekening.",
+        "mirror": "Elke tweede baan wordt omgedraaid: de randen sluiten altijd aan, maar het patroon verschijnt gespiegeld.",
+        "plain": "De afbeelding herhaald zoals ze is: alleen goed als ze gemaakt is om te herhalen.",
+        "cover": "De afbeelding één keer, over de hele achterwand gespreid; de randen kunnen worden afgesneden."
+      }
+    }
   },
   "buy": {
     "open": "Waar te koop",

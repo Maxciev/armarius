@@ -339,7 +339,47 @@
       "own": "O seu"
     },
     "wallpaperImport": "Importar o seu…",
-    "wallpaperBad": "Não foi possível ler esta imagem. Tente um JPEG ou um PNG."
+    "wallpaperBad": "Não foi possível ler esta imagem. Tente um JPEG ou um PNG.",
+    "wallpaperRemove": "Retirar “{{name}}”",
+    "hang": {
+      "title": "Aplicar seu papel de parede",
+      "reading": "Procurando a repetição do motivo…",
+      "preview": "Prévia: o papel de parede atrás de duas prateleiras de livros",
+      "how": "Aplicação",
+      "size": "Tamanho do motivo",
+      "hang": "Aplicar este papel de parede",
+      "notKept": "Não foi possível guardar este papel de parede neste dispositivo.",
+      "coverSmall": "A imagem é pequena demais para isso: o lado maior precisa ter pelo menos {{min}} pixels.",
+      "crop": "Recortar a imagem",
+      "cropHint": "Arraste uma moldura em volta da parte do papel que deseja manter: sem móveis, sem objetos, sem borda. O encaixe é então procurado dentro dela.",
+      "cropKeep": "Procurar nesta moldura",
+      "cropAll": "A imagem inteira",
+      "cropTip": "Móveis, um objeto ou uma borda na imagem? Recorte-a para deixar só o papel.",
+      "found": {
+        "straight": "Repetição encontrada: encaixe reto. Um motivo foi recortado; ele se encaixa em si mesmo por todos os lados.",
+        "drop": "Repetição encontrada: encaixe deslocado — cada faixa fica meio motivo abaixo da anterior. Ele é aplicado assim.",
+        "ready": "Esta imagem já é um módulo feito para se repetir: ela é aplicada como está.",
+        "across": "O motivo se repete da esquerda para a direita, mas a imagem não mostra um motivo inteiro de cima a baixo. Escolha abaixo como unir a parte de cima e a de baixo.",
+        "down": "O motivo se repete de cima a baixo, mas a imagem não mostra um motivo inteiro da esquerda para a direita. Escolha abaixo como unir os lados.",
+        "drawing": "O desenho se repete, mas não as cores: cada forma é preenchida de um jeito. O papel é colocado no encaixe do desenho, com as emendas escondidas ao longo das linhas.",
+        "maybe": "Nenhuma repetição foi encontrada dentro desta imagem, mas suas bordas parecem se encaixar: talvez seja um módulo feito para se repetir. Ela é mostrada repetida como está — confira as emendas na prévia.",
+        "none": "Nenhuma repetição encontrada: esta imagem mostra menos de um motivo inteiro, então suas bordas não podem se encaixar. Para um resultado sem emendas, use uma imagem que mostre o motivo pelo menos duas vezes em cada direção, ou o módulo repetível do site do fabricante. Caso contrário, escolha abaixo."
+      },
+      "modes": {
+        "match": "No encaixe",
+        "drawn": "No encaixe do desenho",
+        "mirror": "Espelhado",
+        "plain": "Como está",
+        "cover": "Uma única imagem em todo o fundo"
+      },
+      "hints": {
+        "match": "Um motivo, repetido: as emendas não aparecem.",
+        "drawn": "Tantos motivos quantos a imagem mostra, cada um com suas cores: as emendas seguem as linhas do desenho.",
+        "mirror": "Uma faixa a cada duas é virada: as bordas sempre se encaixam, mas o motivo aparece espelhado.",
+        "plain": "A imagem repetida como está: só serve se ela foi feita para se repetir.",
+        "cover": "A imagem uma única vez, estendida por todo o fundo; suas bordas podem ser cortadas."
+      }
+    }
   },
   "buy": {
     "open": "Onde comprar",
