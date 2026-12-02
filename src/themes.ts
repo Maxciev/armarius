@@ -220,7 +220,11 @@ export function patterned(theme: ThemeFile): boolean {
 
 // ---------------------------------------------------------------- the terminal, for those who code
 
-/** Green phosphor on black: no furniture, a dashed line under each row, everything in monospace (App.css). */
+/**
+ * White and green phosphor on black: no furniture, everything in monospace (App.css). The main
+ * text is white, the secondary text and the accent green: the colours the first, all-green
+ * version took under "higher contrast", which is how the maintainer saw it and liked it.
+ */
 export const TERMINAL: ThemeFile = {
   armariusTheme: 1,
   name: "Terminal",
@@ -230,11 +234,11 @@ export const TERMINAL: ThemeFile = {
     surface: "#0a140c",
     surface2: "#0f1d12",
     sidebar: "#020503",
-    sidebarInk: "#3dff7a",
-    ink: "#3dff7a",
-    muted: "#22b552",
-    line: "#123d1d",
-    lineStrong: "#1e6630",
+    sidebarInk: "#ffffff",
+    ink: "#ffffff",
+    muted: "#85d6a0",
+    line: "#4d6e56",
+    lineStrong: "#6d9c78",
     accent: "#3dff7a",
     accentInk: "#021006",
   },
@@ -405,7 +409,12 @@ export function themeVars(theme: ThemeFile, options: { accent?: string; highCont
     c.lineStrong = mix(c.lineStrong, strong, 0.35);
   }
   const shelf = theme.shelf;
+  // The logo stands on the column, and the accent is chosen to read on the page: gold on a dark
+  // wallpaper vanishes on a column of light oak. There it is the accent when it reads, else the
+  // chosen accent's value for the other light, else the plain green or gold of a composed theme.
+  const sidebarAccent = readable(c.sidebar, 3, c.accent, ...(accent ? [accent[theme.dark ? 0 : 1][0]] : []), luminance(c.sidebar) < 0.18 ? "#d6b06a" : "#2f5a3a", c.sidebarInk);
   return {
+    "--sidebar-accent": sidebarAccent,
     "--bg": c.bg,
     "--surface": c.surface,
     "--surface-2": c.surface2,

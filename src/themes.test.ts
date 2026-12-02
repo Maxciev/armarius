@@ -74,6 +74,24 @@ describe("Armarius's own themes", () => {
     expect(strong["--ink"]).toBe("#ffffff");
     expect(contrast(strong["--muted"], BUILT_IN.walnut.colors.bg)).toBeGreaterThan(contrast(BUILT_IN.walnut.colors.muted, BUILT_IN.walnut.colors.bg));
   });
+
+  it("give the logo an accent that reads on the column, whatever the back and the accent chosen", () => {
+    // light oak with a dark wallpaper: the theme's accent is a gold for the back, lost on the oak
+    const floral = composeTheme("oak", "wall-floral");
+    expect(contrast(floral.colors.accent, floral.colors.sidebar)).toBeLessThan(3);
+    for (const column of COLUMN_ORDER) {
+      for (const back of ["same", ...LEATHER_ORDER, ...WALLPAPER_ORDER.map((w) => `wall-${w}` as const)] as const) {
+        if (back !== "same" && COLUMNS[column].family !== "wood") continue;
+        const theme = composeTheme(column, back);
+        for (const accent of [undefined, "blue", "burgundy", "amber", "violet", "teal", "graphite"]) {
+          const vars = themeVars(theme, { accent });
+          expect(contrast(vars["--sidebar-accent"], theme.colors.sidebar), `${column} + ${back} + ${accent}`).toBeGreaterThanOrEqual(3);
+        }
+      }
+    }
+    // where the accent already reads on the column, it is kept
+    expect(themeVars(BUILT_IN.oak)["--sidebar-accent"]).toBe(BUILT_IN.oak.colors.accent);
+  });
 });
 
 describe("importing a theme", () => {
