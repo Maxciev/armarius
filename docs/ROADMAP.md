@@ -43,7 +43,7 @@ Before the first announcement. Nothing here shows on screen; all of it is what t
 - The workflow that runs on every push and on every pull request, merged with `main` (`.github/workflows/ci.yml`: the type check, the interface's tests, the Rust tests, clippy, the examples compiled; since 2026-12-03, see the journal) gains rustfmt, once the code has been formatted in a commit of its own, then ESLint.
 - ESLint (with the rules for React hooks and for accessibility) and Prettier; a `rustfmt.toml`.
 - The first tests of the interface itself: going from page to page, the cover wall, the reader's frame. Then one run through the whole application at each release, the way it was done by hand (WebView2's debugging port).
-- Tests where there are none: `lib.rs`, `library.rs`, `calibre.rs`, `releases/http.rs`, and more than one for `folder/index.rs`.
+- Tests where there are none: `calibre.rs`, `releases/http.rs`, and more for `lib.rs` and `library.rs`, which have their first since 2026-12-03.
 
 ### Fast at any size
 
@@ -102,7 +102,7 @@ Everything under "Finding" stands on this.
 
 Done on 2026-12-02 (see the journal): every field searched, by field for those who want it, a wrong letter forgiven; filters that add up; shelves made by hand and smart shelves, kept with the library.
 
-- To try in the application's window on a real library: the first start after the update reads every card once more, to fill the search.
+- To try in the application's window on a real library: the first start after the update reads every card once more, to fill the search. Since 2026-12-03 the window no longer waits for it, one reading is made however many ask, and one that fails leaves the books the index had (see the journal); its progress and its failure are sent, and shown with "Fast in the window".
 - The wall grouped by series, author, tag or year; a Tags page.
 - Books put on a shelf from a selection of several, or dragged onto it in the menu (with "Acting on several books").
 - The Series and Authors pages still search names only; a calibre library that is only read has the plain search (no publisher, ISBN or summary, no wrong letter forgiven).
