@@ -11,7 +11,6 @@ use crate::convert::book::{escape, Book};
 use crate::error::AppResult;
 use roxmltree::Node;
 use std::collections::{HashMap, HashSet};
-use std::io::Read;
 use std::path::Path;
 
 const CSS: &str = "p { margin: 0; text-indent: 1.5em; }
@@ -42,9 +41,7 @@ fn from_zip(path: &Path) -> AppResult<Vec<u8>> {
     let index = (0..zip.len())
         .find(|i| zip.by_index(*i).ok().and_then(|e| e.name().ok().map(|n| n.to_lowercase().ends_with(".fb2"))).unwrap_or(false))
         .ok_or_else(|| failed("no .fb2 file in the zip"))?;
-    let mut data = Vec::new();
-    zip.by_index(index).map_err(failed)?.read_to_end(&mut data)?;
-    Ok(data)
+    crate::convert::bounds::part(&mut zip.by_index(index).map_err(failed)?)
 }
 
 /// The encoding an XML declaration names.

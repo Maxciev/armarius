@@ -10,7 +10,7 @@
 use crate::error::{AppError, AppResult};
 use std::collections::{HashMap, HashSet};
 use std::fs::File;
-use std::io::{Read, Write};
+use std::io::Write;
 use std::path::Path;
 
 pub const XHTML: &str = "application/xhtml+xml";
@@ -257,6 +257,7 @@ impl Book {
     /// Reads an EPUB (2 or 3) or a KEPUB.
     pub fn read_epub(path: &Path) -> AppResult<Book> {
         let mut zip = zip::ZipArchive::new(File::open(path)?).map_err(failed)?;
+        let mut unpacking = super::bounds::Unpacking::of(&mut zip, |_| true)?;
         let mut entries: HashMap<String, Vec<u8>> = HashMap::new();
         for i in 0..zip.len() {
             let mut entry = zip.by_index(i).map_err(failed)?;
@@ -264,8 +265,7 @@ impl Book {
                 continue;
             }
             let name = entry.name().map_err(failed)?.replace('\\', "/");
-            let mut data = Vec::new();
-            entry.read_to_end(&mut data)?;
+            let data = unpacking.read(&mut entry)?;
             entries.insert(name, data);
         }
         let container = entries.get("META-INF/container.xml").ok_or_else(|| failed("no META-INF/container.xml"))?;
