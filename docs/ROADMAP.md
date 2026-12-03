@@ -34,9 +34,7 @@ Before the first announcement. Nothing here shows on screen; all of it is what t
 - **A book keeps one identity, to try.** A batch of "To organize" and a cover thumbnail name their book by the identifier in its card, and an update no longer gives books other numbers (done 2026-12-02, see the journal). Left: to try it in the window on an index left by 0.4.0. Making every card and thumbnail again takes 20 s at 10,000 made-up books and 4.5 min at 100,000 (measured 2026-12-03, see the journal).
 - **Undo undoes what it says.** Undoing a book of a batch restores what that batch wrote, not the latest change whatever it was (`revert_in_batch` in `folder/apply.rs`).
 - **`history/` does not grow for ever.** Each change of cover keeps the earlier picture in the synced folder; how many are kept is bounded, and can be set.
-- **Kobo.** The backup made before a write takes the database's `-wal` file too, and the database is checked once written (`device/kobo.rs`).
-- **A damaged or hostile file cannot close the window.** The converter reads each part of an archive up to a size, as the reading of details already does (`convert/book.rs`, `convert/input/mod.rs`, `convert/kepub.rs`); pictures are decoded within limits.
-- **A job that failed can be started again** without restarting Armarius: its "running" mark is taken down whatever happens (`lib.rs`).
+- **A damaged or hostile file cannot close the window, to finish.** The converter, the Kobo backup and the jobs' marks are done (2026-12-03, see the journal). Left: the covers read when a book is added, set by hand, enlarged, made into thumbnails or sent to a Kindle are decoded with the `image` crate's own limit (512 MB, none on the sides), not the converter's (`bookfile.rs`, `folder/apply.rs`, `folder/enhance.rs`, `library.rs`, `device/kindle.rs`).
 
 ### Checked at every change
 
@@ -52,7 +50,7 @@ Before the first announcement. Nothing here shows on screen; all of it is what t
 - What a search looks at is prepared once per book, not at each key; typing never waits for the list.
 - An answer that comes late cannot replace a newer one (reloading, rescanning, adding).
 - **Budgets**, at 100,000 books made up by `examples/make_library.rs` and timed by `examples/measure.rs` on the maintainer's computer, release profile (measured 2026-12-03 on `main` after session 2, today's figure in brackets; at 10,000 books each is about a tenth or less; see the journal):
-  - a search answered in 50 ms, whatever is typed (a word 1.2 ms, `tag:` 46 ms: hold; a word with a wrong letter 84 ms, one letter 177 ms: not yet); typing never waits for the list (a word of nine letters is 0.3 s of searches in line, 3.1 s before session 2);
+  - a search answered in 50 ms, whatever is typed (a word 1.2 ms, `tag:` 46 ms: hold; a word with a wrong letter 17.6 ms since session 6 (84 ms before): holds; one letter 73 ms since session 6 (177 ms before): not yet. Session 6's figures were taken on a busier computer, where the same code took 238 to 282 ms for one letter); typing never waits for the list (a word of nine letters is 0.2 s of searches in line since session 6, 0.3 s before it, 3.1 s before session 2);
   - the lists of filters in 50 ms (113 ms);
   - opening with nothing to do in 300 ms (600 ms), and the window sent at most 5 MB (54 MB, 544 bytes a book: what it is sent must become the page it shows, see "The index does the searching");
   - a book changed in 20 ms (12 ms: holds);
