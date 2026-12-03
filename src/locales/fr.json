@@ -463,6 +463,7 @@
     "ownBadNumber": "Un nombre, par exemple 6 ou 2,5",
     "ownBadDate": "Une année (1987), une année et un mois (1987-11) ou une date complète (1987-11-12)",
     "ownNoSeries": "Nom (vide : aucune)",
+    "ownNoCycle": "Nom (vide : aucun)",
     "ownToFix": "Une valeur saisie dans « Mon choix » est à corriger avant de valider.",
     "source": "Source",
     "fields": {

@@ -755,6 +755,68 @@ mod tests {
     }
 
     #[test]
+    fn writes_the_cycle_of_a_batch_and_undoes_it() {
+        use review::{OwnSeries, OwnValues};
+        let (tmp, lib, data) = library("cycle");
+        let id = index::load(&data).unwrap()[0].id;
+        // what the sources answered: ISFDB places the book's series inside a saga
+        let found = serde_json::json!({
+            "id": id,
+            "current": {"id": id, "title": "Mort [4]", "authors": ["Terry Pratchett"], "series": "Discworld", "series_index": 4.0, "pubdate": "1988-02-01", "languages": ["eng"]},
+            "isfdb": [{"title": "Mort", "authors": ["Terry Pratchett"], "date": "1987-11-00", "type": "NOVEL", "series": "Death", "series_number": "1", "series_count": 5,
+                       "saga": [{"name": "Discworld", "position": 4, "total": 41}]}],
+        });
+        fs::create_dir_all(review::cand_dir(&data, "death")).unwrap();
+        fs::write(review::cand_dir(&data, "death").join(format!("{id}.json")), found.to_string()).unwrap();
+        let batch = review::create_collected(&data, "death", "Death", 1_795_429_700).unwrap();
+        let proposed = &batch.batch.books[0].proposed;
+        assert_eq!((proposed.cycle.as_deref(), proposed.cycle_index), (Some("Discworld"), Some(4.0)));
+        let card = || Card::read(&lib.join(index::by_id(&data, id).unwrap().unwrap().folder)).unwrap();
+        let none = |_: &Cover| -> AppResult<Vec<u8>> { panic!("no download expected") };
+        let validated = |own: OwnValues, refused: &[&str]| BookChoice { status: "validated".into(), cover: Some("current".into()), refused: refused.iter().map(|r| r.to_string()).collect(), own, ..Default::default() };
+
+        // the proposed cycle and its number are written with the rest, with where they come from
+        review::set_choice(&data, "death", id, validated(OwnValues::default(), &[])).unwrap();
+        let outcome = apply_batch(&lib, &data, "death", 1_795_429_800, &none, |_, _| {}).unwrap();
+        assert!(outcome.failed.is_empty());
+        assert_eq!(outcome.applied[0].applied.fields, vec!["title", "series", "cycle", "pubdate"]);
+        assert_eq!(card().series, Some(SeriesRef { name: "Death".into(), index: Some(1.0) }));
+        assert_eq!(card().cycle, Some(SeriesRef { name: "Discworld".into(), index: Some(4.0) }));
+        assert_eq!(card().sources["cycle"].iter().map(|m| m.code.as_str()).collect::<Vec<_>>(), vec!["isfdb", "isfdbSagaPlace"]);
+        assert_eq!(review::load(&data, "death").unwrap().choices[&id].status, "applied");
+        // undone: the book has no cycle again, and waits to be reviewed
+        let book = revert_in_batch(&lib, &data, "death", id).unwrap();
+        assert_eq!(book.title, "Mort [4]");
+        assert_eq!((card().cycle, card().series), (None, Some(SeriesRef { name: "Discworld".into(), index: Some(4.0) })));
+        assert!(!card().sources.contains_key("cycle"));
+        assert_eq!(review::load(&data, "death").unwrap().choices[&id].status, "pending");
+
+        // a refused cycle is not written
+        review::set_choice(&data, "death", id, validated(OwnValues::default(), &["cycle"])).unwrap();
+        let outcome = apply_batch(&lib, &data, "death", 1_795_429_900, &none, |_, _| {}).unwrap();
+        assert_eq!(outcome.applied[0].applied.fields, vec!["title", "series", "pubdate"]);
+        assert_eq!(card().cycle, None);
+        revert_in_batch(&lib, &data, "death", id).unwrap();
+
+        // a cycle and its number typed by hand are written in place of the proposal's
+        let typed = OwnValues { cycle: Some(OwnSeries { name: " Ankh-Morpork ".into(), index: Some(2.5) }), ..Default::default() };
+        review::set_choice(&data, "death", id, validated(typed, &[])).unwrap();
+        apply_batch(&lib, &data, "death", 1_795_430_000, &none, |_, _| {}).unwrap();
+        assert_eq!(card().cycle, Some(SeriesRef { name: "Ankh-Morpork".into(), index: Some(2.5) }));
+        assert_eq!(card().sources["cycle"][0].code, "manual");
+        // "no cycle" typed by hand takes it away; undoing that gives back the cycle and its number
+        let emptied = OwnValues { cycle: Some(OwnSeries::default()), ..Default::default() };
+        review::set_choice(&data, "death", id, validated(emptied, &[])).unwrap();
+        let outcome = apply_batch(&lib, &data, "death", 1_795_430_100, &none, |_, _| {}).unwrap();
+        assert_eq!(outcome.applied[0].applied.fields, vec!["cycle"]);
+        assert_eq!(card().cycle, None);
+        revert_in_batch(&lib, &data, "death", id).unwrap();
+        assert_eq!(card().cycle, Some(SeriesRef { name: "Ankh-Morpork".into(), index: Some(2.5) }));
+        assert_eq!(card().sources["cycle"][0].code, "manual");
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
     fn keeps_covers_in_reserve_and_swaps_them() {
         let (tmp, lib, data) = library("spare");
         let choice = BookChoice { status: "validated".into(), ..Default::default() };

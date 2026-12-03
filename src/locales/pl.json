@@ -474,6 +474,7 @@
     "ownBadNumber": "Liczba, np. 6 lub 2,5",
     "ownBadDate": "Rok (1987), rok i miesiąc (1987-11) lub pełna data (1987-11-12)",
     "ownNoSeries": "Nazwa (puste: brak)",
+    "ownNoCycle": "Nazwa (puste: brak)",
     "ownToFix": "Popraw wartość w „Mój wybór” przed zatwierdzeniem.",
     "source": "Źródło",
     "fields": {

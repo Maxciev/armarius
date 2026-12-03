@@ -452,6 +452,7 @@
     "ownBadNumber": "Een getal, bijvoorbeeld 6 of 2,5",
     "ownBadDate": "Een jaar (1987), een jaar en een maand (1987-11) of een volledige datum (1987-11-12)",
     "ownNoSeries": "Naam (leeg: geen)",
+    "ownNoCycle": "Naam (leeg: geen)",
     "ownToFix": "Een waarde bij ‘Mijn keuze’ moet worden verbeterd voordat je bevestigt.",
     "source": "Bron",
     "fields": {

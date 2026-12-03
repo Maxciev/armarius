@@ -452,6 +452,7 @@
     "ownBadNumber": "Bir sayı, örneğin 6 veya 2,5",
     "ownBadDate": "Bir yıl (1987), yıl ve ay (1987-11) ya da tam tarih (1987-11-12)",
     "ownNoSeries": "Ad (boş: yok)",
+    "ownNoCycle": "Ad (boş: yok)",
     "ownToFix": "Onaylamadan önce “Benim seçimim” içindeki bir değeri düzeltin.",
     "source": "Kaynak",
     "fields": {
