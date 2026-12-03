@@ -230,10 +230,10 @@ function BatchView({ lib, batch, onChange, onBack, onLibraryChanged, onOpenSetti
   // "validated" in the list means decided: validated, or already written
   const decided = (id: number) => status(id) === "validated" || status(id) === "applied";
   const counts = useMemo(() => {
-    const validated = books.filter((b) => status(b.id) === "validated").length;
-    const applied = books.filter((b) => status(b.id) === "applied").length;
-    return { validated, applied, pending: books.length - validated - applied };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const all = batch.batch.books;
+    const validated = all.filter((b) => choiceOf(batch, b.id).status === "validated").length;
+    const applied = all.filter((b) => choiceOf(batch, b.id).status === "applied").length;
+    return { validated, applied, pending: all.length - validated - applied };
   }, [batch]);
   const shown = books.filter((b) => filter === "all" || (filter === "validated" ? decided(b.id) : !decided(b.id)));
   const canWrite = lib?.kind === "folder";

@@ -251,7 +251,6 @@ export function BookReader({ lib, book, place, look, onLook, onPlace, onBookChan
   // the look chosen applies at once, and to every book
   useEffect(() => {
     if (status === "ready" && view.current) dress(view.current, look);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [look, status]);
 
   // the wheel over the stage, outside the page itself (not passive: Ctrl and the wheel must not zoom the window)

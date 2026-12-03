@@ -309,8 +309,8 @@ function App() {
   const furniture = themeFile(theme)?.furniture;
   const designContext = useMemo(
     () => ({ design: furniture ? { ...design, shelves: furniture !== "screen" } : design, choose: (next: Design) => chooseDesign({ ...next, shelves: design.shelves }) }),
-    [design, theme],
-  ); // eslint-disable-line react-hooks/exhaustive-deps
+    [design, furniture],
+  );
   // the evening colours come and go with the clock
   useEffect(() => {
     if (design.evening.mode !== "scheduled") return;
@@ -390,7 +390,7 @@ function App() {
         setError(e);
         setStatus("empty");
       });
-  }, []);
+  }, [showLibrary]);
 
   // Taking a folder as the library, where it is: at the first opening, or another folder later.
   const startAdopt = useCallback(
@@ -420,7 +420,7 @@ function App() {
         unlisten();
       }
     },
-    [showLibrary],
+    [showLibrary, setView],
   );
 
   const stopAdopt = useCallback(() => {
@@ -471,7 +471,7 @@ function App() {
         setAdding(null);
       }
     },
-    [t, i18n, showLibrary],
+    [t, i18n, showLibrary, setView],
   );
 
   // Files or folders dropped onto the window are added to the library.
@@ -598,8 +598,7 @@ function App() {
     const wait = coversBusy ? 15000 - (Date.now() - shown.at) : 0;
     if (wait <= 0) show();
     else if (!shown.timer) shown.timer = window.setTimeout(show, wait);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [coversMade, coversBusy]);
+  }, [coversMade, coversBusy, refreshBooks]);
 
   const series = useMemo(() => (lib ? buildSeries(lib.books) : []), [lib]);
   // For "Where to buy": the main authors and the language of each series.
@@ -750,8 +749,7 @@ function App() {
     if (tabsSaved.current === tabsKey) return;
     tabsSaved.current = tabsKey;
     invoke("reading_save_tabs", { tabs: reading.tabs, active: reading.active }).catch(() => {});
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tabsKey, lib]);
+  }, [tabsKey, lib, reading]);
   const readingBooks = useMemo(() => (reading ? reading.tabs.map((key) => booksByKey.get(key)).filter((b): b is Book => !!b) : []), [reading, booksByKey]);
   const readingBook = reading?.active ? booksByKey.get(reading.active) : undefined;
   const readingProgress = useMemo(() => Object.fromEntries(Object.entries(reading?.places ?? {}).map(([key, place]) => [key, place.fraction])), [reading]);

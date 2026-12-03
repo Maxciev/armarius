@@ -48,6 +48,8 @@ export function ContextMenu({ menu, onClose }: { menu: Menu; onClose: () => void
   close.current = onClose;
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
+    // (the menu itself, for the end: by then the ref may have let it go)
+    const own = box.current;
     const stops = () => [...(box.current?.querySelectorAll<HTMLElement>("button:not([disabled])") ?? [])];
     stops()[0]?.focus({ preventScroll: true });
     // (given back only when the menu is closed without an action taking the keyboard elsewhere)
@@ -91,7 +93,7 @@ export function ContextMenu({ menu, onClose }: { menu: Menu; onClose: () => void
       window.removeEventListener("wheel", outside, true);
       window.removeEventListener("blur", away);
       window.removeEventListener("resize", away);
-      if (giveBack && before?.isConnected && (document.activeElement === document.body || box.current?.contains(document.activeElement))) before.focus({ preventScroll: true });
+      if (giveBack && before?.isConnected && (document.activeElement === document.body || own?.contains(document.activeElement))) before.focus({ preventScroll: true });
     };
   }, [menu]);
 

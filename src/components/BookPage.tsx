@@ -211,7 +211,6 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onOpenSet
     coverRun.current += 1;
     setCovers(null);
     load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [load]);
 
   // the book's own covers: the one in use, with its size, and those kept in reserve
