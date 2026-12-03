@@ -43,6 +43,19 @@ export interface LibraryView {
   thumbsDir: string;
   books: Book[];
   loadMs: number;
+  /**
+   * The folder had to be read again to open the library (the first opening after an update) and
+   * that reading failed: the books shown are those the index already held. Absent otherwise.
+   */
+  readingFailed?: unknown;
+}
+
+/** How far a reading of the folder made to open the library has gone ("library-reading" events). */
+export interface ReadingProgress {
+  /** "books": the folders found (`total`); "cards": the cards read; "covers": the thumbnails made. */
+  step: "books" | "cards" | "covers";
+  done: number;
+  total: number;
 }
 
 export interface ImportReport {

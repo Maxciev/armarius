@@ -447,6 +447,87 @@ pub(crate) fn remove_with(library: &Path, data: &Path, id: i64, dispose: &dyn Fn
     index::forget(data, id)
 }
 
+/// What one command does to each of the books chosen.
+#[derive(Deserialize, Debug, Clone, Copy, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub enum ToEach {
+    Read,
+    Unread,
+    Remove,
+}
+
+/// A book chosen in the window: its number, and its card's id, which says that the number still
+/// names that book (the index may have been made again since it was shown).
+#[derive(Deserialize, Debug, Clone)]
+pub struct Chosen {
+    pub id: i64,
+    pub uuid: String,
+}
+
+/// What a command for several books did.
+#[derive(Serialize, Debug, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct EachDone {
+    /// The books marked, as they are now.
+    pub changed: Vec<Book>,
+    /// The books that left the library.
+    pub removed: Vec<i64>,
+    /// The books that could not be changed, and why.
+    pub failed: Vec<EachFailed>,
+    /// True when it was stopped before the last book: the books after were not touched.
+    pub stopped: bool,
+}
+
+#[derive(Serialize, Debug)]
+pub struct EachFailed {
+    pub id: i64,
+    pub error: AppError,
+}
+
+/// Does the same thing to each book chosen, in one command: each book is looked up again by its
+/// number and its card's id just before it changes, takes its own lock as a single change does,
+/// and a failure stops nothing but that book. `cancel` stops it between two books; `progress` is
+/// told after each (books done, books in all).
+#[allow(clippy::too_many_arguments)]
+pub fn to_each(
+    library: &Path,
+    data: &Path,
+    books: &[Chosen],
+    what: ToEach,
+    now: i64,
+    cancel: &std::sync::atomic::AtomicBool,
+    progress: &dyn Fn(usize, usize),
+    dispose: &dyn Fn(&Path) -> Result<(), String>,
+) -> EachDone {
+    let mut done = EachDone::default();
+    for (at, book) in books.iter().enumerate() {
+        if cancel.load(std::sync::atomic::Ordering::SeqCst) {
+            done.stopped = true;
+            break;
+        }
+        let result = still_named(library, data, book).and_then(|()| match what {
+            ToEach::Read | ToEach::Unread => set_read(library, data, book.id, what == ToEach::Read, now).map(Some),
+            ToEach::Remove => remove_with(library, data, book.id, dispose).map(|()| None),
+        });
+        match result {
+            Ok(Some(now)) => done.changed.push(now),
+            Ok(None) => done.removed.push(book.id),
+            Err(error) => done.failed.push(EachFailed { id: book.id, error }),
+        }
+        progress(at + 1, books.len());
+    }
+    done
+}
+
+/// Whether the book's number still names the book that was chosen.
+fn still_named(library: &Path, data: &Path, book: &Chosen) -> AppResult<()> {
+    let location = located(data, book.id)?;
+    match Card::read(&library.join(&location.folder)) {
+        Ok(card) if card.id == book.uuid => Ok(()),
+        _ => Err(AppError::new("bookNotInLibrary", book.id)),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -643,6 +724,37 @@ mod tests {
         assert_eq!(details(&library, &data, id).unwrap_err().code, "bookNotInLibrary");
         // the library itself is still a library
         assert!(folder::read_marker(&library).is_some());
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn does_one_thing_to_each_book_chosen() {
+        use std::sync::atomic::{AtomicBool, Ordering};
+        let (tmp, library, data, id) = library("each");
+        let uuid = details(&library, &data, id).unwrap().book.uuid.unwrap();
+        let mort = Chosen { id, uuid: uuid.clone() };
+        let never = AtomicBool::new(false);
+        let deletes = |dir: &Path| fs::remove_dir_all(dir).map_err(|e| e.to_string());
+        // a number that names another book now is refused; the others are done all the same
+        let other = Chosen { id, uuid: "another book".into() };
+        let done = to_each(&library, &data, &[other, mort.clone()], ToEach::Read, 0, &never, &|_, _| {}, &deletes);
+        assert_eq!(done.changed.iter().map(|b| b.read.as_deref()).collect::<Vec<_>>(), [Some("read")]);
+        assert_eq!(done.failed.iter().map(|f| f.error.code).collect::<Vec<_>>(), ["bookNotInLibrary"]);
+        assert!(!done.stopped);
+        // stopped after the first book: the second is not touched
+        let stop = AtomicBool::new(false);
+        let told = std::cell::Cell::new(0);
+        let done = to_each(&library, &data, &[mort.clone(), mort.clone()], ToEach::Unread, 0, &stop, &|n, total| {
+            told.set(n);
+            assert_eq!(total, 2);
+            stop.store(true, Ordering::SeqCst);
+        }, &deletes);
+        assert_eq!((done.changed.len(), done.stopped, told.get()), (1, true, 1));
+        assert_eq!(done.changed[0].read, None);
+        // removed: the book leaves the folder and the index
+        let done = to_each(&library, &data, &[mort], ToEach::Remove, 0, &never, &|_, _| {}, &deletes);
+        assert_eq!(done.removed, [id]);
+        assert!(index::load(&data).unwrap().is_empty());
         let _ = fs::remove_dir_all(&tmp);
     }
 

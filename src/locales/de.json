@@ -12,6 +12,7 @@
   },
   "search": {
     "label": "Suchen",
+    "indexOnly": "Ohne den Index der Bibliothek sind Verlag, ISBN und Zusammenfassung unbekannt: Was danach fragt, findet hier kein Buch.",
     "placeholder": "Titel, Autor, Reihe…"
   },
   "count": {
@@ -24,6 +25,7 @@
   },
   "library": {
     "title": "Bibliothek",
+    "searching": "Suche…",
     "noneOpen": "Keine Bibliothek geöffnet.",
     "results_one": "{{count, number}} Buch für „{{query}}“",
     "results_other": "{{count, number}} Bücher für „{{query}}“",
@@ -95,6 +97,9 @@
     "badCard": "Der Eintrag eines Buches kann nicht gelesen werden: {{detail}}",
     "libraryUnreachable": "Der Bibliotheksordner ist nicht erreichbar: {{detail}}",
     "bookNotInLibrary": "Dieses Buch ist nicht in Ihrer Bibliothek: {{detail}}",
+    "cardChanged": "Ein anderes Programm hat die Karte dieses Buchs ständig geändert, während Armarius sie schrieb; nichts wurde überschrieben. Versuchen Sie es gleich noch einmal. ({{detail}})",
+    "shelfChanged": "Dieses Regal wurde von einem anderen Programm geändert, während Armarius es schrieb; nichts wurde überschrieben. Versuchen Sie es noch einmal. ({{detail}})",
+    "coverChanged": "Das Cover des Buchs wurde inzwischen geändert; das vergrößerte Cover wurde nicht darübergelegt. ({{detail}})",
     "coverUnavailable": "Das Cover konnte nicht heruntergeladen werden: {{detail}}",
     "enhanceUnsupported": "Das Schärfen von Covern ist für diese Art von Computer nicht verfügbar.",
     "enhanceEngineMissing": "Das Modul zum Schärfen der Cover ist noch nicht auf diesem Computer.",
@@ -605,6 +610,10 @@
     "unreachable": "Der Bibliotheksordner ist im Moment nicht erreichbar (Laufwerk nicht angeschlossen oder Synchronisierungsordner nicht gestartet). Angezeigt werden die Bücher, die beim letzten Öffnen bekannt waren.",
     "rescanHint": "Bücher, die ein anderes Gerät im Ordner hinzugefügt, geändert oder entfernt hat, erscheinen, wenn der Ordner neu eingelesen wird.",
     "rescanning": "Ordner wird gelesen…",
+    "readingBooks": "Der Bibliotheksordner wird nach dem Update neu gelesen: {{total, number}} Bücher gefunden…",
+    "readingCards": "Die Karteikarten der Bücher werden gelesen: {{done, number}} von {{total, number}}",
+    "readingCovers": "Die Vorschaubilder werden neu erstellt: {{done, number}} von {{total, number}}",
+    "readingFailed": "Der Bibliotheksordner konnte nicht neu gelesen werden ({{detail}}). Angezeigt werden die Bücher, die Armarius schon kannte; beim nächsten Öffnen wird es erneut versucht.",
     "rescanDone_one": "{{n}} Buch im Ordner. Hinzugefügt: {{added}}, geändert: {{updated}}, entfernt: {{removed}}.",
     "rescanDone_other": "{{n}} Bücher im Ordner. Hinzugefügt: {{added}}, geändert: {{updated}}, entfernt: {{removed}}.",
     "unreadable_one": "{{n}} Ordner hat einen Eintrag, der nicht gelesen werden kann:",
@@ -1043,6 +1052,8 @@
     "count_one": "{{count, number}} Buch ausgewählt",
     "count_other": "{{count, number}} Bücher ausgewählt",
     "working": "{{done}} von {{total}} …",
+    "stop": "Anhalten",
+    "stopped": "Angehalten: {{done, number}} von {{total, number}} Büchern wurden bearbeitet; die übrigen blieben unberührt.",
     "organize": "Ordnen…",
     "remove": "Entfernen…",
     "more": "Weitere Aktionen",

@@ -4,6 +4,7 @@ import type { Book, LibraryView } from "../types";
 import { BookCard } from "./BookCard";
 import { COVER_WIDTH, DesignContext, nextDensity } from "../design";
 import { useBookList, type BookListProps } from "../bookList";
+import { thumbUrl } from "../library";
 
 const GAP_X = 20;
 const GAP_Y = 28;
@@ -18,7 +19,7 @@ interface Props extends BookListProps {
 }
 
 /** Cover wall: only the visible rows are drawn, even with 20,000 books. */
-export function CoverGrid({ lib, books, scrollRef, onOpen, selection, onSelection, onMenu }: Props) {
+export function CoverGrid({ lib, books, scrollRef, onOpen, selection, onSelection, onMenu, awaited }: Props) {
   const boxRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [offset, setOffset] = useState(0);
@@ -98,6 +99,8 @@ export function CoverGrid({ lib, books, scrollRef, onOpen, selection, onSelectio
       className={shelves ? "cover-grid shelves" : "cover-grid"}
       style={{ height: virtualizer.getTotalSize() }}
       data-choosing={list.choosing || undefined}
+      data-awaited={awaited || undefined}
+      aria-busy={awaited || undefined}
       onKeyDown={list.onKeyDown}
       onKeyUp={list.onKeyUp}
       onFocus={list.onFocus}
@@ -116,7 +119,8 @@ export function CoverGrid({ lib, books, scrollRef, onOpen, selection, onSelectio
         >
           {books.slice(row.index * cols, row.index * cols + cols).map((book, i) => {
             const index = row.index * cols + i;
-            return <BookCard key={book.id} lib={lib} book={book} item={list.item(book, index, range)} pickable={list.canChoose} />;
+            const place = list.place(book, index, range);
+            return <BookCard key={book.id} src={thumbUrl(lib, book)} book={book} index={index} tabStop={place.stop} chosen={place.chosen} handlers={list.handlers} pickable={list.canChoose} />;
           })}
         </div>
       ))}

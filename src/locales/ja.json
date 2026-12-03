@@ -12,6 +12,7 @@
   },
   "search": {
     "label": "検索",
+    "indexOnly": "ライブラリの索引がないため、出版社・ISBN・あらすじはわかりません。それらを求める検索では、ここでは本が見つかりません。",
     "placeholder": "タイトル、著者、シリーズ…"
   },
   "count": {
@@ -21,6 +22,7 @@
   },
   "library": {
     "title": "ライブラリ",
+    "searching": "検索中…",
     "noneOpen": "ライブラリが開かれていません。",
     "results_other": "「{{query}}」の検索結果：{{count, number}} 冊",
     "noMatch": "一致する本はありません。",
@@ -88,6 +90,9 @@
     "badCard": "本の情報カードを読み取れません：{{detail}}",
     "libraryUnreachable": "ライブラリのフォルダーにアクセスできません：{{detail}}",
     "bookNotInLibrary": "この本はライブラリにありません：{{detail}}",
+    "cardChanged": "Armarius が書き込んでいる間、別のプログラムがこの本のカードを変更し続けました。上書きはしていません。少し待ってからもう一度お試しください。（{{detail}}）",
+    "shelfChanged": "Armarius が書き込んでいる間に、別のプログラムがこの本棚を変更しました。上書きはしていません。もう一度お試しください。（{{detail}}）",
+    "coverChanged": "その間に本の表紙が変更されたため、拡大した表紙には置き換えませんでした。（{{detail}}）",
     "coverUnavailable": "表紙をダウンロードできませんでした：{{detail}}",
     "enhanceUnsupported": "表紙の鮮明化は、この種類のコンピューターでは利用できません。",
     "enhanceEngineMissing": "表紙を鮮明にするエンジンは、まだこのコンピューターにありません。",
@@ -586,6 +591,10 @@
     "unreachable": "現在、ライブラリのフォルダーにアクセスできません（ディスクが接続されていないか、同期フォルダーが起動していません）。表示されているのは、前回開いたときに把握していた本です。",
     "rescanHint": "ほかのデバイスがフォルダー内で追加・変更・削除した本は、フォルダーを再読み込みすると表示されます。",
     "rescanning": "フォルダーを読み込んでいます…",
+    "readingBooks": "アップデート後、ライブラリのフォルダーを読み直しています：{{total, number}} 冊見つかりました…",
+    "readingCards": "本のカードを読んでいます：{{done, number}} / {{total, number}}",
+    "readingCovers": "サムネイルを作り直しています：{{done, number}} / {{total, number}}",
+    "readingFailed": "ライブラリのフォルダーを読み直せませんでした（{{detail}}）。表示されている本は Armarius がすでに知っていたものです。次に開くときにもう一度試します。",
     "rescanDone_other": "フォルダーには {{n}} 冊あります。追加：{{added}}、変更：{{updated}}、削除：{{removed}}。",
     "unreadable_other": "{{n}} 個のフォルダーで情報カードを読み取れません："
   },
@@ -981,6 +990,8 @@
     "chosen": "選択中",
     "count_other": "{{count, number}} 冊を選択中",
     "working": "{{done}} / {{total}}…",
+    "stop": "停止",
+    "stopped": "停止しました：{{total, number}} 冊のうち {{done, number}} 冊を処理しました。残りには手を付けていません。",
     "organize": "整理する…",
     "remove": "削除…",
     "more": "その他の操作",

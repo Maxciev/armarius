@@ -16,17 +16,17 @@ A finding marked **[seen]** was read in the code at the line given; **[thought]*
 
 | | The point, on 2026-12-02 | Now |
 |---|---|---|
-| 1 | A book can be lost when it is added | **Closed in the code** (`durable.rs`) for the library and, since session 5, for a book sent to a reader seen as a disk. A `.part` file left by a cut is found when the folder is read (not shown yet: session 7). Not tried with the power cut, nor on a disk without a recycle bin. |
+| 1 | A book can be lost when it is added | **Closed in the code** (`durable.rs`) for the library and, since session 5, for a book sent to a reader seen as a disk. A `.part` file left by a cut is found when the folder is read (not shown yet: session 7 did not take it, see its section). Not tried with the power cut, nor on a disk without a recycle bin. |
 | 2 | Two writers can overwrite each other's card | **Closed in the code** (session 5): one lock per book inside Armarius, the card looked at again just before it is written, conflict copies found when the folder is read (not shown yet). Not tried with a real sync tool. |
 | 3 | A book's number changes when the index is made again | **Closed in the code** (batches and thumbnails go by the card's id). Not tried in the window on an index left by 0.4.0. |
 | 4 | Undoing a batch undoes the latest change, whatever it was | **Closed in the code** (session 5): a batch notes the entry of `history/` it made, and undoing it takes back that entry only, leaving what was changed since. Not tried in the window. |
-| 5 | The whole library lives in the window | **Half.** Searching and filtering are in the index. The window still receives every book, orders them, and reads everything again when one book changes. At 100,000 books it is sent 54 MB, after 0.6 s of opening with nothing to do (1.3 s before session 2) **[measured]**. |
+| 5 | The whole library lives in the window | **Half.** Searching and filtering are in the index. The window still receives every book and orders them. At 100,000 books it is sent 54 MB, after 0.6 s of opening with nothing to do (1.3 s before session 2) **[measured]**. Since session 7 one book changed is changed alone, with no reading of the library, and typing never waits for the list: each key drawn within 30 ms, where it waited 0.3 to 1.5 s, outside the window with the index stood in for **[measured]**. Each book changed still has the window build its lists again (the order, the series, the authors: about 0.7 s at 100,000). |
 | 6 | The Rust tests never run before a release | **Closed.** Since session 1 (2026-12-03) every pull request is checked on its merge with `main`, a branch older than the workflow included. Pull request 6 had been merged unchecked before that (see "The workflow"). |
 | 7 | A file made to harm can close the window | **Open.** Three unbounded reads in the converter, no limit on pictures. |
 
 Five of seven are closed in the code, none of the five was tried for real, one is half done, and one is session 6's.
 
-**The work of 2026-12-02 brought one serious fault of its own**: the first time Armarius is opened after the update, the window freezes while every card is read again and every thumbnail is made again, with nothing shown, and two readings of the folder can start at once (see "The Rust written that day"). It is the first thing anyone updating from 0.4.0 would see, the maintainer included. It comes before everything else. **Closed in the code by session 2** (2026-12-03): the window no longer waits, and one reading is made. Not tried in the window; the progress is sent, and nothing shows it until session 7.
+**The work of 2026-12-02 brought one serious fault of its own**: the first time Armarius is opened after the update, the window freezes while every card is read again and every thumbnail is made again, with nothing shown, and two readings of the folder can start at once (see "The Rust written that day"). It is the first thing anyone updating from 0.4.0 would see, the maintainer included. It comes before everything else. **Closed in the code by session 2** (2026-12-03): the window no longer waits, and one reading is made. Not tried in the window; the progress is sent, and nothing shows it until session 7. *Shown since session 7: a bar under the page while the folder is read, and a line when the reading failed; tried with the stand-in only.*
 
 ## What is in `main` and what is not
 
@@ -59,7 +59,7 @@ The largest piece of interface written that day is the one that is not merged, a
 | The Rust tests never run in a workflow | Closed |
 | No full-text search, no search in SQL | Closed (`folder/find.rs`, FTS5) |
 | No lock on a card, no second look before writing (`folder/edit.rs`, `folder/apply.rs`) | Closed (`folder/lock.rs`, `card::Open`; session 5) |
-| Conflict copies of a sync tool not seen | Closed in the code: found and reported when the folder is read (`strays` in `folder/index.rs`); shown in session 7 |
+| Conflict copies of a sync tool not seen | Closed in the code: found and reported when the folder is read (`strays` in `folder/index.rs`); not shown yet (outside session 7's list, see its section) |
 | Undo takes the newest entry of `history/` | Closed (`revert_in_batch` in `folder/apply.rs`; session 5) |
 | The converter reads each part of an archive whole | Open (`convert/book.rs:268`, `convert/input/mod.rs:647`, `convert/kepub.rs:325`) |
 | No limit when a picture is decoded | Open (no `Limits` anywhere) |
@@ -86,12 +86,12 @@ Counted on `main`, and on `claude/gestes-quotidiens` where it differs.
 | No history, no place kept, order and filters forgotten | Closed on the branch; not in `main` |
 | No choosing of several books, no right-click menu, no keyboard | Closed on the branch; not in `main` |
 | `App.tsx` holds everything | Worse: 1,053 lines on `main` (963 before), 1,329 on the branch, about 1,420 once merged, with some 36 states and 24 effects |
-| Nothing is memoized (`React.memo`) | Open on both |
-| Each key typed filters and orders the whole library | Changed, not closed: each key now asks the index, at once, with no wait and no cancelling (`src/finding.ts:300`) |
-| The Authors page costs authors × books | Open (`src/library.ts:145`) |
-| Changing one book reads the whole library again and fetches every thumbnail again | Open (`src/App.tsx:381`); the branch adds callers |
-| A late answer can replace a newer one (reload, rescan, add) | Open (`src/App.tsx:367`). The new search does guard its own answers. |
-| The Series and Authors pages draw every card | Open on both |
+| Nothing is memoized (`React.memo`) | Closed for the wall (session 7): a cover is drawn again only when it changes, its handlers stay the same. The table's rows are not memoized |
+| Each key typed filters and orders the whole library | Closed (session 7): the search waits 200 ms after a key, one question is out at a time and the newest answer wins (`SearchLine` in `src/finding.ts`); the list is ordered again when the answer changes, not at each key |
+| The Authors page costs authors × books | Closed (session 7): built in one pass (`buildAuthors`); 439 s of a frozen window at 100,000 books before, 0.1 s after |
+| Changing one book reads the whole library again and fetches every thumbnail again | Closed (session 7): the book the command gives back replaces its old self (`src/libraryLine.ts`), and only its thumbnail is fetched again. The window still builds its lists again at each change |
+| A late answer can replace a newer one (reload, rescan, add) | Closed (session 7): every question for the whole library is numbered, and a book changed since a question was asked is put back on its answer (`src/libraryLine.ts`) |
+| The Series and Authors pages draw every card | Closed (session 7): they draw what is seen (`GroupGrid`), with the arrows and one Tab stop |
 | No test of a component | Open on both: every new test is of plain logic |
 | No ESLint | Open |
 | Failures that say nothing | Open: 26 silent `catch` on `main` |
@@ -105,24 +105,24 @@ Counted on `main`, and on `claude/gestes-quotidiens` where it differs.
 
 ### "Finding", on `main`
 
-- **Each key typed asks the index, with no wait** (`src/finding.ts:300-318`, medium) **[seen]**. Each request opens the index; a word of four letters or more found nowhere goes through the whole vocabulary. Nothing is cancelled, so eight keys are eight requests waiting in line, and the answer has no limit of size. What it costs **[measured]**: before session 2, 25 ms a key at 10,000 books and 0.3 to 0.5 s at 100,000, so a word of nine letters typed there was 3.1 s of searches in line; since session 2, 0.3 s, most of it the first keys, which match most of the library.
-- **The list shown can be an older answer under the new words** (`src/finding.ts:327`, low). While the answer is awaited the page says "N results for …" above the books of the search before, or above the whole library. **"Put the books shown on a shelf" can therefore put the wrong books** (`src/App.tsx:950`, medium) **[seen]**.
-- **"Update the shelf with this search" is offered for a search that has nothing to do with the shelf** (`src/App.tsx:101`, `:875`, medium) **[seen]**. Once a smart shelf's search has been opened, the shelf it came from is never forgotten; one click, no question, and the shelf's search is replaced.
+- **Each key typed asks the index, with no wait** (`src/finding.ts:300-318`, medium) **[seen]**. Each request opens the index; a word of four letters or more found nowhere goes through the whole vocabulary. Nothing is cancelled, so eight keys are eight requests waiting in line, and the answer has no limit of size. What it costs **[measured]**: before session 2, 25 ms a key at 10,000 books and 0.3 to 0.5 s at 100,000, so a word of nine letters typed there was 3.1 s of searches in line; since session 2, 0.3 s, most of it the first keys, which match most of the library. *Closed in session 7: the search waits 200 ms after a key, one question is out at a time, an answer older than the one shown is dropped. At 100,000 books a word of nine letters typed at 120 ms a key is one search, where it was nine. The answer still has no limit of size (session 6 bounds the ranking, not the answer).*
+- **The list shown can be an older answer under the new words** (`src/finding.ts:327`, low). While the answer is awaited the page says "N results for …" above the books of the search before, or above the whole library. **"Put the books shown on a shelf" can therefore put the wrong books** (`src/App.tsx:950`, medium) **[seen]**. *Closed in session 7: while an answer is awaited the list is dimmed and marked busy, the head says "Searching…", and Ctrl+A, the palette's "all" and putting the books shown on a shelf wait for it.*
+- **"Update the shelf with this search" is offered for a search that has nothing to do with the shelf** (`src/App.tsx:101`, `:875`, medium) **[seen]**. Once a smart shelf's search has been opened, the shelf it came from is never forgotten; one click, no question, and the shelf's search is replaced. *Closed in session 7: offered only while the page is the library, the search is still the one opened from the shelf, and it was changed.*
 - **Without the index the search does not answer the same** (a calibre library that is only read, or the index not ready yet), medium **[seen]**:
   - the publisher filter is ignored without a word (`passes()` in `src/finding.ts:207`);
   - `publisher:`, `isbn:`, `summary:` and `added:` are read as plain words and find nothing;
-  - a word is found only at its beginning, where it was found anywhere before ("olkien" no longer finds Tolkien; a character inside a Chinese title no longer finds it): this takes something away from calibre libraries.
-- **Three rules for "does this book match" now live side by side** (the index, `findLocally`, and `bookMatches` on the reader's page); the Series and Authors pages are given the raw text, so `tag:fantasy` typed there shows nothing (low).
-- **Each change of the library asks the search, the filters' lists and the shelves again**, each smart shelf running its own search (`src/finding.ts:318`, `:353`, `:386`); this happens at each book marked read and at each reload of covers (low to medium).
+  - a word is found only at its beginning, where it was found anywhere before ("olkien" no longer finds Tolkien; a character inside a Chinese title no longer finds it): this takes something away from calibre libraries. *Closed in session 7, as far as a book's line can say: a word is found anywhere in a name, quoted words go together, `added:` is understood, and the publisher, the ISBN and the summary find no book, with a line under the head saying why.*
+- **Three rules for "does this book match" now live side by side** (the index, `findLocally`, and `bookMatches` on the reader's page); the Series and Authors pages are given the raw text, so `tag:fantasy` typed there shows nothing (low). *Closed in session 7 for the reader's page and the palette: they use `findLocally`, the window's one rule. The Series and Authors pages are still given the raw text.*
+- **Each change of the library asks the search, the filters' lists and the shelves again**, each smart shelf running its own search (`src/finding.ts:318`, `:353`, `:386`); this happens at each book marked read and at each reload of covers (low to medium). *Still open after session 7: a book marked read asks the filters' lists and the shelves again (seen in the stand-in).*
 - Shelves name their books by the card's id, a book that left stays in the file and comes back with the book: sound. Two things are quiet: putting a book the index does not know says "Put on X" all the same, and a shelf's file is read, changed and written with nothing to stop two changes from crossing (low). *The second closed in session 5: one writer per shelf, and the file looked at again before it is written.*
 - A year typed in a filter searches at each digit; a second language of a shelf's search is at work and not shown; the new panels are announced as dialogs and do not take the focus (low).
 
 ### "Everyday gestures", on `claude/gestes-quotidiens`
 
 - **Going back closes a book whose card is being typed in** (`src/App.tsx:784-788`, `:804-808` on the branch, high) **[seen]**. Escape looks whether something is being typed; Alt+Left, the keyboard's back key and the mouse's side buttons do not. One click of the thumb and what was typed is gone.
-- **Removing several books**: one question that gives only their number; each book is looked up again by its id and its folder just before it leaves, which is right; two commands per book, one after the other, no way to stop, and only the first failure is told (`src/bookActions.ts:42-88`, medium). Ctrl+A then Delete on 20,000 books is 40,000 commands.
+- **Removing several books**: one question that gives only their number; each book is looked up again by its id and its folder just before it leaves, which is right; two commands per book, one after the other, no way to stop, and only the first failure is told (`src/bookActions.ts:42-88`, medium). Ctrl+A then Delete on 20,000 books is 40,000 commands. *Closed in session 7: one command for all the books chosen, marked or removed (`books_to_each`), stopped by a button of the bar between two books; each book is still looked up again by its number and its card's id just before it changes, and every failure is told.*
 - **The wall can lose its place for the Tab key** (`src/bookList.ts:127-137`, medium): when the book the keyboard is on is scrolled out of what is drawn, no cover can be reached by Tab.
-- **Choosing one book draws every cover shown again** (medium): the choice is held in `App`, nothing is memoized, and a set of every book's number is built at each drawing of the wall, each frame of scrolling included.
+- **Choosing one book draws every cover shown again** (medium): the choice is held in `App`, nothing is memoized, and a set of every book's number is built at each drawing of the wall, each frame of scrolling included. *Closed in session 7 for the covers: a cover is memoized, and choosing one draws again the covers whose choice changed.*
 - **Back and forward rewrite what is remembered**: going forward to a page left earlier puts back its order and saves it, over one chosen since (medium). Decided on 2026-12-03: a step no longer holds an order; the last one chosen holds.
 - Bulk actions cannot reach a book that is not shown: the choice is cut down to the list at each drawing. A filter typed therefore takes books out of the choice for good. Decided on 2026-12-03: kept, so that an action on several books never reaches a book one cannot see.
 - The right-click menu and the palette are built as they should be for a screen reader, with small gaps: a click inside the palette, outside its list, leaves it deaf to Escape and Ctrl+K **[thought]**; Enter in the palette does not wait for an input method to finish **[thought]**; the table marks its rows as chosen in a role that does not allow it.
@@ -142,7 +142,7 @@ Counted on `main`, and on `claude/gestes-quotidiens` where it differs.
 
 The checks would catch the names declared twice, and none of the seven.
 
-**Settled on 2026-12-03** (session 3): each of the seven has its line in the journal, as do the three faults of the branch fixed with them (going back with a card being typed in, Tab's place on the wall, every failure told). Removing several books is still two commands per book (session 7).
+**Settled on 2026-12-03** (session 3): each of the seven has its line in the journal, as do the three faults of the branch fixed with them (going back with a card being typed in, Tab's place on the wall, every failure told). Removing several books is still two commands per book (session 7). *One command since session 7.*
 
 ### The Rust written that day
 
@@ -152,10 +152,10 @@ What holds **[seen]**: every card, cover, setting, batch, shelf and reading plac
 
 What is wrong:
 
-- **The first opening after the update freezes the window** (`lib.rs:1115`, `library.rs:108-111`, high) **[seen]**. *Closed in session 2: `get_releases` is off the window's thread, a request that comes during a reading waits for it and takes its outcome, any two scans of one index run one after the other, and the progress is sent as `library-reading` events (shown in session 7).* Since "Finding", opening the library reads the whole folder again when the index is older than the program. `get_releases` does that opening, and it is one of the commands that run on the window's thread. The window asks for it and for `get_library` in the same instant (`src/App.tsx:197`, `:225`). So, once after each update that changes the index:
+- **The first opening after the update freezes the window** (`lib.rs:1115`, `library.rs:108-111`, high) **[seen]**. *Closed in session 2: `get_releases` is off the window's thread, a request that comes during a reading waits for it and takes its outcome, any two scans of one index run one after the other, and the progress is sent as `library-reading` events (shown since session 7).* Since "Finding", opening the library reads the whole folder again when the index is older than the program. `get_releases` does that opening, and it is one of the commands that run on the window's thread. The window asks for it and for `get_library` in the same instant (`src/App.tsx:197`, `:225`). So, once after each update that changes the index:
   - the window does not answer while every card is read and every thumbnail made again (the ones named by number have just been removed), and no progress is shown;
   - two readings of the folder run at once; the second waits for the first, then fails or does it all again **[thought]**; both write the same temporary thumbnail files **[thought]**.
-- **A reading that fails keeps the library shut** (`library.rs:111`, medium) **[seen]**: one folder that cannot be read, a full disk or a locked index, and nothing opens, though the books already in the index could be shown. *Closed in session 2: the books the index holds are shown and the view carries the failure (`readingFailed`, not shown until session 7). An index that cannot be opened at all still keeps the library shut.*
+- **A reading that fails keeps the library shut** (`library.rs:111`, medium) **[seen]**: one folder that cannot be read, a full disk or a locked index, and nothing opens, though the books already in the index could be shown. *Closed in session 2: the books the index holds are shown and the view carries the failure (`readingFailed`, said in the window since session 7). An index that cannot be opened at all still keeps the library shut.*
 - **"Is the index up to date?" reads the whole table of books, at each key typed** (`folder/find.rs:74`, `folder/index.rs:399`, medium) **[seen]**. The question has no index of its own, and when the answer is no, SQLite goes through every row, each with its book's details and summary. It is asked by each search, each list of filters, each smart shelf and each opening. *Closed in session 2: two partial indexes hold only the rows marked, and a test reads SQLite's plan.*
 - **A calibre library that is only read can lose its thumbnails** (`folder/index.rs:57-61`, `:80`, `lib.rs:705`, medium) **[seen]**, whether the page that does it can be reached in that mode **[thought]**. Its thumbnails are named by calibre's number; the files named by number are removed whenever an index is opened for the first time, and plugging a reader in opens one. *Closed in session 2: they are removed at a scan, which only a library that is a folder has.*
 - **A wrong letter costs a pass through the vocabulary, twice when nothing is near, at each key** (`folder/find.rs:523-558`, medium) **[thought]**; a paragraph pasted into the search does it once per unknown word. No limit on the number of answers; one letter typed matches nearly every book and ranks them all (`folder/find.rs:621`, low). **[measured]** at 100,000 books: the wrong letter cost 40 ms more than the right word before session 2, hidden under the question "is the index up to date?"; since session 2 it is the whole of its search, 84 ms against 1.2 ms for the right word, so medium stands. One letter matches 94 % of the books and takes 177 ms.
@@ -193,7 +193,7 @@ Each is one branch and one pull request, and can be handed to someone who has re
 | 4 | Measured at 100,000 books (**done**, 2026-12-03) | new files only | 1 |
 | 5 | One writer per book, an undo that undoes its own (**done**, 2026-12-03) | `folder/` (cards, edits, batches, shelves), `durable.rs`, `device/store.rs` | 2 |
 | 6 | Nothing closes the window | `convert/`, `device/kobo.rs`, the jobs of `lib.rs` | 2 |
-| 7 | Fast in the window | `src/` | 3, and 4 for the figures |
+| 7 | Fast in the window (**done**, 2026-12-03) | `src/`, and one command in `lib.rs` and `folder/edit.rs` | 3, and 4 for the figures |
 | 8 | Formatted and linted | every file | everything above merged |
 | 9 | Tidying | `library.rs`, the two network clients, `lib.rs`, `App.tsx` | 8 |
 | 10 | The first tests of the interface, and the Rust tests that are missing | new test files | 8 |
@@ -215,7 +215,7 @@ Done when: a pull request from a branch shows the checks (the four, and the exam
 Rust only. The fault that everyone updating would meet.
 
 - `get_releases` leaves the window's thread.
-- One reading of the folder at a time: a second request waits for the first and takes its result. Its progress is sent to the window (the page shows it in session 7).
+- One reading of the folder at a time: a second request waits for the first and takes its result. Its progress is sent to the window (the page shows it since session 7).
 - A reading that fails does not keep the library shut: the books the index already has are shown, and the failure is told.
 - "Is the index up to date?" is answered from a mark, not by going through every book.
 - The thumbnails named by number are removed only for a library that is a folder.
@@ -301,6 +301,15 @@ On `src/`, after session 3.
 - Several books removed or marked: one command for all, which can be stopped.
 
 Done when: on the library of 100,000 books of session 4, typing in the search never waits for the list, and the figures before and after are in the journal.
+
+**Done on 2026-12-03**, measured outside the window: a production build in a headless browser, the index stood in for by the window's own search in a worker (see the journal). Session 5 was merged first, so the last point is in: one command, `books_to_each`, in `folder/edit.rs` and `lib.rs` (beside `book_remove`, away from the jobs session 6 changes); it takes no "running" mark of the jobs' kind. Session 6's limit on the search (10,000 answers ranked, every answer still sent) asks nothing of the window: past it the answer comes with `ranked` false and the window orders it as asked, so the count, the list and the books put on a shelf stay right. Left out:
+
+- The conflict copies and the `.part` files a reading finds (`conflicts` and `unfinished` of the scan's report) are still shown nowhere: not on this list, and their place is the folder's page beside the cards that cannot be read, not a line beside `readingFailed`. Session 5's three new codes (`cardChanged`, `shelfChanged`, `coverChanged`) were given words.
+- Each book changed still has the window build its lists again from every book: the order, the series, the authors, the languages, about 0.7 s at 100,000 books for one book marked read (measured), where it was 432 s.
+- The Series and Authors pages still filter by the raw text typed.
+- The progress is shown for the reading the opening makes, not for "read the folder again" asked by hand (it says nothing until it ends, as before).
+- The table's rows are not memoized; the covers are.
+- No test of a component: `GroupGrid`, the memoized cover, the bars and the wiring in `App.tsx` were tried in the headless browser only.
 
 ### 8. Formatted and linted
 

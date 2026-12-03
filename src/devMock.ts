@@ -120,6 +120,8 @@ export function installDevMock() {
   const unreadBooks = new Set<number>();
   // books "removed" from the library (until the page is loaded again)
   const removedBooks = new Set<number>();
+  // the books being marked or removed were told to stop
+  let eachStopped = false;
   let readerGone = false;
   const readerShelf = async () => {
     const books = ((await readJson("/dev/library.json")) as { id: number; title: string; authors: string[]; series: string | null }[] | null) ?? [];
@@ -175,8 +177,24 @@ export function installDevMock() {
   w.__TAURI_INTERNALS__ = {
     async invoke(cmd, args) {
       switch (cmd) {
-        case "get_library":
-          return libraryView();
+        // ?reading in the address: the first opening after an update, the folder read again with
+        // its progress; ?readingfailed: that reading failed, the books known before are shown
+        case "get_library": {
+          const params = new URLSearchParams(location.search);
+          if (params.has("reading") || params.has("readingfailed")) {
+            const total = ((await readJson("/dev/library.json")) as unknown[] | null)?.length ?? 0;
+            emit("library-reading", { step: "books", done: 0, total });
+            await new Promise((done) => setTimeout(done, 800));
+            for (const step of ["cards", "covers"]) {
+              for (let done = 0; done <= total; done += Math.ceil(total / 8)) {
+                emit("library-reading", { step, done, total });
+                await new Promise((wait) => setTimeout(wait, 250));
+              }
+            }
+          }
+          const view = await libraryView();
+          return view && params.has("readingfailed") ? { ...view, readingFailed: { code: "io", detail: "D:/Books/Armarius/Pratchett, Terry/Mort: access denied" } } : view;
+        }
         // ?update in the address: a new version is waiting
         case "app_info":
           return { version: "0.1.0", updates: new URLSearchParams(location.search).has("update") };
@@ -327,6 +345,35 @@ export function installDevMock() {
         case "book_cover_from_web":
         case "book_set_cover":
           return null;
+        case "books_to_each": {
+          // (one book every 40 ms, as on a slow disk: long enough to stop it)
+          const { books, what } = args as { books: { id: number; uuid: string }[]; what: "read" | "unread" | "remove" };
+          eachStopped = false;
+          const changed: number[] = [];
+          const removed: number[] = [];
+          let stopped = false;
+          for (const [at, book] of books.entries()) {
+            if (eachStopped) {
+              stopped = true;
+              break;
+            }
+            await new Promise((done) => setTimeout(done, 40));
+            if (what === "remove") {
+              removedBooks.add(book.id);
+              removed.push(book.id);
+            } else {
+              (what === "read" ? readBooks : unreadBooks).add(book.id);
+              (what === "read" ? unreadBooks : readBooks).delete(book.id);
+              changed.push(book.id);
+            }
+            emit("books-each", [at + 1, books.length]);
+          }
+          const view = await libraryView();
+          return { changed: ((view?.books ?? []) as { id: number }[]).filter((b) => changed.includes(b.id)), removed, failed: [], stopped };
+        }
+        case "cancel_books_to_each":
+          eachStopped = true;
+          return null;
         case "book_remove":
           removedBooks.add(Number(args?.id));
           return null;
@@ -360,7 +407,7 @@ export function installDevMock() {
           await new Promise((done) => setTimeout(done, 700));
           readerGone = true;
           return null;
-        case "book_set_read":
+        case "book_set_read": {
           if (args?.read) {
             readBooks.add(Number(args?.id));
             unreadBooks.delete(Number(args?.id));
@@ -368,7 +415,10 @@ export function installDevMock() {
             readBooks.delete(Number(args?.id));
             unreadBooks.add(Number(args?.id));
           }
-          return null;
+          // (the book as it is now, as the command gives it back)
+          const view = await libraryView();
+          return (view?.books as { id: number }[] | undefined)?.find((b) => b.id === Number(args?.id)) ?? null;
+        }
         case "devices":
           return readerGone || new URLSearchParams(location.search).has("noreader")
             ? []

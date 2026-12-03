@@ -12,6 +12,7 @@
   },
   "search": {
     "label": "Search",
+    "indexOnly": "Without the library’s index, the publisher, the ISBN and the summary are not known: what asks for them finds no book here.",
     "placeholder": "Title, author, series…"
   },
   "count": {
@@ -24,6 +25,7 @@
   },
   "library": {
     "title": "Library",
+    "searching": "Searching…",
     "noneOpen": "No library open.",
     "results_one": "{{count, number}} book for “{{query}}”",
     "results_other": "{{count, number}} books for “{{query}}”",
@@ -95,6 +97,9 @@
     "badCard": "A book’s card cannot be read: {{detail}}",
     "libraryUnreachable": "The library folder cannot be reached: {{detail}}",
     "bookNotInLibrary": "This book is not in your library: {{detail}}",
+    "cardChanged": "Another program kept changing this book’s card while Armarius was writing it; nothing was written over it. Try again in a moment. ({{detail}})",
+    "shelfChanged": "This shelf was changed by another program while Armarius was writing it; nothing was written over it. Try again. ({{detail}})",
+    "coverChanged": "The book’s cover was changed in the meantime; the enlarged cover was not put over it. ({{detail}})",
     "coverUnavailable": "The cover could not be downloaded: {{detail}}",
     "enhanceUnsupported": "Sharpening covers is not available for this kind of computer.",
     "enhanceEngineMissing": "The engine that sharpens covers is not on this computer yet.",
@@ -605,6 +610,10 @@
     "unreachable": "The library folder cannot be reached right now (disk unplugged, or sync folder not started). The books shown are those known at the last opening.",
     "rescanHint": "Books added, changed or removed in the folder by another device appear when the folder is read again.",
     "rescanning": "Reading the folder…",
+    "readingBooks": "Reading the library folder again after the update: {{total, number}} books found…",
+    "readingCards": "Reading the books’ cards: {{done, number}} of {{total, number}}",
+    "readingCovers": "Making the thumbnails again: {{done, number}} of {{total, number}}",
+    "readingFailed": "The library folder could not be read again ({{detail}}). The books shown are those Armarius already knew; it will try again at the next opening.",
     "rescanDone_one": "{{n}} book in the folder. Added: {{added}}, changed: {{updated}}, removed: {{removed}}.",
     "rescanDone_other": "{{n}} books in the folder. Added: {{added}}, changed: {{updated}}, removed: {{removed}}.",
     "unreadable_one": "{{n}} folder has a card that cannot be read:",
@@ -1043,6 +1052,8 @@
     "count_one": "{{count, number}} book chosen",
     "count_other": "{{count, number}} books chosen",
     "working": "{{done}} of {{total}}…",
+    "stop": "Stop",
+    "stopped": "Stopped: {{done, number}} of {{total, number}} books were done; the others were not touched.",
     "organize": "Organize…",
     "remove": "Remove…",
     "more": "More actions",

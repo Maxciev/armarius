@@ -12,6 +12,7 @@
   },
   "search": {
     "label": "Zoeken",
+    "indexOnly": "Zonder de index van de bibliotheek zijn de uitgever, het ISBN en de samenvatting onbekend: wat daarnaar vraagt, vindt hier geen boek.",
     "placeholder": "Titel, auteur, reeks…"
   },
   "count": {
@@ -24,6 +25,7 @@
   },
   "library": {
     "title": "Bibliotheek",
+    "searching": "Zoeken…",
     "noneOpen": "Geen bibliotheek geopend.",
     "results_one": "{{count, number}} boek voor ‘{{query}}’",
     "results_other": "{{count, number}} boeken voor ‘{{query}}’",
@@ -95,6 +97,9 @@
     "badCard": "De beschrijving van een boek kan niet worden gelezen: {{detail}}",
     "libraryUnreachable": "De bibliotheekmap is niet bereikbaar: {{detail}}",
     "bookNotInLibrary": "Dit boek staat niet in je bibliotheek: {{detail}}",
+    "cardChanged": "Een ander programma bleef de kaart van dit boek wijzigen terwijl Armarius haar schreef; er is niets overschreven. Probeer het zo meteen opnieuw. ({{detail}})",
+    "shelfChanged": "Deze plank is door een ander programma gewijzigd terwijl Armarius haar schreef; er is niets overschreven. Probeer het opnieuw. ({{detail}})",
+    "coverChanged": "De omslag van het boek is intussen gewijzigd; de vergrote omslag is er niet overheen gezet. ({{detail}})",
     "coverUnavailable": "De omslag kon niet worden gedownload: {{detail}}",
     "enhanceUnsupported": "Omslagen scherper maken is niet beschikbaar voor dit soort computer.",
     "enhanceEngineMissing": "Het onderdeel dat omslagen scherper maakt, staat nog niet op deze computer.",
@@ -605,6 +610,10 @@
     "unreachable": "De bibliotheekmap is nu niet bereikbaar (schijf niet aangesloten of synchronisatiemap niet gestart). Je ziet de boeken die bij de laatste keer openen bekend waren.",
     "rescanHint": "Boeken die een ander apparaat in de map heeft toegevoegd, gewijzigd of verwijderd, verschijnen wanneer de map opnieuw wordt ingelezen.",
     "rescanning": "Map wordt gelezen…",
+    "readingBooks": "De bibliotheekmap wordt na de update opnieuw gelezen: {{total, number}} boeken gevonden…",
+    "readingCards": "De kaarten van de boeken worden gelezen: {{done, number}} van {{total, number}}",
+    "readingCovers": "De miniaturen worden opnieuw gemaakt: {{done, number}} van {{total, number}}",
+    "readingFailed": "De bibliotheekmap kon niet opnieuw worden gelezen ({{detail}}). De getoonde boeken zijn die Armarius al kende; bij de volgende keer openen probeert het opnieuw.",
     "rescanDone_one": "{{n}} boek in de map. Toegevoegd: {{added}}, gewijzigd: {{updated}}, verwijderd: {{removed}}.",
     "rescanDone_other": "{{n}} boeken in de map. Toegevoegd: {{added}}, gewijzigd: {{updated}}, verwijderd: {{removed}}.",
     "unreadable_one": "{{n}} map heeft een beschrijving die niet kan worden gelezen:",
@@ -1043,6 +1052,8 @@
     "count_one": "{{count, number}} boek gekozen",
     "count_other": "{{count, number}} boeken gekozen",
     "working": "{{done}} van {{total}}…",
+    "stop": "Stoppen",
+    "stopped": "Gestopt: {{done, number}} van {{total, number}} boeken zijn verwerkt; de andere zijn niet aangeraakt.",
     "organize": "Ordenen…",
     "remove": "Verwijderen…",
     "more": "Meer acties",

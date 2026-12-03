@@ -4,9 +4,10 @@ import { useTranslation } from "react-i18next";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type { Book, ConvertPlan, LibraryView, ReaderDevice, ReaderProfile, SendReport } from "../types";
-import { bookMatches, cycleOf, errorMessage, fmtBytes, fmtDuration, normalize, shelfBooks, sortBooks, thumbUrl } from "../library";
+import { cycleOf, errorMessage, fmtBytes, fmtDuration, normalize, shelfBooks, sortBooks, thumbUrl } from "../library";
 import { heldCount, readerColor, readerLabel, type KnownReader, type ReaderBook } from "../readers";
 import { seriesText } from "../sorting";
+import { findLocally } from "../finding";
 
 /** The orders the books to send can be listed in. */
 type ListOrder = "added" | "title" | "author" | "series" | "cycle";
@@ -32,8 +33,8 @@ interface Props {
   /** The readers the library knows (for their colours, and to list them when none is plugged in). */
   readers: KnownReader[];
   onOpenSettings: () => void;
-  /** Books were marked read: the library as it is now. */
-  onLibraryChanged: (view: LibraryView) => void;
+  /** Books were marked read: those books as they are now (the rest of the library is as it was). */
+  onBooksChanged: (books: Book[]) => void;
   /** What a reader holds changed: the dots on the covers are worked out again. */
   onReadersChanged: () => void;
 }
@@ -79,7 +80,7 @@ function stopWatching() {
 
 const CHANGED_LABELS: Record<string, string> ={ title: "sort.fields.title", authors: "sort.fields.authors", series: "sort.fields.series", cover: "sort.cover", summary: "sort.fields.comments", read: "book.read" };
 
-export function ReaderPage({ lib, readers, onOpenSettings, onLibraryChanged, onReadersChanged }: Props) {
+export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onReadersChanged }: Props) {
   const { t, i18n } = useTranslation();
   const [devices, setDevices] = useState<ReaderDevice[] | null>(null);
   const [profiles, setProfiles] = useState<ReaderProfile[]>([]);
@@ -186,7 +187,10 @@ export function ReaderPage({ lib, readers, onOpenSettings, onLibraryChanged, onR
         setShelf(found);
         setSentNow(new Set());
         setMarked(found.markedRead.length);
-        if (found.view) onLibraryChanged(found.view);
+        if (found.view) {
+          const marked = new Set(found.markedRead);
+          onBooksChanged(found.view.books.filter((b) => marked.has(b.id)));
+        }
         onReadersChanged();
       } catch (e) {
         if (shelfOf.current === key) setError(e);
@@ -194,7 +198,7 @@ export function ReaderPage({ lib, readers, onOpenSettings, onLibraryChanged, onR
         if (shelfOf.current === key) setReading(null);
       }
     },
-    [onLibraryChanged, onReadersChanged],
+    [onBooksChanged, onReadersChanged],
   );
 
   useEffect(() => {
@@ -277,7 +281,8 @@ export function ReaderPage({ lib, readers, onOpenSettings, onLibraryChanged, onR
   const readOnReader = useMemo(() => new Map((shelf?.books ?? []).filter((b) => b.book !== null && b.read).map((b) => [b.book!, b.read!])), [shelf]);
   const outdated = useMemo(() => (shelf?.books ?? []).filter((b) => b.book !== null && b.outdated.length > 0 && !sentNow.has(b.book) && byId.has(b.book)), [shelf, sentNow, byId]);
 
-  const words = useMemo(() => normalize(query).split(" ").filter(Boolean), [query]);
+  // the books the words typed find, by the library's plain search (the same rule as the palette's and the search's without the index)
+  const words = useMemo(() => (lib && query.trim() ? new Set(findLocally(lib.books, query, {})) : null), [lib, query]);
   const names = useMemo(() => {
     const authors = new Set<string>();
     const series = new Set<string>();
@@ -310,7 +315,7 @@ export function ReaderPage({ lib, readers, onOpenSettings, onLibraryChanged, onR
 
   const matching = useMemo(() => {
     if (!lib || focus) return [];
-    const found = lib.books.filter((b) => (showAll || !onReader.has(b.id)) && bookMatches(b, words));
+    const found = lib.books.filter((b) => (showAll || !onReader.has(b.id)) && (!words || words.has(b.id)));
     if (order === "series" || order === "cycle") {
       // books of a series (or of a cycle) together and in their order; those without one last
       const collator = new Intl.Collator(i18n.language, { sensitivity: "base", numeric: true });

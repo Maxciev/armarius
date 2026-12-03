@@ -42,8 +42,8 @@ interface Props {
   /** Opens the books of an author, or of a cycle that belongs to no series. */
   onOpenShelf: (by: ShelfBy, name: string) => void;
   onOpenSettings: () => void;
-  /** The book changed (or left the library): show the library as it is now. */
-  onChanged: () => void;
+  /** The book changed: its card as it is now (the library shows it, and its cover again). */
+  onChanged: (book: Book) => void;
   /** The details typed by hand were saved: the page closes, back where the user came from. */
   onSaved: (title: string) => void;
   onRemoved: (title: string) => void;
@@ -159,13 +159,22 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onOpenSet
   // the cover changed (another one chosen, one of the reserve put in use): "Sharper cover" asks again what it can do
   const [coverStamp, setCoverStamp] = useState(0);
 
-  const load = useCallback(async () => {
+  /** Reads the book again; its details, or null when they cannot be read. */
+  const load = useCallback(async (): Promise<BookDetails | null> => {
     try {
-      setDetails(await invoke<BookDetails>("book_details", { id }));
+      const found = await invoke<BookDetails>("book_details", { id });
+      setDetails(found);
+      return found;
     } catch (e) {
       setError(e);
+      return null;
     }
   }, [id]);
+  /** Reads the book again and tells the library, which changes this book alone. */
+  const reload = useCallback(async () => {
+    const found = await load();
+    if (found) onChanged(found.book);
+  }, [load, onChanged]);
 
   useEffect(() => {
     setDetails(null);
@@ -233,10 +242,9 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onOpenSet
     setNote(null);
     try {
       await action();
-      await load();
+      await reload();
       loadSpares();
       setCoverStamp((n) => n + 1);
-      onChanged();
       setNote(done);
       return true;
     } catch (e) {
@@ -344,7 +352,6 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onOpenSet
     setError(null);
     try {
       await invoke("book_remove", { id });
-      onChanged();
       onRemoved(b.title);
     } catch (e) {
       setError(e);
@@ -488,9 +495,8 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onOpenSet
               stamp={coverStamp}
               onDone={() => {
                 // the cover as it was is in reserve now
-                load();
+                void reload();
                 loadSpares();
-                onChanged();
               }}
             />
           ) : null}
@@ -696,10 +702,7 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onOpenSet
                   id={id}
                   files={details.files}
                   disabled={busy}
-                  onDone={() => {
-                    load();
-                    onChanged();
-                  }}
+                  onDone={() => void reload()}
                 />
               </dd>
               {Object.keys(details.identifiers).length ? (

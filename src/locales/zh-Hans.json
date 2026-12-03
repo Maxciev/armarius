@@ -12,6 +12,7 @@
   },
   "search": {
     "label": "搜索",
+    "indexOnly": "没有书库的索引，就不知道出版社、ISBN 和简介：要求这些的搜索在这里找不到任何书。",
     "placeholder": "书名、作者、系列…"
   },
   "count": {
@@ -21,6 +22,7 @@
   },
   "library": {
     "title": "书库",
+    "searching": "正在搜索…",
     "noneOpen": "尚未打开书库。",
     "results_other": "“{{query}}”的搜索结果：{{count, number}} 本书",
     "noMatch": "没有匹配的书。",
@@ -88,6 +90,9 @@
     "badCard": "一本书的记录无法读取：{{detail}}",
     "libraryUnreachable": "无法访问书库文件夹：{{detail}}",
     "bookNotInLibrary": "这本书不在您的书库中：{{detail}}",
+    "cardChanged": "在 Armarius 写入时，另一个程序不断修改这本书的卡片；没有覆盖任何内容。请稍后再试。（{{detail}}）",
+    "shelfChanged": "在 Armarius 写入时，另一个程序修改了这个书架；没有覆盖任何内容。请再试一次。（{{detail}}）",
+    "coverChanged": "这本书的封面在此期间已更改；放大的封面没有替换它。（{{detail}}）",
     "coverUnavailable": "无法下载封面：{{detail}}",
     "enhanceUnsupported": "这类电脑无法使用封面清晰化功能。",
     "enhanceEngineMissing": "让封面更清晰的引擎还不在这台电脑上。",
@@ -586,6 +591,10 @@
     "unreachable": "目前无法访问书库文件夹（磁盘未连接，或同步文件夹未启动）。显示的是上次打开时已知的书。",
     "rescanHint": "其他设备在文件夹中添加、更改或移除的书，会在重新读取文件夹后显示。",
     "rescanning": "正在读取文件夹…",
+    "readingBooks": "更新后正在重新读取书库文件夹：已找到 {{total, number}} 本书…",
+    "readingCards": "正在读取书籍卡片：{{done, number}} / {{total, number}}",
+    "readingCovers": "正在重新生成缩略图：{{done, number}} / {{total, number}}",
+    "readingFailed": "无法重新读取书库文件夹（{{detail}}）。显示的是 Armarius 已经知道的书；下次打开时会再试一次。",
     "rescanDone_other": "文件夹中有 {{n}} 本书。新增：{{added}}，更改：{{updated}}，移除：{{removed}}。",
     "unreadable_other": "{{n}} 个文件夹中的记录无法读取："
   },
@@ -981,6 +990,8 @@
     "chosen": "已选",
     "count_other": "已选 {{count, number}} 本书",
     "working": "{{done}} / {{total}}…",
+    "stop": "停止",
+    "stopped": "已停止：{{total, number}} 本书中已处理 {{done, number}} 本，其余未作改动。",
     "organize": "整理…",
     "remove": "移除…",
     "more": "更多操作",

@@ -1,7 +1,7 @@
 import { useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { KnownReader } from "../readers";
-import { sameSearch, type Shelf, type ShelfSearch, type Shelves } from "../finding";
+import { shelfToUpdate, type Shelf, type ShelfSearch, type Shelves } from "../finding";
 import { confirmFirst } from "../dialogs";
 import { OVER, useDismiss } from "../popover";
 import { ActiveFilters } from "./FindControls";
@@ -223,8 +223,8 @@ interface MenuProps {
   shelves: Shelves;
   /** What is asked now (words, filters); null when nothing is. */
   search: ShelfSearch | null;
-  /** The books shown. */
-  books: number[];
+  /** The books shown; null while the search's answer is awaited (the books shown are an older answer's). */
+  books: number[] | null;
   /** The smart shelf whose search was opened here, to change it. */
   from: Shelf | null;
   onMessage: (message: string) => void;
@@ -245,7 +245,7 @@ export function ShelfMenu({ shelves, search, books, from, onMessage }: MenuProps
   };
   useDismiss(open, close, box);
   const manual = shelves.list.filter((s) => !s.search);
-  const changed = from?.search && search && !sameSearch(from.search, search) ? from : null;
+  const changed = shelfToUpdate(from, search);
   return (
     <div className="chips shelf-menu-box" ref={box}>
       <button type="button" className="chip" aria-haspopup="dialog" aria-expanded={open} onClick={() => (open ? close() : setOpen(true))}>
@@ -288,7 +288,7 @@ export function ShelfMenu({ shelves, search, books, from, onMessage }: MenuProps
           ) : (
             <p className="muted small">{t("shelves.keepHint")}</p>
           )}
-          {search && books.length ? (
+          {search && (books === null || books.length) ? (
             <>
               <h3>{t("shelves.putShown")}</h3>
               {manual.map((shelf) => (
@@ -296,7 +296,9 @@ export function ShelfMenu({ shelves, search, books, from, onMessage }: MenuProps
                   key={shelf.id}
                   type="button"
                   className="shelf-menu-item"
+                  disabled={!books}
                   onClick={async () => {
+                    if (!books) return;
                     const put = await shelves.put(shelf.id, books, true);
                     if (put) onMessage(t("shelves.added", { name: put.name }));
                     close();
@@ -311,13 +313,14 @@ export function ShelfMenu({ shelves, search, books, from, onMessage }: MenuProps
                   action={t("shelves.create")}
                   onCancel={() => setNaming(null)}
                   onName={async (name) => {
+                    if (!books) return;
                     const shelf = await shelves.create(name, null, books);
                     if (shelf) onMessage(t("shelves.added", { name: shelf.name }));
                     close();
                   }}
                 />
               ) : (
-                <button type="button" className="shelf-menu-item" onClick={() => setNaming("manual")}>
+                <button type="button" className="shelf-menu-item" disabled={!books} onClick={() => setNaming("manual")}>
                   {t("shelves.new")}
                 </button>
               )}

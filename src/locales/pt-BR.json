@@ -12,6 +12,7 @@
   },
   "search": {
     "label": "Buscar",
+    "indexOnly": "Sem o índice da biblioteca, a editora, o ISBN e o resumo não são conhecidos: o que os pede não encontra aqui nenhum livro.",
     "placeholder": "Título, autor, série…"
   },
   "count": {
@@ -27,6 +28,7 @@
   },
   "library": {
     "title": "Biblioteca",
+    "searching": "Buscando…",
     "noneOpen": "Nenhuma biblioteca aberta.",
     "results_one": "{{count, number}} livro para “{{query}}”",
     "results_many": "{{count, number}} livros para “{{query}}”",
@@ -102,6 +104,9 @@
     "badCard": "O registro de um livro não pode ser lido: {{detail}}",
     "libraryUnreachable": "A pasta da biblioteca não está acessível: {{detail}}",
     "bookNotInLibrary": "Este livro não está na sua biblioteca: {{detail}}",
+    "cardChanged": "Outro programa continuava alterando a ficha deste livro enquanto o Armarius a gravava; nada foi sobrescrito. Tente de novo em instantes. ({{detail}})",
+    "shelfChanged": "Esta estante foi alterada por outro programa enquanto o Armarius a gravava; nada foi sobrescrito. Tente de novo. ({{detail}})",
+    "coverChanged": "A capa do livro mudou nesse meio-tempo; a capa ampliada não foi colocada no lugar dela. ({{detail}})",
     "coverUnavailable": "Não foi possível baixar a capa: {{detail}}",
     "enhanceUnsupported": "Deixar as capas mais nítidas não está disponível para este tipo de computador.",
     "enhanceEngineMissing": "O motor que deixa as capas mais nítidas ainda não está neste computador.",
@@ -624,6 +629,10 @@
     "unreachable": "A pasta da biblioteca não está acessível no momento (disco desconectado ou pasta de sincronização não iniciada). Os livros exibidos são os conhecidos na última abertura.",
     "rescanHint": "Os livros adicionados, alterados ou removidos na pasta por outro dispositivo aparecem quando a pasta é relida.",
     "rescanning": "Lendo a pasta…",
+    "readingBooks": "Lendo de novo a pasta da biblioteca após a atualização: {{total, number}} livros encontrados…",
+    "readingCards": "Lendo as fichas dos livros: {{done, number}} de {{total, number}}",
+    "readingCovers": "Criando de novo as miniaturas: {{done, number}} de {{total, number}}",
+    "readingFailed": "Não foi possível ler de novo a pasta da biblioteca ({{detail}}). Os livros mostrados são os que o Armarius já conhecia; ele tentará de novo na próxima abertura.",
     "rescanDone_one": "{{n}} livro na pasta. Adicionados: {{added}}, alterados: {{updated}}, removidos: {{removed}}.",
     "rescanDone_many": "{{n}} livros na pasta. Adicionados: {{added}}, alterados: {{updated}}, removidos: {{removed}}.",
     "rescanDone_other": "{{n}} livros na pasta. Adicionados: {{added}}, alterados: {{updated}}, removidos: {{removed}}.",
@@ -1105,6 +1114,8 @@
     "count_many": "{{count, number}} livros escolhidos",
     "count_other": "{{count, number}} livros escolhidos",
     "working": "{{done}} de {{total}}…",
+    "stop": "Parar",
+    "stopped": "Interrompido: {{done, number}} de {{total, number}} livros foram tratados; os outros não foram tocados.",
     "organize": "Organizar…",
     "remove": "Remover…",
     "more": "Mais ações",
