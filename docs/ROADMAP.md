@@ -2,7 +2,7 @@
 
 What comes next for Armarius, in the order it will be done. What works today is in the [README](../README.md); what was done, tried and decided so far, day by day, is in the [journal](JOURNAL.md).
 
-Rewritten on 2026-12-02 after an audit of version 0.4.0: the code, the tests, and every page of the application.
+Rewritten on 2026-12-02 after an audit of version 0.4.0: the code, the tests, and every page of the application. The [audit](AUDIT.md) is kept up to date: what each finding has become, and the sessions of work that follow from it.
 
 ## The aim
 
