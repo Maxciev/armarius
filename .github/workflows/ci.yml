@@ -1,8 +1,10 @@
-# Checks every change: the interface's types and tests, then the Rust tests and clippy.
+# Checks every change: the interface's types and tests, the Rust tests, clippy and the examples.
 #
-# Runs on every push, and on pull requests that come from a fork (one from a branch of this
-# repository is already checked by its push). It builds no installer and signs nothing: that is
-# the release workflow's work.
+# Runs on every push, and on every pull request. A pull request is checked as GitHub merges it
+# with the branch it goes into (`refs/pull/N/merge`), so what is checked there is what `main` will
+# hold, not the branch alone; a branch cut before this file existed is checked too. The push of the
+# same branch runs on its own beside it: the repository is public, so both cost nothing.
+# It builds no installer and signs nothing: that is the release workflow's work.
 #
 # On Windows, the one system Armarius is published for today; macOS and Linux join with their
 # builds.
@@ -18,13 +20,15 @@ on:
 permissions:
   contents: read
 
+# A newer push cancels the older run of the same branch, and a newer commit on a pull request the
+# older run of that pull request. The event is part of the name, so a push and its pull request
+# never cancel each other.
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
   checks:
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: windows-latest
     timeout-minutes: 45
     steps:
@@ -57,6 +61,7 @@ jobs:
 
       # The library and the program only: the examples are tools run by hand against real
       # libraries and readers, and linking all of them at once has run a computer out of memory.
+      # They are compiled below, not linked.
       - name: Rust, tests
         working-directory: src-tauri
         run: cargo test --lib --bins
@@ -64,3 +69,9 @@ jobs:
       - name: Rust, clippy
         working-directory: src-tauri
         run: cargo clippy --lib --bins --tests -- -D warnings
+
+      # The examples are checked, not linked nor run: they only have to keep compiling as the
+      # library changes under them.
+      - name: Rust, examples
+        working-directory: src-tauri
+        run: cargo check --examples
