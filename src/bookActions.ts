@@ -3,6 +3,7 @@
 
 import { useCallback, useMemo, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import { useTranslation } from "react-i18next";
 import type { Book, BookDetails } from "./types";
@@ -39,55 +40,61 @@ export interface Progress {
   total: number;
 }
 
+/** What `books_to_each` does to each book. */
+type ToEach = "read" | "unread" | "remove";
+
+/** What `books_to_each` did. */
+interface EachDone {
+  changed: Book[];
+  removed: number[];
+  failed: { id: number; error: { code: string; detail: string } }[];
+  /** Stopped before the last book: the books after were not touched. */
+  stopped: boolean;
+}
+
 export function useBookActions({ changed, dropped, say, fail }: Options) {
   const { t, i18n } = useTranslation();
   const [busy, setBusy] = useState<Progress | null>(null);
   const running = useRef(false);
 
   /**
-   * Does the same thing to each book in turn; what failed is said once all are done. `change`
-   * gives back the book as it is now, or null when it left the library; the library shown then
-   * changes those books alone, once, at the end.
+   * Does the same thing to each book, in one command that can be stopped (`stop`): each book is
+   * looked up again by its number and its card's id just before it changes. The library shown
+   * then changes those books alone, once, at the end; what failed is said then. How many books
+   * were done.
    */
-  const each = useCallback(
-    async (books: Book[], change: (book: Book) => Promise<Book | null>): Promise<number> => {
+  const toEach = useCallback(
+    async (books: Book[], what: ToEach): Promise<number> => {
       if (running.current || !books.length) return 0;
       running.current = true;
-      let done = 0;
-      let ok = 0;
-      const now: Book[] = [];
-      const gone: number[] = [];
-      const failed: { book: Book; error: unknown }[] = [];
-      let shown = 0;
       // (one book is changed at once: no bar for it)
-      if (books.length > 1) setBusy({ done, total: books.length });
+      const several = books.length > 1;
+      if (several) setBusy({ done: 0, total: books.length });
+      const unlisten = several ? await listen<[number, number]>("books-each", (e) => setBusy({ done: e.payload[0], total: e.payload[1] })) : null;
       try {
-        for (const book of books) {
-          try {
-            const after = await change(book);
-            if (after) now.push(after);
-            else gone.push(book.id);
-            ok += 1;
-          } catch (e) {
-            failed.push({ book, error: e });
-          }
-          done += 1;
-          // how far it is, a few times a second: the wall is not drawn again for each book
-          if (books.length > 1 && performance.now() - shown > 150) {
-            shown = performance.now();
-            setBusy({ done, total: books.length });
-          }
-        }
+        const done = await invoke<EachDone>("books_to_each", { books: books.map((b) => ({ id: b.id, uuid: b.uuid ?? "" })), what });
+        changed(done.changed);
+        dropped(done.removed);
+        const byId = new Map(books.map((b) => [b.id, b]));
+        const failed = done.failed.flatMap(({ id, error }) => {
+          const book = byId.get(id);
+          // (the number names another book now: the one chosen is named by its title)
+          return book ? [{ book, error: error.code === "bookNotInLibrary" ? { ...error, detail: book.title } : error }] : [];
+        });
+        if (failed.length) fail(failures(failed, books.length));
+        const count = done.changed.length + done.removed.length;
+        if (done.stopped) say(t("selection.stopped", { done: count + done.failed.length, total: books.length }));
+        return count;
+      } catch (e) {
+        fail(e);
+        return 0;
       } finally {
+        unlisten?.();
         running.current = false;
         setBusy(null);
       }
-      changed(now);
-      dropped(gone);
-      if (failed.length) fail(failures(failed, books.length));
-      return ok;
     },
-    [changed, dropped, fail],
+    [changed, dropped, fail, say, t],
   );
 
   return useMemo(() => {
@@ -95,20 +102,19 @@ export function useBookActions({ changed, dropped, say, fail }: Options) {
     return {
       busy,
       /** Marks the books as read, or as not read. */
-      setRead: (books: Book[], read: boolean) => each(books, (book) => invoke<Book>("book_set_read", { id: book.id, read })),
+      setRead: (books: Book[], read: boolean) => toEach(books, read ? "read" : "unread"),
+
+      /** Stops the books being marked or removed, after the one being done. */
+      stop() {
+        invoke("cancel_books_to_each").catch(fail);
+      },
 
       /** Removes the books from the library, once the user has agreed: their folders go to the recycle bin. */
       async remove(books: Book[]): Promise<number> {
         if (!books.length || running.current) return 0;
         const question = books.length === 1 ? t("book.removeConfirm", { title: books[0].title }) : t("selection.removeConfirm", { count: books.length });
         if (!(await confirmFirst(question))) return 0;
-        const removed = await each(books, async (book) => {
-          // the number still names the book that was chosen (the index may have been built again)
-          const now = (await invoke<BookDetails>("book_details", { id: book.id })).book;
-          if (now.uuid !== book.uuid || now.path !== book.path) throw { code: "bookNotInLibrary", detail: book.title };
-          await invoke("book_remove", { id: book.id });
-          return null;
-        });
+        const removed = await toEach(books, "remove");
         if (removed === 1 && books.length === 1) say(t("book.removed", { title: books[0].title }));
         else if (removed) say(t("selection.removed", { count: removed }));
         return removed;
@@ -136,7 +142,7 @@ export function useBookActions({ changed, dropped, say, fail }: Options) {
         }
       },
     };
-  }, [busy, each, t, i18n.language, say, fail]);
+  }, [busy, toEach, t, i18n.language, say, fail]);
 }
 
 export type BookActions = ReturnType<typeof useBookActions>;

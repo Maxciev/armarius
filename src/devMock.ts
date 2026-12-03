@@ -120,6 +120,8 @@ export function installDevMock() {
   const unreadBooks = new Set<number>();
   // books "removed" from the library (until the page is loaded again)
   const removedBooks = new Set<number>();
+  // the books being marked or removed were told to stop
+  let eachStopped = false;
   let readerGone = false;
   const readerShelf = async () => {
     const books = ((await readJson("/dev/library.json")) as { id: number; title: string; authors: string[]; series: string | null }[] | null) ?? [];
@@ -342,6 +344,35 @@ export function installDevMock() {
         case "cancel_book_cover_search":
         case "book_cover_from_web":
         case "book_set_cover":
+          return null;
+        case "books_to_each": {
+          // (one book every 40 ms, as on a slow disk: long enough to stop it)
+          const { books, what } = args as { books: { id: number; uuid: string }[]; what: "read" | "unread" | "remove" };
+          eachStopped = false;
+          const changed: number[] = [];
+          const removed: number[] = [];
+          let stopped = false;
+          for (const [at, book] of books.entries()) {
+            if (eachStopped) {
+              stopped = true;
+              break;
+            }
+            await new Promise((done) => setTimeout(done, 40));
+            if (what === "remove") {
+              removedBooks.add(book.id);
+              removed.push(book.id);
+            } else {
+              (what === "read" ? readBooks : unreadBooks).add(book.id);
+              (what === "read" ? unreadBooks : readBooks).delete(book.id);
+              changed.push(book.id);
+            }
+            emit("books-each", [at + 1, books.length]);
+          }
+          const view = await libraryView();
+          return { changed: ((view?.books ?? []) as { id: number }[]).filter((b) => changed.includes(b.id)), removed, failed: [], stopped };
+        }
+        case "cancel_books_to_each":
+          eachStopped = true;
           return null;
         case "book_remove":
           removedBooks.add(Number(args?.id));

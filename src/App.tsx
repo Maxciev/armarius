@@ -1528,6 +1528,7 @@ function App() {
           onRead={(read) => actions.setRead(chosenBooks, read)}
           onOrganize={() => organize(chosenBooks)}
           onRemove={() => actions.remove(chosenBooks)}
+          onStop={actions.stop}
           shelves={editable ? <BookShelves shelves={shelves} books={chosenBooks.map((b) => b.id)} up onMessage={setMessage} /> : undefined}
           onMore={(at) => openBookMenu(chosenBooks[0], at)}
           onClear={() => setSelection(NOTHING)}

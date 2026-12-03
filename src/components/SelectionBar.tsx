@@ -9,6 +9,8 @@ interface Props {
   onRead: (read: boolean) => void;
   onOrganize: () => void;
   onRemove: () => void;
+  /** Stops the change being made, after the book being done. */
+  onStop: () => void;
   /** The shelves the books are put on or taken off (a library of one's own only). */
   shelves?: ReactNode;
   /** Every action, as the right click lists them. */
@@ -17,7 +19,7 @@ interface Props {
 }
 
 /** What can be done with the books chosen: shown at the foot of the page while some are. */
-export function SelectionBar({ count, busy, onRead, onOrganize, onRemove, shelves, onMore, onClear }: Props) {
+export function SelectionBar({ count, busy, onRead, onOrganize, onRemove, onStop, shelves, onMore, onClear }: Props) {
   const { t, i18n } = useTranslation();
   const nf = new Intl.NumberFormat(i18n.language);
   return (
@@ -25,7 +27,14 @@ export function SelectionBar({ count, busy, onRead, onOrganize, onRemove, shelve
       <strong className="selection-count" role="status">
         {busy ? t("selection.working", { done: nf.format(busy.done), total: nf.format(busy.total) }) : t("selection.count", { count, n: nf.format(count) })}
       </strong>
-      {busy ? <progress max={busy.total} value={busy.done} /> : null}
+      {busy ? (
+        <>
+          <progress max={busy.total} value={busy.done} />
+          <button type="button" className="secondary" onClick={onStop}>
+            {t("selection.stop")}
+          </button>
+        </>
+      ) : null}
       <button type="button" className="secondary" onClick={() => onRead(true)} disabled={!!busy}>
         {t("book.markRead")}
       </button>

@@ -111,6 +111,9 @@ export interface BookChoice {
   /** Values typed in place of the proposal's ("My choice"), field by field. */
   own?: OwnValues;
   appliedAt?: number | null;
+  /** The entry of the book's `history/` that writing the choices made, which undoing them takes back
+   * ("" when none was made). Kept as it came when a choice is sent back. */
+  history?: string;
 }
 
 /** A series or a cycle typed by hand: an empty name means none. */
