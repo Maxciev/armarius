@@ -23,7 +23,7 @@
 //! "Undo the last change" brings it back.
 
 use super::apply::{save_spare, write_cover};
-use super::card::{self, backup, Card, COVER_FILE};
+use super::card::{self, Card, Open, COVER_FILE};
 use super::create::hash_file;
 use super::index;
 use super::ncnn;
@@ -568,7 +568,7 @@ impl Drop for Work {
 /// size kept. The earlier cover is kept in the history. A blurry cover, large in pixels, is first
 /// brought down to a quarter of that size: the engine is given the detail there is, no more.
 pub fn enhance(library: &Path, data: &Path, id: i64, now: i64, upscale: Upscale) -> AppResult<Enhanced> {
-    let (location, dir) = book_dir(library, data, id)?;
+    let (_, dir) = book_dir(library, data, id)?;
     let path = dir.join(COVER_FILE);
     let earlier = fs::read(&path).map_err(|_| AppError::new("badImage", path.display()))?;
     let cover = image::load_from_memory(&earlier).map_err(|_| AppError::new("badImage", path.display()))?.to_rgb8();
@@ -597,21 +597,28 @@ pub fn enhance(library: &Path, data: &Path, id: i64, now: i64, upscale: Upscale)
 
     // several covers may be enlarged at the same time; they are written one at a time
     let _writing = WRITING.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
-    // what can fail is done before the first write
-    let mut card = Card::read(&dir)?;
-    backup(&dir, now, true)?;
+    // the book is held while it is written; its folder may have been renamed while the engine worked
+    let (location, mut open) = Open::book(library, data, id)?;
+    let dir = open.dir.clone();
+    // the cover enlarged must still be the book's: one given since (by hand, by a batch, by
+    // another device) is not covered over with the enlarged old one
+    if fs::read(dir.join(COVER_FILE)).ok().as_deref() != Some(earlier.as_slice()) {
+        return Err(AppError::new("coverChanged", dir.join(COVER_FILE).display()));
+    }
+    open.keep(now, true)?;
     write_cover(&dir, &jpeg)?;
     // the cover as it was stays next to the book, in reserve: the two can be compared, and the
     // earlier one put back in use (the history keeps it too, should this fail)
     let _ = save_spare(&dir, &earlier);
-    card.cover = Some(COVER_FILE.to_string());
-    card.changed.insert("cover".into(), card::iso(now));
-    // where the image came from stays true; that it was sharpened here is added to it
-    let mut source = card.sources.remove("cover").unwrap_or_default();
-    source.retain(|m| m.code != "coverEnhanced");
-    source.push(Message::new("coverEnhanced").with("w", before.w).with("h", before.h));
-    card.sources.insert("cover".into(), source);
-    card.write(&dir)?;
+    open.write(|card| {
+        card.cover = Some(COVER_FILE.to_string());
+        card.changed.insert("cover".into(), card::iso(now));
+        // where the image came from stays true; that it was sharpened here is added to it
+        let mut source = card.sources.remove("cover").unwrap_or_default();
+        source.retain(|m| m.code != "coverEnhanced");
+        source.push(Message::new("coverEnhanced").with("w", before.w).with("h", before.h));
+        card.sources.insert("cover".into(), source);
+    })?;
     let book = index::refresh(library, data, id, &location.folder)?;
     Ok(Enhanced { book, before, after })
 }
@@ -680,18 +687,23 @@ fn engine(data: &Path, may_download: bool, cancel: &AtomicBool, progress: &dyn F
 /// One cover of the line (see `enhance_queue`): the book's own cover, or a cover found online
 /// that first becomes the book's cover. `fetch` downloads that cover.
 pub fn run_job(library: &Path, data: &Path, job: &super::enhance_queue::Job, now: i64, cancel: &AtomicBool, progress: &dyn Fn(Progress), fetch: super::apply::Fetch) -> AppResult<Enhanced> {
-    let Some(cover) = &job.cover else { return run(library, data, job.book, job.download, now, cancel, progress) };
+    // the book the job was asked for, by its card: whatever number the index gives it now
+    let book = match &job.card {
+        Some(card) => index::by_card_id(data, card)?.ok_or_else(|| AppError::new("bookNotInLibrary", job.book))?.id,
+        None => job.book,
+    };
+    let Some(cover) = &job.cover else { return run(library, data, book, job.download, now, cancel, progress) };
     // the engine first: nothing is changed for a cover that could not be enlarged after all
     engine(data, job.download, cancel, progress)?;
     {
         let _writing = WRITING.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
-        super::edit::set_cover_from(library, data, job.book, cover, now, fetch)?;
+        super::edit::set_cover_from(library, data, book, cover, now, fetch)?;
     }
-    let done = run(library, data, job.book, job.download, now + 1, cancel, progress)?;
+    let done = run(library, data, book, job.download, now + 1, cancel, progress)?;
     // the cover chosen is the book's own now: writing the batch must not put the small one back
     if let Some(batch) = &job.batch {
         // (the batch has its own number for the book: the one it had when the batch was made)
-        let card = super::index::card_id_of(data, job.book).ok().flatten();
+        let card = super::index::card_id_of(data, book).ok().flatten();
         if let Some(number) = crate::sorting::review::number_in(data, batch, card.as_deref(), job.book) {
             let _ = crate::sorting::review::keep_current_cover(data, batch, number);
         }

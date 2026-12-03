@@ -4,7 +4,7 @@
 //! too, when it is replaced), so that every change can be undone. The book's folder and files are
 //! then renamed after its new title and author.
 
-use super::card::{self, backup, history, Card, SeriesRef, COVER_FILE};
+use super::card::{self, forget_entry, history, Card, Open, SeriesRef, COVER_FILE};
 use super::{edit, index, names};
 use crate::calibre::Book;
 use crate::durable;
@@ -15,6 +15,7 @@ use crate::sorting::{Cover, Decision, Message};
 use image::codecs::jpeg::JpegEncoder;
 use image::{ImageFormat, ImageReader};
 use serde::Serialize;
+use serde_json::{Map, Value};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fs;
 use std::io::Cursor;
@@ -35,6 +36,11 @@ pub struct Applied {
     pub cover: bool,
     /// The book's folder after the change.
     pub folder: String,
+    /// The entry of the book's `history/` that holds the card as it was before: undoing this
+    /// change takes back that entry, and no other. None when nothing was kept (only the mark
+    /// "organized" was written).
+    #[serde(skip)]
+    pub stamp: Option<String>,
 }
 
 fn same_series(a: &Option<SeriesRef>, b: &Option<SeriesRef>) -> bool {
@@ -239,21 +245,39 @@ pub fn download_cover(cover: &Cover) -> AppResult<Vec<u8>> {
 
 // ---------------------------------------------------------------- Names
 
-/// Gives the book's files and folder the names its card calls for, and writes the card.
-/// Returns the folder (relative to the library), renamed or not: a folder that cannot be renamed
-/// now (a file open elsewhere) simply keeps its name.
-pub fn tidy(library: &Path, folder: &str, card: &mut Card) -> AppResult<String> {
+/// Writes the card `change` makes of the book's card, and gives the book's files and folder the
+/// names it then calls for. Returns the folder (relative to the library), renamed or not: a
+/// folder that cannot be renamed now (a file open elsewhere) simply keeps its name.
+///
+/// A file changes name only once a card naming it both ways is on the disk (see
+/// `Card::renaming`); the card is written again afterwards with the names the files have.
+pub fn tidy(library: &Path, folder: &str, open: &mut Open, change: impl Fn(&mut Card)) -> AppResult<String> {
     let dir = library.join(folder);
-    let stem = names::file_stem(&card.authors, &card.title);
-    for file in &mut card.files {
-        let extension = file.name.rsplit_once('.').map(|(_, e)| e.to_lowercase()).unwrap_or_else(|| file.format.to_lowercase());
-        let wanted = format!("{stem}.{extension}");
-        if wanted != file.name && !dir.join(&wanted).exists() && fs::rename(dir.join(&file.name), dir.join(&wanted)).is_ok() {
-            file.name = wanted;
+    open.write(|card| {
+        change(card);
+        let stem = names::file_stem(&card.authors, &card.title);
+        for file in &mut card.files {
+            let extension = file.name.rsplit_once('.').map(|(_, e)| e.to_lowercase()).unwrap_or_else(|| file.format.to_lowercase());
+            let wanted = format!("{stem}.{extension}");
+            if wanted != file.name && !dir.join(&wanted).exists() && dir.join(&file.name).is_file() {
+                card.renaming.insert(wanted.clone(), file.name.clone());
+                file.name = wanted;
+            }
         }
-    }
-    card.write(&dir)?;
+    })?;
+    // a file that cannot be renamed now (open elsewhere) keeps its name
+    let kept_name: Vec<(String, String)> = open.card.renaming.iter().filter(|(new, old)| durable::rename(&dir.join(old), &dir.join(new)).is_err()).map(|(new, old)| (new.clone(), old.clone())).collect();
+    open.write(|card| {
+        change(card);
+        for (new, old) in &kept_name {
+            for file in card.files.iter_mut().filter(|f| &f.name == new) {
+                file.name = old.clone();
+            }
+        }
+        card.renaming.clear();
+    })?;
 
+    let card = &open.card;
     let author = names::author_dir(&card.authors);
     let base = format!("{author}/{}", names::clean(&card.title, names::MAX_TITLE));
     if names::key(&base) == names::key(folder) {
@@ -364,53 +388,61 @@ pub type Fetch<'a> = &'a dyn Fn(&Cover) -> AppResult<Vec<u8>>;
 
 /// Writes the choices validated for one book into the card of the book at `location`. Returns
 /// what changed and, when something did, the book as the interface now shows it.
+///
+/// What is downloaded is downloaded first, before the book is held: other writers of the book
+/// do not wait for the network.
 pub fn apply_at(library: &Path, data: &Path, location: &index::Location, d: &Decision, choice: &BookChoice, now: i64, fetch: Fetch) -> AppResult<(Applied, Option<Book>)> {
-    let location = location.clone();
-    let dir = library.join(&location.folder);
-    let mut card = Card::read(&dir)?;
-    let fields = set_fields(&mut card, d, choice, now);
-
+    let seen = Card::read(&library.join(&location.folder))?;
     let key = choice.cover.clone().or_else(|| d.cover_recommended.clone()).filter(|k| k != "current");
     let cover = match &key {
         Some(key) => {
             let cover = d.covers.iter().find(|c| &c.key == key).ok_or_else(|| AppError::new("coverUnavailable", key))?;
             // the cover the card already names as its source is not downloaded again
-            let current = card.sources.get("cover").and_then(|s| s.first()).map(|m| m.str("url").to_string());
+            let current = seen.sources.get("cover").and_then(|s| s.first()).map(|m| m.str("url").to_string());
             (current.as_deref() != Some(cover.full.as_str())).then_some(cover)
         }
         None => None,
     };
-    // validated by the user, whatever changes: the book no longer counts among those to organize
-    card.organized = Some(card::iso(now));
-    // covers the user liked too: kept next to the book (one that cannot be fetched is left out)
-    for spare in choice.reserve.iter().filter(|k| Some(*k) != key.as_ref()).filter_map(|k| d.covers.iter().find(|c| &c.key == k)) {
-        if let Ok(jpeg) = fetch(spare) {
-            save_spare(&dir, &jpeg)?;
-        }
-    }
-    if fields.is_empty() && cover.is_none() {
-        card.write(&dir)?;
-        let book = index::refresh(library, data, location.id, &location.folder)?;
-        return Ok((Applied { fields, cover: false, folder: location.folder }, Some(book)));
-    }
+    // covers the user liked too, kept next to the book (one that cannot be fetched is left out)
+    let spares: Vec<Vec<u8>> = choice.reserve.iter().filter(|k| Some(*k) != key.as_ref()).filter_map(|k| d.covers.iter().find(|c| &c.key == k)).filter_map(|c| fetch(c).ok()).collect();
+    let changes = !set_fields(&mut seen.clone(), d, choice, now).is_empty() || cover.is_some();
     // Everything that can fail is done before the first write.
-    let jpeg = cover.map(fetch).transpose()?;
+    let jpeg = if changes { cover.map(fetch).transpose()? } else { None };
 
-    backup(&dir, now, jpeg.is_some())?;
-    if let (Some(jpeg), Some(cover)) = (&jpeg, cover) {
+    let (location, mut open) = Open::book(library, data, location.id)?;
+    let dir = open.dir.clone();
+    for spare in &spares {
+        save_spare(&dir, spare)?;
+    }
+    let change = |card: &mut Card| {
+        set_fields(card, d, choice, now);
+        // validated by the user, whatever changes: the book no longer counts among those to organize
+        card.organized = Some(card::iso(now));
+        if let (Some(_), Some(cover)) = (&jpeg, cover) {
+            card.cover = Some(COVER_FILE.to_string());
+            card.changed.insert("cover".into(), card::iso(now));
+            card.sources.insert("cover".into(), vec![Message::new("coverFrom").with("kind", cover.kind.as_str()).with("url", cover.full.as_str())]);
+        }
+    };
+    // (the card as it is now, which another writer may have changed since it was first read)
+    let fields = set_fields(&mut open.card.clone(), d, choice, now);
+    if fields.is_empty() && jpeg.is_none() {
+        open.write(change)?;
+        let book = index::refresh(library, data, location.id, &location.folder)?;
+        return Ok((Applied { fields, cover: false, folder: location.folder, stamp: None }, Some(book)));
+    }
+    let stamp = open.keep(now, jpeg.is_some())?;
+    if let Some(jpeg) = &jpeg {
         // the cover it replaces, when the user wanted it kept too (an enlarged one, say): in reserve
         let earlier = choice.reserve.iter().any(|k| k == "current").then(|| fs::read(dir.join(COVER_FILE)).ok()).flatten();
         write_cover(&dir, jpeg)?;
         if let Some(earlier) = earlier {
             save_spare(&dir, &earlier)?;
         }
-        card.cover = Some(COVER_FILE.to_string());
-        card.changed.insert("cover".into(), card::iso(now));
-        card.sources.insert("cover".into(), vec![Message::new("coverFrom").with("kind", cover.kind.as_str()).with("url", cover.full.as_str())]);
     }
-    let folder = tidy(library, &location.folder, &mut card)?;
+    let folder = tidy(library, &location.folder, &mut open, change)?;
     let book = index::refresh(library, data, location.id, &folder)?;
-    Ok((Applied { fields, cover: jpeg.is_some(), folder }, Some(book)))
+    Ok((Applied { fields, cover: jpeg.is_some(), folder, stamp: Some(stamp) }, Some(book)))
 }
 
 /// Undoes the last change written to a book: its card and cover go back to the version kept in
@@ -420,26 +452,119 @@ pub fn revert(library: &Path, data: &Path, calibre_id: i64) -> AppResult<Book> {
     revert_at(library, data, &location)
 }
 
-/// Undoes the last change written to the book at `location`.
+/// Undoes the last change written to the book at `location`, whatever made it.
 pub fn revert_at(library: &Path, data: &Path, location: &index::Location) -> AppResult<Book> {
-    let dir = library.join(&location.folder);
-    let current = Card::read(&dir)?;
-    let entry = history(&dir).pop().ok_or_else(|| AppError::new("nothingToUndo", &current.title))?;
-    let mut restored: Card = serde_json::from_slice(&fs::read(&entry.card)?).map_err(|e| AppError::new("badCard", format!("{}: {e}", entry.card.display())))?;
-    if restored.id != current.id {
+    revert_entry(library, data, location.id, None)
+}
+
+/// What a card keeps as it is when a change is taken back: who the book is, and its files as
+/// they are now, whatever they were called then.
+const NOT_TAKEN_BACK: [&str; 4] = ["id", "format", "files", "renaming"];
+
+/// Takes back, in `target`, the change that made `after` of `before`: a field that changed then,
+/// and still holds what it was changed to, gets back what it held before; a field changed again
+/// since keeps its new value. Where each value comes from (`sources`) and when it changed
+/// (`changed`) are taken back field by field the same way.
+fn take_back(target: &mut Map<String, Value>, before: &Map<String, Value>, after: &Map<String, Value>) {
+    let keys: BTreeSet<&String> = before.keys().chain(after.keys()).collect();
+    for key in keys {
+        if NOT_TAKEN_BACK.contains(&key.as_str()) {
+            continue;
+        }
+        if key == "changed" || key == "sources" {
+            let object = |m: &Map<String, Value>| m.get(key).and_then(Value::as_object).cloned().unwrap_or_default();
+            let mut inner = object(target);
+            take_back_values(&mut inner, &object(before), &object(after));
+            if inner.is_empty() {
+                target.remove(key);
+            } else {
+                target.insert(key.clone(), Value::Object(inner));
+            }
+            continue;
+        }
+        take_back_value(target, key, before.get(key), after.get(key));
+    }
+}
+
+fn take_back_values(target: &mut Map<String, Value>, before: &Map<String, Value>, after: &Map<String, Value>) {
+    let keys: BTreeSet<&String> = before.keys().chain(after.keys()).collect();
+    for key in keys {
+        take_back_value(target, key, before.get(key), after.get(key));
+    }
+}
+
+fn take_back_value(target: &mut Map<String, Value>, key: &str, before: Option<&Value>, after: Option<&Value>) {
+    if before != after && target.get(key) == after {
+        match before {
+            Some(value) => target.insert(key.to_string(), value.clone()),
+            None => target.remove(key),
+        };
+    }
+}
+
+fn json_map(path: &Path) -> AppResult<Map<String, Value>> {
+    let bad = |e: String| AppError::new("badCard", format!("{}: {e}", path.display()));
+    match serde_json::from_slice::<Value>(&fs::read(path)?).map_err(|e| bad(e.to_string()))? {
+        Value::Object(map) => Ok(map),
+        _ => Err(bad("not an object".into())),
+    }
+}
+
+fn card_map(card: &Card) -> AppResult<Map<String, Value>> {
+    match serde_json::to_value(card).map_err(|e| AppError::new("internal", e))? {
+        Value::Object(map) => Ok(map),
+        _ => Err(AppError::new("internal", "a card that is not an object")),
+    }
+}
+
+/// Takes back the change whose earlier card is the entry `stamp` of the book's `history/` (the
+/// newest entry when None), and removes the entry.
+///
+/// What that change wrote is what the next entry holds (the card as it was before the next
+/// change), or the card itself when it was the last change. Only what it wrote is taken back: a
+/// change made since, by hand or otherwise, stays, and the entries kept after this one no longer
+/// hold what is taken back, so that undoing them later does not bring it back. Its cover comes
+/// back only when no change since replaced it.
+fn revert_entry(library: &Path, data: &Path, id: i64, stamp: Option<&str>) -> AppResult<Book> {
+    let (location, mut open) = Open::book(library, data, id)?;
+    let dir = open.dir.clone();
+    let entries = history(&dir);
+    let at = match stamp {
+        Some(stamp) => entries.iter().position(|e| e.stamp == stamp),
+        None => entries.len().checked_sub(1),
+    }
+    .ok_or_else(|| AppError::new("nothingToUndo", &open.card.title))?;
+    let entry = &entries[at];
+    let before = json_map(&entry.card)?;
+    if before.get("id").and_then(Value::as_str) != Some(open.card.id.as_str()) {
         return Err(AppError::new("badCard", entry.card.display()));
     }
-    // the files are where they are now, whatever they were called then
-    restored.files = current.files.clone();
-    match &entry.cover {
-        Some(cover) => write_cover(&dir, &fs::read(cover)?)?,
-        None => restored.cover = current.cover.clone(),
+    let after = match entries.get(at + 1) {
+        Some(next) => json_map(&next.card)?,
+        None => card_map(&open.card)?,
+    };
+    for later in &entries[at + 1..] {
+        let mut kept = json_map(&later.card)?;
+        let was = kept.clone();
+        take_back(&mut kept, &before, &after);
+        if kept != was {
+            durable::write(&later.card, &card::json_bytes(&kept)?)?;
+        }
     }
-    let folder = tidy(library, &location.folder, &mut restored)?;
-    let history_dir = library.join(&folder).join(card::HISTORY_DIR);
-    let _ = fs::remove_file(history_dir.join(format!("{}-book.json", entry.stamp)));
-    let _ = fs::remove_file(history_dir.join(format!("{}-cover.jpg", entry.stamp)));
-    let _ = fs::remove_dir(&history_dir);
+    if let Some(cover) = &entry.cover
+        && !entries[at + 1..].iter().any(|e| e.cover.is_some())
+    {
+        write_cover(&dir, &fs::read(cover)?)?;
+    }
+    let change = |card: &mut Card| {
+        let Ok(mut map) = card_map(card) else { return };
+        take_back(&mut map, &before, &after);
+        if let Ok(back) = serde_json::from_value::<Card>(Value::Object(map)) {
+            *card = back;
+        }
+    };
+    let folder = tidy(library, &location.folder, &mut open, change)?;
+    forget_entry(&library.join(&folder), &entry.stamp);
     index::refresh(library, data, location.id, &folder)
 }
 
@@ -489,6 +614,9 @@ where
             Ok((applied, _)) => {
                 choice.status = "applied".into();
                 choice.applied_at = Some(now);
+                // the entry undoing it takes back ("" when only the mark "organized" was written;
+                // the same batch written again with nothing new keeps the entry of the first time)
+                choice.history = Some(applied.stamp.clone().or(choice.history.take().filter(|s| !s.is_empty())).unwrap_or_default());
                 review::set_choice(data, batch_id, d.id, choice)?;
                 outcome.applied.push(Written { book: d.id, applied });
             }
@@ -499,15 +627,31 @@ where
     Ok(outcome)
 }
 
-/// Undoes what was written for one book of a batch; the book goes back to "to review".
+/// Undoes what was written for one book of a batch, and only that: the entry of `history/` the
+/// batch made, whatever was changed since; the book goes back to "to review".
 pub fn revert_in_batch(library: &Path, data: &Path, batch_id: &str, book: i64) -> AppResult<Book> {
     let batch = review::load(data, batch_id)?;
     let mut choice = batch.choices.get(&book).cloned().ok_or_else(|| AppError::new("notFound", book))?;
     let d = batch.batch.books.iter().find(|d| d.id == book).ok_or_else(|| AppError::new("notFound", book))?;
     let location = locate(library, data, &batch, d)?.ok_or_else(|| AppError::new("bookNotInLibrary", &d.proposed.title))?;
-    let restored = revert_at(library, data, &location)?;
+    let restored = match choice.history.as_deref() {
+        // only the mark "organized" was written: there is no card to take back
+        Some("") => index::load(data)?.into_iter().find(|b| b.id == location.id).ok_or_else(|| AppError::new("bookNotInLibrary", &d.proposed.title))?,
+        Some(stamp) => revert_entry(library, data, location.id, Some(stamp))?,
+        // written before batches noted their entry: the one made when it was written, which bears
+        // the same second (several made that second have "-2", "-3"… after it)
+        None => {
+            let at = choice.applied_at.map(card::stamp).ok_or_else(|| AppError::new("nothingToUndo", &d.proposed.title))?;
+            let entry = history(&library.join(&location.folder))
+                .into_iter()
+                .rfind(|e| e.stamp == at || e.stamp.strip_prefix(&at).is_some_and(|rest| rest.starts_with('-')))
+                .ok_or_else(|| AppError::new("nothingToUndo", &d.proposed.title))?;
+            revert_entry(library, data, location.id, Some(&entry.stamp))?
+        }
+    };
     choice.status = "pending".into();
     choice.applied_at = None;
+    choice.history = None;
     review::set_choice(data, batch_id, book, choice)?;
     Ok(restored)
 }
@@ -706,6 +850,82 @@ mod tests {
         assert_eq!(Card::read(&dir).unwrap().published.as_deref(), Some("1988-02-01"));
         assert!(!dir.join(HISTORY_DIR).exists());
         assert_eq!(revert(&lib, &data, 7).unwrap_err().code, "nothingToUndo");
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn undoing_a_batch_takes_back_what_it_wrote_and_leaves_an_edit_made_since() {
+        let (tmp, lib, data) = library("undo-own");
+        let id = index::load(&data).unwrap()[0].id;
+        keep_batch(&data, "mine", decision(), &[(7, "book-7")]);
+        let fetch = |_: &Cover| Ok(jpeg(40, 60, 200));
+        let written = apply_batch(&lib, &data, "mine", 1_795_429_800, &fetch, |_, _| {}).unwrap();
+        assert_eq!(written.applied[0].applied.fields, vec!["title", "pubdate", "tags"]);
+        let noted = review::load(&data, "mine").unwrap().choices[&7].history.clone().unwrap();
+        assert_eq!(noted, "20261123T103000Z");
+        let folder = || index::by_id(&data, id).unwrap().unwrap().folder;
+        let card = || Card::read(&lib.join(folder())).unwrap();
+        assert_eq!((card().title.as_str(), card().published.as_deref()), ("Mort", Some("1987-11-01")));
+
+        // then an edit by hand: another title, and tags of the user's own
+        let by_hand = edit::Edit {
+            title: "Mort, a Discworld novel".into(),
+            authors: vec!["Terry Pratchett".into()],
+            series: Some(SeriesRef { name: "Discworld".into(), index: Some(4.0) }),
+            tags: vec!["Death".into(), "Favourites".into()],
+            languages: vec!["eng".into()],
+            published: Some("1987-11-01".into()),
+            ..Default::default()
+        };
+        edit::update(&lib, &data, id, &by_hand, 1_795_430_000).unwrap();
+        assert_eq!(history(&lib.join(folder())).len(), 2);
+
+        // the batch is undone: what it wrote and nothing changed since goes back (the date, the
+        // cover, the mark "organized"); the title and the tags typed since stay
+        let book = revert_in_batch(&lib, &data, "mine", 7).unwrap();
+        assert_eq!(book.title, "Mort, a Discworld novel");
+        let now = card();
+        assert_eq!(now.published.as_deref(), Some("1988-02-01"));
+        assert_eq!(now.tags, vec!["Death", "Favourites"]);
+        assert_eq!(now.organized, None);
+        assert_eq!(now.sources["title"][0].code, "manual");
+        assert!(!now.sources.contains_key("published") && !now.changed.contains_key("published"));
+        assert_eq!(fs::read(lib.join(folder()).join(COVER_FILE)).unwrap(), jpeg(20, 30, 10));
+        assert_eq!(review::load(&data, "mine").unwrap().choices[&7].status, "pending");
+        // the edit by hand is still there to undo, and undoing it does not bring the batch back
+        let kept = history(&lib.join(folder()));
+        assert_eq!(kept.len(), 1);
+        let book = edit::undo(&lib, &data, id).unwrap();
+        assert_eq!(book.title, "Mort [4]");
+        assert_eq!(card().published.as_deref(), Some("1988-02-01"));
+        assert_eq!(card().tags, vec!["Fantasy", "Humour"]);
+        assert!(!lib.join(folder()).join(HISTORY_DIR).exists());
+        assert_eq!(edit::undo(&lib, &data, id).unwrap_err().code, "nothingToUndo");
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn a_batch_written_before_it_noted_its_entry_undoes_the_one_of_its_second() {
+        let (tmp, lib, data) = library("undo-older");
+        let id = index::load(&data).unwrap()[0].id;
+        keep_batch(&data, "older", decision(), &[(7, "book-7")]);
+        let fetch = |_: &Cover| Ok(jpeg(40, 60, 200));
+        apply_batch(&lib, &data, "older", 1_795_429_800, &fetch, |_, _| {}).unwrap();
+        // as such a batch is kept: applied, with the time, without the entry
+        let mut choice = review::load(&data, "older").unwrap().choices[&7].clone();
+        choice.history = None;
+        review::set_choice(&data, "older", 7, choice).unwrap();
+        let folder = index::by_id(&data, id).unwrap().unwrap().folder;
+        let mut by_hand = Card::read(&lib.join(&folder)).unwrap();
+        // a change made since by another writer, with its own entry
+        let (_, mut open) = Open::book(&lib, &data, id).unwrap();
+        open.keep(1_795_430_000, false).unwrap();
+        by_hand.rating = Some(4.0);
+        open.write(|card| card.rating = Some(4.0)).unwrap();
+        drop(open);
+        revert_in_batch(&lib, &data, "older", 7).unwrap();
+        let card = Card::read(&lib.join(index::by_id(&data, id).unwrap().unwrap().folder)).unwrap();
+        assert_eq!((card.title.as_str(), card.rating), ("Mort [4]", Some(4.0)));
         let _ = fs::remove_dir_all(&tmp);
     }
 

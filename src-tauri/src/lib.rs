@@ -382,7 +382,7 @@ async fn enhance_add(app: AppHandle, state: State<'_, EnhanceLine>, jobs: Vec<fo
         jobs
     };
     let queue = state.0.clone();
-    for _ in 0..queue.add(jobs) {
+    for _ in 0..queue.add(folder::enhance_queue::named(&data, jobs)) {
         let (queue, emitter, library, data) = (queue.clone(), app.clone(), library.clone(), data.clone());
         std::thread::spawn(move || {
             queue.work(

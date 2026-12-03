@@ -7,7 +7,7 @@
 
 use super::card;
 use super::find::{self, Filters};
-use super::index;
+use super::{index, lock};
 use crate::error::{AppError, AppResult};
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
@@ -69,14 +69,38 @@ fn path(library: &Path, id: &str) -> AppResult<PathBuf> {
 }
 
 fn read(library: &Path, id: &str) -> AppResult<Kept> {
+    read_as_is(library, id).map(|(kept, _)| kept)
+}
+
+/// The shelf, and the bytes of its file as they were read.
+fn read_as_is(library: &Path, id: &str) -> AppResult<(Kept, Vec<u8>)> {
     let bytes = fs::read(path(library, id)?).map_err(|_| AppError::new("shelfMissing", id))?;
     let kept: Kept = serde_json::from_slice(&bytes).map_err(|_| AppError::new("shelfMissing", id))?;
-    Ok(Kept { id: id.to_string(), ..kept })
+    Ok((Kept { id: id.to_string(), ..kept }, bytes))
 }
 
 fn write(library: &Path, kept: &Kept) -> AppResult<()> {
     fs::create_dir_all(library.join(SHELVES_DIR))?;
     card::write_json(&path(library, &kept.id)?, kept)
+}
+
+/// How many times a change of a shelf is made again on a file another program changed under it.
+const TRIES: usize = 3;
+
+/// Changes a shelf's file: one writer at a time inside Armarius, and a file another program
+/// changed between the reading and the writing (a sync tool bringing another device's change) is
+/// not written over: it is read again and `change` made on it, so that both changes are kept.
+fn rewrite(library: &Path, id: &str, now: i64, change: impl Fn(&mut Kept) -> AppResult<()>) -> AppResult<Kept> {
+    let _held = lock::hold([lock::shelf(id)]);
+    for _ in 0..TRIES {
+        let (mut kept, seen) = read_as_is(library, id)?;
+        change(&mut kept)?;
+        kept.changed = card::iso(now);
+        if card::write_json_unless_changed(&path(library, id)?, &kept, Some(&seen))? {
+            return Ok(kept);
+        }
+    }
+    Err(AppError::new("shelfChanged", id))
 }
 
 fn clean_name(name: &str) -> AppResult<String> {
@@ -146,48 +170,50 @@ pub struct Change {
 }
 
 pub fn change(library: &Path, data: &Path, id: &str, change: Change, now: i64) -> AppResult<Shelf> {
-    let mut kept = read(library, id)?;
-    if let Some(name) = change.name {
-        kept.name = clean_name(&name)?;
-    }
-    if let Some(pinned) = change.pinned {
-        kept.pinned = pinned;
-    }
-    // (a shelf made by hand stays one: its books would be lost)
-    if let Some(search) = change.search.filter(|_| kept.search.is_some()) {
-        kept.search = Some(search);
-    }
-    kept.changed = card::iso(now);
-    write(library, &kept)?;
+    let name = change.name.as_deref().map(clean_name).transpose()?;
+    let kept = rewrite(library, id, now, |kept| {
+        if let Some(name) = &name {
+            kept.name = name.clone();
+        }
+        if let Some(pinned) = change.pinned {
+            kept.pinned = pinned;
+        }
+        // (a shelf made by hand stays one: its books would be lost)
+        if let Some(search) = change.search.clone().filter(|_| kept.search.is_some()) {
+            kept.search = Some(search);
+        }
+        Ok(())
+    })?;
     show(library, data, kept, now)
 }
 
 /// Puts books on a shelf made by hand, or takes them off it.
 pub fn put(library: &Path, data: &Path, id: &str, books: &[i64], on: bool, now: i64) -> AppResult<Shelf> {
-    let mut kept = read(library, id)?;
-    if kept.search.is_some() {
-        return Err(AppError::new("shelfSmart", &kept.name));
-    }
     let uuids: HashMap<i64, String> = index::ids_by_uuid(data)?.into_iter().map(|(uuid, id)| (id, uuid)).collect();
     let chosen: Vec<&String> = books.iter().filter_map(|id| uuids.get(id)).collect();
-    if on {
-        let mut there: HashSet<String> = kept.books.iter().cloned().collect();
-        for uuid in chosen {
-            if there.insert(uuid.clone()) {
-                kept.books.push(uuid.clone());
-            }
+    let kept = rewrite(library, id, now, |kept| {
+        if kept.search.is_some() {
+            return Err(AppError::new("shelfSmart", &kept.name));
         }
-    } else {
-        let off: HashSet<&String> = chosen.into_iter().collect();
-        kept.books.retain(|uuid| !off.contains(uuid));
-    }
-    kept.changed = card::iso(now);
-    write(library, &kept)?;
+        if on {
+            let mut there: HashSet<String> = kept.books.iter().cloned().collect();
+            for uuid in &chosen {
+                if there.insert((*uuid).clone()) {
+                    kept.books.push((*uuid).clone());
+                }
+            }
+        } else {
+            let off: HashSet<&String> = chosen.iter().copied().collect();
+            kept.books.retain(|uuid| !off.contains(uuid));
+        }
+        Ok(())
+    })?;
     show(library, data, kept, now)
 }
 
 /// Removes a shelf. Its books stay in the library.
 pub fn remove(library: &Path, id: &str) -> AppResult<()> {
+    let _held = lock::hold([lock::shelf(id)]);
     match fs::remove_file(path(library, id)?) {
         Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.into()),
         _ => Ok(()),
@@ -256,6 +282,35 @@ mod tests {
         remove(&library, &summer.id).unwrap();
         remove(&library, &summer.id).unwrap();
         assert_eq!(list(&library, &data, 0).unwrap().len(), 1);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn a_shelf_changed_by_another_device_meanwhile_keeps_both_changes() {
+        let tmp = std::env::temp_dir().join(format!("armarius-shelves-crossed-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let (library, data) = (tmp.join("library"), tmp.join("data"));
+        ensure_marker(&library, 0).unwrap();
+        index::scan(&library, &data, |_, _| {}).unwrap();
+        let shelf = create(&library, &data, "Summer", None, &[], 100).unwrap();
+        let file = path(&library, &shelf.id).unwrap();
+        // between the reading and the writing, a sync tool brings the other device's change: a book put there
+        let tries = std::cell::Cell::new(0);
+        let kept = rewrite(&library, &shelf.id, 200, |kept| {
+            tries.set(tries.get() + 1);
+            if tries.get() == 1 {
+                let mut theirs = kept.clone();
+                theirs.books.push("card-from-the-other-device".into());
+                fs::write(&file, serde_json::to_vec(&theirs).unwrap()).unwrap();
+            }
+            kept.name = "Summer reading".into();
+            Ok(())
+        })
+        .unwrap();
+        assert_eq!(tries.get(), 2);
+        assert_eq!((kept.name.as_str(), kept.books.clone()), ("Summer reading", vec!["card-from-the-other-device".to_string()]));
+        let on_disk = read(&library, &shelf.id).unwrap();
+        assert_eq!((on_disk.name.as_str(), on_disk.books.len()), ("Summer reading", 1));
         let _ = fs::remove_dir_all(&tmp);
     }
 

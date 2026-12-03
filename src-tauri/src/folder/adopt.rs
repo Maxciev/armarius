@@ -325,7 +325,9 @@ fn card_loose_book(target: &Path, book: &Loose, known: &mut HashMap<String, Stri
             if dir.join(&name).exists() {
                 return Err(problem(file, format!("{}: a file with this name is already there", dir.join(&name).display())));
             }
-            fs::rename(file, dir.join(&name)).map_err(|e| problem(file, e.to_string()))?;
+            // moved once the card says where it comes from (see `Card::renaming`)
+            let from = file.strip_prefix(target).map_err(|_| problem(file, "outside the library".into()))?;
+            card.renaming.insert(name.clone(), format!("../../{}", from.to_string_lossy().replace('\\', "/")));
         }
         card.files.push(BookFile { name, format, size: *size, sha256: Some(hash.clone()), converted: None });
     }
@@ -339,6 +341,13 @@ fn card_loose_book(target: &Path, book: &Loose, known: &mut HashMap<String, Stri
         card.cover = Some(COVER_FILE.to_string());
     }
     card.write(&dir).map_err(|e| problem(&dir.join(CARD_FILE), e.detail))?;
+    if !card.renaming.is_empty() {
+        for (new, old) in &card.renaming {
+            fs::rename(dir.join(old), dir.join(new)).map_err(|e| problem(&dir.join(old), e.to_string()))?;
+        }
+        card.renaming.clear();
+        card.write(&dir).map_err(|e| problem(&dir.join(CARD_FILE), e.detail))?;
+    }
     for (_, hash, _) in fresh {
         known.insert(hash, card.title.clone());
     }
@@ -361,16 +370,19 @@ fn remove_emptied(target: &Path, dirs: &HashSet<PathBuf>) {
 
 fn adopt_books<F: Fn(Progress) + Sync>(data: &Path, target: &Path, now: i64, cancel: &AtomicBool, progress: &F) -> AppResult<Report> {
     progress(Progress { step: "read", done: 0, total: 0 });
-    let books = loose_books(target);
     ensure_marker(target, now)?;
-    let total = books.len();
     let mut report = Report { kind: "books", ..Default::default() };
     // what an earlier, stopped run already took in
     let mut known: HashMap<String, String> = HashMap::new();
     let mut taken: HashSet<String> = HashSet::new();
     for found in index::book_folders(target)? {
         taken.insert(names::key(&found.folder));
-        if let Ok(card) = Card::read(&target.join(&found.folder)) {
+        let dir = target.join(&found.folder);
+        // a file the run before was moving when it stopped (its card says from where) is moved now
+        if Card::read(&dir).is_ok_and(|card| !card.renaming.is_empty()) {
+            let _ = card::Open::at(&dir);
+        }
+        if let Ok(card) = Card::read(&dir) {
             for file in &card.files {
                 if let Some(hash) = &file.sha256 {
                     known.insert(hash.clone(), card.title.clone());
@@ -378,6 +390,8 @@ fn adopt_books<F: Fn(Progress) + Sync>(data: &Path, target: &Path, now: i64, can
             }
         }
     }
+    let books = loose_books(target);
+    let total = books.len();
     let mut emptied: HashSet<PathBuf> = HashSet::new();
     progress(Progress { step: "cards", done: 0, total });
     for (n, book) in books.iter().enumerate() {
