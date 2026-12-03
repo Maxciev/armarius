@@ -22,6 +22,13 @@ export default tseslint.config(
   js.configs.recommended,
   tseslint.configs.recommended,
   {
+    rules: {
+      // the code's own way of saying a name is not used: `_`, a parameter whose type is all that
+      // matters, or what a rest leaves out (`const { title: _, ...rest } = card`)
+      "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_", ignoreRestSiblings: true }],
+    },
+  },
+  {
     files: ["src/**/*.{ts,tsx}"],
     extends: [reactHooks.configs.flat["recommended-latest"], jsxA11y.flatConfigs.recommended],
     languageOptions: { globals: globals.browser },
