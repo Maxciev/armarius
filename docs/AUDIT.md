@@ -45,7 +45,7 @@ The largest piece of interface written that day is the one that is not merged, a
   - What was checked was the branch as it is, never the branch joined to `main`. `claude/gestes-quotidiens` cannot compile once merged (three names declared twice in `App.tsx`), and nothing would have said so before the merge.
 - **Since session 1, every pull request is checked** on the commit GitHub makes by merging it into `main` (`refs/pull/N/merge`), with the workflow `main` holds, so a branch older than the workflow is checked too. The push of the branch still runs beside it; the two are kept apart in `concurrency`, so neither cancels the other.
 - The examples are compiled (`cargo check --examples`), not linked nor run.
-- Still missing: rustfmt, ESLint, Prettier. Six more `eslint-disable` comments were written on 2026-12-02 for a linter that is not installed (19 in all).
+- Since session 8 (2026-12-03), the layout and the lint run first: `pnpm format:check` (Prettier), `cargo fmt --check` and `pnpm lint` (ESLint). The `eslint-disable` comments written for a linter that was not installed (19 counted on 2026-12-02, 21 by then) are each obeyed or say why.
 - Only Windows is built and tested.
 
 ## Findings of 2026-12-02, one by one
@@ -72,7 +72,7 @@ The largest piece of interface written that day is the one that is not merged, a
 | Commands that touch the disk or the secure store on the window's thread | Open: 34 of 98 commands are not `async`, among them `get_settings`, `reading_save_place`, `sort_set_choice`. `get_releases` left the window's thread in session 2. |
 | Two ways of asking the network; a "not found" asked three times; a wait that cannot be stopped, taken while a lock is held | Open (`sorting/collect.rs:117`, `releases/http.rs:33`) |
 | No test in `lib.rs`, `library.rs`, `calibre.rs`, `releases/http.rs`; one in `folder/index.rs` | Half: since session 2, `lib.rs` has one, `library.rs` three, `folder/index.rs` five; none yet in `calibre.rs` and `releases/http.rs` |
-| `arbitrate` is one function of 800 lines; no rustfmt | Open, and pull request 6 adds 47 lines to `arbitrate.rs` |
+| `arbitrate` is one function of 800 lines; no rustfmt | Half: rustfmt since session 8 (`src-tauri/rustfmt.toml`, checked by the workflow); `arbitrate` is still one function, and pull request 6 added 47 lines to it |
 | Only Windows exercised (14 `cfg` gates) | Open |
 
 ### The interface
@@ -93,7 +93,7 @@ Counted on `main`, and on `claude/gestes-quotidiens` where it differs.
 | A late answer can replace a newer one (reload, rescan, add) | Closed (session 7): every question for the whole library is numbered, and a book changed since a question was asked is put back on its answer (`src/libraryLine.ts`) |
 | The Series and Authors pages draw every card | Closed (session 7): they draw what is seen (`GroupGrid`), with the arrows and one Tab stop |
 | No test of a component | Open on both: every new test is of plain logic |
-| No ESLint | Open |
+| No ESLint | Closed (session 8): ESLint with the rules of hooks and of accessibility, and Prettier, in the workflow. 32 findings put right; 67 turned off on their line with their reason, 59 of them for the maintainer (the journal) |
 | Failures that say nothing | Open: 26 silent `catch` on `main` |
 | Arrows in the grids | Closed on the branch for the wall and the table, in part for the other grids |
 | The focus does not follow the page | Open on both |
@@ -195,7 +195,7 @@ Each is one branch and one pull request, and can be handed to someone who has re
 | 5 | One writer per book, an undo that undoes its own (**done**, 2026-12-03) | `folder/` (cards, edits, batches, shelves), `durable.rs`, `device/store.rs` | 2 |
 | 6 | Nothing closes the window (**done**, 2026-12-03) | `convert/`, `device/kobo.rs`, the jobs of `lib.rs`, `folder/find.rs` | 2 |
 | 7 | Fast in the window (**done**, 2026-12-03) | `src/`, and one command in `lib.rs` and `folder/edit.rs` | 3, and 4 for the figures |
-| 8 | Formatted and linted | every file | everything above merged |
+| 8 | Formatted and linted (**done**, 2026-12-03) | every file | everything above merged |
 | 9 | Tidying | `library.rs`, the two network clients, `lib.rs`, `App.tsx` | 8 |
 | 10 | The first tests of the interface, and the Rust tests that are missing | new test files | 8 |
 
@@ -322,6 +322,8 @@ Alone: it rewrites every file, so every other branch must be merged first, and n
 - ESLint (the rules for React hooks and for accessibility) and Prettier, the interface formatted in a commit of its own, then both in the workflow. The 19 `eslint-disable` comments are each either obeyed or justified.
 
 Done when: the workflow runs rustfmt, ESLint and Prettier beside its five checks, and they pass.
+
+**Done on 2026-12-03** (see the journal, "Formatted and linted", for the settings and the figures behind them). rustfmt at 200 columns with every width the whole line, Prettier at the same width and its own defaults: the code was already written that way, and the two formatting commits change 3,194 lines of Rust (`ce25d10`) and 2,372 of the interface (`e3a16a0`), both named in `.git-blame-ignore-revs`. ESLint 10 with the recommended rules of JavaScript, TypeScript, React's hooks (with those of the React Compiler) and accessibility found 99 things on the formatted code. 32 were put right, a commit for each kind; 67 turn their rule off on their own line with the reason after `--`. Of these, 8 are the rule misreading the code, and 59 are for the maintainer: state put back in an effect (26), the latest handlers kept in a ref (15), a guess of the time left (1), and 17 of accessibility on 14 elements (a click that closes, where Escape does too; keys caught on a list's container). Each would change when the window draws or what it does, and needs the window to try. Of the 21 `eslint-disable` comments found (not 19), 6 were obeyed and 15 say why. Left out of Prettier: the documents, the vendored reader, the typefaces' list and the lockfile (written by tools), and `src-tauri/`; the locales are in, and were already laid out as Prettier does. Nothing was tried in the window, nor in a browser.
 
 ### 9. Tidying
 
