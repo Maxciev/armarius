@@ -78,7 +78,14 @@ function stopWatching() {
   watching = 0;
 }
 
-const CHANGED_LABELS: Record<string, string> ={ title: "sort.fields.title", authors: "sort.fields.authors", series: "sort.fields.series", cover: "sort.cover", summary: "sort.fields.comments", read: "book.read" };
+const CHANGED_LABELS: Record<string, string> = {
+  title: "sort.fields.title",
+  authors: "sort.fields.authors",
+  series: "sort.fields.series",
+  cover: "sort.cover",
+  summary: "sort.fields.comments",
+  read: "book.read",
+};
 
 export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onReadersChanged }: Props) {
   const { t, i18n } = useTranslation();
@@ -449,7 +456,13 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
       <div className="folder-progress" role="status">
         <span>
           {converting
-            ? t("reader.converting", { done: nf.format(Math.min(sending.done + 1, sending.total)), total: nf.format(sending.total), title: converting.title, format: converting.to, percent: Math.round(converting.percent) })
+            ? t("reader.converting", {
+                done: nf.format(Math.min(sending.done + 1, sending.total)),
+                total: nf.format(sending.total),
+                title: converting.title,
+                format: converting.to,
+                percent: Math.round(converting.percent),
+              })
             : t("reader.sending", { done: nf.format(Math.min(sending.done + 1, sending.total)), total: nf.format(sending.total), title: sending.title || "…" })}
           {left !== null && left >= 5 ? ` · ${t("reader.timeLeft", { duration: fmtDuration(left) })}` : ""}
         </span>
@@ -530,7 +543,16 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
             {devices && devices.length > 1 ? (
               <div className="chips" role="radiogroup" aria-label={t("reader.which")}>
                 {devices.map((d) => (
-                  <button key={d.root} type="button" role="radio" className="chip" aria-checked={d.root === device.root} aria-pressed={d.root === device.root} onClick={() => setChosen(d.root)} disabled={busy}>
+                  <button
+                    key={d.root}
+                    type="button"
+                    role="radio"
+                    className="chip"
+                    aria-checked={d.root === device.root}
+                    aria-pressed={d.root === device.root}
+                    onClick={() => setChosen(d.root)}
+                    disabled={busy}
+                  >
                     <bdi>{d.name || d.root}</bdi>
                   </button>
                 ))}
@@ -538,7 +560,8 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
             ) : null}
             <div className="section-head">
               <h2>
-                <span className="reader-dot reader-dot-big" style={{ background: readerColor(readers, device.key) }} aria-hidden="true" /> <bdi>{readerLabel({ name: device.name, owner: readers.find((r) => r.key === device.key)?.owner }, t("reader.familyOther"))}</bdi>
+                <span className="reader-dot reader-dot-big" style={{ background: readerColor(readers, device.key) }} aria-hidden="true" />{" "}
+                <bdi>{readerLabel({ name: device.name, owner: readers.find((r) => r.key === device.key)?.owner }, t("reader.familyOther"))}</bdi>
               </h2>
               {device.transport === "mtp" ? null : (
                 <button type="button" className="secondary" onClick={eject} disabled={busy || !!reading}>
@@ -646,7 +669,9 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
 
       {report ? (
         <div className={`banner add-result ${report.failed.length ? "banner-error" : "banner-ok"}`} role="status">
-          {report.sent.length ? <p>{report.refresh ? count("reader.refreshed", report.sent.length) : t("reader.sent", { count: report.sent.length, n: nf.format(report.sent.length), size: fmtBytes(report.bytes) })}</p> : null}
+          {report.sent.length ? (
+            <p>{report.refresh ? count("reader.refreshed", report.sent.length) : t("reader.sent", { count: report.sent.length, n: nf.format(report.sent.length), size: fmtBytes(report.bytes) })}</p>
+          ) : null}
           {report.converted.length ? <p>{count("reader.converted", report.converted.length)}</p> : null}
           {report.cancelled ? <p>{t("reader.cancelled")}</p> : null}
           {report.sent.length ? <p>{t(device?.transport === "mtp" ? "reader.sentNoteMtp" : "reader.sentNote")}</p> : null}
@@ -746,7 +771,11 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
           {focus ? (
             <>
               <div className="folder-actions">
-                <button type="button" className="link small" onClick={() => setPicked((current) => new Set([...current, ...compared.filter((b) => !onReader.has(b.id) && readable(b)).map((b) => b.id)]))}>
+                <button
+                  type="button"
+                  className="link small"
+                  onClick={() => setPicked((current) => new Set([...current, ...compared.filter((b) => !onReader.has(b.id) && readable(b)).map((b) => b.id)]))}
+                >
                   {t("reader.selectShown")}
                 </button>
                 <button type="button" className="link small" onClick={() => setPicked(new Set())} disabled={picked.size === 0}>
@@ -762,7 +791,8 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
                 </div>
                 <div className="compare-side">
                   <h3>
-                    <bdi>{readerLabel({ name: device.name, owner: readers.find((r) => r.key === device.key)?.owner }, t("reader.title"))}</bdi> <span className="muted">· {nf.format(compared.filter((b) => onReader.has(b.id)).length)}</span>
+                    <bdi>{readerLabel({ name: device.name, owner: readers.find((r) => r.key === device.key)?.owner }, t("reader.title"))}</bdi>{" "}
+                    <span className="muted">· {nf.format(compared.filter((b) => onReader.has(b.id)).length)}</span>
                   </h3>
                   <div className="compare-grid">{compared.map((b) => tile(b, "reader"))}</div>
                 </div>

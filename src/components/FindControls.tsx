@@ -125,7 +125,15 @@ export function FilterPanel({ facets, filters, onChange, readers, organizable }:
           <section>
             <h3>{t("book.rating")}</h3>
             <div className="chips">
-              {[5, 4, 3, 2, 1].map((stars) => chip(String(stars), filters.rating === stars, starsLabel(stars), () => set({ rating: filters.rating === stars ? undefined : stars }), t("find.ratingAtLeast", { n: number.format(stars) })))}
+              {[5, 4, 3, 2, 1].map((stars) =>
+                chip(
+                  String(stars),
+                  filters.rating === stars,
+                  starsLabel(stars),
+                  () => set({ rating: filters.rating === stars ? undefined : stars }),
+                  t("find.ratingAtLeast", { n: number.format(stars) }),
+                ),
+              )}
               {chip("none", filters.rating === 0, t("find.notRated"), () => set({ rating: filters.rating === 0 ? undefined : 0 }))}
             </div>
           </section>
@@ -134,17 +142,31 @@ export function FilterPanel({ facets, filters, onChange, readers, organizable }:
             <div className="filter-years">
               <label>
                 <span>{t("find.yearFrom")}</span>
-                <input type="number" inputMode="numeric" value={filters.yearFrom ?? ""} placeholder={facets.yearFrom ? String(facets.yearFrom) : ""} onChange={(e) => set({ yearFrom: year(e.currentTarget.value) })} />
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  value={filters.yearFrom ?? ""}
+                  placeholder={facets.yearFrom ? String(facets.yearFrom) : ""}
+                  onChange={(e) => set({ yearFrom: year(e.currentTarget.value) })}
+                />
               </label>
               <label>
                 <span>{t("find.yearTo")}</span>
-                <input type="number" inputMode="numeric" value={filters.yearTo ?? ""} placeholder={facets.yearTo ? String(facets.yearTo) : ""} onChange={(e) => set({ yearTo: year(e.currentTarget.value) })} />
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  value={filters.yearTo ?? ""}
+                  placeholder={facets.yearTo ? String(facets.yearTo) : ""}
+                  onChange={(e) => set({ yearTo: year(e.currentTarget.value) })}
+                />
               </label>
             </div>
           </section>
           <section>
             <h3>{t("table.added")}</h3>
-            <div className="chips">{ADDED.map((days) => chip(String(days), filters.addedDays === days, t(`find.added${days}`), () => set({ addedDays: filters.addedDays === days ? undefined : days })))}</div>
+            <div className="chips">
+              {ADDED.map((days) => chip(String(days), filters.addedDays === days, t(`find.added${days}`), () => set({ addedDays: filters.addedDays === days ? undefined : days })))}
+            </div>
           </section>
           {organizable ? (
             <section>
@@ -156,7 +178,13 @@ export function FilterPanel({ facets, filters, onChange, readers, organizable }:
             </section>
           ) : null}
           {facets.publishers.length || filters.publishers?.length ? (
-            <PickList label={t("book.publisher")} placeholder={t("find.publisherSearch")} counts={facets.publishers} chosen={filters.publishers ?? []} onToggle={(publisher) => set({ publishers: toggled(filters.publishers, publisher) })} />
+            <PickList
+              label={t("book.publisher")}
+              placeholder={t("find.publisherSearch")}
+              counts={facets.publishers}
+              chosen={filters.publishers ?? []}
+              onToggle={(publisher) => set({ publishers: toggled(filters.publishers, publisher) })}
+            />
           ) : null}
           {readers.length ? (
             <section>
@@ -218,7 +246,14 @@ export function ActiveFilters({ filters, onChange, readers, skip = [] }: ActiveP
     <div className="chips active-filters" role="group" aria-label={t("find.filters")}>
       {items.map((item) =>
         onChange ? (
-          <button key={item.key} type="button" className="chip chip-small" title={t("find.remove", { filter: item.label })} aria-label={t("find.remove", { filter: item.label })} onClick={() => onChange(item.next)}>
+          <button
+            key={item.key}
+            type="button"
+            className="chip chip-small"
+            title={t("find.remove", { filter: item.label })}
+            aria-label={t("find.remove", { filter: item.label })}
+            onClick={() => onChange(item.next)}
+          >
             <bdi>{item.label}</bdi>
             <span aria-hidden="true">✕</span>
           </button>

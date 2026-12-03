@@ -405,8 +405,7 @@ function everyMove(g: Gray): Moves {
   }
   fourier2(re, im, wide, high);
   const scale = 1 / (wide * high);
-  const box = (table: Float64Array, x0: number, y0: number, x1: number, y1: number) =>
-    table[y1 * (w + 1) + x1] - table[y0 * (w + 1) + x1] - table[y1 * (w + 1) + x0] + table[y0 * (w + 1) + x0];
+  const box = (table: Float64Array, x0: number, y0: number, x1: number, y1: number) => table[y1 * (w + 1) + x1] - table[y0 * (w + 1) + x1] - table[y1 * (w + 1) + x0] + table[y0 * (w + 1) + x0];
   const least = Math.max(3, Math.round(Math.min(w, h) / 40));
   const rows = 2 * h - 1;
   const table = new Float32Array(rows * w).fill(NaN);
@@ -557,14 +556,14 @@ function hangLattice(a: Move, b: Move, w: number, h: number): { x: AxisFit | nul
     // strips narrower than the straight repeat, each dropped against the last
     const strip = cell / py;
     const next = places.find((p) => Math.abs(p.x - strip) <= nearX * 2 * p.far);
-    const dropped = next && dropStrips((((next.y % py) + py) % py), py);
+    const dropped = next && dropStrips(((next.y % py) + py) % py, py);
     if (dropped) ways.push({ x: { kind: "period", period: Math.round(strip), drop: dropped.drop }, y: straight(py), room: room(strip, py) });
   }
   if (Number.isFinite(px) && px * py > cell * 1.2) {
     // courses lower than the straight repeat, each moved along against the last (a brick bond)
     const course = cell / px;
     const next = places.find((p) => Math.abs(p.y - course) <= nearY * 2 * p.far);
-    const moved = next && dropStrips((((next.x % px) + px) % px), px);
+    const moved = next && dropStrips(((next.x % px) + px) % px, px);
     if (moved) ways.push({ x: straight(px), y: { kind: "period", period: Math.round(course), drop: moved.drop }, room: room(px, course) });
   }
   // the picture must show a little more than what is cut from it

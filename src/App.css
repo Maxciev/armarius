@@ -3258,7 +3258,32 @@ body.resizing-columns {
  * "page" is the panel (so a pressed chip, ink on bg, stays readable). The column has its own rule.
  */
 /* (the weight of one class: above "button", below what a component says of a state, as a pressed chip) */
-:where(:root[data-skin]) :is(.search, .chip, .language-menu, .pill, .secondary, .import-bar, .panel, .series-card, .language select, .watch-bar, .buy-panel, .store, .key-form input, .summary-preview, .cover-cell, .drop-overlay span, .book-table, .sort-ready, .owner-field input, .evening-hours input, .dup-book, .reading-panel, .theme-prompt):where(:not(.sidebar *)) {
+:where(:root[data-skin])
+  :is(
+    .search,
+    .chip,
+    .language-menu,
+    .pill,
+    .secondary,
+    .import-bar,
+    .panel,
+    .series-card,
+    .language select,
+    .watch-bar,
+    .buy-panel,
+    .store,
+    .key-form input,
+    .summary-preview,
+    .cover-cell,
+    .drop-overlay span,
+    .book-table,
+    .sort-ready,
+    .owner-field input,
+    .evening-hours input,
+    .dup-book,
+    .reading-panel,
+    .theme-prompt
+  ):where(:not(.sidebar *)) {
   --ink: var(--surface-ink);
   --muted: var(--surface-muted);
   --line: var(--surface-line);
@@ -3362,7 +3387,10 @@ body.resizing-columns {
   border: 1px solid var(--line-strong);
   border-radius: 8px;
   background: var(--surface-2);
-  font: 12px/1.5 ui-monospace, Consolas, monospace;
+  font:
+    12px/1.5 ui-monospace,
+    Consolas,
+    monospace;
 }
 /*
  * The bookcase, in perspective: the eye stands before the middle of the page, a little above the
@@ -3398,7 +3426,16 @@ body.resizing-columns {
     linear-gradient(to bottom, rgba(0, 0, 0, 0.42), rgba(0, 0, 0, 0.14) 45%, rgba(0, 0, 0, 0) 85%, rgba(255, 255, 255, 0.07)) 0 0 / 100% var(--shelf-depth-h) no-repeat,
     linear-gradient(to right, rgba(0, 0, 0, 0.38), rgba(0, 0, 0, 0) 90px, rgba(0, 0, 0, 0) calc(100% - 90px), rgba(0, 0, 0, 0.2)) 0 0 / 100% var(--shelf-depth-h) no-repeat,
     /* the front: its edge eased, barely catching the light (oiled wood hardly shines), the lower edge turning away */
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.14) 0 1px, rgba(255, 255, 255, 0.06) 1px 4px, rgba(255, 255, 255, 0) 8px, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.22) calc(100% - 3px), rgba(0, 0, 0, 0.5)) 0 var(--shelf-depth-h) / 100% var(--shelf-front-h) no-repeat,
+    linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0.14) 0 1px,
+        rgba(255, 255, 255, 0.06) 1px 4px,
+        rgba(255, 255, 255, 0) 8px,
+        rgba(0, 0, 0, 0) 55%,
+        rgba(0, 0, 0, 0.22) calc(100% - 3px),
+        rgba(0, 0, 0, 0.5)
+      )
+      0 var(--shelf-depth-h) / 100% var(--shelf-front-h) no-repeat,
     var(--plank, none) 0 var(--shelf-depth-h) / 920px 400px repeat-x,
     var(--plank-top, none) 0 0 / 920px 160px repeat-x,
     linear-gradient(var(--shelf-front), var(--shelf-front)) 0 var(--shelf-depth-h) / 100% 100% no-repeat,
@@ -3422,7 +3459,9 @@ body.resizing-columns {
 /* the covers cast their shadow away from the light, on the back and on the shelf */
 :root[data-furniture="wood"] .cover-grid.shelves .book-card .cover,
 :root[data-furniture="metal"] .cover-grid.shelves .book-card .cover {
-  box-shadow: var(--shadow), 7px 3px 12px rgba(0, 0, 0, 0.32);
+  box-shadow:
+    var(--shadow),
+    7px 3px 12px rgba(0, 0, 0, 0.32);
 }
 /* the uprights' inner faces, the whole height of the bookcase, behind the shelves */
 :root[data-furniture="wood"] .cover-grid.shelves::before,
@@ -3477,7 +3516,8 @@ body.resizing-columns {
   background:
     linear-gradient(to bottom, rgba(0, 0, 0, 0.34), rgba(0, 0, 0, 0.06) 40%, rgba(255, 255, 255, 0.06) calc(100% - 2px), rgba(255, 255, 255, 0.3)) 0 0 / 100% var(--shelf-depth-h) no-repeat,
     linear-gradient(to right, rgba(0, 0, 0, 0.32), rgba(0, 0, 0, 0) 80px, rgba(0, 0, 0, 0) calc(100% - 80px), rgba(0, 0, 0, 0.18)) 0 0 / 100% var(--shelf-depth-h) no-repeat,
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.55) 0 1px, rgba(255, 255, 255, 0.12) 1px 3px, rgba(0, 0, 0, 0.06) 50%, rgba(0, 0, 0, 0.32) calc(100% - 1px), rgba(0, 0, 0, 0.55)) 0 var(--shelf-depth-h) / 100% var(--shelf-front-h) no-repeat,
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.55) 0 1px, rgba(255, 255, 255, 0.12) 1px 3px, rgba(0, 0, 0, 0.06) 50%, rgba(0, 0, 0, 0.32) calc(100% - 1px), rgba(0, 0, 0, 0.55)) 0
+      var(--shelf-depth-h) / 100% var(--shelf-front-h) no-repeat,
     var(--plank, none) 0 var(--shelf-depth-h) / 640px 360px repeat-x,
     var(--plank-top, none) 0 0 / 640px 120px repeat-x,
     linear-gradient(var(--shelf-front), var(--shelf-front)) 0 var(--shelf-depth-h) / 100% 100% no-repeat,
@@ -3574,7 +3614,9 @@ body.resizing-columns {
   }
 }
 :root[data-skin="terminal"] .cover {
-  box-shadow: 0 0 0 1px var(--line-strong), 0 0 14px rgba(61, 255, 122, 0.12);
+  box-shadow:
+    0 0 0 1px var(--line-strong),
+    0 0 14px rgba(61, 255, 122, 0.12);
 }
 :root[data-furniture="screen"] .cover-grid.shelves .cover-row::before,
 :root[data-furniture="screen"] .cover-grid.shelves .cover-row::after {

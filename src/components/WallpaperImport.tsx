@@ -51,7 +51,9 @@ function CropBox({ url, zone, onZone, label }: { url: string; zone: Zone | null;
       onPointerCancel={() => (from.current = null)}
     >
       <img src={url} alt="" draggable={false} />
-      {zone ? <span className="hang-crop-frame" style={{ left: `${zone[0] * 100}%`, top: `${zone[1] * 100}%`, width: `${(zone[2] - zone[0]) * 100}%`, height: `${(zone[3] - zone[1]) * 100}%` }} /> : null}
+      {zone ? (
+        <span className="hang-crop-frame" style={{ left: `${zone[0] * 100}%`, top: `${zone[1] * 100}%`, width: `${(zone[2] - zone[0]) * 100}%`, height: `${(zone[3] - zone[1]) * 100}%` }} />
+      ) : null}
     </div>
   );
 }
@@ -228,12 +230,24 @@ export function WallpaperImport({ file, onKept, onClose }: Props) {
               ))}
             </div>
             <div className="hang-row">
-              <span className="foot-label" id="hang-how">{t("settings.hang.how")}</span>
+              <span className="foot-label" id="hang-how">
+                {t("settings.hang.how")}
+              </span>
               <div className="chips" role="radiogroup" aria-labelledby="hang-how">
                 {hangModes(read).map((m) => {
                   const small = m === "cover" && !read.covers;
                   return (
-                    <button key={m} type="button" role="radio" className="chip" aria-checked={mode === m} aria-pressed={mode === m} disabled={small} title={small ? t("settings.hang.coverSmall", { min: COVER_MIN }) : undefined} onClick={() => setMode(m)}>
+                    <button
+                      key={m}
+                      type="button"
+                      role="radio"
+                      className="chip"
+                      aria-checked={mode === m}
+                      aria-pressed={mode === m}
+                      disabled={small}
+                      title={small ? t("settings.hang.coverSmall", { min: COVER_MIN }) : undefined}
+                      onClick={() => setMode(m)}
+                    >
                       {t(`settings.hang.modes.${m}`)}
                     </button>
                   );

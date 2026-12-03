@@ -72,9 +72,7 @@ export function ConvertPanel({ id, files, disabled, onDone }: Props) {
   return (
     <details className="convert-panel">
       <summary>{t("convert.title")}</summary>
-      <p className="muted small">
-        {t("convert.hint", { format: source })}
-      </p>
+      <p className="muted small">{t("convert.hint", { format: source })}</p>
       {PAGES.includes(source) ? <p className="small">{t("convert.pagesWarning", { format: source })}</p> : null}
       {running ? (
         <div className="folder-progress" role="status">

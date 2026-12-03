@@ -51,7 +51,11 @@ export function BookReader({ lib, book, place, look, onLook, onPlace, onBookChan
   const [toc, setToc] = useState<TocItem[]>([]);
   const [fixed, setFixed] = useState(false);
   const [rtl, setRtl] = useState(false);
-  const [at, setAt] = useState<{ fraction: number; label: string; href: string | null; page?: [number, number]; ofBook?: [number, number]; ofChapter?: [number, number] }>({ fraction: place?.fraction ?? 0, label: "", href: null });
+  const [at, setAt] = useState<{ fraction: number; label: string; href: string | null; page?: [number, number]; ofBook?: [number, number]; ofChapter?: [number, number] }>({
+    fraction: place?.fraction ?? 0,
+    label: "",
+    href: null,
+  });
   const [seek, setSeek] = useState<number | null>(null);
   const [panel, setPanel] = useState<"contents" | "look" | null>(null);
   const [canBack, setCanBack] = useState(false);
@@ -174,13 +178,17 @@ export function BookReader({ lib, book, place, look, onLook, onPlace, onBookChan
           // pages of the whole book: a page is a fixed amount of text, as in a printed book, so
           // its number does not change with the size of the window or of the letters; pages of
           // the chapter: the pages as they are laid out now
-          const inChapter = shown?.renderer.pages && shown.renderer.pages > 2 ? ([Math.min(Math.max(1, shown.renderer.page ?? 1), shown.renderer.pages - 2), shown.renderer.pages - 2] as [number, number]) : undefined;
+          const inChapter =
+            shown?.renderer.pages && shown.renderer.pages > 2 ? ([Math.min(Math.max(1, shown.renderer.page ?? 1), shown.renderer.pages - 2), shown.renderer.pages - 2] as [number, number]) : undefined;
           setAt({
             fraction: part,
             label: detail.tocItem?.label?.trim() ?? "",
             href: detail.tocItem?.href ?? null,
             page: detail.section ? [detail.section.current + 1, detail.section.total] : undefined,
-            ofBook: detail.location && detail.location.total > 0 ? [Math.min(Math.floor(detail.location.current / PLACES_A_PAGE) + 1, Math.ceil(detail.location.total / PLACES_A_PAGE)), Math.max(1, Math.ceil(detail.location.total / PLACES_A_PAGE))] : undefined,
+            ofBook:
+              detail.location && detail.location.total > 0
+                ? [Math.min(Math.floor(detail.location.current / PLACES_A_PAGE) + 1, Math.ceil(detail.location.total / PLACES_A_PAGE)), Math.max(1, Math.ceil(detail.location.total / PLACES_A_PAGE))]
+                : undefined,
             ofChapter: inChapter,
           });
           pending = { format, cfi: detail.cfi ?? null, fraction: part };
@@ -353,10 +361,22 @@ export function BookReader({ lib, book, place, look, onLook, onPlace, onBookChan
         ) : null}
         {status === "ready" ? (
           <>
-            <button type="button" className="reading-turn reading-turn-left" onClick={() => side("left")} aria-label={rtl ? t("reading.nextPage") : t("reading.previousPage")} title={rtl ? t("reading.nextPage") : t("reading.previousPage")}>
+            <button
+              type="button"
+              className="reading-turn reading-turn-left"
+              onClick={() => side("left")}
+              aria-label={rtl ? t("reading.nextPage") : t("reading.previousPage")}
+              title={rtl ? t("reading.nextPage") : t("reading.previousPage")}
+            >
               <span aria-hidden="true">‹</span>
             </button>
-            <button type="button" className="reading-turn reading-turn-right" onClick={() => side("right")} aria-label={rtl ? t("reading.previousPage") : t("reading.nextPage")} title={rtl ? t("reading.previousPage") : t("reading.nextPage")}>
+            <button
+              type="button"
+              className="reading-turn reading-turn-right"
+              onClick={() => side("right")}
+              aria-label={rtl ? t("reading.previousPage") : t("reading.nextPage")}
+              title={rtl ? t("reading.previousPage") : t("reading.nextPage")}
+            >
               <span aria-hidden="true">›</span>
             </button>
           </>
@@ -386,11 +406,25 @@ export function BookReader({ lib, book, place, look, onLook, onPlace, onBookChan
                 <div className="reading-choice">
                   <span className="foot-label">{t("reading.size")}</span>
                   <div className="reading-size">
-                    <button type="button" className="secondary" onClick={() => onLook({ ...look, size: look.size - SIZE_STEP })} disabled={look.size <= SIZE_MIN} aria-label={t("reading.smaller")} title={t("reading.smaller")}>
+                    <button
+                      type="button"
+                      className="secondary"
+                      onClick={() => onLook({ ...look, size: look.size - SIZE_STEP })}
+                      disabled={look.size <= SIZE_MIN}
+                      aria-label={t("reading.smaller")}
+                      title={t("reading.smaller")}
+                    >
                       <span aria-hidden="true">A−</span>
                     </button>
                     <span aria-live="polite">{size}</span>
-                    <button type="button" className="secondary" onClick={() => onLook({ ...look, size: look.size + SIZE_STEP })} disabled={look.size >= SIZE_MAX} aria-label={t("reading.larger")} title={t("reading.larger")}>
+                    <button
+                      type="button"
+                      className="secondary"
+                      onClick={() => onLook({ ...look, size: look.size + SIZE_STEP })}
+                      disabled={look.size >= SIZE_MAX}
+                      aria-label={t("reading.larger")}
+                      title={t("reading.larger")}
+                    >
                       <span aria-hidden="true">A+</span>
                     </button>
                   </div>
@@ -419,7 +453,15 @@ export function BookReader({ lib, book, place, look, onLook, onPlace, onBookChan
                   <span className="foot-label">{t("reading.pageNumbers")}</span>
                   <div className="chips" role="radiogroup" aria-label={t("reading.pageNumbers")}>
                     {(["book", "chapter"] as const).map((numbers) => (
-                      <button key={numbers} type="button" role="radio" className="chip" aria-checked={look.numbers === numbers} aria-pressed={look.numbers === numbers} onClick={() => onLook({ ...look, numbers })}>
+                      <button
+                        key={numbers}
+                        type="button"
+                        role="radio"
+                        className="chip"
+                        aria-checked={look.numbers === numbers}
+                        aria-pressed={look.numbers === numbers}
+                        onClick={() => onLook({ ...look, numbers })}
+                      >
                         {t(numbers === "book" ? "reading.numbersBook" : "reading.numbersChapter")}
                       </button>
                     ))}
@@ -429,7 +471,15 @@ export function BookReader({ lib, book, place, look, onLook, onPlace, onBookChan
                   <span className="foot-label">{t("reading.pages")}</span>
                   <div className="chips" role="radiogroup" aria-label={t("reading.pages")}>
                     {([1, 2] as const).map((pages) => (
-                      <button key={pages} type="button" role="radio" className="chip" aria-checked={look.pages === pages} aria-pressed={look.pages === pages} onClick={() => onLook({ ...look, pages })}>
+                      <button
+                        key={pages}
+                        type="button"
+                        role="radio"
+                        className="chip"
+                        aria-checked={look.pages === pages}
+                        aria-pressed={look.pages === pages}
+                        onClick={() => onLook({ ...look, pages })}
+                      >
                         {t(pages === 1 ? "reading.onePage" : "reading.twoPages")}
                       </button>
                     ))}

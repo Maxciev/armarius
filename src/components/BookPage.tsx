@@ -16,7 +16,34 @@ import { BookShelves } from "./Shelves";
 import { coverLabel, fmtPubdate, languageName, renderMessage, renderSource, safeSummary, seriesText, type CoverSearch } from "../sorting";
 
 /** Languages offered in the edit form (ISO 639-2 codes, as the cards hold them). */
-const LANGUAGE_CODES = ["eng", "fra", "deu", "spa", "ita", "por", "nld", "rus", "ukr", "pol", "tur", "jpn", "kor", "zho", "ara", "heb", "swe", "dan", "nor", "fin", "ces", "hun", "ron", "ell", "cat", "lat"];
+const LANGUAGE_CODES = [
+  "eng",
+  "fra",
+  "deu",
+  "spa",
+  "ita",
+  "por",
+  "nld",
+  "rus",
+  "ukr",
+  "pol",
+  "tur",
+  "jpn",
+  "kor",
+  "zho",
+  "ara",
+  "heb",
+  "swe",
+  "dan",
+  "nor",
+  "fin",
+  "ces",
+  "hun",
+  "ron",
+  "ell",
+  "cat",
+  "lat",
+];
 const IMAGE_EXTENSIONS = ["jpg", "jpeg", "png", "webp"];
 /** Card field → the label it has elsewhere in the interface. */
 const FIELD_LABELS: Record<string, string> = {
@@ -592,7 +619,15 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onOpenSet
               <span id="t-rating">{t("book.rating")}</span>
               <div className="chips" role="radiogroup" aria-labelledby="t-rating">
                 {[0, 1, 2, 3, 4, 5].map((n) => (
-                  <button key={n} type="button" role="radio" className="chip" aria-checked={Math.round(form.rating) === n} aria-pressed={Math.round(form.rating) === n} onClick={() => setForm({ ...form, rating: n })}>
+                  <button
+                    key={n}
+                    type="button"
+                    role="radio"
+                    className="chip"
+                    aria-checked={Math.round(form.rating) === n}
+                    aria-pressed={Math.round(form.rating) === n}
+                    onClick={() => setForm({ ...form, rating: n })}
+                  >
                     {n === 0 ? t("book.formRatingNone") : "★".repeat(n)}
                   </button>
                 ))}
@@ -698,12 +733,7 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onOpenSet
                     {f.converted ? ` · ${t("convert.from", { format: f.converted.from })}` : ""}
                   </span>
                 ))}
-                <ConvertPanel
-                  id={id}
-                  files={details.files}
-                  disabled={busy}
-                  onDone={() => void reload()}
-                />
+                <ConvertPanel id={id} files={details.files} disabled={busy} onDone={() => void reload()} />
               </dd>
               {Object.keys(details.identifiers).length ? (
                 <>
@@ -727,7 +757,11 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onOpenSet
             ) : null}
             <section className="panel" aria-labelledby="t-summary">
               <h2 id="t-summary">{t("sort.fields.comments")}</h2>
-              {details.description ? <div className="book-summary" dir="auto" dangerouslySetInnerHTML={{ __html: safeSummary(details.description) }} /> : <p className="muted">{t("book.noSummary")}</p>}
+              {details.description ? (
+                <div className="book-summary" dir="auto" dangerouslySetInnerHTML={{ __html: safeSummary(details.description) }} />
+              ) : (
+                <p className="muted">{t("book.noSummary")}</p>
+              )}
             </section>
             {sources.length ? (
               <section className="panel" aria-labelledby="t-sources">

@@ -167,7 +167,13 @@ export function Duplicates({ lib, onLibraryChanged, onRead }: Props) {
                           {b.read ? <span className="badge-ok">{t("dup.badgeRead")}</span> : null}
                         </span>
                       ) : null}
-                      <button type="button" className="link small dup-read" onClick={() => onRead(b)} disabled={!readableFormat(b)} title={readableFormat(b) ? undefined : t("reading.cannot", { formats: b.formats.join(", ") })}>
+                      <button
+                        type="button"
+                        className="link small dup-read"
+                        onClick={() => onRead(b)}
+                        disabled={!readableFormat(b)}
+                        title={readableFormat(b) ? undefined : t("reading.cannot", { formats: b.formats.join(", ") })}
+                      >
                         {t("reading.read")}
                       </button>
                       <label className="dup-keep">
@@ -175,9 +181,7 @@ export function Duplicates({ lib, onLibraryChanged, onRead }: Props) {
                         {t("dup.keepThis")}
                       </label>
                       {b.id === group.keep ? (
-                        <span className="muted small">
-                          {group.keepWhy.length ? t("dup.proposed", { why: group.keepWhy.map((why) => t(WHYS[why] ?? why)).join(", ") }) : t("dup.proposedOldest")}
-                        </span>
+                        <span className="muted small">{group.keepWhy.length ? t("dup.proposed", { why: group.keepWhy.map((why) => t(WHYS[why] ?? why)).join(", ") }) : t("dup.proposedOldest")}</span>
                       ) : null}
                     </div>
                   </div>

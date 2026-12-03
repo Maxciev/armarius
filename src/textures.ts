@@ -214,13 +214,7 @@ const cache = new Map<string, string>();
 export function drawTexture(material: Material, base: string, grain: string, strength: number, options: { along?: "vertical" | "horizontal"; scale?: number; seed?: number } = {}): string {
   const along = options.along ?? "vertical";
   const photo = material === "wood" ? oakGrain : null;
-  const [w0, h0] = photo
-    ? along === "horizontal"
-      ? GRAIN_TILE
-      : [GRAIN_TILE[1], GRAIN_TILE[0]]
-    : material === "wood" && along === "horizontal"
-      ? [TILE.wood[1], 120]
-      : TILE[material];
+  const [w0, h0] = photo ? (along === "horizontal" ? GRAIN_TILE : [GRAIN_TILE[1], GRAIN_TILE[0]]) : material === "wood" && along === "horizontal" ? [TILE.wood[1], 120] : TILE[material];
   const ratio = options.scale ?? Math.min(2, Math.max(1, typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1));
   const key = [material, photo ? "photo" : "drawn", base, grain, strength.toFixed(3), along, ratio, options.seed ?? 0].join("|");
   const kept = cache.get(key);
@@ -338,9 +332,21 @@ export function drawWallpaper(kind: WallpaperPattern, options: { scale?: number 
   if (kind === "stripes") {
     // wide cream bands between stripes of sage, terracotta, ochre and slate, some doubled
     const bands: [number, string][] = [
-      [30, "#e9dfcc"], [16, "#9aab8f"], [4, "#e9dfcc"], [4, "#9aab8f"], [34, "#e9dfcc"], [8, "#c97b5a"],
-      [26, "#e9dfcc"], [20, "#5f7f86"], [30, "#e9dfcc"], [6, "#d9a441"], [5, "#e9dfcc"], [6, "#d9a441"],
-      [32, "#e9dfcc"], [14, "#c97b5a"], [17, "#e9dfcc"],
+      [30, "#e9dfcc"],
+      [16, "#9aab8f"],
+      [4, "#e9dfcc"],
+      [4, "#9aab8f"],
+      [34, "#e9dfcc"],
+      [8, "#c97b5a"],
+      [26, "#e9dfcc"],
+      [20, "#5f7f86"],
+      [30, "#e9dfcc"],
+      [6, "#d9a441"],
+      [5, "#e9dfcc"],
+      [6, "#d9a441"],
+      [32, "#e9dfcc"],
+      [14, "#c97b5a"],
+      [17, "#e9dfcc"],
     ];
     let x = 0;
     for (const [width, colour] of bands) {
@@ -390,7 +396,12 @@ export function drawWallpaper(kind: WallpaperPattern, options: { scale?: number 
     const greens = ["#4f7d5c", "#6b9a6a", "#3f6b50"];
     // sprays in a half-drop: each a stem, its leaves, a flower and a bud
     const sprays = [
-      [40, 50], [190, 30], [115, 140], [265, 160], [30, 220], [180, 250],
+      [40, 50],
+      [190, 30],
+      [115, 140],
+      [265, 160],
+      [30, 220],
+      [180, 250],
     ].map(([x, y]) => ({
       x: x + (random() - 0.5) * 16,
       y: y + (random() - 0.5) * 16,
@@ -419,7 +430,15 @@ export function drawWallpaper(kind: WallpaperPattern, options: { scale?: number 
         leaf(s.x + 22, s.y - 12, 2.3, 10, greens[1]);
       }
       // tiny blossoms between the sprays
-      for (const [x, y] of [[100, 60], [250, 95], [70, 160], [140, 210], [250, 260], [10, 120]]) flower(x, y, 5, "#e7c27d", "#a4462e", x);
+      for (const [x, y] of [
+        [100, 60],
+        [250, 95],
+        [70, 160],
+        [140, 210],
+        [250, 260],
+        [10, 120],
+      ])
+        flower(x, y, 5, "#e7c27d", "#a4462e", x);
     });
   } else {
     // leopard: rosettes on a jittered grid, each a darker heart in a broken ring of dark blots

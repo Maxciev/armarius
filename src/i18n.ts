@@ -5,9 +5,7 @@ import { SUPPORTED, matchLanguage } from "./languages";
 export { LANGUAGES } from "./languages";
 
 const files = import.meta.glob<{ default: Record<string, unknown> }>("./locales/*.json", { eager: true });
-const resources = Object.fromEntries(
-  Object.entries(files).map(([path, mod]) => [path.replace(/^.*\/(.+)\.json$/, "$1"), { translation: mod.default }]),
-);
+const resources = Object.fromEntries(Object.entries(files).map(([path, mod]) => [path.replace(/^.*\/(.+)\.json$/, "$1"), { translation: mod.default }]));
 
 const STORAGE_KEY = "armarius.language";
 

@@ -385,7 +385,11 @@ const same = (a: string[], b: string[]) => a.length === b.length && a.every((x, 
 export function fieldRows(t: TFunction, d: Decision): FieldRow[] {
   const c = d.current;
   const p = d.proposed;
-  const src = (...keys: string[]) => renderSource(t, keys.map((k) => d.sources[k]).find((s) => s && s.length));
+  const src = (...keys: string[]) =>
+    renderSource(
+      t,
+      keys.map((k) => d.sources[k]).find((s) => s && s.length),
+    );
   const rows: FieldRow[] = [
     { key: "title", current: c.title, proposed: p.title, changed: c.title !== p.title, source: src("title") },
     { key: "authors", current: list(c.authors), proposed: list(p.authors), changed: !same(c.authors, p.authors), source: src("authors") },

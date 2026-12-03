@@ -1,6 +1,22 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Book } from "./types";
-import { NO_READER, SearchLine, TYPING_WAIT, asking, asksIndexOnly, facetsLocally, filterCount, findLocally, pieces, sameSearch, shelfToUpdate, staysWithShelf, tidy, toggled, type Shelf } from "./finding";
+import {
+  NO_READER,
+  SearchLine,
+  TYPING_WAIT,
+  asking,
+  asksIndexOnly,
+  facetsLocally,
+  filterCount,
+  findLocally,
+  pieces,
+  sameSearch,
+  shelfToUpdate,
+  staysWithShelf,
+  tidy,
+  toggled,
+  type Shelf,
+} from "./finding";
 
 let next = 1;
 function book(title: string, more: Partial<Book> = {}): Book {
@@ -29,12 +45,19 @@ function book(title: string, more: Partial<Book> = {}): Book {
 
 const NOW = Date.parse("2026-12-02T12:00:00Z");
 const mort = book("Mort", { series: "Discworld", tags: ["Fantasy", "Humour"], pubdate: "1987-11-12", rating: 10, read: "read", organized: true, added: "2026-11-30T10:00:00Z" });
-const dispossessed = book("Les Dépossédés", { authors: ["Ursula K. Le Guin"], tags: ["Science Fiction"], languages: ["fra"], pubdate: "1974-05-01", rating: 8, read: "reading", added: "2026-06-01T10:00:00Z" });
+const dispossessed = book("Les Dépossédés", {
+  authors: ["Ursula K. Le Guin"],
+  tags: ["Science Fiction"],
+  languages: ["fra"],
+  pubdate: "1974-05-01",
+  rating: 8,
+  read: "reading",
+  added: "2026-06-01T10:00:00Z",
+});
 const hobbit = book("The Hobbit", { authors: ["J.R.R. Tolkien"], tags: ["Fantasy"], formats: ["EPUB", "PDF"], pubdate: "1937-09-21", added: "2025-01-01T10:00:00Z" });
 const heart = book("Le Cœur cousu", { authors: ["Carole Martinez"], languages: [], pubdate: "2007-02-01", rating: 6 });
 const books = [mort, dispossessed, hobbit, heart];
-const titles = (query: string, filters = {}, readers: Parameters<typeof findLocally>[3] = []) =>
-  findLocally(books, query, filters, readers, NOW).map((id) => books.find((b) => b.id === id)!.title);
+const titles = (query: string, filters = {}, readers: Parameters<typeof findLocally>[3] = []) => findLocally(books, query, filters, readers, NOW).map((id) => books.find((b) => b.id === id)!.title);
 
 describe("what is typed", () => {
   it("is cut in words, words kept together, fields and words left out", () => {
@@ -192,7 +215,11 @@ describe("the questions put to the index", () => {
         asked.push({ args, answer, fail });
       });
     const shown: [string, number[]][] = [];
-    const line = new SearchLine<string, number[]>(ask, (key, ids) => shown.push([key, ids]), () => {});
+    const line = new SearchLine<string, number[]>(
+      ask,
+      (key, ids) => shown.push([key, ids]),
+      () => {},
+    );
     return { asked, shown, line };
   }
   const settle = () => vi.advanceTimersByTimeAsync(0);

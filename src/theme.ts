@@ -3,7 +3,22 @@
 // colours and textures over the light or dark base it belongs to.
 
 import { woodGrainReady } from "./textures";
-import { BUILT_IN, BUILT_IN_ORDER, COLUMNS, TERMINAL, composeTheme, isBack, patterned, readThemeFile, themeTextures, themeVars, type Back, type BuiltInTheme, type ColumnMaterial, type ThemeFile } from "./themes";
+import {
+  BUILT_IN,
+  BUILT_IN_ORDER,
+  COLUMNS,
+  TERMINAL,
+  composeTheme,
+  isBack,
+  patterned,
+  readThemeFile,
+  themeTextures,
+  themeVars,
+  type Back,
+  type BuiltInTheme,
+  type ColumnMaterial,
+  type ThemeFile,
+} from "./themes";
 import { wallpaperOfBack, wallpapersReady } from "./wallpapers";
 
 /** Plain light or dark, a ready-made theme, a bookcase composed in Design ("compose:oak:green"), or an imported one. */
@@ -42,7 +57,13 @@ function saveCustomThemes(themes: CustomTheme[]) {
 
 /** Keeps an imported theme (already read by readThemeFile) and returns its id. */
 export function addCustomTheme(file: ThemeFile): string {
-  const id = `${file.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 30) || "theme"}-${Date.now().toString(36)}`;
+  const id = `${
+    file.name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "")
+      .slice(0, 30) || "theme"
+  }-${Date.now().toString(36)}`;
   saveCustomThemes([...storedCustomThemes(), { id, file }]);
   return id;
 }

@@ -155,13 +155,15 @@ function buildInstaller(v, { env = process.env, updaterArtifacts = false } = {})
 // ---------- code signature ----------
 /** The Authenticode signature of a file, as Windows reads it. */
 function codeSignature(file) {
-  const script = "$s = Get-AuthenticodeSignature -LiteralPath $env:ARMARIUS_FILE; "
-    + "[pscustomobject]@{ status = [string]$s.Status; message = $s.StatusMessage; subject = $s.SignerCertificate.Subject } | ConvertTo-Json -Compress";
+  const script =
+    "$s = Get-AuthenticodeSignature -LiteralPath $env:ARMARIUS_FILE; " +
+    "[pscustomobject]@{ status = [string]$s.Status; message = $s.StatusMessage; subject = $s.SignerCertificate.Subject } | ConvertTo-Json -Compress";
   // Without PSModulePath: started from PowerShell 7, Node hands its module folders down to Windows
   // PowerShell, which then finds PowerShell 7's Security module and cannot load it.
   const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => name.toLowerCase() !== "psmodulepath"));
   const out = execFileSync("powershell", ["-NoProfile", "-NonInteractive", "-Command", script], {
-    env: { ...env, ARMARIUS_FILE: file }, encoding: "utf8",
+    env: { ...env, ARMARIUS_FILE: file },
+    encoding: "utf8",
   });
   return JSON.parse(out);
 }
@@ -200,20 +202,34 @@ function layOut(v, installer, signatureFile, signedBy = null) {
 
   const path = `/releases/${v}/${name}`;
   const now = new Date();
-  writeFileSync(join(out, "latest.json"), JSON.stringify({
-    version: v,
-    notes,
-    pub_date: now.toISOString().replace(/\.\d{3}Z$/, "Z"),
-    platforms: {
-      "windows-x86_64": { signature: readFileSync(signatureFile, "utf8").trim(), url: `${SITE_URL}${path}` },
-    },
-  }, null, 2) + "\n");
-  writeFileSync(join(out, "downloads.json"), JSON.stringify({
-    version: v,
-    date: now.toISOString().slice(0, 10),
-    files: { windows: { url: path, size: statSync(join(versionDir, name)).size } },
-    ...(signedBy ? { signedBy } : {}),
-  }, null, 2) + "\n");
+  writeFileSync(
+    join(out, "latest.json"),
+    JSON.stringify(
+      {
+        version: v,
+        notes,
+        pub_date: now.toISOString().replace(/\.\d{3}Z$/, "Z"),
+        platforms: {
+          "windows-x86_64": { signature: readFileSync(signatureFile, "utf8").trim(), url: `${SITE_URL}${path}` },
+        },
+      },
+      null,
+      2,
+    ) + "\n",
+  );
+  writeFileSync(
+    join(out, "downloads.json"),
+    JSON.stringify(
+      {
+        version: v,
+        date: now.toISOString().slice(0, 10),
+        files: { windows: { url: path, size: statSync(join(versionDir, name)).size } },
+        ...(signedBy ? { signedBy } : {}),
+      },
+      null,
+      2,
+    ) + "\n",
+  );
 
   console.log(`
 Armarius ${v} is ready in ${versionDir}

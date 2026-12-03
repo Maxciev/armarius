@@ -119,9 +119,7 @@ export function SortCollect({ lib, initial, onDone, onBack }: Props) {
     setRunning({ done: 0, total: picked.size, title: "" });
     // Several books are asked about at once: the line counts those finished and names the one
     // that last moved ("" when a book has just finished: the name shown stays).
-    const unlisten = await listen<[number, number, string]>("sort-collect", (e) =>
-      setRunning((was) => ({ done: e.payload[0], total: e.payload[1], title: e.payload[2] || was?.title || "" })),
-    );
+    const unlisten = await listen<[number, number, string]>("sort-collect", (e) => setRunning((was) => ({ done: e.payload[0], total: e.payload[1], title: e.payload[2] || was?.title || "" })));
     try {
       onDone(await invoke<ReviewBatch>("sort_collect", { name: name.trim() || t("collect.defaultName", { date: today }), books: [...picked] }));
     } catch (e) {
@@ -142,8 +140,7 @@ export function SortCollect({ lib, initial, onDone, onBack }: Props) {
     if (!found) return "";
     return found === "about" ? t("collect.inSummary") : t("collect.listedBy", { source: sourceName(found) });
   };
-  const details = (book: Book) =>
-    [book.authors.join(", "), seriesText(t, book.series, book.series ? book.seriesIndex : null), reason(book)].filter(Boolean).join(" · ");
+  const details = (book: Book) => [book.authors.join(", "), seriesText(t, book.series, book.series ? book.seriesIndex : null), reason(book)].filter(Boolean).join(" · ");
 
   const onlineSummary = (found: OnlineFound) => {
     const sources = [...new Set(found.sources.map((s) => sourceName(s.source)))].join(", ");
@@ -237,9 +234,7 @@ export function SortCollect({ lib, initial, onDone, onBack }: Props) {
             );
           })}
         </ul>
-        {matching.length > shown.length ? (
-          <p className="muted small">{t("reader.more", { count: matching.length - shown.length, n: nf.format(matching.length - shown.length) })}</p>
-        ) : null}
+        {matching.length > shown.length ? <p className="muted small">{t("reader.more", { count: matching.length - shown.length, n: nf.format(matching.length - shown.length) })}</p> : null}
         <div className="reader-actions">
           <span className="small muted" role="status">
             {running && running.title ? t("collect.running", { done: nf.format(running.done), total: nf.format(running.total), title: running.title }) : ""}

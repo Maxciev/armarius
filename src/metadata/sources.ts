@@ -370,9 +370,7 @@ export interface SourcePlan {
 /** The sources to ask for a book in this language, most useful first. Closed sources are left out. */
 export function sourcesFor(language: string | null): SourcePlan {
   const usable = SOURCES.filter((s) => s.status !== "closed");
-  const national = language
-    ? usable.filter((s) => !s.languages.includes("*") && s.languages.includes(language)).sort(byStatus)
-    : [];
+  const national = language ? usable.filter((s) => !s.languages.includes("*") && s.languages.includes(language)).sort(byStatus) : [];
   const universal = usable.filter((s) => s.languages.includes("*")).sort(byStatus);
   return {
     language,

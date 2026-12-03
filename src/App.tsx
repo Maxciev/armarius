@@ -69,7 +69,11 @@ type View =
   /** The shelves the user made (by hand, or a search kept), and the page of one of them. */
   | { kind: "shelves" }
   | { kind: "userShelf"; id: string }
-  | { kind: "missing" } | { kind: "sort" } | { kind: "reader" } | { kind: "settings" } | { kind: "book"; id: number; back: View };
+  | { kind: "missing" }
+  | { kind: "sort" }
+  | { kind: "reader" }
+  | { kind: "settings" }
+  | { kind: "book"; id: number; back: View };
 
 /** A page as it was left: what "back" and "forward" bring again (see `stop.ts`). */
 type Stop = TrailStop<View>;
@@ -303,7 +307,10 @@ function App() {
   };
   // a bookcase theme always has its shelves; the terminal never (its rows stand free)
   const furniture = themeFile(theme)?.furniture;
-  const designContext = useMemo(() => ({ design: furniture ? { ...design, shelves: furniture !== "screen" } : design, choose: (next: Design) => chooseDesign({ ...next, shelves: design.shelves }) }), [design, theme]); // eslint-disable-line react-hooks/exhaustive-deps
+  const designContext = useMemo(
+    () => ({ design: furniture ? { ...design, shelves: furniture !== "screen" } : design, choose: (next: Design) => chooseDesign({ ...next, shelves: design.shelves }) }),
+    [design, theme],
+  ); // eslint-disable-line react-hooks/exhaustive-deps
   // the evening colours come and go with the clock
   useEffect(() => {
     if (design.evening.mode !== "scheduled") return;
@@ -333,8 +340,12 @@ function App() {
         setError(e.payload);
       }),
     ];
-    invoke<ReleaseStore>("get_releases").then(setReleases).catch(() => {});
-    invoke<Settings>("get_settings").then(setSettings).catch(() => {});
+    invoke<ReleaseStore>("get_releases")
+      .then(setReleases)
+      .catch(() => {});
+    invoke<Settings>("get_settings")
+      .then(setSettings)
+      .catch(() => {});
     return () => {
       unlisten.forEach((p) => p.then((f) => f()));
     };
@@ -355,10 +366,7 @@ function App() {
   }, [lib, startWatch]);
 
   const releasesMap = useMemo(() => releasesBySeries(releases), [releases]);
-  const missingCount = useMemo(
-    () => [...releasesMap.values()].reduce((n, s) => n + s.volumes.filter((v) => v.volume.status === "missing" && !v.volume.extra).length, 0),
-    [releasesMap],
-  );
+  const missingCount = useMemo(() => [...releasesMap.values()].reduce((n, s) => n + s.volumes.filter((v) => v.volume.status === "missing" && !v.volume.extra).length, 0), [releasesMap]);
 
   // The first opening after an update reads the whole folder again: how far it has gone is shown
   // (sent by `get_library` while it reads, see `library.rs`), until the library is there.
@@ -385,32 +393,35 @@ function App() {
   }, []);
 
   // Taking a folder as the library, where it is: at the first opening, or another folder later.
-  const startAdopt = useCallback(async (target: string) => {
-    setError(null);
-    setMessage(null);
-    setAdopted(null);
-    setAdoption({ running: true, stopping: false, progress: null, report: null });
-    const unlisten = await listen<AdoptProgress>("library-adopt", (e) => setAdoption((a) => (a.running ? { ...a, progress: e.payload } : a)));
-    const asked = libLine.current.ask();
-    try {
-      const report = await invoke<AdoptReport>("library_adopt", { target });
-      setAdoption({ ...NO_ADOPTION, report });
-      // (another library: the books changed in the one before mean nothing here)
-      if (report.view && showLibrary(asked, report.view, true)) {
-        bumpThumbs();
-        setStatus("ready");
-        setQuery("");
-        setFilters({});
-        setView({ kind: "library" });
-        setAdopted(report);
+  const startAdopt = useCallback(
+    async (target: string) => {
+      setError(null);
+      setMessage(null);
+      setAdopted(null);
+      setAdoption({ running: true, stopping: false, progress: null, report: null });
+      const unlisten = await listen<AdoptProgress>("library-adopt", (e) => setAdoption((a) => (a.running ? { ...a, progress: e.payload } : a)));
+      const asked = libLine.current.ask();
+      try {
+        const report = await invoke<AdoptReport>("library_adopt", { target });
+        setAdoption({ ...NO_ADOPTION, report });
+        // (another library: the books changed in the one before mean nothing here)
+        if (report.view && showLibrary(asked, report.view, true)) {
+          bumpThumbs();
+          setStatus("ready");
+          setQuery("");
+          setFilters({});
+          setView({ kind: "library" });
+          setAdopted(report);
+        }
+      } catch (e) {
+        setAdoption(NO_ADOPTION);
+        setError(e);
+      } finally {
+        unlisten();
       }
-    } catch (e) {
-      setAdoption(NO_ADOPTION);
-      setError(e);
-    } finally {
-      unlisten();
-    }
-  }, [showLibrary]);
+    },
+    [showLibrary],
+  );
 
   const stopAdopt = useCallback(() => {
     setAdoption((a) => ({ ...a, stopping: true }));
@@ -544,9 +555,19 @@ function App() {
   /** Some books' cards, as they are now (after a change the command did not give back), in one drawing. */
   const refreshBooks = useCallback(
     async (ids: number[], covers = false) => {
-      const found = await Promise.all(ids.map((id) => invoke<BookDetails>("book_details", { id }).then((d) => d.book, () => null)));
+      const found = await Promise.all(
+        ids.map((id) =>
+          invoke<BookDetails>("book_details", { id }).then(
+            (d) => d.book,
+            () => null,
+          ),
+        ),
+      );
       // (a book that is gone is left as it is: the next reading of the library says so)
-      changeBooks(found.filter((book): book is Book => !!book), covers);
+      changeBooks(
+        found.filter((book): book is Book => !!book),
+        covers,
+      );
     },
     [changeBooks],
   );
@@ -642,7 +663,13 @@ function App() {
   // the shelf whose page is shown, and its books
   const userShelf = page.kind === "userShelf" ? shelves.list.find((s) => s.id === page.id) : undefined;
   const userShelfBooks = useMemo(
-    () => (userShelf ? sortBooks(userShelf.books.map((id) => booksById.get(id)).filter((b): b is Book => !!b), sort) : []),
+    () =>
+      userShelf
+        ? sortBooks(
+            userShelf.books.map((id) => booksById.get(id)).filter((b): b is Book => !!b),
+            sort,
+          )
+        : [],
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [userShelf, booksById, sort, i18n.language],
   );
@@ -759,9 +786,12 @@ function App() {
     if (!readingBook) setReadingWide(false);
   }, [readingBook]);
 
-  const openBook = useCallback((book: Book) => {
-    setView((from) => ({ kind: "book", id: book.id, back: from.kind === "book" ? from.back : from }));
-  }, [setView]);
+  const openBook = useCallback(
+    (book: Book) => {
+      setView((from) => ({ kind: "book", id: book.id, back: from.kind === "book" ? from.back : from }));
+    },
+    [setView],
+  );
 
   // ---- Everyday gestures: several books chosen, the right click, the keyboard.
   const current = page.kind === "serie" ? series.find((s) => s.name === page.name) : undefined;
@@ -795,7 +825,11 @@ function App() {
   const say = useCallback((text: string) => setMessage(text), []);
   const fail = useCallback((e: unknown) => setError(e), []);
   const actions = useBookActions({ changed: changeBooks, dropped: dropBooks, say, fail });
-  const organize = (books: Book[], name?: string) => startSort(books.map((b) => b.id), name ?? (books.length === 1 ? books[0].title : ""));
+  const organize = (books: Book[], name?: string) =>
+    startSort(
+      books.map((b) => b.id),
+      name ?? (books.length === 1 ? books[0].title : ""),
+    );
   const openAuthor = (name: string) => {
     // the shelf is not a search result: the search box is emptied
     setQuery("");
@@ -803,7 +837,11 @@ function App() {
   };
   /** Puts the books on a shelf made by hand, or takes them off it, and says so. */
   const putOnShelf = async (shelf: Shelf, books: Book[], on: boolean) => {
-    const done = await shelves.put(shelf.id, books.map((b) => b.id), on);
+    const done = await shelves.put(
+      shelf.id,
+      books.map((b) => b.id),
+      on,
+    );
     if (done) setMessage(t(on ? "shelves.added" : "shelves.takenOff", { name: done.name }));
   };
   // the shelf made by hand whose page is shown: its books can be taken off it
@@ -971,7 +1009,8 @@ function App() {
     setQuery(value);
     // (the next words typed are answered by relevance again)
     if (!value.trim()) setByRelevance(true);
-    if (view.kind === "serie" || view.kind === "book" || view.kind === "shelf" || view.kind === "shelves" || view.kind === "userShelf") setView({ kind: view.kind === "shelf" && view.by === "author" ? "authors" : "library" });
+    if (view.kind === "serie" || view.kind === "book" || view.kind === "shelf" || view.kind === "shelves" || view.kind === "userShelf")
+      setView({ kind: view.kind === "shelf" && view.by === "author" ? "authors" : "library" });
   };
 
   /** The order of a list of books; in the library, "relevance" too while words are typed. */
@@ -1088,501 +1127,556 @@ function App() {
 
   return (
     <DesignContext.Provider value={designContext}>
-    <ReaderDots.Provider value={readerDots}>
-    <BuyContext.Provider value={buyContext}>
-    <div className={readingBook && readingWide ? "app reading-wide" : "app"}>
-      <nav className="sidebar" aria-label={t("nav.main")}>
-        <div className="sidebar-scroll">
-        <div className="brand">
-          <Logo />
-          <span>Armarius</span>
-        </div>
+      <ReaderDots.Provider value={readerDots}>
+        <BuyContext.Provider value={buyContext}>
+          <div className={readingBook && readingWide ? "app reading-wide" : "app"}>
+            <nav className="sidebar" aria-label={t("nav.main")}>
+              <div className="sidebar-scroll">
+                <div className="brand">
+                  <Logo />
+                  <span>Armarius</span>
+                </div>
 
-        {lib ? (
-          <label className="search">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-              <circle cx="11" cy="11" r="7" />
-              <path d="M20 20l-3.5-3.5" />
-            </svg>
-            <span className="sr-only">{t("search.label")}</span>
-            <input ref={searchRef} type="search" dir="auto" placeholder={t("search.placeholder")} aria-keyshortcuts="Control+F /" value={query} onChange={(e) => onSearch(e.currentTarget.value)} />
-          </label>
-        ) : null}
-        {lib ? <SearchTips onTry={onSearch} /> : null}
-
-        <ul className="nav">
-          <li>
-            <button type="button" className={page.kind === "library" || (page.kind === "shelf" && page.by === "cycle") ? "nav-item active" : "nav-item"} onClick={() => setView({ kind: "library" })} disabled={!lib}>
-              {t("nav.library")} <span className="count">{lib ? new Intl.NumberFormat(i18n.language).format(lib.books.length) : ""}</span>
-            </button>
-          </li>
-          <li>
-            <button type="button" className={page.kind === "series" || page.kind === "serie" ? "nav-item active" : "nav-item"} onClick={() => setView({ kind: "series" })} disabled={!lib}>
-              {t("nav.series")} <span className="count">{lib ? new Intl.NumberFormat(i18n.language).format(series.length) : ""}</span>
-            </button>
-          </li>
-          <li>
-            <button type="button" className={page.kind === "authors" || (page.kind === "shelf" && page.by === "author") ? "nav-item active" : "nav-item"} onClick={() => setView({ kind: "authors" })} disabled={!lib}>
-              {t("nav.authors")} <span className="count">{lib ? new Intl.NumberFormat(i18n.language).format(authorCount) : ""}</span>
-            </button>
-          </li>
-          {lib?.kind === "folder" ? (
-            <ShelvesNav shelves={shelves.list} active={page.kind === "shelves" ? "all" : page.kind === "userShelf" ? page.id : null} onAll={() => setView({ kind: "shelves" })} onOpen={(id) => setView({ kind: "userShelf", id })} />
-          ) : null}
-          <li>
-            <button type="button" className={page.kind === "missing" ? "nav-item active" : "nav-item"} onClick={() => setView({ kind: "missing" })} disabled={!lib}>
-              {t("nav.missing")} <span className="count">{lib && missingCount ? new Intl.NumberFormat(i18n.language).format(missingCount) : ""}</span>
-            </button>
-          </li>
-          <li className="nav-separator" role="separator" />
-          <li>
-            <button type="button" className={page.kind === "sort" ? "nav-item active" : "nav-item"} onClick={() => setView({ kind: "sort" })}>
-              {t("nav.toSort")} <span className="count">{todoCount ? new Intl.NumberFormat(i18n.language).format(todoCount) : ""}</span>
-            </button>
-          </li>
-          <li>
-            <button type="button" className={page.kind === "reader" ? "nav-item active" : "nav-item"} onClick={() => setView({ kind: "reader" })} disabled={!lib}>
-              {t("nav.reader")}
-            </button>
-          </li>
-        </ul>
-
-        {lib && lib.kind !== "folder" ? (
-          <div className="sidebar-foot">
-            <span className="foot-label">{t("foot.calibreLibrary")}</span>
-            <span className="foot-path" title={lib.calibreLibrary} dir="ltr">
-              {lib.calibreLibrary}
-            </span>
-            <button type="button" className="secondary" onClick={() => setView({ kind: "settings" })}>
-              {t("folder.bannerAction")}
-            </button>
-          </div>
-        ) : null}
-        </div>
-        <div className="sidebar-bottom">
-          {/* settings sit at the bottom left, where people look for them */}
-          <button type="button" className={page.kind === "settings" ? "nav-item settings-entry active" : "nav-item settings-entry"} onClick={() => setView({ kind: "settings" })}>
-            <span className="settings-label">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" /></svg>
-              {t("nav.settings")}
-            </span>
-          </button>
-        </div>
-      </nav>
-
-      <div className="workspace">
-      {lib && readingBooks.length ? <ReadingTabs lib={lib} books={readingBooks} active={readingBook ? readingKey(readingBook) : null} progress={readingProgress} onSelect={showTab} onClose={closeTab} /> : null}
-      <div className="workspace-body">
-      <main className="content" ref={scrollRef} inert={!!readingBook || view.kind === "book"}>
-        {dropping ? (
-          <div className="drop-overlay" role="status">
-            <span>{t("add.dropHere")}</span>
-          </div>
-        ) : null}
-        {readingFolder && status === "loading" ? (
-          <div className="import-bar" role="status">
-            <span>
-              {readingFolder.step === "books"
-                ? t("folder.readingBooks", { total: readingFolder.total })
-                : t(readingFolder.step === "cards" ? "folder.readingCards" : "folder.readingCovers", { done: readingFolder.done, total: readingFolder.total })}
-            </span>
-            <progress max={1} value={readingFolder.step !== "books" && readingFolder.total ? readingFolder.done / readingFolder.total : undefined} />
-          </div>
-        ) : null}
-        {lib?.readingFailed && page.kind !== "settings" ? (
-          <p className="banner banner-error" role="alert">
-            {t("folder.readingFailed", { detail: errorMessage(lib.readingFailed) })}
-          </p>
-        ) : null}
-        {adding ? (
-          <div className="import-bar" role="status">
-            <span>
-              {adding.total
-                ? t("add.running", { done: new Intl.NumberFormat(i18n.language).format(adding.done), total: new Intl.NumberFormat(i18n.language).format(adding.total) })
-                : t("folder.rescanning")}
-            </span>
-            <progress max={1} value={adding.total ? adding.done / adding.total : undefined} />
-          </div>
-        ) : null}
-        {updateLater && updates.state.phase === "available" ? null : <UpdateBanner updates={updates} onLater={() => setUpdateLater(true)} />}
-        <EnhanceBar books={lib?.books ?? []} />
-        {added ? (
-          <AddResult
-            report={added}
-            onClose={() => setAdded(null)}
-            onOrganize={(ids) => {
-              setAdded(null);
-              startSort(ids, "");
-            }}
-          />
-        ) : null}
-        {adopted ? (
-          <AdoptResult
-            report={adopted}
-            onClose={() => setAdopted(null)}
-            onOrganize={() => {
-              setAdopted(null);
-              startSort([], "");
-            }}
-          />
-        ) : null}
-        {adoption.running && lib && page.kind !== "settings" ? (
-          <div className="import-bar" role="status">
-            <span>{adoptionLabel(t, i18n.language, adoption.progress)}</span>
-            <progress max={1} value={adoption.progress?.total ? Math.min(1, adoption.progress.done / adoption.progress.total) : undefined} />
-          </div>
-        ) : null}
-        {lib && lib.kind === "folder" && !lib.folderReachable && page.kind !== "settings" ? (
-          <p className="banner banner-error" role="alert">
-            {t("folder.unreachable")}
-          </p>
-        ) : null}
-        {error ? (
-          <p className="banner banner-error" role="alert">
-            {errorMessage(error)}{" "}
-            {isKeyError(error) && page.kind !== "settings" ? (
-              <button type="button" className="link" onClick={() => setView({ kind: "settings" })}>
-                {t("nav.settings")}
-              </button>
-            ) : null}
-          </p>
-        ) : null}
-
-        <ErrorBoundary key={`${page.kind}-${"name" in page ? page.name : "id" in page ? page.id : ""}`} onBack={page.kind === "library" ? undefined : () => setView({ kind: "library" })}>
-        {status === "loading" ? null : page.kind === "settings" ? (
-          <SettingsPage
-            settings={settings}
-            onChange={(next) => {
-              setSettings(next);
-              // a key was just changed: what was said about the old one no longer holds
-              setError((current: unknown) => (isKeyError(current) ? null : current));
-            }}
-            updates={updates}
-            lib={lib}
-            adoption={adoption}
-            onAdopt={startAdopt}
-            onStop={stopAdopt}
-            rescan={rescan}
-            theme={theme}
-            onTheme={chooseTheme}
-            design={design}
-            onDesign={chooseDesign}
-            openMs={openMs}
-            readers={readers}
-            onReadersChanged={loadReaders}
-          />
-        ) : page.kind === "reader" ? (
-          <ReaderPage lib={lib} readers={readers} onOpenSettings={() => setView({ kind: "settings" })} onBooksChanged={changeBooks} onReadersChanged={loadReaders} />
-        ) : page.kind === "sort" ? (
-          <SortPage lib={lib} onLibraryChanged={reloadLibrary} onOpenSettings={() => setView({ kind: "settings" })} preset={sortPreset} onPresetUsed={() => setSortPreset(null)}
-            onRead={readBook}
-            onOpenBook={openBook}
-            onBookRemoved={(title) => {
-              setMessage(t("book.removed", { title }));
-              reloadLibrary();
-            }}
-          />
-        ) : !lib ? (
-          <section className="empty welcome">
-            <label className="language welcome-language">
-              <span className="foot-label">{t("foot.language")}</span>
-              <select value={i18n.language} onChange={(e) => i18n.changeLanguage(e.currentTarget.value)}>
-                {LANGUAGES.map((l) => (
-                  <option key={l.code} value={l.code} lang={l.code}>
-                    {l.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <h1>{t("welcome.title")}</h1>
-            <p className="lead">{t("welcome.intro")}</p>
-            <LibraryChooser adoption={adoption} onAdopt={startAdopt} onStop={stopAdopt} first />
-            <p className="welcome-tip">{t("welcome.backup")}</p>
-            <p className="muted">{t("welcome.none")}</p>
-          </section>
-        ) : page.kind === "series" ? (
-          <SeriesList lib={lib} series={series} query={query} onOpen={(name) => setView({ kind: "serie", name })} onMenu={openSeriesMenu} scrollRef={scrollRef} />
-        ) : page.kind === "authors" ? (
-          <AuthorsList
-            lib={lib}
-            authors={authors}
-            query={query}
-            onOpen={openAuthor}
-            onMenu={openAuthorMenu}
-            scrollRef={scrollRef}
-          />
-        ) : page.kind === "serie" && current ? (
-          <SeriesPage
-            lib={lib}
-            info={current}
-            releases={releasesMap.get(current.name)}
-            watchRunning={watchRunning}
-            onCheck={(name) => startWatch(true, [name])}
-            cycle={page.cycle}
-            onBack={() => leaveTo({ kind: "series" })}
-            onOpenBook={openBook}
-            onBookMenu={(book, at) => openBookMenu(book, at, false)}
-            onSort={lib.kind === "folder" ? () => startSort(current.books.map((b) => b.id), current.name) : undefined}
-          />
-        ) : page.kind === "shelf" ? (
-          <>
-            <nav className="crumbs" aria-label={t("series.breadcrumb")}>
-              <button type="button" className="link" onClick={() => leaveTo({ kind: page.by === "author" ? "authors" : "library" })}>
-                {page.by === "author" ? t("nav.authors") : t("library.title")}
-              </button>{" "}
-              {i18n.dir() === "rtl" ? "‹" : "›"} <bdi>{page.name}</bdi>
-            </nav>
-            <header className="page-head">
-              <div>
-                <h1 dir="auto">{page.name}</h1>
-                <p className="muted">
-                  {page.by === "cycle" ? `${t("sort.fields.cycle")} · ` : ""}
-                  {t("count.books", { count: shelf.length })}
-                </p>
-              </div>
-              <div className="head-actions">
-                {viewChips}
-                {lib.kind === "folder" && shelf.length ? (
-                  <button type="button" className="secondary" onClick={() => startSort(shelf.map((b) => b.id), page.name)}>
-                    {t("collect.theseBooks")}
-                  </button>
+                {lib ? (
+                  <label className="search">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                      <circle cx="11" cy="11" r="7" />
+                      <path d="M20 20l-3.5-3.5" />
+                    </svg>
+                    <span className="sr-only">{t("search.label")}</span>
+                    <input
+                      ref={searchRef}
+                      type="search"
+                      dir="auto"
+                      placeholder={t("search.placeholder")}
+                      aria-keyshortcuts="Control+F /"
+                      value={query}
+                      onChange={(e) => onSearch(e.currentTarget.value)}
+                    />
+                  </label>
                 ) : null}
-              </div>
-            </header>
-            {shelf.length && asTable ? (
-              <BookTable books={shelf} scrollRef={scrollRef} {...listProps} />
-            ) : shelf.length ? (
-              <CoverGrid lib={lib} books={shelf} scrollRef={scrollRef} {...listProps} />
-            ) : (
-              <p className="muted">{t("library.noMatch")}</p>
-            )}
-          </>
-        ) : page.kind === "userShelf" && userShelf ? (
-          <ShelfPage
-            shelf={userShelf}
-            shelves={shelves}
-            readers={readers}
-            count={userShelfBooks.length}
-            controls={
-              <>
-                {viewChips}
-                {asTable ? null : sortChips(false)}
-              </>
-            }
-            onBack={() => setView({ kind: "shelves" })}
-            onOpenSearch={() => {
-              if (!userShelf.search) return;
-              setQuery(userShelf.search.query);
-              setFilters(tidy(userShelf.search.filters));
-              setByRelevance(true);
-              setFromShelf(userShelf.id);
-              setView({ kind: "library" });
-            }}
-            onRemoved={(name) => {
-              setMessage(t("shelves.removed", { name }));
-              setView({ kind: "shelves" });
-            }}
-          >
-            {asTable ? <BookTable books={userShelfBooks} scrollRef={scrollRef} {...listProps} /> : <CoverGrid lib={lib} books={userShelfBooks} scrollRef={scrollRef} {...listProps} />}
-          </ShelfPage>
-        ) : page.kind === "shelves" || page.kind === "userShelf" ? (
-          <ShelvesPage shelves={shelves} onOpen={(id) => setView({ kind: "userShelf", id })} onMessage={setMessage} />
-        ) : page.kind === "missing" ? (
-          <MissingPage
-            store={releases}
-            settings={settings}
-            progress={watchProgress}
-            running={watchRunning}
-            onCheck={() => startWatch(true)}
-            onStop={() => invoke("cancel_releases")}
-            onOpenSettings={() => setView({ kind: "settings" })}
-            onOpenSeries={(name) => setView({ kind: "serie", name })}
-          />
-        ) : (
-          <>
-            <header className="page-head">
-              <div>
-                <h1>{t("library.title")}</h1>
-                <p className="muted" aria-live="polite">
-                  {found.pending
-                    ? // (the books shown answer an older search: their number would be wrong)
-                      t("library.searching")
-                    : query.trim()
-                    ? t("library.results", { count: shownBooks.length, query: query.trim() })
-                    : filterCount(filters) > 0
-                      ? // a filter is on (read, language, tags…): how many of the library are shown
-                        t("library.shown", { count: shownBooks.length, total: lib.books.length })
-                      : [
-                        t("count.books", { count: lib.books.length }),
-                        t("count.authors", { count: authorCount }),
-                        t("count.series", { count: series.length }),
-                      ].join(" · ")}
-                </p>
-                <Corrections corrected={found.corrected} />
-                {found.plain && asksIndexOnly(query, filters) ? <p className="muted small">{t("search.indexOnly")}</p> : null}
-                <ActiveFilters filters={filters} onChange={setFilters} readers={readers} skip={["read", "languages"]} />
-                {readers.length && !query ? (
-                  <p className="muted small reader-legend" title={t("reader.dotsHint")}>
-                    {readers.map((r) => (
-                      <span key={r.key}>
-                        <span className={r.owner ? "reader-dot reader-dot-initial" : "reader-dot"} style={{ background: readerColor(readers, r.key) }} aria-hidden="true">
-                          {readerInitial(r.owner)}
-                        </span>{" "}
-                        <bdi>{readerLabel(r)}</bdi>
-                      </span>
-                    ))}
-                  </p>
-                ) : null}
-              </div>
-              <div className="head-actions">
-                {viewChips}
-                {asTable ? null : sortChips(found.ranked)}
-                {lib.kind === "folder" ? (
-                  <div className="chips" role="group" aria-label={t("book.readingLabel")}>
-                    {(["read", "unread"] as const).map((key) => (
-                      <button key={key} type="button" className="chip" aria-pressed={filters.read === key} onClick={() => setFilters((current) => tidy({ ...current, read: current.read === key ? undefined : key }))}>
-                        {t(`library.${key}`)}
-                      </button>
-                    ))}
+                {lib ? <SearchTips onTry={onSearch} /> : null}
+
+                <ul className="nav">
+                  <li>
+                    <button
+                      type="button"
+                      className={page.kind === "library" || (page.kind === "shelf" && page.by === "cycle") ? "nav-item active" : "nav-item"}
+                      onClick={() => setView({ kind: "library" })}
+                      disabled={!lib}
+                    >
+                      {t("nav.library")} <span className="count">{lib ? new Intl.NumberFormat(i18n.language).format(lib.books.length) : ""}</span>
+                    </button>
+                  </li>
+                  <li>
+                    <button type="button" className={page.kind === "series" || page.kind === "serie" ? "nav-item active" : "nav-item"} onClick={() => setView({ kind: "series" })} disabled={!lib}>
+                      {t("nav.series")} <span className="count">{lib ? new Intl.NumberFormat(i18n.language).format(series.length) : ""}</span>
+                    </button>
+                  </li>
+                  <li>
+                    <button
+                      type="button"
+                      className={page.kind === "authors" || (page.kind === "shelf" && page.by === "author") ? "nav-item active" : "nav-item"}
+                      onClick={() => setView({ kind: "authors" })}
+                      disabled={!lib}
+                    >
+                      {t("nav.authors")} <span className="count">{lib ? new Intl.NumberFormat(i18n.language).format(authorCount) : ""}</span>
+                    </button>
+                  </li>
+                  {lib?.kind === "folder" ? (
+                    <ShelvesNav
+                      shelves={shelves.list}
+                      active={page.kind === "shelves" ? "all" : page.kind === "userShelf" ? page.id : null}
+                      onAll={() => setView({ kind: "shelves" })}
+                      onOpen={(id) => setView({ kind: "userShelf", id })}
+                    />
+                  ) : null}
+                  <li>
+                    <button type="button" className={page.kind === "missing" ? "nav-item active" : "nav-item"} onClick={() => setView({ kind: "missing" })} disabled={!lib}>
+                      {t("nav.missing")} <span className="count">{lib && missingCount ? new Intl.NumberFormat(i18n.language).format(missingCount) : ""}</span>
+                    </button>
+                  </li>
+                  <li className="nav-separator" role="separator" />
+                  <li>
+                    <button type="button" className={page.kind === "sort" ? "nav-item active" : "nav-item"} onClick={() => setView({ kind: "sort" })}>
+                      {t("nav.toSort")} <span className="count">{todoCount ? new Intl.NumberFormat(i18n.language).format(todoCount) : ""}</span>
+                    </button>
+                  </li>
+                  <li>
+                    <button type="button" className={page.kind === "reader" ? "nav-item active" : "nav-item"} onClick={() => setView({ kind: "reader" })} disabled={!lib}>
+                      {t("nav.reader")}
+                    </button>
+                  </li>
+                </ul>
+
+                {lib && lib.kind !== "folder" ? (
+                  <div className="sidebar-foot">
+                    <span className="foot-label">{t("foot.calibreLibrary")}</span>
+                    <span className="foot-path" title={lib.calibreLibrary} dir="ltr">
+                      {lib.calibreLibrary}
+                    </span>
+                    <button type="button" className="secondary" onClick={() => setView({ kind: "settings" })}>
+                      {t("folder.bannerAction")}
+                    </button>
                   </div>
                 ) : null}
-                {languageGroups.length > 1 || filters.languages?.length ? (
-                  <LanguageFilter counts={languageGroups} value={filters.languages?.[0] ?? null} onChange={(code) => setFilters((current) => tidy({ ...current, languages: code ? [code] : undefined }))} />
+              </div>
+              <div className="sidebar-bottom">
+                {/* settings sit at the bottom left, where people look for them */}
+                <button type="button" className={page.kind === "settings" ? "nav-item settings-entry active" : "nav-item settings-entry"} onClick={() => setView({ kind: "settings" })}>
+                  <span className="settings-label">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <circle cx="12" cy="12" r="3" />
+                      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+                    </svg>
+                    {t("nav.settings")}
+                  </span>
+                </button>
+              </div>
+            </nav>
+
+            <div className="workspace">
+              {lib && readingBooks.length ? (
+                <ReadingTabs lib={lib} books={readingBooks} active={readingBook ? readingKey(readingBook) : null} progress={readingProgress} onSelect={showTab} onClose={closeTab} />
+              ) : null}
+              <div className="workspace-body">
+                <main className="content" ref={scrollRef} inert={!!readingBook || view.kind === "book"}>
+                  {dropping ? (
+                    <div className="drop-overlay" role="status">
+                      <span>{t("add.dropHere")}</span>
+                    </div>
+                  ) : null}
+                  {readingFolder && status === "loading" ? (
+                    <div className="import-bar" role="status">
+                      <span>
+                        {readingFolder.step === "books"
+                          ? t("folder.readingBooks", { total: readingFolder.total })
+                          : t(readingFolder.step === "cards" ? "folder.readingCards" : "folder.readingCovers", { done: readingFolder.done, total: readingFolder.total })}
+                      </span>
+                      <progress max={1} value={readingFolder.step !== "books" && readingFolder.total ? readingFolder.done / readingFolder.total : undefined} />
+                    </div>
+                  ) : null}
+                  {lib?.readingFailed && page.kind !== "settings" ? (
+                    <p className="banner banner-error" role="alert">
+                      {t("folder.readingFailed", { detail: errorMessage(lib.readingFailed) })}
+                    </p>
+                  ) : null}
+                  {adding ? (
+                    <div className="import-bar" role="status">
+                      <span>
+                        {adding.total
+                          ? t("add.running", { done: new Intl.NumberFormat(i18n.language).format(adding.done), total: new Intl.NumberFormat(i18n.language).format(adding.total) })
+                          : t("folder.rescanning")}
+                      </span>
+                      <progress max={1} value={adding.total ? adding.done / adding.total : undefined} />
+                    </div>
+                  ) : null}
+                  {updateLater && updates.state.phase === "available" ? null : <UpdateBanner updates={updates} onLater={() => setUpdateLater(true)} />}
+                  <EnhanceBar books={lib?.books ?? []} />
+                  {added ? (
+                    <AddResult
+                      report={added}
+                      onClose={() => setAdded(null)}
+                      onOrganize={(ids) => {
+                        setAdded(null);
+                        startSort(ids, "");
+                      }}
+                    />
+                  ) : null}
+                  {adopted ? (
+                    <AdoptResult
+                      report={adopted}
+                      onClose={() => setAdopted(null)}
+                      onOrganize={() => {
+                        setAdopted(null);
+                        startSort([], "");
+                      }}
+                    />
+                  ) : null}
+                  {adoption.running && lib && page.kind !== "settings" ? (
+                    <div className="import-bar" role="status">
+                      <span>{adoptionLabel(t, i18n.language, adoption.progress)}</span>
+                      <progress max={1} value={adoption.progress?.total ? Math.min(1, adoption.progress.done / adoption.progress.total) : undefined} />
+                    </div>
+                  ) : null}
+                  {lib && lib.kind === "folder" && !lib.folderReachable && page.kind !== "settings" ? (
+                    <p className="banner banner-error" role="alert">
+                      {t("folder.unreachable")}
+                    </p>
+                  ) : null}
+                  {error ? (
+                    <p className="banner banner-error" role="alert">
+                      {errorMessage(error)}{" "}
+                      {isKeyError(error) && page.kind !== "settings" ? (
+                        <button type="button" className="link" onClick={() => setView({ kind: "settings" })}>
+                          {t("nav.settings")}
+                        </button>
+                      ) : null}
+                    </p>
+                  ) : null}
+
+                  <ErrorBoundary key={`${page.kind}-${"name" in page ? page.name : "id" in page ? page.id : ""}`} onBack={page.kind === "library" ? undefined : () => setView({ kind: "library" })}>
+                    {status === "loading" ? null : page.kind === "settings" ? (
+                      <SettingsPage
+                        settings={settings}
+                        onChange={(next) => {
+                          setSettings(next);
+                          // a key was just changed: what was said about the old one no longer holds
+                          setError((current: unknown) => (isKeyError(current) ? null : current));
+                        }}
+                        updates={updates}
+                        lib={lib}
+                        adoption={adoption}
+                        onAdopt={startAdopt}
+                        onStop={stopAdopt}
+                        rescan={rescan}
+                        theme={theme}
+                        onTheme={chooseTheme}
+                        design={design}
+                        onDesign={chooseDesign}
+                        openMs={openMs}
+                        readers={readers}
+                        onReadersChanged={loadReaders}
+                      />
+                    ) : page.kind === "reader" ? (
+                      <ReaderPage lib={lib} readers={readers} onOpenSettings={() => setView({ kind: "settings" })} onBooksChanged={changeBooks} onReadersChanged={loadReaders} />
+                    ) : page.kind === "sort" ? (
+                      <SortPage
+                        lib={lib}
+                        onLibraryChanged={reloadLibrary}
+                        onOpenSettings={() => setView({ kind: "settings" })}
+                        preset={sortPreset}
+                        onPresetUsed={() => setSortPreset(null)}
+                        onRead={readBook}
+                        onOpenBook={openBook}
+                        onBookRemoved={(title) => {
+                          setMessage(t("book.removed", { title }));
+                          reloadLibrary();
+                        }}
+                      />
+                    ) : !lib ? (
+                      <section className="empty welcome">
+                        <label className="language welcome-language">
+                          <span className="foot-label">{t("foot.language")}</span>
+                          <select value={i18n.language} onChange={(e) => i18n.changeLanguage(e.currentTarget.value)}>
+                            {LANGUAGES.map((l) => (
+                              <option key={l.code} value={l.code} lang={l.code}>
+                                {l.name}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                        <h1>{t("welcome.title")}</h1>
+                        <p className="lead">{t("welcome.intro")}</p>
+                        <LibraryChooser adoption={adoption} onAdopt={startAdopt} onStop={stopAdopt} first />
+                        <p className="welcome-tip">{t("welcome.backup")}</p>
+                        <p className="muted">{t("welcome.none")}</p>
+                      </section>
+                    ) : page.kind === "series" ? (
+                      <SeriesList lib={lib} series={series} query={query} onOpen={(name) => setView({ kind: "serie", name })} onMenu={openSeriesMenu} scrollRef={scrollRef} />
+                    ) : page.kind === "authors" ? (
+                      <AuthorsList lib={lib} authors={authors} query={query} onOpen={openAuthor} onMenu={openAuthorMenu} scrollRef={scrollRef} />
+                    ) : page.kind === "serie" && current ? (
+                      <SeriesPage
+                        lib={lib}
+                        info={current}
+                        releases={releasesMap.get(current.name)}
+                        watchRunning={watchRunning}
+                        onCheck={(name) => startWatch(true, [name])}
+                        cycle={page.cycle}
+                        onBack={() => leaveTo({ kind: "series" })}
+                        onOpenBook={openBook}
+                        onBookMenu={(book, at) => openBookMenu(book, at, false)}
+                        onSort={
+                          lib.kind === "folder"
+                            ? () =>
+                                startSort(
+                                  current.books.map((b) => b.id),
+                                  current.name,
+                                )
+                            : undefined
+                        }
+                      />
+                    ) : page.kind === "shelf" ? (
+                      <>
+                        <nav className="crumbs" aria-label={t("series.breadcrumb")}>
+                          <button type="button" className="link" onClick={() => leaveTo({ kind: page.by === "author" ? "authors" : "library" })}>
+                            {page.by === "author" ? t("nav.authors") : t("library.title")}
+                          </button>{" "}
+                          {i18n.dir() === "rtl" ? "‹" : "›"} <bdi>{page.name}</bdi>
+                        </nav>
+                        <header className="page-head">
+                          <div>
+                            <h1 dir="auto">{page.name}</h1>
+                            <p className="muted">
+                              {page.by === "cycle" ? `${t("sort.fields.cycle")} · ` : ""}
+                              {t("count.books", { count: shelf.length })}
+                            </p>
+                          </div>
+                          <div className="head-actions">
+                            {viewChips}
+                            {lib.kind === "folder" && shelf.length ? (
+                              <button
+                                type="button"
+                                className="secondary"
+                                onClick={() =>
+                                  startSort(
+                                    shelf.map((b) => b.id),
+                                    page.name,
+                                  )
+                                }
+                              >
+                                {t("collect.theseBooks")}
+                              </button>
+                            ) : null}
+                          </div>
+                        </header>
+                        {shelf.length && asTable ? (
+                          <BookTable books={shelf} scrollRef={scrollRef} {...listProps} />
+                        ) : shelf.length ? (
+                          <CoverGrid lib={lib} books={shelf} scrollRef={scrollRef} {...listProps} />
+                        ) : (
+                          <p className="muted">{t("library.noMatch")}</p>
+                        )}
+                      </>
+                    ) : page.kind === "userShelf" && userShelf ? (
+                      <ShelfPage
+                        shelf={userShelf}
+                        shelves={shelves}
+                        readers={readers}
+                        count={userShelfBooks.length}
+                        controls={
+                          <>
+                            {viewChips}
+                            {asTable ? null : sortChips(false)}
+                          </>
+                        }
+                        onBack={() => setView({ kind: "shelves" })}
+                        onOpenSearch={() => {
+                          if (!userShelf.search) return;
+                          setQuery(userShelf.search.query);
+                          setFilters(tidy(userShelf.search.filters));
+                          setByRelevance(true);
+                          setFromShelf(userShelf.id);
+                          setView({ kind: "library" });
+                        }}
+                        onRemoved={(name) => {
+                          setMessage(t("shelves.removed", { name }));
+                          setView({ kind: "shelves" });
+                        }}
+                      >
+                        {asTable ? <BookTable books={userShelfBooks} scrollRef={scrollRef} {...listProps} /> : <CoverGrid lib={lib} books={userShelfBooks} scrollRef={scrollRef} {...listProps} />}
+                      </ShelfPage>
+                    ) : page.kind === "shelves" || page.kind === "userShelf" ? (
+                      <ShelvesPage shelves={shelves} onOpen={(id) => setView({ kind: "userShelf", id })} onMessage={setMessage} />
+                    ) : page.kind === "missing" ? (
+                      <MissingPage
+                        store={releases}
+                        settings={settings}
+                        progress={watchProgress}
+                        running={watchRunning}
+                        onCheck={() => startWatch(true)}
+                        onStop={() => invoke("cancel_releases")}
+                        onOpenSettings={() => setView({ kind: "settings" })}
+                        onOpenSeries={(name) => setView({ kind: "serie", name })}
+                      />
+                    ) : (
+                      <>
+                        <header className="page-head">
+                          <div>
+                            <h1>{t("library.title")}</h1>
+                            <p className="muted" aria-live="polite">
+                              {found.pending
+                                ? // (the books shown answer an older search: their number would be wrong)
+                                  t("library.searching")
+                                : query.trim()
+                                  ? t("library.results", { count: shownBooks.length, query: query.trim() })
+                                  : filterCount(filters) > 0
+                                    ? // a filter is on (read, language, tags…): how many of the library are shown
+                                      t("library.shown", { count: shownBooks.length, total: lib.books.length })
+                                    : [t("count.books", { count: lib.books.length }), t("count.authors", { count: authorCount }), t("count.series", { count: series.length })].join(" · ")}
+                            </p>
+                            <Corrections corrected={found.corrected} />
+                            {found.plain && asksIndexOnly(query, filters) ? <p className="muted small">{t("search.indexOnly")}</p> : null}
+                            <ActiveFilters filters={filters} onChange={setFilters} readers={readers} skip={["read", "languages"]} />
+                            {readers.length && !query ? (
+                              <p className="muted small reader-legend" title={t("reader.dotsHint")}>
+                                {readers.map((r) => (
+                                  <span key={r.key}>
+                                    <span className={r.owner ? "reader-dot reader-dot-initial" : "reader-dot"} style={{ background: readerColor(readers, r.key) }} aria-hidden="true">
+                                      {readerInitial(r.owner)}
+                                    </span>{" "}
+                                    <bdi>{readerLabel(r)}</bdi>
+                                  </span>
+                                ))}
+                              </p>
+                            ) : null}
+                          </div>
+                          <div className="head-actions">
+                            {viewChips}
+                            {asTable ? null : sortChips(found.ranked)}
+                            {lib.kind === "folder" ? (
+                              <div className="chips" role="group" aria-label={t("book.readingLabel")}>
+                                {(["read", "unread"] as const).map((key) => (
+                                  <button
+                                    key={key}
+                                    type="button"
+                                    className="chip"
+                                    aria-pressed={filters.read === key}
+                                    onClick={() => setFilters((current) => tidy({ ...current, read: current.read === key ? undefined : key }))}
+                                  >
+                                    {t(`library.${key}`)}
+                                  </button>
+                                ))}
+                              </div>
+                            ) : null}
+                            {languageGroups.length > 1 || filters.languages?.length ? (
+                              <LanguageFilter
+                                counts={languageGroups}
+                                value={filters.languages?.[0] ?? null}
+                                onChange={(code) => setFilters((current) => tidy({ ...current, languages: code ? [code] : undefined }))}
+                              />
+                            ) : null}
+                            <FilterPanel facets={facets} filters={filters} onChange={setFilters} readers={readers} organizable={lib.kind === "folder"} />
+                            {lib.kind === "folder" ? (
+                              <ShelfMenu
+                                shelves={shelves}
+                                search={asking(query, filters) ? { query, filters } : null}
+                                books={found.pending ? null : shownIds}
+                                from={shelves.list.find((s) => s.id === fromShelf) ?? null}
+                                onMessage={setMessage}
+                              />
+                            ) : null}
+                            {lib.kind === "folder" ? (
+                              <button type="button" className="primary" onClick={() => addBooks()} disabled={!canAdd}>
+                                {t("add.button")}
+                              </button>
+                            ) : null}
+                          </div>
+                        </header>
+                        {lib.kind === "calibre" && !adoption.running && !query ? (
+                          <p className="banner folder-banner">
+                            <span>{t("folder.banner")}</span>
+                            <button type="button" className="secondary" onClick={() => setView({ kind: "settings" })}>
+                              {t("folder.bannerAction")}
+                            </button>
+                          </p>
+                        ) : null}
+                        {shownBooks.length && asTable ? (
+                          <BookTable books={shownBooks} scrollRef={scrollRef} {...listProps} awaited={found.pending} />
+                        ) : shownBooks.length ? (
+                          <CoverGrid lib={lib} books={shownBooks} scrollRef={scrollRef} {...listProps} awaited={found.pending} />
+                        ) : (
+                          <p className="muted">{lib.kind === "folder" && lib.books.length === 0 ? t("add.emptyLibrary") : t("library.noMatch")}</p>
+                        )}
+                      </>
+                    )}
+                  </ErrorBoundary>
+                </main>
+                {lib && view.kind === "book" ? (
+                  <div className="content book-layer" key={view.id}>
+                    <ErrorBoundary key={view.id} onBack={() => leaveTo(view.back)}>
+                      <BookPage
+                        lib={lib}
+                        id={view.id}
+                        onBack={() => leaveTo(view.back)}
+                        onOpenSeries={(name, cycle) => setView({ kind: "serie", name, cycle })}
+                        onOpenShelf={(by, name) => {
+                          // the shelf is not a search result: the search box is emptied
+                          setQuery("");
+                          setView({ kind: "shelf", by, name });
+                        }}
+                        onOpenSettings={() => setView({ kind: "settings" })}
+                        onChanged={(book) => changeBooks([book], true)}
+                        onSaved={(title) => {
+                          setMessage(t("book.savedClosed", { title }));
+                          leaveTo(view.back);
+                        }}
+                        onSort={(book) => startSort([book.id], book.title)}
+                        onRead={readBook}
+                        shelves={lib.kind === "folder" ? shelves : undefined}
+                        readAt={(() => {
+                          const shown = lib.books.find((b) => b.id === view.id);
+                          return shown ? reading?.places[readingKey(shown)]?.fraction : undefined;
+                        })()}
+                        onRemoved={(title) => {
+                          setMessage(t("book.removed", { title }));
+                          dropBooks([view.id]);
+                          if (view.back.kind === "serie") setView({ kind: "library" });
+                          else leaveTo(view.back);
+                        }}
+                      />
+                    </ErrorBoundary>
+                  </div>
                 ) : null}
-                <FilterPanel facets={facets} filters={filters} onChange={setFilters} readers={readers} organizable={lib.kind === "folder"} />
-                {lib.kind === "folder" ? (
-                  <ShelfMenu
-                    shelves={shelves}
-                    search={asking(query, filters) ? { query, filters } : null}
-                    books={found.pending ? null : shownIds}
-                    from={shelves.list.find((s) => s.id === fromShelf) ?? null}
-                    onMessage={setMessage}
+                {listed && chosenBooks.length && view.kind !== "book" && !readingBook ? (
+                  <SelectionBar
+                    count={chosenBooks.length}
+                    busy={actions.busy}
+                    onRead={(read) => actions.setRead(chosenBooks, read)}
+                    onOrganize={() => organize(chosenBooks)}
+                    onRemove={() => actions.remove(chosenBooks)}
+                    onStop={actions.stop}
+                    shelves={editable ? <BookShelves shelves={shelves} books={chosenBooks.map((b) => b.id)} up onMessage={setMessage} /> : undefined}
+                    onMore={(at) => openBookMenu(chosenBooks[0], at)}
+                    onClear={() => setSelection(NOTHING)}
                   />
                 ) : null}
-                {lib.kind === "folder" ? (
-                  <button type="button" className="primary" onClick={() => addBooks()} disabled={!canAdd}>
-                    {t("add.button")}
-                  </button>
+                {message ? (
+                  <div className="toast" role="status">
+                    <span>{message}</span>
+                    <button type="button" className="toast-close" onClick={() => setMessage(null)} aria-label={t("add.close")} title={t("add.close")}>
+                      <span aria-hidden="true">×</span>
+                    </button>
+                  </div>
+                ) : null}
+                {lib && reading && readingBook ? (
+                  <div className="reading-layer">
+                    <ErrorBoundary key={readingKey(readingBook)} onBack={() => closeTab(readingKey(readingBook))}>
+                      <Suspense
+                        fallback={
+                          <p className="reading-note" role="status">
+                            {t("reading.opening")}
+                          </p>
+                        }
+                      >
+                        <BookReader
+                          key={readingKey(readingBook)}
+                          lib={lib}
+                          book={readingBook}
+                          place={reading.places[readingKey(readingBook)] ?? null}
+                          look={reading.look}
+                          onLook={saveLook}
+                          onPlace={(place) => savePlace(readingKey(readingBook), place)}
+                          onBookChanged={bookChanged}
+                          wide={readingWide}
+                          onWide={setReadingWide}
+                          onClose={() => closeTab(readingKey(readingBook))}
+                        />
+                      </Suspense>
+                    </ErrorBoundary>
+                  </div>
                 ) : null}
               </div>
-            </header>
-            {lib.kind === "calibre" && !adoption.running && !query ? (
-              <p className="banner folder-banner">
-                <span>{t("folder.banner")}</span>
-                <button type="button" className="secondary" onClick={() => setView({ kind: "settings" })}>
-                  {t("folder.bannerAction")}
-                </button>
-              </p>
-            ) : null}
-            {shownBooks.length && asTable ? (
-              <BookTable books={shownBooks} scrollRef={scrollRef} {...listProps} awaited={found.pending} />
-            ) : shownBooks.length ? (
-              <CoverGrid lib={lib} books={shownBooks} scrollRef={scrollRef} {...listProps} awaited={found.pending} />
-            ) : (
-              <p className="muted">{lib.kind === "folder" && lib.books.length === 0 ? t("add.emptyLibrary") : t("library.noMatch")}</p>
-            )}
-          </>
-        )}
-        </ErrorBoundary>
-      </main>
-      {lib && view.kind === "book" ? (
-        <div className="content book-layer" key={view.id}>
-          <ErrorBoundary key={view.id} onBack={() => leaveTo(view.back)}>
-            <BookPage
-              lib={lib}
-              id={view.id}
-              onBack={() => leaveTo(view.back)}
-              onOpenSeries={(name, cycle) => setView({ kind: "serie", name, cycle })}
-              onOpenShelf={(by, name) => {
-                // the shelf is not a search result: the search box is emptied
-                setQuery("");
-                setView({ kind: "shelf", by, name });
-              }}
-              onOpenSettings={() => setView({ kind: "settings" })}
-              onChanged={(book) => changeBooks([book], true)}
-              onSaved={(title) => {
-                setMessage(t("book.savedClosed", { title }));
-                leaveTo(view.back);
-              }}
-              onSort={(book) => startSort([book.id], book.title)}
-              onRead={readBook}
-              shelves={lib.kind === "folder" ? shelves : undefined}
-              readAt={(() => {
-                const shown = lib.books.find((b) => b.id === view.id);
-                return shown ? reading?.places[readingKey(shown)]?.fraction : undefined;
-              })()}
-              onRemoved={(title) => {
-                setMessage(t("book.removed", { title }));
-                dropBooks([view.id]);
-                if (view.back.kind === "serie") setView({ kind: "library" });
-                else leaveTo(view.back);
-              }}
-            />
-          </ErrorBoundary>
-        </div>
-      ) : null}
-      {listed && chosenBooks.length && view.kind !== "book" && !readingBook ? (
-        <SelectionBar
-          count={chosenBooks.length}
-          busy={actions.busy}
-          onRead={(read) => actions.setRead(chosenBooks, read)}
-          onOrganize={() => organize(chosenBooks)}
-          onRemove={() => actions.remove(chosenBooks)}
-          onStop={actions.stop}
-          shelves={editable ? <BookShelves shelves={shelves} books={chosenBooks.map((b) => b.id)} up onMessage={setMessage} /> : undefined}
-          onMore={(at) => openBookMenu(chosenBooks[0], at)}
-          onClear={() => setSelection(NOTHING)}
-        />
-      ) : null}
-      {message ? (
-        <div className="toast" role="status">
-          <span>{message}</span>
-          <button type="button" className="toast-close" onClick={() => setMessage(null)} aria-label={t("add.close")} title={t("add.close")}>
-            <span aria-hidden="true">×</span>
-          </button>
-        </div>
-      ) : null}
-      {lib && reading && readingBook ? (
-        <div className="reading-layer">
-          <ErrorBoundary key={readingKey(readingBook)} onBack={() => closeTab(readingKey(readingBook))}>
-            <Suspense fallback={<p className="reading-note" role="status">{t("reading.opening")}</p>}>
-              <BookReader
-                key={readingKey(readingBook)}
-                lib={lib}
-                book={readingBook}
-                place={reading.places[readingKey(readingBook)] ?? null}
-                look={reading.look}
-                onLook={saveLook}
-                onPlace={(place) => savePlace(readingKey(readingBook), place)}
-                onBookChanged={bookChanged}
-                wide={readingWide}
-                onWide={setReadingWide}
-                onClose={() => closeTab(readingKey(readingBook))}
+            </div>
+            {menu ? <ContextMenu menu={menu} onClose={() => setMenu(null)} /> : null}
+            {palette && lib ? (
+              <CommandPalette
+                commands={commands()}
+                findBooks={findBooks}
+                series={series}
+                authors={authors}
+                shelves={shelves.list}
+                onBook={openBook}
+                onSeries={(name) => setView({ kind: "serie", name })}
+                onAuthor={openAuthor}
+                onShelf={(id) => setView({ kind: "userShelf", id })}
+                onClose={() => setPalette(false)}
               />
-            </Suspense>
-          </ErrorBoundary>
-        </div>
-      ) : null}
-      </div>
-      </div>
-      {menu ? <ContextMenu menu={menu} onClose={() => setMenu(null)} /> : null}
-      {palette && lib ? (
-        <CommandPalette
-          commands={commands()}
-          findBooks={findBooks}
-          series={series}
-          authors={authors}
-          shelves={shelves.list}
-          onBook={openBook}
-          onSeries={(name) => setView({ kind: "serie", name })}
-          onAuthor={openAuthor}
-          onShelf={(id) => setView({ kind: "userShelf", id })}
-          onClose={() => setPalette(false)}
-        />
-      ) : null}
-    </div>
-    </BuyContext.Provider>
-    </ReaderDots.Provider>
+            ) : null}
+          </div>
+        </BuyContext.Provider>
+      </ReaderDots.Provider>
     </DesignContext.Provider>
   );
 }

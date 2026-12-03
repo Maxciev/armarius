@@ -123,7 +123,11 @@ export function ContextMenu({ menu, onClose }: { menu: Menu; onClose: () => void
           }}
         >
           <span>
-            {item.checked === undefined ? null : <span className="menu-check" aria-hidden="true">{item.checked ? "✓" : ""}</span>}
+            {item.checked === undefined ? null : (
+              <span className="menu-check" aria-hidden="true">
+                {item.checked ? "✓" : ""}
+              </span>
+            )}
             {item.label}
           </span>
           {item.keys ? (

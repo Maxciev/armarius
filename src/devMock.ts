@@ -66,7 +66,8 @@ export function installDevMock() {
             engineHere = true;
             lineDone.push({ book: job.book, before: { w: 600, h: 900 }, after: { w: 1467, h: 2200 }, batch: job.cover ? job.batch : undefined });
             // (the cover chosen online is the book's own now: the batch's choice follows)
-            if (job.cover && sortBatch) sortBatch.choices[String(job.book)] = { ...(sortBatch.choices[String(job.book)] ?? { status: "pending", refused: [] }), cover: "current" } as { status: string };
+            if (job.cover && sortBatch)
+              sortBatch.choices[String(job.book)] = { ...(sortBatch.choices[String(job.book)] ?? { status: "pending", refused: [] }), cover: "current" } as { status: string };
             lineFinished += 1;
           }
           lineStep();
@@ -78,7 +79,15 @@ export function installDevMock() {
   };
   const duplicatesGone = new Set<number>();
   // "To sort": one batch read from public/dev/sort-batch.json (written by examples/sort_dump.rs)
-  let sortBatch: { id: string; name: string; source: string; openedAt: number; batch: { books: { id: number; flags: unknown[] }[] }; choices: Record<string, { status: string }>; warnings?: unknown[] } | null = null;
+  let sortBatch: {
+    id: string;
+    name: string;
+    source: string;
+    openedAt: number;
+    batch: { books: { id: number; flags: unknown[] }[] };
+    choices: Record<string, { status: string }>;
+    warnings?: unknown[];
+  } | null = null;
   let sortOpened = false;
   let sortCollected: { name: string; libraryIds: boolean } | null = null;
   const loadSortBatch = async () => {
@@ -200,7 +209,9 @@ export function installDevMock() {
           return { version: "0.1.0", updates: new URLSearchParams(location.search).has("update") };
         case "plugin:updater|check":
           await new Promise((done) => setTimeout(done, 600));
-          return new URLSearchParams(location.search).has("update") ? { rid: 1, currentVersion: "0.1.0", version: "0.2.0", body: "Faster sorting.\nCovers found online from a book's page.", rawJson: {} } : null;
+          return new URLSearchParams(location.search).has("update")
+            ? { rid: 1, currentVersion: "0.1.0", version: "0.2.0", body: "Faster sorting.\nCovers found online from a book's page.", rawJson: {} }
+            : null;
         case "plugin:updater|download_and_install": {
           const channel = args?.onEvent as { onmessage: (event: unknown) => void };
           channel.onmessage({ event: "Started", data: { contentLength: 4000 } });
@@ -250,12 +261,19 @@ export function installDevMock() {
           const edited = bookEdits.get(book.id) ?? {};
           return {
             book: { ...book, ...edited },
-            description: book.hasComments ? "<p>Death comes to us all. When he came to Mort, he offered him a job.</p><p>After being assured that being dead was not compulsory, Mort accepted.</p>" : null,
+            description: book.hasComments
+              ? "<p>Death comes to us all. When he came to Mort, he offered him a job.</p><p>After being assured that being dead was not compulsory, Mort accepted.</p>"
+              : null,
             publisher: "Gollancz",
             identifiers: { isbn: "9780552131063" },
             files: [
               ...book.formats.map((format) => ({ name: `${book.title}.${format.toLowerCase()}`, format, size: 1.2e6 })),
-              ...(convertedFormats.get(book.id) ?? []).map((c) => ({ name: `${book.title}.${c.format.toLowerCase()}`, format: c.format, size: 0.9e6, converted: { from: c.from, engine: "Armarius 0.1.0", date: "2026-11-27T14:00:00Z" } })),
+              ...(convertedFormats.get(book.id) ?? []).map((c) => ({
+                name: `${book.title}.${c.format.toLowerCase()}`,
+                format: c.format,
+                size: 0.9e6,
+                converted: { from: c.from, engine: "Armarius 0.1.0", date: "2026-11-27T14:00:00Z" },
+              })),
             ],
             sources: bookEdits.has(book.id) ? { title: [{ code: "manual" }] } : { published: [{ code: "isfdb" }], cover: [{ code: "coverFrom" }] },
             history: bookEdits.has(book.id) ? 1 : 0,
@@ -335,7 +353,18 @@ export function installDevMock() {
             [128, 192, "gbooks", undefined],
           ] as const;
           return {
-            covers: sizes.map(([w, h, kind, store], i) => ({ key: `${kind}:${i}`, w, h, kind, store, scan: false, mine: false, sameIsbn: false, thumb: `/dev/thumbs/${args?.id}.jpg`, full: `/dev/thumbs/${args?.id}.jpg` })),
+            covers: sizes.map(([w, h, kind, store], i) => ({
+              key: `${kind}:${i}`,
+              w,
+              h,
+              kind,
+              store,
+              scan: false,
+              mine: false,
+              sameIsbn: false,
+              thumb: `/dev/thumbs/${args?.id}.jpg`,
+              full: `/dev/thumbs/${args?.id}.jpg`,
+            })),
             recommended: "apple:0",
             current: { w: 600, h: 900 },
             warnings: [{ code: "sourceKeyRefused", params: { source: "Hardcover" } }],
@@ -386,7 +415,10 @@ export function installDevMock() {
         }
         case "readers_known": {
           const books = (await readerShelf()).map((b) => b.book);
-          const known = [{ key: "A1-KOBOeReader", name: "Kobo Libra 2", profile: "kobo", seenAt: "2026-11-23T20:47:04Z", books }, { key: "C3-Kindle", name: "Kindle", profile: "kindle", seenAt: "2026-08-02T10:00:00Z", books: books.filter((_, n) => n % 5 === 0) }];
+          const known = [
+            { key: "A1-KOBOeReader", name: "Kobo Libra 2", profile: "kobo", seenAt: "2026-11-23T20:47:04Z", books },
+            { key: "C3-Kindle", name: "Kindle", profile: "kindle", seenAt: "2026-08-02T10:00:00Z", books: books.filter((_, n) => n % 5 === 0) },
+          ];
           return libraryFolder ? known.map((r) => ({ ...r, color: readerColors.get(r.key) ?? null, owner: readerOwners.get(r.key) ?? null })) : [];
         }
         case "reader_set_owner": {
@@ -423,7 +455,20 @@ export function installDevMock() {
           return readerGone || new URLSearchParams(location.search).has("noreader")
             ? []
             : [
-                { root: "E:\\", transport: "disk", key: "A1-KOBOeReader", name: "Kobo Libra 2", profile: "kobo", recognised: "auto", formats: ["KEPUB", "EPUB", "PDF", "CBZ", "CBR", "MOBI", "TXT", "RTF"], booksFolder: "", firmware: "4.31.19086", freeBytes: 24.6e9, totalBytes: 28.6e9, onDevice: readerBooks },
+                {
+                  root: "E:\\",
+                  transport: "disk",
+                  key: "A1-KOBOeReader",
+                  name: "Kobo Libra 2",
+                  profile: "kobo",
+                  recognised: "auto",
+                  formats: ["KEPUB", "EPUB", "PDF", "CBZ", "CBR", "MOBI", "TXT", "RTF"],
+                  booksFolder: "",
+                  firmware: "4.31.19086",
+                  freeBytes: 24.6e9,
+                  totalBytes: 28.6e9,
+                  onDevice: readerBooks,
+                },
                 {
                   root: "F:\\",
                   transport: "disk",
@@ -438,9 +483,39 @@ export function installDevMock() {
                   totalBytes: 7.4e9,
                   onDevice: [],
                 },
-                ...(phoneAllowed ? [{ root: "mtp:PIXEL0001", transport: "mtp", key: "mtp-18d1-PIXEL0001", name: "Google Pixel 9", profile: "generic", recognised: "none", formats: readerProfiles[3].formats, booksFolder: "Documents", firmware: null, freeBytes: 90e9, totalBytes: 241e9, onDevice: [] }] : []),
+                ...(phoneAllowed
+                  ? [
+                      {
+                        root: "mtp:PIXEL0001",
+                        transport: "mtp",
+                        key: "mtp-18d1-PIXEL0001",
+                        name: "Google Pixel 9",
+                        profile: "generic",
+                        recognised: "none",
+                        formats: readerProfiles[3].formats,
+                        booksFolder: "Documents",
+                        firmware: null,
+                        freeBytes: 90e9,
+                        totalBytes: 241e9,
+                        onDevice: [],
+                      },
+                    ]
+                  : []),
                 // a reader that speaks MTP
-                { root: "mtp:G000PW1234567890", transport: "mtp", key: "mtp-1949-G000PW1234567890", name: "Kindle Paperwhite", profile: "kindle", recognised: "auto", formats: ["AZW3", "AZW", "MOBI", "PRC", "KFX", "AZW4", "PDF", "TXT"], booksFolder: "documents", firmware: "5.17.1", freeBytes: 12.2e9, totalBytes: 13.1e9, onDevice: [] },
+                {
+                  root: "mtp:G000PW1234567890",
+                  transport: "mtp",
+                  key: "mtp-1949-G000PW1234567890",
+                  name: "Kindle Paperwhite",
+                  profile: "kindle",
+                  recognised: "auto",
+                  formats: ["AZW3", "AZW", "MOBI", "PRC", "KFX", "AZW4", "PDF", "TXT"],
+                  booksFolder: "documents",
+                  firmware: "5.17.1",
+                  freeBytes: 12.2e9,
+                  totalBytes: 13.1e9,
+                  onDevice: [],
+                },
               ];
         case "device_profiles":
           return readerProfiles;
@@ -451,10 +526,18 @@ export function installDevMock() {
           const kobo = formats[0] === "KEPUB";
           const books = (view?.books ?? []) as { id: number; title: string; formats: string[] }[];
           // a new book on a Kobo goes as a KEPUB, made by Armarius
-          const better = kobo ? books.filter((b) => formatsOf(b).includes("EPUB") && !formatsOf(b).includes("KEPUB") && !readerBooks.includes(b.id)).map((b) => ({ book: b.id, title: b.title, kind: "convert", from: "EPUB", to: "KEPUB", why: "better" })) : [];
+          const better = kobo
+            ? books
+                .filter((b) => formatsOf(b).includes("EPUB") && !formatsOf(b).includes("KEPUB") && !readerBooks.includes(b.id))
+                .map((b) => ({ book: b.id, title: b.title, kind: "convert", from: "EPUB", to: "KEPUB", why: "better" }))
+            : [];
           const unreadable = books
             .filter((b) => !formatsOf(b).some((f) => formats.includes(f)))
-            .map((b) => (target && b.formats.length ? { book: b.id, title: b.title, kind: "convert", from: b.formats[0], to: target, why: "unreadable" } : { book: b.id, title: b.title, kind: "impossible", why: "noSource" }));
+            .map((b) =>
+              target && b.formats.length
+                ? { book: b.id, title: b.title, kind: "convert", from: b.formats[0], to: target, why: "unreadable" }
+                : { book: b.id, title: b.title, kind: "impossible", why: "noSource" },
+            );
           return [...better, ...unreadable];
         }
         case "convert_offers": {
@@ -479,7 +562,24 @@ export function installDevMock() {
         case "devices_stuck":
           return new URLSearchParams(location.search).has("stuck") ? ["Kindle Scribe"] : [];
         case "devices_other":
-          return phoneAllowed ? [] : [{ root: "mtp:PIXEL0001", transport: "mtp", key: "mtp-18d1-PIXEL0001", name: "Google Pixel 9", profile: "generic", recognised: "none", formats: [], booksFolder: "Documents", firmware: null, freeBytes: 90e9, totalBytes: 241e9, onDevice: [] }];
+          return phoneAllowed
+            ? []
+            : [
+                {
+                  root: "mtp:PIXEL0001",
+                  transport: "mtp",
+                  key: "mtp-18d1-PIXEL0001",
+                  name: "Google Pixel 9",
+                  profile: "generic",
+                  recognised: "none",
+                  formats: [],
+                  booksFolder: "Documents",
+                  firmware: null,
+                  freeBytes: 90e9,
+                  totalBytes: 241e9,
+                  onDevice: [],
+                },
+              ];
         case "device_allow":
           phoneAllowed = !!args?.allowed;
           return null;
@@ -538,7 +638,13 @@ export function installDevMock() {
           if (books.length < 4) return [];
           return [
             { books: [twin(books[2], 3364000, "9780786961368"), twin(books[3], 3364000, "9780786961368")], reasons: ["sameFile"], cautions: ["titlesDiffer"], keep: books[2].id, keepWhy: [] },
-            { books: [twin({ ...books[0], organized: true, read: "read" }, 2475000), twin({ ...books[0], id: books[1].id, organized: false }, 3170000, "9780316274128")], reasons: ["sameIsbn", "sameTitleAuthor"], cautions: [], keep: books[0].id, keepWhy: ["organized", "read"] },
+            {
+              books: [twin({ ...books[0], organized: true, read: "read" }, 2475000), twin({ ...books[0], id: books[1].id, organized: false }, 3170000, "9780316274128")],
+              reasons: ["sameIsbn", "sameTitleAuthor"],
+              cautions: [],
+              keep: books[0].id,
+              keepWhy: ["organized", "read"],
+            },
           ];
         }
         // Finding: no index here, the window's own plain search answers; the shelves live until
@@ -561,7 +667,14 @@ export function installDevMock() {
         case "shelf_create": {
           const name = String(args?.name ?? "").trim();
           if (!name) throw { code: "shelfName", detail: "" };
-          const shelf: Shelf = { id: `shelf-${++shelfCount}`, name, search: (args?.search as ShelfSearch | null) ?? null, pinned: true, books: [...((args?.books as number[]) ?? [])], created: new Date().toISOString() };
+          const shelf: Shelf = {
+            id: `shelf-${++shelfCount}`,
+            name,
+            search: (args?.search as ShelfSearch | null) ?? null,
+            pinned: true,
+            books: [...((args?.books as number[]) ?? [])],
+            created: new Date().toISOString(),
+          };
           keptShelves.push(shelf);
           return shownShelf(shelf);
         }
@@ -624,7 +737,14 @@ export function installDevMock() {
           if (books.length < 12) return { wholes: [], compared: books.length, skipped: 0 };
           return {
             wholes: [
-              { book: books[4], parts: [{ book: books[5], share: 0.91, ofWhole: 0.34, sameText: false }, { book: books[6], share: 0.78, ofWhole: 0.27, sameText: false }, { book: books[7], share: 0.42, ofWhole: 0.11, sameText: false }] },
+              {
+                book: books[4],
+                parts: [
+                  { book: books[5], share: 0.91, ofWhole: 0.34, sameText: false },
+                  { book: books[6], share: 0.78, ofWhole: 0.27, sameText: false },
+                  { book: books[7], share: 0.42, ofWhole: 0.11, sameText: false },
+                ],
+              },
               { book: books[9], parts: [{ book: books[10], share: 0.97, ofWhole: 0.95, sameText: true }] },
             ],
             compared: books.length - 11,
@@ -689,7 +809,18 @@ export function installDevMock() {
           if (!b) return [];
           const validated = Object.values(b.choices).filter((c) => c.status === "validated").length;
           const applied = Object.values(b.choices).filter((c) => c.status === "applied").length;
-          return [{ id: b.id, name: b.name, source: b.source, openedAt: b.openedAt || Date.now() / 1000, books: b.batch.books.length, validated, applied, flagged: b.batch.books.filter((x) => x.flags.length).length }];
+          return [
+            {
+              id: b.id,
+              name: b.name,
+              source: b.source,
+              openedAt: b.openedAt || Date.now() / 1000,
+              books: b.batch.books.length,
+              validated,
+              applied,
+              flagged: b.batch.books.filter((x) => x.flags.length).length,
+            },
+          ];
         }
         case "sort_open_batch":
         case "sort_batch": {
@@ -715,7 +846,21 @@ export function installDevMock() {
             sortCollected = { name: made.name, libraryIds: true };
             Object.assign(made, {
               libraryIds: true,
-              timings: Object.fromEntries(made.batch.books.map((b) => [String(b.id), { seconds: 12.4, sources: [["ISFDB", 3.1], ["Apple Books", 4.2], ["Open Library", 2], ["Google Books", 1.1], ["Wikipedia", 2]] }])),
+              timings: Object.fromEntries(
+                made.batch.books.map((b) => [
+                  String(b.id),
+                  {
+                    seconds: 12.4,
+                    sources: [
+                      ["ISFDB", 3.1],
+                      ["Apple Books", 4.2],
+                      ["Open Library", 2],
+                      ["Google Books", 1.1],
+                      ["Wikipedia", 2],
+                    ],
+                  },
+                ]),
+              ),
             });
           }
           return made;

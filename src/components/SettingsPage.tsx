@@ -13,7 +13,25 @@ import { LANGUAGES } from "../i18n";
 import { addCustomTheme, composition, removeCustomTheme, storedCustomThemes, themeFile, type Theme } from "../theme";
 import { LEGACY_ID, keptWallpapers, removeWallpaper, wallpaperUrl, wallpapersReady } from "../wallpapers";
 import { WallpaperImport } from "./WallpaperImport";
-import { BUILT_IN_ORDER, COLUMN_ORDER, COLUMNS, LEATHER_ORDER, LEATHERS, PAINT_ORDER, PAINTS, PRESETS, WALLPAPER_ORDER, wallColour, readThemeFile, themePrompt, themeTextures, type Back, type BuiltInTheme, type ColumnMaterial, type ThemeFile } from "../themes";
+import {
+  BUILT_IN_ORDER,
+  COLUMN_ORDER,
+  COLUMNS,
+  LEATHER_ORDER,
+  LEATHERS,
+  PAINT_ORDER,
+  PAINTS,
+  PRESETS,
+  WALLPAPER_ORDER,
+  wallColour,
+  readThemeFile,
+  themePrompt,
+  themeTextures,
+  type Back,
+  type BuiltInTheme,
+  type ColumnMaterial,
+  type ThemeFile,
+} from "../themes";
 import { drawTexture, drawWallpaper } from "../textures";
 import { STORE_IDS, STORE_NAMES, type StoreId } from "../stores";
 import { CONTACT, reportProblem } from "../report";
@@ -197,7 +215,9 @@ export function SettingsPage({ settings, onChange, lib, updates, adoption, onAdo
 
       <section className="panel settings" aria-labelledby="t-design">
         <h2 id="t-design">{t("settings.design")}</h2>
-        <h3 id="t-theme" className="settings-sub">{t("settings.theme")}</h3>
+        <h3 id="t-theme" className="settings-sub">
+          {t("settings.theme")}
+        </h3>
         <div className="chips" role="radiogroup" aria-labelledby="t-theme">
           {THEMES.map(([value, label]) => (
             <button key={value} type="button" role="radio" className="chip" aria-checked={theme === value} aria-pressed={theme === value} onClick={() => onTheme(value)}>
@@ -207,7 +227,9 @@ export function SettingsPage({ settings, onChange, lib, updates, adoption, onAdo
         </div>
         <ThemeGallery theme={theme} onTheme={onTheme} />
 
-        <h3 id="t-accent" className="settings-sub">{t("settings.accent")}</h3>
+        <h3 id="t-accent" className="settings-sub">
+          {t("settings.accent")}
+        </h3>
         <div className="swatches" role="radiogroup" aria-labelledby="t-accent">
           {ACCENTS.map((accent) => (
             <button
@@ -225,10 +247,20 @@ export function SettingsPage({ settings, onChange, lib, updates, adoption, onAdo
           ))}
         </div>
 
-        <h3 id="t-covers" className="settings-sub">{t("settings.covers")}</h3>
+        <h3 id="t-covers" className="settings-sub">
+          {t("settings.covers")}
+        </h3>
         <div className="chips" role="radiogroup" aria-labelledby="t-covers">
           {DENSITIES.map((density) => (
-            <button key={density} type="button" role="radio" className="chip" aria-checked={design.density === density} aria-pressed={design.density === density} onClick={() => onDesign({ ...design, density })}>
+            <button
+              key={density}
+              type="button"
+              role="radio"
+              className="chip"
+              aria-checked={design.density === density}
+              aria-pressed={design.density === density}
+              onClick={() => onDesign({ ...design, density })}
+            >
               {t(`settings.density.${density}`)}
             </button>
           ))}
@@ -238,7 +270,9 @@ export function SettingsPage({ settings, onChange, lib, updates, adoption, onAdo
         </label>
         <p className="muted small">{t("settings.coversHint")}</p>
 
-        <h3 id="t-evening" className="settings-sub">{t("settings.evening")}</h3>
+        <h3 id="t-evening" className="settings-sub">
+          {t("settings.evening")}
+        </h3>
         <p className="muted">{t("settings.eveningHint")}</p>
         <div className="chips" role="radiogroup" aria-labelledby="t-evening">
           {EVENING_MODES.map((mode) => (
@@ -268,7 +302,9 @@ export function SettingsPage({ settings, onChange, lib, updates, adoption, onAdo
           </p>
         ) : null}
 
-        <h3 id="t-access" className="settings-sub">{t("settings.access")}</h3>
+        <h3 id="t-access" className="settings-sub">
+          {t("settings.access")}
+        </h3>
         <div className="chips" role="radiogroup" aria-label={t("settings.size")}>
           <span className="muted small">{t("settings.size")}</span>
           {UI_SIZES.map((size) => (
@@ -281,7 +317,9 @@ export function SettingsPage({ settings, onChange, lib, updates, adoption, onAdo
           <input type="checkbox" checked={design.highContrast} onChange={(e) => onDesign({ ...design, highContrast: e.currentTarget.checked })} /> {t("settings.contrast")}
         </label>
 
-        <h3 id="t-reader-colors" className="settings-sub">{t("settings.readerColors")}</h3>
+        <h3 id="t-reader-colors" className="settings-sub">
+          {t("settings.readerColors")}
+        </h3>
         <p className="muted">{t("settings.readerColorsHint")}</p>
         {readers.length === 0 ? (
           <p className="muted">{t("settings.readerColorsNone")}</p>
@@ -313,14 +351,7 @@ export function SettingsPage({ settings, onChange, lib, updates, adoption, onAdo
                         onClick={() => setReaderColor(reader.key, color)}
                       />
                     ))}
-                    <button
-                      type="button"
-                      role="radio"
-                      className="chip chip-small"
-                      aria-checked={!reader.color}
-                      aria-pressed={!reader.color}
-                      onClick={() => setReaderColor(reader.key, null)}
-                    >
+                    <button type="button" role="radio" className="chip chip-small" aria-checked={!reader.color} aria-pressed={!reader.color} onClick={() => setReaderColor(reader.key, null)}>
                       <span className="reader-dot" style={{ background: autoReaderColor(readers, reader.key) }} aria-hidden="true" />
                       {t("settings.readerColorAuto")}
                     </button>
@@ -407,50 +438,38 @@ export function SettingsPage({ settings, onChange, lib, updates, adoption, onAdo
           ) : null}
         </section>
       ) : (
-      <section className="panel settings" aria-labelledby="t-hardcover">
-        <h2 id="t-hardcover">{t("settings.hardcover")}</h2>
-        <p className="muted">{t("settings.hardcoverHint")}</p>
-        {settings ? <p className="muted">{settings.keysInVault ? t("settings.keysVault") : t("settings.keysFile")}</p> : null}
-        <p>
-          {settings?.hardcoverTokenFromEnv
-            ? t("settings.keyFromEnv")
-            : settings?.hasHardcoverToken
-              ? t("settings.keySaved")
-              : t("settings.noKey")}{" "}
-          <button type="button" className="link" onClick={() => openUrl("https://hardcover.app/account/api")}>
-            {t("settings.getKey")}
-          </button>
-        </p>
-        <form
-          className="key-form"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (token.trim()) save(token.trim());
-          }}
-        >
-          <label className="sr-only" htmlFor="hardcover-key">
-            {t("settings.hardcover")}
-          </label>
-          <input
-            id="hardcover-key"
-            type="password"
-            autoComplete="off"
-            spellCheck={false}
-            placeholder={t("settings.placeholder")}
-            value={token}
-            onChange={(e) => setToken(e.currentTarget.value)}
-          />
-          <button type="submit" className="primary" disabled={!token.trim()}>
-            {t("settings.save")}
-          </button>
-          {settings?.hasHardcoverToken && !settings.hardcoverTokenFromEnv ? (
-            <button type="button" className="secondary" onClick={() => save(null)}>
-              {t("settings.remove")}
+        <section className="panel settings" aria-labelledby="t-hardcover">
+          <h2 id="t-hardcover">{t("settings.hardcover")}</h2>
+          <p className="muted">{t("settings.hardcoverHint")}</p>
+          {settings ? <p className="muted">{settings.keysInVault ? t("settings.keysVault") : t("settings.keysFile")}</p> : null}
+          <p>
+            {settings?.hardcoverTokenFromEnv ? t("settings.keyFromEnv") : settings?.hasHardcoverToken ? t("settings.keySaved") : t("settings.noKey")}{" "}
+            <button type="button" className="link" onClick={() => openUrl("https://hardcover.app/account/api")}>
+              {t("settings.getKey")}
             </button>
-          ) : null}
-        </form>
-        {keyNote(keyState, "Hardcover")}
-      </section>
+          </p>
+          <form
+            className="key-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (token.trim()) save(token.trim());
+            }}
+          >
+            <label className="sr-only" htmlFor="hardcover-key">
+              {t("settings.hardcover")}
+            </label>
+            <input id="hardcover-key" type="password" autoComplete="off" spellCheck={false} placeholder={t("settings.placeholder")} value={token} onChange={(e) => setToken(e.currentTarget.value)} />
+            <button type="submit" className="primary" disabled={!token.trim()}>
+              {t("settings.save")}
+            </button>
+            {settings?.hasHardcoverToken && !settings.hardcoverTokenFromEnv ? (
+              <button type="button" className="secondary" onClick={() => save(null)}>
+                {t("settings.remove")}
+              </button>
+            ) : null}
+          </form>
+          {keyNote(keyState, "Hardcover")}
+        </section>
       )}
 
       <section className="panel settings" aria-labelledby="t-gbooks">
@@ -472,7 +491,15 @@ export function SettingsPage({ settings, onChange, lib, updates, adoption, onAdo
           <label className="sr-only" htmlFor="gbooks-key">
             {t("settings.gbooks")}
           </label>
-          <input id="gbooks-key" type="password" autoComplete="off" spellCheck={false} placeholder={t("settings.placeholder")} value={googleKey} onChange={(e) => setGoogleKey(e.currentTarget.value)} />
+          <input
+            id="gbooks-key"
+            type="password"
+            autoComplete="off"
+            spellCheck={false}
+            placeholder={t("settings.placeholder")}
+            value={googleKey}
+            onChange={(e) => setGoogleKey(e.currentTarget.value)}
+          />
           <button type="submit" className="primary" disabled={!googleKey.trim()}>
             {t("settings.save")}
           </button>
@@ -652,7 +679,9 @@ function ThemeGallery({ theme, onTheme }: { theme: Theme; onTheme: (theme: Theme
       <BookcaseComposer theme={theme} onTheme={onTheme} />
       {custom.length ? (
         <>
-          <h3 id="t-themes" className="settings-sub">{t("settings.themes")}</h3>
+          <h3 id="t-themes" className="settings-sub">
+            {t("settings.themes")}
+          </h3>
           <div className="theme-gallery" role="radiogroup" aria-labelledby="t-themes">
             {custom.map((c, i) => card(`custom:${c.id}`, c.file, c.file.name, i, c.id))}
           </div>
@@ -754,10 +783,14 @@ function BookcaseComposer({ theme, onTheme }: { theme: Theme; onTheme: (theme: T
 
   return (
     <div className="composer">
-      <h3 id="t-compose" className="settings-sub">{t("settings.compose")}</h3>
+      <h3 id="t-compose" className="settings-sub">
+        {t("settings.compose")}
+      </h3>
       <p className="muted">{t("settings.composeHint")}</p>
       <div className="composer-row">
-        <span className="foot-label" id="t-column">{t("settings.column")}</span>
+        <span className="foot-label" id="t-column">
+          {t("settings.column")}
+        </span>
         <div className="chips" role="radiogroup" aria-labelledby="t-column">
           {families.map((family) => (
             <span key={family} className="composer-family">
@@ -768,7 +801,9 @@ function BookcaseComposer({ theme, onTheme }: { theme: Theme; onTheme: (theme: T
         </div>
       </div>
       <div className="composer-row">
-        <span className="foot-label" id="t-back">{t("settings.back")}</span>
+        <span className="foot-label" id="t-back">
+          {t("settings.back")}
+        </span>
         <div className="chips" role="radiogroup" aria-labelledby="t-back">
           <span className="composer-family">{pick(column, t(`settings.sameMaterial.${COLUMNS[column].family}`), !!chosen && back === "same", () => choose(column, "same"))}</span>
           {wood ? (
@@ -783,12 +818,7 @@ function BookcaseComposer({ theme, onTheme }: { theme: Theme; onTheme: (theme: T
                 <label className="chip material" aria-checked={!!ownPaint} aria-pressed={!!ownPaint} role="radio">
                   <i style={{ background: ownPaint ? wallColour(ownPaint) : "conic-gradient(#b4583a, #d9a441, #9aab8f, #1e5a62, #7a1f2b, #b4583a)" }} aria-hidden="true" />
                   {t("settings.paintOwn")}
-                  <input
-                    type="color"
-                    className="color-pick"
-                    value={ownPaint ?? "#9aab8f"}
-                    onChange={(e) => choose(column, `paint-${e.currentTarget.value.toLowerCase()}`)}
-                  />
+                  <input type="color" className="color-pick" value={ownPaint ?? "#9aab8f"} onChange={(e) => choose(column, `paint-${e.currentTarget.value.toLowerCase()}`)} />
                 </label>
               </span>
               <span className="composer-family">

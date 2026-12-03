@@ -62,9 +62,16 @@ describe("the books of an author or a cycle", () => {
   });
 });
 
-describe("the wide search of \"To organize\"", () => {
+describe('the wide search of "To organize"', () => {
   const words = (q: string) => normalize(q).split(" ").filter(Boolean);
-  const krynn = { title: "The History of Krynn: Vol III", authors: ["Dragon Lance"], series: null, customSeries: [], tags: ["Age of Dreams"], path: "Dragon Lance/The History of Krynn_ Vol III (1839)" };
+  const krynn = {
+    title: "The History of Krynn: Vol III",
+    authors: ["Dragon Lance"],
+    series: null,
+    customSeries: [],
+    tags: ["Age of Dreams"],
+    path: "Dragon Lance/The History of Krynn_ Vol III (1839)",
+  };
   const twins = { title: "Time of the Twins", authors: ["Margaret Weis"], series: null, customSeries: [], tags: [], path: "Margaret Weis/Time of the Twins (1828)" };
 
   it("does not count spaces", () => {

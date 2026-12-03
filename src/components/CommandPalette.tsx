@@ -70,8 +70,10 @@ export function CommandPalette({ commands, findBooks, series, authors, shelves, 
       return some;
     };
     for (const s of take(shelves, MOST.shelves, (s) => wideMatch(searchText(s.name), words))) out.push({ key: `shelf:${s.id}`, label: s.name, hint: t("shelves.title"), run: () => onShelf(s.id) });
-    for (const s of take(series, MOST.series, (s) => wideMatch(searchText(s.name), words))) out.push({ key: `series:${s.name}`, label: s.name, hint: t("sort.fields.series"), run: () => onSeries(s.name) });
-    for (const a of take(authors, MOST.authors, (a) => wideMatch(searchText(a.name), words))) out.push({ key: `author:${a.name}`, label: a.name, hint: t("sort.fields.authors"), run: () => onAuthor(a.name) });
+    for (const s of take(series, MOST.series, (s) => wideMatch(searchText(s.name), words)))
+      out.push({ key: `series:${s.name}`, label: s.name, hint: t("sort.fields.series"), run: () => onSeries(s.name) });
+    for (const a of take(authors, MOST.authors, (a) => wideMatch(searchText(a.name), words)))
+      out.push({ key: `author:${a.name}`, label: a.name, hint: t("sort.fields.authors"), run: () => onAuthor(a.name) });
     if (booksFound.typed === typed) for (const b of booksFound.books) out.push({ key: `book:${b.id}`, label: b.title, hint: b.authors.join(", "), run: () => onBook(b) });
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps

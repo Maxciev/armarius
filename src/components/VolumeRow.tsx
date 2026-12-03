@@ -19,14 +19,7 @@ export function VolumeRow({ unit, volume, series, onOpenSeries }: Props) {
   const { t } = useTranslation();
   const [buying, setBuying] = useState(false);
   const date = fmtReleaseDate(volume);
-  const when =
-    volume.status === "upcoming"
-      ? date
-        ? t("missing.expected", { date })
-        : t("missing.dateUnknown")
-      : date
-        ? t("missing.released", { date })
-        : null;
+  const when = volume.status === "upcoming" ? (date ? t("missing.expected", { date }) : t("missing.dateUnknown")) : date ? t("missing.released", { date }) : null;
   return (
     <li className={volume.status === "upcoming" ? "volume upcoming" : "volume"}>
       <div className="volume-line">

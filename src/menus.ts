@@ -44,7 +44,9 @@ export function bookMenu(t: TFunction, { books, editable, choosable, chosen }: B
     items.push({ key: "open", label: t("menu.open"), keys: keyName(t, "enter"), onSelect: () => act.open(one) });
     items.push({ key: "read", label: t("reading.read"), disabled: !readableFormat(one), onSelect: () => act.read(one) });
     if (one.series) items.push({ key: "series", label: t("menu.series", { name: one.series }), separated: true, onSelect: () => act.openSeries(one.series!) });
-    one.authors.slice(0, 3).forEach((author, i) => items.push({ key: `author-${author}`, label: t("menu.author", { name: author }), separated: i === 0 && !one.series, onSelect: () => act.openAuthor(author) }));
+    one.authors
+      .slice(0, 3)
+      .forEach((author, i) => items.push({ key: `author-${author}`, label: t("menu.author", { name: author }), separated: i === 0 && !one.series, onSelect: () => act.openAuthor(author) }));
   }
   if (editable) {
     const first = items.length;

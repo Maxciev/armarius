@@ -3,7 +3,27 @@ import type { Book, LibraryView } from "./types";
 import { LibraryLine } from "./libraryLine";
 
 function book(id: number, title: string, more: Partial<Book> = {}): Book {
-  return { id, title, sort: title, authors: [], authorSort: "", series: null, seriesIndex: 1, customSeries: [], tags: [], languages: [], formats: [], pubdate: null, added: null, rating: null, hasCover: false, hasComments: false, path: "", uuid: null, ...more };
+  return {
+    id,
+    title,
+    sort: title,
+    authors: [],
+    authorSort: "",
+    series: null,
+    seriesIndex: 1,
+    customSeries: [],
+    tags: [],
+    languages: [],
+    formats: [],
+    pubdate: null,
+    added: null,
+    rating: null,
+    hasCover: false,
+    hasComments: false,
+    path: "",
+    uuid: null,
+    ...more,
+  };
 }
 
 function view(books: Book[], folder = "D:/Books"): LibraryView {

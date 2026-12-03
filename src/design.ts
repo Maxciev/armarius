@@ -70,7 +70,7 @@ export function storedDesign(): Design {
   } catch {
     // nothing kept, or something unreadable: the defaults
   }
-  const pick = <T,>(value: unknown, allowed: readonly T[], fallback: T): T => (allowed.includes(value as T) ? (value as T) : fallback);
+  const pick = <T>(value: unknown, allowed: readonly T[], fallback: T): T => (allowed.includes(value as T) ? (value as T) : fallback);
   const evening = (raw.evening ?? {}) as Partial<Design["evening"]>;
   return {
     density: pick(raw.density, DENSITIES, DEFAULT_DESIGN.density),

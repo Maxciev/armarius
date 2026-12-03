@@ -87,7 +87,11 @@ export function Overlaps({ lib, onRead, onOpenBook, onRemoved }: Props) {
 
   const face = (book: Book, small: boolean) => {
     const thumb = thumbUrl(lib, book);
-    return thumb ? <img className={small ? "overlap-cover overlap-cover-small" : "overlap-cover"} src={thumb} alt="" loading="lazy" /> : <span className={small ? "overlap-cover overlap-cover-small book-nocover" : "overlap-cover book-nocover"} aria-hidden="true" />;
+    return thumb ? (
+      <img className={small ? "overlap-cover overlap-cover-small" : "overlap-cover"} src={thumb} alt="" loading="lazy" />
+    ) : (
+      <span className={small ? "overlap-cover overlap-cover-small book-nocover" : "overlap-cover book-nocover"} aria-hidden="true" />
+    );
   };
   const links = (book: Book) => (
     <>
