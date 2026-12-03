@@ -215,6 +215,8 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onOpenSet
 
   // the book's own covers: the one in use, with its size, and those kept in reserve
   const [own, setOwn] = useState<OwnCovers | null>(null);
+  // the cover looked at in large, when one is
+  const [viewing, setViewing] = useState<string | null>(null);
   const loadSpares = useCallback(() => {
     invoke<OwnCovers>("book_own_covers", { id })
       .then(setOwn)
@@ -226,8 +228,6 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onOpenSet
     loadSpares();
   }, [loadSpares]);
   const spares = own?.spares ?? [];
-  // the cover looked at in large, when one is
-  const [viewing, setViewing] = useState<string | null>(null);
 
   // a search still running when the page is left is stopped
   useEffect(
