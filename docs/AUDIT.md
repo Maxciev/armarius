@@ -16,15 +16,15 @@ A finding marked **[seen]** was read in the code at the line given; **[thought]*
 
 | | The point, on 2026-12-02 | Now |
 |---|---|---|
-| 1 | A book can be lost when it is added | **Closed in the code** (`durable.rs`) for the library. Not tried with the power cut, nor on a disk without a recycle bin. A `.part` file left by a cut is not found again. A book sent to a reader is still written the old way. |
-| 2 | Two writers can overwrite each other's card | **Open.** No lock per book, no second look at the card before it is written, conflict copies not seen. |
+| 1 | A book can be lost when it is added | **Closed in the code** (`durable.rs`) for the library and, since session 5, for a book sent to a reader seen as a disk. A `.part` file left by a cut is found when the folder is read (not shown yet: session 7). Not tried with the power cut, nor on a disk without a recycle bin. |
+| 2 | Two writers can overwrite each other's card | **Closed in the code** (session 5): one lock per book inside Armarius, the card looked at again just before it is written, conflict copies found when the folder is read (not shown yet). Not tried with a real sync tool. |
 | 3 | A book's number changes when the index is made again | **Closed in the code** (batches and thumbnails go by the card's id). Not tried in the window on an index left by 0.4.0. |
-| 4 | Undoing a batch undoes the latest change, whatever it was | **Open.** `revert_at` still takes the newest entry of `history/` (`folder/apply.rs:427`). |
+| 4 | Undoing a batch undoes the latest change, whatever it was | **Closed in the code** (session 5): a batch notes the entry of `history/` it made, and undoing it takes back that entry only, leaving what was changed since. Not tried in the window. |
 | 5 | The whole library lives in the window | **Half.** Searching and filtering are in the index. The window still receives every book, orders them, and reads everything again when one book changes. At 100,000 books it is sent 54 MB, after 0.6 s of opening with nothing to do (1.3 s before session 2) **[measured]**. |
 | 6 | The Rust tests never run before a release | **Closed.** Since session 1 (2026-12-03) every pull request is checked on its merge with `main`, a branch older than the workflow included. Pull request 6 had been merged unchecked before that (see "The workflow"). |
 | 7 | A file made to harm can close the window | **Open.** Three unbounded reads in the converter, no limit on pictures. |
 
-Three of seven are closed, none of the three was tried for real, and one is half done.
+Five of seven are closed in the code, none of the five was tried for real, one is half done, and one is session 6's.
 
 **The work of 2026-12-02 brought one serious fault of its own**: the first time Armarius is opened after the update, the window freezes while every card is read again and every thumbnail is made again, with nothing shown, and two readings of the folder can start at once (see "The Rust written that day"). It is the first thing anyone updating from 0.4.0 would see, the maintainer included. It comes before everything else. **Closed in the code by session 2** (2026-12-03): the window no longer waits, and one reading is made. Not tried in the window; the progress is sent, and nothing shows it until session 7.
 
@@ -58,13 +58,13 @@ The largest piece of interface written that day is the one that is not merged, a
 | Index numbers not stable; batches and thumbnails go by them | Closed (`folder/index.rs`, `folder/apply.rs`, `sorting/review.rs`) |
 | The Rust tests never run in a workflow | Closed |
 | No full-text search, no search in SQL | Closed (`folder/find.rs`, FTS5) |
-| No lock on a card, no second look before writing (`folder/edit.rs`, `folder/apply.rs`) | Open. `edit.rs` reads then writes a card in six places with nothing between. |
-| Conflict copies of a sync tool not seen | Open |
-| Undo takes the newest entry of `history/` | Open (`folder/apply.rs:427`) |
+| No lock on a card, no second look before writing (`folder/edit.rs`, `folder/apply.rs`) | Closed (`folder/lock.rs`, `card::Open`; session 5) |
+| Conflict copies of a sync tool not seen | Closed in the code: found and reported when the folder is read (`strays` in `folder/index.rs`); shown in session 7 |
+| Undo takes the newest entry of `history/` | Closed (`revert_in_batch` in `folder/apply.rs`; session 5) |
 | The converter reads each part of an archive whole | Open (`convert/book.rs:268`, `convert/input/mod.rs:647`, `convert/kepub.rs:325`) |
 | No limit when a picture is decoded | Open (no `Limits` anywhere) |
 | A job's "running" mark can stay up until the application is restarted | Open: eight jobs in `lib.rs` set the mark and take it down by hand; none uses a guard |
-| `history/` is never emptied | Open (`folder/card.rs:207`) |
+| `history/` is never emptied | Closed: 20 entries a book at most (`HISTORY_KEPT` in `folder/card.rs`; session 5) |
 | The Kobo backup leaves the `-wal` file; no check after writing | Open (`device/kobo.rs:84`) |
 | The index is opened, and its tables declared, at every call; no WAL | Open (`folder/index.rs:25`), and it now costs more: each key typed opens it. What each opening then asks ("is it up to date?") no longer reads the table of books (session 2). |
 | No watch on the folder | Open |
@@ -114,7 +114,7 @@ Counted on `main`, and on `claude/gestes-quotidiens` where it differs.
   - a word is found only at its beginning, where it was found anywhere before ("olkien" no longer finds Tolkien; a character inside a Chinese title no longer finds it): this takes something away from calibre libraries.
 - **Three rules for "does this book match" now live side by side** (the index, `findLocally`, and `bookMatches` on the reader's page); the Series and Authors pages are given the raw text, so `tag:fantasy` typed there shows nothing (low).
 - **Each change of the library asks the search, the filters' lists and the shelves again**, each smart shelf running its own search (`src/finding.ts:318`, `:353`, `:386`); this happens at each book marked read and at each reload of covers (low to medium).
-- Shelves name their books by the card's id, a book that left stays in the file and comes back with the book: sound. Two things are quiet: putting a book the index does not know says "Put on X" all the same, and a shelf's file is read, changed and written with nothing to stop two changes from crossing (low).
+- Shelves name their books by the card's id, a book that left stays in the file and comes back with the book: sound. Two things are quiet: putting a book the index does not know says "Put on X" all the same, and a shelf's file is read, changed and written with nothing to stop two changes from crossing (low). *The second closed in session 5: one writer per shelf, and the file looked at again before it is written.*
 - A year typed in a filter searches at each digit; a second language of a shelf's search is at work and not shown; the new panels are announced as dialogs and do not take the focus (low).
 
 ### "Everyday gestures", on `claude/gestes-quotidiens`
@@ -160,13 +160,13 @@ What is wrong:
 - **A calibre library that is only read can lose its thumbnails** (`folder/index.rs:57-61`, `:80`, `lib.rs:705`, medium) **[seen]**, whether the page that does it can be reached in that mode **[thought]**. Its thumbnails are named by calibre's number; the files named by number are removed whenever an index is opened for the first time, and plugging a reader in opens one. *Closed in session 2: they are removed at a scan, which only a library that is a folder has.*
 - **A wrong letter costs a pass through the vocabulary, twice when nothing is near, at each key** (`folder/find.rs:523-558`, medium) **[thought]**; a paragraph pasted into the search does it once per unknown word. No limit on the number of answers; one letter typed matches nearly every book and ranks them all (`folder/find.rs:621`, low). **[measured]** at 100,000 books: the wrong letter cost 40 ms more than the right word before session 2, hidden under the question "is the index up to date?"; since session 2 it is the whole of its search, 84 ms against 1.2 ms for the right word, so medium stands. One letter matches 94 % of the books and takes 177 ms.
 - **A book forgotten is taken out in five separate writes** (`folder/index.rs:519-529`, low to medium) **[seen]**. A crash between two leaves lines of the search with no book; the search then answers a number that is no book, and no scan puts it right. `refresh` does not look whether its book still has a row. *Closed in session 2: one transaction; `refresh` stops when its book has no row; each scan removes the lines whose book is gone.*
-- **A book sent to a reader is not forced onto its disk** (`device/store.rs:176-181`, `bookfile/embed.rs:148`, medium) **[seen]**: an EPUB given its details on the way is written, renamed and noted as sent, on the disk most likely to be unplugged the next second.
-- Smaller, on the first point: files and folders renamed before the card that names them is written (`folder/apply.rs:251`, `:268`, `folder/adopt.rs:328`); the Kobo backup itself is not forced onto the disk; a rename that Windows refuses falls back to the plain one without a word (`durable.rs:75`); two writers of one file share one `.part` name (`durable.rs:41`). Whether the recycle bin's library deletes for good on a disk that has no bin has still not been read to the end, nor tried **[thought]**.
-- Smaller, on identity: a batch made under 0.4.0 accepts a book of the same title as the one it knew (`folder/apply.rs:317`); covers waiting to be enlarged are held by number and the queue is not emptied when the library changes (`folder/enhance_queue.rs:26`).
-- Shelves: two devices changing one shelf, the last one wins or the sync tool leaves a copy nobody reads; a shelf removed is deleted for good, where a book goes to the bin (`folder/shelves.rs:148-195`, low).
+- **A book sent to a reader is not forced onto its disk** (`device/store.rs:176-181`, `bookfile/embed.rs:148`, medium) **[seen]**: an EPUB given its details on the way is written, renamed and noted as sent, on the disk most likely to be unplugged the next second. *Closed in session 5: the copy is forced onto the disk before it is read back, and its name is asked to reach the disk too.*
+- Smaller, on the first point: files and folders renamed before the card that names them is written (`folder/apply.rs:251`, `:268`, `folder/adopt.rs:328`); the Kobo backup itself is not forced onto the disk; a rename that Windows refuses falls back to the plain one without a word (`durable.rs:75`); two writers of one file share one `.part` name (`durable.rs:41`). Whether the recycle bin's library deletes for good on a disk that has no bin has still not been read to the end, nor tried **[thought]**. *Closed in session 5: a card names a file both ways before the file changes name (`Card::renaming`), and each writer has its own `.part`. Open: the Kobo backup (session 6), the silent fallback of a rename, the bin on a disk without one.*
+- Smaller, on identity: a batch made under 0.4.0 accepts a book of the same title as the one it knew (`folder/apply.rs:317`); covers waiting to be enlarged are held by number and the queue is not emptied when the library changes (`folder/enhance_queue.rs:26`). *The covers closed in session 5: a cover waiting finds its book by the id in its card, and finds none in another library.*
+- Shelves: two devices changing one shelf, the last one wins or the sync tool leaves a copy nobody reads; a shelf removed is deleted for good, where a book goes to the bin (`folder/shelves.rs:148-195`, low). *Since session 5 a shelf's file changed by a sync tool between the reading and the writing is read again rather than written over, and a conflict copy of it is found when the folder is read. Changes made on two devices before either syncs still leave one winner; a shelf removed is still deleted for good.*
 - The workflow did not compile the examples (two were changed on 2026-12-02); it does since session 1. It never builds what `durable.rs` does on macOS and Linux.
 
-What has no test: the filter by reader; a shelf's file that is damaged or a conflict copy; a batch's cards from the collecting to the writing, end to end; anything at all at size. (Opening on an older index, two at once and failing, the search's lines left without a book and the numbered thumbnails of a calibre library have theirs since session 2.)
+What has no test: the filter by reader; a shelf's file that is damaged (its conflict copy has one since session 5); a batch's cards from the collecting to the writing, end to end; anything at all at size. (Opening on an older index, two at once and failing, the search's lines left without a book and the numbered thumbnails of a calibre library have theirs since session 2.)
 
 ## What only the maintainer can try
 
@@ -179,6 +179,7 @@ In the application's window, on the real library. None of this was done.
 5. **The cycle in "To organize"** (pull request 6, merged).
 6. **The gestures**, once joined to `main`: Ctrl and Shift with a click, the right-click menu, the arrows, Ctrl+K, Alt+Left and the mouse's side buttons, with a card being typed in.
 7. **Cut the power** (a laptop on battery is not a test; a desktop's switch or a pulled USB disk is) just after adding a book. Only if a library of no value is used.
+8. **Two devices and the sync tool** (session 5), on a library of no value synced between two computers: the same book changed on both before either syncs, then on both while they sync. The card on each must keep both changes, or the copy the tool leaves must be found at the next reading (it is in what "rescan" returns; nothing shows it yet). Then: a batch of "To organize" written, a field of the same book changed by hand, the batch undone: the date and the cover go back, the field changed by hand stays.
 
 ## The sessions to come
 
@@ -190,7 +191,7 @@ Each is one branch and one pull request, and can be handed to someone who has re
 | 2 | The first opening after an update (**done**, 2026-12-03) | `lib.rs` (one command), `library.rs`, `folder/index.rs`, `folder/find.rs` | 1 |
 | 3 | The gestures joined to `main` (**done**, 2026-12-03; both questions decided) | `src/` | 1 |
 | 4 | Measured at 100,000 books (**done**, 2026-12-03) | new files only | 1 |
-| 5 | One writer per book, an undo that undoes its own | `folder/` (cards, edits, batches, shelves), `durable.rs`, `device/store.rs` | 2 |
+| 5 | One writer per book, an undo that undoes its own (**done**, 2026-12-03) | `folder/` (cards, edits, batches, shelves), `durable.rs`, `device/store.rs` | 2 |
 | 6 | Nothing closes the window | `convert/`, `device/kobo.rs`, the jobs of `lib.rs` | 2 |
 | 7 | Fast in the window | `src/` | 3, and 4 for the figures |
 | 8 | Formatted and linted | every file | everything above merged |
@@ -271,6 +272,8 @@ Rust. The second and fourth serious points, and what is left of the first.
 - The covers waiting to be enlarged are named by the card's id.
 
 Done when: a test with two writers on one card loses neither change; a test undoes a batch after an edit by hand and the edit stays.
+
+**Done on 2026-12-03**, outside the window and without a real sync tool (see the journal). Decided where this page left a choice: a writer that finds the card changed by another program makes its change again on that card (both are kept; a field both changed takes the writer's, the later), three times at most, then writes nothing and says "cardChanged"; `history/` keeps 20 entries a book. Three lines outside these files: the one where `lib.rs` puts covers in the line, the reading brought back from a reader (`device/shelf.rs`), and a field of a batch's choice (`sorting/review.rs`). Looking in each book's folder for the copies costs about half as much again as listing the folders (280 ms more per 10,000 books, debug build), measured outside `measure`.
 
 ### 6. Nothing closes the window
 
