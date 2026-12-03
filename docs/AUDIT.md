@@ -26,7 +26,7 @@ A finding marked **[seen]** was read in the code at the line given; **[thought]*
 
 Three of seven are closed, none of the three was tried for real, and one is half done.
 
-**The work of 2026-12-02 brought one serious fault of its own**: the first time Armarius is opened after the update, the window freezes while every card is read again and every thumbnail is made again, with nothing shown, and two readings of the folder can start at once (see "The Rust written that day"). It is the first thing anyone updating from 0.4.0 would see, the maintainer included. It comes before everything else.
+**The work of 2026-12-02 brought one serious fault of its own**: the first time Armarius is opened after the update, the window freezes while every card is read again and every thumbnail is made again, with nothing shown, and two readings of the folder can start at once (see "The Rust written that day"). It is the first thing anyone updating from 0.4.0 would see, the maintainer included. It comes before everything else. **Closed in the code by session 2** (2026-12-03): the window no longer waits, and one reading is made. Not tried in the window; the progress is sent, and nothing shows it until session 7.
 
 ## What is in `main` and what is not
 
@@ -66,12 +66,12 @@ The largest piece of interface written that day is the one that is not merged, a
 | A job's "running" mark can stay up until the application is restarted | Open: eight jobs in `lib.rs` set the mark and take it down by hand; none uses a guard |
 | `history/` is never emptied | Open (`folder/card.rs:207`) |
 | The Kobo backup leaves the `-wal` file; no check after writing | Open (`device/kobo.rs:84`) |
-| The index is opened, and its tables declared, at every call; no WAL | Open (`folder/index.rs:25`), and it now costs more: each key typed opens it |
+| The index is opened, and its tables declared, at every call; no WAL | Open (`folder/index.rs:25`), and it now costs more: each key typed opens it. What each opening then asks ("is it up to date?") no longer reads the table of books (session 2). |
 | No watch on the folder | Open |
 | Adding a book reads the folder twice | Open (`folder/add.rs:283`, `:314`) |
-| Commands that touch the disk or the secure store on the window's thread | Open: 35 of 98 commands are not `async`, among them `get_releases`, `get_settings`, `reading_save_place`, `sort_set_choice` |
+| Commands that touch the disk or the secure store on the window's thread | Open: 34 of 98 commands are not `async`, among them `get_settings`, `reading_save_place`, `sort_set_choice`. `get_releases` left the window's thread in session 2. |
 | Two ways of asking the network; a "not found" asked three times; a wait that cannot be stopped, taken while a lock is held | Open (`sorting/collect.rs:117`, `releases/http.rs:33`) |
-| No test in `lib.rs`, `library.rs`, `calibre.rs`, `releases/http.rs`; one in `folder/index.rs` | Open; `folder/index.rs` has two |
+| No test in `lib.rs`, `library.rs`, `calibre.rs`, `releases/http.rs`; one in `folder/index.rs` | Half: since session 2, `lib.rs` has one, `library.rs` three, `folder/index.rs` five; none yet in `calibre.rs` and `releases/http.rs` |
 | `arbitrate` is one function of 800 lines; no rustfmt | Open, and pull request 6 adds 47 lines to `arbitrate.rs` |
 | Only Windows exercised (14 `cfg` gates) | Open |
 
@@ -150,27 +150,27 @@ What holds **[seen]**: every card, cover, setting, batch, shelf and reading plac
 
 What is wrong:
 
-- **The first opening after the update freezes the window** (`lib.rs:1115`, `library.rs:108-111`, high) **[seen]**. Since "Finding", opening the library reads the whole folder again when the index is older than the program. `get_releases` does that opening, and it is one of the commands that run on the window's thread. The window asks for it and for `get_library` in the same instant (`src/App.tsx:197`, `:225`). So, once after each update that changes the index:
+- **The first opening after the update freezes the window** (`lib.rs:1115`, `library.rs:108-111`, high) **[seen]**. *Closed in session 2: `get_releases` is off the window's thread, a request that comes during a reading waits for it and takes its outcome, any two scans of one index run one after the other, and the progress is sent as `library-reading` events (shown in session 7).* Since "Finding", opening the library reads the whole folder again when the index is older than the program. `get_releases` does that opening, and it is one of the commands that run on the window's thread. The window asks for it and for `get_library` in the same instant (`src/App.tsx:197`, `:225`). So, once after each update that changes the index:
   - the window does not answer while every card is read and every thumbnail made again (the ones named by number have just been removed), and no progress is shown;
   - two readings of the folder run at once; the second waits for the first, then fails or does it all again **[thought]**; both write the same temporary thumbnail files **[thought]**.
-- **A reading that fails keeps the library shut** (`library.rs:111`, medium) **[seen]**: one folder that cannot be read, a full disk or a locked index, and nothing opens, though the books already in the index could be shown.
-- **"Is the index up to date?" reads the whole table of books, at each key typed** (`folder/find.rs:74`, `folder/index.rs:399`, medium) **[seen]**. The question has no index of its own, and when the answer is no, SQLite goes through every row, each with its book's details and summary. It is asked by each search, each list of filters, each smart shelf and each opening.
-- **A calibre library that is only read can lose its thumbnails** (`folder/index.rs:57-61`, `:80`, `lib.rs:705`, medium) **[seen]**, whether the page that does it can be reached in that mode **[thought]**. Its thumbnails are named by calibre's number; the files named by number are removed whenever an index is opened for the first time, and plugging a reader in opens one.
+- **A reading that fails keeps the library shut** (`library.rs:111`, medium) **[seen]**: one folder that cannot be read, a full disk or a locked index, and nothing opens, though the books already in the index could be shown. *Closed in session 2: the books the index holds are shown and the view carries the failure (`readingFailed`, not shown until session 7). An index that cannot be opened at all still keeps the library shut.*
+- **"Is the index up to date?" reads the whole table of books, at each key typed** (`folder/find.rs:74`, `folder/index.rs:399`, medium) **[seen]**. The question has no index of its own, and when the answer is no, SQLite goes through every row, each with its book's details and summary. It is asked by each search, each list of filters, each smart shelf and each opening. *Closed in session 2: two partial indexes hold only the rows marked, and a test reads SQLite's plan.*
+- **A calibre library that is only read can lose its thumbnails** (`folder/index.rs:57-61`, `:80`, `lib.rs:705`, medium) **[seen]**, whether the page that does it can be reached in that mode **[thought]**. Its thumbnails are named by calibre's number; the files named by number are removed whenever an index is opened for the first time, and plugging a reader in opens one. *Closed in session 2: they are removed at a scan, which only a library that is a folder has.*
 - **A wrong letter costs a pass through the vocabulary, twice when nothing is near, at each key** (`folder/find.rs:523-558`, medium) **[thought]**; a paragraph pasted into the search does it once per unknown word. No limit on the number of answers; one letter typed matches nearly every book and ranks them all (`folder/find.rs:621`, low).
-- **A book forgotten is taken out in five separate writes** (`folder/index.rs:519-529`, low to medium) **[seen]**. A crash between two leaves lines of the search with no book; the search then answers a number that is no book, and no scan puts it right. `refresh` does not look whether its book still has a row.
+- **A book forgotten is taken out in five separate writes** (`folder/index.rs:519-529`, low to medium) **[seen]**. A crash between two leaves lines of the search with no book; the search then answers a number that is no book, and no scan puts it right. `refresh` does not look whether its book still has a row. *Closed in session 2: one transaction; `refresh` stops when its book has no row; each scan removes the lines whose book is gone.*
 - **A book sent to a reader is not forced onto its disk** (`device/store.rs:176-181`, `bookfile/embed.rs:148`, medium) **[seen]**: an EPUB given its details on the way is written, renamed and noted as sent, on the disk most likely to be unplugged the next second.
 - Smaller, on the first point: files and folders renamed before the card that names them is written (`folder/apply.rs:251`, `:268`, `folder/adopt.rs:328`); the Kobo backup itself is not forced onto the disk; a rename that Windows refuses falls back to the plain one without a word (`durable.rs:75`); two writers of one file share one `.part` name (`durable.rs:41`). Whether the recycle bin's library deletes for good on a disk that has no bin has still not been read to the end, nor tried **[thought]**.
 - Smaller, on identity: a batch made under 0.4.0 accepts a book of the same title as the one it knew (`folder/apply.rs:317`); covers waiting to be enlarged are held by number and the queue is not emptied when the library changes (`folder/enhance_queue.rs:26`).
 - Shelves: two devices changing one shelf, the last one wins or the sync tool leaves a copy nobody reads; a shelf removed is deleted for good, where a book goes to the bin (`folder/shelves.rs:148-195`, low).
 - The workflow did not compile the examples (two were changed on 2026-12-02); it does since session 1. It never builds what `durable.rs` does on macOS and Linux.
 
-What has no test: opening on an older index (the reading it starts, its failure, two at once); the search's lines left without a book; the filter by reader; a shelf's file that is damaged or a conflict copy; a batch's cards from the collecting to the writing, end to end; the numbered thumbnails of a calibre library; anything at all at size.
+What has no test: the filter by reader; a shelf's file that is damaged or a conflict copy; a batch's cards from the collecting to the writing, end to end; anything at all at size. (Opening on an older index, two at once and failing, the search's lines left without a book and the numbered thumbnails of a calibre library have theirs since session 2.)
 
 ## What only the maintainer can try
 
 In the application's window, on the real library. None of this was done.
 
-1. **Open 0.4.0's index with today's `main`**, after session 2 below, or the window will freeze. Every card is read once and every thumbnail is made again: how long, and does the wall show the right covers afterwards. Keep a copy of the data folder first.
+1. **Open 0.4.0's index with today's `main`**, once session 2 is merged (before it, the window freezes). Every card is read once and every thumbnail is made again: how long, and does the wall show the right covers afterwards. Keep a copy of the data folder first.
 2. **A batch of "To organize" made under 0.4.0**, validated then, written now: it must write into the right books or refuse.
 3. **Add a book from a USB stick with "move"**: the stick has no recycle bin. The book must be in the library and the original still on the stick, listed in the report.
 4. **"Finding" on the real library**: the first opening, a search with an accent, `tag:`, a wrong letter, two filters, a smart shelf, a shelf made by hand; then the same on the other computer once the folder has synced.
@@ -185,7 +185,7 @@ Each is one branch and one pull request, and can be handed to someone who has re
 | | Session | Touches | Starts after |
 |---|---|---|---|
 | 1 | Clear the ground (**done**, 2026-12-03) | the workflow | nothing |
-| 2 | The first opening after an update | `lib.rs` (one command), `library.rs`, `folder/index.rs`, `folder/find.rs` | 1 |
+| 2 | The first opening after an update (**done**, 2026-12-03) | `lib.rs` (one command), `library.rs`, `folder/index.rs`, `folder/find.rs` | 1 |
 | 3 | The gestures joined to `main` | `src/` | 1 |
 | 4 | Measured at 100,000 books | new files only | 1 |
 | 5 | One writer per book, an undo that undoes its own | `folder/` (cards, edits, batches, shelves), `durable.rs`, `device/store.rs` | 2 |
