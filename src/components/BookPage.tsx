@@ -464,7 +464,7 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onOpenSet
               <button type="button" className="secondary" onClick={() => onSort(b)} disabled={busy}>
                 {t("collect.thisBook")}
               </button>
-              {shelves ? <BookShelves shelves={shelves} book={id} /> : null}
+              {shelves ? <BookShelves shelves={shelves} books={[id]} /> : null}
               <button type="button" className="secondary" onClick={() => revealItemInDir(details.folder).catch(setError)}>
                 {t("book.openFolder")}
               </button>

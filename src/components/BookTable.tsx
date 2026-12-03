@@ -19,6 +19,7 @@ import {
   type TableSort,
   type TableWidths,
 } from "../table";
+import { useBookList, type BookListProps } from "../bookList";
 
 const ROW_HEIGHT = 38;
 
@@ -71,15 +72,14 @@ const NUMERIC: TableColumn[] = ["seriesIndex", "cycleIndex"];
 /** How far an arrow key moves a column's edge, in pixels. */
 const KEY_STEP = 16;
 
-interface Props {
+interface Props extends BookListProps {
   /** The books to show (already narrowed by the search). */
   books: Book[];
   scrollRef: RefObject<HTMLElement | null>;
-  onOpen: (book: Book) => void;
 }
 
 /** The library as a table: columns to choose, any column to sort on; only visible rows are drawn. */
-export function BookTable({ books, scrollRef, onOpen }: Props) {
+export function BookTable({ books, scrollRef, onOpen, selection, onSelection, onMenu }: Props) {
   const { t, i18n } = useTranslation();
   const [columns, setColumns] = useState<TableColumn[]>(storedColumns);
   const [sort, setSort] = useState<TableSort>(storedSort);
@@ -109,6 +109,20 @@ export function BookTable({ books, scrollRef, onOpen }: Props) {
     overscan: 12,
     scrollMargin: offset,
   });
+
+  const list = useBookList({
+    books: sorted,
+    box: boxRef,
+    cols: 1,
+    page: () => Math.floor((scrollRef.current?.clientHeight ?? 0) / ROW_HEIGHT) - 1,
+    reveal: (index) => (index === 0 ? scrollRef.current?.scrollTo({ top: 0 }) : virtualizer.scrollToIndex(index, { align: "auto" })),
+    onOpen,
+    selection,
+    onSelection,
+    onMenu,
+  });
+  const drawn = virtualizer.getVirtualItems();
+  const range: [number, number] = [drawn[0]?.index ?? 0, drawn[drawn.length - 1]?.index ?? 0];
 
   const sortOn = (column: TableColumn) => {
     // a second click on the same column turns it round
@@ -259,18 +273,31 @@ export function BookTable({ books, scrollRef, onOpen }: Props) {
             );
           })}
         </div>
-        <div ref={boxRef} className="book-table-body" role="rowgroup" style={{ height: virtualizer.getTotalSize() }}>
-          {virtualizer.getVirtualItems().map((row) => {
+        <div
+          ref={boxRef}
+          className="book-table-body"
+          role="rowgroup"
+          style={{ height: virtualizer.getTotalSize() }}
+          onKeyDown={(e) => {
+            // (in a table the left and right arrows lead nowhere)
+            if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") list.onKeyDown(e);
+          }}
+          onKeyUp={list.onKeyUp}
+          onFocus={list.onFocus}
+        >
+          {drawn.map((row) => {
             const book = sorted[row.index];
+            const item = list.item(book, row.index, range);
             return (
               <button
                 key={book.id}
                 type="button"
                 role="row"
                 aria-rowindex={row.index + 2}
+                aria-selected={list.canChoose ? !!item["data-chosen"] : undefined}
                 className="book-table-row"
                 style={{ transform: `translateY(${row.start - offset}px)`, gridTemplateColumns: template, height: ROW_HEIGHT }}
-                onClick={() => onOpen(book)}
+                {...item}
               >
                 {columns.map((column) => (
                   <span key={column} role="cell" className={NUMERIC.includes(column) ? "table-cell table-number ellipsis" : "table-cell ellipsis"}>

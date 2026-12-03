@@ -136,7 +136,8 @@
     "shelfMissing": "Cette étagère n’existe plus.",
     "shelfName": "Donnez un nom à l’étagère.",
     "shelfSmart": "Une étagère intelligente se remplit toute seule : on n’y met pas de livres à la main.",
-    "searchNotReady": "La recherche se prépare : la bibliothèque est relue une fois."
+    "searchNotReady": "La recherche se prépare : la bibliothèque est relue une fois.",
+    "booksFailed": "Non fait pour ces livres : {{detail}}"
   },
   "missing": {
     "title": "Livres manquants",
@@ -1097,6 +1098,69 @@
     "skipped_many": "{{n}} livres n’ont pas pu être comparés (PDF, bandes dessinées, livres protégés contre la copie, ou fichiers illisibles).",
     "skipped_other": "{{n}} livres n’ont pas pu être comparés (PDF, bandes dessinées, livres protégés contre la copie, ou fichiers illisibles)."
   },
+  "selection": {
+    "label": "Livres choisis",
+    "chosen": "choisi",
+    "count_one": "{{count, number}} livre choisi",
+    "count_many": "{{count, number}} livres choisis",
+    "count_other": "{{count, number}} livres choisis",
+    "working": "{{done}} sur {{total}}…",
+    "organize": "Organiser…",
+    "remove": "Retirer…",
+    "more": "Autres actions",
+    "clear": "Ne plus rien choisir",
+    "all": "Tout choisir",
+    "removeConfirm_one": "Retirer ce livre de votre bibliothèque ? Son dossier, avec ses fichiers, part dans la corbeille de votre ordinateur.",
+    "removeConfirm_many": "Retirer ces {{count, number}} livres de votre bibliothèque ? Leurs dossiers, avec leurs fichiers, partent dans la corbeille de votre ordinateur.",
+    "removeConfirm_other": "Retirer ces {{count, number}} livres de votre bibliothèque ? Leurs dossiers, avec leurs fichiers, partent dans la corbeille de votre ordinateur.",
+    "removed_one": "{{count, number}} livre a été retiré de votre bibliothèque. Son dossier est dans la corbeille.",
+    "removed_many": "{{count, number}} livres ont été retirés de votre bibliothèque. Leurs dossiers sont dans la corbeille.",
+    "removed_other": "{{count, number}} livres ont été retirés de votre bibliothèque. Leurs dossiers sont dans la corbeille."
+  },
+  "menu": {
+    "open": "Ouvrir",
+    "series": "Série : {{name}}",
+    "author": "Tous ses livres : {{name}}",
+    "choose": "Choisir ce livre",
+    "allRead": "Tout marquer comme lu",
+    "allUnread": "Tout marquer comme non lu",
+    "shelves": "Mettre sur une étagère…",
+    "takeOff": "Retirer de « {{name}} »",
+    "noShelf": "Aucune étagère faite à la main"
+  },
+  "palette": {
+    "label": "Pages et actions",
+    "placeholder": "Une page, une action, un livre, une série, un auteur…",
+    "none": "Rien ne correspond."
+  },
+  "shortcuts": {
+    "title": "Raccourcis clavier",
+    "groups": {
+      "around": "Se déplacer",
+      "books": "Sur le mur de couvertures et dans le tableau"
+    },
+    "palette": "Toutes les pages et toutes les actions, par leur nom",
+    "search": "Rechercher",
+    "back": "Page précédente",
+    "forward": "Page suivante",
+    "escape": "Fermer, ou ne plus rien choisir",
+    "arrows": "Passer d’un livre à l’autre",
+    "open": "Ouvrir le livre",
+    "choose": "Choisir le livre, ou ne plus le choisir",
+    "extend": "Choisir des livres à la suite",
+    "all": "Choisir tous les livres affichés",
+    "menu": "Le menu du livre",
+    "remove": "Retirer de la bibliothèque (après confirmation)",
+    "mouse": "À la souris : Ctrl et un clic choisit un livre, Maj et un clic tous les livres jusqu’à lui ; un clic droit ouvre le menu d’un livre, d’une série ou d’un auteur ; les boutons précédent et suivant de la souris changent de page.",
+    "keys": {
+      "ctrl": "Ctrl",
+      "shift": "Maj",
+      "enter": "Entrée",
+      "space": "Espace",
+      "delete": "Suppr",
+      "esc": "Échap"
+    }
+  },
   "find": {
     "filters": "Filtres",
     "clear": "Tout effacer",
@@ -1148,6 +1212,7 @@
     "added": "Mis sur « {{name}} ».",
     "kept": "Étagère « {{name}} » créée.",
     "updated": "Étagère « {{name}} » mise à jour.",
-    "removed": "Étagère « {{name}} » supprimée."
+    "removed": "Étagère « {{name}} » supprimée.",
+    "takenOff": "Retiré de « {{name}} »."
   }
 }

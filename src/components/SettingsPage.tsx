@@ -19,6 +19,7 @@ import { STORE_IDS, STORE_NAMES, type StoreId } from "../stores";
 import { CONTACT, reportProblem } from "../report";
 import { ACCENTS, ACCENT_SWATCH, DENSITIES, EVENING_MODES, UI_SIZES, type Design } from "../design";
 import { READER_COLORS, autoReaderColor, readerColor, readerInitial, type KnownReader } from "../readers";
+import { Shortcuts } from "./Shortcuts";
 
 interface Props {
   settings: Settings | null;
@@ -515,6 +516,8 @@ export function SettingsPage({ settings, onChange, lib, updates, adoption, onAdo
           ))}
         </div>
       </section>
+
+      <Shortcuts />
 
       <UpdateSettings updates={updates} />
 

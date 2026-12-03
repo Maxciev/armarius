@@ -122,7 +122,8 @@
     "shelfMissing": "这个书架已不存在。",
     "shelfName": "请给书架起个名字。",
     "shelfSmart": "智能书架会自动填充，不能手动往上放书。",
-    "searchNotReady": "正在准备搜索：正在重新读取书库。"
+    "searchNotReady": "正在准备搜索：正在重新读取书库。",
+    "booksFailed": "以下书籍未完成：{{detail}}"
   },
   "missing": {
     "title": "缺失的书",
@@ -975,6 +976,63 @@
     "note": "除非您要求，否则不会移除任何东西：请自行阅读、比较，再决定某本书是否多余。您移除的书会进入电脑的回收站。",
     "skipped_other": "有 {{n}} 本书无法比较（PDF 文件、漫画、有防复制保护的书，或无法读取的文件）。"
   },
+  "selection": {
+    "label": "已选的书",
+    "chosen": "已选",
+    "count_other": "已选 {{count, number}} 本书",
+    "working": "{{done}} / {{total}}…",
+    "organize": "整理…",
+    "remove": "移除…",
+    "more": "更多操作",
+    "clear": "取消选择",
+    "all": "全选",
+    "removeConfirm_other": "要把这 {{count, number}} 本书从您的书库中移除吗？它们的文件夹连同其中的文件会被移到电脑的回收站。",
+    "removed_other": "已从您的书库中移除 {{count, number}} 本书。它们的文件夹在回收站里。"
+  },
+  "menu": {
+    "open": "打开",
+    "series": "系列：{{name}}",
+    "author": "{{name}} 的全部书籍",
+    "choose": "选择这本书",
+    "allRead": "全部标记为已读",
+    "allUnread": "全部标记为未读",
+    "shelves": "放到书架上…",
+    "takeOff": "从“{{name}}”取下",
+    "noShelf": "还没有手动建立的书架"
+  },
+  "palette": {
+    "label": "页面和操作",
+    "placeholder": "页面、操作、书、系列、作者…",
+    "none": "没有匹配项。"
+  },
+  "shortcuts": {
+    "title": "键盘快捷键",
+    "groups": {
+      "around": "导航",
+      "books": "在封面墙和表格中"
+    },
+    "palette": "按名称找到所有页面和操作",
+    "search": "搜索",
+    "back": "后退",
+    "forward": "前进",
+    "escape": "关闭，或取消选择",
+    "arrows": "从一本书移到另一本",
+    "open": "打开这本书",
+    "choose": "选择这本书，或取消选择",
+    "extend": "连续选择多本书",
+    "all": "选择显示的所有书",
+    "menu": "书的菜单",
+    "remove": "从书库中移除（先确认）",
+    "mouse": "使用鼠标：按住 Ctrl 单击可选择一本书，按住 Shift 单击可选择到该书为止的所有书；右键单击可打开书、系列或作者的菜单；鼠标的后退和前进按钮可在页面之间切换。",
+    "keys": {
+      "ctrl": "Ctrl",
+      "shift": "Shift",
+      "enter": "Enter",
+      "space": "Space",
+      "delete": "Delete",
+      "esc": "Esc"
+    }
+  },
   "find": {
     "filters": "筛选",
     "clear": "全部清除",
@@ -1026,6 +1084,7 @@
     "added": "已放到“{{name}}”。",
     "kept": "已创建书架“{{name}}”。",
     "updated": "已更新书架“{{name}}”。",
-    "removed": "已删除书架“{{name}}”。"
+    "removed": "已删除书架“{{name}}”。",
+    "takenOff": "已从“{{name}}”取下。"
   }
 }

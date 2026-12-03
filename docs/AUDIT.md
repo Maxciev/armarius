@@ -20,7 +20,7 @@ A finding marked **[seen]** was read in the code at the line given; **[thought]*
 | 2 | Two writers can overwrite each other's card | **Open.** No lock per book, no second look at the card before it is written, conflict copies not seen. |
 | 3 | A book's number changes when the index is made again | **Closed in the code** (batches and thumbnails go by the card's id). Not tried in the window on an index left by 0.4.0. |
 | 4 | Undoing a batch undoes the latest change, whatever it was | **Open.** `revert_at` still takes the newest entry of `history/` (`folder/apply.rs:427`). |
-| 5 | The whole library lives in the window | **Half.** Searching and filtering are in the index. The window still receives every book, orders them, and reads everything again when one book changes. At 100,000 books it is sent 54 MB, after 1.3 s of opening with nothing to do **[measured]**. |
+| 5 | The whole library lives in the window | **Half.** Searching and filtering are in the index. The window still receives every book, orders them, and reads everything again when one book changes. At 100,000 books it is sent 54 MB, after 0.6 s of opening with nothing to do (1.3 s before session 2) **[measured]**. |
 | 6 | The Rust tests never run before a release | **Closed.** Since session 1 (2026-12-03) every pull request is checked on its merge with `main`, a branch older than the workflow included. Pull request 6 had been merged unchecked before that (see "The workflow"). |
 | 7 | A file made to harm can close the window | **Open.** Three unbounded reads in the converter, no limit on pictures. |
 
@@ -34,7 +34,7 @@ Three of seven are closed, none of the three was tried for real, and one is half
 |---|---|---|
 | `main` `20b2dc5` | The workflow, written-through files, one identity per book, "Finding" | Pushed, checks pass |
 | `main` `a70a33e` (pull request 6) | The cycle in "To organize"; three lines of roadmap about the bookcase | Merged on 2026-12-03 **with no check run on it**; the checks ran on `main` afterwards, and passed. It changes `folder/apply.rs`, which the identity work rewrote the evening before. |
-| `claude/gestes-quotidiens` `b249e25` | Several books chosen, the right-click menu, the keyboard, back and forward, remembered order | **Pushed** on 2026-12-03 as it was, not merged. Written before "Finding": 20 files conflict with `main`. Its push ran nothing: the branch has no workflow. |
+| `claude/gestes-quotidiens` `b249e25` | Several books chosen, the right-click menu, the keyboard, back and forward, remembered order | **Pushed** on 2026-12-03 as it was, not merged. Written before "Finding": 20 files conflict with `main`. Its push ran nothing: the branch has no workflow. **Joined to `main`** the same day by session 3, on `claude/audit-s3-gestes-joined-4b0c12`, in a pull request of its own. |
 
 The largest piece of interface written that day is the one that is not merged, and it was written against a search and filters that no longer exist.
 
@@ -123,8 +123,8 @@ Counted on `main`, and on `claude/gestes-quotidiens` where it differs.
 - **Removing several books**: one question that gives only their number; each book is looked up again by its id and its folder just before it leaves, which is right; two commands per book, one after the other, no way to stop, and only the first failure is told (`src/bookActions.ts:42-88`, medium). Ctrl+A then Delete on 20,000 books is 40,000 commands.
 - **The wall can lose its place for the Tab key** (`src/bookList.ts:127-137`, medium): when the book the keyboard is on is scrolled out of what is drawn, no cover can be reached by Tab.
 - **Choosing one book draws every cover shown again** (medium): the choice is held in `App`, nothing is memoized, and a set of every book's number is built at each drawing of the wall, each frame of scrolling included.
-- **Back and forward rewrite what is remembered**: going forward to a page left earlier puts back its order and saves it, over one chosen since (medium, to decide).
-- Bulk actions cannot reach a book that is not shown: the choice is cut down to the list at each drawing. A filter typed therefore takes books out of the choice for good (to decide).
+- **Back and forward rewrite what is remembered**: going forward to a page left earlier puts back its order and saves it, over one chosen since (medium). Decided on 2026-12-03: a step no longer holds an order; the last one chosen holds.
+- Bulk actions cannot reach a book that is not shown: the choice is cut down to the list at each drawing. A filter typed therefore takes books out of the choice for good. Decided on 2026-12-03: kept, so that an action on several books never reaches a book one cannot see.
 - The right-click menu and the palette are built as they should be for a screen reader, with small gaps: a click inside the palette, outside its list, leaves it deaf to Escape and Ctrl+K **[thought]**; Enter in the palette does not wait for an input method to finish **[thought]**; the table marks its rows as chosen in a role that does not allow it.
 - Not kept by the history: wall or table, the choice, the table's order, how far a book's page was scrolled. The place is held for twelve frames, which is enough for a list that is ready at once and not for an answer that comes later **[thought]**.
 
@@ -141,6 +141,8 @@ Counted on `main`, and on `claude/gestes-quotidiens` where it differs.
 7. The place restored after going back, against an answer that arrives later.
 
 The checks would catch the names declared twice, and none of the seven.
+
+**Settled on 2026-12-03** (session 3): each of the seven has its line in the journal, as do the three faults of the branch fixed with them (going back with a card being typed in, Tab's place on the wall, every failure told). Removing several books is still two commands per book (session 7).
 
 ### The Rust written that day
 
@@ -186,7 +188,7 @@ Each is one branch and one pull request, and can be handed to someone who has re
 |---|---|---|---|
 | 1 | Clear the ground (**done**, 2026-12-03) | the workflow | nothing |
 | 2 | The first opening after an update (**done**, 2026-12-03) | `lib.rs` (one command), `library.rs`, `folder/index.rs`, `folder/find.rs` | 1 |
-| 3 | The gestures joined to `main` | `src/` | 1 |
+| 3 | The gestures joined to `main` (**done**, 2026-12-03; both questions decided) | `src/` | 1 |
 | 4 | Measured at 100,000 books (**done**, 2026-12-03) | new files only | 1 |
 | 5 | One writer per book, an undo that undoes its own | `folder/` (cards, edits, batches, shelves), `durable.rs`, `device/store.rs` | 2 |
 | 6 | Nothing closes the window | `convert/`, `device/kobo.rs`, the jobs of `lib.rs` | 2 |
@@ -234,6 +236,8 @@ On `claude/gestes-quotidiens`, alone on `src/`. The seven decisions of "Joining 
 - To decide with the maintainer, and to write down: does a filter typed take books out of the choice; does going forward put back an order chosen since.
 
 Done when: the checks pass on the merge, and each of the seven decisions has a line in the journal. Tried in a browser on the test library; the window is the maintainer's (see above).
+
+**Done on 2026-12-03**, in a browser only (see the journal). Both questions decided by the maintainer the same day: a filter typed still takes books out of the choice; back and forward no longer bring back or save an order.
 
 ### 4. Measured at 100,000 books
 

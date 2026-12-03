@@ -1,21 +1,29 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { LibraryView } from "../types";
 import { normalize, sortAuthors, thumbUrl, type AuthorInfo } from "../library";
+import { gridArrows, menuPoint, type Point } from "../bookList";
+import { remember, remembered } from "../keys";
 
 interface Props {
   lib: LibraryView;
   authors: AuthorInfo[];
   query: string;
   onOpen: (name: string) => void;
+  /** A right click, or the menu key. */
+  onMenu?: (name: string, at: Point) => void;
 }
 
 type Order = "size" | "name";
+const ORDERS: Order[] = ["size", "name"];
+// the order chosen, kept on this device
+const KEPT = "armarius.authors.order";
 
 /** The library by author: each one with a few of their covers. */
-export function AuthorsList({ lib, authors, query, onOpen }: Props) {
+export function AuthorsList({ lib, authors, query, onOpen, onMenu }: Props) {
   const { t, i18n } = useTranslation();
-  const [order, setOrder] = useState<Order>("name");
+  const [order, setOrder] = useState<Order>(() => remembered(KEPT, ORDERS, "name"));
+  useEffect(() => remember(KEPT, order), [order]);
   const shown = useMemo(() => {
     const words = normalize(query).split(" ").filter(Boolean);
     const list = authors.filter((a) => {
@@ -45,11 +53,24 @@ export function AuthorsList({ lib, authors, query, onOpen }: Props) {
         </div>
       </header>
       {shown.length ? null : <p className="muted">{t("library.noMatch")}</p>}
-      <div className="series-grid">
+      <div className="series-grid" onKeyDown={gridArrows}>
         {shown.map((a) => {
           const covers = a.books.slice(0, 3).map((b) => thumbUrl(lib, b));
           return (
-            <button key={a.name} type="button" className="series-card" onClick={() => onOpen(a.name)}>
+            <button
+              key={a.name}
+              type="button"
+              className="series-card"
+              onClick={() => onOpen(a.name)}
+              onContextMenu={
+                onMenu
+                  ? (e) => {
+                      e.preventDefault();
+                      onMenu(a.name, menuPoint(e));
+                    }
+                  : undefined
+              }
+            >
               <span className="stack" aria-hidden="true">
                 {covers
                   .map((src, i) =>
