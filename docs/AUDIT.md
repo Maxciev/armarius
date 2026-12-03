@@ -6,8 +6,8 @@ First made on 2026-12-02 on version 0.4.0 (the code, the tests, every page of th
 
 ## How this was checked
 
-- Read: every finding of the first audit was looked up again in the code of `main` at `20b2dc5`. The code written on 2026-12-02 was read a second time by reviewers that had not written it: the interface on `main` and on `claude/gestes-quotidiens`, and the Rust of the four commits.
-- Run: nothing was built or run for this update. The workflow ran on GitHub: types, the interface's tests (234), the Rust tests (255) and clippy pass on `20b2dc5`.
+- Read: every finding of the first audit was looked up again in the code of `main` at `20b2dc5`. Pull request 6 was merged while this page was being written (`a70a33e`); what it added was not read again. The code written on 2026-12-02 was read a second time by reviewers that had not written it: the interface on `main` and on `claude/gestes-quotidiens`, and the Rust of the four commits.
+- Run: nothing was built or run for this update. The workflow ran on GitHub: types, the interface's tests (234), the Rust tests (255) and clippy pass on `20b2dc5`, and on `a70a33e`.
 - Not done: nothing was tried in the application's window, on a real library, or on a library larger than the test one (1,704 books). Every figure about 100,000 books is read from the code, not measured.
 
 A finding marked **[seen]** was read in the code at the line given; **[thought]** is a conclusion drawn from the code that nothing has shown yet.
@@ -21,7 +21,7 @@ A finding marked **[seen]** was read in the code at the line given; **[thought]*
 | 3 | A book's number changes when the index is made again | **Closed in the code** (batches and thumbnails go by the card's id). Not tried in the window on an index left by 0.4.0. |
 | 4 | Undoing a batch undoes the latest change, whatever it was | **Open.** `revert_at` still takes the newest entry of `history/` (`folder/apply.rs:427`). |
 | 5 | The whole library lives in the window | **Half.** Searching and filtering are in the index. The window still receives every book, orders them, and reads everything again when one book changes. |
-| 6 | The Rust tests never run before a release | **Closed**, with a gap: a branch older than the workflow, and so pull request 6, is checked by nothing (see "The workflow"). |
+| 6 | The Rust tests never run before a release | **Closed**, with a gap: a branch older than the workflow is checked by nothing, and pull request 6 was merged that way (see "The workflow"). |
 | 7 | A file made to harm can close the window | **Open.** Three unbounded reads in the converter, no limit on pictures. |
 
 Three of seven are closed, none of the three was tried for real, and one is half done.
@@ -33,7 +33,7 @@ Three of seven are closed, none of the three was tried for real, and one is half
 | Where | What | State |
 |---|---|---|
 | `main` `20b2dc5` | The workflow, written-through files, one identity per book, "Finding" | Pushed, checks pass |
-| Pull request 6 (`claude/bibliotheque-ui-textures-9b619d`) | The cycle in "To organize"; three lines of roadmap about the bookcase | Merges cleanly. **No check has run on it.** It changes `folder/apply.rs`, which the identity work rewrote the same evening. |
+| `main` `a70a33e` (pull request 6) | The cycle in "To organize"; three lines of roadmap about the bookcase | Merged on 2026-12-03 **with no check run on it**; the checks ran on `main` afterwards, and passed. It changes `folder/apply.rs`, which the identity work rewrote the evening before. |
 | `claude/gestes-quotidiens` `b249e25` | Several books chosen, the right-click menu, the keyboard, back and forward, remembered order | **On one computer only** (not pushed). Written before "Finding": 20 files conflict with `main`. |
 
 The largest piece of interface written that day is the one that is neither pushed nor merged, and it was written against a search and filters that no longer exist.
@@ -41,7 +41,7 @@ The largest piece of interface written that day is the one that is neither pushe
 ## The workflow
 
 - **A pull request from a branch of the repository is checked by its push, and only by its push** (`.github/workflows/ci.yml:27`). Two holes follow **[seen]**:
-  - A branch cut before the workflow existed has no workflow to run. Pull request 6 is in that case: its push ran nothing, and its pull-request run was skipped on purpose.
+  - A branch cut before the workflow existed has no workflow to run. Pull request 6 was in that case: its push ran nothing, its pull-request run was skipped on purpose, and it was merged unchecked. The checks passed on `main` once it was there, which is one step too late.
   - What is checked is the branch as it is, never the branch joined to `main`. `claude/gestes-quotidiens` passes alone and cannot compile once merged (three names declared twice in `App.tsx`).
 - Still missing: rustfmt, ESLint, Prettier. Six more `eslint-disable` comments were written on 2026-12-02 for a linter that is not installed (19 in all).
 - Only Windows is built and tested.
@@ -172,7 +172,7 @@ In the application's window, on the real library. None of this was done.
 2. **A batch of "To organize" made under 0.4.0**, validated then, written now: it must write into the right books or refuse.
 3. **Add a book from a USB stick with "move"**: the stick has no recycle bin. The book must be in the library and the original still on the stick, listed in the report.
 4. **"Finding" on the real library**: the first opening, a search with an accent, `tag:`, a wrong letter, two filters, a smart shelf, a shelf made by hand; then the same on the other computer once the folder has synced.
-5. **The cycle in "To organize"** (pull request 6), once merged.
+5. **The cycle in "To organize"** (pull request 6, merged).
 6. **The gestures**, once joined to `main`: Ctrl and Shift with a click, the right-click menu, the arrows, Ctrl+K, Alt+Left and the mouse's side buttons, with a card being typed in.
 7. **Cut the power** (a laptop on battery is not a test; a desktop's switch or a pulled USB disk is) just after adding a book. Only if a library of no value is used.
 
@@ -182,7 +182,7 @@ Each is one branch and one pull request, and can be handed to someone who has re
 
 | | Session | Touches | Starts after |
 |---|---|---|---|
-| 1 | Clear the ground | the workflow; merges | nothing |
+| 1 | Clear the ground | the workflow | nothing |
 | 2 | The first opening after an update | `lib.rs` (one command), `library.rs`, `folder/index.rs`, `folder/find.rs` | 1 |
 | 3 | The gestures joined to `main` | `src/` | 1 |
 | 4 | Measured at 100,000 books | new files only | 1 |
@@ -201,7 +201,6 @@ Small, and before anything else.
 
 - The workflow checks a pull request as it will be once merged: take away the rule that skips a pull request made from a branch of the repository (`.github/workflows/ci.yml:27`). The repository is public, so running twice costs nothing.
 - The workflow compiles the examples (`cargo check --examples`).
-- Pull request 6 is brought up to date with `main`, checked, then merged.
 - `claude/gestes-quotidiens` is pushed.
 
 Done when: a pull request from a branch shows the four checks, on the merge.
