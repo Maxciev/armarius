@@ -8,9 +8,9 @@ First made on 2026-12-02 on version 0.4.0 (the code, the tests, every page of th
 
 - Read: every finding of the first audit was looked up again in the code of `main` at `20b2dc5`. Pull request 6 was merged while this page was being written (`a70a33e`); what it added was not read again. The code written on 2026-12-02 was read a second time by reviewers that had not written it: the interface on `main` and on `claude/gestes-quotidiens`, and the Rust of the four commits.
 - Run: nothing was built or run for this update. The workflow ran on GitHub: types, the interface's tests (234), the Rust tests (255) and clippy pass on `20b2dc5`, and on `a70a33e`.
-- Not done: nothing was tried in the application's window, on a real library, or on a library larger than the test one (1,704 books). Every figure about 100,000 books is read from the code, not measured.
+- Not done: nothing was tried in the application's window, on a real library, or on a library larger than the test one (1,704 books). Every figure about 100,000 books was read from the code; since session 4 they are measured, outside the window, on made-up libraries of 1,000, 10,000 and 100,000 books (the journal, "Measured at 100,000 books").
 
-A finding marked **[seen]** was read in the code at the line given; **[thought]** is a conclusion drawn from the code that nothing has shown yet.
+A finding marked **[seen]** was read in the code at the line given; **[thought]** is a conclusion drawn from the code that nothing has shown yet; **[measured]** was timed on the made-up libraries of session 4, on `main` before session 2.
 
 ## Where the seven serious points stand
 
@@ -20,7 +20,7 @@ A finding marked **[seen]** was read in the code at the line given; **[thought]*
 | 2 | Two writers can overwrite each other's card | **Open.** No lock per book, no second look at the card before it is written, conflict copies not seen. |
 | 3 | A book's number changes when the index is made again | **Closed in the code** (batches and thumbnails go by the card's id). Not tried in the window on an index left by 0.4.0. |
 | 4 | Undoing a batch undoes the latest change, whatever it was | **Open.** `revert_at` still takes the newest entry of `history/` (`folder/apply.rs:427`). |
-| 5 | The whole library lives in the window | **Half.** Searching and filtering are in the index. The window still receives every book, orders them, and reads everything again when one book changes. |
+| 5 | The whole library lives in the window | **Half.** Searching and filtering are in the index. The window still receives every book, orders them, and reads everything again when one book changes. At 100,000 books it is sent 54 MB, after 1.3 s of opening with nothing to do **[measured]**. |
 | 6 | The Rust tests never run before a release | **Closed.** Since session 1 (2026-12-03) every pull request is checked on its merge with `main`, a branch older than the workflow included. Pull request 6 had been merged unchecked before that (see "The workflow"). |
 | 7 | A file made to harm can close the window | **Open.** Three unbounded reads in the converter, no limit on pictures. |
 
@@ -105,7 +105,7 @@ Counted on `main`, and on `claude/gestes-quotidiens` where it differs.
 
 ### "Finding", on `main`
 
-- **Each key typed asks the index, with no wait** (`src/finding.ts:300-318`, medium) **[seen]**. Each request opens the index; a word of four letters or more found nowhere goes through the whole vocabulary. Nothing is cancelled, so eight keys are eight requests waiting in line, and the answer has no limit of size. What it costs on a large library is not measured **[thought]**.
+- **Each key typed asks the index, with no wait** (`src/finding.ts:300-318`, medium) **[seen]**. Each request opens the index; a word of four letters or more found nowhere goes through the whole vocabulary. Nothing is cancelled, so eight keys are eight requests waiting in line, and the answer has no limit of size. What it costs **[measured]**: 25 ms a key at 10,000 books, 0.3 to 0.5 s at 100,000, so a word of nine letters typed there is 3.1 s of searches in line.
 - **The list shown can be an older answer under the new words** (`src/finding.ts:327`, low). While the answer is awaited the page says "N results for …" above the books of the search before, or above the whole library. **"Put the books shown on a shelf" can therefore put the wrong books** (`src/App.tsx:950`, medium) **[seen]**.
 - **"Update the shelf with this search" is offered for a search that has nothing to do with the shelf** (`src/App.tsx:101`, `:875`, medium) **[seen]**. Once a smart shelf's search has been opened, the shelf it came from is never forgotten; one click, no question, and the shelf's search is replaced.
 - **Without the index the search does not answer the same** (a calibre library that is only read, or the index not ready yet), medium **[seen]**:
@@ -156,7 +156,7 @@ What is wrong:
 - **A reading that fails keeps the library shut** (`library.rs:111`, medium) **[seen]**: one folder that cannot be read, a full disk or a locked index, and nothing opens, though the books already in the index could be shown.
 - **"Is the index up to date?" reads the whole table of books, at each key typed** (`folder/find.rs:74`, `folder/index.rs:399`, medium) **[seen]**. The question has no index of its own, and when the answer is no, SQLite goes through every row, each with its book's details and summary. It is asked by each search, each list of filters, each smart shelf and each opening.
 - **A calibre library that is only read can lose its thumbnails** (`folder/index.rs:57-61`, `:80`, `lib.rs:705`, medium) **[seen]**, whether the page that does it can be reached in that mode **[thought]**. Its thumbnails are named by calibre's number; the files named by number are removed whenever an index is opened for the first time, and plugging a reader in opens one.
-- **A wrong letter costs a pass through the vocabulary, twice when nothing is near, at each key** (`folder/find.rs:523-558`, medium) **[thought]**; a paragraph pasted into the search does it once per unknown word. No limit on the number of answers; one letter typed matches nearly every book and ranks them all (`folder/find.rs:621`, low).
+- **A wrong letter costs a pass through the vocabulary, twice when nothing is near, at each key** (`folder/find.rs:523-558`, medium) **[thought]**; a paragraph pasted into the search does it once per unknown word. No limit on the number of answers; one letter typed matches nearly every book and ranks them all (`folder/find.rs:621`, low). **[measured]** at 100,000 books: the wrong letter costs 40 ms more than the right word (358 ms against 312), so it is low, not medium; one letter matches 94 % of the books and takes 517 ms.
 - **A book forgotten is taken out in five separate writes** (`folder/index.rs:519-529`, low to medium) **[seen]**. A crash between two leaves lines of the search with no book; the search then answers a number that is no book, and no scan puts it right. `refresh` does not look whether its book still has a row.
 - **A book sent to a reader is not forced onto its disk** (`device/store.rs:176-181`, `bookfile/embed.rs:148`, medium) **[seen]**: an EPUB given its details on the way is written, renamed and noted as sent, on the disk most likely to be unplugged the next second.
 - Smaller, on the first point: files and folders renamed before the card that names them is written (`folder/apply.rs:251`, `:268`, `folder/adopt.rs:328`); the Kobo backup itself is not forced onto the disk; a rename that Windows refuses falls back to the plain one without a word (`durable.rs:75`); two writers of one file share one `.part` name (`durable.rs:41`). Whether the recycle bin's library deletes for good on a disk that has no bin has still not been read to the end, nor tried **[thought]**.
@@ -187,7 +187,7 @@ Each is one branch and one pull request, and can be handed to someone who has re
 | 1 | Clear the ground (**done**, 2026-12-03) | the workflow | nothing |
 | 2 | The first opening after an update | `lib.rs` (one command), `library.rs`, `folder/index.rs`, `folder/find.rs` | 1 |
 | 3 | The gestures joined to `main` | `src/` | 1 |
-| 4 | Measured at 100,000 books | new files only | 1 |
+| 4 | Measured at 100,000 books (**done**, 2026-12-03) | new files only | 1 |
 | 5 | One writer per book, an undo that undoes its own | `folder/` (cards, edits, batches, shelves), `durable.rs`, `device/store.rs` | 2 |
 | 6 | Nothing closes the window | `convert/`, `device/kobo.rs`, the jobs of `lib.rs` | 2 |
 | 7 | Fast in the window | `src/` | 3, and 4 for the figures |
@@ -244,6 +244,16 @@ New files only, so it disturbs no one. Nothing in the product changes.
 - The budgets of the roadmap ("Fast at any size") are set from these figures, and the one or two that can run in the workflow in under a few minutes are added to it.
 
 Done when: the journal has the table, and the roadmap's budgets are figures and no longer proposals.
+
+Done on 2026-12-03, on `main` before session 2 (`examples/make_library.rs`, `examples/measure.rs`; the table is in the journal). What the figures settle:
+
+- The first opening after an update kept the window waiting 20 s at 10,000 books and 5 min 21 s at 100,000 (see "The Rust written that day"; session 2 takes it off the window's thread).
+- "Is the index up to date?" costs 21 ms at 10,000 books and 295 ms at 100,000, which is nearly all of a search there (312 ms for a word): every key typed paid it. Session 2 answers it from a mark; the measure is to be made again once it is merged.
+- A wrong letter is cheap (40 ms at 100,000 books); one letter is not (517 ms, 94 % of the books ranked).
+- Opening with nothing to do: 108 ms at 10,000 books, 1.3 s at 100,000, and 54 MB sent to the window (544 bytes a book).
+- Reading the folder after an update is slower than the first reading (4.5 min against 3.5 at 100,000, with covers smaller than real ones); a book changed costs 15 ms at any size.
+
+The workflow was left alone: the figures move by up to a third between two series on an idle computer, building the release profile takes some twenty minutes from nothing, and in the debug profile the first reading of 10,000 books alone takes two minutes. What it would take, and the two measures proposed, are in the journal.
 
 ### 5. One writer per book, an undo that undoes its own
 
