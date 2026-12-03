@@ -109,6 +109,7 @@ export function BookReader({ lib, book, place, look, onLook, onPlace, onBookChan
     // Ctrl and the wheel: larger or smaller letters, as a zoom (not for a comic's fixed pages)
     if (e.ctrlKey) {
       e.preventDefault();
+      // eslint-disable-next-line react-hooks/purity -- in the wheel's handler, not while drawing
       const now = performance.now();
       if (fixed || Math.abs(e.deltaY) < 1 || now - wheeled.current < 120) return;
       wheeled.current = now;
@@ -118,6 +119,7 @@ export function BookReader({ lib, book, place, look, onLook, onPlace, onBookChan
     }
     // (with the contents open, the wheel moves through the contents)
     if (panel || Math.abs(e.deltaY) < Math.abs(e.deltaX) || Math.abs(e.deltaY) < 4) return;
+    // eslint-disable-next-line react-hooks/purity -- in the wheel's handler, not while drawing
     const now = performance.now();
     if (now - wheeled.current < 260) return;
     wheeled.current = now;
@@ -136,8 +138,10 @@ export function BookReader({ lib, book, place, look, onLook, onPlace, onBookChan
 
   // what the listeners set once on the book's pages call: always the handlers of this drawing
   const latest = useRef({ onKey, onWheel, onPageClick, onPlace, onBookChanged, mark });
+  // eslint-disable-next-line react-hooks/refs -- the latest handlers, for the listeners set up once: written at each drawing on purpose
   latest.current = { onKey, onWheel, onPageClick, onPlace, onBookChanged, mark };
   const lookNow = useRef(look);
+  // eslint-disable-next-line react-hooks/refs -- the latest look, for the book's frame set up once: written at each drawing on purpose
   lookNow.current = look;
 
   /** Size of a line and number of pages; the styles of the page itself. */

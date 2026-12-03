@@ -160,6 +160,7 @@ function App() {
   useEffect(() => remember(SORT_KEPT, sort), [sort]);
   // ("Update the shelf with this search" is offered only while the search is still that shelf's)
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the offer goes as soon as the search is no longer the shelf's, whatever changed it
     if (fromShelf && !staysWithShelf(page.kind, query, filters)) setFromShelf(null);
   }, [fromShelf, page.kind, query, filters]);
   const filtersKept = JSON.stringify(keptFilters(filters));
@@ -362,6 +363,7 @@ function App() {
 
   // Once the library is open, check the series that are due (in the background).
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the watch of the series starts once the library is there: a job of its own, not drawn state
     if (lib) startWatch(false);
   }, [lib, startWatch]);
 
@@ -377,6 +379,7 @@ function App() {
       unlisten.then((stop) => stop());
     };
   }, []);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- another library, or the same read again: the folder being read is no longer shown
   useEffect(() => setReadingFolder(null), [lib, status]);
   useEffect(() => {
     const asked = libLine.current.ask();
@@ -580,6 +583,7 @@ function App() {
   const coversBusy = enhancing(enhanceLine);
   const coversShown = useRef({ made: 0, at: 0, timer: 0 });
   const coversDone = useRef(enhanceLine.done);
+  // eslint-disable-next-line react-hooks/refs -- the covers made, read by a timer set at an earlier drawing
   coversDone.current = enhanceLine.done;
   useEffect(() => {
     const shown = coversShown.current;
@@ -622,6 +626,7 @@ function App() {
   const libraryFolder = lib?.kind === "folder" ? lib.folder : null;
   useEffect(() => {
     if (libraryFolder) loadReaders();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- no folder of one's own, no reader of its own to list
     else setReaders([]);
   }, [libraryFolder, loadReaders]);
   // Finding: what is typed and the filters go to the index, which answers with the books (see
@@ -635,6 +640,7 @@ function App() {
   const booksById = useMemo(() => new Map((lib?.books ?? []).map((b) => [b.id, b])), [lib]);
   // "read" kept from a library of one's own has no button in a calibre library: it is forgotten there
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- a filter this library cannot have is forgotten when the library changes
     if (lib && lib.kind !== "folder" && filters.read) setFilters((current) => tidy({ ...current, read: undefined }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lib]);
@@ -643,6 +649,7 @@ function App() {
   useEffect(() => {
     if (!lib || !facets || !filters.languages?.length) return;
     const known = filters.languages.filter((code) => languageGroups.some((g) => g.code === code) || facets.languages.some((c) => c.value === code));
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- a language no book has is forgotten when the books change
     if (known.length !== filters.languages.length) setFilters((current) => tidy({ ...current, languages: known }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lib, facets, languageGroups]);
@@ -688,6 +695,7 @@ function App() {
   const libraryKey = lib ? `${lib.kind}:${lib.folder ?? lib.calibreLibrary}` : "";
   // (read by the frames below: the answer to the search may come while they run)
   const awaited = useRef(false);
+  // eslint-disable-next-line react-hooks/refs -- read by the frames below, which may run after the answer came
   awaited.current = found.pending;
   useEffect(() => {
     const top = scrollTo.current ?? 0;
@@ -738,6 +746,7 @@ function App() {
   useEffect(() => {
     if (!lib || !reading) return;
     const tabs = reading.tabs.filter((key) => booksByKey.has(key));
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- a book that left the library leaves its tab
     if (tabs.length !== reading.tabs.length) setReading({ ...reading, tabs, active: reading.active && tabs.includes(reading.active) ? reading.active : null });
   }, [lib, reading, booksByKey]);
   const tabsKey = reading ? JSON.stringify([reading.tabs, reading.active]) : null;
@@ -781,6 +790,7 @@ function App() {
   /** A book's card changed while it was read ("reading", "read"): the library shows it. */
   const bookChanged = useCallback((book: Book) => changeBooks([book]), [changeBooks]);
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- no book read, no page taken wide
     if (!readingBook) setReadingWide(false);
   }, [readingBook]);
 
@@ -809,8 +819,10 @@ function App() {
   const chosenBooks = useMemo(() => (listed && selection.ids.size ? listed.filter((b) => selection.ids.has(b.id)) : []), [listed, selection]);
   // a book that left the page (removed, filtered out) is no longer chosen; another page, none is
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- a book that left the page is no longer chosen
     setSelection((now) => (listed ? among(now, new Set(listed.map((b) => b.id))) : now.ids.size ? NOTHING : now));
   }, [listed]);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- another page, nothing chosen
   useEffect(() => setSelection((now) => (now.ids.size || now.anchor !== null ? NOTHING : now)), [page]);
   // the books of the library's page answer an older search while the new answer is awaited
   const listAwaited = page.kind === "library" && found.pending;
@@ -923,6 +935,7 @@ function App() {
 
   // The keys that work wherever one is, and the mouse's back and forward buttons.
   const keys = useRef({ travel, ready: false, chooseAll, remove: (_: EventTarget | null) => {}, escape: () => {} });
+  // eslint-disable-next-line react-hooks/refs -- the latest handlers, for the listeners set up once: written at each drawing on purpose
   keys.current = {
     travel,
     ready: !!lib,
@@ -1107,6 +1120,7 @@ function App() {
     return ids.map((id) => booksById.get(id)).filter((b): b is Book => !!b);
   };
 
+  // eslint-disable-next-line react-hooks/refs -- what the page is now, read by back and forward and by the keys
   live.current = {
     view,
     query,
@@ -1660,6 +1674,7 @@ function App() {
             {menu ? <ContextMenu menu={menu} onClose={() => setMenu(null)} /> : null}
             {palette && lib ? (
               <CommandPalette
+                // eslint-disable-next-line react-hooks/refs -- the search field's ref is read when the command runs, not while drawing
                 commands={commands()}
                 findBooks={findBooks}
                 series={series}

@@ -45,6 +45,7 @@ export function ContextMenu({ menu, onClose }: { menu: Menu; onClose: () => void
   }, [menu]);
 
   const close = useRef(onClose);
+  // eslint-disable-next-line react-hooks/refs -- the latest `onClose`, for the listeners set up once: written at each drawing on purpose
   close.current = onClose;
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;

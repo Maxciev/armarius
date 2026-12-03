@@ -102,6 +102,7 @@ export function BookTable({ books, scrollRef, onOpen, selection, onSelection, on
     return () => observer.disconnect();
   }, [columns]);
 
+  // eslint-disable-next-line react-hooks/incompatible-library -- the React Compiler is not used: the virtualizer is read again at each drawing
   const virtualizer = useVirtualizer({
     count: sorted.length,
     getScrollElement: () => scrollRef.current,

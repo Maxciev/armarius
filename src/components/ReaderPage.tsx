@@ -111,6 +111,7 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
   // what was kept was read against another library: read again, out of sight
   const stale = useRef(!!kept && kept.lib !== lib);
   const libNow = useRef(lib);
+  // eslint-disable-next-line react-hooks/refs -- the library now, for answers that come later: written at each drawing on purpose
   libNow.current = lib;
   // books put on the reader since its contents were read
   const [sentNow, setSentNow] = useState<Set<number>>(() => kept?.sentNow ?? new Set());
@@ -163,6 +164,7 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
   // Look for a reader when the page opens, then every few seconds: plugging one in is enough.
   useEffect(() => {
     if (!canSend) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the reader is looked for when the page opens
     refresh();
     const timer = window.setInterval(() => {
       if (!document.hidden) refresh();
@@ -214,6 +216,7 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
     if (!deviceKey || !deviceRoot) {
       shelfOf.current = null;
       kept = null;
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- no reader, no shelf of it
       setShelf(null);
       setReading(null);
       return;
@@ -237,6 +240,7 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
   // and when the user names the reader's family, which decides its formats
   useEffect(() => {
     if (!deviceRoot || !canSend) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- no reader, nothing to plan
       setPlans(new Map());
       return;
     }
@@ -362,6 +366,7 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
     setError(null);
     setReport(null);
     setConverting(null);
+    // eslint-disable-next-line react-hooks/purity -- in the sending's handler, not while drawing
     const startedAt = Date.now();
     setSending({ done: 0, total: ids.length, title: "", startedAt, refresh: refreshCopies });
     const unlisten = await listen<[number, number, string]>("device-send", (e) => {
@@ -451,6 +456,7 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
   // where the transfer is, and how long is left at the pace so far
   const transferBar = (() => {
     if (!sending) return null;
+    // eslint-disable-next-line react-hooks/purity -- the time left is a guess, drawn again at each book sent
     const left = sending.done >= 1 ? (((Date.now() - sending.startedAt) / 1000) * (sending.total - sending.done)) / sending.done : null;
     return (
       <div className="folder-progress" role="status">

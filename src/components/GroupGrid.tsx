@@ -42,6 +42,7 @@ export function GroupGrid<T>({ items, name, card, onOpen, onMenu, scrollRef }: P
   }, []);
   const cols = Math.max(1, Math.floor((width + GAP) / (MIN_CARD + GAP)));
   const rows = Math.ceil(items.length / cols);
+  // eslint-disable-next-line react-hooks/incompatible-library -- the React Compiler is not used: the virtualizer is read again at each drawing
   const virtualizer = useVirtualizer({
     count: rows,
     getScrollElement: () => scrollRef.current,

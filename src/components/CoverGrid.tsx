@@ -66,6 +66,7 @@ export function CoverGrid({ lib, books, scrollRef, onOpen, selection, onSelectio
   const rowHeight = Math.round(cardWidth * 1.5 + TEXT_HEIGHT + GAP_Y + (shelves ? SHELF : 0));
   const rows = Math.ceil(books.length / cols);
 
+  // eslint-disable-next-line react-hooks/incompatible-library -- the React Compiler is not used: the virtualizer is read again at each drawing
   const virtualizer = useVirtualizer({
     count: rows,
     getScrollElement: () => scrollRef.current,

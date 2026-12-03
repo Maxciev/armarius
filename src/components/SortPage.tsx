@@ -44,6 +44,7 @@ export function SortPage({ lib, onLibraryChanged, onOpenSettings, preset, onPres
   const [collecting, setCollecting] = useState(!!preset);
   useEffect(() => {
     if (preset) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- a batch asked for from elsewhere opens the choosing
       setBatch(null);
       setCollecting(true);
     }
@@ -58,6 +59,7 @@ export function SortPage({ lib, onLibraryChanged, onOpenSettings, preset, onPres
   }, []);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the batches are read when the page opens
     refresh();
   }, [refresh]);
 

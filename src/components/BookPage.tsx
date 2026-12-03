@@ -204,6 +204,7 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onOpenSet
   }, [load, onChanged]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- another book: what was shown of the one before goes before it is read
     setDetails(null);
     setForm(null);
     setNote(null);
@@ -223,6 +224,7 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onOpenSet
       .catch(() => setOwn(null));
   }, [id]);
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- another book: its own covers are read again
     setOwn(null);
     setViewing(null);
     loadSpares();
@@ -242,6 +244,7 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onOpenSet
   const stamp = details ? `${details.book.id}-${details.history}-${details.book.hasCover}` : "";
   useEffect(() => {
     if (!details?.book.hasCover) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- a book without a cover shows none
       setCover(null);
       return;
     }

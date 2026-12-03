@@ -49,6 +49,7 @@ export function CoverSharpen({ id, candidate, batch, disabled, stamp, onDone }: 
       .catch(() => setStatus(null));
   }, [id]);
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- another book: what was said of the one before goes
     setStatus(null);
     setError(null);
     load();
@@ -72,6 +73,7 @@ export function CoverSharpen({ id, candidate, batch, disabled, stamp, onDone }: 
   const busy = !!running || waiting;
   const was = useRef(busy);
   const told = useRef(onDone);
+  // eslint-disable-next-line react-hooks/refs -- the latest `onDone`, for the listener set up once: written at each drawing on purpose
   told.current = onDone;
   useEffect(() => {
     if (was.current && !busy) {

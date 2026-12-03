@@ -98,6 +98,7 @@ export function CoverViewer({ covers, start, chosen, onChoose, onClose }: Props)
 
   // the keyboard: Escape closes, the arrows go from one cover to the next
   const keys = useRef({ step, onClose });
+  // eslint-disable-next-line react-hooks/refs -- the latest handlers, for the listeners set up once: written at each drawing on purpose
   keys.current = { step, onClose };
   const comparing = right !== null;
   useEffect(() => {

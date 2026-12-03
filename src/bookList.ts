@@ -161,6 +161,7 @@ export function useBookList({ books, box, cols, page, reveal, onOpen, selection,
 
   // (what the handlers do with the latest drawing: they themselves stay the same)
   const latest = useRef({ canChoose, choose, onOpen, onMenu });
+  // eslint-disable-next-line react-hooks/refs -- the latest handlers, for the listeners set up once: written at each drawing on purpose
   latest.current = { canChoose, choose, onOpen, onMenu };
   const hasMenu = !!onMenu;
   const handlers = useMemo<ListHandlers>(

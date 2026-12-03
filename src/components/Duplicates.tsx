@@ -48,6 +48,7 @@ export function Duplicates({ lib, onLibraryChanged, onRead }: Props) {
   }, []);
   // (looked for again when the library changes: a book added, removed, organized)
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- looked for again when the library changes
     load();
   }, [load, lib.importedAt, lib.books.length]);
 

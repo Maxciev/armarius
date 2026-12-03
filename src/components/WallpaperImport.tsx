@@ -81,12 +81,14 @@ export function WallpaperImport({ file, onKept, onClose }: Props) {
   const [image, setImage] = useState("");
   useEffect(() => {
     const url = URL.createObjectURL(file);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the picture's address lives as long as the file is shown
     setImage(url);
     return () => URL.revokeObjectURL(url);
   }, [file]);
 
   useEffect(() => {
     let alive = true;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- another file or frame: the reading of the one before goes
     setReading(null);
     void readWallpaper(file, zone ?? undefined).then((read) => {
       if (!alive) return;
@@ -111,6 +113,7 @@ export function WallpaperImport({ file, onKept, onClose }: Props) {
     if (!reading || reading === "bad") return;
     let alive = true;
     let made: HungWallpaper | null = null;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- another reading or way of hanging: the wallpaper hung before goes
     setHung(null);
     void hangWallpaper(reading, mode)
       .then((h) => {
@@ -129,6 +132,7 @@ export function WallpaperImport({ file, onKept, onClose }: Props) {
 
   // the keyboard: Escape closes, and Tab stays in the window while it is open
   const close = useRef(onClose);
+  // eslint-disable-next-line react-hooks/refs -- the latest `onClose`, for the listeners set up once: written at each drawing on purpose
   close.current = onClose;
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
