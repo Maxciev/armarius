@@ -40,7 +40,7 @@ Before the first announcement. Nothing here shows on screen; all of it is what t
 
 ### Checked at every change
 
-- The workflow that runs on every push (`.github/workflows/ci.yml`: the type check, the interface's tests, the Rust tests, clippy) gains rustfmt, once the code has been formatted in a commit of its own, then ESLint.
+- The workflow that runs on every push and on every pull request, merged with `main` (`.github/workflows/ci.yml`: the type check, the interface's tests, the Rust tests, clippy, the examples compiled; since 2026-12-03, see the journal) gains rustfmt, once the code has been formatted in a commit of its own, then ESLint.
 - ESLint (with the rules for React hooks and for accessibility) and Prettier; a `rustfmt.toml`.
 - The first tests of the interface itself: going from page to page, the cover wall, the reader's frame. Then one run through the whole application at each release, the way it was done by hand (WebView2's debugging port).
 - Tests where there are none: `lib.rs`, `library.rs`, `calibre.rs`, `releases/http.rs`, and more than one for `folder/index.rs`.

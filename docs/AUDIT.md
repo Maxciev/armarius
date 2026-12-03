@@ -21,7 +21,7 @@ A finding marked **[seen]** was read in the code at the line given; **[thought]*
 | 3 | A book's number changes when the index is made again | **Closed in the code** (batches and thumbnails go by the card's id). Not tried in the window on an index left by 0.4.0. |
 | 4 | Undoing a batch undoes the latest change, whatever it was | **Open.** `revert_at` still takes the newest entry of `history/` (`folder/apply.rs:427`). |
 | 5 | The whole library lives in the window | **Half.** Searching and filtering are in the index. The window still receives every book, orders them, and reads everything again when one book changes. |
-| 6 | The Rust tests never run before a release | **Closed**, with a gap: a branch older than the workflow is checked by nothing, and pull request 6 was merged that way (see "The workflow"). |
+| 6 | The Rust tests never run before a release | **Closed.** Since session 1 (2026-12-03) every pull request is checked on its merge with `main`, a branch older than the workflow included. Pull request 6 had been merged unchecked before that (see "The workflow"). |
 | 7 | A file made to harm can close the window | **Open.** Three unbounded reads in the converter, no limit on pictures. |
 
 Three of seven are closed, none of the three was tried for real, and one is half done.
@@ -34,15 +34,17 @@ Three of seven are closed, none of the three was tried for real, and one is half
 |---|---|---|
 | `main` `20b2dc5` | The workflow, written-through files, one identity per book, "Finding" | Pushed, checks pass |
 | `main` `a70a33e` (pull request 6) | The cycle in "To organize"; three lines of roadmap about the bookcase | Merged on 2026-12-03 **with no check run on it**; the checks ran on `main` afterwards, and passed. It changes `folder/apply.rs`, which the identity work rewrote the evening before. |
-| `claude/gestes-quotidiens` `b249e25` | Several books chosen, the right-click menu, the keyboard, back and forward, remembered order | **On one computer only** (not pushed). Written before "Finding": 20 files conflict with `main`. |
+| `claude/gestes-quotidiens` `b249e25` | Several books chosen, the right-click menu, the keyboard, back and forward, remembered order | **Pushed** on 2026-12-03 as it was, not merged. Written before "Finding": 20 files conflict with `main`. Its push ran nothing: the branch has no workflow. |
 
-The largest piece of interface written that day is the one that is neither pushed nor merged, and it was written against a search and filters that no longer exist.
+The largest piece of interface written that day is the one that is not merged, and it was written against a search and filters that no longer exist.
 
 ## The workflow
 
-- **A pull request from a branch of the repository is checked by its push, and only by its push** (`.github/workflows/ci.yml:27`). Two holes follow **[seen]**:
-  - A branch cut before the workflow existed has no workflow to run. Pull request 6 was in that case: its push ran nothing, its pull-request run was skipped on purpose, and it was merged unchecked. The checks passed on `main` once it was there, which is one step too late.
-  - What is checked is the branch as it is, never the branch joined to `main`. `claude/gestes-quotidiens` passes alone and cannot compile once merged (three names declared twice in `App.tsx`).
+- **Until 2026-12-03, a pull request from a branch of the repository was checked by its push, and only by its push.** Two holes followed **[seen]**:
+  - A branch cut before the workflow existed had no workflow to run. Pull request 6 was in that case: its push ran nothing, its pull-request run was skipped on purpose, and it was merged unchecked. The checks passed on `main` once it was there, which is one step too late.
+  - What was checked was the branch as it is, never the branch joined to `main`. `claude/gestes-quotidiens` cannot compile once merged (three names declared twice in `App.tsx`), and nothing would have said so before the merge.
+- **Since session 1, every pull request is checked** on the commit GitHub makes by merging it into `main` (`refs/pull/N/merge`), with the workflow `main` holds, so a branch older than the workflow is checked too. The push of the branch still runs beside it; the two are kept apart in `concurrency`, so neither cancels the other.
+- The examples are compiled (`cargo check --examples`), not linked nor run.
 - Still missing: rustfmt, ESLint, Prettier. Six more `eslint-disable` comments were written on 2026-12-02 for a linter that is not installed (19 in all).
 - Only Windows is built and tested.
 
@@ -160,7 +162,7 @@ What is wrong:
 - Smaller, on the first point: files and folders renamed before the card that names them is written (`folder/apply.rs:251`, `:268`, `folder/adopt.rs:328`); the Kobo backup itself is not forced onto the disk; a rename that Windows refuses falls back to the plain one without a word (`durable.rs:75`); two writers of one file share one `.part` name (`durable.rs:41`). Whether the recycle bin's library deletes for good on a disk that has no bin has still not been read to the end, nor tried **[thought]**.
 - Smaller, on identity: a batch made under 0.4.0 accepts a book of the same title as the one it knew (`folder/apply.rs:317`); covers waiting to be enlarged are held by number and the queue is not emptied when the library changes (`folder/enhance_queue.rs:26`).
 - Shelves: two devices changing one shelf, the last one wins or the sync tool leaves a copy nobody reads; a shelf removed is deleted for good, where a book goes to the bin (`folder/shelves.rs:148-195`, low).
-- The workflow does not compile the examples (two were changed on 2026-12-02) and never builds what `durable.rs` does on macOS and Linux.
+- The workflow did not compile the examples (two were changed on 2026-12-02); it does since session 1. It never builds what `durable.rs` does on macOS and Linux.
 
 What has no test: opening on an older index (the reading it starts, its failure, two at once); the search's lines left without a book; the filter by reader; a shelf's file that is damaged or a conflict copy; a batch's cards from the collecting to the writing, end to end; the numbered thumbnails of a calibre library; anything at all at size.
 
@@ -178,11 +180,11 @@ In the application's window, on the real library. None of this was done.
 
 ## The sessions to come
 
-Each is one branch and one pull request, and can be handed to someone who has read nothing but this page and the files named. Two sessions run side by side only when they touch different files; the order below is made for that. Every session ends the same way: the four checks of the workflow pass, the roadmap loses its line, the journal gains its entry with what was not tried, and this page's tables are brought up to date.
+Each is one branch and one pull request, and can be handed to someone who has read nothing but this page and the files named. Two sessions run side by side only when they touch different files; the order below is made for that. Every session ends the same way: the five checks of the workflow pass on the pull request, the roadmap loses its line, the journal gains its entry with what was not tried, and this page's tables are brought up to date.
 
 | | Session | Touches | Starts after |
 |---|---|---|---|
-| 1 | Clear the ground | the workflow | nothing |
+| 1 | Clear the ground (**done**, 2026-12-03) | the workflow | nothing |
 | 2 | The first opening after an update | `lib.rs` (one command), `library.rs`, `folder/index.rs`, `folder/find.rs` | 1 |
 | 3 | The gestures joined to `main` | `src/` | 1 |
 | 4 | Measured at 100,000 books | new files only | 1 |
@@ -203,7 +205,7 @@ Small, and before anything else.
 - The workflow compiles the examples (`cargo check --examples`).
 - `claude/gestes-quotidiens` is pushed.
 
-Done when: a pull request from a branch shows the four checks, on the merge.
+Done when: a pull request from a branch shows the checks (the four, and the examples), on the merge.
 
 ### 2. The first opening after an update
 
@@ -290,7 +292,7 @@ Alone: it rewrites every file, so every other branch must be merged first, and n
 - `rustfmt.toml`, the Rust formatted in a commit of its own, then `cargo fmt --check` in the workflow.
 - ESLint (the rules for React hooks and for accessibility) and Prettier, the interface formatted in a commit of its own, then both in the workflow. The 19 `eslint-disable` comments are each either obeyed or justified.
 
-Done when: the workflow runs six checks and they pass.
+Done when: the workflow runs rustfmt, ESLint and Prettier beside its five checks, and they pass.
 
 ### 9. Tidying
 
