@@ -123,8 +123,8 @@ Counted on `main`, and on `claude/gestes-quotidiens` where it differs.
 - **Removing several books**: one question that gives only their number; each book is looked up again by its id and its folder just before it leaves, which is right; two commands per book, one after the other, no way to stop, and only the first failure is told (`src/bookActions.ts:42-88`, medium). Ctrl+A then Delete on 20,000 books is 40,000 commands.
 - **The wall can lose its place for the Tab key** (`src/bookList.ts:127-137`, medium): when the book the keyboard is on is scrolled out of what is drawn, no cover can be reached by Tab.
 - **Choosing one book draws every cover shown again** (medium): the choice is held in `App`, nothing is memoized, and a set of every book's number is built at each drawing of the wall, each frame of scrolling included.
-- **Back and forward rewrite what is remembered**: going forward to a page left earlier puts back its order and saves it, over one chosen since (medium, to decide).
-- Bulk actions cannot reach a book that is not shown: the choice is cut down to the list at each drawing. A filter typed therefore takes books out of the choice for good (to decide).
+- **Back and forward rewrite what is remembered**: going forward to a page left earlier puts back its order and saves it, over one chosen since (medium). Decided on 2026-12-03: a step no longer holds an order; the last one chosen holds.
+- Bulk actions cannot reach a book that is not shown: the choice is cut down to the list at each drawing. A filter typed therefore takes books out of the choice for good. Decided on 2026-12-03: kept, so that an action on several books never reaches a book one cannot see.
 - The right-click menu and the palette are built as they should be for a screen reader, with small gaps: a click inside the palette, outside its list, leaves it deaf to Escape and Ctrl+K **[thought]**; Enter in the palette does not wait for an input method to finish **[thought]**; the table marks its rows as chosen in a role that does not allow it.
 - Not kept by the history: wall or table, the choice, the table's order, how far a book's page was scrolled. The place is held for twelve frames, which is enough for a list that is ready at once and not for an answer that comes later **[thought]**.
 
@@ -188,7 +188,7 @@ Each is one branch and one pull request, and can be handed to someone who has re
 |---|---|---|---|
 | 1 | Clear the ground (**done**, 2026-12-03) | the workflow | nothing |
 | 2 | The first opening after an update | `lib.rs` (one command), `library.rs`, `folder/index.rs`, `folder/find.rs` | 1 |
-| 3 | The gestures joined to `main` (**done**, 2026-12-03, two questions left to decide) | `src/` | 1 |
+| 3 | The gestures joined to `main` (**done**, 2026-12-03; both questions decided) | `src/` | 1 |
 | 4 | Measured at 100,000 books | new files only | 1 |
 | 5 | One writer per book, an undo that undoes its own | `folder/` (cards, edits, batches, shelves), `durable.rs`, `device/store.rs` | 2 |
 | 6 | Nothing closes the window | `convert/`, `device/kobo.rs`, the jobs of `lib.rs` | 2 |
@@ -237,7 +237,7 @@ On `claude/gestes-quotidiens`, alone on `src/`. The seven decisions of "Joining 
 
 Done when: the checks pass on the merge, and each of the seven decisions has a line in the journal. Tried in a browser on the test library; the window is the maintainer's (see above).
 
-**Done on 2026-12-03**, in a browser only (see the journal). Both questions to decide are still open: the branch's behaviour was kept.
+**Done on 2026-12-03**, in a browser only (see the journal). Both questions decided by the maintainer the same day: a filter typed still takes books out of the choice; back and forward no longer bring back or save an order.
 
 ### 4. Measured at 100,000 books
 

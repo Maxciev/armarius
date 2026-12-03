@@ -86,7 +86,6 @@ Everything under "Finding" stands on this.
 ### Getting around
 
 - Back and forward, the keyboard, the palette and the right-click menu (done 2026-12-02, joined to "Finding" on 2026-12-03, checked in a browser) tried in the application's own window: Alt+Left, the mouse's side buttons and the menu key above all.
-- To decide: does a filter typed take books out of the choice for good; does going forward put back, and save, an order chosen since (see the journal, 2026-12-03).
 - A home page: continue reading, recently added, new in my series, left to organize.
 
 ### Finding

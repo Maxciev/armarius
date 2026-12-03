@@ -11,6 +11,7 @@ import { asking, filterCount, findLocally, tidy, useFacets, useFound, useShelves
 import { ActiveFilters, Corrections, FilterPanel, SearchTips } from "./components/FindControls";
 import { BookShelves, ShelfMenu, ShelfPage, ShelvesNav, ShelvesPage } from "./components/Shelves";
 import { layered } from "./popover";
+import { stopOf, type Shown, type Stop as TrailStop } from "./stop";
 import { releasesBySeries } from "./releases";
 import { detectBookLanguage } from "./metadata/languages";
 import { BuyContext, type BuyContextValue, type SeriesBuyInfo } from "./buyContext";
@@ -69,18 +70,8 @@ type View =
   | { kind: "userShelf"; id: string }
   | { kind: "missing" } | { kind: "sort" } | { kind: "reader" } | { kind: "settings" } | { kind: "book"; id: number; back: View };
 
-/** A page as it was left: what "back" and "forward" bring again. */
-interface Stop {
-  view: View;
-  /** The search: the words, the filters, the order of relevance, the smart shelf it came from. */
-  query: string;
-  filters: Filters;
-  byRelevance: boolean;
-  fromShelf: string | null;
-  sort: SortKey;
-  /** How far down the page was. */
-  scroll: number;
-}
+/** A page as it was left: what "back" and "forward" bring again (see `stop.ts`). */
+type Stop = TrailStop<View>;
 
 /** Two views of the same page have the same key. */
 function viewKey(view: View): string {
@@ -155,22 +146,19 @@ function App() {
   const scrollRef = useRef<HTMLElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
-  // Back and forward: the pages gone through, each as it was left (its place, its search, its order).
+  // Back and forward: the pages gone through, each as it was left (its place, its search). The
+  // order chosen is not brought back: the last one chosen holds.
   // (what the handlers below need of the latest drawing; filled just before it is returned)
-  const live = useRef<{ view: View; query: string; filters: Filters; byRelevance: boolean; fromShelf: string | null; sort: SortKey; reading: boolean; stillThere: (stop: Stop) => boolean }>({
+  const live = useRef<Shown<View> & { reading: boolean; stillThere: (stop: Stop) => boolean }>({
     view,
     query,
     filters,
     byRelevance,
     fromShelf,
-    sort,
     reading: false,
     stillThere: () => true,
   });
-  const here = useCallback((): Stop => {
-    const now = live.current;
-    return { view: now.view, query: now.query, filters: now.filters, byRelevance: now.byRelevance, fromShelf: now.fromShelf, sort: now.sort, scroll: scrollRef.current?.scrollTop ?? 0 };
-  }, []);
+  const here = useCallback((): Stop => stopOf(live.current, scrollRef.current?.scrollTop ?? 0), []);
   const trail = useTrail(here);
   // where the page comes back to, once it is drawn
   const scrollTo = useRef<number | null>(null);
@@ -198,7 +186,6 @@ function App() {
       setFilters(stop.filters);
       setByRelevance(stop.byRelevance);
       setFromShelf(stop.fromShelf);
-      setSort(stop.sort);
       showTab(null);
       setMoves((n) => n + 1);
     },
@@ -1035,7 +1022,6 @@ function App() {
     filters,
     byRelevance,
     fromShelf,
-    sort,
     reading: !!readingBook,
     // a book removed since, a series that is no more: passed over on the way back
     stillThere: (stop) => {
