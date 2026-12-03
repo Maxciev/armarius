@@ -168,7 +168,10 @@ pub fn write_copy(source: &Path, target: &Path, meta: &Embed) -> Result<(), Stri
                 writer.raw_copy_file(entry).map_err(|e| e.to_string())?;
             }
         }
-        writer.finish().map_err(|e| e.to_string())?;
+        // on the disk before it is read back and given its name: a reader is unplugged without warning
+        let file = writer.finish().map_err(|e| e.to_string())?;
+        crate::durable::sync(&file).map_err(|e| e.to_string())?;
+        drop(file);
         // the copy must be a book that says what was asked, with as many parts as the original
         let copy = read_epub(target).ok_or("the copy cannot be read back")?;
         let parts = zip::ZipArchive::new(File::open(target).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?.len();

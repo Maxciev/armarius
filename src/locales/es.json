@@ -12,6 +12,7 @@
   },
   "search": {
     "label": "Buscar",
+    "indexOnly": "Sin el índice de la biblioteca no se conocen la editorial, el ISBN ni el resumen: lo que los pide no encuentra aquí ningún libro.",
     "placeholder": "Título, autor, serie…"
   },
   "count": {
@@ -27,6 +28,7 @@
   },
   "library": {
     "title": "Biblioteca",
+    "searching": "Buscando…",
     "noneOpen": "Ninguna biblioteca abierta.",
     "results_one": "{{count, number}} libro para «{{query}}»",
     "results_many": "{{count, number}} libros para «{{query}}»",
@@ -102,6 +104,9 @@
     "badCard": "No se puede leer el registro de un libro: {{detail}}",
     "libraryUnreachable": "No se puede acceder a la carpeta de la biblioteca: {{detail}}",
     "bookNotInLibrary": "Este libro no está en su biblioteca: {{detail}}",
+    "cardChanged": "Otro programa no dejaba de modificar la ficha de este libro mientras Armarius la escribía; no se ha sobrescrito nada. Vuelva a intentarlo dentro de un momento. ({{detail}})",
+    "shelfChanged": "Otro programa ha modificado este estante mientras Armarius lo escribía; no se ha sobrescrito nada. Vuelva a intentarlo. ({{detail}})",
+    "coverChanged": "La cubierta del libro ha cambiado entretanto; la cubierta ampliada no se ha puesto en su lugar. ({{detail}})",
     "coverUnavailable": "No se pudo descargar la portada: {{detail}}",
     "enhanceUnsupported": "La mejora de nitidez de las portadas no está disponible para este tipo de equipo.",
     "enhanceEngineMissing": "El motor que mejora la nitidez de las portadas todavía no está en este equipo.",
@@ -624,6 +629,10 @@
     "unreachable": "Ahora mismo no se puede acceder a la carpeta de la biblioteca (disco desconectado o carpeta de sincronización sin iniciar). Los libros mostrados son los que se conocían la última vez que se abrió.",
     "rescanHint": "Los libros añadidos, modificados o quitados en la carpeta desde otro dispositivo aparecen cuando se vuelve a leer la carpeta.",
     "rescanning": "Leyendo la carpeta…",
+    "readingBooks": "Leyendo de nuevo la carpeta de la biblioteca tras la actualización: {{total, number}} libros encontrados…",
+    "readingCards": "Leyendo las fichas de los libros: {{done, number}} de {{total, number}}",
+    "readingCovers": "Creando de nuevo las miniaturas: {{done, number}} de {{total, number}}",
+    "readingFailed": "No se pudo leer de nuevo la carpeta de la biblioteca ({{detail}}). Los libros mostrados son los que Armarius ya conocía; lo intentará de nuevo en la próxima apertura.",
     "rescanDone_one": "{{n}} libro en la carpeta. Añadidos: {{added}}, modificados: {{updated}}, quitados: {{removed}}.",
     "rescanDone_many": "{{n}} libros en la carpeta. Añadidos: {{added}}, modificados: {{updated}}, quitados: {{removed}}.",
     "rescanDone_other": "{{n}} libros en la carpeta. Añadidos: {{added}}, modificados: {{updated}}, quitados: {{removed}}.",
@@ -1105,6 +1114,8 @@
     "count_many": "{{count, number}} libros elegidos",
     "count_other": "{{count, number}} libros elegidos",
     "working": "{{done}} de {{total}}…",
+    "stop": "Detener",
+    "stopped": "Detenido: se han tratado {{done, number}} de {{total, number}} libros; los demás no se han tocado.",
     "organize": "Ordenar…",
     "remove": "Quitar…",
     "more": "Más acciones",

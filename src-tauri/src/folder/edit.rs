@@ -6,7 +6,7 @@
 //! into thin air.
 
 use super::apply::{save_spare, spare_covers, tidy, write_cover, Fetch};
-use super::card::{self, backup, history, BookFile, Card, Reading, SeriesRef, COVER_FILE};
+use super::card::{self, history, BookFile, Card, Open, Reading, SeriesRef, COVER_FILE};
 use super::index;
 use crate::bookfile;
 use crate::calibre::Book;
@@ -126,19 +126,29 @@ pub(crate) fn tidy_date(raw: &Option<String>) -> AppResult<Option<String>> {
 /// Writes an edit made by hand into the book's card. Fields that did not change are left alone
 /// (with what they say about their source); a card that does not change is not rewritten.
 pub fn update(library: &Path, data: &Path, id: i64, edit: &Edit, now: i64) -> AppResult<Book> {
-    let location = located(data, id)?;
-    let dir = library.join(&location.folder);
-    let current = Card::read(&dir)?;
-    let mut card = current.clone();
-
     let title = tidy_text(&edit.title);
     if title.is_empty() {
         return Err(AppError::new("emptyTitle", ""));
     }
     let published = tidy_date(&edit.published)?;
-    let mut changed: Vec<&str> = Vec::new();
+    let (location, mut open) = Open::book(library, data, id)?;
+    let change = |card: &mut Card| {
+        edited(card, edit, &title, &published, now);
+    };
+    if edited(&mut open.card.clone(), edit, &title, &published, now).is_empty() {
+        return Ok(index::view(id, &location.folder, &open.card, open.dir.join(COVER_FILE).is_file()));
+    }
+    open.keep(now, false)?;
+    let folder = tidy(library, &location.folder, &mut open, change)?;
+    index::refresh(library, data, id, &folder)
+}
+
+/// Puts an edit made by hand into a card (the title and the date already tidied). Returns the
+/// fields that changed, each marked as changed now by hand.
+fn edited(card: &mut Card, edit: &Edit, title: &str, published: &Option<String>, now: i64) -> Vec<&'static str> {
+    let mut changed: Vec<&'static str> = Vec::new();
     if title != card.title {
-        card.title = title;
+        card.title = title.to_string();
         changed.push("title");
     }
     let authors = tidy_list(&edit.authors);
@@ -171,8 +181,8 @@ pub fn update(library: &Path, data: &Path, id: i64, edit: &Edit, now: i64) -> Ap
         changed.push("tags");
     }
     // a date kept as it was typed stays as it was stored (the card may hold the exact day)
-    if published != card.published {
-        card.published = published;
+    if *published != card.published {
+        card.published = published.clone();
         changed.push("published");
     }
     let publisher = edit.publisher.as_deref().map(tidy_text).filter(|p| !p.is_empty());
@@ -192,34 +202,35 @@ pub fn update(library: &Path, data: &Path, id: i64, edit: &Edit, now: i64) -> Ap
         card.rating = rating;
         changed.push("rating");
     }
-    if changed.is_empty() {
-        return Ok(index::view(id, &location.folder, &current, dir.join(COVER_FILE).is_file()));
-    }
     for field in &changed {
         card.changed.insert(field.to_string(), card::iso(now));
         card.sources.insert(field.to_string(), vec![Message::new("manual")]);
     }
-    backup(&dir, now, false)?;
-    let folder = tidy(library, &location.folder, &mut card)?;
-    index::refresh(library, data, id, &folder)
+    changed
+}
+
+/// Gives the book a new cover (a JPEG already checked), saying where it comes from; the earlier
+/// cover is kept in the history.
+fn new_cover(library: &Path, data: &Path, id: i64, jpeg: &[u8], source: Message, now: i64) -> AppResult<Book> {
+    let (location, mut open) = Open::book(library, data, id)?;
+    open.keep(now, true)?;
+    write_cover(&open.dir, jpeg)?;
+    open.write(|card| {
+        card.cover = Some(COVER_FILE.to_string());
+        card.changed.insert("cover".into(), card::iso(now));
+        card.sources.insert("cover".into(), vec![source.clone()]);
+    })?;
+    index::refresh(library, data, id, &location.folder)
 }
 
 /// Gives the book the image in `image` (any format Armarius reads) as its cover.
 pub fn set_cover(library: &Path, data: &Path, id: i64, image: &Path, now: i64) -> AppResult<Book> {
-    let location = located(data, id)?;
-    let dir = library.join(&location.folder);
-    let mut card = Card::read(&dir)?;
+    located(data, id)?;
     if fs::metadata(image).is_ok_and(|m| m.len() > MAX_IMAGE_BYTES) {
         return Err(AppError::new("badImage", image.display()));
     }
     let jpeg = fs::read(image).ok().and_then(|bytes| bookfile::to_jpeg(&bytes)).ok_or_else(|| AppError::new("badImage", image.display()))?;
-    backup(&dir, now, true)?;
-    write_cover(&dir, &jpeg)?;
-    card.cover = Some(COVER_FILE.to_string());
-    card.changed.insert("cover".into(), card::iso(now));
-    card.sources.insert("cover".into(), vec![Message::new("manual")]);
-    card.write(&dir)?;
-    index::refresh(library, data, id, &location.folder)
+    new_cover(library, data, id, &jpeg, Message::new("manual"), now)
 }
 
 /// The covers the sources hold for one book.
@@ -253,18 +264,10 @@ pub fn search_covers(library: &Path, data: &Path, id: i64, net: &Net, asking: &d
 
 /// Gives the book a cover found by `search_covers`; the earlier cover is kept in the history.
 pub fn set_cover_from(library: &Path, data: &Path, id: i64, cover: &Cover, now: i64, fetch: Fetch) -> AppResult<Book> {
-    let location = located(data, id)?;
-    let dir = library.join(&location.folder);
-    let mut card = Card::read(&dir)?;
-    // what can fail is done before the first write
+    located(data, id)?;
+    // what can fail is done before the first write, and the download before the book is held
     let jpeg = fetch(cover)?;
-    backup(&dir, now, true)?;
-    write_cover(&dir, &jpeg)?;
-    card.cover = Some(COVER_FILE.to_string());
-    card.changed.insert("cover".into(), card::iso(now));
-    card.sources.insert("cover".into(), vec![Message::new("coverOnline").with("kind", cover.kind.as_str()).with("url", cover.full.as_str())]);
-    card.write(&dir)?;
-    index::refresh(library, data, id, &location.folder)
+    new_cover(library, data, id, &jpeg, Message::new("coverOnline").with("kind", cover.kind.as_str()).with("url", cover.full.as_str()), now)
 }
 
 /// A cover kept in reserve for a book.
@@ -360,35 +363,34 @@ pub fn reserve_cover(library: &Path, data: &Path, id: i64, cover: &Cover, fetch:
 /// Puts a cover of the reserve in use: it becomes the book's cover, and the cover it replaces
 /// takes its place in the reserve. The earlier state is kept in the history as well.
 pub fn use_spare(library: &Path, data: &Path, id: i64, name: &str, now: i64) -> AppResult<Book> {
-    let location = located(data, id)?;
-    let dir = library.join(&location.folder);
+    let (location, mut open) = Open::book(library, data, id)?;
+    let dir = open.dir.clone();
     let spare = spare_file(&dir, name)?;
     // (a picture Armarius put there is already what a cover must be: taken as it is)
     let bytes = fs::read(&spare)?;
     let jpeg = if bytes.starts_with(&[0xFF, 0xD8]) { bytes } else { bookfile::to_jpeg(&bytes).ok_or_else(|| AppError::new("coverUnavailable", name))? };
-    let mut card = Card::read(&dir)?;
     let earlier = fs::read(dir.join(COVER_FILE)).ok();
-    backup(&dir, now, true)?;
+    open.keep(now, true)?;
     write_cover(&dir, &jpeg)?;
     fs::remove_file(&spare)?;
     if let Some(earlier) = earlier {
         save_spare(&dir, &earlier)?;
     }
-    card.cover = Some(COVER_FILE.to_string());
-    card.changed.insert("cover".into(), card::iso(now));
-    card.sources.remove("cover");
-    card.write(&dir)?;
+    open.write(|card| {
+        card.cover = Some(COVER_FILE.to_string());
+        card.changed.insert("cover".into(), card::iso(now));
+        card.sources.remove("cover");
+    })?;
     index::refresh(library, data, id, &location.folder)
 }
 
 /// Marks the book as read, or as not read, on the user's word.
 pub fn set_read(library: &Path, data: &Path, id: i64, read: bool, now: i64) -> AppResult<Book> {
-    let location = located(data, id)?;
-    let dir = library.join(&location.folder);
-    let mut card = Card::read(&dir)?;
-    card.reading = read.then(|| Reading { status: "read".into(), percent: None, date: Some(card::iso(now)), source: None });
-    card.changed.insert("reading".into(), card::iso(now));
-    card.write(&dir)?;
+    let (location, mut open) = Open::book(library, data, id)?;
+    open.write(|card| {
+        card.reading = read.then(|| Reading { status: "read".into(), percent: None, date: Some(card::iso(now)), source: None });
+        card.changed.insert("reading".into(), card::iso(now));
+    })?;
     index::refresh(library, data, id, &location.folder)
 }
 
@@ -399,23 +401,22 @@ pub const OWN_READER: &str = "Armarius";
 /// "read" once the end is reached. A book already read stays read (reading it again undoes
 /// nothing), and a card that would not change is not rewritten.
 pub fn mark_reading(library: &Path, data: &Path, id: i64, percent: u8, now: i64) -> AppResult<Book> {
-    let location = located(data, id)?;
-    let dir = library.join(&location.folder);
-    let mut card = Card::read(&dir)?;
+    let (location, mut open) = Open::book(library, data, id)?;
     let percent = percent.min(100);
-    let was_read = card.reading.as_ref().is_some_and(|r| r.status == "read");
-    let same_place = card.reading.as_ref().is_some_and(|r| r.status == "reading" && r.percent == Some(percent));
-    if !was_read && !same_place {
-        let finished = percent >= 99;
-        card.reading = Some(Reading {
-            status: if finished { "read" } else { "reading" }.into(),
-            percent: (!finished).then_some(percent),
-            date: Some(card::iso(now)),
-            source: Some(OWN_READER.into()),
-        });
-        card.changed.insert("reading".into(), card::iso(now));
-        card.write(&dir)?;
-    }
+    open.write(|card| {
+        let was_read = card.reading.as_ref().is_some_and(|r| r.status == "read");
+        let same_place = card.reading.as_ref().is_some_and(|r| r.status == "reading" && r.percent == Some(percent));
+        if !was_read && !same_place {
+            let finished = percent >= 99;
+            card.reading = Some(Reading {
+                status: if finished { "read" } else { "reading" }.into(),
+                percent: (!finished).then_some(percent),
+                date: Some(card::iso(now)),
+                source: Some(OWN_READER.into()),
+            });
+            card.changed.insert("reading".into(), card::iso(now));
+        }
+    })?;
     index::refresh(library, data, id, &location.folder)
 }
 
@@ -433,6 +434,8 @@ pub fn remove(library: &Path, data: &Path, id: i64) -> AppResult<()> {
 pub(crate) fn remove_with(library: &Path, data: &Path, id: i64, dispose: &dyn Fn(&Path) -> Result<(), String>) -> AppResult<()> {
     let location = located(data, id)?;
     let dir = library.join(&location.folder);
+    // (no writer of the book is at work while its folder goes)
+    let _held = Card::read(&dir).ok().map(|card| super::lock::hold([super::lock::book(&card.id)]));
     // only ever a book folder: two levels under the library, with a card
     if location.folder.split('/').count() != 2 || !dir.join(card::CARD_FILE).is_file() {
         return Err(AppError::new("badCard", dir.display()));
@@ -442,6 +445,87 @@ pub(crate) fn remove_with(library: &Path, data: &Path, id: i64, dispose: &dyn Fn
         let _ = fs::remove_dir(author);
     }
     index::forget(data, id)
+}
+
+/// What one command does to each of the books chosen.
+#[derive(Deserialize, Debug, Clone, Copy, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub enum ToEach {
+    Read,
+    Unread,
+    Remove,
+}
+
+/// A book chosen in the window: its number, and its card's id, which says that the number still
+/// names that book (the index may have been made again since it was shown).
+#[derive(Deserialize, Debug, Clone)]
+pub struct Chosen {
+    pub id: i64,
+    pub uuid: String,
+}
+
+/// What a command for several books did.
+#[derive(Serialize, Debug, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct EachDone {
+    /// The books marked, as they are now.
+    pub changed: Vec<Book>,
+    /// The books that left the library.
+    pub removed: Vec<i64>,
+    /// The books that could not be changed, and why.
+    pub failed: Vec<EachFailed>,
+    /// True when it was stopped before the last book: the books after were not touched.
+    pub stopped: bool,
+}
+
+#[derive(Serialize, Debug)]
+pub struct EachFailed {
+    pub id: i64,
+    pub error: AppError,
+}
+
+/// Does the same thing to each book chosen, in one command: each book is looked up again by its
+/// number and its card's id just before it changes, takes its own lock as a single change does,
+/// and a failure stops nothing but that book. `cancel` stops it between two books; `progress` is
+/// told after each (books done, books in all).
+#[allow(clippy::too_many_arguments)]
+pub fn to_each(
+    library: &Path,
+    data: &Path,
+    books: &[Chosen],
+    what: ToEach,
+    now: i64,
+    cancel: &std::sync::atomic::AtomicBool,
+    progress: &dyn Fn(usize, usize),
+    dispose: &dyn Fn(&Path) -> Result<(), String>,
+) -> EachDone {
+    let mut done = EachDone::default();
+    for (at, book) in books.iter().enumerate() {
+        if cancel.load(std::sync::atomic::Ordering::SeqCst) {
+            done.stopped = true;
+            break;
+        }
+        let result = still_named(library, data, book).and_then(|()| match what {
+            ToEach::Read | ToEach::Unread => set_read(library, data, book.id, what == ToEach::Read, now).map(Some),
+            ToEach::Remove => remove_with(library, data, book.id, dispose).map(|()| None),
+        });
+        match result {
+            Ok(Some(now)) => done.changed.push(now),
+            Ok(None) => done.removed.push(book.id),
+            Err(error) => done.failed.push(EachFailed { id: book.id, error }),
+        }
+        progress(at + 1, books.len());
+    }
+    done
+}
+
+/// Whether the book's number still names the book that was chosen.
+fn still_named(library: &Path, data: &Path, book: &Chosen) -> AppResult<()> {
+    let location = located(data, book.id)?;
+    match Card::read(&library.join(&location.folder)) {
+        Ok(card) if card.id == book.uuid => Ok(()),
+        _ => Err(AppError::new("bookNotInLibrary", book.id)),
+    }
 }
 
 #[cfg(test)]
@@ -565,6 +649,67 @@ mod tests {
     }
 
     #[test]
+    fn two_writers_of_one_card_lose_neither_change() {
+        use std::sync::{Arc, Barrier};
+        let (tmp, library, data, id) = library("two-writers");
+        let started = Arc::new(Barrier::new(2));
+        // a slow writer: it holds the book, and writes its change a while later
+        let slow = {
+            let (library, data, started) = (library.clone(), data.clone(), started.clone());
+            std::thread::spawn(move || {
+                let (_, mut open) = Open::book(&library, &data, id).unwrap();
+                started.wait();
+                std::thread::sleep(std::time::Duration::from_millis(300));
+                open.write(|card| card.tags.push("Kept by the first".into())).unwrap();
+            })
+        };
+        // the second writer comes while the first holds the card: it waits, then reads what the
+        // first wrote, and adds its own change to it
+        started.wait();
+        let book = set_read(&library, &data, id, true, 1_795_429_800).unwrap();
+        slow.join().unwrap();
+        let card = Card::read(&PathBuf::from(details(&library, &data, id).unwrap().folder)).unwrap();
+        assert!(card.tags.contains(&"Kept by the first".to_string()));
+        assert_eq!(card.reading.map(|r| r.status).as_deref(), Some("read"));
+        assert!(book.tags.contains(&"Kept by the first".to_string()));
+
+        // many writers at once, each of another field: every change is there at the end
+        fs::write(tmp.join("new.png"), png(300, 450)).unwrap();
+        let writers: Vec<_> = (0..4)
+            .map(|n| {
+                let (library, data) = (library.clone(), data.clone());
+                std::thread::spawn(move || {
+                    for round in 0..5 {
+                        match n {
+                            0 => drop(mark_reading(&library, &data, id, 10 + round, 1_795_430_000 + i64::from(round)).unwrap()),
+                            1 => drop(set_cover(&library, &data, id, &library.with_file_name("new.png"), 1_795_430_000).unwrap()),
+                            _ => {
+                                let (_, mut open) = Open::book(&library, &data, id).unwrap();
+                                open.write(|card| {
+                                    card.identifiers.insert(format!("writer-{n}-{round}"), "x".into());
+                                })
+                                .unwrap();
+                            }
+                        }
+                    }
+                })
+            })
+            .collect();
+        for writer in writers {
+            writer.join().unwrap();
+        }
+        let card = Card::read(&PathBuf::from(details(&library, &data, id).unwrap().folder)).unwrap();
+        for n in 2..4 {
+            for round in 0..5 {
+                assert!(card.identifiers.contains_key(&format!("writer-{n}-{round}")), "writer {n}, round {round}");
+            }
+        }
+        assert_eq!(card.sources["cover"][0].code, "manual");
+        assert!(card.tags.contains(&"Kept by the first".to_string()));
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
     fn removes_a_book() {
         let (tmp, library, data, id) = library("remove");
         // the bin refuses: the book stays, in the folder and in the library
@@ -579,6 +724,37 @@ mod tests {
         assert_eq!(details(&library, &data, id).unwrap_err().code, "bookNotInLibrary");
         // the library itself is still a library
         assert!(folder::read_marker(&library).is_some());
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn does_one_thing_to_each_book_chosen() {
+        use std::sync::atomic::{AtomicBool, Ordering};
+        let (tmp, library, data, id) = library("each");
+        let uuid = details(&library, &data, id).unwrap().book.uuid.unwrap();
+        let mort = Chosen { id, uuid: uuid.clone() };
+        let never = AtomicBool::new(false);
+        let deletes = |dir: &Path| fs::remove_dir_all(dir).map_err(|e| e.to_string());
+        // a number that names another book now is refused; the others are done all the same
+        let other = Chosen { id, uuid: "another book".into() };
+        let done = to_each(&library, &data, &[other, mort.clone()], ToEach::Read, 0, &never, &|_, _| {}, &deletes);
+        assert_eq!(done.changed.iter().map(|b| b.read.as_deref()).collect::<Vec<_>>(), [Some("read")]);
+        assert_eq!(done.failed.iter().map(|f| f.error.code).collect::<Vec<_>>(), ["bookNotInLibrary"]);
+        assert!(!done.stopped);
+        // stopped after the first book: the second is not touched
+        let stop = AtomicBool::new(false);
+        let told = std::cell::Cell::new(0);
+        let done = to_each(&library, &data, &[mort.clone(), mort.clone()], ToEach::Unread, 0, &stop, &|n, total| {
+            told.set(n);
+            assert_eq!(total, 2);
+            stop.store(true, Ordering::SeqCst);
+        }, &deletes);
+        assert_eq!((done.changed.len(), done.stopped, told.get()), (1, true, 1));
+        assert_eq!(done.changed[0].read, None);
+        // removed: the book leaves the folder and the index
+        let done = to_each(&library, &data, &[mort], ToEach::Remove, 0, &never, &|_, _| {}, &deletes);
+        assert_eq!(done.removed, [id]);
+        assert!(index::load(&data).unwrap().is_empty());
         let _ = fs::remove_dir_all(&tmp);
     }
 

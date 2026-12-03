@@ -11,9 +11,9 @@
 //! Nothing is removed on Armarius's own word. The user keeps one; the formats it lacks are copied
 //! into it from the other, which then goes to the system's recycle bin, whole.
 
-use super::card::{self, backup, BookFile, Card, COVER_FILE};
+use super::card::{self, BookFile, Card, Open, COVER_FILE};
 use super::create::copy_checked;
-use super::{edit, index};
+use super::{edit, index, lock};
 use crate::calibre::Book;
 use crate::error::{AppError, AppResult};
 use crate::sorting::evidence::CoverSize;
@@ -339,30 +339,40 @@ pub(crate) fn merge_with(library: &Path, data: &Path, keep: i64, others: &[i64],
     }
     let kept = place(keep)?;
     let dir = library.join(&kept.folder);
-    let mut card = Card::read(&dir)?;
-    // everything is read before anything is written
-    let mut sources = Vec::new();
+    // every book of the merge is held to the end: none changes while it is read, copied or removed
+    let mut held = vec![lock::book(&Card::read(&dir)?.id)];
+    let mut places = Vec::new();
     for id in others {
         let location = place(*id)?;
+        held.push(lock::book(&Card::read(&library.join(&location.folder))?.id));
+        places.push((*id, location));
+    }
+    let _held = lock::hold(held);
+    let mut open = Open::at(&dir)?;
+    let card = open.card.clone();
+    // everything is read before anything is written
+    let mut sources = Vec::new();
+    for (id, location) in places {
         let from = library.join(&location.folder);
-        sources.push((*id, Card::read(&from)?, from));
+        sources.push((id, Card::read(&from)?, from));
     }
 
     let (cancel, copied) = (AtomicBool::new(false), AtomicU64::new(0));
     let mut formats = Vec::new();
     let mut written: Vec<PathBuf> = Vec::new();
+    let mut added: Vec<BookFile> = Vec::new();
     let mut cover_taken = false;
     let outcome = (|| -> AppResult<()> {
         for (_, other, from) in &sources {
             for file in &other.files {
-                if card.files.iter().any(|f| f.format.eq_ignore_ascii_case(&file.format)) {
+                if card.files.iter().chain(&added).any(|f| f.format.eq_ignore_ascii_case(&file.format)) {
                     continue;
                 }
                 let name = free_name(&dir, &file.name);
                 let target = dir.join(&name);
                 let (sha256, size) = copy_checked(&from.join(&file.name), &target, &cancel, &copied).map_err(|e| AppError::new("duplicateCopyFailed", e))?;
                 written.push(target);
-                card.files.push(BookFile { name, format: file.format.to_uppercase(), size, sha256: Some(sha256), converted: None });
+                added.push(BookFile { name, format: file.format.to_uppercase(), size, sha256: Some(sha256), converted: None });
                 formats.push(file.format.to_uppercase());
             }
             if !dir.join(COVER_FILE).is_file() && from.join(COVER_FILE).is_file() {
@@ -384,50 +394,61 @@ pub(crate) fn merge_with(library: &Path, data: &Path, keep: i64, others: &[i64],
 
     // what the card kept does not say is taken from the others; what it says stays
     let stamp = card::iso(now);
-    let before = card.clone();
-    for (_, other, _) in &sources {
-        let rank = |r: &Option<card::Reading>| r.as_ref().map_or(0, |r| if r.status == "read" { 2 } else { 1 });
-        if rank(&other.reading) > rank(&card.reading) {
-            card.reading = other.reading.clone();
-        }
-        if card.description.as_ref().is_none_or(|d| d.trim().is_empty()) {
-            card.description = other.description.clone();
-        }
-        card.series = card.series.take().or_else(|| other.series.clone());
-        card.cycle = card.cycle.take().or_else(|| other.cycle.clone());
-        card.published = card.published.take().or_else(|| other.published.clone());
-        card.publisher = card.publisher.take().or_else(|| other.publisher.clone());
-        card.rating = card.rating.or(other.rating);
-        if card.tags.is_empty() {
-            card.tags = other.tags.clone();
-        }
-        for (kind, value) in &other.identifiers {
-            card.identifiers.entry(kind.clone()).or_insert_with(|| value.clone());
-        }
-    }
-    if cover_taken {
-        card.cover = Some(COVER_FILE.to_string());
-    }
-    if card != before {
-        for (field, differs) in [
-            ("files", card.files != before.files),
-            ("reading", card.reading != before.reading),
-            ("description", card.description != before.description),
-            ("series", card.series != before.series),
-            ("cycle", card.cycle != before.cycle),
-            ("published", card.published != before.published),
-            ("publisher", card.publisher != before.publisher),
-            ("rating", card.rating != before.rating),
-            ("tags", card.tags != before.tags),
-            ("identifiers", card.identifiers != before.identifiers),
-            ("cover", card.cover != before.cover),
-        ] {
-            if differs {
-                card.changed.insert(field.into(), stamp.clone());
+    let fill = |card: &mut Card| {
+        let before = card.clone();
+        for file in &added {
+            if !card.files.iter().any(|f| f.name == file.name) {
+                card.files.push(file.clone());
             }
         }
-        backup(&dir, now, false)?;
-        card.write(&dir)?;
+        for (_, other, _) in &sources {
+            let rank = |r: &Option<card::Reading>| r.as_ref().map_or(0, |r| if r.status == "read" { 2 } else { 1 });
+            if rank(&other.reading) > rank(&card.reading) {
+                card.reading = other.reading.clone();
+            }
+            if card.description.as_ref().is_none_or(|d| d.trim().is_empty()) {
+                card.description = other.description.clone();
+            }
+            card.series = card.series.take().or_else(|| other.series.clone());
+            card.cycle = card.cycle.take().or_else(|| other.cycle.clone());
+            card.published = card.published.take().or_else(|| other.published.clone());
+            card.publisher = card.publisher.take().or_else(|| other.publisher.clone());
+            card.rating = card.rating.or(other.rating);
+            if card.tags.is_empty() {
+                card.tags = other.tags.clone();
+            }
+            for (kind, value) in &other.identifiers {
+                card.identifiers.entry(kind.clone()).or_insert_with(|| value.clone());
+            }
+        }
+        if cover_taken {
+            card.cover = Some(COVER_FILE.to_string());
+        }
+        if *card != before {
+            for (field, differs) in [
+                ("files", card.files != before.files),
+                ("reading", card.reading != before.reading),
+                ("description", card.description != before.description),
+                ("series", card.series != before.series),
+                ("cycle", card.cycle != before.cycle),
+                ("published", card.published != before.published),
+                ("publisher", card.publisher != before.publisher),
+                ("rating", card.rating != before.rating),
+                ("tags", card.tags != before.tags),
+                ("identifiers", card.identifiers != before.identifiers),
+                ("cover", card.cover != before.cover),
+            ] {
+                if differs {
+                    card.changed.insert(field.into(), stamp.clone());
+                }
+            }
+        }
+    };
+    let mut merged = card.clone();
+    fill(&mut merged);
+    if merged != card {
+        open.keep(now, false)?;
+        open.write(fill)?;
     }
     let book = index::refresh(library, data, keep, &kept.folder)?;
 

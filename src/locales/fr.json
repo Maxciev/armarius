@@ -12,6 +12,7 @@
   },
   "search": {
     "label": "Rechercher",
+    "indexOnly": "Sans l’index de la bibliothèque, l’éditeur, l’ISBN et le résumé ne sont pas connus : ce qui les demande ne trouve ici aucun livre.",
     "placeholder": "Titre, auteur, série…"
   },
   "count": {
@@ -27,6 +28,7 @@
   },
   "library": {
     "title": "Bibliothèque",
+    "searching": "Recherche…",
     "noneOpen": "Aucune bibliothèque ouverte.",
     "results_one": "{{count, number}} livre pour « {{query}} »",
     "results_many": "{{count, number}} livres pour « {{query}} »",
@@ -102,6 +104,9 @@
     "badCard": "La fiche d’un livre est illisible : {{detail}}",
     "libraryUnreachable": "Le dossier de la bibliothèque est inaccessible : {{detail}}",
     "bookNotInLibrary": "Ce livre n’est pas dans votre bibliothèque : {{detail}}",
+    "cardChanged": "Un autre programme modifiait sans cesse la fiche de ce livre pendant qu’Armarius l’écrivait ; rien n’a été écrit par-dessus. Réessayez dans un instant. ({{detail}})",
+    "shelfChanged": "Cette étagère a été modifiée par un autre programme pendant qu’Armarius l’écrivait ; rien n’a été écrit par-dessus. Réessayez. ({{detail}})",
+    "coverChanged": "La couverture du livre a changé entre-temps ; la couverture agrandie n’a pas été mise à sa place. ({{detail}})",
     "coverUnavailable": "La couverture n’a pas pu être téléchargée : {{detail}}",
     "enhanceUnsupported": "Améliorer la qualité des couvertures n’est pas possible sur ce type d’ordinateur.",
     "enhanceEngineMissing": "Le moteur qui améliore la qualité des couvertures n’est pas encore sur cet ordinateur.",
@@ -624,6 +629,10 @@
     "unreachable": "Le dossier de la bibliothèque est inaccessible pour l’instant (disque débranché, ou dossier de synchronisation non démarré). Les livres affichés sont ceux connus à la dernière ouverture.",
     "rescanHint": "Les livres ajoutés, modifiés ou retirés dans le dossier par un autre appareil apparaissent quand le dossier est relu.",
     "rescanning": "Lecture du dossier…",
+    "readingBooks": "Nouvelle lecture du dossier de la bibliothèque après la mise à jour : {{total, number}} livres trouvés…",
+    "readingCards": "Lecture des fiches des livres : {{done, number}} sur {{total, number}}",
+    "readingCovers": "Nouvelles vignettes : {{done, number}} sur {{total, number}}",
+    "readingFailed": "Le dossier de la bibliothèque n’a pas pu être relu ({{detail}}). Les livres affichés sont ceux qu’Armarius connaissait déjà ; il réessaiera à la prochaine ouverture.",
     "rescanDone_one": "{{n}} livre dans le dossier. Ajoutés : {{added}}, modifiés : {{updated}}, retirés : {{removed}}.",
     "rescanDone_many": "{{n}} livres dans le dossier. Ajoutés : {{added}}, modifiés : {{updated}}, retirés : {{removed}}.",
     "rescanDone_other": "{{n}} livres dans le dossier. Ajoutés : {{added}}, modifiés : {{updated}}, retirés : {{removed}}.",
@@ -1105,6 +1114,8 @@
     "count_many": "{{count, number}} livres choisis",
     "count_other": "{{count, number}} livres choisis",
     "working": "{{done}} sur {{total}}…",
+    "stop": "Arrêter",
+    "stopped": "Arrêté : {{done, number}} livres sur {{total, number}} ont été traités ; les autres n’ont pas été touchés.",
     "organize": "Organiser…",
     "remove": "Retirer…",
     "more": "Autres actions",

@@ -28,12 +28,11 @@ Before the first announcement. Nothing here shows on screen; all of it is what t
 
 ### No book is ever lost
 
-- **Written through, to finish.** Copies, cards and covers are on the disk before they take their name, and an original the recycle bin does not take stays where it is (done 2026-12-02, see the journal). Left: a `.part` file left by a cut is not yet found and offered back when the folder is read; and none of it was tried by cutting the power for real, nor on a disk without a recycle bin.
-- **One writer per book.** A lock for each book inside Armarius, and the card looked at again just before it is written: the window, the covers being enhanced, a reader being read and the user's sync tool can all write the same card today, and one of them can be lost (`folder/edit.rs`, `folder/apply.rs`).
-- **Conflict copies are seen.** The copies a sync tool leaves when two devices wrote the same card ("book (conflict).json") are found when the folder is read, and shown.
+- **Written through, to try.** Copies, cards, covers and books sent to a reader are on the disk before they take their name (done 2026-12-02 and 2026-12-03, see the journal). Left: none of it was tried by cutting the power for real, nor on a disk without a recycle bin.
+- **One writer per book, to try** (done 2026-12-03, see the journal): with a real sync tool on two computers.
+- **Conflict copies and half-written files are shown.** They are found when the folder is read (done 2026-12-03); the window does not show them yet, nor offers what to do with them.
 - **A book keeps one identity, to try.** A batch of "To organize" and a cover thumbnail name their book by the identifier in its card, and an update no longer gives books other numbers (done 2026-12-02, see the journal). Left: to try it in the window on an index left by 0.4.0. Making every card and thumbnail again takes 20 s at 10,000 made-up books and 4.5 min at 100,000 (measured 2026-12-03, see the journal).
-- **Undo undoes what it says.** Undoing a book of a batch restores what that batch wrote, not the latest change whatever it was (`revert_in_batch` in `folder/apply.rs`).
-- **`history/` does not grow for ever.** Each change of cover keeps the earlier picture in the synced folder; how many are kept is bounded, and can be set.
+- **`history/` can be set.** It keeps 20 entries a book (done 2026-12-03); how many could be a setting.
 - **A damaged or hostile file cannot close the window, to finish.** The converter, the Kobo backup and the jobs' marks are done (2026-12-03, see the journal). Left: the covers read when a book is added, set by hand, enlarged, made into thumbnails or sent to a Kindle are decoded with the `image` crate's own limit (512 MB, none on the sides), not the converter's (`bookfile.rs`, `folder/apply.rs`, `folder/enhance.rs`, `library.rs`, `device/kindle.rs`).
 
 ### Checked at every change
@@ -45,16 +44,13 @@ Before the first announcement. Nothing here shows on screen; all of it is what t
 
 ### Fast at any size
 
-- Changing one book changes one book: today it reads the whole library again and fetches every visible thumbnail again (`BookPage.tsx`, `reloadLibrary` in `App.tsx`).
-- The Authors page is built in one pass (it goes through every book once per author), and the Series and Authors pages draw only what is seen, like the wall and the table.
-- What a search looks at is prepared once per book, not at each key; typing never waits for the list.
-- An answer that comes late cannot replace a newer one (reloading, rescanning, adding).
+- A book changed no longer reads the library again (2026-12-03), but the window still builds its lists again from every book at each change: the order, the series, the authors, the languages, about 0.7 s at 100,000 books. They should change by the book that changed.
 - **Budgets**, at 100,000 books made up by `examples/make_library.rs` and timed by `examples/measure.rs` on the maintainer's computer, release profile (measured 2026-12-03 on `main` after session 2, today's figure in brackets; at 10,000 books each is about a tenth or less; see the journal):
-  - a search answered in 50 ms, whatever is typed (a word 1.2 ms, `tag:` 46 ms: hold; a word with a wrong letter 17.6 ms since session 6 (84 ms before): holds; one letter 73 ms since session 6 (177 ms before): not yet. Session 6's figures were taken on a busier computer, where the same code took 238 to 282 ms for one letter); typing never waits for the list (a word of nine letters is 0.2 s of searches in line since session 6, 0.3 s before it, 3.1 s before session 2);
+  - a search answered in 50 ms, whatever is typed (a word 1.2 ms, `tag:` 46 ms: hold; a word with a wrong letter 17.6 ms since session 6 (84 ms before): holds; one letter 73 ms since session 6 (177 ms before): not yet. Session 6's figures were taken on a busier computer, where the same code took 238 to 282 ms for one letter); typing never waits for the list (holds since 2026-12-03: a word of nine letters is one search, each key drawn within 30 ms, outside the window);
   - the lists of filters in 50 ms (113 ms);
   - opening with nothing to do in 300 ms (600 ms), and the window sent at most 5 MB (54 MB, 544 bytes a book: what it is sent must become the page it shows, see "The index does the searching");
   - a book changed in 20 ms (12 ms: holds);
-  - the first reading of the folder in 4 minutes, and the reading after an update no longer than the first (3.5 and 4.5 min before session 2, with covers smaller than real ones), the window answering throughout and showing the progress (it waited 5 min 21 s at the first opening after an update before session 2; it no longer waits, the progress is not shown yet);
+  - the first reading of the folder in 4 minutes, and the reading after an update no longer than the first (3.5 and 4.5 min before session 2, with covers smaller than real ones), the window answering throughout and showing the progress (it waited 5 min 21 s at the first opening after an update before session 2; it no longer waits, and since 2026-12-03 the progress is shown);
   - not measured yet: scrolling that never drops a frame, and the time the window takes to show the library it is sent.
 - These budgets in the workflow, at 10,000 books (a search for a word, the opening, the bytes sent per book): not before `measure` can fail above a ceiling and the spread of GitHub's runners is known (see the journal).
 
@@ -97,7 +93,7 @@ Everything under "Finding" stands on this.
 
 Done on 2026-12-02 (see the journal): every field searched, by field for those who want it, a wrong letter forgiven; filters that add up; shelves made by hand and smart shelves, kept with the library.
 
-- To try in the application's window on a real library: the first start after the update reads every card once more, to fill the search. Since 2026-12-03 the window no longer waits for it, one reading is made however many ask, and one that fails leaves the books the index had (see the journal); its progress and its failure are sent, and shown with "Fast in the window".
+- To try in the application's window on a real library: the first start after the update reads every card once more, to fill the search. Since 2026-12-03 the window no longer waits for it, one reading is made however many ask, and one that fails leaves the books the index had (see the journal); its progress and its failure are shown since "Fast in the window" (2026-12-03), tried with a stand-in only.
 - The wall grouped by series, author, tag or year; a Tags page.
 - Books dragged onto a shelf in the menu (with "Acting on several books"). Putting the books chosen on a shelf, or taking them off, is done (2026-12-03).
 - The Series and Authors pages still search names only; a calibre library that is only read has the plain search (no publisher, ISBN or summary, no wrong letter forgiven).

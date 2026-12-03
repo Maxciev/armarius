@@ -401,7 +401,7 @@ async fn enhance_add(app: AppHandle, state: State<'_, EnhanceLine>, jobs: Vec<fo
         jobs
     };
     let queue = state.0.clone();
-    for _ in 0..queue.add(jobs) {
+    for _ in 0..queue.add(folder::enhance_queue::named(&data, jobs)) {
         let (queue, emitter, library, data) = (queue.clone(), app.clone(), library.clone(), data.clone());
         std::thread::spawn(move || {
             queue.work(
@@ -531,6 +531,57 @@ async fn book_undo(app: AppHandle, id: i64) -> AppResult<calibre::Book> {
 async fn book_remove(app: AppHandle, id: i64) -> AppResult<()> {
     let data = data_dir(&app)?;
     tauri::async_runtime::spawn_blocking(move || folder::edit::remove(&library_folder(&data)?, &data, id)).await.map_err(join_error)?
+}
+
+/// Several books being marked or removed, so that the reader can stop it.
+#[derive(Default)]
+struct EachState {
+    cancel: std::sync::Mutex<Option<Arc<AtomicBool>>>,
+}
+
+/// Marks the books chosen as read or not read, or removes them (their folders go to the recycle
+/// bin), in one command that can be stopped between two books. How far it is arrives as
+/// "books-each" events (books done, books in all), a few times a second.
+#[tauri::command]
+async fn books_to_each(app: AppHandle, state: State<'_, EachState>, books: Vec<folder::edit::Chosen>, what: folder::edit::ToEach) -> AppResult<folder::edit::EachDone> {
+    let cancel = Arc::new(AtomicBool::new(false));
+    {
+        let mut slot = state.cancel.lock().expect("books to each");
+        if slot.is_some() {
+            return Err(AppError::new("alreadyRunning", ""));
+        }
+        *slot = Some(cancel.clone());
+    }
+    let emitter = app.clone();
+    let result = match data_dir(&app) {
+        Ok(data) => tauri::async_runtime::spawn_blocking(move || {
+            let library = library_folder(&data)?;
+            let told = std::sync::Mutex::new(std::time::Instant::now());
+            let progress = |done: usize, total: usize| {
+                let mut last = told.lock().expect("books to each");
+                if done == total || last.elapsed() >= std::time::Duration::from_millis(150) {
+                    *last = std::time::Instant::now();
+                    let _ = emitter.emit("books-each", (done, total));
+                }
+            };
+            let dispose = |dir: &Path| trash::delete(dir).map_err(|e| e.to_string());
+            Ok(folder::edit::to_each(&library, &data, &books, what, now_secs(), &cancel, &progress, &dispose))
+        })
+        .await
+        .map_err(join_error)
+        .and_then(|r| r),
+        Err(e) => Err(e),
+    };
+    *state.cancel.lock().expect("books to each") = None;
+    result
+}
+
+/// Stops the books being marked or removed, after the book being done.
+#[tauri::command]
+fn cancel_books_to_each(state: State<'_, EachState>) {
+    if let Some(cancel) = state.cancel.lock().expect("books to each").as_ref() {
+        cancel.store(true, Ordering::SeqCst);
+    }
 }
 
 // ---------------------------------------------------------------- Books found in others
@@ -1381,6 +1432,7 @@ pub fn run() {
         .manage(SignInState::default())
         .manage(EnhanceLine::default())
         .manage(OverlapState::default())
+        .manage(EachState::default())
         .manage(OpenedState { files: std::sync::Mutex::new(book_arguments(std::env::args().skip(1))) })
         .invoke_handler(tauri::generate_handler![
             get_library,
@@ -1399,6 +1451,8 @@ pub fn run() {
             book_set_cover,
             book_undo,
             book_remove,
+            books_to_each,
+            cancel_books_to_each,
             duplicates_find,
             duplicates_apart,
             duplicates_keep,

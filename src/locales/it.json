@@ -12,6 +12,7 @@
   },
   "search": {
     "label": "Cerca",
+    "indexOnly": "Senza l’indice della biblioteca non si conoscono l’editore, l’ISBN e il riassunto: ciò che li chiede qui non trova alcun libro.",
     "placeholder": "Titolo, autore, serie…"
   },
   "count": {
@@ -27,6 +28,7 @@
   },
   "library": {
     "title": "Biblioteca",
+    "searching": "Ricerca…",
     "noneOpen": "Nessuna biblioteca aperta.",
     "results_one": "{{count, number}} libro per «{{query}}»",
     "results_many": "{{count, number}} libri per «{{query}}»",
@@ -102,6 +104,9 @@
     "badCard": "La scheda di un libro è illeggibile: {{detail}}",
     "libraryUnreachable": "La cartella della biblioteca non è raggiungibile: {{detail}}",
     "bookNotInLibrary": "Questo libro non è nella tua biblioteca: {{detail}}",
+    "cardChanged": "Un altro programma continuava a modificare la scheda di questo libro mentre Armarius la scriveva; non è stato sovrascritto nulla. Riprova tra un momento. ({{detail}})",
+    "shelfChanged": "Questo scaffale è stato modificato da un altro programma mentre Armarius lo scriveva; non è stato sovrascritto nulla. Riprova. ({{detail}})",
+    "coverChanged": "La copertina del libro è cambiata nel frattempo; la copertina ingrandita non è stata messa al suo posto. ({{detail}})",
     "coverUnavailable": "Impossibile scaricare la copertina: {{detail}}",
     "enhanceUnsupported": "Rendere più nitide le copertine non è possibile su questo tipo di computer.",
     "enhanceEngineMissing": "Il motore che rende più nitide le copertine non è ancora su questo computer.",
@@ -624,6 +629,10 @@
     "unreachable": "Al momento la cartella della biblioteca non è raggiungibile (disco scollegato, oppure cartella di sincronizzazione non avviata). I libri mostrati sono quelli noti all’ultima apertura.",
     "rescanHint": "I libri aggiunti, modificati o rimossi nella cartella da un altro dispositivo compaiono quando la cartella viene riletta.",
     "rescanning": "Lettura della cartella…",
+    "readingBooks": "Nuova lettura della cartella della biblioteca dopo l’aggiornamento: {{total, number}} libri trovati…",
+    "readingCards": "Lettura delle schede dei libri: {{done, number}} di {{total, number}}",
+    "readingCovers": "Nuove miniature: {{done, number}} di {{total, number}}",
+    "readingFailed": "Non è stato possibile rileggere la cartella della biblioteca ({{detail}}). I libri mostrati sono quelli che Armarius conosceva già; riproverà alla prossima apertura.",
     "rescanDone_one": "{{n}} libro nella cartella. Aggiunti: {{added}}, modificati: {{updated}}, rimossi: {{removed}}.",
     "rescanDone_many": "{{n}} libri nella cartella. Aggiunti: {{added}}, modificati: {{updated}}, rimossi: {{removed}}.",
     "rescanDone_other": "{{n}} libri nella cartella. Aggiunti: {{added}}, modificati: {{updated}}, rimossi: {{removed}}.",
@@ -1105,6 +1114,8 @@
     "count_many": "{{count, number}} libri scelti",
     "count_other": "{{count, number}} libri scelti",
     "working": "{{done}} di {{total}}…",
+    "stop": "Interrompi",
+    "stopped": "Interrotto: {{done, number}} libri su {{total, number}} sono stati trattati; gli altri non sono stati toccati.",
     "organize": "Riordina…",
     "remove": "Rimuovi…",
     "more": "Altre azioni",

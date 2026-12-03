@@ -4,10 +4,11 @@ import { listen } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
 import { useTranslation } from "react-i18next";
 import "./App.css";
-import type { AddReport, AdoptProgress, AdoptReport, Book, LibraryView, ReleaseStore, ScanReport, Settings, WatchEvent } from "./types";
-import { SORT_KEYS, buildAuthors, buildSeries, bumpThumbs, errorMessage, isKeyError, languageCounts, sortBooks, type SortKey, shelfBooks, type ShelfBy } from "./library";
+import type { AddReport, AdoptProgress, AdoptReport, Book, BookDetails, LibraryView, ReadingProgress, ReleaseStore, ScanReport, Settings, WatchEvent } from "./types";
+import { SORT_KEYS, buildAuthors, buildSeries, bumpThumb, bumpThumbs, errorMessage, isKeyError, languageCounts, sortBooks, type SortKey, shelfBooks, type ShelfBy } from "./library";
 import { LanguageFilter } from "./components/LanguageFilter";
-import { asking, filterCount, findLocally, tidy, useFacets, useFound, useShelves, type Filters, type Found, type Shelf } from "./finding";
+import { asking, asksIndexOnly, filterCount, findLocally, staysWithShelf, tidy, useFacets, useFound, useShelves, type Filters, type Found, type Shelf } from "./finding";
+import { LibraryLine } from "./libraryLine";
 import { ActiveFilters, Corrections, FilterPanel, SearchTips } from "./components/FindControls";
 import { BookShelves, ShelfMenu, ShelfPage, ShelvesNav, ShelvesPage } from "./components/Shelves";
 import { layered } from "./popover";
@@ -108,6 +109,24 @@ const NO_ADOPTION: Adoption = { running: false, stopping: false, progress: null,
 function App() {
   const { t, i18n } = useTranslation();
   const [lib, setLib] = useState<LibraryView | null>(null);
+  // the order in which the library's answers and its books' changes come (see `libraryLine.ts`)
+  const libLine = useRef(new LibraryLine());
+  /** Shows the answer to a question for the whole library, unless a newer one is shown already. */
+  const showLibrary = useCallback((asked: number, view: LibraryView, fresh = false): boolean => {
+    const shown = libLine.current.answer(asked, view, fresh);
+    if (shown) setLib(shown);
+    return !!shown;
+  }, []);
+  /** Books changed one by one (their cards as the commands give them back): those books alone change. */
+  const changeBooks = useCallback((books: Book[], covers = false) => {
+    if (!books.length) return;
+    if (covers) for (const book of books) bumpThumb(book.id);
+    setLib((current) => libLine.current.change(current, books));
+  }, []);
+  /** Books that left the library. */
+  const dropBooks = useCallback((ids: number[]) => {
+    if (ids.length) setLib((current) => libLine.current.drop(current, ids));
+  }, []);
   const [status, setStatus] = useState<"loading" | "ready" | "empty">("loading");
   const [openMs, setOpenMs] = useState<number | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -135,6 +154,10 @@ function App() {
   // the smart shelf whose search was opened in the library, to change it
   const [fromShelf, setFromShelf] = useState<string | null>(null);
   useEffect(() => remember(SORT_KEPT, sort), [sort]);
+  // ("Update the shelf with this search" is offered only while the search is still that shelf's)
+  useEffect(() => {
+    if (fromShelf && !staysWithShelf(page.kind, query, filters)) setFromShelf(null);
+  }, [fromShelf, page.kind, query, filters]);
   const filtersKept = JSON.stringify(keptFilters(filters));
   useEffect(() => {
     try {
@@ -337,10 +360,21 @@ function App() {
     [releasesMap],
   );
 
+  // The first opening after an update reads the whole folder again: how far it has gone is shown
+  // (sent by `get_library` while it reads, see `library.rs`), until the library is there.
+  const [readingFolder, setReadingFolder] = useState<ReadingProgress | null>(null);
   useEffect(() => {
+    const unlisten = listen<ReadingProgress>("library-reading", (e) => setReadingFolder(e.payload));
+    return () => {
+      unlisten.then((stop) => stop());
+    };
+  }, []);
+  useEffect(() => setReadingFolder(null), [lib, status]);
+  useEffect(() => {
+    const asked = libLine.current.ask();
     invoke<LibraryView | null>("get_library")
       .then((found) => {
-        setLib(found);
+        if (found) showLibrary(asked, found);
         setStatus(found ? "ready" : "empty");
         requestAnimationFrame(() => setOpenMs(Math.round(performance.now() - STARTED)));
       })
@@ -357,12 +391,13 @@ function App() {
     setAdopted(null);
     setAdoption({ running: true, stopping: false, progress: null, report: null });
     const unlisten = await listen<AdoptProgress>("library-adopt", (e) => setAdoption((a) => (a.running ? { ...a, progress: e.payload } : a)));
+    const asked = libLine.current.ask();
     try {
       const report = await invoke<AdoptReport>("library_adopt", { target });
       setAdoption({ ...NO_ADOPTION, report });
-      if (report.view) {
+      // (another library: the books changed in the one before mean nothing here)
+      if (report.view && showLibrary(asked, report.view, true)) {
         bumpThumbs();
-        setLib(report.view);
         setStatus("ready");
         setQuery("");
         setFilters({});
@@ -375,7 +410,7 @@ function App() {
     } finally {
       unlisten();
     }
-  }, []);
+  }, [showLibrary]);
 
   const stopAdopt = useCallback(() => {
     setAdoption((a) => ({ ...a, stopping: true }));
@@ -406,13 +441,11 @@ function App() {
       setAdded(null);
       setAdding({ done: 0, total: 0 });
       const unlisten = await listen<[number, number]>("library-add", (e) => setAdding({ done: e.payload[0], total: e.payload[1] }));
+      const asked = libLine.current.ask();
       try {
         const report = await invoke<AddReport>("library_add", { paths: files });
         setAdded(report);
-        if (report.view) {
-          bumpThumbs();
-          setLib(report.view);
-        }
+        if (report.view && showLibrary(asked, report.view)) bumpThumbs();
         if (report.added.length) {
           // the new books come first under "recently added"
           setQuery("");
@@ -427,7 +460,7 @@ function App() {
         setAdding(null);
       }
     },
-    [t, i18n],
+    [t, i18n, showLibrary],
   );
 
   // Files or folders dropped onto the window are added to the library.
@@ -482,34 +515,51 @@ function App() {
   /** Reads the library folder again (changes made by another device or by hand). */
   const rescan = useCallback(async (): Promise<ScanReport | null> => {
     setError(null);
+    const asked = libLine.current.ask();
     try {
       const { view, report } = await invoke<{ view: LibraryView; report: ScanReport }>("rescan_library");
-      bumpThumbs();
-      setLib(view);
+      if (showLibrary(asked, view)) bumpThumbs();
       return report;
     } catch (e) {
       setError(e);
       return null;
     }
-  }, []);
+  }, [showLibrary]);
 
-  /** After books were written from "To sort": show their new titles and covers. */
+  /**
+   * After many books were written at once ("To organize", duplicates merged): the whole library
+   * is asked again, their new titles and covers with it. One book changed goes through
+   * `changeBooks` instead.
+   */
   const reloadLibrary = useCallback(async () => {
+    const asked = libLine.current.ask();
     try {
       const found = await invoke<LibraryView | null>("get_library");
-      bumpThumbs();
-      if (found) setLib(found);
+      if (found && showLibrary(asked, found)) bumpThumbs();
     } catch (e) {
       setError(e);
     }
-  }, []);
+  }, [showLibrary]);
+
+  /** Some books' cards, as they are now (after a change the command did not give back), in one drawing. */
+  const refreshBooks = useCallback(
+    async (ids: number[], covers = false) => {
+      const found = await Promise.all(ids.map((id) => invoke<BookDetails>("book_details", { id }).then((d) => d.book, () => null)));
+      // (a book that is gone is left as it is: the next reading of the library says so)
+      changeBooks(found.filter((book): book is Book => !!book), covers);
+    },
+    [changeBooks],
+  );
 
   // Covers enhanced in the background: the library shows them as they are made, now and then
   // while the line is long (every cover drawn again each time would make the wall flicker).
+  // Only the books whose cover was made are asked again, each with its thumbnail.
   const enhanceLine = useEnhanceLine();
   const coversMade = enhanceLine.done.length;
   const coversBusy = enhancing(enhanceLine);
   const coversShown = useRef({ made: 0, at: 0, timer: 0 });
+  const coversDone = useRef(enhanceLine.done);
+  coversDone.current = enhanceLine.done;
   useEffect(() => {
     const shown = coversShown.current;
     if (coversMade <= shown.made) {
@@ -519,9 +569,10 @@ function App() {
     const show = () => {
       window.clearTimeout(shown.timer);
       shown.timer = 0;
-      shown.made = coversMade;
+      const made = coversDone.current.slice(shown.made).map((done) => done.book);
+      shown.made = coversDone.current.length;
       shown.at = Date.now();
-      reloadLibrary();
+      void refreshBooks([...new Set(made)], true);
     };
     const wait = coversBusy ? 15000 - (Date.now() - shown.at) : 0;
     if (wait <= 0) show();
@@ -575,16 +626,18 @@ function App() {
     if (known.length !== filters.languages.length) setFilters((current) => tidy({ ...current, languages: known }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lib, facets, languageGroups]);
+  // (made again when the answer changes, not at each key: the answer before stays while one is awaited)
+  const foundIds = found.ids;
   const shownBooks = useMemo(
     () => {
       if (!lib) return [];
-      if (!found.ids) return sortBooks(lib.books, sort);
-      const books = found.ids.map((id) => booksById.get(id)).filter((b): b is Book => !!b);
+      if (!foundIds) return sortBooks(lib.books, sort);
+      const books = foundIds.map((id) => booksById.get(id)).filter((b): b is Book => !!b);
       return relevance ? books : sortBooks(books, sort);
     },
     // The language changes the sort order (collation), so it is a dependency too.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [lib, booksById, found, sort, relevance, i18n.language],
+    [lib, booksById, foundIds, sort, relevance, i18n.language],
   );
   // the shelf whose page is shown, and its books
   const userShelf = page.kind === "userShelf" ? shelves.list.find((s) => s.id === page.id) : undefined;
@@ -701,9 +754,7 @@ function App() {
     invoke("reading_save_look", { look }).catch(() => {});
   }, []);
   /** A book's card changed while it was read ("reading", "read"): the library shows it. */
-  const bookChanged = useCallback((book: Book) => {
-    setLib((current) => (current ? { ...current, books: current.books.map((b) => (b.id === book.id ? book : b)) } : current));
-  }, []);
+  const bookChanged = useCallback((book: Book) => changeBooks([book]), [changeBooks]);
   useEffect(() => {
     if (!readingBook) setReadingWide(false);
   }, [readingBook]);
@@ -733,15 +784,17 @@ function App() {
     setSelection((now) => (listed ? among(now, new Set(listed.map((b) => b.id))) : now.ids.size ? NOTHING : now));
   }, [listed]);
   useEffect(() => setSelection((now) => (now.ids.size || now.anchor !== null ? NOTHING : now)), [page]);
+  // the books of the library's page answer an older search while the new answer is awaited
+  const listAwaited = page.kind === "library" && found.pending;
   const chooseAll = () => {
-    if (!editable || !listed?.length) return false;
+    if (!editable || !listed?.length || listAwaited) return false;
     setSelection(allOf(listed.map((b) => b.id)));
     return true;
   };
 
   const say = useCallback((text: string) => setMessage(text), []);
   const fail = useCallback((e: unknown) => setError(e), []);
-  const actions = useBookActions({ reload: reloadLibrary, say, fail });
+  const actions = useBookActions({ changed: changeBooks, dropped: dropBooks, say, fail });
   const organize = (books: Book[], name?: string) => startSort(books.map((b) => b.id), name ?? (books.length === 1 ? books[0].title : ""));
   const openAuthor = (name: string) => {
     // the shelf is not a search result: the search box is emptied
@@ -818,6 +871,7 @@ function App() {
   };
   /** What the lists of books take to let books be chosen and their menu opened. */
   const listProps = { onOpen: openBook, selection: editable ? selection : undefined, onSelection: setSelection, onMenu: openBookMenu };
+  const shownIds = useMemo(() => shownBooks.map((b) => b.id), [shownBooks]);
 
   // Coming back from a book's page, the keyboard is on that book again.
   const bookLeft = useRef<number | null>(null);
@@ -975,7 +1029,7 @@ function App() {
       { key: "search", label: t("search.label"), keys: `${ctrl}+F`, run: () => searchRef.current?.focus() },
       { key: "back", label: t("shortcuts.back"), keys: "Alt+←", run: () => travel(-1) },
       { key: "forward", label: t("shortcuts.forward"), keys: "Alt+→", run: () => travel(1) },
-      ...(editable && listed?.length && view.kind !== "book" ? [{ key: "all", label: t("selection.all"), keys: `${ctrl}+A`, run: () => void chooseAll() }] : []),
+      ...(editable && listed?.length && !listAwaited && view.kind !== "book" ? [{ key: "all", label: t("selection.all"), keys: `${ctrl}+A`, run: () => void chooseAll() }] : []),
       { key: "wall", label: `${t("library.viewLabel")} › ${t("library.viewWall")}`, run: () => showAs(false) },
       { key: "table", label: `${t("library.viewLabel")} › ${t("library.viewTable")}`, run: () => showAs(true) },
       ...SORT_KEYS.map((key) => ({
@@ -1125,6 +1179,21 @@ function App() {
             <span>{t("add.dropHere")}</span>
           </div>
         ) : null}
+        {readingFolder && status === "loading" ? (
+          <div className="import-bar" role="status">
+            <span>
+              {readingFolder.step === "books"
+                ? t("folder.readingBooks", { total: readingFolder.total })
+                : t(readingFolder.step === "cards" ? "folder.readingCards" : "folder.readingCovers", { done: readingFolder.done, total: readingFolder.total })}
+            </span>
+            <progress max={1} value={readingFolder.step !== "books" && readingFolder.total ? readingFolder.done / readingFolder.total : undefined} />
+          </div>
+        ) : null}
+        {lib?.readingFailed && page.kind !== "settings" ? (
+          <p className="banner banner-error" role="alert">
+            {t("folder.readingFailed", { detail: errorMessage(lib.readingFailed) })}
+          </p>
+        ) : null}
         {adding ? (
           <div className="import-bar" role="status">
             <span>
@@ -1203,7 +1272,7 @@ function App() {
             onReadersChanged={loadReaders}
           />
         ) : page.kind === "reader" ? (
-          <ReaderPage lib={lib} readers={readers} onOpenSettings={() => setView({ kind: "settings" })} onLibraryChanged={setLib} onReadersChanged={loadReaders} />
+          <ReaderPage lib={lib} readers={readers} onOpenSettings={() => setView({ kind: "settings" })} onBooksChanged={changeBooks} onReadersChanged={loadReaders} />
         ) : page.kind === "sort" ? (
           <SortPage lib={lib} onLibraryChanged={reloadLibrary} onOpenSettings={() => setView({ kind: "settings" })} preset={sortPreset} onPresetUsed={() => setSortPreset(null)}
             onRead={readBook}
@@ -1232,7 +1301,7 @@ function App() {
             <p className="muted">{t("welcome.none")}</p>
           </section>
         ) : page.kind === "series" ? (
-          <SeriesList lib={lib} series={series} query={query} onOpen={(name) => setView({ kind: "serie", name })} onMenu={openSeriesMenu} />
+          <SeriesList lib={lib} series={series} query={query} onOpen={(name) => setView({ kind: "serie", name })} onMenu={openSeriesMenu} scrollRef={scrollRef} />
         ) : page.kind === "authors" ? (
           <AuthorsList
             lib={lib}
@@ -1240,6 +1309,7 @@ function App() {
             query={query}
             onOpen={openAuthor}
             onMenu={openAuthorMenu}
+            scrollRef={scrollRef}
           />
         ) : page.kind === "serie" && current ? (
           <SeriesPage
@@ -1333,8 +1403,11 @@ function App() {
             <header className="page-head">
               <div>
                 <h1>{t("library.title")}</h1>
-                <p className="muted">
-                  {query.trim()
+                <p className="muted" aria-live="polite">
+                  {found.pending
+                    ? // (the books shown answer an older search: their number would be wrong)
+                      t("library.searching")
+                    : query.trim()
                     ? t("library.results", { count: shownBooks.length, query: query.trim() })
                     : filterCount(filters) > 0
                       ? // a filter is on (read, language, tags…): how many of the library are shown
@@ -1346,6 +1419,7 @@ function App() {
                       ].join(" · ")}
                 </p>
                 <Corrections corrected={found.corrected} />
+                {found.plain && asksIndexOnly(query, filters) ? <p className="muted small">{t("search.indexOnly")}</p> : null}
                 <ActiveFilters filters={filters} onChange={setFilters} readers={readers} skip={["read", "languages"]} />
                 {readers.length && !query ? (
                   <p className="muted small reader-legend" title={t("reader.dotsHint")}>
@@ -1380,7 +1454,7 @@ function App() {
                   <ShelfMenu
                     shelves={shelves}
                     search={asking(query, filters) ? { query, filters } : null}
-                    books={shownBooks.map((b) => b.id)}
+                    books={found.pending ? null : shownIds}
                     from={shelves.list.find((s) => s.id === fromShelf) ?? null}
                     onMessage={setMessage}
                   />
@@ -1401,9 +1475,9 @@ function App() {
               </p>
             ) : null}
             {shownBooks.length && asTable ? (
-              <BookTable books={shownBooks} scrollRef={scrollRef} {...listProps} />
+              <BookTable books={shownBooks} scrollRef={scrollRef} {...listProps} awaited={found.pending} />
             ) : shownBooks.length ? (
-              <CoverGrid lib={lib} books={shownBooks} scrollRef={scrollRef} {...listProps} />
+              <CoverGrid lib={lib} books={shownBooks} scrollRef={scrollRef} {...listProps} awaited={found.pending} />
             ) : (
               <p className="muted">{lib.kind === "folder" && lib.books.length === 0 ? t("add.emptyLibrary") : t("library.noMatch")}</p>
             )}
@@ -1425,7 +1499,7 @@ function App() {
                 setView({ kind: "shelf", by, name });
               }}
               onOpenSettings={() => setView({ kind: "settings" })}
-              onChanged={reloadLibrary}
+              onChanged={(book) => changeBooks([book], true)}
               onSaved={(title) => {
                 setMessage(t("book.savedClosed", { title }));
                 leaveTo(view.back);
@@ -1439,6 +1513,7 @@ function App() {
               })()}
               onRemoved={(title) => {
                 setMessage(t("book.removed", { title }));
+                dropBooks([view.id]);
                 if (view.back.kind === "serie") setView({ kind: "library" });
                 else leaveTo(view.back);
               }}
@@ -1453,6 +1528,7 @@ function App() {
           onRead={(read) => actions.setRead(chosenBooks, read)}
           onOrganize={() => organize(chosenBooks)}
           onRemove={() => actions.remove(chosenBooks)}
+          onStop={actions.stop}
           shelves={editable ? <BookShelves shelves={shelves} books={chosenBooks.map((b) => b.id)} up onMessage={setMessage} /> : undefined}
           onMore={(at) => openBookMenu(chosenBooks[0], at)}
           onClear={() => setSelection(NOTHING)}

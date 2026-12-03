@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import type { LibraryView } from "../types";
 import { normalize, sortAuthors, thumbUrl, type AuthorInfo } from "../library";
-import { gridArrows, menuPoint, type Point } from "../bookList";
+import type { Point } from "../bookList";
+import { GroupGrid } from "./GroupGrid";
 import { remember, remembered } from "../keys";
 
 interface Props {
@@ -12,6 +13,7 @@ interface Props {
   onOpen: (name: string) => void;
   /** A right click, or the menu key. */
   onMenu?: (name: string, at: Point) => void;
+  scrollRef: RefObject<HTMLElement | null>;
 }
 
 type Order = "size" | "name";
@@ -20,7 +22,7 @@ const ORDERS: Order[] = ["size", "name"];
 const KEPT = "armarius.authors.order";
 
 /** The library by author: each one with a few of their covers. */
-export function AuthorsList({ lib, authors, query, onOpen, onMenu }: Props) {
+export function AuthorsList({ lib, authors, query, onOpen, onMenu, scrollRef }: Props) {
   const { t, i18n } = useTranslation();
   const [order, setOrder] = useState<Order>(() => remembered(KEPT, ORDERS, "name"));
   useEffect(() => remember(KEPT, order), [order]);
@@ -53,46 +55,33 @@ export function AuthorsList({ lib, authors, query, onOpen, onMenu }: Props) {
         </div>
       </header>
       {shown.length ? null : <p className="muted">{t("library.noMatch")}</p>}
-      <div className="series-grid" onKeyDown={gridArrows}>
-        {shown.map((a) => {
-          const covers = a.books.slice(0, 3).map((b) => thumbUrl(lib, b));
-          return (
-            <button
-              key={a.name}
-              type="button"
-              className="series-card"
-              onClick={() => onOpen(a.name)}
-              onContextMenu={
-                onMenu
-                  ? (e) => {
-                      e.preventDefault();
-                      onMenu(a.name, menuPoint(e));
-                    }
-                  : undefined
-              }
-            >
-              <span className="stack" aria-hidden="true">
-                {covers
-                  .map((src, i) =>
-                    src ? (
-                      <img key={i} src={src} alt="" loading="lazy" className={`stack-${i}`} draggable={false} />
-                    ) : (
-                      <span key={i} className={`stack-${i} stack-empty`} />
-                    ),
-                  )
-                  .reverse()}
-              </span>
-              <span className="series-name" dir="auto">
-                {a.name}
-              </span>
-              <span className="pill">
-                {t("count.books", { count: a.books.length })}
-                {a.series ? ` · ${t("count.series", { count: a.series })}` : ""}
-              </span>
-            </button>
-          );
-        })}
-      </div>
+      <GroupGrid
+        items={shown}
+        name={(a) => a.name}
+        onOpen={onOpen}
+        onMenu={onMenu}
+        scrollRef={scrollRef}
+        card={(a) => (
+          <>
+            <span className="stack" aria-hidden="true">
+              {a.books
+                .slice(0, 3)
+                .map((b, i) => {
+                  const src = thumbUrl(lib, b);
+                  return src ? <img key={i} src={src} alt="" loading="lazy" className={`stack-${i}`} draggable={false} /> : <span key={i} className={`stack-${i} stack-empty`} />;
+                })
+                .reverse()}
+            </span>
+            <span className="series-name" dir="auto">
+              {a.name}
+            </span>
+            <span className="pill">
+              {t("count.books", { count: a.books.length })}
+              {a.series ? ` · ${t("count.series", { count: a.series })}` : ""}
+            </span>
+          </>
+        )}
+      />
     </>
   );
 }

@@ -4,6 +4,7 @@
 //! Fields this version does not know are kept as they are when a card is rewritten, so that a
 //! card written by a newer version on another device loses nothing here.
 
+use super::{index, lock};
 use crate::durable;
 pub use crate::durable::tmp_path;
 use crate::error::{AppError, AppResult};
@@ -19,6 +20,11 @@ pub const COVER_FILE: &str = "cover.jpg";
 pub const HISTORY_DIR: &str = "history";
 pub const EXTRAS_DIR: &str = "extras";
 pub const CARD_FORMAT: u32 = 1;
+/// How many earlier versions `history/` keeps for a book; the oldest go first.
+pub const HISTORY_KEPT: usize = 20;
+/// How many times a writer applies its change again to a card another program changed under it
+/// before it gives up (see `Open::write`).
+const TRIES: usize = 3;
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -148,6 +154,12 @@ pub struct Card {
     /// Whether the book is being read or was read, and how that is known.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub reading: Option<Reading>,
+    /// Files being given another name: the new name → the name the file has until then, as a
+    /// path from the book's folder. The card is written with both names before a file changes
+    /// name, and without the old one afterwards: a cut in between leaves a card that still finds
+    /// its file (see `Card::parse`). Empty the rest of the time.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub renaming: BTreeMap<String, String>,
     /// Anything else found in the file.
     #[serde(flatten)]
     pub extra: Map<String, Value>,
@@ -166,12 +178,32 @@ impl Card {
     pub fn read(dir: &Path) -> AppResult<Card> {
         let path = dir.join(CARD_FILE);
         let bytes = fs::read(&path).map_err(|e| AppError::new("badCard", format!("{}: {e}", path.display())))?;
-        let card: Card = serde_json::from_slice(&bytes).map_err(|e| AppError::new("badCard", format!("{}: {e}", path.display())))?;
+        Card::parse(dir, &bytes)
+    }
+
+    /// The card of the book in `dir`, from the bytes of its file. A file the card names by a new
+    /// name it has not taken yet (a cut came between the card and the renaming) is named by the
+    /// name it still has.
+    pub fn parse(dir: &Path, bytes: &[u8]) -> AppResult<Card> {
+        let path = dir.join(CARD_FILE);
+        let mut card: Card = serde_json::from_slice(bytes).map_err(|e| AppError::new("badCard", format!("{}: {e}", path.display())))?;
         if card.id.is_empty() {
             return Err(AppError::new("badCard", format!("{}: no id", path.display())));
         }
         if card.format > CARD_FORMAT {
             return Err(AppError::new("newerLibrary", path.display()));
+        }
+        for (new, old) in std::mem::take(&mut card.renaming) {
+            // (only a name inside the book's folder is taken: a file moved in from elsewhere is
+            // left to `Open::finish_renaming`)
+            let plain = |name: &str| !name.is_empty() && !name.contains(['/', '\\']) && name != "..";
+            if plain(&new) && plain(&old) && !dir.join(&new).exists() && dir.join(&old).is_file() {
+                for file in card.files.iter_mut().filter(|f| f.name == new) {
+                    file.name = old.clone();
+                }
+            } else if !plain(&old) {
+                card.renaming.insert(new, old);
+            }
         }
         Ok(card)
     }
@@ -183,12 +215,139 @@ impl Card {
     }
 }
 
-/// Writes a value as JSON, on the disk before it takes its name (see [`crate::durable`]).
-pub fn write_json<T: Serialize>(path: &Path, value: &T) -> AppResult<()> {
+/// A value as the JSON Armarius writes.
+pub fn json_bytes<T: Serialize>(value: &T) -> AppResult<Vec<u8>> {
     let mut text = serde_json::to_string_pretty(value).map_err(|e| AppError::new("internal", e))?;
     text.push('\n');
-    durable::write(path, text.as_bytes())?;
+    Ok(text.into_bytes())
+}
+
+/// Writes a value as JSON, on the disk before it takes its name (see [`crate::durable`]).
+pub fn write_json<T: Serialize>(path: &Path, value: &T) -> AppResult<()> {
+    durable::write(path, &json_bytes(value)?)?;
     Ok(())
+}
+
+/// Writes a value as JSON in place of the file `seen` was read from, only if the file still holds
+/// `seen`. False when another program wrote it in the meantime: nothing is written then.
+pub fn write_json_unless_changed<T: Serialize>(path: &Path, value: &T, seen: Option<&[u8]>) -> AppResult<bool> {
+    Ok(durable::write_unless_changed(path, &json_bytes(value)?, || fs::read(path).ok().as_deref() == seen)?)
+}
+
+// ---------------------------------------------------------------- One writer
+
+/// A book's card held for writing. While it lives, no other writer in Armarius changes the book:
+/// they wait for it (see [`lock`]). The card it holds is the card on the disk, read under the
+/// lock; each write looks at the file again just before it replaces it.
+pub struct Open {
+    pub dir: PathBuf,
+    /// The card as it is on the disk now: as read, or as this writer last wrote it.
+    pub card: Card,
+    /// The bytes of the card's file, as read or written.
+    seen: Vec<u8>,
+    /// The entry this writer put in `history/`, if it did.
+    kept: Option<String>,
+    _held: lock::Held,
+}
+
+impl Open {
+    /// Takes the lock of the book whose card is in `dir`, then reads its card.
+    pub fn at(dir: &Path) -> AppResult<Open> {
+        let id = Card::read(dir)?.id;
+        let held = lock::hold([lock::book(&id)]);
+        let path = dir.join(CARD_FILE);
+        let seen = fs::read(&path).map_err(|e| AppError::new("badCard", format!("{}: {e}", path.display())))?;
+        let card = Card::parse(dir, &seen)?;
+        // (another book took this folder's place while the lock was awaited)
+        if card.id != id {
+            return Err(AppError::new("cardChanged", dir.display()));
+        }
+        let mut open = Open { dir: dir.to_path_buf(), card, seen, kept: None, _held: held };
+        open.finish_renaming()?;
+        Ok(open)
+    }
+
+    /// The book that has this number in the index, held. Where it is is asked again once its lock
+    /// is taken: the writer before may have renamed its folder.
+    pub fn book(library: &Path, data: &Path, id: i64) -> AppResult<(index::Location, Open)> {
+        let mut last = AppError::new("bookNotInLibrary", id);
+        for _ in 0..TRIES {
+            let location = index::by_id(data, id)?.ok_or_else(|| AppError::new("bookNotInLibrary", id))?;
+            match Open::at(&library.join(&location.folder)) {
+                Ok(open) if index::by_id(data, id)?.is_some_and(|now| now.folder == location.folder) => return Ok((location, open)),
+                Ok(_) => {}
+                Err(e) => last = e,
+            }
+        }
+        Err(last)
+    }
+
+    /// Keeps the card as it is on the disk now in `history/` (and the cover, `with_cover`, when
+    /// it is about to be replaced). Returns the entry's stamp.
+    pub fn keep(&mut self, now: i64, with_cover: bool) -> AppResult<String> {
+        let stamp = keep_bytes(&self.dir, &self.seen, now, with_cover)?;
+        self.kept = Some(stamp.clone());
+        Ok(stamp)
+    }
+
+    /// Writes the card that `change` makes of the card on the disk; nothing when it makes no
+    /// change. Returns whether it wrote.
+    ///
+    /// The file is looked at again just before it is replaced. When another program changed it
+    /// since it was read (a sync tool bringing another device's change), what it wrote is not
+    /// written over: `change` is made again on the card as that program left it, so that its
+    /// change and this one are both kept, and the entry this writer kept in `history/` becomes
+    /// that card, so that undoing this change gives that program's back. After `TRIES` times,
+    /// nothing is written and the error is "cardChanged". (A field both changed takes this
+    /// writer's value: it is the later.)
+    pub fn write(&mut self, change: impl Fn(&mut Card)) -> AppResult<bool> {
+        let path = self.dir.join(CARD_FILE);
+        for _ in 0..TRIES {
+            let mut card = self.card.clone();
+            change(&mut card);
+            if card == self.card {
+                return Ok(false);
+            }
+            let bytes = json_bytes(&card)?;
+            let mut there: Option<Vec<u8>> = None;
+            let written = durable::write_unless_changed(&path, &bytes, || {
+                there = fs::read(&path).ok();
+                there.as_deref() == Some(self.seen.as_slice())
+            })?;
+            if written {
+                self.seen = bytes;
+                self.card = card;
+                return Ok(true);
+            }
+            let there = there.ok_or_else(|| AppError::new("cardChanged", path.display()))?;
+            let theirs = Card::parse(&self.dir, &there).map_err(|e| AppError::new("cardChanged", e.detail))?;
+            if theirs.id != self.card.id {
+                return Err(AppError::new("cardChanged", path.display()));
+            }
+            if let Some(stamp) = &self.kept {
+                durable::write(&self.dir.join(HISTORY_DIR).join(format!("{stamp}-book.json")), &there)?;
+            }
+            self.card = theirs;
+            self.seen = there;
+        }
+        Err(AppError::new("cardChanged", path.display()))
+    }
+
+    /// Ends the renaming a cut interrupted (see `Card::renaming`): a file still under its old
+    /// name takes its new one, and the card forgets the old.
+    fn finish_renaming(&mut self) -> AppResult<()> {
+        if self.card.renaming.is_empty() {
+            return Ok(());
+        }
+        let dir = self.dir.clone();
+        for (new, old) in self.card.renaming.clone() {
+            if !dir.join(&new).exists() && dir.join(&old).is_file() {
+                fs::rename(dir.join(&old), dir.join(&new))?;
+            }
+        }
+        self.write(|card| card.renaming.clear())?;
+        Ok(())
+    }
 }
 
 // ---------------------------------------------------------------- History
@@ -202,8 +361,15 @@ pub struct HistoryEntry {
 }
 
 /// Keeps the current card in `history/` before it is changed, and the current cover too when
-/// `with_cover` says it is about to be replaced. Returns the entry's stamp.
+/// `with_cover` says it is about to be replaced. Returns the entry's stamp. (A writer of the book
+/// keeps what it read instead, with `Open::keep`.)
 pub fn backup(dir: &Path, now: i64, with_cover: bool) -> AppResult<String> {
+    keep_bytes(dir, &fs::read(dir.join(CARD_FILE))?, now, with_cover)
+}
+
+/// Keeps `card` (the bytes of the book's card) in `history/`, with the current cover when
+/// `with_cover`; the oldest entries beyond `HISTORY_KEPT` go.
+fn keep_bytes(dir: &Path, card: &[u8], now: i64, with_cover: bool) -> AppResult<String> {
     let history = dir.join(HISTORY_DIR);
     fs::create_dir_all(&history)?;
     let base = stamp(now);
@@ -214,12 +380,33 @@ pub fn backup(dir: &Path, now: i64, with_cover: bool) -> AppResult<String> {
         n += 1;
     }
     // what is kept must be on the disk before the card and the cover it was copied from are replaced
-    durable::write(&history.join(format!("{name}-book.json")), &fs::read(dir.join(CARD_FILE))?)?;
+    durable::write(&history.join(format!("{name}-book.json")), card)?;
     let cover = dir.join(COVER_FILE);
     if with_cover && cover.is_file() {
         durable::write(&history.join(format!("{name}-cover.jpg")), &fs::read(&cover)?)?;
     }
+    let entries = self::history(dir);
+    for old in entries.iter().take(entries.len().saturating_sub(HISTORY_KEPT)).filter(|e| e.stamp != name) {
+        forget_entry(dir, &old.stamp);
+    }
     Ok(name)
+}
+
+/// Removes one entry of `history/`, and the folder when it was the last.
+pub fn forget_entry(dir: &Path, stamp: &str) {
+    let history = dir.join(HISTORY_DIR);
+    let _ = fs::remove_file(history.join(format!("{stamp}-book.json")));
+    let _ = fs::remove_file(history.join(format!("{stamp}-cover.jpg")));
+    let _ = fs::remove_dir(&history);
+}
+
+/// `20261123T103000Z` → (`20261123T103000Z`, 1); `20261123T103000Z-12` → (…, 12): the order of
+/// the entries, the tenth of one second after the ninth.
+fn stamp_order(stamp: &str) -> (&str, u32) {
+    match stamp.rsplit_once('-') {
+        Some((base, n)) if !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()) => (base, n.parse().unwrap_or(u32::MAX)),
+        _ => (stamp, 1),
+    }
 }
 
 /// The versions kept for a book, oldest first.
@@ -235,7 +422,7 @@ pub fn history(dir: &Path) -> Vec<HistoryEntry> {
             Some(HistoryEntry { card: e.path(), cover: cover.is_file().then_some(cover), stamp })
         })
         .collect();
-    out.sort_by(|a, b| a.stamp.cmp(&b.stamp));
+    out.sort_by(|a, b| stamp_order(&a.stamp).cmp(&stamp_order(&b.stamp)));
     out
 }
 
@@ -420,6 +607,103 @@ mod tests {
         // a card from a newer version is refused rather than rewritten
         fs::write(dir.join(CARD_FILE), r#"{"format": 99, "id": "abc", "title": "Mort"}"#).unwrap();
         assert_eq!(Card::read(&dir).unwrap_err().code, "newerLibrary");
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    fn book_folder(name: &str, id: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("armarius-card-{name}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        Card { format: CARD_FORMAT, id: id.into(), title: "Mort".into(), tags: vec!["Fantasy".into()], ..Default::default() }.write(&dir).unwrap();
+        dir
+    }
+
+    #[test]
+    fn history_keeps_a_bounded_number_of_entries_in_order() {
+        let dir = book_folder("bounded", "card-bounded");
+        // twelve in one second, then more in the seconds after: the tenth comes after the ninth
+        let mut made = Vec::new();
+        for n in 0..12 {
+            made.push(backup(&dir, 1_795_429_800, n % 2 == 0).unwrap());
+        }
+        assert_eq!(history(&dir).iter().map(|e| e.stamp.clone()).collect::<Vec<_>>(), made);
+        for n in 0..15 {
+            made.push(backup(&dir, 1_795_429_801 + n, true).unwrap());
+        }
+        let kept = history(&dir);
+        assert_eq!(kept.len(), HISTORY_KEPT);
+        // the oldest went, with their covers
+        assert_eq!(kept.iter().map(|e| e.stamp.clone()).collect::<Vec<_>>(), made[made.len() - HISTORY_KEPT..]);
+        let files = fs::read_dir(dir.join(HISTORY_DIR)).unwrap().count();
+        assert_eq!(files, HISTORY_KEPT + kept.iter().filter(|e| e.cover.is_some()).count());
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_card_changed_by_another_program_meanwhile_is_not_written_over() {
+        let dir = book_folder("changed", "card-changed");
+        let mut open = Open::at(&dir).unwrap();
+        let stamp = open.keep(1_795_429_800, false).unwrap();
+        // a sync tool brings another device's change between the reading and the writing
+        let theirs = r#"{"format": 1, "id": "card-changed", "title": "Mort", "tags": ["Fantasy", "From the other computer"], "publisher": "Gollancz"}"#;
+        fs::write(dir.join(CARD_FILE), theirs).unwrap();
+        assert!(open.write(|card| card.title = "Mort (here)".into()).unwrap());
+        let card = Card::read(&dir).unwrap();
+        // both changes are kept: this one, and the other program's
+        assert_eq!(card.title, "Mort (here)");
+        assert_eq!(card.tags, vec!["Fantasy", "From the other computer"]);
+        assert_eq!(card.publisher.as_deref(), Some("Gollancz"));
+        // undoing this change gives the other program's card back, not the one first read
+        assert_eq!(fs::read_to_string(dir.join(HISTORY_DIR).join(format!("{stamp}-book.json"))).unwrap(), theirs);
+        drop(open);
+
+        // a program that keeps writing: after a few tries, nothing is written over it
+        let mut open = Open::at(&dir).unwrap();
+        let other = |n: usize| format!(r#"{{"format": 1, "id": "card-changed", "title": "Theirs {n}"}}"#);
+        let tries = std::cell::Cell::new(0);
+        let outcome = open.write(|card| {
+            tries.set(tries.get() + 1);
+            fs::write(dir.join(CARD_FILE), other(tries.get())).unwrap();
+            card.tags.push("Mine".into());
+        });
+        assert_eq!(outcome.unwrap_err().code, "cardChanged");
+        assert_eq!(fs::read_to_string(dir.join(CARD_FILE)).unwrap(), other(tries.get()));
+        assert!(fs::read_dir(&dir).unwrap().flatten().all(|e| !e.file_name().to_string_lossy().ends_with(durable::PART)));
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_card_written_before_its_files_were_renamed_still_finds_them() {
+        let dir = book_folder("renaming", "card-renaming");
+        fs::write(dir.join("Mort - old.epub"), b"book").unwrap();
+        // the card was written with both names, then the power went: the file has its old name
+        let mut card = Card::read(&dir).unwrap();
+        card.files = vec![BookFile { name: "Mort - new.epub".into(), format: "EPUB".into(), size: 4, sha256: None, converted: None }];
+        card.renaming.insert("Mort - new.epub".into(), "Mort - old.epub".into());
+        card.write(&dir).unwrap();
+        let read = Card::read(&dir).unwrap();
+        assert_eq!(read.files[0].name, "Mort - old.epub");
+        assert!(read.renaming.is_empty());
+        // once renamed, the new name is the one
+        fs::rename(dir.join("Mort - old.epub"), dir.join("Mort - new.epub")).unwrap();
+        assert_eq!(Card::read(&dir).unwrap().files[0].name, "Mort - new.epub");
+
+        // a file moved in from elsewhere in the library (a folder being taken in): the next writer
+        // of the book moves it, and the card forgets where it came from
+        let library = dir.join("library");
+        let book = library.join("Terry Pratchett/Sourcery");
+        fs::create_dir_all(&book).unwrap();
+        fs::create_dir_all(library.join("Inbox")).unwrap();
+        fs::write(library.join("Inbox/sourcery.epub"), b"sourcery").unwrap();
+        let mut card = Card { format: CARD_FORMAT, id: "card-sourcery".into(), title: "Sourcery".into(), ..Default::default() };
+        card.files = vec![BookFile { name: "Sourcery.epub".into(), format: "EPUB".into(), size: 8, sha256: None, converted: None }];
+        card.renaming.insert("Sourcery.epub".into(), "../../Inbox/sourcery.epub".into());
+        card.write(&book).unwrap();
+        let open = Open::at(&book).unwrap();
+        assert!(open.card.renaming.is_empty());
+        assert_eq!(fs::read(book.join("Sourcery.epub")).unwrap(), b"sourcery");
+        assert!(!library.join("Inbox/sourcery.epub").exists());
+        assert!(Card::read(&book).unwrap().renaming.is_empty());
         let _ = fs::remove_dir_all(&dir);
     }
 }

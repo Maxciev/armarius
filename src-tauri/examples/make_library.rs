@@ -657,6 +657,7 @@ fn card(shared: &Shared, n: usize, planned: &Planned) -> Card {
         origin: rng.chance(0.6).then(|| Origin { calibre: Some(CalibreOrigin { id: n as i64 + 1, library: Some("Calibre Library".into()) }) }),
         organized,
         reading,
+        renaming: Default::default(),
         extra: Default::default(),
     }
 }

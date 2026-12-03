@@ -29,6 +29,7 @@ pub mod find;
 pub mod ncnn;
 pub mod gather;
 pub mod index;
+pub mod lock;
 pub mod names;
 pub mod overlap;
 pub mod shelves;
