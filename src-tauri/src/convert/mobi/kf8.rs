@@ -121,7 +121,11 @@ fn font(data: &[u8]) -> Option<(Vec<u8>, &'static str)> {
         }
     }
     if flags & 0b1 != 0 {
-        font = inflate::zlib(&font)?;
+        // unpacked to the size it says, which is a part of a book's
+        if size as u64 > crate::convert::bounds::PART_BYTES {
+            return None;
+        }
+        font = inflate::zlib(&font, size)?;
         if font.len() != size {
             return None;
         }

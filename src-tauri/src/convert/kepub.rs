@@ -13,7 +13,7 @@
 use crate::error::{AppError, AppResult};
 use regex::Regex;
 use std::fs::File;
-use std::io::{Read, Write};
+use std::io::Write;
 use std::path::Path;
 use std::sync::LazyLock;
 
@@ -321,8 +321,7 @@ pub fn convert(from: &Path, to: &Path, way: Way) -> AppResult<()> {
             writer.raw_copy_file(entry).map_err(|e| failed(&e))?;
             continue;
         }
-        let mut bytes = Vec::new();
-        entry.read_to_end(&mut bytes)?;
+        let bytes = super::bounds::part(&mut entry)?;
         let changed = std::str::from_utf8(&bytes).ok().and_then(|text| match (way, is_page(&name)) {
             // the table of contents is the reader's to show: left as it is
             (Way::ToKepub, true) if !text.contains("<nav") => page_to_kepub(text),
@@ -340,6 +339,7 @@ pub fn convert(from: &Path, to: &Path, way: Way) -> AppResult<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::io::Read;
 
     const PAGE: &str = r#"<?xml version="1.0" encoding="utf-8"?>
 <!DOCTYPE html>

@@ -632,10 +632,10 @@ pub(crate) fn base64(text: &str) -> Vec<u8> {
     out
 }
 
-/// Reads a zip into memory: entry name → bytes.
+/// Reads a zip into memory: entry name → bytes, within the limits of `convert::bounds`.
 pub(crate) fn unzip(path: &Path) -> AppResult<HashMap<String, Vec<u8>>> {
-    use std::io::Read;
     let mut zip = zip::ZipArchive::new(std::fs::File::open(path)?).map_err(failed)?;
+    let mut unpacking = crate::convert::bounds::Unpacking::of(&mut zip, |_| true)?;
     let mut entries = HashMap::new();
     for i in 0..zip.len() {
         let mut entry = zip.by_index(i).map_err(failed)?;
@@ -643,9 +643,7 @@ pub(crate) fn unzip(path: &Path) -> AppResult<HashMap<String, Vec<u8>>> {
             continue;
         }
         let name = entry.name().map_err(failed)?.replace('\\', "/");
-        let mut data = Vec::new();
-        entry.read_to_end(&mut data)?;
-        entries.insert(name, data);
+        entries.insert(name, unpacking.read(&mut entry)?);
     }
     Ok(entries)
 }

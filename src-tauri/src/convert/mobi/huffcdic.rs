@@ -7,6 +7,10 @@ use crate::error::{AppError, AppResult};
 
 /// Codes nested deeper than this are a broken file, not a book.
 const MAX_DEPTH: usize = 32;
+/// What unpacking may make in all, the phrases kept and the text given: a phrase may stand for
+/// others, 32 deep, so a few kilobytes made to harm could stand for terabytes. Twice the most a
+/// book's text may be (`mobi::text`), which is far more than a real book's dictionary and text.
+pub const MOST: usize = 2 * crate::convert::bounds::PART_BYTES as usize;
 
 pub struct Huff {
     /// For each first byte of a code: its length, whether that length is final, its max code.
@@ -15,6 +19,8 @@ pub struct Huff {
     max_code: Vec<u64>,
     /// Phrases, with whether they are unpacked already.
     phrases: Vec<(Vec<u8>, bool)>,
+    /// What may still be made (`MOST` at first).
+    left: usize,
 }
 
 fn invalid(what: &str) -> AppError {
@@ -64,7 +70,12 @@ impl Huff {
                 phrases.push((cdic.get(start..end).unwrap_or_default().to_vec(), blen & 0x8000 != 0));
             }
         }
-        Ok(Huff { table1, min_code, max_code, phrases })
+        Ok(Huff { table1, min_code, max_code, phrases, left: MOST })
+    }
+
+    /// True once unpacking made all it may: what it gives since is cut short.
+    pub fn spent(&self) -> bool {
+        self.left == 0
     }
 
     /// The text of one record.
@@ -111,6 +122,11 @@ impl Huff {
             let index = (max.wrapping_sub(code) >> (32 - length)) as usize;
             let Some((phrase, done)) = self.phrases.get_mut(index) else { break };
             if *done {
+                if phrase.len() > self.left {
+                    self.left = 0;
+                    return;
+                }
+                self.left -= phrase.len();
                 out.extend_from_slice(phrase);
             } else {
                 // unpacked once, then kept; while it is unpacked it stands for nothing, so a
@@ -119,6 +135,11 @@ impl Huff {
                 *done = true;
                 let mut unpacked = Vec::with_capacity(packed.len() * 2);
                 self.unpack_into(&packed, &mut unpacked, depth + 1);
+                if unpacked.len() > self.left {
+                    self.left = 0;
+                    return;
+                }
+                self.left -= unpacked.len();
                 out.extend_from_slice(&unpacked);
                 self.phrases[index] = (unpacked, true);
             }

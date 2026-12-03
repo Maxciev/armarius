@@ -19,6 +19,7 @@ mod kf8;
 mod mobi6;
 
 use super::book::{Book, Meta};
+use super::bounds;
 use super::palm::{self, Pdb};
 use crate::error::{AppError, AppResult};
 use headers::Header;
@@ -220,15 +221,28 @@ fn text(records: &[&[u8]], header: &Header, base: usize) -> AppResult<Vec<u8>> {
     let sections = records.get(first..last).unwrap_or_default();
     let body = |r: &&[u8]| -> usize { r.len() - trailing_size(r, header.extra_flags) };
     let mut out = Vec::with_capacity(sections.len() * 4096);
+    // (a text record is some 4 KB once unpacked: a file made to harm can say otherwise)
+    let most = bounds::PART_BYTES as usize;
+    let too_long = || bounds::refused(format!("the text unpacks to more than {}", bounds::size(bounds::PART_BYTES)));
     match header.compression {
         1 => sections.iter().for_each(|r| out.extend_from_slice(&r[..body(r)])),
-        2 => sections.iter().for_each(|r| out.extend_from_slice(&palm::decompress(&r[..body(r)]))),
+        2 => {
+            for r in sections {
+                out.extend_from_slice(&palm::decompress(&r[..body(r)]));
+                if out.len() > most {
+                    return Err(too_long());
+                }
+            }
+        }
         0x4448 => {
             let (huff, count) = header.huff.ok_or_else(|| failed("HUFF/CDIC without its records"))?;
             let huffs = records.get(base + huff..(base + huff + count).min(records.len())).filter(|h| !h.is_empty()).ok_or_else(|| failed("HUFF/CDIC records missing"))?;
             let mut reader = huffcdic::Huff::new(huffs[0], &huffs[1..])?;
             for r in sections {
                 out.extend_from_slice(&reader.unpack(&r[..body(r)]));
+                if out.len() > most || reader.spent() {
+                    return Err(too_long());
+                }
             }
         }
         other => return Err(failed(format!("unknown MOBI compression {other:#x}"))),

@@ -10,6 +10,7 @@
 //! Nothing in the book's folder is replaced: a format the book already has is not made again.
 
 pub mod book;
+pub mod bounds;
 pub mod input;
 pub mod kepub;
 pub mod kf8;

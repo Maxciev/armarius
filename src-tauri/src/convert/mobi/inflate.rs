@@ -73,8 +73,11 @@ const LENGTH_EXTRA: [u8; 29] = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 
 const DIST_BASE: [u16; 30] = [1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577];
 const DIST_EXTRA: [u8; 30] = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13];
 
-fn block(bits: &mut Bits, out: &mut Vec<u8>, lit: &Code, dist: &Code) -> Option<()> {
+fn block(bits: &mut Bits, out: &mut Vec<u8>, lit: &Code, dist: &Code, most: usize) -> Option<()> {
     loop {
+        if out.len() > most {
+            return None;
+        }
         let symbol = lit.decode(bits)?;
         match symbol {
             0..=255 => out.push(symbol as u8),
@@ -96,11 +99,14 @@ fn block(bits: &mut Bits, out: &mut Vec<u8>, lit: &Code, dist: &Code) -> Option<
     }
 }
 
-/// Undoes raw DEFLATE.
-pub fn inflate(data: &[u8]) -> Option<Vec<u8>> {
+/// Undoes raw DEFLATE; None past `most` bytes (a few kilobytes of DEFLATE can stand for gigabytes).
+pub fn inflate(data: &[u8], most: usize) -> Option<Vec<u8>> {
     let mut bits = Bits { data, pos: 0, bit: 0, count: 0 };
-    let mut out = Vec::with_capacity(data.len() * 3);
+    let mut out = Vec::with_capacity((data.len() * 3).min(most));
     loop {
+        if out.len() > most {
+            return None;
+        }
         let last = bits.need(1)?;
         match bits.need(2)? {
             0 => {
@@ -119,7 +125,7 @@ pub fn inflate(data: &[u8]) -> Option<Vec<u8>> {
                 lengths[144..256].fill(9);
                 lengths[256..280].fill(7);
                 lengths[280..].fill(8);
-                block(&mut bits, &mut out, &Code::new(&lengths), &Code::new(&[5u8; 30]))?;
+                block(&mut bits, &mut out, &Code::new(&lengths), &Code::new(&[5u8; 30]), most)?;
             }
             2 => {
                 let nlen = bits.need(5)? as usize + 257;
@@ -143,23 +149,24 @@ pub fn inflate(data: &[u8]) -> Option<Vec<u8>> {
                     lengths.extend(std::iter::repeat_n(value, repeat));
                 }
                 lengths.truncate(nlen + ndist);
-                block(&mut bits, &mut out, &Code::new(&lengths[..nlen]), &Code::new(&lengths[nlen..]))?;
+                block(&mut bits, &mut out, &Code::new(&lengths[..nlen]), &Code::new(&lengths[nlen..]), most)?;
             }
             _ => return None,
         }
         if last == 1 {
-            return Some(out);
+            return (out.len() <= most).then_some(out);
         }
     }
 }
 
-/// Undoes zlib: a 2-byte header, DEFLATE, a checksum (not checked: the size is).
-pub fn zlib(data: &[u8]) -> Option<Vec<u8>> {
+/// Undoes zlib: a 2-byte header, DEFLATE, a checksum (not checked: the size is); None past
+/// `most` bytes.
+pub fn zlib(data: &[u8], most: usize) -> Option<Vec<u8>> {
     let (cmf, flg) = (*data.first()?, *data.get(1)?);
     if cmf & 0x0F != 8 || !((cmf as u16) << 8 | flg as u16).is_multiple_of(31) || flg & 0x20 != 0 {
         return None;
     }
-    inflate(&data[2..])
+    inflate(&data[2..], most)
 }
 
 #[cfg(test)]
@@ -184,10 +191,12 @@ mod tests {
         let extra_len = u16::from_le_bytes([bytes[28], bytes[29]]) as usize;
         let size = u32::from_le_bytes(bytes[18..22].try_into().unwrap()) as usize;
         let start = 30 + name_len + extra_len;
-        assert_eq!(inflate(&bytes[start..start + size]).unwrap(), text);
+        assert_eq!(inflate(&bytes[start..start + size], text.len()).unwrap(), text);
+        // nothing past what is allowed
+        assert_eq!(inflate(&bytes[start..start + size], text.len() - 1), None);
         // a stored block
         let stored = [0x01, 0x03, 0x00, 0xFC, 0xFF, b'a', b'b', b'c'];
-        assert_eq!(inflate(&stored).unwrap(), b"abc");
-        assert!(zlib(&[0x78, 0x9C, 0x01, 0x03, 0x00, 0xFC, 0xFF, b'a', b'b', b'c', 0, 0, 0, 0]).is_some());
+        assert_eq!(inflate(&stored, 3).unwrap(), b"abc");
+        assert!(zlib(&[0x78, 0x9C, 0x01, 0x03, 0x00, 0xFC, 0xFF, b'a', b'b', b'c', 0, 0, 0, 0], 3).is_some());
     }
 }

@@ -13,6 +13,7 @@
 //! out from what kindlegen makes, rewritten here around Armarius's `Book`.
 
 use super::book::{self, Book, Toc};
+use super::bounds;
 use super::palm;
 use crate::error::{AppError, AppResult};
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -970,13 +971,8 @@ fn jpeg_for_kindle(data: &[u8]) -> Option<Vec<u8>> {
         out.extend_from_slice(&data[i..]);
         return Some(out);
     }
-    let mut decoder = image::ImageReader::new(std::io::Cursor::new(data)).with_guessed_format().ok()?.into_decoder().ok()?;
-    let turn = image::ImageDecoder::orientation(&mut decoder).ok();
-    let mut img = image::DynamicImage::from_decoder(decoder).ok()?;
-    if let Some(o) = turn {
-        img.apply_orientation(o);
-    }
-    encode_jpeg(&img, 90)
+    // (decoded within the limits of a book's pictures, and turned upright)
+    encode_jpeg(&bounds::picture(data).ok()?, 90)
 }
 
 fn encode_jpeg(img: &image::DynamicImage, quality: u8) -> Option<Vec<u8>> {
@@ -994,7 +990,7 @@ fn kindle_picture(data: &[u8]) -> Option<(Vec<u8>, &'static str)> {
         "image/png" => Some((data.to_vec(), "image/png")),
         "image/gif" => Some((data.to_vec(), "image/gif")),
         "image/webp" => {
-            let img = image::load_from_memory(data).ok()?;
+            let img = bounds::picture(data).ok()?;
             let mut out = Vec::new();
             img.write_to(&mut std::io::Cursor::new(&mut out), image::ImageFormat::Png).ok()?;
             Some((out, "image/png"))
@@ -1005,7 +1001,7 @@ fn kindle_picture(data: &[u8]) -> Option<(Vec<u8>, &'static str)> {
 
 /// The small picture the Kindle shows in its library: at most 180 × 240 and 16 KB.
 fn thumbnail(data: &[u8]) -> Option<Vec<u8>> {
-    let img = image::load_from_memory(data).ok()?;
+    let img = bounds::picture(data).ok()?;
     let img = img.thumbnail(MAX_THUMB.0, MAX_THUMB.1);
     (1..=9).rev().map(|q| q * 10).find_map(|q| encode_jpeg(&img, q as u8).filter(|j| j.len() <= MAX_THUMB_BYTES))
 }
