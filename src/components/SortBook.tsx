@@ -163,9 +163,26 @@ export function SortBook({ decision: d, choice, position, total, currentThumb, o
   // every cover of this book that can be looked at in large, in the order they are shown
   const viewCovers: ViewCover[] = [
     ...(currentThumb
-      ? [{ key: "current", label: t("sort.coverCurrent"), w: currentSize?.w, h: currentSize?.h, thumb: currentThumb, full: bookId !== undefined ? () => invoke<ArrayBuffer>("book_cover", { id: bookId }) : currentThumb, choosable: true }]
+      ? [
+          {
+            key: "current",
+            label: t("sort.coverCurrent"),
+            w: currentSize?.w,
+            h: currentSize?.h,
+            thumb: currentThumb,
+            full: bookId !== undefined ? () => invoke<ArrayBuffer>("book_cover", { id: bookId }) : currentThumb,
+            choosable: true,
+          },
+        ]
       : []),
-    ...spares.map((s) => ({ key: `spare:${s.name}`, label: t("cover.inReserve"), w: s.w, h: s.h, thumb: spareThumb(s), full: () => invoke<ArrayBuffer>("book_spare_cover", { id: bookId, name: s.name }) })),
+    ...spares.map((s) => ({
+      key: `spare:${s.name}`,
+      label: t("cover.inReserve"),
+      w: s.w,
+      h: s.h,
+      thumb: spareThumb(s),
+      full: () => invoke<ArrayBuffer>("book_spare_cover", { id: bookId, name: s.name }),
+    })),
     ...d.covers.map((c) => ({ key: c.key, label: coverLabel(t, c), w: c.w, h: c.h, thumb: c.thumb, full: c.full, choosable: true })),
   ];
   /** A cover of the reserve becomes the book's cover; the one it replaces goes into the reserve. */
@@ -192,9 +209,7 @@ export function SortBook({ decision: d, choice, position, total, currentThumb, o
   const series = mine.series ? seriesText(t, mine.series.name, mine.series.index) : seriesText(t, p.series, p.seriesIndex);
   // (a proposal without a cycle leaves the book's own)
   const cycle = mine.cycle ? seriesText(t, mine.cycle.name, mine.cycle.index) : p.cycle ? seriesText(t, p.cycle, p.cycleIndex) : seriesText(t, d.current.cycle, d.current.cycleIndex);
-  const subtitle = [(mine.authors ?? p.authors).join(", "), series, cycle]
-    .filter(Boolean)
-    .join(" · ");
+  const subtitle = [(mine.authors ?? p.authors).join(", "), series, cycle].filter(Boolean).join(" · ");
 
   return (
     <main className="sort-book" aria-labelledby="t-book">
@@ -289,9 +304,7 @@ export function SortBook({ decision: d, choice, position, total, currentThumb, o
                 const typable = canTypeOwn(r.key);
                 const field = t(`sort.fields.${r.key}`);
                 // a row offers a choice when something changes, or when a value can be typed
-                const radio = (value: Pick, label: string) => (
-                  <input type="radio" name={id} checked={pick === value} onChange={() => choose(r, value)} aria-label={`${field} · ${label}`} />
-                );
+                const radio = (value: Pick, label: string) => <input type="radio" name={id} checked={pick === value} onChange={() => choose(r, value)} aria-label={`${field} · ${label}`} />;
                 const rowClass = pick === "own" ? (r.changed ? "own" : "own same") : r.changed ? (pick === "proposed" ? "changed" : "refused") : "same";
                 return (
                   <tr key={r.key} className={rowClass}>
@@ -331,7 +344,15 @@ export function SortBook({ decision: d, choice, position, total, currentThumb, o
                             {radio("own", t("sort.ownCol"))}
                             {pick === "own" ? null : <span className="muted">{t("sort.ownType")}</span>}
                           </label>
-                          {pick === "own" ? <OwnEditor field={r.key as OwnKey} label={field} input={ownText[r.key as OwnKey]!} error={typed.errors[r.key as OwnKey]} onType={(input) => typeOwn(r.key as OwnKey, input)} /> : null}
+                          {pick === "own" ? (
+                            <OwnEditor
+                              field={r.key as OwnKey}
+                              label={field}
+                              input={ownText[r.key as OwnKey]!}
+                              error={typed.errors[r.key as OwnKey]}
+                              onType={(input) => typeOwn(r.key as OwnKey, input)}
+                            />
+                          ) : null}
                         </>
                       ) : null}
                     </td>
@@ -511,35 +532,35 @@ export function SortBook({ decision: d, choice, position, total, currentThumb, o
           </div>
         </div>
       ) : (
-      <div className="sort-actions">
-        <span className="small" role="status">
-          {blocked ? t("sort.ownToFix") : saved ? t("sort.choiceSaved") : t("sort.safety")}
-        </span>
-        <div>
-          {choice.status === "validated" ? (
-            <button type="button" className="secondary" onClick={() => onSave(withOwn({ ...draft, status: "pending" }), false)}>
-              {t("sort.undo")}
+        <div className="sort-actions">
+          <span className="small" role="status">
+            {blocked ? t("sort.ownToFix") : saved ? t("sort.choiceSaved") : t("sort.safety")}
+          </span>
+          <div>
+            {choice.status === "validated" ? (
+              <button type="button" className="secondary" onClick={() => onSave(withOwn({ ...draft, status: "pending" }), false)}>
+                {t("sort.undo")}
+              </button>
+            ) : (
+              <button type="button" className="secondary" onClick={() => onSave(withOwn({ ...draft, status: "skipped" }), true)}>
+                {t("sort.skip")}
+              </button>
+            )}
+            <button
+              type="button"
+              className={choice.status === "validated" && onWrite ? "secondary" : "primary"}
+              disabled={blocked}
+              onClick={() => onSave(withOwn({ ...draft, status: "validated" }), true)}
+            >
+              {choice.status === "validated" ? t("sort.saveChoice") : t("sort.validate")}
             </button>
-          ) : (
-            <button type="button" className="secondary" onClick={() => onSave(withOwn({ ...draft, status: "skipped" }), true)}>
-              {t("sort.skip")}
-            </button>
-          )}
-          <button
-            type="button"
-            className={choice.status === "validated" && onWrite ? "secondary" : "primary"}
-            disabled={blocked}
-            onClick={() => onSave(withOwn({ ...draft, status: "validated" }), true)}
-          >
-            {choice.status === "validated" ? t("sort.saveChoice") : t("sort.validate")}
-          </button>
-          {choice.status === "validated" && onWrite ? (
-            <button type="button" className="primary" onClick={onWrite} disabled={writing || toWrite === 0}>
-              {t("sort.apply", { count: toWrite, n: new Intl.NumberFormat(i18n.language).format(toWrite) })}
-            </button>
-          ) : null}
+            {choice.status === "validated" && onWrite ? (
+              <button type="button" className="primary" onClick={onWrite} disabled={writing || toWrite === 0}>
+                {t("sort.apply", { count: toWrite, n: new Intl.NumberFormat(i18n.language).format(toWrite) })}
+              </button>
+            ) : null}
+          </div>
         </div>
-      </div>
       )}
     </main>
   );

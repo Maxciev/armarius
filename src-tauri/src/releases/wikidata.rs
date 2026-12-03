@@ -49,16 +49,7 @@ fn candidates(http: &Http, query: &str, language: &str) -> AppResult<Vec<String>
 
 fn parts(http: &Http, qid: &str, language: &str) -> AppResult<Vec<RawVolume>> {
     let query = parts_query(qid, language);
-    let answer = http.json(
-        "wikidata-sparql",
-        INTERVAL,
-        "GET",
-        SPARQL_URL,
-        &[("query", &query), ("format", "json")],
-        &[("Accept", "application/sparql-results+json")],
-        Body::None,
-        "source",
-    )?;
+    let answer = http.json("wikidata-sparql", INTERVAL, "GET", SPARQL_URL, &[("query", &query), ("format", "json")], &[("Accept", "application/sparql-results+json")], Body::None, "source")?;
     let mut by_position: BTreeMap<i64, RawVolume> = BTreeMap::new();
     // One row per author (and per date): each book's authors, gathered.
     let mut authors: BTreeMap<String, Vec<String>> = BTreeMap::new();
@@ -105,13 +96,7 @@ pub fn find(http: &Http, query: &str, language: &str, owned: &[OwnedBook]) -> Ap
         let volumes = parts(http, &qid, language)?;
         let shared = volumes.iter().filter(|v| owned.iter().any(|o| same_work(&v.title, &o.title))).count();
         if shared > 0 {
-            return Ok(Some(Catalog {
-                source: "wikidata",
-                name: query.to_string(),
-                url: format!("https://www.wikidata.org/wiki/{qid}"),
-                volumes,
-                min_readers: None,
-            }));
+            return Ok(Some(Catalog { source: "wikidata", name: query.to_string(), url: format!("https://www.wikidata.org/wiki/{qid}"), volumes, min_readers: None }));
         }
     }
     Ok(None)

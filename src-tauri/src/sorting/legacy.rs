@@ -4,8 +4,8 @@
 //! alerts by their text), and the check tool that compares the engine with them. The interface
 //! never shows these sentences: it translates the codes.
 
-use super::{Cover, Message, Source};
 use super::text::head;
+use super::{Cover, Message, Source};
 use serde_json::Value;
 
 fn lang_name(code: &str) -> String {
@@ -113,11 +113,9 @@ pub fn render(msg: &Message) -> String {
         "yearConfirmedHc" => format!("Absent d’ISFDB ; année {} confirmée par Hardcover.", p("year")),
         "yearConfirmedHcOl" => format!("Absent d’ISFDB ; année {} confirmée par Hardcover et Open Library.", p("year")),
         "isbnMatchesApple" => format!("ISBN lu dans le fichier ({}) = édition Apple Books {}.", p("isbn"), p("store")),
-        "languageMismatch" => format!(
-            "Le fichier se déclare en {}, mais le texte est en {}.",
-            strs(msg.params.get("declared")).iter().map(|c| lang_name(c)).collect::<Vec<_>>().join(", "),
-            lang_name(&p("text"))
-        ),
+        "languageMismatch" => {
+            format!("Le fichier se déclare en {}, mais le texte est en {}.", strs(msg.params.get("declared")).iter().map(|c| lang_name(c)).collect::<Vec<_>>().join(", "), lang_name(&p("text")))
+        }
         // alerts
         "aiPlacement" => format!("Placement dans l’ordre de lecture décidé par l’IA : {}", p("note")),
         "isfdbCycleRank" => format!("Rang dans le cycle : ISFDB donne {} (série « {} »), j’ai {}.", p("isfdb"), p("series"), p("mine")),
@@ -126,13 +124,7 @@ pub fn render(msg: &Message) -> String {
         "notInIsfdb" => "Titre absent de la bibliographie ISFDB de l’auteur ou de l’autrice : série et date à vérifier.".into(),
         "wikiDateDiffers" => {
             let source: Source = msg.params.get("source").and_then(|v| serde_json::from_value(v.clone()).ok()).unwrap_or_default();
-            format!(
-                "Date de 1re publication : {} donne {}, Wikipedia donne {} (« {} ») — à vérifier.",
-                render_source(&source),
-                p("year"),
-                p("wikiYear"),
-                p("raw")
-            )
+            format!("Date de 1re publication : {} donne {}, Wikipedia donne {} (« {} ») — à vérifier.", render_source(&source), p("year"), p("wikiYear"), p("raw"))
         }
         "hcRank" => format!("Rang dans la série : Hardcover donne {} (série « {} »), je propose {}.", p("position"), p("series"), p("mine")),
         "hcSeriesOnly" => format!("Série « {} » n° {} donnée par Hardcover seulement : à vérifier.", p("series"), p("position")),
@@ -144,15 +136,8 @@ pub fn render(msg: &Message) -> String {
         "noHdSmall" => format!("Aucune couverture HD (≥ {} px de haut) : seules des images plus petites ou des numérisations sont proposées.", p("min")),
         "noBetterCover" => "Aucune couverture meilleure que l’actuelle n’a été trouvée.".into(),
         "wookCoversOnly" => "Aucune couverture téléchargeable automatiquement ; Wookieepedia en propose (liens ci-dessous).".into(),
-        "wookHd" => format!(
-            "Couverture HD disponible sur Wookieepedia ({}×{}) : à enregistrer depuis le lien, puis à déposer avec « Ajouter une image ».",
-            p("w"),
-            p("h")
-        ),
-        "tagsUnsure" => format!(
-            "Étiquettes peu sûres : aucune source n’est d’accord avec une autre ; je propose « {} ».",
-            strs(msg.params.get("tags")).join(", ")
-        ),
+        "wookHd" => format!("Couverture HD disponible sur Wookieepedia ({}×{}) : à enregistrer depuis le lien, puis à déposer avec « Ajouter une image ».", p("w"), p("h")),
+        "tagsUnsure" => format!("Étiquettes peu sûres : aucune source n’est d’accord avec une autre ; je propose « {} ».", strs(msg.params.get("tags")).join(", ")),
         "noGenre" => "Aucun genre trouvé dans les sources : étiquettes à choisir.".into(),
         "languageUnknown" => "Langue inconnue (texte illisible et aucune langue déclarée) : à choisir.".into(),
         // title question and cover labels

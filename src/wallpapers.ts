@@ -146,7 +146,9 @@ export function wallpapersReady(): Promise<void> {
 
 /** Keeps a wallpaper's image and what the theme needs of it. Null when this device would not keep it. */
 export async function keepWallpaper(image: Blob, about: Omit<KeptWallpaper, "id">): Promise<KeptWallpaper | null> {
-  const id = `${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36).padStart(2, "0")}`;
+  const id = `${Date.now().toString(36)}${Math.floor(Math.random() * 1296)
+    .toString(36)
+    .padStart(2, "0")}`;
   const kept: KeptWallpaper = { ...about, id, name: about.name.slice(0, 80) };
   try {
     await wallpapersReady();
@@ -344,7 +346,10 @@ export async function readWallpaper(file: File, zone?: Zone): Promise<WallpaperR
       if (hung) drawn = { fit: hung, motif: drawing.x.kind === "period" ? drawing.x.period : picture.width };
     }
     const found = kind !== "none" ? kind : drawn ? "drawing" : has(fit.x) ? "across" : has(fit.y) ? "down" : edgesMeet(large) ? "maybe" : "none";
-    const name = file.name.replace(/\.[a-z0-9]{1,5}$/i, "").replace(/[_-]+/g, " ").trim();
+    const name = file.name
+      .replace(/\.[a-z0-9]{1,5}$/i, "")
+      .replace(/[_-]+/g, " ")
+      .trim();
     return { name, picture, natural, fit, drawn, found, covers: Math.max(...natural) >= COVER_MIN };
   } catch {
     return null;

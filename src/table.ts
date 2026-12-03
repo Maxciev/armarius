@@ -158,7 +158,13 @@ export function moveEdge(widths: number[], at: number, delta: number): number[] 
   if (at < 0 || at >= widths.length - 1 || delta === 0) return widths;
   const next = [...widths];
   // the columns that give room, nearest first, and the one that receives it
-  const givers = delta > 0 ? widths.map((_, i) => i).slice(at + 1) : widths.map((_, i) => i).slice(0, at + 1).reverse();
+  const givers =
+    delta > 0
+      ? widths.map((_, i) => i).slice(at + 1)
+      : widths
+          .map((_, i) => i)
+          .slice(0, at + 1)
+          .reverse();
   const taker = delta > 0 ? at : at + 1;
   let left = Math.abs(delta);
   for (const i of givers) {

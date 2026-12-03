@@ -12,7 +12,7 @@ pub mod wikidata;
 use crate::calibre::Book;
 use crate::error::{AppError, AppResult};
 use crate::settings::{self, Settings};
-use crate::titles::{norm, omnibus, same_work, title_keys, Omnibus};
+use crate::titles::{Omnibus, norm, omnibus, same_work, title_keys};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs;
@@ -272,10 +272,7 @@ impl Shelf {
             .iter()
             .filter_map(|key| self.by_key.get(key))
             .flatten()
-            .find(|&&i| {
-                (!volume.authors.is_empty() && shares_author(&volume.authors, &self.books[i].authors))
-                    || list_names.iter().any(|name| self.series[i].contains(name.as_str()))
-            })
+            .find(|&&i| (!volume.authors.is_empty() && shares_author(&volume.authors, &self.books[i].authors)) || list_names.iter().any(|name| self.series[i].contains(name.as_str())))
             .map(|&i| &self.books[i])
     }
 }
@@ -445,7 +442,15 @@ pub fn units(books: &[Book]) -> (Vec<WatchUnit>, HashMap<String, Vec<WatchUnit>>
 /// title sits at the source's number): a book at the volume's number is that volume even in a
 /// later edition under another title ("Suldrun's Garden", 2016, for "Lyonesse", 1983).
 #[allow(clippy::too_many_arguments)]
-fn owned_match<'a>(volume: &RawVolume, list: &str, owned: &'a [OwnedBook], elsewhere: &'a [OwnedBook], shelf: &'a Shelf, by_title_only: &HashSet<i64>, numbering_agrees: bool) -> Option<&'a OwnedBook> {
+fn owned_match<'a>(
+    volume: &RawVolume,
+    list: &str,
+    owned: &'a [OwnedBook],
+    elsewhere: &'a [OwnedBook],
+    shelf: &'a Shelf,
+    by_title_only: &HashSet<i64>,
+    numbering_agrees: bool,
+) -> Option<&'a OwnedBook> {
     owned
         .iter()
         .find(|o| same_work(&volume.title, &o.title))
@@ -512,17 +517,12 @@ fn omnibus_holding<'a>(volume: &RawVolume, spans: &[(&'a OwnedBook, f64, f64)]) 
     if volume.position.fract().abs() > 1e-6 {
         return None;
     }
-    spans
-        .iter()
-        .find(|(_, from, to)| volume.position >= *from - 1e-6 && volume.position <= *to + 1e-6)
-        .map(|(book, _, _)| *book)
+    spans.iter().find(|(_, from, to)| volume.position >= *from - 1e-6 && volume.position <= *to + 1e-6).map(|(book, _, _)| *book)
 }
 
 #[allow(clippy::too_many_arguments)]
 pub fn classify(catalog: &Catalog, owned: &[OwnedBook], elsewhere: &[OwnedBook], shelf: &Shelf, previous: Option<&UnitResult>, today: &str, now: u64) -> Vec<Volume> {
-    let seen: HashMap<String, u64> = previous
-        .map(|p| p.volumes.iter().map(|v| (norm(&v.title), v.first_seen)).collect())
-        .unwrap_or_default();
+    let seen: HashMap<String, u64> = previous.map(|p| p.volumes.iter().map(|v| (norm(&v.title), v.first_seen)).collect()).unwrap_or_default();
     let current_year: i32 = today[..4].parse().unwrap_or(0);
     // Split editions ("The Way of Kings, Part 1" at 1.1) when the whole work is listed at
     // the same whole number. A real volume called "Part 1" at its own number is kept.
@@ -550,9 +550,7 @@ pub fn classify(catalog: &Catalog, owned: &[OwnedBook], elsewhere: &[OwnedBook],
     let twice = listed_twice(&catalog.volumes);
     let mut volumes: Vec<Volume> = Vec::new();
     for (i, raw) in catalog.volumes.iter().enumerate() {
-        let split = crate::titles::split_edition_base(&raw.title)
-            .map(|base| whole_titles.contains(&(base, raw.position.floor() as i64)))
-            .unwrap_or(false);
+        let split = crate::titles::split_edition_base(&raw.title).map(|base| whole_titles.contains(&(base, raw.position.floor() as i64))).unwrap_or(false);
         if split || twice.contains(&i) {
             continue;
         }
@@ -569,12 +567,13 @@ pub fn classify(catalog: &Catalog, owned: &[OwnedBook], elsewhere: &[OwnedBook],
         // Little-known editions are left out, unless the book is new or announced (a book
         // only known as not out yet must be awaited by enough readers).
         if (status == VolumeStatus::Missing || (status == VolumeStatus::Upcoming && undated))
-            && let (Some(min), Some(readers)) = (catalog.min_readers, raw.readers) {
-                let recent = raw.year.map(|y| y >= current_year - 1).unwrap_or(false);
-                if readers < min && !recent {
-                    continue;
-                }
+            && let (Some(min), Some(readers)) = (catalog.min_readers, raw.readers)
+        {
+            let recent = raw.year.map(|y| y >= current_year - 1).unwrap_or(false);
+            if readers < min && !recent {
+                continue;
             }
+        }
         volumes.push(Volume {
             position: raw.position,
             title: raw.title.clone(),
@@ -726,16 +725,7 @@ fn is_due(previous: Option<&UnitResult>, interval: Option<u64>, now: u64, force:
 }
 
 /// Franchise names often glued in front of a series name by imports ("Warhammer 40k Ciaphas Cain").
-const FRANCHISE_PREFIXES: &[&str] = &[
-    "warhammer 40k ",
-    "warhammer 40,000 ",
-    "warhammer ",
-    "star wars ",
-    "forgotten realms ",
-    "dungeons & dragons ",
-    "dragonlance ",
-    "star trek ",
-];
+const FRANCHISE_PREFIXES: &[&str] = &["warhammer 40k ", "warhammer 40,000 ", "warhammer ", "star wars ", "forgotten realms ", "dungeons & dragons ", "dragonlance ", "star trek "];
 
 /// The names to search for a series: as written, then without a franchise prefix or a
 /// trailing "series" / "saga".
@@ -897,11 +887,7 @@ where
     let mut summary = RunSummary { started_at, ..Default::default() };
 
     // Forget series that are no longer in the library.
-    let live: HashSet<String> = series_units
-        .iter()
-        .map(|u| u.key.clone())
-        .chain(cycles.values().flatten().map(|u| u.key.clone()))
-        .collect();
+    let live: HashSet<String> = series_units.iter().map(|u| u.key.clone()).chain(cycles.values().flatten().map(|u| u.key.clone())).collect();
     store.units.retain(|key, _| live.contains(key));
 
     let selected = |unit: &WatchUnit| only.as_ref().map(|names| names.contains(&unit.series)).unwrap_or(true);
@@ -913,8 +899,7 @@ where
             // A saga already followed by cycle: its cycles are what is due.
             let previous = store.units.get(&u.key);
             if previous.map(|p| p.by_cycle).unwrap_or(false) && cycles.contains_key(&u.key) && !forced {
-                cycles.get(&u.key).map(|cs| cs.iter().any(|c| is_due(store.units.get(&c.key), interval, now(), false))).unwrap_or(false)
-                    || is_due(previous, interval.map(|i| i * 4), now(), false)
+                cycles.get(&u.key).map(|cs| cs.iter().any(|c| is_due(store.units.get(&c.key), interval, now(), false))).unwrap_or(false) || is_due(previous, interval.map(|i| i * 4), now(), false)
             } else {
                 is_due(previous, interval, now(), forced)
             }
@@ -999,17 +984,7 @@ mod tests {
     use super::*;
 
     fn raw(position: f64, title: &str, date: Option<&str>, year: Option<i32>, readers: i64) -> RawVolume {
-        RawVolume {
-            position,
-            title: title.into(),
-            date: date.map(str::to_string),
-            year,
-            readers: Some(readers),
-            url: None,
-            publisher: None,
-            isbn: None,
-            authors: Vec::new(),
-        }
+        RawVolume { position, title: title.into(), date: date.map(str::to_string), year, readers: Some(readers), url: None, publisher: None, isbn: None, authors: Vec::new() }
     }
 
     #[test]
@@ -1051,10 +1026,7 @@ mod tests {
         ];
         let volumes = classify(&catalog, &owned, &[], &Shelf::default(), None, "2026-11-22", 100);
         let status: Vec<(f64, VolumeStatus)> = volumes.iter().map(|v| (v.position, v.status)).collect();
-        assert_eq!(
-            status,
-            vec![(1.0, VolumeStatus::Owned), (4.0, VolumeStatus::Owned), (41.0, VolumeStatus::Missing), (42.0, VolumeStatus::Upcoming)]
-        );
+        assert_eq!(status, vec![(1.0, VolumeStatus::Owned), (4.0, VolumeStatus::Owned), (41.0, VolumeStatus::Missing), (42.0, VolumeStatus::Upcoming)]);
         assert_eq!(volumes[1].owned_book_id, Some(4));
     }
 
@@ -1080,15 +1052,7 @@ mod tests {
         ];
         let volumes = classify(&catalog, &owned, &[], &Shelf::default(), None, "2026-11-28", 100);
         let summary: Vec<(f64, VolumeStatus, Option<i64>)> = volumes.iter().map(|v| (v.position, v.status, v.owned_book_id)).collect();
-        assert_eq!(
-            summary,
-            vec![
-                (6.0, VolumeStatus::Missing, None),
-                (14.0, VolumeStatus::Owned, Some(17)),
-                (17.0, VolumeStatus::Missing, None),
-                (21.0, VolumeStatus::Missing, None),
-            ]
-        );
+        assert_eq!(summary, vec![(6.0, VolumeStatus::Missing, None), (14.0, VolumeStatus::Owned, Some(17)), (17.0, VolumeStatus::Missing, None), (21.0, VolumeStatus::Missing, None),]);
     }
 
     #[test]
@@ -1113,14 +1077,7 @@ mod tests {
         let summary: Vec<(f64, VolumeStatus)> = volumes.iter().map(|v| (v.position, v.status)).collect();
         assert_eq!(
             summary,
-            vec![
-                (1.0, VolumeStatus::Owned),
-                (1.5, VolumeStatus::Missing),
-                (2.0, VolumeStatus::Owned),
-                (5.0, VolumeStatus::Owned),
-                (10.0, VolumeStatus::Owned),
-                (11.0, VolumeStatus::Missing)
-            ]
+            vec![(1.0, VolumeStatus::Owned), (1.5, VolumeStatus::Missing), (2.0, VolumeStatus::Owned), (5.0, VolumeStatus::Owned), (10.0, VolumeStatus::Owned), (11.0, VolumeStatus::Missing)]
         );
 
         let ranged = vec![OwnedBook { id: 5, title: "Malazan: Books 1-2".into(), index: Some(1.0), year: Some(2013), authors: vec![] }];
@@ -1131,13 +1088,7 @@ mod tests {
 
     #[test]
     fn keeps_first_seen_dates() {
-        let catalog = Catalog {
-            source: "wikidata",
-            name: "S".into(),
-            url: String::new(),
-            volumes: vec![raw(1.0, "Book One", Some("2030-01-01"), Some(2030), 0)],
-            min_readers: None,
-        };
+        let catalog = Catalog { source: "wikidata", name: "S".into(), url: String::new(), volumes: vec![raw(1.0, "Book One", Some("2030-01-01"), Some(2030), 0)], min_readers: None };
         let first = classify(&catalog, &[], &[], &Shelf::default(), None, "2026-11-22", 100);
         let previous = UnitResult {
             key: "s:S".into(),
@@ -1278,15 +1229,7 @@ mod tests {
         let elsewhere = vec![OwnedBook { id: 99, title: "Elsecaller".into(), index: None, year: Some(2025), authors: vec![] }];
         let volumes = classify(&catalog, &owned, &elsewhere, &Shelf::default(), None, "2026-11-22", 100);
         let summary: Vec<(f64, VolumeStatus, bool)> = volumes.iter().map(|v| (v.position, v.status, v.extra)).collect();
-        assert_eq!(
-            summary,
-            vec![
-                (0.1, VolumeStatus::Missing, true),
-                (1.0, VolumeStatus::Owned, false),
-                (2.5, VolumeStatus::Missing, true),
-                (2.6, VolumeStatus::Owned, true),
-            ]
-        );
+        assert_eq!(summary, vec![(0.1, VolumeStatus::Missing, true), (1.0, VolumeStatus::Owned, false), (2.5, VolumeStatus::Missing, true), (2.6, VolumeStatus::Owned, true),]);
     }
 
     fn book(id: i64, title: &str, author: &str, series: Option<&str>, index: f64, cycle: Option<(&str, f64)>, pubdate: &str) -> Book {
@@ -1296,9 +1239,7 @@ mod tests {
             authors: vec![author.into()],
             series: series.map(str::to_string),
             series_index: index,
-            custom_series: cycle
-                .map(|(value, index)| vec![crate::calibre::CustomSeries { label: "cycle".into(), name: "Cycle".into(), value: value.into(), index: Some(index) }])
-                .unwrap_or_default(),
+            custom_series: cycle.map(|(value, index)| vec![crate::calibre::CustomSeries { label: "cycle".into(), name: "Cycle".into(), value: value.into(), index: Some(index) }]).unwrap_or_default(),
             pubdate: Some(pubdate.into()),
             ..Book::default()
         }
@@ -1406,7 +1347,11 @@ mod tests {
             source: "wikidata",
             name: "Lyonesse Trilogy".into(),
             url: String::new(),
-            volumes: vec![raw(1.0, "Lyonesse", Some("1983-04-01"), Some(1983), 0), raw(2.0, "The Green Pearl", Some("1985-01-01"), Some(1985), 0), raw(3.0, "Madouc", Some("1989-01-01"), Some(1989), 0)],
+            volumes: vec![
+                raw(1.0, "Lyonesse", Some("1983-04-01"), Some(1983), 0),
+                raw(2.0, "The Green Pearl", Some("1985-01-01"), Some(1985), 0),
+                raw(3.0, "Madouc", Some("1989-01-01"), Some(1989), 0),
+            ],
             min_readers: None,
         };
         let owned = vec![
@@ -1481,7 +1426,13 @@ mod tests {
                 vec![catalog_volume(1.0, "Wizard's First Rule", 1994, VolumeStatus::Missing), catalog_volume(2.0, "Stone of Tears", 1995, VolumeStatus::Missing)],
             ),
             result("s:The Druidhome Trilogy", "The Druidhome Trilogy", None, true, vec![]),
-            result(&cycle_key("The Druidhome Trilogy", "Forgotten Realms"), "The Druidhome Trilogy", Some("Forgotten Realms"), false, vec![catalog_volume(1.0, "Waterdeep and the North", 1987, VolumeStatus::Missing)]),
+            result(
+                &cycle_key("The Druidhome Trilogy", "Forgotten Realms"),
+                "The Druidhome Trilogy",
+                Some("Forgotten Realms"),
+                false,
+                vec![catalog_volume(1.0, "Waterdeep and the North", 1987, VolumeStatus::Missing)],
+            ),
         ] {
             store.units.insert(unit.key.clone(), unit);
         }

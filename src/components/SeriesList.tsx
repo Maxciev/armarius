@@ -33,6 +33,7 @@ export function SeriesList({ lib, series, query, onOpen, onMenu, scrollRef }: Pr
       return words.every((w) => hay.includes(w));
     });
     return sortSeries(list, order);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the language changes the order (collation): a dependency the rule cannot see
   }, [series, query, order, i18n.language]);
 
   return (

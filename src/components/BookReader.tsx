@@ -51,7 +51,11 @@ export function BookReader({ lib, book, place, look, onLook, onPlace, onBookChan
   const [toc, setToc] = useState<TocItem[]>([]);
   const [fixed, setFixed] = useState(false);
   const [rtl, setRtl] = useState(false);
-  const [at, setAt] = useState<{ fraction: number; label: string; href: string | null; page?: [number, number]; ofBook?: [number, number]; ofChapter?: [number, number] }>({ fraction: place?.fraction ?? 0, label: "", href: null });
+  const [at, setAt] = useState<{ fraction: number; label: string; href: string | null; page?: [number, number]; ofBook?: [number, number]; ofChapter?: [number, number] }>({
+    fraction: place?.fraction ?? 0,
+    label: "",
+    href: null,
+  });
   const [seek, setSeek] = useState<number | null>(null);
   const [panel, setPanel] = useState<"contents" | "look" | null>(null);
   const [canBack, setCanBack] = useState(false);
@@ -105,6 +109,7 @@ export function BookReader({ lib, book, place, look, onLook, onPlace, onBookChan
     // Ctrl and the wheel: larger or smaller letters, as a zoom (not for a comic's fixed pages)
     if (e.ctrlKey) {
       e.preventDefault();
+      // eslint-disable-next-line react-hooks/purity -- in the wheel's handler, not while drawing
       const now = performance.now();
       if (fixed || Math.abs(e.deltaY) < 1 || now - wheeled.current < 120) return;
       wheeled.current = now;
@@ -114,6 +119,7 @@ export function BookReader({ lib, book, place, look, onLook, onPlace, onBookChan
     }
     // (with the contents open, the wheel moves through the contents)
     if (panel || Math.abs(e.deltaY) < Math.abs(e.deltaX) || Math.abs(e.deltaY) < 4) return;
+    // eslint-disable-next-line react-hooks/purity -- in the wheel's handler, not while drawing
     const now = performance.now();
     if (now - wheeled.current < 260) return;
     wheeled.current = now;
@@ -132,8 +138,10 @@ export function BookReader({ lib, book, place, look, onLook, onPlace, onBookChan
 
   // what the listeners set once on the book's pages call: always the handlers of this drawing
   const latest = useRef({ onKey, onWheel, onPageClick, onPlace, onBookChanged, mark });
+  // eslint-disable-next-line react-hooks/refs -- the latest handlers, for the listeners set up once: written at each drawing on purpose
   latest.current = { onKey, onWheel, onPageClick, onPlace, onBookChanged, mark };
   const lookNow = useRef(look);
+  // eslint-disable-next-line react-hooks/refs -- the latest look, for the book's frame set up once: written at each drawing on purpose
   lookNow.current = look;
 
   /** Size of a line and number of pages; the styles of the page itself. */
@@ -174,13 +182,17 @@ export function BookReader({ lib, book, place, look, onLook, onPlace, onBookChan
           // pages of the whole book: a page is a fixed amount of text, as in a printed book, so
           // its number does not change with the size of the window or of the letters; pages of
           // the chapter: the pages as they are laid out now
-          const inChapter = shown?.renderer.pages && shown.renderer.pages > 2 ? ([Math.min(Math.max(1, shown.renderer.page ?? 1), shown.renderer.pages - 2), shown.renderer.pages - 2] as [number, number]) : undefined;
+          const inChapter =
+            shown?.renderer.pages && shown.renderer.pages > 2 ? ([Math.min(Math.max(1, shown.renderer.page ?? 1), shown.renderer.pages - 2), shown.renderer.pages - 2] as [number, number]) : undefined;
           setAt({
             fraction: part,
             label: detail.tocItem?.label?.trim() ?? "",
             href: detail.tocItem?.href ?? null,
             page: detail.section ? [detail.section.current + 1, detail.section.total] : undefined,
-            ofBook: detail.location && detail.location.total > 0 ? [Math.min(Math.floor(detail.location.current / PLACES_A_PAGE) + 1, Math.ceil(detail.location.total / PLACES_A_PAGE)), Math.max(1, Math.ceil(detail.location.total / PLACES_A_PAGE))] : undefined,
+            ofBook:
+              detail.location && detail.location.total > 0
+                ? [Math.min(Math.floor(detail.location.current / PLACES_A_PAGE) + 1, Math.ceil(detail.location.total / PLACES_A_PAGE)), Math.max(1, Math.ceil(detail.location.total / PLACES_A_PAGE))]
+                : undefined,
             ofChapter: inChapter,
           });
           pending = { format, cfi: detail.cfi ?? null, fraction: part };
@@ -236,14 +248,12 @@ export function BookReader({ lib, book, place, look, onLook, onPlace, onBookChan
       }
       shown?.remove();
     };
-    // (the book and its format do not change while the tab is open)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the book and its format do not change while the tab is open
   }, [book.id, format]);
 
   // the look chosen applies at once, and to every book
   useEffect(() => {
     if (status === "ready" && view.current) dress(view.current, look);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [look, status]);
 
   // the wheel over the stage, outside the page itself (not passive: Ctrl and the wheel must not zoom the window)
@@ -353,14 +363,27 @@ export function BookReader({ lib, book, place, look, onLook, onPlace, onBookChan
         ) : null}
         {status === "ready" ? (
           <>
-            <button type="button" className="reading-turn reading-turn-left" onClick={() => side("left")} aria-label={rtl ? t("reading.nextPage") : t("reading.previousPage")} title={rtl ? t("reading.nextPage") : t("reading.previousPage")}>
+            <button
+              type="button"
+              className="reading-turn reading-turn-left"
+              onClick={() => side("left")}
+              aria-label={rtl ? t("reading.nextPage") : t("reading.previousPage")}
+              title={rtl ? t("reading.nextPage") : t("reading.previousPage")}
+            >
               <span aria-hidden="true">‹</span>
             </button>
-            <button type="button" className="reading-turn reading-turn-right" onClick={() => side("right")} aria-label={rtl ? t("reading.previousPage") : t("reading.nextPage")} title={rtl ? t("reading.previousPage") : t("reading.nextPage")}>
+            <button
+              type="button"
+              className="reading-turn reading-turn-right"
+              onClick={() => side("right")}
+              aria-label={rtl ? t("reading.previousPage") : t("reading.nextPage")}
+              title={rtl ? t("reading.previousPage") : t("reading.nextPage")}
+            >
               <span aria-hidden="true">›</span>
             </button>
           </>
         ) : null}
+        {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- the shade under a panel: a click there closes it, Escape does from the keyboard */}
         {panel ? <div className="reading-shade" onClick={() => setPanel(null)} /> : null}
         {panel === "contents" ? (
           <nav className="reading-panel reading-contents" aria-label={t("reading.contents")}>
@@ -373,7 +396,7 @@ export function BookReader({ lib, book, place, look, onLook, onPlace, onBookChan
               <span className="foot-label">{t("reading.paper")}</span>
               <div className="chips" role="radiogroup" aria-label={t("reading.paper")}>
                 {PAPERS.map((paper) => (
-                  <button key={paper} type="button" role="radio" className="chip" aria-checked={look.paper === paper} aria-pressed={look.paper === paper} onClick={() => onLook({ ...look, paper })}>
+                  <button key={paper} type="button" role="radio" className="chip" aria-checked={look.paper === paper} onClick={() => onLook({ ...look, paper })}>
                     {t(`reading.papers.${paper}`)}
                   </button>
                 ))}
@@ -386,11 +409,25 @@ export function BookReader({ lib, book, place, look, onLook, onPlace, onBookChan
                 <div className="reading-choice">
                   <span className="foot-label">{t("reading.size")}</span>
                   <div className="reading-size">
-                    <button type="button" className="secondary" onClick={() => onLook({ ...look, size: look.size - SIZE_STEP })} disabled={look.size <= SIZE_MIN} aria-label={t("reading.smaller")} title={t("reading.smaller")}>
+                    <button
+                      type="button"
+                      className="secondary"
+                      onClick={() => onLook({ ...look, size: look.size - SIZE_STEP })}
+                      disabled={look.size <= SIZE_MIN}
+                      aria-label={t("reading.smaller")}
+                      title={t("reading.smaller")}
+                    >
                       <span aria-hidden="true">A−</span>
                     </button>
                     <span aria-live="polite">{size}</span>
-                    <button type="button" className="secondary" onClick={() => onLook({ ...look, size: look.size + SIZE_STEP })} disabled={look.size >= SIZE_MAX} aria-label={t("reading.larger")} title={t("reading.larger")}>
+                    <button
+                      type="button"
+                      className="secondary"
+                      onClick={() => onLook({ ...look, size: look.size + SIZE_STEP })}
+                      disabled={look.size >= SIZE_MAX}
+                      aria-label={t("reading.larger")}
+                      title={t("reading.larger")}
+                    >
                       <span aria-hidden="true">A+</span>
                     </button>
                   </div>
@@ -406,7 +443,6 @@ export function BookReader({ lib, book, place, look, onLook, onPlace, onBookChan
                         role="radio"
                         className="chip"
                         aria-checked={look.font === font}
-                        aria-pressed={look.font === font}
                         onClick={() => onLook({ ...look, font })}
                         style={font === "book" ? undefined : { fontFamily: FONT_FACES[font].stack }}
                       >
@@ -419,7 +455,7 @@ export function BookReader({ lib, book, place, look, onLook, onPlace, onBookChan
                   <span className="foot-label">{t("reading.pageNumbers")}</span>
                   <div className="chips" role="radiogroup" aria-label={t("reading.pageNumbers")}>
                     {(["book", "chapter"] as const).map((numbers) => (
-                      <button key={numbers} type="button" role="radio" className="chip" aria-checked={look.numbers === numbers} aria-pressed={look.numbers === numbers} onClick={() => onLook({ ...look, numbers })}>
+                      <button key={numbers} type="button" role="radio" className="chip" aria-checked={look.numbers === numbers} onClick={() => onLook({ ...look, numbers })}>
                         {t(numbers === "book" ? "reading.numbersBook" : "reading.numbersChapter")}
                       </button>
                     ))}
@@ -429,7 +465,7 @@ export function BookReader({ lib, book, place, look, onLook, onPlace, onBookChan
                   <span className="foot-label">{t("reading.pages")}</span>
                   <div className="chips" role="radiogroup" aria-label={t("reading.pages")}>
                     {([1, 2] as const).map((pages) => (
-                      <button key={pages} type="button" role="radio" className="chip" aria-checked={look.pages === pages} aria-pressed={look.pages === pages} onClick={() => onLook({ ...look, pages })}>
+                      <button key={pages} type="button" role="radio" className="chip" aria-checked={look.pages === pages} onClick={() => onLook({ ...look, pages })}>
                         {t(pages === 1 ? "reading.onePage" : "reading.twoPages")}
                       </button>
                     ))}

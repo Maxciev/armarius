@@ -55,8 +55,7 @@ pub struct Book {
 }
 
 pub fn open_read_only(db: &Path) -> AppResult<Connection> {
-    Connection::open_with_flags(db, OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX)
-        .map_err(|e| AppError::new("databaseUnreadable", e))
+    Connection::open_with_flags(db, OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX).map_err(|e| AppError::new("databaseUnreadable", e))
 }
 
 /// calibre stores an unknown date as the year 101.
@@ -82,36 +81,22 @@ fn multi(conn: &Connection, sql: &str) -> AppResult<HashMap<i64, Vec<String>>> {
 }
 
 fn table_exists(conn: &Connection, name: &str) -> bool {
-    conn.query_row("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?1", [name], |_| Ok(()))
-        .is_ok()
+    conn.query_row("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?1", [name], |_| Ok(())).is_ok()
 }
 
 pub fn read_books(db: &Path) -> AppResult<Vec<Book>> {
     let conn = open_read_only(db)?;
 
     // calibre replaces commas with "|" in author names; the order is the link order.
-    let authors = multi(
-        &conn,
-        "SELECT l.book, a.name FROM books_authors_link l JOIN authors a ON a.id = l.author ORDER BY l.book, l.id",
-    )?;
-    let tags = multi(
-        &conn,
-        "SELECT l.book, t.name FROM books_tags_link l JOIN tags t ON t.id = l.tag ORDER BY l.book, t.name",
-    )?;
-    let languages = multi(
-        &conn,
-        "SELECT l.book, g.lang_code FROM books_languages_link l JOIN languages g ON g.id = l.lang_code ORDER BY l.book, l.item_order",
-    )?;
+    let authors = multi(&conn, "SELECT l.book, a.name FROM books_authors_link l JOIN authors a ON a.id = l.author ORDER BY l.book, l.id")?;
+    let tags = multi(&conn, "SELECT l.book, t.name FROM books_tags_link l JOIN tags t ON t.id = l.tag ORDER BY l.book, t.name")?;
+    let languages = multi(&conn, "SELECT l.book, g.lang_code FROM books_languages_link l JOIN languages g ON g.id = l.lang_code ORDER BY l.book, l.item_order")?;
     let formats = multi(&conn, "SELECT book, format FROM data ORDER BY book, format")?;
-    let series = multi(
-        &conn,
-        "SELECT l.book, s.name FROM books_series_link l JOIN series s ON s.id = l.series",
-    )?;
+    let series = multi(&conn, "SELECT l.book, s.name FROM books_series_link l JOIN series s ON s.id = l.series")?;
 
     let mut ratings: HashMap<i64, i64> = HashMap::new();
     {
-        let mut stmt =
-            conn.prepare("SELECT l.book, r.rating FROM books_ratings_link l JOIN ratings r ON r.id = l.rating")?;
+        let mut stmt = conn.prepare("SELECT l.book, r.rating FROM books_ratings_link l JOIN ratings r ON r.id = l.rating")?;
         let rows = stmt.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, Option<i64>>(1)?)))?;
         for row in rows {
             let (book, rating) = row?;
@@ -134,9 +119,7 @@ pub fn read_books(db: &Path) -> AppResult<Vec<Book>> {
     let mut custom: HashMap<i64, Vec<CustomSeries>> = HashMap::new();
     {
         let mut stmt = conn.prepare("SELECT id, label, name FROM custom_columns WHERE datatype = 'series' ORDER BY id")?;
-        let columns: Vec<(i64, String, String)> = stmt
-            .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
-            .collect::<Result<_, _>>()?;
+        let columns: Vec<(i64, String, String)> = stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?.collect::<Result<_, _>>()?;
         for (id, label, name) in columns {
             let link = format!("books_custom_column_{id}_link");
             let values = format!("custom_column_{id}");
@@ -145,17 +128,10 @@ pub fn read_books(db: &Path) -> AppResult<Vec<Book>> {
             }
             let sql = format!("SELECT l.book, c.value, l.extra FROM {link} l JOIN {values} c ON c.id = l.value");
             let mut stmt = conn.prepare(&sql)?;
-            let rows = stmt.query_map([], |r| {
-                Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?, r.get::<_, Option<f64>>(2)?))
-            })?;
+            let rows = stmt.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?, r.get::<_, Option<f64>>(2)?)))?;
             for row in rows {
                 let (book, value, index) = row?;
-                custom.entry(book).or_default().push(CustomSeries {
-                    label: label.clone(),
-                    name: name.clone(),
-                    value,
-                    index,
-                });
+                custom.entry(book).or_default().push(CustomSeries { label: label.clone(), name: name.clone(), value, index });
             }
         }
     }
@@ -187,10 +163,7 @@ pub fn read_books(db: &Path) -> AppResult<Vec<Book>> {
             id,
             title,
             sort,
-            authors: authors
-                .get(&id)
-                .map(|v| v.iter().map(|a| a.replace('|', ",")).collect())
-                .unwrap_or_default(),
+            authors: authors.get(&id).map(|v| v.iter().map(|a| a.replace('|', ",")).collect()).unwrap_or_default(),
             author_sort,
             series: series.get(&id).and_then(|v| v.first().cloned()),
             series_index: series_index.unwrap_or(1.0),

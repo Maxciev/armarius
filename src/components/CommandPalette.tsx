@@ -58,7 +58,7 @@ export function CommandPalette({ commands, findBooks, series, authors, shelves, 
         if (mine === asked.current) setBooksFound({ typed, books: books.slice(0, MOST.books) });
       })
       .catch(() => {});
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- asked when what is typed changes: the window gives a new `findBooks` at each drawing
   }, [typed]);
   const found = useMemo((): Command[] => {
     const words = normalize(typed).split(" ").filter(Boolean);
@@ -70,11 +70,13 @@ export function CommandPalette({ commands, findBooks, series, authors, shelves, 
       return some;
     };
     for (const s of take(shelves, MOST.shelves, (s) => wideMatch(searchText(s.name), words))) out.push({ key: `shelf:${s.id}`, label: s.name, hint: t("shelves.title"), run: () => onShelf(s.id) });
-    for (const s of take(series, MOST.series, (s) => wideMatch(searchText(s.name), words))) out.push({ key: `series:${s.name}`, label: s.name, hint: t("sort.fields.series"), run: () => onSeries(s.name) });
-    for (const a of take(authors, MOST.authors, (a) => wideMatch(searchText(a.name), words))) out.push({ key: `author:${a.name}`, label: a.name, hint: t("sort.fields.authors"), run: () => onAuthor(a.name) });
+    for (const s of take(series, MOST.series, (s) => wideMatch(searchText(s.name), words)))
+      out.push({ key: `series:${s.name}`, label: s.name, hint: t("sort.fields.series"), run: () => onSeries(s.name) });
+    for (const a of take(authors, MOST.authors, (a) => wideMatch(searchText(a.name), words)))
+      out.push({ key: `author:${a.name}`, label: a.name, hint: t("sort.fields.authors"), run: () => onAuthor(a.name) });
     if (booksFound.typed === typed) for (const b of booksFound.books) out.push({ key: `book:${b.id}`, label: b.title, hint: b.authors.join(", "), run: () => onBook(b) });
     return out;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the handlers and `t` are new at each of the window's drawings and do the same
   }, [typed, commands, series, authors, shelves, booksFound]);
   const active = Math.min(at, found.length - 1);
 
@@ -105,6 +107,7 @@ export function CommandPalette({ commands, findBooks, series, authors, shelves, 
         if (e.target === e.currentTarget) onClose();
       }}
     >
+      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- no key reaches the page under the palette */}
       <div
         className="palette"
         role="dialog"
@@ -156,6 +159,7 @@ export function CommandPalette({ commands, findBooks, series, authors, shelves, 
         />
         <div ref={list} id="palette-list" className="palette-list" role="listbox" aria-label={t("palette.label")}>
           {found.map((command, i) => (
+            // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/interactive-supports-focus -- the keyboard stays in the field, which names the option it is on (aria-activedescendant)
             <div
               key={command.key}
               id={`palette-${i}`}

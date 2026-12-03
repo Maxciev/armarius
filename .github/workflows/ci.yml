@@ -1,4 +1,5 @@
-# Checks every change: the interface's types and tests, the Rust tests, clippy and the examples.
+# Checks every change: the interface's types, tests, lint and layout (ESLint, Prettier), the Rust's
+# layout (rustfmt), tests and clippy, and the examples.
 #
 # Runs on every push, and on every pull request. A pull request is checked as GitHub merges it
 # with the branch it goes into (`refs/pull/N/merge`), so what is checked there is what `main` will
@@ -45,13 +46,26 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@stable
         with:
-          components: clippy
+          components: clippy, rustfmt
 
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
 
       - run: pnpm install --frozen-lockfile
+
+      # The layout first, the cheapest: a file laid out otherwise than `pnpm format` or `cargo fmt`
+      # would lay it out fails here. Line endings are not a fault: git gives this runner CRLF, as on
+      # the maintainer's computer; Prettier keeps what it finds and rustfmt wants the system's own.
+      - name: Interface, layout
+        run: pnpm format:check
+
+      - name: Rust, layout
+        working-directory: src-tauri
+        run: cargo fmt --check
+
+      - name: Interface, lint
+        run: pnpm lint
 
       - name: Interface, types
         run: pnpm typecheck

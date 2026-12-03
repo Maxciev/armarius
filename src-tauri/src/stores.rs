@@ -29,16 +29,8 @@ fn last_name(author: &str) -> String {
 pub fn apple(http: &Http, title: &str, authors: &[String], storefront: &str) -> AppResult<Option<Offer>> {
     let author = authors.first().map(String::as_str).unwrap_or("");
     let term = format!("{title} {}", last_name(author)).trim().to_string();
-    let answer = http.json(
-        "apple",
-        APPLE_INTERVAL,
-        "GET",
-        "https://itunes.apple.com/search",
-        &[("term", &term), ("entity", "ebook"), ("country", storefront), ("limit", "10")],
-        &[],
-        Body::None,
-        "source",
-    )?;
+    let answer =
+        http.json("apple", APPLE_INTERVAL, "GET", "https://itunes.apple.com/search", &[("term", &term), ("entity", "ebook"), ("country", storefront), ("limit", "10")], &[], Body::None, "source")?;
     let wanted = last_name(author);
     let found = answer["results"].as_array().cloned().unwrap_or_default().into_iter().find(|r: &Value| {
         let name = r["trackName"].as_str().unwrap_or("");
@@ -46,11 +38,6 @@ pub fn apple(http: &Http, title: &str, authors: &[String], storefront: &str) -> 
         same_work(name, title) && (wanted.is_empty() || artist.split(' ').any(|w| w == wanted))
     });
     Ok(found.and_then(|r| {
-        Some(Offer {
-            store: "apple",
-            title: r["trackName"].as_str()?.to_string(),
-            url: r["trackViewUrl"].as_str()?.to_string(),
-            formatted_price: r["formattedPrice"].as_str().map(str::to_string),
-        })
+        Some(Offer { store: "apple", title: r["trackName"].as_str()?.to_string(), url: r["trackViewUrl"].as_str()?.to_string(), formatted_price: r["formattedPrice"].as_str().map(str::to_string) })
     }))
 }

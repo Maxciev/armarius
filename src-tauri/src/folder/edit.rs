@@ -5,15 +5,15 @@
 //! `history/` folder, so it can be undone. A removed book goes to the system's recycle bin, not
 //! into thin air.
 
-use super::apply::{save_spare, spare_covers, tidy, write_cover, Fetch};
-use super::card::{self, history, BookFile, Card, Open, Reading, SeriesRef, COVER_FILE};
+use super::apply::{Fetch, save_spare, spare_covers, tidy, write_cover};
+use super::card::{self, BookFile, COVER_FILE, Card, Open, Reading, SeriesRef, history};
 use super::index;
 use crate::bookfile;
 use crate::calibre::Book;
 use crate::error::{AppError, AppResult};
-use crate::sorting::collect::{collect_covers, Net};
+use crate::sorting::collect::{Net, collect_covers};
 use crate::sorting::evidence::{CoverSize, Evidence, Override};
-use crate::sorting::{arbitrate, review, Cover, Message, SortConfig};
+use crate::sorting::{Cover, Message, SortConfig, arbitrate, review};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::fs;
@@ -408,12 +408,8 @@ pub fn mark_reading(library: &Path, data: &Path, id: i64, percent: u8, now: i64)
         let same_place = card.reading.as_ref().is_some_and(|r| r.status == "reading" && r.percent == Some(percent));
         if !was_read && !same_place {
             let finished = percent >= 99;
-            card.reading = Some(Reading {
-                status: if finished { "read" } else { "reading" }.into(),
-                percent: (!finished).then_some(percent),
-                date: Some(card::iso(now)),
-                source: Some(OWN_READER.into()),
-            });
+            card.reading =
+                Some(Reading { status: if finished { "read" } else { "reading" }.into(), percent: (!finished).then_some(percent), date: Some(card::iso(now)), source: Some(OWN_READER.into()) });
             card.changed.insert("reading".into(), card::iso(now));
         }
     })?;
@@ -531,7 +527,7 @@ fn still_named(library: &Path, data: &Path, book: &Chosen) -> AppResult<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::bookfile::tests::{png, write_epub, MORT_OPF};
+    use crate::bookfile::tests::{MORT_OPF, png, write_epub};
     use crate::folder::{self, add};
     use std::path::PathBuf;
 
@@ -744,11 +740,20 @@ mod tests {
         // stopped after the first book: the second is not touched
         let stop = AtomicBool::new(false);
         let told = std::cell::Cell::new(0);
-        let done = to_each(&library, &data, &[mort.clone(), mort.clone()], ToEach::Unread, 0, &stop, &|n, total| {
-            told.set(n);
-            assert_eq!(total, 2);
-            stop.store(true, Ordering::SeqCst);
-        }, &deletes);
+        let done = to_each(
+            &library,
+            &data,
+            &[mort.clone(), mort.clone()],
+            ToEach::Unread,
+            0,
+            &stop,
+            &|n, total| {
+                told.set(n);
+                assert_eq!(total, 2);
+                stop.store(true, Ordering::SeqCst);
+            },
+            &deletes,
+        );
         assert_eq!((done.changed.len(), done.stopped, told.get()), (1, true, 1));
         assert_eq!(done.changed[0].read, None);
         // removed: the book leaves the folder and the index

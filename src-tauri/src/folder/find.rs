@@ -15,7 +15,7 @@ use super::index;
 use crate::calibre::Book;
 use crate::error::{AppError, AppResult};
 use rusqlite::types::Value;
-use rusqlite::{params, params_from_iter, Connection};
+use rusqlite::{Connection, params, params_from_iter};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeSet, HashSet};
 use std::path::Path;
@@ -664,7 +664,8 @@ fn find_ranking(data: &Path, library: Option<&Path>, query: &str, filters: &Filt
     if ranked && ids.len() > most_ranked {
         ranked = false;
     } else if ranked {
-        ids = conn.prepare(&format!("SELECT f.book FROM {from}{filter} ORDER BY bm25(search, {WEIGHTS}), f.book"))?.query_map(params_from_iter(args.iter()), |r| r.get(0))?.collect::<Result<_, _>>()?;
+        ids =
+            conn.prepare(&format!("SELECT f.book FROM {from}{filter} ORDER BY bm25(search, {WEIGHTS}), f.book"))?.query_map(params_from_iter(args.iter()), |r| r.get(0))?.collect::<Result<_, _>>()?;
     }
 
     // which reader holds a book is kept with the library, one file per reader, not in the index
@@ -728,18 +729,17 @@ pub fn facets(data: &Path) -> AppResult<Facets> {
     // "language unknown" always last
     out.languages.sort_by_key(|c| c.value == NO_LANGUAGE);
     let number = |n: Option<i64>| n.unwrap_or(0) as usize;
-    (out.books, out.year_from, out.year_to, out.rated, out.read, out.reading, out.organized) = conn.query_row(
-        "SELECT count(*), min(year), max(year), sum(rating IS NOT NULL), sum(read IS 'read'), sum(read IS 'reading'), sum(organized) FROM facts",
-        [],
-        |r| Ok((number(r.get(0)?), r.get::<_, Option<i64>>(1)?, r.get::<_, Option<i64>>(2)?, number(r.get(3)?), number(r.get(4)?), number(r.get(5)?), number(r.get(6)?))),
-    )?;
+    (out.books, out.year_from, out.year_to, out.rated, out.read, out.reading, out.organized) =
+        conn.query_row("SELECT count(*), min(year), max(year), sum(rating IS NOT NULL), sum(read IS 'read'), sum(read IS 'reading'), sum(organized) FROM facts", [], |r| {
+            Ok((number(r.get(0)?), r.get::<_, Option<i64>>(1)?, r.get::<_, Option<i64>>(2)?, number(r.get(3)?), number(r.get(4)?), number(r.get(5)?), number(r.get(6)?)))
+        })?;
     Ok(out)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::folder::card::{BookFile, Reading, SeriesRef, CARD_FORMAT};
+    use crate::folder::card::{BookFile, CARD_FORMAT, Reading, SeriesRef};
     use crate::folder::ensure_marker;
     use std::fs;
     use std::path::PathBuf;

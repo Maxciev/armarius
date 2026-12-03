@@ -8,13 +8,13 @@
 //! record), style sheets and SVG pictures `kindle:flow:N`. The table of contents is the NCX
 //! index.
 
-use super::headers::{be32, Header, NULL};
+use super::headers::{Header, NULL, be32};
 use super::{details, drop_unused, failed, index, inflate, is_not_a_resource, mobi6::tree, text};
-use crate::convert::book::{image_type, media_type_of, resolve, strip_doctype, Book, Toc, XHTML};
+use crate::convert::book::{Book, Toc, XHTML, image_type, media_type_of, resolve, strip_doctype};
 use crate::convert::xhtml::to_xhtml;
 use crate::error::AppResult;
-use regex::bytes::Regex as BytesRegex;
 use regex::Regex;
+use regex::bytes::Regex as BytesRegex;
 use std::collections::HashSet;
 use std::sync::LazyLock;
 
@@ -169,13 +169,16 @@ fn resources(records: &[&[u8]], ranges: &[(usize, usize)], book: &mut Book) -> V
                 container = Some(data.len() > 60 && &data[48..52] == b"EXTH" && data.windows(17).any(|w| w == b"application/image"));
             } else if kind == b"CRES" {
                 if container == Some(true)
-                    && let Some((media, ext)) = data.get(12..).and_then(image_type) {
-                        href = Some(book.add(&format!("images/{number:05}.{ext}"), media, data[12..].to_vec()));
-                    }
-            } else if container.is_none() && !(data.len() < 100 && data.windows(30).any(|w| w == b"calibre-placeholder-gif-for-az"))
-                && let Some((media, ext)) = image_type(data) {
-                    href = Some(book.add(&format!("images/{number:05}.{ext}"), media, data.to_vec()));
+                    && let Some((media, ext)) = data.get(12..).and_then(image_type)
+                {
+                    href = Some(book.add(&format!("images/{number:05}.{ext}"), media, data[12..].to_vec()));
                 }
+            } else if container.is_none()
+                && !(data.len() < 100 && data.windows(30).any(|w| w == b"calibre-placeholder-gif-for-az"))
+                && let Some((media, ext)) = image_type(data)
+            {
+                href = Some(book.add(&format!("images/{number:05}.{ext}"), media, data.to_vec()));
+            }
             map.push(href);
         }
     }
@@ -219,11 +222,7 @@ fn finish_page(markup: &str, title: &str, lang: Option<&str>) -> String {
     let markup = ENCODING.replace_all(markup, "");
     let bare = strip_doctype(&markup);
     let good = roxmltree::Document::parse(&bare).is_ok_and(|d| d.root_element().tag_name().name() == "html" && d.root_element().tag_name().namespace() == Some("http://www.w3.org/1999/xhtml"));
-    if good {
-        format!("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n{}", bare.trim_start())
-    } else {
-        to_xhtml(&markup, title, lang)
-    }
+    if good { format!("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n{}", bare.trim_start()) } else { to_xhtml(&markup, title, lang) }
 }
 
 pub fn read(records: &[&[u8]], base: usize, header: &Header, mobi6: Option<&Header>, pdb_name: &str) -> AppResult<Book> {
@@ -291,9 +290,10 @@ pub fn read(records: &[&[u8]], base: usize, header: &Header, mobi6: Option<&Head
                 let aid = f.aid.get(12..f.aid.len().saturating_sub(2)).unwrap_or("");
                 if let Ok(re) = BytesRegex::new(&format!(r#"(?i)<[^>]*\said\s*=\s*['"]{}['"][^>]*>"#, regex::escape(aid)))
                     && let Some(m) = re.find(&markup)
-                        && let Some(gt) = markup[m.start() + 1..].iter().position(|&c| c == b'>') {
-                            at = (m.start() + 1 + gt + 1 + f.start).min(markup.len());
-                        }
+                    && let Some(gt) = markup[m.start() + 1..].iter().position(|&c| c == b'>')
+                {
+                    at = (m.start() + 1 + gt + 1 + f.start).min(markup.len());
+                }
             }
             markup.splice(at..at, piece.iter().copied());
             base_ptr += f.len;
@@ -394,11 +394,7 @@ pub fn read(records: &[&[u8]], base: usize, header: &Header, mobi6: Option<&Head
         let mut text = codec.decode(piece(range));
         let flow = if let Some(svg) = SVG_OPEN.find(&text) {
             let from_svg = text[svg.start()..].to_string();
-            if SVG_IMAGE.is_match(&from_svg) {
-                Flow { text: from_svg, inline: true, href: None }
-            } else {
-                Flow { text, inline: false, href: Some(format!("images/svgimg{j:04}.svg")) }
-            }
+            if SVG_IMAGE.is_match(&from_svg) { Flow { text: from_svg, inline: true, href: None } } else { Flow { text, inline: false, href: Some(format!("images/svgimg{j:04}.svg")) } }
         } else if text.contains("[CDATA[") {
             text = format!("<style type=\"text/css\">\n{text}\n</style>\n");
             Flow { text, inline: true, href: None }
@@ -443,13 +439,14 @@ pub fn read(records: &[&[u8]], base: usize, header: &Header, mobi6: Option<&Head
     let first_page = format!("text/{}", reader.parts[0].name);
     book.toc = tree(toc_entries.into_iter().map(|(title, href, parent)| (title, href.unwrap_or_else(|| first_page.clone()), parent)).collect());
     if book.toc.len() < 2
-        && let Some((page, id)) = toc_page {
-            let href = format!("text/{}", reader.parts[page].name);
-            let inline = inline_toc(&book, &href, &codec.decode(&id));
-            if inline.len() > book.toc.len() {
-                book.toc = inline;
-            }
+        && let Some((page, id)) = toc_page
+    {
+        let href = format!("text/{}", reader.parts[page].name);
+        let inline = inline_toc(&book, &href, &codec.decode(&id));
+        if inline.len() > book.toc.len() {
+            book.toc = inline;
         }
+    }
     clean_links(&mut book);
 
     let cover_offset = header.exth.as_ref().and_then(|e| e.cover_offset).or_else(|| mobi6.and_then(|m| m.exth.as_ref()?.cover_offset));
@@ -600,9 +597,10 @@ fn clean_links(book: &mut Book) {
     fn walk(toc: &mut [Toc], ids: &std::collections::HashMap<String, HashSet<String>>) {
         for entry in toc {
             if let Some((file, fragment)) = entry.href.split_once('#')
-                && ids.get(file).is_some_and(|known| !known.contains(fragment)) {
-                    entry.href = file.to_string();
-                }
+                && ids.get(file).is_some_and(|known| !known.contains(fragment))
+            {
+                entry.href = file.to_string();
+            }
             walk(&mut entry.children, ids);
         }
     }

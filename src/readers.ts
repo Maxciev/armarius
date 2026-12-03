@@ -48,7 +48,7 @@ export function readerLabel(reader: { name: string; owner?: string | null }, fal
 
 /** The letter shown in a reader's dot: its owner's initial (helps when two colours look alike). */
 export function readerInitial(owner?: string | null): string {
-  return owner ? Array.from(owner.trim())[0]?.toLocaleUpperCase() ?? "" : "";
+  return owner ? (Array.from(owner.trim())[0]?.toLocaleUpperCase() ?? "") : "";
 }
 
 /** The colours a reader's owner can choose from: those of the cycles, and four more. */

@@ -9,7 +9,7 @@
 
 use armarius_lib::hardcover_auth::{self, Endpoints, Page, TokenError};
 use armarius_lib::releases;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::sync::atomic::AtomicBool;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -58,7 +58,12 @@ fn main() {
             std::process::exit(1);
         }
     };
-    println!("signed in: access token {}, refresh token {}, good for {} s", shape(&session.access_token), session.refresh_token.as_deref().map(shape).unwrap_or_else(|| "NONE".into()), session.expires_at.saturating_sub(now()));
+    println!(
+        "signed in: access token {}, refresh token {}, good for {} s",
+        shape(&session.access_token),
+        session.refresh_token.as_deref().map(shape).unwrap_or_else(|| "NONE".into()),
+        session.expires_at.saturating_sub(now())
+    );
 
     println!("who: {:?}", releases::hardcover_username(&session.access_token).map_err(|e| e.to_string()));
     // what "Missing books" needs: the search, then a direct lookup
@@ -70,7 +75,12 @@ fn main() {
     // the renewal Armarius does by itself before the access token runs out
     let renewed = match hardcover_auth::renew(&endpoints, &client, &session, now()) {
         Ok(renewed) => {
-            println!("renewed: new access token {}, refresh token {}, good for {} s", renewed.access_token != session.access_token, if renewed.refresh_token != session.refresh_token { "replaced" } else { "kept" }, renewed.expires_at.saturating_sub(now()));
+            println!(
+                "renewed: new access token {}, refresh token {}, good for {} s",
+                renewed.access_token != session.access_token,
+                if renewed.refresh_token != session.refresh_token { "replaced" } else { "kept" },
+                renewed.expires_at.saturating_sub(now())
+            );
             println!("renewed token accepted: {:?}", releases::check_key(&renewed.access_token).map_err(|e| e.to_string()));
             renewed
         }
@@ -85,7 +95,10 @@ fn main() {
     for (token, hint) in [(renewed.refresh_token.as_deref().unwrap_or_default(), "refresh_token"), (renewed.access_token.as_str(), "access_token")] {
         let agent: ureq::Agent = ureq::Agent::config_builder().http_status_as_error(false).timeout_global(Some(Duration::from_secs(30))).build().into();
         let answer = agent.post(&endpoints.revoke).header("User-Agent", releases::http::USER_AGENT).send_form([("token", token), ("token_type_hint", hint), ("client_id", client.as_str())]);
-        println!("revoking the {hint}: {}", answer.map(|mut r| format!("HTTP {} {}", r.status().as_u16(), r.body_mut().read_to_string().unwrap_or_default().chars().take(200).collect::<String>())).unwrap_or_else(|e| e.to_string()));
+        println!(
+            "revoking the {hint}: {}",
+            answer.map(|mut r| format!("HTTP {} {}", r.status().as_u16(), r.body_mut().read_to_string().unwrap_or_default().chars().take(200).collect::<String>())).unwrap_or_else(|e| e.to_string())
+        );
     }
     hardcover_auth::revoke(&endpoints, &client, &renewed);
     println!("after signing out, access token refused: {}", releases::check_key(&renewed.access_token).is_err());

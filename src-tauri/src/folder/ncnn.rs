@@ -12,7 +12,7 @@
 use crate::error::{AppError, AppResult};
 use image::RgbImage;
 use libloading::Library;
-use std::ffi::{c_char, c_int, c_void, CStr, OsString};
+use std::ffi::{CStr, OsString, c_char, c_int, c_void};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -358,7 +358,16 @@ mod tests {
             let upscaler = Upscaler::new(&library, device).unwrap();
             let started = std::time::Instant::now();
             let big = upscaler.upscale(&image, &AtomicBool::new(false), &|_| {}).unwrap();
-            println!("{device:?}: gpu {} (ncnn {}), {} × {} → {} × {} in {:.1} s", upscaler.on_gpu(), upscaler.version(), image.width(), image.height(), big.width(), big.height(), started.elapsed().as_secs_f32());
+            println!(
+                "{device:?}: gpu {} (ncnn {}), {} × {} → {} × {} in {:.1} s",
+                upscaler.on_gpu(),
+                upscaler.version(),
+                image.width(),
+                image.height(),
+                big.width(),
+                big.height(),
+                started.elapsed().as_secs_f32()
+            );
             assert_eq!(big.dimensions(), (image.width() * SCALE, image.height() * SCALE));
             if device == Device::Processor {
                 assert!(!upscaler.on_gpu());

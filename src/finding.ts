@@ -447,7 +447,9 @@ export function useFound(lib: LibraryView | null, query: string, filters: Filter
   const [answer, setAnswer] = useState<(Found & { key: string }) | null>(null);
   // what the questions need at the moment they are asked
   const now = useRef({ lib, readers, failed: false });
+  // eslint-disable-next-line react-hooks/refs -- what the questions need when they are asked, for answers that come later
   now.current.lib = lib;
+  // eslint-disable-next-line react-hooks/refs -- the readers known, for the same answers
   now.current.readers = readers;
   const line = useRef<SearchLine<{ query: string; filters: Filters }, Found> | null>(null);
   line.current ??= new SearchLine(
@@ -476,12 +478,13 @@ export function useFound(lib: LibraryView | null, query: string, filters: Filter
     if (!lib || !active) {
       line.current!.clear();
       // (the next search starts from the whole library, not from the answer to another one)
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- no library, or nothing asked: the answer to the question before goes
       setAnswer(null);
       return;
     }
     const typing = was.lib === lib && was.filtersKey === filtersKey && was.query !== query.trim();
     line.current!.want(key, { query: query.trim(), filters: tidy(filters) }, typing);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` holds the words and the filters: asked again when it changes
   }, [lib, indexed, active, key]);
   return useMemo(() => {
     if (!lib || !active) return EVERY_BOOK;
@@ -498,6 +501,7 @@ export function useFacets(lib: LibraryView | null): Facets | null {
   useEffect(() => {
     const mine = ++turn.current;
     if (!lib) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- no library, no filters
       setFacets(null);
       return;
     }
@@ -537,6 +541,7 @@ export function useShelves(lib: LibraryView | null, onError: (error: unknown) =>
   useEffect(() => {
     const mine = ++turn.current;
     if (!here) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- not a library of one's own: no shelves
       setList([]);
       return;
     }

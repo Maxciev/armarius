@@ -61,7 +61,15 @@ fn main() {
                         words(&after)
                     );
                 }
-                Err(e) => println!("{:<45} {:>5} → {:<5} {:>6.1}s FAILED {}: {}", book.title.chars().take(45).collect::<String>(), book.formats.join("+"), to, seconds, e.code, e.detail.chars().take(160).collect::<String>()),
+                Err(e) => println!(
+                    "{:<45} {:>5} → {:<5} {:>6.1}s FAILED {}: {}",
+                    book.title.chars().take(45).collect::<String>(),
+                    book.formats.join("+"),
+                    to,
+                    seconds,
+                    e.code,
+                    e.detail.chars().take(160).collect::<String>()
+                ),
             }
         }
     }

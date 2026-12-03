@@ -28,10 +28,7 @@ use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 fn words(text: &str) -> Vec<String> {
-    text.split(|c: char| !(c.is_alphanumeric() || c == '-'))
-        .map(|w| w.trim_matches('-').to_lowercase())
-        .filter(|w| !w.is_empty())
-        .collect()
+    text.split(|c: char| !(c.is_alphanumeric() || c == '-')).map(|w| w.trim_matches('-').to_lowercase()).filter(|w| !w.is_empty()).collect()
 }
 
 /// Words without their hyphens, for the runs of five words: a kept or lost hyphen is counted
@@ -83,10 +80,8 @@ fn hyphen_errors(text: &str, orig: &str) -> Vec<(String, usize)> {
     };
     let (hw, ho) = (count(text), count(orig));
     let joined: HashSet<String> = ho.keys().filter(|k| k.contains('-')).map(|k| k.replace('-', "")).collect();
-    let mut out: Vec<(String, usize)> = hw
-        .into_iter()
-        .filter(|(word, _)| !ho.contains_key(word) && if word.contains('-') { ho.contains_key(&word.replace('-', "")) } else { joined.contains(word) })
-        .collect();
+    let mut out: Vec<(String, usize)> =
+        hw.into_iter().filter(|(word, _)| !ho.contains_key(word) && if word.contains('-') { ho.contains_key(&word.replace('-', "")) } else { joined.contains(word) }).collect();
     out.sort();
     out
 }

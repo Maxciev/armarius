@@ -31,9 +31,24 @@ fn main() {
         let owned = unit.volumes.iter().filter(|v| v.status == releases::VolumeStatus::Owned && !v.extra).count();
         let books = owned_count.get(&unit.key).copied().unwrap_or(0);
         let poor = books >= 3 && unit.volumes.iter().filter(|v| v.status == releases::VolumeStatus::Owned).count() * 2 < books;
-        println!("{}{} — {} owned of {} books{} · {}", unit.series, unit.cycle.as_deref().map(|c| format!(" › {c}")).unwrap_or_default(), owned, books, if poor { " · RECOGNIZES TOO FEW" } else { "" }, unit.source_name.as_deref().unwrap_or("-"));
+        println!(
+            "{}{} — {} owned of {} books{} · {}",
+            unit.series,
+            unit.cycle.as_deref().map(|c| format!(" › {c}")).unwrap_or_default(),
+            owned,
+            books,
+            if poor { " · RECOGNIZES TOO FEW" } else { "" },
+            unit.source_name.as_deref().unwrap_or("-")
+        );
         for v in missing {
-            println!("    {:?}{} #{} {} ({})", v.status, if v.extra { " extra" } else { "" }, v.position, v.title, v.date.as_deref().map(str::to_string).or(v.year.map(|y| y.to_string())).unwrap_or_default());
+            println!(
+                "    {:?}{} #{} {} ({})",
+                v.status,
+                if v.extra { " extra" } else { "" },
+                v.position,
+                v.title,
+                v.date.as_deref().map(str::to_string).or(v.year.map(|y| y.to_string())).unwrap_or_default()
+            );
         }
     }
 }

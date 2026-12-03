@@ -7,8 +7,8 @@
 //! not there are left out, and a long page is cut into pages at its chapters: the parts of its
 //! body that open with a heading, or the large `<div>`s calibre makes of each file of a book.
 
-use super::{assemble, decode, failed, finish_meta, parse_xml, unzip, Block, Layout};
-use crate::convert::book::{dir_of, escape, image_type, media_type_of, percent_decode, relative, resolve, Book, Meta};
+use super::{Block, Layout, assemble, decode, failed, finish_meta, parse_xml, unzip};
+use crate::convert::book::{Book, Meta, dir_of, escape, image_type, media_type_of, percent_decode, relative, resolve};
 use crate::convert::xhtml::to_xhtml;
 use crate::error::AppResult;
 use regex::Regex;
@@ -63,7 +63,8 @@ static CHARSET: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"(?i)<meta[^>]+c
 static META: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"(?i)<meta\s+name\s*=\s*["']([^"']+)["']\s+content\s*=\s*["']([^"']*)["']"#).expect("a pattern"));
 
 const BLOCK_TAGS: [&str; 30] = [
-    "p", "div", "h1", "h2", "h3", "h4", "h5", "h6", "table", "ul", "ol", "dl", "blockquote", "pre", "hr", "section", "article", "aside", "header", "footer", "nav", "figure", "address", "center", "main", "form", "svg", "hgroup", "details", "fieldset",
+    "p", "div", "h1", "h2", "h3", "h4", "h5", "h6", "table", "ul", "ol", "dl", "blockquote", "pre", "hr", "section", "article", "aside", "header", "footer", "nav", "figure", "address", "center",
+    "main", "form", "svg", "hgroup", "details", "fieldset",
 ];
 
 /// Reads an HTML file or an HTMLZ.
@@ -88,11 +89,12 @@ pub fn read(path: &Path) -> AppResult<Book> {
             let (meta, cover) = read_opf(opf);
             book.meta = meta;
             if let Some(cover) = cover.and_then(|c| resolve(opf_path, &c)).map(|(p, _)| p)
-                && let Some(data) = entries.get(&cover) {
-                    let media = image_type(data).map_or(media_type_of(&cover), |t| t.0);
-                    book.add(&cover, media, data.clone());
-                    book.cover = Some(cover);
-                }
+                && let Some(data) = entries.get(&cover)
+            {
+                let media = image_type(data).map_or(media_type_of(&cover), |t| t.0);
+                book.add(&cover, media, data.clone());
+                book.cover = Some(cover);
+            }
         }
         from_html(&mut book, &html, &page, &Source::Zip(entries));
     } else {
@@ -123,7 +125,8 @@ fn read_opf(opf: &str) -> (Meta, Option<String>) {
     let text = crate::convert::book::strip_doctype(opf);
     let Ok(doc) = parse_xml(&text) else { return (meta, None) };
     let Some(metadata) = doc.descendants().find(|n| n.tag_name().name() == "metadata") else { return (meta, None) };
-    let texts = |name: &str| -> Vec<String> { metadata.descendants().filter(|n| n.tag_name().name() == name).filter_map(|n| n.text()).map(|t| t.trim().to_string()).filter(|t| !t.is_empty()).collect() };
+    let texts =
+        |name: &str| -> Vec<String> { metadata.descendants().filter(|n| n.tag_name().name() == name).filter_map(|n| n.text()).map(|t| t.trim().to_string()).filter(|t| !t.is_empty()).collect() };
     let named = |name: &str| metadata.descendants().find(|n| n.tag_name().name() == "meta" && n.attribute("name") == Some(name)).and_then(|n| n.attribute("content")).map(str::to_string);
     meta.title = texts("title").into_iter().next().unwrap_or_default();
     meta.authors = metadata
@@ -177,7 +180,9 @@ impl Gather<'_> {
             // another page: only this one is read
             return None;
         }
-        let href = if book.item(&href).is_some() { href } else {
+        let href = if book.item(&href).is_some() {
+            href
+        } else {
             let (media, data) = if lower.ends_with(".css") {
                 ("text/css", self.css(book, &href, &String::from_utf8_lossy(&data)).into_bytes())
             } else {
@@ -251,9 +256,10 @@ fn from_html(book: &mut Book, html: &str, page: &str, source: &Source) {
             }
             // a link to a place of this same page
             if let Some((path, fragment)) = resolve(&gather.page, link)
-                && path == gather.page {
-                    return fragment.map(|f| format!(" {}=\"#{}\"", &c[1], escape(&f))).unwrap_or_default();
-                }
+                && path == gather.page
+            {
+                return fragment.map(|f| format!(" {}=\"#{}\"", &c[1], escape(&f))).unwrap_or_default();
+            }
             let page = gather.page.clone();
             match gather.bring(book, &page, link) {
                 Some(href) => format!(" {}=\"{}\"", &c[1], escape(&relative(&page, &href))),

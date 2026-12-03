@@ -5,7 +5,7 @@
 //! are rewritten; every other part of the book is copied byte for byte. If anything is unclear,
 //! nothing is embedded and the caller sends the file as it is.
 
-use super::{cover_item, parse, read_epub, zip_text, MAX_OPF_BYTES};
+use super::{MAX_OPF_BYTES, cover_item, parse, read_epub, zip_text};
 use std::fs::File;
 use std::io::Write;
 use std::path::Path;
@@ -188,7 +188,7 @@ pub fn write_copy(source: &Path, target: &Path, meta: &Embed) -> Result<(), Stri
 
 #[cfg(test)]
 mod tests {
-    use super::super::tests::{png, write_epub, MORT_OPF};
+    use super::super::tests::{MORT_OPF, png, write_epub};
     use super::*;
     use crate::bookfile::{read, to_jpeg};
 
@@ -199,7 +199,9 @@ mod tests {
         std::fs::create_dir_all(&tmp).unwrap();
         // an EPUB whose cover is a JPEG, with a messy title
         let old_cover = to_jpeg(&png(80, 120)).unwrap();
-        let opf = MORT_OPF.replace("<dc:title>Mort</dc:title>", "<dc:title id=\"t\">Mort [4] &amp; co</dc:title>").replace("images/the%20cover.png\" media-type=\"image/png\"", "images/cover.jpg\" media-type=\"image/jpeg\"");
+        let opf = MORT_OPF
+            .replace("<dc:title>Mort</dc:title>", "<dc:title id=\"t\">Mort [4] &amp; co</dc:title>")
+            .replace("images/the%20cover.png\" media-type=\"image/png\"", "images/cover.jpg\" media-type=\"image/jpeg\"");
         let source = tmp.join("source.epub");
         write_epub(&source, &opf, Some(("images/cover.jpg", &old_cover)));
         let before = std::fs::read(&source).unwrap();

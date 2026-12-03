@@ -75,12 +75,7 @@ describe("table sorting", () => {
   });
 
   it("sorts numbers as numbers and leaves books without one last", () => {
-    expect(titles(sortForTable(books, { column: "cycleIndex", descending: false }, "en")).slice(0, 4)).toEqual([
-      "The Final Empire",
-      "The Way of Kings",
-      "The Well of Ascension",
-      "Words of Radiance",
-    ]);
+    expect(titles(sortForTable(books, { column: "cycleIndex", descending: false }, "en")).slice(0, 4)).toEqual(["The Final Empire", "The Way of Kings", "The Well of Ascension", "Words of Radiance"]);
     expect(titles(sortForTable(books, { column: "seriesIndex", descending: true }, "en"))[0]).toBe("Words of Radiance");
     expect(titles(sortForTable(books, { column: "seriesIndex", descending: true }, "en")).slice(-1)).toEqual(["Tress of the Emerald Sea"]);
     // 12 after 9, not before it as text would have it

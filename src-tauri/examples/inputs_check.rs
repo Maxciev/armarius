@@ -12,7 +12,7 @@
 //! EPUB the file was made from (same name). The folder given is only read; calibre's EPUBs are
 //! kept in the scratch folder and made again only when missing.
 
-use armarius_lib::convert::book::{resolve, Book, Toc};
+use armarius_lib::convert::book::{Book, Toc, resolve};
 use armarius_lib::convert::input;
 use std::collections::{HashMap, HashSet};
 use std::fs;
@@ -24,10 +24,22 @@ const CALIBRE: &str = r"C:\Program Files\Calibre2\ebook-convert.exe";
 
 fn format_of(name: &str) -> Option<&'static str> {
     let lower = name.to_lowercase();
-    [(".fb2.zip", "FB2"), (".fbz", "FB2"), (".fb2", "FB2"), (".txt", "TXT"), (".htmlz", "HTMLZ"), (".html", "HTML"), (".htm", "HTML"), (".xhtml", "HTML"), (".docx", "DOCX"), (".odt", "ODT"), (".rtf", "RTF")]
-        .iter()
-        .find(|(ext, _)| lower.ends_with(ext))
-        .map(|(_, f)| *f)
+    [
+        (".fb2.zip", "FB2"),
+        (".fbz", "FB2"),
+        (".fb2", "FB2"),
+        (".txt", "TXT"),
+        (".htmlz", "HTMLZ"),
+        (".html", "HTML"),
+        (".htm", "HTML"),
+        (".xhtml", "HTML"),
+        (".docx", "DOCX"),
+        (".odt", "ODT"),
+        (".rtf", "RTF"),
+    ]
+    .iter()
+    .find(|(ext, _)| lower.ends_with(ext))
+    .map(|(_, f)| *f)
 }
 
 fn words(book: &Book) -> HashMap<String, usize> {
@@ -170,7 +182,11 @@ fn main() {
             bad_links,
             short(&ours.meta.title, 30),
             short(&ours.meta.authors.join(", "), 25),
-            theirs.as_ref().filter(|t| t.meta.title != ours.meta.title || t.meta.authors != ours.meta.authors).map(|t| format!("  (calibre: {} / {})", short(&t.meta.title, 30), short(&t.meta.authors.join(", "), 25))).unwrap_or_default()
+            theirs
+                .as_ref()
+                .filter(|t| t.meta.title != ours.meta.title || t.meta.authors != ours.meta.authors)
+                .map(|t| format!("  (calibre: {} / {})", short(&t.meta.title, 30), short(&t.meta.authors.join(", "), 25)))
+                .unwrap_or_default()
         );
     }
 }

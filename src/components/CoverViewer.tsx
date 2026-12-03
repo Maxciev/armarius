@@ -98,6 +98,7 @@ export function CoverViewer({ covers, start, chosen, onChoose, onClose }: Props)
 
   // the keyboard: Escape closes, the arrows go from one cover to the next
   const keys = useRef({ step, onClose });
+  // eslint-disable-next-line react-hooks/refs -- the latest handlers, for the listeners set up once: written at each drawing on purpose
   keys.current = { step, onClose };
   const comparing = right !== null;
   useEffect(() => {
@@ -175,6 +176,7 @@ export function CoverViewer({ covers, start, chosen, onChoose, onClose }: Props)
         {shown.map((cover, pane) =>
           cover ? (
             <figure key={pane} className="viewer-pane">
+              {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- a click on the cover closes it, Escape does from the keyboard */}
               <div
                 className={zoomed ? "viewer-frame viewer-zoomed" : "viewer-frame"}
                 ref={(el) => {

@@ -78,7 +78,14 @@ function stopWatching() {
   watching = 0;
 }
 
-const CHANGED_LABELS: Record<string, string> ={ title: "sort.fields.title", authors: "sort.fields.authors", series: "sort.fields.series", cover: "sort.cover", summary: "sort.fields.comments", read: "book.read" };
+const CHANGED_LABELS: Record<string, string> = {
+  title: "sort.fields.title",
+  authors: "sort.fields.authors",
+  series: "sort.fields.series",
+  cover: "sort.cover",
+  summary: "sort.fields.comments",
+  read: "book.read",
+};
 
 export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onReadersChanged }: Props) {
   const { t, i18n } = useTranslation();
@@ -104,6 +111,7 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
   // what was kept was read against another library: read again, out of sight
   const stale = useRef(!!kept && kept.lib !== lib);
   const libNow = useRef(lib);
+  // eslint-disable-next-line react-hooks/refs -- the library now, for answers that come later: written at each drawing on purpose
   libNow.current = lib;
   // books put on the reader since its contents were read
   const [sentNow, setSentNow] = useState<Set<number>>(() => kept?.sentNow ?? new Set());
@@ -156,6 +164,7 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
   // Look for a reader when the page opens, then every few seconds: plugging one in is enough.
   useEffect(() => {
     if (!canSend) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the reader is looked for when the page opens
     refresh();
     const timer = window.setInterval(() => {
       if (!document.hidden) refresh();
@@ -207,6 +216,7 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
     if (!deviceKey || !deviceRoot) {
       shelfOf.current = null;
       kept = null;
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- no reader, no shelf of it
       setShelf(null);
       setReading(null);
       return;
@@ -230,6 +240,7 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
   // and when the user names the reader's family, which decides its formats
   useEffect(() => {
     if (!deviceRoot || !canSend) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- no reader, nothing to plan
       setPlans(new Map());
       return;
     }
@@ -304,7 +315,7 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
   const compared = useMemo(() => {
     if (!focus || !lib) return [];
     return focus.kind === "author" ? shelfBooks(lib.books, "author", focus.name) : lib.books.filter((b) => b.series === focus.name).sort((a, b) => a.seriesIndex - b.seriesIndex);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the language changes the order (collation): a dependency the rule cannot see
   }, [focus, lib, i18n.language]);
   /** Books of that author on the reader that the library does not have. */
   const strangers = useMemo(() => {
@@ -355,6 +366,7 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
     setError(null);
     setReport(null);
     setConverting(null);
+    // eslint-disable-next-line react-hooks/purity -- in the sending's handler, not while drawing
     const startedAt = Date.now();
     setSending({ done: 0, total: ids.length, title: "", startedAt, refresh: refreshCopies });
     const unlisten = await listen<[number, number, string]>("device-send", (e) => {
@@ -444,12 +456,19 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
   // where the transfer is, and how long is left at the pace so far
   const transferBar = (() => {
     if (!sending) return null;
+    // eslint-disable-next-line react-hooks/purity -- the time left is a guess, drawn again at each book sent
     const left = sending.done >= 1 ? (((Date.now() - sending.startedAt) / 1000) * (sending.total - sending.done)) / sending.done : null;
     return (
       <div className="folder-progress" role="status">
         <span>
           {converting
-            ? t("reader.converting", { done: nf.format(Math.min(sending.done + 1, sending.total)), total: nf.format(sending.total), title: converting.title, format: converting.to, percent: Math.round(converting.percent) })
+            ? t("reader.converting", {
+                done: nf.format(Math.min(sending.done + 1, sending.total)),
+                total: nf.format(sending.total),
+                title: converting.title,
+                format: converting.to,
+                percent: Math.round(converting.percent),
+              })
             : t("reader.sending", { done: nf.format(Math.min(sending.done + 1, sending.total)), total: nf.format(sending.total), title: sending.title || "…" })}
           {left !== null && left >= 5 ? ` · ${t("reader.timeLeft", { duration: fmtDuration(left) })}` : ""}
         </span>
@@ -530,7 +549,7 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
             {devices && devices.length > 1 ? (
               <div className="chips" role="radiogroup" aria-label={t("reader.which")}>
                 {devices.map((d) => (
-                  <button key={d.root} type="button" role="radio" className="chip" aria-checked={d.root === device.root} aria-pressed={d.root === device.root} onClick={() => setChosen(d.root)} disabled={busy}>
+                  <button key={d.root} type="button" role="radio" className="chip" aria-checked={d.root === device.root} onClick={() => setChosen(d.root)} disabled={busy}>
                     <bdi>{d.name || d.root}</bdi>
                   </button>
                 ))}
@@ -538,7 +557,8 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
             ) : null}
             <div className="section-head">
               <h2>
-                <span className="reader-dot reader-dot-big" style={{ background: readerColor(readers, device.key) }} aria-hidden="true" /> <bdi>{readerLabel({ name: device.name, owner: readers.find((r) => r.key === device.key)?.owner }, t("reader.familyOther"))}</bdi>
+                <span className="reader-dot reader-dot-big" style={{ background: readerColor(readers, device.key) }} aria-hidden="true" />{" "}
+                <bdi>{readerLabel({ name: device.name, owner: readers.find((r) => r.key === device.key)?.owner }, t("reader.familyOther"))}</bdi>
               </h2>
               {device.transport === "mtp" ? null : (
                 <button type="button" className="secondary" onClick={eject} disabled={busy || !!reading}>
@@ -646,7 +666,9 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
 
       {report ? (
         <div className={`banner add-result ${report.failed.length ? "banner-error" : "banner-ok"}`} role="status">
-          {report.sent.length ? <p>{report.refresh ? count("reader.refreshed", report.sent.length) : t("reader.sent", { count: report.sent.length, n: nf.format(report.sent.length), size: fmtBytes(report.bytes) })}</p> : null}
+          {report.sent.length ? (
+            <p>{report.refresh ? count("reader.refreshed", report.sent.length) : t("reader.sent", { count: report.sent.length, n: nf.format(report.sent.length), size: fmtBytes(report.bytes) })}</p>
+          ) : null}
           {report.converted.length ? <p>{count("reader.converted", report.converted.length)}</p> : null}
           {report.cancelled ? <p>{t("reader.cancelled")}</p> : null}
           {report.sent.length ? <p>{t(device?.transport === "mtp" ? "reader.sentNoteMtp" : "reader.sentNote")}</p> : null}
@@ -720,10 +742,10 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
             <h2 id="t-pick">{focus ? t("reader.compareTitle") : t("reader.pick")}</h2>
             {focus ? null : (
               <div className="chips" role="radiogroup" aria-label={t("sort.filterLabel")}>
-                <button type="button" role="radio" className="chip" aria-checked={!showAll} aria-pressed={!showAll} onClick={() => setShowAll(false)}>
+                <button type="button" role="radio" className="chip" aria-checked={!showAll} onClick={() => setShowAll(false)}>
                   {t("reader.filterMissing")}
                 </button>
-                <button type="button" role="radio" className="chip" aria-checked={showAll} aria-pressed={showAll} onClick={() => setShowAll(true)}>
+                <button type="button" role="radio" className="chip" aria-checked={showAll} onClick={() => setShowAll(true)}>
                   {t("reader.filterAll")}
                 </button>
               </div>
@@ -746,7 +768,11 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
           {focus ? (
             <>
               <div className="folder-actions">
-                <button type="button" className="link small" onClick={() => setPicked((current) => new Set([...current, ...compared.filter((b) => !onReader.has(b.id) && readable(b)).map((b) => b.id)]))}>
+                <button
+                  type="button"
+                  className="link small"
+                  onClick={() => setPicked((current) => new Set([...current, ...compared.filter((b) => !onReader.has(b.id) && readable(b)).map((b) => b.id)]))}
+                >
                   {t("reader.selectShown")}
                 </button>
                 <button type="button" className="link small" onClick={() => setPicked(new Set())} disabled={picked.size === 0}>
@@ -762,7 +788,8 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
                 </div>
                 <div className="compare-side">
                   <h3>
-                    <bdi>{readerLabel({ name: device.name, owner: readers.find((r) => r.key === device.key)?.owner }, t("reader.title"))}</bdi> <span className="muted">· {nf.format(compared.filter((b) => onReader.has(b.id)).length)}</span>
+                    <bdi>{readerLabel({ name: device.name, owner: readers.find((r) => r.key === device.key)?.owner }, t("reader.title"))}</bdi>{" "}
+                    <span className="muted">· {nf.format(compared.filter((b) => onReader.has(b.id)).length)}</span>
                   </h3>
                   <div className="compare-grid">{compared.map((b) => tile(b, "reader"))}</div>
                 </div>

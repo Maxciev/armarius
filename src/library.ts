@@ -105,9 +105,7 @@ export function buildSeries(books: Book[]): SeriesInfo[] {
 
 export function sortSeries(series: SeriesInfo[], order: "size" | "name"): SeriesInfo[] {
   const c = collator();
-  return order === "size"
-    ? [...series].sort((a, b) => b.books.length - a.books.length || c.compare(a.name, b.name))
-    : [...series].sort((a, b) => c.compare(a.name, b.name));
+  return order === "size" ? [...series].sort((a, b) => b.books.length - a.books.length || c.compare(a.name, b.name)) : [...series].sort((a, b) => c.compare(a.name, b.name));
 }
 
 export type SortKey = "added" | "title" | "author" | "pubdate";
@@ -128,13 +126,7 @@ export function sortBooks(books: Book[], key: SortKey): Book[] {
     case "title":
       return list.sort((a, b) => c.compare(a.sort, b.sort));
     case "author":
-      return list.sort(
-        (a, b) =>
-          c.compare(a.authorSort, b.authorSort) ||
-          c.compare(a.series ?? "", b.series ?? "") ||
-          a.seriesIndex - b.seriesIndex ||
-          c.compare(a.sort, b.sort),
-      );
+      return list.sort((a, b) => c.compare(a.authorSort, b.authorSort) || c.compare(a.series ?? "", b.series ?? "") || a.seriesIndex - b.seriesIndex || c.compare(a.sort, b.sort));
     case "pubdate":
       return list.sort((a, b) => dateOrder(a.pubdate ?? "9999", b.pubdate ?? "9999") || c.compare(a.sort, b.sort));
   }
@@ -180,9 +172,7 @@ export function buildAuthors(books: Book[]): AuthorInfo[] {
 
 export function sortAuthors(authors: AuthorInfo[], order: "size" | "name"): AuthorInfo[] {
   const c = collator();
-  return order === "size"
-    ? [...authors].sort((a, b) => b.books.length - a.books.length || c.compare(a.sort, b.sort))
-    : [...authors].sort((a, b) => c.compare(a.sort, b.sort));
+  return order === "size" ? [...authors].sort((a, b) => b.books.length - a.books.length || c.compare(a.sort, b.sort)) : [...authors].sort((a, b) => c.compare(a.sort, b.sort));
 }
 
 /** What a shelf gathers: the books of one author, or of one cycle. */
@@ -234,9 +224,7 @@ export function languageCounts(books: Book[]): LanguageCount[] {
   for (const book of books) {
     for (const key of bookLanguageKeys(book)) counts.set(key, (counts.get(key) ?? 0) + 1);
   }
-  return [...counts]
-    .map(([code, count]) => ({ code, count }))
-    .sort((a, b) => Number(a.code === NO_LANGUAGE) - Number(b.code === NO_LANGUAGE) || b.count - a.count || a.code.localeCompare(b.code));
+  return [...counts].map(([code, count]) => ({ code, count })).sort((a, b) => Number(a.code === NO_LANGUAGE) - Number(b.code === NO_LANGUAGE) || b.count - a.count || a.code.localeCompare(b.code));
 }
 
 /** Whether a book is in the chosen language; null is "all languages". */

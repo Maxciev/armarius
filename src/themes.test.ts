@@ -1,12 +1,40 @@
 import { describe, expect, it } from "vitest";
-import { BUILT_IN, BUILT_IN_ORDER, COLUMN_ORDER, COLUMNS, LEATHER_ORDER, PAINT_ORDER, TERMINAL, WALLPAPER_ORDER, composeTheme, contrast, isBack, readThemeFile, themePrompt, themeTextures, themeVars } from "./themes";
+import {
+  BUILT_IN,
+  BUILT_IN_ORDER,
+  COLUMN_ORDER,
+  COLUMNS,
+  LEATHER_ORDER,
+  PAINT_ORDER,
+  TERMINAL,
+  WALLPAPER_ORDER,
+  composeTheme,
+  contrast,
+  isBack,
+  readThemeFile,
+  themePrompt,
+  themeTextures,
+  themeVars,
+} from "./themes";
 
 // the first theme made by another AI from the prompt: a cyberpunk one
 const NIGHT_CITY = {
   armariusTheme: 1,
   name: "Night City 2077",
   dark: true,
-  colors: { bg: "#0b0d12", surface: "#12161f", surface2: "#1a202c", sidebar: "#08090d", sidebarInk: "#e2ecf4", ink: "#e8f1f8", muted: "#8b9bb0", line: "#1f2735", lineStrong: "#354359", accent: "#00f0ff", accentInk: "#050a0f" },
+  colors: {
+    bg: "#0b0d12",
+    surface: "#12161f",
+    surface2: "#1a202c",
+    sidebar: "#08090d",
+    sidebarInk: "#e2ecf4",
+    ink: "#e8f1f8",
+    muted: "#8b9bb0",
+    line: "#1f2735",
+    lineStrong: "#354359",
+    accent: "#00f0ff",
+    accentInk: "#050a0f",
+  },
   texture: { sidebar: "brushed", sidebarGrain: "#141822", page: "brushed", pageGrain: "#151a24" },
   shelf: { top: "#1f2633", front: "#12161e", edge: "#00f0ff" },
 };
@@ -59,7 +87,16 @@ describe("Armarius's own themes", () => {
 
   it("compose a readable theme from every column and every back", () => {
     for (const column of COLUMN_ORDER) {
-      for (const back of ["same", ...LEATHER_ORDER, ...PAINT_ORDER.map((p) => `paint-${p}` as const), ...WALLPAPER_ORDER.map((w) => `wall-${w}` as const), "paint-#ffff00", "paint-#808080", "paint-#c06040", "paint-#0000ff"] as const) {
+      for (const back of [
+        "same",
+        ...LEATHER_ORDER,
+        ...PAINT_ORDER.map((p) => `paint-${p}` as const),
+        ...WALLPAPER_ORDER.map((w) => `wall-${w}` as const),
+        "paint-#ffff00",
+        "paint-#808080",
+        "paint-#c06040",
+        "paint-#0000ff",
+      ] as const) {
         if (back !== "same" && COLUMNS[column].family !== "wood") continue;
         const read = readThemeFile(composeTheme(column, back));
         expect(read, `${column} + ${back}`).toHaveProperty("theme");

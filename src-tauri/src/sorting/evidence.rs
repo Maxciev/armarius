@@ -4,8 +4,8 @@
 //! batches prepared by those scripts can be read as they are. Every source is lenient: a source
 //! that failed (`{"error": …}`) or has an unexpected shape reads as empty instead of failing the book.
 
-use serde::de::{DeserializeOwned, Deserializer};
 use serde::Deserialize;
+use serde::de::{DeserializeOwned, Deserializer};
 use serde_json::Value;
 
 /// Reads a field and falls back to its default when the value has another shape.

@@ -6,13 +6,33 @@ const t = ((key: string, opts?: Record<string, unknown>) => (opts && "series" in
 
 function decision(over: Partial<Decision["proposed"]> = {}, now: Partial<Decision["current"]> = {}): Decision {
   const current = {
-    title: "Mort [4]", authors: ["Terry Pratchett"], series: "Discworld", seriesIndex: 4, pubdate: "1988-02-01",
-    commentsLen: 640, cover: null, formats: ["EPUB"], tags: ["Fantasy"], languages: ["eng"], ...now,
+    title: "Mort [4]",
+    authors: ["Terry Pratchett"],
+    series: "Discworld",
+    seriesIndex: 4,
+    pubdate: "1988-02-01",
+    commentsLen: 640,
+    cover: null,
+    formats: ["EPUB"],
+    tags: ["Fantasy"],
+    languages: ["eng"],
+    ...now,
   };
   return {
-    id: 1, path: "", current, tagsReplace: true, kind: null, wookieepedia: null, wookLinks: [],
+    id: 1,
+    path: "",
+    current,
+    tagsReplace: true,
+    kind: null,
+    wookieepedia: null,
+    wookLinks: [],
     proposed: { title: "Mort", authors: ["Terry Pratchett"], series: "Discworld", seriesIndex: 4, pubdate: "1987-11-01", commentsHtml: null, tags: ["Fantasy"], languages: ["eng"], ...over },
-    sources: { title: [{ code: "numberRemoved" }] }, flags: [], notes: [], covers: [], coverRecommended: null, titleQuestion: null,
+    sources: { title: [{ code: "numberRemoved" }] },
+    flags: [],
+    notes: [],
+    covers: [],
+    coverRecommended: null,
+    titleQuestion: null,
   };
 }
 

@@ -163,12 +163,15 @@ pub fn percent_decode(s: &str) -> String {
     let mut out = Vec::with_capacity(bytes.len());
     let mut i = 0;
     while i < bytes.len() {
-        if bytes[i] == b'%' && i + 2 < bytes.len() && s.is_char_boundary(i + 3)
-            && let Ok(v) = u8::from_str_radix(&s[i + 1..i + 3], 16) {
-                out.push(v);
-                i += 3;
-                continue;
-            }
+        if bytes[i] == b'%'
+            && i + 2 < bytes.len()
+            && s.is_char_boundary(i + 3)
+            && let Ok(v) = u8::from_str_radix(&s[i + 1..i + 3], 16)
+        {
+            out.push(v);
+            i += 3;
+            continue;
+        }
         out.push(bytes[i]);
         i += 1;
     }
@@ -328,21 +331,18 @@ impl Book {
             }
             for itemref in spine.children().filter(|n| n.has_tag_name("itemref")) {
                 if let Some(e) = itemref.attribute("idref").and_then(|id| by_id.get(id))
-                    && entries.contains_key(&e.path) {
-                        book.spine.push(href_of(&e.path));
-                    }
+                    && entries.contains_key(&e.path)
+                {
+                    book.spine.push(href_of(&e.path));
+                }
             }
         }
 
         // details
         let metadata = doc.descendants().find(|n| n.has_tag_name("metadata"));
         let text_of = |name: &str| metadata.and_then(|m| m.descendants().find(|n| n.tag_name().name() == name)).and_then(|n| n.text()).map(|t| t.trim().to_string()).filter(|t| !t.is_empty());
-        let meta_named = |name: &str| {
-            metadata
-                .and_then(|m| m.descendants().find(|n| n.has_tag_name("meta") && n.attribute("name") == Some(name)))
-                .and_then(|n| n.attribute("content"))
-                .map(str::to_string)
-        };
+        let meta_named =
+            |name: &str| metadata.and_then(|m| m.descendants().find(|n| n.has_tag_name("meta") && n.attribute("name") == Some(name))).and_then(|n| n.attribute("content")).map(str::to_string);
         if let Some(m) = metadata {
             book.meta.title = text_of("title").unwrap_or_default();
             book.meta.authors = m
@@ -387,9 +387,10 @@ impl Book {
             book.toc = read_nav(&text, &path, &root);
         }
         if book.toc.is_empty()
-            && let Some((path, text)) = toc_path.and_then(|p| entries.get(&p).map(|d| (p, String::from_utf8_lossy(d).into_owned()))) {
-                book.toc = read_ncx(&text, &path, &root);
-            }
+            && let Some((path, text)) = toc_path.and_then(|p| entries.get(&p).map(|d| (p, String::from_utf8_lossy(d).into_owned())))
+        {
+            book.toc = read_ncx(&text, &path, &root);
+        }
         Ok(book)
     }
 
@@ -405,13 +406,18 @@ impl Book {
         zip.start_file("mimetype", stored).map_err(failed)?;
         zip.write_all(b"application/epub+zip")?;
         zip.start_file("META-INF/container.xml", deflated).map_err(failed)?;
-        zip.write_all(format!(r#"<?xml version="1.0" encoding="UTF-8"?>
+        zip.write_all(
+            format!(
+                r#"<?xml version="1.0" encoding="UTF-8"?>
 <container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">
   <rootfiles>
     <rootfile full-path="{ROOT}content.opf" media-type="application/oebps-package+xml"/>
   </rootfiles>
 </container>
-"#).as_bytes())?;
+"#
+            )
+            .as_bytes(),
+        )?;
 
         let ids: HashMap<&str, String> = self.items.iter().enumerate().map(|(n, i)| (i.href.as_str(), format!("id{}", n + 1))).collect();
         let uuid = self.meta.uuid.clone().unwrap_or_else(|| uuid::Uuid::new_v4().to_string());
@@ -547,7 +553,14 @@ impl Book {
         if !d.authors.is_empty() {
             self.meta.authors = d.authors;
         }
-        for (mine, theirs) in [(&mut self.meta.language, d.language), (&mut self.meta.publisher, d.publisher), (&mut self.meta.published, d.published), (&mut self.meta.isbn, d.isbn), (&mut self.meta.description, d.description), (&mut self.meta.uuid, d.uuid)] {
+        for (mine, theirs) in [
+            (&mut self.meta.language, d.language),
+            (&mut self.meta.publisher, d.publisher),
+            (&mut self.meta.published, d.published),
+            (&mut self.meta.isbn, d.isbn),
+            (&mut self.meta.description, d.description),
+            (&mut self.meta.uuid, d.uuid),
+        ] {
             if let Some(v) = theirs.filter(|v| !v.trim().is_empty()) {
                 *mine = Some(v);
             }
@@ -654,8 +667,20 @@ mod tests {
 
     #[test]
     fn writes_an_epub_and_reads_it_back() {
-        let mut book = Book { meta: Meta { title: "Mort & co".into(), authors: vec!["Terry Pratchett".into()], language: Some("en".into()), isbn: Some("9780552131063".into()), series: Some(("Discworld".into(), 4.0)), tags: vec!["Fantasy".into()], ..Meta::default() }, ..Book::default() };
-        let page = r#"<?xml version="1.0" encoding="utf-8"?><html xmlns="http://www.w3.org/1999/xhtml"><head><title>One</title></head><body><p>Death <img src="../images/a b.png" alt=""/></p></body></html>"#;
+        let mut book = Book {
+            meta: Meta {
+                title: "Mort & co".into(),
+                authors: vec!["Terry Pratchett".into()],
+                language: Some("en".into()),
+                isbn: Some("9780552131063".into()),
+                series: Some(("Discworld".into(), 4.0)),
+                tags: vec!["Fantasy".into()],
+                ..Meta::default()
+            },
+            ..Book::default()
+        };
+        let page =
+            r#"<?xml version="1.0" encoding="utf-8"?><html xmlns="http://www.w3.org/1999/xhtml"><head><title>One</title></head><body><p>Death <img src="../images/a b.png" alt=""/></p></body></html>"#;
         book.add("text/one.xhtml", XHTML, page.as_bytes().to_vec());
         book.add("images/a b.png", "image/png", b"\x89PNGfake".to_vec());
         book.spine.push("text/one.xhtml".into());

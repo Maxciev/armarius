@@ -23,7 +23,7 @@
 //! "Undo the last change" brings it back.
 
 use super::apply::{save_spare, write_cover};
-use super::card::{self, Card, Open, COVER_FILE};
+use super::card::{self, COVER_FILE, Card, Open};
 use super::create::hash_file;
 use super::index;
 use super::ncnn;
@@ -41,7 +41,7 @@ use std::io::{BufRead, BufReader, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{mpsc, Mutex};
+use std::sync::{Mutex, mpsc};
 use std::time::{Duration, Instant};
 
 /// A cover is worth enlarging when it is smaller than this in both directions: below what the
@@ -248,7 +248,8 @@ fn diagnose(log: &str, code: Option<i32>) -> AppError {
     // Windows' "a DLL the program needs was not found": here, vulkan-1.dll
     const DLL_NOT_FOUND: u32 = 0xC000_0135;
     let lower = log.to_lowercase();
-    let no_card = ["invalid gpu device", "no vulkan device", "vkcreateinstance", "vkenumeratephysicaldevices", "vulkan-1", "libvulkan"].iter().any(|sign| lower.contains(sign)) || code.is_some_and(|c| c as u32 == DLL_NOT_FOUND);
+    let no_card = ["invalid gpu device", "no vulkan device", "vkcreateinstance", "vkenumeratephysicaldevices", "vulkan-1", "libvulkan"].iter().any(|sign| lower.contains(sign))
+        || code.is_some_and(|c| c as u32 == DLL_NOT_FOUND);
     let detail = match (log.trim(), code) {
         ("", Some(code)) => format!("exit code {code}"),
         ("", None) => "stopped by the system".to_string(),
@@ -274,7 +275,7 @@ fn vulkan_missing() -> Option<String> {
 #[cfg(windows)]
 fn spawn(command: &mut Command) -> std::io::Result<Child> {
     use std::os::windows::process::CommandExt;
-    use windows_sys::Win32::System::Diagnostics::Debug::{SetErrorMode, SEM_FAILCRITICALERRORS, SEM_NOGPFAULTERRORBOX};
+    use windows_sys::Win32::System::Diagnostics::Debug::{SEM_FAILCRITICALERRORS, SEM_NOGPFAULTERRORBOX, SetErrorMode};
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
     command.creation_flags(CREATE_NO_WINDOW);
     // SAFETY: SetErrorMode only changes a setting of this process, which the engine inherits: a
@@ -735,7 +736,7 @@ pub fn small_covers(library: &Path, data: &Path, books: Option<&[i64]>) -> AppRe
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::bookfile::tests::{png, write_epub, MORT_OPF};
+    use crate::bookfile::tests::{MORT_OPF, png, write_epub};
     use crate::folder::{self, add, edit};
     use std::cell::RefCell;
 
@@ -961,10 +962,12 @@ mod tests {
         let (good, incomplete) = (tmp.join("good.zip"), tmp.join("incomplete.zip"));
         let release = test_release(archive(&good, true), fs::metadata(&good).unwrap().len());
         let never = AtomicBool::new(false);
-        let copies = |from: PathBuf| move |_: &Release, target: &Path, _: &AtomicBool, progress: &dyn Fn(u64, u64)| -> AppResult<()> {
-            let bytes = fs::copy(&from, target)?;
-            progress(bytes, bytes);
-            Ok(())
+        let copies = |from: PathBuf| {
+            move |_: &Release, target: &Path, _: &AtomicBool, progress: &dyn Fn(u64, u64)| -> AppResult<()> {
+                let bytes = fs::copy(&from, target)?;
+                progress(bytes, bytes);
+                Ok(())
+            }
         };
         let nothing_kept = || fs::read_dir(data.join(ENGINES_DIR)).unwrap().next().is_none();
         assert!(installed(&data, &release).is_none());

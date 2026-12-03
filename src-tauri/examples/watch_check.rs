@@ -35,7 +35,13 @@ fn main() {
             }
             if !unit.by_cycle {
                 for v in unit.volumes.iter().filter(|v| v.status != releases::VolumeStatus::Owned).take(8) {
-                    println!("      {:?} #{} {} ({})", v.status, v.position, v.title, v.date.as_deref().or(v.year.map(|_| "").filter(|_| false)).unwrap_or(&v.year.map(|y| y.to_string()).unwrap_or_default()));
+                    println!(
+                        "      {:?} #{} {} ({})",
+                        v.status,
+                        v.position,
+                        v.title,
+                        v.date.as_deref().or(v.year.map(|_| "").filter(|_| false)).unwrap_or(&v.year.map(|y| y.to_string()).unwrap_or_default())
+                    );
                 }
             }
             if let Some(error) = &unit.error {

@@ -42,6 +42,7 @@ export function GroupGrid<T>({ items, name, card, onOpen, onMenu, scrollRef }: P
   }, []);
   const cols = Math.max(1, Math.floor((width + GAP) / (MIN_CARD + GAP)));
   const rows = Math.ceil(items.length / cols);
+  // eslint-disable-next-line react-hooks/incompatible-library -- the React Compiler is not used: the virtualizer is read again at each drawing
   const virtualizer = useVirtualizer({
     count: rows,
     getScrollElement: () => scrollRef.current,
@@ -92,6 +93,7 @@ export function GroupGrid<T>({ items, name, card, onOpen, onMenu, scrollRef }: P
   };
 
   return (
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- the arrow keys of the cards, caught once for all of them
     <div ref={boxRef} className="group-grid" style={{ height: virtualizer.getTotalSize() }} onKeyDown={onKeyDown}>
       {drawn.map((row) => (
         <div

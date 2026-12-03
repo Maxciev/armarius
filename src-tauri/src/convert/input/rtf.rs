@@ -11,8 +11,8 @@
 //! (from the style sheet) or that have an outline level are headings; `\page` and `\sect` start
 //! new pages.
 
-use super::{anchor, assemble, failed, finish_meta, from_page, hyperlink_of, join, text_of, unwrap_paragraph, Block, Inline, Layout, Props, BASE_CSS, EMPTY};
-use crate::convert::book::{escape, image_type, Book};
+use super::{BASE_CSS, Block, EMPTY, Inline, Layout, Props, anchor, assemble, failed, finish_meta, from_page, hyperlink_of, join, text_of, unwrap_paragraph};
+use crate::convert::book::{Book, escape, image_type};
 use crate::error::AppResult;
 use encoding_rs::Encoding;
 use regex::Regex;
@@ -296,9 +296,10 @@ impl Reader<'_> {
                 _ => {
                     if self.state().dest == Dest::Picture {
                         if c.is_ascii_hexdigit()
-                            && let Some(p) = self.picture.as_mut() {
-                                p.hex.push(c);
-                            }
+                            && let Some(p) = self.picture.as_mut()
+                        {
+                            p.hex.push(c);
+                        }
                     } else if self.skip > 0 {
                         self.skip -= 1;
                     } else if c == b'\t' {
@@ -326,7 +327,18 @@ impl Reader<'_> {
                     if depth == 0 {
                         self.stack.pop();
                         if self.stack.is_empty() {
-                            self.stack.push(State { props: Props::default(), dest: Dest::Text, ends: Ends::Nothing, uc: 1, encoding: None, align: Align::Left, style: 0, outline: None, in_table: false, page_before: false });
+                            self.stack.push(State {
+                                props: Props::default(),
+                                dest: Dest::Text,
+                                ends: Ends::Nothing,
+                                uc: 1,
+                                encoding: None,
+                                align: Align::Left,
+                                style: 0,
+                                outline: None,
+                                in_table: false,
+                                page_before: false,
+                            });
                         }
                         return i + 1;
                     }
@@ -468,10 +480,9 @@ impl Reader<'_> {
                 match name {
                     "s" => self.style_number = n,
                     "cs" | "ds" | "ts" | "tsrowd" => self.style_number = -1,
-                    "outlinelevel"
-                        if self.style_number >= 0 => {
-                            self.styles.entry(self.style_number).or_default().1 = u8::try_from(n).ok();
-                        }
+                    "outlinelevel" if self.style_number >= 0 => {
+                        self.styles.entry(self.style_number).or_default().1 = u8::try_from(n).ok();
+                    }
                     _ => {}
                 }
                 return;
@@ -836,7 +847,76 @@ impl Reader<'_> {
 fn is_skipped(name: &str) -> bool {
     matches!(
         name,
-        "colortbl" | "header" | "headerl" | "headerr" | "headerf" | "footer" | "footerl" | "footerr" | "footerf" | "listtable" | "listoverridetable" | "revtbl" | "rsidtbl" | "filetbl" | "xmlnstbl" | "mmathPr" | "themedata" | "colorschememapping" | "latentstyles" | "datastore" | "pgdsctbl" | "generator" | "ftnsep" | "ftnsepc" | "ftncn" | "aftnsep" | "aftnsepc" | "aftncn" | "pnseclvl" | "nonshppict" | "template" | "fchars" | "lchars" | "protusertbl" | "userprops" | "docvar" | "bkmkend" | "datafield" | "formfield" | "objdata" | "objclass" | "picprop" | "blipuid" | "operator" | "creatim" | "revtim" | "printim" | "buptim" | "company" | "manager" | "category" | "comment" | "hlinkbase" | "wgrffmtfilter" | "listpicture" | "pn" | "fontemb" | "fontfile" | "falt" | "panose" | "xe" | "tc" | "tcn" | "atnid" | "atnauthor" | "annotation" | "atrfstart" | "atrfend" | "shprslt" | "sn"
+        "colortbl"
+            | "header"
+            | "headerl"
+            | "headerr"
+            | "headerf"
+            | "footer"
+            | "footerl"
+            | "footerr"
+            | "footerf"
+            | "listtable"
+            | "listoverridetable"
+            | "revtbl"
+            | "rsidtbl"
+            | "filetbl"
+            | "xmlnstbl"
+            | "mmathPr"
+            | "themedata"
+            | "colorschememapping"
+            | "latentstyles"
+            | "datastore"
+            | "pgdsctbl"
+            | "generator"
+            | "ftnsep"
+            | "ftnsepc"
+            | "ftncn"
+            | "aftnsep"
+            | "aftnsepc"
+            | "aftncn"
+            | "pnseclvl"
+            | "nonshppict"
+            | "template"
+            | "fchars"
+            | "lchars"
+            | "protusertbl"
+            | "userprops"
+            | "docvar"
+            | "bkmkend"
+            | "datafield"
+            | "formfield"
+            | "objdata"
+            | "objclass"
+            | "picprop"
+            | "blipuid"
+            | "operator"
+            | "creatim"
+            | "revtim"
+            | "printim"
+            | "buptim"
+            | "company"
+            | "manager"
+            | "category"
+            | "comment"
+            | "hlinkbase"
+            | "wgrffmtfilter"
+            | "listpicture"
+            | "pn"
+            | "fontemb"
+            | "fontfile"
+            | "falt"
+            | "panose"
+            | "xe"
+            | "tc"
+            | "tcn"
+            | "atnid"
+            | "atnauthor"
+            | "annotation"
+            | "atrfstart"
+            | "atrfend"
+            | "shprslt"
+            | "sn"
     )
 }
 
@@ -857,12 +937,14 @@ mod tests {
     #[test]
     fn reads_text_formatting_and_characters() {
         let u = "\\u";
-        let rtf = format!(r"{{\rtf1\ansi\ansicpg1252\deff0\deflang1036{{\fonttbl{{\f0\froman Times;}}{{\f1\fcharset204 Times Cyr;}}}}{{\colortbl;\red0\green0\blue0;}}
+        let rtf = format!(
+            r"{{\rtf1\ansi\ansicpg1252\deff0\deflang1036{{\fonttbl{{\f0\froman Times;}}{{\f1\fcharset204 Times Cyr;}}}}{{\colortbl;\red0\green0\blue0;}}
 {{\info{{\title Le Titre}}{{\author Jean Dupont}}{{\creatim\yr2020}}}}
 {{\*\generator Some Writer;}}{{\header Page header}}
 \pard\qc{{\b Bold \i both}}\i0  {{\ul under\ulnone  not}} {{\strike gone\strike0}} H{{\sub 2}}O x{{\super 2}} caf\'e9 {u}8364?  {{\f1 \'cf\'f0\'e8\'e2\'e5\'f2}}\emdash end\par
 \pard {u}-10179?{u}-8704? emoji, {{\scaps small caps}}, {{\v hidden}}visible\tab tab\line line\par
-}}");
+}}"
+        );
         let book = book_of(&rtf);
         check_book(&book);
         assert_eq!(book.meta.title, "Le Titre");

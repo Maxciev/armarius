@@ -29,7 +29,12 @@ fn main() {
     for reader in device::detect(&data).into_iter().filter(|d| d.transport == "mtp") {
         println!(
             "Armarius sees: « {} » — family {} ({}) — books go to « {} » — {} formats, best {}",
-            reader.name, reader.profile, reader.recognised, reader.books_folder, reader.formats.len(), reader.formats[0]
+            reader.name,
+            reader.profile,
+            reader.recognised,
+            reader.books_folder,
+            reader.formats.len(),
+            reader.formats[0]
         );
     }
     if std::env::args().any(|a| a == "--write") {
@@ -57,10 +62,13 @@ fn write_test(conn: std::sync::Arc<device::mtp::Conn>) {
     step("write a small file", store.write_json(&small, &"first"));
     step("replace it", store.write_json(&small, &"second, a little longer"));
     conn.forget_listings();
-    step("read it back", match store.read(&small) {
-        Some(bytes) if bytes == b"\"second, a little longer\"\n" => Ok(()),
-        other => Err(format!("{:?}", other.map(|b| String::from_utf8_lossy(&b).into_owned()))),
-    });
+    step(
+        "read it back",
+        match store.read(&small) {
+            Some(bytes) if bytes == b"\"second, a little longer\"\n" => Ok(()),
+            other => Err(format!("{:?}", other.map(|b| String::from_utf8_lossy(&b).into_owned()))),
+        },
+    );
     let names: Vec<String> = store.list(folder).into_iter().map(|e| e.name).collect();
     step("one file in the folder, no leftover", if names == ["hello.txt"] { Ok(()) } else { Err(format!("{names:?}")) });
 
@@ -68,14 +76,20 @@ fn write_test(conn: std::sync::Arc<device::mtp::Conn>) {
     std::fs::write(&local, vec![42u8; 5 << 20]).expect("a local file");
     let big = format!("{folder}/five-megabytes.bin");
     let sending = Instant::now();
-    step("send 5 MB", store.put_file(&big, &local, &AtomicBool::new(false)).map(|size| {
-        println!("        {:.1} MB/s", size as f64 / 1e6 / sending.elapsed().as_secs_f64());
-    }));
+    step(
+        "send 5 MB",
+        store.put_file(&big, &local, &AtomicBool::new(false)).map(|size| {
+            println!("        {:.1} MB/s", size as f64 / 1e6 / sending.elapsed().as_secs_f64());
+        }),
+    );
     let _ = std::fs::remove_file(&local);
-    step("its size on the device", match store.stat(&big) {
-        Some(e) if e.size == 5 << 20 => Ok(()),
-        other => Err(format!("{other:?}")),
-    });
+    step(
+        "its size on the device",
+        match store.stat(&big) {
+            Some(e) if e.size == 5 << 20 => Ok(()),
+            other => Err(format!("{other:?}")),
+        },
+    );
 
     step("remove both", store.remove_file(&small).and_then(|_| store.remove_file(&big)));
     store.remove_dir_if_empty(folder);
@@ -97,10 +111,7 @@ fn look() {
         return;
     }
     for info in &listed {
-        println!(
-            "== USB {:04x}:{:04x}  maker {:?}  product {:?}  serial {:?}",
-            info.vendor_id, info.product_id, info.manufacturer, info.product, info.serial_number
-        );
+        println!("== USB {:04x}:{:04x}  maker {:?}  product {:?}  serial {:?}", info.vendor_id, info.product_id, info.manufacturer, info.product, info.serial_number);
         // by its place on the USB bus: on Windows the USB serial number is not always the one
         // Windows' MTP stack knows the device by (a Pixel's differs)
         let opened = block_on(MtpDevice::open_by_location(info.location_id));
@@ -123,10 +134,7 @@ fn look() {
         };
         for storage in &storages {
             let s = storage.info();
-            println!(
-                "   storage {:?} « {} » — {:.2} GB free of {:.2} GB, writable {}",
-                s.id, s.description, s.free_space as f64 / 1e9, s.total_capacity as f64 / 1e9, s.is_writable
-            );
+            println!("   storage {:?} « {} » — {:.2} GB free of {:.2} GB, writable {}", s.id, s.description, s.free_space as f64 / 1e9, s.total_capacity as f64 / 1e9, s.is_writable);
             let root = match block_on(storage.list_objects(None)) {
                 Ok(root) => root,
                 Err(e) => {

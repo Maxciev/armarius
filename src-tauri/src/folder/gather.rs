@@ -2,18 +2,18 @@
 //! (`sorting::collect`), and what they answer is kept in Armarius's data folder, where the
 //! arbitration engine reads it. The library itself is only read.
 
-use super::card::{Card, COVER_FILE};
+use super::card::{COVER_FILE, Card};
 use super::index;
 use crate::error::{AppError, AppResult};
-use crate::sorting::collect::{collect_book, Authors, Net};
+use crate::sorting::collect::{Authors, Net, collect_book};
 use crate::sorting::review::{self, ReviewBatch};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::time::Instant;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
+use std::time::Instant;
 
 /// How many books are searched at the same time. The pauses each source asks for are shared
 /// between them, so more would not go faster.
@@ -81,51 +81,50 @@ where
     progress(0, books.len(), "");
     std::thread::scope(|scope| {
         for _ in 0..WORKERS.min(books.len()) {
-            scope.spawn(|| loop {
-                let n = next.fetch_add(1, Ordering::SeqCst);
-                let Some(book) = books.get(n) else { break };
-                if cancel.load(Ordering::Relaxed) {
-                    break;
-                }
-                let outcome = (|| -> AppResult<()> {
-                    let Some(location) = index::by_id(data, *book)? else { return Ok(()) };
-                    let card = Card::read(&library.join(&location.folder))?;
-                    progress(done.load(Ordering::Relaxed), books.len(), &card.title);
-                    let (current, file) = describe(library, *book, &location.folder, &card);
-                    // the progress line names the source being asked: "1984 · Apple Books"
-                    let started = Instant::now();
-                    let asked: Mutex<Vec<(String, f64)>> = Mutex::new(Vec::new());
-                    let asking = |source: &str| {
-                        asked.lock().expect("asked").push((source.to_string(), started.elapsed().as_secs_f64()));
-                        progress(done.load(Ordering::Relaxed), books.len(), &format!("{} · {source}", card.title));
-                    };
-                    let mut found = collect_book(&net, &authors, &current, file.as_deref(), &asking);
-                    // how long each source took (what comes before the first one named is its own
-                    // preparation: the author's bibliography)
-                    let total = started.elapsed().as_secs_f64();
-                    let marks = asked.into_inner().expect("asked");
-                    let tenth = |seconds: f64| (seconds * 10.0).round() / 10.0;
-                    let sources: Vec<(String, f64)> = marks
-                        .iter()
-                        .enumerate()
-                        .map(|(n, (name, at))| (name.clone(), tenth(marks.get(n + 1).map_or(total, |next| next.1) - if n == 0 { 0.0 } else { *at })))
-                        .collect();
-                    if let Some(answers) = found.as_object_mut() {
-                        answers.insert("timing".into(), json!({ "seconds": tenth(total), "sources": sources }));
-                        // which book this is, in a way that holds when the index gives it another number
-                        answers.insert("card".into(), json!(card.id));
+            scope.spawn(|| {
+                loop {
+                    let n = next.fetch_add(1, Ordering::SeqCst);
+                    let Some(book) = books.get(n) else { break };
+                    if cancel.load(Ordering::Relaxed) {
+                        break;
                     }
-                    log_time(data, &card.title, tenth(total), &sources, now);
-                    // a book the search was stopped in the middle of is not kept: its answers are incomplete
-                    if !cancel.load(Ordering::Relaxed) {
-                        fs::write(cand.join(format!("{book}.json")), serde_json::to_vec(&found).map_err(|e| AppError::new("internal", e))?)?;
+                    let outcome = (|| -> AppResult<()> {
+                        let Some(location) = index::by_id(data, *book)? else { return Ok(()) };
+                        let card = Card::read(&library.join(&location.folder))?;
+                        progress(done.load(Ordering::Relaxed), books.len(), &card.title);
+                        let (current, file) = describe(library, *book, &location.folder, &card);
+                        // the progress line names the source being asked: "1984 · Apple Books"
+                        let started = Instant::now();
+                        let asked: Mutex<Vec<(String, f64)>> = Mutex::new(Vec::new());
+                        let asking = |source: &str| {
+                            asked.lock().expect("asked").push((source.to_string(), started.elapsed().as_secs_f64()));
+                            progress(done.load(Ordering::Relaxed), books.len(), &format!("{} · {source}", card.title));
+                        };
+                        let mut found = collect_book(&net, &authors, &current, file.as_deref(), &asking);
+                        // how long each source took (what comes before the first one named is its own
+                        // preparation: the author's bibliography)
+                        let total = started.elapsed().as_secs_f64();
+                        let marks = asked.into_inner().expect("asked");
+                        let tenth = |seconds: f64| (seconds * 10.0).round() / 10.0;
+                        let sources: Vec<(String, f64)> =
+                            marks.iter().enumerate().map(|(n, (name, at))| (name.clone(), tenth(marks.get(n + 1).map_or(total, |next| next.1) - if n == 0 { 0.0 } else { *at }))).collect();
+                        if let Some(answers) = found.as_object_mut() {
+                            answers.insert("timing".into(), json!({ "seconds": tenth(total), "sources": sources }));
+                            // which book this is, in a way that holds when the index gives it another number
+                            answers.insert("card".into(), json!(card.id));
+                        }
+                        log_time(data, &card.title, tenth(total), &sources, now);
+                        // a book the search was stopped in the middle of is not kept: its answers are incomplete
+                        if !cancel.load(Ordering::Relaxed) {
+                            fs::write(cand.join(format!("{book}.json")), serde_json::to_vec(&found).map_err(|e| AppError::new("internal", e))?)?;
+                        }
+                        Ok(())
+                    })();
+                    if let Err(error) = outcome {
+                        failure.lock().expect("failure").get_or_insert(error);
                     }
-                    Ok(())
-                })();
-                if let Err(error) = outcome {
-                    failure.lock().expect("failure").get_or_insert(error);
+                    progress(done.fetch_add(1, Ordering::Relaxed) + 1, books.len(), "");
                 }
-                progress(done.fetch_add(1, Ordering::Relaxed) + 1, books.len(), "");
             });
         }
     });

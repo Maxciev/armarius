@@ -31,9 +31,9 @@ const MAX_THUMB_BYTES: usize = 16 * 1024;
 
 /// Elements kindlegen gives an `aid`: those a link or the table of contents can point at.
 const AID_ABLE: &[&str] = &[
-    "a", "abbr", "address", "article", "aside", "audio", "b", "bdo", "blockquote", "body", "button", "cite", "code", "dd", "del", "details", "dfn", "div", "dl", "dt", "em", "fieldset",
-    "figcaption", "figure", "footer", "h1", "h2", "h3", "h4", "h5", "h6", "header", "hgroup", "i", "ins", "kbd", "label", "legend", "li", "map", "mark", "meter", "nav", "ol", "output", "p", "pre",
-    "progress", "q", "rp", "rt", "samp", "section", "select", "small", "span", "strong", "sub", "summary", "sup", "textarea", "time", "ul", "var", "video",
+    "a", "abbr", "address", "article", "aside", "audio", "b", "bdo", "blockquote", "body", "button", "cite", "code", "dd", "del", "details", "dfn", "div", "dl", "dt", "em", "fieldset", "figcaption",
+    "figure", "footer", "h1", "h2", "h3", "h4", "h5", "h6", "header", "hgroup", "i", "ins", "kbd", "label", "legend", "li", "map", "mark", "meter", "nav", "ol", "output", "p", "pre", "progress", "q",
+    "rp", "rt", "samp", "section", "select", "small", "span", "strong", "sub", "summary", "sup", "textarea", "time", "ul", "var", "video",
 ];
 
 fn failed(e: impl std::fmt::Display) -> AppError {
@@ -357,9 +357,10 @@ impl Chunker {
             }
             // between two words, so that no reader shows a word cut in two
             if cut < rest.len()
-                && let Some(space) = rest[..cut].rfind([' ', '\n']).filter(|s| *s > CHUNK_SIZE / 2) {
-                    cut = space + 1;
-                }
+                && let Some(space) = rest[..cut].rfind([' ', '\n']).filter(|s| *s > CHUNK_SIZE / 2)
+            {
+                cut = space + 1;
+            }
             let (piece, after) = rest.split_at(cut);
             let raw = if first { piece.to_string() } else { format!("<span class=\"AmznBigTextBlock\">{piece}</span>") };
             self.chunks.push(Chunk { raw, starts: Vec::new(), ends: Vec::new(), selector: self.selector.clone(), insert_pos: 0 });
@@ -379,13 +380,14 @@ impl Chunker {
         let mut iter = children.into_iter().peekable();
         // the text before the first child
         if let Some(Node::Text(_)) = iter.peek()
-            && let Some(Node::Text(t)) = iter.next() {
-                if t.trim().is_empty() {
-                    kept.push(Node::Text(t));
-                } else {
-                    self.text_chunks(&t);
-                }
+            && let Some(Node::Text(t)) = iter.next()
+        {
+            if t.trim().is_empty() {
+                kept.push(Node::Text(t));
+            } else {
+                self.text_chunks(&t);
             }
+        }
         while let Some(node) = iter.next() {
             let Node::El(mut child) = node else { continue };
             let tail = match iter.peek() {
@@ -1037,11 +1039,80 @@ fn font_record(data: &[u8]) -> Vec<u8> {
 /// The MOBI language code for a BCP 47 tag.
 fn language_code(lang: Option<&str>) -> u32 {
     const CODES: [(&str, u32); 74] = [
-        ("af", 54), ("ar", 1), ("as", 77), ("az", 44), ("be", 35), ("bg", 2), ("bn", 69), ("ca", 3), ("cs", 5), ("da", 6), ("de", 7), ("el", 8), ("en", 9), ("es", 10), ("et", 37), ("eu", 45),
-        ("fa", 41), ("fi", 11), ("fo", 56), ("fr", 12), ("gu", 71), ("he", 13), ("hi", 57), ("hr", 26), ("hu", 14), ("hy", 43), ("id", 33), ("is", 15), ("it", 16), ("ja", 17), ("ka", 55),
-        ("kk", 63), ("kn", 75), ("ko", 18), ("kok", 87), ("lt", 39), ("lv", 38), ("mk", 47), ("ml", 76), ("mr", 78), ("ms", 62), ("mt", 58), ("ne", 97), ("nl", 19), ("no", 20), ("nb", 20),
-        ("nn", 20), ("or", 72), ("pa", 70), ("pl", 21), ("pt", 22), ("rm", 23), ("ro", 24), ("ru", 25), ("sa", 79), ("se", 59), ("sk", 27), ("sl", 36), ("sq", 28), ("sr", 26), ("st", 48),
-        ("sv", 29), ("sw", 65), ("ta", 73), ("te", 74), ("th", 30), ("tn", 50), ("tr", 31), ("ts", 49), ("tt", 68), ("uk", 34), ("ur", 32), ("vi", 42), ("zh", 4),
+        ("af", 54),
+        ("ar", 1),
+        ("as", 77),
+        ("az", 44),
+        ("be", 35),
+        ("bg", 2),
+        ("bn", 69),
+        ("ca", 3),
+        ("cs", 5),
+        ("da", 6),
+        ("de", 7),
+        ("el", 8),
+        ("en", 9),
+        ("es", 10),
+        ("et", 37),
+        ("eu", 45),
+        ("fa", 41),
+        ("fi", 11),
+        ("fo", 56),
+        ("fr", 12),
+        ("gu", 71),
+        ("he", 13),
+        ("hi", 57),
+        ("hr", 26),
+        ("hu", 14),
+        ("hy", 43),
+        ("id", 33),
+        ("is", 15),
+        ("it", 16),
+        ("ja", 17),
+        ("ka", 55),
+        ("kk", 63),
+        ("kn", 75),
+        ("ko", 18),
+        ("kok", 87),
+        ("lt", 39),
+        ("lv", 38),
+        ("mk", 47),
+        ("ml", 76),
+        ("mr", 78),
+        ("ms", 62),
+        ("mt", 58),
+        ("ne", 97),
+        ("nl", 19),
+        ("no", 20),
+        ("nb", 20),
+        ("nn", 20),
+        ("or", 72),
+        ("pa", 70),
+        ("pl", 21),
+        ("pt", 22),
+        ("rm", 23),
+        ("ro", 24),
+        ("ru", 25),
+        ("sa", 79),
+        ("se", 59),
+        ("sk", 27),
+        ("sl", 36),
+        ("sq", 28),
+        ("sr", 26),
+        ("st", 48),
+        ("sv", 29),
+        ("sw", 65),
+        ("ta", 73),
+        ("te", 74),
+        ("th", 30),
+        ("tn", 50),
+        ("tr", 31),
+        ("ts", 49),
+        ("tt", 68),
+        ("uk", 34),
+        ("ur", 32),
+        ("vi", 42),
+        ("zh", 4),
     ];
     let primary = lang.unwrap_or("").split(['-', '_']).next().unwrap_or("").to_lowercase();
     // three-letter codes calibre writes for common languages
@@ -1079,7 +1150,12 @@ fn exth(book: &Book, cover: Option<u32>, thumb: Option<u32>, resources: Option<u
     for tag in &book.meta.tags {
         items.push((105, collapse(tag).into_bytes()));
     }
-    let date = book.meta.published.clone().filter(|d| !d.trim().is_empty()).unwrap_or_else(|| crate::folder::card::iso(std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0)));
+    let date = book
+        .meta
+        .published
+        .clone()
+        .filter(|d| !d.trim().is_empty())
+        .unwrap_or_else(|| crate::folder::card::iso(std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0)));
     items.push((106, date.into_bytes()));
     if let Some(lang) = book.meta.language.as_ref().filter(|l| *l != "und") {
         items.push((524, lang.split(['-', '_']).next().unwrap_or(lang).as_bytes().to_vec()));
@@ -1093,7 +1169,21 @@ fn exth(book: &Book, cover: Option<u32>, thumb: Option<u32>, resources: Option<u
     items.push((112, format!("armarius:{uuid}").into_bytes()));
     items.push((501, b"EBOK".to_vec()));
     // what kindlegen 2 writes about itself
-    for (code, value) in [(204u32, if cfg!(windows) { 200u32 } else if cfg!(target_os = "macos") { 202 } else { 201 }), (205, 2), (206, 9), (207, 0)] {
+    for (code, value) in [
+        (
+            204u32,
+            if cfg!(windows) {
+                200u32
+            } else if cfg!(target_os = "macos") {
+                202
+            } else {
+                201
+            },
+        ),
+        (205, 2),
+        (206, 9),
+        (207, 0),
+    ] {
         items.push((code, be32(value).to_vec()));
     }
     items.push((535, b"0730-890adc2".to_vec()));
@@ -1156,7 +1246,13 @@ fn text_records(text: &[u8]) -> (Vec<Vec<u8>>, Vec<usize>) {
             }
             if start > at && text[start - 1] >= 0xC0 {
                 let lead = text[start - 1];
-                let need = if lead >= 0xF0 { 4 } else if lead >= 0xE0 { 3 } else { 2 };
+                let need = if lead >= 0xF0 {
+                    4
+                } else if lead >= 0xE0 {
+                    3
+                } else {
+                    2
+                };
                 let have = end - (start - 1);
                 if have < need {
                     overlap = need - have;
@@ -1193,10 +1289,11 @@ fn build_text(book: &Book, embed: &dyn Fn(&str, &str) -> Option<String>, flows: 
     for href in &spine {
         let raw = String::from_utf8_lossy(&book.item(href).expect("in the spine").data).into_owned();
         if pages.is_empty()
-            && let Some(cover) = &book.cover {
-                let name = cover.rsplit('/').next().unwrap_or(cover);
-                first_names_cover = raw.contains(name) || raw.contains(&book::percent_encode(name));
-            }
+            && let Some(cover) = &book.cover
+        {
+            let name = cover.rsplit('/').next().unwrap_or(cover);
+            first_names_cover = raw.contains(name) || raw.contains(&book::percent_encode(name));
+        }
         let parsed = roxmltree::Document::parse_with_options(&raw, roxmltree::ParsingOptions { allow_dtd: true, ..Default::default() })
             .ok()
             .map(|_| raw.clone())
@@ -1300,39 +1397,45 @@ fn build_text(book: &Book, embed: &dyn Fn(&str, &str) -> Option<String>, flows: 
                 el.remove_attr("cid");
                 for attr in ["id", "name"] {
                     if let Some(v) = el.attr(attr).map(str::to_string)
-                        && !seen.insert(v) {
-                            el.remove_attr(attr);
-                        }
-                }
-                if el.name == "a" && el.attr("id").is_none()
-                    && let Some(name) = el.attr("name").map(str::to_string) {
-                        el.set_attr("id", &name);
+                        && !seen.insert(v)
+                    {
+                        el.remove_attr(attr);
                     }
+                }
+                if el.name == "a"
+                    && el.attr("id").is_none()
+                    && let Some(name) = el.attr("name").map(str::to_string)
+                {
+                    el.set_attr("id", &name);
+                }
                 if el.name == "img"
                     && let Some(src) = el.attr("src").map(str::to_string)
-                        && !src.starts_with("kindle:") {
-                            let target = book::resolve(href, &src).map(|(t, _)| t);
-                            if let Some(n) = target.as_ref().and_then(|t| svg_files.get(t)) {
-                                el.set_attr("src", &format!("kindle:flow:{}?mime=image/svg+xml", base32(*n as u64, 4)));
-                            } else if let Some(p) = embed(href, &src) {
-                                el.set_attr("src", &p);
-                            }
-                        }
+                    && !src.starts_with("kindle:")
+                {
+                    let target = book::resolve(href, &src).map(|(t, _)| t);
+                    if let Some(n) = target.as_ref().and_then(|t| svg_files.get(t)) {
+                        el.set_attr("src", &format!("kindle:flow:{}?mime=image/svg+xml", base32(*n as u64, 4)));
+                    } else if let Some(p) = embed(href, &src) {
+                        el.set_attr("src", &p);
+                    }
+                }
                 if el.name == "a"
                     && let Some(link) = el.attr("href").map(str::to_string)
-                        && let Some((target, fragment)) = book::resolve(href, &link)
-                            && spine_set.contains(&target) {
-                                count += 1;
-                                let placeholder = format!("kindle:pos:fid:0000:off:{}", base32(count, 10));
-                                link_map.insert(placeholder.clone(), (target, fragment.unwrap_or_default()));
-                                el.set_attr("href", &placeholder);
-                            }
+                    && let Some((target, fragment)) = book::resolve(href, &link)
+                    && spine_set.contains(&target)
+                {
+                    count += 1;
+                    let placeholder = format!("kindle:pos:fid:0000:off:{}", base32(count, 10));
+                    link_map.insert(placeholder.clone(), (target, fragment.unwrap_or_default()));
+                    el.set_attr("href", &placeholder);
+                }
                 // a body with a set height shows black pages on some Kindles
                 if el.name == "body"
-                    && let Some(style) = el.attr("style").map(str::to_string) {
-                        let kept: Vec<&str> = style.split(';').filter(|d| !d.trim().to_lowercase().starts_with("height")).collect();
-                        el.set_attr("style", &kept.join(";"));
-                    }
+                    && let Some(style) = el.attr("style").map(str::to_string)
+                {
+                    let kept: Vec<&str> = style.split(';').filter(|d| !d.trim().to_lowercase().starts_with("height")).collect();
+                    el.set_attr("style", &kept.join(";"));
+                }
             },
             0,
         );
@@ -1588,7 +1691,13 @@ pub fn build(book: &Book) -> AppResult<Vec<u8>> {
         .iter()
         .map(|(t, ..)| {
             let (href, fragment) = t.href.split_once('#').map_or((t.href.as_str(), ""), |(h, f)| (h, f));
-            built.id_map.get(&(href.to_string(), fragment.to_string())).or_else(|| built.id_map.get(&(href.to_string(), String::new()))).and_then(|a| built.aid_offsets.get(a)).copied().unwrap_or(first_place)
+            built
+                .id_map
+                .get(&(href.to_string(), fragment.to_string()))
+                .or_else(|| built.id_map.get(&(href.to_string(), String::new())))
+                .and_then(|a| built.aid_offsets.get(a))
+                .copied()
+                .unwrap_or(first_place)
         })
         .collect();
     // sorted by depth, then place in the text, as the Kindle needs
@@ -1614,10 +1723,7 @@ pub fn build(book: &Book) -> AppResult<Vec<u8>> {
         })
         .collect();
     let flow0 = built.flows_len[0];
-    let lengths_of: Vec<usize> = entries
-        .iter()
-        .map(|e| entries.iter().filter(|o| o.depth <= e.depth && o.offset > e.offset).map(|o| o.offset).min().unwrap_or(flow0) - e.offset)
-        .collect();
+    let lengths_of: Vec<usize> = entries.iter().map(|e| entries.iter().filter(|o| o.depth <= e.depth && o.offset > e.offset).map(|o| o.offset).min().unwrap_or(flow0) - e.offset).collect();
     for (e, l) in entries.iter_mut().zip(lengths_of) {
         e.length = l;
     }
@@ -1648,7 +1754,13 @@ pub fn build(book: &Book) -> AppResult<Vec<u8>> {
     // indexes
     let (chunk_strings, chunk_cncx) = cncx(&built.chunk_table.iter().map(|c| c.1.clone()).collect::<Vec<_>>());
     let chunk_index = Index {
-        tags: vec![("cncx", Tag { number: 2, per_entry: 1, mask: 1, end: 0 }), ("file", Tag { number: 3, per_entry: 1, mask: 2, end: 0 }), ("seq", Tag { number: 4, per_entry: 1, mask: 4, end: 0 }), ("geometry", Tag { number: 6, per_entry: 2, mask: 8, end: 0 }), ("", END)],
+        tags: vec![
+            ("cncx", Tag { number: 2, per_entry: 1, mask: 1, end: 0 }),
+            ("file", Tag { number: 3, per_entry: 1, mask: 2, end: 0 }),
+            ("seq", Tag { number: 4, per_entry: 1, mask: 4, end: 0 }),
+            ("geometry", Tag { number: 6, per_entry: 2, mask: 8, end: 0 }),
+            ("", END),
+        ],
         entries: built
             .chunk_table
             .iter()
@@ -1840,7 +1952,10 @@ mod tests {
         image::DynamicImage::new_rgb8(30, 40).write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png).unwrap();
         book.add("images/pic.png", "image/png", png);
         book.spine = vec!["text/one.xhtml".into(), "text/two.xhtml".into()];
-        book.toc = vec![Toc { title: "One".into(), href: "text/one.xhtml#c1".into(), children: vec![Toc { title: "Mid".into(), href: "text/one.xhtml#p200".into(), children: vec![] }] }, Toc { title: "Two".into(), href: "text/two.xhtml#c2".into(), children: vec![] }];
+        book.toc = vec![
+            Toc { title: "One".into(), href: "text/one.xhtml#c1".into(), children: vec![Toc { title: "Mid".into(), href: "text/one.xhtml#p200".into(), children: vec![] }] },
+            Toc { title: "Two".into(), href: "text/two.xhtml#c2".into(), children: vec![] },
+        ];
         book
     }
 
@@ -1958,12 +2073,16 @@ mod debug_one {
             let Some(Node::El(mut root)) = to_tree(doc.root_element(), &mut svgs, &|_| None) else { continue };
             root.name = "html".into();
             let mut j = 0u64;
-            walk_mut(&mut root, &mut |el, _| {
-                if AID_ABLE.contains(&el.name.as_str()) {
-                    el.attrs.push(("aid".into(), base32(j, 0)));
-                    j += 1;
-                }
-            }, 0);
+            walk_mut(
+                &mut root,
+                &mut |el, _| {
+                    if AID_ABLE.contains(&el.name.as_str()) {
+                        el.attrs.push(("aid".into(), base32(j, 0)));
+                        j += 1;
+                    }
+                },
+                0,
+            );
             let (skel, whole) = make_skeleton(root).unwrap();
             let rebuilt = skel.rebuild();
             if rebuilt != whole {

@@ -3,7 +3,7 @@
 //!
 //!   cargo run --release --example ncnn_check -- <image> [auto|cpu|both] [out.png]
 
-use armarius_lib::folder::ncnn::{bundled, Device, Upscaler};
+use armarius_lib::folder::ncnn::{Device, Upscaler, bundled};
 use std::sync::atomic::AtomicBool;
 use std::time::Instant;
 
@@ -30,7 +30,17 @@ fn main() {
                 last.set(Instant::now());
             })
             .expect("upscale");
-        println!("{device:?}: gpu {}, {} threads, ncnn {}; loaded in {loaded:.2}s, {}x{} -> {}x{} in {:.2}s", upscaler.on_gpu(), upscaler.threads(), upscaler.version(), image.width(), image.height(), big.width(), big.height(), t.elapsed().as_secs_f32());
+        println!(
+            "{device:?}: gpu {}, {} threads, ncnn {}; loaded in {loaded:.2}s, {}x{} -> {}x{} in {:.2}s",
+            upscaler.on_gpu(),
+            upscaler.threads(),
+            upscaler.version(),
+            image.width(),
+            image.height(),
+            big.width(),
+            big.height(),
+            t.elapsed().as_secs_f32()
+        );
         if let (Some(out), Device::Auto) = (&out, device) {
             big.save(out).expect("save");
         }

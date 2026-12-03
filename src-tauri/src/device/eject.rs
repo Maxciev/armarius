@@ -10,8 +10,8 @@ pub fn eject(root: &Path) -> AppResult<()> {
     use std::os::windows::ffi::OsStrExt;
     use windows_sys::Win32::Foundation::{CloseHandle, GENERIC_READ, GENERIC_WRITE, INVALID_HANDLE_VALUE};
     use windows_sys::Win32::Storage::FileSystem::{CreateFileW, FILE_SHARE_READ, FILE_SHARE_WRITE, OPEN_EXISTING};
-    use windows_sys::Win32::System::Ioctl::{FSCTL_DISMOUNT_VOLUME, FSCTL_LOCK_VOLUME, IOCTL_STORAGE_EJECT_MEDIA, IOCTL_STORAGE_MEDIA_REMOVAL, PREVENT_MEDIA_REMOVAL};
     use windows_sys::Win32::System::IO::DeviceIoControl;
+    use windows_sys::Win32::System::Ioctl::{FSCTL_DISMOUNT_VOLUME, FSCTL_LOCK_VOLUME, IOCTL_STORAGE_EJECT_MEDIA, IOCTL_STORAGE_MEDIA_REMOVAL, PREVENT_MEDIA_REMOVAL};
 
     // `H:\` → `\\.\H:`, the volume itself
     let letter = root.to_string_lossy().chars().next().filter(|c| c.is_ascii_alphabetic()).ok_or_else(|| AppError::new("readerGone", root.display()))?;
@@ -24,7 +24,8 @@ pub fn eject(root: &Path) -> AppResult<()> {
             return Err(AppError::new("readerGone", root.display()));
         }
         let mut returned = 0u32;
-        let control = |code: u32, input: *const core::ffi::c_void, size: u32, returned: &mut u32| DeviceIoControl(handle, code, input, size, std::ptr::null_mut(), 0, returned, std::ptr::null_mut()) != 0;
+        let control =
+            |code: u32, input: *const core::ffi::c_void, size: u32, returned: &mut u32| DeviceIoControl(handle, code, input, size, std::ptr::null_mut(), 0, returned, std::ptr::null_mut()) != 0;
         // the lock is refused while a file of the disk is open somewhere: try for about two seconds
         let mut locked = false;
         for _ in 0..10 {

@@ -28,7 +28,11 @@ function variables(text: string): string[] {
 }
 
 const english = load("en");
-const pluralBases = new Set(Object.keys(english).filter((k) => PLURAL.test(k)).map((k) => k.replace(PLURAL, "")));
+const pluralBases = new Set(
+  Object.keys(english)
+    .filter((k) => PLURAL.test(k))
+    .map((k) => k.replace(PLURAL, "")),
+);
 const singleKeys = Object.keys(english).filter((k) => !PLURAL.test(k));
 
 describe("locale files", () => {

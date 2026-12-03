@@ -1,0 +1,11 @@
+# Commits that only laid the code out, left out of `git blame` so that it still shows who wrote
+# each line. GitHub reads this file by itself; for git on one's own computer, once:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+#
+# (These are the commits' own ids: the branch that holds them is merged with a merge commit,
+# never squashed or rebased, or the ids below would name nothing.)
+
+# Rust: formatted by cargo fmt, nothing else (session 8, 2026-12-03)
+ce25d102312ab7eb9589c4964a6d7ea67d736102
+# Interface: formatted by Prettier, nothing else (session 8, 2026-12-03)
+e3a16a0b3b2a90e3f255c461b9f8a9fca76ef7ca

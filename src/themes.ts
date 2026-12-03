@@ -68,7 +68,11 @@ export function contrast(a: string, b: string): number {
 export function mix(a: string, b: string, share: number): string {
   const to = channels(b);
   return `#${channels(a)
-    .map((v, i) => Math.round((v * (1 - share) + to[i] * share) * 255).toString(16).padStart(2, "0"))
+    .map((v, i) =>
+      Math.round((v * (1 - share) + to[i] * share) * 255)
+        .toString(16)
+        .padStart(2, "0"),
+    )
     .join("")}`;
 }
 
@@ -211,7 +215,8 @@ function liningOf(back: Back, own?: OwnWallpaper | null): { bg: string; page: Te
     return { bg, page: "paint", grain: mix(bg, "#000000", 0.45), strength: 0.16 };
   }
   const wall = /^wall-(.+)$/.exec(back)?.[1];
-  if (wall?.startsWith("own") && own) return { bg: wallColour(own.average), page: "none", grain: own.average, strength: 0, wallpaper: { url: own.url, width: own.width, ...(own.cover ? { cover: true } : {}) } };
+  if (wall?.startsWith("own") && own)
+    return { bg: wallColour(own.average), page: "none", grain: own.average, strength: 0, wallpaper: { url: own.url, width: own.width, ...(own.cover ? { cover: true } : {}) } };
   const pattern = (WALLPAPER_ORDER as string[]).includes(wall ?? "") ? (wall as WallpaperPattern) : "stripes";
   return { bg: WALLPAPER_GROUND[pattern], page: pattern, grain: WALLPAPER_GROUND[pattern], strength: 1 };
 }
@@ -381,12 +386,30 @@ export function themeTextures(theme: ThemeFile, scale?: number): Record<string, 
 
 /** The user's accent, when not the theme's own: [light, dark] value and ink (same as App.css). */
 export const ACCENT_VALUES: Record<string, [[string, string], [string, string]]> = {
-  blue: [["#1f5fa8", "#ffffff"], ["#82b6ee", "#0d1b2b"]],
-  burgundy: [["#8e2c3a", "#ffffff"], ["#ec97a3", "#2b0f15"]],
-  amber: [["#9a4d0e", "#ffffff"], ["#f2a865", "#2b1605"]],
-  violet: [["#5d3f9e", "#ffffff"], ["#b7a2ec", "#1d1433"]],
-  teal: [["#0f6f78", "#ffffff"], ["#6fd0d9", "#0a2427"]],
-  graphite: [["#3d3a35", "#ffffff"], ["#d3cec5", "#1c1b19"]],
+  blue: [
+    ["#1f5fa8", "#ffffff"],
+    ["#82b6ee", "#0d1b2b"],
+  ],
+  burgundy: [
+    ["#8e2c3a", "#ffffff"],
+    ["#ec97a3", "#2b0f15"],
+  ],
+  amber: [
+    ["#9a4d0e", "#ffffff"],
+    ["#f2a865", "#2b1605"],
+  ],
+  violet: [
+    ["#5d3f9e", "#ffffff"],
+    ["#b7a2ec", "#1d1433"],
+  ],
+  teal: [
+    ["#0f6f78", "#ffffff"],
+    ["#6fd0d9", "#0a2427"],
+  ],
+  graphite: [
+    ["#3d3a35", "#ffffff"],
+    ["#d3cec5", "#1c1b19"],
+  ],
 };
 
 /** The text of the panels and buttons: the theme's own when it has one, else the page's. */

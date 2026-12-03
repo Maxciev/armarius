@@ -20,8 +20,8 @@
 //! of the files on the disk differ). The cards are written by the crate's own `Card`, so they are
 //! always of the format the program reads.
 
-use armarius_lib::folder::card::{self, BookFile, CalibreOrigin, Card, Origin, Reading, SeriesRef, CARD_FORMAT, COVER_FILE};
-use armarius_lib::folder::{names, Marker, MARKER_FILE};
+use armarius_lib::folder::card::{self, BookFile, CARD_FORMAT, COVER_FILE, CalibreOrigin, Card, Origin, Reading, SeriesRef};
+use armarius_lib::folder::{MARKER_FILE, Marker, names};
 use armarius_lib::sorting::Message;
 use image::codecs::jpeg::JpegEncoder;
 use rayon::prelude::*;
@@ -335,7 +335,13 @@ fn lexicon(lang: &Lang, seed: u64, n: u64) -> Lexicon {
             while words.len() < WORDS {
                 // the most common words are the shortest
                 let rank = words.len();
-                let count = if rank < 150 { rng.between(1, 2) } else if rank < 3_000 { rng.between(2, 3) } else { rng.between(2, 4) };
+                let count = if rank < 150 {
+                    rng.between(1, 2)
+                } else if rank < 3_000 {
+                    rng.between(2, 3)
+                } else {
+                    rng.between(2, 4)
+                };
                 let word = syllables(lang, &mut rng, count);
                 if word.chars().count() >= 2 && seen.insert(word.clone()) {
                     words.push(word);
@@ -664,14 +670,7 @@ fn card(shared: &Shared, n: usize, planned: &Planned) -> Card {
 
 fn uuid(rng: &mut Rng) -> String {
     let (a, b) = (rng.next(), rng.next());
-    format!(
-        "{:08x}-{:04x}-4{:03x}-{:04x}-{:012x}",
-        a >> 32,
-        (a >> 16) & 0xFFFF,
-        a & 0xFFF,
-        0x8000 | ((b >> 48) & 0x3FFF),
-        b & 0xFFFF_FFFF_FFFF
-    )
+    format!("{:08x}-{:04x}-4{:03x}-{:04x}-{:012x}", a >> 32, (a >> 16) & 0xFFFF, a & 0xFFF, 0x8000 | ((b >> 48) & 0x3FFF), b & 0xFFFF_FFFF_FFFF)
 }
 
 /// A book file of a few bytes, its own (two books never hold the same file).
@@ -791,13 +790,7 @@ fn main() {
     );
 
     fs::create_dir_all(&target).expect("the library's folder");
-    let marker = Marker {
-        app: "Armarius".into(),
-        format: CARD_FORMAT,
-        id: uuid(&mut Rng::of(seed, 6, books as u64)),
-        created_at: card::iso(1_764_720_000),
-        extra: Default::default(),
-    };
+    let marker = Marker { app: "Armarius".into(), format: CARD_FORMAT, id: uuid(&mut Rng::of(seed, 6, books as u64)), created_at: card::iso(1_764_720_000), extra: Default::default() };
     card::write_json(&target.join(MARKER_FILE), &marker).expect("armarius.json");
 
     let done = AtomicUsize::new(0);

@@ -6,8 +6,8 @@
 //! the way the French edition names it ("Les annales du Disque-monde ; 4"), the original title of
 //! a translation ("Mort"), and often the publisher's summary. Records come in UNIMARC, read here.
 
-use super::collect::{before, norm, same_person, Net, Service};
-use serde_json::{json, Value};
+use super::collect::{Net, Service, before, norm, same_person};
+use serde_json::{Value, json};
 
 const SRU: &str = "https://catalogue.bnf.fr/api/SRU";
 
@@ -81,11 +81,8 @@ pub fn parse(xml: &str) -> Vec<Value> {
                 continue;
             }
             let tag = node.attribute("tag").unwrap_or("").to_string();
-            let field: Field = node
-                .children()
-                .filter(|n| n.tag_name().name() == "subfield")
-                .filter_map(|n| Some((n.attribute("code")?.chars().next()?, n.text().unwrap_or("").trim().to_string())))
-                .collect();
+            let field: Field =
+                node.children().filter(|n| n.tag_name().name() == "subfield").filter_map(|n| Some((n.attribute("code")?.chars().next()?, n.text().unwrap_or("").trim().to_string()))).collect();
             fields.push((tag, field));
         }
         let all = |tag: &'static str| fields.iter().filter(move |(t, _)| t == tag).map(|(_, f)| f);
@@ -94,21 +91,32 @@ pub fn parse(xml: &str) -> Vec<Value> {
         let kind = first("200").and_then(|f| sub(f, 'b')).unwrap_or("");
         // printed or electronic text; not a recording, a game or a box of things
         let text = kind.is_empty() || kind.starts_with("Texte") || kind.contains("lectronique") || kind.contains("Internet");
-        let mut isbns: Vec<String> = all("010").filter_map(|f| sub(f, 'a')).chain(all("073").filter_map(|f| sub(f, 'a'))).map(|i| i.chars().filter(|c| c.is_ascii_digit() || *c == 'X').collect::<String>()).filter(|i| i.len() == 10 || i.len() == 13).collect();
+        let mut isbns: Vec<String> = all("010")
+            .filter_map(|f| sub(f, 'a'))
+            .chain(all("073").filter_map(|f| sub(f, 'a')))
+            .map(|i| i.chars().filter(|c| c.is_ascii_digit() || *c == 'X').collect::<String>())
+            .filter(|i| i.len() == 10 || i.len() == 13)
+            .collect();
         isbns.dedup();
         // role codes: 070 author, 730 translator, 440 illustrator (UNIMARC relator codes)
         let people = |roles: &[&str], tags: &[&'static str]| -> Vec<String> {
-            tags.iter().flat_map(|t| all(t)).filter(|f| { let r: Vec<&str> = subs(f, '4').collect(); roles.iter().any(|x| r.contains(x)) || (roles.contains(&"070") && r.is_empty()) }).filter_map(name).collect()
+            tags.iter()
+                .flat_map(|t| all(t))
+                .filter(|f| {
+                    let r: Vec<&str> = subs(f, '4').collect();
+                    roles.iter().any(|x| r.contains(x)) || (roles.contains(&"070") && r.is_empty())
+                })
+                .filter_map(name)
+                .collect()
         };
         let authors = people(&["070"], &["700", "701"]);
         let translators = people(&["730"], &["700", "701", "702"]);
         let year = first("100").and_then(|f| sub(f, 'a')).and_then(|a| a.get(9..13)).filter(|y| y.chars().all(|c| c.is_ascii_digit())).map(str::to_string);
         let publisher = all("214").chain(all("210")).find_map(|f| sub(f, 'c')).map(str::to_string);
-        let series: Vec<Value> = all("461")
-            .filter_map(|f| sub(f, 't').map(|t| json!({ "name": series_name(t), "number": sub(f, 'v') })))
-            .collect();
+        let series: Vec<Value> = all("461").filter_map(|f| sub(f, 't').map(|t| json!({ "name": series_name(t), "number": sub(f, 'v') }))).collect();
         // publishers' collections ("Folio SF", "Pocket"): not series, but they say the genre
-        let collections: Vec<String> = all("410").filter_map(|f| sub(f, 't')).chain(all("225").filter(|f| sub(f, 'v').is_none()).filter_map(|f| sub(f, 'a'))).map(|c| c.trim_end_matches('.').to_string()).collect();
+        let collections: Vec<String> =
+            all("410").filter_map(|f| sub(f, 't')).chain(all("225").filter(|f| sub(f, 'v').is_none()).filter_map(|f| sub(f, 'a'))).map(|c| c.trim_end_matches('.').to_string()).collect();
         out.push(json!({
             "ark": record.attribute("id"),
             "title": title,

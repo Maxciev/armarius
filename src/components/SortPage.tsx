@@ -44,6 +44,7 @@ export function SortPage({ lib, onLibraryChanged, onOpenSettings, preset, onPres
   const [collecting, setCollecting] = useState(!!preset);
   useEffect(() => {
     if (preset) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- a batch asked for from elsewhere opens the choosing
       setBatch(null);
       setCollecting(true);
     }
@@ -58,6 +59,7 @@ export function SortPage({ lib, onLibraryChanged, onOpenSettings, preset, onPres
   }, []);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the batches are read when the page opens
     refresh();
   }, [refresh]);
 
@@ -230,10 +232,10 @@ function BatchView({ lib, batch, onChange, onBack, onLibraryChanged, onOpenSetti
   // "validated" in the list means decided: validated, or already written
   const decided = (id: number) => status(id) === "validated" || status(id) === "applied";
   const counts = useMemo(() => {
-    const validated = books.filter((b) => status(b.id) === "validated").length;
-    const applied = books.filter((b) => status(b.id) === "applied").length;
-    return { validated, applied, pending: books.length - validated - applied };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const all = batch.batch.books;
+    const validated = all.filter((b) => choiceOf(batch, b.id).status === "validated").length;
+    const applied = all.filter((b) => choiceOf(batch, b.id).status === "applied").length;
+    return { validated, applied, pending: all.length - validated - applied };
   }, [batch]);
   const shown = books.filter((b) => filter === "all" || (filter === "validated" ? decided(b.id) : !decided(b.id)));
   const canWrite = lib?.kind === "folder";
@@ -254,7 +256,7 @@ function BatchView({ lib, batch, onChange, onBack, onLibraryChanged, onOpenSetti
   useEffect(() => {
     if (madeHere > madeSeen.current) reload().catch(() => {});
     madeSeen.current = madeHere;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- read again when a cover is made: `reload` is new at each drawing
   }, [madeHere]);
 
   /**
@@ -434,7 +436,7 @@ function BatchView({ lib, batch, onChange, onBack, onLibraryChanged, onOpenSetti
         <aside className="panel sort-queue" aria-label={t("sort.queue")}>
           <div className="chips" role="radiogroup" aria-label={t("sort.filterLabel")}>
             {(["pending", "validated", "all"] as Filter[]).map((f) => (
-              <button key={f} type="button" role="radio" className="chip" aria-checked={filter === f} aria-pressed={filter === f} onClick={() => setFilter(f)}>
+              <button key={f} type="button" role="radio" className="chip" aria-checked={filter === f} onClick={() => setFilter(f)}>
                 {t(`sort.filter.${f}`)}
               </button>
             ))}

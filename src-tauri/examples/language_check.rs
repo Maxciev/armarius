@@ -13,12 +13,12 @@
 use armarius_lib::folder::card::Card;
 use armarius_lib::folder::{gather, index};
 use armarius_lib::settings;
-use armarius_lib::sorting::collect::{collect_book, Authors, Net};
+use armarius_lib::sorting::collect::{Authors, Net, collect_book};
 use armarius_lib::sorting::evidence::{Evidence, Override};
-use armarius_lib::sorting::{arbitrate, SortConfig, TagsConfig};
+use armarius_lib::sorting::{SortConfig, TagsConfig, arbitrate};
 use std::path::PathBuf;
-use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
+use std::sync::atomic::AtomicBool;
 use std::time::Instant;
 
 fn main() {
@@ -65,14 +65,33 @@ fn main() {
         let p = &d.proposed;
         let src = |key: &str| d.sources.get(key).map(|s| s.iter().map(|m| m.code.clone()).collect::<Vec<_>>().join("+")).unwrap_or_default();
         let editions = found["bnf"]["editions"].as_array().map_or(0, Vec::len);
-        println!("#{id} {} — {} [{}] {:.0} s, BnF: {}", card.title, card.authors.join(", "), found["language"].as_str().unwrap_or("?"), seconds, if editions > 0 { format!("{editions} editions") } else { found["bnf"]["error"].as_str().unwrap_or("not asked").to_string() });
+        println!(
+            "#{id} {} — {} [{}] {:.0} s, BnF: {}",
+            card.title,
+            card.authors.join(", "),
+            found["language"].as_str().unwrap_or("?"),
+            seconds,
+            if editions > 0 { format!("{editions} editions") } else { found["bnf"]["error"].as_str().unwrap_or("not asked").to_string() }
+        );
         println!("   title     {} {}", p.title, src("title"));
-        println!("   series    {} #{} (was {} #{}) {}", show(&p.series), p.series_index.map(|n| n.to_string()).unwrap_or_default(), show(&card.series.as_ref().map(|s| s.name.clone())), card.series.as_ref().and_then(|s| s.index).map(|n| n.to_string()).unwrap_or_default(), src("series"));
+        println!(
+            "   series    {} #{} (was {} #{}) {}",
+            show(&p.series),
+            p.series_index.map(|n| n.to_string()).unwrap_or_default(),
+            show(&card.series.as_ref().map(|s| s.name.clone())),
+            card.series.as_ref().and_then(|s| s.index).map(|n| n.to_string()).unwrap_or_default(),
+            src("series")
+        );
         println!("   published {} (was {}) {}", show(&p.pubdate), show(&card.published), src("pubdate"));
         let summary = p.comments_html.as_deref().map(|c| armarius_lib::sorting::collect::strip_tags(c).chars().take(90).collect::<String>().replace('\n', " "));
         let kept = if evidence.current.comments_len >= 200 { format!("(the book has one: {} characters)", evidence.current.comments_len) } else { "—".into() };
         println!("   summary   {} {}", summary.unwrap_or(kept), src("comments"));
-        let covers: Vec<String> = d.covers.iter().take(4).map(|c| format!("{}{} {}×{}", if Some(&c.key) == d.cover_recommended.as_ref() { "*" } else { "" }, c.key.split(':').take(2).collect::<Vec<_>>().join(":"), c.w, c.h)).collect();
+        let covers: Vec<String> = d
+            .covers
+            .iter()
+            .take(4)
+            .map(|c| format!("{}{} {}×{}", if Some(&c.key) == d.cover_recommended.as_ref() { "*" } else { "" }, c.key.split(':').take(2).collect::<Vec<_>>().join(":"), c.w, c.h))
+            .collect();
         println!("   covers    {}", if covers.is_empty() { "—".into() } else { covers.join(", ") });
         println!("   tags      {}", p.tags.clone().unwrap_or_default().join(", "));
         let said: Vec<String> = d.flags.iter().chain(d.notes.iter()).map(|m| m.code.clone()).collect();

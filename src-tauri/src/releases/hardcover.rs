@@ -5,7 +5,7 @@ use super::http::{Body, Http};
 use super::{Catalog, OwnedBook, RawVolume};
 use crate::error::AppResult;
 use crate::titles::{norm, same_work};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::time::Duration;
 
@@ -32,29 +32,17 @@ const SERIES: &str = r#"query($id: Int!) {
 /// Titles that are not the work itself: split editions, adaptations, box sets.
 fn is_side_edition(title: &str) -> bool {
     let t = title.to_lowercase();
-    ["dramatized", "dramatised", "adaptation", "graphic novel", "box set", "boxed set", "omnibus", "collection", "bundle", "audio drama", "screenplay"]
-        .iter()
-        .any(|w| t.contains(w))
-        || {
-            // "(1 of 2)", "(2 of 3)"…
-            let bytes = t.as_bytes();
-            t.contains(" of ") && t.contains('(') && bytes.iter().filter(|b| b.is_ascii_digit()).count() >= 2 && t.contains(" of ") && t.ends_with(')')
-        }
+    ["dramatized", "dramatised", "adaptation", "graphic novel", "box set", "boxed set", "omnibus", "collection", "bundle", "audio drama", "screenplay"].iter().any(|w| t.contains(w)) || {
+        // "(1 of 2)", "(2 of 3)"…
+        let bytes = t.as_bytes();
+        t.contains(" of ") && t.contains('(') && bytes.iter().filter(|b| b.is_ascii_digit()).count() >= 2 && t.contains(" of ") && t.ends_with(')')
+    }
 }
 
 fn gql(http: &Http, token: &str, query: &str, variables: Value) -> AppResult<Value> {
     let auth = format!("Bearer {token}");
     let body = json!({ "query": query, "variables": variables });
-    let answer = http.json(
-        "hardcover",
-        INTERVAL,
-        "POST",
-        URL,
-        &[],
-        &[("Authorization", &auth), ("Content-Type", "application/json")],
-        Body::Json(&body),
-        "hardcoverToken",
-    )?;
+    let answer = http.json("hardcover", INTERVAL, "POST", URL, &[], &[("Authorization", &auth), ("Content-Type", "application/json")], Body::Json(&body), "hardcoverToken")?;
     if let Some(error) = answer.get("errors").and_then(|e| e.get(0)) {
         let message = error.get("message").and_then(Value::as_str).unwrap_or("unknown error");
         return Err(crate::error::AppError::new("source", format!("hardcover: {message}")));
@@ -162,10 +150,7 @@ fn series(http: &Http, token: &str, id: i64) -> AppResult<Catalog> {
             readers: Some(readers),
             url: book["slug"].as_str().map(|slug| format!("https://hardcover.app/books/{slug}")),
             // The ebook edition's publisher decides about DRM; the print one is a fallback.
-            publisher: book["default_ebook_edition"]["publisher"]["name"]
-                .as_str()
-                .or_else(|| book["default_physical_edition"]["publisher"]["name"].as_str())
-                .map(str::to_string),
+            publisher: book["default_ebook_edition"]["publisher"]["name"].as_str().or_else(|| book["default_physical_edition"]["publisher"]["name"].as_str()).map(str::to_string),
             isbn: book["default_ebook_edition"]["isbn_13"].as_str().map(str::to_string),
             authors: writers(&book["contributions"]),
         };

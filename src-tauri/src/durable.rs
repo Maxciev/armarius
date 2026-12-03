@@ -75,7 +75,7 @@ pub fn write_unless_changed(path: &Path, bytes: &[u8], still: impl FnOnce() -> b
 #[cfg(windows)]
 pub fn rename(from: &Path, to: &Path) -> io::Result<()> {
     use std::os::windows::ffi::OsStrExt;
-    use windows_sys::Win32::Storage::FileSystem::{MoveFileExW, MOVEFILE_REPLACE_EXISTING, MOVEFILE_WRITE_THROUGH};
+    use windows_sys::Win32::Storage::FileSystem::{MOVEFILE_REPLACE_EXISTING, MOVEFILE_WRITE_THROUGH, MoveFileExW};
 
     let wide = |path: &Path| -> Option<Vec<u16>> {
         let units: Vec<u16> = path.as_os_str().encode_wide().collect();

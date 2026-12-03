@@ -21,8 +21,8 @@ use error::{AppError, AppResult};
 use serde::Serialize;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::{AppHandle, Emitter, Manager, State};
 
 /// Armarius's data folder. The ARMARIUS_DATA_DIR variable selects another one
@@ -67,9 +67,7 @@ impl Drop for Running {
 async fn get_library(app: AppHandle) -> AppResult<Option<library::LibraryView>> {
     let data = data_dir(&app)?;
     allow_thumbs(&app, &data);
-    tauri::async_runtime::spawn_blocking(move || library::load(&data))
-        .await
-        .map_err(join_error)?
+    tauri::async_runtime::spawn_blocking(move || library::load(&data)).await.map_err(join_error)?
 }
 
 /// Imports (or re-imports) a calibre library, read-only.
@@ -189,9 +187,7 @@ async fn rescan_library(app: AppHandle) -> AppResult<Rescan> {
 async fn library_open(app: AppHandle, target: String) -> AppResult<library::LibraryView> {
     let data = data_dir(&app)?;
     allow_thumbs(&app, &data);
-    tauri::async_runtime::spawn_blocking(move || folder::open(&data, Path::new(&target), now_secs()))
-    .await
-    .map_err(join_error)?
+    tauri::async_runtime::spawn_blocking(move || folder::open(&data, Path::new(&target), now_secs())).await.map_err(join_error)?
 }
 
 #[derive(Default)]
@@ -404,12 +400,9 @@ async fn enhance_add(app: AppHandle, state: State<'_, EnhanceLine>, jobs: Vec<fo
     for _ in 0..queue.add(folder::enhance_queue::named(&data, jobs)) {
         let (queue, emitter, library, data) = (queue.clone(), app.clone(), library.clone(), data.clone());
         std::thread::spawn(move || {
-            queue.work(
-                &|job, cancel, progress| folder::enhance::run_job(&library, &data, job, now_secs(), cancel, progress, &folder::apply::download_cover),
-                &|view| {
-                    let _ = emitter.emit("enhance-queue", view);
-                },
-            )
+            queue.work(&|job, cancel, progress| folder::enhance::run_job(&library, &data, job, now_secs(), cancel, progress, &folder::apply::download_cover), &|view| {
+                let _ = emitter.emit("enhance-queue", view);
+            })
         });
     }
     let view = queue.view();
@@ -900,9 +893,19 @@ async fn device_send(app: AppHandle, state: State<'_, SendState>, root: String, 
         let converting = |title: &str, to: &str, percent: f32| {
             let _ = emitter.emit("device-convert", (title, to, percent));
         };
-        let report = device::send_converting(&library, &data, &reader, &books, device::Converting { better: true, needed: convert == Some(true) }, now_secs(), &cancel, |done, total, title| {
-            let _ = emitter.emit("device-send", (done, total, title));
-        }, &converting)?;
+        let report = device::send_converting(
+            &library,
+            &data,
+            &reader,
+            &books,
+            device::Converting { better: true, needed: convert == Some(true) },
+            now_secs(),
+            &cancel,
+            |done, total, title| {
+                let _ = emitter.emit("device-send", (done, total, title));
+            },
+            &converting,
+        )?;
         // the library remembers what it put on this reader
         let _ = device::shelf::remember_sent(&library, &data, &reader, &report.sent, now_secs());
         Ok(report)
@@ -1281,9 +1284,7 @@ fn sort_batches(app: AppHandle) -> AppResult<Vec<sorting::review::BatchSummary>>
 #[tauri::command]
 async fn sort_open_batch(app: AppHandle, folder: String) -> AppResult<sorting::review::ReviewBatch> {
     let data = data_dir(&app)?;
-    tauri::async_runtime::spawn_blocking(move || sorting::review::open_scripts_batch(&data, Path::new(&folder), now_secs()))
-        .await
-        .map_err(join_error)?
+    tauri::async_runtime::spawn_blocking(move || sorting::review::open_scripts_batch(&data, Path::new(&folder), now_secs())).await.map_err(join_error)?
 }
 
 #[tauri::command]
@@ -1380,9 +1381,7 @@ async fn sort_apply(app: AppHandle, id: String) -> AppResult<folder::apply::Batc
 #[tauri::command]
 async fn sort_revert(app: AppHandle, id: String, book: i64) -> AppResult<calibre::Book> {
     let data = data_dir(&app)?;
-    tauri::async_runtime::spawn_blocking(move || folder::apply::revert_in_batch(&library_folder(&data)?, &data, &id, book))
-        .await
-        .map_err(join_error)?
+    tauri::async_runtime::spawn_blocking(move || folder::apply::revert_in_batch(&library_folder(&data)?, &data, &id, book)).await.map_err(join_error)?
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -1603,12 +1602,14 @@ mod tests {
 
         // the releases are checked on a thread of their own
         let running = Running::start(&mark).unwrap();
-        assert!(std::thread::spawn(move || {
-            let _running = running;
-            panic!("an answer made to harm");
-        })
-        .join()
-        .is_err());
+        assert!(
+            std::thread::spawn(move || {
+                let _running = running;
+                panic!("an answer made to harm");
+            })
+            .join()
+            .is_err()
+        );
         assert!(!mark.load(Ordering::SeqCst));
 
         // a command that returns before its work starts (no data folder, say)

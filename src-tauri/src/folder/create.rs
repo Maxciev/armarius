@@ -5,7 +5,7 @@
 //! can be stopped and started again: books already copied are not copied twice, and a card that
 //! exists is never overwritten.
 
-use super::card::{tmp_path, BookFile, CalibreOrigin, Card, Origin, SeriesRef, CARD_FILE, CARD_FORMAT, COVER_FILE, EXTRAS_DIR};
+use super::card::{BookFile, CARD_FILE, CARD_FORMAT, COVER_FILE, CalibreOrigin, Card, EXTRAS_DIR, Origin, SeriesRef, tmp_path};
 use super::{ensure_marker, index, names, read_marker, stat};
 use crate::calibre::{self, Book, Details};
 use crate::durable;
@@ -18,8 +18,8 @@ use std::collections::{HashMap, HashSet};
 use std::fs::{self, File};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::time::Instant;
 
 /// Files a sync service or the system leaves in a folder that is otherwise empty.
@@ -150,19 +150,8 @@ pub fn plan(calibre: &Path, data: &Path, target: &Path) -> AppResult<Plan> {
     let Snapshot { books, details, .. } = read_calibre(data)?;
     let files: usize = details.values().map(|d| d.files.len()).sum();
     let file_bytes: u64 = details.values().flat_map(|d| d.files.iter().map(|f| f.size)).sum();
-    let cover_bytes: u64 = books
-        .par_iter()
-        .filter(|b| b.has_cover)
-        .map(|b| stat(&calibre.join(&b.path).join(COVER_FILE)).map(|(_, size)| size).unwrap_or(0))
-        .sum();
-    Ok(Plan {
-        target: target.to_string_lossy().into_owned(),
-        state: target_state(calibre, target),
-        books: books.len(),
-        files,
-        bytes: file_bytes + cover_bytes,
-        free_bytes: free_space(target),
-    })
+    let cover_bytes: u64 = books.par_iter().filter(|b| b.has_cover).map(|b| stat(&calibre.join(&b.path).join(COVER_FILE)).map(|(_, size)| size).unwrap_or(0)).sum();
+    Ok(Plan { target: target.to_string_lossy().into_owned(), state: target_state(calibre, target), books: books.len(), files, bytes: file_bytes + cover_bytes, free_bytes: free_space(target) })
 }
 
 fn hex(bytes: &[u8]) -> String {
@@ -257,14 +246,16 @@ pub(super) fn card_from_calibre(book: &Book, details: &Details, library_id: &Opt
 
 /// True when the folder holds everything its card lists.
 fn folder_is_complete(dir: &Path, card: &Card) -> bool {
-    card.files.iter().all(|f| stat(&dir.join(&f.name)).is_some_and(|(_, size)| size == f.size))
-        && card.cover.as_ref().is_none_or(|cover| dir.join(cover).is_file())
+    card.files.iter().all(|f| stat(&dir.join(&f.name)).is_some_and(|(_, size)| size == f.size)) && card.cover.as_ref().is_none_or(|cover| dir.join(cover).is_file())
 }
 
 enum Outcome {
     /// Already there and complete.
     Kept,
-    Copied { files: usize, missing: Vec<String> },
+    Copied {
+        files: usize,
+        missing: Vec<String>,
+    },
     Failed(String),
     Cancelled,
 }

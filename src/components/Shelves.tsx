@@ -18,6 +18,7 @@ function NameForm({ initial = "", action, onName, onCancel, focus = true }: { in
         if (name.trim()) onName(name.trim());
       }}
     >
+      {/* eslint-disable-next-line jsx-a11y/no-autofocus -- only when the field opens at the user's own gesture (`focus`) */}
       <input type="text" dir="auto" value={name} maxLength={80} placeholder={t("shelves.name")} aria-label={t("shelves.name")} autoFocus={focus} onChange={(e) => setName(e.currentTarget.value)} />
       <button type="submit" className="secondary" disabled={!name.trim()}>
         {action}

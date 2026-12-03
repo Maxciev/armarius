@@ -51,7 +51,9 @@ function CropBox({ url, zone, onZone, label }: { url: string; zone: Zone | null;
       onPointerCancel={() => (from.current = null)}
     >
       <img src={url} alt="" draggable={false} />
-      {zone ? <span className="hang-crop-frame" style={{ left: `${zone[0] * 100}%`, top: `${zone[1] * 100}%`, width: `${(zone[2] - zone[0]) * 100}%`, height: `${(zone[3] - zone[1]) * 100}%` }} /> : null}
+      {zone ? (
+        <span className="hang-crop-frame" style={{ left: `${zone[0] * 100}%`, top: `${zone[1] * 100}%`, width: `${(zone[2] - zone[0]) * 100}%`, height: `${(zone[3] - zone[1]) * 100}%` }} />
+      ) : null}
     </div>
   );
 }
@@ -79,12 +81,14 @@ export function WallpaperImport({ file, onKept, onClose }: Props) {
   const [image, setImage] = useState("");
   useEffect(() => {
     const url = URL.createObjectURL(file);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the picture's address lives as long as the file is shown
     setImage(url);
     return () => URL.revokeObjectURL(url);
   }, [file]);
 
   useEffect(() => {
     let alive = true;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- another file or frame: the reading of the one before goes
     setReading(null);
     void readWallpaper(file, zone ?? undefined).then((read) => {
       if (!alive) return;
@@ -109,6 +113,7 @@ export function WallpaperImport({ file, onKept, onClose }: Props) {
     if (!reading || reading === "bad") return;
     let alive = true;
     let made: HungWallpaper | null = null;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- another reading or way of hanging: the wallpaper hung before goes
     setHung(null);
     void hangWallpaper(reading, mode)
       .then((h) => {
@@ -127,6 +132,7 @@ export function WallpaperImport({ file, onKept, onClose }: Props) {
 
   // the keyboard: Escape closes, and Tab stays in the window while it is open
   const close = useRef(onClose);
+  // eslint-disable-next-line react-hooks/refs -- the latest `onClose`, for the listeners set up once: written at each drawing on purpose
   close.current = onClose;
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
@@ -176,6 +182,7 @@ export function WallpaperImport({ file, onKept, onClose }: Props) {
   };
 
   return createPortal(
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- a click beside the window closes it, Escape does from the keyboard
     <div className="veil" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="panel hang" role="dialog" aria-modal="true" aria-labelledby="hang-title" ref={root} tabIndex={-1}>
         <h2 id="hang-title">{t("settings.hang.title")}</h2>
@@ -228,12 +235,23 @@ export function WallpaperImport({ file, onKept, onClose }: Props) {
               ))}
             </div>
             <div className="hang-row">
-              <span className="foot-label" id="hang-how">{t("settings.hang.how")}</span>
+              <span className="foot-label" id="hang-how">
+                {t("settings.hang.how")}
+              </span>
               <div className="chips" role="radiogroup" aria-labelledby="hang-how">
                 {hangModes(read).map((m) => {
                   const small = m === "cover" && !read.covers;
                   return (
-                    <button key={m} type="button" role="radio" className="chip" aria-checked={mode === m} aria-pressed={mode === m} disabled={small} title={small ? t("settings.hang.coverSmall", { min: COVER_MIN }) : undefined} onClick={() => setMode(m)}>
+                    <button
+                      key={m}
+                      type="button"
+                      role="radio"
+                      className="chip"
+                      aria-checked={mode === m}
+                      disabled={small}
+                      title={small ? t("settings.hang.coverSmall", { min: COVER_MIN }) : undefined}
+                      onClick={() => setMode(m)}
+                    >
                       {t(`settings.hang.modes.${m}`)}
                     </button>
                   );

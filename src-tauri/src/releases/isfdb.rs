@@ -8,10 +8,10 @@
 //! pause between two, Armarius's User-Agent and nothing about the reader.
 
 use super::http::Http;
-use super::{search_names, Catalog, OwnedBook, RawVolume, FORTHCOMING};
+use super::{Catalog, FORTHCOMING, OwnedBook, RawVolume, search_names};
 use crate::series_search::natural_order;
 use crate::sorting::collect::{cell_text, encode, same_person};
-use crate::titles::{norm, omnibus, same_work, Omnibus};
+use crate::titles::{Omnibus, norm, omnibus, same_work};
 use regex::Regex;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -49,10 +49,8 @@ macro_rules! re {
 /// ISFDB says its pages are ISO-8859-1 but writes them in Windows-1252: 0x97 is a dash, 0x9C
 /// an "œ" ("Trois sœurcières").
 fn decode(bytes: &[u8]) -> String {
-    const HIGH: [char; 32] = [
-        '€', '\u{81}', '‚', 'ƒ', '„', '…', '†', '‡', 'ˆ', '‰', 'Š', '‹', 'Œ', '\u{8d}', 'Ž', '\u{8f}', '\u{90}', '‘', '’', '“', '”', '•',
-        '–', '—', '˜', '™', 'š', '›', 'œ', '\u{9d}', 'ž', 'Ÿ',
-    ];
+    const HIGH: [char; 32] =
+        ['€', '\u{81}', '‚', 'ƒ', '„', '…', '†', '‡', 'ˆ', '‰', 'Š', '‹', 'Œ', '\u{8d}', 'Ž', '\u{8f}', '\u{90}', '‘', '’', '“', '”', '•', '–', '—', '˜', '™', 'š', '›', 'œ', '\u{9d}', 'ž', 'Ÿ'];
     bytes.iter().map(|&b| if (0x80..0xA0).contains(&b) { HIGH[(b - 0x80) as usize] } else { b as char }).collect()
 }
 
@@ -244,10 +242,7 @@ fn parse(html: &str) -> Vec<Node> {
 
 /// The series a search by name lists: (number, name).
 fn search_results(html: &str) -> Vec<(String, String)> {
-    re!(r#"<tr[^>]*>\s*<td><a href="[^"]*pe\.cgi\?(\d+)"[^>]*>(.*?)</a></td>"#)
-        .captures_iter(html)
-        .map(|m| (m[1].to_string(), cell_text(&m[2])))
-        .collect()
+    re!(r#"<tr[^>]*>\s*<td><a href="[^"]*pe\.cgi\?(\d+)"[^>]*>(.*?)</a></td>"#).captures_iter(html).map(|m| (m[1].to_string(), cell_text(&m[2]))).collect()
 }
 
 /// A title page's date: (year, month, day), 0 when unknown.
@@ -292,11 +287,7 @@ fn name_match(isfdb: &str, names: &[String]) -> u8 {
         .map(|ours| {
             let (short, long) = if ours.len() < theirs.len() { (&ours, &theirs) } else { (&theirs, &ours) };
             let plural = short.len() >= 4 && long.len() == short.len() + 1 && long.starts_with(short.as_str()) && long.ends_with('s');
-            if (ours == theirs && !ours.is_empty()) || plural {
-                2
-            } else {
-                u8::from(short.len() >= 4 && long.contains(short.as_str()))
-            }
+            if (ours == theirs && !ours.is_empty()) || plural { 2 } else { u8::from(short.len() >= 4 && long.contains(short.as_str())) }
         })
         .max()
         .unwrap_or(0)
@@ -365,9 +356,7 @@ fn shown_title(entry: &Entry, language: &str, owned: &[OwnedBook]) -> String {
     if let Some(t) = entry.titles().find(|t| owned.iter().any(|o| same_work(t, &o.title))) {
         return t.to_string();
     }
-    language_name(language)
-        .and_then(|lang| entry.others.iter().find(|(l, _)| l.as_deref() == Some(lang)).map(|(_, t)| t.clone()))
-        .unwrap_or_else(|| entry.title.clone())
+    language_name(language).and_then(|lang| entry.others.iter().find(|(l, _)| l.as_deref() == Some(lang)).map(|(_, t)| t.clone())).unwrap_or_else(|| entry.title.clone())
 }
 
 /// Books owned it holds, how well its name says the one asked for, fewer books listed (the
@@ -581,10 +570,7 @@ fn writer_behind(html: &str) -> Option<String> {
 /// the page left them out.
 fn by_others_left_out(catalog: &Catalog, author: &str, owned: &[OwnedBook]) -> bool {
     let author = author_name(author);
-    owned
-        .iter()
-        .filter(|o| omnibus(&o.title).is_none() && !catalog.volumes.iter().any(|v| same_work(&v.title, &o.title)))
-        .any(|o| o.authors.iter().any(|a| !same_person(&author, &author_name(a))))
+    owned.iter().filter(|o| omnibus(&o.title).is_none() && !catalog.volumes.iter().any(|v| same_work(&v.title, &o.title))).any(|o| o.authors.iter().any(|a| !same_person(&author, &author_name(a))))
 }
 
 fn ask(http: &Http, query: &str, authors: &[String], language: &str, owned: &[OwnedBook]) -> Result<Option<Catalog>, crate::error::AppError> {
@@ -747,8 +733,16 @@ mod tests {
         let roots = parse(&page("zelazny"));
         let authors = vec!["Roger Zelazny".to_string()];
         let titles = [
-            "Nine Princes in Amber", "The Guns of Avalon", "Sign of the Unicorn", "The Hand of Oberon", "The Courts of Chaos",
-            "Trumps of Doom", "Blood of Amber", "Sign of Chaos", "Knight of Shadows", "Prince of Chaos",
+            "Nine Princes in Amber",
+            "The Guns of Avalon",
+            "Sign of the Unicorn",
+            "The Hand of Oberon",
+            "The Courts of Chaos",
+            "Trumps of Doom",
+            "Blood of Amber",
+            "Sign of Chaos",
+            "Knight of Shadows",
+            "Prince of Chaos",
         ];
         let owned: Vec<OwnedBook> = titles.iter().enumerate().map(|(i, t)| book(i as i64, t, (i + 1) as f64)).collect();
         let catalog = pick(&roots, &names("The Chronicles of Amber"), &authors, "en", &owned).unwrap();
@@ -839,11 +833,22 @@ mod tests {
     #[test]
     fn a_series_of_several_writers_is_read_from_its_own_page() {
         let books = [
-            ("The Verdant Passage", "Denning, Troy"), ("The Crimson Legion", "Denning, Troy"), ("The Amber Enchantress", "Denning, Troy"),
-            ("The Obsidian Oracle", "Denning, Troy"), ("The Cerulean Storm", "Denning, Troy"), ("The Outcast", "Simon Hawke"),
-            ("The Seeker", "Simon Hawke"), ("The Nomad", "Simon Hawke"), ("The Broken Blade", "Simon Hawke"), ("The Brazen Gambit", "Lynn Abbey"),
-            ("Cinnabar Shadows", "Lynn Abbey"), ("The Rise and Fall of a Dragon King", "Lynn Abbey"), ("The Darkness Before the Dawn", "Ryan Hughes"),
-            ("City Under the Sand", "Jeff Mariotte"), ("Death Mark", "Robert J. Schwalb"), ("Untold Adventures", "John Shirley"),
+            ("The Verdant Passage", "Denning, Troy"),
+            ("The Crimson Legion", "Denning, Troy"),
+            ("The Amber Enchantress", "Denning, Troy"),
+            ("The Obsidian Oracle", "Denning, Troy"),
+            ("The Cerulean Storm", "Denning, Troy"),
+            ("The Outcast", "Simon Hawke"),
+            ("The Seeker", "Simon Hawke"),
+            ("The Nomad", "Simon Hawke"),
+            ("The Broken Blade", "Simon Hawke"),
+            ("The Brazen Gambit", "Lynn Abbey"),
+            ("Cinnabar Shadows", "Lynn Abbey"),
+            ("The Rise and Fall of a Dragon King", "Lynn Abbey"),
+            ("The Darkness Before the Dawn", "Ryan Hughes"),
+            ("City Under the Sand", "Jeff Mariotte"),
+            ("Death Mark", "Robert J. Schwalb"),
+            ("Untold Adventures", "John Shirley"),
         ];
         let owned: Vec<OwnedBook> = books.iter().enumerate().map(|(i, (t, a))| OwnedBook { authors: vec![a.to_string()], ..book(i as i64, t, 1.0) }).collect();
         let authors = vec!["Denning, Troy".to_string(), "Simon Hawke".to_string(), "Lynn Abbey".to_string()];
@@ -906,11 +911,19 @@ mod tests {
 
     #[test]
     fn the_world_around_a_book_and_shortened_editions() {
-        let li = |id: u32, n: &str, title: &str, year: u32| format!("<li> {n}
+        let li = |id: u32, n: &str, title: &str, year: u32| {
+            format!(
+                "<li> {n}
  <a class = \"italic\" href=\"https://www.isfdb.org/cgi-bin/title.cgi?{id}\" dir=\"ltr\">{title}</a> (<b>{year}</b>)
-");
-        let series = |id: u32, name: &str| format!("<li>  <a href=\"https://www.isfdb.org/cgi-bin/pe.cgi?{id}\" dir=\"ltr\">{name}</a>
-");
+"
+            )
+        };
+        let series = |id: u32, name: &str| {
+            format!(
+                "<li>  <a href=\"https://www.isfdb.org/cgi-bin/pe.cgi?{id}\" dir=\"ltr\">{name}</a>
+"
+            )
+        };
         let html = format!(
             "<b>Fiction Series</b>
 <ul>
@@ -927,11 +940,16 @@ mod tests {
             series(1, "Black Magician World"),
             li(10, "", "The Magician's Apprentice", 2009),
             series(2, "Black Magician"),
-            li(11, "1", "The Magicians' Guild", 2001), li(12, "2", "The Novice", 2002), li(13, "3", "The High Lord", 2003),
+            li(11, "1", "The Magicians' Guild", 2001),
+            li(12, "2", "The Novice", 2002),
+            li(13, "3", "The High Lord", 2003),
             series(3, "Traitor Spy"),
-            li(14, "1", "The Ambassador's Mission", 2010), li(15, "2", "The Rogue", 2011), li(16, "3", "The Traitor Queen", 2012),
+            li(14, "1", "The Ambassador's Mission", 2010),
+            li(15, "2", "The Rogue", 2011),
+            li(16, "3", "The Traitor Queen", 2012),
             series(4, "Crystal Singer (abridgements)"),
-            li(20, "1", "Crystal Singer", 1982), li(21, "2", "Killashandra", 1985),
+            li(20, "1", "Crystal Singer", 1982),
+            li(21, "2", "Killashandra", 1985),
         );
         let roots = parse(&html);
         // one book of the world, asked under its own name: the world is not flattened for it
@@ -1010,4 +1028,3 @@ mod tests {
         assert_eq!(volumes[1].title, "A Side Novel");
     }
 }
-

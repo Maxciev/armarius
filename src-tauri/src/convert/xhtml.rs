@@ -60,7 +60,11 @@ fn write_node(node: &NodeRef, out: &mut String, in_foreign: bool) {
             Some(_) => continue,
             None if local == "xmlns" || local.starts_with("xmlns:") => continue,
             None => {
-                if foreign { local } else { local.to_lowercase() }
+                if foreign {
+                    local
+                } else {
+                    local.to_lowercase()
+                }
             }
         };
         // event handlers run code

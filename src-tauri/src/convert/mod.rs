@@ -22,7 +22,7 @@ pub mod xhtml;
 
 use crate::bookfile;
 use crate::error::{AppError, AppResult};
-use crate::folder::card::{self, BookFile, Card, Converted, COVER_FILE};
+use crate::folder::card::{self, BookFile, COVER_FILE, Card, Converted};
 use crate::folder::create::copy_checked;
 use crate::folder::index;
 use book::{Book, Meta};
@@ -175,7 +175,13 @@ pub fn convert(library: &Path, data: &Path, id: i64, from: Option<&str>, to: &st
         let target = dir.join(&name);
         card::backup(&dir, now, false)?;
         let (sha256, size) = copy_checked(&made, &target, cancel, &AtomicU64::new(0)).map_err(|e| AppError::new(if e == "cancelled" { "cancelled" } else { "convertFailed" }, e))?;
-        let file = BookFile { name, format: to.clone(), size, sha256: Some(sha256), converted: Some(Converted { from: from.clone(), from_sha256: source.sha256.clone(), engine: engine_name(), date: card::iso(now) }) };
+        let file = BookFile {
+            name,
+            format: to.clone(),
+            size,
+            sha256: Some(sha256),
+            converted: Some(Converted { from: from.clone(), from_sha256: source.sha256.clone(), engine: engine_name(), date: card::iso(now) }),
+        };
         card.files.push(file.clone());
         if let Err(e) = card.write(&dir) {
             let _ = fs::remove_file(&target);
@@ -192,14 +198,19 @@ pub fn convert(library: &Path, data: &Path, id: i64, from: Option<&str>, to: &st
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
-    use crate::bookfile::tests::{write_epub, MORT_OPF};
+    use crate::bookfile::tests::{MORT_OPF, write_epub};
     use crate::folder::{self, add};
     use std::io::Write;
 
     /// An EPUB with a chapter of text in its spine.
     pub(crate) fn readable_epub(path: &Path) {
-        let opf = MORT_OPF.replace("</manifest>", "</manifest>
-  <spine><itemref idref=\"text\"/></spine>").replace("<item id=\"cover-img\" href=\"images/the%20cover.png\" media-type=\"image/png\"/>", "");
+        let opf = MORT_OPF
+            .replace(
+                "</manifest>",
+                "</manifest>
+  <spine><itemref idref=\"text\"/></spine>",
+            )
+            .replace("<item id=\"cover-img\" href=\"images/the%20cover.png\" media-type=\"image/png\"/>", "");
         let mut zip = zip::ZipWriter::new(File::create(path).unwrap());
         let options = zip::write::SimpleFileOptions::default();
         zip.start_file("mimetype", options).unwrap();
@@ -210,7 +221,10 @@ pub(crate) mod tests {
         zip.write_all(opf.as_bytes()).unwrap();
         zip.start_file("OEBPS/text.xhtml", options).unwrap();
         let body = "<p>Death rode out of the morning mist.</p>".repeat(40);
-        zip.write_all(format!("<?xml version=\"1.0\" encoding=\"utf-8\"?><html xmlns=\"http://www.w3.org/1999/xhtml\"><head><title>Mort</title></head><body><h1>One</h1>{body}</body></html>").as_bytes()).unwrap();
+        zip.write_all(
+            format!("<?xml version=\"1.0\" encoding=\"utf-8\"?><html xmlns=\"http://www.w3.org/1999/xhtml\"><head><title>Mort</title></head><body><h1>One</h1>{body}</body></html>").as_bytes(),
+        )
+        .unwrap();
         zip.finish().unwrap();
     }
 

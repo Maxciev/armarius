@@ -57,14 +57,18 @@ export const BookCard = memo(function BookCard({ lib, src: given, book, subtitle
           : undefined
       }
       {...item}
-      title={[book.title, book.authors.join(" & "), cycle ? `${cycle.value} ${fmtIndex(cycle.index)}` : "", book.read ? t(book.read === "read" ? "book.read" : "book.reading") : "", ...(dots ?? []).map((d) => readerLabel(d))].filter(Boolean).join("\n")}
+      title={[
+        book.title,
+        book.authors.join(" & "),
+        cycle ? `${cycle.value} ${fmtIndex(cycle.index)}` : "",
+        book.read ? t(book.read === "read" ? "book.read" : "book.reading") : "",
+        ...(dots ?? []).map((d) => readerLabel(d)),
+      ]
+        .filter(Boolean)
+        .join("\n")}
     >
       <span className="cover">
-        {src ? (
-          <img src={src} alt="" loading="lazy" decoding="async" draggable={false} />
-        ) : (
-          <span className="cover-missing">{book.title}</span>
-        )}
+        {src ? <img src={src} alt="" loading="lazy" decoding="async" draggable={false} /> : <span className="cover-missing">{book.title}</span>}
         {badge ? <span className="badge">{badge}</span> : null}
         {pickable ? (
           <span className="pick" data-pick="" aria-hidden="true">

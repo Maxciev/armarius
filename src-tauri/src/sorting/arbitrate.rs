@@ -16,13 +16,10 @@ const KEEP_COMMENTS_FROM: usize = 200;
 const BIG_TYPES: &[&str] = &["NOVEL", "COLLECTION", "OMNIBUS", "ANTHOLOGY"];
 /// ISFDB's table of other titles mixes translations: their "title" is then a language name.
 const LANGUAGES: &[&str] = &[
-    "German", "French", "Italian", "Dutch", "Portuguese", "Polish", "Spanish", "Russian", "Japanese", "Hungarian", "Swedish", "Czech",
-    "Finnish", "Danish", "Norwegian", "Romanian", "Bulgarian", "Serbian", "Croatian", "Chinese", "Hebrew", "Turkish", "Greek", "Estonian",
-    "Lithuanian", "Slovenian", "Catalan", "Korean", "Slovak", "Ukrainian", "Latvian", "Galician",
+    "German", "French", "Italian", "Dutch", "Portuguese", "Polish", "Spanish", "Russian", "Japanese", "Hungarian", "Swedish", "Czech", "Finnish", "Danish", "Norwegian", "Romanian", "Bulgarian",
+    "Serbian", "Croatian", "Chinese", "Hebrew", "Turkish", "Greek", "Estonian", "Lithuanian", "Slovenian", "Catalan", "Korean", "Slovak", "Ukrainian", "Latvian", "Galician",
 ];
-const MONTHS: &[&str] = &[
-    "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December",
-];
+const MONTHS: &[&str] = &["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
 fn m(code: &str) -> Message {
     Message::new(code)
@@ -48,15 +45,10 @@ fn isfdb_date(d: Option<&str>) -> (Option<String>, bool) {
 fn pick_isfdb(entries: &[IsfdbEntry]) -> (Option<IsfdbEntry>, Vec<IsfdbEntry>) {
     static SERIES_PLAY: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)plays?\b|screenplay").unwrap());
     static TITLE_PLAY: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)the play|screenplay").unwrap());
-    let mut ok: Vec<IsfdbEntry> = entries
-        .iter()
-        .filter(|e| e.error.is_none() && e.title.as_deref().is_some_and(|t| !t.is_empty()))
-        .filter(|e| matches!(e.language.as_deref(), None | Some("English")))
-        .cloned()
-        .collect();
+    let mut ok: Vec<IsfdbEntry> =
+        entries.iter().filter(|e| e.error.is_none() && e.title.as_deref().is_some_and(|t| !t.is_empty())).filter(|e| matches!(e.language.as_deref(), None | Some("English"))).cloned().collect();
     // adaptations (plays, screenplays) named like the novel: dropped when another record exists
-    let is_adapt =
-        |e: &IsfdbEntry| SERIES_PLAY.is_match(e.series.as_deref().unwrap_or("")) || TITLE_PLAY.is_match(e.title.as_deref().unwrap_or(""));
+    let is_adapt = |e: &IsfdbEntry| SERIES_PLAY.is_match(e.series.as_deref().unwrap_or("")) || TITLE_PLAY.is_match(e.title.as_deref().unwrap_or(""));
     if ok.iter().filter(|e| is_adapt(e)).count() < ok.len() {
         ok.retain(|e| !is_adapt(e));
     }
@@ -64,8 +56,7 @@ fn pick_isfdb(entries: &[IsfdbEntry]) -> (Option<IsfdbEntry>, Vec<IsfdbEntry>) {
         return (Some(big.clone()), ok);
     }
     // short fiction or chapbook: the very first publication
-    let mut fiction: Vec<&IsfdbEntry> =
-        ok.iter().filter(|e| matches!(e.kind.as_deref(), Some("SHORTFICTION" | "CHAPBOOK" | "NOVELLA"))).collect();
+    let mut fiction: Vec<&IsfdbEntry> = ok.iter().filter(|e| matches!(e.kind.as_deref(), Some("SHORTFICTION" | "CHAPBOOK" | "NOVELLA"))).collect();
     fiction.sort_by(|a, b| {
         let d = |e: &IsfdbEntry| e.date.clone().filter(|d| !d.is_empty()).unwrap_or_else(|| "9999".into());
         d(a).cmp(&d(b))
@@ -200,8 +191,7 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
         if !isf.authors.is_empty() {
             // ISFDB spelling, in the order printed on the book (the identification's), missing co-authors last
             let same = |a: &str, b: &str| last_name(a) == last_name(b);
-            let mut merged: Vec<String> =
-                prop.authors.iter().map(|g| isf.authors.iter().find(|x| same(x, g)).cloned().unwrap_or_else(|| g.clone())).collect();
+            let mut merged: Vec<String> = prop.authors.iter().map(|g| isf.authors.iter().find(|x| same(x, g)).cloned().unwrap_or_else(|| g.clone())).collect();
             let extra: Vec<String> = isf.authors.iter().filter(|x| !merged.iter().any(|m| same(x, m))).cloned().collect();
             merged.extend(extra);
             if merged != prop.authors {
@@ -213,9 +203,10 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
             let (nc, ns) = (norm(cycle), norm(opt_str(&isf.series)));
             if (ns.contains(&nc) || nc.contains(&ns))
                 && let Some(n) = parse_num(num)
-                    && n != ci {
-                        flags.push(m("isfdbCycleRank").with("isfdb", num).with("series", opt_str(&isf.series)).with("mine", fmt_g(ci)));
-                    }
+                && n != ci
+            {
+                flags.push(m("isfdbCycleRank").with("isfdb", num).with("series", opt_str(&isf.series)).with("mine", fmt_g(ci)));
+            }
         }
         if let (Some(d), _) = isfdb_date(isf.date.as_deref()) {
             prop.pubdate = Some(d);
@@ -266,7 +257,10 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
         let year = |date: &Option<String>| date.as_deref().and_then(|d| d.get(..4)).and_then(|y| y.parse::<i32>().ok());
         let beginning = matches!((year(&isf.date), year(&config.today)), (Some(published), Some(now)) if published >= now - 2);
         let alone = config.own_rules && isf.series_count == Some(1) && !beginning;
-        if alone && !foreign && let Some(series) = isf.series.as_deref().filter(|s| !s.is_empty()) {
+        if alone
+            && !foreign
+            && let Some(series) = isf.series.as_deref().filter(|s| !s.is_empty())
+        {
             notes.push(m("singleBookSeries").with("series", series));
         }
         // (a book in another language: the series under its name in that language, below)
@@ -301,12 +295,13 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
         }
         let (d, month_known) = isfdb_date(date_src.date.as_deref());
         if let Some(d) = d
-            && !(!month_known && head(cur_pubdate, 4) == head(&d, 4)) {
-                if head(&d, 7) != head(cur_pubdate, 7) {
-                    sources.insert("pubdate".into(), src("isfdb"));
-                }
-                prop.pubdate = Some(d);
+            && !(!month_known && head(cur_pubdate, 4) == head(&d, 4))
+        {
+            if head(&d, 7) != head(cur_pubdate, 7) {
+                sources.insert("pubdate".into(), src("isfdb"));
             }
+            prop.pubdate = Some(d);
+        }
         if isf.kind.as_deref() == Some("SHORTFICTION") {
             notes.push(m("standaloneShortFiction"));
         }
@@ -329,34 +324,35 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
 
     // --- Wikipedia (infobox): checks the date of first publication; adds the month when only the year is known
     if let Some(wiki) = c.wiki.as_ref().filter(|w| w.error.is_none())
-        && let Some(wy) = wiki.year.as_deref().filter(|y| !y.is_empty()) {
-            let wm = wiki.month.filter(|m| *m != 0);
-            let pd = prop.pubdate.clone().unwrap_or_default();
-            if !sources.contains_key("pubdate") {
-                // current date kept as it is (no source changed it)
-                if head(&pd, 4) != wy {
-                    prop.pubdate = Some(format!("{wy}-{:02}-01", wm.unwrap_or(1)));
-                    sources.insert("pubdate".into(), src("wikipedia"));
-                } else if let Some(wm) = wm.filter(|m| *m != 1 && slice(&pd, 5, 7) == "01") {
-                    prop.pubdate = Some(format!("{wy}-{wm:02}-01"));
-                    sources.insert("pubdate".into(), src("wikipediaMonth"));
-                }
-            } else if head(&pd, 4) == wy {
-                if let Some(wm) = wm.filter(|m| *m != 1 && slice(&pd, 5, 7) == "01") {
-                    // the other source only knew the year
-                    prop.pubdate = Some(format!("{wy}-{wm:02}-01"));
-                    sources.get_mut("pubdate").unwrap().push(m("wikipediaMonth"));
-                }
-            } else {
-                flags.push(
-                    m("wikiDateDiffers")
-                        .with("source", serde_json::to_value(&sources["pubdate"]).unwrap())
-                        .with("year", head(&pd, 4))
-                        .with("wikiYear", wy)
-                        .with("raw", wiki.date_raw.clone().filter(|r| !r.is_empty()).unwrap_or_else(|| wy.to_string())),
-                );
+        && let Some(wy) = wiki.year.as_deref().filter(|y| !y.is_empty())
+    {
+        let wm = wiki.month.filter(|m| *m != 0);
+        let pd = prop.pubdate.clone().unwrap_or_default();
+        if !sources.contains_key("pubdate") {
+            // current date kept as it is (no source changed it)
+            if head(&pd, 4) != wy {
+                prop.pubdate = Some(format!("{wy}-{:02}-01", wm.unwrap_or(1)));
+                sources.insert("pubdate".into(), src("wikipedia"));
+            } else if let Some(wm) = wm.filter(|m| *m != 1 && slice(&pd, 5, 7) == "01") {
+                prop.pubdate = Some(format!("{wy}-{wm:02}-01"));
+                sources.insert("pubdate".into(), src("wikipediaMonth"));
             }
+        } else if head(&pd, 4) == wy {
+            if let Some(wm) = wm.filter(|m| *m != 1 && slice(&pd, 5, 7) == "01") {
+                // the other source only knew the year
+                prop.pubdate = Some(format!("{wy}-{wm:02}-01"));
+                sources.get_mut("pubdate").unwrap().push(m("wikipediaMonth"));
+            }
+        } else {
+            flags.push(
+                m("wikiDateDiffers")
+                    .with("source", serde_json::to_value(&sources["pubdate"]).unwrap())
+                    .with("year", head(&pd, 4))
+                    .with("wikiYear", wy)
+                    .with("raw", wiki.date_raw.clone().filter(|r| !r.is_empty()).unwrap_or_else(|| wy.to_string())),
+            );
         }
+    }
 
     // --- The BnF (books in French): the title as the edition prints it, the series under its
     // French name, the original title of a translation, and the date of a book written in French
@@ -382,9 +378,7 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
                 prop.series_index = num;
             }
         }
-        let translated = bnf.iter().any(|e| {
-            !e.original_titles.is_empty() || !e.translators.is_empty() || e.original_language.as_deref().is_some_and(|o| Some(o) != e.language.as_deref())
-        });
+        let translated = bnf.iter().any(|e| !e.original_titles.is_empty() || !e.translators.is_empty() || e.original_language.as_deref().is_some_and(|o| Some(o) != e.language.as_deref()));
         if let Some(original) = bnf.iter().flat_map(|e| e.original_titles.iter()).next() {
             notes.push(m("bnfOriginalTitle").with("title", original.as_str()));
         }
@@ -432,10 +426,7 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
         let hc_series: Vec<_> = hc.series.iter().filter(|s| s.position.is_some()).collect();
         if let Some(series) = prop.series.as_deref().filter(|s| !s.is_empty()) {
             let ps = norm(series);
-            let same = hc_series
-                .iter()
-                .find(|s| norm(&s.name) == ps)
-                .or_else(|| hc_series.iter().find(|s| norm(&s.name).contains(&ps) || ps.contains(&norm(&s.name))));
+            let same = hc_series.iter().find(|s| norm(&s.name) == ps).or_else(|| hc_series.iter().find(|s| norm(&s.name).contains(&ps) || ps.contains(&norm(&s.name))));
             if let (Some(same), Some(idx)) = (same, prop.series_index) {
                 let pos = same.position.unwrap();
                 if pos != idx {
@@ -466,12 +457,7 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
         let from_isfdb = sources.get("pubdate").and_then(|s| s.first()).is_some_and(|s| s.code == "isfdb");
         if !hy.is_empty() && from_isfdb && head(&pd, 4) != hy {
             let iy = head(&pd, 4).to_string();
-            let mut ap_dates: Vec<String> = c
-                .apple
-                .iter()
-                .filter(|a| a.art_base.as_deref().is_some_and(|b| !b.is_empty()))
-                .filter_map(|a| a.release_date.clone().filter(|d| !d.is_empty()))
-                .collect();
+            let mut ap_dates: Vec<String> = c.apple.iter().filter(|a| a.art_base.as_deref().is_some_and(|b| !b.is_empty())).filter_map(|a| a.release_date.clone().filter(|d| !d.is_empty())).collect();
             ap_dates.sort();
             let ol_vote = if ol.exact_title_match { ol.first_publish_year.filter(|y| *y != 0).map(|y| y.to_string()).unwrap_or_default() } else { String::new() };
             let ap_vote = ap_dates.first().map(|d| head(d, 4).to_string()).unwrap_or_default();
@@ -481,8 +467,7 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
                     Some(am) => format!("{}-01", head(am, 7)),
                     None => format!("{hy}-01-01"),
                 });
-                let agree: Vec<&str> =
-                    [("Open Library", &ol_vote), ("Apple Books", &ap_vote)].iter().filter(|(_, v)| **v == hy).map(|(n, _)| *n).collect();
+                let agree: Vec<&str> = [("Open Library", &ol_vote), ("Apple Books", &ap_vote)].iter().filter(|(_, v)| **v == hy).map(|(n, _)| *n).collect();
                 sources.insert("pubdate".into(), vec![m("hardcoverVote").with("agree", agree.join(" + ")).with("isfdbYear", iy.as_str())]);
                 notes.push(m("dateVoted").with("isfdbYear", iy.as_str()).with("year", hy.as_str()));
             } else {
@@ -491,12 +476,14 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
         }
         // absent from ISFDB, but the year is confirmed elsewhere
         let pd = prop.pubdate.clone().unwrap_or_default();
-        if !hy.is_empty() && head(&pd, 4) == hy
-            && let Some(i) = flags.iter().position(|f| *f == not_in_isfdb) {
-                flags.remove(i);
-                let ol_y = ol.first_publish_year.filter(|y| *y != 0).map(|y| y.to_string()).unwrap_or_default();
-                notes.push(m(if ol_y == hy { "yearConfirmedHcOl" } else { "yearConfirmedHc" }).with("year", hy.as_str()));
-            }
+        if !hy.is_empty()
+            && head(&pd, 4) == hy
+            && let Some(i) = flags.iter().position(|f| *f == not_in_isfdb)
+        {
+            flags.remove(i);
+            let ol_y = ol.first_publish_year.filter(|y| *y != 0).map(|y| y.to_string()).unwrap_or_default();
+            notes.push(m(if ol_y == hy { "yearConfirmedHcOl" } else { "yearConfirmedHc" }).with("year", hy.as_str()));
+        }
     }
     // (as in the reference script, this slice is taken after the removal above)
     let hc_flags: Vec<Message> = flags[n_flags.min(flags.len())..].to_vec();
@@ -607,10 +594,7 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
         // first substantial summary in order of preference; otherwise the longest
         let best = ranked.iter().copied().find(|a| tl(a) >= 400).or_else(|| first_max(ranked.iter().copied().filter(|a| tl(a) >= 150), |a| tl(a)));
         let wsum = html_escape::decode_html_entities(opt_str(&wook.and_then(|w| w.publisher_summary.clone()))).into_owned();
-        let gb_best = first_max(
-            c.gbooks.iter().filter(|g| text_len(opt_str(&g.description)) >= 150 && matches!(g.language.as_deref(), None | Some("en"))),
-            |g| char_len(opt_str(&g.description)),
-        );
+        let gb_best = first_max(c.gbooks.iter().filter(|g| text_len(opt_str(&g.description)) >= 150 && matches!(g.language.as_deref(), None | Some("en"))), |g| char_len(opt_str(&g.description)));
         let hc_desc = opt_str(&hc.description);
         if let Some(best) = best {
             prop.comments_html = Some(clean_html(opt_str(&best.description)));
@@ -631,9 +615,7 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
             let cf = c.calibre_fetch.clone().unwrap_or_default();
             let cf_title = opt_str(&cf.title);
             let first_part = |s: &str| BEFORE_SUB.split(s).next().unwrap_or("").to_string();
-            let same = norm(cf_title) == norm(&prop.title)
-                || norm(cf_title) == norm(&first_part(&prop.title))
-                || norm(&first_part(cf_title)) == norm(&prop.title);
+            let same = norm(cf_title) == norm(&prop.title) || norm(cf_title) == norm(&first_part(&prop.title)) || norm(&first_part(cf_title)) == norm(&prop.title);
             let last = prop.authors.first().map(|a| last_name(a)).unwrap_or_default();
             if text_len(opt_str(&cf.comments)) >= 150 && same && cf.creators.iter().any(|x| x.to_lowercase().contains(&last)) {
                 prop.comments_html = Some(clean_html(opt_str(&cf.comments)));
@@ -688,11 +670,7 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
     // to the image page, to save in the browser and add by hand. Foreign editions, unfolded jackets
     // and images smaller than the current one are left out.
     static FOREIGN: LazyLock<FancyRegex> = LazyLock::new(|| {
-        FancyRegex::new(&format!(
-            r"(?i)\b({}|Asian|Bulgarian|Czech)\b|[ _](De|Es|Fr|Pl|Ru|It|Nl|Pt|Cz|Hu|Jp|Ja|Fi|Se|Sv|Dk|No|Tr|Gr|Ro|Hr|Sr|Bg)(?=[ _.]|$)",
-            LANGUAGES.join("|")
-        ))
-        .unwrap()
+        FancyRegex::new(&format!(r"(?i)\b({}|Asian|Bulgarian|Czech)\b|[ _](De|Es|Fr|Pl|Ru|It|Nl|Pt|Cz|Hu|Jp|Ja|Fi|Se|Sv|Dk|No|Tr|Gr|Ro|Hr|Sr|Bg)(?=[ _.]|$)", LANGUAGES.join("|"))).unwrap()
     });
     let cur_h = cur.cover.as_ref().map(|c| c.h).unwrap_or(0);
     let mut wook_links: Vec<CoverLink> = Vec::new();
@@ -822,8 +800,7 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
         prop.tags = Some(p.tags.clone());
         tags_replace = cfg.replace;
         if !p.explain.is_empty() {
-            let explain: Vec<Value> =
-                p.explain.iter().map(|(t, s)| serde_json::json!({ "tag": t, "sources": s })).collect();
+            let explain: Vec<Value> = p.explain.iter().map(|(t, s)| serde_json::json!({ "tag": t, "sources": s })).collect();
             sources.insert("tags".into(), vec![m("tagsVote").with("tags", explain)]);
         }
         if p.unsure {
@@ -843,9 +820,11 @@ pub fn arbitrate(c: &Evidence, ov: &Override, config: &SortConfig) -> Decision {
         sources.insert("languages".into(), src(if txt_lang.is_some() { "languageText" } else { "languageDeclared" }));
     }
     if let Some(l) = &txt_lang
-        && !decl.is_empty() && !decl.contains(l) {
-            notes.push(m("languageMismatch").with("declared", decl.clone()).with("text", l.as_str()));
-        }
+        && !decl.is_empty()
+        && !decl.contains(l)
+    {
+        notes.push(m("languageMismatch").with("declared", decl.clone()).with("text", l.as_str()));
+    }
     if want.is_empty() {
         flags.push(m("languageUnknown"));
     }
@@ -1009,12 +988,7 @@ pub fn arbitrate_batch(evidence: &[Evidence], overrides: &HashMap<i64, Override>
         let (ka, kb) = (key(a), key(b));
         ka.0.cmp(&kb.0).then(ka.1.partial_cmp(&kb.1).unwrap_or(std::cmp::Ordering::Equal)).then(a.proposed.title.cmp(&b.proposed.title))
     });
-    Batch {
-        min_cover_height: MIN_H,
-        mid_cover_height: MID_H,
-        cycle_column: books.iter().any(|b| b.proposed.has_cycle).then(|| "#cycle".to_string()),
-        books,
-    }
+    Batch { min_cover_height: MIN_H, mid_cover_height: MID_H, cycle_column: books.iter().any(|b| b.proposed.has_cycle).then(|| "#cycle".to_string()), books }
 }
 
 #[cfg(test)]

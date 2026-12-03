@@ -181,11 +181,7 @@ fn main() {
     // ------------------------------------------------ What `get_library` sends
     let (times, json) = timed(runs, || {}, || serde_json::to_vec(&view).expect("json"));
     let sent = json.len() as u64;
-    table.push(Timing {
-        name: "What `get_library` sends, serialized".into(),
-        times,
-        note: format!("{} ({} bytes a book)", megabytes(sent), sent / books.max(1) as u64),
-    });
+    table.push(Timing { name: "What `get_library` sends, serialized".into(), times, note: format!("{} ({} bytes a book)", megabytes(sent), sent / books.max(1) as u64) });
     drop(json);
 
     // ------------------------------------------------ Searching
@@ -255,11 +251,7 @@ fn main() {
 
     // ------------------------------------------------ The lists of filters
     let (times, facets) = timed(runs, || {}, || find::facets(&data).expect("facets"));
-    table.push(Timing {
-        name: "Lists of filters (`facets`)".into(),
-        times,
-        note: format!("{} tags, {} languages, {} publishers", facets.tags.len(), facets.languages.len(), facets.publishers.len()),
-    });
+    table.push(Timing { name: "Lists of filters (`facets`)".into(), times, note: format!("{} tags, {} languages, {} publishers", facets.tags.len(), facets.languages.len(), facets.publishers.len()) });
 
     // ------------------------------------------------ One book changed
     let book = &view.books[books / 2];

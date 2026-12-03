@@ -1,5 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { cutTile, drawnFit, dropStrips, edgesMeet, findDrawing, findFit, fitQuality, linesOf, matchKind, matches, mirrorSpan, refineFit, soundFit, tileSize, type Fit, type Gray, type Pixels } from "./wallpaperFit";
+import {
+  cutTile,
+  drawnFit,
+  dropStrips,
+  edgesMeet,
+  findDrawing,
+  findFit,
+  fitQuality,
+  linesOf,
+  matchKind,
+  matches,
+  mirrorSpan,
+  refineFit,
+  soundFit,
+  tileSize,
+  type Fit,
+  type Gray,
+  type Pixels,
+} from "./wallpaperFit";
 
 // A wallpaper drawn from waves that all come back after (px, drop) and (0, py): a straight match
 // when drop is 0, a half-drop when it is py / 2. Lines are added so that it is not all soft.
@@ -135,7 +153,8 @@ describe("finding where a wallpaper repeats", () => {
 
   it("is not taken in by a half that only looks like the whole", () => {
     // every other column of motifs is a little different: the repeat is 60, not 30
-    const at = (x: number, y: number) => 128 + 60 * Math.cos((Math.PI * 2 * x) / 30) * Math.cos((Math.PI * 2 * y) / 34) + 14 * Math.cos((Math.PI * 2 * x) / 60) + 10 * Math.sin((Math.PI * 2 * (x + y)) / 60 + (Math.PI * 2 * y) / 34);
+    const at = (x: number, y: number) =>
+      128 + 60 * Math.cos((Math.PI * 2 * x) / 30) * Math.cos((Math.PI * 2 * y) / 34) + 14 * Math.cos((Math.PI * 2 * x) / 60) + 10 * Math.sin((Math.PI * 2 * (x + y)) / 60 + (Math.PI * 2 * y) / 34);
     const fit = findFit(picture(126, 112, at, { noise: 2 }));
     expect(fit.x).toMatchObject({ kind: "period", period: 60 });
   });

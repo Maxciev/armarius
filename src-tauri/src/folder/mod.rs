@@ -26,11 +26,11 @@ pub mod edit;
 pub mod enhance;
 pub mod enhance_queue;
 pub mod find;
-pub mod ncnn;
 pub mod gather;
 pub mod index;
 pub mod lock;
 pub mod names;
+pub mod ncnn;
 pub mod overlap;
 pub mod shelves;
 
@@ -101,13 +101,7 @@ pub fn ensure_marker(library: &Path, now: i64) -> AppResult<Marker> {
         return Ok(marker);
     }
     fs::create_dir_all(library)?;
-    let marker = Marker {
-        app: "Armarius".into(),
-        format: card::CARD_FORMAT,
-        id: uuid::Uuid::new_v4().to_string(),
-        created_at: card::iso(now),
-        extra: Default::default(),
-    };
+    let marker = Marker { app: "Armarius".into(), format: card::CARD_FORMAT, id: uuid::Uuid::new_v4().to_string(), created_at: card::iso(now), extra: Default::default() };
     card::write_json(&library.join(MARKER_FILE), &marker)?;
     Ok(marker)
 }

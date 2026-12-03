@@ -6,21 +6,7 @@ import { publisherPolicy, type PublisherPolicy } from "./metadata/publishers";
 import { sourcesFor } from "./metadata/sources";
 
 export type StoreId =
-  | "kobo"
-  | "apple"
-  | "amazon"
-  | "google"
-  | "fnac"
-  | "cultura"
-  | "leslibraires"
-  | "thalia"
-  | "buecher"
-  | "casadellibro"
-  | "ibs"
-  | "feltrinelli"
-  | "bookshop"
-  | "bookshopUk"
-  | "ebooks";
+  "kobo" | "apple" | "amazon" | "google" | "fnac" | "cultura" | "leslibraires" | "thalia" | "buecher" | "casadellibro" | "ibs" | "feltrinelli" | "bookshop" | "bookshopUk" | "ebooks";
 
 export const STORE_NAMES: Record<StoreId, string> = {
   kobo: "Kobo",

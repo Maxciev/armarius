@@ -11,7 +11,7 @@
 //! Nothing is removed on Armarius's own word. The user keeps one; the formats it lacks are copied
 //! into it from the other, which then goes to the system's recycle bin, whole.
 
-use super::card::{self, BookFile, Card, Open, COVER_FILE};
+use super::card::{self, BookFile, COVER_FILE, Card, Open};
 use super::create::copy_checked;
 use super::{edit, index, lock};
 use crate::calibre::Book;
@@ -463,7 +463,7 @@ pub(crate) fn merge_with(library: &Path, data: &Path, keep: i64, others: &[i64],
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::bookfile::tests::{png, write_epub, MORT_OPF};
+    use crate::bookfile::tests::{MORT_OPF, png, write_epub};
     use crate::folder::{self, add};
 
     #[test]

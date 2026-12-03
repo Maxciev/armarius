@@ -14,7 +14,7 @@ pub mod odt;
 pub mod rtf;
 pub mod txt;
 
-use super::book::{escape, image_type, media_type_of, relative, Book, Toc, XHTML};
+use super::book::{Book, Toc, XHTML, escape, image_type, media_type_of, relative};
 use crate::error::{AppError, AppResult};
 use regex::Regex;
 use std::collections::{HashMap, HashSet};
@@ -162,7 +162,8 @@ pub(crate) fn finish_meta(book: &mut Book, path: &Path) {
 pub(crate) fn file_title(path: &Path) -> String {
     let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
     let lower = name.to_lowercase();
-    let cut = [".fb2.zip", ".fbz", ".fb2", ".txt", ".text", ".htmlz", ".html", ".htm", ".xhtml", ".docx", ".odt", ".rtf"].iter().find(|e| lower.ends_with(*e)).map_or(name.len(), |e| name.len() - e.len());
+    let cut =
+        [".fb2.zip", ".fbz", ".fb2", ".txt", ".text", ".htmlz", ".html", ".htm", ".xhtml", ".docx", ".odt", ".rtf"].iter().find(|e| lower.ends_with(*e)).map_or(name.len(), |e| name.len() - e.len());
     let title = name[..cut].trim().to_string();
     if title.is_empty() { "Unknown".to_string() } else { title }
 }

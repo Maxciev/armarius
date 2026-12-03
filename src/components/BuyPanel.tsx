@@ -22,11 +22,7 @@ export function BuyPanel({ unit, volume }: Props) {
   // A stable key, so that the effect below runs once per book and not on every render.
   const authorKey = (info?.authors ?? []).join("\u0000");
   const plan = useMemo(
-    () =>
-      buyPlan(
-        { title: volume.title, authors: authorKey ? authorKey.split("\u0000") : [], language, publisher: volume.publisher, isbn: volume.isbn },
-        { preferred: context.preferredStore },
-      ),
+    () => buyPlan({ title: volume.title, authors: authorKey ? authorKey.split("\u0000") : [], language, publisher: volume.publisher, isbn: volume.isbn }, { preferred: context.preferredStore }),
     [volume, authorKey, language, context.preferredStore],
   );
   const [apple, setApple] = useState<AppleState>({ state: "loading" });

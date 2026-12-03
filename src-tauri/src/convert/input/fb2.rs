@@ -6,8 +6,8 @@
 //! citations and tables keep their shape with a few classes; a link to a note becomes a small
 //! raised number that leads to the note, and the note leads back.
 
-use super::{anchor, assemble, attr, base64, decode, failed, finish_meta, from_page, mend_xml, parse_xml, Block, Layout, BASE_CSS};
-use crate::convert::book::{escape, Book};
+use super::{BASE_CSS, Block, Layout, anchor, assemble, attr, base64, decode, failed, finish_meta, from_page, mend_xml, parse_xml};
+use crate::convert::book::{Book, escape};
 use crate::error::AppResult;
 use roxmltree::Node;
 use std::collections::{HashMap, HashSet};
@@ -38,9 +38,8 @@ pub fn read(path: &Path) -> AppResult<Book> {
 
 fn from_zip(path: &Path) -> AppResult<Vec<u8>> {
     let mut zip = zip::ZipArchive::new(std::fs::File::open(path)?).map_err(failed)?;
-    let index = (0..zip.len())
-        .find(|i| zip.by_index(*i).ok().and_then(|e| e.name().ok().map(|n| n.to_lowercase().ends_with(".fb2"))).unwrap_or(false))
-        .ok_or_else(|| failed("no .fb2 file in the zip"))?;
+    let index =
+        (0..zip.len()).find(|i| zip.by_index(*i).ok().and_then(|e| e.name().ok().map(|n| n.to_lowercase().ends_with(".fb2"))).unwrap_or(false)).ok_or_else(|| failed("no .fb2 file in the zip"))?;
     crate::convert::bounds::part(&mut zip.by_index(index).map_err(failed)?)
 }
 
@@ -149,10 +148,11 @@ impl Reader<'_> {
                 meta.description = (!html.is_empty()).then_some(html);
             }
             if let Some(seq) = child(info, "sequence")
-                && let Some(name) = seq.attribute("name").map(str::trim).filter(|n| !n.is_empty()) {
-                    let number = seq.attribute("number").and_then(|n| n.trim().parse::<f64>().ok()).unwrap_or(1.0);
-                    meta.series = Some((name.to_string(), number));
-                }
+                && let Some(name) = seq.attribute("name").map(str::trim).filter(|n| !n.is_empty())
+            {
+                let number = seq.attribute("number").and_then(|n| n.trim().parse::<f64>().ok()).unwrap_or(1.0);
+                meta.series = Some((name.to_string(), number));
+            }
             if let Some(date) = child(info, "date") {
                 meta.published = date.attribute("value").map(str::to_string).or_else(|| Some(text(date))).filter(|d| !d.is_empty());
             }
@@ -167,7 +167,8 @@ impl Reader<'_> {
             if let Some(year) = child_text(publish, "year") {
                 meta.published = Some(year);
             }
-            meta.isbn = child_text(publish, "isbn").map(|i| i.chars().filter(|c| c.is_ascii_digit() || *c == 'X' || *c == 'x').collect::<String>().to_uppercase()).filter(|i| matches!(i.len(), 10 | 13));
+            meta.isbn =
+                child_text(publish, "isbn").map(|i| i.chars().filter(|c| c.is_ascii_digit() || *c == 'X' || *c == 'x').collect::<String>().to_uppercase()).filter(|i| matches!(i.len(), 10 | 13));
         }
         if let Some(info) = child(description, "document-info") {
             meta.uuid = child_text(info, "id");
@@ -218,10 +219,9 @@ impl Reader<'_> {
         }
         let mut id = section.attribute("id").map(anchor);
         let has_title = child(section, "title").is_some();
-        if !has_title
-            && let Some(id) = id.take() {
-                self.blocks.push(Block::Html(format!("<div id=\"{id}\"></div>")));
-            }
+        if !has_title && let Some(id) = id.take() {
+            self.blocks.push(Block::Html(format!("<div id=\"{id}\"></div>")));
+        }
         for node in section.children().filter(|n| n.is_element()) {
             match node.tag_name().name() {
                 "title" => {
@@ -276,23 +276,16 @@ impl Reader<'_> {
                 html.push_str(&self.block(node));
             }
         }
-        if !titled
-            && let Some(r) = &back {
-                html.push_str(&format!("<p class=\"note-title\"><a href=\"#{r}\">↩</a></p>"));
-            }
+        if !titled && let Some(r) = &back {
+            html.push_str(&format!("<p class=\"note-title\"><a href=\"#{r}\">↩</a></p>"));
+        }
         html.push_str("</div>");
         self.blocks.push(Block::Html(html));
     }
 
     /// A title's paragraphs, one line each.
     fn title(&mut self, title: Node) -> String {
-        let lines: Vec<String> = title
-            .children()
-            .filter(|n| n.is_element())
-            .filter(|n| n.tag_name().name() == "p")
-            .map(|p| self.inline(p))
-            .filter(|l| !l.trim().is_empty())
-            .collect();
+        let lines: Vec<String> = title.children().filter(|n| n.is_element()).filter(|n| n.tag_name().name() == "p").map(|p| self.inline(p)).filter(|l| !l.trim().is_empty()).collect();
         lines.join("<br/>")
     }
 

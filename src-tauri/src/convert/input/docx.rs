@@ -9,8 +9,8 @@
 //! (Word's TOC field), when it has one. Page and section breaks start new pages, lists become
 //! lists, tables tables, and each footnote or endnote is reached from its number and leads back.
 
-use super::{anchor, assemble, failed, finish_meta, from_page, hyperlink_of, join, parse_xml, text_of, unwrap_paragraph, unzip, Block, Inline, Layout, Props, BASE_CSS, EMPTY};
-use crate::convert::book::{dir_of, escape, image_type, normalize, Book};
+use super::{BASE_CSS, Block, EMPTY, Inline, Layout, Props, anchor, assemble, failed, finish_meta, from_page, hyperlink_of, join, parse_xml, text_of, unwrap_paragraph, unzip};
+use crate::convert::book::{Book, dir_of, escape, image_type, normalize};
 use crate::error::AppResult;
 use regex::Regex;
 use roxmltree::{Document, Node};
@@ -25,7 +25,8 @@ div.note p { margin: 0.2em 0; }
 const W: &str = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 const R: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
 
-static HEADING_NAME: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)^(?:heading|titre|überschrift|título|titulo|titolo|kop|nagłówek|заголовок|rubrik|otsikko|overskrift)\s*([1-6])$").expect("a pattern"));
+static HEADING_NAME: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?i)^(?:heading|titre|überschrift|título|titulo|titolo|kop|nagłówek|заголовок|rubrik|otsikko|overskrift)\s*([1-6])$").expect("a pattern"));
 static TOC_NAME: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)^(?:toc|table des matières|tdm|verzeichnis|inhaltsverzeichnis)\s*([1-9])$").expect("a pattern"));
 
 /// Run formatting as a style or a run gives it: only what it says.
@@ -138,10 +139,11 @@ impl Styles {
         let mut styles = Styles { styles: HashMap::new(), resolved: HashMap::new(), default_run: Partial::default(), language: None };
         let Some(Ok(doc)) = xml.map(parse_xml) else { return styles };
         if let Some(defaults) = doc.descendants().find(|n| n.tag_name().name() == "rPrDefault")
-            && let Some(rpr) = w(defaults, "rPr") {
-                styles.default_run = read_rpr(rpr);
-                styles.language = w(rpr, "lang").and_then(|l| val(l, "val")).map(str::to_string);
-            }
+            && let Some(rpr) = w(defaults, "rPr")
+        {
+            styles.default_run = read_rpr(rpr);
+            styles.language = w(rpr, "lang").and_then(|l| val(l, "val")).map(str::to_string);
+        }
         for s in doc.root_element().children().filter(|n| n.tag_name().name() == "style") {
             let Some(id) = val(s, "styleId") else { continue };
             let ppr = w(s, "pPr");
@@ -317,7 +319,8 @@ fn from_entries(book: &mut Book, entries: &HashMap<String, Vec<u8>>) -> AppResul
     details(book, entries, &styles);
 
     let doc = parse_xml(&document).map_err(|e| failed(format!("word/document.xml: {e}")))?;
-    let notes_xml: Vec<(&'static str, Option<String>, Option<String>)> = [("fn", "footnotes"), ("en", "endnotes")].iter().map(|(k, t)| (*k, part_of(t), part_of(t).and_then(|p| text_entry(entries, &p)))).collect();
+    let notes_xml: Vec<(&'static str, Option<String>, Option<String>)> =
+        [("fn", "footnotes"), ("en", "endnotes")].iter().map(|(k, t)| (*k, part_of(t), part_of(t).and_then(|p| text_entry(entries, &p)))).collect();
     let notes_docs: Vec<(&'static str, String, Document)> = notes_xml.iter().filter_map(|(k, p, x)| Some((*k, p.clone()?, parse_xml(x.as_deref()?).ok()?))).collect();
 
     let mut rels = HashMap::new();
@@ -325,7 +328,21 @@ fn from_entries(book: &mut Book, entries: &HashMap<String, Vec<u8>>) -> AppResul
     for (_, part, _) in &notes_docs {
         rels.insert(part.clone(), read_rels(entries, part));
     }
-    let mut reader = Reader { entries, styles, numbering, rels, part: main.clone(), book, images: HashMap::new(), fields: Vec::new(), notes: Vec::new(), counters: (0, 0), in_note: None, toc: Vec::new(), deferred: Vec::new() };
+    let mut reader = Reader {
+        entries,
+        styles,
+        numbering,
+        rels,
+        part: main.clone(),
+        book,
+        images: HashMap::new(),
+        fields: Vec::new(),
+        notes: Vec::new(),
+        counters: (0, 0),
+        in_note: None,
+        toc: Vec::new(),
+        deferred: Vec::new(),
+    };
     let body = doc.root_element().children().find(|n| n.tag_name().name() == "body").ok_or_else(|| failed("word/document.xml has no body"))?;
     let mut blocks = reader.content(body);
 
@@ -495,7 +512,11 @@ impl Reader<'_> {
                     let target = if let Some(a) = val(node, "anchor") {
                         Some(format!("#{}", anchor(a)))
                     } else {
-                        node.attributes().find(|a| a.name() == "id" && a.namespace() == Some(R)).and_then(|a| self.rels.get(&self.part).and_then(|r| r.get(a.value()))).filter(|(_, external)| *external).map(|(t, _)| t.clone())
+                        node.attributes()
+                            .find(|a| a.name() == "id" && a.namespace() == Some(R))
+                            .and_then(|a| self.rels.get(&self.part).and_then(|r| r.get(a.value())))
+                            .filter(|(_, external)| *external)
+                            .map(|(t, _)| t.clone())
                     };
                     let start = inline.out.len();
                     if let Some(t) = &target {
@@ -621,9 +642,10 @@ impl Reader<'_> {
                     }
                     Some("end") => {
                         if let Some(f) = self.fields.pop()
-                            && f.link {
-                                inline.close_link();
-                            }
+                            && f.link
+                        {
+                            inline.close_link();
+                        }
                     }
                     _ => {}
                 },
@@ -771,13 +793,25 @@ mod tests {
 <w:style w:type="paragraph" w:styleId="Titre1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/></w:style>
 <w:style w:type="paragraph" w:styleId="Quote"><w:name w:val="Quote"/><w:basedOn w:val="Normal"/><w:rPr><w:i/></w:rPr></w:style></w:styles>"#
         );
-        let numbering = format!(r#"<w:numbering {NS}><w:abstractNum w:abstractNumId="7"><w:lvl w:ilvl="0"><w:numFmt w:val="bullet"/></w:lvl><w:lvl w:ilvl="1"><w:numFmt w:val="decimal"/></w:lvl></w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="7"/></w:num></w:numbering>"#);
-        let footnotes = format!(r#"<w:footnotes {NS}><w:footnote w:type="separator" w:id="-1"><w:p/></w:footnote><w:footnote w:id="2"><w:p><w:r><w:footnoteRef/></w:r><w:r><w:t xml:space="preserve"> The footnote's text.</w:t></w:r></w:p></w:footnote></w:footnotes>"#);
+        let numbering = format!(
+            r#"<w:numbering {NS}><w:abstractNum w:abstractNumId="7"><w:lvl w:ilvl="0"><w:numFmt w:val="bullet"/></w:lvl><w:lvl w:ilvl="1"><w:numFmt w:val="decimal"/></w:lvl></w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="7"/></w:num></w:numbering>"#
+        );
+        let footnotes = format!(
+            r#"<w:footnotes {NS}><w:footnote w:type="separator" w:id="-1"><w:p/></w:footnote><w:footnote w:id="2"><w:p><w:r><w:footnoteRef/></w:r><w:r><w:t xml:space="preserve"> The footnote's text.</w:t></w:r></w:p></w:footnote></w:footnotes>"#
+        );
         let rels = r#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering" Target="numbering.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footnotes" Target="footnotes.xml"/><Relationship Id="rId5" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image1.jpeg"/><Relationship Id="rId9" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="https://example.org/" TargetMode="External"/></Relationships>"#;
         let root = r#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>"#;
         let core = r#"<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>Le Livre</dc:title><dc:creator>Jeanne Autrice</dc:creator><cp:keywords>roman, aventure</cp:keywords></cp:coreProperties>"#;
         docx(
-            &[("_rels/.rels", root), ("word/document.xml", &document), ("word/styles.xml", &styles), ("word/numbering.xml", &numbering), ("word/footnotes.xml", &footnotes), ("word/_rels/document.xml.rels", rels), ("docProps/core.xml", core)],
+            &[
+                ("_rels/.rels", root),
+                ("word/document.xml", &document),
+                ("word/styles.xml", &styles),
+                ("word/numbering.xml", &numbering),
+                ("word/footnotes.xml", &footnotes),
+                ("word/_rels/document.xml.rels", rels),
+                ("docProps/core.xml", core),
+            ],
             &[("word/media/image1.jpeg", PNG)],
         )
     }

@@ -50,6 +50,8 @@ pnpm tauri dev      # run the app in development mode
 pnpm tauri build    # build the installer
 pnpm test           # run the tests
 pnpm typecheck      # check the types
+pnpm lint           # ESLint
+pnpm format         # lay the interface out (Prettier); in src-tauri: cargo fmt
 ```
 
 Stack: [Tauri 2](https://tauri.app), React and TypeScript, SQLite, [i18next](https://www.i18next.com).
