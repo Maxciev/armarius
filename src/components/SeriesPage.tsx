@@ -4,6 +4,7 @@ import type { Book, LibraryView, Volume } from "../types";
 import { CYCLE_COLORS, cycleOf, fmtIndex, thumbUrl, year, yearRange, type SeriesInfo } from "../library";
 import { byReleaseDate, fmtDateTime, fmtReleaseDate, sourceLabel, type SeriesReleases } from "../releases";
 import { BookCard } from "./BookCard";
+import { gridArrows, type Point } from "../bookList";
 import { VolumeRow } from "./VolumeRow";
 
 interface Props {
@@ -14,6 +15,8 @@ interface Props {
   onCheck: (series: string) => void;
   onBack: () => void;
   onOpenBook: (book: Book) => void;
+  /** A right click on one of its books. */
+  onBookMenu?: (book: Book, at: Point) => void;
   /** The cycle to show first (the page was opened from a book of that cycle). */
   cycle?: string;
   /** Asks the sources about the books of this series ("To sort"); absent when that cannot be done. */
@@ -25,7 +28,7 @@ const NO_CYCLE = "\u0000no-cycle";
 
 type GridItem = { kind: "book"; position: number; book: Book } | { kind: "gap"; position: number; volume: Volume };
 
-export function SeriesPage({ lib, info, releases, watchRunning, onCheck, onBack, onOpenBook, cycle, onSort }: Props) {
+export function SeriesPage({ lib, info, releases, watchRunning, onCheck, onBack, onOpenBook, onBookMenu, cycle, onSort }: Props) {
   const { t, i18n } = useTranslation();
   const [filter, setFilter] = useState<string | null>(() => (cycle && info.books.some((b) => cycleOf(b)?.value === cycle) ? cycle : null));
 
@@ -113,7 +116,7 @@ export function SeriesPage({ lib, info, releases, watchRunning, onCheck, onBack,
         </div>
       ) : null}
 
-      <section className="book-grid" aria-label={t("series.inOrder")}>
+      <section className="book-grid" aria-label={t("series.inOrder")} onKeyDown={gridArrows}>
         {grid.map((item) => {
           if (item.kind === "gap") {
             const date = fmtReleaseDate(item.volume);
@@ -140,6 +143,7 @@ export function SeriesPage({ lib, info, releases, watchRunning, onCheck, onBack,
               lib={lib}
               book={book}
               onOpen={onOpenBook}
+              onMenu={onBookMenu}
               badge={fmtIndex(book.seriesIndex)}
               dotColor={cycle ? cycles.color.get(cycle.value) : undefined}
               subtitle={[year(book), cycle ? `${cycle.value} ${fmtIndex(cycle.index)}` : book.authors[0]].filter(Boolean).join(" · ")}

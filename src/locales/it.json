@@ -136,7 +136,8 @@
     "shelfMissing": "Questo scaffale non esiste più.",
     "shelfName": "Dai un nome allo scaffale.",
     "shelfSmart": "Uno scaffale intelligente si riempie da solo: non ci si possono mettere libri a mano.",
-    "searchNotReady": "La ricerca è in preparazione: la biblioteca viene riletta una volta."
+    "searchNotReady": "La ricerca è in preparazione: la biblioteca viene riletta una volta.",
+    "booksFailed": "Non fatto per questi libri: {{detail}}"
   },
   "missing": {
     "title": "Libri mancanti",
@@ -1097,6 +1098,69 @@
     "skipped_many": "Non è stato possibile confrontare {{n}} libri (PDF, fumetti, libri protetti contro la copia o file illeggibili).",
     "skipped_other": "Non è stato possibile confrontare {{n}} libri (PDF, fumetti, libri protetti contro la copia o file illeggibili)."
   },
+  "selection": {
+    "label": "Libri scelti",
+    "chosen": "scelto",
+    "count_one": "{{count, number}} libro scelto",
+    "count_many": "{{count, number}} libri scelti",
+    "count_other": "{{count, number}} libri scelti",
+    "working": "{{done}} di {{total}}…",
+    "organize": "Riordina…",
+    "remove": "Rimuovi…",
+    "more": "Altre azioni",
+    "clear": "Non scegliere nulla",
+    "all": "Scegli tutti",
+    "removeConfirm_one": "Rimuovere questo libro dalla tua biblioteca? La sua cartella, con i suoi file, finisce nel cestino del tuo computer.",
+    "removeConfirm_many": "Rimuovere questi {{count, number}} libri dalla tua biblioteca? Le loro cartelle, con i loro file, finiscono nel cestino del tuo computer.",
+    "removeConfirm_other": "Rimuovere questi {{count, number}} libri dalla tua biblioteca? Le loro cartelle, con i loro file, finiscono nel cestino del tuo computer.",
+    "removed_one": "{{count, number}} libro è stato rimosso dalla tua biblioteca. La sua cartella è nel cestino.",
+    "removed_many": "{{count, number}} libri sono stati rimossi dalla tua biblioteca. Le loro cartelle sono nel cestino.",
+    "removed_other": "{{count, number}} libri sono stati rimossi dalla tua biblioteca. Le loro cartelle sono nel cestino."
+  },
+  "menu": {
+    "open": "Apri",
+    "series": "Serie: {{name}}",
+    "author": "Tutti i suoi libri: {{name}}",
+    "choose": "Scegli questo libro",
+    "allRead": "Segna tutti come letti",
+    "allUnread": "Segna tutti come non letti",
+    "shelves": "Metti su uno scaffale…",
+    "takeOff": "Togli da «{{name}}»",
+    "noShelf": "Ancora nessuno scaffale fatto a mano"
+  },
+  "palette": {
+    "label": "Pagine e azioni",
+    "placeholder": "Una pagina, un’azione, un libro, una serie, un autore…",
+    "none": "Nessuna corrispondenza."
+  },
+  "shortcuts": {
+    "title": "Scorciatoie da tastiera",
+    "groups": {
+      "around": "Spostarsi",
+      "books": "Sul muro di copertine e nella tabella"
+    },
+    "palette": "Tutte le pagine e tutte le azioni, per nome",
+    "search": "Cerca",
+    "back": "Indietro",
+    "forward": "Avanti",
+    "escape": "Chiudi, o non scegliere nessun libro",
+    "arrows": "Passare da un libro all’altro",
+    "open": "Aprire il libro",
+    "choose": "Scegliere il libro, o non sceglierlo più",
+    "extend": "Scegliere più libri di seguito",
+    "all": "Scegliere tutti i libri mostrati",
+    "menu": "Il menu del libro",
+    "remove": "Rimuovere dalla biblioteca (dopo conferma)",
+    "mouse": "Con il mouse: Ctrl e un clic sceglie un libro, Maiusc e un clic tutti i libri fino a quello; un clic destro apre il menu di un libro, di una serie o di un autore; i pulsanti indietro e avanti del mouse cambiano pagina.",
+    "keys": {
+      "ctrl": "Ctrl",
+      "shift": "Maiusc",
+      "enter": "Invio",
+      "space": "Spazio",
+      "delete": "Canc",
+      "esc": "Esc"
+    }
+  },
   "find": {
     "filters": "Filtri",
     "clear": "Cancella tutto",
@@ -1148,6 +1212,7 @@
     "added": "Messo su «{{name}}».",
     "kept": "Scaffale «{{name}}» creato.",
     "updated": "Scaffale «{{name}}» aggiornato.",
-    "removed": "Scaffale «{{name}}» eliminato."
+    "removed": "Scaffale «{{name}}» eliminato.",
+    "takenOff": "Tolto da «{{name}}»."
   }
 }

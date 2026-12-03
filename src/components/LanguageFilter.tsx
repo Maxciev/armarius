@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { NO_LANGUAGE, type LanguageCount } from "../library";
 import { languageName } from "../sorting";
+import { OVER } from "../popover";
 
 /**
  * The "Language" button of the library: it opens a short menu of the languages found
@@ -53,7 +54,7 @@ export function LanguageFilter({ counts, value, onChange }: { counts: LanguageCo
         </button>
       )}
       {open ? (
-        <div className="language-menu">
+        <div className="language-menu" {...OVER}>
           <button type="button" aria-pressed={value === null} onClick={() => pick(null)}>
             <span>{t("library.allLanguages")}</span>
           </button>

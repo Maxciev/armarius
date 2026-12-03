@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { Book, LibraryView } from "../types";
 import { ReaderDots, readerInitial, readerLabel } from "../readers";
 import { cycleOf, fmtIndex, thumbUrl, year } from "../library";
+import { menuPoint, type BookListItem, type Point } from "../bookList";
 
 interface Props {
   lib: LibraryView;
@@ -12,6 +13,12 @@ interface Props {
   badge?: string;
   dotColor?: string;
   onOpen?: (book: Book) => void;
+  /** A right click, or the menu key (outside the wall, which has its own). */
+  onMenu?: (book: Book, at: Point) => void;
+  /** On the wall: what choosing, the arrows and the right click need (see `bookList.ts`). */
+  item?: BookListItem;
+  /** The round mark that chooses the book is drawn on its cover. */
+  pickable?: boolean;
 }
 
 export function defaultSubtitle(book: Book): string {
@@ -19,7 +26,7 @@ export function defaultSubtitle(book: Book): string {
   return [book.authors[0], year(book)].filter(Boolean).join(" · ");
 }
 
-export function BookCard({ lib, book, subtitle, badge, dotColor, onOpen }: Props) {
+export function BookCard({ lib, book, subtitle, badge, dotColor, onOpen, onMenu, item, pickable }: Props) {
   const { t } = useTranslation();
   const src = thumbUrl(lib, book);
   const cycle = cycleOf(book);
@@ -30,6 +37,15 @@ export function BookCard({ lib, book, subtitle, badge, dotColor, onOpen }: Props
       type="button"
       className="book-card"
       onClick={() => onOpen?.(book)}
+      onContextMenu={
+        onMenu
+          ? (e) => {
+              e.preventDefault();
+              onMenu(book, menuPoint(e));
+            }
+          : undefined
+      }
+      {...item}
       title={[book.title, book.authors.join(" & "), cycle ? `${cycle.value} ${fmtIndex(cycle.index)}` : "", book.read ? t(book.read === "read" ? "book.read" : "book.reading") : "", ...(dots ?? []).map((d) => readerLabel(d))].filter(Boolean).join("\n")}
     >
       <span className="cover">
@@ -39,6 +55,11 @@ export function BookCard({ lib, book, subtitle, badge, dotColor, onOpen }: Props
           <span className="cover-missing">{book.title}</span>
         )}
         {badge ? <span className="badge">{badge}</span> : null}
+        {pickable ? (
+          <span className="pick" data-pick="" aria-hidden="true">
+            ✓
+          </span>
+        ) : null}
         {book.read ? (
           <span className="read-mark" aria-label={t(book.read === "read" ? "book.read" : "book.reading")}>
             {book.read === "read" ? "✓" : "…"}
@@ -57,6 +78,7 @@ export function BookCard({ lib, book, subtitle, badge, dotColor, onOpen }: Props
       <span className="book-title" dir="auto">
         {book.title}
       </span>
+      {item?.["data-chosen"] ? <span className="sr-only">{t("selection.chosen")}</span> : null}
       <span className="book-sub">
         {dotColor ? <span className="dot" style={{ background: dotColor }} aria-hidden="true" /> : null}
         <span className="ellipsis" dir="auto">

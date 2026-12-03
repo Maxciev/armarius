@@ -1,0 +1,165 @@
+// What the wall of covers and the table share: choosing several books with the mouse and the
+// keyboard, the arrows, the right-click menu. Each draws its own items and spreads `item()` on them.
+
+import { useEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent, type RefObject } from "react";
+import type { Book } from "./types";
+import { nextIndex } from "./keys";
+import { ranged, toggled, type Selection } from "./selection";
+
+/** Where on the screen a menu opens. */
+export interface Point {
+  x: number;
+  y: number;
+}
+
+export interface BookListProps {
+  onOpen: (book: Book) => void;
+  /** The books chosen; without it books cannot be chosen (a library that is only read). */
+  selection?: Selection;
+  onSelection?: (next: Selection) => void;
+  /** A right click, or the menu key, on a book. */
+  onMenu?: (book: Book, at: Point) => void;
+}
+
+interface Options extends BookListProps {
+  /** The books in the order they are shown. */
+  books: Book[];
+  /** What holds the items. */
+  box: RefObject<HTMLElement | null>;
+  cols: number;
+  /** How many rows fit in the window. */
+  page: () => number;
+  /** Brings the item into view, so that it is drawn and can take the keyboard. */
+  reveal: (index: number) => void;
+}
+
+/** Where a menu asked from the keyboard opens: on the item itself. */
+export function menuPoint(e: MouseEvent<HTMLElement>): Point {
+  const box = e.currentTarget.getBoundingClientRect();
+  const inside = e.clientX >= box.left && e.clientX <= box.right && e.clientY >= box.top && e.clientY <= box.bottom;
+  // (the menu key gives no place, or the corner of the window)
+  return inside && (e.clientX || e.clientY) ? { x: e.clientX, y: e.clientY } : { x: box.left + Math.min(box.width / 2, 60), y: box.top + Math.min(box.height / 2, 60) };
+}
+
+/**
+ * The arrows in a grid drawn whole (the series, the authors, the books of a series): from one
+ * of its buttons to the next, the one above, the one below.
+ */
+export function gridArrows(e: KeyboardEvent<HTMLElement>) {
+  if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  const items = [...e.currentTarget.children].filter((child): child is HTMLElement => child instanceof HTMLButtonElement);
+  const at = items.indexOf(document.activeElement as HTMLElement);
+  if (at < 0) return;
+  // as many columns as there are items on the first line
+  const top = items[0].offsetTop;
+  const wrap = items.findIndex((one) => one.offsetTop !== top);
+  const cols = wrap < 0 ? items.length : wrap;
+  const height = items[0].offsetHeight || 1;
+  const page = Math.floor((e.currentTarget.closest<HTMLElement>(".content")?.clientHeight ?? height) / height);
+  const to = nextIndex(e.key, at, items.length, cols, { page, rtl: getComputedStyle(e.currentTarget).direction === "rtl" });
+  if (to === null) return;
+  e.preventDefault();
+  items[to].focus();
+}
+
+export function useBookList({ books, box, cols, page, reveal, onOpen, selection, onSelection, onMenu }: Options) {
+  // the book the keyboard is on: the only one Tab stops at
+  const [cursor, setCursor] = useState<number | null>(null);
+  // the item that takes the keyboard once it is drawn
+  const wanted = useRef<number | null>(null);
+  useEffect(() => {
+    if (wanted.current === null) return;
+    const element = box.current?.querySelector<HTMLElement>(`[data-index="${wanted.current}"]`);
+    if (!element) return;
+    wanted.current = null;
+    element.focus({ preventScroll: true });
+  });
+
+  // where each book is in the list: made again when the books change, not at each drawing
+  const places = useMemo(() => new Map(books.map((b, i) => [b.id, i])), [books]);
+  const order = () => books.map((b) => b.id);
+  const canChoose = !!selection && !!onSelection;
+
+  const choose = (book: Book, e: { shiftKey: boolean; ctrlKey: boolean; metaKey: boolean }) => {
+    if (!selection || !onSelection) return;
+    onSelection(e.shiftKey ? ranged(selection, order(), book.id, { from: cursor, keep: e.ctrlKey || e.metaKey }) : toggled(selection, book.id));
+    setCursor(book.id);
+  };
+
+  const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
+    // (Alt and an arrow is "back" and "forward")
+    if (e.altKey || e.metaKey) return;
+    const element = (e.target as HTMLElement).closest<HTMLElement>("[data-index]");
+    if (!element) return;
+    const at = Number(element.dataset.index);
+    const book = books[at];
+    if (!book) return;
+    if (e.key === " ") {
+      // the space bar chooses; Enter opens
+      e.preventDefault();
+      if (canChoose) choose(book, { shiftKey: false, ctrlKey: true, metaKey: false });
+      return;
+    }
+    if (e.ctrlKey && e.key !== "Home" && e.key !== "End") return;
+    const to = nextIndex(e.key, at, books.length, cols, { page: page(), rtl: getComputedStyle(element).direction === "rtl", ctrl: e.ctrlKey });
+    if (to === null) {
+      // an arrow at the end of the wall moves nothing, the page included
+      if (e.key.startsWith("Arrow")) e.preventDefault();
+      return;
+    }
+    e.preventDefault();
+    if (e.shiftKey && selection && onSelection) onSelection(ranged(selection, order(), books[to].id, { from: book.id }));
+    // moving without Shift: the next range starts where the keyboard is, not where the last one did
+    else if (selection?.anchor != null && onSelection) onSelection({ ids: selection.ids, anchor: null });
+    setCursor(books[to].id);
+    wanted.current = to;
+    reveal(to);
+  };
+
+  /** The space bar would also "click" the button when released. */
+  const onKeyUp = (e: KeyboardEvent<HTMLElement>) => {
+    if (e.key === " " && (e.target as HTMLElement).closest("[data-index]")) e.preventDefault();
+  };
+
+  const onFocus = (e: FocusEvent<HTMLElement>) => {
+    const id = Number((e.target as HTMLElement).closest<HTMLElement>("[data-book]")?.dataset.book);
+    if (id) setCursor(id);
+  };
+
+  const at = cursor === null ? undefined : places.get(cursor);
+
+  /**
+   * What each item's button takes. `drawn` is the first and the last index drawn: Tab stops at
+   * the book the keyboard is on, or at the first one drawn when that book is not drawn (scrolled
+   * away, filtered out), so that one cover is always reachable.
+   */
+  const item = (book: Book, index: number, drawn: [number, number]) => {
+    const chosen = !!selection?.ids.has(book.id);
+    const stop = at !== undefined && at >= drawn[0] && at <= drawn[1] ? at : drawn[0];
+    return {
+      "data-index": index,
+      "data-book": book.id,
+      "data-chosen": chosen || undefined,
+      tabIndex: index === stop ? 0 : -1,
+      onClick: (e: MouseEvent<HTMLElement>) => {
+        // the round mark on a cover chooses it too, without a key held
+        const mark = !!(e.target as HTMLElement).closest("[data-pick]");
+        if (canChoose && (mark || e.ctrlKey || e.metaKey || e.shiftKey)) {
+          e.preventDefault();
+          choose(book, e);
+        } else onOpen(book);
+      },
+      onContextMenu: onMenu
+        ? (e: MouseEvent<HTMLElement>) => {
+            e.preventDefault();
+            setCursor(book.id);
+            onMenu(book, menuPoint(e));
+          }
+        : undefined,
+    };
+  };
+
+  return { item, onKeyDown, onKeyUp, onFocus, canChoose, choosing: !!selection?.ids.size };
+}
+
+export type BookListItem = ReturnType<ReturnType<typeof useBookList>["item"]>;

@@ -1,0 +1,92 @@
+// What the right-click menus offer: on a book (or on the books chosen), a series, an author.
+
+import type { TFunction } from "i18next";
+import type { Book } from "./types";
+import type { MenuItem } from "./components/ContextMenu";
+import { readableFormat } from "./reading";
+import { keyName } from "./keys";
+
+export interface BookMenuActions {
+  open: (book: Book) => void;
+  read: (book: Book) => void;
+  setRead: (books: Book[], read: boolean) => void;
+  organize: (books: Book[]) => void;
+  enhance: (books: Book[]) => void;
+  reveal: (book: Book) => void;
+  remove: (books: Book[]) => void;
+  openSeries: (name: string) => void;
+  openAuthor: (name: string) => void;
+  /** Chooses the book (the first of a selection), or all those shown. */
+  choose: (book: Book) => void;
+  chooseAll: () => void;
+  chooseNone: () => void;
+  /** Opens the list of the shelves made by hand, to put the books on one or take them off. */
+  shelve?: (books: Book[]) => void;
+  /** On the page of a shelf made by hand: takes the books off it. */
+  takeOff?: { name: string; run: (books: Book[]) => void };
+}
+
+interface BookMenuOptions {
+  /** The books the menu acts on: the one pointed at, or all those chosen when it is one of them. */
+  books: Book[];
+  /** False for a library that is only read: nothing can be changed. */
+  editable: boolean;
+  /** Books can be chosen on this page. */
+  choosable: boolean;
+  /** The menu was opened on books already chosen. */
+  chosen: boolean;
+}
+
+export function bookMenu(t: TFunction, { books, editable, choosable, chosen }: BookMenuOptions, act: BookMenuActions): MenuItem[] {
+  const one = books.length === 1 ? books[0] : null;
+  const items: MenuItem[] = [];
+  if (one) {
+    items.push({ key: "open", label: t("menu.open"), keys: keyName(t, "enter"), onSelect: () => act.open(one) });
+    items.push({ key: "read", label: t("reading.read"), disabled: !readableFormat(one), onSelect: () => act.read(one) });
+    if (one.series) items.push({ key: "series", label: t("menu.series", { name: one.series }), separated: true, onSelect: () => act.openSeries(one.series!) });
+    one.authors.slice(0, 3).forEach((author, i) => items.push({ key: `author-${author}`, label: t("menu.author", { name: author }), separated: i === 0 && !one.series, onSelect: () => act.openAuthor(author) }));
+  }
+  if (editable) {
+    const first = items.length;
+    // (both when several books are chosen: some may be read and others not)
+    if (!one || one.read !== "read") items.push({ key: "markRead", label: t("book.markRead"), onSelect: () => act.setRead(books, true) });
+    if (!one || one.read === "read") items.push({ key: "markUnread", label: t("book.markUnread"), onSelect: () => act.setRead(books, false) });
+    items.push({ key: "organize", label: t(one ? "collect.thisBook" : "collect.theseBooks"), onSelect: () => act.organize(books) });
+    if (act.shelve) items.push({ key: "shelves", label: t("menu.shelves"), onSelect: () => act.shelve!(books) });
+    if (act.takeOff) items.push({ key: "takeOff", label: t("menu.takeOff", { name: act.takeOff.name }), onSelect: () => act.takeOff!.run(books) });
+    items.push({ key: "enhance", label: t(one ? "book.enhance" : "enhance.batch"), disabled: !books.some((b) => b.hasCover), onSelect: () => act.enhance(books) });
+    if (one) items.push({ key: "reveal", label: t("book.openFolder"), onSelect: () => act.reveal(one) });
+    if (items[first]) items[first].separated = first > 0;
+  }
+  if (choosable) {
+    const first = items.length;
+    if (!chosen && one) items.push({ key: "choose", label: t("menu.choose"), keys: keyName(t, "space"), onSelect: () => act.choose(one) });
+    items.push({ key: "all", label: t("selection.all"), keys: `${keyName(t, "ctrl")}+A`, onSelect: act.chooseAll });
+    if (chosen) items.push({ key: "none", label: t("selection.clear"), keys: keyName(t, "esc"), onSelect: act.chooseNone });
+    if (items[first]) items[first].separated = first > 0;
+  }
+  if (editable) items.push({ key: "remove", label: t("book.remove"), keys: keyName(t, "delete"), danger: true, separated: true, onSelect: () => act.remove(books) });
+  return items;
+}
+
+export interface GroupMenuActions {
+  open: () => void;
+  setRead: (books: Book[], read: boolean) => void;
+  organize: (books: Book[]) => void;
+  enhance: (books: Book[]) => void;
+  /** Asks the sources for new volumes of the series (a series only). */
+  check?: () => void;
+}
+
+/** The menu of a series or of an author: what is done applies to all their books. */
+export function groupMenu(t: TFunction, books: Book[], editable: boolean, act: GroupMenuActions): MenuItem[] {
+  const items: MenuItem[] = [{ key: "open", label: t("menu.open"), keys: keyName(t, "enter"), onSelect: act.open }];
+  if (act.check) items.push({ key: "check", label: t("missing.checkSeries"), onSelect: act.check });
+  if (editable) {
+    items.push({ key: "markRead", label: t("menu.allRead"), separated: true, disabled: books.every((b) => b.read === "read"), onSelect: () => act.setRead(books, true) });
+    items.push({ key: "markUnread", label: t("menu.allUnread"), disabled: !books.some((b) => b.read === "read"), onSelect: () => act.setRead(books, false) });
+    items.push({ key: "organize", label: t("collect.theseBooks"), onSelect: () => act.organize(books) });
+    items.push({ key: "enhance", label: t("enhance.batch"), disabled: !books.some((b) => b.hasCover), onSelect: () => act.enhance(books) });
+  }
+  return items;
+}

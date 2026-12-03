@@ -3,6 +3,7 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import type { Book, LibraryView } from "../types";
 import { BookCard } from "./BookCard";
 import { COVER_WIDTH, DesignContext, nextDensity } from "../design";
+import { useBookList, type BookListProps } from "../bookList";
 
 const GAP_X = 20;
 const GAP_Y = 28;
@@ -10,15 +11,14 @@ const TEXT_HEIGHT = 58;
 /** Room taken by the shelf under the covers, when they stand on shelves. */
 const SHELF = 40;
 
-interface Props {
+interface Props extends BookListProps {
   lib: LibraryView;
   books: Book[];
   scrollRef: RefObject<HTMLElement | null>;
-  onOpen: (book: Book) => void;
 }
 
 /** Cover wall: only the visible rows are drawn, even with 20,000 books. */
-export function CoverGrid({ lib, books, scrollRef, onOpen }: Props) {
+export function CoverGrid({ lib, books, scrollRef, onOpen, selection, onSelection, onMenu }: Props) {
   const boxRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [offset, setOffset] = useState(0);
@@ -77,9 +77,32 @@ export function CoverGrid({ lib, books, scrollRef, onOpen }: Props) {
     virtualizer.measure();
   }, [rowHeight, cols, virtualizer]);
 
+  const list = useBookList({
+    books,
+    box: boxRef,
+    cols,
+    page: () => Math.floor((scrollRef.current?.clientHeight ?? 0) / rowHeight),
+    // (the first row comes with the head of the page above it)
+    reveal: (index) => (index < cols ? scrollRef.current?.scrollTo({ top: 0 }) : virtualizer.scrollToIndex(Math.floor(index / cols), { align: "auto" })),
+    onOpen,
+    selection,
+    onSelection,
+    onMenu,
+  });
+  const drawn = virtualizer.getVirtualItems();
+  const range: [number, number] = [(drawn[0]?.index ?? 0) * cols, Math.min(books.length, ((drawn[drawn.length - 1]?.index ?? 0) + 1) * cols) - 1];
+
   return (
-    <div ref={boxRef} className={shelves ? "cover-grid shelves" : "cover-grid"} style={{ height: virtualizer.getTotalSize() }}>
-      {virtualizer.getVirtualItems().map((row) => (
+    <div
+      ref={boxRef}
+      className={shelves ? "cover-grid shelves" : "cover-grid"}
+      style={{ height: virtualizer.getTotalSize() }}
+      data-choosing={list.choosing || undefined}
+      onKeyDown={list.onKeyDown}
+      onKeyUp={list.onKeyUp}
+      onFocus={list.onFocus}
+    >
+      {drawn.map((row) => (
         <div
           key={row.key}
           className="cover-row"
@@ -91,9 +114,10 @@ export function CoverGrid({ lib, books, scrollRef, onOpen }: Props) {
             ["--cover-height" as string]: `${Math.round(cardWidth * 1.5)}px`,
           }}
         >
-          {books.slice(row.index * cols, row.index * cols + cols).map((book) => (
-            <BookCard key={book.id} lib={lib} book={book} onOpen={onOpen} />
-          ))}
+          {books.slice(row.index * cols, row.index * cols + cols).map((book, i) => {
+            const index = row.index * cols + i;
+            return <BookCard key={book.id} lib={lib} book={book} item={list.item(book, index, range)} pickable={list.canChoose} />;
+          })}
         </div>
       ))}
     </div>

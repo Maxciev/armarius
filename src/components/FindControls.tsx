@@ -5,7 +5,7 @@ import { NO_LANGUAGE, normalize } from "../library";
 import { languageName } from "../sorting";
 import { readerLabel, type KnownReader } from "../readers";
 import { NO_READER, filterCount, tidy, toggled, type Correction, type Count, type Facets, type Filters } from "../finding";
-import { useDismiss } from "../popover";
+import { OVER, useDismiss } from "../popover";
 
 /** A language as a label: a capital first letter even where language names take none. */
 function languageLabel(code: string, t: TFunction, locale: string): string {
@@ -101,7 +101,7 @@ export function FilterPanel({ facets, filters, onChange, readers, organizable }:
         <span aria-hidden="true">▾</span>
       </button>
       {open && facets ? (
-        <div className="filter-panel" role="dialog" aria-label={t("find.filters")}>
+        <div className="filter-panel" {...OVER} role="dialog" aria-label={t("find.filters")}>
           {facets.tags.length || filters.tags?.length ? (
             <PickList label={t("sort.fields.tags")} placeholder={t("find.tagsSearch")} counts={facets.tags} chosen={filters.tags ?? []} onToggle={(tag) => set({ tags: toggled(filters.tags, tag) })} />
           ) : null}
@@ -270,7 +270,7 @@ export function SearchTips({ onTry }: { onTry: (query: string) => void }) {
         {t("find.tips")}
       </button>
       {open ? (
-        <div className="tips-panel" role="dialog" aria-label={t("find.tips")}>
+        <div className="tips-panel" {...OVER} role="dialog" aria-label={t("find.tips")}>
           <p>{t("find.tipEverywhere")}</p>
           <dl>
             {TIPS.map((tip) => (

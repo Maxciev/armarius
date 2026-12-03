@@ -136,7 +136,8 @@
     "shelfMissing": "Esta estante não existe mais.",
     "shelfName": "Dê um nome à estante.",
     "shelfSmart": "Uma estante inteligente se enche sozinha: não dá para colocar livros nela à mão.",
-    "searchNotReady": "A busca está sendo preparada: a biblioteca é lida mais uma vez."
+    "searchNotReady": "A busca está sendo preparada: a biblioteca é lida mais uma vez.",
+    "booksFailed": "Não feito para estes livros: {{detail}}"
   },
   "missing": {
     "title": "Livros que faltam",
@@ -1097,6 +1098,69 @@
     "skipped_many": "Não foi possível comparar {{n}} livros (arquivos PDF, histórias em quadrinhos, livros protegidos contra cópia ou arquivos ilegíveis).",
     "skipped_other": "Não foi possível comparar {{n}} livros (arquivos PDF, histórias em quadrinhos, livros protegidos contra cópia ou arquivos ilegíveis)."
   },
+  "selection": {
+    "label": "Livros escolhidos",
+    "chosen": "escolhido",
+    "count_one": "{{count, number}} livro escolhido",
+    "count_many": "{{count, number}} livros escolhidos",
+    "count_other": "{{count, number}} livros escolhidos",
+    "working": "{{done}} de {{total}}…",
+    "organize": "Organizar…",
+    "remove": "Remover…",
+    "more": "Mais ações",
+    "clear": "Não escolher nenhum",
+    "all": "Escolher todos",
+    "removeConfirm_one": "Remover este livro da sua biblioteca? A pasta dele, com os arquivos, vai para a lixeira do seu computador.",
+    "removeConfirm_many": "Remover estes {{count, number}} livros da sua biblioteca? As pastas deles, com os arquivos, vão para a lixeira do seu computador.",
+    "removeConfirm_other": "Remover estes {{count, number}} livros da sua biblioteca? As pastas deles, com os arquivos, vão para a lixeira do seu computador.",
+    "removed_one": "{{count, number}} livro foi removido da sua biblioteca. A pasta dele está na lixeira.",
+    "removed_many": "{{count, number}} livros foram removidos da sua biblioteca. As pastas deles estão na lixeira.",
+    "removed_other": "{{count, number}} livros foram removidos da sua biblioteca. As pastas deles estão na lixeira."
+  },
+  "menu": {
+    "open": "Abrir",
+    "series": "Série: {{name}}",
+    "author": "Todos os livros: {{name}}",
+    "choose": "Escolher este livro",
+    "allRead": "Marcar todos como lidos",
+    "allUnread": "Marcar todos como não lidos",
+    "shelves": "Colocar numa estante…",
+    "takeOff": "Tirar de “{{name}}”",
+    "noShelf": "Nenhuma estante feita à mão ainda"
+  },
+  "palette": {
+    "label": "Páginas e ações",
+    "placeholder": "Uma página, uma ação, um livro, uma série, um autor…",
+    "none": "Nada encontrado."
+  },
+  "shortcuts": {
+    "title": "Atalhos de teclado",
+    "groups": {
+      "around": "Navegar",
+      "books": "No mural de capas e na tabela"
+    },
+    "palette": "Todas as páginas e todas as ações, pelo nome",
+    "search": "Buscar",
+    "back": "Voltar",
+    "forward": "Avançar",
+    "escape": "Fechar, ou não escolher nenhum livro",
+    "arrows": "Passar de um livro a outro",
+    "open": "Abrir o livro",
+    "choose": "Escolher o livro, ou deixar de escolhê-lo",
+    "extend": "Escolher vários livros em sequência",
+    "all": "Escolher todos os livros mostrados",
+    "menu": "O menu do livro",
+    "remove": "Remover da biblioteca (com confirmação)",
+    "mouse": "Com o mouse: Ctrl e um clique escolhe um livro, Shift e um clique todos os livros até ele; um clique com o botão direito abre o menu de um livro, de uma série ou de um autor; os botões voltar e avançar do mouse mudam de página.",
+    "keys": {
+      "ctrl": "Ctrl",
+      "shift": "Shift",
+      "enter": "Enter",
+      "space": "Espaço",
+      "delete": "Delete",
+      "esc": "Esc"
+    }
+  },
   "find": {
     "filters": "Filtros",
     "clear": "Limpar tudo",
@@ -1148,6 +1212,7 @@
     "added": "Colocado em “{{name}}”.",
     "kept": "Estante “{{name}}” criada.",
     "updated": "Estante “{{name}}” atualizada.",
-    "removed": "Estante “{{name}}” excluída."
+    "removed": "Estante “{{name}}” excluída.",
+    "takenOff": "Tirado de “{{name}}”."
   }
 }

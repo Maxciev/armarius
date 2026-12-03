@@ -281,9 +281,11 @@ export interface Finding {
   /** True when `ids` are in order of relevance. */
   ranked: boolean;
   corrected: Correction[];
+  /** True while the index's answer to what is asked now has not come: the books shown are older. */
+  pending: boolean;
 }
 
-const EVERY_BOOK: Finding = { ids: null, ranked: false, corrected: [] };
+const EVERY_BOOK: Finding = { ids: null, ranked: false, corrected: [], pending: false };
 
 /**
  * The books that answer what is typed and the filters. The index is asked again each time the
@@ -294,7 +296,8 @@ export function useFound(lib: LibraryView | null, query: string, filters: Filter
   const indexed = lib?.kind === "folder";
   const active = asking(query, filters);
   const key = JSON.stringify([query.trim(), sortedKeys(tidy(filters))]);
-  const [answer, setAnswer] = useState<Found | null>(null);
+  // (with what it answers, to know whether it answers what is asked now)
+  const [answer, setAnswer] = useState<(Found & { key: string }) | null>(null);
   const [failed, setFailed] = useState(false);
   const turn = useRef(0);
   useEffect(() => {
@@ -307,7 +310,7 @@ export function useFound(lib: LibraryView | null, query: string, filters: Filter
     invoke<Found>("library_find", { query, filters: tidy(filters) })
       .then((found) => {
         if (mine !== turn.current) return;
-        setAnswer(found);
+        setAnswer({ ...found, key });
         setFailed(false);
       })
       .catch(() => {
@@ -323,10 +326,11 @@ export function useFound(lib: LibraryView | null, query: string, filters: Filter
   );
   return useMemo(() => {
     if (!lib || !active) return EVERY_BOOK;
-    if (local) return { ids: local, ranked: false, corrected: [] };
+    if (local) return { ids: local, ranked: false, corrected: [], pending: false };
+    const pending = answer?.key !== key;
     // until the first answer is there, the books stay as they were
-    return answer ? { ids: answer.ids, ranked: answer.ranked, corrected: answer.corrected } : EVERY_BOOK;
-  }, [lib, active, local, answer]);
+    return answer ? { ids: answer.ids, ranked: answer.ranked, corrected: answer.corrected, pending } : { ...EVERY_BOOK, pending };
+  }, [lib, active, local, answer, key]);
 }
 
 /** What the library's filters can go by; asked again when the library changes. */

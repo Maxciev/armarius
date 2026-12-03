@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { KnownReader } from "../readers";
 import { sameSearch, type Shelf, type ShelfSearch, type Shelves } from "../finding";
 import { confirmFirst } from "../dialogs";
-import { useDismiss } from "../popover";
+import { OVER, useDismiss } from "../popover";
 import { ActiveFilters } from "./FindControls";
 
 /** A name typed for a shelf (a new one, or one renamed). */
@@ -253,7 +253,7 @@ export function ShelfMenu({ shelves, search, books, from, onMessage }: MenuProps
         <span aria-hidden="true">▾</span>
       </button>
       {open ? (
-        <div className="shelf-menu" role="dialog" aria-label={t("shelves.title")}>
+        <div className="shelf-menu" {...OVER} role="dialog" aria-label={t("shelves.title")}>
           {changed ? (
             <button
               type="button"
@@ -329,8 +329,12 @@ export function ShelfMenu({ shelves, search, books, from, onMessage }: MenuProps
   );
 }
 
-/** On a book's page: the shelves made by hand, ticked when the book is on them. */
-export function BookShelves({ shelves, book, disabled }: { shelves: Shelves; book: number; disabled?: boolean }) {
+/**
+ * The shelves made by hand, ticked when the books are on them: on a book's page for its book, and
+ * in the bar at the foot of the page for the books chosen (half ticked when only some are on it).
+ * Ticking puts every book on the shelf; unticking takes them all off it.
+ */
+export function BookShelves({ shelves, books, disabled, up, onMessage }: { shelves: Shelves; books: number[]; disabled?: boolean; up?: boolean; onMessage?: (message: string) => void }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [naming, setNaming] = useState(false);
@@ -341,27 +345,43 @@ export function BookShelves({ shelves, book, disabled }: { shelves: Shelves; boo
   };
   useDismiss(open, close, box);
   const manual = shelves.list.filter((s) => !s.search);
-  const on = manual.filter((s) => s.books.includes(book)).length;
+  const held = (shelf: Shelf) => books.filter((id) => shelf.books.includes(id)).length;
+  const on = manual.filter((s) => held(s) === books.length).length;
+  const put = async (shelf: Shelf, checked: boolean) => {
+    const done = await shelves.put(shelf.id, books, checked);
+    if (done) onMessage?.(t(checked ? "shelves.added" : "shelves.takenOff", { name: done.name }));
+  };
   return (
-    <div className="shelf-menu-box book-shelves" ref={box}>
+    <div className={up ? "shelf-menu-box book-shelves shelf-menu-up" : "shelf-menu-box book-shelves"} ref={box}>
       <button type="button" className="secondary" aria-haspopup="dialog" aria-expanded={open} onClick={() => (open ? close() : setOpen(true))} disabled={disabled}>
         {t("shelves.title")}
         {on ? <span className="filter-count">{on}</span> : null} <span aria-hidden="true">▾</span>
       </button>
       {open ? (
-        <div className="shelf-menu" role="dialog" aria-label={t("shelves.title")}>
-          {manual.map((shelf) => (
-            <label key={shelf.id} className="filter-row">
-              <input type="checkbox" checked={shelf.books.includes(book)} onChange={(e) => shelves.put(shelf.id, [book], e.currentTarget.checked)} />
-              <bdi>{shelf.name}</bdi>
-            </label>
-          ))}
+        <div className="shelf-menu" {...OVER} role="dialog" aria-label={t("shelves.title")}>
+          {manual.map((shelf) => {
+            const n = held(shelf);
+            return (
+              <label key={shelf.id} className="filter-row">
+                <input
+                  type="checkbox"
+                  checked={n === books.length}
+                  ref={(input) => {
+                    if (input) input.indeterminate = n > 0 && n < books.length;
+                  }}
+                  onChange={(e) => put(shelf, e.currentTarget.checked)}
+                />
+                <bdi>{shelf.name}</bdi>
+              </label>
+            );
+          })}
           {naming ? (
             <NameForm
               action={t("shelves.create")}
               onCancel={() => setNaming(false)}
               onName={async (name) => {
-                await shelves.create(name, null, [book]);
+                const shelf = await shelves.create(name, null, books);
+                if (shelf) onMessage?.(t("shelves.added", { name: shelf.name }));
                 setNaming(false);
               }}
             />
