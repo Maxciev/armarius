@@ -368,7 +368,7 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onOpenSet
   };
 
   /** A cover of the reserve becomes the book's cover; the one it replaces goes into the reserve. */
-  const useSpare = async (name: string) => {
+  const takeSpare = async (name: string) => {
     if (await change(() => invoke("book_use_spare", { id, name }), t("book.saved"))) loadSpares();
   };
 
@@ -474,7 +474,7 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onOpenSet
                     <span className="muted small">
                       {nf.format(spare.w)} × {nf.format(spare.h)}
                     </span>
-                    <button type="button" className="secondary small" onClick={() => useSpare(spare.name)} disabled={busy}>
+                    <button type="button" className="secondary small" onClick={() => takeSpare(spare.name)} disabled={busy}>
                       {t("book.useSpare")}
                     </button>
                   </div>
