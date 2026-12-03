@@ -393,7 +393,7 @@ export function BookReader({ lib, book, place, look, onLook, onPlace, onBookChan
               <span className="foot-label">{t("reading.paper")}</span>
               <div className="chips" role="radiogroup" aria-label={t("reading.paper")}>
                 {PAPERS.map((paper) => (
-                  <button key={paper} type="button" role="radio" className="chip" aria-checked={look.paper === paper} aria-pressed={look.paper === paper} onClick={() => onLook({ ...look, paper })}>
+                  <button key={paper} type="button" role="radio" className="chip" aria-checked={look.paper === paper} onClick={() => onLook({ ...look, paper })}>
                     {t(`reading.papers.${paper}`)}
                   </button>
                 ))}
@@ -440,7 +440,6 @@ export function BookReader({ lib, book, place, look, onLook, onPlace, onBookChan
                         role="radio"
                         className="chip"
                         aria-checked={look.font === font}
-                        aria-pressed={look.font === font}
                         onClick={() => onLook({ ...look, font })}
                         style={font === "book" ? undefined : { fontFamily: FONT_FACES[font].stack }}
                       >
@@ -453,15 +452,7 @@ export function BookReader({ lib, book, place, look, onLook, onPlace, onBookChan
                   <span className="foot-label">{t("reading.pageNumbers")}</span>
                   <div className="chips" role="radiogroup" aria-label={t("reading.pageNumbers")}>
                     {(["book", "chapter"] as const).map((numbers) => (
-                      <button
-                        key={numbers}
-                        type="button"
-                        role="radio"
-                        className="chip"
-                        aria-checked={look.numbers === numbers}
-                        aria-pressed={look.numbers === numbers}
-                        onClick={() => onLook({ ...look, numbers })}
-                      >
+                      <button key={numbers} type="button" role="radio" className="chip" aria-checked={look.numbers === numbers} onClick={() => onLook({ ...look, numbers })}>
                         {t(numbers === "book" ? "reading.numbersBook" : "reading.numbersChapter")}
                       </button>
                     ))}
@@ -471,15 +462,7 @@ export function BookReader({ lib, book, place, look, onLook, onPlace, onBookChan
                   <span className="foot-label">{t("reading.pages")}</span>
                   <div className="chips" role="radiogroup" aria-label={t("reading.pages")}>
                     {([1, 2] as const).map((pages) => (
-                      <button
-                        key={pages}
-                        type="button"
-                        role="radio"
-                        className="chip"
-                        aria-checked={look.pages === pages}
-                        aria-pressed={look.pages === pages}
-                        onClick={() => onLook({ ...look, pages })}
-                      >
+                      <button key={pages} type="button" role="radio" className="chip" aria-checked={look.pages === pages} onClick={() => onLook({ ...look, pages })}>
                         {t(pages === 1 ? "reading.onePage" : "reading.twoPages")}
                       </button>
                     ))}

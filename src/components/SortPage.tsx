@@ -434,7 +434,7 @@ function BatchView({ lib, batch, onChange, onBack, onLibraryChanged, onOpenSetti
         <aside className="panel sort-queue" aria-label={t("sort.queue")}>
           <div className="chips" role="radiogroup" aria-label={t("sort.filterLabel")}>
             {(["pending", "validated", "all"] as Filter[]).map((f) => (
-              <button key={f} type="button" role="radio" className="chip" aria-checked={filter === f} aria-pressed={filter === f} onClick={() => setFilter(f)}>
+              <button key={f} type="button" role="radio" className="chip" aria-checked={filter === f} onClick={() => setFilter(f)}>
                 {t(`sort.filter.${f}`)}
               </button>
             ))}

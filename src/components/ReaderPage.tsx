@@ -543,16 +543,7 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
             {devices && devices.length > 1 ? (
               <div className="chips" role="radiogroup" aria-label={t("reader.which")}>
                 {devices.map((d) => (
-                  <button
-                    key={d.root}
-                    type="button"
-                    role="radio"
-                    className="chip"
-                    aria-checked={d.root === device.root}
-                    aria-pressed={d.root === device.root}
-                    onClick={() => setChosen(d.root)}
-                    disabled={busy}
-                  >
+                  <button key={d.root} type="button" role="radio" className="chip" aria-checked={d.root === device.root} onClick={() => setChosen(d.root)} disabled={busy}>
                     <bdi>{d.name || d.root}</bdi>
                   </button>
                 ))}
@@ -745,10 +736,10 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
             <h2 id="t-pick">{focus ? t("reader.compareTitle") : t("reader.pick")}</h2>
             {focus ? null : (
               <div className="chips" role="radiogroup" aria-label={t("sort.filterLabel")}>
-                <button type="button" role="radio" className="chip" aria-checked={!showAll} aria-pressed={!showAll} onClick={() => setShowAll(false)}>
+                <button type="button" role="radio" className="chip" aria-checked={!showAll} onClick={() => setShowAll(false)}>
                   {t("reader.filterMissing")}
                 </button>
-                <button type="button" role="radio" className="chip" aria-checked={showAll} aria-pressed={showAll} onClick={() => setShowAll(true)}>
+                <button type="button" role="radio" className="chip" aria-checked={showAll} onClick={() => setShowAll(true)}>
                   {t("reader.filterAll")}
                 </button>
               </div>

@@ -220,7 +220,7 @@ export function SettingsPage({ settings, onChange, lib, updates, adoption, onAdo
         </h3>
         <div className="chips" role="radiogroup" aria-labelledby="t-theme">
           {THEMES.map(([value, label]) => (
-            <button key={value} type="button" role="radio" className="chip" aria-checked={theme === value} aria-pressed={theme === value} onClick={() => onTheme(value)}>
+            <button key={value} type="button" role="radio" className="chip" aria-checked={theme === value} onClick={() => onTheme(value)}>
               {t(label)}
             </button>
           ))}
@@ -252,15 +252,7 @@ export function SettingsPage({ settings, onChange, lib, updates, adoption, onAdo
         </h3>
         <div className="chips" role="radiogroup" aria-labelledby="t-covers">
           {DENSITIES.map((density) => (
-            <button
-              key={density}
-              type="button"
-              role="radio"
-              className="chip"
-              aria-checked={design.density === density}
-              aria-pressed={design.density === density}
-              onClick={() => onDesign({ ...design, density })}
-            >
+            <button key={density} type="button" role="radio" className="chip" aria-checked={design.density === density} onClick={() => onDesign({ ...design, density })}>
               {t(`settings.density.${density}`)}
             </button>
           ))}
@@ -276,15 +268,7 @@ export function SettingsPage({ settings, onChange, lib, updates, adoption, onAdo
         <p className="muted">{t("settings.eveningHint")}</p>
         <div className="chips" role="radiogroup" aria-labelledby="t-evening">
           {EVENING_MODES.map((mode) => (
-            <button
-              key={mode}
-              type="button"
-              role="radio"
-              className="chip"
-              aria-checked={design.evening.mode === mode}
-              aria-pressed={design.evening.mode === mode}
-              onClick={() => onDesign({ ...design, evening: { ...design.evening, mode } })}
-            >
+            <button key={mode} type="button" role="radio" className="chip" aria-checked={design.evening.mode === mode} onClick={() => onDesign({ ...design, evening: { ...design.evening, mode } })}>
               {t(`settings.eveningMode.${mode}`)}
             </button>
           ))}
@@ -308,7 +292,7 @@ export function SettingsPage({ settings, onChange, lib, updates, adoption, onAdo
         <div className="chips" role="radiogroup" aria-label={t("settings.size")}>
           <span className="muted small">{t("settings.size")}</span>
           {UI_SIZES.map((size) => (
-            <button key={size} type="button" role="radio" className="chip" aria-checked={design.size === size} aria-pressed={design.size === size} onClick={() => onDesign({ ...design, size })}>
+            <button key={size} type="button" role="radio" className="chip" aria-checked={design.size === size} onClick={() => onDesign({ ...design, size })}>
               {t("settings.sizePercent", { size })}
             </button>
           ))}
@@ -351,7 +335,7 @@ export function SettingsPage({ settings, onChange, lib, updates, adoption, onAdo
                         onClick={() => setReaderColor(reader.key, color)}
                       />
                     ))}
-                    <button type="button" role="radio" className="chip chip-small" aria-checked={!reader.color} aria-pressed={!reader.color} onClick={() => setReaderColor(reader.key, null)}>
+                    <button type="button" role="radio" className="chip chip-small" aria-checked={!reader.color} onClick={() => setReaderColor(reader.key, null)}>
                       <span className="reader-dot" style={{ background: autoReaderColor(readers, reader.key) }} aria-hidden="true" />
                       {t("settings.readerColorAuto")}
                     </button>
@@ -363,7 +347,7 @@ export function SettingsPage({ settings, onChange, lib, updates, adoption, onAdo
         )}
 
         <h3 className="settings-sub">{t("settings.comingSoon")}</h3>
-        <ul className="coming-soon" aria-disabled="true">
+        <ul className="coming-soon">
           <li>{t("settings.comingFont")}</li>
           <li>{t("settings.comingThemes")}</li>
           <li>{t("settings.comingSeasons")}</li>
@@ -517,15 +501,7 @@ export function SettingsPage({ settings, onChange, lib, updates, adoption, onAdo
         <p className="muted">{t("settings.storeHint")}</p>
         <div className="chips" role="radiogroup" aria-labelledby="t-store">
           {[null, ...STORE_IDS].map((id) => (
-            <button
-              key={id ?? "none"}
-              type="button"
-              role="radio"
-              className="chip"
-              aria-checked={(settings?.preferredStore ?? null) === id}
-              aria-pressed={(settings?.preferredStore ?? null) === id}
-              onClick={() => setStore(id)}
-            >
+            <button key={id ?? "none"} type="button" role="radio" className="chip" aria-checked={(settings?.preferredStore ?? null) === id} onClick={() => setStore(id)}>
               {id ? STORE_NAMES[id] : t("settings.storeNone")}
             </button>
           ))}
@@ -537,7 +513,7 @@ export function SettingsPage({ settings, onChange, lib, updates, adoption, onAdo
         <p className="muted">{t("settings.watchHint")}</p>
         <div className="chips" role="radiogroup" aria-labelledby="t-watch">
           {FREQUENCIES.map((f) => (
-            <button key={f} type="button" role="radio" className="chip" aria-checked={settings?.watchFrequency === f} aria-pressed={settings?.watchFrequency === f} onClick={() => setFrequency(f)}>
+            <button key={f} type="button" role="radio" className="chip" aria-checked={settings?.watchFrequency === f} onClick={() => setFrequency(f)}>
               {t(`settings.freq.${f}`)}
             </button>
           ))}
@@ -767,7 +743,7 @@ function BookcaseComposer({ theme, onTheme }: { theme: Theme; onTheme: (theme: T
   }, []);
   const choose = (c: ColumnMaterial, b: Back) => onTheme(`compose:${c}:${COLUMNS[c].family === "wood" ? b : "same"}`);
   const pick = (key: string, label: string, pressed: boolean, onClick: () => void, sample?: string) => (
-    <button key={key} type="button" role="radio" className="chip material" aria-checked={pressed} aria-pressed={pressed} onClick={onClick}>
+    <button key={key} type="button" role="radio" className="chip material" aria-checked={pressed} onClick={onClick}>
       <i style={{ background: sample ?? samples[key] ?? COLUMNS[column].base }} aria-hidden="true" />
       {label}
     </button>
@@ -815,7 +791,7 @@ function BookcaseComposer({ theme, onTheme }: { theme: Theme; onTheme: (theme: T
               <span className="composer-family">
                 <span className="muted small">{t("settings.orPaint")}</span>
                 {PAINT_ORDER.map((id) => pick(`paint-${id}`, t(`settings.paints.${id}`), !!chosen && back === `paint-${id}`, () => choose(column, `paint-${id}`)))}
-                <label className="chip material" aria-checked={!!ownPaint} aria-pressed={!!ownPaint} role="radio">
+                <label className="chip material" aria-checked={!!ownPaint} role="radio">
                   <i style={{ background: ownPaint ? wallColour(ownPaint) : "conic-gradient(#b4583a, #d9a441, #9aab8f, #1e5a62, #7a1f2b, #b4583a)" }} aria-hidden="true" />
                   {t("settings.paintOwn")}
                   <input type="color" className="color-pick" value={ownPaint ?? "#9aab8f"} onChange={(e) => choose(column, `paint-${e.currentTarget.value.toLowerCase()}`)} />

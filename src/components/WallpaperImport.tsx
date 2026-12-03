@@ -243,7 +243,6 @@ export function WallpaperImport({ file, onKept, onClose }: Props) {
                       role="radio"
                       className="chip"
                       aria-checked={mode === m}
-                      aria-pressed={mode === m}
                       disabled={small}
                       title={small ? t("settings.hang.coverSmall", { min: COVER_MIN }) : undefined}
                       onClick={() => setMode(m)}

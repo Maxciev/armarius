@@ -336,7 +336,8 @@ h2 {
   cursor: not-allowed;
 }
 
-.chip[aria-pressed="true"] {
+.chip[aria-pressed="true"],
+.chip[aria-checked="true"] {
   background: var(--ink);
   border-color: var(--ink);
   color: var(--bg);

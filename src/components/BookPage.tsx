@@ -619,15 +619,7 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onOpenSet
               <span id="t-rating">{t("book.rating")}</span>
               <div className="chips" role="radiogroup" aria-labelledby="t-rating">
                 {[0, 1, 2, 3, 4, 5].map((n) => (
-                  <button
-                    key={n}
-                    type="button"
-                    role="radio"
-                    className="chip"
-                    aria-checked={Math.round(form.rating) === n}
-                    aria-pressed={Math.round(form.rating) === n}
-                    onClick={() => setForm({ ...form, rating: n })}
-                  >
+                  <button key={n} type="button" role="radio" className="chip" aria-checked={Math.round(form.rating) === n} onClick={() => setForm({ ...form, rating: n })}>
                     {n === 0 ? t("book.formRatingNone") : "★".repeat(n)}
                   </button>
                 ))}

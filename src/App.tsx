@@ -1041,10 +1041,10 @@ function App() {
   /** Wall of covers or table: the same choice on every list of books. */
   const viewChips = (
     <div className="chips" role="radiogroup" aria-label={t("library.viewLabel")}>
-      <button type="button" role="radio" className="chip" aria-checked={!asTable} aria-pressed={!asTable} onClick={() => showAs(false)}>
+      <button type="button" role="radio" className="chip" aria-checked={!asTable} onClick={() => showAs(false)}>
         {t("library.viewWall")}
       </button>
-      <button type="button" role="radio" className="chip" aria-checked={asTable} aria-pressed={asTable} onClick={() => showAs(true)}>
+      <button type="button" role="radio" className="chip" aria-checked={asTable} onClick={() => showAs(true)}>
         {t("library.viewTable")}
       </button>
     </div>
