@@ -512,6 +512,13 @@ pub struct Found {
     pub ms: f64,
 }
 
+/// The most books a search puts in order of relevance. Ranking costs some 2 µs a book (bm25 over
+/// eight columns, then the sort): one letter typed matches nearly every book, and ranking 94,000
+/// of them took 160 ms of a search of 220 at 100,000 books. A search that finds more answers every
+/// book all the same, in the library's order, with `ranked` false: the window then shows them in
+/// the order chosen, as it does for filters alone.
+pub const RANKED: usize = 10_000;
+
 /// What the full-text search is asked for some words in some column ("" for every column).
 fn match_expr(column: &str, words: &[String], prefix: bool, others: &[String]) -> String {
     let mut expr = format!("\"{}\"{}", words.join(" "), if prefix { "*" } else { "" });
@@ -530,37 +537,55 @@ fn forgivable(word: &str) -> bool {
     word.chars().count() >= 4 && word.chars().all(|c| c.is_alphabetic() && !unspaced(c))
 }
 
+/// How many words found nowhere one search looks for among the library's words: each costs a pass
+/// over the words that begin with one or two of its letters, and a paragraph pasted into the search
+/// would otherwise pay it once per word.
+const MOST_CORRECTED: usize = 2;
+
 /// The words of the library nearest to one that begins nothing in it: a letter wrong, missing,
 /// added or swapped (two for a long word), in the word or in what was typed of it so far.
+///
+/// The words that begin with the word's first two letters are looked at first, then, unless one
+/// of them is a single letter away, those that begin with its first letter, then, when none is
+/// near, those that begin with its second (a letter added before the word, the first two
+/// swapped). A wrong first letter is not looked for: that would be a pass over the whole
+/// vocabulary (850 ms at 100,000 books, where the words of one letter take 60 and of two 6).
 fn near(conn: &Connection, column: &str, word: &str) -> Vec<String> {
     let length = word.chars().count();
     let allowed = if length >= 6 { 2 } else { 1 };
-    let first: String = word.chars().take(1).collect();
     let mut found: Vec<(usize, i64, String)> = Vec::new();
-    // the words beginning with the same letter first: a slip on the first letter is rare
-    for same_letter in [true, false] {
-        let mut look = |term: String, books: i64| {
-            let size = term.chars().count();
-            if size + allowed < length {
-                return;
-            }
-            let whole = if size <= length + allowed { strsim::damerau_levenshtein(word, &term) } else { usize::MAX };
-            let begun = if size > length { strsim::damerau_levenshtein(word, &term.chars().take(length).collect::<String>()) } else { usize::MAX };
-            let distance = whole.min(begun);
-            if distance > 0 && distance <= allowed {
-                found.push((distance, -books, term));
-            }
-        };
-        let rows: rusqlite::Result<Vec<(String, i64)>> = if same_letter {
-            conn.prepare("SELECT term, doc FROM search_terms WHERE term >= ?1 AND term < ?2")
-                .and_then(|mut stmt| stmt.query_map([first.clone(), format!("{first}\u{10FFFF}")], |r| Ok((r.get(0)?, r.get(1)?)))?.collect())
-        } else {
-            conn.prepare("SELECT term, doc FROM search_terms").and_then(|mut stmt| stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?.collect())
-        };
-        for (term, books) in rows.unwrap_or_default() {
-            look(term, books);
+    let look = |found: &mut Vec<(usize, i64, String)>, term: String, books: i64| {
+        let size = term.chars().count();
+        if size + allowed < length {
+            return;
         }
-        if !found.is_empty() {
+        let whole = if size <= length + allowed { strsim::damerau_levenshtein(word, &term) } else { usize::MAX };
+        // (what was typed so far, against as many letters of the library's word)
+        let begun = if size > length { term.char_indices().nth(length).map_or(usize::MAX, |(at, _)| strsim::damerau_levenshtein(word, &term[..at])) } else { usize::MAX };
+        let distance = whole.min(begun);
+        if distance > 0 && distance <= allowed {
+            found.push((distance, -books, term));
+        }
+    };
+    let letters: Vec<char> = word.chars().take(2).collect();
+    let two: String = letters.iter().collect();
+    let (first, second) = (letters[0].to_string(), letters.get(1).map(char::to_string).unwrap_or_default());
+    // (each range, and what an earlier one already looked at)
+    let mut ranges = vec![(two.clone(), String::new()), (first.clone(), two.clone())];
+    if second != first && !second.is_empty() {
+        ranges.push((second, String::new()));
+    }
+    for (pass, (start, done)) in ranges.into_iter().enumerate() {
+        let rows: rusqlite::Result<Vec<(String, i64)>> = conn
+            .prepare("SELECT term, doc FROM search_terms WHERE term >= ?1 AND term < ?2")
+            .and_then(|mut stmt| stmt.query_map([start.clone(), format!("{start}\u{10FFFF}")], |r| Ok((r.get(0)?, r.get(1)?)))?.collect());
+        for (term, books) in rows.unwrap_or_default() {
+            if done.is_empty() || !term.starts_with(&done) {
+                look(&mut found, term, books);
+            }
+        }
+        // a word one letter away is as near as it gets; after the first letter's words, anything found will do
+        if found.iter().any(|(distance, _, _)| *distance == 1) || (pass >= 1 && !found.is_empty()) {
             break;
         }
     }
@@ -571,6 +596,11 @@ fn near(conn: &Connection, column: &str, word: &str) -> Vec<String> {
 
 /// The books that answer what is typed and the filters.
 pub fn find(data: &Path, library: Option<&Path>, query: &str, filters: &Filters, now: i64) -> AppResult<Found> {
+    find_ranking(data, library, query, filters, now, RANKED)
+}
+
+/// `find`, putting in order of relevance up to `most_ranked` books.
+fn find_ranking(data: &Path, library: Option<&Path>, query: &str, filters: &Filters, now: i64, most_ranked: usize) -> AppResult<Found> {
     let started = Instant::now();
     let conn = index::open(data)?;
     if stale(&conn) {
@@ -579,6 +609,7 @@ pub fn find(data: &Path, library: Option<&Path>, query: &str, filters: &Filters,
     let mut wanted: Vec<String> = Vec::new();
     let mut conditions: Vec<Sql> = Vec::new();
     let mut corrected: Vec<Correction> = Vec::new();
+    let mut looked = 0;
     for piece in pieces(query) {
         let kind = piece.field.as_deref().and_then(field);
         if let Some(kind) = kind.as_ref().filter(|k| !matches!(k, Field::Text(_)))
@@ -598,7 +629,8 @@ pub fn find(data: &Path, library: Option<&Path>, query: &str, filters: &Filters,
             continue;
         }
         let mut expr = match_expr(column, &words, !piece.quoted, &[]);
-        if !piece.negate && !piece.quoted && words.len() == 1 && forgivable(&words[0]) && !exists(&conn, &expr) {
+        if !piece.negate && !piece.quoted && words.len() == 1 && looked < MOST_CORRECTED && forgivable(&words[0]) && !exists(&conn, &expr) {
+            looked += 1;
             let others = near(&conn, column, &words[0]);
             if !others.is_empty() {
                 expr = match_expr(column, &words, true, &others);
@@ -613,7 +645,7 @@ pub fn find(data: &Path, library: Option<&Path>, query: &str, filters: &Filters,
     }
     conditions.extend(filters.conditions(now));
 
-    let ranked = !wanted.is_empty();
+    let mut ranked = !wanted.is_empty();
     let mut clauses: Vec<String> = Vec::new();
     let mut args: Vec<Value> = Vec::new();
     if ranked {
@@ -624,14 +656,16 @@ pub fn find(data: &Path, library: Option<&Path>, query: &str, filters: &Filters,
         clauses.push(format!("({text})"));
         args.extend(values);
     }
-    let (from, order) = if ranked {
-        ("search CROSS JOIN facts f ON f.book = search.rowid".to_string(), format!("bm25(search, {WEIGHTS}), f.book"))
-    } else {
-        ("facts f".to_string(), "f.book".to_string())
-    };
+    let from = if ranked { "search CROSS JOIN facts f ON f.book = search.rowid" } else { "facts f" };
     let filter = if clauses.is_empty() { String::new() } else { format!(" WHERE {}", clauses.join(" AND ")) };
-    let mut stmt = conn.prepare(&format!("SELECT f.book FROM {from}{filter} ORDER BY {order}"))?;
-    let mut ids: Vec<i64> = stmt.query_map(params_from_iter(args), |r| r.get(0))?.collect::<Result<_, _>>()?;
+    // every book that answers, in the library's order; then, unless they are too many, in order of
+    // relevance (`RANKED`)
+    let mut ids: Vec<i64> = conn.prepare(&format!("SELECT f.book FROM {from}{filter} ORDER BY f.book"))?.query_map(params_from_iter(args.iter()), |r| r.get(0))?.collect::<Result<_, _>>()?;
+    if ranked && ids.len() > most_ranked {
+        ranked = false;
+    } else if ranked {
+        ids = conn.prepare(&format!("SELECT f.book FROM {from}{filter} ORDER BY bm25(search, {WEIGHTS}), f.book"))?.query_map(params_from_iter(args.iter()), |r| r.get(0))?.collect::<Result<_, _>>()?;
+    }
 
     // which reader holds a book is kept with the library, one file per reader, not in the index
     if let Some(key) = filters.reader.as_deref().filter(|k| !k.is_empty()) {
@@ -948,7 +982,40 @@ mod tests {
         assert!(find(&data, None, "mort", &Filters::default(), 0).unwrap().corrected.is_empty());
         assert_eq!(titles(&data, "mrt", &Filters::default()), Vec::<String>::new());
         assert_eq!(titles(&data, "zzzzzzzz", &Filters::default()), Vec::<String>::new());
+        // the first two letters swapped, found among the words of the second; a wrong first letter is not looked for
+        assert_eq!(titles(&data, "otlkien", &Filters::default()), ["The Hobbit"]);
+        assert_eq!(titles(&data, "rolkien", &Filters::default()), Vec::<String>::new());
+        // a paragraph pasted in: two words are looked for, not every one
+        let found = find(&data, None, "tolkein prachett discwrold", &Filters::default(), 0).unwrap();
+        assert_eq!(found.corrected.iter().map(|c| c.typed.as_str()).collect::<Vec<_>>(), ["tolkein", "prachett"]);
+        assert!(found.ids.is_empty());
         let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn ranks_a_bounded_number_of_answers() {
+        let (tmp, _, data) = library("ranked");
+        let all = Filters::default();
+        let by_number: Vec<i64> = {
+            let mut ids = find(&data, None, "fantasy", &all, 0).unwrap().ids;
+            ids.sort();
+            ids
+        };
+        assert!(by_number.len() >= 2);
+        // within the limit: in order of relevance
+        let found = find_ranking(&data, None, "fantasy", &all, 0, by_number.len()).unwrap();
+        assert!(found.ranked);
+        assert_eq!(sorted_ids(found.ids), by_number);
+        // past it: every book all the same, in the library's order, and said not to be ranked
+        let found = find_ranking(&data, None, "fantasy", &all, 0, by_number.len() - 1).unwrap();
+        assert!(!found.ranked);
+        assert_eq!(found.ids, by_number);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    fn sorted_ids(mut ids: Vec<i64>) -> Vec<i64> {
+        ids.sort();
+        ids
     }
 
     #[test]
