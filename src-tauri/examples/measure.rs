@@ -1,0 +1,309 @@
+//! Times what Armarius does on a library of a given size, outside the window, and prints a table.
+//!
+//!   cargo run --release --example measure -- "<library>" "<work folder>" [--runs N] [--scan-runs N] [--only fast]
+//!
+//! The library is one made by the example `make_library` (or any library made for the test: one
+//! of its cards is changed and put back). The work folder holds the data folder the measures use
+//! (index, thumbnails, settings): it is emptied at each first reading, so give a folder made for
+//! it, never Armarius's own.
+//!
+//! Each measure runs several times; the median and the worst are given. Measured, in this order:
+//! - the first reading of the folder: `folder::index::scan` on an empty index, thumbnails included;
+//! - an opening with nothing to do: `library::load`, as `get_library` calls it;
+//! - the index opened and asked whether it is up to date (`index::stale`), as every search is;
+//! - what `get_library` sends: the `LibraryView` serialized, its size and the time to make it;
+//! - searches (`folder::find::find`): one letter, one word, two words, a word with a wrong letter,
+//!   `tag:` with a value, and a word typed key by key (one search per key, as the window asks);
+//! - the lists of filters (`folder::find::facets`);
+//! - one book changed: its card written again, then `folder::index::refresh` timed;
+//! - the reading after an update: the index marked as made by an earlier version (which marks
+//!   every card to be read again, as `open` in `folder/index.rs` does) and the thumbnails removed,
+//!   then `scan` again.
+//!
+//! Not measured: anything in the window (drawing, scrolling, typing, the time the window takes to
+//! read what it is sent), and a disk whose files are not already in the system's cache.
+//!
+//! `--only fast` skips the two readings of the whole folder after the first one (the workflow's
+//! use: one first reading, then everything that answers in milliseconds).
+
+use armarius_lib::folder::card::Card;
+use armarius_lib::folder::find::{self, Filters};
+use armarius_lib::folder::{self, index};
+use armarius_lib::library;
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::time::{Instant, SystemTime, UNIX_EPOCH};
+
+struct Timing {
+    name: String,
+    times: Vec<f64>,
+    note: String,
+}
+
+impl Timing {
+    fn median(&self) -> f64 {
+        let mut sorted = self.times.clone();
+        sorted.sort_by(f64::total_cmp);
+        let n = sorted.len();
+        if n % 2 == 1 { sorted[n / 2] } else { (sorted[n / 2 - 1] + sorted[n / 2]) / 2.0 }
+    }
+
+    fn worst(&self) -> f64 {
+        self.times.iter().copied().fold(0.0, f64::max)
+    }
+}
+
+/// Milliseconds, written as they are best read.
+fn shown(ms: f64) -> String {
+    if ms >= 10_000.0 {
+        format!("{:.1} s", ms / 1000.0)
+    } else if ms >= 100.0 {
+        format!("{ms:.0} ms")
+    } else if ms >= 1.0 {
+        format!("{ms:.1} ms")
+    } else {
+        format!("{ms:.2} ms")
+    }
+}
+
+fn books_count(n: usize) -> String {
+    if n == 1 { "1 book".into() } else { format!("{n} books") }
+}
+
+fn megabytes(bytes: u64) -> String {
+    format!("{:.1} MB", bytes as f64 / 1e6)
+}
+
+/// Runs `body` `runs` times, each after `setup` (not timed); milliseconds of each run.
+fn timed<S, B, T>(runs: usize, mut setup: S, mut body: B) -> (Vec<f64>, T)
+where
+    S: FnMut(),
+    B: FnMut() -> T,
+{
+    let mut times = Vec::with_capacity(runs);
+    let mut last = None;
+    for _ in 0..runs {
+        setup();
+        let started = Instant::now();
+        let out = body();
+        times.push(started.elapsed().as_secs_f64() * 1000.0);
+        last = Some(out);
+    }
+    (times, last.expect("at least one run"))
+}
+
+fn size_of(path: &Path) -> (u64, u64) {
+    let Ok(meta) = fs::metadata(path) else { return (0, 0) };
+    if meta.is_file() {
+        return (meta.len(), 1);
+    }
+    let mut total = (0, 0);
+    for entry in fs::read_dir(path).into_iter().flatten().flatten() {
+        let (bytes, files) = size_of(&entry.path());
+        total.0 += bytes;
+        total.1 += files;
+    }
+    total
+}
+
+/// Makes the index look as one an earlier version left: every card to be read again, and no
+/// thumbnail of the names this version gives them (an earlier one named them by number).
+fn as_after_an_update(data: &Path) {
+    let conn = rusqlite::Connection::open(index::index_path(data)).expect("the index");
+    conn.execute("UPDATE meta SET value = '4' WHERE key = 'version'", []).expect("the index's version");
+    drop(conn);
+    let _ = fs::remove_dir_all(library::thumbs_dir(data));
+}
+
+fn usage() -> ! {
+    eprintln!("usage: measure <library> <work folder> [--runs N] [--scan-runs N] [--only fast]");
+    std::process::exit(2);
+}
+
+fn main() {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.len() < 2 {
+        usage();
+    }
+    let (library_dir, work) = (PathBuf::from(&args[0]), PathBuf::from(&args[1]));
+    let (mut runs, mut scan_runs, mut fast_only) = (11usize, 3usize, false);
+    let mut rest = args[2..].iter();
+    while let Some(flag) = rest.next() {
+        let value = rest.next().unwrap_or_else(|| usage());
+        match flag.as_str() {
+            "--runs" => runs = value.parse().unwrap_or_else(|_| usage()),
+            "--scan-runs" => scan_runs = value.parse().unwrap_or_else(|_| usage()),
+            "--only" if value == "fast" => fast_only = true,
+            _ => usage(),
+        }
+    }
+    if folder::read_marker(&library_dir).is_none() {
+        eprintln!("{} is not an Armarius library", library_dir.display());
+        std::process::exit(2);
+    }
+    let data = work.join("data");
+    let now = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0);
+    let mut table: Vec<Timing> = Vec::new();
+    let started = Instant::now();
+
+    // ------------------------------------------------ The first reading of the folder
+    let scans = if fast_only { 1 } else { scan_runs };
+    let (times, report) = timed(
+        scans,
+        || {
+            let _ = fs::remove_dir_all(&data);
+        },
+        || index::scan(&library_dir, &data, |_, _| {}).expect("scan"),
+    );
+    let books = report.books;
+    println!("{} books; first reading: {} thumbnails made, {} unreadable", books, report.thumbs_made, report.unreadable.len());
+    table.push(Timing { name: "First reading of the folder (`scan`, empty index, thumbnails made)".into(), times, note: format!("{} thumbnails", report.thumbs_made) });
+    // Armarius's settings name the library, as `folder::open` writes them (its own reading,
+    // which finds nothing to do, is not timed)
+    folder::open(&data, &library_dir, now).expect("open");
+
+    // ------------------------------------------------ An opening with nothing to do
+    let (times, view) = timed(runs, || {}, || library::load(&data).expect("load").expect("a library"));
+    table.push(Timing { name: "Opening with nothing to do (`library::load`)".into(), times, note: format!("{} books", view.books.len()) });
+
+    // ------------------------------------------------ Opening the index alone
+    // what every search, list of filters and opening begins with: the index opened, its tables
+    // declared, and "is it up to date?" asked
+    let (times, _) = timed(runs, || {}, || index::stale(&data));
+    table.push(Timing { name: "Opening the index and asking whether it is up to date (`index::stale`)".into(), times, note: "the start of every search".into() });
+    // the question alone, on a connection already open: the query `find::stale` asks before
+    // every search and every list of filters, which has no index to answer from
+    let conn = rusqlite::Connection::open(index::index_path(&data)).expect("the index");
+    let (times, _) = timed(runs, || {}, || conn.query_row("SELECT EXISTS (SELECT 1 FROM books WHERE card_size < 0)", [], |r| r.get::<_, bool>(0)).expect("the question"));
+    table.push(Timing { name: "…of which the question \"is the search up to date?\" alone (`find::stale`'s query)".into(), times, note: "asked before every search".into() });
+    drop(conn);
+
+    // ------------------------------------------------ What `get_library` sends
+    let (times, json) = timed(runs, || {}, || serde_json::to_vec(&view).expect("json"));
+    let sent = json.len() as u64;
+    table.push(Timing {
+        name: "What `get_library` sends, serialized".into(),
+        times,
+        note: format!("{} ({} bytes a book)", megabytes(sent), sent / books.max(1) as u64),
+    });
+    drop(json);
+
+    // ------------------------------------------------ Searching
+    // the words looked for are taken from a book of the library: a word of its title of six
+    // letters or more, in a script written with spaces, and its author's last word
+    let folded = |text: &str| find::fold(text);
+    let pick = view
+        .books
+        .iter()
+        .skip(books / 3)
+        .find_map(|b| {
+            let word = folded(&b.title).split_whitespace().find(|w| w.chars().count() >= 6 && w.chars().all(|c| c.is_ascii_lowercase()))?.to_string();
+            let author = folded(b.authors.first()?).split_whitespace().last()?.to_string();
+            (author.chars().all(|c| c.is_ascii_lowercase()) && author != word).then_some((word, author))
+        })
+        .expect("a book with a long word in its title");
+    let (word, author) = pick;
+    let letter: String = word.chars().take(1).collect();
+    let none = Filters::default();
+    let search = |query: &str| find::find(&data, Some(&library_dir), query, &none, now).expect("find");
+
+    // a wrong letter: one in the middle of the word changed until the word begins nothing
+    let mut wrong = None;
+    for replacement in ['q', 'x', 'z', 'j', 'w', 'k', 'v'] {
+        let mut chars: Vec<char> = word.chars().collect();
+        let middle = chars.len() / 2;
+        if chars[middle] == replacement {
+            continue;
+        }
+        chars[middle] = replacement;
+        let candidate: String = chars.into_iter().collect();
+        if !search(&candidate).corrected.is_empty() {
+            wrong = Some(candidate);
+            break;
+        }
+    }
+    let wrong = wrong.expect("a word with a wrong letter that the search corrects");
+    let facets = find::facets(&data).expect("facets");
+    let tag = facets.tags.first().map(|c| c.value.clone()).expect("a tag");
+    let tag_query = if tag.contains(' ') { format!("tag:\"{tag}\"") } else { format!("tag:{tag}") };
+
+    let queries: Vec<(String, String)> = vec![
+        (format!("Search, one letter (`{letter}`)"), letter.clone()),
+        (format!("Search, one word (`{word}`)"), word.clone()),
+        (format!("Search, two words (`{word} {author}`)"), format!("{word} {author}")),
+        (format!("Search, a word with a wrong letter (`{wrong}`)"), wrong.clone()),
+        (format!("Search, `{tag_query}` (the most common tag)"), tag_query.clone()),
+    ];
+    for (name, query) in queries {
+        let (times, found) = timed(runs, || {}, || search(&query));
+        let corrected = found.corrected.iter().map(|c| c.used.join(", ")).collect::<Vec<_>>().join("; ");
+        let note = if corrected.is_empty() { books_count(found.ids.len()) } else { format!("{}, read as {corrected}", books_count(found.ids.len())) };
+        table.push(Timing { name, times, note });
+    }
+    // typing the word, one search per key
+    let prefixes: Vec<String> = (1..=word.chars().count()).map(|n| word.chars().take(n).collect()).collect();
+    let (times, _) = timed(
+        runs,
+        || {},
+        || {
+            for prefix in &prefixes {
+                search(prefix);
+            }
+        },
+    );
+    table.push(Timing { name: format!("Search, `{word}` typed key by key ({} searches, in all)", prefixes.len()), times, note: String::new() });
+
+    // ------------------------------------------------ The lists of filters
+    let (times, facets) = timed(runs, || {}, || find::facets(&data).expect("facets"));
+    table.push(Timing {
+        name: "Lists of filters (`facets`)".into(),
+        times,
+        note: format!("{} tags, {} languages, {} publishers", facets.tags.len(), facets.languages.len(), facets.publishers.len()),
+    });
+
+    // ------------------------------------------------ One book changed
+    let book = &view.books[books / 2];
+    let dir = library_dir.join(&book.path);
+    let original = fs::read(dir.join("book.json")).expect("the card");
+    let mut n = 0;
+    let (times, _) = timed(
+        runs,
+        || {
+            n += 1;
+            let mut card = Card::read(&dir).expect("the card");
+            card.title = format!("{} ({n})", book.title);
+            card.write(&dir).expect("the card written");
+        },
+        || index::refresh(&library_dir, &data, book.id, &book.path).expect("refresh"),
+    );
+    table.push(Timing { name: "One book changed (`refresh`, after its card is written)".into(), times, note: String::new() });
+    fs::write(dir.join("book.json"), &original).expect("the card put back");
+    index::refresh(&library_dir, &data, book.id, &book.path).expect("refresh");
+
+    // ------------------------------------------------ The reading after an update
+    if !fast_only {
+        let (times, report) = timed(scan_runs, || as_after_an_update(&data), || index::scan(&library_dir, &data, |_, _| {}).expect("scan"));
+        table.push(Timing {
+            name: "Reading after an update (every card read again, every thumbnail made again)".into(),
+            times,
+            note: format!("{} cards, {} thumbnails", report.updated, report.thumbs_made),
+        });
+        // the same, as the window meets it: `library::load` finds the index stale and reads the folder
+        let (times, _) = timed(scan_runs, || as_after_an_update(&data), || library::load(&data).expect("load"));
+        table.push(Timing { name: "First opening after an update (`library::load` on that index)".into(), times, note: "what the window waits for".into() });
+    }
+
+    // ------------------------------------------------ The table
+    let (library_bytes, library_files) = size_of(&library_dir);
+    let (index_bytes, _) = size_of(&index::index_path(&data));
+    let (thumb_bytes, thumbs) = size_of(&library::thumbs_dir(&data));
+    println!();
+    println!("Library: {} books, {} files, {}; index {}; {} thumbnails, {}.", books, library_files, megabytes(library_bytes), megabytes(index_bytes), thumbs, megabytes(thumb_bytes));
+    println!("Runs: {} for each reading of the whole folder, {runs} for each other measure. Measured in {:.0} s.", scans, started.elapsed().as_secs_f64());
+    println!();
+    println!("| Measure | Median | Worst | |");
+    println!("|---|--:|--:|---|");
+    for t in &table {
+        println!("| {} | {} | {} | {} |", t.name, shown(t.median()), shown(t.worst()), t.note);
+    }
+}

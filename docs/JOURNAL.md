@@ -107,6 +107,70 @@ Choosing several books, a right-click menu, the keyboard, and going back: the fi
 - Remembered from one opening to the next: the order of the wall, read or not read, the language, the order of the series and of the authors.
 - Left for later, each on its line of the roadmap: several books edited at once, sent to the reader, converted or put on a shelf (the application has no command for these yet), merging, dragging, a home page.
 
+### Measured at 100,000 books (2026-12-03)
+Session 4 of the audit ([AUDIT.md](AUDIT.md), "### 4. Measured at 100,000 books"). Until now every figure about a large library was read from the code.
+- **What measures.** Two examples, in `src-tauri/examples/` rather than `scripts/`: they write cards through the crate's own `Card`, name folders and files with its own `names`, and are compiled by the workflow, so the made-up libraries cannot drift from the format the program reads; and nothing else has to be installed. `make_library <empty folder> <books>` makes a library in the real layout (`Author/Title/`, `book.json`, a JPEG cover of 400 × 600 px of about 20 KB, a book file of a few bytes, `armarius.json`). `measure <library> <work folder>` times what the program does on it and prints the table below. Nothing generated is in the repository.
+- **The made-up library.** Seeded: two libraries of 1,000 books made one after the other were the same, byte for byte. At 100,000 books: 45,428 authors, 30,351 of them with one book and the largest with 500 (the most one may have); 28,862 series of 1 to 40 volumes, 1,219 cycles cut from the long ones; 400 tags, the most common on a third of the books; 2,500 publishers; twelve languages in four scripts (English 38 %, French 24 %, German, Spanish, Italian, Portuguese, Dutch, Polish, Russian, Arabic, Japanese and Chinese, the last two written without spaces), 1.5 % with none, and a book in ten in another language than its author's; years, ratings, books read, ISBNs and other identifiers, where each value comes from; summaries of 50 to 400 made-up words drawn from 24,000 per language (about 1,000 characters a book on average, where the maintainer's 1,811 books have 800; the line each book makes in the index weighs the same, 530 bytes against 521). Made in 1.6 s, 17 s and 3 min.
+- **Where.** `main` at `4d63f8e`, before session 2 (which changes the first opening after an update and the question "is the index up to date?": both figures will change once it is merged). The release profile. An AMD Ryzen AI 9 HX 370 (12 cores, 24 threads), 31 GB of memory, a Crucial P310 SSD of 2 TB (NVMe), NTFS, Windows 11 (10.0.26300), Windows Defender watching as it does every day. No other build ran during the measures. Each reading of the whole folder ran 3 times, each other measure 11; the median is given, and the worst in brackets.
+
+| | 1,000 books | 10,000 books | 100,000 books |
+|---|--:|--:|--:|
+| First reading of the folder (`scan` on an empty index, thumbnails made) | 1.7 s (2.4) | 15.6 s (20.2) | 210 s (234) |
+| Reading after an update (every card read again, every thumbnail made again) | 1.9 s (2.0) | 19.9 s (20.0) | 267 s (281) |
+| First opening after an update (`library::load` on such an index: the window waits) | 1.8 s (1.9) | 19.8 s (20.4) | 321 s (361) |
+| Opening with nothing to do (`library::load`) | 7.7 ms (9.0) | 108 ms (131) | 1,326 ms (1,380) |
+| The index opened and asked whether it is up to date (`index::stale`) | 3.1 ms (3.5) | 43 ms (58) | 608 ms (655) |
+| … the question "is the search up to date?" alone, the index already open (`find::stale`'s query) ¹ | 1.6 ms (1.8) | 21 ms (33) | 295 ms (349) |
+| What `get_library` sends, serialized | 0.5 ms (1.0), 0.5 MB | 14 ms (19), 5.4 MB | 167 ms (188), 54.4 MB |
+| Search, one letter (841, 4,481 and 94,135 books found) | 3.1 ms (4.1) | 34 ms (46) | 517 ms (566) |
+| Search, one word of a title | 2.2 ms (2.6) | 27 ms (32) | 312 ms (332) |
+| Search, two words (a word of the title, the author's name) | 2.2 ms (2.8) | 19 ms (34) | 321 ms (391) |
+| Search, the same word with a wrong letter (found and corrected) | 3.1 ms (3.7) | 25 ms (37) | 358 ms (398) |
+| Search, `tag:` with the most common tag (324, 3,405 and 34,553 books) | 2.2 ms (2.7) | 29 ms (40) | 387 ms (400) |
+| A word typed key by key, one search per key (12, 13 and 9 letters), in all | 31 ms (33) | 323 ms (404) | 3.1 s (3.2) |
+| Lists of filters (`facets`) | 3.0 ms (4.2) | 39 ms (45) | 436 ms (459) |
+| One book changed (`refresh`, once its card is written) | 15 ms (32) | 12 ms (33) | 15 ms (20) |
+
+¹ From a second series (`measure --only fast`, the same day, the same libraries), whose other figures are within a third of these.
+
+| On the disk | 1,000 books | 10,000 books | 100,000 books |
+|---|--:|--:|--:|
+| The library (cards, covers, files) | 23 MB, 3,202 files | 230 MB, 31,984 files | 2.3 GB, 319,473 files |
+| The index after a first reading | 5.3 MB | 49 MB | 482 MB |
+| The thumbnails | 7.3 MB | 72 MB | 725 MB |
+
+- **After session 2.** Session 2 was merged while this entry was written: the question "is the index up to date?" is answered from two partial indexes. Measured again the same day on `main` at `816a6c9`, the same libraries, `measure --only fast` (one first reading, 11 runs of the rest):
+
+| At 100,000 books (10,000 in brackets) | Before session 2 | After |
+|---|--:|--:|
+| The index opened and asked whether it is up to date | 608 ms (43) | 1.1 ms (0.6) |
+| … the question alone | 295 ms (21) | 0.02 ms (0.01) |
+| Opening with nothing to do | 1,326 ms (108) | 600 ms (60) |
+| Search, one letter | 517 ms (34) | 177 ms (12) |
+| Search, one word | 312 ms (27) | 1.2 ms (1.1) |
+| Search, two words | 321 ms (19) | 1.1 ms (1.5) |
+| Search, a word with a wrong letter | 358 ms (25) | 84 ms (2.5) |
+| Search, `tag:` with the most common tag | 387 ms (29) | 46 ms (7.1) |
+| A word typed key by key, in all | 3.1 s (323 ms) | 295 ms (32) |
+| Lists of filters | 436 ms (39) | 113 ms (14) |
+| One book changed | 15 ms (12) | 12 ms (11) |
+| First reading of the folder (one run) | 210 s (15.6) | 201 s (21.1) |
+
+  What was hidden under the question shows now: a wrong letter costs 70 times the right word at 100,000 books (the pass through the vocabulary the audit feared), one letter ranks 94,135 books, and the first keys of a word, matching most of the library, are most of the 295 ms of typing it.
+- **What the figures say** (before session 2, unless said otherwise).
+  - *Every search pays first for "is the index up to date?".* At 100,000 books, that question (a pass over every row of `books`, each with its book's line and summary) takes 295 ms, and a search for a word 312 ms in all: the search itself is a few tens of milliseconds. At 10,000 books, 21 ms of 25. Session 2 answers the question from a mark; this table is the "before".
+  - *Typing waits.* Each key asks the index, nothing is cancelled: a word of nine letters typed at 100,000 books is 3.1 s of searches in line. One letter matches 94 % of the books and ranks them all (half a second).
+  - *A wrong letter* cost 40 ms more than the right word at 100,000 books, hidden under the 295 ms of the question; since session 2 it is the whole of its search (84 ms against 1.2 ms).
+  - *Opening grows with the library*: 1.3 s with nothing to do at 100,000 books, and the window is then sent 54 MB of JSON (544 bytes a book), which it has to receive and read before it shows anything (not measured).
+  - *Reading after an update is slower than reading the first time* (1.1 to 1.3 times): rewriting a book's row and its lines of search costs more than writing them new. On `main`, the first opening after an update kept the window waiting 20 s at 10,000 books and 5 min 21 s at 100,000. The 54 s between the reading alone (267 s) and the opening (321 s) are not explained here beyond the noise of these readings.
+  - *Thumbnails weigh most in the readings.* With covers of 1,600 px instead of 600, the first reading of 1,000 books took 1.6 times as long (2.3 s against 1.5 s, five runs each). Real covers are nearer 1,600 px: on a real library of 100,000 books, the first reading would be nearer 5 or 6 minutes **[thought]**.
+  - *The index weighs 5 KB a book* (482 MB at 100,000), the full-text table with its prefixes of two and three letters and the summaries being most of it; the thumbnails 7.5 KB.
+  - *One book changed costs 15 ms at any size*: the one figure that does not grow.
+  - *How steady.* Between the two series, on the same idle computer, the medians of the short measures moved by up to a third (at 10,000 books: opening 108 then 114 ms, lists of filters 39 then 47 ms), and the first reading by up to a half (15.6 then 23.3 s).
+- **The workflow was not changed.** Building the release profile from nothing took 12 min 41 s here for the library and 8 min more for the two examples; in the debug profile the workflow already builds, a pass at 10,000 books took 2 min 28 s here (the first reading alone 133 s: covers decoded without optimizations) after 18 s to make the library, and a runner of GitHub has fewer cores. Figures that move by a third between two series on an idle computer would move more on a shared one: a ceiling that never fails by chance would have to be three times the usual figure, and would only catch a slowdown of that size. What it would take: a ceiling option in `measure`, which fails above it (not written); a library made without covers, so that the reading is of cards only; a dozen runs on GitHub's runners to learn their spread; or one of the maintainer's computers as the runner. The two measures proposed, at 10,000 books: a search for one word (25 ms before session 2, 1.1 ms after) and an opening with nothing to do (110 ms before, 60 ms after); and one that does not depend on the computer, the bytes `get_library` sends per book (544), which only a change of the view moves.
+- **Not measured.** Anything in the window: drawing, scrolling, typing, what the window does with the 54 MB. A disk whose files are not in the system's cache (they had just been written or read), a hard disk, a network or synced folder. The memory the application takes (the measuring program peaked at 0.7 GB at 100,000 books, its own copies included). Real covers, beyond the test at 1,600 px. Two things done at once. macOS and Linux. After session 2, the readings after an update (only the quick measures and one first reading were made again).
+- **What it took.** The three libraries with their data folders, and the one of 1,000 books with large covers: 4.0 GB on the disk, outside the repository (3.5 GB of it at 100,000 books: 2.3 GB of library, 1.2 GB of index and thumbnails). Some 50 minutes of measuring, 45 of them at 100,000 books.
+
 ### Clearing the ground: every pull request checked on its merge (2026-12-03)
 Session 1 of the audit ([AUDIT.md](AUDIT.md), "The workflow").
 - **Why.** The workflow skipped a pull request made from a branch of the repository, on the ground that the branch's push had checked it. A branch cut before the workflow existed has no workflow, so its push runs nothing: pull request 6 was merged that way on 2026-12-03, with no check at all. And a push checks the branch alone, never the branch joined to `main`.

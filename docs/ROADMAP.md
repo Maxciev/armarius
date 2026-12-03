@@ -31,7 +31,7 @@ Before the first announcement. Nothing here shows on screen; all of it is what t
 - **Written through, to finish.** Copies, cards and covers are on the disk before they take their name, and an original the recycle bin does not take stays where it is (done 2026-12-02, see the journal). Left: a `.part` file left by a cut is not yet found and offered back when the folder is read; and none of it was tried by cutting the power for real, nor on a disk without a recycle bin.
 - **One writer per book.** A lock for each book inside Armarius, and the card looked at again just before it is written: the window, the covers being enhanced, a reader being read and the user's sync tool can all write the same card today, and one of them can be lost (`folder/edit.rs`, `folder/apply.rs`).
 - **Conflict copies are seen.** The copies a sync tool leaves when two devices wrote the same card ("book (conflict).json") are found when the folder is read, and shown.
-- **A book keeps one identity, to try.** A batch of "To organize" and a cover thumbnail name their book by the identifier in its card, and an update no longer gives books other numbers (done 2026-12-02, see the journal). Left: to try it in the window on an index left by 0.4.0, and to measure how long making every thumbnail again takes on a large library.
+- **A book keeps one identity, to try.** A batch of "To organize" and a cover thumbnail name their book by the identifier in its card, and an update no longer gives books other numbers (done 2026-12-02, see the journal). Left: to try it in the window on an index left by 0.4.0. Making every card and thumbnail again takes 20 s at 10,000 made-up books and 4.5 min at 100,000 (measured 2026-12-03, see the journal).
 - **Undo undoes what it says.** Undoing a book of a batch restores what that batch wrote, not the latest change whatever it was (`revert_in_batch` in `folder/apply.rs`).
 - **`history/` does not grow for ever.** Each change of cover keeps the earlier picture in the synced folder; how many are kept is bounded, and can be set.
 - **Kobo.** The backup made before a write takes the database's `-wal` file too, and the database is checked once written (`device/kobo.rs`).
@@ -51,7 +51,14 @@ Before the first announcement. Nothing here shows on screen; all of it is what t
 - The Authors page is built in one pass (it goes through every book once per author), and the Series and Authors pages draw only what is seen, like the wall and the table.
 - What a search looks at is prepared once per book, not at each key; typing never waits for the list.
 - An answer that comes late cannot replace a newer one (reloading, rescanning, adding).
-- A made-up library of 100,000 books, built by a script, and budgets measured on it in the workflow. To be set once measured; proposed: the window ready in under a second at 10,000 books, a search answered in under 50 ms at 100,000, scrolling that never drops a frame.
+- **Budgets**, at 100,000 books made up by `examples/make_library.rs` and timed by `examples/measure.rs` on the maintainer's computer, release profile (measured 2026-12-03 on `main` after session 2, today's figure in brackets; at 10,000 books each is about a tenth or less; see the journal):
+  - a search answered in 50 ms, whatever is typed (a word 1.2 ms, `tag:` 46 ms: hold; a word with a wrong letter 84 ms, one letter 177 ms: not yet); typing never waits for the list (a word of nine letters is 0.3 s of searches in line, 3.1 s before session 2);
+  - the lists of filters in 50 ms (113 ms);
+  - opening with nothing to do in 300 ms (600 ms), and the window sent at most 5 MB (54 MB, 544 bytes a book: what it is sent must become the page it shows, see "The index does the searching");
+  - a book changed in 20 ms (12 ms: holds);
+  - the first reading of the folder in 4 minutes, and the reading after an update no longer than the first (3.5 and 4.5 min before session 2, with covers smaller than real ones), the window answering throughout and showing the progress (it waited 5 min 21 s at the first opening after an update before session 2; it no longer waits, the progress is not shown yet);
+  - not measured yet: scrolling that never drops a frame, and the time the window takes to show the library it is sent.
+- These budgets in the workflow, at 10,000 books (a search for a word, the opening, the bytes sent per book): not before `measure` can fail above a ceiling and the spread of GitHub's runners is known (see the journal).
 
 ### Tidying
 
