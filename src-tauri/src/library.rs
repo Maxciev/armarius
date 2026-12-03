@@ -3,9 +3,9 @@
 
 use crate::calibre::{self, Book};
 use crate::error::{AppError, AppResult};
+use image::ImageReader;
 use image::codecs::jpeg::JpegEncoder;
 use image::imageops::FilterType;
-use image::ImageReader;
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
@@ -300,9 +300,7 @@ pub(crate) fn copy_database(library: &Path, data: &Path) -> AppResult<()> {
         let _ = fs::remove_file(&tmp_wal);
     }
     // Make sure the copy can be read before replacing the previous one.
-    calibre::open_read_only(&tmp)?
-        .query_row("SELECT count(*) FROM books", [], |r| r.get::<_, i64>(0))
-        .map_err(|e| AppError::new("databaseUnreadable", e))?;
+    calibre::open_read_only(&tmp)?.query_row("SELECT count(*) FROM books", [], |r| r.get::<_, i64>(0)).map_err(|e| AppError::new("databaseUnreadable", e))?;
     let _ = fs::remove_file(dir.join("metadata.db-wal"));
     fs::rename(&tmp, &target)?;
     if tmp_wal.is_file() {
@@ -324,15 +322,11 @@ pub(crate) enum Thumb {
 pub(crate) fn make_thumb(source: &Path, target: &Path, force: bool) -> Result<Thumb, String> {
     if !force
         && let (Some(src), Some(dst)) = (modified(source), modified(target))
-        && dst >= src {
-            return Ok(Thumb::Reused);
-        }
-    let image = ImageReader::open(source)
-        .map_err(|e| e.to_string())?
-        .with_guessed_format()
-        .map_err(|e| e.to_string())?
-        .decode()
-        .map_err(|e| e.to_string())?;
+        && dst >= src
+    {
+        return Ok(Thumb::Reused);
+    }
+    let image = ImageReader::open(source).map_err(|e| e.to_string())?.with_guessed_format().map_err(|e| e.to_string())?.decode().map_err(|e| e.to_string())?;
     let image = if image.height() > THUMB_HEIGHT {
         let width = ((image.width() as f64) * (THUMB_HEIGHT as f64) / (image.height() as f64)).round() as u32;
         image.resize_exact(width.max(1), THUMB_HEIGHT, FilterType::Triangle)
@@ -433,7 +427,7 @@ where
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
-    use crate::folder::card::{Card, CARD_FORMAT};
+    use crate::folder::card::{CARD_FORMAT, Card};
     use crate::folder::index;
     use std::sync::mpsc;
     use std::time::Duration;
@@ -480,9 +474,7 @@ pub(crate) mod tests {
         for n in 0..count {
             let dir = library.join("Ursula K. Le Guin").join(format!("Book {n:03}"));
             fs::create_dir_all(&dir).unwrap();
-            Card { format: CARD_FORMAT, id: format!("card-{n}"), title: format!("Book {n:03}"), authors: vec!["Ursula K. Le Guin".into()], ..Default::default() }
-                .write(&dir)
-                .unwrap();
+            Card { format: CARD_FORMAT, id: format!("card-{n}"), title: format!("Book {n:03}"), authors: vec!["Ursula K. Le Guin".into()], ..Default::default() }.write(&dir).unwrap();
             image::RgbImage::new(20, 30).save(dir.join(crate::folder::card::COVER_FILE)).unwrap();
         }
         fs::create_dir_all(&data).unwrap();

@@ -18,9 +18,9 @@
 
 use super::store::Store;
 use crate::convert::mobi;
+use image::ImageReader;
 use image::codecs::jpeg::JpegEncoder;
 use image::imageops::FilterType;
-use image::ImageReader;
 use std::io::Cursor;
 use std::path::Path;
 

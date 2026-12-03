@@ -2,7 +2,7 @@
 
 use super::index::tests::{encint, index_records};
 use super::*;
-use crate::convert::book::{resolve, strip_doctype, Toc};
+use crate::convert::book::{Toc, resolve, strip_doctype};
 use crate::convert::palm::{compress, write_pdb};
 
 const NULL32: u32 = 0xFFFF_FFFF;
@@ -30,7 +30,20 @@ struct Head {
 
 impl Default for Head {
     fn default() -> Self {
-        Head { compression: 2, text_length: 0, text_records: 0, encryption: 0, version: 6, first_image: NULL32, extra_flags: 0, huff: None, kf8: None, ncx: NULL32, exth: Vec::new(), title: "Test_Book" }
+        Head {
+            compression: 2,
+            text_length: 0,
+            text_records: 0,
+            encryption: 0,
+            version: 6,
+            first_image: NULL32,
+            extra_flags: 0,
+            huff: None,
+            kf8: None,
+            ncx: NULL32,
+            exth: Vec::new(),
+            title: "Test_Book",
+        }
     }
 }
 
@@ -116,7 +129,7 @@ fn check(book: &Book) {
     let href_re = regex::Regex::new(r#"(?:href|src)="([^"]*)""#).unwrap();
     let ids = |href: &str| -> Vec<String> {
         let text = String::from_utf8_lossy(&book.item(href).unwrap().data).into_owned();
-        
+
         roxmltree::Document::parse(&strip_doctype(&text)).unwrap_or_else(|e| panic!("{href}: {e}\n{text}")).descendants().filter_map(|n| n.attribute("id").map(str::to_string)).collect::<Vec<_>>()
     };
     assert!(!book.spine.is_empty());
@@ -128,9 +141,10 @@ fn check(book: &Book) {
             let Some((target, fragment)) = resolve(page, &link) else { continue };
             let item = book.item(&target).unwrap_or_else(|| panic!("{page}: {link} is not in the book"));
             if let Some(f) = fragment.filter(|f| !f.is_empty())
-                && item.media_type == crate::convert::book::XHTML {
-                    assert!(ids(&target).contains(&f), "{page}: #{f} is not in {target}");
-                }
+                && item.media_type == crate::convert::book::XHTML
+            {
+                assert!(ids(&target).contains(&f), "{page}: #{f} is not in {target}");
+            }
         }
     }
     fn walk(toc: &[Toc], book: &Book) {
@@ -378,7 +392,15 @@ fn kf8_book(joint: bool) -> Vec<u8> {
     let fdst_at = ncx_at + 3;
     let image_at = fdst_at + 1;
     let exth = vec![exth_text(503, "Two Chapters"), exth_text(100, "Wolfe, Gene"), exth_text(524, "en"), (201, 0u32.to_be_bytes().to_vec())];
-    let mut kf8 = vec![record0(&Head { version: 8, text_length: raw.len(), text_records: n, first_image: image_at as u32, kf8: Some(((fdst_at as u32, 2), ncx_at as u32, frag_at as u32, skel_at as u32, NULL32)), exth: exth.clone(), ..Head::default() })];
+    let mut kf8 = vec![record0(&Head {
+        version: 8,
+        text_length: raw.len(),
+        text_records: n,
+        first_image: image_at as u32,
+        kf8: Some(((fdst_at as u32, 2), ncx_at as u32, frag_at as u32, skel_at as u32, NULL32)),
+        exth: exth.clone(),
+        ..Head::default()
+    })];
     kf8.extend(text);
     kf8.extend(skeletons);
     kf8.extend(fragments);
@@ -400,7 +422,15 @@ fn kf8_book(joint: bool) -> Vec<u8> {
     // in the KF8 half, pictures are those of the MOBI 6 half: no first picture of its own
     let mut kf8_joint = kf8;
     kf8_joint.truncate(kf8_joint.len() - 2);
-    let head = Head { version: 8, text_length: raw.len(), text_records: n, first_image: NULL32, kf8: Some(((fdst_at as u32, 2), ncx_at as u32, frag_at as u32, skel_at as u32, NULL32)), exth: vec![exth_text(503, "Two Chapters"), exth_text(100, "Wolfe, Gene"), (201, 0u32.to_be_bytes().to_vec())], ..Head::default() };
+    let head = Head {
+        version: 8,
+        text_length: raw.len(),
+        text_records: n,
+        first_image: NULL32,
+        kf8: Some(((fdst_at as u32, 2), ncx_at as u32, frag_at as u32, skel_at as u32, NULL32)),
+        exth: vec![exth_text(503, "Two Chapters"), exth_text(100, "Wolfe, Gene"), (201, 0u32.to_be_bytes().to_vec())],
+        ..Head::default()
+    };
     kf8_joint[0] = record0(&head);
     mobi6.extend(kf8_joint);
     mobi6.push(b"\xe9\x8e\r\n".to_vec());

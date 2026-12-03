@@ -2,7 +2,7 @@
 //! with their texts kept apart in CNCX records. KF8 books keep in them how their pages are cut
 //! (skeletons and fragments), their guide, and the table of contents of every MOBI.
 
-use super::headers::{be32, Codec, NULL};
+use super::headers::{Codec, NULL, be32};
 use std::collections::HashMap;
 
 /// A variable-width number, 7 bits a byte, the last byte marked by its high bit; and how many
@@ -165,11 +165,7 @@ pub fn read(records: &[&[u8]], first: u32, codec: Codec) -> (Vec<Entry>, Cncx) {
     }
     let section_end = be32(data, tagx_at + 4).unwrap_or(0) as usize;
     let control_count = be32(data, tagx_at + 8).unwrap_or(0) as usize;
-    let tagx: Vec<TagX> = (12..section_end)
-        .step_by(4)
-        .filter_map(|i| data.get(tagx_at + i..tagx_at + i + 4))
-        .map(|t| TagX { tag: t[0], values: t[1], mask: t[2], end: t[3] == 1 })
-        .collect();
+    let tagx: Vec<TagX> = (12..section_end).step_by(4).filter_map(|i| data.get(tagx_at + i..tagx_at + i + 4)).map(|t| TagX { tag: t[0], values: t[1], mask: t[2], end: t[3] == 1 }).collect();
 
     for record in records.iter().skip(first + 1).take(main.count) {
         let Some(header) = indx_header(record) else { continue };
@@ -186,11 +182,7 @@ pub fn read(records: &[&[u8]], first: u32, codec: Codec) -> (Vec<Entry>, Cncx) {
                 None => {
                     let text = codec.decode(name_bytes);
                     // names in UTF-16 (seen in guides with non-ASCII types)
-                    if text.contains('\0') && name_bytes.len() % 2 == 0 {
-                        String::from_utf16_lossy(&name_bytes.chunks(2).map(|c| u16::from_be_bytes([c[0], c[1]])).collect::<Vec<_>>())
-                    } else {
-                        text
-                    }
+                    if text.contains('\0') && name_bytes.len() % 2 == 0 { String::from_utf16_lossy(&name_bytes.chunks(2).map(|c| u16::from_be_bytes([c[0], c[1]])).collect::<Vec<_>>()) } else { text }
                 }
             };
             let tags = tag_map(control_count, &tagx, rec.get(1 + len as usize..).unwrap_or_default());

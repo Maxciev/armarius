@@ -223,7 +223,7 @@ pub fn remove(library: &Path, id: &str) -> AppResult<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::folder::card::{Card, CARD_FORMAT};
+    use crate::folder::card::{CARD_FORMAT, Card};
     use crate::folder::ensure_marker;
 
     #[test]
@@ -324,10 +324,16 @@ mod tests {
         .unwrap();
         let f = &search.filters;
         assert_eq!(search.query, "tag:fantasy tolkien");
-        assert_eq!((f.read.as_deref(), f.rating, f.year_from, f.year_to, f.added_days, f.organized, f.reader.as_deref()), (Some("unread"), Some(4), Some(1970), Some(1990), Some(30), Some(false), Some("none")));
+        assert_eq!(
+            (f.read.as_deref(), f.rating, f.year_from, f.year_to, f.added_days, f.organized, f.reader.as_deref()),
+            (Some("unread"), Some(4), Some(1970), Some(1990), Some(30), Some(false), Some("none"))
+        );
         assert_eq!((f.languages.len(), f.tags.len(), f.formats.len(), f.publishers.len()), (2, 1, 1, 1));
         // written back the same, without what is not set
-        assert_eq!(serde_json::to_value(Search { query: "mort".into(), filters: Filters { rating: Some(0), ..Filters::default() } }).unwrap(), serde_json::json!({ "query": "mort", "filters": { "rating": 0 } }));
+        assert_eq!(
+            serde_json::to_value(Search { query: "mort".into(), filters: Filters { rating: Some(0), ..Filters::default() } }).unwrap(),
+            serde_json::json!({ "query": "mort", "filters": { "rating": 0 } })
+        );
         let change: Change = serde_json::from_value(serde_json::json!({ "pinned": false })).unwrap();
         assert_eq!((change.name, change.pinned, change.search.is_none()), (None, Some(false), true));
     }

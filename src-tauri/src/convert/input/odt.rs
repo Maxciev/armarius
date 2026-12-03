@@ -8,8 +8,8 @@
 //! breaks the page starts a new page; lists, tables, pictures, links and bookmarks are kept, and
 //! each note is reached from its number and leads back.
 
-use super::{anchor, assemble, base64, failed, finish_meta, from_page, join, parse_xml, text_of, unwrap_paragraph, unzip, Block, Layout, BASE_CSS, EMPTY};
-use crate::convert::book::{escape, image_type, resolve, Book};
+use super::{BASE_CSS, Block, EMPTY, Layout, anchor, assemble, base64, failed, finish_meta, from_page, join, parse_xml, text_of, unwrap_paragraph, unzip};
+use crate::convert::book::{Book, escape, image_type, resolve};
 use crate::error::AppResult;
 use roxmltree::Node;
 use std::collections::HashMap;
@@ -80,7 +80,19 @@ fn read_style(s: Node) -> Style {
             match first {
                 "super" => 1,
                 "sub" => -1,
-                n => n.trim_end_matches('%').parse::<f32>().map(|v| if v > 0.0 { 1 } else if v < 0.0 { -1 } else { 0 }).unwrap_or(0),
+                n => n
+                    .trim_end_matches('%')
+                    .parse::<f32>()
+                    .map(|v| {
+                        if v > 0.0 {
+                            1
+                        } else if v < 0.0 {
+                            -1
+                        } else {
+                            0
+                        }
+                    })
+                    .unwrap_or(0),
             }
         });
     }
@@ -104,7 +116,11 @@ impl Styles {
                 match s.tag_name().name() {
                     "style" => {
                         let style = read_style(s);
-                        if into_automatic { self.automatic.insert(name.to_string(), style) } else { self.named.insert(name.to_string(), style) };
+                        if into_automatic {
+                            self.automatic.insert(name.to_string(), style)
+                        } else {
+                            self.named.insert(name.to_string(), style)
+                        };
                     }
                     "list-style" => {
                         let levels = s
@@ -124,11 +140,12 @@ impl Styles {
                 }
             }
             if self.language.is_none()
-                && let Some(t) = group.children().find(|n| n.tag_name().name() == "default-style" && attr(*n, "family") == Some("paragraph")).and_then(|d| child(d, "text-properties")) {
-                    let lang = attr(t, "language").filter(|l| *l != "none");
-                    let country = attr(t, "country").filter(|c| *c != "none");
-                    self.language = lang.map(|l| country.map_or(l.to_string(), |c| format!("{l}-{c}")));
-                }
+                && let Some(t) = group.children().find(|n| n.tag_name().name() == "default-style" && attr(*n, "family") == Some("paragraph")).and_then(|d| child(d, "text-properties"))
+            {
+                let lang = attr(t, "language").filter(|l| *l != "none");
+                let country = attr(t, "country").filter(|c| *c != "none");
+                self.language = lang.map(|l| country.map_or(l.to_string(), |c| format!("{l}-{c}")));
+            }
         }
     }
 
@@ -170,7 +187,12 @@ impl Styles {
 
     fn paragraph(&self, name: Option<&str>) -> (Option<String>, bool, bool, Option<u8>) {
         let chain = name.map(|n| self.chain(n)).unwrap_or_default();
-        (chain.iter().find_map(|s| s.align.clone()), chain.iter().find_map(|s| s.break_before).unwrap_or(false), chain.iter().find_map(|s| s.break_after).unwrap_or(false), chain.iter().find_map(|s| s.outline))
+        (
+            chain.iter().find_map(|s| s.align.clone()),
+            chain.iter().find_map(|s| s.break_before).unwrap_or(false),
+            chain.iter().find_map(|s| s.break_after).unwrap_or(false),
+            chain.iter().find_map(|s| s.outline),
+        )
     }
 }
 
@@ -223,9 +245,10 @@ fn from_entries(book: &mut Book, entries: &HashMap<String, Vec<u8>>) -> AppResul
     let doc = parse_xml(&content).map_err(|e| failed(format!("content.xml: {e}")))?;
     let mut styles = Styles::default();
     if let Some(xml) = text_entry(entries, "styles.xml")
-        && let Ok(sdoc) = parse_xml(&xml) {
-            styles.add(sdoc.root_element(), false);
-        }
+        && let Ok(sdoc) = parse_xml(&xml)
+    {
+        styles.add(sdoc.root_element(), false);
+    }
     styles.add(doc.root_element(), true);
     details(book, entries, styles.language.clone());
     let text = doc.descendants().find(|n| n.tag_name().name() == "text" && n.parent().is_some_and(|p| p.tag_name().name() == "body")).ok_or_else(|| failed("content.xml has no text"))?;
@@ -431,10 +454,12 @@ impl Reader<'_> {
                 "note" => out.push_str(&self.note(n)),
                 "frame" => out.push_str(&self.frame(n)),
                 // a link around a picture, a field showing text (a date, a number, a title…)
-                "sequence" | "date" | "time" | "page-number" | "chapter" | "title" | "subject" | "author-name" | "initial-creator" | "file-name" | "ruby" | "ruby-base" | "bookmark-ref" | "reference-ref" | "sequence-ref" | "note-ref" | "meta" | "text-input" | "variable-get" | "user-field-get" | "page-count" | "word-count" | "hidden-text"
-                    if n.tag_name().name() != "hidden-text" => {
-                        out.push_str(&self.inline(n, active));
-                    }
+                "sequence" | "date" | "time" | "page-number" | "chapter" | "title" | "subject" | "author-name" | "initial-creator" | "file-name" | "ruby" | "ruby-base" | "bookmark-ref"
+                | "reference-ref" | "sequence-ref" | "note-ref" | "meta" | "text-input" | "variable-get" | "user-field-get" | "page-count" | "word-count" | "hidden-text"
+                    if n.tag_name().name() != "hidden-text" =>
+                {
+                    out.push_str(&self.inline(n, active));
+                }
                 _ => {}
             }
         }
@@ -444,7 +469,10 @@ impl Reader<'_> {
     fn note(&mut self, note: Node) -> String {
         let raw = attr(note, "id").map(str::to_string).unwrap_or_else(|| format!("note{}", self.notes.len() + 1));
         let id = anchor(&raw);
-        let citation = child(note, "note-citation").map(|c| c.descendants().filter(|t| t.is_text()).filter_map(|t| t.text()).collect::<String>()).filter(|c| !c.trim().is_empty()).unwrap_or_else(|| (self.notes.len() + 1).to_string());
+        let citation = child(note, "note-citation")
+            .map(|c| c.descendants().filter(|t| t.is_text()).filter_map(|t| t.text()).collect::<String>())
+            .filter(|c| !c.trim().is_empty())
+            .unwrap_or_else(|| (self.notes.len() + 1).to_string());
         let body = child(note, "note-body").map(|b| join(self.content(b))).unwrap_or_default();
         let back = format!("<a href=\"#ref-{id}\">{}</a> ", escape(citation.trim()));
         // the number leading back opens the note's first paragraph
@@ -556,8 +584,12 @@ mod tests {
 {long}<text:p text:style-name="P2">Quoted</text:p>
 </office:text></office:body></office:document-content>"##
         );
-        let styles = format!(r#"<office:document-styles {NS}><office:styles><style:default-style style:family="paragraph"><style:text-properties fo:language="fr" fo:country="FR"/></style:default-style><style:style style:name="Standard" style:family="paragraph"/><style:style style:name="Quote" style:family="paragraph"><style:text-properties fo:font-style="italic"/></style:style></office:styles></office:document-styles>"#);
-        let meta = format!(r#"<office:document-meta {NS}><office:meta><dc:title>Un Livre</dc:title><meta:initial-creator>Paul Auteur</meta:initial-creator><meta:keyword>roman</meta:keyword></office:meta></office:document-meta>"#);
+        let styles = format!(
+            r#"<office:document-styles {NS}><office:styles><style:default-style style:family="paragraph"><style:text-properties fo:language="fr" fo:country="FR"/></style:default-style><style:style style:name="Standard" style:family="paragraph"/><style:style style:name="Quote" style:family="paragraph"><style:text-properties fo:font-style="italic"/></style:style></office:styles></office:document-styles>"#
+        );
+        let meta = format!(
+            r#"<office:document-meta {NS}><office:meta><dc:title>Un Livre</dc:title><meta:initial-creator>Paul Auteur</meta:initial-creator><meta:keyword>roman</meta:keyword></office:meta></office:document-meta>"#
+        );
         let mut entries: HashMap<String, Vec<u8>> = HashMap::new();
         entries.insert("content.xml".into(), content.into_bytes());
         entries.insert("styles.xml".into(), styles.into_bytes());

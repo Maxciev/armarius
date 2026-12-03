@@ -19,8 +19,8 @@ use sha2::{Digest, Sha256};
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::Path;
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
@@ -43,11 +43,7 @@ const MARGIN: u64 = 120;
 /// The identifier in use: the ARMARIUS_HARDCOVER_CLIENT_ID variable (trying a registration
 /// before it is built in), then the one built in. None when Armarius is not registered.
 pub fn client_id() -> Option<String> {
-    std::env::var("ARMARIUS_HARDCOVER_CLIENT_ID")
-        .ok()
-        .map(|id| id.trim().to_string())
-        .filter(|id| !id.is_empty())
-        .or_else(|| Some(CLIENT_ID.to_string()).filter(|id| !id.is_empty()))
+    std::env::var("ARMARIUS_HARDCOVER_CLIENT_ID").ok().map(|id| id.trim().to_string()).filter(|id| !id.is_empty()).or_else(|| Some(CLIENT_ID.to_string()).filter(|id| !id.is_empty()))
 }
 
 /// Where Hardcover answers. A struct so that the tests can stand in for it.
@@ -244,13 +240,7 @@ pub fn finish(endpoints: &Endpoints, client_id: &str, pending: Pending, cancel: 
         if param(&params, "iss") != Some(endpoints.issuer.as_str()) {
             return Err(connect_error("the answer does not come from Hardcover"));
         }
-        let form = [
-            ("grant_type", "authorization_code"),
-            ("code", code),
-            ("redirect_uri", pending.redirect_uri.as_str()),
-            ("code_verifier", pending.verifier.as_str()),
-            ("client_id", client_id),
-        ];
+        let form = [("grant_type", "authorization_code"), ("code", code), ("redirect_uri", pending.redirect_uri.as_str()), ("code_verifier", pending.verifier.as_str()), ("client_id", client_id)];
         let answer = ask_token(endpoints, &form).map_err(|error| match error {
             TokenError::Refused(said) => connect_error(said),
             TokenError::Unreachable(said) => AppError::new("network", said),
@@ -314,11 +304,7 @@ fn request_target(stream: &mut TcpStream) -> Option<String> {
 }
 
 fn respond(stream: &mut TcpStream, status: &str, body: &str) {
-    let _ = write!(
-        stream,
-        "HTTP/1.1 {status}\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n{body}",
-        body.len()
-    );
+    let _ = write!(stream, "HTTP/1.1 {status}\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n{body}", body.len());
     let _ = stream.flush();
 }
 
@@ -486,7 +472,10 @@ mod tests {
                         let get = |name: &str| param(&form, name).unwrap_or_default().to_string();
                         let seen = record.lock().unwrap();
                         let granted = match get("grant_type").as_str() {
-                            "authorization_code" => (get("code") == "the-code" && challenge(&get("code_verifier")) == seen.challenge && get("redirect_uri") == seen.redirect_uri && get("client_id") == "armarius-test").then_some(1),
+                            "authorization_code" => {
+                                (get("code") == "the-code" && challenge(&get("code_verifier")) == seen.challenge && get("redirect_uri") == seen.redirect_uri && get("client_id") == "armarius-test")
+                                    .then_some(1)
+                            }
                             "refresh_token" => (get("refresh_token") == "hc_rt_1" && get("client_id") == "armarius-test").then_some(2),
                             _ => None,
                         };
@@ -599,6 +588,9 @@ mod tests {
         let verifier = random(3);
         assert!((43..=128).contains(&verifier.len()) && verifier != random(3));
         assert_eq!(percent_encode("http://127.0.0.1:5/callback a"), "http%3A%2F%2F127.0.0.1%3A5%2Fcallback%20a");
-        assert_eq!(parse_query("code=a%2Fb&state=x+y&bad=%zz&empty="), vec![("code".to_string(), "a/b".to_string()), ("state".into(), "x y".into()), ("bad".into(), "%zz".into()), ("empty".into(), String::new())]);
+        assert_eq!(
+            parse_query("code=a%2Fb&state=x+y&bad=%zz&empty="),
+            vec![("code".to_string(), "a/b".to_string()), ("state".into(), "x y".into()), ("bad".into(), "%zz".into()), ("empty".into(), String::new())]
+        );
     }
 }

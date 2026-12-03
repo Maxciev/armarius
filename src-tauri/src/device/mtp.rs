@@ -21,7 +21,7 @@
 //! being sent, the call is given up, and the device is no longer used until it is unplugged.
 
 use futures::executor::block_on;
-use futures::future::{select, Either};
+use futures::future::{Either, select};
 use mtp_rs::{MtpDevice, MtpDeviceInfo, NewObjectInfo, ObjectHandle, ObjectInfo, Storage, UtcOffset};
 use std::collections::HashMap;
 use std::future::Future;
@@ -29,7 +29,7 @@ use std::io::Read;
 use std::path::Path;
 use std::pin::pin;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{mpsc, Arc, Mutex, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock, mpsc};
 use std::time::{Duration, Instant};
 
 /// What a reader's `root` starts with when it is an MTP device: `mtp:<serial number>`.
@@ -185,7 +185,8 @@ fn open(info: &mtp_rs::MtpDeviceInfo) -> Result<Conn, String> {
     // (an Android device shows no storage until it is unlocked and set to "File transfer")
     let storage = storages.into_iter().find(|s| s.info().is_writable).ok_or("no storage that can be written to")?;
     let d = device.device_info();
-    let serial = [d.serial_number.trim(), info.serial_number.as_deref().unwrap_or("").trim()].into_iter().find(|s| !s.is_empty()).map(str::to_string).unwrap_or_else(|| format!("{:x}", info.location_id));
+    let serial =
+        [d.serial_number.trim(), info.serial_number.as_deref().unwrap_or("").trim()].into_iter().find(|s| !s.is_empty()).map(str::to_string).unwrap_or_else(|| format!("{:x}", info.location_id));
     Ok(Conn {
         location: info.location_id,
         vendor_id: info.vendor_id,
@@ -546,7 +547,7 @@ impl<R: Read> Iterator for Chunks<'_, R> {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
-    use mtp_rs::virtual_device::{register_virtual_device, unregister_virtual_device, VirtualDeviceConfig, VirtualStorageConfig};
+    use mtp_rs::virtual_device::{VirtualDeviceConfig, VirtualStorageConfig, register_virtual_device, unregister_virtual_device};
     use std::path::PathBuf;
 
     /// A device made from a folder, plugged in until the guard goes.

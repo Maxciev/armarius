@@ -21,7 +21,7 @@ use crate::releases::http::{Body, Http};
 use crate::sorting::collect::same_person;
 use crate::titles::{norm, same_work, strip_bracket_number};
 use serde::Serialize;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::collections::{BTreeMap, HashSet};
 use std::time::Duration;
 
@@ -131,11 +131,7 @@ pub fn match_books(source: &'static str, works: &[Work], books: &[Book], seen: &
 /// An interface language as Wikidata writes it ("fr", "pt-br"); "en" for anything else.
 fn wikidata_language(language: &str) -> String {
     let l = language.trim().to_lowercase();
-    if (2..=8).contains(&l.len()) && l.chars().all(|c| c.is_ascii_lowercase() || c == '-') {
-        l
-    } else {
-        "en".into()
-    }
+    if (2..=8).contains(&l.len()) && l.chars().all(|c| c.is_ascii_lowercase() || c == '-') { l } else { "en".into() }
 }
 
 /// The items Wikidata finds for this name, in the interface's language then in English: a
@@ -288,11 +284,7 @@ fn hardcover_works(series: &Value) -> Vec<Work> {
             let authors = book["cached_contributors"]
                 .as_array()
                 .map(|people| {
-                    people
-                        .iter()
-                        .filter(|p| matches!(p["contribution"].as_str(), None | Some("Author") | Some("")))
-                        .filter_map(|p| p["author"]["name"].as_str().map(str::to_string))
-                        .collect()
+                    people.iter().filter(|p| matches!(p["contribution"].as_str(), None | Some("Author") | Some(""))).filter_map(|p| p["author"]["name"].as_str().map(str::to_string)).collect()
                 })
                 .unwrap_or_default();
             Some(Work { titles: vec![title], authors })
@@ -323,12 +315,7 @@ fn ask_hardcover(http: &Http, token: &str, name: &str, books: &[Book], seen: &mu
             continue;
         }
         let slug = series["slug"].as_str().unwrap_or_default();
-        found.sources.push(SourceHit {
-            source: "hardcover",
-            name: series["name"].as_str().unwrap_or(name).to_string(),
-            url: format!("https://hardcover.app/series/{slug}"),
-            listed: works.len(),
-        });
+        found.sources.push(SourceHit { source: "hardcover", name: series["name"].as_str().unwrap_or(name).to_string(), url: format!("https://hardcover.app/series/{slug}"), listed: works.len() });
         found.matches.extend(match_books("hardcover", &works, books, seen));
     }
     Ok(())

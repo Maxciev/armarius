@@ -20,10 +20,10 @@
 //! without the reader.
 
 use super::store::{self, Store};
-use super::{kindle, koreader, manifest_on, Device};
+use super::{Device, kindle, koreader, manifest_on};
 use crate::calibre::Book;
 use crate::error::{AppError, AppResult};
-use crate::folder::card::{self, write_json, Card, Open, Reading};
+use crate::folder::card::{self, Card, Open, Reading, write_json};
 use crate::folder::index;
 use crate::titles;
 use rayon::prelude::*;
@@ -289,9 +289,8 @@ pub fn remove_book(library: &Path, data: &Path, device: &Device, path: &str) -> 
     }
     // a Kindle's cover picture of the book goes with it: named in Armarius's list, else after
     // what the file says
-    let thumbnail = (device.profile == "kindle").then(|| {
-        manifest_on(&store, device).books.into_values().find(|s| s.path == book.path).and_then(|s| s.thumbnail).or_else(|| kindle::thumbnail_name(&store.read(&book.path)?))
-    });
+    let thumbnail = (device.profile == "kindle")
+        .then(|| manifest_on(&store, device).books.into_values().find(|s| s.path == book.path).and_then(|s| s.thumbnail).or_else(|| kindle::thumbnail_name(&store.read(&book.path)?)));
     store.remove_file(&book.path).map_err(|e| store::write_error(if e == super::mtp::STALLED { e } else { format!("{}: {e}", book.path) }))?;
     if let Some(name) = thumbnail.flatten() {
         kindle::remove(&store, &name);
@@ -365,7 +364,10 @@ pub fn shelf(library: &Path, data: &Path, device: &Device) -> AppResult<Vec<Read
                 let book = known.named(&side.title, &side.authors);
                 // nothing is said out of date: on most readers "Update" would send a second copy
                 // beside this one, which KOReader would take for another book
-                found.insert(at(&side.path), ReaderBook { path: side.path, title: side.title, authors: side.authors, book, source: "other", read: side.read, rating: side.rating, outdated: Vec::new(), in_database: false });
+                found.insert(
+                    at(&side.path),
+                    ReaderBook { path: side.path, title: side.title, authors: side.authors, book, source: "other", read: side.read, rating: side.rating, outdated: Vec::new(), in_database: false },
+                );
             }
         }
     }
@@ -473,7 +475,10 @@ pub fn remember(library: &Path, data: &Path, device: &Device, books: &[ReaderBoo
     let earlier = fs::read(&path).ok().and_then(|bytes| serde_json::from_slice::<Remembered>(&bytes).ok()).unwrap_or_default();
     let (color, owner) = (earlier.color, earlier.owner);
     fs::create_dir_all(path.parent().expect("readers folder"))?;
-    write_json(&path, &Remembered { key: device.key.clone(), name: device.name.clone(), profile: device.profile.clone(), firmware: device.firmware.clone(), seen_at: card::iso(now), books: held, color, owner })
+    write_json(
+        &path,
+        &Remembered { key: device.key.clone(), name: device.name.clone(), profile: device.profile.clone(), firmware: device.firmware.clone(), seen_at: card::iso(now), books: held, color, owner },
+    )
 }
 
 /// Adds books just sent to what the library remembers of this reader.
@@ -563,7 +568,11 @@ pub fn latest_kobo_firmware(root: &Path) -> Option<String> {
     let version = fs::read_to_string(root.join(".kobo").join("version")).ok()?;
     let fields: Vec<&str> = version.trim().split(',').collect();
     let (model, current) = (fields.last()?.trim(), fields.get(2)?.trim());
-    let affiliate = fs::read_to_string(root.join(".kobo").join("affiliate.conf")).ok().and_then(|conf| conf.lines().find_map(|line| line.trim().strip_prefix("affiliate=").map(|a| a.trim().to_string()))).filter(|a| !a.is_empty()).unwrap_or_else(|| "kobo".into());
+    let affiliate = fs::read_to_string(root.join(".kobo").join("affiliate.conf"))
+        .ok()
+        .and_then(|conf| conf.lines().find_map(|line| line.trim().strip_prefix("affiliate=").map(|a| a.trim().to_string())))
+        .filter(|a| !a.is_empty())
+        .unwrap_or_else(|| "kobo".into());
     let safe = |text: &str| !text.is_empty() && text.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '.');
     if !safe(model) || !safe(current) || !safe(&affiliate) {
         return None;

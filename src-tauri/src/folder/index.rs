@@ -2,13 +2,13 @@
 //! that opening the library does not mean reading every card again. It can be deleted at any time:
 //! `scan` rebuilds it from the folder.
 
-use super::card::{self, Card, CARD_FILE, COVER_FILE};
+use super::card::{self, CARD_FILE, COVER_FILE, Card};
 use super::{find, names, read_marker, stat};
 use crate::calibre::{Book, CustomSeries};
 use crate::error::{AppError, AppResult};
 use crate::library;
 use rayon::prelude::*;
-use rusqlite::{params, Connection};
+use rusqlite::{Connection, params};
 use serde::Serialize;
 use sha2::{Digest, Sha256};
 use std::collections::{HashMap, HashSet};
@@ -117,11 +117,7 @@ pub fn view(id: i64, folder: &str, card: &Card, has_cover: bool) -> Book {
         author_sort: card.author_sort.clone().unwrap_or_else(|| card::author_sort(&card.authors)),
         series: card.series.as_ref().map(|s| s.name.clone()),
         series_index: card.series.as_ref().and_then(|s| s.index).unwrap_or(1.0),
-        custom_series: card
-            .cycle
-            .as_ref()
-            .map(|c| vec![CustomSeries { label: "cycle".into(), name: "Cycle".into(), value: c.name.clone(), index: c.index }])
-            .unwrap_or_default(),
+        custom_series: card.cycle.as_ref().map(|c| vec![CustomSeries { label: "cycle".into(), name: "Cycle".into(), value: c.name.clone(), index: c.index }]).unwrap_or_default(),
         tags: card.tags.clone(),
         languages: card.languages.clone(),
         formats,
@@ -336,9 +332,7 @@ where
     let mut rows: HashMap<String, Row> = HashMap::new();
     if !fresh {
         let mut stmt = conn.prepare("SELECT id, uuid, folder, card_mtime, card_size, cover_mtime FROM books")?;
-        let found = stmt.query_map([], |r| {
-            Ok((r.get::<_, String>(2)?, Row { id: r.get(0)?, uuid: r.get(1)?, card_mtime: r.get(3)?, card_size: r.get(4)?, cover_mtime: r.get(5)? }))
-        })?;
+        let found = stmt.query_map([], |r| Ok((r.get::<_, String>(2)?, Row { id: r.get(0)?, uuid: r.get(1)?, card_mtime: r.get(3)?, card_size: r.get(4)?, cover_mtime: r.get(5)? })))?;
         for row in found {
             let (folder, row) = row?;
             rows.insert(names::key(&folder), row);
@@ -356,10 +350,8 @@ where
     let (conflicts, unfinished) = strays(library, &folders);
 
     // Cards to read: new folders and cards changed since the last scan.
-    let changed: Vec<&Found> = folders
-        .iter()
-        .filter(|f| !rows.get(&names::key(&f.folder)).is_some_and(|r| r.card_mtime == f.card_mtime && r.card_size == f.card_size && r.cover_mtime == f.cover_mtime))
-        .collect();
+    let changed: Vec<&Found> =
+        folders.iter().filter(|f| !rows.get(&names::key(&f.folder)).is_some_and(|r| r.card_mtime == f.card_mtime && r.card_size == f.card_size && r.cover_mtime == f.cover_mtime)).collect();
     let (cards_read, cards_total) = (AtomicUsize::new(0), changed.len());
     progress(library::Progress { step: "cards", done: 0, total: cards_total });
     let read: Vec<(&Found, Result<Card, String>)> = changed
@@ -469,8 +461,7 @@ where
     // Thumbnails of new and changed covers.
     let thumbs = library::thumbs_dir(data);
     fs::create_dir_all(&thumbs)?;
-    let todo: Vec<&(String, String, i64)> =
-        covers.iter().filter(|(card_id, _, mtime)| other_library || new_cover.contains(card_id) || !thumb_is_current(data, card_id, *mtime)).collect();
+    let todo: Vec<&(String, String, i64)> = covers.iter().filter(|(card_id, _, mtime)| other_library || new_cover.contains(card_id) || !thumb_is_current(data, card_id, *mtime)).collect();
     let done = AtomicUsize::new(0);
     let total_thumbs = todo.len();
     report.thumbs_made = todo
@@ -599,8 +590,7 @@ pub struct Location {
 /// The book copied from this calibre book, if it is in the library.
 pub fn by_calibre_id(data: &Path, calibre_id: i64) -> AppResult<Option<Location>> {
     let conn = open(data)?;
-    let found = conn
-        .query_row("SELECT id, folder FROM books WHERE calibre_id = ?1 ORDER BY id LIMIT 1", [calibre_id], |r| Ok(Location { id: r.get(0)?, folder: r.get(1)? }));
+    let found = conn.query_row("SELECT id, folder FROM books WHERE calibre_id = ?1 ORDER BY id LIMIT 1", [calibre_id], |r| Ok(Location { id: r.get(0)?, folder: r.get(1)? }));
     match found {
         Ok(location) => Ok(Some(location)),
         Err(rusqlite::Error::QueryReturnedNoRows) => Ok(None),
@@ -716,7 +706,7 @@ pub fn refresh(library: &Path, data: &Path, id: i64, folder: &str) -> AppResult<
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::folder::card::{CalibreOrigin, Origin, CARD_FORMAT};
+    use crate::folder::card::{CARD_FORMAT, CalibreOrigin, Origin};
     use crate::folder::ensure_marker;
 
     fn book(library: &Path, folder: &str, id: &str, title: &str, calibre: Option<i64>) {
@@ -785,7 +775,14 @@ mod tests {
         ];
         conflicts.sort();
         assert_eq!(report.conflicts, conflicts);
-        assert_eq!(report.unfinished, vec![book_folder("book.json.1234-5.part"), book_folder("history/20261123T103000Z-cover.jpg.1234-6.part"), "armarius.json.1234-7.part".to_string()].into_iter().collect::<std::collections::BTreeSet<_>>().into_iter().collect::<Vec<_>>());
+        assert_eq!(
+            report.unfinished,
+            vec![book_folder("book.json.1234-5.part"), book_folder("history/20261123T103000Z-cover.jpg.1234-6.part"), "armarius.json.1234-7.part".to_string()]
+                .into_iter()
+                .collect::<std::collections::BTreeSet<_>>()
+                .into_iter()
+                .collect::<Vec<_>>()
+        );
         let _ = fs::remove_dir_all(&tmp);
     }
 

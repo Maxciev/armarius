@@ -10,7 +10,7 @@
 
 use super::headers::{Codec, Header, NULL};
 use super::{details, drop_unused, index, is_not_a_resource, text};
-use crate::convert::book::{image_type, Book, Meta, Toc, XHTML};
+use crate::convert::book::{Book, Meta, Toc, XHTML, image_type};
 use crate::convert::xhtml::to_xhtml;
 use crate::error::AppResult;
 use regex::Regex;
@@ -26,10 +26,8 @@ const CSS: &str = "blockquote { margin: 0em 0em 0em 2em; }\np { margin: 0em; tex
 const MARKER: &str = "mbp_pagebreak";
 
 static FILEPOS: LazyLock<regex::bytes::Regex> = LazyLock::new(|| regex::bytes::Regex::new(r#"(?i)<[^<>]+filepos=['"]?(\d+)[^<>]*>"#).expect("a pattern"));
-static ANCHOR_IN_ENTITY: LazyLock<regex::bytes::Regex> =
-    LazyLock::new(|| regex::bytes::Regex::new(r#"&([a-zA-Z0-9#]{0,10})(<a id="filepos\d+"></a>)([a-zA-Z0-9#]{0,10});"#).expect("a pattern"));
-static PAGE_BREAK: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r#"(?i)<\s*/?\s*mbp:pagebreak((?:\s+[^/>]*)?)/?\s*>\s*(?:<\s*/?\s*mbp:pagebreak\s*/?\s*>)*"#).expect("a pattern"));
+static ANCHOR_IN_ENTITY: LazyLock<regex::bytes::Regex> = LazyLock::new(|| regex::bytes::Regex::new(r#"&([a-zA-Z0-9#]{0,10})(<a id="filepos\d+"></a>)([a-zA-Z0-9#]{0,10});"#).expect("a pattern"));
+static PAGE_BREAK: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"(?i)<\s*/?\s*mbp:pagebreak((?:\s+[^/>]*)?)/?\s*>\s*(?:<\s*/?\s*mbp:pagebreak\s*/?\s*>)*"#).expect("a pattern"));
 static SPACED_PREFIX_TAG: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"</?[a-zA-Z]+:\s+[^>]*>"#).expect("a pattern"));
 static PREFIX_TAG: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"</?\s*[a-zA-Z]+:[a-zA-Z0-9_.-]+(?:\s[^>]*)?/?>"#).expect("a pattern"));
 static XML_DECL: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"<\?xml[^>]*>"#).expect("a pattern"));
@@ -59,20 +57,21 @@ fn add_anchors(html: &[u8], positions: &BTreeSet<usize>) -> Vec<u8> {
         let mut anchor = format!("<a id=\"filepos{target}\"></a>");
         let (l, r) = (find(html, b'<', end), find(html, b'>', end));
         if let Some(r) = r
-            && l.is_none_or(|l| r < l || l == end) {
-                let p = html[..(end + 1).min(html.len())].iter().rposition(|&c| c == b'<');
-                let opening = p.is_some_and(|p| {
-                    let tag = &html[p..r];
-                    let closing = tag.get(1..).is_some_and(|t| t.iter().find(|c| !c.is_ascii_whitespace()) == Some(&b'/'));
-                    !closing && !html[p..=r].ends_with(b"/>")
-                });
-                if pos < end && opening {
-                    anchor = format!(" filepos-id=\"filepos{target}\"");
-                    end = r;
-                } else {
-                    end = r + 1;
-                }
+            && l.is_none_or(|l| r < l || l == end)
+        {
+            let p = html[..(end + 1).min(html.len())].iter().rposition(|&c| c == b'<');
+            let opening = p.is_some_and(|p| {
+                let tag = &html[p..r];
+                let closing = tag.get(1..).is_some_and(|t| t.iter().find(|c| !c.is_ascii_whitespace()) == Some(&b'/'));
+                !closing && !html[p..=r].ends_with(b"/>")
+            });
+            if pos < end && opening {
+                anchor = format!(" filepos-id=\"filepos{target}\"");
+                end = r;
+            } else {
+                end = r + 1;
             }
+        }
         let end = end.clamp(pos, html.len().max(pos));
         out.extend_from_slice(&html[pos.min(html.len())..end.min(html.len())]);
         out.extend_from_slice(anchor.as_bytes());
@@ -85,9 +84,7 @@ fn add_anchors(html: &[u8], positions: &BTreeSet<usize>) -> Vec<u8> {
 
 /// The attributes of a tag written in loose HTML.
 fn loose_attrs(text: &str) -> HashMap<String, String> {
-    ATTR.captures_iter(text)
-        .map(|c| (c[1].to_lowercase(), c.get(2).or(c.get(3)).or(c.get(4)).map_or("", |m| m.as_str()).to_string()))
-        .collect()
+    ATTR.captures_iter(text).map(|c| (c[1].to_lowercase(), c.get(2).or(c.get(3)).or(c.get(4)).map_or("", |m| m.as_str()).to_string())).collect()
 }
 
 /// A length in points, the way calibre measures MOBI indents (a font of 500, 166 dpi).
@@ -232,9 +229,10 @@ impl Pages<'_> {
         }
         self.page.push_str(&format!("</{name}>"));
         if name == "a"
-            && let Some(link) = self.link.take() {
-                self.toc.push(link);
-            }
+            && let Some(link) = self.link.take()
+        {
+            self.toc.push(link);
+        }
     }
 
     fn start(&mut self, raw: &str) {
@@ -292,9 +290,10 @@ impl Pages<'_> {
             styles.push(if align == "baseline" { format!("vertical-align: {align}") } else { format!("text-align: {align}") });
         }
         if (!boxy || tag.name == "img")
-            && let Some(color) = tag.take("color") {
-                styles.push(format!("color: {color}"));
-            }
+            && let Some(color) = tag.take("color")
+        {
+            styles.push(format!("color: {color}"));
+        }
         if let Some(color) = tag.take("bgcolor") {
             styles.push(format!("background-color: {color}"));
         }
@@ -316,13 +315,16 @@ impl Pages<'_> {
             }
         }
         if let Some(filepos) = tag.take("filepos")
-            && let (Ok(n), None) = (filepos.trim().parse::<usize>(), tag.get("href")) {
-                tag.set("href", format!("#filepos{n}"));
-            }
-        if tag.name == "a" && tag.get("id").is_none()
-            && let Some(name) = tag.get("name").map(str::to_string) {
-                tag.set("id", name);
-            }
+            && let (Ok(n), None) = (filepos.trim().parse::<usize>(), tag.get("href"))
+        {
+            tag.set("href", format!("#filepos{n}"));
+        }
+        if tag.name == "a"
+            && tag.get("id").is_none()
+            && let Some(name) = tag.get("name").map(str::to_string)
+        {
+            tag.set("id", name);
+        }
         if let Some(id) = tag.get("id").map(str::to_string) {
             if self.ids.contains_key(&id) {
                 tag.take("id");
@@ -372,19 +374,24 @@ impl Pages<'_> {
         }
 
         if let Some(id) = &extra_anchor
-            && tag.closed {
-                self.page.push_str(&format!("<a id=\"{id}\"></a>"));
-            }
+            && tag.closed
+        {
+            self.page.push_str(&format!("<a id=\"{id}\"></a>"));
+        }
         tag.write(&mut self.page, false);
         if let Some(id) = extra_anchor.filter(|_| !tag.closed) {
             self.page.push_str(&format!("<a id=\"{id}\"></a>"));
         }
 
         let indent_here = indent + self.stack.iter().map(|o| o.indent).sum::<f64>();
-        if self.toc_reached && !self.toc_done && tag.name == "a" && !tag.closed
-            && let Some(href) = tag.get("href").filter(|h| h.starts_with('#') && h.len() > 1) {
-                self.link = Some(TocLink { href: href.to_string(), text: String::new(), indent: indent_here as i64 });
-            }
+        if self.toc_reached
+            && !self.toc_done
+            && tag.name == "a"
+            && !tag.closed
+            && let Some(href) = tag.get("href").filter(|h| h.starts_with('#') && h.len() > 1)
+        {
+            self.link = Some(TocLink { href: href.to_string(), text: String::new(), indent: indent_here as i64 });
+        }
         if !tag.closed {
             let mut reopen = String::new();
             tag.write(&mut reopen, true);
@@ -493,9 +500,10 @@ pub(super) fn tree(entries: Vec<(String, String, Option<usize>)>) -> Vec<Toc> {
     // entries whose parents loop: kept at the top
     for i in 0..n {
         if !seen.contains(&i)
-            && let Some(t) = build(i, &entries, &children, &mut seen) {
-                toc.push(t);
-            }
+            && let Some(t) = build(i, &entries, &children, &mut seen)
+        {
+            toc.push(t);
+        }
     }
     toc
 }
@@ -543,7 +551,8 @@ pub fn read(records: &[&[u8]], header: &Header, pdb_name: &str) -> AppResult<Boo
     for guide in GUIDE.captures_iter(&html) {
         for reference in REFERENCE.captures_iter(&guide[1]) {
             let attrs = loose_attrs(&reference[1]);
-            let target = attrs.get("filepos").and_then(|f| f.trim().parse::<usize>().ok()).map(|n| format!("filepos{n}")).or_else(|| attrs.get("href").and_then(|h| h.strip_prefix('#')).map(str::to_string));
+            let target =
+                attrs.get("filepos").and_then(|f| f.trim().parse::<usize>().ok()).map(|n| format!("filepos{n}")).or_else(|| attrs.get("href").and_then(|h| h.strip_prefix('#')).map(str::to_string));
             let kind = attrs.get("type").map(|t| t.to_lowercase()).unwrap_or_default();
             if kind == "toc" && toc_target.is_none() {
                 toc_target = target;

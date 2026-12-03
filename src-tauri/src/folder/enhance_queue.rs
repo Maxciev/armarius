@@ -9,8 +9,8 @@
 
 use super::enhance::{Enhanced, Progress};
 use crate::error::{AppError, AppResult};
-use crate::sorting::evidence::CoverSize;
 use crate::sorting::Cover;
+use crate::sorting::evidence::CoverSize;
 use serde::{Deserialize, Serialize};
 use std::collections::VecDeque;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -127,7 +127,18 @@ pub fn named(data: &std::path::Path, jobs: Vec<Job>) -> Vec<Job> {
 pub type Work<'a> = &'a dyn Fn(&Job, &AtomicBool, &dyn Fn(Progress)) -> AppResult<Enhanced>;
 
 /// Errors that say the cover itself cannot be done: trying again alone would change nothing.
-const FINAL: [&str; 10] = ["cancelled", "enhanceNotNeeded", "enhanceEngineMissing", "enhanceUnsupported", "enhanceDownloadFailed", "enhanceDownloadCorrupt", "badImage", "bookNotInLibrary", "coverUnavailable", "coverChanged"];
+const FINAL: [&str; 10] = [
+    "cancelled",
+    "enhanceNotNeeded",
+    "enhanceEngineMissing",
+    "enhanceUnsupported",
+    "enhanceDownloadFailed",
+    "enhanceDownloadCorrupt",
+    "badImage",
+    "bookNotInLibrary",
+    "coverUnavailable",
+    "coverChanged",
+];
 
 impl Queue {
     fn lock(&self) -> MutexGuard<'_, Inner> {
@@ -269,8 +280,8 @@ impl Queue {
 mod tests {
     use super::*;
     use crate::calibre::Book;
-    use std::sync::atomic::AtomicUsize;
     use std::sync::Barrier;
+    use std::sync::atomic::AtomicUsize;
 
     fn job(book: i64) -> Job {
         Job { book, ..Default::default() }

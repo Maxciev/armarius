@@ -14,10 +14,10 @@
 
 pub mod layout;
 
-use super::book::{escape, Book, Meta, Toc, XHTML};
+use super::book::{Book, Meta, Toc, XHTML, escape};
 use crate::error::{AppError, AppResult};
 use layout::{Block, Flow, Kind};
-use pdfboss_core::{Destination, DestinationPage, Document, Fit, Object, ObjRef};
+use pdfboss_core::{Destination, DestinationPage, Document, Fit, ObjRef, Object};
 use pdfboss_text::{ArtifactKind, ReadingOrder};
 use std::collections::HashMap;
 use std::path::Path;
@@ -172,18 +172,7 @@ fn details(doc: &Document) -> Meta {
     {
         tags.push(genre);
     }
-    Meta {
-        title,
-        authors,
-        language,
-        publisher: xmp.publisher,
-        published: xmp.published,
-        isbn: xmp.isbn,
-        description,
-        series: xmp.series,
-        tags,
-        ..Meta::default()
-    }
+    Meta { title, authors, language, publisher: xmp.publisher, published: xmp.published, isbn: xmp.isbn, description, series: xmp.series, tags, ..Meta::default() }
 }
 
 /// A title a program left: a file's name, "Untitled", "Microsoft Word - …", or the first
@@ -197,7 +186,15 @@ fn junk_title(t: &str) -> bool {
 }
 
 fn split_authors(a: &str) -> Vec<String> {
-    let parts: Vec<&str> = if a.contains(';') { a.split(';').collect() } else if a.contains(" & ") { a.split(" & ").collect() } else if a.contains(" and ") { a.split(" and ").collect() } else { vec![a] };
+    let parts: Vec<&str> = if a.contains(';') {
+        a.split(';').collect()
+    } else if a.contains(" & ") {
+        a.split(" & ").collect()
+    } else if a.contains(" and ") {
+        a.split(" and ").collect()
+    } else {
+        vec![a]
+    };
     parts.into_iter().map(|p| p.trim().to_string()).filter(|p| !p.is_empty()).collect()
 }
 
@@ -331,7 +328,8 @@ fn cover(doc: &Document) -> Option<Vec<u8>> {
             Some(Object::Ref(_)) | Some(Object::Array(_)) => {
                 // an ICC profile around RGB or grey is fine; CMYK JPEGs show inverted in many readers
                 dict.get("ColorSpace").and_then(|c| doc.resolve(c).ok()).and_then(|c| c.as_array().map(|a| a.to_vec())).is_some_and(|a| {
-                    a.first().and_then(|n| n.as_name()).is_some_and(|n| n.0 == "ICCBased") && a.get(1).and_then(|p| doc.resolve(p).ok()).and_then(|p| p.as_stream().and_then(|s| s.dict.get_int("N"))).is_some_and(|n| n == 1 || n == 3)
+                    a.first().and_then(|n| n.as_name()).is_some_and(|n| n.0 == "ICCBased")
+                        && a.get(1).and_then(|p| doc.resolve(p).ok()).and_then(|p| p.as_stream().and_then(|s| s.dict.get_int("N"))).is_some_and(|n| n == 1 || n == 3)
                 })
             }
             _ => false,
@@ -544,7 +542,12 @@ mod tests {
         let path = dir.join("scan.pdf");
         // a page without text: its details are read all the same
         let data = pdf(
-            &["<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>", "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >>", "<< /Title (Microsoft Word - mort.doc) /Author (Terry Pratchett & Neil Gaiman) /Keywords (Fantasy, Humour) >>"],
+            &[
+                "<< /Type /Catalog /Pages 2 0 R >>",
+                "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+                "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >>",
+                "<< /Title (Microsoft Word - mort.doc) /Author (Terry Pratchett & Neil Gaiman) /Keywords (Fantasy, Humour) >>",
+            ],
             "/Info 4 0 R",
         );
         std::fs::write(&path, &data).unwrap();
@@ -558,7 +561,10 @@ mod tests {
         let packet = r#"<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:description><rdf:Alt><rdf:li xml:lang="x-default">Fantasy Fiction</rdf:li></rdf:Alt></dc:description></rdf:Description></rdf:RDF></x:xmpmeta>"#;
         let stream = format!("<< /Type /Metadata /Subtype /XML /Length {} >>\nstream\n{packet}\nendstream", packet.len());
         for info in ["<< /Title (A Wizard of Earthsea) >>", "<< /Title (A Wizard of Earthsea) /Subject (Fantasy Fiction) >>"] {
-            let data = pdf(&["<< /Type /Catalog /Pages 2 0 R /Metadata 5 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>", "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >>", info, &stream], "/Info 4 0 R");
+            let data = pdf(
+                &["<< /Type /Catalog /Pages 2 0 R /Metadata 5 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>", "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >>", info, &stream],
+                "/Info 4 0 R",
+            );
             std::fs::write(&path, &data).unwrap();
             let (meta, _) = details_of(&path).expect("read");
             assert_eq!((meta.description, meta.tags), (None, vec!["Fantasy Fiction".to_string()]), "{info}");

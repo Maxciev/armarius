@@ -8,7 +8,7 @@
 //! the library (the very same bytes) is not added twice, and stays where it is; so does a file
 //! that sits on an e-reader.
 
-use super::card::{BookFile, Card, SeriesRef, CARD_FILE, CARD_FORMAT, COVER_FILE};
+use super::card::{BookFile, CARD_FILE, CARD_FORMAT, COVER_FILE, Card, SeriesRef};
 use super::create::{copy_checked, hash_file};
 use super::{card, index, names, read_marker};
 use crate::bookfile::{self, FileMeta};
@@ -322,7 +322,7 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::bookfile::tests::{png, write_epub, MORT_OPF};
+    use crate::bookfile::tests::{MORT_OPF, png, write_epub};
 
     #[test]
     fn adds_books_once() {
@@ -429,7 +429,15 @@ mod tests {
 
         // a file the library already has is not added, and stays where it is
         fs::write(inbox.join("again.mobi"), b"another book").unwrap();
-        let again = add_with(&library, &data, std::slice::from_ref(&inbox), Some(&Originals { readers: &readers, discard: &|f: &Path| fs::remove_file(f).map_err(|e| e.to_string()) }), 1_795_429_900, |_, _| {}).unwrap();
+        let again = add_with(
+            &library,
+            &data,
+            std::slice::from_ref(&inbox),
+            Some(&Originals { readers: &readers, discard: &|f: &Path| fs::remove_file(f).map_err(|e| e.to_string()) }),
+            1_795_429_900,
+            |_, _| {},
+        )
+        .unwrap();
         assert_eq!((again.added.len(), again.duplicates.len(), again.moved, again.left.len()), (0, 2, 0, 0));
         assert!(inbox.join("again.mobi").is_file() && inbox.join("more/Stuck - Nobody.epub").is_file());
         let _ = fs::remove_dir_all(&tmp);

@@ -276,8 +276,8 @@ pub fn public(settings: &Settings) -> PublicSettings {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::vault::tests::Memory;
     use crate::vault::Unavailable;
+    use crate::vault::tests::Memory;
 
     fn folder(name: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!("armarius-settings-{name}-{}", std::process::id()));
@@ -295,7 +295,10 @@ mod tests {
         let settings = load_with(&data, &vault);
         assert_eq!(settings.hardcover_token.as_deref(), Some("old-key"));
         // a key copied with the word the site shows in front of it
-        assert_eq!((bare_token("  Bearer abc.def  "), bare_token("bearer abc"), bare_token("abc"), bare_token("Bearer")), ("abc.def".to_string(), "abc".to_string(), "abc".to_string(), "Bearer".to_string()));
+        assert_eq!(
+            (bare_token("  Bearer abc.def  "), bare_token("bearer abc"), bare_token("abc"), bare_token("Bearer")),
+            ("abc.def".to_string(), "abc".to_string(), "abc".to_string(), "Bearer".to_string())
+        );
         assert_eq!(vault.get(HARDCOVER).unwrap().as_deref(), Some("old-key"));
         // the key left the file; the rest stayed
         let file = fs::read_to_string(path(&data)).unwrap();

@@ -57,7 +57,11 @@ fn main() {
             }
             Err(_) => -1.0,
         };
-        if kept >= 99.5 { ok += 1 } else { bad += 1 }
+        if kept >= 99.5 {
+            ok += 1
+        } else {
+            bad += 1
+        }
         println!("{name:<40} {format:<6} read {read:>5.2}s write {write:>5.2}s  words {:>7}  AZW3 back {kept:>5.1}%", w0.len());
     }
     println!("\n{ok} whole, {bad} not");

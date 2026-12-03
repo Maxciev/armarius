@@ -27,7 +27,15 @@ fn main() {
     for whole in &found.wholes {
         println!("\n#{} {} | {}", whole.book.id, whole.book.title, whole.book.authors.join(" & "));
         for part in &whole.parts {
-            println!("    {:>3.0} % of #{} {} | {}{} (it is {:.0} % of the whole)", part.share * 100.0, part.book.id, part.book.title, part.book.authors.join(" & "), if part.same_text { " [same text]" } else { "" }, part.of_whole * 100.0);
+            println!(
+                "    {:>3.0} % of #{} {} | {}{} (it is {:.0} % of the whole)",
+                part.share * 100.0,
+                part.book.id,
+                part.book.title,
+                part.book.authors.join(" & "),
+                if part.same_text { " [same text]" } else { "" },
+                part.of_whole * 100.0
+            );
         }
     }
 }

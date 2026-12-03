@@ -48,12 +48,25 @@ fn main() {
     println!("reader: {} ({})", reader.name, reader.profile);
 
     let before = shelf::shelf(&library, &data, &reader).expect("shelf");
-    println!("before: {} books, {} of the library, to update {} {:?}", before.len(), before.iter().filter(|b| b.book.is_some()).count(), before.iter().filter(|b| b.book.is_some() && !b.outdated.is_empty()).count(), reasons(&before));
+    println!(
+        "before: {} books, {} of the library, to update {} {:?}",
+        before.len(),
+        before.iter().filter(|b| b.book.is_some()).count(),
+        before.iter().filter(|b| b.book.is_some() && !b.outdated.is_empty()).count(),
+        reasons(&before)
+    );
     println!("  database (files, read, with a series, with a summary, check): {:?}", counts(&pretend));
 
     let started = Instant::now();
     let report = device::refresh(&library, &data, &reader, now, &AtomicBool::new(false), |_, _, _| {}).expect("refresh");
-    println!("update: {} books in {:.1} s, {} bytes of files copied, {} failed, {} without a format", report.sent.len(), started.elapsed().as_secs_f64(), report.bytes, report.failed.len(), report.no_format.len());
+    println!(
+        "update: {} books in {:.1} s, {} bytes of files copied, {} failed, {} without a format",
+        report.sent.len(),
+        started.elapsed().as_secs_f64(),
+        report.bytes,
+        report.failed.len(),
+        report.no_format.len()
+    );
     for problem in report.failed.iter().take(10) {
         println!("  FAILED {}: {} {}", problem.title, problem.code, problem.detail);
     }

@@ -5,16 +5,16 @@
 //! listed or removed the same way on both. What only a disk has (the Kobo's database, ejecting
 //! the disk) asks for `disk()`.
 
-use super::mtp::{self, Conn, Entry};
 use super::Device;
+use super::mtp::{self, Conn, Entry};
 use crate::error::{AppError, AppResult};
 use crate::folder::card::tmp_path;
 use crate::folder::create::copy_checked;
 use serde::Serialize;
 use std::fs;
 use std::path::{Component, Path, PathBuf};
-use std::sync::atomic::{AtomicBool, AtomicU64};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicU64};
 
 pub enum Store {
     Disk(PathBuf),
@@ -44,11 +44,7 @@ impl Store {
     }
 
     pub fn at(root: &str) -> AppResult<Store> {
-        if root.starts_with(mtp::PREFIX) {
-            mtp::by_root(root).map(Store::Mtp).ok_or_else(|| AppError::new("readerGone", root))
-        } else {
-            Ok(Store::Disk(PathBuf::from(root)))
-        }
+        if root.starts_with(mtp::PREFIX) { mtp::by_root(root).map(Store::Mtp).ok_or_else(|| AppError::new("readerGone", root)) } else { Ok(Store::Disk(PathBuf::from(root))) }
     }
 
     /// The disk the reader is, when it is one.

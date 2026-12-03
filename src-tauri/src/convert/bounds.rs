@@ -188,9 +188,16 @@ pub(crate) mod tests {
     /// An EPUB with these pictures beside its one page.
     fn epub(pictures: &[&str]) -> Vec<u8> {
         let items: String = pictures.iter().enumerate().map(|(i, p)| format!(r#"<item id="p{i}" href="{p}" media-type="image/png"/>"#)).collect();
-        let opf = format!(r#"<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>T</dc:title></metadata><manifest><item id="t" href="text.xhtml" media-type="application/xhtml+xml"/>{items}</manifest><spine><itemref idref="t"/></spine></package>"#);
+        let opf = format!(
+            r#"<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>T</dc:title></metadata><manifest><item id="t" href="text.xhtml" media-type="application/xhtml+xml"/>{items}</manifest><spine><itemref idref="t"/></spine></package>"#
+        );
         let page = br#"<html xmlns="http://www.w3.org/1999/xhtml"><head><title>T</title></head><body><p>Text.</p></body></html>"#;
-        let mut parts: Vec<(String, Vec<u8>)> = vec![("mimetype".into(), b"application/epub+zip".to_vec()), ("META-INF/container.xml".into(), CONTAINER.to_vec()), ("OEBPS/content.opf".into(), opf.into_bytes()), ("OEBPS/text.xhtml".into(), page.to_vec())];
+        let mut parts: Vec<(String, Vec<u8>)> = vec![
+            ("mimetype".into(), b"application/epub+zip".to_vec()),
+            ("META-INF/container.xml".into(), CONTAINER.to_vec()),
+            ("OEBPS/content.opf".into(), opf.into_bytes()),
+            ("OEBPS/text.xhtml".into(), page.to_vec()),
+        ];
         parts.extend(pictures.iter().map(|p| (format!("OEBPS/{p}"), b"not much".to_vec())));
         zip_of(&parts.iter().map(|(n, d)| (n.as_str(), d.as_slice())).collect::<Vec<_>>(), false)
     }

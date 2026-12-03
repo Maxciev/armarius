@@ -50,7 +50,7 @@ pub fn fmt_g(x: f64) -> String {
     }
     let digits = 6 - (x.abs().log10().floor() as i32 + 1);
     let s = format!("{:.*}", digits.clamp(0, 15) as usize, x);
-    
+
     if s.contains('.') { s.trim_end_matches('0').trim_end_matches('.').to_string() } else { s }
 }
 
@@ -81,12 +81,7 @@ pub fn clean_html(s: &str) -> String {
 /// Plain text with blank lines between paragraphs → HTML paragraphs.
 pub fn paragraphs(text: &str) -> String {
     static BLANK: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\n\s*\n").unwrap());
-    BLANK
-        .split(text)
-        .map(str::trim)
-        .filter(|p| !p.is_empty())
-        .map(|p| format!("<p>{}</p>", escape_html(p)))
-        .collect()
+    BLANK.split(text).map(str::trim).filter(|p| !p.is_empty()).map(|p| format!("<p>{}</p>", escape_html(p))).collect()
 }
 
 /// Python's `html.escape` (quotes included).

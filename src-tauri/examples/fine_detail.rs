@@ -3,7 +3,7 @@
 //!
 //!   cargo run --release --example fine_detail -- <image>…
 
-use armarius_lib::folder::enhance::{fine_detail, BLURRY_BELOW};
+use armarius_lib::folder::enhance::{BLURRY_BELOW, fine_detail};
 use std::time::Instant;
 
 fn main() {

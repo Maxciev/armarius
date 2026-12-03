@@ -5,8 +5,8 @@
 //! the choices are kept in Armarius's data folder (`sorting/<id>/`); the batch's own folder is
 //! only read. Nothing here writes to a library: `folder::apply` does, for validated books.
 
-use super::evidence::{read_overrides, Evidence};
-use super::{arbitrate_batch, Batch, SortConfig, TagsConfig};
+use super::evidence::{Evidence, read_overrides};
+use super::{Batch, SortConfig, TagsConfig, arbitrate_batch};
 use crate::error::{AppError, AppResult};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -299,7 +299,19 @@ pub fn create_collected(data: &Path, id: &str, name: &str, now: i64) -> AppResul
     let today = crate::folder::card::iso(now)[..10].to_string();
     let config = SortConfig { tags: Some(TagsConfig { replace: false, protected: Vec::new() }), own_rules: true, today: Some(today), ..Default::default() };
     let batch = arbitrate_batch(&evidence, &Default::default(), &config);
-    let review = ReviewBatch { id: id.to_string(), name: name.to_string(), source: String::new(), opened_at: now, batch, choices: BTreeMap::new(), library_ids: true, cards, in_library: None, warnings, timings };
+    let review = ReviewBatch {
+        id: id.to_string(),
+        name: name.to_string(),
+        source: String::new(),
+        opened_at: now,
+        batch,
+        choices: BTreeMap::new(),
+        library_ids: true,
+        cards,
+        in_library: None,
+        warnings,
+        timings,
+    };
     write_json(&batch_file(data, id), &review)?;
     Ok(review)
 }
@@ -392,11 +404,8 @@ mod tests {
         let _ = fs::remove_dir_all(&tmp);
         let folder = tmp.join("work-test");
         fs::create_dir_all(folder.join("cand")).unwrap();
-        fs::write(
-            folder.join("cand/7.json"),
-            r#"{"id": 7, "current": {"id": 7, "title": "Mort [4]", "authors": ["Terry Pratchett"], "pubdate": "1988-02-01", "comments_len": 600, "path": "x"}}"#,
-        )
-        .unwrap();
+        fs::write(folder.join("cand/7.json"), r#"{"id": 7, "current": {"id": 7, "title": "Mort [4]", "authors": ["Terry Pratchett"], "pubdate": "1988-02-01", "comments_len": 600, "path": "x"}}"#)
+            .unwrap();
         let data = tmp.join("data");
         let b = open_scripts_batch(&data, &folder, 1).unwrap();
         assert_eq!(b.id, "work-test");

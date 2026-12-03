@@ -20,7 +20,7 @@ use crate::bookfile;
 use crate::releases::http::USER_AGENT;
 use fancy_regex::Regex as FancyRegex;
 use regex::Regex;
-use serde_json::{json, Map, Value};
+use serde_json::{Map, Value, json};
 use std::collections::HashMap;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -54,7 +54,7 @@ impl Service {
             Service::GoogleBooks => 1000,
             Service::Wikipedia => 1500, // beyond that Wikipedia answers "too many requests"
             Service::Hardcover => 1200, // announced limit: 60 requests a minute
-            Service::Bnf => 1000, // no limit published: one request a second at most
+            Service::Bnf => 1000,       // no limit published: one request a second at most
             // images come from the stores' file servers, not from their search services
             Service::AppleImages | Service::GoogleImages => 150,
         })
@@ -230,8 +230,26 @@ pub fn norm(text: &str) -> String {
 }
 
 const NUM_WORDS: [(&str, u32); 20] = [
-    ("one", 1), ("two", 2), ("three", 3), ("four", 4), ("five", 5), ("six", 6), ("seven", 7), ("eight", 8), ("nine", 9), ("ten", 10),
-    ("i", 1), ("ii", 2), ("iii", 3), ("iv", 4), ("v", 5), ("vi", 6), ("vii", 7), ("viii", 8), ("ix", 9), ("x", 10),
+    ("one", 1),
+    ("two", 2),
+    ("three", 3),
+    ("four", 4),
+    ("five", 5),
+    ("six", 6),
+    ("seven", 7),
+    ("eight", 8),
+    ("nine", 9),
+    ("ten", 10),
+    ("i", 1),
+    ("ii", 2),
+    ("iii", 3),
+    ("iv", 4),
+    ("v", 5),
+    ("vi", 6),
+    ("vii", 7),
+    ("viii", 8),
+    ("ix", 9),
+    ("x", 10),
 ];
 
 /// The volume number in a title: "Part 2", "Part Two", "Part II", "Book 1", "Volume Three".
@@ -251,7 +269,8 @@ pub fn title_variants(title: &str) -> Vec<String> {
     // ("|1]": a slip of the key for "[1]", seen in real libraries)
     let t = re!(r"\s*[\[{(|]\d[\d.,; -]*\]\s*$").replace(title, "").trim().to_string();
     let t = strip_leading_number(&t);
-    let cut = re!(r"(?i)\s*\((?:[^()]*\b(?:edition|illustrated|enhanced|anniversary|deluxe|unabridged|book|part|volume|vol)\b[^()]*|the lord of the rings[^()]*)\)?\s*$").replace(&t, "").trim().to_string();
+    let cut =
+        re!(r"(?i)\s*\((?:[^()]*\b(?:edition|illustrated|enhanced|anniversary|deluxe|unabridged|book|part|volume|vol)\b[^()]*|the lord of the rings[^()]*)\)?\s*$").replace(&t, "").trim().to_string();
     let t = if cut.is_empty() { t } else { cut };
     let parts: Vec<String> = re!(r"\s+/\s+").split(&t).map(str::trim).filter(|p| !p.is_empty()).map(str::to_string).collect();
     if parts.is_empty() { vec![t] } else { parts }
@@ -371,9 +390,30 @@ pub fn book_language(current: &Value, file: &Value) -> String {
 /// ISO 639-1, as Google Books and Hardcover write a language ("" when not known here).
 pub fn two_letters(lang: &str) -> &'static str {
     match lang {
-        "eng" => "en", "fra" => "fr", "deu" => "de", "spa" => "es", "ita" => "it", "por" => "pt", "nld" => "nl", "rus" => "ru",
-        "ukr" => "uk", "pol" => "pl", "jpn" => "ja", "kor" => "ko", "zho" => "zh", "ara" => "ar", "heb" => "he", "tur" => "tr",
-        "swe" => "sv", "dan" => "da", "nor" | "nob" => "no", "fin" => "fi", "ces" => "cs", "hun" => "hu", "ron" => "ro", "ell" => "el",
+        "eng" => "en",
+        "fra" => "fr",
+        "deu" => "de",
+        "spa" => "es",
+        "ita" => "it",
+        "por" => "pt",
+        "nld" => "nl",
+        "rus" => "ru",
+        "ukr" => "uk",
+        "pol" => "pl",
+        "jpn" => "ja",
+        "kor" => "ko",
+        "zho" => "zh",
+        "ara" => "ar",
+        "heb" => "he",
+        "tur" => "tr",
+        "swe" => "sv",
+        "dan" => "da",
+        "nor" | "nob" => "no",
+        "fin" => "fi",
+        "ces" => "cs",
+        "hun" => "hu",
+        "ron" => "ro",
+        "ell" => "el",
         "cat" => "ca",
         _ => "",
     }
@@ -396,7 +436,13 @@ pub fn apple_stores(lang: &str) -> &'static [&'static str] {
 /// The language as Open Library names it ("/languages/fre": MARC's codes).
 fn ol_language(lang: &str) -> String {
     let marc = match lang {
-        "fra" => "fre", "deu" => "ger", "nld" => "dut", "zho" => "chi", "ces" => "cze", "ell" => "gre", "ron" => "rum",
+        "fra" => "fre",
+        "deu" => "ger",
+        "nld" => "dut",
+        "zho" => "chi",
+        "ces" => "cze",
+        "ell" => "gre",
+        "ron" => "rum",
         other => other,
     };
     format!("/languages/{marc}")
@@ -465,10 +511,8 @@ pub fn isfdb_record(id: &str, html: &str) -> Value {
         None => text.chars().take(1500).collect(),
     };
     let field = |name: &str| Regex::new(&format!(r"{name}:\s*([^\n]+)")).ok()?.captures(&block).map(|m| m[1].trim().to_string());
-    let authors: Vec<String> = re!(r"(?s)Authors?:\s*(.*?)\n\s*Date:")
-        .captures(&block)
-        .map(|m| re!(r"\n|,| and ").split(&m[1]).map(str::trim).filter(|a| !a.is_empty()).map(str::to_string).collect())
-        .unwrap_or_default();
+    let authors: Vec<String> =
+        re!(r"(?s)Authors?:\s*(.*?)\n\s*Date:").captures(&block).map(|m| re!(r"\n|,| and ").split(&m[1]).map(str::trim).filter(|a| !a.is_empty()).map(str::to_string).collect()).unwrap_or_default();
     json!({
         "id": id, "title": field("Title"), "authors": authors, "date": field("Date"), "type": field("Type"),
         "series": field("Series"), "series_number": field("Series Number"), "language": field("Language"),
@@ -570,8 +614,7 @@ pub struct SeriesTitle {
 /// nor what has no year. Each book once.
 pub fn isfdb_series_titles(html: &str) -> Vec<SeriesTitle> {
     let entry = re!(r#"(<b>[A-Za-z ]+:</b>\s*(?:<div[^>]*>)?)?<a class\s*=\s*"italic" href="[^"]*title\.cgi\?(\d+)"[^>]*>([^<]*)</a>"#);
-    let found: Vec<(usize, bool, String, String)> =
-        entry.captures_iter(html).map(|m| (m.get(0).expect("match").start(), m.get(1).is_none(), m[2].to_string(), cell_text(&m[3]))).collect();
+    let found: Vec<(usize, bool, String, String)> = entry.captures_iter(html).map(|m| (m.get(0).expect("match").start(), m.get(1).is_none(), m[2].to_string(), cell_text(&m[3]))).collect();
     let mut titles: Vec<SeriesTitle> = Vec::new();
     for (n, (start, main, id, title)) in found.iter().enumerate() {
         if !main || titles.iter().any(|t| t.id == *id) {
@@ -596,10 +639,7 @@ pub fn saga_place(titles: &[SeriesTitle], entry: &Value) -> Option<(usize, usize
     let mut ordered: Vec<&SeriesTitle> = titles.iter().collect();
     ordered.sort_by_key(|t| t.year);
     let names: Vec<String> = ["title", "variant_of"].iter().filter_map(|k| entry[*k].as_str()).map(norm).filter(|n| !n.is_empty()).collect();
-    let at = ordered
-        .iter()
-        .position(|t| entry["id"].as_str() == Some(t.id.as_str()))
-        .or_else(|| ordered.iter().position(|t| names.contains(&norm(&t.title))))?;
+    let at = ordered.iter().position(|t| entry["id"].as_str() == Some(t.id.as_str())).or_else(|| ordered.iter().position(|t| names.contains(&norm(&t.title))))?;
     Some((at + 1, ordered.len()))
 }
 
@@ -625,8 +665,7 @@ pub fn isfdb_work(id: &str, html: &str) -> Value {
         let segment: String = html[start..].chars().take(20_000).collect();
         if let Some(table) = re!(r#"(?s)<td class="variants">(.*?)</table>"#).captures(&segment) {
             for row in re!(r"(?s)<tr.*?</tr>").find_iter(&table[1]) {
-                let cells: Vec<String> =
-                    re!(r"(?s)<td.*?</td>").find_iter(row.as_str()).map(|c| cell_text(c.as_str())).collect();
+                let cells: Vec<String> = re!(r"(?s)<td.*?</td>").find_iter(row.as_str()).map(|c| cell_text(c.as_str())).collect();
                 if cells.len() >= 2 && re!(r"^\d{4}").is_match(&cells[0]) {
                     variants.push(json!({ "year": head(&cells[0], 4), "title": re!(r"\s*\[as by .*?\]\s*$").replace(&cells[1], "") }));
                 }
@@ -1386,10 +1425,8 @@ pub fn collect_book(net: &Net, authors_known: &Authors, current: &Value, file: O
         }
         for entry in isfdb.iter_mut().filter(|e| e["series_id"].as_str() == Some(id.as_str())) {
             entry["series_count"] = json!(size);
-            let places: Vec<Value> = sagas
-                .iter()
-                .filter_map(|(name, saga)| saga_place(&saga.titles, entry).map(|(position, total)| json!({ "name": name, "position": position, "total": total })))
-                .collect();
+            let places: Vec<Value> =
+                sagas.iter().filter_map(|(name, saga)| saga_place(&saga.titles, entry).map(|(position, total)| json!({ "name": name, "position": position, "total": total }))).collect();
             if !places.is_empty() {
                 entry["saga"] = json!(places);
             }
@@ -1419,7 +1456,11 @@ pub fn collect_book(net: &Net, authors_known: &Authors, current: &Value, file: O
         ("ol", "Open Library", Box::new(|| ol_lookup(net, &editions, &author_last, &lang))),
         ("gbooks", "Google Books", Box::new(|| gbooks_lookup(net, &editions, &author_last, &lang))),
         // (English Wikipedia knows a book in another language by its English title only)
-        ("wiki", if english_known { "Wikipedia" } else { "" }, Box::new(|| if english_known { wiki_lookup(net, &english, &author_last) } else { json!({ "error": "not searched: no English title" }) })),
+        (
+            "wiki",
+            if english_known { "Wikipedia" } else { "" },
+            Box::new(|| if english_known { wiki_lookup(net, &english, &author_last) } else { json!({ "error": "not searched: no English title" }) }),
+        ),
         ("hardcover", "Hardcover", Box::new(|| hardcover_lookup(net, &english, &author_last, &lang))),
     ];
     for (key, name, lookup) in steps {
@@ -1565,7 +1606,14 @@ mod tests {
         let years: Vec<(&str, u32)> = titles.iter().map(|t| (t.title.as_str(), t.year)).collect();
         assert_eq!(
             years,
-            vec![("Dragons of Autumn Twilight", 1984), ("The Soulforge", 1998), ("Brothers in Arms", 1999), ("Dragons of Winter Night", 1985), ("The Magic of Krynn", 1987), ("Dragons of a Fallen Sun", 2000)]
+            vec![
+                ("Dragons of Autumn Twilight", 1984),
+                ("The Soulforge", 1998),
+                ("Brothers in Arms", 1999),
+                ("Dragons of Winter Night", 1985),
+                ("The Magic of Krynn", 1987),
+                ("Dragons of a Fallen Sun", 2000)
+            ]
         );
         // in the order they came out: 1984, 1985, 1987, 1998, 1999, 2000
         assert_eq!(saga_place(&titles, &json!({ "id": "25933", "title": "Brothers in Arms" })), Some((5, 6)));

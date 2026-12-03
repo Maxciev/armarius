@@ -11,14 +11,14 @@
 //! what Armarius reads in that book's own text is shown.
 
 use armarius_lib::settings;
-use armarius_lib::sorting::collect::{collect_book, collect_covers, Authors, Net};
+use armarius_lib::sorting::collect::{Authors, Net, collect_book, collect_covers};
 use armarius_lib::sorting::evidence::{Evidence, Override};
-use armarius_lib::sorting::{arbitrate, SortConfig};
+use armarius_lib::sorting::{SortConfig, arbitrate};
 use serde_json::Value;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
+use std::sync::atomic::AtomicBool;
 use std::time::Instant;
 
 fn ids(list: &Value, key: &str) -> BTreeSet<String> {
@@ -69,14 +69,36 @@ fn main() {
         let found = collect_book(&net, &Authors::default(), &current, None, &|source| println!("  asking {source} at {:.0} s", started.elapsed().as_secs_f64()));
         println!("collected in {:.0} s", started.elapsed().as_secs_f64());
         for entry in found["isfdb"].as_array().into_iter().flatten() {
-            println!("  ISFDB {} {} | {} | series {} #{} (books in it: {}) | {}", entry["id"], entry["title"], entry["language"], entry["series"], entry["series_number"], entry["series_count"], entry["date"]);
+            println!(
+                "  ISFDB {} {} | {} | series {} #{} (books in it: {}) | {}",
+                entry["id"], entry["title"], entry["language"], entry["series"], entry["series_number"], entry["series_count"], entry["date"]
+            );
         }
-        println!("  Apple: {} editions: {:?}", found["apple"].as_array().map_or(0, Vec::len), found["apple"].as_array().into_iter().flatten().map(|a| format!("{} / {}", a["title"].as_str().unwrap_or(""), a["artist"].as_str().unwrap_or(""))).collect::<Vec<_>>());
-        println!("  Wikipedia: {} {} {} | Google Books: {} | Hardcover: {}", found["wiki"]["page"], found["wiki"]["year"], found["wiki"]["month"], found["gbooks"].get("error").map(|e| e.to_string()).unwrap_or_else(|| format!("{} editions", found["gbooks"].as_array().map_or(0, Vec::len))), found["hardcover"].get("error").unwrap_or(&found["hardcover"]["id"]));
+        println!(
+            "  Apple: {} editions: {:?}",
+            found["apple"].as_array().map_or(0, Vec::len),
+            found["apple"].as_array().into_iter().flatten().map(|a| format!("{} / {}", a["title"].as_str().unwrap_or(""), a["artist"].as_str().unwrap_or(""))).collect::<Vec<_>>()
+        );
+        println!(
+            "  Wikipedia: {} {} {} | Google Books: {} | Hardcover: {}",
+            found["wiki"]["page"],
+            found["wiki"]["year"],
+            found["wiki"]["month"],
+            found["gbooks"].get("error").map(|e| e.to_string()).unwrap_or_else(|| format!("{} editions", found["gbooks"].as_array().map_or(0, Vec::len))),
+            found["hardcover"].get("error").unwrap_or(&found["hardcover"]["id"])
+        );
         let evidence: Evidence = serde_json::from_value(found).expect("evidence");
         let config = SortConfig { own_rules: true, ..Default::default() };
         let d = arbitrate(&evidence, &Override::default(), &config);
-        println!("  proposal: {} | series {:?} #{:?} | first published {:?} | {} covers, recommended {:?}", d.proposed.title, d.proposed.series, d.proposed.series_index, d.proposed.pubdate, d.covers.len(), d.cover_recommended);
+        println!(
+            "  proposal: {} | series {:?} #{:?} | first published {:?} | {} covers, recommended {:?}",
+            d.proposed.title,
+            d.proposed.series,
+            d.proposed.series_index,
+            d.proposed.pubdate,
+            d.covers.len(),
+            d.cover_recommended
+        );
         println!("  notes: {:?}", d.notes.iter().map(|n| n.code.as_str()).collect::<Vec<_>>());
         return;
     }
@@ -100,9 +122,10 @@ fn main() {
             current["title"] = guess["title"].clone();
             current["authors"] = guess["authors"].clone();
         }
-        let file = current["formats"].as_array().and_then(|formats| formats.iter().find(|f| f["fmt"] == "EPUB")).map(|f| {
-            library.join(current["path"].as_str().unwrap_or("")).join(format!("{}.epub", f["name"].as_str().unwrap_or("")))
-        });
+        let file = current["formats"]
+            .as_array()
+            .and_then(|formats| formats.iter().find(|f| f["fmt"] == "EPUB"))
+            .map(|f| library.join(current["path"].as_str().unwrap_or("")).join(format!("{}.epub", f["name"].as_str().unwrap_or(""))));
         let started = Instant::now();
         let found = collect_book(&net, &authors, &current, file.as_deref().filter(|p: &&Path| p.is_file()), &|_| {});
         println!("\n[{id}] {} — {:.0} s", current["title"].as_str().unwrap_or(""), started.elapsed().as_secs_f64());
@@ -127,7 +150,14 @@ fn main() {
             found["title_variants"]["canonical"]["title"]
         );
         println!("  Wikipedia: {} {} {} / {} {} {}", golden["wiki"]["page"], golden["wiki"]["year"], golden["wiki"]["month"], found["wiki"]["page"], found["wiki"]["year"], found["wiki"]["month"]);
-        println!("  Hardcover: {} {} / {} {} {}", golden["hardcover"]["id"], golden["hardcover"]["release_year"], found["hardcover"]["id"], found["hardcover"]["release_year"], found["hardcover"].get("error").unwrap_or(&Value::Null));
+        println!(
+            "  Hardcover: {} {} / {} {} {}",
+            golden["hardcover"]["id"],
+            golden["hardcover"]["release_year"],
+            found["hardcover"]["id"],
+            found["hardcover"]["release_year"],
+            found["hardcover"].get("error").unwrap_or(&Value::Null)
+        );
         println!(
             "  file: ISBNs {} / {}, language {} / {}, characters {} / {}",
             golden["file"]["isbns"], found["file"]["isbns"], golden["file"]["text_language"], found["file"]["text_language"], golden["file"]["chars"], found["file"]["chars"]
@@ -138,10 +168,18 @@ fn main() {
             arbitrate(&evidence, &Override::default(), &config)
         };
         let (theirs, ours) = (decide(&golden), decide(&found));
-        let p = |d: &armarius_lib::sorting::Decision| (d.proposed.title.clone(), d.proposed.authors.clone(), d.proposed.series.clone(), d.proposed.series_index, d.proposed.pubdate.clone(), d.proposed.languages.clone());
+        let p = |d: &armarius_lib::sorting::Decision| {
+            (d.proposed.title.clone(), d.proposed.authors.clone(), d.proposed.series.clone(), d.proposed.series_index, d.proposed.pubdate.clone(), d.proposed.languages.clone())
+        };
         if p(&theirs) == p(&ours) {
             same += 1;
-            println!("  proposal: the same (title, authors, series, number, date, language); covers {} / {}, new summary {} / {}", theirs.covers.len(), ours.covers.len(), theirs.proposed.comments_html.is_some(), ours.proposed.comments_html.is_some());
+            println!(
+                "  proposal: the same (title, authors, series, number, date, language); covers {} / {}, new summary {} / {}",
+                theirs.covers.len(),
+                ours.covers.len(),
+                theirs.proposed.comments_html.is_some(),
+                ours.proposed.comments_html.is_some()
+            );
         } else {
             println!("  proposal DIFFERS:\n    scripts   {:?}\n    armarius {:?}", p(&theirs), p(&ours));
         }

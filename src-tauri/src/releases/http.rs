@@ -22,11 +22,7 @@ pub enum Body<'a> {
 
 impl Http {
     pub fn new() -> Self {
-        let agent: ureq::Agent = ureq::Agent::config_builder()
-            .http_status_as_error(false)
-            .timeout_global(Some(Duration::from_secs(45)))
-            .build()
-            .into();
+        let agent: ureq::Agent = ureq::Agent::config_builder().http_status_as_error(false).timeout_global(Some(Duration::from_secs(45))).build().into();
         Self { agent, last: Mutex::new(HashMap::new()) }
     }
 
@@ -44,17 +40,7 @@ impl Http {
     /// Sends a request and returns the JSON answer. Retries on "too many requests" and
     /// server errors; a 401 or 403 becomes the error code given in `auth_error`.
     #[allow(clippy::too_many_arguments)]
-    pub fn json(
-        &self,
-        service: &'static str,
-        interval: Duration,
-        method: &str,
-        url: &str,
-        query: &[(&str, &str)],
-        headers: &[(&str, &str)],
-        body: Body,
-        auth_error: &'static str,
-    ) -> AppResult<Value> {
+    pub fn json(&self, service: &'static str, interval: Duration, method: &str, url: &str, query: &[(&str, &str)], headers: &[(&str, &str)], body: Body, auth_error: &'static str) -> AppResult<Value> {
         self.send(service, interval, method, url, query, headers, body, auth_error, None, |response| {
             response.body_mut().read_json::<Value>().map_err(|e| AppError::new("source", format!("{service}: {e}")))
         })
@@ -126,13 +112,7 @@ impl Http {
                 200..=299 => return read(&mut response),
                 401 | 403 => return Err(AppError::new(auth_error, format!("{service}: HTTP {status}"))),
                 429 | 500..=599 if attempt < 4 => {
-                    let wait = response
-                        .headers()
-                        .get("retry-after")
-                        .and_then(|v| v.to_str().ok())
-                        .and_then(|v| v.trim().parse::<u64>().ok())
-                        .unwrap_or(5 * attempt)
-                        .min(60);
+                    let wait = response.headers().get("retry-after").and_then(|v| v.to_str().ok()).and_then(|v| v.trim().parse::<u64>().ok()).unwrap_or(5 * attempt).min(60);
                     sleep(Duration::from_secs(wait));
                 }
                 _ => return Err(AppError::new("source", format!("{service}: HTTP {status}"))),

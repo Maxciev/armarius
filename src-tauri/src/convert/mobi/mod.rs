@@ -36,13 +36,7 @@ pub fn read(path: &Path) -> AppResult<Book> {
     let data = std::fs::read(path)?;
     // loose HTML can nest very deep; the page writers walk it recursively, so they get room
     std::thread::scope(|scope| {
-        std::thread::Builder::new()
-            .name("mobi-read".into())
-            .stack_size(256 << 20)
-            .spawn_scoped(scope, || read_bytes(&data))
-            .map_err(failed)?
-            .join()
-            .map_err(|_| failed("the MOBI reader stopped"))?
+        std::thread::Builder::new().name("mobi-read".into()).stack_size(256 << 20).spawn_scoped(scope, || read_bytes(&data)).map_err(failed)?.join().map_err(|_| failed("the MOBI reader stopped"))?
     })
 }
 
@@ -74,15 +68,18 @@ pub fn read_bytes(data: &[u8]) -> AppResult<Book> {
     }
     // a joint file: the KF8 header follows a BOUNDARY record
     if let Some(k) = header.exth.as_ref().and_then(|e| e.kf8_header).map(|k| k as usize)
-        && k >= 1 && k < records.len() && records[k - 1] == b"BOUNDARY" {
-            let kf8_header = Header::parse(records[k], false);
-            if kf8_header.encryption != 0 {
-                return Err(AppError::new("convertDrm", ""));
-            }
-            if kf8_header.is_kf8() {
-                return kf8::read(records, k, &kf8_header, Some(&header), &pdb.name);
-            }
+        && k >= 1
+        && k < records.len()
+        && records[k - 1] == b"BOUNDARY"
+    {
+        let kf8_header = Header::parse(records[k], false);
+        if kf8_header.encryption != 0 {
+            return Err(AppError::new("convertDrm", ""));
         }
+        if kf8_header.is_kf8() {
+            return kf8::read(records, k, &kf8_header, Some(&header), &pdb.name);
+        }
+    }
     mobi6::read(records, &header, &pdb.name)
 }
 
@@ -150,13 +147,7 @@ pub fn details_of(data: &[u8]) -> Option<Details> {
     let records = &pdb.records;
     let header = Header::parse(records.first()?, textread);
     // a joint file: its KF8 header, after a BOUNDARY record, may say more
-    let kf8 = header
-        .exth
-        .as_ref()
-        .and_then(|e| e.kf8_header)
-        .map(|k| k as usize)
-        .filter(|&k| k >= 1 && k < records.len() && records[k - 1] == b"BOUNDARY")
-        .map(|k| Header::parse(records[k], false));
+    let kf8 = header.exth.as_ref().and_then(|e| e.kf8_header).map(|k| k as usize).filter(|&k| k >= 1 && k < records.len() && records[k - 1] == b"BOUNDARY").map(|k| Header::parse(records[k], false));
     // no name from the Palm database: "Mort-Terry_Pratchett" says less than the file's own name
     let meta = details(&header, kf8.as_ref(), "");
     let exth = header.exth.as_ref().or_else(|| kf8.as_ref()?.exth.as_ref());

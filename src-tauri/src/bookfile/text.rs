@@ -135,7 +135,8 @@ fn fb2(bytes: &[u8]) -> Option<String> {
 /// The words of an RTF file: its commands are dropped, its paragraphs kept.
 fn rtf(bytes: &[u8]) -> String {
     // groups that hold no text of the book: fonts, colours, styles, pictures, properties
-    const SILENT: [&str; 14] = ["fonttbl", "colortbl", "stylesheet", "info", "pict", "object", "header", "footer", "footnote", "themedata", "colorschememapping", "datastore", "latentstyles", "generator"];
+    const SILENT: [&str; 14] =
+        ["fonttbl", "colortbl", "stylesheet", "info", "pict", "object", "header", "footer", "footnote", "themedata", "colorschememapping", "datastore", "latentstyles", "generator"];
     let mut out = String::new();
     let mut silent_from: Option<usize> = None;
     let mut depth = 0usize;
@@ -545,7 +546,11 @@ mod tests {
             zip.write_all(xml.as_bytes()).unwrap();
             zip.finish().unwrap();
         };
-        zip_of("a.docx", "word/document.xml", "<w:document><w:body><w:p><w:r><w:t>First</w:t></w:r><w:r><w:tab/><w:t>line.</w:t></w:r></w:p><w:p><w:r><w:t>Second &lt;one&gt;.</w:t></w:r></w:p></w:body></w:document>");
+        zip_of(
+            "a.docx",
+            "word/document.xml",
+            "<w:document><w:body><w:p><w:r><w:t>First</w:t></w:r><w:r><w:tab/><w:t>line.</w:t></w:r></w:p><w:p><w:r><w:t>Second &lt;one&gt;.</w:t></w:r></w:p></w:body></w:document>",
+        );
         assert_eq!(read(&dir.join("a.docx"), "DOCX").unwrap().trim(), "First line.\nSecond <one>.");
         zip_of("a.odt", "content.xml", "<office:text><text:h>Title</text:h><text:p>One<text:line-break/>two.</text:p></office:text>");
         assert_eq!(read(&dir.join("a.odt"), "ODT").unwrap().trim(), "Title\nOne two.");

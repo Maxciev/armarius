@@ -68,9 +68,7 @@ pub fn from_name(stem: &str) -> FileMeta {
     let clean = stem.replace('_', " ");
     let clean = clean.split_whitespace().collect::<Vec<_>>().join(" ");
     match clean.split(" - ").collect::<Vec<_>>().as_slice() {
-        [title, author] if !title.trim().is_empty() && !author.trim().is_empty() => {
-            FileMeta { title: title.trim().to_string(), authors: vec![author.trim().to_string()], ..Default::default() }
-        }
+        [title, author] if !title.trim().is_empty() && !author.trim().is_empty() => FileMeta { title: title.trim().to_string(), authors: vec![author.trim().to_string()], ..Default::default() },
         _ => FileMeta { title: if clean.is_empty() { "Unknown".into() } else { clean }, ..Default::default() },
     }
 }
@@ -134,9 +132,11 @@ fn from_converter(details: crate::convert::book::Meta, cover: Option<Vec<u8>>) -
     meta.languages = details.language.as_deref().and_then(language_code).into_iter().collect();
     meta.publisher = details.publisher.map(|p| p.trim().to_string()).filter(|p| !p.is_empty());
     meta.published = details.published.as_deref().and_then(date);
-    meta.description = details.description.map(|d| d.trim().to_string()).filter(|d| !d.is_empty()).map(|d| {
-        if d.contains('<') { d } else { d.split("\n\n").map(|p| format!("<p>{}</p>", html_escape::encode_text(p.trim()))).collect() }
-    });
+    meta.description = details
+        .description
+        .map(|d| d.trim().to_string())
+        .filter(|d| !d.is_empty())
+        .map(|d| if d.contains('<') { d } else { d.split("\n\n").map(|p| format!("<p>{}</p>", html_escape::encode_text(p.trim()))).collect() });
     if let Some(number) = details.isbn.as_deref().and_then(isbn) {
         meta.identifiers.insert("isbn".into(), number);
     }
@@ -172,11 +172,50 @@ fn read_pdf(path: &Path) -> Option<FileMeta> {
 // ---------------------------------------------------------------- Languages
 
 const LANGUAGES: [(&str, &str); 44] = [
-    ("en", "eng"), ("fr", "fra"), ("de", "deu"), ("es", "spa"), ("it", "ita"), ("pt", "por"), ("nl", "nld"), ("ru", "rus"), ("uk", "ukr"),
-    ("pl", "pol"), ("tr", "tur"), ("ja", "jpn"), ("ko", "kor"), ("zh", "zho"), ("ar", "ara"), ("he", "heb"), ("sv", "swe"), ("da", "dan"),
-    ("no", "nor"), ("nb", "nob"), ("nn", "nno"), ("fi", "fin"), ("cs", "ces"), ("sk", "slk"), ("hu", "hun"), ("ro", "ron"), ("bg", "bul"),
-    ("el", "ell"), ("ca", "cat"), ("eu", "eus"), ("gl", "glg"), ("hr", "hrv"), ("sr", "srp"), ("sl", "slv"), ("lt", "lit"), ("lv", "lav"),
-    ("et", "est"), ("la", "lat"), ("hi", "hin"), ("th", "tha"), ("vi", "vie"), ("id", "ind"), ("fa", "fas"), ("eo", "epo"),
+    ("en", "eng"),
+    ("fr", "fra"),
+    ("de", "deu"),
+    ("es", "spa"),
+    ("it", "ita"),
+    ("pt", "por"),
+    ("nl", "nld"),
+    ("ru", "rus"),
+    ("uk", "ukr"),
+    ("pl", "pol"),
+    ("tr", "tur"),
+    ("ja", "jpn"),
+    ("ko", "kor"),
+    ("zh", "zho"),
+    ("ar", "ara"),
+    ("he", "heb"),
+    ("sv", "swe"),
+    ("da", "dan"),
+    ("no", "nor"),
+    ("nb", "nob"),
+    ("nn", "nno"),
+    ("fi", "fin"),
+    ("cs", "ces"),
+    ("sk", "slk"),
+    ("hu", "hun"),
+    ("ro", "ron"),
+    ("bg", "bul"),
+    ("el", "ell"),
+    ("ca", "cat"),
+    ("eu", "eus"),
+    ("gl", "glg"),
+    ("hr", "hrv"),
+    ("sr", "srp"),
+    ("sl", "slv"),
+    ("lt", "lit"),
+    ("lv", "lav"),
+    ("et", "est"),
+    ("la", "lat"),
+    ("hi", "hin"),
+    ("th", "tha"),
+    ("vi", "vie"),
+    ("id", "ind"),
+    ("fa", "fas"),
+    ("eo", "epo"),
 ];
 
 /// "en-US", "FR", "fre" → "eng", "fra", "fra"; a code not known here is kept as it is.
@@ -415,9 +454,9 @@ fn read_epub(path: &Path) -> Option<FileMeta> {
     }
     meta.publisher = named("publisher").find_map(text);
     meta.published = named("date").filter_map(|n| n.text()).find_map(date);
-    meta.description = named("description").find_map(|n| n.text().map(str::trim).filter(|t| !t.is_empty()).map(str::to_string)).map(|d| {
-        if d.contains('<') { d } else { format!("<p>{}</p>", html_escape::encode_text(&d)) }
-    });
+    meta.description = named("description")
+        .find_map(|n| n.text().map(str::trim).filter(|t| !t.is_empty()).map(str::to_string))
+        .map(|d| if d.contains('<') { d } else { format!("<p>{}</p>", html_escape::encode_text(&d)) });
     for node in named("identifier") {
         let Some(value) = node.text().map(str::trim).filter(|v| !v.is_empty()) else { continue };
         let scheme = node.attributes().find(|a| a.name() == "scheme").map(|a| a.value().to_lowercase()).unwrap_or_default();
@@ -441,10 +480,8 @@ fn read_epub(path: &Path) -> Option<FileMeta> {
     {
         meta.series = text(node);
         let refines = node.attribute("id").map(|id| format!("#{id}"));
-        meta.series_index = named("meta")
-            .find(|n| n.attribute("property") == Some("group-position") && n.attribute("refines") == refines.as_deref())
-            .and_then(|n| n.text())
-            .and_then(|t| t.trim().parse().ok());
+        meta.series_index =
+            named("meta").find(|n| n.attribute("property") == Some("group-position") && n.attribute("refines") == refines.as_deref()).and_then(|n| n.text()).and_then(|t| t.trim().parse().ok());
     }
     if meta.series.is_none() {
         meta.series_index = None;
@@ -588,7 +625,17 @@ pub(crate) mod tests {
         let _ = std::fs::remove_dir_all(&tmp);
         std::fs::create_dir_all(&tmp).unwrap();
         let path = tmp.join("B000W94FE6_EBOK.azw3");
-        let exth = [(100, "Pratchett, Terry"), (101, "Corgi"), (103, "Death takes an apprentice & regrets it."), (104, "0-552-13106-7"), (105, "Fantasy; Humour"), (106, "1987-11-12T00:00:00+00:00"), (113, "B000W94FE6"), (503, "Mort"), (524, "en-GB")];
+        let exth = [
+            (100, "Pratchett, Terry"),
+            (101, "Corgi"),
+            (103, "Death takes an apprentice & regrets it."),
+            (104, "0-552-13106-7"),
+            (105, "Fantasy; Humour"),
+            (106, "1987-11-12T00:00:00+00:00"),
+            (113, "B000W94FE6"),
+            (503, "Mort"),
+            (524, "en-GB"),
+        ];
         write_mobi(&path, &exth, &png(80, 120));
         let meta = read(&path);
         assert_eq!((meta.title.as_str(), meta.authors.clone()), ("Mort", vec!["Terry Pratchett".to_string()]));
@@ -670,4 +717,3 @@ pub(crate) mod tests {
         assert_eq!(resolve("content.opf", "cover.jpg"), "cover.jpg");
     }
 }
-

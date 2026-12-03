@@ -405,10 +405,7 @@ fn page_lines(page: &Page, index: usize) -> Vec<Line> {
         }
     }
     for drop in drops {
-        let target = lines
-            .iter_mut()
-            .filter(|l| l.y > drop.y - drop.size * 0.85 && l.y <= drop.y + 0.3 * drop.size && l.x > drop.x)
-            .min_by(|a, b| a.y.total_cmp(&b.y));
+        let target = lines.iter_mut().filter(|l| l.y > drop.y - drop.size * 0.85 && l.y <= drop.y + 0.3 * drop.size && l.x > drop.x).min_by(|a, b| a.y.total_cmp(&b.y));
         match target {
             Some(line) => {
                 let mut letter = drop.text.trim().to_string();
@@ -503,15 +500,15 @@ fn set_margins(lines: &mut [Line], m: &Measures) {
     let side: HashMap<(usize, u8), (f32, f32)> = by_side.iter().filter_map(|(k, g)| Some((*k, margins(g)?))).collect();
     let page: HashMap<(usize, u8), (f32, f32)> = by_page.iter().filter(|(_, g)| g.len() >= 8).filter_map(|(k, g)| Some((*k, margins(g)?))).collect();
     // the lines of a page with too few, all the same
-    let few: HashMap<(usize, u8), (f32, f32)> = by_page
-        .iter()
-        .map(|(k, g)| (*k, (g.iter().map(|l| l.x).fold(f32::INFINITY, f32::min), g.iter().map(|l| l.end_x).fold(f32::NEG_INFINITY, f32::max))))
-        .collect();
+    let few: HashMap<(usize, u8), (f32, f32)> =
+        by_page.iter().map(|(k, g)| (*k, (g.iter().map(|l| l.x).fold(f32::INFINITY, f32::min), g.iter().map(|l| l.end_x).fold(f32::NEG_INFINITY, f32::max)))).collect();
     for l in lines.iter_mut() {
         let key = (l.page, l.column);
         let (left, right) = match (side.get(&(l.page % 2, l.column)), page.get(&key)) {
             // the whole text moved, both its edges
-            (Some(&(left, right)), Some(&(page_left, page_right))) if (page_left - left).abs() > 1.5 * m.size && (page_right - right - (page_left - left)).abs() < 2.0 * m.size => (page_left, page_right),
+            (Some(&(left, right)), Some(&(page_left, page_right))) if (page_left - left).abs() > 1.5 * m.size && (page_right - right - (page_left - left)).abs() < 2.0 * m.size => {
+                (page_left, page_right)
+            }
             (Some(&s), _) => s,
             (None, Some(&p)) => p,
             (None, None) => few.get(&key).copied().unwrap_or((l.x, l.end_x)),
@@ -648,7 +645,9 @@ fn remove_margins(lines: &mut Vec<Line>, m: &Measures, names: &[String], page_co
     let offset = offsets.iter().filter(|&(_, &n)| n >= 3).max_by_key(|&(_, &n)| n).map(|(&o, _)| o);
     // once the book's page numbers are known, a number on its own that is not one of them stays
     // (a chapter's number); before the first of them, the front matter's (roman) ones go
-    let first_numbered = offset.and_then(|o| candidates.iter().filter(|&&(i, _, _)| page_number(&lines[i].text).and_then(|n| n.parse::<i64>().ok()).is_some_and(|n| n - lines[i].page as i64 == o)).map(|&(i, _, _)| lines[i].page).min());
+    let first_numbered = offset.and_then(|o| {
+        candidates.iter().filter(|&&(i, _, _)| page_number(&lines[i].text).and_then(|n| n.parse::<i64>().ok()).is_some_and(|n| n - lines[i].page as i64 == o)).map(|&(i, _, _)| lines[i].page).min()
+    });
     let mut drop: HashSet<usize> = HashSet::new();
     for &(i, side, apart) in &candidates {
         let l = &lines[i];
@@ -942,7 +941,8 @@ fn starts_paragraph(p: &Line, l: &Line, block_indent: Option<f32>, alone: bool, 
 // ------------------------------------------------------------------ headings
 
 const HEADING_WORDS: [&str; 22] = [
-    "chapter", "chapitre", "part", "partie", "book", "livre", "prologue", "epilogue", "épilogue", "interlude", "kapitel", "capítulo", "capitolo", "introduction", "preface", "préface", "foreword", "avant-propos", "appendix", "annexe", "acte", "act",
+    "chapter", "chapitre", "part", "partie", "book", "livre", "prologue", "epilogue", "épilogue", "interlude", "kapitel", "capítulo", "capitolo", "introduction", "preface", "préface", "foreword",
+    "avant-propos", "appendix", "annexe", "acte", "act",
 ];
 
 fn heading_word(text: &str) -> bool {
@@ -1253,7 +1253,10 @@ mod tests {
         let flow = reflow(&[Page { width: 400.0, height: 600.0, runs }], &[]);
         assert_eq!(
             texts(&flow),
-            ["It was a dark and stormy night; the rain fell in torrents, except at occasional intervals, when it was checked by a gust.", "Not far away a dog barked at the wind, and the night went on."]
+            [
+                "It was a dark and stormy night; the rain fell in torrents, except at occasional intervals, when it was checked by a gust.",
+                "Not far away a dog barked at the wind, and the night went on."
+            ]
         );
         assert!(flow.indented);
     }
@@ -1276,11 +1279,7 @@ mod tests {
 
     #[test]
     fn soft_hyphens_and_capitals_after_a_hyphen() {
-        let runs = vec![
-            Run { x: 55.0, ..full(100.0, "A long and windy inter\u{AD}") },
-            full(112.0, "lude, said Jean-"),
-            run(40.0, 124.0, 10.0, "Pierre to them."),
-        ];
+        let runs = vec![Run { x: 55.0, ..full(100.0, "A long and windy inter\u{AD}") }, full(112.0, "lude, said Jean-"), run(40.0, 124.0, 10.0, "Pierre to them.")];
         let flow = reflow(&[Page { width: 400.0, height: 600.0, runs }], &[]);
         assert_eq!(texts(&flow), ["A long and windy interlude, said Jean-Pierre to them."]);
     }

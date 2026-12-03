@@ -29,7 +29,7 @@ pub mod store;
 use crate::bookfile::{self, embed};
 use crate::convert;
 use crate::error::{AppError, AppResult};
-use crate::folder::card::{Card, COVER_FILE};
+use crate::folder::card::{COVER_FILE, Card};
 use crate::folder::{index, names};
 use crate::settings;
 use serde::{Deserialize, Serialize};
@@ -84,26 +84,8 @@ pub const PROFILES: [Profile; 10] = [
         // Amazon
         usb: &[(0x1949, 0)],
     },
-    Profile {
-        id: "tolino",
-        name: "tolino",
-        formats: &["EPUB", "PDF", "TXT"],
-        dirs: &[],
-        default_dir: "Books",
-        markers: &[&[".tolino"]],
-        labels: &["tolino"],
-        usb: &[],
-    },
-    Profile {
-        id: "sony",
-        name: "Sony Reader",
-        formats: &["EPUB", "PDF", "TXT"],
-        dirs: &[],
-        default_dir: "Sony_Reader/media/books",
-        markers: &[&["Sony_Reader"]],
-        labels: &[],
-        usb: &[],
-    },
+    Profile { id: "tolino", name: "tolino", formats: &["EPUB", "PDF", "TXT"], dirs: &[], default_dir: "Books", markers: &[&[".tolino"]], labels: &["tolino"], usb: &[] },
+    Profile { id: "sony", name: "Sony Reader", formats: &["EPUB", "PDF", "TXT"], dirs: &[], default_dir: "Sony_Reader/media/books", markers: &[&["Sony_Reader"]], labels: &[], usb: &[] },
     Profile {
         id: "nook",
         name: "Nook",
@@ -190,10 +172,7 @@ fn existing(store: &Store, relative: &str) -> Option<String> {
 impl Profile {
     /// The reader's books folder, relative to its root ("" for the root itself).
     pub fn books_dir(&self, store: &Store) -> String {
-        self.dirs
-            .iter()
-            .find_map(|(folder, books)| existing(store, folder).map(|real| format!("{real}{}", &books[folder.len()..])))
-            .unwrap_or_else(|| self.default_dir.to_string())
+        self.dirs.iter().find_map(|(folder, books)| existing(store, folder).map(|real| format!("{real}{}", &books[folder.len()..]))).unwrap_or_else(|| self.default_dir.to_string())
     }
 
     /// Whether the disk carries this family's own folders.
@@ -309,7 +288,7 @@ pub struct Manifest {
 #[cfg(windows)]
 fn mounted() -> Vec<Mounted> {
     use windows_sys::Win32::Storage::FileSystem::{GetDriveTypeW, GetLogicalDrives, GetVolumeInformationW};
-    use windows_sys::Win32::System::Diagnostics::Debug::{SetErrorMode, SEM_FAILCRITICALERRORS};
+    use windows_sys::Win32::System::Diagnostics::Debug::{SEM_FAILCRITICALERRORS, SetErrorMode};
     const REMOVABLE: u32 = 2;
     const FIXED: u32 = 3;
     let mut out = Vec::new();
@@ -337,12 +316,7 @@ fn mounted() -> Vec<Mounted> {
                 continue;
             }
             let end = label.iter().position(|c| *c == 0).unwrap_or(label.len());
-            out.push(Mounted {
-                root: PathBuf::from(format!("{letter}:\\")),
-                removable: kind == REMOVABLE,
-                label: String::from_utf16_lossy(&label[..end]),
-                serial: format!("{serial:08X}"),
-            });
+            out.push(Mounted { root: PathBuf::from(format!("{letter}:\\")), removable: kind == REMOVABLE, label: String::from_utf16_lossy(&label[..end]), serial: format!("{serial:08X}") });
         }
     }
     out
@@ -595,12 +569,7 @@ struct Copied {
 
 /// The card's details, for a reader's own database.
 fn details_for_kobo(card: &Card) -> kobo::Details {
-    kobo::Details {
-        title: card.title.clone(),
-        authors: card.authors.clone(),
-        description: card.description.clone(),
-        series: card.series.as_ref().map(|s| (s.name.clone(), s.index.unwrap_or(1.0))),
-    }
+    kobo::Details { title: card.title.clone(), authors: card.authors.clone(), description: card.description.clone(), series: card.series.as_ref().map(|s| (s.name.clone(), s.index.unwrap_or(1.0))) }
 }
 
 /// Tells a Kobo's database about the books whose files were replaced or whose details changed,
@@ -643,7 +612,17 @@ pub fn kept_format(device: &Device, manifest: &Manifest, elsewhere: &std::collec
 }
 
 #[allow(clippy::too_many_arguments)]
-fn send_book(library: &Path, device: &Device, store: &Store, folder: &str, card: &Card, manifest: &mut Manifest, elsewhere: Option<&String>, now: i64, cancel: &AtomicBool) -> Result<Copied, AppError> {
+fn send_book(
+    library: &Path,
+    device: &Device,
+    store: &Store,
+    folder: &str,
+    card: &Card,
+    manifest: &mut Manifest,
+    elsewhere: Option<&String>,
+    now: i64,
+    cancel: &AtomicBool,
+) -> Result<Copied, AppError> {
     let dir = library.join(folder);
     let existing = kept_path(store, manifest, elsewhere, &card.id);
     // the format of the copy already there first (another format would be another book for the
@@ -674,12 +653,7 @@ fn send_book(library: &Path, device: &Device, store: &Store, folder: &str, card:
 
     // EPUB: a copy that says what the card says, when the file itself says something else
     let cover = fs::read(dir.join(COVER_FILE)).ok();
-    let meta = embed::Embed {
-        title: &card.title,
-        authors: &card.authors,
-        series: card.series.as_ref().map(|s| (s.name.as_str(), s.index.unwrap_or(1.0))),
-        cover: cover.as_deref(),
-    };
+    let meta = embed::Embed { title: &card.title, authors: &card.authors, series: card.series.as_ref().map(|s| (s.name.as_str(), s.index.unwrap_or(1.0))), cover: cover.as_deref() };
     let staged = store.staging(&relative);
     let embedded = (format == "EPUB" || format == "KEPUB") && !embed::already_says(&source, &meta) && embed::write_copy(&source, &staged, &meta).is_ok();
     let written = if embedded { store.put_staged(&relative, &staged, cancel) } else { store.put_file(&relative, &source, cancel) };
@@ -830,7 +804,17 @@ pub struct Converting {
 /// the converted file stays in the library. `converting` is told the book's title, the format
 /// being made and how far it is (0 to 100).
 #[allow(clippy::too_many_arguments)]
-pub fn send_converting<F>(library: &Path, data: &Path, device: &Device, books: &[i64], allowed: Converting, now: i64, cancel: &AtomicBool, progress: F, converting: &dyn Fn(&str, &str, f32)) -> AppResult<SendReport>
+pub fn send_converting<F>(
+    library: &Path,
+    data: &Path,
+    device: &Device,
+    books: &[i64],
+    allowed: Converting,
+    now: i64,
+    cancel: &AtomicBool,
+    progress: F,
+    converting: &dyn Fn(&str, &str, f32),
+) -> AppResult<SendReport>
 where
     F: Fn(usize, usize, &str),
 {
@@ -914,7 +898,7 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::bookfile::tests::{png, write_epub, MORT_OPF};
+    use crate::bookfile::tests::{MORT_OPF, png, write_epub};
     use crate::folder::{self, add};
 
     fn disk(root: &Path, label: &str, removable: bool) -> Mounted {
@@ -1044,7 +1028,9 @@ mod tests {
         let row = |path: &str| {
             rusqlite::Connection::open(&database)
                 .unwrap()
-                .query_row("SELECT Title, ReadStatus, ___FileSize FROM content WHERE ContentID = ?1", [format!("file:///mnt/onboard/{path}")], |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?, r.get::<_, i64>(2)?)))
+                .query_row("SELECT Title, ReadStatus, ___FileSize FROM content WHERE ContentID = ?1", [format!("file:///mnt/onboard/{path}")], |r| {
+                    Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?, r.get::<_, i64>(2)?))
+                })
                 .unwrap()
         };
         let updated = refresh(&library, &data, &device, 1_795_429_950, &AtomicBool::new(false), |_, _, _| {}).unwrap();
@@ -1189,7 +1175,10 @@ mod tests {
         assert_eq!((plain.sent.len(), plain.no_format.len()), (0, 1));
 
         let heard = std::sync::Mutex::new(Vec::new());
-        let report = send_converting(&library, &data, &device, &[id], Converting { better: true, needed: true }, 1_795_429_900, &cancel, |_, _, _| {}, &|title, to, p| heard.lock().unwrap().push((title.to_string(), to.to_string(), p))).unwrap();
+        let report = send_converting(&library, &data, &device, &[id], Converting { better: true, needed: true }, 1_795_429_900, &cancel, |_, _, _| {}, &|title, to, p| {
+            heard.lock().unwrap().push((title.to_string(), to.to_string(), p))
+        })
+        .unwrap();
         assert_eq!((report.sent.clone(), report.converted.clone(), report.no_format.len(), report.failed.len()), (vec![id], vec![id], 0, 0));
         assert!(heard.lock().unwrap().iter().any(|(title, to, _)| title == "Mort" && to == "AZW3"));
         let sent = reader.join("documents/Armarius/Terry Pratchett/Mort - Terry Pratchett.azw3");
@@ -1386,10 +1375,7 @@ mod tests {
 
         let plugged = mtp::tests::plug(&backing, "ONYX", "NoteAir3C", "virtual-boox");
         let device = detect(&data).into_iter().find(|d| d.root == plugged.root).expect("the device is found");
-        assert_eq!(
-            (device.transport, device.profile.as_str(), device.recognised, device.books_folder.as_str(), device.name.as_str()),
-            ("mtp", "boox", "auto", "Books", "NoteAir3C")
-        );
+        assert_eq!((device.transport, device.profile.as_str(), device.recognised, device.books_folder.as_str(), device.name.as_str()), ("mtp", "boox", "auto", "Books", "NoteAir3C"));
         let device = at(&data, Path::new(&plugged.root)).unwrap();
 
         folder::open(&data, &library, 0).unwrap();

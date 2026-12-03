@@ -150,7 +150,9 @@ fn sidecar(store: &Store, found: &Found) -> Option<Sidecar> {
     // the file is written each time the book is closed: when it was last read
     let last_read = found.modified.map(card::iso);
     // the day it was said finished (noon, so that no time zone moves it to another day)
-    let finished = text(&summary["modified"]).filter(|d| d.len() == 10 && d.as_bytes()[4] == b'-' && d.as_bytes()[7] == b'-' && d.bytes().filter(u8::is_ascii_digit).count() == 8).map(|d| format!("{d}T12:00:00Z"));
+    let finished = text(&summary["modified"])
+        .filter(|d| d.len() == 10 && d.as_bytes()[4] == b'-' && d.as_bytes()[7] == b'-' && d.bytes().filter(u8::is_ascii_digit).count() == 8)
+        .map(|d| format!("{d}T12:00:00Z"));
     let read = match summary["status"].as_str().unwrap_or("") {
         "complete" => Some(ReadState { status: "read", percent: Some(100), date: finished.or(last_read) }),
         "reading" => Some(ReadState { status: "reading", percent, date: last_read }),
@@ -611,7 +613,16 @@ line ]] still]==], --[[ a comment
         assert_eq!(lua::parse("\u{FEFF}return {}".as_bytes()).unwrap(), serde_json::json!({}));
 
         // not a table KOReader wrote: nothing, never a panic
-        for bad in [&b"return { ["[..], b"return { a = 'unfinished }", b"return { a = 1 } trailing", b"os.execute('x')", b"return { a = \"line\nbreak\" }", b"", b"return { ['a'] 1 }", b"return { a = '\\q' }"] {
+        for bad in [
+            &b"return { ["[..],
+            b"return { a = 'unfinished }",
+            b"return { a = 1 } trailing",
+            b"os.execute('x')",
+            b"return { a = \"line\nbreak\" }",
+            b"",
+            b"return { ['a'] 1 }",
+            b"return { a = '\\q' }",
+        ] {
             assert_eq!(lua::parse(bad), None, "{}", String::from_utf8_lossy(bad));
         }
         let deep = format!("return {}{}", "{".repeat(200), "}".repeat(200));
@@ -659,7 +670,10 @@ line ]] still]==], --[[ a comment
         assert_eq!(paths, vec!["Books/Dull.pdf", "Books/Mort.epub", "Books/Unread.epub", "documents/Eric.azw3", "Pratchett/Sourcery.kepub.epub"]);
 
         let mort = &found[1];
-        assert_eq!((mort.title.as_str(), &mort.authors, &mort.series, mort.rating), ("Mort", &vec!["Terry Pratchett".to_string(), "Josh Kirby".to_string()], &Some(("Discworld".to_string(), Some(4.0))), Some(4)));
+        assert_eq!(
+            (mort.title.as_str(), &mort.authors, &mort.series, mort.rating),
+            ("Mort", &vec!["Terry Pratchett".to_string(), "Josh Kirby".to_string()], &Some(("Discworld".to_string(), Some(4.0))), Some(4))
+        );
         assert_eq!(mort.read, Some(ReadState { status: "read", percent: Some(100), date: Some("2026-11-20T12:00:00Z".into()) }));
 
         let sourcery = &found[4];

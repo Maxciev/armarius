@@ -7,8 +7,8 @@
 //! contents and start new pages. Nothing else is guessed (no Markdown, no capitals taken for
 //! titles), so that no text is ever lost or mistaken: every word of the file is in the book.
 
-use super::{assemble, decode, finish_meta, Block, Layout, BASE_CSS};
-use crate::convert::book::{escape, Book};
+use super::{BASE_CSS, Block, Layout, assemble, decode, finish_meta};
+use crate::convert::book::{Book, escape};
 use crate::error::AppResult;
 use regex::Regex;
 use std::path::Path;

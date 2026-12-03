@@ -9,7 +9,7 @@
 //! pages that are not well-formed XHTML and links that lead nowhere. calibre's EPUBs are kept
 //! in `<scratch>/calibre` and made again only when missing. The folder given is only read.
 
-use armarius_lib::convert::book::{resolve, strip_doctype, Book, Toc, XHTML};
+use armarius_lib::convert::book::{Book, Toc, XHTML, resolve, strip_doctype};
 use armarius_lib::convert::mobi;
 use std::collections::{HashMap, HashSet};
 use std::fs;
@@ -78,9 +78,10 @@ fn problems(book: &Book) -> Vec<String> {
             if book.item(&target).is_none() {
                 out.push(format!("{page}: {link} missing"));
             } else if let Some(f) = fragment.filter(|f| !f.is_empty())
-                && ids.get(&target).is_some_and(|i| !i.contains(&f)) {
-                    out.push(format!("{page}: {link} no such id"));
-                }
+                && ids.get(&target).is_some_and(|i| !i.contains(&f))
+            {
+                out.push(format!("{page}: {link} no such id"));
+            }
         }
     }
     fn walk(toc: &[Toc], book: &Book, ids: &HashMap<String, HashSet<String>>, out: &mut Vec<String>) {
@@ -115,20 +116,7 @@ fn main() {
         .filter(|p| p.extension().and_then(|e| e.to_str()).is_some_and(|e| ["mobi", "azw", "azw3", "prc", "pdb"].contains(&e.to_lowercase().as_str())))
         .collect();
     files.sort();
-    println!(
-        "{} {:<9} {:>7} {:>6}  {:>7} {:>7} {:>6}  {:>9}  {:>7}  {:>5}  {:<5} problems",
-        short("book", 38),
-        "kind",
-        "ours ms",
-        "cal s",
-        "words",
-        "calibre",
-        "diff",
-        "toc",
-        "pics",
-        "cover",
-        "meta"
-    );
+    println!("{} {:<9} {:>7} {:>6}  {:>7} {:>7} {:>6}  {:>9}  {:>7}  {:>5}  {:<5} problems", short("book", 38), "kind", "ours ms", "cal s", "words", "calibre", "diff", "toc", "pics", "cover", "meta");
     for path in files {
         let name = path.file_name().unwrap().to_string_lossy().to_string();
         let stem = path.file_stem().unwrap().to_string_lossy().to_string();
@@ -192,7 +180,17 @@ fn main() {
                     problems.len()
                 );
             }
-            None => println!("{} {:<9} {:>7.0} calibre failed; ours: {} words, toc {}, pics {}, cover {}, problems {}", short(&name, 38), kind(&data), read_ms, w_ours, toc_ours, pics_ours, cover_ours, problems.len()),
+            None => println!(
+                "{} {:<9} {:>7.0} calibre failed; ours: {} words, toc {}, pics {}, cover {}, problems {}",
+                short(&name, 38),
+                kind(&data),
+                read_ms,
+                w_ours,
+                toc_ours,
+                pics_ours,
+                cover_ours,
+                problems.len()
+            ),
         }
         for p in problems.iter().take(5) {
             println!("    ! {p}");

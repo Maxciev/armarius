@@ -87,17 +87,11 @@ fn implies(tag: &str) -> Option<&'static str> {
 /// Sources in voting order, with their weight.
 pub const SOURCES: &[(&str, f64)] = &[("apple", 1.0), ("hardcover", 1.0), ("gbooks", 1.0), ("ol", 1.0), ("calibre", 0.5)];
 
-static PATTERNS: LazyLock<Vec<(&'static str, Vec<FancyRegex>)>> =
-    LazyLock::new(|| GENRES.iter().map(|(t, ps)| (*t, ps.iter().map(|p| FancyRegex::new(p).unwrap()).collect())).collect());
+static PATTERNS: LazyLock<Vec<(&'static str, Vec<FancyRegex>)>> = LazyLock::new(|| GENRES.iter().map(|(t, ps)| (*t, ps.iter().map(|p| FancyRegex::new(p).unwrap()).collect())).collect());
 
 /// Raw genre labels grouped by record (one record = one edition) for each source.
 fn records_by_source(c: &Evidence) -> Vec<(&'static str, Vec<Vec<String>>)> {
-    let apple = c
-        .apple
-        .iter()
-        .filter(|a| !a.genres.is_empty())
-        .map(|a| a.genres.iter().filter(|g| !matches!(g.as_str(), "Books" | "Livres")).take(1).cloned().collect())
-        .collect();
+    let apple = c.apple.iter().filter(|a| !a.genres.is_empty()).map(|a| a.genres.iter().filter(|g| !matches!(g.as_str(), "Books" | "Livres")).take(1).cloned().collect()).collect();
     let hardcover = match &c.hardcover {
         Some(h) if !h.genres.is_empty() => vec![h.genres.iter().take(5).cloned().collect()],
         _ => vec![],
@@ -113,9 +107,7 @@ fn records_by_source(c: &Evidence) -> Vec<(&'static str, Vec<Vec<String>>)> {
 
 /// Tags recognised in a list of labels.
 fn tags_of(labels: &[String]) -> BTreeSet<&'static str> {
-    static AMBIGUOUS: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r"(science[- ]fiction|sci-?fi|\bsf\b).*(fantasy)|(fantasy).*(science[- ]fiction|sci-?fi|\bsf\b)").unwrap()
-    });
+    static AMBIGUOUS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(science[- ]fiction|sci-?fi|\bsf\b).*(fantasy)|(fantasy).*(science[- ]fiction|sci-?fi|\bsf\b)").unwrap());
     static SPLIT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\s*[/;,]\s*|\s+-\s+").unwrap());
     let mut hit = BTreeSet::new();
     for label in labels {
@@ -189,11 +181,7 @@ const FRENCH: &[(&str, &[&str])] = &[
 fn spelling_of(tag: &str) -> Option<&'static str> {
     let norm = |t: &str| t.trim().to_lowercase().replace(['-', '_'], " ").split_whitespace().collect::<Vec<_>>().join(" ");
     let n = norm(tag);
-    GENRES
-        .iter()
-        .map(|(t, _)| *t)
-        .filter(|t| is_genre(t))
-        .find(|t| norm(t) == n || FRENCH.iter().any(|(g, names)| g == t && names.iter().any(|f| norm(f) == n)))
+    GENRES.iter().map(|(t, _)| *t).filter(|t| is_genre(t)).find(|t| norm(t) == n || FRENCH.iter().any(|(g, names)| g == t && names.iter().any(|f| norm(f) == n)))
 }
 
 pub fn propose_tags(c: &Evidence, isfdb_type: Option<&str>, formats: &[String], protected: &[String], extra: &[String]) -> TagProposal {
@@ -269,10 +257,7 @@ pub fn propose_tags(c: &Evidence, isfdb_type: Option<&str>, formats: &[String], 
             tags.push(t.clone());
         }
     }
-    let explain = kept
-        .iter()
-        .filter_map(|t| why.get(t).filter(|w| !w.is_empty()).map(|w| (t.to_string(), w.iter().map(|s| s.to_string()).collect())))
-        .collect();
+    let explain = kept.iter().filter_map(|t| why.get(t).filter(|w| !w.is_empty()).map(|w| (t.to_string(), w.iter().map(|s| s.to_string()).collect()))).collect();
     let has_genre = kept.iter().any(|t| is_genre(t));
     TagProposal { tags, explain, unsure, has_genre }
 }

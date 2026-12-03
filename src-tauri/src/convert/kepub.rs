@@ -23,7 +23,8 @@ const STYLE: &str = r#"<style type="text/css" class="kobostylehacks">div#book-in
 /// Elements whose text is not the book's text, or must not get HTML inside it.
 const LEFT_ALONE: [&str; 8] = ["head", "script", "style", "svg", "math", "textarea", "noscript", "title"];
 /// Elements that start a new paragraph for the Kobo's numbering.
-const BLOCKS: [&str; 22] = ["p", "div", "h1", "h2", "h3", "h4", "h5", "h6", "li", "blockquote", "td", "th", "dt", "dd", "figcaption", "caption", "pre", "aside", "section", "article", "header", "footer"];
+const BLOCKS: [&str; 22] =
+    ["p", "div", "h1", "h2", "h3", "h4", "h5", "h6", "li", "blockquote", "td", "th", "dt", "dd", "figcaption", "caption", "pre", "aside", "section", "article", "header", "footer"];
 
 /// The end of a sentence: its punctuation, closing quotes or brackets, then the space after.
 static SENTENCE_END: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"[.!?…]+['"’”»)\]]*\s+"#).expect("a pattern"));
@@ -378,7 +379,8 @@ mod tests {
         assert!(page_to_epub(PAGE).is_none());
         let other = r#"<html><body><div id="main"><span class="small">x</span></div></body></html>"#;
         assert!(page_to_epub(other).is_none());
-        let mixed = r#"<html><body><div id="book-columns"><div id="book-inner"><div id="main"><span class="koboSpan" id="kobo.1.1"><span class="small">x</span></span></div></div></div></body></html>"#;
+        let mixed =
+            r#"<html><body><div id="book-columns"><div id="book-inner"><div id="main"><span class="koboSpan" id="kobo.1.1"><span class="small">x</span></span></div></div></div></body></html>"#;
         assert_eq!(page_to_epub(mixed).unwrap(), r#"<html><body><div id="main"><span class="small">x</span></div></body></html>"#);
     }
 

@@ -18,12 +18,12 @@ use crate::bookfile;
 use crate::calibre::Book;
 use crate::error::{AppError, AppResult};
 use rayon::prelude::*;
-use rusqlite::{params, Connection};
+use rusqlite::{Connection, params};
 use serde::Serialize;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::Path;
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use unicode_normalization::UnicodeNormalization;
 
 /// Changes when the way a text is cut and numbered changes: what was kept is then made again.
@@ -372,8 +372,14 @@ mod tests {
         // the same story as an EPUB file and as a plain text file under another name
         let tale = story("harbour", 500);
         write_book(&inbox.join("a.epub"), "The Harbour", "Ann Author", std::slice::from_ref(&tale));
-        fs::write(inbox.join("Le Port - Ann Author.txt"), tale.replace("<p>", "").replace("</p>", "
-")).unwrap();
+        fs::write(
+            inbox.join("Le Port - Ann Author.txt"),
+            tale.replace("<p>", "").replace(
+                "</p>", "
+",
+            ),
+        )
+        .unwrap();
         add::add(&library, &data, std::slice::from_ref(&inbox), 0, |_, _| {}).unwrap();
         let cancel = AtomicBool::new(false);
         let found = find(&library, &data, &cancel, &|_, _| {}).unwrap();
@@ -450,7 +456,12 @@ mod tests {
         assert_eq!(again.wholes.len(), found.wholes.len());
 
         // two books the user set apart are no longer shown together
-        let ids: Vec<i64> = found.wholes.iter().filter(|w| w.book.title == "The Complete Robot").flat_map(|w| [w.book.id, w.parts.iter().find(|p| p.book.title == "The Rest of the Robots").unwrap().book.id]).collect();
+        let ids: Vec<i64> = found
+            .wholes
+            .iter()
+            .filter(|w| w.book.title == "The Complete Robot")
+            .flat_map(|w| [w.book.id, w.parts.iter().find(|p| p.book.title == "The Rest of the Robots").unwrap().book.id])
+            .collect();
         duplicates::set_apart(&library, &data, &ids).unwrap();
         let after = find(&library, &data, &cancel, &|_, _| {}).unwrap();
         assert_eq!(after.wholes.iter().find(|w| w.book.title == "The Complete Robot").unwrap().parts.len(), 3);

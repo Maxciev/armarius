@@ -16,7 +16,7 @@
 use crate::durable;
 use crate::error::{AppError, AppResult};
 use crate::folder::card;
-use rusqlite::{params, Connection, OpenFlags};
+use rusqlite::{Connection, OpenFlags, params};
 use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -69,11 +69,7 @@ pub struct Written {
 
 /// "2", "2.5": a series number as the reader writes it.
 fn number(n: f64) -> String {
-    if (n - n.round()).abs() < 0.0005 {
-        format!("{}", n.round() as i64)
-    } else {
-        format!("{n}")
-    }
+    if (n - n.round()).abs() < 0.0005 { format!("{}", n.round() as i64) } else { format!("{n}") }
 }
 
 /// The reader's database opened to be read and written, never made where there is none.
@@ -161,7 +157,9 @@ pub fn write(root: &Path, changes: &[Change]) -> AppResult<(Written, Vec<String>
         // program may differ from it by a capital letter)
         let image = if has("ImageId") { "ImageId" } else { "NULL" };
         let known: Option<(String, Option<String>)> = tx
-            .query_row(&format!("SELECT ContentID, {image} FROM content WHERE ContentType = 6 AND ContentID = ?1 COLLATE NOCASE LIMIT 1"), [format!("{PREFIX}{}", change.path)], |r| Ok((r.get(0)?, r.get(1)?)))
+            .query_row(&format!("SELECT ContentID, {image} FROM content WHERE ContentType = 6 AND ContentID = ?1 COLLATE NOCASE LIMIT 1"), [format!("{PREFIX}{}", change.path)], |r| {
+                Ok((r.get(0)?, r.get(1)?))
+            })
             .ok();
         let Some((id, image)) = known else {
             written.unknown += 1;
@@ -277,7 +275,14 @@ pub mod tests {
         let tmp = std::env::temp_dir().join(format!("armarius-kobo-{}", std::process::id()));
         let _ = fs::remove_dir_all(&tmp);
         let (root, data) = (tmp.join("KOBOeReader"), tmp.join("data"));
-        kobo_database(&root, &[("A/Mort [4] - T. Pratchett.kepub.epub", "Mort [4]", "T. Pratchett", 0, 1000), ("A/Sourcery.epub", "Sourcery", "Terry Pratchett", 1, 2000), ("A/Eric.epub", "Eric", "Terry Pratchett", 2, 3000)]);
+        kobo_database(
+            &root,
+            &[
+                ("A/Mort [4] - T. Pratchett.kepub.epub", "Mort [4]", "T. Pratchett", 0, 1000),
+                ("A/Sourcery.epub", "Sourcery", "Terry Pratchett", 1, 2000),
+                ("A/Eric.epub", "Eric", "Terry Pratchett", 2, 3000),
+            ],
+        );
         let image = format!("{PREFIX}A/Mort [4] - T. Pratchett.kepub.epub").replace(['/', ' ', ':', '.'], "_");
         fs::create_dir_all(root.join(".kobo-images/12/34")).unwrap();
         fs::write(root.join(".kobo-images/12/34").join(format!("{image} - N3_FULL.parsed")), b"old cover").unwrap();
@@ -292,7 +297,12 @@ pub mod tests {
         assert_eq!(rows(&copy), rows(&database(&root)));
         assert!(copy.ends_with("reader-backups/1234ABCD-KOBOeReader/KoboReader-20261123T103000Z.sqlite"), "{}", copy.display());
 
-        let details = |title: &str, series: Option<(&str, f64)>| Details { title: title.into(), authors: vec!["Terry Pratchett".into(), "Josh Kirby".into()], description: Some("<p>Death takes an apprentice.</p>".into()), series: series.map(|(s, n)| (s.to_string(), n)) };
+        let details = |title: &str, series: Option<(&str, f64)>| Details {
+            title: title.into(),
+            authors: vec!["Terry Pratchett".into(), "Josh Kirby".into()],
+            description: Some("<p>Death takes an apprentice.</p>".into()),
+            series: series.map(|(s, n)| (s.to_string(), n)),
+        };
         let changes = [
             // a new cover: the file was replaced, the details changed, and the library says it was read
             Change { path: "A/Mort [4] - T. Pratchett.kepub.epub".into(), replaced: Some(1234), details: Some(details("Mort", Some(("Discworld", 4.0)))), read: Some("2026-11-11T21:28:11Z".into()) },
@@ -403,7 +413,12 @@ pub mod tests {
         fs::write(database(&root), &bytes).unwrap();
 
         // the change itself goes through; the check after it says what it found
-        let change = Change { path: "A/Mort.epub".into(), replaced: None, details: Some(Details { title: "Mort".into(), authors: vec!["Terry Pratchett".into()], description: None, series: None }), read: None };
+        let change = Change {
+            path: "A/Mort.epub".into(),
+            replaced: None,
+            details: Some(Details { title: "Mort".into(), authors: vec!["Terry Pratchett".into()], description: None, series: None }),
+            read: None,
+        };
         let error = write(&root, &[change]).unwrap_err();
         assert_eq!(error.code, "readerWrite");
         assert!(error.detail.starts_with("KoboReader.sqlite is damaged: "), "{}", error.detail);

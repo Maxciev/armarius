@@ -5,7 +5,7 @@
 //! The data folder must be the one of a TEST library (see `library_check`): its cards and covers
 //! are changed, then put back. Covers are really downloaded.
 
-use armarius_lib::folder::card::{history, Card, CARD_FILE, COVER_FILE};
+use armarius_lib::folder::card::{CARD_FILE, COVER_FILE, Card, history};
 use armarius_lib::folder::{apply, index};
 use armarius_lib::library;
 use armarius_lib::sorting::review::{self, BookChoice};

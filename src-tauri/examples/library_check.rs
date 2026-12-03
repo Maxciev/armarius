@@ -105,10 +105,18 @@ fn main() {
                     && std::fs::metadata(target.join(&mine.path).join(&f.name)).is_ok_and(|m| m.len() == f.size)
             });
         let mut parts = Vec::new();
-        if card.description != d.comments { parts.push("summary"); }
-        if card.publisher != d.publisher { parts.push("publisher"); }
-        if card.identifiers != d.identifiers { parts.push("identifiers"); }
-        if !sizes_ok { parts.push("files"); }
+        if card.description != d.comments {
+            parts.push("summary");
+        }
+        if card.publisher != d.publisher {
+            parts.push("publisher");
+        }
+        if card.identifiers != d.identifiers {
+            parts.push("identifiers");
+        }
+        if !sizes_ok {
+            parts.push("files");
+        }
         if !parts.is_empty() {
             differences += 1;
             if differences <= 20 {

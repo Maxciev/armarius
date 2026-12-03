@@ -13,8 +13,8 @@
 //! nothing is ever deleted.
 
 use super::add::{card_from_file, group};
-use super::card::{self, BookFile, Card, CARD_FILE, COVER_FILE};
-use super::create::{card_from_calibre, hash_file, is_empty_folder, read_calibre, Problem, Snapshot};
+use super::card::{self, BookFile, CARD_FILE, COVER_FILE, Card};
+use super::create::{Problem, Snapshot, card_from_calibre, hash_file, is_empty_folder, read_calibre};
 use super::{ensure_marker, index, names, read_marker};
 use crate::bookfile;
 use crate::calibre::{self, Details};
@@ -26,8 +26,8 @@ use serde::Serialize;
 use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::time::Instant;
 
 /// How deep a folder is searched for books.
@@ -445,7 +445,7 @@ pub fn adopt<F: Fn(Progress) + Sync>(data: &Path, target: &Path, now: i64, cance
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::bookfile::tests::{png, write_epub, MORT_OPF};
+    use crate::bookfile::tests::{MORT_OPF, png, write_epub};
     use crate::folder::create::tests::calibre_library;
 
     fn tmp(name: &str) -> PathBuf {

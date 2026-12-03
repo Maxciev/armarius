@@ -4,7 +4,7 @@
 //! too, when it is replaced), so that every change can be undone. The book's folder and files are
 //! then renamed after its new title and author.
 
-use super::card::{self, forget_entry, history, Card, Open, SeriesRef, COVER_FILE};
+use super::card::{self, COVER_FILE, Card, Open, SeriesRef, forget_entry, history};
 use super::{edit, index, names};
 use crate::calibre::Book;
 use crate::durable;
@@ -174,11 +174,7 @@ pub fn set_fields(card: &mut Card, d: &Decision, choice: &BookChoice, now: i64) 
     if accepted("tags")
         && let Some(proposed) = &p.tags
     {
-        let tags: Vec<String> = if d.tags_replace {
-            proposed.clone()
-        } else {
-            card.tags.iter().chain(proposed.iter()).collect::<BTreeSet<_>>().into_iter().cloned().collect()
-        };
+        let tags: Vec<String> = if d.tags_replace { proposed.clone() } else { card.tags.iter().chain(proposed.iter()).collect::<BTreeSet<_>>().into_iter().cloned().collect() };
         if set_of(&tags) != set_of(&card.tags) {
             card.tags = tags;
             mark(card, d, now, "tags", &["tags"]);
@@ -266,7 +262,8 @@ pub fn tidy(library: &Path, folder: &str, open: &mut Open, change: impl Fn(&mut 
         }
     })?;
     // a file that cannot be renamed now (open elsewhere) keeps its name
-    let kept_name: Vec<(String, String)> = open.card.renaming.iter().filter(|(new, old)| durable::rename(&dir.join(old), &dir.join(new)).is_err()).map(|(new, old)| (new.clone(), old.clone())).collect();
+    let kept_name: Vec<(String, String)> =
+        open.card.renaming.iter().filter(|(new, old)| durable::rename(&dir.join(old), &dir.join(new)).is_err()).map(|(new, old)| (new.clone(), old.clone())).collect();
     open.write(|card| {
         change(card);
         for (new, old) in &kept_name {
@@ -659,7 +656,7 @@ pub fn revert_in_batch(library: &Path, data: &Path, batch_id: &str, book: i64) -
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::folder::card::{BookFile, CalibreOrigin, Origin, CARD_FILE, CARD_FORMAT, HISTORY_DIR};
+    use crate::folder::card::{BookFile, CARD_FILE, CARD_FORMAT, CalibreOrigin, HISTORY_DIR, Origin};
     use crate::folder::ensure_marker;
     use crate::sorting::Proposed;
     use std::path::PathBuf;
@@ -993,7 +990,13 @@ mod tests {
         assert_eq!((proposed.cycle.as_deref(), proposed.cycle_index), (Some("Discworld"), Some(4.0)));
         let card = || Card::read(&lib.join(index::by_id(&data, id).unwrap().unwrap().folder)).unwrap();
         let none = |_: &Cover| -> AppResult<Vec<u8>> { panic!("no download expected") };
-        let validated = |own: OwnValues, refused: &[&str]| BookChoice { status: "validated".into(), cover: Some("current".into()), refused: refused.iter().map(|r| r.to_string()).collect(), own, ..Default::default() };
+        let validated = |own: OwnValues, refused: &[&str]| BookChoice {
+            status: "validated".into(),
+            cover: Some("current".into()),
+            refused: refused.iter().map(|r| r.to_string()).collect(),
+            own,
+            ..Default::default()
+        };
 
         // the proposed cycle and its number are written with the rest, with where they come from
         review::set_choice(&data, "death", id, validated(OwnValues::default(), &[])).unwrap();
@@ -1057,7 +1060,10 @@ mod tests {
         assert_eq!(fs::read(dir.join(COVER_FILE)).unwrap(), jpeg(60, 90, 90));
         assert_eq!(fs::read(dir.join("extras/cover-reserve.jpg")).unwrap(), jpeg(40, 60, 200));
         assert_eq!(crate::folder::edit::use_spare(&lib, &data, swapped.id, "../cover.jpg", 1_795_429_880).unwrap_err().code, "notFound");
-        assert_eq!(crate::folder::edit::spares(&lib, &data, swapped.id).unwrap().iter().map(|s| (s.name.clone(), s.w, s.h)).collect::<Vec<_>>(), vec![("extras/cover-reserve.jpg".to_string(), 40, 60)]);
+        assert_eq!(
+            crate::folder::edit::spares(&lib, &data, swapped.id).unwrap().iter().map(|s| (s.name.clone(), s.w, s.h)).collect::<Vec<_>>(),
+            vec![("extras/cover-reserve.jpg".to_string(), 40, 60)]
+        );
         crate::folder::edit::use_spare(&lib, &data, swapped.id, "extras/cover-reserve.jpg", 1_795_429_890).unwrap();
         let _ = fs::remove_dir_all(&tmp);
     }

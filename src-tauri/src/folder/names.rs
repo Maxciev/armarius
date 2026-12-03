@@ -10,10 +10,8 @@ pub const MAX_TITLE: usize = 60;
 const MAX_FILE_TITLE: usize = 50;
 const MAX_FILE_AUTHOR: usize = 30;
 
-const RESERVED: [&str; 22] = [
-    "con", "prn", "aux", "nul", "com1", "com2", "com3", "com4", "com5", "com6", "com7", "com8", "com9", "lpt1", "lpt2", "lpt3", "lpt4", "lpt5", "lpt6",
-    "lpt7", "lpt8", "lpt9",
-];
+const RESERVED: [&str; 22] =
+    ["con", "prn", "aux", "nul", "com1", "com2", "com3", "com4", "com5", "com6", "com7", "com8", "com9", "lpt1", "lpt2", "lpt3", "lpt4", "lpt5", "lpt6", "lpt7", "lpt8", "lpt9"];
 
 /// One path component: no character a file system or a sync service refuses, no trailing dot or
 /// space, never empty. Letters of every script are kept as they are.

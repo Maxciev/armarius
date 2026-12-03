@@ -9,12 +9,7 @@ const ARTICLES: &[&str] = &["the ", "a ", "an ", "le ", "la ", "les ", "l ", "de
 /// Lower case, no accents, punctuation turned into spaces, leading article removed.
 /// Letters of every script are kept.
 pub fn norm(text: &str) -> String {
-    let decomposed: String = text
-        .nfd()
-        .filter(|c| !unicode_normalization::char::is_combining_mark(*c))
-        .collect::<String>()
-        .to_lowercase()
-        .replace('&', " and ");
+    let decomposed: String = text.nfd().filter(|c| !unicode_normalization::char::is_combining_mark(*c)).collect::<String>().to_lowercase().replace('&', " and ");
     let mut out = String::with_capacity(decomposed.len());
     let mut space = false;
     for c in decomposed.chars() {
@@ -99,10 +94,7 @@ pub fn forms(title: &str) -> HashSet<String> {
     if let Some(index) = title.find(" (") {
         raw.push(title[..index].to_string());
     }
-    raw.iter()
-        .map(|t| numbers_as_digits(&norm(t)))
-        .filter(|t| t.chars().count() >= 2)
-        .collect()
+    raw.iter().map(|t| numbers_as_digits(&norm(t))).filter(|t| t.chars().count() >= 2).collect()
 }
 
 /// Removes a trailing series number in brackets: "Royal Assassin [2]", "Mort [4.5]", or a
@@ -131,11 +123,7 @@ const LINK_WORDS: &[&str] = &["the", "a", "an", "of", "and"];
 /// None when fewer than two words remain (too little to tell works apart).
 pub fn skeleton(title: &str) -> Option<String> {
     let normalized = numbers_as_digits(&norm(&strip_bracket_number(title)));
-    let words: Vec<&str> = normalized
-        .split(' ')
-        .filter(|w| !w.is_empty() && !LINK_WORDS.contains(w))
-        .map(|w| if w.chars().count() > 3 { w.strip_suffix('s').unwrap_or(w) } else { w })
-        .collect();
+    let words: Vec<&str> = normalized.split(' ').filter(|w| !w.is_empty() && !LINK_WORDS.contains(w)).map(|w| if w.chars().count() > 3 { w.strip_suffix('s').unwrap_or(w) } else { w }).collect();
     (words.len() >= 2 && words.iter().map(|w| w.chars().count()).sum::<usize>() >= 8).then(|| format!("~{}", words.join(" ")))
 }
 
@@ -176,17 +164,17 @@ pub fn split_edition_base(title: &str) -> Option<String> {
     let lower = title.to_lowercase().replace("part.", "part ");
     let cut = [", part ", " (part ", ": part ", " - part "].iter().filter_map(|marker| lower.rfind(marker)).max()?;
     let tail = &lower[cut..];
-    let mentions_number = tail.chars().any(|c| c.is_ascii_digit())
-        || ["one", "two", "three", "four", "five", " i", " ii", " iii"].iter().any(|w| tail.contains(w));
+    let mentions_number = tail.chars().any(|c| c.is_ascii_digit()) || ["one", "two", "three", "four", "five", " i", " ii", " iii"].iter().any(|w| tail.contains(w));
     if !mentions_number {
         return None;
     }
     // "Royal Assassin (Split Edition), Part 1 of 2" → "royal assassin"
     let mut head = lower[..cut].trim_end();
     if head.ends_with(')')
-        && let Some(open) = head.rfind(" (") {
-            head = &head[..open];
-        }
+        && let Some(open) = head.rfind(" (")
+    {
+        head = &head[..open];
+    }
     let base = norm(head);
     (!base.is_empty()).then_some(base)
 }
@@ -227,9 +215,7 @@ pub fn omnibus(title: &str) -> Option<Omnibus> {
     let normalized = norm(&strip_bracket_number(title));
     let words: Vec<&str> = normalized.split(' ').collect();
     let has = |w: &str| words.contains(&w);
-    let whole = WHOLE_WORDS.iter().any(|w| has(w))
-        || WHOLE_PHRASES.iter().any(|p| format!(" {normalized} ").contains(&format!(" {p} ")))
-        || (has("complete") && COMPLETE_WITH.iter().any(|w| has(w)));
+    let whole = WHOLE_WORDS.iter().any(|w| has(w)) || WHOLE_PHRASES.iter().any(|p| format!(" {normalized} ").contains(&format!(" {p} "))) || (has("complete") && COMPLETE_WITH.iter().any(|w| has(w)));
     let number = |w: &str| w.parse::<u32>().ok();
     for i in 0..words.len() {
         let Some(from) = number(words[i]) else { continue };
