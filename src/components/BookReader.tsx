@@ -248,8 +248,7 @@ export function BookReader({ lib, book, place, look, onLook, onPlace, onBookChan
       }
       shown?.remove();
     };
-    // (the book and its format do not change while the tab is open)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the book and its format do not change while the tab is open
   }, [book.id, format]);
 
   // the look chosen applies at once, and to every book

@@ -484,7 +484,7 @@ export function useFound(lib: LibraryView | null, query: string, filters: Filter
     }
     const typing = was.lib === lib && was.filtersKey === filtersKey && was.query !== query.trim();
     line.current!.want(key, { query: query.trim(), filters: tidy(filters) }, typing);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` holds the words and the filters: asked again when it changes
   }, [lib, indexed, active, key]);
   return useMemo(() => {
     if (!lib || !active) return EVERY_BOOK;

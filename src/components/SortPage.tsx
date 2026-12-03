@@ -256,7 +256,7 @@ function BatchView({ lib, batch, onChange, onBack, onLibraryChanged, onOpenSetti
   useEffect(() => {
     if (madeHere > madeSeen.current) reload().catch(() => {});
     madeSeen.current = madeHere;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- read again when a cover is made: `reload` is new at each drawing
   }, [madeHere]);
 
   /**

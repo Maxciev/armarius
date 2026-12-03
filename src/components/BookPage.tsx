@@ -261,7 +261,7 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onOpenSet
       cancelled = true;
       if (url) URL.revokeObjectURL(url);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the stamp names the book, its version and its cover: fetched again when one changes
   }, [stamp]);
 
   /** Runs a change, then shows the book as it is now. */

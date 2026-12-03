@@ -619,8 +619,7 @@ function App() {
     }
     return { series: map, preferredStore: settings?.preferredStore ?? null };
   }, [series, settings]);
-  // The language changes the order of each author's books (collation), so it is a dependency too.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the language changes the order of each author's books (collation)
   const authors = useMemo(() => (lib ? buildAuthors(lib.books) : []), [lib, i18n.language]);
   const authorCount = authors.length;
   const libraryFolder = lib?.kind === "folder" ? lib.folder : null;
@@ -642,7 +641,7 @@ function App() {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- a filter this library cannot have is forgotten when the library changes
     if (lib && lib.kind !== "folder" && filters.read) setFilters((current) => tidy({ ...current, read: undefined }));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- looked at when the library changes, not when the filter does
   }, [lib]);
   // a language no book is in any more (another library, books removed) is forgotten
   // (known to the window's count or to the index's: either may name it)
@@ -651,7 +650,7 @@ function App() {
     const known = filters.languages.filter((code) => languageGroups.some((g) => g.code === code) || facets.languages.some((c) => c.value === code));
     // eslint-disable-next-line react-hooks/set-state-in-effect -- a language no book has is forgotten when the books change
     if (known.length !== filters.languages.length) setFilters((current) => tidy({ ...current, languages: known }));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- looked at when the books change, not at each language chosen
   }, [lib, facets, languageGroups]);
   // (made again when the answer changes, not at each key: the answer before stays while one is awaited)
   const foundIds = found.ids;
@@ -662,8 +661,7 @@ function App() {
       const books = foundIds.map((id) => booksById.get(id)).filter((b): b is Book => !!b);
       return relevance ? books : sortBooks(books, sort);
     },
-    // The language changes the sort order (collation), so it is a dependency too.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the language changes the order (collation): a dependency the rule cannot see
     [lib, booksById, foundIds, sort, relevance, i18n.language],
   );
   // the shelf whose page is shown, and its books
@@ -676,7 +674,7 @@ function App() {
             sort,
           )
         : [],
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the language changes the order (collation): a dependency the rule cannot see
     [userShelf, booksById, sort, i18n.language],
   );
   // books whose details were never validated in "To organize"
@@ -684,8 +682,7 @@ function App() {
 
   const shelf = useMemo(
     () => (lib && page.kind === "shelf" ? shelfBooks(lib.books, page.by, page.name) : []),
-    // The language changes the sort order (collation), so it is a dependency too.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the language changes the order (collation): a dependency the rule cannot see
     [lib, page, i18n.language],
   );
 

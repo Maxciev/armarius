@@ -58,7 +58,7 @@ export function CommandPalette({ commands, findBooks, series, authors, shelves, 
         if (mine === asked.current) setBooksFound({ typed, books: books.slice(0, MOST.books) });
       })
       .catch(() => {});
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- asked when what is typed changes: the window gives a new `findBooks` at each drawing
   }, [typed]);
   const found = useMemo((): Command[] => {
     const words = normalize(typed).split(" ").filter(Boolean);
@@ -76,7 +76,7 @@ export function CommandPalette({ commands, findBooks, series, authors, shelves, 
       out.push({ key: `author:${a.name}`, label: a.name, hint: t("sort.fields.authors"), run: () => onAuthor(a.name) });
     if (booksFound.typed === typed) for (const b of booksFound.books) out.push({ key: `book:${b.id}`, label: b.title, hint: b.authors.join(", "), run: () => onBook(b) });
     return out;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the handlers and `t` are new at each of the window's drawings and do the same
   }, [typed, commands, series, authors, shelves, booksFound]);
   const active = Math.min(at, found.length - 1);
 

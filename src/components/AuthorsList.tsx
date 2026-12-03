@@ -34,8 +34,7 @@ export function AuthorsList({ lib, authors, query, onOpen, onMenu, scrollRef }: 
       return words.every((w) => hay.includes(w));
     });
     return sortAuthors(list, order);
-    // The language changes the sort order (collation), so it is a dependency too.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the language changes the order (collation): a dependency the rule cannot see
   }, [authors, query, order, i18n.language]);
 
   return (

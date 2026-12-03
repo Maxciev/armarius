@@ -315,7 +315,7 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
   const compared = useMemo(() => {
     if (!focus || !lib) return [];
     return focus.kind === "author" ? shelfBooks(lib.books, "author", focus.name) : lib.books.filter((b) => b.series === focus.name).sort((a, b) => a.seriesIndex - b.seriesIndex);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the language changes the order (collation): a dependency the rule cannot see
   }, [focus, lib, i18n.language]);
   /** Books of that author on the reader that the library does not have. */
   const strangers = useMemo(() => {

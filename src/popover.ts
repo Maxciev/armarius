@@ -16,7 +16,7 @@ export function useDismiss(open: boolean, close: () => void, box: RefObject<HTML
       document.removeEventListener("mousedown", outside);
       document.removeEventListener("keydown", escape);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- set while the panel is open; `close` is often new at each drawing
   }, [open]);
 }
 
