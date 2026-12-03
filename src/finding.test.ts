@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Book } from "./types";
-import { NO_READER, asking, facetsLocally, filterCount, findLocally, pieces, sameSearch, tidy, toggled } from "./finding";
+import { NO_READER, SearchLine, TYPING_WAIT, asking, asksIndexOnly, facetsLocally, filterCount, findLocally, pieces, sameSearch, shelfToUpdate, staysWithShelf, tidy, toggled, type Shelf } from "./finding";
 
 let next = 1;
 function book(title: string, more: Partial<Book> = {}): Book {
@@ -39,15 +39,15 @@ const titles = (query: string, filters = {}, readers: Parameters<typeof findLoca
 describe("what is typed", () => {
   it("is cut in words, words kept together, fields and words left out", () => {
     expect(pieces('le guin tag:"science fiction" -vampire rating:4+')).toEqual([
-      { negate: false, field: null, value: "le" },
-      { negate: false, field: null, value: "guin" },
-      { negate: false, field: "tag", value: "science fiction" },
-      { negate: true, field: null, value: "vampire" },
-      { negate: false, field: "rating", value: "4+" },
+      { negate: false, field: null, value: "le", together: false },
+      { negate: false, field: null, value: "guin", together: false },
+      { negate: false, field: "tag", value: "science fiction", together: true },
+      { negate: true, field: null, value: "vampire", together: false },
+      { negate: false, field: "rating", value: "4+", together: false },
     ]);
     expect(pieces("«le guin» -author:tolkien")).toEqual([
-      { negate: false, field: null, value: "le guin" },
-      { negate: true, field: "author", value: "tolkien" },
+      { negate: false, field: null, value: "le guin", together: true },
+      { negate: true, field: "author", value: "tolkien", together: false },
     ]);
     expect(pieces("   ")).toEqual([]);
   });
@@ -98,6 +98,33 @@ describe("the plain search, without the index", () => {
     expect(titles("hobbit", { tags: ["Humour"] })).toEqual([]);
   });
 
+  it("finds a word anywhere in a name, as the search did before the index", () => {
+    expect(titles("olkien")).toEqual(["The Hobbit"]);
+    expect(titles("ossed")).toEqual(["Les Dépossédés"]);
+    expect(titles("author:guin")).toEqual(["Les Dépossédés"]);
+    // words kept together are found together
+    expect(titles("guin le")).toEqual(["Les Dépossédés"]);
+    expect(titles('"guin le"')).toEqual([]);
+    expect(titles('"le guin"')).toEqual(["Les Dépossédés"]);
+  });
+
+  it("answers what a book's line can say, and finds nothing for what only the index knows", () => {
+    // the publisher filter is not left out: no book is known to be from that publisher
+    expect(titles("", { publishers: ["Gollancz"] })).toEqual([]);
+    expect(titles("mort", { publishers: ["Gollancz"] })).toEqual([]);
+    expect(titles("publisher:gollancz")).toEqual([]);
+    expect(titles("isbn:9780552131063")).toEqual([]);
+    expect(titles("summary:death")).toEqual([]);
+    // and the page says why
+    expect(asksIndexOnly("", { publishers: ["Gollancz"] })).toBe(true);
+    expect(asksIndexOnly("mort isbn:978", {})).toBe(true);
+    expect(asksIndexOnly("mort tag:fantasy", { publishers: [] })).toBe(false);
+    // "added:", which the line does say
+    expect(titles("added:7d")).toEqual(["Mort"]);
+    expect(titles("added:2026-06")).toEqual(["Les Dépossédés"]);
+    expect(titles("added:2025")).toEqual(["The Hobbit"]);
+  });
+
   it("knows what is on which e-reader", () => {
     const readers = [
       { key: "kobo", name: "Kobo", profile: "kobo", seenAt: "", books: [mort.id, hobbit.id] },
@@ -134,5 +161,100 @@ describe("the filters", () => {
       { value: "PDF", books: 1 },
     ]);
     expect([facets.yearFrom, facets.yearTo, facets.rated, facets.read, facets.reading, facets.organized]).toEqual([1937, 2007, 3, 1, 1, 1]);
+  });
+});
+
+describe("the smart shelf a search came from", () => {
+  const shelf: Shelf = { id: "s1", name: "Fantasy", search: { query: "tag:fantasy", filters: {} }, pinned: true, books: [], created: "" };
+
+  it("is offered an update once its search was changed, not before", () => {
+    expect(shelfToUpdate(shelf, { query: "tag:fantasy", filters: {} })).toBeNull();
+    expect(shelfToUpdate(shelf, { query: "tag:fantasy", filters: { read: "unread" } })).toBe(shelf);
+    expect(shelfToUpdate(null, { query: "mort", filters: {} })).toBeNull();
+    expect(shelfToUpdate(shelf, null)).toBeNull();
+  });
+
+  it("is the search's no more once the search is emptied or the library left", () => {
+    expect(staysWithShelf("library", "tag:fantasy dragon", {})).toBe(true);
+    expect(staysWithShelf("library", "", { read: "unread" })).toBe(true);
+    expect(staysWithShelf("library", "  ", {})).toBe(false);
+    expect(staysWithShelf("series", "tag:fantasy", {})).toBe(false);
+    expect(staysWithShelf("userShelf", "tag:fantasy", {})).toBe(false);
+  });
+});
+
+describe("the questions put to the index", () => {
+  /** A question whose answer comes when the test says. */
+  function index() {
+    const asked: { args: string; answer: (ids: number[]) => void; fail: (e: unknown) => void }[] = [];
+    const ask = (args: string) =>
+      new Promise<number[]>((answer, fail) => {
+        asked.push({ args, answer, fail });
+      });
+    const shown: [string, number[]][] = [];
+    const line = new SearchLine<string, number[]>(ask, (key, ids) => shown.push([key, ids]), () => {});
+    return { asked, shown, line };
+  }
+  const settle = () => vi.advanceTimersByTimeAsync(0);
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("waits for the keys to stop before asking, and asks once", async () => {
+    const { asked, line } = index();
+    for (const word of ["d", "dr", "dra", "drag", "drago", "dragon"]) {
+      line.want(word, word, true);
+      await vi.advanceTimersByTimeAsync(TYPING_WAIT / 2);
+    }
+    expect(asked).toEqual([]);
+    await vi.advanceTimersByTimeAsync(TYPING_WAIT);
+    expect(asked.map((q) => q.args)).toEqual(["dragon"]);
+  });
+
+  it("asks a filter at once, without waiting", () => {
+    const { asked, line } = index();
+    line.want("read", "read", false);
+    expect(asked.map((q) => q.args)).toEqual(["read"]);
+  });
+
+  it("has one question out at a time, and asks what is wanted once it is answered", async () => {
+    const { asked, shown, line } = index();
+    line.want("dr", "dr", false);
+    line.want("dragon", "dragon", false);
+    line.want("dragons", "dragons", false);
+    expect(asked.map((q) => q.args)).toEqual(["dr"]);
+    asked[0].answer([1, 2, 3]);
+    await settle();
+    // ("dr" is not what is wanted any more: not shown; "dragon" was never asked)
+    expect(shown).toEqual([]);
+    expect(asked.map((q) => q.args)).toEqual(["dr", "dragons"]);
+    asked[1].answer([2]);
+    await settle();
+    expect(shown).toEqual([["dragons", [2]]]);
+    expect(line.awaiting).toBe(false);
+  });
+
+  it("never lets a late answer replace a newer one", async () => {
+    const { asked, shown, line } = index();
+    line.want("a", "a", false);
+    asked[0].answer([1]);
+    await settle();
+    line.want("b", "b", false);
+    asked[1].answer([2]);
+    await settle();
+    // an answer to a question already settled, or to nothing asked now, is dropped
+    asked[0].answer([9]);
+    line.want("c", "c", false);
+    line.clear();
+    asked[2].answer([3]);
+    await settle();
+    expect(shown).toEqual([
+      ["a", [1]],
+      ["b", [2]],
+    ]);
   });
 });

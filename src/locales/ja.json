@@ -12,6 +12,7 @@
   },
   "search": {
     "label": "検索",
+    "indexOnly": "ライブラリの索引がないため、出版社・ISBN・あらすじはわかりません。それらを求める検索では、ここでは本が見つかりません。",
     "placeholder": "タイトル、著者、シリーズ…"
   },
   "count": {
@@ -21,6 +22,7 @@
   },
   "library": {
     "title": "ライブラリ",
+    "searching": "検索中…",
     "noneOpen": "ライブラリが開かれていません。",
     "results_other": "「{{query}}」の検索結果：{{count, number}} 冊",
     "noMatch": "一致する本はありません。",
@@ -586,6 +588,10 @@
     "unreachable": "現在、ライブラリのフォルダーにアクセスできません（ディスクが接続されていないか、同期フォルダーが起動していません）。表示されているのは、前回開いたときに把握していた本です。",
     "rescanHint": "ほかのデバイスがフォルダー内で追加・変更・削除した本は、フォルダーを再読み込みすると表示されます。",
     "rescanning": "フォルダーを読み込んでいます…",
+    "readingBooks": "アップデート後、ライブラリのフォルダーを読み直しています：{{total, number}} 冊見つかりました…",
+    "readingCards": "本のカードを読んでいます：{{done, number}} / {{total, number}}",
+    "readingCovers": "サムネイルを作り直しています：{{done, number}} / {{total, number}}",
+    "readingFailed": "ライブラリのフォルダーを読み直せませんでした（{{detail}}）。表示されている本は Armarius がすでに知っていたものです。次に開くときにもう一度試します。",
     "rescanDone_other": "フォルダーには {{n}} 冊あります。追加：{{added}}、変更：{{updated}}、削除：{{removed}}。",
     "unreadable_other": "{{n}} 個のフォルダーで情報カードを読み取れません："
   },

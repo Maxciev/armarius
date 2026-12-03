@@ -12,6 +12,7 @@
   },
   "search": {
     "label": "搜尋",
+    "indexOnly": "沒有書庫的索引，就不知道出版社、ISBN 和簡介：要求這些的搜尋在這裡找不到任何書。",
     "placeholder": "書名、作者、系列…"
   },
   "count": {
@@ -21,6 +22,7 @@
   },
   "library": {
     "title": "書庫",
+    "searching": "正在搜尋…",
     "noneOpen": "尚未開啟書庫。",
     "results_other": "「{{query}}」的搜尋結果：{{count, number}} 本書",
     "noMatch": "沒有符合的書。",
@@ -586,6 +588,10 @@
     "unreachable": "目前無法存取書庫資料夾（磁碟未連接，或同步資料夾未啟動）。顯示的是上次開啟時已知的書。",
     "rescanHint": "其他裝置在資料夾中加入、變更或移除的書，會在重新讀取資料夾後顯示。",
     "rescanning": "正在讀取資料夾…",
+    "readingBooks": "更新後正在重新讀取書庫資料夾：已找到 {{total, number}} 本書…",
+    "readingCards": "正在讀取書籍卡片：{{done, number}} / {{total, number}}",
+    "readingCovers": "正在重新產生縮圖：{{done, number}} / {{total, number}}",
+    "readingFailed": "無法重新讀取書庫資料夾（{{detail}}）。顯示的是 Armarius 已經知道的書；下次開啟時會再試一次。",
     "rescanDone_other": "資料夾中有 {{n}} 本書。新增：{{added}}，變更：{{updated}}，移除：{{removed}}。",
     "unreadable_other": "{{n}} 個資料夾中的記錄無法讀取："
   },

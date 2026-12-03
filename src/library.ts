@@ -28,16 +28,25 @@ export function fmtIndex(index: number | null | undefined): string {
 }
 
 let thumbsEpoch = 0;
+/** Books whose cover changed since the thumbnails were last all fetched again: how many times. */
+const thumbChanged = new Map<number, number>();
 
 /** Call when covers changed on disk: thumbnails already shown are fetched again. */
 export function bumpThumbs() {
   thumbsEpoch += 1;
+  thumbChanged.clear();
 }
 
-export function thumbUrl(lib: LibraryView, book: Book): string | null {
+/** Call when one book's cover may have changed: its thumbnail alone is fetched again. */
+export function bumpThumb(id: number) {
+  thumbChanged.set(id, (thumbChanged.get(id) ?? 0) + 1);
+}
+
+export function thumbUrl(lib: Pick<LibraryView, "thumbsDir" | "importedAt">, book: Book): string | null {
   if (!book.hasCover) return null;
   const sep = lib.thumbsDir.includes("\\") ? "\\" : "/";
-  return `${convertFileSrc(`${lib.thumbsDir}${sep}${book.thumb ?? `${book.id}.jpg`}`)}?v=${lib.importedAt}-${thumbsEpoch}`;
+  const own = thumbChanged.get(book.id);
+  return `${convertFileSrc(`${lib.thumbsDir}${sep}${book.thumb ?? `${book.id}.jpg`}`)}?v=${lib.importedAt}-${thumbsEpoch}${own ? `.${own}` : ""}`;
 }
 
 /** A file size in the current language: "3.7 GB", "850 MB". */
@@ -105,12 +114,17 @@ export type SortKey = "added" | "title" | "author" | "pubdate";
 
 export const SORT_KEYS: SortKey[] = ["added", "title", "author", "pubdate"];
 
+/** Two dates written as ISO text, in their order (plain text order: no language's rules, many times faster on 100,000 books). */
+function dateOrder(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
 export function sortBooks(books: Book[], key: SortKey): Book[] {
   const list = [...books];
   const c = collator();
   switch (key) {
     case "added":
-      return list.sort((a, b) => (b.added ?? "").localeCompare(a.added ?? "") || b.id - a.id);
+      return list.sort((a, b) => dateOrder(b.added ?? "", a.added ?? "") || b.id - a.id);
     case "title":
       return list.sort((a, b) => c.compare(a.sort, b.sort));
     case "author":
@@ -122,7 +136,7 @@ export function sortBooks(books: Book[], key: SortKey): Book[] {
           c.compare(a.sort, b.sort),
       );
     case "pubdate":
-      return list.sort((a, b) => (a.pubdate ?? "9999").localeCompare(b.pubdate ?? "9999") || c.compare(a.sort, b.sort));
+      return list.sort((a, b) => dateOrder(a.pubdate ?? "9999", b.pubdate ?? "9999") || c.compare(a.sort, b.sort));
   }
 }
 
@@ -142,17 +156,24 @@ function lastNameFirst(name: string): string {
   return parts.length > 1 ? `${parts[parts.length - 1]}, ${parts.slice(0, -1).join(" ")}` : name;
 }
 
+/** The authors of the library and their books, in one pass over the books. */
 export function buildAuthors(books: Book[]): AuthorInfo[] {
   const names = new Map<string, string>();
+  const theirs = new Map<string, Book[]>();
   for (const book of books) {
     for (const author of book.authors) {
       // a book by this author alone knows how their name is filed
       if (book.authors.length === 1 && book.authorSort) names.set(author, book.authorSort);
       else if (!names.has(author)) names.set(author, "");
+      const own = theirs.get(author);
+      // (an author named twice on one book has it once)
+      if (!own) theirs.set(author, [book]);
+      else if (own[own.length - 1] !== book) own.push(book);
     }
   }
+  const order = readingOrder();
   return [...names].map(([name, sort]) => {
-    const own = shelfBooks(books, "author", name);
+    const own = (theirs.get(name) ?? []).sort(order);
     return { name, sort: sort || lastNameFirst(name), books: own, series: new Set(own.map((b) => b.series).filter(Boolean)).size };
   });
 }
@@ -174,23 +195,17 @@ export function shelfBooks(books: Book[], by: ShelfBy, name: string): Book[] {
     const place = (b: Book) => b.customSeries.find((x) => x.value === name)?.index ?? Number.MAX_VALUE;
     return books.filter((b) => b.customSeries.some((x) => x.value === name)).sort((a, b) => place(a) - place(b) || a.seriesIndex - b.seriesIndex || c.compare(a.sort, b.sort));
   }
-  return books
-    .filter((b) => b.authors.includes(name))
-    .sort(
-      (a, b) =>
-        // the series first, each in its order; then the books on their own, oldest first
-        Number(!a.series) - Number(!b.series) ||
-        c.compare(a.series ?? "", b.series ?? "") ||
-        a.seriesIndex - b.seriesIndex ||
-        (a.pubdate ?? "9999").localeCompare(b.pubdate ?? "9999") ||
-        c.compare(a.sort, b.sort),
-    );
+  return books.filter((b) => b.authors.includes(name)).sort(readingOrder(c));
 }
 
-export function bookMatches(book: Book, words: string[]): boolean {
-  if (words.length === 0) return true;
-  const hay = normalize([book.title, ...book.authors, book.series ?? "", ...book.customSeries.map((c) => c.value)].join(" "));
-  return words.every((w) => hay.includes(w));
+/** An author's books in reading order: the series first, each in its order; then the books on their own, oldest first. */
+function readingOrder(c = collator()) {
+  return (a: Book, b: Book) =>
+    Number(!a.series) - Number(!b.series) ||
+    c.compare(a.series ?? "", b.series ?? "") ||
+    a.seriesIndex - b.seriesIndex ||
+    dateOrder(a.pubdate ?? "9999", b.pubdate ?? "9999") ||
+    c.compare(a.sort, b.sort);
 }
 
 /** The group of books whose language was never filled in. */

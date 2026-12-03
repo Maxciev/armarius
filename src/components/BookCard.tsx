@@ -1,12 +1,14 @@
-import { useContext } from "react";
+import { memo, useContext } from "react";
 import { useTranslation } from "react-i18next";
 import type { Book, LibraryView } from "../types";
 import { ReaderDots, readerInitial, readerLabel } from "../readers";
 import { cycleOf, fmtIndex, thumbUrl, year } from "../library";
-import { menuPoint, type BookListItem, type Point } from "../bookList";
+import { itemProps, menuPoint, type ListHandlers, type ListPlace, type Point } from "../bookList";
 
 interface Props {
-  lib: LibraryView;
+  /** Where the thumbnail is; or `src`, the thumbnail's address already made. */
+  lib?: LibraryView;
+  src?: string | null;
   book: Book;
   /** Subtitle; by default the series and number, otherwise the author and year. */
   subtitle?: string;
@@ -15,8 +17,11 @@ interface Props {
   onOpen?: (book: Book) => void;
   /** A right click, or the menu key (outside the wall, which has its own). */
   onMenu?: (book: Book, at: Point) => void;
-  /** On the wall: what choosing, the arrows and the right click need (see `bookList.ts`). */
-  item?: BookListItem;
+  /** On the wall: where the book stands, and what a click and a right click do (see `bookList.ts`). */
+  index?: number;
+  tabStop?: boolean;
+  chosen?: boolean;
+  handlers?: ListHandlers;
   /** The round mark that chooses the book is drawn on its cover. */
   pickable?: boolean;
 }
@@ -26,9 +31,15 @@ export function defaultSubtitle(book: Book): string {
   return [book.authors[0], year(book)].filter(Boolean).join(" · ");
 }
 
-export function BookCard({ lib, book, subtitle, badge, dotColor, onOpen, onMenu, item, pickable }: Props) {
+/**
+ * A book's cover and title. Drawn again only when what it shows changes: on the wall, choosing
+ * a book or scrolling does not draw every cover again (its props are plain values, and the
+ * wall's handlers stay the same object).
+ */
+export const BookCard = memo(function BookCard({ lib, src: given, book, subtitle, badge, dotColor, onOpen, onMenu, index, tabStop, chosen, handlers, pickable }: Props) {
   const { t } = useTranslation();
-  const src = thumbUrl(lib, book);
+  const src = given !== undefined ? given : lib ? thumbUrl(lib, book) : null;
+  const item = handlers && index !== undefined ? itemProps(book, { index, stop: !!tabStop, chosen: !!chosen } satisfies ListPlace, handlers) : undefined;
   const cycle = cycleOf(book);
   // the e-readers that hold this book, each with its colour
   const dots = useContext(ReaderDots).get(book.id);
@@ -87,4 +98,4 @@ export function BookCard({ lib, book, subtitle, badge, dotColor, onOpen, onMenu,
       </span>
     </button>
   );
-}
+});

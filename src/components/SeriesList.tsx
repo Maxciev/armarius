@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import type { LibraryView } from "../types";
 import { normalize, sortSeries, thumbUrl, yearRange, type SeriesInfo } from "../library";
-import { gridArrows, menuPoint, type Point } from "../bookList";
+import type { Point } from "../bookList";
+import { GroupGrid } from "./GroupGrid";
 import { remember, remembered } from "../keys";
 
 interface Props {
@@ -12,6 +13,7 @@ interface Props {
   onOpen: (name: string) => void;
   /** A right click, or the menu key. */
   onMenu?: (name: string, at: Point) => void;
+  scrollRef: RefObject<HTMLElement | null>;
 }
 
 type Order = "size" | "name";
@@ -19,7 +21,7 @@ const ORDERS: Order[] = ["size", "name"];
 // the order chosen, kept on this device
 const KEPT = "armarius.series.order";
 
-export function SeriesList({ lib, series, query, onOpen, onMenu }: Props) {
+export function SeriesList({ lib, series, query, onOpen, onMenu, scrollRef }: Props) {
   const { t, i18n } = useTranslation();
   const [order, setOrder] = useState<Order>(() => remembered(KEPT, ORDERS, "size"));
   useEffect(() => remember(KEPT, order), [order]);
@@ -49,34 +51,23 @@ export function SeriesList({ lib, series, query, onOpen, onMenu }: Props) {
           </button>
         </div>
       </header>
-      <div className="series-grid" onKeyDown={gridArrows}>
-        {shown.map((s) => {
-          const covers = s.books.slice(0, 3).map((b) => thumbUrl(lib, b));
+      <GroupGrid
+        items={shown}
+        name={(s) => s.name}
+        onOpen={onOpen}
+        onMenu={onMenu}
+        scrollRef={scrollRef}
+        card={(s) => {
           const years = yearRange(s.firstYear, s.lastYear);
           return (
-            <button
-              key={s.name}
-              type="button"
-              className="series-card"
-              onClick={() => onOpen(s.name)}
-              onContextMenu={
-                onMenu
-                  ? (e) => {
-                      e.preventDefault();
-                      onMenu(s.name, menuPoint(e));
-                    }
-                  : undefined
-              }
-            >
+            <>
               <span className="stack" aria-hidden="true">
-                {covers
-                  .map((src, i) =>
-                    src ? (
-                      <img key={i} src={src} alt="" loading="lazy" className={`stack-${i}`} draggable={false} />
-                    ) : (
-                      <span key={i} className={`stack-${i} stack-empty`} />
-                    ),
-                  )
+                {s.books
+                  .slice(0, 3)
+                  .map((b, i) => {
+                    const src = thumbUrl(lib, b);
+                    return src ? <img key={i} src={src} alt="" loading="lazy" className={`stack-${i}`} draggable={false} /> : <span key={i} className={`stack-${i} stack-empty`} />;
+                  })
                   .reverse()}
               </span>
               <span className="series-name" dir="auto">
@@ -89,10 +80,10 @@ export function SeriesList({ lib, series, query, onOpen, onMenu }: Props) {
                 {t("count.books", { count: s.books.length })}
                 {years ? ` · ${years}` : ""}
               </span>
-            </button>
+            </>
           );
-        })}
-      </div>
+        }}
+      />
     </>
   );
 }

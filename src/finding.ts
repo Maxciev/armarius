@@ -48,6 +48,8 @@ export interface Found {
   ranked: boolean;
   corrected: Correction[];
   ms: number;
+  /** (in the window) Answered by the plain search, without the index. */
+  plain?: boolean;
 }
 
 export interface Count {
@@ -113,6 +115,21 @@ export function sameSearch(a: ShelfSearch, b: ShelfSearch): boolean {
   return a.query.trim() === b.query.trim() && JSON.stringify(sortedKeys(tidy(a.filters))) === JSON.stringify(sortedKeys(tidy(b.filters)));
 }
 
+/**
+ * Whether the search in the library is still the one opened from a smart shelf: it stays so
+ * while something is asked and the library is the page shown (a book's page opened above it
+ * included). Emptied, or left for another page, it is the shelf's no more ("back" brings it
+ * again, with its shelf).
+ */
+export function staysWithShelf(page: string, query: string, filters: Filters): boolean {
+  return page === "library" && asking(query, filters);
+}
+
+/** The smart shelf "Update the shelf with this search" offers to change: the one the search came from, once it was changed. */
+export function shelfToUpdate(from: Shelf | null, search: ShelfSearch | null): Shelf | null {
+  return from?.search && search && !sameSearch(from.search, search) ? from : null;
+}
+
 function sortedKeys(filters: Filters): [string, unknown][] {
   return Object.entries(filters).sort(([a], [b]) => a.localeCompare(b));
 }
@@ -129,6 +146,8 @@ interface Piece {
   negate: boolean;
   field: string | null;
   value: string;
+  /** Typed between quotes: the words go together. */
+  together: boolean;
 }
 
 /** What is typed, cut in pieces: words, "words kept together", field:value, -left out. */
@@ -137,15 +156,30 @@ export function pieces(query: string): Piece[] {
   const text = query.replace(/[“”„«»]/g, '"');
   for (const m of text.matchAll(/(-(?=\S))?(?:([^\s":]+):(?="|\S))?(?:"([^"]*)"?|(\S+))/gu)) {
     const value = (m[3] ?? m[4] ?? "").trim();
-    if (value) out.push({ negate: !!m[1], field: m[2] ? m[2].toLowerCase() : null, value });
+    if (value) out.push({ negate: !!m[1], field: m[2] ? m[2].toLowerCase() : null, value, together: m[3] !== undefined });
   }
   return out;
 }
 
-/** True when every word begins a word of the text (both already normalized). */
-function begins(text: string, words: string): boolean {
-  const hay = ` ${text}`;
-  return words.split(" ").every((word) => hay.includes(` ${word}`));
+/**
+ * True when the text holds the words (both already normalized), each anywhere in it, inside a
+ * word too: "olkien" finds Tolkien, a character finds a title written without spaces. Words kept
+ * together ("…") must be found together.
+ */
+export function holds(text: string, words: string, together = false): boolean {
+  if (together) return text.includes(words);
+  return words.split(" ").every((word) => text.includes(word));
+}
+
+/** The fields the index alone knows: a book's line does not carry them. */
+const INDEX_ONLY = new Set(["publisher", "isbn", "id", "summary", "about"]);
+
+/**
+ * True when what is asked needs what only the index knows (a publisher, an ISBN, a summary):
+ * the plain search finds no book for it, and the page says why.
+ */
+export function asksIndexOnly(query: string, filters: Filters): boolean {
+  return !!tidy(filters).publishers?.length || pieces(query).some((piece) => !!piece.field && INDEX_ONLY.has(piece.field));
 }
 
 /** "4", ">=4", "4+", "<3" against a number. */
@@ -162,22 +196,23 @@ const YES = ["yes", "true", "1", "y"];
 const NO = ["no", "false", "0", "n"];
 
 /** Whether a book answers one piece; null when the piece is not a field this search knows. */
-function answers(book: Book, piece: Piece): boolean | null {
+function answers(book: Book, piece: Piece, now: number): boolean | null {
   const value = piece.value.toLowerCase();
   const stars = book.rating ? book.rating / 2 : null;
   const published = year(book) ? Number(year(book)) : null;
+  const has = (text: string) => holds(normalize(text), normalize(piece.value), piece.together);
   switch (piece.field) {
     case "title":
-      return begins(normalize(book.title), normalize(piece.value));
+      return has(book.title);
     case "author":
     case "authors":
-      return begins(normalize(book.authors.join(" ")), normalize(piece.value));
+      return has(book.authors.join(" "));
     case "series":
     case "cycle":
-      return begins(normalize([book.series ?? "", ...book.customSeries.map((c) => c.value)].join(" ")), normalize(piece.value));
+      return has([book.series ?? "", ...book.customSeries.map((c) => c.value)].join(" "));
     case "tag":
     case "tags":
-      return begins(normalize(book.tags.join(" ")), normalize(piece.value));
+      return has(book.tags.join(" "));
     case "format":
       return book.formats.includes(piece.value.toUpperCase());
     case "lang":
@@ -199,8 +234,16 @@ function answers(book: Book, piece: Piece): boolean | null {
     }
     case "organized":
       return YES.includes(value) ? !!book.organized : NO.includes(value) ? !book.organized : null;
-    default:
+    case "added": {
+      // "30d": in the last 30 days; "2026", "2026-11", "2026-11-23": then (as the index reads it)
+      const days = /^(\d+)d$/.exec(value);
+      if (days) return !!book.added && book.added >= new Date(now - Number(days[1]) * 86_400_000).toISOString();
+      if (/^\d{4}(-\d{2}(-\d{2})?)?$/.test(value)) return !!book.added && book.added.startsWith(value);
       return null;
+    }
+    default:
+      // the publisher, the ISBN, the summary: only the index knows them, so no book here answers
+      return INDEX_ONLY.has(piece.field ?? "") ? false : null;
   }
 }
 
@@ -217,15 +260,31 @@ function passes(book: Book, filters: Filters, onReader: Set<number> | null, adde
   if (filters.yearTo !== undefined && (published === null || published > filters.yearTo)) return false;
   if (addedSince && !(book.added && book.added >= addedSince)) return false;
   if (filters.organized !== undefined && !!book.organized !== filters.organized) return false;
+  // (a book's line does not say who published it: no book is known to be from one of them)
+  if (filters.publishers?.length) return false;
   if (onReader && onReader.has(book.id) !== (filters.reader !== NO_READER)) return false;
   return true;
 }
 
 /**
  * The plain search, without the index: words in the title, the authors, the series, the cycle,
- * the tags and the formats; the fields a book's own line can answer; the filters. The publisher,
- * the ISBN and the summary are only known to the index.
+ * the tags and the formats, found anywhere in them; the fields a book's own line can answer; the
+ * filters. The publisher, the ISBN and the summary are only known to the index: what asks for
+ * them finds no book here (see `asksIndexOnly`). The window's one rule: the palette and the
+ * reader's page go through it too.
  */
+/** Each book's words, normalized once (a book changed is another object, and is read again). */
+const WORDS = new WeakMap<Book, string>();
+
+function everywhereIn(book: Book): string {
+  let words = WORDS.get(book);
+  if (words === undefined) {
+    words = normalize([book.title, ...book.authors, book.series ?? "", ...book.customSeries.map((c) => c.value), ...book.tags, ...book.formats].join(" "));
+    WORDS.set(book, words);
+  }
+  return words;
+}
+
 export function findLocally(books: Book[], query: string, filters: Filters, readers: KnownReader[] = [], now = Date.now()): number[] {
   const asked = pieces(query);
   const set = tidy(filters);
@@ -236,12 +295,12 @@ export function findLocally(books: Book[], query: string, filters: Filters, read
     if (!passes(book, set, onReader, addedSince)) continue;
     let everywhere: string | null = null;
     const kept = asked.every((piece) => {
-      let found = piece.field ? answers(book, piece) : null;
+      let found = piece.field ? answers(book, piece, now) : null;
       if (found === null) {
         // words, wherever they are (a field that is not one is part of the words)
-        everywhere ??= normalize([book.title, ...book.authors, book.series ?? "", ...book.customSeries.map((c) => c.value), ...book.tags, ...book.formats].join(" "));
+        everywhere ??= everywhereIn(book);
         const words = normalize(piece.field ? `${piece.field} ${piece.value}` : piece.value);
-        found = words === "" ? !piece.negate : begins(everywhere, words);
+        found = words === "" ? !piece.negate : holds(everywhere, words, piece.together);
       }
       return found !== piece.negate;
     });
@@ -283,54 +342,153 @@ export interface Finding {
   corrected: Correction[];
   /** True while the index's answer to what is asked now has not come: the books shown are older. */
   pending: boolean;
+  /** Answered by the plain search, without the index (see `asksIndexOnly`). */
+  plain: boolean;
 }
 
-const EVERY_BOOK: Finding = { ids: null, ranked: false, corrected: [], pending: false };
+const EVERY_BOOK: Finding = { ids: null, ranked: false, corrected: [], pending: false, plain: false };
+
+/** How long the search waits after a key before it asks: the time between two keys typed. */
+export const TYPING_WAIT = 200;
+
+interface Timers {
+  set: (run: () => void, ms: number) => unknown;
+  clear: (timer: unknown) => void;
+}
+
+const WINDOW_TIMERS: Timers = { set: (run, ms) => setTimeout(run, ms), clear: (timer) => clearTimeout(timer as ReturnType<typeof setTimeout>) };
+
+/**
+ * What the search is asked, one question at a time. A word being typed is asked once the keys
+ * stop for a moment (`wait`); anything else (a filter, the library changed) at once. One question
+ * is out at a time: what is wanted meanwhile waits for its answer and is asked next, and an
+ * answer to anything but what is wanted now is dropped, whatever order the answers come in.
+ */
+export class SearchLine<Args, Answer> {
+  private wanted: { key: string; args: Args } | null = null;
+  private timer: unknown = null;
+  private out = false;
+  private queued = false;
+
+  constructor(
+    private readonly ask: (args: Args) => Promise<Answer>,
+    private readonly answered: (key: string, answer: Answer) => void,
+    private readonly failed: (key: string, error: unknown) => void,
+    private readonly wait = TYPING_WAIT,
+    private readonly timers: Timers = WINDOW_TIMERS,
+  ) {}
+
+  /** What is asked now; `typing`: words being typed, asked once the keys stop. */
+  want(key: string, args: Args, typing: boolean) {
+    this.wanted = { key, args };
+    this.stopTimer();
+    if (typing && this.wait > 0) this.timer = this.timers.set(() => this.go(), this.wait);
+    else this.go();
+  }
+
+  /** Nothing is asked any more: what is out is dropped when it comes. */
+  clear() {
+    this.wanted = null;
+    this.queued = false;
+    this.stopTimer();
+  }
+
+  /** True while what is wanted has not been answered. */
+  get awaiting(): boolean {
+    return this.wanted !== null;
+  }
+
+  private stopTimer() {
+    if (this.timer !== null) this.timers.clear(this.timer);
+    this.timer = null;
+  }
+
+  private go() {
+    this.timer = null;
+    if (!this.wanted) return;
+    if (this.out) {
+      this.queued = true;
+      return;
+    }
+    this.send(this.wanted);
+  }
+
+  private send(question: { key: string; args: Args }) {
+    this.out = true;
+    this.queued = false;
+    this.ask(question.args).then(
+      (answer) => this.settle(question, () => this.answered(question.key, answer)),
+      (error) => this.settle(question, () => this.failed(question.key, error)),
+    );
+  }
+
+  private settle(question: { key: string; args: Args }, tell: () => void) {
+    this.out = false;
+    if (question === this.wanted) {
+      this.wanted = null;
+      tell();
+    } else if (this.queued && this.wanted) this.send(this.wanted);
+  }
+}
 
 /**
  * The books that answer what is typed and the filters. The index is asked again each time the
- * words, the filters or the library change; an answer that comes late never replaces a newer
- * one, and the answer before stays on screen until the new one is there.
+ * words, the filters or the library change, a moment after the last key when words are typed;
+ * an answer that comes late never replaces a newer one, and the answer before stays on screen,
+ * marked as awaited (`pending`), until the new one is there. Without the index (a calibre library
+ * only read, an index that cannot be searched yet) the plain search answers, after the same wait.
  */
 export function useFound(lib: LibraryView | null, query: string, filters: Filters, readers: KnownReader[]): Finding {
   const indexed = lib?.kind === "folder";
   const active = asking(query, filters);
-  const key = JSON.stringify([query.trim(), sortedKeys(tidy(filters))]);
+  const filtersKey = JSON.stringify(sortedKeys(tidy(filters)));
+  const key = JSON.stringify([query.trim(), filtersKey]);
   // (with what it answers, to know whether it answers what is asked now)
   const [answer, setAnswer] = useState<(Found & { key: string }) | null>(null);
-  const [failed, setFailed] = useState(false);
-  const turn = useRef(0);
+  // what the questions need at the moment they are asked
+  const now = useRef({ lib, readers, failed: false });
+  now.current.lib = lib;
+  now.current.readers = readers;
+  const line = useRef<SearchLine<{ query: string; filters: Filters }, Found> | null>(null);
+  line.current ??= new SearchLine(
+    async (args) => {
+      const { lib: current, readers: known, failed } = now.current;
+      const plain = (): Found => ({ ids: current ? findLocally(current.books, args.query, args.filters, known) : [], ranked: false, corrected: [], ms: 0, plain: true });
+      if (current?.kind !== "folder" || failed) return plain();
+      try {
+        return await invoke<Found>("library_find", args);
+      } catch {
+        // (an index that cannot be searched yet: the plain search answers until the library changes)
+        now.current.failed = true;
+        return plain();
+      }
+    },
+    (answered, found) => setAnswer({ ...found, key: answered }),
+    () => {},
+  );
+  useEffect(() => () => line.current?.clear(), []);
+  // what was asked last: only the words changed, and they are being typed
+  const before = useRef({ lib, filtersKey, query: query.trim() });
   useEffect(() => {
-    const mine = ++turn.current;
-    if (!lib || !indexed || !active) {
+    const was = before.current;
+    before.current = { lib, filtersKey, query: query.trim() };
+    if (was.lib !== lib) now.current.failed = false;
+    if (!lib || !active) {
+      line.current!.clear();
       // (the next search starts from the whole library, not from the answer to another one)
       setAnswer(null);
       return;
     }
-    invoke<Found>("library_find", { query, filters: tidy(filters) })
-      .then((found) => {
-        if (mine !== turn.current) return;
-        setAnswer({ ...found, key });
-        setFailed(false);
-      })
-      .catch(() => {
-        // (an index that cannot be searched yet: the plain search answers meanwhile)
-        if (mine === turn.current) setFailed(true);
-      });
+    const typing = was.lib === lib && was.filtersKey === filtersKey && was.query !== query.trim();
+    line.current!.want(key, { query: query.trim(), filters: tidy(filters) }, typing);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lib, indexed, active, key]);
-  const local = useMemo(
-    () => (lib && active && (!indexed || failed) ? findLocally(lib.books, query, filters, readers) : null),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [lib, active, indexed, failed, key, readers],
-  );
   return useMemo(() => {
     if (!lib || !active) return EVERY_BOOK;
-    if (local) return { ids: local, ranked: false, corrected: [], pending: false };
     const pending = answer?.key !== key;
     // until the first answer is there, the books stay as they were
-    return answer ? { ids: answer.ids, ranked: answer.ranked, corrected: answer.corrected, pending } : { ...EVERY_BOOK, pending };
-  }, [lib, active, local, answer, key]);
+    return answer ? { ids: answer.ids, ranked: answer.ranked, corrected: answer.corrected, pending, plain: !!answer.plain } : { ...EVERY_BOOK, pending };
+  }, [lib, active, answer, key]);
 }
 
 /** What the library's filters can go by; asked again when the library changes. */

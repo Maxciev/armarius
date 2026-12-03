@@ -12,6 +12,7 @@
   },
   "search": {
     "label": "Szukaj",
+    "indexOnly": "Bez indeksu biblioteki wydawca, ISBN i opis nie są znane: to, co o nie pyta, nie znajduje tu żadnej książki.",
     "placeholder": "Tytuł, autor, seria…"
   },
   "count": {
@@ -30,6 +31,7 @@
   },
   "library": {
     "title": "Biblioteka",
+    "searching": "Wyszukiwanie…",
     "noneOpen": "Nie otwarto żadnej biblioteki.",
     "results_one": "{{count, number}} książka dla „{{query}}”",
     "results_few": "{{count, number}} książki dla „{{query}}”",
@@ -643,6 +645,10 @@
     "unreachable": "Folder biblioteki jest teraz niedostępny (dysk odłączony albo folder synchronizacji nie został uruchomiony). Wyświetlane książki to te znane przy ostatnim otwarciu.",
     "rescanHint": "Książki dodane, zmienione lub usunięte w folderze przez inne urządzenie pojawią się po ponownym wczytaniu folderu.",
     "rescanning": "Odczytywanie folderu…",
+    "readingBooks": "Ponowne czytanie folderu biblioteki po aktualizacji: znaleziono {{total, number}} książek…",
+    "readingCards": "Czytanie kart książek: {{done, number}} z {{total, number}}",
+    "readingCovers": "Ponowne tworzenie miniatur: {{done, number}} z {{total, number}}",
+    "readingFailed": "Nie udało się ponownie odczytać folderu biblioteki ({{detail}}). Pokazane książki to te, które Armarius już znał; spróbuje ponownie przy następnym otwarciu.",
     "rescanDone_one": "{{n}} książka w folderze. Dodane: {{added}}, zmienione: {{updated}}, usunięte: {{removed}}.",
     "rescanDone_few": "{{n}} książki w folderze. Dodane: {{added}}, zmienione: {{updated}}, usunięte: {{removed}}.",
     "rescanDone_many": "{{n}} książek w folderze. Dodane: {{added}}, zmienione: {{updated}}, usunięte: {{removed}}.",

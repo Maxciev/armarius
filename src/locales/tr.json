@@ -12,6 +12,7 @@
   },
   "search": {
     "label": "Ara",
+    "indexOnly": "Kitaplığın dizini olmadan yayınevi, ISBN ve özet bilinmez: bunları soran arama burada hiçbir kitap bulmaz.",
     "placeholder": "Başlık, yazar, seri…"
   },
   "count": {
@@ -24,6 +25,7 @@
   },
   "library": {
     "title": "Kitaplık",
+    "searching": "Aranıyor…",
     "noneOpen": "Açık kitaplık yok.",
     "results_one": "“{{query}}” için {{count, number}} kitap",
     "results_other": "“{{query}}” için {{count, number}} kitap",
@@ -605,6 +607,10 @@
     "unreachable": "Kitaplık klasörüne şu anda ulaşılamıyor (disk takılı değil veya eşitleme klasörü başlatılmamış). Gösterilen kitaplar, son açılışta bilinen kitaplardır.",
     "rescanHint": "Başka bir cihazın klasöre eklediği, klasörde değiştirdiği veya klasörden kaldırdığı kitaplar, klasör yeniden okunduğunda görünür.",
     "rescanning": "Klasör okunuyor…",
+    "readingBooks": "Güncellemeden sonra kitaplık klasörü yeniden okunuyor: {{total, number}} kitap bulundu…",
+    "readingCards": "Kitapların kartları okunuyor: {{done, number}} / {{total, number}}",
+    "readingCovers": "Küçük resimler yeniden oluşturuluyor: {{done, number}} / {{total, number}}",
+    "readingFailed": "Kitaplık klasörü yeniden okunamadı ({{detail}}). Gösterilen kitaplar Armarius’un zaten bildikleridir; bir sonraki açılışta yeniden denenecek.",
     "rescanDone_one": "Klasörde {{n}} kitap var. Eklenen: {{added}}, değişen: {{updated}}, kaldırılan: {{removed}}.",
     "rescanDone_other": "Klasörde {{n}} kitap var. Eklenen: {{added}}, değişen: {{updated}}, kaldırılan: {{removed}}.",
     "unreadable_one": "{{n}} klasörde okunamayan bir kayıt var:",

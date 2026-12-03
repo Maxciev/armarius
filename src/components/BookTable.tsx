@@ -79,7 +79,7 @@ interface Props extends BookListProps {
 }
 
 /** The library as a table: columns to choose, any column to sort on; only visible rows are drawn. */
-export function BookTable({ books, scrollRef, onOpen, selection, onSelection, onMenu }: Props) {
+export function BookTable({ books, scrollRef, onOpen, selection, onSelection, onMenu, awaited }: Props) {
   const { t, i18n } = useTranslation();
   const [columns, setColumns] = useState<TableColumn[]>(storedColumns);
   const [sort, setSort] = useState<TableSort>(storedSort);
@@ -236,7 +236,7 @@ export function BookTable({ books, scrollRef, onOpen, selection, onSelection, on
           ))}
         </div>
       </details>
-      <div className="book-table" role="table" aria-rowcount={sorted.length + 1}>
+      <div className="book-table" role="table" aria-rowcount={sorted.length + 1} data-awaited={awaited || undefined} aria-busy={awaited || undefined}>
         <div ref={headRef} className="book-table-head" role="row" style={{ gridTemplateColumns: template }}>
           {columns.map((column, i) => {
             const label = t(LABELS[column]);

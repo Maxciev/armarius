@@ -25,8 +25,10 @@ export function failures(failed: { book: Book; error: unknown }[], total: number
 }
 
 interface Options {
-  /** Shows the library as it is now. */
-  reload: () => Promise<void>;
+  /** The books as the commands gave them back: they alone change in the library shown. */
+  changed: (books: Book[]) => void;
+  /** Books that left the library. */
+  dropped: (ids: number[]) => void;
   /** Says what was done. */
   say: (message: string) => void;
   fail: (error: unknown) => void;
@@ -37,18 +39,24 @@ export interface Progress {
   total: number;
 }
 
-export function useBookActions({ reload, say, fail }: Options) {
+export function useBookActions({ changed, dropped, say, fail }: Options) {
   const { t, i18n } = useTranslation();
   const [busy, setBusy] = useState<Progress | null>(null);
   const running = useRef(false);
 
-  /** Does the same thing to each book in turn; what failed is said once all are done. */
+  /**
+   * Does the same thing to each book in turn; what failed is said once all are done. `change`
+   * gives back the book as it is now, or null when it left the library; the library shown then
+   * changes those books alone, once, at the end.
+   */
   const each = useCallback(
-    async (books: Book[], change: (book: Book) => Promise<unknown>): Promise<number> => {
+    async (books: Book[], change: (book: Book) => Promise<Book | null>): Promise<number> => {
       if (running.current || !books.length) return 0;
       running.current = true;
       let done = 0;
       let ok = 0;
+      const now: Book[] = [];
+      const gone: number[] = [];
       const failed: { book: Book; error: unknown }[] = [];
       let shown = 0;
       // (one book is changed at once: no bar for it)
@@ -56,7 +64,9 @@ export function useBookActions({ reload, say, fail }: Options) {
       try {
         for (const book of books) {
           try {
-            await change(book);
+            const after = await change(book);
+            if (after) now.push(after);
+            else gone.push(book.id);
             ok += 1;
           } catch (e) {
             failed.push({ book, error: e });
@@ -72,11 +82,12 @@ export function useBookActions({ reload, say, fail }: Options) {
         running.current = false;
         setBusy(null);
       }
-      await reload();
+      changed(now);
+      dropped(gone);
       if (failed.length) fail(failures(failed, books.length));
       return ok;
     },
-    [reload, fail],
+    [changed, dropped, fail],
   );
 
   return useMemo(() => {
@@ -84,7 +95,7 @@ export function useBookActions({ reload, say, fail }: Options) {
     return {
       busy,
       /** Marks the books as read, or as not read. */
-      setRead: (books: Book[], read: boolean) => each(books, (book) => invoke("book_set_read", { id: book.id, read })),
+      setRead: (books: Book[], read: boolean) => each(books, (book) => invoke<Book>("book_set_read", { id: book.id, read })),
 
       /** Removes the books from the library, once the user has agreed: their folders go to the recycle bin. */
       async remove(books: Book[]): Promise<number> {
@@ -96,6 +107,7 @@ export function useBookActions({ reload, say, fail }: Options) {
           const now = (await invoke<BookDetails>("book_details", { id: book.id })).book;
           if (now.uuid !== book.uuid || now.path !== book.path) throw { code: "bookNotInLibrary", detail: book.title };
           await invoke("book_remove", { id: book.id });
+          return null;
         });
         if (removed === 1 && books.length === 1) say(t("book.removed", { title: books[0].title }));
         else if (removed) say(t("selection.removed", { count: removed }));

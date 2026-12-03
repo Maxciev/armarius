@@ -510,6 +510,19 @@ h2 {
   display: grid;
 }
 
+/* the books shown answer an older search while the new answer is awaited: dimmed, after a
+   moment, so that an answer that comes at once does not make the wall blink */
+:is(.cover-grid, .book-table)[data-awaited] {
+  opacity: 0.55;
+  transition: opacity 0.15s ease 0.3s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.cover-grid, .book-table)[data-awaited] {
+    transition: none;
+  }
+}
+
 .book-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(var(--cover-min, 132px), 1fr));
@@ -614,6 +627,20 @@ h2 {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: 18px;
+}
+
+/* the Series and Authors pages: only the rows in view are drawn (see GroupGrid.tsx) */
+.group-grid {
+  position: relative;
+  flex: none;
+}
+
+.group-row {
+  position: absolute;
+  top: 0;
+  inset-inline-start: 0;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .series-card {
@@ -4066,6 +4093,13 @@ body.resizing-columns {
 }
 .shelf-menu-item:hover {
   background: var(--surface-2);
+}
+
+/* the books shown are an older answer's: nothing is put on a shelf until the new one is there */
+.shelf-menu-item:disabled {
+  opacity: 0.5;
+  cursor: default;
+  background: none;
 }
 /* on a book's page the button is as wide as its neighbours, and its menu opens under it */
 .book-shelves {

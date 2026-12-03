@@ -19,6 +19,8 @@ export interface BookListProps {
   onSelection?: (next: Selection) => void;
   /** A right click, or the menu key, on a book. */
   onMenu?: (book: Book, at: Point) => void;
+  /** The books shown answer an older search: the new answer is awaited (marked, for the eye and for a screen reader). */
+  awaited?: boolean;
 }
 
 interface Options extends BookListProps {
@@ -31,6 +33,35 @@ interface Options extends BookListProps {
   page: () => number;
   /** Brings the item into view, so that it is drawn and can take the keyboard. */
   reveal: (index: number) => void;
+}
+
+/**
+ * What a click and a right click on an item do. The same object from one drawing to the next,
+ * so that an item drawn again for nothing can be skipped (`BookCard` is memoized).
+ */
+export interface ListHandlers {
+  click: (book: Book, e: MouseEvent<HTMLElement>) => void;
+  menu?: (book: Book, e: MouseEvent<HTMLElement>) => void;
+}
+
+/** Where an item stands in the list: its place, whether Tab stops at it, whether it is chosen. */
+export interface ListPlace {
+  index: number;
+  stop: boolean;
+  chosen: boolean;
+}
+
+/** What an item's button takes, from its place and the list's handlers. */
+export function itemProps(book: Book, place: ListPlace, on: ListHandlers) {
+  const menu = on.menu;
+  return {
+    "data-index": place.index,
+    "data-book": book.id,
+    "data-chosen": place.chosen || undefined,
+    tabIndex: place.stop ? 0 : -1,
+    onClick: (e: MouseEvent<HTMLElement>) => on.click(book, e),
+    onContextMenu: menu ? (e: MouseEvent<HTMLElement>) => menu(book, e) : undefined,
+  };
 }
 
 /** Where a menu asked from the keyboard opens: on the item itself. */
@@ -128,38 +159,46 @@ export function useBookList({ books, box, cols, page, reveal, onOpen, selection,
 
   const at = cursor === null ? undefined : places.get(cursor);
 
-  /**
-   * What each item's button takes. `drawn` is the first and the last index drawn: Tab stops at
-   * the book the keyboard is on, or at the first one drawn when that book is not drawn (scrolled
-   * away, filtered out), so that one cover is always reachable.
-   */
-  const item = (book: Book, index: number, drawn: [number, number]) => {
-    const chosen = !!selection?.ids.has(book.id);
-    const stop = at !== undefined && at >= drawn[0] && at <= drawn[1] ? at : drawn[0];
-    return {
-      "data-index": index,
-      "data-book": book.id,
-      "data-chosen": chosen || undefined,
-      tabIndex: index === stop ? 0 : -1,
-      onClick: (e: MouseEvent<HTMLElement>) => {
+  // (what the handlers do with the latest drawing: they themselves stay the same)
+  const latest = useRef({ canChoose, choose, onOpen, onMenu });
+  latest.current = { canChoose, choose, onOpen, onMenu };
+  const hasMenu = !!onMenu;
+  const handlers = useMemo<ListHandlers>(
+    () => ({
+      click: (book, e) => {
+        const now = latest.current;
         // the round mark on a cover chooses it too, without a key held
         const mark = !!(e.target as HTMLElement).closest("[data-pick]");
-        if (canChoose && (mark || e.ctrlKey || e.metaKey || e.shiftKey)) {
+        if (now.canChoose && (mark || e.ctrlKey || e.metaKey || e.shiftKey)) {
           e.preventDefault();
-          choose(book, e);
-        } else onOpen(book);
+          now.choose(book, e);
+        } else now.onOpen(book);
       },
-      onContextMenu: onMenu
-        ? (e: MouseEvent<HTMLElement>) => {
+      menu: hasMenu
+        ? (book, e) => {
             e.preventDefault();
             setCursor(book.id);
-            onMenu(book, menuPoint(e));
+            latest.current.onMenu?.(book, menuPoint(e));
           }
         : undefined,
-    };
+    }),
+    [hasMenu],
+  );
+
+  /**
+   * Where each item stands. `drawn` is the first and the last index drawn: Tab stops at the book
+   * the keyboard is on, or at the first one drawn when that book is not drawn (scrolled away,
+   * filtered out), so that one cover is always reachable.
+   */
+  const place = (book: Book, index: number, drawn: [number, number]): ListPlace => {
+    const stop = at !== undefined && at >= drawn[0] && at <= drawn[1] ? at : drawn[0];
+    return { index, stop: index === stop, chosen: !!selection?.ids.has(book.id) };
   };
 
-  return { item, onKeyDown, onKeyUp, onFocus, canChoose, choosing: !!selection?.ids.size };
+  /** What each item's button takes. */
+  const item = (book: Book, index: number, drawn: [number, number]) => itemProps(book, place(book, index, drawn), handlers);
+
+  return { item, place, handlers, onKeyDown, onKeyUp, onFocus, canChoose, choosing: !!selection?.ids.size };
 }
 
-export type BookListItem = ReturnType<ReturnType<typeof useBookList>["item"]>;
+export type BookListItem = ReturnType<typeof itemProps>;
