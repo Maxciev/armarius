@@ -149,6 +149,12 @@ pub struct ScanReport {
     pub unreadable: Vec<String>,
     /// Folders holding a second copy of a book already found elsewhere.
     pub duplicates: Vec<String>,
+    /// Copies a sync tool left beside a file it could not reconcile with another device's
+    /// ("book (conflicted copy).json", "book.sync-conflict-….json", "book-PC.json"…), as paths in
+    /// the library with `/`. Nothing reads them: what they hold is for the user to look at.
+    pub conflicts: Vec<String>,
+    /// Files a cut left half written (`….part`), as paths in the library with `/`.
+    pub unfinished: Vec<String>,
     pub thumbs_made: usize,
     pub seconds: f64,
 }
@@ -203,6 +209,82 @@ pub(crate) fn book_folders(library: &Path) -> AppResult<Vec<Found>> {
         .collect();
     found.sort_by(|a, b| a.folder.cmp(&b.folder));
     Ok(found)
+}
+
+/// What sync tools put in the name of the copy they leave after a conflict: Dropbox ("conflicted
+/// copy", "Case Conflict", and in other languages "copie en conflit", "in Konflikt stehende
+/// Kopie"…), Nextcloud and ownCloud ("conflicted copy", "_conflict-"), Syncthing
+/// (".sync-conflict-"), Google Drive ("[Conflict]"), Seafile ("SFConflict"), odrive
+/// ("(conflict)"). Not the word alone: a book's file is named after its title, which may hold it.
+const CONFLICT_MARKS: [&str; 12] =
+    ["conflicted copy", "case conflict", ".sync-conflict-", "_conflict-", "[conflict]", "(conflict", "sfconflict", "en conflit", "konflikt stehende", "in conflitto", "en conflicto", "em conflito"];
+
+/// Whether a file of a book's folder is the copy a sync tool left after a conflict. Besides the
+/// marks above, a second card or cover beside the book's own is one: OneDrive adds the computer's
+/// name ("book-LAPTOP.json"), Google Drive a number ("book (1).json"), iCloud one too ("book
+/// 2.json"). `in_book` says the file is in the book's folder itself, where the card is.
+pub(crate) fn is_conflict_copy(name: &str, in_book: bool) -> bool {
+    let lower = name.to_lowercase();
+    if CONFLICT_MARKS.iter().any(|mark| lower.contains(mark)) {
+        return true;
+    }
+    let other = |stem: &str, extensions: &[&str], own: &str| lower != own && lower.starts_with(stem) && extensions.iter().any(|e| lower.ends_with(e));
+    in_book && (other("book", &[".json"], CARD_FILE) || (!lower.starts_with("cover-reserve") && other("cover", &[".jpg", ".jpeg"], COVER_FILE)))
+}
+
+/// The copies left by a sync tool after a conflict, and the files a cut left half written, in
+/// the library: in each book's folder (its `history` and `extras` too), at the library's root and
+/// in Armarius's own folder there (shelves, readers). Paths in the library, with `/`, in order.
+pub(crate) fn strays(library: &Path, folders: &[Found]) -> (Vec<String>, Vec<String>) {
+    // (folder in the library, whether it is a book's own folder)
+    let mut places: Vec<(String, bool)> = vec![(String::new(), false)];
+    let own = ".armarius";
+    places.push((own.to_string(), false));
+    for entry in fs::read_dir(library.join(own)).into_iter().flatten().flatten() {
+        if entry.file_type().is_ok_and(|t| t.is_dir()) {
+            places.push((format!("{own}/{}", entry.file_name().to_string_lossy()), false));
+        }
+    }
+    let look = |folder: &str, in_book: bool| -> (Vec<String>, Vec<String>, Vec<String>) {
+        let (mut conflicts, mut unfinished, mut inner) = (Vec::new(), Vec::new(), Vec::new());
+        let dir = if folder.is_empty() { library.to_path_buf() } else { library.join(folder) };
+        for entry in fs::read_dir(dir).into_iter().flatten().flatten() {
+            let name = entry.file_name().to_string_lossy().into_owned();
+            let path = if folder.is_empty() { name.clone() } else { format!("{folder}/{name}") };
+            if entry.file_type().is_ok_and(|t| t.is_dir()) {
+                if in_book && (name == card::HISTORY_DIR || name == card::EXTRAS_DIR) {
+                    inner.push(path);
+                }
+            } else if name.ends_with(crate::durable::PART) {
+                unfinished.push(path);
+            } else if is_conflict_copy(&name, in_book) {
+                conflicts.push(path);
+            }
+        }
+        (conflicts, unfinished, inner)
+    };
+    let found: Vec<(Vec<String>, Vec<String>)> = places
+        .par_iter()
+        .map(|(folder, in_book)| (folder.as_str(), *in_book))
+        .chain(folders.par_iter().map(|f| (f.folder.as_str(), true)))
+        .map(|(folder, in_book)| {
+            let (mut conflicts, mut unfinished, inner) = look(folder, in_book);
+            for inner in inner {
+                let (c, u, _) = look(&inner, false);
+                conflicts.extend(c);
+                unfinished.extend(u);
+            }
+            (conflicts, unfinished)
+        })
+        .collect();
+    let (mut conflicts, mut unfinished): (Vec<String>, Vec<String>) = (Vec::new(), Vec::new());
+    for (c, u) in found {
+        conflicts.extend(c);
+        unfinished.extend(u);
+    }
+    conflicts.sort();
+    unfinished.sort();
+    (conflicts, unfinished)
 }
 
 fn thumb_is_current(data: &Path, card_id: &str, cover_mtime: i64) -> bool {
@@ -271,6 +353,7 @@ where
 
     let folders = book_folders(library)?;
     progress(library::Progress { step: "books", done: 0, total: folders.len() });
+    let (conflicts, unfinished) = strays(library, &folders);
 
     // Cards to read: new folders and cards changed since the last scan.
     let changed: Vec<&Found> = folders
@@ -294,7 +377,7 @@ where
     let highest = read.iter().filter_map(|(_, card)| card.as_ref().ok().and_then(Card::calibre_id)).max().unwrap_or(0);
     next_id = next_id.max(highest + 1);
 
-    let mut report = ScanReport::default();
+    let mut report = ScanReport { conflicts, unfinished, ..Default::default() };
     let mut seen: HashSet<String> = HashSet::new();
     let changed_keys: HashSet<String> = changed.iter().map(|f| names::key(&f.folder)).collect();
     // Books whose card did not change keep their row.
@@ -649,6 +732,61 @@ mod tests {
         }
         .write(&dir)
         .unwrap();
+    }
+
+    #[test]
+    fn a_reading_finds_conflict_copies_and_files_a_cut_left() {
+        let tmp = std::env::temp_dir().join(format!("armarius-index-strays-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let (library, data) = (tmp.join("library"), tmp.join("data"));
+        ensure_marker(&library, 0).unwrap();
+        book(&library, "Ursula K. Le Guin/The Conflict", "card-1", "The Conflict", None);
+        let dir = library.join("Ursula K. Le Guin/The Conflict");
+        let leave = |path: &str| {
+            let path = library.join(path);
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(path, b"{}").unwrap();
+        };
+        // what sync tools leave: Dropbox, Syncthing, Nextcloud, OneDrive, Google Drive, iCloud
+        for name in [
+            "book (Maxime's conflicted copy 2026-12-03).json",
+            "book.sync-conflict-20261203-101010-ABCDEFG.json",
+            "book (conflicted copy 2026-12-03 101010).json",
+            "book-LAPTOP.json",
+            "book (1).json",
+            "cover 2.jpg",
+            "history/20261123T103000Z-book (conflicted copy).json",
+        ] {
+            leave(&format!("Ursula K. Le Guin/The Conflict/{name}"));
+        }
+        leave(".armarius/shelves/abc [Conflict].json");
+        // what a cut leaves
+        leave("Ursula K. Le Guin/The Conflict/book.json.1234-5.part");
+        leave("Ursula K. Le Guin/The Conflict/history/20261123T103000Z-cover.jpg.1234-6.part");
+        leave("armarius.json.1234-7.part");
+        // and what is not either: the book's file (its title holds the word), a cover kept in reserve, the history
+        for name in ["The Conflict - Ursula K. Le Guin.epub", "cover.jpg", "cover-reserve.jpg", "extras/cover-reserve-2.jpg", "history/20261123T103000Z-book.json"] {
+            leave(&format!("Ursula K. Le Guin/The Conflict/{name}"));
+        }
+        assert!(dir.join("book.json").is_file());
+
+        let report = scan(&library, &data, |_, _| {}).unwrap();
+        assert_eq!(report.books, 1);
+        let book_folder = |name: &str| format!("Ursula K. Le Guin/The Conflict/{name}");
+        let mut conflicts = vec![
+            ".armarius/shelves/abc [Conflict].json".to_string(),
+            book_folder("book (1).json"),
+            book_folder("book (Maxime's conflicted copy 2026-12-03).json"),
+            book_folder("book (conflicted copy 2026-12-03 101010).json"),
+            book_folder("book-LAPTOP.json"),
+            book_folder("book.sync-conflict-20261203-101010-ABCDEFG.json"),
+            book_folder("cover 2.jpg"),
+            book_folder("history/20261123T103000Z-book (conflicted copy).json"),
+        ];
+        conflicts.sort();
+        assert_eq!(report.conflicts, conflicts);
+        assert_eq!(report.unfinished, vec![book_folder("book.json.1234-5.part"), book_folder("history/20261123T103000Z-cover.jpg.1234-6.part"), "armarius.json.1234-7.part".to_string()].into_iter().collect::<std::collections::BTreeSet<_>>().into_iter().collect::<Vec<_>>());
+        let _ = fs::remove_dir_all(&tmp);
     }
 
     #[test]

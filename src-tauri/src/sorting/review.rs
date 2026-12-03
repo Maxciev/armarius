@@ -35,6 +35,10 @@ pub struct BookChoice {
     /// When the choices were written into the library (seconds since 1970).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub applied_at: Option<i64>,
+    /// The entry of the book's `history/` that writing them made, which undoing them takes back;
+    /// "" when writing them made none. Absent for a batch written before this was noted.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub history: Option<String>,
 }
 
 /// Values the user typed on the review page instead of taking the current or the proposed one.
