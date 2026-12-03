@@ -70,7 +70,9 @@ pub(super) fn clear(conn: &Connection) -> AppResult<()> {
 }
 
 /// True while cards are still to be read before the search knows every book (an index made by an
-/// earlier version, until the folder is scanned).
+/// earlier version, until the folder is scanned). Asked at each search: the rows marked are found
+/// through an index that holds them alone (`books_search_stale`, made by `index::open`), so the
+/// answer costs the same for ten books or a hundred thousand.
 pub(super) fn stale(conn: &Connection) -> bool {
     conn.query_row("SELECT EXISTS (SELECT 1 FROM books WHERE card_size < 0)", [], |r| r.get::<_, bool>(0)).unwrap_or(false)
 }
@@ -79,6 +81,16 @@ pub(super) fn forget(conn: &Connection, id: i64) -> AppResult<()> {
     conn.execute("DELETE FROM search WHERE rowid = ?1", [id])?;
     conn.execute("DELETE FROM facts WHERE book = ?1", [id])?;
     conn.execute("DELETE FROM labels WHERE book = ?1", [id])?;
+    Ok(())
+}
+
+/// Forgets what is kept for books the index no longer has.
+pub(super) fn forget_orphans(conn: &Connection) -> AppResult<()> {
+    conn.execute_batch(
+        "DELETE FROM search WHERE rowid NOT IN (SELECT id FROM books);
+         DELETE FROM facts WHERE book NOT IN (SELECT id FROM books);
+         DELETE FROM labels WHERE book NOT IN (SELECT id FROM books);",
+    )?;
     Ok(())
 }
 

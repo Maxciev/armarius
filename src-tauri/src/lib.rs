@@ -1111,15 +1111,23 @@ struct WatchState {
     cancel: Arc<AtomicBool>,
 }
 
+/// What the release watch found, against the books as they are now. Opening the library can mean
+/// reading its whole folder (the first opening after an update): never on the window's thread.
 #[tauri::command]
-fn get_releases(app: AppHandle) -> AppResult<releases::Store> {
-    let data = data_dir(&app)?;
-    let mut store = releases::load(&data);
-    // what was found, against the books as they are now
-    if let Some(view) = library::load(&data)? {
-        releases::refresh(&mut store, &view.books, releases::now());
-    }
-    Ok(store)
+async fn get_releases(app: AppHandle) -> AppResult<releases::Store> {
+    releases_now(data_dir(&app)?).await
+}
+
+async fn releases_now(data: PathBuf) -> AppResult<releases::Store> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut store = releases::load(&data);
+        if let Some(view) = library::load(&data)? {
+            releases::refresh(&mut store, &view.books, releases::now());
+        }
+        Ok(store)
+    })
+    .await
+    .map_err(join_error)?
 }
 
 /// Starts checking the series that are due, in the background. Returns false when a
@@ -1332,6 +1340,15 @@ pub fn run() {
         }
     }));
     builder
+        .setup(|app| {
+            // a reading of the library folder made to open it (the first opening after an update)
+            // tells the window how far it has gone
+            let window = app.handle().clone();
+            library::report_readings(move |step| {
+                let _ = window.emit("library-reading", step);
+            });
+            Ok(())
+        })
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_process::init())
@@ -1449,4 +1466,51 @@ pub fn run() {
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::future::Future;
+    use std::sync::mpsc;
+    use std::task::{Context, Poll, Waker};
+
+    #[test]
+    fn the_releases_do_not_hold_the_window_while_the_folder_is_read() {
+        let (tmp, data, before) = library::tests::older_library("releases", 5);
+        // the window opens the library; the test holds that reading at its first step
+        let (begun, wait_begun) = mpsc::channel::<()>();
+        let (go_on, gate) = mpsc::channel::<()>();
+        let opening = {
+            let data = data.clone();
+            let (begun, gate) = (std::sync::Mutex::new(begun), std::sync::Mutex::new(gate));
+            std::thread::spawn(move || {
+                library::load_reporting(&data, &|_| {
+                    if let Ok(begun) = begun.lock() {
+                        let _ = begun.send(());
+                    }
+                    if let Ok(gate) = gate.lock() {
+                        let _ = gate.recv();
+                    }
+                })
+            })
+        };
+        wait_begun.recv_timeout(std::time::Duration::from_secs(20)).unwrap();
+        let readings = library::tests::readings_started(&data);
+
+        // … and asks for the releases at the same instant: the command returns at once, while the
+        // folder is still being read, and its work waits for that reading instead of starting one
+        let mut releases = Box::pin(releases_now(data.clone()));
+        assert!(matches!(releases.as_mut().poll(&mut Context::from_waker(Waker::noop())), Poll::Pending));
+        assert!(library::tests::eventually(|| library::tests::waiting(&data) == 1));
+        assert!(matches!(releases.as_mut().poll(&mut Context::from_waker(Waker::noop())), Poll::Pending));
+
+        // (the reading goes on to its end: every later step finds the gate open)
+        drop(go_on);
+        let view = opening.join().unwrap().unwrap().unwrap();
+        assert_eq!(view.books.iter().map(|b| (b.id, b.title.clone())).collect::<Vec<_>>(), before);
+        tauri::async_runtime::block_on(releases).unwrap();
+        assert_eq!(library::tests::readings_started(&data), readings);
+        let _ = std::fs::remove_dir_all(&tmp);
+    }
 }
