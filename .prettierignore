@@ -1,0 +1,15 @@
+# Left out of Prettier, and why (the journal, "Formatted and linted"):
+# - the documents: prose wrapped by hand, which Prettier would rewrap or re-indent;
+docs/
+*.md
+# - not ours: the vendored reader (foliate-js);
+src/vendor/
+# - written by a script or a tool: the typefaces' list (scripts/reading-fonts.mjs), the lockfile;
+src/readingFonts.ts
+pnpm-lock.yaml
+# - the Rust side, which rustfmt lays out, with Tauri's own settings and the saved pages its tests
+#   read byte for byte;
+src-tauri/
+# - what is built, or served as it is.
+public/
+dist/
