@@ -2,15 +2,17 @@
 //!
 //! Each file is moved into a new book folder, with a card filled from what the file says about
 //! itself and its cover when it has one. Moving is done the safe way round: the file is copied,
-//! the copy is read back and compared, the card is written, and only then is the original taken
-//! away (to the system's recycle bin when the disk has one). A file that is already in the
-//! library (the very same bytes) is not added twice, and stays where it is; so does a file that
-//! sits on an e-reader.
+//! the copy is forced onto the disk, read back and compared, the card is written the same way,
+//! and only then is the original taken away, to the system's recycle bin. Where there is no bin
+//! or it refuses the file, the original stays and the report says so. A file that is already in
+//! the library (the very same bytes) is not added twice, and stays where it is; so does a file
+//! that sits on an e-reader.
 
-use super::card::{tmp_path, BookFile, Card, SeriesRef, CARD_FILE, CARD_FORMAT, COVER_FILE};
+use super::card::{BookFile, Card, SeriesRef, CARD_FILE, CARD_FORMAT, COVER_FILE};
 use super::create::{copy_checked, hash_file};
 use super::{card, index, names, read_marker};
 use crate::bookfile::{self, FileMeta};
+use crate::durable;
 use crate::error::{AppError, AppResult};
 use crate::library::{self, LibraryView};
 use crate::sorting::Message;
@@ -75,13 +77,21 @@ impl Originals<'_> {
     }
 }
 
-/// Takes an original away: to the system's recycle bin, or for good on a disk that has none.
-/// Only ever called once the copy in the library was read back and found identical.
+/// Takes an original away, to the system's recycle bin and nowhere else. Only ever called once
+/// the copy in the library is on the disk, read back and found identical.
 fn discard(file: &Path) -> Result<(), String> {
-    if trash::delete(file).is_ok() && !file.exists() {
-        return Ok(());
+    to_bin(file, &|file| trash::delete(file).map_err(|e| e.to_string()))
+}
+
+/// An original leaves only for a place it can be taken back from. Where the bin refuses it or
+/// the disk has none (a USB key, a network folder), the original stays where it is and the
+/// report says why: it is never deleted for good here.
+fn to_bin(file: &Path, bin: &dyn Fn(&Path) -> Result<(), String>) -> Result<(), String> {
+    bin(file)?;
+    if file.exists() {
+        return Err("the recycle bin did not take the file".into());
     }
-    fs::remove_file(file).map_err(|e| e.to_string())
+    Ok(())
 }
 
 /// What the paths given hold, before anything is done with them.
@@ -224,8 +234,7 @@ fn add_book(library: &Path, files: &[PathBuf], known: &mut BTreeMap<String, Stri
         }
         if let Some(jpeg) = &meta.cover {
             let target = dir.join(COVER_FILE);
-            let tmp = tmp_path(&target);
-            fs::write(&tmp, jpeg).and_then(|_| fs::rename(&tmp, &target)).map_err(|e| failed(&target, e.to_string()))?;
+            durable::write(&target, jpeg).map_err(|e| failed(&target, e.to_string()))?;
             card.cover = Some(COVER_FILE.to_string());
         }
         card.write(&dir).map_err(|e| failed(&dir.join(CARD_FILE), e.detail))
@@ -423,6 +432,26 @@ mod tests {
         let again = add_with(&library, &data, std::slice::from_ref(&inbox), Some(&Originals { readers: &readers, discard: &|f: &Path| fs::remove_file(f).map_err(|e| e.to_string()) }), 1_795_429_900, |_, _| {}).unwrap();
         assert_eq!((again.added.len(), again.duplicates.len(), again.moved, again.left.len()), (0, 2, 0, 0));
         assert!(inbox.join("again.mobi").is_file() && inbox.join("more/Stuck - Nobody.epub").is_file());
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn an_original_the_bin_does_not_take_stays() {
+        let tmp = std::env::temp_dir().join(format!("armarius-add-bin-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        fs::create_dir_all(&tmp).unwrap();
+        let file = tmp.join("Mort - Terry Pratchett.epub");
+        fs::write(&file, b"the only copy outside the library").unwrap();
+
+        // a disk without a bin: what the system says is passed on, and the file is not touched
+        assert_eq!(to_bin(&file, &|_| Err("no recycle bin on this disk".into())), Err("no recycle bin on this disk".to_string()));
+        assert_eq!(fs::read(&file).unwrap(), b"the only copy outside the library");
+        // a bin that says yes and takes nothing is not believed
+        assert!(to_bin(&file, &|_| Ok(())).is_err());
+        assert!(file.is_file());
+        // a bin that takes the file (deleted here: a test leaves nothing in the system's bin)
+        assert_eq!(to_bin(&file, &|f| fs::remove_file(f).map_err(|e| e.to_string())), Ok(()));
+        assert!(!file.exists());
         let _ = fs::remove_dir_all(&tmp);
     }
 }

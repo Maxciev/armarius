@@ -29,7 +29,8 @@
       "added": "최근 추가",
       "title": "제목",
       "author": "저자",
-      "pubdate": "초판 발행"
+      "pubdate": "초판 발행",
+      "relevance": "관련도"
     },
     "viewWall": "표지",
     "viewTable": "표",
@@ -117,7 +118,12 @@
     "convertAlready": "이 책에는 이미 {{detail}} 파일이 있습니다.",
     "convertNoSource": "이 책의 어떤 파일도 변환할 수 없습니다({{detail}}).",
     "convertUnknownFormat": "Armarius는 {{detail}} 파일을 만들 수 없습니다.",
-    "convertPdfNoText": "이 PDF에는 페이지 이미지만 있습니다(스캔 또는 만화). 전자책으로 만들 텍스트가 없습니다."
+    "convertPdfNoText": "이 PDF에는 페이지 이미지만 있습니다(스캔 또는 만화). 전자책으로 만들 텍스트가 없습니다.",
+    "shelfMissing": "이 책장은 더 이상 없습니다.",
+    "shelfName": "책장에 이름을 지어 주세요.",
+    "shelfSmart": "스마트 책장은 저절로 채워지므로 직접 책을 올릴 수 없습니다.",
+    "searchNotReady": "검색을 준비하고 있습니다. 서재를 한 번 더 읽는 중입니다.",
+    "booksFailed": "다음 책에는 적용되지 않았습니다: {{detail}}"
   },
   "missing": {
     "title": "빠진 책",
@@ -436,6 +442,7 @@
     "ownBadNumber": "숫자 (예: 6 또는 2.5)",
     "ownBadDate": "연도(1987), 연도와 월(1987-11) 또는 전체 날짜(1987-11-12)",
     "ownNoSeries": "이름 (비우면 없음)",
+    "ownNoCycle": "이름 (비우면 없음)",
     "ownToFix": "확인하기 전에 '직접 입력' 값을 고쳐 주세요.",
     "source": "출처",
     "fields": {
@@ -988,7 +995,10 @@
     "author": "{{name}}의 모든 책",
     "choose": "이 책 선택",
     "allRead": "모두 읽음으로 표시",
-    "allUnread": "모두 읽지 않음으로 표시"
+    "allUnread": "모두 읽지 않음으로 표시",
+    "shelves": "책장에 올리기…",
+    "takeOff": "“{{name}}”에서 빼기",
+    "noShelf": "직접 만든 책장이 아직 없습니다"
   },
   "palette": {
     "label": "페이지와 작업",
@@ -1022,5 +1032,59 @@
       "delete": "Delete",
       "esc": "Esc"
     }
+  },
+  "find": {
+    "filters": "필터",
+    "clear": "모두 지우기",
+    "remove": "필터 해제: {{filter}}",
+    "tagsSearch": "태그 찾기",
+    "publisherSearch": "출판사 찾기",
+    "ratingAtLeast": "평점 {{n}} 이상",
+    "notRated": "평점 없음",
+    "yearFrom": "시작",
+    "yearTo": "끝",
+    "since": "{{year}}년부터",
+    "until": "{{year}}년까지",
+    "added7": "최근 7일",
+    "added30": "최근 30일",
+    "added365": "최근 12개월",
+    "organization": "정리",
+    "organized": "정리됨",
+    "onReader": "{{name}}에 있음",
+    "onNoReader": "어느 단말기에도 없음",
+    "corrected": "“{{typed}}”에 대한 결과가 없습니다. 대신 찾은 단어: {{used}}",
+    "tips": "검색 도움말",
+    "tipEverywhere": "단어는 제목, 저자, 시리즈, 태그, 출판사, ISBN, 줄거리, 형식에서 찾습니다.",
+    "tipField": "한 항목에서만",
+    "tipTogether": "이어지는 단어",
+    "tipWithout": "이 단어 제외",
+    "tipFacts": "평점별, 읽기 상태별",
+    "tipYears": "연도별, 언어별",
+    "tipSlip": "한 글자 틀린 것은 봐줍니다. 단어가 어디에도 없으면 가장 가까운 단어를 찾습니다."
+  },
+  "shelves": {
+    "title": "책장",
+    "intro": "책장은 직접 올려 둔 책을 모아 둡니다. 스마트 책장은 검색을 기억해 저절로 채워집니다. 책장은 서재 폴더에 보관되어 다른 기기에서도 그대로 이어집니다.",
+    "name": "책장 이름",
+    "create": "만들기",
+    "new": "새 책장…",
+    "smart": "스마트 책장",
+    "smartHow": "스마트 책장을 만들려면 서재에서 검색하거나 필터를 건 다음 “책장” › “이 검색을 책장으로 보관…”을 선택하세요.",
+    "keepSearch": "이 검색을 책장으로 보관…",
+    "keepHint": "검색어를 입력하거나 필터를 설정하면 책장으로 보관하거나 표시된 책을 책장에 올릴 수 있습니다.",
+    "updateSearch": "“{{name}}”을(를) 이 검색으로 업데이트",
+    "putShown": "표시된 책을 올릴 책장",
+    "pinned": "메뉴에 표시",
+    "rename": "이름 바꾸기",
+    "remove": "책장 삭제",
+    "removeConfirm": "책장 “{{name}}”을(를) 삭제할까요? 책은 서재에 그대로 남습니다.",
+    "empty": "아직 책장이 없습니다.",
+    "emptyShelf": "이 책장에는 아직 책이 없습니다. 책 페이지(“책장”)에서 한 권을, 또는 검색한 뒤 서재에서 여러 권을 올리세요.",
+    "openSearch": "검색 변경",
+    "added": "“{{name}}”에 올렸습니다.",
+    "kept": "책장 “{{name}}”을(를) 만들었습니다.",
+    "updated": "책장 “{{name}}”을(를) 업데이트했습니다.",
+    "removed": "책장 “{{name}}”을(를) 삭제했습니다.",
+    "takenOff": "“{{name}}”에서 뺐습니다."
   }
 }

@@ -8,6 +8,21 @@ import { useTranslation } from "react-i18next";
 import type { Book, BookDetails } from "./types";
 import { confirmFirst } from "./dialogs";
 import { enhanceMany } from "./components/EnhanceBar";
+import { errorMessage } from "./library";
+
+/** How many failures are named one by one; the others are counted. */
+const NAMED = 10;
+
+/**
+ * What is said when books were not all changed: a single book's own failure as it is; for
+ * several, each book with what went wrong.
+ */
+export function failures(failed: { book: Book; error: unknown }[], total: number): unknown {
+  if (total === 1 && failed.length === 1) return failed[0].error;
+  const named = failed.slice(0, NAMED).map(({ book, error }) => `“${book.title}” (${errorMessage(error)})`);
+  const more = failed.length > NAMED ? ` … (+${failed.length - NAMED})` : "";
+  return { code: "booksFailed", detail: `${named.join("; ")}${more}` };
+}
 
 interface Options {
   /** Shows the library as it is now. */
@@ -27,14 +42,14 @@ export function useBookActions({ reload, say, fail }: Options) {
   const [busy, setBusy] = useState<Progress | null>(null);
   const running = useRef(false);
 
-  /** Does the same thing to each book in turn; the first failure is said once all are done. */
+  /** Does the same thing to each book in turn; what failed is said once all are done. */
   const each = useCallback(
     async (books: Book[], change: (book: Book) => Promise<unknown>): Promise<number> => {
       if (running.current || !books.length) return 0;
       running.current = true;
       let done = 0;
       let ok = 0;
-      let failure: unknown = null;
+      const failed: { book: Book; error: unknown }[] = [];
       let shown = 0;
       // (one book is changed at once: no bar for it)
       if (books.length > 1) setBusy({ done, total: books.length });
@@ -44,7 +59,7 @@ export function useBookActions({ reload, say, fail }: Options) {
             await change(book);
             ok += 1;
           } catch (e) {
-            failure ??= e;
+            failed.push({ book, error: e });
           }
           done += 1;
           // how far it is, a few times a second: the wall is not drawn again for each book
@@ -58,7 +73,7 @@ export function useBookActions({ reload, say, fail }: Options) {
         setBusy(null);
       }
       await reload();
-      if (failure) fail(failure);
+      if (failed.length) fail(failures(failed, books.length));
       return ok;
     },
     [reload, fail],

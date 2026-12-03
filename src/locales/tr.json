@@ -33,7 +33,8 @@
       "added": "Son eklenenler",
       "title": "Başlık",
       "author": "Yazar",
-      "pubdate": "İlk yayın"
+      "pubdate": "İlk yayın",
+      "relevance": "İlgi düzeyi"
     },
     "viewWall": "Kapaklar",
     "viewTable": "Tablo",
@@ -124,7 +125,12 @@
     "convertAlready": "Kitabın zaten bir {{detail}} dosyası var.",
     "convertNoSource": "Bu kitabın hiçbir dosyası dönüştürülemez ({{detail}}).",
     "convertUnknownFormat": "Armarius {{detail}} dosyası oluşturamaz.",
-    "convertPdfNoText": "Bu PDF yalnızca sayfa görüntüleri içeriyor (tarama ya da çizgi roman): e-kitap yapılacak metin yok."
+    "convertPdfNoText": "Bu PDF yalnızca sayfa görüntüleri içeriyor (tarama ya da çizgi roman): e-kitap yapılacak metin yok.",
+    "shelfMissing": "Bu raf artık yok.",
+    "shelfName": "Rafa bir ad verin.",
+    "shelfSmart": "Akıllı raf kendiliğinden dolar: üzerine elle kitap konamaz.",
+    "searchNotReady": "Arama hazırlanıyor: kitaplık bir kez daha okunuyor.",
+    "booksFailed": "Bu kitaplar için yapılamadı: {{detail}}"
   },
   "missing": {
     "title": "Eksik kitaplar",
@@ -447,6 +453,7 @@
     "ownBadNumber": "Bir sayı, örneğin 6 veya 2,5",
     "ownBadDate": "Bir yıl (1987), yıl ve ay (1987-11) ya da tam tarih (1987-11-12)",
     "ownNoSeries": "Ad (boş: yok)",
+    "ownNoCycle": "Ad (boş: yok)",
     "ownToFix": "Onaylamadan önce “Benim seçimim” içindeki bir değeri düzeltin.",
     "source": "Kaynak",
     "fields": {
@@ -1052,7 +1059,10 @@
     "author": "Tüm kitapları: {{name}}",
     "choose": "Bu kitabı seç",
     "allRead": "Tümünü okundu olarak işaretle",
-    "allUnread": "Tümünü okunmadı olarak işaretle"
+    "allUnread": "Tümünü okunmadı olarak işaretle",
+    "shelves": "Bir rafa koy…",
+    "takeOff": "“{{name}}” rafından al",
+    "noShelf": "Henüz elle yapılmış raf yok"
   },
   "palette": {
     "label": "Sayfalar ve işlemler",
@@ -1086,5 +1096,59 @@
       "delete": "Delete",
       "esc": "Esc"
     }
+  },
+  "find": {
+    "filters": "Filtreler",
+    "clear": "Tümünü temizle",
+    "remove": "Filtreyi kaldır: {{filter}}",
+    "tagsSearch": "Etiket ara",
+    "publisherSearch": "Yayıncı ara",
+    "ratingAtLeast": "Puanı {{n}} veya üzeri",
+    "notRated": "Puansız",
+    "yearFrom": "Başlangıç",
+    "yearTo": "Bitiş",
+    "since": "{{year}} yılından beri",
+    "until": "{{year}} yılına kadar",
+    "added7": "Son 7 gün",
+    "added30": "Son 30 gün",
+    "added365": "Son 12 ay",
+    "organization": "Düzen",
+    "organized": "Düzenlenenler",
+    "onReader": "{{name}} üzerinde",
+    "onNoReader": "Hiçbir okuyucuda değil",
+    "corrected": "“{{typed}}” için sonuç yok. Gösterilen: {{used}}.",
+    "tips": "Arama ipuçları",
+    "tipEverywhere": "Sözcükler başlıkta, yazarlarda, seride, etiketlerde, yayıncıda, ISBN’de, özette ve biçimlerde aranır.",
+    "tipField": "Yalnızca bir alanda",
+    "tipTogether": "Art arda gelen sözcükler",
+    "tipWithout": "Bu sözcük olmadan",
+    "tipFacts": "Puana göre, okumaya göre",
+    "tipYears": "Yıla göre, dile göre",
+    "tipSlip": "Yanlış bir harf bağışlanır: bir sözcük hiçbir yerde bulunmazsa en yakınları aranır."
+  },
+  "shelves": {
+    "title": "Raflar",
+    "intro": "Bir raf, üzerine koyduğunuz kitapları bir araya getirir. Akıllı raf bir aramayı saklar ve kendiliğinden dolar. Raflar kitaplığın klasöründe saklanır: kitaplıkla birlikte diğer cihazlarınıza gelir.",
+    "name": "Rafın adı",
+    "create": "Oluştur",
+    "new": "Yeni raf…",
+    "smart": "Akıllı raf",
+    "smartHow": "Akıllı raf için: kitaplıkta arayın veya filtreleyin, sonra “Raflar” › “Bu aramayı raf olarak sakla…”.",
+    "keepSearch": "Bu aramayı raf olarak sakla…",
+    "keepHint": "Bir arama yazın veya bir filtre seçin: sonra bunu raf olarak saklayabilir ya da gösterilen kitapları bir rafa koyabilirsiniz.",
+    "updateSearch": "“{{name}}” rafını bu aramayla güncelle",
+    "putShown": "Gösterilen kitapları şuraya koy:",
+    "pinned": "Menüde",
+    "rename": "Yeniden adlandır",
+    "remove": "Rafı sil",
+    "removeConfirm": "“{{name}}” rafı silinsin mi? Kitapları kitaplıkta kalır.",
+    "empty": "Henüz raf yok.",
+    "emptyShelf": "Bu rafta henüz kitap yok. Bir kitabı kendi sayfasından (“Raflar”) ya da bir aramadan sonra kitaplıktan birkaç kitabı rafa koyun.",
+    "openSearch": "Aramayı değiştir",
+    "added": "“{{name}}” rafına kondu.",
+    "kept": "“{{name}}” rafı oluşturuldu.",
+    "updated": "“{{name}}” rafı güncellendi.",
+    "removed": "“{{name}}” rafı silindi.",
+    "takenOff": "“{{name}}” rafından alındı."
   }
 }

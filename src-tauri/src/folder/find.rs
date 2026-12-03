@@ -1,0 +1,999 @@
+//! Finding books: what is typed is looked for in every field of every card (title, authors,
+//! series and cycle, tags, publisher, identifiers, formats, summary) with SQLite's full-text
+//! search, in this device's index. A word can be kept to one field (`tag:`, `author:`…), left out
+//! (`-word`), or kept together with others (`"…"`); filters narrow the answer, and add up.
+//!
+//! The text is folded here before it is indexed and before it is looked for: lower case, no
+//! accents, and each character of a script written without spaces (Chinese, Japanese, Korean,
+//! Thai) taken as a word, so that part of a title is found in those too.
+//!
+//! A word that begins nothing in the library is taken for a slip of the keyboard: the nearest
+//! words the library does hold are looked for in its place, and the answer says so.
+
+use super::card::{self, Card};
+use super::index;
+use crate::calibre::Book;
+use crate::error::{AppError, AppResult};
+use rusqlite::types::Value;
+use rusqlite::{params, params_from_iter, Connection};
+use serde::{Deserialize, Serialize};
+use std::collections::{BTreeSet, HashSet};
+use std::path::Path;
+use std::time::Instant;
+
+/// Changes when what is kept for searching does: the tables are then made again, and every card
+/// is read again at the next scan (the books keep their numbers).
+const SEARCH_VERSION: &str = "1";
+
+/// How much a word found in each column weighs, in the order of the `search` table's columns.
+const WEIGHTS: &str = "10.0, 6.0, 6.0, 3.0, 1.0, 1.0, 1.0, 0.5";
+
+/// The tables searching stands on, made when the index is opened.
+pub(super) fn prepare(conn: &Connection) -> AppResult<()> {
+    let version: Option<String> = conn.query_row("SELECT value FROM meta WHERE key = 'search'", [], |r| r.get(0)).ok();
+    if version.as_deref() != Some(SEARCH_VERSION) {
+        conn.execute_batch(
+            "DROP TABLE IF EXISTS search_terms;
+             DROP TABLE IF EXISTS search;
+             DROP TABLE IF EXISTS facts;
+             DROP TABLE IF EXISTS labels;
+             UPDATE books SET card_size = -1;",
+        )?;
+        conn.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('search', ?1)", [SEARCH_VERSION])?;
+    }
+    conn.execute_batch(
+        "CREATE TABLE IF NOT EXISTS facts (
+             book INTEGER PRIMARY KEY,
+             publisher TEXT,
+             year INTEGER,
+             added TEXT,
+             rating INTEGER,
+             read TEXT,
+             organized INTEGER NOT NULL
+         );
+         CREATE TABLE IF NOT EXISTS labels (book INTEGER NOT NULL, kind TEXT NOT NULL, value TEXT NOT NULL);
+         CREATE INDEX IF NOT EXISTS labels_value ON labels (kind, value);
+         CREATE INDEX IF NOT EXISTS labels_book ON labels (book);
+         CREATE VIRTUAL TABLE IF NOT EXISTS search USING fts5(
+             title, authors, series, tags, publisher, ids, formats, about,
+             content = '', contentless_delete = 1, tokenize = \"unicode61 remove_diacritics 2\", prefix = '2 3'
+         );
+         CREATE VIRTUAL TABLE IF NOT EXISTS search_terms USING fts5vocab(search, 'row');",
+    )?;
+    Ok(())
+}
+
+/// Forgets every book (the index is being built again from nothing).
+pub(super) fn clear(conn: &Connection) -> AppResult<()> {
+    conn.execute_batch("DELETE FROM search; DELETE FROM facts; DELETE FROM labels;")?;
+    Ok(())
+}
+
+/// True while cards are still to be read before the search knows every book (an index made by an
+/// earlier version, until the folder is scanned).
+pub(super) fn stale(conn: &Connection) -> bool {
+    conn.query_row("SELECT EXISTS (SELECT 1 FROM books WHERE card_size < 0)", [], |r| r.get::<_, bool>(0)).unwrap_or(false)
+}
+
+pub(super) fn forget(conn: &Connection, id: i64) -> AppResult<()> {
+    conn.execute("DELETE FROM search WHERE rowid = ?1", [id])?;
+    conn.execute("DELETE FROM facts WHERE book = ?1", [id])?;
+    conn.execute("DELETE FROM labels WHERE book = ?1", [id])?;
+    Ok(())
+}
+
+/// Keeps what the search needs of one book: its words, and what the filters go by.
+pub(super) fn write(conn: &Connection, id: i64, card: &Card, book: &Book) -> AppResult<()> {
+    forget(conn, id)?;
+    let series: Vec<&str> = [&card.series, &card.cycle].into_iter().flatten().map(|s| s.name.as_str()).collect();
+    let mut ids: Vec<String> = Vec::new();
+    for value in card.identifiers.values() {
+        ids.push(value.clone());
+        // an ISBN is found with or without its hyphens
+        let compact: String = value.chars().filter(|c| !matches!(c, '-' | ' ')).collect();
+        if compact != *value {
+            ids.push(compact);
+        }
+    }
+    conn.execute(
+        "INSERT INTO search (rowid, title, authors, series, tags, publisher, ids, formats, about) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+        params![
+            id,
+            fold(&card.title),
+            fold(&card.authors.join(" ; ")),
+            fold(&series.join(" ; ")),
+            fold(&card.tags.join(" ; ")),
+            fold(card.publisher.as_deref().unwrap_or("")),
+            fold(&ids.join(" ")),
+            fold(&book.formats.join(" ")),
+            fold(&index::about(card)),
+        ],
+    )?;
+    let publisher = card.publisher.as_deref().map(str::trim).filter(|p| !p.is_empty());
+    let year = card.published.as_deref().and_then(|d| d.get(..4)).and_then(|y| y.parse::<i64>().ok());
+    conn.execute(
+        "INSERT INTO facts (book, publisher, year, added, rating, read, organized) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+        params![id, publisher, year, card.added, book.rating, book.read, book.organized],
+    )?;
+    let mut labels: BTreeSet<(&str, String)> = BTreeSet::new();
+    labels.extend(card.tags.iter().map(|t| t.trim()).filter(|t| !t.is_empty()).map(|t| ("tag", t.to_string())));
+    labels.extend(book.formats.iter().map(|f| ("format", f.to_uppercase())));
+    let languages: Vec<String> = card.languages.iter().filter_map(|l| language_key(l)).collect();
+    if languages.is_empty() {
+        labels.insert(("lang", NO_LANGUAGE.to_string()));
+    }
+    labels.extend(languages.into_iter().map(|l| ("lang", l)));
+    for (kind, value) in labels {
+        conn.execute("INSERT INTO labels (book, kind, value) VALUES (?1, ?2, ?3)", params![id, kind, value])?;
+    }
+    Ok(())
+}
+
+// ---------------------------------------------------------------- Folding text
+
+/// The group of books whose language was never filled in.
+pub const NO_LANGUAGE: &str = "und";
+
+/// One code per language, the shortest there is: "fre", "fra" and "fr-FR" → "fr". A code not
+/// known here is kept as it is; None for "no language".
+pub fn language_key(raw: &str) -> Option<String> {
+    let lower = raw.trim().to_lowercase().replace('_', "-");
+    let base = lower.split('-').next().unwrap_or("");
+    match base {
+        "" | "und" | "mul" | "zxx" => None,
+        "iw" => Some("he".into()),
+        two if two.len() == 2 => Some(two.to_string()),
+        other => Some(crate::bookfile::language_short(other).unwrap_or_else(|| lower.clone())),
+    }
+}
+
+/// A character of a script written without spaces between words.
+fn unspaced(c: char) -> bool {
+    matches!(c as u32,
+        0x0E00..=0x0E7F                                                      // Thai
+        | 0x3040..=0x30FF                                                    // Hiragana, Katakana
+        | 0x3400..=0x4DBF | 0x4E00..=0x9FFF | 0xF900..=0xFAFF | 0x20000..=0x2FA1F // Chinese characters
+        | 0xAC00..=0xD7AF                                                    // Hangul
+    )
+}
+
+/// Lower case, without accents; the characters of scripts written without spaces stand apart.
+pub fn fold(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for c in text.chars() {
+        if unspaced(c) {
+            out.push(' ');
+            out.push(c);
+            out.push(' ');
+            continue;
+        }
+        match c {
+            'œ' | 'Œ' => out.push_str("oe"),
+            'æ' | 'Æ' => out.push_str("ae"),
+            'ß' => out.push_str("ss"),
+            'ø' | 'Ø' => out.push('o'),
+            'đ' | 'Đ' => out.push('d'),
+            'ł' | 'Ł' => out.push('l'),
+            _ => unicode_normalization::char::decompose_compatible(c, |part| {
+                if !unicode_normalization::char::is_combining_mark(part) {
+                    out.extend(part.to_lowercase());
+                }
+            }),
+        }
+    }
+    out
+}
+
+/// The words of a text, folded.
+fn tokens(text: &str) -> Vec<String> {
+    fold(text).split(|c: char| !c.is_alphanumeric()).filter(|t| !t.is_empty()).map(str::to_string).collect()
+}
+
+/// The words of something typed without quotes: an ISBN typed with its hyphens is one word.
+fn typed_tokens(text: &str) -> Vec<String> {
+    let digits = text.chars().filter(char::is_ascii_digit).count();
+    if digits >= 9 && text.chars().all(|c| c.is_ascii_digit() || matches!(c, '-' | 'x' | 'X')) {
+        return vec![text.chars().filter(|c| *c != '-').collect::<String>().to_lowercase()];
+    }
+    tokens(text)
+}
+
+// ---------------------------------------------------------------- What is typed
+
+/// One piece of what is typed: a word, words in quotes, or a field and its value.
+#[derive(Debug, PartialEq)]
+struct Piece {
+    negate: bool,
+    field: Option<String>,
+    value: String,
+    quoted: bool,
+}
+
+fn pieces(query: &str) -> Vec<Piece> {
+    let chars: Vec<char> = query.chars().map(|c| if matches!(c, '“' | '”' | '„' | '«' | '»') { '"' } else { c }).collect();
+    // what stands between an opening quote and the next one (or the end): its text, and where to go on
+    let quoted = |from: usize| -> (String, usize) {
+        let end = chars[from.min(chars.len())..].iter().position(|c| *c == '"').map(|p| from + p).unwrap_or(chars.len());
+        (chars[from.min(chars.len())..end].iter().collect(), (end + 1).min(chars.len()))
+    };
+    let mut out = Vec::new();
+    let mut i = 0;
+    'pieces: while i < chars.len() {
+        if chars[i].is_whitespace() {
+            i += 1;
+            continue;
+        }
+        let mut negate = false;
+        if chars[i] == '-' && chars.get(i + 1).is_some_and(|c| !c.is_whitespace()) {
+            negate = true;
+            i += 1;
+        }
+        if chars[i] == '"' {
+            let (value, next) = quoted(i + 1);
+            i = next;
+            out.push(Piece { negate, field: None, value, quoted: true });
+            continue;
+        }
+        let start = i;
+        while i < chars.len() && !chars[i].is_whitespace() {
+            // field:"several words"
+            if chars[i] == ':' && i > start && chars.get(i + 1) == Some(&'"') {
+                let name: String = chars[start..i].iter().collect();
+                let (value, next) = quoted(i + 2);
+                i = next;
+                out.push(Piece { negate, field: Some(name), value, quoted: true });
+                continue 'pieces;
+            }
+            i += 1;
+        }
+        let run: String = chars[start..i].iter().collect();
+        match run.split_once(':') {
+            Some((name, value)) if !name.is_empty() && !value.is_empty() => out.push(Piece { negate, field: Some(name.to_string()), value: value.to_string(), quoted: false }),
+            _ => out.push(Piece { negate, field: None, value: run, quoted: false }),
+        }
+    }
+    out
+}
+
+enum Field {
+    /// Words looked for in one column of the `search` table.
+    Text(&'static str),
+    Format,
+    Language,
+    Rating,
+    Read,
+    Year,
+    Organized,
+    Added,
+}
+
+fn field(name: &str) -> Option<Field> {
+    Some(match fold(name).as_str() {
+        "title" => Field::Text("title"),
+        "author" | "authors" => Field::Text("authors"),
+        "series" | "cycle" => Field::Text("series"),
+        "tag" | "tags" => Field::Text("tags"),
+        "publisher" => Field::Text("publisher"),
+        "isbn" | "id" => Field::Text("ids"),
+        "summary" | "about" => Field::Text("about"),
+        "format" => Field::Format,
+        "lang" | "language" => Field::Language,
+        "rating" => Field::Rating,
+        "read" => Field::Read,
+        "year" => Field::Year,
+        "organized" => Field::Organized,
+        "added" => Field::Added,
+        _ => return None,
+    })
+}
+
+/// A condition on a book (`f` is its row of `facts`), and the values it takes.
+type Sql = (String, Vec<Value>);
+
+fn sql(text: &str, values: Vec<Value>) -> Sql {
+    (text.to_string(), values)
+}
+
+/// The book has one of these labels (tags, formats, languages).
+fn labelled(kind: &str, values: &[String]) -> Sql {
+    let marks = vec!["?"; values.len()].join(", ");
+    let mut args: Vec<Value> = vec![kind.to_string().into()];
+    args.extend(values.iter().map(|v| Value::from(v.clone())));
+    (format!("EXISTS (SELECT 1 FROM labels l WHERE l.book = f.book AND l.kind = ? AND l.value IN ({marks}))"), args)
+}
+
+/// ">=4", "4+", "<3", "4" → the comparison and its number.
+fn comparison(value: &str) -> Option<(&'static str, f64)> {
+    let value = value.trim();
+    let (operator, rest) = if let Some(rest) = value.strip_prefix(">=") {
+        (">=", rest)
+    } else if let Some(rest) = value.strip_prefix("<=") {
+        ("<=", rest)
+    } else if let Some(rest) = value.strip_prefix('>') {
+        (">", rest)
+    } else if let Some(rest) = value.strip_prefix('<') {
+        ("<", rest)
+    } else if let Some(rest) = value.strip_suffix('+') {
+        (">=", rest)
+    } else {
+        ("=", value)
+    };
+    rest.trim().replace(',', ".").parse::<f64>().ok().filter(|n| n.is_finite()).map(|n| (operator, n))
+}
+
+fn yes_no(value: &str) -> Option<bool> {
+    match fold(value).as_str() {
+        "yes" | "true" | "1" | "y" => Some(true),
+        "no" | "false" | "0" | "n" => Some(false),
+        _ => None,
+    }
+}
+
+fn read_is(state: &str) -> Option<Sql> {
+    Some(match state {
+        "read" => sql("f.read = 'read'", vec![]),
+        "unread" => sql("f.read IS NULL OR f.read <> 'read'", vec![]),
+        "reading" => sql("f.read = 'reading'", vec![]),
+        _ => return None,
+    })
+}
+
+/// What a field and its value ask of a book; None when the value means nothing for that field.
+fn condition(kind: &Field, value: &str, now: i64) -> Option<Sql> {
+    match kind {
+        Field::Text(_) => None,
+        Field::Format => Some(labelled("format", &[value.trim().to_uppercase()])),
+        Field::Language => {
+            let key = match fold(value).as_str() {
+                "none" | "unknown" | NO_LANGUAGE => NO_LANGUAGE.to_string(),
+                _ => language_key(value)?,
+            };
+            Some(labelled("lang", &[key]))
+        }
+        Field::Rating => match fold(value).as_str() {
+            "none" | "no" | "0" => Some(sql("f.rating IS NULL", vec![])),
+            "any" | "yes" => Some(sql("f.rating IS NOT NULL", vec![])),
+            _ => {
+                // the index counts in half stars
+                let (operator, stars) = comparison(value)?;
+                let half = (stars * 2.0).round() as i64;
+                Some(match operator {
+                    "=" => sql("f.rating >= ? AND f.rating < ?", vec![half.into(), (half + 2).into()]),
+                    other => (format!("f.rating {other} ?"), vec![half.into()]),
+                })
+            }
+        },
+        Field::Read => match fold(value).as_str() {
+            "reading" => read_is("reading"),
+            "read" => read_is("read"),
+            "unread" => read_is("unread"),
+            other => read_is(if yes_no(other)? { "read" } else { "unread" }),
+        },
+        Field::Year => {
+            let years = |a: &str, b: &str| Some((a.trim().parse::<i64>().ok()?, b.trim().parse::<i64>().ok()?));
+            if let Some((from, to)) = value.split_once("..").and_then(|(a, b)| years(a, b)).or_else(|| value.split_once('-').and_then(|(a, b)| years(a, b))) {
+                return Some(sql("f.year BETWEEN ? AND ?", vec![from.min(to).into(), from.max(to).into()]));
+            }
+            let (operator, year) = comparison(value)?;
+            Some((format!("f.year {operator} ?"), vec![(year as i64).into()]))
+        }
+        Field::Organized => Some(sql("f.organized = ?", vec![yes_no(value)?.into()])),
+        Field::Added => {
+            let value = value.trim();
+            if let Some(days) = value.strip_suffix(['d', 'D']).and_then(|n| n.parse::<i64>().ok()) {
+                return Some(added_since(days, now));
+            }
+            // a year, a month or a day: "2026", "2026-11", "2026-11-23"
+            let date = matches!(value.len(), 4 | 7 | 10) && value.chars().all(|c| c.is_ascii_digit() || c == '-') && value.starts_with(|c: char| c.is_ascii_digit());
+            date.then(|| sql("substr(f.added, 1, ?) = ?", vec![(value.len() as i64).into(), value.to_string().into()]))
+        }
+    }
+}
+
+fn added_since(days: i64, now: i64) -> Sql {
+    sql("f.added >= ?", vec![card::iso(now - days.clamp(0, 100_000) * 86_400).into()])
+}
+
+// ---------------------------------------------------------------- Filters
+
+/// What narrows the books shown, beside what is typed. Every filter set must hold.
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Filters {
+    /// "read", "unread" (not finished) or "reading".
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub read: Option<String>,
+    /// In one of these languages (`language_key`; "und" for none).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub languages: Vec<String>,
+    /// Carrying every one of these tags.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub tags: Vec<String>,
+    /// Having one of these formats.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub formats: Vec<String>,
+    /// Rated at least this many stars; 0: not rated.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub rating: Option<i64>,
+    /// From one of these publishers.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub publishers: Vec<String>,
+    /// First published from this year…
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub year_from: Option<i64>,
+    /// …to this one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub year_to: Option<i64>,
+    /// Added in the last so many days.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub added_days: Option<i64>,
+    /// Gone through "To organize", or not yet.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub organized: Option<bool>,
+    /// On this e-reader (its key); "none": on no reader the library knows.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reader: Option<String>,
+    /// Filters a newer version knows: kept as they are when a shelf is written again.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+
+/// "On no reader", as `Filters::reader` says it.
+pub const NO_READER: &str = "none";
+
+impl Filters {
+    fn conditions(&self, now: i64) -> Vec<Sql> {
+        let mut out = Vec::new();
+        out.extend(self.read.as_deref().and_then(read_is));
+        if !self.languages.is_empty() {
+            out.push(labelled("lang", &self.languages));
+        }
+        for tag in &self.tags {
+            out.push(labelled("tag", std::slice::from_ref(tag)));
+        }
+        if !self.formats.is_empty() {
+            out.push(labelled("format", &self.formats.iter().map(|f| f.to_uppercase()).collect::<Vec<_>>()));
+        }
+        match self.rating {
+            Some(stars) if stars <= 0 => out.push(sql("f.rating IS NULL", vec![])),
+            Some(stars) => out.push(sql("f.rating >= ?", vec![(stars * 2).into()])),
+            None => {}
+        }
+        if !self.publishers.is_empty() {
+            let marks = vec!["?"; self.publishers.len()].join(", ");
+            out.push((format!("f.publisher IN ({marks})"), self.publishers.iter().map(|p| Value::from(p.clone())).collect()));
+        }
+        if let Some(year) = self.year_from {
+            out.push(sql("f.year >= ?", vec![year.into()]));
+        }
+        if let Some(year) = self.year_to {
+            out.push(sql("f.year <= ?", vec![year.into()]));
+        }
+        if let Some(days) = self.added_days {
+            out.push(added_since(days, now));
+        }
+        if let Some(organized) = self.organized {
+            out.push(sql("f.organized = ?", vec![organized.into()]));
+        }
+        out
+    }
+}
+
+// ---------------------------------------------------------------- Finding
+
+/// A word that was typed and found nowhere, and the words of the library looked for in its place.
+#[derive(Serialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Correction {
+    pub typed: String,
+    pub used: Vec<String>,
+}
+
+#[derive(Serialize, Clone, Debug, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct Found {
+    /// The books found (index ids): the best answers first when words were typed, else by number.
+    pub ids: Vec<i64>,
+    /// True when `ids` are in order of relevance.
+    pub ranked: bool,
+    pub corrected: Vec<Correction>,
+    pub ms: f64,
+}
+
+/// What the full-text search is asked for some words in some column ("" for every column).
+fn match_expr(column: &str, words: &[String], prefix: bool, others: &[String]) -> String {
+    let mut expr = format!("\"{}\"{}", words.join(" "), if prefix { "*" } else { "" });
+    if !others.is_empty() {
+        expr = format!("({expr} OR {})", others.iter().map(|w| format!("\"{w}\"")).collect::<Vec<_>>().join(" OR "));
+    }
+    if column.is_empty() { expr } else { format!("{column} : {expr}") }
+}
+
+fn exists(conn: &Connection, expr: &str) -> bool {
+    conn.query_row("SELECT 1 FROM search WHERE search MATCH ?1 LIMIT 1", [expr], |_| Ok(())).is_ok()
+}
+
+/// A word a slip of the keyboard is worth looking for: long enough, and made of letters.
+fn forgivable(word: &str) -> bool {
+    word.chars().count() >= 4 && word.chars().all(|c| c.is_alphabetic() && !unspaced(c))
+}
+
+/// The words of the library nearest to one that begins nothing in it: a letter wrong, missing,
+/// added or swapped (two for a long word), in the word or in what was typed of it so far.
+fn near(conn: &Connection, column: &str, word: &str) -> Vec<String> {
+    let length = word.chars().count();
+    let allowed = if length >= 6 { 2 } else { 1 };
+    let first: String = word.chars().take(1).collect();
+    let mut found: Vec<(usize, i64, String)> = Vec::new();
+    // the words beginning with the same letter first: a slip on the first letter is rare
+    for same_letter in [true, false] {
+        let mut look = |term: String, books: i64| {
+            let size = term.chars().count();
+            if size + allowed < length {
+                return;
+            }
+            let whole = if size <= length + allowed { strsim::damerau_levenshtein(word, &term) } else { usize::MAX };
+            let begun = if size > length { strsim::damerau_levenshtein(word, &term.chars().take(length).collect::<String>()) } else { usize::MAX };
+            let distance = whole.min(begun);
+            if distance > 0 && distance <= allowed {
+                found.push((distance, -books, term));
+            }
+        };
+        let rows: rusqlite::Result<Vec<(String, i64)>> = if same_letter {
+            conn.prepare("SELECT term, doc FROM search_terms WHERE term >= ?1 AND term < ?2")
+                .and_then(|mut stmt| stmt.query_map([first.clone(), format!("{first}\u{10FFFF}")], |r| Ok((r.get(0)?, r.get(1)?)))?.collect())
+        } else {
+            conn.prepare("SELECT term, doc FROM search_terms").and_then(|mut stmt| stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?.collect())
+        };
+        for (term, books) in rows.unwrap_or_default() {
+            look(term, books);
+        }
+        if !found.is_empty() {
+            break;
+        }
+    }
+    found.sort();
+    // (the list of words can name one whose last book just left: each is tried)
+    found.into_iter().take(12).map(|(_, _, term)| term).filter(|term| exists(conn, &match_expr(column, std::slice::from_ref(term), false, &[]))).take(3).collect()
+}
+
+/// The books that answer what is typed and the filters.
+pub fn find(data: &Path, library: Option<&Path>, query: &str, filters: &Filters, now: i64) -> AppResult<Found> {
+    let started = Instant::now();
+    let conn = index::open(data)?;
+    if stale(&conn) {
+        return Err(AppError::new("searchNotReady", ""));
+    }
+    let mut wanted: Vec<String> = Vec::new();
+    let mut conditions: Vec<Sql> = Vec::new();
+    let mut corrected: Vec<Correction> = Vec::new();
+    for piece in pieces(query) {
+        let kind = piece.field.as_deref().and_then(field);
+        if let Some(kind) = kind.as_ref().filter(|k| !matches!(k, Field::Text(_)))
+            && let Some((text, values)) = condition(kind, &piece.value, now)
+        {
+            conditions.push(if piece.negate { (format!("NOT coalesce(({text}), 0)"), values) } else { (text, values) });
+            continue;
+        }
+        // words: in one column, or everywhere (a field that is not one is part of the words: "Dune:Messiah")
+        let (column, text) = match (&kind, &piece.field) {
+            (Some(Field::Text(column)), _) => (*column, piece.value.clone()),
+            (_, Some(name)) => ("", format!("{name} {}", piece.value)),
+            _ => ("", piece.value.clone()),
+        };
+        let words = if piece.quoted { tokens(&text) } else { typed_tokens(&text) };
+        if words.is_empty() {
+            continue;
+        }
+        let mut expr = match_expr(column, &words, !piece.quoted, &[]);
+        if !piece.negate && !piece.quoted && words.len() == 1 && forgivable(&words[0]) && !exists(&conn, &expr) {
+            let others = near(&conn, column, &words[0]);
+            if !others.is_empty() {
+                expr = match_expr(column, &words, true, &others);
+                corrected.push(Correction { typed: words[0].clone(), used: others });
+            }
+        }
+        if piece.negate {
+            conditions.push(sql("f.book NOT IN (SELECT rowid FROM search WHERE search MATCH ?)", vec![expr.into()]));
+        } else {
+            wanted.push(expr);
+        }
+    }
+    conditions.extend(filters.conditions(now));
+
+    let ranked = !wanted.is_empty();
+    let mut clauses: Vec<String> = Vec::new();
+    let mut args: Vec<Value> = Vec::new();
+    if ranked {
+        clauses.push("search MATCH ?".into());
+        args.push(wanted.iter().map(|w| format!("({w})")).collect::<Vec<_>>().join(" AND ").into());
+    }
+    for (text, values) in conditions {
+        clauses.push(format!("({text})"));
+        args.extend(values);
+    }
+    let (from, order) = if ranked {
+        ("search CROSS JOIN facts f ON f.book = search.rowid".to_string(), format!("bm25(search, {WEIGHTS}), f.book"))
+    } else {
+        ("facts f".to_string(), "f.book".to_string())
+    };
+    let filter = if clauses.is_empty() { String::new() } else { format!(" WHERE {}", clauses.join(" AND ")) };
+    let mut stmt = conn.prepare(&format!("SELECT f.book FROM {from}{filter} ORDER BY {order}"))?;
+    let mut ids: Vec<i64> = stmt.query_map(params_from_iter(args), |r| r.get(0))?.collect::<Result<_, _>>()?;
+
+    // which reader holds a book is kept with the library, one file per reader, not in the index
+    if let Some(key) = filters.reader.as_deref().filter(|k| !k.is_empty()) {
+        let readers = library.map(|l| crate::device::shelf::known(l, data)).unwrap_or_default();
+        if key == NO_READER {
+            let held: HashSet<i64> = readers.iter().flat_map(|r| r.books.iter().copied()).collect();
+            ids.retain(|id| !held.contains(id));
+        } else {
+            let held: HashSet<i64> = readers.iter().filter(|r| r.key == key).flat_map(|r| r.books.iter().copied()).collect();
+            ids.retain(|id| held.contains(id));
+        }
+    }
+    Ok(Found { ids, ranked, corrected, ms: started.elapsed().as_secs_f64() * 1000.0 })
+}
+
+// ---------------------------------------------------------------- What there is to filter by
+
+#[derive(Serialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Count {
+    pub value: String,
+    pub books: usize,
+}
+
+/// What the library holds that a filter can go by, each with its number of books.
+#[derive(Serialize, Clone, Debug, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct Facets {
+    pub books: usize,
+    pub tags: Vec<Count>,
+    pub formats: Vec<Count>,
+    pub languages: Vec<Count>,
+    pub publishers: Vec<Count>,
+    pub year_from: Option<i64>,
+    pub year_to: Option<i64>,
+    pub rated: usize,
+    pub read: usize,
+    pub reading: usize,
+    pub organized: usize,
+}
+
+pub fn facets(data: &Path) -> AppResult<Facets> {
+    let conn = index::open(data)?;
+    if stale(&conn) {
+        return Err(AppError::new("searchNotReady", ""));
+    }
+    let counts = |text: &str, args: &[&str]| -> AppResult<Vec<Count>> {
+        let mut stmt = conn.prepare(text)?;
+        let rows = stmt.query_map(params_from_iter(args), |r| Ok(Count { value: r.get(0)?, books: r.get::<_, i64>(1)? as usize }))?;
+        Ok(rows.collect::<Result<_, _>>()?)
+    };
+    let labels = "SELECT value, count(*) FROM labels WHERE kind = ?1 GROUP BY value ORDER BY count(*) DESC, value";
+    let mut out = Facets {
+        tags: counts(labels, &["tag"])?,
+        formats: counts(labels, &["format"])?,
+        languages: counts(labels, &["lang"])?,
+        publishers: counts("SELECT publisher, count(*) FROM facts WHERE publisher IS NOT NULL GROUP BY publisher ORDER BY count(*) DESC, publisher", &[])?,
+        ..Default::default()
+    };
+    // "language unknown" always last
+    out.languages.sort_by_key(|c| c.value == NO_LANGUAGE);
+    let number = |n: Option<i64>| n.unwrap_or(0) as usize;
+    (out.books, out.year_from, out.year_to, out.rated, out.read, out.reading, out.organized) = conn.query_row(
+        "SELECT count(*), min(year), max(year), sum(rating IS NOT NULL), sum(read IS 'read'), sum(read IS 'reading'), sum(organized) FROM facts",
+        [],
+        |r| Ok((number(r.get(0)?), r.get::<_, Option<i64>>(1)?, r.get::<_, Option<i64>>(2)?, number(r.get(3)?), number(r.get(4)?), number(r.get(5)?), number(r.get(6)?))),
+    )?;
+    Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::folder::card::{BookFile, Reading, SeriesRef, CARD_FORMAT};
+    use crate::folder::ensure_marker;
+    use std::fs;
+    use std::path::PathBuf;
+
+    /// A library of a few books in a folder of the tests' own, scanned.
+    fn library(name: &str) -> (PathBuf, PathBuf, PathBuf) {
+        let tmp = std::env::temp_dir().join(format!("armarius-find-{name}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let (library, data) = (tmp.join("library"), tmp.join("data"));
+        ensure_marker(&library, 0).unwrap();
+        let book = |id: &str, title: &str, author: &str, change: &dyn Fn(&mut Card)| {
+            let dir = library.join(author).join(id);
+            fs::create_dir_all(&dir).unwrap();
+            let mut card = Card {
+                format: CARD_FORMAT,
+                id: id.into(),
+                title: title.into(),
+                authors: vec![author.into()],
+                files: vec![BookFile { name: "book.epub".into(), format: "EPUB".into(), size: 1, sha256: None, converted: None }],
+                ..Default::default()
+            };
+            change(&mut card);
+            card.write(&dir).unwrap();
+        };
+        book("mort", "Mort", "Terry Pratchett", &|c| {
+            c.series = Some(SeriesRef { name: "Discworld".into(), index: Some(4.0) });
+            c.cycle = Some(SeriesRef { name: "Death".into(), index: Some(1.0) });
+            c.tags = vec!["Fantasy".into(), "Humour".into()];
+            c.languages = vec!["eng".into()];
+            c.publisher = Some("Gollancz".into());
+            c.published = Some("1987-11-12".into());
+            c.added = Some("2026-11-20T10:00:00Z".into());
+            c.rating = Some(5.0);
+            c.identifiers.insert("isbn".into(), "978-0-552-13106-3".into());
+            c.description = Some("<p>Death comes to us all. When he came to Mort, he offered him a <b>job</b>.</p>".into());
+            c.reading = Some(Reading { status: "read".into(), ..Default::default() });
+            c.organized = Some("2026-11-21T10:00:00Z".into());
+        });
+        book("deposs", "Les Dépossédés", "Ursula K. Le Guin", &|c| {
+            c.tags = vec!["Science-fiction".into()];
+            c.languages = vec!["fre".into()];
+            c.publisher = Some("Robert Laffont".into());
+            c.published = Some("1975-01-01".into());
+            c.added = Some("2025-01-02T10:00:00Z".into());
+            c.rating = Some(4.0);
+            c.files.push(BookFile { name: "book.pdf".into(), format: "PDF".into(), size: 1, sha256: None, converted: None });
+        });
+        book("hobbit", "The Hobbit", "J. R. R. Tolkien", &|c| {
+            c.tags = vec!["Fantasy".into()];
+            c.languages = vec!["en-GB".into()];
+            c.published = Some("1937-09-21".into());
+            c.reading = Some(Reading { status: "reading".into(), ..Default::default() });
+        });
+        book("yubiwa", "指輪物語 旅の仲間", "J. R. R. トールキン", &|c| {
+            c.languages = vec!["jpn".into()];
+            c.tags = vec!["Fantasy".into()];
+        });
+        book("coeur", "Le Cœur cousu", "Carole Martinez", &|c| {
+            c.published = Some("2007-02-08".into());
+        });
+        index::scan(&library, &data, |_, _| {}).unwrap();
+        (tmp, library, data)
+    }
+
+    /// The titles found, in the order they come.
+    fn titles(data: &Path, query: &str, filters: &Filters) -> Vec<String> {
+        let by_id: std::collections::HashMap<i64, String> = index::load(data).unwrap().into_iter().map(|b| (b.id, b.title)).collect();
+        // (the tests' "now" is 2026-11-18)
+        find(data, None, query, filters, 1_795_000_000).unwrap().ids.iter().map(|id| by_id[id].clone()).collect()
+    }
+
+    fn sorted(mut titles: Vec<String>) -> Vec<String> {
+        titles.sort();
+        titles
+    }
+
+    #[test]
+    fn folds_text() {
+        assert_eq!(fold("Les Dépossédés"), "les depossedes");
+        assert_eq!(fold("Le Cœur — ŁÓDŹ"), "le coeur — lodz");
+        assert_eq!(tokens("L'Assassin royal, t.1"), ["l", "assassin", "royal", "t", "1"]);
+        assert_eq!(tokens("指輪物語 Tolkien"), ["指", "輪", "物", "語", "tolkien"]);
+        // Japanese and Korean letters are not taken apart
+        assert_eq!(tokens("ガール 한강"), ["ガ", "ー", "ル", "한", "강"]);
+        assert_eq!(typed_tokens("978-0-552-13106-3"), ["9780552131063"]);
+        assert_eq!(typed_tokens("spider-man"), ["spider", "man"]);
+    }
+
+    #[test]
+    fn one_code_per_language() {
+        assert_eq!(language_key("fre").as_deref(), Some("fr"));
+        assert_eq!(language_key("fra").as_deref(), Some("fr"));
+        assert_eq!(language_key("en_US").as_deref(), Some("en"));
+        assert_eq!(language_key("iw").as_deref(), Some("he"));
+        assert_eq!(language_key("tlh").as_deref(), Some("tlh"));
+        assert_eq!(language_key("und"), None);
+        assert_eq!(language_key(" "), None);
+    }
+
+    #[test]
+    fn reads_what_is_typed() {
+        let piece = |negate, field: Option<&str>, value: &str, quoted| Piece { negate, field: field.map(String::from), value: value.into(), quoted };
+        assert_eq!(
+            pieces(r#"dragon -lance tag:"science fiction" author:pratchett -read:yes "le guin" «terre mer»"#),
+            vec![
+                piece(false, None, "dragon", false),
+                piece(true, None, "lance", false),
+                piece(false, Some("tag"), "science fiction", true),
+                piece(false, Some("author"), "pratchett", false),
+                piece(true, Some("read"), "yes", false),
+                piece(false, None, "le guin", true),
+                piece(false, None, "terre mer", true),
+            ]
+        );
+        // a hyphen alone, a colon with nothing after it, a quote never closed
+        assert_eq!(pieces("a - b: \"c d"), vec![piece(false, None, "a", false), piece(false, None, "-", false), piece(false, None, "b:", false), piece(false, None, "c d", true)]);
+    }
+
+    #[test]
+    fn finds_in_every_field() {
+        let (tmp, _, data) = library("fields");
+        let all = Filters::default();
+        assert_eq!(titles(&data, "", &all).len(), 5);
+        // title, without its accents, and as it is being typed
+        assert_eq!(titles(&data, "depossedes", &all), ["Les Dépossédés"]);
+        assert_eq!(titles(&data, "DÉPOS", &all), ["Les Dépossédés"]);
+        assert_eq!(titles(&data, "coeur", &all), ["Le Cœur cousu"]);
+        // author, series, cycle, tag, publisher, ISBN with or without hyphens, summary, format
+        assert_eq!(titles(&data, "guin", &all), ["Les Dépossédés"]);
+        assert_eq!(titles(&data, "discworld", &all), ["Mort"]);
+        assert_eq!(titles(&data, "humour", &all), ["Mort"]);
+        assert_eq!(titles(&data, "gollancz", &all), ["Mort"]);
+        assert_eq!(titles(&data, "9780552131063", &all), ["Mort"]);
+        assert_eq!(titles(&data, "978-0-552-13106-3", &all), ["Mort"]);
+        assert_eq!(titles(&data, "offered job", &all), ["Mort"]);
+        assert_eq!(titles(&data, "pdf", &all), ["Les Dépossédés"]);
+        // every word must be there; the title weighs more than the summary
+        assert_eq!(titles(&data, "mort tolkien", &all), Vec::<String>::new());
+        assert_eq!(titles(&data, "death", &all), ["Mort"]);
+        assert_eq!(titles(&data, "tolkien fantasy", &all), ["The Hobbit"]);
+        // part of a title written without spaces
+        assert_eq!(titles(&data, "物語", &all), ["指輪物語 旅の仲間"]);
+        assert_eq!(titles(&data, "トールキン", &all), ["指輪物語 旅の仲間"]);
+        assert_eq!(titles(&data, "語物", &all), Vec::<String>::new());
+        // words kept together, words left out
+        assert_eq!(titles(&data, "\"le guin\"", &all), ["Les Dépossédés"]);
+        assert_eq!(titles(&data, "\"guin le\"", &all), Vec::<String>::new());
+        assert_eq!(sorted(titles(&data, "fantasy -pratchett", &all)), ["The Hobbit", "指輪物語 旅の仲間"]);
+        assert_eq!(sorted(titles(&data, "-fantasy", &all)), ["Le Cœur cousu", "Les Dépossédés"]);
+        // nothing that the search engine would read as its own language
+        assert_eq!(titles(&data, "mort AND (", &all), Vec::<String>::new());
+        assert_eq!(titles(&data, "\"", &all).len(), 5);
+        assert_eq!(titles(&data, "mort*", &all), ["Mort"]);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn finds_by_field() {
+        let (tmp, _, data) = library("by-field");
+        let all = Filters::default();
+        assert_eq!(titles(&data, "author:tolkien", &all), ["The Hobbit"]);
+        assert_eq!(titles(&data, "title:death", &all), Vec::<String>::new());
+        assert_eq!(titles(&data, "series:death", &all), ["Mort"]);
+        assert_eq!(titles(&data, "tag:\"science fiction\"", &all), ["Les Dépossédés"]);
+        assert_eq!(sorted(titles(&data, "tag:fantasy -tag:humour", &all)), ["The Hobbit", "指輪物語 旅の仲間"]);
+        assert_eq!(titles(&data, "publisher:laffont", &all), ["Les Dépossédés"]);
+        assert_eq!(titles(&data, "isbn:9780552131063", &all), ["Mort"]);
+        assert_eq!(titles(&data, "format:pdf", &all), ["Les Dépossédés"]);
+        assert_eq!(titles(&data, "lang:fr", &all), ["Les Dépossédés"]);
+        assert_eq!(sorted(titles(&data, "lang:eng", &all)), ["Mort", "The Hobbit"]);
+        assert_eq!(titles(&data, "lang:none", &all), ["Le Cœur cousu"]);
+        assert_eq!(titles(&data, "rating:5", &all), ["Mort"]);
+        assert_eq!(sorted(titles(&data, "rating:>=4", &all)), ["Les Dépossédés", "Mort"]);
+        assert_eq!(titles(&data, "rating:<5", &all), ["Les Dépossédés"]);
+        assert_eq!(titles(&data, "rating:none", &all).len(), 3);
+        assert_eq!(titles(&data, "read:yes", &all), ["Mort"]);
+        assert_eq!(titles(&data, "read:reading", &all), ["The Hobbit"]);
+        assert_eq!(titles(&data, "read:no", &all).len(), 4);
+        assert_eq!(titles(&data, "-read:no", &all), ["Mort"]);
+        assert_eq!(titles(&data, "year:1987", &all), ["Mort"]);
+        assert_eq!(sorted(titles(&data, "year:1970..1990", &all)), ["Les Dépossédés", "Mort"]);
+        assert_eq!(titles(&data, "year:<1950", &all), ["The Hobbit"]);
+        // (a book whose year is not known is not from 1987 either)
+        assert_eq!(titles(&data, "-year:1987", &all).len(), 4);
+        assert_eq!(titles(&data, "organized:yes", &all), ["Mort"]);
+        assert_eq!(titles(&data, "added:2026-11", &all), ["Mort"]);
+        assert_eq!(titles(&data, "added:30d", &all), ["Mort"]);
+        // a field that is not one is words like the others; a value that means nothing too
+        assert_eq!(titles(&data, "les:depossedes", &all), ["Les Dépossédés"]);
+        assert_eq!(titles(&data, "rating:mort", &all), Vec::<String>::new());
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn filters_add_up() {
+        let (tmp, _, data) = library("filters");
+        let with = |change: &dyn Fn(&mut Filters)| {
+            let mut filters = Filters::default();
+            change(&mut filters);
+            sorted(titles(&data, "", &filters))
+        };
+        assert_eq!(with(&|f| f.tags = vec!["Fantasy".into()]), ["Mort", "The Hobbit", "指輪物語 旅の仲間"]);
+        assert_eq!(with(&|f| f.tags = vec!["Fantasy".into(), "Humour".into()]), ["Mort"]);
+        assert_eq!(with(&|f| f.languages = vec!["en".into(), "ja".into()]), ["Mort", "The Hobbit", "指輪物語 旅の仲間"]);
+        assert_eq!(with(&|f| f.formats = vec!["pdf".into()]), ["Les Dépossédés"]);
+        assert_eq!(with(&|f| f.rating = Some(4)), ["Les Dépossédés", "Mort"]);
+        assert_eq!(with(&|f| f.rating = Some(0)).len(), 3);
+        assert_eq!(with(&|f| f.publishers = vec!["Gollancz".into(), "Robert Laffont".into()]), ["Les Dépossédés", "Mort"]);
+        assert_eq!(with(&|f| (f.year_from, f.year_to) = (Some(1970), Some(2000))), ["Les Dépossédés", "Mort"]);
+        assert_eq!(with(&|f| f.year_to = Some(1940)), ["The Hobbit"]);
+        assert_eq!(with(&|f| f.added_days = Some(30)), ["Mort"]);
+        assert_eq!(with(&|f| f.organized = Some(false)).len(), 4);
+        assert_eq!(with(&|f| f.read = Some("unread".into())).len(), 4);
+        assert_eq!(with(&|f| f.read = Some("reading".into())), ["The Hobbit"]);
+        assert_eq!(with(&|f| (f.tags, f.languages, f.read) = (vec!["Fantasy".into()], vec!["en".into()], Some("unread".into()))), ["The Hobbit"]);
+        // with what is typed
+        let fantasy = Filters { tags: vec!["Fantasy".into()], ..Default::default() };
+        assert_eq!(titles(&data, "tolkien", &fantasy), ["The Hobbit"]);
+        assert_eq!(titles(&data, "guin", &fantasy), Vec::<String>::new());
+        // a filter of a newer version is kept, not understood
+        let newer: Filters = serde_json::from_str(r#"{"tags":["Fantasy"],"shape":"round"}"#).unwrap();
+        assert_eq!(serde_json::to_value(&newer).unwrap(), serde_json::json!({"tags": ["Fantasy"], "shape": "round"}));
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn forgives_a_slip_of_the_keyboard() {
+        let (tmp, _, data) = library("slip");
+        let found = find(&data, None, "tolkein", &Filters::default(), 0).unwrap();
+        assert_eq!(found.corrected, vec![Correction { typed: "tolkein".into(), used: vec!["tolkien".into()] }]);
+        assert_eq!(found.ids.len(), 1);
+        assert!(found.ranked);
+        // a letter missing, a letter too many, in a word still being typed, in one field
+        assert_eq!(titles(&data, "pratchet", &Filters::default()), ["Mort"]);
+        assert_eq!(titles(&data, "prachett", &Filters::default()), ["Mort"]);
+        assert_eq!(titles(&data, "discwrold", &Filters::default()), ["Mort"]);
+        assert_eq!(titles(&data, "discwro", &Filters::default()), ["Mort"]);
+        assert_eq!(titles(&data, "author:tolkein", &Filters::default()), ["The Hobbit"]);
+        // a word of the library is never taken for another; a short word neither; nor one far from any
+        assert!(find(&data, None, "mort", &Filters::default(), 0).unwrap().corrected.is_empty());
+        assert_eq!(titles(&data, "mrt", &Filters::default()), Vec::<String>::new());
+        assert_eq!(titles(&data, "zzzzzzzz", &Filters::default()), Vec::<String>::new());
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn follows_the_cards() {
+        let (tmp, library, data) = library("follows");
+        let all = Filters::default();
+        // a card changed here: what was true of it no longer is
+        let mort = index::load(&data).unwrap().into_iter().find(|b| b.title == "Mort").unwrap();
+        let dir = library.join(&mort.path);
+        let mut card = Card::read(&dir).unwrap();
+        card.title = "Mortimer".into();
+        card.tags = vec!["Comedy".into()];
+        card.write(&dir).unwrap();
+        index::refresh(&library, &data, mort.id, &mort.path).unwrap();
+        assert_eq!(titles(&data, "mortimer", &all), ["Mortimer"]);
+        assert_eq!(titles(&data, "humour", &all), Vec::<String>::new());
+        assert_eq!(titles(&data, "tag:comedy", &all), ["Mortimer"]);
+        let counted = facets(&data).unwrap();
+        assert_eq!(counted.books, 5);
+        assert_eq!(counted.tags[0], Count { value: "Fantasy".into(), books: 2 });
+        assert_eq!(counted.languages.last().unwrap(), &Count { value: NO_LANGUAGE.into(), books: 1 });
+        assert_eq!((counted.year_from, counted.year_to, counted.rated, counted.read, counted.reading, counted.organized), (Some(1937), Some(2007), 2, 1, 1, 1));
+        assert_eq!(counted.formats, vec![Count { value: "EPUB".into(), books: 5 }, Count { value: "PDF".into(), books: 1 }]);
+        // a book that left
+        index::forget(&data, mort.id).unwrap();
+        assert_eq!(titles(&data, "mortimer", &all), Vec::<String>::new());
+        assert_eq!(titles(&data, "", &all).len(), 4);
+        // a folder removed by another device, seen at the next scan
+        let hobbit = index::load(&data).unwrap().into_iter().find(|b| b.title == "The Hobbit").unwrap();
+        fs::remove_dir_all(library.join(&hobbit.path)).unwrap();
+        index::scan(&library, &data, |_, _| {}).unwrap();
+        assert_eq!(titles(&data, "tolkien", &all), Vec::<String>::new());
+
+        // an index made before books could be searched: the search waits for the scan, which reads
+        // every card again and leaves each book its number
+        let before: Vec<(i64, String)> = index::load(&data).unwrap().into_iter().map(|b| (b.id, b.title)).collect();
+        {
+            let conn = rusqlite::Connection::open(index::index_path(&data)).unwrap();
+            conn.execute_batch("DROP TABLE search_terms; DROP TABLE search; DROP TABLE facts; DROP TABLE labels; DELETE FROM meta WHERE key = 'search';").unwrap();
+        }
+        assert!(index::stale(&data));
+        assert_eq!(find(&data, None, "guin", &all, 0).unwrap_err().code, "searchNotReady");
+        let report = index::scan(&library, &data, |_, _| {}).unwrap();
+        // four: the book forgotten above still had its folder, and the scan before this one found it again
+        assert_eq!((report.added, report.updated, report.removed), (0, 4, 0));
+        assert!(!index::stale(&data));
+        assert_eq!(index::load(&data).unwrap().into_iter().map(|b| (b.id, b.title)).collect::<Vec<_>>(), before);
+        assert_eq!(titles(&data, "guin", &all), ["Les Dépossédés"]);
+
+        // an index of an earlier version alone: the cards are read again at the next opening too,
+        // and the search answers meanwhile (what it keeps is still true)
+        rusqlite::Connection::open(index::index_path(&data)).unwrap().execute("UPDATE meta SET value = '0' WHERE key = 'version'", []).unwrap();
+        assert!(index::stale(&data));
+        assert_eq!(titles(&data, "guin", &all), ["Les Dépossédés"]);
+        index::scan(&library, &data, |_, _| {}).unwrap();
+        assert!(!index::stale(&data));
+        assert_eq!(index::load(&data).unwrap().into_iter().map(|b| (b.id, b.title)).collect::<Vec<_>>(), before);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+}

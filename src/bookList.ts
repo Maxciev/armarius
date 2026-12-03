@@ -1,7 +1,7 @@
 // What the wall of covers and the table share: choosing several books with the mouse and the
 // keyboard, the arrows, the right-click menu. Each draws its own items and spreads `item()` on them.
 
-import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent, type RefObject } from "react";
+import { useEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent, type RefObject } from "react";
 import type { Book } from "./types";
 import { nextIndex } from "./keys";
 import { ranged, toggled, type Selection } from "./selection";
@@ -75,6 +75,8 @@ export function useBookList({ books, box, cols, page, reveal, onOpen, selection,
     element.focus({ preventScroll: true });
   });
 
+  // where each book is in the list: made again when the books change, not at each drawing
+  const places = useMemo(() => new Map(books.map((b, i) => [b.id, i])), [books]);
   const order = () => books.map((b) => b.id);
   const canChoose = !!selection && !!onSelection;
 
@@ -124,17 +126,21 @@ export function useBookList({ books, box, cols, page, reveal, onOpen, selection,
     if (id) setCursor(id);
   };
 
-  const shown = new Set(books.map((b) => b.id));
-  const stop = cursor !== null && shown.has(cursor) ? cursor : null;
+  const at = cursor === null ? undefined : places.get(cursor);
 
-  /** What each item's button takes. `first` is true for the first item drawn. */
-  const item = (book: Book, index: number, first: boolean) => {
+  /**
+   * What each item's button takes. `drawn` is the first and the last index drawn: Tab stops at
+   * the book the keyboard is on, or at the first one drawn when that book is not drawn (scrolled
+   * away, filtered out), so that one cover is always reachable.
+   */
+  const item = (book: Book, index: number, drawn: [number, number]) => {
     const chosen = !!selection?.ids.has(book.id);
+    const stop = at !== undefined && at >= drawn[0] && at <= drawn[1] ? at : drawn[0];
     return {
       "data-index": index,
       "data-book": book.id,
       "data-chosen": chosen || undefined,
-      tabIndex: stop === null ? (first ? 0 : -1) : stop === book.id ? 0 : -1,
+      tabIndex: index === stop ? 0 : -1,
       onClick: (e: MouseEvent<HTMLElement>) => {
         // the round mark on a cover chooses it too, without a key held
         const mark = !!(e.target as HTMLElement).closest("[data-pick]");

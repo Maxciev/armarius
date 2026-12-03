@@ -37,7 +37,8 @@
       "added": "Ajoutés récemment",
       "title": "Titre",
       "author": "Auteur",
-      "pubdate": "1re publication"
+      "pubdate": "1re publication",
+      "relevance": "Pertinence"
     },
     "viewWall": "Couvertures",
     "viewTable": "Tableau",
@@ -131,7 +132,12 @@
     "convertAlready": "Le livre a déjà un fichier {{detail}}.",
     "convertNoSource": "Aucun fichier de ce livre ne peut être converti ({{detail}}).",
     "convertUnknownFormat": "Armarius ne sait pas créer de fichiers {{detail}}.",
-    "convertPdfNoText": "Ce PDF ne contient que des images de pages (un scan ou une BD) : il n'y a pas de texte pour en faire un livre numérique."
+    "convertPdfNoText": "Ce PDF ne contient que des images de pages (un scan ou une BD) : il n'y a pas de texte pour en faire un livre numérique.",
+    "shelfMissing": "Cette étagère n’existe plus.",
+    "shelfName": "Donnez un nom à l’étagère.",
+    "shelfSmart": "Une étagère intelligente se remplit toute seule : on n’y met pas de livres à la main.",
+    "searchNotReady": "La recherche se prépare : la bibliothèque est relue une fois.",
+    "booksFailed": "Non fait pour ces livres : {{detail}}"
   },
   "missing": {
     "title": "Livres manquants",
@@ -458,6 +464,7 @@
     "ownBadNumber": "Un nombre, par exemple 6 ou 2,5",
     "ownBadDate": "Une année (1987), une année et un mois (1987-11) ou une date complète (1987-11-12)",
     "ownNoSeries": "Nom (vide : aucune)",
+    "ownNoCycle": "Nom (vide : aucun)",
     "ownToFix": "Une valeur saisie dans « Mon choix » est à corriger avant de valider.",
     "source": "Source",
     "fields": {
@@ -1116,7 +1123,10 @@
     "author": "Tous ses livres : {{name}}",
     "choose": "Choisir ce livre",
     "allRead": "Tout marquer comme lu",
-    "allUnread": "Tout marquer comme non lu"
+    "allUnread": "Tout marquer comme non lu",
+    "shelves": "Mettre sur une étagère…",
+    "takeOff": "Retirer de « {{name}} »",
+    "noShelf": "Aucune étagère faite à la main"
   },
   "palette": {
     "label": "Pages et actions",
@@ -1150,5 +1160,59 @@
       "delete": "Suppr",
       "esc": "Échap"
     }
+  },
+  "find": {
+    "filters": "Filtres",
+    "clear": "Tout effacer",
+    "remove": "Retirer le filtre : {{filter}}",
+    "tagsSearch": "Chercher une étiquette",
+    "publisherSearch": "Chercher un éditeur",
+    "ratingAtLeast": "Note de {{n}} ou plus",
+    "notRated": "Sans note",
+    "yearFrom": "De",
+    "yearTo": "à",
+    "since": "Depuis {{year}}",
+    "until": "Jusqu’en {{year}}",
+    "added7": "7 derniers jours",
+    "added30": "30 derniers jours",
+    "added365": "12 derniers mois",
+    "organization": "Organisation",
+    "organized": "Organisés",
+    "onReader": "Sur {{name}}",
+    "onNoReader": "Sur aucune liseuse",
+    "corrected": "Rien pour « {{typed}} ». Voici : {{used}}.",
+    "tips": "Astuces de recherche",
+    "tipEverywhere": "Les mots sont cherchés dans le titre, les auteurs, la série, les étiquettes, l’éditeur, l’ISBN, le résumé et les formats.",
+    "tipField": "Dans un seul champ",
+    "tipTogether": "Des mots qui se suivent",
+    "tipWithout": "Sans ce mot",
+    "tipFacts": "Par note, par lecture",
+    "tipYears": "Par année, par langue",
+    "tipSlip": "Une lettre de travers est pardonnée : quand un mot ne se trouve nulle part, les plus proches sont cherchés."
+  },
+  "shelves": {
+    "title": "Étagères",
+    "intro": "Une étagère rassemble les livres que vous y mettez. Une étagère intelligente garde une recherche et se remplit toute seule. Les étagères sont gardées dans le dossier de la bibliothèque : elles la suivent sur vos autres appareils.",
+    "name": "Nom de l’étagère",
+    "create": "Créer",
+    "new": "Nouvelle étagère…",
+    "smart": "Étagère intelligente",
+    "smartHow": "Pour une étagère intelligente : cherchez ou filtrez dans la bibliothèque, puis « Étagères » › « Garder cette recherche comme étagère… ».",
+    "keepSearch": "Garder cette recherche comme étagère…",
+    "keepHint": "Tapez une recherche ou posez un filtre : vous pourrez la garder comme étagère, ou mettre les livres affichés sur une étagère.",
+    "updateSearch": "Mettre à jour « {{name}} » avec cette recherche",
+    "putShown": "Mettre les livres affichés sur",
+    "pinned": "Dans le menu",
+    "rename": "Renommer",
+    "remove": "Supprimer l’étagère",
+    "removeConfirm": "Supprimer l’étagère « {{name}} » ? Ses livres restent dans la bibliothèque.",
+    "empty": "Aucune étagère pour l’instant.",
+    "emptyShelf": "Aucun livre sur cette étagère pour l’instant. Mettez-en un depuis sa page (« Étagères »), ou plusieurs depuis la bibliothèque après une recherche.",
+    "openSearch": "Modifier la recherche",
+    "added": "Mis sur « {{name}} ».",
+    "kept": "Étagère « {{name}} » créée.",
+    "updated": "Étagère « {{name}} » mise à jour.",
+    "removed": "Étagère « {{name}} » supprimée.",
+    "takenOff": "Retiré de « {{name}} »."
   }
 }

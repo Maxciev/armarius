@@ -25,11 +25,13 @@ pub mod duplicates;
 pub mod edit;
 pub mod enhance;
 pub mod enhance_queue;
+pub mod find;
 pub mod ncnn;
 pub mod gather;
 pub mod index;
 pub mod names;
 pub mod overlap;
+pub mod shelves;
 
 use crate::error::{AppError, AppResult};
 use serde::{Deserialize, Serialize};

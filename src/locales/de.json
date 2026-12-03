@@ -33,7 +33,8 @@
       "added": "Zuletzt hinzugefügt",
       "title": "Titel",
       "author": "Autor",
-      "pubdate": "Erstveröffentlichung"
+      "pubdate": "Erstveröffentlichung",
+      "relevance": "Relevanz"
     },
     "viewWall": "Cover",
     "viewTable": "Tabelle",
@@ -124,7 +125,12 @@
     "convertAlready": "Das Buch hat bereits eine {{detail}}-Datei.",
     "convertNoSource": "Keine Datei dieses Buchs kann umgewandelt werden ({{detail}}).",
     "convertUnknownFormat": "Armarius kann keine {{detail}}-Dateien erstellen.",
-    "convertPdfNoText": "Dieses PDF enthält nur Bilder von Seiten (ein Scan oder ein Comic): Es gibt keinen Text, aus dem ein E-Book werden kann."
+    "convertPdfNoText": "Dieses PDF enthält nur Bilder von Seiten (ein Scan oder ein Comic): Es gibt keinen Text, aus dem ein E-Book werden kann.",
+    "shelfMissing": "Dieses Regal gibt es nicht mehr.",
+    "shelfName": "Geben Sie dem Regal einen Namen.",
+    "shelfSmart": "Ein intelligentes Regal füllt sich von selbst: Bücher lassen sich nicht von Hand hineinstellen.",
+    "searchNotReady": "Die Suche wird vorbereitet: Die Bibliothek wird einmal neu gelesen.",
+    "booksFailed": "Für diese Bücher nicht erledigt: {{detail}}"
   },
   "missing": {
     "title": "Fehlende Bücher",
@@ -447,6 +453,7 @@
     "ownBadNumber": "Eine Zahl, z. B. 6 oder 2,5",
     "ownBadDate": "Ein Jahr (1987), Jahr und Monat (1987-11) oder ein vollständiges Datum (1987-11-12)",
     "ownNoSeries": "Name (leer: keine)",
+    "ownNoCycle": "Name (leer: keiner)",
     "ownToFix": "Ein Wert unter „Meine Wahl“ muss vor dem Bestätigen korrigiert werden.",
     "source": "Quelle",
     "fields": {
@@ -1052,7 +1059,10 @@
     "author": "Alle Bücher: {{name}}",
     "choose": "Dieses Buch auswählen",
     "allRead": "Alle als gelesen markieren",
-    "allUnread": "Alle als ungelesen markieren"
+    "allUnread": "Alle als ungelesen markieren",
+    "shelves": "In ein Regal stellen…",
+    "takeOff": "Aus „{{name}}“ nehmen",
+    "noShelf": "Noch kein von Hand angelegtes Regal"
   },
   "palette": {
     "label": "Seiten und Aktionen",
@@ -1086,5 +1096,59 @@
       "delete": "Entf",
       "esc": "Esc"
     }
+  },
+  "find": {
+    "filters": "Filter",
+    "clear": "Alle löschen",
+    "remove": "Filter entfernen: {{filter}}",
+    "tagsSearch": "Schlagwort suchen",
+    "publisherSearch": "Verlag suchen",
+    "ratingAtLeast": "Bewertung {{n}} oder mehr",
+    "notRated": "Ohne Bewertung",
+    "yearFrom": "Von",
+    "yearTo": "Bis",
+    "since": "Seit {{year}}",
+    "until": "Bis {{year}}",
+    "added7": "Letzte 7 Tage",
+    "added30": "Letzte 30 Tage",
+    "added365": "Letzte 12 Monate",
+    "organization": "Ordnung",
+    "organized": "Geordnet",
+    "onReader": "Auf {{name}}",
+    "onNoReader": "Auf keinem E-Reader",
+    "corrected": "Nichts für „{{typed}}“. Angezeigt: {{used}}.",
+    "tips": "Suchtipps",
+    "tipEverywhere": "Die Wörter werden in Titel, Autoren, Reihe, Schlagwörtern, Verlag, ISBN, Zusammenfassung und Formaten gesucht.",
+    "tipField": "Nur in einem Feld",
+    "tipTogether": "Aufeinanderfolgende Wörter",
+    "tipWithout": "Ohne dieses Wort",
+    "tipFacts": "Nach Bewertung, nach Lesestand",
+    "tipYears": "Nach Jahr, nach Sprache",
+    "tipSlip": "Ein falscher Buchstabe wird verziehen: Wird ein Wort nirgends gefunden, wird nach den ähnlichsten gesucht."
+  },
+  "shelves": {
+    "title": "Regale",
+    "intro": "Ein Regal sammelt die Bücher, die Sie hineinstellen. Ein intelligentes Regal merkt sich eine Suche und füllt sich von selbst. Regale liegen im Ordner der Bibliothek: Sie folgen ihr auf Ihre anderen Geräte.",
+    "name": "Name des Regals",
+    "create": "Erstellen",
+    "new": "Neues Regal…",
+    "smart": "Intelligentes Regal",
+    "smartHow": "Für ein intelligentes Regal: in der Bibliothek suchen oder filtern, dann „Regale“ › „Diese Suche als Regal behalten…“.",
+    "keepSearch": "Diese Suche als Regal behalten…",
+    "keepHint": "Geben Sie eine Suche ein oder setzen Sie einen Filter: Sie können sie dann als Regal behalten oder die angezeigten Bücher in ein Regal stellen.",
+    "updateSearch": "„{{name}}“ mit dieser Suche aktualisieren",
+    "putShown": "Angezeigte Bücher stellen in",
+    "pinned": "Im Menü",
+    "rename": "Umbenennen",
+    "remove": "Regal löschen",
+    "removeConfirm": "Regal „{{name}}“ löschen? Seine Bücher bleiben in der Bibliothek.",
+    "empty": "Noch kein Regal.",
+    "emptyShelf": "Noch kein Buch in diesem Regal. Stellen Sie eines von seiner Seite aus hinein („Regale“) oder mehrere aus der Bibliothek nach einer Suche.",
+    "openSearch": "Suche ändern",
+    "added": "In „{{name}}“ gestellt.",
+    "kept": "Regal „{{name}}“ erstellt.",
+    "updated": "Regal „{{name}}“ aktualisiert.",
+    "removed": "Regal „{{name}}“ gelöscht.",
+    "takenOff": "Aus „{{name}}“ genommen."
   }
 }

@@ -29,7 +29,8 @@
       "added": "最近新增",
       "title": "書名",
       "author": "作者",
-      "pubdate": "首次出版"
+      "pubdate": "首次出版",
+      "relevance": "相關度"
     },
     "viewWall": "封面",
     "viewTable": "表格",
@@ -117,7 +118,12 @@
     "convertAlready": "這本書已有 {{detail}} 檔案。",
     "convertNoSource": "這本書沒有可轉換的檔案（{{detail}}）。",
     "convertUnknownFormat": "Armarius 無法產生 {{detail}} 檔案。",
-    "convertPdfNoText": "此 PDF 只包含頁面影像（掃描檔或漫畫）：沒有可用於製作電子書的文字。"
+    "convertPdfNoText": "此 PDF 只包含頁面影像（掃描檔或漫畫）：沒有可用於製作電子書的文字。",
+    "shelfMissing": "這個書架已不存在。",
+    "shelfName": "請為書架取個名稱。",
+    "shelfSmart": "智慧書架會自動填滿，無法手動放書。",
+    "searchNotReady": "正在準備搜尋：正在重新讀取書庫。",
+    "booksFailed": "以下書籍未完成：{{detail}}"
   },
   "missing": {
     "title": "缺少的書",
@@ -436,6 +442,7 @@
     "ownBadNumber": "數字，例如 6 或 2.5",
     "ownBadDate": "年份（1987）、年月（1987-11）或完整日期（1987-11-12）",
     "ownNoSeries": "名稱（留空：無）",
+    "ownNoCycle": "名稱（留空：無）",
     "ownToFix": "確認前請先修正「我的選擇」中的值。",
     "source": "來源",
     "fields": {
@@ -988,7 +995,10 @@
     "author": "{{name}} 的全部書籍",
     "choose": "選取這本書",
     "allRead": "全部標記為已讀",
-    "allUnread": "全部標記為未讀"
+    "allUnread": "全部標記為未讀",
+    "shelves": "放到書架上…",
+    "takeOff": "從「{{name}}」取下",
+    "noShelf": "還沒有手動建立的書架"
   },
   "palette": {
     "label": "頁面和操作",
@@ -1022,5 +1032,59 @@
       "delete": "Delete",
       "esc": "Esc"
     }
+  },
+  "find": {
+    "filters": "篩選",
+    "clear": "全部清除",
+    "remove": "移除篩選：{{filter}}",
+    "tagsSearch": "尋找標籤",
+    "publisherSearch": "尋找出版社",
+    "ratingAtLeast": "評分 {{n}} 以上",
+    "notRated": "未評分",
+    "yearFrom": "從",
+    "yearTo": "到",
+    "since": "{{year}} 年起",
+    "until": "截至 {{year}} 年",
+    "added7": "最近 7 天",
+    "added30": "最近 30 天",
+    "added365": "最近 12 個月",
+    "organization": "整理",
+    "organized": "已整理",
+    "onReader": "在 {{name}} 上",
+    "onNoReader": "不在任何閱讀器上",
+    "corrected": "找不到「{{typed}}」。已改為尋找：{{used}}",
+    "tips": "搜尋提示",
+    "tipEverywhere": "會在書名、作者、系列、標籤、出版社、ISBN、簡介和格式中尋找這些字詞。",
+    "tipField": "只在一個欄位中",
+    "tipTogether": "連在一起的字詞",
+    "tipWithout": "不含這個字詞",
+    "tipFacts": "依評分、依閱讀狀態",
+    "tipYears": "依年份、依語言",
+    "tipSlip": "錯一個字母也沒關係：某個字詞到處都找不到時，會尋找最接近的字詞。"
+  },
+  "shelves": {
+    "title": "書架",
+    "intro": "書架收納您放上去的書。智慧書架會保存一次搜尋，並自動填滿。書架保存在書庫資料夾中，會跟著書庫到您的其他裝置上。",
+    "name": "書架名稱",
+    "create": "建立",
+    "new": "新增書架…",
+    "smart": "智慧書架",
+    "smartHow": "建立智慧書架：先在書庫中搜尋或篩選，然後選擇「書架」›「把這次搜尋保存為書架…」。",
+    "keepSearch": "把這次搜尋保存為書架…",
+    "keepHint": "輸入搜尋內容或設定篩選後，可以把它保存為書架，或把顯示的書放到書架上。",
+    "updateSearch": "用這次搜尋更新「{{name}}」",
+    "putShown": "把顯示的書放到",
+    "pinned": "顯示在選單中",
+    "rename": "重新命名",
+    "remove": "刪除書架",
+    "removeConfirm": "要刪除書架「{{name}}」嗎？其中的書仍留在書庫中。",
+    "empty": "還沒有書架。",
+    "emptyShelf": "這個書架上還沒有書。可以在書的頁面（「書架」）放一本，或搜尋後從書庫放多本。",
+    "openSearch": "修改搜尋",
+    "added": "已放到「{{name}}」。",
+    "kept": "已建立書架「{{name}}」。",
+    "updated": "已更新書架「{{name}}」。",
+    "removed": "已刪除書架「{{name}}」。",
+    "takenOff": "已從「{{name}}」取下。"
   }
 }

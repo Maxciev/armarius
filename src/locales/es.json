@@ -37,7 +37,8 @@
       "added": "Añadidos recientemente",
       "title": "Título",
       "author": "Autor",
-      "pubdate": "Primera publicación"
+      "pubdate": "Primera publicación",
+      "relevance": "Relevancia"
     },
     "viewWall": "Portadas",
     "viewTable": "Tabla",
@@ -131,7 +132,12 @@
     "convertAlready": "El libro ya tiene un archivo {{detail}}.",
     "convertNoSource": "Ningún archivo de este libro se puede convertir ({{detail}}).",
     "convertUnknownFormat": "Armarius no puede crear archivos {{detail}}.",
-    "convertPdfNoText": "Este PDF solo contiene imágenes de páginas (un escaneo o un cómic): no hay texto con el que hacer un libro electrónico."
+    "convertPdfNoText": "Este PDF solo contiene imágenes de páginas (un escaneo o un cómic): no hay texto con el que hacer un libro electrónico.",
+    "shelfMissing": "Este estante ya no existe.",
+    "shelfName": "Dé un nombre al estante.",
+    "shelfSmart": "Un estante inteligente se llena solo: no se le pueden poner libros a mano.",
+    "searchNotReady": "La búsqueda se está preparando: la biblioteca se lee una vez más.",
+    "booksFailed": "No se hizo para estos libros: {{detail}}"
   },
   "missing": {
     "title": "Libros que faltan",
@@ -458,6 +464,7 @@
     "ownBadNumber": "Un número, por ejemplo 6 o 2,5",
     "ownBadDate": "Un año (1987), un año y un mes (1987-11) o una fecha completa (1987-11-12)",
     "ownNoSeries": "Nombre (vacío: ninguna)",
+    "ownNoCycle": "Nombre (vacío: ninguno)",
     "ownToFix": "Hay que corregir un valor de «Mi elección» antes de validar.",
     "source": "Fuente",
     "fields": {
@@ -1116,7 +1123,10 @@
     "author": "Todos sus libros: {{name}}",
     "choose": "Elegir este libro",
     "allRead": "Marcar todos como leídos",
-    "allUnread": "Marcar todos como no leídos"
+    "allUnread": "Marcar todos como no leídos",
+    "shelves": "Poner en un estante…",
+    "takeOff": "Quitar de «{{name}}»",
+    "noShelf": "Aún no hay estantes hechos a mano"
   },
   "palette": {
     "label": "Páginas y acciones",
@@ -1150,5 +1160,59 @@
       "delete": "Supr",
       "esc": "Esc"
     }
+  },
+  "find": {
+    "filters": "Filtros",
+    "clear": "Borrar todo",
+    "remove": "Quitar el filtro: {{filter}}",
+    "tagsSearch": "Buscar una etiqueta",
+    "publisherSearch": "Buscar una editorial",
+    "ratingAtLeast": "Valoración de {{n}} o más",
+    "notRated": "Sin valoración",
+    "yearFrom": "Desde",
+    "yearTo": "Hasta",
+    "since": "Desde {{year}}",
+    "until": "Hasta {{year}}",
+    "added7": "Últimos 7 días",
+    "added30": "Últimos 30 días",
+    "added365": "Últimos 12 meses",
+    "organization": "Orden",
+    "organized": "Ordenados",
+    "onReader": "En {{name}}",
+    "onNoReader": "En ningún lector",
+    "corrected": "Nada para «{{typed}}». Se muestra: {{used}}.",
+    "tips": "Consejos de búsqueda",
+    "tipEverywhere": "Las palabras se buscan en el título, los autores, la serie, las etiquetas, la editorial, el ISBN, el resumen y los formatos.",
+    "tipField": "En un solo campo",
+    "tipTogether": "Palabras seguidas",
+    "tipWithout": "Sin esta palabra",
+    "tipFacts": "Por valoración, por lectura",
+    "tipYears": "Por año, por idioma",
+    "tipSlip": "Se perdona una letra equivocada: si una palabra no aparece en ningún sitio, se buscan las más parecidas."
+  },
+  "shelves": {
+    "title": "Estantes",
+    "intro": "Un estante reúne los libros que usted pone en él. Un estante inteligente guarda una búsqueda y se llena solo. Los estantes se guardan en la carpeta de la biblioteca: la acompañan a sus otros dispositivos.",
+    "name": "Nombre del estante",
+    "create": "Crear",
+    "new": "Nuevo estante…",
+    "smart": "Estante inteligente",
+    "smartHow": "Para un estante inteligente: busque o filtre en la biblioteca y luego «Estantes» › «Guardar esta búsqueda como estante…».",
+    "keepSearch": "Guardar esta búsqueda como estante…",
+    "keepHint": "Escriba una búsqueda o ponga un filtro: podrá guardarla como estante o poner los libros mostrados en un estante.",
+    "updateSearch": "Actualizar «{{name}}» con esta búsqueda",
+    "putShown": "Poner los libros mostrados en",
+    "pinned": "En el menú",
+    "rename": "Cambiar nombre",
+    "remove": "Eliminar el estante",
+    "removeConfirm": "¿Eliminar el estante «{{name}}»? Sus libros siguen en la biblioteca.",
+    "empty": "Aún no hay estantes.",
+    "emptyShelf": "Aún no hay libros en este estante. Ponga uno desde su página («Estantes») o varios desde la biblioteca tras una búsqueda.",
+    "openSearch": "Cambiar la búsqueda",
+    "added": "Puesto en «{{name}}».",
+    "kept": "Estante «{{name}}» creado.",
+    "updated": "Estante «{{name}}» actualizado.",
+    "removed": "Estante «{{name}}» eliminado.",
+    "takenOff": "Quitado de «{{name}}»."
   }
 }

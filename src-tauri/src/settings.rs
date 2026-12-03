@@ -111,9 +111,7 @@ pub fn load_file(data: &Path) -> Settings {
 
 fn write_file(data: &Path, settings: &Settings) -> AppResult<()> {
     fs::create_dir_all(data)?;
-    let tmp = path(data).with_extension("json.tmp");
-    fs::write(&tmp, serde_json::to_string_pretty(settings).expect("settings serialize"))?;
-    fs::rename(&tmp, path(data))?;
+    crate::durable::write(&path(data), serde_json::to_string_pretty(settings).expect("settings serialize").as_bytes())?;
     Ok(())
 }
 

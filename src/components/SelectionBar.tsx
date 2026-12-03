@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { Point } from "../bookList";
 
@@ -8,13 +9,15 @@ interface Props {
   onRead: (read: boolean) => void;
   onOrganize: () => void;
   onRemove: () => void;
+  /** The shelves the books are put on or taken off (a library of one's own only). */
+  shelves?: ReactNode;
   /** Every action, as the right click lists them. */
   onMore: (at: Point) => void;
   onClear: () => void;
 }
 
 /** What can be done with the books chosen: shown at the foot of the page while some are. */
-export function SelectionBar({ count, busy, onRead, onOrganize, onRemove, onMore, onClear }: Props) {
+export function SelectionBar({ count, busy, onRead, onOrganize, onRemove, shelves, onMore, onClear }: Props) {
   const { t, i18n } = useTranslation();
   const nf = new Intl.NumberFormat(i18n.language);
   return (
@@ -32,6 +35,7 @@ export function SelectionBar({ count, busy, onRead, onOrganize, onRemove, onMore
       <button type="button" className="secondary" onClick={onOrganize} disabled={!!busy}>
         {t("selection.organize")}
       </button>
+      {busy ? null : shelves}
       <button type="button" className="secondary danger" onClick={onRemove} disabled={!!busy}>
         {t("selection.remove")}
       </button>

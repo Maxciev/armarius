@@ -2,6 +2,7 @@ pub mod bookfile;
 pub mod calibre;
 pub mod convert;
 pub mod device;
+pub mod durable;
 pub mod error;
 pub mod folder;
 pub mod hardcover_auth;
@@ -624,6 +625,60 @@ async fn duplicates_keep(app: AppHandle, keep: i64, others: Vec<i64>) -> AppResu
     tauri::async_runtime::spawn_blocking(move || folder::duplicates::merge(&library_folder(&data)?, &data, keep, &others, now_secs())).await.map_err(join_error)?
 }
 
+// ---------------------------------------------------------------- Finding
+
+/// The books that answer what is typed and the filters, found in the index: every field of the
+/// cards is searched. The best answers come first when words were typed.
+#[tauri::command]
+async fn library_find(app: AppHandle, query: String, filters: folder::find::Filters) -> AppResult<folder::find::Found> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || folder::find::find(&data, Some(&library_folder(&data)?), &query, &filters, now_secs())).await.map_err(join_error)?
+}
+
+/// What the library holds that a filter can go by (tags, formats, languages, publishers, years),
+/// each with its number of books.
+#[tauri::command]
+async fn library_facets(app: AppHandle) -> AppResult<folder::find::Facets> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || folder::find::facets(&data)).await.map_err(join_error)?
+}
+
+/// The library's shelves, each with the books on it now.
+#[tauri::command]
+async fn shelves(app: AppHandle) -> AppResult<Vec<folder::shelves::Shelf>> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || folder::shelves::list(&library_folder(&data)?, &data, now_secs())).await.map_err(join_error)?
+}
+
+/// Makes a shelf: a smart one when a search is given (it fills by itself), else one made by
+/// hand, with these books on it.
+#[tauri::command]
+async fn shelf_create(app: AppHandle, name: String, search: Option<folder::shelves::Search>, books: Vec<i64>) -> AppResult<folder::shelves::Shelf> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || folder::shelves::create(&library_folder(&data)?, &data, &name, search, &books, now_secs())).await.map_err(join_error)?
+}
+
+/// Renames a shelf, pins it in the menu or takes it out, or gives a smart shelf another search.
+#[tauri::command]
+async fn shelf_change(app: AppHandle, id: String, change: folder::shelves::Change) -> AppResult<folder::shelves::Shelf> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || folder::shelves::change(&library_folder(&data)?, &data, &id, change, now_secs())).await.map_err(join_error)?
+}
+
+/// Puts books on a shelf made by hand, or takes them off it.
+#[tauri::command]
+async fn shelf_put(app: AppHandle, id: String, books: Vec<i64>, on: bool) -> AppResult<folder::shelves::Shelf> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || folder::shelves::put(&library_folder(&data)?, &data, &id, &books, on, now_secs())).await.map_err(join_error)?
+}
+
+/// Removes a shelf; its books stay in the library.
+#[tauri::command]
+async fn shelf_remove(app: AppHandle, id: String) -> AppResult<()> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || folder::shelves::remove(&library_folder(&data)?, &id)).await.map_err(join_error)?
+}
+
 // ---------------------------------------------------------------- E-readers
 
 #[derive(Default)]
@@ -1157,7 +1212,7 @@ async fn sort_open_batch(app: AppHandle, folder: String) -> AppResult<sorting::r
 #[tauri::command]
 async fn sort_batch(app: AppHandle, id: String) -> AppResult<sorting::review::ReviewBatch> {
     let data = data_dir(&app)?;
-    tauri::async_runtime::spawn_blocking(move || sorting::review::load(&data, &id)).await.map_err(join_error)?
+    tauri::async_runtime::spawn_blocking(move || sorting::review::load(&data, &id).map(|batch| folder::apply::placed(&data, batch))).await.map_err(join_error)?
 }
 
 #[tauri::command]
@@ -1193,6 +1248,7 @@ async fn sort_collect(app: AppHandle, state: State<'_, CollectState>, name: Stri
         folder::gather::run(&library_folder(&data)?, &data, &name, &books, keys, now_secs(), cancel, |done, total, title| {
             let _ = emitter.emit("sort-collect", (done, total, title));
         })
+        .map(|batch| folder::apply::placed(&data, batch))
     })
     .await
     .map_err(join_error);
@@ -1311,6 +1367,13 @@ pub fn run() {
             duplicates_find,
             duplicates_apart,
             duplicates_keep,
+            library_find,
+            library_facets,
+            shelves,
+            shelf_create,
+            shelf_change,
+            shelf_put,
+            shelf_remove,
             overlaps_find,
             cancel_overlaps,
             reading_memory,

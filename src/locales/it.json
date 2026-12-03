@@ -37,7 +37,8 @@
       "added": "Aggiunti di recente",
       "title": "Titolo",
       "author": "Autore",
-      "pubdate": "Prima pubblicazione"
+      "pubdate": "Prima pubblicazione",
+      "relevance": "Pertinenza"
     },
     "viewWall": "Copertine",
     "viewTable": "Tabella",
@@ -131,7 +132,12 @@
     "convertAlready": "Il libro ha già un file {{detail}}.",
     "convertNoSource": "Nessun file di questo libro può essere convertito ({{detail}}).",
     "convertUnknownFormat": "Armarius non sa creare file {{detail}}.",
-    "convertPdfNoText": "Questo PDF contiene solo immagini di pagine (una scansione o un fumetto): non c'è testo da cui fare un ebook."
+    "convertPdfNoText": "Questo PDF contiene solo immagini di pagine (una scansione o un fumetto): non c'è testo da cui fare un ebook.",
+    "shelfMissing": "Questo scaffale non esiste più.",
+    "shelfName": "Dai un nome allo scaffale.",
+    "shelfSmart": "Uno scaffale intelligente si riempie da solo: non ci si possono mettere libri a mano.",
+    "searchNotReady": "La ricerca è in preparazione: la biblioteca viene riletta una volta.",
+    "booksFailed": "Non fatto per questi libri: {{detail}}"
   },
   "missing": {
     "title": "Libri mancanti",
@@ -458,6 +464,7 @@
     "ownBadNumber": "Un numero, ad esempio 6 o 2,5",
     "ownBadDate": "Un anno (1987), un anno e un mese (1987-11) o una data completa (1987-11-12)",
     "ownNoSeries": "Nome (vuoto: nessuna)",
+    "ownNoCycle": "Nome (vuoto: nessuno)",
     "ownToFix": "Un valore di «La mia scelta» va corretto prima di convalidare.",
     "source": "Fonte",
     "fields": {
@@ -1116,7 +1123,10 @@
     "author": "Tutti i suoi libri: {{name}}",
     "choose": "Scegli questo libro",
     "allRead": "Segna tutti come letti",
-    "allUnread": "Segna tutti come non letti"
+    "allUnread": "Segna tutti come non letti",
+    "shelves": "Metti su uno scaffale…",
+    "takeOff": "Togli da «{{name}}»",
+    "noShelf": "Ancora nessuno scaffale fatto a mano"
   },
   "palette": {
     "label": "Pagine e azioni",
@@ -1150,5 +1160,59 @@
       "delete": "Canc",
       "esc": "Esc"
     }
+  },
+  "find": {
+    "filters": "Filtri",
+    "clear": "Cancella tutto",
+    "remove": "Togli il filtro: {{filter}}",
+    "tagsSearch": "Cerca un’etichetta",
+    "publisherSearch": "Cerca un editore",
+    "ratingAtLeast": "Voto {{n}} o più",
+    "notRated": "Senza voto",
+    "yearFrom": "Da",
+    "yearTo": "A",
+    "since": "Dal {{year}}",
+    "until": "Fino al {{year}}",
+    "added7": "Ultimi 7 giorni",
+    "added30": "Ultimi 30 giorni",
+    "added365": "Ultimi 12 mesi",
+    "organization": "Riordino",
+    "organized": "Riordinati",
+    "onReader": "Su {{name}}",
+    "onNoReader": "Su nessun e-reader",
+    "corrected": "Niente per «{{typed}}». Ecco: {{used}}.",
+    "tips": "Consigli di ricerca",
+    "tipEverywhere": "Le parole sono cercate nel titolo, negli autori, nella serie, nelle etichette, nell’editore, nell’ISBN, nel riassunto e nei formati.",
+    "tipField": "In un solo campo",
+    "tipTogether": "Parole di seguito",
+    "tipWithout": "Senza questa parola",
+    "tipFacts": "Per voto, per lettura",
+    "tipYears": "Per anno, per lingua",
+    "tipSlip": "Una lettera sbagliata è perdonata: se una parola non si trova da nessuna parte, si cercano le più vicine."
+  },
+  "shelves": {
+    "title": "Scaffali",
+    "intro": "Uno scaffale raccoglie i libri che ci metti. Uno scaffale intelligente conserva una ricerca e si riempie da solo. Gli scaffali sono conservati nella cartella della biblioteca: la seguono sugli altri tuoi dispositivi.",
+    "name": "Nome dello scaffale",
+    "create": "Crea",
+    "new": "Nuovo scaffale…",
+    "smart": "Scaffale intelligente",
+    "smartHow": "Per uno scaffale intelligente: cerca o filtra nella biblioteca, poi «Scaffali» › «Conserva questa ricerca come scaffale…».",
+    "keepSearch": "Conserva questa ricerca come scaffale…",
+    "keepHint": "Scrivi una ricerca o imposta un filtro: potrai conservarla come scaffale o mettere i libri mostrati su uno scaffale.",
+    "updateSearch": "Aggiorna «{{name}}» con questa ricerca",
+    "putShown": "Metti i libri mostrati su",
+    "pinned": "Nel menu",
+    "rename": "Rinomina",
+    "remove": "Elimina lo scaffale",
+    "removeConfirm": "Eliminare lo scaffale «{{name}}»? I suoi libri restano nella biblioteca.",
+    "empty": "Ancora nessuno scaffale.",
+    "emptyShelf": "Ancora nessun libro su questo scaffale. Mettine uno dalla sua pagina («Scaffali») o diversi dalla biblioteca dopo una ricerca.",
+    "openSearch": "Modifica la ricerca",
+    "added": "Messo su «{{name}}».",
+    "kept": "Scaffale «{{name}}» creato.",
+    "updated": "Scaffale «{{name}}» aggiornato.",
+    "removed": "Scaffale «{{name}}» eliminato.",
+    "takenOff": "Tolto da «{{name}}»."
   }
 }

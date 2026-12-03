@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Point } from "../bookList";
+import { OVER } from "../popover";
 
 export interface MenuItem {
   key: string;
@@ -12,6 +13,8 @@ export interface MenuItem {
   separated?: boolean;
   /** The keys that do the same. */
   keys?: string;
+  /** An entry that is on or off (a shelf the books are on): ticked when on. */
+  checked?: boolean;
 }
 
 export interface Menu {
@@ -96,6 +99,7 @@ export function ContextMenu({ menu, onClose }: { menu: Menu; onClose: () => void
     <div
       ref={box}
       className="context-menu"
+      {...OVER}
       role="menu"
       aria-label={menu.title}
       // (not hidden while it is being placed: what is hidden cannot take the keyboard)
@@ -109,7 +113,8 @@ export function ContextMenu({ menu, onClose }: { menu: Menu; onClose: () => void
         <button
           key={item.key}
           type="button"
-          role="menuitem"
+          role={item.checked === undefined ? "menuitem" : "menuitemcheckbox"}
+          aria-checked={item.checked}
           className={[item.danger ? "danger" : "", item.separated ? "separated" : ""].join(" ").trim() || undefined}
           disabled={item.disabled}
           onClick={() => {
@@ -117,7 +122,10 @@ export function ContextMenu({ menu, onClose }: { menu: Menu; onClose: () => void
             item.onSelect();
           }}
         >
-          <span>{item.label}</span>
+          <span>
+            {item.checked === undefined ? null : <span className="menu-check" aria-hidden="true">{item.checked ? "✓" : ""}</span>}
+            {item.label}
+          </span>
           {item.keys ? (
             <kbd className="menu-keys" dir="ltr">
               {item.keys}

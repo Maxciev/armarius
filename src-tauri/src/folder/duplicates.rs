@@ -366,7 +366,8 @@ pub(crate) fn merge_with(library: &Path, data: &Path, keep: i64, others: &[i64],
                 formats.push(file.format.to_uppercase());
             }
             if !dir.join(COVER_FILE).is_file() && from.join(COVER_FILE).is_file() {
-                fs::copy(from.join(COVER_FILE), dir.join(COVER_FILE))?;
+                // checked and on the disk like the files: the folder it comes from is about to go
+                copy_checked(&from.join(COVER_FILE), &dir.join(COVER_FILE), &cancel, &copied).map_err(|e| AppError::new("duplicateCopyFailed", e))?;
                 written.push(dir.join(COVER_FILE));
                 cover_taken = true;
             }

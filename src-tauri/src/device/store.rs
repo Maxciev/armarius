@@ -156,12 +156,8 @@ impl Store {
                 if let Some(parent) = path.parent() {
                     fs::create_dir_all(parent).map_err(|e| e.to_string())?;
                 }
-                let tmp = tmp_path(&path);
-                fs::write(&tmp, bytes).map_err(|e| e.to_string())?;
-                fs::rename(&tmp, &path).map_err(|e| {
-                    let _ = fs::remove_file(&tmp);
-                    e.to_string()
-                })
+                // on the reader's disk before it takes its name: a reader is unplugged without warning
+                crate::durable::write(&path, bytes).map_err(|e| e.to_string())
             }
             Store::Mtp(conn) => conn.write(rel, bytes),
         }

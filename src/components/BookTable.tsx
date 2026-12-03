@@ -122,6 +122,7 @@ export function BookTable({ books, scrollRef, onOpen, selection, onSelection, on
     onMenu,
   });
   const drawn = virtualizer.getVirtualItems();
+  const range: [number, number] = [drawn[0]?.index ?? 0, drawn[drawn.length - 1]?.index ?? 0];
 
   const sortOn = (column: TableColumn) => {
     // a second click on the same column turns it round
@@ -286,7 +287,7 @@ export function BookTable({ books, scrollRef, onOpen, selection, onSelection, on
         >
           {drawn.map((row) => {
             const book = sorted[row.index];
-            const item = list.item(book, row.index, row.index === drawn[0]?.index);
+            const item = list.item(book, row.index, range);
             return (
               <button
                 key={book.id}

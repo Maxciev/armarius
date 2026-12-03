@@ -74,6 +74,8 @@ fn main() {
             continue;
         };
         let mut expected = book.clone();
+        // the thumbnail's file name is Armarius's own (calibre has none)
+        expected.thumb = mine.thumb.clone();
         expected.path = mine.path.clone();
         if expected.uuid.is_none() {
             expected.uuid = mine.uuid.clone();
@@ -114,7 +116,7 @@ fn main() {
             }
         }
     }
-    let thumbs = original.iter().filter(|b| b.has_cover && library::thumbs_dir(&data).join(format!("{}.jpg", b.id)).is_file()).count();
+    let thumbs = ours.values().filter(|b| b.thumb.as_ref().is_some_and(|name| library::thumbs_dir(&data).join(name).is_file())).count();
     println!("{} books compared, {} differences, {} thumbnails", original.len(), differences, thumbs);
     std::process::exit(if differences == 0 && report.failed.is_empty() { 0 } else { 1 });
 }

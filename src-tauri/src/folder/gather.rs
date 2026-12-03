@@ -112,6 +112,8 @@ where
                         .collect();
                     if let Some(answers) = found.as_object_mut() {
                         answers.insert("timing".into(), json!({ "seconds": tenth(total), "sources": sources }));
+                        // which book this is, in a way that holds when the index gives it another number
+                        answers.insert("card".into(), json!(card.id));
                     }
                     log_time(data, &card.title, tenth(total), &sources, now);
                     // a book the search was stopped in the middle of is not kept: its answers are incomplete

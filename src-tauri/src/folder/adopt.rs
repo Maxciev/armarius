@@ -13,11 +13,12 @@
 //! nothing is ever deleted.
 
 use super::add::{card_from_file, group};
-use super::card::{self, tmp_path, BookFile, Card, CARD_FILE, COVER_FILE};
+use super::card::{self, BookFile, Card, CARD_FILE, COVER_FILE};
 use super::create::{card_from_calibre, hash_file, is_empty_folder, read_calibre, Problem, Snapshot};
 use super::{ensure_marker, index, names, read_marker};
 use crate::bookfile;
 use crate::calibre::{self, Details};
+use crate::durable;
 use crate::error::{AppError, AppResult};
 use crate::library::{self, LibraryView};
 use rayon::prelude::*;
@@ -332,8 +333,7 @@ fn card_loose_book(target: &Path, book: &Loose, known: &mut HashMap<String, Stri
     if !cover.is_file()
         && let Some(jpeg) = &meta.cover
     {
-        let tmp = tmp_path(&cover);
-        fs::write(&tmp, jpeg).and_then(|_| fs::rename(&tmp, &cover)).map_err(|e| problem(&cover, e.to_string()))?;
+        durable::write(&cover, jpeg).map_err(|e| problem(&cover, e.to_string()))?;
     }
     if cover.is_file() {
         card.cover = Some(COVER_FILE.to_string());

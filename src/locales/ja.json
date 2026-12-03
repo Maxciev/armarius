@@ -29,7 +29,8 @@
       "added": "最近追加",
       "title": "タイトル",
       "author": "著者",
-      "pubdate": "初版刊行"
+      "pubdate": "初版刊行",
+      "relevance": "関連度"
     },
     "viewWall": "表紙",
     "viewTable": "表",
@@ -117,7 +118,12 @@
     "convertAlready": "この本にはすでに {{detail}} ファイルがあります。",
     "convertNoSource": "この本のファイルはどれも変換できません（{{detail}}）。",
     "convertUnknownFormat": "Armarius は {{detail}} ファイルを作成できません。",
-    "convertPdfNoText": "この PDF にはページの画像しかありません（スキャンまたはコミック）。電子書籍にできるテキストがありません。"
+    "convertPdfNoText": "この PDF にはページの画像しかありません（スキャンまたはコミック）。電子書籍にできるテキストがありません。",
+    "shelfMissing": "この本棚はもうありません。",
+    "shelfName": "本棚に名前を付けてください。",
+    "shelfSmart": "スマート本棚は自動で本が入るため、手動では本を入れられません。",
+    "searchNotReady": "検索を準備しています。ライブラリをもう一度読み込んでいます。",
+    "booksFailed": "次の本では実行できませんでした：{{detail}}"
   },
   "missing": {
     "title": "未所持の本",
@@ -436,6 +442,7 @@
     "ownBadNumber": "数値（例：6、2.5）",
     "ownBadDate": "年（1987）、年と月（1987-11）、または完全な日付（1987-11-12）",
     "ownNoSeries": "名前（空欄：なし）",
+    "ownNoCycle": "名前（空欄：なし）",
     "ownToFix": "確定する前に「自分で指定」の値を修正してください。",
     "source": "出典",
     "fields": {
@@ -988,7 +995,10 @@
     "author": "{{name}} の本をすべて表示",
     "choose": "この本を選択",
     "allRead": "すべて既読にする",
-    "allUnread": "すべて未読にする"
+    "allUnread": "すべて未読にする",
+    "shelves": "本棚に入れる…",
+    "takeOff": "「{{name}}」から外す",
+    "noShelf": "手で作った本棚はまだありません"
   },
   "palette": {
     "label": "ページと操作",
@@ -1022,5 +1032,59 @@
       "delete": "Delete",
       "esc": "Esc"
     }
+  },
+  "find": {
+    "filters": "フィルター",
+    "clear": "すべて解除",
+    "remove": "フィルターを外す：{{filter}}",
+    "tagsSearch": "タグを探す",
+    "publisherSearch": "出版社を探す",
+    "ratingAtLeast": "評価 {{n}} 以上",
+    "notRated": "評価なし",
+    "yearFrom": "開始",
+    "yearTo": "終了",
+    "since": "{{year}} 年以降",
+    "until": "{{year}} 年まで",
+    "added7": "過去 7 日間",
+    "added30": "過去 30 日間",
+    "added365": "過去 12 か月",
+    "organization": "整理",
+    "organized": "整理済み",
+    "onReader": "{{name}} にある",
+    "onNoReader": "どのリーダーにもない",
+    "corrected": "「{{typed}}」は見つかりません。次で検索しました：{{used}}",
+    "tips": "検索のヒント",
+    "tipEverywhere": "語句は、タイトル、著者、シリーズ、タグ、出版社、ISBN、あらすじ、形式から検索されます。",
+    "tipField": "1 つの項目だけで",
+    "tipTogether": "連続する語句",
+    "tipWithout": "この語を除く",
+    "tipFacts": "評価や読書状況で",
+    "tipYears": "年や言語で",
+    "tipSlip": "1 文字の間違いは許容されます。語がどこにも見つからないときは、最も近い語を検索します。"
+  },
+  "shelves": {
+    "title": "本棚",
+    "intro": "本棚には、自分で選んだ本をまとめます。スマート本棚は検索条件を保存し、自動で本が入ります。本棚はライブラリのフォルダーに保存され、ほかの端末にも引き継がれます。",
+    "name": "本棚の名前",
+    "create": "作成",
+    "new": "新しい本棚…",
+    "smart": "スマート本棚",
+    "smartHow": "スマート本棚を作るには、ライブラリで検索または絞り込みを行い、「本棚」›「この検索を本棚として保存…」を選びます。",
+    "keepSearch": "この検索を本棚として保存…",
+    "keepHint": "検索語を入力するかフィルターを設定すると、本棚として保存したり、表示中の本を本棚に入れたりできます。",
+    "updateSearch": "「{{name}}」をこの検索で更新",
+    "putShown": "表示中の本を入れる本棚",
+    "pinned": "メニューに表示",
+    "rename": "名前を変更",
+    "remove": "本棚を削除",
+    "removeConfirm": "本棚「{{name}}」を削除しますか？本はライブラリに残ります。",
+    "empty": "本棚はまだありません。",
+    "emptyShelf": "この本棚にはまだ本がありません。本のページ（「本棚」）から 1 冊、または検索後にライブラリからまとめて入れられます。",
+    "openSearch": "検索を変更",
+    "added": "「{{name}}」に入れました。",
+    "kept": "本棚「{{name}}」を作成しました。",
+    "updated": "本棚「{{name}}」を更新しました。",
+    "removed": "本棚「{{name}}」を削除しました。",
+    "takenOff": "「{{name}}」から外しました。"
   }
 }

@@ -90,7 +90,7 @@ export function CoverGrid({ lib, books, scrollRef, onOpen, selection, onSelectio
     onMenu,
   });
   const drawn = virtualizer.getVirtualItems();
-  const firstDrawn = (drawn[0]?.index ?? 0) * cols;
+  const range: [number, number] = [(drawn[0]?.index ?? 0) * cols, Math.min(books.length, ((drawn[drawn.length - 1]?.index ?? 0) + 1) * cols) - 1];
 
   return (
     <div
@@ -116,7 +116,7 @@ export function CoverGrid({ lib, books, scrollRef, onOpen, selection, onSelectio
         >
           {books.slice(row.index * cols, row.index * cols + cols).map((book, i) => {
             const index = row.index * cols + i;
-            return <BookCard key={book.id} lib={lib} book={book} item={list.item(book, index, index === firstDrawn)} pickable={list.canChoose} />;
+            return <BookCard key={book.id} lib={lib} book={book} item={list.item(book, index, range)} pickable={list.canChoose} />;
           })}
         </div>
       ))}

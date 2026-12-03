@@ -16,32 +16,50 @@ export interface Command {
 interface Props {
   /** The pages and the actions, in the order they are offered. */
   commands: Command[];
-  books: Book[];
+  /**
+   * The books that answer what is typed, best first: the library's own search (the index, where
+   * there is one), not a rule of the palette's own.
+   */
+  findBooks: (query: string) => Promise<Book[]>;
   series: SeriesInfo[];
   authors: AuthorInfo[];
+  /** The shelves the user made. */
+  shelves: { id: string; name: string }[];
   onBook: (book: Book) => void;
   onSeries: (name: string) => void;
   onAuthor: (name: string) => void;
+  onShelf: (id: string) => void;
   onClose: () => void;
 }
 
-/** How many series, authors and books are offered for what was typed. */
-const MOST = { series: 5, authors: 5, books: 12 };
+/** How many shelves, series, authors and books are offered for what was typed. */
+const MOST = { shelves: 5, series: 5, authors: 5, books: 12 };
 
 /**
  * The palette (Ctrl+K): every page and every action by its name, and the books, series and
  * authors of the library. Typed in, walked with the arrows, done with Enter.
  */
-export function CommandPalette({ commands, books, series, authors, onBook, onSeries, onAuthor, onClose }: Props) {
+export function CommandPalette({ commands, findBooks, series, authors, shelves, onBook, onSeries, onAuthor, onShelf, onClose }: Props) {
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
   const [at, setAt] = useState(0);
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLDivElement>(null);
 
-  // what a search reads of each book, prepared once while the palette is open
-  const bookTexts = useMemo(() => books.map((b) => searchText([b.title, ...b.authors, b.series ?? ""].join(" "))), [books]);
   const typed = useDeferredValue(query);
+  // the books found for what was typed (the answer comes later than the rest)
+  const [booksFound, setBooksFound] = useState<{ typed: string; books: Book[] }>({ typed: "", books: [] });
+  const asked = useRef(0);
+  useEffect(() => {
+    const mine = ++asked.current;
+    if (!normalize(typed).trim()) return;
+    findBooks(typed)
+      .then((books) => {
+        if (mine === asked.current) setBooksFound({ typed, books: books.slice(0, MOST.books) });
+      })
+      .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [typed]);
   const found = useMemo((): Command[] => {
     const words = normalize(typed).split(" ").filter(Boolean);
     if (!words.length) return commands;
@@ -51,12 +69,13 @@ export function CommandPalette({ commands, books, series, authors, onBook, onSer
       for (let i = 0; i < all.length && some.length < most; i++) if (matches(all[i], i)) some.push(all[i]);
       return some;
     };
+    for (const s of take(shelves, MOST.shelves, (s) => wideMatch(searchText(s.name), words))) out.push({ key: `shelf:${s.id}`, label: s.name, hint: t("shelves.title"), run: () => onShelf(s.id) });
     for (const s of take(series, MOST.series, (s) => wideMatch(searchText(s.name), words))) out.push({ key: `series:${s.name}`, label: s.name, hint: t("sort.fields.series"), run: () => onSeries(s.name) });
     for (const a of take(authors, MOST.authors, (a) => wideMatch(searchText(a.name), words))) out.push({ key: `author:${a.name}`, label: a.name, hint: t("sort.fields.authors"), run: () => onAuthor(a.name) });
-    for (const b of take(books, MOST.books, (_, i) => wideMatch(bookTexts[i], words))) out.push({ key: `book:${b.id}`, label: b.title, hint: b.authors.join(", "), run: () => onBook(b) });
+    if (booksFound.typed === typed) for (const b of booksFound.books) out.push({ key: `book:${b.id}`, label: b.title, hint: b.authors.join(", "), run: () => onBook(b) });
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [typed, commands, series, authors, books, bookTexts]);
+  }, [typed, commands, series, authors, shelves, booksFound]);
   const active = Math.min(at, found.length - 1);
 
   useEffect(() => {

@@ -2,7 +2,7 @@
 
 What comes next for Armarius, in the order it will be done. What works today is in the [README](../README.md); what was done, tried and decided so far, day by day, is in the [journal](JOURNAL.md).
 
-Rewritten on 2026-12-02 after an audit of version 0.4.0: the code, the tests, and every page of the application.
+Rewritten on 2026-12-02 after an audit of version 0.4.0: the code, the tests, and every page of the application. The [audit](AUDIT.md) is kept up to date: what each finding has become, and the sessions of work that follow from it.
 
 ## The aim
 
@@ -28,11 +28,10 @@ Before the first announcement. Nothing here shows on screen; all of it is what t
 
 ### No book is ever lost
 
-- **A copy is on the disk before its original goes.** Copies and cards are written through to the disk (`sync_all`) before they take their name and before the original is taken away (`copy_checked` in `folder/create.rs`, `folder/card.rs`). Today the copy is read back from the system's memory, so a power cut just after adding a book could leave none.
-- **An original is never deleted for good unasked.** Where the recycle bin fails or does not exist, the original stays where it is and Armarius says so, unless the user agreed beforehand (`discard` in `folder/add.rs`).
+- **Written through, to finish.** Copies, cards and covers are on the disk before they take their name, and an original the recycle bin does not take stays where it is (done 2026-12-02, see the journal). Left: a `.part` file left by a cut is not yet found and offered back when the folder is read; and none of it was tried by cutting the power for real, nor on a disk without a recycle bin.
 - **One writer per book.** A lock for each book inside Armarius, and the card looked at again just before it is written: the window, the covers being enhanced, a reader being read and the user's sync tool can all write the same card today, and one of them can be lost (`folder/edit.rs`, `folder/apply.rs`).
 - **Conflict copies are seen.** The copies a sync tool leaves when two devices wrote the same card ("book (conflict).json") are found when the folder is read, and shown.
-- **A book keeps one identity.** A batch of "To organize" and a cover thumbnail name their book by the identifier in its card, not by its number in the index, which changes when the index is built again (`folder/index.rs`, `locate` in `folder/apply.rs`). Everything else that keeps a book's number is checked the same way.
+- **A book keeps one identity, to try.** A batch of "To organize" and a cover thumbnail name their book by the identifier in its card, and an update no longer gives books other numbers (done 2026-12-02, see the journal). Left: to try it in the window on an index left by 0.4.0, and to measure how long making every thumbnail again takes on a large library.
 - **Undo undoes what it says.** Undoing a book of a batch restores what that batch wrote, not the latest change whatever it was (`revert_in_batch` in `folder/apply.rs`).
 - **`history/` does not grow for ever.** Each change of cover keeps the earlier picture in the synced folder; how many are kept is bounded, and can be set.
 - **Kobo.** The backup made before a write takes the database's `-wal` file too, and the database is checked once written (`device/kobo.rs`).
@@ -41,7 +40,7 @@ Before the first announcement. Nothing here shows on screen; all of it is what t
 
 ### Checked at every change
 
-- A workflow on every push: the Rust tests (`cargo test --lib --bins`), clippy, rustfmt, the type check and the interface's tests. Today the Rust tests run on the maintainer's computer only, and the workflow that builds a release is the only one there is.
+- The workflow that runs on every push and on every pull request, merged with `main` (`.github/workflows/ci.yml`: the type check, the interface's tests, the Rust tests, clippy, the examples compiled; since 2026-12-03, see the journal) gains rustfmt, once the code has been formatted in a commit of its own, then ESLint.
 - ESLint (with the rules for React hooks and for accessibility) and Prettier; a `rustfmt.toml`.
 - The first tests of the interface itself: going from page to page, the cover wall, the reader's frame. Then one run through the whole application at each release, the way it was done by hand (WebView2's debugging port).
 - Tests where there are none: `lib.rs`, `library.rs`, `calibre.rs`, `releases/http.rs`, and more than one for `folder/index.rs`.
@@ -79,27 +78,29 @@ Before the first announcement. Nothing here shows on screen; all of it is what t
 
 Everything under "Finding" stands on this.
 
-- The index keeps each book's details in columns and a full-text table (SQLite FTS5); searching, ordering and filtering are done there, not in the window.
+- Ordering is done in the index too. (Searching and filtering are, since 2026-12-02: the details are in columns and a full-text table, SQLite FTS5. The order is still the window's, which knows each language's alphabet.)
 - The window receives the page it shows and what changed, not the whole library at each change.
 - One connection kept open (WAL), instead of one opened per call.
 - The folder is watched: a book added, changed or removed from outside (a sync tool, another program) shows without "rescan".
 
 ### Getting around
 
-- Back and forward, the keyboard, the palette and the right-click menu (done 2026-12-02 and checked in a browser) tried in the application's own window: Alt+Left, the mouse's side buttons and the menu key above all.
+- Back and forward, the keyboard, the palette and the right-click menu (done 2026-12-02, joined to "Finding" on 2026-12-03, checked in a browser) tried in the application's own window: Alt+Left, the mouse's side buttons and the menu key above all.
+- To decide: does a filter typed take books out of the choice for good; does going forward put back, and save, an order chosen since (see the journal, 2026-12-03).
 - A home page: continue reading, recently added, new in my series, left to organize.
 
 ### Finding
 
-- Every field is searched: tags, publisher, ISBN, summary and format with title, author, series and cycle.
-- By field for those who want it (`tag:`, `author:`, `series:`, `lang:`, `format:`, `rating:`, `read:`), and a search that forgives a wrong letter.
-- Filters beside "read" and "language": tags, format, rating, publisher, year, date added, organized or not, on which reader. They add up.
+Done on 2026-12-02 (see the journal): every field searched, by field for those who want it, a wrong letter forgiven; filters that add up; shelves made by hand and smart shelves, kept with the library.
+
+- To try in the application's window on a real library: the first start after the update reads every card once more, to fill the search.
 - The wall grouped by series, author, tag or year; a Tags page.
-- **Shelves**: made by hand, and smart shelves (a search kept, which fills by itself), pinned in the menu and kept with the library.
+- Books dragged onto a shelf in the menu (with "Acting on several books"). Putting the books chosen on a shelf, or taking them off, is done (2026-12-03).
+- The Series and Authors pages still search names only; a calibre library that is only read has the plain search (no publisher, ISBN or summary, no wrong letter forgiven).
 
 ### Acting on several books
 
-- For all the books chosen: edit (tags added or removed, series, author, language, publisher, rating), send to the reader, convert, put on a shelf.
+- For all the books chosen: edit (tags added or removed, series, author, language, publisher, rating), send to the reader, convert.
 - Merging two books that are the same one; attaching another format to a book.
 - A book dragged onto a shelf or onto the reader.
 - In the table: columns to reorder, the publisher as a column.
@@ -195,6 +196,9 @@ Only a Kobo (as a disk) and an Android phone (MTP, over Windows) have been used 
 
 Themes, the bookcase, wallpapers, the accent, the size of covers and of the interface are there. Still to come:
 
+- **The bookcase**: the woods drawn again; a painted back with the relief and the sheen of paint; one light for the whole bookcase (from the upper left today; to decide: from the left, or from behind the reader) and every shadow checked against it; the two uprights kept on every page and the shelves on the Library page only, every width checked so that nothing runs over the wood.
+- **The accent**: colours that go with each leather and each paint.
+- **Light and dark**: the two plain themes made more elegant and more inviting.
 - **Themes**: a better prompt for "Make your own with your AI" (the themes it gives are not handsome yet), typefaces for the interface, seasonal themes offered and never forced, the application's icon matching the theme.
 - **Wallpapers**: the crop's frame with the keyboard; a wall photographed at an angle straightened.
 - **Layout**: what a cover shows under it (title, author, series, rating, progress, format); which entries the menu has and in what order; the blocks of the home page; a view for each shelf (wall or table, order, columns).

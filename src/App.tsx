@@ -5,8 +5,12 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { useTranslation } from "react-i18next";
 import "./App.css";
 import type { AddReport, AdoptProgress, AdoptReport, Book, LibraryView, ReleaseStore, ScanReport, Settings, WatchEvent } from "./types";
-import { SORT_KEYS, bookMatches, buildAuthors, buildSeries, bumpThumbs, errorMessage, inLanguage, isKeyError, languageCounts, normalize, sortBooks, type SortKey, shelfBooks, type ShelfBy } from "./library";
+import { SORT_KEYS, buildAuthors, buildSeries, bumpThumbs, errorMessage, isKeyError, languageCounts, sortBooks, type SortKey, shelfBooks, type ShelfBy } from "./library";
 import { LanguageFilter } from "./components/LanguageFilter";
+import { asking, filterCount, findLocally, tidy, useFacets, useFound, useShelves, type Filters, type Found, type Shelf } from "./finding";
+import { ActiveFilters, Corrections, FilterPanel, SearchTips } from "./components/FindControls";
+import { BookShelves, ShelfMenu, ShelfPage, ShelvesNav, ShelvesPage } from "./components/Shelves";
+import { layered } from "./popover";
 import { releasesBySeries } from "./releases";
 import { detectBookLanguage } from "./metadata/languages";
 import { BuyContext, type BuyContextValue, type SeriesBuyInfo } from "./buyContext";
@@ -60,18 +64,20 @@ type View =
   | { kind: "serie"; name: string; cycle?: string }
   /** The books of one author, or of one cycle that belongs to no series. */
   | { kind: "shelf"; by: ShelfBy; name: string }
+  /** The shelves the user made (by hand, or a search kept), and the page of one of them. */
+  | { kind: "shelves" }
+  | { kind: "userShelf"; id: string }
   | { kind: "missing" } | { kind: "sort" } | { kind: "reader" } | { kind: "settings" } | { kind: "book"; id: number; back: View };
-
-type ReadFilter = "all" | "read" | "unread";
-const READ_FILTERS: ReadFilter[] = ["all", "read", "unread"];
 
 /** A page as it was left: what "back" and "forward" bring again. */
 interface Stop {
   view: View;
+  /** The search: the words, the filters, the order of relevance, the smart shelf it came from. */
   query: string;
+  filters: Filters;
+  byRelevance: boolean;
+  fromShelf: string | null;
   sort: SortKey;
-  read: ReadFilter;
-  language: string | null;
   /** How far down the page was. */
   scroll: number;
 }
@@ -81,14 +87,29 @@ function viewKey(view: View): string {
   return [view.kind, "id" in view ? view.id : "", "by" in view ? view.by : "", "name" in view ? view.name : "", "cycle" in view ? (view.cycle ?? "") : ""].join("|");
 }
 
-// the order and the filters of the library, kept on this device
+// the order of the library and two of its filters (read or not, the language), kept on this device
 const SORT_KEPT = "armarius.library.sort";
-const READ_KEPT = "armarius.library.read";
-const LANGUAGE_KEPT = "armarius.library.language";
+const FILTERS_KEPT = "armarius.library.filters";
 
-/** True while something is open over the page and has the keyboard to itself. */
-function layered(): boolean {
-  return !!document.querySelector('[aria-modal="true"], .context-menu, .language-menu');
+/** The filters kept from one opening to the next: "read" and the language, nothing else. */
+function keptFilters(filters: Filters): Filters {
+  return tidy({ read: filters.read, languages: filters.languages });
+}
+
+function rememberedFilters(): Filters {
+  try {
+    const raw = JSON.parse(localStorage.getItem(FILTERS_KEPT) ?? "{}") as Filters;
+    const read = raw.read === "read" || raw.read === "unread" || raw.read === "reading" ? raw.read : undefined;
+    const languages = Array.isArray(raw.languages) ? raw.languages.filter((code): code is string => typeof code === "string") : undefined;
+    return keptFilters({ read, languages });
+  } catch {
+    return {};
+  }
+}
+
+/** True while a book's card is being typed in, or its covers chosen: nothing may close its page. */
+function cardBusy(): boolean {
+  return !!document.querySelector(".book-layer form, .book-layer .book-covers");
 }
 
 const NO_ADOPTION: Adoption = { running: false, stopping: false, progress: null, report: null };
@@ -116,36 +137,39 @@ function App() {
   }, []);
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<SortKey>(() => remembered(SORT_KEPT, SORT_KEYS, "added"));
-  // the library narrowed to the books read, or to those not read yet
-  const [readFilter, setReadFilter] = useState<ReadFilter>(() => remembered(READ_KEPT, READ_FILTERS, "all"));
-  // the library narrowed to the books in one language (null: all of them)
-  const [chosenLanguage, setChosenLanguage] = useState<string | null>(() => {
-    try {
-      return localStorage.getItem(LANGUAGE_KEPT);
-    } catch {
-      return null;
-    }
-  });
+  // what narrows the library beside the words typed: read, language, tags, format, rating…
+  const [filters, setFilters] = useState<Filters>(rememberedFilters);
+  // words typed: the best answers first, until another order is chosen
+  const [byRelevance, setByRelevance] = useState(true);
+  // the smart shelf whose search was opened in the library, to change it
+  const [fromShelf, setFromShelf] = useState<string | null>(null);
   useEffect(() => remember(SORT_KEPT, sort), [sort]);
-  useEffect(() => remember(READ_KEPT, readFilter), [readFilter]);
-  useEffect(() => remember(LANGUAGE_KEPT, chosenLanguage), [chosenLanguage]);
+  const filtersKept = JSON.stringify(keptFilters(filters));
+  useEffect(() => {
+    try {
+      localStorage.setItem(FILTERS_KEPT, filtersKept);
+    } catch {
+      // kept until the window closes
+    }
+  }, [filtersKept]);
   const scrollRef = useRef<HTMLElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
   // Back and forward: the pages gone through, each as it was left (its place, its search, its order).
   // (what the handlers below need of the latest drawing; filled just before it is returned)
-  const live = useRef<{ view: View; query: string; sort: SortKey; read: ReadFilter; language: string | null; reading: boolean; stillThere: (stop: Stop) => boolean }>({
+  const live = useRef<{ view: View; query: string; filters: Filters; byRelevance: boolean; fromShelf: string | null; sort: SortKey; reading: boolean; stillThere: (stop: Stop) => boolean }>({
     view,
     query,
+    filters,
+    byRelevance,
+    fromShelf,
     sort,
-    read: readFilter,
-    language: chosenLanguage,
     reading: false,
     stillThere: () => true,
   });
   const here = useCallback((): Stop => {
     const now = live.current;
-    return { view: now.view, query: now.query, sort: now.sort, read: now.read, language: now.language, scroll: scrollRef.current?.scrollTop ?? 0 };
+    return { view: now.view, query: now.query, filters: now.filters, byRelevance: now.byRelevance, fromShelf: now.fromShelf, sort: now.sort, scroll: scrollRef.current?.scrollTop ?? 0 };
   }, []);
   const trail = useTrail(here);
   // where the page comes back to, once it is drawn
@@ -171,9 +195,10 @@ function App() {
       scrollTo.current = stop.scroll;
       setViewOnly(stop.view);
       setQuery(stop.query);
+      setFilters(stop.filters);
+      setByRelevance(stop.byRelevance);
+      setFromShelf(stop.fromShelf);
       setSort(stop.sort);
-      setReadFilter(stop.read);
-      setChosenLanguage(stop.language);
       showTab(null);
       setMoves((n) => n + 1);
     },
@@ -184,6 +209,9 @@ function App() {
       // from a book being read, "back" is the page under it
       if (live.current.reading) {
         if (by === -1) showTab(null);
+      } else if (live.current.view.kind === "book" && cardBusy()) {
+        // a card being typed in is never closed by going back or forward, as by Escape
+        return;
       } else move(by);
     },
     [move, showTab],
@@ -350,6 +378,7 @@ function App() {
         setLib(report.view);
         setStatus("ready");
         setQuery("");
+        setFilters({});
         setView({ kind: "library" });
         setAdopted(report);
       }
@@ -400,6 +429,7 @@ function App() {
         if (report.added.length) {
           // the new books come first under "recently added"
           setQuery("");
+          setFilters({});
           setSort("added");
           setView({ kind: "library" });
         }
@@ -536,20 +566,45 @@ function App() {
     if (libraryFolder) loadReaders();
     else setReaders([]);
   }, [libraryFolder, loadReaders]);
-  const words = useMemo(() => normalize(query).split(" ").filter(Boolean), [query]);
+  // Finding: what is typed and the filters go to the index, which answers with the books (see
+  // `finding.ts`); the shelves are kept with the library.
+  const found = useFound(lib, query, filters, readers);
+  const facets = useFacets(lib);
+  const shelves = useShelves(lib, setError);
   const languageGroups = useMemo(() => (lib ? languageCounts(lib.books) : []), [lib]);
+  // the best answers first, while words are typed and no other order was asked for
+  const relevance = byRelevance && found.ranked;
+  const booksById = useMemo(() => new Map((lib?.books ?? []).map((b) => [b.id, b])), [lib]);
+  // "read" kept from a library of one's own has no button in a calibre library: it is forgotten there
+  useEffect(() => {
+    if (lib && lib.kind !== "folder" && filters.read) setFilters((current) => tidy({ ...current, read: undefined }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lib]);
   // a language no book is in any more (another library, books removed) is forgotten
-  const languageFilter = languageGroups.some((g) => g.code === chosenLanguage) ? chosenLanguage : null;
+  // (known to the window's count or to the index's: either may name it)
+  useEffect(() => {
+    if (!lib || !facets || !filters.languages?.length) return;
+    const known = filters.languages.filter((code) => languageGroups.some((g) => g.code === code) || facets.languages.some((c) => c.value === code));
+    if (known.length !== filters.languages.length) setFilters((current) => tidy({ ...current, languages: known }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lib, facets, languageGroups]);
   const shownBooks = useMemo(
-    () =>
-      lib
-        ? sortBooks(
-            lib.books.filter((b) => bookMatches(b, words) && (readFilter === "all" || (readFilter === "read") === (b.read === "read")) && inLanguage(b, languageFilter)),
-            sort,
-          )
-        : [],
+    () => {
+      if (!lib) return [];
+      if (!found.ids) return sortBooks(lib.books, sort);
+      const books = found.ids.map((id) => booksById.get(id)).filter((b): b is Book => !!b);
+      return relevance ? books : sortBooks(books, sort);
+    },
     // The language changes the sort order (collation), so it is a dependency too.
-    [lib, words, sort, readFilter, languageFilter, i18n.language],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [lib, booksById, found, sort, relevance, i18n.language],
+  );
+  // the shelf whose page is shown, and its books
+  const userShelf = page.kind === "userShelf" ? shelves.list.find((s) => s.id === page.id) : undefined;
+  const userShelfBooks = useMemo(
+    () => (userShelf ? sortBooks(userShelf.books.map((id) => booksById.get(id)).filter((b): b is Book => !!b), sort) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [userShelf, booksById, sort, i18n.language],
   );
   // books whose details were never validated in "To organize"
   const todoCount = useMemo(() => (lib?.kind === "folder" ? lib.books.filter((b) => !b.organized).length : 0), [lib]);
@@ -565,19 +620,26 @@ function App() {
   // book removed or a cover made must not send the reader back to the top of a long page.)
   // Coming back to a page ("back", "forward") finds it where it was left.
   const libraryKey = lib ? `${lib.kind}:${lib.folder ?? lib.calibreLibrary}` : "";
+  // (read by the frames below: the answer to the search may come while they run)
+  const awaited = useRef(false);
+  awaited.current = found.pending;
   useEffect(() => {
     const top = scrollTo.current ?? 0;
     scrollTo.current = null;
     let frame = 0;
     let frames = 0;
+    const started = performance.now();
     // Held there for a few frames: a long wall is not as tall as it will be before it has measured
-    // itself, and it puts the page back at its top when it is first drawn.
+    // itself, and it puts the page back at its top when it is first drawn. A search brought back
+    // is answered later: the place is held until its books are there, then for a few frames more
+    // (ten seconds at most, for an answer that never comes).
     const place = () => {
       const element = scrollRef.current;
       if (!element) return;
       if (Math.abs(element.scrollTop - top) > 1) element.scrollTo({ top });
+      if (awaited.current) frames = 0;
       // (the top of a page needs no holding, and what the page does next is not undone)
-      if (top > 0 && frames++ < 12) frame = requestAnimationFrame(place);
+      if (top > 0 && frames++ < 12 && performance.now() - started < 10_000) frame = requestAnimationFrame(place);
     };
     place();
     // (never against the user, who may already be scrolling)
@@ -667,7 +729,17 @@ function App() {
   const current = page.kind === "serie" ? series.find((s) => s.name === page.name) : undefined;
   const editable = lib?.kind === "folder";
   // the books of the page shown, when it is a wall or a table of books
-  const listed: Book[] | null = !lib ? null : page.kind === "shelf" ? shelf : page.kind === "library" || (page.kind === "serie" && !current) ? shownBooks : null;
+  const listed: Book[] | null = !lib
+    ? null
+    : page.kind === "shelf"
+      ? shelf
+      : page.kind === "userShelf"
+        ? userShelf
+          ? userShelfBooks
+          : null
+        : page.kind === "library" || (page.kind === "serie" && !current)
+          ? shownBooks
+          : null;
   const chosenBooks = useMemo(() => (listed && selection.ids.size ? listed.filter((b) => selection.ids.has(b.id)) : []), [listed, selection]);
   // a book that left the page (removed, filtered out) is no longer chosen; another page, none is
   useEffect(() => {
@@ -689,6 +761,27 @@ function App() {
     setQuery("");
     setView({ kind: "shelf", by: "author", name });
   };
+  /** Puts the books on a shelf made by hand, or takes them off it, and says so. */
+  const putOnShelf = async (shelf: Shelf, books: Book[], on: boolean) => {
+    const done = await shelves.put(shelf.id, books.map((b) => b.id), on);
+    if (done) setMessage(t(on ? "shelves.added" : "shelves.takenOff", { name: done.name }));
+  };
+  // the shelf made by hand whose page is shown: its books can be taken off it
+  const handShelf = userShelf && !userShelf.search ? userShelf : null;
+  /** The shelves made by hand, in place of the menu it was opened from: ticked when the books are all on one. */
+  const openShelvesMenu = (books: Book[], at: Point) => {
+    const manual = shelves.list.filter((s) => !s.search);
+    setMenu({
+      at,
+      title: t("menu.shelves"),
+      items: manual.length
+        ? manual.map((shelf) => {
+            const on = books.every((b) => shelf.books.includes(b.id));
+            return { key: shelf.id, label: shelf.name, checked: on, onSelect: () => void putOnShelf(shelf, books, !on) };
+          })
+        : [{ key: "none", label: t("menu.noShelf"), disabled: true, onSelect: () => {} }],
+    });
+  };
   const menuActions: BookMenuActions = {
     open: openBook,
     read: readBook,
@@ -702,6 +795,7 @@ function App() {
     choose: (book) => setSelection((now) => toggled(now, book.id)),
     chooseAll,
     chooseNone: () => setSelection(NOTHING),
+    takeOff: handShelf ? { name: handShelf.name, run: (books) => void putOnShelf(handShelf, books, false) } : undefined,
   };
   /** The menu of a book; of all the books chosen when it is one of them. */
   const openBookMenu = (book: Book, at: Point, choosable = true) => {
@@ -710,7 +804,7 @@ function App() {
     setMenu({
       at,
       title: books.length === 1 ? books[0].title : t("count.books", { count: books.length }),
-      items: bookMenu(t, { books, editable: !!editable, choosable: choosable && !!editable, chosen }, menuActions),
+      items: bookMenu(t, { books, editable: !!editable, choosable: choosable && !!editable, chosen }, { ...menuActions, shelve: editable ? (all) => openShelvesMenu(all, at) : undefined }),
     });
   };
   const openSeriesMenu = (name: string, at: Point) => {
@@ -766,21 +860,28 @@ function App() {
     /** Escape: the book's page is closed (unless something is being typed in it), or no book is chosen any more. */
     escape: () => {
       if (view.kind === "book") {
-        if (!document.querySelector(".book-layer form, .book-layer .book-covers")) leaveTo(view.back);
+        if (!cardBusy()) leaveTo(view.back);
       } else if (selection.ids.size) setSelection(NOTHING);
     },
   };
   useEffect(() => {
+    // Whether something was laid over the page when the key or the button was pressed, seen
+    // before anything else hears it: a panel that closes itself on that same Escape or click
+    // (the filters, the shelves) is gone by the time the page would ask.
+    let over = false;
+    const before = () => {
+      over = layered();
+    };
     const key = (e: KeyboardEvent) => {
       const now = keys.current;
       const ctrl = e.ctrlKey || e.metaKey;
       const letter = e.key.toLowerCase();
       if (ctrl && !e.altKey && !e.shiftKey && letter === "k") {
         e.preventDefault();
-        if (now.ready && !layered()) setPalette(true);
+        if (now.ready && !over && !layered()) setPalette(true);
         return;
       }
-      if (e.defaultPrevented || layered()) return;
+      if (e.defaultPrevented || over || layered()) return;
       if ((e.altKey && !ctrl && (e.key === "ArrowLeft" || e.key === "ArrowRight")) || e.key === "BrowserBack" || e.key === "BrowserForward") {
         e.preventDefault();
         now.travel(e.key === "ArrowLeft" || e.key === "BrowserBack" ? -1 : 1);
@@ -801,15 +902,24 @@ function App() {
       } else if (e.key === "Delete" && !ctrl) now.remove(e.target);
       else if (e.key === "Escape") now.escape();
     };
+    // (the side buttons: what was over the page is seen when the button goes down)
+    let overAtPress = false;
+    const press = (e: PointerEvent) => {
+      if (e.button === 3 || e.button === 4) overAtPress = layered();
+    };
     const mouse = (e: MouseEvent) => {
       if (e.button !== 3 && e.button !== 4) return;
       e.preventDefault();
-      if (e.type === "mouseup" && !layered()) keys.current.travel(e.button === 3 ? -1 : 1);
+      if (e.type === "mouseup" && !overAtPress && !layered()) keys.current.travel(e.button === 3 ? -1 : 1);
     };
+    window.addEventListener("keydown", before, true);
+    window.addEventListener("pointerdown", press, true);
     window.addEventListener("keydown", key);
     window.addEventListener("mousedown", mouse);
     window.addEventListener("mouseup", mouse);
     return () => {
+      window.removeEventListener("keydown", before, true);
+      window.removeEventListener("pointerdown", press, true);
       window.removeEventListener("keydown", key);
       window.removeEventListener("mousedown", mouse);
       window.removeEventListener("mouseup", mouse);
@@ -818,8 +928,35 @@ function App() {
 
   const onSearch = (value: string) => {
     setQuery(value);
-    if (view.kind === "serie" || view.kind === "book" || view.kind === "shelf") setView({ kind: view.kind === "shelf" && view.by === "author" ? "authors" : "library" });
+    // (the next words typed are answered by relevance again)
+    if (!value.trim()) setByRelevance(true);
+    if (view.kind === "serie" || view.kind === "book" || view.kind === "shelf" || view.kind === "shelves" || view.kind === "userShelf") setView({ kind: view.kind === "shelf" && view.by === "author" ? "authors" : "library" });
   };
+
+  /** The order of a list of books; in the library, "relevance" too while words are typed. */
+  const sortChips = (withRelevance: boolean) => (
+    <div className="chips" role="group" aria-label={t("library.sortBy")}>
+      {withRelevance ? (
+        <button type="button" className="chip" aria-pressed={relevance} onClick={() => setByRelevance(true)}>
+          {t("library.sort.relevance")}
+        </button>
+      ) : null}
+      {SORT_KEYS.map((key) => (
+        <button
+          key={key}
+          type="button"
+          className="chip"
+          aria-pressed={!(withRelevance && relevance) && sort === key}
+          onClick={() => {
+            setSort(key);
+            if (withRelevance) setByRelevance(false);
+          }}
+        >
+          {t(`library.sort.${key}`)}
+        </button>
+      ))}
+    </div>
+  );
 
   /** Wall of covers or table: the same choice on every list of books. */
   const viewChips = (
@@ -836,12 +973,13 @@ function App() {
   /** The palette: every page and every action, by its name. */
   const commands = (): Command[] => {
     if (!lib) return [];
-    const go = (kind: "library" | "series" | "authors" | "missing" | "sort" | "reader" | "settings", label: string): Command => ({ key: kind, label, run: () => setView({ kind }) });
+    const go = (kind: "library" | "series" | "authors" | "shelves" | "missing" | "sort" | "reader" | "settings", label: string): Command => ({ key: kind, label, run: () => setView({ kind }) });
     const ctrl = keyName(t, "ctrl");
     return [
       go("library", t("nav.library")),
       go("series", t("nav.series")),
       go("authors", t("nav.authors")),
+      ...(lib.kind === "folder" ? [go("shelves", t("shelves.title"))] : []),
       go("missing", t("nav.missing")),
       go("sort", t("nav.toSort")),
       go("reader", t("nav.reader")),
@@ -858,6 +996,8 @@ function App() {
         label: `${t("library.sortBy")} › ${t(`library.sort.${key}`)}`,
         run: () => {
           setSort(key);
+          // (an order chosen by name is that order, not the best answers first)
+          setByRelevance(false);
           showAs(false);
           setView({ kind: "library" });
         },
@@ -876,17 +1016,32 @@ function App() {
     ];
   };
 
+  /** The palette's books: found as the library's search finds them (the index, where there is one). */
+  const findBooks = async (words: string): Promise<Book[]> => {
+    if (!lib) return [];
+    let ids: number[];
+    try {
+      ids = lib.kind === "folder" ? (await invoke<Found>("library_find", { query: words, filters: {} })).ids : findLocally(lib.books, words, {});
+    } catch {
+      // (an index that cannot be searched yet: the plain search answers meanwhile)
+      ids = findLocally(lib.books, words, {});
+    }
+    return ids.map((id) => booksById.get(id)).filter((b): b is Book => !!b);
+  };
+
   live.current = {
     view,
     query,
+    filters,
+    byRelevance,
+    fromShelf,
     sort,
-    read: readFilter,
-    language: chosenLanguage,
     reading: !!readingBook,
     // a book removed since, a series that is no more: passed over on the way back
     stillThere: (stop) => {
       const at = stop.view.kind === "book" ? stop.view : null;
       if (at) return !!lib?.books.some((b) => b.id === at.id);
+      if (stop.view.kind === "userShelf") return shelves.list.some((s) => s.id === (stop.view as { id: string }).id);
       return stop.view.kind !== "serie" || series.some((s) => s.name === (stop.view as { name: string }).name);
     },
   };
@@ -913,6 +1068,7 @@ function App() {
             <input ref={searchRef} type="search" dir="auto" placeholder={t("search.placeholder")} aria-keyshortcuts="Control+F /" value={query} onChange={(e) => onSearch(e.currentTarget.value)} />
           </label>
         ) : null}
+        {lib ? <SearchTips onTry={onSearch} /> : null}
 
         <ul className="nav">
           <li>
@@ -930,6 +1086,9 @@ function App() {
               {t("nav.authors")} <span className="count">{lib ? new Intl.NumberFormat(i18n.language).format(authorCount) : ""}</span>
             </button>
           </li>
+          {lib?.kind === "folder" ? (
+            <ShelvesNav shelves={shelves.list} active={page.kind === "shelves" ? "all" : page.kind === "userShelf" ? page.id : null} onAll={() => setView({ kind: "shelves" })} onOpen={(id) => setView({ kind: "userShelf", id })} />
+          ) : null}
           <li>
             <button type="button" className={page.kind === "missing" ? "nav-item active" : "nav-item"} onClick={() => setView({ kind: "missing" })} disabled={!lib}>
               {t("nav.missing")} <span className="count">{lib && missingCount ? new Intl.NumberFormat(i18n.language).format(missingCount) : ""}</span>
@@ -1034,7 +1193,7 @@ function App() {
           </p>
         ) : null}
 
-        <ErrorBoundary key={`${page.kind}-${"name" in page ? page.name : ""}`} onBack={page.kind === "library" ? undefined : () => setView({ kind: "library" })}>
+        <ErrorBoundary key={`${page.kind}-${"name" in page ? page.name : "id" in page ? page.id : ""}`} onBack={page.kind === "library" ? undefined : () => setView({ kind: "library" })}>
         {status === "loading" ? null : page.kind === "settings" ? (
           <SettingsPage
             settings={settings}
@@ -1142,6 +1301,36 @@ function App() {
               <p className="muted">{t("library.noMatch")}</p>
             )}
           </>
+        ) : page.kind === "userShelf" && userShelf ? (
+          <ShelfPage
+            shelf={userShelf}
+            shelves={shelves}
+            readers={readers}
+            count={userShelfBooks.length}
+            controls={
+              <>
+                {viewChips}
+                {asTable ? null : sortChips(false)}
+              </>
+            }
+            onBack={() => setView({ kind: "shelves" })}
+            onOpenSearch={() => {
+              if (!userShelf.search) return;
+              setQuery(userShelf.search.query);
+              setFilters(tidy(userShelf.search.filters));
+              setByRelevance(true);
+              setFromShelf(userShelf.id);
+              setView({ kind: "library" });
+            }}
+            onRemoved={(name) => {
+              setMessage(t("shelves.removed", { name }));
+              setView({ kind: "shelves" });
+            }}
+          >
+            {asTable ? <BookTable books={userShelfBooks} scrollRef={scrollRef} {...listProps} /> : <CoverGrid lib={lib} books={userShelfBooks} scrollRef={scrollRef} {...listProps} />}
+          </ShelfPage>
+        ) : page.kind === "shelves" || page.kind === "userShelf" ? (
+          <ShelvesPage shelves={shelves} onOpen={(id) => setView({ kind: "userShelf", id })} onMessage={setMessage} />
         ) : page.kind === "missing" ? (
           <MissingPage
             store={releases}
@@ -1159,10 +1348,10 @@ function App() {
               <div>
                 <h1>{t("library.title")}</h1>
                 <p className="muted">
-                  {query
-                    ? t("library.results", { count: shownBooks.length, query })
-                    : readFilter !== "all" || languageFilter !== null
-                      ? // a filter is on (read, language): how many of the library are shown
+                  {query.trim()
+                    ? t("library.results", { count: shownBooks.length, query: query.trim() })
+                    : filterCount(filters) > 0
+                      ? // a filter is on (read, language, tags…): how many of the library are shown
                         t("library.shown", { count: shownBooks.length, total: lib.books.length })
                       : [
                         t("count.books", { count: lib.books.length }),
@@ -1170,6 +1359,8 @@ function App() {
                         t("count.series", { count: series.length }),
                       ].join(" · ")}
                 </p>
+                <Corrections corrected={found.corrected} />
+                <ActiveFilters filters={filters} onChange={setFilters} readers={readers} skip={["read", "languages"]} />
                 {readers.length && !query ? (
                   <p className="muted small reader-legend" title={t("reader.dotsHint")}>
                     {readers.map((r) => (
@@ -1185,25 +1376,29 @@ function App() {
               </div>
               <div className="head-actions">
                 {viewChips}
-                {asTable ? null : (
-                  <div className="chips" role="group" aria-label={t("library.sortBy")}>
-                    {SORT_KEYS.map((key) => (
-                      <button key={key} type="button" className="chip" aria-pressed={sort === key} onClick={() => setSort(key)}>
-                        {t(`library.sort.${key}`)}
-                      </button>
-                    ))}
-                  </div>
-                )}
+                {asTable ? null : sortChips(found.ranked)}
                 {lib.kind === "folder" ? (
                   <div className="chips" role="group" aria-label={t("book.readingLabel")}>
                     {(["read", "unread"] as const).map((key) => (
-                      <button key={key} type="button" className="chip" aria-pressed={readFilter === key} onClick={() => setReadFilter((current) => (current === key ? "all" : key))}>
+                      <button key={key} type="button" className="chip" aria-pressed={filters.read === key} onClick={() => setFilters((current) => tidy({ ...current, read: current.read === key ? undefined : key }))}>
                         {t(`library.${key}`)}
                       </button>
                     ))}
                   </div>
                 ) : null}
-                {languageGroups.length > 1 ? <LanguageFilter counts={languageGroups} value={languageFilter} onChange={setChosenLanguage} /> : null}
+                {languageGroups.length > 1 || filters.languages?.length ? (
+                  <LanguageFilter counts={languageGroups} value={filters.languages?.[0] ?? null} onChange={(code) => setFilters((current) => tidy({ ...current, languages: code ? [code] : undefined }))} />
+                ) : null}
+                <FilterPanel facets={facets} filters={filters} onChange={setFilters} readers={readers} organizable={lib.kind === "folder"} />
+                {lib.kind === "folder" ? (
+                  <ShelfMenu
+                    shelves={shelves}
+                    search={asking(query, filters) ? { query, filters } : null}
+                    books={shownBooks.map((b) => b.id)}
+                    from={shelves.list.find((s) => s.id === fromShelf) ?? null}
+                    onMessage={setMessage}
+                  />
+                ) : null}
                 {lib.kind === "folder" ? (
                   <button type="button" className="primary" onClick={() => addBooks()} disabled={!canAdd}>
                     {t("add.button")}
@@ -1251,6 +1446,7 @@ function App() {
               }}
               onSort={(book) => startSort([book.id], book.title)}
               onRead={readBook}
+              shelves={lib.kind === "folder" ? shelves : undefined}
               readAt={(() => {
                 const shown = lib.books.find((b) => b.id === view.id);
                 return shown ? reading?.places[readingKey(shown)]?.fraction : undefined;
@@ -1271,6 +1467,7 @@ function App() {
           onRead={(read) => actions.setRead(chosenBooks, read)}
           onOrganize={() => organize(chosenBooks)}
           onRemove={() => actions.remove(chosenBooks)}
+          shelves={editable ? <BookShelves shelves={shelves} books={chosenBooks.map((b) => b.id)} up onMessage={setMessage} /> : undefined}
           onMore={(at) => openBookMenu(chosenBooks[0], at)}
           onClear={() => setSelection(NOTHING)}
         />
@@ -1310,12 +1507,14 @@ function App() {
       {palette && lib ? (
         <CommandPalette
           commands={commands()}
-          books={lib.books}
+          findBooks={findBooks}
           series={series}
           authors={authors}
+          shelves={shelves.list}
           onBook={openBook}
           onSeries={(name) => setView({ kind: "serie", name })}
           onAuthor={openAuthor}
+          onShelf={(id) => setView({ kind: "userShelf", id })}
           onClose={() => setPalette(false)}
         />
       ) : null}

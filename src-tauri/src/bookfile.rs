@@ -201,6 +201,12 @@ pub fn language_code(raw: &str) -> Option<String> {
     Some(LANGUAGES.iter().find(|(two, _)| *two == bibliographic).map(|(_, three)| three.to_string()).unwrap_or_else(|| bibliographic.to_string()))
 }
 
+/// The two-letter code of a language, when it has one: "fre", "fra" and "fr" → "fr".
+pub fn language_short(raw: &str) -> Option<String> {
+    let three = language_code(raw)?;
+    LANGUAGES.iter().find(|(two, long)| *long == three || *two == three).map(|(two, _)| two.to_string())
+}
+
 // ---------------------------------------------------------------- EPUB
 
 fn zip_text<R: Read + std::io::Seek>(archive: &mut zip::ZipArchive<R>, name: &str, limit: u64) -> Option<String> {

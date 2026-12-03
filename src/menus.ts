@@ -20,6 +20,10 @@ export interface BookMenuActions {
   choose: (book: Book) => void;
   chooseAll: () => void;
   chooseNone: () => void;
+  /** Opens the list of the shelves made by hand, to put the books on one or take them off. */
+  shelve?: (books: Book[]) => void;
+  /** On the page of a shelf made by hand: takes the books off it. */
+  takeOff?: { name: string; run: (books: Book[]) => void };
 }
 
 interface BookMenuOptions {
@@ -48,6 +52,8 @@ export function bookMenu(t: TFunction, { books, editable, choosable, chosen }: B
     if (!one || one.read !== "read") items.push({ key: "markRead", label: t("book.markRead"), onSelect: () => act.setRead(books, true) });
     if (!one || one.read === "read") items.push({ key: "markUnread", label: t("book.markUnread"), onSelect: () => act.setRead(books, false) });
     items.push({ key: "organize", label: t(one ? "collect.thisBook" : "collect.theseBooks"), onSelect: () => act.organize(books) });
+    if (act.shelve) items.push({ key: "shelves", label: t("menu.shelves"), onSelect: () => act.shelve!(books) });
+    if (act.takeOff) items.push({ key: "takeOff", label: t("menu.takeOff", { name: act.takeOff.name }), onSelect: () => act.takeOff!.run(books) });
     items.push({ key: "enhance", label: t(one ? "book.enhance" : "enhance.batch"), disabled: !books.some((b) => b.hasCover), onSelect: () => act.enhance(books) });
     if (one) items.push({ key: "reveal", label: t("book.openFolder"), onSelect: () => act.reveal(one) });
     if (items[first]) items[first].separated = first > 0;

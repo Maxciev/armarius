@@ -1,0 +1,154 @@
+//! Writing a file so that a power cut leaves either the file as it was or the whole new one.
+//!
+//! The bytes go to a file beside the target (`book.json.part`), they are forced out of the
+//! system's memory onto the disk, and only then does the file take its name. Without the second
+//! step the name can reach the disk before the bytes do, and a cut in between leaves a file of the
+//! right name and size with nothing in it.
+//!
+//! What cannot be checked from here is said plainly: a disk that answers "written" while the
+//! bytes are still in its own cache is believed.
+
+use std::fs::{self, File};
+use std::io::{self, Write};
+use std::path::{Path, PathBuf};
+
+/// `book.json` → `book.json.part`: the name of a file being written.
+pub fn tmp_path(path: &Path) -> PathBuf {
+    let mut name = path.file_name().map(|n| n.to_os_string()).unwrap_or_default();
+    name.push(".part");
+    path.with_file_name(name)
+}
+
+/// Forces what was written to a file onto the disk.
+///
+/// A disk that has no such request (some network and virtual disks) is not a failure: what was
+/// written there is as safe as that disk makes anything.
+pub fn sync(file: &File) -> io::Result<()> {
+    match file.sync_all() {
+        Err(e) if no_such_request(&e) => Ok(()),
+        outcome => outcome,
+    }
+}
+
+fn no_such_request(e: &io::Error) -> bool {
+    // Windows' ERROR_INVALID_FUNCTION has no kind of its own
+    matches!(e.kind(), io::ErrorKind::Unsupported | io::ErrorKind::InvalidInput) || (cfg!(windows) && e.raw_os_error() == Some(1))
+}
+
+/// Writes `bytes` to `path`: on the disk first, under its name afterwards. A failure leaves the
+/// file that was there untouched, and no `.part` file behind.
+pub fn write(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    let tmp = tmp_path(path);
+    let outcome = (|| {
+        let mut file = File::create(&tmp)?;
+        file.write_all(bytes)?;
+        sync(&file)?;
+        drop(file);
+        rename(&tmp, path)
+    })();
+    if outcome.is_err() {
+        let _ = fs::remove_file(&tmp);
+    }
+    outcome
+}
+
+/// Gives a file that is complete on the disk its name, replacing the file that had it, and asks
+/// that the new name reach the disk too.
+#[cfg(windows)]
+pub fn rename(from: &Path, to: &Path) -> io::Result<()> {
+    use std::os::windows::ffi::OsStrExt;
+    use windows_sys::Win32::Storage::FileSystem::{MoveFileExW, MOVEFILE_REPLACE_EXISTING, MOVEFILE_WRITE_THROUGH};
+
+    let wide = |path: &Path| -> Option<Vec<u16>> {
+        let units: Vec<u16> = path.as_os_str().encode_wide().collect();
+        // a name is cut at its first zero by the system: such a path is left to `fs::rename`, which refuses it
+        (!units.contains(&0)).then(|| units.into_iter().chain(Some(0)).collect())
+    };
+    if let (Some(from_w), Some(to_w)) = (wide(from), wide(to)) {
+        // SAFETY: both are zero-terminated UTF-16 strings that outlive the call
+        if unsafe { MoveFileExW(from_w.as_ptr(), to_w.as_ptr(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) } != 0 {
+            return Ok(());
+        }
+    }
+    // the standard library's way copes with more (a very long path, a target another program
+    // holds open); it gives the name without waiting for the disk
+    fs::rename(from, to)
+}
+
+/// Gives a file that is complete on the disk its name, replacing the file that had it, and asks
+/// that the new name reach the disk too.
+#[cfg(not(windows))]
+pub fn rename(from: &Path, to: &Path) -> io::Result<()> {
+    fs::rename(from, to)?;
+    // the name is kept in the folder, which is written out in its turn; a folder that cannot be
+    // opened for that (some network disks) is left to the system
+    if let Some(folder) = to.parent() {
+        let _ = File::open(folder).and_then(|folder| folder.sync_all());
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn folder(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("armarius-durable-{name}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    fn names(dir: &Path) -> Vec<String> {
+        let mut names: Vec<String> = fs::read_dir(dir).unwrap().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect();
+        names.sort();
+        names
+    }
+
+    #[test]
+    fn writes_a_new_file_and_replaces_one() {
+        let dir = folder("write");
+        let path = dir.join("book.json");
+        write(&path, b"first").unwrap();
+        assert_eq!(fs::read(&path).unwrap(), b"first");
+        write(&path, b"second, and longer").unwrap();
+        assert_eq!(fs::read(&path).unwrap(), b"second, and longer");
+        // a shorter text leaves nothing of the longer one
+        write(&path, b"3").unwrap();
+        assert_eq!(fs::read(&path).unwrap(), b"3");
+        assert_eq!(names(&dir), ["book.json"]);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_write_that_fails_changes_nothing() {
+        let dir = folder("fail");
+        // no such folder: the file cannot even be started
+        assert!(write(&dir.join("missing/book.json"), b"x").is_err());
+        // a folder has the name: the bytes are written, then the name is refused
+        let path = dir.join("book.json");
+        fs::create_dir_all(path.join("inside")).unwrap();
+        assert!(write(&path, b"x").is_err());
+        assert!(path.join("inside").is_dir());
+        assert_eq!(names(&dir), ["book.json"]);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn rename_replaces_the_file_that_had_the_name() {
+        let dir = folder("rename");
+        let (from, to) = (dir.join("a.part"), dir.join("a"));
+        fs::write(&to, b"old").unwrap();
+        fs::write(&from, b"new").unwrap();
+        rename(&from, &to).unwrap();
+        assert_eq!(fs::read(&to).unwrap(), b"new");
+        assert_eq!(names(&dir), ["a"]);
+        // a name the system's short form cannot hold (long, and not in Latin letters)
+        let long = dir.join(format!("{}.epub", "日本語の本".repeat(30)));
+        write(&long, b"book").unwrap();
+        assert_eq!(fs::read(&long).unwrap(), b"book");
+        assert!(rename(&dir.join("absent.part"), &to).is_err());
+        assert_eq!(fs::read(&to).unwrap(), b"new");
+        let _ = fs::remove_dir_all(&dir);
+    }
+}
