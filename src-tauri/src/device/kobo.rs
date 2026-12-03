@@ -9,9 +9,11 @@
 //! - when the file does have to be replaced (a new cover), the size the database remembers for it
 //!   is set to the new file's size: the reader then keeps the book it knew.
 //!
-//! The database is copied aside before anything is written, and everything is written in one go
-//! (all or nothing). Only columns the reader's database really has are touched.
+//! The database is copied aside before anything is written, everything is written in one go (all
+//! or nothing), and the database is checked once written. Only columns the reader's database
+//! really has are touched.
 
+use crate::durable;
 use crate::error::{AppError, AppResult};
 use crate::folder::card;
 use rusqlite::{params, Connection, OpenFlags};
@@ -74,14 +76,60 @@ fn number(n: f64) -> String {
     }
 }
 
+/// The reader's database opened to be read and written, never made where there is none.
+fn open(path: &Path) -> rusqlite::Result<Connection> {
+    let conn = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_NO_MUTEX)?;
+    conn.busy_timeout(Duration::from_secs(10))?;
+    Ok(conn)
+}
+
+/// Asks SQLite whether a database is whole (`PRAGMA quick_check`: every page can be read, every
+/// table and row is well formed). The longer `integrity_check` also compares each index with its
+/// table, which on a reader's USB link takes seconds, for what writing a few rows cannot break.
+fn check(path: &Path) -> AppResult<()> {
+    let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    let damaged = |what: String| AppError::new("readerWrite", format!("{name} is damaged: {what}"));
+    let failed = |e: rusqlite::Error| match e.sqlite_error_code() {
+        // (a page so damaged that the check itself stops on it)
+        Some(rusqlite::ErrorCode::DatabaseCorrupt | rusqlite::ErrorCode::NotADatabase) => damaged(e.to_string()),
+        _ => AppError::new("readerWrite", format!("{name} could not be checked: {e}")),
+    };
+    let conn = open(path).map_err(failed)?;
+    let answer: Vec<String> = conn.prepare("PRAGMA quick_check").map_err(failed)?.query_map([], |r| r.get(0)).map_err(failed)?.collect::<Result<_, _>>().map_err(failed)?;
+    if answer != ["ok"] {
+        return Err(damaged(answer.join("; ")));
+    }
+    Ok(())
+}
+
 /// Copies the reader's database into Armarius's data folder before it is written to.
+///
+/// SQLite makes the copy (`VACUUM INTO`) rather than the file being copied: a reader whose
+/// database is in WAL mode keeps its latest changes in `KoboReader.sqlite-wal` beside it, and a
+/// copy of the database's file alone would leave them out. The copy is one file that holds
+/// everything the reader had, with nothing to keep beside it nor to remember when it is put back.
+/// It is forced onto the disk before it takes its name, and checked.
 pub fn backup(root: &Path, data: &Path, key: &str, now: i64) -> AppResult<PathBuf> {
     let safe: String = key.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect();
     let dir = data.join("reader-backups").join(safe);
     fs::create_dir_all(&dir)?;
     let stamp = card::iso(now).replace([':', '-'], "");
     let target = dir.join(format!("KoboReader-{stamp}.sqlite"));
-    fs::copy(database(root), &target).map_err(|e| AppError::new("readerWrite", format!("{}: {e}", target.display())))?;
+    let part = dir.join(format!("KoboReader-{stamp}.sqlite.part"));
+    let failed = |e: &dyn std::fmt::Display| AppError::new("readerWrite", format!("{}: {e}", target.display()));
+    let made = (|| -> AppResult<()> {
+        // (VACUUM INTO makes a new file, and only that)
+        let _ = fs::remove_file(&part);
+        let into = part.to_str().ok_or_else(|| failed(&"the data folder's path cannot be given to SQLite"))?;
+        open(&database(root)).and_then(|conn| conn.execute("VACUUM INTO ?1", [into])).map_err(|e| failed(&e))?;
+        durable::sync(&fs::OpenOptions::new().write(true).open(&part)?).map_err(|e| failed(&e))?;
+        check(&part)?;
+        durable::rename(&part, &target).map_err(|e| failed(&e))
+    })();
+    if made.is_err() {
+        let _ = fs::remove_file(&part);
+    }
+    made?;
     // the oldest copies go
     let mut kept: Vec<PathBuf> = fs::read_dir(&dir)?.flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e == "sqlite")).collect();
     kept.sort();
@@ -95,8 +143,9 @@ pub fn backup(root: &Path, data: &Path, key: &str, now: i64) -> AppResult<PathBu
 /// the names (`ImageId`) under which the reader keeps the covers of the replaced books.
 pub fn write(root: &Path, changes: &[Change]) -> AppResult<(Written, Vec<String>)> {
     let failed = |e: rusqlite::Error| AppError::new("readerWrite", format!("KoboReader.sqlite: {e}"));
-    let mut conn = Connection::open_with_flags(database(root), OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_NO_MUTEX).map_err(failed)?;
-    conn.busy_timeout(Duration::from_secs(10)).map_err(failed)?;
+    let mut conn = open(&database(root)).map_err(failed)?;
+    // (each commit waits for the reader's disk, whatever the database's own setting)
+    conn.pragma_update(None, "synchronous", "FULL").map_err(failed)?;
     let columns: HashSet<String> = conn.prepare("PRAGMA table_info(content)").map_err(failed)?.query_map([], |r| r.get::<_, String>(1)).map_err(failed)?.flatten().collect();
     let has = |name: &str| columns.contains(name);
     for needed in ["ContentID", "ContentType", "Title", "Attribution", "ReadStatus", "___FileSize"] {
@@ -162,6 +211,9 @@ pub fn write(root: &Path, changes: &[Change]) -> AppResult<(Written, Vec<String>
         }
     }
     tx.commit().map_err(failed)?;
+    drop(conn);
+    // what was written is read again, the whole database with it, before the reader is let go
+    check(&database(root)).map_err(|e| AppError::new("readerWrite", format!("{} after writing; the copy made just before is in Armarius's data folder, under reader-backups", e.detail)))?;
     Ok((written, covers))
 }
 
@@ -232,7 +284,12 @@ pub mod tests {
         fs::write(root.join(".kobo-images/12/34").join("another_book - N3_FULL.parsed"), b"kept").unwrap();
 
         let copy = backup(&root, &data, "1234ABCD-KOBOeReader", 1_795_429_800).unwrap();
-        assert_eq!(fs::read(&copy).unwrap(), fs::read(database(&root)).unwrap());
+        let rows = |path: &Path| -> Vec<(String, i64, String)> {
+            let conn = Connection::open(path).unwrap();
+            let mut stmt = conn.prepare("SELECT ContentID, ContentType, Title FROM content ORDER BY ContentID").unwrap();
+            stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?))).unwrap().collect::<Result<_, _>>().unwrap()
+        };
+        assert_eq!(rows(&copy), rows(&database(&root)));
         assert!(copy.ends_with("reader-backups/1234ABCD-KOBOeReader/KoboReader-20261123T103000Z.sqlite"), "{}", copy.display());
 
         let details = |title: &str, series: Option<(&str, f64)>| Details { title: title.into(), authors: vec!["Terry Pratchett".into(), "Josh Kirby".into()], description: Some("<p>Death takes an apprentice.</p>".into()), series: series.map(|(s, n)| (s.to_string(), n)) };
@@ -289,6 +346,71 @@ pub mod tests {
         drop(conn);
         let (written, covers) = write(&old, &[Change { path: "B.epub".into(), replaced: Some(11), details: Some(details("B", Some(("S", 1.0)))), read: Some("2026-01-01T00:00:00Z".into()) }]).unwrap();
         assert_eq!((written, covers.len()), (Written { details: 1, kept: 1, read: 1, unknown: 0 }, 1));
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    fn title_in(path: &Path) -> String {
+        Connection::open(path).unwrap().query_row("SELECT Title FROM content WHERE ContentType = 6", [], |r| r.get(0)).unwrap()
+    }
+
+    #[test]
+    fn the_backup_holds_what_the_wal_file_holds() {
+        let tmp = std::env::temp_dir().join(format!("armarius-kobo-wal-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let (root, data) = (tmp.join("KOBOeReader"), tmp.join("data"));
+        kobo_database(&root, &[("A/Mort.epub", "Mort", "Terry Pratchett", 0, 1000)]);
+        // a reader that keeps its latest changes beside its database, as a Kobo in WAL mode does
+        let reader = Connection::open(database(&root)).unwrap();
+        assert_eq!(reader.query_row("PRAGMA journal_mode = WAL", [], |r| r.get::<_, String>(0)).unwrap(), "wal");
+        reader.pragma_update(None, "wal_autocheckpoint", 0).unwrap();
+        reader.execute("UPDATE content SET Title = 'Mort, read on the reader' WHERE ContentType = 6", []).unwrap();
+        let wal = root.join(".kobo").join("KoboReader.sqlite-wal");
+        assert!(fs::metadata(&wal).unwrap().len() > 0);
+        // the file alone does not have it: what a plain copy kept
+        fs::create_dir_all(&tmp).unwrap();
+        fs::copy(database(&root), tmp.join("plain.sqlite")).unwrap();
+        assert_eq!(title_in(&tmp.join("plain.sqlite")), "Mort");
+
+        let copy = backup(&root, &data, "1234ABCD-KOBOeReader", 1_795_429_800).unwrap();
+        drop(reader);
+        // the copy alone has it, moved where nothing beside it can be needed
+        let alone = tmp.join("alone.sqlite");
+        fs::copy(&copy, &alone).unwrap();
+        assert_eq!(title_in(&alone), "Mort, read on the reader");
+        assert!(check(&copy).is_ok());
+        // nothing is left half made
+        assert_eq!(fs::read_dir(copy.parent().unwrap()).unwrap().flatten().filter(|e| e.path().extension().is_some_and(|x| x == "part")).count(), 0);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn the_database_is_checked_once_written() {
+        let tmp = std::env::temp_dir().join(format!("armarius-kobo-check-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let root = tmp.join("KOBOeReader");
+        kobo_database(&root, &[("A/Mort.epub", "Mort [4]", "Terry Pratchett", 0, 1000)]);
+        // a table of the reader's that Armarius never touches, damaged where its last rows are
+        let conn = Connection::open(database(&root)).unwrap();
+        conn.execute_batch("CREATE TABLE Bookmark (BookmarkID TEXT, Text TEXT);").unwrap();
+        for n in 0..2000 {
+            conn.execute("INSERT INTO Bookmark VALUES (?1, ?2)", params![n.to_string(), "A passage marked on the reader. ".repeat(4)]).unwrap();
+        }
+        let page: usize = conn.query_row("PRAGMA page_size", [], |r| r.get::<_, i64>(0)).unwrap() as usize;
+        drop(conn);
+        let mut bytes = fs::read(database(&root)).unwrap();
+        let last = bytes.len() - page;
+        bytes[last] = 0xFF;
+        fs::write(database(&root), &bytes).unwrap();
+
+        // the change itself goes through; the check after it says what it found
+        let change = Change { path: "A/Mort.epub".into(), replaced: None, details: Some(Details { title: "Mort".into(), authors: vec!["Terry Pratchett".into()], description: None, series: None }), read: None };
+        let error = write(&root, &[change]).unwrap_err();
+        assert_eq!(error.code, "readerWrite");
+        assert!(error.detail.starts_with("KoboReader.sqlite is damaged: "), "{}", error.detail);
+        assert!(error.detail.ends_with("after writing; the copy made just before is in Armarius's data folder, under reader-backups"), "{}", error.detail);
+        assert_eq!(title_in(&database(&root)), "Mort");
+        // and a database damaged before is not copied as if it were sound
+        assert!(backup(&root, &tmp.join("data"), "k", 1_795_429_800).is_err());
         let _ = fs::remove_dir_all(&tmp);
     }
 }
