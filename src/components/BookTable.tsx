@@ -250,6 +250,7 @@ export function BookTable({ books, scrollRef, onOpen, selection, onSelection, on
                   </span>
                 </button>
                 {i < columns.length - 1 ? (
+                  // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- a separator that takes the focus is ARIA's splitter: the arrow keys move it too
                   <div
                     role="separator"
                     aria-orientation="vertical"
@@ -258,6 +259,7 @@ export function BookTable({ books, scrollRef, onOpen, selection, onSelection, on
                     aria-valuemin={percent === undefined ? undefined : 0}
                     aria-valuemax={percent === undefined ? undefined : 100}
                     title={t("table.resize", { column: label })}
+                    // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a separator that takes the focus is ARIA's splitter: the arrow keys move it too
                     tabIndex={0}
                     className="col-resize"
                     onPointerDown={(e) => startDrag(i, e)}
@@ -273,6 +275,7 @@ export function BookTable({ books, scrollRef, onOpen, selection, onSelection, on
             );
           })}
         </div>
+        {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the rows' keys, caught once for all of them */}
         <div
           ref={boxRef}
           className="book-table-body"

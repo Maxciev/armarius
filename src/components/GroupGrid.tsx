@@ -92,6 +92,7 @@ export function GroupGrid<T>({ items, name, card, onOpen, onMenu, scrollRef }: P
   };
 
   return (
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- the arrow keys of the cards, caught once for all of them
     <div ref={boxRef} className="group-grid" style={{ height: virtualizer.getTotalSize() }} onKeyDown={onKeyDown}>
       {drawn.map((row) => (
         <div

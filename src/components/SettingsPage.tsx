@@ -791,6 +791,7 @@ function BookcaseComposer({ theme, onTheme }: { theme: Theme; onTheme: (theme: T
               <span className="composer-family">
                 <span className="muted small">{t("settings.orPaint")}</span>
                 {PAINT_ORDER.map((id) => pick(`paint-${id}`, t(`settings.paints.${id}`), !!chosen && back === `paint-${id}`, () => choose(column, `paint-${id}`)))}
+                {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-to-interactive-role -- one of the paints' radios, and the label of the colour picker it holds */}
                 <label className="chip material" aria-checked={!!ownPaint} role="radio">
                   <i style={{ background: ownPaint ? wallColour(ownPaint) : "conic-gradient(#b4583a, #d9a441, #9aab8f, #1e5a62, #7a1f2b, #b4583a)" }} aria-hidden="true" />
                   {t("settings.paintOwn")}

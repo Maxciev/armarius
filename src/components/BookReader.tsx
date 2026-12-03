@@ -380,6 +380,7 @@ export function BookReader({ lib, book, place, look, onLook, onPlace, onBookChan
             </button>
           </>
         ) : null}
+        {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- the shade under a panel: a click there closes it, Escape does from the keyboard */}
         {panel ? <div className="reading-shade" onClick={() => setPanel(null)} /> : null}
         {panel === "contents" ? (
           <nav className="reading-panel reading-contents" aria-label={t("reading.contents")}>

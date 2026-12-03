@@ -98,6 +98,7 @@ export function ContextMenu({ menu, onClose }: { menu: Menu; onClose: () => void
   }, [menu]);
 
   return (
+    // eslint-disable-next-line jsx-a11y/interactive-supports-focus -- the focus goes to the menu's items, not to the menu
     <div
       ref={box}
       className="context-menu"

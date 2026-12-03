@@ -107,6 +107,7 @@ export function CommandPalette({ commands, findBooks, series, authors, shelves, 
         if (e.target === e.currentTarget) onClose();
       }}
     >
+      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- no key reaches the page under the palette */}
       <div
         className="palette"
         role="dialog"
@@ -158,6 +159,7 @@ export function CommandPalette({ commands, findBooks, series, authors, shelves, 
         />
         <div ref={list} id="palette-list" className="palette-list" role="listbox" aria-label={t("palette.label")}>
           {found.map((command, i) => (
+            // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/interactive-supports-focus -- the keyboard stays in the field, which names the option it is on (aria-activedescendant)
             <div
               key={command.key}
               id={`palette-${i}`}

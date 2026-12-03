@@ -178,6 +178,7 @@ export function WallpaperImport({ file, onKept, onClose }: Props) {
   };
 
   return createPortal(
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- a click beside the window closes it, Escape does from the keyboard
     <div className="veil" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="panel hang" role="dialog" aria-modal="true" aria-labelledby="hang-title" ref={root} tabIndex={-1}>
         <h2 id="hang-title">{t("settings.hang.title")}</h2>

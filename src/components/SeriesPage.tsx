@@ -116,6 +116,7 @@ export function SeriesPage({ lib, info, releases, watchRunning, onCheck, onBack,
         </div>
       ) : null}
 
+      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the arrow keys of the grid, caught once for all of its books */}
       <section className="book-grid" aria-label={t("series.inOrder")} onKeyDown={gridArrows}>
         {grid.map((item) => {
           if (item.kind === "gap") {
