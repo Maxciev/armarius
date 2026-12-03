@@ -43,6 +43,25 @@ fn join_error(e: impl std::fmt::Display) -> AppError {
     AppError::new("internal", e)
 }
 
+/// A job's "running" mark, up for as long as this lives. It comes down when this is dropped,
+/// whatever ends the job: its end, an early return, a failure or a panic (the release is built to
+/// unwind). Each job moves it into the work it starts, so the mark is up exactly while that work
+/// runs, even if the window stops waiting for it.
+struct Running(Arc<AtomicBool>);
+
+impl Running {
+    /// Puts the mark up; None when it is up already (the job is running).
+    fn start(mark: &Arc<AtomicBool>) -> Option<Running> {
+        (!mark.swap(true, Ordering::SeqCst)).then(|| Running(mark.clone()))
+    }
+}
+
+impl Drop for Running {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::SeqCst);
+    }
+}
+
 /// The library imported earlier, or nothing on first launch.
 #[tauri::command]
 async fn get_library(app: AppHandle) -> AppResult<Option<library::LibraryView>> {
@@ -120,14 +139,15 @@ async fn library_plan(app: AppHandle, target: String) -> AppResult<folder::creat
 /// library is only read. Progress arrives as "library-create" events.
 #[tauri::command]
 async fn library_create(app: AppHandle, state: State<'_, CreateState>, target: String) -> AppResult<folder::create::Report> {
-    if state.running.swap(true, Ordering::SeqCst) {
+    let Some(running) = Running::start(&state.running) else {
         return Err(AppError::new("alreadyRunning", ""));
-    }
+    };
     state.cancel.store(false, Ordering::SeqCst);
     let data = data_dir(&app)?;
-    let (running, cancel) = (state.running.clone(), state.cancel.clone());
+    let cancel = state.cancel.clone();
     let emitter = app.clone();
     let result = tauri::async_runtime::spawn_blocking(move || {
+        let _running = running;
         let calibre = PathBuf::from(configured(&data)?.calibre_library);
         folder::create::create(&calibre, &data, Path::new(&target), now_secs(), &cancel, |p| {
             let _ = emitter.emit("library-create", p);
@@ -135,7 +155,6 @@ async fn library_create(app: AppHandle, state: State<'_, CreateState>, target: S
     })
     .await
     .map_err(join_error);
-    running.store(false, Ordering::SeqCst);
     result?
 }
 
@@ -193,22 +212,22 @@ async fn library_inspect(target: String) -> AppResult<folder::adopt::Found> {
 /// Progress arrives as "library-adopt" events.
 #[tauri::command]
 async fn library_adopt(app: AppHandle, state: State<'_, AdoptState>, target: String) -> AppResult<folder::adopt::Report> {
-    if state.running.swap(true, Ordering::SeqCst) {
+    let Some(running) = Running::start(&state.running) else {
         return Err(AppError::new("alreadyRunning", ""));
-    }
+    };
     state.cancel.store(false, Ordering::SeqCst);
     let data = data_dir(&app)?;
     allow_thumbs(&app, &data);
-    let (running, cancel) = (state.running.clone(), state.cancel.clone());
+    let cancel = state.cancel.clone();
     let emitter = app.clone();
     let result = tauri::async_runtime::spawn_blocking(move || {
+        let _running = running;
         folder::adopt::adopt(&data, Path::new(&target), now_secs(), &cancel, |p| {
             let _ = emitter.emit("library-adopt", p);
         })
     })
     .await
     .map_err(join_error);
-    running.store(false, Ordering::SeqCst);
     result?
 }
 
@@ -527,14 +546,15 @@ struct OverlapState {
 /// events (books read, books to read).
 #[tauri::command]
 async fn overlaps_find(app: AppHandle, state: State<'_, OverlapState>) -> AppResult<folder::overlap::Found> {
-    if state.running.swap(true, Ordering::SeqCst) {
+    let Some(running) = Running::start(&state.running) else {
         return Err(AppError::new("alreadyRunning", ""));
-    }
+    };
     state.cancel.store(false, Ordering::SeqCst);
-    let (running, cancel) = (state.running.clone(), state.cancel.clone());
+    let cancel = state.cancel.clone();
     let emitter = app.clone();
     let result = match data_dir(&app) {
         Ok(data) => tauri::async_runtime::spawn_blocking(move || {
+            let _running = running;
             let last = std::sync::atomic::AtomicUsize::new(0);
             folder::overlap::find(&library_folder(&data)?, &data, &cancel, &|done, total| {
                 // (told now and then: thousands of books are read)
@@ -548,7 +568,6 @@ async fn overlaps_find(app: AppHandle, state: State<'_, OverlapState>) -> AppRes
         .map_err(join_error),
         Err(e) => Ok(Err(e)),
     };
-    running.store(false, Ordering::SeqCst);
     result?
 }
 
@@ -814,14 +833,15 @@ async fn device_eject(app: AppHandle, root: String) -> AppResult<()> {
 /// Sends books to a reader. Progress arrives as "device-send" events (done, total, title).
 #[tauri::command]
 async fn device_send(app: AppHandle, state: State<'_, SendState>, root: String, books: Vec<i64>, convert: Option<bool>) -> AppResult<device::SendReport> {
-    if state.running.swap(true, Ordering::SeqCst) {
+    let Some(running) = Running::start(&state.running) else {
         return Err(AppError::new("alreadyRunning", ""));
-    }
+    };
     state.cancel.store(false, Ordering::SeqCst);
     let data = data_dir(&app)?;
-    let (running, cancel) = (state.running.clone(), state.cancel.clone());
+    let cancel = state.cancel.clone();
     let emitter = app.clone();
     let result = tauri::async_runtime::spawn_blocking(move || {
+        let _running = running;
         // only a reader found by Armarius itself is written to, never a path given from outside
         let reader = device::at(&data, Path::new(&root))?;
         let library = library_folder(&data)?;
@@ -838,7 +858,6 @@ async fn device_send(app: AppHandle, state: State<'_, SendState>, root: String, 
     })
     .await
     .map_err(join_error);
-    running.store(false, Ordering::SeqCst);
     result?
 }
 
@@ -847,14 +866,15 @@ async fn device_send(app: AppHandle, state: State<'_, SendState>, root: String, 
 /// "device-send" events.
 #[tauri::command]
 async fn device_refresh(app: AppHandle, state: State<'_, SendState>, root: String) -> AppResult<device::SendReport> {
-    if state.running.swap(true, Ordering::SeqCst) {
+    let Some(running) = Running::start(&state.running) else {
         return Err(AppError::new("alreadyRunning", ""));
-    }
+    };
     state.cancel.store(false, Ordering::SeqCst);
     let data = data_dir(&app)?;
-    let (running, cancel) = (state.running.clone(), state.cancel.clone());
+    let cancel = state.cancel.clone();
     let emitter = app.clone();
     let result = tauri::async_runtime::spawn_blocking(move || {
+        let _running = running;
         let reader = device::at(&data, Path::new(&root))?;
         let library = library_folder(&data)?;
         let report = device::refresh(&library, &data, &reader, now_secs(), &cancel, |done, total, title| {
@@ -865,7 +885,6 @@ async fn device_refresh(app: AppHandle, state: State<'_, SendState>, root: Strin
     })
     .await
     .map_err(join_error);
-    running.store(false, Ordering::SeqCst);
     result?
 }
 
@@ -965,14 +984,15 @@ async fn convert_offers(app: AppHandle, id: i64) -> AppResult<Vec<(String, Strin
 /// "book-convert" events (book, percent).
 #[tauri::command]
 async fn convert_book(app: AppHandle, state: State<'_, ConvertState>, id: i64, from: Option<String>, to: String) -> AppResult<convert::Done> {
-    if state.running.swap(true, Ordering::SeqCst) {
+    let Some(running) = Running::start(&state.running) else {
         return Err(AppError::new("alreadyRunning", ""));
-    }
+    };
     state.cancel.store(false, Ordering::SeqCst);
     let data = data_dir(&app)?;
-    let (running, cancel) = (state.running.clone(), state.cancel.clone());
+    let cancel = state.cancel.clone();
     let emitter = app.clone();
     let result = tauri::async_runtime::spawn_blocking(move || {
+        let _running = running;
         let library = library_folder(&data)?;
         convert::convert(&library, &data, id, from.as_deref(), &to, now_secs(), &cancel, &|percent| {
             let _ = emitter.emit("book-convert", (id, percent));
@@ -980,7 +1000,6 @@ async fn convert_book(app: AppHandle, state: State<'_, ConvertState>, id: i64, f
     })
     .await
     .map_err(join_error);
-    running.store(false, Ordering::SeqCst);
     result?
 }
 
@@ -1134,14 +1153,14 @@ async fn releases_now(data: PathBuf) -> AppResult<releases::Store> {
 /// check is already running. Progress arrives as "releases" events.
 #[tauri::command]
 fn check_releases(app: AppHandle, state: State<'_, WatchState>, force: bool, series: Option<Vec<String>>) -> AppResult<bool> {
-    if state.running.swap(true, Ordering::SeqCst) {
+    let Some(running) = Running::start(&state.running) else {
         return Ok(false);
-    }
+    };
     state.cancel.store(false, Ordering::SeqCst);
     let data = data_dir(&app)?;
-    let running = state.running.clone();
     let cancel = state.cancel.clone();
     std::thread::spawn(move || {
+        let _running = running;
         let outcome = (|| -> AppResult<()> {
             let Some(view) = library::load(&data)? else {
                 return Ok(());
@@ -1164,7 +1183,6 @@ fn check_releases(app: AppHandle, state: State<'_, WatchState>, force: bool, ser
         if let Err(error) = outcome {
             let _ = app.emit("releases-error", &error);
         }
-        running.store(false, Ordering::SeqCst);
     });
     Ok(true)
 }
@@ -1243,14 +1261,15 @@ struct CollectState {
 /// Progress arrives as "sort-collect" events (done, total, title).
 #[tauri::command]
 async fn sort_collect(app: AppHandle, state: State<'_, CollectState>, name: String, books: Vec<i64>) -> AppResult<sorting::review::ReviewBatch> {
-    if state.running.swap(true, Ordering::SeqCst) {
+    let Some(running) = Running::start(&state.running) else {
         return Err(AppError::new("alreadyRunning", ""));
-    }
+    };
     state.cancel.store(false, Ordering::SeqCst);
     let data = data_dir(&app)?;
-    let (running, cancel) = (state.running.clone(), state.cancel.clone());
+    let cancel = state.cancel.clone();
     let emitter = app.clone();
     let result = tauri::async_runtime::spawn_blocking(move || {
+        let _running = running;
         let saved = settings::load_for_sources(&data);
         let keys = (settings::hardcover_token(&saved), settings::google_books_key(&saved));
         folder::gather::run(&library_folder(&data)?, &data, &name, &books, keys, now_secs(), cancel, |done, total, title| {
@@ -1260,7 +1279,6 @@ async fn sort_collect(app: AppHandle, state: State<'_, CollectState>, name: Stri
     })
     .await
     .map_err(join_error);
-    running.store(false, Ordering::SeqCst);
     result?
 }
 
@@ -1512,5 +1530,39 @@ mod tests {
         tauri::async_runtime::block_on(releases).unwrap();
         assert_eq!(library::tests::readings_started(&data), readings);
         let _ = std::fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn a_job_that_panics_can_be_started_again() {
+        let mark = Arc::new(AtomicBool::new(false));
+        // as the commands do: the mark put up, then moved into the work they start
+        let running = Running::start(&mark).unwrap();
+        assert!(Running::start(&mark).is_none(), "one job of a kind at a time");
+        let work = tauri::async_runtime::spawn_blocking(move || {
+            let _running = running;
+            panic!("a book made to harm");
+        });
+        assert!(tauri::async_runtime::block_on(work).is_err());
+        let again = Running::start(&mark);
+        assert!(again.is_some(), "the job can be started again");
+        drop(again);
+
+        // the releases are checked on a thread of their own
+        let running = Running::start(&mark).unwrap();
+        assert!(std::thread::spawn(move || {
+            let _running = running;
+            panic!("an answer made to harm");
+        })
+        .join()
+        .is_err());
+        assert!(!mark.load(Ordering::SeqCst));
+
+        // a command that returns before its work starts (no data folder, say)
+        let early = |mark: &Arc<AtomicBool>| -> AppResult<()> {
+            let _running = Running::start(mark).ok_or_else(|| AppError::new("alreadyRunning", ""))?;
+            Err(AppError::io("no data folder"))
+        };
+        assert_eq!(early(&mark).unwrap_err().code, "io");
+        assert_eq!(early(&mark).unwrap_err().code, "io", "not alreadyRunning");
     }
 }
