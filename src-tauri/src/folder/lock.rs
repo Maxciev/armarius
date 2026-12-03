@@ -1,0 +1,116 @@
+//! One writer at a time for each book, and for each shelf, inside Armarius.
+//!
+//! A card is read, changed and written back by many hands: the window's edits, a batch of "To
+//! organize", the covers being enlarged in the background, a reader being read, a merge of
+//! duplicates. Each takes the book's lock for the whole of its read and its write, so that none
+//! writes back a card read before another's change: the second waits, then reads the card the
+//! first one wrote. The lock is named by the card's id, which the book keeps when its folder is
+//! renamed.
+//!
+//! This holds within one Armarius only. Another program (a sync tool, a second device) knows
+//! nothing of it: what it does is caught by the second look `card::Open` takes just before
+//! writing.
+
+use std::collections::HashMap;
+use std::sync::{Condvar, Mutex, OnceLock, PoisonError};
+use std::thread::{self, ThreadId};
+
+#[derive(Default)]
+struct Table {
+    /// Lock → the thread that holds it, and how many times it took it.
+    held: Mutex<HashMap<String, (ThreadId, usize)>>,
+    freed: Condvar,
+}
+
+fn table() -> &'static Table {
+    static TABLE: OnceLock<Table> = OnceLock::new();
+    TABLE.get_or_init(Table::default)
+}
+
+/// The name of a book's lock.
+pub fn book(card_id: &str) -> String {
+    format!("book:{card_id}")
+}
+
+/// The name of a shelf's lock.
+pub fn shelf(shelf_id: &str) -> String {
+    format!("shelf:{shelf_id}")
+}
+
+/// Locks held; they are let go when this is dropped.
+#[must_use = "the locks are let go as soon as this is dropped"]
+pub struct Held {
+    names: Vec<String>,
+}
+
+/// Takes these locks, all together, waiting while another thread holds any of them. Taking all
+/// at once is what keeps two writers of several books from each waiting for the other. A thread
+/// may take again a lock it holds already (a writer calling another).
+pub fn hold<I: IntoIterator<Item = String>>(names: I) -> Held {
+    let mut names: Vec<String> = names.into_iter().collect();
+    names.sort();
+    names.dedup();
+    let me = thread::current().id();
+    let table = table();
+    let mut held = table.held.lock().unwrap_or_else(PoisonError::into_inner);
+    while names.iter().any(|name| held.get(name).is_some_and(|(owner, _)| *owner != me)) {
+        held = table.freed.wait(held).unwrap_or_else(PoisonError::into_inner);
+    }
+    for name in &names {
+        held.entry(name.clone()).or_insert((me, 0)).1 += 1;
+    }
+    Held { names }
+}
+
+impl Drop for Held {
+    fn drop(&mut self) {
+        let table = table();
+        let mut held = table.held.lock().unwrap_or_else(PoisonError::into_inner);
+        for name in &self.names {
+            if let Some((_, count)) = held.get_mut(name) {
+                *count -= 1;
+                if *count == 0 {
+                    held.remove(name);
+                }
+            }
+        }
+        drop(held);
+        table.freed.notify_all();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::Arc;
+    use std::time::Duration;
+
+    #[test]
+    fn one_holder_at_a_time_and_the_same_thread_may_take_it_again() {
+        let name = book("lock-test-one-holder");
+        let inside = Arc::new(AtomicUsize::new(0));
+        let most = Arc::new(AtomicUsize::new(0));
+        let threads: Vec<_> = (0..4)
+            .map(|_| {
+                let (name, inside, most) = (name.clone(), inside.clone(), most.clone());
+                thread::spawn(move || {
+                    for _ in 0..20 {
+                        let _held = hold([name.clone()]);
+                        // taken again by the thread that holds it: no waiting for itself
+                        let _again = hold([name.clone(), shelf("lock-test-other")]);
+                        let now = inside.fetch_add(1, Ordering::SeqCst) + 1;
+                        most.fetch_max(now, Ordering::SeqCst);
+                        thread::sleep(Duration::from_millis(1));
+                        inside.fetch_sub(1, Ordering::SeqCst);
+                    }
+                })
+            })
+            .collect();
+        for thread in threads {
+            thread.join().unwrap();
+        }
+        assert_eq!(most.load(Ordering::SeqCst), 1);
+        assert!(!table().held.lock().unwrap().contains_key(&name));
+    }
+}

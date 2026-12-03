@@ -28,12 +28,11 @@ Before the first announcement. Nothing here shows on screen; all of it is what t
 
 ### No book is ever lost
 
-- **Written through, to finish.** Copies, cards and covers are on the disk before they take their name, and an original the recycle bin does not take stays where it is (done 2026-12-02, see the journal). Left: a `.part` file left by a cut is not yet found and offered back when the folder is read; and none of it was tried by cutting the power for real, nor on a disk without a recycle bin.
-- **One writer per book.** A lock for each book inside Armarius, and the card looked at again just before it is written: the window, the covers being enhanced, a reader being read and the user's sync tool can all write the same card today, and one of them can be lost (`folder/edit.rs`, `folder/apply.rs`).
-- **Conflict copies are seen.** The copies a sync tool leaves when two devices wrote the same card ("book (conflict).json") are found when the folder is read, and shown.
+- **Written through, to try.** Copies, cards, covers and books sent to a reader are on the disk before they take their name (done 2026-12-02 and 2026-12-03, see the journal). Left: none of it was tried by cutting the power for real, nor on a disk without a recycle bin.
+- **One writer per book, to try** (done 2026-12-03, see the journal): with a real sync tool on two computers.
+- **Conflict copies and half-written files are shown.** They are found when the folder is read (done 2026-12-03); the window does not show them yet, nor offers what to do with them.
 - **A book keeps one identity, to try.** A batch of "To organize" and a cover thumbnail name their book by the identifier in its card, and an update no longer gives books other numbers (done 2026-12-02, see the journal). Left: to try it in the window on an index left by 0.4.0. Making every card and thumbnail again takes 20 s at 10,000 made-up books and 4.5 min at 100,000 (measured 2026-12-03, see the journal).
-- **Undo undoes what it says.** Undoing a book of a batch restores what that batch wrote, not the latest change whatever it was (`revert_in_batch` in `folder/apply.rs`).
-- **`history/` does not grow for ever.** Each change of cover keeps the earlier picture in the synced folder; how many are kept is bounded, and can be set.
+- **`history/` can be set.** It keeps 20 entries a book (done 2026-12-03); how many could be a setting.
 - **Kobo.** The backup made before a write takes the database's `-wal` file too, and the database is checked once written (`device/kobo.rs`).
 - **A damaged or hostile file cannot close the window.** The converter reads each part of an archive up to a size, as the reading of details already does (`convert/book.rs`, `convert/input/mod.rs`, `convert/kepub.rs`); pictures are decoded within limits.
 - **A job that failed can be started again** without restarting Armarius: its "running" mark is taken down whatever happens (`lib.rs`).

@@ -23,7 +23,13 @@ pub const WORKERS: usize = 3;
 #[derive(Deserialize, Clone, Debug, Default)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Job {
+    /// The book's number in the index when it was asked for: the window knows it by that.
     pub book: i64,
+    /// The id in the book's card, noted when the job is put in the line (see `named`): the job
+    /// finds its book by it, whatever number the index gives the book by the time its turn
+    /// comes, and finds none when the library is another one by then.
+    #[serde(skip)]
+    pub card: Option<String>,
     /// A cover found online that the user chose: it becomes the book's cover first. None for
     /// the cover the book already has.
     pub cover: Option<Cover>,
@@ -110,11 +116,18 @@ pub struct Queue {
     inner: Mutex<Inner>,
 }
 
+/// The jobs with the id of their book's card noted (see `Job::card`). A book the index does not
+/// have keeps none, and its job will say the book is not in the library.
+pub fn named(data: &std::path::Path, jobs: Vec<Job>) -> Vec<Job> {
+    let cards: std::collections::HashMap<i64, String> = crate::folder::index::ids_by_uuid(data).unwrap_or_default().into_iter().map(|(card, number)| (number, card)).collect();
+    jobs.into_iter().map(|job| Job { card: cards.get(&job.book).cloned().or(job.card.clone()), ..job }).collect()
+}
+
 /// What does one job: the book's cover enhanced, or why not.
 pub type Work<'a> = &'a dyn Fn(&Job, &AtomicBool, &dyn Fn(Progress)) -> AppResult<Enhanced>;
 
 /// Errors that say the cover itself cannot be done: trying again alone would change nothing.
-const FINAL: [&str; 9] = ["cancelled", "enhanceNotNeeded", "enhanceEngineMissing", "enhanceUnsupported", "enhanceDownloadFailed", "enhanceDownloadCorrupt", "badImage", "bookNotInLibrary", "coverUnavailable"];
+const FINAL: [&str; 10] = ["cancelled", "enhanceNotNeeded", "enhanceEngineMissing", "enhanceUnsupported", "enhanceDownloadFailed", "enhanceDownloadCorrupt", "badImage", "bookNotInLibrary", "coverUnavailable", "coverChanged"];
 
 impl Queue {
     fn lock(&self) -> MutexGuard<'_, Inner> {
@@ -280,6 +293,23 @@ mod tests {
         for thread in threads {
             thread.join().unwrap();
         }
+    }
+
+    #[test]
+    fn a_job_is_named_by_its_book_s_card() {
+        let tmp = std::env::temp_dir().join(format!("armarius-queue-named-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&tmp);
+        let (library, data) = (tmp.join("library"), tmp.join("data"));
+        crate::folder::ensure_marker(&library, 0).unwrap();
+        let dir = library.join("Ann Author/Alpha");
+        std::fs::create_dir_all(&dir).unwrap();
+        crate::folder::card::Card { format: 1, id: "card-alpha".into(), title: "Alpha".into(), ..Default::default() }.write(&dir).unwrap();
+        crate::folder::index::scan(&library, &data, |_, _| {}).unwrap();
+        let number = crate::folder::index::by_card_id(&data, "card-alpha").unwrap().unwrap().id;
+        let jobs = named(&data, vec![Job::own(number, false), Job::own(number + 100, false)]);
+        assert_eq!(jobs[0].card.as_deref(), Some("card-alpha"));
+        assert_eq!(jobs[1].card, None);
+        let _ = std::fs::remove_dir_all(&tmp);
     }
 
     #[test]

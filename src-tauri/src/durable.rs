@@ -1,7 +1,7 @@
 //! Writing a file so that a power cut leaves either the file as it was or the whole new one.
 //!
-//! The bytes go to a file beside the target (`book.json.part`), they are forced out of the
-//! system's memory onto the disk, and only then does the file take its name. Without the second
+//! The bytes go to a file beside the target (`book.json.<writer>.part`), they are forced out of
+//! the system's memory onto the disk, and only then does the file take its name. Without the second
 //! step the name can reach the disk before the bytes do, and a cut in between leaves a file of the
 //! right name and size with nothing in it.
 //!
@@ -11,11 +11,18 @@
 use std::fs::{self, File};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 
-/// `book.json` → `book.json.part`: the name of a file being written.
+/// What every file being written ends with: a file of that name found later was left by a cut.
+pub const PART: &str = ".part";
+
+/// `book.json` → `book.json.<writer>.part`: the name of a file being written. Each writer has a
+/// name of its own (this program's process and a count), so that two writers of one file never
+/// write into the same file, nor take away each other's.
 pub fn tmp_path(path: &Path) -> PathBuf {
+    static NEXT: AtomicU64 = AtomicU64::new(1);
     let mut name = path.file_name().map(|n| n.to_os_string()).unwrap_or_default();
-    name.push(".part");
+    name.push(format!(".{}-{}{PART}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
     path.with_file_name(name)
 }
 
@@ -38,15 +45,26 @@ fn no_such_request(e: &io::Error) -> bool {
 /// Writes `bytes` to `path`: on the disk first, under its name afterwards. A failure leaves the
 /// file that was there untouched, and no `.part` file behind.
 pub fn write(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    write_unless_changed(path, bytes, || true).map(|_| ())
+}
+
+/// `write`, with a last look: once the bytes are on the disk and just before they take the name,
+/// `still` is asked whether the file there is still the one the writer read. When it is not,
+/// nothing is written and false is returned. (Between that look and the new name there is still
+/// a moment in which another program can write: no file system offers more to a program.)
+pub fn write_unless_changed(path: &Path, bytes: &[u8], still: impl FnOnce() -> bool) -> io::Result<bool> {
     let tmp = tmp_path(path);
     let outcome = (|| {
         let mut file = File::create(&tmp)?;
         file.write_all(bytes)?;
         sync(&file)?;
         drop(file);
-        rename(&tmp, path)
+        if !still() {
+            return Ok(false);
+        }
+        rename(&tmp, path).map(|()| true)
     })();
-    if outcome.is_err() {
+    if !matches!(outcome, Ok(true)) {
         let _ = fs::remove_file(&tmp);
     }
     outcome
@@ -130,6 +148,23 @@ mod tests {
         fs::create_dir_all(path.join("inside")).unwrap();
         assert!(write(&path, b"x").is_err());
         assert!(path.join("inside").is_dir());
+        assert_eq!(names(&dir), ["book.json"]);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn each_writer_has_its_own_part_and_a_changed_file_is_left_alone() {
+        let dir = folder("unless");
+        let path = dir.join("book.json");
+        let (a, b) = (tmp_path(&path), tmp_path(&path));
+        assert_ne!(a, b);
+        assert!(a.to_string_lossy().ends_with(PART) && b.to_string_lossy().ends_with(PART));
+        write(&path, b"read").unwrap();
+        // another program wrote in the meantime: the file it wrote stays
+        assert!(!write_unless_changed(&path, b"mine", || fs::read(&path).unwrap() == b"other").unwrap());
+        assert_eq!(fs::read(&path).unwrap(), b"read");
+        assert!(write_unless_changed(&path, b"mine", || fs::read(&path).unwrap() == b"read").unwrap());
+        assert_eq!(fs::read(&path).unwrap(), b"mine");
         assert_eq!(names(&dir), ["book.json"]);
         let _ = fs::remove_dir_all(&dir);
     }

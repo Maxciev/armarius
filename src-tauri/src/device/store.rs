@@ -177,7 +177,9 @@ impl Store {
         match self {
             Store::Disk(root) => {
                 let target = Self::path(root, rel);
-                fs::rename(staged, &target).map_err(|e| e.to_string())?;
+                // (the copy was forced onto the reader's disk when it was made, see `embed::write_copy`;
+                // its name is now asked to reach the disk too)
+                crate::durable::rename(staged, &target).map_err(|e| e.to_string())?;
                 Ok(fs::metadata(&target).map(|m| m.len()).unwrap_or(0))
             }
             Store::Mtp(conn) => {

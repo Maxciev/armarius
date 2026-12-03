@@ -23,7 +23,7 @@ use super::store::{self, Store};
 use super::{kindle, koreader, manifest_on, Device};
 use crate::calibre::Book;
 use crate::error::{AppError, AppResult};
-use crate::folder::card::{self, write_json, Card, Reading};
+use crate::folder::card::{self, write_json, Card, Open, Reading};
 use crate::folder::index;
 use crate::titles;
 use rayon::prelude::*;
@@ -398,9 +398,12 @@ pub fn sync_reading(library: &Path, data: &Path, device: &Device, books: &[Reade
         if entry.read.is_none() && entry.rating.is_none() {
             continue;
         }
-        let Some(location) = index::by_id(data, id)? else { continue };
-        let dir = library.join(&location.folder);
-        let Ok(mut card) = Card::read(&dir) else { continue };
+        if index::by_id(data, id)?.is_none() {
+            continue;
+        }
+        // (the book is held while its card is read and written: see `folder::lock`)
+        let Ok((location, mut open)) = Open::book(library, data, id) else { continue };
+        let card = &open.card;
         let already = card.reading.as_ref().map(|r| r.status.as_str()).unwrap_or("");
         // read stays read; a book being read only moves forward
         let news = entry.read.as_ref().filter(|read| match (already, read.status) {
@@ -413,15 +416,18 @@ pub fn sync_reading(library: &Path, data: &Path, device: &Device, books: &[Reade
         if news.is_none() && stars.is_none() {
             continue;
         }
-        if let Some(read) = news {
-            card.reading = Some(Reading { status: read.status.to_string(), percent: read.percent, date: read.date.clone(), source: Some(device.name.clone()) });
-            card.changed.insert("reading".into(), card::iso(now));
-        }
-        if let Some(stars) = stars {
-            card.rating = Some(f64::from(stars));
-            card.changed.insert("rating".into(), card::iso(now));
-        }
-        if card.write(&dir).is_ok() {
+        let written = open.write(|card| {
+            if let Some(read) = news {
+                card.reading = Some(Reading { status: read.status.to_string(), percent: read.percent, date: read.date.clone(), source: Some(device.name.clone()) });
+                card.changed.insert("reading".into(), card::iso(now));
+            }
+            if let Some(stars) = stars.filter(|_| card.rating.is_none()) {
+                card.rating = Some(f64::from(stars));
+                card.changed.insert("rating".into(), card::iso(now));
+            }
+        });
+        drop(open);
+        if written.is_ok() {
             index::refresh(library, data, id, &location.folder)?;
             if news.is_some_and(|read| read.status == "read") {
                 marked.push(id);

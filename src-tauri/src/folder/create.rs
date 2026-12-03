@@ -606,9 +606,9 @@ pub(crate) mod tests {
         assert_eq!((size, copied.load(Ordering::Relaxed)), (3_000_000, 3_000_000));
         assert_eq!(hash, hash_file(&tmp.join("b.epub")).unwrap().0);
         assert_eq!(fs::read(tmp.join("b.epub")).unwrap(), bytes);
-        assert!(!tmp.join("b.epub.part").exists());
+        assert!(!fs::read_dir(&tmp).unwrap().flatten().any(|e| e.file_name().to_string_lossy().ends_with(".part")));
         assert!(copy_checked(&tmp.join("missing.epub"), &tmp.join("c.epub"), &cancel, &copied).is_err());
-        assert!(!tmp.join("c.epub").exists() && !tmp.join("c.epub.part").exists());
+        assert!(!tmp.join("c.epub").exists() && !fs::read_dir(&tmp).unwrap().flatten().any(|e| e.file_name().to_string_lossy().ends_with(".part")));
         let _ = fs::remove_dir_all(&tmp);
     }
 }
