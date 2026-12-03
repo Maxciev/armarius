@@ -129,18 +129,36 @@ Session 4 of the audit ([AUDIT.md](AUDIT.md), "### 4. Measured at 100,000 books"
 | The index after a first reading | 5.3 MB | 49 MB | 482 MB |
 | The thumbnails | 7.3 MB | 72 MB | 725 MB |
 
-- **What the figures say.**
+- **After session 2.** Session 2 was merged while this entry was written: the question "is the index up to date?" is answered from two partial indexes. Measured again the same day on `main` at `816a6c9`, the same libraries, `measure --only fast` (one first reading, 11 runs of the rest):
+
+| At 100,000 books (10,000 in brackets) | Before session 2 | After |
+|---|--:|--:|
+| The index opened and asked whether it is up to date | 608 ms (43) | 1.1 ms (0.6) |
+| … the question alone | 295 ms (21) | 0.02 ms (0.01) |
+| Opening with nothing to do | 1,326 ms (108) | 600 ms (60) |
+| Search, one letter | 517 ms (34) | 177 ms (12) |
+| Search, one word | 312 ms (27) | 1.2 ms (1.1) |
+| Search, two words | 321 ms (19) | 1.1 ms (1.5) |
+| Search, a word with a wrong letter | 358 ms (25) | 84 ms (2.5) |
+| Search, `tag:` with the most common tag | 387 ms (29) | 46 ms (7.1) |
+| A word typed key by key, in all | 3.1 s (323 ms) | 295 ms (32) |
+| Lists of filters | 436 ms (39) | 113 ms (14) |
+| One book changed | 15 ms (12) | 12 ms (11) |
+| First reading of the folder (one run) | 210 s (15.6) | 201 s (21.1) |
+
+  What was hidden under the question shows now: a wrong letter costs 70 times the right word at 100,000 books (the pass through the vocabulary the audit feared), one letter ranks 94,135 books, and the first keys of a word, matching most of the library, are most of the 295 ms of typing it.
+- **What the figures say** (before session 2, unless said otherwise).
   - *Every search pays first for "is the index up to date?".* At 100,000 books, that question (a pass over every row of `books`, each with its book's line and summary) takes 295 ms, and a search for a word 312 ms in all: the search itself is a few tens of milliseconds. At 10,000 books, 21 ms of 25. Session 2 answers the question from a mark; this table is the "before".
   - *Typing waits.* Each key asks the index, nothing is cancelled: a word of nine letters typed at 100,000 books is 3.1 s of searches in line. One letter matches 94 % of the books and ranks them all (half a second).
-  - *A wrong letter costs little*: 40 ms more than the right word at 100,000 books. The pass through the vocabulary the audit feared is not where the time goes.
+  - *A wrong letter* cost 40 ms more than the right word at 100,000 books, hidden under the 295 ms of the question; since session 2 it is the whole of its search (84 ms against 1.2 ms).
   - *Opening grows with the library*: 1.3 s with nothing to do at 100,000 books, and the window is then sent 54 MB of JSON (544 bytes a book), which it has to receive and read before it shows anything (not measured).
   - *Reading after an update is slower than reading the first time* (1.1 to 1.3 times): rewriting a book's row and its lines of search costs more than writing them new. On `main`, the first opening after an update kept the window waiting 20 s at 10,000 books and 5 min 21 s at 100,000. The 54 s between the reading alone (267 s) and the opening (321 s) are not explained here beyond the noise of these readings.
   - *Thumbnails weigh most in the readings.* With covers of 1,600 px instead of 600, the first reading of 1,000 books took 1.6 times as long (2.3 s against 1.5 s, five runs each). Real covers are nearer 1,600 px: on a real library of 100,000 books, the first reading would be nearer 5 or 6 minutes **[thought]**.
   - *The index weighs 5 KB a book* (482 MB at 100,000), the full-text table with its prefixes of two and three letters and the summaries being most of it; the thumbnails 7.5 KB.
   - *One book changed costs 15 ms at any size*: the one figure that does not grow.
   - *How steady.* Between the two series, on the same idle computer, the medians of the short measures moved by up to a third (at 10,000 books: opening 108 then 114 ms, lists of filters 39 then 47 ms), and the first reading by up to a half (15.6 then 23.3 s).
-- **The workflow was not changed.** Building the release profile from nothing took 12 min 41 s here for the library and 8 min more for the two examples; in the debug profile the workflow already builds, a pass at 10,000 books took 2 min 28 s here (the first reading alone 133 s: covers decoded without optimizations) after 18 s to make the library, and a runner of GitHub has fewer cores. Figures that move by a third between two series on an idle computer would move more on a shared one: a ceiling that never fails by chance would have to be three times the usual figure, and would only catch a slowdown of that size. What it would take: a ceiling option in `measure`, which fails above it (not written); a library made without covers, so that the reading is of cards only; a dozen runs on GitHub's runners to learn their spread; or one of the maintainer's computers as the runner. The two measures proposed, at 10,000 books: a search for one word (25 ms today, its share of "is it up to date?" gone with session 2) and an opening with nothing to do (110 ms); and one that does not depend on the computer, the bytes `get_library` sends per book (544), which only a change of the view moves.
-- **Not measured.** Anything in the window: drawing, scrolling, typing, what the window does with the 54 MB. A disk whose files are not in the system's cache (they had just been written or read), a hard disk, a network or synced folder. The memory the application takes (the measuring program peaked at 0.7 GB at 100,000 books, its own copies included). Real covers, beyond the test at 1,600 px. Two things done at once. macOS and Linux. Session 2's branch.
+- **The workflow was not changed.** Building the release profile from nothing took 12 min 41 s here for the library and 8 min more for the two examples; in the debug profile the workflow already builds, a pass at 10,000 books took 2 min 28 s here (the first reading alone 133 s: covers decoded without optimizations) after 18 s to make the library, and a runner of GitHub has fewer cores. Figures that move by a third between two series on an idle computer would move more on a shared one: a ceiling that never fails by chance would have to be three times the usual figure, and would only catch a slowdown of that size. What it would take: a ceiling option in `measure`, which fails above it (not written); a library made without covers, so that the reading is of cards only; a dozen runs on GitHub's runners to learn their spread; or one of the maintainer's computers as the runner. The two measures proposed, at 10,000 books: a search for one word (25 ms before session 2, 1.1 ms after) and an opening with nothing to do (110 ms before, 60 ms after); and one that does not depend on the computer, the bytes `get_library` sends per book (544), which only a change of the view moves.
+- **Not measured.** Anything in the window: drawing, scrolling, typing, what the window does with the 54 MB. A disk whose files are not in the system's cache (they had just been written or read), a hard disk, a network or synced folder. The memory the application takes (the measuring program peaked at 0.7 GB at 100,000 books, its own copies included). Real covers, beyond the test at 1,600 px. Two things done at once. macOS and Linux. After session 2, the readings after an update (only the quick measures and one first reading were made again).
 - **What it took.** The three libraries with their data folders, and the one of 1,000 books with large covers: 4.0 GB on the disk, outside the repository (3.5 GB of it at 100,000 books: 2.3 GB of library, 1.2 GB of index and thumbnails). Some 50 minutes of measuring, 45 of them at 100,000 books.
 
 ### Clearing the ground: every pull request checked on its merge (2026-12-03)

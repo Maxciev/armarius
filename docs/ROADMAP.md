@@ -51,12 +51,12 @@ Before the first announcement. Nothing here shows on screen; all of it is what t
 - The Authors page is built in one pass (it goes through every book once per author), and the Series and Authors pages draw only what is seen, like the wall and the table.
 - What a search looks at is prepared once per book, not at each key; typing never waits for the list.
 - An answer that comes late cannot replace a newer one (reloading, rescanning, adding).
-- **Budgets**, at 100,000 books made up by `examples/make_library.rs` and timed by `examples/measure.rs` on the maintainer's computer, release profile (measured 2026-12-03 on `main` before session 2, today's figure in brackets; at 10,000 books each is about a tenth; see the journal):
-  - a search answered in 50 ms, whatever is typed, one letter included (0.3 to 0.5 s, 0.3 s of it asking whether the index is up to date); typing never waits for the list (a word of nine letters is 3.1 s of searches in line);
-  - the lists of filters in 50 ms (0.44 s);
-  - opening with nothing to do in 300 ms (1.3 s), and the window sent at most 5 MB (54 MB, 544 bytes a book: what it is sent must become the page it shows, see "The index does the searching");
-  - a book changed in 20 ms (15 ms: holds);
-  - the first reading of the folder in 4 minutes, and the reading after an update no longer than the first (3.5 and 4.5 min, with covers smaller than real ones), the window answering throughout and showing the progress (it waited 5 min 21 s at the first opening after an update);
+- **Budgets**, at 100,000 books made up by `examples/make_library.rs` and timed by `examples/measure.rs` on the maintainer's computer, release profile (measured 2026-12-03 on `main` after session 2, today's figure in brackets; at 10,000 books each is about a tenth or less; see the journal):
+  - a search answered in 50 ms, whatever is typed (a word 1.2 ms, `tag:` 46 ms: hold; a word with a wrong letter 84 ms, one letter 177 ms: not yet); typing never waits for the list (a word of nine letters is 0.3 s of searches in line, 3.1 s before session 2);
+  - the lists of filters in 50 ms (113 ms);
+  - opening with nothing to do in 300 ms (600 ms), and the window sent at most 5 MB (54 MB, 544 bytes a book: what it is sent must become the page it shows, see "The index does the searching");
+  - a book changed in 20 ms (12 ms: holds);
+  - the first reading of the folder in 4 minutes, and the reading after an update no longer than the first (3.5 and 4.5 min before session 2, with covers smaller than real ones), the window answering throughout and showing the progress (it waited 5 min 21 s at the first opening after an update before session 2; it no longer waits, the progress is not shown yet);
   - not measured yet: scrolling that never drops a frame, and the time the window takes to show the library it is sent.
 - These budgets in the workflow, at 10,000 books (a search for a word, the opening, the bytes sent per book): not before `measure` can fail above a ceiling and the spread of GitHub's runners is known (see the journal).
 
