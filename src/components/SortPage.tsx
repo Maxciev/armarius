@@ -8,6 +8,7 @@ import { errorMessage, thumbUrl } from "../library";
 import { Duplicates } from "./Duplicates";
 import { Overlaps } from "./Overlaps";
 import { confirmFirst } from "../dialogs";
+import { inOrder } from "../inOrder";
 import { fmtDateTime } from "../releases";
 import { changeSummary, choiceOf, chosenCover, renderMessage, type BatchOutcome, type BatchSummary, type BookChoice, type ReviewBatch } from "../sorting";
 import { useEnhanceLine } from "../enhancing";
@@ -218,6 +219,9 @@ interface BatchProps {
   onOpenSettings: () => void;
 }
 
+/** A book's choices are written in the order they were made (a second click before the first is written). */
+const choices = inOrder();
+
 function BatchView({ lib, batch, onChange, onBack, onLibraryChanged, onOpenSettings }: BatchProps) {
   const { t, i18n } = useTranslation();
   const [filter, setFilter] = useState<Filter>("pending");
@@ -339,7 +343,7 @@ function BatchView({ lib, batch, onChange, onBack, onLibraryChanged, onOpenSetti
   const save = async (id: number, choice: BookChoice, advance: boolean) => {
     setError(null);
     try {
-      await invoke("sort_set_choice", { id: batch.id, book: id, choice });
+      await choices(() => invoke("sort_set_choice", { id: batch.id, book: id, choice }));
       const next = { ...batch, choices: { ...batch.choices, [String(id)]: choice } };
       onChange(next);
       setSavedBook(choice.status === "validated" ? id : null);

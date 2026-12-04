@@ -43,6 +43,7 @@ import { EnhanceBar } from "./components/EnhanceBar";
 import { enhancing, useEnhanceLine } from "./enhancing";
 import { confirmFirst } from "./dialogs";
 import { readMemory, readableFormat, readingKey, type ReadingLook, type ReadingMemory, type ReadingPlace } from "./reading";
+import { inOrder } from "./inOrder";
 import { Logo } from "./components/Logo";
 import { CommandPalette, type Command } from "./components/CommandPalette";
 import { ContextMenu, type Menu } from "./components/ContextMenu";
@@ -109,6 +110,9 @@ function cardBusy(): boolean {
 }
 
 const NO_ADOPTION: Adoption = { running: false, stopping: false, progress: null, report: null };
+
+/** The reading's notes (the tabs, the places, the look) are written in the order they change. */
+const readingNotes = inOrder();
 
 function App() {
   const { t, i18n } = useTranslation();
@@ -748,7 +752,7 @@ function App() {
     if (tabsSaved.current === null) tabsSaved.current = tabsKey;
     if (tabsSaved.current === tabsKey) return;
     tabsSaved.current = tabsKey;
-    invoke("reading_save_tabs", { tabs: reading.tabs, active: reading.active }).catch(() => {});
+    readingNotes(() => invoke("reading_save_tabs", { tabs: reading.tabs, active: reading.active })).catch(() => {});
   }, [tabsKey, lib, reading]);
   const readingBooks = useMemo(() => (reading ? reading.tabs.map((key) => booksByKey.get(key)).filter((b): b is Book => !!b) : []), [reading, booksByKey]);
   const readingBook = reading?.active ? booksByKey.get(reading.active) : undefined;
@@ -772,11 +776,11 @@ function App() {
   }, []);
   const savePlace = useCallback((key: string, place: ReadingPlace) => {
     setReading((memory) => (memory ? { ...memory, places: { ...memory.places, [key]: place } } : memory));
-    invoke("reading_save_place", { book: key, place }).catch(() => {});
+    readingNotes(() => invoke("reading_save_place", { book: key, place })).catch(() => {});
   }, []);
   const saveLook = useCallback((look: ReadingLook) => {
     setReading((memory) => (memory ? { ...memory, look } : memory));
-    invoke("reading_save_look", { look }).catch(() => {});
+    readingNotes(() => invoke("reading_save_look", { look })).catch(() => {});
   }, []);
   /** A book's card changed while it was read ("reading", "read"): the library shows it. */
   const bookChanged = useCallback((book: Book) => changeBooks([book]), [changeBooks]);

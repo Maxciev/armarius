@@ -44,6 +44,25 @@ fn join_error(e: impl std::fmt::Display) -> AppError {
     AppError::new("internal", e)
 }
 
+/// Held by the commands that read and write the small files the window changes as the reader goes
+/// (the settings and the keys, the reading's notes, a batch's choices, the readers and devices
+/// known): they run off the window's thread, and one at a time among themselves, as they did on
+/// it, so that two of them never read the same file and write it over each other.
+static SMALL_FILES: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+/// Runs `work` on the data folder off the window's thread, in its turn among the commands of the
+/// small files (`SMALL_FILES`). The command returns at once to the window's thread while the disk,
+/// or the system's secure store, is busy.
+async fn in_turn<T: Send + 'static>(data: AppResult<PathBuf>, work: impl FnOnce(&Path) -> AppResult<T> + Send + 'static) -> AppResult<T> {
+    let data = data?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let _turn = SMALL_FILES.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        work(&data)
+    })
+    .await
+    .map_err(join_error)?
+}
+
 /// A job's "running" mark, up for as long as this lives. It comes down when this is dropped,
 /// whatever ends the job: its end, an early return, a failure or a panic (the release is built to
 /// unwind). Each job moves it into the work it starts, so the mark is up exactly while that work
@@ -575,23 +594,23 @@ fn cancel_overlaps(state: State<'_, OverlapState>) {
 
 /// What Armarius remembers about reading: the tabs, the place reached in each book, the page.
 #[tauri::command]
-fn reading_memory(app: AppHandle) -> AppResult<reading::Memory> {
-    Ok(reading::load(&data_dir(&app)?))
+async fn reading_memory(app: AppHandle) -> AppResult<reading::Memory> {
+    in_turn(data_dir(&app), |data| Ok(reading::load(data))).await
 }
 
 #[tauri::command]
-fn reading_save_tabs(app: AppHandle, tabs: Vec<String>, active: Option<String>) -> AppResult<()> {
-    reading::save_tabs(&data_dir(&app)?, tabs, active)
+async fn reading_save_tabs(app: AppHandle, tabs: Vec<String>, active: Option<String>) -> AppResult<()> {
+    in_turn(data_dir(&app), move |data| reading::save_tabs(data, tabs, active)).await
 }
 
 #[tauri::command]
-fn reading_save_place(app: AppHandle, book: String, place: reading::Place) -> AppResult<()> {
-    reading::save_place(&data_dir(&app)?, &book, place, now_secs())
+async fn reading_save_place(app: AppHandle, book: String, place: reading::Place) -> AppResult<()> {
+    in_turn(data_dir(&app), move |data| reading::save_place(data, &book, place, now_secs())).await
 }
 
 #[tauri::command]
-fn reading_save_look(app: AppHandle, look: serde_json::Value) -> AppResult<()> {
-    reading::save_look(&data_dir(&app)?, look)
+async fn reading_save_look(app: AppHandle, look: serde_json::Value) -> AppResult<()> {
+    in_turn(data_dir(&app), move |data| reading::save_look(data, look)).await
 }
 
 /// The book's file in this format, as bytes, for the reading engine.
@@ -773,23 +792,20 @@ async fn readers_known(app: AppHandle) -> AppResult<Vec<device::shelf::KnownRead
 
 /// Makes the library forget a reader.
 #[tauri::command]
-fn reader_forget(app: AppHandle, key: String) -> AppResult<()> {
-    let data = data_dir(&app)?;
-    device::shelf::forget(&library_folder(&data)?, &key)
+async fn reader_forget(app: AppHandle, key: String) -> AppResult<()> {
+    in_turn(data_dir(&app), move |data| device::shelf::forget(&library_folder(data)?, &key)).await
 }
 
 /// Chooses the colour of a reader's mark on the covers (None: the one the app gives).
 #[tauri::command]
-fn reader_set_color(app: AppHandle, key: String, color: Option<String>) -> AppResult<()> {
-    let data = data_dir(&app)?;
-    device::shelf::set_color(&library_folder(&data)?, &key, color.as_deref())
+async fn reader_set_color(app: AppHandle, key: String, color: Option<String>) -> AppResult<()> {
+    in_turn(data_dir(&app), move |data| device::shelf::set_color(&library_folder(data)?, &key, color.as_deref())).await
 }
 
 /// Says whose reader it is (a first name; empty: nobody's in particular).
 #[tauri::command]
-fn reader_set_owner(app: AppHandle, key: String, owner: String) -> AppResult<()> {
-    let data = data_dir(&app)?;
-    device::shelf::set_owner(&library_folder(&data)?, &key, &owner)
+async fn reader_set_owner(app: AppHandle, key: String, owner: String) -> AppResult<()> {
+    in_turn(data_dir(&app), move |data| device::shelf::set_owner(&library_folder(data)?, &key, &owner)).await
 }
 
 /// Removes one book from a reader (the file is deleted from the reader; the library is not touched).
@@ -903,22 +919,23 @@ async fn devices_other(app: AppHandle) -> AppResult<Vec<device::Device>> {
     tauri::async_runtime::spawn_blocking(move || Ok(device::others(&data))).await.map_err(join_error)?
 }
 
-/// The devices plugged in that stopped answering: to be unplugged and plugged in again.
+/// The devices plugged in that stopped answering: to be unplugged and plugged in again. (Off the
+/// window's thread: the list waits while a device is being opened, which can take seconds.)
 #[tauri::command]
-fn devices_stuck() -> Vec<String> {
-    device::stuck()
+async fn devices_stuck() -> AppResult<Vec<String>> {
+    tauri::async_runtime::spawn_blocking(device::stuck).await.map_err(join_error)
 }
 
 /// Uses a device that may not be an e-reader as one, or stops using it as one.
 #[tauri::command]
-fn device_allow(app: AppHandle, key: String, allowed: bool) -> AppResult<()> {
-    device::allow(&data_dir(&app)?, &key, allowed)
+async fn device_allow(app: AppHandle, key: String, allowed: bool) -> AppResult<()> {
+    in_turn(data_dir(&app), move |data| device::allow(data, &key, allowed)).await
 }
 
 /// Remembers which family of e-reader a disk is (an empty family forgets it).
 #[tauri::command]
-fn device_set_profile(app: AppHandle, key: String, profile: String) -> AppResult<()> {
-    device::set_profile(&data_dir(&app)?, &key, &profile)
+async fn device_set_profile(app: AppHandle, key: String, profile: String) -> AppResult<()> {
+    in_turn(data_dir(&app), move |data| device::set_profile(data, &key, &profile)).await
 }
 
 #[tauri::command]
@@ -1012,17 +1029,17 @@ fn cancel_convert(state: State<'_, ConvertState>) {
 
 // ---------------------------------------------------------------- Settings
 
+/// The settings, the keys read from the system's secure store (they never go to the window: only
+/// whether there are some).
 #[tauri::command]
-fn get_settings(app: AppHandle) -> AppResult<settings::PublicSettings> {
-    let data = data_dir(&app)?;
-    Ok(settings::public(&settings::load(&data)))
+async fn get_settings(app: AppHandle) -> AppResult<settings::PublicSettings> {
+    in_turn(data_dir(&app), |data| Ok(settings::public(&settings::load(data)))).await
 }
 
 /// Saves (or removes, with an empty value) the Hardcover key. The key never goes back to the interface.
 #[tauri::command]
-fn set_hardcover_token(app: AppHandle, token: Option<String>) -> AppResult<settings::PublicSettings> {
-    let current = settings::set_secret(&data_dir(&app)?, settings::Secret::Hardcover, token)?;
-    Ok(settings::public(&current))
+async fn set_hardcover_token(app: AppHandle, token: Option<String>) -> AppResult<settings::PublicSettings> {
+    in_turn(data_dir(&app), move |data| Ok(settings::public(&settings::set_secret(data, settings::Secret::Hardcover, token)?))).await
 }
 
 /// Asks Hardcover whether it accepts the key in use. False when there is no key.
@@ -1110,18 +1127,19 @@ async fn check_google_books_key(app: AppHandle) -> AppResult<bool> {
 
 /// Saves (or removes, with an empty value) the Google Books key. The key never goes back to the interface.
 #[tauri::command]
-fn set_google_books_key(app: AppHandle, key: Option<String>) -> AppResult<settings::PublicSettings> {
-    let current = settings::set_secret(&data_dir(&app)?, settings::Secret::GoogleBooks, key)?;
-    Ok(settings::public(&current))
+async fn set_google_books_key(app: AppHandle, key: Option<String>) -> AppResult<settings::PublicSettings> {
+    in_turn(data_dir(&app), move |data| Ok(settings::public(&settings::set_secret(data, settings::Secret::GoogleBooks, key)?))).await
 }
 
 #[tauri::command]
-fn set_watch_frequency(app: AppHandle, frequency: settings::WatchFrequency) -> AppResult<settings::PublicSettings> {
-    let data = data_dir(&app)?;
-    let mut current = settings::load(&data);
-    current.watch_frequency = frequency;
-    settings::save(&data, &current)?;
-    Ok(settings::public(&current))
+async fn set_watch_frequency(app: AppHandle, frequency: settings::WatchFrequency) -> AppResult<settings::PublicSettings> {
+    in_turn(data_dir(&app), move |data| {
+        let mut current = settings::load(data);
+        current.watch_frequency = frequency;
+        settings::save(data, &current)?;
+        Ok(settings::public(&current))
+    })
+    .await
 }
 
 // ---------------------------------------------------------------- Release watch
@@ -1208,12 +1226,14 @@ async fn apple_offer(title: String, authors: Vec<String>, storefront: String) ->
 }
 
 #[tauri::command]
-fn set_preferred_store(app: AppHandle, store: Option<String>) -> AppResult<settings::PublicSettings> {
-    let data = data_dir(&app)?;
-    let mut current = settings::load(&data);
-    current.preferred_store = store.filter(|s| !s.is_empty());
-    settings::save(&data, &current)?;
-    Ok(settings::public(&current))
+async fn set_preferred_store(app: AppHandle, store: Option<String>) -> AppResult<settings::PublicSettings> {
+    in_turn(data_dir(&app), move |data| {
+        let mut current = settings::load(data);
+        current.preferred_store = store.filter(|s| !s.is_empty());
+        settings::save(data, &current)?;
+        Ok(settings::public(&current))
+    })
+    .await
 }
 
 // ---------------------------------------------------------------- Sorting (review batches)
@@ -1224,8 +1244,8 @@ fn now_secs() -> i64 {
 
 /// Batches under review, most recent first.
 #[tauri::command]
-fn sort_batches(app: AppHandle) -> AppResult<Vec<sorting::review::BatchSummary>> {
-    Ok(sorting::review::list(&data_dir(&app)?))
+async fn sort_batches(app: AppHandle) -> AppResult<Vec<sorting::review::BatchSummary>> {
+    in_turn(data_dir(&app), |data| Ok(sorting::review::list(data))).await
 }
 
 /// Opens a batch prepared by the reference scripts (folder with `cand/`), read-only.
@@ -1242,13 +1262,13 @@ async fn sort_batch(app: AppHandle, id: String) -> AppResult<sorting::review::Re
 }
 
 #[tauri::command]
-fn sort_set_choice(app: AppHandle, id: String, book: i64, choice: sorting::review::BookChoice) -> AppResult<()> {
-    sorting::review::set_choice(&data_dir(&app)?, &id, book, choice)
+async fn sort_set_choice(app: AppHandle, id: String, book: i64, choice: sorting::review::BookChoice) -> AppResult<()> {
+    in_turn(data_dir(&app), move |data| sorting::review::set_choice(data, &id, book, choice)).await
 }
 
 #[tauri::command]
-fn sort_remove_batch(app: AppHandle, id: String) -> AppResult<()> {
-    sorting::review::remove(&data_dir(&app)?, &id)
+async fn sort_remove_batch(app: AppHandle, id: String) -> AppResult<()> {
+    in_turn(data_dir(&app), move |data| sorting::review::remove(data, &id)).await
 }
 
 #[derive(Default)]
@@ -1530,6 +1550,44 @@ mod tests {
         tauri::async_runtime::block_on(releases).unwrap();
         assert_eq!(library::tests::readings_started(&data), readings);
         let _ = std::fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn a_command_of_the_small_files_returns_while_the_disk_is_busy() {
+        let data = std::env::temp_dir().join(format!("armarius-small-files-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&data);
+        // another command of the small files holds them: a slow disk, the secure store asking the
+        // system, as the window's thread used to wait for them
+        let busy = SMALL_FILES.lock().unwrap();
+        let place = reading::Place { format: "EPUB".into(), cfi: None, fraction: 0.4, at: String::new() };
+        let mut saving = Box::pin(in_turn(Ok(data.clone()), move |data| reading::save_place(data, "card-1", place, 0)));
+        // the command gives the thread that called it back at once, and waits for its turn
+        assert!(matches!(saving.as_mut().poll(&mut Context::from_waker(Waker::noop())), Poll::Pending));
+        std::thread::sleep(std::time::Duration::from_millis(100));
+        assert!(matches!(saving.as_mut().poll(&mut Context::from_waker(Waker::noop())), Poll::Pending));
+        assert!(reading::load(&data).places.is_empty(), "nothing written before its turn");
+        drop(busy);
+        tauri::async_runtime::block_on(saving).unwrap();
+        assert_eq!(reading::load(&data).places.get("card-1").map(|p| p.fraction), Some(0.4));
+
+        // one at a time among themselves: none reads the file another is writing, and no change
+        // is lost
+        let both: Vec<_> = (0..20)
+            .map(|n| {
+                let data = data.clone();
+                std::thread::spawn(move || {
+                    let place = reading::Place { format: "EPUB".into(), cfi: None, fraction: f64::from(n) / 100.0, at: String::new() };
+                    tauri::async_runtime::block_on(in_turn(Ok(data), move |data| reading::save_place(data, &format!("card-{n}"), place, 0)))
+                })
+            })
+            .collect();
+        for saved in both {
+            saved.join().unwrap().unwrap();
+        }
+        assert_eq!(reading::load(&data).places.len(), 20);
+        // (a command whose data folder cannot be found fails before it waits)
+        assert_eq!(tauri::async_runtime::block_on(in_turn(Err(AppError::io("no data folder")), |_| Ok(()))).unwrap_err().code, "io");
+        let _ = std::fs::remove_dir_all(&data);
     }
 
     #[test]
