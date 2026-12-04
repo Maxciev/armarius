@@ -22,7 +22,7 @@ A finding marked **[seen]** was read in the code at the line given; **[thought]*
 | 4 | Undoing a batch undoes the latest change, whatever it was | **Closed in the code** (session 5): a batch notes the entry of `history/` it made, and undoing it takes back that entry only, leaving what was changed since. Not tried in the window. |
 | 5 | The whole library lives in the window | **Half.** Searching and filtering are in the index. The window still receives every book and orders them. At 100,000 books it is sent 54 MB, after 0.6 s of opening with nothing to do (1.3 s before session 2) **[measured]**. Since session 7 one book changed is changed alone, with no reading of the library, and typing never waits for the list: each key drawn within 30 ms, where it waited 0.3 to 1.5 s, outside the window with the index stood in for **[measured]**. Each book changed still has the window build its lists again (the order, the series, the authors: about 0.7 s at 100,000). |
 | 6 | The Rust tests never run before a release | **Closed.** Since session 1 (2026-12-03) every pull request is checked on its merge with `main`, a branch older than the workflow included. Pull request 6 had been merged unchecked before that (see "The workflow"). |
-| 7 | A file made to harm can close the window | **Closed in the code** for the converter (session 6, 2026-12-03): a part of an archive is read up to 256 MB and a book up to 1 GB, a MOBI's text up to 256 MB, a picture decoded within 20,000 pixels a side and 256 MB; a job's mark comes down whatever ends it. Not tried with a real file made to harm, nor in the window. The covers read when a book is added, and the thumbnails, still decode with the `image` crate's own limit (512 MB, none on the sides). |
+| 7 | A file made to harm can close the window | **Closed in the code** for the converter (session 6, 2026-12-03): a part of an archive is read up to 256 MB and a book up to 1 GB, a MOBI's text up to 256 MB, a picture decoded within 20,000 pixels a side and 256 MB; a job's mark comes down whatever ends it. Not tried with a real file made to harm, nor in the window. The covers read when a book is added, and the thumbnails, still decode with the `image` crate's own limit (512 MB, none on the sides). *Since session 10 a real zip bomb and MOBI text that nests too deep or holds itself are tested; a test of the thumbnails' limit waits, set aside, for the fix (`outside_tests/library_opening.rs`).* |
 
 Six of seven are closed in the code, none of the six was tried for real, and one is half done.
 
@@ -71,7 +71,7 @@ The largest piece of interface written that day is the one that is not merged, a
 | Adding a book reads the folder twice | Open (`folder/add.rs:283`, `:314`) |
 | Commands that touch the disk or the secure store on the window's thread | Closed (session 9): of 35 commands not `async` (of 100), the 18 that touch a file, the secure store or the devices left the window's thread, one at a time behind one lock (`in_turn` in `lib.rs`). The 17 left are cancels, what lives in memory, and `check_releases`, which starts its own thread |
 | Two ways of asking the network; a "not found" asked three times; a wait that cannot be stopped, taken while a lock is held | Closed (session 9): `net.rs`, of which `releases/http.rs` and `sorting/collect.rs` are faces; a refusal another try cannot change is asked once; every wait is cut by a cancel within 50 ms and holds no lock. Four other places still ask the network their own way (a cover downloaded, the cover engine, Kobo's update service, Hardcover's sign-in) |
-| No test in `lib.rs`, `library.rs`, `calibre.rs`, `releases/http.rs`; one in `folder/index.rs` | Half: since session 2, `lib.rs` has one, `library.rs` three, `folder/index.rs` five; `releases/http.rs` has four since session 9 (and `net.rs` six); none yet in `calibre.rs` |
+| No test in `lib.rs`, `library.rs`, `calibre.rs`, `releases/http.rs`; one in `folder/index.rs` | Closed (session 10): since session 2, `lib.rs` has one, `library.rs` three, `folder/index.rs` five; since session 10 `calibre.rs` and `releases/http.rs` have theirs, `lib.rs` two more (the files it is opened with, the library folder) and `library.rs` four (`src-tauri/src/outside_tests/`); since session 9 `releases/http.rs` has four more of its own and `net.rs` six |
 | `arbitrate` is one function of 800 lines; no rustfmt | Half: rustfmt since session 8 (`src-tauri/rustfmt.toml`, checked by the workflow); `arbitrate` is still one function, and pull request 6 added 47 lines to it |
 | Only Windows exercised (14 `cfg` gates) | Open |
 
@@ -92,7 +92,7 @@ Counted on `main`, and on `claude/gestes-quotidiens` where it differs.
 | Changing one book reads the whole library again and fetches every thumbnail again | Closed (session 7): the book the command gives back replaces its old self (`src/libraryLine.ts`), and only its thumbnail is fetched again. The window still builds its lists again at each change |
 | A late answer can replace a newer one (reload, rescan, add) | Closed (session 7): every question for the whole library is numbered, and a book changed since a question was asked is put back on its answer (`src/libraryLine.ts`) |
 | The Series and Authors pages draw every card | Closed (session 7): they draw what is seen (`GroupGrid`), with the arrows and one Tab stop |
-| No test of a component | Open on both: every new test is of plain logic |
+| No test of a component | Closed in part (session 10): the window drawn whole and used as a person does, with a stand-in for the Rust side (`src/App.test.tsx`), the wall and the Series and Authors grid (`CoverGrid.test.tsx`, `GroupGrid.test.tsx`). Not the table's rows, a book's page beyond opening it, the reader, the settings, the e-readers, "To organize"; nothing of the layout (jsdom draws none) |
 | No ESLint | Closed (session 8): ESLint with the rules of hooks and of accessibility, and Prettier, in the workflow. 32 findings put right; 67 turned off on their line with their reason, 59 of them for the maintainer (the journal) |
 | Failures that say nothing | Open: 26 silent `catch` on `main` |
 | Arrows in the grids | Closed on the branch for the wall and the table, in part for the other grids |
@@ -166,7 +166,7 @@ What is wrong:
 - Shelves: two devices changing one shelf, the last one wins or the sync tool leaves a copy nobody reads; a shelf removed is deleted for good, where a book goes to the bin (`folder/shelves.rs:148-195`, low). *Since session 5 a shelf's file changed by a sync tool between the reading and the writing is read again rather than written over, and a conflict copy of it is found when the folder is read. Changes made on two devices before either syncs still leave one winner; a shelf removed is still deleted for good.*
 - The workflow did not compile the examples (two were changed on 2026-12-02); it does since session 1. It never builds what `durable.rs` does on macOS and Linux.
 
-What has no test: the filter by reader; a shelf's file that is damaged (its conflict copy has one since session 5); a batch's cards from the collecting to the writing, end to end; anything at all at size. (Opening on an older index, two at once and failing, the search's lines left without a book have theirs since session 2; the numbered thumbnails of a calibre library had theirs until the view went, in session 9.)
+What has no test: a batch's cards from the collecting to the writing, end to end (the collecting asks services on the internet); anything at all at size (session 4's measures are run by hand). *The filter by reader and a shelf's file that is damaged have theirs since session 10.* (Opening on an older index, two at once and failing, the search's lines left without a book have theirs since session 2; the numbered thumbnails of a calibre library had theirs until the view went, in session 9.)
 
 ## What only the maintainer can try
 
@@ -198,7 +198,7 @@ Each is one branch and one pull request, and can be handed to someone who has re
 | 7 | Fast in the window (**done**, 2026-12-03) | `src/`, and one command in `lib.rs` and `folder/edit.rs` | 3, and 4 for the figures |
 | 8 | Formatted and linted (**done**, 2026-12-03) | every file | everything above merged |
 | 9 | Tidying (**done**, 2026-12-04) | `library.rs`, the two network clients, `lib.rs`, `App.tsx` | 8 |
-| 10 | The first tests of the interface, and the Rust tests that are missing | new test files | 8 |
+| 10 | The first tests of the interface, and the Rust tests that are missing (**done**, 2026-12-04) | new test files | 8 |
 
 Sessions 2, 3 and 4 can run together; then 5, 6 and 7. Version 0.5 is published after session 8.
 
@@ -313,7 +313,7 @@ Done when: on the library of 100,000 books of session 4, typing in the search ne
 - The Series and Authors pages still filter by the raw text typed.
 - The progress is shown for the reading the opening makes, not for "read the folder again" asked by hand (it says nothing until it ends, as before).
 - The table's rows are not memoized; the covers are.
-- No test of a component: `GroupGrid`, the memoized cover, the bars and the wiring in `App.tsx` were tried in the headless browser only.
+- No test of a component: `GroupGrid`, the memoized cover, the bars and the wiring in `App.tsx` were tried in the headless browser only. *Tested since session 10.*
 
 ### 8. Formatted and linted
 
@@ -341,7 +341,16 @@ Done when: the workflow runs rustfmt, ESLint and Prettier beside its five checks
 - The four other places that ask the network their own way (above).
 - `index::forget` could take its write lock at once (`BEGIN IMMEDIATE`); the tests of `device.rs` and `device/shelf.rs` leave folders in the temp folder.
 
+Joined with session 10 once it was merged: five lines of its tests set up anew for what went (a library's `kind` and `calibreLibrary`, a book's `editable`, and a thumbnail's name on the made-up books), none loosened; all its tests pass on the tidied code.
+
 ### 10. The first tests of the interface, and the Rust tests that are missing
 
 - The interface: going from page to page and back, the wall with a choice, the filters, a shelf, the reader's frame.
 - Rust: what "The Rust written that day" lists as having no test and sessions 2, 5 and 6 did not cover; `lib.rs`, `library.rs`, `calibre.rs`, `releases/http.rs`.
+
+**Done on 2026-12-04** (see the journal, "The first tests of the interface, and the Rust tests that are missing"). The interface is tested with vitest, jsdom and Testing Library, pinned to exact versions: the window drawn whole, its commands answered by a stand-in made with Tauri's own test double (`src/testing/backend.ts`), 26 tests: back and forward with the search and the filters, a card being typed in that going back never closes, the search awaited, choosing and its Escape, several books marked in one command that can be stopped, the filters taking hidden books out of the choice, a shelf made, opened and emptied, the smart shelf's offer, the reader's frame and its tabs kept; the wall and the grid drawing what is seen, keeping one Tab stop, and a cover chosen drawn alone. The Rust's 23 are kept apart (`src-tauri/src/outside_tests/`, one line in `lib.rs`): the network client against a server on the computer, calibre's database, the opening of a library (none, a folder, unplugged, hostile covers), the filter by reader, a damaged shelf, the start's arguments, a real zip bomb and HUFF/CDIC nested or looping. Each was made to fail by breaking the code it keeps. No code under test was changed. One fault found and left for a session that may change the code: thumbnails decode a cover the converter refuses (a test waits for it, `#[ignore]`). Not reached:
+
+- A panic passing through a Tauri command: the commands need the real runtime's handle, which Tauri's test runtime cannot give.
+- HUFF/CDIC's budget (512 MB) and the MOBI text's cap (256 MB): a test would hold that much in memory.
+- A network that cannot be reached (its waits are session 9's to change), a batch end to end (it asks the internet), anything at size (session 4's measures, by hand).
+- In the interface: the table's rows, a book's page beyond opening it, the reader itself, the settings, the e-readers, "To organize", dropping files; the layout, the stylesheet and WebView2, which jsdom does not have.

@@ -1,0 +1,86 @@
+// What a test of the interface needs from the page it draws in: jsdom gives a document, not a
+// window that lays anything out. Imported first by every test that draws components, under
+// `// @vitest-environment jsdom`.
+//
+// - Every element is as large as a window of 1,000 × 700 pixels, sits at the top and can be
+//   scrolled as far as one likes: the wall,
+//   the table and the Series page draw what fits in such a window (they are virtualized), so a
+//   test knows how many covers are drawn and can scroll to draw others.
+// - Scrolling is kept per element and says so with a `scroll` event, as a browser does.
+// - What jsdom does not have and the interface calls (`ResizeObserver`, `matchMedia`,
+//   `scrollIntoView`) does nothing.
+// - Between two tests the page is emptied, the stand-in for Tauri removed and what the interface
+//   kept on the device forgotten.
+
+import { afterEach, beforeEach } from "vitest";
+import { cleanup } from "@testing-library/react";
+import { clearMocks } from "@tauri-apps/api/mocks";
+
+export const WINDOW = { width: 1000, height: 700 };
+
+const scrolled = new WeakMap<Element, number>();
+
+function box(): DOMRect {
+  return { x: 0, y: 0, left: 0, top: 0, right: WINDOW.width, bottom: WINDOW.height, width: WINDOW.width, height: WINDOW.height, toJSON: () => ({}) } as DOMRect;
+}
+
+function sized(name: string, value: () => number) {
+  Object.defineProperty(HTMLElement.prototype, name, { configurable: true, get: value });
+}
+
+sized("clientWidth", () => WINDOW.width);
+sized("clientHeight", () => WINDOW.height);
+sized("offsetWidth", () => WINDOW.width);
+sized("offsetHeight", () => WINDOW.height);
+sized("offsetTop", () => 0);
+// (whatever an element holds can be scrolled through: the virtualized lists scroll as far as they ask)
+sized("scrollHeight", () => 10_000_000);
+Element.prototype.getBoundingClientRect = box;
+
+Object.defineProperty(Element.prototype, "scrollTop", {
+  configurable: true,
+  get(this: Element) {
+    return scrolled.get(this) ?? 0;
+  },
+  set(this: Element, top: number) {
+    scrolled.set(this, Math.max(0, top));
+    this.dispatchEvent(new Event("scroll"));
+  },
+});
+Element.prototype.scrollTo = function (this: Element, options?: ScrollToOptions | number, y?: number) {
+  const top = typeof options === "number" ? y : options?.top;
+  if (top !== undefined) this.scrollTop = top;
+} as Element["scrollTo"];
+Element.prototype.scrollIntoView = () => {};
+window.scrollTo = (() => {}) as typeof window.scrollTo;
+
+class StillObserver {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+window.ResizeObserver ??= StillObserver as unknown as typeof ResizeObserver;
+
+window.matchMedia ??= (query: string) =>
+  ({
+    matches: false,
+    media: query,
+    onchange: null,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+    dispatchEvent: () => false,
+  }) as MediaQueryList;
+
+beforeEach(() => {
+  localStorage.clear();
+});
+
+afterEach(async () => {
+  cleanup();
+  // (what the page set up stops listening once its promises are settled: the stand-in stays until then)
+  await new Promise((settled) => setTimeout(settled, 0));
+  clearMocks();
+  localStorage.clear();
+});
