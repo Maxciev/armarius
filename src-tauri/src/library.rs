@@ -5,7 +5,6 @@
 
 use crate::calibre::{self, Book};
 use crate::error::{AppError, AppResult};
-use image::ImageReader;
 use image::codecs::jpeg::JpegEncoder;
 use image::imageops::FilterType;
 use serde::{Deserialize, Serialize};
@@ -258,7 +257,8 @@ pub(crate) fn copy_database(library: &Path, data: &Path) -> AppResult<()> {
 
 /// Makes a cover's thumbnail, over the one there was.
 pub(crate) fn make_thumb(source: &Path, target: &Path) -> Result<(), String> {
-    let image = ImageReader::open(source).map_err(|e| e.to_string())?.with_guessed_format().map_err(|e| e.to_string())?.decode().map_err(|e| e.to_string())?;
+    // (within the converter's limits: a cover it refuses gets no thumbnail)
+    let image = crate::convert::bounds::cover_file(source).map_err(|e| e.to_string())?;
     let image = if image.height() > THUMB_HEIGHT {
         let width = ((image.width() as f64) * (THUMB_HEIGHT as f64) / (image.height() as f64)).round() as u32;
         image.resize_exact(width.max(1), THUMB_HEIGHT, FilterType::Triangle)

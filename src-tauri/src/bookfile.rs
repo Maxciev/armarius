@@ -331,7 +331,7 @@ fn isbn(raw: &str) -> Option<String> {
 pub fn to_jpeg(bytes: &[u8]) -> Option<Vec<u8>> {
     let reader = ImageReader::new(Cursor::new(bytes)).with_guessed_format().ok()?;
     let format = reader.format();
-    let image = reader.decode().ok()?;
+    let image = crate::convert::bounds::cover(reader).ok()?;
     if image.width() < 50 || image.height() < 50 {
         return None;
     }

@@ -18,10 +18,8 @@
 
 use super::store::Store;
 use crate::convert::mobi;
-use image::ImageReader;
 use image::codecs::jpeg::JpegEncoder;
 use image::imageops::FilterType;
-use std::io::Cursor;
 use std::path::Path;
 
 pub const THUMBNAILS: &str = "system/thumbnails";
@@ -45,7 +43,7 @@ pub fn thumbnail_name(book: &[u8]) -> Option<String> {
 
 /// The cover, made 500 pixels high (never enlarged), as a JPEG.
 pub fn picture(cover: &[u8]) -> Option<Vec<u8>> {
-    let image = ImageReader::new(Cursor::new(cover)).with_guessed_format().ok()?.decode().ok()?;
+    let image = crate::convert::bounds::cover_bytes(cover).ok()?;
     let image = if image.height() > HEIGHT {
         let width = ((image.width() as f64) * (HEIGHT as f64) / (image.height() as f64)).round() as u32;
         image.resize_exact(width.max(1), HEIGHT, FilterType::Lanczos3)

@@ -303,7 +303,7 @@ pub fn worker(args: &[OsString]) -> Option<i32> {
     };
     let device = if device == "cpu" { Device::Processor } else { Device::Auto };
     let outcome = (|| -> AppResult<()> {
-        let image = image::open(input).map_err(failed)?.to_rgb8();
+        let image = crate::convert::bounds::cover_file(Path::new(input)).map_err(failed)?.to_rgb8();
         let upscaler = Upscaler::new(Path::new(library), device)?;
         eprintln!("[{}] ncnn {}", if upscaler.on_gpu() { "gpu" } else { "cpu" }, upscaler.version());
         let big = upscaler.upscale(&image, &AtomicBool::new(false), &|p| eprintln!("{p:.2}%"))?;

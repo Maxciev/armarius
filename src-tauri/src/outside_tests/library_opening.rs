@@ -95,11 +95,11 @@ fn a_cover_that_is_not_a_picture_or_too_large_to_decode_leaves_its_book_without_
 }
 
 #[test]
-#[ignore = "fault found in session 10 (audit, finding 7): thumbnails are decoded with the image crate's own limits (512 MB, no limit on the sides), not the converter's (20,000 pixels a side, 256 MB)"]
 fn a_cover_beyond_the_converters_limits_is_not_decoded_for_its_thumbnail() {
-    // what the converter refuses (`convert::bounds::picture`), the thumbnails should refuse too: a
-    // picture 25,000 pixels wide is beyond what a book holds. Today it is decoded, and so would be
-    // one of 11,000 × 11,000 (480 MB), once for each cover read at the same time.
+    // what the converter refuses (`convert::bounds::picture`), the thumbnails refuse too
+    // (`convert::bounds::cover`): a picture 25,000 pixels wide is beyond what a book holds. Before,
+    // it was decoded, and so was one of 11,000 × 11,000 (480 MB), once for each cover read at the
+    // same time.
     let root = scratch("beyond");
     let (_, data) = library_of(&root, &[book("card-wide", "Too wide", Some(jpeg(25_000, 1)))]);
     assert!(crate::convert::bounds::picture(&jpeg(25_000, 1)).is_err(), "the converter refuses it");
