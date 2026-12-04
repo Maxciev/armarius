@@ -88,8 +88,26 @@ describe("buyPlan", () => {
 
   it("gives plain links until a program has accepted Armarius", () => {
     const plan = buyPlan({ title: "Mort", authors: ["Terry Pratchett"], language: "fr" });
-    expect(plan.links.every((l) => !l.affiliate)).toBe(true);
+    expect(plan.links.filter((l) => l.affiliate).map((l) => l.id)).toEqual(["cultura"]);
     expect(affiliateUrl("fnac", "https://www.fnac.com/")).toBeNull();
     expect(affiliateUrl("kobo", "https://www.kobo.com/")).toBeNull();
+  });
+
+  it("sends the reader through Awin to the stores that have accepted, with the search kept", () => {
+    const french = buyPlan({ title: "Mort", authors: ["Terry Pratchett"], language: "fr" });
+    expect(french.links.find((l) => l.id === "cultura")!.url).toBe(
+      "https://www.awin1.com/cread.php?awinmid=113876&awinaffid=3169978&ued=https%3A%2F%2Fwww.cultura.com%2Fsearch%2Fresults%3Fsearch_query%3DMort%2520Terry%2520Pratchett",
+    );
+    const english = buyPlan({ title: "Mort", authors: ["Terry Pratchett"], language: "en" });
+    expect(english.links.filter((l) => l.affiliate).map((l) => l.id)).toEqual(["bookshopUk"]);
+    expect(english.links.find((l) => l.id === "bookshopUk")!.url).toBe(
+      "https://www.awin1.com/cread.php?awinmid=62675&awinaffid=3169978&ued=https%3A%2F%2Fuk.bookshop.org%2Fsearch%3Fkeywords%3DMort%2520Terry%2520Pratchett",
+    );
+  });
+
+  it("gives plain links everywhere when affiliate links are turned off", () => {
+    const plan = buyPlan({ title: "Mort", authors: ["Terry Pratchett"], language: "fr" }, { affiliate: false });
+    expect(plan.links.every((l) => !l.affiliate)).toBe(true);
+    expect(plan.links.find((l) => l.id === "cultura")!.url).toBe("https://www.cultura.com/search/results?search_query=Mort%20Terry%20Pratchett");
   });
 });
