@@ -1,7 +1,8 @@
-// What the right-click menus offer: on a book (or on the books chosen), a series, an author.
+// What the right-click menus offer: on a book (or on the books chosen), a series, an author, a shelf.
 
 import type { TFunction } from "i18next";
 import type { Book } from "./types";
+import type { Shelf } from "./finding";
 import type { MenuItem } from "./components/ContextMenu";
 import { readableFormat } from "./reading";
 import { keyName } from "./keys";
@@ -91,4 +92,22 @@ export function groupMenu(t: TFunction, books: Book[], editable: boolean, act: G
     items.push({ key: "enhance", label: t("enhance.batch"), disabled: !books.some((b) => b.hasCover), onSelect: () => act.enhance(books) });
   }
   return items;
+}
+
+export interface ShelfMenuActions {
+  open: () => void;
+  rename: () => void;
+  /** Shows the shelf in the menu at the left, or no longer. */
+  pin: (pinned: boolean) => void;
+  remove: () => void;
+}
+
+/** The menu of a shelf (its name in the menu at the left, in the list of shelves, at the top of its page). */
+export function shelfMenu(t: TFunction, shelf: Shelf, act: ShelfMenuActions): MenuItem[] {
+  return [
+    { key: "open", label: t("menu.open"), keys: keyName(t, "enter"), onSelect: act.open },
+    { key: "rename", label: t("shelves.rename"), separated: true, onSelect: act.rename },
+    { key: "pin", label: t("shelves.pinned"), checked: shelf.pinned, onSelect: () => act.pin(!shelf.pinned) },
+    { key: "remove", label: t("shelves.remove"), danger: true, separated: true, onSelect: act.remove },
+  ];
 }

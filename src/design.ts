@@ -2,7 +2,7 @@
 // Each choice is shown by an attribute on <html> that App.css reads, except the size,
 // which zooms the whole window.
 
-import { createContext } from "react";
+import { createContext, useContext, useEffect, useRef, type RefObject } from "react";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { themeOptions } from "./theme";
 
@@ -43,6 +43,8 @@ export const UI_SIZES: UiSize[] = [100, 115, 130];
 
 /** The smallest width of a cover on the wall, in pixels, for each density. */
 export const COVER_WIDTH: Record<Density, number> = { xsmall: 84, small: 104, medium: 132, large: 176, xlarge: 236 };
+/** The width of the covers stacked on a card of the Series and Authors pages, for each density. */
+export const STACK_WIDTH: Record<Density, number> = { xsmall: 64, small: 80, medium: 96, large: 124, xlarge: 160 };
 
 /** One size up (+1) or down (-1), as Ctrl and the wheel do; the same at either end. */
 export function nextDensity(density: Density, step: 1 | -1): Density {
@@ -140,3 +142,32 @@ export function saveDesign(design: Design) {
 
 /** The design chosen, for the parts of the interface that draw with it (the cover wall), and a way to change it. */
 export const DesignContext = createContext<{ design: Design; choose: (design: Design) => void }>({ design: DEFAULT_DESIGN, choose: () => {} });
+
+/**
+ * Ctrl and the wheel over `scrollRef`: larger or smaller covers, as a zoom (and not a zoom of the
+ * whole window). The same on every page that shows covers: the wall, a series, the series, the authors.
+ */
+export function useWheelZoom(scrollRef: RefObject<HTMLElement | null>) {
+  const { design, choose } = useContext(DesignContext);
+  const latest = useRef({ design, choose });
+  useEffect(() => {
+    latest.current = { design, choose };
+  });
+  useEffect(() => {
+    const element = scrollRef.current;
+    if (!element) return;
+    let last = 0;
+    const wheel = (e: WheelEvent) => {
+      if (!e.ctrlKey) return;
+      e.preventDefault();
+      const now = performance.now();
+      if (Math.abs(e.deltaY) < 1 || now - last < 160) return;
+      last = now;
+      const { design: current, choose: set } = latest.current;
+      const next = nextDensity(current.density, e.deltaY < 0 ? 1 : -1);
+      if (next !== current.density) set({ ...current, density: next });
+    };
+    element.addEventListener("wheel", wheel, { passive: false });
+    return () => element.removeEventListener("wheel", wheel);
+  }, [scrollRef]);
+}

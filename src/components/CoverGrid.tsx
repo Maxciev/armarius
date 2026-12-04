@@ -1,8 +1,8 @@
-import { useContext, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { useContext, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import type { Book, LibraryView } from "../types";
 import { BookCard } from "./BookCard";
-import { COVER_WIDTH, DesignContext, nextDensity } from "../design";
+import { COVER_WIDTH, DesignContext, useWheelZoom } from "../design";
 import { useBookList, type BookListProps } from "../bookList";
 import { thumbUrl } from "../library";
 
@@ -23,30 +23,11 @@ export function CoverGrid({ lib, books, scrollRef, onOpen, selection, onSelectio
   const boxRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [offset, setOffset] = useState(0);
-  const { design, choose } = useContext(DesignContext);
+  const { design } = useContext(DesignContext);
   const { density, shelves } = design;
   const MIN_CARD = COVER_WIDTH[density];
 
-  // Ctrl and the wheel: larger or smaller covers, as a zoom (and not a zoom of the whole window)
-  const latest = useRef({ design, choose });
-  latest.current = { design, choose };
-  useEffect(() => {
-    const element = scrollRef.current;
-    if (!element) return;
-    let last = 0;
-    const wheel = (e: WheelEvent) => {
-      if (!e.ctrlKey) return;
-      e.preventDefault();
-      const now = performance.now();
-      if (Math.abs(e.deltaY) < 1 || now - last < 160) return;
-      last = now;
-      const { design: current, choose: set } = latest.current;
-      const next = nextDensity(current.density, e.deltaY < 0 ? 1 : -1);
-      if (next !== current.density) set({ ...current, density: next });
-    };
-    element.addEventListener("wheel", wheel, { passive: false });
-    return () => element.removeEventListener("wheel", wheel);
-  }, [scrollRef]);
+  useWheelZoom(scrollRef);
 
   useLayoutEffect(() => {
     const box = boxRef.current;

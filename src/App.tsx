@@ -122,6 +122,8 @@ function App() {
   const [byRelevance, setByRelevance] = useState(true);
   // the smart shelf whose search was opened in the library, to change it
   const [fromShelf, setFromShelf] = useState<string | null>(null);
+  // the shelf whose name is being typed again, on the page it was asked from (gone once another page is shown)
+  const [renameShelf, setRenameShelf] = useState<{ id: string; view: View } | null>(null);
   useEffect(() => remember(SORT_KEPT, sort), [sort]);
   // ("Update the shelf with this search" is offered only while the search is still that shelf's)
   useEffect(() => {
@@ -453,7 +455,7 @@ function App() {
     setQuery("");
     setView({ kind: "shelf", by: "author", name });
   };
-  const { menu, setMenu, openBookMenu, openSeriesMenu, openAuthorMenu } = useBookMenus({
+  const { menu, setMenu, openBookMenu, openSeriesMenu, openAuthorMenu, openShelfMenu } = useBookMenus({
     editable,
     shelves,
     userShelf,
@@ -471,6 +473,15 @@ function App() {
     setView,
     startWatch,
     setMessage,
+    openShelf: (id, rename) => {
+      const next: View = { kind: "userShelf", id };
+      setView(next);
+      setRenameShelf(rename ? { id, view: next } : null);
+    },
+    shelfRemoved: (shelf) => {
+      setMessage(t("shelves.removed", { name: shelf.name }));
+      if (page.kind === "userShelf" && page.id === shelf.id) setView({ kind: "shelves" });
+    },
   });
   /** What the lists of books take to let books be chosen and their menu opened. */
   const listProps = { onOpen: openBook, selection: editable ? selection : undefined, onSelection: setSelection, onMenu: openBookMenu };
@@ -697,6 +708,7 @@ function App() {
                     active={page.kind === "shelves" ? "all" : page.kind === "userShelf" ? page.id : null}
                     onAll={() => setView({ kind: "shelves" })}
                     onOpen={(id) => setView({ kind: "userShelf", id })}
+                    onMenu={openShelfMenu}
                   />
                   <li>
                     <button type="button" className={page.kind === "missing" ? "nav-item active" : "nav-item"} onClick={() => setView({ kind: "missing" })} disabled={!lib}>
@@ -882,6 +894,7 @@ function App() {
                         onBack={() => leaveTo({ kind: "series" })}
                         onOpenBook={openBook}
                         onBookMenu={(book, at) => openBookMenu(book, at, false)}
+                        scrollRef={scrollRef}
                         onSort={() =>
                           startSort(
                             current.books.map((b) => b.id),
@@ -952,6 +965,9 @@ function App() {
                           setFromShelf(userShelf.id);
                           setView({ kind: "library" });
                         }}
+                        renaming={renameShelf?.id === userShelf.id && renameShelf.view === view}
+                        onRenaming={(on) => setRenameShelf(on ? { id: userShelf.id, view } : null)}
+                        onMenu={openShelfMenu}
                         onRemoved={(name) => {
                           setMessage(t("shelves.removed", { name }));
                           setView({ kind: "shelves" });
@@ -960,7 +976,7 @@ function App() {
                         {asTable ? <BookTable books={userShelfBooks} scrollRef={scrollRef} {...listProps} /> : <CoverGrid lib={lib} books={userShelfBooks} scrollRef={scrollRef} {...listProps} />}
                       </ShelfPage>
                     ) : page.kind === "shelves" || page.kind === "userShelf" ? (
-                      <ShelvesPage shelves={shelves} onOpen={(id) => setView({ kind: "userShelf", id })} onMessage={setMessage} />
+                      <ShelvesPage shelves={shelves} onOpen={(id) => setView({ kind: "userShelf", id })} onMessage={setMessage} onMenu={openShelfMenu} />
                     ) : page.kind === "missing" ? (
                       <MissingPage
                         store={releases}
