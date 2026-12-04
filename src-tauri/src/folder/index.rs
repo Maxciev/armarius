@@ -183,10 +183,7 @@ fn declare(conn: &Connection) -> AppResult<()> {
     if version.as_deref() != Some(INDEX_VERSION) {
         conn.execute_batch("UPDATE books SET card_mtime = -1;")?;
         conn.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('version', ?1)", [INDEX_VERSION])?;
-        // The thumbnails an earlier version named by number go at the next scan, which only a
-        // library that is a folder has: a calibre library that is only read names its own
-        // thumbnails by calibre's number, and keeps them (the index is opened for it too, when a
-        // reader is plugged in).
+        // The thumbnails an earlier version named by number (0.4.0) go at the next scan.
         conn.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('numbered_thumbs', 'drop')", [])?;
     }
     Ok(())
@@ -587,7 +584,7 @@ where
     report.thumbs_made = todo
         .par_iter()
         .filter(|(card_id, folder, _)| {
-            let made = library::make_thumb(&library.join(folder).join(COVER_FILE), &thumbs.join(thumb_name(card_id)), true).is_ok();
+            let made = library::make_thumb(&library.join(folder).join(COVER_FILE), &thumbs.join(thumb_name(card_id))).is_ok();
             let n = done.fetch_add(1, Ordering::Relaxed) + 1;
             if n.is_multiple_of(25) || n == total_thumbs {
                 progress(library::Progress { step: "covers", done: n, total: total_thumbs });
@@ -813,7 +810,7 @@ pub fn refresh(library: &Path, data: &Path, id: i64, folder: &str) -> AppResult<
     match cover_mtime {
         Some(mtime) if !thumb_is_current(data, &card.id, mtime) => {
             fs::create_dir_all(library::thumbs_dir(data))?;
-            let _ = library::make_thumb(&dir.join(COVER_FILE), &thumb, true);
+            let _ = library::make_thumb(&dir.join(COVER_FILE), &thumb);
         }
         None => {
             let _ = fs::remove_file(thumb);
@@ -1066,31 +1063,6 @@ mod tests {
         assert!(cards.contains("books_cards_stale"), "{cards}");
         assert!(search.contains("books_search_stale"), "{search}");
         drop(conn);
-        close(&data);
-        let _ = fs::remove_dir_all(&tmp);
-    }
-
-    #[test]
-    fn a_calibre_library_keeps_the_thumbnails_named_by_its_numbers() {
-        let tmp = std::env::temp_dir().join(format!("armarius-index-calibre-thumbs-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&tmp);
-        let data = tmp.join("data");
-        // a calibre library that is only read: its thumbnails are named by calibre's numbers
-        let thumbs = library::thumbs_dir(&data);
-        fs::create_dir_all(&thumbs).unwrap();
-        library::write_config(&data, &library::Config { calibre_library: tmp.join("calibre").to_string_lossy().into_owned(), imported_at: 0, library_folder: None }).unwrap();
-        fs::write(thumbs.join("12.jpg"), b"calibre's book 12").unwrap();
-        // the index is opened for it too (a reader plugged in), a new one, then one of an older version
-        card_times(&data).unwrap();
-        Connection::open(index_path(&data)).unwrap().execute("UPDATE meta SET value = '4' WHERE key = 'version'", []).unwrap();
-        card_times(&data).unwrap();
-        assert!(thumbs.join("12.jpg").is_file());
-
-        // a library that is a folder drops them at its next scan (see the test above on 0.4.0's)
-        let library = tmp.join("library");
-        ensure_marker(&library, 0).unwrap();
-        scan(&library, &data, |_, _| {}).unwrap();
-        assert!(!thumbs.join("12.jpg").exists());
         close(&data);
         let _ = fs::remove_dir_all(&tmp);
     }

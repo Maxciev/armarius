@@ -1549,6 +1549,7 @@ mod tests {
         assert_eq!(view.books.iter().map(|b| (b.id, b.title.clone())).collect::<Vec<_>>(), before);
         tauri::async_runtime::block_on(releases).unwrap();
         assert_eq!(library::tests::readings_started(&data), readings);
+        crate::folder::index::close(&data);
         let _ = std::fs::remove_dir_all(&tmp);
     }
 

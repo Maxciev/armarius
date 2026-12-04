@@ -341,7 +341,7 @@ pub fn spares(library: &Path, data: &Path, id: i64) -> AppResult<Vec<Spare>> {
         let Ok((w, h)) = image::image_dimensions(path) else { continue };
         let thumb = thumbs.join(format!("spare-{id}-{n}.jpg"));
         // (always made again: the file behind a name changes when covers are swapped)
-        if crate::library::make_thumb(path, &thumb, true).is_err() {
+        if crate::library::make_thumb(path, &thumb).is_err() {
             continue;
         }
         let version = fs::metadata(path).ok().and_then(|m| m.modified().ok()).and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map_or(0, |d| d.as_secs() as i64);

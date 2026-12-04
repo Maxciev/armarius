@@ -14,7 +14,7 @@ use std::fs;
 use std::io::BufWriter;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, OnceLock, PoisonError};
-use std::time::{Instant, SystemTime};
+use std::time::Instant;
 
 /// Thumbnail height: enough to stay sharp on a high-density screen.
 const THUMB_HEIGHT: u32 = 360;
@@ -256,23 +256,8 @@ pub(crate) fn copy_database(library: &Path, data: &Path) -> AppResult<()> {
     Ok(())
 }
 
-fn modified(path: &Path) -> Option<SystemTime> {
-    fs::metadata(path).and_then(|m| m.modified()).ok()
-}
-
-pub(crate) enum Thumb {
-    Made,
-    Reused,
-}
-
-/// Makes a cover's thumbnail. Unless `force` is set, a thumbnail newer than the cover is kept.
-pub(crate) fn make_thumb(source: &Path, target: &Path, force: bool) -> Result<Thumb, String> {
-    if !force
-        && let (Some(src), Some(dst)) = (modified(source), modified(target))
-        && dst >= src
-    {
-        return Ok(Thumb::Reused);
-    }
+/// Makes a cover's thumbnail, over the one there was.
+pub(crate) fn make_thumb(source: &Path, target: &Path) -> Result<(), String> {
     let image = ImageReader::open(source).map_err(|e| e.to_string())?.with_guessed_format().map_err(|e| e.to_string())?.decode().map_err(|e| e.to_string())?;
     let image = if image.height() > THUMB_HEIGHT {
         let width = ((image.width() as f64) * (THUMB_HEIGHT as f64) / (image.height() as f64)).round() as u32;
@@ -287,7 +272,7 @@ pub(crate) fn make_thumb(source: &Path, target: &Path, force: bool) -> Result<Th
         encoder.encode_image(&image.to_rgb8()).map_err(|e| e.to_string())?;
     }
     fs::rename(&tmp, target).map_err(|e| e.to_string())?;
-    Ok(Thumb::Made)
+    Ok(())
 }
 
 #[cfg(test)]
@@ -415,6 +400,7 @@ pub(crate) mod tests {
         // the index is up to date: opening it again reads nothing
         load_reporting(&data, &|_| panic!("read again")).unwrap();
         assert_eq!(readings_started(&data) - readings_before, 1);
+        crate::folder::index::close(&data);
         let _ = fs::remove_dir_all(&tmp);
     }
 
@@ -440,6 +426,7 @@ pub(crate) mod tests {
         let view = load(&data).unwrap().unwrap();
         assert_eq!(view.reading_failed.as_ref().map(|e| e.code), Some("io"));
         assert_eq!(numbers(&view), before);
+        crate::folder::index::close(&data);
         let _ = fs::remove_dir_all(&tmp);
     }
 
@@ -470,6 +457,7 @@ pub(crate) mod tests {
         assert_eq!(first.reading_failed.as_ref().map(|e| e.code), Some("internal"));
         assert_eq!(second.reading_failed.as_ref().map(|e| e.code), Some("internal"));
         assert_eq!((numbers(&first), numbers(&second)), (before.clone(), before));
+        crate::folder::index::close(&data);
         let _ = fs::remove_dir_all(&tmp);
     }
 }
