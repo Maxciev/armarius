@@ -1,57 +1,24 @@
-//! Creating Armarius's library from a calibre library: every book is copied into its own
-//! folder with its cover and its card. The calibre library is only read.
+//! What the ways of making a library share: a file copied and checked against its original
+//! (SHA-256), and the card of a book as another program's catalogue describes it.
 //!
-//! Each file is read back after it is copied and compared with the original (SHA-256). The work
-//! can be stopped and started again: books already copied are not copied twice, and a card that
-//! exists is never overwritten.
+//! (The copy of a whole library into a new folder, which this file was written for, is gone:
+//! the window takes a folder where it is, see `adopt`.)
 
-use super::card::{BookFile, CARD_FILE, CARD_FORMAT, COVER_FILE, CalibreOrigin, Card, EXTRAS_DIR, Origin, SeriesRef, tmp_path};
-use super::{ensure_marker, index, names, read_marker, stat};
+use super::card::{CARD_FORMAT, CalibreOrigin, Card, Origin, SeriesRef, tmp_path};
 use crate::calibre::{self, Book, Details};
 use crate::durable;
-use crate::error::{AppError, AppResult};
-use crate::library::{self, LibraryView};
-use rayon::prelude::*;
+use crate::error::AppResult;
+use crate::library;
 use serde::Serialize;
 use sha2::{Digest, Sha256};
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::fs::{self, File};
 use std::io::{Read, Write};
-use std::path::{Path, PathBuf};
-use std::sync::Mutex;
-use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
-use std::time::Instant;
+use std::path::Path;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 /// Files a sync service or the system leaves in a folder that is otherwise empty.
 const IGNORED: [&str; 3] = ["desktop.ini", "thumbs.db", ".ds_store"];
-
-/// What creating the library in a given folder would mean.
-#[derive(Serialize, Clone, Debug)]
-#[serde(rename_all = "camelCase")]
-pub struct Plan {
-    pub target: String,
-    /// "new": the folder is empty or does not exist. "resume": it already is an Armarius library
-    /// (a creation that was stopped, or books to add). "notEmpty", "insideCalibre",
-    /// "containsCalibre": the folder cannot be used.
-    pub state: &'static str,
-    pub books: usize,
-    pub files: usize,
-    /// Size of the books and covers to copy.
-    pub bytes: u64,
-    /// Free space on the target's disk, when the system tells.
-    pub free_bytes: Option<u64>,
-}
-
-#[derive(Serialize, Clone, Debug)]
-#[serde(rename_all = "camelCase")]
-pub struct Progress {
-    /// "prepare", "copy", "index".
-    pub step: &'static str,
-    pub done: usize,
-    pub total: usize,
-    pub bytes_done: u64,
-    pub bytes_total: u64,
-}
 
 #[derive(Serialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
@@ -61,76 +28,9 @@ pub struct Problem {
     pub detail: String,
 }
 
-#[derive(Serialize, Clone, Debug)]
-#[serde(rename_all = "camelCase")]
-pub struct Report {
-    pub books: usize,
-    /// Books already in the folder, left as they were.
-    pub books_kept: usize,
-    pub files_copied: usize,
-    pub bytes_copied: u64,
-    /// Files calibre lists but that are not in its folder.
-    pub missing_files: Vec<Problem>,
-    /// Books that could not be copied.
-    pub failed: Vec<Problem>,
-    /// Books whose folder was checked at the end: card readable, every file there with its size.
-    pub verified: usize,
-    pub cancelled: bool,
-    pub seconds: f64,
-    /// The library, now read from the new folder. Absent when the work was stopped or a book
-    /// could not be copied: Armarius then keeps showing the calibre library.
-    pub view: Option<LibraryView>,
-}
-
-/// The path with links and `..` resolved, even when its last parts do not exist yet.
-fn resolved(path: &Path) -> PathBuf {
-    let mut existing = path.to_path_buf();
-    let mut rest: Vec<std::ffi::OsString> = Vec::new();
-    loop {
-        if let Ok(real) = fs::canonicalize(&existing) {
-            let mut out = real;
-            for part in rest.iter().rev() {
-                out.push(part);
-            }
-            return out;
-        }
-        match (existing.parent(), existing.file_name()) {
-            (Some(parent), Some(name)) => {
-                rest.push(name.to_os_string());
-                existing = parent.to_path_buf();
-            }
-            _ => return path.to_path_buf(),
-        }
-    }
-}
-
 pub(crate) fn is_empty_folder(path: &Path) -> bool {
     let Ok(entries) = fs::read_dir(path) else { return !path.exists() };
     entries.flatten().all(|e| IGNORED.contains(&e.file_name().to_string_lossy().to_lowercase().as_str()))
-}
-
-fn target_state(calibre: &Path, target: &Path) -> &'static str {
-    let (source, dest) = (resolved(calibre), resolved(target));
-    if dest.starts_with(&source) {
-        return "insideCalibre";
-    }
-    if source.starts_with(&dest) {
-        return "containsCalibre";
-    }
-    if read_marker(target).is_some() {
-        return "resume";
-    }
-    if is_empty_folder(target) { "new" } else { "notEmpty" }
-}
-
-fn free_space(target: &Path) -> Option<u64> {
-    let mut path = target;
-    loop {
-        if path.exists() {
-            return fs4::available_space(path).ok();
-        }
-        path = path.parent()?;
-    }
 }
 
 /// The calibre library, as the snapshot kept in the data folder describes it.
@@ -143,15 +43,6 @@ pub(super) struct Snapshot {
 pub(super) fn read_calibre(data: &Path) -> AppResult<Snapshot> {
     let db = library::snapshot_path(data);
     Ok(Snapshot { books: calibre::read_books(&db)?, details: calibre::read_details(&db)?, library_id: calibre::library_id(&db) })
-}
-
-pub fn plan(calibre: &Path, data: &Path, target: &Path) -> AppResult<Plan> {
-    library::copy_database(calibre, data)?;
-    let Snapshot { books, details, .. } = read_calibre(data)?;
-    let files: usize = details.values().map(|d| d.files.len()).sum();
-    let file_bytes: u64 = details.values().flat_map(|d| d.files.iter().map(|f| f.size)).sum();
-    let cover_bytes: u64 = books.par_iter().filter(|b| b.has_cover).map(|b| stat(&calibre.join(&b.path).join(COVER_FILE)).map(|(_, size)| size).unwrap_or(0)).sum();
-    Ok(Plan { target: target.to_string_lossy().into_owned(), state: target_state(calibre, target), books: books.len(), files, bytes: file_bytes + cover_bytes, free_bytes: free_space(target) })
 }
 
 fn hex(bytes: &[u8]) -> String {
@@ -244,209 +135,6 @@ pub(super) fn card_from_calibre(book: &Book, details: &Details, library_id: &Opt
     }
 }
 
-/// True when the folder holds everything its card lists.
-fn folder_is_complete(dir: &Path, card: &Card) -> bool {
-    card.files.iter().all(|f| stat(&dir.join(&f.name)).is_some_and(|(_, size)| size == f.size)) && card.cover.as_ref().is_none_or(|cover| dir.join(cover).is_file())
-}
-
-enum Outcome {
-    /// Already there and complete.
-    Kept,
-    Copied {
-        files: usize,
-        missing: Vec<String>,
-    },
-    Failed(String),
-    Cancelled,
-}
-
-#[allow(clippy::too_many_arguments)]
-fn copy_book(calibre: &Path, target: &Path, folder: &str, book: &Book, details: &Details, library_id: &Option<String>, cancel: &AtomicBool, copied: &AtomicU64) -> Outcome {
-    let source = calibre.join(&book.path);
-    let dir = target.join(folder);
-    // A card that exists is never overwritten: the book may have been sorted since.
-    if dir.join(CARD_FILE).is_file() {
-        return match Card::read(&dir) {
-            Ok(card) if folder_is_complete(&dir, &card) => Outcome::Kept,
-            Ok(_) => Outcome::Failed(format!("{}: files are missing from this folder", dir.display())),
-            Err(e) => Outcome::Failed(e.detail),
-        };
-    }
-    let step = |result: Result<(String, u64), String>| match result {
-        Err(e) if e == "cancelled" => Err(Outcome::Cancelled),
-        Err(e) => Err(Outcome::Failed(e)),
-        Ok(done) => Ok(done),
-    };
-    let outcome = (|| -> Result<Outcome, Outcome> {
-        fs::create_dir_all(&dir).map_err(|e| Outcome::Failed(format!("{}: {e}", dir.display())))?;
-        let mut card = card_from_calibre(book, details, library_id);
-        let stem = names::file_stem(&book.authors, &book.title);
-        let mut missing = Vec::new();
-        for file in &details.files {
-            let from = source.join(file.file_name());
-            if !from.is_file() {
-                missing.push(file.file_name());
-                continue;
-            }
-            let name = format!("{stem}.{}", file.format.to_lowercase());
-            let (sha256, size) = step(copy_checked(&from, &dir.join(&name), cancel, copied))?;
-            card.files.push(BookFile { name, format: file.format.to_uppercase(), size, sha256: Some(sha256), converted: None });
-        }
-        let cover = source.join(COVER_FILE);
-        if cover.is_file() {
-            step(copy_checked(&cover, &dir.join(COVER_FILE), cancel, copied))?;
-            card.cover = Some(COVER_FILE.to_string());
-        }
-        // calibre's "data" folder: other files kept with the book
-        if let Ok(entries) = fs::read_dir(source.join("data")) {
-            for entry in entries.flatten().filter(|e| e.path().is_file()) {
-                let extras = dir.join(EXTRAS_DIR);
-                fs::create_dir_all(&extras).map_err(|e| Outcome::Failed(format!("{}: {e}", extras.display())))?;
-                let name = names::clean(&entry.file_name().to_string_lossy(), 120);
-                step(copy_checked(&entry.path(), &extras.join(name), cancel, copied))?;
-            }
-        }
-        // the card last: a folder with a card is a complete book
-        card.write(&dir).map_err(|e| Outcome::Failed(e.detail))?;
-        Ok(Outcome::Copied { files: card.files.len(), missing })
-    })();
-    match outcome {
-        Ok(outcome) | Err(outcome) => outcome,
-    }
-}
-
-/// Books already in the target (from an earlier run): calibre id → folder, and the folders that
-/// are taken. A folder without a card is not: it is what a stopped copy left, and the same book
-/// gets the same name again.
-fn existing_books(target: &Path, library_id: &Option<String>) -> AppResult<(HashMap<i64, String>, HashSet<String>)> {
-    let folders = index::book_folders(target)?;
-    let cards: Vec<(String, Option<Card>)> = folders.par_iter().map(|f| (f.folder.clone(), Card::read(&target.join(&f.folder)).ok())).collect();
-    let mut by_calibre = HashMap::new();
-    let mut taken = HashSet::new();
-    for (folder, card) in cards {
-        taken.insert(names::key(&folder));
-        let Some(origin) = card.and_then(|c| c.origin).and_then(|o| o.calibre) else { continue };
-        if origin.library.is_none() || origin.library == *library_id {
-            by_calibre.entry(origin.id).or_insert(folder);
-        }
-    }
-    Ok((by_calibre, taken))
-}
-
-pub fn create<F>(calibre: &Path, data: &Path, target: &Path, now: i64, cancel: &AtomicBool, progress: F) -> AppResult<Report>
-where
-    F: Fn(Progress) + Sync,
-{
-    let started = Instant::now();
-    progress(Progress { step: "prepare", done: 0, total: 0, bytes_done: 0, bytes_total: 0 });
-    let plan = plan(calibre, data, target)?;
-    match plan.state {
-        "notEmpty" => return Err(AppError::new("targetNotEmpty", target.display())),
-        "insideCalibre" | "containsCalibre" => return Err(AppError::new("targetInsideCalibre", target.display())),
-        _ => {}
-    }
-    if let Some(free) = plan.free_bytes
-        && plan.state == "new"
-        && free < plan.bytes
-    {
-        return Err(AppError::new("notEnoughSpace", target.display()));
-    }
-    let Snapshot { books, details, library_id } = read_calibre(data)?;
-    ensure_marker(target, now)?;
-
-    // Folder of each book: the one it already has, else a new one. Decided in the order of the
-    // books so that two runs give the same names.
-    let (existing, mut taken) = existing_books(target, &library_id)?;
-    let mut folders: Vec<String> = Vec::with_capacity(books.len());
-    for book in &books {
-        let folder = existing.get(&book.id).cloned().unwrap_or_else(|| names::book_dir(&book.authors, &book.title, &taken));
-        taken.insert(names::key(&folder));
-        folders.push(folder);
-    }
-
-    let total = books.len();
-    let done = AtomicUsize::new(0);
-    let copied = AtomicU64::new(0);
-    let empty = Details::default();
-    let problems: Mutex<(Vec<Problem>, Vec<Problem>)> = Mutex::new((Vec::new(), Vec::new()));
-    let kept = AtomicUsize::new(0);
-    let files_copied = AtomicUsize::new(0);
-    let report_progress = |step| {
-        progress(Progress { step, done: done.load(Ordering::Relaxed), total, bytes_done: copied.load(Ordering::Relaxed), bytes_total: plan.bytes });
-    };
-    report_progress("copy");
-
-    // A few copies at a time: faster than one, without drowning a disk or a sync client.
-    let pool = rayon::ThreadPoolBuilder::new().num_threads(4).build().map_err(|e| AppError::new("internal", e))?;
-    pool.install(|| {
-        books.par_iter().zip(folders.par_iter()).for_each(|(book, folder)| {
-            if cancel.load(Ordering::Relaxed) {
-                return;
-            }
-            let outcome = copy_book(calibre, target, folder, book, details.get(&book.id).unwrap_or(&empty), &library_id, cancel, &copied);
-            match outcome {
-                Outcome::Kept => {
-                    kept.fetch_add(1, Ordering::Relaxed);
-                }
-                Outcome::Copied { files, missing } => {
-                    files_copied.fetch_add(files, Ordering::Relaxed);
-                    if !missing.is_empty() {
-                        let mut p = problems.lock().expect("problems");
-                        p.0.extend(missing.into_iter().map(|file| Problem { book: book.id, title: book.title.clone(), detail: file }));
-                    }
-                }
-                Outcome::Failed(detail) => {
-                    problems.lock().expect("problems").1.push(Problem { book: book.id, title: book.title.clone(), detail });
-                }
-                Outcome::Cancelled => return,
-            }
-            done.fetch_add(1, Ordering::Relaxed);
-            report_progress("copy");
-        });
-    });
-
-    let cancelled = cancel.load(Ordering::Relaxed);
-    let (mut missing_files, mut failed) = problems.into_inner().expect("problems");
-    missing_files.sort_by_key(|p| p.book);
-    failed.sort_by_key(|p| p.book);
-
-    // Final check, from the folder itself: every book has a readable card and its files.
-    let verified = books
-        .par_iter()
-        .zip(folders.par_iter())
-        .filter(|(book, folder)| {
-            let dir = target.join(folder.as_str());
-            Card::read(&dir).is_ok_and(|card| card.calibre_id() == Some(book.id) && folder_is_complete(&dir, &card))
-        })
-        .count();
-
-    // The app moves to the new folder only when every book is in it.
-    let mut view = None;
-    if !cancelled && failed.is_empty() && verified == total {
-        report_progress("index");
-        // (the configuration named the calibre library when it was first read in the window, a
-        // view that is gone: it is named here)
-        let mut config = library::read_config(data).unwrap_or(library::Config { calibre_library: String::new(), imported_at: 0, library_folder: None });
-        config.calibre_library = calibre.to_string_lossy().into_owned();
-        config.library_folder = Some(target.to_string_lossy().into_owned());
-        library::write_config(data, &config)?;
-        index::scan(target, data, |_, _| {})?;
-        view = library::load(data)?;
-    }
-    Ok(Report {
-        books: total,
-        books_kept: kept.into_inner(),
-        files_copied: files_copied.into_inner(),
-        bytes_copied: copied.into_inner(),
-        missing_files,
-        failed,
-        verified,
-        cancelled,
-        seconds: started.elapsed().as_secs_f64(),
-        view,
-    })
-}
-
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
@@ -511,80 +199,24 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn creates_a_library_and_resumes() {
-        let tmp = std::env::temp_dir().join(format!("armarius-create-{}", std::process::id()));
+    fn a_card_keeps_what_the_catalogue_says_of_its_book() {
+        let tmp = std::env::temp_dir().join(format!("armarius-card-from-{}", std::process::id()));
         let _ = fs::remove_dir_all(&tmp);
-        let (source, data, target) = (tmp.join("calibre"), tmp.join("data"), tmp.join("My library"));
-        calibre_library(&source);
-        let before = fs::read(source.join("metadata.db")).unwrap();
+        calibre_library(&tmp);
+        let db = tmp.join("metadata.db");
+        let (books, details) = (calibre::read_books(&db).unwrap(), calibre::read_details(&db).unwrap());
+        let card_of = |id: i64| card_from_calibre(books.iter().find(|b| b.id == id).unwrap(), details.get(&id).unwrap_or(&Details::default()), &calibre::library_id(&db));
 
-        // a folder that cannot be used is refused before anything is written
-        assert_eq!(plan(&source, &data, &source.join("inside")).unwrap().state, "insideCalibre");
-        assert_eq!(plan(&source, &data, &tmp).unwrap().state, "containsCalibre");
-        fs::create_dir_all(tmp.join("photos")).unwrap();
-        fs::write(tmp.join("photos/holiday.jpg"), b"x").unwrap();
-        assert_eq!(plan(&source, &data, &tmp.join("photos")).unwrap().state, "notEmpty");
-        let cancel = AtomicBool::new(false);
-        assert_eq!(create(&source, &data, &tmp.join("photos"), 0, &cancel, |_| {}).unwrap_err().code, "targetNotEmpty");
-
-        let first = plan(&source, &data, &target).unwrap();
-        assert_eq!((first.state, first.books, first.files), ("new", 3, 4));
-        let report = create(&source, &data, &target, 1_795_429_800, &cancel, |_| {}).unwrap();
-        assert_eq!((report.books, report.books_kept, report.files_copied, report.verified), (3, 0, 3, 3));
-        assert!(report.failed.is_empty());
-        assert_eq!(report.missing_files.len(), 1);
-        assert_eq!(report.missing_files[0].detail, "Sourcery - Terry Pratchett.epub");
-
-        // one folder per book, named for people; the two "Mort" do not collide
-        let dir = target.join("Terry Pratchett/Mort a novel");
-        assert_eq!(fs::read(dir.join("Mort a novel - Terry Pratchett.epub")).unwrap(), b"the novel");
-        assert_eq!(fs::read(dir.join("Mort a novel - Terry Pratchett.pdf")).unwrap(), b"pdf");
-        assert_eq!(fs::read(dir.join("cover.jpg")).unwrap(), b"cover");
-        assert_eq!(fs::read(dir.join("extras/cover-reserve.jpg")).unwrap(), b"spare");
-        assert_eq!(fs::read(target.join("Terry Pratchett/Mort a novel (2)/Mort a novel - Terry Pratchett.epub")).unwrap(), b"second");
-        let card = Card::read(&dir).unwrap();
+        let card = card_of(7);
         assert_eq!((card.id.as_str(), card.title.as_str()), ("uuid-7", "Mort: a novel?"));
         assert_eq!(card.published.as_deref(), Some("1987-11-01"));
         assert_eq!(card.series, Some(SeriesRef { name: "Discworld".into(), index: Some(4.0) }));
         assert_eq!((card.rating, card.publisher.as_deref()), (Some(4.0), Some("Gollancz")));
         assert_eq!(card.identifiers["isbn"], "9780552131063");
         assert_eq!(card.description.as_deref(), Some("<p>Death takes an apprentice.</p>"));
-        assert_eq!(card.files.len(), 2);
         assert_eq!(card.origin, Some(Origin { calibre: Some(CalibreOrigin { id: 7, library: Some("lib-1".into()) }) }));
-        // a book without an identifier in calibre gets one
-        assert!(!Card::read(&target.join("Terry Pratchett/Sourcery")).unwrap().id.is_empty());
-
-        // the app now reads the new folder, with the same books under the same numbers
-        let view = report.view.expect("view");
-        assert_eq!((view.folder.as_str(), view.books.len()), (target.to_string_lossy().as_ref(), 3));
-        assert_eq!(view.books.iter().map(|b| b.id).collect::<Vec<_>>(), vec![7, 8, 9]);
-        assert_eq!(view.books[0].path, "Terry Pratchett/Mort a novel");
-        assert_eq!(library::read_config(&data).unwrap().library_folder.as_deref(), Some(target.to_string_lossy().as_ref()));
-
-        // a second run copies nothing and never rewrites a card
-        let mut edited = Card::read(&dir).unwrap();
-        edited.title = "Mort".into();
-        edited.write(&dir).unwrap();
-        let again = create(&source, &data, &target, 1_795_429_900, &cancel, |_| {}).unwrap();
-        assert_eq!((again.books_kept, again.files_copied, again.verified), (3, 0, 3));
-        assert_eq!(Card::read(&dir).unwrap().title, "Mort");
-
-        // a book whose copy was stopped (no card yet) is copied again, in the same folder
-        fs::remove_file(target.join("Terry Pratchett/Mort a novel (2)").join(CARD_FILE)).unwrap();
-        let resumed = create(&source, &data, &target, 1_795_430_000, &cancel, |_| {}).unwrap();
-        assert_eq!((resumed.books_kept, resumed.files_copied, resumed.verified), (2, 1, 3));
-        assert_eq!(Card::read(&target.join("Terry Pratchett/Mort a novel (2)")).unwrap().id, "uuid-8");
-
-        // stopped at once: nothing is half done, and the app does not move
-        let other = tmp.join("Other");
-        let stop = AtomicBool::new(true);
-        let stopped = create(&source, &data, &other, 0, &stop, |_| {}).unwrap();
-        assert!(stopped.cancelled && stopped.view.is_none() && stopped.verified == 0);
-
-        // the calibre library was only read
-        assert_eq!(fs::read(source.join("metadata.db")).unwrap(), before);
-        assert!(!source.join("Terry Pratchett/Mort (7)/book.json").exists());
-        crate::folder::index::close(&data);
+        // a book without an identifier in the catalogue gets one
+        assert!(!card_of(9).id.is_empty());
         let _ = fs::remove_dir_all(&tmp);
     }
 

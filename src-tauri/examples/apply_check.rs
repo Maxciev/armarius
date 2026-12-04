@@ -2,7 +2,7 @@
 //!
 //!   cargo run --release --example apply_check -- "<data folder>" "<batch folder>" [number of books]
 //!
-//! The data folder must be the one of a TEST library (see `library_check`): its cards and covers
+//! The data folder must be the one of a TEST library (a copy made for the test): its cards and covers
 //! are changed, then put back. Covers are really downloaded.
 
 use armarius_lib::folder::card::{CARD_FILE, COVER_FILE, Card, history};
