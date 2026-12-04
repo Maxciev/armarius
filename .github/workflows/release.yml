@@ -56,6 +56,9 @@ env:
   SIGNING_ENDPOINT: https://neu.codesigning.azure.net
   SIGNING_ACCOUNT: Armarius
   CERTIFICATE_PROFILE: armarius
+  # Alder'Hand's team at Apple: who the Mac application must be signed by (written in every
+  # application it signs, so no secret).
+  APPLE_TEAM: TNQH73X6BZ
 
 jobs:
   windows:
@@ -239,6 +242,8 @@ jobs:
             said=$(spctl --assess --type execute --verbose=2 "$app" 2>&1) || { echo "$said"; echo "::error::macOS would not open this application"; exit 1; }
             echo "$said"
             case "$said" in *"Notarized Developer ID"*) ;; *) echo "::error::The application is not notarized"; exit 1 ;; esac
+            team=$(codesign -dv --verbose=2 "$app" 2>&1 | sed -n 's/^TeamIdentifier=//p')
+            if [ "$team" != "$APPLE_TEAM" ]; then echo "::error::The application is signed by the team $team, not by $APPLE_TEAM"; exit 1; fi
             xcrun stapler validate "$app"
             xcrun stapler validate "$BUNDLE/dmg/Armarius_${{ steps.version.outputs.version }}_universal.dmg"
           fi
