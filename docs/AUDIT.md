@@ -337,7 +337,7 @@ Done when: the workflow runs rustfmt, ESLint and Prettier beside its five checks
 **Done on 2026-12-04** (see the journal, "Tidying"), a commit or more for each point, tried in a browser on the test library and not in the window. What changes for the user: a configuration that names a calibre library and no library folder opens on the choice of a library; a "not found" is asked once; a releases check stopped stops inside its waits, and drops the series it was on; while Armarius runs, `index.db` cannot be deleted by hand on Windows, and has its `-wal` and `-shm` beside it. The commands moved off the window's thread run one at a time as they did on it (one lock), and the window sends the reading's notes and a batch's choices in order. 18 of 35 commands made `async`; `App.tsx` 1,694 lines to 1,161, `library.rs` 609 to 463, `lib.rs` 1,623 to 1,629 (the bodies of the commands moved into closures). Left out:
 
 - The `editable` flags of the window, which now always say yes, and `menus.ts`'s word for a library that is only read.
-- `library_plan`, `library_create`, `cancel_library_create` and `library_open`: kept, the window no longer calls them. To decide with the maintainer.
+- `library_plan`, `library_create`, `cancel_library_create` and `library_open`, which the window had not called since 2026-11-23: removed on 2026-12-04, by the maintainer's decision, with the copy of a whole library they drove (`folder/create.rs` keeps what other parts use: the copy checked against its original, the card made from a catalogue).
 - The four other places that ask the network their own way (above).
 - `index::forget` could take its write lock at once (`BEGIN IMMEDIATE`); the tests of `device.rs` and `device/shelf.rs` leave folders in the temp folder.
 
