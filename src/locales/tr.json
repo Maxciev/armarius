@@ -1066,6 +1066,7 @@
     "allUnread": "Tümünü okunmadı olarak işaretle",
     "shelves": "Bir rafa koy…",
     "takeOff": "“{{name}}” rafından al",
+    "smartShelfNote": "Akıllı raf: kendi aramasını izler",
     "noShelf": "Henüz elle yapılmış raf yok"
   },
   "palette": {

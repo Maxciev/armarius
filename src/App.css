@@ -4309,6 +4309,15 @@ body.resizing-columns {
   opacity: 0.45;
   cursor: default;
 }
+.context-menu .menu-label {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.context-menu .menu-note {
+  color: var(--muted);
+  font-size: 12px;
+}
 .context-menu button.danger {
   color: var(--error-ink);
 }

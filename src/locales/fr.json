@@ -1130,6 +1130,7 @@
     "allUnread": "Tout marquer comme non lu",
     "shelves": "Mettre sur une étagère…",
     "takeOff": "Retirer de « {{name}} »",
+    "smartShelfNote": "Étagère intelligente : elle suit sa recherche",
     "noShelf": "Aucune étagère faite à la main"
   },
   "palette": {

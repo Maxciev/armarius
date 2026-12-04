@@ -15,6 +15,8 @@ export interface MenuItem {
   keys?: string;
   /** An entry that is on or off (a shelf the books are on): ticked when on. */
   checked?: boolean;
+  /** A line under the label: why an entry is greyed, say. */
+  note?: string;
 }
 
 export interface Menu {
@@ -132,7 +134,14 @@ export function ContextMenu({ menu, onClose }: { menu: Menu; onClose: () => void
                 {item.checked ? "✓" : ""}
               </span>
             )}
-            {item.label}
+            {item.note ? (
+              <span className="menu-label">
+                {item.label}
+                <small className="menu-note">{item.note}</small>
+              </span>
+            ) : (
+              item.label
+            )}
           </span>
           {item.keys ? (
             <kbd className="menu-keys" dir="ltr">

@@ -60,6 +60,8 @@ interface MenuOptions {
   openShelf: (id: string, rename?: boolean) => void;
   /** A shelf was deleted from its menu. */
   shelfRemoved: (shelf: Shelf) => void;
+  /** Opens the search of a smart shelf in the library, to change it. */
+  openShelfSearch: (shelf: Shelf) => void;
 }
 
 /** The menus of a right click: on a book (or on the books chosen), a series, an author. */
@@ -83,6 +85,7 @@ export function useBookMenus({
   setMessage,
   openShelf,
   shelfRemoved,
+  openShelfSearch,
 }: MenuOptions) {
   const { t } = useTranslation();
   const [menu, setMenu] = useState<Menu | null>(null);
@@ -97,6 +100,8 @@ export function useBookMenus({
   };
   // the shelf made by hand whose page is shown: its books can be taken off it
   const handShelf = userShelf && !userShelf.search ? userShelf : null;
+  // a smart shelf: what it holds follows its search
+  const smartShelf = userShelf?.search ? userShelf : null;
   /** The shelves made by hand, in place of the menu it was opened from: ticked when the books are all on one. */
   const openShelvesMenu = (books: Book[], at: Point) => {
     const manual = shelves.list.filter((s) => !s.search);
@@ -125,6 +130,7 @@ export function useBookMenus({
     chooseAll,
     chooseNone: () => setSelection(NOTHING),
     takeOff: handShelf ? { name: handShelf.name, run: (books) => void putOnShelf(handShelf, books, false) } : undefined,
+    smartShelf: smartShelf ? { name: smartShelf.name, openSearch: () => openShelfSearch(smartShelf) } : undefined,
   };
   /** The menu of a book; of all the books chosen when it is one of them. */
   const openBookMenu = (book: Book, at: Point, choosable = true) => {

@@ -1130,6 +1130,7 @@
     "allUnread": "Segna tutti come non letti",
     "shelves": "Metti su uno scaffale…",
     "takeOff": "Togli da «{{name}}»",
+    "smartShelfNote": "Scaffale intelligente: segue la sua ricerca",
     "noShelf": "Ancora nessuno scaffale fatto a mano"
   },
   "palette": {
