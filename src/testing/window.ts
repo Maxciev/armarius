@@ -3,7 +3,7 @@
 // `// @vitest-environment jsdom`.
 //
 // - Every element is as large as a window of 1,000 × 700 pixels, sits at the top and can be
-//   scrolled as far as one likes: the wall,
+//   scrolled to the end of the list it holds: the wall,
 //   the table and the Series page draw what fits in such a window (they are virtualized), so a
 //   test knows how many covers are drawn and can scroll to draw others.
 // - Scrolling is kept per element and says so with a `scroll` event, as a browser does.
@@ -33,8 +33,26 @@ sized("clientHeight", () => WINDOW.height);
 sized("offsetWidth", () => WINDOW.width);
 sized("offsetHeight", () => WINDOW.height);
 sized("offsetTop", () => 0);
-// (whatever an element holds can be scrolled through: the virtualized lists scroll as far as they ask)
-sized("scrollHeight", () => 10_000_000);
+
+/**
+ * How tall what an element holds is: the height its virtualized list gives itself (its `style`),
+ * as a browser would lay it out. An element that holds no such list can be scrolled as far as one
+ * likes.
+ */
+function held(element: Element): number {
+  let tallest = 0;
+  for (const inside of element.querySelectorAll<HTMLElement>("[style*='height']")) {
+    const height = parseFloat(inside.style.height);
+    if (height > tallest) tallest = height;
+  }
+  return tallest || 10_000_000;
+}
+Object.defineProperty(HTMLElement.prototype, "scrollHeight", {
+  configurable: true,
+  get(this: HTMLElement) {
+    return held(this);
+  },
+});
 Element.prototype.getBoundingClientRect = box;
 
 Object.defineProperty(Element.prototype, "scrollTop", {
@@ -43,7 +61,9 @@ Object.defineProperty(Element.prototype, "scrollTop", {
     return scrolled.get(this) ?? 0;
   },
   set(this: Element, top: number) {
-    scrolled.set(this, Math.max(0, top));
+    // (no further than its end, as in a browser: a list scrolled past what it holds sets itself right
+    // later, at a moment no test can wait for)
+    scrolled.set(this, Math.max(0, Math.min(top, held(this) - WINDOW.height)));
     this.dispatchEvent(new Event("scroll"));
   },
 });
