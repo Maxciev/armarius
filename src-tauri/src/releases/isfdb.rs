@@ -639,6 +639,8 @@ pub fn find(http: &Http, query: &str, authors: &[String], language: &str, owned:
     }
     match ask(http, query, authors, language, owned) {
         Ok(found) => found,
+        // a check stopped by the reader says nothing about ISFDB
+        Err(e) if e.code == "cancelled" => None,
         Err(_) => {
             *RESTING.lock().expect("isfdb rest") = Some(Instant::now());
             None

@@ -6,6 +6,7 @@
 use armarius_lib::{library, releases, settings};
 use std::collections::HashSet;
 use std::path::PathBuf;
+use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 
 fn main() {
@@ -14,7 +15,7 @@ fn main() {
     let view = library::load(&data).expect("library").expect("an imported library");
     let only: Option<HashSet<String>> = if args.len() > 1 { Some(args[1..].iter().cloned().collect()) } else { None };
     let current = settings::load(&data);
-    let summary = releases::run(&data, &view.books, &current, true, only, &AtomicBool::new(false), |event| {
+    let summary = releases::run(&data, &view.books, &current, true, only, &Arc::new(AtomicBool::new(false)), |event| {
         if let releases::Event::Unit { unit } = event {
             let count = |s: releases::VolumeStatus| unit.volumes.iter().filter(|v| v.status == s).count();
             println!(

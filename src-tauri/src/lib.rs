@@ -8,6 +8,7 @@ pub mod folder;
 pub mod hardcover_auth;
 pub mod library;
 pub mod migrate;
+pub mod net;
 pub mod reading;
 pub mod releases;
 pub mod series_search;
