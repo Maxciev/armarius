@@ -1539,6 +1539,8 @@ pub fn run() {
         .expect("error while running tauri application");
 }
 
+mod outside_tests;
+
 #[cfg(test)]
 mod tests {
     use super::*;
