@@ -334,7 +334,7 @@ mod tests {
         fs::write(tmp.join("photos/holiday.jpg"), b"x").unwrap();
         assert_eq!(crate::folder::open(&data, &tmp.join("photos"), 0).unwrap_err().code, "targetNotEmpty");
         let view = crate::folder::open(&data, &library, 0).unwrap();
-        assert_eq!((view.kind, view.books.len(), view.calibre_library.as_str()), ("folder", 0, ""));
+        assert_eq!((view.folder.as_str(), view.books.len()), (library.to_string_lossy().as_ref(), 0));
         fs::create_dir_all(inbox.join("more/.hidden")).unwrap();
         write_epub(&inbox.join("download (3).epub"), MORT_OPF, Some(("images/the cover.png", &png(80, 120))));
         fs::write(inbox.join("download (3).pdf"), b"the same book, as a PDF").unwrap();
@@ -378,8 +378,10 @@ mod tests {
         let own = add(&library, &data, std::slice::from_ref(&library), 1_795_430_100, |_, _| {}).unwrap();
         assert_eq!((own.added.len(), own.duplicates.len(), own.ignored), (0, 0, 0));
         // opening the folder again (from another device, say) finds the same books
+        crate::folder::index::close(&data);
         let _ = fs::remove_dir_all(&data);
         assert_eq!(crate::folder::open(&data, &library, 0).unwrap().books.len(), 3);
+        crate::folder::index::close(&data);
         let _ = fs::remove_dir_all(&tmp);
     }
 
@@ -440,6 +442,7 @@ mod tests {
         .unwrap();
         assert_eq!((again.added.len(), again.duplicates.len(), again.moved, again.left.len()), (0, 2, 0, 0));
         assert!(inbox.join("again.mobi").is_file() && inbox.join("more/Stuck - Nobody.epub").is_file());
+        crate::folder::index::close(&data);
         let _ = fs::remove_dir_all(&tmp);
     }
 

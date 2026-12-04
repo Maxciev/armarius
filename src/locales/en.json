@@ -50,7 +50,6 @@
     "shown_other": "{{count, number}} books out of {{total, number}}"
   },
   "foot": {
-    "calibreLibrary": "calibre library",
     "openedIn": "Opened in {{ms, number}} ms",
     "language": "Language",
     "rescan": "Read the folder again"
@@ -602,7 +601,6 @@
   },
   "folder": {
     "title": "My library",
-    "banner": "Your books are only shown from calibre. Choose your library’s folder to organize them and add new ones.",
     "bannerAction": "Choose my library",
     "stop": "Stop",
     "stopping": "Stopping…",
@@ -776,7 +774,6 @@
     "remove": "Remove from the library…",
     "removeConfirm": "Remove “{{title}}” from your library? Its folder, with its files, goes to the recycle bin of your computer.",
     "removed": "“{{title}}” was removed from your library. Its folder is in the recycle bin.",
-    "readOnly": "This book is in your calibre library, which Armarius only reads. Create your Armarius library to edit it.",
     "saved": "Saved. The earlier version is kept: you can undo.",
     "savedClosed": "“{{title}}” is saved. To undo, open its page again.",
     "undone": "The last change was undone.",
@@ -899,8 +896,6 @@
     "failed_other": "{{n}} books could not be taken in:",
     "duplicates_one": "{{n}} file is the copy of another book and was left where it was:",
     "duplicates_other": "{{n}} files are copies of other books and were left where they were:",
-    "legacy": "This calibre library is only shown, not managed. Choose your library’s folder (it can be this same one) to organize your books and add new ones.",
-    "useCalibre": "Use my calibre library’s folder",
     "change": "To use another folder as your library, choose it here. The current folder is not modified.",
     "next": "Next step: organize your library. For each book, Armarius looks for clean details (title, author, series, summary, cover) and proposes them to you. Nothing is changed without your approval.",
     "organize": "Organize my library"

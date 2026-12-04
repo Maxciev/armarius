@@ -405,6 +405,7 @@ mod tests {
         drop(conn);
         let none = find(&library, &data, &cancel, &|_, total| assert_eq!(total, 0)).unwrap();
         assert_eq!((none.compared, none.skipped, none.wholes.len()), (1, 1, 0));
+        crate::folder::index::close(&data);
         let _ = fs::remove_dir_all(&tmp);
     }
 
@@ -469,6 +470,7 @@ mod tests {
         // stopped: nothing is said, and nothing is lost
         cancel.store(true, Ordering::SeqCst);
         assert_eq!(find(&library, &data, &cancel, &|_, _| {}).unwrap_err().code, "cancelled");
+        crate::folder::index::close(&data);
         let _ = fs::remove_dir_all(&tmp);
         let _: PathBuf = tmp;
     }

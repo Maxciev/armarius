@@ -44,6 +44,8 @@ export function madeUpBooks(count = 24): Book[] {
       added: `2026-${String((n % 11) + 1).padStart(2, "0")}-01T00:00:00+00:00`,
       rating: null,
       hasCover: true,
+      // (a library folder names each cover's thumbnail after the book's card)
+      thumb: `thumb-${id}.jpg`,
       hasComments: false,
       path: `${authors[n % authors.length]}/Book ${id}`,
       uuid: `uuid-${id}`,
@@ -64,7 +66,7 @@ export class Backend {
 
   /** What the window is sent when it asks for the library. */
   view(): LibraryView {
-    return { kind: "folder", calibreLibrary: "", folder: "D:/Books", folderReachable: true, importedAt: 1, thumbsDir: "D:/Data/thumbs", books: this.books, loadMs: 1 };
+    return { folder: "D:/Books", folderReachable: true, importedAt: 1, thumbsDir: "D:/Data/thumbs", books: this.books, loadMs: 1 };
   }
 
   /** Replaces the answer to one command. */
@@ -191,7 +193,6 @@ export class Backend {
           sources: {},
           history: 0,
           folder: `D:/Books/${book.path}`,
-          editable: true,
         };
       }
       case "book_own_covers":

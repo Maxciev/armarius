@@ -25,8 +25,6 @@ interface Props {
   adoption: Adoption;
   onAdopt: (target: string) => void;
   onStop: () => void;
-  /** A folder to propose with one click (the calibre library Armarius was showing). */
-  suggest?: string;
   /** False when a library is already open: the button then says "another folder". */
   first: boolean;
 }
@@ -35,7 +33,7 @@ interface Props {
  * Choosing the folder of the library: Armarius says what it found there and what it will do,
  * and only then, on the user's word, takes the folder as its library.
  */
-export function LibraryChooser({ adoption, onAdopt, onStop, suggest, first }: Props) {
+export function LibraryChooser({ adoption, onAdopt, onStop, first }: Props) {
   const { t, i18n } = useTranslation();
   const [found, setFound] = useState<LibraryFound | null>(null);
   const [looking, setLooking] = useState(false);
@@ -129,11 +127,6 @@ export function LibraryChooser({ adoption, onAdopt, onStop, suggest, first }: Pr
         <button type="button" className={usable || !first ? "secondary" : "primary"} onClick={choose} disabled={looking}>
           {looking ? t("welcome.looking") : found || !first ? t("welcome.chooseAnother") : t("welcome.choose")}
         </button>
-        {suggest && found?.target !== suggest ? (
-          <button type="button" className="secondary" onClick={() => look(suggest)} disabled={looking}>
-            {t("welcome.useCalibre")}
-          </button>
-        ) : null}
       </div>
     </div>
   );

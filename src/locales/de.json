@@ -50,7 +50,6 @@
     "shown_other": "{{count, number}} Bücher von {{total, number}}"
   },
   "foot": {
-    "calibreLibrary": "calibre-Bibliothek",
     "openedIn": "Geöffnet in {{ms, number}} ms",
     "language": "Sprache",
     "rescan": "Ordner neu einlesen"
@@ -602,7 +601,6 @@
   },
   "folder": {
     "title": "Meine Bibliothek",
-    "banner": "Ihre Bücher werden nur aus calibre angezeigt. Wählen Sie den Ordner Ihrer Bibliothek aus, um sie zu ordnen und neue hinzuzufügen.",
     "bannerAction": "Meine Bibliothek auswählen",
     "stop": "Anhalten",
     "stopping": "Wird angehalten…",
@@ -776,7 +774,6 @@
     "remove": "Aus der Bibliothek entfernen…",
     "removeConfirm": "„{{title}}“ aus Ihrer Bibliothek entfernen? Der Ordner des Buches kommt mit seinen Dateien in den Papierkorb Ihres Computers.",
     "removed": "„{{title}}“ wurde aus Ihrer Bibliothek entfernt. Der Ordner des Buches liegt im Papierkorb.",
-    "readOnly": "Dieses Buch liegt in Ihrer calibre-Bibliothek, die Armarius nur liest. Legen Sie Ihre Armarius-Bibliothek an, um es zu bearbeiten.",
     "saved": "Gespeichert. Die frühere Fassung bleibt erhalten: Sie können die Änderung rückgängig machen.",
     "savedClosed": "„{{title}}“ ist gespeichert. Zum Rückgängigmachen öffnen Sie die Seite des Buches erneut.",
     "undone": "Die letzte Änderung wurde rückgängig gemacht.",
@@ -899,8 +896,6 @@
     "failed_other": "{{n}} Bücher konnten nicht aufgenommen werden:",
     "duplicates_one": "{{n}} Datei ist die Kopie eines anderen Buches und wurde an ihrem Platz belassen:",
     "duplicates_other": "{{n}} Dateien sind Kopien anderer Bücher und wurden an ihrem Platz belassen:",
-    "legacy": "Diese calibre-Bibliothek wird nur angezeigt, nicht verwaltet. Wählen Sie den Ordner Ihrer Bibliothek aus (es kann derselbe sein), um Ihre Bücher zu ordnen und neue hinzuzufügen.",
-    "useCalibre": "Ordner meiner calibre-Bibliothek verwenden",
     "change": "Um einen anderen Ordner als Bibliothek zu verwenden, wählen Sie ihn hier aus. Der aktuelle Ordner wird nicht verändert.",
     "next": "Nächster Schritt: Ihre Bibliothek ordnen. Für jedes Buch sucht Armarius saubere Angaben (Titel, Autor, Reihe, Zusammenfassung, Cover) und schlägt sie Ihnen vor. Nichts wird ohne Ihre Zustimmung geändert.",
     "organize": "Meine Bibliothek ordnen"

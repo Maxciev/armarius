@@ -60,6 +60,7 @@ fn the_filter_by_reader_shows_what_each_reader_holds_and_what_none_does() {
     fs::write(folder.join(".armarius/readers/kindle-1.json"), b"{\"key\": \"kindle-1\", \"books\": [").unwrap();
     assert_eq!(on(&data, &folder, "kobo-1"), expected);
     assert!(on(&data, &folder, "kindle-1").is_empty());
+    crate::folder::index::close(&data);
     let _ = fs::remove_dir_all(&root);
 }
 
@@ -82,5 +83,6 @@ fn a_damaged_shelf_file_hides_that_shelf_alone() {
     assert_eq!(fs::read(&file).unwrap(), &bytes[..bytes.len() / 2]);
     // the other one still takes books
     assert_eq!(shelves::put(&folder, &data, &summer.id, &[id(&ids, "card-1")], true, 0).unwrap().books.len(), 2);
+    crate::folder::index::close(&data);
     let _ = fs::remove_dir_all(&root);
 }

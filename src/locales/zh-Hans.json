@@ -45,7 +45,6 @@
     "shown_other": "{{count, number}} 本书（共 {{total, number}} 本）"
   },
   "foot": {
-    "calibreLibrary": "calibre 书库",
     "openedIn": "打开用时 {{ms, number}} 毫秒",
     "language": "语言",
     "rescan": "重新读取文件夹"
@@ -583,7 +582,6 @@
   },
   "folder": {
     "title": "我的书库",
-    "banner": "您的书目前只是从 calibre 中显示出来。请选择您书库所在的文件夹，以便整理这些书并添加新书。",
     "bannerAction": "选择我的书库",
     "stop": "停止",
     "stopping": "正在停止…",
@@ -734,7 +732,6 @@
     "remove": "从书库中移除…",
     "removeConfirm": "要把“{{title}}”从您的书库中移除吗？它的文件夹连同其中的文件会被移到电脑的回收站。",
     "removed": "“{{title}}”已从您的书库中移除。它的文件夹在回收站里。",
-    "readOnly": "这本书在您的 calibre 书库里，Armarius 只读取它。创建您的 Armarius 书库，就可以编辑这本书。",
     "saved": "已保存。之前的版本会保留：您可以撤销。",
     "savedClosed": "“{{title}}”已保存。如需撤销，请重新打开它的页面。",
     "undone": "已撤销上一次更改。",
@@ -846,8 +843,6 @@
     "missingFiles_other": "calibre 列出的 {{n}} 个文件不在此文件夹中：",
     "failed_other": "{{n}} 本书未能收录：",
     "duplicates_other": "{{n}} 个文件是其他书的副本，已留在原处：",
-    "legacy": "这个 calibre 书库只是被显示，并没有被管理。请选择您书库所在的文件夹（可以就是这同一个文件夹），以便整理您的书并添加新书。",
-    "useCalibre": "使用我的 calibre 书库所在的文件夹",
     "change": "如果要把另一个文件夹用作您的书库，请在这里选择。当前的文件夹不会被修改。",
     "next": "下一步：整理您的书库。Armarius 会为每本书查找规范的信息（书名、作者、系列、简介、封面），并提交给您确认。未经您同意，不会更改任何内容。",
     "organize": "整理我的书库"

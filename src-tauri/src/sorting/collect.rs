@@ -17,16 +17,15 @@
 
 use super::text::{head, norm as base_norm};
 use crate::bookfile;
-use crate::releases::http::USER_AGENT;
+use crate::net::{Client, Failure, Reply, Retry, USER_AGENT};
 use fancy_regex::Regex as FancyRegex;
 use regex::Regex;
 use serde_json::{Map, Value, json};
 use std::collections::HashMap;
 use std::path::Path;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, LazyLock, Mutex};
-use std::thread::sleep;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 use unicode_normalization::UnicodeNormalization;
 
 /// The services asked, each with the shortest pause between two requests it tolerates.
@@ -61,11 +60,20 @@ impl Service {
     }
 }
 
-/// Network access shared by the collectors of a run.
+/// Two more tries after a failure, as the script does, 2 then 5 seconds later. A refusal that
+/// another try cannot change (a "not found") is not asked again.
+const RETRY: Retry = Retry {
+    after_error: 3,
+    after_status: 3,
+    error_wait: |attempt| Duration::from_secs(2 + 3 * (u64::from(attempt) - 1)),
+    status_wait: |attempt, _| Duration::from_secs(2 + 3 * (u64::from(attempt) - 1)),
+};
+
+/// Network access shared by the collectors of a run: a face of `crate::net`, whose errors are
+/// words ("HTTP 404", "cancelled").
 pub struct Net {
-    agent: ureq::Agent,
-    last: Mutex<HashMap<Service, Arc<Mutex<Option<Instant>>>>>,
-    cancel: Arc<AtomicBool>,
+    client: Client<Service>,
+    retry: Retry,
     hardcover_token: Option<String>,
     /// Without a personal key Google Books shares one daily allowance between everybody, and
     /// mostly answers "too many requests".
@@ -74,60 +82,51 @@ pub struct Net {
 
 impl Net {
     pub fn new(cancel: Arc<AtomicBool>, hardcover_token: Option<String>, google_books_key: Option<String>) -> Self {
-        let agent: ureq::Agent = ureq::Agent::config_builder().http_status_as_error(false).timeout_global(Some(Duration::from_secs(30))).build().into();
-        Net { agent, last: Mutex::new(HashMap::new()), cancel, hardcover_token, google_books_key: google_books_key.filter(|k| !k.trim().is_empty()) }
+        Net { client: Client::new(Duration::from_secs(30), Some(cancel)), retry: RETRY, hardcover_token, google_books_key: google_books_key.filter(|k| !k.trim().is_empty()) }
     }
 
     pub fn cancelled(&self) -> bool {
-        self.cancel.load(Ordering::Relaxed)
+        self.client.cancelled()
     }
 
-    /// Waits for this service's turn: a minimum time between the STARTS of two requests.
-    fn turn(&self, service: Service) {
-        let slot = self.last.lock().expect("throttles").entry(service).or_default().clone();
-        let mut last = slot.lock().expect("throttle");
-        if let Some(previous) = *last {
-            let elapsed = previous.elapsed();
-            if elapsed < service.pause() {
-                sleep(service.pause() - elapsed);
-            }
-        }
-        *last = Some(Instant::now());
+    /// Waits `length`, or less when the run is cancelled. False when it was.
+    pub fn wait(&self, length: Duration) -> bool {
+        self.client.wait(length)
     }
 
-    fn request(&self, service: Service, url: &str, max_bytes: Option<u64>, user_agent: &str) -> Result<(u16, Vec<u8>, Option<u64>), String> {
-        if self.cancelled() {
-            return Err("cancelled".into());
+    /// Sends one GET with `retry`'s patience: the status, the body and the seconds the service
+    /// asked us to wait.
+    fn ask(&self, service: Service, url: &str, max_bytes: Option<u64>, retry: &Retry) -> Result<(u16, Vec<u8>, Option<u64>), String> {
+        let asked = self.client.ask(service, service.pause(), retry, |agent| {
+            let mut response = agent.get(url).header("User-Agent", USER_AGENT).header("Accept", "*/*").call().map_err(|e| e.to_string())?;
+            let (status, retry_after) = (response.status().as_u16(), crate::net::retry_after(&response));
+            let bytes = response.body_mut().with_config().limit(max_bytes.unwrap_or(64 << 20)).read_to_vec();
+            // a size limit reached is what was asked for, not a failure
+            let bytes = match (bytes, max_bytes) {
+                (Ok(bytes), _) => bytes,
+                (Err(_), Some(_)) => return Err("partial".to_string()),
+                (Err(e), None) => return Err(e.to_string()),
+            };
+            Ok(Reply { status, retry_after, body: bytes })
+        });
+        match asked {
+            Ok(reply) => Ok((reply.status, reply.body, reply.retry_after)),
+            Err(Failure::Stopped) => Err("cancelled".into()),
+            Err(Failure::Failed(e)) => Err(e),
         }
-        self.turn(service);
-        let mut response = self.agent.get(url).header("User-Agent", user_agent).header("Accept", "*/*").call().map_err(|e| e.to_string())?;
-        let status = response.status().as_u16();
-        let retry_after = response.headers().get("retry-after").and_then(|v| v.to_str().ok()).and_then(|v| v.trim().parse::<u64>().ok());
-        let bytes = response.body_mut().with_config().limit(max_bytes.unwrap_or(64 << 20)).read_to_vec();
-        // a size limit reached is what was asked for, not a failure
-        let bytes = match (bytes, max_bytes) {
-            (Ok(bytes), _) => bytes,
-            (Err(_), Some(_)) => return Err("partial".into()),
-            (Err(e), None) => return Err(e.to_string()),
-        };
-        Ok((status, bytes, retry_after))
+    }
+
+    /// One GET, whatever it answers.
+    fn request(&self, service: Service, url: &str) -> Result<(u16, Vec<u8>, Option<u64>), String> {
+        self.ask(service, url, None, &Retry::ONCE)
     }
 
     /// GET with two more tries after a failure, as the script does.
     pub fn get(&self, service: Service, url: &str) -> Result<Vec<u8>, String> {
-        let mut last = String::new();
-        for attempt in 0..3u64 {
-            match self.request(service, url, None, USER_AGENT) {
-                Ok((200..=299, bytes, _)) => return Ok(bytes),
-                Ok((status, _, _)) => last = format!("HTTP {status}"),
-                Err(e) if e == "cancelled" => return Err(e),
-                Err(e) => last = e,
-            }
-            if attempt < 2 {
-                sleep(Duration::from_secs(2 + 3 * attempt));
-            }
+        match self.ask(service, url, None, &self.retry)? {
+            (200..=299, bytes, _) => Ok(bytes),
+            (status, _, _) => Err(format!("HTTP {status}")),
         }
-        Err(last)
     }
 
     pub fn get_json(&self, service: Service, url: &str) -> Result<Value, String> {
@@ -136,14 +135,11 @@ impl Net {
 
     /// Width and height of an image on the web, reading as little of it as possible.
     pub fn image_dims(&self, service: Service, url: &str) -> Option<(u32, u32)> {
-        if self.cancelled() {
+        let reply = self.client.ask(service, service.pause(), &Retry::ONCE, |agent| agent.get(url).header("User-Agent", USER_AGENT).call().map(Reply::of)).ok()?;
+        if !(200..=299).contains(&reply.status) {
             return None;
         }
-        self.turn(service);
-        let mut response = self.agent.get(url).header("User-Agent", USER_AGENT).call().ok()?;
-        if !(200..=299).contains(&response.status().as_u16()) {
-            return None;
-        }
+        let mut response = reply.body;
         // the size is in the first bytes of the file
         let mut start = Vec::new();
         let mut reader = response.body_mut().as_reader();
@@ -163,9 +159,13 @@ impl Net {
         let url = format!("https://en.wikipedia.org/w/api.php?{}", query.join("&"));
         // someone is waiting in front of the window: one more try after a short wait, not minutes
         for attempt in 0..2u64 {
-            match self.request(Service::Wikipedia, &url, None, USER_AGENT)? {
+            match self.request(Service::Wikipedia, &url)? {
                 (200..=299, bytes, _) => return serde_json::from_slice(&bytes).map_err(|e| e.to_string()),
-                (429, _, retry_after) if attempt < 1 => sleep(Duration::from_secs(retry_after.filter(|s| *s > 0).unwrap_or(10).min(20))),
+                (429, _, retry_after) if attempt < 1 => {
+                    if !self.wait(Duration::from_secs(retry_after.filter(|s| *s > 0).unwrap_or(10).min(20))) {
+                        return Err("cancelled".into());
+                    }
+                }
                 (status, _, _) => return Err(format!("HTTP {status}")),
             }
         }
@@ -174,21 +174,17 @@ impl Net {
 
     fn hardcover(&self, query: &str, variables: Value) -> Result<Value, String> {
         let token = self.hardcover_token.as_deref().ok_or("no token")?;
-        if self.cancelled() {
-            return Err("cancelled".into());
-        }
-        self.turn(Service::Hardcover);
-        let mut response = self
-            .agent
-            .post("https://api.hardcover.app/v1/graphql")
-            .header("User-Agent", USER_AGENT)
-            .header("Authorization", &format!("Bearer {}", token.trim().trim_start_matches("Bearer ").trim()))
-            .send_json(json!({ "query": query, "variables": variables }))
-            .map_err(|e| e.to_string())?;
-        let status = response.status().as_u16();
-        if !(200..=299).contains(&status) {
-            return Err(format!("HTTP {status}"));
-        }
+        let auth = format!("Bearer {}", token.trim().trim_start_matches("Bearer ").trim());
+        let body = json!({ "query": query, "variables": variables });
+        let asked = self.client.ask(Service::Hardcover, Service::Hardcover.pause(), &Retry::ONCE, |agent| {
+            agent.post("https://api.hardcover.app/v1/graphql").header("User-Agent", USER_AGENT).header("Authorization", &auth).send_json(&body).map(Reply::of)
+        });
+        let mut response = match asked {
+            Ok(reply) if (200..=299).contains(&reply.status) => reply.body,
+            Ok(reply) => return Err(format!("HTTP {}", reply.status)),
+            Err(Failure::Stopped) => return Err("cancelled".into()),
+            Err(Failure::Failed(e)) => return Err(e.to_string()),
+        };
         let body: Value = response.body_mut().read_json().map_err(|e| e.to_string())?;
         if let Some(errors) = body.get("errors").filter(|e| !e.is_null()) {
             return Err(head(&errors.to_string(), 300).to_string());
@@ -556,10 +552,9 @@ fn isfdb_lookup(net: &Net, index: &IsfdbIndex, variants: &[String], pages: &mut 
                     }
                     Err(e) => last = e,
                 }
-                if net.cancelled() || attempt == 1 {
+                if attempt == 1 || !net.wait(Duration::from_secs(5)) {
                     break;
                 }
-                sleep(Duration::from_secs(5));
             }
             json!({ "id": id, "error": last })
         })());
@@ -904,7 +899,7 @@ fn gbooks_lookup(net: &Net, variants: &[String], author_last: &str, lang: &str) 
             url.push_str(&format!("&key={}", encode(key.trim())));
         }
         // (the address holds the key: errors say what happened, never where)
-        let items = match net.request(Service::GoogleBooks, &url, None, USER_AGENT) {
+        let items = match net.request(Service::GoogleBooks, &url) {
             Ok((200..=299, bytes, _)) => serde_json::from_slice::<Value>(&bytes).ok().and_then(|body| body.get("items").and_then(Value::as_array).cloned()).unwrap_or_default(),
             Ok((429, _, _)) => return json!({ "error": "HTTP 429: too many requests; a personal key lifts the limit" }),
             Ok((status, bytes, _)) => {
@@ -1304,7 +1299,7 @@ pub fn check_google_key(key: &str) -> Result<(), String> {
     let net = Net::new(Arc::new(AtomicBool::new(false)), None, None);
     let url = format!("https://www.googleapis.com/books/v1/volumes?{}&key={}", query(&[("q", "isbn:9780441172719"), ("maxResults", "1")]), encode(key.trim()));
     // (the address holds the key: errors say what happened, never where)
-    match net.request(Service::GoogleBooks, &url, None, USER_AGENT) {
+    match net.request(Service::GoogleBooks, &url) {
         Ok((200..=299, _, _)) => Ok(()),
         Ok((status, bytes, _)) => {
             let said = serde_json::from_slice::<Value>(&bytes).ok().and_then(|body| body["error"]["message"].as_str().map(str::to_string)).unwrap_or_default();
@@ -1700,5 +1695,45 @@ mod tests {
         assert!(!apple_title_ok("Wild Cards", "Wild Cards (Tome 1)", &index, "eng"));
         assert!(!apple_other_work("Mortimer (édition française)", "fra") && apple_other_work("1984 (French Edition)", "eng"));
         assert!(apple_other_work("La Horde du Contrevent (bande dessinée)", "fra"));
+    }
+
+    fn quick_net(cancel: Arc<AtomicBool>) -> Net {
+        let mut net = Net::new(cancel, None, None);
+        net.retry = Retry { error_wait: |_| Duration::from_millis(10), status_wait: |_, _| Duration::from_millis(10), ..RETRY };
+        net
+    }
+
+    #[test]
+    fn a_not_found_is_asked_once() {
+        let server = crate::net::testing::serve(|_| (404, "{}"));
+        assert_eq!(quick_net(Arc::default()).get(Service::Bnf, &server.url), Err("HTTP 404".to_string()));
+        assert_eq!(server.count(), 1);
+    }
+
+    #[test]
+    fn a_busy_service_is_asked_three_times() {
+        let server = crate::net::testing::serve(|n| if n < 3 { (503, "{}") } else { (200, "[1]") });
+        assert_eq!(quick_net(Arc::default()).get_json(Service::Bnf, &server.url), Ok(json!([1])));
+        assert_eq!(server.count(), 3);
+        let always = crate::net::testing::serve(|_| (500, "{}"));
+        assert_eq!(quick_net(Arc::default()).get(Service::Bnf, &always.url), Err("HTTP 500".to_string()));
+        assert_eq!(always.count(), 3);
+    }
+
+    #[test]
+    fn a_cancel_stops_the_wait_before_another_try() {
+        let server = crate::net::testing::serve(|_| (503, "{}"));
+        let cancel = Arc::new(AtomicBool::new(false));
+        // the real patience: two seconds before the second try
+        let net = Net::new(cancel.clone(), None, None);
+        let flag = cancel.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(100));
+            flag.store(true, std::sync::atomic::Ordering::Relaxed);
+        });
+        let began = std::time::Instant::now();
+        assert_eq!(net.get(Service::Bnf, &server.url), Err("cancelled".to_string()));
+        assert!(began.elapsed() < Duration::from_secs(1), "{:?}", began.elapsed());
+        assert_eq!(server.count(), 1);
     }
 }

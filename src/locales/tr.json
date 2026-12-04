@@ -50,7 +50,6 @@
     "shown_other": "{{count, number}} kitap / {{total, number}}"
   },
   "foot": {
-    "calibreLibrary": "calibre kitaplığı",
     "openedIn": "{{ms, number}} ms’de açıldı",
     "language": "Dil",
     "rescan": "Klasörü yeniden oku"
@@ -602,7 +601,6 @@
   },
   "folder": {
     "title": "Kitaplığım",
-    "banner": "Kitaplarınız yalnızca calibre’den gösteriliyor. Onları düzenlemek ve yenilerini eklemek için kitaplığınızın klasörünü seçin.",
     "bannerAction": "Kitaplığımı seç",
     "stop": "Durdur",
     "stopping": "Durduruluyor…",
@@ -776,7 +774,6 @@
     "remove": "Kitaplıktan kaldır…",
     "removeConfirm": "“{{title}}” kitaplığınızdan kaldırılsın mı? Kitabın klasörü, içindeki dosyalarla birlikte bilgisayarınızın Geri Dönüşüm Kutusu’na gider.",
     "removed": "“{{title}}” kitaplığınızdan kaldırıldı. Kitabın klasörü Geri Dönüşüm Kutusu’nda.",
-    "readOnly": "Bu kitap calibre kitaplığınızda; Armarius bu kitaplığı yalnızca okur. Kitabı düzenlemek için Armarius kitaplığınızı oluşturun.",
     "saved": "Kaydedildi. Önceki sürüm saklanıyor: Değişikliği geri alabilirsiniz.",
     "savedClosed": "“{{title}}” kaydedildi. Geri almak için sayfasını yeniden açın.",
     "undone": "Son değişiklik geri alındı.",
@@ -899,8 +896,6 @@
     "failed_other": "{{n}} kitap kitaplığa alınamadı:",
     "duplicates_one": "{{n}} dosya başka bir kitabın kopyası ve olduğu yerde bırakıldı:",
     "duplicates_other": "{{n}} dosya başka kitapların kopyası ve oldukları yerde bırakıldı:",
-    "legacy": "Bu calibre kitaplığı yalnızca gösteriliyor, yönetilmiyor. Kitaplarınızı düzenlemek ve yenilerini eklemek için kitaplığınızın klasörünü seçin (bu aynı klasör olabilir).",
-    "useCalibre": "calibre kitaplığımın klasörünü kullan",
     "change": "Kitaplığınız olarak başka bir klasör kullanmak için onu buradan seçin. Şu anki klasör değiştirilmez.",
     "next": "Sonraki adım: kitaplığınızı düzenlemek. Armarius her kitap için temiz bilgiler (başlık, yazar, seri, özet, kapak) arar ve bunları size önerir. Onayınız olmadan hiçbir şey değiştirilmez.",
     "organize": "Kitaplığımı düzenle"

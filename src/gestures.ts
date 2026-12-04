@@ -1,0 +1,237 @@
+// Everyday gestures: several books chosen, the right click, the keyboard. What each gesture does
+// to the books is in `bookActions.ts` and `menus.ts`; here is how the window hears them.
+
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useTranslation } from "react-i18next";
+import type { Book } from "./types";
+import type { AuthorInfo, SeriesInfo } from "./library";
+import type { Shelf, Shelves } from "./finding";
+import type { Menu } from "./components/ContextMenu";
+import type { Point } from "./bookList";
+import type { useBookActions } from "./bookActions";
+import { bookMenu, groupMenu, type BookMenuActions } from "./menus";
+import { NOTHING, allOf, among, toggled, type Selection } from "./selection";
+import { typing } from "./keys";
+import { layered } from "./popover";
+
+/**
+ * The books chosen on the wall or in the table. `listed`: the books of the page shown, when it
+ * is a wall or a table of books; `page`: the page shown (another page, none is chosen).
+ */
+export function useChoosing(listed: Book[] | null, page: object, editable: boolean, listAwaited: boolean) {
+  const [selection, setSelection] = useState<Selection>(NOTHING);
+  const chosenBooks = useMemo(() => (listed && selection.ids.size ? listed.filter((b) => selection.ids.has(b.id)) : []), [listed, selection]);
+  // a book that left the page (removed, filtered out) is no longer chosen; another page, none is
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- a book that left the page is no longer chosen
+    setSelection((now) => (listed ? among(now, new Set(listed.map((b) => b.id))) : now.ids.size ? NOTHING : now));
+  }, [listed]);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- another page, nothing chosen
+  useEffect(() => setSelection((now) => (now.ids.size || now.anchor !== null ? NOTHING : now)), [page]);
+  const chooseAll = () => {
+    if (!editable || !listed?.length || listAwaited) return false;
+    setSelection(allOf(listed.map((b) => b.id)));
+    return true;
+  };
+  return { selection, setSelection, chosenBooks, chooseAll };
+}
+
+interface MenuOptions {
+  editable: boolean;
+  shelves: Shelves;
+  /** The shelf whose page is shown, if any. */
+  userShelf: Shelf | undefined;
+  series: SeriesInfo[];
+  authors: AuthorInfo[];
+  selection: Selection;
+  setSelection: (selection: Selection | ((now: Selection) => Selection)) => void;
+  chosenBooks: Book[];
+  chooseAll: () => boolean;
+  actions: ReturnType<typeof useBookActions>;
+  openBook: (book: Book) => void;
+  readBook: (book: Book) => void;
+  organize: (books: Book[], name?: string) => void;
+  openAuthor: (name: string) => void;
+  setView: (view: { kind: "serie"; name: string }) => void;
+  startWatch: (force: boolean, series?: string[]) => void;
+  setMessage: (message: string) => void;
+}
+
+/** The menus of a right click: on a book (or on the books chosen), a series, an author. */
+export function useBookMenus({
+  editable,
+  shelves,
+  userShelf,
+  series,
+  authors,
+  selection,
+  setSelection,
+  chosenBooks,
+  chooseAll,
+  actions,
+  openBook,
+  readBook,
+  organize,
+  openAuthor,
+  setView,
+  startWatch,
+  setMessage,
+}: MenuOptions) {
+  const { t } = useTranslation();
+  const [menu, setMenu] = useState<Menu | null>(null);
+  /** Puts the books on a shelf made by hand, or takes them off it, and says so. */
+  const putOnShelf = async (shelf: Shelf, books: Book[], on: boolean) => {
+    const done = await shelves.put(
+      shelf.id,
+      books.map((b) => b.id),
+      on,
+    );
+    if (done) setMessage(t(on ? "shelves.added" : "shelves.takenOff", { name: done.name }));
+  };
+  // the shelf made by hand whose page is shown: its books can be taken off it
+  const handShelf = userShelf && !userShelf.search ? userShelf : null;
+  /** The shelves made by hand, in place of the menu it was opened from: ticked when the books are all on one. */
+  const openShelvesMenu = (books: Book[], at: Point) => {
+    const manual = shelves.list.filter((s) => !s.search);
+    setMenu({
+      at,
+      title: t("menu.shelves"),
+      items: manual.length
+        ? manual.map((shelf) => {
+            const on = books.every((b) => shelf.books.includes(b.id));
+            return { key: shelf.id, label: shelf.name, checked: on, onSelect: () => void putOnShelf(shelf, books, !on) };
+          })
+        : [{ key: "none", label: t("menu.noShelf"), disabled: true, onSelect: () => {} }],
+    });
+  };
+  const menuActions: BookMenuActions = {
+    open: openBook,
+    read: readBook,
+    setRead: actions.setRead,
+    organize,
+    enhance: actions.enhance,
+    reveal: actions.reveal,
+    remove: actions.remove,
+    openSeries: (name) => setView({ kind: "serie", name }),
+    openAuthor,
+    choose: (book) => setSelection((now) => toggled(now, book.id)),
+    chooseAll,
+    chooseNone: () => setSelection(NOTHING),
+    takeOff: handShelf ? { name: handShelf.name, run: (books) => void putOnShelf(handShelf, books, false) } : undefined,
+  };
+  /** The menu of a book; of all the books chosen when it is one of them. */
+  const openBookMenu = (book: Book, at: Point, choosable = true) => {
+    const chosen = choosable && selection.ids.has(book.id);
+    const books = chosen ? chosenBooks : [book];
+    setMenu({
+      at,
+      title: books.length === 1 ? books[0].title : t("count.books", { count: books.length }),
+      items: bookMenu(t, { books, editable: !!editable, choosable: choosable && !!editable, chosen }, { ...menuActions, shelve: editable ? (all) => openShelvesMenu(all, at) : undefined }),
+    });
+  };
+  const openSeriesMenu = (name: string, at: Point) => {
+    const books = series.find((s) => s.name === name)?.books ?? [];
+    setMenu({
+      at,
+      title: name,
+      items: groupMenu(t, books, !!editable, {
+        open: () => setView({ kind: "serie", name }),
+        setRead: actions.setRead,
+        organize: (all) => organize(all, name),
+        enhance: actions.enhance,
+        check: () => startWatch(true, [name]),
+      }),
+    });
+  };
+  const openAuthorMenu = (name: string, at: Point) => {
+    const books = authors.find((a) => a.name === name)?.books ?? [];
+    setMenu({
+      at,
+      title: name,
+      items: groupMenu(t, books, !!editable, { open: () => openAuthor(name), setRead: actions.setRead, organize: (all) => organize(all, name), enhance: actions.enhance }),
+    });
+  };
+  return { menu, setMenu, openBookMenu, openSeriesMenu, openAuthorMenu };
+}
+
+/** What the keys that work wherever one is do, as the page is now. */
+export interface WindowKeys {
+  /** Back (-1) or forward (1). */
+  travel: (by: -1 | 1) => void;
+  /** A library is there (the palette opens only then). */
+  ready: boolean;
+  chooseAll: () => boolean;
+  remove: (target: EventTarget | null) => void;
+  escape: () => void;
+}
+
+/**
+ * The keys that work wherever one is, and the mouse's back and forward buttons. `live` says
+ * whether a book is being read (it has its own keys); `searchRef` is the library's search field.
+ */
+export function useWindowKeys(now: WindowKeys, live: RefObject<{ reading: boolean }>, searchRef: RefObject<HTMLInputElement | null>, setPalette: (open: boolean) => void) {
+  const keys = useRef(now);
+  // eslint-disable-next-line react-hooks/refs -- the latest handlers, for the listeners set up once: written at each drawing on purpose
+  keys.current = now;
+  useEffect(() => {
+    // Whether something was laid over the page when the key or the button was pressed, seen
+    // before anything else hears it: a panel that closes itself on that same Escape or click
+    // (the filters, the shelves) is gone by the time the page would ask.
+    let over = false;
+    const before = () => {
+      over = layered();
+    };
+    const key = (e: KeyboardEvent) => {
+      const now = keys.current;
+      const ctrl = e.ctrlKey || e.metaKey;
+      const letter = e.key.toLowerCase();
+      if (ctrl && !e.altKey && !e.shiftKey && letter === "k") {
+        e.preventDefault();
+        if (now.ready && !over && !layered()) setPalette(true);
+        return;
+      }
+      if (e.defaultPrevented || over || layered()) return;
+      if ((e.altKey && !ctrl && (e.key === "ArrowLeft" || e.key === "ArrowRight")) || e.key === "BrowserBack" || e.key === "BrowserForward") {
+        e.preventDefault();
+        now.travel(e.key === "ArrowLeft" || e.key === "BrowserBack" ? -1 : 1);
+        return;
+      }
+      // (a book being read has its own keys)
+      if (live.current.reading) return;
+      if ((ctrl && !e.altKey && letter === "f") || (e.key === "/" && !ctrl && !e.altKey && !typing(e.target))) {
+        if (!searchRef.current) return;
+        e.preventDefault();
+        searchRef.current.focus();
+        searchRef.current.select();
+        return;
+      }
+      if (typing(e.target) || e.altKey) return;
+      if (ctrl && letter === "a") {
+        if (now.chooseAll()) e.preventDefault();
+      } else if (e.key === "Delete" && !ctrl) now.remove(e.target);
+      else if (e.key === "Escape") now.escape();
+    };
+    // (the side buttons: what was over the page is seen when the button goes down)
+    let overAtPress = false;
+    const press = (e: PointerEvent) => {
+      if (e.button === 3 || e.button === 4) overAtPress = layered();
+    };
+    const mouse = (e: MouseEvent) => {
+      if (e.button !== 3 && e.button !== 4) return;
+      e.preventDefault();
+      if (e.type === "mouseup" && !overAtPress && !layered()) keys.current.travel(e.button === 3 ? -1 : 1);
+    };
+    window.addEventListener("keydown", before, true);
+    window.addEventListener("pointerdown", press, true);
+    window.addEventListener("keydown", key);
+    window.addEventListener("mousedown", mouse);
+    window.addEventListener("mouseup", mouse);
+    return () => {
+      window.removeEventListener("keydown", before, true);
+      window.removeEventListener("pointerdown", press, true);
+      window.removeEventListener("keydown", key);
+      window.removeEventListener("mousedown", mouse);
+      window.removeEventListener("mouseup", mouse);
+    };
+  }, [live, searchRef, setPalette]);
+}

@@ -129,7 +129,7 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
   // what sending each book to this reader takes when it is more than a copy
   const [plans, setPlans] = useState<Map<number, ConvertPlan>>(new Map());
   const [converting, setConverting] = useState<{ title: string; to: string; percent: number } | null>(null);
-  const canSend = lib?.kind === "folder";
+  const canSend = !!lib;
 
   // devices plugged in that may not be e-readers (phones, tablets): offered, not used
   const [others, setOthers] = useState<ReaderDevice[]>([]);

@@ -486,7 +486,7 @@ mod tests {
         assert_eq!((report.kind, report.books, report.kept, report.failed.len(), report.cancelled), ("calibre", 3, 0, 0, false));
         assert_eq!(report.missing_files.len(), 1);
         let view = report.view.unwrap();
-        assert_eq!((view.kind, view.books.len()), ("folder", 3));
+        assert_eq!(view.books.len(), 3);
         // the books keep calibre's numbers, and their files did not move
         let mut ids: Vec<i64> = view.books.iter().map(|b| b.id).collect();
         ids.sort();
@@ -512,6 +512,7 @@ mod tests {
         let again = adopt(&data, &library, 1_795_429_900, &AtomicBool::new(false), |_| {}).unwrap();
         assert_eq!((again.kind, again.books), ("armarius", 3));
         assert_eq!(Card::read(&library.join(&first.path)).unwrap().title, "Sorted since");
+        crate::folder::index::close(&data);
         let _ = fs::remove_dir_all(tmp);
     }
 
@@ -555,6 +556,7 @@ mod tests {
         assert_eq!(adopt(&data, &library.join("photos"), 0, &AtomicBool::new(false), |_| {}).unwrap_err().code, "targetNotEmpty");
         assert_eq!(inspect(&tmp.join("new")).unwrap().kind, "empty");
         assert_eq!(adopt(&data, &tmp.join("new"), 0, &AtomicBool::new(false), |_| {}).unwrap().kind, "empty");
+        crate::folder::index::close(&data);
         let _ = fs::remove_dir_all(tmp);
     }
 }

@@ -68,7 +68,6 @@ interface Props {
   onOpenSeries: (name: string, cycle?: string) => void;
   /** Opens the books of an author, or of a cycle that belongs to no series. */
   onOpenShelf: (by: ShelfBy, name: string) => void;
-  onOpenSettings: () => void;
   /** The book changed: its card as it is now (the library shows it, and its cover again). */
   onChanged: (book: Book) => void;
   /** The details typed by hand were saved: the page closes, back where the user came from. */
@@ -172,7 +171,7 @@ function toEdit(form: Form, d: BookDetails): BookEdit {
   };
 }
 
-export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onOpenSettings, onChanged, onSaved, onRemoved, onSort, onRead, readAt, shelves }: Props) {
+export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onChanged, onSaved, onRemoved, onSort, onRead, readAt, shelves }: Props) {
   const { t, i18n } = useTranslation();
   const [details, setDetails] = useState<BookDetails | null>(null);
   const [cover, setCover] = useState<string | null>(null);
@@ -433,14 +432,6 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onOpenSet
           {note}
         </p>
       ) : null}
-      {details.editable ? null : (
-        <div className="banner sort-write">
-          <span>{t("book.readOnly")}</span>
-          <button type="button" className="secondary" onClick={onOpenSettings}>
-            {t("folder.bannerAction")}
-          </button>
-        </div>
-      )}
 
       <div className="book-page">
         <aside className="book-side">
@@ -465,7 +456,7 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onOpenSet
               onClose={() => setViewing(null)}
             />
           ) : null}
-          {spares.length && details.editable ? (
+          {spares.length ? (
             <div className="book-spare-box">
               <h3 className="small">{t("book.spareCovers")}</h3>
               <div className="book-spares">
@@ -492,43 +483,39 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onOpenSet
             </button>
             {readableFormat(b) ? null : <p className="muted small">{t("reading.cannot", { formats: b.formats.join(", ") })}</p>}
           </div>
-          {details.editable ? (
-            <div className="book-side-actions">
-              <button type="button" className="secondary" onClick={searchCovers} disabled={busy || !!covers}>
-                {t("book.changeCover")}
+          <div className="book-side-actions">
+            <button type="button" className="secondary" onClick={searchCovers} disabled={busy || !!covers}>
+              {t("book.changeCover")}
+            </button>
+            <button type="button" className="secondary" onClick={() => onSort(b)} disabled={busy}>
+              {t("collect.thisBook")}
+            </button>
+            {shelves ? <BookShelves shelves={shelves} books={[id]} /> : null}
+            <button type="button" className="secondary" onClick={() => revealItemInDir(details.folder).catch(setError)}>
+              {t("book.openFolder")}
+            </button>
+            <button type="button" className="secondary" onClick={() => change(() => invoke("book_set_read", { id, read: b.read !== "read" }), null)} disabled={busy}>
+              {b.read === "read" ? t("book.markUnread") : t("book.markRead")}
+            </button>
+            {details.history > 0 ? (
+              <button type="button" className="secondary" onClick={() => change(() => invoke("book_undo", { id }), t("book.undone"))} disabled={busy}>
+                {t("book.undo")}
               </button>
-              <button type="button" className="secondary" onClick={() => onSort(b)} disabled={busy}>
-                {t("collect.thisBook")}
-              </button>
-              {shelves ? <BookShelves shelves={shelves} books={[id]} /> : null}
-              <button type="button" className="secondary" onClick={() => revealItemInDir(details.folder).catch(setError)}>
-                {t("book.openFolder")}
-              </button>
-              <button type="button" className="secondary" onClick={() => change(() => invoke("book_set_read", { id, read: b.read !== "read" }), null)} disabled={busy}>
-                {b.read === "read" ? t("book.markUnread") : t("book.markRead")}
-              </button>
-              {details.history > 0 ? (
-                <button type="button" className="secondary" onClick={() => change(() => invoke("book_undo", { id }), t("book.undone"))} disabled={busy}>
-                  {t("book.undo")}
-                </button>
-              ) : null}
-              <button type="button" className="link small" onClick={remove} disabled={busy}>
-                {t("book.remove")}
-              </button>
-            </div>
-          ) : null}
-          {details.editable ? (
-            <CoverSharpen
-              id={id}
-              disabled={busy}
-              stamp={coverStamp}
-              onDone={() => {
-                // the cover as it was is in reserve now
-                void reload();
-                loadSpares();
-              }}
-            />
-          ) : null}
+            ) : null}
+            <button type="button" className="link small" onClick={remove} disabled={busy}>
+              {t("book.remove")}
+            </button>
+          </div>
+          <CoverSharpen
+            id={id}
+            disabled={busy}
+            stamp={coverStamp}
+            onDone={() => {
+              // the cover as it was is in reserve now
+              void reload();
+              loadSpares();
+            }}
+          />
         </aside>
 
         {covers ? (
@@ -658,11 +645,9 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onOpenSet
                   </Fragment>
                 ))}
               </p>
-              {details.editable ? (
-                <button type="button" className="primary" onClick={() => setForm(toForm(details))} disabled={busy}>
-                  {t("book.edit")}
-                </button>
-              ) : null}
+              <button type="button" className="primary" onClick={() => setForm(toForm(details))} disabled={busy}>
+                {t("book.edit")}
+              </button>
             </header>
             <dl className="book-facts">
               {b.series ? (

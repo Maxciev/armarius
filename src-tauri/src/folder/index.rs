@@ -1,6 +1,7 @@
 //! This device's index of the library folder: a small SQLite file in Armarius's data folder, so
-//! that opening the library does not mean reading every card again. It can be deleted at any time:
-//! `scan` rebuilds it from the folder.
+//! that opening the library does not mean reading every card again. It can be deleted at any time
+//! (while Armarius is closed, on Windows, which does not delete a file held open): `scan` rebuilds
+//! it from the folder.
 
 use super::card::{self, CARD_FILE, COVER_FILE, Card};
 use super::{find, names, read_marker, stat};
@@ -13,9 +14,10 @@ use serde::Serialize;
 use sha2::{Digest, Sha256};
 use std::collections::{HashMap, HashSet};
 use std::fs;
+use std::ops::{Deref, DerefMut};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex, OnceLock, PoisonError};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 use std::time::Instant;
 
 const INDEX_VERSION: &str = "5";
@@ -24,11 +26,129 @@ pub fn index_path(data: &Path) -> PathBuf {
     data.join("index.db")
 }
 
-pub(super) fn open(data: &Path) -> AppResult<Connection> {
+// One index, many requests at once: the window searches while a scan (minutes at 100,000 books)
+// or a refresh writes, and covers are enhanced in the background. So the connections to an index
+// are not one behind one lock, which would make a search wait for the whole scan. Each request
+// takes a connection of its own, as when each opened one: one of those kept idle, or a new one
+// when none is (rarely more than three are in use at once). In WAL, readers go on while a writer
+// writes, and writers wait for one another through SQLite's own lock and `busy_timeout`, as they
+// did: nothing here waits but for the list of the idle ones.
+
+/// How many idle connections to one index are kept; one given back past that is closed.
+const MOST_KEPT: usize = 4;
+
+/// The connections kept open to one data folder's index.
+#[derive(Default)]
+struct Kept {
+    idle: Mutex<Vec<Connection>>,
+    /// Whether the tables were declared since the index was first opened by this process.
+    declared: AtomicBool,
+    #[cfg(test)]
+    openings: AtomicUsize,
+}
+
+fn kept() -> MutexGuard<'static, HashMap<PathBuf, Arc<Kept>>> {
+    static KEPT: OnceLock<Mutex<HashMap<PathBuf, Arc<Kept>>>> = OnceLock::new();
+    KEPT.get_or_init(Default::default).lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// A connection to the index, taken for one request: it is kept for the next when dropped.
+pub(super) struct Taken {
+    conn: Option<Connection>,
+    kept: Arc<Kept>,
+}
+
+impl Deref for Taken {
+    type Target = Connection;
+    fn deref(&self) -> &Connection {
+        self.conn.as_ref().expect("a connection taken")
+    }
+}
+
+impl DerefMut for Taken {
+    fn deref_mut(&mut self) -> &mut Connection {
+        self.conn.as_mut().expect("a connection taken")
+    }
+}
+
+impl Drop for Taken {
+    fn drop(&mut self) {
+        let Some(conn) = self.conn.take() else { return };
+        let mut idle = self.kept.idle.lock().unwrap_or_else(PoisonError::into_inner);
+        // (one left in the middle of a transaction is not given to the next request: it is closed)
+        if idle.len() < MOST_KEPT && conn.is_autocommit() {
+            idle.push(conn);
+        }
+    }
+}
+
+/// A connection to the index, made when none is kept. The tables are declared at the first
+/// opening; after that only the versions are looked at, at each request, since the file may have
+/// been changed by another hand (a test, or another Armarius on this computer).
+pub(super) fn open(data: &Path) -> AppResult<Taken> {
+    // The file deleted, or its folder removed: Windows does not let it go while it is open, other
+    // systems do, and the connections kept would go on with a file no longer there.
+    if !index_path(data).is_file() {
+        close(data);
+    }
+    let kept = kept().entry(data.to_path_buf()).or_default().clone();
+    let idle = kept.idle.lock().unwrap_or_else(PoisonError::into_inner).pop();
+    let conn = match idle {
+        Some(conn) => conn,
+        None => {
+            #[cfg(test)]
+            kept.openings.fetch_add(1, Ordering::Relaxed);
+            connect(data)?
+        }
+    };
+    if !kept.declared.load(Ordering::Acquire) || !current(&conn) {
+        declare(&conn)?;
+        kept.declared.store(true, Ordering::Release);
+    }
+    Ok(Taken { conn: Some(conn), kept })
+}
+
+/// Lets go of the connections kept to a data folder's index: the idle ones are closed now, those
+/// in use when their request ends. For whoever removes the index or its folder, since Windows
+/// does not delete a file that is open; the next request opens it again.
+///
+/// Armarius itself never needs it: when the library changes, the data folder and its index stay
+/// (the next scan sees an index of another library and starts it again). So while Armarius runs,
+/// `index.db` cannot be deleted by hand on Windows, which it could between two requests before.
+pub fn close(data: &Path) {
+    // (closed once the list is let go of: the last connection writes the WAL back to the file)
+    let gone = kept().remove(data);
+    drop(gone);
+}
+
+fn connect(data: &Path) -> AppResult<Connection> {
     fs::create_dir_all(data)?;
     let conn = Connection::open(index_path(data))?;
     // (several things may write at once, covers being enhanced in the background for one)
     conn.busy_timeout(std::time::Duration::from_secs(20))?;
+    // WAL, so that a search reads while a scan writes; the file keeps it once set. With it,
+    // NORMAL: what is written reaches the disk at each checkpoint, not at each commit. A computer
+    // that stops (not Armarius alone) may lose the last writes, never the file; and the index is
+    // not the library's data: a write lost is a card read again at the next scan, whose time no
+    // longer matches. (Should WAL not be had, the journal stays as it was, and FULL with it.)
+    let mode: String = conn.query_row("PRAGMA journal_mode = WAL", [], |r| r.get(0)).unwrap_or_default();
+    if mode.eq_ignore_ascii_case("wal") {
+        conn.execute_batch("PRAGMA synchronous = NORMAL;")?;
+    }
+    Ok(conn)
+}
+
+/// Whether the index is of this version, for the books and for searching: one small question,
+/// asked at each request.
+fn current(conn: &Connection) -> bool {
+    conn.prepare_cached("SELECT (SELECT value FROM meta WHERE key = 'version') IS ?1 AND (SELECT value FROM meta WHERE key = 'search') IS ?2")
+        .and_then(|mut stmt| stmt.query_row([INDEX_VERSION, find::SEARCH_VERSION], |r| r.get::<_, bool>(0)))
+        .unwrap_or(false)
+}
+
+/// The tables, made when they are not there; an index of another version is marked to be read
+/// again.
+fn declare(conn: &Connection) -> AppResult<()> {
     conn.execute_batch(
         "CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
          CREATE TABLE IF NOT EXISTS books (
@@ -55,7 +175,7 @@ pub(super) fn open(data: &Path) -> AppResult<Connection> {
         conn.execute_batch("ALTER TABLE books ADD COLUMN about TEXT;")?;
     }
     // What searching stands on (see `find`).
-    find::prepare(&conn)?;
+    find::prepare(conn)?;
     // An index made by an earlier version does not know everything this one keeps: every card is
     // read again at the next scan. The rows stay, and with them each book's number: a book is not
     // given another number because Armarius was updated.
@@ -63,13 +183,10 @@ pub(super) fn open(data: &Path) -> AppResult<Connection> {
     if version.as_deref() != Some(INDEX_VERSION) {
         conn.execute_batch("UPDATE books SET card_mtime = -1;")?;
         conn.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('version', ?1)", [INDEX_VERSION])?;
-        // The thumbnails an earlier version named by number go at the next scan, which only a
-        // library that is a folder has: a calibre library that is only read names its own
-        // thumbnails by calibre's number, and keeps them (the index is opened for it too, when a
-        // reader is plugged in).
+        // The thumbnails an earlier version named by number (0.4.0) go at the next scan.
         conn.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('numbered_thumbs', 'drop')", [])?;
     }
-    Ok(conn)
+    Ok(())
 }
 
 /// The file name of a book's thumbnail: made from the id in its card, which the book keeps
@@ -467,7 +584,7 @@ where
     report.thumbs_made = todo
         .par_iter()
         .filter(|(card_id, folder, _)| {
-            let made = library::make_thumb(&library.join(folder).join(COVER_FILE), &thumbs.join(thumb_name(card_id)), true).is_ok();
+            let made = library::make_thumb(&library.join(folder).join(COVER_FILE), &thumbs.join(thumb_name(card_id))).is_ok();
             let n = done.fetch_add(1, Ordering::Relaxed) + 1;
             if n.is_multiple_of(25) || n == total_thumbs {
                 progress(library::Progress { step: "covers", done: n, total: total_thumbs });
@@ -693,7 +810,7 @@ pub fn refresh(library: &Path, data: &Path, id: i64, folder: &str) -> AppResult<
     match cover_mtime {
         Some(mtime) if !thumb_is_current(data, &card.id, mtime) => {
             fs::create_dir_all(library::thumbs_dir(data))?;
-            let _ = library::make_thumb(&dir.join(COVER_FILE), &thumb, true);
+            let _ = library::make_thumb(&dir.join(COVER_FILE), &thumb);
         }
         None => {
             let _ = fs::remove_file(thumb);
@@ -783,6 +900,7 @@ mod tests {
                 .into_iter()
                 .collect::<Vec<_>>()
         );
+        close(&data);
         let _ = fs::remove_dir_all(&tmp);
     }
 
@@ -827,11 +945,13 @@ mod tests {
         assert_eq!((books[0].id, books[0].path.as_str()), (40, "Ursula K. Le Guin/Les Dépossédés"));
         assert_eq!(books[1].title, "Planet of Exile");
 
-        // the index can be thrown away
+        // the index can be thrown away (once let go of: Windows does not delete a file open)
+        close(&data);
         fs::remove_file(index_path(&data)).unwrap();
         let rebuilt = scan(&library, &data, |_, _| {}).unwrap();
         assert_eq!((rebuilt.books, rebuilt.added), (2, 2));
         assert_eq!(load(&data).unwrap()[0].id, 40);
+        close(&data);
         let _ = fs::remove_dir_all(&tmp);
     }
 
@@ -876,6 +996,7 @@ mod tests {
         fs::remove_dir_all(library.join("Ursula K. Le Guin/Rocannon")).unwrap();
         scan(&library, &data, |_, _| {}).unwrap();
         assert!(!thumbs.join(thumb_name("b")).exists());
+        close(&data);
         let _ = fs::remove_dir_all(&tmp);
     }
 
@@ -915,6 +1036,7 @@ mod tests {
         assert_eq!(error.code, "bookNotInLibrary");
         assert_eq!(found("rocannon"), Vec::<i64>::new());
         assert_eq!(found(""), vec![40]);
+        close(&data);
         let _ = fs::remove_dir_all(&tmp);
     }
 
@@ -940,30 +1062,101 @@ mod tests {
         let search = plan("SELECT EXISTS (SELECT 1 FROM books WHERE card_size < 0)");
         assert!(cards.contains("books_cards_stale"), "{cards}");
         assert!(search.contains("books_search_stale"), "{search}");
+        drop(conn);
+        close(&data);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    /// A library of two books, scanned, in a folder of the test's own; then the index let go of,
+    /// so that the openings counted are the test's.
+    fn scanned(name: &str) -> (PathBuf, PathBuf, PathBuf) {
+        let tmp = std::env::temp_dir().join(format!("armarius-index-{name}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let (library, data) = (tmp.join("library"), tmp.join("data"));
+        ensure_marker(&library, 0).unwrap();
+        book(&library, "Ursula K. Le Guin/The Dispossessed", "a", "The Dispossessed", Some(40));
+        book(&library, "Ursula K. Le Guin/Rocannon", "b", "Rocannon's World", None);
+        scan(&library, &data, |_, _| {}).unwrap();
+        close(&data);
+        (tmp, library, data)
+    }
+
+    fn openings(data: &Path) -> usize {
+        kept().get(data).map_or(0, |kept| kept.openings.load(Ordering::Relaxed))
+    }
+
+    #[test]
+    fn requests_one_after_another_share_one_connection() {
+        let (tmp, _, data) = scanned("kept");
+        assert_eq!(find::find(&data, None, "dispossessed", &find::Filters::default(), 0).unwrap().ids, vec![40]);
+        assert_eq!(find::facets(&data).unwrap().books, 2);
+        assert_eq!(load(&data).unwrap().len(), 2);
+        assert!(!stale(&data));
+        assert_eq!(openings(&data), 1);
+        // in WAL, and its tables declared once
+        assert_eq!(open(&data).unwrap().query_row("PRAGMA journal_mode", [], |r| r.get::<_, String>(0)).unwrap(), "wal");
+        assert!(kept().get(&data).unwrap().declared.load(Ordering::Relaxed));
+        // two at once: a second one is opened, and both are kept
+        let (first, second) = (open(&data).unwrap(), open(&data).unwrap());
+        drop((first, second));
+        assert_eq!(load(&data).unwrap().len(), 2);
+        assert_eq!(openings(&data), 2);
+        // let go of, the index can be removed, and is made again at the next request
+        close(&data);
+        fs::remove_dir_all(&data).unwrap();
+        assert!(stale(&data));
+        assert_eq!(openings(&data), 1);
+        close(&data);
         let _ = fs::remove_dir_all(&tmp);
     }
 
     #[test]
-    fn a_calibre_library_keeps_the_thumbnails_named_by_its_numbers() {
-        let tmp = std::env::temp_dir().join(format!("armarius-index-calibre-thumbs-{}", std::process::id()));
+    fn a_search_does_not_wait_for_a_writer() {
+        let (tmp, library, data) = scanned("writer");
+        let (held, release) = (std::sync::mpsc::channel(), std::sync::mpsc::channel::<()>());
+        let writer = {
+            let data = data.clone();
+            let (held, release) = (held.0, release.1);
+            std::thread::spawn(move || {
+                let conn = open(&data).unwrap();
+                // (EXCLUSIVE: outside WAL, it would keep every reader out until its end)
+                conn.execute_batch("BEGIN EXCLUSIVE; DELETE FROM facts; DELETE FROM books;").unwrap();
+                held.send(()).unwrap();
+                release.recv().unwrap();
+                conn.execute_batch("ROLLBACK;").unwrap();
+            })
+        };
+        held.1.recv().unwrap();
+        let started = Instant::now();
+        // the search, the filters and the books answer, with what was written before the writer began
+        assert_eq!(find::find(&data, Some(&library), "", &find::Filters::default(), 0).unwrap().ids, vec![40, 41]);
+        assert_eq!(find::facets(&data).unwrap().books, 2);
+        assert_eq!(load(&data).unwrap().len(), 2);
+        assert!(started.elapsed().as_secs() < 5, "{:?}", started.elapsed());
+        release.0.send(()).unwrap();
+        writer.join().unwrap();
+        close(&data);
         let _ = fs::remove_dir_all(&tmp);
-        let data = tmp.join("data");
-        // a calibre library that is only read: its thumbnails are named by calibre's numbers
-        let thumbs = library::thumbs_dir(&data);
-        fs::create_dir_all(&thumbs).unwrap();
-        library::write_config(&data, &library::Config { calibre_library: tmp.join("calibre").to_string_lossy().into_owned(), imported_at: 0, library_folder: None }).unwrap();
-        fs::write(thumbs.join("12.jpg"), b"calibre's book 12").unwrap();
-        // the index is opened for it too (a reader plugged in), a new one, then one of an older version
-        card_times(&data).unwrap();
-        Connection::open(index_path(&data)).unwrap().execute("UPDATE meta SET value = '4' WHERE key = 'version'", []).unwrap();
-        card_times(&data).unwrap();
-        assert!(thumbs.join("12.jpg").is_file());
+    }
 
-        // a library that is a folder drops them at its next scan (see the test above on 0.4.0's)
-        let library = tmp.join("library");
-        ensure_marker(&library, 0).unwrap();
+    #[test]
+    fn a_version_changed_under_the_kept_connection_is_seen() {
+        let (tmp, library, data) = scanned("version");
+        assert!(!stale(&data));
+        // an earlier Armarius (or another hand) writes the index while a connection is kept
+        Connection::open(index_path(&data)).unwrap().execute("UPDATE meta SET value = '4' WHERE key = 'version'", []).unwrap();
+        assert!(stale(&data));
+        let again = scan(&library, &data, |_, _| {}).unwrap();
+        assert_eq!((again.books, again.updated), (2, 2));
+        assert!(!stale(&data));
+        // and what searching stands on, taken away
+        Connection::open(index_path(&data)).unwrap().execute_batch("DROP TABLE search_terms; DROP TABLE search; DELETE FROM meta WHERE key = 'search';").unwrap();
+        assert_eq!(find::find(&data, None, "", &find::Filters::default(), 0).unwrap_err().code, "searchNotReady");
         scan(&library, &data, |_, _| {}).unwrap();
-        assert!(!thumbs.join("12.jpg").exists());
+        assert_eq!(find::find(&data, None, "rocannon", &find::Filters::default(), 0).unwrap().ids, vec![41]);
+        // all on the one connection
+        assert_eq!(openings(&data), 1);
+        close(&data);
         let _ = fs::remove_dir_all(&tmp);
     }
 }

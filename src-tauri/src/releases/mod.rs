@@ -17,6 +17,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -872,7 +873,8 @@ fn failed(unit: &WatchUnit, previous: Option<&UnitResult>, error: &AppError, now
 }
 
 /// Checks the series that are due (or all of them with `force`, or only those named in `only`).
-pub fn run<F>(data: &Path, books: &[Book], settings: &Settings, force: bool, only: Option<HashSet<String>>, cancel: &AtomicBool, emit: F) -> AppResult<RunSummary>
+/// `cancel` stops the check, and cuts short the waits between two requests.
+pub fn run<F>(data: &Path, books: &[Book], settings: &Settings, force: bool, only: Option<HashSet<String>>, cancel: &Arc<AtomicBool>, emit: F) -> AppResult<RunSummary>
 where
     F: Fn(Event),
 {
@@ -905,7 +907,7 @@ where
             }
         })
         .collect();
-    let http = http::Http::new();
+    let http = http::Http::with_cancel(cancel.clone());
     let mut done = 0usize;
     let mut total = queue.len();
     let mut consecutive_errors = 0;
@@ -920,7 +922,14 @@ where
         emit(Event::Progress { done, total, current: unit.cycle.clone().unwrap_or_else(|| unit.series.clone()) });
         let previous = store.units.get(&unit.key).cloned();
         let at = now();
-        let mut result = match check_unit(&http, token.as_deref(), &unit, &shelf, previous.as_ref(), at) {
+        let checked = check_unit(&http, token.as_deref(), &unit, &shelf, previous.as_ref(), at);
+        // a series whose waits were cut short may lack a source that would have answered: what
+        // was known of it stays, and it is checked again next time
+        if cancel.load(Ordering::Relaxed) {
+            summary.cancelled = true;
+            break;
+        }
+        let mut result = match checked {
             Ok(result) => {
                 consecutive_errors = 0;
                 result

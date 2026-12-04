@@ -55,7 +55,6 @@
     "shown_other": "{{count, number}} libros de {{total, number}}"
   },
   "foot": {
-    "calibreLibrary": "Biblioteca de calibre",
     "openedIn": "Abierta en {{ms, number}} ms",
     "language": "Idioma",
     "rescan": "Volver a leer la carpeta"
@@ -621,7 +620,6 @@
   },
   "folder": {
     "title": "Mi biblioteca",
-    "banner": "Sus libros solo se muestran desde calibre. Elija la carpeta de su biblioteca para ordenarlos y añadir otros.",
     "bannerAction": "Elegir mi biblioteca",
     "stop": "Detener",
     "stopping": "Deteniendo…",
@@ -818,7 +816,6 @@
     "remove": "Quitar de la biblioteca…",
     "removeConfirm": "¿Quitar «{{title}}» de su biblioteca? La carpeta del libro, con sus archivos, irá a la papelera de reciclaje de su ordenador.",
     "removed": "«{{title}}» se quitó de su biblioteca. La carpeta del libro está en la papelera de reciclaje.",
-    "readOnly": "Este libro está en su biblioteca de calibre, que Armarius solo lee. Cree su biblioteca de Armarius para editarlo.",
     "saved": "Guardado. La versión anterior se conserva: puede deshacer el cambio.",
     "savedClosed": "«{{title}}» está guardado. Para deshacerlo, vuelva a abrir su ficha.",
     "undone": "Se deshizo el último cambio.",
@@ -952,8 +949,6 @@
     "duplicates_one": "{{n}} archivo es la copia de otro libro y se dejó donde estaba:",
     "duplicates_many": "{{n}} archivos son copias de otros libros y se dejaron donde estaban:",
     "duplicates_other": "{{n}} archivos son copias de otros libros y se dejaron donde estaban:",
-    "legacy": "Esta biblioteca de calibre solo se muestra, no se gestiona. Elija la carpeta de su biblioteca (puede ser esta misma) para ordenar sus libros y añadir otros.",
-    "useCalibre": "Usar la carpeta de mi biblioteca de calibre",
     "change": "Para usar otra carpeta como biblioteca, elíjala aquí. La carpeta actual no se modifica.",
     "next": "Paso siguiente: ordenar su biblioteca. Para cada libro, Armarius busca datos limpios (título, autor, serie, resumen, portada) y se los propone. No se cambia nada sin su aprobación.",
     "organize": "Ordenar mi biblioteca"

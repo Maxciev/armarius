@@ -27,7 +27,7 @@ vi.mock("../library", async (original) => {
 });
 
 const BOOKS = madeUpBooks(600);
-const LIB: LibraryView = { kind: "folder", calibreLibrary: "", folder: "D:/Books", folderReachable: true, importedAt: 1, thumbsDir: "D:/Data/thumbs", books: BOOKS, loadMs: 1 };
+const LIB: LibraryView = { folder: "D:/Books", folderReachable: true, importedAt: 1, thumbsDir: "D:/Data/thumbs", books: BOOKS, loadMs: 1 };
 
 function Wall({ opened = [] as number[] }) {
   const scrollRef = useRef<HTMLElement>(null);

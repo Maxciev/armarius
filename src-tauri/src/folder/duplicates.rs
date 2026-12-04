@@ -537,6 +537,7 @@ mod tests {
         assert!(find(&library, &data).unwrap().is_empty());
         // one undo gives the card back as it was (the file received stays in the folder)
         assert_eq!(edit::details(&library, &data, first).unwrap().history, 1);
+        crate::folder::index::close(&data);
         let _ = fs::remove_dir_all(tmp);
     }
 }

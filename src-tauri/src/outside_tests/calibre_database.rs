@@ -117,5 +117,6 @@ fn a_calibre_library_taken_in_keeps_its_authors_and_series_of_its_own() {
     assert_eq!(mort.series.as_deref(), Some("Discworld"));
     let sourcery = view.books.iter().find(|b| b.id == 9).unwrap();
     assert_eq!(sourcery.authors, ["Terry Pratchett", "Gaiman, Neil"]);
+    crate::folder::index::close(&root.join("data"));
     let _ = fs::remove_dir_all(&root);
 }

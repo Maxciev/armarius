@@ -37,8 +37,6 @@ pub struct Details {
     pub history: usize,
     /// The book's folder on disk.
     pub folder: String,
-    /// False for a book of a calibre library, which Armarius only reads.
-    pub editable: bool,
 }
 
 /// The editable part of a card, as the edit form sends it back.
@@ -78,7 +76,6 @@ pub fn details(library: &Path, data: &Path, id: i64) -> AppResult<Details> {
         sources: card.sources,
         history: history(&dir).len(),
         folder: dir.to_string_lossy().into_owned(),
-        editable: true,
     })
 }
 
@@ -344,7 +341,7 @@ pub fn spares(library: &Path, data: &Path, id: i64) -> AppResult<Vec<Spare>> {
         let Ok((w, h)) = image::image_dimensions(path) else { continue };
         let thumb = thumbs.join(format!("spare-{id}-{n}.jpg"));
         // (always made again: the file behind a name changes when covers are swapped)
-        if crate::library::make_thumb(path, &thumb, true).is_err() {
+        if crate::library::make_thumb(path, &thumb).is_err() {
             continue;
         }
         let version = fs::metadata(path).ok().and_then(|m| m.modified().ok()).and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map_or(0, |d| d.as_secs() as i64);
@@ -577,6 +574,7 @@ mod tests {
 
         undo(&library, &data, id).unwrap();
         assert_eq!(cover(&library, &data, id).unwrap(), before);
+        crate::folder::index::close(&data);
         let _ = fs::remove_dir_all(tmp);
     }
 
@@ -584,7 +582,7 @@ mod tests {
     fn edits_by_hand_and_undoes() {
         let (tmp, library, data, id) = library("edit");
         let before = details(&library, &data, id).unwrap();
-        assert_eq!((before.book.title.as_str(), before.publisher.as_deref(), before.history, before.editable), ("Mort", Some("Gollancz"), 0, true));
+        assert_eq!((before.book.title.as_str(), before.publisher.as_deref(), before.history), ("Mort", Some("Gollancz"), 0));
         assert_eq!(before.identifiers["isbn"], "9780552131063");
         assert_eq!(before.files.len(), 1);
         assert!(cover(&library, &data, id).unwrap().len() > 100);
@@ -641,6 +639,7 @@ mod tests {
         assert_eq!((book.title.as_str(), book.path.as_str()), ("Mort", "Terry Pratchett/Mort"));
         assert_eq!(details(&library, &data, id).unwrap().publisher.as_deref(), Some("Gollancz"));
         assert_eq!(undo(&library, &data, id).unwrap_err().code, "nothingToUndo");
+        crate::folder::index::close(&data);
         let _ = fs::remove_dir_all(&tmp);
     }
 
@@ -702,6 +701,7 @@ mod tests {
         }
         assert_eq!(card.sources["cover"][0].code, "manual");
         assert!(card.tags.contains(&"Kept by the first".to_string()));
+        crate::folder::index::close(&data);
         let _ = fs::remove_dir_all(&tmp);
     }
 
@@ -720,6 +720,7 @@ mod tests {
         assert_eq!(details(&library, &data, id).unwrap_err().code, "bookNotInLibrary");
         // the library itself is still a library
         assert!(folder::read_marker(&library).is_some());
+        crate::folder::index::close(&data);
         let _ = fs::remove_dir_all(&tmp);
     }
 
@@ -760,6 +761,7 @@ mod tests {
         let done = to_each(&library, &data, &[mort], ToEach::Remove, 0, &never, &|_, _| {}, &deletes);
         assert_eq!(done.removed, [id]);
         assert!(index::load(&data).unwrap().is_empty());
+        crate::folder::index::close(&data);
         let _ = fs::remove_dir_all(&tmp);
     }
 
@@ -787,6 +789,7 @@ mod tests {
         assert_eq!(Card::read(&dir).unwrap().reading.unwrap().percent, None);
         let book = mark_reading(&library, &data, id, 5, 1_795_002_000).unwrap();
         assert_eq!(book.read.as_deref(), Some("read"));
+        crate::folder::index::close(&data);
         let _ = fs::remove_dir_all(&tmp);
     }
 

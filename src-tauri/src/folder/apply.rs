@@ -773,6 +773,7 @@ mod tests {
 
         // the index is built again, and a book added since now comes first: every number moves
         plain_book(&lib, "Aaron First/Prelude", "card-prelude", "Prelude");
+        index::close(&data);
         fs::remove_file(index::index_path(&data)).unwrap();
         index::scan(&lib, &data, |_, _| {}).unwrap();
         assert_eq!((number("card-prelude"), number("card-alpha"), number("card-beta")), (1, 2, 3));
@@ -800,6 +801,7 @@ mod tests {
         keep_batch(&data, "number-still-right", Decision { id: 2, ..proposal() }, &[]);
         assert_eq!(placed(&data, review::load(&data, "number-still-right").unwrap()).in_library, Some(BTreeMap::from([(2, 2)])));
         assert_eq!(apply_batch(&lib, &data, "number-still-right", 1_795_429_900, none, |_, _| {}).unwrap().applied.len(), 1);
+        crate::folder::index::close(&data);
         let _ = fs::remove_dir_all(&tmp);
     }
 
@@ -847,6 +849,7 @@ mod tests {
         assert_eq!(Card::read(&dir).unwrap().published.as_deref(), Some("1988-02-01"));
         assert!(!dir.join(HISTORY_DIR).exists());
         assert_eq!(revert(&lib, &data, 7).unwrap_err().code, "nothingToUndo");
+        crate::folder::index::close(&data);
         let _ = fs::remove_dir_all(&tmp);
     }
 
@@ -898,6 +901,7 @@ mod tests {
         assert_eq!(card().tags, vec!["Fantasy", "Humour"]);
         assert!(!lib.join(folder()).join(HISTORY_DIR).exists());
         assert_eq!(edit::undo(&lib, &data, id).unwrap_err().code, "nothingToUndo");
+        crate::folder::index::close(&data);
         let _ = fs::remove_dir_all(&tmp);
     }
 
@@ -923,6 +927,7 @@ mod tests {
         revert_in_batch(&lib, &data, "older", 7).unwrap();
         let card = Card::read(&lib.join(index::by_id(&data, id).unwrap().unwrap().folder)).unwrap();
         assert_eq!((card.title.as_str(), card.rating), ("Mort [4]", Some(4.0)));
+        crate::folder::index::close(&data);
         let _ = fs::remove_dir_all(&tmp);
     }
 
@@ -1036,6 +1041,7 @@ mod tests {
         revert_in_batch(&lib, &data, "death", id).unwrap();
         assert_eq!(card().cycle, Some(SeriesRef { name: "Ankh-Morpork".into(), index: Some(2.5) }));
         assert_eq!(card().sources["cycle"][0].code, "manual");
+        crate::folder::index::close(&data);
         let _ = fs::remove_dir_all(&tmp);
     }
 
@@ -1065,6 +1071,7 @@ mod tests {
             vec![("extras/cover-reserve.jpg".to_string(), 40, 60)]
         );
         crate::folder::edit::use_spare(&lib, &data, swapped.id, "extras/cover-reserve.jpg", 1_795_429_890).unwrap();
+        crate::folder::index::close(&data);
         let _ = fs::remove_dir_all(&tmp);
     }
 
@@ -1076,6 +1083,7 @@ mod tests {
         let choice = BookChoice { status: "validated".into(), cover: Some("apple-1".into()), ..Default::default() };
         let book = apply_decision(&lib, &data, &decision(), &choice, 1_795_429_800, &fetch).unwrap().1.unwrap();
         assert!(spare_covers(&lib.join(&book.path)).is_empty());
+        crate::folder::index::close(&data);
         let _ = fs::remove_dir_all(&tmp);
 
         // asked ("current" in the reserve): the book's own cover stays next to it, in reserve
@@ -1086,6 +1094,7 @@ mod tests {
         assert_eq!(fs::read(dir.join(COVER_FILE)).unwrap(), jpeg(40, 60, 200));
         assert_eq!(spare_covers(&dir).len(), 1);
         assert_eq!(fs::read(dir.join("extras/cover-reserve.jpg")).unwrap(), jpeg(20, 30, 10));
+        crate::folder::index::close(&data);
         let _ = fs::remove_dir_all(&tmp);
     }
 
@@ -1104,6 +1113,7 @@ mod tests {
         let (applied, _) = apply_decision(&lib, &data, &decision(), &keep, 1, &fails).unwrap();
         assert_eq!(applied.fields, vec!["title", "pubdate", "tags"]);
         assert_eq!(Card::read(&lib.join(&applied.folder)).unwrap().tags, vec!["Fantasy", "Humour", "Novel"]);
+        crate::folder::index::close(&data);
         let _ = fs::remove_dir_all(&tmp);
     }
 

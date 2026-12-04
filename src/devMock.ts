@@ -94,10 +94,11 @@ export function installDevMock() {
     if (!sortBatch) sortBatch = (await readJson("/dev/sort-batch.json")) as typeof sortBatch;
     return sortBatch;
   };
-  // Armarius's own library: "created" in memory, to try the screens (?folder in the address starts with it created)
-  let libraryFolder: string | null = new URLSearchParams(location.search).has("folder") ? "D:/Books/Armarius" : null;
   // ?welcome in the address: no library yet, as at the very first opening
   let noLibrary = new URLSearchParams(location.search).has("welcome");
+  // Armarius's own library, the test library standing in for it (made again in memory when one is
+  // chosen from the first opening)
+  let libraryFolder: string | null = noLibrary ? null : "D:/Books/Armarius";
   let readerBooks: number[] = [];
   let readerFamily = "generic";
   const readerProfiles = [
@@ -147,11 +148,13 @@ export function installDevMock() {
   };
   const libraryView = async () => {
     const raw = (await readJson("/dev/library.json")) as { id: number }[] | null;
-    if (!raw || noLibrary) return null;
-    const books = raw.filter((b) => !removedBooks.has(b.id)).map((b) => (readBooks.has(b.id) ? { ...b, read: "read" } : unreadBooks.has(b.id) ? { ...b, read: undefined } : b));
+    if (!raw || noLibrary || !libraryFolder) return null;
+    const books = raw
+      .filter((b) => !removedBooks.has(b.id))
+      // (the test library's thumbnails are named by number, as 0.4.0 named them)
+      .map((b): { id: number; thumb?: string } => ({ thumb: `${b.id}.jpg`, ...b }))
+      .map((b) => (readBooks.has(b.id) ? { ...b, read: "read" } : unreadBooks.has(b.id) ? { ...b, read: undefined } : b));
     return {
-      kind: libraryFolder ? "folder" : "calibre",
-      calibreLibrary: "(test) demo library",
       folder: libraryFolder,
       folderReachable: true,
       importedAt: 0,
@@ -278,7 +281,6 @@ export function installDevMock() {
             sources: bookEdits.has(book.id) ? { title: [{ code: "manual" }] } : { published: [{ code: "isfdb" }], cover: [{ code: "coverFrom" }] },
             history: bookEdits.has(book.id) ? 1 : 0,
             folder: "D:/Books/Armarius/Terry Pratchett/Mort",
-            editable: !!libraryFolder,
           };
         }
         case "book_cover":

@@ -21,10 +21,6 @@ fn main() {
     let (source, data, target) = (PathBuf::from(&args[0]), PathBuf::from(&args[1]), PathBuf::from(&args[2]));
     let now = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0);
 
-    if library::read_config(&data).is_none() {
-        let report = library::import(&source, &data, |_| {}).expect("import");
-        println!("imported {} books in {:.1} s", report.view.books.len(), report.seconds);
-    }
     let plan = create::plan(&source, &data, &target).expect("plan");
     println!(
         "plan: {} — {} books, {} files, {:.2} GB to copy, {} free",

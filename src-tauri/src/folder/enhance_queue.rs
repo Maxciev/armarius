@@ -320,6 +320,7 @@ mod tests {
         let jobs = named(&data, vec![Job::own(number, false), Job::own(number + 100, false)]);
         assert_eq!(jobs[0].card.as_deref(), Some("card-alpha"));
         assert_eq!(jobs[1].card, None);
+        crate::folder::index::close(&data);
         let _ = std::fs::remove_dir_all(&tmp);
     }
 

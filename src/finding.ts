@@ -2,8 +2,8 @@
 //
 // In Armarius's own library the index does the searching (`library_find`, see `folder/find.rs`):
 // every field of the cards, by field (`tag:`, `author:`…), forgiving a wrong letter. The window
-// only asks and shows. `findLocally` is the plain search used where there is no index: a calibre
-// library that is only read, and the browser test mode.
+// only asks and shows. `findLocally` is the plain search used where the index cannot answer (one
+// that cannot be searched yet, the browser test mode), and by the palette and the reader's page.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import type { Book, LibraryView } from "./types";
@@ -435,11 +435,10 @@ export class SearchLine<Args, Answer> {
  * The books that answer what is typed and the filters. The index is asked again each time the
  * words, the filters or the library change, a moment after the last key when words are typed;
  * an answer that comes late never replaces a newer one, and the answer before stays on screen,
- * marked as awaited (`pending`), until the new one is there. Without the index (a calibre library
- * only read, an index that cannot be searched yet) the plain search answers, after the same wait.
+ * marked as awaited (`pending`), until the new one is there. When the index cannot be searched
+ * yet the plain search answers, after the same wait.
  */
 export function useFound(lib: LibraryView | null, query: string, filters: Filters, readers: KnownReader[]): Finding {
-  const indexed = lib?.kind === "folder";
   const active = asking(query, filters);
   const filtersKey = JSON.stringify(sortedKeys(tidy(filters)));
   const key = JSON.stringify([query.trim(), filtersKey]);
@@ -456,7 +455,7 @@ export function useFound(lib: LibraryView | null, query: string, filters: Filter
     async (args) => {
       const { lib: current, readers: known, failed } = now.current;
       const plain = (): Found => ({ ids: current ? findLocally(current.books, args.query, args.filters, known) : [], ranked: false, corrected: [], ms: 0, plain: true });
-      if (current?.kind !== "folder" || failed) return plain();
+      if (!current || failed) return plain();
       try {
         return await invoke<Found>("library_find", args);
       } catch {
@@ -485,7 +484,7 @@ export function useFound(lib: LibraryView | null, query: string, filters: Filter
     const typing = was.lib === lib && was.filtersKey === filtersKey && was.query !== query.trim();
     line.current!.want(key, { query: query.trim(), filters: tidy(filters) }, typing);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` holds the words and the filters: asked again when it changes
-  }, [lib, indexed, active, key]);
+  }, [lib, active, key]);
   return useMemo(() => {
     if (!lib || !active) return EVERY_BOOK;
     const pending = answer?.key !== key;
@@ -503,10 +502,6 @@ export function useFacets(lib: LibraryView | null): Facets | null {
     if (!lib) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- no library, no filters
       setFacets(null);
-      return;
-    }
-    if (lib.kind !== "folder") {
-      setFacets(facetsLocally(lib.books));
       return;
     }
     invoke<Facets>("library_facets")
@@ -537,11 +532,10 @@ export interface Shelves {
 export function useShelves(lib: LibraryView | null, onError: (error: unknown) => void): Shelves {
   const [list, setList] = useState<Shelf[]>([]);
   const turn = useRef(0);
-  const here = lib?.kind === "folder";
   useEffect(() => {
     const mine = ++turn.current;
-    if (!here) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- not a library of one's own: no shelves
+    if (!lib) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- no library, no shelves
       setList([]);
       return;
     }
@@ -550,7 +544,7 @@ export function useShelves(lib: LibraryView | null, onError: (error: unknown) =>
         if (mine === turn.current) setList(found);
       })
       .catch(() => {});
-  }, [lib, here]);
+  }, [lib]);
   /** Runs a change and puts the shelf it gives back in its place in the list. */
   const settle = useCallback(
     async (command: string, args: Record<string, unknown>): Promise<Shelf | null> => {

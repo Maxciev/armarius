@@ -21,9 +21,9 @@ fn with_no_library_yet_there_is_nothing_to_open() {
 #[test]
 fn a_library_folder_opens_with_its_books_and_their_thumbnails() {
     let root = scratch("opens");
-    let (_, data) = library_of(&root, &[book("card-a", "The Dispossessed", Some(jpeg(800, 1200))), book("card-b", "Lavinia", None)]);
+    let (folder, data) = library_of(&root, &[book("card-a", "The Dispossessed", Some(jpeg(800, 1200))), book("card-b", "Lavinia", None)]);
     let view = library::load(&data).unwrap().unwrap();
-    assert_eq!((view.kind, view.folder_reachable, view.reading_failed.is_none()), ("folder", true, true));
+    assert_eq!((view.folder.as_str(), view.folder_reachable, view.reading_failed.is_none()), (folder.to_string_lossy().as_ref(), true, true));
     let mut titles: Vec<&str> = view.books.iter().map(|b| b.title.as_str()).collect();
     titles.sort();
     assert_eq!(titles, ["Lavinia", "The Dispossessed"]);
@@ -35,6 +35,7 @@ fn a_library_folder_opens_with_its_books_and_their_thumbnails() {
     // the one without has none
     let without = view.books.iter().find(|b| b.title == "Lavinia").unwrap();
     assert!(!without.has_cover && without.thumb.is_none());
+    crate::folder::index::close(&data);
     let _ = fs::remove_dir_all(&root);
 }
 
@@ -52,6 +53,7 @@ fn a_library_whose_folder_is_unplugged_opens_with_the_books_it_had() {
     // plugged in again, it is read as before
     fs::rename(root.join("elsewhere"), &folder).unwrap();
     assert!(library::load(&data).unwrap().unwrap().folder_reachable);
+    crate::folder::index::close(&data);
     let _ = fs::remove_dir_all(&root);
 }
 
@@ -88,6 +90,7 @@ fn a_cover_that_is_not_a_picture_or_too_large_to_decode_leaves_its_book_without_
     assert!(!thumbs_dir(&data).join(thumb_name("card-text")).exists());
     assert!(!thumbs_dir(&data).join(thumb_name("card-huge")).exists());
     assert!(thumbs_dir(&data).join(thumb_name("card-fine")).is_file());
+    crate::folder::index::close(&data);
     let _ = fs::remove_dir_all(&root);
 }
 
@@ -102,5 +105,6 @@ fn a_cover_beyond_the_converters_limits_is_not_decoded_for_its_thumbnail() {
     assert!(crate::convert::bounds::picture(&jpeg(25_000, 1)).is_err(), "the converter refuses it");
     library::load(&data).unwrap().unwrap();
     assert!(!thumbs_dir(&data).join(thumb_name("card-wide")).exists(), "the thumbnails do not");
+    crate::folder::index::close(&data);
     let _ = fs::remove_dir_all(&root);
 }

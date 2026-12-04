@@ -24,12 +24,12 @@ export function LibraryFolder({ lib, adoption, onAdopt, onStop, rescan }: Props)
     setScanning(false);
   };
 
-  if (!lib || lib.kind !== "folder" || !lib.folder) {
+  if (!lib) {
     return (
       <section className="panel settings folder" aria-labelledby="t-folder">
         <h2 id="t-folder">{t("folder.title")}</h2>
-        <p>{lib ? t("welcome.legacy") : t("welcome.intro")}</p>
-        <LibraryChooser adoption={adoption} onAdopt={onAdopt} onStop={onStop} suggest={lib?.calibreLibrary || undefined} first />
+        <p>{t("welcome.intro")}</p>
+        <LibraryChooser adoption={adoption} onAdopt={onAdopt} onStop={onStop} first />
         <p className="muted">{t("welcome.backup")}</p>
       </section>
     );

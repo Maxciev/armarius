@@ -823,6 +823,7 @@ mod tests {
         let restored = edit::details(&library, &data, id).unwrap();
         assert_eq!(restored.history, 0);
         assert!(restored.sources.get("cover").is_none_or(|s| s.iter().all(|m| m.code != "coverEnhanced")));
+        crate::folder::index::close(&data);
         let _ = fs::remove_dir_all(tmp);
     }
 
@@ -871,6 +872,7 @@ mod tests {
         let known = status(&library, &data, id).unwrap();
         assert_eq!((known.small, known.blurry), (false, false));
         assert_eq!(enhance(&library, &data, id, 50, &fake_engine).unwrap_err().code, "enhanceNotNeeded");
+        crate::folder::index::close(&data);
         let _ = fs::remove_dir_all(tmp);
     }
 
@@ -891,6 +893,7 @@ mod tests {
         // large enough now: not offered, and refused if asked
         assert!(!status(&library, &data, id).unwrap().small);
         assert_eq!(enhance(&library, &data, id, 20, &fake_engine).unwrap_err().code, "enhanceNotNeeded");
+        crate::folder::index::close(&data);
         let _ = fs::remove_dir_all(tmp);
     }
 
@@ -930,6 +933,7 @@ mod tests {
         let known = status(&library, &data, id).unwrap();
         assert!(known.cover.is_none() && !known.small);
         assert_eq!(enhance(&library, &data, id + 99, 10, &fake_engine).unwrap_err().code, "bookNotInLibrary");
+        crate::folder::index::close(&data);
         let _ = fs::remove_dir_all(tmp);
     }
 
@@ -1016,6 +1020,7 @@ mod tests {
         install(&data, &release, &copies(good.clone()), &never, &|_, _| {}).unwrap();
         assert!(installed(&data, &release).is_some());
         assert!(!dir.join("models").join("realesrgan-x4plus.bin").exists());
+        crate::folder::index::close(&data);
         let _ = fs::remove_dir_all(tmp);
     }
 
@@ -1101,6 +1106,7 @@ mod tests {
         }
         edit::undo(&library, &own_data, id).unwrap();
         assert_eq!(size_of(&edit::cover(&library, &own_data, id).unwrap()), (done.before.w, done.before.h));
+        crate::folder::index::close(&own_data);
         let _ = fs::remove_dir_all(tmp);
     }
 

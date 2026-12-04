@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { invoke } from "@tauri-apps/api/core";
-import type { Book, LibraryView } from "../types";
+import type { Book } from "../types";
 import type { Relocation, TocItem, View as FoliateView } from "../vendor/foliate-js/view.js";
 import { errorMessage } from "../library";
 import { FONTS, FONT_FACES, PAPERS, fontFaces, SIZE_MAX, SIZE_MIN, SIZE_STEP, guardBook, pageStyles, readableFormat, readingFileName, type ReadingLook, type ReadingPlace } from "../reading";
 
 interface Props {
-  lib: LibraryView;
   book: Book;
   /** Where the book was left, read once when it opens. */
   place: ReadingPlace | null;
@@ -43,7 +42,7 @@ const typing = (target: EventTarget | null) => target instanceof HTMLElement && 
  * screen. The place reached is remembered at every page; nothing in the library changes, except
  * the card's "reading / read" once the book is really being read.
  */
-export function BookReader({ lib, book, place, look, onLook, onPlace, onBookChanged, wide, onWide, onClose }: Props) {
+export function BookReader({ book, place, look, onLook, onPlace, onBookChanged, wide, onWide, onClose }: Props) {
   const { t, i18n } = useTranslation();
   const [format] = useState(() => readableFormat(book, place?.format));
   const [status, setStatus] = useState<"opening" | "ready" | "failed">("opening");
@@ -81,7 +80,7 @@ export function BookReader({ lib, book, place, look, onLook, onPlace, onBookChan
 
   /** Notes on the card how far the book was read, once it is really being read. */
   const mark = () => {
-    if (lib.kind !== "folder" || turns.current < TURNS_TO_COUNT) return;
+    if (turns.current < TURNS_TO_COUNT) return;
     const percent = Math.round(fraction.current * 100);
     if (percent === marked.current) return;
     marked.current = percent;
