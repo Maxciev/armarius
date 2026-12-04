@@ -1,0 +1,62 @@
+# For this branch only, removed before it is merged: the Mac application built as the release
+# workflow builds it, signed ad hoc, to see that it builds and to have one to try.
+
+name: Mac trial
+
+on:
+  push:
+    branches: ["claude/macos-build"]
+
+permissions:
+  contents: read
+
+jobs:
+  macos:
+    runs-on: macos-latest
+    timeout-minutes: 90
+    env:
+      BUNDLE: src-tauri/target/universal-apple-darwin/release/bundle
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          key: universal
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Build the application
+        run: APPLE_SIGNING_IDENTITY="-" node scripts/release.mjs build
+
+      - name: Check the application
+        run: |
+          app="$BUNDLE/macos/Armarius.app"
+          lipo -archs "$app/Contents/MacOS/Armarius"
+          codesign --verify --deep --strict --verbose=2 "$app"
+          codesign -dv --verbose=2 "$app" 2>&1 | head -20
+          ls -la "$BUNDLE/dmg" "$BUNDLE/macos"
+          tar -tzf "$BUNDLE"/dmg/*.app.tar.gz | head -12
+          plutil -p "$app/Contents/Info.plist" | head -60
+
+      - name: Keep the application
+        uses: actions/upload-artifact@v7
+        with:
+          name: Armarius-macos-trial
+          path: |
+            ${{ env.BUNDLE }}/dmg/*.dmg
+            ${{ env.BUNDLE }}/dmg/*.app.tar.gz
+          if-no-files-found: error
