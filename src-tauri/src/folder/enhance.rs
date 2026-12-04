@@ -28,6 +28,7 @@ use super::create::hash_file;
 use super::index;
 use super::ncnn;
 use crate::calibre::Book;
+use crate::convert::bounds;
 use crate::error::{AppError, AppResult};
 use crate::releases::http::USER_AGENT;
 use crate::sorting::evidence::CoverSize;
@@ -455,7 +456,7 @@ fn enhanced_here(dir: &Path) -> bool {
 
 /// The book's cover is large in pixels but blurry (see `is_blurry`), and not Armarius's own work.
 fn blurry_cover(dir: &Path) -> bool {
-    !enhanced_here(dir) && image::open(dir.join(COVER_FILE)).is_ok_and(|image| is_blurry(&image.to_rgb8()))
+    !enhanced_here(dir) && bounds::cover_file(&dir.join(COVER_FILE)).is_ok_and(|image| is_blurry(&image.to_rgb8()))
 }
 
 /// Whether a cover found online is blurry although large: it is downloaded (by `fetch`) and
@@ -465,7 +466,7 @@ pub fn candidate_blurry(cover: &Cover, fetch: super::apply::Fetch) -> AppResult<
         return Ok(false);
     }
     let bytes = fetch(cover)?;
-    let image = image::load_from_memory(&bytes).map_err(|_| AppError::new("badImage", &cover.full))?.to_rgb8();
+    let image = bounds::cover_bytes(&bytes).map_err(|_| AppError::new("badImage", &cover.full))?.to_rgb8();
     Ok(is_blurry(&image))
 }
 
@@ -572,7 +573,7 @@ pub fn enhance(library: &Path, data: &Path, id: i64, now: i64, upscale: Upscale)
     let (_, dir) = book_dir(library, data, id)?;
     let path = dir.join(COVER_FILE);
     let earlier = fs::read(&path).map_err(|_| AppError::new("badImage", path.display()))?;
-    let cover = image::load_from_memory(&earlier).map_err(|_| AppError::new("badImage", path.display()))?.to_rgb8();
+    let cover = bounds::cover_bytes(&earlier).map_err(|_| AppError::new("badImage", path.display()))?.to_rgb8();
     let before = CoverSize { w: cover.width(), h: cover.height(), bytes: fs::metadata(&path).ok().map(|m| m.len()) };
     let small = if is_small(&before) {
         cover
@@ -589,7 +590,7 @@ pub fn enhance(library: &Path, data: &Path, id: i64, now: i64, upscale: Upscale)
     let (input, output) = (work.0.join("in.png"), work.0.join("out.png"));
     small.save_with_format(&input, ImageFormat::Png).map_err(|e| AppError::new("enhanceFailed", e))?;
     upscale(&input, &output)?;
-    let big = image::open(&output).map_err(|e| AppError::new("enhanceFailed", e))?.to_rgb8();
+    let big = bounds::cover_file(&output).map_err(|e| AppError::new("enhanceFailed", e))?.to_rgb8();
     if big.dimensions() != (small.width() * SCALE, small.height() * SCALE) {
         return Err(AppError::new("enhanceFailed", format!("{} × {} → {} × {}", small.width(), small.height(), big.width(), big.height())));
     }

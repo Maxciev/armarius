@@ -202,7 +202,7 @@ fn host_allowed(url: &str) -> bool {
 pub fn checked_jpeg(bytes: &[u8], cover: &Cover) -> Result<Vec<u8>, String> {
     let reader = ImageReader::new(Cursor::new(bytes)).with_guessed_format().map_err(|e| e.to_string())?;
     let format = reader.format();
-    let image = reader.decode().map_err(|e| format!("not an image: {e}"))?;
+    let image = crate::convert::bounds::cover(reader).map_err(|e| format!("not an image: {e}"))?;
     let (w, h) = (image.width(), image.height());
     if (h as f64) < cover.h as f64 * 0.95 || (w as f64) < cover.w as f64 * 0.95 {
         return Err(format!("unexpected image: {w}x{h} instead of {}x{}", cover.w, cover.h));

@@ -112,9 +112,34 @@ fn read_part<R: Read>(entry: &mut zip::read::ZipFile<'_, R>, name: &str, most: u
 /// Decodes a picture of a book within `PICTURE_SIDE` and `PICTURE_BYTES`, turned upright as its
 /// EXIF says.
 pub fn picture(data: &[u8]) -> AppResult<image::DynamicImage> {
+    let reader = image::ImageReader::new(std::io::Cursor::new(data)).with_guessed_format().map_err(|e| not_read(&e))?;
+    decode(reader, true)
+}
+
+/// Decodes a cover outside the converter (a thumbnail, a cover read from a book, fetched online or
+/// enlarged) within the same limits as a picture of a book, as it is: not turned. A cover refused
+/// is a cover that cannot be read, and its book goes without one.
+pub fn cover<R: std::io::BufRead + Seek>(reader: image::ImageReader<R>) -> AppResult<image::DynamicImage> {
+    decode(reader, false)
+}
+
+/// `cover`, from the bytes of a picture.
+pub fn cover_bytes(data: &[u8]) -> AppResult<image::DynamicImage> {
+    cover(image::ImageReader::new(std::io::Cursor::new(data)).with_guessed_format().map_err(|e| not_read(&e))?)
+}
+
+/// `cover`, from a picture file.
+pub fn cover_file(path: &std::path::Path) -> AppResult<image::DynamicImage> {
+    let not_opened = |e: &dyn std::fmt::Display| not_read(&format!("{}: {e}", path.display()));
+    cover(image::ImageReader::open(path).map_err(|e| not_opened(&e))?.with_guessed_format().map_err(|e| not_opened(&e))?)
+}
+
+fn not_read(e: &dyn std::fmt::Display) -> AppError {
+    AppError::new("convertFailed", format!("a picture could not be read: {e}"))
+}
+
+fn decode<R: std::io::BufRead + Seek>(mut reader: image::ImageReader<R>, upright: bool) -> AppResult<image::DynamicImage> {
     use image::ImageDecoder;
-    let not_read = |e: &dyn std::fmt::Display| AppError::new("convertFailed", format!("a picture could not be read: {e}"));
-    let mut reader = image::ImageReader::new(std::io::Cursor::new(data)).with_guessed_format().map_err(|e| not_read(&e))?;
     let mut limits = image::Limits::default();
     limits.max_image_width = Some(PICTURE_SIDE);
     limits.max_image_height = Some(PICTURE_SIDE);
@@ -131,7 +156,7 @@ pub fn picture(data: &[u8]) -> AppResult<image::DynamicImage> {
     if w > PICTURE_SIDE || h > PICTURE_SIDE || decoder.total_bytes() > PICTURE_BYTES {
         return Err(beyond(w, h));
     }
-    let turn = decoder.orientation().ok();
+    let turn = if upright { decoder.orientation().ok() } else { None };
     let mut picture = image::DynamicImage::from_decoder(decoder).map_err(|e| not_read(&e))?;
     if let Some(turn) = turn {
         picture.apply_orientation(turn);
@@ -306,5 +331,25 @@ pub(crate) mod tests {
         let read = picture(&cover).unwrap();
         assert_eq!((read.width(), read.height()), (400, 640));
         assert!(refusal(picture(b"not a picture")).starts_with("a picture could not be read"));
+    }
+
+    #[test]
+    fn a_cover_beyond_the_limits_is_refused_wherever_it_is_decoded() {
+        let dir = folder("covers");
+        let fetched = crate::sorting::Cover { w: 1, h: 1, ..Default::default() };
+        for (name, bytes) in [("wide.png", png_said(PICTURE_SIDE + 1, 1)), ("heavy.png", png_said(15_000, 15_000))] {
+            assert!(refusal(cover_bytes(&bytes)).contains("beyond what a book holds"), "{name}");
+            assert!(refusal(cover_file(&written(&dir, name, &bytes))).contains("beyond what a book holds"), "{name}");
+            // a cover read from a book, sent to a Kindle, fetched online
+            assert!(crate::bookfile::to_jpeg(&bytes).is_none(), "{name}");
+            assert!(crate::device::kindle::picture(&bytes).is_none(), "{name}");
+            assert!(crate::folder::apply::checked_jpeg(&bytes, &fetched).is_err(), "{name}");
+        }
+        // a real cover is read, as it is
+        let mut real = Vec::new();
+        image::DynamicImage::new_rgb8(400, 640).write_to(&mut std::io::Cursor::new(&mut real), image::ImageFormat::Png).unwrap();
+        assert_eq!(cover_bytes(&real).map(|c| (c.width(), c.height())).unwrap(), (400, 640));
+        assert!(crate::bookfile::to_jpeg(&real).is_some());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }
