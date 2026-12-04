@@ -111,59 +111,13 @@ fn app_info(app: AppHandle) -> AppInfo {
 
 // ---------------------------------------------------------------- Armarius's own library
 
-#[derive(Default)]
-struct CreateState {
-    running: Arc<AtomicBool>,
-    cancel: Arc<AtomicBool>,
-}
-
-/// The calibre library and Armarius's library folder, from the configuration.
+/// What the configuration says of the library.
 fn configured(data: &Path) -> AppResult<library::Config> {
     library::read_config(data).ok_or_else(|| AppError::new("noLibrary", ""))
 }
 
 fn library_folder(data: &Path) -> AppResult<PathBuf> {
     configured(data)?.library_folder.map(PathBuf::from).ok_or_else(|| AppError::new("noLibraryFolder", ""))
-}
-
-/// What creating the library in this folder would mean: size, free space, whether it can be used.
-#[tauri::command]
-async fn library_plan(app: AppHandle, target: String) -> AppResult<folder::create::Plan> {
-    let data = data_dir(&app)?;
-    tauri::async_runtime::spawn_blocking(move || {
-        let calibre = PathBuf::from(configured(&data)?.calibre_library);
-        folder::create::plan(&calibre, &data, Path::new(&target))
-    })
-    .await
-    .map_err(join_error)?
-}
-
-/// Copies every book of the calibre library into Armarius's own library folder. The calibre
-/// library is only read. Progress arrives as "library-create" events.
-#[tauri::command]
-async fn library_create(app: AppHandle, state: State<'_, CreateState>, target: String) -> AppResult<folder::create::Report> {
-    let Some(running) = Running::start(&state.running) else {
-        return Err(AppError::new("alreadyRunning", ""));
-    };
-    state.cancel.store(false, Ordering::SeqCst);
-    let data = data_dir(&app)?;
-    let cancel = state.cancel.clone();
-    let emitter = app.clone();
-    let result = tauri::async_runtime::spawn_blocking(move || {
-        let _running = running;
-        let calibre = PathBuf::from(configured(&data)?.calibre_library);
-        folder::create::create(&calibre, &data, Path::new(&target), now_secs(), &cancel, |p| {
-            let _ = emitter.emit("library-create", p);
-        })
-    })
-    .await
-    .map_err(join_error);
-    result?
-}
-
-#[tauri::command]
-fn cancel_library_create(state: State<'_, CreateState>) {
-    state.cancel.store(true, Ordering::SeqCst);
 }
 
 #[derive(Serialize)]
@@ -184,15 +138,6 @@ async fn rescan_library(app: AppHandle) -> AppResult<Rescan> {
     })
     .await
     .map_err(join_error)?
-}
-
-/// Opens an Armarius library that already exists (made on another device, say), or starts an
-/// empty one in an empty folder. No calibre library is needed.
-#[tauri::command]
-async fn library_open(app: AppHandle, target: String) -> AppResult<library::LibraryView> {
-    let data = data_dir(&app)?;
-    allow_thumbs(&app, &data);
-    tauri::async_runtime::spawn_blocking(move || folder::open(&data, Path::new(&target), now_secs())).await.map_err(join_error)?
 }
 
 #[derive(Default)]
@@ -1390,7 +1335,6 @@ pub fn run() {
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(WatchState::default())
-        .manage(CreateState::default())
         .manage(SendState::default())
         .manage(ConvertState::default())
         .manage(CollectState::default())
@@ -1403,11 +1347,7 @@ pub fn run() {
         .manage(OpenedState { files: std::sync::Mutex::new(book_arguments(std::env::args().skip(1))) })
         .invoke_handler(tauri::generate_handler![
             get_library,
-            library_plan,
-            library_create,
-            cancel_library_create,
             rescan_library,
-            library_open,
             library_add_look,
             library_add,
             opened_files,
