@@ -1442,8 +1442,22 @@ pub fn run() {
             sort_apply,
             sort_revert
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .build(tauri::generate_context!())
+        .expect("error while running tauri application")
+        .run(|app, event| {
+            // macOS gives the files of "Open with" and of a double click as an event, not as
+            // arguments, whether Armarius was already running or not.
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Opened { urls } = event {
+                let files = book_arguments(urls.iter().filter_map(|url| url.to_file_path().ok()).map(|path| path.to_string_lossy().into_owned()));
+                if !files.is_empty() {
+                    app.state::<OpenedState>().files.lock().expect("opened").extend(files);
+                    let _ = app.emit("open-files", ());
+                }
+            }
+            #[cfg(not(target_os = "macos"))]
+            let _ = (app, event);
+        });
 }
 
 mod outside_tests;
