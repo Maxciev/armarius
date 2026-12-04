@@ -1,0 +1,329 @@
+// @vitest-environment jsdom
+// The whole window, as one uses it: drawn from `<App />` alone, with only Tauri stood in for
+// (`testing/backend.ts`), clicked and typed in. Nothing here reads how `App.tsx` is built inside,
+// so these tests hold when its parts move into modules of their own.
+import "./testing/window";
+import { describe, expect, it } from "vitest";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import "./i18n";
+import App from "./App";
+import { Backend, madeUpBooks } from "./testing/backend";
+
+/** Opens the window on the library and waits for its wall. */
+async function open(backend = new Backend()) {
+  backend.install();
+  const user = userEvent.setup();
+  const drawn = render(<App />);
+  await screen.findByText(/^\d+ books · /);
+  return { backend, user, ...drawn };
+}
+
+/** A cover of the wall, found as one reads it: by its title. */
+function cover(title: string): HTMLElement {
+  // (its name is what it shows: the mark "Read" on the cover of a book read, the title, the line under it)
+  return screen.getByRole("button", { name: new RegExp(`^(Read)?${title}(?!\\d)`) });
+}
+
+function heading(): string {
+  return screen.getAllByRole("heading", { level: 1 })[0].textContent ?? "";
+}
+
+function nav(name: string): HTMLElement {
+  return within(screen.getByRole("navigation", { name: "Main navigation" })).getByRole("button", { name: new RegExp(`^${name}\\b`) });
+}
+
+function search(): HTMLInputElement {
+  return screen.getByRole("searchbox", { name: "Search" }) as HTMLInputElement;
+}
+
+/** Alt+Left, or Alt+Right: back and forward. */
+async function travel(user: ReturnType<typeof userEvent.setup>, back = true) {
+  await user.keyboard(back ? "{Alt>}{ArrowLeft}{/Alt}" : "{Alt>}{ArrowRight}{/Alt}");
+}
+
+describe("the window opens", () => {
+  it("on the wall of the library, asked once", async () => {
+    const { backend } = await open();
+    expect(heading()).toBe("Library");
+    expect(cover("Book 001")).toBeTruthy();
+    expect(backend.asked("get_library")).toHaveLength(1);
+  });
+
+  it("showing how far the first reading of the folder has gone, then the books, then what failed", async () => {
+    const backend = new Backend();
+    let answer: (view: unknown) => void = () => {};
+    backend.answer("get_library", () => new Promise((done) => (answer = done)));
+    backend.install();
+    render(<App />);
+    await waitFor(() => expect(backend.asked("get_library")).toHaveLength(1));
+    await act(() => backend.emit("library-reading", { step: "cards", done: 10, total: 24 }));
+    expect(await screen.findByText("Reading the books’ cards: 10 of 24")).toBeTruthy();
+    // the reading failed after the index held these books: they are shown, and the failure said
+    await act(async () => answer({ ...backend.view(), readingFailed: { code: "io", detail: "D:/Books/Ada Lark: access denied" } }));
+    expect(await screen.findByText(/^\d+ books · /)).toBeTruthy();
+    expect(screen.getByRole("alert").textContent).toMatch(/access denied/);
+    expect(screen.queryByText(/Reading the books’ cards/)).toBeNull();
+  });
+});
+
+describe("going from page to page and back", () => {
+  it("back and forward go over the pages visited, in order", async () => {
+    const { user } = await open();
+    await user.click(nav("Series"));
+    expect(heading()).toBe("Series");
+    await user.click(screen.getByRole("button", { name: /^The Salt Roads/ }));
+    expect(heading()).toBe("The Salt Roads");
+    await travel(user);
+    expect(heading()).toBe("Series");
+    await travel(user);
+    expect(heading()).toBe("Library");
+    await travel(user, false);
+    expect(heading()).toBe("Series");
+  });
+
+  it("going back gives the search with its filters, as it was left", async () => {
+    const { user } = await open();
+    await user.type(search(), "Lark");
+    await user.click(screen.getByRole("button", { name: "Read", pressed: false }));
+    await waitFor(() => expect(screen.getByText(/^\d+ books? for/)).toBeTruthy());
+    const shown = screen.getByText(/^\d+ books? for/).textContent;
+    await user.click(nav("Authors"));
+    expect(heading()).toBe("Authors");
+    await travel(user);
+    expect(heading()).toBe("Library");
+    expect(search().value).toBe("Lark");
+    expect(screen.getByRole("button", { name: "Read", pressed: true })).toBeTruthy();
+    await waitFor(() => expect(screen.getByText(/^\d+ books? for/).textContent).toBe(shown));
+  });
+
+  it("going back never closes a book whose card is being typed in", async () => {
+    // (the audit, "Everyday gestures": one click of the thumb and what was typed was gone)
+    const { user } = await open();
+    await user.click(cover("Book 003"));
+    await user.click(await screen.findByRole("button", { name: "Edit" }));
+    const title = screen.getByRole("textbox", { name: /Title/ });
+    await user.clear(title);
+    await user.type(title, "A title being typed");
+
+    await travel(user);
+    await user.keyboard("{BrowserBack}");
+    await user.keyboard("{Escape}");
+    await act(async () => {
+      window.dispatchEvent(new MouseEvent("mousedown", { button: 3 }));
+      window.dispatchEvent(new MouseEvent("mouseup", { button: 3 }));
+    });
+    expect((screen.getByRole("textbox", { name: /Title/ }) as HTMLInputElement).value).toBe("A title being typed");
+
+    // once the card is put away, back leaves the book
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    await travel(user);
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Edit" })).toBeNull());
+    expect(heading()).toBe("Library");
+  });
+});
+
+describe("the search", () => {
+  it("marks the list as awaited until its answer comes, and nothing acts on the list before", async () => {
+    // (the audit: "Put the books shown on a shelf" could put the books of the search before)
+    const { backend, user, container } = await open();
+    const release = backend.hold("library_find");
+    await user.type(search(), "Clara Moss");
+    expect(await screen.findByText("Searching…")).toBeTruthy();
+    expect(container.querySelector(".cover-grid")?.getAttribute("aria-busy")).toBe("true");
+    // Ctrl+A waits for the answer: no book of the list before is chosen
+    await user.click(document.body);
+    await user.keyboard("{Control>}a{/Control}");
+    expect(screen.queryByRole("toolbar", { name: "Books chosen" })).toBeNull();
+
+    await act(release);
+    await waitFor(() => expect(screen.queryByText("Searching…")).toBeNull());
+    expect(container.querySelector(".cover-grid")?.getAttribute("aria-busy")).toBeNull();
+    const clara = backend.books.filter((b) => b.authors[0] === "Clara Moss");
+    expect(container.querySelectorAll(".book-card")).toHaveLength(clara.length);
+  });
+
+  it("asks once for a word typed key by key", async () => {
+    const { backend, user } = await open();
+    const before = backend.asked("library_find").length;
+    await user.type(search(), "lanterns");
+    await waitFor(() => expect(screen.getByText(/^\d+ books? for/)).toBeTruthy());
+    expect(backend.asked("library_find").length - before).toBe(1);
+  });
+});
+
+describe("the wall with a choice", () => {
+  it("Ctrl and Shift with a click choose books, Escape lets them go", async () => {
+    const { user } = await open();
+    await user.click(screen.getByRole("button", { name: "Title" }));
+    await user.keyboard("{Control>}");
+    await user.click(cover("Book 002"));
+    await user.keyboard("{/Control}");
+    expect(screen.getByRole("toolbar", { name: "Books chosen" })).toBeTruthy();
+    expect(screen.getByText("1 book chosen")).toBeTruthy();
+    await user.keyboard("{Shift>}");
+    await user.click(cover("Book 006"));
+    await user.keyboard("{/Shift}");
+    expect(screen.getByText("5 books chosen")).toBeTruthy();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("toolbar", { name: "Books chosen" })).toBeNull();
+  });
+
+  it("marks every book chosen in one command, which the bar can stop", async () => {
+    // (the audit, "Everyday gestures": two commands per book, 40,000 for 20,000 books, and no way to stop)
+    const { user, backend } = await open();
+    await user.click(screen.getByRole("button", { name: "Title" }));
+    await user.keyboard("{Control>}");
+    for (const title of ["Book 002", "Book 003", "Book 004"]) await user.click(cover(title));
+    await user.keyboard("{/Control}");
+    const release = backend.hold("books_to_each");
+    await user.click(within(screen.getByRole("toolbar", { name: "Books chosen" })).getByRole("button", { name: "Mark as read" }));
+
+    expect(backend.asked("books_to_each")).toEqual([{ books: [2, 3, 4].map((id) => ({ id, uuid: `uuid-${id}` })), what: "read" }]);
+    await act(() => backend.emit("books-each", [1, 3]));
+    expect(await screen.findByText("1 of 3…")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Stop" }));
+    expect(backend.asked("cancel_books_to_each")).toHaveLength(1);
+    await act(release);
+    await waitFor(() => expect(within(cover("Book 004")).getByLabelText("Read")).toBeTruthy());
+    expect(backend.asked("get_library")).toHaveLength(1);
+  });
+
+  it("a filter takes the books it hides out of the choice", async () => {
+    // (decided on 2026-12-03: an action on several books never reaches a book one cannot see)
+    const { user, backend } = await open();
+    await user.keyboard("{Control>}");
+    await user.click(document.querySelector<HTMLElement>(".book-card")!);
+    await user.keyboard("{/Control}");
+    await user.click(document.body);
+    await user.keyboard("{Control>}a{/Control}");
+    expect(screen.getByText(`${backend.books.length} books chosen`)).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Read", pressed: false }));
+    const read = backend.books.filter((b) => b.read === "read").length;
+    await waitFor(() => expect(screen.getByText(`${read} books chosen`)).toBeTruthy());
+  });
+
+  it("Escape under the filters closes them, and leaves the choice", async () => {
+    const { user } = await open();
+    await user.keyboard("{Control>}");
+    await user.click(document.querySelector<HTMLElement>(".book-card")!);
+    await user.keyboard("{/Control}");
+    await user.click(screen.getByRole("button", { name: /^Filters/ }));
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.getByText("1 book chosen")).toBeTruthy();
+  });
+
+  it("one book marked read changes that book, and the library is not asked again", async () => {
+    // (the audit: one book marked read read the whole library again, 432 s at 100,000 books)
+    const { user, backend } = await open(new Backend(madeUpBooks(24).map((b) => ({ ...b, read: undefined }))));
+    await user.click(screen.getByRole("button", { name: "Title" }));
+    await user.pointer({ keys: "[MouseRight]", target: cover("Book 005") });
+    await user.click(await screen.findByRole("menuitem", { name: "Mark as read" }));
+    await waitFor(() => expect(within(cover("Book 005")).getByLabelText("Read")).toBeTruthy());
+    expect(backend.asked("books_to_each")).toEqual([{ books: [{ id: 5, uuid: "uuid-5" }], what: "read" }]);
+    expect(backend.asked("get_library")).toHaveLength(1);
+    expect(within(cover("Book 006")).queryByLabelText("Read")).toBeNull();
+  });
+});
+
+describe("a shelf", () => {
+  it("is made from the books chosen, holds them, and a book is taken off it from its menu", async () => {
+    const { user, backend } = await open();
+    await user.click(screen.getByRole("button", { name: "Title" }));
+    await user.keyboard("{Control>}");
+    await user.click(cover("Book 001"));
+    await user.click(cover("Book 002"));
+    await user.keyboard("{/Control}");
+    const bar = screen.getByRole("toolbar", { name: "Books chosen" });
+    await user.click(within(bar).getByRole("button", { name: /^Shelves/ }));
+    await user.click(await screen.findByRole("button", { name: "New shelf…" }));
+    await user.type(screen.getByRole("textbox", { name: "Name of the shelf" }), "Summer{Enter}");
+    await waitFor(() => expect(backend.shelves.map((s) => [s.name, s.books])).toEqual([["Summer", [1, 2]]]));
+
+    await user.keyboard("{Escape}");
+    await user.click(await screen.findByRole("button", { name: /^Summer/ }));
+    expect(heading()).toBe("Summer");
+    expect(document.querySelectorAll(".book-card")).toHaveLength(2);
+    await user.pointer({ keys: "[MouseRight]", target: cover("Book 002") });
+    await user.click(await screen.findByRole("menuitem", { name: "Take off “Summer”" }));
+    await waitFor(() => expect(document.querySelectorAll(".book-card")).toHaveLength(1));
+    expect(backend.asked("shelf_put").slice(-1)[0]).toMatchObject({ books: [2], on: false });
+  });
+});
+
+describe("a smart shelf", () => {
+  it("offers to take the search changed, only while it is still the search opened from the shelf", async () => {
+    // (the audit, "Finding": the offer stayed for any search, and one click replaced the shelf's own)
+    const backend = new Backend();
+    backend.shelves.push({ id: "shelf-1", name: "Lark's", search: { query: "Lark", filters: {} }, pinned: true, books: [], created: "2026-12-01T00:00:00Z" });
+    const { user } = await open(backend);
+    const offer = "Update “Lark's” with this search";
+    const shelvesMenu = async () => {
+      await user.click(within(document.querySelector<HTMLElement>("main.content")!).getByRole("button", { name: /^Shelves/ }));
+      return screen.getByRole("dialog", { name: "Shelves" });
+    };
+
+    await user.click(await within(screen.getByRole("navigation", { name: "Main navigation" })).findByRole("button", { name: /^Lark's/ }));
+    await user.click(screen.getByRole("button", { name: "Change the search" }));
+    expect(heading()).toBe("Library");
+    expect(search().value).toBe("Lark");
+    expect(within(await shelvesMenu()).queryByRole("button", { name: offer })).toBeNull();
+    await user.keyboard("{Escape}");
+
+    await user.type(search(), " Moss");
+    expect(within(await shelvesMenu()).getByRole("button", { name: offer })).toBeTruthy();
+    await user.keyboard("{Escape}");
+
+    // another search typed from nothing is not the shelf's any more
+    await user.clear(search());
+    await user.type(search(), "Vale");
+    expect(within(await shelvesMenu()).queryByRole("button", { name: offer })).toBeNull();
+    expect(backend.asked("shelf_change")).toHaveLength(0);
+  });
+});
+
+describe("the reader's frame", () => {
+  it("opens a book in a tab over the library, goes back to the library and closes the tab", async () => {
+    const backend = new Backend();
+    // (the reading engine itself is not drawn by jsdom: the book's file is refused, and the frame is what is tried)
+    backend.answer("book_file", () => Promise.reject({ code: "bookFileMissing", detail: "EPUB" }));
+    const { user, container } = await open(backend);
+    await user.click(screen.getByRole("button", { name: "Title" }));
+    await user.click(cover("Book 003"));
+    await user.click(await within(container.querySelector<HTMLElement>(".book-layer")!).findByRole("button", { name: "Read" }));
+
+    const tabs = await screen.findByRole("tablist", { name: "Open books" });
+    expect(within(tabs).getByRole("tab", { name: "Book 003", selected: true })).toBeTruthy();
+    expect(container.querySelector("main.content")?.hasAttribute("inert")).toBe(true);
+    expect(backend.asked("reading_save_tabs").slice(-1)[0]).toEqual({ tabs: ["uuid-3"], active: "uuid-3" });
+    await waitFor(() => expect(backend.asked("book_file")).toEqual([{ id: 3, format: "EPUB" }]));
+
+    expect(container.querySelector(".reading-layer")).toBeTruthy();
+
+    // the library's tab shows the page the book was opened from, its own page here
+    await user.click(within(tabs).getByRole("tab", { name: "Library" }));
+    expect(container.querySelector(".reading-layer")).toBeNull();
+    expect(within(container.querySelector<HTMLElement>(".book-layer")!).getByRole("button", { name: "Edit" })).toBeTruthy();
+    expect(within(tabs).getByRole("tab", { name: "Book 003", selected: false })).toBeTruthy();
+
+    await user.click(screen.getByRole("button", { name: "Close “Book 003”" }));
+    expect(screen.queryByRole("tablist", { name: "Open books" })).toBeNull();
+    expect(backend.asked("reading_save_tabs").slice(-1)[0]).toEqual({ tabs: [], active: null });
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(container.querySelector("main.content")?.hasAttribute("inert")).toBe(false));
+  });
+
+  it("finds the books left open when the window is opened again", async () => {
+    const backend = new Backend().answer("reading_memory", () => ({ tabs: ["uuid-7", "uuid-9"], active: null }));
+    await open(backend);
+    const tabs = await screen.findByRole("tablist", { name: "Open books" });
+    expect(
+      within(tabs)
+        .getAllByRole("tab")
+        .map((tab) => tab.textContent),
+    ).toEqual(["Library", "Book 007", "Book 009"]);
+    expect(within(tabs).getByRole("tab", { name: "Library", selected: true })).toBeTruthy();
+  });
+});
