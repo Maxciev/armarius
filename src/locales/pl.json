@@ -60,7 +60,6 @@
     "shown_other": "{{count, number}} książki z {{total, number}}"
   },
   "foot": {
-    "calibreLibrary": "Biblioteka calibre",
     "openedIn": "Otwarto w {{ms, number}} ms",
     "language": "Język",
     "rescan": "Wczytaj folder ponownie"
@@ -640,7 +639,6 @@
   },
   "folder": {
     "title": "Moja biblioteka",
-    "banner": "Twoje książki są tylko wyświetlane z calibre. Wybierz folder swojej biblioteki, aby je uporządkować i dodawać nowe.",
     "bannerAction": "Wybierz moją bibliotekę",
     "stop": "Zatrzymaj",
     "stopping": "Zatrzymywanie…",
@@ -860,7 +858,6 @@
     "remove": "Usuń z biblioteki…",
     "removeConfirm": "Usunąć „{{title}}” z Twojej biblioteki? Folder książki wraz z plikami trafi do kosza na Twoim komputerze.",
     "removed": "Usunięto „{{title}}” z Twojej biblioteki. Folder książki jest w koszu.",
-    "readOnly": "Ta książka jest w Twojej bibliotece calibre, którą Armarius tylko odczytuje. Utwórz swoją bibliotekę Armarius, aby ją edytować.",
     "saved": "Zapisano. Wcześniejsza wersja jest zachowana: możesz cofnąć zmianę.",
     "savedClosed": "Zapisano „{{title}}”. Aby cofnąć, otwórz ponownie jej stronę.",
     "undone": "Cofnięto ostatnią zmianę.",
@@ -1005,8 +1002,6 @@
     "duplicates_few": "{{n}} pliki są kopiami innych książek i zostały pozostawione na swoim miejscu:",
     "duplicates_many": "{{n}} plików jest kopiami innych książek i zostało pozostawionych na swoim miejscu:",
     "duplicates_other": "{{n}} pliku jest kopiami innych książek i zostało pozostawione na swoim miejscu:",
-    "legacy": "Ta biblioteka calibre jest tylko wyświetlana, a nie zarządzana. Wybierz folder swojej biblioteki (może to być ten sam folder), aby porządkować książki i dodawać nowe.",
-    "useCalibre": "Użyj folderu mojej biblioteki calibre",
     "change": "Aby używać innego folderu jako biblioteki, wybierz go tutaj. Obecny folder nie jest zmieniany.",
     "next": "Następny krok: uporządkowanie Twojej biblioteki. Dla każdej książki Armarius szuka uporządkowanych danych (tytuł, autor, seria, opis, okładka) i Ci je proponuje. Nic nie zostanie zmienione bez Twojej zgody.",
     "organize": "Uporządkuj moją bibliotekę"

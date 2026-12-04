@@ -55,7 +55,6 @@
     "shown_other": "{{count, number}} libri su {{total, number}}"
   },
   "foot": {
-    "calibreLibrary": "Biblioteca calibre",
     "openedIn": "Aperta in {{ms, number}} ms",
     "language": "Lingua",
     "rescan": "Rileggi la cartella"
@@ -621,7 +620,6 @@
   },
   "folder": {
     "title": "La mia biblioteca",
-    "banner": "I tuoi libri sono solo mostrati da calibre. Scegli la cartella della tua biblioteca per riordinarli e aggiungerne altri.",
     "bannerAction": "Scegli la mia biblioteca",
     "stop": "Interrompi",
     "stopping": "Interruzione in corso…",
@@ -818,7 +816,6 @@
     "remove": "Rimuovi dalla biblioteca…",
     "removeConfirm": "Rimuovere «{{title}}» dalla tua biblioteca? La cartella del libro, con i suoi file, finisce nel cestino del tuo computer.",
     "removed": "«{{title}}» è stato rimosso dalla tua biblioteca. La cartella del libro è nel cestino.",
-    "readOnly": "Questo libro è nella tua biblioteca calibre, che Armarius si limita a leggere. Crea la tua biblioteca Armarius per modificarlo.",
     "saved": "Salvato. La versione precedente è conservata: puoi annullare.",
     "savedClosed": "«{{title}}» è salvato. Per annullare, riapri la sua scheda.",
     "undone": "L’ultima modifica è stata annullata.",
@@ -952,8 +949,6 @@
     "duplicates_one": "{{n}} file è la copia di un altro libro ed è stato lasciato dov’era:",
     "duplicates_many": "{{n}} file sono copie di altri libri e sono stati lasciati dov’erano:",
     "duplicates_other": "{{n}} file sono copie di altri libri e sono stati lasciati dov’erano:",
-    "legacy": "Questa biblioteca calibre è solo mostrata, non gestita. Scegli la cartella della tua biblioteca (può essere questa stessa) per riordinare i tuoi libri e aggiungerne altri.",
-    "useCalibre": "Usa la cartella della mia biblioteca calibre",
     "change": "Per usare un’altra cartella come biblioteca, sceglila qui. La cartella attuale non viene modificata.",
     "next": "Passo successivo: riordinare la tua biblioteca. Per ogni libro, Armarius cerca dati puliti (titolo, autore, serie, riassunto, copertina) e te li propone. Nulla viene modificato senza il tuo consenso.",
     "organize": "Riordina la mia biblioteca"

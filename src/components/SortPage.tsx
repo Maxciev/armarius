@@ -118,7 +118,7 @@ export function SortPage({ lib, onLibraryChanged, onOpenSettings, preset, onPres
     );
   }
 
-  if (collecting && lib?.kind === "folder") {
+  if (collecting && lib) {
     return (
       <SortCollect
         key={preset ? preset.ids.join(",") : "free"}
@@ -138,7 +138,7 @@ export function SortPage({ lib, onLibraryChanged, onOpenSettings, preset, onPres
   }
 
   const nf = new Intl.NumberFormat(i18n.language);
-  const todo = lib?.kind === "folder" ? lib.books.filter((b) => !b.organized).length : 0;
+  const todo = lib ? lib.books.filter((b) => !b.organized).length : 0;
   return (
     <>
       <header className="page-head">
@@ -147,7 +147,7 @@ export function SortPage({ lib, onLibraryChanged, onOpenSettings, preset, onPres
       {banner}
       <section className="panel sort-intro">
         <p>{t("sort.intro")}</p>
-        {lib?.kind === "folder" ? (
+        {lib ? (
           <>
             <p>
               <strong>{todo ? t("sort.todo", { count: todo, n: nf.format(todo) }) : t("sort.todoNone")}</strong>
@@ -202,9 +202,9 @@ export function SortPage({ lib, onLibraryChanged, onOpenSettings, preset, onPres
           </ul>
         </section>
       ) : null}
-      {lib?.kind === "folder" ? <SmallCovers /> : null}
-      {lib?.kind === "folder" ? <Duplicates lib={lib} onLibraryChanged={onLibraryChanged} onRead={onRead} /> : null}
-      {lib?.kind === "folder" ? <Overlaps lib={lib} onRead={onRead} onOpenBook={onOpenBook} onRemoved={onBookRemoved} /> : null}
+      {lib ? <SmallCovers /> : null}
+      {lib ? <Duplicates lib={lib} onLibraryChanged={onLibraryChanged} onRead={onRead} /> : null}
+      {lib ? <Overlaps lib={lib} onRead={onRead} onOpenBook={onOpenBook} onRemoved={onBookRemoved} /> : null}
     </>
   );
 }
@@ -238,7 +238,7 @@ function BatchView({ lib, batch, onChange, onBack, onLibraryChanged, onOpenSetti
     return { validated, applied, pending: all.length - validated - applied };
   }, [batch]);
   const shown = books.filter((b) => filter === "all" || (filter === "validated" ? decided(b.id) : !decided(b.id)));
-  const canWrite = lib?.kind === "folder";
+  const canWrite = lib;
   /**
    * The number a book of the batch has in the library now: the batch keeps the number the book
    * had when it was made, and the library may have given that one to another book since.

@@ -424,7 +424,10 @@ where
     let mut view = None;
     if !cancelled && failed.is_empty() && verified == total {
         report_progress("index");
-        let mut config = library::read_config(data).ok_or_else(|| AppError::new("internal", "no configuration"))?;
+        // (the configuration named the calibre library when it was first read in the window, a
+        // view that is gone: it is named here)
+        let mut config = library::read_config(data).unwrap_or(library::Config { calibre_library: String::new(), imported_at: 0, library_folder: None });
+        config.calibre_library = calibre.to_string_lossy().into_owned();
         config.library_folder = Some(target.to_string_lossy().into_owned());
         library::write_config(data, &config)?;
         index::scan(target, data, |_, _| {})?;
@@ -513,7 +516,6 @@ pub(crate) mod tests {
         let _ = fs::remove_dir_all(&tmp);
         let (source, data, target) = (tmp.join("calibre"), tmp.join("data"), tmp.join("My library"));
         calibre_library(&source);
-        library::import(&source, &data, |_| {}).unwrap();
         let before = fs::read(source.join("metadata.db")).unwrap();
 
         // a folder that cannot be used is refused before anything is written
@@ -554,7 +556,7 @@ pub(crate) mod tests {
 
         // the app now reads the new folder, with the same books under the same numbers
         let view = report.view.expect("view");
-        assert_eq!((view.kind, view.books.len()), ("folder", 3));
+        assert_eq!((view.folder.as_str(), view.books.len()), (target.to_string_lossy().as_ref(), 3));
         assert_eq!(view.books.iter().map(|b| b.id).collect::<Vec<_>>(), vec![7, 8, 9]);
         assert_eq!(view.books[0].path, "Terry Pratchett/Mort a novel");
         assert_eq!(library::read_config(&data).unwrap().library_folder.as_deref(), Some(target.to_string_lossy().as_ref()));

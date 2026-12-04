@@ -21,7 +21,7 @@ export interface Book {
   added: string | null;
   rating: number | null;
   hasCover: boolean;
-  /** The file of the cover's thumbnail, in `thumbsDir`. Absent: the file is named after `id`. */
+  /** The file of the cover's thumbnail, in `thumbsDir`. Absent: the book has no thumbnail. */
   thumb?: string | null;
   hasComments: boolean;
   path: string;
@@ -33,11 +33,8 @@ export interface Book {
 }
 
 export interface LibraryView {
-  /** "calibre": a calibre library, read only. "folder": Armarius's own library. */
-  kind: "calibre" | "folder";
-  calibreLibrary: string;
-  /** Armarius's library folder, when there is one. */
-  folder: string | null;
+  /** Armarius's library folder. */
+  folder: string;
   folderReachable: boolean;
   importedAt: number;
   thumbsDir: string;
@@ -56,14 +53,6 @@ export interface ReadingProgress {
   step: "books" | "cards" | "covers";
   done: number;
   total: number;
-}
-
-export interface ImportReport {
-  view: LibraryView;
-  thumbsMade: number;
-  thumbsReused: number;
-  coversFailed: number[];
-  seconds: number;
 }
 
 export type VolumeStatus = "owned" | "missing" | "upcoming";
@@ -315,8 +304,6 @@ export interface BookDetails {
   /** How many changes can be undone. */
   history: number;
   folder: string;
-  /** False for a book of a calibre library, which is only read. */
-  editable: boolean;
 }
 
 /** The editable part of a book's card, as the edit form sends it. */

@@ -27,7 +27,7 @@ function book(id: number, title: string, more: Partial<Book> = {}): Book {
 }
 
 function view(books: Book[], folder = "D:/Books"): LibraryView {
-  return { kind: "folder", calibreLibrary: "", folder, folderReachable: true, importedAt: 0, thumbsDir: "", books, loadMs: 0 };
+  return { folder, folderReachable: true, importedAt: 0, thumbsDir: "", books, loadMs: 0 };
 }
 
 const titles = (shown: LibraryView | null) => shown?.books.map((b) => `${b.title}${b.read ? ` (${b.read})` : ""}`);

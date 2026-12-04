@@ -55,7 +55,6 @@
     "shown_other": "{{count, number}} livros de {{total, number}}"
   },
   "foot": {
-    "calibreLibrary": "Biblioteca do calibre",
     "openedIn": "Aberta em {{ms, number}} ms",
     "language": "Idioma",
     "rescan": "Reler a pasta"
@@ -621,7 +620,6 @@
   },
   "folder": {
     "title": "Minha biblioteca",
-    "banner": "Seus livros são apenas exibidos a partir do calibre. Escolha a pasta da sua biblioteca para organizá-los e adicionar outros.",
     "bannerAction": "Escolher minha biblioteca",
     "stop": "Parar",
     "stopping": "Parando…",
@@ -818,7 +816,6 @@
     "remove": "Remover da biblioteca…",
     "removeConfirm": "Remover “{{title}}” da sua biblioteca? A pasta do livro, com os arquivos dele, vai para a lixeira do seu computador.",
     "removed": "“{{title}}” foi removido da sua biblioteca. A pasta do livro está na lixeira.",
-    "readOnly": "Este livro está na sua biblioteca do calibre, que o Armarius apenas lê. Crie sua biblioteca do Armarius para editá-lo.",
     "saved": "Salvo. A versão anterior fica guardada: você pode desfazer.",
     "savedClosed": "“{{title}}” foi salvo. Para desfazer, abra a página dele de novo.",
     "undone": "A última alteração foi desfeita.",
@@ -952,8 +949,6 @@
     "duplicates_one": "{{n}} arquivo é a cópia de outro livro e foi deixado onde estava:",
     "duplicates_many": "{{n}} arquivos são cópias de outros livros e foram deixados onde estavam:",
     "duplicates_other": "{{n}} arquivos são cópias de outros livros e foram deixados onde estavam:",
-    "legacy": "Esta biblioteca do calibre é apenas exibida, não gerenciada. Escolha a pasta da sua biblioteca (pode ser esta mesma) para organizar seus livros e adicionar outros.",
-    "useCalibre": "Usar a pasta da minha biblioteca do calibre",
     "change": "Para usar outra pasta como biblioteca, escolha-a aqui. A pasta atual não é alterada.",
     "next": "Próxima etapa: organizar sua biblioteca. Para cada livro, o Armarius procura dados limpos (título, autor, série, resumo, capa) e os propõe a você. Nada é alterado sem a sua aprovação.",
     "organize": "Organizar minha biblioteca"

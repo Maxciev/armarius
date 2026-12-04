@@ -486,7 +486,7 @@ mod tests {
         assert_eq!((report.kind, report.books, report.kept, report.failed.len(), report.cancelled), ("calibre", 3, 0, 0, false));
         assert_eq!(report.missing_files.len(), 1);
         let view = report.view.unwrap();
-        assert_eq!((view.kind, view.books.len()), ("folder", 3));
+        assert_eq!(view.books.len(), 3);
         // the books keep calibre's numbers, and their files did not move
         let mut ids: Vec<i64> = view.books.iter().map(|b| b.id).collect();
         ids.sort();

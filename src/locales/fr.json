@@ -55,7 +55,6 @@
     "shown_other": "{{count, number}} livres sur {{total, number}}"
   },
   "foot": {
-    "calibreLibrary": "Bibliothèque calibre",
     "openedIn": "Ouvert en {{ms, number}} ms",
     "language": "Langue",
     "rescan": "Relire le dossier"
@@ -621,7 +620,6 @@
   },
   "folder": {
     "title": "Ma bibliothèque",
-    "banner": "Vos livres sont seulement affichés depuis calibre. Choisissez le dossier de votre bibliothèque pour les organiser et en ajouter.",
     "bannerAction": "Choisir ma bibliothèque",
     "stop": "Arrêter",
     "stopping": "Arrêt en cours…",
@@ -818,7 +816,6 @@
     "remove": "Retirer de la bibliothèque…",
     "removeConfirm": "Retirer « {{title}} » de votre bibliothèque ? Son dossier, avec ses fichiers, part dans la corbeille de votre ordinateur.",
     "removed": "« {{title}} » a été retiré de votre bibliothèque. Son dossier est dans la corbeille.",
-    "readOnly": "Ce livre est dans votre bibliothèque calibre, qu’Armarius ne fait que lire. Créez votre bibliothèque Armarius pour le modifier.",
     "saved": "Enregistré. La version précédente est conservée : vous pouvez annuler.",
     "savedClosed": "« {{title}} » est enregistré. Pour annuler, rouvrez sa fiche.",
     "undone": "La dernière modification a été annulée.",
@@ -952,8 +949,6 @@
     "duplicates_one": "{{n}} fichier est la copie d’un autre livre et a été laissé où il était :",
     "duplicates_many": "{{n}} fichiers sont des copies d’autres livres et ont été laissés où ils étaient :",
     "duplicates_other": "{{n}} fichiers sont des copies d’autres livres et ont été laissés où ils étaient :",
-    "legacy": "Cette bibliothèque calibre est seulement affichée, pas gérée. Choisissez le dossier de votre bibliothèque (ce peut être le même) pour organiser vos livres et en ajouter.",
-    "useCalibre": "Utiliser le dossier de ma bibliothèque calibre",
     "change": "Pour utiliser un autre dossier comme bibliothèque, choisissez-le ici. Le dossier actuel n’est pas modifié.",
     "next": "Étape suivante : organiser votre bibliothèque. Pour chaque livre, Armarius cherche des métadonnées propres (titre, auteur, série, résumé, couverture) et vous les propose. Rien n’est modifié sans votre accord.",
     "organize": "Organiser ma bibliothèque"

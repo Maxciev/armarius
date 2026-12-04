@@ -37,8 +37,6 @@ pub struct Details {
     pub history: usize,
     /// The book's folder on disk.
     pub folder: String,
-    /// False for a book of a calibre library, which Armarius only reads.
-    pub editable: bool,
 }
 
 /// The editable part of a card, as the edit form sends it back.
@@ -78,7 +76,6 @@ pub fn details(library: &Path, data: &Path, id: i64) -> AppResult<Details> {
         sources: card.sources,
         history: history(&dir).len(),
         folder: dir.to_string_lossy().into_owned(),
-        editable: true,
     })
 }
 
@@ -584,7 +581,7 @@ mod tests {
     fn edits_by_hand_and_undoes() {
         let (tmp, library, data, id) = library("edit");
         let before = details(&library, &data, id).unwrap();
-        assert_eq!((before.book.title.as_str(), before.publisher.as_deref(), before.history, before.editable), ("Mort", Some("Gollancz"), 0, true));
+        assert_eq!((before.book.title.as_str(), before.publisher.as_deref(), before.history), ("Mort", Some("Gollancz"), 0));
         assert_eq!(before.identifiers["isbn"], "9780552131063");
         assert_eq!(before.files.len(), 1);
         assert!(cover(&library, &data, id).unwrap().len() > 100);

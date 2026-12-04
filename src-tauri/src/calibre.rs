@@ -42,8 +42,8 @@ pub struct Book {
     /// Book folder, relative to the library (`Author/Title (id)`).
     pub path: String,
     pub uuid: Option<String>,
-    /// The file name of the cover's thumbnail in the thumbnails folder; absent for a book of a
-    /// calibre library only read, whose thumbnail is named after its number.
+    /// The file name of the cover's thumbnail in the thumbnails folder; absent for a book without
+    /// a cover, and for a book read from a calibre library (which has no thumbnail).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub thumb: Option<String>,
     /// "reading" or "read"; absent for a book not begun.

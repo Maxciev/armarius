@@ -1,20 +1,20 @@
-//! Importing a calibre library: copy of the database, cover thumbnails.
-//! Nothing is ever written to the calibre library itself.
+//! Opening the library: the configuration that says where its folder is, the index brought up to
+//! date with the folder when it has to be, and the covers' thumbnails. The copy of a calibre
+//! library's database that adopting or copying it reads is kept here too; nothing is ever written
+//! to the calibre library itself.
 
 use crate::calibre::{self, Book};
 use crate::error::{AppError, AppResult};
 use image::ImageReader;
 use image::codecs::jpeg::JpegEncoder;
 use image::imageops::FilterType;
-use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::fs;
 use std::io::BufWriter;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, OnceLock, PoisonError};
-use std::time::{Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Instant, SystemTime};
 
 /// Thumbnail height: enough to stay sharp on a high-density screen.
 const THUMB_HEIGHT: u32 = 360;
@@ -37,18 +37,15 @@ pub struct Config {
 #[derive(Serialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct LibraryView {
-    /// "calibre": a calibre library, read only. "folder": Armarius's own library.
-    pub kind: &'static str,
-    pub calibre_library: String,
-    /// Armarius's library folder, when there is one.
-    pub folder: Option<String>,
+    /// Armarius's library folder.
+    pub folder: String,
     /// False when that folder cannot be reached (disk unplugged, sync folder not mounted): the
     /// books shown are the ones known at the last opening.
     pub folder_reachable: bool,
     pub imported_at: u64,
     pub thumbs_dir: String,
     pub books: Vec<Book>,
-    /// Time taken to read the database, in milliseconds.
+    /// Time taken to read the index, in milliseconds.
     pub load_ms: u128,
     /// The folder had to be read again to open the library (an index deleted, or made by an
     /// earlier version) and that reading failed: the books shown are the ones the index already
@@ -60,21 +57,11 @@ pub struct LibraryView {
 #[derive(Serialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct Progress {
-    /// "database" or "covers" for an import. For a reading of the library folder (see
-    /// `folder::index::scan_in_steps`): "books", "cards", "covers".
+    /// How far a reading of the library folder has gone (see `folder::index::scan_in_steps`):
+    /// "books", "cards", "covers".
     pub step: &'static str,
     pub done: usize,
     pub total: usize,
-}
-
-#[derive(Serialize, Clone, Debug)]
-#[serde(rename_all = "camelCase")]
-pub struct ImportReport {
-    pub view: LibraryView,
-    pub thumbs_made: usize,
-    pub thumbs_reused: usize,
-    pub covers_failed: Vec<i64>,
-    pub seconds: f64,
 }
 
 pub fn snapshot_path(data: &Path) -> PathBuf {
@@ -87,10 +74,6 @@ pub fn thumbs_dir(data: &Path) -> PathBuf {
 
 fn config_path(data: &Path) -> PathBuf {
     data.join("config.json")
-}
-
-fn now() -> u64 {
-    SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
 }
 
 pub fn read_config(data: &Path) -> Option<Config> {
@@ -212,71 +195,35 @@ pub fn load(data: &Path) -> AppResult<Option<LibraryView>> {
 /// `load`, telling `progress` how the reading of the folder goes, when one is needed and is
 /// led by this call.
 pub(crate) fn load_reporting(data: &Path, progress: &(dyn Fn(Progress) + Sync)) -> AppResult<Option<LibraryView>> {
-    let Some(config) = read_config(data) else {
+    // (a calibre library read and never made into a library of cards was once shown as it was,
+    // read only; that view is gone, and such a configuration opens on the choice of a library)
+    let Some((config, folder)) = read_config(data).and_then(|config| config.library_folder.clone().map(|folder| (config, folder))) else {
         return Ok(None);
     };
-    if let Some(folder) = &config.library_folder {
-        let started = Instant::now();
-        let reachable = crate::folder::read_marker(Path::new(folder)).is_some();
-        // A reading that fails does not keep the library shut: the books the index holds are
-        // shown, and the failure with them.
-        let reading_failed = if reachable { bring_up_to_date(Path::new(folder), data, progress).err() } else { None };
-        let books = crate::folder::index::load(data)?;
-        return Ok(Some(LibraryView {
-            kind: "folder",
-            calibre_library: config.calibre_library,
-            folder: Some(folder.clone()),
-            folder_reachable: reachable,
-            imported_at: config.imported_at,
-            thumbs_dir: thumbs_dir(data).to_string_lossy().into_owned(),
-            books,
-            load_ms: started.elapsed().as_millis(),
-            reading_failed,
-        }));
-    }
-    let db = snapshot_path(data);
-    if !db.exists() {
-        return Ok(None);
-    }
     let started = Instant::now();
-    let books = calibre::read_books(&db)?;
+    let reachable = crate::folder::read_marker(Path::new(&folder)).is_some();
+    // A reading that fails does not keep the library shut: the books the index holds are shown,
+    // and the failure with them.
+    let reading_failed = if reachable { bring_up_to_date(Path::new(&folder), data, progress).err() } else { None };
+    let books = crate::folder::index::load(data)?;
     Ok(Some(LibraryView {
-        kind: "calibre",
-        calibre_library: config.calibre_library,
-        folder: None,
-        folder_reachable: true,
+        folder,
+        folder_reachable: reachable,
         imported_at: config.imported_at,
         thumbs_dir: thumbs_dir(data).to_string_lossy().into_owned(),
         books,
         load_ms: started.elapsed().as_millis(),
-        reading_failed: None,
+        reading_failed,
     }))
 }
 
 /// Each book's summary as plain text (books without one left out), for the search of "To
 /// organize".
 pub fn about_texts(data: &Path) -> AppResult<HashMap<i64, String>> {
-    let Some(config) = read_config(data) else {
-        return Ok(HashMap::new());
-    };
-    if let Some(folder) = &config.library_folder {
-        return crate::folder::index::about_texts(Path::new(folder), data);
+    match read_config(data).and_then(|config| config.library_folder) {
+        Some(folder) => crate::folder::index::about_texts(Path::new(&folder), data),
+        None => Ok(HashMap::new()),
     }
-    let db = snapshot_path(data);
-    if !db.exists() {
-        return Ok(HashMap::new());
-    }
-    let conn = calibre::open_read_only(&db)?;
-    let mut stmt = conn.prepare("SELECT book, text FROM comments").map_err(|e| AppError::new("databaseUnreadable", e))?;
-    let rows = stmt.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?))).map_err(|e| AppError::new("databaseUnreadable", e))?;
-    let mut out = HashMap::new();
-    for (id, html) in rows.flatten() {
-        let text = crate::bookfile::plain(&html).split_whitespace().collect::<Vec<_>>().join(" ");
-        if !text.is_empty() {
-            out.insert(id, text);
-        }
-    }
-    Ok(out)
 }
 
 /// Copies the calibre database into Armarius's folder, through a temporary
@@ -341,87 +288,6 @@ pub(crate) fn make_thumb(source: &Path, target: &Path, force: bool) -> Result<Th
     }
     fs::rename(&tmp, target).map_err(|e| e.to_string())?;
     Ok(Thumb::Made)
-}
-
-pub fn import<F>(library: &Path, data: &Path, progress: F) -> AppResult<ImportReport>
-where
-    F: Fn(Progress) + Sync,
-{
-    let started = Instant::now();
-    progress(Progress { step: "database", done: 0, total: 1 });
-    copy_database(library, data)?;
-
-    let read_started = Instant::now();
-    let books = calibre::read_books(&snapshot_path(data))?;
-    let load_ms = read_started.elapsed().as_millis();
-
-    let thumbs = thumbs_dir(data);
-    fs::create_dir_all(&thumbs)?;
-    let with_cover: Vec<&Book> = books.iter().filter(|b| b.has_cover).collect();
-    let total = with_cover.len();
-    let done = AtomicUsize::new(0);
-    let made = AtomicUsize::new(0);
-    let reused = AtomicUsize::new(0);
-    progress(Progress { step: "covers", done: 0, total });
-
-    let mut failed: Vec<i64> = with_cover
-        .par_iter()
-        .filter_map(|book| {
-            let source = library.join(&book.path).join("cover.jpg");
-            let target = thumbs.join(format!("{}.jpg", book.id));
-            let result = make_thumb(&source, &target, false);
-            let n = done.fetch_add(1, Ordering::Relaxed) + 1;
-            if n.is_multiple_of(25) || n == total {
-                progress(Progress { step: "covers", done: n, total });
-            }
-            match result {
-                Ok(Thumb::Made) => {
-                    made.fetch_add(1, Ordering::Relaxed);
-                    None
-                }
-                Ok(Thumb::Reused) => {
-                    reused.fetch_add(1, Ordering::Relaxed);
-                    None
-                }
-                Err(_) => Some(book.id),
-            }
-        })
-        .collect();
-
-    // Remove thumbnails of books that are no longer in the library.
-    let keep: HashSet<String> = books.iter().map(|b| format!("{}.jpg", b.id)).collect();
-    if let Ok(entries) = fs::read_dir(&thumbs) {
-        for entry in entries.flatten() {
-            let name = entry.file_name().to_string_lossy().into_owned();
-            if !keep.contains(&name) {
-                let _ = fs::remove_file(entry.path());
-            }
-        }
-    }
-
-    // Reading calibre again does not undo the move to Armarius's own library folder.
-    let library_folder = read_config(data).and_then(|c| c.library_folder);
-    let config = Config { calibre_library: library.to_string_lossy().into_owned(), imported_at: now(), library_folder };
-    write_config(data, &config)?;
-
-    failed.sort_unstable();
-    Ok(ImportReport {
-        view: LibraryView {
-            kind: "calibre",
-            calibre_library: config.calibre_library,
-            folder: None,
-            folder_reachable: true,
-            imported_at: config.imported_at,
-            thumbs_dir: thumbs.to_string_lossy().into_owned(),
-            books,
-            load_ms,
-            reading_failed: None,
-        },
-        thumbs_made: made.into_inner(),
-        thumbs_reused: reused.into_inner(),
-        covers_failed: failed,
-        seconds: started.elapsed().as_secs_f64(),
-    })
 }
 
 #[cfg(test)]

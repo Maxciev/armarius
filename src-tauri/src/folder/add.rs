@@ -334,7 +334,7 @@ mod tests {
         fs::write(tmp.join("photos/holiday.jpg"), b"x").unwrap();
         assert_eq!(crate::folder::open(&data, &tmp.join("photos"), 0).unwrap_err().code, "targetNotEmpty");
         let view = crate::folder::open(&data, &library, 0).unwrap();
-        assert_eq!((view.kind, view.books.len(), view.calibre_library.as_str()), ("folder", 0, ""));
+        assert_eq!((view.folder.as_str(), view.books.len()), (library.to_string_lossy().as_ref(), 0));
         fs::create_dir_all(inbox.join("more/.hidden")).unwrap();
         write_epub(&inbox.join("download (3).epub"), MORT_OPF, Some(("images/the cover.png", &png(80, 120))));
         fs::write(inbox.join("download (3).pdf"), b"the same book, as a PDF").unwrap();

@@ -50,7 +50,6 @@
     "shown_other": "{{count, number}} boeken van {{total, number}}"
   },
   "foot": {
-    "calibreLibrary": "calibre-bibliotheek",
     "openedIn": "Geopend in {{ms, number}} ms",
     "language": "Taal",
     "rescan": "Map opnieuw inlezen"
@@ -602,7 +601,6 @@
   },
   "folder": {
     "title": "Mijn bibliotheek",
-    "banner": "Je boeken worden alleen vanuit calibre getoond. Kies de map van je bibliotheek om ze te ordenen en nieuwe toe te voegen.",
     "bannerAction": "Mijn bibliotheek kiezen",
     "stop": "Stoppen",
     "stopping": "Bezig met stoppen…",
@@ -776,7 +774,6 @@
     "remove": "Uit de bibliotheek verwijderen…",
     "removeConfirm": "‘{{title}}’ uit je bibliotheek verwijderen? De map van het boek gaat met de bestanden naar de prullenbak van je computer.",
     "removed": "‘{{title}}’ is uit je bibliotheek verwijderd. De map van het boek staat in de prullenbak.",
-    "readOnly": "Dit boek staat in je calibre-bibliotheek, die Armarius alleen leest. Maak je Armarius-bibliotheek aan om het te bewerken.",
     "saved": "Opgeslagen. De vorige versie is bewaard: je kunt de wijziging ongedaan maken.",
     "savedClosed": "‘{{title}}’ is opgeslagen. Open de pagina van het boek opnieuw om dit ongedaan te maken.",
     "undone": "De laatste wijziging is ongedaan gemaakt.",
@@ -899,8 +896,6 @@
     "failed_other": "{{n}} boeken konden niet worden opgenomen:",
     "duplicates_one": "{{n}} bestand is een kopie van een ander boek en is gelaten waar het stond:",
     "duplicates_other": "{{n}} bestanden zijn kopieën van andere boeken en zijn gelaten waar ze stonden:",
-    "legacy": "Deze calibre-bibliotheek wordt alleen getoond, niet beheerd. Kies de map van je bibliotheek (dat mag dezelfde zijn) om je boeken te ordenen en nieuwe toe te voegen.",
-    "useCalibre": "De map van mijn calibre-bibliotheek gebruiken",
     "change": "Wil je een andere map als bibliotheek gebruiken, kies die dan hier. De huidige map wordt niet gewijzigd.",
     "next": "Volgende stap: je bibliotheek ordenen. Voor elk boek zoekt Armarius nette gegevens (titel, auteur, reeks, samenvatting, omslag) en stelt ze aan je voor. Er wordt niets gewijzigd zonder jouw goedkeuring.",
     "organize": "Mijn bibliotheek ordenen"
