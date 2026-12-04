@@ -68,7 +68,7 @@ const KOBO_PATH: Record<string, string> = {
  * the advertiser id below. A store goes into AWIN_ACCEPTED once it has accepted.
  * IBS and Feltrinelli are on Awin too: add their advertiser ids from the dashboard.
  */
-export const AWIN_PUBLISHER_ID = "";
+export const AWIN_PUBLISHER_ID = "3169978";
 export const AWIN_ADVERTISERS: Partial<Record<StoreId, number>> = {
   fnac: 12665,
   cultura: 113876,
@@ -77,7 +77,7 @@ export const AWIN_ADVERTISERS: Partial<Record<StoreId, number>> = {
   casadellibro: 21491,
   bookshopUk: 62675,
 };
-export const AWIN_ACCEPTED: StoreId[] = [];
+export const AWIN_ACCEPTED: StoreId[] = ["cultura", "bookshopUk"];
 
 /** Rakuten Advertising, for Kobo: publisher id and Kobo's advertiser id (mid), once accepted. */
 export const RAKUTEN_KOBO = { id: "", mid: "" };
