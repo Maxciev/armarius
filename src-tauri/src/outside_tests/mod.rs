@@ -7,6 +7,7 @@
 
 mod calibre_database;
 mod finding;
+mod hostile_files;
 mod library_opening;
 mod network;
 mod startup;
