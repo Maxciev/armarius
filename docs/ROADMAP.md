@@ -33,14 +33,14 @@ Before the first announcement. Nothing here shows on screen; all of it is what t
 - **Conflict copies and half-written files are shown.** They are found when the folder is read (done 2026-12-03); the window does not show them yet, nor offers what to do with them.
 - **A book keeps one identity, to try.** A batch of "To organize" and a cover thumbnail name their book by the identifier in its card, and an update no longer gives books other numbers (done 2026-12-02, see the journal). Left: to try it in the window on an index left by 0.4.0. Making every card and thumbnail again takes 20 s at 10,000 made-up books and 4.5 min at 100,000 (measured 2026-12-03, see the journal).
 - **`history/` can be set.** It keeps 20 entries a book (done 2026-12-03); how many could be a setting.
-- **A damaged or hostile file cannot close the window, to finish.** The converter, the Kobo backup and the jobs' marks are done (2026-12-03, see the journal). Left: the covers read when a book is added, set by hand, enlarged, made into thumbnails or sent to a Kindle are decoded with the `image` crate's own limit (512 MB, none on the sides), not the converter's (`bookfile.rs`, `folder/apply.rs`, `folder/enhance.rs`, `library.rs`, `device/kindle.rs`).
+- **A damaged or hostile file cannot close the window, to finish.** The converter, the Kobo backup and the jobs' marks are done (2026-12-03, see the journal). Left: the covers read when a book is added, set by hand, enlarged, made into thumbnails or sent to a Kindle are decoded with the `image` crate's own limit (512 MB, none on the sides), not the converter's (`bookfile.rs`, `folder/apply.rs`, `folder/enhance.rs`, `library.rs`, `device/kindle.rs`). A test of the thumbnails' limit waits, set aside, in `src-tauri/src/outside_tests/library_opening.rs` (2026-12-04).
 
 ### Checked at every change
 
 - The workflow runs on every push and on every pull request, merged with `main` (`.github/workflows/ci.yml`: rustfmt, Prettier and ESLint, the type check, the interface's tests, the Rust tests, clippy, the examples compiled; since 2026-12-03, see the journal).
 - The 59 places where ESLint's rules of hooks and of accessibility are turned off, each with its reason (listed in the journal, "Formatted and linted"): put right one by one, where the window shows nothing changes.
-- The first tests of the interface itself: going from page to page, the cover wall, the reader's frame. Then one run through the whole application at each release, the way it was done by hand (WebView2's debugging port).
-- Tests where there are none: `calibre.rs`, `releases/http.rs`, and more for `lib.rs` and `library.rs`, which have their first since 2026-12-03.
+- Tests of the interface: since 2026-12-04, the window drawn whole and used as a person does, with a stand-in for the Rust side, and the wall and the grid of series and authors (see the journal). Next: the table's rows, a book's page, the reader, the settings, the e-readers' page, "To organize". Then one run through the whole application at each release, the way it was done by hand (WebView2's debugging port).
+- Tests where there are none: `calibre.rs`, `releases/http.rs`, `lib.rs` and `library.rs` have theirs since 2026-12-04. Left: a panic passing through a Tauri command (it needs the window), a batch from the collecting to the writing (it asks the internet).
 
 ### Fast at any size
 
