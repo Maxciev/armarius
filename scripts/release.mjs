@@ -1,8 +1,9 @@
-// Releases of Armarius for Windows, laid out for armarius.app.
+// Releases of Armarius for Windows and macOS, laid out for armarius.app.
 //
-// The installer is built on GitHub and code-signed there with Azure Artifact Signing, in the name
-// of Alder'Hand (so that Windows shows a known publisher); the update signature is made here, with
-// the maintainer's key.
+// Both are built on GitHub and code-signed there in the name of Alder'Hand: the Windows installer
+// with Azure Artifact Signing (so that Windows shows a known publisher), the Mac application with
+// the Developer ID certificate, then notarized by Apple (so that macOS opens it without a
+// warning). The update signature is made here, with the maintainer's key.
 //
 //   node scripts/release.mjs prepare <version>
 //       Sets <version> in package.json, src-tauri/tauri.conf.json, src-tauri/Cargo.toml and
@@ -10,14 +11,22 @@
 //       .github/workflows/release.yml, which builds and signs the installer.
 //
 //   node scripts/release.mjs publish <version> [--notes "What changed"] [--site <path>]
-//       Downloads the signed installer that the workflow kept for the tag v<version> (with the
-//       GitHub CLI, gh), checks its code signature, signs it for the updater and copies it into
-//       <site>/releases/<version>/, with releases/latest.json (what the application asks at
-//       start) and releases/downloads.json (what the website's download box shows).
+//                                             [--only windows|macos] [--run <id>]
+//       Downloads what the workflow kept for the tag v<version> (with the GitHub CLI, gh): the
+//       signed Windows installer, whose code signature is checked here, and the notarized Mac
+//       application when the run built one (its signature was checked on the Mac that built it).
+//       Signs each for the updater and copies them into <site>/releases/<version>/, with
+//       releases/latest.json (what the application asks at start) and releases/downloads.json
+//       (what the website's download box shows).
+//       --only publishes one system: the other one's lines in the two files are kept when they
+//       are of this version, so a Mac build made later joins a release already laid out.
+//       --run takes the files from that run of the workflow instead of the tag's (a build
+//       started by hand on main, of the same version).
 //
 //   node scripts/release.mjs build
-//       Builds the installer of the version in tauri.conf.json, without the update signature:
-//       what the workflow runs.
+//       Builds the version in tauri.conf.json, without the update signature: what the workflow
+//       runs. On Windows, the installer; on a Mac, the application for Apple silicon and Intel
+//       at once, its disk image, and the archive the updater downloads.
 //
 //   node scripts/release.mjs <version> [--notes "…"] [--site <path>]
 //       The former way, without code signing: sets the version, builds here, signs for the
@@ -38,9 +47,15 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const SITE_URL = "https://armarius.app";
 const WORKFLOW = "release.yml";
 const SIGNED_ARTIFACT = "Armarius-signed";
+/** What the workflow keeps of a Mac build signed with the Developer ID and notarized. */
+const MAC_ARTIFACT = "Armarius-macos";
+const SYSTEMS = ["windows", "macos"];
 /** The publisher written in Armarius's code signing certificates (Azure Artifact Signing). */
 const SIGNER = "CN=Alder'Hand";
 const BUNDLE_DIR = join(ROOT, "src-tauri/target/release/bundle/nsis");
+/** One application for Apple silicon and Intel. */
+const MAC_TARGET = "universal-apple-darwin";
+const MAC_BUNDLE_DIR = join(ROOT, "src-tauri/target", MAC_TARGET, "release/bundle");
 const shell = process.platform === "win32";
 
 function fail(message) {
@@ -62,8 +77,15 @@ const version = command === "local" ? positional[0] : positional[1];
 const notes = options["--notes"] ?? "";
 const site = resolve(options["--site"] ?? join(ROOT, "..", "armarius-site"));
 const configOverride = options["--config"]; // for tests only: a JSON merged into tauri.conf.json at build time
+const only = options["--only"];
+const runId = options["--run"];
+if (only !== undefined && !SYSTEMS.includes(only)) fail(`--only takes ${SYSTEMS.join(" or ")}`);
+if (runId !== undefined && !/^\d+$/.test(runId)) fail("--run takes the number of a run of the workflow (see gh run list --workflow release.yml)");
 
 const installerName = (v) => `Armarius_${v}_x64-setup.exe`;
+const macImageName = (v) => `Armarius_${v}_universal.dmg`;
+/** The application alone, packed: what the updater downloads on a Mac. */
+const macUpdateName = (v) => `Armarius_${v}_universal.app.tar.gz`;
 const readConf = () => JSON.parse(readFileSync(join(ROOT, "src-tauri/tauri.conf.json"), "utf8"));
 
 function needVersion() {
@@ -152,6 +174,28 @@ function buildInstaller(v, { env = process.env, updaterArtifacts = false } = {})
   return installer;
 }
 
+/** On a Mac: the application, its disk image, and the archive of the application for the updater. */
+function buildMac(v) {
+  const buildConfigFile = join(tmpdir(), `armarius-release-${process.pid}.json`);
+  writeFileSync(buildConfigFile, JSON.stringify({ bundle: { createUpdaterArtifacts: false } }));
+  console.log(`Building Armarius ${v} for macOS…`);
+  try {
+    execFileSync("pnpm", ["tauri", "build", "--target", MAC_TARGET, "--bundles", "app,dmg", "--config", buildConfigFile], { cwd: ROOT, stdio: "inherit" });
+  } finally {
+    rmSync(buildConfigFile, { force: true });
+  }
+  const image = join(MAC_BUNDLE_DIR, "dmg", macImageName(v));
+  if (!existsSync(image)) fail(`disk image not found in ${join(MAC_BUNDLE_DIR, "dmg")}`);
+  // Packed after the build, which signs the application and, with Apple's key, has it notarized:
+  // the updater installs the application as it is in this archive. (COPYFILE_DISABLE: no "._"
+  // files of macOS's own beside the real ones.) It goes beside the disk image, so that the
+  // workflow keeps the two files side by side.
+  const update = join(MAC_BUNDLE_DIR, "dmg", macUpdateName(v));
+  rmSync(update, { force: true });
+  execFileSync("tar", ["-czf", update, "-C", join(MAC_BUNDLE_DIR, "macos"), "Armarius.app"], { env: { ...process.env, COPYFILE_DISABLE: "1" }, stdio: "inherit" });
+  return { image, update };
+}
+
 // ---------- code signature ----------
 /** The Authenticode signature of a file, as Windows reads it. */
 function codeSignature(file) {
@@ -177,62 +221,106 @@ function gh(args) {
     fail(`gh ${args.join(" ")}: ${`${e.stderr ?? ""}`.trim() || e.message}`);
   }
 }
-function downloadSigned(v, into) {
-  const tag = `v${v}`;
-  const runs = JSON.parse(gh(["run", "list", "--workflow", WORKFLOW, "--branch", tag, "--limit", "1", "--json", "databaseId,status,conclusion,url"]));
-  if (!runs.length) fail(`no run of ${WORKFLOW} for the tag ${tag}: push it first (git push origin ${tag})`);
-  const run = runs[0];
-  if (run.status !== "completed") fail(`the build of ${tag} is not finished (${run.status}): ${run.url}`);
-  if (run.conclusion !== "success") fail(`the build of ${tag} did not succeed (${run.conclusion}): ${run.url}`);
+/** The run of the workflow the files come from: the tag's, or the one named with --run. */
+function releaseRun(v) {
+  let id = runId;
+  if (!id) {
+    const tag = `v${v}`;
+    const runs = JSON.parse(gh(["run", "list", "--workflow", WORKFLOW, "--branch", tag, "--limit", "1", "--json", "databaseId"]));
+    if (!runs.length) fail(`no run of ${WORKFLOW} for the tag ${tag}: push it first (git push origin ${tag})`);
+    id = String(runs[0].databaseId);
+  }
+  const run = JSON.parse(gh(["run", "view", id, "--json", "databaseId,status,url,workflowName,jobs"]));
+  if (run.workflowName !== "Release") fail(`run ${id} is a run of "${run.workflowName}", not of the release workflow: ${run.url}`);
+  if (run.status !== "completed") fail(`the build is not finished (${run.status}): ${run.url}`);
+  const kept = gh(["api", `repos/{owner}/{repo}/actions/runs/${id}/artifacts`, "--jq", ".artifacts[].name"])
+    .split(/\r?\n/)
+    .filter(Boolean);
+  return { ...run, kept };
+}
+/** Why a system's files cannot be taken from this run, or null when they can. */
+function unavailable(run, system) {
+  const job = run.jobs.find((j) => j.name === system);
+  if (!job) return `this run built nothing for ${system}`;
+  if (job.conclusion !== "success") return `the ${system} build did not succeed (${job.conclusion})`;
+  const artifact = system === "windows" ? SIGNED_ARTIFACT : MAC_ARTIFACT;
+  if (!run.kept.includes(artifact)) {
+    return system === "macos" ? "the Mac build of this run is not signed with the Developer ID (a build for trying only)" : "the run kept no signed installer (did the signing step run?)";
+  }
+  return null;
+}
+function downloadSigned(v, run, into) {
   gh(["run", "download", String(run.databaseId), "--name", SIGNED_ARTIFACT, "--dir", into]);
   const installer = join(into, installerName(v));
-  if (!existsSync(installer)) fail(`the run of ${tag} kept no signed installer (did the signing step run?): ${run.url}`);
+  if (!existsSync(installer)) fail(`the run kept no installer of version ${v} (is it a build of another version?): ${run.url}`);
   return installer;
+}
+function downloadMac(v, run, into) {
+  gh(["run", "download", String(run.databaseId), "--name", MAC_ARTIFACT, "--dir", into]);
+  const image = join(into, macImageName(v));
+  const update = join(into, macUpdateName(v));
+  if (!existsSync(image) || !existsSync(update)) fail(`the run kept no Mac application of version ${v} (is it a build of another version?): ${run.url}`);
+  return { image, update };
 }
 
 // ---------- lay out the release ----------
-/** `signedBy`: who signed the installer's code, written in downloads.json for the website. */
-function layOut(v, installer, signatureFile, signedBy = null) {
+/** What a file of the release says today, when it is of this version; a new one otherwise. */
+function sameVersion(file, v, fresh) {
+  if (existsSync(file)) {
+    try {
+      const said = JSON.parse(readFileSync(file, "utf8"));
+      if (said.version === v) return said;
+    } catch {
+      // unreadable: written again
+    }
+  }
+  return fresh;
+}
+
+/**
+ * `pieces`: per system, the files to publish. Windows: { installer, signature }. macOS: { image,
+ * update, signature } (the disk image a person downloads, the archive the updater downloads and
+ * its signature). A system that is not in `pieces` keeps its lines when the files are already of
+ * this version. `signedBy`: who signed the code, written in downloads.json for the website.
+ */
+function layOut(v, pieces, signedBy = null) {
   const out = join(site, "releases");
   const versionDir = join(out, v);
   mkdirSync(versionDir, { recursive: true });
-  const name = installerName(v);
-  copyFileSync(installer, join(versionDir, name));
-  copyFileSync(signatureFile, join(versionDir, `${name}.sig`));
-
-  const path = `/releases/${v}/${name}`;
   const now = new Date();
-  writeFileSync(
-    join(out, "latest.json"),
-    JSON.stringify(
-      {
-        version: v,
-        notes,
-        pub_date: now.toISOString().replace(/\.\d{3}Z$/, "Z"),
-        platforms: {
-          "windows-x86_64": { signature: readFileSync(signatureFile, "utf8").trim(), url: `${SITE_URL}${path}` },
-        },
-      },
-      null,
-      2,
-    ) + "\n",
-  );
-  writeFileSync(
-    join(out, "downloads.json"),
-    JSON.stringify(
-      {
-        version: v,
-        date: now.toISOString().slice(0, 10),
-        files: { windows: { url: path, size: statSync(join(versionDir, name)).size } },
-        ...(signedBy ? { signedBy } : {}),
-      },
-      null,
-      2,
-    ) + "\n",
-  );
+  const latest = sameVersion(join(out, "latest.json"), v, { version: v, notes: "", pub_date: now.toISOString().replace(/\.\d{3}Z$/, "Z"), platforms: {} });
+  const downloads = sameVersion(join(out, "downloads.json"), v, { version: v, date: now.toISOString().slice(0, 10), files: {} });
+  if (notes) latest.notes = notes;
+  const path = (name) => `/releases/${v}/${name}`;
+  const keep = (file, name) => copyFileSync(file, join(versionDir, name));
+  const size = (name) => statSync(join(versionDir, name)).size;
+
+  if (pieces.windows) {
+    const name = installerName(v);
+    keep(pieces.windows.installer, name);
+    keep(pieces.windows.signature, `${name}.sig`);
+    latest.platforms["windows-x86_64"] = { signature: readFileSync(pieces.windows.signature, "utf8").trim(), url: `${SITE_URL}${path(name)}` };
+    downloads.files.windows = { url: path(name), size: size(name) };
+  }
+  if (pieces.macos) {
+    const image = macImageName(v);
+    const update = macUpdateName(v);
+    keep(pieces.macos.image, image);
+    keep(pieces.macos.update, update);
+    keep(pieces.macos.signature, `${update}.sig`);
+    // one application for both kinds of Mac
+    const entry = { signature: readFileSync(pieces.macos.signature, "utf8").trim(), url: `${SITE_URL}${path(update)}` };
+    latest.platforms["darwin-aarch64"] = entry;
+    latest.platforms["darwin-x86_64"] = entry;
+    downloads.files.macos = { url: path(image), size: size(image) };
+  }
+  if (signedBy) downloads.signedBy = signedBy;
+
+  writeFileSync(join(out, "latest.json"), JSON.stringify(latest, null, 2) + "\n");
+  writeFileSync(join(out, "downloads.json"), JSON.stringify(downloads, null, 2) + "\n");
 
   console.log(`
-Armarius ${v} is ready in ${versionDir}
+Armarius ${v} is ready in ${versionDir} (${Object.keys(downloads.files).join(", ")})
   latest.json and downloads.json written in ${out}
 Next, in ${site}: node build.mjs, and upload dist/ with FileZilla.`);
 }
@@ -250,25 +338,47 @@ Next:
 GitHub then builds the installer and signs it (Actions → Release). When the build is green:
   node scripts/release.mjs publish ${version} --notes "What changed"`);
 } else if (command === "build") {
-  buildInstaller(readConf().version);
+  if (process.platform === "darwin") buildMac(readConf().version);
+  else buildInstaller(readConf().version);
 } else if (command === "publish") {
   needVersion();
   needSite();
-  if (process.platform !== "win32") fail("publish checks the code signature with Windows: run it on Windows");
+  const wanted = only ? [only] : SYSTEMS;
+  if (wanted.includes("windows") && process.platform !== "win32") fail("publish checks the installer's code signature with Windows: run it on Windows");
   const env = updateKeyEnv();
+  const run = releaseRun(version);
+  // Without --only, Windows must be there and the Mac joins when the run built it.
+  const pieces = {};
+  for (const system of wanted) {
+    const why = unavailable(run, system);
+    if (!why) pieces[system] = true;
+    else if (only || system === "windows") fail(`${why}: ${run.url}`);
+    else console.log(`No Mac application in this release: ${why}. It can join later: node scripts/release.mjs publish ${version} --only macos --run <id>`);
+  }
   const work = join(tmpdir(), `armarius-publish-${process.pid}`);
   rmSync(work, { recursive: true, force: true });
   mkdirSync(work, { recursive: true });
   try {
-    console.log(`Downloading the signed installer of v${version}…`);
-    const installer = downloadSigned(version, work);
-    const signature = codeSignature(installer);
-    if (signature.status !== "Valid") fail(`the installer's code signature is not valid: ${signature.status} (${signature.message})`);
-    if (!`${signature.subject}`.includes(SIGNER)) fail(`the installer is signed by ${signature.subject}, not by ${SIGNER}`);
-    console.log(`Code signature valid: ${signature.subject}`);
-    // after the code signature, which changes the file: the updater checks the file as served
-    updateSign(installer, env);
-    layOut(version, installer, `${installer}.sig`, "Alder'Hand");
+    if (pieces.windows) {
+      console.log(`Downloading the signed installer of ${version}…`);
+      const installer = downloadSigned(version, run, work);
+      const signature = codeSignature(installer);
+      if (signature.status !== "Valid") fail(`the installer's code signature is not valid: ${signature.status} (${signature.message})`);
+      if (!`${signature.subject}`.includes(SIGNER)) fail(`the installer is signed by ${signature.subject}, not by ${SIGNER}`);
+      console.log(`Code signature valid: ${signature.subject}`);
+      // after the code signature, which changes the file: the updater checks the file as served
+      updateSign(installer, env);
+      pieces.windows = { installer, signature: `${installer}.sig` };
+    }
+    if (pieces.macos) {
+      console.log(`Downloading the Mac application of ${version}…`);
+      const { image, update } = downloadMac(version, run, work);
+      // Its Developer ID signature and Apple's notarization were checked by the Mac that built
+      // it, the only kind of computer that can: the workflow keeps it under this name only then.
+      updateSign(update, env);
+      pieces.macos = { image, update, signature: `${update}.sig` };
+    }
+    layOut(version, pieces, "Alder'Hand");
   } finally {
     rmSync(work, { recursive: true, force: true });
   }
@@ -280,6 +390,6 @@ GitHub then builds the installer and signs it (Actions → Release). When the bu
   const installer = buildInstaller(version, { env, updaterArtifacts: true });
   const signatureFile = `${installer}.sig`;
   if (!existsSync(signatureFile)) fail(`no update signature next to the installer (${signatureFile})`);
-  layOut(version, installer, signatureFile);
+  layOut(version, { windows: { installer, signature: signatureFile } });
   console.log("This installer has no code signature: Windows warns before installing it.");
 }
