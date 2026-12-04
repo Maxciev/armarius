@@ -7,8 +7,9 @@
 # same branch runs on its own beside it: the repository is public, so both cost nothing.
 # It builds no installer and signs nothing: that is the release workflow's work.
 #
-# On Windows, the one system Armarius is published for today; macOS and Linux join with their
-# builds.
+# The whole of it on Windows. On macOS, the Rust only (tests, clippy, examples): the interface's
+# checks say the same on every system, and what WebKit draws is tried by hand. Linux joins with
+# its build.
 
 name: CI
 
@@ -86,6 +87,34 @@ jobs:
 
       # The examples are checked, not linked nor run: they only have to keep compiling as the
       # library changes under them.
+      - name: Rust, examples
+        working-directory: src-tauri
+        run: cargo check --examples
+
+  # The same Rust on a Mac (Apple silicon): what is written for "not Windows" is compiled and
+  # tested nowhere else.
+  macos:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Rust, tests
+        working-directory: src-tauri
+        run: cargo test --lib --bins
+
+      - name: Rust, clippy
+        working-directory: src-tauri
+        run: cargo clippy --lib --bins --tests -- -D warnings
+
       - name: Rust, examples
         working-directory: src-tauri
         run: cargo check --examples
