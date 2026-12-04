@@ -282,6 +282,7 @@ mod tests {
         remove(&library, &summer.id).unwrap();
         remove(&library, &summer.id).unwrap();
         assert_eq!(list(&library, &data, 0).unwrap().len(), 1);
+        crate::folder::index::close(&data);
         let _ = fs::remove_dir_all(&tmp);
     }
 
@@ -311,6 +312,7 @@ mod tests {
         assert_eq!((kept.name.as_str(), kept.books.clone()), ("Summer reading", vec!["card-from-the-other-device".to_string()]));
         let on_disk = read(&library, &shelf.id).unwrap();
         assert_eq!((on_disk.name.as_str(), on_disk.books.len()), ("Summer reading", 1));
+        crate::folder::index::close(&data);
         let _ = fs::remove_dir_all(&tmp);
     }
 

@@ -23,7 +23,7 @@ use std::time::Instant;
 
 /// Changes when what is kept for searching does: the tables are then made again, and every card
 /// is read again at the next scan (the books keep their numbers).
-const SEARCH_VERSION: &str = "1";
+pub(super) const SEARCH_VERSION: &str = "1";
 
 /// How much a word found in each column weighs, in the order of the `search` table's columns.
 const WEIGHTS: &str = "10.0, 6.0, 6.0, 3.0, 1.0, 1.0, 1.0, 0.5";
@@ -893,6 +893,7 @@ mod tests {
         assert_eq!(titles(&data, "mort AND (", &all), Vec::<String>::new());
         assert_eq!(titles(&data, "\"", &all).len(), 5);
         assert_eq!(titles(&data, "mort*", &all), ["Mort"]);
+        index::close(&data);
         let _ = fs::remove_dir_all(&tmp);
     }
 
@@ -930,6 +931,7 @@ mod tests {
         // a field that is not one is words like the others; a value that means nothing too
         assert_eq!(titles(&data, "les:depossedes", &all), ["Les Dépossédés"]);
         assert_eq!(titles(&data, "rating:mort", &all), Vec::<String>::new());
+        index::close(&data);
         let _ = fs::remove_dir_all(&tmp);
     }
 
@@ -962,6 +964,7 @@ mod tests {
         // a filter of a newer version is kept, not understood
         let newer: Filters = serde_json::from_str(r#"{"tags":["Fantasy"],"shape":"round"}"#).unwrap();
         assert_eq!(serde_json::to_value(&newer).unwrap(), serde_json::json!({"tags": ["Fantasy"], "shape": "round"}));
+        index::close(&data);
         let _ = fs::remove_dir_all(&tmp);
     }
 
@@ -989,6 +992,7 @@ mod tests {
         let found = find(&data, None, "tolkein prachett discwrold", &Filters::default(), 0).unwrap();
         assert_eq!(found.corrected.iter().map(|c| c.typed.as_str()).collect::<Vec<_>>(), ["tolkein", "prachett"]);
         assert!(found.ids.is_empty());
+        index::close(&data);
         let _ = fs::remove_dir_all(&tmp);
     }
 
@@ -1010,6 +1014,7 @@ mod tests {
         let found = find_ranking(&data, None, "fantasy", &all, 0, by_number.len() - 1).unwrap();
         assert!(!found.ranked);
         assert_eq!(found.ids, by_number);
+        index::close(&data);
         let _ = fs::remove_dir_all(&tmp);
     }
 
@@ -1073,6 +1078,7 @@ mod tests {
         index::scan(&library, &data, |_, _| {}).unwrap();
         assert!(!index::stale(&data));
         assert_eq!(index::load(&data).unwrap().into_iter().map(|b| (b.id, b.title)).collect::<Vec<_>>(), before);
+        index::close(&data);
         let _ = fs::remove_dir_all(&tmp);
     }
 }

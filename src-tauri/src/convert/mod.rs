@@ -294,6 +294,7 @@ pub(crate) mod tests {
         assert_eq!(read.meta.authors, ["Terry Pratchett"]);
         assert_eq!(read.plain_text().matches("Death rode out of the morning mist.").count(), 40);
         assert!(!data.join(WORK_DIR).read_dir().is_ok_and(|mut d| d.next().is_some()));
+        index::close(&data);
         fs::remove_dir_all(&base).unwrap();
     }
 }

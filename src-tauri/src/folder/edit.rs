@@ -574,6 +574,7 @@ mod tests {
 
         undo(&library, &data, id).unwrap();
         assert_eq!(cover(&library, &data, id).unwrap(), before);
+        crate::folder::index::close(&data);
         let _ = fs::remove_dir_all(tmp);
     }
 
@@ -638,6 +639,7 @@ mod tests {
         assert_eq!((book.title.as_str(), book.path.as_str()), ("Mort", "Terry Pratchett/Mort"));
         assert_eq!(details(&library, &data, id).unwrap().publisher.as_deref(), Some("Gollancz"));
         assert_eq!(undo(&library, &data, id).unwrap_err().code, "nothingToUndo");
+        crate::folder::index::close(&data);
         let _ = fs::remove_dir_all(&tmp);
     }
 
@@ -699,6 +701,7 @@ mod tests {
         }
         assert_eq!(card.sources["cover"][0].code, "manual");
         assert!(card.tags.contains(&"Kept by the first".to_string()));
+        crate::folder::index::close(&data);
         let _ = fs::remove_dir_all(&tmp);
     }
 
@@ -717,6 +720,7 @@ mod tests {
         assert_eq!(details(&library, &data, id).unwrap_err().code, "bookNotInLibrary");
         // the library itself is still a library
         assert!(folder::read_marker(&library).is_some());
+        crate::folder::index::close(&data);
         let _ = fs::remove_dir_all(&tmp);
     }
 
@@ -757,6 +761,7 @@ mod tests {
         let done = to_each(&library, &data, &[mort], ToEach::Remove, 0, &never, &|_, _| {}, &deletes);
         assert_eq!(done.removed, [id]);
         assert!(index::load(&data).unwrap().is_empty());
+        crate::folder::index::close(&data);
         let _ = fs::remove_dir_all(&tmp);
     }
 
@@ -784,6 +789,7 @@ mod tests {
         assert_eq!(Card::read(&dir).unwrap().reading.unwrap().percent, None);
         let book = mark_reading(&library, &data, id, 5, 1_795_002_000).unwrap();
         assert_eq!(book.read.as_deref(), Some("read"));
+        crate::folder::index::close(&data);
         let _ = fs::remove_dir_all(&tmp);
     }
 

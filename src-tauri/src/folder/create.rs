@@ -584,6 +584,7 @@ pub(crate) mod tests {
         // the calibre library was only read
         assert_eq!(fs::read(source.join("metadata.db")).unwrap(), before);
         assert!(!source.join("Terry Pratchett/Mort (7)/book.json").exists());
+        crate::folder::index::close(&data);
         let _ = fs::remove_dir_all(&tmp);
     }
 
