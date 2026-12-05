@@ -68,7 +68,7 @@ Before the first announcement. Nothing here shows on screen; all of it is what t
 
 ### macOS and Linux
 
-- macOS: the release workflow builds one application for Apple silicon and Intel, its disk image and the updater's archive (2026-12-04, see the journal); the Rust is tested on a Mac at every push. Left: Apple's certificate and notarization key in the secrets of the environment `release` (Alder'Hand has its Apple Developer Program account), then the signing and the notarization, which have never run; a first tester on a real Mac.
+- macOS: the release workflow builds one application for Apple silicon and Intel, its disk image and the updater's archive (2026-12-04, see the journal); the Rust is tested on a Mac at every push. Signed with Alder'Hand's Developer ID and notarized by Apple since 2026-12-05 (version 0.5.0). Left: a first tester on a real Mac; an update from one version to the next.
 - Linux: an AppImage and a `.deb` built the same way, each with its updater signature.
 - The cover engine on both (ncnn's macOS and Linux libraries beside the program).
 - To try on each: a library opened in place, organizing, reading, converting, a reader plugged in and ejected, "Open with", the secure store, an update from one version to the next. The interface on WebKit, which is not the engine it was drawn on.
