@@ -26,7 +26,11 @@
 //   node scripts/release.mjs build
 //       Builds the version in tauri.conf.json, without the update signature: what the workflow
 //       runs. On Windows, the installer; on a Mac, the application for Apple silicon and Intel
-//       at once, its disk image, and the archive the updater downloads.
+//       at once and its disk image.
+//
+//   node scripts/release.mjs pack
+//       On a Mac, after `build` and after Apple's ticket is attached to the application: packs
+//       the application into the archive the updater downloads.
 //
 //   node scripts/release.mjs <version> [--notes "…"] [--site <path>]
 //       The former way, without code signing: sets the version, builds here, signs for the
@@ -71,7 +75,7 @@ for (let i = 2; i < process.argv.length; i++) {
   if (a.startsWith("--")) options[a] = process.argv[++i];
   else positional.push(a);
 }
-const COMMANDS = ["prepare", "publish", "build"];
+const COMMANDS = ["prepare", "publish", "build", "pack"];
 const command = COMMANDS.includes(positional[0]) ? positional[0] : "local";
 const version = command === "local" ? positional[0] : positional[1];
 const notes = options["--notes"] ?? "";
@@ -174,7 +178,7 @@ function buildInstaller(v, { env = process.env, updaterArtifacts = false } = {})
   return installer;
 }
 
-/** On a Mac: the application, its disk image, and the archive of the application for the updater. */
+/** On a Mac: the application and its disk image. */
 function buildMac(v) {
   const buildConfigFile = join(tmpdir(), `armarius-release-${process.pid}.json`);
   writeFileSync(buildConfigFile, JSON.stringify({ bundle: { createUpdaterArtifacts: false } }));
@@ -186,14 +190,23 @@ function buildMac(v) {
   }
   const image = join(MAC_BUNDLE_DIR, "dmg", macImageName(v));
   if (!existsSync(image)) fail(`disk image not found in ${join(MAC_BUNDLE_DIR, "dmg")}`);
-  // Packed after the build, which signs the application and, with Apple's key, has it notarized:
-  // the updater installs the application as it is in this archive. (COPYFILE_DISABLE: no "._"
-  // files of macOS's own beside the real ones.) It goes beside the disk image, so that the
-  // workflow keeps the two files side by side.
+  return image;
+}
+/**
+ * On a Mac: the archive of the application that the updater downloads, which installs the
+ * application as it is in it. Made once the application is signed and, for a release, once
+ * Apple's ticket is attached to it. It goes beside the disk image, so that the workflow keeps
+ * the two files side by side. (COPYFILE_DISABLE: no "._" files of macOS's own beside the real
+ * ones.)
+ */
+function packMac(v) {
+  const application = join(MAC_BUNDLE_DIR, "macos", "Armarius.app");
+  if (!existsSync(application)) fail(`no application in ${join(MAC_BUNDLE_DIR, "macos")}: run node scripts/release.mjs build first`);
   const update = join(MAC_BUNDLE_DIR, "dmg", macUpdateName(v));
   rmSync(update, { force: true });
   execFileSync("tar", ["-czf", update, "-C", join(MAC_BUNDLE_DIR, "macos"), "Armarius.app"], { env: { ...process.env, COPYFILE_DISABLE: "1" }, stdio: "inherit" });
-  return { image, update };
+  console.log(`Packed for the updater: ${update}`);
+  return update;
 }
 
 // ---------- code signature ----------
@@ -340,6 +353,9 @@ GitHub then builds the installer and signs it (Actions → Release). When the bu
 } else if (command === "build") {
   if (process.platform === "darwin") buildMac(readConf().version);
   else buildInstaller(readConf().version);
+} else if (command === "pack") {
+  if (process.platform !== "darwin") fail("pack is for the Mac application: run it on a Mac");
+  packMac(readConf().version);
 } else if (command === "publish") {
   needVersion();
   needSite();
