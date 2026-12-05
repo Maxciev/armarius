@@ -620,7 +620,7 @@ export function installDevMock() {
         case "rescan_library": {
           const view = await libraryView();
           const books = (view?.books as unknown[] | undefined)?.length ?? 0;
-          return { view, report: { books, added: 0, updated: 0, removed: 0, unreadable: [], duplicates: [], thumbsMade: 0, seconds: 0.2 } };
+          return { view, report: { books, added: 0, updated: 0, removed: 0, unreadable: [], duplicates: [], thumbsMade: 0, thumbsLeft: 0, seconds: 0.2 } };
         }
         case "get_releases":
           return (await readJson("/dev/releases.json")) ?? { units: {}, lastRun: null };

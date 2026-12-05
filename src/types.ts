@@ -55,6 +55,12 @@ export interface ReadingProgress {
   total: number;
 }
 
+/** Thumbnails made after the library opened ("thumbnails-made" events): so far, out of how many. */
+export interface ThumbsMade {
+  done: number;
+  total: number;
+}
+
 export type VolumeStatus = "owned" | "missing" | "upcoming";
 
 export interface Volume {
@@ -378,6 +384,8 @@ export interface ScanReport {
   unreadable: string[];
   duplicates: string[];
   thumbsMade: number;
+  /** Thumbnails left to be made once the library is open. */
+  thumbsLeft: number;
   seconds: number;
 }
 

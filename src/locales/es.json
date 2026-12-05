@@ -929,7 +929,6 @@
     "use": "Usar esta carpeta",
     "stepRead": "Leyendo la carpeta…",
     "stepCards": "Libros registrados: {{done}} de {{total}}",
-    "stepIndex": "Preparando las portadas: {{done}} de {{total}}",
     "stopped": "Detenido. No se ha perdido nada: vuelva a elegir la misma carpeta para continuar.",
     "done_one": "Su biblioteca está lista: {{n}} libro, en {{duration}}.",
     "done_many": "Su biblioteca está lista: {{n}} libros, en {{duration}}.",

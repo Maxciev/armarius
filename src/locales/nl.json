@@ -881,7 +881,6 @@
     "use": "Deze map gebruiken",
     "stepRead": "Map wordt gelezen…",
     "stepCards": "Boeken in de lijst: {{done}} van {{total}}",
-    "stepIndex": "Omslagen worden voorbereid: {{done}} van {{total}}",
     "stopped": "Gestopt. Er is niets verloren: kies dezelfde map opnieuw om verder te gaan.",
     "done_one": "Je bibliotheek is klaar: {{n}} boek, in {{duration}}.",
     "done_other": "Je bibliotheek is klaar: {{n}} boeken, in {{duration}}.",

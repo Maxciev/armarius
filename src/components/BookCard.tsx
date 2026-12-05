@@ -1,4 +1,4 @@
-import { memo, useContext } from "react";
+import { memo, useContext, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Book, LibraryView } from "../types";
 import { ReaderDots, readerInitial, readerLabel } from "../readers";
@@ -39,6 +39,9 @@ export function defaultSubtitle(book: Book): string {
 export const BookCard = memo(function BookCard({ lib, src: given, book, subtitle, badge, dotColor, onOpen, onMenu, index, tabStop, chosen, handlers, pickable }: Props) {
   const { t } = useTranslation();
   const src = given !== undefined ? given : lib ? thumbUrl(lib, book) : null;
+  // a thumbnail not made yet (they are made after the library opens) shows the title until its
+  // address changes, once it is made
+  const [failed, setFailed] = useState<string | null>(null);
   const item = handlers && index !== undefined ? itemProps(book, { index, stop: !!tabStop, chosen: !!chosen } satisfies ListPlace, handlers) : undefined;
   const cycle = cycleOf(book);
   // the e-readers that hold this book, each with its colour
@@ -68,7 +71,7 @@ export const BookCard = memo(function BookCard({ lib, src: given, book, subtitle
         .join("\n")}
     >
       <span className="cover">
-        {src ? <img src={src} alt="" loading="lazy" decoding="async" draggable={false} /> : <span className="cover-missing">{book.title}</span>}
+        {src && failed !== src ? <img src={src} alt="" loading="lazy" decoding="async" draggable={false} onError={() => setFailed(src)} /> : <span className="cover-missing">{book.title}</span>}
         {badge ? <span className="badge">{badge}</span> : null}
         {pickable ? (
           <span className="pick" data-pick="" aria-hidden="true">

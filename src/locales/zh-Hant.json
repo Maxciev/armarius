@@ -833,7 +833,6 @@
     "use": "使用此資料夾",
     "stepRead": "正在讀取資料夾…",
     "stepCards": "已登錄的書：{{done}}/{{total}}",
-    "stepIndex": "正在準備封面：{{done}}/{{total}}",
     "stopped": "已停止。沒有遺失任何東西：再次選擇同一個資料夾即可繼續。",
     "done_other": "您的書庫已準備就緒：{{n}} 本書，耗時 {{duration}}。",
     "uninstall": "Armarius 會自行管理這個書庫。您不再需要先前用來管理它的程式。",

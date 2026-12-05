@@ -118,13 +118,18 @@ pub fn open(data: &Path, target: &Path, now: i64) -> AppResult<crate::library::L
     config.imported_at = now.max(0) as u64;
     config.library_folder = Some(target.to_string_lossy().into_owned());
     crate::library::write_config(data, &config)?;
-    index::scan(target, data, |_, _| {})?;
+    // (the thumbnails are made once the library is open: `library::load` sets them going)
+    index::scan_leaving_thumbs(target, data, |_, _| {})?;
     crate::library::load(data)?.ok_or_else(|| AppError::new("noLibrary", ""))
 }
 
 /// Milliseconds since 1970 of a file's last change, and its size; None when it does not exist.
 pub(crate) fn stat(path: &Path) -> Option<(i64, u64)> {
-    let meta = fs::metadata(path).ok()?;
+    stat_of(&fs::metadata(path).ok()?)
+}
+
+/// `stat`, from what is already known of the file (as a listing of its folder gives it).
+pub(crate) fn stat_of(meta: &fs::Metadata) -> Option<(i64, u64)> {
     if !meta.is_file() {
         return None;
     }

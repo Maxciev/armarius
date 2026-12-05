@@ -4,7 +4,7 @@
 //! it from the folder.
 
 use super::card::{self, CARD_FILE, COVER_FILE, Card};
-use super::{find, names, read_marker, stat};
+use super::{find, names, read_marker, stat, stat_of};
 use crate::calibre::{Book, CustomSeries};
 use crate::error::{AppError, AppResult};
 use crate::library;
@@ -269,6 +269,8 @@ pub struct ScanReport {
     /// Files a cut left half written (`….part`), as paths in the library with `/`.
     pub unfinished: Vec<String>,
     pub thumbs_made: usize,
+    /// Thumbnails left to be made after the library opens (`Thumbs::Later`).
+    pub thumbs_left: usize,
     pub seconds: f64,
 }
 
@@ -289,6 +291,23 @@ pub(crate) struct Found {
 
 /// Every book folder of the library: `<Author>/<Title>/book.json`.
 pub(crate) fn book_folders(library: &Path) -> AppResult<Vec<Found>> {
+    Ok(listed_books(library)?.into_iter().map(|book| book.found).collect())
+}
+
+/// A book's folder as one listing of it shows it.
+pub(crate) struct Listed {
+    found: Found,
+    /// Its files left by a sync tool after a conflict, and half written by a cut.
+    conflicts: Vec<String>,
+    unfinished: Vec<String>,
+    /// Its `history` and `extras` folders, looked into for the same.
+    inner: Vec<String>,
+}
+
+/// Every book folder of the library, each listed once. Nothing is asked of a file apart: on a
+/// folder synced from the network (Google Drive's, say), each question about one file costs as
+/// much as the listing of a whole folder, and the listing says all that is needed.
+fn listed_books(library: &Path) -> AppResult<Vec<Listed>> {
     let mut authors: Vec<PathBuf> = Vec::new();
     for entry in fs::read_dir(library).map_err(|e| AppError::new("libraryUnreachable", format!("{}: {e}", library.display())))? {
         let entry = entry?;
@@ -299,29 +318,57 @@ pub(crate) fn book_folders(library: &Path) -> AppResult<Vec<Found>> {
             authors.push(entry.path());
         }
     }
-    let mut found: Vec<Found> = authors
+    let mut found: Vec<Listed> = authors
         .par_iter()
         .flat_map_iter(|author| {
             let author_name = author.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
             let mut out = Vec::new();
             if let Ok(entries) = fs::read_dir(author) {
                 for entry in entries.flatten() {
-                    let dir = entry.path();
-                    if let Some((card_mtime, card_size)) = stat(&dir.join(CARD_FILE)) {
-                        out.push(Found {
-                            folder: format!("{author_name}/{}", entry.file_name().to_string_lossy()),
-                            card_mtime,
-                            card_size: card_size as i64,
-                            cover_mtime: stat(&dir.join(COVER_FILE)).map(|(m, _)| m),
-                        });
+                    // (a file is not a book's folder: listing it fails, as asking for its card did)
+                    if let Some(book) = list_book(&entry.path(), format!("{author_name}/{}", entry.file_name().to_string_lossy())) {
+                        out.push(book);
                     }
                 }
             }
             out
         })
         .collect();
-    found.sort_by(|a, b| a.folder.cmp(&b.folder));
+    found.sort_by(|a, b| a.found.folder.cmp(&b.found.folder));
     Ok(found)
+}
+
+/// One listing of a book's folder: its card and its cover, and what does not belong there.
+/// None when it holds no card.
+fn list_book(dir: &Path, folder: String) -> Option<Listed> {
+    // the names of a book's own files, as the system compares them (Windows and macOS do not
+    // tell capitals from small letters)
+    let is = |name: &str, own: &str| if cfg!(any(windows, target_os = "macos")) { name.eq_ignore_ascii_case(own) } else { name == own };
+    let (mut card, mut cover) = (None, None);
+    let (mut conflicts, mut unfinished, mut inner) = (Vec::new(), Vec::new(), Vec::new());
+    for entry in fs::read_dir(dir).ok()?.flatten() {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        let Ok(kind) = entry.file_type() else { continue };
+        if kind.is_dir() {
+            if name == card::HISTORY_DIR || name == card::EXTRAS_DIR {
+                inner.push(format!("{folder}/{name}"));
+            }
+            continue;
+        }
+        // what the listing says of a file, or of what a link leads to
+        let stat = || if kind.is_symlink() { stat(&entry.path()) } else { entry.metadata().ok().and_then(|m| stat_of(&m)) };
+        if is(&name, CARD_FILE) {
+            card = stat();
+        } else if is(&name, COVER_FILE) {
+            cover = stat();
+        } else if name.ends_with(crate::durable::PART) {
+            unfinished.push(format!("{folder}/{name}"));
+        } else if is_conflict_copy(&name, true) {
+            conflicts.push(format!("{folder}/{name}"));
+        }
+    }
+    let (card_mtime, card_size) = card?;
+    Some(Listed { found: Found { folder, card_mtime, card_size: card_size as i64, cover_mtime: cover.map(|(m, _)| m) }, conflicts, unfinished, inner })
 }
 
 /// What sync tools put in the name of the copy they leave after a conflict: Dropbox ("conflicted
@@ -348,49 +395,36 @@ pub(crate) fn is_conflict_copy(name: &str, in_book: bool) -> bool {
 /// The copies left by a sync tool after a conflict, and the files a cut left half written, in
 /// the library: in each book's folder (its `history` and `extras` too), at the library's root and
 /// in Armarius's own folder there (shelves, readers). Paths in the library, with `/`, in order.
-pub(crate) fn strays(library: &Path, folders: &[Found]) -> (Vec<String>, Vec<String>) {
-    // (folder in the library, whether it is a book's own folder)
-    let mut places: Vec<(String, bool)> = vec![(String::new(), false)];
+/// The books' own folders are as their listing (`listed_books`) found them.
+fn strays(library: &Path, books: &[Listed]) -> (Vec<String>, Vec<String>) {
     let own = ".armarius";
-    places.push((own.to_string(), false));
+    let mut places: Vec<String> = vec![String::new(), own.to_string()];
     for entry in fs::read_dir(library.join(own)).into_iter().flatten().flatten() {
         if entry.file_type().is_ok_and(|t| t.is_dir()) {
-            places.push((format!("{own}/{}", entry.file_name().to_string_lossy()), false));
+            places.push(format!("{own}/{}", entry.file_name().to_string_lossy()));
         }
     }
-    let look = |folder: &str, in_book: bool| -> (Vec<String>, Vec<String>, Vec<String>) {
-        let (mut conflicts, mut unfinished, mut inner) = (Vec::new(), Vec::new(), Vec::new());
+    places.extend(books.iter().flat_map(|book| book.inner.iter().cloned()));
+    // (none of these is a book's own folder: a second card or cover there is no conflict)
+    let look = |folder: &String| -> (Vec<String>, Vec<String>) {
+        let (mut conflicts, mut unfinished) = (Vec::new(), Vec::new());
         let dir = if folder.is_empty() { library.to_path_buf() } else { library.join(folder) };
         for entry in fs::read_dir(dir).into_iter().flatten().flatten() {
             let name = entry.file_name().to_string_lossy().into_owned();
             let path = if folder.is_empty() { name.clone() } else { format!("{folder}/{name}") };
             if entry.file_type().is_ok_and(|t| t.is_dir()) {
-                if in_book && (name == card::HISTORY_DIR || name == card::EXTRAS_DIR) {
-                    inner.push(path);
-                }
+                continue;
             } else if name.ends_with(crate::durable::PART) {
                 unfinished.push(path);
-            } else if is_conflict_copy(&name, in_book) {
+            } else if is_conflict_copy(&name, false) {
                 conflicts.push(path);
             }
         }
-        (conflicts, unfinished, inner)
+        (conflicts, unfinished)
     };
-    let found: Vec<(Vec<String>, Vec<String>)> = places
-        .par_iter()
-        .map(|(folder, in_book)| (folder.as_str(), *in_book))
-        .chain(folders.par_iter().map(|f| (f.folder.as_str(), true)))
-        .map(|(folder, in_book)| {
-            let (mut conflicts, mut unfinished, inner) = look(folder, in_book);
-            for inner in inner {
-                let (c, u, _) = look(&inner, false);
-                conflicts.extend(c);
-                unfinished.extend(u);
-            }
-            (conflicts, unfinished)
-        })
-        .collect();
-    let (mut conflicts, mut unfinished): (Vec<String>, Vec<String>) = (Vec::new(), Vec::new());
+    let found: Vec<(Vec<String>, Vec<String>)> = places.par_iter().map(look).collect();
+    let mut conflicts: Vec<String> = books.iter().flat_map(|book| book.conflicts.iter().cloned()).collect();
+    let mut unfinished: Vec<String> = books.iter().flat_map(|book| book.unfinished.iter().cloned()).collect();
     for (c, u) in found {
         conflicts.extend(c);
         unfinished.extend(u);
@@ -419,20 +453,44 @@ pub fn scan<F>(library: &Path, data: &Path, progress: F) -> AppResult<ScanReport
 where
     F: Fn(usize, usize) + Sync,
 {
-    scan_in_steps(library, data, |step| {
+    scan_in_steps(library, data, Thumbs::Now, |step| {
         if step.step != "cards" {
             progress(step.done, step.total);
         }
     })
 }
 
+/// `scan`, leaving the thumbnails to be made once the library is open: by `resume_thumbs`,
+/// which `library::load` calls.
+pub fn scan_leaving_thumbs<F>(library: &Path, data: &Path, progress: F) -> AppResult<ScanReport>
+where
+    F: Fn(usize, usize) + Sync,
+{
+    scan_in_steps(library, data, Thumbs::Later, |step| {
+        if step.step != "cards" {
+            progress(step.done, step.total);
+        }
+    })
+}
+
+/// When a scan makes the thumbnails of the covers it found new or changed.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum Thumbs {
+    /// Before it ends.
+    Now,
+    /// After: the library opens first, without them (a library read from scratch waits for the
+    /// cards alone, which take less than half the time on a folder synced from the network).
+    Later,
+}
+
 /// `scan`, telling each step apart: "books" (the folders found, `done` is 0), "cards" (the cards
 /// read), "covers" (the thumbnails made). One scan of an index at a time: a second one waits for
-/// the first to end.
-pub(crate) fn scan_in_steps<F>(library: &Path, data: &Path, progress: F) -> AppResult<ScanReport>
+/// the first to end, and stops the thumbnails left by an earlier one being made.
+pub(crate) fn scan_in_steps<F>(library: &Path, data: &Path, thumbs_when: Thumbs, progress: F) -> AppResult<ScanReport>
 where
     F: Fn(library::Progress) + Sync,
 {
+    stop_thumbs(data);
     let lock = scan_lock(data);
     let _alone = lock.lock().unwrap_or_else(PoisonError::into_inner);
     let started = Instant::now();
@@ -462,9 +520,10 @@ where
     let mut used_ids: HashSet<i64> = rows.values().map(|r| r.id).collect();
     let mut next_id = used_ids.iter().copied().max().unwrap_or(0) + 1;
 
-    let folders = book_folders(library)?;
-    progress(library::Progress { step: "books", done: 0, total: folders.len() });
-    let (conflicts, unfinished) = strays(library, &folders);
+    let listed = listed_books(library)?;
+    progress(library::Progress { step: "books", done: 0, total: listed.len() });
+    let (conflicts, unfinished) = strays(library, &listed);
+    let folders: Vec<Found> = listed.into_iter().map(|book| book.found).collect();
 
     // Cards to read: new folders and cards changed since the last scan.
     let changed: Vec<&Found> =
@@ -579,6 +638,19 @@ where
     let thumbs = library::thumbs_dir(data);
     fs::create_dir_all(&thumbs)?;
     let todo: Vec<&(String, String, i64)> = covers.iter().filter(|(card_id, _, mtime)| other_library || new_cover.contains(card_id) || !thumb_is_current(data, card_id, *mtime)).collect();
+    if thumbs_when == Thumbs::Later {
+        // What is to be made again goes now: `make_thumbs` makes what has no thumbnail as recent
+        // as its cover.
+        for (card_id, _, _) in &todo {
+            let _ = fs::remove_file(thumbs.join(thumb_name(card_id)));
+        }
+        if !todo.is_empty() {
+            conn.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('thumbs', 'later')", [])?;
+        }
+        report.thumbs_left = todo.len();
+        report.seconds = started.elapsed().as_secs_f64();
+        return Ok(report);
+    }
     let done = AtomicUsize::new(0);
     let total_thumbs = todo.len();
     report.thumbs_made = todo
@@ -592,8 +664,156 @@ where
             made
         })
         .count();
+    // (a cover that could not be read stays without a thumbnail, as when it is made later)
+    conn.execute("DELETE FROM meta WHERE key = 'thumbs'", [])?;
     report.seconds = started.elapsed().as_secs_f64();
     Ok(report)
+}
+
+// ---------------------------------------------------------------- Thumbnails made later
+
+/// How many thumbnails have been made, out of how many, after the library opened.
+#[derive(Serialize, Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ThumbsMade {
+    pub done: usize,
+    pub total: usize,
+}
+
+/// The making of thumbnails left by a scan, per data folder.
+#[derive(Default)]
+struct Making {
+    /// Changed by each scan: a making begun before it stops.
+    generation: u64,
+    running: bool,
+}
+
+#[derive(Default)]
+struct Makers {
+    state: Mutex<HashMap<PathBuf, Making>>,
+    idle: std::sync::Condvar,
+}
+
+fn makers() -> &'static Makers {
+    static MAKERS: OnceLock<Makers> = OnceLock::new();
+    MAKERS.get_or_init(Default::default)
+}
+
+type Told = dyn Fn(&Path, ThumbsMade) + Send + Sync;
+static TOLD: OnceLock<Box<Told>> = OnceLock::new();
+
+/// Where the thumbnails made after the library opened are told (to the window, as
+/// "thumbnails-made" events): now and then while they are made, and once at the end. Set once,
+/// when the application starts.
+pub fn report_thumbs(told: impl Fn(&Path, ThumbsMade) + Send + Sync + 'static) {
+    let _ = TOLD.set(Box::new(told));
+}
+
+/// A scan begins: a making of thumbnails under way stops after the thumbnails it is making.
+fn stop_thumbs(data: &Path) {
+    makers().state.lock().unwrap_or_else(PoisonError::into_inner).entry(data.to_path_buf()).or_default().generation += 1;
+}
+
+/// Ends a making however it ends (a panic included): another one can start, and those who wait
+/// for it go on.
+struct Running(PathBuf);
+
+impl Drop for Running {
+    fn drop(&mut self) {
+        let makers = makers();
+        if let Some(making) = makers.state.lock().unwrap_or_else(PoisonError::into_inner).get_mut(&self.0) {
+            making.running = false;
+        }
+        makers.idle.notify_all();
+    }
+}
+
+/// Makes, on a thread of its own, the thumbnails a scan left to be made (`Thumbs::Later`), unless
+/// that is under way already. Also after Armarius was closed while they were made: the index says
+/// so until the last one is made.
+pub fn resume_thumbs(library: &Path, data: &Path) {
+    let left = open(data).is_ok_and(|conn| conn.query_row("SELECT 1 FROM meta WHERE key = 'thumbs'", [], |_| Ok(())).is_ok());
+    if !left {
+        return;
+    }
+    let generation = {
+        let mut state = makers().state.lock().unwrap_or_else(PoisonError::into_inner);
+        let making = state.entry(data.to_path_buf()).or_default();
+        if making.running {
+            return;
+        }
+        making.running = true;
+        making.generation
+    };
+    let running = Running(data.to_path_buf());
+    let library = library.to_path_buf();
+    // (if the thread cannot start, `running` is dropped with it: the next opening tries again)
+    let _ = std::thread::Builder::new().name("thumbnails".into()).spawn(move || {
+        let running = running;
+        let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| make_thumbs(&library, &running.0, generation)));
+    });
+}
+
+/// Waits until no thumbnail is being made for this data folder.
+pub fn wait_for_thumbs(data: &Path) {
+    let makers = makers();
+    let mut state = makers.state.lock().unwrap_or_else(PoisonError::into_inner);
+    while state.get(data).is_some_and(|making| making.running) {
+        state = makers.idle.wait(state).unwrap_or_else(PoisonError::into_inner);
+    }
+}
+
+/// Makes the thumbnails the index's covers have not got (or older than the cover), until a scan
+/// begins. Scans wait for it: one writer of the thumbnails at a time.
+fn make_thumbs(library: &Path, data: &Path, generation: u64) {
+    let lock = scan_lock(data);
+    let _alone = lock.lock().unwrap_or_else(PoisonError::into_inner);
+    let current = || makers().state.lock().unwrap_or_else(PoisonError::into_inner).get(data).is_some_and(|making| making.generation == generation);
+    if !current() {
+        return;
+    }
+    let covers: Vec<(String, String, i64)> = match open(data).and_then(|conn| {
+        let mut stmt = conn.prepare("SELECT uuid, folder, cover_mtime FROM books WHERE cover_mtime IS NOT NULL")?;
+        let rows = stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, i64>(2)?)))?;
+        Ok(rows.collect::<Result<Vec<_>, _>>()?)
+    }) {
+        Ok(covers) => covers,
+        Err(_) => return,
+    };
+    let thumbs = library::thumbs_dir(data);
+    if fs::create_dir_all(&thumbs).is_err() {
+        return;
+    }
+    let todo: Vec<&(String, String, i64)> = covers.iter().filter(|(card_id, _, mtime)| !thumb_is_current(data, card_id, *mtime)).collect();
+    let total = todo.len();
+    let tell = |done| {
+        if let Some(told) = TOLD.get() {
+            told(data, ThumbsMade { done, total });
+        }
+    };
+    let (done, stopped) = (AtomicUsize::new(0), AtomicBool::new(false));
+    let last_told = Mutex::new(Instant::now());
+    todo.par_iter().for_each(|(card_id, folder, _)| {
+        if stopped.load(Ordering::Relaxed) || !current() {
+            stopped.store(true, Ordering::Relaxed);
+            return;
+        }
+        let _ = library::make_thumb(&library.join(folder).join(COVER_FILE), &thumbs.join(thumb_name(card_id)));
+        let n = done.fetch_add(1, Ordering::Relaxed) + 1;
+        // now and then, so that the wall shows them as they come without being drawn again for each
+        if let Ok(mut last) = last_told.try_lock()
+            && last.elapsed() >= std::time::Duration::from_secs(2)
+        {
+            *last = Instant::now();
+            tell(n);
+        }
+    });
+    if stopped.load(Ordering::Relaxed) || !current() {
+        return;
+    }
+    if let Ok(conn) = open(data) {
+        let _ = conn.execute("DELETE FROM meta WHERE key = 'thumbs'", []);
+    }
+    tell(total);
 }
 
 fn write_files(conn: &Connection, id: i64, card: &Card) -> AppResult<()> {
@@ -996,6 +1216,82 @@ mod tests {
         fs::remove_dir_all(library.join("Ursula K. Le Guin/Rocannon")).unwrap();
         scan(&library, &data, |_, _| {}).unwrap();
         assert!(!thumbs.join(thumb_name("b")).exists());
+        close(&data);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn the_thumbnails_left_by_a_first_opening_are_made_afterwards_even_after_a_close() {
+        let tmp = std::env::temp_dir().join(format!("armarius-index-later-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let (library, data) = (tmp.join("library"), tmp.join("data"));
+        ensure_marker(&library, 0).unwrap();
+        for n in 0..6 {
+            let folder = format!("Ursula K. Le Guin/Book {n}");
+            book(&library, &folder, &format!("card-{n}"), &format!("Book {n}"), None);
+            image::RgbImage::new(40, 60).save(library.join(&folder).join(COVER_FILE)).unwrap();
+        }
+        let thumbs = library::thumbs_dir(&data);
+        let made = || (0..6).filter(|n| thumbs.join(thumb_name(&format!("card-{n}"))).is_file()).count();
+        let left = || open(&data).unwrap().query_row("SELECT 1 FROM meta WHERE key = 'thumbs'", [], |_| Ok(())).is_ok();
+
+        // the library opens with its books and without their thumbnails; the index says some are left
+        let first = scan_leaving_thumbs(&library, &data, |_, _| {}).unwrap();
+        assert_eq!((first.books, first.thumbs_made, first.thumbs_left), (6, 0, 6));
+        assert_eq!(load(&data).unwrap().len(), 6);
+        assert_eq!(made(), 0);
+        assert!(left());
+
+        // Armarius was closed before they were made: the next opening makes them, on a thread of its own
+        resume_thumbs(&library, &data);
+        wait_for_thumbs(&data);
+        assert_eq!(made(), 6);
+        assert!(!left());
+        // nothing is left, nothing more is made
+        resume_thumbs(&library, &data);
+        wait_for_thumbs(&data);
+
+        // a cover changed with a date older than its thumbnail's (a copy keeps its date): made again too
+        let cover = library.join("Ursula K. Le Guin/Book 2").join(COVER_FILE);
+        let older = fs::metadata(&cover).unwrap().modified().unwrap() - std::time::Duration::from_secs(60);
+        image::RgbImage::new(80, 120).save(&cover).unwrap();
+        fs::File::options().write(true).open(&cover).unwrap().set_modified(older).unwrap();
+        let again = scan_leaving_thumbs(&library, &data, |_, _| {}).unwrap();
+        assert_eq!(again.thumbs_left, 1);
+        assert_eq!(made(), 5);
+        resume_thumbs(&library, &data);
+        wait_for_thumbs(&data);
+        assert_eq!(image::open(thumbs.join(thumb_name("card-2"))).unwrap().width(), 80);
+
+        // a scan that makes them itself leaves nothing for later
+        fs::remove_file(thumbs.join(thumb_name("card-4"))).unwrap();
+        scan_leaving_thumbs(&library, &data, |_, _| {}).unwrap();
+        assert!(left());
+        assert_eq!(scan(&library, &data, |_, _| {}).unwrap().thumbs_made, 1);
+        assert!(!left());
+        close(&data);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn a_scan_stops_the_thumbnails_being_made_and_takes_up_what_they_left() {
+        let tmp = std::env::temp_dir().join(format!("armarius-index-stopped-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let (library, data) = (tmp.join("library"), tmp.join("data"));
+        ensure_marker(&library, 0).unwrap();
+        for n in 0..40 {
+            let folder = format!("Ursula K. Le Guin/Book {n}");
+            book(&library, &folder, &format!("card-{n}"), &format!("Book {n}"), None);
+            image::RgbImage::new(400, 600).save(library.join(&folder).join(COVER_FILE)).unwrap();
+        }
+        scan_leaving_thumbs(&library, &data, |_, _| {}).unwrap();
+        resume_thumbs(&library, &data);
+        // a scan now (a book added, say): whatever the making had done, every thumbnail is there after it
+        let report = scan(&library, &data, |_, _| {}).unwrap();
+        wait_for_thumbs(&data);
+        let thumbs = library::thumbs_dir(&data);
+        assert!((0..40).all(|n| thumbs.join(thumb_name(&format!("card-{n}"))).is_file()), "{report:?}");
+        assert!(open(&data).unwrap().query_row("SELECT 1 FROM meta WHERE key = 'thumbs'", [], |_| Ok(())).is_err());
         close(&data);
         let _ = fs::remove_dir_all(&tmp);
     }

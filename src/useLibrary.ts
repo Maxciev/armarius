@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import type { Book, BookDetails, LibraryView, ReadingProgress, ScanReport } from "./types";
+import type { Book, BookDetails, LibraryView, ReadingProgress, ScanReport, ThumbsMade } from "./types";
 import { bumpThumb, bumpThumbs } from "./library";
 import { LibraryLine } from "./libraryLine";
 import { enhancing, useEnhanceLine } from "./enhancing";
@@ -42,6 +42,17 @@ export function useLibrary(fail: (error: unknown) => void) {
   const [readingFolder, setReadingFolder] = useState<ReadingProgress | null>(null);
   useEffect(() => {
     const unlisten = listen<ReadingProgress>("library-reading", (e) => setReadingFolder(e.payload));
+    return () => {
+      unlisten.then((stop) => stop());
+    };
+  }, []);
+  // The thumbnails of a library read from scratch are made after it opens (see `index.rs`): the
+  // wall asks again for those it could not show, each time a part of them is made.
+  useEffect(() => {
+    const unlisten = listen<ThumbsMade>("thumbnails-made", () => {
+      bumpThumbs();
+      setLib((current) => (current ? { ...current } : current));
+    });
     return () => {
       unlisten.then((stop) => stop());
     };

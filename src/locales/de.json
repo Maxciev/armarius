@@ -881,7 +881,6 @@
     "use": "Diesen Ordner verwenden",
     "stepRead": "Ordner wird gelesen…",
     "stepCards": "Erfasste Bücher: {{done}} von {{total}}",
-    "stepIndex": "Cover werden vorbereitet: {{done}} von {{total}}",
     "stopped": "Angehalten. Nichts ist verloren: Wählen Sie denselben Ordner erneut aus, um fortzufahren.",
     "done_one": "Ihre Bibliothek ist bereit: {{n}} Buch, in {{duration}}.",
     "done_other": "Ihre Bibliothek ist bereit: {{n}} Bücher, in {{duration}}.",

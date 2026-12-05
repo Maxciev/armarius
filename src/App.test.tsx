@@ -4,7 +4,7 @@
 // so these tests hold when its parts move into modules of their own.
 import "./testing/window";
 import { describe, expect, it } from "vitest";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "./i18n";
 import App from "./App";
@@ -64,6 +64,23 @@ describe("the window opens", () => {
     expect(await screen.findByText(/^\d+ books · /)).toBeTruthy();
     expect(screen.getByRole("alert").textContent).toMatch(/access denied/);
     expect(screen.queryByText(/Reading the books’ cards/)).toBeNull();
+  });
+});
+
+describe("the thumbnails made after the library opens", () => {
+  it("a cover without its thumbnail yet shows its title, and its thumbnail once it is made", async () => {
+    const { backend } = await open();
+    const img = () => cover("Book 001").querySelector("img");
+    const before = img()?.getAttribute("src");
+    expect(before).toMatch(/thumb-1\.jpg/);
+    // (the file is not there yet: the page cannot load it)
+    fireEvent.error(img()!);
+    expect(img()).toBeNull();
+    expect(cover("Book 001").querySelector(".cover-missing")?.textContent).toBe("Book 001");
+    // a part of the thumbnails is made: the cover asks again, at another address
+    await act(() => backend.emit("thumbnails-made", { done: 25, total: 60 }));
+    expect(img()?.getAttribute("src")).toMatch(/thumb-1\.jpg/);
+    expect(img()?.getAttribute("src")).not.toBe(before);
   });
 });
 
