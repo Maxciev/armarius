@@ -1066,6 +1066,7 @@
     "allUnread": "Mark all as not read",
     "shelves": "Put on a shelf…",
     "takeOff": "Take off “{{name}}”",
+    "smartShelfNote": "Smart shelf: it follows its search",
     "noShelf": "No shelf made by hand yet"
   },
   "palette": {

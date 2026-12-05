@@ -661,15 +661,15 @@ h2 {
 
 .stack {
   position: relative;
-  height: 144px;
+  height: calc(var(--stack-w, 96px) * 1.5);
 }
 
 .stack img,
 .stack-empty {
   position: absolute;
   top: 0;
-  width: 96px;
-  height: 144px;
+  width: var(--stack-w, 96px);
+  height: calc(var(--stack-w, 96px) * 1.5);
   object-fit: cover;
   border-radius: 4px;
   box-shadow: var(--shadow);
@@ -677,13 +677,13 @@ h2 {
 }
 
 .stack-1 {
-  inset-inline-start: 50px;
+  inset-inline-start: calc(var(--stack-w, 96px) * 0.52);
   transform: rotate(calc(-1deg * var(--dir, 1))) scale(0.92);
   transform-origin: bottom;
 }
 
 .stack-2 {
-  inset-inline-start: 96px;
+  inset-inline-start: var(--stack-w, 96px);
   transform: rotate(calc(5deg * var(--dir, 1))) scale(0.86);
   transform-origin: bottom;
 }
@@ -4308,6 +4308,15 @@ body.resizing-columns {
 .context-menu button:disabled {
   opacity: 0.45;
   cursor: default;
+}
+.context-menu .menu-label {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.context-menu .menu-note {
+  color: var(--muted);
+  font-size: 12px;
 }
 .context-menu button.danger {
   color: var(--error-ink);

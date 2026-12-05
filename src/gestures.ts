@@ -9,7 +9,8 @@ import type { Shelf, Shelves } from "./finding";
 import type { Menu } from "./components/ContextMenu";
 import type { Point } from "./bookList";
 import type { useBookActions } from "./bookActions";
-import { bookMenu, groupMenu, type BookMenuActions } from "./menus";
+import { bookMenu, groupMenu, shelfMenu, type BookMenuActions } from "./menus";
+import { confirmFirst } from "./dialogs";
 import { NOTHING, allOf, among, toggled, type Selection } from "./selection";
 import { typing } from "./keys";
 import { layered } from "./popover";
@@ -55,6 +56,12 @@ interface MenuOptions {
   setView: (view: { kind: "serie"; name: string }) => void;
   startWatch: (force: boolean, series?: string[]) => void;
   setMessage: (message: string) => void;
+  /** Opens the page of a shelf; with `rename`, its name ready to be typed again. */
+  openShelf: (id: string, rename?: boolean) => void;
+  /** A shelf was deleted from its menu. */
+  shelfRemoved: (shelf: Shelf) => void;
+  /** Opens the search of a smart shelf in the library, to change it. */
+  openShelfSearch: (shelf: Shelf) => void;
 }
 
 /** The menus of a right click: on a book (or on the books chosen), a series, an author. */
@@ -76,6 +83,9 @@ export function useBookMenus({
   setView,
   startWatch,
   setMessage,
+  openShelf,
+  shelfRemoved,
+  openShelfSearch,
 }: MenuOptions) {
   const { t } = useTranslation();
   const [menu, setMenu] = useState<Menu | null>(null);
@@ -90,6 +100,8 @@ export function useBookMenus({
   };
   // the shelf made by hand whose page is shown: its books can be taken off it
   const handShelf = userShelf && !userShelf.search ? userShelf : null;
+  // a smart shelf: what it holds follows its search
+  const smartShelf = userShelf?.search ? userShelf : null;
   /** The shelves made by hand, in place of the menu it was opened from: ticked when the books are all on one. */
   const openShelvesMenu = (books: Book[], at: Point) => {
     const manual = shelves.list.filter((s) => !s.search);
@@ -118,6 +130,7 @@ export function useBookMenus({
     chooseAll,
     chooseNone: () => setSelection(NOTHING),
     takeOff: handShelf ? { name: handShelf.name, run: (books) => void putOnShelf(handShelf, books, false) } : undefined,
+    smartShelf: smartShelf ? { name: smartShelf.name, openSearch: () => openShelfSearch(smartShelf) } : undefined,
   };
   /** The menu of a book; of all the books chosen when it is one of them. */
   const openBookMenu = (book: Book, at: Point, choosable = true) => {
@@ -151,7 +164,23 @@ export function useBookMenus({
       items: groupMenu(t, books, !!editable, { open: () => openAuthor(name), setRead: actions.setRead, organize: (all) => organize(all, name), enhance: actions.enhance }),
     });
   };
-  return { menu, setMenu, openBookMenu, openSeriesMenu, openAuthorMenu };
+  /** The menu of a shelf: open it, rename it, show it in the menu at the left, delete it. */
+  const openShelfMenu = (shelf: Shelf, at: Point) => {
+    setMenu({
+      at,
+      title: shelf.name,
+      items: shelfMenu(t, shelf, {
+        open: () => openShelf(shelf.id),
+        rename: () => openShelf(shelf.id, true),
+        pin: (pinned) => void shelves.change(shelf.id, { pinned }),
+        remove: async () => {
+          if (!(await confirmFirst(t("shelves.removeConfirm", { name: shelf.name })))) return;
+          if (await shelves.remove(shelf.id)) shelfRemoved(shelf);
+        },
+      }),
+    });
+  };
+  return { menu, setMenu, openBookMenu, openSeriesMenu, openAuthorMenu, openShelfMenu };
 }
 
 /** What the keys that work wherever one is do, as the page is now. */
