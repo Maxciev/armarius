@@ -284,4 +284,105 @@ describe("the questions put to the index", () => {
       ["b", [2]],
     ]);
   });
+
+  /** Types a word at `pace` ms a key, each answer coming `takes` ms after its question. */
+  async function type(word: string, pace: number, takes: number) {
+    const { asked, shown, line } = index();
+    const answer = async (ids: number[]) => {
+      await vi.advanceTimersByTimeAsync(takes);
+      asked[asked.length - 1].answer(ids);
+      await settle();
+    };
+    // a first search, whose answer says how long they take
+    line.want("first", "first", false);
+    await answer([0]);
+    const before = asked.length;
+    let answered = before;
+    /** Lets `ms` go by, each question asked meanwhile answered `takes` ms later. */
+    const pass = async (ms: number) => {
+      for (let n = 0; n < ms; n++) {
+        await vi.advanceTimersByTimeAsync(1);
+        if (asked.length > answered) {
+          const question = asked[answered++];
+          setTimeout(() => question.answer([answered]), takes);
+        }
+      }
+    };
+    for (let n = 1; n <= word.length; n++) {
+      line.want(word.slice(0, n), word.slice(0, n), true);
+      await pass(pace);
+    }
+    await pass(TYPING_WAIT + 4 * takes);
+    return { asked: asked.slice(before).map((q) => q.args), shown, line };
+  }
+
+  it("waits before the first answer as long as it can", () => {
+    const { line } = index();
+    expect(line.wait).toBe(TYPING_WAIT);
+  });
+
+  it("asks each key nearly at once when the answers come fast", async () => {
+    const { asked, shown, line } = await type("dragon", 120, 4);
+    expect(line.wait).toBeLessThanOrEqual(10);
+    // every key asked, and the list follows each one
+    expect(asked).toEqual(["d", "dr", "dra", "drag", "drago", "dragon"]);
+    expect(shown[shown.length - 1]?.[0]).toBe("dragon");
+  });
+
+  it("waits again when the answers are slow, never longer than before", async () => {
+    const { asked, shown, line } = await type("stischung", 120, 300);
+    expect(line.wait).toBe(TYPING_WAIT);
+    // a word of nine letters is one search
+    expect(asked).toEqual(["stischung"]);
+    expect(shown[shown.length - 1]?.[0]).toBe("stischung");
+  });
+
+  it("follows the answers: a slow one counts at once, a quick one by halves", async () => {
+    const { asked, line } = index();
+    const answerIn = async (ms: number) => {
+      line.want("q", "q", false);
+      await vi.advanceTimersByTimeAsync(ms);
+      asked[asked.length - 1].answer([]);
+      await settle();
+    };
+    await answerIn(5);
+    expect(line.wait).toBe(10);
+    await answerIn(80);
+    expect(line.wait).toBe(160);
+    await answerIn(400);
+    expect(line.wait).toBe(TYPING_WAIT);
+    await answerIn(4);
+    // (400 + 4) / 2: still slow
+    expect(line.wait).toBe(TYPING_WAIT);
+    await answerIn(4);
+    await answerIn(4);
+    await answerIn(4);
+    // 202, 103, 53.5, 28.75: the keys are asked sooner again
+    expect(line.wait).toBe(58);
+  });
+
+  it("keeps the answers in order when the keys are asked at once", async () => {
+    const { asked, shown, line } = index();
+    line.want("first", "first", false);
+    await vi.advanceTimersByTimeAsync(2);
+    asked[0].answer([0]);
+    await settle();
+    line.want("d", "d", true);
+    await vi.advanceTimersByTimeAsync(line.wait);
+    line.want("dr", "dr", true);
+    await vi.advanceTimersByTimeAsync(line.wait);
+    line.want("dra", "dra", true);
+    await vi.advanceTimersByTimeAsync(line.wait);
+    // "d" is out: the others wait for it, and only the newest is asked next
+    expect(asked.map((q) => q.args)).toEqual(["first", "d"]);
+    asked[1].answer([1]);
+    await settle();
+    expect(asked.map((q) => q.args)).toEqual(["first", "d", "dra"]);
+    asked[2].answer([3]);
+    await settle();
+    expect(shown).toEqual([
+      ["first", [0]],
+      ["dra", [3]],
+    ]);
+  });
 });

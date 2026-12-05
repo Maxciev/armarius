@@ -348,41 +348,64 @@ export interface Finding {
 
 const EVERY_BOOK: Finding = { ids: null, ranked: false, corrected: [], pending: false, plain: false };
 
-/** How long the search waits after a key before it asks: the time between two keys typed. */
+/**
+ * The longest the search waits after a key before it asks: the time between two keys typed. It
+ * waits that long while the answers are slow (a large library), and before the first answer.
+ */
 export const TYPING_WAIT = 200;
 
 interface Timers {
   set: (run: () => void, ms: number) => unknown;
   clear: (timer: unknown) => void;
+  /** A clock in milliseconds, to time the answers. */
+  now: () => number;
 }
 
-const WINDOW_TIMERS: Timers = { set: (run, ms) => setTimeout(run, ms), clear: (timer) => clearTimeout(timer as ReturnType<typeof setTimeout>) };
+const WINDOW_TIMERS: Timers = {
+  set: (run, ms) => setTimeout(run, ms),
+  clear: (timer) => clearTimeout(timer as ReturnType<typeof setTimeout>),
+  now: () => performance.now(),
+};
 
 /**
  * What the search is asked, one question at a time. A word being typed is asked once the keys
  * stop for a moment (`wait`); anything else (a filter, the library changed) at once. One question
  * is out at a time: what is wanted meanwhile waits for its answer and is asked next, and an
  * answer to anything but what is wanted now is dropped, whatever order the answers come in.
+ *
+ * The moment waited follows how long the answers take, timed here from the question to its
+ * answer: twice that, `longest` at most. A small library answers in a few milliseconds, and each
+ * key is asked nearly at once; a large one takes hundreds for a letter, and a word typed is asked
+ * once its keys stop. A slow answer counts at once, a quick one by halves, so that one quick
+ * answer between slow ones does not bring back a question at each key.
  */
 export class SearchLine<Args, Answer> {
   private wanted: { key: string; args: Args } | null = null;
   private timer: unknown = null;
   private out = false;
   private queued = false;
+  /** How long an answer takes, as the last answers said; null before the first. */
+  private takes: number | null = null;
 
   constructor(
     private readonly ask: (args: Args) => Promise<Answer>,
     private readonly answered: (key: string, answer: Answer) => void,
     private readonly failed: (key: string, error: unknown) => void,
-    private readonly wait = TYPING_WAIT,
+    private readonly longest = TYPING_WAIT,
     private readonly timers: Timers = WINDOW_TIMERS,
   ) {}
+
+  /** How long a word being typed waits now after a key before it is asked. */
+  get wait(): number {
+    return this.takes === null ? this.longest : Math.min(this.longest, Math.round(2 * this.takes));
+  }
 
   /** What is asked now; `typing`: words being typed, asked once the keys stop. */
   want(key: string, args: Args, typing: boolean) {
     this.wanted = { key, args };
     this.stopTimer();
-    if (typing && this.wait > 0) this.timer = this.timers.set(() => this.go(), this.wait);
+    const wait = typing ? this.wait : 0;
+    if (wait > 0) this.timer = this.timers.set(() => this.go(), wait);
     else this.go();
   }
 
@@ -416,10 +439,19 @@ export class SearchLine<Args, Answer> {
   private send(question: { key: string; args: Args }) {
     this.out = true;
     this.queued = false;
+    const asked = this.timers.now();
     this.ask(question.args).then(
-      (answer) => this.settle(question, () => this.answered(question.key, answer)),
+      (answer) => {
+        this.timed(this.timers.now() - asked);
+        this.settle(question, () => this.answered(question.key, answer));
+      },
       (error) => this.settle(question, () => this.failed(question.key, error)),
     );
+  }
+
+  /** Notes how long an answer took (a question dropped meanwhile says it as well as another). */
+  private timed(ms: number) {
+    this.takes = this.takes === null ? ms : Math.max(ms, (this.takes + ms) / 2);
   }
 
   private settle(question: { key: string; args: Args }, tell: () => void) {
@@ -433,10 +465,11 @@ export class SearchLine<Args, Answer> {
 
 /**
  * The books that answer what is typed and the filters. The index is asked again each time the
- * words, the filters or the library change, a moment after the last key when words are typed;
- * an answer that comes late never replaces a newer one, and the answer before stays on screen,
- * marked as awaited (`pending`), until the new one is there. When the index cannot be searched
- * yet the plain search answers, after the same wait.
+ * words, the filters or the library change, a moment after the last key when words are typed
+ * (as long as the answers take, see `SearchLine`); an answer that comes late never replaces a
+ * newer one, and the answer before stays on screen, marked as awaited (`pending`), until the new
+ * one is there. When the index cannot be searched yet the plain search answers, after the same
+ * wait: it is timed as the index is (its `ms` says 0, but it is not free in the window).
  */
 export function useFound(lib: LibraryView | null, query: string, filters: Filters, readers: KnownReader[]): Finding {
   const active = asking(query, filters);
