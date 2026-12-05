@@ -150,7 +150,8 @@ jobs:
     if: github.event_name == 'push' || inputs.system != 'windows'
     runs-on: macos-latest
     environment: release
-    timeout-minutes: 90
+    # Apple's answer is waited for, up to three hours.
+    timeout-minutes: 300
     env:
       BUNDLE: src-tauri/target/universal-apple-darwin/release/bundle
     steps:
@@ -191,26 +192,22 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      # The build signs the application with the certificate and has Apple notarize it; an empty
-      # secret must not reach it as an empty variable, which it would take for a certificate.
+      # The build signs the application and its disk image with the certificate. An empty secret
+      # must not reach it as an empty variable, which it would take for a certificate. Apple's
+      # notarization is asked below, not by the build: it can take hours (the first of a team
+      # did), and the build gives up at the first question that does not get through.
       - name: Build the application
         id: build
         env:
           CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
           CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
-          API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
-          API_KEY: ${{ secrets.APPLE_API_KEY }}
-          API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
         run: |
           if [ -n "$CERTIFICATE" ]; then
-            if [ -z "$CERTIFICATE_PASSWORD" ] || [ -z "$API_ISSUER" ] || [ -z "$API_KEY" ] || [ -z "$API_KEY_P8" ]; then
-              echo "::error::APPLE_CERTIFICATE is set but one of APPLE_CERTIFICATE_PASSWORD, APPLE_API_ISSUER, APPLE_API_KEY, APPLE_API_KEY_P8 is not: an application signed with the Developer ID must be notarized."
+            if [ -z "$CERTIFICATE_PASSWORD" ]; then
+              echo "::error::APPLE_CERTIFICATE is set but APPLE_CERTIFICATE_PASSWORD is not."
               exit 1
             fi
-            key="$RUNNER_TEMP/apple-key.p8"
-            printf '%s\n' "$API_KEY_P8" > "$key"
             export APPLE_CERTIFICATE="$CERTIFICATE" APPLE_CERTIFICATE_PASSWORD="$CERTIFICATE_PASSWORD"
-            export APPLE_API_ISSUER="$API_ISSUER" APPLE_API_KEY="$API_KEY" APPLE_API_KEY_PATH="$key"
             echo "signed=yes" >> "$GITHUB_OUTPUT"
           else
             echo "::warning::No Apple certificate in the secrets of the environment: this application is signed ad hoc, for trying only."
@@ -219,17 +216,60 @@ jobs:
           fi
           node scripts/release.mjs build
 
-      # The disk image is what a person downloads: Apple's ticket is attached to it too, so that
-      # it opens without asking Apple.
-      - name: Notarize the disk image
+      # The disk image is sent to Apple, which answers for it and for the application inside;
+      # Apple's ticket is then attached to both, so that they open without asking Apple. The
+      # answer is asked every minute for up to three hours, and a question that does not get
+      # through is asked again.
+      - name: Notarize
         if: steps.build.outputs.signed == 'yes'
         env:
           API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
           API_KEY: ${{ secrets.APPLE_API_KEY }}
+          API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
         run: |
+          if [ -z "$API_ISSUER" ] || [ -z "$API_KEY" ] || [ -z "$API_KEY_P8" ]; then
+            echo "::error::One of APPLE_API_ISSUER, APPLE_API_KEY, APPLE_API_KEY_P8 is not set: an application signed with the Developer ID must be notarized."
+            exit 1
+          fi
+          key="$RUNNER_TEMP/apple-key.p8"
+          printf '%s\n' "$API_KEY_P8" > "$key"
+          apple() { xcrun notarytool "$@" --key "$key" --key-id "$API_KEY" --issuer "$API_ISSUER"; }
+          field() { node -e 'let s=""; process.stdin.on("data", (d) => (s += d)).on("end", () => { try { console.log(JSON.parse(s)[process.argv[1]] ?? ""); } catch { console.log(""); } })' "$1"; }
           image="$BUNDLE/dmg/Armarius_${{ steps.version.outputs.version }}_universal.dmg"
-          xcrun notarytool submit "$image" --key "$RUNNER_TEMP/apple-key.p8" --key-id "$API_KEY" --issuer "$API_ISSUER" --wait
+
+          echo "What Apple says of the earlier submissions:"
+          apple history 2>&1 | head -24 || true
+
+          id=""
+          for attempt in 1 2 3 4 5; do
+            id=$(apple submit "$image" --no-wait --output-format json | field id) || id=""
+            if [ -n "$id" ]; then break; fi
+            echo "The disk image did not reach Apple (attempt $attempt)"
+            sleep 30
+          done
+          if [ -z "$id" ]; then echo "::error::The disk image could not be sent to Apple"; exit 1; fi
+          echo "Sent to Apple: $id"
+
+          status="In Progress"
+          limit=$((SECONDS + 3 * 3600))
+          while [ "$status" = "In Progress" ] && [ "$SECONDS" -lt "$limit" ]; do
+            sleep 60
+            status=$(apple info "$id" --output-format json 2>/dev/null | field status) || status=""
+            if [ -z "$status" ]; then status="In Progress"; fi
+          done
+          echo "Apple says: $status"
+          if [ "$status" != "Accepted" ]; then
+            apple log "$id" || true
+            echo "::error::Apple did not accept the application ($status); its submission is $id"
+            exit 1
+          fi
           xcrun stapler staple "$image"
+          xcrun stapler staple "$BUNDLE/macos/Armarius.app"
+
+      # After Apple's ticket is attached: the updater installs the application as it is in this
+      # archive.
+      - name: Pack the application for the updater
+        run: node scripts/release.mjs pack
 
       - name: Check the application
         run: |
