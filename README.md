@@ -62,7 +62,7 @@ To run the app on another data folder (tests, portable use), set `ARMARIUS_DATA_
 
 Releases are served from [armarius.app](https://armarius.app), where the app looks for updates (`/releases/latest.json`). Updates are signed: the public key goes in `plugins.updater.pubkey` of `src-tauri/tauri.conf.json`, the private key stays with the maintainer (by default `~/.tauri/armarius.key`, never in this repository).
 
-The Windows installer is built on GitHub and code-signed there with [Azure Artifact Signing](https://learn.microsoft.com/azure/artifact-signing/), in the name of Alder'Hand, Armarius's publisher; the update signature is made on the maintainer's computer.
+Both systems are built on GitHub and code-signed there in the name of Alder'Hand, Armarius's publisher: the Windows installer with [Azure Artifact Signing](https://learn.microsoft.com/azure/artifact-signing/), the Mac application (one for Apple silicon and Intel) with Apple's Developer ID certificate, then notarized by Apple. The update signature is made on the maintainer's computer.
 
 ```powershell
 node scripts/release.mjs prepare 0.2.1
@@ -71,14 +71,14 @@ git tag v0.2.1
 git push origin main v0.2.1
 ```
 
-Pushing the tag starts the [release workflow](.github/workflows/release.yml): it builds the installer, signs it and keeps it as the artifact `Armarius-signed`. Only that workflow can sign, in the GitHub environment `release` (tags `v*` and the branch `main`), which Azure trusts without any stored password. When the run is green:
+Pushing the tag starts the [release workflow](.github/workflows/release.yml): it builds and signs the Windows installer (kept as the artifact `Armarius-signed`) and the Mac application (`Armarius-macos`: the disk image and the archive the updater downloads). Only that workflow can sign, in the GitHub environment `release` (tags `v*` and the branch `main`): Azure trusts it without any stored password, and Apple's certificate and notarization key are secrets of that environment (the workflow's first lines name them). Without the certificate the Mac application is signed ad hoc and kept as `Armarius-macos-trial`, to try and never to publish. When the run is green:
 
 ```powershell
 $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = "…"
 node scripts/release.mjs publish 0.2.1 --notes "What changed"
 ```
 
-The script downloads the signed installer (with the [GitHub CLI](https://cli.github.com)), checks its code signature, signs it for the updater and lays it out in the website's repository (`../armarius-site/releases/`, or `--site <path>`) with `latest.json` and `downloads.json`. It uploads and commits nothing. `node scripts/release.mjs 0.2.1` still builds everything locally, without code signing.
+The script downloads the signed installer and the Mac application (with the [GitHub CLI](https://cli.github.com)), checks the installer's code signature (the Mac's was checked by the Mac that built it), signs both for the updater and lays them out in the website's repository (`../armarius-site/releases/`, or `--site <path>`) with `latest.json` and `downloads.json`. A system built later joins a release already laid out: `publish 0.2.1 --only macos --run <id>`, with the number of a run started by hand (Actions → Release → Run workflow). It uploads and commits nothing. `node scripts/release.mjs 0.2.1` still builds everything locally, without code signing.
 
 ## Privacy
 

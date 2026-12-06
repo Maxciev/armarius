@@ -1,10 +1,24 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { KnownReader } from "../readers";
 import { shelfToUpdate, type Shelf, type ShelfSearch, type Shelves } from "../finding";
 import { confirmFirst } from "../dialogs";
 import { OVER, useDismiss } from "../popover";
 import { ActiveFilters } from "./FindControls";
+import { menuPoint, type Point } from "../bookList";
+
+/** A right click (or the menu key) on a shelf's name: its menu. */
+export type ShelfMenuOpener = (shelf: Shelf, at: Point) => void;
+
+/** What a shelf's name takes to open its menu, when it has one. */
+function menuOn(shelf: Shelf, onMenu?: ShelfMenuOpener) {
+  return onMenu
+    ? (e: MouseEvent<HTMLElement>) => {
+        e.preventDefault();
+        onMenu(shelf, menuPoint(e));
+      }
+    : undefined;
+}
 
 /** A name typed for a shelf (a new one, or one renamed). */
 function NameForm({ initial = "", action, onName, onCancel, focus = true }: { initial?: string; action: string; onName: (name: string) => void; onCancel?: () => void; focus?: boolean }) {
@@ -48,10 +62,11 @@ interface NavProps {
   active: string | null;
   onAll: () => void;
   onOpen: (id: string) => void;
+  onMenu?: ShelfMenuOpener;
 }
 
 /** In the menu: "Shelves", and under it the shelves pinned there. */
-export function ShelvesNav({ shelves, active, onAll, onOpen }: NavProps) {
+export function ShelvesNav({ shelves, active, onAll, onOpen, onMenu }: NavProps) {
   const { t, i18n } = useTranslation();
   const number = new Intl.NumberFormat(i18n.language);
   const pinned = shelves.filter((s) => s.pinned);
@@ -64,7 +79,13 @@ export function ShelvesNav({ shelves, active, onAll, onOpen }: NavProps) {
       </li>
       {pinned.map((shelf) => (
         <li key={shelf.id}>
-          <button type="button" className={active === shelf.id ? "nav-item nav-shelf active" : "nav-item nav-shelf"} onClick={() => onOpen(shelf.id)} title={shelf.name}>
+          <button
+            type="button"
+            className={active === shelf.id ? "nav-item nav-shelf active" : "nav-item nav-shelf"}
+            onClick={() => onOpen(shelf.id)}
+            onContextMenu={menuOn(shelf, onMenu)}
+            title={shelf.name}
+          >
             <bdi>{shelf.name}</bdi> <span className="count">{number.format(shelf.books.length)}</span>
           </button>
         </li>
@@ -77,10 +98,11 @@ interface ListProps {
   shelves: Shelves;
   onOpen: (id: string) => void;
   onMessage: (message: string) => void;
+  onMenu?: ShelfMenuOpener;
 }
 
 /** Every shelf of the library: open one, show it in the menu or not, make one, delete one. */
-export function ShelvesPage({ shelves, onOpen, onMessage }: ListProps) {
+export function ShelvesPage({ shelves, onOpen, onMessage, onMenu }: ListProps) {
   const { t } = useTranslation();
   // (the form is made again once a shelf is created: its box is emptied)
   const [made, setMade] = useState(0);
@@ -112,7 +134,7 @@ export function ShelvesPage({ shelves, onOpen, onMessage }: ListProps) {
         <ul className="shelf-list">
           {shelves.list.map((shelf) => (
             <li key={shelf.id}>
-              <button type="button" className="link shelf-open" onClick={() => onOpen(shelf.id)}>
+              <button type="button" className="link shelf-open" onClick={() => onOpen(shelf.id)} onContextMenu={menuOn(shelf, onMenu)}>
                 <bdi>{shelf.name}</bdi>
               </button>
               {shelf.search ? <SmartMark /> : null}
@@ -148,14 +170,17 @@ interface PageProps {
   /** A smart shelf: opens its search in the library, to change it. */
   onOpenSearch: () => void;
   onRemoved: (name: string) => void;
+  /** Its name is being typed again (from the button here, or from the shelf's menu). */
+  renaming: boolean;
+  onRenaming: (renaming: boolean) => void;
+  onMenu?: ShelfMenuOpener;
   /** The books, drawn by the window like every list of books. */
   children: ReactNode;
 }
 
 /** The page of one shelf: its books, and what can be done with the shelf itself. */
-export function ShelfPage({ shelf, shelves, readers, count, controls, onBack, onOpenSearch, onRemoved, children }: PageProps) {
+export function ShelfPage({ shelf, shelves, readers, count, controls, onBack, onOpenSearch, onRemoved, renaming, onRenaming: setRenaming, onMenu, children }: PageProps) {
   const { t, i18n } = useTranslation();
-  const [renaming, setRenaming] = useState(false);
   const remove = async () => {
     if (!(await confirmFirst(t("shelves.removeConfirm", { name: shelf.name })))) return;
     if (await shelves.remove(shelf.id)) onRemoved(shelf.name);
@@ -180,7 +205,9 @@ export function ShelfPage({ shelf, shelves, readers, count, controls, onBack, on
               }}
             />
           ) : (
-            <h1 dir="auto">{shelf.name}</h1>
+            <h1 dir="auto" onContextMenu={menuOn(shelf, onMenu)}>
+              {shelf.name}
+            </h1>
           )}
           <p className="muted">
             {shelf.search ? `${t("shelves.smart")} · ` : ""}

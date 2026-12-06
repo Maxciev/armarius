@@ -1193,6 +1193,7 @@
     "allUnread": "Oznacz wszystkie jako nieprzeczytane",
     "shelves": "Połóż na półce…",
     "takeOff": "Zdejmij z „{{name}}”",
+    "smartShelfNote": "Inteligentna półka: podąża za swoim wyszukiwaniem",
     "noShelf": "Brak półek utworzonych ręcznie"
   },
   "palette": {

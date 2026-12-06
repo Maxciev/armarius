@@ -33,6 +33,7 @@ pub mod names;
 pub mod ncnn;
 pub mod overlap;
 pub mod shelves;
+pub mod watch;
 
 use crate::error::{AppError, AppResult};
 use serde::{Deserialize, Serialize};

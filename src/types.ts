@@ -32,6 +32,16 @@ export interface Book {
   organized?: boolean;
 }
 
+/** What came, changed or went in the library folder from outside Armarius ("library-changed"). */
+export interface LibraryChanged {
+  /** Books that came, or whose card, cover or folder changed. */
+  books: Book[];
+  /** Numbers of the books that left. */
+  gone: number[];
+  /** The whole folder was read: the whole library is to be asked again. */
+  whole: boolean;
+}
+
 export interface LibraryView {
   /** Armarius's library folder. */
   folder: string;

@@ -5,7 +5,7 @@ import "./App.css";
 import type { Book, Settings } from "./types";
 import { SORT_KEYS, buildAuthors, buildSeries, errorMessage, isKeyError, languageCounts, sortBooks, type SortKey, shelfBooks, type ShelfBy } from "./library";
 import { LanguageFilter } from "./components/LanguageFilter";
-import { asking, asksIndexOnly, filterCount, findLocally, staysWithShelf, tidy, useFacets, useFound, useShelves, type Filters, type Found } from "./finding";
+import { asking, asksIndexOnly, filterCount, findLocally, staysWithShelf, tidy, useFacets, useFound, useShelves, type Filters, type Found, type Shelf } from "./finding";
 import { ActiveFilters, Corrections, FilterPanel, SearchTips } from "./components/FindControls";
 import { BookShelves, ShelfMenu, ShelfPage, ShelvesNav, ShelvesPage } from "./components/Shelves";
 import { stopOf, type Shown, type Stop as TrailStop } from "./stop";
@@ -122,6 +122,8 @@ function App() {
   const [byRelevance, setByRelevance] = useState(true);
   // the smart shelf whose search was opened in the library, to change it
   const [fromShelf, setFromShelf] = useState<string | null>(null);
+  // the shelf whose name is being typed again, on the page it was asked from (gone once another page is shown)
+  const [renameShelf, setRenameShelf] = useState<{ id: string; view: View } | null>(null);
   useEffect(() => remember(SORT_KEPT, sort), [sort]);
   // ("Update the shelf with this search" is offered only while the search is still that shelf's)
   useEffect(() => {
@@ -448,12 +450,21 @@ function App() {
       books.map((b) => b.id),
       name ?? (books.length === 1 ? books[0].title : ""),
     );
+  /** Opens the search of a smart shelf in the library, to change it. */
+  const openShelfSearch = (shelf: Shelf) => {
+    if (!shelf.search) return;
+    setQuery(shelf.search.query);
+    setFilters(tidy(shelf.search.filters));
+    setByRelevance(true);
+    setFromShelf(shelf.id);
+    setView({ kind: "library" });
+  };
   const openAuthor = (name: string) => {
     // the shelf is not a search result: the search box is emptied
     setQuery("");
     setView({ kind: "shelf", by: "author", name });
   };
-  const { menu, setMenu, openBookMenu, openSeriesMenu, openAuthorMenu } = useBookMenus({
+  const { menu, setMenu, openBookMenu, openSeriesMenu, openAuthorMenu, openShelfMenu } = useBookMenus({
     editable,
     shelves,
     userShelf,
@@ -471,6 +482,16 @@ function App() {
     setView,
     startWatch,
     setMessage,
+    openShelf: (id, rename) => {
+      const next: View = { kind: "userShelf", id };
+      setView(next);
+      setRenameShelf(rename ? { id, view: next } : null);
+    },
+    openShelfSearch: (shelf) => openShelfSearch(shelf),
+    shelfRemoved: (shelf) => {
+      setMessage(t("shelves.removed", { name: shelf.name }));
+      if (page.kind === "userShelf" && page.id === shelf.id) setView({ kind: "shelves" });
+    },
   });
   /** What the lists of books take to let books be chosen and their menu opened. */
   const listProps = { onOpen: openBook, selection: editable ? selection : undefined, onSelection: setSelection, onMenu: openBookMenu };
@@ -697,6 +718,7 @@ function App() {
                     active={page.kind === "shelves" ? "all" : page.kind === "userShelf" ? page.id : null}
                     onAll={() => setView({ kind: "shelves" })}
                     onOpen={(id) => setView({ kind: "userShelf", id })}
+                    onMenu={openShelfMenu}
                   />
                   <li>
                     <button type="button" className={page.kind === "missing" ? "nav-item active" : "nav-item"} onClick={() => setView({ kind: "missing" })} disabled={!lib}>
@@ -882,6 +904,7 @@ function App() {
                         onBack={() => leaveTo({ kind: "series" })}
                         onOpenBook={openBook}
                         onBookMenu={(book, at) => openBookMenu(book, at, false)}
+                        scrollRef={scrollRef}
                         onSort={() =>
                           startSort(
                             current.books.map((b) => b.id),
@@ -944,14 +967,10 @@ function App() {
                           </>
                         }
                         onBack={() => setView({ kind: "shelves" })}
-                        onOpenSearch={() => {
-                          if (!userShelf.search) return;
-                          setQuery(userShelf.search.query);
-                          setFilters(tidy(userShelf.search.filters));
-                          setByRelevance(true);
-                          setFromShelf(userShelf.id);
-                          setView({ kind: "library" });
-                        }}
+                        onOpenSearch={() => openShelfSearch(userShelf)}
+                        renaming={renameShelf?.id === userShelf.id && renameShelf.view === view}
+                        onRenaming={(on) => setRenameShelf(on ? { id: userShelf.id, view } : null)}
+                        onMenu={openShelfMenu}
                         onRemoved={(name) => {
                           setMessage(t("shelves.removed", { name }));
                           setView({ kind: "shelves" });
@@ -960,7 +979,7 @@ function App() {
                         {asTable ? <BookTable books={userShelfBooks} scrollRef={scrollRef} {...listProps} /> : <CoverGrid lib={lib} books={userShelfBooks} scrollRef={scrollRef} {...listProps} />}
                       </ShelfPage>
                     ) : page.kind === "shelves" || page.kind === "userShelf" ? (
-                      <ShelvesPage shelves={shelves} onOpen={(id) => setView({ kind: "userShelf", id })} onMessage={setMessage} />
+                      <ShelvesPage shelves={shelves} onOpen={(id) => setView({ kind: "userShelf", id })} onMessage={setMessage} onMenu={openShelfMenu} />
                     ) : page.kind === "missing" ? (
                       <MissingPage
                         store={releases}

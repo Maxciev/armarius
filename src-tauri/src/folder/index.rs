@@ -1040,6 +1040,184 @@ pub fn refresh(library: &Path, data: &Path, id: i64, folder: &str) -> AppResult<
     Ok(book)
 }
 
+/// What a reading of some places of the library changed in the index (see `read_places`).
+#[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Changed {
+    /// Books that came, or whose card, cover or folder changed: as the window shows them.
+    pub books: Vec<Book>,
+    /// Numbers of the books that left the library.
+    pub gone: Vec<i64>,
+    /// The whole folder was read (the index was of another library, or the places were too
+    /// many to tell): the window asks for the whole library again.
+    pub whole: bool,
+    /// Book folders whose card was there and could not be read (still being written, say), to
+    /// be looked at again; nothing of them was changed.
+    #[serde(skip)]
+    pub unread: Vec<String>,
+}
+
+impl Changed {
+    /// Nothing changed that the window shows.
+    pub fn is_empty(&self) -> bool {
+        self.books.is_empty() && self.gone.is_empty() && !self.whole
+    }
+}
+
+/// Brings the index in line with some places of the folder only: book folders (`Author/Title`)
+/// and authors' folders (every book in it, and every book the index had there). A book whose
+/// card, cover and folder are as the index has them is not read: what Armarius wrote itself is in
+/// the index already, and costs a look at two files. A book keeps its number wherever its folder
+/// goes (it is known by its card's id); a folder that holds a second copy of a book already
+/// elsewhere is left out, as `scan` leaves it. The index of another library, or of none yet, is
+/// made again by `scan`.
+pub fn read_places(library: &Path, data: &Path, books: &[String], authors: &[String]) -> AppResult<Changed> {
+    let lock = scan_lock(data);
+    let alone = lock.lock().unwrap_or_else(PoisonError::into_inner);
+    let marker = read_marker(library).ok_or_else(|| AppError::new("notALibrary", library.display()))?;
+    let mut conn = open(data)?;
+    let known: Option<String> = conn.query_row("SELECT value FROM meta WHERE key = 'library'", [], |r| r.get(0)).ok();
+    if known.as_deref() != Some(marker.id.as_str()) {
+        drop((conn, alone));
+        scan(library, data, |_, _| {})?;
+        return Ok(Changed { whole: true, ..Default::default() });
+    }
+
+    // the index's rows, by folder (as `names::key` has it) and by card id
+    let mut rows: HashMap<String, (Row, String)> = HashMap::new();
+    {
+        let mut stmt = conn.prepare("SELECT id, uuid, folder, card_mtime, card_size, cover_mtime FROM books")?;
+        let found = stmt.query_map([], |r| Ok((r.get::<_, String>(2)?, Row { id: r.get(0)?, uuid: r.get(1)?, card_mtime: r.get(3)?, card_size: r.get(4)?, cover_mtime: r.get(5)? })))?;
+        for row in found {
+            let (folder, row) = row?;
+            rows.insert(names::key(&folder), (row, folder));
+        }
+    }
+    let by_uuid: HashMap<&str, (i64, &str)> = rows.values().map(|(r, folder)| (r.uuid.as_str(), (r.id, folder.as_str()))).collect();
+    let old_cover: HashMap<i64, Option<i64>> = rows.values().map(|(r, _)| (r.id, r.cover_mtime)).collect();
+
+    // The folders to look at, by key: those the index had under each author, then those there
+    // now (whose name, as written on the disk, wins), then the books named.
+    let mut places: std::collections::BTreeMap<String, String> = std::collections::BTreeMap::new();
+    for author in authors {
+        let under = names::key(&format!("{author}/"));
+        for (key, (_, folder)) in &rows {
+            if key.starts_with(&under) {
+                places.insert(key.clone(), folder.clone());
+            }
+        }
+        for entry in fs::read_dir(library.join(author)).into_iter().flatten().flatten() {
+            if entry.file_type().is_ok_and(|t| t.is_dir()) {
+                let folder = format!("{author}/{}", entry.file_name().to_string_lossy());
+                places.insert(names::key(&folder), folder);
+            }
+        }
+    }
+    for folder in books {
+        places.insert(names::key(folder), folder.clone());
+    }
+
+    let mut changed = Changed::default();
+    // cards changed or new, with what was found of their folder
+    let mut todo: Vec<(Found, Card)> = Vec::new();
+    // keys of the rows whose folder no longer holds a card
+    let mut emptied: Vec<&str> = Vec::new();
+    for (key, folder) in &places {
+        let dir = library.join(folder);
+        let Some(card_stat) = stat(&dir.join(CARD_FILE)) else {
+            if rows.contains_key(key) {
+                emptied.push(key);
+            }
+            continue;
+        };
+        let cover = stat(&dir.join(COVER_FILE)).map(|(m, _)| m);
+        let same = rows.get(key).is_some_and(|(r, written)| r.card_mtime == card_stat.0 && r.card_size == card_stat.1 as i64 && r.cover_mtime == cover && written == folder);
+        if same {
+            continue;
+        }
+        match Card::read(&dir) {
+            Ok(card) => todo.push((Found { folder: folder.clone(), card_mtime: card_stat.0, card_size: card_stat.1 as i64, cover_mtime: cover }, card)),
+            Err(_) => changed.unread.push(folder.clone()),
+        }
+    }
+    let arriving: HashSet<&str> = todo.iter().map(|(_, card)| card.id.as_str()).collect();
+
+    let tx = conn.transaction()?;
+    // Books that left: their folder is empty of a card, or holds another book now, and they did
+    // not come to one of the places read (a folder renamed, an author's name changed).
+    let mut gone: Vec<(i64, String)> = Vec::new();
+    let replaced = todo.iter().filter_map(|(found, card)| rows.get(&names::key(&found.folder)).filter(|(r, _)| r.uuid != card.id).map(|(r, _)| r));
+    for row in emptied.iter().filter_map(|key| rows.get(*key).map(|(r, _)| r)).chain(replaced) {
+        if arriving.contains(row.uuid.as_str()) || gone.iter().any(|(id, _)| *id == row.id) {
+            continue;
+        }
+        tx.execute("DELETE FROM books WHERE id = ?1", [row.id])?;
+        tx.execute("DELETE FROM files WHERE book = ?1", [row.id])?;
+        find::forget(&tx, row.id)?;
+        gone.push((row.id, row.uuid.clone()));
+    }
+
+    let mut used: HashSet<i64> = rows.values().map(|(r, _)| r.id).collect();
+    let mut next_id = used.iter().copied().max().unwrap_or(0) + 1;
+    let mut covers: Vec<(String, String, Option<i64>, bool)> = Vec::new();
+    let mut placed: HashSet<String> = HashSet::new();
+    for (Found { folder, card_mtime, card_size, cover_mtime }, card) in todo {
+        if !placed.insert(card.id.clone()) {
+            continue;
+        }
+        let id = match by_uuid.get(card.id.as_str()) {
+            Some(&(id, was)) => {
+                // In another folder at the last reading: that folder may still hold it (a copy
+                // made by hand), and then this one is the second copy.
+                if names::key(was) != names::key(&folder) && Card::read(&library.join(was)).is_ok_and(|there| there.id == card.id) {
+                    continue;
+                }
+                id
+            }
+            None => card.calibre_id().filter(|id| *id > 0 && !used.contains(id)).unwrap_or_else(|| {
+                while used.contains(&next_id) {
+                    next_id += 1;
+                }
+                next_id
+            }),
+        };
+        used.insert(id);
+        let book = view(id, &folder, &card, cover_mtime.is_some());
+        let json = serde_json::to_string(&book).map_err(|e| AppError::new("internal", e))?;
+        tx.execute(
+            "INSERT INTO books (id, uuid, calibre_id, folder, card_mtime, card_size, cover_mtime, view, about) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+             ON CONFLICT(id) DO UPDATE SET uuid = ?2, calibre_id = ?3, folder = ?4, card_mtime = ?5, card_size = ?6, cover_mtime = ?7, view = ?8, about = ?9",
+            params![id, card.id, card.calibre_id(), folder, card_mtime, card_size, cover_mtime, json, about(&card)],
+        )?;
+        write_files(&tx, id, &card)?;
+        find::write(&tx, id, &card, &book)?;
+        let new_cover = old_cover.get(&id).is_none_or(|was| *was != cover_mtime);
+        covers.push((card.id.clone(), folder, cover_mtime, new_cover));
+        changed.books.push(book);
+    }
+    tx.commit()?;
+    drop(alone);
+
+    for (_, card_id) in &gone {
+        let _ = fs::remove_file(thumb_path(data, card_id));
+    }
+    changed.gone = gone.into_iter().map(|(id, _)| id).collect();
+    for (card_id, folder, cover_mtime, new_cover) in covers {
+        let thumb = thumb_path(data, &card_id);
+        match cover_mtime {
+            Some(mtime) if new_cover || !thumb_is_current(data, &card_id, mtime) => {
+                fs::create_dir_all(library::thumbs_dir(data))?;
+                let _ = library::make_thumb(&library.join(folder).join(COVER_FILE), &thumb);
+            }
+            None => {
+                let _ = fs::remove_file(thumb);
+            }
+            _ => {}
+        }
+    }
+    Ok(changed)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1452,6 +1630,81 @@ mod tests {
         assert_eq!(find::find(&data, None, "rocannon", &find::Filters::default(), 0).unwrap().ids, vec![41]);
         // all on the one connection
         assert_eq!(openings(&data), 1);
+        close(&data);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn a_reading_of_some_places_follows_books_that_come_go_and_move() {
+        let (tmp, library, data) = scanned("places");
+        let outside = tmp.join("outside");
+        fs::create_dir_all(&outside).unwrap();
+        let le_guin = "Ursula K. Le Guin";
+        let rocannon = format!("{le_guin}/Rocannon");
+        let numbers = || load(&data).unwrap().into_iter().map(|b| (b.title.clone(), b.id)).collect::<std::collections::BTreeMap<_, _>>();
+        let before = numbers();
+        let rocannon_id = before["Rocannon's World"];
+
+        // Armarius's own write: the card written, then the index brought up to date, as every
+        // command does; the reading finds nothing to tell
+        let mut card = Card::read(&library.join(&rocannon)).unwrap();
+        card.title = "Rocannon's World".into();
+        card.write(&library.join(&rocannon)).unwrap();
+        refresh(&library, &data, rocannon_id, &rocannon).unwrap();
+        let changed = read_places(&library, &data, std::slice::from_ref(&rocannon), &[]).unwrap();
+        assert!(changed.is_empty(), "{changed:?}");
+
+        // moved out of the library, then put back (from the recycle bin, say)
+        fs::rename(library.join(&rocannon), outside.join("Rocannon")).unwrap();
+        let changed = read_places(&library, &data, std::slice::from_ref(&rocannon), &[]).unwrap();
+        assert_eq!((changed.books.len(), changed.gone.clone()), (0, vec![rocannon_id]));
+        fs::rename(outside.join("Rocannon"), library.join(&rocannon)).unwrap();
+        let changed = read_places(&library, &data, std::slice::from_ref(&rocannon), &[]).unwrap();
+        assert_eq!(changed.books.iter().map(|b| b.title.as_str()).collect::<Vec<_>>(), ["Rocannon's World"]);
+        assert!(changed.gone.is_empty());
+        let rocannon_id = changed.books[0].id;
+        assert_eq!(numbers().len(), 2);
+
+        // renamed in place: the same book, the same number
+        let renamed = format!("{le_guin}/Rocannon's World");
+        fs::rename(library.join(&rocannon), library.join(&renamed)).unwrap();
+        let changed = read_places(&library, &data, &[rocannon.clone(), renamed.clone()], &[]).unwrap();
+        assert_eq!(changed.books.iter().map(|b| (b.id, b.path.as_str())).collect::<Vec<_>>(), [(rocannon_id, renamed.as_str())]);
+        assert!(changed.gone.is_empty(), "{changed:?}");
+
+        // the author's folder taken out whole and put back: calibre's books keep their number
+        fs::rename(library.join(le_guin), outside.join(le_guin)).unwrap();
+        let changed = read_places(&library, &data, &[], &[le_guin.to_string()]).unwrap();
+        assert_eq!(changed.gone.len(), 2);
+        assert!(numbers().is_empty());
+        fs::rename(outside.join(le_guin), library.join(le_guin)).unwrap();
+        let changed = read_places(&library, &data, &[], &[le_guin.to_string()]).unwrap();
+        assert_eq!(changed.books.len(), 2);
+        assert_eq!(numbers()["The Dispossessed"], 40);
+
+        // a copy of a book made by hand is a second copy, left out as a reading of all leaves it
+        book(&library, "Someone/The Dispossessed", "a", "The Dispossessed", Some(40));
+        let changed = read_places(&library, &data, &["Someone/The Dispossessed".to_string()], &[]).unwrap();
+        assert!(changed.is_empty(), "{changed:?}");
+        assert_eq!(load(&data).unwrap().iter().find(|b| b.id == 40).unwrap().path, format!("{le_guin}/The Dispossessed"));
+
+        // a card being written (not yet whole) is left for later, and nothing is changed
+        fs::create_dir_all(library.join("New/Coming")).unwrap();
+        fs::write(library.join("New/Coming/book.json"), b"{\"format\": 1, \"id\": \"c\", \"tit").unwrap();
+        let changed = read_places(&library, &data, &["New/Coming".to_string()], &[]).unwrap();
+        assert!(changed.is_empty());
+        assert_eq!(changed.unread, ["New/Coming"]);
+        book(&library, "New/Coming", "c", "Coming", None);
+        let changed = read_places(&library, &data, &["New/Coming".to_string()], &[]).unwrap();
+        assert_eq!(changed.books.len(), 1);
+        assert!(changed.unread.is_empty());
+
+        // what the window is told keeps the books the index has, as a reading of all finds them
+        let all = numbers();
+        close(&data);
+        let report = scan(&library, &data, |_, _| {}).unwrap();
+        assert_eq!((report.added, report.removed), (0, 0), "{report:?}");
+        assert_eq!(numbers(), all);
         close(&data);
         let _ = fs::remove_dir_all(&tmp);
     }

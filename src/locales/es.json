@@ -1129,6 +1129,7 @@
     "allUnread": "Marcar todos como no leídos",
     "shelves": "Poner en un estante…",
     "takeOff": "Quitar de «{{name}}»",
+    "smartShelfNote": "Estante inteligente: sigue su búsqueda",
     "noShelf": "Aún no hay estantes hechos a mano"
   },
   "palette": {

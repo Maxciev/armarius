@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import type { Book, LibraryView, Volume } from "../types";
 import { CYCLE_COLORS, cycleOf, fmtIndex, thumbUrl, year, yearRange, type SeriesInfo } from "../library";
@@ -6,6 +6,7 @@ import { byReleaseDate, fmtDateTime, fmtReleaseDate, sourceLabel, type SeriesRel
 import { BookCard } from "./BookCard";
 import { gridArrows, type Point } from "../bookList";
 import { VolumeRow } from "./VolumeRow";
+import { useWheelZoom } from "../design";
 
 interface Props {
   lib: LibraryView;
@@ -21,6 +22,8 @@ interface Props {
   cycle?: string;
   /** Asks the sources about the books of this series ("To sort"); absent when that cannot be done. */
   onSort?: () => void;
+  /** The page's scrolling box: Ctrl and the wheel there make the covers larger or smaller. */
+  scrollRef: RefObject<HTMLElement | null>;
 }
 
 /** Internal key for books outside any cycle; never shown as is. */
@@ -28,8 +31,9 @@ const NO_CYCLE = "\u0000no-cycle";
 
 type GridItem = { kind: "book"; position: number; book: Book } | { kind: "gap"; position: number; volume: Volume };
 
-export function SeriesPage({ lib, info, releases, watchRunning, onCheck, onBack, onOpenBook, onBookMenu, cycle, onSort }: Props) {
+export function SeriesPage({ lib, info, releases, watchRunning, onCheck, onBack, onOpenBook, onBookMenu, cycle, onSort, scrollRef }: Props) {
   const { t, i18n } = useTranslation();
+  useWheelZoom(scrollRef);
   const [filter, setFilter] = useState<string | null>(() => (cycle && info.books.some((b) => cycleOf(b)?.value === cycle) ? cycle : null));
 
   const cycles = useMemo(() => {

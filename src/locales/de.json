@@ -1065,6 +1065,7 @@
     "allUnread": "Alle als ungelesen markieren",
     "shelves": "In ein Regal stellen…",
     "takeOff": "Aus „{{name}}“ nehmen",
+    "smartShelfNote": "Intelligentes Regal: folgt seiner Suche",
     "noShelf": "Noch kein von Hand angelegtes Regal"
   },
   "palette": {

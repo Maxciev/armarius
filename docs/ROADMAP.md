@@ -4,6 +4,8 @@ What comes next for Armarius, in the order it will be done. What works today is 
 
 Rewritten on 2026-12-02 after an audit of version 0.4.0: the code, the tests, and every page of the application. The [audit](AUDIT.md) is kept up to date: what each finding has become, and the sessions of work that follow from it.
 
+Brought up to date on 2026-12-06 after a review of version 0.5.0 (the Rust, the interface, and the window looked at on the test library): version 1.0 is cut into five steps, what does not serve them goes after it, and the review's findings are in the audit ("Review of 2026-12-06").
+
 ## The aim
 
 The best e-book library there is: **fast, simple, beautiful, and yours**.
@@ -32,6 +34,8 @@ Before the first announcement. Nothing here shows on screen; all of it is what t
 - **One writer per book, to try** (done 2026-12-03, see the journal): with a real sync tool on two computers.
 - **Conflict copies and half-written files are shown.** They are found when the folder is read (done 2026-12-03); the window does not show them yet, nor offers what to do with them.
 - **A book keeps one identity, to try.** A batch of "To organize" and a cover thumbnail name their book by the identifier in its card, and an update no longer gives books other numbers (done 2026-12-02, see the journal). Left: to try it in the window on an index left by 0.4.0. Making every card and thumbnail again takes 20 s at 10,000 made-up books and 4.5 min at 100,000 (measured 2026-12-03, see the journal).
+- **A book removed on a disk without a recycle bin** (a network share, a USB disk). Read in the `trash` crate and not tried: the removal would fail each time (`trashFailed`), and nothing else is offered, so such a library could never remove a book nor merge two. To try first; then a removal for good after a question, or a bin inside the library.
+- **The watcher's faults** (`folder/watch.rs`, see the audit): a reading that fails loses the places it took and says nothing; each event copies every place waiting, which is slow while a large job holds the reading; one book changed goes through every row of the index; a system that loses track again and again has the whole folder read each time; a folder that cannot be watched is told to no one.
 - **`history/` can be set.** It keeps 20 entries a book (done 2026-12-03); how many could be a setting.
 - **A damaged or hostile file cannot close the window, to finish.** The converter, the Kobo backup and the jobs' marks are done (2026-12-03, see the journal). The covers decoded outside the converter keep its limits too (2026-12-04, see the journal). Left: a real file made to harm, tried; a limit on the bytes downloaded for a cover, before they are decoded; a cover too large to decode whole, read smaller rather than left without a thumbnail.
 
@@ -45,8 +49,13 @@ Before the first announcement. Nothing here shows on screen; all of it is what t
 ### Fast at any size
 
 - A book changed no longer reads the library again (2026-12-03), but the window still builds its lists again from every book at each change: the order, the series, the authors, the languages, about 0.7 s at 100,000 books. They should change by the book that changed.
+- A book changed also asks the releases, the filters' lists, the shelves and the search again; they should be asked when what they show changed.
+- Adding one book reads the whole folder twice, loads the whole library and sends it back to the window (`folder/add.rs`): the new folders alone should be read, and the book sent.
+- At the start the window draws nothing until the library has come, and the library is loaded twice at once (`get_library`, `get_releases`): the page's head and an empty wall at once.
+- The window's code is one file of 1.7 MB: the 17 languages, and the Settings, "To organize" and E-readers pages, loaded when they are asked for.
+- The table orders its books twice and draws every row again at each key; a thumbnail is made by decoding the cover at its full size.
 - **Budgets**, at 100,000 books made up by `examples/make_library.rs` and timed by `examples/measure.rs` on the maintainer's computer, release profile (measured 2026-12-03 on `main` after session 2, today's figure in brackets; at 10,000 books each is about a tenth or less; see the journal):
-  - a search answered in 50 ms, whatever is typed (a word 1.2 ms, `tag:` 46 ms: hold; a word with a wrong letter 17.6 ms since session 6 (84 ms before): holds; one letter 73 ms since session 6 (177 ms before): not yet. Session 6's figures were taken on a busier computer, where the same code took 238 to 282 ms for one letter); typing never waits for the list (holds since 2026-12-03: a word of nine letters is one search, each key drawn within 30 ms, outside the window);
+  - a search answered in 50 ms, whatever is typed (a word 1.2 ms, `tag:` 46 ms: hold; a word with a wrong letter 17.6 ms since session 6 (84 ms before): holds; one letter 73 ms since session 6 (177 ms before): not yet. Session 6's figures were taken on a busier computer, where the same code took 238 to 282 ms for one letter); typing never waits for the list (holds since 2026-12-03: a word of nine letters is one search, each key drawn within 30 ms, outside the window; since 2026-12-05 the wait after a key is twice what the answers take, 200 ms at most, so a small library is asked at each key);
   - the lists of filters in 50 ms (113 ms);
   - opening with nothing to do in 300 ms (600 ms), and the window sent at most 5 MB (54 MB, 544 bytes a book: what it is sent must become the page it shows, see "The index does the searching");
   - a book changed in 20 ms (12 ms: holds);
@@ -66,10 +75,20 @@ Before the first announcement. Nothing here shows on screen; all of it is what t
 
 ## Version 1.0: everyday use
 
+Version 1.0 makes four promises: no book is lost and every failure is said; 100,000 books feel like 1,000; an everyday thing takes one gesture; it runs on Windows, macOS and Linux, tried for real on each. Five steps lead to it, each one a version. What serves none of the four waits for 1.x ("After 1.0", below).
+
+| Version | The step | What it takes in |
+|---|---|---|
+| 0.6 | Nothing is lost, everything is said | what is left of "No book is ever lost"; the watcher's faults; "The first opening, and what Armarius says" (the messages and the work in the background) |
+| 0.7 | Fast at 100,000 | "Fast at any size"; "The index does the searching" |
+| 0.8 | Everyday gestures | "Getting around"; "Finding"; "Acting on several books" |
+| 0.9 | Beautiful, and for everyone | "Simpler"; "Seen and reached by everyone"; the first screen offering a bookcase |
+| 1.0 | Three systems, tried for real | "macOS and Linux"; "Converting and covers"; one run through the whole application; the website and the trademark |
+
 ### macOS and Linux
 
-- Built by the release workflow next to Windows: a universal `.dmg`, an AppImage and a `.deb`, each with its updater signature.
-- To decide: pay for Apple's notarization (99 € a year), or explain the first opening on the download page.
+- macOS: the release workflow builds one application for Apple silicon and Intel, its disk image and the updater's archive (2026-12-04, see the journal); the Rust is tested on a Mac at every push. Signed with Alder'Hand's Developer ID and notarized by Apple since 2026-12-05 (version 0.5.0). Left: a first tester on a real Mac; an update from one version to the next.
+- Linux: an AppImage and a `.deb` built the same way, each with its updater signature.
 - The cover engine on both (ncnn's macOS and Linux libraries beside the program).
 - To try on each: a library opened in place, organizing, reading, converting, a reader plugged in and ejected, "Open with", the secure store, an update from one version to the next. The interface on WebKit, which is not the engine it was drawn on.
 
@@ -79,7 +98,8 @@ Everything under "Finding" stands on this.
 
 - Ordering is done in the index too. (Searching and filtering are, since 2026-12-02: the details are in columns and a full-text table, SQLite FTS5. The order is still the window's, which knows each language's alphabet.)
 - The window receives the page it shows and what changed, not the whole library at each change.
-- The folder is watched: a book added, changed or removed from outside (a sync tool, another program) shows without "rescan".
+- What stands in the way (see the audit): the index keeps a book as one piece of text, with no column to order on; the alphabet of each language is the window's, so the index needs a key of order per book, made for the language shown and made again when it changes; the search answers every book found, where it should answer a page and a count; the Series and Authors pages are built in the window from every book, and need a question of their own.
+- The folder is watched (done 2026-12-06, see the journal: "The folder watched"): a book added, changed or removed from outside (put back from the recycle bin, moved by hand, a sync tool) shows within a few seconds without "Read the library again". To try in the application's window on the maintainer's library: books put back from the recycle bin, a folder moved out and back, a synced folder (OneDrive, Dropbox, Syncthing), a network share, a disk unplugged; on a Mac.
 
 ### Getting around
 
@@ -100,9 +120,46 @@ Done on 2026-12-02 (see the journal): every field searched, by field for those w
 - For all the books chosen: edit (tags added or removed, series, author, language, publisher, rating), send to the reader, convert.
 - Merging two books that are the same one; attaching another format to a book.
 - A book dragged onto a shelf or onto the reader.
-- In the table: columns to reorder, the publisher as a column.
 - One action that renames every folder cleanly (`Author/Title`, without calibre's number).
-- **Fields of one's own**: calibre's custom columns are taken in, and the user adds fields (text, number, date, yes or no, list) kept in the card, shown as columns and filters.
+
+### The first opening, and what Armarius says
+
+- The first screen offers a bookcase to choose, not only the plain light theme.
+- One place for what is being done in the background (covers, the watch, a transfer, a conversion): how far each is, and a way to stop it.
+- Messages are kept in a list instead of one banner that hides the one before; a save that failed is said (some fail silently today). Up to ten strips can stack in the page, and some fifteen gestures fail without a word (listed in the audit): one line for what is being done, one place for what happened.
+
+### Simpler
+
+- The Library's head: seven groups of buttons, on two lines in a window 1,440 wide. Read and unread and the language go into "Filters"; one menu for the order, the same for the wall and the table.
+- Settings is one long page that opens on some thirty swatches: a list of its parts; "Soon" removed; importing a theme and "Make your own with your AI" under "Advanced"; each e-reader's colour on the E-readers page; Hardcover and the Google Books key together as "Sources".
+- A book's page: six buttons of the same weight, then six lines about the cover engine. "Read" and "Mark as read" first, the rest in a menu, the engine explained when it is asked for.
+- In the code: the Library page and the column leave `App.tsx`; one helper for what some sixty commands repeat in `lib.rs`.
+
+### Seen and reached by everyone
+
+- A name on every button; arrows in the grids; the focus follows the page and stays inside a page laid over another.
+- The system's own settings are followed (`prefers-contrast`, forced colours), beside the switch in Settings.
+- On a wallpaper every text stands on a label, the line under the title and the notices included. On a wood too: in the column of the oak bookcase the counts and the small lines are hard to read on the grain.
+- Sizes, roundings and type from a few named values (26 sizes of text and 20 roundings today, see "All along"), before 1.0: the window gains as much as the themes do.
+- A little movement, a cover under the pointer and one page giving way to another, off when the system asks for less.
+- The interface's typeface: the stylesheet asks for Inter, which is not shipped, so Windows shows Segoe UI and a Mac its own. To ship it, or to choose the system's.
+- Narrow windows: the table, the Series page, a column that folds. At 820 wide the table's title, author and series are one letter each; to look at the smallest size the window allows (900).
+- Thumbnails sharp at the largest covers and on dense screens (two sizes instead of one).
+
+### Missing books, buying, organizing (carried over)
+
+- A notification when a new volume appears; more sources for the watch.
+- Affiliate programmes, labelled, that can be turned off, with the disclosure shown first; a longer, sourced list of DRM-free publishers, per country.
+- "To organize": an estimate of the time a large batch will take, a "simulate" step before writing, the user's own rules (series names, tags) as settings, a whole cycle renumbered at once.
+
+### Converting and covers (carried over)
+
+- Conversion tried in the application's window and on a real reader; several books at once; a converted copy made again when its source or the card changes; pictures inside a PDF's text.
+- Covers: an estimate of the time left, how many are worked on at once, one process for a whole batch, a smaller engine.
+
+## After 1.0: everyday use, carried on
+
+Set after version 1.0 on 2026-12-06: none of this is needed for its four promises.
 
 ### Adding
 
@@ -111,28 +168,14 @@ Done on 2026-12-02 (see the journal): every field searched, by field for those w
 - A book locked by DRM (Apple Books, Kindle, Adobe) is recorded as "owned at…" with a link.
 - From calibre: reading positions and annotations.
 
-### The first opening, and what Armarius says
+### Acting on several books, the rest
 
-- The first screen offers a bookcase to choose, not only the plain light theme.
-- One place for what is being done in the background (covers, the watch, a transfer, a conversion): how far each is, and a way to stop it.
-- Messages are kept in a list instead of one banner that hides the one before; a save that failed is said (some fail silently today).
-
-### Seen and reached by everyone
-
-- A name on every button; arrows in the grids; the focus follows the page and stays inside a page laid over another.
-- The system's own settings are followed (`prefers-contrast`, forced colours), beside the switch in Settings.
-- On a wallpaper every text stands on a label, the line under the title and the notices included.
-- Narrow windows: the table, the Series page, a column that folds.
-- Thumbnails sharp at the largest covers and on dense screens (two sizes instead of one).
-
-### Missing books, buying, organizing (carried over)
-
-- A notification when a new volume appears; more sources for the watch.
-- Affiliate programmes, labelled, that can be turned off, with the disclosure shown first; a longer, sourced list of DRM-free publishers, per country.
-- "To organize": an estimate of the time a large batch will take, a "simulate" step before writing, the user's own rules (series names, tags) as settings, a whole cycle renumbered at once.
-- Other national catalogues after the BnF (see "Sources by language").
+- In the table: columns to reorder, the publisher as a column.
+- **Fields of one's own**: calibre's custom columns are taken in, and the user adds fields (text, number, date, yes or no, list) kept in the card, shown as columns and filters.
 
 ### E-readers still to try
+
+Version 1.0 says which readers were tried and which were not, and does not wait for them.
 
 Only a Kobo (as a disk) and an Android phone (MTP, over Windows) have been used with Armarius so far.
 
@@ -140,10 +183,10 @@ Only a Kobo (as a disk) and an Android phone (MTP, over Windows) have been used 
 - On macOS (the system's `ptpcamerad` can hold an MTP device) and Linux (udev rules).
 - Not handled yet: the old Sony readers (PRS-300 to 950), the cover thumbnails the first Nook wants, a Kindle's cover picture for KFX files, calibre's other ways of making page numbers.
 
-### Converting and covers (carried over)
+### Converting and sources, the rest
 
-- Conversion tried in the application's window and on a real reader; several books at once; a converted copy made again when its source or the card changes; pictures inside a PDF's text; MOBI 6 for old Kindles; PDF to CBZ for comics.
-- Covers: an estimate of the time left, how many are worked on at once, one process for a whole batch, a smaller engine.
+- MOBI 6 for old Kindles; PDF to CBZ for comics.
+- Other national catalogues after the BnF (see "Sources by language").
 
 ## Version 1.x: reading
 

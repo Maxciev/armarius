@@ -1001,6 +1001,7 @@
     "allUnread": "모두 읽지 않음으로 표시",
     "shelves": "책장에 올리기…",
     "takeOff": "“{{name}}”에서 빼기",
+    "smartShelfNote": "스마트 책장: 검색 조건을 따릅니다",
     "noShelf": "직접 만든 책장이 아직 없습니다"
   },
   "palette": {

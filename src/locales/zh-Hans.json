@@ -1001,6 +1001,7 @@
     "allUnread": "全部标记为未读",
     "shelves": "放到书架上…",
     "takeOff": "从“{{name}}”取下",
+    "smartShelfNote": "智能书架：内容随其搜索而定",
     "noShelf": "还没有手动建立的书架"
   },
   "palette": {

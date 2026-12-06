@@ -1,18 +1,34 @@
-# Builds the Windows installer of a release and code-signs it with Azure Artifact Signing, in the
-# name of Alder'Hand, Armarius's publisher.
+# Builds a release for Windows and for macOS, and code-signs both in the name of Alder'Hand,
+# Armarius's publisher: the Windows installer with Azure Artifact Signing, the Mac application
+# with Apple's Developer ID certificate, then notarized by Apple.
 #
 # Started by pushing a tag vX.Y.Z whose version is the one in src-tauri/tauri.conf.json (set by
 # `node scripts/release.mjs prepare X.Y.Z`). The signed installer is kept as the artifact
-# "Armarius-signed", which `node scripts/release.mjs publish X.Y.Z` downloads, signs for the
-# updater (that key never leaves the maintainer's computer) and lays out for armarius.app.
-# It can also be run by hand (Actions → Release → Run workflow) to try the build and signing on
-# the version in tauri.conf.json, without publishing anything.
+# "Armarius-signed" and the Mac application as "Armarius-macos", which
+# `node scripts/release.mjs publish X.Y.Z` downloads, signs for the updater (that key never
+# leaves the maintainer's computer) and lays out for armarius.app.
+# It can also be run by hand (Actions → Release → Run workflow), for both systems or one, to try
+# the build and signing on the version in tauri.conf.json, without publishing anything.
 #
-# Signing needs no password: the job runs in the GitHub environment "release" (allowed for the
-# tags v* and the branch main), whose token Azure trusts through a federated credential of the
-# Entra application armarius-github; that application holds the role "Artifact Signing
-# Certificate Profile Signer" on the signing account. The environment's secrets AZURE_CLIENT_ID,
+# Both jobs run in the GitHub environment "release" (allowed for the tags v* and the branch
+# main): nothing else can sign.
+#
+# Windows needs no password: Azure trusts the environment's token through a federated credential
+# of the Entra application armarius-github, which holds the role "Artifact Signing Certificate
+# Profile Signer" on the signing account. The environment's secrets AZURE_CLIENT_ID,
 # AZURE_TENANT_ID and AZURE_SUBSCRIPTION_ID only name them.
+#
+# macOS takes five secrets of the environment:
+#   APPLE_CERTIFICATE           the "Developer ID Application" certificate with its private key,
+#                               a .p12 file in base64 (openssl base64 -A -in certificate.p12)
+#   APPLE_CERTIFICATE_PASSWORD  the password of that .p12 file
+#   APPLE_API_ISSUER            the Issuer ID of the App Store Connect API (Users and Access →
+#                               Integrations → Team Keys), for the notarization
+#   APPLE_API_KEY               the Key ID of a team key made there
+#   APPLE_API_KEY_P8            the text of that key's file (AuthKey_<Key ID>.p8)
+# Without the certificate the Mac application is still built, signed "ad hoc" and kept as
+# "Armarius-macos-trial": good for trying on a Mac that is told to open it anyway (System
+# Settings → Privacy & Security), never published.
 
 name: Release
 
@@ -20,6 +36,12 @@ on:
   push:
     tags: ["v*.*.*"]
   workflow_dispatch:
+    inputs:
+      system:
+        description: Which system to build
+        type: choice
+        options: [both, windows, macos]
+        default: both
 
 permissions:
   contents: read
@@ -34,9 +56,13 @@ env:
   SIGNING_ENDPOINT: https://neu.codesigning.azure.net
   SIGNING_ACCOUNT: Armarius
   CERTIFICATE_PROFILE: armarius
+  # Alder'Hand's team at Apple: who the Mac application must be signed by (written in every
+  # application it signs, so no secret).
+  APPLE_TEAM: TNQH73X6BZ
 
 jobs:
   windows:
+    if: github.event_name == 'push' || inputs.system != 'macos'
     runs-on: windows-latest
     environment: release
     timeout-minutes: 90
@@ -118,4 +144,159 @@ jobs:
         with:
           name: Armarius-signed
           path: src-tauri/target/release/bundle/nsis/Armarius_${{ steps.version.outputs.version }}_x64-setup.exe
+          if-no-files-found: error
+
+  macos:
+    if: github.event_name == 'push' || inputs.system != 'windows'
+    runs-on: macos-latest
+    environment: release
+    # Apple's answer is waited for, up to three hours.
+    timeout-minutes: 300
+    env:
+      BUNDLE: src-tauri/target/universal-apple-darwin/release/bundle
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Version
+        id: version
+        run: |
+          conf=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          if [ "${{ github.ref_type }}" = "tag" ]; then
+            version="${GITHUB_REF_NAME#v}"
+            if [ "$conf" != "$version" ]; then
+              echo "::error::The tag says $version but src-tauri/tauri.conf.json says $conf; run node scripts/release.mjs prepare $version and commit first."
+              exit 1
+            fi
+          else
+            version="$conf"
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+
+      # Both kinds of Mac in one application.
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - run: pnpm install --frozen-lockfile
+
+      # The build signs the application and its disk image with the certificate. An empty secret
+      # must not reach it as an empty variable, which it would take for a certificate. Apple's
+      # notarization is asked below, not by the build: it can take hours (the first of a team
+      # did), and the build gives up at the first question that does not get through.
+      - name: Build the application
+        id: build
+        env:
+          CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+        run: |
+          if [ -n "$CERTIFICATE" ]; then
+            if [ -z "$CERTIFICATE_PASSWORD" ]; then
+              echo "::error::APPLE_CERTIFICATE is set but APPLE_CERTIFICATE_PASSWORD is not."
+              exit 1
+            fi
+            export APPLE_CERTIFICATE="$CERTIFICATE" APPLE_CERTIFICATE_PASSWORD="$CERTIFICATE_PASSWORD"
+            echo "signed=yes" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::No Apple certificate in the secrets of the environment: this application is signed ad hoc, for trying only."
+            export APPLE_SIGNING_IDENTITY="-"
+            echo "signed=no" >> "$GITHUB_OUTPUT"
+          fi
+          node scripts/release.mjs build
+
+      # The disk image is sent to Apple, which answers for it and for the application inside;
+      # Apple's ticket is then attached to both, so that they open without asking Apple. The
+      # answer is asked every minute for up to three hours, and a question that does not get
+      # through is asked again.
+      - name: Notarize
+        if: steps.build.outputs.signed == 'yes'
+        env:
+          API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          API_KEY: ${{ secrets.APPLE_API_KEY }}
+          API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+        run: |
+          if [ -z "$API_ISSUER" ] || [ -z "$API_KEY" ] || [ -z "$API_KEY_P8" ]; then
+            echo "::error::One of APPLE_API_ISSUER, APPLE_API_KEY, APPLE_API_KEY_P8 is not set: an application signed with the Developer ID must be notarized."
+            exit 1
+          fi
+          key="$RUNNER_TEMP/apple-key.p8"
+          printf '%s\n' "$API_KEY_P8" > "$key"
+          apple() { xcrun notarytool "$@" --key "$key" --key-id "$API_KEY" --issuer "$API_ISSUER"; }
+          field() { node -e 'let s=""; process.stdin.on("data", (d) => (s += d)).on("end", () => { try { console.log(JSON.parse(s)[process.argv[1]] ?? ""); } catch { console.log(""); } })' "$1"; }
+          image="$BUNDLE/dmg/Armarius_${{ steps.version.outputs.version }}_universal.dmg"
+
+          echo "What Apple says of the earlier submissions:"
+          apple history 2>&1 | head -24 || true
+
+          id=""
+          for attempt in 1 2 3 4 5; do
+            id=$(apple submit "$image" --no-wait --output-format json | field id) || id=""
+            if [ -n "$id" ]; then break; fi
+            echo "The disk image did not reach Apple (attempt $attempt)"
+            sleep 30
+          done
+          if [ -z "$id" ]; then echo "::error::The disk image could not be sent to Apple"; exit 1; fi
+          echo "Sent to Apple: $id"
+
+          status="In Progress"
+          limit=$((SECONDS + 3 * 3600))
+          while [ "$status" = "In Progress" ] && [ "$SECONDS" -lt "$limit" ]; do
+            sleep 60
+            status=$(apple info "$id" --output-format json 2>/dev/null | field status) || status=""
+            if [ -z "$status" ]; then status="In Progress"; fi
+          done
+          echo "Apple says: $status"
+          if [ "$status" != "Accepted" ]; then
+            apple log "$id" || true
+            echo "::error::Apple did not accept the application ($status); its submission is $id"
+            exit 1
+          fi
+          xcrun stapler staple "$image"
+          xcrun stapler staple "$BUNDLE/macos/Armarius.app"
+
+      # After Apple's ticket is attached: the updater installs the application as it is in this
+      # archive.
+      - name: Pack the application for the updater
+        run: node scripts/release.mjs pack
+
+      - name: Check the application
+        run: |
+          app="$BUNDLE/macos/Armarius.app"
+          archs=$(lipo -archs "$app/Contents/MacOS/Armarius")
+          echo "Built for: $archs"
+          case "$archs" in *x86_64*arm64*|*arm64*x86_64*) ;; *) echo "::error::The application is not built for both kinds of Mac"; exit 1 ;; esac
+          codesign --verify --deep --strict --verbose=2 "$app"
+          if [ "${{ steps.build.outputs.signed }}" = "yes" ]; then
+            said=$(spctl --assess --type execute --verbose=2 "$app" 2>&1) || { echo "$said"; echo "::error::macOS would not open this application"; exit 1; }
+            echo "$said"
+            case "$said" in *"Notarized Developer ID"*) ;; *) echo "::error::The application is not notarized"; exit 1 ;; esac
+            team=$(codesign -dv --verbose=2 "$app" 2>&1 | sed -n 's/^TeamIdentifier=//p')
+            if [ "$team" != "$APPLE_TEAM" ]; then echo "::error::The application is signed by the team $team, not by $APPLE_TEAM"; exit 1; fi
+            xcrun stapler validate "$app"
+            xcrun stapler validate "$BUNDLE/dmg/Armarius_${{ steps.version.outputs.version }}_universal.dmg"
+          fi
+
+      - name: Remove Apple's key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/apple-key.p8"
+
+      - name: Keep the application
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.build.outputs.signed == 'yes' && 'Armarius-macos' || 'Armarius-macos-trial' }}
+          path: |
+            ${{ env.BUNDLE }}/dmg/Armarius_${{ steps.version.outputs.version }}_universal.dmg
+            ${{ env.BUNDLE }}/dmg/Armarius_${{ steps.version.outputs.version }}_universal.app.tar.gz
           if-no-files-found: error

@@ -1065,6 +1065,7 @@
     "allUnread": "Alles als ongelezen markeren",
     "shelves": "Op een plank zetten…",
     "takeOff": "Van ‘{{name}}’ halen",
+    "smartShelfNote": "Slimme plank: volgt haar zoekopdracht",
     "noShelf": "Nog geen zelfgemaakte plank"
   },
   "palette": {

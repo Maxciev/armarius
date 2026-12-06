@@ -87,7 +87,37 @@ impl Drop for Running {
 async fn get_library(app: AppHandle) -> AppResult<Option<library::LibraryView>> {
     let data = data_dir(&app)?;
     allow_thumbs(&app, &data);
-    tauri::async_runtime::spawn_blocking(move || library::load(&data)).await.map_err(join_error)?
+    let opened = data.clone();
+    let view = tauri::async_runtime::spawn_blocking(move || library::load(&opened)).await.map_err(join_error)??;
+    if view.as_ref().is_some_and(|view| view.folder_reachable) {
+        watch_folder(&app, &data);
+    }
+    Ok(view)
+}
+
+/// The library folder watched (see `folder::watch`), when it can be.
+#[derive(Default)]
+struct FolderWatch(std::sync::Mutex<Option<folder::watch::Watching>>);
+
+/// Watches the library folder, if it is not watched already: what comes, changes or goes in it
+/// from outside reaches the window as "library-changed" events. Another library stops the
+/// watching of the one before; a folder that cannot be watched is left as it is (it is tried
+/// again at the next opening of the library).
+fn watch_folder(app: &AppHandle, data: &Path) {
+    let Ok(folder) = library_folder(data) else {
+        return;
+    };
+    let state = app.state::<FolderWatch>();
+    let mut watching = state.0.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    if watching.as_ref().is_some_and(|w| w.folder() == folder && !w.broken()) {
+        return;
+    }
+    *watching = None;
+    let emitter = app.clone();
+    *watching = folder::watch::watch(&folder, data, folder::watch::Timing::default(), move |changed| {
+        let _ = emitter.emit("library-changed", changed);
+    })
+    .ok();
 }
 
 // ---------------------------------------------------------------- Updates
@@ -131,13 +161,17 @@ struct Rescan {
 #[tauri::command]
 async fn rescan_library(app: AppHandle) -> AppResult<Rescan> {
     let data = data_dir(&app)?;
-    tauri::async_runtime::spawn_blocking(move || {
-        let report = folder::index::scan(&library_folder(&data)?, &data, |_, _| {})?;
-        let view = library::load(&data)?.ok_or_else(|| AppError::new("noLibrary", ""))?;
-        Ok(Rescan { view, report })
+    let read = data.clone();
+    let rescan = tauri::async_runtime::spawn_blocking(move || {
+        let report = folder::index::scan(&library_folder(&read)?, &read, |_, _| {})?;
+        let view = library::load(&read)?.ok_or_else(|| AppError::new("noLibrary", ""))?;
+        Ok::<_, AppError>(Rescan { view, report })
     })
     .await
-    .map_err(join_error)?
+    .map_err(join_error)??;
+    // (a folder that came back, a disk plugged in again, is watched again)
+    watch_folder(&app, &data);
+    Ok(rescan)
 }
 
 #[derive(Default)]
@@ -168,6 +202,8 @@ async fn library_adopt(app: AppHandle, state: State<'_, AdoptState>, target: Str
     let emitter = app.clone();
     let result = tauri::async_runtime::spawn_blocking(move || {
         let _running = running;
+        // (what this writes in the folder is not read again by the watcher meanwhile)
+        let _held = folder::watch::hold();
         folder::adopt::adopt(&data, Path::new(&target), now_secs(), &cancel, |p| {
             let _ = emitter.emit("library-adopt", p);
         })
@@ -204,6 +240,8 @@ async fn library_add(app: AppHandle, paths: Vec<String>) -> AppResult<folder::ad
     let emitter = app.clone();
     tauri::async_runtime::spawn_blocking(move || {
         let paths: Vec<PathBuf> = paths.into_iter().map(PathBuf::from).collect();
+        // (what this writes in the folder is not read again by the watcher meanwhile)
+        let _held = folder::watch::hold();
         let readers: Vec<PathBuf> = device::detect(&data).into_iter().map(|d| PathBuf::from(d.root)).collect();
         folder::add::add_moving(&library_folder(&data)?, &data, &paths, &readers, now_secs(), |done, total| {
             let _ = emitter.emit("library-add", (done, total));
@@ -464,6 +502,7 @@ async fn books_to_each(app: AppHandle, state: State<'_, EachState>, books: Vec<f
     let result = match data_dir(&app) {
         Ok(data) => tauri::async_runtime::spawn_blocking(move || {
             let library = library_folder(&data)?;
+            let _held = folder::watch::hold();
             let told = std::sync::Mutex::new(std::time::Instant::now());
             let progress = |done: usize, total: usize| {
                 let mut last = told.lock().expect("books to each");
@@ -597,7 +636,12 @@ async fn duplicates_apart(app: AppHandle, ids: Vec<i64>) -> AppResult<()> {
 #[tauri::command]
 async fn duplicates_keep(app: AppHandle, keep: i64, others: Vec<i64>) -> AppResult<folder::duplicates::Merged> {
     let data = data_dir(&app)?;
-    tauri::async_runtime::spawn_blocking(move || folder::duplicates::merge(&library_folder(&data)?, &data, keep, &others, now_secs())).await.map_err(join_error)?
+    tauri::async_runtime::spawn_blocking(move || {
+        let _held = folder::watch::hold();
+        folder::duplicates::merge(&library_folder(&data)?, &data, keep, &others, now_secs())
+    })
+    .await
+    .map_err(join_error)?
 }
 
 // ---------------------------------------------------------------- Finding
@@ -957,6 +1001,8 @@ async fn convert_book(app: AppHandle, state: State<'_, ConvertState>, id: i64, f
     let emitter = app.clone();
     let result = tauri::async_runtime::spawn_blocking(move || {
         let _running = running;
+        // (what this writes in the folder is not read again by the watcher meanwhile)
+        let _held = folder::watch::hold();
         let library = library_folder(&data)?;
         convert::convert(&library, &data, id, from.as_deref(), &to, now_secs(), &cancel, &|percent| {
             let _ = emitter.emit("book-convert", (id, percent));
@@ -1282,6 +1328,8 @@ async fn sort_apply(app: AppHandle, id: String) -> AppResult<folder::apply::Batc
     let emitter = app.clone();
     tauri::async_runtime::spawn_blocking(move || {
         let library = library_folder(&data)?;
+        // (what this writes in the folder is not read again by the watcher meanwhile)
+        let _held = folder::watch::hold();
         folder::apply::apply_batch(&library, &data, &id, now_secs(), &folder::apply::download_cover, |done, total| {
             let _ = emitter.emit("sort-apply", (done, total));
         })
@@ -1340,6 +1388,7 @@ pub fn run() {
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(WatchState::default())
+        .manage(FolderWatch::default())
         .manage(SendState::default())
         .manage(ConvertState::default())
         .manage(CollectState::default())
@@ -1447,8 +1496,22 @@ pub fn run() {
             sort_apply,
             sort_revert
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .build(tauri::generate_context!())
+        .expect("error while running tauri application")
+        .run(|app, event| {
+            // macOS gives the files of "Open with" and of a double click as an event, not as
+            // arguments, whether Armarius was already running or not.
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Opened { urls } = event {
+                let files = book_arguments(urls.iter().filter_map(|url| url.to_file_path().ok()).map(|path| path.to_string_lossy().into_owned()));
+                if !files.is_empty() {
+                    app.state::<OpenedState>().files.lock().expect("opened").extend(files);
+                    let _ = app.emit("open-files", ());
+                }
+            }
+            #[cfg(not(target_os = "macos"))]
+            let _ = (app, event);
+        });
 }
 
 mod outside_tests;

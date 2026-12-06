@@ -1001,6 +1001,7 @@
     "allUnread": "すべて未読にする",
     "shelves": "本棚に入れる…",
     "takeOff": "「{{name}}」から外す",
+    "smartShelfNote": "スマート本棚：検索条件に従います",
     "noShelf": "手で作った本棚はまだありません"
   },
   "palette": {

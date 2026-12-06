@@ -2,16 +2,14 @@
 // it can be seen, as the wall of covers is (a library of 100,000 books has tens of thousands of
 // authors). The arrows go from card to card, and Tab stops at one card, as on the wall.
 
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import { useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { menuPoint, type Point } from "../bookList";
 import { nextIndex } from "../keys";
+import { DesignContext, STACK_WIDTH, useWheelZoom } from "../design";
 
-/** As `.series-grid` in App.css: the narrowest a card can be, and the room between two. */
-const MIN_CARD = 220;
+/** The room between two cards. */
 const GAP = 18;
-/** A card's height before one is measured. */
-const CARD_HEIGHT = 250;
 
 interface Props<T> {
   items: T[];
@@ -28,6 +26,13 @@ export function GroupGrid<T>({ items, name, card, onOpen, onMenu, scrollRef }: P
   const boxRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [offset, setOffset] = useState(0);
+  // the cards follow the size of the covers (Settings › Design, or Ctrl and the wheel), as the wall does
+  useWheelZoom(scrollRef);
+  const { density } = useContext(DesignContext).design;
+  const stack = STACK_WIDTH[density];
+  // the narrowest a card can be: room for its three covers fanned out; and its height before one is measured
+  const MIN_CARD = Math.round(stack * 2.3);
+  const CARD_HEIGHT = Math.round(stack * 1.5 + 106);
   useLayoutEffect(() => {
     const box = boxRef.current;
     if (!box) return;
@@ -52,7 +57,7 @@ export function GroupGrid<T>({ items, name, card, onOpen, onMenu, scrollRef }: P
   });
   useLayoutEffect(() => {
     virtualizer.measure();
-  }, [cols, virtualizer]);
+  }, [cols, stack, virtualizer]);
 
   // the card the keyboard is on (Tab stops there), and the one that takes it once drawn
   const [cursor, setCursor] = useState(0);
@@ -94,7 +99,7 @@ export function GroupGrid<T>({ items, name, card, onOpen, onMenu, scrollRef }: P
 
   return (
     // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- the arrow keys of the cards, caught once for all of them
-    <div ref={boxRef} className="group-grid" style={{ height: virtualizer.getTotalSize() }} onKeyDown={onKeyDown}>
+    <div ref={boxRef} className="group-grid" style={{ height: virtualizer.getTotalSize(), "--stack-w": `${stack}px` } as CSSProperties} onKeyDown={onKeyDown}>
       {drawn.map((row) => (
         <div
           key={row.key}
