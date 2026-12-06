@@ -310,7 +310,7 @@ export function SortBook({ decision: d, choice, position, total, currentThumb, o
                   <tr key={r.key} className={rowClass}>
                     <th scope="row">{field}</th>
                     <td className="col-current">
-                      <label className={r.changed || typable ? "pick" : undefined}>
+                      <label className={r.changed || typable ? "keep" : undefined}>
                         {r.changed || typable ? radio("current", t("sort.currentCol")) : null}
                         <bdi>{r.current || t("sort.none")}</bdi>
                       </label>
@@ -324,7 +324,7 @@ export function SortBook({ decision: d, choice, position, total, currentThumb, o
                       ) : null}
                     </td>
                     <td className="col-proposed">
-                      <label className={r.changed ? "pick" : undefined}>
+                      <label className={r.changed ? "keep" : undefined}>
                         {r.changed ? radio("proposed", t("sort.proposedCol")) : null}
                         <bdi>{r.changed ? r.proposed || t("sort.none") : t("sort.unchanged")}</bdi>
                       </label>
@@ -340,7 +340,7 @@ export function SortBook({ decision: d, choice, position, total, currentThumb, o
                     <td className="col-own">
                       {typable ? (
                         <>
-                          <label className="pick">
+                          <label className="keep">
                             {radio("own", t("sort.ownCol"))}
                             {pick === "own" ? null : <span className="muted">{t("sort.ownType")}</span>}
                           </label>

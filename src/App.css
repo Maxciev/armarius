@@ -1322,7 +1322,7 @@ h2 {
   white-space: nowrap;
 }
 /* each value can be clicked to be the one kept: the book's, the proposal's, or one typed */
-.changes label.pick {
+.changes label.keep {
   display: inline-flex;
   align-items: flex-start;
   gap: 8px;
