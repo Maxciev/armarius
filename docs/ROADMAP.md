@@ -79,7 +79,7 @@ Everything under "Finding" stands on this.
 
 - Ordering is done in the index too. (Searching and filtering are, since 2026-12-02: the details are in columns and a full-text table, SQLite FTS5. The order is still the window's, which knows each language's alphabet.)
 - The window receives the page it shows and what changed, not the whole library at each change.
-- The folder is watched: a book added, changed or removed from outside (a sync tool, another program) shows without "rescan".
+- The folder is watched (done 2026-12-06, see the journal: "The folder watched"): a book added, changed or removed from outside (put back from the recycle bin, moved by hand, a sync tool) shows within a few seconds without "Read the library again". To try in the application's window on the maintainer's library: books put back from the recycle bin, a folder moved out and back, a synced folder (OneDrive, Dropbox, Syncthing), a network share, a disk unplugged; on a Mac.
 
 ### Getting around
 

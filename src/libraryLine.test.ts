@@ -76,4 +76,17 @@ describe("the library's answers", () => {
     line.drop(first, [1]);
     expect(titles(line.answer(adopt, view([book(1, "Dune")], "E:/Other"), true))).toEqual(["Dune"]);
   });
+
+  it("take in a book that came from outside, and keep it over an answer asked before it came", () => {
+    const line = new LibraryLine();
+    const first = line.answer(line.ask(), view([book(1, "Mort"), book(2, "Eric")]))!;
+    const reload = line.ask();
+    // put back from the recycle bin while the library was being asked again
+    const back = line.change(first, [book(3, "Sourcery")])!;
+    expect(titles(back)).toEqual(["Mort", "Eric", "Sourcery"]);
+    expect(back.books[0]).toBe(first.books[0]);
+    expect(titles(line.answer(reload, view([book(1, "Mort"), book(2, "Eric")])))).toEqual(["Mort", "Eric", "Sourcery"]);
+    // and an answer that has it already does not hold it twice
+    expect(titles(line.answer(line.ask(), view([book(1, "Mort"), book(2, "Eric"), book(3, "Sourcery")])))).toEqual(["Mort", "Eric", "Sourcery"]);
+  });
 });

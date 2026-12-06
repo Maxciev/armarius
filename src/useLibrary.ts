@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import type { Book, BookDetails, LibraryView, ReadingProgress, ScanReport } from "./types";
+import type { Book, BookDetails, LibraryChanged, LibraryView, ReadingProgress, ScanReport } from "./types";
 import { bumpThumb, bumpThumbs } from "./library";
 import { LibraryLine } from "./libraryLine";
 import { enhancing, useEnhanceLine } from "./enhancing";
@@ -61,6 +61,29 @@ export function useLibrary(fail: (error: unknown) => void) {
         setStatus("empty");
       });
   }, [showLibrary, fail]);
+
+  // What came, changed or went in the library folder from outside Armarius (the folder is
+  // watched, see `folder/watch.rs`): those books alone change, or the whole library is asked
+  // again when the whole folder had to be read.
+  useEffect(() => {
+    const unlisten = listen<LibraryChanged>("library-changed", ({ payload }) => {
+      if (payload.whole) {
+        const asked = libLine.current.ask();
+        invoke<LibraryView | null>("get_library").then(
+          (found) => {
+            if (found && showLibrary(asked, found)) bumpThumbs();
+          },
+          () => {},
+        );
+        return;
+      }
+      changeBooks(payload.books, true);
+      dropBooks(payload.gone);
+    });
+    return () => {
+      unlisten.then((stop) => stop());
+    };
+  }, [showLibrary, changeBooks, dropBooks]);
 
   /** Reads the library folder again (changes made by another device or by hand). */
   const rescan = useCallback(async (): Promise<ScanReport | null> => {

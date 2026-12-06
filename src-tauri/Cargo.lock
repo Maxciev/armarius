@@ -86,6 +86,7 @@ dependencies = [
  "keyring",
  "libloading 0.9.1",
  "mtp-rs",
+ "notify 9.0.0",
  "pdfboss-core",
  "pdfboss-text",
  "rayon",
@@ -2739,7 +2740,7 @@ dependencies = [
  "bytes",
  "futures",
  "futures-timer",
- "notify",
+ "notify 8.2.2",
  "num_enum",
  "nusb",
  "thiserror 2.0.21",
@@ -2839,6 +2840,26 @@ dependencies = [
  "objc2-core-services",
  "walkdir",
  "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "notify"
+version = "9.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5482d5bd11b91a337521980e5d52fe115bdccfb4c217099daaf0abd69159dc4e"
+dependencies = [
+ "bitflags 2.13.2",
+ "inotify",
+ "kqueue",
+ "libc",
+ "log",
+ "mio",
+ "notify-types",
+ "objc2-core-foundation",
+ "objc2-core-services",
+ "walkdir",
+ "windows-sys 0.61.2",
+ "xxhash-rust",
 ]
 
 [[package]]
@@ -6281,6 +6302,12 @@ dependencies = [
  "libc",
  "rustix",
 ]
+
+[[package]]
+name = "xxhash-rust"
+version = "0.8.21"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "40de123dbb523ebcc00d61ec01840ad192578afc378d859f3429caa38308fad5"
 
 [[package]]
 name = "yoke"

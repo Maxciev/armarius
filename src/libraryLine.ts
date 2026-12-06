@@ -38,7 +38,7 @@ export class LibraryLine {
     return later.length ? replay(view, later) : view;
   }
 
-  /** Books changed one by one: they replace their old selves in `view`. */
+  /** Books changed one by one: they replace their old selves in `view`, or join it when they are new. */
   change(view: LibraryView | null, books: Book[]): LibraryView | null {
     if (!books.length) return view;
     const at = ++this.clock;
@@ -57,13 +57,19 @@ export class LibraryLine {
   }
 }
 
-/** The view with the changes made on it, in their order; the other books are the same objects. */
+/**
+ * The view with the changes made on it, in their order; the other books are the same objects. A
+ * book changed that the view does not hold came to the library (from outside, the folder being
+ * watched): it is put at the end, the window orders the books itself.
+ */
 function replay(view: LibraryView, changes: Change[]): LibraryView {
   const books = new Map<number, Book | null>();
   for (const change of changes) books.set("book" in change ? change.book.id : change.gone, "book" in change ? change.book : null);
   let touched = false;
   const out: Book[] = [];
+  const held = new Set<number>();
   for (const book of view.books) {
+    held.add(book.id);
     if (!books.has(book.id)) {
       out.push(book);
       continue;
@@ -71,6 +77,12 @@ function replay(view: LibraryView, changes: Change[]): LibraryView {
     touched = true;
     const now = books.get(book.id);
     if (now) out.push(now);
+  }
+  for (const [id, book] of books) {
+    if (book && !held.has(id)) {
+      out.push(book);
+      touched = true;
+    }
   }
   return touched ? { ...view, books: out } : view;
 }
