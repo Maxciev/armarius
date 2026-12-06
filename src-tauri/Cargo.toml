@@ -58,6 +58,7 @@ mtp-rs = "0.38"
 futures = "0.3"
 futures-timer = "3"
 bytes = "1"
+notify = "9.0.0"
 
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration
