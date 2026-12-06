@@ -4456,3 +4456,20 @@ kbd.menu-keys {
   display: inline-block;
   width: 1.3em;
 }
+
+/* ---- "Convert", under a book's files: a line of its own, in the accent, to be seen ---- */
+.convert-panel {
+  margin-top: 8px;
+}
+.convert-panel summary {
+  cursor: pointer;
+  width: fit-content;
+  color: var(--accent);
+  font-weight: 600;
+}
+.convert-panel[open] summary {
+  margin-bottom: 6px;
+}
+.convert-panel .pills {
+  margin-top: 6px;
+}
