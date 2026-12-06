@@ -2,7 +2,7 @@
 
 What is solid, what is weak and what is wrong in Armarius, and the work that follows from it. The order of the work is in the [roadmap](ROADMAP.md); what was done and why is in the [journal](JOURNAL.md).
 
-First made on 2026-12-02 on version 0.4.0 (the code, the tests, every page of the application). Brought up to date on 2026-12-03, after the four commits that followed it on `main` and the three branches written the same day.
+First made on 2026-12-02 on version 0.4.0 (the code, the tests, every page of the application). Brought up to date on 2026-12-03, after the four commits that followed it on `main` and the three branches written the same day. A review of version 0.5.0 was added on 2026-12-06 ("Review of 2026-12-06").
 
 ## How this was checked
 
@@ -168,6 +168,69 @@ What is wrong:
 
 What has no test: a batch's cards from the collecting to the writing, end to end (the collecting asks services on the internet); anything at all at size (session 4's measures are run by hand). *The filter by reader and a shelf's file that is damaged have theirs since session 10.* (Opening on an older index, two at once and failing, the search's lines left without a book have theirs since session 2; the numbered thumbnails of a calibre library had theirs until the view went, in session 9.)
 
+## Review of 2026-12-06, on version 0.5.0
+
+Made to bring the roadmap to version 1.0 up to date, on `main` at `39afcff` (the folder watched, the search's wait).
+
+- Read: the Rust and the interface, each by a reviewer that had not written it, with this page in hand so that nothing closed is told again.
+- Looked at: the window in a browser on the test library (1,704 books, the stand-in for the Rust side), 1,440 by 900 and 820 by 700: the Library as a wall and as a table, a book's page, Series, Missing books, "To organize", Settings; the plain light theme and the oak bookcase.
+- Not done: nothing was built, run or timed; nothing was tried in the application's window, on a real library or at 100,000 books. A cost given below is read from the code.
+
+### The Rust side
+
+| Finding | Where | |
+|---|---|---|
+| Each event of the watcher copies every place waiting. While a job holds the reading the places only grow, so a large adding costs the square of its size **[thought]** | `folder/watch.rs:272` | high |
+| A reading of the watcher that fails drops the places it took: they are not read later, and the window is not told | `folder/watch.rs:294-296` | high |
+| Adding one book reads the whole folder twice, loads the index whole, then the library, and sends the library back to the window | `folder/add.rs:283-318` | high |
+| Each book kept in the index is read into a `Book`, then written out again for the window; five other commands load the whole library for a side question, and `get_releases` does it at the start beside `get_library` | `folder/index.rs:657-666`, `lib.rs:1154`, `:1176`, `:1308`, `:960`, `:768` | high |
+| A book removed on a disk without a recycle bin: the `trash` crate asks Windows to skip what would be deleted for good, so the removal and the merging of duplicates would always fail there, with nothing else offered **[thought]**, read in the crate and not tried. On macOS the crate asks the Finder for each item, which is slow and asks for a permission | `folder/edit.rs:436`, `lib.rs:514`, `folder/duplicates.rs:332` | high |
+| `read_places` reads every row of the index and makes each one's key, for one book changed; it reads a card from the disk inside the write | `folder/index.rs:867-884`, `:952` | medium |
+| The system losing track, or any fault of the watcher, reads the whole folder and has the window ask the whole library again, with no wait between two: a share that comes and goes would be read in a loop | `folder/watch.rs:137`, `:238`, `:280-286` | medium |
+| A ranked search asks the full-text table the same question twice; the filters' lists are five counts made again at each change, with no index on the publisher | `folder/find.rs:663-668`, `:721-733` | medium |
+| `forget` reads before it writes in a transaction that is not taken at once: with the watcher writing too, it can fail when the folder has already left for the bin **[thought]** | `folder/index.rs:774` | medium |
+| A folder that cannot be watched is told to no one; on Linux one watch per folder goes past the system's limit at 100,000 books **[thought]** | `lib.rs:106-121` | medium |
+| A thumbnail is made by decoding the cover at its full size; every maker shares one temporary name; a cover that fails is decoded again at each reading; one size (360 px) | `library.rs:19`, `:259-276` | medium |
+| The silent fallback of a rename is still there | `durable.rs:93` | medium |
+| Eleven locks that panic when poisoned, where the rest of the code takes the lock back | `lib.rs:271` and ten others | low |
+| `SetErrorMode` set for the whole program and never put back | `device.rs:299` | low |
+| To tidy: the index writes a book in two places and forgets one in three; `arbitrate` is 828 lines, the AZW3 writer's `build` 333; some sixty commands repeat the same opening lines; four places still ask the network their own way | `folder/index.rs`, `sorting/arbitrate.rs:81`, `convert/kf8.rs:1586`, `lib.rs` | low |
+
+Every part written for Windows has its twin for the other systems: nothing fails to compile there. What is not shown to work is the bin and the watch, above.
+
+**What it takes for the window to be sent a page.** Four things stand in the way. The index keeps each book as one piece of JSON and has no column for a title, an author or a series to order on. The order is the window's (`Intl.Collator`, `src/library.ts:83`), which SQLite cannot give: a key of order per book and per field, made for the language shown, kept in the index and made again when the language changes; the keys of the Rust side and the window's order may differ at the edges, to check. `find` answers every book found (`folder/find.rs:663`): it should take the words, the filters, the order, a place and a number, and answer a count and a page; the filter by reader, made in Rust from the files, goes into SQL; "choose all" needs an answer of numbers alone. The Series and Authors pages need a question of their own, so series and authors must be rows of the index. What is sent whole today (after an adding, a reading, a reader plugged in) becomes "ask your page again".
+
+### The interface
+
+| Finding | Where | |
+|---|---|---|
+| One book changed asks the releases, the filters' lists, the shelves and, when there is one, the search again: each hangs on the library itself, not on what it shows | `src/useWatch.ts:59-62`, `src/finding.ts:506-580` | high |
+| The lists built again at each change are all in one place and none is brought up to date by the book that changed; `buyContext` finds the language of every book of a series when no buying panel is open | `src/App.tsx:299-367`, `:498` | high |
+| Nothing is drawn while the library is awaited | `src/App.tsx:836` | high |
+| Up to ten strips can stack in the page, beside the toast and three messages of the Settings' own | `src/App.tsx:761-833`, `:1121`, `src/components/SettingsPage.tsx:76-118` | high |
+| Gestures that fail without a word: the reading's place, tabs and look not saved (`useReadingTabs.ts:45`, `:69`, `:73`; `BookReader.tsx:89`); a page turned, a chapter reached (`BookReader.tsx:76`, `:293`, `:499`); "stop" and "close" of the covers' bar (`enhancing.ts:95`, `:102`); the cancels (`Overlaps.tsx:128`, `SortCollect.tsx:135`, `useAdding.ts:73`, `BookPage.tsx:237`, `:322`, and with no `catch` at all `App.tsx:990`, `SettingsPage.tsx:389`); a book opened with Armarius (`useAdding.ts:168`); the shelves, shown as none (`finding.ts:579`); the settings and the readers (`App.tsx:296`, `:217`); the library asked again after a change from outside (`useLibrary.ts:76`); a cover seen in large (`CoverViewer.tsx:72`) | | high |
+| The table orders the books the window has just ordered, and its rows are not memoized: each key draws some 50 rows again | `src/components/BookTable.tsx:93`, `:292-313` | medium |
+| The window's code is one file of 1.7 MB (the build of 2026-12-02): every language and the Settings, "To organize" and E-readers pages are loaded at the start; only the reader is not | `src/i18n.ts:7`, `src/App.tsx:20-29` | medium |
+| The words typed are held by `App`, so each key draws its 1,180 lines again; the Series and Authors pages make each name plain again at each key | `src/App.tsx:117`, `src/components/SeriesList.tsx:28-36`, `AuthorsList.tsx:29-36` | medium |
+| The Library's head has seven groups of buttons; the table has an order of its own | `src/App.tsx:1026-1060`, `BookTable.tsx:85` | medium |
+| Settings: nine parts on one page; Design alone holds the theme, the accent, the covers, the evening, the size, the contrast, the readers' colours, the import, the AI's theme and a list of what is to come | `src/components/SettingsPage.tsx` | medium |
+| To learn before using: thirteen fields of search, two kinds of shelf, "Update the shelf with this search" | `src/components/FindControls.tsx:331` | medium |
+| The focus does not follow the page, nor go into a book's page laid over the list | `src/App.tsx:162`, `:760` | medium |
+| The page's drawing is one choice of nine arms with the Library and an author's page written in it | `src/App.tsx:658-1177` | medium |
+| Smaller: a removal asked about in thirteen places, a shelf's in three; five names exported and used nowhere; the table's role does not allow a row chosen; the panels announced as dialogs do not take the focus | | low |
+
+Looked for and found right: `devMock` is not in what is shipped; the reading typefaces and the reader are loaded when a book is opened; no button without a name was found.
+
+### What the window shows
+
+- The Series page is the one that looks finished: one size of card, one line of facts, covers that overlap. The others could be held to it.
+- The oak bookcase: the column's words stand on the grain itself, and the counts and the small lines are hard to read.
+- At 1,440 wide the Library's head takes two lines, "Add books…" alone on the second.
+- A book's page: six buttons one under the other, all alike, then a paragraph about the cover engine.
+- Settings opens on some thirty swatches of woods, leathers and paints before anything else.
+- At 820 wide the table's title, author and series are one letter each (the window allows 900 at least: to look at there).
+- The stylesheet (4,475 lines): 26 sizes of text, in pixels and in rems, 20 roundings, four transitions. It asks for Inter, which is not among the typefaces shipped.
+
 ## What only the maintainer can try
 
 In the application's window, on the real library. None of this was done.
@@ -182,6 +245,8 @@ In the application's window, on the real library. None of this was done.
 8. **Two devices and the sync tool** (session 5), on a library of no value synced between two computers: the same book changed on both before either syncs, then on both while they sync. The card on each must keep both changes, or the copy the tool leaves must be found at the next reading (it is in what "rescan" returns; nothing shows it yet). Then: a batch of "To organize" written, a field of the same book changed by hand, the batch undone: the date and the cover go back, the field changed by hand stays.
 9. **Session 6, on a real reader and real books.** Send a book to a Kobo, then look in the data folder's `reader-backups`: the copy opens alone and holds what the reader had. Convert the largest illustrated EPUB of the library to AZW3: the limits must leave it alone. Type one letter, then a common word, in the search of the real library: past 10,000 books found the list is in the order chosen, not by relevance.
 10. **Session 9, in the window.** Turn the pages of a book fast, close it, open it again: it opens where it was left. Read the folder again (Settings) and search while it reads: the search answers. Start "Check now" in Missing books and stop it at once: it stops within a second. Open Armarius with a 0.2 configuration that names only a calibre library: the choice of a library, nothing broken.
+
+11. **The folder watched** (2026-12-06), in the window: books put back from the recycle bin, a folder moved out and back, a synced folder, a network share, a disk unplugged. And a book removed from a library on a USB disk or a share, which has no bin (see "Review of 2026-12-06").
 
 ## The sessions to come
 
