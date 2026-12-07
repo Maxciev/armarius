@@ -38,7 +38,6 @@ Before the first announcement. Nothing here shows on screen; all of it is what t
 - **The watcher's faults** (`folder/watch.rs`, see the audit): a reading that fails loses the places it took and says nothing; each event copies every place waiting, which is slow while a large job holds the reading; one book changed goes through every row of the index; a system that loses track again and again has the whole folder read each time; a folder that cannot be watched is told to no one.
 - **Cut while it writes.** A test that kills Armarius at a moment drawn at random while it adds, changes and removes, and reads the library afterwards. It does not stand for the power cut, which stays to try.
 - **`history/` can be set.** It keeps 20 entries a book (done 2026-12-03); how many could be a setting.
-- **A damaged or hostile file cannot close the window, to finish.** The converter, the Kobo backup and the jobs' marks are done (2026-12-03, see the journal). The covers decoded outside the converter keep its limits too (2026-12-04, see the journal). Left: a real file made to harm, tried; a limit on the bytes downloaded for a cover, before they are decoded; a cover too large to decode whole, read smaller rather than left without a thumbnail.
 
 ### Checked at every change
 
