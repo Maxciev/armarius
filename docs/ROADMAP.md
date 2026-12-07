@@ -37,7 +37,6 @@ Before the first announcement. Nothing here shows on screen; all of it is what t
 - **A book removed on a disk without a recycle bin** (a network share, a USB disk). Read in the `trash` crate and not tried: the removal would fail each time (`trashFailed`), and nothing else is offered, so such a library could never remove a book nor merge two. To try first; then a removal for good after a question, or a bin inside the library.
 - **Cut while it writes.** A test that kills Armarius at a moment drawn at random while it adds, changes and removes, and reads the library afterwards. It does not stand for the power cut, which stays to try.
 - **`history/` can be set.** It keeps 20 entries a book (done 2026-12-03); how many could be a setting.
-- **A damaged or hostile file cannot close the window, to finish.** The converter, the Kobo backup and the jobs' marks are done (2026-12-03, see the journal). The covers decoded outside the converter keep its limits too (2026-12-04, see the journal). Left: a real file made to harm, tried; a limit on the bytes downloaded for a cover, before they are decoded; a cover too large to decode whole, read smaller rather than left without a thumbnail.
 
 ### Checked at every change
 
