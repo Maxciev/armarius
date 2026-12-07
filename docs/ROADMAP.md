@@ -123,7 +123,6 @@ Done on 2026-12-02 (see the journal): every field searched, by field for those w
 ### The first opening, and what Armarius says
 
 - The first screen offers a bookcase to choose, not only the plain light theme.
-- One place for what is being done in the background (covers, the watch, a transfer, a conversion): how far each is, and a way to stop it, in place of the strips that stack in the page today. (What happened is said in one list since 2026-12-07: see the journal.)
 
 ### Simpler
 

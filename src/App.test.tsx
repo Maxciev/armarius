@@ -29,6 +29,11 @@ function heading(): string {
   return screen.getAllByRole("heading", { level: 1 })[0].textContent ?? "";
 }
 
+/** The one place for what is being done, at the bottom of the menu. */
+function underWay(): HTMLElement {
+  return screen.getByRole("region", { name: "Under way" });
+}
+
 function nav(name: string): HTMLElement {
   return within(screen.getByRole("navigation", { name: "Main navigation" })).getByRole("button", { name: new RegExp(`^${name}\\b`) });
 }
@@ -58,11 +63,14 @@ describe("the window opens", () => {
     render(<App />);
     await waitFor(() => expect(backend.asked("get_library")).toHaveLength(1));
     await act(() => backend.emit("library-reading", { step: "cards", done: 10, total: 24 }));
-    expect(await screen.findByText("Reading the books’ cards: 10 of 24")).toBeTruthy();
+    // (with what is being done, at the bottom of the menu)
+    expect(await within(underWay()).findByText("Reading the books’ cards: 10 of 24")).toBeTruthy();
     // the reading failed after the index held these books: they are shown, and the failure said
+    // where the folder's state is, beside "Read the folder again"
     await act(async () => answer({ ...backend.view(), readingFailed: { code: "io", detail: "D:/Books/Ada Lark: access denied" } }));
     expect(await screen.findByText(/^\d+ books · /)).toBeTruthy();
-    expect(screen.getByRole("alert").textContent).toMatch(/access denied/);
+    expect(within(underWay()).getByText(/access denied/)).toBeTruthy();
+    expect(within(underWay()).getByRole("button", { name: "Read the folder again" })).toBeTruthy();
     expect(screen.queryByText(/Reading the books’ cards/)).toBeNull();
   });
 });
@@ -391,7 +399,7 @@ describe("what happened, in one list", () => {
     backend.answer("cancel_releases", () => Promise.reject({ code: "io", detail: "the watch did not answer" }));
     const { user } = await open(backend);
     await user.click(nav("Missing books"));
-    await user.click(await screen.findByRole("button", { name: "Stop" }));
+    await user.click(await within(underWay()).findByRole("button", { name: "Stop: Checking for new releases" }));
     expect((await alertSaying(/The release watch could not be stopped/)).textContent).toMatch(/the watch did not answer/);
     const list = await messages(user);
     expect(within(list).getByText(/The release watch could not be stopped/)).toBeTruthy();
@@ -474,5 +482,137 @@ describe("what happened, in one list", () => {
     await user.click(await screen.findByRole("checkbox", { name: "Summer" }));
     await alertSaying(/not put on “Summer”/);
     expect(screen.queryByText("Put on “Summer”.")).toBeNull();
+  });
+});
+
+describe("what is being done, in one place", () => {
+  const scanned = { books: 24, added: 1, updated: 2, removed: 0, unreadable: [], duplicates: [], thumbsMade: 0, thumbsLeft: 0, seconds: 1 };
+
+  it("an adding and a reading of the folder together are both there, each with how far it is, and nothing in the page", async () => {
+    const backend = new Backend();
+    backend.answer("plugin:dialog|open", () => ["D:/New/a.epub", "D:/New/b.epub", "D:/New/c.epub"]);
+    backend.answer("library_add_look", () => ({ books: 3, folders: 0 }));
+    backend.answer("library_add", () => ({ added: [1, 2, 3], duplicates: [], failed: [], ignored: 0, moved: 3, left: [], view: backend.view() }));
+    backend.answer("rescan_library", () => ({ view: backend.view(), report: scanned }));
+    const readDone = backend.hold("rescan_library");
+    const addDone = backend.hold("library_add");
+    const { user, container } = await open(backend);
+
+    // the folder read again by hand, from the one place: shown at once, though the Rust side says
+    // nothing of how far it is (before, nothing showed until it ended)
+    await user.click(within(underWay()).getByRole("button", { name: "Read the folder again" }));
+    expect(within(underWay()).getByText("Reading the library folder")).toBeTruthy();
+    expect(within(underWay()).getByRole("button", { name: "Read the folder again" })).toHaveProperty("disabled", true);
+    expect(within(underWay()).getByRole("progressbar", { name: "Reading the library folder" }).getAttribute("value")).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Add books…" }));
+    await waitFor(() => expect(backend.asked("library_add")).toHaveLength(1));
+    await act(() => backend.emit("library-add", [1, 3]));
+
+    // both, in the order they began, as a list; the adding with how far it is
+    const place = underWay();
+    expect(within(place).getByRole("heading", { name: /Under way/ }).textContent).toMatch(/2/);
+    const works = within(place)
+      .getAllByRole("listitem")
+      .map((item) => item.querySelector(".work-what")?.textContent);
+    expect(works).toEqual(["Reading the library folder", "Adding books"]);
+    expect(within(place).getByText("1 of 3")).toBeTruthy();
+    expect(Number(within(place).getByRole("progressbar", { name: "Adding books" }).getAttribute("value"))).toBeCloseTo(1 / 3);
+    // neither can be stopped on the Rust side: no Stop is offered
+    expect(within(place).queryByRole("button", { name: /^Stop/ })).toBeNull();
+    // no strip in the page's flow
+    const page = container.querySelector("main")!;
+    expect(page.querySelector("progress, .import-bar")).toBeNull();
+    // read out by their names, not at each step
+    const told = place.querySelector("[aria-live]")!;
+    expect(told.textContent).toBe("Under way: Reading the library folder, Adding books");
+    await act(() => backend.emit("library-add", [2, 3]));
+    expect(told.textContent).toBe("Under way: Reading the library folder, Adding books");
+
+    // each ends, and leaves its outcome in the list of messages
+    await act(() => addDone());
+    await waitFor(() => expect(within(underWay()).queryByText("Adding books")).toBeNull());
+    expect(within(underWay()).getByText("Reading the library folder")).toBeTruthy();
+    await act(() => readDone());
+    await waitFor(() => expect(within(underWay()).queryByText("Reading the library folder")).toBeNull());
+    await user.click(nav("Messages"));
+    const list = await screen.findByRole("region", { name: "Messages" });
+    const said = within(list)
+      .getAllByRole("listitem")
+      .map((item) => item.querySelector(".said-text")?.textContent);
+    expect(said).toEqual(["24 books in the folder. Added: 1, changed: 2, removed: 0.", "3 books added to your library."]);
+  });
+
+  it("a work stopped there is stopped, and says how it ended", async () => {
+    const backend = new Backend();
+    backend.answer("check_releases", () => true);
+    backend.answer("cancel_releases", () => true);
+    const { user } = await open(backend);
+    const place = underWay();
+    expect(await within(place).findByText("Checking for new releases")).toBeTruthy();
+    await act(() => backend.emit("releases", { kind: "progress", done: 2, total: 5, current: "Lanterns" }));
+    expect(within(place).getByText("2 of 5")).toBeTruthy();
+    expect(within(place).getByText("Lanterns")).toBeTruthy();
+
+    // from any page: here, a book's series
+    await user.click(nav("Series"));
+    await user.click(within(underWay()).getByRole("button", { name: "Stop: Checking for new releases" }));
+    expect(backend.asked("cancel_releases")).toHaveLength(1);
+    expect(within(underWay()).getByRole("button", { name: "Stopping…: Checking for new releases" })).toHaveProperty("disabled", true);
+
+    // the Rust side stops and says so: the work goes, and how far it got is in the list
+    await act(() => backend.emit("releases", { kind: "done", summary: { startedAt: 1, finishedAt: 2, checked: 2, notFound: 0, errors: 0, cancelled: true } }));
+    await waitFor(() => expect(within(underWay()).queryByText("Checking for new releases")).toBeNull());
+    expect(await screen.findByText("2 checked · 0 not found · 0 errors")).toBeTruthy();
+  });
+
+  it("the folder: watched, or not and why, with “Read the folder again” beside it", async () => {
+    const backend = new Backend();
+    backend.view = () => ({ folder: "D:/Books", folderReachable: true, importedAt: 1, thumbsDir: "D:/Data/thumbs", books: backend.books, loadMs: 1, watch: { watched: true } });
+    backend.answer("rescan_library", () => ({ view: backend.view(), report: scanned }));
+    const { user } = await open(backend);
+    expect(within(underWay()).getByText("Library folder watched")).toBeTruthy();
+
+    // the system stops watching it: said where it was, and read out
+    await act(() => backend.emit("library-watch", { watched: false, notWatched: { code: "watchRefused", detail: "too many folders" } }));
+    const place = underWay();
+    expect(within(place).queryByText("Library folder watched")).toBeNull();
+    // (its own line is read out when it changes)
+    expect(within(place).getByRole("status").textContent).toMatch(/cannot be watched.*too many folders/);
+
+    // reading it again by hand: from the keyboard, beside the state
+    within(place).getByRole("button", { name: "Read the folder again" }).focus();
+    await user.keyboard("{Enter}");
+    await waitFor(() => expect(backend.asked("rescan_library")).toHaveLength(1));
+  });
+
+  it("a conversion goes on when the book's page is closed, and can be stopped from another page", async () => {
+    const backend = new Backend();
+    backend.answer("convert_offers", () => [["EPUB", "AZW3"]]);
+    let refuse: (error: unknown) => void = () => {};
+    backend.answer("convert_book", () => new Promise((_, no) => (refuse = no)));
+    backend.answer("cancel_convert", () => {
+      refuse({ code: "cancelled", detail: "" });
+      return null;
+    });
+    const { user, container } = await open(backend);
+    await user.click(screen.getByRole("button", { name: "Title" }));
+    await user.click(cover("Book 003"));
+    const book = container.querySelector<HTMLElement>(".book-layer")!;
+    await user.click(await within(book).findByText("Convert"));
+    await user.click(within(book).getByRole("button", { name: "AZW3" }));
+    await act(() => backend.emit("book-convert", [3, 40]));
+    expect(within(underWay()).getByText("Converting into AZW3")).toBeTruthy();
+    expect(within(underWay()).getByText("Book 003")).toBeTruthy();
+    expect(within(underWay()).getByText("40%")).toBeTruthy();
+
+    // the book's page is left: the conversion is still there, and stopped from the Series page
+    await user.keyboard("{Escape}");
+    await user.click(nav("Series"));
+    await user.click(within(underWay()).getByRole("button", { name: "Stop: Converting into AZW3" }));
+    expect(backend.asked("cancel_convert")).toHaveLength(1);
+    await waitFor(() => expect(screen.queryByRole("region", { name: "Under way" })?.textContent ?? "").not.toMatch(/Converting/));
+    // (stopped by hand: nothing failed, and nothing is said as failed)
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });

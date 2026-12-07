@@ -2,55 +2,12 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { invoke } from "@tauri-apps/api/core";
-import type { Book, EnhanceStatus } from "../types";
+import type { EnhanceStatus } from "../types";
 import { errorMessage, fmtBytes } from "../library";
 import { confirmFirst } from "../dialogs";
-import { enhanceCovers, enhancing, forgetEnhanced, stopEnhancing, useEnhanceLine, type EnhanceJob } from "../enhancing";
+import { enhanceCovers, enhancing, useEnhanceLine, type EnhanceJob } from "../enhancing";
 
-/**
- * Above every page while covers are being enhanced in the background: how far the line is, and
- * the way to stop it. Once it is over, what was done, until closed.
- */
-export function EnhanceBar({ books }: { books: Book[] }) {
-  const { t, i18n } = useTranslation();
-  const line = useEnhanceLine();
-  const nf = new Intl.NumberFormat(i18n.language);
-  if (enhancing(line)) {
-    // the covers being done count for the part of them that is done
-    const partial = line.running.reduce((sum, r) => sum + (r.progress?.phase === "enhance" ? r.progress.percent / 100 : 0), 0);
-    return (
-      <div className="import-bar enhance-bar" role="status">
-        <span>{t("enhance.bar", { done: nf.format(line.finished), total: nf.format(line.asked) })}</span>
-        <progress max={Math.max(1, line.asked)} value={Math.min(line.asked, line.finished + partial)} />
-        <button type="button" className="secondary" onClick={() => stopEnhancing()}>
-          {t("folder.stop")}
-        </button>
-      </div>
-    );
-  }
-  if (!line.done.length && !line.failed.length) return null;
-  const title = (id: number) => books.find((b) => b.id === id)?.title ?? String(id);
-  return (
-    <div className={line.failed.length ? "banner banner-error enhance-over" : "banner banner-ok enhance-over"} role="status">
-      <div>
-        {line.done.length ? <span>{t("enhance.over", { count: line.done.length, n: nf.format(line.done.length) })}</span> : null}
-        {line.failed.length ? (
-          <ul>
-            {line.failed.slice(0, 8).map((f) => (
-              <li key={f.book}>
-                <bdi>{title(f.book)}</bdi> — {errorMessage(f.error)}
-              </li>
-            ))}
-            {line.failed.length > 8 ? <li>…</li> : null}
-          </ul>
-        ) : null}
-      </div>
-      <button type="button" className="secondary" onClick={forgetEnhanced}>
-        {t("add.close")}
-      </button>
-    </div>
-  );
-}
+// (how far the covers are, and their Stop, are with what is being done: `UnderWay.tsx`)
 
 /**
  * Asks for several covers at once. The engine is downloaded first when it is not here, once the
