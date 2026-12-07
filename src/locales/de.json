@@ -159,7 +159,9 @@
     "bySource": "Quelle: {{source}} · geprüft am {{date}}",
     "checkSeries": "Diese Reihe prüfen",
     "missingHere": "Fehlt in dieser Reihe",
-    "byCycle": "Zyklus für Zyklus verfolgt"
+    "byCycle": "Zyklus für Zyklus verfolgt",
+    "filtered": "Nur was zu „{{query}}“ passt, wird angezeigt.",
+    "noMatch": "Kein fehlender Band passt zu „{{query}}“."
   },
   "watch": {
     "title": "Neuerscheinungen beobachten",

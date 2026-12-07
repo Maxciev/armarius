@@ -166,7 +166,9 @@
     "bySource": "Fonte: {{source}} · verificada em {{date}}",
     "checkSeries": "Verificar esta série",
     "missingHere": "Faltam nesta série",
-    "byCycle": "acompanhada ciclo a ciclo"
+    "byCycle": "acompanhada ciclo a ciclo",
+    "filtered": "Mostrando apenas o que corresponde a “{{query}}”.",
+    "noMatch": "Nenhum volume faltando corresponde a “{{query}}”."
   },
   "watch": {
     "title": "Acompanhamento de lançamentos",

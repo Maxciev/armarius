@@ -159,7 +159,9 @@
     "bySource": "Source: {{source}} · checked {{date}}",
     "checkSeries": "Check this series",
     "missingHere": "Missing from this series",
-    "byCycle": "followed cycle by cycle"
+    "byCycle": "followed cycle by cycle",
+    "filtered": "Showing only what matches “{{query}}”.",
+    "noMatch": "Nothing missing matches “{{query}}”."
   },
   "watch": {
     "title": "Release watch",

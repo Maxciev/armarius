@@ -944,6 +944,7 @@ function App() {
                     ) : page.kind === "missing" ? (
                       <MissingPage
                         store={releases}
+                        query={query}
                         settings={settings}
                         running={watchRunning}
                         onCheck={() => startWatch(true)}

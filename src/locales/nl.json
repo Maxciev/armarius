@@ -159,7 +159,9 @@
     "bySource": "Bron: {{source}} · gecontroleerd op {{date}}",
     "checkSeries": "Deze reeks controleren",
     "missingHere": "Ontbreekt in deze reeks",
-    "byCycle": "per cyclus gevolgd"
+    "byCycle": "per cyclus gevolgd",
+    "filtered": "Alleen wat overeenkomt met ‘{{query}}’ wordt getoond.",
+    "noMatch": "Geen ontbrekend deel komt overeen met ‘{{query}}’."
   },
   "watch": {
     "title": "Nieuwe uitgaven volgen",
