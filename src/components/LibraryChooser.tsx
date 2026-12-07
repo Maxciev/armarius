@@ -9,12 +9,11 @@ import { errorMessage } from "../library";
 /** Taking a folder as the library runs in the background: its state lives in the app. */
 export interface Adoption {
   running: boolean;
-  stopping: boolean;
   progress: AdoptProgress | null;
   report: AdoptReport | null;
 }
 
-/** The sentence next to the progress bar while a folder is taken as the library. */
+/** Where a folder taken as the library is, in words (shown with what is being done, `UnderWay.tsx`). */
 export function adoptionLabel(t: TFunction, language: string, p: AdoptProgress | null): string {
   if (!p || p.step === "read" || !p.total) return t("welcome.stepRead");
   // "index": the cards read into the index (the thumbnails are made once the library is open)
@@ -26,7 +25,6 @@ export function adoptionLabel(t: TFunction, language: string, p: AdoptProgress |
 interface Props {
   adoption: Adoption;
   onAdopt: (target: string) => void;
-  onStop: () => void;
   /** False when a library is already open: the button then says "another folder". */
   first: boolean;
 }
@@ -35,7 +33,7 @@ interface Props {
  * Choosing the folder of the library: Armarius says what it found there and what it will do,
  * and only then, on the user's word, takes the folder as its library.
  */
-export function LibraryChooser({ adoption, onAdopt, onStop, first }: Props) {
+export function LibraryChooser({ adoption, onAdopt, first }: Props) {
   const { t, i18n } = useTranslation();
   const [found, setFound] = useState<LibraryFound | null>(null);
   const [looking, setLooking] = useState(false);
@@ -61,16 +59,12 @@ export function LibraryChooser({ adoption, onAdopt, onStop, first }: Props) {
     if (typeof picked === "string") await look(picked);
   };
 
+  // (how far it is, and its Stop, are with what is being done, at the bottom of the menu)
   if (adoption.running) {
-    const p = adoption.progress;
     return (
-      <div className="folder-progress" role="status">
-        <span>{adoptionLabel(t, i18n.language, p)}</span>
-        <progress max={1} value={p && p.total ? Math.min(1, p.done / p.total) : undefined} />
-        <button type="button" className="secondary" onClick={onStop} disabled={adoption.stopping}>
-          {adoption.stopping ? t("folder.stopping") : t("folder.stop")}
-        </button>
-      </div>
+      <p className="muted" role="status">
+        {t("work.seeBelow")}
+      </p>
     );
   }
 

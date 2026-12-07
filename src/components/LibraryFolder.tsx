@@ -7,12 +7,11 @@ interface Props {
   lib: LibraryView | null;
   adoption: Adoption;
   onAdopt: (target: string) => void;
-  onStop: () => void;
   rescan: () => Promise<ScanReport | null>;
 }
 
 /** "My library" in Settings: where the library is, reading it again, choosing another folder. */
-export function LibraryFolder({ lib, adoption, onAdopt, onStop, rescan }: Props) {
+export function LibraryFolder({ lib, adoption, onAdopt, rescan }: Props) {
   const { t, i18n } = useTranslation();
   const [scanning, setScanning] = useState(false);
   const [scan, setScan] = useState<ScanReport | null>(null);
@@ -29,7 +28,7 @@ export function LibraryFolder({ lib, adoption, onAdopt, onStop, rescan }: Props)
       <section className="panel settings folder" aria-labelledby="t-folder">
         <h2 id="t-folder">{t("folder.title")}</h2>
         <p>{t("welcome.intro")}</p>
-        <LibraryChooser adoption={adoption} onAdopt={onAdopt} onStop={onStop} first />
+        <LibraryChooser adoption={adoption} onAdopt={onAdopt} first />
         <p className="muted">{t("welcome.backup")}</p>
       </section>
     );
@@ -44,16 +43,13 @@ export function LibraryFolder({ lib, adoption, onAdopt, onStop, rescan }: Props)
       </p>
       {lib.folderReachable ? null : <p className="banner banner-error">{t("folder.unreachable")}</p>}
       <p className="muted">{t("folder.rescanHint")}</p>
+      {/* (a folder out of reach may be back: reading it again is how it is found, and watched again;
+          how far the reading is, and what it found, are with what is being done and in the messages) */}
       <div className="folder-actions">
-        <button type="button" className="secondary" onClick={readAgain} disabled={scanning || adoption.running || !lib.folderReachable}>
+        <button type="button" className="secondary" onClick={readAgain} disabled={scanning || adoption.running}>
           {scanning ? t("folder.rescanning") : t("foot.rescan")}
         </button>
       </div>
-      {scan ? (
-        <p className="muted" role="status">
-          {t("folder.rescanDone", { count: scan.books, n: nf.format(scan.books), added: nf.format(scan.added), updated: nf.format(scan.updated), removed: nf.format(scan.removed) })}
-        </p>
-      ) : null}
       {scan && scan.unreadable.length ? (
         <>
           <p>{t("folder.unreadable", { count: scan.unreadable.length, n: nf.format(scan.unreadable.length) })}</p>
@@ -66,7 +62,7 @@ export function LibraryFolder({ lib, adoption, onAdopt, onStop, rescan }: Props)
       ) : null}
       <hr className="folder-rule" />
       <p className="muted">{t("welcome.change")}</p>
-      <LibraryChooser adoption={adoption} onAdopt={onAdopt} onStop={onStop} first={false} />
+      <LibraryChooser adoption={adoption} onAdopt={onAdopt} first={false} />
     </section>
   );
 }

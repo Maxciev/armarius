@@ -19,7 +19,7 @@ import { SeriesPage } from "./components/SeriesPage";
 import { MissingPage } from "./components/MissingPage";
 import { SettingsPage } from "./components/SettingsPage";
 import { SortPage } from "./components/SortPage";
-import { LibraryChooser, adoptionLabel } from "./components/LibraryChooser";
+import { LibraryChooser } from "./components/LibraryChooser";
 import { AdoptResult } from "./components/AdoptResult";
 import { UpdateBanner } from "./components/UpdateNotice";
 import { useUpdates } from "./updates";
@@ -32,7 +32,7 @@ import { BookTable } from "./components/BookTable";
 import { applyTheme, storedTheme, themeFile, type Theme } from "./theme";
 import { DesignContext, applyDesign, saveDesign, storedDesign, type Design } from "./design";
 import { ReadingTabs } from "./components/ReadingTabs";
-import { EnhanceBar } from "./components/EnhanceBar";
+import { OpeningNote, UnderWay } from "./components/UnderWay";
 import { readingKey } from "./reading";
 import { Logo } from "./components/Logo";
 import { CommandPalette, type Command } from "./components/CommandPalette";
@@ -114,7 +114,7 @@ function App() {
     [i18n],
   );
   // the library as the window holds it (see `useLibrary.ts`)
-  const { lib, askLibrary, showLibrary, changeBooks, dropBooks, status, setStatus, openMs, readingFolder, rescan, reloadLibrary } = useLibrary(fail);
+  const { lib, askLibrary, showLibrary, changeBooks, dropBooks, status, setStatus, openMs, watch, rescanning, rescan, reloadLibrary } = useLibrary(fail);
   const [view, setViewOnly] = useState<View>({ kind: "library" });
   // The page under a book's page: it stays as it was (its place, what was typed, what was found)
   // while the book is looked at, and is there again, at the same place, on the way back.
@@ -233,7 +233,7 @@ function App() {
   // "Later": the new version is not offered again until Armarius starts again
   const [updateLater, setUpdateLater] = useState(false);
   // books coming into the library (see `useAdding.ts`)
-  const { adoption, adopted, setAdopted, adding, added, setAdded, dropping, startAdopt, stopAdopt, addBooks, canAdd } = useAdding({
+  const { adoption, adopted, setAdopted, added, setAdded, dropping, startAdopt, addBooks, canAdd } = useAdding({
     lib,
     askLibrary,
     showLibrary,
@@ -301,7 +301,7 @@ function App() {
   }, [design]);
 
   // the release watch (see `useWatch.ts`)
-  const { releases, watchRunning, watchProgress, startWatch, releasesMap, missingCount } = useWatch(lib, fail);
+  const { releases, watchRunning, startWatch, releasesMap, missingCount } = useWatch(lib, fail);
   useEffect(() => {
     invoke<Settings>("get_settings")
       .then(setSettings)
@@ -742,6 +742,7 @@ function App() {
                   </li>
                 </ul>
               </div>
+              <UnderWay lib={lib} watch={watch} onReadAgain={() => void rescan()} readBusy={rescanning || adoption.running || status === "loading"} />
               <div className="sidebar-bottom">
                 <SaidList />
                 {/* settings sit at the bottom left, where people look for them */}
@@ -768,33 +769,8 @@ function App() {
                       <span>{t("add.dropHere")}</span>
                     </div>
                   ) : null}
-                  {readingFolder && status === "loading" ? (
-                    <div className="import-bar" role="status">
-                      <span>
-                        {readingFolder.step === "books"
-                          ? t("folder.readingBooks", { total: readingFolder.total })
-                          : t(readingFolder.step === "cards" ? "folder.readingCards" : "folder.readingCovers", { done: readingFolder.done, total: readingFolder.total })}
-                      </span>
-                      <progress max={1} value={readingFolder.step !== "books" && readingFolder.total ? readingFolder.done / readingFolder.total : undefined} />
-                    </div>
-                  ) : null}
-                  {lib?.readingFailed && page.kind !== "settings" ? (
-                    <p className="banner banner-error" role="alert">
-                      {t("folder.readingFailed", { detail: errorMessage(lib.readingFailed) })}
-                    </p>
-                  ) : null}
-                  {adding ? (
-                    <div className="import-bar" role="status">
-                      <span>
-                        {adding.total
-                          ? t("add.running", { done: new Intl.NumberFormat(i18n.language).format(adding.done), total: new Intl.NumberFormat(i18n.language).format(adding.total) })
-                          : t("folder.rescanning")}
-                      </span>
-                      <progress max={1} value={adding.total ? adding.done / adding.total : undefined} />
-                    </div>
-                  ) : null}
+                  {/* (what is being done, and the folder's state, are at the bottom of the menu: `UnderWay`) */}
                   {updateLater && updates.state.phase === "available" ? null : <UpdateBanner updates={updates} onLater={() => setUpdateLater(true)} />}
-                  <EnhanceBar books={lib?.books ?? []} />
                   {added ? (
                     <AddResult
                       report={added}
@@ -815,20 +791,11 @@ function App() {
                       }}
                     />
                   ) : null}
-                  {adoption.running && lib && page.kind !== "settings" ? (
-                    <div className="import-bar" role="status">
-                      <span>{adoptionLabel(t, i18n.language, adoption.progress)}</span>
-                      <progress max={1} value={adoption.progress?.total ? Math.min(1, adoption.progress.done / adoption.progress.total) : undefined} />
-                    </div>
-                  ) : null}
-                  {lib && !lib.folderReachable && page.kind !== "settings" ? (
-                    <p className="banner banner-error" role="alert">
-                      {t("folder.unreachable")}
-                    </p>
-                  ) : null}
 
                   <ErrorBoundary key={`${page.kind}-${"name" in page ? page.name : "id" in page ? page.id : ""}`} onBack={page.kind === "library" ? undefined : () => setView({ kind: "library" })}>
-                    {status === "loading" ? null : page.kind === "settings" ? (
+                    {status === "loading" ? (
+                      <OpeningNote />
+                    ) : page.kind === "settings" ? (
                       <SettingsPage
                         settings={settings}
                         onChange={(next) => {
@@ -840,7 +807,6 @@ function App() {
                         lib={lib}
                         adoption={adoption}
                         onAdopt={startAdopt}
-                        onStop={stopAdopt}
                         rescan={rescan}
                         theme={theme}
                         onTheme={chooseTheme}
@@ -880,7 +846,7 @@ function App() {
                         </label>
                         <h1>{t("welcome.title")}</h1>
                         <p className="lead">{t("welcome.intro")}</p>
-                        <LibraryChooser adoption={adoption} onAdopt={startAdopt} onStop={stopAdopt} first />
+                        <LibraryChooser adoption={adoption} onAdopt={startAdopt} first />
                         <p className="welcome-tip">{t("welcome.backup")}</p>
                         <p className="muted">{t("welcome.none")}</p>
                       </section>
@@ -979,10 +945,8 @@ function App() {
                       <MissingPage
                         store={releases}
                         settings={settings}
-                        progress={watchProgress}
                         running={watchRunning}
                         onCheck={() => startWatch(true)}
-                        onStop={() => invoke("cancel_releases").catch((e) => sayFailed(t("said.releasesNotStopped"), e))}
                         onOpenSettings={() => setView({ kind: "settings" })}
                         onOpenSeries={(name) => setView({ kind: "serie", name })}
                       />

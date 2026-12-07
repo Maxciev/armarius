@@ -47,7 +47,6 @@ interface Props {
   updates: Updates;
   adoption: Adoption;
   onAdopt: (target: string) => void;
-  onStop: () => void;
   rescan: () => Promise<ScanReport | null>;
   theme: Theme;
   onTheme: (theme: Theme) => void;
@@ -69,7 +68,7 @@ const THEMES: [Theme, string][] = [
 
 const FREQUENCIES: WatchFrequency[] = ["daily", "weekly", "monthly", "off"];
 
-export function SettingsPage({ settings, onChange, lib, updates, adoption, onAdopt, onStop, rescan, theme, onTheme, design, onDesign, openMs, readers, onReadersChanged }: Props) {
+export function SettingsPage({ settings, onChange, lib, updates, adoption, onAdopt, rescan, theme, onTheme, design, onDesign, openMs, readers, onReadersChanged }: Props) {
   const { t, i18n } = useTranslation();
   const [token, setToken] = useState("");
   const [copied, setCopied] = useState(false);
@@ -347,7 +346,7 @@ export function SettingsPage({ settings, onChange, lib, updates, adoption, onAdo
         </label>
       </section>
 
-      <LibraryFolder lib={lib} adoption={adoption} onAdopt={onAdopt} onStop={onStop} rescan={rescan} />
+      <LibraryFolder lib={lib} adoption={adoption} onAdopt={onAdopt} rescan={rescan} />
 
       {settings?.hardcoverSignIn ? (
         // Armarius is registered at Hardcover: the reader signs in there, with no key to copy

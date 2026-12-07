@@ -1,0 +1,228 @@
+// What is being done in the background, as the window shows it (see `underWay.ts`): at the bottom
+// of the menu, the same on every page. One thing being done takes one line; several make a list.
+// Under them, the library folder: watched, or not and why, with "Read the folder again".
+
+import { useEffect, useRef } from "react";
+import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
+import type { Book, LibraryView, WatchState } from "../types";
+import { errorMessage, fmtDuration } from "../library";
+import { enhancing, stopEnhancing, useEnhanceLine, type EnhanceLine } from "../enhancing";
+import { say, sayFailed } from "../messages";
+import { stopJob, useJobs, type Job, type Work } from "../underWay";
+import { adoptionLabel } from "./LibraryChooser";
+
+/** One line as it is drawn: what it is, what it is about, where it is, how far (0 to 1). */
+interface Line {
+  key: string;
+  what: string;
+  about?: string;
+  step?: string;
+  part?: number;
+  stop?: () => void;
+  stopping: boolean;
+}
+
+/** A part of a whole, when both are known. */
+function part(done: number, total: number): number | undefined {
+  return total > 0 ? Math.min(1, Math.max(0, done / total)) : undefined;
+}
+
+function lineOf(t: TFunction, language: string, work: Work): Omit<Line, "key" | "stop" | "stopping"> {
+  const nf = new Intl.NumberFormat(language);
+  const of = (done: number, total: number) => t("work.of", { done: nf.format(done), total: nf.format(total) });
+  switch (work.kind) {
+    case "reading": {
+      const p = work.progress;
+      if (!p) return { what: t("work.reading") };
+      return {
+        what: t("work.reading"),
+        step: p.step === "books" ? t("folder.readingBooks", { total: p.total }) : t(p.step === "cards" ? "folder.readingCards" : "folder.readingCovers", { done: p.done, total: p.total }),
+        part: p.step === "books" ? undefined : part(p.done, p.total),
+      };
+    }
+    case "thumbnails":
+      return { what: t("work.thumbnails"), step: of(work.done, work.total), part: part(work.done, work.total) };
+    case "adding":
+      return { what: t("work.adding"), step: work.total ? of(work.done, work.total) : undefined, part: part(work.done, work.total) };
+    case "adopting":
+      return { what: t("work.adopting"), step: adoptionLabel(t, language, work.progress), part: work.progress ? part(work.progress.done, work.progress.total) : undefined };
+    case "releases":
+      return { what: t("work.releases"), about: work.current || undefined, step: work.total ? of(work.done, work.total) : undefined, part: part(work.done, work.total) };
+    case "sending": {
+      const at = nf.format(Math.min(work.done + 1, work.total));
+      const total = nf.format(work.total);
+      // how long is left at the pace so far: a guess, drawn again at each book sent
+      const left = work.done >= 1 ? (((Date.now() - work.startedAt) / 1000) * (work.total - work.done)) / work.done : null;
+      const step = work.converting
+        ? t("reader.converting", { done: at, total, title: work.converting.title, format: work.converting.to, percent: Math.round(work.converting.percent) })
+        : t("reader.sending", { done: at, total, title: work.title || "…" });
+      return {
+        what: t(work.refresh ? "work.updating" : "work.sending"),
+        about: work.reader,
+        step: left !== null && left >= 5 ? `${step} · ${t("reader.timeLeft", { duration: fmtDuration(left) })}` : step,
+        part: part(work.done, work.total),
+      };
+    }
+    case "converting":
+      return {
+        what: t("work.converting", { format: work.to }),
+        about: work.title,
+        step: new Intl.NumberFormat(language, { style: "percent", maximumFractionDigits: 0 }).format(work.percent / 100),
+        part: work.percent / 100,
+      };
+  }
+}
+
+/** The covers being enhanced (`enhancing.ts`), as a line among the others. */
+function coversLine(t: TFunction, language: string, line: EnhanceLine): Line {
+  const nf = new Intl.NumberFormat(language);
+  // the covers being done count for the part of them that is done
+  const partial = line.running.reduce((sum, r) => sum + (r.progress?.phase === "enhance" ? r.progress.percent / 100 : 0), 0);
+  return {
+    key: "covers",
+    what: t("work.covers"),
+    step: t("work.of", { done: nf.format(line.finished), total: nf.format(line.asked) }),
+    part: part(line.finished + partial, line.asked),
+    stop: () => stopEnhancing(),
+    stopping: false,
+  };
+}
+
+/**
+ * Once the covers' line is over, what it did is said in the list of messages: the covers enhanced,
+ * and those that could not be, each with its book (several in one message).
+ */
+function useCoversSaid(line: EnhanceLine, books: readonly Book[]) {
+  const { t, i18n } = useTranslation();
+  const busy = enhancing(line);
+  const was = useRef(busy);
+  const known = useRef(books);
+  useEffect(() => {
+    known.current = books;
+  }, [books]);
+  useEffect(() => {
+    const ended = was.current && !busy;
+    was.current = busy;
+    if (!ended) return;
+    const nf = new Intl.NumberFormat(i18n.language);
+    if (line.done.length) say(t("enhance.over", { count: line.done.length, n: nf.format(line.done.length) }));
+    const title = (id: number) => known.current.find((b) => b.id === id)?.title;
+    if (line.failed.length > 3) sayFailed(t("said.coversNotEnhanced", { n: nf.format(line.failed.length) }), line.failed[0].error, { about: title(line.failed[0].book) });
+    else for (const f of line.failed) sayFailed(t("said.coverNotEnhanced"), f.error, { about: title(f.book) });
+  }, [busy, line, t, i18n.language]);
+}
+
+/** The library folder: is it watched, can it be reached, did its reading fail. */
+function folderState(t: TFunction, lib: LibraryView, watch: WatchState | null): { text: string; tone: "ok" | "warn" | "error"; hint?: string } | null {
+  if (!lib.folderReachable) return { text: t("folder.unreachable"), tone: "error" };
+  if (lib.readingFailed) return { text: t("folder.readingFailed", { detail: errorMessage(lib.readingFailed) }), tone: "error" };
+  if (!watch) return null;
+  if (watch.notWatched) return { text: errorMessage(watch.notWatched), tone: "warn" };
+  if (watch.readingFailed) return { text: `${t("work.watchFailing")} (${errorMessage(watch.readingFailed)})`, tone: "warn" };
+  return watch.watched ? { text: t("work.watched"), tone: "ok", hint: t("work.watchedHint") } : null;
+}
+
+interface Props {
+  lib: LibraryView | null;
+  /** Whether the folder is watched, as last told. */
+  watch: WatchState | null;
+  /** Reads the library folder again. */
+  onReadAgain: () => void;
+  /** Reading the folder again cannot be asked now (the folder is being read or taken in). */
+  readBusy: boolean;
+}
+
+/**
+ * The one place for what is being done: each work with what it is, where it is, how far, and its
+ * Stop where it can be stopped. Read out when a work begins or ends (not at each step: the bars
+ * and the steps are not live), and when the folder's state changes.
+ */
+export function UnderWay({ lib, watch, onReadAgain, readBusy }: Props) {
+  const { t, i18n } = useTranslation();
+  const jobs = useJobs();
+  const covers = useEnhanceLine();
+  useCoversSaid(covers, lib?.books ?? []);
+
+  const lines: Line[] = jobs.map((job: Job) => ({
+    key: job.work.kind,
+    ...lineOf(t, i18n.language, job.work),
+    stop: job.stop ? () => stopJob(job.work.kind) : undefined,
+    stopping: job.stopping,
+  }));
+  if (enhancing(covers)) lines.push(coversLine(t, i18n.language, covers));
+  const folder = lib ? folderState(t, lib, watch) : null;
+  // what is read out when a work begins or ends: the works by their names, not their steps (the
+  // folder's state is read out by its own line, and how a work ended by the list of messages)
+  const told = lines.length ? `${t("work.title")}: ${lines.map((l) => l.what).join(", ")}` : "";
+
+  if (!lib && !lines.length) return null;
+  return (
+    <section className="under-way" aria-label={t("work.title")}>
+      <p className="sr-only" aria-live="polite">
+        {told}
+      </p>
+      {lines.length > 1 ? (
+        <h2 className="work-title">
+          {t("work.title")} <span className="work-count">{new Intl.NumberFormat(i18n.language).format(lines.length)}</span>
+        </h2>
+      ) : null}
+      {lines.length ? (
+        <ul className="work-list">
+          {lines.map((line) => (
+            <li key={line.key} className="work">
+              <div className="work-head">
+                <span className="work-what">{line.what}</span>
+                {line.stop ? (
+                  <button
+                    type="button"
+                    className="secondary work-stop"
+                    onClick={line.stop}
+                    disabled={line.stopping}
+                    aria-label={`${line.stopping ? t("folder.stopping") : t("folder.stop")}: ${line.what}`}
+                  >
+                    {line.stopping ? t("folder.stopping") : t("folder.stop")}
+                  </button>
+                ) : null}
+              </div>
+              {line.about ? (
+                <bdi className="work-about" dir="auto">
+                  {line.about}
+                </bdi>
+              ) : null}
+              {line.step ? <span className="work-step">{line.step}</span> : null}
+              <progress aria-label={line.what} max={1} value={line.part} />
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {lib ? (
+        <div className={folder ? `work-folder work-folder-${folder.tone}` : "work-folder"}>
+          {folder ? (
+            <span className="work-folder-state" role="status" title={folder.hint}>
+              {folder.text}
+            </span>
+          ) : null}
+          <button type="button" className="link work-read-again" onClick={onReadAgain} disabled={readBusy}>
+            {t("foot.rescan")}
+          </button>
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+/**
+ * The page while the library is first read (the first opening after an update, which can take
+ * minutes): nothing to show yet, so it says where how far the reading is can be seen.
+ */
+export function OpeningNote() {
+  const { t } = useTranslation();
+  const reading = useJobs().some((job) => job.work.kind === "reading");
+  if (!reading) return null;
+  return (
+    <section className="empty">
+      <p>{t("work.opening")}</p>
+    </section>
+  );
+}
