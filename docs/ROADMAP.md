@@ -36,6 +36,7 @@ Before the first announcement. Nothing here shows on screen; all of it is what t
 - **A book keeps one identity, to try.** A batch of "To organize" and a cover thumbnail name their book by the identifier in its card, and an update no longer gives books other numbers (done 2026-12-02, see the journal). Left: to try it in the window on an index left by 0.4.0. Making every card and thumbnail again takes 20 s at 10,000 made-up books and 4.5 min at 100,000 (measured 2026-12-03, see the journal).
 - **A book removed on a disk without a recycle bin** (a network share, a USB disk). Read in the `trash` crate and not tried: the removal would fail each time (`trashFailed`), and nothing else is offered, so such a library could never remove a book nor merge two. To try first; then a removal for good after a question, or a bin inside the library.
 - **The watcher's faults** (`folder/watch.rs`, see the audit): a reading that fails loses the places it took and says nothing; each event copies every place waiting, which is slow while a large job holds the reading; one book changed goes through every row of the index; a system that loses track again and again has the whole folder read each time; a folder that cannot be watched is told to no one.
+- **Cut while it writes.** A test that kills Armarius at a moment drawn at random while it adds, changes and removes, and reads the library afterwards. It does not stand for the power cut, which stays to try.
 - **`history/` can be set.** It keeps 20 entries a book (done 2026-12-03); how many could be a setting.
 - **A damaged or hostile file cannot close the window, to finish.** The converter, the Kobo backup and the jobs' marks are done (2026-12-03, see the journal). The covers decoded outside the converter keep its limits too (2026-12-04, see the journal). Left: a real file made to harm, tried; a limit on the bytes downloaded for a cover, before they are decoded; a cover too large to decode whole, read smaller rather than left without a thumbnail.
 
@@ -79,7 +80,7 @@ Version 1.0 makes four promises: no book is lost and every failure is said; 100,
 
 | Version | The step | What it takes in |
 |---|---|---|
-| 0.6 | Nothing is lost, everything is said | what is left of "No book is ever lost"; the watcher's faults; "The first opening, and what Armarius says" (the messages and the work in the background) |
+| 0.6 | Nothing is lost, everything is said | what is left of "No book is ever lost"; the watcher's faults; "The first opening, and what Armarius says" (the messages and the work in the background); the Mac application again. Cut into sessions 11 to 19 of the [audit](AUDIT.md) ("The sessions of version 0.6") |
 | 0.7 | Fast at 100,000 | "Fast at any size"; "The index does the searching" |
 | 0.8 | Everyday gestures | "Getting around"; "Finding"; "Acting on several books" |
 | 0.9 | Beautiful, and for everyone | "Simpler"; "Seen and reached by everyone"; the first screen offering a bookcase |
@@ -126,6 +127,7 @@ Done on 2026-12-02 (see the journal): every field searched, by field for those w
 
 - The first screen offers a bookcase to choose, not only the plain light theme.
 - One place for what is being done in the background (covers, the watch, a transfer, a conversion): how far each is, and a way to stop it.
+- A journal of faults kept on the computer, never sent: what failed, when and in which version, that a tester can copy into a report.
 - Messages are kept in a list instead of one banner that hides the one before; a save that failed is said (some fail silently today). Up to ten strips can stack in the page, and some fifteen gestures fail without a word (listed in the audit): one line for what is being done, one place for what happened.
 
 ### Simpler

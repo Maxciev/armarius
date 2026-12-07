@@ -419,3 +419,137 @@ Joined with session 10 once it was merged: five lines of its tests set up anew f
 - HUFF/CDIC's budget (512 MB) and the MOBI text's cap (256 MB): a test would hold that much in memory.
 - A network that cannot be reached (its waits are session 9's to change), a batch end to end (it asks the internet), anything at size (session 4's measures, by hand).
 - In the interface: the table's rows, a book's page beyond opening it, the reader itself, the settings, the e-readers, "To organize", dropping files; the layout, the stylesheet and WebView2, which jsdom does not have.
+
+## The sessions of version 0.6
+
+Written on 2026-12-07, on `main` at `02fc7fa` (version 0.5.1). Version 0.6 is the roadmap's first step to 1.0, "Nothing is lost, everything is said": what is left of "No book is ever lost", the watcher's faults, and what Armarius says of its failures and of its work in the background. It brings no new field of work. Two things were added to what the roadmap listed, both for the same promise: a test that cuts Armarius while it writes (session 14) and a journal of faults kept on the computer (session 16).
+
+How this was checked: each line below was looked up again in the code at `02fc7fa`. Nothing was built or run.
+
+The rules are those of the sessions before: one branch and one pull request each, the five checks of the workflow pass on the pull request, the roadmap loses its line, the journal gains its entry with what was not tried, and this page's tables are brought up to date. Each session brings the tests of what it writes. Three things touch nearly every session and conflict by adding at the same place, where both sides are kept: the 17 languages, the list of commands at the end of `lib.rs`, and the journal.
+
+| | Session | Touches | Starts after |
+|---|---|---|---|
+| 11 | The watcher's faults | `folder/watch.rs`, `folder/index.rs` (`read_places`, `forget`), `watch_folder` in `lib.rs` | nothing |
+| 12 | Every download bounded, and the thumbnails | `net.rs`, the cover downloaded in `folder/apply.rs`, `folder/enhance.rs`, `device/shelf.rs`, `hardcover_auth.rs`, `library.rs` (`make_thumb`), `bookfile/` | nothing |
+| 13 | One list for what happened | `src/` | nothing |
+| 14 | Cut while it writes | new files only | nothing |
+| 15 | A bin where the disk has none | `folder/edit.rs`, `folder/duplicates.rs`, `folder/add.rs` (`to_bin`), `folder/shelves.rs`, the removal in `lib.rs`; in `src/`, the words of a removal | 13 |
+| 16 | A journal of faults, and the Rust that fails without a word | a new `faults.rs`, the start and the locks of `lib.rs`, `durable.rs`, `device.rs`; in `src/`, the list of session 13 | 13 |
+| 17 | One place for what is being done | `src/` (the strips of `App.tsx`, `EnhanceBar`, `WatchBar`, `useAdding`, `useLibrary`) | 11, 13 |
+| 18 | The folder's page: what a reading found | the strays of `folder/index.rs`, `folder/card.rs` (`HISTORY_KEPT`), `LibraryFolder.tsx` | 11, 15, 17 |
+| 19 | Version 0.6 published, the Mac included | `release.yml`, the version, the documents | everything above merged |
+
+Sessions 11 to 14 can run together; then 15, 16 and 17; then 18; then 19.
+
+### 11. The watcher's faults
+
+Rust only. The five faults of the review of 2026-12-06, and one that goes with them.
+
+- A reading that fails keeps the places it took: they are read at the next turn, and the failure reaches the window (`folder/watch.rs:294-296`).
+- An event no longer copies every place waiting (`folder/watch.rs:272`): while a job holds the reading, a large adding must cost its size, not its square.
+- One book changed reads its own rows, not every row of the index, and no card is read from the disk inside the write (`read_places`, `folder/index.rs`).
+- The system losing track again and again: a wait that grows between two readings of the whole folder, so that a share that comes and goes is not read in a loop.
+- A folder that cannot be watched is said: `watch_folder` drops the failure today (`.ok()`). The library's view says whether its folder is watched, and why not; session 17 shows it.
+- `forget` takes its write at once (`BEGIN IMMEDIATE`), so that it cannot fail against the watcher's own write.
+
+Done when: a test makes a reading fail and the places are read at the next turn; a test notes 10,000 places under a held reading in a time that grows with their number; a test shows the wait growing; the view carries the state of the watch.
+
+### 12. Every download bounded, and the thumbnails
+
+Rust, in files session 11 does not touch. What is left of "A damaged or hostile file cannot close the window".
+
+- The four places that still ask the network their own way go through `net.rs`: a cover downloaded (`folder/apply.rs`), the cover engine (`folder/enhance.rs`), Kobo's update service (`device/shelf.rs`), Hardcover's sign-in (`hardcover_auth.rs`).
+- A limit on the bytes read from an answer, set by the one who asks (a cover, a page of a catalogue, the engine): past it the download stops and says so. `checked_jpeg` is handed every byte today.
+- A cover too large to decode whole is read smaller, where the format allows it (a JPEG decoded at a fraction of its size), rather than left without a thumbnail.
+- A thumbnail is made without decoding the cover at its full size; each maker has its own temporary name; a cover that failed is not decoded again at each reading until its file changes (`library.rs`).
+- Not here: a second size of thumbnail (version 0.9).
+
+Done when: a test serves an answer that never ends from a server on the computer and the download stops at its limit; a test gives a cover of 30,000 pixels a side and gets a thumbnail; the reading of a folder with a cover that fails decodes it once.
+
+### 13. One list for what happened
+
+On `src/`, alone on it. The middle of "The first opening, and what Armarius says".
+
+- Messages are kept in a list: the newest shows, the ones before stay within reach, each with its time, what it was about and, where there is one, what to do next. One way to say something (`say`, or the name the session gives it), used by every page.
+- The toast, the error banner, the three messages of the Settings' own and the results that are only a sentence go through it. `AddResult` and `AdoptResult` stay what they are (they hold buttons); the strips of work in progress are session 17's.
+- The gestures that fail without a word say so. The list is in "Review of 2026-12-06", "The interface": the reading's place, tabs and look not saved; a page turned, a chapter reached; "stop" and "close" of the covers' bar; the cancels; a book opened with Armarius; the shelves shown as none; the settings and the readers; the library asked again after a change from outside; a cover seen in large. Every other `catch` that drops its error is read: it says, or a comment gives the reason it does not.
+- A failure that comes at each page turned is said once, not at each page.
+- "Put on X" is not said for a book the index does not know.
+- Announced to a screen reader as it comes (`role="status"`, `role="alert"` for a failure), and reached by the keyboard.
+
+Done when: tests of the window, with the stand-in, make a save fail in the reader, a cancel fail and the shelves fail, and each is in the list; two messages one after the other are both there.
+
+### 14. Cut while it writes
+
+New files only, as session 4 was. The roadmap's "none of it was tried by cutting the power for real" cannot be closed by a test; what a test can show is that Armarius killed at any moment leaves a library that opens.
+
+- An example or a test that starts a second process, has it add books, change cards, write a batch and remove a book in a library of no value, and kills it at a moment drawn at random, some hundreds of times.
+- After each cut the library is read: every book is whole or absent, every card is read, no file is half-written under its final name, and the `.part` files left are found by the reading.
+- What it cannot show is said in the journal: a killed process does not lose what the system holds in memory, a cut of power does. The power cut stays on the maintainer's list.
+- A fault found is written on this page, with the seed that shows it, and is not put right here.
+
+Done when: the test runs in the workflow in under two minutes on a fixed list of seeds, and the journal says how many cuts were made by hand and what they found.
+
+### 15. A bin where the disk has none
+
+Rust, and the words of a removal in the window. The last hole of "No book is ever lost": on a network share or a USB disk the removal of a book and the merging of two would fail each time, with nothing else offered **[thought]**.
+
+- To try first, by the maintainer (two minutes, with 0.5.1): remove a book from a library on a USB stick. If the session can reach a disk without a bin (a share of the computer itself), it tries there too.
+- Where the system's bin refuses, the book goes to a bin inside the library (`.armarius/bin/`, its folder moved whole with its card, on the same disk, so that it is one rename), and the window says where it went. Nothing is deleted for good without a question.
+- A shelf removed goes the same way as a book (`folder/shelves.rs:215` deletes it for good today).
+- The original of a book added with "move" from such a disk: unchanged (it stays, listed in the report).
+- The commands to list the library's bin, put a book back and empty it after a question. The page that shows them is session 18's.
+- On macOS, where the crate asks the Finder for each item: read, measured if a Mac can be reached, and written down; not changed here.
+- To decide with the maintainer, and to write down: the bin inside the library (proposed here), or a removal for good after a question.
+
+Done when: a test stands in a bin that refuses, and the book is in the library's bin, whole, and comes back with its card; the same for the merging of two books and for a shelf.
+
+### 16. A journal of faults, and the Rust that fails without a word
+
+Armarius has no account and no analytics, so a fault on a tester's computer is known only if the tester can send it. Nothing is kept today: eleven `eprintln!` that no window shows.
+
+- A file of faults in the data folder (`faults.rs`): each failure of a command with its code and its detail, each panic (a hook set at the start), each fault of the watcher and of a job, with the date and the version. Bounded in size, the oldest lines dropped. Never sent anywhere; no book's text, and the paths under the library written from its root.
+- In the list of session 13: "Copy the journal of faults" and "Open its folder".
+- A panic inside a command reaches the window as a failure that is said, as far as Tauri allows (the audit's "A panic passing through a Tauri command"); what cannot be reached is written here.
+- The rename that falls back to the plain one says so in the journal of faults (`durable.rs:93`).
+- The eleven locks that panic when poisoned take the lock back, as the rest of the code does (`lib.rs:271` and ten others).
+- `SetErrorMode` is put back once the device has been read (`device.rs:299`).
+
+Done when: a test makes a command fail and the line is in the file; a test fills the file past its limit and it stays under; a test poisons a lock and the next command answers.
+
+### 17. One place for what is being done
+
+On `src/`, after session 13, which changes the same lines of `App.tsx`.
+
+- One place, the same on every page, for the work in the background: the folder read at the opening and "Read the library again" asked by hand (which shows nothing until it ends today), books being added, a library being taken in, covers being enlarged, the watch of releases, a transfer to a reader, a conversion. For each: what it is, how far it is, and a way to stop it where the Rust side has one.
+- It takes one line when one thing is being done, and opens into the list when there are several; the strips that stack in the page today (up to ten) go.
+- The state of the folder's watch (session 11): watched, or not and why, with "Read the library again" beside it.
+- A job that ends leaves its outcome in the list of session 13.
+- The update offered stays a notice of its own.
+
+Done when: tests of the window start an adding and a reading together and both are in the one place, with their progress; a job stopped there is stopped; no strip is left in the page's flow.
+
+### 18. The folder's page: what a reading found
+
+Rust and the window. The roadmap's "Conflict copies and half-written files are shown".
+
+- "My library" in Settings shows what the reading found (`conflicts` and `unfinished` of the scan's report, shown nowhere today) beside the cards that cannot be read, and a line in the list of session 13 when a reading finds some.
+- For a conflict copy of a card: the two cards side by side, field by field, and "keep this one", "keep that one" or "keep both changes" where they do not cross; the copy not kept goes to the bin. For a conflict copy of a book file or a cover: which to keep. For a `.part` file: what it was to become, and its removal to the bin.
+- The library's bin of session 15: what it holds, "put back", "empty" after a question.
+- `history/` can be set: how many entries a book keeps (20 today, `HISTORY_KEPT`).
+
+Done when: a test of the Rust settles a conflict each of the three ways and loses no field; a test of the window shows a conflict found and settles it.
+
+### 19. Version 0.6 published, the Mac included
+
+- The Mac application is built again: `release.yml` names `v0.5.1` as a tag for Windows alone, and 0.6 must not be added to it.
+- One run through the whole application before the tag, in the window on the test library, the way it was done for 0.5.0.
+- The update tried from one version to the next: 0.5.1 to 0.6 on Windows, 0.5.0 to 0.6 on a Mac. It is the first update a Mac will make.
+- The README and the website's downloads say what 0.6 brings; the roadmap's table loses its first line.
+
+What only the maintainer can try before the tag, in the application's window (the numbers are those of "What only the maintainer can try"): a book removed from a library on a USB disk and on a share (3 and 11, now with session 15); the power cut (7); two computers and a sync tool, with the conflict settled on the folder's page (8, now with session 18); the folder watched on the real library (11); the journal of faults copied after a failure made on purpose; a first tester on a real Mac.
+
+### What 0.6 leaves to the versions after it
+
+So that no session takes them in: a book changed that builds the window's lists again, the adding that reads the folder twice, the window drawing nothing while the library is awaited, the code in one file (0.7); the home page, the Tags page, several books edited at once (0.8); the first screen offering a bookcase, a second size of thumbnail, the focus that follows the page (0.9); Linux (1.0). Of "Checked at every change", the 59 rules turned off and the tests of the table, a book's page, the reader, the settings and "To organize" serve no promise of 0.6 and wait for a session of their own.
