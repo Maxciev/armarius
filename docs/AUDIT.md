@@ -180,16 +180,16 @@ Made to bring the roadmap to version 1.0 up to date, on `main` at `39afcff` (the
 
 | Finding | Where | |
 |---|---|---|
-| Each event of the watcher copies every place waiting. While a job holds the reading the places only grow, so a large adding costs the square of its size **[thought]** | `folder/watch.rs:272` | high |
-| A reading of the watcher that fails drops the places it took: they are not read later, and the window is not told | `folder/watch.rs:294-296` | high |
+| Each event of the watcher copies every place waiting. While a job holds the reading the places only grow, so a large adding costs the square of its size **[thought]** | `folder/watch.rs:272` | high; **closed** (session 11: an event costs its own paths, `Settle::note_under`) |
+| A reading of the watcher that fails drops the places it took: they are not read later, and the window is not told | `folder/watch.rs:294-296` | high; **closed** (session 11: given back to `Settle`, told as "library-watch") |
 | Adding one book reads the whole folder twice, loads the index whole, then the library, and sends the library back to the window | `folder/add.rs:283-318` | high |
 | Each book kept in the index is read into a `Book`, then written out again for the window; five other commands load the whole library for a side question, and `get_releases` does it at the start beside `get_library` | `folder/index.rs:657-666`, `lib.rs:1154`, `:1176`, `:1308`, `:960`, `:768` | high |
 | A book removed on a disk without a recycle bin: the `trash` crate asks Windows to skip what would be deleted for good, so the removal and the merging of duplicates would always fail there, with nothing else offered **[thought]**, read in the crate and not tried. On macOS the crate asks the Finder for each item, which is slow and asks for a permission | `folder/edit.rs:436`, `lib.rs:514`, `folder/duplicates.rs:332` | high |
-| `read_places` reads every row of the index and makes each one's key, for one book changed; it reads a card from the disk inside the write | `folder/index.rs:867-884`, `:952` | medium |
-| The system losing track, or any fault of the watcher, reads the whole folder and has the window ask the whole library again, with no wait between two: a share that comes and goes would be read in a loop | `folder/watch.rs:137`, `:238`, `:280-286` | medium |
+| `read_places` reads every row of the index and makes each one's key, for one book changed; it reads a card from the disk inside the write | `folder/index.rs:867-884`, `:952` | medium; **closed** (session 11: a `folder_key` column, indexed; every card read before the write) |
+| The system losing track, or any fault of the watcher, reads the whole folder and has the window ask the whole library again, with no wait between two: a share that comes and goes would be read in a loop | `folder/watch.rs:137`, `:238`, `:280-286` | medium; **closed** (session 11: 5 s after such a reading, doubled to 5 min while they follow one another, `Pause`) |
 | A ranked search asks the full-text table the same question twice; the filters' lists are five counts made again at each change, with no index on the publisher | `folder/find.rs:663-668`, `:721-733` | medium |
-| `forget` reads before it writes in a transaction that is not taken at once: with the watcher writing too, it can fail when the folder has already left for the bin **[thought]** | `folder/index.rs:774` | medium |
-| A folder that cannot be watched is told to no one; on Linux one watch per folder goes past the system's limit at 100,000 books **[thought]** | `lib.rs:106-121` | medium |
+| `forget` reads before it writes in a transaction that is not taken at once: with the watcher writing too, it can fail when the folder has already left for the bin **[thought]** | `folder/index.rs:774` | medium; **closed** (session 11: `BEGIN IMMEDIATE`) |
+| A folder that cannot be watched is told to no one; on Linux one watch per folder goes past the system's limit at 100,000 books **[thought]** | `lib.rs:106-121` | medium; **half** (session 11): the library's view says whether its folder is watched and why not (`WatchState`), shown by session 17; the limit on Linux stays, and is now told ("watchRefused") |
 | A thumbnail is made by decoding the cover at its full size; every maker shares one temporary name; a cover that fails is decoded again at each reading; one size (360 px) | `library.rs:19`, `:259-276` | medium. *Closed by session 12 (2026-12-07), but the one size (0.9): a JPEG decoded at the smallest fraction still 360 high, a temporary name for each maker, a cover that failed noted beside its thumbnail and not decoded again until its file changes* |
 | The silent fallback of a rename is still there | `durable.rs:93` | medium |
 | Eleven locks that panic when poisoned, where the rest of the code takes the lock back | `lib.rs:271` and ten others | low |
@@ -431,7 +431,7 @@ The rules are those of the sessions before: one branch and one pull request each
 
 | | Session | Touches | Starts after |
 |---|---|---|---|
-| 11 | The watcher's faults | `folder/watch.rs`, `folder/index.rs` (`read_places`, `forget`), `watch_folder` in `lib.rs` | nothing |
+| 11 | The watcher's faults (**done**, 2026-12-07) | `folder/watch.rs`, `folder/index.rs` (`read_places`, `forget`), `watch_folder` in `lib.rs` | nothing |
 | 12 | Every download bounded, and the thumbnails (**done**, 2026-12-07) | `net.rs`, the cover downloaded in `folder/apply.rs`, `folder/enhance.rs`, `device/shelf.rs`, `hardcover_auth.rs`, `library.rs` (`make_thumb`), `bookfile/` | nothing |
 | 13 | One list for what happened | `src/` | nothing |
 | 14 | Cut while it writes | new files only | nothing |

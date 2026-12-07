@@ -86,6 +86,7 @@
     "newerLibrary": "このライブラリは、より新しいバージョンの Armarius で書き込まれています。開くには Armarius を更新してください。（{{detail}}）",
     "badCard": "本の情報カードを読み取れません：{{detail}}",
     "libraryUnreachable": "ライブラリのフォルダーにアクセスできません：{{detail}}",
+    "watchRefused": "ライブラリのフォルダーを監視できません。Armarius の外で変わったものは「フォルダーを再読み込み」の後にだけ表示されます。（{{detail}}）",
     "bookNotInLibrary": "この本はライブラリにありません：{{detail}}",
     "cardChanged": "Armarius が書き込んでいる間、別のプログラムがこの本のカードを変更し続けました。上書きはしていません。少し待ってからもう一度お試しください。（{{detail}}）",
     "shelfChanged": "Armarius が書き込んでいる間に、別のプログラムがこの本棚を変更しました。上書きはしていません。もう一度お試しください。（{{detail}}）",

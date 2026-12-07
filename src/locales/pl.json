@@ -107,6 +107,7 @@
     "newerLibrary": "Ta biblioteka została zapisana przez nowszą wersję programu Armarius. Zaktualizuj program Armarius, aby ją otworzyć. ({{detail}})",
     "badCard": "Nie można odczytać karty książki: {{detail}}",
     "libraryUnreachable": "Folder biblioteki jest niedostępny: {{detail}}",
+    "watchRefused": "Nie można obserwować folderu biblioteki: zmiany wprowadzone poza Armarius pojawią się dopiero po „Wczytaj folder ponownie”. ({{detail}})",
     "bookNotInLibrary": "Tej książki nie ma w Twojej bibliotece: {{detail}}",
     "cardChanged": "Inny program wciąż zmieniał kartę tej książki, gdy Armarius ją zapisywał; niczego nie nadpisano. Spróbuj ponownie za chwilę. ({{detail}})",
     "shelfChanged": "Ta półka została zmieniona przez inny program, gdy Armarius ją zapisywał; niczego nie nadpisano. Spróbuj ponownie. ({{detail}})",

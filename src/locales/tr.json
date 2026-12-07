@@ -93,6 +93,7 @@
     "newerLibrary": "Bu kitaplık, Armarius’un daha yeni bir sürümüyle yazılmış. Açmak için Armarius’u güncelleyin. ({{detail}})",
     "badCard": "Bir kitabın kaydı okunamıyor: {{detail}}",
     "libraryUnreachable": "Kitaplık klasörüne ulaşılamıyor: {{detail}}",
+    "watchRefused": "Kitaplık klasörü izlenemiyor: Armarius dışında yapılan değişiklikler ancak “Klasörü yeniden oku” sonrasında görünür. ({{detail}})",
     "bookNotInLibrary": "Bu kitap kitaplığınızda yok: {{detail}}",
     "cardChanged": "Armarius bu kitabın kartını yazarken başka bir program kartı sürekli değiştirdi; hiçbir şeyin üzerine yazılmadı. Biraz sonra yeniden deneyin. ({{detail}})",
     "shelfChanged": "Armarius bu rafı yazarken başka bir program rafı değiştirdi; hiçbir şeyin üzerine yazılmadı. Yeniden deneyin. ({{detail}})",

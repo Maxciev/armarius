@@ -93,6 +93,7 @@
     "newerLibrary": "This library was written by a newer version of Armarius. Update Armarius to open it. ({{detail}})",
     "badCard": "A book’s card cannot be read: {{detail}}",
     "libraryUnreachable": "The library folder cannot be reached: {{detail}}",
+    "watchRefused": "The library folder cannot be watched: what changes in it outside Armarius shows only after “Read the folder again”. ({{detail}})",
     "bookNotInLibrary": "This book is not in your library: {{detail}}",
     "cardChanged": "Another program kept changing this book’s card while Armarius was writing it; nothing was written over it. Try again in a moment. ({{detail}})",
     "shelfChanged": "This shelf was changed by another program while Armarius was writing it; nothing was written over it. Try again. ({{detail}})",

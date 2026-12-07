@@ -100,6 +100,7 @@
     "newerLibrary": "Questa biblioteca è stata scritta da una versione più recente di Armarius. Aggiorna Armarius per aprirla. ({{detail}})",
     "badCard": "La scheda di un libro è illeggibile: {{detail}}",
     "libraryUnreachable": "La cartella della biblioteca non è raggiungibile: {{detail}}",
+    "watchRefused": "La cartella della biblioteca non può essere sorvegliata: ciò che vi cambia fuori da Armarius appare solo dopo «Rileggi la cartella». ({{detail}})",
     "bookNotInLibrary": "Questo libro non è nella tua biblioteca: {{detail}}",
     "cardChanged": "Un altro programma continuava a modificare la scheda di questo libro mentre Armarius la scriveva; non è stato sovrascritto nulla. Riprova tra un momento. ({{detail}})",
     "shelfChanged": "Questo scaffale è stato modificato da un altro programma mentre Armarius lo scriveva; non è stato sovrascritto nulla. Riprova. ({{detail}})",

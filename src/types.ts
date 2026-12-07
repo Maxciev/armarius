@@ -42,6 +42,25 @@ export interface LibraryChanged {
   whole: boolean;
 }
 
+/**
+ * Whether the library folder is watched, and if not why: in the library's view, and sent again
+ * ("library-watch") each time it changes.
+ */
+export interface WatchState {
+  /** What changes in the folder from outside Armarius shows by itself. */
+  watched: boolean;
+  /**
+   * Why it is not watched: "watchRefused" (the system would not watch it), "libraryUnreachable"
+   * (the folder cannot be reached, or went while watched). Absent while it is watched.
+   */
+  notWatched?: { code: string; detail: string };
+  /**
+   * The last reading of what changed failed: it is tried again, after a wait that grows. Absent
+   * once a reading succeeds.
+   */
+  readingFailed?: { code: string; detail: string };
+}
+
 export interface LibraryView {
   /** Armarius's library folder. */
   folder: string;
@@ -55,6 +74,8 @@ export interface LibraryView {
    * that reading failed: the books shown are those the index already held. Absent otherwise.
    */
   readingFailed?: unknown;
+  /** Whether the folder is watched: given when the library is opened or read again. */
+  watch?: WatchState;
 }
 
 /** How far a reading of the folder made to open the library has gone ("library-reading" events). */

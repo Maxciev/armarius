@@ -100,6 +100,7 @@
     "newerLibrary": "Esta biblioteca foi gravada por uma versão mais recente do Armarius. Atualize o Armarius para abri-la. ({{detail}})",
     "badCard": "O registro de um livro não pode ser lido: {{detail}}",
     "libraryUnreachable": "A pasta da biblioteca não está acessível: {{detail}}",
+    "watchRefused": "Não é possível monitorar a pasta da biblioteca: o que mudar nela fora do Armarius só aparece depois de “Reler a pasta”. ({{detail}})",
     "bookNotInLibrary": "Este livro não está na sua biblioteca: {{detail}}",
     "cardChanged": "Outro programa continuava alterando a ficha deste livro enquanto o Armarius a gravava; nada foi sobrescrito. Tente de novo em instantes. ({{detail}})",
     "shelfChanged": "Esta estante foi alterada por outro programa enquanto o Armarius a gravava; nada foi sobrescrito. Tente de novo. ({{detail}})",

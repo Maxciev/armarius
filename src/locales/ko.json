@@ -86,6 +86,7 @@
     "newerLibrary": "이 서재는 더 새로운 버전의 Armarius로 기록되었습니다. 열려면 Armarius를 업데이트하세요. ({{detail}})",
     "badCard": "책의 정보 카드를 읽을 수 없습니다: {{detail}}",
     "libraryUnreachable": "서재 폴더에 접근할 수 없습니다: {{detail}}",
+    "watchRefused": "서재 폴더를 지켜볼 수 없습니다. Armarius 밖에서 바뀐 것은 “폴더 다시 읽기” 후에만 보입니다. ({{detail}})",
     "bookNotInLibrary": "이 책은 서재에 없습니다: {{detail}}",
     "cardChanged": "Armarius가 이 책의 카드를 쓰는 동안 다른 프로그램이 계속 카드를 바꾸었습니다. 아무것도 덮어쓰지 않았습니다. 잠시 후 다시 시도하세요. ({{detail}})",
     "shelfChanged": "Armarius가 이 책장을 쓰는 동안 다른 프로그램이 책장을 바꾸었습니다. 아무것도 덮어쓰지 않았습니다. 다시 시도하세요. ({{detail}})",

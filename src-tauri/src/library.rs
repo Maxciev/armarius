@@ -51,6 +51,10 @@ pub struct LibraryView {
     /// held, and the next opening tries again.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub reading_failed: Option<AppError>,
+    /// Whether the folder is watched, and if not why: given by the opening of the library and by
+    /// "Read the library again", absent from the views other commands send back.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub watch: Option<crate::folder::watch::WatchState>,
 }
 
 #[derive(Serialize, Clone, Debug)]
@@ -217,6 +221,7 @@ pub(crate) fn load_reporting(data: &Path, progress: &(dyn Fn(Progress) + Sync)) 
         books,
         load_ms: started.elapsed().as_millis(),
         reading_failed,
+        watch: None,
     }))
 }
 
