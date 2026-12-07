@@ -147,7 +147,7 @@ Done on 2026-12-02 (see the journal): every field searched, by field for those w
 
 ### Converting and covers (carried over)
 
-- Conversion tried in the application's window and on a real reader; several books at once; a converted copy made again when its source or the card changes; pictures inside a PDF's text.
+- Conversion tried in the application's window and on a real reader; several books at once; a converted copy made again when its source or the card changes.
 - Covers: an estimate of the time left, how many are worked on at once, one process for a whole batch, a smaller engine.
 
 ## After 1.0: everyday use, carried on
@@ -189,7 +189,7 @@ Only a Kobo (as a disk) and an Android phone (MTP, over Windows) have been used 
 - Highlights and notes kept with the library: one file per book in its folder (`notes.json`), by place and by text, so that they survive a new file of the same book.
 - Footnotes shown in place; a dictionary; a scrolled view; margins, line spacing and justification; a typeface of one's own; real full screen.
 - A book stays open when one goes to another tab and comes back.
-- PDF and CBR. Comics and manga: two pages, right to left, the page fitted to the window.
+- CBR. Comics and manga: two pages, right to left, the page fitted to the window. A PDF made larger (Ctrl and the wheel) or fitted to the width.
 - Reading aloud.
 - The place reached is kept with the library, not on one computer.
 

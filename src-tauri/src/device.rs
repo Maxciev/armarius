@@ -809,6 +809,8 @@ pub struct Converting {
     pub better: bool,
     /// Books the reader cannot open, or opens poorly: made when the user said yes.
     pub needed: bool,
+    /// Books whose only text is a PDF: made when the user chose a flowing copy over the PDF.
+    pub pages: bool,
 }
 
 /// Sends books of the library to a reader, converting first the books the reader cannot open,
@@ -857,8 +859,12 @@ where
         let formats: Vec<String> = card.files.iter().filter(|f| dir.join(&f.name).is_file()).map(|f| f.format.clone()).collect();
         let kept = kept_format(device, &manifest, &elsewhere, &card.id);
         if let convert::plan::Plan::Convert { from, to, why } = convert::plan::plan(&device.profile, &device.formats, &formats, kept.as_deref()) {
-            let better = why == convert::plan::Why::Better;
-            if (better && allowed.better) || (!better && allowed.needed) {
+            let wanted = match why {
+                convert::plan::Why::Better => allowed.better,
+                convert::plan::Why::Pages => allowed.pages,
+                convert::plan::Why::Unreadable | convert::plan::Why::Poor => allowed.needed,
+            };
+            if wanted {
                 match convert::convert(library, data, *id, Some(&from), &to, now, cancel, &|p| converting(&card.title, &to, p)) {
                     Ok(done) => {
                         report.converted.push(*id);
@@ -872,7 +878,8 @@ where
                     Err(_) if why == convert::plan::Why::Better => {}
                     Err(e) => {
                         report.failed.push(Problem { book: *id, title: card.title.clone(), code: e.code, detail: e.detail });
-                        // a book the reader opens poorly is still sent as it is
+                        // a book the reader opens poorly, or a PDF that gave no flowing copy (a scan),
+                        // is still sent as it is
                         if why == convert::plan::Why::Unreadable {
                             continue;
                         }
@@ -1203,7 +1210,7 @@ mod tests {
         assert_eq!((plain.sent.len(), plain.no_format.len()), (0, 1));
 
         let heard = std::sync::Mutex::new(Vec::new());
-        let report = send_converting(&library, &data, &device, &[id], Converting { better: true, needed: true }, 1_795_429_900, &cancel, |_, _, _| {}, &|title, to, p| {
+        let report = send_converting(&library, &data, &device, &[id], Converting { better: true, needed: true, pages: false }, 1_795_429_900, &cancel, |_, _, _| {}, &|title, to, p| {
             heard.lock().unwrap().push((title.to_string(), to.to_string(), p))
         })
         .unwrap();
@@ -1245,7 +1252,7 @@ mod tests {
         // sent again, once the Kindle keeps `.sdr` folders by its books: the map goes inside
         fs::create_dir_all(reader.join("documents/Other.sdr")).unwrap();
         // sent again: the AZW3 the library now has is sent, nothing is converted twice
-        let again = send_converting(&library, &data, &device, &[id], Converting { better: true, needed: true }, 1_795_430_000, &cancel, |_, _, _| {}, &|_, _, _| {}).unwrap();
+        let again = send_converting(&library, &data, &device, &[id], Converting { better: true, needed: true, pages: false }, 1_795_430_000, &cancel, |_, _, _| {}, &|_, _, _| {}).unwrap();
         assert_eq!((again.sent.len(), again.converted.len()), (1, 0));
         assert!(thumb.is_file());
         assert!(inside.is_file() && !beside.exists());
@@ -1288,7 +1295,7 @@ mod tests {
         write_epub(&inbox.join("b/Eric.epub"), &opf, None);
         let added = add::add(&library, &data, std::slice::from_ref(&inbox.join("b")), 0, |_, _| {}).unwrap();
         let new = added.view.unwrap().books.iter().find(|b| b.id != old).unwrap().id;
-        let both = send_converting(&library, &data, &device, &[old, new], Converting { better: true, needed: false }, 1_795_429_900, &cancel, |_, _, _| {}, &|_, _, _| {}).unwrap();
+        let both = send_converting(&library, &data, &device, &[old, new], Converting { better: true, needed: false, pages: false }, 1_795_429_900, &cancel, |_, _, _| {}, &|_, _, _| {}).unwrap();
         assert_eq!((both.sent.len(), both.converted.clone(), both.failed.len()), (2, vec![new], 0));
         let manifest = on_device(&device);
         let paths: Vec<&str> = manifest.books.values().map(|s| s.path.as_str()).collect();
@@ -1298,7 +1305,7 @@ mod tests {
 
         // the old book is given a KEPUB from its page: the reader still gets its EPUB, in place
         convert::convert(&library, &data, old, None, "KEPUB", 1_795_430_000, &cancel, &|_| {}).unwrap();
-        let again = send_converting(&library, &data, &device, &[old], Converting { better: true, needed: false }, 1_795_430_100, &cancel, |_, _, _| {}, &|_, _, _| {}).unwrap();
+        let again = send_converting(&library, &data, &device, &[old], Converting { better: true, needed: false, pages: false }, 1_795_430_100, &cancel, |_, _, _| {}, &|_, _, _| {}).unwrap();
         assert_eq!((again.sent.len(), again.converted.len()), (1, 0));
         assert_eq!(on_device(&device).books.len(), 2);
         assert!(reader.join(&epub_path).is_file());
@@ -1469,7 +1476,7 @@ mod tests {
         let dir = library.join(index::by_id(&data, id).unwrap().unwrap().folder);
         fs::write(dir.join(COVER_FILE), bookfile::to_jpeg(&png(300, 450)).unwrap()).unwrap();
         let cancel = AtomicBool::new(false);
-        let report = send_converting(&library, &data, &device, &[id], Converting { better: true, needed: true }, 1_795_429_900, &cancel, |_, _, _| {}, &|_, _, _| {}).unwrap();
+        let report = send_converting(&library, &data, &device, &[id], Converting { better: true, needed: true, pages: false }, 1_795_429_900, &cancel, |_, _, _| {}, &|_, _, _| {}).unwrap();
         assert_eq!((report.sent.len(), report.failed.len()), (1, 0), "{:?}", report.failed);
 
         let card = Card::read(&dir).unwrap();

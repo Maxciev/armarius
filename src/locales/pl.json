@@ -814,6 +814,13 @@
     "converted_many": "{{n}} książek zostało najpierw przekonwertowanych; nowe pliki są w bibliotece.",
     "converted_other": "{{n}} książki zostało najpierw przekonwertowanych; nowe pliki są w bibliotece.",
     "asFormat": "{{who}} · wysłana jako {{format}}",
+    "pdfOrConvert": "{{who}} · PDF albo {{format}}, jeśli wybierzesz go przy wysyłaniu",
+    "pdfConfirm_one": "{{n}} książka istnieje tylko jako PDF. Czytnik pokazuje jej strony tak, jak zostały wydrukowane, często drobnym drukiem; Armarius może zamiast tego przekonwertować ją do {{formats}}, z tekstem dopasowującym się do ekranu. Przekonwertowany PDF nigdy nie jest całkiem doskonały: przejrzyj go. Nowy plik zostaje w bibliotece obok pliku PDF.",
+    "pdfConfirm_few": "{{n}} książki istnieją tylko jako PDF. Czytnik pokazuje ich strony tak, jak zostały wydrukowane, często drobnym drukiem; Armarius może zamiast tego przekonwertować je do {{formats}}, z tekstem dopasowującym się do ekranu. Przekonwertowany PDF nigdy nie jest całkiem doskonały: przejrzyj je. Każdy nowy plik zostaje w bibliotece obok swojego pliku PDF.",
+    "pdfConfirm_many": "{{n}} książek istnieje tylko jako PDF. Czytnik pokazuje ich strony tak, jak zostały wydrukowane, często drobnym drukiem; Armarius może zamiast tego przekonwertować je do {{formats}}, z tekstem dopasowującym się do ekranu. Przekonwertowany PDF nigdy nie jest całkiem doskonały: przejrzyj je. Każdy nowy plik zostaje w bibliotece obok swojego pliku PDF.",
+    "pdfConfirm_other": "{{n}} książki istnieje tylko jako PDF. Czytnik pokazuje ich strony tak, jak zostały wydrukowane, często drobnym drukiem; Armarius może zamiast tego przekonwertować je do {{formats}}, z tekstem dopasowującym się do ekranu. Przekonwertowany PDF nigdy nie jest całkiem doskonały: przejrzyj je. Każdy nowy plik zostaje w bibliotece obok swojego pliku PDF.",
+    "pdfConvert": "Przekonwertuj do {{formats}}",
+    "pdfKeep": "Wyślij PDF",
     "ofOwner": "{{device}} – {{owner}}"
   },
   "convert": {
@@ -1139,7 +1146,7 @@
   },
   "overlap": {
     "title": "Książki zawarte w innych",
-    "intro": "Zbiór opowiadań może zawierać teksty, które masz też w innych książkach; wydanie zbiorcze — tomy, które masz osobno; ta sama książka może tu być pod dwoma tytułami. Nie widać tego ani po tytule, ani po numerze ISBN: Armarius porównuje tekst Twoich książek. Czyta pliki EPUB, Kindle (MOBI, AZW3), FB2, Word, OpenDocument, RTF i zwykłe pliki tekstowe, ale nie pliki PDF ani komiksy. Za pierwszym razem trwa to kilka minut, później kilka sekund.",
+    "intro": "Zbiór opowiadań może zawierać teksty, które masz też w innych książkach; wydanie zbiorcze — tomy, które masz osobno; ta sama książka może tu być pod dwoma tytułami. Nie widać tego ani po tytule, ani po numerze ISBN: Armarius porównuje tekst Twoich książek. Czyta pliki EPUB, Kindle (MOBI, AZW3), FB2, Word, OpenDocument, RTF, zwykłe pliki tekstowe i pliki PDF, ale nie komiksy ani pliki PDF, które są tylko zeskanowanymi stronami. Za pierwszym razem trwa to kilka minut, później kilka sekund.",
     "find": "Porównaj tekst moich książek",
     "again": "Porównaj ponownie",
     "reading": "Czytanie książek… {{done}} z {{total}}",
@@ -1155,10 +1162,10 @@
     "open": "Otwórz jej stronę",
     "dismiss": "Nie pokazuj więcej tych dwóch książek razem",
     "note": "Nic nie jest usuwane, dopóki o to nie poprosisz: czytaj, porównuj i samodzielnie zdecyduj, czy któraś książka jest zbędna. Książka, którą usuniesz, trafia do kosza na komputerze.",
-    "skipped_one": "Nie udało się porównać {{n}} książki (plik PDF, komiks, książka zabezpieczona przed kopiowaniem albo plik, którego nie da się odczytać).",
-    "skipped_few": "Nie udało się porównać {{n}} książek (pliki PDF, komiksy, książki zabezpieczone przed kopiowaniem albo pliki, których nie da się odczytać).",
-    "skipped_many": "Nie udało się porównać {{n}} książek (pliki PDF, komiksy, książki zabezpieczone przed kopiowaniem albo pliki, których nie da się odczytać).",
-    "skipped_other": "Nie udało się porównać {{n}} książki (pliki PDF, komiksy, książki zabezpieczone przed kopiowaniem albo pliki, których nie da się odczytać)."
+    "skipped_one": "Nie udało się porównać {{n}} książki (zeskanowany plik PDF, komiks, książka zabezpieczona przed kopiowaniem albo plik, którego nie da się odczytać).",
+    "skipped_few": "Nie udało się porównać {{n}} książek (zeskanowane pliki PDF, komiksy, książki zabezpieczone przed kopiowaniem albo pliki, których nie da się odczytać).",
+    "skipped_many": "Nie udało się porównać {{n}} książek (zeskanowane pliki PDF, komiksy, książki zabezpieczone przed kopiowaniem albo pliki, których nie da się odczytać).",
+    "skipped_other": "Nie udało się porównać {{n}} książki (zeskanowane pliki PDF, komiksy, książki zabezpieczone przed kopiowaniem albo pliki, których nie da się odczytać)."
   },
   "libraryBin": {
     "book": "Kosz nie przyjął „{{title}}” (ten dysk może go nie mieć): folder książki zostaje w Twojej bibliotece, w {{place}}, skąd można go przywrócić.",

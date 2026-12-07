@@ -774,6 +774,12 @@
     "converted_many": "{{n}} livros foram convertidos antes; os novos arquivos estão na biblioteca.",
     "converted_other": "{{n}} livros foram convertidos antes; os novos arquivos estão na biblioteca.",
     "asFormat": "{{who}} · enviado em {{format}}",
+    "pdfOrConvert": "{{who}} · PDF, ou {{format}} se você escolher no envio",
+    "pdfConfirm_one": "{{n}} livro existe só em PDF. O e-reader mostra as páginas como foram impressas, muitas vezes em letra pequena; o Armarius pode, em vez disso, convertê-lo para {{formats}}, com um texto que se ajusta à tela. Um PDF convertido nunca fica totalmente perfeito: dê uma olhada nele. O novo arquivo fica na biblioteca, ao lado do PDF.",
+    "pdfConfirm_many": "{{n}} livros existem só em PDF. O e-reader mostra as páginas como foram impressas, muitas vezes em letra pequena; o Armarius pode, em vez disso, convertê-los para {{formats}}, com um texto que se ajusta à tela. Um PDF convertido nunca fica totalmente perfeito: dê uma olhada neles. Cada novo arquivo fica na biblioteca, ao lado do seu PDF.",
+    "pdfConfirm_other": "{{n}} livros existem só em PDF. O e-reader mostra as páginas como foram impressas, muitas vezes em letra pequena; o Armarius pode, em vez disso, convertê-los para {{formats}}, com um texto que se ajusta à tela. Um PDF convertido nunca fica totalmente perfeito: dê uma olhada neles. Cada novo arquivo fica na biblioteca, ao lado do seu PDF.",
+    "pdfConvert": "Converter para {{formats}}",
+    "pdfKeep": "Enviar o PDF",
     "ofOwner": "{{device}} de {{owner}}"
   },
   "convert": {
@@ -1081,7 +1087,7 @@
   },
   "overlap": {
     "title": "Livros contidos em outros",
-    "intro": "Uma coletânea pode conter contos que você também tem em outros livros; uma edição integral, os volumes que você tem separados; o mesmo livro pode estar lá com dois títulos. Nem o título nem o ISBN dizem isso: o Armarius compara o texto dos seus livros. Ele lê os arquivos EPUB, Kindle (MOBI, AZW3), FB2, Word, OpenDocument, RTF e de texto simples, mas não os arquivos PDF nem as histórias em quadrinhos. A primeira vez leva alguns minutos, as seguintes, alguns segundos.",
+    "intro": "Uma coletânea pode conter contos que você também tem em outros livros; uma edição integral, os volumes que você tem separados; o mesmo livro pode estar lá com dois títulos. Nem o título nem o ISBN dizem isso: o Armarius compara o texto dos seus livros. Ele lê os arquivos EPUB, Kindle (MOBI, AZW3), FB2, Word, OpenDocument, RTF, de texto simples e PDF, mas não as histórias em quadrinhos nem os PDFs que são só páginas digitalizadas. A primeira vez leva alguns minutos, as seguintes, alguns segundos.",
     "find": "Comparar o texto dos meus livros",
     "again": "Comparar de novo",
     "reading": "Lendo os livros… {{done}} de {{total}}",
@@ -1096,9 +1102,9 @@
     "open": "Abrir a página do livro",
     "dismiss": "Não mostrar mais estes dois livros juntos",
     "note": "Nada é removido sem que você peça: leia, compare e decida por conta própria se um livro está sobrando. Um livro que você remove vai para a lixeira do computador.",
-    "skipped_one": "Não foi possível comparar {{n}} livro (arquivo PDF, história em quadrinhos, livro protegido contra cópia ou arquivo ilegível).",
-    "skipped_many": "Não foi possível comparar {{n}} livros (arquivos PDF, histórias em quadrinhos, livros protegidos contra cópia ou arquivos ilegíveis).",
-    "skipped_other": "Não foi possível comparar {{n}} livros (arquivos PDF, histórias em quadrinhos, livros protegidos contra cópia ou arquivos ilegíveis)."
+    "skipped_one": "Não foi possível comparar {{n}} livro (PDF digitalizado, história em quadrinhos, livro protegido contra cópia ou arquivo ilegível).",
+    "skipped_many": "Não foi possível comparar {{n}} livros (PDFs digitalizados, histórias em quadrinhos, livros protegidos contra cópia ou arquivos ilegíveis).",
+    "skipped_other": "Não foi possível comparar {{n}} livros (PDFs digitalizados, histórias em quadrinhos, livros protegidos contra cópia ou arquivos ilegíveis)."
   },
   "libraryBin": {
     "book": "A lixeira não aceitou “{{title}}” (talvez este disco não tenha uma): a pasta do livro fica na sua biblioteca, em {{place}}, de onde pode ser devolvida ao lugar.",

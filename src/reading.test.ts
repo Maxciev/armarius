@@ -29,10 +29,11 @@ describe("what can be read here", () => {
     expect(readableFormat(book(["mobi", "PDF"]))).toBe("MOBI");
     expect(readableFormat(book(["AZW3"]))).toBe("AZW3");
     expect(readableFormat(book(["CBZ"]))).toBe("CBZ");
+    expect(readableFormat(book(["PDF"]))).toBe("PDF");
+    expect(readableFormat(book(["pdf", "CBR"]))).toBe("PDF");
   });
 
   it("offers nothing for formats the reader does not show", () => {
-    expect(readableFormat(book(["PDF"]))).toBeNull();
     expect(readableFormat(book(["CBR", "LIT"]))).toBeNull();
     expect(readableFormat(book([]))).toBeNull();
   });
@@ -40,7 +41,9 @@ describe("what can be read here", () => {
   it("goes back to the format the book was begun in, while the book still has it", () => {
     expect(readableFormat(book(["EPUB", "MOBI"]), "MOBI")).toBe("MOBI");
     expect(readableFormat(book(["EPUB"]), "MOBI")).toBe("EPUB");
-    expect(readableFormat(book(["EPUB", "PDF"]), "PDF")).toBe("EPUB");
+    // (a PDF begun as such is read on as a PDF: its pages are not those of the EPUB)
+    expect(readableFormat(book(["EPUB", "PDF"]), "PDF")).toBe("PDF");
+    expect(readableFormat(book(["EPUB", "PDF"]))).toBe("EPUB");
   });
 
   it("names the file so that the engine recognises its format", () => {
@@ -48,6 +51,7 @@ describe("what can be read here", () => {
     expect(readingFileName("KEPUB")).toBe("book.kepub.epub");
     expect(readingFileName("CBZ")).toBe("book.cbz");
     expect(readingFileName("FB2")).toBe("book.fb2");
+    expect(readingFileName("PDF")).toBe("book.pdf");
     expect(readingFileName("AZW")).toBe("book.mobi");
   });
 

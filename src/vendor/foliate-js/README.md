@@ -1,21 +1,30 @@
 # foliate-js
 
-The engine that shows a book's pages in Armarius's own reader: EPUB, MOBI, AZW3 (KF8), FB2
-and CBZ.
+The engine that shows a book's pages in Armarius's own reader: EPUB, MOBI, AZW3 (KF8), FB2,
+CBZ and PDF.
 
 - Source: <https://github.com/johnfactotum/foliate-js> (the engine of the Foliate e-book reader)
 - Commit: `78914aef4466eb960965702401634c2cb348e9b1` (2026-05-01)
 - License: MIT (see `LICENSE`). `vendor/zip.js` is zip.js (BSD-3-Clause, Gildas Lormeau);
-  `vendor/fflate.js` is fflate (MIT, Arjun Barrett).
+  `vendor/fflate.js` is fflate (MIT, Arjun Barrett); `vendor/pdfjs/*.css` are two style sheets
+  of pdf.js (Apache 2.0, Mozilla), tag v5.5.207.
+- PDF: pdf.js itself is the `pdfjs-dist` package (5.5.207, Apache 2.0, the version this
+  commit of foliate-js was written for), not a copy here.
 
 The project publishes no package of its own, so its files are copied here. Only the files the
-reader needs are kept (no PDF engine, no dictionary or catalogue client).
+reader needs are kept (no dictionary or catalogue client).
 
 ## Changes made for Armarius
 
 Each is marked `Armarius:` in the code.
 
-1. `view.js`: a PDF is refused (its engine, pdf.js, weighs several megabytes and is not shipped).
+1. `pdf.js`: pdf.js is imported from `pdfjs-dist` (its worker bundled by Vite; the character
+   maps, standard fonts and picture decoders served at `/pdfjs/`, see `vite.config.ts`), and
+   only loaded when a PDF is opened. Each page is drawn on a canvas and shown as a picture,
+   since the frame of a page runs no script (2 below) and a canvas shows nothing there. Links
+   in a PDF are kept only when they go to the web; its scripts and XFA forms are never run.
+   Its text layer and links are emptied before a page is drawn again at another size, and the
+   pages made are let go with the book. Until 2026-12-07 a PDF was refused in `view.js`.
 2. `paginator.js`, `fixed-layout.js`: the frame a book is shown in runs no script
    (`sandbox="allow-same-origin"`), except on WebKit, where the engine needs `allow-scripts` for
    its own events; there, the Content Security Policy of the application blocks a book's scripts.

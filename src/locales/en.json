@@ -734,6 +734,11 @@
     "converted_one": "{{n}} book was converted first; the new file is in the library.",
     "converted_other": "{{n}} books were converted first; the new files are in the library.",
     "asFormat": "{{who}} · sent as {{format}}",
+    "pdfOrConvert": "{{who}} · PDF, or {{format}} if you choose it when sending",
+    "pdfConfirm_one": "{{n}} book is only a PDF. The e-reader shows its pages as they were printed, often in small type; Armarius can instead make it into {{formats}}, its text flowing to fit the screen. A converted PDF is never quite perfect: look it over. The new file is kept in the library, next to the PDF.",
+    "pdfConfirm_other": "{{n}} books are only PDFs. The e-reader shows their pages as they were printed, often in small type; Armarius can instead make them into {{formats}}, their text flowing to fit the screen. A converted PDF is never quite perfect: look them over. Each new file is kept in the library, next to its PDF.",
+    "pdfConvert": "Convert into {{formats}}",
+    "pdfKeep": "Send the PDF",
     "ofOwner": "{{owner}}’s {{device}}"
   },
   "convert": {
@@ -1023,7 +1028,7 @@
   },
   "overlap": {
     "title": "Books found in others",
-    "intro": "A collection may hold stories you also have in other books; an omnibus, the volumes you have one by one; the same book may be there under two titles. Neither the title nor the ISBN says so: Armarius compares the text of your books. It reads EPUB, Kindle (MOBI, AZW3), FB2, Word, OpenDocument, RTF and plain text files, not PDF files nor comics. The first time takes a few minutes, later times a few seconds.",
+    "intro": "A collection may hold stories you also have in other books; an omnibus, the volumes you have one by one; the same book may be there under two titles. Neither the title nor the ISBN says so: Armarius compares the text of your books. It reads EPUB, Kindle (MOBI, AZW3), FB2, Word, OpenDocument, RTF, plain text and PDF files, but not comics nor PDFs that are only scanned pages. The first time takes a few minutes, later times a few seconds.",
     "find": "Compare the text of my books",
     "again": "Compare again",
     "reading": "Reading the books… {{done}} of {{total}}",
@@ -1037,8 +1042,8 @@
     "open": "Open its page",
     "dismiss": "Do not show these two together",
     "note": "Nothing is removed unless you ask: read, compare, and decide for yourself whether a book is one too many. A book you remove goes to the computer’s recycle bin.",
-    "skipped_one": "{{n}} book could not be compared (a PDF file, a comic, a book protected against copying, or a file that cannot be read).",
-    "skipped_other": "{{n}} books could not be compared (PDF files, comics, books protected against copying, or files that cannot be read)."
+    "skipped_one": "{{n}} book could not be compared (a scanned PDF, a comic, a book protected against copying, or a file that cannot be read).",
+    "skipped_other": "{{n}} books could not be compared (scanned PDFs, comics, books protected against copying, or files that cannot be read)."
   },
   "libraryBin": {
     "book": "The recycle bin did not take “{{title}}” (this disk may have none): its folder is kept in your library, in {{place}}, and can be put back from there.",

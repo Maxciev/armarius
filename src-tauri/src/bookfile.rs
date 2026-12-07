@@ -6,8 +6,10 @@
 //! only the file name is read ("Title - Author.fb2"). Reading never fails: a file that cannot be
 //! understood simply gives its name, which also fills in what the file leaves out.
 //!
-//! The text of a book is another matter: it is read from EPUB files here, and from the Kindle
-//! formats, FictionBook, Word, OpenDocument, RTF and plain text in `text.rs`.
+//! The text of a book is another matter: it is read from EPUB files here, from the Kindle
+//! formats, FictionBook, Word, OpenDocument, RTF and plain text in `text.rs`, and from PDF files
+//! by the converter's PDF engine (`convert::pdf::text`), which puts their lines back into
+//! paragraphs.
 
 pub mod embed;
 mod text;
@@ -359,8 +361,10 @@ pub(crate) fn plain(html: &str) -> String {
 }
 
 /// The formats whose text can be read, the surest first: EPUB, then the Kindle formats, then
-/// the others (see `text.rs`). PDF, comics, DjVu, LIT and KFX are not read.
-pub const TEXT_FORMATS: [&str; 11] = ["EPUB", "KEPUB", "AZW3", "MOBI", "AZW", "PRC", "FB2", "DOCX", "ODT", "RTF", "TXT"];
+/// the others (see `text.rs`), and PDF last, whose paragraphs are put back together from lines of
+/// pages (a PDF that is only pictures of pages, a scan or a comic, gives none). Comics, DjVu, LIT
+/// and KFX are not read.
+pub const TEXT_FORMATS: [&str; 12] = ["EPUB", "KEPUB", "AZW3", "MOBI", "AZW", "PRC", "FB2", "DOCX", "ODT", "RTF", "TXT", "PDF"];
 
 /// The text of the book, a line for each paragraph; nothing for a format that is not read, a
 /// file that cannot be understood, or one protected against copying.
@@ -368,6 +372,8 @@ pub fn text(path: &Path) -> Option<String> {
     let (format, _) = format_of(path)?;
     match format.as_str() {
         "EPUB" | "KEPUB" => epub_text(path),
+        // the PDF reader is not ours: a file it cannot make sense of gives no text, never a crash
+        "PDF" => std::panic::catch_unwind(|| crate::convert::pdf::text(path)).ok().flatten(),
         other => text::read(path, other),
     }
 }

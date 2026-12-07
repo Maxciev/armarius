@@ -734,6 +734,11 @@
     "converted_one": "{{n}} Buch wurde zuerst umgewandelt; die neue Datei liegt in der Bibliothek.",
     "converted_other": "{{n}} Bücher wurden zuerst umgewandelt; die neuen Dateien liegen in der Bibliothek.",
     "asFormat": "{{who}} · als {{format}} gesendet",
+    "pdfOrConvert": "{{who}} · PDF, oder {{format}}, wenn Sie es beim Senden wählen",
+    "pdfConfirm_one": "{{n}} Buch gibt es nur als PDF. Der E-Reader zeigt seine Seiten so, wie sie gedruckt wurden, oft in kleiner Schrift; Armarius kann es stattdessen in {{formats}} umwandeln, mit einem Text, der sich dem Bildschirm anpasst. Ein umgewandeltes PDF ist nie ganz perfekt: Sehen Sie es sich an. Die neue Datei bleibt in der Bibliothek, neben dem PDF.",
+    "pdfConfirm_other": "{{n}} Bücher gibt es nur als PDF. Der E-Reader zeigt ihre Seiten so, wie sie gedruckt wurden, oft in kleiner Schrift; Armarius kann sie stattdessen in {{formats}} umwandeln, mit einem Text, der sich dem Bildschirm anpasst. Ein umgewandeltes PDF ist nie ganz perfekt: Sehen Sie sie sich an. Jede neue Datei bleibt in der Bibliothek, neben ihrem PDF.",
+    "pdfConvert": "In {{formats}} umwandeln",
+    "pdfKeep": "PDF senden",
     "ofOwner": "{{device}} von {{owner}}"
   },
   "convert": {
@@ -1023,7 +1028,7 @@
   },
   "overlap": {
     "title": "Bücher, die in anderen enthalten sind",
-    "intro": "Ein Erzählband kann Geschichten enthalten, die Sie auch in anderen Büchern haben; ein Sammelband die Bände, die Sie einzeln besitzen; dasselbe Buch kann unter zwei Titeln vorhanden sein. Weder der Titel noch die ISBN verrät das: Armarius vergleicht den Text Ihrer Bücher. Dazu werden Dateien in den Formaten EPUB, Kindle (MOBI, AZW3), FB2, Word, OpenDocument und RTF sowie reine Textdateien gelesen, nicht aber PDF-Dateien und Comics. Beim ersten Mal dauert das einige Minuten, danach nur noch wenige Sekunden.",
+    "intro": "Ein Erzählband kann Geschichten enthalten, die Sie auch in anderen Büchern haben; ein Sammelband die Bände, die Sie einzeln besitzen; dasselbe Buch kann unter zwei Titeln vorhanden sein. Weder der Titel noch die ISBN verrät das: Armarius vergleicht den Text Ihrer Bücher. Dazu werden Dateien in den Formaten EPUB, Kindle (MOBI, AZW3), FB2, Word, OpenDocument, RTF und PDF sowie reine Textdateien gelesen, nicht aber Comics und PDFs, die nur aus gescannten Seiten bestehen. Beim ersten Mal dauert das einige Minuten, danach nur noch wenige Sekunden.",
     "find": "Den Text meiner Bücher vergleichen",
     "again": "Erneut vergleichen",
     "reading": "Bücher werden gelesen… {{done}} von {{total}}",
@@ -1037,8 +1042,8 @@
     "open": "Seite des Buches öffnen",
     "dismiss": "Diese beiden nicht mehr zusammen anzeigen",
     "note": "Ohne Ihr Zutun wird nichts entfernt: Lesen Sie, vergleichen Sie und entscheiden Sie selbst, ob ein Buch überflüssig ist. Ein Buch, das Sie entfernen, landet im Papierkorb des Computers.",
-    "skipped_one": "{{n}} Buch konnte nicht verglichen werden (PDF-Datei, Comic, kopiergeschütztes Buch oder nicht lesbare Datei).",
-    "skipped_other": "{{n}} Bücher konnten nicht verglichen werden (PDF-Dateien, Comics, kopiergeschützte Bücher oder nicht lesbare Dateien)."
+    "skipped_one": "{{n}} Buch konnte nicht verglichen werden (gescanntes PDF, Comic, kopiergeschütztes Buch oder nicht lesbare Datei).",
+    "skipped_other": "{{n}} Bücher konnten nicht verglichen werden (gescannte PDFs, Comics, kopiergeschützte Bücher oder nicht lesbare Dateien)."
   },
   "libraryBin": {
     "book": "Der Papierkorb hat „{{title}}“ nicht angenommen (dieses Laufwerk hat vielleicht keinen): Der Ordner bleibt in Ihrer Bibliothek, in {{place}}, und kann von dort zurückgelegt werden.",

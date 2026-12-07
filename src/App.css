@@ -2869,6 +2869,19 @@ body.resizing-columns {
 .reading-stage:not([data-paper="night"], [data-fixed]) foliate-view::part(filter) {
   mix-blend-mode: multiply;
 }
+/*
+ * A PDF's pages are drawn on white: laid over the paper like ink, as a book's pages are. At night
+ * the page is turned over (black ground, white text; the hue turned back, so that pictures keep
+ * their colours) and dimmed to the ink's grey, then laid over the dark paper so that its black
+ * ground is the paper.
+ */
+.reading-stage[data-format="pdf"]:not([data-paper="night"]) foliate-view::part(filter) {
+  mix-blend-mode: multiply;
+}
+.reading-stage[data-format="pdf"][data-paper="night"] foliate-view::part(filter) {
+  filter: invert(1) hue-rotate(180deg) brightness(0.73);
+  mix-blend-mode: screen;
+}
 .reading-note {
   position: absolute;
   inset: 0;
