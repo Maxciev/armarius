@@ -86,6 +86,7 @@
     "newerLibrary": "此书库由更新版本的 Armarius 写入。请更新 Armarius 后再打开。（{{detail}}）",
     "badCard": "一本书的记录无法读取：{{detail}}",
     "libraryUnreachable": "无法访问书库文件夹：{{detail}}",
+    "watchRefused": "无法监视书库文件夹：在 Armarius 之外所做的更改，只有在“重新读取文件夹”之后才会显示。（{{detail}}）",
     "bookNotInLibrary": "这本书不在您的书库中：{{detail}}",
     "cardChanged": "在 Armarius 写入时，另一个程序不断修改这本书的卡片；没有覆盖任何内容。请稍后再试。（{{detail}}）",
     "shelfChanged": "在 Armarius 写入时，另一个程序修改了这个书架；没有覆盖任何内容。请再试一次。（{{detail}}）",

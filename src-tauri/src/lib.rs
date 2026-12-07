@@ -88,9 +88,9 @@ async fn get_library(app: AppHandle) -> AppResult<Option<library::LibraryView>> 
     let data = data_dir(&app)?;
     allow_thumbs(&app, &data);
     let opened = data.clone();
-    let view = tauri::async_runtime::spawn_blocking(move || library::load(&opened)).await.map_err(join_error)??;
-    if view.as_ref().is_some_and(|view| view.folder_reachable) {
-        watch_folder(&app, &data);
+    let mut view = tauri::async_runtime::spawn_blocking(move || library::load(&opened)).await.map_err(join_error)??;
+    if let Some(view) = view.as_mut() {
+        view.watch = Some(if view.folder_reachable { watch_folder(&app, &data) } else { folder::watch::WatchState::not_watched(AppError::new("libraryUnreachable", &view.folder)) });
     }
     Ok(view)
 }
@@ -100,24 +100,33 @@ async fn get_library(app: AppHandle) -> AppResult<Option<library::LibraryView>> 
 struct FolderWatch(std::sync::Mutex<Option<folder::watch::Watching>>);
 
 /// Watches the library folder, if it is not watched already: what comes, changes or goes in it
-/// from outside reaches the window as "library-changed" events. Another library stops the
-/// watching of the one before; a folder that cannot be watched is left as it is (it is tried
-/// again at the next opening of the library).
-fn watch_folder(app: &AppHandle, data: &Path) {
-    let Ok(folder) = library_folder(data) else {
-        return;
+/// from outside reaches the window as "library-changed" events, and the watching's state as
+/// "library-watch" events each time it changes (a reading failed, the folder went). Another
+/// library stops the watching of the one before; a folder that cannot be watched is tried again
+/// at the next opening of the library. Says whether the folder is watched, and if not why.
+fn watch_folder(app: &AppHandle, data: &Path) -> folder::watch::WatchState {
+    use folder::watch::{Told, WatchState};
+    let folder = match library_folder(data) {
+        Ok(folder) => folder,
+        Err(why) => return WatchState::not_watched(why),
     };
     let state = app.state::<FolderWatch>();
     let mut watching = state.0.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-    if watching.as_ref().is_some_and(|w| w.folder() == folder && !w.broken()) {
-        return;
+    if let Some(watched) = watching.as_ref().filter(|w| w.folder() == folder && !w.broken()) {
+        return watched.state();
     }
     *watching = None;
     let emitter = app.clone();
-    *watching = folder::watch::watch(&folder, data, folder::watch::Timing::default(), move |changed| {
-        let _ = emitter.emit("library-changed", changed);
-    })
-    .ok();
+    let started = folder::watch::watch(&folder, data, folder::watch::Timing::default(), move |told| {
+        let _ = match told {
+            Told::Changed(changed) => emitter.emit("library-changed", changed),
+            Told::State(state) => emitter.emit("library-watch", state),
+        };
+    });
+    match started {
+        Ok(watched) => watching.insert(watched).state(),
+        Err(error) => WatchState::not_watched(AppError::new("watchRefused", format!("{}: {error}", folder.display()))),
+    }
 }
 
 // ---------------------------------------------------------------- Updates
@@ -162,7 +171,7 @@ struct Rescan {
 async fn rescan_library(app: AppHandle) -> AppResult<Rescan> {
     let data = data_dir(&app)?;
     let read = data.clone();
-    let rescan = tauri::async_runtime::spawn_blocking(move || {
+    let mut rescan = tauri::async_runtime::spawn_blocking(move || {
         let report = folder::index::scan(&library_folder(&read)?, &read, |_, _| {})?;
         let view = library::load(&read)?.ok_or_else(|| AppError::new("noLibrary", ""))?;
         Ok::<_, AppError>(Rescan { view, report })
@@ -170,7 +179,7 @@ async fn rescan_library(app: AppHandle) -> AppResult<Rescan> {
     .await
     .map_err(join_error)??;
     // (a folder that came back, a disk plugged in again, is watched again)
-    watch_folder(&app, &data);
+    rescan.view.watch = Some(watch_folder(&app, &data));
     Ok(rescan)
 }
 

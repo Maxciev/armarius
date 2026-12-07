@@ -17,20 +17,27 @@
 //! organize", a merge, a conversion) the reading waits for its end (`hold`). When the system says
 //! it lost track (too much at once), the whole folder is read, once.
 //!
+//! A reading that fails keeps what it was to read: it is read again at the next turn, and the
+//! window is told of the failure (`WatchState`). A reading of the whole folder, or one that
+//! failed, is followed by a wait that grows while they come one after another (`Pause`): a share
+//! that comes and goes is not read in a loop.
+//!
 //! A folder that cannot be watched (a network share that does not tell, a disk unplugged) is not
-//! watched: Armarius works as it did, and "Read the library again" is still there.
+//! watched: Armarius works as it did, "Read the library again" is still there, and the library's
+//! view says why (`WatchState`).
 
 use super::MARKER_FILE;
 use super::card::{CARD_FILE, COVER_FILE};
 use super::index::{self, Changed};
 use crate::durable::PART;
-use crate::error::AppResult;
+use crate::error::{AppError, AppResult};
 use notify::{Event, RecommendedWatcher, RecursiveMode, Watcher};
+use serde::Serialize;
 use std::collections::{BTreeSet, HashMap};
 use std::path::{Component, Path, PathBuf};
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::{self, RecvTimeoutError};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 /// How long the folder stays quiet before what changed in it is read.
@@ -39,6 +46,12 @@ pub const QUIET: Duration = Duration::from_millis(1500);
 pub const LONGEST: Duration = Duration::from_secs(10);
 /// How many times a card that could not be read (being written) is looked at again.
 const TRIES: u32 = 5;
+/// The wait after a reading of the whole folder, or a reading that failed, before another.
+pub const FIRST_PAUSE: Duration = Duration::from_secs(5);
+/// What that wait grows to at most, doubled each time one such reading follows another.
+pub const LONGEST_PAUSE: Duration = Duration::from_secs(5 * 60);
+/// How long without such a reading brings the wait back to `FIRST_PAUSE`.
+pub const CALM: Duration = Duration::from_secs(15 * 60);
 
 /// What a changed path touches in the index.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -94,6 +107,28 @@ impl Places {
     fn is_empty(&self) -> bool {
         self.books.is_empty() && self.authors.is_empty() && !self.whole
     }
+
+    /// Adds the places of another reading to these.
+    fn add(&mut self, other: Places) {
+        self.books.extend(other.books);
+        self.authors.extend(other.authors);
+        self.whole |= other.whole;
+    }
+}
+
+/// The wait after a reading of the whole folder, or a reading that failed: none before the first,
+/// then `first`, doubled each time another follows within `calm` of the one before, to `most`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Pause {
+    pub first: Duration,
+    pub most: Duration,
+    pub calm: Duration,
+}
+
+impl Default for Pause {
+    fn default() -> Self {
+        Pause { first: FIRST_PAUSE, most: LONGEST_PAUSE, calm: CALM }
+    }
 }
 
 /// Places gathered until the folder has been quiet for `quiet`, or for `longest` since the first
@@ -105,11 +140,24 @@ pub struct Settle {
     places: Places,
     first: Option<Instant>,
     last: Option<Instant>,
+    /// The places of a reading that failed are among those gathered: they wait as a reading of
+    /// the whole folder does.
+    again: bool,
+    pause: Pause,
+    /// The wait after the last reading of the whole folder (or that failed), when it ends, and
+    /// when that reading was.
+    paused: Duration,
+    until: Option<Instant>,
+    heavy: Option<Instant>,
 }
 
 impl Settle {
     pub fn new(quiet: Duration, longest: Duration) -> Self {
-        Settle { quiet, longest, places: Places::default(), first: None, last: None }
+        Settle::pausing(quiet, longest, Pause::default())
+    }
+
+    pub fn pausing(quiet: Duration, longest: Duration, pause: Pause) -> Self {
+        Settle { quiet, longest, places: Places::default(), first: None, last: None, again: false, pause, paused: Duration::ZERO, until: None, heavy: None }
     }
 
     fn touched(&mut self, now: Instant) {
@@ -132,17 +180,38 @@ impl Settle {
         self.touched(now);
     }
 
-    /// An event of the system: its paths, or the whole folder when it lost track.
-    pub fn note_event(&mut self, library: &Path, data: &Path, event: &Event, now: Instant) {
+    /// An event of the system: its paths, or the whole folder when it lost track. True when it
+    /// touched a place of the index.
+    pub fn note_event(&mut self, library: &Path, data: &Path, event: &Event, now: Instant) -> bool {
         if event.need_rescan() {
             self.note_whole(now);
-            return;
+            return true;
         }
+        let mut noted = false;
         for path in &event.paths {
             if let Some(place) = place(library, data, path) {
                 self.note(place, now);
+                noted = true;
             }
         }
+        noted
+    }
+
+    /// An event of the system, its paths taken under each of `roots` (the library and Armarius's
+    /// data folder, as given and as the system names them) until one of them knows them. What
+    /// it costs is the event's alone, however many places are gathered already.
+    pub fn note_under(&mut self, roots: &[(PathBuf, PathBuf)], event: &Event, now: Instant) {
+        for (library, data) in roots {
+            if self.note_event(library, data, event, now) {
+                return;
+            }
+        }
+    }
+
+    /// Whether what is gathered waits for the pause: a reading of the whole folder, or the places
+    /// of a reading that failed.
+    fn heavy_now(&self) -> bool {
+        self.places.whole || self.again
     }
 
     /// How long to wait for the next event before looking again: None while nothing is
@@ -152,12 +221,16 @@ impl Settle {
         if held {
             return Some(self.quiet);
         }
-        let due = (last + self.quiet).min(first + self.longest);
+        let mut due = (last + self.quiet).min(first + self.longest);
+        if let Some(until) = self.until.filter(|_| self.heavy_now()) {
+            due = due.max(until);
+        }
         Some(due.saturating_duration_since(now))
     }
 
     /// The places to read now, if the folder has been quiet long enough (or changes have been
-    /// gathered for `longest`) and no job holds the reading; they are taken out.
+    /// gathered for `longest`), no job holds the reading, and the pause after a heavy reading is
+    /// over; they are taken out.
     pub fn take(&mut self, now: Instant, held: bool) -> Option<Places> {
         let (first, last) = (self.first?, self.last?);
         if held || self.places.is_empty() {
@@ -166,9 +239,31 @@ impl Settle {
         if now.duration_since(last) < self.quiet && now.duration_since(first) < self.longest {
             return None;
         }
+        if self.heavy_now() && self.until.is_some_and(|until| now < until) {
+            return None;
+        }
         self.first = None;
         self.last = None;
+        self.again = false;
         Some(std::mem::take(&mut self.places))
+    }
+
+    /// The reading of `places`, taken out by `take`, ended at `now`. One that failed gives its
+    /// places back, to be read at the next turn. One of the whole folder, or one that failed,
+    /// starts a pause, longer when another came shortly before.
+    pub fn read(&mut self, places: Places, failed: bool, now: Instant) {
+        if !(failed || places.whole) {
+            return;
+        }
+        let soon = self.heavy.is_some_and(|heavy| now.saturating_duration_since(heavy) < self.pause.calm);
+        self.paused = if soon && !self.paused.is_zero() { (self.paused * 2).min(self.pause.most) } else { self.pause.first };
+        self.until = Some(now + self.paused);
+        self.heavy = Some(now);
+        if failed {
+            self.places.add(places);
+            self.again = true;
+            self.touched(now);
+        }
     }
 }
 
@@ -197,10 +292,44 @@ pub fn held() -> bool {
     HELD.load(Ordering::SeqCst) > 0
 }
 
+/// Whether the library folder is watched, and if not, why: carried by the library's view, and
+/// sent to the window ("library-watch") each time it changes.
+#[derive(Serialize, Clone, Debug, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct WatchState {
+    /// What changes in the folder from outside shows by itself.
+    pub watched: bool,
+    /// Why the folder is not watched: the system would not watch it ("watchRefused", with the
+    /// system's words), the folder cannot be reached ("libraryUnreachable"), or it went while it
+    /// was watched. None while it is watched.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub not_watched: Option<AppError>,
+    /// The last reading of what changed failed: what it was to read is read again, after a wait
+    /// that grows while it fails. None once a reading succeeds.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reading_failed: Option<AppError>,
+}
+
+impl WatchState {
+    /// The folder is not watched, for this reason.
+    pub fn not_watched(why: AppError) -> Self {
+        WatchState { watched: false, not_watched: Some(why), reading_failed: None }
+    }
+}
+
+/// What the watching tells.
+#[derive(Debug, Clone)]
+pub enum Told {
+    /// What changed in the index ("library-changed").
+    Changed(Changed),
+    /// The watching's state changed: a reading failed, one succeeded after, the folder went.
+    State(WatchState),
+}
+
 /// A library folder being watched; the watching stops when this is dropped.
 pub struct Watching {
     folder: PathBuf,
-    broken: Arc<AtomicBool>,
+    state: Arc<Mutex<WatchState>>,
     _watcher: RecommendedWatcher,
 }
 
@@ -213,22 +342,28 @@ impl Watching {
     /// The system stopped telling (the folder went: a disk unplugged, a share lost): a new
     /// watching is to be started once the folder is back.
     pub fn broken(&self) -> bool {
-        self.broken.load(Ordering::SeqCst)
+        !self.state().watched
+    }
+
+    /// Whether the folder is still watched, and how the last reading went.
+    pub fn state(&self) -> WatchState {
+        self.state.lock().unwrap_or_else(PoisonError::into_inner).clone()
     }
 }
 
-/// How the watching waits and what holds it: `QUIET`, `LONGEST` and `held` in the application,
-/// shorter in the tests.
+/// How the watching waits and what holds it: `QUIET`, `LONGEST`, the pause and `held` in the
+/// application, shorter in the tests.
 #[derive(Clone, Copy)]
 pub struct Timing {
     pub quiet: Duration,
     pub longest: Duration,
+    pub pause: Pause,
     pub held: fn() -> bool,
 }
 
 impl Default for Timing {
     fn default() -> Self {
-        Timing { quiet: QUIET, longest: LONGEST, held }
+        Timing { quiet: QUIET, longest: LONGEST, pause: Pause::default(), held }
     }
 }
 
@@ -244,22 +379,32 @@ fn read(library: &Path, data: &Path, places: &Places) -> AppResult<Changed> {
 }
 
 /// Watches the library folder, and tells `tell` what changed in the index each time what the
-/// system reported has been read (nothing when nothing the window shows changed). Fails when
-/// the folder cannot be watched.
-pub fn watch(library: &Path, data: &Path, timing: Timing, tell: impl Fn(Changed) + Send + 'static) -> notify::Result<Watching> {
+/// system reported has been read (nothing when nothing the window shows changed), and the
+/// watching's state each time it changes. Fails when the folder cannot be watched.
+pub fn watch(library: &Path, data: &Path, timing: Timing, tell: impl Fn(Told) + Send + 'static) -> notify::Result<Watching> {
     let (send, events) = mpsc::channel::<notify::Result<Event>>();
     let mut watcher = notify::recommended_watcher(send)?;
     watcher.watch(library, RecursiveMode::Recursive)?;
-    let broken = Arc::new(AtomicBool::new(false));
+    let state = Arc::new(Mutex::new(WatchState { watched: true, ..Default::default() }));
     let (folder, data_dir) = (library.to_path_buf(), data.to_path_buf());
     // the paths the system gives may be the folder's real name (macOS gives /private/var for /var)
-    let real = std::fs::canonicalize(library).ok().filter(|real| real != library);
-    let real_data = std::fs::canonicalize(data).unwrap_or_else(|_| data.to_path_buf());
-    let lost = broken.clone();
+    let mut roots = vec![(folder.clone(), data_dir.clone())];
+    if let Some(real) = std::fs::canonicalize(library).ok().filter(|real| real != library) {
+        roots.push((real, std::fs::canonicalize(data).unwrap_or_else(|_| data.to_path_buf())));
+    }
+    let shared = state.clone();
+    // the state changed as `change` says, and the window told when it did
+    let set = move |change: &dyn Fn(&mut WatchState)| {
+        let mut state = shared.lock().unwrap_or_else(PoisonError::into_inner);
+        let was = (state.watched, state.not_watched.as_ref().map(|e| e.code), state.reading_failed.as_ref().map(|e| e.to_string()));
+        change(&mut state);
+        let now = (state.watched, state.not_watched.as_ref().map(|e| e.code), state.reading_failed.as_ref().map(|e| e.to_string()));
+        (was != now).then(|| state.clone())
+    };
     std::thread::Builder::new()
         .name("library-watch".into())
         .spawn(move || {
-            let mut settle = Settle::new(timing.quiet, timing.longest);
+            let mut settle = Settle::pausing(timing.quiet, timing.longest, timing.pause);
             let mut tries: HashMap<String, u32> = HashMap::new();
             loop {
                 let got = match settle.wait(Instant::now(), (timing.held)()) {
@@ -267,21 +412,18 @@ pub fn watch(library: &Path, data: &Path, timing: Timing, tell: impl Fn(Changed)
                     Some(wait) => events.recv_timeout(wait),
                 };
                 match got {
-                    Ok(Ok(event)) => {
-                        let now = Instant::now();
-                        let before = settle.places.clone();
-                        settle.note_event(&folder, &data_dir, &event, now);
-                        if let Some(real) = &real
-                            && settle.places == before
-                        {
-                            settle.note_event(real, &real_data, &event, now);
-                        }
-                    }
-                    Ok(Err(_)) => {
-                        // (the folder went, or the system lost track: one reading of it all, which
-                        // fails quietly if it is gone)
+                    Ok(Ok(event)) => settle.note_under(&roots, &event, Instant::now()),
+                    Ok(Err(error)) => {
+                        // (the folder went, or the system lost track: one reading of it all, tried
+                        // again after a pause while it fails)
                         if !folder.exists() {
-                            lost.store(true, Ordering::SeqCst);
+                            let why = AppError::new("libraryUnreachable", format!("{}: {error}", folder.display()));
+                            if let Some(state) = set(&|state| {
+                                state.watched = false;
+                                state.not_watched = Some(why.clone());
+                            }) {
+                                tell(Told::State(state));
+                            }
                         }
                         settle.note_whole(Instant::now());
                     }
@@ -291,9 +433,20 @@ pub fn watch(library: &Path, data: &Path, timing: Timing, tell: impl Fn(Changed)
                 let Some(places) = settle.take(Instant::now(), (timing.held)()) else {
                     continue;
                 };
-                let Ok(changed) = read(&folder, &data_dir, &places) else {
-                    continue;
+                let read = read(&folder, &data_dir, &places);
+                settle.read(places, read.is_err(), Instant::now());
+                let changed = match read {
+                    Ok(changed) => changed,
+                    Err(error) => {
+                        if let Some(state) = set(&|state| state.reading_failed = Some(error.clone())) {
+                            tell(Told::State(state));
+                        }
+                        continue;
+                    }
                 };
+                if let Some(state) = set(&|state| state.reading_failed = None) {
+                    tell(Told::State(state));
+                }
                 for folder in &changed.unread {
                     let tried = tries.entry(folder.clone()).or_default();
                     *tried += 1;
@@ -303,12 +456,12 @@ pub fn watch(library: &Path, data: &Path, timing: Timing, tell: impl Fn(Changed)
                 }
                 tries.retain(|folder, _| changed.unread.contains(folder));
                 if !changed.is_empty() {
-                    tell(changed);
+                    tell(Told::Changed(changed));
                 }
             }
         })
         .map_err(notify::Error::io)?;
-    Ok(Watching { folder: library.to_path_buf(), broken, _watcher: watcher })
+    Ok(Watching { folder: library.to_path_buf(), state, _watcher: watcher })
 }
 
 #[cfg(test)]
@@ -406,6 +559,83 @@ mod tests {
         assert!(places.whole);
     }
 
+    #[test]
+    fn a_reading_that_fails_gives_its_places_back_for_the_next_turn() {
+        let start = Instant::now();
+        let pause = Pause { first: Duration::from_secs(5), most: Duration::from_secs(60), calm: Duration::from_secs(600) };
+        let mut settle = Settle::pausing(Duration::from_millis(1500), Duration::from_secs(10), pause);
+        settle.note(Place::Book("A/B".into()), start);
+        settle.note(Place::Author("C".into()), start);
+        let places = settle.take(at(start, 1500), false).unwrap();
+        // the reading fails; meanwhile another book changed
+        settle.note(Place::Book("D/E".into()), at(start, 1600));
+        settle.read(places.clone(), true, at(start, 2000));
+        assert_eq!(settle.take(at(start, 4000), false), None, "not before the pause");
+        assert_eq!(settle.wait(at(start, 4000), false), Some(Duration::from_secs(3)));
+        let again = settle.take(at(start, 7000), false).expect("read at the next turn");
+        assert_eq!(again.books.into_iter().collect::<Vec<_>>(), ["A/B", "D/E"]);
+        assert_eq!(again.authors, places.authors);
+        // a reading that succeeds starts no pause: what comes next is read once quiet
+        settle.read(Places::default(), false, at(start, 7100));
+        settle.note(Place::Book("F/G".into()), at(start, 7200));
+        assert!(settle.take(at(start, 8700), false).is_some());
+    }
+
+    #[test]
+    fn the_system_losing_track_again_and_again_is_read_after_a_wait_that_grows() {
+        let start = Instant::now();
+        let pause = Pause { first: Duration::from_secs(1), most: Duration::from_secs(8), calm: Duration::from_secs(60) };
+        let mut settle = Settle::pausing(Duration::from_millis(100), Duration::from_secs(10), pause);
+        // a share that comes and goes: the system loses track again as soon as a reading is made
+        let mut readings: Vec<u64> = Vec::new();
+        for ms in (0..40_000u64).step_by(50) {
+            let now = at(start, ms);
+            if settle.first.is_none() {
+                settle.note_whole(now);
+            }
+            if let Some(places) = settle.take(now, false) {
+                readings.push(ms);
+                settle.read(places, false, now);
+            }
+        }
+        let gaps: Vec<u64> = readings.windows(2).map(|w| w[1] - w[0]).collect();
+        assert_eq!(gaps, [1000, 2000, 4000, 8000, 8000, 8000, 8000], "{readings:?}");
+        // and a calm long enough brings the wait back to the first
+        let later = at(start, 200_000);
+        settle.note_whole(later);
+        let places = settle.take(later + Duration::from_millis(100), false).unwrap();
+        settle.read(places, false, later + Duration::from_millis(100));
+        settle.note_whole(later + Duration::from_millis(200));
+        assert_eq!(settle.wait(later + Duration::from_millis(200), false), Some(Duration::from_millis(900)));
+    }
+
+    /// Notes `count` events of one new place each under a held reading, as the watching does,
+    /// with a second root to fall back on; the time it took.
+    fn note_held(count: usize) -> Duration {
+        let roots = [(PathBuf::from("/books"), PathBuf::from("/data")), (PathBuf::from("/real/books"), PathBuf::from("/real/data"))];
+        let events: Vec<Event> = (0..count).map(|n| Event::new(notify::EventKind::Any).add_path(PathBuf::from(format!("/books/Author {}/Book {n}", n % 500)))).collect();
+        let mut settle = Settle::new(Duration::from_millis(1500), Duration::from_secs(10));
+        let start = Instant::now();
+        let began = Instant::now();
+        for (n, event) in events.iter().enumerate() {
+            settle.note_under(&roots, event, at(start, n as u64));
+            assert_eq!(settle.take(at(start, n as u64), true), None);
+        }
+        let took = began.elapsed();
+        assert_eq!(settle.places.books.len(), count);
+        took
+    }
+
+    #[test]
+    fn ten_thousand_places_under_a_held_reading_cost_their_number_not_its_square() {
+        // the least of three, against the noise of the other tests
+        let least = |count: usize| (0..3).map(|_| note_held(count)).min().unwrap();
+        let (quarter, whole) = (least(2_500), least(10_000));
+        // four times the places: about four times the time (a copy of what is gathered at each
+        // event would make it sixteen)
+        assert!(whole < quarter * 10 + Duration::from_millis(20), "2,500 places: {quarter:?}, 10,000: {whole:?}");
+    }
+
     fn write_book(library: &Path, folder: &str, id: &str, title: &str) {
         let dir = library.join(folder);
         std::fs::create_dir_all(&dir).unwrap();
@@ -434,8 +664,8 @@ mod tests {
         write_book(&library, "Ursula K. Le Guin/Rocannon", "r", "Rocannon's World");
         index::scan(&library, &data, |_, _| {}).unwrap();
         let (send, heard) = mpsc::channel();
-        let timing = Timing { quiet: Duration::from_millis(300), longest: Duration::from_secs(3), held: || false };
-        let watching = watch(&library, &data, timing, move |changed| send.send(changed).unwrap()).unwrap();
+        let timing = Timing { quiet: Duration::from_millis(300), longest: Duration::from_secs(3), pause: Pause::default(), held: || false };
+        let watching = watch(&library, &data, timing, changes_to(send)).unwrap();
         // (the system may tell of the watching's own start a moment later)
         std::thread::sleep(Duration::from_millis(500));
         while heard.try_recv().is_ok() {}
@@ -472,6 +702,70 @@ mod tests {
         let _ = std::fs::remove_dir_all(&tmp);
     }
 
+    /// What the watching tells of the index, sent on.
+    fn changes_to(send: mpsc::Sender<Changed>) -> impl Fn(Told) + Send + 'static {
+        move |told| {
+            if let Told::Changed(changed) = told {
+                let _ = send.send(changed);
+            }
+        }
+    }
+
+    #[test]
+    fn a_reading_that_fails_is_told_and_its_places_are_read_at_the_next_turn() {
+        let tmp = std::env::temp_dir().join(format!("armarius-watch-fails-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&tmp);
+        let (library, data) = (tmp.join("library"), tmp.join("data"));
+        super::super::ensure_marker(&library, 0).unwrap();
+        write_book(&library, "Ursula K. Le Guin/Rocannon", "r", "Rocannon's World");
+        index::scan(&library, &data, |_, _| {}).unwrap();
+        let (send, heard) = mpsc::channel();
+        let timing = Timing {
+            quiet: Duration::from_millis(300),
+            longest: Duration::from_secs(3),
+            pause: Pause { first: Duration::from_millis(500), most: Duration::from_secs(2), calm: Duration::from_secs(60) },
+            held: || false,
+        };
+        let watching = watch(&library, &data, timing, move |told| {
+            let _ = send.send(told);
+        })
+        .unwrap();
+        assert!(watching.state().watched);
+        std::thread::sleep(Duration::from_millis(500));
+        while heard.try_recv().is_ok() {}
+
+        // the library's mark taken away (a reading then fails: "not a library"), a book brought
+        let marker = library.join(super::super::MARKER_FILE);
+        std::fs::rename(&marker, tmp.join("marker")).unwrap();
+        write_book(&library, "Ursula K. Le Guin/The Word for World", "w", "The Word for World Is Forest");
+        let failed = heard.recv_timeout(Duration::from_secs(10)).expect("the failure told");
+        let Told::State(state) = failed else { panic!("{failed:?}") };
+        assert_eq!(state.reading_failed.as_ref().map(|e| e.code), Some("notALibrary"));
+        assert!(state.watched);
+        assert_eq!(watching.state().reading_failed.map(|e| e.code), Some("notALibrary"));
+
+        // the mark back: the book is read at the next turn, though nothing changed since
+        std::fs::rename(tmp.join("marker"), &marker).unwrap();
+        let mut came = Vec::new();
+        let mut recovered = false;
+        let until = Instant::now() + Duration::from_secs(15);
+        while (came.is_empty() || !recovered) && Instant::now() < until {
+            match heard.recv_timeout(Duration::from_millis(200)) {
+                Ok(Told::Changed(changed)) => came.extend(changed.books.into_iter().map(|b| b.title)),
+                Ok(Told::State(state)) => recovered = state.reading_failed.is_none(),
+                Err(_) => {}
+            }
+        }
+        assert_eq!(came, ["The Word for World Is Forest"]);
+        assert!(recovered, "the window told that readings go again");
+        assert!(watching.state().reading_failed.is_none());
+        assert_eq!(index::load(&data).unwrap().len(), 2);
+
+        drop(watching);
+        index::close(&data);
+        let _ = std::fs::remove_dir_all(&tmp);
+    }
+
     /// What the maintainer met: books removed in Armarius (to the recycle bin), then put back
     /// from the recycle bin by the system's own "Restore".
     #[cfg(windows)]
@@ -491,8 +785,8 @@ mod tests {
         }
         index::scan(&library, &data, |_, _| {}).unwrap();
         let (send, heard) = mpsc::channel();
-        let timing = Timing { quiet: Duration::from_millis(300), longest: Duration::from_secs(3), held: || false };
-        let watching = watch(&library, &data, timing, move |changed| send.send(changed).unwrap()).unwrap();
+        let timing = Timing { quiet: Duration::from_millis(300), longest: Duration::from_secs(3), pause: Pause::default(), held: || false };
+        let watching = watch(&library, &data, timing, changes_to(send)).unwrap();
         std::thread::sleep(Duration::from_millis(500));
         while heard.try_recv().is_ok() {}
 
