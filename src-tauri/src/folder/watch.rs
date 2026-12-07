@@ -688,9 +688,18 @@ mod tests {
         let back = told(&heard, Duration::from_secs(10), Duration::from_millis(800));
         assert_eq!(back.iter().flat_map(|c| c.books.iter().map(|b| b.title.clone())).collect::<Vec<_>>(), ["Rocannon's World (Hainish 1)"], "{back:?}");
 
-        // a burst: 40 books brought at once, told in one go (or two, should the system be slow)
+        // a burst: 40 books brought at once, told in one go (or two, should the system be slow).
+        // They are made outside, then moved in one after another as a sync tool does: written in
+        // place, each card's write to the disk takes long enough on a slow machine for the folder
+        // to look quiet between two
         for n in 0..40 {
-            write_book(&library, &format!("Author {}/Book {n}", n % 7), &format!("b{n}"), &format!("Book {n}"));
+            write_book(&outside, &format!("Book {n}"), &format!("b{n}"), &format!("Book {n}"));
+        }
+        for n in 0..7 {
+            std::fs::create_dir_all(library.join(format!("Author {n}"))).unwrap();
+        }
+        for n in 0..40 {
+            std::fs::rename(outside.join(format!("Book {n}")), library.join(format!("Author {}/Book {n}", n % 7))).unwrap();
         }
         let burst = told(&heard, Duration::from_secs(15), Duration::from_millis(1500));
         assert_eq!(burst.iter().map(|c| c.books.len()).sum::<usize>(), 40, "{burst:?}");
