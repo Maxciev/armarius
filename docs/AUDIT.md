@@ -16,7 +16,7 @@ A finding marked **[seen]** was read in the code at the line given; **[thought]*
 
 | | The point, on 2026-12-02 | Now |
 |---|---|---|
-| 1 | A book can be lost when it is added | **Closed in the code** (`durable.rs`) for the library and, since session 5, for a book sent to a reader seen as a disk. A `.part` file left by a cut is found when the folder is read (not shown yet: session 7 did not take it, see its section). Not tried with the power cut, nor on a disk without a recycle bin. |
+| 1 | A book can be lost when it is added | **Closed in the code** (`durable.rs`) for the library and, since session 5, for a book sent to a reader seen as a disk. A `.part` file left by a cut is found when the folder is read (not shown yet: session 7 did not take it, see its section). Not tried with the power cut, nor on a disk without a recycle bin. *Since session 14 (2026-12-07) a test kills Armarius while it adds, changes, organizes and removes, 30 times in the workflow and 1,250 times by hand: no book lost, no file found half written under its name, every `.part` in a book's folder found by the reading. One fault: an adding cut before its card leaves a folder no reading sees (see session 14). A kill does not stand for the power cut.* |
 | 2 | Two writers can overwrite each other's card | **Closed in the code** (session 5): one lock per book inside Armarius, the card looked at again just before it is written, conflict copies found when the folder is read (not shown yet). Not tried with a real sync tool. |
 | 3 | A book's number changes when the index is made again | **Closed in the code** (batches and thumbnails go by the card's id). Not tried in the window on an index left by 0.4.0. |
 | 4 | Undoing a batch undoes the latest change, whatever it was | **Closed in the code** (session 5): a batch notes the entry of `history/` it made, and undoing it takes back that entry only, leaving what was changed since. Not tried in the window. |
@@ -241,7 +241,7 @@ In the application's window, on the real library. None of this was done.
 4. **"Finding" on the real library**: the first opening, a search with an accent, `tag:`, a wrong letter, two filters, a smart shelf, a shelf made by hand; then the same on the other computer once the folder has synced.
 5. **The cycle in "To organize"** (pull request 6, merged).
 6. **The gestures**, once joined to `main`: Ctrl and Shift with a click, the right-click menu, the arrows, Ctrl+K, Alt+Left and the mouse's side buttons, with a card being typed in.
-7. **Cut the power** (a laptop on battery is not a test; a desktop's switch or a pulled USB disk is) just after adding a book. Only if a library of no value is used.
+7. **Cut the power** (a laptop on battery is not a test; a desktop's switch or a pulled USB disk is) just after adding a book. Only if a library of no value is used. *Session 14 kills Armarius instead, which keeps what the system holds in memory: it does not stand for this.*
 8. **Two devices and the sync tool** (session 5), on a library of no value synced between two computers: the same book changed on both before either syncs, then on both while they sync. The card on each must keep both changes, or the copy the tool leaves must be found at the next reading (it is in what "rescan" returns; nothing shows it yet). Then: a batch of "To organize" written, a field of the same book changed by hand, the batch undone: the date and the cover go back, the field changed by hand stays.
 9. **Session 6, on a real reader and real books.** Send a book to a Kobo, then look in the data folder's `reader-backups`: the copy opens alone and holds what the reader had. Convert the largest illustrated EPUB of the library to AZW3: the limits must leave it alone. Type one letter, then a common word, in the search of the real library: past 10,000 books found the list is in the order chosen, not by relevance.
 10. **Session 9, in the window.** Turn the pages of a book fast, close it, open it again: it opens where it was left. Read the folder again (Settings) and search while it reads: the search answers. Start "Check now" in Missing books and stop it at once: it stops within a second. Open Armarius with a 0.2 configuration that names only a calibre library: the choice of a library, nothing broken.
@@ -433,7 +433,7 @@ The rules are those of the sessions before: one branch and one pull request each
 | 11 | The watcher's faults | `folder/watch.rs`, `folder/index.rs` (`read_places`, `forget`), `watch_folder` in `lib.rs` | nothing |
 | 12 | Every download bounded, and the thumbnails | `net.rs`, the cover downloaded in `folder/apply.rs`, `folder/enhance.rs`, `device/shelf.rs`, `hardcover_auth.rs`, `library.rs` (`make_thumb`), `bookfile/` | nothing |
 | 13 | One list for what happened | `src/` | nothing |
-| 14 | Cut while it writes | new files only | nothing |
+| 14 | Cut while it writes (**done**, 2026-12-07) | new files only | nothing |
 | 15 | A bin where the disk has none | `folder/edit.rs`, `folder/duplicates.rs`, `folder/add.rs` (`to_bin`), `folder/shelves.rs`, the removal in `lib.rs`; in `src/`, the words of a removal | 13 |
 | 16 | A journal of faults, and the Rust that fails without a word | a new `faults.rs`, the start and the locks of `lib.rs`, `durable.rs`, `device.rs`; in `src/`, the list of session 13 | 13 |
 | 17 | One place for what is being done | `src/` (the strips of `App.tsx`, `EnhanceBar`, `WatchBar`, `useAdding`, `useLibrary`) | 11, 13 |
@@ -490,6 +490,10 @@ New files only, as session 4 was. The roadmap's "none of it was tried by cutting
 - A fault found is written on this page, with the seed that shows it, and is not put right here.
 
 Done when: the test runs in the workflow in under two minutes on a fixed list of seeds, and the journal says how many cuts were made by hand and what they found.
+
+**Done on 2026-12-07** (`src-tauri/src/outside_tests/cut_while_writing.rs`; the journal, "Cut while it writes"): ten seeds and 30 cuts in the workflow, about 30 s; 1,250 cuts by hand on 300 libraries. One fault found, not put right here:
+
+- **An adding cut before its card leaves a folder no reading sees** (`folder/add.rs`, `add_book`; `folder/index.rs`, `list_book`; low) **[seen]**, in 180 of the 483 cuts that fell in an adding. `add_book` makes the book's folder, copies the files into it (each through its `.part`), writes the cover, and the card last. A cut before the card leaves the folder with the book's file, whole or as a `.part`, and at times the `.part` of the cover or of the card. A folder with no card is no book to the reading (`list_book`), so the `.part` files in it are not in `unfinished` and the folder is said nowhere; nothing takes it away, and the next book of that title and author goes to "… (2)". Nothing is lost: the original is taken away only once the card is written, and the test checks it. Seeds that show it on their first cut 9 times in 10: 13 and 24 (`ARMARIUS_CUT_SEEDS=13 ARMARIUS_CUT_ROUNDS=1 ARMARIUS_CUT_STRICT=1 cargo test --lib cut_while_writing -- --nocapture`); in the workflow's list, 10 (7 times in 10). To put right, one of two: the adding builds the book in a folder the reading knows as unfinished and gives it its name once the card is in; or the reading says a book's folder with no card, with what it holds. The test then loses its tolerance of it (`known` in `read_after_cut`). Session 18 shows what a reading found.
 
 ### 15. A bin where the disk has none
 
