@@ -137,6 +137,7 @@
     "convertNoSource": "Bu kitabın hiçbir dosyası dönüştürülemez ({{detail}}).",
     "convertUnknownFormat": "Armarius {{detail}} dosyası oluşturamaz.",
     "convertPdfNoText": "Bu PDF yalnızca sayfa görüntüleri içeriyor (tarama ya da çizgi roman): e-kitap yapılacak metin yok.",
+    "convertPdfNotPictures": "Bu PDF'nin {{detail}}. sayfası yalnızca bir resim değil: resmin üzerinde, bir CBZ'nin kaybedeceği metin ya da çizimler var. CBZ oluşturulmadı.",
     "shelfMissing": "Bu raf artık yok.",
     "shelfName": "Rafa bir ad verin.",
     "shelfSmart": "Akıllı raf kendiliğinden dolar: üzerine elle kitap konamaz.",
@@ -739,12 +740,15 @@
     "pdfConfirm_other": "{{n}} kitap yalnızca PDF olarak var. E-kitap okuyucu sayfalarını basıldıkları gibi, çoğu zaman küçük harflerle gösterir; Armarius bunun yerine onları {{formats}} biçimine dönüştürebilir, böylece metin ekrana uyacak şekilde akar. Dönüştürülmüş bir PDF hiçbir zaman tam kusursuz olmaz: bir göz atın. Her yeni dosya kütüphanede, kendi PDF'sinin yanında kalır.",
     "pdfConvert": "{{formats}} biçimine dönüştür",
     "pdfKeep": "PDF'yi gönder",
+    "pdfComics": "Yalnızca sayfa resimleri içeren bir PDF'nin (bir çizgi roman, bir tarama) akıtılacak metni yoktur: bunun yerine sayfaları olduğu gibi, ekran başına bir sayfa olan bir CBZ'ye dönüşür.",
     "ofOwner": "{{owner}} – {{device}}"
   },
   "convert": {
     "title": "Dönüştür",
     "hint": "{{format}} dosyasından yapıldı ve kitabın klasöründe onun yanına kondu; o dosya değiştirilmez.",
     "pagesWarning": "Bir {{format}} dosyası metin değil sayfa içerir: saklamadan önce sonucu kontrol edin.",
+    "cbzInstead": "Bu PDF yalnızca sayfa resimleri içeriyor. Armarius bunları olduğu gibi, çizgi roman dosyası olan bir CBZ'ye koyabilir: çizgi roman açan bir e-okuyucu (bir Kobo, bir PocketBook; Kindle değil) bunları ekran başına bir sayfa gösterir.",
+    "makeCbz": "CBZ oluştur",
     "done": "{{format}} dosyası kitaba eklendi.",
     "from": "{{format}} kaynaklı"
   },

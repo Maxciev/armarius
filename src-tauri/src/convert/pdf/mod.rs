@@ -9,13 +9,14 @@
 //! it is a plain JPEG.
 //!
 //! A PDF that is only pictures (a scan without text, a comic, a picture book) has no text to
-//! flow: it is refused with `convertPdfNoText`. One that needs a password is refused with
-//! `convertDrm`.
+//! flow: it is refused with `convertPdfNoText`, and can be made into a CBZ instead (`cbz.rs`). One
+//! that needs a password is refused with `convertDrm`.
 //!
 //! The pictures inside the text (figures, illustrations, photos) are kept, each between the
 //! paragraphs around it on its page; `pictures.rs` says which are kept (not ornaments, nor the
 //! scan behind recognised text, nor decorations repeated from page to page) and how.
 
+pub mod cbz;
 pub mod layout;
 pub mod pictures;
 
@@ -562,7 +563,7 @@ fn write_pages(book: &mut Book, flow: &Flow, marks: Vec<Mark>) {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     #[test]
@@ -685,7 +686,7 @@ mod tests {
 
     /// A PDF of the given objects (numbered from 1, the first the catalog), with its
     /// cross-reference table.
-    fn pdf(objects: &[&str], trailer: &str) -> Vec<u8> {
+    pub(crate) fn pdf(objects: &[&str], trailer: &str) -> Vec<u8> {
         let mut out = b"%PDF-1.7\n".to_vec();
         let mut offsets = Vec::new();
         for (n, o) in objects.iter().enumerate() {
@@ -767,12 +768,12 @@ mod tests {
 
     // ------------------------------------------------------------------ pictures
 
-    fn hex(data: &[u8]) -> String {
+    pub(crate) fn hex(data: &[u8]) -> String {
         data.iter().map(|b| format!("{b:02x}")).collect::<String>() + ">"
     }
 
     /// A JPEG of `w` × `h` pixels, its colours from `shade`.
-    fn jpeg(w: u32, h: u32, shade: u8) -> Vec<u8> {
+    pub(crate) fn jpeg(w: u32, h: u32, shade: u8) -> Vec<u8> {
         let picture = image::RgbImage::from_fn(w, h, |x, y| image::Rgb([shade, (x * 4) as u8, (y * 4) as u8]));
         let mut out = Vec::new();
         image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, 80).encode_image(&picture).unwrap();
@@ -780,7 +781,7 @@ mod tests {
     }
 
     /// A picture object: a JPEG as it is, written in hexadecimal so that the PDF stays text.
-    fn jpeg_object(data: &[u8], w: u32, h: u32) -> String {
+    pub(crate) fn jpeg_object(data: &[u8], w: u32, h: u32) -> String {
         let hex = hex(data);
         format!(
             "<< /Type /XObject /Subtype /Image /Width {w} /Height {h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter [/ASCIIHexDecode /DCTDecode] /Length {} >>\nstream\n{hex}\nendstream",
@@ -790,7 +791,7 @@ mod tests {
 
     /// Lines of text from `from` (up from the page's bottom) down, `word` and their number
     /// starting each; drawn invisible as the recognised text of a scan when `hidden`.
-    fn lines(word: &str, from: f32, n: usize, hidden: bool) -> String {
+    pub(crate) fn lines(word: &str, from: f32, n: usize, hidden: bool) -> String {
         let mut content = format!("BT /F1 12 Tf 14 TL {} 72 {from} Td ", if hidden { "3 Tr" } else { "" });
         for k in 0..n {
             content.push_str(&format!("({word} {k} of a story told in plain words, as books are) ' "));
@@ -800,7 +801,7 @@ mod tests {
 
     /// A PDF of US Letter pages, each drawing its content with the pictures `/Im1`, `/Im2`… and the
     /// font `/F1`.
-    fn picture_pdf(contents: &[String], pictures: &[String]) -> Vec<u8> {
+    pub(crate) fn picture_pdf(contents: &[String], pictures: &[String]) -> Vec<u8> {
         let k = pictures.len();
         let names: String = (0..k).map(|j| format!("/Im{} {} 0 R ", j + 1, j + 4)).collect();
         let kids: String = (0..contents.len()).map(|i| format!("{} 0 R ", 4 + k + 2 * i)).collect();

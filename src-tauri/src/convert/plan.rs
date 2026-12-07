@@ -10,6 +10,14 @@ use serde::Serialize;
 /// other programs (DOCX, RTF, TXT, PDF) have no use on a reader.
 pub const WRITABLE: [&str; 3] = ["EPUB", "KEPUB", "AZW3"];
 
+/// What a PDF of pictures of pages, which has no text to flow, is made into instead: a comic's
+/// zip of pictures, for the readers that open it (a Kobo; never a Kindle, which opens no comic
+/// file). Made from a PDF only, and only when the user chose it (`Plan::Convert::instead`).
+pub const FROM_PAGES: &str = "CBZ";
+
+/// Comic files a reader may open: pictures of pages, shown one a screen.
+const COMICS: [&str; 2] = ["CBZ", "CBR"];
+
 /// Formats Armarius reads to convert from, best first: a reflowable book is converted from a
 /// reflowable file; PDF, whose pages have to be made into text again, comes last.
 pub const SOURCES: [&str; 15] = ["EPUB", "KEPUB", "AZW3", "AZW", "MOBI", "PRC", "FB2", "FBZ", "DOCX", "ODT", "HTMLZ", "HTML", "RTF", "TXT", "PDF"];
@@ -25,8 +33,15 @@ const PAGE_FORMATS: [&str; 4] = ["PDF", "DJVU", "CBZ", "CBR"];
 pub enum Plan {
     /// The book has a format the reader opens well.
     Send { format: String },
-    /// A file is to be made first.
-    Convert { from: String, to: String, why: Why },
+    /// A file is to be made first. `instead`: what to make when the PDF turns out to have no
+    /// text to flow, only pictures of pages (`FROM_PAGES`, on a reader that opens it).
+    Convert {
+        from: String,
+        to: String,
+        why: Why,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        instead: Option<String>,
+    },
     /// Nothing can be sent.
     Impossible { why: Blocked },
 }
@@ -43,7 +58,8 @@ pub enum Why {
     Better,
     /// The book's only text is a PDF's pages, which the reader shows as they were printed: a
     /// flowing copy is made only when the user chooses it when sending (the result is to be
-    /// checked); otherwise, or when it fails, the PDF is sent.
+    /// checked); otherwise, or when it fails, the PDF is sent. A PDF of pictures of pages, with no
+    /// text to flow, is made into a CBZ instead on a reader that opens comics.
     Pages,
 }
 
@@ -92,7 +108,7 @@ pub fn plan(profile: &str, reader: &[&str], book: &[String], kept: Option<&str>)
     }
     match first_time(profile, reader, &book_upper) {
         // a new book on a Kobo goes as a KEPUB
-        Plan::Send { format } if profile == "kobo" && format == "EPUB" && kept.is_none() => Plan::Convert { from: format, to: "KEPUB".into(), why: Why::Better },
+        Plan::Send { format } if profile == "kobo" && format == "EPUB" && kept.is_none() => Plan::Convert { from: format, to: "KEPUB".into(), why: Why::Better, instead: None },
         plan => plan,
     }
 }
@@ -105,8 +121,15 @@ fn first_time(profile: &str, reader: &[&str], book_upper: &[String]) -> Plan {
     // a book whose only text is a PDF's pages: made into the reader's best format only if the
     // user chooses it on sending, else sent as it is
     if let Some(source) = source.filter(|source| PAGE_FORMATS.contains(source)) {
+        // a comic file beside it, which the reader opens: the pages as they are, fitted to the screen
+        if let Some(comic) = reader.iter().find(|f| COMICS.contains(f) && has(&book_upper, f)) {
+            return Plan::Send { format: comic.to_string() };
+        }
+        // (a PDF of pictures of pages has no text to flow: a comic's file is made instead, where
+        // the reader opens one)
+        let instead = (*source == "PDF" && reader.contains(&FROM_PAGES)).then(|| FROM_PAGES.to_string());
         return match (reader.iter().find(|f| WRITABLE.contains(f)), sendable) {
-            (Some(to), _) => Plan::Convert { from: source.to_string(), to: to.to_string(), why: Why::Pages },
+            (Some(to), _) => Plan::Convert { from: source.to_string(), to: to.to_string(), why: Why::Pages, instead },
             (None, Some(format)) => Plan::Send { format: format.to_string() },
             (None, None) => Plan::Impossible { why: Blocked::NoTarget },
         };
@@ -127,7 +150,7 @@ fn first_time(profile: &str, reader: &[&str], book_upper: &[String]) -> Plan {
     match (target, sendable) {
         // converting to something as poor as what the book has gains nothing
         (Some(to), Some(format)) if poor_on(profile, to, &book_upper) => Plan::Send { format: format.to_string() },
-        (Some(to), _) => Plan::Convert { from: source.to_string(), to: to.to_string(), why },
+        (Some(to), _) => Plan::Convert { from: source.to_string(), to: to.to_string(), why, instead: None },
         (None, Some(format)) => Plan::Send { format: format.to_string() },
         (None, None) => Plan::Impossible { why: Blocked::NoTarget },
     }
@@ -156,7 +179,12 @@ mod tests {
     }
 
     fn convert(from: &str, to: &str, why: Why) -> Plan {
-        Plan::Convert { from: from.into(), to: to.into(), why }
+        Plan::Convert { from: from.into(), to: to.into(), why, instead: None }
+    }
+
+    /// A PDF to convert, or to make into a CBZ when it has no text.
+    fn pages_or_cbz(to: &str) -> Plan {
+        Plan::Convert { from: "PDF".into(), to: to.into(), why: Why::Pages, instead: Some("CBZ".into()) }
     }
 
     #[test]
@@ -207,11 +235,18 @@ mod tests {
 
     #[test]
     fn a_pdf_alone_is_converted_only_if_the_user_chooses_it() {
-        assert_eq!(plan_for("kobo", &["PDF"]), convert("PDF", "KEPUB", Why::Pages));
+        // a Kobo opens comics: a PDF of pictures of pages goes as a CBZ instead
+        assert_eq!(plan_for("kobo", &["PDF"]), pages_or_cbz("KEPUB"));
+        assert_eq!(plan_for("pocketbook", &["PDF"]), pages_or_cbz("EPUB"));
+        // a Kindle opens no comic file: nothing changes for it
         assert_eq!(plan_for("kindle", &["PDF"]), convert("PDF", "AZW3", Why::Pages));
         assert_eq!(plan_for("tolino", &["pdf"]), convert("PDF", "EPUB", Why::Pages));
-        // with a comic beside it, the PDF is still the one to convert from
-        assert_eq!(plan_for("kobo", &["PDF", "CBZ"]), convert("PDF", "KEPUB", Why::Pages));
+        // with a comic beside it, the comic, on a reader that opens it; the PDF elsewhere
+        assert_eq!(plan_for("kobo", &["PDF", "CBZ"]), Plan::Send { format: "CBZ".into() });
+        assert_eq!(plan_for("kobo", &["CBR", "PDF"]), Plan::Send { format: "CBR".into() });
+        assert_eq!(plan_for("kindle", &["PDF", "CBZ"]), convert("PDF", "AZW3", Why::Pages));
+        // a DjVu is not read: nothing to make a CBZ from
+        assert_eq!(plan_for("kobo", &["DJVU"]), Plan::Impossible { why: Blocked::PagesOnly });
         // already on the reader as a PDF: it stays one (another format would be another book)
         assert_eq!(kept_on("kobo", &["PDF"], Some("PDF")), Plan::Send { format: "PDF".into() });
         // a reader that opens nothing Armarius writes gets the PDF

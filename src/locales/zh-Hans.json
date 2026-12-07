@@ -130,6 +130,7 @@
     "convertNoSource": "这本书没有可转换的文件（{{detail}}）。",
     "convertUnknownFormat": "Armarius 无法生成 {{detail}} 文件。",
     "convertPdfNoText": "此 PDF 只包含页面图像（扫描件或漫画）：没有可用于制作电子书的文字。",
+    "convertPdfNotPictures": "此 PDF 的第 {{detail}} 页不只是一张图片：图片上还有文字或图形，CBZ 会丢失它们。未生成 CBZ。",
     "shelfMissing": "这个书架已不存在。",
     "shelfName": "请给书架起个名字。",
     "shelfSmart": "智能书架会自动填充，不能手动往上放书。",
@@ -698,12 +699,15 @@
     "pdfConfirm_other": "有 {{n}} 本书只有 PDF。电子书阅读器会按印刷时的样子显示页面，字往往很小；Armarius 可以改为将其转换为 {{formats}}，文字会随屏幕重新排版。转换后的 PDF 总不会十全十美：请检查一遍。新文件保留在书库中，与原 PDF 并列。",
     "pdfConvert": "转换为 {{formats}}",
     "pdfKeep": "发送 PDF",
+    "pdfComics": "只含页面图片的 PDF（漫画、扫描件）没有可重排的文字：改为生成 CBZ，页面保持原样，每屏一页。",
     "ofOwner": "{{owner}}的{{device}}"
   },
   "convert": {
     "title": "转换",
     "hint": "由 {{format}} 文件生成，并存放在书的文件夹中、与原文件并列；原文件不会改动。",
     "pagesWarning": "{{format}} 文件包含的是页面而非文本：保留前请检查结果。",
+    "cbzInstead": "此 PDF 只含页面图片。Armarius 可以把它们原样放进 CBZ（漫画文件）：能打开漫画的阅读器（Kobo、PocketBook，Kindle 不行）会每屏显示一页。",
+    "makeCbz": "生成 CBZ",
     "done": "{{format}} 文件已添加到这本书。",
     "from": "由 {{format}} 转换"
   },

@@ -130,6 +130,7 @@
     "convertNoSource": "這本書沒有可轉換的檔案（{{detail}}）。",
     "convertUnknownFormat": "Armarius 無法產生 {{detail}} 檔案。",
     "convertPdfNoText": "此 PDF 只包含頁面影像（掃描檔或漫畫）：沒有可用於製作電子書的文字。",
+    "convertPdfNotPictures": "此 PDF 的第 {{detail}} 頁不只是一張圖片：圖片上還有文字或圖形，CBZ 會遺失它們。未產生 CBZ。",
     "shelfMissing": "這個書架已不存在。",
     "shelfName": "請為書架取個名稱。",
     "shelfSmart": "智慧書架會自動填滿，無法手動放書。",
@@ -698,12 +699,15 @@
     "pdfConfirm_other": "有 {{n}} 本書只有 PDF。電子書閱讀器會按印刷時的樣子顯示頁面，字往往很小；Armarius 可以改為將其轉換為 {{formats}}，文字會隨螢幕重新排版。轉換後的 PDF 總不會十全十美：請檢查一遍。新檔案保留在書庫中，與原 PDF 並列。",
     "pdfConvert": "轉換為 {{formats}}",
     "pdfKeep": "傳送 PDF",
+    "pdfComics": "只含頁面圖片的 PDF（漫畫、掃描檔）沒有可重排的文字：改為產生 CBZ，頁面保持原樣，每個畫面一頁。",
     "ofOwner": "{{owner}}的{{device}}"
   },
   "convert": {
     "title": "轉換",
     "hint": "由 {{format}} 檔案產生，並存放在書的資料夾中、與原檔案並列；原檔案不會更動。",
     "pagesWarning": "{{format}} 檔案包含的是頁面而非文字：保留前請檢查結果。",
+    "cbzInstead": "此 PDF 只含頁面圖片。Armarius 可以把它們原樣放進 CBZ（漫畫檔案）：能開啟漫畫的閱讀器（Kobo、PocketBook，Kindle 不行）會每個畫面顯示一頁。",
+    "makeCbz": "產生 CBZ",
     "done": "{{format}} 檔案已加入這本書。",
     "from": "由 {{format}} 轉換"
   },

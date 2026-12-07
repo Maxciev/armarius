@@ -177,7 +177,7 @@ Only a Kobo (as a disk) and an Android phone (MTP, over Windows) have been used 
 
 ### Converting and sources, the rest
 
-- MOBI 6 for old Kindles; PDF to CBZ for comics.
+- MOBI 6 for old Kindles. (PDF to CBZ for comics: done 2026-12-07, see the journal; left, a page cut into strips or drawn in vectors, which needs a page drawn into a picture.)
 - Other national catalogues after the BnF (see "Sources by language").
 
 ## Version 1.x: reading
@@ -188,7 +188,7 @@ Only a Kobo (as a disk) and an Android phone (MTP, over Windows) have been used 
 - Highlights and notes kept with the library: one file per book in its folder (`notes.json`), by place and by text, so that they survive a new file of the same book.
 - Footnotes shown in place; a dictionary; a scrolled view; margins, line spacing and justification; a typeface of one's own; real full screen.
 - A book stays open when one goes to another tab and comes back.
-- CBR. Comics and manga: two pages, right to left, the page fitted to the window. A PDF made larger (Ctrl and the wheel) or fitted to the width.
+- CBR. Comics and manga: two pages, right to left, the page fitted to the window. A PDF made larger (Ctrl and the wheel) or fitted to the width. (An EPUB of pages that does not say so, a comic passed through calibre, is read one page a screen since 2026-12-07; an AZW3 of the same kind is not yet.)
 - Reading aloud.
 - The place reached is kept with the library, not on one computer.
 

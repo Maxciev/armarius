@@ -137,6 +137,7 @@
     "convertNoSource": "Keine Datei dieses Buchs kann umgewandelt werden ({{detail}}).",
     "convertUnknownFormat": "Armarius kann keine {{detail}}-Dateien erstellen.",
     "convertPdfNoText": "Dieses PDF enthält nur Bilder von Seiten (ein Scan oder ein Comic): Es gibt keinen Text, aus dem ein E-Book werden kann.",
+    "convertPdfNotPictures": "Seite {{detail}} dieses PDF ist nicht nur ein Bild: Über dem Bild liegen Text oder Zeichnungen, die ein CBZ verlieren würde. Es wurde kein CBZ erstellt.",
     "shelfMissing": "Dieses Regal gibt es nicht mehr.",
     "shelfName": "Geben Sie dem Regal einen Namen.",
     "shelfSmart": "Ein intelligentes Regal füllt sich von selbst: Bücher lassen sich nicht von Hand hineinstellen.",
@@ -739,12 +740,15 @@
     "pdfConfirm_other": "{{n}} Bücher gibt es nur als PDF. Der E-Reader zeigt ihre Seiten so, wie sie gedruckt wurden, oft in kleiner Schrift; Armarius kann sie stattdessen in {{formats}} umwandeln, mit einem Text, der sich dem Bildschirm anpasst. Ein umgewandeltes PDF ist nie ganz perfekt: Sehen Sie sie sich an. Jede neue Datei bleibt in der Bibliothek, neben ihrem PDF.",
     "pdfConvert": "In {{formats}} umwandeln",
     "pdfKeep": "PDF senden",
+    "pdfComics": "Ein PDF, das nur Bilder von Seiten enthält (ein Comic, ein Scan), hat keinen Text, der fließen kann: Es wird stattdessen ein CBZ, mit den Seiten, wie sie sind, eine pro Bildschirm.",
     "ofOwner": "{{device}} von {{owner}}"
   },
   "convert": {
     "title": "Umwandeln",
     "hint": "Aus der {{format}}-Datei erstellt und im Ordner des Buchs neben ihr abgelegt; sie selbst bleibt unverändert.",
     "pagesWarning": "Eine {{format}}-Datei enthält Seiten statt Text: Prüfen Sie das Ergebnis, bevor Sie es behalten.",
+    "cbzInstead": "Dieses PDF enthält nur Bilder von Seiten. Armarius kann sie unverändert in ein CBZ legen, die Datei für Comics: Ein E-Reader, der Comics öffnet (ein Kobo, ein PocketBook, kein Kindle), zeigt sie eine pro Bildschirm.",
+    "makeCbz": "CBZ erstellen",
     "done": "Die {{format}}-Datei wurde dem Buch hinzugefügt.",
     "from": "aus {{format}}"
   },
