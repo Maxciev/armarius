@@ -8,7 +8,7 @@ import type { Book, BookDetails, BookEdit, Gone, LibraryView, OwnCovers } from "
 import { CoverTile, CoverViewer, type ViewCover } from "./CoverViewer";
 import { ConvertPanel } from "./ConvertPanel";
 import { CoverSharpen } from "./CoverSharpen";
-import { cycleOf, errorMessage, fmtBytes, thumbUrl, type ShelfBy } from "../library";
+import { cycleOf, errorMessage, fmtBytes, IMAGE_EXTENSIONS, thumbUrl, type ShelfBy } from "../library";
 import { readableFormat } from "../reading";
 import { confirmFirst } from "../dialogs";
 import { say, sayFailed } from "../messages";
@@ -46,7 +46,6 @@ const LANGUAGE_CODES = [
   "cat",
   "lat",
 ];
-const IMAGE_EXTENSIONS = ["jpg", "jpeg", "png", "webp"];
 /** Card field → the label it has elsewhere in the interface. */
 const FIELD_LABELS: Record<string, string> = {
   title: "sort.fields.title",

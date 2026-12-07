@@ -27,6 +27,9 @@ export function fmtIndex(index: number | null | undefined): string {
   return new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 2 }).format(index);
 }
 
+/** The images a cover can be chosen from on this computer. */
+export const IMAGE_EXTENSIONS = ["jpg", "jpeg", "png", "webp"];
+
 let thumbsEpoch = 0;
 /** Books whose cover changed since the thumbnails were last all fetched again: how many times. */
 const thumbChanged = new Map<number, number>();

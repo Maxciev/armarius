@@ -3,8 +3,9 @@ import { CoverTile, CoverViewer, type ViewCover } from "./CoverViewer";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
+import { open } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { errorMessage } from "../library";
+import { errorMessage, IMAGE_EXTENSIONS } from "../library";
 import type { BookDetails, OwnCovers, SpareCover } from "../types";
 import {
   canTypeOwn,
@@ -199,6 +200,26 @@ export function SortBook({ decision: d, choice, position, total, currentThumb, o
       onCoverChanged?.();
     } catch (e) {
       setCoverError(e);
+    }
+  };
+  /** An image of this computer becomes the book's cover, as from the book's page; the one it replaces is kept in the history. */
+  const [pickingFile, setPickingFile] = useState(false);
+  const coverFromFile = async () => {
+    if (bookId === undefined) return;
+    setCoverError(null);
+    setPickingFile(true);
+    try {
+      const picked = await open({ multiple: false, title: t("book.coverDialog"), filters: [{ name: t("book.imageType"), extensions: IMAGE_EXTENSIONS }] });
+      if (typeof picked !== "string") return;
+      await invoke("book_set_cover", { id: bookId, path: picked });
+      setDraft((c) => ({ ...c, cover: "current" }));
+      setCoverStamp((n) => n + 1);
+      loadOwn();
+      onCoverChanged?.();
+    } catch (e) {
+      setCoverError(e);
+    } finally {
+      setPickingFile(false);
     }
   };
 
@@ -470,6 +491,13 @@ export function SortBook({ decision: d, choice, position, total, currentThumb, o
           ))}
         </div>
         {d.covers.length === 0 ? <p className="muted small">{t("sort.coverNone")}</p> : null}
+        {sharpenId !== undefined ? (
+          <p>
+            <button type="button" className="secondary" onClick={coverFromFile} disabled={pickingFile}>
+              {t("book.coverFromFile")}
+            </button>
+          </p>
+        ) : null}
         {coverError ? (
           <p className="banner banner-error" role="alert">
             {errorMessage(coverError)}
