@@ -8,6 +8,7 @@ import { cycleOf, errorMessage, fmtBytes, fmtDuration, normalize, shelfBooks, so
 import { heldCount, readerColor, readerLabel, type KnownReader, type ReaderBook } from "../readers";
 import { seriesText } from "../sorting";
 import { findLocally } from "../finding";
+import { sayFailed } from "../messages";
 
 /** The orders the books to send can be listed in. */
 type ListOrder = "added" | "title" | "author" | "series" | "cycle";
@@ -69,6 +70,7 @@ function watchUnplugged() {
       .then((found) => {
         if (kept && !found.some((d) => d.key === kept!.key)) kept = null;
       })
+      // (asked again in three seconds: the page, when shown, says what fails)
       .catch(() => {});
   }, 3000);
 }
@@ -139,6 +141,7 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
   const refresh = useCallback(async () => {
     invoke<ReaderDevice[]>("devices_other")
       .then(setOthers)
+      // (asked again with the readers, below, whose failure is said: these two only add to them)
       .catch(() => setOthers([]));
     invoke<string[]>("devices_stuck")
       .then(setStuck)
@@ -175,8 +178,8 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
   useEffect(() => {
     invoke<ReaderProfile[]>("device_profiles")
       .then(setProfiles)
-      .catch(() => {});
-  }, []);
+      .catch((e) => sayFailed(t("said.profilesNotRead"), e));
+  }, [t]);
 
   const device = devices?.find((d) => d.root === chosen) ?? devices?.[0] ?? null;
   const deviceKey = device?.key ?? null;
@@ -247,11 +250,15 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
     let current = true;
     invoke<ConvertPlan[]>("convert_plans", { root: deviceRoot })
       .then((found) => current && setPlans(new Map(found.map((p) => [p.book, p]))))
-      .catch(() => current && setPlans(new Map()));
+      .catch((e) => {
+        if (!current) return;
+        setPlans(new Map());
+        sayFailed(t("said.plansNotRead"), e);
+      });
     return () => {
       current = false;
     };
-  }, [deviceRoot, deviceFamily, canSend, lib]);
+  }, [deviceRoot, deviceFamily, canSend, lib, t]);
 
   /** The format a book will be converted into before it is sent, if it will be. */
   const conversion = (book: Book) => {
@@ -473,7 +480,7 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
           {left !== null && left >= 5 ? ` · ${t("reader.timeLeft", { duration: fmtDuration(left) })}` : ""}
         </span>
         <progress max={sending.total || 1} value={sending.done} />
-        <button type="button" className="secondary" onClick={() => invoke("cancel_device_send")}>
+        <button type="button" className="secondary" onClick={() => invoke("cancel_device_send").catch((e) => sayFailed(t("said.sendNotStopped"), e))}>
           {t("reader.stop")}
         </button>
       </div>

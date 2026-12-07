@@ -11,6 +11,7 @@ import { CoverSharpen } from "./CoverSharpen";
 import { cycleOf, errorMessage, fmtBytes, thumbUrl, type ShelfBy } from "../library";
 import { readableFormat } from "../reading";
 import { confirmFirst } from "../dialogs";
+import { say, sayFailed } from "../messages";
 import type { Shelves } from "../finding";
 import { BookShelves } from "./Shelves";
 import { coverLabel, fmtPubdate, languageName, renderMessage, renderSource, safeSummary, seriesText, type CoverSearch } from "../sorting";
@@ -177,7 +178,6 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onChanged
   const [cover, setCover] = useState<string | null>(null);
   const [form, setForm] = useState<Form | null>(null);
   const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
   // "Change the cover": what the sources hold, and the one picked
   const [covers, setCovers] = useState<{ searching: boolean; source: string; found: CoverSearch | null; chosen: string | null } | null>(null);
@@ -206,7 +206,6 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onChanged
     // eslint-disable-next-line react-hooks/set-state-in-effect -- another book: what was shown of the one before goes before it is read
     setDetails(null);
     setForm(null);
-    setNote(null);
     setError(null);
     coverRun.current += 1;
     setCovers(null);
@@ -220,6 +219,7 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onChanged
   const loadSpares = useCallback(() => {
     invoke<OwnCovers>("book_own_covers", { id })
       .then(setOwn)
+      // (the covers kept in reserve are only offered: without them the page has its cover and its search)
       .catch(() => setOwn(null));
   }, [id]);
   useEffect(() => {
@@ -234,8 +234,9 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onChanged
   useEffect(
     () => () => {
       coverRun.current += 1;
-      invoke("cancel_book_cover_search").catch(() => {});
+      invoke("cancel_book_cover_search").catch((e) => sayFailed(i18n.t("said.coverSearchNotStopped"), e));
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- when the page is left, in the language of that moment
     [],
   );
 
@@ -255,7 +256,11 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onChanged
         url = URL.createObjectURL(new Blob([bytes], { type: "image/jpeg" }));
         setCover(url);
       })
-      .catch(() => setCover(null));
+      .catch((e) => {
+        if (cancelled) return;
+        setCover(null);
+        sayFailed(t("said.coverNotRead"), e, { about: details.book.title });
+      });
     return () => {
       cancelled = true;
       if (url) URL.revokeObjectURL(url);
@@ -267,13 +272,12 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onChanged
   const change = async (action: () => Promise<unknown>, done: string | null) => {
     setBusy(true);
     setError(null);
-    setNote(null);
     try {
       await action();
       await reload();
       loadSpares();
       setCoverStamp((n) => n + 1);
-      setNote(done);
+      if (done) say(done, { about: details?.book.title });
       return true;
     } catch (e) {
       setError(e);
@@ -319,7 +323,7 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onChanged
 
   const closeCovers = () => {
     coverRun.current += 1;
-    if (covers?.searching) invoke("cancel_book_cover_search").catch(() => {});
+    if (covers?.searching) invoke("cancel_book_cover_search").catch((e) => sayFailed(t("said.coverSearchNotStopped"), e));
     setCovers(null);
     setCoverStamp((n) => n + 1);
   };
@@ -329,7 +333,6 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onChanged
     const run = ++coverRun.current;
     setForm(null);
     setError(null);
-    setNote(null);
     setCovers({ searching: true, source: "", found: null, chosen: null });
     const unlisten = await listen<string>("book-cover-search", (e) => {
       if (coverRun.current === run) setCovers((c) => (c ? { ...c, source: e.payload } : c));
@@ -425,11 +428,6 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onChanged
       {error ? (
         <p className="banner banner-error" role="alert">
           {errorMessage(error)}
-        </p>
-      ) : null}
-      {note ? (
-        <p className="banner banner-ok" role="status">
-          {note}
         </p>
       ) : null}
 

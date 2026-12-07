@@ -7,6 +7,8 @@ import { listen } from "@tauri-apps/api/event";
 import type { LibraryView, ReleaseStore, WatchEvent } from "./types";
 import type { WatchProgress } from "./components/WatchBar";
 import { releasesBySeries } from "./releases";
+import { sayFailed } from "./messages";
+import i18n from "i18next";
 
 export function useWatch(lib: LibraryView | null, fail: (error: unknown) => void) {
   const [releases, setReleases] = useState<ReleaseStore | null>(null);
@@ -25,7 +27,9 @@ export function useWatch(lib: LibraryView | null, fail: (error: unknown) => void
         } else {
           setWatchRunning(false);
           setWatchProgress(null);
-          invoke<ReleaseStore>("get_releases").then(setReleases);
+          invoke<ReleaseStore>("get_releases")
+            .then(setReleases)
+            .catch((e) => sayFailed(i18n.t("said.releasesNotRead"), e));
         }
       }),
       listen("releases-error", (e) => {
@@ -36,7 +40,7 @@ export function useWatch(lib: LibraryView | null, fail: (error: unknown) => void
     ];
     invoke<ReleaseStore>("get_releases")
       .then(setReleases)
-      .catch(() => {});
+      .catch((e) => sayFailed(i18n.t("said.releasesNotRead"), e));
     return () => {
       unlisten.forEach((p) => p.then((f) => f()));
     };

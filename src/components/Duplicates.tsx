@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { say } from "../messages";
 import { invoke } from "@tauri-apps/api/core";
 import type { Book, DuplicateGroup, DuplicateTwin, LibraryView } from "../types";
 import { errorMessage, fmtBytes, thumbUrl } from "../library";
@@ -34,7 +35,6 @@ export function Duplicates({ lib, onLibraryChanged, onRead }: Props) {
   const [picked, setPicked] = useState<Record<string, number>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
-  const [note, setNote] = useState<string | null>(null);
   const [viewing, setViewing] = useState<{ group: string; start: string } | null>(null);
   const nf = new Intl.NumberFormat(i18n.language);
 
@@ -55,9 +55,9 @@ export function Duplicates({ lib, onLibraryChanged, onRead }: Props) {
   const act = async (action: () => Promise<string | null>) => {
     setBusy(true);
     setError(null);
-    setNote(null);
     try {
-      setNote(await action());
+      const done = await action();
+      if (done) say(done);
     } catch (e) {
       setError(e);
     } finally {
@@ -110,11 +110,6 @@ export function Duplicates({ lib, onLibraryChanged, onRead }: Props) {
       {error ? (
         <p className="banner banner-error" role="alert">
           {errorMessage(error)}
-        </p>
-      ) : null}
-      {note ? (
-        <p className="banner banner-ok" role="status">
-          {note}
         </p>
       ) : null}
       {groups && groups.length === 0 && !error ? <p>{t("dup.none")}</p> : null}

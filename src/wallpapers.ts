@@ -287,6 +287,7 @@ async function addressOf(canvas: HTMLCanvasElement, type: string, quality?: numb
   const url = URL.createObjectURL(await blobOf(canvas, type, quality));
   const image = new Image();
   image.src = url;
+  // (a picture that cannot be decoded ahead is drawn as it comes)
   await image.decode().catch(() => undefined);
   return url;
 }

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
+import { putAway, sayFailed } from "./messages";
 import { useTranslation } from "react-i18next";
 import { BOOK_EXTENSIONS, type AddReport, type AdoptProgress, type AdoptReport, type LibraryView } from "./types";
 import { bumpThumbs, type SortKey } from "./library";
@@ -20,7 +21,6 @@ interface Options {
   showLibrary: (asked: number, view: LibraryView, fresh?: boolean) => boolean;
   setStatus: (status: "loading" | "ready" | "empty") => void;
   fail: (error: unknown) => void;
-  setMessage: (message: string | null) => void;
   // the library shown from its top, once books came
   setQuery: (query: string) => void;
   setFilters: (filters: Filters) => void;
@@ -28,7 +28,7 @@ interface Options {
   setView: (view: { kind: "library" }) => void;
 }
 
-export function useAdding({ lib, askLibrary, showLibrary, setStatus, fail, setMessage, setQuery, setFilters, setSort, setView }: Options) {
+export function useAdding({ lib, askLibrary, showLibrary, setStatus, fail, setQuery, setFilters, setSort, setView }: Options) {
   const { t, i18n } = useTranslation();
   const [adoption, setAdoption] = useState<Adoption>(NO_ADOPTION);
   // what taking a folder as the library did, shown until closed
@@ -40,8 +40,8 @@ export function useAdding({ lib, askLibrary, showLibrary, setStatus, fail, setMe
   // Taking a folder as the library, where it is: at the first opening, or another folder later.
   const startAdopt = useCallback(
     async (target: string) => {
-      fail(null);
-      setMessage(null);
+      // (what was said before is in the list: the top of the page is left to what comes)
+      putAway();
       setAdopted(null);
       setAdoption({ running: true, stopping: false, progress: null, report: null });
       const unlisten = await listen<AdoptProgress>("library-adopt", (e) => setAdoption((a) => (a.running ? { ...a, progress: e.payload } : a)));
@@ -65,13 +65,16 @@ export function useAdding({ lib, askLibrary, showLibrary, setStatus, fail, setMe
         unlisten();
       }
     },
-    [showLibrary, setView, askLibrary, fail, setMessage, setStatus, setQuery, setFilters],
+    [showLibrary, setView, askLibrary, fail, setStatus, setQuery, setFilters],
   );
 
   const stopAdopt = useCallback(() => {
     setAdoption((a) => ({ ...a, stopping: true }));
-    invoke("cancel_library_adopt").catch(() => {});
-  }, []);
+    invoke("cancel_library_adopt").catch((e) => {
+      setAdoption((a) => ({ ...a, stopping: false }));
+      sayFailed(i18n.t("said.adoptNotStopped"), e);
+    });
+  }, [i18n]);
 
   /** Adds book files (picked in a dialog when none are given) to Armarius's library. */
   const addBooks = useCallback(
@@ -92,8 +95,8 @@ export function useAdding({ lib, askLibrary, showLibrary, setStatus, fail, setMe
       } catch {
         // the adding itself says what is wrong
       }
-      fail(null);
-      setMessage(null);
+      // (what was said before is in the list: the top of the page is left to what comes)
+      putAway();
       setAdded(null);
       setAdding({ done: 0, total: 0 });
       const unlisten = await listen<[number, number]>("library-add", (e) => setAdding({ done: e.payload[0], total: e.payload[1] }));
@@ -116,7 +119,7 @@ export function useAdding({ lib, askLibrary, showLibrary, setStatus, fail, setMe
         setAdding(null);
       }
     },
-    [t, i18n, showLibrary, setView, askLibrary, fail, setMessage, setQuery, setFilters, setSort],
+    [t, i18n, showLibrary, setView, askLibrary, fail, setQuery, setFilters, setSort],
   );
 
   // Files or folders dropped onto the window are added to the library.
@@ -165,8 +168,8 @@ export function useAdding({ lib, askLibrary, showLibrary, setStatus, fail, setMe
       .then((files) => {
         if (files.length) addBooks(files, true);
       })
-      .catch(() => {});
-  }, [canAdd, openedTick, addBooks]);
+      .catch((e) => sayFailed(t("said.openedNotAdded"), e));
+  }, [canAdd, openedTick, addBooks, t]);
 
   return { adoption, adopted, setAdopted, adding, added, setAdded, dropping, startAdopt, stopAdopt, addBooks, canAdd };
 }

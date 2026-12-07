@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { sayFailed } from "../messages";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type { Book, LibraryView, OverlapsFound } from "../types";
@@ -125,7 +126,7 @@ export function Overlaps({ lib, onRead, onOpenBook, onRemoved }: Props) {
         <div className="import-bar enhance-bar" role="status">
           <span>{running.total ? t("overlap.reading", { done: nf.format(running.done), total: nf.format(running.total) }) : t("overlap.comparing")}</span>
           <progress max={running.total || undefined} value={running.total ? running.done : undefined} />
-          <button type="button" className="secondary" onClick={() => invoke("cancel_overlaps").catch(() => {})}>
+          <button type="button" className="secondary" onClick={() => invoke("cancel_overlaps").catch((e) => sayFailed(t("said.overlapsNotStopped"), e))}>
             {t("folder.stop")}
           </button>
         </div>

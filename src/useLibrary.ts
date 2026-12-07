@@ -9,6 +9,8 @@ import type { Book, BookDetails, LibraryChanged, LibraryView, ReadingProgress, S
 import { bumpThumb, bumpThumbs } from "./library";
 import { LibraryLine } from "./libraryLine";
 import { enhancing, useEnhanceLine } from "./enhancing";
+import { putAway, sayFailed } from "./messages";
+import i18n from "i18next";
 
 const STARTED = performance.now();
 
@@ -16,6 +18,8 @@ export function useLibrary(fail: (error: unknown) => void) {
   const [lib, setLib] = useState<LibraryView | null>(null);
   // the order in which the library's answers and its books' changes come (see `libraryLine.ts`)
   const libLine = useRef(new LibraryLine());
+  // (offered when the library could not be asked again after a change from outside)
+  const again = useRef<() => Promise<unknown>>(async () => null);
   /** Shows the answer to a question for the whole library, unless a newer one is shown already. */
   const showLibrary = useCallback((asked: number, view: LibraryView, fresh = false): boolean => {
     const shown = libLine.current.answer(asked, view, fresh);
@@ -84,7 +88,7 @@ export function useLibrary(fail: (error: unknown) => void) {
           (found) => {
             if (found && showLibrary(asked, found)) bumpThumbs();
           },
-          () => {},
+          (e) => sayFailed(i18n.t("said.libraryNotRead"), e, { next: { label: i18n.t("foot.rescan"), run: () => void again.current() } }),
         );
         return;
       }
@@ -98,7 +102,7 @@ export function useLibrary(fail: (error: unknown) => void) {
 
   /** Reads the library folder again (changes made by another device or by hand). */
   const rescan = useCallback(async (): Promise<ScanReport | null> => {
-    fail(null);
+    putAway();
     const asked = libLine.current.ask();
     try {
       const { view, report } = await invoke<{ view: LibraryView; report: ScanReport }>("rescan_library");
@@ -109,6 +113,9 @@ export function useLibrary(fail: (error: unknown) => void) {
       return null;
     }
   }, [showLibrary, fail]);
+  useEffect(() => {
+    again.current = rescan;
+  }, [rescan]);
 
   /**
    * After many books were written at once ("To organize", duplicates merged): the whole library
