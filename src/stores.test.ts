@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { normalizePublisher, publisherPolicy } from "./metadata/publishers";
-import { affiliateUrl, appleLink, buyPlan, sortLinks } from "./stores";
+import { affiliateUrl, appleLink, buyPlan, servedByFrenchStores, sortLinks } from "./stores";
 
 describe("publisherPolicy", () => {
   it.each([
@@ -103,6 +103,52 @@ describe("buyPlan", () => {
     expect(english.links.find((l) => l.id === "bookshopUk")!.url).toBe(
       "https://www.awin1.com/cread.php?awinmid=62675&awinaffid=3169978&ued=https%3A%2F%2Fuk.bookshop.org%2Fsearch%3Fkeywords%3DMort%2520Terry%2520Pratchett",
     );
+  });
+
+  it("offers Fnac and Cultura for an English book to a reader with a French window", () => {
+    const plan = buyPlan({ title: "Project Hail Mary", authors: ["Andy Weir"], language: "en" }, { interfaceLanguage: "fr" });
+    const ids = plan.links.map((l) => l.id);
+    expect(ids).toEqual(expect.arrayContaining(["fnac", "cultura", "bookshop", "bookshopUk", "ebooks"]));
+    // Leslibraires.fr stays with French books.
+    expect(ids).not.toContain("leslibraires");
+    expect(plan.links.find((l) => l.id === "fnac")).toMatchObject({ url: "https://www.fnac.com/SearchResult/ResultList.aspx?Search=Project%20Hail%20Mary%20Andy%20Weir", affiliate: false });
+    // Cultura stays a paid link, marked as such.
+    expect(plan.links.find((l) => l.id === "cultura")).toMatchObject({
+      url: "https://www.awin1.com/cread.php?awinmid=113876&awinaffid=3169978&ued=https%3A%2F%2Fwww.cultura.com%2Fsearch%2Fresults%3Fsearch_query%3DProject%2520Hail%2520Mary%2520Andy%2520Weir",
+      affiliate: true,
+    });
+  });
+
+  it("offers them to a reader who chose a French store, whatever the window's language", () => {
+    const plan = buyPlan({ title: "Project Hail Mary", authors: ["Andy Weir"], language: "en" }, { interfaceLanguage: "en", preferred: "fnac" });
+    expect(plan.links[0].id).toBe("fnac");
+    expect(plan.links.map((l) => l.id)).toContain("cultura");
+  });
+
+  it.each([
+    ["en", null],
+    ["en", "kobo"],
+    ["de", null],
+    [null, null],
+  ])("does not offer them for an English book with a window in %s and %s chosen", (interfaceLanguage, preferred) => {
+    const plan = buyPlan({ title: "Project Hail Mary", authors: ["Andy Weir"], language: "en" }, { interfaceLanguage, preferred });
+    const ids = plan.links.map((l) => l.id);
+    expect(ids).not.toContain("cultura");
+    expect(ids).not.toContain("fnac");
+  });
+
+  it("changes nothing for the other languages when the window is in French", () => {
+    for (const language of ["fr", "de", "es", "it", "ja", null]) {
+      const book = { title: "Mort", authors: ["Terry Pratchett"], language, isbn: "9780552131063" };
+      expect(buyPlan(book, { interfaceLanguage: "fr" }).links).toEqual(buyPlan(book).links);
+    }
+  });
+
+  it("reads the window's language without its region", () => {
+    expect(servedByFrenchStores({ interfaceLanguage: "fr-CA" })).toBe(true);
+    expect(servedByFrenchStores({ interfaceLanguage: "pt-BR" })).toBe(false);
+    expect(servedByFrenchStores({ preferred: "leslibraires" })).toBe(true);
+    expect(servedByFrenchStores({})).toBe(false);
   });
 
   it("gives plain links everywhere when affiliate links are turned off", () => {

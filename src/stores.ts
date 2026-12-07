@@ -116,7 +116,30 @@ export interface BuyPlan {
   appleStorefront: string;
 }
 
-export function buyPlan(book: BookToBuy, options: { preferred?: string | null; affiliate?: boolean } = {}): BuyPlan {
+export interface BuyOptions {
+  /** The store chosen in Settings, listed first. */
+  preferred?: string | null;
+  /** False for plain links everywhere (tests). */
+  affiliate?: boolean;
+  /** The language of Armarius's own window ("fr", "pt-BR"…), which says who the reader is. */
+  interfaceLanguage?: string | null;
+}
+
+/** The French stores, which sell in euros to readers in France. */
+const FRENCH_STORES: StoreId[] = ["fnac", "cultura", "leslibraires"];
+
+/**
+ * A reader a French store serves: Armarius's window in French, or a French store
+ * chosen in Settings. Nothing else is known of the reader (no account, no
+ * location), and both are the reader's own choices. A reader of English with an
+ * English window and no French store chosen is not shown a store in euros.
+ */
+export function servedByFrenchStores(options: BuyOptions): boolean {
+  const ui = options.interfaceLanguage?.split("-")[0];
+  return ui === "fr" || FRENCH_STORES.includes(options.preferred as StoreId);
+}
+
+export function buyPlan(book: BookToBuy, options: BuyOptions = {}): BuyPlan {
   const language = book.language;
   const plan = sourcesFor(language);
   const policy = publisherPolicy(book.publisher);
@@ -138,11 +161,13 @@ export function buyPlan(book: BookToBuy, options: { preferred?: string | null; a
   const english = !language || language === "en";
 
   add("kobo", `https://www.kobo.com/${(language && KOBO_PATH[language]) || "us/en"}/search?query=${q}`, "file");
-  if (language === "fr") {
+  // Fnac and Cultura sell ebooks in English too, in euros: offered for an English
+  // book to the readers they serve. Leslibraires.fr stays with French books.
+  if (language === "fr" || (language === "en" && servedByFrenchStores(options))) {
     add("fnac", `https://www.fnac.com/SearchResult/ResultList.aspx?Search=${q}`, "file");
     add("cultura", `https://www.cultura.com/search/results?search_query=${q}`, "file");
-    add("leslibraires", `https://www.leslibraires.fr/recherche/?q=${isbnOrQuery}`, "file");
   }
+  if (language === "fr") add("leslibraires", `https://www.leslibraires.fr/recherche/?q=${isbnOrQuery}`, "file");
   if (language === "de") {
     add("thalia", `https://www.thalia.de/suche?sq=${q}`, "file");
     add("buecher", buecherSearch(query), "file");
