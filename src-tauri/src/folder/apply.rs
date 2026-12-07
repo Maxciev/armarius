@@ -9,7 +9,7 @@ use super::{edit, index, names};
 use crate::calibre::Book;
 use crate::durable;
 use crate::error::{AppError, AppResult};
-use crate::releases::http::USER_AGENT;
+use crate::net::Client;
 use crate::sorting::review::{self, BookChoice, ReviewBatch};
 use crate::sorting::{Cover, Decision, Message};
 use image::codecs::jpeg::JpegEncoder;
@@ -198,12 +198,15 @@ fn host_allowed(url: &str) -> bool {
     COVER_HOSTS.iter().any(|allowed| host == *allowed || host.ends_with(&format!(".{allowed}")))
 }
 
-/// Checks that the bytes are the image expected, and returns it as a JPEG file.
+/// Checks that the bytes are the image expected, and returns it as a JPEG file. A JPEG is kept as
+/// it is, so it is only checked, read at an eighth of its size: one too large to decode whole is
+/// kept as well.
 pub fn checked_jpeg(bytes: &[u8], cover: &Cover) -> Result<Vec<u8>, String> {
     let reader = ImageReader::new(Cursor::new(bytes)).with_guessed_format().map_err(|e| e.to_string())?;
     let format = reader.format();
-    let image = crate::convert::bounds::cover(reader).map_err(|e| format!("not an image: {e}"))?;
-    let (w, h) = (image.width(), image.height());
+    // (as small as the format allows: a JPEG is kept as it is, its pixels are not used)
+    let read = crate::convert::bounds::cover_smaller(reader, Some(1)).map_err(|e| format!("not an image: {e}"))?;
+    let ((w, h), image) = (read.full, read.image);
     if (h as f64) < cover.h as f64 * 0.95 || (w as f64) < cover.w as f64 * 0.95 {
         return Err(format!("unexpected image: {w}x{h} instead of {}x{}", cover.w, cover.h));
     }
@@ -222,15 +225,21 @@ pub fn download_cover(cover: &Cover) -> AppResult<Vec<u8>> {
     if let Some(source) = &cover.source_url {
         urls.push(source.replace("http://www.archive.org", "https://archive.org"));
     }
-    let agent: ureq::Agent = ureq::Agent::config_builder().http_status_as_error(true).timeout_global(Some(Duration::from_secs(90))).build().into();
+    urls.retain(|u| host_allowed(u));
+    download_from(&urls, cover, MAX_COVER_BYTES)
+}
+
+/// The first of `urls` that gives the cover expected, each read up to `limit` bytes: a cover
+/// larger than that is stopped there and not decoded.
+fn download_from(urls: &[String], cover: &Cover, limit: u64) -> AppResult<Vec<u8>> {
+    let client = Client::new(Duration::from_secs(90), None);
     let mut last = AppError::new("coverUnavailable", &cover.full);
-    for url in urls.iter().filter(|u| host_allowed(u)) {
-        let bytes = agent
-            .get(url)
-            .header("User-Agent", USER_AGENT)
-            .call()
-            .map_err(|e| e.to_string())
-            .and_then(|mut response| response.body_mut().with_config().limit(MAX_COVER_BYTES).read_to_vec().map_err(|e| e.to_string()));
+    for url in urls {
+        let bytes = match client.get("cover", url, &[], limit) {
+            Ok((200..=299, bytes)) => Ok(bytes),
+            Ok((status, _)) => Err(format!("HTTP {status}")),
+            Err(e) => Err(e),
+        };
         match bytes.and_then(|b| checked_jpeg(&b, cover)) {
             Ok(jpeg) => return Ok(jpeg),
             Err(e) => last = AppError::new("coverUnavailable", format!("{url}: {e}")),
@@ -1133,5 +1142,25 @@ mod tests {
         assert!(!host_allowed("https://evil.example/mzstatic.com/x.jpg"));
         assert!(!host_allowed("https://mzstatic.com.evil.example/x.jpg"));
         assert!(!host_allowed("https://192.168.1.1/x.jpg"));
+    }
+
+    #[test]
+    fn a_cover_that_never_ends_is_stopped_at_its_limit() {
+        // (`download_cover` keeps the addresses of its six sites only: the server here is asked
+        // through what it calls after)
+        let (url, _) = crate::net::testing::endless();
+        let cover = Cover { w: 40, h: 60, full: url.clone(), ..Default::default() };
+        let error = download_from(&[url], &cover, 1 << 20).unwrap_err();
+        assert_eq!(error.code, "coverUnavailable");
+        assert!(error.detail.ends_with("the answer is larger than 1 MB: the download was stopped there"), "{}", error.detail);
+    }
+
+    #[test]
+    fn a_jpeg_cover_too_large_to_decode_whole_is_checked_smaller_and_kept_whole() {
+        // 30,000 pixels a side: beyond what is decoded whole, checked at an eighth of its size
+        let huge = crate::convert::bounds::jpeg_said(30_000, 30_000);
+        assert_eq!(checked_jpeg(&huge, &Cover { w: 30_000, h: 30_000, ..Default::default() }).unwrap(), huge);
+        // and still refused when it is not the size the source announced
+        assert!(checked_jpeg(&huge, &Cover { w: 40_000, h: 40_000, ..Default::default() }).is_err());
     }
 }

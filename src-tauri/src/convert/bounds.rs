@@ -20,6 +20,9 @@
 use crate::error::{AppError, AppResult};
 use std::io::{Read, Seek};
 
+#[cfg(test)]
+pub(crate) use tests::jpeg_said;
+
 /// The most one part of an archive may unpack to.
 pub const PART_BYTES: u64 = 256 << 20;
 /// The most all the parts of an archive read for one book may unpack to.
@@ -132,6 +135,132 @@ pub fn cover_bytes(data: &[u8]) -> AppResult<image::DynamicImage> {
 pub fn cover_file(path: &std::path::Path) -> AppResult<image::DynamicImage> {
     let not_opened = |e: &dyn std::fmt::Display| not_read(&format!("{}: {e}", path.display()));
     cover(image::ImageReader::open(path).map_err(|e| not_opened(&e))?.with_guessed_format().map_err(|e| not_opened(&e))?)
+}
+
+/// A cover decoded no larger than it has to be, and the size it has in full.
+pub struct Smaller {
+    pub image: image::DynamicImage,
+    /// Its width and height in full, as its header says.
+    pub full: (u32, u32),
+}
+
+/// Decodes a cover smaller where its format allows it (a JPEG, at a half, a quarter or an eighth
+/// of its size): no smaller than `height` pixels high when it is given (`Some(1)`: as small as it
+/// can be), and never beyond the limits of `cover`. A JPEG beyond them is read at the first of those sizes within them, rather
+/// than refused; any other picture beyond them is refused as `cover` refuses it. Within the limits
+/// and with no `height`, it is decoded whole, as `cover` does.
+pub fn cover_smaller<R: std::io::BufRead + Seek>(reader: image::ImageReader<R>, height: Option<u32>) -> AppResult<Smaller> {
+    if reader.format() != Some(image::ImageFormat::Jpeg) {
+        let image = decode(reader, false)?;
+        return Ok(Smaller { full: (image.width(), image.height()), image });
+    }
+    let mut inner = reader.into_inner();
+    let start = inner.stream_position().map_err(|e| not_read(&e))?;
+    if let Some(smaller) = smaller_jpeg(&mut inner, height)? {
+        return Ok(smaller);
+    }
+    // whole: the usual decoder, which reads more kinds of JPEG
+    inner.seek(std::io::SeekFrom::Start(start)).map_err(|e| not_read(&e))?;
+    let image = decode(image::ImageReader::with_format(inner, image::ImageFormat::Jpeg), false)?;
+    Ok(Smaller { full: (image.width(), image.height()), image })
+}
+
+/// `cover_smaller`, from a picture file.
+pub fn cover_file_smaller(path: &std::path::Path, height: Option<u32>) -> AppResult<Smaller> {
+    let not_opened = |e: &dyn std::fmt::Display| not_read(&format!("{}: {e}", path.display()));
+    cover_smaller(image::ImageReader::open(path).map_err(|e| not_opened(&e))?.with_guessed_format().map_err(|e| not_opened(&e))?, height)
+}
+
+/// `cover_smaller`, from the bytes of a picture.
+pub fn cover_bytes_smaller(data: &[u8], height: Option<u32>) -> AppResult<Smaller> {
+    cover_smaller(image::ImageReader::new(std::io::Cursor::new(data)).with_guessed_format().map_err(|e| not_read(&e))?, height)
+}
+
+/// How much smaller a JPEG of `width` × `height` pixels, of `channels` bytes a pixel, is read: 1
+/// (whole), 2, 4 or 8. `wanted` is the least height asked for. None when even an eighth is beyond
+/// the limits.
+fn jpeg_scale(width: u32, height: u32, channels: u64, wanted: Option<u32>) -> Option<u32> {
+    let fits = |d: u32| {
+        let (w, h) = (width.div_ceil(d), height.div_ceil(d));
+        w <= PICTURE_SIDE && h <= PICTURE_SIDE && u64::from(w) * u64::from(h) * channels <= PICTURE_BYTES
+    };
+    let fitting: Vec<u32> = [1, 2, 4, 8].into_iter().filter(|&d| fits(d)).collect();
+    let largest = *fitting.first()?;
+    Some(match wanted {
+        // the smallest that is still as high as asked; when none is, the largest that fits
+        Some(wanted) => fitting.iter().rev().copied().find(|&d| height.div_ceil(d) >= wanted).unwrap_or(largest),
+        None => largest,
+    })
+}
+
+/// A JPEG read smaller by `jpeg_decoder`, which decodes it at a fraction of its size (from the
+/// lower frequencies of each block): what is not held is never made. None when it is to be read
+/// whole, or is of a kind read by the usual decoder only (lossless, more than 8 bits).
+fn smaller_jpeg<R: std::io::BufRead>(reader: &mut R, wanted: Option<u32>) -> AppResult<Option<Smaller>> {
+    use jpeg_decoder::{CodingProcess, PixelFormat};
+    let mut decoder = jpeg_decoder::Decoder::new(reader);
+    // (a header it cannot read: the usual decoder says what is wrong)
+    if decoder.read_info().is_err() {
+        return Ok(None);
+    }
+    let Some(info) = decoder.info() else { return Ok(None) };
+    let channels: u64 = match info.pixel_format {
+        PixelFormat::L8 => 1,
+        PixelFormat::RGB24 => 3,
+        PixelFormat::CMYK32 => 4,
+        PixelFormat::L16 => return Ok(None),
+    };
+    if info.coding_process == CodingProcess::Lossless {
+        return Ok(None);
+    }
+    let (w, h) = (u32::from(info.width), u32::from(info.height));
+    let limits = format!("{PICTURE_SIDE} pixels a side, {} decoded", size(PICTURE_BYTES));
+    let beyond = || refused(format!("a picture of {w} × {h} pixels is beyond what a book holds, even read at an eighth of its size ({limits})"));
+    let Some(scale) = jpeg_scale(w, h, channels, wanted) else { return Err(beyond()) };
+    if scale == 1 {
+        return Ok(None);
+    }
+    // read smaller because it is beyond the limits, or only because it is enough: in that case a
+    // JPEG this decoder fails on is left to the usual one
+    let needed = jpeg_scale(w, h, channels, None) != Some(1);
+    // a progressive JPEG holds every block of the whole picture until its last pass, whatever
+    // size it is read at: two bytes for each of its 64 values, for each pixel of each channel
+    if info.coding_process == CodingProcess::DctProgressive && u64::from(w) * u64::from(h) * 2 * channels > PICTURE_BYTES {
+        return Err(beyond());
+    }
+    decoder.set_max_decoding_buffer_size(PICTURE_BYTES as usize);
+    // (the decoder takes the first fraction that is as large as asked on either side: the longer
+    // side alone is asked, so that the shorter cannot choose an eighth)
+    let asked = if w >= h { (w.div_ceil(scale) as u16, u16::MAX) } else { (u16::MAX, h.div_ceil(scale) as u16) };
+    let decoded = decoder.scale(asked.0, asked.1).and_then(|size| Ok((size, decoder.decode()?)));
+    let ((sw, sh), pixels) = match decoded {
+        Ok(decoded) => decoded,
+        Err(_) if !needed => return Ok(None),
+        Err(e) => return Err(not_read(&e)),
+    };
+    let (sw, sh) = (u32::from(sw), u32::from(sh));
+    if (sw, sh) != (w.div_ceil(scale), h.div_ceil(scale)) {
+        return Err(not_read(&format!("read at {sw} × {sh} instead of {} × {}", w.div_ceil(scale), h.div_ceil(scale))));
+    }
+    let image = match info.pixel_format {
+        PixelFormat::L8 => image::GrayImage::from_raw(sw, sh, pixels).map(image::DynamicImage::ImageLuma8),
+        PixelFormat::RGB24 => image::RgbImage::from_raw(sw, sh, pixels).map(image::DynamicImage::ImageRgb8),
+        _ => image::RgbImage::from_raw(sw, sh, cmyk_to_rgb(&pixels)).map(image::DynamicImage::ImageRgb8),
+    };
+    let image = image.ok_or_else(|| not_read(&"the decoded picture is not the size it says"))?;
+    Ok(Some(Smaller { image, full: (w, h) }))
+}
+
+/// The colours of a CMYK JPEG on a screen, as the `image` crate turned them when it read JPEGs
+/// with `jpeg_decoder` (0.24).
+fn cmyk_to_rgb(pixels: &[u8]) -> Vec<u8> {
+    let (cmyk, _) = pixels.as_chunks::<4>();
+    cmyk.iter()
+        .flat_map(|&[c, m, y, k]| {
+            let k = 255 - u32::from(k);
+            [c, m, y].map(|c| ((255 - u32::from(c)) * k / 255) as u8)
+        })
+        .collect()
 }
 
 fn not_read(e: &dyn std::fmt::Display) -> AppError {
@@ -331,6 +460,72 @@ pub(crate) mod tests {
         let read = picture(&cover).unwrap();
         assert_eq!((read.width(), read.height()), (400, 640));
         assert!(refusal(picture(b"not a picture")).starts_with("a picture could not be read"));
+    }
+
+    /// A grey JPEG of `width` × `height` pixels, written by hand so that each block of 8 × 8 costs
+    /// two bits: a table of quantization of ones, and a table for the first value and one for the
+    /// others, each of one code ("no change", "the block ends"). 30,000 pixels a side is 3.5 MB.
+    pub fn jpeg_said(width: u16, height: u16) -> Vec<u8> {
+        let mut out = vec![0xFF, 0xD8];
+        out.extend([0xFF, 0xDB, 0x00, 0x43, 0x00]);
+        out.extend([1u8; 64]);
+        // one channel, 8 bits, not subsampled, quantized by table 0
+        out.extend([0xFF, 0xC0, 0x00, 0x0B, 0x08]);
+        out.extend(height.to_be_bytes());
+        out.extend(width.to_be_bytes());
+        out.extend([0x01, 0x01, 0x11, 0x00]);
+        for class in [0x00, 0x10] {
+            out.extend([0xFF, 0xC4, 0x00, 0x14, class, 1]);
+            out.extend([0u8; 15]);
+            out.push(0x00);
+        }
+        out.extend([0xFF, 0xDA, 0x00, 0x08, 0x01, 0x01, 0x00, 0x00, 0x3F, 0x00]);
+        let bits = 2 * u64::from(width).div_ceil(8) * u64::from(height).div_ceil(8);
+        out.extend(std::iter::repeat_n(0u8, (bits / 8) as usize));
+        if !bits.is_multiple_of(8) {
+            // the last byte filled with ones, as the format wants
+            out.push((1u8 << (8 - bits % 8)) - 1);
+        }
+        out.extend([0xFF, 0xD9]);
+        out
+    }
+
+    #[test]
+    fn a_jpeg_is_read_at_the_smallest_size_asked_within_the_limits() {
+        // a cover of 1,600 × 2,560 for a thumbnail 360 high: a quarter (640 high), not an eighth (320)
+        assert_eq!(jpeg_scale(1_600, 2_560, 3, Some(360)), Some(4));
+        // already small: whole
+        assert_eq!(jpeg_scale(400, 600, 3, Some(360)), Some(1));
+        assert_eq!(jpeg_scale(1_600, 2_560, 3, None), Some(1));
+        // beyond the limits: the first fraction within them, by the side and by the memory
+        assert_eq!(jpeg_scale(30_000, 30_000, 1, None), Some(2));
+        assert_eq!(jpeg_scale(30_000, 30_000, 3, None), Some(4));
+        assert_eq!(jpeg_scale(30_000, 30_000, 3, Some(360)), Some(8));
+        // beyond them even at an eighth
+        assert_eq!(jpeg_scale(PICTURE_SIDE * 8 + 8, 1, 1, None), None);
+    }
+
+    #[test]
+    fn a_jpeg_beyond_the_limits_is_read_smaller() {
+        let wide = jpeg_said(25_000, 8);
+        // the converter refuses it, and so does a cover read whole
+        assert!(refusal(picture(&wide)).contains("beyond what a book holds"));
+        assert!(refusal(cover_bytes(&wide)).contains("beyond what a book holds"));
+        // read smaller, it is half its size
+        let smaller = cover_bytes_smaller(&wide, None).unwrap();
+        assert_eq!((smaller.full, smaller.image.width(), smaller.image.height()), ((25_000, 8), 12_500, 4));
+        // a PNG cannot be read smaller: refused as before
+        assert!(refusal(cover_bytes_smaller(&png_said(PICTURE_SIDE + 1, 1), None)).contains("beyond what a book holds"));
+        // a JPEG within the limits is read whole, by the usual decoder
+        let mut real = Vec::new();
+        image::DynamicImage::new_rgb8(400, 640).write_to(&mut std::io::Cursor::new(&mut real), image::ImageFormat::Jpeg).unwrap();
+        let whole = cover_bytes_smaller(&real, None).unwrap();
+        assert_eq!((whole.full, whole.image.width(), whole.image.height()), ((400, 640), 400, 640));
+        // and at a quarter for a picture 160 high
+        let quarter = cover_bytes_smaller(&real, Some(160)).unwrap();
+        assert_eq!((quarter.full, quarter.image.width(), quarter.image.height()), ((400, 640), 100, 160));
+        // not a picture
+        assert!(refusal(cover_bytes_smaller(b"not a picture", None)).starts_with("a picture could not be read"));
     }
 
     #[test]

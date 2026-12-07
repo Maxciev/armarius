@@ -8,6 +8,7 @@ export function inOrder(): <T>(call: () => Promise<T>) => Promise<T> {
   let last: Promise<unknown> = Promise.resolve();
   return (call) => {
     const next = last.then(call, call);
+    // (the failure is the caller's, in `next`: the line only goes on)
     last = next.catch(() => {});
     return next;
   };

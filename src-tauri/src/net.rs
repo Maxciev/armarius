@@ -9,6 +9,10 @@
 //! reserves its start under the lock, then waits with the lock released: a request to another
 //! service never waits behind it, and two requests to one service still start the pause apart.
 //! A "not found" (or any refusal that a second try cannot change) is answered at once.
+//!
+//! The body of an answer is read up to a limit that the one who asks sets (a cover, a page of a
+//! catalogue, the cover engine's archive): past it the download stops, and says so (`Unread`). An
+//! answer that never ends is cut there, long before its time runs out.
 
 use std::collections::HashMap;
 use std::hash::Hash;
@@ -77,6 +81,57 @@ pub enum Failure<E> {
     Failed(E),
 }
 
+/// Why the body of an answer was not read whole.
+#[derive(Debug, PartialEq)]
+pub enum Unread {
+    /// It went past the limit the one who asked set, in bytes: the download stopped there.
+    TooLarge(u64),
+    /// The network failed while it was read, or it is not what was expected (JSON).
+    Broken(String),
+}
+
+impl std::fmt::Display for Unread {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Unread::TooLarge(limit) => write!(f, "the answer is larger than {}: the download was stopped there", size(*limit)),
+            Unread::Broken(e) => f.write_str(e),
+        }
+    }
+}
+
+/// "60 MB", "64 KB", "14 bytes".
+fn size(bytes: u64) -> String {
+    match bytes {
+        _ if bytes >= 1 << 20 => format!("{} MB", bytes >> 20),
+        _ if bytes >= 1 << 10 => format!("{} KB", bytes >> 10),
+        _ => format!("{bytes} bytes"),
+    }
+}
+
+/// What an error of the network says, once read: a limit passed is `TooLarge`.
+pub fn unread(e: impl Into<ureq::Error>) -> Unread {
+    match e.into() {
+        ureq::Error::BodyExceedsLimit(limit) => Unread::TooLarge(limit),
+        e => Unread::Broken(e.to_string()),
+    }
+}
+
+/// The body of an answer, up to `limit` bytes.
+pub fn read_body(response: &mut ureq::http::Response<ureq::Body>, limit: u64) -> Result<Vec<u8>, Unread> {
+    response.body_mut().with_config().limit(limit).read_to_vec().map_err(unread)
+}
+
+/// The body of an answer as JSON, up to `limit` bytes.
+pub fn read_json<T: serde::de::DeserializeOwned>(response: &mut ureq::http::Response<ureq::Body>, limit: u64) -> Result<T, Unread> {
+    serde_json::from_slice(&read_body(response, limit)?).map_err(|e| Unread::Broken(e.to_string()))
+}
+
+/// The body of an answer to read as it comes, up to `limit` bytes: past it, the reader fails with
+/// an error that `unread` reads as `TooLarge`.
+pub fn body_reader(response: &mut ureq::http::Response<ureq::Body>, limit: u64) -> ureq::BodyReader<'_> {
+    response.body_mut().with_config().limit(limit).reader()
+}
+
 /// A client: one agent, one pace per service (`K` names the services), an optional cancel flag.
 pub struct Client<K> {
     agent: ureq::Agent,
@@ -90,6 +145,33 @@ impl<K: Eq + Hash + Copy> Client<K> {
     pub fn new(timeout: Duration, cancel: Option<Arc<AtomicBool>>) -> Self {
         let agent: ureq::Agent = ureq::Agent::config_builder().http_status_as_error(false).timeout_global(Some(timeout)).build().into();
         Client { agent, starts: Mutex::new(HashMap::new()), cancel }
+    }
+
+    /// A client for a long download: `connect` to reach the server, `answer` for its first
+    /// answer, `whole` for all of it.
+    pub fn with_timeouts(connect: Duration, answer: Duration, whole: Duration, cancel: Option<Arc<AtomicBool>>) -> Self {
+        let agent: ureq::Agent =
+            ureq::Agent::config_builder().http_status_as_error(false).timeout_connect(Some(connect)).timeout_recv_response(Some(answer)).timeout_global(Some(whole)).build().into();
+        Client { agent, starts: Mutex::new(HashMap::new()), cancel }
+    }
+
+    /// One GET, asked once: the status and the body, read up to `limit` bytes. The error is a
+    /// sentence: the network's, or the limit passed.
+    pub fn get(&self, service: K, url: &str, headers: &[(&str, &str)], limit: u64) -> Result<(u16, Vec<u8>), String> {
+        let asked = self.ask(service, Duration::ZERO, &Retry::ONCE, |agent| {
+            let mut request = agent.get(url).header("User-Agent", USER_AGENT);
+            for (name, value) in headers {
+                request = request.header(*name, *value);
+            }
+            let mut response = request.call().map_err(|e| e.to_string())?;
+            let body = read_body(&mut response, limit).map_err(|e| e.to_string())?;
+            Ok(Reply { status: response.status().as_u16(), retry_after: None, body })
+        });
+        match asked {
+            Ok(reply) => Ok((reply.status, reply.body)),
+            Err(Failure::Stopped) => Err("cancelled".into()),
+            Err(Failure::Failed(e)) => Err(e),
+        }
     }
 
     pub fn cancelled(&self) -> bool {
@@ -173,6 +255,35 @@ pub(crate) mod testing {
         }
     }
 
+    /// A server whose every answer never ends: a status of 200, no length, and bytes for as long as
+    /// the one who asked reads them. Its address, and the bytes it has sent in all.
+    pub fn endless() -> (String, Arc<std::sync::atomic::AtomicU64>) {
+        let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        let url = format!("http://{}/", listener.local_addr().unwrap());
+        let sent = Arc::new(std::sync::atomic::AtomicU64::new(0));
+        let counted = sent.clone();
+        std::thread::spawn(move || {
+            for stream in listener.incoming() {
+                let Ok(mut stream) = stream else { continue };
+                let counted = counted.clone();
+                std::thread::spawn(move || {
+                    let mut request = Vec::new();
+                    let mut byte = [0u8; 1];
+                    while !request.ends_with(b"\r\n\r\n") && stream.read(&mut byte).map(|n| n == 1).unwrap_or(false) {
+                        request.push(byte[0]);
+                    }
+                    let _ = stream.write_all(b"HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nConnection: close\r\n\r\n");
+                    let chunk = [b'x'; 1 << 16];
+                    // until the one who asked hangs up
+                    while stream.write_all(&chunk).is_ok() {
+                        counted.fetch_add(chunk.len() as u64, std::sync::atomic::Ordering::Relaxed);
+                    }
+                });
+            }
+        });
+        (url, sent)
+    }
+
     /// `answer` gives the status and the body of the request numbered `n`.
     pub fn serve(answer: fn(n: usize) -> (u16, &'static str)) -> Server {
         let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
@@ -222,6 +333,40 @@ mod tests {
             sleep(after);
             flag.store(true, Ordering::Relaxed);
         });
+    }
+
+    #[test]
+    fn an_answer_that_never_ends_is_stopped_at_its_limit() {
+        let (url, sent) = super::testing::endless();
+        let client = Client::<&'static str>::new(Duration::from_secs(60), None);
+        let began = Instant::now();
+        let error = client.get("s", &url, &[], 1 << 20).unwrap_err();
+        // stopped by its limit, not by its time (a minute)
+        assert_eq!(error, "the answer is larger than 1 MB: the download was stopped there");
+        assert!(began.elapsed() < Duration::from_secs(20), "{:?}", began.elapsed());
+        // the same read as it comes, as the engine's archive is
+        let mut response = client.agent.get(&url).call().unwrap();
+        let mut reader = body_reader(&mut response, 1 << 20);
+        let mut kept = Vec::new();
+        let failed = std::io::Read::read_to_end(&mut reader, &mut kept).unwrap_err();
+        assert_eq!(unread(failed), Unread::TooLarge(1 << 20));
+        assert_eq!(kept.len(), 1 << 20);
+        // the server sent what was read, and what its buffers held: no more
+        drop(reader);
+        drop(response);
+        let at_most = 64 << 20;
+        assert!(sent.load(Ordering::Relaxed) < at_most, "{}", sent.load(Ordering::Relaxed));
+    }
+
+    #[test]
+    fn an_answer_within_its_limit_is_read_whole() {
+        let server = serve(|_| (200, "{\"version\": 1}"));
+        let client = Client::<&'static str>::new(Duration::from_secs(5), None);
+        // (14 bytes)
+        assert_eq!(client.get("s", &server.url, &[], 14), Ok((200, b"{\"version\": 1}".to_vec())));
+        assert_eq!(client.get("s", &server.url, &[], 13).unwrap_err(), "the answer is larger than 13 bytes: the download was stopped there");
+        let mut response = client.agent.get(&server.url).call().unwrap();
+        assert_eq!(read_json::<serde_json::Value>(&mut response, 1 << 10).unwrap()["version"], 1);
     }
 
     #[test]

@@ -30,7 +30,7 @@ use super::ncnn;
 use crate::calibre::Book;
 use crate::convert::bounds;
 use crate::error::{AppError, AppResult};
-use crate::releases::http::USER_AGENT;
+use crate::net::{self, Client, Failure, Reply, Retry, USER_AGENT};
 use crate::sorting::evidence::CoverSize;
 use crate::sorting::{Cover, Message};
 use image::codecs::jpeg::JpegEncoder;
@@ -151,16 +151,16 @@ pub fn download(release: &Release, target: &Path, cancel: &AtomicBool, progress:
 /// Downloads `url`, which weighs `bytes`, to `target`; `failed` is the error's code.
 pub fn fetch_to(url: &str, bytes: u64, target: &Path, failed: &'static str, cancel: &AtomicBool, progress: &dyn Fn(u64, u64)) -> AppResult<()> {
     let failed = |e: &dyn std::fmt::Display| AppError::new(failed, e);
-    let agent: ureq::Agent = ureq::Agent::config_builder()
-        .http_status_as_error(true)
-        .timeout_connect(Some(Duration::from_secs(30)))
-        .timeout_recv_response(Some(Duration::from_secs(60)))
-        .timeout_global(Some(Duration::from_secs(45 * 60)))
-        .build()
-        .into();
-    let mut response = agent.get(url).header("User-Agent", USER_AGENT).call().map_err(|e| failed(&e))?;
+    let client = Client::<&'static str>::with_timeouts(Duration::from_secs(30), Duration::from_secs(60), Duration::from_secs(45 * 60), None);
+    let asked = client.ask("engine", Duration::ZERO, &Retry::ONCE, |agent| agent.get(url).header("User-Agent", USER_AGENT).call().map(Reply::of));
+    let mut response = match asked {
+        Ok(reply) if (200..=299).contains(&reply.status) => reply.body,
+        Ok(reply) => return Err(failed(&format!("HTTP {}", reply.status))),
+        Err(Failure::Stopped) => return Err(cancelled()),
+        Err(Failure::Failed(e)) => return Err(failed(&e)),
+    };
     // never more than the archive is known to weigh: anything longer is not the engine
-    let mut body = response.body_mut().with_config().limit(bytes).reader();
+    let mut body = net::body_reader(&mut response, bytes);
     let mut file = File::create(target)?;
     let mut buffer = vec![0u8; 1 << 16];
     let (mut done, mut told) = (0u64, 0u64);
@@ -169,7 +169,7 @@ pub fn fetch_to(url: &str, bytes: u64, target: &Path, failed: &'static str, canc
         if cancel.load(Ordering::Relaxed) {
             return Err(cancelled());
         }
-        let n = body.read(&mut buffer).map_err(|e| failed(&e))?;
+        let n = body.read(&mut buffer).map_err(|e| failed(&net::unread(e)))?;
         if n == 0 {
             break;
         }
@@ -1023,6 +1023,18 @@ mod tests {
         assert!(!dir.join("models").join("realesrgan-x4plus.bin").exists());
         crate::folder::index::close(&data);
         let _ = fs::remove_dir_all(tmp);
+    }
+
+    #[test]
+    fn a_download_that_never_ends_is_stopped_at_the_size_of_the_archive() {
+        let (url, _) = crate::net::testing::endless();
+        let tmp = std::env::temp_dir().join(format!("armarius-enhance-endless-{}", std::process::id()));
+        fs::create_dir_all(&tmp).unwrap();
+        let told = RefCell::new(0u64);
+        let error = fetch_to(&url, 1 << 20, &tmp.join("engine.zip.part"), "enhanceDownloadFailed", &AtomicBool::new(false), &|done, _| *told.borrow_mut() = done).unwrap_err();
+        assert_eq!((error.code, error.detail.as_str()), ("enhanceDownloadFailed", "the answer is larger than 1 MB: the download was stopped there"));
+        assert!(*told.borrow() <= 1 << 20);
+        let _ = fs::remove_dir_all(&tmp);
     }
 
     #[test]

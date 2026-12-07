@@ -21,6 +21,12 @@ const RETRY: Retry = Retry {
     status_wait: |attempt, retry_after| Duration::from_secs(retry_after.unwrap_or(5 * u64::from(attempt)).min(60)),
 };
 
+/// The most an answer in JSON may weigh (the largest, a list of a series' books, is some hundreds
+/// of kilobytes).
+const ANSWER_BYTES: u64 = 16 << 20;
+/// The most a page of a catalogue may weigh.
+const PAGE_BYTES: u64 = 16 << 20;
+
 pub struct Http {
     client: Client<&'static str>,
     retry: Retry,
@@ -47,7 +53,7 @@ impl Http {
     #[allow(clippy::too_many_arguments)]
     pub fn json(&self, service: &'static str, interval: Duration, method: &str, url: &str, query: &[(&str, &str)], headers: &[(&str, &str)], body: Body, auth_error: &'static str) -> AppResult<Value> {
         self.send(service, interval, method, url, query, headers, body, auth_error, None, |response| {
-            response.body_mut().read_json::<Value>().map_err(|e| AppError::new("source", format!("{service}: {e}")))
+            crate::net::read_json::<Value>(response, ANSWER_BYTES).map_err(|e| AppError::new("source", format!("{service}: {e}")))
         })
     }
 
@@ -56,7 +62,7 @@ impl Http {
     /// is sent as it is written: no query is added to it.
     pub fn bytes(&self, service: &'static str, interval: Duration, timeout: Duration, url: &str) -> AppResult<Vec<u8>> {
         self.send(service, interval, "GET", url, &[], &[], Body::None, "source", Some(timeout), |response| {
-            response.body_mut().with_config().limit(16 << 20).read_to_vec().map_err(|e| AppError::new("source", format!("{service}: {e}")))
+            crate::net::read_body(response, PAGE_BYTES).map_err(|e| AppError::new("source", format!("{service}: {e}")))
         })
     }
 

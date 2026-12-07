@@ -108,6 +108,7 @@ export function SortBook({ decision: d, choice, position, total, currentThumb, o
     if (currentSummary === null && bookId !== undefined) {
       invoke<BookDetails>("book_details", { id: bookId })
         .then((details) => setCurrentSummary(details.description ?? ""))
+        // (the summary kept is only shown beside the one found: without it, the choice is still there)
         .catch(() => setCurrentSummary(""));
     }
   };
@@ -151,6 +152,7 @@ export function SortBook({ decision: d, choice, position, total, currentThumb, o
     if (bookId === undefined) return;
     invoke<OwnCovers>("book_own_covers", { id: bookId })
       .then(setOwn)
+      // (the covers kept in reserve are only offered: without them the book has its cover and the covers found)
       .catch(() => setOwn(null));
   }, [bookId]);
   useEffect(loadOwn, [loadOwn]);

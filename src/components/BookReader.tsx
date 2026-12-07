@@ -4,6 +4,7 @@ import { invoke } from "@tauri-apps/api/core";
 import type { Book } from "../types";
 import type { Relocation, TocItem, View as FoliateView } from "../vendor/foliate-js/view.js";
 import { errorMessage } from "../library";
+import { sayAgain, sayFailed } from "../messages";
 import { FONTS, FONT_FACES, PAPERS, fontFaces, SIZE_MAX, SIZE_MIN, SIZE_STEP, guardBook, pageStyles, readableFormat, readingFileName, type ReadingLook, type ReadingPlace } from "../reading";
 
 interface Props {
@@ -73,7 +74,11 @@ export function BookReader({ book, place, look, onLook, onPlace, onBookChanged, 
     const shown = view.current;
     if (!shown) return;
     if (by > 0) turns.current += 1;
-    (by > 0 ? shown.next() : shown.prev()).catch(() => {});
+    // (a page that cannot be turned is said once, not at each key pressed)
+    (by > 0 ? shown.next() : shown.prev()).then(
+      () => sayAgain("reading.turn"),
+      (e) => sayFailed(t("said.pageNotTurned"), e, { once: "reading.turn", about: book.title }),
+    );
   };
   /** The page on that side of the one shown (a book in Arabic or Hebrew goes the other way). */
   const side = (to: "left" | "right") => turn((to === "right") !== rtl ? 1 : -1);
@@ -85,8 +90,11 @@ export function BookReader({ book, place, look, onLook, onPlace, onBookChanged, 
     if (percent === marked.current) return;
     marked.current = percent;
     invoke<Book>("book_mark_reading", { id: book.id, percent })
-      .then((changed) => latest.current.onBookChanged(changed))
-      .catch(() => {});
+      .then((changed) => {
+        latest.current.onBookChanged(changed);
+        sayAgain("reading.mark");
+      })
+      .catch((e) => sayFailed(t("said.readingNotMarked"), e, { once: "reading.mark", about: book.title }));
   };
 
   const onKey = (e: KeyboardEvent) => {
@@ -290,7 +298,7 @@ export function BookReader({ book, place, look, onLook, onPlace, onBookChanged, 
 
   const goTo = (item: TocItem) => {
     setPanel(null);
-    view.current?.goTo(item.href).catch(() => {});
+    view.current?.goTo(item.href).catch((e) => sayFailed(t("said.notReached"), e, { about: book.title }));
   };
   const contents = (items: TocItem[], depth: number) => (
     <ul className={depth ? "reading-toc reading-toc-sub" : "reading-toc"}>
@@ -496,7 +504,7 @@ export function BookReader({ book, place, look, onLook, onPlace, onBookChanged, 
             seeking.current = window.setTimeout(() => {
               view.current
                 ?.goToFraction(to)
-                .catch(() => {})
+                .catch((e) => sayFailed(t("said.notReached"), e, { about: book.title }))
                 .finally(() => setSeek(null));
             }, 180);
           }}

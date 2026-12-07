@@ -1,0 +1,153 @@
+// What happened, as the window shows it (see `messages.ts`): the newest message at the top of the
+// page, and the list of all of them behind the button "Messages" at the bottom of the menu.
+
+import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { putAway, seen, forgetAll, useSaid, type Next, type Said } from "../messages";
+import { OVER, useDismiss } from "../popover";
+
+/**
+ * How long a message stays at the top of the page: longer for a failure. It stays in the list,
+ * and a failure not seen there is counted on the button "Messages" (the top of the page must not
+ * hide the reader's buttons for good).
+ */
+const SHOWN_FOR = 15_000;
+const FAILURE_SHOWN_FOR = 45_000;
+
+function When({ at }: { at: number }) {
+  const { i18n } = useTranslation();
+  const date = new Date(at);
+  return (
+    <time className="said-time" dateTime={date.toISOString()}>
+      {new Intl.DateTimeFormat(i18n.language, { hour: "2-digit", minute: "2-digit" }).format(date)}
+    </time>
+  );
+}
+
+/** One message: what it was about, the sentence, what the system said, what to do next. */
+function Body({ said, onNext }: { said: Said; onNext?: () => void }) {
+  return (
+    <span className="said-body">
+      {said.about ? (
+        <bdi className="said-about" dir="auto">
+          {said.about}
+        </bdi>
+      ) : null}
+      <span className="said-text">{said.text}</span>
+      {said.detail ? <span className="said-detail">{said.detail}</span> : null}
+      {said.next ? (
+        <button
+          type="button"
+          className="link said-next"
+          onClick={() => {
+            said.next?.run();
+            onNext?.();
+          }}
+        >
+          {said.next.label}
+        </button>
+      ) : null}
+    </span>
+  );
+}
+
+/**
+ * The newest message, at the top of the page: read out as it comes (`role="status"`, and
+ * `role="alert"` for a failure), and closed with its button.
+ */
+export function SaidNow() {
+  const { t } = useTranslation();
+  const { list, shown } = useSaid();
+  const said = shown === null ? undefined : list.find((m) => m.id === shown);
+  useEffect(() => {
+    if (!said) return;
+    const timer = window.setTimeout(() => putAway(said.id), said.failed ? FAILURE_SHOWN_FOR : SHOWN_FOR);
+    return () => window.clearTimeout(timer);
+  }, [said]);
+  // (the place is always there, so that what comes into it is read out)
+  return (
+    <div className="said-place" aria-live="polite">
+      {said ? (
+        <div key={said.id} className={said.failed ? "toast toast-failed" : "toast"} role={said.failed ? "alert" : "status"}>
+          <Body said={said} onNext={() => putAway(said.id)} />
+          <button type="button" className="toast-close" onClick={() => putAway(said.id)} aria-label={t("add.close")} title={t("add.close")}>
+            <span aria-hidden="true">×</span>
+          </button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * The button "Messages", and the list it opens: every message since the window opened, newest
+ * first. `actions` are offered under the list, beside "Empty the list".
+ */
+export function SaidList({ actions = [] }: { actions?: Next[] }) {
+  const { t } = useTranslation();
+  const { list, unseen } = useSaid();
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const close = () => {
+    setOpen(false);
+    button.current?.focus();
+  };
+  useDismiss(open, close, box);
+  useEffect(() => {
+    if (!open) return;
+    seen();
+    heading.current?.focus();
+  }, [open]);
+  useEffect(() => {
+    // (looked at while it is open: what comes is seen)
+    if (open && unseen) seen();
+  }, [open, unseen]);
+  if (!list.length && !open) return null;
+  return (
+    <div className="said-list-box" ref={box}>
+      <button ref={button} type="button" className="nav-item said-button" aria-expanded={open} aria-controls="said-list" onClick={() => (open ? close() : setOpen(true))}>
+        <span>{t("said.title")}</span>{" "}
+        {unseen ? (
+          <span className="said-unseen" title={t("said.unseen", { n: unseen })}>
+            <span aria-hidden="true">{unseen}</span>
+            <span className="sr-only">{t("said.unseen", { n: unseen })}</span>
+          </span>
+        ) : null}
+      </button>
+      {open ? (
+        <section id="said-list" className="said-list" aria-labelledby="said-list-title" {...OVER}>
+          <h2 id="said-list-title" tabIndex={-1} ref={heading}>
+            {t("said.title")}
+          </h2>
+          {list.length ? (
+            <ol>
+              {list.map((said) => (
+                <li key={said.id} className={said.failed ? "said-item said-item-failed" : "said-item"}>
+                  <When at={said.at} />
+                  {said.failed ? <span className="sr-only">{t("said.failed")}</span> : null}
+                  <Body said={said} onNext={close} />
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className="muted">{t("said.none")}</p>
+          )}
+          <div className="said-actions">
+            {actions.map((action) => (
+              <button key={action.label} type="button" className="secondary" onClick={action.run}>
+                {action.label}
+              </button>
+            ))}
+            {list.length ? (
+              <button type="button" className="secondary" onClick={forgetAll}>
+                {t("said.forget")}
+              </button>
+            ) : null}
+          </div>
+        </section>
+      ) : null}
+    </div>
+  );
+}

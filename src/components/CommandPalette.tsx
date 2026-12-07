@@ -57,6 +57,7 @@ export function CommandPalette({ commands, findBooks, series, authors, shelves, 
       .then((books) => {
         if (mine === asked.current) setBooksFound({ typed, books: books.slice(0, MOST.books) });
       })
+      // (`findBooks` falls back on the window's own search: nothing is left to fail but the drawing)
       .catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps -- asked when what is typed changes: the window gives a new `findBooks` at each drawing
   }, [typed]);

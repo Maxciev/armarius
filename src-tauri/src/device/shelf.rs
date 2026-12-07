@@ -578,9 +578,22 @@ pub fn latest_kobo_firmware(root: &Path) -> Option<String> {
         return None;
     }
     let url = format!("https://api.kobobooks.com/1.0/UpgradeCheck/Device/{model}/{affiliate}/{current}/N0");
-    let agent: ureq::Agent = ureq::Agent::config_builder().timeout_global(Some(std::time::Duration::from_secs(8))).build().into();
-    let answer: serde_json::Value = agent.get(&url).header("User-Agent", crate::releases::http::USER_AGENT).call().ok()?.body_mut().read_json().ok()?;
-    Some(newer_version(answer["UpgradeURL"].as_str(), current))
+    Some(newer_version(upgrade_url(&url)?.as_deref(), current))
+}
+
+/// The most Kobo's answer may weigh: a few hundred bytes of JSON.
+const KOBO_ANSWER_BYTES: u64 = 64 << 10;
+
+/// The address of the update Kobo's update service names (None inside when there is none); None
+/// when it cannot be asked, or answers anything else.
+fn upgrade_url(url: &str) -> Option<Option<String>> {
+    let client = crate::net::Client::new(std::time::Duration::from_secs(8), None);
+    let (status, body) = client.get("kobo", url, &[], KOBO_ANSWER_BYTES).ok()?;
+    if !(200..=299).contains(&status) {
+        return None;
+    }
+    let answer: serde_json::Value = serde_json::from_slice(&body).ok()?;
+    Some(answer["UpgradeURL"].as_str().map(str::to_string))
 }
 
 /// The version an update address names (`…/kobo-update-4.38.23852.zip`); the current one when
@@ -597,6 +610,17 @@ fn newer_version(url: Option<&str>, current: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn asks_kobo_within_a_limit() {
+        let server = crate::net::testing::serve(|_| (200, "{\"UpgradeURL\": \"https://ereaderfiles.kobo.com/kobo-update-4.38.23852.zip\"}"));
+        assert_eq!(upgrade_url(&server.url), Some(Some("https://ereaderfiles.kobo.com/kobo-update-4.38.23852.zip".into())));
+        // an answer that never ends is not read past its limit
+        let (endless, _) = crate::net::testing::endless();
+        let began = std::time::Instant::now();
+        assert_eq!(upgrade_url(&endless), None);
+        assert!(began.elapsed() < std::time::Duration::from_secs(8), "{:?}", began.elapsed());
+    }
 
     #[test]
     fn reads_the_version_an_update_names() {

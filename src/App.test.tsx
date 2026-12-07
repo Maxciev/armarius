@@ -344,3 +344,106 @@ describe("the reader's frame", () => {
     expect(within(tabs).getByRole("tab", { name: "Library", selected: true })).toBeTruthy();
   });
 });
+
+describe("what happened, in one list", () => {
+  /** The failure said at the top of the page (the page may say others of its own). */
+  async function alertSaying(words: RegExp): Promise<HTMLElement> {
+    let found: HTMLElement | undefined;
+    await waitFor(() => {
+      found = screen.getAllByRole("alert").find((alert) => words.test(alert.textContent ?? ""));
+      expect(found).toBeTruthy();
+    });
+    return found!;
+  }
+
+  /** Opens the list of every message, from the button at the bottom of the menu. */
+  async function messages(user: ReturnType<typeof userEvent.setup>): Promise<HTMLElement> {
+    await user.click(nav("Messages"));
+    return screen.findByRole("region", { name: "Messages" });
+  }
+
+  it("a save that fails in the reader is said once, not at each change, and stays in the list", async () => {
+    // (the audit: the reading's place, tabs and look were not saved without a word)
+    const backend = new Backend();
+    backend.answer("book_file", () => Promise.reject({ code: "bookFileMissing", detail: "EPUB" }));
+    backend.answer("reading_save_look", () => Promise.reject({ code: "io", detail: "disk full" }));
+    const { user, container } = await open(backend);
+    await user.click(screen.getByRole("button", { name: "Title" }));
+    await user.click(cover("Book 003"));
+    await user.click(await within(container.querySelector<HTMLElement>(".book-layer")!).findByRole("button", { name: "Read" }));
+    const reader = container.querySelector<HTMLElement>(".reading-layer")!;
+    await user.click(await within(reader).findByRole("button", { name: "Display" }));
+    await user.click(within(reader).getByRole("radio", { name: "Night" }));
+    expect((await alertSaying(/The look of the page was not saved/)).textContent).toMatch(/disk full/);
+    await user.click(within(reader).getByRole("radio", { name: "Cream" }));
+    await waitFor(() => expect(backend.asked("reading_save_look")).toHaveLength(2));
+
+    const list = await messages(user);
+    expect(within(list).getAllByText(/The look of the page was not saved/)).toHaveLength(1);
+    expect(within(list).getByText(/disk full/)).toBeTruthy();
+    // (each with its time)
+    expect(within(list).getAllByRole("listitem")[0].querySelector("time")).toBeTruthy();
+  });
+
+  it("a stop that fails is said, with what the system said", async () => {
+    const backend = new Backend();
+    backend.answer("check_releases", () => true);
+    backend.answer("cancel_releases", () => Promise.reject({ code: "io", detail: "the watch did not answer" }));
+    const { user } = await open(backend);
+    await user.click(nav("Missing books"));
+    await user.click(await screen.findByRole("button", { name: "Stop" }));
+    expect((await alertSaying(/The release watch could not be stopped/)).textContent).toMatch(/the watch did not answer/);
+    const list = await messages(user);
+    expect(within(list).getByText(/The release watch could not be stopped/)).toBeTruthy();
+  });
+
+  it("shelves that cannot be read are said, not shown as none without a word", async () => {
+    const backend = new Backend();
+    backend.answer("shelves", () => Promise.reject({ code: "io", detail: "shelves folder locked" }));
+    const { user } = await open(backend);
+    expect((await alertSaying(/The shelves could not be read/)).textContent).toMatch(/shelves folder locked/);
+    const list = await messages(user);
+    expect(within(list).getByText(/The shelves could not be read/)).toBeTruthy();
+  });
+
+  it("two messages one after the other are both kept: the newest shows, the one before is in the list", async () => {
+    const { user } = await open();
+    await user.click(nav("Shelves"));
+    const name = () => screen.getByRole("textbox", { name: "Name of the shelf" });
+    await user.type(name(), "Summer{Enter}");
+    await screen.findByText("Shelf “Summer” created.");
+    await user.type(name(), "Winter{Enter}");
+    await screen.findByText("Shelf “Winter” created.");
+    // the newest is at the top of the page, alone
+    expect(screen.queryByText("Shelf “Summer” created.")).toBeNull();
+
+    const list = await messages(user);
+    const said = within(list)
+      .getAllByRole("listitem")
+      .map((item) => item.querySelector(".said-text")?.textContent);
+    expect(said).toEqual(["Shelf “Winter” created.", "Shelf “Summer” created."]);
+    // reached by the keyboard: the list has it on open, and Escape gives it back to the button
+    expect(document.activeElement?.textContent).toBe("Messages");
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("region", { name: "Messages" })).toBeNull());
+    expect(document.activeElement).toBe(nav("Messages"));
+  });
+
+  it("“Put on” is not said for a book the index does not know", async () => {
+    // (the audit, "Finding": a book the index does not know was said to be put on the shelf all the same)
+    const backend = new Backend();
+    backend.shelves.push({ id: "shelf-1", name: "Summer", search: null, pinned: true, books: [], created: "2026-12-01T00:00:00Z" });
+    // (the index knows none of the books asked: the shelf comes back as it was)
+    backend.answer("shelf_put", () => ({ ...backend.shelves[0], books: [] }));
+    const { user } = await open(backend);
+    await user.click(screen.getByRole("button", { name: "Title" }));
+    await user.keyboard("{Control>}");
+    await user.click(cover("Book 001"));
+    await user.keyboard("{/Control}");
+    const bar = screen.getByRole("toolbar", { name: "Books chosen" });
+    await user.click(within(bar).getByRole("button", { name: /^Shelves/ }));
+    await user.click(await screen.findByRole("checkbox", { name: "Summer" }));
+    await alertSaying(/not put on “Summer”/);
+    expect(screen.queryByText("Put on “Summer”.")).toBeNull();
+  });
+});

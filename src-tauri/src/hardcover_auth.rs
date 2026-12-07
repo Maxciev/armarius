@@ -11,7 +11,7 @@
 //! address `http://127.0.0.1/callback`, the scopes of [`SCOPE`]); what it gets is [`CLIENT_ID`].
 
 use crate::error::{AppError, AppResult};
-use crate::releases::http::USER_AGENT;
+use crate::net::{self, Client, Failure, Reply, Retry, USER_AGENT, Unread};
 use crate::settings;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -320,11 +320,26 @@ fn tab_page(sentence: &str) -> String {
 
 // ---------------------------------------------------------------- Tokens
 
+/// The most an answer of Hardcover's sign-in may weigh: its tokens, a few kilobytes of JSON.
+const ANSWER_BYTES: u64 = 1 << 20;
+
 fn ask(url: &str, form: &[(&str, &str)]) -> Result<(u16, Value), String> {
-    let agent: ureq::Agent = ureq::Agent::config_builder().http_status_as_error(false).timeout_global(Some(Duration::from_secs(30))).build().into();
-    let mut response = agent.post(url).header("User-Agent", USER_AGENT).header("Accept", "application/json").send_form(form.iter().copied()).map_err(|e| e.to_string())?;
-    let status = response.status().as_u16();
-    Ok((status, response.body_mut().read_json::<Value>().unwrap_or(Value::Null)))
+    let client = Client::<&'static str>::new(Duration::from_secs(30), None);
+    let asked = client.ask("hardcover", Duration::ZERO, &Retry::ONCE, |agent| {
+        let mut response = agent.post(url).header("User-Agent", USER_AGENT).header("Accept", "application/json").send_form(form.iter().copied()).map_err(|e| e.to_string())?;
+        let body = match net::read_json::<Value>(&mut response, ANSWER_BYTES) {
+            Ok(answer) => answer,
+            // (an answer that is not JSON says nothing more than its status)
+            Err(Unread::Broken(_)) => Value::Null,
+            Err(too_large) => return Err(too_large.to_string()),
+        };
+        Ok(Reply { status: response.status().as_u16(), retry_after: None, body })
+    });
+    match asked {
+        Ok(reply) => Ok((reply.status, reply.body)),
+        Err(Failure::Stopped) => Err("cancelled".into()),
+        Err(Failure::Failed(e)) => Err(e),
+    }
 }
 
 fn ask_token(endpoints: &Endpoints, form: &[(&str, &str)]) -> Result<Value, TokenError> {
@@ -503,6 +518,15 @@ mod tests {
     }
 
     const PAGE: Page = Page { done: "Signed in <ok>", failed: "Not signed in" };
+
+    #[test]
+    fn an_answer_that_never_ends_is_stopped_at_its_limit() {
+        let (url, _) = crate::net::testing::endless();
+        assert_eq!(ask(&url, &[("grant_type", "refresh_token")]), Err("the answer is larger than 1 MB: the download was stopped there".to_string()));
+        // and a token asked there is not reached
+        let endpoints = Endpoints { authorize: url.clone(), token: url.clone(), revoke: url.clone(), issuer: url };
+        assert!(matches!(ask_token(&endpoints, &[]), Err(TokenError::Unreachable(_))));
+    }
 
     fn sign_in(reader: Reader) -> (AppResult<Option<Session>>, String, Endpoints, Arc<Mutex<Seen>>) {
         let (endpoints, seen) = hardcover(reader);
