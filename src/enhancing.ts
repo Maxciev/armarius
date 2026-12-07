@@ -98,10 +98,3 @@ export function stopEnhancing(book?: number) {
     .then(set)
     .catch((e) => sayFailed(i18n.t("said.coversNotStopped"), e));
 }
-
-/** Forgets what the line did, once it is empty. */
-export function forgetEnhanced() {
-  invoke<EnhanceLine>("enhance_clear")
-    .then(set)
-    .catch((e) => sayFailed(i18n.t("said.coversNotPutAway"), e));
-}

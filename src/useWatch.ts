@@ -5,10 +5,17 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type { LibraryView, ReleaseStore, WatchEvent } from "./types";
-import type { WatchProgress } from "./components/WatchBar";
 import { releasesBySeries } from "./releases";
-import { sayFailed } from "./messages";
+import { say, sayFailed } from "./messages";
+import { doing, over } from "./underWay";
 import i18n from "i18next";
+
+/** How far a check of the series is: shown with what is being done (`UnderWay.tsx`). */
+export interface WatchProgress {
+  done: number;
+  total: number;
+  current: string;
+}
 
 export function useWatch(lib: LibraryView | null, fail: (error: unknown) => void) {
   const [releases, setReleases] = useState<ReleaseStore | null>(null);
@@ -27,6 +34,8 @@ export function useWatch(lib: LibraryView | null, fail: (error: unknown) => void
         } else {
           setWatchRunning(false);
           setWatchProgress(null);
+          const { checked, notFound, errors } = event.summary;
+          say(i18n.t("watch.summary", { checked, notFound, errors }), { about: i18n.t("watch.title") });
           invoke<ReleaseStore>("get_releases")
             .then(setReleases)
             .catch((e) => sayFailed(i18n.t("said.releasesNotRead"), e));
@@ -57,6 +66,17 @@ export function useWatch(lib: LibraryView | null, fail: (error: unknown) => void
     },
     [fail],
   );
+
+  // In the one place for what is being done, with its Stop.
+  useEffect(() => {
+    if (watchRunning)
+      doing(
+        { kind: "releases", done: watchProgress?.done ?? 0, total: watchProgress?.total ?? 0, current: watchProgress?.current ?? "" },
+        { run: () => invoke("cancel_releases"), failed: "said.releasesNotStopped" },
+      );
+    else over("releases");
+  }, [watchRunning, watchProgress]);
+  useEffect(() => () => over("releases"), []);
 
   // Once the library is open, check the series that are due (in the background).
   useEffect(() => {
