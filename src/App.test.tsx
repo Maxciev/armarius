@@ -421,6 +421,35 @@ describe("what happened, in one list", () => {
     expect(within(list).getByText(/The release watch could not be stopped/)).toBeTruthy();
   });
 
+  it("the journal of faults is copied from the list, and shown in its folder", async () => {
+    const journal = "2026-12-07 10:22:01Z 0.6.0 panic: the watch made to harm at src/lib.rs:1 (main)\n";
+    const backend = new Backend();
+    backend.answer("check_releases", () => true);
+    // (a command that panics answers with the code "panic": said, and pointed to the journal)
+    backend.answer("cancel_releases", () => Promise.reject({ code: "panic", detail: "cancel_releases: the watch made to harm" }));
+    backend.answer("faults_text", () => journal);
+    backend.answer("open_faults_folder", () => null);
+    const { user } = await open(backend);
+    await user.click(nav("Missing books"));
+    await user.click(await within(underWay()).findByRole("button", { name: "Stop: Checking for new releases" }));
+    expect((await alertSaying(/The release watch could not be stopped/)).textContent).toMatch(
+      /Armarius tripped on a fault of its own: cancel_releases: the watch made to harm\. It is written in the journal of faults/,
+    );
+
+    const list = await messages(user);
+    await user.click(within(list).getByRole("button", { name: "Copy the journal of faults" }));
+    expect(await within(list).findByText(/The journal of faults is copied/)).toBeTruthy();
+    expect(await navigator.clipboard.readText()).toBe(journal);
+    await user.click(within(list).getByRole("button", { name: "Open its folder" }));
+    expect(backend.asked("open_faults_folder")).toHaveLength(1);
+    // nothing in it: said, and nothing copied
+    backend.answer("faults_text", () => "");
+    await navigator.clipboard.writeText("before");
+    await user.click(within(list).getByRole("button", { name: "Copy the journal of faults" }));
+    expect(await within(list).findByText(/The journal of faults is empty/)).toBeTruthy();
+    expect(await navigator.clipboard.readText()).toBe("before");
+  });
+
   it("shelves that cannot be read are said, not shown as none without a word", async () => {
     const backend = new Backend();
     backend.answer("shelves", () => Promise.reject({ code: "io", detail: "shelves folder locked" }));

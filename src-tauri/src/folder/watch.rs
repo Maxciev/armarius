@@ -302,11 +302,11 @@ pub struct WatchState {
     /// Why the folder is not watched: the system would not watch it ("watchRefused", with the
     /// system's words), the folder cannot be reached ("libraryUnreachable"), or it went while it
     /// was watched. None while it is watched.
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(skip_serializing_if = "Option::is_none", serialize_with = "crate::error::as_said_maybe")]
     pub not_watched: Option<AppError>,
     /// The last reading of what changed failed: what it was to read is read again, after a wait
     /// that grows while it fails. None once a reading succeeds.
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(skip_serializing_if = "Option::is_none", serialize_with = "crate::error::as_said_maybe")]
     pub reading_failed: Option<AppError>,
 }
 
