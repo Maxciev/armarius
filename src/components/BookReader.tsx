@@ -347,7 +347,7 @@ export function BookReader({ book, place, look, onLook, onPlace, onBookChanged, 
         </div>
       </header>
 
-      <div className="reading-stage" data-paper={look.paper} data-fixed={fixed || undefined} ref={stage}>
+      <div className="reading-stage" data-paper={look.paper} data-fixed={fixed || undefined} data-format={format?.toLowerCase()} ref={stage}>
         <div className="reading-page" ref={host} />
         {status === "opening" ? (
           <p className="reading-note" role="status">

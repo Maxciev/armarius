@@ -694,6 +694,10 @@
     "convertConfirm_other": "发送前将把 {{n}} 本书转换为 {{formats}}。新文件保留在书库中，与原文件并列。要转换吗？",
     "converted_other": "已先转换 {{n}} 本书；新文件在书库中。",
     "asFormat": "{{who}} · 以 {{format}} 发送",
+    "pdfOrConvert": "{{who}} · PDF，若发送时选择则为 {{format}}",
+    "pdfConfirm_other": "有 {{n}} 本书只有 PDF。电子书阅读器会按印刷时的样子显示页面，字往往很小；Armarius 可以改为将其转换为 {{formats}}，文字会随屏幕重新排版。转换后的 PDF 总不会十全十美：请检查一遍。新文件保留在书库中，与原 PDF 并列。",
+    "pdfConvert": "转换为 {{formats}}",
+    "pdfKeep": "发送 PDF",
     "ofOwner": "{{owner}}的{{device}}"
   },
   "convert": {
@@ -965,7 +969,7 @@
   },
   "overlap": {
     "title": "包含在其他书中的书",
-    "intro": "一本合集里可能收有您在其他书中也有的短篇；一本合订本里可能包含您已逐册拥有的各卷；同一本书也可能以两个书名出现。这些情况从书名和 ISBN 都看不出来：Armarius 会比较您藏书的正文。它读取 EPUB、Kindle（MOBI、AZW3）、FB2、Word、OpenDocument、RTF 和纯文本文件，但不读取 PDF 文件和漫画。第一次需要几分钟，之后只需几秒钟。",
+    "intro": "一本合集里可能收有您在其他书中也有的短篇；一本合订本里可能包含您已逐册拥有的各卷；同一本书也可能以两个书名出现。这些情况从书名和 ISBN 都看不出来：Armarius 会比较您藏书的正文。它读取 EPUB、Kindle（MOBI、AZW3）、FB2、Word、OpenDocument、RTF、纯文本和 PDF 文件，但不读取漫画和只有扫描页面的 PDF。第一次需要几分钟，之后只需几秒钟。",
     "find": "比较我的书的正文",
     "again": "重新比较",
     "reading": "正在读取书籍… {{done}} / {{total}}",
@@ -978,7 +982,7 @@
     "open": "查看这本书的页面",
     "dismiss": "不再把这两本书放在一起显示",
     "note": "除非您要求，否则不会移除任何东西：请自行阅读、比较，再决定某本书是否多余。您移除的书会进入电脑的回收站。",
-    "skipped_other": "有 {{n}} 本书无法比较（PDF 文件、漫画、有防复制保护的书，或无法读取的文件）。"
+    "skipped_other": "有 {{n}} 本书无法比较（扫描的 PDF、漫画、有防复制保护的书，或无法读取的文件）。"
   },
   "libraryBin": {
     "book": "回收站没有接收“{{title}}”（这个磁盘可能没有回收站）：它的文件夹保存在您的书库中的 {{place}}，可以从那里放回原处。",

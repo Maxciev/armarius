@@ -57,6 +57,9 @@ pub enum Kind {
     Center,
     /// A note from the foot of a page.
     Note,
+    /// A picture, put among the blocks by `pictures.rs` (never made here): its `html` is the
+    /// `<img/>`, its `y` the picture's top.
+    Picture,
 }
 
 /// A paragraph or a heading of the book, in reading order.

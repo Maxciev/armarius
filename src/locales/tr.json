@@ -734,6 +734,11 @@
     "converted_one": "{{n}} kitap önce dönüştürüldü; yeni dosya kütüphanede.",
     "converted_other": "{{n}} kitap önce dönüştürüldü; yeni dosyalar kütüphanede.",
     "asFormat": "{{who}} · {{format}} olarak gönderilir",
+    "pdfOrConvert": "{{who}} · PDF ya da gönderirken seçerseniz {{format}}",
+    "pdfConfirm_one": "{{n}} kitap yalnızca PDF olarak var. E-kitap okuyucu sayfalarını basıldıkları gibi, çoğu zaman küçük harflerle gösterir; Armarius bunun yerine onu {{formats}} biçimine dönüştürebilir, böylece metin ekrana uyacak şekilde akar. Dönüştürülmüş bir PDF hiçbir zaman tam kusursuz olmaz: bir göz atın. Yeni dosya kütüphanede, PDF'nin yanında kalır.",
+    "pdfConfirm_other": "{{n}} kitap yalnızca PDF olarak var. E-kitap okuyucu sayfalarını basıldıkları gibi, çoğu zaman küçük harflerle gösterir; Armarius bunun yerine onları {{formats}} biçimine dönüştürebilir, böylece metin ekrana uyacak şekilde akar. Dönüştürülmüş bir PDF hiçbir zaman tam kusursuz olmaz: bir göz atın. Her yeni dosya kütüphanede, kendi PDF'sinin yanında kalır.",
+    "pdfConvert": "{{formats}} biçimine dönüştür",
+    "pdfKeep": "PDF'yi gönder",
     "ofOwner": "{{owner}} – {{device}}"
   },
   "convert": {
@@ -1023,7 +1028,7 @@
   },
   "overlap": {
     "title": "Başka kitapların içinde bulunan kitaplar",
-    "intro": "Bir öykü derlemesinde, başka kitaplarınızda da bulunan öyküler olabilir; birkaç cildi bir araya getiren toplu bir baskıda, ayrı ayrı sahip olduğunuz ciltler olabilir; aynı kitap iki farklı başlıkla da bulunabilir. Bunu ne başlık ne de ISBN gösterir: Armarius kitaplarınızın metnini karşılaştırır. EPUB, Kindle (MOBI, AZW3), FB2, Word, OpenDocument, RTF ve düz metin dosyalarını okur; PDF dosyalarını ve çizgi romanları okumaz. İlk seferde birkaç dakika, sonraki seferlerde birkaç saniye sürer.",
+    "intro": "Bir öykü derlemesinde, başka kitaplarınızda da bulunan öyküler olabilir; birkaç cildi bir araya getiren toplu bir baskıda, ayrı ayrı sahip olduğunuz ciltler olabilir; aynı kitap iki farklı başlıkla da bulunabilir. Bunu ne başlık ne de ISBN gösterir: Armarius kitaplarınızın metnini karşılaştırır. EPUB, Kindle (MOBI, AZW3), FB2, Word, OpenDocument, RTF, düz metin ve PDF dosyalarını okur; çizgi romanları ve yalnızca taranmış sayfalardan oluşan PDF'leri okumaz. İlk seferde birkaç dakika, sonraki seferlerde birkaç saniye sürer.",
     "find": "Kitaplarımın metnini karşılaştır",
     "again": "Yeniden karşılaştır",
     "reading": "Kitaplar okunuyor… {{done}} / {{total}}",
@@ -1037,8 +1042,8 @@
     "open": "Sayfasını aç",
     "dismiss": "Bu iki kitabı artık birlikte gösterme",
     "note": "Siz istemedikçe hiçbir şey kaldırılmaz: okuyun, karşılaştırın ve bir kitabın fazla olup olmadığına kendiniz karar verin. Kaldırdığınız kitap bilgisayarın Geri Dönüşüm Kutusu’na gider.",
-    "skipped_one": "{{n}} kitap karşılaştırılamadı (bir PDF dosyası, bir çizgi roman, kopyalamaya karşı korumalı bir kitap veya okunamayan bir dosya).",
-    "skipped_other": "{{n}} kitap karşılaştırılamadı (PDF dosyaları, çizgi romanlar, kopyalamaya karşı korumalı kitaplar veya okunamayan dosyalar)."
+    "skipped_one": "{{n}} kitap karşılaştırılamadı (taranmış bir PDF, bir çizgi roman, kopyalamaya karşı korumalı bir kitap veya okunamayan bir dosya).",
+    "skipped_other": "{{n}} kitap karşılaştırılamadı (taranmış PDF'ler, çizgi romanlar, kopyalamaya karşı korumalı kitaplar veya okunamayan dosyalar)."
   },
   "libraryBin": {
     "book": "Geri Dönüşüm Kutusu “{{title}}” kitabını almadı (bu diskte olmayabilir): klasörü kitaplığınızda, {{place}} içinde saklanıyor ve oradan yerine geri konabilir.",

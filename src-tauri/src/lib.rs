@@ -969,8 +969,10 @@ async fn device_eject(app: AppHandle, root: String) -> AppResult<()> {
 }
 
 /// Sends books to a reader. Progress arrives as "device-send" events (done, total, title).
+/// `convert`: books the reader cannot open, or opens poorly, are converted first;
+/// `convert_pages`: books whose only text is a PDF are sent as a flowing copy rather than the PDF.
 #[tauri::command]
-async fn device_send(app: AppHandle, state: State<'_, SendState>, root: String, books: Vec<i64>, convert: Option<bool>) -> AppResult<device::SendReport> {
+async fn device_send(app: AppHandle, state: State<'_, SendState>, root: String, books: Vec<i64>, convert: Option<bool>, convert_pages: Option<bool>) -> AppResult<device::SendReport> {
     let Some(running) = Running::start(&state.running) else {
         return Err(AppError::new("alreadyRunning", ""));
     };
@@ -992,7 +994,7 @@ async fn device_send(app: AppHandle, state: State<'_, SendState>, root: String, 
             &data,
             &reader,
             &books,
-            device::Converting { better: true, needed: convert == Some(true) },
+            device::Converting { better: true, needed: convert == Some(true), pages: convert_pages == Some(true) },
             now_secs(),
             &cancel,
             |done, total, title| {

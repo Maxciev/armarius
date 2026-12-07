@@ -774,6 +774,12 @@
     "converted_many": "{{n}} libri sono stati prima convertiti; i nuovi file sono nella biblioteca.",
     "converted_other": "{{n}} libri sono stati prima convertiti; i nuovi file sono nella biblioteca.",
     "asFormat": "{{who}} · inviato in {{format}}",
+    "pdfOrConvert": "{{who}} · PDF, o {{format}} se lo scegli all’invio",
+    "pdfConfirm_one": "{{n}} libro esiste solo in PDF. L’e-reader ne mostra le pagine così come sono state stampate, spesso in caratteri piccoli; Armarius può invece convertirlo in {{formats}}, con un testo che si adatta allo schermo. Un PDF convertito non è mai del tutto perfetto: dagli un’occhiata. Il nuovo file resta nella biblioteca, accanto al PDF.",
+    "pdfConfirm_many": "{{n}} libri esistono solo in PDF. L’e-reader ne mostra le pagine così come sono state stampate, spesso in caratteri piccoli; Armarius può invece convertirli in {{formats}}, con un testo che si adatta allo schermo. Un PDF convertito non è mai del tutto perfetto: dagli un’occhiata. Ogni nuovo file resta nella biblioteca, accanto al suo PDF.",
+    "pdfConfirm_other": "{{n}} libri esistono solo in PDF. L’e-reader ne mostra le pagine così come sono state stampate, spesso in caratteri piccoli; Armarius può invece convertirli in {{formats}}, con un testo che si adatta allo schermo. Un PDF convertito non è mai del tutto perfetto: dagli un’occhiata. Ogni nuovo file resta nella biblioteca, accanto al suo PDF.",
+    "pdfConvert": "Converti in {{formats}}",
+    "pdfKeep": "Invia il PDF",
     "ofOwner": "{{device}} di {{owner}}"
   },
   "convert": {
@@ -1081,7 +1087,7 @@
   },
   "overlap": {
     "title": "Libri contenuti in altri",
-    "intro": "Una raccolta può contenere racconti che hai anche in altri libri; un’edizione integrale, i volumi che hai uno per uno; lo stesso libro può esserci sotto due titoli. Né il titolo né l’ISBN lo dicono: Armarius confronta il testo dei tuoi libri. Legge i file EPUB, Kindle (MOBI, AZW3), FB2, Word, OpenDocument, RTF e di testo semplice, ma non i PDF né i fumetti. La prima volta richiede qualche minuto, le successive pochi secondi.",
+    "intro": "Una raccolta può contenere racconti che hai anche in altri libri; un’edizione integrale, i volumi che hai uno per uno; lo stesso libro può esserci sotto due titoli. Né il titolo né l’ISBN lo dicono: Armarius confronta il testo dei tuoi libri. Legge i file EPUB, Kindle (MOBI, AZW3), FB2, Word, OpenDocument, RTF, di testo semplice e PDF, ma non i fumetti né i PDF fatti solo di pagine scansionate. La prima volta richiede qualche minuto, le successive pochi secondi.",
     "find": "Confronta il testo dei miei libri",
     "again": "Confronta di nuovo",
     "reading": "Lettura dei libri… {{done}} di {{total}}",
@@ -1096,9 +1102,9 @@
     "open": "Apri la sua scheda",
     "dismiss": "Non mostrare più questi due libri insieme",
     "note": "Nulla viene rimosso se non lo chiedi: leggi, confronta e decidi tu se un libro è di troppo. Un libro che rimuovi finisce nel cestino del computer.",
-    "skipped_one": "Non è stato possibile confrontare {{n}} libro (PDF, fumetto, libro protetto contro la copia o file illeggibile).",
-    "skipped_many": "Non è stato possibile confrontare {{n}} libri (PDF, fumetti, libri protetti contro la copia o file illeggibili).",
-    "skipped_other": "Non è stato possibile confrontare {{n}} libri (PDF, fumetti, libri protetti contro la copia o file illeggibili)."
+    "skipped_one": "Non è stato possibile confrontare {{n}} libro (PDF scansionato, fumetto, libro protetto contro la copia o file illeggibile).",
+    "skipped_many": "Non è stato possibile confrontare {{n}} libri (PDF scansionati, fumetti, libri protetti contro la copia o file illeggibili).",
+    "skipped_other": "Non è stato possibile confrontare {{n}} libri (PDF scansionati, fumetti, libri protetti contro la copia o file illeggibili)."
   },
   "libraryBin": {
     "book": "Il cestino non ha accettato «{{title}}» (forse questo disco non ne ha uno): la sua cartella resta nella tua biblioteca, in {{place}}, da dove può essere rimessa al suo posto.",

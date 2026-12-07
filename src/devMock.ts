@@ -541,6 +541,10 @@ export function installDevMock() {
                 .filter((b) => formatsOf(b).includes("EPUB") && !formatsOf(b).includes("KEPUB") && !readerBooks.includes(b.id))
                 .map((b) => ({ book: b.id, title: b.title, kind: "convert", from: "EPUB", to: "KEPUB", why: "better" }))
             : [];
+          // a PDF alone: sent as it is, or converted if the user chooses it when sending
+          const pdfs = target
+            ? books.filter((b) => formatsOf(b).length === 1 && formatsOf(b)[0] === "PDF").map((b) => ({ book: b.id, title: b.title, kind: "convert", from: "PDF", to: target, why: "pages" }))
+            : [];
           const unreadable = books
             .filter((b) => !formatsOf(b).some((f) => formats.includes(f)))
             .map((b) =>
@@ -548,7 +552,7 @@ export function installDevMock() {
                 ? { book: b.id, title: b.title, kind: "convert", from: b.formats[0], to: target, why: "unreadable" }
                 : { book: b.id, title: b.title, kind: "impossible", why: "noSource" },
             );
-          return [...better, ...unreadable];
+          return [...better, ...pdfs, ...unreadable];
         }
         case "convert_offers": {
           const view = await libraryView();
@@ -604,7 +608,7 @@ export function installDevMock() {
           await new Promise((done) => setTimeout(done, 900));
           const books = (args?.books as number[]) ?? [];
           readerBooks = [...new Set([...readerBooks, ...books])];
-          return { sent: books, bytes: books.length * 1.4e6, noFormat: [], converted: args?.convert ? books.slice(0, 1) : [], failed: [], cancelled: false };
+          return { sent: books, bytes: books.length * 1.4e6, noFormat: [], converted: args?.convert || args?.convertPages ? books.slice(0, 1) : [], failed: [], cancelled: false };
         }
         case "device_remove":
         case "cancel_device_send":

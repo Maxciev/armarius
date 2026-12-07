@@ -13,7 +13,8 @@ Work happens on the `book-conversion` branch, merged once the other branches hav
 ## What the user sees
 
 - **E-reader page.** On a Kobo, a new book's tile says "sent as KEPUB". A book none of whose formats the reader opens is no longer greyed when it can be converted: its tile says "converted from EPUB into AZW3 on sending". When such books are sent, Armarius says how many will be converted, into what, and that the new copy stays in the library; nothing is converted before the answer (`confirmFirst`). The transfer bar shows the conversion, then the copy.
-- **A book's page.** "Convert" offers the formats the book lacks among EPUB, KEPUB and AZW3. The new file appears among the book's files with "from EPUB".
+- **A book's page.** "Convert" offers the formats the book lacks among EPUB, KEPUB and AZW3, a PDF included (with a word that the result is to be checked). The new file appears among the book's files with "from EPUB".
+- **A book that is only a PDF, on the E-reader page** (2026-12-07). Its tile says "PDF, or KEPUB if you choose it when sending". When such books are sent, Armarius asks whether to send the PDFs as they are (their pages as printed) or to make them into the reader's own format first, the text flowing to fit the screen: two buttons, "Convert into KEPUB" and "Send the PDF". A PDF that gives no flowing copy (a scan) is said so and sent as a PDF.
 - **Nothing is overwritten.** A format the book already has is never converted again over it; the user's own file always wins over a converted one. A converted file is Armarius's own: it can be made again (see "Later").
 
 ## The engine
@@ -29,7 +30,7 @@ Work happens on the `book-conversion` branch, merged once the other branches hav
 | Palm database, PalmDoc | `palm.rs` | the container of MOBI/AZW files and the compression of their text |
 | MOBI, AZW, AZW3, PRC in | `mobi/` | Palm database, PalmDoc and HUFF/CDIC text, old Mobipocket (MOBI 6) and KF8 (the KF8 part of a joint file first), its indexes, pictures, fonts, cover and table of contents; a protected file is told apart and refused |
 | FB2, FBZ, TXT, HTML, HTMLZ, DOCX, ODT, RTF in | `input/` | each into XHTML pages: FB2 sections and notes, paragraphs and headings found in plain text (and its encoding guessed), Word and OpenDocument styles made into italic, bold and headings, RTF groups and code pages; pictures kept |
-| PDF in | `pdf/` | the text of each page put back into a flowing book (see below), with pdfboss (MIT or Apache 2.0, pure Rust) reading the PDF itself |
+| PDF in | `pdf/` | the text of each page put back into a flowing book, with its pictures (`pictures.rs`; see below), pdfboss (MIT or Apache 2.0, pure Rust) reading the PDF itself |
 
 Formats made: EPUB, KEPUB, AZW3 — what readers open. Old Mobipocket (MOBI 6) is not made: every Kindle since 2012 opens AZW3. DOCX, RTF, TXT and PDF are formats for other programs, with no use on a reader. Formats read: EPUB, KEPUB, AZW3, AZW, MOBI, PRC, FB2, FBZ, DOCX, ODT, HTMLZ, HTML, RTF, TXT, PDF. Not read: LIT (Microsoft Reader, dead since 2012), DjVu and comics (pictures of pages, nothing to reflow).
 
@@ -61,9 +62,9 @@ For a book and a reader:
 3. Otherwise the target is the first format of the reader's list Armarius makes: Kobo → KEPUB, then EPUB; Kindle → AZW3; tolino, Sony, Nook, PocketBook → EPUB.
 4. The source is the book's best file to convert from: EPUB, KEPUB, AZW3, AZW, MOBI, PRC, FB2, DOCX, ODT, HTMLZ, HTML, RTF, TXT, then PDF last.
 5. A format the reader opens poorly counts as "not well": MOBI and PRC on a Kobo; TXT, RTF and PDF on any reader when the book also has a reflowable file. Then the book is converted, the poor file is not sent.
-6. A PDF is sent as a PDF to a reader that opens it; converting it is the user's choice from the book's page (into EPUB only, with a word that the result is to be checked), never automatic.
+6. A book whose only text is a PDF is never converted without the user's say: the plan is to convert it into the reader's best format "if the user chooses it" (`Why::Pages`), asked when it is sent; otherwise, or when that fails, the PDF is sent. A PDF already on the reader stays a PDF (rule 1). From the book's page it can be made into EPUB, KEPUB or AZW3, with a word that the result is to be checked. (Until 2026-12-07 a PDF was always sent as a PDF, and the book's page offered EPUB only.)
 
-The plan is one of: send as it is (format); convert (from, to, why: the reader opens nothing / opens it poorly / its own format is better); impossible (no file to convert from, only pages, nothing the reader opens can be made).
+The plan is one of: send as it is (format); convert (from, to, why: the reader opens nothing / opens it poorly / its own format is better / a PDF, if the user chooses it); impossible (no file to convert from, only pages the engine does not read, nothing the reader opens can be made).
 
 ## PDF to EPUB, the grail
 
@@ -73,7 +74,9 @@ What comes out depends on what the PDF holds:
 
 Tried on 10 PDFs, 3 of them real ones from the maintainer's library and 6 made from EPUBs, so that the text found could be compared with the original's (calibre on the developer's computer as a measuring stick): 99.5 to 100 % of the original's 5-word sequences, as many paragraphs found as calibre or more, no page number and no running title left (calibre leaves one in most books), no word wrongly joined or cut (calibre: up to 6 in a book), a table of contents where calibre found none (*The Tombs of Atuan*: 12 chapters), in 0.07 to 0.40 seconds a book, 10 to 40 times faster than calibre. A graphic novel of 86 MB is refused in 0.06 s (calibre "converts" it in 38 s into pictures). 40 cut or damaged copies of the real PDFs gave a partial book or an error, never a crash. `examples/pdf_check.rs` runs the comparison.
 
-Not done yet: the pictures inside the text (figures, illustrations) are left out; tables become one line or paragraph a row; text set sideways is left out; right-to-left and Chinese, Japanese or Korean text are barely handled; notes are put after their paragraph without a link back to the call. The details the PDF gives about itself are often wrong, so the card's details always go over them.
+The pictures inside the text (figures, illustrations, photos) are kept, each between the paragraphs around it on its page (2026-12-07, `pdf/pictures.rs`), a JPEG as it is and other pictures as PNG (or JPEG for a photograph). Rules and ornaments, the scan behind recognised text, the cover, and logos or decorations repeated from page to page are left out, as is JPEG 2000, which no e-reader shows. The pictures together never take more than twice the PDF's size plus 16 MB (at most 128 MB); each is checked against the limits of `bounds.rs` before it is decoded, and a picture that cannot be read is left out without stopping the conversion. Tried on a PDF printed by Edge from a page with two illustrations: both kept byte for byte, one after the paragraph it follows, the other under its chapter's heading.
+
+Not done yet: on a page in two columns a picture is placed by its height alone; pictures in patterns, shadings or Type 3 glyphs, colour-key masks and the descriptions of pictures (`/Alt`) are not read; a book with a full-page illustration on most pages is taken for a scan and loses them; tables become one line or paragraph a row; text set sideways is left out; right-to-left and Chinese, Japanese or Korean text are barely handled; notes are put after their paragraph without a link back to the call. The details the PDF gives about itself are often wrong, so the card's details always go over them.
 
 ## Later
 

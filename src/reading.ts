@@ -102,8 +102,12 @@ export function readingKey(book: Book): string {
   return book.uuid || `id:${book.id}`;
 }
 
-/** The formats Armarius's reader shows, the most comfortable first. */
-export const READABLE_FORMATS = ["EPUB", "KEPUB", "AZW3", "MOBI", "AZW", "PRC", "FB2", "FBZ", "CBZ"];
+/**
+ * The formats Armarius's reader shows, the most comfortable first: a PDF's pages are shown as
+ * they were printed, their text cannot be made larger, so a book that has another format is read
+ * in that one.
+ */
+export const READABLE_FORMATS = ["EPUB", "KEPUB", "AZW3", "MOBI", "AZW", "PRC", "FB2", "FBZ", "CBZ", "PDF"];
 
 /** The format the book is read in here; nothing when it has none the reader shows. */
 export function readableFormat(book: Book, preferred?: string | null): string | null {

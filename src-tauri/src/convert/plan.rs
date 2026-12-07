@@ -14,8 +14,9 @@ pub const WRITABLE: [&str; 3] = ["EPUB", "KEPUB", "AZW3"];
 /// reflowable file; PDF, whose pages have to be made into text again, comes last.
 pub const SOURCES: [&str; 15] = ["EPUB", "KEPUB", "AZW3", "AZW", "MOBI", "PRC", "FB2", "FBZ", "DOCX", "ODT", "HTMLZ", "HTML", "RTF", "TXT", "PDF"];
 
-/// Formats that hold pages rather than text: not converted on sending (the user decides, on the
-/// book's page), since the result has to be checked.
+/// Formats that hold pages rather than text: never converted without the user's say, since the
+/// result has to be checked. A PDF is asked about when the book is sent (`Why::Pages`); the
+/// others are not read by the engine.
 const PAGE_FORMATS: [&str; 4] = ["PDF", "DJVU", "CBZ", "CBR"];
 
 /// A plan for one book and one reader.
@@ -40,6 +41,10 @@ pub enum Why {
     /// The reader opens the book's format, and its own is better: a KEPUB on a Kobo (its reading
     /// statistics, faster pages). When the conversion fails, the book is sent as it is.
     Better,
+    /// The book's only text is a PDF's pages, which the reader shows as they were printed: a
+    /// flowing copy is made only when the user chooses it when sending (the result is to be
+    /// checked); otherwise, or when it fails, the PDF is sent.
+    Pages,
 }
 
 #[derive(Serialize, Clone, Copy, Debug, PartialEq)]
@@ -47,7 +52,7 @@ pub enum Why {
 pub enum Blocked {
     /// The book has no file at all, or none the engine reads.
     NoSource,
-    /// The book's only files are pages (PDF, DjVu) or comics, which are not converted on sending.
+    /// The book's only files are pages the engine does not read (DjVu) or comics.
     PagesOnly,
     /// The reader opens nothing the engine writes.
     NoTarget,
@@ -96,11 +101,20 @@ pub fn plan(profile: &str, reader: &[&str], book: &[String], kept: Option<&str>)
 fn first_time(profile: &str, reader: &[&str], book_upper: &[String]) -> Plan {
     let book_upper = book_upper.to_vec();
     let sendable = reader.iter().find(|format| has(&book_upper, format));
+    let source = SOURCES.iter().find(|format| has(&book_upper, format));
+    // a book whose only text is a PDF's pages: made into the reader's best format only if the
+    // user chooses it on sending, else sent as it is
+    if let Some(source) = source.filter(|source| PAGE_FORMATS.contains(source)) {
+        return match (reader.iter().find(|f| WRITABLE.contains(f)), sendable) {
+            (Some(to), _) => Plan::Convert { from: source.to_string(), to: to.to_string(), why: Why::Pages },
+            (None, Some(format)) => Plan::Send { format: format.to_string() },
+            (None, None) => Plan::Impossible { why: Blocked::NoTarget },
+        };
+    }
     if let Some(format) = sendable.filter(|f| !poor_on(profile, f, &book_upper)) {
         return Plan::Send { format: format.to_string() };
     }
     let why = if sendable.is_some() { Why::Poor } else { Why::Unreadable };
-    let source = SOURCES.iter().find(|format| has(&book_upper, format));
     let Some(source) = source else {
         return match sendable {
             Some(format) => Plan::Send { format: format.to_string() },
@@ -108,12 +122,6 @@ fn first_time(profile: &str, reader: &[&str], book_upper: &[String]) -> Plan {
             None => Plan::Impossible { why: Blocked::NoSource },
         };
     };
-    if PAGE_FORMATS.contains(source) {
-        return match sendable {
-            Some(format) => Plan::Send { format: format.to_string() },
-            None => Plan::Impossible { why: Blocked::PagesOnly },
-        };
-    }
     let writable = |f: &&&str| WRITABLE.contains(f) && !f.eq_ignore_ascii_case(source);
     let target = reader.iter().find(writable);
     match (target, sendable) {
@@ -126,12 +134,11 @@ fn first_time(profile: &str, reader: &[&str], book_upper: &[String]) -> Plan {
 }
 
 /// The formats a book can be given from its page: those Armarius writes and the book lacks,
-/// with the file each would be made from. Pages and comics can be made into an EPUB from here.
+/// with the file each would be made from. A PDF can be made into any of them (the page says the
+/// result is to be checked); comics cannot, as their pictures are not read.
 pub fn offers(book: &[String]) -> Vec<(String, String)> {
     let Some(source) = SOURCES.iter().find(|format| has(book, format)) else { return Vec::new() };
-    // pages are made into an EPUB first, to be checked; the other formats are made from it
-    let targets: &[&str] = if PAGE_FORMATS.contains(source) { &["EPUB"] } else { &WRITABLE };
-    targets.iter().filter(|to| !has(book, to) && *to != source).map(|to| (source.to_string(), to.to_string())).collect()
+    WRITABLE.iter().filter(|to| !has(book, to) && *to != source).map(|to| (source.to_string(), to.to_string())).collect()
 }
 
 #[cfg(test)]
@@ -157,7 +164,7 @@ mod tests {
         assert_eq!(plan_for("kobo", &["EPUB", "KEPUB"]), Plan::Send { format: "KEPUB".into() });
         assert_eq!(plan_for("kindle", &["MOBI", "EPUB"]), Plan::Send { format: "MOBI".into() });
         assert_eq!(plan_for("kindle", &["azw3"]), Plan::Send { format: "AZW3".into() });
-        assert_eq!(plan_for("kobo", &["PDF"]), Plan::Send { format: "PDF".into() });
+        assert_eq!(plan_for("kobo", &["CBZ"]), Plan::Send { format: "CBZ".into() });
     }
 
     #[test]
@@ -199,10 +206,23 @@ mod tests {
     }
 
     #[test]
+    fn a_pdf_alone_is_converted_only_if_the_user_chooses_it() {
+        assert_eq!(plan_for("kobo", &["PDF"]), convert("PDF", "KEPUB", Why::Pages));
+        assert_eq!(plan_for("kindle", &["PDF"]), convert("PDF", "AZW3", Why::Pages));
+        assert_eq!(plan_for("tolino", &["pdf"]), convert("PDF", "EPUB", Why::Pages));
+        // with a comic beside it, the PDF is still the one to convert from
+        assert_eq!(plan_for("kobo", &["PDF", "CBZ"]), convert("PDF", "KEPUB", Why::Pages));
+        // already on the reader as a PDF: it stays one (another format would be another book)
+        assert_eq!(kept_on("kobo", &["PDF"], Some("PDF")), Plan::Send { format: "PDF".into() });
+        // a reader that opens nothing Armarius writes gets the PDF
+        assert_eq!(plan("custom", &["PDF", "TXT"], &["PDF".to_string()], None), Plan::Send { format: "PDF".into() });
+        assert_eq!(plan("custom", &["TXT"], &["PDF".to_string()], None), Plan::Impossible { why: Blocked::NoTarget });
+    }
+
+    #[test]
     fn pages_and_comics_are_not_converted_on_sending() {
         assert_eq!(plan_for("kindle", &["CBZ"]), Plan::Impossible { why: Blocked::PagesOnly });
         assert_eq!(plan_for("tolino", &["DJVU"]), Plan::Impossible { why: Blocked::PagesOnly });
-        assert_eq!(plan_for("kindle", &["PDF"]), Plan::Send { format: "PDF".into() });
         // a PDF next to a reflowable file: the reflowable one is converted
         assert_eq!(plan_for("nook", &["PDF", "MOBI"]), convert("MOBI", "EPUB", Why::Poor));
         assert_eq!(plan_for("tolino", &["PDF", "AZW3"]), convert("AZW3", "EPUB", Why::Poor));
@@ -221,7 +241,11 @@ mod tests {
         let book = vec!["MOBI".to_string(), "PDF".to_string()];
         let offered: Vec<String> = offers(&book).into_iter().map(|(from, to)| format!("{from}>{to}")).collect();
         assert_eq!(offered, ["MOBI>EPUB", "MOBI>KEPUB", "MOBI>AZW3"]);
-        assert_eq!(offers(&["PDF".to_string()]), [("PDF".to_string(), "EPUB".to_string())]);
+        let pdf: Vec<String> = offers(&["PDF".to_string()]).into_iter().map(|(from, to)| format!("{from}>{to}")).collect();
+        assert_eq!(pdf, ["PDF>EPUB", "PDF>KEPUB", "PDF>AZW3"]);
+        // what the PDF already gave is not offered again
+        let some: Vec<String> = offers(&["PDF".to_string(), "EPUB".to_string()]).into_iter().map(|(from, to)| format!("{from}>{to}")).collect();
+        assert_eq!(some, ["EPUB>KEPUB", "EPUB>AZW3"]);
         // comics are not read: nothing to offer
         assert!(offers(&["CBR".to_string()]).is_empty());
         assert!(offers(&["KFX".to_string()]).is_empty());

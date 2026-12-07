@@ -273,6 +273,8 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
     const plan = conversion(book);
     // a KEPUB for a Kobo: said in passing, the book is sent all the same
     if (plan?.kind === "convert" && plan.why === "better") return t("reader.asFormat", { who: titleOf(book), format: plan.to });
+    // a PDF alone: sent as it is, unless a flowing copy is chosen when sending
+    if (plan?.kind === "convert" && plan.why === "pages") return t("reader.pdfOrConvert", { who: titleOf(book), format: plan.to });
     if (plan) return t("reader.willConvert", { from: plan.from, to: plan.to });
     if (readable(book)) return titleOf(book);
     return t("reader.noFormat", { formats: book.formats.join(", ") });
@@ -365,11 +367,19 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
     if (!device || ids.length === 0) return;
     // books the reader cannot open are converted first, once the user said so (a KEPUB for a Kobo,
     // the same book in the Kobo's own format, is not asked about)
-    const toConvert = refreshCopies ? [] : ids.map((id) => plans.get(id)).filter((p): p is ConvertPlan & { kind: "convert" } => p?.kind === "convert" && p.why !== "better");
+    const planned = refreshCopies ? [] : ids.map((id) => plans.get(id)).filter((p): p is ConvertPlan & { kind: "convert" } => p?.kind === "convert");
+    const toConvert = planned.filter((p) => p.why === "unreadable" || p.why === "poor");
     let convert = false;
     if (toConvert.length) {
       const formats = [...new Set(toConvert.map((p) => p.to))].join(", ");
       convert = await confirmFirst(count("reader.convertConfirm", toConvert.length, { formats }));
+    }
+    // books that are only a PDF: the PDF as it is, or a flowing copy, as the user chooses
+    const pdfs = planned.filter((p) => p.why === "pages");
+    let convertPages = false;
+    if (pdfs.length) {
+      const formats = [...new Set(pdfs.map((p) => p.to))].join(", ");
+      convertPages = await confirmFirst(count("reader.pdfConfirm", pdfs.length, { formats }), { yes: t("reader.pdfConvert", { formats }), no: t("reader.pdfKeep") });
     }
     setError(null);
     setReport(null);
@@ -390,7 +400,9 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
     const unlistenConvert = await listen<[string, string, number]>("device-convert", (e) => show({ converting: { title: e.payload[0], to: e.payload[1], percent: e.payload[2] } }));
     try {
       // "Update" lets the engine decide, book by book, what the reader needs (on a Kobo, mostly a word in its own database)
-      const result = refreshCopies ? await invoke<SendReport>("device_refresh", { root: device.root }) : await invoke<SendReport>("device_send", { root: device.root, books: ids, convert });
+      const result = refreshCopies
+        ? await invoke<SendReport>("device_refresh", { root: device.root })
+        : await invoke<SendReport>("device_send", { root: device.root, books: ids, convert, convertPages });
       setReport({ ...result, refresh: refreshCopies });
       setSentNow((current) => new Set([...current, ...result.sent]));
       setPicked((current) => new Set([...current].filter((id) => !result.sent.includes(id))));

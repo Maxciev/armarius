@@ -774,6 +774,12 @@
     "converted_many": "{{n}} livres ont d'abord été convertis ; les nouveaux fichiers sont dans la bibliothèque.",
     "converted_other": "{{n}} livres ont d'abord été convertis ; les nouveaux fichiers sont dans la bibliothèque.",
     "asFormat": "{{who}} · envoyé en {{format}}",
+    "pdfOrConvert": "{{who}} · PDF, ou {{format}} si vous le choisissez à l’envoi",
+    "pdfConfirm_one": "{{n}} livre n’existe qu’en PDF. La liseuse affiche ses pages telles qu’elles ont été imprimées, souvent en petits caractères ; Armarius peut à la place en faire un {{formats}}, au texte qui s’adapte à l’écran. Un PDF converti n’est jamais tout à fait parfait : jetez-y un œil. Le nouveau fichier reste dans la bibliothèque, à côté du PDF.",
+    "pdfConfirm_many": "{{n}} livres n’existent qu’en PDF. La liseuse affiche leurs pages telles qu’elles ont été imprimées, souvent en petits caractères ; Armarius peut à la place en faire des {{formats}}, au texte qui s’adapte à l’écran. Un PDF converti n’est jamais tout à fait parfait : jetez-y un œil. Chaque nouveau fichier reste dans la bibliothèque, à côté de son PDF.",
+    "pdfConfirm_other": "{{n}} livres n’existent qu’en PDF. La liseuse affiche leurs pages telles qu’elles ont été imprimées, souvent en petits caractères ; Armarius peut à la place en faire des {{formats}}, au texte qui s’adapte à l’écran. Un PDF converti n’est jamais tout à fait parfait : jetez-y un œil. Chaque nouveau fichier reste dans la bibliothèque, à côté de son PDF.",
+    "pdfConvert": "Convertir en {{formats}}",
+    "pdfKeep": "Envoyer le PDF",
     "ofOwner": "{{device}} de {{owner}}"
   },
   "convert": {
@@ -1081,7 +1087,7 @@
   },
   "overlap": {
     "title": "Livres contenus dans d’autres",
-    "intro": "Un recueil peut contenir des nouvelles que vous avez aussi dans d’autres livres ; une intégrale, les tomes que vous avez un par un ; le même livre peut être là sous deux titres. Ni le titre ni l’ISBN ne le disent : Armarius compare le texte de vos livres. Il lit les fichiers EPUB, Kindle (MOBI, AZW3), FB2, Word, OpenDocument, RTF et texte, mais pas les PDF ni les bandes dessinées. La première fois prend quelques minutes, les suivantes quelques secondes.",
+    "intro": "Un recueil peut contenir des nouvelles que vous avez aussi dans d’autres livres ; une intégrale, les tomes que vous avez un par un ; le même livre peut être là sous deux titres. Ni le titre ni l’ISBN ne le disent : Armarius compare le texte de vos livres. Il lit les fichiers EPUB, Kindle (MOBI, AZW3), FB2, Word, OpenDocument, RTF, texte et PDF, mais pas les bandes dessinées ni les PDF qui ne sont que des pages scannées. La première fois prend quelques minutes, les suivantes quelques secondes.",
     "find": "Comparer le texte de mes livres",
     "again": "Comparer à nouveau",
     "reading": "Lecture des livres… {{done}} sur {{total}}",
@@ -1096,9 +1102,9 @@
     "open": "Voir sa fiche",
     "dismiss": "Ne plus signaler ces deux livres ensemble",
     "note": "Rien n’est retiré sans que vous le demandiez : lisez, comparez, et décidez vous-même si un livre fait double emploi. Un livre retiré part dans la corbeille de l’ordinateur.",
-    "skipped_one": "{{n}} livre n’a pas pu être comparé (PDF, bande dessinée, livre protégé contre la copie, ou fichier illisible).",
-    "skipped_many": "{{n}} livres n’ont pas pu être comparés (PDF, bandes dessinées, livres protégés contre la copie, ou fichiers illisibles).",
-    "skipped_other": "{{n}} livres n’ont pas pu être comparés (PDF, bandes dessinées, livres protégés contre la copie, ou fichiers illisibles)."
+    "skipped_one": "{{n}} livre n’a pas pu être comparé (PDF scanné, bande dessinée, livre protégé contre la copie, ou fichier illisible).",
+    "skipped_many": "{{n}} livres n’ont pas pu être comparés (PDF scannés, bandes dessinées, livres protégés contre la copie, ou fichiers illisibles).",
+    "skipped_other": "{{n}} livres n’ont pas pu être comparés (PDF scannés, bandes dessinées, livres protégés contre la copie, ou fichiers illisibles)."
   },
   "libraryBin": {
     "book": "La corbeille n’a pas pris « {{title}} » (ce disque n’en a peut-être pas) : son dossier est gardé dans votre bibliothèque, dans {{place}}, d’où il peut être remis en place.",
