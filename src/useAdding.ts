@@ -5,15 +5,16 @@ import { useCallback, useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
-import { putAway, sayFailed } from "./messages";
+import { putAway, say, sayFailed } from "./messages";
+import { doing, over } from "./underWay";
 import { useTranslation } from "react-i18next";
 import { BOOK_EXTENSIONS, type AddReport, type AdoptProgress, type AdoptReport, type LibraryView } from "./types";
-import { bumpThumbs, type SortKey } from "./library";
+import { bumpThumbs, fmtDuration, type SortKey } from "./library";
 import type { Filters } from "./finding";
 import type { Adoption } from "./components/LibraryChooser";
 import { confirmFirst } from "./dialogs";
 
-const NO_ADOPTION: Adoption = { running: false, stopping: false, progress: null, report: null };
+const NO_ADOPTION: Adoption = { running: false, progress: null, report: null };
 
 interface Options {
   lib: LibraryView | null;
@@ -43,12 +44,15 @@ export function useAdding({ lib, askLibrary, showLibrary, setStatus, fail, setQu
       // (what was said before is in the list: the top of the page is left to what comes)
       putAway();
       setAdopted(null);
-      setAdoption({ running: true, stopping: false, progress: null, report: null });
+      setAdoption({ running: true, progress: null, report: null });
       const unlisten = await listen<AdoptProgress>("library-adopt", (e) => setAdoption((a) => (a.running ? { ...a, progress: e.payload } : a)));
       const asked = askLibrary();
       try {
         const report = await invoke<AdoptReport>("library_adopt", { target });
         setAdoption({ ...NO_ADOPTION, report });
+        // (what was done is shown at length by `AdoptResult`; the list keeps the sentence)
+        if (!report.view) say(t("welcome.stopped"));
+        else say(t("welcome.done", { count: report.books, n: new Intl.NumberFormat(i18n.language).format(report.books), duration: fmtDuration(report.seconds) }));
         // (another library: the books changed in the one before mean nothing here)
         if (report.view && showLibrary(asked, report.view, true)) {
           bumpThumbs();
@@ -65,16 +69,26 @@ export function useAdding({ lib, askLibrary, showLibrary, setStatus, fail, setQu
         unlisten();
       }
     },
-    [showLibrary, setView, askLibrary, fail, setStatus, setQuery, setFilters],
+    [showLibrary, setView, askLibrary, fail, setStatus, setQuery, setFilters, t, i18n],
   );
 
-  const stopAdopt = useCallback(() => {
-    setAdoption((a) => ({ ...a, stopping: true }));
-    invoke("cancel_library_adopt").catch((e) => {
-      setAdoption((a) => ({ ...a, stopping: false }));
-      sayFailed(i18n.t("said.adoptNotStopped"), e);
-    });
-  }, [i18n]);
+  // How far each is, in the one place for what is being done (`underWay.ts`); a folder being
+  // taken in can be stopped there.
+  useEffect(() => {
+    if (adoption.running) doing({ kind: "adopting", progress: adoption.progress }, { run: () => invoke("cancel_library_adopt"), failed: "said.adoptNotStopped" });
+    else over("adopting");
+  }, [adoption.running, adoption.progress]);
+  useEffect(() => {
+    if (adding) doing({ kind: "adding", done: adding.done, total: adding.total });
+    else over("adding");
+  }, [adding]);
+  useEffect(
+    () => () => {
+      over("adopting");
+      over("adding");
+    },
+    [],
+  );
 
   /** Adds book files (picked in a dialog when none are given) to Armarius's library. */
   const addBooks = useCallback(
@@ -104,6 +118,9 @@ export function useAdding({ lib, askLibrary, showLibrary, setStatus, fail, setQu
       try {
         const report = await invoke<AddReport>("library_add", { paths: files });
         setAdded(report);
+        // (what was done is shown at length by `AddResult`; the list keeps the sentence)
+        const n = report.added.length;
+        say(n ? t("add.done", { count: n, n: new Intl.NumberFormat(i18n.language).format(n) }) : t("add.none"));
         if (report.view && showLibrary(asked, report.view)) bumpThumbs();
         if (report.added.length) {
           // the new books come first under "recently added"
@@ -171,5 +188,5 @@ export function useAdding({ lib, askLibrary, showLibrary, setStatus, fail, setQu
       .catch((e) => sayFailed(t("said.openedNotAdded"), e));
   }, [canAdd, openedTick, addBooks, t]);
 
-  return { adoption, adopted, setAdopted, adding, added, setAdded, dropping, startAdopt, stopAdopt, addBooks, canAdd };
+  return { adoption, adopted, setAdopted, adding, added, setAdded, dropping, startAdopt, addBooks, canAdd };
 }

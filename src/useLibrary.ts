@@ -5,17 +5,21 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import type { Book, BookDetails, LibraryChanged, LibraryView, ReadingProgress, ScanReport, ThumbsMade } from "./types";
+import type { Book, BookDetails, LibraryChanged, LibraryView, ReadingProgress, ScanReport, ThumbsMade, WatchState } from "./types";
 import { bumpThumb, bumpThumbs } from "./library";
 import { LibraryLine } from "./libraryLine";
 import { enhancing, useEnhanceLine } from "./enhancing";
-import { putAway, sayFailed } from "./messages";
+import { putAway, say, sayFailed } from "./messages";
+import { doing, over } from "./underWay";
 import i18n from "i18next";
 
 const STARTED = performance.now();
 
 export function useLibrary(fail: (error: unknown) => void) {
   const [lib, setLib] = useState<LibraryView | null>(null);
+  // whether the folder is watched: given with the library when it is opened or read again, and
+  // sent again ("library-watch") each time it changes (see `folder/watch.rs`)
+  const [watch, setWatch] = useState<WatchState | null>(null);
   // the order in which the library's answers and its books' changes come (see `libraryLine.ts`)
   const libLine = useRef(new LibraryLine());
   // (offered when the library could not be asked again after a change from outside)
@@ -24,6 +28,8 @@ export function useLibrary(fail: (error: unknown) => void) {
   const showLibrary = useCallback((asked: number, view: LibraryView, fresh = false): boolean => {
     const shown = libLine.current.answer(asked, view, fresh);
     if (shown) setLib(shown);
+    // (the other commands that send a view back leave the watch out: it stays as last told)
+    if (shown && view.watch) setWatch(view.watch);
     return !!shown;
   }, []);
   /** A question for the whole library is asked: its number, to give `showLibrary` with the answer. */
@@ -51,10 +57,13 @@ export function useLibrary(fail: (error: unknown) => void) {
     };
   }, []);
   // The thumbnails of a library read from scratch are made after it opens (see `index.rs`): the
-  // wall asks again for those it could not show, each time a part of them is made.
+  // wall asks again for those it could not show, each time a part of them is made, and how far
+  // they are is shown with what is being done.
+  const [thumbs, setThumbs] = useState<ThumbsMade | null>(null);
   useEffect(() => {
-    const unlisten = listen<ThumbsMade>("thumbnails-made", () => {
+    const unlisten = listen<ThumbsMade>("thumbnails-made", (e) => {
       bumpThumbs();
+      setThumbs(e.payload);
       setLib((current) => (current ? { ...current } : current));
     });
     return () => {
@@ -63,6 +72,33 @@ export function useLibrary(fail: (error: unknown) => void) {
   }, []);
   // eslint-disable-next-line react-hooks/set-state-in-effect -- another library, or the same read again: the folder being read is no longer shown
   useEffect(() => setReadingFolder(null), [lib, status]);
+  useEffect(() => {
+    const unlisten = listen<WatchState>("library-watch", (e) => setWatch(e.payload));
+    return () => {
+      unlisten.then((stop) => stop());
+    };
+  }, []);
+
+  // Read again by hand: the Rust side tells nothing of how far it is, nor has a way to stop it.
+  const [rescanning, setRescanning] = useState(false);
+  // What is being done, in the one place (`underWay.ts`): the folder read, at the opening or by
+  // hand, and the thumbnails made after.
+  const openingRead = status === "loading" ? readingFolder : null;
+  useEffect(() => {
+    if (openingRead || rescanning) doing({ kind: "reading", progress: openingRead });
+    else over("reading");
+  }, [openingRead, rescanning]);
+  useEffect(() => {
+    if (thumbs && thumbs.done < thumbs.total) doing({ kind: "thumbnails", done: thumbs.done, total: thumbs.total });
+    else over("thumbnails");
+  }, [thumbs]);
+  useEffect(
+    () => () => {
+      over("reading");
+      over("thumbnails");
+    },
+    [],
+  );
   useEffect(() => {
     const asked = libLine.current.ask();
     invoke<LibraryView | null>("get_library")
@@ -101,16 +137,34 @@ export function useLibrary(fail: (error: unknown) => void) {
   }, [showLibrary, changeBooks, dropBooks]);
 
   /** Reads the library folder again (changes made by another device or by hand). */
+  const reading = useRef(false);
   const rescan = useCallback(async (): Promise<ScanReport | null> => {
+    // (asked from the menu and from Settings: one reading at once)
+    if (reading.current) return null;
+    reading.current = true;
     putAway();
     const asked = libLine.current.ask();
+    setRescanning(true);
     try {
       const { view, report } = await invoke<{ view: LibraryView; report: ScanReport }>("rescan_library");
       if (showLibrary(asked, view)) bumpThumbs();
+      const nf = new Intl.NumberFormat(i18n.language);
+      say(
+        i18n.t("folder.rescanDone", {
+          count: report.books,
+          n: nf.format(report.books),
+          added: nf.format(report.added),
+          updated: nf.format(report.updated),
+          removed: nf.format(report.removed),
+        }),
+      );
       return report;
     } catch (e) {
       fail(e);
       return null;
+    } finally {
+      reading.current = false;
+      setRescanning(false);
     }
   }, [showLibrary, fail]);
   useEffect(() => {
@@ -181,5 +235,5 @@ export function useLibrary(fail: (error: unknown) => void) {
     else if (!shown.timer) shown.timer = window.setTimeout(show, wait);
   }, [coversMade, coversBusy, refreshBooks]);
 
-  return { lib, askLibrary, showLibrary, changeBooks, dropBooks, status, setStatus, openMs, readingFolder, rescan, reloadLibrary };
+  return { lib, askLibrary, showLibrary, changeBooks, dropBooks, status, setStatus, openMs, watch, rescanning, rescan, reloadLibrary };
 }

@@ -712,7 +712,7 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onChanged
                     {f.converted ? ` · ${t("convert.from", { format: f.converted.from })}` : ""}
                   </span>
                 ))}
-                <ConvertPanel id={id} files={details.files} disabled={busy} onDone={() => void reload()} />
+                <ConvertPanel id={id} title={details.book.title} files={details.files} disabled={busy} onDone={() => void reload()} />
               </dd>
               {Object.keys(details.identifiers).length ? (
                 <>
