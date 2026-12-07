@@ -15,37 +15,8 @@ import { say, sayFailed } from "../messages";
 import { sayWhereItWent } from "../libraryBin";
 import type { Shelves } from "../finding";
 import { BookShelves } from "./Shelves";
-import { coverLabel, fmtPubdate, languageName, renderMessage, renderSource, safeSummary, seriesText, type CoverSearch } from "../sorting";
+import { coverLabel, fmtPubdate, LANGUAGE_CODES, languageName, renderMessage, renderSource, safeSummary, seriesText, summaryToText, textToSummary, type CoverSearch } from "../sorting";
 
-/** Languages offered in the edit form (ISO 639-2 codes, as the cards hold them). */
-const LANGUAGE_CODES = [
-  "eng",
-  "fra",
-  "deu",
-  "spa",
-  "ita",
-  "por",
-  "nld",
-  "rus",
-  "ukr",
-  "pol",
-  "tur",
-  "jpn",
-  "kor",
-  "zho",
-  "ara",
-  "heb",
-  "swe",
-  "dan",
-  "nor",
-  "fin",
-  "ces",
-  "hun",
-  "ron",
-  "ell",
-  "cat",
-  "lat",
-];
 /** Card field → the label it has elsewhere in the interface. */
 const FIELD_LABELS: Record<string, string> = {
   title: "sort.fields.title",
@@ -82,27 +53,6 @@ interface Props {
   readAt?: number;
   /** The library's shelves, where it keeps some: the book is put on them from here. */
   shelves?: Shelves;
-}
-
-/** The summary as plain text, one paragraph per block, for the edit box. */
-export function summaryToText(html: string): string {
-  const doc = new DOMParser().parseFromString(html.replace(/<br\s*\/?>/gi, "\n").replace(/<\/(p|div|h[1-6]|li)>/gi, "\n\n"), "text/html");
-  return (doc.body.textContent ?? "")
-    .split(/\n{2,}/)
-    .map((p) => p.trim())
-    .filter(Boolean)
-    .join("\n\n");
-}
-
-/** Plain text typed by the user → simple HTML paragraphs. */
-export function textToSummary(text: string): string {
-  const escape = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  return text
-    .split(/\n\s*\n/)
-    .map((p) => p.trim())
-    .filter(Boolean)
-    .map((p) => `<p>${escape(p).replace(/\n/g, "<br>")}</p>`)
-    .join("");
 }
 
 interface Form {

@@ -12,6 +12,8 @@ import {
   chosenCover,
   coverLabel,
   fieldRows,
+  LANGUAGE_CODES,
+  languageName,
   ownStart,
   ownTextOf,
   parseOwn,
@@ -55,14 +57,27 @@ interface Props {
   onCoverChanged?: () => void;
 }
 
-/** The boxes to type one field's own value in: a text, a list, a series and its number, a date. */
+/** The boxes to type one field's own value in: a text, a list, a series and its number, a date,
+ * a summary, a language. */
 function OwnEditor({ field, label, input, error, onType }: { field: OwnKey; label: string; input: OwnInput; error?: string; onType: (input: Partial<OwnInput>) => void }) {
   const { t } = useTranslation();
   const errorId = `own-${field}-error`;
   const common = { dir: "auto" as const, "aria-label": label, "aria-invalid": error ? true : undefined, "aria-describedby": error ? errorId : undefined };
   return (
     <div className="own-editor">
-      {field === "authors" ? (
+      {field === "languages" ? (
+        // the book's main language; the others it has are kept after it
+        <select {...common} value={input.text} onChange={(e) => onType({ text: e.currentTarget.value })}>
+          <option value="">{t("book.formLanguageNone")}</option>
+          {[...new Set([...(input.text ? [input.text] : []), ...LANGUAGE_CODES])].map((code) => (
+            <option key={code} value={code}>
+              {languageName(code)}
+            </option>
+          ))}
+        </select>
+      ) : field === "comments" ? (
+        <textarea {...common} className="own-summary" rows={6} value={input.text} placeholder={t("book.formSummaryHint")} onChange={(e) => onType({ text: e.currentTarget.value })} />
+      ) : field === "authors" ? (
         <textarea {...common} rows={Math.max(2, input.text.split("\n").length)} value={input.text} placeholder={t("book.formAuthorsHint")} onChange={(e) => onType({ text: e.currentTarget.value })} />
       ) : field === "series" || field === "cycle" ? (
         <div className="own-series">
@@ -138,8 +153,20 @@ export function SortBook({ decision: d, choice, position, total, currentThumb, o
         const { [key]: _, ...rest } = o;
         return rest;
       }
-      return o[key] ? o : { ...o, [key]: ownStart(d, key, before === "proposed") };
+      return o[key] ? o : { ...o, [key]: ownStart(d, key, before === "proposed", currentSummary) };
     });
+    // the summary typed starts from the book's own, fetched when it is not yet
+    if (pick === "own" && key === "comments" && before !== "proposed" && currentSummary === null && bookId !== undefined && !ownText.comments) {
+      invoke<BookDetails>("book_details", { id: bookId })
+        .then((details) => {
+          const summary = details.description ?? "";
+          setCurrentSummary(summary);
+          const start = ownStart(d, "comments", false, summary);
+          // (unless something was typed meanwhile)
+          setOwnText((o) => (o.comments && !o.comments.text ? { ...o, comments: start } : o));
+        })
+        .catch(() => setCurrentSummary(""));
+    }
   };
   const typeOwn = (key: OwnKey, input: Partial<OwnInput>) => setOwnText((o) => ({ ...o, [key]: { ...(o[key] ?? { text: "" }), ...input } }));
 

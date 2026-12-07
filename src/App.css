@@ -1352,10 +1352,17 @@ h2 {
   margin-top: 6px;
 }
 .own-editor input,
-.own-editor textarea {
+.own-editor textarea,
+.own-editor select {
   width: 100%;
   font: inherit;
   font-weight: 600;
+}
+/* a summary is read as text, not as one value */
+.own-editor .own-summary {
+  min-width: 28ch;
+  font-weight: normal;
+  resize: vertical;
 }
 .own-series {
   display: flex;

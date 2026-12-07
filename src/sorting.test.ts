@@ -102,4 +102,19 @@ describe("sorting helpers", () => {
     expect(parseOwn({ pubdate: { text: "1987" } }).own.pubdate).toBe("1987");
     expect(parseOwn({ pubdate: { text: "1987-11-12" } }).errors).toEqual({});
   });
+
+  it("types a summary and a language where the sources found none", () => {
+    // a summary typed in paragraphs, kept as simple HTML
+    expect(parseOwn({ comments: { text: "Death takes <an> apprentice.\n\nMort learns." } }).own.comments).toBe("<p>Death takes &lt;an&gt; apprentice.</p><p>Mort learns.</p>");
+    expect(parseOwn({ comments: { text: "  " } }).errors).toEqual({ comments: "sort.ownRequired" });
+    // the book's summary is not in the batch: a typed one starts from it once it was fetched
+    expect(ownStart(decision(), "comments", false)).toEqual({ text: "" });
+    // the main language is chosen; the book's other ones are kept after it
+    const d = decision({ languages: [] }, { languages: ["eng", "fra"] });
+    expect(ownStart(d, "languages", false)).toEqual({ text: "eng", others: ["fra"] });
+    expect(ownStart(d, "languages", true)).toEqual({ text: "", others: [] });
+    expect(parseOwn({ languages: { text: "fra", others: ["fra", "eng"] } }).own.languages).toEqual(["fra", "eng"]);
+    expect(parseOwn({ languages: { text: "" } }).errors).toEqual({ languages: "sort.ownRequired" });
+    expect(ownTextOf({ languages: ["deu", "eng"] }).languages).toEqual({ text: "deu", others: ["eng"] });
+  });
 });

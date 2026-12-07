@@ -132,21 +132,78 @@ export interface OwnValues {
   pubdate?: string;
   /** The book's whole list of tags. */
   tags?: string[];
+  /** The summary, as simple HTML paragraphs (see textToSummary). */
+  comments?: string;
+  /** The book's languages (ISO 639-2 codes, as the cards hold them). */
+  languages?: string[];
 }
 
 export type OwnKey = keyof OwnValues;
 
-/** The fields a value can be typed for (the summary and the languages are changed on the book's page). */
-export const OWN_KEYS: readonly OwnKey[] = ["title", "authors", "series", "cycle", "pubdate", "tags"];
+/** The fields a value can be typed for. */
+export const OWN_KEYS: readonly OwnKey[] = ["title", "authors", "series", "cycle", "pubdate", "comments", "tags", "languages"];
 
 export function canTypeOwn(key: string): key is OwnKey {
   return (OWN_KEYS as readonly string[]).includes(key);
 }
 
-/** What is being typed for a field: its text, and the number of a series or a cycle. */
+/** Languages offered where one is chosen by hand (ISO 639-2 codes, as the cards hold them). */
+export const LANGUAGE_CODES = [
+  "eng",
+  "fra",
+  "deu",
+  "spa",
+  "ita",
+  "por",
+  "nld",
+  "rus",
+  "ukr",
+  "pol",
+  "tur",
+  "jpn",
+  "kor",
+  "zho",
+  "ara",
+  "heb",
+  "swe",
+  "dan",
+  "nor",
+  "fin",
+  "ces",
+  "hun",
+  "ron",
+  "ell",
+  "cat",
+  "lat",
+];
+
+/** The summary as plain text, one paragraph per block, for the edit box. */
+export function summaryToText(html: string): string {
+  const doc = new DOMParser().parseFromString(html.replace(/<br\s*\/?>/gi, "\n").replace(/<\/(p|div|h[1-6]|li)>/gi, "\n\n"), "text/html");
+  return (doc.body.textContent ?? "")
+    .split(/\n{2,}/)
+    .map((p) => p.trim())
+    .filter(Boolean)
+    .join("\n\n");
+}
+
+/** Plain text typed by the user → simple HTML paragraphs. */
+export function textToSummary(text: string): string {
+  const escape = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  return text
+    .split(/\n\s*\n/)
+    .map((p) => p.trim())
+    .filter(Boolean)
+    .map((p) => `<p>${escape(p).replace(/\n/g, "<br>")}</p>`)
+    .join("");
+}
+
+/** What is being typed for a field: its text, and the number of a series or a cycle. For the
+ * languages, the text is the main language's code; `others` are the book's other languages, kept. */
 export interface OwnInput {
   text: string;
   index?: string;
+  others?: string[];
 }
 
 export type OwnText = Partial<Record<OwnKey, OwnInput>>;
@@ -182,11 +239,19 @@ export function ownTextOf(own: OwnValues | undefined): OwnText {
   if (own.cycle) out.cycle = { text: own.cycle.name, index: typedIndex(own.cycle.index) };
   if (own.pubdate !== undefined) out.pubdate = { text: typedDate(own.pubdate) };
   if (own.tags) out.tags = { text: own.tags.join(", ") };
+  if (own.comments !== undefined) out.comments = { text: summaryToText(own.comments) };
+  if (own.languages) out.languages = { text: own.languages[0] ?? "", others: own.languages.slice(1) };
   return out;
 }
 
-/** What a field starts from when the user chooses to type it: the value they had picked. */
-export function ownStart(d: Decision, key: OwnKey, fromProposal: boolean): OwnInput {
+/** The main language and the others, as a list of languages is typed. */
+function typedLanguages(languages: string[]): OwnInput {
+  return { text: languages[0] ?? "", others: languages.slice(1) };
+}
+
+/** What a field starts from when the user chooses to type it: the value they had picked. The
+ * book's summary is not in the batch: it starts from `currentSummary`, when it was fetched. */
+export function ownStart(d: Decision, key: OwnKey, fromProposal: boolean, currentSummary?: string | null): OwnInput {
   const c = d.current;
   const p = d.proposed;
   switch (key) {
@@ -205,6 +270,10 @@ export function ownStart(d: Decision, key: OwnKey, fromProposal: boolean): OwnIn
       const proposed = d.tagsReplace ? (p.tags ?? []) : [...new Set([...c.tags, ...(p.tags ?? [])])];
       return { text: (fromProposal ? proposed : c.tags).join(", ") };
     }
+    case "comments":
+      return { text: fromProposal && p.commentsHtml ? summaryToText(p.commentsHtml) : currentSummary ? summaryToText(currentSummary) : "" };
+    case "languages":
+      return typedLanguages(fromProposal ? p.languages : c.languages);
   }
 }
 
@@ -250,6 +319,14 @@ export function parseOwn(text: OwnText): { own: OwnValues; errors: Partial<Recor
         break;
       case "tags":
         own.tags = splitList(input.text, TAGS_SEPARATOR);
+        break;
+      case "comments":
+        if (value) own.comments = textToSummary(input.text);
+        else errors.comments = "sort.ownRequired";
+        break;
+      case "languages":
+        if (value) own.languages = [value, ...(input.others ?? []).filter((l) => l !== value)];
+        else errors.languages = "sort.ownRequired";
         break;
     }
   }

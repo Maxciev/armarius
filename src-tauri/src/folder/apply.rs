@@ -104,6 +104,15 @@ fn with_own(d: &Decision, own: &review::OwnValues) -> (Decision, Vec<&'static st
         d.tags_replace = true;
         by_hand(&mut d, "tags");
     }
+    // a summary or languages typed where the sources found none, or other ones
+    if let Some(summary) = own.comments.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+        d.proposed.comments_html = Some(summary.to_string());
+        by_hand(&mut d, "comments");
+    }
+    if let Some(languages) = own.languages.as_deref().map(edit::tidy_list).filter(|l| !l.is_empty()) {
+        d.proposed.languages = languages;
+        by_hand(&mut d, "languages");
+    }
     (d, typed)
 }
 
@@ -983,6 +992,28 @@ mod tests {
         let fields = set_fields(&mut card, &decision(), &choice, 1_795_429_800);
         assert_eq!(card.title, "Mort");
         assert!(!fields.contains(&"pubdate".to_string()));
+    }
+
+    #[test]
+    fn writes_a_summary_and_languages_typed_where_the_sources_found_none() {
+        use review::OwnValues;
+        // the sources found no summary, and a language the user refused
+        let mut d = decision();
+        d.proposed.comments_html = None;
+        d.proposed.languages = vec![];
+        let own = OwnValues { comments: Some(" <p>Death takes an apprentice.</p> ".into()), languages: Some(vec!["fra".into(), " ".into(), "eng".into()]), ..Default::default() };
+        let choice = BookChoice { status: "validated".into(), refused: vec!["languages".into()], own, ..Default::default() };
+        let mut card = Card { title: "Mort".into(), authors: vec!["Terry Pratchett".into()], ..Default::default() };
+        let fields = set_fields(&mut card, &d, &choice, 1_795_429_800);
+        assert!(fields.contains(&"comments".to_string()) && fields.contains(&"languages".to_string()));
+        assert_eq!(card.description.as_deref(), Some("<p>Death takes an apprentice.</p>"));
+        assert_eq!(card.languages, vec!["fra", "eng"]);
+        assert_eq!((card.sources["description"][0].code.as_str(), card.sources["languages"][0].code.as_str()), ("manual", "manual"));
+        // an empty summary typed is left out: the book keeps its own
+        let blank = BookChoice { status: "validated".into(), own: OwnValues { comments: Some("  ".into()), ..Default::default() }, ..Default::default() };
+        let mut card = Card { description: Some("<p>Kept.</p>".into()), ..Default::default() };
+        set_fields(&mut card, &d, &blank, 1_795_429_800);
+        assert_eq!(card.description.as_deref(), Some("<p>Kept.</p>"));
     }
 
     #[test]
