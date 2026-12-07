@@ -15,15 +15,19 @@ type AppleState = { state: "loading" } | { state: "none" } | { state: "ok"; offe
 
 /** The stores where a missing book can be bought, with what is known about DRM. */
 export function BuyPanel({ unit, volume }: Props) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const context = useContext(BuyContext);
   const info = context.series.get(unit.series);
   const language = info?.language ?? null;
   // A stable key, so that the effect below runs once per book and not on every render.
   const authorKey = (info?.authors ?? []).join("\u0000");
   const plan = useMemo(
-    () => buyPlan({ title: volume.title, authors: authorKey ? authorKey.split("\u0000") : [], language, publisher: volume.publisher, isbn: volume.isbn }, { preferred: context.preferredStore }),
-    [volume, authorKey, language, context.preferredStore],
+    () =>
+      buyPlan(
+        { title: volume.title, authors: authorKey ? authorKey.split("\u0000") : [], language, publisher: volume.publisher, isbn: volume.isbn },
+        { preferred: context.preferredStore, interfaceLanguage: i18n.language },
+      ),
+    [volume, authorKey, language, context.preferredStore, i18n.language],
   );
   const [apple, setApple] = useState<AppleState>({ state: "loading" });
 
