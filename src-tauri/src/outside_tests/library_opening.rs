@@ -98,16 +98,22 @@ fn a_cover_that_is_not_a_picture_or_too_large_to_decode_leaves_its_book_without_
 }
 
 #[test]
-fn a_cover_beyond_the_converters_limits_is_not_decoded_for_its_thumbnail() {
-    // what the converter refuses (`convert::bounds::picture`), the thumbnails refuse too
-    // (`convert::bounds::cover`): a picture 25,000 pixels wide is beyond what a book holds. Before,
-    // it was decoded, and so was one of 11,000 × 11,000 (480 MB), once for each cover read at the
-    // same time.
+fn a_jpeg_cover_beyond_the_converters_limits_gets_its_thumbnail_read_smaller() {
+    // what the converter refuses (`convert::bounds::picture`), a thumbnail no longer leaves without
+    // one when it is a JPEG: it is decoded at an eighth of its size, never whole. A cover of
+    // 30,000 × 30,000 would be 900 MB decoded whole in grey, 2.7 GB in colour; at an eighth it is
+    // 14 MB. (Until session 12 of version 0.6 it was refused, and its book had no thumbnail.)
     let root = scratch("beyond");
-    let (_, data) = library_of(&root, &[book("card-wide", "Too wide", Some(jpeg(25_000, 1)))]);
-    assert!(crate::convert::bounds::picture(&jpeg(25_000, 1)).is_err(), "the converter refuses it");
+    let huge = crate::convert::bounds::jpeg_said(30_000, 30_000);
+    let (_, data) = library_of(&root, &[book("card-huge", "Very large", Some(huge.clone())), book("card-wide", "Very wide", Some(jpeg(25_000, 1)))]);
+    assert!(crate::convert::bounds::picture(&huge).is_err(), "the converter refuses it");
     library::load(&data).unwrap().unwrap();
-    assert!(!thumbs_dir(&data).join(thumb_name("card-wide")).exists(), "the thumbnails do not");
+    crate::folder::index::wait_for_thumbs(&data);
+    let thumb = image::open(thumbs_dir(&data).join(thumb_name("card-huge"))).unwrap();
+    assert_eq!((thumb.width(), thumb.height()), (360, 360));
+    // one pixel high: read at half its width, 12,500 × 1
+    let wide = image::open(thumbs_dir(&data).join(thumb_name("card-wide"))).unwrap();
+    assert_eq!((wide.width(), wide.height()), (12_500, 1));
     crate::folder::index::close(&data);
     let _ = fs::remove_dir_all(&root);
 }

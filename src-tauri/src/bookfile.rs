@@ -327,19 +327,23 @@ fn isbn(raw: &str) -> Option<String> {
     (plain && (digits.len() == 10 || digits.len() == 13)).then(|| digits.to_uppercase())
 }
 
-/// Any image → a JPEG file; None when the bytes are not an image Armarius reads.
+/// Any image → a JPEG file; None when the bytes are not an image Armarius reads. A JPEG is kept as
+/// it is, so it is only checked, read at an eighth of its size: one too large to decode whole is
+/// kept as well.
 pub fn to_jpeg(bytes: &[u8]) -> Option<Vec<u8>> {
     let reader = ImageReader::new(Cursor::new(bytes)).with_guessed_format().ok()?;
     let format = reader.format();
-    let image = crate::convert::bounds::cover(reader).ok()?;
-    if image.width() < 50 || image.height() < 50 {
+    // (as small as the format allows: a JPEG is kept as it is, its pixels are not used)
+    let read = crate::convert::bounds::cover_smaller(reader, Some(1)).ok()?;
+    let (w, h) = read.full;
+    if w < 50 || h < 50 {
         return None;
     }
     if format == Some(ImageFormat::Jpeg) {
         return Some(bytes.to_vec());
     }
     let mut out = Vec::new();
-    JpegEncoder::new_with_quality(&mut out, 92).encode_image(&image.to_rgb8()).ok()?;
+    JpegEncoder::new_with_quality(&mut out, 92).encode_image(&read.image.to_rgb8()).ok()?;
     Some(out)
 }
 
