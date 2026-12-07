@@ -2,7 +2,7 @@ import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type
 import { invoke } from "@tauri-apps/api/core";
 import { useTranslation } from "react-i18next";
 import "./App.css";
-import type { Book, Settings } from "./types";
+import type { Book, LibraryChanged, Settings } from "./types";
 import { SORT_KEYS, buildAuthors, buildSeries, errorMessage, isKeyError, languageCounts, sortBooks, type SortKey, shelfBooks, type ShelfBy } from "./library";
 import { LanguageFilter } from "./components/LanguageFilter";
 import { asking, asksIndexOnly, filterCount, findLocally, staysWithShelf, tidy, useFacets, useFound, useShelves, type Filters, type Found, type Shelf } from "./finding";
@@ -48,6 +48,7 @@ import { useReadingTabs } from "./useReadingTabs";
 import { useWatch } from "./useWatch";
 import { useBookMenus, useChoosing, useWindowKeys } from "./gestures";
 import { say, sayAgain, sayFailed } from "./messages";
+import { whereSettingsAre } from "./folderFound";
 import { SaidList, SaidNow } from "./components/Messages";
 import { faultActions } from "./faults";
 
@@ -116,6 +117,17 @@ function App() {
   );
   // the library as the window holds it (see `useLibrary.ts`)
   const { lib, askLibrary, showLibrary, changeBooks, dropBooks, status, setStatus, openMs, watch, rescanning, rescan, reloadLibrary } = useLibrary(fail);
+  /** What "My library" changed in the library: those books, or the whole library asked again. */
+  const libraryChanged = useCallback(
+    (changed: LibraryChanged) => {
+      if (changed.whole) void reloadLibrary();
+      else {
+        if (changed.books.length) changeBooks(changed.books, true);
+        if (changed.gone.length) dropBooks(changed.gone);
+      }
+    },
+    [reloadLibrary, changeBooks, dropBooks],
+  );
   const [view, setViewOnly] = useState<View>({ kind: "library" });
   // The page under a book's page: it stays as it was (its place, what was typed, what was found)
   // while the book is looked at, and is there again, at the same place, on the way back.
@@ -217,6 +229,7 @@ function App() {
   );
   useEffect(() => {
     toSettings.current = () => setView({ kind: "settings" });
+    whereSettingsAre(() => setView({ kind: "settings" }));
   }, [setView]);
   const [settings, setSettings] = useState<Settings | null>(null);
   const updates = useUpdates();
@@ -809,6 +822,7 @@ function App() {
                         adoption={adoption}
                         onAdopt={startAdopt}
                         rescan={rescan}
+                        onLibraryChanged={libraryChanged}
                         theme={theme}
                         onTheme={chooseTheme}
                         design={design}

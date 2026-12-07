@@ -325,7 +325,8 @@ export const LIBRARY_BIN = ".armarius/bin";
 export interface Binned {
   /** Its name in the bin: what `library_bin_put_back` and `library_bin_empty` are given. */
   entry: string;
-  kind: "book" | "shelf";
+  /** A book's folder, a shelf, or a file taken away from "My library" (a conflict copy, a file a cut left). */
+  kind: "book" | "shelf" | "file";
   /** The book's title, or the shelf's name. */
   name: string;
   /** Where it was in the library. */
@@ -340,7 +341,7 @@ export interface Binned {
 
 /** What `library_bin_put_back` did. */
 export interface PutBack {
-  kind: "book" | "shelf";
+  kind: "book" | "shelf" | "file";
   /** Where it is now in the library (a book whose folder was taken comes back as "Title (2)"). */
   place: string;
   /** The book put back, as the window shows it. */
@@ -451,6 +452,10 @@ export interface ScanReport {
   removed: number;
   unreadable: string[];
   duplicates: string[];
+  /** Copies a sync tool left after a conflict, as paths in the library. */
+  conflicts: string[];
+  /** Files a cut left half written (`….part`), and books' folders an adding cut before their card (`Author/Title/`). */
+  unfinished: string[];
   thumbsMade: number;
   /** Thumbnails left to be made once the library is open. */
   thumbsLeft: number;
@@ -461,4 +466,80 @@ export interface ImportProgress {
   step: "database" | "covers";
   done: number;
   total: number;
+}
+
+// ---------------------------------------------------------------- What a reading found
+
+/** A file as "My library" shows it. */
+export interface Seen {
+  /** Its path in the library, with `/`. */
+  path: string;
+  size: number;
+  /** When it last changed, in milliseconds since 1970. */
+  modified: number;
+}
+
+/** One of the two cards, or files, of a conflict: the one under its own name, or the copy beside it. */
+export type Side = "original" | "copy";
+
+/** How a conflict is settled (`library_settle_conflict`). */
+export type Keep = Side | "both";
+
+/** A field of a card where the two cards of a conflict differ. */
+export interface CardField {
+  name: string;
+  /** Its value in each card (absent where the card has none). */
+  original?: unknown;
+  copy?: unknown;
+  /** The card that changed it, where it can be told; null where both did, or it cannot be told. */
+  changedBy: Side | null;
+}
+
+/** A copy a sync tool left beside a file it could not reconcile with another device's. */
+export interface Conflict {
+  copy: Seen;
+  of: "card" | "bookFile" | "cover" | "other";
+  original: Seen | null;
+  /** The book's folder it is in (`Author/Title`). */
+  book: string | null;
+  fields: CardField[];
+  same: number;
+  copyUnreadable: boolean;
+  originalUnreadable: boolean;
+}
+
+/** A file a cut left half written, or a book's folder an adding cut before its card. */
+export interface Unfinished {
+  /** A file's path, or a folder's ending with `/`. */
+  path: string;
+  folder: boolean;
+  file: Seen | null;
+  becomes: string | null;
+  becomesWhat: "card" | "cover" | "bookFile" | "history" | "other" | null;
+  /** The file it was to become is there, whole. */
+  wholeThere: boolean;
+  /** For a folder: what it holds. */
+  holds: Seen[];
+  /** For a folder: it holds a book's file whole, which can be added as a book. */
+  addable: boolean;
+}
+
+/** What the last reading of the whole folder found that is no book (`library_found`). */
+export interface Found {
+  conflicts: Conflict[];
+  unfinished: Unfinished[];
+  unreadable: string[];
+}
+
+/** What settling a conflict, or taking a thing away, did. */
+export interface Settled {
+  gone: Gone;
+  changed: LibraryChanged;
+}
+
+/** What adding the book of a folder with no card did (`library_add_left`). */
+export interface AddedLeft {
+  report: { added: number[]; duplicates: { file: string; detail: string }[]; failed: { file: string; detail: string }[] };
+  /** Where the folder went once its book was in; null when the adding failed and it stayed. */
+  gone: Gone | null;
 }

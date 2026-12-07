@@ -773,6 +773,72 @@ async fn library_bin_empty(app: AppHandle, entries: Vec<String>) -> AppResult<us
     tauri::async_runtime::spawn_blocking(move || folder::bin::empty(&library_folder(&data)?, &entries)).await.map_err(join_error)?
 }
 
+// ---------------------------------------------------------------- What a reading found
+
+/// What the last reading of the whole folder found that is no book (conflict copies, files a cut
+/// left half written, books' folders with no card, cards that cannot be read), as it is now.
+#[tauri::command]
+async fn library_found(app: AppHandle) -> AppResult<folder::found::Found> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || folder::found::found(&library_folder(&data)?, &data)).await.map_err(join_error)?
+}
+
+/// Settles a conflict copy as the user chose: one of the two kept, or both changes of a card;
+/// the file not kept goes to the recycle bin, or the library's.
+#[tauri::command]
+async fn library_settle_conflict(app: AppHandle, copy: String, keep: folder::found::Keep, picks: std::collections::BTreeMap<String, folder::found::Side>) -> AppResult<folder::found::Settled> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let _held = folder::watch::hold();
+        folder::found::settle(&library_folder(&data)?, &data, &copy, keep, &picks, now_secs(), &folder::bin::system)
+    })
+    .await
+    .map_err(join_error)?
+}
+
+/// Takes to the recycle bin, or the library's, a file a cut left half written, a book's folder
+/// with no card, or a conflict copy.
+#[tauri::command]
+async fn library_take_away(app: AppHandle, path: String) -> AppResult<folder::found::Settled> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let _held = folder::watch::hold();
+        folder::found::take_away(&library_folder(&data)?, &data, &path, &folder::bin::system)
+    })
+    .await
+    .map_err(join_error)?
+}
+
+/// Adds as a book what a book's folder with no card holds, by the adding's own way; the folder
+/// then goes to the recycle bin, or the library's.
+#[tauri::command]
+async fn library_add_left(app: AppHandle, folder: String) -> AppResult<folder::found::AddedLeft> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let _held = folder::watch::hold();
+        let mut added = folder::found::add_left(&library_folder(&data)?, &data, &folder, now_secs(), &folder::bin::system)?;
+        added.report.view = None;
+        Ok(added)
+    })
+    .await
+    .map_err(join_error)?
+}
+
+/// How many entries `history/` keeps for each book of the library.
+#[tauri::command]
+async fn library_history_kept(app: AppHandle) -> AppResult<usize> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || Ok(folder::card::history_kept(&library_folder(&data)?))).await.map_err(join_error)?
+}
+
+/// Sets how many entries `history/` keeps for each book; nothing is taken away before the next
+/// change of each book. What it keeps now.
+#[tauri::command]
+async fn library_history_set(app: AppHandle, kept: usize) -> AppResult<usize> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || folder::set_history_kept(&library_folder(&data)?, kept)).await.map_err(join_error)?
+}
+
 // ---------------------------------------------------------------- E-readers
 
 #[derive(Default)]
@@ -1513,6 +1579,12 @@ pub fn run() {
             library_bin_list,
             library_bin_put_back,
             library_bin_empty,
+            library_found,
+            library_settle_conflict,
+            library_take_away,
+            library_add_left,
+            library_history_kept,
+            library_history_set,
             overlaps_find,
             cancel_overlaps,
             reading_memory,

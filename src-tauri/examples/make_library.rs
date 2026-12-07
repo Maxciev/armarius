@@ -790,7 +790,8 @@ fn main() {
     );
 
     fs::create_dir_all(&target).expect("the library's folder");
-    let marker = Marker { app: "Armarius".into(), format: CARD_FORMAT, id: uuid(&mut Rng::of(seed, 6, books as u64)), created_at: card::iso(1_764_720_000), extra: Default::default() };
+    let marker =
+        Marker { app: "Armarius".into(), format: CARD_FORMAT, id: uuid(&mut Rng::of(seed, 6, books as u64)), history_kept: None, created_at: card::iso(1_764_720_000), extra: Default::default() };
     card::write_json(&target.join(MARKER_FILE), &marker).expect("armarius.json");
 
     let done = AtomicUsize::new(0);
