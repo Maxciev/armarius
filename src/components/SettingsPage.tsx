@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import type { LibraryView, ScanReport, Settings, WatchFrequency } from "../types";
+import type { LibraryChanged, LibraryView, ScanReport, Settings, WatchFrequency } from "../types";
 import { LibraryFolder } from "./LibraryFolder";
 import type { Adoption } from "./LibraryChooser";
 import { UpdateSettings } from "./UpdateNotice";
@@ -48,6 +48,8 @@ interface Props {
   adoption: Adoption;
   onAdopt: (target: string) => void;
   rescan: () => Promise<ScanReport | null>;
+  /** What the window shows of the library changed, from "My library". */
+  onLibraryChanged: (changed: LibraryChanged) => void;
   theme: Theme;
   onTheme: (theme: Theme) => void;
   design: Design;
@@ -68,7 +70,7 @@ const THEMES: [Theme, string][] = [
 
 const FREQUENCIES: WatchFrequency[] = ["daily", "weekly", "monthly", "off"];
 
-export function SettingsPage({ settings, onChange, lib, updates, adoption, onAdopt, rescan, theme, onTheme, design, onDesign, openMs, readers, onReadersChanged }: Props) {
+export function SettingsPage({ settings, onChange, lib, updates, adoption, onAdopt, rescan, onLibraryChanged, theme, onTheme, design, onDesign, openMs, readers, onReadersChanged }: Props) {
   const { t, i18n } = useTranslation();
   const [token, setToken] = useState("");
   const [copied, setCopied] = useState(false);
@@ -346,7 +348,7 @@ export function SettingsPage({ settings, onChange, lib, updates, adoption, onAdo
         </label>
       </section>
 
-      <LibraryFolder lib={lib} adoption={adoption} onAdopt={onAdopt} rescan={rescan} />
+      <LibraryFolder lib={lib} adoption={adoption} onAdopt={onAdopt} rescan={rescan} onChanged={onLibraryChanged} />
 
       {settings?.hardcoverSignIn ? (
         // Armarius is registered at Hardcover: the reader signs in there, with no key to copy

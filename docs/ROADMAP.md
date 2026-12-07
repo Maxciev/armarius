@@ -32,9 +32,7 @@ Before the first announcement. Nothing here shows on screen; all of it is what t
 
 - **Written through, to try.** Copies, cards, covers and books sent to a reader are on the disk before they take their name (done 2026-12-02 and 2026-12-03, see the journal). Armarius killed while it writes, 1,250 times, lost nothing (2026-12-07, see the journal). Left: none of it was tried by cutting the power for real, nor on a disk without a recycle bin.
 - **One writer per book, to try** (done 2026-12-03, see the journal): with a real sync tool on two computers.
-- **Conflict copies and half-written files are shown.** They are found when the folder is read (done 2026-12-03; a book's folder that an adding cut before its card, 2026-12-07); the window does not show them yet, nor offers what to do with them.
 - **A book keeps one identity, to try.** A batch of "To organize" and a cover thumbnail name their book by the identifier in its card, and an update no longer gives books other numbers (done 2026-12-02, see the journal). Left: to try it in the window on an index left by 0.4.0. Making every card and thumbnail again takes 20 s at 10,000 made-up books and 4.5 min at 100,000 (measured 2026-12-03, see the journal).
-- **`history/` can be set.** It keeps 20 entries a book (done 2026-12-03); how many could be a setting.
 
 ### Checked at every change
 

@@ -786,12 +786,7 @@ async fn library_found(app: AppHandle) -> AppResult<folder::found::Found> {
 /// Settles a conflict copy as the user chose: one of the two kept, or both changes of a card;
 /// the file not kept goes to the recycle bin, or the library's.
 #[tauri::command]
-async fn library_settle_conflict(
-    app: AppHandle,
-    copy: String,
-    keep: folder::found::Keep,
-    picks: std::collections::BTreeMap<String, folder::found::Side>,
-) -> AppResult<folder::found::Settled> {
+async fn library_settle_conflict(app: AppHandle, copy: String, keep: folder::found::Keep, picks: std::collections::BTreeMap<String, folder::found::Side>) -> AppResult<folder::found::Settled> {
     let data = data_dir(&app)?;
     tauri::async_runtime::spawn_blocking(move || {
         let _held = folder::watch::hold();

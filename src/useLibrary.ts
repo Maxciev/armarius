@@ -5,11 +5,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import type { Book, BookDetails, LibraryChanged, LibraryView, ReadingProgress, ScanReport, ThumbsMade, WatchState } from "./types";
+import type { Book, BookDetails, Found, LibraryChanged, LibraryView, ReadingProgress, ScanReport, ThumbsMade, WatchState } from "./types";
 import { bumpThumb, bumpThumbs } from "./library";
 import { LibraryLine } from "./libraryLine";
 import { enhancing, useEnhanceLine } from "./enhancing";
-import { putAway, say, sayFailed } from "./messages";
+import { putAway, say, sayAgain, sayFailed } from "./messages";
+import { sayFound } from "./folderFound";
 import { doing, over } from "./underWay";
 import i18n from "i18next";
 
@@ -106,6 +107,12 @@ export function useLibrary(fail: (error: unknown) => void) {
         if (found) showLibrary(asked, found);
         setStatus(found ? "ready" : "empty");
         requestAnimationFrame(() => setOpenMs(Math.round(performance.now() - STARTED)));
+        // what the last reading found that is no book, still to settle: said once, with the way there
+        if (found?.folderReachable)
+          invoke<Found>("library_found").then(
+            (left) => sayFound(left.conflicts.length + left.unfinished.length),
+            () => {},
+          );
       })
       .catch((e) => {
         fail(e);
@@ -158,6 +165,9 @@ export function useLibrary(fail: (error: unknown) => void) {
           removed: nf.format(report.removed),
         }),
       );
+      // (said on top of it, once for this reading)
+      sayAgain("found");
+      sayFound(report.conflicts.length + report.unfinished.length);
       return report;
     } catch (e) {
       fail(e);

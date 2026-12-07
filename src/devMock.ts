@@ -1,6 +1,7 @@
 // Development-only test mode: when the interface runs in a regular browser
 // (without Tauri), it reads public/dev/library.json, public/dev/releases.json and
 // public/dev/thumbs/. These files are never committed (see .gitignore).
+import { foundStandIn } from "./devFound";
 import { facetsLocally, findLocally, type Filters, type Shelf, type ShelfSearch } from "./finding";
 import type { Book } from "./types";
 
@@ -190,8 +191,11 @@ export function installDevMock() {
     preferredStore: null as string | null,
   };
   let signInGivenUp: (() => void) | null = null;
+  // what the last reading of the folder found, and the library's bin ("My library")
+  const found = foundStandIn();
   w.__TAURI_INTERNALS__ = {
     async invoke(cmd, args) {
+      if (found.answers(cmd)) return found.answer(cmd, args);
       switch (cmd) {
         // ?reading in the address: the first opening after an update, the folder read again with
         // its progress; ?readingfailed: that reading failed, the books known before are shown
@@ -630,7 +634,23 @@ export function installDevMock() {
           await new Promise((done) => setTimeout(done, 4000));
           const view = await libraryView();
           const books = (view?.books as unknown[] | undefined)?.length ?? 0;
-          return { view, report: { books, added: 0, updated: 0, removed: 0, unreadable: [], duplicates: [], thumbsMade: 0, thumbsLeft: 0, seconds: 0.2 } };
+          const left = found.answer("library_found") as { conflicts: { copy: { path: string } }[]; unfinished: { path: string }[] };
+          return {
+            view,
+            report: {
+              books,
+              added: 0,
+              updated: 0,
+              removed: 0,
+              unreadable: [],
+              duplicates: [],
+              conflicts: left.conflicts.map((c) => c.copy.path),
+              unfinished: left.unfinished.map((u) => u.path),
+              thumbsMade: 0,
+              thumbsLeft: 0,
+              seconds: 0.2,
+            },
+          };
         }
         case "get_releases":
           return (await readJson("/dev/releases.json")) ?? { units: {}, lastRun: null };
@@ -710,10 +730,6 @@ export function installDevMock() {
         case "shelf_remove":
           keptShelves.splice(0, keptShelves.length, ...keptShelves.filter((s) => s.id !== args?.id));
           return "systemBin";
-        case "library_bin_list":
-          return [];
-        case "library_bin_empty":
-          return 0;
         case "duplicates_apart":
           for (const id of args?.ids as number[]) duplicatesGone.add(id);
           return null;

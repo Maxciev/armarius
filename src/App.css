@@ -1897,6 +1897,127 @@ button.compare-tile {
   max-height: 12rem;
   overflow: auto;
 }
+
+/* ---- My library: what the last reading found, the library's bin, history/ ---- */
+.found {
+  display: grid;
+  gap: 0.6rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--line);
+}
+.found h3,
+.found h4,
+.found h5,
+.found p {
+  margin: 0;
+}
+.found h3:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.found h4 {
+  font-size: 0.95rem;
+}
+.found h5 {
+  font-size: 0.92rem;
+  overflow-wrap: anywhere;
+}
+.found-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.7rem;
+}
+.found-item {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+}
+.found-table-wrap {
+  overflow-x: auto;
+}
+.found-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+.found-table th,
+.found-table td {
+  padding: 0.35rem 0.5rem;
+  border-bottom: 1px solid var(--line);
+  text-align: start;
+  vertical-align: top;
+  overflow-wrap: break-word;
+}
+.found-table thead th {
+  font-weight: 600;
+}
+.found-table tbody th {
+  font-weight: 500;
+  white-space: nowrap;
+}
+.found-when {
+  display: block;
+  font-weight: 400;
+  font-size: 0.8rem;
+}
+.found-value {
+  display: -webkit-box;
+  -webkit-line-clamp: 6;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.found-pick {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: grid;
+  gap: 0.2rem;
+}
+.found-pick legend {
+  padding: 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.found-files {
+  margin: 0;
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.3rem 0.8rem;
+  font-size: 0.9rem;
+}
+.found-files dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.bin-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  overflow-wrap: anywhere;
+}
+.bin-item > div {
+  min-width: 0;
+}
+.bin-item button {
+  flex: none;
+  overflow-wrap: normal;
+}
+.history-kept {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
 .sort-write {
   display: flex;
   flex-wrap: wrap;

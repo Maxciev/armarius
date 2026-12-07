@@ -313,7 +313,8 @@ fn base_of(dir: &Path, mine: &Map<String, Value>, theirs: &Map<String, Value>) -
 
 /// The order the page shows a card's fields in, as a book's page does; the others after, by name.
 const ORDER: [&str; 19] = [
-    "title", "sortTitle", "authors", "authorSort", "series", "cycle", "tags", "languages", "published", "publisher", "identifiers", "description", "rating", "reading", "cover", "files", "organized", "added", "origin",
+    "title", "sortTitle", "authors", "authorSort", "series", "cycle", "tags", "languages", "published", "publisher", "identifiers", "description", "rating", "reading", "cover", "files", "organized",
+    "added", "origin",
 ];
 
 /// The fields where the two cards differ, in the order a book's page has them, and how many are

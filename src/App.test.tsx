@@ -502,7 +502,7 @@ describe("what happened, in one list", () => {
 });
 
 describe("what is being done, in one place", () => {
-  const scanned = { books: 24, added: 1, updated: 2, removed: 0, unreadable: [], duplicates: [], thumbsMade: 0, thumbsLeft: 0, seconds: 1 };
+  const scanned = { books: 24, added: 1, updated: 2, removed: 0, unreadable: [], duplicates: [], conflicts: [], unfinished: [], thumbsMade: 0, thumbsLeft: 0, seconds: 1 };
 
   it("an adding and a reading of the folder together are both there, each with how far it is, and nothing in the page", async () => {
     const backend = new Backend();
