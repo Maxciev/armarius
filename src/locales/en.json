@@ -137,6 +137,7 @@
     "convertNoSource": "None of this book's files can be converted ({{detail}}).",
     "convertUnknownFormat": "Armarius cannot make {{detail}} files.",
     "convertPdfNoText": "This PDF holds only pictures of pages (a scan or a comic): there is no text to make an e-book from.",
+    "convertPdfNotPictures": "Page {{detail}} of this PDF is not a picture alone: it has text or drawings over its picture, which a CBZ would lose. No CBZ was made.",
     "shelfMissing": "This shelf no longer exists.",
     "shelfName": "Give the shelf a name.",
     "shelfSmart": "A smart shelf fills by itself: books cannot be put on it by hand.",
@@ -739,12 +740,15 @@
     "pdfConfirm_other": "{{n}} books are only PDFs. The e-reader shows their pages as they were printed, often in small type; Armarius can instead make them into {{formats}}, their text flowing to fit the screen. A converted PDF is never quite perfect: look them over. Each new file is kept in the library, next to its PDF.",
     "pdfConvert": "Convert into {{formats}}",
     "pdfKeep": "Send the PDF",
+    "pdfComics": "A PDF that holds only pictures of pages (a comic, a scan) has no text to flow: it becomes a CBZ instead, its pages as they are, one to a screen.",
     "ofOwner": "{{owner}}’s {{device}}"
   },
   "convert": {
     "title": "Convert",
     "hint": "Made from the {{format}} file and kept in the book's folder next to it, which is not touched.",
     "pagesWarning": "A {{format}} file holds pages rather than text: check the result before keeping it.",
+    "cbzInstead": "This PDF holds only pictures of pages. Armarius can put them into a CBZ, the comic book file, as they are: an e-reader that opens comics (a Kobo, a PocketBook, not a Kindle) shows them one to a screen.",
+    "makeCbz": "Make a CBZ",
     "done": "The {{format}} file was added to the book.",
     "from": "from {{format}}"
   },

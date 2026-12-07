@@ -144,6 +144,7 @@
     "convertNoSource": "Aucun fichier de ce livre ne peut être converti ({{detail}}).",
     "convertUnknownFormat": "Armarius ne sait pas créer de fichiers {{detail}}.",
     "convertPdfNoText": "Ce PDF ne contient que des images de pages (un scan ou une BD) : il n'y a pas de texte pour en faire un livre numérique.",
+    "convertPdfNotPictures": "La page {{detail}} de ce PDF n'est pas une image seule : elle porte du texte ou des dessins par-dessus son image, qu'un CBZ perdrait. Aucun CBZ n'a été fait.",
     "shelfMissing": "Cette étagère n’existe plus.",
     "shelfName": "Donnez un nom à l’étagère.",
     "shelfSmart": "Une étagère intelligente se remplit toute seule : on n’y met pas de livres à la main.",
@@ -780,12 +781,15 @@
     "pdfConfirm_other": "{{n}} livres n’existent qu’en PDF. La liseuse affiche leurs pages telles qu’elles ont été imprimées, souvent en petits caractères ; Armarius peut à la place en faire des {{formats}}, au texte qui s’adapte à l’écran. Un PDF converti n’est jamais tout à fait parfait : jetez-y un œil. Chaque nouveau fichier reste dans la bibliothèque, à côté de son PDF.",
     "pdfConvert": "Convertir en {{formats}}",
     "pdfKeep": "Envoyer le PDF",
+    "pdfComics": "Un PDF qui ne contient que des images de pages (une BD, un scan) n’a pas de texte à faire couler : il devient un CBZ à la place, ses pages telles qu’elles sont, une par écran.",
     "ofOwner": "{{device}} de {{owner}}"
   },
   "convert": {
     "title": "Convertir",
     "hint": "Fait à partir du fichier {{format}} et rangé dans le dossier du livre, à côté de lui, qui n'est pas modifié.",
     "pagesWarning": "Un fichier {{format}} contient des pages plutôt que du texte : vérifiez le résultat avant de le garder.",
+    "cbzInstead": "Ce PDF ne contient que des images de pages. Armarius peut les mettre dans un CBZ, le fichier des BD, telles qu’elles sont : une liseuse qui ouvre les BD (une Kobo, une PocketBook, pas une Kindle) les montre une par écran.",
+    "makeCbz": "Faire un CBZ",
     "done": "Le fichier {{format}} a été ajouté au livre.",
     "from": "depuis {{format}}"
   },

@@ -379,7 +379,9 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
     let convertPages = false;
     if (pdfs.length) {
       const formats = [...new Set(pdfs.map((p) => p.to))].join(", ");
-      convertPages = await confirmFirst(count("reader.pdfConfirm", pdfs.length, { formats }), { yes: t("reader.pdfConvert", { formats }), no: t("reader.pdfKeep") });
+      // (a PDF of pictures of pages has no text to flow: on a reader that opens comics, it becomes a CBZ)
+      const comics = pdfs.some((p) => p.instead) ? ` ${t("reader.pdfComics")}` : "";
+      convertPages = await confirmFirst(count("reader.pdfConfirm", pdfs.length, { formats }) + comics, { yes: t("reader.pdfConvert", { formats }), no: t("reader.pdfKeep") });
     }
     setError(null);
     setReport(null);

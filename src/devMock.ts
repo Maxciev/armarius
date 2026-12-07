@@ -541,9 +541,13 @@ export function installDevMock() {
                 .filter((b) => formatsOf(b).includes("EPUB") && !formatsOf(b).includes("KEPUB") && !readerBooks.includes(b.id))
                 .map((b) => ({ book: b.id, title: b.title, kind: "convert", from: "EPUB", to: "KEPUB", why: "better" }))
             : [];
-          // a PDF alone: sent as it is, or converted if the user chooses it when sending
+          // a PDF alone: sent as it is, or converted if the user chooses it when sending (a CBZ
+          // instead, for a PDF of pictures of pages, on a reader that opens comics)
+          const instead = formats.includes("CBZ") ? { instead: "CBZ" } : {};
           const pdfs = target
-            ? books.filter((b) => formatsOf(b).length === 1 && formatsOf(b)[0] === "PDF").map((b) => ({ book: b.id, title: b.title, kind: "convert", from: "PDF", to: target, why: "pages" }))
+            ? books
+                .filter((b) => formatsOf(b).length === 1 && formatsOf(b)[0] === "PDF")
+                .map((b) => ({ book: b.id, title: b.title, kind: "convert", from: "PDF", to: target, why: "pages", ...instead }))
             : [];
           const unreadable = books
             .filter((b) => !formatsOf(b).some((f) => formats.includes(f)))
@@ -563,6 +567,8 @@ export function installDevMock() {
         }
         case "convert_book": {
           const id = Number(args?.id);
+          // (?pictures: every PDF holds only pictures of pages, as a comic's)
+          if (new URLSearchParams(location.search).has("pictures") && args?.from === "PDF" && args?.to !== "CBZ") throw { code: "convertPdfNoText", detail: "" };
           for (const percent of [1, 34, 67, 100]) {
             emit("book-convert", [id, percent]);
             await new Promise((done) => setTimeout(done, 300));

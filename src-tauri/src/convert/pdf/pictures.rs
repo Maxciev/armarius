@@ -68,7 +68,7 @@ pub struct Picture {
 }
 
 /// A picture drawn on a page, not read yet.
-struct Drawn {
+pub(super) struct Drawn {
     page: usize,
     /// Its box on the page, cut to the page's crop box, from the page's top left corner.
     left: f32,
@@ -76,16 +76,20 @@ struct Drawn {
     right: f32,
     bottom: f32,
     /// The share of the page it covers.
-    share: f32,
+    pub(super) share: f32,
     /// Its width as a share of the page's.
     width_share: f32,
     /// Its size in pixels, as its dictionary says.
     width: u32,
     height: u32,
     /// `/ImageMask`: a stencil painted in the colour in force, no picture of its own.
-    stencil: bool,
+    pub(super) stencil: bool,
     /// The same bytes have the same key, whichever object holds them.
     key: u64,
+    /// The transformation it is drawn with: which way up it stands on the page.
+    pub(super) ctm: Matrix,
+    /// Its place in the order of what the page draws (pictures, and paths filled or stroked).
+    pub(super) order: usize,
     source: Source,
 }
 
@@ -163,14 +167,20 @@ pub fn place(book: &mut Book, flow: &mut Flow, mut pictures: Vec<Picture>) {
 
 /// The pictures a page draws, in drawing order.
 fn drawn_on(doc: &Document, page: &pdfboss_core::Page) -> Vec<Drawn> {
-    let Ok(content) = page.content(doc) else { return Vec::new() };
+    walk_page(doc, page).0
+}
+
+/// The pictures a page draws, in drawing order, and the place in that order of the last path it
+/// fills or strokes (or shading it paints), if it paints any.
+pub(super) fn walk_page(doc: &Document, page: &pdfboss_core::Page) -> (Vec<Drawn>, Option<usize>) {
+    let Ok(content) = page.content(doc) else { return (Vec::new(), None) };
     let crop = page.crop_box.normalize();
     if crop.width() <= 0.0 || crop.height() <= 0.0 {
-        return Vec::new();
+        return (Vec::new(), None);
     }
-    let mut walk = Walk { doc, oc: doc.oc_state(), page: page.index, crop, drawn: Vec::new(), forms: 0 };
+    let mut walk = Walk { doc, oc: doc.oc_state(), page: page.index, crop, drawn: Vec::new(), forms: 0, order: 0, last_paint: None };
     walk.run(&content, Arc::new(page.resources.clone()), Matrix::identity(), 0);
-    walk.drawn
+    (walk.drawn, walk.last_paint)
 }
 
 struct Walk<'a> {
@@ -181,6 +191,9 @@ struct Walk<'a> {
     crop: Rect,
     drawn: Vec<Drawn>,
     forms: usize,
+    /// What has been drawn so far, pictures and paths.
+    order: usize,
+    last_paint: Option<usize>,
 }
 
 impl Walk<'_> {
@@ -237,6 +250,10 @@ impl Walk<'_> {
                     }
                 }
                 Op::InlineImage(image) if !hiding => self.inline(image, &resources, ctm),
+                Op::Stroke | Op::CloseStroke | Op::Fill | Op::FillEvenOdd | Op::FillStroke | Op::FillStrokeEvenOdd | Op::CloseFillStroke | Op::CloseFillStrokeEvenOdd | Op::Shading(_) if !hiding => {
+                    self.order += 1;
+                    self.last_paint = Some(self.order);
+                }
                 _ => {}
             }
         }
@@ -273,6 +290,7 @@ impl Walk<'_> {
         let crop = self.crop;
         let size = |k: &str| int(self.doc, dict, k).and_then(|v| u32::try_from(v).ok()).unwrap_or(0);
         let stencil = dict.get("ImageMask").and_then(|m| self.doc.resolve(m).ok()).and_then(|m| m.as_bool()).unwrap_or(false);
+        self.order += 1;
         self.drawn.push(Drawn {
             page: self.page,
             left: r.x0 - crop.x0,
@@ -285,6 +303,8 @@ impl Walk<'_> {
             height: size("Height"),
             stencil,
             key,
+            ctm,
+            order: self.order,
             source,
         });
     }
@@ -425,7 +445,7 @@ fn colours(doc: &Document, space: &Object) -> Option<Colours> {
 
 /// A picture drawn, read: its media type and bytes. None when it cannot be read, is beyond the
 /// limits, or is of a kind e-readers do not show.
-fn read(doc: &Document, d: &Drawn) -> Option<(&'static str, Vec<u8>)> {
+pub(super) fn read(doc: &Document, d: &Drawn) -> Option<(&'static str, Vec<u8>)> {
     let fetched;
     let stream = match &d.source {
         Source::Object(r) => {

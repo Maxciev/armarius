@@ -249,7 +249,15 @@ export interface BookFile {
 
 /** What sending a book to a reader takes, when it is more than copying a file it has. */
 export type ConvertPlan = { book: number; title: string } & (
-  { kind: "convert"; from: string; to: string; why: "unreadable" | "poor" | "better" | "pages" } | { kind: "impossible"; why: "noSource" | "pagesOnly" | "noTarget" }
+  | {
+      kind: "convert";
+      from: string;
+      to: string;
+      why: "unreadable" | "poor" | "better" | "pages";
+      /** What is made instead when the PDF turns out to hold only pictures of pages ("CBZ"). */
+      instead?: string;
+    }
+  | { kind: "impossible"; why: "noSource" | "pagesOnly" | "noTarget" }
 );
 
 /** Whether a book's cover can be sharpened on this computer ("Sharpen this cover"). */

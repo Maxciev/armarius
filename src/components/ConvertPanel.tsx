@@ -31,6 +31,8 @@ export function ConvertPanel({ id, title, files, disabled, onDone }: Props) {
   /** [from, to] */
   const [offers, setOffers] = useState<[string, string][]>([]);
   const [running, setRunning] = useState(false);
+  /** The PDF was found to hold only pictures of pages: a CBZ is offered instead. */
+  const [pictures, setPictures] = useState(false);
   const alive = useRef(true);
   const formats = files.map((f) => f.format).join(",");
 
@@ -66,7 +68,9 @@ export function ConvertPanel({ id, title, files, disabled, onDone }: Props) {
       if (alive.current) onDone();
     } catch (e) {
       // (stopped by the user: nothing was made, and nothing failed)
-      if ((e as { code?: string } | null)?.code !== "cancelled") sayFailed(t("said.convertFailed", { format: to }), e, { about: title });
+      const code = (e as { code?: string } | null)?.code;
+      if (code !== "cancelled") sayFailed(t("said.convertFailed", { format: to }), e, { about: title });
+      if (code === "convertPdfNoText" && from === "PDF" && alive.current) setPictures(true);
     } finally {
       unlisten();
       over("converting");
@@ -76,11 +80,20 @@ export function ConvertPanel({ id, title, files, disabled, onDone }: Props) {
 
   if (offers.length === 0) return null;
   const source = offers[0][0];
+  const comic = pictures && source === "PDF" && !files.some((f) => f.format.toUpperCase() === "CBZ");
   return (
     <details className="convert-panel">
       <summary>{t("convert.title")}</summary>
       <p className="muted small">{t("convert.hint", { format: source })}</p>
       {PAGES.includes(source) ? <p className="small">{t("convert.pagesWarning", { format: source })}</p> : null}
+      {comic && !running ? (
+        <div className="convert-instead">
+          <p className="small">{t("convert.cbzInstead")}</p>
+          <button type="button" className="chip" disabled={disabled} onClick={() => run("PDF", "CBZ")}>
+            {t("convert.makeCbz")}
+          </button>
+        </div>
+      ) : null}
       {running ? (
         // (how far it is, and its Stop, are with what is being done, at the bottom of the menu)
         <p className="small muted" role="status">

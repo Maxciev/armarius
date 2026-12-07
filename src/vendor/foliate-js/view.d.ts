@@ -11,8 +11,8 @@ export interface FoliateBook {
   toc?: TocItem[] | null;
   dir?: string;
   metadata?: { title?: unknown; language?: unknown };
-  sections: { linear?: string; size?: number }[];
-  rendition?: { layout?: string };
+  sections: { linear?: string; size?: number; createDocument?: () => Promise<Document> }[];
+  rendition?: { layout?: string; spread?: string };
   /** EPUB only: every part of the book passes here before it is shown. */
   transformTarget?: EventTarget;
 }
