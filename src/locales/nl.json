@@ -137,6 +137,7 @@
     "convertNoSource": "Geen enkel bestand van dit boek kan worden omgezet ({{detail}}).",
     "convertUnknownFormat": "Armarius kan geen {{detail}}-bestanden maken.",
     "convertPdfNoText": "Deze pdf bevat alleen afbeeldingen van pagina's (een scan of een strip): er is geen tekst om een e-book van te maken.",
+    "convertPdfNotPictures": "Pagina {{detail}} van deze pdf is niet alleen een afbeelding: er staat tekst of tekening over de afbeelding, die een CBZ zou verliezen. Er is geen CBZ gemaakt.",
     "shelfMissing": "Deze plank bestaat niet meer.",
     "shelfName": "Geef de plank een naam.",
     "shelfSmart": "Een slimme plank vult zichzelf: je kunt er geen boeken met de hand op zetten.",
@@ -739,12 +740,15 @@
     "pdfConfirm_other": "{{n}} boeken bestaan alleen als pdf. De e-reader toont hun pagina's zoals ze gedrukt zijn, vaak in kleine letters; Armarius kan ze in plaats daarvan omzetten naar {{formats}}, met tekst die zich aan het scherm aanpast. Een omgezette pdf is nooit helemaal perfect: kijk ze even na. Elk nieuw bestand blijft in de bibliotheek, naast zijn pdf.",
     "pdfConvert": "Omzetten naar {{formats}}",
     "pdfKeep": "De pdf versturen",
+    "pdfComics": "Een pdf met alleen afbeeldingen van pagina's (een strip, een scan) heeft geen tekst om te laten doorlopen: die wordt in plaats daarvan een CBZ, met de pagina's zoals ze zijn, één per scherm.",
     "ofOwner": "{{device}} van {{owner}}"
   },
   "convert": {
     "title": "Omzetten",
     "hint": "Gemaakt van het {{format}}-bestand en bewaard in de map van het boek, naast dat bestand, dat niet verandert.",
     "pagesWarning": "Een {{format}}-bestand bevat pagina's in plaats van tekst: controleer het resultaat voordat u het houdt.",
+    "cbzInstead": "Deze pdf bevat alleen afbeeldingen van pagina's. Armarius kan ze ongewijzigd in een CBZ zetten, het bestand voor strips: een e-reader die strips opent (een Kobo, een PocketBook, geen Kindle) toont ze één per scherm.",
+    "makeCbz": "Maak een CBZ",
     "done": "Het {{format}}-bestand is aan het boek toegevoegd.",
     "from": "uit {{format}}"
   },

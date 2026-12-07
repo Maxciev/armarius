@@ -130,6 +130,7 @@
     "convertNoSource": "この本のファイルはどれも変換できません（{{detail}}）。",
     "convertUnknownFormat": "Armarius は {{detail}} ファイルを作成できません。",
     "convertPdfNoText": "この PDF にはページの画像しかありません（スキャンまたはコミック）。電子書籍にできるテキストがありません。",
+    "convertPdfNotPictures": "このPDFの{{detail}}ページ目は画像だけではありません。画像の上に文字や図形があり、CBZにするとそれが失われます。CBZは作成されませんでした。",
     "shelfMissing": "この本棚はもうありません。",
     "shelfName": "本棚に名前を付けてください。",
     "shelfSmart": "スマート本棚は自動で本が入るため、手動では本を入れられません。",
@@ -698,12 +699,15 @@
     "pdfConfirm_other": "{{n}} 冊の本は PDF しかありません。電子書籍リーダーでは印刷されたままのページが表示され、文字が小さいこともよくあります。代わりに Armarius で {{formats}} に変換すると、本文が画面に合わせて流し込まれます。変換した PDF が完璧になることはないので、一度目を通してください。新しいファイルは PDF の隣にライブラリーに残ります。",
     "pdfConvert": "{{formats}} に変換する",
     "pdfKeep": "PDF を送信する",
+    "pdfComics": "ページの画像だけのPDF（マンガ、スキャン）には流し込むテキストがありません。代わりにCBZになり、ページはそのまま、1画面に1ページずつ表示されます。",
     "ofOwner": "{{owner}}の{{device}}"
   },
   "convert": {
     "title": "変換",
     "hint": "{{format}} ファイルから作成し、本のフォルダーの元ファイルの隣に保存します。元ファイルは変更されません。",
     "pagesWarning": "{{format}} ファイルはテキストではなくページを含みます。残す前に結果を確認してください。",
+    "cbzInstead": "このPDFにはページの画像しかありません。Armariusはそれらをそのまま、マンガ用のファイルであるCBZにまとめられます。マンガを開ける電子書籍リーダー（Kobo、PocketBook。Kindleは不可）では1画面に1ページずつ表示されます。",
+    "makeCbz": "CBZを作成",
     "done": "{{format}} ファイルを本に追加しました。",
     "from": "{{format}} から"
   },

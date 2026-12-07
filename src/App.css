@@ -4820,3 +4820,10 @@ kbd.menu-keys {
 .convert-panel .pills {
   margin-top: 6px;
 }
+/* (a PDF of pictures of pages: a CBZ offered instead) */
+.convert-instead {
+  margin: 6px 0;
+}
+.convert-instead p {
+  margin: 0 0 6px;
+}

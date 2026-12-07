@@ -151,6 +151,7 @@
     "convertNoSource": "Żadnego pliku tej książki nie można przekonwertować ({{detail}}).",
     "convertUnknownFormat": "Armarius nie potrafi tworzyć plików {{detail}}.",
     "convertPdfNoText": "Ten PDF zawiera tylko obrazy stron (skan lub komiks): nie ma tekstu, z którego można zrobić e-book.",
+    "convertPdfNotPictures": "Strona {{detail}} tego PDF-a nie jest samym obrazem: na obrazie jest tekst lub rysunki, które CBZ by utracił. Nie utworzono pliku CBZ.",
     "shelfMissing": "Ta półka już nie istnieje.",
     "shelfName": "Nadaj półce nazwę.",
     "shelfSmart": "Inteligentna półka wypełnia się sama: nie można kłaść na niej książek ręcznie.",
@@ -821,12 +822,15 @@
     "pdfConfirm_other": "{{n}} książki istnieje tylko jako PDF. Czytnik pokazuje ich strony tak, jak zostały wydrukowane, często drobnym drukiem; Armarius może zamiast tego przekonwertować je do {{formats}}, z tekstem dopasowującym się do ekranu. Przekonwertowany PDF nigdy nie jest całkiem doskonały: przejrzyj je. Każdy nowy plik zostaje w bibliotece obok swojego pliku PDF.",
     "pdfConvert": "Przekonwertuj do {{formats}}",
     "pdfKeep": "Wyślij PDF",
+    "pdfComics": "PDF zawierający tylko obrazy stron (komiks, skan) nie ma tekstu, który mógłby się przelewać: zamiast tego staje się plikiem CBZ, ze stronami takimi, jakie są, po jednej na ekran.",
     "ofOwner": "{{device}} – {{owner}}"
   },
   "convert": {
     "title": "Konwertuj",
     "hint": "Utworzony z pliku {{format}} i zapisany w folderze książki obok niego; ten plik się nie zmienia.",
     "pagesWarning": "Plik {{format}} zawiera strony, a nie tekst: sprawdź wynik, zanim go zachowasz.",
+    "cbzInstead": "Ten PDF zawiera tylko obrazy stron. Armarius może umieścić je bez zmian w pliku CBZ, formacie komiksów: czytnik, który otwiera komiksy (Kobo, PocketBook, nie Kindle), pokazuje je po jednej na ekran.",
+    "makeCbz": "Utwórz CBZ",
     "done": "Plik {{format}} został dodany do książki.",
     "from": "z {{format}}"
   },
