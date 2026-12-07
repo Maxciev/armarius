@@ -167,7 +167,9 @@
     "bySource": "Fonte: {{source}} · verificata il {{date}}",
     "checkSeries": "Verifica questa serie",
     "missingHere": "Mancanti in questa serie",
-    "byCycle": "seguita ciclo per ciclo"
+    "byCycle": "seguita ciclo per ciclo",
+    "filtered": "Sono mostrati solo i volumi che corrispondono a «{{query}}».",
+    "noMatch": "Nessun volume mancante corrisponde a «{{query}}»."
   },
   "watch": {
     "title": "Monitoraggio delle uscite",

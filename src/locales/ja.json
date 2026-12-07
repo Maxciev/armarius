@@ -153,7 +153,9 @@
     "bySource": "情報源：{{source}} · 確認日時 {{date}}",
     "checkSeries": "このシリーズを確認",
     "missingHere": "このシリーズの未所持巻",
-    "byCycle": "サブシリーズごとに確認"
+    "byCycle": "サブシリーズごとに確認",
+    "filtered": "「{{query}}」に一致するものだけを表示しています。",
+    "noMatch": "「{{query}}」に一致する欠けている巻はありません。"
   },
   "watch": {
     "title": "新刊チェック",

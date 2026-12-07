@@ -153,7 +153,9 @@
     "bySource": "來源：{{source}} · 檢查於 {{date}}",
     "checkSeries": "檢查此系列",
     "missingHere": "此系列中缺少的書",
-    "byCycle": "依子系列追蹤"
+    "byCycle": "依子系列追蹤",
+    "filtered": "僅顯示與「{{query}}」相符的內容。",
+    "noMatch": "沒有與「{{query}}」相符的缺漏卷。"
   },
   "watch": {
     "title": "新書追蹤",

@@ -106,6 +106,8 @@ export interface Volume {
   extra: boolean;
   publisher: string | null;
   isbn: string | null;
+  /** Who wrote it, when the source says (older results may lack it). */
+  authors?: string[];
 }
 
 export interface UnitResult {

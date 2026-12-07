@@ -167,7 +167,9 @@
     "bySource": "Source : {{source}} · vérifiée le {{date}}",
     "checkSeries": "Vérifier cette série",
     "missingHere": "Manquants dans cette série",
-    "byCycle": "suivie cycle par cycle"
+    "byCycle": "suivie cycle par cycle",
+    "filtered": "Seuls les tomes qui correspondent à « {{query}} » sont affichés.",
+    "noMatch": "Aucun tome manquant ne correspond à « {{query}} »."
   },
   "watch": {
     "title": "Veille des sorties",

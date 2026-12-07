@@ -174,7 +174,9 @@
     "bySource": "Źródło: {{source}} · sprawdzono {{date}}",
     "checkSeries": "Sprawdź tę serię",
     "missingHere": "Brakuje w tej serii",
-    "byCycle": "śledzona cykl po cyklu"
+    "byCycle": "śledzona cykl po cyklu",
+    "filtered": "Pokazano tylko to, co pasuje do „{{query}}”.",
+    "noMatch": "Żaden brakujący tom nie pasuje do „{{query}}”."
   },
   "watch": {
     "title": "Śledzenie nowości",

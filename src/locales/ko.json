@@ -153,7 +153,9 @@
     "bySource": "정보원: {{source}} · 확인 {{date}}",
     "checkSeries": "이 시리즈 확인",
     "missingHere": "이 시리즈에서 빠진 책",
-    "byCycle": "하위 시리즈별로 확인"
+    "byCycle": "하위 시리즈별로 확인",
+    "filtered": "“{{query}}”와 일치하는 항목만 표시합니다.",
+    "noMatch": "“{{query}}”와 일치하는 빠진 권이 없습니다."
   },
   "watch": {
     "title": "신간 알림",

@@ -153,7 +153,9 @@
     "bySource": "来源：{{source}} · 检查于 {{date}}",
     "checkSeries": "检查此系列",
     "missingHere": "此系列中缺失的书",
-    "byCycle": "按子系列跟踪"
+    "byCycle": "按子系列跟踪",
+    "filtered": "仅显示与“{{query}}”匹配的内容。",
+    "noMatch": "没有与“{{query}}”匹配的缺失卷。"
   },
   "watch": {
     "title": "新书跟踪",

@@ -160,7 +160,9 @@
     "bySource": "Kaynak: {{source}} · denetleme: {{date}}",
     "checkSeries": "Bu seriyi denetle",
     "missingHere": "Bu seride eksik olanlar",
-    "byCycle": "döngü döngü izleniyor"
+    "byCycle": "döngü döngü izleniyor",
+    "filtered": "Yalnızca “{{query}}” ile eşleşenler gösteriliyor.",
+    "noMatch": "Eksik ciltlerden hiçbiri “{{query}}” ile eşleşmiyor."
   },
   "watch": {
     "title": "Yeni çıkanları izleme",
