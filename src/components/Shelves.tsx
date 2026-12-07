@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { KnownReader } from "../readers";
 import { sayPut, shelfToUpdate, type Shelf, type ShelfSearch, type Shelves } from "../finding";
 import { say } from "../messages";
+import { sayWhereItWent } from "../libraryBin";
 import { confirmFirst } from "../dialogs";
 import { OVER, useDismiss } from "../popover";
 import { ActiveFilters } from "./FindControls";
@@ -108,7 +109,9 @@ export function ShelvesPage({ shelves, onOpen, onMenu }: ListProps) {
   const [made, setMade] = useState(0);
   const remove = async (shelf: Shelf) => {
     if (!(await confirmFirst(t("shelves.removeConfirm", { name: shelf.name })))) return;
-    if (await shelves.remove(shelf.id)) say(t("shelves.removed", { name: shelf.name }));
+    const gone = await shelves.remove(shelf.id);
+    if (gone === "systemBin") say(t("shelves.removed", { name: shelf.name }));
+    sayWhereItWent(gone, { shelf: shelf.name });
   };
   return (
     <>
@@ -183,7 +186,10 @@ export function ShelfPage({ shelf, shelves, readers, count, controls, onBack, on
   const { t, i18n } = useTranslation();
   const remove = async () => {
     if (!(await confirmFirst(t("shelves.removeConfirm", { name: shelf.name })))) return;
-    if (await shelves.remove(shelf.id)) onRemoved(shelf.name);
+    const gone = await shelves.remove(shelf.id);
+    if (!gone) return;
+    onRemoved(shelf.name);
+    sayWhereItWent(gone, { shelf: shelf.name });
   };
   return (
     <>

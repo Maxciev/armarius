@@ -19,6 +19,7 @@
 pub mod add;
 pub mod adopt;
 pub mod apply;
+pub mod bin;
 pub mod card;
 pub mod create;
 pub mod duplicates;

@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { sayFailed } from "../messages";
+import { sayWhereItWent } from "../libraryBin";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import type { Book, LibraryView, OverlapsFound } from "../types";
+import type { Book, Gone, LibraryView, OverlapsFound } from "../types";
 import { errorMessage, thumbUrl } from "../library";
 import { readableFormat } from "../reading";
 import { confirmFirst } from "../dialogs";
@@ -77,8 +78,9 @@ export function Overlaps({ lib, onRead, onOpenBook, onRemoved }: Props) {
     setError(null);
     setRemoving(book.id);
     try {
-      await invoke("book_remove", { id: book.id });
+      const gone = await invoke<Gone>("book_remove", { id: book.id });
       onRemoved(book.title);
+      sayWhereItWent(gone, { book: book.title });
     } catch (e) {
       setError(e);
     } finally {

@@ -312,6 +312,41 @@ export interface DuplicateGroup {
   keepWhy: string[];
 }
 
+/**
+ * Where something removed went: the system's recycle bin, or the library's own (`LIBRARY_BIN`),
+ * where the disk has none (a network share, a USB stick) or the system's refused it.
+ */
+export type Gone = "systemBin" | "libraryBin";
+
+/** The library's own bin, a folder inside the library. */
+export const LIBRARY_BIN = ".armarius/bin";
+
+/** One thing in the library's bin (`library_bin_list`), the newest first. */
+export interface Binned {
+  /** Its name in the bin: what `library_bin_put_back` and `library_bin_empty` are given. */
+  entry: string;
+  kind: "book" | "shelf";
+  /** The book's title, or the shelf's name. */
+  name: string;
+  /** Where it was in the library. */
+  from: string;
+  /** When it came to the bin (`YYYY-MM-DDTHH:MM:SSZ`). */
+  binned: string;
+  /** Why the system's recycle bin did not take it, as the system said. */
+  why: string;
+  /** Bytes it holds. */
+  size: number;
+}
+
+/** What `library_bin_put_back` did. */
+export interface PutBack {
+  kind: "book" | "shelf";
+  /** Where it is now in the library (a book whose folder was taken comes back as "Title (2)"). */
+  place: string;
+  /** The book put back, as the window shows it. */
+  changed: LibraryChanged;
+}
+
 /** A cover kept in reserve for a book. */
 export interface SpareCover {
   /** Its file, relative to the book's folder. */

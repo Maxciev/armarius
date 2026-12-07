@@ -240,6 +240,22 @@ describe("the wall with a choice", () => {
     expect(screen.getByText("1 book chosen")).toBeTruthy();
   });
 
+  it("a book removed where the disk has no recycle bin is said to be in the library's bin", async () => {
+    // (session 15: on a network share or a USB stick, the book goes to `.armarius/bin`, and the window says so)
+    const backend = new Backend();
+    backend.noRecycleBin = true;
+    // (the user says yes to the question)
+    backend.answer("plugin:dialog|message", () => "Yes");
+    const { user } = await open(backend);
+    await user.click(screen.getByRole("button", { name: "Title" }));
+    await user.pointer({ keys: "[MouseRight]", target: cover("Book 005") });
+    await user.click(await screen.findByRole("menuitem", { name: /^Remove from the library/ }));
+    expect(await screen.findByText(/The recycle bin did not take “Book 005”.*\.armarius\/bin/)).toBeTruthy();
+    // (the recycle bin, which did not take it, is not named as where it went)
+    expect(screen.queryByText(/was removed from your library/)).toBeNull();
+    expect(backend.asked("books_to_each")).toEqual([{ books: [{ id: 5, uuid: "uuid-5" }], what: "remove" }]);
+  });
+
   it("one book marked read changes that book, and the library is not asked again", async () => {
     // (the audit: one book marked read read the whole library again, 432 s at 100,000 books)
     const { user, backend } = await open(new Backend(madeUpBooks(24).map((b) => ({ ...b, read: undefined }))));

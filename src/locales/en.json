@@ -117,6 +117,9 @@
     "badDate": "This date is not understood: {{detail}}",
     "badImage": "This file is not an image Armarius can read: {{detail}}",
     "trashFailed": "The book could not be moved to the recycle bin: {{detail}}",
+    "shelfRemoveFailed": "The shelf could not be removed: {{detail}}",
+    "binMissing": "This is no longer in the library’s bin.",
+    "binPlaceTaken": "This cannot be put back: its place in the library is taken ({{detail}}).",
     "nothingCollected": "Nothing could be collected for these books.",
     "readerBusy": "The e-reader is still in use by another program. Close what is using it, then try again.",
     "readerStalled": "The e-reader stopped answering. Unplug its cable, plug it back in, then try again.",
@@ -1034,6 +1037,12 @@
     "note": "Nothing is removed unless you ask: read, compare, and decide for yourself whether a book is one too many. A book you remove goes to the computer’s recycle bin.",
     "skipped_one": "{{n}} book could not be compared (a PDF file, a comic, a book protected against copying, or a file that cannot be read).",
     "skipped_other": "{{n}} books could not be compared (PDF files, comics, books protected against copying, or files that cannot be read)."
+  },
+  "libraryBin": {
+    "book": "The recycle bin did not take “{{title}}” (this disk may have none): its folder is kept in your library, in {{place}}, and can be put back from there.",
+    "books": "The recycle bin did not take these books (this disk may have none): their folders are kept in your library, in {{place}}, and can be put back from there.",
+    "copies": "The recycle bin did not take the copies set aside (this disk may have none): their folders are kept in your library, in {{place}}, and can be put back from there.",
+    "shelf": "The recycle bin did not take shelf “{{name}}” (this disk may have none): its file is kept in your library, in {{place}}, and can be put back from there."
   },
   "selection": {
     "label": "Books chosen",

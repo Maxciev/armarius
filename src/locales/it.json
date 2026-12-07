@@ -124,6 +124,9 @@
     "badDate": "Questa data non è comprensibile: {{detail}}",
     "badImage": "Questo file non è un’immagine che Armarius sa leggere: {{detail}}",
     "trashFailed": "Impossibile spostare il libro nel cestino: {{detail}}",
+    "shelfRemoveFailed": "Impossibile rimuovere lo scaffale: {{detail}}",
+    "binMissing": "Questo non è più nel cestino della biblioteca.",
+    "binPlaceTaken": "Non si può rimettere al suo posto: il suo posto nella biblioteca è occupato ({{detail}}).",
     "nothingCollected": "Non è stato possibile raccogliere nulla per questi libri.",
     "readerBusy": "L’e-reader è ancora in uso da un altro programma. Chiudi ciò che lo sta usando, poi riprova.",
     "readerStalled": "L’e-reader non risponde più. Scollega il cavo, ricollegalo e riprova.",
@@ -1095,6 +1098,12 @@
     "skipped_one": "Non è stato possibile confrontare {{n}} libro (PDF, fumetto, libro protetto contro la copia o file illeggibile).",
     "skipped_many": "Non è stato possibile confrontare {{n}} libri (PDF, fumetti, libri protetti contro la copia o file illeggibili).",
     "skipped_other": "Non è stato possibile confrontare {{n}} libri (PDF, fumetti, libri protetti contro la copia o file illeggibili)."
+  },
+  "libraryBin": {
+    "book": "Il cestino non ha accettato «{{title}}» (forse questo disco non ne ha uno): la sua cartella resta nella tua biblioteca, in {{place}}, da dove può essere rimessa al suo posto.",
+    "books": "Il cestino non ha accettato questi libri (forse questo disco non ne ha uno): le loro cartelle restano nella tua biblioteca, in {{place}}, da dove possono essere rimesse al loro posto.",
+    "copies": "Il cestino non ha accettato le copie scartate (forse questo disco non ne ha uno): le loro cartelle restano nella tua biblioteca, in {{place}}, da dove possono essere rimesse al loro posto.",
+    "shelf": "Il cestino non ha accettato lo scaffale «{{name}}» (forse questo disco non ne ha uno): il suo file resta nella tua biblioteca, in {{place}}, da dove può essere rimesso al suo posto."
   },
   "selection": {
     "label": "Libri scelti",

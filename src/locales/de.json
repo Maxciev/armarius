@@ -117,6 +117,9 @@
     "badDate": "Dieses Datum wurde nicht verstanden: {{detail}}",
     "badImage": "Diese Datei ist kein Bild, das Armarius lesen kann: {{detail}}",
     "trashFailed": "Das Buch konnte nicht in den Papierkorb verschoben werden: {{detail}}",
+    "shelfRemoveFailed": "Das Regal konnte nicht entfernt werden: {{detail}}",
+    "binMissing": "Dies liegt nicht mehr im Papierkorb der Bibliothek.",
+    "binPlaceTaken": "Dies kann nicht zurückgelegt werden: Sein Platz in der Bibliothek ist belegt ({{detail}}).",
     "nothingCollected": "Für diese Bücher konnte nichts gesammelt werden.",
     "readerBusy": "Der E-Reader wird noch von einem anderen Programm verwendet. Schließen Sie, was ihn verwendet, und versuchen Sie es dann erneut.",
     "readerStalled": "Der E-Reader antwortet nicht mehr. Ziehen Sie das Kabel ab, stecken Sie es wieder ein und versuchen Sie es erneut.",
@@ -1034,6 +1037,12 @@
     "note": "Ohne Ihr Zutun wird nichts entfernt: Lesen Sie, vergleichen Sie und entscheiden Sie selbst, ob ein Buch überflüssig ist. Ein Buch, das Sie entfernen, landet im Papierkorb des Computers.",
     "skipped_one": "{{n}} Buch konnte nicht verglichen werden (PDF-Datei, Comic, kopiergeschütztes Buch oder nicht lesbare Datei).",
     "skipped_other": "{{n}} Bücher konnten nicht verglichen werden (PDF-Dateien, Comics, kopiergeschützte Bücher oder nicht lesbare Dateien)."
+  },
+  "libraryBin": {
+    "book": "Der Papierkorb hat „{{title}}“ nicht angenommen (dieses Laufwerk hat vielleicht keinen): Der Ordner bleibt in Ihrer Bibliothek, in {{place}}, und kann von dort zurückgelegt werden.",
+    "books": "Der Papierkorb hat diese Bücher nicht angenommen (dieses Laufwerk hat vielleicht keinen): Ihre Ordner bleiben in Ihrer Bibliothek, in {{place}}, und können von dort zurückgelegt werden.",
+    "copies": "Der Papierkorb hat die beiseitegelegten Exemplare nicht angenommen (dieses Laufwerk hat vielleicht keinen): Ihre Ordner bleiben in Ihrer Bibliothek, in {{place}}, und können von dort zurückgelegt werden.",
+    "shelf": "Der Papierkorb hat das Regal „{{name}}“ nicht angenommen (dieses Laufwerk hat vielleicht keinen): Seine Datei bleibt in Ihrer Bibliothek, in {{place}}, und kann von dort zurückgelegt werden."
   },
   "selection": {
     "label": "Ausgewählte Bücher",

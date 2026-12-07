@@ -277,7 +277,7 @@ fn write_batch(places: &Places, draw: &mut Draw, books: &[Book], now: i64) -> Re
 fn remove_book(places: &Places, draw: &mut Draw, book: &Book) -> Result<(), AppError> {
     fs::create_dir_all(&places.bin)?;
     let target = places.bin.join(format!("{}-{}", book.id, draw.below(1_000_000_000)));
-    edit::remove_with(&places.library, &places.data, book.id, &|dir| fs::rename(dir, &target).map_err(|e| e.to_string()))
+    edit::remove_with(&places.library, &places.data, book.id, &|dir| fs::rename(dir, &target).map_err(|e| e.to_string())).map(|_| ())
 }
 
 /// The second process: opens the library, as Armarius does at its start, then writes in it
