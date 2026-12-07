@@ -87,7 +87,7 @@ Version 1.0 makes four promises: no book is lost and every failure is said; 100,
 
 ### macOS and Linux
 
-- macOS: the release workflow builds one application for Apple silicon and Intel, its disk image and the updater's archive (2026-12-04, see the journal); the Rust is tested on a Mac at every push. Signed with Alder'Hand's Developer ID and notarized by Apple since 2026-12-05 (version 0.5.0). Left: a first tester on a real Mac; an update from one version to the next.
+- macOS: the release workflow builds one application for Apple silicon and Intel, its disk image and the updater's archive (2026-12-04, see the journal); the Rust is tested on a Mac at every push. Signed with Alder'Hand's Developer ID and notarized by Apple since 2026-12-05 (version 0.5.0). Left: a first tester on a real Mac; an update from one version to the next. Version 0.5.1 (2026-12-07) is for Windows alone: the Mac application stays at 0.5.0 until 0.6.
 - Linux: an AppImage and a `.deb` built the same way, each with its updater signature.
 - The cover engine on both (ncnn's macOS and Linux libraries beside the program).
 - To try on each: a library opened in place, organizing, reading, converting, a reader plugged in and ejected, "Open with", the secure store, an update from one version to the next. The interface on WebKit, which is not the engine it was drawn on.

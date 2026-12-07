@@ -20,6 +20,8 @@
 //       (what the website's download box shows).
 //       --only publishes one system: the other one's lines in the two files are kept when they
 //       are of this version, so a Mac build made later joins a release already laid out.
+//       A system this release does not bring keeps, on the website, the download of the release
+//       before (downloads.json, with its own version); the updater is told nothing for it.
 //       --run takes the files from that run of the workflow instead of the tag's (a build
 //       started by hand on main, of the same version).
 //
@@ -289,12 +291,42 @@ function sameVersion(file, v, fresh) {
   }
   return fresh;
 }
+/**
+ * The downloads of the release before, for the systems this one does not bring: each keeps its
+ * file, marked with its own version and date, so that the website still offers it (a release for
+ * Windows alone leaves the Mac application of the release before in its place). A file that is no
+ * longer in the site is not kept.
+ */
+function downloadsBefore(file, v, pieces) {
+  let before;
+  try {
+    before = JSON.parse(readFileSync(file, "utf8"));
+  } catch {
+    return {};
+  }
+  if (!before?.version || before.version === v) return {};
+  const kept = {};
+  for (const [system, download] of Object.entries(before.files ?? {})) {
+    if (pieces[system] || !download?.url) continue;
+    if (!existsSync(join(site, download.url))) {
+      console.log(`The ${system} download of ${before.version} is no longer in ${site}: the website will not offer it.`);
+      continue;
+    }
+    // its own version, when it was already kept from an earlier release
+    kept[system] = { version: before.version, date: before.date, ...download };
+  }
+  return kept;
+}
 
 /**
  * `pieces`: per system, the files to publish. Windows: { installer, signature }. macOS: { image,
  * update, signature } (the disk image a person downloads, the archive the updater downloads and
  * its signature). A system that is not in `pieces` keeps its lines when the files are already of
- * this version. `signedBy`: who signed the code, written in downloads.json for the website.
+ * this version. When they are of the release before, the website keeps that system's download
+ * (downloads.json), and the updater is told nothing for it (latest.json): that file has one
+ * version for every system, and an application told of this version with the files of the one
+ * before would install itself again at each start. `signedBy`: who signed the code, written in
+ * downloads.json for the website.
  */
 function layOut(v, pieces, signedBy = null) {
   const out = join(site, "releases");
@@ -302,7 +334,8 @@ function layOut(v, pieces, signedBy = null) {
   mkdirSync(versionDir, { recursive: true });
   const now = new Date();
   const latest = sameVersion(join(out, "latest.json"), v, { version: v, notes: "", pub_date: now.toISOString().replace(/\.\d{3}Z$/, "Z"), platforms: {} });
-  const downloads = sameVersion(join(out, "downloads.json"), v, { version: v, date: now.toISOString().slice(0, 10), files: {} });
+  const before = downloadsBefore(join(out, "downloads.json"), v, pieces);
+  const downloads = sameVersion(join(out, "downloads.json"), v, { version: v, date: now.toISOString().slice(0, 10), files: before });
   if (notes) latest.notes = notes;
   const path = (name) => `/releases/${v}/${name}`;
   const keep = (file, name) => copyFileSync(file, join(versionDir, name));
@@ -333,7 +366,9 @@ function layOut(v, pieces, signedBy = null) {
   writeFileSync(join(out, "downloads.json"), JSON.stringify(downloads, null, 2) + "\n");
 
   console.log(`
-Armarius ${v} is ready in ${versionDir} (${Object.keys(downloads.files).join(", ")})
+Armarius ${v} is ready in ${versionDir} (${Object.keys(downloads.files)
+    .map((system) => (downloads.files[system].version ? `${system} stays at ${downloads.files[system].version}` : system))
+    .join(", ")})
   latest.json and downloads.json written in ${out}
 Next, in ${site}: node build.mjs, and upload dist/ with FileZilla.`);
 }

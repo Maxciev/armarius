@@ -80,6 +80,8 @@ node scripts/release.mjs publish 0.2.1 --notes "What changed"
 
 The script downloads the signed installer and the Mac application (with the [GitHub CLI](https://cli.github.com)), checks the installer's code signature (the Mac's was checked by the Mac that built it), signs both for the updater and lays them out in the website's repository (`../armarius-site/releases/`, or `--site <path>`) with `latest.json` and `downloads.json`. A system built later joins a release already laid out: `publish 0.2.1 --only macos --run <id>`, with the number of a run started by hand (Actions → Release → Run workflow). It uploads and commits nothing. `node scripts/release.mjs 0.2.1` still builds everything locally, without code signing.
 
+A release for Windows alone: name its tag in the condition of the job `macos` of the workflow before tagging, so that the tag builds no Mac application, then `publish 0.2.1 --only windows`. The website keeps offering the Mac application of the release before, with its own version (`downloads.json`). `latest.json` says nothing for a Mac: an Armarius on a Mac is told of no new version at start, and "Check for updates" in its settings answers that the search failed, until a release brings a Mac application again.
+
 ## Privacy
 
 Armarius has no account, no analytics and no server of its own: your library stays in your folder. It connects to other systems only for what follows.

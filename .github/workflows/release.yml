@@ -9,6 +9,9 @@
 # leaves the maintainer's computer) and lays out for armarius.app.
 # It can also be run by hand (Actions → Release → Run workflow), for both systems or one, to try
 # the build and signing on the version in tauri.conf.json, without publishing anything.
+# A release for Windows alone: its tag is named in the condition of the job "macos", which then
+# builds nothing, and `publish X.Y.Z --only windows` keeps the Mac application of the release
+# before on the website.
 #
 # Both jobs run in the GitHub environment "release" (allowed for the tags v* and the branch
 # main): nothing else can sign.
@@ -147,7 +150,9 @@ jobs:
           if-no-files-found: error
 
   macos:
-    if: github.event_name == 'push' || inputs.system != 'windows'
+    # A tag named here is a release for Windows alone, and builds no Mac application: 0.5.1 (the
+    # Mac application stays at 0.5.0 until 0.6).
+    if: (github.event_name == 'push' && !contains(fromJSON('["v0.5.1"]'), github.ref_name)) || (github.event_name == 'workflow_dispatch' && inputs.system != 'windows')
     runs-on: macos-latest
     environment: release
     # Apple's answer is waited for, up to three hours.
