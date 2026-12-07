@@ -17,8 +17,10 @@ export interface Adoption {
 /** The sentence next to the progress bar while a folder is taken as the library. */
 export function adoptionLabel(t: TFunction, language: string, p: AdoptProgress | null): string {
   if (!p || p.step === "read" || !p.total) return t("welcome.stepRead");
+  // "index": the cards read into the index (the thumbnails are made once the library is open)
+  if (p.step === "index") return t("folder.readingCards", { done: p.done, total: p.total });
   const nf = new Intl.NumberFormat(language);
-  return t(p.step === "cards" ? "welcome.stepCards" : "welcome.stepIndex", { done: nf.format(p.done), total: nf.format(p.total) });
+  return t("welcome.stepCards", { done: nf.format(p.done), total: nf.format(p.total) });
 }
 
 interface Props {

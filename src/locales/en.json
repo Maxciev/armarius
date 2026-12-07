@@ -881,7 +881,6 @@
     "use": "Use this folder",
     "stepRead": "Reading the folder…",
     "stepCards": "Books listed: {{done}} of {{total}}",
-    "stepIndex": "Preparing the covers: {{done}} of {{total}}",
     "stopped": "Stopped. Nothing is lost: choose the same folder again to continue.",
     "done_one": "Your library is ready: {{n}} book, in {{duration}}.",
     "done_other": "Your library is ready: {{n}} books, in {{duration}}.",

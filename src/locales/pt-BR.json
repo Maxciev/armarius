@@ -929,7 +929,6 @@
     "use": "Usar esta pasta",
     "stepRead": "Lendo a pasta…",
     "stepCards": "Livros catalogados: {{done}} de {{total}}",
-    "stepIndex": "Preparando as capas: {{done}} de {{total}}",
     "stopped": "Parado. Nada foi perdido: escolha a mesma pasta de novo para continuar.",
     "done_one": "Sua biblioteca está pronta: {{n}} livro, em {{duration}}.",
     "done_many": "Sua biblioteca está pronta: {{n}} livros, em {{duration}}.",

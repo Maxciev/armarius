@@ -833,7 +833,6 @@
     "use": "使用此文件夹",
     "stepRead": "正在读取文件夹…",
     "stepCards": "已登记的书：{{done}}/{{total}}",
-    "stepIndex": "正在准备封面：{{done}}/{{total}}",
     "stopped": "已停止。没有丢失任何东西：再次选择同一个文件夹即可继续。",
     "done_other": "您的书库已准备好：{{n}} 本书，用时 {{duration}}。",
     "uninstall": "Armarius 会独自管理这个书库。您不再需要以前用来管理它的程序。",

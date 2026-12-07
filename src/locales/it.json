@@ -929,7 +929,6 @@
     "use": "Usa questa cartella",
     "stepRead": "Lettura della cartella…",
     "stepCards": "Libri catalogati: {{done}} su {{total}}",
-    "stepIndex": "Preparazione delle copertine: {{done}} su {{total}}",
     "stopped": "Interrotto. Niente è andato perso: scegli di nuovo la stessa cartella per continuare.",
     "done_one": "La tua biblioteca è pronta: {{n}} libro, in {{duration}}.",
     "done_many": "La tua biblioteca è pronta: {{n}} libri, in {{duration}}.",

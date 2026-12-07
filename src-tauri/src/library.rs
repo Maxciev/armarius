@@ -171,7 +171,7 @@ fn bring_up_to_date(folder: &Path, data: &Path, progress: &(dyn Fn(Progress) + S
     // (a panic while reading, in a cover's picture say, is a failure like another: the library
     // still opens)
     let read = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        crate::folder::index::scan_in_steps(folder, data, |step| {
+        crate::folder::index::scan_in_steps(folder, data, crate::folder::index::Thumbs::Later, |step| {
             progress(step.clone());
             if let Some(report) = REPORT.get() {
                 report(step);
@@ -204,6 +204,10 @@ pub(crate) fn load_reporting(data: &Path, progress: &(dyn Fn(Progress) + Sync)) 
     // A reading that fails does not keep the library shut: the books the index holds are shown,
     // and the failure with them.
     let reading_failed = if reachable { bring_up_to_date(Path::new(&folder), data, progress).err() } else { None };
+    // the thumbnails a reading left are made now, the library shown without them meanwhile
+    if reachable {
+        crate::folder::index::resume_thumbs(Path::new(&folder), data);
+    }
     let books = crate::folder::index::load(data)?;
     Ok(Some(LibraryView {
         folder,
@@ -332,6 +336,8 @@ pub(crate) mod tests {
         write_config(&data, &Config { calibre_library: String::new(), imported_at: 0, library_folder: Some(library.to_string_lossy().into_owned()) }).unwrap();
         let first = load(&data).unwrap().unwrap();
         assert!(first.reading_failed.is_none());
+        // (the thumbnails are made once the library is open)
+        index::wait_for_thumbs(&data);
         let books: Vec<(i64, String)> = first.books.iter().map(|b| (b.id, b.title.clone())).collect();
         assert_eq!(books.len(), count);
         rusqlite::Connection::open(index::index_path(&data)).unwrap().execute("UPDATE meta SET value = '4' WHERE key = 'version'", []).unwrap();
@@ -391,8 +397,10 @@ pub(crate) mod tests {
         // the reading said how far it had gone, each step in turn
         let steps = lock(&steps).clone();
         assert_eq!(steps.first(), Some(&("books", 0, 30)));
-        assert!(steps.contains(&("cards", 30, 30)));
-        assert_eq!(steps.last(), Some(&("covers", 30, 30)));
+        // … to the last card: the thumbnails are made once the library is open, without holding it
+        assert_eq!(steps.last(), Some(&("cards", 30, 30)));
+        assert!(!steps.iter().any(|(step, _, _)| *step == "covers"));
+        index::wait_for_thumbs(&data);
         // the thumbnails named by number were 0.4.0's: gone, and made again under the card's name
         assert!(!thumbs_dir(&data).join(format!("{}.jpg", before[0].0)).exists());
         assert!((0..30).all(|n| thumbs_dir(&data).join(index::thumb_name(&format!("card-{n}"))).is_file()));
@@ -418,6 +426,7 @@ pub(crate) mod tests {
         assert!(again.reading_failed.is_none());
         assert_eq!(numbers(&again), before);
         assert!(!index::stale(&data));
+        index::wait_for_thumbs(&data);
 
         // a failure after the books were written (the thumbnails' folder cannot be made): told too
         rusqlite::Connection::open(index::index_path(&data)).unwrap().execute("UPDATE meta SET value = '4' WHERE key = 'version'", []).unwrap();

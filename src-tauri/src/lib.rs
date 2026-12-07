@@ -1376,6 +1376,11 @@ pub fn run() {
             library::report_readings(move |step| {
                 let _ = window.emit("library-reading", step);
             });
+            // the thumbnails made once the library is open, now and then and at the end
+            let window = app.handle().clone();
+            folder::index::report_thumbs(move |_, made| {
+                let _ = window.emit("thumbnails-made", made);
+            });
             Ok(())
         })
         .plugin(tauri_plugin_dialog::init())

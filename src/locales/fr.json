@@ -929,7 +929,6 @@
     "use": "Utiliser ce dossier",
     "stepRead": "Lecture du dossier…",
     "stepCards": "Livres répertoriés : {{done}} sur {{total}}",
-    "stepIndex": "Préparation des couvertures : {{done}} sur {{total}}",
     "stopped": "Arrêté. Rien n’est perdu : choisissez de nouveau le même dossier pour continuer.",
     "done_one": "Votre bibliothèque est prête : {{n}} livre, en {{duration}}.",
     "done_many": "Votre bibliothèque est prête : {{n}} livres, en {{duration}}.",

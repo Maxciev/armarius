@@ -881,7 +881,6 @@
     "use": "Bu klasörü kullan",
     "stepRead": "Klasör okunuyor…",
     "stepCards": "Listelenen kitaplar: {{done}} / {{total}}",
-    "stepIndex": "Kapaklar hazırlanıyor: {{done}} / {{total}}",
     "stopped": "Durduruldu. Hiçbir şey kaybolmadı: Devam etmek için aynı klasörü yeniden seçin.",
     "done_one": "Kitaplığınız hazır: {{n}} kitap, süre: {{duration}}.",
     "done_other": "Kitaplığınız hazır: {{n}} kitap, süre: {{duration}}.",

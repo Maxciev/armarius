@@ -189,7 +189,13 @@ fn finish<F: Fn(Progress) + Sync>(data: &Path, target: &Path, now: i64, progress
     config.imported_at = now.max(0) as u64;
     config.library_folder = Some(target.to_string_lossy().into_owned());
     library::write_config(data, &config)?;
-    index::scan(target, data, |done, total| progress(Progress { step: "index", done, total }))?;
+    // the cards read into the index; the thumbnails are made once the library is open
+    // (`library::load` sets them going)
+    index::scan_in_steps(target, data, index::Thumbs::Later, |step| {
+        if step.step == "cards" {
+            progress(Progress { step: "index", done: step.done, total: step.total });
+        }
+    })?;
     library::load(data)
 }
 

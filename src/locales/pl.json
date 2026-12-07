@@ -977,7 +977,6 @@
     "use": "Użyj tego folderu",
     "stepRead": "Odczytywanie folderu…",
     "stepCards": "Spisane książki: {{done}} z {{total}}",
-    "stepIndex": "Przygotowywanie okładek: {{done}} z {{total}}",
     "stopped": "Zatrzymano. Nic nie zostało utracone: wybierz ponownie ten sam folder, aby kontynuować.",
     "done_one": "Twoja biblioteka jest gotowa: {{n}} książka, czas: {{duration}}.",
     "done_few": "Twoja biblioteka jest gotowa: {{n}} książki, czas: {{duration}}.",
