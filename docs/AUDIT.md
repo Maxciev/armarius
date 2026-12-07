@@ -441,7 +441,7 @@ The rules are those of the sessions before: one branch and one pull request each
 | 16 | A journal of faults, and the Rust that fails without a word (**done**, 2026-12-07) | a new `faults.rs`, the start and the locks of `lib.rs`, `durable.rs`, `device.rs`; in `src/`, the list of session 13 | 13 |
 | 17 | One place for what is being done (**done**, 2026-12-07) | `src/` (the strips of `App.tsx`, `EnhanceBar`, `WatchBar`, `useAdding`, `useLibrary`) | 11, 13 |
 | 18 | The folder's page: what a reading found (**done**, 2026-12-07) | the strays of `folder/index.rs`, `folder/card.rs` (`HISTORY_KEPT`), `LibraryFolder.tsx` | 11, 15, 17 |
-| 19 | Version 0.6 published, the Mac included | `release.yml`, the version, the documents | everything above merged |
+| 19 | Version 0.6 published, the Mac included (**prepared**, 2026-12-07: the version set and the documents; not tagged, not published) | `release.yml`, the version, the documents | everything above merged |
 
 Sessions 11 to 14 can run together; then 15, 16 and 17; then 18; then 19.
 
@@ -566,6 +566,8 @@ Done when: a test of the Rust settles a conflict each of the three ways and lose
 - One run through the whole application before the tag, in the window on the test library, the way it was done for 0.5.0.
 - The update tried from one version to the next: 0.5.1 to 0.6 on Windows, 0.5.0 to 0.6 on a Mac. It is the first update a Mac will make.
 - The README and the website's downloads say what 0.6 brings; the roadmap's table loses its first line.
+
+**Prepared on 2026-12-07** (see the journal, "Version 0.6.0"): the version is 0.6.0 in the four files, and the README, the roadmap and the journal say what it brings. `release.yml` is left as it is: `v0.6.0` is not among the tags for Windows alone, so its tag builds the Mac application. Not done: the run through the whole application, either update, anything on the list below, the tag, and the website. The order kept: the workflow run by hand on `main` (it builds and signs both systems and publishes nothing), that build tried by the maintainer, then the tag and `publish 0.6.0 --run <id>`, so that what is published is what was tried.
 
 What only the maintainer can try before the tag, in the application's window (the numbers are those of "What only the maintainer can try"): a book removed from a library on a USB disk and on a share (3 and 11, now with session 15); the power cut (7); two computers and a sync tool, with the conflict settled on the folder's page (8, now with session 18); the folder watched on the real library (11); the journal of faults copied after a failure made on purpose (14); a first tester on a real Mac.
 
