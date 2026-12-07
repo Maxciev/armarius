@@ -415,7 +415,7 @@ describe("what happened, in one list", () => {
     backend.answer("open_faults_folder", () => null);
     const { user } = await open(backend);
     await user.click(nav("Missing books"));
-    await user.click(await screen.findByRole("button", { name: "Stop" }));
+    await user.click(await within(underWay()).findByRole("button", { name: "Stop: Checking for new releases" }));
     expect((await alertSaying(/The release watch could not be stopped/)).textContent).toMatch(
       /Armarius tripped on a fault of its own: cancel_releases: the watch made to harm\. It is written in the journal of faults/,
     );
