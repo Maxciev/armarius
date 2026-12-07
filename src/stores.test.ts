@@ -96,7 +96,7 @@ describe("buyPlan", () => {
   it("sends the reader through Awin to the stores that have accepted, with the search kept", () => {
     const french = buyPlan({ title: "Mort", authors: ["Terry Pratchett"], language: "fr" });
     expect(french.links.find((l) => l.id === "cultura")!.url).toBe(
-      "https://www.awin1.com/cread.php?awinmid=113876&awinaffid=3169978&ued=https%3A%2F%2Fwww.cultura.com%2Fsearch%2Fresults%3Fsearch_query%3DMort%2520Terry%2520Pratchett",
+      "https://www.awin1.com/cread.php?awinmid=113876&awinaffid=3169978&ued=https%3A%2F%2Fwww.cultura.com%2Fsearch%2Fresults.html%3Fsearch_query%3DMort%2520Terry%2520Pratchett%26category_id%3D17076%26category_id_label%3DEbook",
     );
     const english = buyPlan({ title: "Mort", authors: ["Terry Pratchett"], language: "en" });
     expect(english.links.filter((l) => l.affiliate).map((l) => l.id)).toEqual(["bookshopUk"]);
@@ -114,7 +114,7 @@ describe("buyPlan", () => {
     expect(plan.links.find((l) => l.id === "fnac")).toMatchObject({ url: "https://www.fnac.com/SearchResult/ResultList.aspx?Search=Project%20Hail%20Mary%20Andy%20Weir", affiliate: false });
     // Cultura stays a paid link, marked as such.
     expect(plan.links.find((l) => l.id === "cultura")).toMatchObject({
-      url: "https://www.awin1.com/cread.php?awinmid=113876&awinaffid=3169978&ued=https%3A%2F%2Fwww.cultura.com%2Fsearch%2Fresults%3Fsearch_query%3DProject%2520Hail%2520Mary%2520Andy%2520Weir",
+      url: "https://www.awin1.com/cread.php?awinmid=113876&awinaffid=3169978&ued=https%3A%2F%2Fwww.cultura.com%2Fsearch%2Fresults.html%3Fsearch_query%3DProject%2520Hail%2520Mary%2520Andy%2520Weir%26category_id%3D17076%26category_id_label%3DEbook",
       affiliate: true,
     });
   });
@@ -154,6 +154,6 @@ describe("buyPlan", () => {
   it("gives plain links everywhere when affiliate links are turned off", () => {
     const plan = buyPlan({ title: "Mort", authors: ["Terry Pratchett"], language: "fr" }, { affiliate: false });
     expect(plan.links.every((l) => !l.affiliate)).toBe(true);
-    expect(plan.links.find((l) => l.id === "cultura")!.url).toBe("https://www.cultura.com/search/results?search_query=Mort%20Terry%20Pratchett");
+    expect(plan.links.find((l) => l.id === "cultura")!.url).toBe("https://www.cultura.com/search/results.html?search_query=Mort%20Terry%20Pratchett&category_id=17076&category_id_label=Ebook");
   });
 });

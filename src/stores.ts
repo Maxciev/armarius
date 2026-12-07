@@ -165,7 +165,8 @@ export function buyPlan(book: BookToBuy, options: BuyOptions = {}): BuyPlan {
   // book to the readers they serve. Leslibraires.fr stays with French books.
   if (language === "fr" || (language === "en" && servedByFrenchStores(options))) {
     add("fnac", `https://www.fnac.com/SearchResult/ResultList.aspx?Search=${q}`, "file");
-    add("cultura", `https://www.cultura.com/search/results?search_query=${q}`, "file");
+    // Cultura's search mixes print and ebooks; its "Ebook" category keeps the ebooks.
+    add("cultura", `https://www.cultura.com/search/results.html?search_query=${q}&category_id=17076&category_id_label=Ebook`, "file");
   }
   if (language === "fr") add("leslibraires", `https://www.leslibraires.fr/recherche/?q=${isbnOrQuery}`, "file");
   if (language === "de") {
