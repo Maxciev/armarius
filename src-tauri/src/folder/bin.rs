@@ -46,6 +46,9 @@ pub enum Kind {
     #[default]
     Book,
     Shelf,
+    /// A file the folder's reading found and the user took away: a sync tool's conflict copy, a
+    /// file a cut left half written (see `found`).
+    File,
 }
 
 /// The note kept beside a thing in the library's bin.
@@ -53,7 +56,8 @@ pub enum Kind {
 #[serde(rename_all = "camelCase", default)]
 struct Note {
     kind: Kind,
-    /// Where it was, in the library, with `/`: `Author/Title`, or `.armarius/shelves/<id>.json`.
+    /// Where it was, in the library, with `/`: `Author/Title`, `.armarius/shelves/<id>.json`, or
+    /// a file's path.
     from: String,
     /// The book's title, or the shelf's name.
     name: String,
@@ -148,12 +152,18 @@ pub fn has_system_bin(_path: &Path) -> bool {
 /// (`system`, the real one or a test's), else to the library's own. An error only when neither
 /// took it; it is then where it was.
 pub(crate) fn away(library: &Path, path: &Path, kind: Kind, name: &str, system: &dyn Fn(&Path) -> Result<(), String>) -> Result<Gone, String> {
+    away_from(library, path, None, kind, name, system)
+}
+
+/// `away`, the note saying it was at `from` (a path in the library, with `/`) rather than where
+/// it is now: a folder set aside under another name before it goes.
+pub(crate) fn away_from(library: &Path, path: &Path, from: Option<&str>, kind: Kind, name: &str, system: &dyn Fn(&Path) -> Result<(), String>) -> Result<Gone, String> {
     let why = match system(path) {
         Ok(()) if !path.exists() => return Ok(Gone::SystemBin),
         Ok(()) => "the recycle bin did not take it".to_string(),
         Err(why) => why,
     };
-    into_library_bin(library, path, kind, name, &why, now()).map(|_| Gone::LibraryBin).map_err(|e| format!("{why}; nor the library's bin: {e}"))
+    into_library_bin(library, path, from, kind, name, &why, now()).map(|_| Gone::LibraryBin).map_err(|e| format!("{why}; nor the library's bin: {e}"))
 }
 
 fn now() -> i64 {
@@ -162,9 +172,12 @@ fn now() -> i64 {
 
 /// Moves `path` into a new entry of the library's bin, with its note: the note is written first,
 /// then the thing is renamed into the entry. The entry's name.
-fn into_library_bin(library: &Path, path: &Path, kind: Kind, name: &str, why: &str, now: i64) -> Result<String, String> {
-    let from = path.strip_prefix(library).map_err(|_| format!("{} is not in the library", path.display()))?;
-    let from = from.components().map(|c| c.as_os_str().to_string_lossy()).collect::<Vec<_>>().join("/");
+fn into_library_bin(library: &Path, path: &Path, from: Option<&str>, kind: Kind, name: &str, why: &str, now: i64) -> Result<String, String> {
+    let here = path.strip_prefix(library).map_err(|_| format!("{} is not in the library", path.display()))?;
+    let from = match from {
+        Some(from) => from.to_string(),
+        None => here.components().map(|c| c.as_os_str().to_string_lossy()).collect::<Vec<_>>().join("/"),
+    };
     let item = path.file_name().ok_or_else(|| format!("{} has no name", path.display()))?;
     let id = uuid::Uuid::new_v4().simple().to_string();
     let entry = format!("{}-{}", card::stamp(now), &id[..8]);
@@ -197,9 +210,16 @@ fn read_note(at: &Path) -> Option<Note> {
     serde_json::from_slice(&fs::read(at.join(NOTE_FILE)).ok()?).ok()
 }
 
-/// The thing an entry holds: whatever is in it beside its note.
+/// The thing an entry holds: whatever is in it beside its note (and the note's own file half
+/// written, `bin.json.<n>.part`; a file a cut left, which may be the thing, ends the same way).
 fn item(at: &Path) -> Option<PathBuf> {
-    fs::read_dir(at).ok()?.flatten().map(|e| e.path()).find(|p| p.file_name().is_some_and(|n| n != NOTE_FILE && !n.to_string_lossy().ends_with(crate::durable::PART)))
+    let note_part = format!("{NOTE_FILE}.");
+    fs::read_dir(at).ok()?.flatten().map(|e| e.path()).find(|p| {
+        p.file_name().is_some_and(|n| {
+            let n = n.to_string_lossy();
+            n != NOTE_FILE && !(n.starts_with(&note_part) && n.ends_with(crate::durable::PART))
+        })
+    })
 }
 
 fn size(path: &Path) -> u64 {
@@ -239,6 +259,8 @@ fn checked_from(note: &Note) -> AppResult<Vec<String>> {
     let fits = match note.kind {
         Kind::Book => parts.len() == 2 && !parts[0].starts_with('.'),
         Kind::Shelf => parts.len() == 3 && note.from.starts_with(&format!("{SHELVES_DIR}/")),
+        // anywhere in the library but the bin itself
+        Kind::File => !parts.is_empty() && !note.from.starts_with(&format!("{BIN_DIR}/")),
     };
     if !fits {
         return Err(AppError::new("binMissing", &note.from));
@@ -260,7 +282,7 @@ pub fn put_back(library: &Path, data: &Path, entry: &str) -> AppResult<Back> {
             let free = (1..).map(|n| if n == 1 { parts[1].clone() } else { format!("{} ({n})", parts[1]) }).find(|name| !author.join(name).exists()).expect("a free name");
             format!("{}/{free}", parts[0])
         }
-        Kind::Shelf => {
+        Kind::Shelf | Kind::File => {
             if library.join(&note.from).exists() {
                 return Err(AppError::new("binPlaceTaken", &note.from));
             }
@@ -276,7 +298,9 @@ pub fn put_back(library: &Path, data: &Path, entry: &str) -> AppResult<Back> {
     let _ = fs::remove_dir(&at);
     let changed = match note.kind {
         Kind::Book => index::read_places(library, data, std::slice::from_ref(&place), &[])?,
-        Kind::Shelf => index::Changed::default(),
+        // a file of a book's folder: that book read again
+        Kind::File if parts.len() >= 3 && !parts[0].starts_with('.') => index::read_places(library, data, &[format!("{}/{}", parts[0], parts[1])], &[])?,
+        Kind::Shelf | Kind::File => index::Changed::default(),
     };
     Ok(Back { kind: note.kind, place, changed })
 }

@@ -469,6 +469,23 @@ fn strays(library: &Path, books: &[Listed], no_card: &[String]) -> (Vec<String>,
     (conflicts, unfinished)
 }
 
+/// What the last reading of the whole folder found that is no book: kept in the index until the
+/// next one, for "My library" (see `found`).
+#[derive(Serialize, serde::Deserialize, Clone, Debug, Default, PartialEq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Strays {
+    pub conflicts: Vec<String>,
+    pub unfinished: Vec<String>,
+    pub unreadable: Vec<String>,
+}
+
+/// What the last reading of the whole folder found (`Strays`); nothing before the first.
+pub fn strays_found(data: &Path) -> AppResult<Strays> {
+    let conn = open(data)?;
+    let kept: Option<String> = conn.query_row("SELECT value FROM meta WHERE key = 'found'", [], |r| r.get(0)).ok();
+    Ok(kept.and_then(|text| serde_json::from_str(&text).ok()).unwrap_or_default())
+}
+
 fn thumb_is_current(data: &Path, card_id: &str, cover_mtime: i64) -> bool {
     stat(&thumb_path(data, card_id)).is_some_and(|(thumb, _)| thumb >= cover_mtime)
 }
@@ -663,6 +680,9 @@ where
         }
     }
     report.books = tx.query_row("SELECT count(*) FROM books", [], |r| r.get::<_, i64>(0))? as usize;
+    // what this reading found that is no book, for "My library" to show until the next one
+    let strays = Strays { conflicts: report.conflicts.clone(), unfinished: report.unfinished.clone(), unreadable: report.unreadable.clone() };
+    tx.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('found', ?1)", [serde_json::to_string(&strays).map_err(|e| AppError::new("internal", e))?])?;
     tx.commit()?;
 
     if numbered_thumbs {

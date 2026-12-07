@@ -280,13 +280,23 @@ pub fn add_with<F>(library: &Path, data: &Path, paths: &[PathBuf], originals: Op
 where
     F: Fn(usize, usize),
 {
+    let (files, ignored) = collect(paths, library);
+    add_files(library, data, files, ignored, originals, now, progress)
+}
+
+/// Adds books from book files already chosen (`ignored` is how many files were passed over in
+/// choosing them). The files may be in the library itself: a book's folder an adding cut before
+/// its card, set aside under a hidden name (`found::add_left`).
+pub(crate) fn add_files<F>(library: &Path, data: &Path, files: Vec<PathBuf>, ignored: usize, originals: Option<&Originals>, now: i64, progress: F) -> AppResult<AddReport>
+where
+    F: Fn(usize, usize),
+{
     read_marker(library).ok_or_else(|| AppError::new("libraryUnreachable", library.display()))?;
     // the index must know every file of the folder before duplicates are looked for
     index::scan(library, data, |_, _| {})?;
     let mut known = index::file_hashes(data)?;
     let mut taken: HashSet<String> = index::folders(data)?.iter().map(|f| names::key(f)).collect();
 
-    let (files, ignored) = collect(paths, library);
     let groups = group(files);
     let mut report = AddReport { ignored, ..Default::default() };
     let mut folders: Vec<String> = Vec::new();

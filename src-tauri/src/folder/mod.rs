@@ -27,6 +27,7 @@ pub mod edit;
 pub mod enhance;
 pub mod enhance_queue;
 pub mod find;
+pub mod found;
 pub mod gather;
 pub mod index;
 pub mod lock;
@@ -53,6 +54,9 @@ pub struct Marker {
     /// This library's identity, the same on every device.
     pub id: String,
     pub created_at: String,
+    /// How many entries `history/` keeps for each book (see `card::history_kept`); absent, 20.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub history_kept: Option<u32>,
     #[serde(flatten)]
     pub extra: serde_json::Map<String, serde_json::Value>,
 }
@@ -103,7 +107,7 @@ pub fn ensure_marker(library: &Path, now: i64) -> AppResult<Marker> {
         return Ok(marker);
     }
     fs::create_dir_all(library)?;
-    let marker = Marker { app: "Armarius".into(), format: card::CARD_FORMAT, id: uuid::Uuid::new_v4().to_string(), created_at: card::iso(now), extra: Default::default() };
+    let marker = Marker { app: "Armarius".into(), format: card::CARD_FORMAT, id: uuid::Uuid::new_v4().to_string(), created_at: card::iso(now), history_kept: None, extra: Default::default() };
     card::write_json(&library.join(MARKER_FILE), &marker)?;
     Ok(marker)
 }
@@ -123,6 +127,17 @@ pub fn open(data: &Path, target: &Path, now: i64) -> AppResult<crate::library::L
     // (the thumbnails are made once the library is open: `library::load` sets them going)
     index::scan_leaving_thumbs(target, data, |_, _| {})?;
     crate::library::load(data)?.ok_or_else(|| AppError::new("noLibrary", ""))
+}
+
+/// Sets how many entries `history/` keeps for each book of the library (1 to `HISTORY_MOST`).
+/// Nothing is taken away now: a book's entries beyond it go at the next change of that book.
+/// What the library keeps now.
+pub fn set_history_kept(library: &Path, kept: usize) -> AppResult<usize> {
+    let mut marker = read_marker(library).ok_or_else(|| AppError::new("libraryUnreachable", library.display()))?;
+    let kept = kept.clamp(1, card::HISTORY_MOST);
+    marker.history_kept = Some(kept as u32);
+    card::write_json(&library.join(MARKER_FILE), &marker)?;
+    Ok(kept)
 }
 
 /// Milliseconds since 1970 of a file's last change, and its size; None when it does not exist.
