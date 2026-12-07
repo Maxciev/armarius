@@ -20,10 +20,6 @@
 //! its memory and not yet on the disk. A cut of the power loses that. This test stands for a crash
 //! of Armarius, not for the power cut, which only the maintainer can try.
 //!
-//! A fault the audit already holds ("Cut while it writes", in its findings) is counted and said,
-//! and does not fail the test, so that the workflow keeps watching for the others until it is put
-//! right; `ARMARIUS_CUT_STRICT=1` fails on it too.
-//!
 //! By hand: `ARMARIUS_CUT_SEEDS=1-100 cargo test --lib cut_while_writing -- --nocapture`;
 //! `ARMARIUS_CUT_ROUNDS` sets how many cuts each library takes (3).
 
@@ -59,8 +55,6 @@ const WORKER: &str = "ARMARIUS_CUT_WORKER";
 /// Seeds to run in place of `SEEDS`: `1-300`, or `5,17,42`.
 const SEEDS_ASKED: &str = "ARMARIUS_CUT_SEEDS";
 const ROUNDS_ASKED: &str = "ARMARIUS_CUT_ROUNDS";
-/// Set: a fault the audit already holds fails the test too.
-const STRICT: &str = "ARMARIUS_CUT_STRICT";
 
 const AUTHORS: [&str; 5] = ["Ann Author", "Bea Writer", "Cy Penman", "Dora Quill", "Ezra Inkwell"];
 const WORDS: [&str; 12] = ["Harbour", "Lantern", "Orchard", "Winter", "Copper", "Meadow", "Signal", "Thistle", "Ember", "Glass", "River", "Falcon"];
@@ -357,11 +351,8 @@ struct Tally {
     books_read: usize,
     /// Operations that failed in the worker, which no cut explains: (seed, line).
     failed_ops: Vec<(u64, String)>,
-    /// The faults the audit already holds, each where a cut first showed it: (library, seed,
-    /// round, fault). A library is a seed run once (a seed asked twice makes two).
-    known: Vec<(usize, u64, u64, String)>,
-    /// The library being cut.
-    library: usize,
+    /// Books' folders an adding left with no card, found by the reading, each counted once.
+    no_card_found: usize,
     /// How long the workers took to start, in all.
     starting: Duration,
 }
@@ -386,7 +377,6 @@ fn a_library_cut_while_it_is_written_opens_again() {
     for (n, seed) in seeds_to_run().into_iter().enumerate() {
         // (a seed asked twice is run in a folder of its own each time)
         let root = super::scratch(&format!("cut-{seed}-{n}"));
-        tally.library = n;
         let found = cut_library(&root, seed, rounds, &mut tally);
         if found.is_empty() {
             let _ = fs::remove_dir_all(&root);
@@ -396,24 +386,17 @@ fn a_library_cut_while_it_is_written_opens_again() {
         }
     }
     println!(
-        "{} cuts in {:.0} s (a worker starts in {:.0} ms); killed during: {:?}; {} books read after the cuts; {} .part files found by the reading",
+        "{} cuts in {:.0} s (a worker starts in {:.0} ms); killed during: {:?}; {} books read after the cuts; found by the reading: {} .part files, {} books' folders with no card",
         tally.cuts,
         started.elapsed().as_secs_f64(),
         tally.starting.as_secs_f64() * 1000.0 / tally.cuts.max(1) as f64,
         tally.during,
         tally.books_read,
-        tally.parts_found
+        tally.parts_found,
+        tally.no_card_found
     );
     for (seed, line) in &tally.failed_ops {
         println!("seed {seed}, failed in the worker: {line}");
-    }
-    let shown: BTreeSet<(usize, u64, u64)> = tally.known.iter().map(|(library, seed, round, _)| (*library, *seed, *round)).collect();
-    println!("{} cuts left a fault the audit holds: {:?} (seed, round)", shown.len(), shown.iter().map(|(_, seed, round)| (seed, round)).collect::<Vec<_>>());
-    for (_, seed, round, fault) in &tally.known {
-        println!("seed {seed}, round {round}, known: {fault}");
-    }
-    if std::env::var(STRICT).is_ok() {
-        faults.extend(tally.known.iter().map(|(_, seed, round, fault)| format!("seed {seed}: round {round}: {fault}")));
     }
     assert!(faults.is_empty(), "{}", faults.join("\n"));
 }
@@ -473,8 +456,7 @@ fn cut_library(root: &Path, seed: u64, rounds: u64, tally: &mut Tally) -> Vec<St
         for line in lines.lines().filter(|l| l.starts_with(&format!("{round} failed")) || (l.starts_with(&format!("{round} end open")) && l.contains("failed"))) {
             tally.failed_ops.push((seed, line.to_string()));
         }
-        let (found, known) = read_after_cut(&places, &lines, &mut seen, tally);
-        tally.known.extend(known.into_iter().filter(|fault| seen.insert(fault.clone())).map(|fault| (tally.library, seed, round, fault)));
+        let found = read_after_cut(&places, &lines, &mut seen, tally);
         faults.extend(found.into_iter().map(|fault| format!("round {round}, cut {} ms into {at}, during {during}: {fault}", delay.as_millis())));
         index::close(&places.data);
     }
@@ -560,11 +542,11 @@ fn whole_book(dir: &Path, name: &str, faults: &mut Vec<String>) -> Option<Card> 
     Some(card)
 }
 
-/// Reads the library a cut left, as Armarius would at its next start, and says what is wrong: the
-/// faults, and apart the ones the audit already holds.
-fn read_after_cut(places: &Places, journal: &str, seen: &mut BTreeSet<String>, tally: &mut Tally) -> (Vec<String>, Vec<String>) {
-    let (mut faults, mut known) = (Vec::new(), Vec::new());
-    // book folders with no card: what an adding cut before its card leaves (the audit's finding)
+/// Reads the library a cut left, as Armarius would at its next start, and says what is wrong.
+/// What an earlier cut left and the reading found already (`seen`) is counted once.
+fn read_after_cut(places: &Places, journal: &str, seen: &mut BTreeSet<String>, tally: &mut Tally) -> Vec<String> {
+    let mut faults = Vec::new();
+    // books' folders with no card: what an adding cut before its card leaves, as `Author/Title/`
     let mut no_card: BTreeSet<String> = BTreeSet::new();
     // what is on the disk, before anything reads it
     let parts: Vec<String> = files_under(&places.library).into_iter().filter(|f| f.ends_with(crate::durable::PART)).collect();
@@ -579,7 +561,6 @@ fn read_after_cut(places: &Places, journal: &str, seen: &mut BTreeSet<String>, t
         for book in fs::read_dir(author.path()).unwrap().flatten().filter(|e| e.file_type().is_ok_and(|t| t.is_dir())) {
             let name = format!("{author_name}/{}", book.file_name().to_string_lossy());
             if !book.path().join(CARD_FILE).exists() {
-                known.push(format!("{name}: a folder with no card, holding {:?}", files_under(&book.path())));
                 no_card.insert(format!("{name}/"));
                 continue;
             }
@@ -611,11 +592,19 @@ fn read_after_cut(places: &Places, journal: &str, seen: &mut BTreeSet<String>, t
     match index::scan(&places.library, &places.data, |_, _| {}) {
         Err(e) => faults.push(format!("the reading failed ({}: {})", e.code, e.detail)),
         Ok(report) => {
-            for part in parts.iter().filter(|part| !report.unfinished.contains(part)) {
-                let fault = format!("{part} is left, and the reading does not find it");
-                if no_card.iter().any(|folder| part.starts_with(folder)) { known.push(fault) } else { faults.push(fault) }
+            // a `.part` is found as itself, or with the folder it is in
+            let found = |part: &String| report.unfinished.iter().any(|u| u == part || (u.ends_with('/') && part.starts_with(u.as_str())));
+            for part in parts.iter().filter(|part| !found(part)) {
+                faults.push(format!("{part} is left, and the reading does not find it"));
             }
-            tally.parts_found += parts.iter().filter(|p| report.unfinished.contains(p) && seen.insert(p.to_string())).count();
+            tally.parts_found += parts.iter().filter(|p| found(p) && seen.insert(p.to_string())).count();
+            for folder in &no_card {
+                if !report.unfinished.contains(folder) {
+                    faults.push(format!("{folder} has no card, holding {:?}, and the reading does not find it", files_under(&places.library.join(folder))));
+                } else if seen.insert(folder.clone()) {
+                    tally.no_card_found += 1;
+                }
+            }
             if !report.unreadable.is_empty() || !report.duplicates.is_empty() || !report.conflicts.is_empty() {
                 faults.push(format!("the reading found cards it cannot read {:?}, copies {:?}, conflicts {:?}", report.unreadable, report.duplicates, report.conflicts));
             }
@@ -641,5 +630,5 @@ fn read_after_cut(places: &Places, journal: &str, seen: &mut BTreeSet<String>, t
             }
         }
     }
-    (faults, known)
+    faults
 }

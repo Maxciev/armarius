@@ -274,7 +274,9 @@ pub struct ScanReport {
     /// ("book (conflicted copy).json", "book.sync-conflict-….json", "book-PC.json"…), as paths in
     /// the library with `/`. Nothing reads them: what they hold is for the user to look at.
     pub conflicts: Vec<String>,
-    /// Files a cut left half written (`….part`), as paths in the library with `/`.
+    /// Files a cut left half written (`….part`), as paths in the library with `/`; and the
+    /// folders of books an adding cut before their card (`Author/Title/`, ending with `/`: what
+    /// is in one goes with it).
     pub unfinished: Vec<String>,
     pub thumbs_made: usize,
     /// Thumbnails left to be made after the library opens (`Thumbs::Later`).
@@ -299,7 +301,7 @@ pub(crate) struct Found {
 
 /// Every book folder of the library: `<Author>/<Title>/book.json`.
 pub(crate) fn book_folders(library: &Path) -> AppResult<Vec<Found>> {
-    Ok(listed_books(library)?.into_iter().map(|book| book.found).collect())
+    Ok(listed_books(library)?.0.into_iter().map(|book| book.found).collect())
 }
 
 /// A book's folder as one listing of it shows it.
@@ -312,10 +314,21 @@ pub(crate) struct Listed {
     inner: Vec<String>,
 }
 
-/// Every book folder of the library, each listed once. Nothing is asked of a file apart: on a
-/// folder synced from the network (Google Drive's, say), each question about one file costs as
-/// much as the listing of a whole folder, and the listing says all that is needed.
-fn listed_books(library: &Path) -> AppResult<Vec<Listed>> {
+/// What one listing of a folder where a book's would be (`Author/Title`) found there.
+enum Listing {
+    Book(Listed),
+    /// A folder with no card: an adding makes the book's folder, copies its files in and writes
+    /// its card last, so a cut in between leaves this.
+    NoCard,
+    /// Not a folder, or one that cannot be listed.
+    Unlisted,
+}
+
+/// Every book folder of the library, each listed once, and the folders where a book's would be
+/// that hold no card. Nothing is asked of a file apart: on a folder synced from the network
+/// (Google Drive's, say), each question about one file costs as much as the listing of a whole
+/// folder, and the listing says all that is needed.
+fn listed_books(library: &Path) -> AppResult<(Vec<Listed>, Vec<String>)> {
     let mut authors: Vec<PathBuf> = Vec::new();
     for entry in fs::read_dir(library).map_err(|e| AppError::new("libraryUnreachable", format!("{}: {e}", library.display())))? {
         let entry = entry?;
@@ -326,35 +339,47 @@ fn listed_books(library: &Path) -> AppResult<Vec<Listed>> {
             authors.push(entry.path());
         }
     }
-    let mut found: Vec<Listed> = authors
+    let listed: Vec<Result<Listed, String>> = authors
         .par_iter()
         .flat_map_iter(|author| {
             let author_name = author.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
             let mut out = Vec::new();
             if let Ok(entries) = fs::read_dir(author) {
                 for entry in entries.flatten() {
+                    let name = entry.file_name().to_string_lossy().into_owned();
+                    let folder = format!("{author_name}/{name}");
                     // (a file is not a book's folder: listing it fails, as asking for its card did)
-                    if let Some(book) = list_book(&entry.path(), format!("{author_name}/{}", entry.file_name().to_string_lossy())) {
-                        out.push(book);
+                    match list_book(&entry.path(), folder.clone()) {
+                        Listing::Book(book) => out.push(Ok(book)),
+                        Listing::NoCard if !name.starts_with('.') => out.push(Err(folder)),
+                        Listing::NoCard | Listing::Unlisted => {}
                     }
                 }
             }
             out
         })
         .collect();
+    let (mut found, mut no_card): (Vec<Listed>, Vec<String>) = (Vec::new(), Vec::new());
+    for listing in listed {
+        match listing {
+            Ok(book) => found.push(book),
+            Err(folder) => no_card.push(folder),
+        }
+    }
     found.sort_by(|a, b| a.found.folder.cmp(&b.found.folder));
-    Ok(found)
+    no_card.sort();
+    Ok((found, no_card))
 }
 
 /// One listing of a book's folder: its card and its cover, and what does not belong there.
-/// None when it holds no card.
-fn list_book(dir: &Path, folder: String) -> Option<Listed> {
+fn list_book(dir: &Path, folder: String) -> Listing {
     // the names of a book's own files, as the system compares them (Windows and macOS do not
     // tell capitals from small letters)
     let is = |name: &str, own: &str| if cfg!(any(windows, target_os = "macos")) { name.eq_ignore_ascii_case(own) } else { name == own };
     let (mut card, mut cover) = (None, None);
     let (mut conflicts, mut unfinished, mut inner) = (Vec::new(), Vec::new(), Vec::new());
-    for entry in fs::read_dir(dir).ok()?.flatten() {
+    let Ok(entries) = fs::read_dir(dir) else { return Listing::Unlisted };
+    for entry in entries.flatten() {
         let name = entry.file_name().to_string_lossy().into_owned();
         let Ok(kind) = entry.file_type() else { continue };
         if kind.is_dir() {
@@ -375,8 +400,8 @@ fn list_book(dir: &Path, folder: String) -> Option<Listed> {
             conflicts.push(format!("{folder}/{name}"));
         }
     }
-    let (card_mtime, card_size) = card?;
-    Some(Listed { found: Found { folder, card_mtime, card_size: card_size as i64, cover_mtime: cover.map(|(m, _)| m) }, conflicts, unfinished, inner })
+    let Some((card_mtime, card_size)) = card else { return Listing::NoCard };
+    Listing::Book(Listed { found: Found { folder, card_mtime, card_size: card_size as i64, cover_mtime: cover.map(|(m, _)| m) }, conflicts, unfinished, inner })
 }
 
 /// What sync tools put in the name of the copy they leave after a conflict: Dropbox ("conflicted
@@ -402,9 +427,10 @@ pub(crate) fn is_conflict_copy(name: &str, in_book: bool) -> bool {
 
 /// The copies left by a sync tool after a conflict, and the files a cut left half written, in
 /// the library: in each book's folder (its `history` and `extras` too), at the library's root and
-/// in Armarius's own folder there (shelves, readers). Paths in the library, with `/`, in order.
-/// The books' own folders are as their listing (`listed_books`) found them.
-fn strays(library: &Path, books: &[Listed]) -> (Vec<String>, Vec<String>) {
+/// in Armarius's own folder there (shelves, readers); and the books' folders with no card
+/// (`no_card`), each as itself with a `/` after it. Paths in the library, with `/`, in order. The
+/// books' own folders are as their listing (`listed_books`) found them.
+fn strays(library: &Path, books: &[Listed], no_card: &[String]) -> (Vec<String>, Vec<String>) {
     let own = ".armarius";
     let mut places: Vec<String> = vec![String::new(), own.to_string()];
     for entry in fs::read_dir(library.join(own)).into_iter().flatten().flatten() {
@@ -433,6 +459,7 @@ fn strays(library: &Path, books: &[Listed]) -> (Vec<String>, Vec<String>) {
     let found: Vec<(Vec<String>, Vec<String>)> = places.par_iter().map(look).collect();
     let mut conflicts: Vec<String> = books.iter().flat_map(|book| book.conflicts.iter().cloned()).collect();
     let mut unfinished: Vec<String> = books.iter().flat_map(|book| book.unfinished.iter().cloned()).collect();
+    unfinished.extend(no_card.iter().map(|folder| format!("{folder}/")));
     for (c, u) in found {
         conflicts.extend(c);
         unfinished.extend(u);
@@ -528,9 +555,9 @@ where
     let mut used_ids: HashSet<i64> = rows.values().map(|r| r.id).collect();
     let mut next_id = used_ids.iter().copied().max().unwrap_or(0) + 1;
 
-    let listed = listed_books(library)?;
+    let (listed, no_card) = listed_books(library)?;
     progress(library::Progress { step: "books", done: 0, total: listed.len() });
-    let (conflicts, unfinished) = strays(library, &listed);
+    let (conflicts, unfinished) = strays(library, &listed, &no_card);
     let folders: Vec<Found> = listed.into_iter().map(|book| book.found).collect();
 
     // Cards to read: new folders and cards changed since the last scan.
@@ -1340,6 +1367,13 @@ mod tests {
         leave("Ursula K. Le Guin/The Conflict/book.json.1234-5.part");
         leave("Ursula K. Le Guin/The Conflict/history/20261123T103000Z-cover.jpg.1234-6.part");
         leave("armarius.json.1234-7.part");
+        // an adding cut before the card: the book's folder, with its file whole or half copied,
+        // or with nothing yet; a hidden folder beside them is no book's
+        leave("Ursula K. Le Guin/The Dispossessed/The Dispossessed - Ursula K. Le Guin.epub.1234-8.part");
+        leave("Ursula K. Le Guin/The Lathe of Heaven/The Lathe of Heaven - Ursula K. Le Guin.epub");
+        leave("Ursula K. Le Guin/The Lathe of Heaven/cover.jpg.1234-9.part");
+        fs::create_dir_all(library.join("Ursula K. Le Guin/Lavinia")).unwrap();
+        leave("Ursula K. Le Guin/.hidden/notes.txt");
         // and what is not either: the book's file (its title holds the word), a cover kept in reserve, the history
         for name in ["The Conflict - Ursula K. Le Guin.epub", "cover.jpg", "cover-reserve.jpg", "extras/cover-reserve-2.jpg", "history/20261123T103000Z-book.json"] {
             leave(&format!("Ursula K. Le Guin/The Conflict/{name}"));
@@ -1363,11 +1397,18 @@ mod tests {
         assert_eq!(report.conflicts, conflicts);
         assert_eq!(
             report.unfinished,
-            vec![book_folder("book.json.1234-5.part"), book_folder("history/20261123T103000Z-cover.jpg.1234-6.part"), "armarius.json.1234-7.part".to_string()]
-                .into_iter()
-                .collect::<std::collections::BTreeSet<_>>()
-                .into_iter()
-                .collect::<Vec<_>>()
+            vec![
+                book_folder("book.json.1234-5.part"),
+                book_folder("history/20261123T103000Z-cover.jpg.1234-6.part"),
+                "armarius.json.1234-7.part".to_string(),
+                "Ursula K. Le Guin/The Dispossessed/".to_string(),
+                "Ursula K. Le Guin/The Lathe of Heaven/".to_string(),
+                "Ursula K. Le Guin/Lavinia/".to_string(),
+            ]
+            .into_iter()
+            .collect::<std::collections::BTreeSet<_>>()
+            .into_iter()
+            .collect::<Vec<_>>()
         );
         close(&data);
         let _ = fs::remove_dir_all(&tmp);
