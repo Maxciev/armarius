@@ -110,7 +110,7 @@ export function useLibrary(fail: (error: unknown) => void) {
         // what the last reading found that is no book, still to settle: said once, with the way there
         if (found?.folderReachable)
           invoke<Found>("library_found").then(
-            (left) => sayFound(left.conflicts.length + left.unfinished.length),
+            (left) => sayFound(left ? left.conflicts.length + left.unfinished.length : 0),
             () => {},
           );
       })
