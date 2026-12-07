@@ -46,6 +46,7 @@ export function CoverSharpen({ id, candidate, batch, disabled, stamp, onDone }: 
   const load = useCallback(() => {
     invoke<EnhanceStatus>("book_enhance_status", { id })
       .then(setStatus)
+      // (improving the cover is only offered: unasked, it is not offered, and the cover is as it was)
       .catch(() => setStatus(null));
   }, [id]);
   useEffect(() => {
@@ -63,6 +64,7 @@ export function CoverSharpen({ id, candidate, batch, disabled, stamp, onDone }: 
     let current = true;
     invoke<boolean>("enhance_candidate_blurry", { cover: candidate })
       .then((blurry) => current && setCandidateBlurry({ full: candidate.full, blurry }))
+      // (only changes the words of the offer: a cover not looked at is offered as a large one)
       .catch(() => current && setCandidateBlurry({ full: candidate.full, blurry: false }));
     return () => {
       current = false;

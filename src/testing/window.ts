@@ -10,11 +10,12 @@
 // - What jsdom does not have and the interface calls (`ResizeObserver`, `matchMedia`,
 //   `scrollIntoView`) does nothing.
 // - Between two tests the page is emptied, the stand-in for Tauri removed and what the interface
-//   kept on the device forgotten.
+//   kept on the device forgotten, and what it said.
 
 import { afterEach, beforeEach } from "vitest";
 import { cleanup } from "@testing-library/react";
 import { clearMocks } from "@tauri-apps/api/mocks";
+import { forgetAll } from "../messages";
 
 export const WINDOW = { width: 1000, height: 700 };
 
@@ -103,4 +104,6 @@ afterEach(async () => {
   await new Promise((settled) => setTimeout(settled, 0));
   clearMocks();
   localStorage.clear();
+  // (what was said is kept by the window, not by the page drawn)
+  forgetAll();
 });

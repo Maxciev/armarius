@@ -9,6 +9,8 @@ import { invoke } from "@tauri-apps/api/core";
 import type { Book, LibraryView } from "./types";
 import { bookLanguageKeys, languageCounts, normalize, year } from "./library";
 import { normalizeLanguage } from "./metadata/languages";
+import i18n from "i18next";
+import { say, sayFailed } from "./messages";
 import type { KnownReader } from "./readers";
 
 /** What narrows the books shown, beside what is typed. Every filter set must hold. */
@@ -562,6 +564,16 @@ export interface Shelves {
  * The library's shelves (kept in its folder, see `folder/shelves.rs`). They are read again when
  * the library changes: a smart shelf holds what its search finds now.
  */
+/**
+ * Says what putting books on a shelf made by hand (or taking them off) did. A book the library's
+ * index does not know is not put on it: that is said, not "Put on".
+ */
+export function sayPut(shelf: Shelf, asked: number[], on: boolean): void {
+  const missed = on ? asked.filter((id) => !shelf.books.includes(id)).length : 0;
+  if (!missed || missed < asked.length) say(i18n.t(on ? "shelves.added" : "shelves.takenOff", { name: shelf.name }));
+  if (missed) sayFailed(i18n.t("shelves.notKnown", { name: shelf.name }));
+}
+
 export function useShelves(lib: LibraryView | null, onError: (error: unknown) => void): Shelves {
   const [list, setList] = useState<Shelf[]>([]);
   const turn = useRef(0);
@@ -576,7 +588,9 @@ export function useShelves(lib: LibraryView | null, onError: (error: unknown) =>
       .then((found) => {
         if (mine === turn.current) setList(found);
       })
-      .catch(() => {});
+      .catch((e) => {
+        if (mine === turn.current) sayFailed(i18n.t("said.shelvesNotRead"), e);
+      });
   }, [lib]);
   /** Runs a change and puts the shelf it gives back in its place in the list. */
   const settle = useCallback(

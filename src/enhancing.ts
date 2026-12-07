@@ -5,6 +5,8 @@ import { useSyncExternalStore } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type { EnhanceProgress } from "./types";
+import { sayFailed } from "./messages";
+import i18n from "i18next";
 
 export interface CoverSize {
   w: number;
@@ -53,6 +55,8 @@ function set(next: EnhanceLine | null | undefined) {
 function start() {
   if (started) return;
   started = true;
+  // (outside the application's window there is nothing to listen to; and the line is sent whole at
+  // each change, so one not read now is shown at the next)
   listen<EnhanceLine>("enhance-queue", (e) => set(e.payload)).catch(() => {});
   invoke<EnhanceLine>("enhance_queue")
     .then(set)
@@ -92,12 +96,12 @@ export async function enhanceCovers(jobs: EnhanceJob[], onlySmall = false): Prom
 export function stopEnhancing(book?: number) {
   invoke<EnhanceLine>("enhance_cancel", { book: book ?? null })
     .then(set)
-    .catch(() => {});
+    .catch((e) => sayFailed(i18n.t("said.coversNotStopped"), e));
 }
 
 /** Forgets what the line did, once it is empty. */
 export function forgetEnhanced() {
   invoke<EnhanceLine>("enhance_clear")
     .then(set)
-    .catch(() => {});
+    .catch((e) => sayFailed(i18n.t("said.coversNotPutAway"), e));
 }

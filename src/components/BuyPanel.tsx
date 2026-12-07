@@ -32,6 +32,7 @@ export function BuyPanel({ unit, volume }: Props) {
     const authors = authorKey ? authorKey.split("\u0000") : [];
     invoke<Offer | null>("apple_offer", { title: volume.title, authors, storefront: plan.appleStorefront })
       .then((offer) => live && setApple(offer ? { state: "ok", offer } : { state: "none" }))
+      // (Apple Books is one store among those offered: unasked, it is simply not among them)
       .catch(() => live && setApple({ state: "none" }));
     return () => {
       live = false;

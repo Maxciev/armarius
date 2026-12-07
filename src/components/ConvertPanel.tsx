@@ -4,6 +4,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type { BookFile } from "../types";
 import { errorMessage } from "../library";
+import { sayFailed } from "../messages";
 
 interface Props {
   /** The book of the library. */
@@ -44,6 +45,7 @@ export function ConvertPanel({ id, files, disabled, onDone }: Props) {
   useEffect(() => {
     invoke<[string, string][]>("convert_offers", { id })
       .then((found) => alive.current && setOffers(found))
+      // (converting is offered when it can be: unasked, it is not offered, and the book is as it was)
       .catch(() => alive.current && setOffers([]));
   }, [id, formats]);
 
@@ -78,7 +80,7 @@ export function ConvertPanel({ id, files, disabled, onDone }: Props) {
         <div className="folder-progress" role="status">
           <span>{t("convert.running", { format: running.to, percent: pf.format(running.percent / 100) })}</span>
           <progress max={100} value={running.percent} />
-          <button type="button" className="secondary" onClick={() => invoke("cancel_convert")}>
+          <button type="button" className="secondary" onClick={() => invoke("cancel_convert").catch((e) => sayFailed(t("said.convertNotStopped"), e))}>
             {t("reader.stop")}
           </button>
         </div>
