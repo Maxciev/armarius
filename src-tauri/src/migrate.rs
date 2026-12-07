@@ -35,7 +35,7 @@ pub fn move_old_data() {
     }
     for base in system_folders() {
         if let Err(e) = move_folder(&base.join(OLD_IDENTIFIER), &base.join(IDENTIFIER)) {
-            eprintln!("Could not move {} to {}: {e}", base.join(OLD_IDENTIFIER).display(), IDENTIFIER);
+            crate::faults::note("start", &format!("could not move {} to {}: {e}", base.join(OLD_IDENTIFIER).display(), IDENTIFIER));
         }
     }
 }

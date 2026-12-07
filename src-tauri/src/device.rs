@@ -288,15 +288,27 @@ pub struct Manifest {
 #[cfg(windows)]
 fn mounted() -> Vec<Mounted> {
     use windows_sys::Win32::Storage::FileSystem::{GetDriveTypeW, GetLogicalDrives, GetVolumeInformationW};
-    use windows_sys::Win32::System::Diagnostics::Debug::{SEM_FAILCRITICALERRORS, SetErrorMode};
+    use windows_sys::Win32::System::Diagnostics::Debug::{SEM_FAILCRITICALERRORS, SetThreadErrorMode};
     const REMOVABLE: u32 = 2;
     const FIXED: u32 = 3;
+    /// The way this thread's errors were shown before the drives were read, given back however
+    /// the reading ends (a panic included).
+    struct Before(u32);
+    impl Drop for Before {
+        fn drop(&mut self) {
+            // SAFETY: a plain Win32 call on this thread's own setting
+            unsafe { SetThreadErrorMode(self.0, std::ptr::null_mut()) };
+        }
+    }
     let mut out = Vec::new();
     // SAFETY: plain Win32 calls; the names are NUL-terminated UTF-16 strings and the buffers
     // outlive the calls, with their sizes given.
     unsafe {
-        // an empty card reader must answer "not ready", not open a dialog
-        SetErrorMode(SEM_FAILCRITICALERRORS);
+        // an empty card reader must answer "not ready", not open a dialog: for this thread only,
+        // and only while the drives are read
+        let mut before = 0u32;
+        SetThreadErrorMode(SEM_FAILCRITICALERRORS, &mut before);
+        let _before = Before(before);
         let drives = GetLogicalDrives();
         for n in 0..26u32 {
             if drives & (1 << n) == 0 {
@@ -900,6 +912,22 @@ mod tests {
     use super::*;
     use crate::bookfile::tests::{MORT_OPF, png, write_epub};
     use crate::folder::{self, add};
+
+    /// Reading the drives asks that an empty one answer "not ready" instead of opening a dialog,
+    /// and puts back what was there before: the program's other threads were never asked.
+    #[cfg(windows)]
+    #[test]
+    fn reading_the_drives_leaves_the_error_mode_as_it_was() {
+        use windows_sys::Win32::System::Diagnostics::Debug::{GetErrorMode, GetThreadErrorMode, SEM_NOOPENFILEERRORBOX, SetThreadErrorMode};
+        // SAFETY: plain Win32 calls on this thread's and this program's own settings
+        unsafe {
+            SetThreadErrorMode(SEM_NOOPENFILEERRORBOX, std::ptr::null_mut());
+            let program = GetErrorMode();
+            let _ = mounted();
+            assert_eq!(GetThreadErrorMode(), SEM_NOOPENFILEERRORBOX);
+            assert_eq!(GetErrorMode(), program);
+        }
+    }
 
     fn disk(root: &Path, label: &str, removable: bool) -> Mounted {
         Mounted { root: root.to_path_buf(), removable, label: label.into(), serial: "1234ABCD".into() }

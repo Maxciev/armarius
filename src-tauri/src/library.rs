@@ -49,7 +49,7 @@ pub struct LibraryView {
     /// The folder had to be read again to open the library (an index deleted, or made by an
     /// earlier version) and that reading failed: the books shown are the ones the index already
     /// held, and the next opening tries again.
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(skip_serializing_if = "Option::is_none", serialize_with = "crate::error::as_said_maybe")]
     pub reading_failed: Option<AppError>,
     /// Whether the folder is watched, and if not why: given by the opening of the library and by
     /// "Read the library again", absent from the views other commands send back.
