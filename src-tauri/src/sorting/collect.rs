@@ -272,6 +272,20 @@ pub fn title_variants(title: &str) -> Vec<String> {
     if parts.is_empty() { vec![t] } else { parts }
 }
 
+/// The titles to search for, then, for each one written after its series and number ("Troy 01 -
+/// Lord of the Silver Bow", "Skyward 1 - Vers les étoiles"), the title alone: the sources know the
+/// book by it, in English as in any other language.
+pub fn search_titles(title: &str) -> Vec<String> {
+    let mut variants = title_variants(title);
+    let alone: Vec<String> = variants.iter().filter_map(|v| after_series_number(v)).collect();
+    for v in alone {
+        if !variants.iter().any(|known| norm(known) == norm(&v)) {
+            variants.push(v);
+        }
+    }
+    variants
+}
+
 /// "01 Lord of the Silver Bow", "1 - Mort", "#3 Title", "[02] Title" → the title without the
 /// volume number written in front of it, as the files of a series are often named. A number that
 /// belongs to the title stays: "1984", "2001: A Space Odyssey", "12 Rules for Life".
@@ -1257,20 +1271,11 @@ pub fn collect_covers(net: &Net, current: &Value, asking: &dyn Fn(&str)) -> Valu
     let title = current["title"].as_str().unwrap_or("");
     let listed: Vec<String> = current["authors"].as_array().map(|a| a.iter().filter_map(Value::as_str).map(str::to_string).collect()).unwrap_or_default();
     let authors = search_authors(&listed);
-    let variants = title_variants(title);
+    let variants = search_titles(title);
     let author_last = last_name(&authors);
     let index = IsfdbIndex { titles: Vec::new(), reached: true };
     // the covers of the editions in the book's language
     let lang = book_language(current, &Value::Null);
-    let mut variants = variants;
-    if lang != "eng" {
-        let more: Vec<String> = variants.iter().filter_map(|v| after_series_number(v)).collect();
-        for v in more {
-            if !variants.iter().any(|k| norm(k) == norm(&v)) {
-                variants.push(v);
-            }
-        }
-    }
     let mut out = Map::new();
     out.insert("id".into(), current["id"].clone());
     out.insert("current".into(), current.clone());
@@ -1315,7 +1320,7 @@ pub fn collect_book(net: &Net, authors_known: &Authors, current: &Value, file: O
     let title = current["title"].as_str().unwrap_or("");
     let listed: Vec<String> = current["authors"].as_array().map(|a| a.iter().filter_map(Value::as_str).map(str::to_string).collect()).unwrap_or_default();
     let authors = search_authors(&listed);
-    let variants = title_variants(title);
+    let variants = search_titles(title);
     let author_last = last_name(&authors);
     let mut out = Map::new();
     out.insert("id".into(), current["id"].clone());
@@ -1335,11 +1340,6 @@ pub fn collect_book(net: &Net, authors_known: &Authors, current: &Value, file: O
             list.push(title.trim().to_string());
         }
     };
-    if foreign {
-        for v in variants.iter().filter_map(|v| after_series_number(v)) {
-            add(&mut own, &v);
-        }
-    }
     if lang == "fra" && !net.cancelled() {
         asking("BnF");
         let mut isbns: Vec<String> = read["isbns"].as_array().into_iter().flatten().filter_map(Value::as_str).map(str::to_string).collect();
@@ -1492,6 +1492,12 @@ mod tests {
         // a volume number in front of the title, as series files are often named
         assert_eq!(title_variants("01 Lord of the Silver Bow"), vec!["Lord of the Silver Bow"]);
         assert_eq!(title_variants("02 - Shield of the Sky [2]"), vec!["Shield of the Sky"]);
+        // the series and its number in front of the title: the title alone is searched as well,
+        // after the library's, for a book in English too
+        assert_eq!(search_titles("Troy 01 - Lord of the Silver Bow"), vec!["Troy 01 - Lord of the Silver Bow", "Lord of the Silver Bow"]);
+        assert_eq!(search_titles("Troy 03 - Fall of Kings [3]"), vec!["Troy 03 - Fall of Kings", "Fall of Kings"]);
+        assert_eq!(search_titles("Lord of the Silver Bow"), vec!["Lord of the Silver Bow"]);
+        assert_eq!(search_titles("Fahrenheit 451"), vec!["Fahrenheit 451"]);
         for (raw, title) in [("1 - Mort", "Mort"), ("1. Mort", "Mort"), ("#4 Mort", "Mort"), ("[04] Mort", "Mort"), ("(4) Mort", "Mort"), ("4_Mort", "Mort"), ("3.5 – Mort", "Mort")] {
             assert_eq!(strip_leading_number(raw), title, "{raw}");
         }
