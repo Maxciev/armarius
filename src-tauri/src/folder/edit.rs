@@ -474,6 +474,7 @@ pub struct EachDone {
 #[derive(Serialize, Debug)]
 pub struct EachFailed {
     pub id: i64,
+    #[serde(serialize_with = "crate::error::as_said")]
     pub error: AppError,
 }
 

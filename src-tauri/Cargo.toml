@@ -77,5 +77,8 @@ strip = true
 windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_Diagnostics_Debug", "Win32_System_IO", "Win32_System_Ioctl", "Win32_System_Time"] }
 
 [dev-dependencies]
+# Tauri's own test double of the window, for the tests that go through the commands as the window
+# calls them (a command that fails, a panic, a lock left poisoned)
+tauri = { version = "2", features = ["protocol-asset", "test"] }
 # a device made from a folder, for the tests of readers that speak MTP
 mtp-rs = { version = "0.38", features = ["virtual-device"] }
