@@ -3,17 +3,15 @@ import { useTranslation } from "react-i18next";
 import type { ReleaseStore, Settings, UnitResult, Volume } from "../types";
 import { byReleaseDate, isRecent, releasesBySeries, sourceLabel } from "../releases";
 import { VolumeRow } from "./VolumeRow";
-import { WatchBar, type WatchProgress } from "./WatchBar";
+import { WatchBar } from "./WatchBar";
 
 type Entry = { unit: UnitResult; volume: Volume };
 
 interface Props {
   store: ReleaseStore | null;
   settings: Settings | null;
-  progress: WatchProgress | null;
   running: boolean;
   onCheck: () => void;
-  onStop: () => void;
   onOpenSettings: () => void;
   onOpenSeries: (series: string) => void;
 }

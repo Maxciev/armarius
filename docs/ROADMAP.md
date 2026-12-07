@@ -42,7 +42,7 @@ Before the first announcement. Nothing here shows on screen; all of it is what t
 - The workflow runs on every push and on every pull request, merged with `main` (`.github/workflows/ci.yml`: rustfmt, Prettier and ESLint, the type check, the interface's tests, the Rust tests, clippy, the examples compiled; since 2026-12-03, see the journal).
 - The 59 places where ESLint's rules of hooks and of accessibility are turned off, each with its reason (listed in the journal, "Formatted and linted"): put right one by one, where the window shows nothing changes.
 - Tests of the interface: since 2026-12-04, the window drawn whole and used as a person does, with a stand-in for the Rust side, and the wall and the grid of series and authors (see the journal). Next: the table's rows, a book's page, the reader, the settings, the e-readers' page, "To organize". Then one run through the whole application at each release, the way it was done by hand (WebView2's debugging port).
-- Tests where there are none: `calibre.rs`, `releases/http.rs`, `lib.rs` and `library.rs` have theirs since 2026-12-04. Left: a panic passing through a Tauri command (it needs the window), a batch from the collecting to the writing (it asks the internet).
+- Tests where there are none: `calibre.rs`, `releases/http.rs`, `lib.rs` and `library.rs` have theirs since 2026-12-04. Left: a batch from the collecting to the writing (it asks the internet). A panic passing through a Tauri command is tested since 2026-12-07 with Tauri's test double, for the commands that do not need the real runtime (see the journal, "A journal of faults").
 
 ### Fast at any size
 
@@ -123,8 +123,6 @@ Done on 2026-12-02 (see the journal): every field searched, by field for those w
 ### The first opening, and what Armarius says
 
 - The first screen offers a bookcase to choose, not only the plain light theme.
-- One place for what is being done in the background (covers, the watch, a transfer, a conversion): how far each is, and a way to stop it, in place of the strips that stack in the page today. (What happened is said in one list since 2026-12-07: see the journal.)
-- A journal of faults kept on the computer, never sent: what failed, when and in which version, that a tester can copy into a report.
 
 ### Simpler
 

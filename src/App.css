@@ -2926,21 +2926,6 @@ body.resizing-columns {
   margin-top: 0;
   padding: 6px 12px;
 }
-.enhance-over {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-}
-.enhance-over ul {
-  margin: 4px 0 0;
-  padding-inline-start: 1.2rem;
-}
-.enhance-over .secondary {
-  flex: none;
-  margin-top: 0;
-  padding: 6px 12px;
-}
 .book-enhance-free {
   grid-column: 1 / -1;
 }
@@ -3093,6 +3078,121 @@ body.resizing-columns {
   align-self: flex-start;
   color: inherit;
   text-decoration: underline;
+}
+/* what is being done in the background, at the bottom of the menu (`UnderWay.tsx`): one line for
+   one work, a list for several, and the library folder's state under them */
+.under-way {
+  display: grid;
+  gap: 8px;
+  padding: 10px 16px 8px;
+  border-top: 1px solid var(--line-strong);
+  font-size: 13px;
+}
+.work-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  /* (a heading for the reader of the screen, in the column's own type) */
+  font: inherit;
+  font-weight: 600;
+}
+.work-count {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 20px;
+  text-align: center;
+}
+.work-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.work {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.work-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.work-what {
+  font-weight: 600;
+  min-width: 0;
+}
+.work-about,
+.work-step {
+  color: var(--muted);
+}
+/* (a title on one line; where the work is, whole) */
+.work-about {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.work-step {
+  overflow-wrap: anywhere;
+}
+.under-way .work-stop {
+  flex: none;
+  padding: 3px 10px;
+  font-size: 12px;
+}
+.work progress {
+  width: 100%;
+  height: 6px;
+  accent-color: var(--sidebar-accent, var(--accent));
+}
+/* the folder: a quiet line when it is watched, a coloured one when it is not as it should be */
+.work-folder {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+}
+.work-folder-state {
+  flex: 1 1 100%;
+  overflow-wrap: anywhere;
+}
+.work-folder-ok .work-folder-state {
+  color: var(--muted);
+}
+.work-folder-ok .work-folder-state::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-inline-end: 6px;
+  border-radius: 50%;
+  background: var(--ok-ink);
+  vertical-align: 1px;
+}
+.work-folder-warn,
+.work-folder-error {
+  padding: 6px 8px;
+  border-radius: 8px;
+}
+.work-folder-warn {
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+}
+.work-folder-error {
+  background: var(--error-bg);
+  color: var(--error-ink);
+}
+.under-way .work-read-again {
+  font-size: 12px;
+  color: inherit;
 }
 /* the list of every message, opened from the button at the bottom of the menu */
 .said-list-box {

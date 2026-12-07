@@ -78,6 +78,7 @@ export function installDevMock() {
     emit("enhance-queue", lineView());
   };
   const duplicatesGone = new Set<number>();
+  let releasesRun: { stopped: boolean } | null = null;
   // "To sort": one batch read from public/dev/sort-batch.json (written by examples/sort_dump.rs)
   let sortBatch: {
     id: string;
@@ -154,7 +155,10 @@ export function installDevMock() {
       // (the test library's thumbnails are named by number, as 0.4.0 named them)
       .map((b): { id: number; thumb?: string } => ({ thumb: `${b.id}.jpg`, ...b }))
       .map((b) => (readBooks.has(b.id) ? { ...b, read: "read" } : unreadBooks.has(b.id) ? { ...b, read: undefined } : b));
+    // ?notwatched in the address: the system would not watch the folder
+    const watch = new URLSearchParams(location.search).has("notwatched") ? { watched: false, notWatched: { code: "watchRefused", detail: "too many folders for inotify" } } : { watched: true };
     return {
+      watch,
       folder: libraryFolder,
       folderReachable: true,
       importedAt: 0,
@@ -606,7 +610,11 @@ export function installDevMock() {
         case "library_add_look":
           return { books: 2, folders: 0 };
         case "library_add": {
-          await new Promise((done) => setTimeout(done, 800));
+          // (how far it is, as the Rust side tells it)
+          for (let done = 0; done <= 6; done += 1) {
+            emit("library-add", [done, 6]);
+            await new Promise((wait) => setTimeout(wait, 700));
+          }
           return {
             added: [1, 2],
             duplicates: [{ file: "C:/Users/me/Downloads/Mort - Terry Pratchett.epub", detail: "Mort" }],
@@ -618,6 +626,8 @@ export function installDevMock() {
           };
         }
         case "rescan_library": {
+          // (the Rust side tells nothing while it reads: this takes the time a real folder would)
+          await new Promise((done) => setTimeout(done, 4000));
           const view = await libraryView();
           const books = (view?.books as unknown[] | undefined)?.length ?? 0;
           return { view, report: { books, added: 0, updated: 0, removed: 0, unreadable: [], duplicates: [], thumbsMade: 0, thumbsLeft: 0, seconds: 0.2 } };
@@ -916,9 +926,28 @@ export function installDevMock() {
           const options = args?.options as { multiple?: boolean } | undefined;
           return options?.multiple ? ["C:/Users/me/Downloads/books"] : "C:/test/work-pratchett";
         }
-        case "check_releases":
+        // "Check now": ten series checked one after the other, which "Stop" stops
+        case "check_releases": {
+          if (!args?.force || releasesRun) return false;
+          const run = { stopped: false };
+          releasesRun = run;
+          void (async () => {
+            const names = ["Discworld", "The Expanse", "Earthsea", "Dune", "Foundation", "Hyperion", "Culture", "Vorkosigan", "Wayfarers", "Murderbot"];
+            let done = 0;
+            for (const current of names) {
+              if (run.stopped) break;
+              emit("releases", { kind: "progress", done, total: names.length, current });
+              await new Promise((wait) => setTimeout(wait, 1200));
+              done += 1;
+            }
+            releasesRun = null;
+            emit("releases", { kind: "done", summary: { startedAt: 0, finishedAt: 0, checked: done, notFound: 0, errors: 0, cancelled: run.stopped } });
+          })();
+          return true;
+        }
         case "cancel_releases":
-          return false;
+          if (releasesRun) releasesRun.stopped = true;
+          return null;
       }
       if (cmd === "plugin:event|listen") {
         const handler = Number(args?.handler);
