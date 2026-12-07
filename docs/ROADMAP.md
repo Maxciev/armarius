@@ -30,12 +30,11 @@ Before the first announcement. Nothing here shows on screen; all of it is what t
 
 ### No book is ever lost
 
-- **Written through, to try.** Copies, cards, covers and books sent to a reader are on the disk before they take their name (done 2026-12-02 and 2026-12-03, see the journal). Left: none of it was tried by cutting the power for real, nor on a disk without a recycle bin.
+- **Written through, to try.** Copies, cards, covers and books sent to a reader are on the disk before they take their name (done 2026-12-02 and 2026-12-03, see the journal). Armarius killed while it writes, 1,250 times, lost nothing (2026-12-07, see the journal). Left: none of it was tried by cutting the power for real, nor on a disk without a recycle bin.
 - **One writer per book, to try** (done 2026-12-03, see the journal): with a real sync tool on two computers.
-- **Conflict copies and half-written files are shown.** They are found when the folder is read (done 2026-12-03); the window does not show them yet, nor offers what to do with them.
+- **Conflict copies and half-written files are shown.** They are found when the folder is read (done 2026-12-03); the window does not show them yet, nor offers what to do with them. A book's folder that an adding cut before its card is not found at all (the audit, session 14).
 - **A book keeps one identity, to try.** A batch of "To organize" and a cover thumbnail name their book by the identifier in its card, and an update no longer gives books other numbers (done 2026-12-02, see the journal). Left: to try it in the window on an index left by 0.4.0. Making every card and thumbnail again takes 20 s at 10,000 made-up books and 4.5 min at 100,000 (measured 2026-12-03, see the journal).
 - **A book removed on a disk without a recycle bin** (a network share, a USB disk). Read in the `trash` crate and not tried: the removal would fail each time (`trashFailed`), and nothing else is offered, so such a library could never remove a book nor merge two. To try first; then a removal for good after a question, or a bin inside the library.
-- **Cut while it writes.** A test that kills Armarius at a moment drawn at random while it adds, changes and removes, and reads the library afterwards. It does not stand for the power cut, which stays to try.
 - **`history/` can be set.** It keeps 20 entries a book (done 2026-12-03); how many could be a setting.
 
 ### Checked at every change
