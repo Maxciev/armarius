@@ -123,6 +123,9 @@
     "badDate": "Cette date n’est pas comprise : {{detail}}",
     "badImage": "Ce fichier n’est pas une image qu’Armarius sait lire : {{detail}}",
     "trashFailed": "Le livre n’a pas pu être mis à la corbeille : {{detail}}",
+    "shelfRemoveFailed": "L’étagère n’a pas pu être supprimée : {{detail}}",
+    "binMissing": "Ceci n’est plus dans la corbeille de la bibliothèque.",
+    "binPlaceTaken": "Ceci ne peut pas être remis en place : sa place dans la bibliothèque est prise ({{detail}}).",
     "nothingCollected": "Rien n’a pu être collecté pour ces livres.",
     "readerBusy": "La liseuse est encore utilisée par un autre programme. Fermez ce qui l’utilise, puis réessayez.",
     "readerStalled": "La liseuse ne répond plus. Débranchez son câble, rebranchez-le, puis réessayez.",
@@ -1099,6 +1102,12 @@
     "skipped_one": "{{n}} livre n’a pas pu être comparé (PDF, bande dessinée, livre protégé contre la copie, ou fichier illisible).",
     "skipped_many": "{{n}} livres n’ont pas pu être comparés (PDF, bandes dessinées, livres protégés contre la copie, ou fichiers illisibles).",
     "skipped_other": "{{n}} livres n’ont pas pu être comparés (PDF, bandes dessinées, livres protégés contre la copie, ou fichiers illisibles)."
+  },
+  "libraryBin": {
+    "book": "La corbeille n’a pas pris « {{title}} » (ce disque n’en a peut-être pas) : son dossier est gardé dans votre bibliothèque, dans {{place}}, d’où il peut être remis en place.",
+    "books": "La corbeille n’a pas pris ces livres (ce disque n’en a peut-être pas) : leurs dossiers sont gardés dans votre bibliothèque, dans {{place}}, d’où ils peuvent être remis en place.",
+    "copies": "La corbeille n’a pas pris les exemplaires écartés (ce disque n’en a peut-être pas) : leurs dossiers sont gardés dans votre bibliothèque, dans {{place}}, d’où ils peuvent être remis en place.",
+    "shelf": "La corbeille n’a pas pris l’étagère « {{name}} » (ce disque n’en a peut-être pas) : son fichier est gardé dans votre bibliothèque, dans {{place}}, d’où il peut être remis en place."
   },
   "selection": {
     "label": "Livres choisis",

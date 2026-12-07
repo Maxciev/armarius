@@ -6,7 +6,7 @@
 // that cannot be searched yet, the browser test mode), and by the palette and the reader's page.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import type { Book, LibraryView } from "./types";
+import type { Book, Gone, LibraryView } from "./types";
 import { bookLanguageKeys, languageCounts, normalize, year } from "./library";
 import { normalizeLanguage } from "./metadata/languages";
 import i18n from "i18next";
@@ -557,7 +557,8 @@ export interface Shelves {
   change: (id: string, change: { name?: string; pinned?: boolean; search?: ShelfSearch }) => Promise<Shelf | null>;
   /** Puts books on a shelf made by hand, or takes them off it. */
   put: (id: string, books: number[], on: boolean) => Promise<Shelf | null>;
-  remove: (id: string) => Promise<boolean>;
+  /** Removes a shelf: where its file went (`false` when it could not be removed). */
+  remove: (id: string) => Promise<Gone | false>;
 }
 
 /**
@@ -616,10 +617,11 @@ export function useShelves(lib: LibraryView | null, onError: (error: unknown) =>
       put: (id, books, on) => settle("shelf_put", { id, books, on }),
       remove: async (id) => {
         try {
-          await invoke("shelf_remove", { id });
+          // (null: it was gone already, which is as good)
+          const gone = (await invoke<Gone | null>("shelf_remove", { id })) ?? "systemBin";
           turn.current += 1;
           setList((shelves) => shelves.filter((s) => s.id !== id));
-          return true;
+          return gone;
         } catch (e) {
           onError(e);
           return false;

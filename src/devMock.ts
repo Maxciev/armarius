@@ -400,14 +400,14 @@ export function installDevMock() {
             emit("books-each", [at + 1, books.length]);
           }
           const view = await libraryView();
-          return { changed: ((view?.books ?? []) as { id: number }[]).filter((b) => changed.includes(b.id)), removed, failed: [], stopped };
+          return { changed: ((view?.books ?? []) as { id: number }[]).filter((b) => changed.includes(b.id)), removed, libraryBin: [], failed: [], stopped };
         }
         case "cancel_books_to_each":
           eachStopped = true;
           return null;
         case "book_remove":
           removedBooks.add(Number(args?.id));
-          return null;
+          return "systemBin";
         case "device_shelf": {
           await new Promise((done) => setTimeout(done, 900));
           const books = await readerShelf();
@@ -699,7 +699,11 @@ export function installDevMock() {
         }
         case "shelf_remove":
           keptShelves.splice(0, keptShelves.length, ...keptShelves.filter((s) => s.id !== args?.id));
-          return null;
+          return "systemBin";
+        case "library_bin_list":
+          return [];
+        case "library_bin_empty":
+          return 0;
         case "duplicates_apart":
           for (const id of args?.ids as number[]) duplicatesGone.add(id);
           return null;
@@ -757,7 +761,7 @@ export function installDevMock() {
           return null;
         case "duplicates_keep":
           for (const id of [Number(args?.keep), ...(args?.others as number[])]) duplicatesGone.add(id);
-          return { formats: ["AZW3"], removed: 1 };
+          return { formats: ["AZW3"], removed: 1, libraryBin: 0 };
         case "book_own_covers": {
           const done = sharpened.has(Number(args?.id));
           return {

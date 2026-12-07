@@ -481,9 +481,10 @@ async fn book_undo(app: AppHandle, id: i64) -> AppResult<calibre::Book> {
     tauri::async_runtime::spawn_blocking(move || folder::edit::undo(&library_folder(&data)?, &data, id)).await.map_err(join_error)?
 }
 
-/// Removes the book from the library: its folder goes to the system's recycle bin.
+/// Removes the book from the library: its folder goes to the system's recycle bin, or to the
+/// library's own where the disk has none. Where it went.
 #[tauri::command]
-async fn book_remove(app: AppHandle, id: i64) -> AppResult<()> {
+async fn book_remove(app: AppHandle, id: i64) -> AppResult<folder::bin::Gone> {
     let data = data_dir(&app)?;
     tauri::async_runtime::spawn_blocking(move || folder::edit::remove(&library_folder(&data)?, &data, id)).await.map_err(join_error)?
 }
@@ -495,7 +496,7 @@ struct EachState {
 }
 
 /// Marks the books chosen as read or not read, or removes them (their folders go to the recycle
-/// bin), in one command that can be stopped between two books. How far it is arrives as
+/// bin, or the library's), in one command that can be stopped between two books. How far it is arrives as
 /// "books-each" events (books done, books in all), a few times a second.
 #[tauri::command]
 async fn books_to_each(app: AppHandle, state: State<'_, EachState>, books: Vec<folder::edit::Chosen>, what: folder::edit::ToEach) -> AppResult<folder::edit::EachDone> {
@@ -520,8 +521,7 @@ async fn books_to_each(app: AppHandle, state: State<'_, EachState>, books: Vec<f
                     let _ = emitter.emit("books-each", (done, total));
                 }
             };
-            let dispose = |dir: &Path| trash::delete(dir).map_err(|e| e.to_string());
-            Ok(folder::edit::to_each(&library, &data, &books, what, now_secs(), &cancel, &progress, &dispose))
+            Ok(folder::edit::to_each(&library, &data, &books, what, now_secs(), &cancel, &progress, &folder::bin::system))
         })
         .await
         .map_err(join_error)
@@ -700,11 +700,37 @@ async fn shelf_put(app: AppHandle, id: String, books: Vec<i64>, on: bool) -> App
     tauri::async_runtime::spawn_blocking(move || folder::shelves::put(&library_folder(&data)?, &data, &id, &books, on, now_secs())).await.map_err(join_error)?
 }
 
-/// Removes a shelf; its books stay in the library.
+/// Removes a shelf; its books stay in the library. Its file goes where a book's would: where it
+/// went, or nothing when it was gone already.
 #[tauri::command]
-async fn shelf_remove(app: AppHandle, id: String) -> AppResult<()> {
+async fn shelf_remove(app: AppHandle, id: String) -> AppResult<Option<folder::bin::Gone>> {
     let data = data_dir(&app)?;
     tauri::async_runtime::spawn_blocking(move || folder::shelves::remove(&library_folder(&data)?, &id)).await.map_err(join_error)?
+}
+
+// ---------------------------------------------------------------- The library's bin
+
+/// What the library's own bin holds (books and shelves removed on a disk without a recycle
+/// bin), the newest first.
+#[tauri::command]
+async fn library_bin_list(app: AppHandle) -> AppResult<Vec<folder::bin::Binned>> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || folder::bin::list(&library_folder(&data)?)).await.map_err(join_error)?
+}
+
+/// Puts a book or a shelf of the library's bin back where it was.
+#[tauri::command]
+async fn library_bin_put_back(app: AppHandle, entry: String) -> AppResult<folder::bin::Back> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || folder::bin::put_back(&library_folder(&data)?, &data, &entry)).await.map_err(join_error)?
+}
+
+/// Deletes for good the entries of the library's bin named: only those the window showed, once
+/// the user said yes. How many went.
+#[tauri::command]
+async fn library_bin_empty(app: AppHandle, entries: Vec<String>) -> AppResult<usize> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || folder::bin::empty(&library_folder(&data)?, &entries)).await.map_err(join_error)?
 }
 
 // ---------------------------------------------------------------- E-readers
@@ -1432,6 +1458,9 @@ pub fn run() {
             shelf_change,
             shelf_put,
             shelf_remove,
+            library_bin_list,
+            library_bin_put_back,
+            library_bin_empty,
             overlaps_find,
             cancel_overlaps,
             reading_memory,

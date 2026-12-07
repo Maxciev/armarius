@@ -116,6 +116,9 @@
     "badDate": "Deze datum wordt niet begrepen: {{detail}}",
     "badImage": "Dit bestand is geen afbeelding die Armarius kan lezen: {{detail}}",
     "trashFailed": "Het boek kon niet naar de prullenbak worden verplaatst: {{detail}}",
+    "shelfRemoveFailed": "De plank kon niet worden verwijderd: {{detail}}",
+    "binMissing": "Dit staat niet meer in de prullenbak van de bibliotheek.",
+    "binPlaceTaken": "Dit kan niet worden teruggezet: de plek in de bibliotheek is bezet ({{detail}}).",
     "nothingCollected": "Voor deze boeken kon niets worden verzameld.",
     "readerBusy": "De e-reader wordt nog gebruikt door een ander programma. Sluit wat hem gebruikt en probeer het dan opnieuw.",
     "readerStalled": "De e-reader reageert niet meer. Koppel de kabel los, sluit hem opnieuw aan en probeer het nog eens.",
@@ -1038,6 +1041,12 @@
     "note": "Er wordt niets verwijderd tenzij je erom vraagt: lees, vergelijk en beslis zelf of een boek overbodig is. Een boek dat je verwijdert, gaat naar de prullenbak van de computer.",
     "skipped_one": "{{n}} boek kon niet worden vergeleken (een PDF-bestand, een strip, een boek met kopieerbeveiliging, of een bestand dat niet kan worden gelezen).",
     "skipped_other": "{{n}} boeken konden niet worden vergeleken (PDF-bestanden, strips, boeken met kopieerbeveiliging, of bestanden die niet kunnen worden gelezen)."
+  },
+  "libraryBin": {
+    "book": "De prullenbak heeft ‘{{title}}’ niet aangenomen (deze schijf heeft er misschien geen): de map blijft in je bibliotheek, in {{place}}, en kan van daaruit worden teruggezet.",
+    "books": "De prullenbak heeft deze boeken niet aangenomen (deze schijf heeft er misschien geen): hun mappen blijven in je bibliotheek, in {{place}}, en kunnen van daaruit worden teruggezet.",
+    "copies": "De prullenbak heeft de apart gezette exemplaren niet aangenomen (deze schijf heeft er misschien geen): hun mappen blijven in je bibliotheek, in {{place}}, en kunnen van daaruit worden teruggezet.",
+    "shelf": "De prullenbak heeft de plank ‘{{name}}’ niet aangenomen (deze schijf heeft er misschien geen): het bestand blijft in je bibliotheek, in {{place}}, en kan van daaruit worden teruggezet."
   },
   "selection": {
     "label": "Gekozen boeken",

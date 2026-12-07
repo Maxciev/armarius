@@ -130,6 +130,9 @@
     "badDate": "Ta data jest niezrozumiała: {{detail}}",
     "badImage": "Ten plik nie jest obrazem, który Armarius potrafi odczytać: {{detail}}",
     "trashFailed": "Nie udało się przenieść książki do kosza: {{detail}}",
+    "shelfRemoveFailed": "Nie udało się usunąć półki: {{detail}}",
+    "binMissing": "Tego nie ma już w koszu biblioteki.",
+    "binPlaceTaken": "Nie można tego przywrócić: jego miejsce w bibliotece jest zajęte ({{detail}}).",
     "nothingCollected": "Dla tych książek nie udało się niczego zebrać.",
     "readerBusy": "Czytnik jest nadal używany przez inny program. Zamknij to, co z niego korzysta, i spróbuj ponownie.",
     "readerStalled": "Czytnik przestał odpowiadać. Odłącz kabel, podłącz go ponownie i spróbuj jeszcze raz.",
@@ -1160,6 +1163,12 @@
     "skipped_few": "Nie udało się porównać {{n}} książek (pliki PDF, komiksy, książki zabezpieczone przed kopiowaniem albo pliki, których nie da się odczytać).",
     "skipped_many": "Nie udało się porównać {{n}} książek (pliki PDF, komiksy, książki zabezpieczone przed kopiowaniem albo pliki, których nie da się odczytać).",
     "skipped_other": "Nie udało się porównać {{n}} książki (pliki PDF, komiksy, książki zabezpieczone przed kopiowaniem albo pliki, których nie da się odczytać)."
+  },
+  "libraryBin": {
+    "book": "Kosz nie przyjął „{{title}}” (ten dysk może go nie mieć): folder książki zostaje w Twojej bibliotece, w {{place}}, skąd można go przywrócić.",
+    "books": "Kosz nie przyjął tych książek (ten dysk może go nie mieć): ich foldery zostają w Twojej bibliotece, w {{place}}, skąd można je przywrócić.",
+    "copies": "Kosz nie przyjął odłożonych egzemplarzy (ten dysk może go nie mieć): ich foldery zostają w Twojej bibliotece, w {{place}}, skąd można je przywrócić.",
+    "shelf": "Kosz nie przyjął półki „{{name}}” (ten dysk może go nie mieć): jej plik zostaje w Twojej bibliotece, w {{place}}, skąd można go przywrócić."
   },
   "selection": {
     "label": "Wybrane książki",

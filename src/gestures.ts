@@ -11,6 +11,7 @@ import type { Point } from "./bookList";
 import type { useBookActions } from "./bookActions";
 import { bookMenu, groupMenu, shelfMenu, type BookMenuActions } from "./menus";
 import { confirmFirst } from "./dialogs";
+import { sayWhereItWent } from "./libraryBin";
 import { NOTHING, allOf, among, toggled, type Selection } from "./selection";
 import { typing } from "./keys";
 import { layered } from "./popover";
@@ -170,7 +171,10 @@ export function useBookMenus({
         pin: (pinned) => void shelves.change(shelf.id, { pinned }),
         remove: async () => {
           if (!(await confirmFirst(t("shelves.removeConfirm", { name: shelf.name })))) return;
-          if (await shelves.remove(shelf.id)) shelfRemoved(shelf);
+          const gone = await shelves.remove(shelf.id);
+          if (!gone) return;
+          shelfRemoved(shelf);
+          sayWhereItWent(gone, { shelf: shelf.name });
         },
       }),
     });

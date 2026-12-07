@@ -57,6 +57,8 @@ export function madeUpBooks(count = 24): Book[] {
 export class Backend {
   books: Book[];
   shelves: Shelf[] = [];
+  /** The library is on a disk without a recycle bin: what is removed goes to the library's bin. */
+  noRecycleBin = false;
   readonly calls: Call[] = [];
   private answers = new Map<string, Answer>();
 
@@ -223,7 +225,7 @@ export class Backend {
           changed.push(now);
           return [now];
         });
-        return { changed, removed, failed: [], stopped: false };
+        return { changed, removed, libraryBin: this.noRecycleBin ? removed : [], failed: [], stopped: false };
       }
       case "check_releases":
       case "cancel_releases":

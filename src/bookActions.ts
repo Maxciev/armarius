@@ -10,6 +10,7 @@ import type { Book, BookDetails } from "./types";
 import { confirmFirst } from "./dialogs";
 import { enhanceMany } from "./components/EnhanceBar";
 import { errorMessage } from "./library";
+import { sayWhereItWent } from "./libraryBin";
 
 /** How many failures are named one by one; the others are counted. */
 const NAMED = 10;
@@ -47,6 +48,8 @@ type ToEach = "read" | "unread" | "remove";
 interface EachDone {
   changed: Book[];
   removed: number[];
+  /** Those of them that went to the library's bin, not the system's (the disk has none). */
+  libraryBin: number[];
   failed: { id: number; error: { code: string; detail: string } }[];
   /** Stopped before the last book: the books after were not touched. */
   stopped: boolean;
@@ -61,11 +64,11 @@ export function useBookActions({ changed, dropped, say, fail }: Options) {
    * Does the same thing to each book, in one command that can be stopped (`stop`): each book is
    * looked up again by its number and its card's id just before it changes. The library shown
    * then changes those books alone, once, at the end; what failed is said then. How many books
-   * were done.
+   * were done, and how many of them went to the library's bin.
    */
   const toEach = useCallback(
-    async (books: Book[], what: ToEach): Promise<number> => {
-      if (running.current || !books.length) return 0;
+    async (books: Book[], what: ToEach): Promise<{ count: number; libraryBin: number }> => {
+      if (running.current || !books.length) return { count: 0, libraryBin: 0 };
       running.current = true;
       // (one book is changed at once: no bar for it)
       const several = books.length > 1;
@@ -84,10 +87,10 @@ export function useBookActions({ changed, dropped, say, fail }: Options) {
         if (failed.length) fail(failures(failed, books.length));
         const count = done.changed.length + done.removed.length;
         if (done.stopped) say(t("selection.stopped", { done: count + done.failed.length, total: books.length }));
-        return count;
+        return { count, libraryBin: done.libraryBin.length };
       } catch (e) {
         fail(e);
-        return 0;
+        return { count: 0, libraryBin: 0 };
       } finally {
         unlisten?.();
         running.current = false;
@@ -102,7 +105,7 @@ export function useBookActions({ changed, dropped, say, fail }: Options) {
     return {
       busy,
       /** Marks the books as read, or as not read. */
-      setRead: (books: Book[], read: boolean) => toEach(books, read ? "read" : "unread"),
+      setRead: async (books: Book[], read: boolean) => (await toEach(books, read ? "read" : "unread")).count,
 
       /** Stops the books being marked or removed, after the one being done. */
       stop() {
@@ -114,9 +117,11 @@ export function useBookActions({ changed, dropped, say, fail }: Options) {
         if (!books.length || running.current) return 0;
         const question = books.length === 1 ? t("book.removeConfirm", { title: books[0].title }) : t("selection.removeConfirm", { count: books.length });
         if (!(await confirmFirst(question))) return 0;
-        const removed = await toEach(books, "remove");
-        if (removed === 1 && books.length === 1) say(t("book.removed", { title: books[0].title }));
-        else if (removed) say(t("selection.removed", { count: removed }));
+        const { count: removed, libraryBin } = await toEach(books, "remove");
+        const one = removed === 1 && books.length === 1;
+        // (all in the library's bin: the recycle bin is not named)
+        if (libraryBin < removed) say(one ? t("book.removed", { title: books[0].title }) : t("selection.removed", { count: removed }));
+        if (libraryBin) sayWhereItWent("libraryBin", one ? { book: books[0].title } : { books: true });
         return removed;
       },
 

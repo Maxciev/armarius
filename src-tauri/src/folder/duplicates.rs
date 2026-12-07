@@ -315,6 +315,8 @@ pub struct Merged {
     pub formats: Vec<String>,
     /// How many books went to the recycle bin.
     pub removed: usize,
+    /// How many of them went to the library's bin, not the system's (the disk has none).
+    pub library_bin: usize,
 }
 
 /// A name for a file that is free in this folder: the name itself, else "name (2).ext"…
@@ -327,12 +329,13 @@ fn free_name(dir: &Path, name: &str) -> String {
 }
 
 /// Keeps one book of several taken for the same: it receives the formats it lacks and what its
-/// card does not say, then the others go to the system's recycle bin, whole.
+/// card does not say, then the others go to the system's recycle bin, whole (or to the library's
+/// own where the disk has none, as a book removed).
 pub fn merge(library: &Path, data: &Path, keep: i64, others: &[i64], now: i64) -> AppResult<Merged> {
-    merge_with(library, data, keep, others, now, &|dir| trash::delete(dir).map_err(|e| e.to_string()))
+    merge_with(library, data, keep, others, now, &super::bin::system)
 }
 
-pub(crate) fn merge_with(library: &Path, data: &Path, keep: i64, others: &[i64], now: i64, dispose: &dyn Fn(&Path) -> Result<(), String>) -> AppResult<Merged> {
+pub(crate) fn merge_with(library: &Path, data: &Path, keep: i64, others: &[i64], now: i64, system: &dyn Fn(&Path) -> Result<(), String>) -> AppResult<Merged> {
     let place = |id: i64| index::by_id(data, id)?.ok_or_else(|| AppError::new("bookNotInLibrary", id));
     if others.is_empty() || others.contains(&keep) {
         return Err(AppError::new("internal", "nothing to merge"));
@@ -452,18 +455,21 @@ pub(crate) fn merge_with(library: &Path, data: &Path, keep: i64, others: &[i64],
     }
     let book = index::refresh(library, data, keep, &kept.folder)?;
 
-    let mut removed = 0;
+    let (mut removed, mut library_bin) = (0, 0);
     for (id, _, _) in &sources {
-        edit::remove_with(library, data, *id, dispose)?;
+        if edit::remove_with(library, data, *id, system)? == super::bin::Gone::LibraryBin {
+            library_bin += 1;
+        }
         removed += 1;
     }
-    Ok(Merged { book, formats, removed })
+    Ok(Merged { book, formats, removed, library_bin })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::bookfile::tests::{MORT_OPF, png, write_epub};
+    use crate::folder::bin::{self, tests::folder_bytes};
     use crate::folder::{self, add};
 
     #[test]
@@ -524,9 +530,12 @@ mod tests {
         assert!(find(&library, &data).unwrap().is_empty());
         fs::remove_file(ignored_path(&library)).unwrap();
 
-        // the user keeps the first all the same: it receives the format and the reading
-        let done = merge_with(&library, &data, first, &[second], 1_795_500_000, &|dir| fs::remove_dir_all(dir).map_err(|e| e.to_string())).unwrap();
-        assert_eq!((done.formats.clone(), done.removed), (vec!["AZW3".to_string()], 1));
+        // the user keeps the first all the same: it receives the format and the reading, and the
+        // second goes to the library's bin (the system's refuses it: a disk without one)
+        let before = folder_bytes(&dir);
+        let refuses = |_: &Path| Err("this disk has no recycle bin".to_string());
+        let done = merge_with(&library, &data, first, &[second], 1_795_500_000, &refuses).unwrap();
+        assert_eq!((done.formats.clone(), done.removed, done.library_bin), (vec!["AZW3".to_string()], 1, 1));
         assert_eq!(done.book.formats, vec!["AZW3", "EPUB"]);
         assert_eq!(done.book.read.as_deref(), Some("read"));
         let kept = library.join(&index::by_id(&data, first).unwrap().unwrap().folder);
@@ -537,6 +546,15 @@ mod tests {
         assert!(find(&library, &data).unwrap().is_empty());
         // one undo gives the card back as it was (the file received stays in the folder)
         assert_eq!(edit::details(&library, &data, first).unwrap().history, 1);
+
+        // the second is in the library's bin, whole, and comes back with its card
+        let binned = bin::list(&library).unwrap();
+        assert_eq!(binned.iter().map(|b| (b.kind, b.from.as_str())).collect::<Vec<_>>(), [(bin::Kind::Book, place.folder.as_str())]);
+        let back = bin::put_back(&library, &data, &binned[0].entry).unwrap();
+        assert_eq!(back.place, place.folder);
+        assert_eq!(folder_bytes(&dir), before);
+        assert_eq!(back.changed.books.iter().map(|b| b.read.as_deref()).collect::<Vec<_>>(), [Some("read")]);
+        assert_eq!(find(&library, &data).unwrap().len(), 1);
         crate::folder::index::close(&data);
         let _ = fs::remove_dir_all(tmp);
     }

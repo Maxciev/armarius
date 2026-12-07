@@ -4,7 +4,7 @@ import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
-import type { Book, BookDetails, BookEdit, LibraryView, OwnCovers } from "../types";
+import type { Book, BookDetails, BookEdit, Gone, LibraryView, OwnCovers } from "../types";
 import { CoverTile, CoverViewer, type ViewCover } from "./CoverViewer";
 import { ConvertPanel } from "./ConvertPanel";
 import { CoverSharpen } from "./CoverSharpen";
@@ -12,6 +12,7 @@ import { cycleOf, errorMessage, fmtBytes, thumbUrl, type ShelfBy } from "../libr
 import { readableFormat } from "../reading";
 import { confirmFirst } from "../dialogs";
 import { say, sayFailed } from "../messages";
+import { sayWhereItWent } from "../libraryBin";
 import type { Shelves } from "../finding";
 import { BookShelves } from "./Shelves";
 import { coverLabel, fmtPubdate, languageName, renderMessage, renderSource, safeSummary, seriesText, type CoverSearch } from "../sorting";
@@ -382,8 +383,9 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onChanged
     setBusy(true);
     setError(null);
     try {
-      await invoke("book_remove", { id });
+      const gone = await invoke<Gone>("book_remove", { id });
       onRemoved(b.title);
+      sayWhereItWent(gone, { book: b.title });
     } catch (e) {
       setError(e);
       setBusy(false);

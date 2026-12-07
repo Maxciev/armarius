@@ -123,6 +123,9 @@
     "badDate": "Esta data não foi compreendida: {{detail}}",
     "badImage": "Este arquivo não é uma imagem que o Armarius consiga ler: {{detail}}",
     "trashFailed": "Não foi possível mover o livro para a lixeira: {{detail}}",
+    "shelfRemoveFailed": "Não foi possível remover a estante: {{detail}}",
+    "binMissing": "Isto não está mais na lixeira da biblioteca.",
+    "binPlaceTaken": "Isto não pode ser devolvido ao lugar: o lugar dele na biblioteca está ocupado ({{detail}}).",
     "nothingCollected": "Não foi possível reunir nada sobre estes livros.",
     "readerBusy": "O e-reader ainda está sendo usado por outro programa. Feche o que está usando o e-reader e tente de novo.",
     "readerStalled": "O e-reader parou de responder. Desconecte o cabo, conecte-o de novo e tente outra vez.",
@@ -1099,6 +1102,12 @@
     "skipped_one": "Não foi possível comparar {{n}} livro (arquivo PDF, história em quadrinhos, livro protegido contra cópia ou arquivo ilegível).",
     "skipped_many": "Não foi possível comparar {{n}} livros (arquivos PDF, histórias em quadrinhos, livros protegidos contra cópia ou arquivos ilegíveis).",
     "skipped_other": "Não foi possível comparar {{n}} livros (arquivos PDF, histórias em quadrinhos, livros protegidos contra cópia ou arquivos ilegíveis)."
+  },
+  "libraryBin": {
+    "book": "A lixeira não aceitou “{{title}}” (talvez este disco não tenha uma): a pasta do livro fica na sua biblioteca, em {{place}}, de onde pode ser devolvida ao lugar.",
+    "books": "A lixeira não aceitou estes livros (talvez este disco não tenha uma): as pastas deles ficam na sua biblioteca, em {{place}}, de onde podem ser devolvidas ao lugar.",
+    "copies": "A lixeira não aceitou as cópias deixadas de lado (talvez este disco não tenha uma): as pastas delas ficam na sua biblioteca, em {{place}}, de onde podem ser devolvidas ao lugar.",
+    "shelf": "A lixeira não aceitou a estante “{{name}}” (talvez este disco não tenha uma): o arquivo dela fica na sua biblioteca, em {{place}}, de onde pode ser devolvido ao lugar."
   },
   "selection": {
     "label": "Livros escolhidos",

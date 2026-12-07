@@ -2,10 +2,11 @@
 //! removal from the library.
 //!
 //! Like every change to a card, an edit first puts the current card (and cover) in the book's
-//! `history/` folder, so it can be undone. A removed book goes to the system's recycle bin, not
-//! into thin air.
+//! `history/` folder, so it can be undone. A removed book goes to the system's recycle bin, or
+//! to the library's own where the disk has none (`bin.rs`), never into thin air.
 
 use super::apply::{Fetch, save_spare, spare_covers, tidy, write_cover};
+use super::bin::{self, Gone};
 use super::card::{self, BookFile, COVER_FILE, Card, Open, Reading, SeriesRef, history};
 use super::index;
 use crate::bookfile;
@@ -418,26 +419,31 @@ pub fn undo(library: &Path, data: &Path, id: i64) -> AppResult<Book> {
     super::apply::revert_at(library, data, &located(data, id)?)
 }
 
-/// Removes a book from the library: its folder goes to the system's recycle bin.
-pub fn remove(library: &Path, data: &Path, id: i64) -> AppResult<()> {
-    remove_with(library, data, id, &|dir| trash::delete(dir).map_err(|e| e.to_string()))
+/// Removes a book from the library: its folder goes to the system's recycle bin, or to the
+/// library's own where the disk has none. Where it went.
+pub fn remove(library: &Path, data: &Path, id: i64) -> AppResult<Gone> {
+    remove_with(library, data, id, &bin::system)
 }
 
-/// Removes a book, its folder being disposed of by `dispose`.
-pub(crate) fn remove_with(library: &Path, data: &Path, id: i64, dispose: &dyn Fn(&Path) -> Result<(), String>) -> AppResult<()> {
+/// Removes a book, its folder being offered first to `system` (the system's recycle bin, or a
+/// test's), then to the library's bin when `system` refuses it.
+pub(crate) fn remove_with(library: &Path, data: &Path, id: i64, system: &dyn Fn(&Path) -> Result<(), String>) -> AppResult<Gone> {
     let location = located(data, id)?;
     let dir = library.join(&location.folder);
     // (no writer of the book is at work while its folder goes)
-    let _held = Card::read(&dir).ok().map(|card| super::lock::hold([super::lock::book(&card.id)]));
+    let card = Card::read(&dir).ok();
+    let _held = card.as_ref().map(|card| super::lock::hold([super::lock::book(&card.id)]));
     // only ever a book folder: two levels under the library, with a card
     if location.folder.split('/').count() != 2 || !dir.join(card::CARD_FILE).is_file() {
         return Err(AppError::new("badCard", dir.display()));
     }
-    dispose(&dir).map_err(|e| AppError::new("trashFailed", e))?;
+    let title = card.map(|card| card.title).unwrap_or_default();
+    let gone = bin::away(library, &dir, bin::Kind::Book, &title, system).map_err(|e| AppError::new("trashFailed", e))?;
     if let Some(author) = dir.parent() {
         let _ = fs::remove_dir(author);
     }
-    index::forget(data, id)
+    index::forget(data, id)?;
+    Ok(gone)
 }
 
 /// What one command does to each of the books chosen.
@@ -465,6 +471,8 @@ pub struct EachDone {
     pub changed: Vec<Book>,
     /// The books that left the library.
     pub removed: Vec<i64>,
+    /// Those of them that went to the library's bin, not the system's (the disk has none).
+    pub library_bin: Vec<i64>,
     /// The books that could not be changed, and why.
     pub failed: Vec<EachFailed>,
     /// True when it was stopped before the last book: the books after were not touched.
@@ -475,6 +483,12 @@ pub struct EachDone {
 pub struct EachFailed {
     pub id: i64,
     pub error: AppError,
+}
+
+/// What was done to one book of several.
+enum Did {
+    Changed(Box<Book>),
+    Removed(Gone),
 }
 
 /// Does the same thing to each book chosen, in one command: each book is looked up again by its
@@ -490,7 +504,7 @@ pub fn to_each(
     now: i64,
     cancel: &std::sync::atomic::AtomicBool,
     progress: &dyn Fn(usize, usize),
-    dispose: &dyn Fn(&Path) -> Result<(), String>,
+    system: &dyn Fn(&Path) -> Result<(), String>,
 ) -> EachDone {
     let mut done = EachDone::default();
     for (at, book) in books.iter().enumerate() {
@@ -499,12 +513,17 @@ pub fn to_each(
             break;
         }
         let result = still_named(library, data, book).and_then(|()| match what {
-            ToEach::Read | ToEach::Unread => set_read(library, data, book.id, what == ToEach::Read, now).map(Some),
-            ToEach::Remove => remove_with(library, data, book.id, dispose).map(|()| None),
+            ToEach::Read | ToEach::Unread => set_read(library, data, book.id, what == ToEach::Read, now).map(|book| Did::Changed(Box::new(book))),
+            ToEach::Remove => remove_with(library, data, book.id, system).map(Did::Removed),
         });
         match result {
-            Ok(Some(now)) => done.changed.push(now),
-            Ok(None) => done.removed.push(book.id),
+            Ok(Did::Changed(now)) => done.changed.push(*now),
+            Ok(Did::Removed(gone)) => {
+                done.removed.push(book.id);
+                if gone == Gone::LibraryBin {
+                    done.library_bin.push(book.id);
+                }
+            }
             Err(error) => done.failed.push(EachFailed { id: book.id, error }),
         }
         progress(at + 1, books.len());
@@ -525,6 +544,7 @@ fn still_named(library: &Path, data: &Path, book: &Chosen) -> AppResult<()> {
 mod tests {
     use super::*;
     use crate::bookfile::tests::{MORT_OPF, png, write_epub};
+    use crate::folder::bin::tests::folder_bytes;
     use crate::folder::{self, add};
     use std::path::PathBuf;
 
@@ -708,18 +728,49 @@ mod tests {
     #[test]
     fn removes_a_book() {
         let (tmp, library, data, id) = library("remove");
-        // the bin refuses: the book stays, in the folder and in the library
-        let refuses = |_: &Path| Err("bin unavailable".to_string());
+        let dir = PathBuf::from(details(&library, &data, id).unwrap().folder);
+        let before = folder_bytes(&dir);
+        assert!(before.contains_key(card::CARD_FILE) && before.len() >= 3, "{:?}", before.keys());
+
+        // neither bin takes it (the library's cannot be made): the book stays, in the folder and the index
+        let refuses = |_: &Path| Err("this disk has no recycle bin".to_string());
+        fs::create_dir_all(library.join(".armarius")).unwrap();
+        fs::write(bin::dir(&library), b"in the way").unwrap();
         assert_eq!(remove_with(&library, &data, id, &refuses).unwrap_err().code, "trashFailed");
         assert_eq!(index::load(&data).unwrap().len(), 1);
-        // (the test deletes for good, to leave nothing in the real recycle bin)
-        let deletes = |dir: &Path| fs::remove_dir_all(dir).map_err(|e| e.to_string());
-        remove_with(&library, &data, id, &deletes).unwrap();
+        assert_eq!(folder_bytes(&dir), before);
+        fs::remove_file(bin::dir(&library)).unwrap();
+
+        // the system's bin refuses (a disk without one): the book goes to the library's, whole
+        assert_eq!(remove_with(&library, &data, id, &refuses).unwrap(), Gone::LibraryBin);
         assert!(index::load(&data).unwrap().is_empty());
         assert!(!library.join("Terry Pratchett").exists());
         assert_eq!(details(&library, &data, id).unwrap_err().code, "bookNotInLibrary");
+        let binned = bin::list(&library).unwrap();
+        assert_eq!(binned.iter().map(|b| (b.kind, b.name.as_str(), b.from.as_str())).collect::<Vec<_>>(), [(bin::Kind::Book, "Mort", "Terry Pratchett/Mort")]);
+        assert_eq!(folder_bytes(&bin::dir(&library).join(&binned[0].entry).join("Mort")), before);
+        // the folder read again, and the watcher, do not take it for a book of the library
+        index::scan(&library, &data, |_, _| {}).unwrap();
+        assert!(index::load(&data).unwrap().is_empty());
+        assert_eq!(folder::watch::place(&library, &data, &bin::dir(&library).join(&binned[0].entry).join("Mort").join(card::CARD_FILE)), None);
         // the library itself is still a library
         assert!(folder::read_marker(&library).is_some());
+
+        // put back: in its place, with its card, and in the index
+        let back = bin::put_back(&library, &data, &binned[0].entry).unwrap();
+        assert_eq!((back.kind, back.place.as_str()), (bin::Kind::Book, "Terry Pratchett/Mort"));
+        assert_eq!(back.changed.books.iter().map(|b| b.title.as_str()).collect::<Vec<_>>(), ["Mort"]);
+        assert_eq!(folder_bytes(&dir), before);
+        assert!(bin::list(&library).unwrap().is_empty());
+        let id = index::load(&data).unwrap()[0].id;
+        assert_eq!(details(&library, &data, id).unwrap().book.title, "Mort");
+
+        // the system's bin takes it: nothing in the library's
+        // (the test deletes for good, to leave nothing in the real recycle bin)
+        let deletes = |dir: &Path| fs::remove_dir_all(dir).map_err(|e| e.to_string());
+        assert_eq!(remove_with(&library, &data, id, &deletes).unwrap(), Gone::SystemBin);
+        assert!(index::load(&data).unwrap().is_empty());
+        assert!(bin::list(&library).unwrap().is_empty());
         crate::folder::index::close(&data);
         let _ = fs::remove_dir_all(&tmp);
     }
@@ -757,9 +808,12 @@ mod tests {
         );
         assert_eq!((done.changed.len(), done.stopped, told.get()), (1, true, 1));
         assert_eq!(done.changed[0].read, None);
-        // removed: the book leaves the folder and the index
-        let done = to_each(&library, &data, &[mort], ToEach::Remove, 0, &never, &|_, _| {}, &deletes);
-        assert_eq!(done.removed, [id]);
+        // removed on a disk without a recycle bin: the book leaves the folder and the index, for
+        // the library's bin, and the window is told
+        let refuses = |_: &Path| Err("this disk has no recycle bin".to_string());
+        let done = to_each(&library, &data, &[mort], ToEach::Remove, 0, &never, &|_, _| {}, &refuses);
+        assert_eq!((done.removed.as_slice(), done.library_bin.as_slice()), ([id].as_slice(), [id].as_slice()));
+        assert_eq!(bin::list(&library).unwrap().len(), 1);
         assert!(index::load(&data).unwrap().is_empty());
         crate::folder::index::close(&data);
         let _ = fs::remove_dir_all(&tmp);

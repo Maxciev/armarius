@@ -116,6 +116,9 @@
     "badDate": "Bu tarih anlaşılamadı: {{detail}}",
     "badImage": "Bu dosya Armarius’un okuyabildiği bir resim değil: {{detail}}",
     "trashFailed": "Kitap Geri Dönüşüm Kutusu’na taşınamadı: {{detail}}",
+    "shelfRemoveFailed": "Raf kaldırılamadı: {{detail}}",
+    "binMissing": "Bu artık kitaplığın çöp kutusunda değil.",
+    "binPlaceTaken": "Bu yerine geri konamıyor: kitaplıktaki yeri dolu ({{detail}}).",
     "nothingCollected": "Bu kitaplar için hiçbir şey toplanamadı.",
     "readerBusy": "E-kitap okuyucu hâlâ başka bir program tarafından kullanılıyor. Onu kullanan programı kapatın, sonra yeniden deneyin.",
     "readerStalled": "E-kitap okuyucu yanıt vermiyor. Kablosunu çıkarıp yeniden takın, sonra tekrar deneyin.",
@@ -1038,6 +1041,12 @@
     "note": "Siz istemedikçe hiçbir şey kaldırılmaz: okuyun, karşılaştırın ve bir kitabın fazla olup olmadığına kendiniz karar verin. Kaldırdığınız kitap bilgisayarın Geri Dönüşüm Kutusu’na gider.",
     "skipped_one": "{{n}} kitap karşılaştırılamadı (bir PDF dosyası, bir çizgi roman, kopyalamaya karşı korumalı bir kitap veya okunamayan bir dosya).",
     "skipped_other": "{{n}} kitap karşılaştırılamadı (PDF dosyaları, çizgi romanlar, kopyalamaya karşı korumalı kitaplar veya okunamayan dosyalar)."
+  },
+  "libraryBin": {
+    "book": "Geri Dönüşüm Kutusu “{{title}}” kitabını almadı (bu diskte olmayabilir): klasörü kitaplığınızda, {{place}} içinde saklanıyor ve oradan yerine geri konabilir.",
+    "books": "Geri Dönüşüm Kutusu bu kitapları almadı (bu diskte olmayabilir): klasörleri kitaplığınızda, {{place}} içinde saklanıyor ve oradan yerine geri konabilir.",
+    "copies": "Geri Dönüşüm Kutusu ayrılan kopyaları almadı (bu diskte olmayabilir): klasörleri kitaplığınızda, {{place}} içinde saklanıyor ve oradan yerine geri konabilir.",
+    "shelf": "Geri Dönüşüm Kutusu “{{name}}” rafını almadı (bu diskte olmayabilir): dosyası kitaplığınızda, {{place}} içinde saklanıyor ve oradan yerine geri konabilir."
   },
   "selection": {
     "label": "Seçilen kitaplar",

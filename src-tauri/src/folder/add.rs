@@ -78,14 +78,16 @@ impl Originals<'_> {
 }
 
 /// Takes an original away, to the system's recycle bin and nowhere else. Only ever called once
-/// the copy in the library is on the disk, read back and found identical.
+/// the copy in the library is on the disk, read back and found identical. The bin is asked only
+/// on a disk that has one (`bin::system`): on a network share Windows would delete for good.
 fn discard(file: &Path) -> Result<(), String> {
-    to_bin(file, &|file| trash::delete(file).map_err(|e| e.to_string()))
+    to_bin(file, &super::bin::system)
 }
 
 /// An original leaves only for a place it can be taken back from. Where the bin refuses it or
 /// the disk has none (a USB key, a network folder), the original stays where it is and the
-/// report says why: it is never deleted for good here.
+/// report says why: it is never deleted for good here, nor put in the library's bin (it is not
+/// the library's).
 fn to_bin(file: &Path, bin: &dyn Fn(&Path) -> Result<(), String>) -> Result<(), String> {
     bin(file)?;
     if file.exists() {

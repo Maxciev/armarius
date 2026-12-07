@@ -123,6 +123,9 @@
     "badDate": "No se entiende esta fecha: {{detail}}",
     "badImage": "Este archivo no es una imagen que Armarius pueda leer: {{detail}}",
     "trashFailed": "No se pudo mover el libro a la papelera de reciclaje: {{detail}}",
+    "shelfRemoveFailed": "No se pudo quitar la estantería: {{detail}}",
+    "binMissing": "Esto ya no está en la papelera de la biblioteca.",
+    "binPlaceTaken": "Esto no se puede devolver a su sitio: su lugar en la biblioteca está ocupado ({{detail}}).",
     "nothingCollected": "No se ha podido reunir nada sobre estos libros.",
     "readerBusy": "Otro programa sigue usando el lector electrónico. Cierre lo que lo esté usando y vuelva a intentarlo.",
     "readerStalled": "El lector electrónico ya no responde. Desconecte el cable, vuelva a conectarlo e inténtelo de nuevo.",
@@ -1099,6 +1102,12 @@
     "skipped_one": "{{n}} libro no se pudo comparar (PDF, cómic, libro protegido contra copia o archivo ilegible).",
     "skipped_many": "{{n}} libros no se pudieron comparar (PDF, cómics, libros protegidos contra copia o archivos ilegibles).",
     "skipped_other": "{{n}} libros no se pudieron comparar (PDF, cómics, libros protegidos contra copia o archivos ilegibles)."
+  },
+  "libraryBin": {
+    "book": "La papelera de reciclaje no aceptó «{{title}}» (quizá este disco no tenga): su carpeta se guarda en su biblioteca, en {{place}}, desde donde se puede devolver a su sitio.",
+    "books": "La papelera de reciclaje no aceptó estos libros (quizá este disco no tenga): sus carpetas se guardan en su biblioteca, en {{place}}, desde donde se pueden devolver a su sitio.",
+    "copies": "La papelera de reciclaje no aceptó las copias apartadas (quizá este disco no tenga): sus carpetas se guardan en su biblioteca, en {{place}}, desde donde se pueden devolver a su sitio.",
+    "shelf": "La papelera de reciclaje no aceptó la estantería «{{name}}» (quizá este disco no tenga): su archivo se guarda en su biblioteca, en {{place}}, desde donde se puede devolver a su sitio."
   },
   "selection": {
     "label": "Libros elegidos",
