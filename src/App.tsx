@@ -49,6 +49,7 @@ import { useWatch } from "./useWatch";
 import { useBookMenus, useChoosing, useWindowKeys } from "./gestures";
 import { say, sayAgain, sayFailed } from "./messages";
 import { SaidList, SaidNow } from "./components/Messages";
+import { faultActions } from "./faults";
 
 // (the reader and its engine are only loaded when a book is opened)
 const BookReader = lazy(() => import("./components/BookReader"));
@@ -743,7 +744,7 @@ function App() {
                 </ul>
               </div>
               <div className="sidebar-bottom">
-                <SaidList />
+                <SaidList actions={faultActions(t)} />
                 {/* settings sit at the bottom left, where people look for them */}
                 <button type="button" className={page.kind === "settings" ? "nav-item settings-entry active" : "nav-item settings-entry"} onClick={() => setView({ kind: "settings" })}>
                   <span className="settings-label">
