@@ -870,3 +870,8 @@ Found by the maintainer trying the build of 0.6.0 on his library, before the tag
 - **The maintainer's book** was mended by hand: the two files given their names, and the second name in its card.
 - **Not done.** A card already written with two files of one name is not mended by Armarius: the reading does not look for it. Anyone who gave a new title to a book that had a KEPUB, under 0.5, has such a card; the files are all there.
 - **Not tried.** The application's window; the uninstaller, which only an installed build shows.
+
+### A PDF's CBZ offered from the start (2026-12-08)
+
+- *White Sand* Vol. 2, a PDF of 111 MB, offered EPUB, KEPUB and AZW3 under "Convert" on its page, and no CBZ: the CBZ only came once one of those had been tried and refused for having no text, and with a conversion that goes on when the page is closed, it was easily never seen. A book whose only text is a PDF, with no CBZ or CBR beside it, now offers CBZ among the others from the start (`convert/plan.rs`, `offers`); the CBZ refuses a PDF whose pages are not pictures alone, with the page's number, as before. The word on what a CBZ is still comes after a refusal for "no text". The stand-in for development offers it the same way.
+- Tests: `convert/plan.rs`, a lone PDF offers a CBZ, a PDF beside a CBZ or a CBR does not.
