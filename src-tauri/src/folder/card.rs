@@ -20,8 +20,11 @@ pub const COVER_FILE: &str = "cover.jpg";
 pub const HISTORY_DIR: &str = "history";
 pub const EXTRAS_DIR: &str = "extras";
 pub const CARD_FORMAT: u32 = 1;
-/// How many earlier versions `history/` keeps for a book; the oldest go first.
+/// How many earlier versions `history/` keeps for a book, unless the library says otherwise
+/// (`historyKept` in its `armarius.json`, see `history_kept`); the oldest go first.
 pub const HISTORY_KEPT: usize = 20;
+/// The most a library can be set to keep.
+pub const HISTORY_MOST: usize = 1000;
 /// How many times a writer applies its change again to a card another program changed under it
 /// before it gives up (see `Open::write`).
 const TRIES: usize = 3;
@@ -367,8 +370,17 @@ pub fn backup(dir: &Path, now: i64, with_cover: bool) -> AppResult<String> {
     keep_bytes(dir, &fs::read(dir.join(CARD_FILE))?, now, with_cover)
 }
 
+/// How many entries `history/` keeps for each book of the library at `library`: what its
+/// `armarius.json` says (`historyKept`, set in "My library"), else `HISTORY_KEPT`. Read at each
+/// keeping, so that a number set on another device is followed here as soon as it arrives.
+pub fn history_kept(library: &Path) -> usize {
+    let set = fs::read(library.join(super::MARKER_FILE)).ok().and_then(|bytes| serde_json::from_slice::<super::Marker>(&bytes).ok()).and_then(|marker| marker.history_kept);
+    set.map_or(HISTORY_KEPT, |n| (n as usize).clamp(1, HISTORY_MOST))
+}
+
 /// Keeps `card` (the bytes of the book's card) in `history/`, with the current cover when
-/// `with_cover`; the oldest entries beyond `HISTORY_KEPT` go.
+/// `with_cover`; the oldest entries beyond what the library keeps (`history_kept`) go. A number
+/// set lower takes entries away only here, at the next change of each book.
 fn keep_bytes(dir: &Path, card: &[u8], now: i64, with_cover: bool) -> AppResult<String> {
     let history = dir.join(HISTORY_DIR);
     fs::create_dir_all(&history)?;
@@ -385,8 +397,9 @@ fn keep_bytes(dir: &Path, card: &[u8], now: i64, with_cover: bool) -> AppResult<
     if with_cover && cover.is_file() {
         durable::write(&history.join(format!("{name}-cover.jpg")), &fs::read(&cover)?)?;
     }
+    let kept = dir.parent().and_then(Path::parent).map_or(HISTORY_KEPT, history_kept);
     let entries = self::history(dir);
-    for old in entries.iter().take(entries.len().saturating_sub(HISTORY_KEPT)).filter(|e| e.stamp != name) {
+    for old in entries.iter().take(entries.len().saturating_sub(kept)).filter(|e| e.stamp != name) {
         forget_entry(dir, &old.stamp);
     }
     Ok(name)
@@ -637,6 +650,38 @@ mod tests {
         let files = fs::read_dir(dir.join(HISTORY_DIR)).unwrap().count();
         assert_eq!(files, HISTORY_KEPT + kept.iter().filter(|e| e.cover.is_some()).count());
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn history_keeps_what_the_library_is_set_to_and_takes_away_only_at_the_next_change() {
+        let tmp = std::env::temp_dir().join(format!("armarius-card-kept-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let library = tmp.join("library");
+        super::super::ensure_marker(&library, 0).unwrap();
+        assert_eq!(history_kept(&library), HISTORY_KEPT);
+        let dir = library.join("Pratchett").join("Mort");
+        fs::create_dir_all(&dir).unwrap();
+        Card { format: CARD_FORMAT, id: "card-kept".into(), title: "Mort".into(), ..Default::default() }.write(&dir).unwrap();
+        for n in 0..8 {
+            backup(&dir, 1_795_429_800 + n, false).unwrap();
+        }
+        assert_eq!(history(&dir).len(), 8);
+        // set lower: nothing goes now
+        assert_eq!(super::super::set_history_kept(&library, 3).unwrap(), 3);
+        assert_eq!(history_kept(&library), 3);
+        assert_eq!(history(&dir).len(), 8);
+        // the library's own marker kept what it had
+        let marker = super::super::read_marker(&library).unwrap();
+        assert_eq!((marker.app.as_str(), marker.history_kept), ("Armarius", Some(3)));
+        // at the book's next change, its oldest go
+        let last = backup(&dir, 1_795_429_900, false).unwrap();
+        let kept = history(&dir);
+        assert_eq!(kept.len(), 3);
+        assert_eq!(kept.last().unwrap().stamp, last);
+        // set higher: kept as they come; never less than one, nor more than the most
+        assert_eq!(super::super::set_history_kept(&library, 0).unwrap(), 1);
+        assert_eq!(super::super::set_history_kept(&library, 1_000_000).unwrap(), HISTORY_MOST);
+        let _ = fs::remove_dir_all(&tmp);
     }
 
     #[test]

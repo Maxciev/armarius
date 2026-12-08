@@ -2,7 +2,7 @@
 
 What is solid, what is weak and what is wrong in Armarius, and the work that follows from it. The order of the work is in the [roadmap](ROADMAP.md); what was done and why is in the [journal](JOURNAL.md).
 
-First made on 2026-12-02 on version 0.4.0 (the code, the tests, every page of the application). Brought up to date on 2026-12-03, after the four commits that followed it on `main` and the three branches written the same day. A review of version 0.5.0 was added on 2026-12-06 ("Review of 2026-12-06").
+First made on 2026-12-02 on version 0.4.0 (the code, the tests, every page of the application). Brought up to date on 2026-12-03, after the four commits that followed it on `main` and the three branches written the same day. A review of version 0.5.0 was added on 2026-12-06 ("Review of 2026-12-06"), and one of version 0.6.0 on 2026-12-08, with the sessions of version 0.7 ("Review of 2026-12-08").
 
 ## How this was checked
 
@@ -16,17 +16,17 @@ A finding marked **[seen]** was read in the code at the line given; **[thought]*
 
 | | The point, on 2026-12-02 | Now |
 |---|---|---|
-| 1 | A book can be lost when it is added | **Closed in the code** (`durable.rs`) for the library and, since session 5, for a book sent to a reader seen as a disk. A `.part` file left by a cut is found when the folder is read (not shown yet: session 7 did not take it, see its section). Not tried with the power cut, nor on a disk without a recycle bin. |
+| 1 | A book can be lost when it is added | **Closed in the code** (`durable.rs`) for the library and, since session 5, for a book sent to a reader seen as a disk. A `.part` file left by a cut is found when the folder is read (not shown yet: session 7 did not take it, see its section). Not tried with the power cut, nor on a disk without a recycle bin. *Since session 14 (2026-12-07) a test kills Armarius while it adds, changes, organizes and removes, 30 times in the workflow and 1,250 times by hand: no book lost, no file found half written under its name, every `.part` in a book's folder found by the reading. One fault, an adding cut before its card leaving a folder no reading saw, put right the same day: the reading says it (see session 14). A kill does not stand for the power cut.* *Since session 15 (2026-12-07) a book removed, the books a merge leaves and a shelf removed go to the system's recycle bin only on a disk that has one, else to a bin inside the library (`.armarius/bin/`); tried on a share of this computer, where Windows deleted for good and said it had recycled. Not tried on a USB stick.* |
 | 2 | Two writers can overwrite each other's card | **Closed in the code** (session 5): one lock per book inside Armarius, the card looked at again just before it is written, conflict copies found when the folder is read (not shown yet). Not tried with a real sync tool. |
 | 3 | A book's number changes when the index is made again | **Closed in the code** (batches and thumbnails go by the card's id). Not tried in the window on an index left by 0.4.0. |
 | 4 | Undoing a batch undoes the latest change, whatever it was | **Closed in the code** (session 5): a batch notes the entry of `history/` it made, and undoing it takes back that entry only, leaving what was changed since. Not tried in the window. |
 | 5 | The whole library lives in the window | **Half.** Searching and filtering are in the index. The window still receives every book and orders them. At 100,000 books it is sent 54 MB, after 0.6 s of opening with nothing to do (1.3 s before session 2) **[measured]**. Since session 7 one book changed is changed alone, with no reading of the library, and typing never waits for the list: each key drawn within 30 ms, where it waited 0.3 to 1.5 s, outside the window with the index stood in for **[measured]**. Each book changed still has the window build its lists again (the order, the series, the authors: about 0.7 s at 100,000). |
 | 6 | The Rust tests never run before a release | **Closed.** Since session 1 (2026-12-03) every pull request is checked on its merge with `main`, a branch older than the workflow included. Pull request 6 had been merged unchecked before that (see "The workflow"). |
-| 7 | A file made to harm can close the window | **Closed in the code** for the converter (session 6, 2026-12-03): a part of an archive is read up to 256 MB and a book up to 1 GB, a MOBI's text up to 256 MB, a picture decoded within 20,000 pixels a side and 256 MB; a job's mark comes down whatever ends it. Not tried with a real file made to harm, nor in the window. The covers read when a book is added, and the thumbnails, still decode with the `image` crate's own limit (512 MB, none on the sides). *Since session 10 a real zip bomb and MOBI text that nests too deep or holds itself are tested; a test of the thumbnails' limit waits, set aside, for the fix (`outside_tests/library_opening.rs`).* *Since 2026-12-04 ("Covers within the converter's limits" in the journal) every cover decoded outside the converter is held to the same limits (`bounds::cover`): the thumbnails, the covers read from a book or a picture given by hand, the covers fetched online, the cover sent to a Kindle, the cover enlarged and the engine's picture. A cover refused leaves its book without a thumbnail, as one that is not a picture does. No place in the code decodes a picture with the crate's own limits any more; what still reads a picture without a limit only reads its header (its size). The thumbnails' test runs.* |
+| 7 | A file made to harm can close the window | **Closed in the code** for the converter (session 6, 2026-12-03): a part of an archive is read up to 256 MB and a book up to 1 GB, a MOBI's text up to 256 MB, a picture decoded within 20,000 pixels a side and 256 MB; a job's mark comes down whatever ends it. Not tried with a real file made to harm, nor in the window. The covers read when a book is added, and the thumbnails, still decode with the `image` crate's own limit (512 MB, none on the sides). *Since session 10 a real zip bomb and MOBI text that nests too deep or holds itself are tested; a test of the thumbnails' limit waits, set aside, for the fix (`outside_tests/library_opening.rs`).* *Since 2026-12-04 ("Covers within the converter's limits" in the journal) every cover decoded outside the converter is held to the same limits (`bounds::cover`): the thumbnails, the covers read from a book or a picture given by hand, the covers fetched online, the cover sent to a Kindle, the cover enlarged and the engine's picture. A cover refused leaves its book without a thumbnail, as one that is not a picture does. No place in the code decodes a picture with the crate's own limits any more; what still reads a picture without a limit only reads its header (its size). The thumbnails' test runs.* *Since session 12 (2026-12-07) every answer read from the network stops at a limit set by the one who asks (60 MB for a cover, 16 MB for a page of a catalogue, the engine's archive at its own size, 64 KB for Kobo, 1 MB for Hardcover), tried on a server on the computer whose answer never ends; a JPEG cover too large to decode whole is read at a half, a quarter or an eighth of its size and gets its thumbnail (30,000 × 30,000 in a test); a thumbnail is made without decoding the cover at its full size. Not tried with a real file made to harm, nor in the window.* |
 
 Six of seven are closed in the code, none of the six was tried for real, and one is half done.
 
-**The work of 2026-12-02 brought one serious fault of its own**: the first time Armarius is opened after the update, the window freezes while every card is read again and every thumbnail is made again, with nothing shown, and two readings of the folder can start at once (see "The Rust written that day"). It is the first thing anyone updating from 0.4.0 would see, the maintainer included. It comes before everything else. **Closed in the code by session 2** (2026-12-03): the window no longer waits, and one reading is made. Not tried in the window; the progress is sent, and nothing shows it until session 7. *Shown since session 7: a bar under the page while the folder is read, and a line when the reading failed; tried with the stand-in only.*
+**The work of 2026-12-02 brought one serious fault of its own**: the first time Armarius is opened after the update, the window freezes while every card is read again and every thumbnail is made again, with nothing shown, and two readings of the folder can start at once (see "The Rust written that day"). It is the first thing anyone updating from 0.4.0 would see, the maintainer included. It comes before everything else. **Closed in the code by session 2** (2026-12-03): the window no longer waits, and one reading is made. Not tried in the window; the progress is sent, and nothing shows it until session 7. *Shown since session 7: a bar under the page while the folder is read, and a line when the reading failed; tried with the stand-in only. Since session 17 (2026-12-07) both are at the bottom of the menu, with what is being done, and the empty page says so while the folder is read.*
 
 ## What is in `main` and what is not
 
@@ -62,15 +62,15 @@ The largest piece of interface written that day is the one that is not merged, a
 | Conflict copies of a sync tool not seen | Closed in the code: found and reported when the folder is read (`strays` in `folder/index.rs`); not shown yet (outside session 7's list, see its section) |
 | Undo takes the newest entry of `history/` | Closed (`revert_in_batch` in `folder/apply.rs`; session 5) |
 | The converter reads each part of an archive whole | Closed (`convert/bounds.rs`: 256 MB a part, 1 GB a book, the sizes declared checked first; a fourth read, in `convert/input/fb2.rs`, and the MOBI's text, fonts and HUFF/CDIC bounded too) |
-| No limit when a picture is decoded | Closed (`convert/bounds.rs`: 20,000 pixels a side, 256 MB): in the converter (`bounds::picture`, session 6), and since 2026-12-04 for every cover outside it (`bounds::cover`): a thumbnail (`library::make_thumb`), a cover read when a book is added or set by hand (`bookfile::to_jpeg`), fetched online (`folder/apply.rs`, `checked_jpeg`), enlarged and the engine's picture (`folder/enhance.rs`, `folder/ncnn.rs`) or sent to a Kindle (`device/kindle.rs`). Left without a limit, as they decode nothing: the sizes read from a picture's header (`folder/gather.rs`, `folder/edit.rs`, `folder/duplicates.rs`, `folder/enhance.rs`'s `cover_size`, `sorting/collect.rs`). A PDF's cover is kept as the JPEG it is, not decoded |
+| No limit when a picture is decoded | Closed (`convert/bounds.rs`: 20,000 pixels a side, 256 MB): in the converter (`bounds::picture`, session 6), and since 2026-12-04 for every cover outside it (`bounds::cover`): a thumbnail (`library::make_thumb`), a cover read when a book is added or set by hand (`bookfile::to_jpeg`), fetched online (`folder/apply.rs`, `checked_jpeg`), enlarged and the engine's picture (`folder/enhance.rs`, `folder/ncnn.rs`) or sent to a Kindle (`device/kindle.rs`). Left without a limit, as they decode nothing: the sizes read from a picture's header (`folder/gather.rs`, `folder/edit.rs`, `folder/duplicates.rs`, `folder/enhance.rs`'s `cover_size`, `sorting/collect.rs`). A PDF's cover is kept as the JPEG it is, not decoded. *Since session 12 (2026-12-07) a JPEG beyond the limits is read smaller rather than refused, where it is not used whole (`bounds::cover_smaller`, with `jpeg_decoder`, which decodes at a fraction of the size): a thumbnail, a cover read from a book or set by hand, a cover fetched online. A progressive JPEG whose blocks alone are beyond 256 MB is still refused, and any other format beyond the limits too*. *Since 2026-12-07 a PDF's pictures are kept when it is converted (`convert/pdf/pictures.rs`): their sides and size are checked against the same limits before any is decoded, a CMYK JPEG decoded through `bounds::picture`, the others kept as they are* |
 | A job's "running" mark can stay up until the application is restarted | Closed: one guard (`Running` in `lib.rs`) moved into the work of each of the eight jobs, and dropped with it |
-| `history/` is never emptied | Closed: 20 entries a book at most (`HISTORY_KEPT` in `folder/card.rs`; session 5) |
+| `history/` is never emptied | Closed: 20 entries a book at most (`HISTORY_KEPT` in `folder/card.rs`; session 5); since session 18 the library's own number, set in "My library" (`historyKept` in `armarius.json`) |
 | The Kobo backup leaves the `-wal` file; no check after writing | Closed (`device/kobo.rs`): the copy is made by SQLite (`VACUUM INTO`), forced onto the disk and checked; the database is checked once written |
 | The index is opened, and its tables declared, at every call; no WAL | Closed (session 9): connections kept per data folder and taken one per request, in WAL; the tables declared once, the versions looked at each time. 2.5 ms to open, 0.12 ms to take a kept one (a test, debug build). Not tried in the window |
 | No watch on the folder | Open |
-| Adding a book reads the folder twice | Open (`folder/add.rs:283`, `:314`) |
+| Adding a book reads the folder twice | Closed (session 22): the new folders alone are read, and the books added are sent back, not the library (`AddReport.books`) |
 | Commands that touch the disk or the secure store on the window's thread | Closed (session 9): of 35 commands not `async` (of 100), the 18 that touch a file, the secure store or the devices left the window's thread, one at a time behind one lock (`in_turn` in `lib.rs`). The 17 left are cancels, what lives in memory, and `check_releases`, which starts its own thread |
-| Two ways of asking the network; a "not found" asked three times; a wait that cannot be stopped, taken while a lock is held | Closed (session 9): `net.rs`, of which `releases/http.rs` and `sorting/collect.rs` are faces; a refusal another try cannot change is asked once; every wait is cut by a cancel within 50 ms and holds no lock. Four other places still ask the network their own way (a cover downloaded, the cover engine, Kobo's update service, Hardcover's sign-in) |
+| Two ways of asking the network; a "not found" asked three times; a wait that cannot be stopped, taken while a lock is held | Closed (session 9): `net.rs`, of which `releases/http.rs` and `sorting/collect.rs` are faces; a refusal another try cannot change is asked once; every wait is cut by a cancel within 50 ms and holds no lock. Four other places still asked the network their own way (a cover downloaded, the cover engine, Kobo's update service, Hardcover's sign-in): through `net.rs` since session 12 (2026-12-07), each reading its answer up to a limit of its own |
 | No test in `lib.rs`, `library.rs`, `calibre.rs`, `releases/http.rs`; one in `folder/index.rs` | Closed (session 10): since session 2, `lib.rs` has one, `library.rs` three, `folder/index.rs` five; since session 10 `calibre.rs` and `releases/http.rs` have theirs, `lib.rs` two more (the files it is opened with, the library folder) and `library.rs` four (`src-tauri/src/outside_tests/`); since session 9 `releases/http.rs` has four more of its own and `net.rs` six |
 | `arbitrate` is one function of 800 lines; no rustfmt | Half: rustfmt since session 8 (`src-tauri/rustfmt.toml`, checked by the workflow); `arbitrate` is still one function, and pull request 6 added 47 lines to it |
 | Only Windows exercised (14 `cfg` gates) | Open |
@@ -155,13 +155,13 @@ What is wrong:
 - **The first opening after the update freezes the window** (`lib.rs:1115`, `library.rs:108-111`, high) **[seen]**. *Closed in session 2: `get_releases` is off the window's thread, a request that comes during a reading waits for it and takes its outcome, any two scans of one index run one after the other, and the progress is sent as `library-reading` events (shown since session 7).* Since "Finding", opening the library reads the whole folder again when the index is older than the program. `get_releases` does that opening, and it is one of the commands that run on the window's thread. The window asks for it and for `get_library` in the same instant (`src/App.tsx:197`, `:225`). So, once after each update that changes the index:
   - the window does not answer while every card is read and every thumbnail made again (the ones named by number have just been removed), and no progress is shown;
   - two readings of the folder run at once; the second waits for the first, then fails or does it all again **[thought]**; both write the same temporary thumbnail files **[thought]**.
-- **A reading that fails keeps the library shut** (`library.rs:111`, medium) **[seen]**: one folder that cannot be read, a full disk or a locked index, and nothing opens, though the books already in the index could be shown. *Closed in session 2: the books the index holds are shown and the view carries the failure (`readingFailed`, said in the window since session 7). An index that cannot be opened at all still keeps the library shut.*
+- **A reading that fails keeps the library shut** (`library.rs:111`, medium) **[seen]**: one folder that cannot be read, a full disk or a locked index, and nothing opens, though the books already in the index could be shown. *Closed in session 2: the books the index holds are shown and the view carries the failure (`readingFailed`, said in the window since session 7). An index that cannot be opened at all kept the library shut until session 22, which sets it aside and makes it again from the folder.*
 - **"Is the index up to date?" reads the whole table of books, at each key typed** (`folder/find.rs:74`, `folder/index.rs:399`, medium) **[seen]**. The question has no index of its own, and when the answer is no, SQLite goes through every row, each with its book's details and summary. It is asked by each search, each list of filters, each smart shelf and each opening. *Closed in session 2: two partial indexes hold only the rows marked, and a test reads SQLite's plan.*
 - **A calibre library that is only read can lose its thumbnails** (`folder/index.rs:57-61`, `:80`, `lib.rs:705`, medium) **[seen]**, whether the page that does it can be reached in that mode **[thought]**. Its thumbnails are named by calibre's number; the files named by number are removed whenever an index is opened for the first time, and plugging a reader in opens one. *Closed in session 2: they are removed at a scan, which only a library that is a folder has. The view itself went in session 9.*
 - **A wrong letter costs a pass through the vocabulary, twice when nothing is near, at each key** (`folder/find.rs:523-558`, medium) **[thought]**; a paragraph pasted into the search does it once per unknown word. No limit on the number of answers; one letter typed matches nearly every book and ranks them all (`folder/find.rs:621`, low). **[measured]** at 100,000 books: the wrong letter cost 40 ms more than the right word before session 2, hidden under the question "is the index up to date?"; since session 2 it is the whole of its search, 84 ms against 1.2 ms for the right word, so medium stands. One letter matches 94 % of the books and takes 177 ms. *Closed in session 6: a word found nowhere is looked for among the words that begin with its first two letters, then its first, then its second, never the whole vocabulary, and two such words at most per search; a search ranks at most 10,000 books, and answers every book past that in the library's order. Measured at 100,000 books on a busier computer: a wrong letter 17.6 ms (91 to 112 before), one letter 73 ms (238 to 282 before).*
 - **A book forgotten is taken out in five separate writes** (`folder/index.rs:519-529`, low to medium) **[seen]**. A crash between two leaves lines of the search with no book; the search then answers a number that is no book, and no scan puts it right. `refresh` does not look whether its book still has a row. *Closed in session 2: one transaction; `refresh` stops when its book has no row; each scan removes the lines whose book is gone.*
 - **A book sent to a reader is not forced onto its disk** (`device/store.rs:176-181`, `bookfile/embed.rs:148`, medium) **[seen]**: an EPUB given its details on the way is written, renamed and noted as sent, on the disk most likely to be unplugged the next second. *Closed in session 5: the copy is forced onto the disk before it is read back, and its name is asked to reach the disk too.*
-- Smaller, on the first point: files and folders renamed before the card that names them is written (`folder/apply.rs:251`, `:268`, `folder/adopt.rs:328`); the Kobo backup itself is not forced onto the disk (*closed in session 6*); a rename that Windows refuses falls back to the plain one without a word (`durable.rs:75`); two writers of one file share one `.part` name (`durable.rs:41`). Whether the recycle bin's library deletes for good on a disk that has no bin has still not been read to the end, nor tried **[thought]**. *Closed in session 5: a card names a file both ways before the file changes name (`Card::renaming`), and each writer has its own `.part`. Open: the silent fallback of a rename, the bin on a disk without one.*
+- Smaller, on the first point: files and folders renamed before the card that names them is written (`folder/apply.rs:251`, `:268`, `folder/adopt.rs:328`); the Kobo backup itself is not forced onto the disk (*closed in session 6*); a rename that Windows refuses falls back to the plain one without a word (`durable.rs:75`); two writers of one file share one `.part` name (`durable.rs:41`). Whether the recycle bin's library deletes for good on a disk that has no bin has still not been read to the end, nor tried **[thought]**. *Closed in session 5: a card names a file both ways before the file changes name (`Card::renaming`), and each writer has its own `.part`. Open: the bin on a disk without one. The silent fallback of a rename is said in the journal of faults since session 16.* *Session 15 (2026-12-07): read to the end and tried on a share of this computer. Windows deletes for good there and says it recycled; the system's bin is now asked only on a fixed disk, and a bin inside the library takes the rest.*
 - Smaller, on identity: a batch made under 0.4.0 accepts a book of the same title as the one it knew (`folder/apply.rs:317`); covers waiting to be enlarged are held by number and the queue is not emptied when the library changes (`folder/enhance_queue.rs:26`). *The covers closed in session 5: a cover waiting finds its book by the id in its card, and finds none in another library.*
 - Shelves: two devices changing one shelf, the last one wins or the sync tool leaves a copy nobody reads; a shelf removed is deleted for good, where a book goes to the bin (`folder/shelves.rs:148-195`, low). *Since session 5 a shelf's file changed by a sync tool between the reading and the writing is read again rather than written over, and a conflict copy of it is found when the folder is read. Changes made on two devices before either syncs still leave one winner; a shelf removed is still deleted for good.*
 - The workflow did not compile the examples (two were changed on 2026-12-02); it does since session 1. It never builds what `durable.rs` does on macOS and Linux.
@@ -180,21 +180,21 @@ Made to bring the roadmap to version 1.0 up to date, on `main` at `39afcff` (the
 
 | Finding | Where | |
 |---|---|---|
-| Each event of the watcher copies every place waiting. While a job holds the reading the places only grow, so a large adding costs the square of its size **[thought]** | `folder/watch.rs:272` | high |
-| A reading of the watcher that fails drops the places it took: they are not read later, and the window is not told | `folder/watch.rs:294-296` | high |
+| Each event of the watcher copies every place waiting. While a job holds the reading the places only grow, so a large adding costs the square of its size **[thought]** | `folder/watch.rs:272` | high; **closed** (session 11: an event costs its own paths, `Settle::note_under`) |
+| A reading of the watcher that fails drops the places it took: they are not read later, and the window is not told | `folder/watch.rs:294-296` | high; **closed** (session 11: given back to `Settle`, told as "library-watch") |
 | Adding one book reads the whole folder twice, loads the index whole, then the library, and sends the library back to the window | `folder/add.rs:283-318` | high |
 | Each book kept in the index is read into a `Book`, then written out again for the window; five other commands load the whole library for a side question, and `get_releases` does it at the start beside `get_library` | `folder/index.rs:657-666`, `lib.rs:1154`, `:1176`, `:1308`, `:960`, `:768` | high |
-| A book removed on a disk without a recycle bin: the `trash` crate asks Windows to skip what would be deleted for good, so the removal and the merging of duplicates would always fail there, with nothing else offered **[thought]**, read in the crate and not tried. On macOS the crate asks the Finder for each item, which is slow and asks for a permission | `folder/edit.rs:436`, `lib.rs:514`, `folder/duplicates.rs:332` | high |
-| `read_places` reads every row of the index and makes each one's key, for one book changed; it reads a card from the disk inside the write | `folder/index.rs:867-884`, `:952` | medium |
-| The system losing track, or any fault of the watcher, reads the whole folder and has the window ask the whole library again, with no wait between two: a share that comes and goes would be read in a loop | `folder/watch.rs:137`, `:238`, `:280-286` | medium |
-| A ranked search asks the full-text table the same question twice; the filters' lists are five counts made again at each change, with no index on the publisher | `folder/find.rs:663-668`, `:721-733` | medium |
-| `forget` reads before it writes in a transaction that is not taken at once: with the watcher writing too, it can fail when the folder has already left for the bin **[thought]** | `folder/index.rs:774` | medium |
-| A folder that cannot be watched is told to no one; on Linux one watch per folder goes past the system's limit at 100,000 books **[thought]** | `lib.rs:106-121` | medium |
-| A thumbnail is made by decoding the cover at its full size; every maker shares one temporary name; a cover that fails is decoded again at each reading; one size (360 px) | `library.rs:19`, `:259-276` | medium |
-| The silent fallback of a rename is still there | `durable.rs:93` | medium |
-| Eleven locks that panic when poisoned, where the rest of the code takes the lock back | `lib.rs:271` and ten others | low |
-| `SetErrorMode` set for the whole program and never put back | `device.rs:299` | low |
-| To tidy: the index writes a book in two places and forgets one in three; `arbitrate` is 828 lines, the AZW3 writer's `build` 333; some sixty commands repeat the same opening lines; four places still ask the network their own way | `folder/index.rs`, `sorting/arbitrate.rs:81`, `convert/kf8.rs:1586`, `lib.rs` | low |
+| A book removed on a disk without a recycle bin: the `trash` crate asks Windows to skip what would be deleted for good, so the removal and the merging of duplicates would always fail there, with nothing else offered **[thought]**, read in the crate and not tried. On macOS the crate asks the Finder for each item, which is slow and asks for a permission | `folder/edit.rs:436`, `lib.rs:514`, `folder/duplicates.rs:332` | high; **closed** (session 15): tried, it was worse than read. On a share of this computer (`\\localhost\C$`) `trash::delete` deleted for good and answered that it was done. The system's bin is now asked only on a fixed disk (`folder/bin.rs`, `system`); the rest goes to `.armarius/bin/`, the merge and a shelf too. macOS read and written down, not changed |
+| `read_places` reads every row of the index and makes each one's key, for one book changed; it reads a card from the disk inside the write | `folder/index.rs:867-884`, `:952` | medium; **closed** (session 11: a `folder_key` column, indexed; every card read before the write) |
+| The system losing track, or any fault of the watcher, reads the whole folder and has the window ask the whole library again, with no wait between two: a share that comes and goes would be read in a loop | `folder/watch.rs:137`, `:238`, `:280-286` | medium; **closed** (session 11: 5 s after such a reading, doubled to 5 min while they follow one another, `Pause`) |
+| A ranked search asks the full-text table the same question twice; the filters' lists are five counts made again at each change, with no index on the publisher | `folder/find.rs:663-668`, `:721-733` | medium; **half** (session 22): the filters' lists are counts kept in the index (`facet_counts`), changed with each book written or forgotten; the ranked search still asks twice, measured and kept: asking once would rank every book a letter finds (see the journal, "The Rust side's small costs") |
+| `forget` reads before it writes in a transaction that is not taken at once: with the watcher writing too, it can fail when the folder has already left for the bin **[thought]** | `folder/index.rs:774` | medium; **closed** (session 11: `BEGIN IMMEDIATE`) |
+| A folder that cannot be watched is told to no one; on Linux one watch per folder goes past the system's limit at 100,000 books **[thought]** | `lib.rs:106-121` | medium; **half** (session 11): the library's view says whether its folder is watched and why not (`WatchState`), shown since session 17 at the bottom of the menu, with "Read the folder again" beside it; the limit on Linux stays, and is now told ("watchRefused") |
+| A thumbnail is made by decoding the cover at its full size; every maker shares one temporary name; a cover that fails is decoded again at each reading; one size (360 px) | `library.rs:19`, `:259-276` | medium. *Closed by session 12 (2026-12-07), but the one size (0.9): a JPEG decoded at the smallest fraction still 360 high, a temporary name for each maker, a cover that failed noted beside its thumbnail and not decoded again until its file changes* |
+| The silent fallback of a rename is still there | `durable.rs:93` | medium; **closed** (session 16: the plain rename still gives the name, and the journal of faults says which file and the system's words) |
+| Eleven locks that panic when poisoned, where the rest of the code takes the lock back | `lib.rs:271` and ten others | low; **closed** (session 16: they take the lock back; a test poisons two and the commands answer) |
+| `SetErrorMode` set for the whole program and never put back | `device.rs:299` | low; **closed** (session 16: `SetThreadErrorMode`, for the thread that reads the drives, put back after) |
+| To tidy: the index writes a book in two places and forgets one in three; `arbitrate` is 828 lines, the AZW3 writer's `build` 333; some sixty commands repeat the same opening lines; four places still ask the network their own way (*through `net.rs` since session 12*) | `folder/index.rs`, `sorting/arbitrate.rs:81`, `convert/kf8.rs:1586`, `lib.rs` | low |
 
 Every part written for Windows has its twin for the other systems: nothing fails to compile there. What is not shown to work is the bin and the watch, above.
 
@@ -207,8 +207,8 @@ Every part written for Windows has its twin for the other systems: nothing fails
 | One book changed asks the releases, the filters' lists, the shelves and, when there is one, the search again: each hangs on the library itself, not on what it shows | `src/useWatch.ts:59-62`, `src/finding.ts:506-580` | high |
 | The lists built again at each change are all in one place and none is brought up to date by the book that changed; `buyContext` finds the language of every book of a series when no buying panel is open | `src/App.tsx:299-367`, `:498` | high |
 | Nothing is drawn while the library is awaited | `src/App.tsx:836` | high |
-| Up to ten strips can stack in the page, beside the toast and three messages of the Settings' own | `src/App.tsx:761-833`, `:1121`, `src/components/SettingsPage.tsx:76-118` | high |
-| Gestures that fail without a word: the reading's place, tabs and look not saved (`useReadingTabs.ts:45`, `:69`, `:73`; `BookReader.tsx:89`); a page turned, a chapter reached (`BookReader.tsx:76`, `:293`, `:499`); "stop" and "close" of the covers' bar (`enhancing.ts:95`, `:102`); the cancels (`Overlaps.tsx:128`, `SortCollect.tsx:135`, `useAdding.ts:73`, `BookPage.tsx:237`, `:322`, and with no `catch` at all `App.tsx:990`, `SettingsPage.tsx:389`); a book opened with Armarius (`useAdding.ts:168`); the shelves, shown as none (`finding.ts:579`); the settings and the readers (`App.tsx:296`, `:217`); the library asked again after a change from outside (`useLibrary.ts:76`); a cover seen in large (`CoverViewer.tsx:72`) | | high |
+| Up to ten strips can stack in the page, beside the toast and three messages of the Settings' own. *The toast, the error banner, the Settings' three and the results that were only a sentence closed in session 13 (2026-12-07): one list, `src/messages.ts`. The strips of work in progress are session 17's.* *Closed in session 17 (2026-12-07): what is being done is at the bottom of the menu, one line for one work and a list for several, with the folder's state; no strip is left in the page, save the update offered, a notice of its own, and `AddResult` and `AdoptResult`.* | `src/App.tsx:761-833`, `:1121`, `src/components/SettingsPage.tsx:76-118` | high |
+| Gestures that fail without a word: the reading's place, tabs and look not saved (`useReadingTabs.ts:45`, `:69`, `:73`; `BookReader.tsx:89`); a page turned, a chapter reached (`BookReader.tsx:76`, `:293`, `:499`); "stop" and "close" of the covers' bar (`enhancing.ts:95`, `:102`); the cancels (`Overlaps.tsx:128`, `SortCollect.tsx:135`, `useAdding.ts:73`, `BookPage.tsx:237`, `:322`, and with no `catch` at all `App.tsx:990`, `SettingsPage.tsx:389`); a book opened with Armarius (`useAdding.ts:168`); the shelves, shown as none (`finding.ts:579`); the settings and the readers (`App.tsx:296`, `:217`); the library asked again after a change from outside (`useLibrary.ts:76`); a cover seen in large (`CoverViewer.tsx:72`) *Closed in session 13 (2026-12-07): each is said, and every other `catch` that dropped its error says it or gives the reason in a comment.* | | high |
 | The table orders the books the window has just ordered, and its rows are not memoized: each key draws some 50 rows again | `src/components/BookTable.tsx:93`, `:292-313` | medium |
 | The window's code is one file of 1.7 MB (the build of 2026-12-02): every language and the Settings, "To organize" and E-readers pages are loaded at the start; only the reader is not | `src/i18n.ts:7`, `src/App.tsx:20-29` | medium |
 | The words typed are held by `App`, so each key draws its 1,180 lines again; the Series and Authors pages make each name plain again at each key | `src/App.tsx:117`, `src/components/SeriesList.tsx:28-36`, `AuthorsList.tsx:29-36` | medium |
@@ -237,16 +237,19 @@ In the application's window, on the real library. None of this was done.
 
 1. **Open 0.4.0's index with today's `main`**, once session 2 is merged (before it, the window freezes). Every card is read once and every thumbnail is made again: how long, and does the wall show the right covers afterwards. Keep a copy of the data folder first.
 2. **A batch of "To organize" made under 0.4.0**, validated then, written now: it must write into the right books or refuse.
-3. **Add a book from a USB stick with "move"**: the stick has no recycle bin. The book must be in the library and the original still on the stick, listed in the report.
+3. **Add a book from a USB stick with "move"**: the stick has no recycle bin. The book must be in the library and the original still on the stick, listed in the report. *Since session 15 the same is asked of a network share, where Windows would have deleted the original for good: tried on a share of this computer, not on a stick.*
 4. **"Finding" on the real library**: the first opening, a search with an accent, `tag:`, a wrong letter, two filters, a smart shelf, a shelf made by hand; then the same on the other computer once the folder has synced.
 5. **The cycle in "To organize"** (pull request 6, merged).
 6. **The gestures**, once joined to `main`: Ctrl and Shift with a click, the right-click menu, the arrows, Ctrl+K, Alt+Left and the mouse's side buttons, with a card being typed in.
-7. **Cut the power** (a laptop on battery is not a test; a desktop's switch or a pulled USB disk is) just after adding a book. Only if a library of no value is used.
-8. **Two devices and the sync tool** (session 5), on a library of no value synced between two computers: the same book changed on both before either syncs, then on both while they sync. The card on each must keep both changes, or the copy the tool leaves must be found at the next reading (it is in what "rescan" returns; nothing shows it yet). Then: a batch of "To organize" written, a field of the same book changed by hand, the batch undone: the date and the cover go back, the field changed by hand stays.
+7. **Cut the power** (a laptop on battery is not a test; a desktop's switch or a pulled USB disk is) just after adding a book. Only if a library of no value is used. *Session 14 kills Armarius instead, which keeps what the system holds in memory: it does not stand for this.*
+8. **Two devices and the sync tool** (session 5), on a library of no value synced between two computers: the same book changed on both before either syncs, then on both while they sync. The card on each must keep both changes, or the copy the tool leaves must be found at the next reading (it is in what "rescan" returns; *since session 18 "My library" shows it, the two cards side by side, and settles it*). Then: a batch of "To organize" written, a field of the same book changed by hand, the batch undone: the date and the cover go back, the field changed by hand stays.
 9. **Session 6, on a real reader and real books.** Send a book to a Kobo, then look in the data folder's `reader-backups`: the copy opens alone and holds what the reader had. Convert the largest illustrated EPUB of the library to AZW3: the limits must leave it alone. Type one letter, then a common word, in the search of the real library: past 10,000 books found the list is in the order chosen, not by relevance.
 10. **Session 9, in the window.** Turn the pages of a book fast, close it, open it again: it opens where it was left. Read the folder again (Settings) and search while it reads: the search answers. Start "Check now" in Missing books and stop it at once: it stops within a second. Open Armarius with a 0.2 configuration that names only a calibre library: the choice of a library, nothing broken.
 
-11. **The folder watched** (2026-12-06), in the window: books put back from the recycle bin, a folder moved out and back, a synced folder, a network share, a disk unplugged. And a book removed from a library on a USB disk or a share, which has no bin (see "Review of 2026-12-06").
+11. **The folder watched** (2026-12-06), in the window: books put back from the recycle bin, a folder moved out and back, a synced folder, a network share, a disk unplugged. And a book removed from a library on a USB disk or a share, which has no bin (see "Review of 2026-12-06"). *Since session 15: the book must be in `.armarius/bin/` inside the library, whole with its card, the window must say so, and its folder moved back by hand must come back on the wall.*
+12. **Session 12, in the window.** A cover that is a real picture made to harm (a JPEG of a few kilobytes that says it is 64,250 pixels a side, as the ones passed around to test viewers): set by hand on a book, then the library read again. The window stays, the book has a thumbnail or none, and Armarius's memory does not climb past a few hundred MB. A Kobo plugged in: Armarius says whether its software is current. Hardcover signed in again from Settings.
+13. **Session 17, in the window.** A folder that cannot be watched (a share, or Linux past its limit) and a disk unplugged while Armarius is open: the bottom of the menu says so, and "Read the folder again" finds the folder back. A book sent to an e-reader, then the E-readers page left while it is sent: the sending is still shown, its Stop stops it, and how it ended is in the messages. NVDA or Narrator: a work read out when it begins, not at each step.
+14. **Session 16, in the window.** Make a command fail on purpose (choose as the library a folder that is then renamed, and ask "Read the library again"), then "Messages", "Copy the journal of faults": the line is there, with `<library>` where the folder's path was and no account's name; "Open its folder" shows `faults.log`. Then start the release built by the workflow: it opens as before (its manifest now comes from the linker).
 
 ## The sessions to come
 
@@ -373,7 +376,7 @@ Done when: on the library of 100,000 books of session 4, typing in the search ne
 
 **Done on 2026-12-03**, measured outside the window: a production build in a headless browser, the index stood in for by the window's own search in a worker (see the journal). Session 5 was merged first, so the last point is in: one command, `books_to_each`, in `folder/edit.rs` and `lib.rs` (beside `book_remove`, away from the jobs session 6 changes); it takes no "running" mark of the jobs' kind. Session 6's limit on the search (10,000 answers ranked, every answer still sent) asks nothing of the window: past it the answer comes with `ranked` false and the window orders it as asked, so the count, the list and the books put on a shelf stay right. Left out:
 
-- The conflict copies and the `.part` files a reading finds (`conflicts` and `unfinished` of the scan's report) are still shown nowhere: not on this list, and their place is the folder's page beside the cards that cannot be read, not a line beside `readingFailed`. Session 5's three new codes (`cardChanged`, `shelfChanged`, `coverChanged`) were given words.
+- The conflict copies and the `.part` files a reading finds (`conflicts` and `unfinished` of the scan's report) are still shown nowhere: not on this list, and their place is the folder's page beside the cards that cannot be read, not a line beside `readingFailed`. *Shown since session 18, on that page, with a line in the messages that leads there.* Session 5's three new codes (`cardChanged`, `shelfChanged`, `coverChanged`) were given words.
 - Each book changed still has the window build its lists again from every book: the order, the series, the authors, the languages, about 0.7 s at 100,000 books for one book marked read (measured), where it was 432 s.
 - The Series and Authors pages still filter by the raw text typed.
 - The progress is shown for the reading the opening makes, not for "read the folder again" asked by hand (it says nothing until it ends, as before).
@@ -415,7 +418,328 @@ Joined with session 10 once it was merged: five lines of its tests set up anew f
 
 **Done on 2026-12-04** (see the journal, "The first tests of the interface, and the Rust tests that are missing"). The interface is tested with vitest, jsdom and Testing Library, pinned to exact versions: the window drawn whole, its commands answered by a stand-in made with Tauri's own test double (`src/testing/backend.ts`), 26 tests: back and forward with the search and the filters, a card being typed in that going back never closes, the search awaited, choosing and its Escape, several books marked in one command that can be stopped, the filters taking hidden books out of the choice, a shelf made, opened and emptied, the smart shelf's offer, the reader's frame and its tabs kept; the wall and the grid drawing what is seen, keeping one Tab stop, and a cover chosen drawn alone. The Rust's 23 are kept apart (`src-tauri/src/outside_tests/`, one line in `lib.rs`): the network client against a server on the computer, calibre's database, the opening of a library (none, a folder, unplugged, hostile covers), the filter by reader, a damaged shelf, the start's arguments, a real zip bomb and HUFF/CDIC nested or looping. Each was made to fail by breaking the code it keeps. No code under test was changed. One fault found and left for a session that may change the code: thumbnails decode a cover the converter refuses (a test waits for it, `#[ignore]`). Not reached:
 
-- A panic passing through a Tauri command: the commands need the real runtime's handle, which Tauri's test runtime cannot give.
+- A panic passing through a Tauri command: the commands need the real runtime's handle, which Tauri's test runtime cannot give. *Reached in session 16 for the commands that do not take the handle: Tauri's test double asks them behind `faults::guarded`; a command that is not `async` and panics answers with a failure.*
 - HUFF/CDIC's budget (512 MB) and the MOBI text's cap (256 MB): a test would hold that much in memory.
 - A network that cannot be reached (its waits are session 9's to change), a batch end to end (it asks the internet), anything at size (session 4's measures, by hand).
 - In the interface: the table's rows, a book's page beyond opening it, the reader itself, the settings, the e-readers, "To organize", dropping files; the layout, the stylesheet and WebView2, which jsdom does not have.
+
+## The sessions of version 0.6
+
+Written on 2026-12-07, on `main` at `02fc7fa` (version 0.5.1). Version 0.6 is the roadmap's first step to 1.0, "Nothing is lost, everything is said": what is left of "No book is ever lost", the watcher's faults, and what Armarius says of its failures and of its work in the background. It brings no new field of work. Two things were added to what the roadmap listed, both for the same promise: a test that cuts Armarius while it writes (session 14) and a journal of faults kept on the computer (session 16).
+
+How this was checked: each line below was looked up again in the code at `02fc7fa`. Nothing was built or run.
+
+The rules are those of the sessions before: one branch and one pull request each, the five checks of the workflow pass on the pull request, the roadmap loses its line, the journal gains its entry with what was not tried, and this page's tables are brought up to date. Each session brings the tests of what it writes. Three things touch nearly every session and conflict by adding at the same place, where both sides are kept: the 17 languages, the list of commands at the end of `lib.rs`, and the journal.
+
+| | Session | Touches | Starts after |
+|---|---|---|---|
+| 11 | The watcher's faults (**done**, 2026-12-07) | `folder/watch.rs`, `folder/index.rs` (`read_places`, `forget`), `watch_folder` in `lib.rs` | nothing |
+| 12 | Every download bounded, and the thumbnails (**done**, 2026-12-07) | `net.rs`, the cover downloaded in `folder/apply.rs`, `folder/enhance.rs`, `device/shelf.rs`, `hardcover_auth.rs`, `library.rs` (`make_thumb`), `bookfile/` | nothing |
+| 13 | One list for what happened (**done**, 2026-12-07) | `src/` | nothing |
+| 14 | Cut while it writes (**done**, 2026-12-07) | new files only | nothing |
+| 15 | A bin where the disk has none (**done**, 2026-12-07; one decision left to the maintainer) | `folder/edit.rs`, `folder/duplicates.rs`, `folder/add.rs` (`to_bin`), `folder/shelves.rs`, the removal in `lib.rs`; in `src/`, the words of a removal | 13 |
+| 16 | A journal of faults, and the Rust that fails without a word (**done**, 2026-12-07) | a new `faults.rs`, the start and the locks of `lib.rs`, `durable.rs`, `device.rs`; in `src/`, the list of session 13 | 13 |
+| 17 | One place for what is being done (**done**, 2026-12-07) | `src/` (the strips of `App.tsx`, `EnhanceBar`, `WatchBar`, `useAdding`, `useLibrary`) | 11, 13 |
+| 18 | The folder's page: what a reading found (**done**, 2026-12-07) | the strays of `folder/index.rs`, `folder/card.rs` (`HISTORY_KEPT`), `LibraryFolder.tsx` | 11, 15, 17 |
+| 19 | Version 0.6 published, the Mac included (**prepared**, 2026-12-07: the version set and the documents; not tagged, not published) | `release.yml`, the version, the documents | everything above merged |
+
+Sessions 11 to 14 can run together; then 15, 16 and 17; then 18; then 19.
+
+### 11. The watcher's faults
+
+Rust only. The five faults of the review of 2026-12-06, and one that goes with them.
+
+- A reading that fails keeps the places it took: they are read at the next turn, and the failure reaches the window (`folder/watch.rs:294-296`).
+- An event no longer copies every place waiting (`folder/watch.rs:272`): while a job holds the reading, a large adding must cost its size, not its square.
+- One book changed reads its own rows, not every row of the index, and no card is read from the disk inside the write (`read_places`, `folder/index.rs`).
+- The system losing track again and again: a wait that grows between two readings of the whole folder, so that a share that comes and goes is not read in a loop.
+- A folder that cannot be watched is said: `watch_folder` drops the failure today (`.ok()`). The library's view says whether its folder is watched, and why not; session 17 shows it.
+- `forget` takes its write at once (`BEGIN IMMEDIATE`), so that it cannot fail against the watcher's own write.
+
+Done when: a test makes a reading fail and the places are read at the next turn; a test notes 10,000 places under a held reading in a time that grows with their number; a test shows the wait growing; the view carries the state of the watch.
+
+### 12. Every download bounded, and the thumbnails
+
+Rust, in files session 11 does not touch. What is left of "A damaged or hostile file cannot close the window".
+
+- The four places that still ask the network their own way go through `net.rs`: a cover downloaded (`folder/apply.rs`), the cover engine (`folder/enhance.rs`), Kobo's update service (`device/shelf.rs`), Hardcover's sign-in (`hardcover_auth.rs`).
+- A limit on the bytes read from an answer, set by the one who asks (a cover, a page of a catalogue, the engine): past it the download stops and says so. `checked_jpeg` is handed every byte today.
+- A cover too large to decode whole is read smaller, where the format allows it (a JPEG decoded at a fraction of its size), rather than left without a thumbnail.
+- A thumbnail is made without decoding the cover at its full size; each maker has its own temporary name; a cover that failed is not decoded again at each reading until its file changes (`library.rs`).
+- Not here: a second size of thumbnail (version 0.9).
+
+Done when: a test serves an answer that never ends from a server on the computer and the download stops at its limit; a test gives a cover of 30,000 pixels a side and gets a thumbnail; the reading of a folder with a cover that fails decodes it once.
+
+### 13. One list for what happened
+
+On `src/`, alone on it. The middle of "The first opening, and what Armarius says".
+
+- Messages are kept in a list: the newest shows, the ones before stay within reach, each with its time, what it was about and, where there is one, what to do next. One way to say something (`say`, or the name the session gives it), used by every page.
+- The toast, the error banner, the three messages of the Settings' own and the results that are only a sentence go through it. `AddResult` and `AdoptResult` stay what they are (they hold buttons); the strips of work in progress are session 17's.
+- The gestures that fail without a word say so. The list is in "Review of 2026-12-06", "The interface": the reading's place, tabs and look not saved; a page turned, a chapter reached; "stop" and "close" of the covers' bar; the cancels; a book opened with Armarius; the shelves shown as none; the settings and the readers; the library asked again after a change from outside; a cover seen in large. Every other `catch` that drops its error is read: it says, or a comment gives the reason it does not.
+- A failure that comes at each page turned is said once, not at each page.
+- "Put on X" is not said for a book the index does not know.
+- Announced to a screen reader as it comes (`role="status"`, `role="alert"` for a failure), and reached by the keyboard.
+
+Done when: tests of the window, with the stand-in, make a save fail in the reader, a cancel fail and the shelves fail, and each is in the list; two messages one after the other are both there.
+
+**Done on 2026-12-07** (see the journal, "One list for what happened"), looked at in a browser on the test library (light theme, oak bookcase) and not in the application's window. `say` and `sayFailed` in `src/messages.ts` are plain functions, called from a page, a hook or a module with none; `SaidList` (`src/components/Messages.tsx`) takes `actions`, where session 16 puts "Copy the journal of faults". What changes for the user: a failure no longer stays at the top of the page until it is closed: it goes after 45 seconds, stays in the list, and is counted on the button "Messages" until the list is opened. Left as they were, and why: the banners that say a state that lasts (the folder out of reach, a reading of the folder that failed), and the errors a page says beside the form or the button they come from (a book's page, "To organize", E-readers, Settings' own forms).
+
+### 14. Cut while it writes
+
+New files only, as session 4 was. The roadmap's "none of it was tried by cutting the power for real" cannot be closed by a test; what a test can show is that Armarius killed at any moment leaves a library that opens.
+
+- An example or a test that starts a second process, has it add books, change cards, write a batch and remove a book in a library of no value, and kills it at a moment drawn at random, some hundreds of times.
+- After each cut the library is read: every book is whole or absent, every card is read, no file is half-written under its final name, and the `.part` files left are found by the reading.
+- What it cannot show is said in the journal: a killed process does not lose what the system holds in memory, a cut of power does. The power cut stays on the maintainer's list.
+- A fault found is written on this page, with the seed that shows it, and is not put right here.
+
+Done when: the test runs in the workflow in under two minutes on a fixed list of seeds, and the journal says how many cuts were made by hand and what they found.
+
+**Done on 2026-12-07** (`src-tauri/src/outside_tests/cut_while_writing.rs`; the journal, "Cut while it writes"): ten seeds and 30 cuts in the workflow, about 30 s; 1,250 cuts by hand on 300 libraries. One fault found, not put right here:
+
+- **An adding cut before its card leaves a folder no reading sees** (`folder/add.rs`, `add_book`; `folder/index.rs`, `list_book`; low) **[seen]**, in 180 of the 483 cuts that fell in an adding. `add_book` makes the book's folder, copies the files into it (each through its `.part`), writes the cover, and the card last. A cut before the card leaves the folder with the book's file, whole or as a `.part`, and at times the `.part` of the cover or of the card. A folder with no card is no book to the reading (`list_book`), so the `.part` files in it are not in `unfinished` and the folder is said nowhere; nothing takes it away, and the next book of that title and author goes to "… (2)". Nothing is lost: the original is taken away only once the card is written, and the test checks it. Seeds that show it on their first cut 9 times in 10: 13 and 24 (`ARMARIUS_CUT_SEEDS=13 ARMARIUS_CUT_ROUNDS=1 ARMARIUS_CUT_STRICT=1 cargo test --lib cut_while_writing -- --nocapture`); in the workflow's list, 10 (7 times in 10). To put right, one of two: the adding builds the book in a folder the reading knows as unfinished and gives it its name once the card is in; or the reading says a book's folder with no card, with what it holds. The test then loses its tolerance of it (`known` in `read_after_cut`). Session 18 shows what a reading found.
+
+  *Put right on 2026-12-07, after the session, the second way: the reading puts a book's folder with no card in `unfinished`, as `Author/Title/` (`folder/index.rs`, `list_book` and `strays`; a hidden folder is left out), and the cut test lost its tolerance (and `ARMARIUS_CUT_STRICT` with it): with the change taken back, seed 13 makes it fail. 180 more cuts on seeds 1 to 60: 27 such folders, each found. The adding still leaves the folder, and the next book of that title and author still goes to "… (2)" until the folder is taken away; that is for session 18's page.* *Since session 18 the page shows such a folder, what it holds, and adds its book by the adding's own way or sends it to the bin.*
+
+### 15. A bin where the disk has none
+
+Rust, and the words of a removal in the window. The last hole of "No book is ever lost": on a network share or a USB disk the removal of a book and the merging of two would fail each time, with nothing else offered **[thought]**.
+
+- To try first, by the maintainer (two minutes, with 0.5.1): remove a book from a library on a USB stick. If the session can reach a disk without a bin (a share of the computer itself), it tries there too.
+- Where the system's bin refuses, the book goes to a bin inside the library (`.armarius/bin/`, its folder moved whole with its card, on the same disk, so that it is one rename), and the window says where it went. Nothing is deleted for good without a question.
+- A shelf removed goes the same way as a book (`folder/shelves.rs:215` deletes it for good today).
+- The original of a book added with "move" from such a disk: unchanged (it stays, listed in the report).
+- The commands to list the library's bin, put a book back and empty it after a question. The page that shows them is session 18's.
+- On macOS, where the crate asks the Finder for each item: read, measured if a Mac can be reached, and written down; not changed here.
+- To decide with the maintainer, and to write down: the bin inside the library (proposed here), or a removal for good after a question.
+
+Done when: a test stands in a bin that refuses, and the book is in the library's bin, whole, and comes back with its card; the same for the merging of two books and for a shelf.
+
+**Done on 2026-12-07** (see the journal, "A bin where the disk has none"). The crate was read to the end and tried on a share of this computer (`\\localhost\C$`): there Windows does not refuse, it deletes for good and says it recycled. So the system's bin is asked only on a fixed disk; everything else goes to `.armarius/bin/`. Not tried on a USB stick (none here) nor on a Mac. **Left to the maintainer, not decided**: the bin inside the library (done here), or a removal for good after a question.
+
+### 16. A journal of faults, and the Rust that fails without a word
+
+Armarius has no account and no analytics, so a fault on a tester's computer is known only if the tester can send it. Nothing is kept today: eleven `eprintln!` that no window shows.
+
+- A file of faults in the data folder (`faults.rs`): each failure of a command with its code and its detail, each panic (a hook set at the start), each fault of the watcher and of a job, with the date and the version. Bounded in size, the oldest lines dropped. Never sent anywhere; no book's text, and the paths under the library written from its root.
+- In the list of session 13: "Copy the journal of faults" and "Open its folder".
+- A panic inside a command reaches the window as a failure that is said, as far as Tauri allows (the audit's "A panic passing through a Tauri command"); what cannot be reached is written here.
+- The rename that falls back to the plain one says so in the journal of faults (`durable.rs:93`).
+- The eleven locks that panic when poisoned take the lock back, as the rest of the code does (`lib.rs:271` and ten others).
+- `SetErrorMode` is put back once the device has been read (`device.rs:299`).
+
+Done when: a test makes a command fail and the line is in the file; a test fills the file past its limit and it stays under; a test poisons a lock and the next command answers.
+
+**Done on 2026-12-07** (see the journal, "A journal of faults, and the Rust that fails without a word"), with tests and not in the application's window. `faults.log` in the data folder, under 256 KB; a command's failure is written on its way to the window (`From<AppError> for InvokeError`, `error.rs`), a panic by a hook set first thing in `run`. What a panic inside a command can reach, as far as Tauri allows: a command that is not `async` runs on the window's thread, and answers with a failure ("panic") instead of leaving the window waiting; an `async` command (most of them) runs in a task Tauri starts, out of reach: its work given to `spawn_blocking` that panics already came back as "internal", but a panic in the command's own body ends the task and the window waits for an answer that never comes. It is written in the journal all the same. The eleven `eprintln!`, counted again: one in the application (`migrate.rs`), now a line of the journal; four in the cover engine's worker, a process of its own whose words its parent reads and turns into the job's failure, left; six in the converter's tests, left. The list of messages offers the journal only once something has been said since the window opened (session 13's button). On Windows the tests needed Tauri's manifest (Common Controls 6): `build.rs` gives it through the linker to every program built here, Armarius included, instead of through tauri-build to Armarius alone.
+
+### 17. One place for what is being done
+
+On `src/`, after session 13, which changes the same lines of `App.tsx`.
+
+- One place, the same on every page, for the work in the background: the folder read at the opening and "Read the library again" asked by hand (which shows nothing until it ends today), books being added, a library being taken in, covers being enlarged, the watch of releases, a transfer to a reader, a conversion. For each: what it is, how far it is, and a way to stop it where the Rust side has one.
+- It takes one line when one thing is being done, and opens into the list when there are several; the strips that stack in the page today (up to ten) go.
+- The state of the folder's watch (session 11): watched, or not and why, with "Read the library again" beside it.
+- A job that ends leaves its outcome in the list of session 13.
+- The update offered stays a notice of its own.
+
+Done when: tests of the window start an adding and a reading together and both are in the one place, with their progress; a job stopped there is stopped; no strip is left in the page's flow.
+
+**Done on 2026-12-07** (see the journal, "One place for what is being done"), looked at in a browser on the test library (light theme, oak bookcase, 1,440 and 900 wide) and not in the application's window. The place is at the bottom of the menu, above "Messages" (`src/components/UnderWay.tsx`, its state in `src/underWay.ts`, plain functions like `messages.ts`). Shown there: the folder read at the opening and by hand, the thumbnails made after the opening, books being added, a library being taken in, the covers being enhanced, the release watch, a sending to an e-reader, a conversion. A Stop where the Rust side has a way to stop: the taking in, the covers, the watch, the sending, the conversion. None for the folder read, the thumbnails and the adding, which the Rust side cannot stop, and the reading by hand tells nothing of how far it is (`rescan_library` sends no progress): it is shown without a bar's measure. Left for later: the books marked or removed together, whose bar with its Stop is the bar of the books chosen, and the work that belongs to one page and stops when it is left (books found in others, the sources searched in "To organize", a batch written, the covers searched online, the sign-in to Hardcover).
+
+### 18. The folder's page: what a reading found
+
+Rust and the window. The roadmap's "Conflict copies and half-written files are shown".
+
+- "My library" in Settings shows what the reading found (`conflicts` and `unfinished` of the scan's report, shown nowhere today) beside the cards that cannot be read, and a line in the list of session 13 when a reading finds some.
+- For a conflict copy of a card: the two cards side by side, field by field, and "keep this one", "keep that one" or "keep both changes" where they do not cross; the copy not kept goes to the bin. For a conflict copy of a book file or a cover: which to keep. For a `.part` file: what it was to become, and its removal to the bin. For a book's folder with no card (`Author/Title/` in `unfinished`, left by an adding cut before its card): what it holds, and its removal to the bin.
+- The library's bin of session 15: what it holds, "put back", "empty" after a question.
+- `history/` can be set: how many entries a book keeps (20 today, `HISTORY_KEPT`).
+
+Done when: a test of the Rust settles a conflict each of the three ways and loses no field; a test of the window shows a conflict found and settles it.
+
+**Done on 2026-12-07** (see the journal, "The folder's page: what a reading found"), with tests and looked at in a browser on the test library (light theme, oak bookcase, 1,440 and 900 wide), not in the application's window and not with a real sync tool on two computers. What a reading of the whole folder finds that is no book is kept in the index (`meta`, "found") until the next one, and `folder/found.rs` says what each thing is and settles it: a card's conflict field by field, who changed each field told by the version both came from in `history/` (else by the dates the cards give their fields); a book file's or a cover's, which stays; a `.part`, what it was to become; a folder with no card, added as a book through the adding (`add::add_files`) or sent away. What is not kept goes to the system's bin, else to the library's, which gained a kind, "file", that can be put back. `history/` keeps what the library says (`historyKept` in `armarius.json`, 1 to 1,000, 20 when unset); a lower number takes entries away only at each book's next change, and the page says so before it is set. Left: the copies a sync tool brings while Armarius is open are found only at the next reading of the whole folder (the watcher's readings of a few places do not look for them); "Its folder is in the recycle bin" just under the library's bin message after a removal (`App.tsx`, from session 15) was not joined to it.
+
+### 19. Version 0.6 published, the Mac included
+
+- The Mac application is built again: `release.yml` names `v0.5.1` as a tag for Windows alone, and 0.6 must not be added to it.
+- One run through the whole application before the tag, in the window on the test library, the way it was done for 0.5.0.
+- The update tried from one version to the next: 0.5.1 to 0.6 on Windows, 0.5.0 to 0.6 on a Mac. It is the first update a Mac will make.
+- The README and the website's downloads say what 0.6 brings; the roadmap's table loses its first line.
+
+**Prepared on 2026-12-07** (see the journal, "Version 0.6.0"): the version is 0.6.0 in the four files, and the README, the roadmap and the journal say what it brings. `release.yml` is left as it is: `v0.6.0` is not among the tags for Windows alone, so its tag builds the Mac application. Not done: the run through the whole application, either update, anything on the list below, the tag, and the website. The order kept: the workflow run by hand on `main` (it builds and signs both systems and publishes nothing), that build tried by the maintainer, then the tag and `publish 0.6.0 --run <id>`, so that what is published is what was tried.
+
+What only the maintainer can try before the tag, in the application's window (the numbers are those of "What only the maintainer can try"): a book removed from a library on a USB disk and on a share (3 and 11, now with session 15); the power cut (7); two computers and a sync tool, with the conflict settled on the folder's page (8, now with session 18); the folder watched on the real library (11); the journal of faults copied after a failure made on purpose (14); a first tester on a real Mac.
+
+### What 0.6 leaves to the versions after it
+
+So that no session takes them in: a book changed that builds the window's lists again, the adding that reads the folder twice, the window drawing nothing while the library is awaited, the code in one file (0.7); the home page, the Tags page, several books edited at once (0.8); the first screen offering a bookcase, a second size of thumbnail, the focus that follows the page (0.9); Linux (1.0). Of "Checked at every change", the 59 rules turned off and the tests of the table, a book's page, the reader, the settings and "To organize" serve no promise of 0.6 and wait for a session of their own.
+
+## Review of 2026-12-08, on version 0.6.0
+
+Made to cut version 0.7 into its sessions and to say what a version 1.0 still lacks, on `main` at `6f48f03` (version 0.6.0).
+
+- Read: the roadmap, this page and the journal, whole; each line of "The sessions of version 0.7" was looked up in the code.
+- Looked at: the window in a browser on the test library (1,704 books, the stand-in for the Rust side), 1,440 by 900: the Library as a wall and as a table, a book's page, Series, Missing books, "To organize", Settings; the plain light and dark themes and the oak bookcase. gstack's `/browse` was not among this session's skills; the desktop app's own browser was used.
+- Not done: nothing was built, run or timed; nothing was tried in the application's window, on a real library or at 100,000 books.
+
+### Where version 0.6 leaves Armarius
+
+- **What is there.** Seven versions in the eleven days from 0.1.0 (2026-11-27) to 0.6.0, sixteen days after the first commit. Some 50,900 lines of Rust and 29,300 of interface (the stylesheet is 4,829 of them), 107 commands, 388 tests of the Rust and 342 of the interface (the journal's last counts). Of the seven serious points of 2026-12-02, six are closed in the code and the seventh, "the whole library lives in the window", is version 0.7.
+- **Real use finds what reading does not.** Every fault the maintainer met while using a build had passed the reviews and the tests: the opening of a library on a synced folder (40 s for 1,811 books, 2026-12-05), the search that felt late, the values of "What changes" not shown, an album cut over several screens, two files of a book given one name. The window is where the faults are, and nothing drives it but a person's hands: every entry of the journal since 2026-12-02 ends on "not tried in the application's window", and none of the fourteen points of "What only the maintainer can try" is marked as done. Session 20 is the answer to this as much as to the figures.
+- **The order of the work was not kept.** Version 0.6 took in four things beside its sessions (PDF files, comics read as pages, a PDF made into a CBZ, two more stores), each asked for by the maintainer while using it. The roadmap's first rule ("no new field of work") says otherwise. Version 0.7 says what it does with such things: put right as they come, no new field opened.
+- **What grows without being asked.** 77 `eslint-disable` in `src/` (67 on 2026-12-03); 30 sizes of text in the stylesheet (26 on 2026-12-06); `lib.rs` at 1,887 lines (1,629 after "Tidying"); `arbitrate` still one function.
+
+### Findings
+
+| Finding | Where | |
+|---|---|---|
+| Of the 1.7 MB of the window's code, the 17 languages are 1.14 MB (their JSON without its spaces; English 67 KB, French 80 KB): all are taken in when the script is built, one is shown **[seen]** | `src/i18n.ts:7` | medium; **closed** (session 21): English is in the first file, the language shown is read before the window is drawn, each other language when it is chosen. The first file is 574.71 kB (2,135.78 kB before, by `pnpm build`; the 1.7 MB here was counted otherwise), the four pages seldom opened are files of their own |
+| Nothing is painted before the script has run: the page holds an empty `#root` **[seen]** | `index.html` | medium; **closed** (session 21): the column and the page's ground are painted in the colours of the theme last shown (`public/frame.js`, `src/frame.ts`). Not its textures (the grain of a bookcase's wood, a wallpaper), nor the size of the interface: they come with the script |
+| Adding one book still reads the folder twice, loads the index, then the library **[seen]** | `folder/add.rs:296`, `:326-330` | high; **closed** (session 22): the index is read whole first only when it does not hold this library yet; the new folders alone are read after (`index::read_places`), and the books added are sent back (`AddReport.books`). 30 ms at 10,000 books (5.2 s before) |
+| No code looks at whether the index is damaged: one that cannot be opened keeps the library shut (open since session 2) **[seen]** | `folder/index.rs` | medium; **closed** (session 22): an index SQLite calls damaged or not a database (`PRAGMA quick_check`) is set aside as `index.damaged-<time>.db`, made again from the folder, with a line in the journal of faults, and the window says so (`indexRemade`); the thumbnails are kept |
+| The index keeps a book as one text (`view`), with no column to order on. A search already answers numbers alone (`Found.ids`), so "the numbers in order" is one step from here, not a new way of asking **[seen]** | `folder/index.rs:154-165`, `folder/find.rs:506` | sessions 23 and 24 |
+| No test, script or note starts the application and drives its window **[seen]** | `scripts/`, `.github/` | high; **closed** (session 20): `scripts/window-run.mjs` starts the application built for release and drives it through WebView2's debugging port, by hand and on Windows only; not in the workflow |
+| A message lies over the title of a book's page for as long as it shows (15 s, 45 for a failure), 1,440 wide **[seen]** | `src/components/Messages.tsx` | low; 0.9 |
+| No key takes back the last gesture: nothing in `src/` listens for Ctrl+Z, though each book keeps its earlier cards **[seen]** | `src/gestures.ts` | medium; 0.8 |
+| The menu counts every book of the library as "To organize" (1,704 of 1,704), at every opening | the menu | low; 0.9 |
+| Shelves are reached from the menu and from the Library's head; one entry of the menu's nine has an icon | `src/App.tsx` | low; 0.9 |
+| calibre's custom columns other than a series are not read **[seen]**; whether the first opening says so was not looked at | `calibre.rs:118-134` | medium; 1.0 |
+
+What the window shows, beside the table: the Series page is still the one that looks finished; the dark theme holds together better than the light one, which is grey on grey with a pill for every control; on the oak bookcase the titles hang under each shelf's board, on the back of the shelf below, and the column's small lines are still lost in the grain.
+
+## The sessions of version 0.7
+
+Written on 2026-12-08, on `main` at `6f48f03` (version 0.6.0). Version 0.7 is the roadmap's second step to 1.0, "Fast at 100,000". It shows nothing new: the same pages and the same gestures.
+
+The rules are those of the sessions before: one branch and one pull request each, the checks of the workflow pass on the pull request, the roadmap loses its line, the journal gains its entry with what was not tried, and this page's tables are brought up to date. Each session brings the tests of what it writes. One rule more: **a session that says "faster" gives the figure before and after**, from `measure` or from session 20's run. The made-up libraries go in a folder of their own under a work folder, never at a disk's root.
+
+| | Session | Touches | Starts after |
+|---|---|---|---|
+| 20 | Timed in the window (**done**, 2026-12-08) | new files only (`scripts/`), and `examples/measure.rs` | nothing |
+| 21 | The start (**done**, 2026-12-08) | `index.html`, `src/main.tsx`, `src/i18n.ts`, the pages loaded by `src/App.tsx`, `useLibrary`, `useWatch`; `get_releases` in `lib.rs` | nothing |
+| 22 | The Rust side's small costs (**done**, 2026-12-08) | `folder/add.rs`, the filters' lists of `folder/find.rs`, the opening of `folder/index.rs`, `rescan_library` | nothing |
+| 23 | Columns and a key of order | `folder/index.rs`, `folder/find.rs` | 22 |
+| 24 | One question, the numbers in order | `folder/find.rs`, new commands in `lib.rs`, the two stand-ins (`src/testing/backend.ts`, `src/devMock.ts`) | 23 |
+| 25 | The window shows what it asks | `src/`, alone on it | 21, 24 |
+| 26 | Series, Authors and the rest from the index | `src/`, `library.rs`, the commands of `lib.rs` that load the library | 25 |
+| 27 | The budgets in the workflow | `.github/workflows/ci.yml`, `examples/measure.rs` | 20, 26 |
+| 28 | Version 0.7 published | the version, the documents | everything above merged |
+
+Sessions 20, 21 and 22 can run together. From 23 to 26 the sessions follow one another: they are one change, cut so that each pull request passes alone. If that change takes longer than the rest, what sessions 20 to 22 bring can be published by itself.
+
+### 20. Timed in the window
+
+New files only, as session 4 was. Nothing in the product changes.
+
+- A script starts the application built for release on a made-up library (`ARMARIUS_DATA_DIR`), with WebView2's debugging port open (`WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS`), and drives the window through it.
+- Timed at 1,000, 10,000 and 100,000 books, each several times: from the start to the page's head, and to the first covers; a key typed (one letter, a word) to the list drawn; a book marked read to the wall drawn again; a scroll down the wall and down the table (the frames longer than 16 ms, and the longest); the bytes the window is sent at the opening; the memory it holds once open.
+- The made-up covers at the size of real ones (the journal says they were smaller), so that the thumbnails and the scroll are timed on what a real library gives.
+- `measure` takes ceilings and fails above one (session 27 needs it).
+- A second way to use the run: every page opened one after the other and a picture kept of each. It is the "one run through the whole application" of a release.
+- Windows only: WebKit on a Mac has no such port. Said in the journal.
+
+Done when: the journal has the table for 0.6.0, the roadmap's "not measured yet" are figures, and the budgets that concern the window are set from them.
+
+**Done on 2026-12-08** (pull request 56; see the journal, "Timed in the window"), in the application's window on the maintainer's computer only. `scripts/window-run.mjs` builds the application for release with an identifier of its own (`app.armarius.window-run`: the single-instance plugin would hand the start over to an Armarius already open), makes the libraries and their data folders, times five starts at each size through WebView2's debugging port, and with `pages` opens every page and keeps a picture of each (19). No package added: Node's own `WebSocket` speaks to the port. The table for 0.6.0 (`6f48f03`) and the same run on `main` after session 21 (`c9f6728`) are in the journal; the roadmap's "not measured yet" are figures, and the budgets of the window are in "Fast at any size". The made-up covers can be the size of real ones (`make_library --real-covers`: 1,466 × 2,200 px, 765 KB, a thumbnail of 26.6 KB, after 150 of the maintainer's covers); the first reading of 100,000 books takes 13.2 min with them (3.5 min with the small ones). `measure --ceiling <measure>=<limit>` ends with the code 1 above a limit, and refuses a name it does not know. **Seen on the way**: after session 21 the head is drawn at 0.92 s at 100,000 books (2.39 s), but the first screen of covers comes later (3.27 s, 2.43 s with 0.6.0), with a second reading of the library under way in three starts of five, most likely the release check's; `public/frame.js` runs in WebView2 (no breach of the content security policy). **Not asked, done**: the watch of the series is turned off in the made-up data folders (a first opening would check 28,862 made-up series on the internet). **Not done**: the run is not in the workflow (it needs a release build and a screen); `pages` adds, organizes, reads, converts and sends no book. **Not tried**: macOS and Linux (WebKit has no such port); a screen at a fixed refresh rate (Windows moved it between 60 and 120 Hz); files not in the system's cache; a real library and real EPUB files; why the table's frames are long at 1,000 and 10,000 books and not at 100,000.
+
+### 21. The start
+
+On `src/` and one command. What the window does before the library has come.
+
+- `index.html` paints the frame (the column, the page's ground) in the colours of the theme last shown, before the script has run.
+- The page's head and an empty wall are drawn while the library is awaited (`src/App.tsx:810`: the menu is there and the page is empty today, or holds one sentence while the folder is read).
+- The library is asked once: `get_releases` no longer loads it beside `get_library`.
+- The language shown and English are loaded at the start, the fifteen others when one is chosen (`import.meta.glob` without `eager`); the tests of the languages keep reading every file.
+- Settings, "To organize", E-readers and Missing books are loaded when they are asked for, as the reader already is.
+
+Done when: a test of the window shows the head drawn before the library answers; the first file of the build is under a figure the session sets (some 500 KB are expected, of 1.7 MB); session 20's run gives the start before and after.
+
+**Done on 2026-12-08** (pull request 54; see the journal, "The start"), looked at in a browser on the test library (light theme, oak bookcase) and not in the application's window. The frame is painted before the script, in the theme's colours and not its textures; the library's head and an empty wall (bare shelves on a bookcase) while the library is awaited; one language at the start; Settings, "To organize", E-readers and Missing books loaded when asked, and read ahead once the window is idle. The first file is **574.71 kB** (2,135.78 kB before, by `pnpm build`): above the 500 expected, React alone being 207 kB of it; the figure set is **600 kB**, Vite's warning limit (`chunkSizeWarningLimit`), so that a build whose first file grows past it says so. A book's page (some 35 kB) and the cutting of an imported wallpaper (18 kB) could still leave it. `get_releases` no longer reads the library: it measures the results against the books the opening read (`BooksRead` in `lib.rs`). **Not done**: the library is still read twice at the start, not once, since `check_releases` reads it itself, after the library is shown (four times before: the two openings asked together, the check, and the results asked after it). **Not asked, done**: the release check is no longer started at every change of the books (each part of the thumbnails made, each book marked read: two readings of the whole library each time), only when a library is opened and when a book of a new series comes. **Not tried**: the application's window (WebView2), and whether its security policy lets `public/frame.js` in; the start was not timed there, which is session 20's run.
+
+### 22. The Rust side's small costs
+
+Rust only, in files session 21 does not touch.
+
+- One book added reads its new folders alone and sends back the book, not the library (`folder/add.rs:296`, `:326-330`).
+- The filters' lists in 50 ms at 100,000 books (113 ms): an index on the publisher, the five counts not made again when nothing they count changed; a ranked search asks the full-text table once (`folder/find.rs`).
+- An index that cannot be opened is set aside under another name and made again from the folder; the thumbnails are kept, and the window is told.
+- The reading after an update takes no longer than the first reading (4.5 min against 3.5 at 100,000 books).
+- "Read the folder again" sends how far it is (`rescan_library` sends nothing; session 17 shows a bar with no measure).
+
+Done when: `measure` gives a book added at 100,000 books before and after; a test damages the index and the library opens with its books; the bar of a reading by hand moves.
+
+**Done on 2026-12-08** (see the journal, "The Rust side's small costs"), measured outside the application's window. A book added reads its own folders and sends back the books added (`AddReport.books`): **30 ms** at 100,000 books (70 s before) and at 10,000 (5.2 s); the window merges them, and session 25 has the rest. The filters' lists are counts kept in the index (`facet_counts`), changed with each book: **9.1 ms** at 100,000 books (97 ms before), 1.3 ms at 10,000 (9.2). An index SQLite calls damaged or not a database is set aside (`index.damaged-<time>.db`), made again from the folder with its thumbnails kept, written in the journal of faults and said in the window (`indexRemade`); two tests damage it. The reading after an update empties the search's tables once instead of rewriting each book's rows: 365 s at 100,000 books against 431 for the first reading (416 against 378 before). "Read the folder again" sends the opening's steps (`library-reading`), and a test follows them. **Not done**: the ranked search still asks the full-text table twice: asking once ranks every book a letter finds, slower for the large answers (144 ms against 96 at 100,000 books); measured and kept. No index on the publisher: nothing asks for it once the counts are kept. **Not asked, done**: `measure` emptied its data folder while the index was still open, so its first readings after the first run had nothing to do; it closes the index first. **Not tried**: the application's window, a real library, an index really damaged by a cut.
+
+### 23. Columns and a key of order
+
+Rust only. What the roadmap's "The index does the searching" says stands in the way.
+
+- A column for each thing a list is ordered or grouped on: the title, the author as sorted, the series and its number, the cycle and its number, the first publication, the date added, the rating, read or not. Written with `view`, in the same write.
+- A key of order for each book and each of these names, made for the language shown and made again when it changes. To decide in the session, and to write down: a key made by a collation in Rust, or the place of each book in the order. From session 25 the window orders nothing, so the two orders need not agree; until then the session checks its order against the window's (`Intl.Collator`) on names in the 17 languages and writes down where they differ.
+- Series and authors are rows of the index: the name, its key, how many books, the years, the first covers.
+- What each e-reader holds goes into a table, so that the filter by reader is asked in SQL.
+- The index's version changes: every card is read once more at the first opening after the update. The thumbnails are not made again, and the window does not wait (session 2).
+
+Done when: a test reads SQLite's plan and an ordered question walks an index; the order of a thousand names is the window's, or the differences are listed; at 100,000 books the reading after the update takes no longer than the first.
+
+### 24. One question, the numbers in order
+
+Rust, and the two stand-ins. The commands the window has today stay until session 26, so that each pull request passes.
+
+- One question takes the words, the filters and the order, and answers how many books and their numbers in order, as bytes (400 KB at 100,000 books). A search already answers numbers alone; what changes is the order, and the case with no word.
+- The lines of some books, by their numbers: what the wall and the table draw (title, authors, series and number, the thumbnail, read, the e-readers' dots, the formats), a few hundred at a time. One book whole, for its page.
+- The list of series and the list of authors, each with its words: a word finds a series by its books too.
+- The two stand-ins answer the same questions as the Rust side, from the test library.
+
+Done when: `measure` gives each order, with no word, a word, one letter and two filters, under 50 ms at 100,000 books; one letter is 73 ms today.
+
+### 25. The window shows what it asks
+
+On `src/`, alone on it. The largest change to the window since it was written, and the one 0.8 stands on.
+
+- The wall and the table hold the numbers in order and ask for the lines of what is drawn and of a screen ahead. The lines are kept, within a number. A line that has not come yet shows a place in its stead: the scroll never waits.
+- The choice, Shift with a click, Ctrl+A, the arrows and Delete go by numbers; "choose all" asks for no line.
+- The search, the filters, a shelf's page, the palette, back and forward (the place kept as a book's number) and the reading tabs go through the same question.
+- A book changed has its line asked again, and nothing else. The filters' lists, the shelves and the releases are asked again when an event says that what they show changed (`src/useWatch.ts`, `src/finding.ts`).
+- The table orders nothing and its rows are memoized; the words typed leave `App`.
+
+Done when: the tests of the window pass on the new stand-in, none loosened; in session 20's run at 100,000 books the budgets of the window hold: a key to the list drawn, a book marked read to the wall drawn, a scroll with no long frame.
+
+### 26. Series, Authors and the rest from the index
+
+The window and the commands, after session 25.
+
+- The Series and Authors pages, a series' page and an author's, Missing books, the E-readers' page, the choosing of books in "To organize" and the duplicates each ask their own question. No command loads the library for a side question (the list is in "Review of 2026-12-06").
+- `get_library` no longer carries the books. After an adding, a reading of the folder, an e-reader plugged in or a change from outside, the window is told what changed and asks again what it shows.
+- The Series and Authors pages search through the index: `tag:fantasy` typed there answers (open since 2026-12-02).
+- The commands session 24 kept for this are removed.
+
+Done when: nothing in `src/` holds every book; at 100,000 books the window is sent under 5 MB at the opening (54 MB) and the library opens with nothing to do in 300 ms (600 ms).
+
+### 27. The budgets in the workflow
+
+- At 10,000 books, with `measure`'s ceilings: a search for a word, an opening with nothing to do, the bytes sent at the opening, a book changed. Each ceiling at twice what GitHub's runners give over ten runs, so that only a real slowing fails.
+- The size of the build's first file, with a ceiling.
+- Not in the workflow: session 20's run in the window (it needs the application built for release and a screen). It is run by hand before a release.
+
+Done when: a pull request made to slow the search down fails, and one that changes nothing passes ten times of ten.
+
+### 28. Version 0.7 published
+
+- Session 20's run, both ways, on the build that will be published: the figures against the budgets in the journal, and the pictures of every page looked at.
+- The update from 0.6.0 on Windows and on a Mac. It is the first whose index is made again at 100,000 books' cost: on the maintainer's library, how long the first opening takes, and that the wall shows the right covers after.
+- The README and the website say what 0.7 brings.
+
+What only the maintainer can try before the tag: the update on the real library, on its synced folder; the wall and the table scrolled by hand; a search typed fast; a Mac.
+
+### Two other ways, weighed
+
+Both were put to the maintainer, who chose the whole plan above on 2026-12-08. They are kept here for what each would have cost.
+
+- **Fast up to 20,000 books.** The window keeps every book, and what sessions 20 to 22 bring is joined by lists brought up to date by the book that changed (the order, the series, the authors). Three or four sessions in place of nine, and enough for nearly every real library: at 10,000 books each figure is a tenth of what it is at 100,000. The roadmap's promise becomes "20,000", the seventh serious point of this page stays half done, and every page 0.8 adds is written on lists that the change would take away later.
+- **Version 0.7 in two.** Sessions 20 to 22 published as 0.7, and sessions 23 to 26 as a version of their own before 0.8. The same work in the same order; what is felt at 2,000 books reaches the testers a week sooner, and the large change goes out alone, where a fault it brings is easier to name.
+
+### What 0.7 leaves to the versions after it
+
+So that no session takes them in: the wall grouped by series, author, tag or year, the home page, the Tags page, several books edited at once, Ctrl+Z (0.8: each asks the index a new question, on what session 24 made); a second size of thumbnail, the stylesheet's named values, the Library's head, a book's page, the messages over a title (0.9); Linux, the testers, the guide (1.0). Of "Checked at every change", the rules turned off and the tests of the table, a book's page, the reader, the settings and "To organize" still wait for a session of their own: session 25 rewrites the wall and the table, and brings their tests with it.

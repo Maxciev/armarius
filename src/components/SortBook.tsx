@@ -3,14 +3,17 @@ import { CoverTile, CoverViewer, type ViewCover } from "./CoverViewer";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
+import { open } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { errorMessage } from "../library";
+import { errorMessage, IMAGE_EXTENSIONS } from "../library";
 import type { BookDetails, OwnCovers, SpareCover } from "../types";
 import {
   canTypeOwn,
   chosenCover,
   coverLabel,
   fieldRows,
+  LANGUAGE_CODES,
+  languageName,
   ownStart,
   ownTextOf,
   parseOwn,
@@ -54,14 +57,27 @@ interface Props {
   onCoverChanged?: () => void;
 }
 
-/** The boxes to type one field's own value in: a text, a list, a series and its number, a date. */
+/** The boxes to type one field's own value in: a text, a list, a series and its number, a date,
+ * a summary, a language. */
 function OwnEditor({ field, label, input, error, onType }: { field: OwnKey; label: string; input: OwnInput; error?: string; onType: (input: Partial<OwnInput>) => void }) {
   const { t } = useTranslation();
   const errorId = `own-${field}-error`;
   const common = { dir: "auto" as const, "aria-label": label, "aria-invalid": error ? true : undefined, "aria-describedby": error ? errorId : undefined };
   return (
     <div className="own-editor">
-      {field === "authors" ? (
+      {field === "languages" ? (
+        // the book's main language; the others it has are kept after it
+        <select {...common} value={input.text} onChange={(e) => onType({ text: e.currentTarget.value })}>
+          <option value="">{t("book.formLanguageNone")}</option>
+          {[...new Set([...(input.text ? [input.text] : []), ...LANGUAGE_CODES])].map((code) => (
+            <option key={code} value={code}>
+              {languageName(code)}
+            </option>
+          ))}
+        </select>
+      ) : field === "comments" ? (
+        <textarea {...common} className="own-summary" rows={6} value={input.text} placeholder={t("book.formSummaryHint")} onChange={(e) => onType({ text: e.currentTarget.value })} />
+      ) : field === "authors" ? (
         <textarea {...common} rows={Math.max(2, input.text.split("\n").length)} value={input.text} placeholder={t("book.formAuthorsHint")} onChange={(e) => onType({ text: e.currentTarget.value })} />
       ) : field === "series" || field === "cycle" ? (
         <div className="own-series">
@@ -108,6 +124,7 @@ export function SortBook({ decision: d, choice, position, total, currentThumb, o
     if (currentSummary === null && bookId !== undefined) {
       invoke<BookDetails>("book_details", { id: bookId })
         .then((details) => setCurrentSummary(details.description ?? ""))
+        // (the summary kept is only shown beside the one found: without it, the choice is still there)
         .catch(() => setCurrentSummary(""));
     }
   };
@@ -136,8 +153,20 @@ export function SortBook({ decision: d, choice, position, total, currentThumb, o
         const { [key]: _, ...rest } = o;
         return rest;
       }
-      return o[key] ? o : { ...o, [key]: ownStart(d, key, before === "proposed") };
+      return o[key] ? o : { ...o, [key]: ownStart(d, key, before === "proposed", currentSummary) };
     });
+    // the summary typed starts from the book's own, fetched when it is not yet
+    if (pick === "own" && key === "comments" && before !== "proposed" && currentSummary === null && bookId !== undefined && !ownText.comments) {
+      invoke<BookDetails>("book_details", { id: bookId })
+        .then((details) => {
+          const summary = details.description ?? "";
+          setCurrentSummary(summary);
+          const start = ownStart(d, "comments", false, summary);
+          // (unless something was typed meanwhile)
+          setOwnText((o) => (o.comments && !o.comments.text ? { ...o, comments: start } : o));
+        })
+        .catch(() => setCurrentSummary(""));
+    }
   };
   const typeOwn = (key: OwnKey, input: Partial<OwnInput>) => setOwnText((o) => ({ ...o, [key]: { ...(o[key] ?? { text: "" }), ...input } }));
 
@@ -151,6 +180,7 @@ export function SortBook({ decision: d, choice, position, total, currentThumb, o
     if (bookId === undefined) return;
     invoke<OwnCovers>("book_own_covers", { id: bookId })
       .then(setOwn)
+      // (the covers kept in reserve are only offered: without them the book has its cover and the covers found)
       .catch(() => setOwn(null));
   }, [bookId]);
   useEffect(loadOwn, [loadOwn]);
@@ -197,6 +227,26 @@ export function SortBook({ decision: d, choice, position, total, currentThumb, o
       onCoverChanged?.();
     } catch (e) {
       setCoverError(e);
+    }
+  };
+  /** An image of this computer becomes the book's cover, as from the book's page; the one it replaces is kept in the history. */
+  const [pickingFile, setPickingFile] = useState(false);
+  const coverFromFile = async () => {
+    if (bookId === undefined) return;
+    setCoverError(null);
+    setPickingFile(true);
+    try {
+      const picked = await open({ multiple: false, title: t("book.coverDialog"), filters: [{ name: t("book.imageType"), extensions: IMAGE_EXTENSIONS }] });
+      if (typeof picked !== "string") return;
+      await invoke("book_set_cover", { id: bookId, path: picked });
+      setDraft((c) => ({ ...c, cover: "current" }));
+      setCoverStamp((n) => n + 1);
+      loadOwn();
+      onCoverChanged?.();
+    } catch (e) {
+      setCoverError(e);
+    } finally {
+      setPickingFile(false);
     }
   };
 
@@ -468,6 +518,13 @@ export function SortBook({ decision: d, choice, position, total, currentThumb, o
           ))}
         </div>
         {d.covers.length === 0 ? <p className="muted small">{t("sort.coverNone")}</p> : null}
+        {sharpenId !== undefined ? (
+          <p>
+            <button type="button" className="secondary" onClick={coverFromFile} disabled={pickingFile}>
+              {t("book.coverFromFile")}
+            </button>
+          </p>
+        ) : null}
         {coverError ? (
           <p className="banner banner-error" role="alert">
             {errorMessage(coverError)}

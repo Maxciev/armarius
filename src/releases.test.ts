@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { byReleaseDate, fmtReleaseDate, isRecent, releaseTime, sourceLabel } from "./releases";
-import type { Volume } from "./types";
+import { byReleaseDate, fmtReleaseDate, isRecent, releasesByList, releaseTime, sourceLabel } from "./releases";
+import type { ReleaseStore, UnitResult, Volume } from "./types";
 
 function volume(date: string | null, year: number | null = null): Volume {
   return { position: 1, title: "A Dream of Spring", date, year, url: null, status: "upcoming", ownedBookId: null, firstSeen: 0, extra: false, publisher: null, isbn: null };
@@ -36,5 +36,40 @@ describe("sources", () => {
     expect(sourceLabel("hardcover")).toBe("Hardcover");
     expect(sourceLabel("isfdb")).toBe("ISFDB");
     expect(sourceLabel("wikidata")).toBe("Wikidata");
+  });
+});
+
+describe("lists", () => {
+  const vol = (position: number, title: string, status: Volume["status"]): Volume => ({ ...volume(null), position, title, status });
+  const unit = (series: string, sourceName: string, sourceUrl: string, volumes: Volume[]): UnitResult => ({
+    key: `s:${series}`,
+    series,
+    cycle: null,
+    status: "ok",
+    source: "hardcover",
+    sourceName,
+    sourceUrl,
+    error: null,
+    checkedAt: 0,
+    firstCheckedAt: 0,
+    byCycle: false,
+    volumes,
+  });
+
+  it("shows once a list the library files under two names", () => {
+    const pern = "https://hardcover.app/series/dragonriders-of-pern-publication-order";
+    const store: ReleaseStore = {
+      lastRun: null,
+      units: {
+        "s:The Dragonriders of Pern": unit("The Dragonriders of Pern", "Dragonriders of Pern (Publication Order)", pern, [vol(1, "Dragonflight", "missing"), vol(24, "Dragon's Code", "owned")]),
+        "s:Dragonriders of Pern": unit("Dragonriders of Pern", "Dragonriders of Pern (Publication Order)", pern, [vol(1, "Dragonflight", "owned"), vol(24, "Dragon's Code", "missing")]),
+        "s:Pern": unit("Pern", "Harper Hall of Pern", "https://hardcover.app/series/harper-hall-of-pern", [vol(1, "Dragonsong", "owned")]),
+      },
+    };
+    const lists = releasesByList(store);
+    expect(lists.map((l) => l.names)).toEqual([["Dragonriders of Pern", "The Dragonriders of Pern"], ["Pern"]]);
+    expect(lists[0].series).toBe("Dragonriders of Pern");
+    // owned under either name: owned
+    expect(lists[0].volumes.map((v) => v.volume.status)).toEqual(["owned", "owned"]);
   });
 });

@@ -5,8 +5,8 @@
 //! the layout is dropped: a paragraph gives a line. Nothing here fails loudly: a file that
 //! cannot be understood, or one protected against copying (DRM), gives no text.
 //!
-//! Not read: PDF (its text needs a whole engine, and many are pictures of pages), comics (CBZ,
-//! CBR: pictures), DjVu, LIT and KFX.
+//! PDF is read by the converter's engine (see `bookfile::text`). Not read: comics (CBZ, CBR:
+//! pictures), DjVu, LIT and KFX.
 
 use super::plain;
 use std::fs::File;

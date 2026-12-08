@@ -1,12 +1,21 @@
 // The release watch: the volumes of each series that came out, checked in the background once
 // the library is open, or when asked. Results arrive one series at a time while a check runs.
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type { LibraryView, ReleaseStore, WatchEvent } from "./types";
-import type { WatchProgress } from "./components/WatchBar";
 import { releasesBySeries } from "./releases";
+import { say, sayFailed } from "./messages";
+import { doing, over } from "./underWay";
+import i18n from "i18next";
+
+/** How far a check of the series is: shown with what is being done (`UnderWay.tsx`). */
+export interface WatchProgress {
+  done: number;
+  total: number;
+  current: string;
+}
 
 export function useWatch(lib: LibraryView | null, fail: (error: unknown) => void) {
   const [releases, setReleases] = useState<ReleaseStore | null>(null);
@@ -25,7 +34,11 @@ export function useWatch(lib: LibraryView | null, fail: (error: unknown) => void
         } else {
           setWatchRunning(false);
           setWatchProgress(null);
-          invoke<ReleaseStore>("get_releases").then(setReleases);
+          const { checked, notFound, errors } = event.summary;
+          say(i18n.t("watch.summary", { checked, notFound, errors }), { about: i18n.t("watch.title") });
+          invoke<ReleaseStore>("get_releases")
+            .then(setReleases)
+            .catch((e) => sayFailed(i18n.t("said.releasesNotRead"), e));
         }
       }),
       listen("releases-error", (e) => {
@@ -34,9 +47,6 @@ export function useWatch(lib: LibraryView | null, fail: (error: unknown) => void
         fail(e.payload);
       }),
     ];
-    invoke<ReleaseStore>("get_releases")
-      .then(setReleases)
-      .catch(() => {});
     return () => {
       unlisten.forEach((p) => p.then((f) => f()));
     };
@@ -54,11 +64,38 @@ export function useWatch(lib: LibraryView | null, fail: (error: unknown) => void
     [fail],
   );
 
-  // Once the library is open, check the series that are due (in the background).
+  // In the one place for what is being done, with its Stop.
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- the watch of the series starts once the library is there: a job of its own, not drawn state
-    if (lib) startWatch(false);
-  }, [lib, startWatch]);
+    if (watchRunning)
+      doing(
+        { kind: "releases", done: watchProgress?.done ?? 0, total: watchProgress?.total ?? 0, current: watchProgress?.current ?? "" },
+        { run: () => invoke("cancel_releases"), failed: "said.releasesNotStopped" },
+      );
+    else over("releases");
+  }, [watchRunning, watchProgress]);
+  useEffect(() => () => over("releases"), []);
+
+  // Once the library is open: the results of the last checks, measured against the books the
+  // window was just sent (the opening's reading, kept for them: no second reading of the
+  // library), then the series that are due are checked, in the background. Checked again for
+  // another library, and when a series comes (books added), which is due at once; not at each
+  // other change of the books (a thumbnail made, a book marked read), as each check reads the
+  // whole library.
+  const folder = lib?.folder ?? null;
+  const seriesNames = useMemo(() => (lib ? [...new Set(lib.books.flatMap((book) => (book.series ? [book.series] : [])))].sort().join("\n") : ""), [lib]);
+  const resultsAsked = useRef(false);
+  useEffect(() => {
+    if (!folder) return;
+    if (resultsAsked.current) {
+      void startWatch(false);
+      return;
+    }
+    resultsAsked.current = true;
+    invoke<ReleaseStore>("get_releases")
+      .then(setReleases, (e) => sayFailed(i18n.t("said.releasesNotRead"), e))
+      // (after: the check keeps its own reading for the results asked once it is over)
+      .finally(() => void startWatch(false));
+  }, [folder, seriesNames, startWatch]);
 
   const releasesMap = useMemo(() => releasesBySeries(releases), [releases]);
   const missingCount = useMemo(() => [...releasesMap.values()].reduce((n, s) => n + s.volumes.filter((v) => v.volume.status === "missing" && !v.volume.extra).length, 0), [releasesMap]);

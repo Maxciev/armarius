@@ -4,48 +4,19 @@ import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
-import type { Book, BookDetails, BookEdit, LibraryView, OwnCovers } from "../types";
+import type { Book, BookDetails, BookEdit, Gone, LibraryView, OwnCovers } from "../types";
 import { CoverTile, CoverViewer, type ViewCover } from "./CoverViewer";
 import { ConvertPanel } from "./ConvertPanel";
 import { CoverSharpen } from "./CoverSharpen";
-import { cycleOf, errorMessage, fmtBytes, thumbUrl, type ShelfBy } from "../library";
+import { cycleOf, errorMessage, fmtBytes, IMAGE_EXTENSIONS, thumbUrl, type ShelfBy } from "../library";
 import { readableFormat } from "../reading";
 import { confirmFirst } from "../dialogs";
+import { say, sayFailed } from "../messages";
+import { sayWhereItWent } from "../libraryBin";
 import type { Shelves } from "../finding";
 import { BookShelves } from "./Shelves";
-import { coverLabel, fmtPubdate, languageName, renderMessage, renderSource, safeSummary, seriesText, type CoverSearch } from "../sorting";
+import { coverLabel, fmtPubdate, LANGUAGE_CODES, languageName, renderMessage, renderSource, safeSummary, seriesText, summaryToText, textToSummary, type CoverSearch } from "../sorting";
 
-/** Languages offered in the edit form (ISO 639-2 codes, as the cards hold them). */
-const LANGUAGE_CODES = [
-  "eng",
-  "fra",
-  "deu",
-  "spa",
-  "ita",
-  "por",
-  "nld",
-  "rus",
-  "ukr",
-  "pol",
-  "tur",
-  "jpn",
-  "kor",
-  "zho",
-  "ara",
-  "heb",
-  "swe",
-  "dan",
-  "nor",
-  "fin",
-  "ces",
-  "hun",
-  "ron",
-  "ell",
-  "cat",
-  "lat",
-];
-// (an AVIF image is decoded by the window, when Armarius asks: see avif.ts)
-const IMAGE_EXTENSIONS = ["jpg", "jpeg", "png", "webp", "avif"];
 /** Card field → the label it has elsewhere in the interface. */
 const FIELD_LABELS: Record<string, string> = {
   title: "sort.fields.title",
@@ -82,27 +53,6 @@ interface Props {
   readAt?: number;
   /** The library's shelves, where it keeps some: the book is put on them from here. */
   shelves?: Shelves;
-}
-
-/** The summary as plain text, one paragraph per block, for the edit box. */
-export function summaryToText(html: string): string {
-  const doc = new DOMParser().parseFromString(html.replace(/<br\s*\/?>/gi, "\n").replace(/<\/(p|div|h[1-6]|li)>/gi, "\n\n"), "text/html");
-  return (doc.body.textContent ?? "")
-    .split(/\n{2,}/)
-    .map((p) => p.trim())
-    .filter(Boolean)
-    .join("\n\n");
-}
-
-/** Plain text typed by the user → simple HTML paragraphs. */
-export function textToSummary(text: string): string {
-  const escape = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  return text
-    .split(/\n\s*\n/)
-    .map((p) => p.trim())
-    .filter(Boolean)
-    .map((p) => `<p>${escape(p).replace(/\n/g, "<br>")}</p>`)
-    .join("");
 }
 
 interface Form {
@@ -178,7 +128,6 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onChanged
   const [cover, setCover] = useState<string | null>(null);
   const [form, setForm] = useState<Form | null>(null);
   const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
   // "Change the cover": what the sources hold, and the one picked
   const [covers, setCovers] = useState<{ searching: boolean; source: string; found: CoverSearch | null; chosen: string | null } | null>(null);
@@ -207,7 +156,6 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onChanged
     // eslint-disable-next-line react-hooks/set-state-in-effect -- another book: what was shown of the one before goes before it is read
     setDetails(null);
     setForm(null);
-    setNote(null);
     setError(null);
     coverRun.current += 1;
     setCovers(null);
@@ -221,6 +169,7 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onChanged
   const loadSpares = useCallback(() => {
     invoke<OwnCovers>("book_own_covers", { id })
       .then(setOwn)
+      // (the covers kept in reserve are only offered: without them the page has its cover and its search)
       .catch(() => setOwn(null));
   }, [id]);
   useEffect(() => {
@@ -235,8 +184,9 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onChanged
   useEffect(
     () => () => {
       coverRun.current += 1;
-      invoke("cancel_book_cover_search").catch(() => {});
+      invoke("cancel_book_cover_search").catch((e) => sayFailed(i18n.t("said.coverSearchNotStopped"), e));
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- when the page is left, in the language of that moment
     [],
   );
 
@@ -256,7 +206,11 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onChanged
         url = URL.createObjectURL(new Blob([bytes], { type: "image/jpeg" }));
         setCover(url);
       })
-      .catch(() => setCover(null));
+      .catch((e) => {
+        if (cancelled) return;
+        setCover(null);
+        sayFailed(t("said.coverNotRead"), e, { about: details.book.title });
+      });
     return () => {
       cancelled = true;
       if (url) URL.revokeObjectURL(url);
@@ -268,13 +222,12 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onChanged
   const change = async (action: () => Promise<unknown>, done: string | null) => {
     setBusy(true);
     setError(null);
-    setNote(null);
     try {
       await action();
       await reload();
       loadSpares();
       setCoverStamp((n) => n + 1);
-      setNote(done);
+      if (done) say(done, { about: details?.book.title });
       return true;
     } catch (e) {
       setError(e);
@@ -320,7 +273,7 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onChanged
 
   const closeCovers = () => {
     coverRun.current += 1;
-    if (covers?.searching) invoke("cancel_book_cover_search").catch(() => {});
+    if (covers?.searching) invoke("cancel_book_cover_search").catch((e) => sayFailed(t("said.coverSearchNotStopped"), e));
     setCovers(null);
     setCoverStamp((n) => n + 1);
   };
@@ -330,7 +283,6 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onChanged
     const run = ++coverRun.current;
     setForm(null);
     setError(null);
-    setNote(null);
     setCovers({ searching: true, source: "", found: null, chosen: null });
     const unlisten = await listen<string>("book-cover-search", (e) => {
       if (coverRun.current === run) setCovers((c) => (c ? { ...c, source: e.payload } : c));
@@ -380,8 +332,9 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onChanged
     setBusy(true);
     setError(null);
     try {
-      await invoke("book_remove", { id });
+      const gone = await invoke<Gone>("book_remove", { id });
       onRemoved(b.title);
+      sayWhereItWent(gone, { book: b.title });
     } catch (e) {
       setError(e);
       setBusy(false);
@@ -426,11 +379,6 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onChanged
       {error ? (
         <p className="banner banner-error" role="alert">
           {errorMessage(error)}
-        </p>
-      ) : null}
-      {note ? (
-        <p className="banner banner-ok" role="status">
-          {note}
         </p>
       ) : null}
 
@@ -713,7 +661,7 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onChanged
                     {f.converted ? ` · ${t("convert.from", { format: f.converted.from })}` : ""}
                   </span>
                 ))}
-                <ConvertPanel id={id} files={details.files} disabled={busy} onDone={() => void reload()} />
+                <ConvertPanel id={id} title={details.book.title} files={details.files} disabled={busy} onDone={() => void reload()} />
               </dd>
               {Object.keys(details.identifiers).length ? (
                 <>

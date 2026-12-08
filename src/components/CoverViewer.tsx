@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { sayFailed } from "../messages";
 
 /** One cover that can be looked at in large. */
 export interface ViewCover {
@@ -69,7 +70,7 @@ export function CoverViewer({ covers, start, chosen, onChoose, onClose }: Props)
           made.current.push(url);
           setFiles((known) => ({ ...known, [cover.key]: url }));
         })
-        .catch(() => {});
+        .catch((e) => sayFailed(t("said.coverNotShown"), e));
     }
   });
   useEffect(

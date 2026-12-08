@@ -9,7 +9,7 @@ use crate::calibre::{Book, CustomSeries};
 use crate::error::{AppError, AppResult};
 use crate::library;
 use rayon::prelude::*;
-use rusqlite::{Connection, params};
+use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
 use serde::Serialize;
 use sha2::{Digest, Sha256};
 use std::collections::{HashMap, HashSet};
@@ -91,6 +91,18 @@ pub(super) fn open(data: &Path) -> AppResult<Taken> {
     if !index_path(data).is_file() {
         close(data);
     }
+    // An index that cannot be opened keeps the library shut: when the file is damaged (or is no
+    // database at all), it is set aside and an empty one made, which the folder fills.
+    take(data).or_else(|error| match damage(data) {
+        Some(what) => {
+            set_aside(data, &what)?;
+            take(data).map_err(|again| AppError::new(again.code, format!("{} (the index was set aside after: {})", again.detail, error.detail)))
+        }
+        None => Err(error),
+    })
+}
+
+fn take(data: &Path) -> AppResult<Taken> {
     let kept = kept().entry(data.to_path_buf()).or_default().clone();
     let idle = kept.idle.lock().unwrap_or_else(PoisonError::into_inner).pop();
     let conn = match idle {
@@ -106,6 +118,93 @@ pub(super) fn open(data: &Path) -> AppResult<Taken> {
         kept.declared.store(true, Ordering::Release);
     }
     Ok(Taken { conn: Some(conn), kept })
+}
+
+// ---------------------------------------------------------------- A damaged index
+
+/// Whether an error of SQLite says the file is damaged, or is no database.
+fn is_damage(error: &rusqlite::Error) -> bool {
+    matches!(error.sqlite_error_code(), Some(rusqlite::ErrorCode::DatabaseCorrupt | rusqlite::ErrorCode::NotADatabase))
+}
+
+/// What is wrong with the index's file, when it is damaged; None when it is whole, or cannot be
+/// told (a file another program holds, say: only damage sets an index aside). Asked when the
+/// index fails, never on the way of a request that succeeds: SQLite's `quick_check` reads every
+/// page.
+fn damage(data: &Path) -> Option<String> {
+    let path = index_path(data);
+    if !path.is_file() {
+        return None;
+    }
+    let conn = Connection::open(&path).ok()?;
+    let _ = conn.busy_timeout(std::time::Duration::from_secs(20));
+    match conn.query_row("PRAGMA quick_check(1)", [], |r| r.get::<_, String>(0)) {
+        Ok(said) if said == "ok" => None,
+        Ok(said) => Some(said),
+        Err(error) if is_damage(&error) => Some(error.to_string()),
+        Err(_) => None,
+    }
+}
+
+/// Indexes set aside since the window last asked, by data folder: what to tell it.
+fn remade() -> MutexGuard<'static, HashMap<PathBuf, AppError>> {
+    static REMADE: OnceLock<Mutex<HashMap<PathBuf, AppError>>> = OnceLock::new();
+    REMADE.get_or_init(Default::default).lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// Sets a damaged index aside: `index.db` (with its `-wal` and `-shm`) takes the name
+/// `index.damaged-<time>.db`, kept for whoever wants to look into it. The thumbnails stay: they
+/// are named after the cards, not after the index. The next request makes an empty index,
+/// which `stale` says must be read from the folder. Written in the journal of faults, and kept
+/// for the window (`take_remade`).
+fn set_aside(data: &Path, what: &str) -> AppResult<()> {
+    // (Windows does not rename a file held open: this process's connections let it go first)
+    close(data);
+    let stamp = card::iso(std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0)).replace([':', '-'], "");
+    let mut name = format!("index.damaged-{stamp}.db");
+    let mut n = 2;
+    while data.join(&name).exists() {
+        name = format!("index.damaged-{stamp}-{n}.db");
+        n += 1;
+    }
+    let path = index_path(data);
+    // (several tries: an antivirus may hold the file a moment)
+    let mut moved = fs::rename(&path, data.join(&name));
+    for _ in 0..10 {
+        if moved.is_ok() {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(100));
+        moved = fs::rename(&path, data.join(&name));
+    }
+    moved.map_err(|e| AppError::new("indexDamaged", format!("{}: {what}; it could not be set aside: {e}", path.display())))?;
+    for end in ["-wal", "-shm"] {
+        let beside = data.join(format!("index.db{end}"));
+        if beside.exists() && fs::rename(&beside, data.join(format!("{name}{end}"))).is_err() {
+            let _ = fs::remove_file(&beside);
+        }
+    }
+    crate::faults::note("index", &format!("the index could not be opened ({what}): set aside as {name}, made again from the folder"));
+    remade().insert(data.to_path_buf(), AppError::new("indexRemade", name));
+    Ok(())
+}
+
+/// The index of this data folder was set aside since the last time this was asked: the window is
+/// told once ("indexRemade", the name it was given in the detail).
+pub fn take_remade(data: &Path) -> Option<AppError> {
+    remade().remove(data)
+}
+
+/// An error met while the index was read, which the index's own damage may explain: when it
+/// does, the index is set aside (see `set_aside`) and the error says so.
+pub(crate) fn when_damaged(data: &Path, error: AppError) -> AppError {
+    match damage(data) {
+        Some(what) => match set_aside(data, &what) {
+            Ok(()) => AppError::new("indexRemade", error.detail),
+            Err(not) => not,
+        },
+        None => error,
+    }
 }
 
 /// Lets go of the connections kept to a data folder's index: the idle ones are closed now, those
@@ -160,10 +259,13 @@ fn declare(conn: &Connection) -> AppResult<()> {
              card_size INTEGER NOT NULL,
              cover_mtime INTEGER,
              view TEXT NOT NULL,
-             about TEXT
+             about TEXT,
+             folder_key TEXT
          );
          CREATE TABLE IF NOT EXISTS files (book INTEGER NOT NULL, sha256 TEXT NOT NULL, title TEXT NOT NULL);
          CREATE INDEX IF NOT EXISTS files_book ON files (book);
+         -- a file being added is looked for by its content alone (`title_with_file`)
+         CREATE INDEX IF NOT EXISTS files_sha256 ON files (sha256);
          -- the cards still to be read (see `stale`): these hold only the rows marked so, which
          -- are none once the folder has been read, so that the question costs nothing
          CREATE INDEX IF NOT EXISTS books_cards_stale ON books (id) WHERE card_mtime < 0;
@@ -174,6 +276,13 @@ fn declare(conn: &Connection) -> AppResult<()> {
     if conn.prepare("SELECT about FROM books LIMIT 0").is_err() {
         conn.execute_batch("ALTER TABLE books ADD COLUMN about TEXT;")?;
     }
+    // Each folder as `names::key` has it, so that a reading of some places asks for their rows
+    // alone (`read_places`). It came after too: an older index gets the column, and the keys it
+    // lacks are made by the next such reading (`fill_keys`).
+    if conn.prepare("SELECT folder_key FROM books LIMIT 0").is_err() {
+        conn.execute_batch("ALTER TABLE books ADD COLUMN folder_key TEXT;")?;
+    }
+    conn.execute_batch("CREATE INDEX IF NOT EXISTS books_folder_key ON books (folder_key);")?;
     // What searching stands on (see `find`).
     find::prepare(conn)?;
     // An index made by an earlier version does not know everything this one keeps: every card is
@@ -266,7 +375,9 @@ pub struct ScanReport {
     /// ("book (conflicted copy).json", "book.sync-conflict-….json", "book-PC.json"…), as paths in
     /// the library with `/`. Nothing reads them: what they hold is for the user to look at.
     pub conflicts: Vec<String>,
-    /// Files a cut left half written (`….part`), as paths in the library with `/`.
+    /// Files a cut left half written (`….part`), as paths in the library with `/`; and the
+    /// folders of books an adding cut before their card (`Author/Title/`, ending with `/`: what
+    /// is in one goes with it).
     pub unfinished: Vec<String>,
     pub thumbs_made: usize,
     /// Thumbnails left to be made after the library opens (`Thumbs::Later`).
@@ -291,7 +402,7 @@ pub(crate) struct Found {
 
 /// Every book folder of the library: `<Author>/<Title>/book.json`.
 pub(crate) fn book_folders(library: &Path) -> AppResult<Vec<Found>> {
-    Ok(listed_books(library)?.into_iter().map(|book| book.found).collect())
+    Ok(listed_books(library)?.0.into_iter().map(|book| book.found).collect())
 }
 
 /// A book's folder as one listing of it shows it.
@@ -304,10 +415,21 @@ pub(crate) struct Listed {
     inner: Vec<String>,
 }
 
-/// Every book folder of the library, each listed once. Nothing is asked of a file apart: on a
-/// folder synced from the network (Google Drive's, say), each question about one file costs as
-/// much as the listing of a whole folder, and the listing says all that is needed.
-fn listed_books(library: &Path) -> AppResult<Vec<Listed>> {
+/// What one listing of a folder where a book's would be (`Author/Title`) found there.
+enum Listing {
+    Book(Listed),
+    /// A folder with no card: an adding makes the book's folder, copies its files in and writes
+    /// its card last, so a cut in between leaves this.
+    NoCard,
+    /// Not a folder, or one that cannot be listed.
+    Unlisted,
+}
+
+/// Every book folder of the library, each listed once, and the folders where a book's would be
+/// that hold no card. Nothing is asked of a file apart: on a folder synced from the network
+/// (Google Drive's, say), each question about one file costs as much as the listing of a whole
+/// folder, and the listing says all that is needed.
+fn listed_books(library: &Path) -> AppResult<(Vec<Listed>, Vec<String>)> {
     let mut authors: Vec<PathBuf> = Vec::new();
     for entry in fs::read_dir(library).map_err(|e| AppError::new("libraryUnreachable", format!("{}: {e}", library.display())))? {
         let entry = entry?;
@@ -318,35 +440,47 @@ fn listed_books(library: &Path) -> AppResult<Vec<Listed>> {
             authors.push(entry.path());
         }
     }
-    let mut found: Vec<Listed> = authors
+    let listed: Vec<Result<Listed, String>> = authors
         .par_iter()
         .flat_map_iter(|author| {
             let author_name = author.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
             let mut out = Vec::new();
             if let Ok(entries) = fs::read_dir(author) {
                 for entry in entries.flatten() {
+                    let name = entry.file_name().to_string_lossy().into_owned();
+                    let folder = format!("{author_name}/{name}");
                     // (a file is not a book's folder: listing it fails, as asking for its card did)
-                    if let Some(book) = list_book(&entry.path(), format!("{author_name}/{}", entry.file_name().to_string_lossy())) {
-                        out.push(book);
+                    match list_book(&entry.path(), folder.clone()) {
+                        Listing::Book(book) => out.push(Ok(book)),
+                        Listing::NoCard if !name.starts_with('.') => out.push(Err(folder)),
+                        Listing::NoCard | Listing::Unlisted => {}
                     }
                 }
             }
             out
         })
         .collect();
+    let (mut found, mut no_card): (Vec<Listed>, Vec<String>) = (Vec::new(), Vec::new());
+    for listing in listed {
+        match listing {
+            Ok(book) => found.push(book),
+            Err(folder) => no_card.push(folder),
+        }
+    }
     found.sort_by(|a, b| a.found.folder.cmp(&b.found.folder));
-    Ok(found)
+    no_card.sort();
+    Ok((found, no_card))
 }
 
 /// One listing of a book's folder: its card and its cover, and what does not belong there.
-/// None when it holds no card.
-fn list_book(dir: &Path, folder: String) -> Option<Listed> {
+fn list_book(dir: &Path, folder: String) -> Listing {
     // the names of a book's own files, as the system compares them (Windows and macOS do not
     // tell capitals from small letters)
     let is = |name: &str, own: &str| if cfg!(any(windows, target_os = "macos")) { name.eq_ignore_ascii_case(own) } else { name == own };
     let (mut card, mut cover) = (None, None);
     let (mut conflicts, mut unfinished, mut inner) = (Vec::new(), Vec::new(), Vec::new());
-    for entry in fs::read_dir(dir).ok()?.flatten() {
+    let Ok(entries) = fs::read_dir(dir) else { return Listing::Unlisted };
+    for entry in entries.flatten() {
         let name = entry.file_name().to_string_lossy().into_owned();
         let Ok(kind) = entry.file_type() else { continue };
         if kind.is_dir() {
@@ -367,8 +501,8 @@ fn list_book(dir: &Path, folder: String) -> Option<Listed> {
             conflicts.push(format!("{folder}/{name}"));
         }
     }
-    let (card_mtime, card_size) = card?;
-    Some(Listed { found: Found { folder, card_mtime, card_size: card_size as i64, cover_mtime: cover.map(|(m, _)| m) }, conflicts, unfinished, inner })
+    let Some((card_mtime, card_size)) = card else { return Listing::NoCard };
+    Listing::Book(Listed { found: Found { folder, card_mtime, card_size: card_size as i64, cover_mtime: cover.map(|(m, _)| m) }, conflicts, unfinished, inner })
 }
 
 /// What sync tools put in the name of the copy they leave after a conflict: Dropbox ("conflicted
@@ -394,9 +528,10 @@ pub(crate) fn is_conflict_copy(name: &str, in_book: bool) -> bool {
 
 /// The copies left by a sync tool after a conflict, and the files a cut left half written, in
 /// the library: in each book's folder (its `history` and `extras` too), at the library's root and
-/// in Armarius's own folder there (shelves, readers). Paths in the library, with `/`, in order.
-/// The books' own folders are as their listing (`listed_books`) found them.
-fn strays(library: &Path, books: &[Listed]) -> (Vec<String>, Vec<String>) {
+/// in Armarius's own folder there (shelves, readers); and the books' folders with no card
+/// (`no_card`), each as itself with a `/` after it. Paths in the library, with `/`, in order. The
+/// books' own folders are as their listing (`listed_books`) found them.
+fn strays(library: &Path, books: &[Listed], no_card: &[String]) -> (Vec<String>, Vec<String>) {
     let own = ".armarius";
     let mut places: Vec<String> = vec![String::new(), own.to_string()];
     for entry in fs::read_dir(library.join(own)).into_iter().flatten().flatten() {
@@ -425,6 +560,7 @@ fn strays(library: &Path, books: &[Listed]) -> (Vec<String>, Vec<String>) {
     let found: Vec<(Vec<String>, Vec<String>)> = places.par_iter().map(look).collect();
     let mut conflicts: Vec<String> = books.iter().flat_map(|book| book.conflicts.iter().cloned()).collect();
     let mut unfinished: Vec<String> = books.iter().flat_map(|book| book.unfinished.iter().cloned()).collect();
+    unfinished.extend(no_card.iter().map(|folder| format!("{folder}/")));
     for (c, u) in found {
         conflicts.extend(c);
         unfinished.extend(u);
@@ -432,6 +568,23 @@ fn strays(library: &Path, books: &[Listed]) -> (Vec<String>, Vec<String>) {
     conflicts.sort();
     unfinished.sort();
     (conflicts, unfinished)
+}
+
+/// What the last reading of the whole folder found that is no book: kept in the index until the
+/// next one, for "My library" (see `found`).
+#[derive(Serialize, serde::Deserialize, Clone, Debug, Default, PartialEq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Strays {
+    pub conflicts: Vec<String>,
+    pub unfinished: Vec<String>,
+    pub unreadable: Vec<String>,
+}
+
+/// What the last reading of the whole folder found (`Strays`); nothing before the first.
+pub fn strays_found(data: &Path) -> AppResult<Strays> {
+    let conn = open(data)?;
+    let kept: Option<String> = conn.query_row("SELECT value FROM meta WHERE key = 'found'", [], |r| r.get(0)).ok();
+    Ok(kept.and_then(|text| serde_json::from_str(&text).ok()).unwrap_or_default())
 }
 
 fn thumb_is_current(data: &Path, card_id: &str, cover_mtime: i64) -> bool {
@@ -520,9 +673,9 @@ where
     let mut used_ids: HashSet<i64> = rows.values().map(|r| r.id).collect();
     let mut next_id = used_ids.iter().copied().max().unwrap_or(0) + 1;
 
-    let listed = listed_books(library)?;
+    let (listed, no_card) = listed_books(library)?;
     progress(library::Progress { step: "books", done: 0, total: listed.len() });
-    let (conflicts, unfinished) = strays(library, &listed);
+    let (conflicts, unfinished) = strays(library, &listed, &no_card);
     let folders: Vec<Found> = listed.into_iter().map(|book| book.found).collect();
 
     // Cards to read: new folders and cards changed since the last scan.
@@ -558,10 +711,17 @@ where
         }
     }
 
+    // Every row the index has is to be written again or taken out (the index of an earlier
+    // version marks every card to be read again): the tables are emptied first, and each book
+    // written new, as at a first reading, keeping its number. Taking each book out of the
+    // full-text table and putting it back made the reading after an update the longer of the two.
+    let anew = !fresh && seen.is_empty();
     let tx = conn.transaction()?;
-    if fresh {
+    if fresh || anew {
         tx.execute_batch("DELETE FROM books; DELETE FROM files;")?;
         find::clear(&tx)?;
+    }
+    if fresh {
         tx.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('library', ?1)", [&marker.id])?;
     }
     let mut covers: Vec<(String, String, i64)> = Vec::new();
@@ -600,19 +760,19 @@ where
         let book = view(id, &f.folder, &card, f.cover_mtime.is_some());
         let json = serde_json::to_string(&book).map_err(|e| AppError::new("internal", e))?;
         tx.execute(
-            "INSERT INTO books (id, uuid, calibre_id, folder, card_mtime, card_size, cover_mtime, view, about) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
-             ON CONFLICT(id) DO UPDATE SET uuid = ?2, calibre_id = ?3, folder = ?4, card_mtime = ?5, card_size = ?6, cover_mtime = ?7, view = ?8, about = ?9",
-            params![id, card.id, card.calibre_id(), f.folder, f.card_mtime, f.card_size, f.cover_mtime, json, about(&card)],
+            "INSERT INTO books (id, uuid, calibre_id, folder, card_mtime, card_size, cover_mtime, view, about, folder_key) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
+             ON CONFLICT(id) DO UPDATE SET uuid = ?2, calibre_id = ?3, folder = ?4, card_mtime = ?5, card_size = ?6, cover_mtime = ?7, view = ?8, about = ?9, folder_key = ?10",
+            params![id, card.id, card.calibre_id(), f.folder, f.card_mtime, f.card_size, f.cover_mtime, json, about(&card), names::key(&f.folder)],
         )?;
         write_files(&tx, id, &card)?;
-        find::write(&tx, id, &card, &book)?;
+        find::write(&tx, id, &card, &book, find::Counts::AtTheEnd)?;
     }
     // Books whose folder is gone (or now holds another book).
     let gone: Vec<&Row> = rows.values().filter(|r| !seen.contains(&r.uuid)).collect();
     for row in &gone {
         tx.execute("DELETE FROM books WHERE id = ?1", [row.id])?;
         tx.execute("DELETE FROM files WHERE book = ?1", [row.id])?;
-        find::forget(&tx, row.id)?;
+        find::forget(&tx, row.id, find::Counts::AtTheEnd)?;
         let _ = fs::remove_file(thumb_path(data, &row.uuid));
     }
     report.removed = gone.len();
@@ -628,6 +788,9 @@ where
         }
     }
     report.books = tx.query_row("SELECT count(*) FROM books", [], |r| r.get::<_, i64>(0))? as usize;
+    // what this reading found that is no book, for "My library" to show until the next one
+    let strays = Strays { conflicts: report.conflicts.clone(), unfinished: report.unfinished.clone(), unreadable: report.unreadable.clone() };
+    tx.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('found', ?1)", [serde_json::to_string(&strays).map_err(|e| AppError::new("internal", e))?])?;
     tx.commit()?;
 
     if numbered_thumbs {
@@ -824,17 +987,37 @@ fn write_files(conn: &Connection, id: i64, card: &Card) -> AppResult<()> {
     Ok(())
 }
 
-/// Every file of the library the index knows by its content: SHA-256 → title of its book.
-pub fn file_hashes(data: &Path) -> AppResult<std::collections::BTreeMap<String, String>> {
+/// The title of a book of the library that holds a file of this content (SHA-256), if the index
+/// knows one.
+pub fn title_with_file(data: &Path, sha256: &str) -> AppResult<Option<String>> {
     let conn = open(data)?;
-    let mut stmt = conn.prepare("SELECT sha256, title FROM files")?;
-    let rows = stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?;
-    let mut out = std::collections::BTreeMap::new();
-    for row in rows {
-        let (hash, title) = row?;
-        out.insert(hash, title);
-    }
-    Ok(out)
+    let mut stmt = conn.prepare_cached("SELECT title FROM files WHERE sha256 = ?1 LIMIT 1")?;
+    Ok(stmt.query_row([sha256], |r| r.get(0)).optional()?)
+}
+
+/// The folders the index has under an author's (`Author/…`), as `names::key` has them: the
+/// names an adding must not give a book of that author's.
+pub fn folder_keys_under(data: &Path, author: &str) -> AppResult<Vec<String>> {
+    let mut conn = open(data)?;
+    fill_keys(&mut conn)?;
+    let (from, to) = key_range(author);
+    let mut stmt = conn.prepare_cached("SELECT folder_key FROM books WHERE folder_key >= ?1 AND folder_key < ?2")?;
+    let keys = stmt.query_map([from, to], |r| r.get(0))?.collect::<Result<_, _>>()?;
+    Ok(keys)
+}
+
+/// The book in this folder of the library, as the window shows it, if the index has one there.
+pub fn book_at(data: &Path, folder: &str) -> AppResult<Option<Book>> {
+    let mut conn = open(data)?;
+    fill_keys(&mut conn)?;
+    let view: Option<String> = conn.prepare_cached("SELECT view FROM books WHERE folder_key = ?1 LIMIT 1")?.query_row([names::key(folder)], |r| r.get(0)).optional()?;
+    view.map(|json| serde_json::from_str(&json).map_err(|e| AppError::new("internal", e))).transpose()
+}
+
+/// True when the index holds this library (its marker's id), read to the end, by this version:
+/// what it says of the books can be taken as the folder's without reading it.
+pub fn holds(data: &Path, library_id: &str) -> bool {
+    !stale(data) && open(data).is_ok_and(|conn| conn.query_row("SELECT value FROM meta WHERE key = 'library'", [], |r| r.get::<_, String>(0)).is_ok_and(|id| id == library_id))
 }
 
 /// The files several books hold: for each such file, the books (index ids) that have it.
@@ -853,14 +1036,6 @@ pub fn shared_files(data: &Path) -> AppResult<Vec<Vec<i64>>> {
     Ok(holders.into_values().filter(|books| books.len() > 1).collect())
 }
 
-/// The folders of the library's books, relative to the library.
-pub fn folders(data: &Path) -> AppResult<Vec<String>> {
-    let conn = open(data)?;
-    let mut stmt = conn.prepare("SELECT folder FROM books")?;
-    let rows = stmt.query_map([], |r| r.get::<_, String>(0))?;
-    Ok(rows.collect::<Result<_, _>>()?)
-}
-
 /// True when the folder has to be read before the index can be trusted: it was never read to the
 /// end into this index, or the index was made by an earlier version, which did not keep
 /// everything this one does (what searching needs, or anything else `open` marks to be read
@@ -873,8 +1048,13 @@ pub fn stale(data: &Path) -> bool {
     })
 }
 
-/// The library's books, from the index.
+/// The library's books, from the index. An index found damaged on the way is set aside, and the
+/// error says so ("indexRemade"): the folder is to be read again.
 pub fn load(data: &Path) -> AppResult<Vec<Book>> {
+    read_books(data).map_err(|error| if error.code == "database" { when_damaged(data, error) } else { error })
+}
+
+fn read_books(data: &Path) -> AppResult<Vec<Book>> {
     let conn = open(data)?;
     let mut stmt = conn.prepare("SELECT view FROM books ORDER BY id")?;
     let rows = stmt.query_map([], |r| r.get::<_, String>(0))?;
@@ -988,14 +1168,16 @@ pub fn ids_by_uuid(data: &Path) -> AppResult<HashMap<String, i64>> {
 }
 
 /// Forgets a book that left the library: its row, its files and what the search keeps of it go in
-/// one write, or none does.
+/// one write, or none does. The write is taken at once (`BEGIN IMMEDIATE`): a transaction that
+/// reads first and writes after fails, and does not wait, when another write (the watcher's) came
+/// between the two, and the book's folder is by then on its way to the bin.
 pub fn forget(data: &Path, id: i64) -> AppResult<()> {
     let mut conn = open(data)?;
-    let tx = conn.transaction()?;
+    let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
     let card_id: Option<String> = tx.query_row("SELECT uuid FROM books WHERE id = ?1", [id], |r| r.get(0)).ok();
     tx.execute("DELETE FROM books WHERE id = ?1", [id])?;
     tx.execute("DELETE FROM files WHERE book = ?1", [id])?;
-    find::forget(&tx, id)?;
+    find::forget(&tx, id, find::Counts::Now)?;
     tx.commit()?;
     if let Some(card_id) = card_id {
         let _ = fs::remove_file(thumb_path(data, &card_id));
@@ -1015,8 +1197,8 @@ pub fn refresh(library: &Path, data: &Path, id: i64, folder: &str) -> AppResult<
     // (one write to the disk for the book's row, its files and what the search keeps of it)
     let tx = conn.unchecked_transaction()?;
     let updated = tx.execute(
-        "UPDATE books SET folder = ?2, card_mtime = ?3, card_size = ?4, cover_mtime = ?5, view = ?6, about = ?7 WHERE id = ?1",
-        params![id, folder, card_mtime, card_size as i64, cover_mtime, json, about(&card)],
+        "UPDATE books SET folder = ?2, card_mtime = ?3, card_size = ?4, cover_mtime = ?5, view = ?6, about = ?7, folder_key = ?8 WHERE id = ?1",
+        params![id, folder, card_mtime, card_size as i64, cover_mtime, json, about(&card), names::key(folder)],
     )?;
     // a book the index no longer has (forgotten meanwhile): nothing is written for it, the search
     // would otherwise keep words of a book that is not there
@@ -1024,7 +1206,7 @@ pub fn refresh(library: &Path, data: &Path, id: i64, folder: &str) -> AppResult<
         return Err(AppError::new("bookNotInLibrary", format!("{id}: {folder}")));
     }
     write_files(&tx, id, &card)?;
-    find::write(&tx, id, &card, &book)?;
+    find::write(&tx, id, &card, &book, find::Counts::Now)?;
     tx.commit()?;
     let thumb = thumb_path(data, &card.id);
     match cover_mtime {
@@ -1082,19 +1264,30 @@ pub fn read_places(library: &Path, data: &Path, books: &[String], authors: &[Str
         scan(library, data, |_, _| {})?;
         return Ok(Changed { whole: true, ..Default::default() });
     }
+    fill_keys(&mut conn)?;
 
-    // the index's rows, by folder (as `names::key` has it) and by card id
+    // The index's rows in those places, by folder (as `names::key` has it): those under each
+    // author, and those of the books named. Nothing else of the index is read.
     let mut rows: HashMap<String, (Row, String)> = HashMap::new();
     {
-        let mut stmt = conn.prepare("SELECT id, uuid, folder, card_mtime, card_size, cover_mtime FROM books")?;
-        let found = stmt.query_map([], |r| Ok((r.get::<_, String>(2)?, Row { id: r.get(0)?, uuid: r.get(1)?, card_mtime: r.get(3)?, card_size: r.get(4)?, cover_mtime: r.get(5)? })))?;
-        for row in found {
-            let (folder, row) = row?;
-            rows.insert(names::key(&folder), (row, folder));
+        let row =
+            |r: &rusqlite::Row| -> rusqlite::Result<(String, Row)> { Ok((r.get(2)?, Row { id: r.get(0)?, uuid: r.get(1)?, card_mtime: r.get(3)?, card_size: r.get(4)?, cover_mtime: r.get(5)? })) };
+        let mut under = conn.prepare_cached("SELECT id, uuid, folder, card_mtime, card_size, cover_mtime FROM books WHERE folder_key >= ?1 AND folder_key < ?2")?;
+        for author in authors {
+            let (from, to) = key_range(author);
+            for found in under.query_map([from, to], row)? {
+                let (folder, row) = found?;
+                rows.insert(names::key(&folder), (row, folder));
+            }
+        }
+        let mut at = conn.prepare_cached("SELECT id, uuid, folder, card_mtime, card_size, cover_mtime FROM books WHERE folder_key = ?1")?;
+        for folder in books {
+            for found in at.query_map([names::key(folder)], row)? {
+                let (folder, row) = found?;
+                rows.insert(names::key(&folder), (row, folder));
+            }
         }
     }
-    let by_uuid: HashMap<&str, (i64, &str)> = rows.values().map(|(r, folder)| (r.uuid.as_str(), (r.id, folder.as_str()))).collect();
-    let old_cover: HashMap<i64, Option<i64>> = rows.values().map(|(r, _)| (r.id, r.cover_mtime)).collect();
 
     // The folders to look at, by key: those the index had under each author, then those there
     // now (whose name, as written on the disk, wins), then the books named.
@@ -1140,58 +1333,78 @@ pub fn read_places(library: &Path, data: &Path, books: &[String], authors: &[Str
             Err(_) => changed.unread.push(folder.clone()),
         }
     }
-    let arriving: HashSet<&str> = todo.iter().map(|(_, card)| card.id.as_str()).collect();
+    let arriving: HashSet<String> = todo.iter().map(|(_, card)| card.id.clone()).collect();
+    // what each folder read holds now: (its key, its card's id)
+    let holding: Vec<(String, String)> = todo.iter().map(|(found, card)| (names::key(&found.folder), card.id.clone())).collect();
 
-    let tx = conn.transaction()?;
+    // Each card's number, and what the index knew of it, decided before anything is written: the
+    // only card read here is in the folder where the index had the book, and it is read now, not
+    // inside the write.
+    let mut by_uuid = conn.prepare_cached("SELECT id, folder, cover_mtime FROM books WHERE uuid = ?1")?;
+    let mut is_used = conn.prepare_cached("SELECT EXISTS (SELECT 1 FROM books WHERE id = ?1)")?;
+    let mut next_id: i64 = conn.query_row("SELECT coalesce(max(id), 0) + 1 FROM books", [], |r| r.get(0))?;
+    let mut given: HashSet<i64> = HashSet::new();
+    let mut placed: HashSet<String> = HashSet::new();
+    let mut writes: Vec<(i64, Found, Card, bool)> = Vec::new();
+    for (found, card) in todo {
+        if !placed.insert(card.id.clone()) {
+            continue;
+        }
+        let was: Option<(i64, String, Option<i64>)> = by_uuid.query_row([&card.id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?))).optional()?;
+        let (id, new_cover) = match was {
+            Some((id, was, old_cover)) => {
+                // In another folder at the last reading: that folder may still hold it (a copy
+                // made by hand), and then this one is the second copy.
+                if names::key(&was) != names::key(&found.folder) && Card::read(&library.join(&was)).is_ok_and(|there| there.id == card.id) {
+                    continue;
+                }
+                (id, old_cover != found.cover_mtime)
+            }
+            None => {
+                let calibre = match card.calibre_id().filter(|id| *id > 0 && !given.contains(id)) {
+                    Some(id) if !is_used.query_row([id], |r| r.get::<_, bool>(0))? => Some(id),
+                    _ => None,
+                };
+                let id = calibre.unwrap_or_else(|| {
+                    while given.contains(&next_id) {
+                        next_id += 1;
+                    }
+                    next_id
+                });
+                (id, true)
+            }
+        };
+        given.insert(id);
+        writes.push((id, found, card, new_cover));
+    }
+    drop((by_uuid, is_used));
+
+    let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
     // Books that left: their folder is empty of a card, or holds another book now, and they did
     // not come to one of the places read (a folder renamed, an author's name changed).
     let mut gone: Vec<(i64, String)> = Vec::new();
-    let replaced = todo.iter().filter_map(|(found, card)| rows.get(&names::key(&found.folder)).filter(|(r, _)| r.uuid != card.id).map(|(r, _)| r));
+    let replaced = holding.iter().filter_map(|(key, card_id)| rows.get(key).filter(|(r, _)| r.uuid != *card_id).map(|(r, _)| r));
     for row in emptied.iter().filter_map(|key| rows.get(*key).map(|(r, _)| r)).chain(replaced) {
-        if arriving.contains(row.uuid.as_str()) || gone.iter().any(|(id, _)| *id == row.id) {
+        if arriving.contains(&row.uuid) || gone.iter().any(|(id, _)| *id == row.id) {
             continue;
         }
         tx.execute("DELETE FROM books WHERE id = ?1", [row.id])?;
         tx.execute("DELETE FROM files WHERE book = ?1", [row.id])?;
-        find::forget(&tx, row.id)?;
+        find::forget(&tx, row.id, find::Counts::Now)?;
         gone.push((row.id, row.uuid.clone()));
     }
 
-    let mut used: HashSet<i64> = rows.values().map(|(r, _)| r.id).collect();
-    let mut next_id = used.iter().copied().max().unwrap_or(0) + 1;
     let mut covers: Vec<(String, String, Option<i64>, bool)> = Vec::new();
-    let mut placed: HashSet<String> = HashSet::new();
-    for (Found { folder, card_mtime, card_size, cover_mtime }, card) in todo {
-        if !placed.insert(card.id.clone()) {
-            continue;
-        }
-        let id = match by_uuid.get(card.id.as_str()) {
-            Some(&(id, was)) => {
-                // In another folder at the last reading: that folder may still hold it (a copy
-                // made by hand), and then this one is the second copy.
-                if names::key(was) != names::key(&folder) && Card::read(&library.join(was)).is_ok_and(|there| there.id == card.id) {
-                    continue;
-                }
-                id
-            }
-            None => card.calibre_id().filter(|id| *id > 0 && !used.contains(id)).unwrap_or_else(|| {
-                while used.contains(&next_id) {
-                    next_id += 1;
-                }
-                next_id
-            }),
-        };
-        used.insert(id);
+    for (id, Found { folder, card_mtime, card_size, cover_mtime }, card, new_cover) in writes {
         let book = view(id, &folder, &card, cover_mtime.is_some());
         let json = serde_json::to_string(&book).map_err(|e| AppError::new("internal", e))?;
         tx.execute(
-            "INSERT INTO books (id, uuid, calibre_id, folder, card_mtime, card_size, cover_mtime, view, about) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
-             ON CONFLICT(id) DO UPDATE SET uuid = ?2, calibre_id = ?3, folder = ?4, card_mtime = ?5, card_size = ?6, cover_mtime = ?7, view = ?8, about = ?9",
-            params![id, card.id, card.calibre_id(), folder, card_mtime, card_size, cover_mtime, json, about(&card)],
+            "INSERT INTO books (id, uuid, calibre_id, folder, card_mtime, card_size, cover_mtime, view, about, folder_key) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
+             ON CONFLICT(id) DO UPDATE SET uuid = ?2, calibre_id = ?3, folder = ?4, card_mtime = ?5, card_size = ?6, cover_mtime = ?7, view = ?8, about = ?9, folder_key = ?10",
+            params![id, card.id, card.calibre_id(), folder, card_mtime, card_size, cover_mtime, json, about(&card), names::key(&folder)],
         )?;
         write_files(&tx, id, &card)?;
-        find::write(&tx, id, &card, &book)?;
-        let new_cover = old_cover.get(&id).is_none_or(|was| *was != cover_mtime);
+        find::write(&tx, id, &card, &book, find::Counts::Now)?;
         covers.push((card.id.clone(), folder, cover_mtime, new_cover));
         changed.books.push(book);
     }
@@ -1216,6 +1429,36 @@ pub fn read_places(library: &Path, data: &Path, books: &[String], authors: &[Str
         }
     }
     Ok(changed)
+}
+
+/// The keys of the folders under an author's, as a range of `folder_key`: from `author/` up to
+/// (and without) `author0`, `0` being the character after `/`.
+fn key_range(author: &str) -> (String, String) {
+    let from = names::key(&format!("{author}/"));
+    let to = format!("{}0", &from[..from.len() - 1]);
+    (from, to)
+}
+
+/// Makes the folder keys an index lacks: those of an index made before it kept them, or of rows
+/// an earlier Armarius wrote since. Found through the index on the keys, so that it costs nothing
+/// when none lacks one.
+fn fill_keys(conn: &mut Connection) -> AppResult<()> {
+    let lacking: Vec<(i64, String)> = {
+        let mut stmt = conn.prepare_cached("SELECT id, folder FROM books WHERE folder_key IS NULL")?;
+        stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<Result<_, _>>()?
+    };
+    if lacking.is_empty() {
+        return Ok(());
+    }
+    let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    {
+        let mut stmt = tx.prepare("UPDATE books SET folder_key = ?2 WHERE id = ?1 AND folder = ?3")?;
+        for (id, folder) in &lacking {
+            stmt.execute(params![id, names::key(folder), folder])?;
+        }
+    }
+    tx.commit()?;
+    Ok(())
 }
 
 #[cfg(test)]
@@ -1269,6 +1512,13 @@ mod tests {
         leave("Ursula K. Le Guin/The Conflict/book.json.1234-5.part");
         leave("Ursula K. Le Guin/The Conflict/history/20261123T103000Z-cover.jpg.1234-6.part");
         leave("armarius.json.1234-7.part");
+        // an adding cut before the card: the book's folder, with its file whole or half copied,
+        // or with nothing yet; a hidden folder beside them is no book's
+        leave("Ursula K. Le Guin/The Dispossessed/The Dispossessed - Ursula K. Le Guin.epub.1234-8.part");
+        leave("Ursula K. Le Guin/The Lathe of Heaven/The Lathe of Heaven - Ursula K. Le Guin.epub");
+        leave("Ursula K. Le Guin/The Lathe of Heaven/cover.jpg.1234-9.part");
+        fs::create_dir_all(library.join("Ursula K. Le Guin/Lavinia")).unwrap();
+        leave("Ursula K. Le Guin/.hidden/notes.txt");
         // and what is not either: the book's file (its title holds the word), a cover kept in reserve, the history
         for name in ["The Conflict - Ursula K. Le Guin.epub", "cover.jpg", "cover-reserve.jpg", "extras/cover-reserve-2.jpg", "history/20261123T103000Z-book.json"] {
             leave(&format!("Ursula K. Le Guin/The Conflict/{name}"));
@@ -1292,11 +1542,18 @@ mod tests {
         assert_eq!(report.conflicts, conflicts);
         assert_eq!(
             report.unfinished,
-            vec![book_folder("book.json.1234-5.part"), book_folder("history/20261123T103000Z-cover.jpg.1234-6.part"), "armarius.json.1234-7.part".to_string()]
-                .into_iter()
-                .collect::<std::collections::BTreeSet<_>>()
-                .into_iter()
-                .collect::<Vec<_>>()
+            vec![
+                book_folder("book.json.1234-5.part"),
+                book_folder("history/20261123T103000Z-cover.jpg.1234-6.part"),
+                "armarius.json.1234-7.part".to_string(),
+                "Ursula K. Le Guin/The Dispossessed/".to_string(),
+                "Ursula K. Le Guin/The Lathe of Heaven/".to_string(),
+                "Ursula K. Le Guin/Lavinia/".to_string(),
+            ]
+            .into_iter()
+            .collect::<std::collections::BTreeSet<_>>()
+            .into_iter()
+            .collect::<Vec<_>>()
         );
         close(&data);
         let _ = fs::remove_dir_all(&tmp);
@@ -1707,5 +1964,65 @@ mod tests {
         assert_eq!(numbers(), all);
         close(&data);
         let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn a_reading_of_some_places_asks_the_index_for_their_rows_alone() {
+        let (tmp, library, data) = scanned("own-rows");
+        let rocannon = "Ursula K. Le Guin/Rocannon".to_string();
+        // an index made before the folders' keys were kept: the column comes at the next opening,
+        // the keys at the next reading of some places
+        Connection::open(index_path(&data)).unwrap().execute_batch("DROP INDEX books_folder_key; ALTER TABLE books DROP COLUMN folder_key;").unwrap();
+        close(&data);
+        // a row of another author that cannot be read at all: a reading of every row would fail on it
+        book(&library, "Someone Else/Elsewhere", "e", "Elsewhere", None);
+        scan(&library, &data, |_, _| {}).unwrap();
+        open(&data).unwrap().execute("UPDATE books SET folder_key = NULL, card_size = 'not a size' WHERE uuid = 'e'", []).unwrap();
+        open(&data).unwrap().execute("UPDATE books SET folder_key = NULL", []).unwrap();
+
+        let mut card = Card::read(&library.join(&rocannon)).unwrap();
+        card.title = "Rocannon's World (Hainish 1)".into();
+        card.write(&library.join(&rocannon)).unwrap();
+        let changed = read_places(&library, &data, std::slice::from_ref(&rocannon), &[]).unwrap();
+        assert_eq!(changed.books.iter().map(|b| b.title.as_str()).collect::<Vec<_>>(), ["Rocannon's World (Hainish 1)"]);
+        let changed = read_places(&library, &data, &[], &["Ursula K. Le Guin".to_string()]).unwrap();
+        assert!(changed.is_empty(), "{changed:?}");
+        let keys: Vec<(String, String)> = {
+            let conn = open(&data).unwrap();
+            let mut stmt = conn.prepare("SELECT folder, folder_key FROM books ORDER BY id").unwrap();
+            stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?))).unwrap().collect::<Result<_, _>>().unwrap()
+        };
+        assert!(keys.iter().all(|(folder, key)| *key == names::key(folder)), "{keys:?}");
+
+        // and the questions go through the indexes, not through every row
+        let conn = open(&data).unwrap();
+        let plan = |sql: &str| -> String {
+            let mut stmt = conn.prepare(&format!("EXPLAIN QUERY PLAN {sql}")).unwrap();
+            stmt.query_map([], |r| r.get::<_, String>(3)).unwrap().collect::<Result<Vec<_>, _>>().unwrap().join("; ")
+        };
+        for sql in [
+            "SELECT id, uuid, folder, card_mtime, card_size, cover_mtime FROM books WHERE folder_key >= 'a/' AND folder_key < 'a0'",
+            "SELECT id, uuid, folder, card_mtime, card_size, cover_mtime FROM books WHERE folder_key = 'a/b'",
+            "SELECT id, folder FROM books WHERE folder_key IS NULL",
+        ] {
+            assert!(plan(sql).contains("books_folder_key"), "{sql}: {}", plan(sql));
+        }
+        assert!(plan("SELECT id, folder, cover_mtime FROM books WHERE uuid = 'a'").contains("INDEX"));
+        drop(conn);
+        close(&data);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn the_folder_keys_of_an_author_are_one_range() {
+        let (from, to) = key_range("Ursula K. Le Guin");
+        for inside in ["Ursula K. Le Guin/Rocannon", "ursula k. le guin/The Dispossessed", "Ursula K. Le Guin/Ω"] {
+            let key = names::key(inside);
+            assert!(key >= from && key < to, "{inside}");
+        }
+        for outside in ["Ursula K. Le Guin", "Ursula K. Le Guin2/A", "Ursula K. Le Guin-x/A", "Ursula K. Le Gui/A", "Ursula K. Le Guin0/A"] {
+            let key = names::key(outside);
+            assert!(!(key >= from && key < to), "{outside}");
+        }
     }
 }

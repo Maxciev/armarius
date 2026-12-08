@@ -35,6 +35,45 @@ export function releasesBySeries(store: ReleaseStore | null): Map<string, Series
   return out;
 }
 
+export interface ListReleases extends SeriesReleases {
+  /** The library's names for this list, the one closest to the source's name first. */
+  names: string[];
+}
+
+/** One list of the source, whatever names the library gives it: books filed under two names
+ * ("Dragonriders of Pern" and "The Dragonriders of Pern") lead to the same list, shown once. A
+ * volume owned under one name is owned. */
+export function releasesByList(store: ReleaseStore | null): ListReleases[] {
+  const out: ListReleases[] = [];
+  const byList = new Map<string, ListReleases>();
+  for (const series of releasesBySeries(store).values()) {
+    const urls = series.units.map((u) => u.sourceUrl);
+    const key = urls.length && urls.every(Boolean) ? [...new Set(urls)].sort().join("\n") : null;
+    const same = key ? byList.get(key) : undefined;
+    if (!same) {
+      const entry: ListReleases = { ...series, volumes: [...series.volumes], names: [series.series] };
+      out.push(entry);
+      if (key) byList.set(key, entry);
+      continue;
+    }
+    same.names.push(series.series);
+    for (const entry of series.volumes) {
+      const title = normalize(entry.volume.title);
+      const at = same.volumes.findIndex((v) => normalize(v.volume.title) === title);
+      if (at < 0) same.volumes.push(entry);
+      else if (entry.volume.status === "owned" && same.volumes[at].volume.status !== "owned") same.volumes[at] = entry;
+    }
+  }
+  for (const list of out) {
+    if (list.names.length < 2) continue;
+    const source = normalize(list.units.map((u) => u.sourceName ?? "").join(" "));
+    const close = (name: string) => (source.includes(normalize(name)) ? 0 : 1);
+    list.names.sort((a, b) => close(a) - close(b) || a.localeCompare(b));
+    list.series = list.names[0];
+  }
+  return out;
+}
+
 export function isNew(unit: UnitResult, volume: Volume, now = Date.now() / 1000): boolean {
   return volume.firstSeen > unit.firstCheckedAt && now - volume.firstSeen < 30 * DAY;
 }

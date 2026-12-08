@@ -1,27 +1,39 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { LibraryView, ScanReport } from "../types";
+import type { LibraryChanged, LibraryView, ScanReport } from "../types";
+import { FolderFound } from "./FolderFound";
+import { HistoryKept } from "./HistoryKept";
+import { LibraryBinPanel } from "./LibraryBinPanel";
 import { LibraryChooser, type Adoption } from "./LibraryChooser";
 
 interface Props {
   lib: LibraryView | null;
   adoption: Adoption;
   onAdopt: (target: string) => void;
-  onStop: () => void;
   rescan: () => Promise<ScanReport | null>;
+  /** What the window shows of the library changed (a conflict settled, a book put back or added). */
+  onChanged: (changed: LibraryChanged) => void;
+  /** A shelf came back from the library's bin. */
+  onShelvesChanged?: () => void;
 }
 
-/** "My library" in Settings: where the library is, reading it again, choosing another folder. */
-export function LibraryFolder({ lib, adoption, onAdopt, onStop, rescan }: Props) {
-  const { t, i18n } = useTranslation();
+/**
+ * "My library" in Settings: where the library is, reading it again, what the last reading found
+ * that is no book and what to do with it, the library's own bin, how many earlier versions each
+ * book keeps, choosing another folder.
+ */
+export function LibraryFolder({ lib, adoption, onAdopt, rescan, onChanged, onShelvesChanged }: Props) {
+  const { t } = useTranslation();
   const [scanning, setScanning] = useState(false);
-  const [scan, setScan] = useState<ScanReport | null>(null);
-  const nf = new Intl.NumberFormat(i18n.language);
+  // (each reading, and each thing sent to the library's bin, asks what is shown again)
+  const [readings, setReadings] = useState(0);
+  const [binned, setBinned] = useState(0);
 
   const readAgain = async () => {
     setScanning(true);
-    setScan(await rescan());
+    await rescan();
     setScanning(false);
+    setReadings((n) => n + 1);
   };
 
   if (!lib) {
@@ -29,7 +41,7 @@ export function LibraryFolder({ lib, adoption, onAdopt, onStop, rescan }: Props)
       <section className="panel settings folder" aria-labelledby="t-folder">
         <h2 id="t-folder">{t("folder.title")}</h2>
         <p>{t("welcome.intro")}</p>
-        <LibraryChooser adoption={adoption} onAdopt={onAdopt} onStop={onStop} first />
+        <LibraryChooser adoption={adoption} onAdopt={onAdopt} first />
         <p className="muted">{t("welcome.backup")}</p>
       </section>
     );
@@ -44,29 +56,23 @@ export function LibraryFolder({ lib, adoption, onAdopt, onStop, rescan }: Props)
       </p>
       {lib.folderReachable ? null : <p className="banner banner-error">{t("folder.unreachable")}</p>}
       <p className="muted">{t("folder.rescanHint")}</p>
+      {/* (a folder out of reach may be back: reading it again is how it is found, and watched again;
+          how far the reading is, and what it found, are with what is being done and in the messages) */}
       <div className="folder-actions">
-        <button type="button" className="secondary" onClick={readAgain} disabled={scanning || adoption.running || !lib.folderReachable}>
+        <button type="button" className="secondary" onClick={readAgain} disabled={scanning || adoption.running}>
           {scanning ? t("folder.rescanning") : t("foot.rescan")}
         </button>
       </div>
-      {scan ? (
-        <p className="muted" role="status">
-          {t("folder.rescanDone", { count: scan.books, n: nf.format(scan.books), added: nf.format(scan.added), updated: nf.format(scan.updated), removed: nf.format(scan.removed) })}
-        </p>
-      ) : null}
-      {scan && scan.unreadable.length ? (
+      {lib.folderReachable ? (
         <>
-          <p>{t("folder.unreadable", { count: scan.unreadable.length, n: nf.format(scan.unreadable.length) })}</p>
-          <ul className="folder-problems" dir="ltr">
-            {scan.unreadable.slice(0, 50).map((f) => (
-              <li key={f}>{f}</li>
-            ))}
-          </ul>
+          <FolderFound readings={readings} onChanged={onChanged} onBinned={() => setBinned((n) => n + 1)} />
+          <LibraryBinPanel asked={binned + readings} onChanged={onChanged} onShelvesChanged={onShelvesChanged} />
+          <HistoryKept />
         </>
       ) : null}
       <hr className="folder-rule" />
       <p className="muted">{t("welcome.change")}</p>
-      <LibraryChooser adoption={adoption} onAdopt={onAdopt} onStop={onStop} first={false} />
+      <LibraryChooser adoption={adoption} onAdopt={onAdopt} first={false} />
     </section>
   );
 }

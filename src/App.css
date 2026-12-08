@@ -495,6 +495,12 @@ h2 {
   display: grid;
 }
 
+/* the wall while the library opens: its rows, empty, no lower than the page (their shelves still
+   run out to the bookcase's uprights, on either side) */
+.empty-wall {
+  overflow-y: clip;
+}
+
 /* the books shown answer an older search while the new answer is awaited: dimmed, after a
    moment, so that an answer that comes at once does not make the wall blink */
 :is(.cover-grid, .book-table)[data-awaited] {
@@ -1352,10 +1358,17 @@ h2 {
   margin-top: 6px;
 }
 .own-editor input,
-.own-editor textarea {
+.own-editor textarea,
+.own-editor select {
   width: 100%;
   font: inherit;
   font-weight: 600;
+}
+/* a summary is read as text, not as one value */
+.own-editor .own-summary {
+  min-width: 28ch;
+  font-weight: normal;
+  resize: vertical;
 }
 .own-series {
   display: flex;
@@ -1896,6 +1909,127 @@ button.compare-tile {
   font-size: 0.88rem;
   max-height: 12rem;
   overflow: auto;
+}
+
+/* ---- My library: what the last reading found, the library's bin, history/ ---- */
+.found {
+  display: grid;
+  gap: 0.6rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--line);
+}
+.found h3,
+.found h4,
+.found h5,
+.found p {
+  margin: 0;
+}
+.found h3:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.found h4 {
+  font-size: 0.95rem;
+}
+.found h5 {
+  font-size: 0.92rem;
+  overflow-wrap: anywhere;
+}
+.found-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.7rem;
+}
+.found-item {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+}
+.found-table-wrap {
+  overflow-x: auto;
+}
+.found-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+.found-table th,
+.found-table td {
+  padding: 0.35rem 0.5rem;
+  border-bottom: 1px solid var(--line);
+  text-align: start;
+  vertical-align: top;
+  overflow-wrap: break-word;
+}
+.found-table thead th {
+  font-weight: 600;
+}
+.found-table tbody th {
+  font-weight: 500;
+  white-space: nowrap;
+}
+.found-when {
+  display: block;
+  font-weight: 400;
+  font-size: 0.8rem;
+}
+.found-value {
+  display: -webkit-box;
+  -webkit-line-clamp: 6;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.found-pick {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: grid;
+  gap: 0.2rem;
+}
+.found-pick legend {
+  padding: 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.found-files {
+  margin: 0;
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.3rem 0.8rem;
+  font-size: 0.9rem;
+}
+.found-files dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.bin-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  overflow-wrap: anywhere;
+}
+.bin-item > div {
+  min-width: 0;
+}
+.bin-item button {
+  flex: none;
+  overflow-wrap: normal;
+}
+.history-kept {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
 }
 .sort-write {
   display: flex;
@@ -2748,6 +2882,19 @@ body.resizing-columns {
 .reading-stage:not([data-paper="night"], [data-fixed]) foliate-view::part(filter) {
   mix-blend-mode: multiply;
 }
+/*
+ * A PDF's pages are drawn on white: laid over the paper like ink, as a book's pages are. At night
+ * the page is turned over (black ground, white text; the hue turned back, so that pictures keep
+ * their colours) and dimmed to the ink's grey, then laid over the dark paper so that its black
+ * ground is the paper.
+ */
+.reading-stage[data-format="pdf"]:not([data-paper="night"]) foliate-view::part(filter) {
+  mix-blend-mode: multiply;
+}
+.reading-stage[data-format="pdf"][data-paper="night"] foliate-view::part(filter) {
+  filter: invert(1) hue-rotate(180deg) brightness(0.73);
+  mix-blend-mode: screen;
+}
 .reading-note {
   position: absolute;
   inset: 0;
@@ -2926,21 +3073,6 @@ body.resizing-columns {
   margin-top: 0;
   padding: 6px 12px;
 }
-.enhance-over {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-}
-.enhance-over ul {
-  margin: 4px 0 0;
-  padding-inline-start: 1.2rem;
-}
-.enhance-over .secondary {
-  flex: none;
-  margin-top: 0;
-  padding: 6px 12px;
-}
 .book-enhance-free {
   grid-column: 1 / -1;
 }
@@ -3025,7 +3157,7 @@ body.resizing-columns {
   z-index: 4;
   background: var(--bg);
 }
-/* what was just done: said above everything for a while, closed by its cross or by itself */
+/* what was just done, or could not be: said above everything for a while, closed by its cross or by itself */
 .toast {
   position: absolute;
   top: 14px;
@@ -3057,6 +3189,227 @@ body.resizing-columns {
 }
 .toast-close:hover {
   background: rgba(127, 127, 127, 0.25);
+}
+/* a failure, in the colours of an error (it stays longer, see `Messages.tsx`) */
+.toast.toast-failed {
+  background: var(--error-bg);
+  color: var(--error-ink);
+  border-color: var(--error-ink);
+}
+/* (always there, even empty, so that what comes into it is read out; it lets clicks through) */
+.said-place {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 8;
+  pointer-events: none;
+}
+.said-place .toast {
+  pointer-events: auto;
+}
+/* one message: what it was about, the sentence, what the system said, what to do next */
+.said-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.said-about {
+  font-weight: 600;
+}
+.said-detail {
+  font-size: 0.9em;
+  opacity: 0.85;
+  overflow-wrap: anywhere;
+}
+.said-next {
+  align-self: flex-start;
+  color: inherit;
+  text-decoration: underline;
+}
+/* what is being done in the background, at the bottom of the menu (`UnderWay.tsx`): one line for
+   one work, a list for several, and the library folder's state under them */
+.under-way {
+  display: grid;
+  gap: 8px;
+  padding: 10px 16px 8px;
+  border-top: 1px solid var(--line-strong);
+  font-size: 13px;
+}
+.work-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  /* (a heading for the reader of the screen, in the column's own type) */
+  font: inherit;
+  font-weight: 600;
+}
+.work-count {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 20px;
+  text-align: center;
+}
+.work-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.work {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.work-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.work-what {
+  font-weight: 600;
+  min-width: 0;
+}
+.work-about,
+.work-step {
+  color: var(--muted);
+}
+/* (a title on one line; where the work is, whole) */
+.work-about {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.work-step {
+  overflow-wrap: anywhere;
+}
+.under-way .work-stop {
+  flex: none;
+  padding: 3px 10px;
+  font-size: 12px;
+}
+.work progress {
+  width: 100%;
+  height: 6px;
+  accent-color: var(--sidebar-accent, var(--accent));
+}
+/* the folder: a quiet line when it is watched, a coloured one when it is not as it should be */
+.work-folder {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+}
+.work-folder-state {
+  flex: 1 1 100%;
+  overflow-wrap: anywhere;
+}
+.work-folder-ok .work-folder-state {
+  color: var(--muted);
+}
+.work-folder-ok .work-folder-state::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-inline-end: 6px;
+  border-radius: 50%;
+  background: var(--ok-ink);
+  vertical-align: 1px;
+}
+.work-folder-warn,
+.work-folder-error {
+  padding: 6px 8px;
+  border-radius: 8px;
+}
+.work-folder-warn {
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+}
+.work-folder-error {
+  background: var(--error-bg);
+  color: var(--error-ink);
+}
+.under-way .work-read-again {
+  font-size: 12px;
+  color: inherit;
+}
+/* the list of every message, opened from the button at the bottom of the menu */
+.said-list-box {
+  position: relative;
+  margin-bottom: 4px;
+}
+.said-unseen {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--error-ink);
+  color: var(--error-bg);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 20px;
+  text-align: center;
+}
+.said-list {
+  position: absolute;
+  inset-block-end: calc(100% + 6px);
+  inset-inline-start: 0;
+  z-index: 30;
+  display: grid;
+  gap: 10px;
+  width: min(28rem, 86vw);
+  max-height: min(70vh, 36rem);
+  overflow-y: auto;
+  padding: 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+.said-list h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+.said-list h2:focus {
+  outline: none;
+}
+.said-list ol {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.said-item {
+  display: flex;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--ok-bg);
+  color: var(--ok-ink);
+}
+.said-item-failed {
+  background: var(--error-bg);
+  color: var(--error-ink);
+}
+.said-time {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
+}
+.said-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
 }
 .overlap-remove {
   color: var(--error-ink);
@@ -4472,4 +4825,11 @@ kbd.menu-keys {
 }
 .convert-panel .pills {
   margin-top: 6px;
+}
+/* (a PDF of pictures of pages: a CBZ offered instead) */
+.convert-instead {
+  margin: 6px 0;
+}
+.convert-instead p {
+  margin: 0 0 6px;
 }

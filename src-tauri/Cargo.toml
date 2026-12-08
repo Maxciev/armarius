@@ -1,6 +1,6 @@
 [package]
 name = "armarius"
-version = "0.5.1"
+version = "0.6.0"
 description = "Armarius: a well-ordered digital library"
 authors = ["Maxime Cievet-Bonfils"]
 edition = "2024"
@@ -25,6 +25,9 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 rusqlite = { version = "0.43.0", features = ["bundled"] }
 image = { version = "0.25.10", default-features = false, features = ["jpeg", "png", "webp"] }
+# a JPEG decoded at a half, a quarter or an eighth of its size (the `image` crate's decoder cannot):
+# a thumbnail without the cover at its full size, a cover too large to decode whole read smaller
+jpeg-decoder = { version = "0.3.2", default-features = false }
 rayon = "1.12.0"
 tauri-plugin-dialog = "2"
 ureq = { version = "3.5.2", features = ["json"] }
@@ -74,5 +77,8 @@ strip = true
 windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_Diagnostics_Debug", "Win32_System_IO", "Win32_System_Ioctl", "Win32_System_Time"] }
 
 [dev-dependencies]
+# Tauri's own test double of the window, for the tests that go through the commands as the window
+# calls them (a command that fails, a panic, a lock left poisoned)
+tauri = { version = "2", features = ["protocol-asset", "test"] }
 # a device made from a folder, for the tests of readers that speak MTP
 mtp-rs = { version = "0.38", features = ["virtual-device"] }

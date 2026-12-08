@@ -1,7 +1,7 @@
 //! Makes up a library of any size, in the layout Armarius reads: a folder per book
 //! (`Author/Title`), its `book.json` card, a small JPEG cover and a book file of a few bytes.
 //!
-//!   cargo run --release --example make_library -- "<empty folder>" <books> [--seed N] [--cover-height PX]
+//!   cargo run --release --example make_library -- "<empty folder>" <books> [--seed N] [--cover-height PX] [--real-covers]
 //!
 //! What it is for: measuring Armarius on 1,000, 10,000 or 100,000 books (see the example
 //! `measure`), where only one real library and a test library of 1,704 books have ever been tried.
@@ -15,6 +15,13 @@
 //! as a real one's, so that a search for a word with a wrong letter has as many words to go
 //! through. The words are made up from syllables of each language: they look like words, mean
 //! nothing, and are the same at each run.
+//!
+//! `--real-covers` gives covers of the size and weight of real ones: 2,200 px high and some
+//! 750 KB each, the median of the maintainer's library (1,860 covers, read on 2026-12-08: 2,000
+//! to 2,200 px high, 440 KB to 1.1 MB for eight in ten). Their blocks and colours are those of
+//! the small covers, with a grain over each pixel so that a JPEG of them weighs what a picture
+//! does. A library of 100,000 books with them weighs some 75 GB. Without the flag the covers are
+//! the small ones, byte for byte as before (what the figures of `measure` before 2026-12-08 used).
 //!
 //! Seeded: two runs with the same seed and size give the same cards, covers and files (the times
 //! of the files on the disk differ). The cards are written by the crate's own `Card`, so they are
@@ -678,9 +685,29 @@ fn book_bytes(n: usize, format: &str) -> Vec<u8> {
     format!("made-up book {n}, {format}\n").into_bytes()
 }
 
+/// What chance adds to each pixel of a cover, so that its JPEG weighs what a picture does.
+#[derive(Clone, Copy)]
+struct Grain {
+    /// Up to this much on each pixel: the weight of the cover itself.
+    fine: u32,
+    /// Up to this much on each square of `CELL` pixels: a detail that a thumbnail (360 px high,
+    /// some six times smaller) keeps, so that it weighs what a real one does.
+    coarse: u32,
+}
+
+const CELL: u32 = 8;
+const NO_GRAIN: Grain = Grain { fine: 0, coarse: 0 };
+
+/// The height of real covers, and the grain that gives them, and their thumbnails, the weight of
+/// real ones (`--real-covers`): 765 KB a cover, and 26 KB a thumbnail where the maintainer's weigh
+/// 22 to 27 KB.
+const REAL_COVER_HEIGHT: u32 = 2_200;
+const REAL_GRAIN: Grain = Grain { fine: 11, coarse: 26 };
+
 /// A few covers, made once and given in turn: flat colours and blocks, so that a JPEG of them
-/// weighs what a simple cover does, and is decoded like any other.
-fn covers(height: u32, seed: u64) -> Vec<Vec<u8>> {
+/// weighs what a simple cover does, and is decoded like any other. With a grain (`--real-covers`),
+/// each pixel is moved as chance gives, and the JPEG weighs what a picture does.
+fn covers(height: u32, grain: Grain, seed: u64) -> Vec<Vec<u8>> {
     (0..48u64)
         .into_par_iter()
         .map(|n| {
@@ -700,8 +727,15 @@ fn covers(height: u32, seed: u64) -> Vec<Vec<u8>> {
                     }
                 }
                 let t = y as f32 / height as f32;
-                let grain = ((x * 7 + y * 13) % 17) as f32;
-                image::Rgb([(r * (1.0 - t) + grain) as u8, (g + grain * 0.5) as u8, (b * t + 20.0) as u8])
+                let ripple = ((x * 7 + y * 13) % 17) as f32;
+                let base = [(r * (1.0 - t) + ripple) as u8, (g + ripple * 0.5) as u8, (b * t + 20.0) as u8];
+                if grain.fine == 0 && grain.coarse == 0 {
+                    return image::Rgb(base);
+                }
+                let mut fine = Rng::of(seed ^ n, 8, u64::from(y) << 32 | u64::from(x));
+                let mut coarse = Rng::of(seed ^ n, 9, u64::from(y / CELL) << 32 | u64::from(x / CELL));
+                let moved = |rng: &mut Rng, by: u32| if by == 0 { 0 } else { rng.below(2 * by as usize + 1) as i64 - i64::from(by) };
+                image::Rgb(base.map(|v| (i64::from(v) + moved(&mut fine, grain.fine) + moved(&mut coarse, grain.coarse)).clamp(0, 255) as u8))
             });
             let mut bytes = Vec::new();
             JpegEncoder::new_with_quality(&mut bytes, 85).encode_image(&image).expect("a cover");
@@ -713,7 +747,7 @@ fn covers(height: u32, seed: u64) -> Vec<Vec<u8>> {
 // ---------------------------------------------------------------- Writing
 
 fn usage() -> ! {
-    eprintln!("usage: make_library <empty folder> <books> [--seed N] [--cover-height PX]");
+    eprintln!("usage: make_library <empty folder> <books> [--seed N] [--cover-height PX] [--real-covers]");
     std::process::exit(2);
 }
 
@@ -726,8 +760,13 @@ fn main() {
     let books: usize = args[1].replace(['_', ','], "").parse().unwrap_or_else(|_| usage());
     let mut seed: u64 = 20_261_203;
     let mut cover_height: u32 = 600;
+    let mut grain = NO_GRAIN;
     let mut rest = args[2..].iter();
     while let Some(flag) = rest.next() {
+        if flag == "--real-covers" {
+            (cover_height, grain) = (REAL_COVER_HEIGHT, REAL_GRAIN);
+            continue;
+        }
         let value = rest.next().unwrap_or_else(|| usage());
         match flag.as_str() {
             "--seed" => seed = value.parse().unwrap_or_else(|_| usage()),
@@ -777,7 +816,7 @@ fn main() {
             folder
         })
         .collect();
-    let covers = covers(cover_height, seed);
+    let covers = covers(cover_height, grain, seed);
     println!(
         "planned {} books by {} authors in {:.1} s ({} tags, {} publishers, covers of {} px, about {} KB each)",
         cards.len(),
@@ -790,7 +829,8 @@ fn main() {
     );
 
     fs::create_dir_all(&target).expect("the library's folder");
-    let marker = Marker { app: "Armarius".into(), format: CARD_FORMAT, id: uuid(&mut Rng::of(seed, 6, books as u64)), created_at: card::iso(1_764_720_000), extra: Default::default() };
+    let marker =
+        Marker { app: "Armarius".into(), format: CARD_FORMAT, id: uuid(&mut Rng::of(seed, 6, books as u64)), history_kept: None, created_at: card::iso(1_764_720_000), extra: Default::default() };
     card::write_json(&target.join(MARKER_FILE), &marker).expect("armarius.json");
 
     let done = AtomicUsize::new(0);

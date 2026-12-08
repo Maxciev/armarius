@@ -62,6 +62,12 @@ pub struct OwnValues {
     /// The book's whole list of tags (an empty one takes them all away).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub tags: Option<Vec<String>>,
+    /// The summary, as simple HTML paragraphs.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub comments: Option<String>,
+    /// The book's languages (codes as the cards hold them), the main one first.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub languages: Option<Vec<String>>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]

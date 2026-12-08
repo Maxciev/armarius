@@ -9,10 +9,16 @@
 //! it is a plain JPEG.
 //!
 //! A PDF that is only pictures (a scan without text, a comic, a picture book) has no text to
-//! flow: it is refused with `convertPdfNoText`. One that needs a password is refused with
-//! `convertDrm`. Pictures inside the text are not kept.
+//! flow: it is refused with `convertPdfNoText`, and can be made into a CBZ instead (`cbz.rs`). One
+//! that needs a password is refused with `convertDrm`.
+//!
+//! The pictures inside the text (figures, illustrations, photos) are kept, each between the
+//! paragraphs around it on its page; `pictures.rs` says which are kept (not ornaments, nor the
+//! scan behind recognised text, nor decorations repeated from page to page) and how.
 
+pub mod cbz;
 pub mod layout;
+pub mod pictures;
 
 use super::book::{Book, Meta, Toc, XHTML, escape};
 use crate::error::{AppError, AppResult};
@@ -34,6 +40,7 @@ fn failed(e: impl std::fmt::Display) -> AppError {
 /// Reads a PDF into a book.
 pub fn read(path: &Path) -> AppResult<Book> {
     let data = std::fs::read(path)?;
+    let pdf_len = data.len();
     let doc = match Document::load(data) {
         Ok(doc) => doc,
         Err(pdfboss_core::Error::Encrypted) => return Err(AppError::new("convertDrm", "")),
@@ -45,16 +52,13 @@ pub fn read(path: &Path) -> AppResult<Book> {
     if doc.page_count() == 0 {
         return Err(failed("the PDF has no pages"));
     }
-    // the text of every page, read on all the processor's cores
-    let pages: Vec<layout::Page> = pdfboss_core::map_pages(&doc, |doc, page| Ok(page_text(doc, page))).into_iter().map(|p| p.unwrap_or_default()).collect();
+    let pages = pages_text(&doc);
     if !has_text(&doc, &pages) {
         return Err(AppError::new("convertPdfNoText", ""));
     }
 
     let mut meta = details(&doc);
-    let mut names: Vec<String> = meta.authors.clone();
-    names.push(meta.title.clone());
-    let flow = layout::reflow(&pages, &names);
+    let mut flow = reflow(&meta, &pages);
     if flow.blocks.is_empty() {
         return Err(AppError::new("convertPdfNoText", ""));
     }
@@ -69,9 +73,51 @@ pub fn read(path: &Path) -> AppResult<Book> {
     if let Some(cover) = cover(&doc) {
         book.cover = Some(book.add("images/cover.jpg", "image/jpeg", cover));
     }
+    let found = pictures::find(&doc, &pages, pdf_len);
+    pictures::place(&mut book, &mut flow, found);
     let marks = outline_marks(&doc, &flow, &pages);
     write_pages(&mut book, &flow, marks);
     Ok(book)
+}
+
+/// The most text `text` gives.
+const TEXT_BYTES: usize = 20 << 20;
+
+/// The text of a PDF, a line for each paragraph (headings included), without building a book: no
+/// pictures decoded, no XHTML. None when the file is not a PDF, needs a password, or has no text
+/// (a scan, a comic). Used to find a book's ISBN and language and to compare books' texts.
+pub fn text(path: &Path) -> Option<String> {
+    let doc = Document::open(path).ok()?;
+    if doc.is_locked() || doc.page_count() == 0 {
+        return None;
+    }
+    let pages = pages_text(&doc);
+    if !has_text(&doc, &pages) {
+        return None;
+    }
+    let flow = reflow(&details(&doc), &pages);
+    let mut out = String::new();
+    for block in &flow.blocks {
+        if out.len() + block.text.len() + 1 > TEXT_BYTES {
+            break;
+        }
+        out.push_str(&block.text);
+        out.push('\n');
+    }
+    (!out.is_empty()).then_some(out)
+}
+
+/// The text of every page, read on all the processor's cores.
+fn pages_text(doc: &Document) -> Vec<layout::Page> {
+    pdfboss_core::map_pages(doc, |doc, page| Ok(page_text(doc, page))).into_iter().map(|p| p.unwrap_or_default()).collect()
+}
+
+/// The text of the pages made into paragraphs and headings; the book's title and authors, as its
+/// details say them, tell running heads.
+fn reflow(meta: &Meta, pages: &[layout::Page]) -> Flow {
+    let mut names: Vec<String> = meta.authors.clone();
+    names.push(meta.title.clone());
+    layout::reflow(pages, &names)
 }
 
 /// What a PDF says about itself (its Info dictionary and XMP packet), and the picture of its
@@ -410,6 +456,7 @@ fn block_html(b: &Block) -> String {
         Kind::Para => format!("<p>{}</p>\n", b.html),
         Kind::Center => format!("<p class=\"center\">{}</p>\n", b.html),
         Kind::Note => format!("<p class=\"note\">{}</p>\n", b.html),
+        Kind::Picture => format!("<div class=\"figure\">{}</div>\n", b.html),
     }
 }
 
@@ -420,7 +467,7 @@ fn style(indented: bool) -> String {
         "p { margin: 0 0 0.6em 0; text-indent: 0; text-align: justify; }\np.space { margin-top: 1.2em; }\n"
     };
     format!(
-        "{paragraphs}p.center {{ text-align: center; text-indent: 0; margin: 0.6em 0; }}\np.note {{ font-size: 0.85em; text-indent: 0; margin: 0.4em 0; }}\nh1 {{ text-align: center; font-size: 1.5em; margin: 2em 0 1em 0; }}\nh2 {{ text-align: center; font-size: 1.2em; margin: 1.5em 0 0.8em 0; }}\nsup {{ font-size: 0.7em; line-height: 0; }}\n"
+        "{paragraphs}p.center {{ text-align: center; text-indent: 0; margin: 0.6em 0; }}\np.note {{ font-size: 0.85em; text-indent: 0; margin: 0.4em 0; }}\nh1 {{ text-align: center; font-size: 1.5em; margin: 2em 0 1em 0; }}\nh2 {{ text-align: center; font-size: 1.2em; margin: 1.5em 0 0.8em 0; }}\nsup {{ font-size: 0.7em; line-height: 0; }}\ndiv.figure {{ text-align: center; text-indent: 0; margin: 1em 0; page-break-inside: avoid; }}\ndiv.figure img {{ max-width: 100%; height: auto; }}\n"
     )
 }
 
@@ -453,6 +500,17 @@ fn write_pages(book: &mut Book, flow: &Flow, marks: Vec<Mark>) {
     } else {
         marks.into_iter().map(|m| (m.title, m.block, m.depth)).collect()
     };
+    // a chapter starts with the pictures above its heading, when they open its page
+    let pulled = |start: usize| {
+        let page = blocks.get(start).map_or(usize::MAX, |b| b.page);
+        let mut first = start;
+        while first > 0 && blocks[first - 1].kind == Kind::Picture && blocks[first - 1].page == page {
+            first -= 1;
+        }
+        let opens = first == 0 || blocks[first - 1].page != page;
+        if opens { first } else { start }
+    };
+    let entries: Vec<(String, usize, usize)> = entries.into_iter().map(|(title, block, depth)| (title, pulled(block), depth)).collect();
     // every entry starts a page: a part's chapters each get theirs
     let mut starts: Vec<usize> = entries.iter().map(|e| e.1).collect();
     starts.push(0);
@@ -505,7 +563,7 @@ fn write_pages(book: &mut Book, flow: &Flow, marks: Vec<Mark>) {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     #[test]
@@ -628,7 +686,7 @@ mod tests {
 
     /// A PDF of the given objects (numbered from 1, the first the catalog), with its
     /// cross-reference table.
-    fn pdf(objects: &[&str], trailer: &str) -> Vec<u8> {
+    pub(crate) fn pdf(objects: &[&str], trailer: &str) -> Vec<u8> {
         let mut out = b"%PDF-1.7\n".to_vec();
         let mut offsets = Vec::new();
         for (n, o) in objects.iter().enumerate() {
@@ -706,5 +764,147 @@ mod tests {
         assert!(text.contains("Line 0 of a story") && text.contains("Line 29 of a story"), "{text}");
         let page = String::from_utf8(book.item(&book.spine[0]).unwrap().data.clone()).unwrap();
         assert!(page.contains("<i>emphasis</i> and the end."), "{page}");
+    }
+
+    // ------------------------------------------------------------------ pictures
+
+    pub(crate) fn hex(data: &[u8]) -> String {
+        data.iter().map(|b| format!("{b:02x}")).collect::<String>() + ">"
+    }
+
+    /// A JPEG of `w` × `h` pixels, its colours from `shade`.
+    pub(crate) fn jpeg(w: u32, h: u32, shade: u8) -> Vec<u8> {
+        let picture = image::RgbImage::from_fn(w, h, |x, y| image::Rgb([shade, (x * 4) as u8, (y * 4) as u8]));
+        let mut out = Vec::new();
+        image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, 80).encode_image(&picture).unwrap();
+        out
+    }
+
+    /// A picture object: a JPEG as it is, written in hexadecimal so that the PDF stays text.
+    pub(crate) fn jpeg_object(data: &[u8], w: u32, h: u32) -> String {
+        let hex = hex(data);
+        format!(
+            "<< /Type /XObject /Subtype /Image /Width {w} /Height {h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter [/ASCIIHexDecode /DCTDecode] /Length {} >>\nstream\n{hex}\nendstream",
+            hex.len()
+        )
+    }
+
+    /// Lines of text from `from` (up from the page's bottom) down, `word` and their number
+    /// starting each; drawn invisible as the recognised text of a scan when `hidden`.
+    pub(crate) fn lines(word: &str, from: f32, n: usize, hidden: bool) -> String {
+        let mut content = format!("BT /F1 12 Tf 14 TL {} 72 {from} Td ", if hidden { "3 Tr" } else { "" });
+        for k in 0..n {
+            content.push_str(&format!("({word} {k} of a story told in plain words, as books are) ' "));
+        }
+        content + "ET "
+    }
+
+    /// A PDF of US Letter pages, each drawing its content with the pictures `/Im1`, `/Im2`… and the
+    /// font `/F1`.
+    pub(crate) fn picture_pdf(contents: &[String], pictures: &[String]) -> Vec<u8> {
+        let k = pictures.len();
+        let names: String = (0..k).map(|j| format!("/Im{} {} 0 R ", j + 1, j + 4)).collect();
+        let kids: String = (0..contents.len()).map(|i| format!("{} 0 R ", 4 + k + 2 * i)).collect();
+        let mut objects = vec![
+            "<< /Type /Catalog /Pages 2 0 R >>".to_string(),
+            format!("<< /Type /Pages /Kids [{kids}] /Count {} >>", contents.len()),
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Times-Roman >>".to_string(),
+        ];
+        objects.extend(pictures.iter().cloned());
+        for (i, content) in contents.iter().enumerate() {
+            objects.push(format!("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> /XObject << {names}>> >> /Contents {} 0 R >>", 5 + k + 2 * i));
+            objects.push(format!("<< /Length {} >>\nstream\n{content}\nendstream", content.len()));
+        }
+        let objects: Vec<&str> = objects.iter().map(String::as_str).collect();
+        pdf(&objects, "")
+    }
+
+    fn all_pages(book: &Book) -> String {
+        book.pages().map(|(_, page)| page).collect()
+    }
+
+    fn pictures_of(book: &Book) -> Vec<&crate::convert::book::Item> {
+        book.items.iter().filter(|i| i.media_type.starts_with("image/") && Some(&i.href) != book.cover.as_ref()).collect()
+    }
+
+    #[test]
+    fn keeps_a_picture_between_its_paragraphs() {
+        let figure = jpeg(64, 64, 200);
+        let ornament = jpeg(16, 16, 20);
+        // a flat picture, its samples as they are: made into a PNG
+        let mut samples = Vec::new();
+        for y in 0..64u32 {
+            for _ in 0..64 {
+                samples.extend_from_slice(if y < 32 { &[255, 0, 0] } else { &[0, 0, 255] });
+            }
+        }
+        let samples = hex(&samples);
+        let raw = format!(
+            "<< /Type /XObject /Subtype /Image /Width 64 /Height 64 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /ASCIIHexDecode /Length {} >>\nstream\n{samples}\nendstream",
+            samples.len()
+        );
+        let content =
+            lines("Before", 740.0, 12, false) + "q 300 0 0 200 156 340 cm /Im1 Do Q " + "q 20 0 0 20 296 560 cm /Im2 Do Q " + &lines("After", 320.0, 12, false) + "q 120 0 0 120 246 20 cm /Im3 Do Q";
+        let data = picture_pdf(&[content], &[jpeg_object(&figure, 64, 64), jpeg_object(&ornament, 16, 16), raw]);
+        let book = read_bytes("figure", &data).expect("read");
+        assert!(book.cover.is_none());
+        let pictures = pictures_of(&book);
+        assert_eq!(pictures.iter().map(|p| p.media_type.as_str()).collect::<Vec<_>>(), ["image/jpeg", "image/png"], "the ornament is left out");
+        assert_eq!(pictures[0].data, figure, "the JPEG as it is");
+        let png = image::load_from_memory(&pictures[1].data).expect("a PNG").to_rgb8();
+        assert_eq!((png.get_pixel(0, 0).0, png.get_pixel(0, 63).0), ([255, 0, 0], [0, 0, 255]));
+
+        let text = all_pages(&book);
+        let (before, img, after) = (text.rfind("Before 11").unwrap(), text.find("<img").unwrap(), text.find("After 0").unwrap());
+        assert!(before < img && img < after, "{text}");
+        assert!(text.contains(&format!("<div class=\"figure\"><img src=\"../{}\"", pictures[0].href)), "{text}");
+        assert_eq!(text.matches("<img").count(), 2);
+        for (_, page) in book.pages() {
+            assert!(roxmltree::Document::parse(&page).is_ok(), "{page}");
+        }
+    }
+
+    #[test]
+    fn leaves_out_the_scan_behind_its_text() {
+        // two scanned pages, each a picture of the whole page under its recognised text
+        let page = |n: u8| format!("q 612 0 0 792 0 0 cm /Im{n} Do Q ") + &lines(if n == 1 { "Scanned" } else { "Recognised" }, 760.0, 30, true);
+        let data = picture_pdf(&[page(1), page(2)], &[jpeg_object(&jpeg(64, 80, 100), 64, 80), jpeg_object(&jpeg(64, 80, 150), 64, 80)]);
+        let book = read_bytes("scan", &data).expect("read");
+        assert!(book.plain_text().contains("Recognised 29"));
+        assert!(pictures_of(&book).is_empty(), "no page of the scan as a picture");
+        assert!(!all_pages(&book).contains("<img"));
+    }
+
+    #[test]
+    fn leaves_out_a_picture_repeated_on_every_page() {
+        let page = |word: &str| lines(word, 740.0, 20, false) + "q 120 0 0 120 400 40 cm /Im1 Do Q";
+        let data = picture_pdf(&[page("Alpha"), page("Beta"), page("Gamma")], &[jpeg_object(&jpeg(64, 64, 30), 64, 64)]);
+        let book = read_bytes("logo", &data).expect("read");
+        assert!(book.plain_text().contains("Gamma 19"));
+        assert!(pictures_of(&book).is_empty() && !all_pages(&book).contains("<img"));
+    }
+
+    #[test]
+    fn a_pdf_of_pictures_alone_is_still_refused() {
+        let data = picture_pdf(&["q 612 0 0 792 0 0 cm /Im1 Do Q".to_string()], &[jpeg_object(&jpeg(64, 80, 100), 64, 80)]);
+        assert_eq!(read_bytes("pictures", &data).err().map(|e| e.code), Some("convertPdfNoText"));
+    }
+
+    #[test]
+    fn gives_the_text_alone() {
+        let dir = std::env::temp_dir().join(format!("armarius-pdf-text-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("book.pdf");
+        let content = lines("Before", 740.0, 12, false) + "q 300 0 0 200 156 340 cm /Im1 Do Q " + &lines("After", 320.0, 12, false);
+        std::fs::write(&path, picture_pdf(&[content], &[jpeg_object(&jpeg(64, 64, 200), 64, 64)])).unwrap();
+        let found = text(&path).expect("text");
+        assert!(found.contains("Before 0 of a story") && found.contains("After 11 of a story"), "{found}");
+        assert!(!found.contains('<') && found.lines().count() >= 2, "{found}");
+        // pictures alone: no text
+        std::fs::write(&path, picture_pdf(&["q 612 0 0 792 0 0 cm /Im1 Do Q".to_string()], &[jpeg_object(&jpeg(64, 80, 100), 64, 80)])).unwrap();
+        assert_eq!(text(&path), None);
+        std::fs::write(&path, b"this is not a PDF").unwrap();
+        assert_eq!(text(&path), None);
+        std::fs::remove_dir_all(&dir).ok();
     }
 }

@@ -12,6 +12,7 @@ import { inOrder } from "../inOrder";
 import { fmtDateTime } from "../releases";
 import { changeSummary, choiceOf, chosenCover, renderMessage, type BatchOutcome, type BatchSummary, type BookChoice, type ReviewBatch } from "../sorting";
 import { useEnhanceLine } from "../enhancing";
+import { sayFailed } from "../messages";
 import { SMALL_BELOW } from "./CoverSharpen";
 import { SmallCovers, enhanceMany } from "./EnhanceBar";
 import { SortBook } from "./SortBook";
@@ -258,7 +259,7 @@ function BatchView({ lib, batch, onChange, onBack, onLibraryChanged, onOpenSetti
   const madeHere = line.done.filter((d) => d.batch === batch.id).length;
   const madeSeen = useRef(madeHere);
   useEffect(() => {
-    if (madeHere > madeSeen.current) reload().catch(() => {});
+    if (madeHere > madeSeen.current) reload().catch((e) => sayFailed(t("said.batchNotRead"), e));
     madeSeen.current = madeHere;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- read again when a cover is made: `reload` is new at each drawing
   }, [madeHere]);

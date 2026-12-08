@@ -9,9 +9,9 @@ import { ask } from "@tauri-apps/plugin-dialog";
  * answers at once with a promise, which counts as "yes", while its box is still on screen. Books
  * were removed that way before the user had answered.
  */
-export async function confirmFirst(message: string): Promise<boolean> {
+export async function confirmFirst(message: string, labels?: { yes: string; no: string }): Promise<boolean> {
   try {
-    return await ask(message, { title: "Armarius", kind: "warning" });
+    return await ask(message, { title: "Armarius", kind: "warning", okLabel: labels?.yes, cancelLabel: labels?.no });
   } catch {
     // no answer could be had: nothing is done
     return false;

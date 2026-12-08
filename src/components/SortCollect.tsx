@@ -5,6 +5,7 @@ import { listen } from "@tauri-apps/api/event";
 import type { Book, LibraryView } from "../types";
 import { cardSearchText, errorMessage, normalize, searchText, sortBooks, thumbUrl, wideMatch, type SearchText } from "../library";
 import { seriesText, type ReviewBatch } from "../sorting";
+import { sayFailed } from "../messages";
 
 /** Rows shown at once; the search narrows the list. */
 const MAX_ROWS = 200;
@@ -53,6 +54,7 @@ export function SortCollect({ lib, initial, onDone, onBack }: Props) {
     askedAbout.current = true;
     invoke<Record<string, string>>("book_about_texts")
       .then((texts) => setAbout(new Map(Object.entries(texts).map(([id, text]) => [Number(id), searchText(text)]))))
+      // (the summaries only widen the search: without them, titles, authors, series and tags are searched)
       .catch(() => setAbout(new Map()));
   }, [trimmed]);
 
@@ -132,7 +134,10 @@ export function SortCollect({ lib, initial, onDone, onBack }: Props) {
 
   const stop = () => {
     setStopping(true);
-    invoke("cancel_sort_collect").catch(() => {});
+    invoke("cancel_sort_collect").catch((e) => {
+      setStopping(false);
+      sayFailed(t("said.collectNotStopped"), e);
+    });
   };
 
   const reason = (book: Book) => {

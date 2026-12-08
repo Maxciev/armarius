@@ -3,12 +3,13 @@ import { useTranslation } from "react-i18next";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import type { LibraryView, ScanReport, Settings, WatchFrequency } from "../types";
+import type { LibraryChanged, LibraryView, ScanReport, Settings, WatchFrequency } from "../types";
 import { LibraryFolder } from "./LibraryFolder";
 import type { Adoption } from "./LibraryChooser";
 import { UpdateSettings } from "./UpdateNotice";
 import type { Updates } from "../updates";
 import { errorMessage } from "../library";
+import { say, sayFailed } from "../messages";
 import { LANGUAGES } from "../i18n";
 import { addCustomTheme, composition, removeCustomTheme, storedCustomThemes, themeFile, type Theme } from "../theme";
 import { LEGACY_ID, keptWallpapers, removeWallpaper, wallpaperUrl, wallpapersReady } from "../wallpapers";
@@ -46,8 +47,9 @@ interface Props {
   updates: Updates;
   adoption: Adoption;
   onAdopt: (target: string) => void;
-  onStop: () => void;
   rescan: () => Promise<ScanReport | null>;
+  /** What the window shows of the library changed, from "My library". */
+  onLibraryChanged: (changed: LibraryChanged) => void;
   theme: Theme;
   onTheme: (theme: Theme) => void;
   design: Design;
@@ -68,77 +70,65 @@ const THEMES: [Theme, string][] = [
 
 const FREQUENCIES: WatchFrequency[] = ["daily", "weekly", "monthly", "off"];
 
-export function SettingsPage({ settings, onChange, lib, updates, adoption, onAdopt, onStop, rescan, theme, onTheme, design, onDesign, openMs, readers, onReadersChanged }: Props) {
+export function SettingsPage({ settings, onChange, lib, updates, adoption, onAdopt, rescan, onLibraryChanged, theme, onTheme, design, onDesign, openMs, readers, onReadersChanged }: Props) {
   const { t, i18n } = useTranslation();
   const [token, setToken] = useState("");
   const [copied, setCopied] = useState(false);
-  // what each source said about the key just saved
-  type KeyState = "checking" | "accepted" | { refused: unknown } | null;
-  const [keyState, setKeyState] = useState<KeyState>(null);
-  const [googleState, setGoogleState] = useState<KeyState>(null);
-  /** Asks the source at once whether it takes the key, rather than finding out at the next search. */
-  const checkKey = async (command: string, set: (state: KeyState) => void) => {
-    set("checking");
+  // the source whose key just saved is being asked about it
+  const [checking, setChecking] = useState<string | null>(null);
+  /** Asks the source at once whether it takes the key, rather than finding out at the next search; says its answer. */
+  const checkKey = async (command: string, source: string) => {
+    setChecking(source);
     try {
-      set((await invoke<boolean>(command)) ? "accepted" : null);
+      if (await invoke<boolean>(command)) say(t("settings.keyAccepted", { source }));
     } catch (e) {
-      set({ refused: e });
+      sayFailed(errorMessage(e), undefined, { about: source });
+    } finally {
+      setChecking(null);
     }
   };
-  const keyNote = (state: KeyState, source: string) =>
-    state === "checking" ? (
+  const keyNote = (source: string) =>
+    checking === source ? (
       <p className="muted" role="status">
         {t("settings.keyChecking", { source })}
       </p>
-    ) : state === "accepted" ? (
-      <p className="banner banner-ok" role="status">
-        {t("settings.keyAccepted", { source })}
-      </p>
-    ) : state ? (
-      <p className="banner banner-error" role="alert">
-        {errorMessage(state.refused)}
-      </p>
     ) : null;
+  /** What could not be changed here is said (see `messages.ts`). */
+  const notSaved = (e: unknown) => sayFailed(t("said.settingNotSaved"), e);
   const [googleKey, setGoogleKey] = useState("");
 
   const saveGoogle = async (value: string | null) => {
     try {
-      setError(null);
-      setGoogleState(null);
       onChange(await invoke<Settings>("set_google_books_key", { key: value }));
       setGoogleKey("");
     } catch (e) {
-      setError(e);
+      notSaved(e);
       return;
     }
-    if (value) await checkKey("check_google_books_key", setGoogleState);
+    if (value) await checkKey("check_google_books_key", "Google Books");
   };
-  const [error, setError] = useState<unknown>(null);
 
   const save = async (value: string | null) => {
     try {
-      setError(null);
-      setKeyState(null);
       onChange(await invoke<Settings>("set_hardcover_token", { token: value }));
       setToken("");
     } catch (e) {
-      setError(e);
+      notSaved(e);
       return;
     }
-    if (value) await checkKey("check_hardcover_token", setKeyState);
+    if (value) await checkKey("check_hardcover_token", "Hardcover");
   };
 
   /** Signing in to Hardcover: waiting for the reader to come back from their browser. */
   const [signIn, setSignIn] = useState<{ url: string | null; copied: boolean } | null>(null);
   const startSignIn = async () => {
-    setError(null);
     setSignIn({ url: null, copied: false });
     // the address of Hardcover's page, for a browser that did not open by itself
     const unlisten = await listen<string>("hardcover-sign-in", (e) => setSignIn((s) => (s ? { ...s, url: e.payload } : s)));
     try {
       onChange(await invoke<Settings>("hardcover_sign_in", { done: t("settings.signInDone"), failed: t("settings.signInFailed") }));
     } catch (e) {
-      setError(e);
+      sayFailed(t("said.signInFailed"), e, { about: "Hardcover" });
     } finally {
       unlisten();
       setSignIn(null);
@@ -150,55 +140,50 @@ export function SettingsPage({ settings, onChange, lib, updates, adoption, onAdo
       await navigator.clipboard.writeText(signIn.url);
       setSignIn((s) => (s ? { ...s, copied: true } : s));
     } catch (e) {
-      setError(e);
+      sayFailed(t("said.notCopied"), e);
     }
   };
   const signOut = async () => {
     try {
-      setError(null);
       onChange(await invoke<Settings>("hardcover_sign_out"));
     } catch (e) {
-      setError(e);
+      notSaved(e);
     }
   };
 
   const setStore = async (store: StoreId | null) => {
     try {
-      setError(null);
       onChange(await invoke<Settings>("set_preferred_store", { store }));
     } catch (e) {
-      setError(e);
+      notSaved(e);
     }
   };
 
   /** Each one in the family picks the colour of their own reader (null: the one the app gives). */
   const setReaderColor = async (key: string, color: string | null) => {
     try {
-      setError(null);
       await invoke("reader_set_color", { key, color });
       onReadersChanged();
     } catch (e) {
-      setError(e);
+      notSaved(e);
     }
   };
 
   /** Whose reader it is: a first name, saved when the field is left. */
   const setReaderOwner = async (key: string, owner: string) => {
     try {
-      setError(null);
       await invoke("reader_set_owner", { key, owner });
       onReadersChanged();
     } catch (e) {
-      setError(e);
+      notSaved(e);
     }
   };
 
   const setFrequency = async (frequency: WatchFrequency) => {
     try {
-      setError(null);
       onChange(await invoke<Settings>("set_watch_frequency", { frequency }));
     } catch (e) {
-      setError(e);
+      notSaved(e);
     }
   };
 
@@ -207,11 +192,6 @@ export function SettingsPage({ settings, onChange, lib, updates, adoption, onAdo
       <header className="page-head">
         <h1>{t("settings.title")}</h1>
       </header>
-      {error ? (
-        <p className="banner banner-error" role="alert">
-          {errorMessage(error)}
-        </p>
-      ) : null}
 
       <section className="panel settings" aria-labelledby="t-design">
         <h2 id="t-design">{t("settings.design")}</h2>
@@ -368,7 +348,7 @@ export function SettingsPage({ settings, onChange, lib, updates, adoption, onAdo
         </label>
       </section>
 
-      <LibraryFolder lib={lib} adoption={adoption} onAdopt={onAdopt} onStop={onStop} rescan={rescan} />
+      <LibraryFolder lib={lib} adoption={adoption} onAdopt={onAdopt} rescan={rescan} onChanged={onLibraryChanged} />
 
       {settings?.hardcoverSignIn ? (
         // Armarius is registered at Hardcover: the reader signs in there, with no key to copy
@@ -386,7 +366,7 @@ export function SettingsPage({ settings, onChange, lib, updates, adoption, onAdo
                     {signIn.copied ? t("settings.signInCopied") : t("settings.signInCopy")}
                   </button>
                 ) : null}
-                <button type="button" className="secondary" onClick={() => invoke("cancel_hardcover_sign_in")}>
+                <button type="button" className="secondary" onClick={() => invoke("cancel_hardcover_sign_in").catch((e) => sayFailed(t("said.signInNotStopped"), e))}>
                   {t("settings.signInCancel")}
                 </button>
               </div>
@@ -452,7 +432,7 @@ export function SettingsPage({ settings, onChange, lib, updates, adoption, onAdo
               </button>
             ) : null}
           </form>
-          {keyNote(keyState, "Hardcover")}
+          {keyNote("Hardcover")}
         </section>
       )}
 
@@ -493,7 +473,7 @@ export function SettingsPage({ settings, onChange, lib, updates, adoption, onAdo
             </button>
           ) : null}
         </form>
-        {keyNote(googleState, "Google Books")}
+        {keyNote("Google Books")}
       </section>
 
       <section className="panel settings" aria-labelledby="t-store">
@@ -535,7 +515,10 @@ export function SettingsPage({ settings, onChange, lib, updates, adoption, onAdo
             type="button"
             className="link"
             onClick={() => {
-              void navigator.clipboard.writeText(CONTACT).then(() => setCopied(true));
+              navigator.clipboard.writeText(CONTACT).then(
+                () => setCopied(true),
+                (e) => sayFailed(t("said.notCopied"), e),
+              );
             }}
           >
             {copied ? t("settings.reportCopied") : t("settings.reportCopy")}
@@ -600,33 +583,31 @@ function ThemeSample({ file, order }: { file: ThemeFile; order: number }) {
 function ThemeGallery({ theme, onTheme }: { theme: Theme; onTheme: (theme: Theme) => void }) {
   const { t } = useTranslation();
   const [custom, setCustom] = useState(storedCustomThemes);
-  const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
   const [copied, setCopied] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
   const prompt = themePrompt(t("settings.themePromptDescribe"));
 
   const importFile = async (picked: File | undefined) => {
     if (!picked) return;
-    setNote(null);
     let raw: unknown;
     try {
       // (an AI may wrap its answer in a code fence: what is between the braces is the theme)
       const text = await picked.text();
       raw = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
     } catch {
-      setNote({ ok: false, text: t("settings.themeBadFile") });
+      sayFailed(t("settings.themeBadFile"), undefined, { about: picked.name });
       return;
     }
     const read = readThemeFile(raw);
     if ("problems" in read) {
       const contrast = read.problems.flatMap((p) => (p.kind === "contrast" ? [t("settings.themeTooLow", { what: t(`settings.contrastChecks.${p.check}`), ratio: p.ratio, min: p.min })] : []));
-      setNote({ ok: false, text: contrast.length ? t("settings.themeRefused", { reasons: contrast.join(" ; ") }) : t("settings.themeBadFile") });
+      sayFailed(contrast.length ? t("settings.themeRefused", { reasons: contrast.join(" ; ") }) : t("settings.themeBadFile"), undefined, { about: picked.name });
       return;
     }
     const id = addCustomTheme(read.theme);
     setCustom(storedCustomThemes());
     onTheme(`custom:${id}`);
-    setNote({ ok: true, text: t("settings.themeImported", { name: read.theme.name }) });
+    say(t("settings.themeImported", { name: read.theme.name }));
   };
 
   const remove = (id: string) => {
@@ -678,11 +659,6 @@ function ThemeGallery({ theme, onTheme }: { theme: Theme; onTheme: (theme: Theme
           }}
         />
       </div>
-      {note ? (
-        <p className={note.ok ? "banner banner-ok" : "banner banner-error"} role="status">
-          {note.text}
-        </p>
-      ) : null}
       <details className="theme-ai">
         <summary>{t("settings.themeAi")}</summary>
         <p className="muted">{t("settings.themeAiHint")}</p>
@@ -692,7 +668,10 @@ function ThemeGallery({ theme, onTheme }: { theme: Theme; onTheme: (theme: Theme
             type="button"
             className="secondary"
             onClick={() => {
-              void navigator.clipboard.writeText(prompt).then(() => setCopied(true));
+              navigator.clipboard.writeText(prompt).then(
+                () => setCopied(true),
+                (e) => sayFailed(t("said.notCopied"), e),
+              );
             }}
           >
             {copied ? t("settings.themeAiCopied") : t("settings.themeAiCopy")}

@@ -82,15 +82,21 @@ pub fn rename(from: &Path, to: &Path) -> io::Result<()> {
         // a name is cut at its first zero by the system: such a path is left to `fs::rename`, which refuses it
         (!units.contains(&0)).then(|| units.into_iter().chain(Some(0)).collect())
     };
-    if let (Some(from_w), Some(to_w)) = (wide(from), wide(to)) {
-        // SAFETY: both are zero-terminated UTF-16 strings that outlive the call
-        if unsafe { MoveFileExW(from_w.as_ptr(), to_w.as_ptr(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) } != 0 {
-            return Ok(());
+    let refused = match (wide(from), wide(to)) {
+        (Some(from_w), Some(to_w)) => {
+            // SAFETY: both are zero-terminated UTF-16 strings that outlive the call
+            if unsafe { MoveFileExW(from_w.as_ptr(), to_w.as_ptr(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) } != 0 {
+                return Ok(());
+            }
+            io::Error::last_os_error()
         }
-    }
+        _ => io::Error::new(io::ErrorKind::InvalidInput, "a zero in the name"),
+    };
     // the standard library's way copes with more (a very long path, a target another program
-    // holds open); it gives the name without waiting for the disk
-    fs::rename(from, to)
+    // holds open); it gives the name without waiting for the disk, and the journal of faults says so
+    fs::rename(from, to)?;
+    crate::faults::note("rename", &format!("given its name without waiting for the disk, the system's way having refused ({refused}): {} to {}", from.display(), to.display()));
+    Ok(())
 }
 
 /// Gives a file that is complete on the disk its name, replacing the file that had it, and asks
@@ -185,5 +191,27 @@ mod tests {
         assert!(rename(&dir.join("absent.part"), &to).is_err());
         assert_eq!(fs::read(&to).unwrap(), b"new");
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// A path longer than the system's own way of renaming takes (260 characters, for a program
+    /// that has not said it knows longer ones): the plain rename gives the name, and the journal
+    /// of faults says that it did, and why.
+    #[cfg(windows)]
+    #[test]
+    fn a_rename_that_falls_back_says_so_in_the_journal_of_faults() {
+        let turn = crate::faults::tests::journal_in("rename");
+        let mut deep = turn.data.join("library");
+        while deep.as_os_str().len() < 280 {
+            deep = deep.join("a folder with a long name");
+        }
+        // (the folder is made the standard library's way, which knows long paths)
+        fs::create_dir_all(&deep).unwrap();
+        let (from, to) = (deep.join("book.epub.part"), deep.join("book.epub"));
+        fs::write(&from, b"book").unwrap();
+        rename(&from, &to).unwrap();
+        assert_eq!(fs::read(&to).unwrap(), b"book");
+        let journal = crate::faults::read(&turn.data);
+        let line = journal.lines().find(|l| l.contains(" rename: ")).expect("the fallback is in the journal");
+        assert!(line.contains(" rename: given its name without waiting for the disk, the system's way having refused (") && line.contains(": <data>"), "{line}");
     }
 }

@@ -45,7 +45,9 @@ pub fn describe(library: &Path, id: i64, folder: &str, card: &Card) -> (Value, O
         "has_cover": cover.is_file(),
         "cover": size.map(|(w, h)| json!({ "w": w, "h": h, "bytes": fs::metadata(&cover).map(|m| m.len()).unwrap_or(0) })),
     });
-    let readable = ["EPUB", "KEPUB"].iter().find_map(|format| card.files.iter().find(|f| f.format.eq_ignore_ascii_case(format))).map(|f| dir.join(&f.name)).filter(|p| p.is_file());
+    // the surest of its files whose text is read (an EPUB first, a PDF last): its first pages
+    // give the ISBN and the language
+    let readable = crate::bookfile::TEXT_FORMATS.iter().filter_map(|format| card.files.iter().find(|f| f.format.eq_ignore_ascii_case(format))).map(|f| dir.join(&f.name)).find(|p| p.is_file());
     (current, readable)
 }
 

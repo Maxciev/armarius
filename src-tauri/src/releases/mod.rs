@@ -549,6 +549,10 @@ pub fn classify(catalog: &Catalog, owned: &[OwnedBook], elsewhere: &[OwnedBook],
     }
     let numbering_agrees = named >= 2 && same_number == named;
     let twice = listed_twice(&catalog.volumes);
+    // Little-known next to the series' best-known volume: a series little read on the source
+    // (a French saga on Hardcover, 5 readers at most) keeps all its volumes.
+    let best_read = catalog.volumes.iter().filter_map(|v| v.readers).max().unwrap_or(0);
+    let min_readers = catalog.min_readers.map(|min| min.min(best_read / 10));
     let mut volumes: Vec<Volume> = Vec::new();
     for (i, raw) in catalog.volumes.iter().enumerate() {
         let split = crate::titles::split_edition_base(&raw.title).map(|base| whole_titles.contains(&(base, raw.position.floor() as i64))).unwrap_or(false);
@@ -568,7 +572,7 @@ pub fn classify(catalog: &Catalog, owned: &[OwnedBook], elsewhere: &[OwnedBook],
         // Little-known editions are left out, unless the book is new or announced (a book
         // only known as not out yet must be awaited by enough readers).
         if (status == VolumeStatus::Missing || (status == VolumeStatus::Upcoming && undated))
-            && let (Some(min), Some(readers)) = (catalog.min_readers, raw.readers)
+            && let (Some(min), Some(readers)) = (min_readers, raw.readers)
         {
             let recent = raw.year.map(|y| y >= current_year - 1).unwrap_or(false);
             if readers < min && !recent {
@@ -851,6 +855,11 @@ fn check_unit(http: &http::Http, token: Option<&str>, unit: &WatchUnit, shelf: &
     })
 }
 
+/// One series checked now, as a check would, without what an earlier check kept (check tools).
+pub fn check_one(http: &http::Http, token: Option<&str>, unit: &WatchUnit, shelf: &Shelf) -> AppResult<UnitResult> {
+    check_unit(http, token, unit, shelf, None, now())
+}
+
 fn failed(unit: &WatchUnit, previous: Option<&UnitResult>, error: &AppError, now: u64) -> UnitResult {
     // Keep what was known before; only record the failure.
     let mut result = previous.cloned().unwrap_or(UnitResult {
@@ -1037,6 +1046,27 @@ mod tests {
         let status: Vec<(f64, VolumeStatus)> = volumes.iter().map(|v| (v.position, v.status)).collect();
         assert_eq!(status, vec![(1.0, VolumeStatus::Owned), (4.0, VolumeStatus::Owned), (41.0, VolumeStatus::Missing), (42.0, VolumeStatus::Upcoming)]);
         assert_eq!(volumes[1].owned_book_id, Some(4));
+    }
+
+    #[test]
+    fn a_little_read_series_keeps_its_volumes() {
+        // A French saga on Hardcover: five readers at most, and every volume is a real one.
+        let catalog = Catalog {
+            source: "hardcover",
+            name: "Les Dieux Sauvages".into(),
+            url: String::new(),
+            volumes: vec![
+                raw(1.0, "La Messagère du ciel", Some("2017-03-15"), Some(2017), 5),
+                raw(2.0, "Le Verrou du fleuve", Some("2018-03-15"), Some(2018), 1),
+                raw(3.0, "La Fureur de la Terre", Some("2019-03-15"), Some(2019), 1),
+                raw(4.0, "L'Héritage de l'empire", Some("2020-03-15"), Some(2020), 0),
+            ],
+            min_readers: Some(20),
+        };
+        let owned = vec![OwnedBook { id: 1971, title: "Le verrou du fleuve".into(), index: Some(2.0), year: Some(2018), authors: vec![] }];
+        let volumes = classify(&catalog, &owned, &[], &Shelf::default(), None, "2026-12-07", 100);
+        let status: Vec<(f64, VolumeStatus)> = volumes.iter().map(|v| (v.position, v.status)).collect();
+        assert_eq!(status, vec![(1.0, VolumeStatus::Missing), (2.0, VolumeStatus::Owned), (3.0, VolumeStatus::Missing), (4.0, VolumeStatus::Missing)]);
     }
 
     #[test]

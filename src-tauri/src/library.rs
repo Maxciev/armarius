@@ -49,8 +49,16 @@ pub struct LibraryView {
     /// The folder had to be read again to open the library (an index deleted, or made by an
     /// earlier version) and that reading failed: the books shown are the ones the index already
     /// held, and the next opening tries again.
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(skip_serializing_if = "Option::is_none", serialize_with = "crate::error::as_said_maybe")]
     pub reading_failed: Option<AppError>,
+    /// The index could not be opened (damaged, or no database): it was set aside under another
+    /// name, given in the detail, and made again from the folder ("indexRemade"). Told once.
+    #[serde(skip_serializing_if = "Option::is_none", serialize_with = "crate::error::as_said_maybe")]
+    pub index_remade: Option<AppError>,
+    /// Whether the folder is watched, and if not why: given by the opening of the library and by
+    /// "Read the library again", absent from the views other commands send back.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub watch: Option<crate::folder::watch::WatchState>,
 }
 
 #[derive(Serialize, Clone, Debug)]
@@ -208,7 +216,16 @@ pub(crate) fn load_reporting(data: &Path, progress: &(dyn Fn(Progress) + Sync)) 
     if reachable {
         crate::folder::index::resume_thumbs(Path::new(&folder), data);
     }
-    let books = crate::folder::index::load(data)?;
+    let books = match crate::folder::index::load(data) {
+        // The index was damaged and set aside on the way: the folder is read into a new one.
+        Err(error) if error.code == "indexRemade" && reachable => {
+            bring_up_to_date(Path::new(&folder), data, progress)?;
+            crate::folder::index::load(data)?
+        }
+        loaded => loaded?,
+    };
+    // (an index set aside when it was first opened, by this request or an earlier one)
+    let index_remade = crate::folder::index::take_remade(data);
     Ok(Some(LibraryView {
         folder,
         folder_reachable: reachable,
@@ -217,6 +234,8 @@ pub(crate) fn load_reporting(data: &Path, progress: &(dyn Fn(Progress) + Sync)) 
         books,
         load_ms: started.elapsed().as_millis(),
         reading_failed,
+        index_remade,
+        watch: None,
     }))
 }
 
@@ -260,23 +279,86 @@ pub(crate) fn copy_database(library: &Path, data: &Path) -> AppResult<()> {
 }
 
 /// Makes a cover's thumbnail, over the one there was.
+///
+/// A JPEG is decoded no larger than the thumbnail needs (a quarter of a usual cover), and one too
+/// large to decode whole is read smaller; any other picture within the converter's limits is
+/// decoded whole, and one beyond them gets no thumbnail. A cover that could not be read is noted
+/// beside where its thumbnail would be (`.failed`: its path, size and date), and is not decoded
+/// again until its file changes.
 pub(crate) fn make_thumb(source: &Path, target: &Path) -> Result<(), String> {
-    // (within the converter's limits: a cover it refuses gets no thumbnail)
-    let image = crate::convert::bounds::cover_file(source).map_err(|e| e.to_string())?;
-    let image = if image.height() > THUMB_HEIGHT {
+    let failed = failed_mark(target);
+    let seen = cover_seen(source);
+    if let Some(seen) = &seen
+        && fs::read_to_string(&failed).is_ok_and(|noted| &noted == seen)
+    {
+        return Err(format!("{}: could not be read before, and has not changed since", source.display()));
+    }
+    let image = match thumb_of(source) {
+        Ok(image) => image,
+        Err(e) => {
+            // (a cover that is not there is not noted: it may come)
+            if let Some(seen) = &seen {
+                let _ = fs::write(&failed, seen);
+            }
+            return Err(e);
+        }
+    };
+    let _ = fs::remove_file(&failed);
+    write_thumb(&image, target)
+}
+
+/// Where a cover that could not be read is noted: beside its thumbnail's name.
+fn failed_mark(target: &Path) -> PathBuf {
+    let mut name = target.file_name().unwrap_or_default().to_os_string();
+    name.push(".failed");
+    target.with_file_name(name)
+}
+
+/// A cover file's path, size and date, to know whether it changed. None when it is not there.
+fn cover_seen(source: &Path) -> Option<String> {
+    let meta = fs::metadata(source).ok()?;
+    let modified = meta.modified().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map_or(0, |d| d.as_nanos());
+    Some(format!(
+        "{}
+{}
+{modified}",
+        source.display(),
+        meta.len()
+    ))
+}
+
+/// The thumbnail's picture: the cover decoded no larger than needed, brought to its height.
+fn thumb_of(source: &Path) -> Result<image::DynamicImage, String> {
+    #[cfg(test)]
+    tests::decoded(source);
+    let image = crate::convert::bounds::cover_file_smaller(source, Some(THUMB_HEIGHT)).map_err(|e| e.to_string())?.image;
+    Ok(if image.height() > THUMB_HEIGHT {
         let width = ((image.width() as f64) * (THUMB_HEIGHT as f64) / (image.height() as f64)).round() as u32;
         image.resize_exact(width.max(1), THUMB_HEIGHT, FilterType::Triangle)
     } else {
         image
-    };
-    let tmp = target.with_extension("jpg.tmp");
-    {
-        let file = fs::File::create(&tmp).map_err(|e| e.to_string())?;
-        let mut encoder = JpegEncoder::new_with_quality(BufWriter::new(file), THUMB_QUALITY);
-        encoder.encode_image(&image.to_rgb8()).map_err(|e| e.to_string())?;
+    })
+}
+
+/// Writes a thumbnail through a temporary file of its own: two makers of one thumbnail at once
+/// never write into the same file.
+fn write_thumb(image: &image::DynamicImage, target: &Path) -> Result<(), String> {
+    static MADE: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let mut name = target.file_name().unwrap_or_default().to_os_string();
+    name.push(format!(".{}-{}.tmp", std::process::id(), MADE.fetch_add(1, std::sync::atomic::Ordering::Relaxed)));
+    let tmp = target.with_file_name(name);
+    let written = (|| {
+        {
+            let file = fs::File::create(&tmp).map_err(|e| e.to_string())?;
+            let mut encoder = JpegEncoder::new_with_quality(BufWriter::new(file), THUMB_QUALITY);
+            encoder.encode_image(&image.to_rgb8()).map_err(|e| e.to_string())?;
+        }
+        fs::rename(&tmp, target).map_err(|e| e.to_string())
+    })();
+    if written.is_err() {
+        let _ = fs::remove_file(&tmp);
     }
-    fs::rename(&tmp, target).map_err(|e| e.to_string())?;
-    Ok(())
+    written
 }
 
 #[cfg(test)]
@@ -301,6 +383,20 @@ pub(crate) mod tests {
         started_by_folder().get(data).copied().unwrap_or(0)
     }
 
+    /// How many times each cover was decoded for a thumbnail.
+    fn decodings() -> MutexGuard<'static, HashMap<PathBuf, usize>> {
+        static DECODED: OnceLock<Mutex<HashMap<PathBuf, usize>>> = OnceLock::new();
+        lock(DECODED.get_or_init(Default::default))
+    }
+
+    pub(super) fn decoded(source: &Path) {
+        *decodings().entry(source.to_path_buf()).or_default() += 1;
+    }
+
+    pub(crate) fn times_decoded(source: &Path) -> usize {
+        decodings().get(source).copied().unwrap_or(0)
+    }
+
     /// The requests waiting on the reading under way for this data folder.
     pub(crate) fn waiting(data: &Path) -> usize {
         // (one count for the list of readings, one for the request that leads)
@@ -316,6 +412,71 @@ pub(crate) mod tests {
             std::thread::sleep(Duration::from_millis(10));
         }
         false
+    }
+
+    /// A library of three books with a cover each, opened, its thumbnails made, then its index
+    /// damaged by `damage` (given the index's file, every connection to it closed). Opened
+    /// again: its books are all there, the index set aside and told once, the thumbnails kept.
+    fn opens_with_a_damaged_index(name: &str, damage: impl Fn(&Path)) {
+        let turn = crate::faults::tests::journal_in(&format!("index-{name}"));
+        let tmp = std::env::temp_dir().join(format!("armarius-damaged-{name}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let (library, data) = (tmp.join("library"), tmp.join("data"));
+        crate::folder::ensure_marker(&library, 0).unwrap();
+        for n in 0..3 {
+            let dir = library.join("Ursula K. Le Guin").join(format!("Book {n}"));
+            fs::create_dir_all(&dir).unwrap();
+            Card { format: CARD_FORMAT, id: format!("card-{n}"), title: format!("Book {n}"), authors: vec!["Ursula K. Le Guin".into()], ..Default::default() }.write(&dir).unwrap();
+            image::RgbImage::new(20, 30).save(dir.join(crate::folder::card::COVER_FILE)).unwrap();
+        }
+        fs::create_dir_all(&data).unwrap();
+        write_config(&data, &Config { calibre_library: String::new(), imported_at: 0, library_folder: Some(library.to_string_lossy().into_owned()) }).unwrap();
+        let first = load(&data).unwrap().unwrap();
+        index::wait_for_thumbs(&data);
+        let before: Vec<(i64, String)> = first.books.iter().map(|b| (b.id, b.title.clone())).collect();
+        let decoded: Vec<usize> = (0..3).map(|n| times_decoded(&library.join(format!("Ursula K. Le Guin/Book {n}/cover.jpg")))).collect();
+        assert!(first.index_remade.is_none());
+
+        // (the last connection let go writes what the log holds into the file)
+        index::close(&data);
+        damage(&index::index_path(&data));
+        let opened = load(&data).unwrap().unwrap();
+        assert!(opened.reading_failed.is_none());
+        let mut books: Vec<(i64, String)> = opened.books.iter().map(|b| (b.id, b.title.clone())).collect();
+        books.sort();
+        assert_eq!(books.iter().map(|(_, title)| title.as_str()).collect::<Vec<_>>(), before.iter().map(|(_, title)| title.as_str()).collect::<Vec<_>>());
+        // the window is told, once, with the name the damaged file now bears, which is kept
+        let told = opened.index_remade.expect("told");
+        assert_eq!(told.code, "indexRemade");
+        assert!(told.detail.starts_with("index.damaged-") && told.detail.ends_with(".db"), "{}", told.detail);
+        assert!(data.join(&told.detail).is_file());
+        assert!(load(&data).unwrap().unwrap().index_remade.is_none());
+        // the thumbnails are kept: no cover decoded again
+        index::wait_for_thumbs(&data);
+        assert!(opened.books.iter().all(|b| b.thumb.as_ref().is_some_and(|t| thumbs_dir(&data).join(t).is_file())));
+        assert_eq!((0..3).map(|n| times_decoded(&library.join(format!("Ursula K. Le Guin/Book {n}/cover.jpg")))).collect::<Vec<_>>(), decoded);
+        // and the journal of faults says it
+        let journal = crate::faults::read(&turn.data);
+        assert!(journal.lines().any(|l| l.contains(" index: the index could not be opened") && l.contains(&told.detail)), "{journal}");
+        index::close(&data);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn an_index_that_is_no_database_is_set_aside_and_made_again() {
+        opens_with_a_damaged_index("garbage", |index| fs::write(index, b"what a cut, a disk or another program can leave here").unwrap());
+    }
+
+    #[test]
+    fn a_damaged_index_is_set_aside_and_made_again() {
+        // every page but the first (the file's header and the list of tables) wiped: the
+        // index opens, and fails at the first table it reads
+        opens_with_a_damaged_index("pages", |index| {
+            let mut bytes = fs::read(index).unwrap();
+            assert!(bytes.len() > 8192);
+            bytes[4096..].fill(0);
+            fs::write(index, bytes).unwrap();
+        });
     }
 
     /// A library folder of `count` books with a cover each, opened once, then left as an earlier
@@ -347,6 +508,61 @@ pub(crate) mod tests {
             fs::write(thumbs_dir(&data).join(format!("{id}.jpg")), b"whose cover?").unwrap();
         }
         (tmp, data, books)
+    }
+
+    #[test]
+    fn a_cover_that_fails_is_decoded_once_until_it_changes() {
+        // the review of 2026-12-06: a cover that fails was decoded again at each reading
+        let tmp = std::env::temp_dir().join(format!("armarius-library-failed-cover-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let (library, data) = (tmp.join("library"), tmp.join("data"));
+        crate::folder::ensure_marker(&library, 0).unwrap();
+        let dir = library.join("Ursula K. Le Guin").join("Lavinia");
+        fs::create_dir_all(&dir).unwrap();
+        Card { format: CARD_FORMAT, id: "card-failed".into(), title: "Lavinia".into(), authors: vec!["Ursula K. Le Guin".into()], ..Default::default() }.write(&dir).unwrap();
+        let cover = dir.join(crate::folder::card::COVER_FILE);
+        fs::write(&cover, b"<html>not a cover</html>").unwrap();
+        let thumb = thumbs_dir(&data).join(index::thumb_name("card-failed"));
+        for _ in 0..3 {
+            index::scan(&library, &data, |_, _| {}).unwrap();
+        }
+        assert_eq!(times_decoded(&cover), 1);
+        assert!(!thumb.exists());
+        // the book read again alone (the watcher's way) does not decode it either
+        let id = index::by_card_id(&data, "card-failed").unwrap().unwrap().id;
+        index::refresh(&library, &data, id, "Ursula K. Le Guin/Lavinia").unwrap();
+        assert_eq!(times_decoded(&cover), 1);
+        // a cover put right is read at the next reading, and no longer noted
+        let mut jpeg = Vec::new();
+        image::RgbImage::from_pixel(400, 600, image::Rgb([120, 60, 30])).write_to(&mut std::io::Cursor::new(&mut jpeg), image::ImageFormat::Jpeg).unwrap();
+        fs::write(&cover, jpeg).unwrap();
+        index::scan(&library, &data, |_, _| {}).unwrap();
+        assert_eq!(times_decoded(&cover), 2);
+        assert!(thumb.is_file());
+        assert!(!failed_mark(&thumb).exists());
+        index::close(&data);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn each_maker_of_a_thumbnail_writes_its_own_file() {
+        // the review of 2026-12-06: every maker shared one temporary name
+        let tmp = std::env::temp_dir().join(format!("armarius-library-makers-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        fs::create_dir_all(&tmp).unwrap();
+        let cover = tmp.join("cover.jpg");
+        image::RgbImage::from_pixel(800, 1200, image::Rgb([120, 60, 30])).save(&cover).unwrap();
+        let target = tmp.join("thumb.jpg");
+        std::thread::scope(|scope| {
+            for _ in 0..8 {
+                scope.spawn(|| make_thumb(&cover, &target).unwrap());
+            }
+        });
+        assert_eq!(image::image_dimensions(&target).unwrap(), (240, 360));
+        // nothing left behind but the thumbnail
+        let left: Vec<String> = fs::read_dir(&tmp).unwrap().map(|e| e.unwrap().file_name().to_string_lossy().into_owned()).collect();
+        assert_eq!(left.len(), 2, "{left:?}");
+        let _ = fs::remove_dir_all(&tmp);
     }
 
     fn numbers(view: &LibraryView) -> Vec<(i64, String)> {

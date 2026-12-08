@@ -1,7 +1,9 @@
 import { useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { KnownReader } from "../readers";
-import { shelfToUpdate, type Shelf, type ShelfSearch, type Shelves } from "../finding";
+import { sayPut, shelfToUpdate, type Shelf, type ShelfSearch, type Shelves } from "../finding";
+import { say } from "../messages";
+import { sayWhereItWent } from "../libraryBin";
 import { confirmFirst } from "../dialogs";
 import { OVER, useDismiss } from "../popover";
 import { ActiveFilters } from "./FindControls";
@@ -97,18 +99,19 @@ export function ShelvesNav({ shelves, active, onAll, onOpen, onMenu }: NavProps)
 interface ListProps {
   shelves: Shelves;
   onOpen: (id: string) => void;
-  onMessage: (message: string) => void;
   onMenu?: ShelfMenuOpener;
 }
 
 /** Every shelf of the library: open one, show it in the menu or not, make one, delete one. */
-export function ShelvesPage({ shelves, onOpen, onMessage, onMenu }: ListProps) {
+export function ShelvesPage({ shelves, onOpen, onMenu }: ListProps) {
   const { t } = useTranslation();
   // (the form is made again once a shelf is created: its box is emptied)
   const [made, setMade] = useState(0);
   const remove = async (shelf: Shelf) => {
     if (!(await confirmFirst(t("shelves.removeConfirm", { name: shelf.name })))) return;
-    if (await shelves.remove(shelf.id)) onMessage(t("shelves.removed", { name: shelf.name }));
+    const gone = await shelves.remove(shelf.id);
+    if (gone === "systemBin") say(t("shelves.removed", { name: shelf.name }));
+    sayWhereItWent(gone, { shelf: shelf.name });
   };
   return (
     <>
@@ -126,7 +129,7 @@ export function ShelvesPage({ shelves, onOpen, onMessage, onMenu }: ListProps) {
           const shelf = await shelves.create(name, null, []);
           if (shelf) {
             setMade((n) => n + 1);
-            onMessage(t("shelves.kept", { name: shelf.name }));
+            say(t("shelves.kept", { name: shelf.name }));
           }
         }}
       />
@@ -183,7 +186,10 @@ export function ShelfPage({ shelf, shelves, readers, count, controls, onBack, on
   const { t, i18n } = useTranslation();
   const remove = async () => {
     if (!(await confirmFirst(t("shelves.removeConfirm", { name: shelf.name })))) return;
-    if (await shelves.remove(shelf.id)) onRemoved(shelf.name);
+    const gone = await shelves.remove(shelf.id);
+    if (!gone) return;
+    onRemoved(shelf.name);
+    sayWhereItWent(gone, { shelf: shelf.name });
   };
   return (
     <>
@@ -255,14 +261,13 @@ interface MenuProps {
   books: number[] | null;
   /** The smart shelf whose search was opened here, to change it. */
   from: Shelf | null;
-  onMessage: (message: string) => void;
 }
 
 /**
  * The "Shelves" button of the library: keeps what is asked as a smart shelf, or puts the books
  * shown on a shelf made by hand.
  */
-export function ShelfMenu({ shelves, search, books, from, onMessage }: MenuProps) {
+export function ShelfMenu({ shelves, search, books, from }: MenuProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [naming, setNaming] = useState<"smart" | "manual" | null>(null);
@@ -288,7 +293,7 @@ export function ShelfMenu({ shelves, search, books, from, onMessage }: MenuProps
               className="shelf-menu-item"
               onClick={async () => {
                 const shelf = await shelves.change(changed.id, { search: search! });
-                if (shelf) onMessage(t("shelves.updated", { name: shelf.name }));
+                if (shelf) say(t("shelves.updated", { name: shelf.name }));
                 close();
               }}
             >
@@ -302,7 +307,7 @@ export function ShelfMenu({ shelves, search, books, from, onMessage }: MenuProps
                 onCancel={() => setNaming(null)}
                 onName={async (name) => {
                   const shelf = await shelves.create(name, search, []);
-                  if (shelf) onMessage(t("shelves.kept", { name: shelf.name }));
+                  if (shelf) say(t("shelves.kept", { name: shelf.name }));
                   close();
                 }}
               />
@@ -328,7 +333,7 @@ export function ShelfMenu({ shelves, search, books, from, onMessage }: MenuProps
                   onClick={async () => {
                     if (!books) return;
                     const put = await shelves.put(shelf.id, books, true);
-                    if (put) onMessage(t("shelves.added", { name: put.name }));
+                    if (put) sayPut(put, books, true);
                     close();
                   }}
                 >
@@ -343,7 +348,7 @@ export function ShelfMenu({ shelves, search, books, from, onMessage }: MenuProps
                   onName={async (name) => {
                     if (!books) return;
                     const shelf = await shelves.create(name, null, books);
-                    if (shelf) onMessage(t("shelves.added", { name: shelf.name }));
+                    if (shelf) sayPut(shelf, books, true);
                     close();
                   }}
                 />
@@ -365,7 +370,7 @@ export function ShelfMenu({ shelves, search, books, from, onMessage }: MenuProps
  * in the bar at the foot of the page for the books chosen (half ticked when only some are on it).
  * Ticking puts every book on the shelf; unticking takes them all off it.
  */
-export function BookShelves({ shelves, books, disabled, up, onMessage }: { shelves: Shelves; books: number[]; disabled?: boolean; up?: boolean; onMessage?: (message: string) => void }) {
+export function BookShelves({ shelves, books, disabled, up }: { shelves: Shelves; books: number[]; disabled?: boolean; up?: boolean }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [naming, setNaming] = useState(false);
@@ -380,7 +385,7 @@ export function BookShelves({ shelves, books, disabled, up, onMessage }: { shelv
   const on = manual.filter((s) => held(s) === books.length).length;
   const put = async (shelf: Shelf, checked: boolean) => {
     const done = await shelves.put(shelf.id, books, checked);
-    if (done) onMessage?.(t(checked ? "shelves.added" : "shelves.takenOff", { name: done.name }));
+    if (done) sayPut(done, books, checked);
   };
   return (
     <div className={up ? "shelf-menu-box book-shelves shelf-menu-up" : "shelf-menu-box book-shelves"} ref={box}>
@@ -412,7 +417,7 @@ export function BookShelves({ shelves, books, disabled, up, onMessage }: { shelv
               onCancel={() => setNaming(false)}
               onName={async (name) => {
                 const shelf = await shelves.create(name, null, books);
-                if (shelf) onMessage?.(t("shelves.added", { name: shelf.name }));
+                if (shelf) sayPut(shelf, books, true);
                 setNaming(false);
               }}
             />

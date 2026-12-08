@@ -1,6 +1,7 @@
 // Development-only test mode: when the interface runs in a regular browser
 // (without Tauri), it reads public/dev/library.json, public/dev/releases.json and
 // public/dev/thumbs/. These files are never committed (see .gitignore).
+import { foundStandIn } from "./devFound";
 import { facetsLocally, findLocally, type Filters, type Shelf, type ShelfSearch } from "./finding";
 import type { Book } from "./types";
 
@@ -78,6 +79,7 @@ export function installDevMock() {
     emit("enhance-queue", lineView());
   };
   const duplicatesGone = new Set<number>();
+  let releasesRun: { stopped: boolean } | null = null;
   // "To sort": one batch read from public/dev/sort-batch.json (written by examples/sort_dump.rs)
   let sortBatch: {
     id: string;
@@ -154,7 +156,10 @@ export function installDevMock() {
       // (the test library's thumbnails are named by number, as 0.4.0 named them)
       .map((b): { id: number; thumb?: string } => ({ thumb: `${b.id}.jpg`, ...b }))
       .map((b) => (readBooks.has(b.id) ? { ...b, read: "read" } : unreadBooks.has(b.id) ? { ...b, read: undefined } : b));
+    // ?notwatched in the address: the system would not watch the folder
+    const watch = new URLSearchParams(location.search).has("notwatched") ? { watched: false, notWatched: { code: "watchRefused", detail: "too many folders for inotify" } } : { watched: true };
     return {
+      watch,
       folder: libraryFolder,
       folderReachable: true,
       importedAt: 0,
@@ -186,8 +191,11 @@ export function installDevMock() {
     preferredStore: null as string | null,
   };
   let signInGivenUp: (() => void) | null = null;
+  // what the last reading of the folder found, and the library's bin ("My library")
+  const found = foundStandIn();
   w.__TAURI_INTERNALS__ = {
     async invoke(cmd, args) {
+      if (found.answers(cmd)) return found.answer(cmd, args);
       switch (cmd) {
         // ?reading in the address: the first opening after an update, the folder read again with
         // its progress; ?readingfailed: that reading failed, the books known before are shown
@@ -400,14 +408,14 @@ export function installDevMock() {
             emit("books-each", [at + 1, books.length]);
           }
           const view = await libraryView();
-          return { changed: ((view?.books ?? []) as { id: number }[]).filter((b) => changed.includes(b.id)), removed, failed: [], stopped };
+          return { changed: ((view?.books ?? []) as { id: number }[]).filter((b) => changed.includes(b.id)), removed, libraryBin: [], failed: [], stopped };
         }
         case "cancel_books_to_each":
           eachStopped = true;
           return null;
         case "book_remove":
           removedBooks.add(Number(args?.id));
-          return null;
+          return "systemBin";
         case "device_shelf": {
           await new Promise((done) => setTimeout(done, 900));
           const books = await readerShelf();
@@ -533,6 +541,14 @@ export function installDevMock() {
                 .filter((b) => formatsOf(b).includes("EPUB") && !formatsOf(b).includes("KEPUB") && !readerBooks.includes(b.id))
                 .map((b) => ({ book: b.id, title: b.title, kind: "convert", from: "EPUB", to: "KEPUB", why: "better" }))
             : [];
+          // a PDF alone: sent as it is, or converted if the user chooses it when sending (a CBZ
+          // instead, for a PDF of pictures of pages, on a reader that opens comics)
+          const instead = formats.includes("CBZ") ? { instead: "CBZ" } : {};
+          const pdfs = target
+            ? books
+                .filter((b) => formatsOf(b).length === 1 && formatsOf(b)[0] === "PDF")
+                .map((b) => ({ book: b.id, title: b.title, kind: "convert", from: "PDF", to: target, why: "pages", ...instead }))
+            : [];
           const unreadable = books
             .filter((b) => !formatsOf(b).some((f) => formats.includes(f)))
             .map((b) =>
@@ -540,17 +556,22 @@ export function installDevMock() {
                 ? { book: b.id, title: b.title, kind: "convert", from: b.formats[0], to: target, why: "unreadable" }
                 : { book: b.id, title: b.title, kind: "impossible", why: "noSource" },
             );
-          return [...better, ...unreadable];
+          return [...better, ...pdfs, ...unreadable];
         }
         case "convert_offers": {
           const view = await libraryView();
           const book = ((view?.books ?? []) as { id: number; formats: string[] }[]).find((b) => b.id === args?.id);
           if (!book || !book.formats.length) return [];
           const have = formatsOf(book);
-          return WRITABLE.filter((f) => !have.includes(f)).map((to) => [book.formats[0], to]);
+          const offered = WRITABLE.filter((f) => !have.includes(f)).map((to) => [book.formats[0], to]);
+          // (a lone PDF may be a comic: a CBZ is offered too, as convert/plan.rs does)
+          const lonePdf = book.formats[0].toUpperCase() === "PDF" && !have.some((f) => f === "CBZ" || f === "CBR");
+          return lonePdf ? [...offered, ["PDF", "CBZ"]] : offered;
         }
         case "convert_book": {
           const id = Number(args?.id);
+          // (?pictures: every PDF holds only pictures of pages, as a comic's)
+          if (new URLSearchParams(location.search).has("pictures") && args?.from === "PDF" && args?.to !== "CBZ") throw { code: "convertPdfNoText", detail: "" };
           for (const percent of [1, 34, 67, 100]) {
             emit("book-convert", [id, percent]);
             await new Promise((done) => setTimeout(done, 300));
@@ -596,7 +617,7 @@ export function installDevMock() {
           await new Promise((done) => setTimeout(done, 900));
           const books = (args?.books as number[]) ?? [];
           readerBooks = [...new Set([...readerBooks, ...books])];
-          return { sent: books, bytes: books.length * 1.4e6, noFormat: [], converted: args?.convert ? books.slice(0, 1) : [], failed: [], cancelled: false };
+          return { sent: books, bytes: books.length * 1.4e6, noFormat: [], converted: args?.convert || args?.convertPages ? books.slice(0, 1) : [], failed: [], cancelled: false };
         }
         case "device_remove":
         case "cancel_device_send":
@@ -606,7 +627,11 @@ export function installDevMock() {
         case "library_add_look":
           return { books: 2, folders: 0 };
         case "library_add": {
-          await new Promise((done) => setTimeout(done, 800));
+          // (how far it is, as the Rust side tells it)
+          for (let done = 0; done <= 6; done += 1) {
+            emit("library-add", [done, 6]);
+            await new Promise((wait) => setTimeout(wait, 700));
+          }
           return {
             added: [1, 2],
             duplicates: [{ file: "C:/Users/me/Downloads/Mort - Terry Pratchett.epub", detail: "Mort" }],
@@ -614,13 +639,31 @@ export function installDevMock() {
             ignored: 3,
             moved: 2,
             left: [{ file: "H:/Pratchett, Terry/Eric - Terry Pratchett.epub", reason: "reader", detail: "" }],
-            view: await libraryView(),
+            books: ((await libraryView())?.books as unknown[] | undefined)?.slice(0, 2) ?? [],
           };
         }
         case "rescan_library": {
+          // (the Rust side tells nothing while it reads: this takes the time a real folder would)
+          await new Promise((done) => setTimeout(done, 4000));
           const view = await libraryView();
           const books = (view?.books as unknown[] | undefined)?.length ?? 0;
-          return { view, report: { books, added: 0, updated: 0, removed: 0, unreadable: [], duplicates: [], thumbsMade: 0, thumbsLeft: 0, seconds: 0.2 } };
+          const left = found.answer("library_found") as { conflicts: { copy: { path: string } }[]; unfinished: { path: string }[] };
+          return {
+            view,
+            report: {
+              books,
+              added: 0,
+              updated: 0,
+              removed: 0,
+              unreadable: [],
+              duplicates: [],
+              conflicts: left.conflicts.map((c) => c.copy.path),
+              unfinished: left.unfinished.map((u) => u.path),
+              thumbsMade: 0,
+              thumbsLeft: 0,
+              seconds: 0.2,
+            },
+          };
         }
         case "get_releases":
           return (await readJson("/dev/releases.json")) ?? { units: {}, lastRun: null };
@@ -699,7 +742,7 @@ export function installDevMock() {
         }
         case "shelf_remove":
           keptShelves.splice(0, keptShelves.length, ...keptShelves.filter((s) => s.id !== args?.id));
-          return null;
+          return "systemBin";
         case "duplicates_apart":
           for (const id of args?.ids as number[]) duplicatesGone.add(id);
           return null;
@@ -757,7 +800,7 @@ export function installDevMock() {
           return null;
         case "duplicates_keep":
           for (const id of [Number(args?.keep), ...(args?.others as number[])]) duplicatesGone.add(id);
-          return { formats: ["AZW3"], removed: 1 };
+          return { formats: ["AZW3"], removed: 1, libraryBin: 0 };
         case "book_own_covers": {
           const done = sharpened.has(Number(args?.id));
           return {
@@ -916,9 +959,28 @@ export function installDevMock() {
           const options = args?.options as { multiple?: boolean } | undefined;
           return options?.multiple ? ["C:/Users/me/Downloads/books"] : "C:/test/work-pratchett";
         }
-        case "check_releases":
+        // "Check now": ten series checked one after the other, which "Stop" stops
+        case "check_releases": {
+          if (!args?.force || releasesRun) return false;
+          const run = { stopped: false };
+          releasesRun = run;
+          void (async () => {
+            const names = ["Discworld", "The Expanse", "Earthsea", "Dune", "Foundation", "Hyperion", "Culture", "Vorkosigan", "Wayfarers", "Murderbot"];
+            let done = 0;
+            for (const current of names) {
+              if (run.stopped) break;
+              emit("releases", { kind: "progress", done, total: names.length, current });
+              await new Promise((wait) => setTimeout(wait, 1200));
+              done += 1;
+            }
+            releasesRun = null;
+            emit("releases", { kind: "done", summary: { startedAt: 0, finishedAt: 0, checked: done, notFound: 0, errors: 0, cancelled: run.stopped } });
+          })();
+          return true;
+        }
         case "cancel_releases":
-          return false;
+          if (releasesRun) releasesRun.stopped = true;
+          return null;
       }
       if (cmd === "plugin:event|listen") {
         const handler = Number(args?.handler);

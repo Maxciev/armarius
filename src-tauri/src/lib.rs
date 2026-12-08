@@ -5,6 +5,7 @@ pub mod convert;
 pub mod device;
 pub mod durable;
 pub mod error;
+pub mod faults;
 pub mod folder;
 pub mod hardcover_auth;
 pub mod library;
@@ -83,17 +84,51 @@ impl Drop for Running {
     }
 }
 
-/// The library imported earlier, or nothing on first launch.
+/// The library imported earlier, or nothing on first launch. Asked `for_releases` (the window's
+/// opening), the books read are kept for `get_releases`, which then measures the release watch's
+/// results against them instead of reading the library a second time.
 #[tauri::command]
-async fn get_library(app: AppHandle) -> AppResult<Option<library::LibraryView>> {
+async fn get_library(app: AppHandle, for_releases: Option<bool>) -> AppResult<Option<Shared>> {
     let data = data_dir(&app)?;
     allow_thumbs(&app, &data);
     let opened = data.clone();
-    let view = tauri::async_runtime::spawn_blocking(move || library::load(&opened)).await.map_err(join_error)??;
-    if view.as_ref().is_some_and(|view| view.folder_reachable) {
-        watch_folder(&app, &data);
+    let mut view = tauri::async_runtime::spawn_blocking(move || library::load(&opened)).await.map_err(join_error)??;
+    if let Some(failed) = view.as_ref().and_then(|view| view.reading_failed.as_ref()) {
+        faults::note_error("reading", failed);
     }
-    Ok(view)
+    if let Some(view) = view.as_mut() {
+        view.watch = Some(if view.folder_reachable { watch_folder(&app, &data) } else { folder::watch::WatchState::not_watched(AppError::new("libraryUnreachable", &view.folder)) });
+    }
+    let view = view.map(Arc::new);
+    if for_releases == Some(true) {
+        app.state::<BooksRead>().keep(view.clone());
+    }
+    Ok(view.map(Shared))
+}
+
+/// A reading of the library kept for the release watch's results (see `get_releases`): the
+/// books the window was just sent, or the ones a check of the series is going through. Taken
+/// by the first `get_releases` after, so that the books are not held longer.
+#[derive(Default)]
+struct BooksRead(std::sync::Mutex<Option<Arc<library::LibraryView>>>);
+
+impl BooksRead {
+    fn keep(&self, view: Option<Arc<library::LibraryView>>) {
+        *self.0.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = view;
+    }
+
+    fn take(&self) -> Option<Arc<library::LibraryView>> {
+        self.0.lock().unwrap_or_else(std::sync::PoisonError::into_inner).take()
+    }
+}
+
+/// A library view kept by `BooksRead` as well as sent to the window: sent as the view itself.
+struct Shared(Arc<library::LibraryView>);
+
+impl Serialize for Shared {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        self.0.serialize(serializer)
+    }
 }
 
 /// The library folder watched (see `folder::watch`), when it can be.
@@ -101,24 +136,42 @@ async fn get_library(app: AppHandle) -> AppResult<Option<library::LibraryView>> 
 struct FolderWatch(std::sync::Mutex<Option<folder::watch::Watching>>);
 
 /// Watches the library folder, if it is not watched already: what comes, changes or goes in it
-/// from outside reaches the window as "library-changed" events. Another library stops the
-/// watching of the one before; a folder that cannot be watched is left as it is (it is tried
-/// again at the next opening of the library).
-fn watch_folder(app: &AppHandle, data: &Path) {
-    let Ok(folder) = library_folder(data) else {
-        return;
+/// from outside reaches the window as "library-changed" events, and the watching's state as
+/// "library-watch" events each time it changes (a reading failed, the folder went). Another
+/// library stops the watching of the one before; a folder that cannot be watched is tried again
+/// at the next opening of the library. Says whether the folder is watched, and if not why.
+fn watch_folder(app: &AppHandle, data: &Path) -> folder::watch::WatchState {
+    use folder::watch::{Told, WatchState};
+    let folder = match library_folder(data) {
+        Ok(folder) => folder,
+        Err(why) => return WatchState::not_watched(why),
     };
     let state = app.state::<FolderWatch>();
     let mut watching = state.0.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-    if watching.as_ref().is_some_and(|w| w.folder() == folder && !w.broken()) {
-        return;
+    if let Some(watched) = watching.as_ref().filter(|w| w.folder() == folder && !w.broken()) {
+        return watched.state();
     }
     *watching = None;
     let emitter = app.clone();
-    *watching = folder::watch::watch(&folder, data, folder::watch::Timing::default(), move |changed| {
-        let _ = emitter.emit("library-changed", changed);
-    })
-    .ok();
+    let started = folder::watch::watch(&folder, data, folder::watch::Timing::default(), move |told| {
+        let _ = match told {
+            Told::Changed(changed) => emitter.emit("library-changed", changed),
+            Told::State(state) => {
+                for fault in [&state.not_watched, &state.reading_failed].into_iter().flatten() {
+                    faults::note_error("watch", fault);
+                }
+                emitter.emit("library-watch", state)
+            }
+        };
+    });
+    match started {
+        Ok(watched) => watching.insert(watched).state(),
+        Err(error) => {
+            let refused = AppError::new("watchRefused", format!("{}: {error}", folder.display()));
+            faults::note_error("watch", &refused);
+            WatchState::not_watched(refused)
+        }
+    }
 }
 
 // ---------------------------------------------------------------- Updates
@@ -140,6 +193,26 @@ fn app_info(app: AppHandle) -> AppInfo {
     AppInfo { version: app.package_info().version.to_string(), updates }
 }
 
+// ---------------------------------------------------------------- The journal of faults
+
+/// The journal of faults as it is (see `faults`), for the user to copy and send if they choose.
+#[tauri::command]
+async fn faults_text(app: AppHandle) -> AppResult<String> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || faults::read(&data)).await.map_err(join_error)
+}
+
+/// Shows the journal of faults in the system's file manager: the file chosen in its folder, or
+/// the data folder while the journal has nothing in it.
+#[tauri::command]
+fn open_faults_folder(app: AppHandle) -> AppResult<()> {
+    use tauri_plugin_opener::OpenerExt;
+    let data = data_dir(&app)?;
+    let journal = faults::file(&data);
+    let shown = if journal.is_file() { app.opener().reveal_item_in_dir(&journal) } else { app.opener().open_path(data.to_string_lossy(), None::<&str>) };
+    shown.map_err(AppError::io)
+}
+
 // ---------------------------------------------------------------- Armarius's own library
 
 /// What the configuration says of the library.
@@ -159,20 +232,30 @@ struct Rescan {
 }
 
 /// Reads the library folder again: books added, changed or removed by another device or by hand.
+/// How far it is goes to the window as the opening's reading does ("library-reading" events).
 #[tauri::command]
 async fn rescan_library(app: AppHandle) -> AppResult<Rescan> {
     let data = data_dir(&app)?;
     let read = data.clone();
-    let rescan = tauri::async_runtime::spawn_blocking(move || {
-        let report = folder::index::scan(&library_folder(&read)?, &read, |_, _| {})?;
-        let view = library::load(&read)?.ok_or_else(|| AppError::new("noLibrary", ""))?;
-        Ok::<_, AppError>(Rescan { view, report })
+    let emitter = app.clone();
+    let mut rescan = tauri::async_runtime::spawn_blocking(move || {
+        rescan(&read, |step| {
+            let _ = emitter.emit("library-reading", step);
+        })
     })
     .await
     .map_err(join_error)??;
     // (a folder that came back, a disk plugged in again, is watched again)
-    watch_folder(&app, &data);
+    rescan.view.watch = Some(watch_folder(&app, &data));
     Ok(rescan)
+}
+
+/// The work of "Read the folder again": the whole folder read (thumbnails made before it ends),
+/// each step told to `progress`, then the library as the window shows it.
+fn rescan(data: &Path, progress: impl Fn(library::Progress) + Sync) -> AppResult<Rescan> {
+    let report = folder::index::scan_in_steps(&library_folder(data)?, data, folder::index::Thumbs::Now, progress)?;
+    let view = library::load(data)?.ok_or_else(|| AppError::new("noLibrary", ""))?;
+    Ok(Rescan { view, report })
 }
 
 #[derive(Default)]
@@ -269,7 +352,7 @@ fn book_arguments(args: impl IntoIterator<Item = String>) -> Vec<String> {
 /// The book files opened with Armarius since the window last asked.
 #[tauri::command]
 fn opened_files(state: State<'_, OpenedState>) -> Vec<String> {
-    std::mem::take(&mut *state.files.lock().expect("opened"))
+    std::mem::take(&mut *state.files.lock().unwrap_or_else(std::sync::PoisonError::into_inner))
 }
 
 // ---------------------------------------------------------------- One book
@@ -375,7 +458,14 @@ async fn enhance_add(app: AppHandle, state: State<'_, EnhanceLine>, jobs: Vec<fo
     for _ in 0..queue.add(folder::enhance_queue::named(&data, jobs)) {
         let (queue, emitter, library, data) = (queue.clone(), app.clone(), library.clone(), data.clone());
         std::thread::spawn(move || {
-            queue.work(&|job, cancel, progress| folder::enhance::run_job(&library, &data, job, now_secs(), cancel, progress, &folder::apply::download_cover), &|view| {
+            let enhance = |job: &folder::enhance_queue::Job, cancel: &AtomicBool, progress: &dyn Fn(folder::enhance::Progress)| {
+                let done = folder::enhance::run_job(&library, &data, job, now_secs(), cancel, progress, &folder::apply::download_cover);
+                if let Err(error) = &done {
+                    faults::note_error("job", &AppError::new(error.code, format!("a cover enlarged (book {}): {}", job.book, error.detail)));
+                }
+                done
+            };
+            queue.work(&enhance, &|view| {
                 let _ = emitter.emit("enhance-queue", view);
             })
         });
@@ -422,7 +512,7 @@ struct CoverSearchState {
 async fn book_cover_search(app: AppHandle, state: State<'_, CoverSearchState>, id: i64) -> AppResult<folder::edit::CoverSearch> {
     let cancel = Arc::new(AtomicBool::new(false));
     // a search still running (for another book, or closed) is stopped: only the latest matters
-    if let Some(earlier) = state.cancel.lock().expect("cover search").replace(cancel.clone()) {
+    if let Some(earlier) = state.cancel.lock().unwrap_or_else(std::sync::PoisonError::into_inner).replace(cancel.clone()) {
         earlier.store(true, Ordering::SeqCst);
     }
     let data = data_dir(&app)?;
@@ -440,7 +530,7 @@ async fn book_cover_search(app: AppHandle, state: State<'_, CoverSearchState>, i
 
 #[tauri::command]
 fn cancel_book_cover_search(state: State<'_, CoverSearchState>) {
-    if let Some(cancel) = state.cancel.lock().expect("cover search").as_ref() {
+    if let Some(cancel) = state.cancel.lock().unwrap_or_else(std::sync::PoisonError::into_inner).as_ref() {
         cancel.store(true, Ordering::SeqCst);
     }
 }
@@ -494,9 +584,10 @@ async fn book_undo(app: AppHandle, id: i64) -> AppResult<calibre::Book> {
     tauri::async_runtime::spawn_blocking(move || folder::edit::undo(&library_folder(&data)?, &data, id)).await.map_err(join_error)?
 }
 
-/// Removes the book from the library: its folder goes to the system's recycle bin.
+/// Removes the book from the library: its folder goes to the system's recycle bin, or to the
+/// library's own where the disk has none. Where it went.
 #[tauri::command]
-async fn book_remove(app: AppHandle, id: i64) -> AppResult<()> {
+async fn book_remove(app: AppHandle, id: i64) -> AppResult<folder::bin::Gone> {
     let data = data_dir(&app)?;
     tauri::async_runtime::spawn_blocking(move || folder::edit::remove(&library_folder(&data)?, &data, id)).await.map_err(join_error)?
 }
@@ -508,13 +599,13 @@ struct EachState {
 }
 
 /// Marks the books chosen as read or not read, or removes them (their folders go to the recycle
-/// bin), in one command that can be stopped between two books. How far it is arrives as
+/// bin, or the library's), in one command that can be stopped between two books. How far it is arrives as
 /// "books-each" events (books done, books in all), a few times a second.
 #[tauri::command]
 async fn books_to_each(app: AppHandle, state: State<'_, EachState>, books: Vec<folder::edit::Chosen>, what: folder::edit::ToEach) -> AppResult<folder::edit::EachDone> {
     let cancel = Arc::new(AtomicBool::new(false));
     {
-        let mut slot = state.cancel.lock().expect("books to each");
+        let mut slot = state.cancel.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         if slot.is_some() {
             return Err(AppError::new("alreadyRunning", ""));
         }
@@ -527,28 +618,27 @@ async fn books_to_each(app: AppHandle, state: State<'_, EachState>, books: Vec<f
             let _held = folder::watch::hold();
             let told = std::sync::Mutex::new(std::time::Instant::now());
             let progress = |done: usize, total: usize| {
-                let mut last = told.lock().expect("books to each");
+                let mut last = told.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
                 if done == total || last.elapsed() >= std::time::Duration::from_millis(150) {
                     *last = std::time::Instant::now();
                     let _ = emitter.emit("books-each", (done, total));
                 }
             };
-            let dispose = |dir: &Path| trash::delete(dir).map_err(|e| e.to_string());
-            Ok(folder::edit::to_each(&library, &data, &books, what, now_secs(), &cancel, &progress, &dispose))
+            Ok(folder::edit::to_each(&library, &data, &books, what, now_secs(), &cancel, &progress, &folder::bin::system))
         })
         .await
         .map_err(join_error)
         .and_then(|r| r),
         Err(e) => Err(e),
     };
-    *state.cancel.lock().expect("books to each") = None;
+    *state.cancel.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = None;
     result
 }
 
 /// Stops the books being marked or removed, after the book being done.
 #[tauri::command]
 fn cancel_books_to_each(state: State<'_, EachState>) {
-    if let Some(cancel) = state.cancel.lock().expect("books to each").as_ref() {
+    if let Some(cancel) = state.cancel.lock().unwrap_or_else(std::sync::PoisonError::into_inner).as_ref() {
         cancel.store(true, Ordering::SeqCst);
     }
 }
@@ -713,11 +803,101 @@ async fn shelf_put(app: AppHandle, id: String, books: Vec<i64>, on: bool) -> App
     tauri::async_runtime::spawn_blocking(move || folder::shelves::put(&library_folder(&data)?, &data, &id, &books, on, now_secs())).await.map_err(join_error)?
 }
 
-/// Removes a shelf; its books stay in the library.
+/// Removes a shelf; its books stay in the library. Its file goes where a book's would: where it
+/// went, or nothing when it was gone already.
 #[tauri::command]
-async fn shelf_remove(app: AppHandle, id: String) -> AppResult<()> {
+async fn shelf_remove(app: AppHandle, id: String) -> AppResult<Option<folder::bin::Gone>> {
     let data = data_dir(&app)?;
     tauri::async_runtime::spawn_blocking(move || folder::shelves::remove(&library_folder(&data)?, &id)).await.map_err(join_error)?
+}
+
+// ---------------------------------------------------------------- The library's bin
+
+/// What the library's own bin holds (books and shelves removed on a disk without a recycle
+/// bin), the newest first.
+#[tauri::command]
+async fn library_bin_list(app: AppHandle) -> AppResult<Vec<folder::bin::Binned>> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || folder::bin::list(&library_folder(&data)?)).await.map_err(join_error)?
+}
+
+/// Puts a book or a shelf of the library's bin back where it was.
+#[tauri::command]
+async fn library_bin_put_back(app: AppHandle, entry: String) -> AppResult<folder::bin::Back> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || folder::bin::put_back(&library_folder(&data)?, &data, &entry)).await.map_err(join_error)?
+}
+
+/// Deletes for good the entries of the library's bin named: only those the window showed, once
+/// the user said yes. How many went.
+#[tauri::command]
+async fn library_bin_empty(app: AppHandle, entries: Vec<String>) -> AppResult<usize> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || folder::bin::empty(&library_folder(&data)?, &entries)).await.map_err(join_error)?
+}
+
+// ---------------------------------------------------------------- What a reading found
+
+/// What the last reading of the whole folder found that is no book (conflict copies, files a cut
+/// left half written, books' folders with no card, cards that cannot be read), as it is now.
+#[tauri::command]
+async fn library_found(app: AppHandle) -> AppResult<folder::found::Found> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || folder::found::found(&library_folder(&data)?, &data)).await.map_err(join_error)?
+}
+
+/// Settles a conflict copy as the user chose: one of the two kept, or both changes of a card;
+/// the file not kept goes to the recycle bin, or the library's.
+#[tauri::command]
+async fn library_settle_conflict(app: AppHandle, copy: String, keep: folder::found::Keep, picks: std::collections::BTreeMap<String, folder::found::Side>) -> AppResult<folder::found::Settled> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let _held = folder::watch::hold();
+        folder::found::settle(&library_folder(&data)?, &data, &copy, keep, &picks, now_secs(), &folder::bin::system)
+    })
+    .await
+    .map_err(join_error)?
+}
+
+/// Takes to the recycle bin, or the library's, a file a cut left half written, a book's folder
+/// with no card, or a conflict copy.
+#[tauri::command]
+async fn library_take_away(app: AppHandle, path: String) -> AppResult<folder::found::Settled> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let _held = folder::watch::hold();
+        folder::found::take_away(&library_folder(&data)?, &data, &path, &folder::bin::system)
+    })
+    .await
+    .map_err(join_error)?
+}
+
+/// Adds as a book what a book's folder with no card holds, by the adding's own way; the folder
+/// then goes to the recycle bin, or the library's.
+#[tauri::command]
+async fn library_add_left(app: AppHandle, folder: String) -> AppResult<folder::found::AddedLeft> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let _held = folder::watch::hold();
+        folder::found::add_left(&library_folder(&data)?, &data, &folder, now_secs(), &folder::bin::system)
+    })
+    .await
+    .map_err(join_error)?
+}
+
+/// How many entries `history/` keeps for each book of the library.
+#[tauri::command]
+async fn library_history_kept(app: AppHandle) -> AppResult<usize> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || Ok(folder::card::history_kept(&library_folder(&data)?))).await.map_err(join_error)?
+}
+
+/// Sets how many entries `history/` keeps for each book; nothing is taken away before the next
+/// change of each book. What it keeps now.
+#[tauri::command]
+async fn library_history_set(app: AppHandle, kept: usize) -> AppResult<usize> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || folder::set_history_kept(&library_folder(&data)?, kept)).await.map_err(join_error)?
 }
 
 // ---------------------------------------------------------------- E-readers
@@ -850,8 +1030,10 @@ async fn device_eject(app: AppHandle, root: String) -> AppResult<()> {
 }
 
 /// Sends books to a reader. Progress arrives as "device-send" events (done, total, title).
+/// `convert`: books the reader cannot open, or opens poorly, are converted first;
+/// `convert_pages`: books whose only text is a PDF are sent as a flowing copy rather than the PDF.
 #[tauri::command]
-async fn device_send(app: AppHandle, state: State<'_, SendState>, root: String, books: Vec<i64>, convert: Option<bool>) -> AppResult<device::SendReport> {
+async fn device_send(app: AppHandle, state: State<'_, SendState>, root: String, books: Vec<i64>, convert: Option<bool>, convert_pages: Option<bool>) -> AppResult<device::SendReport> {
     let Some(running) = Running::start(&state.running) else {
         return Err(AppError::new("alreadyRunning", ""));
     };
@@ -873,7 +1055,7 @@ async fn device_send(app: AppHandle, state: State<'_, SendState>, root: String, 
             &data,
             &reader,
             &books,
-            device::Converting { better: true, needed: convert == Some(true) },
+            device::Converting { better: true, needed: convert == Some(true), pages: convert_pages == Some(true) },
             now_secs(),
             &cancel,
             |done, total, title| {
@@ -1086,7 +1268,7 @@ async fn hardcover_sign_in(app: AppHandle, state: State<'_, SignInState>, done: 
     let pending = hardcover_auth::begin(&endpoints, &client)?;
     let cancel = Arc::new(AtomicBool::new(false));
     // a sign-in started earlier and left waiting gives way to this one
-    if let Some(earlier) = state.cancel.lock().expect("sign-in").replace(cancel.clone()) {
+    if let Some(earlier) = state.cancel.lock().unwrap_or_else(std::sync::PoisonError::into_inner).replace(cancel.clone()) {
         earlier.store(true, Ordering::SeqCst);
     }
     let _ = app.emit("hardcover-sign-in", &pending.url);
@@ -1107,7 +1289,7 @@ async fn hardcover_sign_in(app: AppHandle, state: State<'_, SignInState>, done: 
 
 #[tauri::command]
 fn cancel_hardcover_sign_in(state: State<'_, SignInState>) {
-    if let Some(cancel) = state.cancel.lock().expect("sign-in").as_ref() {
+    if let Some(cancel) = state.cancel.lock().unwrap_or_else(std::sync::PoisonError::into_inner).as_ref() {
         cancel.store(true, Ordering::SeqCst);
     }
 }
@@ -1163,17 +1345,23 @@ struct WatchState {
     cancel: Arc<AtomicBool>,
 }
 
-/// What the release watch found, against the books as they are now. Opening the library can mean
-/// reading its whole folder (the first opening after an update): never on the window's thread.
+/// What the release watch found, against the books as they are now: the reading of the library
+/// kept by the window's opening or by the check just over (`BooksRead`), else a reading of its
+/// own. Opening the library can mean reading its whole folder (the first opening after an
+/// update): never on the window's thread.
 #[tauri::command]
-async fn get_releases(app: AppHandle) -> AppResult<releases::Store> {
-    releases_now(data_dir(&app)?).await
+async fn get_releases(app: AppHandle, read: State<'_, BooksRead>) -> AppResult<releases::Store> {
+    releases_now(data_dir(&app)?, read.take()).await
 }
 
-async fn releases_now(data: PathBuf) -> AppResult<releases::Store> {
+async fn releases_now(data: PathBuf, read: Option<Arc<library::LibraryView>>) -> AppResult<releases::Store> {
     tauri::async_runtime::spawn_blocking(move || {
         let mut store = releases::load(&data);
-        if let Some(view) = library::load(&data)? {
+        let view = match read {
+            Some(view) => Some(view),
+            None => library::load(&data)?.map(Arc::new),
+        };
+        if let Some(view) = view {
             releases::refresh(&mut store, &view.books, releases::now());
         }
         Ok(store)
@@ -1198,6 +1386,10 @@ fn check_releases(app: AppHandle, state: State<'_, WatchState>, force: bool, ser
             let Some(view) = library::load(&data)? else {
                 return Ok(());
             };
+            // the results the window asks for once the check is over are measured against these
+            // books, not against a reading of their own
+            let view = Arc::new(view);
+            app.state::<BooksRead>().keep(Some(view.clone()));
             let current = settings::load_for_sources(&data);
             let only = series.map(|names| names.into_iter().collect::<HashSet<String>>());
             let summary = releases::run(&data, &view.books, &current, force, only, &cancel, |event| {
@@ -1209,12 +1401,17 @@ fn check_releases(app: AppHandle, state: State<'_, WatchState>, force: bool, ser
                 if let Some(session) = current.hardcover_session.filter(|s| settings::hardcover_token(&settings::load(&data)).as_deref() == Some(s.access_token.as_str())) {
                     let _ = settings::set_session(&data, Some(hardcover_auth::Session { ended: true, ..session }));
                 }
-                let _ = app.emit("releases-error", AppError::new("hardcoverToken", detail));
+                let refused = AppError::new("hardcoverToken", detail);
+                faults::note_error("job", &refused);
+                let _ = app.emit("releases-error", refused.said());
             }
             Ok(())
         })();
         if let Err(error) = outcome {
-            let _ = app.emit("releases-error", &error);
+            // (the window asks for no results after a check that failed: the books are not held)
+            app.state::<BooksRead>().keep(None);
+            faults::note_error("job", &AppError::new(error.code, format!("the releases' check: {}", error.detail)));
+            let _ = app.emit("releases-error", error.said());
         }
     });
     Ok(true)
@@ -1373,6 +1570,8 @@ async fn sort_revert(app: AppHandle, id: String, book: i64) -> AppResult<calibre
 use tauri_plugin_single_instance as _;
 
 pub fn run() {
+    // a panic, wherever it happens from now on, is written in the journal of faults
+    faults::watch_panics();
     // before any window: the data of the builds named Librarian moves to Armarius's folders
     migrate::move_old_data();
     let builder = tauri::Builder::default();
@@ -1382,7 +1581,7 @@ pub fn run() {
     let builder = builder.plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
         let files = book_arguments(argv.into_iter().skip(1));
         if !files.is_empty() {
-            app.state::<OpenedState>().files.lock().expect("opened").extend(files);
+            app.state::<OpenedState>().files.lock().unwrap_or_else(std::sync::PoisonError::into_inner).extend(files);
             let _ = app.emit("open-files", ());
         }
         if let Some(window) = app.get_webview_window("main") {
@@ -1392,6 +1591,10 @@ pub fn run() {
     }));
     builder
         .setup(|app| {
+            // the journal of faults is kept in the data folder (what was noted before is written now)
+            if let Ok(data) = data_dir(app.handle()) {
+                faults::start(&data);
+            }
             // a reading of the library folder made to open it (the first opening after an update)
             // tells the window how far it has gone
             let window = app.handle().clone();
@@ -1416,6 +1619,7 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(WatchState::default())
         .manage(FolderWatch::default())
+        .manage(BooksRead::default())
         .manage(SendState::default())
         .manage(ConvertState::default())
         .manage(CollectState::default())
@@ -1426,8 +1630,11 @@ pub fn run() {
         .manage(OverlapState::default())
         .manage(EachState::default())
         .manage(OpenedState { files: std::sync::Mutex::new(book_arguments(std::env::args().skip(1))) })
-        .invoke_handler(tauri::generate_handler![
+        // (a command that panics on the window's thread answers it with a failure: see `faults::guarded`)
+        .invoke_handler(faults::guarded(tauri::generate_handler![
             get_library,
+            faults_text,
+            open_faults_folder,
             rescan_library,
             library_add_look,
             library_add,
@@ -1452,6 +1659,15 @@ pub fn run() {
             shelf_change,
             shelf_put,
             shelf_remove,
+            library_bin_list,
+            library_bin_put_back,
+            library_bin_empty,
+            library_found,
+            library_settle_conflict,
+            library_take_away,
+            library_add_left,
+            library_history_kept,
+            library_history_set,
             overlaps_find,
             cancel_overlaps,
             reading_memory,
@@ -1524,7 +1740,7 @@ pub fn run() {
             find_series_online,
             sort_apply,
             sort_revert
-        ])
+        ]))
         .build(tauri::generate_context!())
         .expect("error while running tauri application")
         .run(|app, event| {
@@ -1534,7 +1750,7 @@ pub fn run() {
             if let tauri::RunEvent::Opened { urls } = event {
                 let files = book_arguments(urls.iter().filter_map(|url| url.to_file_path().ok()).map(|path| path.to_string_lossy().into_owned()));
                 if !files.is_empty() {
-                    app.state::<OpenedState>().files.lock().expect("opened").extend(files);
+                    app.state::<OpenedState>().files.lock().unwrap_or_else(std::sync::PoisonError::into_inner).extend(files);
                     let _ = app.emit("open-files", ());
                 }
             }
@@ -1577,7 +1793,7 @@ mod tests {
 
         // … and asks for the releases at the same instant: the command returns at once, while the
         // folder is still being read, and its work waits for that reading instead of starting one
-        let mut releases = Box::pin(releases_now(data.clone()));
+        let mut releases = Box::pin(releases_now(data.clone(), None));
         assert!(matches!(releases.as_mut().poll(&mut Context::from_waker(Waker::noop())), Poll::Pending));
         assert!(library::tests::eventually(|| library::tests::waiting(&data) == 1));
         assert!(matches!(releases.as_mut().poll(&mut Context::from_waker(Waker::noop())), Poll::Pending));
@@ -1588,6 +1804,51 @@ mod tests {
         assert_eq!(view.books.iter().map(|b| (b.id, b.title.clone())).collect::<Vec<_>>(), before);
         tauri::async_runtime::block_on(releases).unwrap();
         assert_eq!(library::tests::readings_started(&data), readings);
+        crate::folder::index::close(&data);
+        let _ = std::fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn reading_the_folder_again_tells_how_far_it_is() {
+        // 30 books whose cards are all to be read again, and whose thumbnails are to be made
+        let (tmp, data, books) = library::tests::older_library("rescan", 30);
+        let told = std::sync::Mutex::new(Vec::new());
+        let done = rescan(&data, |step| told.lock().unwrap().push((step.step, step.done, step.total))).unwrap();
+        let told = told.into_inner().unwrap();
+        // what the opening's reading sends the window: the folders found, the cards read, the covers made
+        assert_eq!(told.first(), Some(&("books", 0, 30)));
+        assert!(told.contains(&("cards", 0, 30)) && told.contains(&("cards", 30, 30)), "{told:?}");
+        assert_eq!(told.last(), Some(&("covers", 30, 30)));
+        let order: Vec<&str> = told.iter().map(|(step, _, _)| *step).collect();
+        assert!(order.is_sorted_by_key(|step| ["books", "cards", "covers"].iter().position(|s| s == step)), "{order:?}");
+        assert!(told.iter().all(|(_, n, total)| n <= total));
+        assert_eq!((done.report.books, done.report.updated, done.report.thumbs_made), (30, 30, 30));
+        assert_eq!(done.view.books.iter().map(|b| (b.id, b.title.clone())).collect::<Vec<_>>(), books);
+        crate::folder::index::close(&data);
+        let _ = std::fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn the_releases_are_measured_against_the_books_the_window_was_sent() {
+        let (tmp, data, _) = library::tests::older_library("releases-kept", 3);
+        // the window's opening reads the library and keeps it for the releases
+        let read = BooksRead::default();
+        let view = Arc::new(library::load(&data).unwrap().unwrap());
+        read.keep(Some(view.clone()));
+        let readings = library::tests::readings_started(&data);
+        // a result kept from an earlier check, about a cycle none of these books is in
+        let gone = releases::cycle_key("Gone", "Cycle");
+        let unit = serde_json::json!({ "key": gone, "series": "Gone", "cycle": "Cycle", "status": "ok", "checkedAt": 1, "firstCheckedAt": 1, "byCycle": false, "volumes": [] });
+        std::fs::write(data.join("releases.json"), serde_json::json!({ "units": { gone.clone(): unit } }).to_string()).unwrap();
+        assert!(releases::load(&data).units.contains_key(&gone));
+
+        // the results come without a reading of the library of their own, measured against those
+        // books (the cycle no book is in is gone), and the books are no longer held after
+        let store = tauri::async_runtime::block_on(releases_now(data.clone(), read.take())).unwrap();
+        assert_eq!(library::tests::readings_started(&data), readings);
+        assert!(store.units.is_empty());
+        assert!(read.take().is_none());
+        assert_eq!(Arc::strong_count(&view), 1);
         crate::folder::index::close(&data);
         let _ = std::fs::remove_dir_all(&tmp);
     }
@@ -1628,6 +1889,90 @@ mod tests {
         // (a command whose data folder cannot be found fails before it waits)
         assert_eq!(tauri::async_runtime::block_on(in_turn(Err(AppError::io("no data folder")), |_| Ok(()))).unwrap_err().code, "io");
         let _ = std::fs::remove_dir_all(&data);
+    }
+
+    // ---------------------------------------------------------------- Through the window
+
+    /// What the window is given: the commands behind `faults::guarded`, as in `run`, in Tauri's
+    /// own test double (the commands that need the real runtime's handle cannot be reached here).
+    fn window_with(builder: tauri::Builder<tauri::test::MockRuntime>) -> (tauri::App<tauri::test::MockRuntime>, tauri::WebviewWindow<tauri::test::MockRuntime>) {
+        let app = builder.build(tauri::test::mock_context(tauri::test::noop_assets())).unwrap();
+        let window = tauri::WebviewWindowBuilder::new(&app, "main", Default::default()).build().unwrap();
+        (app, window)
+    }
+
+    /// Asks a command as the window does, and gives its answer.
+    fn ask(window: &tauri::WebviewWindow<tauri::test::MockRuntime>, command: &str, args: serde_json::Value) -> Result<serde_json::Value, serde_json::Value> {
+        let request = tauri::webview::InvokeRequest {
+            cmd: command.into(),
+            callback: tauri::ipc::CallbackFn(0),
+            error: tauri::ipc::CallbackFn(1),
+            url: if cfg!(windows) { "http://tauri.localhost" } else { "tauri://localhost" }.parse().unwrap(),
+            body: tauri::ipc::InvokeBody::Json(args),
+            headers: Default::default(),
+            invoke_key: tauri::test::INVOKE_KEY.to_string(),
+        };
+        tauri::test::get_ipc_response(window, request).map(|body| body.deserialize::<serde_json::Value>().unwrap())
+    }
+
+    #[tauri::command]
+    fn made_to_panic() -> AppResult<()> {
+        panic!("a command made to harm")
+    }
+
+    #[test]
+    fn a_command_that_fails_is_written_in_the_journal_of_faults() {
+        let turn = faults::tests::journal_in("command");
+        let (_app, window) = window_with(tauri::test::mock_builder().invoke_handler(faults::guarded(tauri::generate_handler![enhance_candidate_blurry])));
+        // a large cover from a place covers are not taken from: refused before anything is asked
+        let cover = sorting::Cover { w: 2000, h: 3000, full: "https://nowhere.invalid/cover.jpg".into(), ..Default::default() };
+        let failure = ask(&window, "enhance_candidate_blurry", serde_json::json!({ "cover": cover })).unwrap_err();
+        assert_eq!(failure, serde_json::json!({ "code": "coverUnavailable", "detail": "https://nowhere.invalid/cover.jpg" }));
+        let journal = faults::read(&turn.data);
+        let line = journal.lines().find(|l| l.contains(" command: ")).expect("the failure is in the journal");
+        assert!(line.ends_with(&format!(" {} command: coverUnavailable: https://nowhere.invalid/cover.jpg", env!("CARGO_PKG_VERSION"))), "{line}");
+    }
+
+    #[test]
+    fn a_command_that_panics_answers_the_window_with_a_failure() {
+        faults::watch_panics();
+        let turn = faults::tests::journal_in("panic");
+        let opened = OpenedState { files: std::sync::Mutex::new(vec!["a.epub".into()]) };
+        let (_app, window) = window_with(tauri::test::mock_builder().manage(opened).invoke_handler(faults::guarded(tauri::generate_handler![made_to_panic, opened_files])));
+        let failure = ask(&window, "made_to_panic", serde_json::json!({})).unwrap_err();
+        assert_eq!(failure, serde_json::json!({ "code": "panic", "detail": "made_to_panic: a command made to harm" }));
+        let journal = faults::read(&turn.data);
+        assert!(journal.lines().any(|l| l.contains(" panic: a command made to harm at src")), "{journal}");
+        // (written once: as a panic, not again as a command that failed)
+        assert!(!journal.contains(" command: panic"), "{journal}");
+        // the window goes on being answered
+        assert_eq!(ask(&window, "opened_files", serde_json::json!({})), Ok(serde_json::json!(["a.epub"])));
+    }
+
+    #[test]
+    fn a_lock_left_poisoned_by_a_panic_does_not_stop_the_next_command() {
+        let opened = OpenedState { files: std::sync::Mutex::new(vec!["a.epub".into()]) };
+        let (app, window) = window_with(
+            tauri::test::mock_builder().manage(opened).manage(CoverSearchState::default()).invoke_handler(faults::guarded(tauri::generate_handler![opened_files, cancel_book_cover_search])),
+        );
+        let files = &app.state::<OpenedState>().inner().files;
+        let search = &app.state::<CoverSearchState>().inner().cancel;
+        *search.lock().unwrap() = Some(Arc::new(AtomicBool::new(false)));
+        // a panic while each lock is held leaves it poisoned
+        std::thread::scope(|threads| {
+            let held = threads.spawn(|| {
+                let _files = files.lock().unwrap();
+                let _search = search.lock().unwrap();
+                panic!("a lock poisoned on purpose");
+            });
+            assert!(held.join().is_err());
+        });
+        assert!(files.is_poisoned() && search.is_poisoned());
+        // the next commands take the lock back and answer
+        assert_eq!(ask(&window, "opened_files", serde_json::json!({})), Ok(serde_json::json!(["a.epub"])));
+        assert_eq!(ask(&window, "opened_files", serde_json::json!({})), Ok(serde_json::json!([])));
+        assert_eq!(ask(&window, "cancel_book_cover_search", serde_json::json!({})), Ok(serde_json::Value::Null));
+        assert!(search.lock().unwrap_or_else(std::sync::PoisonError::into_inner).as_ref().unwrap().load(Ordering::SeqCst), "the search was stopped");
     }
 
     #[test]

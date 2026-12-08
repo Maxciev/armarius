@@ -3,11 +3,14 @@ import { useTranslation } from "react-i18next";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type { BookFile } from "../types";
-import { errorMessage } from "../library";
+import { say, sayFailed } from "../messages";
+import { doing, over } from "../underWay";
 
 interface Props {
   /** The book of the library. */
   id: number;
+  /** Its title: what the conversion is said to be about, wherever it is shown. */
+  title: string;
   /** Its files, as its card lists them: what can be offered changes with them. */
   files: BookFile[];
   disabled?: boolean;
@@ -20,18 +23,17 @@ const PAGES = ["PDF", "DJVU", "CBZ", "CBR"];
 
 /**
  * "Convert", on a book's page: the formats the book lacks that Armarius can make (EPUB, KEPUB,
- * AZW3). The new file is kept in the book's folder next to the one it was made from, which is
- * not touched.
+ * AZW3, and CBZ from a PDF). The new file is kept in the book's folder next to the one it was
+ * made from, which is not touched.
  */
-export function ConvertPanel({ id, files, disabled, onDone }: Props) {
-  const { t, i18n } = useTranslation();
+export function ConvertPanel({ id, title, files, disabled, onDone }: Props) {
+  const { t } = useTranslation();
   /** [from, to] */
   const [offers, setOffers] = useState<[string, string][]>([]);
-  const [running, setRunning] = useState<{ to: string; percent: number } | null>(null);
-  const [made, setMade] = useState<string | null>(null);
-  const [error, setError] = useState<unknown>(null);
+  const [running, setRunning] = useState(false);
+  /** The PDF was found to hold only pictures of pages: the CBZ among the offers is pointed to. */
+  const [pictures, setPictures] = useState(false);
   const alive = useRef(true);
-  const pf = new Intl.NumberFormat(i18n.language, { style: "percent", maximumFractionDigits: 0 });
   const formats = files.map((f) => f.format).join(",");
 
   useEffect(() => {
@@ -44,44 +46,61 @@ export function ConvertPanel({ id, files, disabled, onDone }: Props) {
   useEffect(() => {
     invoke<[string, string][]>("convert_offers", { id })
       .then((found) => alive.current && setOffers(found))
+      // (converting is offered when it can be: unasked, it is not offered, and the book is as it was)
       .catch(() => alive.current && setOffers([]));
   }, [id, formats]);
 
+  /**
+   * Converts the book. How far it is, and its Stop, are with what is being done (`underWay.ts`),
+   * on every page: the conversion goes on when the book's page is closed, and says how it ended in
+   * the list of messages.
+   */
   const run = async (from: string, to: string) => {
-    setError(null);
-    setMade(null);
-    setRunning({ to, percent: 0 });
+    setRunning(true);
+    const stop = { run: () => invoke("cancel_convert"), failed: "said.convertNotStopped" };
+    doing({ kind: "converting", title, to, percent: 0 }, stop);
     const unlisten = await listen<[number, number]>("book-convert", (e) => {
-      if (e.payload[0] === id && alive.current) setRunning({ to, percent: e.payload[1] });
+      if (e.payload[0] === id) doing({ kind: "converting", title, to, percent: e.payload[1] }, stop);
     });
     try {
       await invoke("convert_book", { id, from, to });
-      if (!alive.current) return;
-      setMade(to);
-      onDone();
+      say(t("convert.done", { format: to }), { about: title });
+      if (alive.current) onDone();
     } catch (e) {
-      if (alive.current) setError(e);
+      // (stopped by the user: nothing was made, and nothing failed)
+      const code = (e as { code?: string } | null)?.code;
+      if (code !== "cancelled") sayFailed(t("said.convertFailed", { format: to }), e, { about: title });
+      if (code === "convertPdfNoText" && from === "PDF" && alive.current) setPictures(true);
     } finally {
       unlisten();
-      if (alive.current) setRunning(null);
+      over("converting");
+      if (alive.current) setRunning(false);
     }
   };
 
   if (offers.length === 0) return null;
   const source = offers[0][0];
+  const comic = pictures && offers.some(([from, to]) => from === "PDF" && to === "CBZ");
   return (
     <details className="convert-panel">
       <summary>{t("convert.title")}</summary>
       <p className="muted small">{t("convert.hint", { format: source })}</p>
       {PAGES.includes(source) ? <p className="small">{t("convert.pagesWarning", { format: source })}</p> : null}
-      {running ? (
-        <div className="folder-progress" role="status">
-          <span>{t("convert.running", { format: running.to, percent: pf.format(running.percent / 100) })}</span>
-          <progress max={100} value={running.percent} />
-          <button type="button" className="secondary" onClick={() => invoke("cancel_convert")}>
-            {t("reader.stop")}
+      {comic && !running ? (
+        // (the CBZ is among the formats below from the start: said again once the PDF is known to
+        // hold pictures only)
+        <div className="convert-instead">
+          <p className="small">{t("convert.cbzInstead")}</p>
+          <button type="button" className="chip" disabled={disabled} onClick={() => run("PDF", "CBZ")}>
+            {t("convert.makeCbz")}
           </button>
         </div>
+      ) : null}
+      {running ? (
+        // (how far it is, and its Stop, are with what is being done, at the bottom of the menu)
+        <p className="small muted" role="status">
+          {t("work.seeBelow")}
+        </p>
       ) : (
         <div className="pills">
           {offers.map(([from, to]) => (
@@ -91,16 +110,6 @@ export function ConvertPanel({ id, files, disabled, onDone }: Props) {
           ))}
         </div>
       )}
-      {made ? (
-        <p className="small" role="status">
-          {t("convert.done", { format: made })}
-        </p>
-      ) : null}
-      {error ? (
-        <p className="banner banner-error" role="alert">
-          {errorMessage(error)}
-        </p>
-      ) : null}
     </details>
   );
 }

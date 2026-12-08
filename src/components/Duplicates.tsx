@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { say } from "../messages";
+import { sayWhereItWent } from "../libraryBin";
 import { invoke } from "@tauri-apps/api/core";
 import type { Book, DuplicateGroup, DuplicateTwin, LibraryView } from "../types";
 import { errorMessage, fmtBytes, thumbUrl } from "../library";
@@ -34,7 +36,6 @@ export function Duplicates({ lib, onLibraryChanged, onRead }: Props) {
   const [picked, setPicked] = useState<Record<string, number>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
-  const [note, setNote] = useState<string | null>(null);
   const [viewing, setViewing] = useState<{ group: string; start: string } | null>(null);
   const nf = new Intl.NumberFormat(i18n.language);
 
@@ -55,9 +56,9 @@ export function Duplicates({ lib, onLibraryChanged, onRead }: Props) {
   const act = async (action: () => Promise<string | null>) => {
     setBusy(true);
     setError(null);
-    setNote(null);
     try {
-      setNote(await action());
+      const done = await action();
+      if (done) say(done);
     } catch (e) {
       setError(e);
     } finally {
@@ -70,11 +71,14 @@ export function Duplicates({ lib, onLibraryChanged, onRead }: Props) {
     const id = picked[keyOf(group)] ?? group.keep;
     const kept = group.books.find((twin) => twin.book.id === id);
     if (!kept || !(await confirmFirst(t("dup.confirm", { title: kept.book.title })))) return;
-    act(async () => {
-      const done = await invoke<{ formats: string[] }>("duplicates_keep", { keep: id, others: group.books.filter((twin) => twin.book.id !== id).map((twin) => twin.book.id) });
+    let libraryBin = 0;
+    await act(async () => {
+      const done = await invoke<{ formats: string[]; libraryBin: number }>("duplicates_keep", { keep: id, others: group.books.filter((twin) => twin.book.id !== id).map((twin) => twin.book.id) });
+      libraryBin = done.libraryBin;
       onLibraryChanged();
       return [t("dup.done", { title: kept.book.title }), done.formats.length ? t("dup.doneFormats", { formats: done.formats.join(", ") }) : ""].filter(Boolean).join(" ");
     });
+    sayWhereItWent(libraryBin ? "libraryBin" : null, { copies: true });
   };
 
   const apart = (group: DuplicateGroup) =>
@@ -110,11 +114,6 @@ export function Duplicates({ lib, onLibraryChanged, onRead }: Props) {
       {error ? (
         <p className="banner banner-error" role="alert">
           {errorMessage(error)}
-        </p>
-      ) : null}
-      {note ? (
-        <p className="banner banner-ok" role="status">
-          {note}
         </p>
       ) : null}
       {groups && groups.length === 0 && !error ? <p>{t("dup.none")}</p> : null}

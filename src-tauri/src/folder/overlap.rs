@@ -9,8 +9,8 @@
 //! book is read once: the first comparison of a library takes minutes, the next ones seconds.
 //!
 //! A book is read in the surest of its formats whose text can be read (`bookfile::TEXT_FORMATS`:
-//! EPUB, the Kindle formats, FB2, Word, OpenDocument, RTF, plain text); PDF files and comics are
-//! not. The library is only read; nothing is ever removed from here.
+//! EPUB, the Kindle formats, FB2, Word, OpenDocument, RTF, plain text, PDF); comics and PDFs that
+//! are only pictures of pages are not. The library is only read; nothing is ever removed from here.
 
 use super::card::Card;
 use super::{duplicates, index};
@@ -135,8 +135,9 @@ fn load_kept(conn: &Connection) -> AppResult<HashMap<String, Kept>> {
 
 /// What is written in place of a file's name for a book no file of which gave any text: such a
 /// book is not tried again until its card changes. (Books written down as having nothing before
-/// other formats than EPUB were read do not start with this, and are tried once more.)
-const NOTHING: &str = "none2:";
+/// other formats than EPUB were read, or before PDF files were, do not start with this, and are
+/// tried once more.)
+const NOTHING: &str = "none3:";
 
 /// The files of a book whose text can be read, the surest format first, each with what names
 /// its content: its SHA-256 when the card has it, its name and size otherwise.

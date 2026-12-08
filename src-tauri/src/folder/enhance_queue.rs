@@ -81,6 +81,7 @@ pub struct Done {
 #[serde(rename_all = "camelCase")]
 pub struct Failed {
     pub book: i64,
+    #[serde(serialize_with = "crate::error::as_said")]
     pub error: AppError,
 }
 

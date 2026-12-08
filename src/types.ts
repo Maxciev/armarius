@@ -42,6 +42,25 @@ export interface LibraryChanged {
   whole: boolean;
 }
 
+/**
+ * Whether the library folder is watched, and if not why: in the library's view, and sent again
+ * ("library-watch") each time it changes.
+ */
+export interface WatchState {
+  /** What changes in the folder from outside Armarius shows by itself. */
+  watched: boolean;
+  /**
+   * Why it is not watched: "watchRefused" (the system would not watch it), "libraryUnreachable"
+   * (the folder cannot be reached, or went while watched). Absent while it is watched.
+   */
+  notWatched?: { code: string; detail: string };
+  /**
+   * The last reading of what changed failed: it is tried again, after a wait that grows. Absent
+   * once a reading succeeds.
+   */
+  readingFailed?: { code: string; detail: string };
+}
+
 export interface LibraryView {
   /** Armarius's library folder. */
   folder: string;
@@ -55,6 +74,14 @@ export interface LibraryView {
    * that reading failed: the books shown are those the index already held. Absent otherwise.
    */
   readingFailed?: unknown;
+  /**
+   * The index could not be opened (damaged, or not a database): it was set aside under another
+   * name and made again from the folder ("indexRemade", the name given in the detail). Absent
+   * otherwise.
+   */
+  indexRemade?: { code: string; detail: string };
+  /** Whether the folder is watched: given when the library is opened or read again. */
+  watch?: WatchState;
 }
 
 /** How far a reading of the folder made to open the library has gone ("library-reading" events). */
@@ -85,6 +112,8 @@ export interface Volume {
   extra: boolean;
   publisher: string | null;
   isbn: string | null;
+  /** Who wrote it, when the source says (older results may lack it). */
+  authors?: string[];
 }
 
 export interface UnitResult {
@@ -210,7 +239,11 @@ export interface AddReport {
   /** Original files taken away once their copy was safe in the library. */
   moved: number;
   left: AddLeft[];
-  view: LibraryView | null;
+  /**
+   * The books added, as the window shows them: they join the library shown, which is not sent
+   * again (`folder/add.rs`).
+   */
+  books: Book[];
 }
 
 /** File extensions Armarius takes as books (the same list as `bookfile.rs`). */
@@ -226,7 +259,15 @@ export interface BookFile {
 
 /** What sending a book to a reader takes, when it is more than copying a file it has. */
 export type ConvertPlan = { book: number; title: string } & (
-  { kind: "convert"; from: string; to: string; why: "unreadable" | "poor" | "better" } | { kind: "impossible"; why: "noSource" | "pagesOnly" | "noTarget" }
+  | {
+      kind: "convert";
+      from: string;
+      to: string;
+      why: "unreadable" | "poor" | "better" | "pages";
+      /** What is made instead when the PDF turns out to hold only pictures of pages ("CBZ"). */
+      instead?: string;
+    }
+  | { kind: "impossible"; why: "noSource" | "pagesOnly" | "noTarget" }
 );
 
 /** Whether a book's cover can be sharpened on this computer ("Sharpen this cover"). */
@@ -287,6 +328,42 @@ export interface DuplicateGroup {
   keep: number;
   /** organized, read, formats, cover, summary */
   keepWhy: string[];
+}
+
+/**
+ * Where something removed went: the system's recycle bin, or the library's own (`LIBRARY_BIN`),
+ * where the disk has none (a network share, a USB stick) or the system's refused it.
+ */
+export type Gone = "systemBin" | "libraryBin";
+
+/** The library's own bin, a folder inside the library. */
+export const LIBRARY_BIN = ".armarius/bin";
+
+/** One thing in the library's bin (`library_bin_list`), the newest first. */
+export interface Binned {
+  /** Its name in the bin: what `library_bin_put_back` and `library_bin_empty` are given. */
+  entry: string;
+  /** A book's folder, a shelf, or a file taken away from "My library" (a conflict copy, a file a cut left). */
+  kind: "book" | "shelf" | "file";
+  /** The book's title, or the shelf's name. */
+  name: string;
+  /** Where it was in the library. */
+  from: string;
+  /** When it came to the bin (`YYYY-MM-DDTHH:MM:SSZ`). */
+  binned: string;
+  /** Why the system's recycle bin did not take it, as the system said. */
+  why: string;
+  /** Bytes it holds. */
+  size: number;
+}
+
+/** What `library_bin_put_back` did. */
+export interface PutBack {
+  kind: "book" | "shelf" | "file";
+  /** Where it is now in the library (a book whose folder was taken comes back as "Title (2)"). */
+  place: string;
+  /** The book put back, as the window shows it. */
+  changed: LibraryChanged;
 }
 
 /** A cover kept in reserve for a book. */
@@ -393,6 +470,10 @@ export interface ScanReport {
   removed: number;
   unreadable: string[];
   duplicates: string[];
+  /** Copies a sync tool left after a conflict, as paths in the library. */
+  conflicts: string[];
+  /** Files a cut left half written (`….part`), and books' folders an adding cut before their card (`Author/Title/`). */
+  unfinished: string[];
   thumbsMade: number;
   /** Thumbnails left to be made once the library is open. */
   thumbsLeft: number;
@@ -403,4 +484,80 @@ export interface ImportProgress {
   step: "database" | "covers";
   done: number;
   total: number;
+}
+
+// ---------------------------------------------------------------- What a reading found
+
+/** A file as "My library" shows it. */
+export interface Seen {
+  /** Its path in the library, with `/`. */
+  path: string;
+  size: number;
+  /** When it last changed, in milliseconds since 1970. */
+  modified: number;
+}
+
+/** One of the two cards, or files, of a conflict: the one under its own name, or the copy beside it. */
+export type Side = "original" | "copy";
+
+/** How a conflict is settled (`library_settle_conflict`). */
+export type Keep = Side | "both";
+
+/** A field of a card where the two cards of a conflict differ. */
+export interface CardField {
+  name: string;
+  /** Its value in each card (absent where the card has none). */
+  original?: unknown;
+  copy?: unknown;
+  /** The card that changed it, where it can be told; null where both did, or it cannot be told. */
+  changedBy: Side | null;
+}
+
+/** A copy a sync tool left beside a file it could not reconcile with another device's. */
+export interface Conflict {
+  copy: Seen;
+  of: "card" | "bookFile" | "cover" | "other";
+  original: Seen | null;
+  /** The book's folder it is in (`Author/Title`). */
+  book: string | null;
+  fields: CardField[];
+  same: number;
+  copyUnreadable: boolean;
+  originalUnreadable: boolean;
+}
+
+/** A file a cut left half written, or a book's folder an adding cut before its card. */
+export interface Unfinished {
+  /** A file's path, or a folder's ending with `/`. */
+  path: string;
+  folder: boolean;
+  file: Seen | null;
+  becomes: string | null;
+  becomesWhat: "card" | "cover" | "bookFile" | "history" | "other" | null;
+  /** The file it was to become is there, whole. */
+  wholeThere: boolean;
+  /** For a folder: what it holds. */
+  holds: Seen[];
+  /** For a folder: it holds a book's file whole, which can be added as a book. */
+  addable: boolean;
+}
+
+/** What the last reading of the whole folder found that is no book (`library_found`). */
+export interface Found {
+  conflicts: Conflict[];
+  unfinished: Unfinished[];
+  unreadable: string[];
+}
+
+/** What settling a conflict, or taking a thing away, did. */
+export interface Settled {
+  gone: Gone;
+  changed: LibraryChanged;
+}
+
+/** What adding the book of a folder with no card did (`library_add_left`). */
+export interface AddedLeft {
+  report: { added: number[]; duplicates: { file: string; detail: string }[]; failed: { file: string; detail: string }[] };
+  /** Where the folder went once its book was in; null when the adding failed and it stayed. */
+  gone: Gone | null;
 }

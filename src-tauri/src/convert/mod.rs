@@ -4,7 +4,8 @@
 //! Armarius converts by itself, with nothing to install: a book is read into memory (`book.rs`:
 //! EPUB and KEPUB; the other formats each have their reader), given the card's details, and
 //! written as EPUB, KEPUB (`kepub.rs`) or AZW3 (`kf8.rs`). EPUB and KEPUB are made from each
-//! other directly, byte for byte but the Kobo's marks. Which format a reader needs, and from which
+//! other directly, byte for byte but the Kobo's marks. A PDF of pictures of pages, which has no
+//! text to flow, can be made into a CBZ (`pdf/cbz.rs`): its pictures, as they are. Which format a reader needs, and from which
 //! file, is decided in `plan.rs`. The new file is made in Armarius's data folder, checked, then
 //! copied into the library and read back, so that a synchronised library never sees half a file.
 //! Nothing in the book's folder is replaced: a format the book already has is not made again.
@@ -43,6 +44,7 @@ fn extension(format: &str) -> &'static str {
     match format {
         "KEPUB" => "kepub.epub",
         "AZW3" => "azw3",
+        "CBZ" => "cbz",
         _ => "epub",
     }
 }
@@ -60,6 +62,8 @@ fn looks_like(format: &str, path: &Path) -> bool {
         }
         // a Palm database whose type and creator are BOOK MOBI
         "AZW3" | "MOBI" => head.len() >= 68 && &head[60..68] == b"BOOKMOBI",
+        // a zip of at least one picture
+        "CBZ" => File::open(path).ok().and_then(|f| zip::ZipArchive::new(f).ok()).is_some_and(|zip| !zip.is_empty()),
         _ => !head.is_empty(),
     }
 }
@@ -107,6 +111,10 @@ fn make(source: &Path, from: &str, to: &str, made: &Path, work: &Path, card: &Ca
     if matches!((from, to), ("EPUB", "KEPUB") | ("KEPUB", "EPUB")) {
         return kepub::convert(source, made, if to == "KEPUB" { kepub::Way::ToKepub } else { kepub::Way::ToEpub });
     }
+    // a PDF's pictures of pages, as they are: neither the card's details nor its cover go in
+    if to == "CBZ" {
+        return pdf::cbz::write(source, made, cancel, progress);
+    }
     let mut book = read(source, from)?;
     if cancel.load(Ordering::Relaxed) {
         return Err(AppError::new("cancelled", ""));
@@ -134,11 +142,13 @@ pub struct Done {
 }
 
 /// Makes a file of `to` for book `id` from its `from` file (its best one when `from` is None),
-/// adds it to the book's folder and card, and returns it. `progress` goes from 0 to 100.
+/// adds it to the book's folder and card, and returns it. `progress` goes from 0 to 100. A CBZ is
+/// made from a PDF only (`plan::FROM_PAGES`).
 #[allow(clippy::too_many_arguments)]
 pub fn convert(library: &Path, data: &Path, id: i64, from: Option<&str>, to: &str, now: i64, cancel: &AtomicBool, progress: &dyn Fn(f32)) -> AppResult<Done> {
     let to = to.to_uppercase();
-    if !plan::WRITABLE.contains(&to.as_str()) {
+    let pages = to == plan::FROM_PAGES;
+    if !plan::WRITABLE.contains(&to.as_str()) && !pages {
         return Err(AppError::new("convertUnknownFormat", &to));
     }
     let location = index::by_id(data, id)?.ok_or_else(|| AppError::new("bookNotInLibrary", id))?;
@@ -150,12 +160,16 @@ pub fn convert(library: &Path, data: &Path, id: i64, from: Option<&str>, to: &st
     let present: Vec<&BookFile> = card.files.iter().filter(|f| dir.join(&f.name).is_file()).collect();
     let source = match from {
         Some(from) => present.iter().find(|f| f.format.eq_ignore_ascii_case(from)),
+        None if pages => present.iter().find(|f| f.format.eq_ignore_ascii_case("PDF")),
         None => plan::SOURCES.iter().find_map(|format| present.iter().find(|f| f.format.eq_ignore_ascii_case(format))),
     }
     .copied()
     .cloned()
     .ok_or_else(|| AppError::new("convertNoSource", card.files.iter().map(|f| f.format.as_str()).collect::<Vec<_>>().join(", ")))?;
     let from = source.format.to_uppercase();
+    if pages && from != "PDF" {
+        return Err(AppError::new("convertNoSource", &from));
+    }
 
     // made in the data folder, never half-written in the library
     let work = data.join(WORK_DIR).join(uuid::Uuid::new_v4().to_string());
@@ -266,7 +280,7 @@ pub(crate) mod tests {
         readable_epub(&epub);
         let before = fs::read(&epub).unwrap();
         let added = add::add(&library, &data, std::slice::from_ref(&epub), 1_700_000_000, |_, _| {}).unwrap();
-        let id = added.view.unwrap().books[0].id;
+        let id = added.books[0].id;
         let told = std::cell::RefCell::new(Vec::new());
         let done = convert(&library, &data, id, None, "AZW3", 1_700_000_100, &AtomicBool::new(false), &|p| told.borrow_mut().push(p)).unwrap();
         assert_eq!(done.file.format, "AZW3");
@@ -293,6 +307,11 @@ pub(crate) mod tests {
         assert_eq!(read.meta.title, "Mort");
         assert_eq!(read.meta.authors, ["Terry Pratchett"]);
         assert_eq!(read.plain_text().matches("Death rode out of the morning mist.").count(), 40);
+        // a CBZ is made from a PDF's pictures only
+        let comic = convert(&library, &data, id, None, "CBZ", 1_700_000_500, &AtomicBool::new(false), &|_| {});
+        assert_eq!(comic.unwrap_err().code, "convertNoSource");
+        let comic = convert(&library, &data, id, Some("AZW3"), "CBZ", 1_700_000_500, &AtomicBool::new(false), &|_| {});
+        assert_eq!(comic.unwrap_err().code, "convertNoSource");
         assert!(!data.join(WORK_DIR).read_dir().is_ok_and(|mut d| d.next().is_some()));
         index::close(&data);
         fs::remove_dir_all(&base).unwrap();

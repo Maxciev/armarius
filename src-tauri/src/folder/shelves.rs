@@ -5,6 +5,7 @@
 //! so that every computer sharing the folder has them. A book is named there by its identity
 //! (the `id` of its card), which is the same on every device.
 
+use super::bin::{self, Gone};
 use super::card;
 use super::find::{self, Filters};
 use super::{index, lock};
@@ -211,13 +212,23 @@ pub fn put(library: &Path, data: &Path, id: &str, books: &[i64], on: bool, now: 
     show(library, data, kept, now)
 }
 
-/// Removes a shelf. Its books stay in the library.
-pub fn remove(library: &Path, id: &str) -> AppResult<()> {
+/// Removes a shelf, as a book: its file goes to the system's recycle bin, or to the library's
+/// own where the disk has none. Its books stay in the library. Where it went; None when it was
+/// gone already.
+pub fn remove(library: &Path, id: &str) -> AppResult<Option<Gone>> {
+    remove_with(library, id, &bin::system)
+}
+
+/// Removes a shelf, its file being offered first to `system` (the system's recycle bin, or a
+/// test's), then to the library's bin.
+pub(crate) fn remove_with(library: &Path, id: &str, system: &dyn Fn(&Path) -> Result<(), String>) -> AppResult<Option<Gone>> {
     let _held = lock::hold([lock::shelf(id)]);
-    match fs::remove_file(path(library, id)?) {
-        Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.into()),
-        _ => Ok(()),
+    let file = path(library, id)?;
+    if !file.exists() {
+        return Ok(None);
     }
+    let name = read(library, id).map(|kept| kept.name).unwrap_or_default();
+    bin::away(library, &file, bin::Kind::Shelf, &name, system).map(Some).map_err(|e| AppError::new("shelfRemoveFailed", e))
 }
 
 #[cfg(test)]
@@ -279,9 +290,33 @@ mod tests {
         // an id that is not one never reaches a file
         assert_eq!(read(&library, "../armarius").unwrap_err().code, "shelfMissing");
         assert_eq!(change(&library, &data, "nothing-here", Change::default(), 0).unwrap_err().code, "shelfMissing");
-        remove(&library, &summer.id).unwrap();
-        remove(&library, &summer.id).unwrap();
+
+        // removed on a disk without a recycle bin: the shelf goes to the library's bin, whole
+        let before = fs::read(&file).unwrap();
+        let refuses = |_: &Path| Err("this disk has no recycle bin".to_string());
+        assert_eq!(remove_with(&library, &summer.id, &refuses).unwrap(), Some(Gone::LibraryBin));
+        assert_eq!(remove_with(&library, &summer.id, &refuses).unwrap(), None);
         assert_eq!(list(&library, &data, 0).unwrap().len(), 1);
+        let binned = bin::list(&library).unwrap();
+        assert_eq!(binned.iter().map(|b| (b.kind, b.name.as_str())).collect::<Vec<_>>(), [(bin::Kind::Shelf, "Été")]);
+        // and comes back as it was, books and all
+        let back = bin::put_back(&library, &data, &binned[0].entry).unwrap();
+        assert_eq!((back.kind, back.place), (bin::Kind::Shelf, format!(".armarius/shelves/{}.json", summer.id)));
+        assert_eq!(fs::read(&file).unwrap(), before);
+        assert_eq!(list(&library, &data, 0).unwrap().len(), 2);
+        assert_eq!(read(&library, &summer.id).unwrap().books.len(), 2);
+        // a shelf back in its place meanwhile is not written over: the one in the bin stays there
+        assert_eq!(remove_with(&library, &summer.id, &refuses).unwrap(), Some(Gone::LibraryBin));
+        fs::write(&file, &before).unwrap();
+        let entry = bin::list(&library).unwrap()[0].entry.clone();
+        assert_eq!(bin::put_back(&library, &data, &entry).unwrap_err().code, "binPlaceTaken");
+        assert_eq!(bin::list(&library).unwrap().len(), 1);
+        // the system's bin takes it: nothing more in the library's
+        // (the test deletes for good, to leave nothing in the real recycle bin)
+        let deletes = |f: &Path| fs::remove_file(f).map_err(|e| e.to_string());
+        assert_eq!(remove_with(&library, &summer.id, &deletes).unwrap(), Some(Gone::SystemBin));
+        assert_eq!(list(&library, &data, 0).unwrap().len(), 1);
+        assert_eq!(bin::list(&library).unwrap().len(), 1);
         crate::folder::index::close(&data);
         let _ = fs::remove_dir_all(&tmp);
     }

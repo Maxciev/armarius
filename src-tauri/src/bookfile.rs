@@ -6,8 +6,10 @@
 //! only the file name is read ("Title - Author.fb2"). Reading never fails: a file that cannot be
 //! understood simply gives its name, which also fills in what the file leaves out.
 //!
-//! The text of a book is another matter: it is read from EPUB files here, and from the Kindle
-//! formats, FictionBook, Word, OpenDocument, RTF and plain text in `text.rs`.
+//! The text of a book is another matter: it is read from EPUB files here, from the Kindle
+//! formats, FictionBook, Word, OpenDocument, RTF and plain text in `text.rs`, and from PDF files
+//! by the converter's PDF engine (`convert::pdf::text`), which puts their lines back into
+//! paragraphs.
 
 pub mod embed;
 mod text;
@@ -327,7 +329,9 @@ fn isbn(raw: &str) -> Option<String> {
     (plain && (digits.len() == 10 || digits.len() == 13)).then(|| digits.to_uppercase())
 }
 
-/// Any image → a JPEG file; None when the bytes are not an image Armarius reads.
+/// Any image → a JPEG file; None when the bytes are not an image Armarius reads. A JPEG is kept as
+/// it is, so it is only checked, read at an eighth of its size: one too large to decode whole is
+/// kept as well.
 pub fn to_jpeg(bytes: &[u8]) -> Option<Vec<u8>> {
     // an AVIF image is decoded by the window, and what it hands back is checked like any picture
     if crate::avif::is_avif(bytes) {
@@ -335,15 +339,17 @@ pub fn to_jpeg(bytes: &[u8]) -> Option<Vec<u8>> {
     }
     let reader = ImageReader::new(Cursor::new(bytes)).with_guessed_format().ok()?;
     let format = reader.format();
-    let image = crate::convert::bounds::cover(reader).ok()?;
-    if image.width() < 50 || image.height() < 50 {
+    // (as small as the format allows: a JPEG is kept as it is, its pixels are not used)
+    let read = crate::convert::bounds::cover_smaller(reader, Some(1)).ok()?;
+    let (w, h) = read.full;
+    if w < 50 || h < 50 {
         return None;
     }
     if format == Some(ImageFormat::Jpeg) {
         return Some(bytes.to_vec());
     }
     let mut out = Vec::new();
-    JpegEncoder::new_with_quality(&mut out, 92).encode_image(&image.to_rgb8()).ok()?;
+    JpegEncoder::new_with_quality(&mut out, 92).encode_image(&read.image.to_rgb8()).ok()?;
     Some(out)
 }
 
@@ -359,8 +365,10 @@ pub(crate) fn plain(html: &str) -> String {
 }
 
 /// The formats whose text can be read, the surest first: EPUB, then the Kindle formats, then
-/// the others (see `text.rs`). PDF, comics, DjVu, LIT and KFX are not read.
-pub const TEXT_FORMATS: [&str; 11] = ["EPUB", "KEPUB", "AZW3", "MOBI", "AZW", "PRC", "FB2", "DOCX", "ODT", "RTF", "TXT"];
+/// the others (see `text.rs`), and PDF last, whose paragraphs are put back together from lines of
+/// pages (a PDF that is only pictures of pages, a scan or a comic, gives none). Comics, DjVu, LIT
+/// and KFX are not read.
+pub const TEXT_FORMATS: [&str; 12] = ["EPUB", "KEPUB", "AZW3", "MOBI", "AZW", "PRC", "FB2", "DOCX", "ODT", "RTF", "TXT", "PDF"];
 
 /// The text of the book, a line for each paragraph; nothing for a format that is not read, a
 /// file that cannot be understood, or one protected against copying.
@@ -368,6 +376,8 @@ pub fn text(path: &Path) -> Option<String> {
     let (format, _) = format_of(path)?;
     match format.as_str() {
         "EPUB" | "KEPUB" => epub_text(path),
+        // the PDF reader is not ours: a file it cannot make sense of gives no text, never a crash
+        "PDF" => std::panic::catch_unwind(|| crate::convert::pdf::text(path)).ok().flatten(),
         other => text::read(path, other),
     }
 }

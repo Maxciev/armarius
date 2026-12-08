@@ -61,6 +61,7 @@ export function useUpdates(): Updates {
         setInfo(app);
         if (app.updates) search(false);
       })
+      // (outside the application's window there is no version; inside, the next start asks again)
       .catch(() => {});
   }, [search]);
 

@@ -9,7 +9,7 @@ use super::{edit, index, names};
 use crate::calibre::Book;
 use crate::durable;
 use crate::error::{AppError, AppResult};
-use crate::releases::http::USER_AGENT;
+use crate::net::Client;
 use crate::sorting::review::{self, BookChoice, ReviewBatch};
 use crate::sorting::{Cover, Decision, Message};
 use image::codecs::jpeg::JpegEncoder;
@@ -103,6 +103,15 @@ fn with_own(d: &Decision, own: &review::OwnValues) -> (Decision, Vec<&'static st
         d.proposed.tags = Some(edit::tidy_list(tags));
         d.tags_replace = true;
         by_hand(&mut d, "tags");
+    }
+    // a summary or languages typed where the sources found none, or other ones
+    if let Some(summary) = own.comments.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+        d.proposed.comments_html = Some(summary.to_string());
+        by_hand(&mut d, "comments");
+    }
+    if let Some(languages) = own.languages.as_deref().map(edit::tidy_list).filter(|l| !l.is_empty()) {
+        d.proposed.languages = languages;
+        by_hand(&mut d, "languages");
     }
     (d, typed)
 }
@@ -198,15 +207,18 @@ fn host_allowed(url: &str) -> bool {
     COVER_HOSTS.iter().any(|allowed| host == *allowed || host.ends_with(&format!(".{allowed}")))
 }
 
-/// Checks that the bytes are the image expected, and returns it as a JPEG file.
+/// Checks that the bytes are the image expected, and returns it as a JPEG file. A JPEG is kept as
+/// it is, so it is only checked, read at an eighth of its size: one too large to decode whole is
+/// kept as well.
 pub fn checked_jpeg(bytes: &[u8], cover: &Cover) -> Result<Vec<u8>, String> {
     // an AVIF image is decoded by the window, and what it hands back is checked like any picture
     let decoded = if crate::avif::is_avif(bytes) { Some(crate::avif::to_jpeg(bytes).ok_or("an AVIF image that could not be decoded")?) } else { None };
     let bytes = decoded.as_deref().unwrap_or(bytes);
     let reader = ImageReader::new(Cursor::new(bytes)).with_guessed_format().map_err(|e| e.to_string())?;
     let format = reader.format();
-    let image = crate::convert::bounds::cover(reader).map_err(|e| format!("not an image: {e}"))?;
-    let (w, h) = (image.width(), image.height());
+    // (as small as the format allows: a JPEG is kept as it is, its pixels are not used)
+    let read = crate::convert::bounds::cover_smaller(reader, Some(1)).map_err(|e| format!("not an image: {e}"))?;
+    let ((w, h), image) = (read.full, read.image);
     if (h as f64) < cover.h as f64 * 0.95 || (w as f64) < cover.w as f64 * 0.95 {
         return Err(format!("unexpected image: {w}x{h} instead of {}x{}", cover.w, cover.h));
     }
@@ -225,15 +237,21 @@ pub fn download_cover(cover: &Cover) -> AppResult<Vec<u8>> {
     if let Some(source) = &cover.source_url {
         urls.push(source.replace("http://www.archive.org", "https://archive.org"));
     }
-    let agent: ureq::Agent = ureq::Agent::config_builder().http_status_as_error(true).timeout_global(Some(Duration::from_secs(90))).build().into();
+    urls.retain(|u| host_allowed(u));
+    download_from(&urls, cover, MAX_COVER_BYTES)
+}
+
+/// The first of `urls` that gives the cover expected, each read up to `limit` bytes: a cover
+/// larger than that is stopped there and not decoded.
+fn download_from(urls: &[String], cover: &Cover, limit: u64) -> AppResult<Vec<u8>> {
+    let client = Client::new(Duration::from_secs(90), None);
     let mut last = AppError::new("coverUnavailable", &cover.full);
-    for url in urls.iter().filter(|u| host_allowed(u)) {
-        let bytes = agent
-            .get(url)
-            .header("User-Agent", USER_AGENT)
-            .call()
-            .map_err(|e| e.to_string())
-            .and_then(|mut response| response.body_mut().with_config().limit(MAX_COVER_BYTES).read_to_vec().map_err(|e| e.to_string()));
+    for url in urls {
+        let bytes = match client.get("cover", url, &[], limit) {
+            Ok((200..=299, bytes)) => Ok(bytes),
+            Ok((status, _)) => Err(format!("HTTP {status}")),
+            Err(e) => Err(e),
+        };
         match bytes.and_then(|b| checked_jpeg(&b, cover)) {
             Ok(jpeg) => return Ok(jpeg),
             Err(e) => last = AppError::new("coverUnavailable", format!("{url}: {e}")),
@@ -255,13 +273,25 @@ pub fn tidy(library: &Path, folder: &str, open: &mut Open, change: impl Fn(&mut 
     open.write(|card| {
         change(card);
         let stem = names::file_stem(&card.authors, &card.title);
+        // the names given in this pass, as the disk compares them: no file is on the disk under
+        // its new name yet, so looking at the disk alone would give two files the same one
+        let mut taken: BTreeSet<String> = BTreeSet::new();
         for file in &mut card.files {
-            let extension = file.name.rsplit_once('.').map(|(_, e)| e.to_lowercase()).unwrap_or_else(|| file.format.to_lowercase());
-            let wanted = format!("{stem}.{extension}");
+            // ".kepub.epub" is kept whole: cut at its last dot, a KEPUB would take the EPUB's name
+            let extension = crate::bookfile::format_of(Path::new(&file.name))
+                .map(|(_, extension)| extension)
+                .or_else(|| file.name.rsplit_once('.').map(|(_, e)| e.to_lowercase()))
+                .unwrap_or_else(|| file.format.to_lowercase());
+            // two files of one format: the second is "… (2)", as a conversion names it
+            let wanted = (1..)
+                .map(|n| if n == 1 { format!("{stem}.{extension}") } else { format!("{stem} ({n}).{extension}") })
+                .find(|name| !taken.contains(&name.to_lowercase()))
+                .expect("a name not given yet");
             if wanted != file.name && !dir.join(&wanted).exists() && dir.join(&file.name).is_file() {
                 card.renaming.insert(wanted.clone(), file.name.clone());
                 file.name = wanted;
             }
+            taken.insert(file.name.to_lowercase());
         }
     })?;
     // a file that cannot be renamed now (open elsewhere) keeps its name
@@ -980,6 +1010,28 @@ mod tests {
     }
 
     #[test]
+    fn writes_a_summary_and_languages_typed_where_the_sources_found_none() {
+        use review::OwnValues;
+        // the sources found no summary, and a language the user refused
+        let mut d = decision();
+        d.proposed.comments_html = None;
+        d.proposed.languages = vec![];
+        let own = OwnValues { comments: Some(" <p>Death takes an apprentice.</p> ".into()), languages: Some(vec!["fra".into(), " ".into(), "eng".into()]), ..Default::default() };
+        let choice = BookChoice { status: "validated".into(), refused: vec!["languages".into()], own, ..Default::default() };
+        let mut card = Card { title: "Mort".into(), authors: vec!["Terry Pratchett".into()], ..Default::default() };
+        let fields = set_fields(&mut card, &d, &choice, 1_795_429_800);
+        assert!(fields.contains(&"comments".to_string()) && fields.contains(&"languages".to_string()));
+        assert_eq!(card.description.as_deref(), Some("<p>Death takes an apprentice.</p>"));
+        assert_eq!(card.languages, vec!["fra", "eng"]);
+        assert_eq!((card.sources["description"][0].code.as_str(), card.sources["languages"][0].code.as_str()), ("manual", "manual"));
+        // an empty summary typed is left out: the book keeps its own
+        let blank = BookChoice { status: "validated".into(), own: OwnValues { comments: Some("  ".into()), ..Default::default() }, ..Default::default() };
+        let mut card = Card { description: Some("<p>Kept.</p>".into()), ..Default::default() };
+        set_fields(&mut card, &d, &blank, 1_795_429_800);
+        assert_eq!(card.description.as_deref(), Some("<p>Kept.</p>"));
+    }
+
+    #[test]
     fn writes_the_cycle_of_a_batch_and_undoes_it() {
         use review::{OwnSeries, OwnValues};
         let (tmp, lib, data) = library("cycle");
@@ -1142,5 +1194,25 @@ mod tests {
         assert!(!host_allowed("https://evil.example/mzstatic.com/x.jpg"));
         assert!(!host_allowed("https://mzstatic.com.evil.example/x.jpg"));
         assert!(!host_allowed("https://192.168.1.1/x.jpg"));
+    }
+
+    #[test]
+    fn a_cover_that_never_ends_is_stopped_at_its_limit() {
+        // (`download_cover` keeps the addresses of its six sites only: the server here is asked
+        // through what it calls after)
+        let (url, _) = crate::net::testing::endless();
+        let cover = Cover { w: 40, h: 60, full: url.clone(), ..Default::default() };
+        let error = download_from(&[url], &cover, 1 << 20).unwrap_err();
+        assert_eq!(error.code, "coverUnavailable");
+        assert!(error.detail.ends_with("the answer is larger than 1 MB: the download was stopped there"), "{}", error.detail);
+    }
+
+    #[test]
+    fn a_jpeg_cover_too_large_to_decode_whole_is_checked_smaller_and_kept_whole() {
+        // 30,000 pixels a side: beyond what is decoded whole, checked at an eighth of its size
+        let huge = crate::convert::bounds::jpeg_said(30_000, 30_000);
+        assert_eq!(checked_jpeg(&huge, &Cover { w: 30_000, h: 30_000, ..Default::default() }).unwrap(), huge);
+        // and still refused when it is not the size the source announced
+        assert!(checked_jpeg(&huge, &Cover { w: 40_000, h: 40_000, ..Default::default() }).is_err());
     }
 }

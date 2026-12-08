@@ -41,7 +41,7 @@ fn main() {
     for p in report.failed.iter().take(10) {
         println!("  FAILED {}: {}", p.file, p.detail);
     }
-    let view = report.view.expect("view");
+    let view = &report;
     let (mut covers, mut series, mut authors, mut languages, mut summaries) = (0, 0, 0, 0, 0);
     for (n, book) in view.books.iter().filter(|b| report.added.contains(&b.id)).enumerate() {
         let card = Card::read(&target.join(&book.path)).expect("card");

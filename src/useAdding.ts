@@ -5,22 +5,25 @@ import { useCallback, useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
+import { putAway, say, sayFailed } from "./messages";
+import { doing, over } from "./underWay";
 import { useTranslation } from "react-i18next";
-import { BOOK_EXTENSIONS, type AddReport, type AdoptProgress, type AdoptReport, type LibraryView } from "./types";
-import { bumpThumbs, type SortKey } from "./library";
+import { BOOK_EXTENSIONS, type AddReport, type AdoptProgress, type AdoptReport, type Book, type LibraryView } from "./types";
+import { bumpThumbs, fmtDuration, type SortKey } from "./library";
 import type { Filters } from "./finding";
 import type { Adoption } from "./components/LibraryChooser";
 import { confirmFirst } from "./dialogs";
 
-const NO_ADOPTION: Adoption = { running: false, stopping: false, progress: null, report: null };
+const NO_ADOPTION: Adoption = { running: false, progress: null, report: null };
 
 interface Options {
   lib: LibraryView | null;
   askLibrary: () => number;
   showLibrary: (asked: number, view: LibraryView, fresh?: boolean) => boolean;
+  /** Books that came or changed, joining the library shown. */
+  changeBooks: (books: Book[], covers?: boolean) => void;
   setStatus: (status: "loading" | "ready" | "empty") => void;
   fail: (error: unknown) => void;
-  setMessage: (message: string | null) => void;
   // the library shown from its top, once books came
   setQuery: (query: string) => void;
   setFilters: (filters: Filters) => void;
@@ -28,7 +31,7 @@ interface Options {
   setView: (view: { kind: "library" }) => void;
 }
 
-export function useAdding({ lib, askLibrary, showLibrary, setStatus, fail, setMessage, setQuery, setFilters, setSort, setView }: Options) {
+export function useAdding({ lib, askLibrary, showLibrary, changeBooks, setStatus, fail, setQuery, setFilters, setSort, setView }: Options) {
   const { t, i18n } = useTranslation();
   const [adoption, setAdoption] = useState<Adoption>(NO_ADOPTION);
   // what taking a folder as the library did, shown until closed
@@ -40,15 +43,18 @@ export function useAdding({ lib, askLibrary, showLibrary, setStatus, fail, setMe
   // Taking a folder as the library, where it is: at the first opening, or another folder later.
   const startAdopt = useCallback(
     async (target: string) => {
-      fail(null);
-      setMessage(null);
+      // (what was said before is in the list: the top of the page is left to what comes)
+      putAway();
       setAdopted(null);
-      setAdoption({ running: true, stopping: false, progress: null, report: null });
+      setAdoption({ running: true, progress: null, report: null });
       const unlisten = await listen<AdoptProgress>("library-adopt", (e) => setAdoption((a) => (a.running ? { ...a, progress: e.payload } : a)));
       const asked = askLibrary();
       try {
         const report = await invoke<AdoptReport>("library_adopt", { target });
         setAdoption({ ...NO_ADOPTION, report });
+        // (what was done is shown at length by `AdoptResult`; the list keeps the sentence)
+        if (!report.view) say(t("welcome.stopped"));
+        else say(t("welcome.done", { count: report.books, n: new Intl.NumberFormat(i18n.language).format(report.books), duration: fmtDuration(report.seconds) }));
         // (another library: the books changed in the one before mean nothing here)
         if (report.view && showLibrary(asked, report.view, true)) {
           bumpThumbs();
@@ -65,13 +71,26 @@ export function useAdding({ lib, askLibrary, showLibrary, setStatus, fail, setMe
         unlisten();
       }
     },
-    [showLibrary, setView, askLibrary, fail, setMessage, setStatus, setQuery, setFilters],
+    [showLibrary, setView, askLibrary, fail, setStatus, setQuery, setFilters, t, i18n],
   );
 
-  const stopAdopt = useCallback(() => {
-    setAdoption((a) => ({ ...a, stopping: true }));
-    invoke("cancel_library_adopt").catch(() => {});
-  }, []);
+  // How far each is, in the one place for what is being done (`underWay.ts`); a folder being
+  // taken in can be stopped there.
+  useEffect(() => {
+    if (adoption.running) doing({ kind: "adopting", progress: adoption.progress }, { run: () => invoke("cancel_library_adopt"), failed: "said.adoptNotStopped" });
+    else over("adopting");
+  }, [adoption.running, adoption.progress]);
+  useEffect(() => {
+    if (adding) doing({ kind: "adding", done: adding.done, total: adding.total });
+    else over("adding");
+  }, [adding]);
+  useEffect(
+    () => () => {
+      over("adopting");
+      over("adding");
+    },
+    [],
+  );
 
   /** Adds book files (picked in a dialog when none are given) to Armarius's library. */
   const addBooks = useCallback(
@@ -92,16 +111,19 @@ export function useAdding({ lib, askLibrary, showLibrary, setStatus, fail, setMe
       } catch {
         // the adding itself says what is wrong
       }
-      fail(null);
-      setMessage(null);
+      // (what was said before is in the list: the top of the page is left to what comes)
+      putAway();
       setAdded(null);
       setAdding({ done: 0, total: 0 });
       const unlisten = await listen<[number, number]>("library-add", (e) => setAdding({ done: e.payload[0], total: e.payload[1] }));
-      const asked = askLibrary();
       try {
         const report = await invoke<AddReport>("library_add", { paths: files });
         setAdded(report);
-        if (report.view && showLibrary(asked, report.view)) bumpThumbs();
+        // (what was done is shown at length by `AddResult`; the list keeps the sentence)
+        const n = report.added.length;
+        say(n ? t("add.done", { count: n, n: new Intl.NumberFormat(i18n.language).format(n) }) : t("add.none"));
+        // the books added join the library shown, their covers with them
+        changeBooks(report.books, true);
         if (report.added.length) {
           // the new books come first under "recently added"
           setQuery("");
@@ -116,7 +138,7 @@ export function useAdding({ lib, askLibrary, showLibrary, setStatus, fail, setMe
         setAdding(null);
       }
     },
-    [t, i18n, showLibrary, setView, askLibrary, fail, setMessage, setQuery, setFilters, setSort],
+    [t, i18n, changeBooks, setView, fail, setQuery, setFilters, setSort],
   );
 
   // Files or folders dropped onto the window are added to the library.
@@ -165,8 +187,8 @@ export function useAdding({ lib, askLibrary, showLibrary, setStatus, fail, setMe
       .then((files) => {
         if (files.length) addBooks(files, true);
       })
-      .catch(() => {});
-  }, [canAdd, openedTick, addBooks]);
+      .catch((e) => sayFailed(t("said.openedNotAdded"), e));
+  }, [canAdd, openedTick, addBooks, t]);
 
-  return { adoption, adopted, setAdopted, adding, added, setAdded, dropping, startAdopt, stopAdopt, addBooks, canAdd };
+  return { adoption, adopted, setAdopted, adding, added, setAdded, dropping, startAdopt, addBooks, canAdd };
 }

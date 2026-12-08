@@ -8,6 +8,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import userEvent from "@testing-library/user-event";
 import "./i18n";
 import App from "./App";
+import "./testing/pages";
 import { Backend, madeUpBooks } from "./testing/backend";
 
 /** Opens the window on the library and waits for its wall. */
@@ -27,6 +28,11 @@ function cover(title: string): HTMLElement {
 
 function heading(): string {
   return screen.getAllByRole("heading", { level: 1 })[0].textContent ?? "";
+}
+
+/** The one place for what is being done, at the bottom of the menu. */
+function underWay(): HTMLElement {
+  return screen.getByRole("region", { name: "Under way" });
 }
 
 function nav(name: string): HTMLElement {
@@ -50,6 +56,41 @@ describe("the window opens", () => {
     expect(backend.asked("get_library")).toHaveLength(1);
   });
 
+  it("with the library's head and its wall, empty, before the library has come; then the books, the library asked once", async () => {
+    const backend = new Backend();
+    const answer = backend.hold("get_library");
+    backend.install();
+    const { container } = render(<App />);
+    await waitFor(() => expect(backend.asked("get_library")).toHaveLength(1));
+    // the head is drawn, and the wall's rows, holding nothing yet
+    expect(heading()).toBe("Library");
+    expect(screen.getByRole("button", { name: /^Add books/ })).toHaveProperty("disabled", true);
+    // (as many as the page shows under its head)
+    const wall = container.querySelector<HTMLElement>(".empty-wall");
+    expect(parseFloat(wall?.style.height ?? "")).toBeGreaterThan(0);
+    expect(wall?.querySelectorAll(".cover-row").length).toBeGreaterThan(1);
+    expect(container.querySelector(".book-card")).toBeNull();
+    // the release watch's results wait for the library: they are measured against the same reading
+    expect(backend.asked("get_releases")).toHaveLength(0);
+    await answer();
+    expect(await screen.findByText(/^\d+ books · /)).toBeTruthy();
+    expect(container.querySelector(".empty-wall")).toBeNull();
+    expect(cover("Book 001")).toBeTruthy();
+    await waitFor(() => expect(backend.asked("check_releases")).toHaveLength(1));
+    expect(backend.asked("get_releases")).toHaveLength(1);
+    // (asked to keep its books for the results: the Rust side reads the library once)
+    expect(backend.asked("get_library")).toEqual([{ forReleases: true }]);
+    // the books changing (thumbnails made, a book marked read) start no other check of the series
+    await act(() => backend.emit("thumbnails-made", { done: 25, total: 60 }));
+    await act(() => backend.emit("library-changed", { whole: false, books: [{ ...backend.books[1], read: "read" }], gone: [] }));
+    expect(backend.asked("check_releases")).toHaveLength(1);
+    // a book of a series the library did not have: that series is due, and checked at once
+    await act(() => backend.emit("library-changed", { whole: false, books: [{ ...backend.books[1], series: "The Glass Isles", seriesIndex: 1 }], gone: [] }));
+    await waitFor(() => expect(backend.asked("check_releases")).toHaveLength(2));
+    expect(backend.asked("get_library")).toHaveLength(1);
+    expect(backend.asked("get_releases")).toHaveLength(1);
+  });
+
   it("showing how far the first reading of the folder has gone, then the books, then what failed", async () => {
     const backend = new Backend();
     let answer: (view: unknown) => void = () => {};
@@ -58,12 +99,32 @@ describe("the window opens", () => {
     render(<App />);
     await waitFor(() => expect(backend.asked("get_library")).toHaveLength(1));
     await act(() => backend.emit("library-reading", { step: "cards", done: 10, total: 24 }));
-    expect(await screen.findByText("Reading the books’ cards: 10 of 24")).toBeTruthy();
+    // (with what is being done, at the bottom of the menu)
+    expect(await within(underWay()).findByText("Reading the books’ cards: 10 of 24")).toBeTruthy();
     // the reading failed after the index held these books: they are shown, and the failure said
+    // where the folder's state is, beside "Read the folder again"
     await act(async () => answer({ ...backend.view(), readingFailed: { code: "io", detail: "D:/Books/Ada Lark: access denied" } }));
     expect(await screen.findByText(/^\d+ books · /)).toBeTruthy();
-    expect(screen.getByRole("alert").textContent).toMatch(/access denied/);
+    expect(within(underWay()).getByText(/access denied/)).toBeTruthy();
+    expect(within(underWay()).getByRole("button", { name: "Read the folder again" })).toBeTruthy();
     expect(screen.queryByText(/Reading the books’ cards/)).toBeNull();
+  });
+
+  it("saying so when the index could not be opened and was made again from the folder", async () => {
+    const backend = new Backend();
+    backend.view = () => ({
+      folder: "D:/Books",
+      folderReachable: true,
+      importedAt: 1,
+      thumbsDir: "D:/Data/thumbs",
+      books: backend.books,
+      loadMs: 1,
+      indexRemade: { code: "indexRemade", detail: "index.damaged-20261208T101010Z.db" },
+      watch: { watched: true },
+    });
+    await open(backend);
+    expect(await screen.findByText(/^\d+ books · /)).toBeTruthy();
+    expect(within(underWay()).getByText(/index of the library could not be opened.*“index\.damaged-20261208T101010Z\.db”.*made again from the folder/)).toBeTruthy();
   });
 });
 
@@ -232,6 +293,22 @@ describe("the wall with a choice", () => {
     expect(screen.getByText("1 book chosen")).toBeTruthy();
   });
 
+  it("a book removed where the disk has no recycle bin is said to be in the library's bin", async () => {
+    // (session 15: on a network share or a USB stick, the book goes to `.armarius/bin`, and the window says so)
+    const backend = new Backend();
+    backend.noRecycleBin = true;
+    // (the user says yes to the question)
+    backend.answer("plugin:dialog|message", () => "Yes");
+    const { user } = await open(backend);
+    await user.click(screen.getByRole("button", { name: "Title" }));
+    await user.pointer({ keys: "[MouseRight]", target: cover("Book 005") });
+    await user.click(await screen.findByRole("menuitem", { name: /^Remove from the library/ }));
+    expect(await screen.findByText(/The recycle bin did not take “Book 005”.*\.armarius\/bin/)).toBeTruthy();
+    // (the recycle bin, which did not take it, is not named as where it went)
+    expect(screen.queryByText(/was removed from your library/)).toBeNull();
+    expect(backend.asked("books_to_each")).toEqual([{ books: [{ id: 5, uuid: "uuid-5" }], what: "remove" }]);
+  });
+
   it("one book marked read changes that book, and the library is not asked again", async () => {
     // (the audit: one book marked read read the whole library again, 432 s at 100,000 books)
     const { user, backend } = await open(new Backend(madeUpBooks(24).map((b) => ({ ...b, read: undefined }))));
@@ -342,5 +419,273 @@ describe("the reader's frame", () => {
         .map((tab) => tab.textContent),
     ).toEqual(["Library", "Book 007", "Book 009"]);
     expect(within(tabs).getByRole("tab", { name: "Library", selected: true })).toBeTruthy();
+  });
+});
+
+describe("what happened, in one list", () => {
+  /** The failure said at the top of the page (the page may say others of its own). */
+  async function alertSaying(words: RegExp): Promise<HTMLElement> {
+    let found: HTMLElement | undefined;
+    await waitFor(() => {
+      found = screen.getAllByRole("alert").find((alert) => words.test(alert.textContent ?? ""));
+      expect(found).toBeTruthy();
+    });
+    return found!;
+  }
+
+  /** Opens the list of every message, from the button at the bottom of the menu. */
+  async function messages(user: ReturnType<typeof userEvent.setup>): Promise<HTMLElement> {
+    await user.click(nav("Messages"));
+    return screen.findByRole("region", { name: "Messages" });
+  }
+
+  it("a save that fails in the reader is said once, not at each change, and stays in the list", async () => {
+    // (the audit: the reading's place, tabs and look were not saved without a word)
+    const backend = new Backend();
+    backend.answer("book_file", () => Promise.reject({ code: "bookFileMissing", detail: "EPUB" }));
+    backend.answer("reading_save_look", () => Promise.reject({ code: "io", detail: "disk full" }));
+    const { user, container } = await open(backend);
+    await user.click(screen.getByRole("button", { name: "Title" }));
+    await user.click(cover("Book 003"));
+    await user.click(await within(container.querySelector<HTMLElement>(".book-layer")!).findByRole("button", { name: "Read" }));
+    const reader = container.querySelector<HTMLElement>(".reading-layer")!;
+    await user.click(await within(reader).findByRole("button", { name: "Display" }));
+    await user.click(within(reader).getByRole("radio", { name: "Night" }));
+    expect((await alertSaying(/The look of the page was not saved/)).textContent).toMatch(/disk full/);
+    await user.click(within(reader).getByRole("radio", { name: "Cream" }));
+    await waitFor(() => expect(backend.asked("reading_save_look")).toHaveLength(2));
+
+    const list = await messages(user);
+    expect(within(list).getAllByText(/The look of the page was not saved/)).toHaveLength(1);
+    expect(within(list).getByText(/disk full/)).toBeTruthy();
+    // (each with its time)
+    expect(within(list).getAllByRole("listitem")[0].querySelector("time")).toBeTruthy();
+  });
+
+  it("a stop that fails is said, with what the system said", async () => {
+    const backend = new Backend();
+    backend.answer("check_releases", () => true);
+    backend.answer("cancel_releases", () => Promise.reject({ code: "io", detail: "the watch did not answer" }));
+    const { user } = await open(backend);
+    await user.click(nav("Missing books"));
+    await user.click(await within(underWay()).findByRole("button", { name: "Stop: Checking for new releases" }));
+    expect((await alertSaying(/The release watch could not be stopped/)).textContent).toMatch(/the watch did not answer/);
+    const list = await messages(user);
+    expect(within(list).getByText(/The release watch could not be stopped/)).toBeTruthy();
+  });
+
+  it("the journal of faults is copied from the list, and shown in its folder", async () => {
+    const journal = "2026-12-07 10:22:01Z 0.6.0 panic: the watch made to harm at src/lib.rs:1 (main)\n";
+    const backend = new Backend();
+    backend.answer("check_releases", () => true);
+    // (a command that panics answers with the code "panic": said, and pointed to the journal)
+    backend.answer("cancel_releases", () => Promise.reject({ code: "panic", detail: "cancel_releases: the watch made to harm" }));
+    backend.answer("faults_text", () => journal);
+    backend.answer("open_faults_folder", () => null);
+    const { user } = await open(backend);
+    await user.click(nav("Missing books"));
+    await user.click(await within(underWay()).findByRole("button", { name: "Stop: Checking for new releases" }));
+    expect((await alertSaying(/The release watch could not be stopped/)).textContent).toMatch(
+      /Armarius tripped on a fault of its own: cancel_releases: the watch made to harm\. It is written in the journal of faults/,
+    );
+
+    const list = await messages(user);
+    await user.click(within(list).getByRole("button", { name: "Copy the journal of faults" }));
+    expect(await within(list).findByText(/The journal of faults is copied/)).toBeTruthy();
+    expect(await navigator.clipboard.readText()).toBe(journal);
+    await user.click(within(list).getByRole("button", { name: "Open its folder" }));
+    expect(backend.asked("open_faults_folder")).toHaveLength(1);
+    // nothing in it: said, and nothing copied
+    backend.answer("faults_text", () => "");
+    await navigator.clipboard.writeText("before");
+    await user.click(within(list).getByRole("button", { name: "Copy the journal of faults" }));
+    expect(await within(list).findByText(/The journal of faults is empty/)).toBeTruthy();
+    expect(await navigator.clipboard.readText()).toBe("before");
+  });
+
+  it("shelves that cannot be read are said, not shown as none without a word", async () => {
+    const backend = new Backend();
+    backend.answer("shelves", () => Promise.reject({ code: "io", detail: "shelves folder locked" }));
+    const { user } = await open(backend);
+    expect((await alertSaying(/The shelves could not be read/)).textContent).toMatch(/shelves folder locked/);
+    const list = await messages(user);
+    expect(within(list).getByText(/The shelves could not be read/)).toBeTruthy();
+  });
+
+  it("two messages one after the other are both kept: the newest shows, the one before is in the list", async () => {
+    const { user } = await open();
+    await user.click(nav("Shelves"));
+    const name = () => screen.getByRole("textbox", { name: "Name of the shelf" });
+    await user.type(name(), "Summer{Enter}");
+    await screen.findByText("Shelf “Summer” created.");
+    await user.type(name(), "Winter{Enter}");
+    await screen.findByText("Shelf “Winter” created.");
+    // the newest is at the top of the page, alone
+    expect(screen.queryByText("Shelf “Summer” created.")).toBeNull();
+
+    const list = await messages(user);
+    const said = within(list)
+      .getAllByRole("listitem")
+      .map((item) => item.querySelector(".said-text")?.textContent);
+    expect(said).toEqual(["Shelf “Winter” created.", "Shelf “Summer” created."]);
+    // reached by the keyboard: the list has it on open, and Escape gives it back to the button
+    expect(document.activeElement?.textContent).toBe("Messages");
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("region", { name: "Messages" })).toBeNull());
+    expect(document.activeElement).toBe(nav("Messages"));
+  });
+
+  it("“Put on” is not said for a book the index does not know", async () => {
+    // (the audit, "Finding": a book the index does not know was said to be put on the shelf all the same)
+    const backend = new Backend();
+    backend.shelves.push({ id: "shelf-1", name: "Summer", search: null, pinned: true, books: [], created: "2026-12-01T00:00:00Z" });
+    // (the index knows none of the books asked: the shelf comes back as it was)
+    backend.answer("shelf_put", () => ({ ...backend.shelves[0], books: [] }));
+    const { user } = await open(backend);
+    await user.click(screen.getByRole("button", { name: "Title" }));
+    await user.keyboard("{Control>}");
+    await user.click(cover("Book 001"));
+    await user.keyboard("{/Control}");
+    const bar = screen.getByRole("toolbar", { name: "Books chosen" });
+    await user.click(within(bar).getByRole("button", { name: /^Shelves/ }));
+    await user.click(await screen.findByRole("checkbox", { name: "Summer" }));
+    await alertSaying(/not put on “Summer”/);
+    expect(screen.queryByText("Put on “Summer”.")).toBeNull();
+  });
+});
+
+describe("what is being done, in one place", () => {
+  const scanned = { books: 24, added: 1, updated: 2, removed: 0, unreadable: [], duplicates: [], conflicts: [], unfinished: [], thumbsMade: 0, thumbsLeft: 0, seconds: 1 };
+
+  it("an adding and a reading of the folder together are both there, each with how far it is, and nothing in the page", async () => {
+    const backend = new Backend();
+    backend.answer("plugin:dialog|open", () => ["D:/New/a.epub", "D:/New/b.epub", "D:/New/c.epub"]);
+    backend.answer("library_add_look", () => ({ books: 3, folders: 0 }));
+    backend.answer("library_add", () => ({ added: [1, 2, 3], duplicates: [], failed: [], ignored: 0, moved: 3, left: [], books: backend.books.slice(0, 3) }));
+    backend.answer("rescan_library", () => ({ view: backend.view(), report: scanned }));
+    const readDone = backend.hold("rescan_library");
+    const addDone = backend.hold("library_add");
+    const { user, container } = await open(backend);
+
+    // the folder read again by hand, from the one place: shown at once, before the Rust side
+    // says how far it is (before, nothing showed until it ended)
+    await user.click(within(underWay()).getByRole("button", { name: "Read the folder again" }));
+    expect(within(underWay()).getByText("Reading the library folder")).toBeTruthy();
+    expect(within(underWay()).getByRole("button", { name: "Read the folder again" })).toHaveProperty("disabled", true);
+    expect(within(underWay()).getByRole("progressbar", { name: "Reading the library folder" }).getAttribute("value")).toBeNull();
+    // then its bar moves as the opening's does ("library-reading", sent by `rescan_library`)
+    await act(() => backend.emit("library-reading", { step: "cards", done: 6, total: 24 }));
+    expect(within(underWay()).getByText("Reading the books’ cards: 6 of 24")).toBeTruthy();
+    expect(Number(within(underWay()).getByRole("progressbar", { name: "Reading the library folder" }).getAttribute("value"))).toBeCloseTo(6 / 24);
+
+    await user.click(screen.getByRole("button", { name: "Add books…" }));
+    await waitFor(() => expect(backend.asked("library_add")).toHaveLength(1));
+    await act(() => backend.emit("library-add", [1, 3]));
+
+    // both, in the order they began, as a list; the adding with how far it is
+    const place = underWay();
+    expect(within(place).getByRole("heading", { name: /Under way/ }).textContent).toMatch(/2/);
+    const works = within(place)
+      .getAllByRole("listitem")
+      .map((item) => item.querySelector(".work-what")?.textContent);
+    expect(works).toEqual(["Reading the library folder", "Adding books"]);
+    expect(within(place).getByText("1 of 3")).toBeTruthy();
+    expect(Number(within(place).getByRole("progressbar", { name: "Adding books" }).getAttribute("value"))).toBeCloseTo(1 / 3);
+    // neither can be stopped on the Rust side: no Stop is offered
+    expect(within(place).queryByRole("button", { name: /^Stop/ })).toBeNull();
+    // no strip in the page's flow
+    const page = container.querySelector("main")!;
+    expect(page.querySelector("progress, .import-bar")).toBeNull();
+    // read out by their names, not at each step
+    const told = place.querySelector("[aria-live]")!;
+    expect(told.textContent).toBe("Under way: Reading the library folder, Adding books");
+    await act(() => backend.emit("library-add", [2, 3]));
+    expect(told.textContent).toBe("Under way: Reading the library folder, Adding books");
+
+    // each ends, and leaves its outcome in the list of messages
+    await act(() => addDone());
+    await waitFor(() => expect(within(underWay()).queryByText("Adding books")).toBeNull());
+    expect(within(underWay()).getByText("Reading the library folder")).toBeTruthy();
+    await act(() => readDone());
+    await waitFor(() => expect(within(underWay()).queryByText("Reading the library folder")).toBeNull());
+    await user.click(nav("Messages"));
+    const list = await screen.findByRole("region", { name: "Messages" });
+    const said = within(list)
+      .getAllByRole("listitem")
+      .map((item) => item.querySelector(".said-text")?.textContent);
+    expect(said).toEqual(["24 books in the folder. Added: 1, changed: 2, removed: 0.", "3 books added to your library."]);
+  });
+
+  it("a work stopped there is stopped, and says how it ended", async () => {
+    const backend = new Backend();
+    backend.answer("check_releases", () => true);
+    backend.answer("cancel_releases", () => true);
+    const { user } = await open(backend);
+    const place = underWay();
+    expect(await within(place).findByText("Checking for new releases")).toBeTruthy();
+    await act(() => backend.emit("releases", { kind: "progress", done: 2, total: 5, current: "Lanterns" }));
+    expect(within(place).getByText("2 of 5")).toBeTruthy();
+    expect(within(place).getByText("Lanterns")).toBeTruthy();
+
+    // from any page: here, a book's series
+    await user.click(nav("Series"));
+    await user.click(within(underWay()).getByRole("button", { name: "Stop: Checking for new releases" }));
+    expect(backend.asked("cancel_releases")).toHaveLength(1);
+    expect(within(underWay()).getByRole("button", { name: "Stopping…: Checking for new releases" })).toHaveProperty("disabled", true);
+
+    // the Rust side stops and says so: the work goes, and how far it got is in the list
+    await act(() => backend.emit("releases", { kind: "done", summary: { startedAt: 1, finishedAt: 2, checked: 2, notFound: 0, errors: 0, cancelled: true } }));
+    await waitFor(() => expect(within(underWay()).queryByText("Checking for new releases")).toBeNull());
+    expect(await screen.findByText("2 checked · 0 not found · 0 errors")).toBeTruthy();
+  });
+
+  it("the folder: watched, or not and why, with “Read the folder again” beside it", async () => {
+    const backend = new Backend();
+    backend.view = () => ({ folder: "D:/Books", folderReachable: true, importedAt: 1, thumbsDir: "D:/Data/thumbs", books: backend.books, loadMs: 1, watch: { watched: true } });
+    backend.answer("rescan_library", () => ({ view: backend.view(), report: scanned }));
+    const { user } = await open(backend);
+    expect(within(underWay()).getByText("Library folder watched")).toBeTruthy();
+
+    // the system stops watching it: said where it was, and read out
+    await act(() => backend.emit("library-watch", { watched: false, notWatched: { code: "watchRefused", detail: "too many folders" } }));
+    const place = underWay();
+    expect(within(place).queryByText("Library folder watched")).toBeNull();
+    // (its own line is read out when it changes)
+    expect(within(place).getByRole("status").textContent).toMatch(/cannot be watched.*too many folders/);
+
+    // reading it again by hand: from the keyboard, beside the state
+    within(place).getByRole("button", { name: "Read the folder again" }).focus();
+    await user.keyboard("{Enter}");
+    await waitFor(() => expect(backend.asked("rescan_library")).toHaveLength(1));
+  });
+
+  it("a conversion goes on when the book's page is closed, and can be stopped from another page", async () => {
+    const backend = new Backend();
+    backend.answer("convert_offers", () => [["EPUB", "AZW3"]]);
+    let refuse: (error: unknown) => void = () => {};
+    backend.answer("convert_book", () => new Promise((_, no) => (refuse = no)));
+    backend.answer("cancel_convert", () => {
+      refuse({ code: "cancelled", detail: "" });
+      return null;
+    });
+    const { user, container } = await open(backend);
+    await user.click(screen.getByRole("button", { name: "Title" }));
+    await user.click(cover("Book 003"));
+    const book = container.querySelector<HTMLElement>(".book-layer")!;
+    await user.click(await within(book).findByText("Convert"));
+    await user.click(within(book).getByRole("button", { name: "AZW3" }));
+    await act(() => backend.emit("book-convert", [3, 40]));
+    expect(within(underWay()).getByText("Converting into AZW3")).toBeTruthy();
+    expect(within(underWay()).getByText("Book 003")).toBeTruthy();
+    expect(within(underWay()).getByText("40%")).toBeTruthy();
+
+    // the book's page is left: the conversion is still there, and stopped from the Series page
+    await user.keyboard("{Escape}");
+    await user.click(nav("Series"));
+    await user.click(within(underWay()).getByRole("button", { name: "Stop: Converting into AZW3" }));
+    expect(backend.asked("cancel_convert")).toHaveLength(1);
+    await waitFor(() => expect(screen.queryByRole("region", { name: "Under way" })?.textContent ?? "").not.toMatch(/Converting/));
+    // (stopped by hand: nothing failed, and nothing is said as failed)
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });

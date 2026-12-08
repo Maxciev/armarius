@@ -88,6 +88,11 @@ pub fn forms(title: &str) -> HashSet<String> {
         raw.push(before.to_string());
         raw.push(after.to_string());
     }
+    // Two works in one volume ("Nerilka's Story & The Coelura"): each one that names a work
+    // (two words or more) is a form, so the volume is found under the title the user owns.
+    if title.contains(" & ") {
+        raw.extend(title.split(" & ").filter(|part| norm(part).split(' ').filter(|w| !w.is_empty()).count() >= 2).map(str::to_string));
+    }
     if let Some(index) = title.to_lowercase().find(", or ") {
         raw.push(title[..index].to_string());
     }
@@ -297,6 +302,8 @@ mod tests {
         assert!(same_work("The Tower of the Swallow", "The Tower of Swallows [6]"));
         assert!(same_work("The Kagonesti", "Kagonesti"));
         assert!(same_work("I, Strahd: The Memoirs of a Vampire", "I, Strahd"));
+        // two works in one volume: the one the user owns
+        assert!(same_work("Nerilka's Story & The Coelura", "Nerilka's Story"));
     }
 
     #[test]
@@ -315,6 +322,8 @@ mod tests {
         assert!(!same_work("The Way of Kings", "Words of Radiance"));
         assert!(!same_work("Mort", "Thud!"));
         assert!(!same_work("Dragonflight", "Dragonquest"));
+        // a word joined by "&" is no work of its own
+        assert!(!same_work("Pride & Prejudice", "Pride"));
         assert!(!same_work("The Light Fantastic", "The Colour of Magic"));
         assert!(!same_work("Realms of the Dragons", "Realms of the Dragons II"));
         assert!(!same_work("Tales from the Empire", "Tales from the New Republic"));

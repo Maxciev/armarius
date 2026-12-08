@@ -5,12 +5,13 @@ import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import type { Book } from "./types";
 import type { AuthorInfo, SeriesInfo } from "./library";
-import type { Shelf, Shelves } from "./finding";
+import { sayPut, type Shelf, type Shelves } from "./finding";
 import type { Menu } from "./components/ContextMenu";
 import type { Point } from "./bookList";
 import type { useBookActions } from "./bookActions";
 import { bookMenu, groupMenu, shelfMenu, type BookMenuActions } from "./menus";
 import { confirmFirst } from "./dialogs";
+import { sayWhereItWent } from "./libraryBin";
 import { NOTHING, allOf, among, toggled, type Selection } from "./selection";
 import { typing } from "./keys";
 import { layered } from "./popover";
@@ -55,7 +56,6 @@ interface MenuOptions {
   openAuthor: (name: string) => void;
   setView: (view: { kind: "serie"; name: string }) => void;
   startWatch: (force: boolean, series?: string[]) => void;
-  setMessage: (message: string) => void;
   /** Opens the page of a shelf; with `rename`, its name ready to be typed again. */
   openShelf: (id: string, rename?: boolean) => void;
   /** A shelf was deleted from its menu. */
@@ -82,7 +82,6 @@ export function useBookMenus({
   openAuthor,
   setView,
   startWatch,
-  setMessage,
   openShelf,
   shelfRemoved,
   openShelfSearch,
@@ -91,12 +90,9 @@ export function useBookMenus({
   const [menu, setMenu] = useState<Menu | null>(null);
   /** Puts the books on a shelf made by hand, or takes them off it, and says so. */
   const putOnShelf = async (shelf: Shelf, books: Book[], on: boolean) => {
-    const done = await shelves.put(
-      shelf.id,
-      books.map((b) => b.id),
-      on,
-    );
-    if (done) setMessage(t(on ? "shelves.added" : "shelves.takenOff", { name: done.name }));
+    const ids = books.map((b) => b.id);
+    const done = await shelves.put(shelf.id, ids, on);
+    if (done) sayPut(done, ids, on);
   };
   // the shelf made by hand whose page is shown: its books can be taken off it
   const handShelf = userShelf && !userShelf.search ? userShelf : null;
@@ -175,7 +171,10 @@ export function useBookMenus({
         pin: (pinned) => void shelves.change(shelf.id, { pinned }),
         remove: async () => {
           if (!(await confirmFirst(t("shelves.removeConfirm", { name: shelf.name })))) return;
-          if (await shelves.remove(shelf.id)) shelfRemoved(shelf);
+          const gone = await shelves.remove(shelf.id);
+          if (!gone) return;
+          shelfRemoved(shelf);
+          sayWhereItWent(gone, { shelf: shelf.name });
         },
       }),
     });
