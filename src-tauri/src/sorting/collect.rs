@@ -144,7 +144,8 @@ impl Net {
         let mut start = Vec::new();
         let mut reader = response.body_mut().as_reader();
         let _ = std::io::Read::read_to_end(&mut std::io::Read::take(&mut reader, 262_144), &mut start);
-        let from = |bytes: &[u8]| image::ImageReader::new(std::io::Cursor::new(bytes)).with_guessed_format().ok()?.into_dimensions().ok();
+        // (an AVIF image says its size in its header too, which the `image` crate does not read)
+        let from = |bytes: &[u8]| image::ImageReader::new(std::io::Cursor::new(bytes)).with_guessed_format().ok()?.into_dimensions().ok().or_else(|| crate::avif::size(bytes));
         if let Some(dims) = from(&start) {
             return Some(dims);
         }

@@ -333,6 +333,10 @@ fn isbn(raw: &str) -> Option<String> {
 /// it is, so it is only checked, read at an eighth of its size: one too large to decode whole is
 /// kept as well.
 pub fn to_jpeg(bytes: &[u8]) -> Option<Vec<u8>> {
+    // an AVIF image is decoded by the window, and what it hands back is checked like any picture
+    if crate::avif::is_avif(bytes) {
+        return crate::avif::to_jpeg(bytes).and_then(|jpeg| to_jpeg(&jpeg));
+    }
     let reader = ImageReader::new(Cursor::new(bytes)).with_guessed_format().ok()?;
     let format = reader.format();
     // (as small as the format allows: a JPEG is kept as it is, its pixels are not used)
@@ -581,6 +585,16 @@ pub(crate) mod tests {
         assert_eq!(meta.tags, vec!["Fantasy", "Humour"]);
         assert_eq!((meta.series.as_deref(), meta.series_index), (Some("Discworld"), Some(4.0)));
         assert_eq!(image::guess_format(meta.cover.as_ref().unwrap()).unwrap(), ImageFormat::Jpeg);
+
+        // a cover in AVIF is decoded by the window; one it cannot decode leaves the book without
+        crate::avif::tests::window_stand_in();
+        write_epub(&path, MORT_OPF, Some(("images/the cover.png", &crate::avif::tests::avif(300, 450))));
+        let cover = read(&path).cover.unwrap();
+        assert_eq!(image::guess_format(&cover).unwrap(), ImageFormat::Jpeg);
+        assert_eq!(image::load_from_memory(&cover).unwrap().height(), 450);
+        write_epub(&path, MORT_OPF, Some(("images/the cover.png", &crate::avif::tests::avif(77, 450))));
+        let meta = read(&path);
+        assert_eq!((meta.title.as_str(), meta.cover), ("Mort", None));
 
         // EPUB 3: roles and series as "refines", cover as a manifest property
         let epub3 = r##"<package xmlns="http://www.idpf.org/2007/opf" version="3.0"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/">

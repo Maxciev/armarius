@@ -211,6 +211,9 @@ fn host_allowed(url: &str) -> bool {
 /// it is, so it is only checked, read at an eighth of its size: one too large to decode whole is
 /// kept as well.
 pub fn checked_jpeg(bytes: &[u8], cover: &Cover) -> Result<Vec<u8>, String> {
+    // an AVIF image is decoded by the window, and what it hands back is checked like any picture
+    let decoded = if crate::avif::is_avif(bytes) { Some(crate::avif::to_jpeg(bytes).ok_or("an AVIF image that could not be decoded")?) } else { None };
+    let bytes = decoded.as_deref().unwrap_or(bytes);
     let reader = ImageReader::new(Cursor::new(bytes)).with_guessed_format().map_err(|e| e.to_string())?;
     let format = reader.format();
     // (as small as the format allows: a JPEG is kept as it is, its pixels are not used)
@@ -1179,6 +1182,12 @@ mod tests {
         image::RgbImage::new(40, 60).write_to(&mut Cursor::new(&mut png), ImageFormat::Png).unwrap();
         let converted = checked_jpeg(&png, &cover).unwrap();
         assert_eq!(image::guess_format(&converted).unwrap(), ImageFormat::Jpeg);
+        // a source that serves AVIF: decoded by the window, then checked like the others
+        crate::avif::tests::window_stand_in();
+        let served = checked_jpeg(&crate::avif::tests::avif(40, 60), &cover).unwrap();
+        assert_eq!(image::load_from_memory(&served).unwrap().height(), 60);
+        assert!(checked_jpeg(&crate::avif::tests::avif(77, 60), &cover).unwrap_err().contains("AVIF"));
+        assert!(checked_jpeg(&crate::avif::tests::avif(20, 30), &cover).unwrap_err().contains("unexpected image"));
         assert!(host_allowed("https://is1-ssl.mzstatic.com/image/x.jpg"));
         assert!(host_allowed("https://covers.openlibrary.org/b/id/1-L.jpg"));
         assert!(!host_allowed("http://covers.openlibrary.org/b/id/1-L.jpg"));

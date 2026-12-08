@@ -8,6 +8,7 @@ import { ErrorBoundary } from "./components/ErrorBoundary";
 import { installDevMock } from "./devMock";
 import { applyTheme, storedTheme } from "./theme";
 import { applyDesign, storedDesign } from "./design";
+import { decodeAvifWhenAsked } from "./avif";
 import { forgetEarlyFrame } from "./frame";
 
 // before the first drawing, so the window does not flash in the other theme (`index.html` painted
@@ -17,6 +18,9 @@ applyTheme(storedTheme());
 applyDesign(storedDesign());
 
 if (import.meta.env.DEV) installDevMock();
+
+// a cover in AVIF, which Armarius cannot read itself, is decoded here whenever it asks
+void decodeAvifWhenAsked().catch(() => {});
 
 // (drawn once the words of the language shown are there: at once in English, the moment its own
 // file is read in another; the frame of `index.html` stays until then)

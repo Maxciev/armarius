@@ -1,3 +1,4 @@
+pub mod avif;
 pub mod bookfile;
 pub mod calibre;
 pub mod convert;
@@ -382,6 +383,27 @@ async fn book_update(app: AppHandle, id: i64, edit: folder::edit::Edit) -> AppRe
 async fn book_set_cover(app: AppHandle, id: i64, path: String) -> AppResult<calibre::Book> {
     let data = data_dir(&app)?;
     tauri::async_runtime::spawn_blocking(move || folder::edit::set_cover(&library_folder(&data)?, &data, id, Path::new(&path), now_secs())).await.map_err(join_error)?
+}
+
+/// The file of an AVIF picture that waits to be decoded, for the window: an "avif-decode" event
+/// gave it the number (see `avif.rs`).
+#[tauri::command]
+async fn avif_picture(id: u64) -> AppResult<tauri::ipc::Response> {
+    avif::picture(id).map(tauri::ipc::Response::new).ok_or_else(|| AppError::new("internal", "no picture waits under this number"))
+}
+
+/// The window's answer for a picture it was asked to decode: the JPEG is the request's body, as
+/// bytes, and the picture's number its `picture` header. An empty body: it could not decode it.
+#[tauri::command]
+async fn avif_decoded(request: tauri::ipc::Request<'_>) -> AppResult<()> {
+    let id = request.headers().get("picture").and_then(|v| v.to_str().ok()).and_then(|v| v.parse::<u64>().ok()).ok_or_else(|| AppError::new("internal", "no picture named"))?;
+    let jpeg = match request.body() {
+        tauri::ipc::InvokeBody::Raw(bytes) => bytes.clone(),
+        // (where the web view cannot send bytes as they are, they come as a list of numbers)
+        tauri::ipc::InvokeBody::Json(numbers) => serde_json::from_value(numbers.clone()).unwrap_or_default(),
+    };
+    avif::answer(id, Some(jpeg).filter(|jpeg| !jpeg.is_empty()));
+    Ok(())
 }
 
 /// Whether the book's cover can be sharpened here: its size, and whether the engine is on this
@@ -1579,6 +1601,11 @@ pub fn run() {
             library::report_readings(move |step| {
                 let _ = window.emit("library-reading", step);
             });
+            // a cover in AVIF is decoded by the window: it is told the number of each one that waits
+            let window = app.handle().clone();
+            avif::decoded_by_window(move |id| {
+                let _ = window.emit("avif-decode", id);
+            });
             // the thumbnails made once the library is open, now and then and at the end
             let window = app.handle().clone();
             folder::index::report_thumbs(move |_, made| {
@@ -1616,6 +1643,8 @@ pub fn run() {
             book_cover,
             book_update,
             book_set_cover,
+            avif_picture,
+            avif_decoded,
             book_undo,
             book_remove,
             books_to_each,
