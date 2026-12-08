@@ -594,8 +594,8 @@ Made to cut version 0.7 into its sessions and to say what a version 1.0 still la
 
 | Finding | Where | |
 |---|---|---|
-| Of the 1.7 MB of the window's code, the 17 languages are 1.14 MB (their JSON without its spaces; English 67 KB, French 80 KB): all are taken in when the script is built, one is shown **[seen]** | `src/i18n.ts:7` | medium; session 21 |
-| Nothing is painted before the script has run: the page holds an empty `#root` **[seen]** | `index.html` | medium; session 21 |
+| Of the 1.7 MB of the window's code, the 17 languages are 1.14 MB (their JSON without its spaces; English 67 KB, French 80 KB): all are taken in when the script is built, one is shown **[seen]** | `src/i18n.ts:7` | medium; **closed** (session 21): English is in the first file, the language shown is read before the window is drawn, each other language when it is chosen. The first file is 574.71 kB (2,135.78 kB before, by `pnpm build`; the 1.7 MB here was counted otherwise), the four pages seldom opened are files of their own |
+| Nothing is painted before the script has run: the page holds an empty `#root` **[seen]** | `index.html` | medium; **closed** (session 21): the column and the page's ground are painted in the colours of the theme last shown (`public/frame.js`, `src/frame.ts`). Not its textures (the grain of a bookcase's wood, a wallpaper), nor the size of the interface: they come with the script |
 | Adding one book still reads the folder twice, loads the index, then the library **[seen]** | `folder/add.rs:296`, `:326-330` | high; session 22 |
 | No code looks at whether the index is damaged: one that cannot be opened keeps the library shut (open since session 2) **[seen]** | `folder/index.rs` | medium; session 22 |
 | The index keeps a book as one text (`view`), with no column to order on. A search already answers numbers alone (`Found.ids`), so "the numbers in order" is one step from here, not a new way of asking **[seen]** | `folder/index.rs:154-165`, `folder/find.rs:506` | sessions 23 and 24 |
@@ -617,7 +617,7 @@ The rules are those of the sessions before: one branch and one pull request each
 | | Session | Touches | Starts after |
 |---|---|---|---|
 | 20 | Timed in the window | new files only (`scripts/`), and `examples/measure.rs` | nothing |
-| 21 | The start | `index.html`, `src/main.tsx`, `src/i18n.ts`, the pages loaded by `src/App.tsx`, `useLibrary`, `useWatch`; `get_releases` in `lib.rs` | nothing |
+| 21 | The start (**done**, 2026-12-08) | `index.html`, `src/main.tsx`, `src/i18n.ts`, the pages loaded by `src/App.tsx`, `useLibrary`, `useWatch`; `get_releases` in `lib.rs` | nothing |
 | 22 | The Rust side's small costs | `folder/add.rs`, the filters' lists of `folder/find.rs`, the opening of `folder/index.rs`, `rescan_library` | nothing |
 | 23 | Columns and a key of order | `folder/index.rs`, `folder/find.rs` | 22 |
 | 24 | One question, the numbers in order | `folder/find.rs`, new commands in `lib.rs`, the two stand-ins (`src/testing/backend.ts`, `src/devMock.ts`) | 23 |
@@ -652,6 +652,8 @@ On `src/` and one command. What the window does before the library has come.
 - Settings, "To organize", E-readers and Missing books are loaded when they are asked for, as the reader already is.
 
 Done when: a test of the window shows the head drawn before the library answers; the first file of the build is under a figure the session sets (some 500 KB are expected, of 1.7 MB); session 20's run gives the start before and after.
+
+**Done on 2026-12-08** (pull request 54; see the journal, "The start"), looked at in a browser on the test library (light theme, oak bookcase) and not in the application's window. The frame is painted before the script, in the theme's colours and not its textures; the library's head and an empty wall (bare shelves on a bookcase) while the library is awaited; one language at the start; Settings, "To organize", E-readers and Missing books loaded when asked, and read ahead once the window is idle. The first file is **574.71 kB** (2,135.78 kB before, by `pnpm build`): above the 500 expected, React alone being 207 kB of it; the figure set is **600 kB**, Vite's warning limit (`chunkSizeWarningLimit`), so that a build whose first file grows past it says so. A book's page (some 35 kB) and the cutting of an imported wallpaper (18 kB) could still leave it. `get_releases` no longer reads the library: it measures the results against the books the opening read (`BooksRead` in `lib.rs`). **Not done**: the library is still read twice at the start, not once, since `check_releases` reads it itself, after the library is shown (four times before: the two openings asked together, the check, and the results asked after it). **Not asked, done**: the release check is no longer started at every change of the books (each part of the thumbnails made, each book marked read: two readings of the whole library each time), only when a library is opened and when a book of a new series comes. **Not tried**: the application's window (WebView2), and whether its security policy lets `public/frame.js` in; the start was not timed there, which is session 20's run.
 
 ### 22. The Rust side's small costs
 
