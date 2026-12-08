@@ -200,20 +200,30 @@ struct Rescan {
 }
 
 /// Reads the library folder again: books added, changed or removed by another device or by hand.
+/// How far it is goes to the window as the opening's reading does ("library-reading" events).
 #[tauri::command]
 async fn rescan_library(app: AppHandle) -> AppResult<Rescan> {
     let data = data_dir(&app)?;
     let read = data.clone();
+    let emitter = app.clone();
     let mut rescan = tauri::async_runtime::spawn_blocking(move || {
-        let report = folder::index::scan(&library_folder(&read)?, &read, |_, _| {})?;
-        let view = library::load(&read)?.ok_or_else(|| AppError::new("noLibrary", ""))?;
-        Ok::<_, AppError>(Rescan { view, report })
+        rescan(&read, |step| {
+            let _ = emitter.emit("library-reading", step);
+        })
     })
     .await
     .map_err(join_error)??;
     // (a folder that came back, a disk plugged in again, is watched again)
     rescan.view.watch = Some(watch_folder(&app, &data));
     Ok(rescan)
+}
+
+/// The work of "Read the folder again": the whole folder read (thumbnails made before it ends),
+/// each step told to `progress`, then the library as the window shows it.
+fn rescan(data: &Path, progress: impl Fn(library::Progress) + Sync) -> AppResult<Rescan> {
+    let report = folder::index::scan_in_steps(&library_folder(data)?, data, folder::index::Thumbs::Now, progress)?;
+    let view = library::load(data)?.ok_or_else(|| AppError::new("noLibrary", ""))?;
+    Ok(Rescan { view, report })
 }
 
 #[derive(Default)]
@@ -816,9 +826,7 @@ async fn library_add_left(app: AppHandle, folder: String) -> AppResult<folder::f
     let data = data_dir(&app)?;
     tauri::async_runtime::spawn_blocking(move || {
         let _held = folder::watch::hold();
-        let mut added = folder::found::add_left(&library_folder(&data)?, &data, &folder, now_secs(), &folder::bin::system)?;
-        added.report.view = None;
-        Ok(added)
+        folder::found::add_left(&library_folder(&data)?, &data, &folder, now_secs(), &folder::bin::system)
     })
     .await
     .map_err(join_error)?
@@ -1723,6 +1731,26 @@ mod tests {
         assert_eq!(view.books.iter().map(|b| (b.id, b.title.clone())).collect::<Vec<_>>(), before);
         tauri::async_runtime::block_on(releases).unwrap();
         assert_eq!(library::tests::readings_started(&data), readings);
+        crate::folder::index::close(&data);
+        let _ = std::fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn reading_the_folder_again_tells_how_far_it_is() {
+        // 30 books whose cards are all to be read again, and whose thumbnails are to be made
+        let (tmp, data, books) = library::tests::older_library("rescan", 30);
+        let told = std::sync::Mutex::new(Vec::new());
+        let done = rescan(&data, |step| told.lock().unwrap().push((step.step, step.done, step.total))).unwrap();
+        let told = told.into_inner().unwrap();
+        // what the opening's reading sends the window: the folders found, the cards read, the covers made
+        assert_eq!(told.first(), Some(&("books", 0, 30)));
+        assert!(told.contains(&("cards", 0, 30)) && told.contains(&("cards", 30, 30)), "{told:?}");
+        assert_eq!(told.last(), Some(&("covers", 30, 30)));
+        let order: Vec<&str> = told.iter().map(|(step, _, _)| *step).collect();
+        assert!(order.is_sorted_by_key(|step| ["books", "cards", "covers"].iter().position(|s| s == step)), "{order:?}");
+        assert!(told.iter().all(|(_, n, total)| n <= total));
+        assert_eq!((done.report.books, done.report.updated, done.report.thumbs_made), (30, 30, 30));
+        assert_eq!(done.view.books.iter().map(|b| (b.id, b.title.clone())).collect::<Vec<_>>(), books);
         crate::folder::index::close(&data);
         let _ = std::fs::remove_dir_all(&tmp);
     }

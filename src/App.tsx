@@ -251,6 +251,7 @@ function App() {
     lib,
     askLibrary,
     showLibrary,
+    changeBooks,
     setStatus,
     fail,
     setQuery,

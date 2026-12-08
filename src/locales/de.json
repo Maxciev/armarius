@@ -94,6 +94,7 @@
     "newerLibrary": "Diese Bibliothek wurde von einer neueren Version von Armarius geschrieben. Aktualisieren Sie Armarius, um sie zu öffnen. ({{detail}})",
     "badCard": "Der Eintrag eines Buches kann nicht gelesen werden: {{detail}}",
     "libraryUnreachable": "Der Bibliotheksordner ist nicht erreichbar: {{detail}}",
+    "indexRemade": "Der Index der Bibliothek auf diesem Computer ließ sich nicht öffnen (beschädigt oder keine Datenbank): Er wurde als „{{detail}}“ beiseitegelegt und aus dem Ordner neu erstellt. Kein Buch wurde angerührt.",
     "watchRefused": "Der Bibliotheksordner kann nicht überwacht werden: Was sich außerhalb von Armarius darin ändert, erscheint erst nach „Ordner neu einlesen“. ({{detail}})",
     "bookNotInLibrary": "Dieses Buch ist nicht in Ihrer Bibliothek: {{detail}}",
     "cardChanged": "Ein anderes Programm hat die Karte dieses Buchs ständig geändert, während Armarius sie schrieb; nichts wurde überschrieben. Versuchen Sie es gleich noch einmal. ({{detail}})",

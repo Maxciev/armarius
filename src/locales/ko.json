@@ -87,6 +87,7 @@
     "newerLibrary": "이 서재는 더 새로운 버전의 Armarius로 기록되었습니다. 열려면 Armarius를 업데이트하세요. ({{detail}})",
     "badCard": "책의 정보 카드를 읽을 수 없습니다: {{detail}}",
     "libraryUnreachable": "서재 폴더에 접근할 수 없습니다: {{detail}}",
+    "indexRemade": "이 컴퓨터의 서재 색인을 열 수 없었습니다(손상되었거나 데이터베이스가 아님). “{{detail}}”이라는 이름으로 따로 두고 폴더에서 다시 만들었습니다. 책은 하나도 건드리지 않았습니다.",
     "watchRefused": "서재 폴더를 지켜볼 수 없습니다. Armarius 밖에서 바뀐 것은 “폴더 다시 읽기” 후에만 보입니다. ({{detail}})",
     "bookNotInLibrary": "이 책은 서재에 없습니다: {{detail}}",
     "cardChanged": "Armarius가 이 책의 카드를 쓰는 동안 다른 프로그램이 계속 카드를 바꾸었습니다. 아무것도 덮어쓰지 않았습니다. 잠시 후 다시 시도하세요. ({{detail}})",

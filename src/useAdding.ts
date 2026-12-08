@@ -8,7 +8,7 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { putAway, say, sayFailed } from "./messages";
 import { doing, over } from "./underWay";
 import { useTranslation } from "react-i18next";
-import { BOOK_EXTENSIONS, type AddReport, type AdoptProgress, type AdoptReport, type LibraryView } from "./types";
+import { BOOK_EXTENSIONS, type AddReport, type AdoptProgress, type AdoptReport, type Book, type LibraryView } from "./types";
 import { bumpThumbs, fmtDuration, type SortKey } from "./library";
 import type { Filters } from "./finding";
 import type { Adoption } from "./components/LibraryChooser";
@@ -20,6 +20,8 @@ interface Options {
   lib: LibraryView | null;
   askLibrary: () => number;
   showLibrary: (asked: number, view: LibraryView, fresh?: boolean) => boolean;
+  /** Books that came or changed, joining the library shown. */
+  changeBooks: (books: Book[], covers?: boolean) => void;
   setStatus: (status: "loading" | "ready" | "empty") => void;
   fail: (error: unknown) => void;
   // the library shown from its top, once books came
@@ -29,7 +31,7 @@ interface Options {
   setView: (view: { kind: "library" }) => void;
 }
 
-export function useAdding({ lib, askLibrary, showLibrary, setStatus, fail, setQuery, setFilters, setSort, setView }: Options) {
+export function useAdding({ lib, askLibrary, showLibrary, changeBooks, setStatus, fail, setQuery, setFilters, setSort, setView }: Options) {
   const { t, i18n } = useTranslation();
   const [adoption, setAdoption] = useState<Adoption>(NO_ADOPTION);
   // what taking a folder as the library did, shown until closed
@@ -114,14 +116,14 @@ export function useAdding({ lib, askLibrary, showLibrary, setStatus, fail, setQu
       setAdded(null);
       setAdding({ done: 0, total: 0 });
       const unlisten = await listen<[number, number]>("library-add", (e) => setAdding({ done: e.payload[0], total: e.payload[1] }));
-      const asked = askLibrary();
       try {
         const report = await invoke<AddReport>("library_add", { paths: files });
         setAdded(report);
         // (what was done is shown at length by `AddResult`; the list keeps the sentence)
         const n = report.added.length;
         say(n ? t("add.done", { count: n, n: new Intl.NumberFormat(i18n.language).format(n) }) : t("add.none"));
-        if (report.view && showLibrary(asked, report.view)) bumpThumbs();
+        // the books added join the library shown, their covers with them
+        changeBooks(report.books, true);
         if (report.added.length) {
           // the new books come first under "recently added"
           setQuery("");
@@ -136,7 +138,7 @@ export function useAdding({ lib, askLibrary, showLibrary, setStatus, fail, setQu
         setAdding(null);
       }
     },
-    [t, i18n, showLibrary, setView, askLibrary, fail, setQuery, setFilters, setSort],
+    [t, i18n, changeBooks, setView, fail, setQuery, setFilters, setSort],
   );
 
   // Files or folders dropped onto the window are added to the library.

@@ -91,6 +91,18 @@ pub(super) fn open(data: &Path) -> AppResult<Taken> {
     if !index_path(data).is_file() {
         close(data);
     }
+    // An index that cannot be opened keeps the library shut: when the file is damaged (or is no
+    // database at all), it is set aside and an empty one made, which the folder fills.
+    take(data).or_else(|error| match damage(data) {
+        Some(what) => {
+            set_aside(data, &what)?;
+            take(data).map_err(|again| AppError::new(again.code, format!("{} (the index was set aside after: {})", again.detail, error.detail)))
+        }
+        None => Err(error),
+    })
+}
+
+fn take(data: &Path) -> AppResult<Taken> {
     let kept = kept().entry(data.to_path_buf()).or_default().clone();
     let idle = kept.idle.lock().unwrap_or_else(PoisonError::into_inner).pop();
     let conn = match idle {
@@ -106,6 +118,93 @@ pub(super) fn open(data: &Path) -> AppResult<Taken> {
         kept.declared.store(true, Ordering::Release);
     }
     Ok(Taken { conn: Some(conn), kept })
+}
+
+// ---------------------------------------------------------------- A damaged index
+
+/// Whether an error of SQLite says the file is damaged, or is no database.
+fn is_damage(error: &rusqlite::Error) -> bool {
+    matches!(error.sqlite_error_code(), Some(rusqlite::ErrorCode::DatabaseCorrupt | rusqlite::ErrorCode::NotADatabase))
+}
+
+/// What is wrong with the index's file, when it is damaged; None when it is whole, or cannot be
+/// told (a file another program holds, say: only damage sets an index aside). Asked when the
+/// index fails, never on the way of a request that succeeds: SQLite's `quick_check` reads every
+/// page.
+fn damage(data: &Path) -> Option<String> {
+    let path = index_path(data);
+    if !path.is_file() {
+        return None;
+    }
+    let conn = Connection::open(&path).ok()?;
+    let _ = conn.busy_timeout(std::time::Duration::from_secs(20));
+    match conn.query_row("PRAGMA quick_check(1)", [], |r| r.get::<_, String>(0)) {
+        Ok(said) if said == "ok" => None,
+        Ok(said) => Some(said),
+        Err(error) if is_damage(&error) => Some(error.to_string()),
+        Err(_) => None,
+    }
+}
+
+/// Indexes set aside since the window last asked, by data folder: what to tell it.
+fn remade() -> MutexGuard<'static, HashMap<PathBuf, AppError>> {
+    static REMADE: OnceLock<Mutex<HashMap<PathBuf, AppError>>> = OnceLock::new();
+    REMADE.get_or_init(Default::default).lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// Sets a damaged index aside: `index.db` (with its `-wal` and `-shm`) takes the name
+/// `index.damaged-<time>.db`, kept for whoever wants to look into it. The thumbnails stay: they
+/// are named after the cards, not after the index. The next request makes an empty index,
+/// which `stale` says must be read from the folder. Written in the journal of faults, and kept
+/// for the window (`take_remade`).
+fn set_aside(data: &Path, what: &str) -> AppResult<()> {
+    // (Windows does not rename a file held open: this process's connections let it go first)
+    close(data);
+    let stamp = card::iso(std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0)).replace([':', '-'], "");
+    let mut name = format!("index.damaged-{stamp}.db");
+    let mut n = 2;
+    while data.join(&name).exists() {
+        name = format!("index.damaged-{stamp}-{n}.db");
+        n += 1;
+    }
+    let path = index_path(data);
+    // (several tries: an antivirus may hold the file a moment)
+    let mut moved = fs::rename(&path, data.join(&name));
+    for _ in 0..10 {
+        if moved.is_ok() {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(100));
+        moved = fs::rename(&path, data.join(&name));
+    }
+    moved.map_err(|e| AppError::new("indexDamaged", format!("{}: {what}; it could not be set aside: {e}", path.display())))?;
+    for end in ["-wal", "-shm"] {
+        let beside = data.join(format!("index.db{end}"));
+        if beside.exists() && fs::rename(&beside, data.join(format!("{name}{end}"))).is_err() {
+            let _ = fs::remove_file(&beside);
+        }
+    }
+    crate::faults::note("index", &format!("the index could not be opened ({what}): set aside as {name}, made again from the folder"));
+    remade().insert(data.to_path_buf(), AppError::new("indexRemade", name));
+    Ok(())
+}
+
+/// The index of this data folder was set aside since the last time this was asked: the window is
+/// told once ("indexRemade", the name it was given in the detail).
+pub fn take_remade(data: &Path) -> Option<AppError> {
+    remade().remove(data)
+}
+
+/// An error met while the index was read, which the index's own damage may explain: when it
+/// does, the index is set aside (see `set_aside`) and the error says so.
+pub(crate) fn when_damaged(data: &Path, error: AppError) -> AppError {
+    match damage(data) {
+        Some(what) => match set_aside(data, &what) {
+            Ok(()) => AppError::new("indexRemade", error.detail),
+            Err(not) => not,
+        },
+        None => error,
+    }
 }
 
 /// Lets go of the connections kept to a data folder's index: the idle ones are closed now, those
@@ -165,6 +264,8 @@ fn declare(conn: &Connection) -> AppResult<()> {
          );
          CREATE TABLE IF NOT EXISTS files (book INTEGER NOT NULL, sha256 TEXT NOT NULL, title TEXT NOT NULL);
          CREATE INDEX IF NOT EXISTS files_book ON files (book);
+         -- a file being added is looked for by its content alone (`title_with_file`)
+         CREATE INDEX IF NOT EXISTS files_sha256 ON files (sha256);
          -- the cards still to be read (see `stale`): these hold only the rows marked so, which
          -- are none once the folder has been read, so that the question costs nothing
          CREATE INDEX IF NOT EXISTS books_cards_stale ON books (id) WHERE card_mtime < 0;
@@ -610,10 +711,17 @@ where
         }
     }
 
+    // Every row the index has is to be written again or taken out (the index of an earlier
+    // version marks every card to be read again): the tables are emptied first, and each book
+    // written new, as at a first reading, keeping its number. Taking each book out of the
+    // full-text table and putting it back made the reading after an update the longer of the two.
+    let anew = !fresh && seen.is_empty();
     let tx = conn.transaction()?;
-    if fresh {
+    if fresh || anew {
         tx.execute_batch("DELETE FROM books; DELETE FROM files;")?;
         find::clear(&tx)?;
+    }
+    if fresh {
         tx.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('library', ?1)", [&marker.id])?;
     }
     let mut covers: Vec<(String, String, i64)> = Vec::new();
@@ -657,14 +765,14 @@ where
             params![id, card.id, card.calibre_id(), f.folder, f.card_mtime, f.card_size, f.cover_mtime, json, about(&card), names::key(&f.folder)],
         )?;
         write_files(&tx, id, &card)?;
-        find::write(&tx, id, &card, &book)?;
+        find::write(&tx, id, &card, &book, find::Counts::AtTheEnd)?;
     }
     // Books whose folder is gone (or now holds another book).
     let gone: Vec<&Row> = rows.values().filter(|r| !seen.contains(&r.uuid)).collect();
     for row in &gone {
         tx.execute("DELETE FROM books WHERE id = ?1", [row.id])?;
         tx.execute("DELETE FROM files WHERE book = ?1", [row.id])?;
-        find::forget(&tx, row.id)?;
+        find::forget(&tx, row.id, find::Counts::AtTheEnd)?;
         let _ = fs::remove_file(thumb_path(data, &row.uuid));
     }
     report.removed = gone.len();
@@ -879,17 +987,37 @@ fn write_files(conn: &Connection, id: i64, card: &Card) -> AppResult<()> {
     Ok(())
 }
 
-/// Every file of the library the index knows by its content: SHA-256 → title of its book.
-pub fn file_hashes(data: &Path) -> AppResult<std::collections::BTreeMap<String, String>> {
+/// The title of a book of the library that holds a file of this content (SHA-256), if the index
+/// knows one.
+pub fn title_with_file(data: &Path, sha256: &str) -> AppResult<Option<String>> {
     let conn = open(data)?;
-    let mut stmt = conn.prepare("SELECT sha256, title FROM files")?;
-    let rows = stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?;
-    let mut out = std::collections::BTreeMap::new();
-    for row in rows {
-        let (hash, title) = row?;
-        out.insert(hash, title);
-    }
-    Ok(out)
+    let mut stmt = conn.prepare_cached("SELECT title FROM files WHERE sha256 = ?1 LIMIT 1")?;
+    Ok(stmt.query_row([sha256], |r| r.get(0)).optional()?)
+}
+
+/// The folders the index has under an author's (`Author/…`), as `names::key` has them: the
+/// names an adding must not give a book of that author's.
+pub fn folder_keys_under(data: &Path, author: &str) -> AppResult<Vec<String>> {
+    let mut conn = open(data)?;
+    fill_keys(&mut conn)?;
+    let (from, to) = key_range(author);
+    let mut stmt = conn.prepare_cached("SELECT folder_key FROM books WHERE folder_key >= ?1 AND folder_key < ?2")?;
+    let keys = stmt.query_map([from, to], |r| r.get(0))?.collect::<Result<_, _>>()?;
+    Ok(keys)
+}
+
+/// The book in this folder of the library, as the window shows it, if the index has one there.
+pub fn book_at(data: &Path, folder: &str) -> AppResult<Option<Book>> {
+    let mut conn = open(data)?;
+    fill_keys(&mut conn)?;
+    let view: Option<String> = conn.prepare_cached("SELECT view FROM books WHERE folder_key = ?1 LIMIT 1")?.query_row([names::key(folder)], |r| r.get(0)).optional()?;
+    view.map(|json| serde_json::from_str(&json).map_err(|e| AppError::new("internal", e))).transpose()
+}
+
+/// True when the index holds this library (its marker's id), read to the end, by this version:
+/// what it says of the books can be taken as the folder's without reading it.
+pub fn holds(data: &Path, library_id: &str) -> bool {
+    !stale(data) && open(data).is_ok_and(|conn| conn.query_row("SELECT value FROM meta WHERE key = 'library'", [], |r| r.get::<_, String>(0)).is_ok_and(|id| id == library_id))
 }
 
 /// The files several books hold: for each such file, the books (index ids) that have it.
@@ -908,14 +1036,6 @@ pub fn shared_files(data: &Path) -> AppResult<Vec<Vec<i64>>> {
     Ok(holders.into_values().filter(|books| books.len() > 1).collect())
 }
 
-/// The folders of the library's books, relative to the library.
-pub fn folders(data: &Path) -> AppResult<Vec<String>> {
-    let conn = open(data)?;
-    let mut stmt = conn.prepare("SELECT folder FROM books")?;
-    let rows = stmt.query_map([], |r| r.get::<_, String>(0))?;
-    Ok(rows.collect::<Result<_, _>>()?)
-}
-
 /// True when the folder has to be read before the index can be trusted: it was never read to the
 /// end into this index, or the index was made by an earlier version, which did not keep
 /// everything this one does (what searching needs, or anything else `open` marks to be read
@@ -928,8 +1048,13 @@ pub fn stale(data: &Path) -> bool {
     })
 }
 
-/// The library's books, from the index.
+/// The library's books, from the index. An index found damaged on the way is set aside, and the
+/// error says so ("indexRemade"): the folder is to be read again.
 pub fn load(data: &Path) -> AppResult<Vec<Book>> {
+    read_books(data).map_err(|error| if error.code == "database" { when_damaged(data, error) } else { error })
+}
+
+fn read_books(data: &Path) -> AppResult<Vec<Book>> {
     let conn = open(data)?;
     let mut stmt = conn.prepare("SELECT view FROM books ORDER BY id")?;
     let rows = stmt.query_map([], |r| r.get::<_, String>(0))?;
@@ -1052,7 +1177,7 @@ pub fn forget(data: &Path, id: i64) -> AppResult<()> {
     let card_id: Option<String> = tx.query_row("SELECT uuid FROM books WHERE id = ?1", [id], |r| r.get(0)).ok();
     tx.execute("DELETE FROM books WHERE id = ?1", [id])?;
     tx.execute("DELETE FROM files WHERE book = ?1", [id])?;
-    find::forget(&tx, id)?;
+    find::forget(&tx, id, find::Counts::Now)?;
     tx.commit()?;
     if let Some(card_id) = card_id {
         let _ = fs::remove_file(thumb_path(data, &card_id));
@@ -1081,7 +1206,7 @@ pub fn refresh(library: &Path, data: &Path, id: i64, folder: &str) -> AppResult<
         return Err(AppError::new("bookNotInLibrary", format!("{id}: {folder}")));
     }
     write_files(&tx, id, &card)?;
-    find::write(&tx, id, &card, &book)?;
+    find::write(&tx, id, &card, &book, find::Counts::Now)?;
     tx.commit()?;
     let thumb = thumb_path(data, &card.id);
     match cover_mtime {
@@ -1265,7 +1390,7 @@ pub fn read_places(library: &Path, data: &Path, books: &[String], authors: &[Str
         }
         tx.execute("DELETE FROM books WHERE id = ?1", [row.id])?;
         tx.execute("DELETE FROM files WHERE book = ?1", [row.id])?;
-        find::forget(&tx, row.id)?;
+        find::forget(&tx, row.id, find::Counts::Now)?;
         gone.push((row.id, row.uuid.clone()));
     }
 
@@ -1279,7 +1404,7 @@ pub fn read_places(library: &Path, data: &Path, books: &[String], authors: &[Str
             params![id, card.id, card.calibre_id(), folder, card_mtime, card_size, cover_mtime, json, about(&card), names::key(&folder)],
         )?;
         write_files(&tx, id, &card)?;
-        find::write(&tx, id, &card, &book)?;
+        find::write(&tx, id, &card, &book, find::Counts::Now)?;
         covers.push((card.id.clone(), folder, cover_mtime, new_cover));
         changed.books.push(book);
     }

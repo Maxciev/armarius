@@ -280,7 +280,7 @@ pub(crate) mod tests {
         readable_epub(&epub);
         let before = fs::read(&epub).unwrap();
         let added = add::add(&library, &data, std::slice::from_ref(&epub), 1_700_000_000, |_, _| {}).unwrap();
-        let id = added.view.unwrap().books[0].id;
+        let id = added.books[0].id;
         let told = std::cell::RefCell::new(Vec::new());
         let done = convert(&library, &data, id, None, "AZW3", 1_700_000_100, &AtomicBool::new(false), &|p| told.borrow_mut().push(p)).unwrap();
         assert_eq!(done.file.format, "AZW3");

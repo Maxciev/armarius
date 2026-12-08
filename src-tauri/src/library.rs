@@ -51,6 +51,10 @@ pub struct LibraryView {
     /// held, and the next opening tries again.
     #[serde(skip_serializing_if = "Option::is_none", serialize_with = "crate::error::as_said_maybe")]
     pub reading_failed: Option<AppError>,
+    /// The index could not be opened (damaged, or no database): it was set aside under another
+    /// name, given in the detail, and made again from the folder ("indexRemade"). Told once.
+    #[serde(skip_serializing_if = "Option::is_none", serialize_with = "crate::error::as_said_maybe")]
+    pub index_remade: Option<AppError>,
     /// Whether the folder is watched, and if not why: given by the opening of the library and by
     /// "Read the library again", absent from the views other commands send back.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -212,7 +216,16 @@ pub(crate) fn load_reporting(data: &Path, progress: &(dyn Fn(Progress) + Sync)) 
     if reachable {
         crate::folder::index::resume_thumbs(Path::new(&folder), data);
     }
-    let books = crate::folder::index::load(data)?;
+    let books = match crate::folder::index::load(data) {
+        // The index was damaged and set aside on the way: the folder is read into a new one.
+        Err(error) if error.code == "indexRemade" && reachable => {
+            bring_up_to_date(Path::new(&folder), data, progress)?;
+            crate::folder::index::load(data)?
+        }
+        loaded => loaded?,
+    };
+    // (an index set aside when it was first opened, by this request or an earlier one)
+    let index_remade = crate::folder::index::take_remade(data);
     Ok(Some(LibraryView {
         folder,
         folder_reachable: reachable,
@@ -221,6 +234,7 @@ pub(crate) fn load_reporting(data: &Path, progress: &(dyn Fn(Progress) + Sync)) 
         books,
         load_ms: started.elapsed().as_millis(),
         reading_failed,
+        index_remade,
         watch: None,
     }))
 }
@@ -398,6 +412,71 @@ pub(crate) mod tests {
             std::thread::sleep(Duration::from_millis(10));
         }
         false
+    }
+
+    /// A library of three books with a cover each, opened, its thumbnails made, then its index
+    /// damaged by `damage` (given the index's file, every connection to it closed). Opened
+    /// again: its books are all there, the index set aside and told once, the thumbnails kept.
+    fn opens_with_a_damaged_index(name: &str, damage: impl Fn(&Path)) {
+        let turn = crate::faults::tests::journal_in(&format!("index-{name}"));
+        let tmp = std::env::temp_dir().join(format!("armarius-damaged-{name}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let (library, data) = (tmp.join("library"), tmp.join("data"));
+        crate::folder::ensure_marker(&library, 0).unwrap();
+        for n in 0..3 {
+            let dir = library.join("Ursula K. Le Guin").join(format!("Book {n}"));
+            fs::create_dir_all(&dir).unwrap();
+            Card { format: CARD_FORMAT, id: format!("card-{n}"), title: format!("Book {n}"), authors: vec!["Ursula K. Le Guin".into()], ..Default::default() }.write(&dir).unwrap();
+            image::RgbImage::new(20, 30).save(dir.join(crate::folder::card::COVER_FILE)).unwrap();
+        }
+        fs::create_dir_all(&data).unwrap();
+        write_config(&data, &Config { calibre_library: String::new(), imported_at: 0, library_folder: Some(library.to_string_lossy().into_owned()) }).unwrap();
+        let first = load(&data).unwrap().unwrap();
+        index::wait_for_thumbs(&data);
+        let before: Vec<(i64, String)> = first.books.iter().map(|b| (b.id, b.title.clone())).collect();
+        let decoded: Vec<usize> = (0..3).map(|n| times_decoded(&library.join(format!("Ursula K. Le Guin/Book {n}/cover.jpg")))).collect();
+        assert!(first.index_remade.is_none());
+
+        // (the last connection let go writes what the log holds into the file)
+        index::close(&data);
+        damage(&index::index_path(&data));
+        let opened = load(&data).unwrap().unwrap();
+        assert!(opened.reading_failed.is_none());
+        let mut books: Vec<(i64, String)> = opened.books.iter().map(|b| (b.id, b.title.clone())).collect();
+        books.sort();
+        assert_eq!(books.iter().map(|(_, title)| title.as_str()).collect::<Vec<_>>(), before.iter().map(|(_, title)| title.as_str()).collect::<Vec<_>>());
+        // the window is told, once, with the name the damaged file now bears, which is kept
+        let told = opened.index_remade.expect("told");
+        assert_eq!(told.code, "indexRemade");
+        assert!(told.detail.starts_with("index.damaged-") && told.detail.ends_with(".db"), "{}", told.detail);
+        assert!(data.join(&told.detail).is_file());
+        assert!(load(&data).unwrap().unwrap().index_remade.is_none());
+        // the thumbnails are kept: no cover decoded again
+        index::wait_for_thumbs(&data);
+        assert!(opened.books.iter().all(|b| b.thumb.as_ref().is_some_and(|t| thumbs_dir(&data).join(t).is_file())));
+        assert_eq!((0..3).map(|n| times_decoded(&library.join(format!("Ursula K. Le Guin/Book {n}/cover.jpg")))).collect::<Vec<_>>(), decoded);
+        // and the journal of faults says it
+        let journal = crate::faults::read(&turn.data);
+        assert!(journal.lines().any(|l| l.contains(" index: the index could not be opened") && l.contains(&told.detail)), "{journal}");
+        index::close(&data);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn an_index_that_is_no_database_is_set_aside_and_made_again() {
+        opens_with_a_damaged_index("garbage", |index| fs::write(index, b"what a cut, a disk or another program can leave here").unwrap());
+    }
+
+    #[test]
+    fn a_damaged_index_is_set_aside_and_made_again() {
+        // every page but the first (the file's header and the list of tables) wiped: the
+        // index opens, and fails at the first table it reads
+        opens_with_a_damaged_index("pages", |index| {
+            let mut bytes = fs::read(index).unwrap();
+            assert!(bytes.len() > 8192);
+            bytes[4096..].fill(0);
+            fs::write(index, bytes).unwrap();
+        });
     }
 
     /// A library folder of `count` books with a cover each, opened once, then left as an earlier

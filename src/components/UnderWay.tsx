@@ -113,10 +113,11 @@ function useCoversSaid(line: EnhanceLine, books: readonly Book[]) {
   }, [busy, line, t, i18n.language]);
 }
 
-/** The library folder: is it watched, can it be reached, did its reading fail. */
+/** The library folder: is it watched, can it be reached, did its reading fail, was the index made again. */
 function folderState(t: TFunction, lib: LibraryView, watch: WatchState | null): { text: string; tone: "ok" | "warn" | "error"; hint?: string } | null {
   if (!lib.folderReachable) return { text: t("folder.unreachable"), tone: "error" };
   if (lib.readingFailed) return { text: t("folder.readingFailed", { detail: errorMessage(lib.readingFailed) }), tone: "error" };
+  if (lib.indexRemade) return { text: errorMessage(lib.indexRemade), tone: "warn" };
   if (!watch) return null;
   if (watch.notWatched) return { text: errorMessage(watch.notWatched), tone: "warn" };
   if (watch.readingFailed) return { text: `${t("work.watchFailing")} (${errorMessage(watch.readingFailed)})`, tone: "warn" };

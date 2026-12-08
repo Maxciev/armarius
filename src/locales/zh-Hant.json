@@ -87,6 +87,7 @@
     "newerLibrary": "此書庫是由較新版本的 Armarius 寫入的。請更新 Armarius 後再開啟。（{{detail}}）",
     "badCard": "一本書的記錄無法讀取：{{detail}}",
     "libraryUnreachable": "無法存取書庫資料夾：{{detail}}",
+    "indexRemade": "無法開啟此電腦上的書庫索引（已損壞，或不是資料庫）：已將其另存為「{{detail}}」，並依資料夾重新建立。沒有動過任何一本書。",
     "watchRefused": "無法監看書庫資料夾：在 Armarius 之外所做的變更，只有在「重新讀取資料夾」之後才會顯示。（{{detail}}）",
     "bookNotInLibrary": "這本書不在您的書庫中：{{detail}}",
     "cardChanged": "在 Armarius 寫入時，另一個程式不斷修改這本書的卡片；沒有覆寫任何內容。請稍後再試。（{{detail}}）",

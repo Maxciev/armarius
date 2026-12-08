@@ -94,6 +94,7 @@
     "newerLibrary": "Deze bibliotheek is geschreven door een nieuwere versie van Armarius. Werk Armarius bij om deze te openen. ({{detail}})",
     "badCard": "De beschrijving van een boek kan niet worden gelezen: {{detail}}",
     "libraryUnreachable": "De bibliotheekmap is niet bereikbaar: {{detail}}",
+    "indexRemade": "De index van de bibliotheek op deze computer kon niet worden geopend (beschadigd, of geen database): hij is apart gezet als „{{detail}}” en opnieuw gemaakt uit de map. Er is geen boek aangeraakt.",
     "watchRefused": "De bibliotheekmap kan niet worden gevolgd: wat er buiten Armarius in verandert, verschijnt pas na „Map opnieuw inlezen”. ({{detail}})",
     "bookNotInLibrary": "Dit boek staat niet in je bibliotheek: {{detail}}",
     "cardChanged": "Een ander programma bleef de kaart van dit boek wijzigen terwijl Armarius haar schreef; er is niets overschreven. Probeer het zo meteen opnieuw. ({{detail}})",
