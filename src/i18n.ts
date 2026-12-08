@@ -1,11 +1,30 @@
-import i18n from "i18next";
+import i18n, { type BackendModule, type ResourceKey } from "i18next";
 import { initReactI18next } from "react-i18next";
 import { SUPPORTED, matchLanguage } from "./languages";
+// English is in the window's own file: the words of every language that lacks one, and the
+// first language of most windows
+import en from "./locales/en.json";
 
 export { LANGUAGES } from "./languages";
 
-const files = import.meta.glob<{ default: Record<string, unknown> }>("./locales/*.json", { eager: true });
-const resources = Object.fromEntries(Object.entries(files).map(([path, mod]) => [path.replace(/^.*\/(.+)\.json$/, "$1"), { translation: mod.default }]));
+// The sixteen other languages, each a file of its own, read when it is shown: the one chosen at
+// the start (before the window is drawn, see `main.tsx`), any other when it is chosen. A language
+// changes once its words are there: nothing shows a key in their place meanwhile.
+const others = import.meta.glob<{ default: ResourceKey }>(["./locales/*.json", "!./locales/en.json"]);
+
+const languageFiles: BackendModule = {
+  type: "backend",
+  init() {},
+  read(language, _namespace, done) {
+    const file = others[`./locales/${language}.json`];
+    // (a language with no file of its own has its words from English)
+    if (!file) return done(null, {});
+    file().then(
+      (words) => done(null, words.default),
+      (error: unknown) => done(error instanceof Error ? error.message : String(error), null),
+    );
+  },
+};
 
 const STORAGE_KEY = "armarius.language";
 
@@ -28,12 +47,25 @@ function applyDocumentLanguage(lng: string) {
   document.documentElement.dir = i18n.dir(lng);
 }
 
-i18n.use(initReactI18next).init({
-  resources,
-  lng: initialLanguage(),
-  fallbackLng: "en",
-  interpolation: { escapeValue: false },
-});
+/** Done once the words of the language shown are there (at once in English). */
+export const languageReady = i18n
+  .use(languageFiles)
+  .use(initReactI18next)
+  .init({
+    resources: { en: { translation: en } },
+    // English is given above, the others are read by `languageFiles`
+    partialBundledLanguages: true,
+    // ("pt-BR" is one file: there is no "pt" to read)
+    load: "currentOnly",
+    lng: initialLanguage(),
+    fallbackLng: "en",
+    interpolation: { escapeValue: false },
+  })
+  .then(
+    () => undefined,
+    // (a language that could not be read: its words come from English)
+    () => undefined,
+  );
 
 applyDocumentLanguage(i18n.language);
 

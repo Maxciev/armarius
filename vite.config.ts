@@ -51,6 +51,11 @@ const pdfjsParts: Plugin = {
 export default defineConfig(() => ({
   plugins: [react(), noTestData, pdfjsParts],
 
+  // The window's first file (React, the library's pages, English) is under 600 kB: the other
+  // languages and the pages seldom opened are files of their own (see `src/i18n.ts`, `src/App.tsx`).
+  // A build whose first file grows past it says so. (pdf.js, read with a PDF only, is under it too.)
+  build: { chunkSizeWarningLimit: 600 },
+
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
   //
   // 1. prevent Vite from obscuring rust errors

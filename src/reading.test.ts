@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Book } from "./types";
-import { DEFAULT_LOOK, FONT_FACES, fontFaces, pageStyles, readLook, readMemory, readableFormat, readingFileName, readingKey } from "./reading";
+import { DEFAULT_LOOK, FONT_FACES, readLook, readMemory, readableFormat, readingFileName, readingKey } from "./reading";
+import { fontFaces, pageStyles } from "./readingPage";
 
 const book = (formats: string[], uuid: string | null = "u-1"): Book => ({
   id: 7,

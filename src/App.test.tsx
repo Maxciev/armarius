@@ -8,6 +8,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import userEvent from "@testing-library/user-event";
 import "./i18n";
 import App from "./App";
+import "./testing/pages";
 import { Backend, madeUpBooks } from "./testing/backend";
 
 /** Opens the window on the library and waits for its wall. */
@@ -53,6 +54,41 @@ describe("the window opens", () => {
     expect(heading()).toBe("Library");
     expect(cover("Book 001")).toBeTruthy();
     expect(backend.asked("get_library")).toHaveLength(1);
+  });
+
+  it("with the library's head and its wall, empty, before the library has come; then the books, the library asked once", async () => {
+    const backend = new Backend();
+    const answer = backend.hold("get_library");
+    backend.install();
+    const { container } = render(<App />);
+    await waitFor(() => expect(backend.asked("get_library")).toHaveLength(1));
+    // the head is drawn, and the wall's rows, holding nothing yet
+    expect(heading()).toBe("Library");
+    expect(screen.getByRole("button", { name: /^Add books/ })).toHaveProperty("disabled", true);
+    // (as many as the page shows under its head)
+    const wall = container.querySelector<HTMLElement>(".empty-wall");
+    expect(parseFloat(wall?.style.height ?? "")).toBeGreaterThan(0);
+    expect(wall?.querySelectorAll(".cover-row").length).toBeGreaterThan(1);
+    expect(container.querySelector(".book-card")).toBeNull();
+    // the release watch's results wait for the library: they are measured against the same reading
+    expect(backend.asked("get_releases")).toHaveLength(0);
+    await answer();
+    expect(await screen.findByText(/^\d+ books · /)).toBeTruthy();
+    expect(container.querySelector(".empty-wall")).toBeNull();
+    expect(cover("Book 001")).toBeTruthy();
+    await waitFor(() => expect(backend.asked("check_releases")).toHaveLength(1));
+    expect(backend.asked("get_releases")).toHaveLength(1);
+    // (asked to keep its books for the results: the Rust side reads the library once)
+    expect(backend.asked("get_library")).toEqual([{ forReleases: true }]);
+    // the books changing (thumbnails made, a book marked read) start no other check of the series
+    await act(() => backend.emit("thumbnails-made", { done: 25, total: 60 }));
+    await act(() => backend.emit("library-changed", { whole: false, books: [{ ...backend.books[1], read: "read" }], gone: [] }));
+    expect(backend.asked("check_releases")).toHaveLength(1);
+    // a book of a series the library did not have: that series is due, and checked at once
+    await act(() => backend.emit("library-changed", { whole: false, books: [{ ...backend.books[1], series: "The Glass Isles", seriesIndex: 1 }], gone: [] }));
+    await waitFor(() => expect(backend.asked("check_releases")).toHaveLength(2));
+    expect(backend.asked("get_library")).toHaveLength(1);
+    expect(backend.asked("get_releases")).toHaveLength(1);
   });
 
   it("showing how far the first reading of the folder has gone, then the books, then what failed", async () => {

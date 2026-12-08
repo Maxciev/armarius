@@ -495,6 +495,12 @@ h2 {
   display: grid;
 }
 
+/* the wall while the library opens: its rows, empty, no lower than the page (their shelves still
+   run out to the bookcase's uprights, on either side) */
+.empty-wall {
+  overflow-y: clip;
+}
+
 /* the books shown answer an older search while the new answer is awaited: dimmed, after a
    moment, so that an answer that comes at once does not make the wall blink */
 :is(.cover-grid, .book-table)[data-awaited] {

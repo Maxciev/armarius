@@ -213,8 +213,23 @@ export function UnderWay({ lib, watch, onReadAgain, readBusy }: Props) {
 }
 
 /**
- * The page while the library is first read (the first opening after an update, which can take
- * minutes): nothing to show yet, so it says where how far the reading is can be seen.
+ * The line under the library's title while the library is awaited: while the folder is read
+ * (the first opening after an update, which can take minutes), it says so; else it holds the
+ * line's place, so that the head does not move when the books come.
+ */
+export function OpeningLine() {
+  const { t } = useTranslation();
+  const reading = useJobs().some((job) => job.work.kind === "reading");
+  return (
+    <p className="muted" role="status">
+      {reading ? t("work.opening") : "\u00a0"}
+    </p>
+  );
+}
+
+/**
+ * Another page while the library is first read: nothing to show yet, so it says where how far
+ * the reading is can be seen.
  */
 export function OpeningNote() {
   const { t } = useTranslation();

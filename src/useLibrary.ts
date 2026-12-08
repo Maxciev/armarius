@@ -102,7 +102,9 @@ export function useLibrary(fail: (error: unknown) => void) {
   );
   useEffect(() => {
     const asked = libLine.current.ask();
-    invoke<LibraryView | null>("get_library")
+    // (the books read are kept on the Rust side for the release watch's results, asked once they
+    // are shown: the library is read once at the opening, see `useWatch.ts`)
+    invoke<LibraryView | null>("get_library", { forReleases: true })
       .then((found) => {
         if (found) showLibrary(asked, found);
         setStatus(found ? "ready" : "empty");
