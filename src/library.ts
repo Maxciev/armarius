@@ -28,7 +28,7 @@ export function fmtIndex(index: number | null | undefined): string {
 }
 
 /** The images a cover can be chosen from on this computer. */
-export const IMAGE_EXTENSIONS = ["jpg", "jpeg", "png", "webp"];
+export const IMAGE_EXTENSIONS = ["jpg", "jpeg", "png", "webp", "avif"];
 
 let thumbsEpoch = 0;
 /** Books whose cover changed since the thumbnails were last all fetched again: how many times. */
