@@ -31,6 +31,8 @@ describe("buyPlan", () => {
     expect(ids).not.toContain("bookshop");
     const kobo = plan.links.find((l) => l.id === "kobo")!;
     expect(kobo.url).toBe("https://www.kobo.com/fr/fr/search?query=Le%20Probl%C3%A8me%20%C3%A0%20trois%20corps%20Liu%20Cixin");
+    // Fnac's whole search for a French book: its "Livres en VO" section is for English ones.
+    expect(plan.links.find((l) => l.id === "fnac")!.url).toBe("https://www.fnac.com/SearchResult/ResultList.aspx?Search=Le%20Probl%C3%A8me%20%C3%A0%20trois%20corps%20Liu%20Cixin");
     expect(plan.links.find((l) => l.id === "amazon")!.url).toContain("amazon.fr");
   });
 
@@ -111,7 +113,10 @@ describe("buyPlan", () => {
     expect(ids).toEqual(expect.arrayContaining(["fnac", "cultura", "bookshop", "bookshopUk", "ebooks"]));
     // Leslibraires.fr stays with French books.
     expect(ids).not.toContain("leslibraires");
-    expect(plan.links.find((l) => l.id === "fnac")).toMatchObject({ url: "https://www.fnac.com/SearchResult/ResultList.aspx?Search=Project%20Hail%20Mary%20Andy%20Weir", affiliate: false });
+    expect(plan.links.find((l) => l.id === "fnac")).toMatchObject({
+      url: "https://www.fnac.com/SearchResult/ResultList.aspx?SCat=Livres+en+VO!1&Search=Project%20Hail%20Mary%20Andy%20Weir",
+      affiliate: false,
+    });
     // Cultura stays a paid link, marked as such.
     expect(plan.links.find((l) => l.id === "cultura")).toMatchObject({
       url: "https://www.awin1.com/cread.php?awinmid=113876&awinaffid=3169978&ued=https%3A%2F%2Fwww.cultura.com%2Fsearch%2Fresults.html%3Fsearch_query%3DProject%2520Hail%2520Mary%2520Andy%2520Weir%26category_id%3D17076%26category_id_label%3DEbook",
