@@ -632,17 +632,19 @@ fn send_book(
     card: &Card,
     manifest: &mut Manifest,
     elsewhere: Option<&String>,
+    prefer: Option<&str>,
     now: i64,
     cancel: &AtomicBool,
 ) -> Result<Copied, AppError> {
     let dir = library.join(folder);
     let existing = kept_path(store, manifest, elsewhere, &card.id);
     // the format of the copy already there first (another format would be another book for the
-    // reader), then the reader's best
+    // reader), then the one planned or just made for it (a CBZ beside a PDF), then the reader's best
     let kept = existing.as_deref().and_then(format_on_reader).filter(|kept| device.formats.iter().any(|f| f.eq_ignore_ascii_case(kept)));
     let file = kept
         .iter()
         .map(String::as_str)
+        .chain(prefer)
         .chain(device.formats.iter().copied())
         .find_map(|format| card.files.iter().find(|f| f.format.eq_ignore_ascii_case(format) && dir.join(&f.name).is_file()))
         .ok_or_else(|| AppError::new("noReaderFormat", card.files.iter().map(|f| f.format.as_str()).collect::<Vec<_>>().join(", ")))?;
@@ -766,7 +768,7 @@ where
         if entry.outdated.contains(&"cover") || !entry.in_database {
             // (a copy Armarius did not send itself is replaced where the reader has it)
             let place = elsewhere.get(&card.id).cloned().or_else(|| Some(entry.path.clone()));
-            match send_book(library, device, &store, &location.folder, &card, &mut manifest, place.as_ref(), now, cancel) {
+            match send_book(library, device, &store, &location.folder, &card, &mut manifest, place.as_ref(), None, now, cancel) {
                 Ok(copied) => {
                     report.bytes += copied.bytes;
                     change.replaced = copied.in_place.then_some(copied.bytes);
@@ -809,7 +811,8 @@ pub struct Converting {
     pub better: bool,
     /// Books the reader cannot open, or opens poorly: made when the user said yes.
     pub needed: bool,
-    /// Books whose only text is a PDF: made when the user chose a flowing copy over the PDF.
+    /// Books whose only text is a PDF: made when the user chose a flowing copy over the PDF (or a
+    /// CBZ, for a PDF of pictures of pages on a reader that opens comics).
     pub pages: bool,
 }
 
@@ -858,36 +861,52 @@ where
         let dir = library.join(&location.folder);
         let formats: Vec<String> = card.files.iter().filter(|f| dir.join(&f.name).is_file()).map(|f| f.format.clone()).collect();
         let kept = kept_format(device, &manifest, &elsewhere, &card.id);
-        if let convert::plan::Plan::Convert { from, to, why } = convert::plan::plan(&device.profile, &device.formats, &formats, kept.as_deref()) {
-            let wanted = match why {
-                convert::plan::Why::Better => allowed.better,
-                convert::plan::Why::Pages => allowed.pages,
-                convert::plan::Why::Unreadable | convert::plan::Why::Poor => allowed.needed,
-            };
-            if wanted {
-                match convert::convert(library, data, *id, Some(&from), &to, now, cancel, &|p| converting(&card.title, &to, p)) {
-                    Ok(done) => {
-                        report.converted.push(*id);
-                        card.files.push(done.file);
-                    }
-                    Err(e) if e.code == "cancelled" => {
-                        report.cancelled = true;
-                        break;
-                    }
-                    // a book its reader opens well enough is sent as it is, without a word
-                    Err(_) if why == convert::plan::Why::Better => {}
-                    Err(e) => {
-                        report.failed.push(Problem { book: *id, title: card.title.clone(), code: e.code, detail: e.detail });
-                        // a book the reader opens poorly, or a PDF that gave no flowing copy (a scan),
-                        // is still sent as it is
-                        if why == convert::plan::Why::Unreadable {
-                            continue;
+        // the format to send: the one the plan names, or the one just made
+        let mut prefer: Option<String> = None;
+        match convert::plan::plan(&device.profile, &device.formats, &formats, kept.as_deref()) {
+            convert::plan::Plan::Send { format } => prefer = Some(format),
+            convert::plan::Plan::Convert { from, to, why, instead } => {
+                let wanted = match why {
+                    convert::plan::Why::Better => allowed.better,
+                    convert::plan::Why::Pages => allowed.pages,
+                    convert::plan::Why::Unreadable | convert::plan::Why::Poor => allowed.needed,
+                };
+                if wanted {
+                    let made = match convert::convert(library, data, *id, Some(&from), &to, now, cancel, &|p| converting(&card.title, &to, p)) {
+                        // a PDF of pictures of pages, with no text to flow: its pictures as a comic,
+                        // on a reader that opens one
+                        Err(e) if e.code == "convertPdfNoText" && instead.is_some() => {
+                            let instead = instead.unwrap_or_default();
+                            convert::convert(library, data, *id, Some(&from), &instead, now, cancel, &|p| converting(&card.title, &instead, p))
+                        }
+                        made => made,
+                    };
+                    match made {
+                        Ok(done) => {
+                            report.converted.push(*id);
+                            prefer = Some(done.file.format.clone());
+                            card.files.push(done.file);
+                        }
+                        Err(e) if e.code == "cancelled" => {
+                            report.cancelled = true;
+                            break;
+                        }
+                        // a book its reader opens well enough is sent as it is, without a word
+                        Err(_) if why == convert::plan::Why::Better => {}
+                        Err(e) => {
+                            report.failed.push(Problem { book: *id, title: card.title.clone(), code: e.code, detail: e.detail });
+                            // a book the reader opens poorly, or a PDF that gave no flowing copy (a
+                            // scan), is still sent as it is
+                            if why == convert::plan::Why::Unreadable {
+                                continue;
+                            }
                         }
                     }
                 }
             }
+            convert::plan::Plan::Impossible { .. } => {}
         }
-        match send_book(library, device, &store, &location.folder, &card, &mut manifest, elsewhere.get(&card.id), now, cancel) {
+        match send_book(library, device, &store, &location.folder, &card, &mut manifest, elsewhere.get(&card.id), prefer.as_deref(), now, cancel) {
             Ok(copied) => {
                 report.sent.push(*id);
                 report.bytes += copied.bytes;
@@ -1263,6 +1282,60 @@ mod tests {
         assert!(!thumb.exists() && !kept.exists() && !sent.exists());
         // and its page map, with the `.sdr` folder and the author's folder left empty
         assert!(!inside.exists() && !folder.exists());
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    /// A PDF of pictures of pages, sent to a Kobo: as it is, unless the user chose a copy; then it
+    /// has no text to flow, and a CBZ of its pictures is made and sent instead of the PDF.
+    #[test]
+    fn a_pdf_of_pictures_goes_to_a_kobo_as_a_cbz_when_chosen() {
+        use convert::pdf::tests::{jpeg, jpeg_object, picture_pdf};
+        let tmp = std::env::temp_dir().join(format!("armarius-device-cbz-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let (library, data, inbox, reader) = (tmp.join("library"), tmp.join("data"), tmp.join("inbox"), tmp.join("kobo"));
+        fs::create_dir_all(&inbox).unwrap();
+        fs::create_dir_all(reader.join(".kobo")).unwrap();
+        let device = inspect(&disk(&reader, "KOBOeReader", true), None).unwrap();
+        assert_eq!(device.profile, "kobo");
+        folder::open(&data, &library, 0).unwrap();
+        let page = jpeg(64, 80, 120);
+        let pages = vec!["q 612 0 0 792 0 0 cm /Im1 Do Q".to_string(); 3];
+        fs::write(inbox.join("White Sand.pdf"), picture_pdf(&pages, &[jpeg_object(&page, 64, 80)])).unwrap();
+        let added = add::add(&library, &data, std::slice::from_ref(&inbox), 0, |_, _| {}).unwrap();
+        let id = added.view.unwrap().books[0].id;
+        let dir = library.join(index::by_id(&data, id).unwrap().unwrap().folder);
+        let cancel = AtomicBool::new(false);
+        let sent_files = || -> Vec<String> { on_device(&device).books.values().map(|b| b.path.rsplit('.').next().unwrap_or_default().to_string()).collect() };
+
+        // not chosen: the PDF as it is
+        let plain = send_converting(&library, &data, &device, &[id], Converting { better: true, needed: true, pages: false }, 1_795_429_800, &cancel, |_, _, _| {}, &|_, _, _| {}).unwrap();
+        assert_eq!((plain.sent.len(), plain.converted.len(), plain.failed.len()), (1, 0, 0));
+        assert_eq!(sent_files(), ["pdf"]);
+        shelf::remove_book(&library, &data, &device, &on_device(&device).books.values().next().unwrap().path.clone()).unwrap();
+
+        // chosen: no KEPUB (no text), a CBZ, sent in the PDF's place
+        let heard = std::sync::Mutex::new(Vec::new());
+        let report = send_converting(&library, &data, &device, &[id], Converting { better: true, needed: true, pages: true }, 1_795_429_900, &cancel, |_, _, _| {}, &|_, to, _| {
+            heard.lock().unwrap().push(to.to_string())
+        })
+        .unwrap();
+        assert_eq!((report.sent.clone(), report.converted.clone(), report.failed.len()), (vec![id], vec![id], 0));
+        assert!(heard.lock().unwrap().contains(&"CBZ".to_string()));
+        assert_eq!(sent_files(), ["cbz"]);
+        let card = Card::read(&dir).unwrap();
+        let formats: Vec<&str> = card.files.iter().map(|f| f.format.as_str()).collect();
+        assert_eq!(formats, ["PDF", "CBZ"]);
+        // the CBZ holds the page as the PDF does, byte for byte
+        let cbz = card.files.iter().find(|f| f.format == "CBZ").unwrap();
+        let mut zip = zip::ZipArchive::new(fs::File::open(dir.join(&cbz.name)).unwrap()).unwrap();
+        let mut first = Vec::new();
+        std::io::Read::read_to_end(&mut zip.by_name("001.jpg").unwrap(), &mut first).unwrap();
+        assert_eq!((zip.len(), first), (3, page));
+        // sent again: the CBZ the library has now, nothing made twice
+        let again = send_converting(&library, &data, &device, &[id], Converting { better: true, needed: true, pages: true }, 1_795_430_000, &cancel, |_, _, _| {}, &|_, _, _| {}).unwrap();
+        assert_eq!((again.sent.len(), again.converted.len()), (1, 0));
+        assert_eq!(sent_files(), ["cbz"]);
+        index::close(&data);
         let _ = fs::remove_dir_all(&tmp);
     }
 

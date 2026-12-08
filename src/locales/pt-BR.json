@@ -144,6 +144,7 @@
     "convertNoSource": "Nenhum arquivo deste livro pode ser convertido ({{detail}}).",
     "convertUnknownFormat": "O Armarius não sabe criar arquivos {{detail}}.",
     "convertPdfNoText": "Este PDF só tem imagens de páginas (uma digitalização ou um quadrinho): não há texto para fazer um e-book.",
+    "convertPdfNotPictures": "A página {{detail}} deste PDF não é só uma imagem: tem texto ou desenhos sobre a imagem, que um CBZ perderia. Nenhum CBZ foi criado.",
     "shelfMissing": "Esta estante não existe mais.",
     "shelfName": "Dê um nome à estante.",
     "shelfSmart": "Uma estante inteligente se enche sozinha: não dá para colocar livros nela à mão.",
@@ -780,12 +781,15 @@
     "pdfConfirm_other": "{{n}} livros existem só em PDF. O e-reader mostra as páginas como foram impressas, muitas vezes em letra pequena; o Armarius pode, em vez disso, convertê-los para {{formats}}, com um texto que se ajusta à tela. Um PDF convertido nunca fica totalmente perfeito: dê uma olhada neles. Cada novo arquivo fica na biblioteca, ao lado do seu PDF.",
     "pdfConvert": "Converter para {{formats}}",
     "pdfKeep": "Enviar o PDF",
+    "pdfComics": "Um PDF que contém só imagens de páginas (um quadrinho, um escaneamento) não tem texto para fluir: ele vira um CBZ no lugar, com as páginas como são, uma por tela.",
     "ofOwner": "{{device}} de {{owner}}"
   },
   "convert": {
     "title": "Converter",
     "hint": "Feito a partir do arquivo {{format}} e guardado na pasta do livro ao lado dele, que não é alterado.",
     "pagesWarning": "Um arquivo {{format}} contém páginas em vez de texto: confira o resultado antes de mantê-lo.",
+    "cbzInstead": "Este PDF contém só imagens de páginas. O Armarius pode colocá-las como estão em um CBZ, o arquivo de quadrinhos: um leitor que abre quadrinhos (um Kobo, um PocketBook, não um Kindle) as mostra uma por tela.",
+    "makeCbz": "Criar um CBZ",
     "done": "O arquivo {{format}} foi adicionado ao livro.",
     "from": "de {{format}}"
   },

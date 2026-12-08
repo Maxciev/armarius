@@ -144,6 +144,7 @@
     "convertNoSource": "Nessun file di questo libro può essere convertito ({{detail}}).",
     "convertUnknownFormat": "Armarius non sa creare file {{detail}}.",
     "convertPdfNoText": "Questo PDF contiene solo immagini di pagine (una scansione o un fumetto): non c'è testo da cui fare un ebook.",
+    "convertPdfNotPictures": "La pagina {{detail}} di questo PDF non è solo un'immagine: ha testo o disegni sopra l'immagine, che un CBZ perderebbe. Non è stato creato nessun CBZ.",
     "shelfMissing": "Questo scaffale non esiste più.",
     "shelfName": "Dai un nome allo scaffale.",
     "shelfSmart": "Uno scaffale intelligente si riempie da solo: non ci si possono mettere libri a mano.",
@@ -780,12 +781,15 @@
     "pdfConfirm_other": "{{n}} libri esistono solo in PDF. L’e-reader ne mostra le pagine così come sono state stampate, spesso in caratteri piccoli; Armarius può invece convertirli in {{formats}}, con un testo che si adatta allo schermo. Un PDF convertito non è mai del tutto perfetto: dagli un’occhiata. Ogni nuovo file resta nella biblioteca, accanto al suo PDF.",
     "pdfConvert": "Converti in {{formats}}",
     "pdfKeep": "Invia il PDF",
+    "pdfComics": "Un PDF che contiene solo immagini di pagine (un fumetto, una scansione) non ha testo da far scorrere: diventa invece un CBZ, con le pagine così come sono, una per schermata.",
     "ofOwner": "{{device}} di {{owner}}"
   },
   "convert": {
     "title": "Converti",
     "hint": "Creato dal file {{format}} e messo nella cartella del libro accanto a esso, che non viene modificato.",
     "pagesWarning": "Un file {{format}} contiene pagine anziché testo: controlli il risultato prima di tenerlo.",
+    "cbzInstead": "Questo PDF contiene solo immagini di pagine. Armarius può metterle così come sono in un CBZ, il file dei fumetti: un e-reader che apre i fumetti (un Kobo, un PocketBook, non un Kindle) le mostra una per schermata.",
+    "makeCbz": "Crea un CBZ",
     "done": "Il file {{format}} è stato aggiunto al libro.",
     "from": "da {{format}}"
   },

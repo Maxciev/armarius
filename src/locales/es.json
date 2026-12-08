@@ -144,6 +144,7 @@
     "convertNoSource": "Ningún archivo de este libro se puede convertir ({{detail}}).",
     "convertUnknownFormat": "Armarius no puede crear archivos {{detail}}.",
     "convertPdfNoText": "Este PDF solo contiene imágenes de páginas (un escaneo o un cómic): no hay texto con el que hacer un libro electrónico.",
+    "convertPdfNotPictures": "La página {{detail}} de este PDF no es solo una imagen: tiene texto o dibujos sobre la imagen, que un CBZ perdería. No se ha creado ningún CBZ.",
     "shelfMissing": "Este estante ya no existe.",
     "shelfName": "Dé un nombre al estante.",
     "shelfSmart": "Un estante inteligente se llena solo: no se le pueden poner libros a mano.",
@@ -780,12 +781,15 @@
     "pdfConfirm_other": "{{n}} libros solo existen en PDF. El lector electrónico muestra sus páginas tal como se imprimieron, a menudo en letra pequeña; Armarius puede, en su lugar, convertirlos a {{formats}}, con un texto que se adapta a la pantalla. Un PDF convertido nunca queda del todo perfecto: écheles un vistazo. Cada nuevo archivo se queda en la biblioteca, junto a su PDF.",
     "pdfConvert": "Convertir a {{formats}}",
     "pdfKeep": "Enviar el PDF",
+    "pdfComics": "Un PDF que solo contiene imágenes de páginas (un cómic, un escaneo) no tiene texto que adaptar: se convierte en un CBZ en su lugar, con las páginas tal como son, una por pantalla.",
     "ofOwner": "{{device}} de {{owner}}"
   },
   "convert": {
     "title": "Convertir",
     "hint": "Creado a partir del archivo {{format}} y guardado en la carpeta del libro junto a él, que no se modifica.",
     "pagesWarning": "Un archivo {{format}} contiene páginas y no texto: revise el resultado antes de conservarlo.",
+    "cbzInstead": "Este PDF solo contiene imágenes de páginas. Armarius puede ponerlas tal cual en un CBZ, el archivo de los cómics: un lector que abre cómics (un Kobo, un PocketBook, no un Kindle) las muestra una por pantalla.",
+    "makeCbz": "Crear un CBZ",
     "done": "El archivo {{format}} se ha añadido al libro.",
     "from": "desde {{format}}"
   },

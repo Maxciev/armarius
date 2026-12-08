@@ -4,6 +4,7 @@ import { invoke } from "@tauri-apps/api/core";
 import type { Book } from "../types";
 import type { Relocation, TocItem, View as FoliateView } from "../vendor/foliate-js/view.js";
 import { errorMessage } from "../library";
+import { readAsPages } from "../pageBook";
 import { sayAgain, sayFailed } from "../messages";
 import { FONTS, FONT_FACES, PAPERS, fontFaces, SIZE_MAX, SIZE_MIN, SIZE_STEP, guardBook, pageStyles, readableFormat, readingFileName, type ReadingLook, type ReadingPlace } from "../reading";
 
@@ -180,6 +181,9 @@ export function BookReader({ book, place, look, onLook, onPlace, onBookChanged, 
         const opened = await makeBook(new File([bytes], readingFileName(format)));
         if (closed || !host.current) return;
         guardBook(opened);
+        // an EPUB of pages that does not say so (a comic passed through calibre): read as pages
+        if (format === "EPUB" || format === "KEPUB") await readAsPages(opened);
+        if (closed || !host.current) return;
         shown = document.createElement("foliate-view") as FoliateView;
         host.current.replaceChildren(shown);
         shown.addEventListener("relocate", (e) => {
