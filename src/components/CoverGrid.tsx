@@ -18,6 +18,64 @@ interface Props extends BookListProps {
   scrollRef: RefObject<HTMLElement | null>;
 }
 
+/** How many covers a row of the wall holds, how wide each is, and how tall a row is. */
+function measure(width: number, minCard: number, shelves: boolean) {
+  const cols = Math.max(1, Math.floor((width + GAP_X) / (minCard + GAP_X)));
+  const cardWidth = width > 0 ? (width - (cols - 1) * GAP_X) / cols : minCard;
+  const rowHeight = Math.round(cardWidth * 1.5 + TEXT_HEIGHT + GAP_Y + (shelves ? SHELF : 0));
+  return { cols, cardWidth, rowHeight };
+}
+
+/** A row of the wall, at its place: the books it holds, or none. */
+function rowStyle(top: number, cols: number, cardWidth: number) {
+  return {
+    transform: `translateY(${top}px)`,
+    gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
+    columnGap: GAP_X,
+    // where the shelf runs: just under the covers
+    ["--cover-height" as string]: `${Math.round(cardWidth * 1.5)}px`,
+  };
+}
+
+/**
+ * The wall while its books are awaited (the library opening): its rows as the books will stand
+ * on them, empty (bare shelves, on a bookcase), as many as the page shows, and nothing to choose.
+ */
+export function EmptyWall() {
+  const boxRef = useRef<HTMLDivElement>(null);
+  const [room, setRoom] = useState({ width: 0, height: 0 });
+  const { design } = useContext(DesignContext);
+  useLayoutEffect(() => {
+    // (the page it stands on, which scrolls: its parent. Not the page's ref, which is not set yet
+    // when the wall is first drawn with the page)
+    const box = boxRef.current;
+    const page = box?.parentElement;
+    if (!box || !page) return;
+    // (what the page shows under its head, above its own margin at the bottom)
+    const update = () => setRoom({ width: box.clientWidth, height: Math.max(0, page.clientHeight - box.offsetTop - (parseFloat(getComputedStyle(page).paddingBottom) || 0)) });
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(box);
+    observer.observe(page);
+    return () => observer.disconnect();
+  }, []);
+  const { cols, cardWidth, rowHeight } = measure(room.width, COVER_WIDTH[design.density], design.shelves);
+  const rows = Math.max(1, Math.ceil(room.height / rowHeight));
+  return (
+    <div
+      ref={boxRef}
+      className={design.shelves ? "cover-grid shelves empty-wall" : "cover-grid empty-wall"}
+      // (the page does not scroll for rows that hold nothing)
+      style={{ height: Math.min(rows * rowHeight, room.height) }}
+      aria-hidden="true"
+    >
+      {Array.from({ length: rows }, (_, row) => (
+        <div key={row} className="cover-row" style={rowStyle(row * rowHeight, cols, cardWidth)} />
+      ))}
+    </div>
+  );
+}
+
 /** Cover wall: only the visible rows are drawn, even with 20,000 books. */
 export function CoverGrid({ lib, books, scrollRef, onOpen, selection, onSelection, onMenu, awaited }: Props) {
   const boxRef = useRef<HTMLDivElement>(null);
@@ -42,9 +100,7 @@ export function CoverGrid({ lib, books, scrollRef, onOpen, selection, onSelectio
     return () => observer.disconnect();
   }, []);
 
-  const cols = Math.max(1, Math.floor((width + GAP_X) / (MIN_CARD + GAP_X)));
-  const cardWidth = width > 0 ? (width - (cols - 1) * GAP_X) / cols : MIN_CARD;
-  const rowHeight = Math.round(cardWidth * 1.5 + TEXT_HEIGHT + GAP_Y + (shelves ? SHELF : 0));
+  const { cols, cardWidth, rowHeight } = measure(width, MIN_CARD, shelves);
   const rows = Math.ceil(books.length / cols);
 
   // eslint-disable-next-line react-hooks/incompatible-library -- the React Compiler is not used: the virtualizer is read again at each drawing
@@ -89,17 +145,7 @@ export function CoverGrid({ lib, books, scrollRef, onOpen, selection, onSelectio
       onFocus={list.onFocus}
     >
       {drawn.map((row) => (
-        <div
-          key={row.key}
-          className="cover-row"
-          style={{
-            transform: `translateY(${row.start - offset}px)`,
-            gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
-            columnGap: GAP_X,
-            // where the shelf runs: just under the covers
-            ["--cover-height" as string]: `${Math.round(cardWidth * 1.5)}px`,
-          }}
-        >
+        <div key={row.key} className="cover-row" style={rowStyle(row.start - offset, cols, cardWidth)}>
           {books.slice(row.index * cols, row.index * cols + cols).map((book, i) => {
             const index = row.index * cols + i;
             const place = list.place(book, index, range);

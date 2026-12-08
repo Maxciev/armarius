@@ -9,6 +9,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "./i18n";
 import App from "./App";
+import "./testing/pages";
 import { Backend } from "./testing/backend";
 import { foundStandIn } from "./devFound";
 
