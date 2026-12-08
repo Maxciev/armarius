@@ -32,7 +32,7 @@ use std::collections::{BTreeMap, HashMap};
 use std::fs;
 use std::path::{Path, PathBuf};
 
-const READERS_DIR: &str = ".armarius/readers";
+pub(crate) const READERS_DIR: &str = ".armarius/readers";
 const KOBO_PREFIX: &str = "file:///mnt/onboard/";
 
 /// What the reader says about the reading of a book.

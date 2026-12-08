@@ -16,6 +16,9 @@
 //! - searches (`folder::find::find`): one letter, one word, two words, a word with a wrong letter,
 //!   `tag:` with a value, and a word typed key by key (one search per key, as the window asks);
 //! - the lists of filters (`folder::find::facets`);
+//! - every book's number in the order of titles and of authors (`folder::find::in_order`), and
+//!   every key of order made again for another language (`folder::find::order_in`, French and
+//!   English in turn);
 //! - one book changed: its card written again, then `folder::index::refresh` timed;
 //! - one book added: a file of a few bytes, through `folder::add::add` (the book taken away
 //!   again after each run, not timed);
@@ -45,7 +48,7 @@ use std::path::{Path, PathBuf};
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 /// The measures a ceiling can be put on, and what each one is.
-const CEILINGS: [(&str, &str); 18] = [
+const CEILINGS: [(&str, &str); 21] = [
     ("first-reading", "the first reading of the folder"),
     ("opening", "an opening with nothing to do"),
     ("stale", "the index opened and asked whether it is up to date"),
@@ -58,6 +61,9 @@ const CEILINGS: [(&str, &str); 18] = [
     ("search-tag", "a search for the most common tag"),
     ("typed", "a word typed key by key, every search in all"),
     ("facets", "the lists of filters"),
+    ("order-title", "every book's number, in the order of titles"),
+    ("order-author", "every book's number, in the order of authors"),
+    ("order-language", "every key of order made again for another language"),
     ("book-changed", "one book changed"),
     ("book-added", "one book added"),
     ("after-update", "the reading after an update"),
@@ -314,6 +320,16 @@ fn main() {
         times,
         note: format!("{} tags, {} languages, {} publishers", facets.tags.len(), facets.languages.len(), facets.publishers.len()),
     });
+
+    // ------------------------------------------------ The books in order
+    for (key, order, name) in [("order-title", "title", "titles"), ("order-author", "author", "authors")] {
+        let (times, ids) = timed(runs, || {}, || find::in_order(&data, order, false).expect("in order"));
+        table.push(Timing { key, name: format!("Every book's number in the order of {name} (`find::in_order`)"), times, note: books_count(ids.len()) });
+    }
+    let language = std::cell::Cell::new("en");
+    let (times, _) = timed(runs, || language.set(if language.get() == "fr" { "en" } else { "fr" }), || find::order_in(&data, language.get()).expect("order_in"));
+    table.push(Timing { key: "order-language", name: "Every key of order made again for another language (`find::order_in`)".into(), times, note: "French and English in turn".into() });
+    find::order_in(&data, "en").expect("order_in");
 
     // ------------------------------------------------ One book changed
     let book = &view.books[books / 2];
