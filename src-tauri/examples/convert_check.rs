@@ -25,7 +25,7 @@ fn main() {
     let (library, data) = (scratch.join("library"), scratch.join("data"));
     folder::open(&data, &library, 0).unwrap();
     let added = add::add(&library, &data, std::slice::from_ref(&inbox), 0, |_, _| {}).unwrap();
-    let books = added.view.unwrap().books;
+    let books = added.books;
     println!("{} books\n", books.len());
     let kindle = armarius_lib::device::profile("kindle").unwrap();
     let kobo = armarius_lib::device::profile("kobo").unwrap();

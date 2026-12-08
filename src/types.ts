@@ -74,6 +74,12 @@ export interface LibraryView {
    * that reading failed: the books shown are those the index already held. Absent otherwise.
    */
   readingFailed?: unknown;
+  /**
+   * The index could not be opened (damaged, or not a database): it was set aside under another
+   * name and made again from the folder ("indexRemade", the name given in the detail). Absent
+   * otherwise.
+   */
+  indexRemade?: { code: string; detail: string };
   /** Whether the folder is watched: given when the library is opened or read again. */
   watch?: WatchState;
 }
@@ -233,7 +239,11 @@ export interface AddReport {
   /** Original files taken away once their copy was safe in the library. */
   moved: number;
   left: AddLeft[];
-  view: LibraryView | null;
+  /**
+   * The books added, as the window shows them: they join the library shown, which is not sent
+   * again (`folder/add.rs`).
+   */
+  books: Book[];
 }
 
 /** File extensions Armarius takes as books (the same list as `bookfile.rs`). */

@@ -1021,7 +1021,7 @@ mod tests {
         folder::open(&data, &library, 0).unwrap();
         write_epub(&inbox.join("Mort.epub"), MORT_OPF, Some(("images/the cover.png", &png(80, 120))));
         fs::write(inbox.join("Sourcery - Terry Pratchett.epub"), b"another book").unwrap();
-        let view = add::add(&library, &data, std::slice::from_ref(&inbox), 0, |_, _| {}).unwrap().view.unwrap();
+        let view = add::add(&library, &data, std::slice::from_ref(&inbox), 0, |_, _| {}).unwrap();
         let mort = view.books.iter().find(|b| b.title == "Mort").unwrap().clone();
         let sourcery = view.books.iter().find(|b| b.title == "Sourcery").unwrap().clone();
 
@@ -1160,7 +1160,7 @@ mod tests {
         folder::open(&data, &library, 0).unwrap();
         write_epub(&inbox.join("Mort.epub"), MORT_OPF, None);
         fs::write(inbox.join("Sourcery - Terry Pratchett.epub"), b"another book").unwrap();
-        let view = add::add(&library, &data, std::slice::from_ref(&inbox), 0, |_, _| {}).unwrap().view.unwrap();
+        let view = add::add(&library, &data, std::slice::from_ref(&inbox), 0, |_, _| {}).unwrap();
         let mort = view.books.iter().find(|b| b.title == "Mort").unwrap().clone();
         let sourcery = view.books.iter().find(|b| b.title == "Sourcery").unwrap().clone();
         // stars the user gave in the library are never replaced by the reader's
@@ -1217,7 +1217,7 @@ mod tests {
         folder::open(&data, &library, 0).unwrap();
         convert::tests::readable_epub(&inbox.join("Mort.epub"));
         let added = add::add(&library, &data, std::slice::from_ref(&inbox), 0, |_, _| {}).unwrap();
-        let id = added.view.unwrap().books[0].id;
+        let id = added.books[0].id;
 
         // a tall cover: the Kindle's picture of it is made 500 pixels high
         let dir = library.join(index::by_id(&data, id).unwrap().unwrap().folder);
@@ -1302,7 +1302,7 @@ mod tests {
         let pages = vec!["q 612 0 0 792 0 0 cm /Im1 Do Q".to_string(); 3];
         fs::write(inbox.join("White Sand.pdf"), picture_pdf(&pages, &[jpeg_object(&page, 64, 80)])).unwrap();
         let added = add::add(&library, &data, std::slice::from_ref(&inbox), 0, |_, _| {}).unwrap();
-        let id = added.view.unwrap().books[0].id;
+        let id = added.books[0].id;
         let dir = library.join(index::by_id(&data, id).unwrap().unwrap().folder);
         let cancel = AtomicBool::new(false);
         let sent_files = || -> Vec<String> { on_device(&device).books.values().map(|b| b.path.rsplit('.').next().unwrap_or_default().to_string()).collect() };
@@ -1354,7 +1354,7 @@ mod tests {
         folder::open(&data, &library, 0).unwrap();
         convert::tests::readable_epub(&inbox.join("a/Mort.epub"));
         let added = add::add(&library, &data, std::slice::from_ref(&inbox.join("a")), 0, |_, _| {}).unwrap();
-        let old = added.view.unwrap().books[0].id;
+        let old = added.books[0].id;
         let cancel = AtomicBool::new(false);
 
         // sent before as an EPUB, without converting
@@ -1367,7 +1367,7 @@ mod tests {
         let opf = MORT_OPF.replace("Mort", "Eric").replace("978-0-552-13106-3", "978-0-552-15282-6").replace(">1b2c<", ">9z8y<");
         write_epub(&inbox.join("b/Eric.epub"), &opf, None);
         let added = add::add(&library, &data, std::slice::from_ref(&inbox.join("b")), 0, |_, _| {}).unwrap();
-        let new = added.view.unwrap().books.iter().find(|b| b.id != old).unwrap().id;
+        let new = added.books.iter().find(|b| b.id != old).unwrap().id;
         let both = send_converting(&library, &data, &device, &[old, new], Converting { better: true, needed: false, pages: false }, 1_795_429_900, &cancel, |_, _, _| {}, &|_, _, _| {}).unwrap();
         assert_eq!((both.sent.len(), both.converted.clone(), both.failed.len()), (2, vec![new], 0));
         let manifest = on_device(&device);
@@ -1404,7 +1404,7 @@ mod tests {
         fs::write(inbox.join("Plans - Somebody.pdf"), b"a pdf").unwrap();
         let added = add::add(&library, &data, std::slice::from_ref(&inbox), 0, |_, _| {}).unwrap();
         assert_eq!(added.added.len(), 3);
-        let view = added.view.unwrap();
+        let view = added;
         let ids: Vec<i64> = view.books.iter().map(|b| b.id).collect();
         let mort = view.books.iter().find(|b| b.title == "Mort").unwrap().id;
 
@@ -1489,7 +1489,7 @@ mod tests {
         folder::open(&data, &library, 0).unwrap();
         write_epub(&inbox.join("Mort.epub"), MORT_OPF, None);
         fs::write(inbox.join("Plans - Somebody.pdf"), b"a pdf").unwrap();
-        let view = add::add(&library, &data, std::slice::from_ref(&inbox), 0, |_, _| {}).unwrap().view.unwrap();
+        let view = add::add(&library, &data, std::slice::from_ref(&inbox), 0, |_, _| {}).unwrap();
         let ids: Vec<i64> = view.books.iter().map(|b| b.id).collect();
         let mort = view.books.iter().find(|b| b.title == "Mort").unwrap().id;
         let plans = view.books.iter().find(|b| b.title == "Plans").unwrap().id;
@@ -1545,7 +1545,7 @@ mod tests {
 
         folder::open(&data, &library, 0).unwrap();
         convert::tests::readable_epub(&inbox.join("Mort.epub"));
-        let id = add::add(&library, &data, std::slice::from_ref(&inbox), 0, |_, _| {}).unwrap().view.unwrap().books[0].id;
+        let id = add::add(&library, &data, std::slice::from_ref(&inbox), 0, |_, _| {}).unwrap().books[0].id;
         let dir = library.join(index::by_id(&data, id).unwrap().unwrap().folder);
         fs::write(dir.join(COVER_FILE), bookfile::to_jpeg(&png(300, 450)).unwrap()).unwrap();
         let cancel = AtomicBool::new(false);

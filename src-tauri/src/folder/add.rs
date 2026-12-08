@@ -12,12 +12,12 @@ use super::card::{BookFile, CARD_FILE, CARD_FORMAT, COVER_FILE, Card, SeriesRef}
 use super::create::{copy_checked, hash_file};
 use super::{card, index, names, read_marker};
 use crate::bookfile::{self, FileMeta};
+use crate::calibre::Book;
 use crate::durable;
 use crate::error::{AppError, AppResult};
-use crate::library::{self, LibraryView};
 use crate::sorting::Message;
 use serde::Serialize;
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64};
@@ -59,7 +59,9 @@ pub struct AddReport {
     pub moved: usize,
     /// Original files of added books that are still where they were.
     pub left: Vec<Left>,
-    pub view: Option<LibraryView>,
+    /// The books added, as the window shows them (in the order of `added`): the window puts them
+    /// in the library it shows, which is not sent again.
+    pub books: Vec<Book>,
 }
 
 /// What becomes of the original files once their books are in the library.
@@ -185,15 +187,45 @@ pub(super) fn card_from_file(meta: &FileMeta, now: i64) -> Card {
     }
 }
 
+/// What an adding asks of the library as it goes: whether a file is in it already, and which
+/// folders an author's books have taken. The index is asked, for each file and each author, and
+/// what this adding brought is kept beside it: nothing of the whole library is read.
+struct Known<'a> {
+    data: &'a Path,
+    /// Files added by this adding: SHA-256 → title of their book.
+    brought: HashMap<String, String>,
+    /// Folders taken (as `names::key` has them), under the authors looked at.
+    taken: HashSet<String>,
+    authors: HashSet<String>,
+}
+
+impl Known<'_> {
+    /// The title of the book of the library (or of this adding) that holds a file of this content.
+    fn title_of(&self, hash: &str) -> Result<Option<String>, String> {
+        match self.brought.get(hash) {
+            Some(title) => Ok(Some(title.clone())),
+            None => index::title_with_file(self.data, hash).map_err(|e| e.detail),
+        }
+    }
+
+    /// The folders the index has under this author's: taken.
+    fn look_under(&mut self, author: &str) -> Result<(), String> {
+        if self.authors.insert(names::key(author)) {
+            self.taken.extend(index::folder_keys_under(self.data, author).map_err(|e| e.detail)?);
+        }
+        Ok(())
+    }
+}
+
 /// Adds one book (one or several formats of it). Returns its folder and the files that were
 /// copied into it, or the duplicate found.
-fn add_book(library: &Path, files: &[PathBuf], known: &mut BTreeMap<String, String>, taken: &mut HashSet<String>, now: i64) -> Result<Result<(String, Vec<PathBuf>), Skipped>, Skipped> {
+fn add_book(library: &Path, files: &[PathBuf], known: &mut Known, now: i64) -> Result<Result<(String, Vec<PathBuf>), Skipped>, Skipped> {
     let failed = |file: &Path, detail: String| Skipped { file: file.display().to_string(), detail };
     // the same bytes as a file of the library: nothing to add
     let mut fresh: Vec<(&PathBuf, String)> = Vec::new();
     for file in files {
         let (hash, _) = hash_file(file).map_err(|e| failed(file, e.to_string()))?;
-        match known.get(&hash) {
+        match known.title_of(&hash).map_err(|e| failed(file, e))? {
             Some(title) if files.len() == 1 => return Ok(Err(Skipped { file: file.display().to_string(), detail: title.clone() })),
             Some(_) => {}
             None => fresh.push((file, hash)),
@@ -208,6 +240,8 @@ fn add_book(library: &Path, files: &[PathBuf], known: &mut BTreeMap<String, Stri
     let meta = bookfile::read(source);
     let mut card = card_from_file(&meta, now);
 
+    known.look_under(&names::author_dir(&card.authors)).map_err(|e| failed(source, e))?;
+    let taken = &mut known.taken;
     let mut folder = names::book_dir(&card.authors, &card.title, taken);
     while library.join(&folder).exists() {
         taken.insert(names::key(&folder));
@@ -252,7 +286,7 @@ fn add_book(library: &Path, files: &[PathBuf], known: &mut BTreeMap<String, Stri
         return Err(problem);
     }
     for (_, hash) in fresh {
-        known.insert(hash, card.title.clone());
+        known.brought.insert(hash, card.title.clone());
     }
     Ok(Ok((folder, brought)))
 }
@@ -291,18 +325,22 @@ pub(crate) fn add_files<F>(library: &Path, data: &Path, files: Vec<PathBuf>, ign
 where
     F: Fn(usize, usize),
 {
-    read_marker(library).ok_or_else(|| AppError::new("libraryUnreachable", library.display()))?;
-    // the index must know every file of the folder before duplicates are looked for
-    index::scan(library, data, |_, _| {})?;
-    let mut known = index::file_hashes(data)?;
-    let mut taken: HashSet<String> = index::folders(data)?.iter().map(|f| names::key(f)).collect();
+    let marker = read_marker(library).ok_or_else(|| AppError::new("libraryUnreachable", library.display()))?;
+    // Duplicates are looked for in the index: one never read to the end, or of another library,
+    // is read first. Otherwise it is taken as it is, the folder being watched: a book put in the
+    // folder by another hand a moment before, and not read yet, can be added a second time (the
+    // page of duplicates finds it).
+    if !index::holds(data, &marker.id) {
+        index::scan(library, data, |_, _| {})?;
+    }
+    let mut known = Known { data, brought: HashMap::new(), taken: HashSet::new(), authors: HashSet::new() };
 
     let groups = group(files);
     let mut report = AddReport { ignored, ..Default::default() };
     let mut folders: Vec<String> = Vec::new();
     progress(0, groups.len());
     for (n, files) in groups.iter().enumerate() {
-        match add_book(library, files, &mut known, &mut taken, now) {
+        match add_book(library, files, &mut known, now) {
             Ok(Ok((folder, brought))) => {
                 folders.push(folder);
                 // the book is in the library, card and all: its originals can go
@@ -322,12 +360,17 @@ where
         }
         progress(n + 1, groups.len());
     }
+    // The new folders alone are read into the index (their thumbnails made), and their books
+    // sent back.
     if !folders.is_empty() {
-        index::scan(library, data, |_, _| {})?;
-        let by_folder: HashMap<String, i64> = index::load(data)?.into_iter().map(|b| (b.path, b.id)).collect();
-        report.added = folders.iter().filter_map(|f| by_folder.get(f).copied()).collect();
+        index::read_places(library, data, &folders, &[])?;
+        for folder in &folders {
+            if let Some(book) = index::book_at(data, folder)? {
+                report.added.push(book.id);
+                report.books.push(book);
+            }
+        }
     }
-    report.view = library::load(data)?;
     Ok(report)
 }
 
@@ -370,15 +413,18 @@ mod tests {
         assert_eq!(Card::read(&library.join("Terry Pratchett/Sourcery")).unwrap().title, "Sourcery");
         // the originals are still there
         assert!(inbox.join("download (3).epub").is_file());
-        let view = report.view.unwrap();
-        assert_eq!(view.books.len(), 2);
-        assert!(view.books.iter().all(|b| report.added.contains(&b.id)));
+        // the books added are sent back, as the window shows them
+        assert_eq!(report.books.iter().map(|b| b.id).collect::<Vec<_>>(), report.added);
+        assert_eq!(report.books.iter().map(|b| b.title.as_str()).collect::<Vec<_>>(), vec!["Mort", "Sourcery"]);
+        assert_eq!(report.books[0].path, "Terry Pratchett/Mort");
+        assert!(report.books[0].has_cover && report.books[0].thumb.as_ref().is_some_and(|t| crate::library::thumbs_dir(&data).join(t).is_file()));
 
         // the same files again: nothing is added, and the user is told which book they are
         let again = add(&library, &data, &[inbox.join("download (3).epub"), inbox.join("more")], 1_795_429_900, |_, _| {}).unwrap();
         assert_eq!((again.added.len(), again.duplicates.len()), (0, 2));
         assert_eq!(again.duplicates[0].detail, "Mort");
-        assert_eq!(again.view.unwrap().books.len(), 2);
+        assert!(again.books.is_empty());
+        assert_eq!(index::load(&data).unwrap().len(), 2);
 
         // another book with the same title and author gets its own folder
         fs::write(inbox.join("Mort - Terry Pratchett.azw3"), b"another edition").unwrap();
@@ -394,6 +440,47 @@ mod tests {
         let _ = fs::remove_dir_all(&data);
         assert_eq!(crate::folder::open(&data, &library, 0).unwrap().books.len(), 3);
         crate::folder::index::close(&data);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn an_adding_reads_its_own_folders_alone() {
+        let tmp = std::env::temp_dir().join(format!("armarius-add-alone-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let (library, data, inbox) = (tmp.join("library"), tmp.join("data"), tmp.join("Downloads"));
+        crate::folder::open(&data, &library, 0).unwrap();
+        fs::create_dir_all(&inbox).unwrap();
+        fs::write(inbox.join("Mort - Terry Pratchett.epub"), b"a book").unwrap();
+        let first = add(&library, &data, &[inbox.join("Mort - Terry Pratchett.epub")], 0, |_, _| {}).unwrap();
+        assert_eq!(first.added.len(), 1);
+
+        // a book put in the folder by another hand, which the index has not read (nothing watches
+        // the folder here); and a folder of the name the next book would take, not a book
+        let by_hand = library.join("Terry Pratchett/Eric");
+        fs::create_dir_all(&by_hand).unwrap();
+        Card { format: crate::folder::card::CARD_FORMAT, id: "by-hand".into(), title: "Eric".into(), authors: vec!["Terry Pratchett".into()], ..Default::default() }.write(&by_hand).unwrap();
+        fs::create_dir_all(library.join("Terry Pratchett/Sourcery")).unwrap();
+        fs::write(inbox.join("Sourcery - Terry Pratchett.mobi"), b"another book").unwrap();
+        fs::write(inbox.join("again.epub"), b"a book").unwrap();
+        let second = add(&library, &data, &[inbox.join("Sourcery - Terry Pratchett.mobi"), inbox.join("again.epub")], 0, |_, _| {}).unwrap();
+        // the new book only: its folder is read, not the library's
+        assert_eq!((second.added.len(), second.duplicates.len()), (1, 1));
+        assert_eq!(second.duplicates[0].detail, "Mort");
+        assert_eq!(second.books[0].path, "Terry Pratchett/Sourcery (2)");
+        let known: Vec<String> = index::load(&data).unwrap().into_iter().map(|b| b.title).collect();
+        assert_eq!(known.len(), 2, "the book put by hand is not read by an adding: {known:?}");
+        // the book just added is known by its content at the next adding
+        let third = add(&library, &data, &[inbox.join("Sourcery - Terry Pratchett.mobi")], 0, |_, _| {}).unwrap();
+        assert_eq!(third.duplicates.len(), 1);
+
+        // an index lost (deleted, or set aside) is read whole first: the duplicates are found in it
+        index::close(&data);
+        fs::remove_file(index::index_path(&data)).unwrap();
+        fs::write(inbox.join("Mort again.epub"), b"a book").unwrap();
+        let after = add(&library, &data, &[inbox.join("Mort again.epub")], 0, |_, _| {}).unwrap();
+        assert_eq!((after.added.len(), after.duplicates.len()), (0, 1));
+        assert_eq!(index::load(&data).unwrap().len(), 3);
+        index::close(&data);
         let _ = fs::remove_dir_all(&tmp);
     }
 

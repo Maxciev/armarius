@@ -17,6 +17,8 @@
 //!   `tag:` with a value, and a word typed key by key (one search per key, as the window asks);
 //! - the lists of filters (`folder::find::facets`);
 //! - one book changed: its card written again, then `folder::index::refresh` timed;
+//! - one book added: a file of a few bytes, through `folder::add::add` (the book taken away
+//!   again after each run, not timed);
 //! - the reading after an update: the index marked as made by an earlier version (which marks
 //!   every card to be read again, as `open` in `folder/index.rs` does) and the thumbnails removed,
 //!   then `scan` again.
@@ -36,14 +38,14 @@
 
 use armarius_lib::folder::card::Card;
 use armarius_lib::folder::find::{self, Filters};
-use armarius_lib::folder::{self, index};
+use armarius_lib::folder::{self, add, index};
 use armarius_lib::library;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 /// The measures a ceiling can be put on, and what each one is.
-const CEILINGS: [(&str, &str); 17] = [
+const CEILINGS: [(&str, &str); 18] = [
     ("first-reading", "the first reading of the folder"),
     ("opening", "an opening with nothing to do"),
     ("stale", "the index opened and asked whether it is up to date"),
@@ -57,6 +59,7 @@ const CEILINGS: [(&str, &str); 17] = [
     ("typed", "a word typed key by key, every search in all"),
     ("facets", "the lists of filters"),
     ("book-changed", "one book changed"),
+    ("book-added", "one book added"),
     ("after-update", "the reading after an update"),
     ("opening-after-update", "the first opening after an update"),
     ("sent-per-book", "the bytes `get_library` sends per book (bytes, not milliseconds)"),
@@ -145,6 +148,9 @@ fn as_after_an_update(data: &Path) {
     let _ = fs::remove_dir_all(library::thumbs_dir(data));
 }
 
+/// The author of the books `measure` adds (and takes away): a name no made-up library holds.
+const MEASURED_AUTHOR: &str = "Measured Author";
+
 fn usage() -> ! {
     eprintln!("usage: measure <library> <work folder> [--runs N] [--scan-runs N] [--only fast] [--ceiling <measure>=<limit>]...");
     eprintln!("measures a ceiling can be put on:");
@@ -198,7 +204,11 @@ fn main() {
     let (times, report) = timed(
         scans,
         || {
+            // (the index let go first: Windows does not delete a file held open, and a data
+            // folder left whole made the runs after the first readings with nothing to do)
+            index::close(&data);
             let _ = fs::remove_dir_all(&data);
+            assert!(!data.exists(), "the data folder could not be emptied");
         },
         || index::scan(&library_dir, &data, |_, _| {}).expect("scan"),
     );
@@ -323,6 +333,36 @@ fn main() {
     table.push(Timing { key: "book-changed", name: "One book changed (`refresh`, after its card is written)".into(), times, note: String::new() });
     fs::write(dir.join("book.json"), &original).expect("the card put back");
     index::refresh(&library_dir, &data, book.id, &book.path).expect("refresh");
+
+    // ------------------------------------------------ One book added
+    // A file of a few bytes, another at each run (the same bytes would be found a duplicate),
+    // added as the window adds one: `add::add`, from a folder beside the library. The book added
+    // at the run before is taken away first (not timed), and the index told, as the watcher
+    // tells it of a folder removed by hand.
+    let inbox = work.join("inbox");
+    let added_folder = |k: usize| format!("{MEASURED_AUTHOR}/Measured Book {k}");
+    let take_away = |k: usize| {
+        if k > 0 {
+            let _ = fs::remove_dir_all(library_dir.join(added_folder(k)));
+            index::read_places(&library_dir, &data, &[added_folder(k)], &[]).expect("the index told");
+        }
+    };
+    let mut k = 0;
+    let (times, report) = timed(
+        runs,
+        || {
+            take_away(k);
+            k += 1;
+            let _ = fs::remove_dir_all(&inbox);
+            fs::create_dir_all(&inbox).expect("the inbox");
+            fs::write(inbox.join(format!("Measured Book {k} - {MEASURED_AUTHOR}.epub")), format!("a book added to be timed, {k} at {now}")).expect("the book's file");
+        },
+        || add::add(&library_dir, &data, std::slice::from_ref(&inbox), now, |_, _| {}).expect("add"),
+    );
+    table.push(Timing { key: "book-added", name: "One book added (`add::add`, a file of a few bytes)".into(), times, note: books_count(report.added.len()) });
+    take_away(k);
+    let _ = fs::remove_dir_all(library_dir.join(MEASURED_AUTHOR));
+    let _ = fs::remove_dir_all(&inbox);
 
     // ------------------------------------------------ The reading after an update
     if !fast_only {

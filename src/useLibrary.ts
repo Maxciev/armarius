@@ -48,8 +48,9 @@ export function useLibrary(fail: (error: unknown) => void) {
   const [status, setStatus] = useState<"loading" | "ready" | "empty">("loading");
   const [openMs, setOpenMs] = useState<number | null>(null);
 
-  // The first opening after an update reads the whole folder again: how far it has gone is shown
-  // (sent by `get_library` while it reads, see `library.rs`), until the library is there.
+  // The first opening after an update reads the whole folder again, and so does "Read the folder
+  // again": how far it has gone is shown (sent by `get_library` and by `rescan_library` while they
+  // read, see `library.rs` and `lib.rs`), until the library is there.
   const [readingFolder, setReadingFolder] = useState<ReadingProgress | null>(null);
   useEffect(() => {
     const unlisten = listen<ReadingProgress>("library-reading", (e) => setReadingFolder(e.payload));
@@ -80,15 +81,15 @@ export function useLibrary(fail: (error: unknown) => void) {
     };
   }, []);
 
-  // Read again by hand: the Rust side tells nothing of how far it is, nor has a way to stop it.
+  // Read again by hand: how far it is comes as at the opening; there is no way to stop it.
   const [rescanning, setRescanning] = useState(false);
   // What is being done, in the one place (`underWay.ts`): the folder read, at the opening or by
   // hand, and the thumbnails made after.
-  const openingRead = status === "loading" ? readingFolder : null;
+  const folderRead = status === "loading" || rescanning ? readingFolder : null;
   useEffect(() => {
-    if (openingRead || rescanning) doing({ kind: "reading", progress: openingRead });
+    if (folderRead || rescanning) doing({ kind: "reading", progress: folderRead });
     else over("reading");
-  }, [openingRead, rescanning]);
+  }, [folderRead, rescanning]);
   useEffect(() => {
     if (thumbs && thumbs.done < thumbs.total) doing({ kind: "thumbnails", done: thumbs.done, total: thumbs.total });
     else over("thumbnails");
@@ -153,6 +154,8 @@ export function useLibrary(fail: (error: unknown) => void) {
     reading.current = true;
     putAway();
     const asked = libLine.current.ask();
+    // (how far an earlier reading went is not this one's)
+    setReadingFolder(null);
     setRescanning(true);
     try {
       const { view, report } = await invoke<{ view: LibraryView; report: ScanReport }>("rescan_library");
