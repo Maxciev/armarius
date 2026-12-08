@@ -6,6 +6,8 @@ Rewritten on 2026-12-02 after an audit of version 0.4.0: the code, the tests, an
 
 Brought up to date on 2026-12-06 after a review of version 0.5.0 (the Rust, the interface, and the window looked at on the test library): version 1.0 is cut into five steps, what does not serve them goes after it, and the review's findings are in the audit ("Review of 2026-12-06").
 
+Brought up to date on 2026-12-08, after version 0.6.0: version 0.7 is cut into its sessions (the audit, "The sessions of version 0.7"), and what a look at the window found missing for a version 1.0 worth the name has its line under the step it belongs to (the audit, "Review of 2026-12-08").
+
 ## The aim
 
 The best e-book library there is: **fast, simple, beautiful, and yours**.
@@ -43,11 +45,13 @@ Before the first announcement. Nothing here shows on screen; all of it is what t
 
 ### Fast at any size
 
+- **Timed in the window, not beside it.** Every figure below was taken outside the application's window (the Rust side alone, or a browser with a stand-in). What a person sees was never timed: from the start to the page's head and to the first covers, a key to the list drawn, a book changed to the wall drawn, the frames of a scroll, the window's memory. Version 0.7 begins there.
 - A book changed no longer reads the library again (2026-12-03), but the window still builds its lists again from every book at each change: the order, the series, the authors, the languages, about 0.7 s at 100,000 books. They should change by the book that changed.
 - A book changed also asks the releases, the filters' lists, the shelves and the search again; they should be asked when what they show changed.
 - Adding one book reads the whole folder twice, loads the whole library and sends it back to the window (`folder/add.rs`): the new folders alone should be read, and the book sent.
-- At the start the window draws nothing until the library has come, and the library is loaded twice at once (`get_library`, `get_releases`): the page's head and an empty wall at once.
-- The window's code is one file of 1.7 MB: the 17 languages, and the Settings, "To organize" and E-readers pages, loaded when they are asked for.
+- At the start the window draws nothing until the library has come, and the library is loaded twice at once (`get_library`, `get_releases`): the page's head and an empty wall at once. Before the script has run the window is blank (`index.html` holds nothing): the frame painted first, in the colours of the theme last shown.
+- The window's code is one file of 1.7 MB, of which the 17 languages are 1.1 MB (one language is 70 to 80 KB): the language shown and English at the start, the others when they are chosen; the Settings, "To organize" and E-readers pages loaded when they are asked for.
+- An index that cannot be opened (damaged, or not a database) keeps the library shut: it is set aside and made again from the folder, and the window says so.
 - The table orders its books twice and draws every row again at each key; a thumbnail is made by decoding the cover at its full size.
 - **Budgets**, at 100,000 books made up by `examples/make_library.rs` and timed by `examples/measure.rs` on the maintainer's computer, release profile (measured 2026-12-03 on `main` after session 2, today's figure in brackets; at 10,000 books each is about a tenth or less; see the journal):
   - a search answered in 50 ms, whatever is typed (a word 1.2 ms, `tag:` 46 ms: hold; a word with a wrong letter 17.6 ms since session 6 (84 ms before): holds; one letter 73 ms since session 6 (177 ms before): not yet. Session 6's figures were taken on a busier computer, where the same code took 238 to 282 ms for one letter); typing never waits for the list (holds since 2026-12-03: a word of nine letters is one search, each key drawn within 30 ms, outside the window; since 2026-12-05 the wait after a key is twice what the answers take, 200 ms at most, so a small library is asked at each key);
@@ -55,7 +59,7 @@ Before the first announcement. Nothing here shows on screen; all of it is what t
   - opening with nothing to do in 300 ms (600 ms), and the window sent at most 5 MB (54 MB, 544 bytes a book: what it is sent must become the page it shows, see "The index does the searching");
   - a book changed in 20 ms (12 ms: holds);
   - the first reading of the folder in 4 minutes, and the reading after an update no longer than the first (3.5 and 4.5 min before session 2, with covers smaller than real ones), the window answering throughout and showing the progress (it waited 5 min 21 s at the first opening after an update before session 2; it no longer waits, and since 2026-12-03 the progress is shown);
-  - not measured yet: scrolling that never drops a frame, and the time the window takes to show the library it is sent.
+  - not measured yet: the application's own start (from the click to the page's head), scrolling that never drops a frame, the time the window takes to show the library it is sent, and the memory it holds.
 - These budgets in the workflow, at 10,000 books (a search for a word, the opening, the bytes sent per book): not before `measure` can fail above a ceiling and the spread of GitHub's runners is known (see the journal).
 
 ### Tidying
@@ -77,7 +81,17 @@ Version 1.0 makes four promises: no book is lost and every failure is said; 100,
 | 0.7 | Fast at 100,000 | "Fast at any size"; "The index does the searching" |
 | 0.8 | Everyday gestures | "Getting around"; "Finding"; "Acting on several books" |
 | 0.9 | Beautiful, and for everyone | "Simpler"; "Seen and reached by everyone"; the first screen offering a bookcase |
-| 1.0 | Three systems, tried for real | "macOS and Linux"; "Converting and covers"; one run through the whole application; the website and the trademark |
+| 1.0 | Three systems, tried for real | "macOS and Linux"; "Converting and covers"; "Before it is called 1.0"; the website and the trademark |
+
+### Version 0.7: fast at 100,000
+
+Nothing new is shown: the same pages and the same gestures, faster. Done when the budgets of "Fast at any size" hold at 100,000 books, timed in the application's window, and those that can be are checked at 10,000 books by the workflow. Three parts, in the order they are felt; the sessions (20 to 28) are in the [audit](AUDIT.md).
+
+1. **Timed in the window** (session 20). The application built for release, started on the made-up libraries and driven through WebView2's debugging port: what a person sees is timed, before anything is changed. The same run is the "one run through the whole application" of each release from here on.
+2. **Felt at any size** (sessions 21 and 22). The start: the frame at once, the page's head before the library has come, one language loaded and not seventeen, the pages loaded when asked for. The Rust side's small costs: one book added reads its own folders, the filters' lists, an index that cannot be opened made again. These serve a library of 2,000 books as much as one of 100,000.
+3. **The index answers, the window shows** (sessions 23 to 26). The index gains columns and a key of order; one question takes the words, the filters and the order, and answers the numbers of the books in order; the wall and the table ask for the lines they draw; the Series and Authors pages ask a question of their own; what is sent whole today becomes "ask again". Everything version 0.8 adds (a home page, the wall grouped, several books edited) is written on this, which is why it comes first.
+
+Then the budgets in the workflow (27) and the release (28). Beside the sessions, what the maintainer finds while using Armarius is put right as it comes, as in 0.6; a new field of work is not opened.
 
 ### macOS and Linux
 
@@ -90,8 +104,8 @@ Version 1.0 makes four promises: no book is lost and every failure is said; 100,
 
 Everything under "Finding" stands on this.
 
-- Ordering is done in the index too. (Searching and filtering are, since 2026-12-02: the details are in columns and a full-text table, SQLite FTS5. The order is still the window's, which knows each language's alphabet.)
-- The window receives the page it shows and what changed, not the whole library at each change.
+- Ordering is done in the index too. (Searching and filtering are, since 2026-12-02: the details are in columns and a full-text table, SQLite FTS5. The order is still the window's, which knows each language's alphabet.) Once the index orders, the window orders nothing: two orders cannot differ.
+- The window receives the numbers of the books in order (some 400 KB at 100,000 books; a search already answers numbers alone), asks for the lines of the books it draws, and is told what changed; not the whole library at each change.
 - What stands in the way (see the audit): the index keeps a book as one piece of text, with no column to order on; the alphabet of each language is the window's, so the index needs a key of order per book, made for the language shown and made again when it changes; the search answers every book found, where it should answer a page and a count; the Series and Authors pages are built in the window from every book, and need a question of their own.
 - The folder is watched (done 2026-12-06, see the journal: "The folder watched"): a book added, changed or removed from outside (put back from the recycle bin, moved by hand, a sync tool) shows within a few seconds without "Read the library again". To try in the application's window on the maintainer's library: books put back from the recycle bin, a folder moved out and back, a synced folder (OneDrive, Dropbox, Syncthing), a network share, a disk unplugged; on a Mac.
 
@@ -115,6 +129,7 @@ Done on 2026-12-02 (see the journal): every field searched, by field for those w
 - Merging two books that are the same one; attaching another format to a book.
 - A book dragged onto a shelf or onto the reader.
 - One action that renames every folder cleanly (`Author/Title`, without calibre's number).
+- Ctrl+Z takes back the last gesture, on any page: books marked, removed or put on a shelf, a card changed. Each book keeps its earlier cards; no key reaches them.
 
 ### The first opening, and what Armarius says
 
@@ -122,7 +137,8 @@ Done on 2026-12-02 (see the journal): every field searched, by field for those w
 
 ### Simpler
 
-- The Library's head: seven groups of buttons, on two lines in a window 1,440 wide. Read and unread and the language go into "Filters"; one menu for the order, the same for the wall and the table.
+- The Library's head: seven groups of buttons, on two lines in a window 1,440 wide. Read and unread and the language go into "Filters"; one menu for the order, the same for the wall and the table. Shelves are in the menu and in the head: one place.
+- The menu says "To organize: 1,704" for a library of 1,704 books, at every opening: a debt nobody asked for. The count goes, or counts what the user set aside.
 - Settings is one long page that opens on some thirty swatches: a list of its parts; "Soon" removed; importing a theme and "Make your own with your AI" under "Advanced"; each e-reader's colour on the E-readers page; Hardcover and the Google Books key together as "Sources".
 - A book's page: six buttons of the same weight, then six lines about the cover engine. "Read" and "Mark as read" first, the rest in a menu, the engine explained when it is asked for.
 - In the code: the Library page and the column leave `App.tsx`; one helper for what some sixty commands repeat in `lib.rs`.
@@ -134,9 +150,19 @@ Done on 2026-12-02 (see the journal): every field searched, by field for those w
 - On a wallpaper every text stands on a label, the line under the title and the notices included. On a wood too: in the column of the oak bookcase the counts and the small lines are hard to read on the grain.
 - Sizes, roundings and type from a few named values (26 sizes of text and 20 roundings today, see "All along"), before 1.0: the window gains as much as the themes do.
 - A little movement, a cover under the pointer and one page giving way to another, off when the system asks for less.
+- The other pages held to the Series page, the one that looks finished: one size of card, one line of facts. A book's page above all (six buttons alike, wide empty panels).
+- A message never lies over a page's title (it does on a book's page, 1,440 wide). The menu's entries all have an icon, or none (one of nine has one today).
 - The interface's typeface: the stylesheet asks for Inter, which is not shipped, so Windows shows Segoe UI and a Mac its own. To ship it, or to choose the system's.
 - Narrow windows: the table, the Series page, a column that folds. At 820 wide the table's title, author and series are one letter each; to look at the smallest size the window allows (900).
 - Thumbnails sharp at the largest covers and on dense screens (two sizes instead of one).
+
+### Before it is called 1.0
+
+- **Other people.** One person uses Armarius every day and one has a Mac. Some ten testers whose libraries are unlike the maintainer's (see "How the work is ordered", 3), from version 0.8 on and not at 1.0: each fault real use found so far, no reading and no test had found.
+- **One run through the whole application** at each release, made by the run of version 0.7 ("Timed in the window"): every page opened, a book added, organized, read, converted, sent.
+- **A guide**, a few pages on the website: the first library, coming from calibre, an e-reader, what the folder holds. "What is new", shown once after an update.
+- **Coming from calibre**: custom columns other than a series are not read (`calibre.rs`). The first opening says which ones a library has, and that they stay untouched in calibre's own file ("Fields of one's own" is after 1.0).
+- What "What only the maintainer can try" lists in the audit, done or said as not done: the power cut, two computers and a sync tool, a real Mac, a Kindle.
 
 ### Missing books, buying, organizing (carried over)
 

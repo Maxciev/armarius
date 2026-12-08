@@ -2,7 +2,7 @@
 
 What is solid, what is weak and what is wrong in Armarius, and the work that follows from it. The order of the work is in the [roadmap](ROADMAP.md); what was done and why is in the [journal](JOURNAL.md).
 
-First made on 2026-12-02 on version 0.4.0 (the code, the tests, every page of the application). Brought up to date on 2026-12-03, after the four commits that followed it on `main` and the three branches written the same day. A review of version 0.5.0 was added on 2026-12-06 ("Review of 2026-12-06").
+First made on 2026-12-02 on version 0.4.0 (the code, the tests, every page of the application). Brought up to date on 2026-12-03, after the four commits that followed it on `main` and the three branches written the same day. A review of version 0.5.0 was added on 2026-12-06 ("Review of 2026-12-06"), and one of version 0.6.0 on 2026-12-08, with the sessions of version 0.7 ("Review of 2026-12-08").
 
 ## How this was checked
 
@@ -574,3 +574,166 @@ What only the maintainer can try before the tag, in the application's window (th
 ### What 0.6 leaves to the versions after it
 
 So that no session takes them in: a book changed that builds the window's lists again, the adding that reads the folder twice, the window drawing nothing while the library is awaited, the code in one file (0.7); the home page, the Tags page, several books edited at once (0.8); the first screen offering a bookcase, a second size of thumbnail, the focus that follows the page (0.9); Linux (1.0). Of "Checked at every change", the 59 rules turned off and the tests of the table, a book's page, the reader, the settings and "To organize" serve no promise of 0.6 and wait for a session of their own.
+
+## Review of 2026-12-08, on version 0.6.0
+
+Made to cut version 0.7 into its sessions and to say what a version 1.0 still lacks, on `main` at `6f48f03` (version 0.6.0).
+
+- Read: the roadmap, this page and the journal, whole; each line of "The sessions of version 0.7" was looked up in the code.
+- Looked at: the window in a browser on the test library (1,704 books, the stand-in for the Rust side), 1,440 by 900: the Library as a wall and as a table, a book's page, Series, Missing books, "To organize", Settings; the plain light and dark themes and the oak bookcase. gstack's `/browse` was not among this session's skills; the desktop app's own browser was used.
+- Not done: nothing was built, run or timed; nothing was tried in the application's window, on a real library or at 100,000 books.
+
+### Where version 0.6 leaves Armarius
+
+- **What is there.** Seven versions in the eleven days from 0.1.0 (2026-11-27) to 0.6.0, sixteen days after the first commit. Some 50,900 lines of Rust and 29,300 of interface (the stylesheet is 4,829 of them), 107 commands, 388 tests of the Rust and 342 of the interface (the journal's last counts). Of the seven serious points of 2026-12-02, six are closed in the code and the seventh, "the whole library lives in the window", is version 0.7.
+- **Real use finds what reading does not.** Every fault the maintainer met while using a build had passed the reviews and the tests: the opening of a library on a synced folder (40 s for 1,811 books, 2026-12-05), the search that felt late, the values of "What changes" not shown, an album cut over several screens, two files of a book given one name. The window is where the faults are, and nothing drives it but a person's hands: every entry of the journal since 2026-12-02 ends on "not tried in the application's window", and none of the fourteen points of "What only the maintainer can try" is marked as done. Session 20 is the answer to this as much as to the figures.
+- **The order of the work was not kept.** Version 0.6 took in four things beside its sessions (PDF files, comics read as pages, a PDF made into a CBZ, two more stores), each asked for by the maintainer while using it. The roadmap's first rule ("no new field of work") says otherwise. Version 0.7 says what it does with such things: put right as they come, no new field opened.
+- **What grows without being asked.** 77 `eslint-disable` in `src/` (67 on 2026-12-03); 30 sizes of text in the stylesheet (26 on 2026-12-06); `lib.rs` at 1,887 lines (1,629 after "Tidying"); `arbitrate` still one function.
+
+### Findings
+
+| Finding | Where | |
+|---|---|---|
+| Of the 1.7 MB of the window's code, the 17 languages are 1.14 MB (their JSON without its spaces; English 67 KB, French 80 KB): all are taken in when the script is built, one is shown **[seen]** | `src/i18n.ts:7` | medium; session 21 |
+| Nothing is painted before the script has run: the page holds an empty `#root` **[seen]** | `index.html` | medium; session 21 |
+| Adding one book still reads the folder twice, loads the index, then the library **[seen]** | `folder/add.rs:296`, `:326-330` | high; session 22 |
+| No code looks at whether the index is damaged: one that cannot be opened keeps the library shut (open since session 2) **[seen]** | `folder/index.rs` | medium; session 22 |
+| The index keeps a book as one text (`view`), with no column to order on. A search already answers numbers alone (`Found.ids`), so "the numbers in order" is one step from here, not a new way of asking **[seen]** | `folder/index.rs:154-165`, `folder/find.rs:506` | sessions 23 and 24 |
+| No test, script or note starts the application and drives its window **[seen]** | `scripts/`, `.github/` | high; session 20 |
+| A message lies over the title of a book's page for as long as it shows (15 s, 45 for a failure), 1,440 wide **[seen]** | `src/components/Messages.tsx` | low; 0.9 |
+| No key takes back the last gesture: nothing in `src/` listens for Ctrl+Z, though each book keeps its earlier cards **[seen]** | `src/gestures.ts` | medium; 0.8 |
+| The menu counts every book of the library as "To organize" (1,704 of 1,704), at every opening | the menu | low; 0.9 |
+| Shelves are reached from the menu and from the Library's head; one entry of the menu's nine has an icon | `src/App.tsx` | low; 0.9 |
+| calibre's custom columns other than a series are not read **[seen]**; whether the first opening says so was not looked at | `calibre.rs:118-134` | medium; 1.0 |
+
+What the window shows, beside the table: the Series page is still the one that looks finished; the dark theme holds together better than the light one, which is grey on grey with a pill for every control; on the oak bookcase the titles hang under each shelf's board, on the back of the shelf below, and the column's small lines are still lost in the grain.
+
+## The sessions of version 0.7
+
+Written on 2026-12-08, on `main` at `6f48f03` (version 0.6.0). Version 0.7 is the roadmap's second step to 1.0, "Fast at 100,000". It shows nothing new: the same pages and the same gestures.
+
+The rules are those of the sessions before: one branch and one pull request each, the checks of the workflow pass on the pull request, the roadmap loses its line, the journal gains its entry with what was not tried, and this page's tables are brought up to date. Each session brings the tests of what it writes. One rule more: **a session that says "faster" gives the figure before and after**, from `measure` or from session 20's run. The made-up libraries go in a folder of their own under a work folder, never at a disk's root.
+
+| | Session | Touches | Starts after |
+|---|---|---|---|
+| 20 | Timed in the window | new files only (`scripts/`), and `examples/measure.rs` | nothing |
+| 21 | The start | `index.html`, `src/main.tsx`, `src/i18n.ts`, the pages loaded by `src/App.tsx`, `useLibrary`, `useWatch`; `get_releases` in `lib.rs` | nothing |
+| 22 | The Rust side's small costs | `folder/add.rs`, the filters' lists of `folder/find.rs`, the opening of `folder/index.rs`, `rescan_library` | nothing |
+| 23 | Columns and a key of order | `folder/index.rs`, `folder/find.rs` | 22 |
+| 24 | One question, the numbers in order | `folder/find.rs`, new commands in `lib.rs`, the two stand-ins (`src/testing/backend.ts`, `src/devMock.ts`) | 23 |
+| 25 | The window shows what it asks | `src/`, alone on it | 21, 24 |
+| 26 | Series, Authors and the rest from the index | `src/`, `library.rs`, the commands of `lib.rs` that load the library | 25 |
+| 27 | The budgets in the workflow | `.github/workflows/ci.yml`, `examples/measure.rs` | 20, 26 |
+| 28 | Version 0.7 published | the version, the documents | everything above merged |
+
+Sessions 20, 21 and 22 can run together. From 23 to 26 the sessions follow one another: they are one change, cut so that each pull request passes alone. If that change takes longer than the rest, what sessions 20 to 22 bring can be published by itself.
+
+### 20. Timed in the window
+
+New files only, as session 4 was. Nothing in the product changes.
+
+- A script starts the application built for release on a made-up library (`ARMARIUS_DATA_DIR`), with WebView2's debugging port open (`WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS`), and drives the window through it.
+- Timed at 1,000, 10,000 and 100,000 books, each several times: from the start to the page's head, and to the first covers; a key typed (one letter, a word) to the list drawn; a book marked read to the wall drawn again; a scroll down the wall and down the table (the frames longer than 16 ms, and the longest); the bytes the window is sent at the opening; the memory it holds once open.
+- The made-up covers at the size of real ones (the journal says they were smaller), so that the thumbnails and the scroll are timed on what a real library gives.
+- `measure` takes ceilings and fails above one (session 27 needs it).
+- A second way to use the run: every page opened one after the other and a picture kept of each. It is the "one run through the whole application" of a release.
+- Windows only: WebKit on a Mac has no such port. Said in the journal.
+
+Done when: the journal has the table for 0.6.0, the roadmap's "not measured yet" are figures, and the budgets that concern the window are set from them.
+
+### 21. The start
+
+On `src/` and one command. What the window does before the library has come.
+
+- `index.html` paints the frame (the column, the page's ground) in the colours of the theme last shown, before the script has run.
+- The page's head and an empty wall are drawn while the library is awaited (`src/App.tsx:810`: the menu is there and the page is empty today, or holds one sentence while the folder is read).
+- The library is asked once: `get_releases` no longer loads it beside `get_library`.
+- The language shown and English are loaded at the start, the fifteen others when one is chosen (`import.meta.glob` without `eager`); the tests of the languages keep reading every file.
+- Settings, "To organize", E-readers and Missing books are loaded when they are asked for, as the reader already is.
+
+Done when: a test of the window shows the head drawn before the library answers; the first file of the build is under a figure the session sets (some 500 KB are expected, of 1.7 MB); session 20's run gives the start before and after.
+
+### 22. The Rust side's small costs
+
+Rust only, in files session 21 does not touch.
+
+- One book added reads its new folders alone and sends back the book, not the library (`folder/add.rs:296`, `:326-330`).
+- The filters' lists in 50 ms at 100,000 books (113 ms): an index on the publisher, the five counts not made again when nothing they count changed; a ranked search asks the full-text table once (`folder/find.rs`).
+- An index that cannot be opened is set aside under another name and made again from the folder; the thumbnails are kept, and the window is told.
+- The reading after an update takes no longer than the first reading (4.5 min against 3.5 at 100,000 books).
+- "Read the folder again" sends how far it is (`rescan_library` sends nothing; session 17 shows a bar with no measure).
+
+Done when: `measure` gives a book added at 100,000 books before and after; a test damages the index and the library opens with its books; the bar of a reading by hand moves.
+
+### 23. Columns and a key of order
+
+Rust only. What the roadmap's "The index does the searching" says stands in the way.
+
+- A column for each thing a list is ordered or grouped on: the title, the author as sorted, the series and its number, the cycle and its number, the first publication, the date added, the rating, read or not. Written with `view`, in the same write.
+- A key of order for each book and each of these names, made for the language shown and made again when it changes. To decide in the session, and to write down: a key made by a collation in Rust, or the place of each book in the order. From session 25 the window orders nothing, so the two orders need not agree; until then the session checks its order against the window's (`Intl.Collator`) on names in the 17 languages and writes down where they differ.
+- Series and authors are rows of the index: the name, its key, how many books, the years, the first covers.
+- What each e-reader holds goes into a table, so that the filter by reader is asked in SQL.
+- The index's version changes: every card is read once more at the first opening after the update. The thumbnails are not made again, and the window does not wait (session 2).
+
+Done when: a test reads SQLite's plan and an ordered question walks an index; the order of a thousand names is the window's, or the differences are listed; at 100,000 books the reading after the update takes no longer than the first.
+
+### 24. One question, the numbers in order
+
+Rust, and the two stand-ins. The commands the window has today stay until session 26, so that each pull request passes.
+
+- One question takes the words, the filters and the order, and answers how many books and their numbers in order, as bytes (400 KB at 100,000 books). A search already answers numbers alone; what changes is the order, and the case with no word.
+- The lines of some books, by their numbers: what the wall and the table draw (title, authors, series and number, the thumbnail, read, the e-readers' dots, the formats), a few hundred at a time. One book whole, for its page.
+- The list of series and the list of authors, each with its words: a word finds a series by its books too.
+- The two stand-ins answer the same questions as the Rust side, from the test library.
+
+Done when: `measure` gives each order, with no word, a word, one letter and two filters, under 50 ms at 100,000 books; one letter is 73 ms today.
+
+### 25. The window shows what it asks
+
+On `src/`, alone on it. The largest change to the window since it was written, and the one 0.8 stands on.
+
+- The wall and the table hold the numbers in order and ask for the lines of what is drawn and of a screen ahead. The lines are kept, within a number. A line that has not come yet shows a place in its stead: the scroll never waits.
+- The choice, Shift with a click, Ctrl+A, the arrows and Delete go by numbers; "choose all" asks for no line.
+- The search, the filters, a shelf's page, the palette, back and forward (the place kept as a book's number) and the reading tabs go through the same question.
+- A book changed has its line asked again, and nothing else. The filters' lists, the shelves and the releases are asked again when an event says that what they show changed (`src/useWatch.ts`, `src/finding.ts`).
+- The table orders nothing and its rows are memoized; the words typed leave `App`.
+
+Done when: the tests of the window pass on the new stand-in, none loosened; in session 20's run at 100,000 books the budgets of the window hold: a key to the list drawn, a book marked read to the wall drawn, a scroll with no long frame.
+
+### 26. Series, Authors and the rest from the index
+
+The window and the commands, after session 25.
+
+- The Series and Authors pages, a series' page and an author's, Missing books, the E-readers' page, the choosing of books in "To organize" and the duplicates each ask their own question. No command loads the library for a side question (the list is in "Review of 2026-12-06").
+- `get_library` no longer carries the books. After an adding, a reading of the folder, an e-reader plugged in or a change from outside, the window is told what changed and asks again what it shows.
+- The Series and Authors pages search through the index: `tag:fantasy` typed there answers (open since 2026-12-02).
+- The commands session 24 kept for this are removed.
+
+Done when: nothing in `src/` holds every book; at 100,000 books the window is sent under 5 MB at the opening (54 MB) and the library opens with nothing to do in 300 ms (600 ms).
+
+### 27. The budgets in the workflow
+
+- At 10,000 books, with `measure`'s ceilings: a search for a word, an opening with nothing to do, the bytes sent at the opening, a book changed. Each ceiling at twice what GitHub's runners give over ten runs, so that only a real slowing fails.
+- The size of the build's first file, with a ceiling.
+- Not in the workflow: session 20's run in the window (it needs the application built for release and a screen). It is run by hand before a release.
+
+Done when: a pull request made to slow the search down fails, and one that changes nothing passes ten times of ten.
+
+### 28. Version 0.7 published
+
+- Session 20's run, both ways, on the build that will be published: the figures against the budgets in the journal, and the pictures of every page looked at.
+- The update from 0.6.0 on Windows and on a Mac. It is the first whose index is made again at 100,000 books' cost: on the maintainer's library, how long the first opening takes, and that the wall shows the right covers after.
+- The README and the website say what 0.7 brings.
+
+What only the maintainer can try before the tag: the update on the real library, on its synced folder; the wall and the table scrolled by hand; a search typed fast; a Mac.
+
+### Two other ways, weighed
+
+Both were put to the maintainer, who chose the whole plan above on 2026-12-08. They are kept here for what each would have cost.
+
+- **Fast up to 20,000 books.** The window keeps every book, and what sessions 20 to 22 bring is joined by lists brought up to date by the book that changed (the order, the series, the authors). Three or four sessions in place of nine, and enough for nearly every real library: at 10,000 books each figure is a tenth of what it is at 100,000. The roadmap's promise becomes "20,000", the seventh serious point of this page stays half done, and every page 0.8 adds is written on lists that the change would take away later.
+- **Version 0.7 in two.** Sessions 20 to 22 published as 0.7, and sessions 23 to 26 as a version of their own before 0.8. The same work in the same order; what is felt at 2,000 books reaches the testers a week sooner, and the large change goes out alone, where a fault it brings is easier to name.
+
+### What 0.7 leaves to the versions after it
+
+So that no session takes them in: the wall grouped by series, author, tag or year, the home page, the Tags page, several books edited at once, Ctrl+Z (0.8: each asks the index a new question, on what session 24 made); a second size of thumbnail, the stylesheet's named values, the Library's head, a book's page, the messages over a title (0.9); Linux, the testers, the guide (1.0). Of "Checked at every change", the rules turned off and the tests of the table, a book's page, the reader, the settings and "To organize" still wait for a session of their own: session 25 rewrites the wall and the table, and brings their tests with it.
