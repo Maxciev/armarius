@@ -158,10 +158,17 @@ fn first_time(profile: &str, reader: &[&str], book_upper: &[String]) -> Plan {
 
 /// The formats a book can be given from its page: those Armarius writes and the book lacks,
 /// with the file each would be made from. A PDF can be made into any of them (the page says the
-/// result is to be checked); comics cannot, as their pictures are not read.
+/// result is to be checked), and, when it is the book's only text and no comic file is beside
+/// it, into a CBZ (`FROM_PAGES`): whether its pages are pictures alone is only known by trying,
+/// and the CBZ is refused with the page's number when one is not. Comics cannot be converted, as
+/// their pictures are not read.
 pub fn offers(book: &[String]) -> Vec<(String, String)> {
     let Some(source) = SOURCES.iter().find(|format| has(book, format)) else { return Vec::new() };
-    WRITABLE.iter().filter(|to| !has(book, to) && *to != source).map(|to| (source.to_string(), to.to_string())).collect()
+    let mut offered: Vec<(String, String)> = WRITABLE.iter().filter(|to| !has(book, to) && *to != source).map(|to| (source.to_string(), to.to_string())).collect();
+    if *source == "PDF" && !COMICS.iter().any(|f| has(book, f)) {
+        offered.push((source.to_string(), FROM_PAGES.to_string()));
+    }
+    offered
 }
 
 #[cfg(test)]
@@ -277,10 +284,15 @@ mod tests {
         let offered: Vec<String> = offers(&book).into_iter().map(|(from, to)| format!("{from}>{to}")).collect();
         assert_eq!(offered, ["MOBI>EPUB", "MOBI>KEPUB", "MOBI>AZW3"]);
         let pdf: Vec<String> = offers(&["PDF".to_string()]).into_iter().map(|(from, to)| format!("{from}>{to}")).collect();
-        assert_eq!(pdf, ["PDF>EPUB", "PDF>KEPUB", "PDF>AZW3"]);
+        // a lone PDF may be pictures of pages (a comic): a CBZ is offered too
+        assert_eq!(pdf, ["PDF>EPUB", "PDF>KEPUB", "PDF>AZW3", "PDF>CBZ"]);
         // what the PDF already gave is not offered again
         let some: Vec<String> = offers(&["PDF".to_string(), "EPUB".to_string()]).into_iter().map(|(from, to)| format!("{from}>{to}")).collect();
         assert_eq!(some, ["EPUB>KEPUB", "EPUB>AZW3"]);
+        let comic: Vec<String> = offers(&["PDF".to_string(), "CBZ".to_string()]).into_iter().map(|(from, to)| format!("{from}>{to}")).collect();
+        assert_eq!(comic, ["PDF>EPUB", "PDF>KEPUB", "PDF>AZW3"]);
+        let cbr: Vec<String> = offers(&["PDF".to_string(), "CBR".to_string()]).into_iter().map(|(from, to)| format!("{from}>{to}")).collect();
+        assert_eq!(cbr, ["PDF>EPUB", "PDF>KEPUB", "PDF>AZW3"]);
         // comics are not read: nothing to offer
         assert!(offers(&["CBR".to_string()]).is_empty());
         assert!(offers(&["KFX".to_string()]).is_empty());
