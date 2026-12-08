@@ -270,13 +270,25 @@ pub fn tidy(library: &Path, folder: &str, open: &mut Open, change: impl Fn(&mut 
     open.write(|card| {
         change(card);
         let stem = names::file_stem(&card.authors, &card.title);
+        // the names given in this pass, as the disk compares them: no file is on the disk under
+        // its new name yet, so looking at the disk alone would give two files the same one
+        let mut taken: BTreeSet<String> = BTreeSet::new();
         for file in &mut card.files {
-            let extension = file.name.rsplit_once('.').map(|(_, e)| e.to_lowercase()).unwrap_or_else(|| file.format.to_lowercase());
-            let wanted = format!("{stem}.{extension}");
+            // ".kepub.epub" is kept whole: cut at its last dot, a KEPUB would take the EPUB's name
+            let extension = crate::bookfile::format_of(Path::new(&file.name))
+                .map(|(_, extension)| extension)
+                .or_else(|| file.name.rsplit_once('.').map(|(_, e)| e.to_lowercase()))
+                .unwrap_or_else(|| file.format.to_lowercase());
+            // two files of one format: the second is "… (2)", as a conversion names it
+            let wanted = (1..)
+                .map(|n| if n == 1 { format!("{stem}.{extension}") } else { format!("{stem} ({n}).{extension}") })
+                .find(|name| !taken.contains(&name.to_lowercase()))
+                .expect("a name not given yet");
             if wanted != file.name && !dir.join(&wanted).exists() && dir.join(&file.name).is_file() {
                 card.renaming.insert(wanted.clone(), file.name.clone());
                 file.name = wanted;
             }
+            taken.insert(file.name.to_lowercase());
         }
     })?;
     // a file that cannot be renamed now (open elsewhere) keeps its name

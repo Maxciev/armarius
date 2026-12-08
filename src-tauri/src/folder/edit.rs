@@ -665,6 +665,56 @@ mod tests {
     }
 
     #[test]
+    fn a_new_title_gives_each_file_a_name_of_its_own() {
+        let (tmp, library, data, id) = library("two-files");
+        // the book has a KEPUB beside its EPUB, as after a conversion for a Kobo, and a second
+        // EPUB, as one made from another format is named
+        let (location, mut open) = Open::book(&library, &data, id).unwrap();
+        let epub = open.card.files[0].name.clone();
+        assert_eq!(epub, "Mort - Terry Pratchett.epub");
+        let extra = [("Mort - Terry Pratchett.kepub.epub", "KEPUB", "a kepub"), ("Mort - Terry Pratchett (2).epub", "EPUB", "another epub")];
+        for (name, _, bytes) in extra {
+            fs::write(open.dir.join(name), bytes).unwrap();
+        }
+        open.write(|card| {
+            for (name, format, bytes) in extra {
+                card.files.push(BookFile { name: name.into(), format: format.into(), size: bytes.len() as u64, sha256: None, converted: None });
+            }
+        })
+        .unwrap();
+        let first = fs::read(open.dir.join(&epub)).unwrap();
+        drop(open);
+
+        let mut edit = form(&details(&library, &data, id).unwrap());
+        edit.title = "Death's Apprentice".into();
+        let book = update(&library, &data, id, &edit, 1_795_429_800).unwrap();
+        assert_ne!(book.path, location.folder);
+        let dir = library.join(&book.path);
+        let card = Card::read(&dir).unwrap();
+        let names: Vec<&str> = card.files.iter().map(|f| f.name.as_str()).collect();
+        assert_eq!(names, ["Death's Apprentice - Terry Pratchett.epub", "Death's Apprentice - Terry Pratchett.kepub.epub", "Death's Apprentice - Terry Pratchett (2).epub"]);
+        assert!(card.renaming.is_empty());
+        // each name is the file it was: none took another's place, none kept its old name
+        assert_eq!(fs::read(dir.join(names[0])).unwrap(), first);
+        assert_eq!(fs::read(dir.join(names[1])).unwrap(), b"a kepub");
+        assert_eq!(fs::read(dir.join(names[2])).unwrap(), b"another epub");
+        let books = fs::read_dir(&dir).unwrap().filter(|e| bookfile::format_of(&e.as_ref().unwrap().path()).is_some()).count();
+        assert_eq!(books, 3);
+
+        // undone, each goes back to the name it had
+        undo(&library, &data, id).unwrap();
+        let dir = library.join(&location.folder);
+        let card = Card::read(&dir).unwrap();
+        let names: Vec<&str> = card.files.iter().map(|f| f.name.as_str()).collect();
+        assert_eq!(names, ["Mort - Terry Pratchett.epub", "Mort - Terry Pratchett.kepub.epub", "Mort - Terry Pratchett (2).epub"]);
+        assert_eq!(fs::read(dir.join(names[0])).unwrap(), first);
+        assert_eq!(fs::read(dir.join(names[1])).unwrap(), b"a kepub");
+        assert_eq!(fs::read(dir.join(names[2])).unwrap(), b"another epub");
+        crate::folder::index::close(&data);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
     fn two_writers_of_one_card_lose_neither_change() {
         use std::sync::{Arc, Barrier};
         let (tmp, library, data, id) = library("two-writers");

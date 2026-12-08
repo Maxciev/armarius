@@ -859,3 +859,14 @@ Asked by the maintainer, in France, who found that Cultura sells ebooks in Engli
 - **Looked at** in the built-in browser on the test library, "Missing books", *Platform Decay* (The Murderbot Diaries, in English): with the window in French, Kobo, Fnac, Cultura ("Lien affilié"), Google Play Books, eBooks.com, Kindle and the two Bookshop.org; in English, the same without Fnac and Cultura. gstack's `/browse` was not among this session's skills; the app's own browser was used.
 - **Checked.** `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm test` (342).
 - **Not tried.** The application's window itself; a purchase at Fnac or Cultura with an English ebook; Cultura's filter on French books (it is the same category).
+
+### Two files of a book given one name, and the uninstaller's icon (2026-12-07)
+Found by the maintainer trying the build of 0.6.0 on his library, before the tag.
+- **What was seen.** A book with an EPUB and the KEPUB made from it, given another title: its card then named both files `Title - Author.epub`. On the disk that name was the KEPUB's, which had lost its `.kepub`; the EPUB kept its old name, which the card no longer knew. Nothing was lost, but "read" and "send the EPUB" took the KEPUB.
+- **Why** (`tidy`, `folder/apply.rs`, written on 2026-12-03, so 0.5 has it too). Two faults in the same loop. The extension was cut at the last dot, so `.kepub.epub` became `.epub`. And a new name was held free when no file had it on the disk, where no file has its new name yet while the names are being chosen: the second file was given the first one's, and took its place in `renaming`, which is kept by new name. A book with two files of one format met the second fault alone.
+- **Now.** The extension is the one `bookfile::format_of` reads, `.kepub.epub` whole. The names given in the pass are kept, without the letters' case as the disk compares them, and a name given is not given again: the second file of a format is "… (2)", as a conversion names it.
+- **Test** (`folder/edit.rs`, `a_new_title_gives_each_file_a_name_of_its_own`): a book with an EPUB, a KEPUB and a second EPUB given a new title, then the change undone; each name is the file it was, both ways. Made to fail by taking the fix away: the three files were all given the first one's name.
+- **The uninstaller's icon** (`tauri.conf.json`): `uninstallerIcon` beside `installerIcon`, the same file. The uninstaller did not show Armarius's icon.
+- **The maintainer's book** was mended by hand: the two files given their names, and the second name in its card.
+- **Not done.** A card already written with two files of one name is not mended by Armarius: the reading does not look for it. Anyone who gave a new title to a book that had a KEPUB, under 0.5, has such a card; the files are all there.
+- **Not tried.** The application's window; the uninstaller, which only an installed build shows.
