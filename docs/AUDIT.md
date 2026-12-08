@@ -599,7 +599,7 @@ Made to cut version 0.7 into its sessions and to say what a version 1.0 still la
 | Adding one book still reads the folder twice, loads the index, then the library **[seen]** | `folder/add.rs:296`, `:326-330` | high; **closed** (session 22): the index is read whole first only when it does not hold this library yet; the new folders alone are read after (`index::read_places`), and the books added are sent back (`AddReport.books`). 30 ms at 10,000 books (5.2 s before) |
 | No code looks at whether the index is damaged: one that cannot be opened keeps the library shut (open since session 2) **[seen]** | `folder/index.rs` | medium; **closed** (session 22): an index SQLite calls damaged or not a database (`PRAGMA quick_check`) is set aside as `index.damaged-<time>.db`, made again from the folder, with a line in the journal of faults, and the window says so (`indexRemade`); the thumbnails are kept |
 | The index keeps a book as one text (`view`), with no column to order on. A search already answers numbers alone (`Found.ids`), so "the numbers in order" is one step from here, not a new way of asking **[seen]** | `folder/index.rs:154-165`, `folder/find.rs:506` | sessions 23 and 24 |
-| No test, script or note starts the application and drives its window **[seen]** | `scripts/`, `.github/` | high; session 20 |
+| No test, script or note starts the application and drives its window **[seen]** | `scripts/`, `.github/` | high; **closed** (session 20): `scripts/window-run.mjs` starts the application built for release and drives it through WebView2's debugging port, by hand and on Windows only; not in the workflow |
 | A message lies over the title of a book's page for as long as it shows (15 s, 45 for a failure), 1,440 wide **[seen]** | `src/components/Messages.tsx` | low; 0.9 |
 | No key takes back the last gesture: nothing in `src/` listens for Ctrl+Z, though each book keeps its earlier cards **[seen]** | `src/gestures.ts` | medium; 0.8 |
 | The menu counts every book of the library as "To organize" (1,704 of 1,704), at every opening | the menu | low; 0.9 |
@@ -616,7 +616,7 @@ The rules are those of the sessions before: one branch and one pull request each
 
 | | Session | Touches | Starts after |
 |---|---|---|---|
-| 20 | Timed in the window | new files only (`scripts/`), and `examples/measure.rs` | nothing |
+| 20 | Timed in the window (**done**, 2026-12-08) | new files only (`scripts/`), and `examples/measure.rs` | nothing |
 | 21 | The start (**done**, 2026-12-08) | `index.html`, `src/main.tsx`, `src/i18n.ts`, the pages loaded by `src/App.tsx`, `useLibrary`, `useWatch`; `get_releases` in `lib.rs` | nothing |
 | 22 | The Rust side's small costs (**done**, 2026-12-08) | `folder/add.rs`, the filters' lists of `folder/find.rs`, the opening of `folder/index.rs`, `rescan_library` | nothing |
 | 23 | Columns and a key of order | `folder/index.rs`, `folder/find.rs` | 22 |
@@ -640,6 +640,8 @@ New files only, as session 4 was. Nothing in the product changes.
 - Windows only: WebKit on a Mac has no such port. Said in the journal.
 
 Done when: the journal has the table for 0.6.0, the roadmap's "not measured yet" are figures, and the budgets that concern the window are set from them.
+
+**Done on 2026-12-08** (pull request 56; see the journal, "Timed in the window"), in the application's window on the maintainer's computer only. `scripts/window-run.mjs` builds the application for release with an identifier of its own (`app.armarius.window-run`: the single-instance plugin would hand the start over to an Armarius already open), makes the libraries and their data folders, times five starts at each size through WebView2's debugging port, and with `pages` opens every page and keeps a picture of each (19). No package added: Node's own `WebSocket` speaks to the port. The table for 0.6.0 (`6f48f03`) and the same run on `main` after session 21 (`c9f6728`) are in the journal; the roadmap's "not measured yet" are figures, and the budgets of the window are in "Fast at any size". The made-up covers can be the size of real ones (`make_library --real-covers`: 1,466 × 2,200 px, 765 KB, a thumbnail of 26.6 KB, after 150 of the maintainer's covers); the first reading of 100,000 books takes 13.2 min with them (3.5 min with the small ones). `measure --ceiling <measure>=<limit>` ends with the code 1 above a limit, and refuses a name it does not know. **Seen on the way**: after session 21 the head is drawn at 0.92 s at 100,000 books (2.39 s), but the first screen of covers comes later (3.27 s, 2.43 s with 0.6.0), with a second reading of the library under way in three starts of five, most likely the release check's; `public/frame.js` runs in WebView2 (no breach of the content security policy). **Not asked, done**: the watch of the series is turned off in the made-up data folders (a first opening would check 28,862 made-up series on the internet). **Not done**: the run is not in the workflow (it needs a release build and a screen); `pages` adds, organizes, reads, converts and sends no book. **Not tried**: macOS and Linux (WebKit has no such port); a screen at a fixed refresh rate (Windows moved it between 60 and 120 Hz); files not in the system's cache; a real library and real EPUB files; why the table's frames are long at 1,000 and 10,000 books and not at 100,000.
 
 ### 21. The start
 
