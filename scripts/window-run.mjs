@@ -83,7 +83,7 @@ function usage(why) {
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
 function run(program, args, options = {}) {
-  console.log(`> ${program} ${args.join(" ")}`);
+  console.log(`> ${[program, ...args].join(" ")}`);
   const out = spawnSync(program, args, {
     stdio: options.capture ? ["ignore", "pipe", "inherit"] : "inherit",
     encoding: "utf8",
@@ -108,7 +108,8 @@ function build() {
   const config = join(TAURI, "target", "window-run.tauri.json");
   mkdirSync(dirname(config), { recursive: true });
   writeFileSync(config, JSON.stringify({ identifier: IDENTIFIER }));
-  run("pnpm", ["tauri", "build", "--no-bundle", "--config", config], { shell: true });
+  // (pnpm is a .cmd on Windows, run through the shell: one line, the path quoted)
+  run(`pnpm tauri build --no-bundle --config "${config}"`, [], { shell: true });
   console.log(`built: ${DEFAULT_APP}`);
 }
 
@@ -551,13 +552,13 @@ async function timedStart(app, place, port) {
     else sent.other += bytes;
   }
   out.sent = sent;
-  // the library: asked, answered to its last byte, then shown (the page's head drawn), in the
-  // page's own timings (the port says nothing of a command's answer before it has come whole)
+  // the library: asked, answered to its last byte, then shown (the first cover drawn: since
+  // version 0.7 the page's head comes before the library), in the page's own timings (the port says nothing of a command's answer before it has come whole)
   const asked = await page.eval(`performance.getEntriesByType("resource").filter((e) => e.name.includes("ipc.localhost/get_library")).map((e) => [e.startTime, e.responseEnd])[0] ?? null`);
   if (asked) {
     out.libraryAsked = marks.origin + asked[0] - s.started;
     out.libraryAnswer = asked[1] - asked[0];
-    out.libraryShown = marks.head - asked[1];
+    out.libraryShown = marks.firstCover - asked[1];
   }
   out.outside = [...s.outside];
   // the memory, once open and quiet
@@ -650,7 +651,7 @@ const LINES = [
   ["From the start to the page beginning to load", (r) => r.pageBegins, ms],
   ["… to the library asked (`get_library`)", (r) => r.libraryAsked, ms],
   ["… the library's answer, from the question to its last byte", (r) => r.libraryAnswer, ms],
-  ["… the library shown: from its last byte to the page's head drawn", (r) => r.libraryShown, ms],
+  ["… the library shown: from its last byte to the first cover drawn", (r) => r.libraryShown, ms],
   ["From the start to the page's head drawn", (r) => r.head, ms],
   ["… to the first cover drawn", (r) => r.firstCover, ms],
   ["… to every cover of the first screen drawn", (r) => r.covers, ms],
