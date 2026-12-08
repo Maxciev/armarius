@@ -164,7 +164,9 @@ export function buyPlan(book: BookToBuy, options: BuyOptions = {}): BuyPlan {
   // Fnac and Cultura sell ebooks in English too, in euros: offered for an English
   // book to the readers they serve. Leslibraires.fr stays with French books.
   if (language === "fr" || (language === "en" && servedByFrenchStores(options))) {
-    add("fnac", `https://www.fnac.com/SearchResult/ResultList.aspx?Search=${q}`, "file");
+    // For an English book, Fnac's "Livres en VO" section: the books not in French, so not their French translation.
+    const fnacSection = language === "en" ? "SCat=Livres+en+VO!1&" : "";
+    add("fnac", `https://www.fnac.com/SearchResult/ResultList.aspx?${fnacSection}Search=${q}`, "file");
     // Cultura's search mixes print and ebooks; its "Ebook" category keeps the ebooks.
     add("cultura", `https://www.cultura.com/search/results.html?search_query=${q}&category_id=17076&category_id_label=Ebook`, "file");
   }
