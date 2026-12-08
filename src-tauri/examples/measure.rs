@@ -1,6 +1,7 @@
 //! Times what Armarius does on a library of a given size, outside the window, and prints a table.
 //!
 //!   cargo run --release --example measure -- "<library>" "<work folder>" [--runs N] [--scan-runs N] [--only fast]
+//!                                            [--ceiling <measure>=<limit>]...
 //!
 //! The library is one made by the example `make_library` (or any library made for the test: one
 //! of its cards is changed and put back). The work folder holds the data folder the measures use
@@ -25,6 +26,13 @@
 //!
 //! `--only fast` skips the two readings of the whole folder after the first one (the workflow's
 //! use: one first reading, then everything that answers in milliseconds).
+//!
+//! `--ceiling <measure>=<limit>`, as many times as needed: the median of that measure may not pass
+//! the limit, in milliseconds (`sent-per-book`: in bytes). The table is printed whole, then each
+//! ceiling with its figure; above one, `measure` ends with the code 1 (the workflow's use: a slowdown
+//! fails the check). The measures, by name: see `CEILINGS` below; a name it does not know is refused
+//! before anything is measured. A measure that did not run (the readings after an update with
+//! `--only fast`) fails its ceiling.
 
 use armarius_lib::folder::card::Card;
 use armarius_lib::folder::find::{self, Filters};
@@ -34,7 +42,29 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
+/// The measures a ceiling can be put on, and what each one is.
+const CEILINGS: [(&str, &str); 17] = [
+    ("first-reading", "the first reading of the folder"),
+    ("opening", "an opening with nothing to do"),
+    ("stale", "the index opened and asked whether it is up to date"),
+    ("stale-question", "the question \"is the search up to date?\" alone"),
+    ("serialized", "what `get_library` sends, serialized"),
+    ("search-letter", "a search for one letter"),
+    ("search-word", "a search for one word"),
+    ("search-two-words", "a search for two words"),
+    ("search-wrong-letter", "a search for a word with a wrong letter"),
+    ("search-tag", "a search for the most common tag"),
+    ("typed", "a word typed key by key, every search in all"),
+    ("facets", "the lists of filters"),
+    ("book-changed", "one book changed"),
+    ("after-update", "the reading after an update"),
+    ("opening-after-update", "the first opening after an update"),
+    ("sent-per-book", "the bytes `get_library` sends per book (bytes, not milliseconds)"),
+    ("sent", "the bytes `get_library` sends in all (bytes)"),
+];
+
 struct Timing {
+    key: &'static str,
     name: String,
     times: Vec<f64>,
     note: String,
@@ -116,8 +146,23 @@ fn as_after_an_update(data: &Path) {
 }
 
 fn usage() -> ! {
-    eprintln!("usage: measure <library> <work folder> [--runs N] [--scan-runs N] [--only fast]");
+    eprintln!("usage: measure <library> <work folder> [--runs N] [--scan-runs N] [--only fast] [--ceiling <measure>=<limit>]...");
+    eprintln!("measures a ceiling can be put on:");
+    for (key, what) in CEILINGS {
+        eprintln!("  {key:<22} {what}");
+    }
     std::process::exit(2);
+}
+
+/// `<measure>=<limit>`, of a measure `CEILINGS` names.
+fn ceiling(text: &str) -> (&'static str, f64) {
+    let Some((key, limit)) = text.split_once('=') else { usage() };
+    let Some((key, _)) = CEILINGS.iter().find(|(k, _)| *k == key.trim()) else {
+        eprintln!("no measure is named \"{}\"", key.trim());
+        usage();
+    };
+    let limit: f64 = limit.trim().replace('_', "").parse().unwrap_or_else(|_| usage());
+    (key, limit)
 }
 
 fn main() {
@@ -127,6 +172,7 @@ fn main() {
     }
     let (library_dir, work) = (PathBuf::from(&args[0]), PathBuf::from(&args[1]));
     let (mut runs, mut scan_runs, mut fast_only) = (11usize, 3usize, false);
+    let mut ceilings: Vec<(&'static str, f64)> = Vec::new();
     let mut rest = args[2..].iter();
     while let Some(flag) = rest.next() {
         let value = rest.next().unwrap_or_else(|| usage());
@@ -134,6 +180,7 @@ fn main() {
             "--runs" => runs = value.parse().unwrap_or_else(|_| usage()),
             "--scan-runs" => scan_runs = value.parse().unwrap_or_else(|_| usage()),
             "--only" if value == "fast" => fast_only = true,
+            "--ceiling" => ceilings.push(ceiling(value)),
             _ => usage(),
         }
     }
@@ -157,31 +204,31 @@ fn main() {
     );
     let books = report.books;
     println!("{} books; first reading: {} thumbnails made, {} unreadable", books, report.thumbs_made, report.unreadable.len());
-    table.push(Timing { name: "First reading of the folder (`scan`, empty index, thumbnails made)".into(), times, note: format!("{} thumbnails", report.thumbs_made) });
+    table.push(Timing { key: "first-reading", name: "First reading of the folder (`scan`, empty index, thumbnails made)".into(), times, note: format!("{} thumbnails", report.thumbs_made) });
     // Armarius's settings name the library, as `folder::open` writes them (its own reading,
     // which finds nothing to do, is not timed)
     folder::open(&data, &library_dir, now).expect("open");
 
     // ------------------------------------------------ An opening with nothing to do
     let (times, view) = timed(runs, || {}, || library::load(&data).expect("load").expect("a library"));
-    table.push(Timing { name: "Opening with nothing to do (`library::load`)".into(), times, note: format!("{} books", view.books.len()) });
+    table.push(Timing { key: "opening", name: "Opening with nothing to do (`library::load`)".into(), times, note: format!("{} books", view.books.len()) });
 
     // ------------------------------------------------ Opening the index alone
     // what every search, list of filters and opening begins with: the index opened, its tables
     // declared, and "is it up to date?" asked
     let (times, _) = timed(runs, || {}, || index::stale(&data));
-    table.push(Timing { name: "Opening the index and asking whether it is up to date (`index::stale`)".into(), times, note: "the start of every search".into() });
+    table.push(Timing { key: "stale", name: "Opening the index and asking whether it is up to date (`index::stale`)".into(), times, note: "the start of every search".into() });
     // the question alone, on a connection already open: the query `find::stale` asks before
     // every search and every list of filters, which has no index to answer from
     let conn = rusqlite::Connection::open(index::index_path(&data)).expect("the index");
     let (times, _) = timed(runs, || {}, || conn.query_row("SELECT EXISTS (SELECT 1 FROM books WHERE card_size < 0)", [], |r| r.get::<_, bool>(0)).expect("the question"));
-    table.push(Timing { name: "…of which the question \"is the search up to date?\" alone (`find::stale`'s query)".into(), times, note: "asked before every search".into() });
+    table.push(Timing { key: "stale-question", name: "…of which the question \"is the search up to date?\" alone (`find::stale`'s query)".into(), times, note: "asked before every search".into() });
     drop(conn);
 
     // ------------------------------------------------ What `get_library` sends
     let (times, json) = timed(runs, || {}, || serde_json::to_vec(&view).expect("json"));
     let sent = json.len() as u64;
-    table.push(Timing { name: "What `get_library` sends, serialized".into(), times, note: format!("{} ({} bytes a book)", megabytes(sent), sent / books.max(1) as u64) });
+    table.push(Timing { key: "serialized", name: "What `get_library` sends, serialized".into(), times, note: format!("{} ({} bytes a book)", megabytes(sent), sent / books.max(1) as u64) });
     drop(json);
 
     // ------------------------------------------------ Searching
@@ -223,18 +270,18 @@ fn main() {
     let tag = facets.tags.first().map(|c| c.value.clone()).expect("a tag");
     let tag_query = if tag.contains(' ') { format!("tag:\"{tag}\"") } else { format!("tag:{tag}") };
 
-    let queries: Vec<(String, String)> = vec![
-        (format!("Search, one letter (`{letter}`)"), letter.clone()),
-        (format!("Search, one word (`{word}`)"), word.clone()),
-        (format!("Search, two words (`{word} {author}`)"), format!("{word} {author}")),
-        (format!("Search, a word with a wrong letter (`{wrong}`)"), wrong.clone()),
-        (format!("Search, `{tag_query}` (the most common tag)"), tag_query.clone()),
+    let queries: Vec<(&'static str, String, String)> = vec![
+        ("search-letter", format!("Search, one letter (`{letter}`)"), letter.clone()),
+        ("search-word", format!("Search, one word (`{word}`)"), word.clone()),
+        ("search-two-words", format!("Search, two words (`{word} {author}`)"), format!("{word} {author}")),
+        ("search-wrong-letter", format!("Search, a word with a wrong letter (`{wrong}`)"), wrong.clone()),
+        ("search-tag", format!("Search, `{tag_query}` (the most common tag)"), tag_query.clone()),
     ];
-    for (name, query) in queries {
+    for (key, name, query) in queries {
         let (times, found) = timed(runs, || {}, || search(&query));
         let corrected = found.corrected.iter().map(|c| c.used.join(", ")).collect::<Vec<_>>().join("; ");
         let note = if corrected.is_empty() { books_count(found.ids.len()) } else { format!("{}, read as {corrected}", books_count(found.ids.len())) };
-        table.push(Timing { name, times, note });
+        table.push(Timing { key, name, times, note });
     }
     // typing the word, one search per key
     let prefixes: Vec<String> = (1..=word.chars().count()).map(|n| word.chars().take(n).collect()).collect();
@@ -247,11 +294,16 @@ fn main() {
             }
         },
     );
-    table.push(Timing { name: format!("Search, `{word}` typed key by key ({} searches, in all)", prefixes.len()), times, note: String::new() });
+    table.push(Timing { key: "typed", name: format!("Search, `{word}` typed key by key ({} searches, in all)", prefixes.len()), times, note: String::new() });
 
     // ------------------------------------------------ The lists of filters
     let (times, facets) = timed(runs, || {}, || find::facets(&data).expect("facets"));
-    table.push(Timing { name: "Lists of filters (`facets`)".into(), times, note: format!("{} tags, {} languages, {} publishers", facets.tags.len(), facets.languages.len(), facets.publishers.len()) });
+    table.push(Timing {
+        key: "facets",
+        name: "Lists of filters (`facets`)".into(),
+        times,
+        note: format!("{} tags, {} languages, {} publishers", facets.tags.len(), facets.languages.len(), facets.publishers.len()),
+    });
 
     // ------------------------------------------------ One book changed
     let book = &view.books[books / 2];
@@ -268,7 +320,7 @@ fn main() {
         },
         || index::refresh(&library_dir, &data, book.id, &book.path).expect("refresh"),
     );
-    table.push(Timing { name: "One book changed (`refresh`, after its card is written)".into(), times, note: String::new() });
+    table.push(Timing { key: "book-changed", name: "One book changed (`refresh`, after its card is written)".into(), times, note: String::new() });
     fs::write(dir.join("book.json"), &original).expect("the card put back");
     index::refresh(&library_dir, &data, book.id, &book.path).expect("refresh");
 
@@ -276,13 +328,14 @@ fn main() {
     if !fast_only {
         let (times, report) = timed(scan_runs, || as_after_an_update(&data), || index::scan(&library_dir, &data, |_, _| {}).expect("scan"));
         table.push(Timing {
+            key: "after-update",
             name: "Reading after an update (every card read again, every thumbnail made again)".into(),
             times,
             note: format!("{} cards, {} thumbnails", report.updated, report.thumbs_made),
         });
         // the same, as the window meets it: `library::load` finds the index stale and reads the folder
         let (times, _) = timed(scan_runs, || as_after_an_update(&data), || library::load(&data).expect("load"));
-        table.push(Timing { name: "First opening after an update (`library::load` on that index)".into(), times, note: "what the window waits for".into() });
+        table.push(Timing { key: "opening-after-update", name: "First opening after an update (`library::load` on that index)".into(), times, note: "what the window waits for".into() });
     }
 
     // ------------------------------------------------ The table
@@ -298,4 +351,36 @@ fn main() {
     for t in &table {
         println!("| {} | {} | {} | {} |", t.name, shown(t.median()), shown(t.worst()), t.note);
     }
+
+    // ------------------------------------------------ The ceilings
+    if ceilings.is_empty() {
+        return;
+    }
+    println!();
+    let mut above = 0;
+    for (key, limit) in &ceilings {
+        let bytes: fn(f64) -> String = |v| format!("{v:.0} bytes");
+        let (figure, as_text): (Option<f64>, fn(f64) -> String) = match *key {
+            "sent-per-book" => (Some((sent / books.max(1) as u64) as f64), bytes),
+            "sent" => (Some(sent as f64), bytes),
+            _ => (table.iter().find(|t| t.key == *key).map(Timing::median), shown),
+        };
+        let verdict = match figure {
+            Some(figure) if figure <= *limit => "holds",
+            Some(_) => {
+                above += 1;
+                "ABOVE"
+            }
+            None => {
+                above += 1;
+                "NOT MEASURED"
+            }
+        };
+        println!("Ceiling {key}: {}, at most {}: {verdict}", figure.map(as_text).unwrap_or_else(|| "—".into()), as_text(*limit));
+    }
+    if above > 0 {
+        eprintln!("{above} of {} ceilings not held", ceilings.len());
+        std::process::exit(1);
+    }
+    println!("Every ceiling holds ({}).", ceilings.len());
 }
