@@ -635,6 +635,22 @@ mod tests {
         assert_eq!(set_cover(&library, &data, id, &tmp.join("notes.txt"), 30).unwrap_err().code, "badImage");
         assert_eq!(undo(&library, &data, id).unwrap().title, "The Reaper's Apprentice");
         assert_eq!(cover(&library, &data, id).unwrap(), old_cover);
+
+        // an AVIF image, whatever its file is called, is decoded by the window
+        crate::avif::tests::window_stand_in();
+        fs::write(tmp.join("amazon.jpg"), crate::avif::tests::avif(320, 480)).unwrap();
+        set_cover(&library, &data, id, &tmp.join("amazon.jpg"), 1_795_429_950).unwrap();
+        let decoded = cover(&library, &data, id).unwrap();
+        assert_eq!(image::load_from_memory(&decoded).unwrap().height(), 480);
+        assert_eq!(details(&library, &data, id).unwrap().sources["cover"][0].code, "manual");
+        // (one the window cannot decode, and one too small for a cover)
+        fs::write(tmp.join("damaged.avif"), crate::avif::tests::avif(77, 480)).unwrap();
+        assert_eq!(set_cover(&library, &data, id, &tmp.join("damaged.avif"), 40).unwrap_err().code, "badImage");
+        fs::write(tmp.join("tiny.avif"), crate::avif::tests::avif(30, 40)).unwrap();
+        assert_eq!(set_cover(&library, &data, id, &tmp.join("tiny.avif"), 40).unwrap_err().code, "badImage");
+        assert_eq!(cover(&library, &data, id).unwrap(), decoded);
+        undo(&library, &data, id).unwrap();
+        assert_eq!(cover(&library, &data, id).unwrap(), old_cover);
         let book = undo(&library, &data, id).unwrap();
         assert_eq!((book.title.as_str(), book.path.as_str()), ("Mort", "Terry Pratchett/Mort"));
         assert_eq!(details(&library, &data, id).unwrap().publisher.as_deref(), Some("Gollancz"));

@@ -44,7 +44,8 @@ const LANGUAGE_CODES = [
   "cat",
   "lat",
 ];
-const IMAGE_EXTENSIONS = ["jpg", "jpeg", "png", "webp"];
+// (an AVIF image is decoded by the window, when Armarius asks: see avif.ts)
+const IMAGE_EXTENSIONS = ["jpg", "jpeg", "png", "webp", "avif"];
 /** Card field → the label it has elsewhere in the interface. */
 const FIELD_LABELS: Record<string, string> = {
   title: "sort.fields.title",
