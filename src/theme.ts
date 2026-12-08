@@ -20,6 +20,7 @@ import {
   type ThemeFile,
 } from "./themes";
 import { wallpaperOfBack, wallpapersReady } from "./wallpapers";
+import { frameShown, keepFrame } from "./frame";
 
 /** Plain light or dark, a ready-made theme, a bookcase composed in Design ("compose:oak:green"), or an imported one. */
 export type Theme = "system" | "light" | "dark" | "terminal" | BuiltInTheme | `compose:${string}` | `custom:${string}`;
@@ -138,6 +139,7 @@ function paint() {
     delete root.dataset.back;
     if (shownTheme === "system") delete root.dataset.theme;
     else root.dataset.theme = shownTheme === "dark" ? "dark" : "light";
+    keepFrame(frameShown(shownTheme === "system"));
     return;
   }
   root.dataset.theme = file.dark ? "dark" : "light";
@@ -153,6 +155,8 @@ function paint() {
     }
   };
   set(themeVars(file, shownOptions));
+  // (its colours, for the next opening: see `frame.ts`)
+  keepFrame(frameShown(false));
   // the materials take a moment to draw, one's own wallpaper a moment to read: the colours show
   // at once, the textures right after (the theme is read again: the wallpaper's image is there now)
   void Promise.all([woodGrainReady(), file.wallpaper ? wallpapersReady() : null]).then(() => {

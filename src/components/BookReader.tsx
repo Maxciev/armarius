@@ -6,7 +6,8 @@ import type { Relocation, TocItem, View as FoliateView } from "../vendor/foliate
 import { errorMessage } from "../library";
 import { readAsPages } from "../pageBook";
 import { sayAgain, sayFailed } from "../messages";
-import { FONTS, FONT_FACES, PAPERS, fontFaces, SIZE_MAX, SIZE_MIN, SIZE_STEP, guardBook, pageStyles, readableFormat, readingFileName, type ReadingLook, type ReadingPlace } from "../reading";
+import { FONTS, FONT_FACES, PAPERS, SIZE_MAX, SIZE_MIN, SIZE_STEP, guardBook, readableFormat, readingFileName, type ReadingLook, type ReadingPlace } from "../reading";
+import { fontFaces, pageStyles } from "../readingPage";
 
 interface Props {
   book: Book;

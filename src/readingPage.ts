@@ -1,0 +1,73 @@
+// How the pages of a book are drawn in the reader: the typefaces' rules and the styles given to
+// every page. A file of its own, read with the reader only (see `components/BookReader.tsx`): the
+// list of the typefaces' files it holds (readingFonts.ts) is long, and the window's first file
+// does without it.
+
+import { FONT_FACES, type Paper, type ReadingLook } from "./reading";
+import { READING_FONT_FACES } from "./readingFonts";
+
+/** The typefaces' @font-face rules, with addresses that hold inside a book's own pages too. */
+export function fontFaces(base = typeof location === "undefined" ? "http://localhost/" : location.href): string {
+  return READING_FONT_FACES.map(
+    ([family, weight, italic, range, url]) =>
+      `@font-face { font-family: "${family}"; font-style: ${italic ? "italic" : "normal"}; font-weight: ${weight}; font-display: swap; src: url("${new URL(url, base).href}") format("woff2"); unicode-range: ${range}; }`,
+  ).join("\n");
+}
+
+// ---------------------------------------------------------------- The page
+
+/** Ink and paper, as an e-ink screen shows them: never pure black on pure white. */
+export const PAPER_INK: Record<Paper, { ink: string; link: string; scheme: "light" | "dark" }> = {
+  eink: { ink: "#22211f", link: "#22211f", scheme: "light" },
+  cream: { ink: "#33291b", link: "#33291b", scheme: "light" },
+  night: { ink: "#b9b5ab", link: "#b9b5ab", scheme: "dark" },
+};
+
+const SERIF = `"Literata", "Bookerly", "Sitka Text", "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif`;
+
+/**
+ * The styles given to every page of a book. One ink for all the text and no background of the
+ * book's own (the paper is Armarius's, behind the page, and shows through it: see `.reading-stage`
+ * in the styles), as on an e-ink screen; pictures keep their colours.
+ */
+export function pageStyles(look: ReadingLook): string {
+  const { ink, link, scheme } = PAPER_INK[look.paper];
+  const forced = look.font === "book" ? "" : `body, body *:not(pre, code, kbd, samp, tt, math, math *) { font-family: ${FONT_FACES[look.font].stack} !important; }`;
+  return `
+    @namespace epub "http://www.idpf.org/2007/ops";
+    ${fontFaces()}
+    html {
+      color-scheme: ${scheme};
+      color: ${ink} !important;
+      background: none !important;
+      font-family: ${SERIF};
+      font-size: ${look.size}% !important;
+      text-rendering: optimizeLegibility;
+      -webkit-font-smoothing: antialiased;
+      font-kerning: normal;
+      font-variant-ligatures: common-ligatures;
+    }
+    body { background: none !important; }
+    body, body *:not(svg, svg *, img) { color: inherit !important; background-color: transparent !important; text-shadow: none !important; }
+    body * { border-color: currentColor !important; }
+    a:any-link { color: ${link} !important; text-decoration: underline; text-decoration-thickness: from-font; text-underline-offset: 0.15em; }
+    ${forced}
+    p, li, blockquote, dd {
+      line-height: 1.55;
+      text-align: justify;
+      -webkit-hyphens: auto;
+      hyphens: auto;
+      hyphenate-limit-chars: 6 3 3;
+      widows: 2;
+      orphans: 2;
+    }
+    [align="left"] { text-align: left; }
+    [align="right"] { text-align: right; }
+    [align="center"] { text-align: center; }
+    [align="justify"] { text-align: justify; }
+    pre { white-space: pre-wrap !important; }
+    ${look.paper === "night" ? "img, svg, video { filter: brightness(0.82); }" : ""}
+    ::selection { background: ${look.paper === "night" ? "rgba(185, 181, 171, 0.3)" : "rgba(34, 33, 31, 0.18)"}; }
+    aside[epub|type~="endnote"], aside[epub|type~="footnote"], aside[epub|type~="note"], aside[epub|type~="rearnote"] { display: none; }
+  `;
+}
