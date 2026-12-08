@@ -37,6 +37,8 @@ pub(super) fn prepare(conn: &Connection) -> AppResult<()> {
              DROP TABLE IF EXISTS search;
              DROP TABLE IF EXISTS facts;
              DROP TABLE IF EXISTS labels;
+             DROP TABLE IF EXISTS facet_counts;
+             DELETE FROM meta WHERE key = 'counted';
              UPDATE books SET card_size = -1;",
         )?;
         conn.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('search', ?1)", [SEARCH_VERSION])?;
@@ -58,14 +60,69 @@ pub(super) fn prepare(conn: &Connection) -> AppResult<()> {
              title, authors, series, tags, publisher, ids, formats, about,
              content = '', contentless_delete = 1, tokenize = \"unicode61 remove_diacritics 2\", prefix = '2 3'
          );
-         CREATE VIRTUAL TABLE IF NOT EXISTS search_terms USING fts5vocab(search, 'row');",
+         CREATE VIRTUAL TABLE IF NOT EXISTS search_terms USING fts5vocab(search, 'row');
+         -- what the filters' lists show, kept as the books change (see `facets`)
+         CREATE TABLE IF NOT EXISTS facet_counts (kind TEXT NOT NULL, value TEXT NOT NULL, books INTEGER NOT NULL, PRIMARY KEY (kind, value)) WITHOUT ROWID;
+         CREATE INDEX IF NOT EXISTS facts_year ON facts (year);",
+    )?;
+    // The counts came after the tables they count: an index that has the books and not yet the
+    // counts has them made once, from the books.
+    if conn.query_row("SELECT 1 FROM meta WHERE key = 'counted'", [], |_| Ok(())).is_err() {
+        recount(conn)?;
+        conn.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('counted', '1')", [])?;
+    }
+    Ok(())
+}
+
+/// When the counts of the filters' lists follow a change of a book's (`write`, `forget`).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(super) enum Counts {
+    /// With it, in the same write: one book changed, added or taken out.
+    Now,
+    /// Once, after many (a reading of the whole folder): `forget_orphans` makes them again.
+    AtTheEnd,
+}
+
+/// Adds `delta` (1 or -1) to the counts of what the filters go by for one book, as `facts` and
+/// `labels` hold it now: its tags, formats, languages and publisher, and the totals.
+fn count(conn: &Connection, id: i64, delta: i64) -> AppResult<()> {
+    conn.prepare_cached(
+        "INSERT INTO facet_counts (kind, value, books)
+         SELECT kind, value, ?2 FROM (
+             SELECT kind, value FROM labels WHERE book = ?1
+             UNION ALL SELECT 'publisher', publisher FROM facts WHERE book = ?1 AND publisher IS NOT NULL
+             UNION ALL SELECT 'all', 'books' FROM facts WHERE book = ?1
+             UNION ALL SELECT 'all', 'rated' FROM facts WHERE book = ?1 AND rating IS NOT NULL
+             UNION ALL SELECT 'all', 'read' FROM facts WHERE book = ?1 AND read IS 'read'
+             UNION ALL SELECT 'all', 'reading' FROM facts WHERE book = ?1 AND read IS 'reading'
+             UNION ALL SELECT 'all', 'organized' FROM facts WHERE book = ?1 AND organized
+         ) WHERE true
+         ON CONFLICT (kind, value) DO UPDATE SET books = books + excluded.books",
+    )?
+    .execute(params![id, delta])?;
+    Ok(())
+}
+
+/// Makes the counts of the filters' lists again from every book.
+fn recount(conn: &Connection) -> AppResult<()> {
+    conn.execute_batch(
+        "DELETE FROM facet_counts;
+         INSERT INTO facet_counts (kind, value, books) SELECT kind, value, count(*) FROM labels GROUP BY kind, value;
+         INSERT INTO facet_counts (kind, value, books) SELECT 'publisher', publisher, count(*) FROM facts WHERE publisher IS NOT NULL GROUP BY publisher;
+         INSERT INTO facet_counts (kind, value, books)
+             SELECT 'all', 'books', count(*) FROM facts
+             UNION ALL SELECT 'all', 'rated', count(*) FROM facts WHERE rating IS NOT NULL
+             UNION ALL SELECT 'all', 'read', count(*) FROM facts WHERE read IS 'read'
+             UNION ALL SELECT 'all', 'reading', count(*) FROM facts WHERE read IS 'reading'
+             UNION ALL SELECT 'all', 'organized', count(*) FROM facts WHERE organized;",
     )?;
     Ok(())
 }
 
-/// Forgets every book (the index is being built again from nothing).
+/// Forgets every book (the index is being built again from nothing). The full-text table is
+/// emptied by its own command: a `DELETE` would take its books out one by one.
 pub(super) fn clear(conn: &Connection) -> AppResult<()> {
-    conn.execute_batch("DELETE FROM search; DELETE FROM facts; DELETE FROM labels;")?;
+    conn.execute_batch("INSERT INTO search (search) VALUES ('delete-all'); DELETE FROM facts; DELETE FROM labels; DELETE FROM facet_counts;")?;
     Ok(())
 }
 
@@ -77,26 +134,30 @@ pub(super) fn stale(conn: &Connection) -> bool {
     conn.query_row("SELECT EXISTS (SELECT 1 FROM books WHERE card_size < 0)", [], |r| r.get::<_, bool>(0)).unwrap_or(false)
 }
 
-pub(super) fn forget(conn: &Connection, id: i64) -> AppResult<()> {
+pub(super) fn forget(conn: &Connection, id: i64, counts: Counts) -> AppResult<()> {
+    if counts == Counts::Now {
+        count(conn, id, -1)?;
+    }
     conn.execute("DELETE FROM search WHERE rowid = ?1", [id])?;
     conn.execute("DELETE FROM facts WHERE book = ?1", [id])?;
     conn.execute("DELETE FROM labels WHERE book = ?1", [id])?;
     Ok(())
 }
 
-/// Forgets what is kept for books the index no longer has.
+/// Forgets what is kept for books the index no longer has, and makes the counts of the filters'
+/// lists again (see `Counts::AtTheEnd`).
 pub(super) fn forget_orphans(conn: &Connection) -> AppResult<()> {
     conn.execute_batch(
         "DELETE FROM search WHERE rowid NOT IN (SELECT id FROM books);
          DELETE FROM facts WHERE book NOT IN (SELECT id FROM books);
          DELETE FROM labels WHERE book NOT IN (SELECT id FROM books);",
     )?;
-    Ok(())
+    recount(conn)
 }
 
 /// Keeps what the search needs of one book: its words, and what the filters go by.
-pub(super) fn write(conn: &Connection, id: i64, card: &Card, book: &Book) -> AppResult<()> {
-    forget(conn, id)?;
+pub(super) fn write(conn: &Connection, id: i64, card: &Card, book: &Book, counts: Counts) -> AppResult<()> {
+    forget(conn, id, counts)?;
     let series: Vec<&str> = [&card.series, &card.cycle].into_iter().flatten().map(|s| s.name.as_str()).collect();
     let mut ids: Vec<String> = Vec::new();
     for value in card.identifiers.values() {
@@ -137,6 +198,9 @@ pub(super) fn write(conn: &Connection, id: i64, card: &Card, book: &Book) -> App
     labels.extend(languages.into_iter().map(|l| ("lang", l)));
     for (kind, value) in labels {
         conn.execute("INSERT INTO labels (book, kind, value) VALUES (?1, ?2, ?3)", params![id, kind, value])?;
+    }
+    if counts == Counts::Now {
+        count(conn, id, 1)?;
     }
     Ok(())
 }
@@ -708,31 +772,38 @@ pub struct Facets {
     pub organized: usize,
 }
 
+/// The filters' lists. Read from counts the index keeps as the books change (`count`), not
+/// counted again at each asking: at 100,000 books, counting took 113 ms, and the window asks
+/// after each change of a book.
 pub fn facets(data: &Path) -> AppResult<Facets> {
     let conn = index::open(data)?;
     if stale(&conn) {
         return Err(AppError::new("searchNotReady", ""));
     }
-    let counts = |text: &str, args: &[&str]| -> AppResult<Vec<Count>> {
-        let mut stmt = conn.prepare(text)?;
-        let rows = stmt.query_map(params_from_iter(args), |r| Ok(Count { value: r.get(0)?, books: r.get::<_, i64>(1)? as usize }))?;
-        Ok(rows.collect::<Result<_, _>>()?)
-    };
-    let labels = "SELECT value, count(*) FROM labels WHERE kind = ?1 GROUP BY value ORDER BY count(*) DESC, value";
-    let mut out = Facets {
-        tags: counts(labels, &["tag"])?,
-        formats: counts(labels, &["format"])?,
-        languages: counts(labels, &["lang"])?,
-        publishers: counts("SELECT publisher, count(*) FROM facts WHERE publisher IS NOT NULL GROUP BY publisher ORDER BY count(*) DESC, publisher", &[])?,
-        ..Default::default()
-    };
+    let mut out = Facets::default();
+    let mut stmt = conn.prepare_cached("SELECT kind, value, books FROM facet_counts WHERE books > 0 ORDER BY kind, books DESC, value")?;
+    let rows = stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, i64>(2)? as usize)))?;
+    for row in rows {
+        let (kind, value, books) = row?;
+        match kind.as_str() {
+            "tag" => out.tags.push(Count { value, books }),
+            "format" => out.formats.push(Count { value, books }),
+            "lang" => out.languages.push(Count { value, books }),
+            "publisher" => out.publishers.push(Count { value, books }),
+            "all" => match value.as_str() {
+                "books" => out.books = books,
+                "rated" => out.rated = books,
+                "read" => out.read = books,
+                "reading" => out.reading = books,
+                "organized" => out.organized = books,
+                _ => {}
+            },
+            _ => {}
+        }
+    }
     // "language unknown" always last
     out.languages.sort_by_key(|c| c.value == NO_LANGUAGE);
-    let number = |n: Option<i64>| n.unwrap_or(0) as usize;
-    (out.books, out.year_from, out.year_to, out.rated, out.read, out.reading, out.organized) =
-        conn.query_row("SELECT count(*), min(year), max(year), sum(rating IS NOT NULL), sum(read IS 'read'), sum(read IS 'reading'), sum(organized) FROM facts", [], |r| {
-            Ok((number(r.get(0)?), r.get::<_, Option<i64>>(1)?, r.get::<_, Option<i64>>(2)?, number(r.get(3)?), number(r.get(4)?), number(r.get(5)?), number(r.get(6)?)))
-        })?;
+    (out.year_from, out.year_to) = conn.query_row("SELECT min(year), max(year) FROM facts", [], |r| Ok((r.get(0)?, r.get(1)?)))?;
     Ok(out)
 }
 
@@ -1078,6 +1149,103 @@ mod tests {
         index::scan(&library, &data, |_, _| {}).unwrap();
         assert!(!index::stale(&data));
         assert_eq!(index::load(&data).unwrap().into_iter().map(|b| (b.id, b.title)).collect::<Vec<_>>(), before);
+        index::close(&data);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    /// The filters' lists counted from every book, as `facets` did before it kept its counts.
+    fn counted_again(data: &Path) -> serde_json::Value {
+        let conn = rusqlite::Connection::open(index::index_path(data)).unwrap();
+        let counts =
+            |text: &str| -> Vec<Count> { conn.prepare(text).unwrap().query_map([], |r| Ok(Count { value: r.get(0)?, books: r.get::<_, i64>(1)? as usize })).unwrap().map(Result::unwrap).collect() };
+        let labels = |kind: &str| counts(&format!("SELECT value, count(*) FROM labels WHERE kind = '{kind}' GROUP BY value ORDER BY count(*) DESC, value"));
+        let mut out = Facets { tags: labels("tag"), formats: labels("format"), languages: labels("lang"), ..Default::default() };
+        out.publishers = counts("SELECT publisher, count(*) FROM facts WHERE publisher IS NOT NULL GROUP BY publisher ORDER BY count(*) DESC, publisher");
+        out.languages.sort_by_key(|c| c.value == NO_LANGUAGE);
+        let number = |n: Option<i64>| n.unwrap_or(0) as usize;
+        (out.books, out.year_from, out.year_to, out.rated, out.read, out.reading, out.organized) = conn
+            .query_row("SELECT count(*), min(year), max(year), sum(rating IS NOT NULL), sum(read IS 'read'), sum(read IS 'reading'), sum(organized) FROM facts", [], |r| {
+                Ok((number(r.get(0)?), r.get(1)?, r.get(2)?, number(r.get(3)?), number(r.get(4)?), number(r.get(5)?), number(r.get(6)?)))
+            })
+            .unwrap();
+        serde_json::to_value(out).unwrap()
+    }
+
+    #[test]
+    fn the_filters_lists_are_kept_as_the_books_change() {
+        let (tmp, library, data) = library("counts");
+        let kept = || serde_json::to_value(facets(&data).unwrap()).unwrap();
+        assert_eq!(kept(), counted_again(&data));
+        let books = index::load(&data).unwrap();
+        let book = |title: &str| books.iter().find(|b| b.title == title).unwrap().clone();
+
+        // a book changed here: another tag, publisher, language, rating, read, organized
+        let mort = book("Mort");
+        let dir = library.join(&mort.path);
+        let mut card = Card::read(&dir).unwrap();
+        card.tags = vec!["Comedy".into(), "Fantasy".into()];
+        card.publisher = Some("Corgi".into());
+        card.languages = vec![];
+        card.rating = None;
+        card.reading = None;
+        card.organized = None;
+        card.published = Some("2030-01-01".into());
+        card.write(&dir).unwrap();
+        index::refresh(&library, &data, mort.id, &mort.path).unwrap();
+        assert_eq!(kept(), counted_again(&data));
+        let counted = facets(&data).unwrap();
+        assert!(counted.tags.contains(&Count { value: "Comedy".into(), books: 1 }));
+        assert!(!counted.tags.iter().any(|c| c.value == "Humour"), "a tag no book has left the list");
+        assert_eq!(counted.year_to, Some(2030));
+
+        // a book taken out
+        index::forget(&data, book("Les Dépossédés").id).unwrap();
+        assert_eq!(kept(), counted_again(&data));
+        assert!(!facets(&data).unwrap().publishers.iter().any(|c| c.value == "Robert Laffont"));
+
+        // a book come from outside, read by the reading of a few places (the watcher's); and one
+        // whose folder went
+        let dir = library.join("Ursula K. Le Guin/lathe");
+        fs::create_dir_all(&dir).unwrap();
+        Card {
+            format: CARD_FORMAT,
+            id: "lathe".into(),
+            title: "The Lathe of Heaven".into(),
+            authors: vec!["Ursula K. Le Guin".into()],
+            tags: vec!["Science-fiction".into(), "Fantasy".into()],
+            languages: vec!["eng".into()],
+            publisher: Some("Gollancz".into()),
+            rating: Some(3.0),
+            ..Default::default()
+        }
+        .write(&dir)
+        .unwrap();
+        let hobbit = book("The Hobbit");
+        fs::remove_dir_all(library.join(&hobbit.path)).unwrap();
+        index::read_places(&library, &data, &["Ursula K. Le Guin/lathe".into(), hobbit.path.clone()], &[]).unwrap();
+        assert_eq!(kept(), counted_again(&data));
+        assert_eq!(facets(&data).unwrap().books, 4);
+
+        // a reading of the whole folder makes them again; an index that has the books and not yet
+        // the counts makes them once
+        index::scan(&library, &data, |_, _| {}).unwrap();
+        assert_eq!(kept(), counted_again(&data));
+        // the reading after an update writes every book new: each keeps its number, the search
+        // and the lists know each once
+        let numbers: Vec<(i64, String)> = index::load(&data).unwrap().into_iter().map(|b| (b.id, b.title)).collect();
+        rusqlite::Connection::open(index::index_path(&data)).unwrap().execute("UPDATE meta SET value = '0' WHERE key = 'version'", []).unwrap();
+        let report = index::scan(&library, &data, |_, _| {}).unwrap();
+        assert_eq!((report.added, report.updated, report.removed), (0, 5, 0));
+        assert_eq!(index::load(&data).unwrap().into_iter().map(|b| (b.id, b.title)).collect::<Vec<_>>(), numbers);
+        assert_eq!(kept(), counted_again(&data));
+        assert_eq!(titles(&data, "lathe", &Filters::default()), ["The Lathe of Heaven"]);
+        assert_eq!(titles(&data, "", &Filters::default()).len(), 5);
+        index::close(&data);
+        let conn = rusqlite::Connection::open(index::index_path(&data)).unwrap();
+        conn.execute_batch("DELETE FROM facet_counts; DELETE FROM meta WHERE key = 'counted';").unwrap();
+        drop(conn);
+        assert_eq!(kept(), counted_again(&data));
+        assert_eq!(facets(&data).unwrap().books, 5);
         index::close(&data);
         let _ = fs::remove_dir_all(&tmp);
     }

@@ -101,6 +101,7 @@
     "newerLibrary": "Esta biblioteca fue escrita por una versión más reciente de Armarius. Actualice Armarius para abrirla. ({{detail}})",
     "badCard": "No se puede leer el registro de un libro: {{detail}}",
     "libraryUnreachable": "No se puede acceder a la carpeta de la biblioteca: {{detail}}",
+    "indexRemade": "No se pudo abrir el índice de la biblioteca en este ordenador (dañado, o no es una base de datos): se ha apartado como «{{detail}}» y se ha rehecho a partir de la carpeta. No se ha tocado ningún libro.",
     "watchRefused": "No se puede vigilar la carpeta de la biblioteca: lo que cambie en ella fuera de Armarius solo aparecerá tras «Volver a leer la carpeta». ({{detail}})",
     "bookNotInLibrary": "Este libro no está en su biblioteca: {{detail}}",
     "cardChanged": "Otro programa no dejaba de modificar la ficha de este libro mientras Armarius la escribía; no se ha sobrescrito nada. Vuelva a intentarlo dentro de un momento. ({{detail}})",

@@ -109,6 +109,23 @@ describe("the window opens", () => {
     expect(within(underWay()).getByRole("button", { name: "Read the folder again" })).toBeTruthy();
     expect(screen.queryByText(/Reading the books’ cards/)).toBeNull();
   });
+
+  it("saying so when the index could not be opened and was made again from the folder", async () => {
+    const backend = new Backend();
+    backend.view = () => ({
+      folder: "D:/Books",
+      folderReachable: true,
+      importedAt: 1,
+      thumbsDir: "D:/Data/thumbs",
+      books: backend.books,
+      loadMs: 1,
+      indexRemade: { code: "indexRemade", detail: "index.damaged-20261208T101010Z.db" },
+      watch: { watched: true },
+    });
+    await open(backend);
+    expect(await screen.findByText(/^\d+ books · /)).toBeTruthy();
+    expect(within(underWay()).getByText(/index of the library could not be opened.*“index\.damaged-20261208T101010Z\.db”.*made again from the folder/)).toBeTruthy();
+  });
 });
 
 describe("the thumbnails made after the library opens", () => {
@@ -544,18 +561,22 @@ describe("what is being done, in one place", () => {
     const backend = new Backend();
     backend.answer("plugin:dialog|open", () => ["D:/New/a.epub", "D:/New/b.epub", "D:/New/c.epub"]);
     backend.answer("library_add_look", () => ({ books: 3, folders: 0 }));
-    backend.answer("library_add", () => ({ added: [1, 2, 3], duplicates: [], failed: [], ignored: 0, moved: 3, left: [], view: backend.view() }));
+    backend.answer("library_add", () => ({ added: [1, 2, 3], duplicates: [], failed: [], ignored: 0, moved: 3, left: [], books: backend.books.slice(0, 3) }));
     backend.answer("rescan_library", () => ({ view: backend.view(), report: scanned }));
     const readDone = backend.hold("rescan_library");
     const addDone = backend.hold("library_add");
     const { user, container } = await open(backend);
 
-    // the folder read again by hand, from the one place: shown at once, though the Rust side says
-    // nothing of how far it is (before, nothing showed until it ended)
+    // the folder read again by hand, from the one place: shown at once, before the Rust side
+    // says how far it is (before, nothing showed until it ended)
     await user.click(within(underWay()).getByRole("button", { name: "Read the folder again" }));
     expect(within(underWay()).getByText("Reading the library folder")).toBeTruthy();
     expect(within(underWay()).getByRole("button", { name: "Read the folder again" })).toHaveProperty("disabled", true);
     expect(within(underWay()).getByRole("progressbar", { name: "Reading the library folder" }).getAttribute("value")).toBeNull();
+    // then its bar moves as the opening's does ("library-reading", sent by `rescan_library`)
+    await act(() => backend.emit("library-reading", { step: "cards", done: 6, total: 24 }));
+    expect(within(underWay()).getByText("Reading the books’ cards: 6 of 24")).toBeTruthy();
+    expect(Number(within(underWay()).getByRole("progressbar", { name: "Reading the library folder" }).getAttribute("value"))).toBeCloseTo(6 / 24);
 
     await user.click(screen.getByRole("button", { name: "Add books…" }));
     await waitFor(() => expect(backend.asked("library_add")).toHaveLength(1));

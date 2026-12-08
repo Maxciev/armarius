@@ -101,6 +101,7 @@
     "newerLibrary": "Cette bibliothèque a été écrite par une version plus récente d’Armarius. Mettez Armarius à jour pour l’ouvrir. ({{detail}})",
     "badCard": "La fiche d’un livre est illisible : {{detail}}",
     "libraryUnreachable": "Le dossier de la bibliothèque est inaccessible : {{detail}}",
+    "indexRemade": "L’index de la bibliothèque sur cet ordinateur ne pouvait pas être ouvert (abîmé, ou pas une base de données) : il a été mis de côté sous le nom « {{detail}} » et refait à partir du dossier. Aucun livre n’a été touché.",
     "watchRefused": "Le dossier de la bibliothèque ne peut pas être surveillé : ce qui y change hors d’Armarius n’apparaît qu’après « Relire le dossier ». ({{detail}})",
     "bookNotInLibrary": "Ce livre n’est pas dans votre bibliothèque : {{detail}}",
     "cardChanged": "Un autre programme modifiait sans cesse la fiche de ce livre pendant qu’Armarius l’écrivait ; rien n’a été écrit par-dessus. Réessayez dans un instant. ({{detail}})",
