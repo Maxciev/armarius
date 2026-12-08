@@ -23,15 +23,15 @@ const PAGES = ["PDF", "DJVU", "CBZ", "CBR"];
 
 /**
  * "Convert", on a book's page: the formats the book lacks that Armarius can make (EPUB, KEPUB,
- * AZW3). The new file is kept in the book's folder next to the one it was made from, which is
- * not touched.
+ * AZW3, and CBZ from a PDF). The new file is kept in the book's folder next to the one it was
+ * made from, which is not touched.
  */
 export function ConvertPanel({ id, title, files, disabled, onDone }: Props) {
   const { t } = useTranslation();
   /** [from, to] */
   const [offers, setOffers] = useState<[string, string][]>([]);
   const [running, setRunning] = useState(false);
-  /** The PDF was found to hold only pictures of pages: a CBZ is offered instead. */
+  /** The PDF was found to hold only pictures of pages: the CBZ among the offers is pointed to. */
   const [pictures, setPictures] = useState(false);
   const alive = useRef(true);
   const formats = files.map((f) => f.format).join(",");
@@ -80,13 +80,15 @@ export function ConvertPanel({ id, title, files, disabled, onDone }: Props) {
 
   if (offers.length === 0) return null;
   const source = offers[0][0];
-  const comic = pictures && source === "PDF" && !files.some((f) => f.format.toUpperCase() === "CBZ");
+  const comic = pictures && offers.some(([from, to]) => from === "PDF" && to === "CBZ");
   return (
     <details className="convert-panel">
       <summary>{t("convert.title")}</summary>
       <p className="muted small">{t("convert.hint", { format: source })}</p>
       {PAGES.includes(source) ? <p className="small">{t("convert.pagesWarning", { format: source })}</p> : null}
       {comic && !running ? (
+        // (the CBZ is among the formats below from the start: said again once the PDF is known to
+        // hold pictures only)
         <div className="convert-instead">
           <p className="small">{t("convert.cbzInstead")}</p>
           <button type="button" className="chip" disabled={disabled} onClick={() => run("PDF", "CBZ")}>

@@ -563,7 +563,10 @@ export function installDevMock() {
           const book = ((view?.books ?? []) as { id: number; formats: string[] }[]).find((b) => b.id === args?.id);
           if (!book || !book.formats.length) return [];
           const have = formatsOf(book);
-          return WRITABLE.filter((f) => !have.includes(f)).map((to) => [book.formats[0], to]);
+          const offered = WRITABLE.filter((f) => !have.includes(f)).map((to) => [book.formats[0], to]);
+          // (a lone PDF may be a comic: a CBZ is offered too, as convert/plan.rs does)
+          const lonePdf = book.formats[0].toUpperCase() === "PDF" && !have.some((f) => f === "CBZ" || f === "CBR");
+          return lonePdf ? [...offered, ["PDF", "CBZ"]] : offered;
         }
         case "convert_book": {
           const id = Number(args?.id);

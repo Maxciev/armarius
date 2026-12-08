@@ -2,23 +2,30 @@
 import "./oldNames";
 import React from "react";
 import ReactDOM from "react-dom/client";
-import "./i18n";
+import { languageReady } from "./i18n";
 import App from "./App";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { installDevMock } from "./devMock";
 import { applyTheme, storedTheme } from "./theme";
 import { applyDesign, storedDesign } from "./design";
+import { forgetEarlyFrame } from "./frame";
 
-// before the first drawing, so the window does not flash in the other theme
+// before the first drawing, so the window does not flash in the other theme (`index.html` painted
+// the frame in the colours last shown meanwhile: they give way to the theme's own)
+forgetEarlyFrame();
 applyTheme(storedTheme());
 applyDesign(storedDesign());
 
 if (import.meta.env.DEV) installDevMock();
 
-ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
-  <React.StrictMode>
-    <ErrorBoundary>
-      <App />
-    </ErrorBoundary>
-  </React.StrictMode>,
+// (drawn once the words of the language shown are there: at once in English, the moment its own
+// file is read in another; the frame of `index.html` stays until then)
+void languageReady.then(() =>
+  ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
+    <React.StrictMode>
+      <ErrorBoundary>
+        <App />
+      </ErrorBoundary>
+    </React.StrictMode>,
+  ),
 );
