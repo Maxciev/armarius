@@ -20,7 +20,9 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 use std::time::Instant;
 
-const INDEX_VERSION: &str = "5";
+/// 6: what the lists are ordered and grouped on, with keys of order, the rows of series and
+/// authors (`find`), which an index of 5 does not have: its cards are read again.
+const INDEX_VERSION: &str = "6";
 
 pub fn index_path(data: &Path) -> PathBuf {
     data.join("index.db")
@@ -626,6 +628,11 @@ where
     })
 }
 
+/// The most books a reading of the whole folder writes or takes out one by one, the counts of the
+/// filters' lists and the rows of series and authors following each (`find::Counts::Now`); past
+/// it, they are made again once at the end.
+const FOLLOWED: usize = 500;
+
 /// When a scan makes the thumbnails of the covers it found new or changed.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(crate) enum Thumbs {
@@ -716,6 +723,10 @@ where
     // written new, as at a first reading, keeping its number. Taking each book out of the
     // full-text table and putting it back made the reading after an update the longer of the two.
     let anew = !fresh && seen.is_empty();
+    // A few books changed: each one's counts, series and authors follow it, as when one book is
+    // changed. Many: they are all made again once, at the end (a few hundred milliseconds at
+    // 100,000 books, where following each would take longer).
+    let counts = if !fresh && !anew && changed.len() + (rows.len() - seen.len()) <= FOLLOWED { find::Counts::Now } else { find::Counts::AtTheEnd };
     let tx = conn.transaction()?;
     if fresh || anew {
         tx.execute_batch("DELETE FROM books; DELETE FROM files;")?;
@@ -765,21 +776,21 @@ where
             params![id, card.id, card.calibre_id(), f.folder, f.card_mtime, f.card_size, f.cover_mtime, json, about(&card), names::key(&f.folder)],
         )?;
         write_files(&tx, id, &card)?;
-        find::write(&tx, id, &card, &book, find::Counts::AtTheEnd)?;
+        find::write(&tx, id, &card, &book, counts)?;
     }
     // Books whose folder is gone (or now holds another book).
     let gone: Vec<&Row> = rows.values().filter(|r| !seen.contains(&r.uuid)).collect();
     for row in &gone {
         tx.execute("DELETE FROM books WHERE id = ?1", [row.id])?;
         tx.execute("DELETE FROM files WHERE book = ?1", [row.id])?;
-        find::forget(&tx, row.id, find::Counts::AtTheEnd)?;
+        find::forget(&tx, row.id, counts)?;
         let _ = fs::remove_file(thumb_path(data, &row.uuid));
     }
     report.removed = gone.len();
     // What a book left behind when it was taken out by halves (a crash in the middle, or an earlier
     // version that took it out in several writes): the search would answer a number that is no book.
     tx.execute("DELETE FROM files WHERE book NOT IN (SELECT id FROM books)", [])?;
-    find::forget_orphans(&tx)?;
+    find::forget_orphans(&tx, counts)?;
     {
         let mut stmt = tx.prepare("SELECT uuid, folder, cover_mtime FROM books WHERE cover_mtime IS NOT NULL")?;
         let found = stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, i64>(2)?)))?;
