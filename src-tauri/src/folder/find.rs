@@ -39,6 +39,7 @@ pub(super) fn prepare(conn: &Connection) -> AppResult<()> {
              DROP TABLE IF EXISTS facts;
              DROP TABLE IF EXISTS labels;
              DROP TABLE IF EXISTS facet_counts;
+             DROP TABLE IF EXISTS book_order;
              DROP TABLE IF EXISTS book_authors;
              DROP TABLE IF EXISTS series_rows;
              DROP TABLE IF EXISTS author_rows;
@@ -58,37 +59,31 @@ pub(super) fn prepare(conn: &Connection) -> AppResult<()> {
              organized INTEGER NOT NULL
          );",
     )?;
-    // What the lists are ordered and grouped on (see `ordered`) came after: an index of an
-    // earlier version gets the columns empty, and its cards are read again (`index::open`).
-    if conn.prepare("SELECT title_key FROM facts LIMIT 0").is_err() {
-        conn.execute_batch(
-            "ALTER TABLE facts ADD COLUMN title_sort TEXT;
-             ALTER TABLE facts ADD COLUMN title_key BLOB;
-             ALTER TABLE facts ADD COLUMN author_sort TEXT;
-             ALTER TABLE facts ADD COLUMN author_key BLOB;
-             ALTER TABLE facts ADD COLUMN series TEXT;
-             ALTER TABLE facts ADD COLUMN series_key BLOB;
-             ALTER TABLE facts ADD COLUMN series_index REAL;
-             ALTER TABLE facts ADD COLUMN cycle TEXT;
-             ALTER TABLE facts ADD COLUMN cycle_key BLOB;
-             ALTER TABLE facts ADD COLUMN cycle_index REAL;
-             ALTER TABLE facts ADD COLUMN published TEXT;",
-        )?;
-    }
     conn.execute_batch(
-        "-- one index for each order a list can be in: the books come in order by walking it
-         CREATE INDEX IF NOT EXISTS facts_added ON facts (added, book);
-         CREATE INDEX IF NOT EXISTS facts_title ON facts (title_key, author_key, book);
-         CREATE INDEX IF NOT EXISTS facts_author ON facts (author_key, series_key, series_index, title_key, book);
-         CREATE INDEX IF NOT EXISTS facts_published ON facts (published, title_key, book);
-         CREATE INDEX IF NOT EXISTS facts_series_order ON facts (series_key, series_index, title_key, book);
-         CREATE INDEX IF NOT EXISTS facts_cycle ON facts (cycle_key, cycle_index, series_index, title_key, book);
-         CREATE INDEX IF NOT EXISTS facts_rating ON facts (rating, author_key, series_key, series_index, title_key, book);
-         -- a series' books, by its name as written, in their order
-         CREATE INDEX IF NOT EXISTS facts_series ON facts (series, series_index, title_key, book);
-         -- each book's authors (an author once per book); `alone`: the book has no other
-         CREATE TABLE IF NOT EXISTS book_authors (book INTEGER NOT NULL, name TEXT NOT NULL, alone INTEGER NOT NULL);
-         CREATE INDEX IF NOT EXISTS book_authors_name ON book_authors (name);
+        "-- what the lists are ordered and grouped on (see `ordered`), a table of its own: `facts`,
+         -- which every search reads, stays as narrow as it was
+         CREATE TABLE IF NOT EXISTS book_order (
+             book INTEGER PRIMARY KEY,
+             title_sort TEXT NOT NULL,
+             title_key BLOB,
+             author_sort TEXT NOT NULL,
+             author_key BLOB,
+             series TEXT,
+             series_key BLOB,
+             series_index REAL,
+             cycle TEXT,
+             cycle_key BLOB,
+             cycle_index REAL,
+             published TEXT,
+             year INTEGER,
+             added TEXT,
+             rating INTEGER
+         );
+         CREATE TABLE IF NOT EXISTS book_authors (book INTEGER NOT NULL, name TEXT NOT NULL, alone INTEGER NOT NULL);",
+    )?;
+    conn.execute_batch(ORDER_INDEXES)?;
+    conn.execute_batch(
+        "         -- each book's authors (an author once per book; `alone`: the book has no other), found by book
          CREATE INDEX IF NOT EXISTS book_authors_book ON book_authors (book);
          -- the series and the authors, each a row kept as the books change (see `regroup`)
          CREATE TABLE IF NOT EXISTS series_rows (
@@ -146,6 +141,37 @@ pub(super) fn prepare(conn: &Connection) -> AppResult<()> {
 
 // ---------------------------------------------------------------- Order
 
+/// The indexes the lists are ordered and grouped on: one for each order (see `ordered`), a
+/// series' books by its name, an author's books by their name. Each takes its books in an order
+/// of its own, unlike the order they are written in: written book by book, at 100,000 books they
+/// made a reading of the whole folder last 70 % longer. A reading that writes every book takes
+/// them away first and makes them again at the end (`unindexed`, `indexed`).
+const ORDER_INDEXES: &str = "
+    CREATE INDEX IF NOT EXISTS order_added ON book_order (added, book);
+    CREATE INDEX IF NOT EXISTS order_title ON book_order (title_key, author_key, book);
+    CREATE INDEX IF NOT EXISTS order_author ON book_order (author_key, series_key, series_index, title_key, book);
+    CREATE INDEX IF NOT EXISTS order_published ON book_order (published, title_key, book);
+    CREATE INDEX IF NOT EXISTS order_series ON book_order (series_key, series_index, title_key, book);
+    CREATE INDEX IF NOT EXISTS order_cycle ON book_order (cycle_key, cycle_index, series_index, title_key, book);
+    CREATE INDEX IF NOT EXISTS order_rating ON book_order (rating, author_key, series_key, series_index, title_key, book);
+    CREATE INDEX IF NOT EXISTS order_in_series ON book_order (series, series_index, title_key, book);
+    CREATE INDEX IF NOT EXISTS book_authors_name ON book_authors (name);";
+
+/// Takes away the indexes of `ORDER_INDEXES`, before every book is written (in the same write as
+/// `indexed`, which makes them again).
+pub(super) fn unindexed(conn: &Connection) -> AppResult<()> {
+    for name in ORDER_INDEXES.split("CREATE INDEX IF NOT EXISTS ").skip(1).filter_map(|text| text.split_whitespace().next()) {
+        conn.execute_batch(&format!("DROP INDEX IF EXISTS {name};"))?;
+    }
+    Ok(())
+}
+
+/// Makes the indexes of `ORDER_INDEXES` again (each in one pass over its table).
+pub(super) fn indexed(conn: &Connection) -> AppResult<()> {
+    conn.execute_batch(ORDER_INDEXES)?;
+    Ok(())
+}
+
 /// The language the keys of order are made for, and by which ICU4X (`order::VERSION`; None when
 /// none was ever made). Kept in `meta` as `order` and `order_by`.
 fn order_made(conn: &Connection) -> (String, Option<String>) {
@@ -177,18 +203,21 @@ pub fn order_in(data: &Path, language: &str) -> AppResult<bool> {
 fn rekey(conn: &Connection, language: &str) -> AppResult<()> {
     type Names = (i64, Option<String>, Option<String>, Option<String>, Option<String>);
     let books: Vec<Names> = conn
-        .prepare("SELECT book, title_sort, author_sort, series, cycle FROM facts WHERE title_sort IS NOT NULL")?
+        .prepare("SELECT book, title_sort, author_sort, series, cycle FROM book_order")?
         .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)))?
         .collect::<Result<_, _>>()?;
     let keys = order::Keys::new(language);
     let key = |name: &Option<String>| name.as_deref().map(|n| keys.key(n));
     let made: Vec<_> = books.par_iter().map(|(book, title, author, series, cycle)| (*book, key(title), key(author), key(series), key(cycle))).collect();
+    // (every row changes in every index of order: they are made again after, as by a reading)
+    unindexed(conn)?;
     {
-        let mut stmt = conn.prepare("UPDATE facts SET title_key = ?2, author_key = ?3, series_key = ?4, cycle_key = ?5 WHERE book = ?1")?;
+        let mut stmt = conn.prepare("UPDATE book_order SET title_key = ?2, author_key = ?3, series_key = ?4, cycle_key = ?5 WHERE book = ?1")?;
         for (book, title, author, series, cycle) in made {
             stmt.execute(params![book, title, author, series, cycle])?;
         }
     }
+    indexed(conn)?;
     for (table, column) in [("series_rows", "name"), ("author_rows", "sort")] {
         let names: Vec<(String, String)> = conn.prepare(&format!("SELECT name, {column} FROM {table}"))?.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<Result<_, _>>()?;
         let mut stmt = conn.prepare(&format!("UPDATE {table} SET key = ?2 WHERE name = ?1"))?;
@@ -201,7 +230,8 @@ fn rekey(conn: &Connection, language: &str) -> AppResult<()> {
     Ok(())
 }
 
-/// One part of a list in order: the books it holds (a condition on `facts f`) and their order.
+/// One part of a list in order: the books it holds (a condition on `book_order o`) and their
+/// order. The filters, on `facts f`, join it by its number (`f.book = o.book`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Ordered {
     pub holds: &'static str,
@@ -214,7 +244,7 @@ pub const ORDERS: [&str; 7] = ["added", "title", "author", "published", "series"
 
 /// How the books are asked for in an order: one part, or two when some books have nothing to be
 /// ordered by (no series, no date, no rating), which come after the others whichever the way.
-/// Each part walks one index of `facts` (the first column backwards when `descending`; what is
+/// Each part walks one index of `book_order` (the first column backwards when `descending`; what is
 /// equal on it comes in its own order, sorted among themselves only). None for an order not
 /// known. The order is the window's (`src/library.ts`, `src/table.ts`) but for what decides
 /// between books equal on the first thing: see the journal, "Columns and a key of order".
@@ -223,20 +253,20 @@ pub fn ordered(name: &str, descending: bool) -> Option<Vec<Ordered>> {
     let part = |holds: &'static str, order: String| Ordered { holds, order };
     Some(match name {
         // (the newest first is the wall's own order: ties too, the last added first)
-        "added" => vec![part("f.added IS NOT NULL", format!("f.added{way}, f.book{way}")), part("f.added IS NULL", format!("f.book{way}"))],
-        "title" => vec![part("1", format!("f.title_key{way}, f.author_key, f.book"))],
-        "author" => vec![part("1", format!("f.author_key{way}, f.series_key, f.series_index, f.title_key, f.book"))],
-        "published" => vec![part("f.published IS NOT NULL", format!("f.published{way}, f.title_key, f.book")), part("f.published IS NULL", "f.title_key, f.book".into())],
+        "added" => vec![part("o.added IS NOT NULL", format!("o.added{way}, o.book{way}")), part("o.added IS NULL", format!("o.book{way}"))],
+        "title" => vec![part("1", format!("o.title_key{way}, o.author_key, o.book"))],
+        "author" => vec![part("1", format!("o.author_key{way}, o.series_key, o.series_index, o.title_key, o.book"))],
+        "published" => vec![part("o.published IS NOT NULL", format!("o.published{way}, o.title_key, o.book")), part("o.published IS NULL", "o.title_key, o.book".into())],
         "series" => {
-            vec![part("f.series_key IS NOT NULL", format!("f.series_key{way}, f.series_index, f.title_key, f.book")), part("f.series_key IS NULL", "f.series_index, f.title_key, f.book".into())]
+            vec![part("o.series_key IS NOT NULL", format!("o.series_key{way}, o.series_index, o.title_key, o.book")), part("o.series_key IS NULL", "o.series_index, o.title_key, o.book".into())]
         }
         "cycle" => vec![
-            part("f.cycle_key IS NOT NULL", format!("f.cycle_key{way}, f.cycle_index, f.series_index, f.title_key, f.book")),
-            part("f.cycle_key IS NULL", "f.cycle_index, f.series_index, f.title_key, f.book".into()),
+            part("o.cycle_key IS NOT NULL", format!("o.cycle_key{way}, o.cycle_index, o.series_index, o.title_key, o.book")),
+            part("o.cycle_key IS NULL", "o.cycle_index, o.series_index, o.title_key, o.book".into()),
         ],
         "rating" => vec![
-            part("f.rating IS NOT NULL", format!("f.rating{way}, f.author_key, f.series_key, f.series_index, f.title_key, f.book")),
-            part("f.rating IS NULL", "f.author_key, f.series_key, f.series_index, f.title_key, f.book".into()),
+            part("o.rating IS NOT NULL", format!("o.rating{way}, o.author_key, o.series_key, o.series_index, o.title_key, o.book")),
+            part("o.rating IS NULL", "o.author_key, o.series_key, o.series_index, o.title_key, o.book".into()),
         ],
         _ => return None,
     })
@@ -248,7 +278,7 @@ pub fn in_order(data: &Path, name: &str, descending: bool) -> AppResult<Vec<i64>
     let parts = ordered(name, descending).ok_or_else(|| AppError::new("unknownOrder", name))?;
     let mut ids = Vec::new();
     for part in parts {
-        let mut stmt = conn.prepare_cached(&format!("SELECT f.book FROM facts f WHERE {} ORDER BY {}", part.holds, part.order))?;
+        let mut stmt = conn.prepare_cached(&format!("SELECT o.book FROM book_order o WHERE {} ORDER BY {}", part.holds, part.order))?;
         for id in stmt.query_map([], |r| r.get::<_, i64>(0))? {
             ids.push(id?);
         }
@@ -260,7 +290,7 @@ pub fn in_order(data: &Path, name: &str, descending: bool) -> AppResult<Vec<i64>
 
 /// The series and the authors one book is in, as the index holds it now.
 fn groups_of(conn: &Connection, id: i64) -> AppResult<(BTreeSet<String>, BTreeSet<String>)> {
-    let series: BTreeSet<String> = conn.prepare_cached("SELECT series FROM facts WHERE book = ?1 AND series IS NOT NULL")?.query_map([id], |r| r.get(0))?.collect::<Result<_, _>>()?;
+    let series: BTreeSet<String> = conn.prepare_cached("SELECT series FROM book_order WHERE book = ?1 AND series IS NOT NULL")?.query_map([id], |r| r.get(0))?.collect::<Result<_, _>>()?;
     let authors: BTreeSet<String> = conn.prepare_cached("SELECT name FROM book_authors WHERE book = ?1")?.query_map([id], |r| r.get(0))?.collect::<Result<_, _>>()?;
     Ok((series, authors))
 }
@@ -270,8 +300,8 @@ fn groups_of(conn: &Connection, id: i64) -> AppResult<(BTreeSet<String>, BTreeSe
 fn series_rows(which: &str) -> String {
     format!(
         "SELECT series, min(series_key), count(*), min(year), max(year),
-             (SELECT json_group_array(book) FROM (SELECT o.book FROM facts o WHERE o.series = f.series ORDER BY o.series_index, o.title_key, o.book LIMIT 3))
-         FROM facts f WHERE series IS NOT NULL AND {which} GROUP BY series"
+             (SELECT json_group_array(book) FROM (SELECT o.book FROM book_order o WHERE o.series = f.series ORDER BY o.series_index, o.title_key, o.book LIMIT 3))
+         FROM book_order f WHERE series IS NOT NULL AND {which} GROUP BY series"
     )
 }
 
@@ -281,10 +311,10 @@ fn series_rows(which: &str) -> String {
 fn author_rows(which: &str) -> String {
     format!(
         "SELECT a.name, count(*), count(DISTINCT f.series), min(f.year), max(f.year),
-             (SELECT s.author_sort FROM book_authors b JOIN facts s ON s.book = b.book WHERE b.name = a.name AND b.alone AND s.author_sort <> '' ORDER BY b.book DESC LIMIT 1),
-             (SELECT json_group_array(book) FROM (SELECT o.book FROM book_authors b JOIN facts o ON o.book = b.book WHERE b.name = a.name
+             (SELECT s.author_sort FROM book_authors b JOIN book_order s ON s.book = b.book WHERE b.name = a.name AND b.alone AND s.author_sort <> '' ORDER BY b.book DESC LIMIT 1),
+             (SELECT json_group_array(book) FROM (SELECT o.book FROM book_authors b JOIN book_order o ON o.book = b.book WHERE b.name = a.name
                  ORDER BY o.series IS NULL, o.series_key, o.series_index, coalesce(o.published, '9999'), o.title_key, o.book LIMIT 3))
-         FROM book_authors a JOIN facts f ON f.book = a.book WHERE {which} GROUP BY a.name"
+         FROM book_authors a JOIN book_order f ON f.book = a.book WHERE {which} GROUP BY a.name"
     )
 }
 
@@ -377,7 +407,7 @@ fn recount(conn: &Connection) -> AppResult<()> {
 pub(super) fn clear(conn: &Connection) -> AppResult<()> {
     conn.execute_batch(
         "INSERT INTO search (search) VALUES ('delete-all');
-         DELETE FROM facts; DELETE FROM labels; DELETE FROM facet_counts;
+         DELETE FROM facts; DELETE FROM book_order; DELETE FROM labels; DELETE FROM facet_counts;
          DELETE FROM book_authors; DELETE FROM series_rows; DELETE FROM author_rows;",
     )?;
     Ok(())
@@ -409,6 +439,7 @@ fn remove(conn: &Connection, id: i64, counts: Counts) -> AppResult<()> {
     }
     conn.prepare_cached("DELETE FROM search WHERE rowid = ?1")?.execute([id])?;
     conn.prepare_cached("DELETE FROM facts WHERE book = ?1")?.execute([id])?;
+    conn.prepare_cached("DELETE FROM book_order WHERE book = ?1")?.execute([id])?;
     conn.prepare_cached("DELETE FROM labels WHERE book = ?1")?.execute([id])?;
     conn.prepare_cached("DELETE FROM book_authors WHERE book = ?1")?.execute([id])?;
     Ok(())
@@ -423,6 +454,7 @@ pub(super) fn forget_orphans(conn: &Connection, counts: Counts) -> AppResult<()>
     for table in [
         "DELETE FROM search WHERE rowid NOT IN (SELECT id FROM books)",
         "DELETE FROM facts WHERE book NOT IN (SELECT id FROM books)",
+        "DELETE FROM book_order WHERE book NOT IN (SELECT id FROM books)",
         "DELETE FROM labels WHERE book NOT IN (SELECT id FROM books)",
         "DELETE FROM book_authors WHERE book NOT IN (SELECT id FROM books)",
     ] {
@@ -474,19 +506,14 @@ pub(super) fn write(conn: &Connection, id: i64, card: &Card, book: &Book, counts
     let author = if book.author_sort.is_empty() { book.authors.join(" & ") } else { book.author_sort.clone() };
     let in_series = named(book.series.as_deref());
     let cycle = book.custom_series.first().filter(|c| !c.value.is_empty());
+    conn.prepare_cached("INSERT INTO facts (book, publisher, year, added, rating, read, organized) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)")?
+        .execute(params![id, publisher, year, card.added, book.rating, book.read, book.organized])?;
     conn.prepare_cached(
-        "INSERT INTO facts (book, publisher, year, added, rating, read, organized, title_sort, title_key, author_sort, author_key,
-             series, series_key, series_index, cycle, cycle_key, cycle_index, published)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18)",
+        "INSERT INTO book_order (book, title_sort, title_key, author_sort, author_key, series, series_key, series_index, cycle, cycle_key, cycle_index, published, year, added, rating)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)",
     )?
     .execute(params![
         id,
-        publisher,
-        year,
-        named(card.added.as_deref()),
-        book.rating,
-        book.read,
-        book.organized,
         title,
         keys.key(&title),
         author,
@@ -498,6 +525,9 @@ pub(super) fn write(conn: &Connection, id: i64, card: &Card, book: &Book, counts
         cycle.map(|c| keys.key(&c.value)),
         cycle.and_then(|c| c.index),
         named(book.pubdate.as_deref()),
+        year,
+        named(card.added.as_deref()),
+        book.rating,
     ])?;
     let mut labels: BTreeSet<(&str, String)> = BTreeSet::new();
     labels.extend(card.tags.iter().map(|t| t.trim()).filter(|t| !t.is_empty()).map(|t| ("tag", t.to_string())));
@@ -1718,7 +1748,7 @@ mod tests {
             .collect()
         };
         serde_json::json!({
-            "books": rows("SELECT book, title_sort, title_key, author_sort, author_key, series, series_key, series_index, cycle, cycle_key, cycle_index, published, added, rating, read FROM facts ORDER BY book"),
+            "books": rows("SELECT o.book, title_sort, title_key, author_sort, author_key, series, series_key, series_index, cycle, cycle_key, cycle_index, published, o.added, o.rating, read FROM book_order o JOIN facts f ON f.book = o.book ORDER BY o.book"),
             "series": rows("SELECT name, key, books, first_year, last_year, firsts FROM series_rows ORDER BY name"),
             "authors": rows("SELECT name, sort, key, books, series, first_year, last_year, firsts FROM author_rows ORDER BY name"),
         })
@@ -1871,7 +1901,7 @@ mod tests {
         // keys made by another ICU4X are made again
         rusqlite::Connection::open(index::index_path(&data)).unwrap().execute("UPDATE meta SET value = 'older' WHERE key = 'order_by'", []).unwrap();
         index::close(&data);
-        rusqlite::Connection::open(index::index_path(&data)).unwrap().execute("UPDATE facts SET title_key = NULL", []).unwrap();
+        rusqlite::Connection::open(index::index_path(&data)).unwrap().execute("UPDATE book_order SET title_key = NULL", []).unwrap();
         assert!(!index::stale(&data));
         assert_eq!(kept_groups(&data), computed_groups(&data, "pl"));
         assert!(order_in(&data, "en").unwrap());
@@ -1885,7 +1915,7 @@ mod tests {
         let (tmp, _, data) = grouped_library("orders");
         let conn = index::open(&data).unwrap();
         let facts: Vec<(i64, Vec<Option<Value>>)> = {
-            let mut stmt = conn.prepare("SELECT book, added, title_key, author_key, published, series_key, series_index, cycle_key, cycle_index, rating FROM facts").unwrap();
+            let mut stmt = conn.prepare("SELECT book, added, title_key, author_key, published, series_key, series_index, cycle_key, cycle_index, rating FROM book_order").unwrap();
             stmt.query_map([], |r| Ok((r.get(0)?, (1..10).map(|i| r.get::<_, Option<Value>>(i)).collect::<Result<Vec<_>, _>>()?))).unwrap().map(Result::unwrap).collect()
         };
         // each part's books in their order, as SQLite compares values (NULL first, then numbers,
@@ -1917,18 +1947,18 @@ mod tests {
                 for part in ordered(name, descending).unwrap() {
                     // the plan: an index walked, nothing sorted but what is equal on the first column
                     let plan: Vec<String> = conn
-                        .prepare(&format!("EXPLAIN QUERY PLAN SELECT f.book FROM facts f WHERE {} ORDER BY {}", part.holds, part.order))
+                        .prepare(&format!("EXPLAIN QUERY PLAN SELECT o.book FROM book_order o WHERE {} ORDER BY {}", part.holds, part.order))
                         .unwrap()
                         .query_map([], |r| r.get::<_, String>(3))
                         .unwrap()
                         .map(Result::unwrap)
                         .collect();
                     let plan = plan.join(" / ");
-                    assert!(plan.contains("USING INDEX facts_") || plan.contains("USING COVERING INDEX facts_"), "{name} {descending}: {plan}");
+                    assert!(plan.contains("USING INDEX order_") || plan.contains("USING COVERING INDEX order_"), "{name} {descending}: {plan}");
                     assert!(!plan.contains("TEMP B-TREE FOR ORDER BY"), "{name} {descending}: {plan}");
                     walked += 1;
                     // and the books, in the order it says
-                    let terms: Vec<(Option<usize>, bool)> = part.order.split(", ").map(|t| (column(t.trim_start_matches("f.").trim_end_matches(" DESC")), t.ends_with(" DESC"))).collect();
+                    let terms: Vec<(Option<usize>, bool)> = part.order.split(", ").map(|t| (column(t.trim_start_matches("o.").trim_end_matches(" DESC")), t.ends_with(" DESC"))).collect();
                     let mut own: Vec<&(i64, Vec<Option<Value>>)> = facts
                         .iter()
                         .filter(|(_, v)| {
@@ -1936,7 +1966,7 @@ mod tests {
                             match part.holds {
                                 "1" => true,
                                 holds => {
-                                    let (c, not_null) = holds.trim_start_matches("f.").split_once(" IS ").unwrap();
+                                    let (c, not_null) = holds.trim_start_matches("o.").split_once(" IS ").unwrap();
                                     held(c) == (not_null == "NOT NULL")
                                 }
                             }

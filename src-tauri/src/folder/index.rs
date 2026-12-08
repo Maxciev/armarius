@@ -227,6 +227,8 @@ fn connect(data: &Path) -> AppResult<Connection> {
     let conn = Connection::open(index_path(data))?;
     // (several things may write at once, covers being enhanced in the background for one)
     conn.busy_timeout(std::time::Duration::from_secs(20))?;
+    // (a book written asks some forty questions, each prepared once and kept: rusqlite keeps 16)
+    conn.set_prepared_statement_cache_capacity(64);
     // WAL, so that a search reads while a scan writes; the file keeps it once set. With it,
     // NORMAL: what is written reaches the disk at each checkpoint, not at each commit. A computer
     // that stops (not Armarius alone) may lose the last writes, never the file; and the index is
@@ -731,6 +733,8 @@ where
     if fresh || anew {
         tx.execute_batch("DELETE FROM books; DELETE FROM files;")?;
         find::clear(&tx)?;
+        // (the indexes of order made once at the end, not book by book: see `find::unindexed`)
+        find::unindexed(&tx)?;
     }
     if fresh {
         tx.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('library', ?1)", [&marker.id])?;
@@ -777,6 +781,9 @@ where
         )?;
         write_files(&tx, id, &card)?;
         find::write(&tx, id, &card, &book, counts)?;
+    }
+    if fresh || anew {
+        find::indexed(&tx)?;
     }
     // Books whose folder is gone (or now holds another book).
     let gone: Vec<&Row> = rows.values().filter(|r| !seen.contains(&r.uuid)).collect();
