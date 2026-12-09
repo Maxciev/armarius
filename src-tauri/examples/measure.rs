@@ -19,6 +19,12 @@
 //! - every book's number in the order of titles and of authors (`folder::find::in_order`), and
 //!   every key of order made again for another language (`folder::find::order_in`, French and
 //!   English in turn);
+//! - the window's question (`folder::find::ask`, as `library_ask` asks it, its answer made
+//!   into bytes): each order, each way, with no word, a word, one letter and two filters (each a
+//!   row; a ceiling holds for the slowest of the fourteen orders and ways);
+//! - the lines of 300 books (`folder::find::lines`), one book whole (`folder::edit::details`,
+//!   what `book_details` answers for a book's page), the list of series and the list of
+//!   authors (`series_list`, `author_list`), with no word and with one;
 //! - one book changed: its card written again, then `folder::index::refresh` timed;
 //! - one book added: a file of a few bytes, through `folder::add::add` (the book taken away
 //!   again after each run, not timed);
@@ -48,7 +54,7 @@ use std::path::{Path, PathBuf};
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 /// The measures a ceiling can be put on, and what each one is.
-const CEILINGS: [(&str, &str); 21] = [
+const CEILINGS: [(&str, &str); 31] = [
     ("first-reading", "the first reading of the folder"),
     ("opening", "an opening with nothing to do"),
     ("stale", "the index opened and asked whether it is up to date"),
@@ -64,6 +70,16 @@ const CEILINGS: [(&str, &str); 21] = [
     ("order-title", "every book's number, in the order of titles"),
     ("order-author", "every book's number, in the order of authors"),
     ("order-language", "every key of order made again for another language"),
+    ("ask-none", "the window's question with no word nor filter, the slowest order"),
+    ("ask-word", "the window's question for one word, the slowest order"),
+    ("ask-letter", "the window's question for one letter, the slowest order"),
+    ("ask-two-filters", "the window's question with two filters, the slowest order"),
+    ("lines", "the lines of 300 books"),
+    ("book", "one book whole, for its page"),
+    ("series-list", "the list of series"),
+    ("series-list-word", "the list of series, for one word"),
+    ("authors-list", "the list of authors"),
+    ("authors-list-word", "the list of authors, for one word"),
     ("book-changed", "one book changed"),
     ("book-added", "one book added"),
     ("after-update", "the reading after an update"),
@@ -331,6 +347,49 @@ fn main() {
     table.push(Timing { key: "order-language", name: "Every key of order made again for another language (`find::order_in`)".into(), times, note: "French and English in turn".into() });
     find::order_in(&data, "en").expect("order_in");
 
+    // ------------------------------------------------ The window's question
+    // as `library_ask` asks it (the language said, the answer made into bytes), for each order and
+    // each way; the two filters are the most common tag and the most common language
+    let common = Filters { tags: vec![tag.clone()], languages: facets.languages.first().map(|c| vec![c.value.clone()]).unwrap_or_default(), ..Default::default() };
+    let variants: [(&'static str, &str, &str, &Filters); 4] =
+        [("ask-none", "no word", "", &none), ("ask-word", "one word", &word, &none), ("ask-letter", "one letter", &letter, &none), ("ask-two-filters", "two filters", "", &common)];
+    for (key, what, query, filters) in variants {
+        for order in find::ORDERS {
+            for descending in [false, true] {
+                let question = find::Question { query: query.into(), filters: filters.clone(), order: order.into(), descending, relevance: false, language: Some("en".into()) };
+                let (times, bytes) = timed(runs, || {}, || find::ask(&data, Some(&library_dir), &question, now).expect("ask").to_bytes().expect("bytes"));
+                let way = if descending { "down" } else { "up" };
+                table.push(Timing {
+                    key,
+                    name: format!("The window's question, {what}, by {order} {way} (`find::ask`)"),
+                    times,
+                    note: format!("{}, {} bytes", books_count((bytes.len() - 12) / 4), bytes.len()),
+                });
+            }
+        }
+    }
+
+    // ------------------------------------------------ What the window draws
+    // the lines of 300 books, from the middle of the order of titles
+    let titles = find::in_order(&data, "title", false).expect("in order");
+    let drawn: Vec<i64> = titles.iter().skip(books / 2).take(300).copied().collect();
+    let (times, lines) = timed(runs, || {}, || find::lines(&data, Some(&library_dir), &drawn).expect("lines"));
+    let line_bytes = serde_json::to_vec(&lines).expect("json").len();
+    table.push(Timing { key: "lines", name: "The lines of 300 books (`find::lines`)".into(), times, note: format!("{} lines, {line_bytes} bytes", lines.len()) });
+    let (times, _) = timed(runs, || {}, || folder::edit::details(&library_dir, &data, drawn[0]).expect("details"));
+    table.push(Timing { key: "book", name: "One book whole, for its page (`edit::details`)".into(), times, note: String::new() });
+    let group = |query: &str| find::GroupQuestion { query: query.into(), order: "size".into(), language: Some("en".into()), ..Default::default() };
+    for (key, name, query) in [("series-list", "The list of series".to_string(), String::new()), ("series-list-word", format!("The list of series, for `{word}`"), word.clone())] {
+        let (times, listed) = timed(runs, || {}, || find::series_list(&data, Some(&library_dir), &group(&query), now).expect("series"));
+        let sent = serde_json::to_vec(&listed).expect("json").len() as u64;
+        table.push(Timing { key, name: format!("{name} (`find::series_list`)"), times, note: format!("{} series, {}", listed.total, megabytes(sent)) });
+    }
+    for (key, name, query) in [("authors-list", "The list of authors".to_string(), String::new()), ("authors-list-word", format!("The list of authors, for `{author}`"), author.clone())] {
+        let (times, listed) = timed(runs, || {}, || find::author_list(&data, Some(&library_dir), &group(&query), now).expect("authors"));
+        let sent = serde_json::to_vec(&listed).expect("json").len() as u64;
+        table.push(Timing { key, name: format!("{name} (`find::author_list`)"), times, note: format!("{} authors, {}", listed.total, megabytes(sent)) });
+    }
+
     // ------------------------------------------------ One book changed
     let book = &view.books[books / 2];
     let dir = library_dir.join(&book.path);
@@ -419,7 +478,8 @@ fn main() {
         let (figure, as_text): (Option<f64>, fn(f64) -> String) = match *key {
             "sent-per-book" => (Some((sent / books.max(1) as u64) as f64), bytes),
             "sent" => (Some(sent as f64), bytes),
-            _ => (table.iter().find(|t| t.key == *key).map(Timing::median), shown),
+            // (a measure of several rows: the slowest)
+            _ => (table.iter().filter(|t| t.key == *key).map(Timing::median).reduce(f64::max), shown),
         };
         let verdict = match figure {
             Some(figure) if figure <= *limit => "holds",
