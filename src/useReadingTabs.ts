@@ -9,7 +9,7 @@ import { readMemory, readableFormat, readingKey, type ReadingLook, type ReadingM
 import { inOrder } from "./inOrder";
 import i18n from "i18next";
 import { sayAgain, sayFailed } from "./messages";
-import { useLines, type Lines } from "./lines";
+import { useLinesOf, type Lines } from "./lines";
 import { newBooks, useLibraryEvents, type LibraryEvents } from "./libraryEvents";
 
 /** The reading's notes (the tabs, the places, the look) are written in the order they change. */
@@ -66,8 +66,9 @@ export function useReadingTabs(lib: LibraryView | null, libRef: RefObject<Librar
   useLibraryEvents(events, (event) => {
     if (newBooks(event)) lookUp();
   });
-  useLines(lines);
   const tabIds = useMemo(() => [...(numbers?.ids.values() ?? [])], [numbers]);
+  // (only the tabs' lines: the window is not drawn again at each line the wall asks)
+  const tabLines = useLinesOf(lines, tabIds);
   useEffect(() => {
     if (tabIds.length) lines.need(tabIds, "tabs");
   });
@@ -80,7 +81,7 @@ export function useReadingTabs(lib: LibraryView | null, libRef: RefObject<Librar
   }, [lib, reading, numbers, tabKeys]);
   const bookOfKey = (key: string): Book | undefined => {
     const id = numbers?.ids.get(key);
-    return id === undefined ? undefined : lines.get(id);
+    return id === undefined ? undefined : tabLines.get(id);
   };
   const tabsKey = reading ? JSON.stringify([reading.tabs, reading.active]) : null;
   const tabsSaved = useRef<string | null>(null);

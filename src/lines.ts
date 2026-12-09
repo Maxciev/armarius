@@ -3,7 +3,7 @@
 // `LINES_KEPT`; drawn in place of the place each one holds until it comes. The list itself (the
 // numbers in order) is the question's (`asking.ts`); a line is what one book shows.
 
-import { useSyncExternalStore } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import type { Book } from "./types";
 
@@ -184,4 +184,34 @@ export class Lines implements LineSource {
 /** Draws again when a line comes or changes. */
 export function useLines(source: LineSource): number {
   return useSyncExternalStore(source.subscribe, source.version);
+}
+
+/**
+ * The lines of these books, drawn again only when one of them comes or changes: not at each line
+ * the wall asks while it scrolls (what holds the reading tabs is the whole window).
+ */
+export function useLinesOf(source: LineSource, ids: readonly number[]): ReadonlyMap<number, Book> {
+  const some = useMemo(() => new SomeLines(source, ids), [source, ids]);
+  return useSyncExternalStore(source.subscribe, some.snapshot);
+}
+
+/** The lines of some books, the same map for as long as none of them changes. */
+class SomeLines {
+  private last = new Map<number, Book>();
+
+  constructor(
+    private source: LineSource,
+    private ids: readonly number[],
+  ) {}
+
+  snapshot = (): ReadonlyMap<number, Book> => {
+    const now = new Map<number, Book>();
+    for (const id of this.ids) {
+      const line = this.source.get(id);
+      if (line) now.set(id, line);
+    }
+    if (now.size === this.last.size && [...now].every(([id, line]) => this.last.get(id) === line)) return this.last;
+    this.last = now;
+    return now;
+  };
 }
