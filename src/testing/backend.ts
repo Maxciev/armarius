@@ -6,12 +6,16 @@
 // is noted, so a test can say what was asked and what was not. A test changes one answer with
 // `answer` (a slower search, a failure), and sends an event as the Rust side does with `emit`.
 // Like `devMock.ts`, the search is the window's own plain search (`findLocally`): what is tested
-// here is the window, not the index.
+// here is the window, not the index. The questions of version 0.7 (`library_ask`, `library_lines`,
+// `library_series`, `library_authors`) are answered as `questions.ts` answers them, in the
+// index's orders.
 
 import { mockConvertFileSrc, mockIPC } from "@tauri-apps/api/mocks";
 import { emit as send } from "@tauri-apps/api/event";
 import { facetsLocally, findLocally, type Filters, type Shelf, type ShelfSearch } from "../finding";
 import type { Book, LibraryView } from "../types";
+import type { KnownReader } from "../readers";
+import { askedBytes, askLocally, authorsLocally, linesLocally, seriesLocally, type GroupQuestion, type Question } from "../questions";
 
 export interface Call {
   cmd: string;
@@ -57,6 +61,8 @@ export function madeUpBooks(count = 24): Book[] {
 export class Backend {
   books: Book[];
   shelves: Shelf[] = [];
+  /** The e-readers the library knows (`readers_known`), none unless a test gives some. */
+  readers: KnownReader[] = [];
   /** The library is on a disk without a recycle bin: what is removed goes to the library's bin. */
   noRecycleBin = false;
   readonly calls: Call[] = [];
@@ -139,6 +145,7 @@ export class Backend {
           preferredStore: null,
         };
       case "readers_known":
+        return [...this.readers];
       case "opened_files":
       case "sort_batches":
       case "devices":
@@ -156,6 +163,14 @@ export class Backend {
       }
       case "library_facets":
         return facetsLocally(this.books);
+      case "library_ask":
+        return askedBytes(askLocally(this.books, this.readers, args.question as Question));
+      case "library_lines":
+        return linesLocally(this.books, this.readers, (args.ids as number[]) ?? []);
+      case "library_series":
+        return seriesLocally(this.books, args.question as GroupQuestion);
+      case "library_authors":
+        return authorsLocally(this.books, args.question as GroupQuestion);
       case "shelves":
         return this.shelves.map((shelf) => this.shelfShown(shelf));
       case "shelf_create": {

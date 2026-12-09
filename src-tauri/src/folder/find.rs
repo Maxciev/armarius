@@ -24,7 +24,10 @@ use std::time::Instant;
 
 /// Changes when what is kept for searching does: the tables are then made again, and every card
 /// is read again at the next scan (the books keep their numbers).
-pub(super) const SEARCH_VERSION: &str = "1";
+///
+/// 2 (session 24): the labels' index holds the books (`labels_found`), and one letter has a
+/// prefix index of its own.
+pub(super) const SEARCH_VERSION: &str = "2";
 
 /// How much a word found in each column weighs, in the order of the `search` table's columns.
 const WEIGHTS: &str = "10.0, 6.0, 6.0, 3.0, 1.0, 1.0, 1.0, 0.5";
@@ -82,6 +85,11 @@ pub(super) fn prepare(conn: &Connection) -> AppResult<()> {
          CREATE TABLE IF NOT EXISTS book_authors (book INTEGER NOT NULL, name TEXT NOT NULL, alone INTEGER NOT NULL);",
     )?;
     conn.execute_batch(ORDER_INDEXES)?;
+    // The series' rows came without their authors (an index made between sessions 23 and 24 of
+    // version 0.7, never published): made again with them.
+    if conn.prepare("SELECT 1 FROM series_rows LIMIT 0").is_ok() && conn.prepare("SELECT authors FROM series_rows LIMIT 0").is_err() {
+        conn.execute_batch("DROP TABLE series_rows; DELETE FROM meta WHERE key = 'grouped';")?;
+    }
     conn.execute_batch(
         "         -- each book's authors (an author once per book; `alone`: the book has no other), found by book
          CREATE INDEX IF NOT EXISTS book_authors_book ON book_authors (book);
@@ -92,7 +100,8 @@ pub(super) fn prepare(conn: &Connection) -> AppResult<()> {
              books INTEGER NOT NULL,
              first_year INTEGER,
              last_year INTEGER,
-             firsts TEXT NOT NULL
+             firsts TEXT NOT NULL,
+             authors TEXT NOT NULL
          ) WITHOUT ROWID;
          CREATE INDEX IF NOT EXISTS series_rows_key ON series_rows (key);
          CREATE TABLE IF NOT EXISTS author_rows (
@@ -108,12 +117,18 @@ pub(super) fn prepare(conn: &Connection) -> AppResult<()> {
          CREATE INDEX IF NOT EXISTS author_rows_key ON author_rows (key);
          -- what each e-reader held when last seen, as the library remembers it (see `readers`)
          CREATE TABLE IF NOT EXISTS reader_books (reader TEXT NOT NULL, uuid TEXT NOT NULL, PRIMARY KEY (reader, uuid)) WITHOUT ROWID;
+         -- (the readers of the books whose lines are asked, found by book: see `lines`)
+         CREATE INDEX IF NOT EXISTS reader_books_uuid ON reader_books (uuid);
          CREATE TABLE IF NOT EXISTS labels (book INTEGER NOT NULL, kind TEXT NOT NULL, value TEXT NOT NULL);
-         CREATE INDEX IF NOT EXISTS labels_value ON labels (kind, value);
+         -- (the books of a label read from the index alone: two filters, a tag and a language,
+         -- took 54 ms at 100,000 books through an index of (kind, value), 17 ms through this one)
+         CREATE INDEX IF NOT EXISTS labels_found ON labels (kind, value, book);
          CREATE INDEX IF NOT EXISTS labels_book ON labels (book);
+         -- ('1': one letter typed reads one list of books, not those of every word it begins; 35 ms
+         -- at 100,000 books without it, 8 ms with it, the index 6 % larger)
          CREATE VIRTUAL TABLE IF NOT EXISTS search USING fts5(
              title, authors, series, tags, publisher, ids, formats, about,
-             content = '', contentless_delete = 1, tokenize = \"unicode61 remove_diacritics 2\", prefix = '2 3'
+             content = '', contentless_delete = 1, tokenize = \"unicode61 remove_diacritics 2\", prefix = '1 2 3'
          );
          CREATE VIRTUAL TABLE IF NOT EXISTS search_terms USING fts5vocab(search, 'row');
          -- what the filters' lists show, kept as the books change (see `facets`)
@@ -199,6 +214,26 @@ pub fn order_in(data: &Path, language: &str) -> AppResult<bool> {
     Ok(true)
 }
 
+/// Orders the index in the language a question names, when it can do so now: a question does
+/// not wait for a reading of the folder to end (it would wait 20 s for the lock), it is answered
+/// in the order the index has, and the next question orders it.
+fn ordered_in(data: &Path, language: Option<&str>) {
+    let Some(language) = language.filter(|l| !l.is_empty()) else { return };
+    let Ok(conn) = index::open(data) else { return };
+    let (now, made_by) = order_made(&conn);
+    if now == language && made_by.as_deref() == Some(order::VERSION) {
+        return;
+    }
+    if conn.busy_timeout(std::time::Duration::ZERO).is_err() {
+        return;
+    }
+    let made = conn.execute_batch("BEGIN IMMEDIATE").is_ok() && rekey(&conn, language).is_ok() && conn.execute_batch("COMMIT").is_ok();
+    if !made {
+        let _ = conn.execute_batch("ROLLBACK");
+    }
+    let _ = conn.busy_timeout(std::time::Duration::from_secs(20));
+}
+
 /// Makes every key of order again, in this language: the books', the series' and the authors'.
 fn rekey(conn: &Connection, language: &str) -> AppResult<()> {
     type Names = (i64, Option<String>, Option<String>, Option<String>, Option<String>);
@@ -276,14 +311,7 @@ pub fn ordered(name: &str, descending: bool) -> Option<Vec<Ordered>> {
 pub fn in_order(data: &Path, name: &str, descending: bool) -> AppResult<Vec<i64>> {
     let conn = index::open(data)?;
     let parts = ordered(name, descending).ok_or_else(|| AppError::new("unknownOrder", name))?;
-    let mut ids = Vec::new();
-    for part in parts {
-        let mut stmt = conn.prepare_cached(&format!("SELECT o.book FROM book_order o WHERE {} ORDER BY {}", part.holds, part.order))?;
-        for id in stmt.query_map([], |r| r.get::<_, i64>(0))? {
-            ids.push(id?);
-        }
-    }
-    Ok(ids)
+    walk(&conn, &parts, |_| true)
 }
 
 // ---------------------------------------------------------------- Series and authors
@@ -296,11 +324,14 @@ fn groups_of(conn: &Connection, id: i64) -> AppResult<(BTreeSet<String>, BTreeSe
 }
 
 /// What the rows of some series hold, from their books (`{which}`: `series = ?1`, one series by
-/// its name; or `1`, every series).
+/// its name; or `1`, every series). Its authors: the three with the most books in it, those with
+/// as many in the order of the first book of theirs (the window shows two, and "…" for more).
 fn series_rows(which: &str) -> String {
     format!(
         "SELECT series, min(series_key), count(*), min(year), max(year),
-             (SELECT json_group_array(book) FROM (SELECT o.book FROM book_order o WHERE o.series = f.series ORDER BY o.series_index, o.title_key, o.book LIMIT 3))
+             (SELECT json_group_array(book) FROM (SELECT o.book FROM book_order o WHERE o.series = f.series ORDER BY o.series_index, o.title_key, o.book LIMIT 3)),
+             (SELECT json_group_array(name) FROM (SELECT a.name FROM book_order o JOIN book_authors a ON a.book = o.book WHERE o.series = f.series
+                 GROUP BY a.name ORDER BY count(*) DESC, min(o.series_index), a.name LIMIT 3))
          FROM book_order f WHERE series IS NOT NULL AND {which} GROUP BY series"
     )
 }
@@ -327,7 +358,7 @@ fn regroup(conn: &Connection, series: Option<&BTreeSet<String>>, authors: Option
     for name in names(series) {
         let (gone, which) = if name.is_some() { ("DELETE FROM series_rows WHERE name = ?1", "series = ?1") } else { ("DELETE FROM series_rows WHERE ?1 IS NULL", "?1 IS NULL") };
         conn.prepare_cached(gone)?.execute([&name])?;
-        conn.prepare_cached(&format!("INSERT INTO series_rows (name, key, books, first_year, last_year, firsts) {}", series_rows(which)))?.execute([&name])?;
+        conn.prepare_cached(&format!("INSERT INTO series_rows (name, key, books, first_year, last_year, firsts, authors) {}", series_rows(which)))?.execute([&name])?;
     }
     let keys = keys(conn);
     type Row = (String, i64, i64, Option<i64>, Option<i64>, Option<String>, String);
@@ -727,7 +758,30 @@ fn labelled(kind: &str, values: &[String]) -> Sql {
     let marks = vec!["?"; values.len()].join(", ");
     let mut args: Vec<Value> = vec![kind.to_string().into()];
     args.extend(values.iter().map(|v| Value::from(v.clone())));
-    (format!("EXISTS (SELECT 1 FROM labels l WHERE l.book = f.book AND l.kind = ? AND l.value IN ({marks}))"), args)
+    // (the books that carry it, found once through `labels_found`: an `EXISTS` asked for each
+    // book took 15 ms for a tag and a language at 10,000 books)
+    (format!("f.book IN (SELECT l.book FROM labels l WHERE l.kind = ? AND l.value IN ({marks}))"), args)
+}
+
+/// The books that carry each of several labels (a tag and a language…), found in one question:
+/// the books of each label read from `labels_found` alone and kept when they are in all
+/// (`INTERSECT`). Two filters, a tag and a language, took 17 ms at 100,000 books asked as two
+/// conditions, 3 ms as one.
+fn labelled_together(conditions: Vec<Sql>) -> Vec<Sql> {
+    const LABELLED: &str = "f.book IN (SELECT l.book FROM labels l WHERE ";
+    let (labels, mut others): (Vec<Sql>, Vec<Sql>) = conditions.into_iter().partition(|(text, _)| text.starts_with(LABELLED));
+    if labels.len() < 2 {
+        others.extend(labels);
+        return others;
+    }
+    let mut asked = Vec::new();
+    let mut args = Vec::new();
+    for (text, values) in labels {
+        asked.push(text["f.book IN (".len()..text.len() - 1].to_string());
+        args.extend(values);
+    }
+    others.push((format!("f.book IN ({})", asked.join(" INTERSECT ")), args));
+    others
 }
 
 /// ">=4", "4+", "<3", "4" → the comparison and its number.
@@ -1022,6 +1076,34 @@ fn find_ranking(data: &Path, library: Option<&Path>, query: &str, filters: &Filt
     if stale(&conn) {
         return Err(AppError::new("searchNotReady", ""));
     }
+    let asked = matching(&conn, library, query, filters, now)?;
+    // every book that answers, in the library's order; then, unless they are too many, in order of
+    // relevance (`RANKED`)
+    let mut ids = asked.ids(&conn)?;
+    let mut ranked = asked.words.is_some();
+    if ranked && ids.len() > most_ranked {
+        ranked = false;
+    } else if ranked {
+        ids = asked.ranked(&conn)?;
+    }
+    asked.by_hand(data, library, &mut ids);
+    Ok(Found { ids, ranked, corrected: asked.corrected, ms: started.elapsed().as_secs_f64() * 1000.0 })
+}
+
+/// What is typed and the filters, made into SQL: the books that answer are those of `from()`
+/// (each one's number `book()`) that hold every clause.
+struct Matching {
+    /// The words wanted, as the full-text table is asked for them; None when no word is.
+    words: Option<String>,
+    clauses: Vec<String>,
+    args: Vec<Value>,
+    corrected: Vec<Correction>,
+    /// A reader whose books are kept by hand, after (`readers` could not bring its table up to date).
+    reader_by_hand: Option<String>,
+}
+
+/// What is typed and the filters, as `find` and `ask` look for them.
+fn matching(conn: &Connection, library: Option<&Path>, query: &str, filters: &Filters, now: i64) -> AppResult<Matching> {
     let mut wanted: Vec<String> = Vec::new();
     let mut conditions: Vec<Sql> = Vec::new();
     let mut corrected: Vec<Correction> = Vec::new();
@@ -1045,9 +1127,9 @@ fn find_ranking(data: &Path, library: Option<&Path>, query: &str, filters: &Filt
             continue;
         }
         let mut expr = match_expr(column, &words, !piece.quoted, &[]);
-        if !piece.negate && !piece.quoted && words.len() == 1 && looked < MOST_CORRECTED && forgivable(&words[0]) && !exists(&conn, &expr) {
+        if !piece.negate && !piece.quoted && words.len() == 1 && looked < MOST_CORRECTED && forgivable(&words[0]) && !exists(conn, &expr) {
             looked += 1;
-            let others = near(&conn, column, &words[0]);
+            let others = near(conn, column, &words[0]);
             if !others.is_empty() {
                 expr = match_expr(column, &words, true, &others);
                 corrected.push(Correction { typed: words[0].clone(), used: others });
@@ -1060,42 +1142,82 @@ fn find_ranking(data: &Path, library: Option<&Path>, query: &str, filters: &Filt
         }
     }
     conditions.extend(filters.conditions(now));
+    let mut conditions = labelled_together(conditions);
     // which reader holds a book: asked in SQL of the table the readers' files are kept in, made
     // again when one of them changed
     let mut reader_by_hand = None;
     if let Some(key) = filters.reader.as_deref().filter(|k| !k.is_empty()) {
-        if library.is_none_or(|library| readers(&conn, library)) {
+        if library.is_none_or(|library| readers(conn, library)) {
             conditions.push(held_by(key));
         } else {
-            reader_by_hand = Some(key);
+            reader_by_hand = Some(key.to_string());
         }
     }
-
-    let mut ranked = !wanted.is_empty();
+    let words = (!wanted.is_empty()).then(|| wanted.iter().map(|w| format!("({w})")).collect::<Vec<_>>().join(" AND "));
     let mut clauses: Vec<String> = Vec::new();
     let mut args: Vec<Value> = Vec::new();
-    if ranked {
+    if let Some(words) = &words {
         clauses.push("search MATCH ?".into());
-        args.push(wanted.iter().map(|w| format!("({w})")).collect::<Vec<_>>().join(" AND ").into());
+        args.push(words.clone().into());
     }
     for (text, values) in conditions {
         clauses.push(format!("({text})"));
         args.extend(values);
     }
-    let from = if ranked { "search CROSS JOIN facts f ON f.book = search.rowid" } else { "facts f" };
-    let filter = if clauses.is_empty() { String::new() } else { format!(" WHERE {}", clauses.join(" AND ")) };
-    // every book that answers, in the library's order; then, unless they are too many, in order of
-    // relevance (`RANKED`)
-    let mut ids: Vec<i64> = conn.prepare(&format!("SELECT f.book FROM {from}{filter} ORDER BY f.book"))?.query_map(params_from_iter(args.iter()), |r| r.get(0))?.collect::<Result<_, _>>()?;
-    if ranked && ids.len() > most_ranked {
-        ranked = false;
-    } else if ranked {
-        ids =
-            conn.prepare(&format!("SELECT f.book FROM {from}{filter} ORDER BY bm25(search, {WEIGHTS}), f.book"))?.query_map(params_from_iter(args.iter()), |r| r.get(0))?.collect::<Result<_, _>>()?;
+    Ok(Matching { words, clauses, args, corrected, reader_by_hand })
+}
+
+impl Matching {
+    /// Nothing is asked: every book answers.
+    fn everything(&self) -> bool {
+        self.clauses.is_empty() && self.reader_by_hand.is_none()
     }
 
-    // (a table of readers that could not be brought up to date: the files themselves, as before)
-    if let Some(key) = reader_by_hand {
+    /// Words and nothing else: the full-text table alone answers (joined to `facts`, one letter,
+    /// most of the books, paid a row of it for each).
+    fn words_alone(&self) -> bool {
+        self.words.is_some() && self.clauses.len() == 1
+    }
+
+    /// The tables the books are found in.
+    fn from(&self) -> &'static str {
+        if self.words_alone() {
+            "search"
+        } else if self.words.is_some() {
+            "search CROSS JOIN facts f ON f.book = search.rowid"
+        } else {
+            "facts f"
+        }
+    }
+
+    /// Each book's number, in `from()`.
+    fn book(&self) -> &'static str {
+        if self.words_alone() { "search.rowid" } else { "f.book" }
+    }
+
+    fn filter(&self) -> String {
+        if self.clauses.is_empty() { String::new() } else { format!(" WHERE {}", self.clauses.join(" AND ")) }
+    }
+
+    /// The books that answer, by number (a reader's kept by hand not yet: `by_hand`).
+    fn ids(&self, conn: &Connection) -> AppResult<Vec<i64>> {
+        let book = self.book();
+        Ok(conn.prepare(&format!("SELECT {book} FROM {}{} ORDER BY {book}", self.from(), self.filter()))?.query_map(params_from_iter(self.args.iter()), |r| r.get(0))?.collect::<Result<_, _>>()?)
+    }
+
+    /// The books that answer, the best first (words were typed).
+    fn ranked(&self, conn: &Connection) -> AppResult<Vec<i64>> {
+        let book = self.book();
+        Ok(conn
+            .prepare(&format!("SELECT {book} FROM {}{} ORDER BY bm25(search, {WEIGHTS}), {book}", self.from(), self.filter()))?
+            .query_map(params_from_iter(self.args.iter()), |r| r.get(0))?
+            .collect::<Result<_, _>>()?)
+    }
+
+    /// Keeps of `ids` the books of a reader whose table could not be brought up to date: from
+    /// the readers' files themselves, as before the table.
+    fn by_hand(&self, data: &Path, library: Option<&Path>, ids: &mut Vec<i64>) {
+        let Some(key) = self.reader_by_hand.as_deref() else { return };
         let readers = library.map(|l| crate::device::shelf::known(l, data)).unwrap_or_default();
         if key == NO_READER {
             let held: HashSet<i64> = readers.iter().flat_map(|r| r.books.iter().copied()).collect();
@@ -1105,7 +1227,427 @@ fn find_ranking(data: &Path, library: Option<&Path>, query: &str, filters: &Filt
             ids.retain(|id| held.contains(id));
         }
     }
-    Ok(Found { ids, ranked, corrected, ms: started.elapsed().as_secs_f64() * 1000.0 })
+}
+
+// ---------------------------------------------------------------- One question
+
+/// What the window asks for a list of books: what is typed, the filters and an order. The answer
+/// is how many books there are and their numbers in that order (`ask`); their lines are asked
+/// apart, a few hundred at a time, for what is drawn (`lines`).
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Question {
+    pub query: String,
+    pub filters: Filters,
+    /// One of `ORDERS`.
+    pub order: String,
+    pub descending: bool,
+    /// The best answers first while words are typed: by relevance when they find `RANKED` books
+    /// or fewer (`ranked` then says so), in the order asked when they find more.
+    pub relevance: bool,
+    /// The language the window shows ("fr", "zh-Hant"): the index is put in its order first
+    /// when it can be now (`ordered_in`: a question does not wait for a reading of the folder to
+    /// end, it is answered in the order the index has). None: the order it is in.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub language: Option<String>,
+}
+
+/// The answer to a `Question`.
+#[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Asked {
+    /// The books' numbers, in order.
+    pub ids: Vec<i64>,
+    /// True when they are in order of relevance, not in the order asked.
+    pub ranked: bool,
+    pub corrected: Vec<Correction>,
+}
+
+/// The bytes' layout of an `Asked` (see `Asked::to_bytes`).
+pub const ASKED_LAYOUT: u32 = 1;
+
+impl Asked {
+    /// The answer as the window is sent it (`library_ask`): bytes, not JSON, since a number is
+    /// four bytes this way and some eight as text, and the window reads them without parsing
+    /// (400 KB for 100,000 books). Every number little-endian:
+    ///
+    /// | Bytes | What |
+    /// |---|---|
+    /// | 0–3 | `ASKED_LAYOUT`, the layout's version (1) |
+    /// | 4–7 | n, how many books answer |
+    /// | 8–11 | flags: 1 when the books are in order of relevance (`ranked`) |
+    /// | 12 to 12 + 4n | the n books' numbers, in order, each an unsigned 32-bit number |
+    /// | after | the words corrected, as JSON (`[{"typed": …, "used": […]}]`), only when there are some |
+    pub fn to_bytes(&self) -> AppResult<Vec<u8>> {
+        let mut out = Vec::with_capacity(12 + 4 * self.ids.len());
+        out.extend(ASKED_LAYOUT.to_le_bytes());
+        out.extend(u32::try_from(self.ids.len()).map_err(|e| AppError::new("internal", e))?.to_le_bytes());
+        out.extend(u32::from(self.ranked).to_le_bytes());
+        for id in &self.ids {
+            out.extend(u32::try_from(*id).map_err(|_| AppError::new("internal", format!("a book's number past 32 bits: {id}")))?.to_le_bytes());
+        }
+        if !self.corrected.is_empty() {
+            out.extend(serde_json::to_vec(&self.corrected).map_err(|e| AppError::new("internal", e))?);
+        }
+        Ok(out)
+    }
+}
+
+/// When so many books answer that fewer than one book in this many of the library's would be
+/// left out, their order is read from a walk of the order's index, each book kept when it
+/// answers; fewer are put in order by SQLite, their columns found by number. The walk costs the
+/// same for any number of books (6 ms at 100,000 books); the sort, by the books sorted.
+const WALKED_FROM: usize = 16;
+
+/// The books that answer a question, in its order. The words and the filters are asked as
+/// `find` asks them; the order is one of `ordered`'s, the books with nothing to be ordered by
+/// last whichever the way.
+pub fn ask(data: &Path, library: Option<&Path>, question: &Question, now: i64) -> AppResult<Asked> {
+    let parts = ordered(&question.order, question.descending).ok_or_else(|| AppError::new("unknownOrder", &question.order))?;
+    ordered_in(data, question.language.as_deref());
+    let conn = index::open(data)?;
+    if stale(&conn) {
+        return Err(AppError::new("searchNotReady", ""));
+    }
+    let asked = matching(&conn, library, &question.query, &question.filters, now)?;
+    if asked.everything() {
+        return Ok(Asked { ids: walk(&conn, &parts, |_| true)?, ranked: false, corrected: asked.corrected });
+    }
+    let mut found = asked.ids(&conn)?;
+    asked.by_hand(data, library, &mut found);
+    if question.relevance && asked.words.is_some() && found.len() <= RANKED {
+        let mut ids = asked.ranked(&conn)?;
+        if asked.reader_by_hand.is_some() {
+            let kept: HashSet<i64> = found.iter().copied().collect();
+            ids.retain(|id| kept.contains(id));
+        }
+        return Ok(Asked { ids, ranked: true, corrected: asked.corrected });
+    }
+    let books: usize = conn.query_row("SELECT books FROM facet_counts WHERE kind = 'all' AND value = 'books'", [], |r| r.get::<_, i64>(0)).unwrap_or(0).max(0) as usize;
+    let ids = if found.len() * WALKED_FROM < books {
+        put_in_order(&conn, &parts, &found)?
+    } else {
+        let mut held = vec![false; found.last().map_or(0, |last| *last as usize + 1)];
+        for id in &found {
+            held[*id as usize] = true;
+        }
+        walk(&conn, &parts, |id| held.get(id as usize).copied().unwrap_or(false))?
+    };
+    Ok(Asked { ids, ranked: false, corrected: asked.corrected })
+}
+
+/// How a part of an order is walked through its index: the order SQLite is asked for, and, for an
+/// order whose first column goes down while what is equal on it goes up (the window's way: "the
+/// newest first, then by title"), that first column. SQLite gives those by walking the index
+/// down and sorting each run of books equal on the first column again: at 100,000 books, as long
+/// as walking the whole index up. They are asked here all the way down, the index walked down
+/// with nothing sorted, and each run of equal books is turned round after (`walk`).
+fn walked(part: &Ordered) -> (String, Option<&str>) {
+    let terms: Vec<&str> = part.order.split(", ").collect();
+    match terms.split_first() {
+        Some((first, rest)) if !rest.is_empty() && first.ends_with(" DESC") && rest.iter().all(|t| !t.ends_with(" DESC")) => {
+            (terms.iter().map(|t| format!("{} DESC", t.trim_end_matches(" DESC"))).collect::<Vec<_>>().join(", "), Some(first.trim_end_matches(" DESC")))
+        }
+        _ => (part.order.clone(), None),
+    }
+}
+
+/// The books of each part of an order, as its index gives them, those `keep` keeps.
+fn walk(conn: &Connection, parts: &[Ordered], keep: impl Fn(i64) -> bool) -> AppResult<Vec<i64>> {
+    let mut ids = Vec::new();
+    for part in parts {
+        let (order, first) = walked(part);
+        let Some(first) = first else {
+            let mut stmt = conn.prepare_cached(&format!("SELECT o.book FROM book_order o WHERE {} ORDER BY {order}", part.holds))?;
+            let mut rows = stmt.query([])?;
+            while let Some(row) = rows.next()? {
+                let id: i64 = row.get(0)?;
+                if keep(id) {
+                    ids.push(id);
+                }
+            }
+            continue;
+        };
+        // (each run of books equal on the first column, turned round)
+        let mut stmt = conn.prepare_cached(&format!("SELECT o.book, {first} FROM book_order o WHERE {} ORDER BY {order}", part.holds))?;
+        let mut rows = stmt.query([])?;
+        let mut run: Vec<i64> = Vec::new();
+        let mut equal_on: Option<Value> = None;
+        while let Some(row) = rows.next()? {
+            let id: i64 = row.get(0)?;
+            let value: Value = row.get(1)?;
+            if equal_on.as_ref() != Some(&value) {
+                ids.extend(run.drain(..).rev());
+                equal_on = Some(value);
+            }
+            if keep(id) {
+                run.push(id);
+            }
+        }
+        ids.extend(run.drain(..).rev());
+    }
+    Ok(ids)
+}
+
+/// The question `put_in_order` asks of one part of an order, the numbers given as a JSON array:
+/// each book found by its number, then sorted (`CROSS JOIN` keeps SQLite from walking an index
+/// of the order instead, looking for the books in it).
+fn sorted_part(part: &Ordered) -> String {
+    format!("SELECT o.book FROM json_each(?1) j CROSS JOIN book_order o ON o.book = j.value WHERE {} ORDER BY {}", part.holds, part.order)
+}
+
+/// These books (by number), put in an order by SQLite.
+fn put_in_order(conn: &Connection, parts: &[Ordered], books: &[i64]) -> AppResult<Vec<i64>> {
+    let numbers = serde_json::to_string(books).map_err(|e| AppError::new("internal", e))?;
+    let mut ids = Vec::with_capacity(books.len());
+    for part in parts {
+        let mut stmt = conn.prepare_cached(&sorted_part(part))?;
+        for id in stmt.query_map([&numbers], |r| r.get::<_, i64>(0))? {
+            ids.push(id?);
+        }
+    }
+    Ok(ids)
+}
+
+// ---------------------------------------------------------------- The lines of some books
+
+/// What the wall and the table draw of one book: the book as the index keeps it (its title,
+/// authors, series and number, cycle, thumbnail, read or not, formats, dates, rating, tags and
+/// languages), and the e-readers that held it when last seen.
+#[derive(Serialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Line {
+    #[serde(flatten)]
+    pub book: Book,
+    /// The keys of the e-readers that held it, in the order of the keys (`readers_known` gives
+    /// each one's name and colour).
+    pub readers: Vec<String>,
+}
+
+/// The lines of these books, in the order asked; a number the index does not hold has none.
+/// Asked a few hundred at a time: what is drawn, and a screen ahead.
+pub fn lines(data: &Path, library: Option<&Path>, ids: &[i64]) -> AppResult<Vec<Line>> {
+    let conn = index::open(data)?;
+    let numbers = serde_json::to_string(ids).map_err(|e| AppError::new("internal", e))?;
+    let mut books: std::collections::HashMap<i64, Book> = std::collections::HashMap::with_capacity(ids.len());
+    {
+        let mut stmt = conn.prepare_cached("SELECT id, view FROM books WHERE id IN (SELECT value FROM json_each(?1))")?;
+        for row in stmt.query_map([&numbers], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?)))? {
+            let (id, view) = row?;
+            books.insert(id, serde_json::from_str(&view).map_err(|e| AppError::new("internal", e))?);
+        }
+    }
+    let mut held: std::collections::HashMap<i64, Vec<String>> = std::collections::HashMap::new();
+    if library.is_none_or(|library| readers(&conn, library)) {
+        let mut stmt = conn.prepare_cached("SELECT b.id, r.reader FROM books b JOIN reader_books r ON r.uuid = b.uuid WHERE b.id IN (SELECT value FROM json_each(?1)) ORDER BY r.reader")?;
+        for row in stmt.query_map([&numbers], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?)))? {
+            let (id, reader) = row?;
+            held.entry(id).or_default().push(reader);
+        }
+    } else if let Some(library) = library {
+        // (a table of readers that could not be brought up to date: the files themselves)
+        let mut known = crate::device::shelf::known(library, data);
+        known.sort_by(|a, b| a.key.cmp(&b.key));
+        for reader in known {
+            for id in reader.books.iter().filter(|id| books.contains_key(id)) {
+                held.entry(*id).or_default().push(reader.key.clone());
+            }
+        }
+    }
+    Ok(ids.iter().filter_map(|id| Some(Line { book: books.get(id)?.clone(), readers: held.get(id).cloned().unwrap_or_default() })).collect())
+}
+
+// ---------------------------------------------------------------- The lists of series and authors
+
+/// What the window asks for the list of series or of authors.
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct GroupQuestion {
+    pub query: String,
+    /// "name", or "size": the most books first, then by name.
+    pub order: String,
+    /// As `Question::language`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub language: Option<String>,
+    /// The rows from this one…
+    pub from: usize,
+    /// …and so many (None: every row from `from`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub count: Option<usize>,
+}
+
+/// One series, as its list shows it.
+#[derive(Serialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct SeriesLine {
+    pub name: String,
+    pub books: i64,
+    pub first_year: Option<i64>,
+    pub last_year: Option<i64>,
+    /// Its first three books, by number (their covers: `lines` gives their thumbnails).
+    pub firsts: Vec<i64>,
+    /// Its first three authors, the one with the most books first.
+    pub authors: Vec<String>,
+}
+
+/// One author, as their list shows them.
+#[derive(Serialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct AuthorLine {
+    pub name: String,
+    /// "Sanderson, Brandon": what the list is ordered by.
+    pub sort: String,
+    pub books: i64,
+    /// How many series they are in.
+    pub series: i64,
+    pub first_year: Option<i64>,
+    pub last_year: Option<i64>,
+    /// Their first three books, in reading order.
+    pub firsts: Vec<i64>,
+}
+
+/// Some rows of a list, and how many rows it has in all.
+#[derive(Serialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Listed<T> {
+    pub total: usize,
+    pub rows: Vec<T>,
+}
+
+/// What is typed on the page of a list, in two: the plain words (those not to be found: `-word`),
+/// looked for in a name; and the rest (`tag:fantasy`, `year:1990`…), as `find` reads it.
+fn group_words(query: &str) -> (Vec<(String, bool)>, String) {
+    let mut words = Vec::new();
+    let mut rest = Vec::new();
+    for piece in pieces(query) {
+        if piece.field.as_deref().and_then(field).is_some() {
+            let value = if piece.quoted { format!("\"{}\"", piece.value) } else { piece.value };
+            rest.push(format!("{}{}:{value}", if piece.negate { "-" } else { "" }, piece.field.unwrap_or_default()));
+            continue;
+        }
+        let text = piece.field.map_or(piece.value.clone(), |name| format!("{name} {}", piece.value));
+        words.extend(tokens(&text).into_iter().map(|w| (w, piece.negate)));
+    }
+    (words, rest.join(" "))
+}
+
+/// A name holds every word wanted and none of those not wanted (inside a word too, as the window
+/// looks for them).
+fn named_by(name: &str, words: &[(String, bool)]) -> bool {
+    let hay = tokens(name).join(" ");
+    words.iter().all(|(word, negate)| hay.contains(word.as_str()) != *negate)
+}
+
+/// The names (of series or authors) of the books a query finds: `{column}` of `{table}` (`book_order o`
+/// or `book_authors a`), joined to the books found by their number.
+fn named_in(conn: &Connection, library: Option<&Path>, query: &str, table: &str, column: &str, now: i64) -> AppResult<HashSet<String>> {
+    let asked = matching(conn, library, query, &Filters::default(), now)?;
+    let alias = table.split_whitespace().last().unwrap_or(table);
+    let filter = asked.filter();
+    let and = if filter.is_empty() { " WHERE" } else { " AND" };
+    let mut stmt = conn.prepare(&format!("SELECT DISTINCT {column} FROM {} JOIN {table} ON {alias}.book = {}{filter}{and} {column} IS NOT NULL", asked.from(), asked.book()))?;
+    Ok(stmt.query_map(params_from_iter(asked.args.iter()), |r| r.get::<_, String>(0))?.collect::<Result<_, _>>()?)
+}
+
+/// The SQL order of a list's rows (by their key, of their name), for a `GroupQuestion::order`.
+fn group_order(order: &str) -> AppResult<&'static str> {
+    match order {
+        "name" => Ok("key, name"),
+        "size" => Ok("books DESC, key, name"),
+        other => Err(AppError::new("unknownOrder", other)),
+    }
+}
+
+/// The rows from `from`, so many of them.
+fn page<T>(rows: Vec<T>, question: &GroupQuestion) -> Listed<T> {
+    let total = rows.len();
+    let rows = rows.into_iter().skip(question.from).take(question.count.unwrap_or(usize::MAX)).collect();
+    Listed { total, rows }
+}
+
+fn numbers(json: &str) -> Vec<i64> {
+    serde_json::from_str(json).unwrap_or_default()
+}
+
+/// The library's series, each with its books, in an order, those found by what is typed. A word
+/// finds a series by its name (inside a word too) and by its books: a book of it that the words
+/// find, in any of its fields (its title, its authors, its tags…). `tag:fantasy` finds the series
+/// that have a book with that tag.
+pub fn series_list(data: &Path, library: Option<&Path>, question: &GroupQuestion, now: i64) -> AppResult<Listed<SeriesLine>> {
+    let order = group_order(&question.order)?;
+    ordered_in(data, question.language.as_deref());
+    let conn = index::open(data)?;
+    if stale(&conn) {
+        return Err(AppError::new("searchNotReady", ""));
+    }
+    let wanted: Box<dyn Fn(&str) -> bool> = if question.query.trim().is_empty() {
+        Box::new(|_| true)
+    } else {
+        let (words, rest) = group_words(&question.query);
+        let by_books = named_in(&conn, library, &question.query, "book_order o", "o.series", now)?;
+        let by_name = !words.is_empty() && rest.is_empty();
+        Box::new(move |name| by_books.contains(name) || (by_name && named_by(name, &words)))
+    };
+    type Row = (String, i64, Option<i64>, Option<i64>, String, String);
+    // (the rest of a row is read only when its name is wanted)
+    let rows: Vec<Row> = conn
+        .prepare_cached(&format!("SELECT name, books, first_year, last_year, firsts, authors FROM series_rows ORDER BY {order}"))?
+        .query_map([], |r| {
+            let name: String = r.get(0)?;
+            Ok(if wanted(&name) { Some((name, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?)) } else { None })
+        })?
+        .filter_map(Result::transpose)
+        .collect::<Result<_, _>>()?;
+    let listed = page(rows, question);
+    Ok(Listed {
+        total: listed.total,
+        rows: listed
+            .rows
+            .into_iter()
+            .map(|(name, books, first_year, last_year, firsts, authors)| SeriesLine {
+                name,
+                books,
+                first_year,
+                last_year,
+                firsts: numbers(&firsts),
+                authors: serde_json::from_str(&authors).unwrap_or_default(),
+            })
+            .collect(),
+    })
+}
+
+/// The library's authors, each with their books, in an order, those found by what is typed.
+/// A word finds an author by their name (inside a word too, as the window looks); a field
+/// (`tag:fantasy`, `series:dune`, `year:1990`…) by their books.
+pub fn author_list(data: &Path, library: Option<&Path>, question: &GroupQuestion, now: i64) -> AppResult<Listed<AuthorLine>> {
+    let order = group_order(&question.order)?;
+    ordered_in(data, question.language.as_deref());
+    let conn = index::open(data)?;
+    if stale(&conn) {
+        return Err(AppError::new("searchNotReady", ""));
+    }
+    let (words, rest) = group_words(&question.query);
+    let by_books = if rest.is_empty() { None } else { Some(named_in(&conn, library, &rest, "book_authors a", "a.name", now)?) };
+    let wanted = |name: &str| (words.is_empty() || named_by(name, &words)) && by_books.as_ref().is_none_or(|names| names.contains(name));
+    type Row = (String, String, i64, i64, Option<i64>, Option<i64>, String);
+    // (the rest of a row is read only when its name is wanted)
+    let rows: Vec<Row> = conn
+        .prepare_cached(&format!("SELECT name, sort, books, series, first_year, last_year, firsts FROM author_rows ORDER BY {order}"))?
+        .query_map([], |r| {
+            let name: String = r.get(0)?;
+            Ok(if wanted(&name) { Some((name, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?, r.get(6)?)) } else { None })
+        })?
+        .filter_map(Result::transpose)
+        .collect::<Result<_, _>>()?;
+    let listed = page(rows, question);
+    Ok(Listed {
+        total: listed.total,
+        rows: listed
+            .rows
+            .into_iter()
+            .map(|(name, sort, books, series, first_year, last_year, firsts)| AuthorLine { name, sort, books, series, first_year, last_year, firsts: numbers(&firsts) })
+            .collect(),
+    })
 }
 
 // ---------------------------------------------------------------- What the e-readers hold
@@ -1749,7 +2291,7 @@ mod tests {
         };
         serde_json::json!({
             "books": rows("SELECT o.book, title_sort, title_key, author_sort, author_key, series, series_key, series_index, cycle, cycle_key, cycle_index, published, o.added, o.rating, read FROM book_order o JOIN facts f ON f.book = o.book ORDER BY o.book"),
-            "series": rows("SELECT name, key, books, first_year, last_year, firsts FROM series_rows ORDER BY name"),
+            "series": rows("SELECT name, key, books, first_year, last_year, firsts, authors FROM series_rows ORDER BY name"),
             "authors": rows("SELECT name, sort, key, books, series, first_year, last_year, firsts FROM author_rows ORDER BY name"),
         })
     }
@@ -1799,7 +2341,18 @@ mod tests {
                 own.sort_by(|a, b| a.series_index.total_cmp(&b.series_index).then(key(&title(a)).cmp(&key(&title(b)))).then(a.id.cmp(&b.id)));
                 let (first, last) = range(own.iter().filter_map(|b| year(b)).collect());
                 let firsts = serde_json::to_string(&own.iter().take(3).map(|b| b.id).collect::<Vec<_>>()).unwrap();
-                serde_json::json!([name, hex(&name), own.len(), first, last, firsts])
+                // its authors: the most books first, then the first book of theirs, then the name
+                let mut counts: std::collections::BTreeMap<&String, (usize, f64)> = Default::default();
+                for b in &own {
+                    for author in b.authors.iter().collect::<BTreeSet<_>>() {
+                        let count = counts.entry(author).or_insert((0, f64::MAX));
+                        *count = (count.0 + 1, count.1.min(b.series_index));
+                    }
+                }
+                let mut authors: Vec<(&String, (usize, f64))> = counts.into_iter().collect();
+                authors.sort_by(|(a, x), (b, y)| y.0.cmp(&x.0).then(x.1.total_cmp(&y.1)).then(a.cmp(b)));
+                let authors = serde_json::to_string(&authors.iter().take(3).map(|(name, _)| name).collect::<Vec<_>>()).unwrap();
+                serde_json::json!([name, hex(&name), own.len(), first, last, firsts, authors])
             })
             .collect();
         // the authors, as `buildAuthors` makes them: books in reading order
@@ -2042,5 +2595,383 @@ mod tests {
         assert_eq!(on("kobo"), ["Mort"]);
         index::close(&data);
         let _ = fs::remove_dir_all(&tmp);
+    }
+
+    // ------------------------------------------------ One question (session 24)
+
+    /// The tests' "now": 2026-11-18.
+    const NOW: i64 = 1_795_000_000;
+
+    fn question(query: &str, filters: Filters, order: &str, descending: bool) -> Question {
+        Question { query: query.into(), filters, order: order.into(), descending, ..Default::default() }
+    }
+
+    /// The e-readers of the tests: a Kobo holding Mort and Guards! Guards!, a Kindle The Hobbit.
+    fn with_readers(library: &Path, data: &Path) {
+        let books = index::load(data).unwrap();
+        let uuid = |title: &str| books.iter().find(|b| b.title == title).unwrap().uuid.clone().unwrap();
+        let readers = library.join(crate::device::shelf::READERS_DIR);
+        fs::create_dir_all(&readers).unwrap();
+        for (key, held) in [("kobo", vec![uuid("Mort"), uuid("Guards! Guards!")]), ("kindle", vec![uuid("The Hobbit")])] {
+            let known = crate::device::shelf::Remembered { key: key.into(), name: key.into(), books: held, ..Default::default() };
+            fs::write(readers.join(format!("{key}.json")), serde_json::to_vec(&known).unwrap()).unwrap();
+        }
+    }
+
+    #[test]
+    fn a_question_answers_what_the_search_finds_in_the_order_asked() {
+        let (tmp, library, data) = grouped_library("ask");
+        with_readers(&library, &data);
+        let two_filters = Filters { tags: vec!["Fantasy".into()], read: Some("unread".into()), ..Default::default() };
+        let asked: Vec<(&str, Filters)> = vec![
+            ("", Filters::default()),
+            ("pratchett", Filters::default()),
+            ("s", Filters::default()),
+            ("", two_filters.clone()),
+            ("t", two_filters),
+            ("-sandman", Filters { year_from: Some(1950), ..Default::default() }),
+            ("", Filters { reader: Some("kobo".into()), ..Default::default() }),
+            ("", Filters { reader: Some(NO_READER.into()), ..Default::default() }),
+            ("", Filters { reader: Some("a reader never seen".into()), ..Default::default() }),
+            ("nothing is called this", Filters::default()),
+        ];
+        let mut answered = 0;
+        for (query, filters) in &asked {
+            // what the search finds, as a set
+            let found: HashSet<i64> = find(&data, Some(&library), query, filters, NOW).unwrap().ids.into_iter().collect();
+            for order in ORDERS {
+                for descending in [false, true] {
+                    let ids = ask(&data, Some(&library), &question(query, filters.clone(), order, descending), NOW).unwrap();
+                    // the books found, in the index's order of every book
+                    let expected: Vec<i64> = in_order(&data, order, descending).unwrap().into_iter().filter(|id| found.contains(id)).collect();
+                    assert_eq!(ids.ids, expected, "{query:?} {filters:?} {order} {descending}");
+                    assert!(!ids.ranked);
+                    answered += 1;
+                }
+            }
+        }
+        assert_eq!(answered, asked.len() * ORDERS.len() * 2);
+        // a library of many books, where most are walked through and few are sorted
+        let some = |n: usize| (0..n).map(|k| k as i64 + 1).collect::<Vec<_>>();
+        let conn = index::open(&data).unwrap();
+        for order in ORDERS {
+            for descending in [false, true] {
+                let parts = ordered(order, descending).unwrap();
+                let all = in_order(&data, order, descending).unwrap();
+                assert_eq!(walk(&conn, &parts, |_| true).unwrap(), all);
+                let few: HashSet<i64> = some(4).into_iter().collect();
+                let walked = walk(&conn, &parts, |id| few.contains(&id)).unwrap();
+                assert_eq!(put_in_order(&conn, &parts, &some(4)).unwrap(), walked, "{order} {descending}: sorted as walked");
+            }
+        }
+        drop(conn);
+        index::close(&data);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn a_question_with_words_puts_the_best_first_when_asked() {
+        let (tmp, library, data) = grouped_library("relevance");
+        let by_relevance = |query: &str| ask(&data, Some(&library), &Question { relevance: true, ..question(query, Filters::default(), "title", false) }, NOW).unwrap();
+        // words: in order of relevance, as the search gives them
+        let found = find(&data, Some(&library), "sandman", &Filters::default(), NOW).unwrap();
+        assert!(found.ranked);
+        let asked = by_relevance("sandman");
+        assert!(asked.ranked);
+        assert_eq!(asked.ids, found.ids);
+        // no word: in the order asked
+        let asked = by_relevance("");
+        assert!(!asked.ranked);
+        assert_eq!(asked.ids, in_order(&data, "title", false).unwrap());
+        // more books than are ranked: in the order asked
+        let conn = index::open(&data).unwrap();
+        let books: i64 = conn.query_row("SELECT count(*) FROM books", [], |r| r.get(0)).unwrap();
+        drop(conn);
+        assert!(books as usize <= RANKED);
+        // a word with a slip of the keyboard: corrected, and said
+        let asked = ask(&data, Some(&library), &question("sandmen", Filters::default(), "title", false), NOW).unwrap();
+        assert_eq!(asked.corrected, vec![Correction { typed: "sandmen".into(), used: vec!["sandman".into()] }]);
+        assert_eq!(asked.ids.len(), 2);
+        index::close(&data);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn the_answer_is_sent_as_bytes() {
+        let bytes = |asked: &Asked| asked.to_bytes().unwrap();
+        let word = |b: &[u8], at: usize| u32::from_le_bytes(b[at..at + 4].try_into().unwrap());
+        let empty = bytes(&Asked::default());
+        assert_eq!(empty, [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+        let asked = Asked { ids: vec![7, 70_000, 1], ranked: true, corrected: vec![] };
+        let b = bytes(&asked);
+        assert_eq!(b.len(), 12 + 12);
+        assert_eq!((word(&b, 0), word(&b, 4), word(&b, 8)), (ASKED_LAYOUT, 3, 1));
+        assert_eq!((word(&b, 12), word(&b, 16), word(&b, 20)), (7, 70_000, 1));
+        let corrected = Asked { ids: vec![2], ranked: false, corrected: vec![Correction { typed: "dnue".into(), used: vec!["dune".into()] }] };
+        let b = bytes(&corrected);
+        assert_eq!(std::str::from_utf8(&b[16..]).unwrap(), r#"[{"typed":"dnue","used":["dune"]}]"#);
+        // 100,000 books: 400 KB and twelve bytes
+        let many = Asked { ids: (1..=100_000).collect(), ..Default::default() };
+        assert_eq!(bytes(&many).len(), 400_012);
+        assert!(Asked { ids: vec![1 << 33], ..Default::default() }.to_bytes().is_err());
+    }
+
+    #[test]
+    fn the_ordered_question_with_filters_walks_indexes() {
+        let (tmp, library, data) = grouped_library("plan");
+        let conn = index::open(&data).unwrap();
+        let plan = |text: &str, args: &[Value]| -> String {
+            conn.prepare(&format!("EXPLAIN QUERY PLAN {text}"))
+                .unwrap()
+                .query_map(params_from_iter(args.iter()), |r| r.get::<_, String>(3))
+                .unwrap()
+                .map(Result::unwrap)
+                .collect::<Vec<_>>()
+                .join(" / ")
+        };
+        // the books found: those of the tag, through its index, then each one's other filters by its
+        // number, nothing sorted
+        let filters = Filters { tags: vec!["Fantasy".into()], year_from: Some(1950), ..Default::default() };
+        let asked = matching(&conn, Some(&library), "", &filters, NOW).unwrap();
+        let found = plan(&format!("SELECT {book} FROM {}{} ORDER BY {book}", asked.from(), asked.filter(), book = asked.book()), &asked.args);
+        assert!(found.contains("SEARCH f USING INTEGER PRIMARY KEY (rowid=?)") && found.contains("SEARCH l USING COVERING INDEX labels_found (kind=? AND value=?)"), "{found}");
+        assert!(!found.contains("TEMP B-TREE") && !found.contains("SCAN"), "{found}");
+        // several labels: the books of each read from the index alone, kept when in all
+        let labels = Filters { tags: vec!["Fantasy".into()], languages: vec!["en".into()], formats: vec!["EPUB".into()], ..Default::default() };
+        let asked = matching(&conn, Some(&library), "", &labels, NOW).unwrap();
+        let found = plan(&format!("SELECT {book} FROM {}{} ORDER BY {book}", asked.from(), asked.filter(), book = asked.book()), &asked.args);
+        assert!(found.contains("INTERSECT") && found.matches("COVERING INDEX labels_found").count() == 3, "{found}");
+        assert!(!found.contains("TEMP B-TREE") && !found.contains("SCAN"), "{found}");
+        // with a word: the full-text table first
+        let asked = matching(&conn, Some(&library), "pratchett", &filters, NOW).unwrap();
+        let found = plan(&format!("SELECT {book} FROM {}{} ORDER BY {book}", asked.from(), asked.filter(), book = asked.book()), &asked.args);
+        assert!(found.starts_with("SCAN search VIRTUAL TABLE"), "{found}");
+        // a word alone: the full-text table alone
+        let asked = matching(&conn, Some(&library), "pratchett", &Filters::default(), NOW).unwrap();
+        let alone = plan(&format!("SELECT {book} FROM {}{} ORDER BY {book}", asked.from(), asked.filter(), book = asked.book()), &asked.args);
+        assert!(alone.starts_with("SCAN search VIRTUAL TABLE") && !alone.contains(" / "), "{alone}");
+        // then in order: few books, found by number and sorted; many, by a walk of the order's index
+        for order in ORDERS {
+            for descending in [false, true] {
+                for part in ordered(order, descending).unwrap() {
+                    let few = plan(&sorted_part(&part), &[Value::Text("[1,2]".into())]);
+                    assert!(few.contains("SEARCH o USING INTEGER PRIMARY KEY (rowid=?)"), "{order} {descending}: {few}");
+                    assert!(!few.contains("SCAN o"), "{order} {descending}: {few}");
+                    // (as `walk` asks: an order down with its ties up, all the way down)
+                    let (walked, first) = walked(&part);
+                    assert_eq!(first.is_some(), descending && order != "added" && part.order.contains(" DESC"), "{order}: {walked}");
+                    let many = plan(&format!("SELECT o.book, {} FROM book_order o WHERE {} ORDER BY {walked}", first.unwrap_or("1"), part.holds), &[]);
+                    assert!(many.contains("INDEX order_"), "{order} {descending}: {many}");
+                    assert!(!many.contains("TEMP B-TREE"), "{order} {descending}: {many}");
+                }
+            }
+        }
+        // the lines: each book by its number, its readers by its identity
+        let lines = plan("SELECT b.id, r.reader FROM books b JOIN reader_books r ON r.uuid = b.uuid WHERE b.id IN (SELECT value FROM json_each(?1)) ORDER BY r.reader", &[Value::Text("[1]".into())]);
+        assert!(lines.contains("SEARCH b USING INTEGER PRIMARY KEY (rowid=?)") && lines.contains("reader_books_uuid"), "{lines}");
+        drop(conn);
+        index::close(&data);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn empty_and_unknown_answer_without_fault() {
+        // a library with no book
+        let tmp = std::env::temp_dir().join(format!("armarius-find-empty-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let (library, data) = (tmp.join("library"), tmp.join("data"));
+        ensure_marker(&library, 0).unwrap();
+        index::scan(&library, &data, |_, _| {}).unwrap();
+        for order in ORDERS {
+            for query in ["", "a", "dune"] {
+                let asked = ask(&data, Some(&library), &question(query, Filters { tags: vec!["x".into()], ..Default::default() }, order, true), NOW).unwrap();
+                assert!(asked.ids.is_empty());
+                assert!(ask(&data, Some(&library), &question(query, Filters::default(), order, false), NOW).unwrap().ids.is_empty());
+            }
+        }
+        assert!(lines(&data, Some(&library), &[]).unwrap().is_empty());
+        assert!(lines(&data, Some(&library), &[1, 2, 3]).unwrap().is_empty());
+        let group = |query: &str| GroupQuestion { query: query.into(), order: "name".into(), ..Default::default() };
+        assert_eq!(series_list(&data, Some(&library), &group(""), NOW).unwrap(), Listed { total: 0, rows: vec![] });
+        assert_eq!(author_list(&data, Some(&library), &group("tag:fantasy"), NOW).unwrap(), Listed { total: 0, rows: vec![] });
+        index::close(&data);
+        let _ = fs::remove_dir_all(&tmp);
+
+        // a library with books: numbers and readers not known, orders not known
+        let (tmp, library, data) = grouped_library("unknown");
+        let unknown_reader = Filters { reader: Some("a reader never seen".into()), ..Default::default() };
+        assert!(ask(&data, Some(&library), &question("", unknown_reader, "title", false), NOW).unwrap().ids.is_empty());
+        assert!(lines(&data, Some(&library), &[9_999_999, -1]).unwrap().is_empty());
+        assert_eq!(ask(&data, Some(&library), &question("", Filters::default(), "shoe size", false), NOW).unwrap_err().code, "unknownOrder");
+        assert_eq!(series_list(&data, Some(&library), &GroupQuestion { order: "colour".into(), ..Default::default() }, NOW).unwrap_err().code, "unknownOrder");
+        // rows past the end
+        let past = series_list(&data, Some(&library), &GroupQuestion { order: "name".into(), from: 50, count: Some(10), ..Default::default() }, NOW).unwrap();
+        assert_eq!((past.total, past.rows.len()), (3, 0));
+        // a language no one knows: ordered as the root of the collation, without fault
+        assert_eq!(ask(&data, Some(&library), &Question { language: Some("xx-unknown".into()), ..question("", Filters::default(), "title", false) }, NOW).unwrap().ids.len(), 11);
+        index::close(&data);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn the_language_asked_orders_the_index() {
+        let (tmp, library, data) = grouped_library("language");
+        // (an author whose name English files before "Lem", and Polish after every "L")
+        put(&library, "Ewa Łabędź/Ptaki", &|c| c.author_sort = Some("Łabędź, Ewa".into()));
+        index::scan(&library, &data, |_, _| {}).unwrap();
+        let made = |data: &Path| order_made(&index::open(data).unwrap()).0;
+        assert_eq!(made(&data), "en");
+        let titles = |language: &str| -> Vec<String> {
+            let books = index::load(&data).unwrap();
+            let asked = ask(&data, Some(&library), &Question { language: Some(language.into()), ..question("", Filters::default(), "author", false) }, NOW).unwrap();
+            assert_eq!(made(&data), language);
+            asked.ids.iter().map(|id| books.iter().find(|b| b.id == *id).unwrap().author_sort.clone()).collect()
+        };
+        // Polish puts "Ł" after "L"; English beside it
+        let english = titles("en");
+        let polish = titles("pl");
+        let place = |names: &[String], name: &str| names.iter().position(|n| n == name).unwrap();
+        assert!(place(&english, "Łabędź, Ewa") < place(&english, "Lem, Stanisław"), "{english:?}");
+        assert!(place(&polish, "Łabędź, Ewa") > place(&polish, "Lem, Stanisław"), "{polish:?}");
+        assert_eq!(made(&data), "pl");
+        // no language said: the order the index is in
+        ask(&data, Some(&library), &question("", Filters::default(), "title", false), NOW).unwrap();
+        assert_eq!(made(&data), "pl");
+        index::close(&data);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn the_lines_say_what_the_wall_draws() {
+        let (tmp, library, data) = grouped_library("lines");
+        with_readers(&library, &data);
+        let books = index::load(&data).unwrap();
+        let id = |title: &str| books.iter().find(|b| b.title == title).unwrap().id;
+        let asked = [id("Mort"), 9_999_999, id("The Hobbit"), id("Solaris"), id("Mort")];
+        let got = lines(&data, Some(&library), &asked).unwrap();
+        let shown: Vec<(&str, Vec<&str>)> = got.iter().map(|l| (l.book.title.as_str(), l.readers.iter().map(String::as_str).collect())).collect();
+        assert_eq!(shown, [("Mort", vec!["kobo"]), ("The Hobbit", vec!["kindle"]), ("Solaris", vec![]), ("Mort", vec!["kobo"])]);
+        // the book as the library holds it
+        assert_eq!(got[0].book, books.iter().find(|b| b.title == "Mort").unwrap().clone());
+        // as the window is sent it: the book's fields and its readers, side by side
+        let json = serde_json::to_value(&got[0]).unwrap();
+        assert_eq!(json["title"], "Mort");
+        assert_eq!(json["seriesIndex"], 4.0);
+        assert_eq!(json["readers"], serde_json::json!(["kobo"]));
+        // with the index held by a write: the readers' files are read
+        let holder = rusqlite::Connection::open(index::index_path(&data)).unwrap();
+        let readers = library.join(crate::device::shelf::READERS_DIR);
+        let known = crate::device::shelf::Remembered {
+            key: "kindle".into(),
+            name: "kindle".into(),
+            books: vec![books.iter().find(|b| b.title == "Solaris").unwrap().uuid.clone().unwrap()],
+            ..Default::default()
+        };
+        fs::write(readers.join("kindle.json"), serde_json::to_vec(&known).unwrap()).unwrap();
+        holder.execute_batch("BEGIN IMMEDIATE; INSERT INTO meta (key, value) VALUES ('held', '1');").unwrap();
+        let held = lines(&data, Some(&library), &[id("Solaris"), id("The Hobbit")]).unwrap();
+        holder.execute_batch("ROLLBACK;").unwrap();
+        assert_eq!(held.iter().map(|l| l.readers.clone()).collect::<Vec<_>>(), [vec!["kindle".to_string()], vec![]]);
+        drop(holder);
+        index::close(&data);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn the_lists_of_series_and_authors_find_by_name_and_by_books() {
+        let (tmp, library, data) = grouped_library("groups-asked");
+        let group = |query: &str, order: &str| GroupQuestion { query: query.into(), order: order.into(), ..Default::default() };
+        let series = |query: &str, order: &str| -> Vec<String> { series_list(&data, Some(&library), &group(query, order), NOW).unwrap().rows.into_iter().map(|r| r.name).collect() };
+        let authors = |query: &str, order: &str| -> Vec<String> { author_list(&data, Some(&library), &group(query, order), NOW).unwrap().rows.into_iter().map(|r| r.name).collect() };
+        assert_eq!(series("", "name"), ["Discworld", "Sandman", "sandman"]);
+        assert_eq!(series("", "size"), ["Discworld", "Sandman", "sandman"]);
+        // by name, inside a word too
+        assert_eq!(series("andma", "name"), ["Sandman", "sandman"]);
+        // by its books: a cycle of one of them, an author, a tag
+        assert_eq!(series("death", "name"), ["Discworld"]);
+        assert_eq!(series("gaiman", "name"), ["Sandman", "sandman"]);
+        assert_eq!(series("tag:humour", "name"), ["Discworld"]);
+        assert!(series("nothing is called this", "name").is_empty());
+        let discworld = series_list(&data, Some(&library), &group("disc", "name"), NOW).unwrap();
+        assert_eq!(discworld.total, 1);
+        let row = &discworld.rows[0];
+        assert_eq!((row.books, row.first_year, row.last_year, row.authors.clone()), (3, Some(1983), Some(1989), vec!["Terry Pratchett".to_string()]));
+        // the authors: by name, inside a word too; by their books with a field
+        assert_eq!(authors("", "name").len(), 7);
+        assert_eq!(authors("pratch", "name"), ["Terry Pratchett"]);
+        assert_eq!(authors("-terry", "name").len(), 6);
+        assert_eq!(authors("tag:fantasy", "name"), ["Terry Pratchett", "J. R. R. Tolkien", "J. R. R. トールキン"]);
+        assert_eq!(authors("j tag:fantasy", "name"), ["J. R. R. Tolkien", "J. R. R. トールキン"]);
+        assert_eq!(authors("", "size")[0], "Terry Pratchett");
+        let gaiman = author_list(&data, Some(&library), &group("gaiman", "name"), NOW).unwrap().rows.remove(0);
+        assert_eq!((gaiman.sort.as_str(), gaiman.books, gaiman.series), ("Gaiman, Neil", 3, 2));
+        // some rows of them
+        let page = author_list(&data, Some(&library), &GroupQuestion { order: "name".into(), from: 2, count: Some(3), ..Default::default() }, NOW).unwrap();
+        assert_eq!(page.total, 7);
+        assert_eq!(page.rows.iter().map(|r| r.name.clone()).collect::<Vec<_>>(), authors("", "name")[2..5]);
+        index::close(&data);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    /// The questions both sides answer: written by this test from the index, read by the window's
+    /// (`src/questions.test.ts`), which answers them with the stand-ins. `ARMARIUS_WRITE_QUESTIONS=1`
+    /// writes the file again; else the index's answers must be the file's.
+    #[test]
+    fn the_stand_ins_are_given_the_index_answers() {
+        let (tmp, library, data) = grouped_library("stand-ins");
+        with_readers(&library, &data);
+        let books = index::load(&data).unwrap();
+        let readers = crate::device::shelf::known(&library, &data);
+        let id = |title: &str| books.iter().find(|b| b.title == title).unwrap().id;
+        let filters = |text: &str| -> Filters { serde_json::from_str(text).unwrap() };
+        let mut questions: Vec<Question> = Vec::new();
+        for order in ORDERS {
+            for descending in [false, true] {
+                questions.push(question("", Filters::default(), order, descending));
+                questions.push(question("pratchett", Filters::default(), order, descending));
+                questions.push(question("", filters(r#"{"tags":["Fantasy"],"read":"unread"}"#), order, descending));
+            }
+            questions.push(question("tag:fantasy -tolkien", filters(r#"{"yearFrom":1900}"#), order, false));
+            questions.push(question("", filters(r#"{"reader":"kobo"}"#), order, true));
+            questions.push(question("-tag:humour", filters(r#"{"tags":["Fantasy"],"formats":["EPUB"],"languages":["en","ja"]}"#), order, true));
+            questions.push(question("", filters(r#"{"reader":"none","rating":4}"#), order, false));
+            questions.push(Question { language: Some("pl".into()), ..question("", Filters::default(), order, false) });
+            questions.push(Question { language: Some("ja".into()), ..question("", Filters::default(), order, true) });
+        }
+        questions.push(question("series:disc author:terry", Filters::default(), "series", false));
+        questions.push(question("nothing is called this", Filters::default(), "title", false));
+        let asked: Vec<serde_json::Value> = questions.iter().map(|q| serde_json::json!({ "question": q, "ids": ask(&data, Some(&library), q, NOW).unwrap().ids })).collect();
+        let mut groups: Vec<GroupQuestion> = Vec::new();
+        for order in ["name", "size"] {
+            for query in ["", "sand", "death", "gaiman", "tag:humour", "-terry", "j tag:fantasy", "pratchett tag:fantasy", "nothing is called this"] {
+                groups.push(GroupQuestion { query: query.into(), order: order.into(), ..Default::default() });
+            }
+            groups.push(GroupQuestion { order: order.into(), from: 1, count: Some(2), ..Default::default() });
+            groups.push(GroupQuestion { order: order.into(), language: Some("pl".into()), ..Default::default() });
+        }
+        let series: Vec<serde_json::Value> = groups.iter().map(|q| serde_json::json!({ "question": q, "answer": series_list(&data, Some(&library), q, NOW).unwrap() })).collect();
+        let authors: Vec<serde_json::Value> = groups.iter().map(|q| serde_json::json!({ "question": q, "answer": author_list(&data, Some(&library), q, NOW).unwrap() })).collect();
+        let asked_lines: Vec<serde_json::Value> = [vec![], vec![id("Mort"), 9_999_999, id("The Hobbit"), id("Solaris")], books.iter().map(|b| b.id).collect()]
+            .into_iter()
+            .map(|ids| serde_json::json!({ "ids": ids, "lines": lines(&data, Some(&library), &ids).unwrap() }))
+            .collect();
+        let made = serde_json::json!({
+            "about": "Made by find.rs, `the_stand_ins_are_given_the_index_answers` (ARMARIUS_WRITE_QUESTIONS=1 writes it again): the index's answers, which the stand-ins must give (src/questions.test.ts).",
+            "now": NOW * 1000,
+            "books": books,
+            "readers": readers,
+            "asked": asked,
+            "series": series,
+            "authors": authors,
+            "lines": asked_lines,
+        });
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../src/testing/questions.json");
+        if std::env::var_os("ARMARIUS_WRITE_QUESTIONS").is_some() {
+            fs::write(&path, serde_json::to_string_pretty(&made).unwrap() + "\n").unwrap();
+        }
+        let kept: serde_json::Value = serde_json::from_slice(&fs::read(&path).expect("src/testing/questions.json")).unwrap();
+        index::close(&data);
+        let _ = fs::remove_dir_all(&tmp);
+        assert_eq!(made, kept, "the index no longer answers as src/testing/questions.json says: write it again (ARMARIUS_WRITE_QUESTIONS=1) and look at what changed");
     }
 }

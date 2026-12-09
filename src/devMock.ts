@@ -4,6 +4,8 @@
 import { foundStandIn } from "./devFound";
 import { facetsLocally, findLocally, type Filters, type Shelf, type ShelfSearch } from "./finding";
 import type { Book } from "./types";
+import { askedBytes, askLocally, authorsLocally, linesLocally, seriesLocally, type GroupQuestion, type Question } from "./questions";
+import type { KnownReader } from "./readers";
 
 type Internals = {
   invoke: (cmd: string, args?: Record<string, unknown>) => Promise<unknown>;
@@ -167,6 +169,15 @@ export function installDevMock() {
       books,
       loadMs: 0,
     };
+  };
+  // the e-readers this library knows, and what each held when last seen
+  const knownReaders = async (): Promise<KnownReader[]> => {
+    const books = (await readerShelf()).map((b) => b.book);
+    const known = [
+      { key: "A1-KOBOeReader", name: "Kobo Libra 2", profile: "kobo", seenAt: "2026-11-23T20:47:04Z", books },
+      { key: "C3-Kindle", name: "Kindle", profile: "kindle", seenAt: "2026-08-02T10:00:00Z", books: books.filter((_, n) => n % 5 === 0) },
+    ];
+    return libraryFolder ? known.map((r) => ({ ...r, color: readerColors.get(r.key) ?? null, owner: readerOwners.get(r.key) ?? null })) : [];
   };
   // the shelves made in this page; a smart one holds what its search finds now
   const keptShelves: Shelf[] = [];
@@ -423,14 +434,8 @@ export function installDevMock() {
           for (const id of finished) readBooks.add(id);
           return { books, markedRead: finished, latestFirmware: "4.38.23648", view: finished.length ? await libraryView() : null };
         }
-        case "readers_known": {
-          const books = (await readerShelf()).map((b) => b.book);
-          const known = [
-            { key: "A1-KOBOeReader", name: "Kobo Libra 2", profile: "kobo", seenAt: "2026-11-23T20:47:04Z", books },
-            { key: "C3-Kindle", name: "Kindle", profile: "kindle", seenAt: "2026-08-02T10:00:00Z", books: books.filter((_, n) => n % 5 === 0) },
-          ];
-          return libraryFolder ? known.map((r) => ({ ...r, color: readerColors.get(r.key) ?? null, owner: readerOwners.get(r.key) ?? null })) : [];
-        }
+        case "readers_known":
+          return knownReaders();
         case "reader_set_owner": {
           const { key, owner } = args as { key: string; owner: string };
           if (owner.trim()) readerOwners.set(key, owner.trim());
@@ -707,6 +712,20 @@ export function installDevMock() {
           const view = await libraryView();
           return facetsLocally((view?.books ?? []) as unknown as Book[]);
         }
+        // The questions of version 0.7, answered as `questions.ts` answers them (the plain
+        // search, the index's orders); not asked by the window yet (session 25)
+        case "library_ask": {
+          const books = ((await libraryView())?.books ?? []) as unknown as Book[];
+          return askedBytes(askLocally(books, await knownReaders(), args?.question as Question));
+        }
+        case "library_lines": {
+          const books = ((await libraryView())?.books ?? []) as unknown as Book[];
+          return linesLocally(books, await knownReaders(), (args?.ids as number[] | undefined) ?? []);
+        }
+        case "library_series":
+          return seriesLocally(((await libraryView())?.books ?? []) as unknown as Book[], args?.question as GroupQuestion);
+        case "library_authors":
+          return authorsLocally(((await libraryView())?.books ?? []) as unknown as Book[], args?.question as GroupQuestion);
         case "shelves":
           return Promise.all(keptShelves.map(shownShelf));
         case "shelf_create": {

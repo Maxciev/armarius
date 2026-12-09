@@ -766,6 +766,43 @@ async fn library_find(app: AppHandle, query: String, filters: folder::find::Filt
     tauri::async_runtime::spawn_blocking(move || folder::find::find(&data, Some(&library_folder(&data)?), &query, &filters, now_secs())).await.map_err(join_error)?
 }
 
+/// The books that answer what is typed and the filters, in an order: how many and their numbers,
+/// as bytes (`folder::find::Asked::to_bytes` says how they are laid out). The window asks for
+/// the lines of those it draws (`library_lines`). In the language the window says: the index is
+/// ordered in it first when it is not, unless a reading of the folder is writing it (the order the
+/// index has is then answered, and the next question orders it).
+#[tauri::command]
+async fn library_ask(app: AppHandle, question: folder::find::Question) -> AppResult<tauri::ipc::Response> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let asked = folder::find::ask(&data, Some(&library_folder(&data)?), &question, now_secs())?;
+        Ok(tauri::ipc::Response::new(asked.to_bytes()?))
+    })
+    .await
+    .map_err(join_error)?
+}
+
+/// What the wall and the table draw of these books, in the order asked: a few hundred at a time.
+#[tauri::command]
+async fn library_lines(app: AppHandle, ids: Vec<i64>) -> AppResult<Vec<folder::find::Line>> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || folder::find::lines(&data, Some(&library_folder(&data)?), &ids)).await.map_err(join_error)?
+}
+
+/// The library's series, those found by what is typed, in an order: some rows of them.
+#[tauri::command]
+async fn library_series(app: AppHandle, question: folder::find::GroupQuestion) -> AppResult<folder::find::Listed<folder::find::SeriesLine>> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || folder::find::series_list(&data, Some(&library_folder(&data)?), &question, now_secs())).await.map_err(join_error)?
+}
+
+/// The library's authors, those found by what is typed, in an order: some rows of them.
+#[tauri::command]
+async fn library_authors(app: AppHandle, question: folder::find::GroupQuestion) -> AppResult<folder::find::Listed<folder::find::AuthorLine>> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || folder::find::author_list(&data, Some(&library_folder(&data)?), &question, now_secs())).await.map_err(join_error)?
+}
+
 /// What the library holds that a filter can go by (tags, formats, languages, publishers, years),
 /// each with its number of books.
 #[tauri::command]
@@ -1653,6 +1690,10 @@ pub fn run() {
             duplicates_apart,
             duplicates_keep,
             library_find,
+            library_ask,
+            library_lines,
+            library_series,
+            library_authors,
             library_facets,
             shelves,
             shelf_create,

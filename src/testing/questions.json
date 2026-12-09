@@ -1,0 +1,4022 @@
+{
+  "about": "Made by find.rs, `the_stand_ins_are_given_the_index_answers` (ARMARIUS_WRITE_QUESTIONS=1 writes it again): the index's answers, which the stand-ins must give (src/questions.test.ts).",
+  "asked": [
+    {
+      "ids": [
+        5,
+        4,
+        10,
+        11,
+        1,
+        2,
+        3,
+        6,
+        7,
+        8,
+        9
+      ],
+      "question": {
+        "descending": false,
+        "filters": {},
+        "order": "added",
+        "query": "",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        4,
+        10,
+        11,
+        9
+      ],
+      "question": {
+        "descending": false,
+        "filters": {},
+        "order": "added",
+        "query": "pratchett",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        2,
+        3
+      ],
+      "question": {
+        "descending": false,
+        "filters": {
+          "read": "unread",
+          "tags": [
+            "Fantasy"
+          ]
+        },
+        "order": "added",
+        "query": "",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        11,
+        10,
+        4,
+        5,
+        9,
+        8,
+        7,
+        6,
+        3,
+        2,
+        1
+      ],
+      "question": {
+        "descending": true,
+        "filters": {},
+        "order": "added",
+        "query": "",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        11,
+        10,
+        4,
+        9
+      ],
+      "question": {
+        "descending": true,
+        "filters": {},
+        "order": "added",
+        "query": "pratchett",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        3,
+        2
+      ],
+      "question": {
+        "descending": true,
+        "filters": {
+          "read": "unread",
+          "tags": [
+            "Fantasy"
+          ]
+        },
+        "order": "added",
+        "query": "",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        4
+      ],
+      "question": {
+        "descending": false,
+        "filters": {
+          "yearFrom": 1900
+        },
+        "order": "added",
+        "query": "tag:fantasy -tolkien",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        11,
+        4
+      ],
+      "question": {
+        "descending": true,
+        "filters": {
+          "reader": "kobo"
+        },
+        "order": "added",
+        "query": "",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        3,
+        2
+      ],
+      "question": {
+        "descending": true,
+        "filters": {
+          "formats": [
+            "EPUB"
+          ],
+          "languages": [
+            "en",
+            "ja"
+          ],
+          "tags": [
+            "Fantasy"
+          ]
+        },
+        "order": "added",
+        "query": "-tag:humour",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        5,
+        6
+      ],
+      "question": {
+        "descending": false,
+        "filters": {
+          "rating": 4,
+          "reader": "none"
+        },
+        "order": "added",
+        "query": "",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        5,
+        4,
+        10,
+        11,
+        1,
+        2,
+        3,
+        6,
+        7,
+        8,
+        9
+      ],
+      "question": {
+        "descending": false,
+        "filters": {},
+        "language": "pl",
+        "order": "added",
+        "query": "",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        11,
+        10,
+        4,
+        5,
+        9,
+        8,
+        7,
+        6,
+        3,
+        2,
+        1
+      ],
+      "question": {
+        "descending": true,
+        "filters": {},
+        "language": "ja",
+        "order": "added",
+        "query": "",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        9,
+        5,
+        10,
+        11,
+        1,
+        4,
+        7,
+        6,
+        8,
+        2,
+        3
+      ],
+      "question": {
+        "descending": false,
+        "filters": {},
+        "order": "title",
+        "query": "",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        9,
+        10,
+        11,
+        4
+      ],
+      "question": {
+        "descending": false,
+        "filters": {},
+        "order": "title",
+        "query": "pratchett",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        2,
+        3
+      ],
+      "question": {
+        "descending": false,
+        "filters": {
+          "read": "unread",
+          "tags": [
+            "Fantasy"
+          ]
+        },
+        "order": "title",
+        "query": "",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        3,
+        2,
+        8,
+        6,
+        7,
+        4,
+        1,
+        11,
+        10,
+        5,
+        9
+      ],
+      "question": {
+        "descending": true,
+        "filters": {},
+        "order": "title",
+        "query": "",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        4,
+        11,
+        10,
+        9
+      ],
+      "question": {
+        "descending": true,
+        "filters": {},
+        "order": "title",
+        "query": "pratchett",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        3,
+        2
+      ],
+      "question": {
+        "descending": true,
+        "filters": {
+          "read": "unread",
+          "tags": [
+            "Fantasy"
+          ]
+        },
+        "order": "title",
+        "query": "",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        4
+      ],
+      "question": {
+        "descending": false,
+        "filters": {
+          "yearFrom": 1900
+        },
+        "order": "title",
+        "query": "tag:fantasy -tolkien",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        4,
+        11
+      ],
+      "question": {
+        "descending": true,
+        "filters": {
+          "reader": "kobo"
+        },
+        "order": "title",
+        "query": "",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        3,
+        2
+      ],
+      "question": {
+        "descending": true,
+        "filters": {
+          "formats": [
+            "EPUB"
+          ],
+          "languages": [
+            "en",
+            "ja"
+          ],
+          "tags": [
+            "Fantasy"
+          ]
+        },
+        "order": "title",
+        "query": "-tag:humour",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        5,
+        6
+      ],
+      "question": {
+        "descending": false,
+        "filters": {
+          "rating": 4,
+          "reader": "none"
+        },
+        "order": "title",
+        "query": "",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        9,
+        5,
+        10,
+        11,
+        1,
+        4,
+        7,
+        6,
+        8,
+        2,
+        3
+      ],
+      "question": {
+        "descending": false,
+        "filters": {},
+        "language": "pl",
+        "order": "title",
+        "query": "",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        3,
+        2,
+        8,
+        6,
+        7,
+        4,
+        1,
+        11,
+        10,
+        5,
+        9
+      ],
+      "question": {
+        "descending": true,
+        "filters": {},
+        "language": "ja",
+        "order": "title",
+        "query": "",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        7,
+        6,
+        5,
+        8,
+        1,
+        9,
+        4,
+        11,
+        10,
+        2,
+        3
+      ],
+      "question": {
+        "descending": false,
+        "filters": {},
+        "order": "author",
+        "query": "",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        9,
+        4,
+        11,
+        10
+      ],
+      "question": {
+        "descending": false,
+        "filters": {},
+        "order": "author",
+        "query": "pratchett",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        2,
+        3
+      ],
+      "question": {
+        "descending": false,
+        "filters": {
+          "read": "unread",
+          "tags": [
+            "Fantasy"
+          ]
+        },
+        "order": "author",
+        "query": "",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        3,
+        2,
+        10,
+        9,
+        4,
+        11,
+        1,
+        8,
+        5,
+        7,
+        6
+      ],
+      "question": {
+        "descending": true,
+        "filters": {},
+        "order": "author",
+        "query": "",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        10,
+        9,
+        4,
+        11
+      ],
+      "question": {
+        "descending": true,
+        "filters": {},
+        "order": "author",
+        "query": "pratchett",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        3,
+        2
+      ],
+      "question": {
+        "descending": true,
+        "filters": {
+          "read": "unread",
+          "tags": [
+            "Fantasy"
+          ]
+        },
+        "order": "author",
+        "query": "",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        4
+      ],
+      "question": {
+        "descending": false,
+        "filters": {
+          "yearFrom": 1900
+        },
+        "order": "author",
+        "query": "tag:fantasy -tolkien",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        4,
+        11
+      ],
+      "question": {
+        "descending": true,
+        "filters": {
+          "reader": "kobo"
+        },
+        "order": "author",
+        "query": "",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        3,
+        2
+      ],
+      "question": {
+        "descending": true,
+        "filters": {
+          "formats": [
+            "EPUB"
+          ],
+          "languages": [
+            "en",
+            "ja"
+          ],
+          "tags": [
+            "Fantasy"
+          ]
+        },
+        "order": "author",
+        "query": "-tag:humour",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        6,
+        5
+      ],
+      "question": {
+        "descending": false,
+        "filters": {
+          "rating": 4,
+          "reader": "none"
+        },
+        "order": "author",
+        "query": "",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        7,
+        6,
+        5,
+        8,
+        1,
+        9,
+        4,
+        11,
+        10,
+        2,
+        3
+      ],
+      "question": {
+        "descending": false,
+        "filters": {},
+        "language": "pl",
+        "order": "author",
+        "query": "",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        3,
+        2,
+        10,
+        9,
+        4,
+        11,
+        1,
+        8,
+        5,
+        7,
+        6
+      ],
+      "question": {
+        "descending": true,
+        "filters": {},
+        "language": "ja",
+        "order": "author",
+        "query": "",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        2,
+        8,
+        5,
+        9,
+        4,
+        11,
+        10,
+        1,
+        7,
+        6,
+        3
+      ],
+      "question": {
+        "descending": false,
+        "filters": {},
+        "order": "published",
+        "query": "",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        9,
+        4,
+        11,
+        10
+      ],
+      "question": {
+        "descending": false,
+        "filters": {},
+        "order": "published",
+        "query": "pratchett",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        2,
+        3
+      ],
+      "question": {
+        "descending": false,
+        "filters": {
+          "read": "unread",
+          "tags": [
+            "Fantasy"
+          ]
+        },
+        "order": "published",
+        "query": "",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        1,
+        10,
+        11,
+        4,
+        9,
+        5,
+        8,
+        2,
+        7,
+        6,
+        3
+      ],
+      "question": {
+        "descending": true,
+        "filters": {},
+        "order": "published",
+        "query": "",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        10,
+        11,
+        4,
+        9
+      ],
+      "question": {
+        "descending": true,
+        "filters": {},
+        "order": "published",
+        "query": "pratchett",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        2,
+        3
+      ],
+      "question": {
+        "descending": true,
+        "filters": {
+          "read": "unread",
+          "tags": [
+            "Fantasy"
+          ]
+        },
+        "order": "published",
+        "query": "",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        4
+      ],
+      "question": {
+        "descending": false,
+        "filters": {
+          "yearFrom": 1900
+        },
+        "order": "published",
+        "query": "tag:fantasy -tolkien",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        11,
+        4
+      ],
+      "question": {
+        "descending": true,
+        "filters": {
+          "reader": "kobo"
+        },
+        "order": "published",
+        "query": "",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        2,
+        3
+      ],
+      "question": {
+        "descending": true,
+        "filters": {
+          "formats": [
+            "EPUB"
+          ],
+          "languages": [
+            "en",
+            "ja"
+          ],
+          "tags": [
+            "Fantasy"
+          ]
+        },
+        "order": "published",
+        "query": "-tag:humour",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        5,
+        6
+      ],
+      "question": {
+        "descending": false,
+        "filters": {
+          "rating": 4,
+          "reader": "none"
+        },
+        "order": "published",
+        "query": "",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        2,
+        8,
+        5,
+        9,
+        4,
+        11,
+        10,
+        1,
+        7,
+        6,
+        3
+      ],
+      "question": {
+        "descending": false,
+        "filters": {},
+        "language": "pl",
+        "order": "published",
+        "query": "",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        1,
+        10,
+        11,
+        4,
+        9,
+        5,
+        8,
+        2,
+        7,
+        6,
+        3
+      ],
+      "question": {
+        "descending": true,
+        "filters": {},
+        "language": "ja",
+        "order": "published",
+        "query": "",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        9,
+        4,
+        11,
+        7,
+        6,
+        5,
+        10,
+        1,
+        8,
+        2,
+        3
+      ],
+      "question": {
+        "descending": false,
+        "filters": {},
+        "order": "series",
+        "query": "",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        9,
+        4,
+        11,
+        10
+      ],
+      "question": {
+        "descending": false,
+        "filters": {},
+        "order": "series",
+        "query": "pratchett",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        2,
+        3
+      ],
+      "question": {
+        "descending": false,
+        "filters": {
+          "read": "unread",
+          "tags": [
+            "Fantasy"
+          ]
+        },
+        "order": "series",
+        "query": "",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        7,
+        6,
+        9,
+        4,
+        11,
+        5,
+        10,
+        1,
+        8,
+        2,
+        3
+      ],
+      "question": {
+        "descending": true,
+        "filters": {},
+        "order": "series",
+        "query": "",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        9,
+        4,
+        11,
+        10
+      ],
+      "question": {
+        "descending": true,
+        "filters": {},
+        "order": "series",
+        "query": "pratchett",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        2,
+        3
+      ],
+      "question": {
+        "descending": true,
+        "filters": {
+          "read": "unread",
+          "tags": [
+            "Fantasy"
+          ]
+        },
+        "order": "series",
+        "query": "",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        4
+      ],
+      "question": {
+        "descending": false,
+        "filters": {
+          "yearFrom": 1900
+        },
+        "order": "series",
+        "query": "tag:fantasy -tolkien",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        4,
+        11
+      ],
+      "question": {
+        "descending": true,
+        "filters": {
+          "reader": "kobo"
+        },
+        "order": "series",
+        "query": "",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        2,
+        3
+      ],
+      "question": {
+        "descending": true,
+        "filters": {
+          "formats": [
+            "EPUB"
+          ],
+          "languages": [
+            "en",
+            "ja"
+          ],
+          "tags": [
+            "Fantasy"
+          ]
+        },
+        "order": "series",
+        "query": "-tag:humour",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        6,
+        5
+      ],
+      "question": {
+        "descending": false,
+        "filters": {
+          "rating": 4,
+          "reader": "none"
+        },
+        "order": "series",
+        "query": "",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        9,
+        4,
+        11,
+        7,
+        6,
+        5,
+        10,
+        1,
+        8,
+        2,
+        3
+      ],
+      "question": {
+        "descending": false,
+        "filters": {},
+        "language": "pl",
+        "order": "series",
+        "query": "",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        7,
+        6,
+        9,
+        4,
+        11,
+        5,
+        10,
+        1,
+        8,
+        2,
+        3
+      ],
+      "question": {
+        "descending": true,
+        "filters": {},
+        "language": "ja",
+        "order": "series",
+        "query": "",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        11,
+        4,
+        5,
+        10,
+        1,
+        8,
+        2,
+        3,
+        9,
+        7,
+        6
+      ],
+      "question": {
+        "descending": false,
+        "filters": {},
+        "order": "cycle",
+        "query": "",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        11,
+        4,
+        10,
+        9
+      ],
+      "question": {
+        "descending": false,
+        "filters": {},
+        "order": "cycle",
+        "query": "pratchett",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        2,
+        3
+      ],
+      "question": {
+        "descending": false,
+        "filters": {
+          "read": "unread",
+          "tags": [
+            "Fantasy"
+          ]
+        },
+        "order": "cycle",
+        "query": "",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        4,
+        11,
+        5,
+        10,
+        1,
+        8,
+        2,
+        3,
+        9,
+        7,
+        6
+      ],
+      "question": {
+        "descending": true,
+        "filters": {},
+        "order": "cycle",
+        "query": "",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        4,
+        11,
+        10,
+        9
+      ],
+      "question": {
+        "descending": true,
+        "filters": {},
+        "order": "cycle",
+        "query": "pratchett",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        2,
+        3
+      ],
+      "question": {
+        "descending": true,
+        "filters": {
+          "read": "unread",
+          "tags": [
+            "Fantasy"
+          ]
+        },
+        "order": "cycle",
+        "query": "",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        4
+      ],
+      "question": {
+        "descending": false,
+        "filters": {
+          "yearFrom": 1900
+        },
+        "order": "cycle",
+        "query": "tag:fantasy -tolkien",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        4,
+        11
+      ],
+      "question": {
+        "descending": true,
+        "filters": {
+          "reader": "kobo"
+        },
+        "order": "cycle",
+        "query": "",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        2,
+        3
+      ],
+      "question": {
+        "descending": true,
+        "filters": {
+          "formats": [
+            "EPUB"
+          ],
+          "languages": [
+            "en",
+            "ja"
+          ],
+          "tags": [
+            "Fantasy"
+          ]
+        },
+        "order": "cycle",
+        "query": "-tag:humour",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        5,
+        6
+      ],
+      "question": {
+        "descending": false,
+        "filters": {
+          "rating": 4,
+          "reader": "none"
+        },
+        "order": "cycle",
+        "query": "",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        11,
+        4,
+        5,
+        10,
+        1,
+        8,
+        2,
+        3,
+        9,
+        7,
+        6
+      ],
+      "question": {
+        "descending": false,
+        "filters": {},
+        "language": "pl",
+        "order": "cycle",
+        "query": "",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        4,
+        11,
+        5,
+        10,
+        1,
+        8,
+        2,
+        3,
+        9,
+        7,
+        6
+      ],
+      "question": {
+        "descending": true,
+        "filters": {},
+        "language": "ja",
+        "order": "cycle",
+        "query": "",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        5,
+        11,
+        6,
+        4,
+        7,
+        8,
+        1,
+        9,
+        10,
+        2,
+        3
+      ],
+      "question": {
+        "descending": false,
+        "filters": {},
+        "order": "rating",
+        "query": "",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        11,
+        4,
+        9,
+        10
+      ],
+      "question": {
+        "descending": false,
+        "filters": {},
+        "order": "rating",
+        "query": "pratchett",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        2,
+        3
+      ],
+      "question": {
+        "descending": false,
+        "filters": {
+          "read": "unread",
+          "tags": [
+            "Fantasy"
+          ]
+        },
+        "order": "rating",
+        "query": "",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        6,
+        4,
+        5,
+        11,
+        7,
+        8,
+        1,
+        9,
+        10,
+        2,
+        3
+      ],
+      "question": {
+        "descending": true,
+        "filters": {},
+        "order": "rating",
+        "query": "",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        4,
+        11,
+        9,
+        10
+      ],
+      "question": {
+        "descending": true,
+        "filters": {},
+        "order": "rating",
+        "query": "pratchett",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        2,
+        3
+      ],
+      "question": {
+        "descending": true,
+        "filters": {
+          "read": "unread",
+          "tags": [
+            "Fantasy"
+          ]
+        },
+        "order": "rating",
+        "query": "",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        4
+      ],
+      "question": {
+        "descending": false,
+        "filters": {
+          "yearFrom": 1900
+        },
+        "order": "rating",
+        "query": "tag:fantasy -tolkien",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        4,
+        11
+      ],
+      "question": {
+        "descending": true,
+        "filters": {
+          "reader": "kobo"
+        },
+        "order": "rating",
+        "query": "",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        2,
+        3
+      ],
+      "question": {
+        "descending": true,
+        "filters": {
+          "formats": [
+            "EPUB"
+          ],
+          "languages": [
+            "en",
+            "ja"
+          ],
+          "tags": [
+            "Fantasy"
+          ]
+        },
+        "order": "rating",
+        "query": "-tag:humour",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        5,
+        6
+      ],
+      "question": {
+        "descending": false,
+        "filters": {
+          "rating": 4,
+          "reader": "none"
+        },
+        "order": "rating",
+        "query": "",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        5,
+        11,
+        6,
+        4,
+        7,
+        8,
+        1,
+        9,
+        10,
+        2,
+        3
+      ],
+      "question": {
+        "descending": false,
+        "filters": {},
+        "language": "pl",
+        "order": "rating",
+        "query": "",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        6,
+        4,
+        5,
+        11,
+        7,
+        8,
+        1,
+        9,
+        10,
+        2,
+        3
+      ],
+      "question": {
+        "descending": true,
+        "filters": {},
+        "language": "ja",
+        "order": "rating",
+        "query": "",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        9,
+        4,
+        11
+      ],
+      "question": {
+        "descending": false,
+        "filters": {},
+        "order": "series",
+        "query": "series:disc author:terry",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [],
+      "question": {
+        "descending": false,
+        "filters": {},
+        "order": "title",
+        "query": "nothing is called this",
+        "relevance": false
+      }
+    }
+  ],
+  "authors": [
+    {
+      "answer": {
+        "rows": [
+          {
+            "books": 3,
+            "firstYear": 1990,
+            "firsts": [
+              7,
+              6,
+              10
+            ],
+            "lastYear": 1990,
+            "name": "Neil Gaiman",
+            "series": 2,
+            "sort": "Gaiman, Neil"
+          },
+          {
+            "books": 1,
+            "firstYear": 1975,
+            "firsts": [
+              5
+            ],
+            "lastYear": 1975,
+            "name": "Ursula K. Le Guin",
+            "series": 0,
+            "sort": "Guin, Ursula K. Le"
+          },
+          {
+            "books": 1,
+            "firstYear": 1961,
+            "firsts": [
+              8
+            ],
+            "lastYear": 1961,
+            "name": "Stanisław Lem",
+            "series": 0,
+            "sort": "Lem, Stanisław"
+          },
+          {
+            "books": 1,
+            "firstYear": 2007,
+            "firsts": [
+              1
+            ],
+            "lastYear": 2007,
+            "name": "Carole Martinez",
+            "series": 0,
+            "sort": "Martinez, Carole"
+          },
+          {
+            "books": 4,
+            "firstYear": 1983,
+            "firsts": [
+              9,
+              4,
+              11
+            ],
+            "lastYear": 1990,
+            "name": "Terry Pratchett",
+            "series": 1,
+            "sort": "Pratchett, Terry"
+          },
+          {
+            "books": 1,
+            "firstYear": 1937,
+            "firsts": [
+              2
+            ],
+            "lastYear": 1937,
+            "name": "J. R. R. Tolkien",
+            "series": 0,
+            "sort": "Tolkien, J. R. R."
+          },
+          {
+            "books": 1,
+            "firstYear": null,
+            "firsts": [
+              3
+            ],
+            "lastYear": null,
+            "name": "J. R. R. トールキン",
+            "series": 0,
+            "sort": "トールキン, J. R. R."
+          }
+        ],
+        "total": 7
+      },
+      "question": {
+        "from": 0,
+        "order": "name",
+        "query": ""
+      }
+    },
+    {
+      "answer": {
+        "rows": [],
+        "total": 0
+      },
+      "question": {
+        "from": 0,
+        "order": "name",
+        "query": "sand"
+      }
+    },
+    {
+      "answer": {
+        "rows": [],
+        "total": 0
+      },
+      "question": {
+        "from": 0,
+        "order": "name",
+        "query": "death"
+      }
+    },
+    {
+      "answer": {
+        "rows": [
+          {
+            "books": 3,
+            "firstYear": 1990,
+            "firsts": [
+              7,
+              6,
+              10
+            ],
+            "lastYear": 1990,
+            "name": "Neil Gaiman",
+            "series": 2,
+            "sort": "Gaiman, Neil"
+          }
+        ],
+        "total": 1
+      },
+      "question": {
+        "from": 0,
+        "order": "name",
+        "query": "gaiman"
+      }
+    },
+    {
+      "answer": {
+        "rows": [
+          {
+            "books": 4,
+            "firstYear": 1983,
+            "firsts": [
+              9,
+              4,
+              11
+            ],
+            "lastYear": 1990,
+            "name": "Terry Pratchett",
+            "series": 1,
+            "sort": "Pratchett, Terry"
+          }
+        ],
+        "total": 1
+      },
+      "question": {
+        "from": 0,
+        "order": "name",
+        "query": "tag:humour"
+      }
+    },
+    {
+      "answer": {
+        "rows": [
+          {
+            "books": 3,
+            "firstYear": 1990,
+            "firsts": [
+              7,
+              6,
+              10
+            ],
+            "lastYear": 1990,
+            "name": "Neil Gaiman",
+            "series": 2,
+            "sort": "Gaiman, Neil"
+          },
+          {
+            "books": 1,
+            "firstYear": 1975,
+            "firsts": [
+              5
+            ],
+            "lastYear": 1975,
+            "name": "Ursula K. Le Guin",
+            "series": 0,
+            "sort": "Guin, Ursula K. Le"
+          },
+          {
+            "books": 1,
+            "firstYear": 1961,
+            "firsts": [
+              8
+            ],
+            "lastYear": 1961,
+            "name": "Stanisław Lem",
+            "series": 0,
+            "sort": "Lem, Stanisław"
+          },
+          {
+            "books": 1,
+            "firstYear": 2007,
+            "firsts": [
+              1
+            ],
+            "lastYear": 2007,
+            "name": "Carole Martinez",
+            "series": 0,
+            "sort": "Martinez, Carole"
+          },
+          {
+            "books": 1,
+            "firstYear": 1937,
+            "firsts": [
+              2
+            ],
+            "lastYear": 1937,
+            "name": "J. R. R. Tolkien",
+            "series": 0,
+            "sort": "Tolkien, J. R. R."
+          },
+          {
+            "books": 1,
+            "firstYear": null,
+            "firsts": [
+              3
+            ],
+            "lastYear": null,
+            "name": "J. R. R. トールキン",
+            "series": 0,
+            "sort": "トールキン, J. R. R."
+          }
+        ],
+        "total": 6
+      },
+      "question": {
+        "from": 0,
+        "order": "name",
+        "query": "-terry"
+      }
+    },
+    {
+      "answer": {
+        "rows": [
+          {
+            "books": 1,
+            "firstYear": 1937,
+            "firsts": [
+              2
+            ],
+            "lastYear": 1937,
+            "name": "J. R. R. Tolkien",
+            "series": 0,
+            "sort": "Tolkien, J. R. R."
+          },
+          {
+            "books": 1,
+            "firstYear": null,
+            "firsts": [
+              3
+            ],
+            "lastYear": null,
+            "name": "J. R. R. トールキン",
+            "series": 0,
+            "sort": "トールキン, J. R. R."
+          }
+        ],
+        "total": 2
+      },
+      "question": {
+        "from": 0,
+        "order": "name",
+        "query": "j tag:fantasy"
+      }
+    },
+    {
+      "answer": {
+        "rows": [
+          {
+            "books": 4,
+            "firstYear": 1983,
+            "firsts": [
+              9,
+              4,
+              11
+            ],
+            "lastYear": 1990,
+            "name": "Terry Pratchett",
+            "series": 1,
+            "sort": "Pratchett, Terry"
+          }
+        ],
+        "total": 1
+      },
+      "question": {
+        "from": 0,
+        "order": "name",
+        "query": "pratchett tag:fantasy"
+      }
+    },
+    {
+      "answer": {
+        "rows": [],
+        "total": 0
+      },
+      "question": {
+        "from": 0,
+        "order": "name",
+        "query": "nothing is called this"
+      }
+    },
+    {
+      "answer": {
+        "rows": [
+          {
+            "books": 1,
+            "firstYear": 1975,
+            "firsts": [
+              5
+            ],
+            "lastYear": 1975,
+            "name": "Ursula K. Le Guin",
+            "series": 0,
+            "sort": "Guin, Ursula K. Le"
+          },
+          {
+            "books": 1,
+            "firstYear": 1961,
+            "firsts": [
+              8
+            ],
+            "lastYear": 1961,
+            "name": "Stanisław Lem",
+            "series": 0,
+            "sort": "Lem, Stanisław"
+          }
+        ],
+        "total": 7
+      },
+      "question": {
+        "count": 2,
+        "from": 1,
+        "order": "name",
+        "query": ""
+      }
+    },
+    {
+      "answer": {
+        "rows": [
+          {
+            "books": 3,
+            "firstYear": 1990,
+            "firsts": [
+              7,
+              6,
+              10
+            ],
+            "lastYear": 1990,
+            "name": "Neil Gaiman",
+            "series": 2,
+            "sort": "Gaiman, Neil"
+          },
+          {
+            "books": 1,
+            "firstYear": 1975,
+            "firsts": [
+              5
+            ],
+            "lastYear": 1975,
+            "name": "Ursula K. Le Guin",
+            "series": 0,
+            "sort": "Guin, Ursula K. Le"
+          },
+          {
+            "books": 1,
+            "firstYear": 1961,
+            "firsts": [
+              8
+            ],
+            "lastYear": 1961,
+            "name": "Stanisław Lem",
+            "series": 0,
+            "sort": "Lem, Stanisław"
+          },
+          {
+            "books": 1,
+            "firstYear": 2007,
+            "firsts": [
+              1
+            ],
+            "lastYear": 2007,
+            "name": "Carole Martinez",
+            "series": 0,
+            "sort": "Martinez, Carole"
+          },
+          {
+            "books": 4,
+            "firstYear": 1983,
+            "firsts": [
+              9,
+              4,
+              11
+            ],
+            "lastYear": 1990,
+            "name": "Terry Pratchett",
+            "series": 1,
+            "sort": "Pratchett, Terry"
+          },
+          {
+            "books": 1,
+            "firstYear": 1937,
+            "firsts": [
+              2
+            ],
+            "lastYear": 1937,
+            "name": "J. R. R. Tolkien",
+            "series": 0,
+            "sort": "Tolkien, J. R. R."
+          },
+          {
+            "books": 1,
+            "firstYear": null,
+            "firsts": [
+              3
+            ],
+            "lastYear": null,
+            "name": "J. R. R. トールキン",
+            "series": 0,
+            "sort": "トールキン, J. R. R."
+          }
+        ],
+        "total": 7
+      },
+      "question": {
+        "from": 0,
+        "language": "pl",
+        "order": "name",
+        "query": ""
+      }
+    },
+    {
+      "answer": {
+        "rows": [
+          {
+            "books": 4,
+            "firstYear": 1983,
+            "firsts": [
+              9,
+              4,
+              11
+            ],
+            "lastYear": 1990,
+            "name": "Terry Pratchett",
+            "series": 1,
+            "sort": "Pratchett, Terry"
+          },
+          {
+            "books": 3,
+            "firstYear": 1990,
+            "firsts": [
+              7,
+              6,
+              10
+            ],
+            "lastYear": 1990,
+            "name": "Neil Gaiman",
+            "series": 2,
+            "sort": "Gaiman, Neil"
+          },
+          {
+            "books": 1,
+            "firstYear": 1975,
+            "firsts": [
+              5
+            ],
+            "lastYear": 1975,
+            "name": "Ursula K. Le Guin",
+            "series": 0,
+            "sort": "Guin, Ursula K. Le"
+          },
+          {
+            "books": 1,
+            "firstYear": 1961,
+            "firsts": [
+              8
+            ],
+            "lastYear": 1961,
+            "name": "Stanisław Lem",
+            "series": 0,
+            "sort": "Lem, Stanisław"
+          },
+          {
+            "books": 1,
+            "firstYear": 2007,
+            "firsts": [
+              1
+            ],
+            "lastYear": 2007,
+            "name": "Carole Martinez",
+            "series": 0,
+            "sort": "Martinez, Carole"
+          },
+          {
+            "books": 1,
+            "firstYear": 1937,
+            "firsts": [
+              2
+            ],
+            "lastYear": 1937,
+            "name": "J. R. R. Tolkien",
+            "series": 0,
+            "sort": "Tolkien, J. R. R."
+          },
+          {
+            "books": 1,
+            "firstYear": null,
+            "firsts": [
+              3
+            ],
+            "lastYear": null,
+            "name": "J. R. R. トールキン",
+            "series": 0,
+            "sort": "トールキン, J. R. R."
+          }
+        ],
+        "total": 7
+      },
+      "question": {
+        "from": 0,
+        "order": "size",
+        "query": ""
+      }
+    },
+    {
+      "answer": {
+        "rows": [],
+        "total": 0
+      },
+      "question": {
+        "from": 0,
+        "order": "size",
+        "query": "sand"
+      }
+    },
+    {
+      "answer": {
+        "rows": [],
+        "total": 0
+      },
+      "question": {
+        "from": 0,
+        "order": "size",
+        "query": "death"
+      }
+    },
+    {
+      "answer": {
+        "rows": [
+          {
+            "books": 3,
+            "firstYear": 1990,
+            "firsts": [
+              7,
+              6,
+              10
+            ],
+            "lastYear": 1990,
+            "name": "Neil Gaiman",
+            "series": 2,
+            "sort": "Gaiman, Neil"
+          }
+        ],
+        "total": 1
+      },
+      "question": {
+        "from": 0,
+        "order": "size",
+        "query": "gaiman"
+      }
+    },
+    {
+      "answer": {
+        "rows": [
+          {
+            "books": 4,
+            "firstYear": 1983,
+            "firsts": [
+              9,
+              4,
+              11
+            ],
+            "lastYear": 1990,
+            "name": "Terry Pratchett",
+            "series": 1,
+            "sort": "Pratchett, Terry"
+          }
+        ],
+        "total": 1
+      },
+      "question": {
+        "from": 0,
+        "order": "size",
+        "query": "tag:humour"
+      }
+    },
+    {
+      "answer": {
+        "rows": [
+          {
+            "books": 3,
+            "firstYear": 1990,
+            "firsts": [
+              7,
+              6,
+              10
+            ],
+            "lastYear": 1990,
+            "name": "Neil Gaiman",
+            "series": 2,
+            "sort": "Gaiman, Neil"
+          },
+          {
+            "books": 1,
+            "firstYear": 1975,
+            "firsts": [
+              5
+            ],
+            "lastYear": 1975,
+            "name": "Ursula K. Le Guin",
+            "series": 0,
+            "sort": "Guin, Ursula K. Le"
+          },
+          {
+            "books": 1,
+            "firstYear": 1961,
+            "firsts": [
+              8
+            ],
+            "lastYear": 1961,
+            "name": "Stanisław Lem",
+            "series": 0,
+            "sort": "Lem, Stanisław"
+          },
+          {
+            "books": 1,
+            "firstYear": 2007,
+            "firsts": [
+              1
+            ],
+            "lastYear": 2007,
+            "name": "Carole Martinez",
+            "series": 0,
+            "sort": "Martinez, Carole"
+          },
+          {
+            "books": 1,
+            "firstYear": 1937,
+            "firsts": [
+              2
+            ],
+            "lastYear": 1937,
+            "name": "J. R. R. Tolkien",
+            "series": 0,
+            "sort": "Tolkien, J. R. R."
+          },
+          {
+            "books": 1,
+            "firstYear": null,
+            "firsts": [
+              3
+            ],
+            "lastYear": null,
+            "name": "J. R. R. トールキン",
+            "series": 0,
+            "sort": "トールキン, J. R. R."
+          }
+        ],
+        "total": 6
+      },
+      "question": {
+        "from": 0,
+        "order": "size",
+        "query": "-terry"
+      }
+    },
+    {
+      "answer": {
+        "rows": [
+          {
+            "books": 1,
+            "firstYear": 1937,
+            "firsts": [
+              2
+            ],
+            "lastYear": 1937,
+            "name": "J. R. R. Tolkien",
+            "series": 0,
+            "sort": "Tolkien, J. R. R."
+          },
+          {
+            "books": 1,
+            "firstYear": null,
+            "firsts": [
+              3
+            ],
+            "lastYear": null,
+            "name": "J. R. R. トールキン",
+            "series": 0,
+            "sort": "トールキン, J. R. R."
+          }
+        ],
+        "total": 2
+      },
+      "question": {
+        "from": 0,
+        "order": "size",
+        "query": "j tag:fantasy"
+      }
+    },
+    {
+      "answer": {
+        "rows": [
+          {
+            "books": 4,
+            "firstYear": 1983,
+            "firsts": [
+              9,
+              4,
+              11
+            ],
+            "lastYear": 1990,
+            "name": "Terry Pratchett",
+            "series": 1,
+            "sort": "Pratchett, Terry"
+          }
+        ],
+        "total": 1
+      },
+      "question": {
+        "from": 0,
+        "order": "size",
+        "query": "pratchett tag:fantasy"
+      }
+    },
+    {
+      "answer": {
+        "rows": [],
+        "total": 0
+      },
+      "question": {
+        "from": 0,
+        "order": "size",
+        "query": "nothing is called this"
+      }
+    },
+    {
+      "answer": {
+        "rows": [
+          {
+            "books": 3,
+            "firstYear": 1990,
+            "firsts": [
+              7,
+              6,
+              10
+            ],
+            "lastYear": 1990,
+            "name": "Neil Gaiman",
+            "series": 2,
+            "sort": "Gaiman, Neil"
+          },
+          {
+            "books": 1,
+            "firstYear": 1975,
+            "firsts": [
+              5
+            ],
+            "lastYear": 1975,
+            "name": "Ursula K. Le Guin",
+            "series": 0,
+            "sort": "Guin, Ursula K. Le"
+          }
+        ],
+        "total": 7
+      },
+      "question": {
+        "count": 2,
+        "from": 1,
+        "order": "size",
+        "query": ""
+      }
+    },
+    {
+      "answer": {
+        "rows": [
+          {
+            "books": 4,
+            "firstYear": 1983,
+            "firsts": [
+              9,
+              4,
+              11
+            ],
+            "lastYear": 1990,
+            "name": "Terry Pratchett",
+            "series": 1,
+            "sort": "Pratchett, Terry"
+          },
+          {
+            "books": 3,
+            "firstYear": 1990,
+            "firsts": [
+              7,
+              6,
+              10
+            ],
+            "lastYear": 1990,
+            "name": "Neil Gaiman",
+            "series": 2,
+            "sort": "Gaiman, Neil"
+          },
+          {
+            "books": 1,
+            "firstYear": 1975,
+            "firsts": [
+              5
+            ],
+            "lastYear": 1975,
+            "name": "Ursula K. Le Guin",
+            "series": 0,
+            "sort": "Guin, Ursula K. Le"
+          },
+          {
+            "books": 1,
+            "firstYear": 1961,
+            "firsts": [
+              8
+            ],
+            "lastYear": 1961,
+            "name": "Stanisław Lem",
+            "series": 0,
+            "sort": "Lem, Stanisław"
+          },
+          {
+            "books": 1,
+            "firstYear": 2007,
+            "firsts": [
+              1
+            ],
+            "lastYear": 2007,
+            "name": "Carole Martinez",
+            "series": 0,
+            "sort": "Martinez, Carole"
+          },
+          {
+            "books": 1,
+            "firstYear": 1937,
+            "firsts": [
+              2
+            ],
+            "lastYear": 1937,
+            "name": "J. R. R. Tolkien",
+            "series": 0,
+            "sort": "Tolkien, J. R. R."
+          },
+          {
+            "books": 1,
+            "firstYear": null,
+            "firsts": [
+              3
+            ],
+            "lastYear": null,
+            "name": "J. R. R. トールキン",
+            "series": 0,
+            "sort": "トールキン, J. R. R."
+          }
+        ],
+        "total": 7
+      },
+      "question": {
+        "from": 0,
+        "language": "pl",
+        "order": "size",
+        "query": ""
+      }
+    }
+  ],
+  "books": [
+    {
+      "added": null,
+      "authorSort": "Martinez, Carole",
+      "authors": [
+        "Carole Martinez"
+      ],
+      "customSeries": [],
+      "formats": [
+        "EPUB"
+      ],
+      "hasComments": false,
+      "hasCover": false,
+      "id": 1,
+      "languages": [],
+      "organized": false,
+      "path": "Carole Martinez/coeur",
+      "pubdate": "2007-02-08",
+      "rating": null,
+      "series": null,
+      "seriesIndex": 1.0,
+      "sort": "Le Cœur cousu",
+      "tags": [],
+      "title": "Le Cœur cousu",
+      "uuid": "coeur"
+    },
+    {
+      "added": null,
+      "authorSort": "Tolkien, J. R. R.",
+      "authors": [
+        "J. R. R. Tolkien"
+      ],
+      "customSeries": [],
+      "formats": [
+        "EPUB"
+      ],
+      "hasComments": false,
+      "hasCover": false,
+      "id": 2,
+      "languages": [
+        "en-GB"
+      ],
+      "organized": false,
+      "path": "J. R. R. Tolkien/hobbit",
+      "pubdate": "1937-09-21",
+      "rating": null,
+      "read": "reading",
+      "series": null,
+      "seriesIndex": 1.0,
+      "sort": "The Hobbit",
+      "tags": [
+        "Fantasy"
+      ],
+      "title": "The Hobbit",
+      "uuid": "hobbit"
+    },
+    {
+      "added": null,
+      "authorSort": "トールキン, J. R. R.",
+      "authors": [
+        "J. R. R. トールキン"
+      ],
+      "customSeries": [],
+      "formats": [
+        "EPUB"
+      ],
+      "hasComments": false,
+      "hasCover": false,
+      "id": 3,
+      "languages": [
+        "jpn"
+      ],
+      "organized": false,
+      "path": "J. R. R. トールキン/yubiwa",
+      "pubdate": null,
+      "rating": null,
+      "series": null,
+      "seriesIndex": 1.0,
+      "sort": "指輪物語 旅の仲間",
+      "tags": [
+        "Fantasy"
+      ],
+      "title": "指輪物語 旅の仲間",
+      "uuid": "yubiwa"
+    },
+    {
+      "added": "2026-11-20T10:00:00Z",
+      "authorSort": "Pratchett, Terry",
+      "authors": [
+        "Terry Pratchett"
+      ],
+      "customSeries": [
+        {
+          "index": 1.0,
+          "label": "cycle",
+          "name": "Cycle",
+          "value": "Death"
+        }
+      ],
+      "formats": [
+        "EPUB"
+      ],
+      "hasComments": true,
+      "hasCover": false,
+      "id": 4,
+      "languages": [
+        "eng"
+      ],
+      "organized": true,
+      "path": "Terry Pratchett/mort",
+      "pubdate": "1987-11-12",
+      "rating": 10,
+      "read": "read",
+      "series": "Discworld",
+      "seriesIndex": 4.0,
+      "sort": "Mort",
+      "tags": [
+        "Fantasy",
+        "Humour"
+      ],
+      "title": "Mort",
+      "uuid": "mort"
+    },
+    {
+      "added": "2025-01-02T10:00:00Z",
+      "authorSort": "Guin, Ursula K. Le",
+      "authors": [
+        "Ursula K. Le Guin"
+      ],
+      "customSeries": [],
+      "formats": [
+        "EPUB",
+        "PDF"
+      ],
+      "hasComments": false,
+      "hasCover": false,
+      "id": 5,
+      "languages": [
+        "fre"
+      ],
+      "organized": false,
+      "path": "Ursula K. Le Guin/deposs",
+      "pubdate": "1975-01-01",
+      "rating": 8,
+      "series": null,
+      "seriesIndex": 1.0,
+      "sort": "Dépossédés, Les",
+      "tags": [
+        "Science-fiction"
+      ],
+      "title": "Les Dépossédés",
+      "uuid": "deposs"
+    },
+    {
+      "added": null,
+      "authorSort": "Gaiman, Neil",
+      "authors": [
+        "Neil Gaiman"
+      ],
+      "customSeries": [],
+      "formats": [],
+      "hasComments": false,
+      "hasCover": false,
+      "id": 6,
+      "languages": [],
+      "organized": false,
+      "path": "Neil Gaiman/Sandman 10",
+      "pubdate": null,
+      "rating": 10,
+      "series": "Sandman",
+      "seriesIndex": 10.0,
+      "sort": "Sandman 10",
+      "tags": [],
+      "title": "Sandman 10",
+      "uuid": "Neil Gaiman-Sandman 10"
+    },
+    {
+      "added": null,
+      "authorSort": "Gaiman, Neil",
+      "authors": [
+        "Neil Gaiman"
+      ],
+      "customSeries": [],
+      "formats": [],
+      "hasComments": false,
+      "hasCover": false,
+      "id": 7,
+      "languages": [],
+      "organized": false,
+      "path": "Neil Gaiman/Sandman 2",
+      "pubdate": null,
+      "rating": null,
+      "series": "sandman",
+      "seriesIndex": 2.0,
+      "sort": "Sandman 002",
+      "tags": [],
+      "title": "Sandman 2",
+      "uuid": "Neil Gaiman-Sandman 2"
+    },
+    {
+      "added": null,
+      "authorSort": "Lem, Stanisław",
+      "authors": [
+        "Stanisław Lem"
+      ],
+      "customSeries": [],
+      "formats": [],
+      "hasComments": false,
+      "hasCover": false,
+      "id": 8,
+      "languages": [],
+      "organized": false,
+      "path": "Stanisław Lem/Solaris",
+      "pubdate": "1961",
+      "rating": null,
+      "series": null,
+      "seriesIndex": 1.0,
+      "sort": "Solaris",
+      "tags": [],
+      "title": "Solaris",
+      "uuid": "Stanisław Lem-Solaris"
+    },
+    {
+      "added": null,
+      "authorSort": "Pratchett, Terry",
+      "authors": [
+        "Terry Pratchett"
+      ],
+      "customSeries": [],
+      "formats": [],
+      "hasComments": false,
+      "hasCover": false,
+      "id": 9,
+      "languages": [],
+      "organized": false,
+      "path": "Terry Pratchett/Colour",
+      "pubdate": "1983-11-24",
+      "rating": null,
+      "series": "Discworld",
+      "seriesIndex": 1.0,
+      "sort": "Colour of Magic, The",
+      "tags": [],
+      "title": "The Colour of Magic",
+      "uuid": "Terry Pratchett-Colour"
+    },
+    {
+      "added": "2026-11-20T10:00:00Z",
+      "authorSort": "Pratchett, Terry & Gaiman, Neil & Pratchett, Terry",
+      "authors": [
+        "Terry Pratchett",
+        "Neil Gaiman",
+        "Terry Pratchett"
+      ],
+      "customSeries": [],
+      "formats": [],
+      "hasComments": false,
+      "hasCover": false,
+      "id": 10,
+      "languages": [],
+      "organized": false,
+      "path": "Terry Pratchett/Good Omens",
+      "pubdate": "1990-05-01",
+      "rating": null,
+      "series": null,
+      "seriesIndex": 1.0,
+      "sort": "Good Omens",
+      "tags": [],
+      "title": "Good Omens",
+      "uuid": "Terry Pratchett-Good Omens"
+    },
+    {
+      "added": "2026-11-20T10:00:00Z",
+      "authorSort": "Pratchett, Terry",
+      "authors": [
+        "Terry Pratchett"
+      ],
+      "customSeries": [
+        {
+          "index": 1.0,
+          "label": "cycle",
+          "name": "Cycle",
+          "value": "City Watch"
+        }
+      ],
+      "formats": [],
+      "hasComments": false,
+      "hasCover": false,
+      "id": 11,
+      "languages": [],
+      "organized": false,
+      "path": "Terry Pratchett/Guards",
+      "pubdate": "1989-11-01",
+      "rating": 8,
+      "series": "Discworld",
+      "seriesIndex": 8.0,
+      "sort": "Guards! Guards!",
+      "tags": [],
+      "title": "Guards! Guards!",
+      "uuid": "Terry Pratchett-Guards"
+    }
+  ],
+  "lines": [
+    {
+      "ids": [],
+      "lines": []
+    },
+    {
+      "ids": [
+        4,
+        9999999,
+        2,
+        8
+      ],
+      "lines": [
+        {
+          "added": "2026-11-20T10:00:00Z",
+          "authorSort": "Pratchett, Terry",
+          "authors": [
+            "Terry Pratchett"
+          ],
+          "customSeries": [
+            {
+              "index": 1.0,
+              "label": "cycle",
+              "name": "Cycle",
+              "value": "Death"
+            }
+          ],
+          "formats": [
+            "EPUB"
+          ],
+          "hasComments": true,
+          "hasCover": false,
+          "id": 4,
+          "languages": [
+            "eng"
+          ],
+          "organized": true,
+          "path": "Terry Pratchett/mort",
+          "pubdate": "1987-11-12",
+          "rating": 10,
+          "read": "read",
+          "readers": [
+            "kobo"
+          ],
+          "series": "Discworld",
+          "seriesIndex": 4.0,
+          "sort": "Mort",
+          "tags": [
+            "Fantasy",
+            "Humour"
+          ],
+          "title": "Mort",
+          "uuid": "mort"
+        },
+        {
+          "added": null,
+          "authorSort": "Tolkien, J. R. R.",
+          "authors": [
+            "J. R. R. Tolkien"
+          ],
+          "customSeries": [],
+          "formats": [
+            "EPUB"
+          ],
+          "hasComments": false,
+          "hasCover": false,
+          "id": 2,
+          "languages": [
+            "en-GB"
+          ],
+          "organized": false,
+          "path": "J. R. R. Tolkien/hobbit",
+          "pubdate": "1937-09-21",
+          "rating": null,
+          "read": "reading",
+          "readers": [
+            "kindle"
+          ],
+          "series": null,
+          "seriesIndex": 1.0,
+          "sort": "The Hobbit",
+          "tags": [
+            "Fantasy"
+          ],
+          "title": "The Hobbit",
+          "uuid": "hobbit"
+        },
+        {
+          "added": null,
+          "authorSort": "Lem, Stanisław",
+          "authors": [
+            "Stanisław Lem"
+          ],
+          "customSeries": [],
+          "formats": [],
+          "hasComments": false,
+          "hasCover": false,
+          "id": 8,
+          "languages": [],
+          "organized": false,
+          "path": "Stanisław Lem/Solaris",
+          "pubdate": "1961",
+          "rating": null,
+          "readers": [],
+          "series": null,
+          "seriesIndex": 1.0,
+          "sort": "Solaris",
+          "tags": [],
+          "title": "Solaris",
+          "uuid": "Stanisław Lem-Solaris"
+        }
+      ]
+    },
+    {
+      "ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "lines": [
+        {
+          "added": null,
+          "authorSort": "Martinez, Carole",
+          "authors": [
+            "Carole Martinez"
+          ],
+          "customSeries": [],
+          "formats": [
+            "EPUB"
+          ],
+          "hasComments": false,
+          "hasCover": false,
+          "id": 1,
+          "languages": [],
+          "organized": false,
+          "path": "Carole Martinez/coeur",
+          "pubdate": "2007-02-08",
+          "rating": null,
+          "readers": [],
+          "series": null,
+          "seriesIndex": 1.0,
+          "sort": "Le Cœur cousu",
+          "tags": [],
+          "title": "Le Cœur cousu",
+          "uuid": "coeur"
+        },
+        {
+          "added": null,
+          "authorSort": "Tolkien, J. R. R.",
+          "authors": [
+            "J. R. R. Tolkien"
+          ],
+          "customSeries": [],
+          "formats": [
+            "EPUB"
+          ],
+          "hasComments": false,
+          "hasCover": false,
+          "id": 2,
+          "languages": [
+            "en-GB"
+          ],
+          "organized": false,
+          "path": "J. R. R. Tolkien/hobbit",
+          "pubdate": "1937-09-21",
+          "rating": null,
+          "read": "reading",
+          "readers": [
+            "kindle"
+          ],
+          "series": null,
+          "seriesIndex": 1.0,
+          "sort": "The Hobbit",
+          "tags": [
+            "Fantasy"
+          ],
+          "title": "The Hobbit",
+          "uuid": "hobbit"
+        },
+        {
+          "added": null,
+          "authorSort": "トールキン, J. R. R.",
+          "authors": [
+            "J. R. R. トールキン"
+          ],
+          "customSeries": [],
+          "formats": [
+            "EPUB"
+          ],
+          "hasComments": false,
+          "hasCover": false,
+          "id": 3,
+          "languages": [
+            "jpn"
+          ],
+          "organized": false,
+          "path": "J. R. R. トールキン/yubiwa",
+          "pubdate": null,
+          "rating": null,
+          "readers": [],
+          "series": null,
+          "seriesIndex": 1.0,
+          "sort": "指輪物語 旅の仲間",
+          "tags": [
+            "Fantasy"
+          ],
+          "title": "指輪物語 旅の仲間",
+          "uuid": "yubiwa"
+        },
+        {
+          "added": "2026-11-20T10:00:00Z",
+          "authorSort": "Pratchett, Terry",
+          "authors": [
+            "Terry Pratchett"
+          ],
+          "customSeries": [
+            {
+              "index": 1.0,
+              "label": "cycle",
+              "name": "Cycle",
+              "value": "Death"
+            }
+          ],
+          "formats": [
+            "EPUB"
+          ],
+          "hasComments": true,
+          "hasCover": false,
+          "id": 4,
+          "languages": [
+            "eng"
+          ],
+          "organized": true,
+          "path": "Terry Pratchett/mort",
+          "pubdate": "1987-11-12",
+          "rating": 10,
+          "read": "read",
+          "readers": [
+            "kobo"
+          ],
+          "series": "Discworld",
+          "seriesIndex": 4.0,
+          "sort": "Mort",
+          "tags": [
+            "Fantasy",
+            "Humour"
+          ],
+          "title": "Mort",
+          "uuid": "mort"
+        },
+        {
+          "added": "2025-01-02T10:00:00Z",
+          "authorSort": "Guin, Ursula K. Le",
+          "authors": [
+            "Ursula K. Le Guin"
+          ],
+          "customSeries": [],
+          "formats": [
+            "EPUB",
+            "PDF"
+          ],
+          "hasComments": false,
+          "hasCover": false,
+          "id": 5,
+          "languages": [
+            "fre"
+          ],
+          "organized": false,
+          "path": "Ursula K. Le Guin/deposs",
+          "pubdate": "1975-01-01",
+          "rating": 8,
+          "readers": [],
+          "series": null,
+          "seriesIndex": 1.0,
+          "sort": "Dépossédés, Les",
+          "tags": [
+            "Science-fiction"
+          ],
+          "title": "Les Dépossédés",
+          "uuid": "deposs"
+        },
+        {
+          "added": null,
+          "authorSort": "Gaiman, Neil",
+          "authors": [
+            "Neil Gaiman"
+          ],
+          "customSeries": [],
+          "formats": [],
+          "hasComments": false,
+          "hasCover": false,
+          "id": 6,
+          "languages": [],
+          "organized": false,
+          "path": "Neil Gaiman/Sandman 10",
+          "pubdate": null,
+          "rating": 10,
+          "readers": [],
+          "series": "Sandman",
+          "seriesIndex": 10.0,
+          "sort": "Sandman 10",
+          "tags": [],
+          "title": "Sandman 10",
+          "uuid": "Neil Gaiman-Sandman 10"
+        },
+        {
+          "added": null,
+          "authorSort": "Gaiman, Neil",
+          "authors": [
+            "Neil Gaiman"
+          ],
+          "customSeries": [],
+          "formats": [],
+          "hasComments": false,
+          "hasCover": false,
+          "id": 7,
+          "languages": [],
+          "organized": false,
+          "path": "Neil Gaiman/Sandman 2",
+          "pubdate": null,
+          "rating": null,
+          "readers": [],
+          "series": "sandman",
+          "seriesIndex": 2.0,
+          "sort": "Sandman 002",
+          "tags": [],
+          "title": "Sandman 2",
+          "uuid": "Neil Gaiman-Sandman 2"
+        },
+        {
+          "added": null,
+          "authorSort": "Lem, Stanisław",
+          "authors": [
+            "Stanisław Lem"
+          ],
+          "customSeries": [],
+          "formats": [],
+          "hasComments": false,
+          "hasCover": false,
+          "id": 8,
+          "languages": [],
+          "organized": false,
+          "path": "Stanisław Lem/Solaris",
+          "pubdate": "1961",
+          "rating": null,
+          "readers": [],
+          "series": null,
+          "seriesIndex": 1.0,
+          "sort": "Solaris",
+          "tags": [],
+          "title": "Solaris",
+          "uuid": "Stanisław Lem-Solaris"
+        },
+        {
+          "added": null,
+          "authorSort": "Pratchett, Terry",
+          "authors": [
+            "Terry Pratchett"
+          ],
+          "customSeries": [],
+          "formats": [],
+          "hasComments": false,
+          "hasCover": false,
+          "id": 9,
+          "languages": [],
+          "organized": false,
+          "path": "Terry Pratchett/Colour",
+          "pubdate": "1983-11-24",
+          "rating": null,
+          "readers": [],
+          "series": "Discworld",
+          "seriesIndex": 1.0,
+          "sort": "Colour of Magic, The",
+          "tags": [],
+          "title": "The Colour of Magic",
+          "uuid": "Terry Pratchett-Colour"
+        },
+        {
+          "added": "2026-11-20T10:00:00Z",
+          "authorSort": "Pratchett, Terry & Gaiman, Neil & Pratchett, Terry",
+          "authors": [
+            "Terry Pratchett",
+            "Neil Gaiman",
+            "Terry Pratchett"
+          ],
+          "customSeries": [],
+          "formats": [],
+          "hasComments": false,
+          "hasCover": false,
+          "id": 10,
+          "languages": [],
+          "organized": false,
+          "path": "Terry Pratchett/Good Omens",
+          "pubdate": "1990-05-01",
+          "rating": null,
+          "readers": [],
+          "series": null,
+          "seriesIndex": 1.0,
+          "sort": "Good Omens",
+          "tags": [],
+          "title": "Good Omens",
+          "uuid": "Terry Pratchett-Good Omens"
+        },
+        {
+          "added": "2026-11-20T10:00:00Z",
+          "authorSort": "Pratchett, Terry",
+          "authors": [
+            "Terry Pratchett"
+          ],
+          "customSeries": [
+            {
+              "index": 1.0,
+              "label": "cycle",
+              "name": "Cycle",
+              "value": "City Watch"
+            }
+          ],
+          "formats": [],
+          "hasComments": false,
+          "hasCover": false,
+          "id": 11,
+          "languages": [],
+          "organized": false,
+          "path": "Terry Pratchett/Guards",
+          "pubdate": "1989-11-01",
+          "rating": 8,
+          "readers": [
+            "kobo"
+          ],
+          "series": "Discworld",
+          "seriesIndex": 8.0,
+          "sort": "Guards! Guards!",
+          "tags": [],
+          "title": "Guards! Guards!",
+          "uuid": "Terry Pratchett-Guards"
+        }
+      ]
+    }
+  ],
+  "now": 1795000000000,
+  "readers": [
+    {
+      "books": [
+        2
+      ],
+      "color": null,
+      "key": "kindle",
+      "name": "kindle",
+      "owner": null,
+      "profile": "",
+      "seenAt": ""
+    },
+    {
+      "books": [
+        4,
+        11
+      ],
+      "color": null,
+      "key": "kobo",
+      "name": "kobo",
+      "owner": null,
+      "profile": "",
+      "seenAt": ""
+    }
+  ],
+  "series": [
+    {
+      "answer": {
+        "rows": [
+          {
+            "authors": [
+              "Terry Pratchett"
+            ],
+            "books": 3,
+            "firstYear": 1983,
+            "firsts": [
+              9,
+              4,
+              11
+            ],
+            "lastYear": 1989,
+            "name": "Discworld"
+          },
+          {
+            "authors": [
+              "Neil Gaiman"
+            ],
+            "books": 1,
+            "firstYear": null,
+            "firsts": [
+              6
+            ],
+            "lastYear": null,
+            "name": "Sandman"
+          },
+          {
+            "authors": [
+              "Neil Gaiman"
+            ],
+            "books": 1,
+            "firstYear": null,
+            "firsts": [
+              7
+            ],
+            "lastYear": null,
+            "name": "sandman"
+          }
+        ],
+        "total": 3
+      },
+      "question": {
+        "from": 0,
+        "order": "name",
+        "query": ""
+      }
+    },
+    {
+      "answer": {
+        "rows": [
+          {
+            "authors": [
+              "Neil Gaiman"
+            ],
+            "books": 1,
+            "firstYear": null,
+            "firsts": [
+              6
+            ],
+            "lastYear": null,
+            "name": "Sandman"
+          },
+          {
+            "authors": [
+              "Neil Gaiman"
+            ],
+            "books": 1,
+            "firstYear": null,
+            "firsts": [
+              7
+            ],
+            "lastYear": null,
+            "name": "sandman"
+          }
+        ],
+        "total": 2
+      },
+      "question": {
+        "from": 0,
+        "order": "name",
+        "query": "sand"
+      }
+    },
+    {
+      "answer": {
+        "rows": [
+          {
+            "authors": [
+              "Terry Pratchett"
+            ],
+            "books": 3,
+            "firstYear": 1983,
+            "firsts": [
+              9,
+              4,
+              11
+            ],
+            "lastYear": 1989,
+            "name": "Discworld"
+          }
+        ],
+        "total": 1
+      },
+      "question": {
+        "from": 0,
+        "order": "name",
+        "query": "death"
+      }
+    },
+    {
+      "answer": {
+        "rows": [
+          {
+            "authors": [
+              "Neil Gaiman"
+            ],
+            "books": 1,
+            "firstYear": null,
+            "firsts": [
+              6
+            ],
+            "lastYear": null,
+            "name": "Sandman"
+          },
+          {
+            "authors": [
+              "Neil Gaiman"
+            ],
+            "books": 1,
+            "firstYear": null,
+            "firsts": [
+              7
+            ],
+            "lastYear": null,
+            "name": "sandman"
+          }
+        ],
+        "total": 2
+      },
+      "question": {
+        "from": 0,
+        "order": "name",
+        "query": "gaiman"
+      }
+    },
+    {
+      "answer": {
+        "rows": [
+          {
+            "authors": [
+              "Terry Pratchett"
+            ],
+            "books": 3,
+            "firstYear": 1983,
+            "firsts": [
+              9,
+              4,
+              11
+            ],
+            "lastYear": 1989,
+            "name": "Discworld"
+          }
+        ],
+        "total": 1
+      },
+      "question": {
+        "from": 0,
+        "order": "name",
+        "query": "tag:humour"
+      }
+    },
+    {
+      "answer": {
+        "rows": [
+          {
+            "authors": [
+              "Terry Pratchett"
+            ],
+            "books": 3,
+            "firstYear": 1983,
+            "firsts": [
+              9,
+              4,
+              11
+            ],
+            "lastYear": 1989,
+            "name": "Discworld"
+          },
+          {
+            "authors": [
+              "Neil Gaiman"
+            ],
+            "books": 1,
+            "firstYear": null,
+            "firsts": [
+              6
+            ],
+            "lastYear": null,
+            "name": "Sandman"
+          },
+          {
+            "authors": [
+              "Neil Gaiman"
+            ],
+            "books": 1,
+            "firstYear": null,
+            "firsts": [
+              7
+            ],
+            "lastYear": null,
+            "name": "sandman"
+          }
+        ],
+        "total": 3
+      },
+      "question": {
+        "from": 0,
+        "order": "name",
+        "query": "-terry"
+      }
+    },
+    {
+      "answer": {
+        "rows": [
+          {
+            "authors": [
+              "Terry Pratchett"
+            ],
+            "books": 3,
+            "firstYear": 1983,
+            "firsts": [
+              9,
+              4,
+              11
+            ],
+            "lastYear": 1989,
+            "name": "Discworld"
+          }
+        ],
+        "total": 1
+      },
+      "question": {
+        "from": 0,
+        "order": "name",
+        "query": "j tag:fantasy"
+      }
+    },
+    {
+      "answer": {
+        "rows": [
+          {
+            "authors": [
+              "Terry Pratchett"
+            ],
+            "books": 3,
+            "firstYear": 1983,
+            "firsts": [
+              9,
+              4,
+              11
+            ],
+            "lastYear": 1989,
+            "name": "Discworld"
+          }
+        ],
+        "total": 1
+      },
+      "question": {
+        "from": 0,
+        "order": "name",
+        "query": "pratchett tag:fantasy"
+      }
+    },
+    {
+      "answer": {
+        "rows": [],
+        "total": 0
+      },
+      "question": {
+        "from": 0,
+        "order": "name",
+        "query": "nothing is called this"
+      }
+    },
+    {
+      "answer": {
+        "rows": [
+          {
+            "authors": [
+              "Neil Gaiman"
+            ],
+            "books": 1,
+            "firstYear": null,
+            "firsts": [
+              6
+            ],
+            "lastYear": null,
+            "name": "Sandman"
+          },
+          {
+            "authors": [
+              "Neil Gaiman"
+            ],
+            "books": 1,
+            "firstYear": null,
+            "firsts": [
+              7
+            ],
+            "lastYear": null,
+            "name": "sandman"
+          }
+        ],
+        "total": 3
+      },
+      "question": {
+        "count": 2,
+        "from": 1,
+        "order": "name",
+        "query": ""
+      }
+    },
+    {
+      "answer": {
+        "rows": [
+          {
+            "authors": [
+              "Terry Pratchett"
+            ],
+            "books": 3,
+            "firstYear": 1983,
+            "firsts": [
+              9,
+              4,
+              11
+            ],
+            "lastYear": 1989,
+            "name": "Discworld"
+          },
+          {
+            "authors": [
+              "Neil Gaiman"
+            ],
+            "books": 1,
+            "firstYear": null,
+            "firsts": [
+              6
+            ],
+            "lastYear": null,
+            "name": "Sandman"
+          },
+          {
+            "authors": [
+              "Neil Gaiman"
+            ],
+            "books": 1,
+            "firstYear": null,
+            "firsts": [
+              7
+            ],
+            "lastYear": null,
+            "name": "sandman"
+          }
+        ],
+        "total": 3
+      },
+      "question": {
+        "from": 0,
+        "language": "pl",
+        "order": "name",
+        "query": ""
+      }
+    },
+    {
+      "answer": {
+        "rows": [
+          {
+            "authors": [
+              "Terry Pratchett"
+            ],
+            "books": 3,
+            "firstYear": 1983,
+            "firsts": [
+              9,
+              4,
+              11
+            ],
+            "lastYear": 1989,
+            "name": "Discworld"
+          },
+          {
+            "authors": [
+              "Neil Gaiman"
+            ],
+            "books": 1,
+            "firstYear": null,
+            "firsts": [
+              6
+            ],
+            "lastYear": null,
+            "name": "Sandman"
+          },
+          {
+            "authors": [
+              "Neil Gaiman"
+            ],
+            "books": 1,
+            "firstYear": null,
+            "firsts": [
+              7
+            ],
+            "lastYear": null,
+            "name": "sandman"
+          }
+        ],
+        "total": 3
+      },
+      "question": {
+        "from": 0,
+        "order": "size",
+        "query": ""
+      }
+    },
+    {
+      "answer": {
+        "rows": [
+          {
+            "authors": [
+              "Neil Gaiman"
+            ],
+            "books": 1,
+            "firstYear": null,
+            "firsts": [
+              6
+            ],
+            "lastYear": null,
+            "name": "Sandman"
+          },
+          {
+            "authors": [
+              "Neil Gaiman"
+            ],
+            "books": 1,
+            "firstYear": null,
+            "firsts": [
+              7
+            ],
+            "lastYear": null,
+            "name": "sandman"
+          }
+        ],
+        "total": 2
+      },
+      "question": {
+        "from": 0,
+        "order": "size",
+        "query": "sand"
+      }
+    },
+    {
+      "answer": {
+        "rows": [
+          {
+            "authors": [
+              "Terry Pratchett"
+            ],
+            "books": 3,
+            "firstYear": 1983,
+            "firsts": [
+              9,
+              4,
+              11
+            ],
+            "lastYear": 1989,
+            "name": "Discworld"
+          }
+        ],
+        "total": 1
+      },
+      "question": {
+        "from": 0,
+        "order": "size",
+        "query": "death"
+      }
+    },
+    {
+      "answer": {
+        "rows": [
+          {
+            "authors": [
+              "Neil Gaiman"
+            ],
+            "books": 1,
+            "firstYear": null,
+            "firsts": [
+              6
+            ],
+            "lastYear": null,
+            "name": "Sandman"
+          },
+          {
+            "authors": [
+              "Neil Gaiman"
+            ],
+            "books": 1,
+            "firstYear": null,
+            "firsts": [
+              7
+            ],
+            "lastYear": null,
+            "name": "sandman"
+          }
+        ],
+        "total": 2
+      },
+      "question": {
+        "from": 0,
+        "order": "size",
+        "query": "gaiman"
+      }
+    },
+    {
+      "answer": {
+        "rows": [
+          {
+            "authors": [
+              "Terry Pratchett"
+            ],
+            "books": 3,
+            "firstYear": 1983,
+            "firsts": [
+              9,
+              4,
+              11
+            ],
+            "lastYear": 1989,
+            "name": "Discworld"
+          }
+        ],
+        "total": 1
+      },
+      "question": {
+        "from": 0,
+        "order": "size",
+        "query": "tag:humour"
+      }
+    },
+    {
+      "answer": {
+        "rows": [
+          {
+            "authors": [
+              "Terry Pratchett"
+            ],
+            "books": 3,
+            "firstYear": 1983,
+            "firsts": [
+              9,
+              4,
+              11
+            ],
+            "lastYear": 1989,
+            "name": "Discworld"
+          },
+          {
+            "authors": [
+              "Neil Gaiman"
+            ],
+            "books": 1,
+            "firstYear": null,
+            "firsts": [
+              6
+            ],
+            "lastYear": null,
+            "name": "Sandman"
+          },
+          {
+            "authors": [
+              "Neil Gaiman"
+            ],
+            "books": 1,
+            "firstYear": null,
+            "firsts": [
+              7
+            ],
+            "lastYear": null,
+            "name": "sandman"
+          }
+        ],
+        "total": 3
+      },
+      "question": {
+        "from": 0,
+        "order": "size",
+        "query": "-terry"
+      }
+    },
+    {
+      "answer": {
+        "rows": [
+          {
+            "authors": [
+              "Terry Pratchett"
+            ],
+            "books": 3,
+            "firstYear": 1983,
+            "firsts": [
+              9,
+              4,
+              11
+            ],
+            "lastYear": 1989,
+            "name": "Discworld"
+          }
+        ],
+        "total": 1
+      },
+      "question": {
+        "from": 0,
+        "order": "size",
+        "query": "j tag:fantasy"
+      }
+    },
+    {
+      "answer": {
+        "rows": [
+          {
+            "authors": [
+              "Terry Pratchett"
+            ],
+            "books": 3,
+            "firstYear": 1983,
+            "firsts": [
+              9,
+              4,
+              11
+            ],
+            "lastYear": 1989,
+            "name": "Discworld"
+          }
+        ],
+        "total": 1
+      },
+      "question": {
+        "from": 0,
+        "order": "size",
+        "query": "pratchett tag:fantasy"
+      }
+    },
+    {
+      "answer": {
+        "rows": [],
+        "total": 0
+      },
+      "question": {
+        "from": 0,
+        "order": "size",
+        "query": "nothing is called this"
+      }
+    },
+    {
+      "answer": {
+        "rows": [
+          {
+            "authors": [
+              "Neil Gaiman"
+            ],
+            "books": 1,
+            "firstYear": null,
+            "firsts": [
+              6
+            ],
+            "lastYear": null,
+            "name": "Sandman"
+          },
+          {
+            "authors": [
+              "Neil Gaiman"
+            ],
+            "books": 1,
+            "firstYear": null,
+            "firsts": [
+              7
+            ],
+            "lastYear": null,
+            "name": "sandman"
+          }
+        ],
+        "total": 3
+      },
+      "question": {
+        "count": 2,
+        "from": 1,
+        "order": "size",
+        "query": ""
+      }
+    },
+    {
+      "answer": {
+        "rows": [
+          {
+            "authors": [
+              "Terry Pratchett"
+            ],
+            "books": 3,
+            "firstYear": 1983,
+            "firsts": [
+              9,
+              4,
+              11
+            ],
+            "lastYear": 1989,
+            "name": "Discworld"
+          },
+          {
+            "authors": [
+              "Neil Gaiman"
+            ],
+            "books": 1,
+            "firstYear": null,
+            "firsts": [
+              6
+            ],
+            "lastYear": null,
+            "name": "Sandman"
+          },
+          {
+            "authors": [
+              "Neil Gaiman"
+            ],
+            "books": 1,
+            "firstYear": null,
+            "firsts": [
+              7
+            ],
+            "lastYear": null,
+            "name": "sandman"
+          }
+        ],
+        "total": 3
+      },
+      "question": {
+        "from": 0,
+        "language": "pl",
+        "order": "size",
+        "query": ""
+      }
+    }
+  ]
+}

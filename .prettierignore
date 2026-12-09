@@ -4,8 +4,10 @@ docs/
 *.md
 # - not ours: the vendored reader (foliate-js);
 src/vendor/
-# - written by a script or a tool: the typefaces' list (scripts/reading-fonts.mjs), the lockfile;
+# - written by a script or a tool: the typefaces' list (scripts/reading-fonts.mjs), the index's answers
+#   the stand-ins are checked against (find.rs, `the_stand_ins_are_given_the_index_answers`), the lockfile;
 src/readingFonts.ts
+src/testing/questions.json
 pnpm-lock.yaml
 # - the Rust side, which rustfmt lays out, with Tauri's own settings and the saved pages its tests
 #   read byte for byte;

@@ -1,0 +1,416 @@
+// The questions the window asks the index from version 0.7 on (session 24 of the audit): the
+// books of a list, in order (`library_ask`); the lines of some of them (`library_lines`); the
+// list of series and the list of authors (`library_series`, `library_authors`). The Rust side
+// answers them from the index (`src-tauri/src/folder/find.rs`); the two stand-ins
+// (`testing/backend.ts`, `devMock.ts`) answer them here, from the books they hold: the window's
+// plain search finds the books, and they are put in the index's orders. A list of questions and
+// their answers, made by the Rust side, is checked on both sides (`testing/questions.json`).
+
+import type { Book } from "./types";
+import { findLocally, pieces, type Correction, type Filters } from "./finding";
+import type { KnownReader } from "./readers";
+import { normalize } from "./library";
+
+/** The orders a list of books can be in: the wall's and the table's columns. */
+export const ORDERS = ["added", "title", "author", "published", "series", "cycle", "rating"] as const;
+export type Order = (typeof ORDERS)[number];
+
+/** What the window asks for a list of books. */
+export interface Question {
+  query: string;
+  filters: Filters;
+  order: Order;
+  descending: boolean;
+  /** The best answers first while words are typed (when they find 10,000 books or fewer). */
+  relevance: boolean;
+  /** The language shown ("fr", "zh-Hant"): the index orders in it. Absent: as it orders now. */
+  language?: string;
+}
+
+/** The answer: the books' numbers, in order. */
+export interface Asked {
+  ids: number[];
+  /** In order of relevance, not in the order asked. */
+  ranked: boolean;
+  corrected: Correction[];
+}
+
+/** The version of the bytes' layout (see `readAsked`). */
+export const ASKED_LAYOUT = 1;
+
+/**
+ * An answer to `library_ask`, from its bytes (all little-endian): the layout's version, how many
+ * books, flags (1: ranked), each book's number on four bytes, then the words corrected as JSON
+ * when there are some.
+ */
+export function readAsked(bytes: ArrayBuffer): Asked {
+  const head = new DataView(bytes);
+  const layout = head.getUint32(0, true);
+  if (layout !== ASKED_LAYOUT) throw new Error(`answer of layout ${layout}, ${ASKED_LAYOUT} expected`);
+  const count = head.getUint32(4, true);
+  const ranked = (head.getUint32(8, true) & 1) === 1;
+  const ids = Array.from(new Uint32Array(bytes, 12, count));
+  const rest = bytes.byteLength > 12 + 4 * count ? new TextDecoder().decode(new Uint8Array(bytes, 12 + 4 * count)) : "";
+  return { ids, ranked, corrected: rest ? (JSON.parse(rest) as Correction[]) : [] };
+}
+
+/** An answer as `library_ask` sends it: what the stand-ins answer. */
+export function askedBytes(asked: Asked): ArrayBuffer {
+  const corrected = asked.corrected.length ? new TextEncoder().encode(JSON.stringify(asked.corrected)) : new Uint8Array(0);
+  const bytes = new ArrayBuffer(12 + 4 * asked.ids.length + corrected.length);
+  const head = new DataView(bytes);
+  head.setUint32(0, ASKED_LAYOUT, true);
+  head.setUint32(4, asked.ids.length, true);
+  head.setUint32(8, asked.ranked ? 1 : 0, true);
+  new Uint32Array(bytes, 12, asked.ids.length).set(asked.ids);
+  new Uint8Array(bytes, 12 + 4 * asked.ids.length).set(corrected);
+  return bytes;
+}
+
+/** What the wall and the table draw of one book: the book, and the keys of the e-readers that held it. */
+export interface Line extends Book {
+  readers: string[];
+}
+
+/** What the window asks for the list of series or of authors. */
+export interface GroupQuestion {
+  query: string;
+  /** "size": the most books first, then by name. */
+  order: "name" | "size";
+  language?: string;
+  /** The rows from this one (0 when absent)… */
+  from?: number;
+  /** …and so many (every one when absent). */
+  count?: number | null;
+}
+
+export interface SeriesLine {
+  name: string;
+  books: number;
+  firstYear: number | null;
+  lastYear: number | null;
+  /** Its first three books, by number. */
+  firsts: number[];
+  /** Its first three authors, the one with the most books first. */
+  authors: string[];
+}
+
+export interface AuthorLine {
+  name: string;
+  /** "Sanderson, Brandon": what the list is ordered by. */
+  sort: string;
+  books: number;
+  series: number;
+  firstYear: number | null;
+  lastYear: number | null;
+  /** Their first three books, in reading order. */
+  firsts: number[];
+}
+
+/** Some rows of a list, and how many it has in all. */
+export interface Listed<T> {
+  total: number;
+  rows: T[];
+}
+
+// ---------------------------------------------------------------- Answered here
+
+/** What a book is ordered on, as the index keeps it (`book_order`). */
+interface Columns {
+  book: number;
+  added: string | null;
+  title: string;
+  author: string;
+  published: string | null;
+  series: string | null;
+  seriesIndex: number | null;
+  cycle: string | null;
+  cycleIndex: number | null;
+  rating: number | null;
+  year: number | null;
+}
+
+type Column = Exclude<keyof Columns, "year">;
+
+/** Compared as the index compares their keys of order, in the language asked. */
+const KEYED: Column[] = ["title", "author", "series", "cycle"];
+
+function columns(book: Book): Columns {
+  const series = book.series || null;
+  const cycle = book.customSeries[0]?.value ? book.customSeries[0] : null;
+  const year = book.pubdate ? Number(book.pubdate.slice(0, 4)) : NaN;
+  return {
+    book: book.id,
+    added: book.added || null,
+    title: book.sort || book.title,
+    author: book.authorSort || book.authors.join(" & "),
+    published: book.pubdate || null,
+    series,
+    seriesIndex: series ? book.seriesIndex : null,
+    cycle: cycle?.value ?? null,
+    cycleIndex: cycle?.index ?? null,
+    rating: book.rating ?? null,
+    year: Number.isFinite(year) ? year : null,
+  };
+}
+
+type Term = [Column, boolean];
+interface Part {
+  holds: (c: Columns) => boolean;
+  terms: Term[];
+}
+
+/** The index's orders (`ordered` in `find.rs`): one part, or two when some books have nothing to be ordered by, which come last. */
+function parts(order: Order, down: boolean): Part[] {
+  const all = () => true;
+  const some = (column: Column) => (c: Columns) => c[column] !== null;
+  const none = (column: Column) => (c: Columns) => c[column] === null;
+  const up = (...names: Column[]): Term[] => names.map((name) => [name, false]);
+  switch (order) {
+    case "added":
+      return [
+        {
+          holds: some("added"),
+          terms: [
+            ["added", down],
+            ["book", down],
+          ],
+        },
+        { holds: none("added"), terms: [["book", down]] },
+      ];
+    case "title":
+      return [{ holds: all, terms: [["title", down], ...up("author", "book")] }];
+    case "author":
+      return [{ holds: all, terms: [["author", down], ...up("series", "seriesIndex", "title", "book")] }];
+    case "published":
+      return [
+        { holds: some("published"), terms: [["published", down], ...up("title", "book")] },
+        { holds: none("published"), terms: up("title", "book") },
+      ];
+    case "series":
+      return [
+        { holds: some("series"), terms: [["series", down], ...up("seriesIndex", "title", "book")] },
+        { holds: none("series"), terms: up("seriesIndex", "title", "book") },
+      ];
+    case "cycle":
+      return [
+        { holds: some("cycle"), terms: [["cycle", down], ...up("cycleIndex", "seriesIndex", "title", "book")] },
+        { holds: none("cycle"), terms: up("cycleIndex", "seriesIndex", "title", "book") },
+      ];
+    case "rating":
+      return [
+        { holds: some("rating"), terms: [["rating", down], ...up("author", "series", "seriesIndex", "title", "book")] },
+        { holds: none("rating"), terms: up("author", "series", "seriesIndex", "title", "book") },
+      ];
+  }
+}
+
+function collator(language?: string) {
+  return new Intl.Collator(language || "en", { sensitivity: "base", numeric: true });
+}
+
+/** Two texts as SQLite compares them (byte by byte). */
+function plain(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+/** The books in one of the index's orders. */
+function inOrder(books: Book[], order: Order, descending: boolean, language?: string): number[] {
+  const c = collator(language);
+  const compare = (a: Columns, b: Columns, [name, down]: Term): number => {
+    const x = a[name];
+    const y = b[name];
+    // (as SQLite: nothing before anything)
+    const was =
+      x === null || y === null ? Number(y === null) - Number(x === null) : typeof x === "number" ? x - (y as number) : KEYED.includes(name) ? c.compare(x, y as string) : plain(x, y as string);
+    return down ? -was : was;
+  };
+  const all = books.map(columns);
+  return parts(order, descending).flatMap((part) =>
+    all
+      .filter(part.holds)
+      .sort((a, b) => part.terms.reduce((so, term) => so || compare(a, b, term), 0))
+      .map((c) => c.book),
+  );
+}
+
+/** A question answered from these books: the plain search, then the index's order. No word is corrected, and nothing is ranked. */
+export function askLocally(books: Book[], readers: KnownReader[], question: Question, now = Date.now()): Asked {
+  const found = new Set(findLocally(books, question.query, question.filters, readers, now));
+  const ids = inOrder(
+    books.filter((b) => found.has(b.id)),
+    question.order,
+    question.descending,
+    question.language,
+  );
+  return { ids, ranked: false, corrected: [] };
+}
+
+/** The lines of these books, in the order asked (a number not known has none). */
+export function linesLocally(books: Book[], readers: KnownReader[], ids: number[]): Line[] {
+  const byId = new Map(books.map((b) => [b.id, b]));
+  const keys = [...readers].sort((a, b) => plain(a.key, b.key));
+  return ids.flatMap((id) => {
+    const book = byId.get(id);
+    return book ? [{ ...book, readers: keys.filter((r) => r.books.includes(id)).map((r) => r.key) }] : [];
+  });
+}
+
+/** The fields `find.rs` knows (`field`): what is typed with one is looked for in the books. */
+const FIELDS = new Set([
+  "title",
+  "author",
+  "authors",
+  "series",
+  "cycle",
+  "tag",
+  "tags",
+  "publisher",
+  "isbn",
+  "id",
+  "summary",
+  "about",
+  "format",
+  "lang",
+  "language",
+  "rating",
+  "read",
+  "year",
+  "organized",
+  "added",
+]);
+
+/** What is typed on the page of a list: the plain words (and those not wanted), and the rest, written again. */
+function groupWords(query: string): { words: [string, boolean][]; rest: string } {
+  const words: [string, boolean][] = [];
+  const rest: string[] = [];
+  for (const piece of pieces(query)) {
+    if (piece.field && FIELDS.has(piece.field)) {
+      rest.push(`${piece.negate ? "-" : ""}${piece.field}:${piece.together ? `"${piece.value}"` : piece.value}`);
+      continue;
+    }
+    const text = normalize(piece.field ? `${piece.field} ${piece.value}` : piece.value);
+    for (const word of text.split(" ").filter(Boolean)) words.push([word, piece.negate]);
+  }
+  return { words, rest: rest.join(" ") };
+}
+
+function namedBy(name: string, words: [string, boolean][]): boolean {
+  const hay = normalize(name);
+  return words.every(([word, negate]) => hay.includes(word) !== negate);
+}
+
+function years(own: Columns[]): [number | null, number | null] {
+  const found = own.map((c) => c.year).filter((y): y is number => y !== null);
+  return found.length ? [Math.min(...found), Math.max(...found)] : [null, null];
+}
+
+function page<T>(rows: T[], question: GroupQuestion): Listed<T> {
+  const from = question.from ?? 0;
+  return { total: rows.length, rows: rows.slice(from, question.count == null ? undefined : from + question.count) };
+}
+
+function groupOrder<T>(question: GroupQuestion, name: (row: T) => string, by: (row: T) => string, books: (row: T) => number): (a: T, b: T) => number {
+  const c = collator(question.language);
+  const byName = (a: T, b: T) => c.compare(by(a), by(b)) || plain(name(a), name(b));
+  return question.order === "size" ? (a, b) => books(b) - books(a) || byName(a, b) : byName;
+}
+
+/** The series of these books, as `series_list` in `find.rs` answers. */
+export function seriesLocally(books: Book[], question: GroupQuestion, now = Date.now()): Listed<SeriesLine> {
+  const c = collator(question.language);
+  const groups = new Map<string, Book[]>();
+  for (const book of books) {
+    if (!book.series) continue;
+    const own = groups.get(book.series);
+    if (own) own.push(book);
+    else groups.set(book.series, [book]);
+  }
+  let rows: SeriesLine[] = [...groups].map(([name, own]) => {
+    const cols = own.map(columns).sort((a, b) => (a.seriesIndex ?? 0) - (b.seriesIndex ?? 0) || c.compare(a.title, b.title) || a.book - b.book);
+    const counts = new Map<string, { books: number; first: number }>();
+    for (const book of own) {
+      for (const author of new Set(book.authors)) {
+        const was = counts.get(author);
+        counts.set(author, { books: (was?.books ?? 0) + 1, first: Math.min(was?.first ?? Infinity, book.seriesIndex) });
+      }
+    }
+    const authors = [...counts]
+      .sort(([a, x], [b, y]) => y.books - x.books || x.first - y.first || plain(a, b))
+      .slice(0, 3)
+      .map(([author]) => author);
+    const [firstYear, lastYear] = years(cols);
+    return { name, books: own.length, firstYear, lastYear, firsts: cols.slice(0, 3).map((col) => col.book), authors };
+  });
+  if (question.query.trim()) {
+    const { words, rest } = groupWords(question.query);
+    const found = new Set(findLocally(books, question.query, {}, [], now));
+    const byBooks = new Set(books.filter((b) => found.has(b.id) && b.series).map((b) => b.series));
+    rows = rows.filter((row) => byBooks.has(row.name) || (words.length > 0 && !rest && namedBy(row.name, words)));
+  }
+  return page(
+    rows.sort(
+      groupOrder(
+        question,
+        (r) => r.name,
+        (r) => r.name,
+        (r) => r.books,
+      ),
+    ),
+    question,
+  );
+}
+
+/** "Brandon Sanderson" → "Sanderson, Brandon" (as `order::last_name_first`). */
+function lastNameFirst(name: string): string {
+  const parts = name.trim().split(/\s+/);
+  return parts.length > 1 ? `${parts[parts.length - 1]}, ${parts.slice(0, -1).join(" ")}` : name;
+}
+
+/** The authors of these books, as `author_list` in `find.rs` answers. */
+export function authorsLocally(books: Book[], question: GroupQuestion, now = Date.now()): Listed<AuthorLine> {
+  const c = collator(question.language);
+  const groups = new Map<string, Book[]>();
+  for (const book of books) {
+    for (const author of new Set(book.authors)) {
+      const own = groups.get(author);
+      if (own) own.push(book);
+      else groups.set(author, [book]);
+    }
+  }
+  const reading = (a: Columns, b: Columns) =>
+    Number(a.series === null) - Number(b.series === null) ||
+    (a.series !== null && b.series !== null ? c.compare(a.series, b.series) : 0) ||
+    (a.seriesIndex ?? 0) - (b.seriesIndex ?? 0) ||
+    plain(a.published ?? "9999", b.published ?? "9999") ||
+    c.compare(a.title, b.title) ||
+    a.book - b.book;
+  let rows: AuthorLine[] = [...groups].map(([name, own]) => {
+    // how they are filed: as a book of theirs alone files them, the one with the highest number
+    const alone = own
+      .filter((b) => b.authors.length === 1)
+      .map(columns)
+      .filter((col) => col.author);
+    const sort = alone.length ? alone.reduce((a, b) => (b.book > a.book ? b : a)).author : lastNameFirst(name);
+    const cols = own.map(columns).sort(reading);
+    const [firstYear, lastYear] = years(cols);
+    return { name, sort, books: own.length, series: new Set(cols.map((col) => col.series).filter(Boolean)).size, firstYear, lastYear, firsts: cols.slice(0, 3).map((col) => col.book) };
+  });
+  if (question.query.trim()) {
+    const { words, rest } = groupWords(question.query);
+    const found = rest ? new Set(findLocally(books, rest, {}, [], now)) : null;
+    const byBooks = found ? new Set(books.filter((b) => found.has(b.id)).flatMap((b) => b.authors)) : null;
+    rows = rows.filter((row) => namedBy(row.name, words) && (!byBooks || byBooks.has(row.name)));
+  }
+  return page(
+    rows.sort(
+      groupOrder(
+        question,
+        (r) => r.name,
+        (r) => r.sort,
+        (r) => r.books,
+      ),
+    ),
+    question,
+  );
+}
