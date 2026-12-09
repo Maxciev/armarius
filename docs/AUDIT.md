@@ -621,7 +621,7 @@ The rules are those of the sessions before: one branch and one pull request each
 | 22 | The Rust side's small costs (**done**, 2026-12-08) | `folder/add.rs`, the filters' lists of `folder/find.rs`, the opening of `folder/index.rs`, `rescan_library` | nothing |
 | 23 | Columns and a key of order (**done**, 2026-12-08) | `folder/index.rs`, `folder/find.rs` | 22 |
 | 24 | One question, the numbers in order (**done**, 2026-12-09) | `folder/find.rs`, new commands in `lib.rs`, the two stand-ins (`src/testing/backend.ts`, `src/devMock.ts`) | 23 |
-| 25 | The window shows what it asks | `src/`, alone on it | 21, 24 |
+| 25 | The window shows what it asks (**done**, 2026-12-09) | `src/`, alone on it | 21, 24 |
 | 26 | Series, Authors and the rest from the index | `src/`, `library.rs`, the commands of `lib.rs` that load the library | 25 |
 | 27 | The budgets in the workflow | `.github/workflows/ci.yml`, `examples/measure.rs` | 20, 26 |
 | 28 | Version 0.7 published | the version, the documents | everything above merged |
@@ -717,6 +717,11 @@ On `src/`, alone on it. The largest change to the window since it was written, a
 - The table orders nothing and its rows are memoized; the words typed leave `App`.
 
 Done when: the tests of the window pass on the new stand-in, none loosened; in session 20's run at 100,000 books the budgets of the window hold: a key to the list drawn, a book marked read to the wall drawn, a scroll with no long frame.
+
+**Done on 2026-12-09** (see the journal, "The window shows what it asks"), timed in the application's window, before and after one after the other. At 100,000 books: a book marked read to its mark drawn **91 ms**, no task over 50 ms (429 ms and a task of 0.3 to 0.4 s before); the wall and the table scrolled with no frame over 50 ms (the table's longest 106 ms before, 24 ms after); one letter to its list drawn **251 ms** (332 ms before), on the budget's line, the 200 ms wait after the key included; the first screen of covers 1.62 s (2.03 s) and the library shown 406 ms (747 ms), still held by `get_library`. **What session 26 stands on:**
+- The wall and the table hold the numbers `library_ask` answers (`useAsked`, `src/asking.ts`) and ask `library_lines` for what they draw (`Lines`, `src/lines.ts`, 2,000 lines kept). A page that holds its own list gives its lines with `heldLines`; a page that asks the index gives `Lines` and the numbers.
+- What changed comes as one of three events (`src/libraryEvents.ts`: the whole library, books changed or come with what each was, books gone); each list asks again from them. When `get_library` no longer carries the books, these events are what the window is told.
+- Still read from the library held, and session 26's to move: the table's columns the index has no order for (a series' or a cycle's number alone, languages, tags, formats: `sortForTable`), the reading tabs' numbers (found by their keys), the cards an action on the books chosen needs when their lines are not kept, a book's page, and the pages listed in session 26. The ties of "added" and "cycle" are the index's.
 
 ### 26. Series, Authors and the rest from the index
 
