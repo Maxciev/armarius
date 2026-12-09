@@ -910,4 +910,58 @@ describe("each page asks its own question (session 26)", () => {
     await act(() => backend.emit("library-changed", { whole: false, books: [renamed], gone: [] }));
     expect(await screen.findAllByText("A Lantern Renamed")).not.toHaveLength(0);
   });
+
+  it("the choosing of books to organize asks the index for the books not organized, and the lines of the rows shown", async () => {
+    const backend = new Backend(madeUpBooks(600).map((b) => ({ ...b, organized: b.id > 450 })));
+    const { user } = await open(backend);
+    await user.click(nav("To organize"));
+    await user.click(await screen.findByRole("button", { name: "Organize books of my library…" }));
+    // (the books never gone through, the last added first; the lines of the rows shown only)
+    await waitFor(() => expect(backend.asked("library_ask").some((args) => (args.question as { filters: { organized?: boolean } }).filters.organized === false)).toBe(true));
+    await waitFor(() => expect(screen.getAllByRole("checkbox").length).toBeGreaterThan(10));
+    const lines = backend.asked("library_lines").flatMap((args) => args.ids as number[]);
+    expect(new Set(lines).size).toBeLessThan(450);
+    expect(screen.getAllByRole("checkbox").length).toBeLessThanOrEqual(200);
+    // words typed: asked of the index
+    await user.type(screen.getByPlaceholderText("Title, author, series, tag, summary…"), "Lark");
+    await waitFor(() => expect(backend.asked("library_ask").some((args) => (args.question as { query: string }).query === "Lark")).toBe(true));
+  });
+
+  it("an e-reader plugged in marks its finished books read: their lines come with the answer, the library is not asked again", async () => {
+    const backend = new Backend();
+    const device = {
+      root: "E:/",
+      transport: "disk",
+      key: "K1",
+      name: "Kobo",
+      profile: "kobo",
+      recognised: "auto",
+      formats: ["EPUB"],
+      booksFolder: "",
+      firmware: null,
+      freeBytes: null,
+      totalBytes: null,
+      onDevice: [],
+    };
+    const second = backend.books[1];
+    expect(second.read).toBeUndefined();
+    backend
+      .answer("devices", () => [device])
+      .answer("device_shelf", () => {
+        backend.books = backend.books.map((b) => (b.id === second.id ? { ...b, read: "read" } : b));
+        return {
+          books: [{ path: "E:/a.epub", title: second.title, authors: second.authors, book: second.id, source: "armarius", read: { status: "read", percent: 100, date: null }, outdated: [] }],
+          markedRead: [second.id],
+          latestFirmware: null,
+          marked: [{ ...second, read: "read" }],
+        };
+      });
+    const { user } = await open(backend);
+    const libraries = backend.asked("get_library").length;
+    await user.click(nav("E-reader"));
+    expect(await screen.findByText("1 book finished on the e-reader is now marked as read in your library.")).toBeTruthy();
+    expect(backend.asked("get_library")).toHaveLength(libraries);
+    await user.click(nav("Library"));
+    expect(cover("Read" + second.title)).toBeTruthy();
+  });
 });
