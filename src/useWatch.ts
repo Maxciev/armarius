@@ -1,13 +1,14 @@
 // The release watch: the volumes of each series that came out, checked in the background once
 // the library is open, or when asked. Results arrive one series at a time while a check runs.
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type { LibraryView, ReleaseStore, WatchEvent } from "./types";
 import { releasesBySeries } from "./releases";
 import { say, sayFailed } from "./messages";
 import { doing, over } from "./underWay";
+import { touches, useLibraryEvents, type LibraryEvents } from "./libraryEvents";
 import i18n from "i18next";
 
 /** How far a check of the series is: shown with what is being done (`UnderWay.tsx`). */
@@ -17,7 +18,7 @@ export interface WatchProgress {
   current: string;
 }
 
-export function useWatch(lib: LibraryView | null, fail: (error: unknown) => void) {
+export function useWatch(lib: LibraryView | null, libRef: RefObject<LibraryView | null>, events: LibraryEvents, fail: (error: unknown) => void) {
   const [releases, setReleases] = useState<ReleaseStore | null>(null);
   const [watchRunning, setWatchRunning] = useState(false);
   const [watchProgress, setWatchProgress] = useState<WatchProgress | null>(null);
@@ -82,7 +83,13 @@ export function useWatch(lib: LibraryView | null, fail: (error: unknown) => void
   // other change of the books (a thumbnail made, a book marked read), as each check reads the
   // whole library.
   const folder = lib?.folder ?? null;
-  const seriesNames = useMemo(() => (lib ? [...new Set(lib.books.flatMap((book) => (book.series ? [book.series] : [])))].sort().join("\n") : ""), [lib]);
+  // (the names are read again when an event says a series may have come or gone, not at each change of a book)
+  const [seriesNames, setSeriesNames] = useState("");
+  useLibraryEvents(events, (event) => {
+    if (!touches(event, (b) => b.series)) return;
+    const books = libRef.current?.books ?? [];
+    setSeriesNames([...new Set(books.flatMap((book) => (book.series ? [book.series] : [])))].sort().join("\n"));
+  });
   const resultsAsked = useRef(false);
   useEffect(() => {
     if (!folder) return;

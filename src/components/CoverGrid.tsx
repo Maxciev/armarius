@@ -1,10 +1,11 @@
-import { useContext, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { memo, useContext, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import type { Book, LibraryView } from "../types";
+import type { LibraryView } from "../types";
 import { BookCard } from "./BookCard";
 import { COVER_WIDTH, DesignContext, useWheelZoom } from "../design";
 import { useBookList, type BookListProps } from "../bookList";
 import { thumbUrl } from "../library";
+import { useLines, type LineSource } from "../lines";
 
 const GAP_X = 20;
 const GAP_Y = 28;
@@ -14,7 +15,10 @@ const SHELF = 40;
 
 interface Props extends BookListProps {
   lib: LibraryView;
-  books: Book[];
+  /** The books' numbers, in the order the wall shows them. */
+  ids: readonly number[];
+  /** Their lines: asked for as the wall scrolls, a place drawn for each until it comes. */
+  lines: LineSource;
   scrollRef: RefObject<HTMLElement | null>;
 }
 
@@ -36,6 +40,19 @@ function rowStyle(top: number, cols: number, cardWidth: number) {
     ["--cover-height" as string]: `${Math.round(cardWidth * 1.5)}px`,
   };
 }
+
+/**
+ * The place of a book whose line has not come yet: a cover's shape, and nothing to read. It takes
+ * the keyboard as a cover does (the arrows go through it), and nothing else.
+ */
+const BookPlace = memo(function BookPlace({ index, tabStop }: { index: number; tabStop: boolean }) {
+  return (
+    <div className="book-place" role="button" aria-disabled="true" data-index={index} tabIndex={tabStop ? 0 : -1} aria-busy="true">
+      <span className="cover" />
+      <span className="book-place-line" />
+    </div>
+  );
+});
 
 /**
  * The wall while its books are awaited (the library opening): its rows as the books will stand
@@ -76,14 +93,19 @@ export function EmptyWall() {
   );
 }
 
-/** Cover wall: only the visible rows are drawn, even with 20,000 books. */
-export function CoverGrid({ lib, books, scrollRef, onOpen, selection, onSelection, onMenu, awaited }: Props) {
+/**
+ * Cover wall: only the visible rows are drawn, even with 100,000 books. It holds the books'
+ * numbers; the lines of the rows drawn and of a screen ahead and behind are asked for, and a book
+ * whose line has not come shows its place: the scroll never waits for them.
+ */
+export function CoverGrid({ lib, ids, lines, scrollRef, onOpen, selection, onSelection, onMenu, awaited, kept }: Props) {
   const boxRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [offset, setOffset] = useState(0);
   const { design } = useContext(DesignContext);
   const { density, shelves } = design;
   const MIN_CARD = COVER_WIDTH[density];
+  useLines(lines);
 
   useWheelZoom(scrollRef);
 
@@ -101,7 +123,7 @@ export function CoverGrid({ lib, books, scrollRef, onOpen, selection, onSelectio
   }, []);
 
   const { cols, cardWidth, rowHeight } = measure(width, MIN_CARD, shelves);
-  const rows = Math.ceil(books.length / cols);
+  const rows = Math.ceil(ids.length / cols);
 
   // eslint-disable-next-line react-hooks/incompatible-library -- the React Compiler is not used: the virtualizer is read again at each drawing
   const virtualizer = useVirtualizer({
@@ -117,7 +139,7 @@ export function CoverGrid({ lib, books, scrollRef, onOpen, selection, onSelectio
   }, [rowHeight, cols, virtualizer]);
 
   const list = useBookList({
-    books,
+    ids,
     box: boxRef,
     cols,
     page: () => Math.floor((scrollRef.current?.clientHeight ?? 0) / rowHeight),
@@ -129,7 +151,34 @@ export function CoverGrid({ lib, books, scrollRef, onOpen, selection, onSelectio
     onMenu,
   });
   const drawn = virtualizer.getVirtualItems();
-  const range: [number, number] = [(drawn[0]?.index ?? 0) * cols, Math.min(books.length, ((drawn[drawn.length - 1]?.index ?? 0) + 1) * cols) - 1];
+  const firstRow = drawn[0]?.index ?? 0;
+  const lastRow = drawn[drawn.length - 1]?.index ?? 0;
+  const range: [number, number] = [firstRow * cols, Math.min(ids.length, (lastRow + 1) * cols) - 1];
+
+  // The lines of the rows drawn, and of a screen ahead and behind: asked once the wall is drawn.
+  useEffect(() => {
+    if (!ids.length) return;
+    const screen = Math.ceil((scrollRef.current?.clientHeight ?? 0) / rowHeight) + 1;
+    const from = Math.max(0, firstRow - screen) * cols;
+    const to = Math.min(ids.length, (lastRow + 1 + screen) * cols);
+    lines.need(ids.slice(from, to));
+  });
+
+  // Where the wall is, as the book at its top; and a place to bring back, once the answer is there.
+  const top = () => {
+    const scroller = scrollRef.current;
+    if (!scroller || !ids.length) return null;
+    const row = Math.max(0, Math.floor((scroller.scrollTop - offset) / rowHeight));
+    return ids[Math.min(ids.length - 1, row * cols)] ?? null;
+  };
+  useEffect(() => kept?.showing(top));
+  useLayoutEffect(() => {
+    if (!kept || kept.awaited() === null || awaited || width === 0) return;
+    const at = ids.indexOf(kept.take()!);
+    if (at < 0) return;
+    const row = Math.floor(at / cols);
+    scrollRef.current?.scrollTo({ top: row === 0 ? 0 : offset + row * rowHeight });
+  });
 
   return (
     // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- the arrow keys of the covers, caught once for all of them
@@ -146,10 +195,15 @@ export function CoverGrid({ lib, books, scrollRef, onOpen, selection, onSelectio
     >
       {drawn.map((row) => (
         <div key={row.key} className="cover-row" style={rowStyle(row.start - offset, cols, cardWidth)}>
-          {books.slice(row.index * cols, row.index * cols + cols).map((book, i) => {
+          {ids.slice(row.index * cols, row.index * cols + cols).map((id, i) => {
             const index = row.index * cols + i;
-            const place = list.place(book, index, range);
-            return <BookCard key={book.id} src={thumbUrl(lib, book)} book={book} index={index} tabStop={place.stop} chosen={place.chosen} handlers={list.handlers} pickable={list.canChoose} />;
+            const place = list.place(id, index, range);
+            const book = lines.get(id);
+            return book ? (
+              <BookCard key={id} src={thumbUrl(lib, book)} book={book} index={index} tabStop={place.stop} chosen={place.chosen} handlers={list.handlers} pickable={list.canChoose} />
+            ) : (
+              <BookPlace key={id} index={index} tabStop={place.stop} />
+            );
           })}
         </div>
       ))}

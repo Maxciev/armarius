@@ -15,6 +15,12 @@ export interface Stop<V> {
   fromShelf: string | null;
   /** How far down the page was. */
   scroll: number;
+  /**
+   * The first book seen at the top of a list of books, if any: the place is found again by this
+   * book, wherever the list now puts it (books may have come or gone since), and only by `scroll`
+   * on a page that is not a list of books.
+   */
+  book: number | null;
 }
 
 /** What is kept of the page shown when it is left. */
@@ -27,6 +33,6 @@ export interface Shown<V> {
 }
 
 /** The page shown as a stop: its search and its place; whatever else is shown is left out. */
-export function stopOf<V>(shown: Shown<V>, scroll: number): Stop<V> {
-  return { view: shown.view, query: shown.query, filters: shown.filters, byRelevance: shown.byRelevance, fromShelf: shown.fromShelf, scroll };
+export function stopOf<V>(shown: Shown<V>, scroll: number, book: number | null = null): Stop<V> {
+  return { view: shown.view, query: shown.query, filters: shown.filters, byRelevance: shown.byRelevance, fromShelf: shown.fromShelf, scroll, book };
 }

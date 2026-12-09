@@ -1,7 +1,7 @@
 // Everyday gestures: several books chosen, the right click, the keyboard. What each gesture does
 // to the books is in `bookActions.ts` and `menus.ts`; here is how the window hears them.
 
-import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import type { Book } from "./types";
 import type { AuthorInfo, SeriesInfo } from "./library";
@@ -17,25 +17,28 @@ import { typing } from "./keys";
 import { layered } from "./popover";
 
 /**
- * The books chosen on the wall or in the table. `listed`: the books of the page shown, when it
- * is a wall or a table of books; `page`: the page shown (another page, none is chosen).
+ * The books chosen on the wall or in the table, by their numbers (session 25 of the audit): a
+ * choice, Ctrl+A and what leaves the page need no book's line. `listed`: the numbers of the books
+ * of the page shown, in order, when it is a wall or a table of books; `page`: the page shown
+ * (another page, none is chosen); `bookOf`: a book by its number, for an action on those chosen.
  */
-export function useChoosing(listed: Book[] | null, page: object, editable: boolean, listAwaited: boolean) {
+export function useChoosing(listed: readonly number[] | null, page: object, editable: boolean, listAwaited: boolean, bookOf: (id: number) => Book | undefined) {
   const [selection, setSelection] = useState<Selection>(NOTHING);
-  const chosenBooks = useMemo(() => (listed && selection.ids.size ? listed.filter((b) => selection.ids.has(b.id)) : []), [listed, selection]);
   // a book that left the page (removed, filtered out) is no longer chosen; another page, none is
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- a book that left the page is no longer chosen
-    setSelection((now) => (listed ? among(now, new Set(listed.map((b) => b.id))) : now.ids.size ? NOTHING : now));
+    setSelection((now) => (!now.ids.size && now.anchor === null ? now : listed ? among(now, new Set(listed)) : now.ids.size ? NOTHING : now));
   }, [listed]);
   // eslint-disable-next-line react-hooks/set-state-in-effect -- another page, nothing chosen
   useEffect(() => setSelection((now) => (now.ids.size || now.anchor !== null ? NOTHING : now)), [page]);
   const chooseAll = () => {
     if (!editable || !listed?.length || listAwaited) return false;
-    setSelection(allOf(listed.map((b) => b.id)));
+    setSelection(allOf(listed));
     return true;
   };
-  return { selection, setSelection, chosenBooks, chooseAll };
+  /** The books chosen, in the order shown, as an action needs them (looked up then, not at each drawing). */
+  const chosenBooks = useCallback((): Book[] => (listed && selection.ids.size ? listed.filter((id) => selection.ids.has(id)).flatMap((id) => bookOf(id) ?? []) : []), [listed, selection, bookOf]);
+  return { selection, setSelection, chosenBooks, chosenCount: selection.ids.size, chooseAll };
 }
 
 interface MenuOptions {
@@ -43,11 +46,12 @@ interface MenuOptions {
   shelves: Shelves;
   /** The shelf whose page is shown, if any. */
   userShelf: Shelf | undefined;
-  series: SeriesInfo[];
-  authors: AuthorInfo[];
+  /** The series and the authors, made from the library held when a menu asks for them (session 26 asks the index). */
+  series: () => SeriesInfo[];
+  authors: () => AuthorInfo[];
   selection: Selection;
   setSelection: (selection: Selection | ((now: Selection) => Selection)) => void;
-  chosenBooks: Book[];
+  chosenBooks: () => Book[];
   chooseAll: () => boolean;
   actions: ReturnType<typeof useBookActions>;
   openBook: (book: Book) => void;
@@ -131,7 +135,7 @@ export function useBookMenus({
   /** The menu of a book; of all the books chosen when it is one of them. */
   const openBookMenu = (book: Book, at: Point, choosable = true) => {
     const chosen = choosable && selection.ids.has(book.id);
-    const books = chosen ? chosenBooks : [book];
+    const books = chosen ? chosenBooks() : [book];
     setMenu({
       at,
       title: books.length === 1 ? books[0].title : t("count.books", { count: books.length }),
@@ -139,7 +143,7 @@ export function useBookMenus({
     });
   };
   const openSeriesMenu = (name: string, at: Point) => {
-    const books = series.find((s) => s.name === name)?.books ?? [];
+    const books = series().find((s) => s.name === name)?.books ?? [];
     setMenu({
       at,
       title: name,
@@ -153,7 +157,7 @@ export function useBookMenus({
     });
   };
   const openAuthorMenu = (name: string, at: Point) => {
-    const books = authors.find((a) => a.name === name)?.books ?? [];
+    const books = authors().find((a) => a.name === name)?.books ?? [];
     setMenu({
       at,
       title: name,

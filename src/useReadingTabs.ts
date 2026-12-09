@@ -1,13 +1,16 @@
 // Reading: the books open in tabs, the place reached in each, the look of the page. Kept by
-// Armarius from one opening to the next (see `reading.rs`).
+// Armarius from one opening to the next (see `reading.rs`). A tab's book is a line, as on the wall
+// (`lines.ts`): a book changed while it is read is shown changed in its tab, and nothing else.
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import type { Book, LibraryView } from "./types";
 import { readMemory, readableFormat, readingKey, type ReadingLook, type ReadingMemory, type ReadingPlace } from "./reading";
 import { inOrder } from "./inOrder";
 import i18n from "i18next";
 import { sayAgain, sayFailed } from "./messages";
+import { useLines, type Lines } from "./lines";
+import { newBooks, useLibraryEvents, type LibraryEvents } from "./libraryEvents";
 
 /** The reading's notes (the tabs, the places, the look) are written in the order they change. */
 const readingNotes = inOrder();
@@ -23,7 +26,7 @@ function note(once: string, failed: string, write: () => Promise<unknown>) {
   );
 }
 
-export function useReadingTabs(lib: LibraryView | null, changeBooks: (books: Book[]) => void) {
+export function useReadingTabs(lib: LibraryView | null, libRef: RefObject<LibraryView | null>, lines: Lines, events: LibraryEvents, changeBooks: (books: Book[]) => void) {
   const [reading, setReading] = useState<ReadingMemory | null>(null);
   // the menu and the tabs hidden while reading
   const [readingWide, setReadingWide] = useState(false);
@@ -42,14 +45,43 @@ export function useReadingTabs(lib: LibraryView | null, changeBooks: (books: Boo
         sayFailed(i18n.t("said.memoryNotRead"), e);
       });
   }, []);
-  const booksByKey = useMemo(() => new Map((lib?.books ?? []).map((b) => [readingKey(b), b])), [lib]);
+  // Each tab's book by its number: its card's id looked up in the library held, when the tabs
+  // change and when books come or go (not at each change of a book); then its line.
+  // (Session 26 of the audit, which takes the books out of the window, asks the index for them.)
+  const tabKeys = reading?.tabs.join("\n") ?? null;
+  const [numbers, setNumbers] = useState<{ tabs: string; ids: Map<string, number> } | null>(null);
+  const lookUp = useCallback(() => {
+    const current = libRef.current;
+    if (!current || tabKeys === null) return;
+    const keys = new Set(tabKeys ? tabKeys.split("\n") : []);
+    const ids = new Map<string, number>();
+    if (keys.size) for (const book of current.books) if (keys.has(readingKey(book))) ids.set(readingKey(book), book.id);
+    setNumbers({ tabs: tabKeys, ids });
+  }, [libRef, tabKeys]);
+  const hasLib = !!lib;
+  useEffect(() => {
+    // (the tabs' books are looked up once the library and the tabs are there)
+    lookUp();
+  }, [hasLib, lookUp]);
+  useLibraryEvents(events, (event) => {
+    if (newBooks(event)) lookUp();
+  });
+  useLines(lines);
+  const tabIds = useMemo(() => [...(numbers?.ids.values() ?? [])], [numbers]);
+  useEffect(() => {
+    if (tabIds.length) lines.need(tabIds, "tabs");
+  });
   // a book that left the library leaves its tab
   useEffect(() => {
-    if (!lib || !reading) return;
-    const tabs = reading.tabs.filter((key) => booksByKey.has(key));
+    if (!lib || !reading || !numbers || numbers.tabs !== tabKeys) return;
+    const tabs = reading.tabs.filter((key) => numbers.ids.has(key));
     // eslint-disable-next-line react-hooks/set-state-in-effect -- a book that left the library leaves its tab
     if (tabs.length !== reading.tabs.length) setReading({ ...reading, tabs, active: reading.active && tabs.includes(reading.active) ? reading.active : null });
-  }, [lib, reading, booksByKey]);
+  }, [lib, reading, numbers, tabKeys]);
+  const bookOfKey = (key: string): Book | undefined => {
+    const id = numbers?.ids.get(key);
+    return id === undefined ? undefined : lines.get(id);
+  };
   const tabsKey = reading ? JSON.stringify([reading.tabs, reading.active]) : null;
   const tabsSaved = useRef<string | null>(null);
   useEffect(() => {
@@ -60,8 +92,8 @@ export function useReadingTabs(lib: LibraryView | null, changeBooks: (books: Boo
     tabsSaved.current = tabsKey;
     note("reading.tabs", "said.tabsNotSaved", () => invoke("reading_save_tabs", { tabs: reading.tabs, active: reading.active }));
   }, [tabsKey, lib, reading]);
-  const readingBooks = useMemo(() => (reading ? reading.tabs.map((key) => booksByKey.get(key)).filter((b): b is Book => !!b) : []), [reading, booksByKey]);
-  const readingBook = reading?.active ? booksByKey.get(reading.active) : undefined;
+  const readingBooks = reading ? reading.tabs.map(bookOfKey).filter((b): b is Book => !!b) : [];
+  const readingBook = reading?.active ? bookOfKey(reading.active) : undefined;
   const readingProgress = useMemo(() => Object.fromEntries(Object.entries(reading?.places ?? {}).map(([key, place]) => [key, place.fraction])), [reading]);
 
   /** Opens a book in a tab, at the page where it was left. */
