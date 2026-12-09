@@ -9,9 +9,12 @@ import { seriesText } from "../sorting";
 import { readableFormat } from "../reading";
 import { confirmFirst } from "../dialogs";
 import { CoverViewer, type ViewCover } from "./CoverViewer";
+import { newBooks, useLibraryEvents, type LibraryEvents } from "../libraryEvents";
 
 interface Props {
   lib: LibraryView;
+  /** What changed in the library: looked for again when books come or go. */
+  events: LibraryEvents;
   /** A book left the library, or received formats: show the library as it is now. */
   onLibraryChanged: () => void;
   /** Opens a book in Armarius's reader: the surest way to tell two books apart. */
@@ -29,7 +32,7 @@ const keyOf = (group: DuplicateGroup) => group.books.map((twin) => twin.book.id)
  * keeps one (it receives what it lacks from the others, which go to the recycle bin) or says
  * they are not the same book. Nothing is removed without the user's word.
  */
-export function Duplicates({ lib, onLibraryChanged, onRead }: Props) {
+export function Duplicates({ lib, events, onLibraryChanged, onRead }: Props) {
   const { t, i18n } = useTranslation();
   const [groups, setGroups] = useState<DuplicateGroup[] | null>(null);
   // case → the book the user chose to keep, when it is not the one proposed
@@ -47,11 +50,14 @@ export function Duplicates({ lib, onLibraryChanged, onRead }: Props) {
       setGroups([]);
     }
   }, []);
-  // (looked for again when the library changes: a book added, removed, organized)
+  // (looked for again when the library is read again, and when books come or go)
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- looked for again when the library changes
     load();
-  }, [load, lib.importedAt, lib.books.length]);
+  }, [load, lib.importedAt]);
+  useLibraryEvents(events, (event) => {
+    if (newBooks(event)) void load();
+  });
 
   const act = async (action: () => Promise<string | null>) => {
     setBusy(true);

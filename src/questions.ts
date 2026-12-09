@@ -11,8 +11,12 @@ import { findLocally, pieces, type Correction, type Filters } from "./finding";
 import type { KnownReader } from "./readers";
 import { normalize } from "./library";
 
-/** The orders a list of books can be in: the wall's and the table's columns. */
-export const ORDERS = ["added", "title", "author", "published", "series", "cycle", "rating"] as const;
+/**
+ * The orders a list of books can be in: the wall's and the table's columns; "reading", an
+ * author's books as a shelf shows them (the series first, each in its order, then the others,
+ * oldest first), which has one way only.
+ */
+export const ORDERS = ["added", "title", "author", "published", "series", "cycle", "rating", "seriesIndex", "cycleIndex", "languages", "tags", "formats", "reading"] as const;
 export type Order = (typeof ORDERS)[number];
 
 /** What the window asks for a list of books. */
@@ -127,13 +131,20 @@ interface Columns {
   cycle: string | null;
   cycleIndex: number | null;
   rating: number | null;
+  languages: string | null;
+  tags: string | null;
+  formats: string | null;
+  /** (the reading order's) 1 for a book in no series, which comes after the others */
+  noSeries: number;
+  /** (the reading order's) the date, the books with none last */
+  publishedLast: string;
   year: number | null;
 }
 
 type Column = Exclude<keyof Columns, "year">;
 
 /** Compared as the index compares their keys of order, in the language asked. */
-const KEYED: Column[] = ["title", "author", "series", "cycle"];
+const KEYED: Column[] = ["title", "author", "series", "cycle", "languages", "tags", "formats"];
 
 function columns(book: Book): Columns {
   const series = book.series || null;
@@ -150,6 +161,12 @@ function columns(book: Book): Columns {
     cycle: cycle?.value ?? null,
     cycleIndex: cycle?.index ?? null,
     rating: book.rating ?? null,
+    // (the table's last columns, as it shows them)
+    languages: book.languages.join(" ") || null,
+    tags: book.tags.join(", ") || null,
+    formats: book.formats.join(" ") || null,
+    noSeries: series ? 0 : 1,
+    publishedLast: book.pubdate || "9999",
     year: Number.isFinite(year) ? year : null,
   };
 }
@@ -198,10 +215,25 @@ function parts(order: Order, down: boolean): Part[] {
         { holds: none("cycle"), terms: up("cycleIndex", "seriesIndex", "title", "book") },
       ];
     case "rating":
+    case "languages":
+    case "tags":
+    case "formats":
       return [
-        { holds: some("rating"), terms: [["rating", down], ...up("author", "series", "seriesIndex", "title", "book")] },
-        { holds: none("rating"), terms: up("author", "series", "seriesIndex", "title", "book") },
+        { holds: some(order), terms: [[order, down], ...up("author", "series", "seriesIndex", "title", "book")] },
+        { holds: none(order), terms: up("author", "series", "seriesIndex", "title", "book") },
       ];
+    case "seriesIndex":
+      return [
+        { holds: some("seriesIndex"), terms: [["seriesIndex", down], ...up("series", "title", "book")] },
+        { holds: none("seriesIndex"), terms: up("series", "title", "book") },
+      ];
+    case "cycleIndex":
+      return [
+        { holds: some("cycleIndex"), terms: [["cycleIndex", down], ...up("cycle", "seriesIndex", "title", "book")] },
+        { holds: none("cycleIndex"), terms: up("cycle", "seriesIndex", "title", "book") },
+      ];
+    case "reading":
+      return [{ holds: all, terms: up("noSeries", "series", "seriesIndex", "publishedLast", "title", "book") }];
   }
 }
 

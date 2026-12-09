@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Book } from "./types";
-import { MIN_COLUMN, columnTemplate, moveEdge, sortForTable, type TableColumn } from "./table";
+import { MIN_COLUMN, TABLE_ORDERS, columnTemplate, moveEdge, type TableColumn } from "./table";
+import { askLocally } from "./questions";
 
 let next = 1;
 function book(title: string, more: Partial<Book> & { cycle?: [string, number | null] } = {}): Book {
@@ -30,7 +31,13 @@ function book(title: string, more: Partial<Book> & { cycle?: [string, number | n
 
 const titles = (books: Book[]) => books.map((b) => b.title);
 
-describe("table sorting", () => {
+/** The books in a column's order, as the index answers the table (sessions 25 and 26: the table orders nothing itself). */
+function sortForTable(books: Book[], sort: { column: TableColumn; descending: boolean }, language: string): Book[] {
+  const asked = askLocally(books, [], { query: "", filters: {}, order: TABLE_ORDERS[sort.column], descending: sort.descending, relevance: false, language });
+  return asked.ids.map((id) => books.find((b) => b.id === id)!);
+}
+
+describe("table sorting, by the index's orders", () => {
   const books = [
     book("Words of Radiance", { series: "Cosmere", seriesIndex: 12, cycle: ["Stormlight", 2] }),
     book("The Final Empire", { series: "Cosmere", seriesIndex: 3, cycle: ["Mistborn", 1] }),
@@ -47,10 +54,11 @@ describe("table sorting", () => {
       "The Well of Ascension",
       "The Way of Kings",
       "Words of Radiance",
-      // books outside any cycle come last, in series order
+      // books outside any cycle come last, by their number in a series (a book in none first, as
+      // the index has ordered this column since session 25), then by title
+      "Tress of the Emerald Sea",
       "Elantris",
       "Steelheart",
-      "Tress of the Emerald Sea",
     ]);
     // the other way round: the cycles from Z to A, each still in reading order, and the rest still last
     expect(titles(sortForTable(books, { column: "cycle", descending: true }, "en")).slice(0, 5)).toEqual([
@@ -58,7 +66,7 @@ describe("table sorting", () => {
       "Words of Radiance",
       "The Final Empire",
       "The Well of Ascension",
-      "Elantris",
+      "Tress of the Emerald Sea",
     ]);
   });
 

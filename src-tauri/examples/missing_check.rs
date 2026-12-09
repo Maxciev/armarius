@@ -11,12 +11,12 @@ fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let data = PathBuf::from(args.first().expect("usage: missing_check <data folder> [series…]"));
     let only = &args[1..];
-    let view = library::load(&data).expect("library").expect("an imported library");
+    let books = library::every_book(&data).expect("library").expect("an imported library");
     let mut store = releases::load(&data);
     let started = std::time::Instant::now();
-    releases::refresh(&mut store, &view.books, releases::now());
+    releases::refresh(&mut store, &books, releases::now());
     eprintln!("matched again in {} ms", started.elapsed().as_millis());
-    let (series_units, cycles) = releases::units(&view.books);
+    let (series_units, cycles) = releases::units(&books);
     let owned_count: std::collections::HashMap<String, usize> = series_units.iter().chain(cycles.values().flatten()).map(|u| (u.key.clone(), u.owned.len())).collect();
     let sagas: std::collections::HashSet<&str> = store.units.values().filter(|u| u.cycle.is_none() && u.by_cycle).map(|u| u.series.as_str()).collect();
     for unit in store.units.values() {

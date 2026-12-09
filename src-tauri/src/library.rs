@@ -3,7 +3,7 @@
 //! library's database that adopting or copying it reads is kept here too; nothing is ever written
 //! to the calibre library itself.
 
-use crate::calibre::{self, Book};
+use crate::calibre;
 use crate::error::{AppError, AppResult};
 use image::codecs::jpeg::JpegEncoder;
 use image::imageops::FilterType;
@@ -43,7 +43,9 @@ pub struct LibraryView {
     pub folder_reachable: bool,
     pub imported_at: u64,
     pub thumbs_dir: String,
-    pub books: Vec<Book>,
+    /// How many books the library holds. The books themselves are not sent: the window asks the
+    /// index for the numbers of what it shows and for the lines it draws (`folder::find`).
+    pub books: usize,
     /// Time taken to read the index, in milliseconds.
     pub load_ms: u128,
     /// The folder had to be read again to open the library (an index deleted, or made by an
@@ -216,13 +218,13 @@ pub(crate) fn load_reporting(data: &Path, progress: &(dyn Fn(Progress) + Sync)) 
     if reachable {
         crate::folder::index::resume_thumbs(Path::new(&folder), data);
     }
-    let books = match crate::folder::index::load(data) {
+    let books = match crate::folder::index::count(data) {
         // The index was damaged and set aside on the way: the folder is read into a new one.
         Err(error) if error.code == "indexRemade" && reachable => {
             bring_up_to_date(Path::new(&folder), data, progress)?;
-            crate::folder::index::load(data)?
+            crate::folder::index::count(data)?
         }
-        loaded => loaded?,
+        counted => counted?,
     };
     // (an index set aside when it was first opened, by this request or an earlier one)
     let index_remade = crate::folder::index::take_remade(data);
@@ -237,6 +239,20 @@ pub(crate) fn load_reporting(data: &Path, progress: &(dyn Fn(Progress) + Sync)) 
         index_remade,
         watch: None,
     }))
+}
+
+/// Every book of the library, once the folder is read when it has to be (a reading under way is
+/// waited for, not started again): what the release watch goes through, the one look at the
+/// whole library left. Nothing when no library was imported.
+pub fn every_book(data: &Path) -> AppResult<Option<Vec<calibre::Book>>> {
+    let Some(folder) = read_config(data).and_then(|config| config.library_folder) else {
+        return Ok(None);
+    };
+    if crate::folder::read_marker(Path::new(&folder)).is_some() {
+        // (a reading that fails leaves the books the index holds, as the opening shows them)
+        let _ = bring_up_to_date(Path::new(&folder), data, &|_| {});
+    }
+    Ok(Some(crate::folder::index::load(data)?))
 }
 
 /// Each book's summary as plain text (books without one left out), for the search of "To
@@ -433,7 +449,7 @@ pub(crate) mod tests {
         write_config(&data, &Config { calibre_library: String::new(), imported_at: 0, library_folder: Some(library.to_string_lossy().into_owned()) }).unwrap();
         let first = load(&data).unwrap().unwrap();
         index::wait_for_thumbs(&data);
-        let before: Vec<(i64, String)> = first.books.iter().map(|b| (b.id, b.title.clone())).collect();
+        let before: Vec<(i64, String)> = index::load(&data).unwrap().iter().map(|b| (b.id, b.title.clone())).collect();
         let decoded: Vec<usize> = (0..3).map(|n| times_decoded(&library.join(format!("Ursula K. Le Guin/Book {n}/cover.jpg")))).collect();
         assert!(first.index_remade.is_none());
 
@@ -442,7 +458,7 @@ pub(crate) mod tests {
         damage(&index::index_path(&data));
         let opened = load(&data).unwrap().unwrap();
         assert!(opened.reading_failed.is_none());
-        let mut books: Vec<(i64, String)> = opened.books.iter().map(|b| (b.id, b.title.clone())).collect();
+        let mut books: Vec<(i64, String)> = index::load(&data).unwrap().iter().map(|b| (b.id, b.title.clone())).collect();
         books.sort();
         assert_eq!(books.iter().map(|(_, title)| title.as_str()).collect::<Vec<_>>(), before.iter().map(|(_, title)| title.as_str()).collect::<Vec<_>>());
         // the window is told, once, with the name the damaged file now bears, which is kept
@@ -453,7 +469,7 @@ pub(crate) mod tests {
         assert!(load(&data).unwrap().unwrap().index_remade.is_none());
         // the thumbnails are kept: no cover decoded again
         index::wait_for_thumbs(&data);
-        assert!(opened.books.iter().all(|b| b.thumb.as_ref().is_some_and(|t| thumbs_dir(&data).join(t).is_file())));
+        assert!(index::load(&data).unwrap().iter().all(|b| b.thumb.as_ref().is_some_and(|t| thumbs_dir(&data).join(t).is_file())));
         assert_eq!((0..3).map(|n| times_decoded(&library.join(format!("Ursula K. Le Guin/Book {n}/cover.jpg")))).collect::<Vec<_>>(), decoded);
         // and the journal of faults says it
         let journal = crate::faults::read(&turn.data);
@@ -499,7 +515,8 @@ pub(crate) mod tests {
         assert!(first.reading_failed.is_none());
         // (the thumbnails are made once the library is open)
         index::wait_for_thumbs(&data);
-        let books: Vec<(i64, String)> = first.books.iter().map(|b| (b.id, b.title.clone())).collect();
+        assert_eq!(first.books, count);
+        let books: Vec<(i64, String)> = index::load(&data).unwrap().iter().map(|b| (b.id, b.title.clone())).collect();
         assert_eq!(books.len(), count);
         rusqlite::Connection::open(index::index_path(&data)).unwrap().execute("UPDATE meta SET value = '4' WHERE key = 'version'", []).unwrap();
         // (0.4.0 named every thumbnail by the book's number: none is named by its card yet)
@@ -565,8 +582,11 @@ pub(crate) mod tests {
         let _ = fs::remove_dir_all(&tmp);
     }
 
-    fn numbers(view: &LibraryView) -> Vec<(i64, String)> {
-        view.books.iter().map(|b| (b.id, b.title.clone())).collect()
+    /// The books a view opened, as the index holds them (a view carries how many alone).
+    fn numbers(view: &LibraryView, data: &Path) -> Vec<(i64, String)> {
+        let books: Vec<(i64, String)> = index::load(data).unwrap().into_iter().map(|b| (b.id, b.title)).collect();
+        assert_eq!(view.books, books.len());
+        books
     }
 
     #[test]
@@ -607,8 +627,8 @@ pub(crate) mod tests {
         assert_eq!(readings_started(&data) - readings_before, 1);
         assert!(first.reading_failed.is_none() && second.reading_failed.is_none());
         // every book, under the number it had
-        assert_eq!(numbers(&first), before);
-        assert_eq!(numbers(&second), before);
+        assert_eq!(numbers(&first, &data), before);
+        assert_eq!(numbers(&second, &data), before);
         assert!(!index::stale(&data));
         // the reading said how far it had gone, each step in turn
         let steps = lock(&steps).clone();
@@ -635,12 +655,12 @@ pub(crate) mod tests {
         let view = load_reporting(&data, &|_| panic!("stopped while reading")).unwrap().unwrap();
         assert_eq!(view.reading_failed.as_ref().map(|e| e.code), Some("internal"));
         // the books the index held are shown, and the index is still to be brought up to date
-        assert_eq!(numbers(&view), before);
+        assert_eq!(numbers(&view, &data), before);
         assert!(index::stale(&data));
         // the next opening reads the folder again, and this time to its end
         let again = load(&data).unwrap().unwrap();
         assert!(again.reading_failed.is_none());
-        assert_eq!(numbers(&again), before);
+        assert_eq!(numbers(&again, &data), before);
         assert!(!index::stale(&data));
         index::wait_for_thumbs(&data);
 
@@ -650,7 +670,7 @@ pub(crate) mod tests {
         fs::write(thumbs_dir(&data), b"not a folder").unwrap();
         let view = load(&data).unwrap().unwrap();
         assert_eq!(view.reading_failed.as_ref().map(|e| e.code), Some("io"));
-        assert_eq!(numbers(&view), before);
+        assert_eq!(numbers(&view, &data), before);
         crate::folder::index::close(&data);
         let _ = fs::remove_dir_all(&tmp);
     }
@@ -681,7 +701,7 @@ pub(crate) mod tests {
         let (first, second) = (first.join().unwrap().unwrap().unwrap(), second.join().unwrap().unwrap().unwrap());
         assert_eq!(first.reading_failed.as_ref().map(|e| e.code), Some("internal"));
         assert_eq!(second.reading_failed.as_ref().map(|e| e.code), Some("internal"));
-        assert_eq!((numbers(&first), numbers(&second)), (before.clone(), before));
+        assert_eq!((numbers(&first, &data), numbers(&second, &data)), (before.clone(), before));
         crate::folder::index::close(&data);
         let _ = fs::remove_dir_all(&tmp);
     }

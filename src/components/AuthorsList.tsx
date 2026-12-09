@@ -1,14 +1,20 @@
-import { useEffect, useMemo, useState, type RefObject } from "react";
+import { useEffect, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import type { LibraryView } from "../types";
-import { normalize, sortAuthors, thumbUrl, type AuthorInfo } from "../library";
 import type { Point } from "../bookList";
 import { GroupGrid } from "./GroupGrid";
+import { CardStack, useCardCovers } from "./SeriesList";
 import { remember, remembered } from "../keys";
+import { useGroupPages } from "../groupPages";
+import type { LineSource } from "../lines";
+import type { LibraryEvents } from "../libraryEvents";
+import type { AuthorLine } from "../questions";
 
 interface Props {
   lib: LibraryView;
-  authors: AuthorInfo[];
+  /** The lines of the books, for the covers of each card. */
+  lines: LineSource;
+  events: LibraryEvents;
   query: string;
   onOpen: (name: string) => void;
   /** A right click, or the menu key. */
@@ -22,27 +28,21 @@ const ORDERS: Order[] = ["size", "name"];
 const KEPT = "armarius.authors.order";
 
 /** The library by author: each one with a few of their covers. */
-export function AuthorsList({ lib, authors, query, onOpen, onMenu, scrollRef }: Props) {
+export function AuthorsList({ lib, lines, events, query, onOpen, onMenu, scrollRef }: Props) {
   const { t, i18n } = useTranslation();
   const [order, setOrder] = useState<Order>(() => remembered(KEPT, ORDERS, "name"));
   useEffect(() => remember(KEPT, order), [order]);
-  const shown = useMemo(() => {
-    const words = normalize(query).split(" ").filter(Boolean);
-    const list = authors.filter((a) => {
-      if (words.length === 0) return true;
-      const hay = normalize(a.name);
-      return words.every((w) => hay.includes(w));
-    });
-    return sortAuthors(list, order);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the language changes the order (collation): a dependency the rule cannot see
-  }, [authors, query, order, i18n.language]);
+  // the authors for what is typed (their names; a field, as \`tag:fantasy\`, of their books), a page at a time
+  const pages = useGroupPages("authors", query, order, i18n.language, events);
+  const onDrawn = useCardCovers(pages, lines, (a: AuthorLine) => a.firsts, "authors");
+  const total = pages.total ?? 0;
 
   return (
     <>
       <header className="page-head">
         <div>
           <h1>{t("nav.authors")}</h1>
-          <p className="muted">{t("count.authors", { count: shown.length })}</p>
+          <p className="muted">{pages.total === null ? " " : t("count.authors", { count: total })}</p>
         </div>
         <div className="chips" role="group" aria-label={t("library.sortBy")}>
           <button type="button" className="chip" aria-pressed={order === "name"} onClick={() => setOrder("name")}>
@@ -53,29 +53,24 @@ export function AuthorsList({ lib, authors, query, onOpen, onMenu, scrollRef }: 
           </button>
         </div>
       </header>
-      {shown.length ? null : <p className="muted">{t("library.noMatch")}</p>}
+      {pages.total === 0 ? <p className="muted">{t("library.noMatch")}</p> : null}
       <GroupGrid
-        items={shown}
+        count={total}
+        item={(index) => pages.get(index)}
+        list={pages}
+        onDrawn={onDrawn}
         name={(a) => a.name}
         onOpen={onOpen}
         onMenu={onMenu}
         scrollRef={scrollRef}
         card={(a) => (
           <>
-            <span className="stack" aria-hidden="true">
-              {a.books
-                .slice(0, 3)
-                .map((b, i) => {
-                  const src = thumbUrl(lib, b);
-                  return src ? <img key={i} src={src} alt="" loading="lazy" className={`stack-${i}`} draggable={false} /> : <span key={i} className={`stack-${i} stack-empty`} />;
-                })
-                .reverse()}
-            </span>
+            <CardStack lib={lib} lines={lines} ids={a.firsts} />
             <span className="series-name" dir="auto">
               {a.name}
             </span>
             <span className="pill">
-              {t("count.books", { count: a.books.length })}
+              {t("count.books", { count: a.books })}
               {a.series ? ` · ${t("count.series", { count: a.series })}` : ""}
             </span>
           </>

@@ -2,14 +2,15 @@ import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type
 import { invoke } from "@tauri-apps/api/core";
 import { useTranslation } from "react-i18next";
 import "./App.css";
-import type { Book, LibraryChanged, LibraryView, Settings } from "./types";
-import { NO_LANGUAGE, SORT_KEYS, buildAuthors, buildSeries, errorMessage, isKeyError, type LanguageCount, type SortKey, shelfBooks, type ShelfBy } from "./library";
+import type { Book, LibraryChanged, Settings } from "./types";
+import { NO_LANGUAGE, SORT_KEYS, errorMessage, isKeyError, seriesInfo, type LanguageCount, type SortKey, type ShelfBy } from "./library";
 import { LanguageFilter } from "./components/LanguageFilter";
 import { asking, asksIndexOnly, filterCount, staysWithShelf, tidy, useFacets, useShelves, type Facets, type Filters, type Shelf } from "./finding";
-import { ORDER_COLUMNS, WALL_ORDERS, askIndex, useAsked, useGroupCounts, useOrdered } from "./asking";
-import { askLocally } from "./questions";
-import { TABLE_ORDERS, key as tableKey, sortForTable, storeSort, storedSort, type TableSort } from "./table";
-import { heldLines } from "./lines";
+import { ORDER_COLUMNS, WALL_ORDERS, askIndex, useAsked, useBooksAsked, useGroupCounts } from "./asking";
+import type { AuthorLine, Listed, Order, SeriesLine } from "./questions";
+import { TABLE_ORDERS, storeSort, storedSort, type TableSort } from "./table";
+import { useLinesOf } from "./lines";
+import { useLibraryEvents } from "./libraryEvents";
 import { Typed, TypedContext, useTyped } from "./typed";
 import { KeptPlace } from "./bookList";
 import { ActiveFilters, Corrections, FilterPanel, SearchTips } from "./components/FindControls";
@@ -154,20 +155,8 @@ function languageGroupsOf(facets: Facets | null): LanguageCount[] {
     .sort((a, b) => Number(a.code === NO_LANGUAGE) - Number(b.code === NO_LANGUAGE) || b.count - a.count || a.code.localeCompare(b.code));
 }
 
-/**
- * A value made from the whole library held (the series, the authors), made only when it is
- * asked for, and once for each library: the pages of session 26 of the audit ask for it, the
- * library's own page and a book changed on it do not.
- */
-function useWhenAsked<T>(lib: LibraryView | null, make: (lib: LibraryView) => T, also: unknown = null): () => T | null {
-  const made = useRef<{ lib: LibraryView; also: unknown; value: T } | null>(null);
-  return useCallback(() => {
-    if (!lib) return null;
-    if (made.current?.lib !== lib || made.current.also !== also) made.current = { lib, also, value: make(lib) };
-    return made.current.value;
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `make` is the same rule at each drawing
-  }, [lib, also]);
-}
+/** No book: what a list that is not shown asks the lines of. */
+const NO_IDS: readonly number[] = [];
 
 /** Draws with the words typed: the pages that list series, authors or volumes, drawn again at each key (the library's page is not). */
 function WithWords({ children }: { children: (words: string) => ReactNode }) {
@@ -430,37 +419,43 @@ function App() {
   }, [design]);
 
   // the release watch (see `useWatch.ts`)
-  const { releases, watchRunning, startWatch, releasesMap, missingCount } = useWatch(lib, libRef, events, fail);
+  const { releases, watchRunning, startWatch, releasesMap, missingCount } = useWatch(lib, events, fail);
   useEffect(() => {
     invoke<Settings>("get_settings")
       .then(setSettings)
       .catch((e) => sayFailed(t("said.settingsNotRead"), e));
   }, [t]);
 
-  // The series and the authors made from every book, for the pages that still show them so
-  // (session 26 of the audit asks the index for them): made when one of those pages, the palette
-  // or a menu asks for them, not at each change of a book on the library's page.
-  const seriesNow = useWhenAsked(lib, (held) => buildSeries(held.books));
-  const authorsNow = useWhenAsked(lib, (held) => buildAuthors(held.books), i18n.language);
-  const needsGroups = page.kind === "series" || page.kind === "authors" || page.kind === "serie" || page.kind === "missing" || palette;
-  const series = useMemo(() => (needsGroups ? (seriesNow() ?? []) : []), [needsGroups, seriesNow]);
-  // For "Where to buy" (Missing books, a series' page): the main authors and the language of each series.
-  const buyContext: BuyContextValue = useMemo(() => {
-    const map = new Map<string, SeriesBuyInfo>();
-    for (const s of series) {
+  /** The books of these numbers, for an action on them: their lines, those not kept asked of the index. */
+  const booksOf = useCallback((ids: readonly number[]) => lines.all(ids), [lines]);
+  /** The books of a series or of an author, in reading order, asked of the index (a menu, "Where to buy"). */
+  const booksOfGroup = useCallback(
+    async (filters: Filters): Promise<Book[]> => {
+      const order: Order = filters.author ? "reading" : "series";
+      const asked = await askIndex({ query: "", filters, order, descending: false, relevance: false, language: i18n.language });
+      return lines.all(asked.ids);
+    },
+    [lines, i18n.language],
+  );
+  // For "Where to buy" (Missing books, a series' page): the main authors and the language of a
+  // series, asked of the index when its panel opens.
+  const seriesBuyInfo = useCallback(
+    async (name: string): Promise<SeriesBuyInfo> => {
+      const books = await booksOfGroup({ series: name });
       const counts = new Map<string, number>();
-      for (const book of s.books) {
+      for (const book of books) {
         const language = detectBookLanguage(book).language;
         if (language) counts.set(language, (counts.get(language) ?? 0) + 1);
       }
       const language = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
-      map.set(s.name, { authors: s.authors.slice(0, 2), language });
-    }
-    return { series: map, preferredStore: settings?.preferredStore ?? null };
-  }, [series, settings]);
-  const authors = useMemo(() => (needsGroups ? (authorsNow() ?? []) : []), [needsGroups, authorsNow]);
+      return { authors: seriesInfo(name, books).authors.slice(0, 2), language };
+    },
+    [booksOfGroup],
+  );
+  const preferredStore = settings?.preferredStore ?? null;
+  const buyContext: BuyContextValue = useMemo(() => ({ series: seriesBuyInfo, preferredStore }), [seriesBuyInfo, preferredStore]);
   // how many of each the sidebar and the library's head show: asked of the index
-  const groupCounts = useGroupCounts(lib, libRef, events, i18n.language);
+  const groupCounts = useGroupCounts(lib, events, i18n.language);
   const libraryFolder = lib?.folder ?? null;
   useEffect(() => {
     if (libraryFolder) loadReaders();
@@ -470,12 +465,13 @@ function App() {
   // Finding: what is typed, the filters and the order go to the index in one question, which
   // answers the books' numbers in order (see `asking.ts`); the wall and the table ask for the
   // lines they draw (`lines.ts`). The shelves are kept with the library.
-  const facets = useFacets(lib, libRef, events);
+  const facets = useFacets(lib, events);
+  // how many books the library has: as the index counts them now, else as it was opened
+  const bookCount = facets?.books ?? lib?.books ?? 0;
   const shelves = useShelves(lib, events, fail);
   const languageGroups = useMemo(() => languageGroupsOf(facets), [facets]);
-  // the order asked: the wall's, or the table's column (one the index has not is put in order below)
-  const tableOrder = TABLE_ORDERS[tableSort.column];
-  const asked = asTable ? (tableOrder ? { order: tableOrder, descending: tableSort.descending } : WALL_ORDERS.added) : WALL_ORDERS[sort];
+  // the order asked: the wall's, or the table's column
+  const asked = asTable ? { order: TABLE_ORDERS[tableSort.column], descending: tableSort.descending } : WALL_ORDERS[sort];
   const answer = useAsked({
     lib,
     typed,
@@ -485,26 +481,18 @@ function App() {
     // the best answers first, while words are typed and no other order was asked for (the table always has its column)
     relevance: byRelevance && !asTable,
     language: i18n.language,
-    readers,
     events,
-    orderOf: asTable && !tableOrder ? (b) => tableKey(b, tableSort.column) : ORDER_COLUMNS[asked.order],
+    orderOf: ORDER_COLUMNS[asked.order],
   });
   const relevance = byRelevance && answer.ranked;
   // the words the books shown answer (not those being typed: they are asked once the keys stop)
   const query = answer.question?.query ?? "";
-  /** A book by its number: its line, or the book in the library held (for an action on books whose lines have not come). */
-  const byId = useRef<{ lib: LibraryView; books: Map<number, Book> } | null>(null);
-  const bookOf = useCallback(
-    (id: number): Book | undefined => {
-      const line = lines.get(id);
-      if (line) return line;
-      const held = libRef.current;
-      if (!held) return undefined;
-      if (byId.current?.lib !== held) byId.current = { lib: held, books: new Map(held.books.map((b) => [b.id, b])) };
-      return byId.current.books.get(id);
-    },
-    [lines, libRef],
-  );
+  // the books that left the library since it was last read whole: "back" passes them over
+  const goneBooks = useRef(new Set<number>());
+  useLibraryEvents(events, (event) => {
+    if (event.kind === "whole") goneBooks.current.clear();
+    else if (event.kind === "gone") for (const id of event.ids) goneBooks.current.add(id);
+  });
   // a language no book is in any more (another library, books removed) is forgotten
   // (known to the window's count or to the index's: either may name it)
   useEffect(() => {
@@ -514,27 +502,11 @@ function App() {
     if (known.length !== filters.languages.length) setFilters((current) => tidy({ ...current, languages: known }));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- looked at when the books change, not at each language chosen
   }, [lib, facets, languageGroups]);
-  // The books of the library's page, in order: the question's numbers. A column of the table the
-  // index has no order for (a series' number alone, the languages, the tags, the formats) is put
-  // in order here, from the library held, as before (until session 26).
-  const answeredIds = answer.ids;
-  const windowOrdered = asTable && !tableOrder;
-  const shownIds = useMemo(
-    () => {
-      if (!answeredIds || !windowOrdered || !lib) return answeredIds;
-      const wanted = new Set(answeredIds);
-      return sortForTable(
-        lib.books.filter((b) => wanted.has(b.id)),
-        tableSort,
-        i18n.language,
-      ).map((b) => b.id);
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the books held change the order only for these columns
-    [answeredIds, windowOrdered, windowOrdered ? lib : null, tableSort, i18n.language],
-  );
+  // the books of the library's page, in order: the question's numbers
+  const shownIds = answer.ids;
   // the shelf whose page is shown, and its books: every book in the order asked, those on the shelf kept
   const userShelf = page.kind === "userShelf" ? shelves.list.find((s) => s.id === page.id) : undefined;
-  const ordered = useOrdered(!!userShelf, lib, asked.order, asked.descending, i18n.language, events);
+  const ordered = useBooksAsked(!!userShelf, lib, {}, asked.order, asked.descending, i18n.language, events);
   const userShelfIds = useMemo(() => {
     if (!userShelf || !ordered) return null;
     const on = new Set(userShelf.books);
@@ -543,15 +515,37 @@ function App() {
   // books whose details were never validated in "To organize" (counted by the index)
   const todoCount = facets ? facets.books - facets.organized : 0;
 
-  // The books of an author or of a cycle: made from the library held (session 26 asks the index).
-  const shelf = useMemo(
-    () => (lib && page.kind === "shelf" ? shelfBooks(lib.books, page.by, page.name) : []),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the language changes the order (collation): a dependency the rule cannot see
-    [lib, page, i18n.language],
-  );
-  // (in the table, in the column's order, as the table ordered them before)
-  const shelfIds = useMemo(() => (asTable ? sortForTable(shelf, tableSort, i18n.language) : shelf).map((b) => b.id), [shelf, asTable, tableSort, i18n.language]);
-  const shelfLines = useMemo(() => heldLines(shelf), [shelf]);
+  // The books of an author (in reading order) or of a cycle (by its numbers), asked of the index;
+  // in the table, in the column's order.
+  const shelfPage = page.kind === "shelf" ? page : null;
+  const shelfOrder: { order: Order; descending: boolean } = asTable
+    ? { order: TABLE_ORDERS[tableSort.column], descending: tableSort.descending }
+    : { order: shelfPage?.by === "cycle" ? "cycleIndex" : "reading", descending: false };
+  const shelfFilters: Filters = shelfPage ? (shelfPage.by === "author" ? { author: shelfPage.name } : { cycle: shelfPage.name }) : {};
+  const shelfIds = useBooksAsked(!!shelfPage, lib, shelfFilters, shelfOrder.order, shelfOrder.descending, i18n.language, events);
+
+  // A series' page: its books asked of the index, by their numbers, then their lines, all of them
+  // (the page shows the whole series: its cycles, its gaps).
+  const serieName = page.kind === "serie" ? page.name : null;
+  const serieIds = useBooksAsked(serieName !== null, lib, serieName === null ? {} : { series: serieName }, "series", false, i18n.language, events);
+  const serieLines = useLinesOf(lines, serieIds ?? NO_IDS);
+  useEffect(() => {
+    if (serieIds?.length) lines.need(serieIds, "serie");
+  });
+  const current = useMemo(() => {
+    if (serieName === null || !serieIds?.length || serieIds.some((id) => !serieLines.has(id))) return undefined;
+    return seriesInfo(
+      serieName,
+      serieIds.map((id) => serieLines.get(id)!),
+    );
+  }, [serieName, serieIds, serieLines]);
+  // a series that has no book (any more): the library's page is shown in its place, as before
+  const serieGone = serieIds !== null && serieIds.length === 0;
+  // the book whose page is open, for where it was left in its reading
+  const bookLine = useLinesOf(lines, view.kind === "book" ? [view.id] : NO_IDS);
+  useEffect(() => {
+    if (view.kind === "book") lines.need([view.id], "book");
+  });
 
   // another page, another order, another library: from the top. (Not when the books change: a
   // book removed or a cover made must not send the reader back to the top of a long page.)
@@ -606,7 +600,6 @@ function App() {
   );
 
   // ---- Everyday gestures: several books chosen, the right click, the keyboard.
-  const current = page.kind === "serie" ? series.find((s) => s.name === page.name) : undefined;
   const editable = !!lib;
   // the numbers of the books of the page shown, in order, when it is a wall or a table of books
   const listed: readonly number[] | null = !lib
@@ -617,12 +610,12 @@ function App() {
         ? userShelf
           ? userShelfIds
           : null
-        : page.kind === "library" || (page.kind === "serie" && !current)
+        : page.kind === "library" || (page.kind === "serie" && serieGone)
           ? shownIds
           : null;
   // the books of the library's page answer an older search while the new answer is awaited
-  const listAwaited = (page.kind === "library" || (page.kind === "serie" && !current)) && answer.pending;
-  const { selection, setSelection, chosenBooks, chosenCount, chooseAll } = useChoosing(listed, page, editable, listAwaited, bookOf);
+  const listAwaited = (page.kind === "library" || (page.kind === "serie" && serieGone)) && answer.pending;
+  const { selection, setSelection, chosenBooks, chosenCount, chooseAll } = useChoosing(listed, page, editable, listAwaited, booksOf);
 
   const actions = useBookActions({ changed: changeBooks, dropped: dropBooks, say, fail });
   const organize = (books: Book[], name?: string) =>
@@ -648,8 +641,7 @@ function App() {
     editable,
     shelves,
     userShelf,
-    series: () => seriesNow() ?? [],
-    authors: () => authorsNow() ?? [],
+    booksOfGroup,
     selection,
     setSelection,
     chosenBooks,
@@ -697,9 +689,9 @@ function App() {
       remove: (target) => {
         if (!editable || !listed || view.kind === "book") return;
         const id = Number((target as HTMLElement | null)?.closest?.<HTMLElement>("[data-book]")?.dataset.book);
-        const one = id ? bookOf(id) : undefined;
-        const books = chosenCount ? chosenBooks() : one && listed.includes(id) ? [one] : [];
-        if (books.length) actions.remove(books);
+        const one = id && listed.includes(id) ? lines.get(id) : undefined;
+        const books = chosenCount ? chosenBooks() : Promise.resolve(one ? [one] : []);
+        void books.then((all) => all.length && actions.remove(all));
       },
       /** Escape: the book's page is closed (unless something is being typed in it), or no book is chosen any more. */
       escape: () => {
@@ -820,21 +812,18 @@ function App() {
     ];
   };
 
-  /**
-   * The palette's books: the library's question for the words (the best first), then the lines of
-   * the first of them. Where the index cannot answer, the plain search and the books held.
-   */
+  /** The palette's books: the library's question for the words (the best first), then the lines of the first of them. */
   const findBooks = async (words: string): Promise<Book[]> => {
     if (!lib) return [];
     const question = { query: words, filters: {}, order: "title" as const, descending: false, relevance: true, language: i18n.language };
-    try {
-      const ids = (await askIndex(question)).ids.slice(0, PALETTE_BOOKS);
-      return ids.length ? await invoke<Book[]>("library_lines", { ids }) : [];
-    } catch {
-      return askLocally(lib.books, readers, question)
-        .ids.slice(0, PALETTE_BOOKS)
-        .flatMap((id) => bookOf(id) ?? []);
-    }
+    const ids = (await askIndex(question)).ids.slice(0, PALETTE_BOOKS);
+    return ids.length ? await invoke<Book[]>("library_lines", { ids }) : [];
+  };
+  /** The palette's series and authors: the index's lists for the words (their names, then those of their books). */
+  const findGroups = async (words: string): Promise<{ series: string[]; authors: string[] }> => {
+    const question = { query: words, order: "name", language: i18n.language, from: 0, count: 50 };
+    const [series, authors] = await Promise.all([invoke<Listed<SeriesLine>>("library_series", { question }), invoke<Listed<AuthorLine>>("library_authors", { question })]);
+    return { series: series.rows.map((s) => s.name), authors: authors.rows.map((a) => a.name) };
   };
 
   // eslint-disable-next-line react-hooks/refs -- what the page is now, read by back and forward and by the keys
@@ -849,10 +838,10 @@ function App() {
     // a book removed since, a series that is no more: passed over on the way back
     stillThere: (stop) => {
       const at = stop.view.kind === "book" ? stop.view : null;
-      if (at) return !!bookOf(at.id);
+      if (at) return !goneBooks.current.has(at.id);
       if (stop.view.kind === "userShelf") return shelves.list.some((s) => s.id === (stop.view as { id: string }).id);
-      const name = stop.view.kind === "serie" ? stop.view.name : null;
-      return name === null || !!lib?.books.some((b) => b.series === name);
+      // (a series that is no more shows the library's page in its place)
+      return true;
     },
   };
 
@@ -880,7 +869,7 @@ function App() {
                         onClick={() => setView({ kind: "library" })}
                         disabled={!lib}
                       >
-                        {t("nav.library")} <span className="count">{lib ? new Intl.NumberFormat(i18n.language).format(lib.books.length) : ""}</span>
+                        {t("nav.library")} <span className="count">{lib ? new Intl.NumberFormat(i18n.language).format(bookCount) : ""}</span>
                       </button>
                     </li>
                     <li>
@@ -1029,6 +1018,8 @@ function App() {
                         <Suspense fallback={<PageFrame title={t("sort.title")} />}>
                           <SortPage
                             lib={lib}
+                            toOrganize={facets ? facets.books - facets.organized : null}
+                            events={events}
                             onLibraryChanged={reloadLibrary}
                             onOpenSettings={() => setView({ kind: "settings" })}
                             preset={sortPreset}
@@ -1061,10 +1052,24 @@ function App() {
                         </section>
                       ) : page.kind === "series" ? (
                         <WithWords>
-                          {(words) => <SeriesList lib={lib} series={series} query={words} onOpen={(name) => setView({ kind: "serie", name })} onMenu={openSeriesMenu} scrollRef={scrollRef} />}
+                          {(words) => (
+                            <SeriesList
+                              lib={lib}
+                              lines={lines}
+                              events={events}
+                              query={words}
+                              onOpen={(name) => setView({ kind: "serie", name })}
+                              onMenu={(name, at) => void openSeriesMenu(name, at)}
+                              scrollRef={scrollRef}
+                            />
+                          )}
                         </WithWords>
                       ) : page.kind === "authors" ? (
-                        <WithWords>{(words) => <AuthorsList lib={lib} authors={authors} query={words} onOpen={openAuthor} onMenu={openAuthorMenu} scrollRef={scrollRef} />}</WithWords>
+                        <WithWords>
+                          {(words) => (
+                            <AuthorsList lib={lib} lines={lines} events={events} query={words} onOpen={openAuthor} onMenu={(name, at) => void openAuthorMenu(name, at)} scrollRef={scrollRef} />
+                          )}
+                        </WithWords>
                       ) : page.kind === "serie" && current ? (
                         <SeriesPage
                           lib={lib}
@@ -1075,7 +1080,7 @@ function App() {
                           cycle={page.cycle}
                           onBack={() => leaveTo({ kind: "series" })}
                           onOpenBook={openBook}
-                          onBookMenu={(book, at) => openBookMenu(book, at, false)}
+                          onBookMenu={(book, at) => void openBookMenu(book, at, false)}
                           scrollRef={scrollRef}
                           onSort={() =>
                             startSort(
@@ -1084,6 +1089,9 @@ function App() {
                             )
                           }
                         />
+                      ) : page.kind === "serie" && !serieGone ? (
+                        // (the series' books, a few milliseconds away)
+                        <PageFrame title={page.name} />
                       ) : page.kind === "shelf" ? (
                         <>
                           <nav className="crumbs" aria-label={t("series.breadcrumb")}>
@@ -1097,31 +1105,22 @@ function App() {
                               <h1 dir="auto">{page.name}</h1>
                               <p className="muted">
                                 {page.by === "cycle" ? `${t("sort.fields.cycle")} · ` : ""}
-                                {t("count.books", { count: shelf.length })}
+                                {t("count.books", { count: shelfIds?.length ?? 0 })}
                               </p>
                             </div>
                             <div className="head-actions">
                               {viewChips}
-                              {shelf.length ? (
-                                <button
-                                  type="button"
-                                  className="secondary"
-                                  onClick={() =>
-                                    startSort(
-                                      shelf.map((b) => b.id),
-                                      page.name,
-                                    )
-                                  }
-                                >
+                              {shelfIds?.length ? (
+                                <button type="button" className="secondary" onClick={() => startSort([...shelfIds], page.name)}>
                                   {t("collect.theseBooks")}
                                 </button>
                               ) : null}
                             </div>
                           </header>
-                          {shelf.length && asTable ? (
-                            <BookTable ids={shelfIds} lines={shelfLines} sort={tableSort} onSort={setTableSort} scrollRef={scrollRef} {...listProps} />
-                          ) : shelf.length ? (
-                            <CoverGrid lib={lib} ids={shelfIds} lines={shelfLines} scrollRef={scrollRef} {...listProps} />
+                          {!shelfIds ? null : shelfIds.length && asTable ? (
+                            <BookTable ids={shelfIds} lines={lines} sort={tableSort} onSort={setTableSort} scrollRef={scrollRef} {...listProps} />
+                          ) : shelfIds.length ? (
+                            <CoverGrid lib={lib} ids={shelfIds} lines={lines} scrollRef={scrollRef} {...listProps} />
                           ) : (
                             <p className="muted">{t("library.noMatch")}</p>
                           )}
@@ -1185,12 +1184,10 @@ function App() {
                                     ? t("library.results", { count: shownIds?.length ?? 0, query: query.trim() })
                                     : filterCount(filters) > 0
                                       ? // a filter is on (read, language, tags…): how many of the library are shown
-                                        t("library.shown", { count: shownIds?.length ?? 0, total: lib.books.length })
-                                      : [
-                                          t("count.books", { count: lib.books.length }),
-                                          t("count.authors", { count: groupCounts.authors ?? 0 }),
-                                          t("count.series", { count: groupCounts.series ?? 0 }),
-                                        ].join(" · ")}
+                                        t("library.shown", { count: shownIds?.length ?? 0, total: bookCount })
+                                      : [t("count.books", { count: bookCount }), t("count.authors", { count: groupCounts.authors ?? 0 }), t("count.series", { count: groupCounts.series ?? 0 })].join(
+                                          " · ",
+                                        )}
                               </p>
                               <Corrections corrected={answer.corrected} />
                               {answer.plain && asksIndexOnly(query, filters) ? <p className="muted small">{t("search.indexOnly")}</p> : null}
@@ -1258,7 +1255,7 @@ function App() {
                           ) : shownIds.length ? (
                             <CoverGrid lib={lib} ids={shownIds} lines={lines} scrollRef={scrollRef} {...listProps} awaited={answer.pending} />
                           ) : (
-                            <p className="muted">{lib.books.length === 0 ? t("add.emptyLibrary") : t("library.noMatch")}</p>
+                            <p className="muted">{bookCount === 0 ? t("add.emptyLibrary") : t("library.noMatch")}</p>
                           )}
                         </>
                       )}
@@ -1286,7 +1283,7 @@ function App() {
                           onRead={readBook}
                           shelves={shelves}
                           readAt={(() => {
-                            const shown = lines.get(view.id) ?? lib.books.find((b) => b.id === view.id);
+                            const shown = bookLine.get(view.id);
                             return shown ? reading?.places[readingKey(shown)]?.fraction : undefined;
                           })()}
                           onRemoved={(title) => {
@@ -1303,14 +1300,13 @@ function App() {
                     <SelectionBar
                       count={chosenCount}
                       busy={actions.busy}
-                      onRead={(read) => actions.setRead(chosenBooks(), read)}
-                      onOrganize={() => organize(chosenBooks())}
-                      onRemove={() => actions.remove(chosenBooks())}
+                      onRead={(read) => void chosenBooks().then((books) => actions.setRead(books, read))}
+                      onOrganize={() => void chosenBooks().then((books) => organize(books))}
+                      onRemove={() => void chosenBooks().then((books) => actions.remove(books))}
                       onStop={actions.stop}
                       shelves={editable ? <BookShelves shelves={shelves} books={[...selection.ids]} up /> : undefined}
                       onMore={(at) => {
-                        const first = chosenBooks()[0];
-                        if (first) openBookMenu(first, at);
+                        void chosenBooks().then((books) => books[0] && openBookMenu(books[0], at));
                       }}
                       onClear={() => setSelection(NOTHING)}
                     />
@@ -1350,8 +1346,7 @@ function App() {
                   // eslint-disable-next-line react-hooks/refs -- the search field's ref is read when the command runs, not while drawing
                   commands={commands()}
                   findBooks={findBooks}
-                  series={series}
-                  authors={authors}
+                  findGroups={findGroups}
                   shelves={shelves.list}
                   onBook={openBook}
                   onSeries={(name) => setView({ kind: "serie", name })}

@@ -3,7 +3,9 @@ import { useTranslation } from "react-i18next";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type { Book, LibraryView } from "../types";
-import { cardSearchText, errorMessage, normalize, searchText, sortBooks, thumbUrl, wideMatch, type SearchText } from "../library";
+import { errorMessage, normalize, searchText, thumbUrl, wideMatch, type SearchText } from "../library";
+import { askIndex } from "../asking";
+import type { Filters } from "../finding";
 import { seriesText, type ReviewBatch } from "../sorting";
 import { sayFailed } from "../messages";
 
@@ -22,6 +24,8 @@ const sourceName = (source: string) => SOURCE_NAMES[source] ?? source;
 
 interface Props {
   lib: LibraryView;
+  /** How many books are still to organize (the index's count): none, and every book is offered. */
+  toOrganize: number | null;
   /** Books already chosen elsewhere (a book's page, a series), and the batch's name. */
   initial?: { ids: number[]; name: string } | null;
   onDone: (batch: ReviewBatch) => void;
@@ -29,7 +33,7 @@ interface Props {
 }
 
 /** Choosing books of the library, then asking the sources about them: the start of a batch. */
-export function SortCollect({ lib, initial, onDone, onBack }: Props) {
+export function SortCollect({ lib, toOrganize, initial, onDone, onBack }: Props) {
   const { t, i18n } = useTranslation();
   const today = useMemo(() => new Intl.DateTimeFormat(i18n.language, { dateStyle: "long" }).format(new Date()), [i18n.language]);
   const [name, setName] = useState(() => initial?.name || t("collect.defaultName", { date: today }));
@@ -40,12 +44,39 @@ export function SortCollect({ lib, initial, onDone, onBack }: Props) {
   const [error, setError] = useState<unknown>(null);
 
   // by default, only the books never gone through (unless books were chosen before coming here)
-  const [todoOnly, setTodoOnly] = useState(() => !initial?.ids.length && lib.books.some((b) => !b.organized));
+  const [todoOnly, setTodoOnly] = useState(() => !initial?.ids.length && (toOrganize ?? 0) > 0);
   const words = useMemo(() => normalize(query).split(" ").filter(Boolean), [query]);
   const trimmed = query.trim();
 
-  // what the search reads: the card (title, authors, series, tags, folder) and the summary
-  const cards = useMemo(() => new Map<number, SearchText>(lib.books.map((b) => [b.id, cardSearchText(b)])), [lib]);
+  // The books offered, asked of the index: every book (or those never gone through), the last
+  // added first; and those the words find (the library's own search: title, authors, series,
+  // tags). The summaries and the sources widen the search below.
+  const filters: Filters = useMemo(() => (todoOnly ? { organized: false } : {}), [todoOnly]);
+  const [offered, setOffered] = useState<{ todoOnly: boolean; ids: number[] } | null>(null);
+  useEffect(() => {
+    let live = true;
+    askIndex({ query: "", filters, order: "added", descending: true, relevance: false, language: i18n.language }).then(
+      (asked) => live && setOffered({ todoOnly, ids: asked.ids }),
+      (e) => live && setError(e),
+    );
+    return () => {
+      live = false;
+    };
+  }, [filters, todoOnly, lib, i18n.language]);
+  const [found, setFound] = useState<{ query: string; ids: Set<number> } | null>(null);
+  useEffect(() => {
+    if (!trimmed) return;
+    let live = true;
+    askIndex({ query: trimmed, filters, order: "added", descending: true, relevance: false, language: i18n.language }).then(
+      (asked) => live && setFound({ query: trimmed, ids: new Set(asked.ids) }),
+      (e) => live && setError(e),
+    );
+    return () => {
+      live = false;
+    };
+  }, [trimmed, filters, lib, i18n.language]);
+
+  // what the search reads besides: the summary
   const [about, setAbout] = useState<Map<number, SearchText> | null>(null);
   const askedAbout = useRef(false);
   useEffect(() => {
@@ -80,30 +111,50 @@ export function SortCollect({ lib, initial, onDone, onBack }: Props) {
     const listed = new Map((onlineHere?.matches ?? []).map((m) => [m.book, m.source]));
     // why a book is shown when its card does not say it: a source lists it, or its summary names it
     const why = new Map<number, string>();
-    const found = sortBooks(
-      lib.books.filter((b) => {
-        if (todoOnly && b.organized) return false;
-        if (wideMatch(cards.get(b.id) ?? searchText(""), words)) return true;
-        const source = listed.get(b.id);
-        if (source) {
-          why.set(b.id, source);
-          return true;
-        }
-        const summary = about?.get(b.id);
-        if (summary && wideMatch(summary, words)) {
-          why.set(b.id, "about");
-          return true;
-        }
-        return false;
-      }),
-      "added",
-    );
+    const byWords = trimmed && found?.query === trimmed ? found.ids : null;
+    const all = offered?.todoOnly === todoOnly ? offered.ids : [];
+    const kept = !words.length
+      ? all
+      : all.filter((id) => {
+          if (byWords?.has(id)) return true;
+          const source = listed.get(id);
+          if (source) {
+            why.set(id, source);
+            return true;
+          }
+          const summary = about?.get(id);
+          if (summary && wideMatch(summary, words)) {
+            why.set(id, "about");
+            return true;
+          }
+          return false;
+        });
     // the books chosen before this screen opened come first, so they can be seen and unticked
     const chosen = new Set(initial?.ids ?? []);
-    const matching = chosen.size ? [...found.filter((b) => chosen.has(b.id)), ...found.filter((b) => !chosen.has(b.id))] : found;
+    const matching = chosen.size ? [...kept.filter((id) => chosen.has(id)), ...kept.filter((id) => !chosen.has(id))] : kept;
     return { matching, why };
-  }, [lib, words, initial, todoOnly, cards, about, onlineHere]);
-  const shown = matching.slice(0, MAX_ROWS);
+  }, [offered, found, trimmed, words, initial, todoOnly, about, onlineHere]);
+  // the rows shown, and their books' lines
+  const shownIds = useMemo(() => matching.slice(0, MAX_ROWS), [matching]);
+  const [held, setHeld] = useState<{ lib: LibraryView; books: Map<number, Book> } | null>(null);
+  // (each line asked once for a library read: asked again when it is read again)
+  const asked = useRef<{ lib: LibraryView; ids: Set<number> } | null>(null);
+  useEffect(() => {
+    if (asked.current?.lib !== lib) asked.current = { lib, ids: new Set() };
+    const mine = asked.current;
+    const wanted = shownIds.filter((id) => !mine.ids.has(id));
+    if (!wanted.length) return;
+    for (const id of wanted) mine.ids.add(id);
+    invoke<Book[]>("library_lines", { ids: wanted }).then(
+      (books) =>
+        setHeld((was) => {
+          const kept = was?.lib === lib ? was.books : new Map<number, Book>();
+          return { lib, books: new Map([...kept, ...books.map((b) => [b.id, b] as const)]) };
+        }),
+      (e) => setError(e),
+    );
+  }, [shownIds, lib]);
+  const shown = held?.lib === lib ? shownIds.flatMap((id) => held.books.get(id) ?? []) : [];
   const nf = new Intl.NumberFormat(i18n.language);
 
   const toggle = (id: number) =>
@@ -188,7 +239,7 @@ export function SortCollect({ lib, initial, onDone, onBack }: Props) {
           <button type="button" className="chip" aria-pressed={todoOnly} onClick={() => setTodoOnly((on) => !on)}>
             {t("collect.todoOnly")}
           </button>
-          <button type="button" className="link small" onClick={() => setPicked((current) => new Set([...current, ...shown.map((b) => b.id)]))} disabled={!!running}>
+          <button type="button" className="link small" onClick={() => setPicked((current) => new Set([...current, ...shownIds]))} disabled={!!running}>
             {t("reader.selectShown")}
           </button>
           <button type="button" className="link small" onClick={() => setPicked(new Set())} disabled={picked.size === 0 || !!running}>
@@ -217,7 +268,7 @@ export function SortCollect({ lib, initial, onDone, onBack }: Props) {
             ) : null}
           </div>
         ) : null}
-        {shown.length === 0 ? <p className="muted">{t("reader.nothing")}</p> : null}
+        {offered && matching.length === 0 ? <p className="muted">{t("reader.nothing")}</p> : null}
         <ul className="reader-list">
           {shown.map((book) => {
             const thumb = thumbUrl(lib, book);

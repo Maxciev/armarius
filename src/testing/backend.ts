@@ -5,14 +5,17 @@
 // It answers what the window asks when it opens and when the tests use it; every command asked
 // is noted, so a test can say what was asked and what was not. A test changes one answer with
 // `answer` (a slower search, a failure), and sends an event as the Rust side does with `emit`.
-// Like `devMock.ts`, the search is the window's own plain search (`findLocally`): what is tested
-// here is the window, not the index. The questions of version 0.7 (`library_ask`, `library_lines`,
-// `library_series`, `library_authors`) are answered as `questions.ts` answers them, in the
-// index's orders.
+// The questions of version 0.7 (`library_ask`, `library_lines`, `library_series`,
+// `library_authors`, `library_numbers`) are answered as `questions.ts` answers them, in the
+// index's orders: what is tested here is the window, not the index.
+//
+// No command sends the window every book (session 26 of the audit): `get_library` says how many
+// there are, and a command that once sent them all (`library_find`) is refused and noted in
+// `wholeAsked`, which every test of the window finds empty.
 
 import { mockConvertFileSrc, mockIPC } from "@tauri-apps/api/mocks";
 import { emit as send } from "@tauri-apps/api/event";
-import { facetsLocally, findLocally, type Filters, type Shelf, type ShelfSearch } from "../finding";
+import { facetsLocally, findLocally, type Shelf, type ShelfSearch } from "../finding";
 import type { Book, LibraryView } from "../types";
 import type { KnownReader } from "../readers";
 import { askedBytes, askLocally, authorsLocally, linesLocally, seriesLocally, type GroupQuestion, type Question } from "../questions";
@@ -23,6 +26,15 @@ export interface Call {
 }
 
 type Answer = (args: Record<string, unknown>) => unknown;
+
+/** The commands that sent the window every book, before session 26 of the audit: none is answered. */
+export const WHOLE_LIBRARY = ["library_find", "library_books"];
+
+/** The stand-ins put in place since the last `takeInstalled`: a test file checks none was asked for every book. */
+const installed: Backend[] = [];
+export function takeInstalled(): Backend[] {
+  return installed.splice(0);
+}
 
 /** Four authors, two series, a few tags and two languages; some books read. */
 export function madeUpBooks(count = 24): Book[] {
@@ -66,6 +78,8 @@ export class Backend {
   /** The library is on a disk without a recycle bin: what is removed goes to the library's bin. */
   noRecycleBin = false;
   readonly calls: Call[] = [];
+  /** The commands asked that would send every book (`WHOLE_LIBRARY`): none, in a window that works. */
+  readonly wholeAsked: string[] = [];
   private answers = new Map<string, Answer>();
 
   constructor(books: Book[] = madeUpBooks()) {
@@ -74,7 +88,7 @@ export class Backend {
 
   /** What the window is sent when it asks for the library. */
   view(): LibraryView {
-    return { folder: "D:/Books", folderReachable: true, importedAt: 1, thumbsDir: "D:/Data/thumbs", books: this.books, loadMs: 1 };
+    return { folder: "D:/Books", folderReachable: true, importedAt: 1, thumbsDir: "D:/Data/thumbs", books: this.books.length, loadMs: 1 };
   }
 
   /** Replaces the answer to one command. */
@@ -157,9 +171,9 @@ export class Backend {
         return {};
       case "enhance_queue":
         return { running: [], waiting: [], done: [], failed: [], asked: 0, finished: 0 };
-      case "library_find": {
-        const ids = findLocally(this.books, String(args.query ?? ""), (args.filters ?? {}) as Filters);
-        return { ids, ranked: false, corrected: [], ms: 1 };
+      case "library_numbers": {
+        const wanted = new Set((args.uuids as string[]) ?? []);
+        return this.books.flatMap((b) => (b.uuid && wanted.has(b.uuid) ? [[b.uuid, b.id]] : []));
       }
       case "library_facets":
         return facetsLocally(this.books);
@@ -251,11 +265,16 @@ export class Backend {
 
   /** Puts this stand-in in place of Tauri, for the test that runs. */
   install(): this {
+    installed.push(this);
     mockConvertFileSrc("windows");
     mockIPC(
       (cmd, payload) => {
         const args = (payload ?? {}) as Record<string, unknown>;
         this.calls.push({ cmd, args });
+        if (WHOLE_LIBRARY.includes(cmd)) {
+          this.wholeAsked.push(cmd);
+          throw { code: "internal", detail: `${cmd}: the window is sent no command's every book` };
+        }
         const own = this.answers.get(cmd);
         return own ? own(args) : this.ownAnswer(cmd, args);
       },

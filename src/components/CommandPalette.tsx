@@ -1,7 +1,7 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Book } from "../types";
-import { normalize, searchText, wideMatch, type AuthorInfo, type SeriesInfo } from "../library";
+import { normalize, searchText, wideMatch } from "../library";
 
 export interface Command {
   key: string;
@@ -21,8 +21,8 @@ interface Props {
    * there is one), not a rule of the palette's own.
    */
   findBooks: (query: string) => Promise<Book[]>;
-  series: SeriesInfo[];
-  authors: AuthorInfo[];
+  /** The series and the authors whose name holds what is typed, asked of the index. */
+  findGroups: (query: string) => Promise<{ series: string[]; authors: string[] }>;
   /** The shelves the user made. */
   shelves: { id: string; name: string }[];
   onBook: (book: Book) => void;
@@ -39,7 +39,7 @@ const MOST = { shelves: 5, series: 5, authors: 5, books: 12 };
  * The palette (Ctrl+K): every page and every action by its name, and the books, series and
  * authors of the library. Typed in, walked with the arrows, done with Enter.
  */
-export function CommandPalette({ commands, findBooks, series, authors, shelves, onBook, onSeries, onAuthor, onShelf, onClose }: Props) {
+export function CommandPalette({ commands, findBooks, findGroups, shelves, onBook, onSeries, onAuthor, onShelf, onClose }: Props) {
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
   const [at, setAt] = useState(0);
@@ -49,6 +49,8 @@ export function CommandPalette({ commands, findBooks, series, authors, shelves, 
   const typed = useDeferredValue(query);
   // the books found for what was typed (the answer comes later than the rest)
   const [booksFound, setBooksFound] = useState<{ typed: string; books: Book[] }>({ typed: "", books: [] });
+  // and the series and the authors (asked of the index too)
+  const [groupsFound, setGroupsFound] = useState<{ typed: string; series: string[]; authors: string[] }>({ typed: "", series: [], authors: [] });
   const asked = useRef(0);
   useEffect(() => {
     const mine = ++asked.current;
@@ -57,7 +59,12 @@ export function CommandPalette({ commands, findBooks, series, authors, shelves, 
       .then((books) => {
         if (mine === asked.current) setBooksFound({ typed, books: books.slice(0, MOST.books) });
       })
-      // (`findBooks` falls back on the window's own search: nothing is left to fail but the drawing)
+      // (an index that cannot be asked: no book is offered)
+      .catch(() => {});
+    findGroups(typed)
+      .then((groups) => {
+        if (mine === asked.current) setGroupsFound({ typed, ...groups });
+      })
       .catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps -- asked when what is typed changes: the window gives a new `findBooks` at each drawing
   }, [typed]);
@@ -71,14 +78,15 @@ export function CommandPalette({ commands, findBooks, series, authors, shelves, 
       return some;
     };
     for (const s of take(shelves, MOST.shelves, (s) => wideMatch(searchText(s.name), words))) out.push({ key: `shelf:${s.id}`, label: s.name, hint: t("shelves.title"), run: () => onShelf(s.id) });
-    for (const s of take(series, MOST.series, (s) => wideMatch(searchText(s.name), words)))
-      out.push({ key: `series:${s.name}`, label: s.name, hint: t("sort.fields.series"), run: () => onSeries(s.name) });
-    for (const a of take(authors, MOST.authors, (a) => wideMatch(searchText(a.name), words)))
-      out.push({ key: `author:${a.name}`, label: a.name, hint: t("sort.fields.authors"), run: () => onAuthor(a.name) });
+    const groups = groupsFound.typed === typed ? groupsFound : { series: [], authors: [] };
+    for (const name of take(groups.series, MOST.series, (name) => wideMatch(searchText(name), words)))
+      out.push({ key: `series:${name}`, label: name, hint: t("sort.fields.series"), run: () => onSeries(name) });
+    for (const name of take(groups.authors, MOST.authors, (name) => wideMatch(searchText(name), words)))
+      out.push({ key: `author:${name}`, label: name, hint: t("sort.fields.authors"), run: () => onAuthor(name) });
     if (booksFound.typed === typed) for (const b of booksFound.books) out.push({ key: `book:${b.id}`, label: b.title, hint: b.authors.join(", "), run: () => onBook(b) });
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the handlers and `t` are new at each of the window's drawings and do the same
-  }, [typed, commands, series, authors, shelves, booksFound]);
+  }, [typed, commands, shelves, booksFound, groupsFound]);
   const active = Math.min(at, found.length - 1);
 
   useEffect(() => {

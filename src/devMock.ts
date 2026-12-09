@@ -2,7 +2,7 @@
 // (without Tauri), it reads public/dev/library.json, public/dev/releases.json and
 // public/dev/thumbs/. These files are never committed (see .gitignore).
 import { foundStandIn } from "./devFound";
-import { facetsLocally, findLocally, type Filters, type Shelf, type ShelfSearch } from "./finding";
+import { facetsLocally, findLocally, type Shelf, type ShelfSearch } from "./finding";
 import type { Book } from "./types";
 import { askedBytes, askLocally, authorsLocally, linesLocally, seriesLocally, type GroupQuestion, type Question } from "./questions";
 import type { KnownReader } from "./readers";
@@ -170,6 +170,8 @@ export function installDevMock() {
       loadMs: 0,
     };
   };
+  /** What the window is sent of the library: how many books it has, not the books (session 26). */
+  const sentView = (view: Awaited<ReturnType<typeof libraryView>>) => (view ? { ...view, books: view.books.length } : null);
   // the e-readers this library knows, and what each held when last seen
   const knownReaders = async (): Promise<KnownReader[]> => {
     const books = (await readerShelf()).map((b) => b.book);
@@ -223,7 +225,7 @@ export function installDevMock() {
               }
             }
           }
-          const view = await libraryView();
+          const view = sentView(await libraryView());
           return view && params.has("readingfailed") ? { ...view, readingFailed: { code: "io", detail: "D:/Books/Armarius/Pratchett, Terry/Mort: access denied" } } : view;
         }
         // ?update in the address: a new version is waiting
@@ -432,7 +434,8 @@ export function installDevMock() {
           const books = await readerShelf();
           const finished = books.filter((b) => b.read?.status === "read" && !readBooks.has(b.book)).map((b) => b.book);
           for (const id of finished) readBooks.add(id);
-          return { books, markedRead: finished, latestFirmware: "4.38.23648", view: finished.length ? await libraryView() : null };
+          const marked = finished.length ? linesLocally(((await libraryView())?.books ?? []) as unknown as Book[], await knownReaders(), finished) : [];
+          return { books, markedRead: finished, latestFirmware: "4.38.23648", marked };
         }
         case "readers_known":
           return knownReaders();
@@ -651,10 +654,10 @@ export function installDevMock() {
           // (the Rust side tells nothing while it reads: this takes the time a real folder would)
           await new Promise((done) => setTimeout(done, 4000));
           const view = await libraryView();
-          const books = (view?.books as unknown[] | undefined)?.length ?? 0;
+          const books = view?.books.length ?? 0;
           const left = found.answer("library_found") as { conflicts: { copy: { path: string } }[]; unfinished: { path: string }[] };
           return {
-            view,
+            view: sentView(view),
             report: {
               books,
               added: 0,
@@ -699,28 +702,27 @@ export function installDevMock() {
         }
         // Finding: no index here, the window's own plain search answers; the shelves live until
         // the page is closed
-        case "library_find": {
-          // (?slowfind=1500 in the address: the answer comes that late, as from a large index)
-          const slow = Number(new URLSearchParams(location.search).get("slowfind") ?? 0);
-          if (slow > 0) await new Promise((done) => window.setTimeout(done, slow));
-          const view = await libraryView();
-          const started = performance.now();
-          const ids = findLocally((view?.books ?? []) as unknown as Book[], String(args?.query ?? ""), (args?.filters ?? {}) as Filters);
-          return { ids, ranked: false, corrected: [], ms: performance.now() - started };
-        }
         case "library_facets": {
           const view = await libraryView();
           return facetsLocally((view?.books ?? []) as unknown as Book[]);
         }
         // The questions of version 0.7, answered as `questions.ts` answers them (the plain
-        // search, the index's orders); not asked by the window yet (session 25)
+        // search, the index's orders)
         case "library_ask": {
+          // (?slowfind=1500 in the address: the answer comes that late, as from a large index)
+          const slow = Number(new URLSearchParams(location.search).get("slowfind") ?? 0);
+          if (slow > 0) await new Promise((done) => window.setTimeout(done, slow));
           const books = ((await libraryView())?.books ?? []) as unknown as Book[];
           return askedBytes(askLocally(books, await knownReaders(), args?.question as Question));
         }
         case "library_lines": {
           const books = ((await libraryView())?.books ?? []) as unknown as Book[];
           return linesLocally(books, await knownReaders(), (args?.ids as number[] | undefined) ?? []);
+        }
+        case "library_numbers": {
+          const wanted = new Set((args?.uuids as string[] | undefined) ?? []);
+          const books = ((await libraryView())?.books ?? []) as unknown as Book[];
+          return books.flatMap((b) => (b.uuid && wanted.has(b.uuid) ? [[b.uuid, b.id]] : []));
         }
         case "library_series":
           return seriesLocally(((await libraryView())?.books ?? []) as unknown as Book[], args?.question as GroupQuestion);

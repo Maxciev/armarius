@@ -4,8 +4,7 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import type { Book } from "./types";
-import type { AuthorInfo, SeriesInfo } from "./library";
-import { sayPut, type Shelf, type Shelves } from "./finding";
+import { sayPut, type Filters, type Shelf, type Shelves } from "./finding";
 import type { Menu } from "./components/ContextMenu";
 import type { Point } from "./bookList";
 import type { useBookActions } from "./bookActions";
@@ -20,9 +19,10 @@ import { layered } from "./popover";
  * The books chosen on the wall or in the table, by their numbers (session 25 of the audit): a
  * choice, Ctrl+A and what leaves the page need no book's line. `listed`: the numbers of the books
  * of the page shown, in order, when it is a wall or a table of books; `page`: the page shown
- * (another page, none is chosen); `bookOf`: a book by its number, for an action on those chosen.
+ * (another page, none is chosen); `booksOf`: the books of these numbers, for an action on those
+ * chosen (their lines, those not kept asked of the index).
  */
-export function useChoosing(listed: readonly number[] | null, page: object, editable: boolean, listAwaited: boolean, bookOf: (id: number) => Book | undefined) {
+export function useChoosing(listed: readonly number[] | null, page: object, editable: boolean, listAwaited: boolean, booksOf: (ids: readonly number[]) => Promise<Book[]>) {
   const [selection, setSelection] = useState<Selection>(NOTHING);
   // a book that left the page (removed, filtered out) is no longer chosen; another page, none is
   useEffect(() => {
@@ -37,7 +37,7 @@ export function useChoosing(listed: readonly number[] | null, page: object, edit
     return true;
   };
   /** The books chosen, in the order shown, as an action needs them (looked up then, not at each drawing). */
-  const chosenBooks = useCallback((): Book[] => (listed && selection.ids.size ? listed.filter((id) => selection.ids.has(id)).flatMap((id) => bookOf(id) ?? []) : []), [listed, selection, bookOf]);
+  const chosenBooks = useCallback((): Promise<Book[]> => (listed && selection.ids.size ? booksOf(listed.filter((id) => selection.ids.has(id))) : Promise.resolve([])), [listed, selection, booksOf]);
   return { selection, setSelection, chosenBooks, chosenCount: selection.ids.size, chooseAll };
 }
 
@@ -46,12 +46,11 @@ interface MenuOptions {
   shelves: Shelves;
   /** The shelf whose page is shown, if any. */
   userShelf: Shelf | undefined;
-  /** The series and the authors, made from the library held when a menu asks for them (session 26 asks the index). */
-  series: () => SeriesInfo[];
-  authors: () => AuthorInfo[];
+  /** The books a filter keeps (a series', an author's), asked of the index when their menu opens. */
+  booksOfGroup: (filters: Filters) => Promise<Book[]>;
   selection: Selection;
   setSelection: (selection: Selection | ((now: Selection) => Selection)) => void;
-  chosenBooks: () => Book[];
+  chosenBooks: () => Promise<Book[]>;
   chooseAll: () => boolean;
   actions: ReturnType<typeof useBookActions>;
   openBook: (book: Book) => void;
@@ -73,8 +72,7 @@ export function useBookMenus({
   editable,
   shelves,
   userShelf,
-  series,
-  authors,
+  booksOfGroup,
   selection,
   setSelection,
   chosenBooks,
@@ -133,17 +131,17 @@ export function useBookMenus({
     smartShelf: smartShelf ? { name: smartShelf.name, openSearch: () => openShelfSearch(smartShelf) } : undefined,
   };
   /** The menu of a book; of all the books chosen when it is one of them. */
-  const openBookMenu = (book: Book, at: Point, choosable = true) => {
+  const openBookMenu = async (book: Book, at: Point, choosable = true) => {
     const chosen = choosable && selection.ids.has(book.id);
-    const books = chosen ? chosenBooks() : [book];
+    const books = chosen ? await chosenBooks() : [book];
     setMenu({
       at,
       title: books.length === 1 ? books[0].title : t("count.books", { count: books.length }),
       items: bookMenu(t, { books, editable: !!editable, choosable: choosable && !!editable, chosen }, { ...menuActions, shelve: editable ? (all) => openShelvesMenu(all, at) : undefined }),
     });
   };
-  const openSeriesMenu = (name: string, at: Point) => {
-    const books = series().find((s) => s.name === name)?.books ?? [];
+  const openSeriesMenu = async (name: string, at: Point) => {
+    const books = await booksOfGroup({ series: name });
     setMenu({
       at,
       title: name,
@@ -156,8 +154,8 @@ export function useBookMenus({
       }),
     });
   };
-  const openAuthorMenu = (name: string, at: Point) => {
-    const books = authors().find((a) => a.name === name)?.books ?? [];
+  const openAuthorMenu = async (name: string, at: Point) => {
+    const books = await booksOfGroup({ author: name });
     setMenu({
       at,
       title: name,

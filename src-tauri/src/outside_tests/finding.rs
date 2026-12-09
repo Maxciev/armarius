@@ -13,8 +13,8 @@ fn four_books(root: &Path) -> (std::path::PathBuf, std::path::PathBuf, Vec<(Stri
     let made = |id, title| Made { id, title, author: "Tove Jansson", cover: None };
     let (folder, data) =
         library_of(root, &[made("card-1", "Comet in Moominland"), made("card-2", "Finn Family Moomintroll"), made("card-3", "Moominsummer Madness"), made("card-4", "Moominland Midwinter")]);
-    let view = library::load(&data).unwrap().unwrap();
-    let ids = view.books.iter().map(|b| (b.uuid.clone().unwrap(), b.id)).collect();
+    assert_eq!(library::load(&data).unwrap().unwrap().books, 4);
+    let ids = crate::folder::index::load(&data).unwrap().iter().map(|b| (b.uuid.clone().unwrap(), b.id)).collect();
     (folder, data, ids)
 }
 

@@ -26,16 +26,17 @@ fn a_library_folder_opens_with_its_books_and_their_thumbnails() {
     // (the thumbnails are made once the library is open, on a thread of their own)
     crate::folder::index::wait_for_thumbs(&data);
     assert_eq!((view.folder.as_str(), view.folder_reachable, view.reading_failed.is_none()), (folder.to_string_lossy().as_ref(), true, true));
-    let mut titles: Vec<&str> = view.books.iter().map(|b| b.title.as_str()).collect();
+    let books = crate::folder::index::load(&data).unwrap();
+    let mut titles: Vec<&str> = books.iter().map(|b| b.title.as_str()).collect();
     titles.sort();
     assert_eq!(titles, ["Lavinia", "The Dispossessed"]);
     // the book with a cover has a thumbnail, 360 pixels high, named after its card
-    let with = view.books.iter().find(|b| b.title == "The Dispossessed").unwrap();
+    let with = books.iter().find(|b| b.title == "The Dispossessed").unwrap();
     assert_eq!(with.thumb.as_deref(), Some(thumb_name("card-a").as_str()));
     let thumb = image::open(thumbs_dir(&data).join(thumb_name("card-a"))).unwrap();
     assert_eq!((thumb.width(), thumb.height()), (240, 360));
     // the one without has none
-    let without = view.books.iter().find(|b| b.title == "Lavinia").unwrap();
+    let without = books.iter().find(|b| b.title == "Lavinia").unwrap();
     assert!(!without.has_cover && without.thumb.is_none());
     crate::folder::index::close(&data);
     let _ = fs::remove_dir_all(&root);
@@ -51,7 +52,10 @@ fn a_library_whose_folder_is_unplugged_opens_with_the_books_it_had() {
     let after = library::load(&data).unwrap().unwrap();
     assert!(!after.folder_reachable);
     assert!(after.reading_failed.is_none(), "a folder not there is not a failure to read it");
-    assert_eq!(after.books.iter().map(|b| (b.id, &b.title)).collect::<Vec<_>>(), before.books.iter().map(|b| (b.id, &b.title)).collect::<Vec<_>>());
+    assert_eq!((after.books, before.books), (2, 2));
+    let mut titles: Vec<String> = crate::folder::index::load(&data).unwrap().into_iter().map(|b| b.title).collect();
+    titles.sort();
+    assert_eq!(titles, ["Lavinia", "The Dispossessed"]);
     // plugged in again, it is read as before
     fs::rename(root.join("elsewhere"), &folder).unwrap();
     assert!(library::load(&data).unwrap().unwrap().folder_reachable);
@@ -87,7 +91,7 @@ fn a_cover_that_is_not_a_picture_or_too_large_to_decode_leaves_its_book_without_
         ],
     );
     let view = library::load(&data).unwrap().unwrap();
-    assert_eq!(view.books.len(), 3);
+    assert_eq!(view.books, 3);
     assert!(view.reading_failed.is_none());
     crate::folder::index::wait_for_thumbs(&data);
     assert!(!thumbs_dir(&data).join(thumb_name("card-text")).exists());

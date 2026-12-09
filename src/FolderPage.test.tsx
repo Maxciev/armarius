@@ -4,14 +4,19 @@
 // leads there, the library's own bin. The Rust side is stood in for by `testing/backend.ts`, its
 // answers for this page by the made-up state of `devFound.ts` (the one the browser shows).
 import "./testing/window";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "./i18n";
 import App from "./App";
 import "./testing/pages";
-import { Backend } from "./testing/backend";
+import { Backend, takeInstalled } from "./testing/backend";
 import { foundStandIn } from "./devFound";
+
+// (no command that would send the window every book: session 26 of the audit)
+afterEach(() => {
+  for (const backend of takeInstalled()) expect(backend.wholeAsked).toEqual([]);
+});
 
 const COMMANDS = [
   "library_found",

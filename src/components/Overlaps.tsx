@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { sayFailed } from "../messages";
 import { sayWhereItWent } from "../libraryBin";
@@ -8,9 +8,12 @@ import type { Book, Gone, LibraryView, OverlapsFound } from "../types";
 import { errorMessage, thumbUrl } from "../library";
 import { readableFormat } from "../reading";
 import { confirmFirst } from "../dialogs";
+import { useLibraryEvents, type LibraryEvents } from "../libraryEvents";
 
 interface Props {
   lib: LibraryView;
+  /** What changed in the library: books that left it are no longer shown. */
+  events: LibraryEvents;
   /** Opens a book in Armarius's reader. */
   onRead: (book: Book) => void;
   /** Opens a book's page. */
@@ -28,7 +31,7 @@ let last: OverlapsFound | null = null;
  * the books; it removes nothing by itself: the user reads, looks at each book, and decides. A
  * book can be removed from here, once the user said yes: its folder goes to the recycle bin.
  */
-export function Overlaps({ lib, onRead, onOpenBook, onRemoved }: Props) {
+export function Overlaps({ lib, events, onRead, onOpenBook, onRemoved }: Props) {
   const { t, i18n } = useTranslation();
   const [found, setFound] = useState<OverlapsFound | null>(last);
   const [running, setRunning] = useState<{ done: number; total: number } | null>(null);
@@ -36,9 +39,22 @@ export function Overlaps({ lib, onRead, onOpenBook, onRemoved }: Props) {
   const nf = new Intl.NumberFormat(i18n.language);
   const percent = new Intl.NumberFormat(i18n.language, { style: "percent" });
 
-  // books that left the library since are no longer shown
-  const here = new Set(lib.books.map((b) => b.id));
-  const wholes = (found?.wholes ?? []).filter((w) => here.has(w.book.id)).map((w) => ({ ...w, parts: w.parts.filter((p) => here.has(p.book.id)) }));
+  // books that left the library since are no longer shown: asked of the index when found, and when books go
+  const [here, setHere] = useState<Set<number> | null>(null);
+  const foundIds = useMemo(() => [...new Set((found?.wholes ?? []).flatMap((w) => [w.book.id, ...w.parts.map((p) => p.book.id)]))], [found]);
+  const lookHere = useCallback(() => {
+    if (!foundIds.length) return;
+    invoke<Book[]>("library_lines", { ids: foundIds }).then(
+      (books) => setHere(new Set(books.map((b) => b.id))),
+      () => {},
+    );
+  }, [foundIds]);
+  useEffect(lookHere, [lookHere, lib.importedAt]);
+  useLibraryEvents(events, (event) => {
+    if (event.kind !== "books") lookHere();
+  });
+  const isHere = (id: number) => !here || here.has(id);
+  const wholes = (found?.wholes ?? []).filter((w) => isHere(w.book.id)).map((w) => ({ ...w, parts: w.parts.filter((p) => isHere(p.book.id)) }));
   const shown = wholes.filter((w) => w.parts.length);
 
   useEffect(() => {

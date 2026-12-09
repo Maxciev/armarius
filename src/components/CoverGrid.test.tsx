@@ -29,7 +29,7 @@ vi.mock("../library", async (original) => {
 });
 
 const BOOKS = madeUpBooks(600);
-const LIB: LibraryView = { folder: "D:/Books", folderReachable: true, importedAt: 1, thumbsDir: "D:/Data/thumbs", books: BOOKS, loadMs: 1 };
+const LIB: LibraryView = { folder: "D:/Books", folderReachable: true, importedAt: 1, thumbsDir: "D:/Data/thumbs", books: BOOKS.length, loadMs: 1 };
 
 const IDS = BOOKS.map((b) => b.id);
 const HELD = heldLines(BOOKS);

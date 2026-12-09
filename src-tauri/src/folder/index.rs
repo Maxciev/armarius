@@ -1072,6 +1072,43 @@ pub fn load(data: &Path) -> AppResult<Vec<Book>> {
     read_books(data).map_err(|error| if error.code == "database" { when_damaged(data, error) } else { error })
 }
 
+/// How many books the index holds: what the library's opening tells the window, which asks the
+/// books themselves of the index as it shows them (`find::ask`, `find::lines`). An index found
+/// damaged on the way is set aside, as by `load`.
+pub fn count(data: &Path) -> AppResult<usize> {
+    let counted = || -> AppResult<usize> { Ok(open(data)?.query_row("SELECT count(*) FROM books", [], |r| r.get::<_, i64>(0))? as usize) };
+    counted().map_err(|error| if error.code == "database" { when_damaged(data, error) } else { error })
+}
+
+/// Some books of the index, by their numbers, in the order asked (a number it does not hold is
+/// left out): what a command needs of the books it is given, without reading the library.
+pub fn books(data: &Path, ids: &[i64]) -> AppResult<Vec<Book>> {
+    Ok(super::find::lines(data, None, ids)?.into_iter().map(|line| line.book).collect())
+}
+
+/// Every book of the index with only its number, uuid, title, authors and formats (the rest left
+/// empty): what a look through the whole library for a title (the series found online) or for
+/// what a reader can take (`convert_plans`) needs, read without the rest of each book.
+pub fn slim(data: &Path) -> AppResult<Vec<Book>> {
+    let read = || -> AppResult<Vec<Book>> {
+        let conn = open(data)?;
+        let mut stmt = conn.prepare("SELECT id, uuid, json_extract(view, '$.title'), json_extract(view, '$.authors'), json_extract(view, '$.formats') FROM books ORDER BY id")?;
+        let list = |text: Option<String>| -> Vec<String> { text.and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default() };
+        let rows = stmt.query_map([], |r| {
+            Ok(Book {
+                id: r.get(0)?,
+                uuid: Some(r.get::<_, String>(1)?),
+                title: r.get::<_, Option<String>>(2)?.unwrap_or_default(),
+                authors: list(r.get(3)?),
+                formats: list(r.get(4)?),
+                ..Book::default()
+            })
+        })?;
+        Ok(rows.collect::<Result<Vec<_>, _>>()?)
+    };
+    read().map_err(|error| if error.code == "database" { when_damaged(data, error) } else { error })
+}
+
 fn read_books(data: &Path) -> AppResult<Vec<Book>> {
     let conn = open(data)?;
     let mut stmt = conn.prepare("SELECT view FROM books ORDER BY id")?;

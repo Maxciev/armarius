@@ -13,17 +13,13 @@ function asking(kept?: number) {
   const asked: number[][] = [];
   const answers: ((books: Book[]) => void)[] = [];
   const refusals: ((error: unknown) => void)[] = [];
-  const lines = new Lines(
-    (ids) => {
-      asked.push(ids);
-      return new Promise<Book[]>((resolve, reject) => {
-        answers.push(resolve);
-        refusals.push(reject);
-      });
-    },
-    (ids) => BOOKS.filter((b) => ids.includes(b.id)),
-    kept,
-  );
+  const lines = new Lines((ids) => {
+    asked.push(ids);
+    return new Promise<Book[]>((resolve, reject) => {
+      answers.push(resolve);
+      refusals.push(reject);
+    });
+  }, kept);
   /** Answers the last question from the made-up books. */
   const answer = async () => {
     answers[answers.length - 1](BOOKS.filter((b) => asked[asked.length - 1].includes(b.id)));
@@ -100,12 +96,25 @@ describe("the lines kept", () => {
     expect(asked).toEqual([[5]]);
   });
 
-  it("falls back on the books held when the index cannot be asked", async () => {
-    const { lines, refusals } = asking();
+  it("draws nothing for lines the index cannot give, and asks them again at the next drawing, not at once", async () => {
+    const { lines, asked, refusals, answer } = asking();
+    const drawn: number[] = [];
+    lines.subscribe(() => drawn.push(lines.version()));
     lines.need([7, 8]);
     await settle();
     refusals[0]({ code: "indexBusy" });
     await settle();
+    expect(lines.get(7)).toBeUndefined();
+    // (no drawing for nothing come: the window does not ask again by itself)
+    expect(drawn).toEqual([]);
+    expect(asked).toHaveLength(1);
+    lines.need([7, 8]);
+    await settle();
+    expect(asked).toEqual([
+      [7, 8],
+      [7, 8],
+    ]);
+    await answer();
     expect(lines.get(7)?.title).toBe("Book 007");
   });
 

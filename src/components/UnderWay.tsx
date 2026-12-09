@@ -3,6 +3,7 @@
 // Under them, the library folder: watched, or not and why, with "Read the folder again".
 
 import { useEffect, useRef } from "react";
+import { invoke } from "@tauri-apps/api/core";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import type { Book, LibraryView, WatchState } from "../types";
@@ -93,23 +94,27 @@ function coversLine(t: TFunction, language: string, line: EnhanceLine): Line {
  * Once the covers' line is over, what it did is said in the list of messages: the covers enhanced,
  * and those that could not be, each with its book (several in one message).
  */
-function useCoversSaid(line: EnhanceLine, books: readonly Book[]) {
+function useCoversSaid(line: EnhanceLine) {
   const { t, i18n } = useTranslation();
   const busy = enhancing(line);
   const was = useRef(busy);
-  const known = useRef(books);
-  useEffect(() => {
-    known.current = books;
-  }, [books]);
   useEffect(() => {
     const ended = was.current && !busy;
     was.current = busy;
     if (!ended) return;
     const nf = new Intl.NumberFormat(i18n.language);
     if (line.done.length) say(t("enhance.over", { count: line.done.length, n: nf.format(line.done.length) }));
-    const title = (id: number) => known.current.find((b) => b.id === id)?.title;
-    if (line.failed.length > 3) sayFailed(t("said.coversNotEnhanced", { n: nf.format(line.failed.length) }), line.failed[0].error, { about: title(line.failed[0].book) });
-    else for (const f of line.failed) sayFailed(t("said.coverNotEnhanced"), f.error, { about: title(f.book) });
+    if (!line.failed.length) return;
+    // the titles of the books whose covers failed, asked of the index (said without, if it cannot answer)
+    const failed = line.failed;
+    const ids = failed.length > 3 ? [failed[0].book] : failed.map((f) => f.book);
+    invoke<Book[]>("library_lines", { ids })
+      .catch((): Book[] => [])
+      .then((books) => {
+        const title = (id: number) => books.find((b) => b.id === id)?.title;
+        if (failed.length > 3) sayFailed(t("said.coversNotEnhanced", { n: nf.format(failed.length) }), failed[0].error, { about: title(failed[0].book) });
+        else for (const f of failed) sayFailed(t("said.coverNotEnhanced"), f.error, { about: title(f.book) });
+      });
   }, [busy, line, t, i18n.language]);
 }
 
@@ -143,7 +148,7 @@ export function UnderWay({ lib, watch, onReadAgain, readBusy }: Props) {
   const { t, i18n } = useTranslation();
   const jobs = useJobs();
   const covers = useEnhanceLine();
-  useCoversSaid(covers, lib?.books ?? []);
+  useCoversSaid(covers);
 
   const lines: Line[] = jobs.map((job: Job) => ({
     key: job.work.kind,

@@ -1,14 +1,20 @@
-import { useEffect, useMemo, useState, type RefObject } from "react";
+import { useCallback, useEffect, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import type { LibraryView } from "../types";
-import { normalize, sortSeries, thumbUrl, yearRange, type SeriesInfo } from "../library";
+import { thumbUrl, yearRange } from "../library";
 import type { Point } from "../bookList";
 import { GroupGrid } from "./GroupGrid";
 import { remember, remembered } from "../keys";
+import { useGroupPages, type GroupPages } from "../groupPages";
+import { useLines, type LineSource } from "../lines";
+import type { LibraryEvents } from "../libraryEvents";
+import type { SeriesLine } from "../questions";
 
 interface Props {
   lib: LibraryView;
-  series: SeriesInfo[];
+  /** The lines of the books, for the covers of each card. */
+  lines: LineSource;
+  events: LibraryEvents;
   query: string;
   onOpen: (name: string) => void;
   /** A right click, or the menu key. */
@@ -21,27 +27,68 @@ const ORDERS: Order[] = ["size", "name"];
 // the order chosen, kept on this device
 const KEPT = "armarius.series.order";
 
-export function SeriesList({ lib, series, query, onOpen, onMenu, scrollRef }: Props) {
+/**
+ * The covers of the cards drawn: the lines of their first books, wanted while they are drawn.
+ * `firsts`: a row's first books.
+ */
+export function useCardCovers<T>(pages: GroupPages<T>, lines: LineSource, firsts: (row: T) => number[], who: string) {
+  const [drawn, setDrawn] = useState<[number, number] | null>(null);
+  const onDrawn = useCallback(
+    (from: number, to: number) => {
+      pages.need(from, to);
+      setDrawn((now) => (now && now[0] === from && now[1] === to ? now : [from, to]));
+    },
+    [pages],
+  );
+  const version = pages.version();
+  useEffect(() => {
+    if (!drawn) return;
+    const ids: number[] = [];
+    for (let index = drawn[0]; index <= drawn[1]; index++) {
+      const row = pages.get(index);
+      if (row) ids.push(...firsts(row));
+    }
+    if (ids.length) lines.need(ids, who);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `firsts` is the same rule at each drawing; the rows that came change `version`
+  }, [drawn, pages, version, lines, who]);
+  // (drawn again as the covers' lines come)
+  useLines(lines);
+  return onDrawn;
+}
+
+/** The three covers of a card, fanned out: those of its first books, as their lines come. */
+export function CardStack({ lib, lines, ids }: { lib: LibraryView; lines: LineSource; ids: number[] }) {
+  return (
+    <span className="stack" aria-hidden="true">
+      {ids
+        .slice(0, 3)
+        .map((id, i) => {
+          const book = lines.get(id);
+          const src = book ? thumbUrl(lib, book) : null;
+          return src ? <img key={i} src={src} alt="" loading="lazy" className={`stack-${i}`} draggable={false} /> : <span key={i} className={`stack-${i} stack-empty`} />;
+        })
+        .reverse()}
+    </span>
+  );
+}
+
+const yearText = (year: number | null) => (year === null ? "" : String(year));
+
+export function SeriesList({ lib, lines, events, query, onOpen, onMenu, scrollRef }: Props) {
   const { t, i18n } = useTranslation();
   const [order, setOrder] = useState<Order>(() => remembered(KEPT, ORDERS, "size"));
   useEffect(() => remember(KEPT, order), [order]);
-  const shown = useMemo(() => {
-    const words = normalize(query).split(" ").filter(Boolean);
-    const list = series.filter((s) => {
-      if (words.length === 0) return true;
-      const hay = normalize([s.name, ...s.authors].join(" "));
-      return words.every((w) => hay.includes(w));
-    });
-    return sortSeries(list, order);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the language changes the order (collation): a dependency the rule cannot see
-  }, [series, query, order, i18n.language]);
+  // the series for what is typed (their names, any field of their books), a page at a time
+  const pages = useGroupPages("series", query, order, i18n.language, events);
+  const onDrawn = useCardCovers(pages, lines, (s: SeriesLine) => s.firsts, "series");
+  const total = pages.total ?? 0;
 
   return (
     <>
       <header className="page-head">
         <div>
           <h1>{t("series.title")}</h1>
-          <p className="muted">{query ? t("series.results", { count: shown.length, query }) : t("count.series", { count: shown.length })}</p>
+          <p className="muted">{pages.total === null ? " " : query ? t("series.results", { count: total, query }) : t("count.series", { count: total })}</p>
         </div>
         <div className="chips" role="group" aria-label={t("series.sortAria")}>
           <button type="button" className="chip" aria-pressed={order === "size"} onClick={() => setOrder("size")}>
@@ -53,24 +100,19 @@ export function SeriesList({ lib, series, query, onOpen, onMenu, scrollRef }: Pr
         </div>
       </header>
       <GroupGrid
-        items={shown}
+        count={total}
+        item={(index) => pages.get(index)}
+        list={pages}
+        onDrawn={onDrawn}
         name={(s) => s.name}
         onOpen={onOpen}
         onMenu={onMenu}
         scrollRef={scrollRef}
         card={(s) => {
-          const years = yearRange(s.firstYear, s.lastYear);
+          const years = yearRange(yearText(s.firstYear), yearText(s.lastYear));
           return (
             <>
-              <span className="stack" aria-hidden="true">
-                {s.books
-                  .slice(0, 3)
-                  .map((b, i) => {
-                    const src = thumbUrl(lib, b);
-                    return src ? <img key={i} src={src} alt="" loading="lazy" className={`stack-${i}`} draggable={false} /> : <span key={i} className={`stack-${i} stack-empty`} />;
-                  })
-                  .reverse()}
-              </span>
+              <CardStack lib={lib} lines={lines} ids={s.firsts} />
               <span className="series-name" dir="auto">
                 {s.name}
               </span>
@@ -78,7 +120,7 @@ export function SeriesList({ lib, series, query, onOpen, onMenu, scrollRef }: Pr
                 {s.authors.slice(0, 2).join(", ") + (s.authors.length > 2 ? "…" : "")}
               </span>
               <span className="pill">
-                {t("count.books", { count: s.books.length })}
+                {t("count.books", { count: s.books })}
                 {years ? ` · ${years}` : ""}
               </span>
             </>

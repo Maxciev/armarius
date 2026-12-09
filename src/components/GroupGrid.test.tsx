@@ -14,7 +14,7 @@ function Page({ onOpen = () => {} }: { onOpen?: (name: string) => void }) {
   const scrollRef = useRef<HTMLElement>(null);
   return (
     <main ref={scrollRef}>
-      <GroupGrid items={AUTHORS} name={(a) => a} card={(a) => <span>{a}</span>} onOpen={onOpen} scrollRef={scrollRef} />
+      <GroupGrid count={AUTHORS.length} item={(i) => AUTHORS[i]} list={AUTHORS} name={(a) => a} card={(a) => <span>{a}</span>} onOpen={onOpen} scrollRef={scrollRef} />
     </main>
   );
 }

@@ -17,16 +17,16 @@ fn main() {
     let data = PathBuf::from(args.next().expect("the copy of the data folder"));
     let name = args.next().expect("a series name");
     let language = args.next().unwrap_or_else(|| "en".into());
-    let view = library::load(&data).expect("library").expect("a library");
+    let all = library::every_book(&data).expect("library").expect("a library");
     let real_data = std::env::var("APPDATA").map(|d| PathBuf::from(d).join("app.armarius")).unwrap_or_default();
     let token = armarius_lib::settings::hardcover_token(&armarius_lib::settings::load_for_sources(&real_data));
     println!("Hardcover: {}", if token.is_some() { "asked" } else { "no key" });
     let started = std::time::Instant::now();
-    let found = series_search::find(&Http::new(), &name, &language, token.as_deref(), &view.books).expect("search");
+    let found = series_search::find(&Http::new(), &name, &language, token.as_deref(), &all).expect("search");
     for source in &found.sources {
         println!("{:<10} {:>4} works  {}  {}", source.source, source.listed, source.name, source.url);
     }
-    let books: HashMap<i64, _> = view.books.iter().map(|b| (b.id, b)).collect();
+    let books: HashMap<i64, _> = all.iter().map(|b| (b.id, b)).collect();
     for m in &found.matches {
         let b = books[&m.book];
         println!("  [{}] {} — {} ({})", m.source, b.title, b.authors.join(", "), b.series.as_deref().unwrap_or("no series"));

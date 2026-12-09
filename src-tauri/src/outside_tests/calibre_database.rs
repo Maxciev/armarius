@@ -111,11 +111,12 @@ fn a_calibre_library_taken_in_keeps_its_authors_and_series_of_its_own() {
     let library = root.join("Calibre Library");
     richer_library(&library);
     let report = adopt(&root.join("data"), &library, 1_795_429_800, &AtomicBool::new(false), |_| {}).unwrap();
-    let view = report.view.unwrap();
-    let mort = view.books.iter().find(|b| b.id == 7).unwrap();
+    assert_eq!(report.view.unwrap().books, report.books);
+    let books = crate::folder::index::load(&root.join("data")).unwrap();
+    let mort = books.iter().find(|b| b.id == 7).unwrap();
     assert_eq!(mort.custom_series.iter().map(|s| (s.label.as_str(), s.value.as_str(), s.index)).collect::<Vec<_>>(), [("cycle", "Death", Some(1.0))]);
     assert_eq!(mort.series.as_deref(), Some("Discworld"));
-    let sourcery = view.books.iter().find(|b| b.id == 9).unwrap();
+    let sourcery = books.iter().find(|b| b.id == 9).unwrap();
     assert_eq!(sourcery.authors, ["Terry Pratchett", "Gaiman, Neil"]);
     crate::folder::index::close(&root.join("data"));
     let _ = fs::remove_dir_all(&root);

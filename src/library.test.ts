@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { Book } from "./types";
-import { NO_LANGUAGE, bookLanguageKeys, cardSearchText, inLanguage, languageCounts, normalize, searchText, shelfBooks, wideMatch } from "./library";
+import { NO_LANGUAGE, bookLanguageKeys, inLanguage, languageCounts, normalize, searchText, wideMatch } from "./library";
+import { askLocally } from "./questions";
+import type { Filters } from "./finding";
 
 let next = 1;
 function book(title: string, more: Partial<Book> & { cycle?: [string, number | null] } = {}): Book {
@@ -28,7 +30,7 @@ function book(title: string, more: Partial<Book> & { cycle?: [string, number | n
   };
 }
 
-describe("the books of an author or a cycle", () => {
+describe("the books of an author or a cycle, as the index answers them", () => {
   const books = [
     book("The Highwayman", { pubdate: "2004-01-01" }),
     book("Exile", { series: "Forgotten Realms", seriesIndex: 2, cycle: ["Dark Elf Trilogy", 2] }),
@@ -39,6 +41,12 @@ describe("the books of an author or a cycle", () => {
     book("Elminster", { authors: ["Ed Greenwood"], series: "Forgotten Realms", seriesIndex: 3 }),
     book("Stone of Tymora", { authors: ["R.A. Salvatore", "Geno Salvatore"], pubdate: "2008-01-01" }),
   ];
+  // (an author's shelf asks the reading order, a cycle's the order of its numbers: `App.tsx`)
+  const shelfBooks = (all: Book[], by: "author" | "cycle", name: string) => {
+    const filters: Filters = by === "author" ? { author: name } : { cycle: name };
+    const asked = askLocally(all, [], { query: "", filters, order: by === "author" ? "reading" : "cycleIndex", descending: false, relevance: false });
+    return asked.ids.map((id) => all.find((b) => b.id === id)!);
+  };
 
   it("lists an author's series in order, then the books on their own, oldest first", () => {
     expect(shelfBooks(books, "author", "R.A. Salvatore").map((b) => b.title)).toEqual([
@@ -74,20 +82,17 @@ describe('the wide search of "To organize"', () => {
   };
   const twins = { title: "Time of the Twins", authors: ["Margaret Weis"], series: null, customSeries: [], tags: [], path: "Margaret Weis/Time of the Twins (1828)" };
 
+  // (since session 26 the cards are searched by the index; the summaries, the palette's names
+  // and the sources' answers still by this wide search)
   it("does not count spaces", () => {
-    const text = cardSearchText(krynn as unknown as Book);
+    const text = searchText([krynn.title, ...krynn.authors].join(" "));
     expect(wideMatch(text, words("Dragonlance"))).toBe(true);
     expect(wideMatch(text, words("dragon lance"))).toBe(true);
     expect(wideMatch(searchText("Dragonlance Chronicles"), words("Dragon Lance"))).toBe(true);
   });
 
-  it("reads the tags and the folder", () => {
-    expect(wideMatch(cardSearchText(krynn as unknown as Book), words("age of dreams"))).toBe(true);
-    expect(wideMatch(cardSearchText(twins as unknown as Book), words("1828"))).toBe(true);
-  });
-
   it("needs every word", () => {
-    expect(wideMatch(cardSearchText(twins as unknown as Book), words("dragonlance"))).toBe(false);
+    expect(wideMatch(searchText([twins.title, ...twins.authors].join(" ")), words("dragonlance"))).toBe(false);
     expect(wideMatch(searchText("The dragons of Krynn"), words("krynn twins"))).toBe(false);
   });
 });

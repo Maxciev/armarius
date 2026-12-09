@@ -82,124 +82,25 @@ export function yearRange(first: string, last: string): string {
   return first === last ? first : `${first}–${last}`;
 }
 
-function collator() {
-  return new Intl.Collator(i18n.language, { sensitivity: "base", numeric: true });
-}
-
-export function buildSeries(books: Book[]): SeriesInfo[] {
-  const map = new Map<string, Book[]>();
-  for (const book of books) {
-    if (!book.series) continue;
-    const list = map.get(book.series);
-    if (list) list.push(book);
-    else map.set(book.series, [book]);
-  }
-  const out: SeriesInfo[] = [];
-  for (const [name, list] of map) {
-    list.sort((a, b) => a.seriesIndex - b.seriesIndex || a.sort.localeCompare(b.sort));
-    const counts = new Map<string, number>();
-    for (const book of list) for (const a of book.authors) counts.set(a, (counts.get(a) ?? 0) + 1);
-    const authors = [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([a]) => a);
-    const years = list.map(year).filter(Boolean).sort();
-    out.push({ name, books: list, authors, firstYear: years[0] ?? "", lastYear: years[years.length - 1] ?? "" });
-  }
-  return out;
-}
-
-export function sortSeries(series: SeriesInfo[], order: "size" | "name"): SeriesInfo[] {
-  const c = collator();
-  return order === "size" ? [...series].sort((a, b) => b.books.length - a.books.length || c.compare(a.name, b.name)) : [...series].sort((a, b) => c.compare(a.name, b.name));
+/**
+ * A series' page, from its books as the index answers them (`library_ask` with the series as a
+ * filter, in the order of their numbers): its authors, the one with the most books first, and the
+ * years of its first and last books.
+ */
+export function seriesInfo(name: string, books: Book[]): SeriesInfo {
+  const counts = new Map<string, number>();
+  for (const book of books) for (const a of book.authors) counts.set(a, (counts.get(a) ?? 0) + 1);
+  const authors = [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([a]) => a);
+  const years = books.map(year).filter(Boolean).sort();
+  return { name, books, authors, firstYear: years[0] ?? "", lastYear: years[years.length - 1] ?? "" };
 }
 
 export type SortKey = "added" | "title" | "author" | "pubdate";
 
 export const SORT_KEYS: SortKey[] = ["added", "title", "author", "pubdate"];
 
-/** Two dates written as ISO text, in their order (plain text order: no language's rules, many times faster on 100,000 books). */
-function dateOrder(a: string, b: string): number {
-  return a < b ? -1 : a > b ? 1 : 0;
-}
-
-export function sortBooks(books: Book[], key: SortKey): Book[] {
-  const list = [...books];
-  const c = collator();
-  switch (key) {
-    case "added":
-      return list.sort((a, b) => dateOrder(b.added ?? "", a.added ?? "") || b.id - a.id);
-    case "title":
-      return list.sort((a, b) => c.compare(a.sort, b.sort));
-    case "author":
-      return list.sort((a, b) => c.compare(a.authorSort, b.authorSort) || c.compare(a.series ?? "", b.series ?? "") || a.seriesIndex - b.seriesIndex || c.compare(a.sort, b.sort));
-    case "pubdate":
-      return list.sort((a, b) => dateOrder(a.pubdate ?? "9999", b.pubdate ?? "9999") || c.compare(a.sort, b.sort));
-  }
-}
-
-export interface AuthorInfo {
-  name: string;
-  /** "Sanderson, Brandon": what the list is ordered by. */
-  sort: string;
-  /** The author's books, series first. */
-  books: Book[];
-  /** How many series they are in. */
-  series: number;
-}
-
-/** "Brandon Sanderson" → "Sanderson, Brandon", for an author no book gives a sort name for. */
-function lastNameFirst(name: string): string {
-  const parts = name.trim().split(/\s+/);
-  return parts.length > 1 ? `${parts[parts.length - 1]}, ${parts.slice(0, -1).join(" ")}` : name;
-}
-
-/** The authors of the library and their books, in one pass over the books. */
-export function buildAuthors(books: Book[]): AuthorInfo[] {
-  const names = new Map<string, string>();
-  const theirs = new Map<string, Book[]>();
-  for (const book of books) {
-    for (const author of book.authors) {
-      // a book by this author alone knows how their name is filed
-      if (book.authors.length === 1 && book.authorSort) names.set(author, book.authorSort);
-      else if (!names.has(author)) names.set(author, "");
-      const own = theirs.get(author);
-      // (an author named twice on one book has it once)
-      if (!own) theirs.set(author, [book]);
-      else if (own[own.length - 1] !== book) own.push(book);
-    }
-  }
-  const order = readingOrder();
-  return [...names].map(([name, sort]) => {
-    const own = (theirs.get(name) ?? []).sort(order);
-    return { name, sort: sort || lastNameFirst(name), books: own, series: new Set(own.map((b) => b.series).filter(Boolean)).size };
-  });
-}
-
-export function sortAuthors(authors: AuthorInfo[], order: "size" | "name"): AuthorInfo[] {
-  const c = collator();
-  return order === "size" ? [...authors].sort((a, b) => b.books.length - a.books.length || c.compare(a.sort, b.sort)) : [...authors].sort((a, b) => c.compare(a.sort, b.sort));
-}
-
 /** What a shelf gathers: the books of one author, or of one cycle. */
 export type ShelfBy = "author" | "cycle";
-
-/** The books of an author or a cycle, in reading order: series together, then by number and date. */
-export function shelfBooks(books: Book[], by: ShelfBy, name: string): Book[] {
-  const c = collator();
-  if (by === "cycle") {
-    const place = (b: Book) => b.customSeries.find((x) => x.value === name)?.index ?? Number.MAX_VALUE;
-    return books.filter((b) => b.customSeries.some((x) => x.value === name)).sort((a, b) => place(a) - place(b) || a.seriesIndex - b.seriesIndex || c.compare(a.sort, b.sort));
-  }
-  return books.filter((b) => b.authors.includes(name)).sort(readingOrder(c));
-}
-
-/** An author's books in reading order: the series first, each in its order; then the books on their own, oldest first. */
-function readingOrder(c = collator()) {
-  return (a: Book, b: Book) =>
-    Number(!a.series) - Number(!b.series) ||
-    c.compare(a.series ?? "", b.series ?? "") ||
-    a.seriesIndex - b.seriesIndex ||
-    dateOrder(a.pubdate ?? "9999", b.pubdate ?? "9999") ||
-    c.compare(a.sort, b.sort);
-}
 
 /** The group of books whose language was never filled in. */
 export const NO_LANGUAGE = "und";
@@ -244,11 +145,6 @@ export interface SearchText {
 export function searchText(text: string): SearchText {
   const words = normalize(text);
   return { words, compact: words.replace(/ /g, "") };
-}
-
-/** What the search of "To organize" reads on a card: also the tags and the folder's name. */
-export function cardSearchText(book: Book): SearchText {
-  return searchText([book.title, ...book.authors, book.series ?? "", ...book.customSeries.map((c) => c.value), ...book.tags, book.path].join(" "));
 }
 
 /**

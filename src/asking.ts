@@ -2,16 +2,17 @@
 // filters and the order go to the index (`library_ask`), which answers the books' numbers in
 // order; the lines of the books drawn are asked apart (`lines.ts`). The window orders nothing.
 // While words are typed the best answers come first (`relevance`), until an order is chosen.
+// The other lists of books (a series' page, an author's or a cycle's shelf, a shelf of one's
+// own) ask the same question with a filter of their own (session 26).
 
-import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import type { Book, LibraryView } from "./types";
 import { SearchLine, asking, tidy, type Correction, type Filters } from "./finding";
-import { askLocally, readAsked, type Asked, type GroupQuestion, type Listed, type Order, type Question } from "./questions";
-import type { KnownReader } from "./readers";
+import { readAsked, type Asked, type GroupQuestion, type Listed, type Order, type Question } from "./questions";
 import type { Typed } from "./typed";
-import { GROUPED, newBooks, touches, useLibraryEvents, type LibraryEvents } from "./libraryEvents";
-import { buildAuthors, buildSeries, cycleOf, type SortKey } from "./library";
+import { GROUPED, newBooks, touches, useLibraryEvents, type LibraryEvent, type LibraryEvents } from "./libraryEvents";
+import { cycleOf, type SortKey } from "./library";
 
 /** The wall's orders, as the index answers them (`sortBooks` gave the same). */
 export const WALL_ORDERS: Record<SortKey, { order: Order; descending: boolean }> = {
@@ -21,7 +22,7 @@ export const WALL_ORDERS: Record<SortKey, { order: Order; descending: boolean }>
   pubdate: { order: "published", descending: false },
 };
 
-/** Asks the index; the plain search and the window's order answer when it cannot be asked. */
+/** Asks the index. */
 export async function askIndex(question: Question): Promise<Asked> {
   return readAsked(await invoke<ArrayBuffer>("library_ask", { question }));
 }
@@ -36,7 +37,7 @@ export interface Answered {
   question: Question | null;
   /** True while the answer to what is asked now has not come: the numbers are an older answer's. */
   pending: boolean;
-  /** Answered by the plain search, without the index. */
+  /** The index could not be asked (it is being made again): no book is answered, and it is asked again once the library is read. */
   plain: boolean;
 }
 
@@ -49,7 +50,6 @@ export interface AskingOptions {
   /** The best answers first while words are typed (no order chosen since). */
   relevance: boolean;
   language: string;
-  readers: KnownReader[];
   events: LibraryEvents;
   /** The columns of the order asked, for a book changed: when they changed, the order may have. */
   orderOf: (book: Book) => unknown;
@@ -70,28 +70,25 @@ interface Kept {
  * the mark that an answer is awaited, once.
  */
 export function useAsked(options: AskingOptions): Answered {
-  const { lib, typed, filters, order, descending, relevance, language, readers, events, orderOf } = options;
+  const { lib, typed, filters, order, descending, relevance, language, events, orderOf } = options;
   const [kept, setKept] = useState<Kept | null>(null);
   // (a ref, not a state: a key typed changes it without drawing the window again)
   const wanted = useRef<string | null>(null);
   const [pending, setPending] = useState(false);
   // what the questions need when they are asked, and their answers when they come
-  const now = useRef({ lib, readers, failed: false, filters, order, descending, relevance, language, orderOf });
+  const now = useRef({ lib, filters, order, descending, relevance, language, orderOf });
   useEffect(() => {
-    Object.assign(now.current, { lib, readers, filters, order, descending, relevance, language, orderOf });
+    Object.assign(now.current, { lib, filters, order, descending, relevance, language, orderOf });
   });
   const line = useRef<SearchLine<Question, { asked: Asked; plain: boolean }> | null>(null);
   line.current ??= new SearchLine(
-    async (question) => {
-      const { lib: current, readers: known, failed } = now.current;
-      const plain = () => ({ asked: askLocally(current?.books ?? [], known, question), plain: true });
-      if (!current || failed) return plain();
+    async (question): Promise<{ asked: Asked; plain: boolean }> => {
       try {
         return { asked: await askIndex(question), plain: false };
       } catch {
-        // (an index that cannot be searched yet: the plain search answers until the library is read again)
-        now.current.failed = true;
-        return plain();
+        // (an index that cannot be searched yet, its reading having failed: nothing is answered
+        // until the library is read again, which asks again)
+        return { asked: { ids: [], ranked: false, corrected: [] }, plain: true };
       }
     },
     (key, answer) => {
@@ -130,7 +127,6 @@ export function useAsked(options: AskingOptions): Answered {
   // the words: once the keys stop, unless put there at once
   useEffect(() => typed.listen((_, how) => ask.current(how === "typed")), [typed]);
   useLibraryEvents(events, (event) => {
-    if (event.kind === "whole") now.current.failed = false;
     const words = typed.get();
     if (newBooks(event) || asking(words, now.current.filters) || touches(event, now.current.orderOf)) ask.current(false, true);
   });
@@ -149,27 +145,36 @@ export const ORDER_COLUMNS: Record<Order, (book: Book) => unknown> = {
   series: (b) => [b.series, b.seriesIndex, b.sort, b.title],
   cycle: (b) => [cycleOf(b), b.seriesIndex, b.sort, b.title],
   rating: (b) => [b.rating, b.authorSort, b.authors, b.series, b.seriesIndex, b.sort, b.title],
+  seriesIndex: (b) => [b.series, b.seriesIndex, b.sort, b.title],
+  cycleIndex: (b) => [cycleOf(b), b.seriesIndex, b.sort, b.title],
+  languages: (b) => [b.languages, b.authorSort, b.authors, b.series, b.seriesIndex, b.sort, b.title],
+  tags: (b) => [b.tags, b.authorSort, b.authors, b.series, b.seriesIndex, b.sort, b.title],
+  formats: (b) => [b.formats, b.authorSort, b.authors, b.series, b.seriesIndex, b.sort, b.title],
+  reading: (b) => [b.series, b.seriesIndex, b.pubdate, b.sort, b.title],
 };
 
 /**
- * Every book's number in an order, while `active`: a shelf's page keeps those on the shelf (the
- * same question, with nothing typed and no filter). Asked again when the order or the language
- * changes, when books come or go, and when a book's place in that order may have changed.
+ * The numbers of the books a filter keeps (a series', an author's, a cycle's; none: every book),
+ * in an order, while `active`: the pages of one series, one author, one cycle, one shelf. Asked
+ * again when the order, the filter or the language changes, when books come or go, and when a
+ * book changed in what the filter or the order goes by. Null until the answer comes; no book when
+ * the index cannot be asked.
  */
-export function useOrdered(active: boolean, lib: LibraryView | null, order: Order, descending: boolean, language: string, events: LibraryEvents): number[] | null {
+export function useBooksAsked(active: boolean, lib: LibraryView | null, filters: Filters, order: Order, descending: boolean, language: string, events: LibraryEvents): number[] | null {
   const [ids, setIds] = useState<{ key: string; ids: number[] } | null>(null);
   const turn = useRef(0);
-  const now = useRef({ lib, active });
-  useEffect(() => {
-    now.current = { lib, active };
-  });
-  const question = useMemo<Question>(() => ({ query: "", filters: {}, order, descending, relevance: false, language }), [order, descending, language]);
+  const filtersKey = JSON.stringify(tidy(filters));
+  const question = useMemo<Question>(() => ({ query: "", filters: JSON.parse(filtersKey) as Filters, order, descending, relevance: false, language }), [filtersKey, order, descending, language]);
   const key = JSON.stringify(question);
+  const now = useRef({ active, question });
+  useEffect(() => {
+    now.current = { active, question };
+  });
   const ask = useRef((q: Question) => {
     const mine = ++turn.current;
     const k = JSON.stringify(q);
     askIndex(q)
-      .catch(() => askLocally(now.current.lib?.books ?? [], [], q))
+      .catch((): Asked => ({ ids: [], ranked: false, corrected: [] }))
       .then((asked) => {
         if (mine === turn.current) setIds({ key: k, ids: asked.ids });
       });
@@ -179,14 +184,20 @@ export function useOrdered(active: boolean, lib: LibraryView | null, order: Orde
     if (active && hasLib) ask.current(question);
   }, [active, hasLib, question]);
   useLibraryEvents(events, (event) => {
-    if (!now.current.active) return;
-    if (touches(event, ORDER_COLUMNS[question.order])) ask.current(question);
+    const { active: on, question: q } = now.current;
+    if (on && changesList(event, q)) ask.current(q);
   });
   return active && ids?.key === key ? ids.ids : null;
 }
 
+/** True when an event may change the books a question with no words answers, or their order. */
+function changesList(event: LibraryEvent, question: Question): boolean {
+  const filtered = Object.keys(question.filters).length > 0;
+  return touches(event, (b) => [ORDER_COLUMNS[question.order](b), filtered ? [GROUPED(b), b.read ?? null, b.tags, b.languages, b.formats, b.rating, b.organized ?? false, b.pubdate] : null]);
+}
+
 /** How many series and authors the library has: asked of the index, again when an event says they may have changed. */
-export function useGroupCounts(lib: LibraryView | null, libRef: RefObject<LibraryView | null>, events: LibraryEvents, language: string): { series: number | null; authors: number | null } {
+export function useGroupCounts(lib: LibraryView | null, events: LibraryEvents, language: string): { series: number | null; authors: number | null } {
   const [counts, setCounts] = useState<{ series: number | null; authors: number | null }>({ series: null, authors: null });
   const turn = useRef(0);
   const hasLib = !!lib;
@@ -201,17 +212,13 @@ export function useGroupCounts(lib: LibraryView | null, libRef: RefObject<Librar
     if (!touches(event, GROUPED)) return;
     const mine = ++turn.current;
     const question: GroupQuestion = { query: "", order: "name", language, from: 0, count: 0 };
-    const held = () => libRef.current?.books ?? [];
-    Promise.all([
-      invoke<Listed<unknown>>("library_series", { question }).then(
+    // (a list that cannot be asked counts nothing)
+    const total = (command: string) =>
+      invoke<Listed<unknown>>(command, { question }).then(
         (listed) => listed.total,
-        () => buildSeries(held()).length,
-      ),
-      invoke<Listed<unknown>>("library_authors", { question }).then(
-        (listed) => listed.total,
-        () => buildAuthors(held()).length,
-      ),
-    ]).then(([series, authors]) => {
+        () => null,
+      );
+    Promise.all([total("library_series"), total("library_authors")]).then(([series, authors]) => {
       if (mine === turn.current) setCounts({ series, authors });
     });
   });

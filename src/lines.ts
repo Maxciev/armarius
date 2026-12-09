@@ -36,6 +36,9 @@ export type AskLines = (ids: number[]) => Promise<Book[]>;
 
 export const askIndexLines: AskLines = (ids) => invoke<Book[]>("library_lines", { ids });
 
+/** How many lines one question asks when many books are wanted at once (an action on a whole series). */
+const LINES_ASKED = 500;
+
 /**
  * The lines kept. Each line asked is asked once while it is out; the lines wanted in one drawing
  * are asked together (one question for a screen). When there are more than `LINES_KEPT`, the
@@ -55,8 +58,6 @@ export class Lines implements LineSource {
 
   constructor(
     private ask: AskLines,
-    /** Where a line comes from when the index cannot be asked (a library that cannot be searched yet). */
-    private fallback: (ids: number[]) => Book[] = () => [],
     private kept = LINES_KEPT,
   ) {}
 
@@ -64,9 +65,16 @@ export class Lines implements LineSource {
     return this.lines.get(id);
   }
 
-  /** Where a line comes from when the index cannot be asked: given once the page holds what it needs. */
-  fallBackOn(fallback: (ids: number[]) => Book[]) {
-    this.fallback = fallback;
+  /**
+   * The lines of these books, in their order, for an action on them (books chosen, a series'
+   * menu): those kept, the others asked of the index and not kept (an action on 5,000 books does
+   * not push out the lines drawn). A book the index does not hold is left out.
+   */
+  async all(ids: readonly number[]): Promise<Book[]> {
+    const missing = ids.filter((id) => !this.lines.has(id));
+    const asked = new Map<number, Book>();
+    for (let from = 0; from < missing.length; from += LINES_ASKED) for (const book of await this.ask(missing.slice(from, from + LINES_ASKED))) asked.set(book.id, book);
+    return ids.flatMap((id) => this.lines.get(id) ?? asked.get(id) ?? []);
   }
 
   /** How many lines are kept now. */
@@ -168,7 +176,11 @@ export class Lines implements LineSource {
       this.trim();
       this.changed();
     };
-    this.ask(ids).then(settle, () => settle(this.fallback(ids)));
+    // (lines that could not be asked are asked again when next wanted: at the next drawing, not
+    // at once, which would ask an index that cannot answer over and over)
+    this.ask(ids).then(settle, () => {
+      if (turn === this.turn) for (const id of ids) this.out.delete(id);
+    });
   }
 
   private trim() {

@@ -18,10 +18,10 @@ fn show(label: &str, catalog: &releases::Catalog) {
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let data = PathBuf::from(args.first().expect("usage: sources_check <data folder> <series>…"));
-    let view = library::load(&data).expect("library").expect("an imported library");
+    let books = library::every_book(&data).expect("library").expect("an imported library");
     let token = settings::hardcover_token(&settings::load(&data));
-    let (units, _) = releases::units(&view.books);
-    let shelf = releases::Shelf::new(&view.books);
+    let (units, _) = releases::units(&books);
+    let shelf = releases::Shelf::new(&books);
     let http = Http::new();
     for unit in units.iter().filter(|u| args[1..].contains(&u.series)) {
         println!("{} — {:?}, {}, {} owned", unit.series, unit.authors, unit.language, unit.owned.len());

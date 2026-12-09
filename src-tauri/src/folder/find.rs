@@ -27,7 +27,10 @@ use std::time::Instant;
 ///
 /// 2 (session 24): the labels' index holds the books (`labels_found`), and one letter has a
 /// prefix index of its own.
-pub(super) const SEARCH_VERSION: &str = "2";
+/// 3 (session 26): the table's last columns have an order of their own (a series' or a cycle's
+/// number alone, the languages, the tags, the formats), and the lists of series and authors an
+/// index by size. Version 0.7 reads every card once from 0.6, whichever of these it meets.
+pub(super) const SEARCH_VERSION: &str = "3";
 
 /// How much a word found in each column weighs, in the order of the `search` table's columns.
 const WEIGHTS: &str = "10.0, 6.0, 6.0, 3.0, 1.0, 1.0, 1.0, 0.5";
@@ -80,7 +83,13 @@ pub(super) fn prepare(conn: &Connection) -> AppResult<()> {
              published TEXT,
              year INTEGER,
              added TEXT,
-             rating INTEGER
+             rating INTEGER,
+             languages TEXT,
+             languages_key BLOB,
+             tags TEXT,
+             tags_key BLOB,
+             formats TEXT,
+             formats_key BLOB
          );
          CREATE TABLE IF NOT EXISTS book_authors (book INTEGER NOT NULL, name TEXT NOT NULL, alone INTEGER NOT NULL);",
     )?;
@@ -115,6 +124,9 @@ pub(super) fn prepare(conn: &Connection) -> AppResult<()> {
              firsts TEXT NOT NULL
          ) WITHOUT ROWID;
          CREATE INDEX IF NOT EXISTS author_rows_key ON author_rows (key);
+         -- (a page of the lists by size, the largest first, read from these: no row sorted)
+         CREATE INDEX IF NOT EXISTS series_rows_size ON series_rows (books DESC, key, name);
+         CREATE INDEX IF NOT EXISTS author_rows_size ON author_rows (books DESC, key, name);
          -- what each e-reader held when last seen, as the library remembers it (see `readers`)
          CREATE TABLE IF NOT EXISTS reader_books (reader TEXT NOT NULL, uuid TEXT NOT NULL, PRIMARY KEY (reader, uuid)) WITHOUT ROWID;
          -- (the readers of the books whose lines are asked, found by book: see `lines`)
@@ -169,7 +181,13 @@ const ORDER_INDEXES: &str = "
     CREATE INDEX IF NOT EXISTS order_series ON book_order (series_key, series_index, title_key, book);
     CREATE INDEX IF NOT EXISTS order_cycle ON book_order (cycle_key, cycle_index, series_index, title_key, book);
     CREATE INDEX IF NOT EXISTS order_rating ON book_order (rating, author_key, series_key, series_index, title_key, book);
+    CREATE INDEX IF NOT EXISTS order_series_index ON book_order (series_index, series_key, title_key, book);
+    CREATE INDEX IF NOT EXISTS order_cycle_index ON book_order (cycle_index, cycle_key, series_index, title_key, book);
+    CREATE INDEX IF NOT EXISTS order_languages ON book_order (languages_key, author_key, series_key, series_index, title_key, book);
+    CREATE INDEX IF NOT EXISTS order_tags ON book_order (tags_key, author_key, series_key, series_index, title_key, book);
+    CREATE INDEX IF NOT EXISTS order_formats ON book_order (formats_key, author_key, series_key, series_index, title_key, book);
     CREATE INDEX IF NOT EXISTS order_in_series ON book_order (series, series_index, title_key, book);
+    CREATE INDEX IF NOT EXISTS order_in_cycle ON book_order (cycle);
     CREATE INDEX IF NOT EXISTS book_authors_name ON book_authors (name);";
 
 /// Takes away the indexes of `ORDER_INDEXES`, before every book is written (in the same write as
@@ -234,22 +252,29 @@ fn ordered_in(data: &Path, language: Option<&str>) {
     let _ = conn.busy_timeout(std::time::Duration::from_secs(20));
 }
 
+/// The columns of `book_order` that have a key of order, each with its key's column.
+const KEYED: [(&str, &str); 7] =
+    [("title_sort", "title_key"), ("author_sort", "author_key"), ("series", "series_key"), ("cycle", "cycle_key"), ("languages", "languages_key"), ("tags", "tags_key"), ("formats", "formats_key")];
+
 /// Makes every key of order again, in this language: the books', the series' and the authors'.
 fn rekey(conn: &Connection, language: &str) -> AppResult<()> {
-    type Names = (i64, Option<String>, Option<String>, Option<String>, Option<String>);
-    let books: Vec<Names> = conn
-        .prepare("SELECT book, title_sort, author_sort, series, cycle FROM book_order")?
-        .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)))?
+    // (each book, and the names its keys are made of, in the order of `KEYED`)
+    let names = KEYED.iter().map(|(name, _)| *name).collect::<Vec<_>>().join(", ");
+    let books: Vec<(i64, Vec<Option<String>>)> = conn
+        .prepare(&format!("SELECT book, {names} FROM book_order"))?
+        .query_map([], |r| Ok((r.get(0)?, (1..=KEYED.len()).map(|i| r.get(i)).collect::<Result<Vec<Option<String>>, _>>()?)))?
         .collect::<Result<_, _>>()?;
     let keys = order::Keys::new(language);
-    let key = |name: &Option<String>| name.as_deref().map(|n| keys.key(n));
-    let made: Vec<_> = books.par_iter().map(|(book, title, author, series, cycle)| (*book, key(title), key(author), key(series), key(cycle))).collect();
+    let made: Vec<(i64, Vec<Option<Vec<u8>>>)> = books.par_iter().map(|(book, names)| (*book, names.iter().map(|name| name.as_deref().map(|n| keys.key(n))).collect())).collect();
     // (every row changes in every index of order: they are made again after, as by a reading)
     unindexed(conn)?;
     {
-        let mut stmt = conn.prepare("UPDATE book_order SET title_key = ?2, author_key = ?3, series_key = ?4, cycle_key = ?5 WHERE book = ?1")?;
-        for (book, title, author, series, cycle) in made {
-            stmt.execute(params![book, title, author, series, cycle])?;
+        let set = KEYED.iter().enumerate().map(|(i, (_, key))| format!("{key} = ?{}", i + 2)).collect::<Vec<_>>().join(", ");
+        let mut stmt = conn.prepare(&format!("UPDATE book_order SET {set} WHERE book = ?1"))?;
+        for (book, made) in made {
+            let mut values: Vec<Value> = vec![book.into()];
+            values.extend(made.into_iter().map(|key| key.map_or(Value::Null, Value::Blob)));
+            stmt.execute(params_from_iter(values))?;
         }
     }
     indexed(conn)?;
@@ -274,8 +299,15 @@ pub struct Ordered {
 }
 
 /// The orders a list of books can be in, by name: those of the Library's wall (`added`, `title`,
-/// `author`, `published`) and of the table's columns (and `series`, `cycle`, `rating`).
-pub const ORDERS: [&str; 7] = ["added", "title", "author", "published", "series", "cycle", "rating"];
+/// `author`, `published`), of the table's columns (and `series`, `cycle`, `rating`,
+/// `seriesIndex`, `cycleIndex`, `languages`, `tags`, `formats`), and an author's books in the
+/// order they are read (`reading`: their series together, each in its order, then the books on
+/// their own, the oldest first).
+pub const ORDERS: [&str; 13] = ["added", "title", "author", "published", "series", "cycle", "rating", "seriesIndex", "cycleIndex", "languages", "tags", "formats", "reading"];
+
+/// The orders whose books are always put in order by SQLite, never walked through an index: an
+/// author's books (`reading`) are asked with the author's name, a few books found by number.
+const SORTED_ONLY: [&str; 1] = ["reading"];
 
 /// How the books are asked for in an order: one part, or two when some books have nothing to be
 /// ordered by (no series, no date, no rating), which come after the others whichever the way.
@@ -303,6 +335,28 @@ pub fn ordered(name: &str, descending: bool) -> Option<Vec<Ordered>> {
             part("o.rating IS NOT NULL", format!("o.rating{way}, o.author_key, o.series_key, o.series_index, o.title_key, o.book")),
             part("o.rating IS NULL", "o.author_key, o.series_key, o.series_index, o.title_key, o.book".into()),
         ],
+        // (a series' number alone: then by series, then title, as the table did)
+        "seriesIndex" => {
+            vec![part("o.series_index IS NOT NULL", format!("o.series_index{way}, o.series_key, o.title_key, o.book")), part("o.series_index IS NULL", "o.series_key, o.title_key, o.book".into())]
+        }
+        "cycleIndex" => vec![
+            part("o.cycle_index IS NOT NULL", format!("o.cycle_index{way}, o.cycle_key, o.series_index, o.title_key, o.book")),
+            part("o.cycle_index IS NULL", "o.cycle_key, o.series_index, o.title_key, o.book".into()),
+        ],
+        "languages" => vec![
+            part("o.languages_key IS NOT NULL", format!("o.languages_key{way}, o.author_key, o.series_key, o.series_index, o.title_key, o.book")),
+            part("o.languages_key IS NULL", "o.author_key, o.series_key, o.series_index, o.title_key, o.book".into()),
+        ],
+        "tags" => vec![
+            part("o.tags_key IS NOT NULL", format!("o.tags_key{way}, o.author_key, o.series_key, o.series_index, o.title_key, o.book")),
+            part("o.tags_key IS NULL", "o.author_key, o.series_key, o.series_index, o.title_key, o.book".into()),
+        ],
+        "formats" => vec![
+            part("o.formats_key IS NOT NULL", format!("o.formats_key{way}, o.author_key, o.series_key, o.series_index, o.title_key, o.book")),
+            part("o.formats_key IS NULL", "o.author_key, o.series_key, o.series_index, o.title_key, o.book".into()),
+        ],
+        // (one way only: an author's page has no other)
+        "reading" => vec![part("1", "o.series_key IS NULL, o.series_key, o.series_index, coalesce(o.published, '9999'), o.title_key, o.book".into())],
         _ => return None,
     })
 }
@@ -537,11 +591,15 @@ pub(super) fn write(conn: &Connection, id: i64, card: &Card, book: &Book, counts
     let author = if book.author_sort.is_empty() { book.authors.join(" & ") } else { book.author_sort.clone() };
     let in_series = named(book.series.as_deref());
     let cycle = book.custom_series.first().filter(|c| !c.value.is_empty());
+    // (the table's columns of languages, tags and formats, as it shows them: nothing when empty)
+    let joined = |list: &[String], with: &str| Some(list.join(with)).filter(|text| !text.is_empty());
+    let (languages, tags, formats) = (joined(&book.languages, " "), joined(&book.tags, ", "), joined(&book.formats, " "));
     conn.prepare_cached("INSERT INTO facts (book, publisher, year, added, rating, read, organized) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)")?
         .execute(params![id, publisher, year, card.added, book.rating, book.read, book.organized])?;
     conn.prepare_cached(
-        "INSERT INTO book_order (book, title_sort, title_key, author_sort, author_key, series, series_key, series_index, cycle, cycle_key, cycle_index, published, year, added, rating)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)",
+        "INSERT INTO book_order (book, title_sort, title_key, author_sort, author_key, series, series_key, series_index, cycle, cycle_key, cycle_index, published, year, added, rating,
+                                 languages, languages_key, tags, tags_key, formats, formats_key)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21)",
     )?
     .execute(params![
         id,
@@ -559,6 +617,12 @@ pub(super) fn write(conn: &Connection, id: i64, card: &Card, book: &Book, counts
         year,
         named(card.added.as_deref()),
         book.rating,
+        languages,
+        languages.as_deref().map(|l| keys.key(l)),
+        tags,
+        tags.as_deref().map(|t| keys.key(t)),
+        formats,
+        formats.as_deref().map(|f| keys.key(f)),
     ])?;
     let mut labels: BTreeSet<(&str, String)> = BTreeSet::new();
     labels.extend(card.tags.iter().map(|t| t.trim()).filter(|t| !t.is_empty()).map(|t| ("tag", t.to_string())));
@@ -915,6 +979,15 @@ pub struct Filters {
     /// On this e-reader (its key); "none": on no reader the library knows.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub reader: Option<String>,
+    /// In the series of this name, written as it is (a series' page).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub series: Option<String>,
+    /// In the cycle of this name, written as it is (a cycle's page).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cycle: Option<String>,
+    /// By the author of this name, written as it is (an author's page).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub author: Option<String>,
     /// Filters a newer version knows: kept as they are when a shelf is written again.
     #[serde(flatten)]
     pub extra: serde_json::Map<String, serde_json::Value>,
@@ -956,6 +1029,17 @@ impl Filters {
         }
         if let Some(organized) = self.organized {
             out.push(sql("f.organized = ?", vec![organized.into()]));
+        }
+        // (a series', a cycle's or an author's books, found by their name through an index:
+        // `order_in_series`, `order_in_cycle`, `book_authors_name`)
+        if let Some(series) = &self.series {
+            out.push(sql("f.book IN (SELECT s.book FROM book_order s WHERE s.series = ?)", vec![series.clone().into()]));
+        }
+        if let Some(cycle) = &self.cycle {
+            out.push(sql("f.book IN (SELECT c.book FROM book_order c WHERE c.cycle = ?)", vec![cycle.clone().into()]));
+        }
+        if let Some(author) = &self.author {
+            out.push(sql("f.book IN (SELECT a.book FROM book_authors a WHERE a.name = ?)", vec![author.clone().into()]));
         }
         out
     }
@@ -1310,6 +1394,11 @@ pub fn ask(data: &Path, library: Option<&Path>, question: &Question, now: i64) -
         return Err(AppError::new("searchNotReady", ""));
     }
     let asked = matching(&conn, library, &question.query, &question.filters, now)?;
+    if SORTED_ONLY.contains(&question.order.as_str()) {
+        let mut found = asked.ids(&conn)?;
+        asked.by_hand(data, library, &mut found);
+        return Ok(Asked { ids: put_in_order(&conn, &parts, &found)?, ranked: false, corrected: asked.corrected });
+    }
     if asked.everything() {
         return Ok(Asked { ids: walk(&conn, &parts, |_| true)?, ranked: false, corrected: asked.corrected });
     }
@@ -1558,11 +1647,50 @@ fn group_order(order: &str) -> AppResult<&'static str> {
     }
 }
 
-/// The rows from `from`, so many of them.
-fn page<T>(rows: Vec<T>, question: &GroupQuestion) -> Listed<T> {
-    let total = rows.len();
-    let rows = rows.into_iter().skip(question.from).take(question.count.unwrap_or(usize::MAX)).collect();
-    Listed { total, rows }
+/// A page of a list's rows (`table`: `series_rows` or `author_rows`), each read as `make` reads
+/// `columns`, those whose name `wanted` keeps (all of them when None), and how many there are.
+/// With nothing typed the page is read alone (`LIMIT`, through the index of its order); with
+/// words every name is looked at, and only the rows of the page read whole.
+/// Whether a series or an author, by its name, answers what is typed.
+type NameTest = dyn Fn(&str) -> bool;
+
+fn group_page<T>(
+    conn: &Connection,
+    table: &str,
+    columns: &str,
+    order: &str,
+    wanted: Option<&dyn Fn(&str) -> bool>,
+    question: &GroupQuestion,
+    make: impl Fn(&rusqlite::Row) -> rusqlite::Result<T>,
+) -> AppResult<Listed<T>> {
+    let count = question.count.map_or(-1, |n| n as i64);
+    let Some(wanted) = wanted else {
+        let total: i64 = conn.prepare_cached(&format!("SELECT count(*) FROM {table}"))?.query_row([], |r| r.get(0))?;
+        let rows = conn
+            .prepare_cached(&format!("SELECT {columns} FROM {table} ORDER BY {order} LIMIT ?1 OFFSET ?2"))?
+            .query_map(params![count, question.from as i64], |r| make(r))?
+            .collect::<Result<_, _>>()?;
+        return Ok(Listed { total: total as usize, rows });
+    };
+    let mut total = 0;
+    let mut names = Vec::new();
+    {
+        let mut stmt = conn.prepare_cached(&format!("SELECT name FROM {table} ORDER BY {order}"))?;
+        let mut rows = stmt.query([])?;
+        while let Some(row) = rows.next()? {
+            let name: String = row.get(0)?;
+            if !wanted(&name) {
+                continue;
+            }
+            if total >= question.from && question.count.is_none_or(|n| names.len() < n) {
+                names.push(name);
+            }
+            total += 1;
+        }
+    }
+    let mut stmt = conn.prepare_cached(&format!("SELECT {columns} FROM {table} WHERE name = ?1"))?;
+    let rows = names.iter().map(|name| stmt.query_row([name], |r| make(r))).collect::<Result<_, _>>()?;
+    Ok(Listed { total, rows })
 }
 
 fn numbers(json: &str) -> Vec<i64> {
@@ -1580,39 +1708,23 @@ pub fn series_list(data: &Path, library: Option<&Path>, question: &GroupQuestion
     if stale(&conn) {
         return Err(AppError::new("searchNotReady", ""));
     }
-    let wanted: Box<dyn Fn(&str) -> bool> = if question.query.trim().is_empty() {
-        Box::new(|_| true)
+    let wanted: Option<Box<NameTest>> = if question.query.trim().is_empty() {
+        None
     } else {
         let (words, rest) = group_words(&question.query);
         let by_books = named_in(&conn, library, &question.query, "book_order o", "o.series", now)?;
         let by_name = !words.is_empty() && rest.is_empty();
-        Box::new(move |name| by_books.contains(name) || (by_name && named_by(name, &words)))
+        Some(Box::new(move |name| by_books.contains(name) || (by_name && named_by(name, &words))))
     };
-    type Row = (String, i64, Option<i64>, Option<i64>, String, String);
-    // (the rest of a row is read only when its name is wanted)
-    let rows: Vec<Row> = conn
-        .prepare_cached(&format!("SELECT name, books, first_year, last_year, firsts, authors FROM series_rows ORDER BY {order}"))?
-        .query_map([], |r| {
-            let name: String = r.get(0)?;
-            Ok(if wanted(&name) { Some((name, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?)) } else { None })
-        })?
-        .filter_map(Result::transpose)
-        .collect::<Result<_, _>>()?;
-    let listed = page(rows, question);
-    Ok(Listed {
-        total: listed.total,
-        rows: listed
-            .rows
-            .into_iter()
-            .map(|(name, books, first_year, last_year, firsts, authors)| SeriesLine {
-                name,
-                books,
-                first_year,
-                last_year,
-                firsts: numbers(&firsts),
-                authors: serde_json::from_str(&authors).unwrap_or_default(),
-            })
-            .collect(),
+    group_page(&conn, "series_rows", "name, books, first_year, last_year, firsts, authors", order, wanted.as_deref(), question, |r| {
+        Ok(SeriesLine {
+            name: r.get(0)?,
+            books: r.get(1)?,
+            first_year: r.get(2)?,
+            last_year: r.get(3)?,
+            firsts: numbers(&r.get::<_, String>(4)?),
+            authors: serde_json::from_str(&r.get::<_, String>(5)?).unwrap_or_default(),
+        })
     })
 }
 
@@ -1629,25 +1741,19 @@ pub fn author_list(data: &Path, library: Option<&Path>, question: &GroupQuestion
     let (words, rest) = group_words(&question.query);
     let by_books = if rest.is_empty() { None } else { Some(named_in(&conn, library, &rest, "book_authors a", "a.name", now)?) };
     let wanted = |name: &str| (words.is_empty() || named_by(name, &words)) && by_books.as_ref().is_none_or(|names| names.contains(name));
-    type Row = (String, String, i64, i64, Option<i64>, Option<i64>, String);
-    // (the rest of a row is read only when its name is wanted)
-    let rows: Vec<Row> = conn
-        .prepare_cached(&format!("SELECT name, sort, books, series, first_year, last_year, firsts FROM author_rows ORDER BY {order}"))?
-        .query_map([], |r| {
-            let name: String = r.get(0)?;
-            Ok(if wanted(&name) { Some((name, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?, r.get(6)?)) } else { None })
-        })?
-        .filter_map(Result::transpose)
-        .collect::<Result<_, _>>()?;
-    let listed = page(rows, question);
-    Ok(Listed {
-        total: listed.total,
-        rows: listed
-            .rows
-            .into_iter()
-            .map(|(name, sort, books, series, first_year, last_year, firsts)| AuthorLine { name, sort, books, series, first_year, last_year, firsts: numbers(&firsts) })
-            .collect(),
+    let typed = !words.is_empty() || by_books.is_some();
+    group_page(&conn, "author_rows", "name, sort, books, series, first_year, last_year, firsts", order, typed.then_some(&wanted as &dyn Fn(&str) -> bool), question, |r| {
+        Ok(AuthorLine { name: r.get(0)?, sort: r.get(1)?, books: r.get(2)?, series: r.get(3)?, first_year: r.get(4)?, last_year: r.get(5)?, firsts: numbers(&r.get::<_, String>(6)?) })
     })
+}
+
+/// The books' numbers of these reading keys (their cards' identities, `uuid`), each key with its
+/// book: what the reading tabs are kept by. A key the index does not hold has none.
+pub fn numbers_of(data: &Path, uuids: &[String]) -> AppResult<Vec<(String, i64)>> {
+    let conn = index::open(data)?;
+    let keys = serde_json::to_string(uuids).map_err(|e| AppError::new("internal", e))?;
+    let mut stmt = conn.prepare_cached("SELECT uuid, id FROM books WHERE uuid IN (SELECT value FROM json_each(?1))")?;
+    Ok(stmt.query_map([&keys], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<Result<_, _>>()?)
 }
 
 // ---------------------------------------------------------------- What the e-readers hold
@@ -2290,7 +2396,7 @@ mod tests {
             .collect()
         };
         serde_json::json!({
-            "books": rows("SELECT o.book, title_sort, title_key, author_sort, author_key, series, series_key, series_index, cycle, cycle_key, cycle_index, published, o.added, o.rating, read FROM book_order o JOIN facts f ON f.book = o.book ORDER BY o.book"),
+            "books": rows("SELECT o.book, title_sort, title_key, author_sort, author_key, series, series_key, series_index, cycle, cycle_key, cycle_index, published, o.added, o.rating, read, languages, languages_key, tags, tags_key, formats, formats_key FROM book_order o JOIN facts f ON f.book = o.book ORDER BY o.book"),
             "series": rows("SELECT name, key, books, first_year, last_year, firsts, authors FROM series_rows ORDER BY name"),
             "authors": rows("SELECT name, sort, key, books, series, first_year, last_year, firsts FROM author_rows ORDER BY name"),
         })
@@ -2310,6 +2416,10 @@ mod tests {
                 let author = if b.author_sort.is_empty() { b.authors.join(" & ") } else { b.author_sort.clone() };
                 let series = none(b.series.as_deref());
                 let cycle = b.custom_series.first().filter(|c| !c.value.is_empty());
+                // (the last columns of the table, as it shows them: the languages and formats one
+                // after another, the tags with commas)
+                let joined = |list: &[String], with: &str| Some(list.join(with)).filter(|text| !text.is_empty());
+                let (languages, tags, formats) = (joined(&b.languages, " "), joined(&b.tags, ", "), joined(&b.formats, " "));
                 serde_json::json!([
                     b.id,
                     title(b),
@@ -2326,6 +2436,12 @@ mod tests {
                     none(b.added.as_deref()),
                     b.rating,
                     b.read,
+                    languages,
+                    languages.as_deref().map(hex),
+                    tags,
+                    tags.as_deref().map(hex),
+                    formats,
+                    formats.as_deref().map(hex),
                 ])
             })
             .collect();
@@ -2468,12 +2584,18 @@ mod tests {
         let (tmp, _, data) = grouped_library("orders");
         let conn = index::open(&data).unwrap();
         let facts: Vec<(i64, Vec<Option<Value>>)> = {
-            let mut stmt = conn.prepare("SELECT book, added, title_key, author_key, published, series_key, series_index, cycle_key, cycle_index, rating FROM book_order").unwrap();
-            stmt.query_map([], |r| Ok((r.get(0)?, (1..10).map(|i| r.get::<_, Option<Value>>(i)).collect::<Result<Vec<_>, _>>()?))).unwrap().map(Result::unwrap).collect()
+            let mut stmt = conn
+                .prepare("SELECT book, added, title_key, author_key, published, series_key, series_index, cycle_key, cycle_index, rating, languages_key, tags_key, formats_key FROM book_order")
+                .unwrap();
+            stmt.query_map([], |r| Ok((r.get(0)?, (1..13).map(|i| r.get::<_, Option<Value>>(i)).collect::<Result<Vec<_>, _>>()?))).unwrap().map(Result::unwrap).collect()
         };
         // each part's books in their order, as SQLite compares values (NULL first, then numbers,
         // text, bytes), each column of the order one way or the other
-        let column = |name: &str| ["added", "title_key", "author_key", "published", "series_key", "series_index", "cycle_key", "cycle_index", "rating"].iter().position(|c| *c == name);
+        let column = |name: &str| {
+            ["added", "title_key", "author_key", "published", "series_key", "series_index", "cycle_key", "cycle_index", "rating", "languages_key", "tags_key", "formats_key"]
+                .iter()
+                .position(|c| *c == name)
+        };
         let compare = |a: &Option<Value>, b: &Option<Value>| -> std::cmp::Ordering {
             use rusqlite::types::Value::*;
             let rank = |v: &Option<Value>| match v {
@@ -2494,7 +2616,8 @@ mod tests {
             })
         };
         let mut walked = 0;
-        for name in ORDERS {
+        // (the reading order of an author's shelf is put in order, never walked: see its own test)
+        for name in ORDERS.into_iter().filter(|name| !SORTED_ONLY.contains(name)) {
             for descending in [false, true] {
                 let mut expected: Vec<i64> = Vec::new();
                 for part in ordered(name, descending).unwrap() {
@@ -2542,7 +2665,7 @@ mod tests {
                 assert_eq!(expected.len(), facts.len());
             }
         }
-        assert!(walked >= 2 * ORDERS.len());
+        assert!(walked >= 2 * (ORDERS.len() - SORTED_ONLY.len()));
         // the wall's order of titles, read back: by title as sorted
         let books = index::load(&data).unwrap();
         let title = |id: &i64| books.iter().find(|b| b.id == *id).unwrap().sort.clone();
@@ -2758,6 +2881,9 @@ mod tests {
                     assert!(few.contains("SEARCH o USING INTEGER PRIMARY KEY (rowid=?)"), "{order} {descending}: {few}");
                     assert!(!few.contains("SCAN o"), "{order} {descending}: {few}");
                     // (as `walk` asks: an order down with its ties up, all the way down)
+                    if SORTED_ONLY.contains(&order) {
+                        continue;
+                    }
                     let (walked, first) = walked(&part);
                     assert_eq!(first.is_some(), descending && order != "added" && part.order.contains(" DESC"), "{order}: {walked}");
                     let many = plan(&format!("SELECT o.book, {} FROM book_order o WHERE {} ORDER BY {walked}", first.unwrap_or("1"), part.holds), &[]);
@@ -2913,6 +3039,106 @@ mod tests {
         let _ = fs::remove_dir_all(&tmp);
     }
 
+    #[test]
+    fn a_series_an_author_and_a_cycle_are_asked_with_their_order() {
+        let (tmp, library, data) = grouped_library("shelves");
+        let books = index::load(&data).unwrap();
+        let title = |id: &i64| books.iter().find(|b| b.id == *id).unwrap().title.clone();
+        let filters = |text: &str| -> Filters { serde_json::from_str(text).unwrap() };
+        let asked = |query: &str, with: &str, order: &str, descending: bool| -> Vec<String> {
+            ask(&data, Some(&library), &question(query, filters(with), order, descending), NOW).unwrap().ids.iter().map(title).collect()
+        };
+        // a series' page: its books by number
+        assert_eq!(asked("", r#"{"series":"Discworld"}"#, "series", false), ["The Colour of Magic", "Mort", "Guards! Guards!"]);
+        // (a series is its name as written: "sandman" is another one)
+        assert_eq!(asked("", r#"{"series":"Sandman"}"#, "series", false), ["Sandman 10"]);
+        assert!(asked("", r#"{"series":"Nothing"}"#, "series", false).is_empty());
+        // an author's shelf in reading order: the series first, by number, then the others, oldest first
+        assert_eq!(asked("", r#"{"author":"Terry Pratchett"}"#, "reading", false), ["The Colour of Magic", "Mort", "Guards! Guards!", "Good Omens"]);
+        // (the way is not the reading order's: it has one)
+        assert_eq!(asked("", r#"{"author":"Terry Pratchett"}"#, "reading", true), asked("", r#"{"author":"Terry Pratchett"}"#, "reading", false));
+        let gaiman = asked("", r#"{"author":"Neil Gaiman"}"#, "reading", false);
+        assert_eq!((gaiman.len(), gaiman[2].as_str()), (3, "Good Omens"));
+        // and with words, another filter, a column of the table
+        assert_eq!(asked("guards", r#"{"author":"Terry Pratchett"}"#, "reading", false), ["Guards! Guards!"]);
+        assert_eq!(asked("", r#"{"author":"Terry Pratchett","tags":["Fantasy"]}"#, "title", false), ["Mort"]);
+        // a cycle's shelf, by its numbers
+        assert_eq!(asked("", r#"{"cycle":"City Watch"}"#, "cycleIndex", false), ["Guards! Guards!"]);
+        assert_eq!(asked("", r#"{"cycle":"Death"}"#, "cycleIndex", false), ["Mort"]);
+        // the reading order is the window's (`readingOrder`): every book, with or without a series
+        let mut expected = books.clone();
+        let key = |text: &str| order::key("en", text);
+        let title_of = |b: &crate::calibre::Book| if b.sort.is_empty() { b.title.clone() } else { b.sort.clone() };
+        expected.sort_by(|a, b| {
+            let series = |x: &crate::calibre::Book| x.series.as_deref().filter(|s| !s.is_empty()).map(key);
+            (series(a).is_none().cmp(&series(b).is_none()))
+                .then(series(a).cmp(&series(b)))
+                .then(a.series_index.total_cmp(&b.series_index))
+                .then(a.pubdate.clone().unwrap_or("9999".into()).cmp(&b.pubdate.clone().unwrap_or("9999".into())))
+                .then(key(&title_of(a)).cmp(&key(&title_of(b))))
+                .then(a.id.cmp(&b.id))
+        });
+        assert_eq!(asked("", "{}", "reading", false), expected.iter().map(|b| b.title.clone()).collect::<Vec<_>>());
+        // the filters of one group are asked of the index alone, each book by its number
+        let conn = index::open(&data).unwrap();
+        let plan = |filters: &Filters| -> String {
+            let asked = matching(&conn, Some(&library), "", filters, NOW).unwrap();
+            conn.prepare(&format!("EXPLAIN QUERY PLAN SELECT {book} FROM {}{} ORDER BY {book}", asked.from(), asked.filter(), book = asked.book()))
+                .unwrap()
+                .query_map(params_from_iter(asked.args.iter()), |r| r.get::<_, String>(3))
+                .unwrap()
+                .map(Result::unwrap)
+                .collect::<Vec<_>>()
+                .join(" / ")
+        };
+        for (with, index) in [(r#"{"series":"Discworld"}"#, "order_in_series"), (r#"{"cycle":"Death"}"#, "order_in_cycle"), (r#"{"author":"Terry Pratchett"}"#, "book_authors_name")] {
+            let found = plan(&filters(with));
+            assert!(found.contains(index), "{with}: {found}");
+            assert!(!found.contains("SCAN"), "{with}: {found}");
+        }
+        drop(conn);
+        index::close(&data);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn the_lists_of_series_and_authors_are_asked_a_page_at_a_time() {
+        let (tmp, library, data) = grouped_library("groups-paged");
+        let page = |query: &str, order: &str, from: usize, count: usize| GroupQuestion { query: query.into(), order: order.into(), from, count: Some(count), ..Default::default() };
+        let names = |listed: Listed<SeriesLine>| -> (usize, Vec<String>) { (listed.total, listed.rows.into_iter().map(|r| r.name).collect()) };
+        let author_names = |listed: Listed<AuthorLine>| -> (usize, Vec<String>) { (listed.total, listed.rows.into_iter().map(|r| r.name).collect()) };
+        // a page of the series, with and without words: how many there are in all, the page's rows
+        assert_eq!(names(series_list(&data, Some(&library), &page("", "name", 1, 1), NOW).unwrap()), (3, vec!["Sandman".into()]));
+        assert_eq!(names(series_list(&data, Some(&library), &page("sand", "name", 1, 5), NOW).unwrap()), (2, vec!["sandman".into()]));
+        assert_eq!(names(series_list(&data, Some(&library), &page("", "size", 0, 1), NOW).unwrap()), (3, vec!["Discworld".into()]));
+        // what is typed on the page of series: a field of their books
+        assert_eq!(names(series_list(&data, Some(&library), &page("tag:fantasy", "name", 0, 10), NOW).unwrap()), (1, vec!["Discworld".into()]));
+        assert_eq!(names(series_list(&data, Some(&library), &page("tag:fantasy", "name", 1, 10), NOW).unwrap()), (1, vec![]));
+        // the authors, the same
+        let all = author_names(author_list(&data, Some(&library), &page("", "size", 0, 100), NOW).unwrap());
+        assert_eq!(author_names(author_list(&data, Some(&library), &page("", "size", 2, 2), NOW).unwrap()), (7, all.1[2..4].to_vec()));
+        assert_eq!(author_names(author_list(&data, Some(&library), &page("tag:fantasy", "name", 1, 1), NOW).unwrap()), (3, vec!["J. R. R. Tolkien".into()]));
+        // a page with nothing typed is read from the index of its order alone, nothing sorted
+        let conn = index::open(&data).unwrap();
+        for table in ["series_rows", "author_rows"] {
+            for order in ["name", "size"] {
+                let text = format!("EXPLAIN QUERY PLAN SELECT name FROM {table} ORDER BY {} LIMIT 10 OFFSET 20", group_order(order).unwrap());
+                let plan: Vec<String> = conn.prepare(&text).unwrap().query_map([], |r| r.get::<_, String>(3)).unwrap().map(Result::unwrap).collect();
+                let plan = plan.join(" / ");
+                assert!(plan.contains("INDEX") && !plan.contains("TEMP B-TREE"), "{table} {order}: {plan}");
+            }
+        }
+        drop(conn);
+        // the numbers of books by their uuid (a reading tab's), those the library holds
+        let books = index::load(&data).unwrap();
+        let mort = books.iter().find(|b| b.title == "Mort").unwrap();
+        let asked = [mort.uuid.clone().unwrap(), "a book no longer here".into()];
+        assert_eq!(numbers_of(&data, &asked).unwrap(), [(mort.uuid.clone().unwrap(), mort.id)]);
+        assert!(numbers_of(&data, &[]).unwrap().is_empty());
+        index::close(&data);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
     /// The questions both sides answer: written by this test from the index, read by the window's
     /// (`src/questions.test.ts`), which answers them with the stand-ins. `ARMARIUS_WRITE_QUESTIONS=1`
     /// writes the file again; else the index's answers must be the file's.
@@ -2939,6 +3165,14 @@ mod tests {
             questions.push(Question { language: Some("ja".into()), ..question("", Filters::default(), order, true) });
         }
         questions.push(question("series:disc author:terry", Filters::default(), "series", false));
+        // a series' page, an author's shelf, a cycle's (session 26)
+        questions.push(question("", filters(r#"{"series":"Discworld"}"#), "series", false));
+        questions.push(question("", filters(r#"{"series":"sandman"}"#), "series", false));
+        questions.push(question("", filters(r#"{"author":"Terry Pratchett"}"#), "reading", false));
+        questions.push(question("", filters(r#"{"author":"Neil Gaiman"}"#), "reading", false));
+        questions.push(question("guards", filters(r#"{"author":"Terry Pratchett","read":"unread"}"#), "title", true));
+        questions.push(question("", filters(r#"{"cycle":"City Watch"}"#), "cycleIndex", false));
+        questions.push(question("", filters(r#"{"cycle":"Death","tags":["Fantasy"]}"#), "cycleIndex", true));
         questions.push(question("nothing is called this", Filters::default(), "title", false));
         let asked: Vec<serde_json::Value> = questions.iter().map(|q| serde_json::json!({ "question": q, "ids": ask(&data, Some(&library), q, NOW).unwrap().ids })).collect();
         let mut groups: Vec<GroupQuestion> = Vec::new();
@@ -2947,6 +3181,9 @@ mod tests {
                 groups.push(GroupQuestion { query: query.into(), order: order.into(), ..Default::default() });
             }
             groups.push(GroupQuestion { order: order.into(), from: 1, count: Some(2), ..Default::default() });
+            // (a page of what is typed)
+            groups.push(GroupQuestion { query: "sand".into(), order: order.into(), from: 1, count: Some(1), ..Default::default() });
+            groups.push(GroupQuestion { query: "tag:fantasy".into(), order: order.into(), from: 1, count: Some(5), ..Default::default() });
             groups.push(GroupQuestion { order: order.into(), language: Some("pl".into()), ..Default::default() });
         }
         let series: Vec<serde_json::Value> = groups.iter().map(|q| serde_json::json!({ "question": q, "answer": series_list(&data, Some(&library), q, NOW).unwrap() })).collect();

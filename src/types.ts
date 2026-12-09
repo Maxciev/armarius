@@ -67,7 +67,11 @@ export interface LibraryView {
   folderReachable: boolean;
   importedAt: number;
   thumbsDir: string;
-  books: Book[];
+  /**
+   * How many books the library holds when it was opened. Not the books themselves (session 26 of
+   * the audit): each page asks the index for those it shows.
+   */
+  books: number;
   loadMs: number;
   /**
    * The folder had to be read again to open the library (the first opening after an update) and

@@ -441,7 +441,7 @@ pub fn adopt<F: Fn(Progress) + Sync>(data: &Path, target: &Path, now: i64, cance
         "nothing" => return Err(AppError::new("targetNotEmpty", target.display())),
         kind => {
             let view = super::open(data, target, now)?;
-            Report { kind, books: view.books.len(), kept: view.books.len(), view: Some(view), ..Default::default() }
+            Report { kind, books: view.books, kept: view.books, view: Some(view), ..Default::default() }
         }
     };
     report.seconds = started.elapsed().as_secs_f64();
@@ -492,9 +492,9 @@ mod tests {
         assert_eq!((report.kind, report.books, report.kept, report.failed.len(), report.cancelled), ("calibre", 3, 0, 0, false));
         assert_eq!(report.missing_files.len(), 1);
         let view = report.view.unwrap();
-        assert_eq!(view.books.len(), 3);
+        assert_eq!(view.books, 3);
         // the books keep calibre's numbers, and their files did not move
-        let mut ids: Vec<i64> = view.books.iter().map(|b| b.id).collect();
+        let mut ids: Vec<i64> = crate::folder::index::load(&data).unwrap().iter().map(|b| b.id).collect();
         ids.sort();
         assert_eq!(ids, vec![7, 8, 9]);
         // nothing was moved, renamed or changed: only cards and the library's marker were added
@@ -505,7 +505,7 @@ mod tests {
         assert!(added.contains(&"armarius.json"));
         assert!(before.iter().all(|f| after.contains(f)));
         // each card names the files that are there, read byte for byte
-        let first = view.books.iter().find(|b| b.id == 7).unwrap();
+        let first = crate::folder::index::load(&data).unwrap().into_iter().find(|b| b.id == 7).unwrap();
         assert_eq!(first.path, "Terry Pratchett/Mort (7)");
         let card = Card::read(&library.join(&first.path)).unwrap();
         assert_eq!((card.calibre_id(), card.title.as_str(), card.cover.as_deref()), (Some(7), "Mort: a novel?", Some(COVER_FILE)));
@@ -543,7 +543,7 @@ mod tests {
         let report = adopt(&data, &library, 1_795_429_800, &AtomicBool::new(false), |_| {}).unwrap();
         assert_eq!((report.kind, report.books, report.moved, report.failed.len(), report.duplicates.len()), ("books", 3, 2, 0, 1));
         let view = report.view.unwrap();
-        assert_eq!(view.books.len(), 3);
+        assert_eq!(view.books, 3);
         // the book that had its folder kept it, and its file's name
         let sourcery = Card::read(&library.join("Terry Pratchett/Sourcery")).unwrap();
         assert_eq!(sourcery.files[0].name, "sourcery.mobi");
