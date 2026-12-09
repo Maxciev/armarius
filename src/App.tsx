@@ -751,7 +751,9 @@ function App() {
           aria-pressed={!(withRelevance && relevance) && sort === key}
           onClick={() => {
             setSort(key);
-            if (withRelevance) setByRelevance(false);
+            // an order chosen over words: asked in that order, not by relevance (whether or not the
+            // last answer was ranked: a plain search's was not, the next may be)
+            if (withRelevance || typed.get().trim()) setByRelevance(false);
           }}
         >
           {t(`library.sort.${key}`)}

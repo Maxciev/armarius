@@ -753,6 +753,17 @@ describe("the window shows what it asks", () => {
     expect(backend.asked("library_ask")).toHaveLength(asks);
   });
 
+  it("asks words by relevance, in the window's language, and in the order chosen once one is", async () => {
+    const { backend, user } = await open();
+    const last = () => backend.asked("library_ask").slice(-1)[0].question as { query: string; order: string; relevance: boolean; language: string };
+    await user.type(search(), "Lark");
+    await waitFor(() => expect(last().query).toBe("Lark"));
+    expect(last()).toMatchObject({ relevance: true, language: "en" });
+    // (the stand-in ranks nothing: the order is chosen over words whose answer was not ranked)
+    await user.click(screen.getByRole("button", { name: "Author" }));
+    await waitFor(() => expect(last()).toMatchObject({ query: "Lark", order: "author", relevance: false, language: "en" }));
+  });
+
   it("back finds the place by the book that was at the top, though books came since", async () => {
     const backend = new Backend(madeUpBooks(600));
     const { user, container } = await open(backend);

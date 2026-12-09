@@ -100,8 +100,12 @@ export function useAsked(options: AskingOptions): Answered {
     },
     () => {},
   );
-  /** Asks what is wanted now; `typing`: words being typed, asked once the keys stop. */
-  const ask = useRef((typing: boolean) => {
+  /**
+   * Asks what is wanted now; `typing`: words being typed, asked once the keys stop. The same
+   * question as the last is not asked again (the box emptied when it was empty), unless `again`:
+   * the books changed, and its answer with them.
+   */
+  const ask = useRef((typing: boolean, again = false) => {
     const { lib: current, filters: f, order: o, descending: d, relevance: r, language: l } = now.current;
     if (!current) {
       line.current!.clear();
@@ -111,6 +115,7 @@ export function useAsked(options: AskingOptions): Answered {
     const query = typed.get().trim();
     const question: Question = { query, filters: tidy(f), order: o, descending: d, relevance: r && query !== "", language: l };
     const key = JSON.stringify(question);
+    if (key === wanted.current && !again) return;
     wanted.current = key;
     setPending(true);
     line.current!.want(key, question, typing, query !== "");
@@ -127,7 +132,7 @@ export function useAsked(options: AskingOptions): Answered {
   useLibraryEvents(events, (event) => {
     if (event.kind === "whole") now.current.failed = false;
     const words = typed.get();
-    if (newBooks(event) || asking(words, now.current.filters) || touches(event, now.current.orderOf)) ask.current(false);
+    if (newBooks(event) || asking(words, now.current.filters) || touches(event, now.current.orderOf)) ask.current(false, true);
   });
   return useMemo(() => {
     if (!lib || !kept) return { ids: null, ranked: false, corrected: [], question: null, pending: !!lib, plain: false };
