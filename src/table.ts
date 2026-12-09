@@ -1,6 +1,7 @@
 // The table view of the library: its columns and how each one sorts.
 import type { Book } from "./types";
 import { cycleOf } from "./library";
+import type { Order } from "./questions";
 
 export type TableColumn = "title" | "authors" | "series" | "seriesIndex" | "cycle" | "cycleIndex" | "published" | "added" | "languages" | "tags" | "formats" | "rating";
 
@@ -16,10 +17,31 @@ export interface TableSort {
 
 export const DEFAULT_SORT: TableSort = { column: "added", descending: true };
 
+/**
+ * The index's order for each column (session 25 of the audit: the table orders nothing). The
+ * columns the index has no order for (a series' or a cycle's number alone, the languages, the
+ * tags, the formats) are still put in order in the window, from the library it holds, until
+ * session 26 (see the journal, "The window shows what it asks").
+ */
+export const TABLE_ORDERS: Record<TableColumn, Order | null> = {
+  title: "title",
+  authors: "author",
+  series: "series",
+  seriesIndex: null,
+  cycle: "cycle",
+  cycleIndex: null,
+  published: "published",
+  added: "added",
+  languages: null,
+  tags: null,
+  formats: null,
+  rating: "rating",
+};
+
 /** What a column sorts on: text (compared in the user's language) or a number; null is "nothing". */
 type Key = string | number | null;
 
-function key(book: Book, column: TableColumn): Key {
+export function key(book: Book, column: TableColumn): Key {
   const cycle = cycleOf(book);
   switch (column) {
     case "title":

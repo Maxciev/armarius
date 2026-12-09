@@ -20,7 +20,7 @@ export function toggled(selection: Selection, id: number): Selection {
  * The range starts at the book last chosen alone, or at `from` (the book the keyboard was on)
  * when none was. With `keep` (Ctrl held too) the range is added to what was chosen.
  */
-export function ranged(selection: Selection, order: number[], id: number, more: { from?: number | null; keep?: boolean } = {}): Selection {
+export function ranged(selection: Selection, order: readonly number[], id: number, more: { from?: number | null; keep?: boolean } = {}): Selection {
   const start = [selection.anchor, more.from].find((x): x is number => x != null && order.includes(x)) ?? id;
   const [a, b] = [order.indexOf(start), order.indexOf(id)];
   if (b < 0) return selection;
@@ -30,7 +30,7 @@ export function ranged(selection: Selection, order: number[], id: number, more: 
 }
 
 /** Ctrl+A: every book shown. */
-export function allOf(order: number[]): Selection {
+export function allOf(order: readonly number[]): Selection {
   return { ids: new Set(order), anchor: null };
 }
 

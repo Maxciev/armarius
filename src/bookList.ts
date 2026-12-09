@@ -1,5 +1,7 @@
 // What the wall of covers and the table share: choosing several books with the mouse and the
 // keyboard, the arrows, the right-click menu. Each draws its own items and spreads `item()` on them.
+// Both hold the books' numbers in order, not the books (session 25 of the audit): a choice, a
+// range, the arrows and Ctrl+A go by numbers, and need no book's line.
 
 import { useEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent, type RefObject } from "react";
 import type { Book } from "./types";
@@ -21,11 +23,52 @@ export interface BookListProps {
   onMenu?: (book: Book, at: Point) => void;
   /** The books shown answer an older search: the new answer is awaited (marked, for the eye and for a screen reader). */
   awaited?: boolean;
+  /** Where the list was left, kept as the number of the book at its top (see `KeptPlace`). */
+  kept?: KeptPlace;
+}
+
+/**
+ * Where a list of books is, as a book's number: the book at the top of the page. "Back" and
+ * "forward" bring the list back to that book, wherever the question puts it now.
+ */
+export class KeptPlace {
+  private first: (() => number | null) | null = null;
+  private book: number | null = null;
+
+  /** The list drawn says how to find the book at its top; what it gives back forgets that. */
+  showing(top: () => number | null): () => void {
+    this.first = top;
+    return () => {
+      if (this.first === top) this.first = null;
+    };
+  }
+
+  /** The book at the top of the list drawn now, if a list is drawn. */
+  top(): number | null {
+    return this.first?.() ?? null;
+  }
+
+  /** A book to bring to the top once the list holds the answer (null: none). */
+  bringBack(book: number | null) {
+    this.book = book;
+  }
+
+  /** The book to bring back, still awaited. */
+  awaited(): number | null {
+    return this.book;
+  }
+
+  /** The book to bring back, taken by the list that brings it: asked once. */
+  take(): number | null {
+    const book = this.book;
+    this.book = null;
+    return book;
+  }
 }
 
 interface Options extends BookListProps {
-  /** The books in the order they are shown. */
-  books: Book[];
+  /** The books' numbers, in the order they are shown. */
+  ids: readonly number[];
   /** What holds the items. */
   box: RefObject<HTMLElement | null>;
   cols: number;
@@ -93,7 +136,7 @@ export function gridArrows(e: KeyboardEvent<HTMLElement>) {
   items[to].focus();
 }
 
-export function useBookList({ books, box, cols, page, reveal, onOpen, selection, onSelection, onMenu }: Options) {
+export function useBookList({ ids, box, cols, page, reveal, onOpen, selection, onSelection, onMenu }: Options) {
   // the book the keyboard is on: the only one Tab stops at
   const [cursor, setCursor] = useState<number | null>(null);
   // the item that takes the keyboard once it is drawn
@@ -106,15 +149,12 @@ export function useBookList({ books, box, cols, page, reveal, onOpen, selection,
     element.focus({ preventScroll: true });
   });
 
-  // where each book is in the list: made again when the books change, not at each drawing
-  const places = useMemo(() => new Map(books.map((b, i) => [b.id, i])), [books]);
-  const order = () => books.map((b) => b.id);
   const canChoose = !!selection && !!onSelection;
 
-  const choose = (book: Book, e: { shiftKey: boolean; ctrlKey: boolean; metaKey: boolean }) => {
+  const choose = (id: number, e: { shiftKey: boolean; ctrlKey: boolean; metaKey: boolean }) => {
     if (!selection || !onSelection) return;
-    onSelection(e.shiftKey ? ranged(selection, order(), book.id, { from: cursor, keep: e.ctrlKey || e.metaKey }) : toggled(selection, book.id));
-    setCursor(book.id);
+    onSelection(e.shiftKey ? ranged(selection, ids, id, { from: cursor, keep: e.ctrlKey || e.metaKey }) : toggled(selection, id));
+    setCursor(id);
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
@@ -123,26 +163,26 @@ export function useBookList({ books, box, cols, page, reveal, onOpen, selection,
     const element = (e.target as HTMLElement).closest<HTMLElement>("[data-index]");
     if (!element) return;
     const at = Number(element.dataset.index);
-    const book = books[at];
-    if (!book) return;
+    const id = ids[at];
+    if (id === undefined) return;
     if (e.key === " ") {
       // the space bar chooses; Enter opens
       e.preventDefault();
-      if (canChoose) choose(book, { shiftKey: false, ctrlKey: true, metaKey: false });
+      if (canChoose) choose(id, { shiftKey: false, ctrlKey: true, metaKey: false });
       return;
     }
     if (e.ctrlKey && e.key !== "Home" && e.key !== "End") return;
-    const to = nextIndex(e.key, at, books.length, cols, { page: page(), rtl: getComputedStyle(element).direction === "rtl", ctrl: e.ctrlKey });
+    const to = nextIndex(e.key, at, ids.length, cols, { page: page(), rtl: getComputedStyle(element).direction === "rtl", ctrl: e.ctrlKey });
     if (to === null) {
       // an arrow at the end of the wall moves nothing, the page included
       if (e.key.startsWith("Arrow")) e.preventDefault();
       return;
     }
     e.preventDefault();
-    if (e.shiftKey && selection && onSelection) onSelection(ranged(selection, order(), books[to].id, { from: book.id }));
+    if (e.shiftKey && selection && onSelection) onSelection(ranged(selection, ids, ids[to], { from: id }));
     // moving without Shift: the next range starts where the keyboard is, not where the last one did
     else if (selection?.anchor != null && onSelection) onSelection({ ids: selection.ids, anchor: null });
-    setCursor(books[to].id);
+    setCursor(ids[to]);
     wanted.current = to;
     reveal(to);
   };
@@ -157,7 +197,11 @@ export function useBookList({ books, box, cols, page, reveal, onOpen, selection,
     if (id) setCursor(id);
   };
 
-  const at = cursor === null ? undefined : places.get(cursor);
+  // where the book the keyboard is on stands: looked for when the list or that book changes, not at each drawing
+  const at = useMemo(() => {
+    const found = cursor === null ? -1 : ids.indexOf(cursor);
+    return found < 0 ? undefined : found;
+  }, [ids, cursor]);
 
   // (what the handlers do with the latest drawing: they themselves stay the same)
   const latest = useRef({ canChoose, choose, onOpen, onMenu });
@@ -172,7 +216,7 @@ export function useBookList({ books, box, cols, page, reveal, onOpen, selection,
         const mark = !!(e.target as HTMLElement).closest("[data-pick]");
         if (now.canChoose && (mark || e.ctrlKey || e.metaKey || e.shiftKey)) {
           e.preventDefault();
-          now.choose(book, e);
+          now.choose(book.id, e);
         } else now.onOpen(book);
       },
       menu: hasMenu
@@ -191,15 +235,12 @@ export function useBookList({ books, box, cols, page, reveal, onOpen, selection,
    * the keyboard is on, or at the first one drawn when that book is not drawn (scrolled away,
    * filtered out), so that one cover is always reachable.
    */
-  const place = (book: Book, index: number, drawn: [number, number]): ListPlace => {
+  const place = (id: number, index: number, drawn: [number, number]): ListPlace => {
     const stop = at !== undefined && at >= drawn[0] && at <= drawn[1] ? at : drawn[0];
-    return { index, stop: index === stop, chosen: !!selection?.ids.has(book.id) };
+    return { index, stop: index === stop, chosen: !!selection?.ids.has(id) };
   };
 
-  /** What each item's button takes. */
-  const item = (book: Book, index: number, drawn: [number, number]) => itemProps(book, place(book, index, drawn), handlers);
-
-  return { item, place, handlers, onKeyDown, onKeyUp, onFocus, canChoose, choosing: !!selection?.ids.size };
+  return { place, handlers, onKeyDown, onKeyUp, onFocus, canChoose, choosing: !!selection?.ids.size };
 }
 
 export type BookListItem = ReturnType<typeof itemProps>;

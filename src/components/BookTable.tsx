@@ -1,25 +1,12 @@
-import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import type { Book } from "../types";
 import { cycleOf, fmtIndex } from "../library";
 import { fmtPubdate, languageName } from "../sorting";
-import {
-  TABLE_COLUMNS,
-  columnTemplate,
-  moveEdge,
-  sortForTable,
-  storeColumns,
-  storeSort,
-  storeWidths,
-  storedColumns,
-  storedSort,
-  storedWidths,
-  type TableColumn,
-  type TableSort,
-  type TableWidths,
-} from "../table";
-import { useBookList, type BookListProps } from "../bookList";
+import { TABLE_COLUMNS, columnTemplate, moveEdge, storeColumns, storeWidths, storedColumns, storedWidths, type TableColumn, type TableSort, type TableWidths } from "../table";
+import { itemProps, useBookList, type BookListProps, type ListHandlers } from "../bookList";
+import { useLines, type LineSource } from "../lines";
 
 const ROW_HEIGHT = 38;
 
@@ -73,24 +60,106 @@ const NUMERIC: TableColumn[] = ["seriesIndex", "cycleIndex"];
 const KEY_STEP = 16;
 
 interface Props extends BookListProps {
-  /** The books to show (already narrowed by the search). */
-  books: Book[];
+  /** The books' numbers, in the order of the column chosen (the question's: the table orders nothing). */
+  ids: readonly number[];
+  /** Their lines: asked for as the table scrolls, a place drawn for each until it comes. */
+  lines: LineSource;
   scrollRef: RefObject<HTMLElement | null>;
+  /** The column the books are in the order of, and which way. */
+  sort: TableSort;
+  /** A column's head clicked: its order is asked (a second click turns it round). */
+  onSort: (sort: TableSort) => void;
 }
 
-/** The library as a table: columns to choose, any column to sort on; only visible rows are drawn. */
-export function BookTable({ books, scrollRef, onOpen, selection, onSelection, onMenu, awaited }: Props) {
+/** What one cell shows of a book. */
+function cell(book: Book, column: TableColumn, dateAdded: Intl.DateTimeFormat): ReactNode {
+  const cycle = cycleOf(book);
+  switch (column) {
+    case "title":
+      return book.title;
+    case "authors":
+      return book.authors.join(", ");
+    case "series":
+      return book.series ?? "";
+    case "seriesIndex":
+      return book.series ? fmtIndex(book.seriesIndex) : "";
+    case "cycle":
+      return cycle?.value ?? "";
+    case "cycleIndex":
+      return fmtIndex(cycle?.index);
+    case "published":
+      return fmtPubdate(book.pubdate);
+    case "added": {
+      const added = book.added ? new Date(book.added.replace(" ", "T")) : null;
+      return added && !Number.isNaN(added.getTime()) ? dateAdded.format(added) : "";
+    }
+    case "languages":
+      return book.languages.map(languageName).join(", ");
+    case "tags":
+      return book.tags.join(", ");
+    case "formats":
+      return book.formats.join(", ");
+    case "rating":
+      return book.rating ? "★".repeat(Math.round(book.rating / 2)) : "";
+  }
+}
+
+interface RowProps {
+  /** The book's line; absent while it has not come (its place is drawn). */
+  book: Book | undefined;
+  index: number;
+  top: number;
+  stop: boolean;
+  chosen: boolean;
+  canChoose: boolean;
+  columns: TableColumn[];
+  template: string;
+  dateAdded: Intl.DateTimeFormat;
+  handlers: ListHandlers;
+}
+
+/**
+ * A row of the table. Drawn again only when what it shows changes: scrolling, choosing a book or
+ * a key typed elsewhere does not draw every row again (its props are plain values, and the
+ * table's handlers, columns and formats stay the same objects).
+ */
+const TableRow = memo(function TableRow({ book, index, top, stop, chosen, canChoose, columns, template, dateAdded, handlers }: RowProps) {
+  const style = { transform: `translateY(${top}px)`, gridTemplateColumns: template, height: ROW_HEIGHT };
+  if (!book)
+    return (
+      <div role="row" aria-rowindex={index + 2} aria-busy="true" className="book-table-place" data-index={index} tabIndex={stop ? 0 : -1} style={style}>
+        {columns.map((column) => (
+          <span key={column} role="cell" className="table-cell" />
+        ))}
+      </div>
+    );
+  const item = itemProps(book, { index, stop, chosen }, handlers);
+  return (
+    <button type="button" role="row" aria-rowindex={index + 2} aria-selected={canChoose ? chosen : undefined} className="book-table-row" style={style} {...item}>
+      {columns.map((column) => (
+        <span key={column} role="cell" className={NUMERIC.includes(column) ? "table-cell table-number ellipsis" : "table-cell ellipsis"}>
+          <bdi>{cell(book, column, dateAdded)}</bdi>
+        </span>
+      ))}
+    </button>
+  );
+});
+
+/**
+ * The library as a table: columns to choose, any column to put the books in order by (the
+ * question's order: the table orders nothing); only visible rows are drawn, and the lines of a
+ * screen ahead and behind are asked for.
+ */
+export function BookTable({ ids, lines, scrollRef, sort, onSort, onOpen, selection, onSelection, onMenu, awaited, kept }: Props) {
   const { t, i18n } = useTranslation();
   const [columns, setColumns] = useState<TableColumn[]>(storedColumns);
-  const [sort, setSort] = useState<TableSort>(storedSort);
   const [widths, setWidths] = useState<TableWidths>(storedWidths);
+  useLines(lines);
   const boxRef = useRef<HTMLDivElement>(null);
   const headRef = useRef<HTMLDivElement>(null);
   const [offset, setOffset] = useState(0);
   // the edge being dragged: where the pointer started, and the widths of the columns then
   const drag = useRef<{ at: number; x: number; start: number[]; rtl: boolean; last?: TableWidths } | null>(null);
-
-  const sorted = useMemo(() => sortForTable(books, sort, i18n.language), [books, sort, i18n.language]);
 
   useLayoutEffect(() => {
     const box = boxRef.current;
@@ -104,7 +173,7 @@ export function BookTable({ books, scrollRef, onOpen, selection, onSelection, on
 
   // eslint-disable-next-line react-hooks/incompatible-library -- the React Compiler is not used: the virtualizer is read again at each drawing
   const virtualizer = useVirtualizer({
-    count: sorted.length,
+    count: ids.length,
     getScrollElement: () => scrollRef.current,
     estimateSize: () => ROW_HEIGHT,
     overscan: 12,
@@ -112,7 +181,7 @@ export function BookTable({ books, scrollRef, onOpen, selection, onSelection, on
   });
 
   const list = useBookList({
-    books: sorted,
+    ids,
     box: boxRef,
     cols: 1,
     page: () => Math.floor((scrollRef.current?.clientHeight ?? 0) / ROW_HEIGHT) - 1,
@@ -125,12 +194,28 @@ export function BookTable({ books, scrollRef, onOpen, selection, onSelection, on
   const drawn = virtualizer.getVirtualItems();
   const range: [number, number] = [drawn[0]?.index ?? 0, drawn[drawn.length - 1]?.index ?? 0];
 
-  const sortOn = (column: TableColumn) => {
-    // a second click on the same column turns it round
-    const next = { column, descending: sort.column === column ? !sort.descending : false };
-    setSort(next);
-    storeSort(next);
+  // The lines of the rows drawn, and of a screen ahead and behind: asked once the table is drawn.
+  useEffect(() => {
+    if (!ids.length) return;
+    const screen = Math.ceil((scrollRef.current?.clientHeight ?? 0) / ROW_HEIGHT) + 1;
+    lines.need(ids.slice(Math.max(0, range[0] - screen), Math.min(ids.length, range[1] + 1 + screen)));
+  });
+
+  // Where the table is, as the book at its top; and a place to bring back, once the answer is there.
+  const top = () => {
+    const scroller = scrollRef.current;
+    if (!scroller || !ids.length) return null;
+    return ids[Math.min(ids.length - 1, Math.max(0, Math.floor((scroller.scrollTop - offset) / ROW_HEIGHT)))] ?? null;
   };
+  useEffect(() => kept?.showing(top));
+  useLayoutEffect(() => {
+    if (!kept || kept.awaited() === null || awaited) return;
+    const at = ids.indexOf(kept.take()!);
+    if (at > 0) scrollRef.current?.scrollTo({ top: offset + at * ROW_HEIGHT });
+  });
+
+  // a second click on the same column turns it round
+  const sortOn = (column: TableColumn) => onSort({ column, descending: sort.column === column ? !sort.descending : false });
 
   const toggle = (column: TableColumn) => {
     const next = TABLE_COLUMNS.filter((c) => (c === column ? !columns.includes(c) : columns.includes(c)));
@@ -192,38 +277,6 @@ export function BookTable({ books, scrollRef, onOpen, selection, onSelection, on
   };
 
   const dateAdded = useMemo(() => new Intl.DateTimeFormat(i18n.language, { dateStyle: "medium" }), [i18n.language]);
-  const cell = (book: Book, column: TableColumn): ReactNode => {
-    const cycle = cycleOf(book);
-    switch (column) {
-      case "title":
-        return book.title;
-      case "authors":
-        return book.authors.join(", ");
-      case "series":
-        return book.series ?? "";
-      case "seriesIndex":
-        return book.series ? fmtIndex(book.seriesIndex) : "";
-      case "cycle":
-        return cycle?.value ?? "";
-      case "cycleIndex":
-        return fmtIndex(cycle?.index);
-      case "published":
-        return fmtPubdate(book.pubdate);
-      case "added": {
-        const added = book.added ? new Date(book.added.replace(" ", "T")) : null;
-        return added && !Number.isNaN(added.getTime()) ? dateAdded.format(added) : "";
-      }
-      case "languages":
-        return book.languages.map(languageName).join(", ");
-      case "tags":
-        return book.tags.join(", ");
-      case "formats":
-        return book.formats.join(", ");
-      case "rating":
-        return book.rating ? "★".repeat(Math.round(book.rating / 2)) : "";
-    }
-  };
-
   const template = columnTemplate(columns, widths, WIDTHS, SHARES);
   return (
     <>
@@ -237,7 +290,7 @@ export function BookTable({ books, scrollRef, onOpen, selection, onSelection, on
           ))}
         </div>
       </details>
-      <div className="book-table" role="table" aria-rowcount={sorted.length + 1} data-awaited={awaited || undefined} aria-busy={awaited || undefined}>
+      <div className="book-table" role="table" aria-rowcount={ids.length + 1} data-awaited={awaited || undefined} aria-busy={awaited || undefined}>
         <div ref={headRef} className="book-table-head" role="row" style={{ gridTemplateColumns: template }}>
           {columns.map((column, i) => {
             const label = t(LABELS[column]);
@@ -290,25 +343,22 @@ export function BookTable({ books, scrollRef, onOpen, selection, onSelection, on
           onFocus={list.onFocus}
         >
           {drawn.map((row) => {
-            const book = sorted[row.index];
-            const item = list.item(book, row.index, range);
+            const id = ids[row.index];
+            const place = list.place(id, row.index, range);
             return (
-              <button
-                key={book.id}
-                type="button"
-                role="row"
-                aria-rowindex={row.index + 2}
-                aria-selected={list.canChoose ? !!item["data-chosen"] : undefined}
-                className="book-table-row"
-                style={{ transform: `translateY(${row.start - offset}px)`, gridTemplateColumns: template, height: ROW_HEIGHT }}
-                {...item}
-              >
-                {columns.map((column) => (
-                  <span key={column} role="cell" className={NUMERIC.includes(column) ? "table-cell table-number ellipsis" : "table-cell ellipsis"}>
-                    <bdi>{cell(book, column)}</bdi>
-                  </span>
-                ))}
-              </button>
+              <TableRow
+                key={id}
+                book={lines.get(id)}
+                index={row.index}
+                top={row.start - offset}
+                stop={place.stop}
+                chosen={place.chosen}
+                canChoose={list.canChoose}
+                columns={columns}
+                template={template}
+                dateAdded={dateAdded}
+                handlers={list.handlers}
+              />
             );
           })}
         </div>

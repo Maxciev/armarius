@@ -1,10 +1,11 @@
 // Finding books: what is typed in the search box, the filters that add up, and the shelves.
 //
-// In Armarius's own library the index does the searching (`library_find`, see `folder/find.rs`):
-// every field of the cards, by field (`tag:`, `author:`…), forgiving a wrong letter. The window
-// only asks and shows. `findLocally` is the plain search used where the index cannot answer (one
-// that cannot be searched yet, the browser test mode), and by the palette and the reader's page.
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+// In Armarius's own library the index does the searching and the ordering (`library_ask`, see
+// `asking.ts` and `folder/find.rs`): every field of the cards, by field (`tag:`, `author:`…),
+// forgiving a wrong letter. The window only asks and shows. `findLocally` is the plain search used
+// where the index cannot answer (one that cannot be searched yet, the browser test mode), and by
+// the reader's page.
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import type { Book, Gone, LibraryView } from "./types";
 import { bookLanguageKeys, languageCounts, normalize, year } from "./library";
@@ -12,6 +13,7 @@ import { normalizeLanguage } from "./metadata/languages";
 import i18n from "i18next";
 import { say, sayFailed } from "./messages";
 import type { KnownReader } from "./readers";
+import { newBooks, touches, useLibraryEvents, COUNTED, type LibraryEvents } from "./libraryEvents";
 
 /** What narrows the books shown, beside what is typed. Every filter set must hold. */
 export interface Filters {
@@ -336,20 +338,6 @@ export function facetsLocally(books: Book[]): Facets {
 
 // ---------------------------------------------------------------- In the window
 
-export interface Finding {
-  /** The books that answer, in the order found; null when nothing is asked (every book). */
-  ids: number[] | null;
-  /** True when `ids` are in order of relevance. */
-  ranked: boolean;
-  corrected: Correction[];
-  /** True while the index's answer to what is asked now has not come: the books shown are older. */
-  pending: boolean;
-  /** Answered by the plain search, without the index (see `asksIndexOnly`). */
-  plain: boolean;
-}
-
-const EVERY_BOOK: Finding = { ids: null, ranked: false, corrected: [], pending: false, plain: false };
-
 /**
  * The longest the search waits after a key before it asks: the time between two keys typed. It
  * waits that long while the answers are slow (a large library), and before the first answer.
@@ -382,11 +370,14 @@ const WINDOW_TIMERS: Timers = {
  * answer between slow ones does not bring back a question at each key.
  */
 export class SearchLine<Args, Answer> {
-  private wanted: { key: string; args: Args } | null = null;
+  private wanted: { key: string; args: Args; timed: boolean } | null = null;
   private timer: unknown = null;
   private out = false;
   private queued = false;
-  /** How long an answer takes, as the last answers said; null before the first. */
+  /**
+   * How long an answer takes, as the last answers said; null before the first. (Not counted: the
+   * answers `want` was told say nothing of how long words take.)
+   */
   private takes: number | null = null;
 
   constructor(
@@ -402,9 +393,13 @@ export class SearchLine<Args, Answer> {
     return this.takes === null ? this.longest : Math.min(this.longest, Math.round(2 * this.takes));
   }
 
-  /** What is asked now; `typing`: words being typed, asked once the keys stop. */
-  want(key: string, args: Args, typing: boolean) {
-    this.wanted = { key, args };
+  /**
+   * What is asked now; `typing`: words being typed, asked once the keys stop. `timed`: false for a
+   * question whose answer says nothing of how long words take (the list with no words at all,
+   * answered in no time: counted, it would have every key asked).
+   */
+  want(key: string, args: Args, typing: boolean, timed = true) {
+    this.wanted = { key, args, timed };
     this.stopTimer();
     const wait = typing ? this.wait : 0;
     if (wait > 0) this.timer = this.timers.set(() => this.go(), wait);
@@ -438,13 +433,13 @@ export class SearchLine<Args, Answer> {
     this.send(this.wanted);
   }
 
-  private send(question: { key: string; args: Args }) {
+  private send(question: { key: string; args: Args; timed: boolean }) {
     this.out = true;
     this.queued = false;
     const asked = this.timers.now();
     this.ask(question.args).then(
       (answer) => {
-        this.timed(this.timers.now() - asked);
+        if (question.timed) this.timed(this.timers.now() - asked);
         this.settle(question, () => this.answered(question.key, answer));
       },
       (error) => this.settle(question, () => this.failed(question.key, error)),
@@ -456,7 +451,7 @@ export class SearchLine<Args, Answer> {
     this.takes = this.takes === null ? ms : Math.max(ms, (this.takes + ms) / 2);
   }
 
-  private settle(question: { key: string; args: Args }, tell: () => void) {
+  private settle(question: { key: string; args: Args; timed: boolean }, tell: () => void) {
     this.out = false;
     if (question === this.wanted) {
       this.wanted = null;
@@ -466,87 +461,32 @@ export class SearchLine<Args, Answer> {
 }
 
 /**
- * The books that answer what is typed and the filters. The index is asked again each time the
- * words, the filters or the library change, a moment after the last key when words are typed
- * (as long as the answers take, see `SearchLine`); an answer that comes late never replaces a
- * newer one, and the answer before stays on screen, marked as awaited (`pending`), until the new
- * one is there. When the index cannot be searched yet the plain search answers, after the same
- * wait: it is timed as the index is (its `ms` says 0, but it is not free in the window).
+ * What the library's filters can go by: asked when the library comes, and again when an event
+ * says what they count changed (books come or gone, a book read, rated, tagged…), not at each
+ * change of a book (a cover made, a title changed).
  */
-export function useFound(lib: LibraryView | null, query: string, filters: Filters, readers: KnownReader[]): Finding {
-  const active = asking(query, filters);
-  const filtersKey = JSON.stringify(sortedKeys(tidy(filters)));
-  const key = JSON.stringify([query.trim(), filtersKey]);
-  // (with what it answers, to know whether it answers what is asked now)
-  const [answer, setAnswer] = useState<(Found & { key: string }) | null>(null);
-  // what the questions need at the moment they are asked
-  const now = useRef({ lib, readers, failed: false });
-  // eslint-disable-next-line react-hooks/refs -- what the questions need when they are asked, for answers that come later
-  now.current.lib = lib;
-  // eslint-disable-next-line react-hooks/refs -- the readers known, for the same answers
-  now.current.readers = readers;
-  const line = useRef<SearchLine<{ query: string; filters: Filters }, Found> | null>(null);
-  line.current ??= new SearchLine(
-    async (args) => {
-      const { lib: current, readers: known, failed } = now.current;
-      const plain = (): Found => ({ ids: current ? findLocally(current.books, args.query, args.filters, known) : [], ranked: false, corrected: [], ms: 0, plain: true });
-      if (!current || failed) return plain();
-      try {
-        return await invoke<Found>("library_find", args);
-      } catch {
-        // (an index that cannot be searched yet: the plain search answers until the library changes)
-        now.current.failed = true;
-        return plain();
-      }
-    },
-    (answered, found) => setAnswer({ ...found, key: answered }),
-    () => {},
-  );
-  useEffect(() => () => line.current?.clear(), []);
-  // what was asked last: only the words changed, and they are being typed
-  const before = useRef({ lib, filtersKey, query: query.trim() });
-  useEffect(() => {
-    const was = before.current;
-    before.current = { lib, filtersKey, query: query.trim() };
-    if (was.lib !== lib) now.current.failed = false;
-    if (!lib || !active) {
-      line.current!.clear();
-      // (the next search starts from the whole library, not from the answer to another one)
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- no library, or nothing asked: the answer to the question before goes
-      setAnswer(null);
-      return;
-    }
-    const typing = was.lib === lib && was.filtersKey === filtersKey && was.query !== query.trim();
-    line.current!.want(key, { query: query.trim(), filters: tidy(filters) }, typing);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` holds the words and the filters: asked again when it changes
-  }, [lib, active, key]);
-  return useMemo(() => {
-    if (!lib || !active) return EVERY_BOOK;
-    const pending = answer?.key !== key;
-    // until the first answer is there, the books stay as they were
-    return answer ? { ids: answer.ids, ranked: answer.ranked, corrected: answer.corrected, pending, plain: !!answer.plain } : { ...EVERY_BOOK, pending };
-  }, [lib, active, answer, key]);
-}
-
-/** What the library's filters can go by; asked again when the library changes. */
-export function useFacets(lib: LibraryView | null): Facets | null {
+export function useFacets(lib: LibraryView | null, libRef: RefObject<LibraryView | null>, events: LibraryEvents): Facets | null {
   const [facets, setFacets] = useState<Facets | null>(null);
   const turn = useRef(0);
+  const hasLib = !!lib;
   useEffect(() => {
+    if (hasLib) return;
+    // (what is out when the library goes is dropped; not when it comes: its first event has asked already)
+    turn.current += 1;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- no library, no filters
+    setFacets(null);
+  }, [hasLib]);
+  useLibraryEvents(events, (event) => {
+    if (!touches(event, COUNTED)) return;
     const mine = ++turn.current;
-    if (!lib) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- no library, no filters
-      setFacets(null);
-      return;
-    }
     invoke<Facets>("library_facets")
       .then((found) => {
         if (mine === turn.current) setFacets(found);
       })
       .catch(() => {
-        if (mine === turn.current) setFacets(facetsLocally(lib.books));
+        if (mine === turn.current) setFacets(facetsLocally(libRef.current?.books ?? []));
       });
-  }, [lib]);
+  });
   return facets;
 }
 
@@ -562,8 +502,9 @@ export interface Shelves {
 }
 
 /**
- * The library's shelves (kept in its folder, see `folder/shelves.rs`). They are read again when
- * the library changes: a smart shelf holds what its search finds now.
+ * The library's shelves (kept in its folder, see `folder/shelves.rs`). They are read when the
+ * library comes, and again when an event says what they hold may have changed: books come or
+ * gone, or a book changed while a smart shelf (which holds what its search finds now) is there.
  */
 /**
  * Says what putting books on a shelf made by hand (or taking them off) did. A book the library's
@@ -575,16 +516,21 @@ export function sayPut(shelf: Shelf, asked: number[], on: boolean): void {
   if (missed) sayFailed(i18n.t("shelves.notKnown", { name: shelf.name }));
 }
 
-export function useShelves(lib: LibraryView | null, onError: (error: unknown) => void): Shelves {
+export function useShelves(lib: LibraryView | null, events: LibraryEvents, onError: (error: unknown) => void): Shelves {
   const [list, setList] = useState<Shelf[]>([]);
   const turn = useRef(0);
+  const hasLib = !!lib;
   useEffect(() => {
+    if (hasLib) return;
+    // (what is out when the library goes is dropped; not when it comes: its first event has asked already)
+    turn.current += 1;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- no library, no shelves
+    setList([]);
+  }, [hasLib]);
+  const smart = list.some((shelf) => !!shelf.search);
+  useLibraryEvents(events, (event) => {
+    if (!newBooks(event) && !smart) return;
     const mine = ++turn.current;
-    if (!lib) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- no library, no shelves
-      setList([]);
-      return;
-    }
     invoke<Shelf[]>("shelves")
       .then((found) => {
         if (mine === turn.current) setList(found);
@@ -592,7 +538,7 @@ export function useShelves(lib: LibraryView | null, onError: (error: unknown) =>
       .catch((e) => {
         if (mine === turn.current) sayFailed(i18n.t("said.shelvesNotRead"), e);
       });
-  }, [lib]);
+  });
   /** Runs a change and puts the shelf it gives back in its place in the list. */
   const settle = useCallback(
     async (command: string, args: Record<string, unknown>): Promise<Shelf | null> => {

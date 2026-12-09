@@ -596,6 +596,29 @@ h2 {
   overflow: hidden;
 }
 
+/* a book whose line has not come yet: a cover's shape and a line's, dimmed (session 25: the wall
+   holds the books' numbers and asks their lines as it scrolls, it never waits for them) */
+.book-place {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.book-place .cover {
+  box-shadow: none;
+  opacity: 0.5;
+}
+
+.book-place-line {
+  display: block;
+  width: 70%;
+  height: 0.8em;
+  border-radius: 3px;
+  background: var(--line);
+  opacity: 0.5;
+}
+
 .book-sub {
   display: flex;
   align-items: center;
@@ -2441,6 +2464,15 @@ body.resizing-columns {
 .book-table-row:hover,
 .book-table-row:focus-visible {
   background: var(--surface-2);
+}
+/* a row whose line has not come yet: its place, ruled as the others */
+.book-table-place {
+  display: grid;
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  width: 100%;
+  border-bottom: 1px solid var(--line);
 }
 .table-cell {
   padding: 0.5rem;

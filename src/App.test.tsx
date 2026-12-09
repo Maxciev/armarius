@@ -205,7 +205,7 @@ describe("the search", () => {
   it("marks the list as awaited until its answer comes, and nothing acts on the list before", async () => {
     // (the audit: "Put the books shown on a shelf" could put the books of the search before)
     const { backend, user, container } = await open();
-    const release = backend.hold("library_find");
+    const release = backend.hold("library_ask");
     await user.type(search(), "Clara Moss");
     expect(await screen.findByText("Searching…")).toBeTruthy();
     expect(container.querySelector(".cover-grid")?.getAttribute("aria-busy")).toBe("true");
@@ -223,10 +223,10 @@ describe("the search", () => {
 
   it("asks once for a word typed key by key", async () => {
     const { backend, user } = await open();
-    const before = backend.asked("library_find").length;
+    const before = backend.asked("library_ask").length;
     await user.type(search(), "lanterns");
     await waitFor(() => expect(screen.getByText(/^\d+ books? for/)).toBeTruthy());
-    expect(backend.asked("library_find").length - before).toBe(1);
+    expect(backend.asked("library_ask").length - before).toBe(1);
   });
 });
 
@@ -687,5 +687,113 @@ describe("what is being done, in one place", () => {
     await waitFor(() => expect(screen.queryByRole("region", { name: "Under way" })?.textContent ?? "").not.toMatch(/Converting/));
     // (stopped by hand: nothing failed, and nothing is said as failed)
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+});
+
+describe("the window shows what it asks", () => {
+  // (session 25 of the audit: the wall and the table hold the books' numbers, in the order the index
+  // gave them, and ask the lines of what they draw)
+
+  /** The lines asked so far, one number per line. */
+  const linesAsked = (backend: Backend) => backend.asked("library_lines").flatMap((args) => args.ids as number[]);
+
+  it("asks the lines of the covers drawn, and chooses with Shift and Ctrl+A by numbers, asking no line", async () => {
+    const backend = new Backend(madeUpBooks(600));
+    const { user } = await open(backend);
+    // the lines of the covers drawn and of a screen ahead, not of the 600 books
+    expect(linesAsked(backend).length).toBeGreaterThan(0);
+    expect(linesAsked(backend).length).toBeLessThan(200);
+    await user.click(screen.getByRole("button", { name: "Title" }));
+    await waitFor(() => expect(cover("Book 001")).toBeTruthy());
+    const before = linesAsked(backend).length;
+
+    await user.keyboard("{Control>}");
+    await user.click(cover("Book 002"));
+    await user.keyboard("{/Control}");
+    await user.keyboard("{Shift>}");
+    await user.click(cover("Book 006"));
+    await user.keyboard("{/Shift}");
+    expect(screen.getByText("5 books chosen")).toBeTruthy();
+    await user.click(document.body);
+    await user.keyboard("{Control>}a{/Control}");
+    expect(screen.getByText("600 books chosen")).toBeTruthy();
+    expect(linesAsked(backend).length).toBe(before);
+
+    // an action on them all: every book, by its number and its card's id
+    await user.click(within(screen.getByRole("toolbar", { name: "Books chosen" })).getByRole("button", { name: "Mark as read" }));
+    await waitFor(() => expect(backend.asked("books_to_each")).toHaveLength(1));
+    const asked = backend.asked("books_to_each")[0].books as { id: number; uuid: string }[];
+    expect(asked).toHaveLength(600);
+    expect(asked.every((b) => b.uuid === `uuid-${b.id}`)).toBe(true);
+  });
+
+  it("a book changed takes its new line, and asks neither the list, nor the library, nor the shelves again", async () => {
+    const { backend } = await open();
+    await waitFor(() => expect(backend.asked("library_facets")).toHaveLength(1));
+    const count = (cmd: string) => backend.asked(cmd).length;
+    const before = Object.fromEntries(["library_ask", "library_lines", "get_library", "shelves", "library_series", "library_authors", "library_facets"].map((cmd) => [cmd, count(cmd)]));
+    // a title changed: what a filter counts did not change
+    const third = backend.books[2];
+    await act(() => backend.emit("library-changed", { whole: false, books: [{ ...third, title: "A New Name" }], gone: [] }));
+    expect(await screen.findByText("A New Name")).toBeTruthy();
+    for (const [cmd, n] of Object.entries(before)) expect([cmd, count(cmd)]).toEqual([cmd, n]);
+  });
+
+  it("an event that changes what the filters count asks their lists again", async () => {
+    const { backend } = await open();
+    await waitFor(() => expect(backend.asked("library_facets")).toHaveLength(1));
+    const asks = backend.asked("library_ask").length;
+    const second = backend.books[1];
+    expect(second.read).toBeUndefined();
+    backend.books = backend.books.map((b) => (b.id === second.id ? { ...b, read: "read" } : b));
+    await act(() => backend.emit("library-changed", { whole: false, books: [{ ...second, read: "read" }], gone: [] }));
+    await waitFor(() => expect(backend.asked("library_facets")).toHaveLength(2));
+    // (its mark is on its cover; the list, in the order of the books added, did not move)
+    expect(cover("Read" + second.title)).toBeTruthy();
+    expect(backend.asked("library_ask")).toHaveLength(asks);
+  });
+
+  it("asks words by relevance, in the window's language, and in the order chosen once one is", async () => {
+    const { backend, user } = await open();
+    const last = () => backend.asked("library_ask").slice(-1)[0].question as { query: string; order: string; relevance: boolean; language: string };
+    await user.type(search(), "Lark");
+    await waitFor(() => expect(last().query).toBe("Lark"));
+    expect(last()).toMatchObject({ relevance: true, language: "en" });
+    // (the stand-in ranks nothing: the order is chosen over words whose answer was not ranked)
+    await user.click(screen.getByRole("button", { name: "Author" }));
+    await waitFor(() => expect(last()).toMatchObject({ query: "Lark", order: "author", relevance: false, language: "en" }));
+  });
+
+  it("back finds the place by the book that was at the top, though books came since", async () => {
+    const backend = new Backend(madeUpBooks(600));
+    const { user, container } = await open(backend);
+    const main = container.querySelector<HTMLElement>("main.content")!;
+    await act(async () => {
+      main.scrollTop = 6000;
+    });
+    const rowOf = (id: number) => container.querySelector<HTMLElement>(`.book-card[data-book="${id}"]`)?.closest<HTMLElement>(".cover-row");
+    const shift = (row: HTMLElement) => Number(/translateY\((-?[\d.]+)px\)/.exec(row.style.transform)?.[1]);
+    // the first cover of the row at the top of the page
+    const rows = [...container.querySelectorAll<HTMLElement>(".cover-grid .cover-row")].filter((row) => shift(row) <= main.scrollTop);
+    const top = rows.sort((a, b) => shift(b) - shift(a))[0];
+    const first = Number(top.querySelector<HTMLElement>(".book-card")!.dataset.book);
+    const scrolled = main.scrollTop;
+
+    await user.click(nav("Series"));
+    expect(heading()).toBe("Series");
+    // thirty books come meanwhile, the newest: before the others in the order of the books added
+    const added = madeUpBooks(630)
+      .slice(600)
+      .map((b) => ({ ...b, added: "2026-12-08T00:00:00+00:00" }));
+    backend.books = [...backend.books, ...added];
+    await act(() => backend.emit("library-changed", { whole: false, books: added, gone: [] }));
+
+    await travel(user);
+    expect(heading()).toBe("Library");
+    await waitFor(() => expect(rowOf(first)).toBeTruthy());
+    // the same book at the top, further down than the pixels left
+    expect(main.scrollTop).toBeGreaterThan(scrolled);
+    expect(shift(rowOf(first)!)).toBeLessThanOrEqual(main.scrollTop);
+    expect(shift(rowOf(first)!) + 400).toBeGreaterThan(main.scrollTop);
   });
 });

@@ -1,6 +1,9 @@
 // The library as the window holds it: asked at opening, asked again (a rescan, many books
 // written at once), changed one book at a time, and the covers made in the background shown as
-// they come. The answers are put in order by `libraryLine.ts`.
+// they come. The answers are put in order by `libraryLine.ts`. What changed is told to what shows
+// it (`libraryEvents.ts`), and the lines the wall and the table draw are kept here (`lines.ts`).
+// (The whole library is still held for the pages session 26 of the audit moves to the index:
+// Series, Authors, a series' and an author's page, Missing books, E-readers, "To organize".)
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
@@ -8,6 +11,8 @@ import { listen } from "@tauri-apps/api/event";
 import type { Book, BookDetails, Found, LibraryChanged, LibraryView, ReadingProgress, ScanReport, ThumbsMade, WatchState } from "./types";
 import { bumpThumb, bumpThumbs } from "./library";
 import { LibraryLine } from "./libraryLine";
+import { LibraryEvents } from "./libraryEvents";
+import { Lines, askIndexLines } from "./lines";
 import { enhancing, useEnhanceLine } from "./enhancing";
 import { putAway, say, sayAgain, sayFailed } from "./messages";
 import { sayFound } from "./folderFound";
@@ -17,7 +22,23 @@ import i18n from "i18next";
 const STARTED = performance.now();
 
 export function useLibrary(fail: (error: unknown) => void) {
-  const [lib, setLib] = useState<LibraryView | null>(null);
+  const [lib, setLibState] = useState<LibraryView | null>(null);
+  // (the library shown, for what changes it next: one change at a time, from the latest)
+  const libRef = useRef<LibraryView | null>(null);
+  const setLib = useCallback((next: LibraryView | null) => {
+    libRef.current = next;
+    setLibState(next);
+  }, []);
+  // what changed, told to what shows it
+  const [events] = useState(() => new LibraryEvents());
+  // the lines of the books drawn; from the books held when the index cannot be asked
+  const [lines] = useState(() => new Lines(askIndexLines));
+  useEffect(() => {
+    lines.fallBackOn((ids) => {
+      const wanted = new Set(ids);
+      return (libRef.current?.books ?? []).filter((b) => wanted.has(b.id));
+    });
+  }, [lines]);
   // whether the folder is watched: given with the library when it is opened or read again, and
   // sent again ("library-watch") each time it changes (see `folder/watch.rs`)
   const [watch, setWatch] = useState<WatchState | null>(null);
@@ -26,25 +47,50 @@ export function useLibrary(fail: (error: unknown) => void) {
   // (offered when the library could not be asked again after a change from outside)
   const again = useRef<() => Promise<unknown>>(async () => null);
   /** Shows the answer to a question for the whole library, unless a newer one is shown already. */
-  const showLibrary = useCallback((asked: number, view: LibraryView, fresh = false): boolean => {
-    const shown = libLine.current.answer(asked, view, fresh);
-    if (shown) setLib(shown);
-    // (the other commands that send a view back leave the watch out: it stays as last told)
-    if (shown && view.watch) setWatch(view.watch);
-    return !!shown;
-  }, []);
+  const showLibrary = useCallback(
+    (asked: number, view: LibraryView, fresh = false): boolean => {
+      const shown = libLine.current.answer(asked, view, fresh);
+      if (shown) {
+        setLib(shown);
+        lines.clear();
+        events.emit({ kind: "whole" });
+      }
+      // (the other commands that send a view back leave the watch out: it stays as last told)
+      if (shown && view.watch) setWatch(view.watch);
+      return !!shown;
+    },
+    [setLib, lines, events],
+  );
   /** A question for the whole library is asked: its number, to give `showLibrary` with the answer. */
   const askLibrary = useCallback(() => libLine.current.ask(), []);
-  /** Books changed one by one (their cards as the commands give them back): those books alone change. */
-  const changeBooks = useCallback((books: Book[], covers = false) => {
-    if (!books.length) return;
-    if (covers) for (const book of books) bumpThumb(book.id);
-    setLib((current) => libLine.current.change(current, books));
-  }, []);
+  /**
+   * Books changed one by one (their cards as the commands give them back): their lines are those
+   * cards, and nothing else is asked; what shows them is told (see `libraryEvents.ts`).
+   */
+  const changeBooks = useCallback(
+    (books: Book[], covers = false) => {
+      if (!books.length) return;
+      if (covers) for (const book of books) bumpThumb(book.id);
+      const current = libRef.current;
+      const wanted = new Set(books.map((b) => b.id));
+      const was = new Map<number, Book>();
+      for (const book of current?.books ?? []) if (wanted.has(book.id)) was.set(book.id, book);
+      setLib(libLine.current.change(current, books));
+      lines.put(books);
+      events.emit({ kind: "books", changes: books.map((now) => ({ was: was.get(now.id), now })) });
+    },
+    [setLib, lines, events],
+  );
   /** Books that left the library. */
-  const dropBooks = useCallback((ids: number[]) => {
-    if (ids.length) setLib((current) => libLine.current.drop(current, ids));
-  }, []);
+  const dropBooks = useCallback(
+    (ids: number[]) => {
+      if (!ids.length) return;
+      setLib(libLine.current.drop(libRef.current, ids));
+      lines.drop(ids);
+      events.emit({ kind: "gone", ids });
+    },
+    [setLib, lines, events],
+  );
   const [status, setStatus] = useState<"loading" | "ready" | "empty">("loading");
   const [openMs, setOpenMs] = useState<number | null>(null);
 
@@ -66,12 +112,12 @@ export function useLibrary(fail: (error: unknown) => void) {
     const unlisten = listen<ThumbsMade>("thumbnails-made", (e) => {
       bumpThumbs();
       setThumbs(e.payload);
-      setLib((current) => (current ? { ...current } : current));
+      if (libRef.current) setLib({ ...libRef.current });
     });
     return () => {
       unlisten.then((stop) => stop());
     };
-  }, []);
+  }, [setLib]);
   // eslint-disable-next-line react-hooks/set-state-in-effect -- another library, or the same read again: the folder being read is no longer shown
   useEffect(() => setReadingFolder(null), [lib, status]);
   useEffect(() => {
@@ -250,5 +296,5 @@ export function useLibrary(fail: (error: unknown) => void) {
     else if (!shown.timer) shown.timer = window.setTimeout(show, wait);
   }, [coversMade, coversBusy, refreshBooks]);
 
-  return { lib, askLibrary, showLibrary, changeBooks, dropBooks, status, setStatus, openMs, watch, rescanning, rescan, reloadLibrary };
+  return { lib, libRef, lines, events, askLibrary, showLibrary, changeBooks, dropBooks, status, setStatus, openMs, watch, rescanning, rescan, reloadLibrary };
 }

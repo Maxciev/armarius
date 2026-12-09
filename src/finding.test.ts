@@ -361,6 +361,16 @@ describe("the questions put to the index", () => {
     expect(line.wait).toBe(58);
   });
 
+  it("does not count the answers it is told say nothing of words", async () => {
+    // (session 25: the list with no words, answered at once, had every key of the next words asked)
+    const { asked, line } = index();
+    line.want("", "", false, false);
+    await vi.advanceTimersByTimeAsync(0);
+    asked[0].answer([]);
+    await settle();
+    expect(line.wait).toBe(TYPING_WAIT);
+  });
+
   it("keeps the answers in order when the keys are asked at once", async () => {
     const { asked, shown, line } = index();
     line.want("first", "first", false);
