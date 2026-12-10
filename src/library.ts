@@ -86,7 +86,80 @@ function collator() {
   return new Intl.Collator(i18n.language, { sensitivity: "base", numeric: true });
 }
 
+/**
+ * Who an author is, whatever way their name is written: its letters and digits alone, in lower
+ * case and without accents. "Ursula K. le Guin", "Ursula K Le Guin" and "Ursula K. LeGuin" are
+ * one author, with one card among the authors and one place among a series' authors (`person` in
+ * `folder/find.rs` is the same, and says what is not done).
+ */
+export function personOf(name: string): string {
+  const letters = name
+    .normalize("NFKD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/[œæßøđł]/g, (letter) => TWO_LETTERS[letter])
+    .replace(/[^\p{L}\p{N}]/gu, "");
+  // (a name of nothing but signs is itself)
+  return letters || name.toLowerCase();
+}
+
+/**
+ * A book's authors with a name that holds several ("George R. R. Martin;Lisa Tuttle", "Ian
+ * Edginton/D'Israeli") made each of them, as `split_authors` in `calibre.rs` reads a card (the
+ * stand-in for development reads its books with it).
+ */
+export function splitAuthors(names: string[]): string[] {
+  return names
+    .flatMap((name) => name.split(/[;/]/))
+    .map((name) => name.trim())
+    .filter(Boolean);
+}
+
+/** Some authors, each once: who they are, and their name as it is written first. */
+export function personsOf(authors: string[]): [person: string, name: string][] {
+  if (authors.length === 1) return [[personOf(authors[0]), authors[0]]];
+  const seen = new Set<string>();
+  const out: [string, string][] = [];
+  for (const name of authors) {
+    const person = personOf(name);
+    if (seen.has(person)) continue;
+    seen.add(person);
+    out.push([person, name]);
+  }
+  return out;
+}
+
+/**
+ * The name each author of these books is shown under (by who they are, `personOf`): as the most
+ * of their books write it, the first in plain order of those as many books write.
+ */
+export function authorNames(books: Book[]): Map<string, string> {
+  const written = new Map<string, Map<string, number>>();
+  for (const book of books) {
+    for (const [person, name] of personsOf(book.authors)) {
+      let ways = written.get(person);
+      if (!ways) written.set(person, (ways = new Map()));
+      ways.set(name, (ways.get(name) ?? 0) + 1);
+    }
+  }
+  const names = new Map<string, string>();
+  for (const [person, ways] of written) {
+    let most: [string, number] | null = null;
+    for (const way of ways) if (!most || way[1] > most[1] || (way[1] === most[1] && way[0] < most[0])) most = way;
+    if (most) names.set(person, most[0]);
+  }
+  return names;
+}
+
+/** The name an author is shown under, from their books: `name` itself when no book is theirs. */
+export function authorName(books: Book[], name: string): string {
+  const person = personOf(name);
+  return authorNames(books.filter((b) => b.authors.some((a) => personOf(a) === person))).get(person) ?? name;
+}
+
+/** The series of these books; their authors under the names these books give them (`authorNames`). */
 export function buildSeries(books: Book[]): SeriesInfo[] {
+  const names = authorNames(books);
   const map = new Map<string, Book[]>();
   for (const book of books) {
     if (!book.series) continue;
@@ -98,8 +171,8 @@ export function buildSeries(books: Book[]): SeriesInfo[] {
   for (const [name, list] of map) {
     list.sort((a, b) => a.seriesIndex - b.seriesIndex || a.sort.localeCompare(b.sort));
     const counts = new Map<string, number>();
-    for (const book of list) for (const a of book.authors) counts.set(a, (counts.get(a) ?? 0) + 1);
-    const authors = [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([a]) => a);
+    for (const book of list) for (const [person] of personsOf(book.authors)) counts.set(person, (counts.get(person) ?? 0) + 1);
+    const authors = [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([person]) => names.get(person) ?? person);
     const years = list.map(year).filter(Boolean).sort();
     out.push({ name, books: list, authors, firstYear: years[0] ?? "", lastYear: years[years.length - 1] ?? "" });
   }
@@ -151,25 +224,29 @@ function lastNameFirst(name: string): string {
   return parts.length > 1 ? `${parts[parts.length - 1]}, ${parts.slice(0, -1).join(" ")}` : name;
 }
 
-/** The authors of the library and their books, in one pass over the books. */
+/**
+ * The authors of the library and their books. An author is one whatever the capitals of their
+ * name (`personOf`), under the name the most of their books give them (`authorNames`).
+ */
 export function buildAuthors(books: Book[]): AuthorInfo[] {
-  const names = new Map<string, string>();
+  const names = authorNames(books);
+  const sorts = new Map<string, string>();
   const theirs = new Map<string, Book[]>();
   for (const book of books) {
-    for (const author of book.authors) {
+    // (an author named twice on one book has it once)
+    for (const [person] of personsOf(book.authors)) {
       // a book by this author alone knows how their name is filed
-      if (book.authors.length === 1 && book.authorSort) names.set(author, book.authorSort);
-      else if (!names.has(author)) names.set(author, "");
-      const own = theirs.get(author);
-      // (an author named twice on one book has it once)
-      if (!own) theirs.set(author, [book]);
-      else if (own[own.length - 1] !== book) own.push(book);
+      if (book.authors.length === 1 && book.authorSort) sorts.set(person, book.authorSort);
+      const own = theirs.get(person);
+      if (!own) theirs.set(person, [book]);
+      else own.push(book);
     }
   }
   const order = readingOrder();
-  return [...names].map(([name, sort]) => {
-    const own = (theirs.get(name) ?? []).sort(order);
-    return { name, sort: sort || lastNameFirst(name), books: own, series: new Set(own.map((b) => b.series).filter(Boolean)).size };
+  return [...theirs].map(([person, own]) => {
+    const name = names.get(person) ?? person;
+    own.sort(order);
+    return { name, sort: sorts.get(person) || lastNameFirst(name), books: own, series: new Set(own.map((b) => b.series).filter(Boolean)).size };
   });
 }
 
@@ -181,14 +258,18 @@ export function sortAuthors(authors: AuthorInfo[], order: "size" | "name"): Auth
 /** What a shelf gathers: the books of one author, or of one cycle. */
 export type ShelfBy = "author" | "cycle";
 
-/** The books of an author or a cycle, in reading order: series together, then by number and date. */
+/**
+ * The books of an author or a cycle, in reading order: series together, then by number and date.
+ * An author's: whatever the capitals their name is written with (`personOf`).
+ */
 export function shelfBooks(books: Book[], by: ShelfBy, name: string): Book[] {
   const c = collator();
   if (by === "cycle") {
     const place = (b: Book) => b.customSeries.find((x) => x.value === name)?.index ?? Number.MAX_VALUE;
     return books.filter((b) => b.customSeries.some((x) => x.value === name)).sort((a, b) => place(a) - place(b) || a.seriesIndex - b.seriesIndex || c.compare(a.sort, b.sort));
   }
-  return books.filter((b) => b.authors.includes(name)).sort(readingOrder(c));
+  const person = personOf(name);
+  return books.filter((b) => b.authors.some((a) => a === name || personOf(a) === person)).sort(readingOrder(c));
 }
 
 /** An author's books in reading order: the series first, each in its order; then the books on their own, oldest first. */

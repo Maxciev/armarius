@@ -9,7 +9,7 @@
 import type { Book } from "./types";
 import { findLocally, pieces, type Correction, type Filters } from "./finding";
 import type { KnownReader } from "./readers";
-import { normalize } from "./library";
+import { authorNames, normalize, personOf, personsOf } from "./library";
 
 /** The orders a list of books can be in: the wall's and the table's columns. */
 export const ORDERS = ["added", "title", "author", "published", "series", "cycle", "rating"] as const;
@@ -295,9 +295,11 @@ function groupWords(query: string): { words: [string, boolean][]; rest: string }
   return { words, rest: rest.join(" ") };
 }
 
+/** As `named_by` in `find.rs`: the spaces do not count ("leguin" finds "Le Guin"). */
 function namedBy(name: string, words: [string, boolean][]): boolean {
   const hay = normalize(name);
-  return words.every(([word, negate]) => hay.includes(word) !== negate);
+  const joined = hay.replace(/ /g, "");
+  return words.every(([word, negate]) => (hay.includes(word) || joined.includes(word)) !== negate);
 }
 
 function years(own: Columns[]): [number | null, number | null] {
@@ -319,6 +321,7 @@ function groupOrder<T>(question: GroupQuestion, name: (row: T) => string, by: (r
 /** The series of these books, as `series_list` in `find.rs` answers. */
 export function seriesLocally(books: Book[], question: GroupQuestion, now = Date.now()): Listed<SeriesLine> {
   const c = collator(question.language);
+  const names = authorNames(books);
   const groups = new Map<string, Book[]>();
   for (const book of books) {
     if (!book.series) continue;
@@ -328,14 +331,16 @@ export function seriesLocally(books: Book[], question: GroupQuestion, now = Date
   }
   let rows: SeriesLine[] = [...groups].map(([name, own]) => {
     const cols = own.map(columns).sort((a, b) => (a.seriesIndex ?? 0) - (b.seriesIndex ?? 0) || c.compare(a.title, b.title) || a.book - b.book);
+    // (its authors by who they are, each under the name their own row has)
     const counts = new Map<string, { books: number; first: number }>();
     for (const book of own) {
-      for (const author of new Set(book.authors)) {
-        const was = counts.get(author);
-        counts.set(author, { books: (was?.books ?? 0) + 1, first: Math.min(was?.first ?? Infinity, book.seriesIndex) });
+      for (const [person] of personsOf(book.authors)) {
+        const was = counts.get(person);
+        counts.set(person, { books: (was?.books ?? 0) + 1, first: Math.min(was?.first ?? Infinity, book.seriesIndex) });
       }
     }
     const authors = [...counts]
+      .map(([person, count]): [string, { books: number; first: number }] => [names.get(person) ?? person, count])
       .sort(([a, x], [b, y]) => y.books - x.books || x.first - y.first || plain(a, b))
       .slice(0, 3)
       .map(([author]) => author);
@@ -367,15 +372,19 @@ function lastNameFirst(name: string): string {
   return parts.length > 1 ? `${parts[parts.length - 1]}, ${parts.slice(0, -1).join(" ")}` : name;
 }
 
-/** The authors of these books, as `author_list` in `find.rs` answers. */
+/**
+ * The authors of these books, as `author_list` in `find.rs` answers: an author is one whatever
+ * the capitals of their name (`personOf`), under the name the most of their books give them.
+ */
 export function authorsLocally(books: Book[], question: GroupQuestion, now = Date.now()): Listed<AuthorLine> {
   const c = collator(question.language);
+  const names = authorNames(books);
   const groups = new Map<string, Book[]>();
   for (const book of books) {
-    for (const author of new Set(book.authors)) {
-      const own = groups.get(author);
+    for (const [person] of personsOf(book.authors)) {
+      const own = groups.get(person);
       if (own) own.push(book);
-      else groups.set(author, [book]);
+      else groups.set(person, [book]);
     }
   }
   const reading = (a: Columns, b: Columns) =>
@@ -385,7 +394,8 @@ export function authorsLocally(books: Book[], question: GroupQuestion, now = Dat
     plain(a.published ?? "9999", b.published ?? "9999") ||
     c.compare(a.title, b.title) ||
     a.book - b.book;
-  let rows: AuthorLine[] = [...groups].map(([name, own]) => {
+  let rows: (AuthorLine & { person: string })[] = [...groups].map(([person, own]) => {
+    const name = names.get(person) ?? person;
     // how they are filed: as a book of theirs alone files them, the one with the highest number
     const alone = own
       .filter((b) => b.authors.length === 1)
@@ -394,23 +404,24 @@ export function authorsLocally(books: Book[], question: GroupQuestion, now = Dat
     const sort = alone.length ? alone.reduce((a, b) => (b.book > a.book ? b : a)).author : lastNameFirst(name);
     const cols = own.map(columns).sort(reading);
     const [firstYear, lastYear] = years(cols);
-    return { name, sort, books: own.length, series: new Set(cols.map((col) => col.series).filter(Boolean)).size, firstYear, lastYear, firsts: cols.slice(0, 3).map((col) => col.book) };
+    return { person, name, sort, books: own.length, series: new Set(cols.map((col) => col.series).filter(Boolean)).size, firstYear, lastYear, firsts: cols.slice(0, 3).map((col) => col.book) };
   });
   if (question.query.trim()) {
     const { words, rest } = groupWords(question.query);
     const found = rest ? new Set(findLocally(books, rest, {}, [], now)) : null;
-    const byBooks = found ? new Set(books.filter((b) => found.has(b.id)).flatMap((b) => b.authors)) : null;
-    rows = rows.filter((row) => namedBy(row.name, words) && (!byBooks || byBooks.has(row.name)));
+    const byBooks = found ? new Set(books.filter((b) => found.has(b.id)).flatMap((b) => b.authors.map(personOf))) : null;
+    rows = rows.filter((row) => namedBy(row.name, words) && (!byBooks || byBooks.has(row.person)));
   }
-  return page(
-    rows.sort(
-      groupOrder(
-        question,
-        (r) => r.name,
-        (r) => r.sort,
-        (r) => r.books,
-      ),
+  rows.sort(
+    groupOrder(
+      question,
+      (r) => r.name,
+      (r) => r.sort,
+      (r) => r.books,
     ),
+  );
+  return page(
+    rows.map(({ name, sort, books, series, firstYear, lastYear, firsts }): AuthorLine => ({ name, sort, books, series, firstYear, lastYear, firsts })),
     question,
   );
 }

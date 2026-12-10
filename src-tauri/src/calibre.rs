@@ -7,6 +7,18 @@ use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
+/// What parts two authors written in one name: "George R. R. Martin;Lisa Tuttle", "Ian
+/// Edginton/D'Israeli" are two. (Not the comma: it parts a name turned round as well, "Martin,
+/// George R. R.".)
+pub const AUTHORS_APART: [char; 2] = [';', '/'];
+
+/// A book's authors as the window shows them: a name that holds several (`AUTHORS_APART`) is
+/// each of them, without the spaces around; a name left empty is none. The card keeps them as
+/// they were written, until the book is changed (`splitAuthors` in `src/library.ts` is the same).
+pub fn split_authors(names: &[String]) -> Vec<String> {
+    names.iter().flat_map(|name| name.split(AUTHORS_APART)).map(str::trim).filter(|name| !name.is_empty()).map(str::to_string).collect()
+}
+
 /// A calibre custom column of type "series" (for example `#cycle`).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -163,7 +175,7 @@ pub fn read_books(db: &Path) -> AppResult<Vec<Book>> {
             id,
             title,
             sort,
-            authors: authors.get(&id).map(|v| v.iter().map(|a| a.replace('|', ",")).collect()).unwrap_or_default(),
+            authors: split_authors(&authors.get(&id).map(|v| v.iter().map(|a| a.replace('|', ",")).collect::<Vec<_>>()).unwrap_or_default()),
             author_sort,
             series: series.get(&id).and_then(|v| v.first().cloned()),
             series_index: series_index.unwrap_or(1.0),

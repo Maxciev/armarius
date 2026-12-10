@@ -3,7 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { useTranslation } from "react-i18next";
 import "./App.css";
 import type { Book, LibraryChanged, LibraryView, Settings } from "./types";
-import { NO_LANGUAGE, SORT_KEYS, buildAuthors, buildSeries, errorMessage, isKeyError, type LanguageCount, type SortKey, shelfBooks, type ShelfBy } from "./library";
+import { NO_LANGUAGE, SORT_KEYS, authorName, buildAuthors, buildSeries, errorMessage, isKeyError, type LanguageCount, type SortKey, shelfBooks, type ShelfBy } from "./library";
 import { LanguageFilter } from "./components/LanguageFilter";
 import { asking, asksIndexOnly, filterCount, staysWithShelf, tidy, useFacets, useShelves, type Facets, type Filters, type Shelf } from "./finding";
 import { ORDER_COLUMNS, WALL_ORDERS, askIndex, useAsked, useGroupCounts, useOrdered } from "./asking";
@@ -549,6 +549,8 @@ function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the language changes the order (collation): a dependency the rule cannot see
     [lib, page, i18n.language],
   );
+  // (an author under the name the most of their books give them, whichever way it was written where the page was asked)
+  const shelfName = useMemo(() => (page.kind !== "shelf" ? "" : page.by === "author" ? authorName(shelf, page.name) : page.name), [page, shelf]);
   // (in the table, in the column's order, as the table ordered them before)
   const shelfIds = useMemo(() => (asTable ? sortForTable(shelf, tableSort, i18n.language) : shelf).map((b) => b.id), [shelf, asTable, tableSort, i18n.language]);
   const shelfLines = useMemo(() => heldLines(shelf), [shelf]);
@@ -1090,11 +1092,11 @@ function App() {
                             <button type="button" className="link" onClick={() => leaveTo({ kind: page.by === "author" ? "authors" : "library" })}>
                               {page.by === "author" ? t("nav.authors") : t("library.title")}
                             </button>{" "}
-                            {i18n.dir() === "rtl" ? "‹" : "›"} <bdi>{page.name}</bdi>
+                            {i18n.dir() === "rtl" ? "‹" : "›"} <bdi>{shelfName}</bdi>
                           </nav>
                           <header className="page-head">
                             <div>
-                              <h1 dir="auto">{page.name}</h1>
+                              <h1 dir="auto">{shelfName}</h1>
                               <p className="muted">
                                 {page.by === "cycle" ? `${t("sort.fields.cycle")} · ` : ""}
                                 {t("count.books", { count: shelf.length })}
@@ -1109,7 +1111,7 @@ function App() {
                                   onClick={() =>
                                     startSort(
                                       shelf.map((b) => b.id),
-                                      page.name,
+                                      shelfName,
                                     )
                                   }
                                 >
