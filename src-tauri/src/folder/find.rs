@@ -1634,7 +1634,7 @@ fn named_by(name: &str, words: &[(String, bool)]) -> bool {
 /// or `book_authors a`), of the books found by their number. The books are found first, then
 /// their names read and made one in a set here: a page of series for `tag:` (a third of the
 /// books) 61 ms at 100,000 books, of authors 96 ms, against 73 and 116 ms with a `DISTINCT` in
-/// SQL. The authors' names are read from the index of (book, name), not from the table.
+/// SQL. The names are read from an index (of (book, name), or `order_in_series`), not from the table.
 fn named_in(conn: &Connection, library: Option<&Path>, query: &str, table: &str, column: &str, now: i64) -> AppResult<HashSet<String>> {
     let asked = matching(conn, library, query, &Filters::default(), now)?;
     let mut stmt = conn.prepare(&names_of(&asked, table, column))?;
@@ -1646,11 +1646,16 @@ fn named_in(conn: &Connection, library: Option<&Path>, query: &str, table: &str,
     Ok(names)
 }
 
-/// The SQL of `named_in`: `{column}` of `{table}` for the books `asked` finds.
+/// The SQL of `named_in`: `{column}` of `{table}` for the books `asked` finds. A book's number
+/// is the row of `book_order`: SQLite would read each book found from the table's wide rows by
+/// it, so the number is kept from being looked up there (`+o.book`), and the index of the series
+/// (`order_in_series`, which holds each book's number) is walked whole instead, each book tested
+/// against those found.
 fn names_of(asked: &Matching, table: &str, column: &str) -> String {
     let alias = table.split_whitespace().last().unwrap_or(table);
+    let book = if alias == "o" { "+o.book".to_string() } else { format!("{alias}.book") };
     let found = format!("SELECT {} FROM {}{}", asked.book(), asked.from(), asked.filter());
-    format!("SELECT {column} FROM {table} WHERE {alias}.book IN ({found}) AND {column} IS NOT NULL")
+    format!("SELECT {column} FROM {table} WHERE {book} IN ({found}) AND {column} IS NOT NULL")
 }
 
 /// The SQL order of a list's rows (by their key, of their name), for a `GroupQuestion::order`.
@@ -3117,7 +3122,7 @@ mod tests {
     }
 
     #[test]
-    fn the_authors_of_the_books_a_field_finds_are_read_from_an_index_alone() {
+    fn the_names_of_the_books_a_field_finds_are_read_from_an_index_alone() {
         let (tmp, library, data) = grouped_library("groups-names-indexed");
         index::close(&data);
         // an index made before: the authors found by their book alone, whose names are in the table
@@ -3144,6 +3149,17 @@ mod tests {
             named_in(&conn, Some(&library), "tag:fantasy", "book_authors a", "a.name", NOW).unwrap(),
             HashSet::from(["Terry Pratchett".to_string(), "J. R. R. Tolkien".into(), "J. R. R. トールキン".into()])
         );
+        // the series too, from the index of the series, not from the table's rows
+        let plan = conn
+            .prepare(&format!("EXPLAIN QUERY PLAN {}", names_of(&asked, "book_order o", "o.series")))
+            .unwrap()
+            .query_map(params_from_iter(asked.args.iter()), |r| r.get::<_, String>(3))
+            .unwrap()
+            .map(Result::unwrap)
+            .collect::<Vec<_>>()
+            .join(" / ");
+        assert!(plan.contains("COVERING INDEX order_in_series") && !plan.contains("PRIMARY KEY"), "{plan}");
+        assert_eq!(named_in(&conn, Some(&library), "tag:fantasy", "book_order o", "o.series", NOW).unwrap(), HashSet::from(["Discworld".to_string()]));
         drop(conn);
         index::close(&data);
         let _ = fs::remove_dir_all(&tmp);
