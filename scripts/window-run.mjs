@@ -21,7 +21,7 @@
 //       <work> is a folder made for it, nested (never a new folder at a disk's root): at 100,000
 //       books it holds some 80 GB with real covers.
 //
-//   node scripts/window-run.mjs time --work <folder> [--books 1000,10000,100000] [--runs 5]
+//   node scripts/window-run.mjs time --work <folder> [--books 1000,10000,100000] [--runs 5] [--trace <folder>]
 //       Starts the application <runs> times on each library and times, each time:
 //       - from the start of the program to the page's head drawn, to the first cover, and to every
 //         cover of the first screen drawn; when the page itself began to load;
@@ -34,9 +34,17 @@
 //       - a book marked read (a cover chosen, "Mark as read") to its mark drawn on the wall, and
 //         to the end of the last long task it set going; then marked unread again;
 //       - a scroll down the wall, then down the table (the table drawn from its button first): the
-//         frames that missed the screen's refresh, and the longest.
+//         frames that missed the screen's refresh, and the longest; the frames drawn over 50 ms
+//         late, and of those the ones where the page itself worked over 50 ms. A frame can be late
+//         with the page doing nothing: when the screen is slow to take frames (on 2026-12-10, frames of
+//         0.3 s were seen, the page idle, on a laptop's own 120 Hz screen used alone).
+//       - the screen the window was on (its refresh, pixel ratio, size) and the GPU drawing it:
+//         compare only starts on the same screen.
 //       The table of figures (median, and the smallest and largest of the runs) is written to
 //       <work>/window-<date>.md, with every value in window-<date>.json.
+//       With --trace, the wall's scroll of each start is traced (every process: the page, the
+//       GPU's, the browser's) into <folder>/wall-<books>-<start>-<attempt>.json, some 150 MB
+//       each, for DevTools' performance panel ("Load profile").
 //
 //   node scripts/window-run.mjs pages --work <folder> [--books 1000] [--out <folder>]
 //       The run through the whole application, for a release: every page opened one after the
@@ -268,9 +276,19 @@ function probe() {
   } catch {
     W.noLongTasks = true;
   }
-  // a frame whose own work (script, style, layout, painting's preparation) took over 50 ms
+  // a frame drawn over 50 ms after the page first needed it (a "long animation frame"). Its length
+  // is the page's work (scripts, style, layout) and its wait for the screen to take a frame: when
+  // the screen is slow to take frames, the page waits with nothing to do, and the frame is long all
+  // the same. So each is kept with the page's own work in it: its scripts, and its drawing from
+  // `renderStart` on (requestAnimationFrame, style, layout, painting's preparation).
   try {
-    new PerformanceObserver((list) => list.getEntries().forEach((e) => W.longFrames.push([e.startTime, e.duration, e.renderStart ? e.startTime + e.duration - e.renderStart : 0]))).observe({
+    new PerformanceObserver((list) =>
+      list.getEntries().forEach((e) => {
+        const render = e.renderStart ? e.startTime + e.duration - e.renderStart : 0;
+        const scripts = (e.scripts ?? []).reduce((sum, script) => sum + script.duration, 0);
+        W.longFrames.push([e.startTime, e.duration, render, scripts + render]);
+      }),
+    ).observe({
       type: "long-animation-frame",
       buffered: true,
     });
@@ -491,26 +509,82 @@ async function clearSearch(page, before) {
   await sleep(500);
 }
 
-/** Scrolls the page down by `distance` pixels at `speed` pixels a second; the frames' intervals. */
-async function scrollDown(page, distance, speed) {
+/**
+ * Scrolls the page down by `distance` pixels at `speed` pixels a second; the frames' intervals.
+ * With `trace`, the scroll is traced (see `tracer`).
+ */
+async function scrollDown(page, distance, speed, trace = null) {
   await page.eval(`(document.querySelector("main.content").scrollTop = 0, 0)`);
   await sleep(800);
   const at = await page.eval(`(() => { const r = document.querySelector("main.content").getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height * 0.6]; })()`);
   const [tasksBefore, framesBefore] = await page.eval(`[${W}.longTasks.length, ${W}.longFrames.length]`);
+  const tracing = trace ? await trace.begin() : null;
   await page.eval(`(${W}.record(), 0)`);
   await page.send("Input.synthesizeScrollGesture", { x: at[0], y: at[1], yDistance: -distance, speed, gestureSourceType: "mouse", preventFling: true });
   await sleep(300);
   const gaps = await page.eval(`${W}.stop()`);
+  if (tracing) await trace.end(tracing);
   const reached = await page.eval(`document.querySelector("main.content").scrollTop`);
   const tasks = await page.eval(`${W}.longTasks.slice(${tasksBefore})`);
   const frames = await page.eval(`${W}.longFrames.slice(${framesBefore})`);
+  // the page's own work in each long frame: its scripts and its drawing, or the long tasks run in
+  // it if they took longer (work that is not a script: a garbage collection, a decoding)
+  const workOf = ([start, length, , work]) => {
+    const inFrame = tasks.filter(([at, taskLength]) => at < start + length && at + taskLength > start).reduce((sum, [, taskLength]) => sum + taskLength, 0);
+    return Math.max(work ?? 0, inFrame);
+  };
+  const work = frames.map(workOf);
   return {
     gaps,
     reached,
     longTasks: tasks.length,
     longestTask: Math.max(0, ...tasks.map(([, length]) => length)),
     longFrames: frames.length,
-    longestFrameWork: Math.max(0, ...frames.map(([, length]) => length)),
+    longestLongFrame: Math.max(0, ...frames.map(([, length]) => length)),
+    workFrames: work.filter((w) => w > 50).length,
+    longestWork: Math.max(0, ...work),
+  };
+}
+
+/**
+ * A trace of what every process of WebView2 did (the page, the GPU's, the browser's), saved as a
+ * file DevTools' performance panel opens ("Load profile"): `begin` before, `end` after.
+ */
+function tracer(browser, folder, name) {
+  return {
+    async begin() {
+      const events = [];
+      let complete;
+      const done = new Promise((resolved) => (complete = resolved));
+      browser.on((message) => {
+        if (message.method === "Tracing.dataCollected") events.push(...message.params.value);
+        else if (message.method === "Tracing.tracingComplete") complete();
+      });
+      const categories = [
+        "devtools.timeline",
+        "disabled-by-default-devtools.timeline",
+        "disabled-by-default-devtools.timeline.frame",
+        "v8.execute",
+        "blink.user_timing",
+        "toplevel",
+        "latencyInfo",
+        "input",
+        "benchmark",
+        "cc",
+        "gpu",
+        "viz",
+      ];
+      await browser.send("Tracing.start", { transferMode: "ReportEvents", traceConfig: { includedCategories: categories } });
+      return { events, done };
+    },
+    async end({ events, done }) {
+      await browser.send("Tracing.end");
+      await done;
+      mkdirSync(folder, { recursive: true });
+      const file = join(folder, `${name}.json`);
+      writeFileSync(file, JSON.stringify({ traceEvents: events }));
+      console.log(`\n  trace: ${file}`);
+    },
   };
 }
 
@@ -523,7 +597,8 @@ function framesOf(gaps, refresh) {
   return { frames: gaps.length, long: long.length, missed, over16, longest: Math.max(0, ...gaps) };
 }
 
-async function timedStart(app, place, port) {
+/** `trace`: { folder, name }, to trace the wall's scroll. */
+async function timedStart(app, place, port, trace = null) {
   const s = await start(app, place, port);
   const { page } = s;
   await untilLoaded(page);
@@ -572,6 +647,15 @@ async function timedStart(app, place, port) {
   await sleep(1500);
   const idle = (await page.eval(`${W}.stop()`)).sort((a, b) => a - b);
   out.refresh = idle[Math.floor(idle.length / 2)];
+  // the screen the window is on, and the GPU that draws it: a scroll's frames depend on them, and
+  // starts on different screens are not to be compared (a computer's own screen at 120 Hz, drawn
+  // by one GPU, and a screen plugged in, drawn by the other, do not take frames alike)
+  const [dpr, width, height] = await page.eval(`[devicePixelRatio, screen.width, screen.height]`);
+  const gpu = await s.browser.send("SystemInfo.getInfo").then(
+    (info) => info.gpu?.auxAttributes?.glRenderer ?? info.gpu?.devices?.[0]?.deviceString ?? "?",
+    () => "?",
+  );
+  out.screen = { refresh: out.refresh, dpr, width, height, gpu };
 
   // a word of a title on the screen, of six letters or more; its first letter
   const word = await page.eval(`(() => {
@@ -617,7 +701,7 @@ async function timedStart(app, place, port) {
   // the wall scrolled, then the table
   const distance = 20_000;
   const speed = 4_000;
-  const wall = await scrollDown(page, distance, speed);
+  const wall = await scrollDown(page, distance, speed, trace && tracer(s.browser, trace.folder, trace.name));
   out.wallScroll = { ...framesOf(wall.gaps, out.refresh), ...wall, gaps: undefined };
   await page.eval(`(${W}.lastClick = 0, 0)`);
   await page.clickOn(`.head-actions [role="radiogroup"] button:nth-of-type(2)`);
@@ -672,12 +756,14 @@ const LINES = [
   ["Wall scrolled (20,000 px at 4,000 px/s): frames longer than 16.7 ms", (r) => r.wallScroll.over16, count],
   ["… frames that missed the screen's refresh", (r) => r.wallScroll.long, count],
   ["… the longest frame", (r) => r.wallScroll.longest, ms],
-  ["… frames whose own work in the page (script, style, layout) passed 50 ms", (r) => r.wallScroll.longFrames, count],
+  ["… frames drawn over 50 ms after the page needed them (its work, and its wait for the screen)", (r) => r.wallScroll.longFrames, count],
+  ["… … of which the page's own work passed 50 ms (scripts, style, layout, long tasks)", (r) => r.wallScroll.workFrames, count],
   ["The table drawn, from its button", (r) => r.tableShown, ms],
   ["Table scrolled the same way: frames longer than 16.7 ms", (r) => r.tableScroll.over16, count],
   ["… frames that missed the screen's refresh", (r) => r.tableScroll.long, count],
   ["… the longest frame", (r) => r.tableScroll.longest, ms],
-  ["… frames whose own work in the page (script, style, layout) passed 50 ms", (r) => r.tableScroll.longFrames, count],
+  ["… frames drawn over 50 ms after the page needed them (its work, and its wait for the screen)", (r) => r.tableScroll.longFrames, count],
+  ["… … of which the page's own work passed 50 ms (scripts, style, layout, long tasks)", (r) => r.tableScroll.workFrames, count],
 ];
 
 function tableOf(results) {
@@ -692,6 +778,18 @@ function tableOf(results) {
     lines.push(`| ${name} | ${cells.join(" | ")} |`);
   }
   return lines.join("\n");
+}
+
+/** The screens the starts ran on, each once, with how many starts. */
+function screensOf(results) {
+  const seen = new Map();
+  for (const r of Object.values(results).flat()) {
+    const s = r.screen;
+    const key = s ? `${s.refresh.toFixed(1)} ms, ${s.dpr}×, ${s.width}×${s.height}; ${s.gpu}` : "not noted";
+    seen.set(key, (seen.get(key) ?? 0) + 1);
+  }
+  const list = [...seen].map(([key, n]) => `${key} (${n} start${n > 1 ? "s" : ""})`).join(" / ");
+  return seen.size > 1 ? `${list}. **More than one screen: the starts are not to be compared with each other**` : list;
 }
 
 async function time(options) {
@@ -717,7 +815,7 @@ async function time(options) {
       let result = null;
       for (let attempt = 1; !result && attempt <= 3; attempt++) {
         try {
-          result = await timedStart(app, place, port);
+          result = await timedStart(app, place, port, options.trace ? { folder: resolve(options.trace), name: `wall-${books}-${i}-${attempt}` } : null);
           if (result.hidden) throw new Error("the window was hidden or minimized during the start");
         } catch (error) {
           result = null;
@@ -741,6 +839,7 @@ async function time(options) {
   const head = [
     `Armarius in its window, ${today()}: ${app}, ${runs} timed starts at each size after one not timed.`,
     `The screen refreshed every ${median(refresh).toFixed(1)} ms; a frame "missed the refresh" when it took more than one refresh and a half.`,
+    `Screens (refresh, pixel ratio, size; GPU): ${screensOf(results)}.`,
     `Words searched: ${Object.entries(results)
       .map(([n, rs]) => `${n}: ${[...new Set(rs.map((r) => r.word))].join(", ")}`)
       .join("; ")}.`,
