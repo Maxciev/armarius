@@ -101,7 +101,10 @@ pub(super) fn prepare(conn: &Connection) -> AppResult<()> {
     }
     conn.execute_batch(
         "         -- each book's authors (an author once per book; `alone`: the book has no other), found by book
-         CREATE INDEX IF NOT EXISTS book_authors_book ON book_authors (book);
+         -- with their names in the index: the names of the books a field finds are read from it alone
+         -- (see `named_in`; the index of the book alone, before it, sent each name to the table)
+         DROP INDEX IF EXISTS book_authors_book;
+         CREATE INDEX IF NOT EXISTS book_authors_book_name ON book_authors (book, name);
          -- the series and the authors, each a row kept as the books change (see `regroup`)
          CREATE TABLE IF NOT EXISTS series_rows (
              name TEXT PRIMARY KEY,
@@ -1631,18 +1634,23 @@ fn named_by(name: &str, words: &[(String, bool)]) -> bool {
 /// or `book_authors a`), of the books found by their number. The books are found first, then
 /// their names read and made one in a set here: a page of series for `tag:` (a third of the
 /// books) 61 ms at 100,000 books, of authors 96 ms, against 73 and 116 ms with a `DISTINCT` in
-/// SQL. Most of what is left is each name read through its book (`book_authors_book` holds no name).
+/// SQL. The authors' names are read from the index of (book, name), not from the table.
 fn named_in(conn: &Connection, library: Option<&Path>, query: &str, table: &str, column: &str, now: i64) -> AppResult<HashSet<String>> {
     let asked = matching(conn, library, query, &Filters::default(), now)?;
-    let alias = table.split_whitespace().last().unwrap_or(table);
-    let found = format!("SELECT {} FROM {}{}", asked.book(), asked.from(), asked.filter());
-    let mut stmt = conn.prepare(&format!("SELECT {column} FROM {table} WHERE {alias}.book IN ({found}) AND {column} IS NOT NULL"))?;
+    let mut stmt = conn.prepare(&names_of(&asked, table, column))?;
     let mut names = HashSet::new();
     let mut rows = stmt.query(params_from_iter(asked.args.iter()))?;
     while let Some(row) = rows.next()? {
         names.insert(row.get::<_, String>(0)?);
     }
     Ok(names)
+}
+
+/// The SQL of `named_in`: `{column}` of `{table}` for the books `asked` finds.
+fn names_of(asked: &Matching, table: &str, column: &str) -> String {
+    let alias = table.split_whitespace().last().unwrap_or(table);
+    let found = format!("SELECT {} FROM {}{}", asked.book(), asked.from(), asked.filter());
+    format!("SELECT {column} FROM {table} WHERE {alias}.book IN ({found}) AND {column} IS NOT NULL")
 }
 
 /// The SQL order of a list's rows (by their key, of their name), for a `GroupQuestion::order`.
@@ -3103,6 +3111,39 @@ mod tests {
             assert!(found.contains(index), "{with}: {found}");
             assert!(!found.contains("SCAN"), "{with}: {found}");
         }
+        drop(conn);
+        index::close(&data);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn the_authors_of_the_books_a_field_finds_are_read_from_an_index_alone() {
+        let (tmp, library, data) = grouped_library("groups-names-indexed");
+        index::close(&data);
+        // an index made before: the authors found by their book alone, whose names are in the table
+        {
+            let conn = rusqlite::Connection::open(index::index_path(&data)).unwrap();
+            conn.execute_batch("DROP INDEX book_authors_book_name; CREATE INDEX book_authors_book ON book_authors (book);").unwrap();
+        }
+        let conn = index::open(&data).unwrap();
+        let indexes: Vec<String> =
+            conn.prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'book_authors' ORDER BY name").unwrap().query_map([], |r| r.get(0)).unwrap().map(Result::unwrap).collect();
+        assert_eq!(indexes, ["book_authors_book_name", "book_authors_name"]);
+        let asked = matching(&conn, Some(&library), "tag:fantasy", &Filters::default(), NOW).unwrap();
+        let plan = conn
+            .prepare(&format!("EXPLAIN QUERY PLAN {}", names_of(&asked, "book_authors a", "a.name")))
+            .unwrap()
+            .query_map(params_from_iter(asked.args.iter()), |r| r.get::<_, String>(3))
+            .unwrap()
+            .map(Result::unwrap)
+            .collect::<Vec<_>>()
+            .join(" / ");
+        assert!(plan.contains("COVERING INDEX book_authors_book_name"), "{plan}");
+        // and they are the same
+        assert_eq!(
+            named_in(&conn, Some(&library), "tag:fantasy", "book_authors a", "a.name", NOW).unwrap(),
+            HashSet::from(["Terry Pratchett".to_string(), "J. R. R. Tolkien".into(), "J. R. R. トールキン".into()])
+        );
         drop(conn);
         index::close(&data);
         let _ = fs::remove_dir_all(&tmp);
