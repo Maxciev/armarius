@@ -545,11 +545,23 @@ fn main() {
     let mut above = 0;
     for (key, limit) in &ceilings {
         let bytes: fn(f64) -> String = |v| format!("{v:.0} bytes");
+        // (three figures, one more than the table: a ceiling is set at twice a figure read here)
+        let precise: fn(f64) -> String = |ms| {
+            if ms >= 100.0 {
+                format!("{ms:.0} ms")
+            } else if ms >= 10.0 {
+                format!("{ms:.1} ms")
+            } else if ms >= 1.0 {
+                format!("{ms:.2} ms")
+            } else {
+                format!("{ms:.3} ms")
+            }
+        };
         let (figure, as_text): (Option<f64>, fn(f64) -> String) = match *key {
             "sent-per-book" => (Some((sent / books.max(1) as u64) as f64), bytes),
             "sent" => (Some(sent as f64), bytes),
             // (a measure of several rows: the slowest)
-            _ => (table.iter().filter(|t| t.key == *key).map(Timing::median).reduce(f64::max), shown),
+            _ => (table.iter().filter(|t| t.key == *key).map(Timing::median).reduce(f64::max), precise),
         };
         let verdict = match figure {
             Some(figure) if figure <= *limit => "holds",
