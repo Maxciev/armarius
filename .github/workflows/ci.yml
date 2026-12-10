@@ -74,6 +74,13 @@ jobs:
       - name: Interface, tests
         run: pnpm test
 
+      # The window's first file, built as a release builds it (`vite build`; the types are checked
+      # above), may not grow past its ceiling. See "The ceilings" above.
+      - name: Interface, the first file's size
+        run: |
+          pnpm exec vite build
+          node scripts/first-file.mjs --ceiling 600
+
       # The library and the program only: the examples are tools run by hand against real
       # libraries and readers, and linking all of them at once has run a computer out of memory.
       # They are compiled below, not linked.
@@ -90,6 +97,46 @@ jobs:
       - name: Rust, examples
         working-directory: src-tauri
         run: cargo check --examples
+
+  # The budgets that can be checked without a window, at 10,000 books: `measure` ends with the
+  # code 1 when the median of a measure is above its ceiling. See "The ceilings" above.
+  budgets:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        run: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Build make_library and measure (release)
+        working-directory: src-tauri
+        run: cargo build --release --example make_library --example measure
+
+      # Made at every run, never kept in a cache: a change of make_library.rs is measured at once.
+      # Seeded: the same books at every run. Small covers.
+      - name: A made-up library of 10,000 books
+        shell: bash
+        run: src-tauri/target/release/examples/make_library "$RUNNER_TEMP/library" 10000
+
+      # The whole table in the job's log and in the run's summary, then each ceiling with its
+      # figure. (bash runs here with `pipefail`: `tee` keeps measure's code.)
+      - name: Budgets, measured at 10,000 books
+        shell: bash
+        run: >
+          src-tauri/target/release/examples/measure "$RUNNER_TEMP/library" "$RUNNER_TEMP/measure" --only fast
+          --ceiling search-word=1000
+          --ceiling opening=1000
+          --ceiling sent=10000
+          --ceiling book-changed=1000
+          | tee -a "$GITHUB_STEP_SUMMARY"
 
   # The same Rust on a Mac (Apple silicon): what is written for "not Windows" is compiled and
   # tested nowhere else.
