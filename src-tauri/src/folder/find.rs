@@ -1275,6 +1275,9 @@ fn find_ranking(data: &Path, library: Option<&Path>, query: &str, filters: &Filt
     if stale(&conn) {
         return Err(AppError::new("searchNotReady", ""));
     }
+    // TRIAL, not to merge (session 27): the words also looked for in every book's row, as a search
+    // without the index would, so that the workflow's ceiling on `search-word` is seen to fail.
+    let _slower: i64 = conn.query_row("SELECT count(*) FROM books WHERE view LIKE '%' || ?1 || '%'", [query], |r| r.get(0))?;
     let asked = matching(&conn, library, query, filters, now)?;
     // every book that answers, in the library's order; then, unless they are too many, in order of
     // relevance (`RANKED`)
