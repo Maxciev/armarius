@@ -5,10 +5,10 @@
 // forgiving a wrong letter. The window only asks and shows. `findLocally` is the plain search used
 // where the index cannot answer (one that cannot be searched yet, the browser test mode), and by
 // the reader's page.
-import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import type { Book, Gone, LibraryView } from "./types";
-import { bookLanguageKeys, languageCounts, normalize, year } from "./library";
+import { bookLanguageKeys, languageCounts, normalize, personOf, year } from "./library";
 import { normalizeLanguage } from "./metadata/languages";
 import i18n from "i18next";
 import { say, sayFailed } from "./messages";
@@ -36,6 +36,12 @@ export interface Filters {
   organized?: boolean;
   /** On this e-reader (its key); NO_READER: on none. */
   reader?: string;
+  /** In this series, its name as written (not a filter the user sets: a series' page asks it). */
+  series?: string;
+  /** In this cycle (an author's cycle shelf asks it). */
+  cycle?: string;
+  /** By this author (an author's shelf asks it). */
+  author?: string;
 }
 
 export const NO_READER = "none";
@@ -280,6 +286,10 @@ function passes(book: Book, filters: Filters, onReader: Set<number> | null, adde
   // (a book's line does not say who published it: no book is known to be from one of them)
   if (filters.publishers?.length) return false;
   if (onReader && onReader.has(book.id) !== (filters.reader !== NO_READER)) return false;
+  if (filters.series !== undefined && book.series !== filters.series) return false;
+  if (filters.cycle !== undefined && book.customSeries[0]?.value !== filters.cycle) return false;
+  // (an author whatever way their name is written, as the index finds them: `person`)
+  if (filters.author !== undefined && !book.authors.some((a) => personOf(a) === personOf(filters.author!))) return false;
   return true;
 }
 
@@ -479,7 +489,7 @@ export class SearchLine<Args, Answer> {
  * says what they count changed (books come or gone, a book read, rated, tagged…), not at each
  * change of a book (a cover made, a title changed).
  */
-export function useFacets(lib: LibraryView | null, libRef: RefObject<LibraryView | null>, events: LibraryEvents): Facets | null {
+export function useFacets(lib: LibraryView | null, events: LibraryEvents): Facets | null {
   const [facets, setFacets] = useState<Facets | null>(null);
   const turn = useRef(0);
   const hasLib = !!lib;
@@ -498,7 +508,8 @@ export function useFacets(lib: LibraryView | null, libRef: RefObject<LibraryView
         if (mine === turn.current) setFacets(found);
       })
       .catch(() => {
-        if (mine === turn.current) setFacets(facetsLocally(libRef.current?.books ?? []));
+        // (the lists of an index that cannot be asked: none, until the library is read again)
+        if (mine === turn.current) setFacets(null);
       });
   });
   return facets;

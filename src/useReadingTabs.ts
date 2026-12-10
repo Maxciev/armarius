@@ -45,18 +45,31 @@ export function useReadingTabs(lib: LibraryView | null, libRef: RefObject<Librar
         sayFailed(i18n.t("said.memoryNotRead"), e);
       });
   }, []);
-  // Each tab's book by its number: its card's id looked up in the library held, when the tabs
-  // change and when books come or go (not at each change of a book); then its line.
-  // (Session 26 of the audit, which takes the books out of the window, asks the index for them.)
+  // Each tab's book by its number: asked of the index by its card's id (`library_numbers`), when
+  // the tabs change and when books come or go (not at each change of a book); then its line. A
+  // book with no card's id is kept by its number ("id:12"): the index says whether it is still there.
   const tabKeys = reading?.tabs.join("\n") ?? null;
   const [numbers, setNumbers] = useState<{ tabs: string; ids: Map<string, number> } | null>(null);
+  const lookingUp = useRef(0);
   const lookUp = useCallback(() => {
-    const current = libRef.current;
-    if (!current || tabKeys === null) return;
-    const keys = new Set(tabKeys ? tabKeys.split("\n") : []);
-    const ids = new Map<string, number>();
-    if (keys.size) for (const book of current.books) if (keys.has(readingKey(book))) ids.set(readingKey(book), book.id);
-    setNumbers({ tabs: tabKeys, ids });
+    if (!libRef.current || tabKeys === null) return;
+    const mine = ++lookingUp.current;
+    const keys = tabKeys ? tabKeys.split("\n") : [];
+    const byNumber = keys.flatMap((key) => (key.startsWith("id:") ? [Number(key.slice(3))] : []));
+    const uuids = keys.filter((key) => !key.startsWith("id:"));
+    Promise.all([
+      uuids.length ? invoke<[string, number][]>("library_numbers", { uuids }) : Promise.resolve([]),
+      byNumber.length ? invoke<Book[]>("library_lines", { ids: byNumber }) : Promise.resolve([]),
+    ]).then(
+      ([found, held]) => {
+        if (mine !== lookingUp.current) return;
+        const ids = new Map<string, number>(found);
+        for (const book of held) ids.set(`id:${book.id}`, book.id);
+        setNumbers({ tabs: tabKeys, ids });
+      },
+      // (the tabs stay as they are: asked again when books next come or go)
+      () => {},
+    );
   }, [libRef, tabKeys]);
   const hasLib = !!lib;
   useEffect(() => {

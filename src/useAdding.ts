@@ -19,7 +19,7 @@ const NO_ADOPTION: Adoption = { running: false, progress: null, report: null };
 interface Options {
   lib: LibraryView | null;
   askLibrary: () => number;
-  showLibrary: (asked: number, view: LibraryView, fresh?: boolean) => boolean;
+  showLibrary: (asked: number, view: LibraryView) => boolean;
   /** Books that came or changed, joining the library shown. */
   changeBooks: (books: Book[], covers?: boolean) => void;
   setStatus: (status: "loading" | "ready" | "empty") => void;
@@ -55,8 +55,8 @@ export function useAdding({ lib, askLibrary, showLibrary, changeBooks, setStatus
         // (what was done is shown at length by `AdoptResult`; the list keeps the sentence)
         if (!report.view) say(t("welcome.stopped"));
         else say(t("welcome.done", { count: report.books, n: new Intl.NumberFormat(i18n.language).format(report.books), duration: fmtDuration(report.seconds) }));
-        // (another library: the books changed in the one before mean nothing here)
-        if (report.view && showLibrary(asked, report.view, true)) {
+        // (another library: every page asks again for what it shows)
+        if (report.view && showLibrary(asked, report.view)) {
           bumpThumbs();
           setStatus("ready");
           setQuery("");

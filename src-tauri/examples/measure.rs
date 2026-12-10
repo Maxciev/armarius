@@ -21,10 +21,14 @@
 //!   English in turn);
 //! - the window's question (`folder::find::ask`, as `library_ask` asks it, its answer made
 //!   into bytes): each order, each way, with no word, a word, one letter and two filters (each a
-//!   row; a ceiling holds for the slowest of the fourteen orders and ways);
+//!   row; a ceiling holds for the slowest of the twenty-six orders and ways);
 //! - the lines of 300 books (`folder::find::lines`), one book whole (`folder::edit::details`,
 //!   what `book_details` answers for a book's page), the list of series and the list of
 //!   authors (`series_list`, `author_list`), with no word and with one;
+//! - what the pages of session 26 ask: a page of 120 series and of 120 authors, by name and by
+//!   size, with no word, a word and a tag; the books of a series' page, an author's and a
+//!   cycle's (`find::ask` with their filter); ten books open in tabs found by their card's id
+//!   (`find::numbers_of`);
 //! - one book changed: its card written again, then `folder::index::refresh` timed;
 //! - one book added: a file of a few bytes, through `folder::add::add` (the book taken away
 //!   again after each run, not timed);
@@ -54,7 +58,7 @@ use std::path::{Path, PathBuf};
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 /// The measures a ceiling can be put on, and what each one is.
-const CEILINGS: [(&str, &str); 31] = [
+const CEILINGS: [(&str, &str); 41] = [
     ("first-reading", "the first reading of the folder"),
     ("opening", "an opening with nothing to do"),
     ("stale", "the index opened and asked whether it is up to date"),
@@ -80,6 +84,16 @@ const CEILINGS: [(&str, &str); 31] = [
     ("series-list-word", "the list of series, for one word"),
     ("authors-list", "the list of authors"),
     ("authors-list-word", "the list of authors, for one word"),
+    ("series-page", "a page of 120 series, the slower of the two orders"),
+    ("series-page-word", "a page of 120 series for one word, the slower order"),
+    ("series-page-tag", "a page of 120 series for the most common tag, the slower order"),
+    ("authors-page", "a page of 120 authors, the slower of the two orders"),
+    ("authors-page-word", "a page of 120 authors for one word, the slower order"),
+    ("authors-page-tag", "a page of 120 authors for the most common tag, the slower order"),
+    ("ask-series", "the books of the largest series, for its page"),
+    ("ask-author", "the books of the author with the most, for their page"),
+    ("ask-cycle", "the books of a cycle, for its page"),
+    ("numbers", "ten books open in tabs, by their card's id"),
     ("book-changed", "one book changed"),
     ("book-added", "one book added"),
     ("after-update", "the reading after an update"),
@@ -243,7 +257,9 @@ fn main() {
 
     // ------------------------------------------------ An opening with nothing to do
     let (times, view) = timed(runs, || {}, || library::load(&data).expect("load").expect("a library"));
-    table.push(Timing { key: "opening", name: "Opening with nothing to do (`library::load`)".into(), times, note: format!("{} books", view.books.len()) });
+    table.push(Timing { key: "opening", name: "Opening with nothing to do (`library::load`)".into(), times, note: format!("{} books", view.books) });
+    // (the books themselves, read once here for the words looked for and the book changed below)
+    let all = index::load(&data).expect("the books");
 
     // ------------------------------------------------ Opening the index alone
     // what every search, list of filters and opening begins with: the index opened, its tables
@@ -267,8 +283,7 @@ fn main() {
     // the words looked for are taken from a book of the library: a word of its title of six
     // letters or more, in a script written with spaces, and its author's last word
     let folded = |text: &str| find::fold(text);
-    let pick = view
-        .books
+    let pick = all
         .iter()
         .skip(books / 3)
         .find_map(|b| {
@@ -390,8 +405,63 @@ fn main() {
         table.push(Timing { key, name: format!("{name} (`find::author_list`)"), times, note: format!("{} authors, {}", listed.total, megabytes(sent)) });
     }
 
+    // ------------------------------------------------ A page of each list, as the window asks it
+    // (session 26: the Series and Authors pages ask 120 rows at a time, in both orders, with no
+    // word, with a word, and with a tag)
+    let page = |query: &str, order: &str| find::GroupQuestion { query: query.into(), order: order.into(), language: Some("en".into()), from: 0, count: Some(120) };
+    let lists: [(&'static str, &'static str, String, String); 6] = [
+        ("series-page", "series", "no word".into(), String::new()),
+        ("series-page-word", "series", format!("`{word}`"), word.clone()),
+        ("series-page-tag", "series", format!("`{tag_query}`"), tag_query.clone()),
+        ("authors-page", "authors", "no word".into(), String::new()),
+        ("authors-page-word", "authors", format!("`{author}`"), author.clone()),
+        ("authors-page-tag", "authors", format!("`{tag_query}`"), tag_query.clone()),
+    ];
+    for (key, list, what, query) in lists {
+        for order in ["name", "size"] {
+            let question = page(&query, order);
+            let (times, (total, sent)) = timed(
+                runs,
+                || {},
+                || {
+                    if list == "series" {
+                        let listed = find::series_list(&data, Some(&library_dir), &question, now).expect("series");
+                        (listed.total, serde_json::to_vec(&listed).expect("json").len())
+                    } else {
+                        let listed = find::author_list(&data, Some(&library_dir), &question, now).expect("authors");
+                        (listed.total, serde_json::to_vec(&listed).expect("json").len())
+                    }
+                },
+            );
+            table.push(Timing { key, name: format!("A page of 120 {list}, {what}, by {order} (`find::{list}_list`, from 0)"), times, note: format!("{total} in all, {sent} bytes sent") });
+        }
+    }
+
+    // ------------------------------------------------ A series' page, an author's, a cycle's
+    // their books, as the window asks them: the series and the author with the most books
+    let biggest_series = find::series_list(&data, Some(&library_dir), &page("", "size"), now).expect("series").rows.first().map(|s| s.name.clone());
+    let biggest_author = find::author_list(&data, Some(&library_dir), &page("", "size"), now).expect("authors").rows.first().map(|a| a.name.clone());
+    let biggest_cycle = all.iter().find_map(|b| b.custom_series.first().map(|c| c.value.clone()));
+    let pages: [(&'static str, &str, Option<Filters>, &str); 3] = [
+        ("ask-series", "a series' page", biggest_series.map(|name| Filters { series: Some(name), ..Default::default() }), "series"),
+        ("ask-author", "an author's page", biggest_author.map(|name| Filters { author: Some(name), ..Default::default() }), "reading"),
+        ("ask-cycle", "a cycle's page", biggest_cycle.map(|name| Filters { cycle: Some(name), ..Default::default() }), "cycleIndex"),
+    ];
+    for (key, what, filters, order) in pages {
+        let Some(filters) = filters else { continue };
+        let question = find::Question { query: String::new(), filters, order: order.into(), descending: false, relevance: false, language: Some("en".into()) };
+        let (times, bytes) = timed(runs, || {}, || find::ask(&data, Some(&library_dir), &question, now).expect("ask").to_bytes().expect("bytes"));
+        table.push(Timing { key, name: format!("The books of {what}, by {order} (`find::ask` with its filter)"), times, note: books_count((bytes.len() - 12) / 4) });
+    }
+
+    // ------------------------------------------------ The reading tabs' books
+    // ten books open in tabs, by their card's id (`library_numbers`)
+    let uuids: Vec<String> = all.iter().skip(books / 4).filter_map(|b| b.uuid.clone()).take(10).collect();
+    let (times, found) = timed(runs, || {}, || find::numbers_of(&data, &uuids).expect("numbers"));
+    table.push(Timing { key: "numbers", name: "Ten books open in tabs, by their card's id (`find::numbers_of`)".into(), times, note: books_count(found.len()) });
+
     // ------------------------------------------------ One book changed
-    let book = &view.books[books / 2];
+    let book = &all[books / 2];
     let dir = library_dir.join(&book.path);
     let original = fs::read(dir.join("book.json")).expect("the card");
     let mut n = 0;

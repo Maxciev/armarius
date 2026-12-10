@@ -152,7 +152,7 @@ fn main() {
         let thumbs = ours.values().filter(|b| b.thumb.as_ref().is_some_and(|name| library::thumbs_dir(&data).join(name).is_file())).count();
         println!("{} books compared, {} differences, {} thumbnails", original.len(), differences, thumbs);
     } else if let Some(view) = &report.view {
-        println!("the library now shows {} books", view.books.len());
+        println!("the library now shows {} books", view.books);
     }
     std::process::exit(if differences == 0 && report.failed.is_empty() { 0 } else { 1 });
 }

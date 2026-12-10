@@ -12,10 +12,10 @@ use std::sync::atomic::AtomicBool;
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let data = PathBuf::from(args.first().expect("usage: watch_check <data folder> [series…]"));
-    let view = library::load(&data).expect("library").expect("an imported library");
+    let books = library::every_book(&data).expect("library").expect("an imported library");
     let only: Option<HashSet<String>> = if args.len() > 1 { Some(args[1..].iter().cloned().collect()) } else { None };
     let current = settings::load(&data);
-    let summary = releases::run(&data, &view.books, &current, true, only, &Arc::new(AtomicBool::new(false)), |event| {
+    let summary = releases::run(&data, &books, &current, true, only, &Arc::new(AtomicBool::new(false)), |event| {
         if let releases::Event::Unit { unit } = event {
             let count = |s: releases::VolumeStatus| unit.volumes.iter().filter(|v| v.status == s).count();
             println!(

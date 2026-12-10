@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import type { Offer, UnitResult, Volume } from "../types";
-import { BuyContext } from "../buyContext";
+import { BuyContext, type SeriesBuyInfo } from "../buyContext";
 import { appleLink, buyPlan, sortLinks, type StoreLink } from "../stores";
 
 interface Props {
@@ -17,7 +17,18 @@ type AppleState = { state: "loading" } | { state: "none" } | { state: "ok"; offe
 export function BuyPanel({ unit, volume }: Props) {
   const { t, i18n } = useTranslation();
   const context = useContext(BuyContext);
-  const info = context.series.get(unit.series);
+  // the series' main authors and language, asked when the panel opens
+  const [info, setInfo] = useState<SeriesBuyInfo | null>(null);
+  useEffect(() => {
+    let live = true;
+    context.series(unit.series).then(
+      (found) => live && setInfo(found),
+      () => live && setInfo({ authors: [], language: null }),
+    );
+    return () => {
+      live = false;
+    };
+  }, [context, unit.series]);
   const language = info?.language ?? null;
   // A stable key, so that the effect below runs once per book and not on every render.
   const authorKey = (info?.authors ?? []).join("\u0000");
@@ -31,7 +42,10 @@ export function BuyPanel({ unit, volume }: Props) {
   );
   const [apple, setApple] = useState<AppleState>({ state: "loading" });
 
+  const known = info !== null;
   useEffect(() => {
+    // (asked once the series' authors are known)
+    if (!known) return;
     let live = true;
     const authors = authorKey ? authorKey.split("\u0000") : [];
     invoke<Offer | null>("apple_offer", { title: volume.title, authors, storefront: plan.appleStorefront })
@@ -41,7 +55,7 @@ export function BuyPanel({ unit, volume }: Props) {
     return () => {
       live = false;
     };
-  }, [volume.title, authorKey, plan.appleStorefront]);
+  }, [known, volume.title, authorKey, plan.appleStorefront]);
 
   const links: StoreLink[] = sortLinks(apple.state === "ok" ? [...plan.links, appleLink(apple.offer.url, plan.policy)] : plan.links, context.preferredStore);
 

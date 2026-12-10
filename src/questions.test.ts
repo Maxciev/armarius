@@ -12,6 +12,7 @@ import { Backend } from "./testing/backend";
 import {
   askedBytes,
   askLocally,
+  ORDERS,
   authorsLocally,
   linesLocally,
   readAsked,
@@ -23,9 +24,7 @@ import {
   type Question,
   type SeriesLine,
 } from "./questions";
-import { findLocally } from "./finding";
-import { sortBooks, type SortKey } from "./library";
-import { sortForTable, type TableColumn } from "./table";
+import { TABLE_COLUMNS, TABLE_ORDERS } from "./table";
 import type { Book } from "./types";
 import type { KnownReader } from "./readers";
 
@@ -42,8 +41,8 @@ describe("the stand-ins answer as the index", () => {
   it("has questions of every kind to answer", () => {
     expect(books.length).toBe(11);
     expect(asked.length).toBeGreaterThan(70);
-    expect(series.length).toBe(24);
-    expect(authors.length).toBe(24);
+    expect(series.length).toBe(28);
+    expect(authors.length).toBe(28);
     expect(lines.length).toBe(3);
   });
 
@@ -109,45 +108,10 @@ describe("the answer's bytes", () => {
   });
 });
 
-describe("the index's orders against the window's today", () => {
-  // the same books, found by the plain search, then ordered as the window's pages order them
-  // (`sortBooks` for the wall, `sortForTable` for the table) and as the index does: where they
-  // differ, it is in what breaks a tie (see the journal, "Columns and a key of order")
-  const ids = (list: Book[]) => list.map((b) => b.id);
-  const byIndex = (order: Question["order"], descending: boolean) => askLocally(books, readers, { query: "", filters: {}, order, descending, relevance: false }).ids;
-
-  it("the wall's orders are the index's", () => {
-    const wall: [SortKey, Question["order"], boolean][] = [
-      ["added", "added", true],
-      ["title", "title", false],
-      ["author", "author", false],
-      ["pubdate", "published", false],
-    ];
-    for (const [key, order, descending] of wall) expect([key, byIndex(order, descending)]).toEqual([key, ids(sortBooks(books, key))]);
-  });
-
-  it("the table's orders are the index's, but for the ties listed", () => {
-    const table: [TableColumn, Question["order"]][] = [
-      ["title", "title"],
-      ["authors", "author"],
-      ["published", "published"],
-      ["added", "added"],
-      ["series", "series"],
-      ["cycle", "cycle"],
-      ["rating", "rating"],
-    ];
-    const differ: string[] = [];
-    for (const [column, order] of table) {
-      for (const descending of [false, true]) {
-        const window = ids(sortForTable(books, { column, descending }, "en"));
-        if (JSON.stringify(window) !== JSON.stringify(byIndex(order, descending))) differ.push(`${column}${descending ? " down" : ""}`);
-      }
-    }
-    // the table ties "added" by title (the index by number, newest first as the wall), and puts a
-    // cycle's books with no number last (the index first)
-    expect(differ).toEqual(["added", "added down", "cycle", "cycle down"]);
-    // and the books are the same
-    for (const [column, order] of table) expect([...byIndex(order, false)].sort()).toEqual(ids(sortForTable(books, { column, descending: false }, "en")).sort());
-    expect(findLocally(books, "", {}).length).toBe(books.length);
+describe("the index's orders", () => {
+  it("orders every column of the table: the window orders nothing itself (session 26)", () => {
+    for (const column of TABLE_COLUMNS) expect([column, ORDERS.includes(TABLE_ORDERS[column])]).toEqual([column, true]);
+    // and the shelves' and a series' own orders
+    for (const order of ["reading", "cycleIndex", "series"] as const) expect(ORDERS).toContain(order);
   });
 });

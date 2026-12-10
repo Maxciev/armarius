@@ -17,9 +17,14 @@ import { SMALL_BELOW } from "./CoverSharpen";
 import { SmallCovers, enhanceMany } from "./EnhanceBar";
 import { SortBook } from "./SortBook";
 import { SortCollect } from "./SortCollect";
+import type { LibraryEvents } from "../libraryEvents";
 
 interface Props {
   lib: LibraryView | null;
+  /** How many books are still to organize, as the index counts them (null: not known yet). */
+  toOrganize: number | null;
+  /** What changed in the library: the duplicates are looked for again when books come or go. */
+  events: LibraryEvents;
   /** Books were written into the library (or a change was undone): show them as they are now. */
   onLibraryChanged: () => void;
   onOpenSettings: () => void;
@@ -36,7 +41,7 @@ interface Props {
 
 type Filter = "pending" | "validated" | "all";
 
-export function SortPage({ lib, onLibraryChanged, onOpenSettings, preset, onPresetUsed, onRead, onOpenBook, onBookRemoved }: Props) {
+export function SortPage({ lib, toOrganize, events, onLibraryChanged, onOpenSettings, preset, onPresetUsed, onRead, onOpenBook, onBookRemoved }: Props) {
   const { t, i18n } = useTranslation();
   const [batches, setBatches] = useState<BatchSummary[] | null>(null);
   const [batch, setBatch] = useState<ReviewBatch | null>(null);
@@ -125,6 +130,7 @@ export function SortPage({ lib, onLibraryChanged, onOpenSettings, preset, onPres
       <SortCollect
         key={preset ? preset.ids.join(",") : "free"}
         lib={lib}
+        toOrganize={toOrganize}
         initial={preset}
         onBack={() => {
           setCollecting(false);
@@ -140,7 +146,7 @@ export function SortPage({ lib, onLibraryChanged, onOpenSettings, preset, onPres
   }
 
   const nf = new Intl.NumberFormat(i18n.language);
-  const todo = lib ? lib.books.filter((b) => !b.organized).length : 0;
+  const todo = toOrganize ?? 0;
   return (
     <>
       <header className="page-head">
@@ -205,8 +211,8 @@ export function SortPage({ lib, onLibraryChanged, onOpenSettings, preset, onPres
         </section>
       ) : null}
       {lib ? <SmallCovers /> : null}
-      {lib ? <Duplicates lib={lib} onLibraryChanged={onLibraryChanged} onRead={onRead} /> : null}
-      {lib ? <Overlaps lib={lib} onRead={onRead} onOpenBook={onOpenBook} onRemoved={onBookRemoved} /> : null}
+      {lib ? <Duplicates lib={lib} events={events} onLibraryChanged={onLibraryChanged} onRead={onRead} /> : null}
+      {lib ? <Overlaps lib={lib} events={events} onRead={onRead} onOpenBook={onOpenBook} onRemoved={onBookRemoved} /> : null}
     </>
   );
 }
@@ -334,7 +340,21 @@ function BatchView({ lib, batch, onChange, onBack, onLibraryChanged, onOpenSetti
   };
   const decision = books.find((b) => b.id === current) ?? shown[0] ?? books[0];
   const position = books.findIndex((b) => b.id === decision?.id) + 1;
-  const byId = useMemo(() => new Map((lib?.books ?? []).map((b) => [b.id, b])), [lib]);
+  // the batch's books as the library has them now (their covers), asked of the index
+  const libraryIds = useMemo(() => batch.batch.books.flatMap((b) => (batch.inLibrary ? (batch.inLibrary[String(b.id)] ?? []) : [b.id])), [batch]);
+  const [byId, setById] = useState<Map<number, Book>>(new Map());
+  useEffect(() => {
+    if (!lib || !libraryIds.length) return;
+    let live = true;
+    invoke<Book[]>("library_lines", { ids: libraryIds }).then(
+      (found) => live && setById(new Map(found.map((b) => [b.id, b]))),
+      // (no cover shown: the batch's own choices still are)
+      () => {},
+    );
+    return () => {
+      live = false;
+    };
+  }, [lib, libraryIds]);
   const thumbOf = (id: number) => {
     const number = inLibrary(id);
     const book = number === undefined ? undefined : byId.get(number);

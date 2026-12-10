@@ -4,10 +4,12 @@ import { useTranslation } from "react-i18next";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type { Book, ConvertPlan, LibraryView, ReaderDevice, ReaderProfile, SendReport } from "../types";
-import { authorNames, cycleOf, errorMessage, fmtBytes, normalize, shelfBooks, sortBooks, thumbUrl } from "../library";
+import { errorMessage, fmtBytes, normalize, thumbUrl } from "../library";
 import { heldCount, readerColor, readerLabel, type KnownReader, type ReaderBook } from "../readers";
 import { seriesText } from "../sorting";
-import { findLocally } from "../finding";
+import type { Filters } from "../finding";
+import { WALL_ORDERS, askIndex } from "../asking";
+import type { AuthorLine, Listed, SeriesLine } from "../questions";
 import { say, sayFailed } from "../messages";
 import { doing, over, type Work } from "../underWay";
 
@@ -21,13 +23,17 @@ const LIST_ORDERS: [ListOrder, string][] = [
   ["cycle", "sort.fields.cycle"],
 ];
 
+/** Rows of the list of books to send drawn at first, and added each time its end comes into view. */
+const READER_ROWS = 200;
+
 /** What a reader holds, as `device_shelf` answers. */
 interface Shelf {
   books: ReaderBook[];
   /** Books just marked read in the library. */
   markedRead: number[];
   latestFirmware: string | null;
-  view: LibraryView | null;
+  /** The books just marked read, as the library holds them now. */
+  marked: Book[];
 }
 
 interface Props {
@@ -196,14 +202,11 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
       try {
         const found = await invoke<Shelf>("device_shelf", { root });
         if (shelfOf.current !== key) return;
-        shelfLib.current = found.view ?? libNow.current;
+        shelfLib.current = libNow.current;
         setShelf(found);
         setSentNow(new Set());
         setMarked(found.markedRead.length);
-        if (found.view) {
-          const marked = new Set(found.markedRead);
-          onBooksChanged(found.view.books.filter((b) => marked.has(b.id)));
-        }
+        if (found.marked.length) onBooksChanged(found.marked);
         onReadersChanged();
       } catch (e) {
         if (shelfOf.current === key) setError(e);
@@ -290,7 +293,6 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
     }
   };
 
-  const byId = useMemo(() => new Map((lib?.books ?? []).map((b) => [b.id, b])), [lib]);
   /** Books of the library on the reader, whoever put them there. */
   const onReader = useMemo(() => {
     const ids = new Set<number>(device?.onDevice ?? []);
@@ -300,30 +302,86 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
   }, [device, shelf, sentNow]);
   /** What the reader says of the reading of each book of the library. */
   const readOnReader = useMemo(() => new Map((shelf?.books ?? []).filter((b) => b.book !== null && b.read).map((b) => [b.book!, b.read!])), [shelf]);
-  const outdated = useMemo(() => (shelf?.books ?? []).filter((b) => b.book !== null && b.outdated.length > 0 && !sentNow.has(b.book) && byId.has(b.book)), [shelf, sentNow, byId]);
+  // the books of the reader the library has changed since: their titles as the library has them,
+  // asked of the index (a book that left the library is not offered again)
+  const changedOnReader = useMemo(() => (shelf?.books ?? []).filter((b) => b.book !== null && b.outdated.length > 0 && !sentNow.has(b.book)), [shelf, sentNow]);
+  const [inLibrary, setInLibrary] = useState<Map<number, Book> | null>(null);
+  useEffect(() => {
+    const ids = changedOnReader.map((b) => b.book!);
+    if (!lib || !ids.length) return;
+    let live = true;
+    invoke<Book[]>("library_lines", { ids }).then(
+      (books) => live && setInLibrary(new Map(books.map((b) => [b.id, b]))),
+      () => {},
+    );
+    return () => {
+      live = false;
+    };
+  }, [lib, changedOnReader]);
+  const outdated = useMemo(() => (inLibrary ? changedOnReader.filter((b) => inLibrary.has(b.book!)) : []), [changedOnReader, inLibrary]);
 
-  // the books the words typed find, by the library's plain search (the same rule as the palette's and the search's without the index)
-  const words = useMemo(() => (lib && query.trim() ? new Set(findLocally(lib.books, query, {})) : null), [lib, query]);
-  const names = useMemo(() => {
-    const series = new Set<string>();
-    for (const b of lib?.books ?? []) if (b.series) series.add(b.series);
-    // (an author once, whatever the capitals of their name)
-    return { authors: [...authorNames(lib?.books ?? []).values()], series: [...series] };
-  }, [lib]);
+  // The books the words typed find, in the order chosen: asked of the index (the library's own
+  // search, as on the library's page).
+  const typed = query.trim();
+  const [found, setFound] = useState<{ key: string; ids: number[] } | null>(null);
+  const foundKey = JSON.stringify([typed, order, i18n.language]);
+  useEffect(() => {
+    if (!lib) return;
+    let live = true;
+    const asked = order === "series" || order === "cycle" ? { order, descending: false } : WALL_ORDERS[order];
+    askIndex({ query: typed, filters: {}, order: asked.order, descending: asked.descending, relevance: false, language: i18n.language }).then(
+      (answer) => live && setFound({ key: foundKey, ids: answer.ids }),
+      (e) => live && setError(e),
+    );
+    return () => {
+      live = false;
+    };
+  }, [lib, typed, order, foundKey, i18n.language]);
+  // the authors and the series whose name holds what is typed (offered under the search, and the one typed in full)
+  const [names, setNames] = useState<{ typed: string; authors: string[]; series: string[] }>({ typed: "", authors: [], series: [] });
+  useEffect(() => {
+    if (!lib || !typed) return;
+    let live = true;
+    const question = { query: typed, order: "name", language: i18n.language, from: 0, count: 50 };
+    Promise.all([invoke<Listed<AuthorLine>>("library_authors", { question }), invoke<Listed<SeriesLine>>("library_series", { question })]).then(
+      ([authors, series]) => live && setNames({ typed, authors: authors.rows.map((a) => a.name), series: series.rows.map((s) => s.name) }),
+      () => {},
+    );
+    return () => {
+      live = false;
+    };
+  }, [lib, typed, i18n.language]);
   /** The author or the series typed in full: its books are shown on both sides. */
   const focus = useMemo(() => {
     const q = normalize(query);
-    if (!q) return null;
+    if (!q || names.typed !== typed) return null;
     const author = names.authors.find((a) => normalize(a) === q);
     if (author) return { kind: "author" as const, name: author };
     const series = names.series.find((s) => normalize(s) === q);
     return series ? { kind: "series" as const, name: series } : null;
-  }, [query, names]);
-  const compared = useMemo(() => {
-    if (!focus || !lib) return [];
-    return focus.kind === "author" ? shelfBooks(lib.books, "author", focus.name) : lib.books.filter((b) => b.series === focus.name).sort((a, b) => a.seriesIndex - b.seriesIndex);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the language changes the order (collation): a dependency the rule cannot see
-  }, [focus, lib, i18n.language]);
+  }, [query, typed, names]);
+  // the books of that author (in reading order) or of that series (by their numbers), asked of the index
+  const [compared, setCompared] = useState<Book[]>([]);
+  const focusKey = focus ? `${focus.kind}\n${focus.name}` : null;
+  useEffect(() => {
+    if (!focus || !lib) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- nothing typed in full, nothing compared
+      setCompared([]);
+      return;
+    }
+    let live = true;
+    const filters: Filters = focus.kind === "author" ? { author: focus.name } : { series: focus.name };
+    askIndex({ query: "", filters, order: focus.kind === "author" ? "reading" : "series", descending: false, relevance: false, language: i18n.language })
+      .then((asked) => (asked.ids.length ? invoke<Book[]>("library_lines", { ids: asked.ids }) : []))
+      .then(
+        (books) => live && setCompared(books),
+        (e) => live && setError(e),
+      );
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- asked again when the focus changes by name, not at each drawing
+  }, [focusKey, lib, i18n.language]);
   /** Books of that author on the reader that the library does not have. */
   const strangers = useMemo(() => {
     if (!focus || focus.kind !== "author" || !shelf) return [];
@@ -331,23 +389,51 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
     return shelf.books.filter((b) => b.book === null && b.authors.some((a) => normalize(a) === name));
   }, [focus, shelf]);
 
+  // every book that matches is listed (what is not shown could not be chosen): its numbers, and
+  // the lines of the rows reached as the list is scrolled
   const matching = useMemo(() => {
-    if (!lib || focus) return [];
-    const found = lib.books.filter((b) => (showAll || !onReader.has(b.id)) && (!words || words.has(b.id)));
-    if (order === "series" || order === "cycle") {
-      // books of a series (or of a cycle) together and in their order; those without one last
-      const collator = new Intl.Collator(i18n.language, { sensitivity: "base", numeric: true });
-      const place = (b: Book): [string, number] => (order === "series" ? [b.series ?? "", b.seriesIndex] : [cycleOf(b)?.value ?? "", cycleOf(b)?.index ?? 0]);
-      return [...found].sort((a, b) => {
-        const [nameA, indexA] = place(a);
-        const [nameB, indexB] = place(b);
-        return Number(!nameA) - Number(!nameB) || collator.compare(nameA, nameB) || indexA - indexB || collator.compare(a.sort, b.sort);
-      });
-    }
-    return sortBooks(found, order);
-  }, [lib, focus, showAll, onReader, words, order, i18n.language]);
-  // every book that matches is listed: what is not shown could not be chosen
-  const shown = matching;
+    if (!lib || focus || !found || found.key !== foundKey) return [];
+    return showAll ? found.ids : found.ids.filter((id) => !onReader.has(id));
+  }, [lib, focus, found, foundKey, showAll, onReader]);
+  const [rowsShown, setRowsShown] = useState(READER_ROWS);
+  const [rows, setRows] = useState<{ lib: LibraryView | null; books: Map<number, Book> }>({ lib: null, books: new Map() });
+  const rowsAsked = useRef<{ lib: LibraryView | null; ids: Set<number> }>({ lib: null, ids: new Set() });
+  const reached = useMemo(() => matching.slice(0, rowsShown), [matching, rowsShown]);
+  useEffect(() => {
+    if (!lib) return;
+    if (rowsAsked.current.lib !== lib) rowsAsked.current = { lib, ids: new Set() };
+    const mine = rowsAsked.current;
+    const wanted = reached.filter((id) => !mine.ids.has(id));
+    if (!wanted.length) return;
+    for (const id of wanted) mine.ids.add(id);
+    invoke<Book[]>("library_lines", { ids: wanted }).then(
+      (books) =>
+        setRows((was) => {
+          const kept = was.lib === lib ? was.books : new Map<number, Book>();
+          return { lib, books: new Map([...kept, ...books.map((b) => [b.id, b] as const)]) };
+        }),
+      (e) => setError(e),
+    );
+  }, [reached, lib]);
+  const shown = rows.lib === lib ? reached.flatMap((id) => rows.books.get(id) ?? []) : [];
+  // (more rows once the end of those shown comes into view)
+  const listEnd = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    const end = listEnd.current;
+    if (!end || typeof IntersectionObserver === "undefined") return;
+    const seen = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) setRowsShown((n) => n + READER_ROWS);
+    });
+    seen.observe(end);
+    return () => seen.disconnect();
+  }, [shown.length]);
+  /** Whether a book of the list can be sent, its line come or not (by its plan: a book with none is sent as it is). */
+  const readableId = (id: number) => {
+    const book = rows.books.get(id);
+    if (book) return readable(book);
+    const plan = plans.get(id);
+    return !!device && canSend && (plan === undefined || plan.kind === "convert");
+  };
   const nf = new Intl.NumberFormat(i18n.language);
   const count = (key: string, n: number, more?: Record<string, unknown>) => t(key, { count: n, n: nf.format(n), ...more });
 
@@ -721,7 +807,7 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
             <ul className="reader-outdated">
               {outdated.slice(0, 300).map((b) => (
                 <li key={b.path}>
-                  <bdi>{byId.get(b.book!)?.title ?? b.title}</bdi> <span className="muted small">— {b.outdated.map((what) => t(CHANGED_LABELS[what])).join(", ")}</span>
+                  <bdi>{inLibrary?.get(b.book!)?.title ?? b.title}</bdi> <span className="muted small">— {b.outdated.map((what) => t(CHANGED_LABELS[what])).join(", ")}</span>
                 </li>
               ))}
             </ul>
@@ -768,10 +854,10 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
             <span className="sr-only">{t("search.label")}</span>
             <input type="search" dir="auto" list="reader-names" placeholder={t("reader.comparePlaceholder")} value={query} onChange={(e) => setQuery(e.currentTarget.value)} />
             <datalist id="reader-names">
-              {names.authors.map((a) => (
+              {(names.typed === typed ? names.authors : []).map((a) => (
                 <option key={`a-${a}`} value={a} />
               ))}
-              {names.series.map((s) => (
+              {(names.typed === typed ? names.series : []).map((s) => (
                 <option key={`s-${s}`} value={s} />
               ))}
             </datalist>
@@ -825,7 +911,7 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
           ) : (
             <>
               <div className="folder-actions">
-                <button type="button" className="link small" onClick={() => setPicked((current) => new Set([...current, ...shown.filter(readable).map((b) => b.id)]))}>
+                <button type="button" className="link small" onClick={() => setPicked((current) => new Set([...current, ...matching.filter(readableId)]))}>
                   {t("reader.selectShown")}
                 </button>
                 <button type="button" className="link small" onClick={() => setPicked(new Set())} disabled={picked.size === 0}>
@@ -839,7 +925,7 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
                   </button>
                 ))}
               </div>
-              {shown.length === 0 ? <p className="muted">{t("reader.nothing")}</p> : null}
+              {found?.key === foundKey && matching.length === 0 ? <p className="muted">{t("reader.nothing")}</p> : null}
               <ul className="reader-list">
                 {shown.map((book) => {
                   const ok = readable(book);
@@ -862,6 +948,7 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
                     </li>
                   );
                 })}
+                {shown.length < matching.length ? <li ref={listEnd} className="reader-more" aria-hidden="true" /> : null}
               </ul>
             </>
           )}

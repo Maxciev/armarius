@@ -1,6 +1,8 @@
 // The grid of the Series and Authors pages: a card per series or per author, drawn only where
 // it can be seen, as the wall of covers is (a library of 100,000 books has tens of thousands of
-// authors). The arrows go from card to card, and Tab stops at one card, as on the wall.
+// authors). The rows come from the index a page at a time (`groupPages.ts`): a card whose row has
+// not come yet holds its place, empty. The arrows go from card to card, and Tab stops at one
+// card, as on the wall.
 
 import { useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
@@ -12,7 +14,14 @@ import { DesignContext, STACK_WIDTH, useWheelZoom } from "../design";
 const GAP = 18;
 
 interface Props<T> {
-  items: T[];
+  /** How many cards the list has. */
+  count: number;
+  /** The row at a place, when it has come. */
+  item: (index: number) => T | undefined;
+  /** Another list (another question): the keyboard goes back to its first card. */
+  list: unknown;
+  /** The places drawn, and a few rows around them: their rows are wanted. */
+  onDrawn?: (from: number, to: number) => void;
   name: (item: T) => string;
   /** What a card holds. */
   card: (item: T) => ReactNode;
@@ -22,7 +31,7 @@ interface Props<T> {
   scrollRef: RefObject<HTMLElement | null>;
 }
 
-export function GroupGrid<T>({ items, name, card, onOpen, onMenu, scrollRef }: Props<T>) {
+export function GroupGrid<T>({ count, item, list, onDrawn, name, card, onOpen, onMenu, scrollRef }: Props<T>) {
   const boxRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [offset, setOffset] = useState(0);
@@ -46,7 +55,7 @@ export function GroupGrid<T>({ items, name, card, onOpen, onMenu, scrollRef }: P
     return () => observer.disconnect();
   }, []);
   const cols = Math.max(1, Math.floor((width + GAP) / (MIN_CARD + GAP)));
-  const rows = Math.ceil(items.length / cols);
+  const rows = Math.ceil(count / cols);
   // eslint-disable-next-line react-hooks/incompatible-library -- the React Compiler is not used: the virtualizer is read again at each drawing
   const virtualizer = useVirtualizer({
     count: rows,
@@ -57,6 +66,9 @@ export function GroupGrid<T>({ items, name, card, onOpen, onMenu, scrollRef }: P
   });
   useLayoutEffect(() => {
     virtualizer.measure();
+    // (the sizes are forgotten, and a row already drawn at its size is not measured again by
+    // itself: it would keep the estimate, 6 px too tall, until it changed size)
+    for (const row of boxRef.current?.querySelectorAll<HTMLElement>(".group-row") ?? []) virtualizer.measureElement(row);
   }, [cols, stack, virtualizer]);
 
   // the card the keyboard is on (Tab stops there), and the one that takes it once drawn
@@ -70,12 +82,18 @@ export function GroupGrid<T>({ items, name, card, onOpen, onMenu, scrollRef }: P
     element.focus({ preventScroll: true });
   });
   // (another list: from its first card)
-  useEffect(() => setCursor(0), [items]);
+  useEffect(() => setCursor(0), [list]);
 
   const drawn = virtualizer.getVirtualItems();
   const first = (drawn[0]?.index ?? 0) * cols;
-  const last = Math.min(items.length, ((drawn[drawn.length - 1]?.index ?? 0) + 1) * cols) - 1;
+  const last = Math.min(count, ((drawn[drawn.length - 1]?.index ?? 0) + 1) * cols) - 1;
   const stop = cursor >= first && cursor <= last ? cursor : first;
+  // the rows drawn, and three rows of cards on each side
+  const wantFrom = Math.max(0, first - 3 * cols);
+  const wantTo = last + 3 * cols;
+  useEffect(() => {
+    if (count) onDrawn?.(wantFrom, wantTo);
+  }, [count, wantFrom, wantTo, onDrawn]);
 
   const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
     if (e.altKey || e.metaKey || e.shiftKey || (e.ctrlKey && e.key !== "Home" && e.key !== "End")) return;
@@ -84,7 +102,7 @@ export function GroupGrid<T>({ items, name, card, onOpen, onMenu, scrollRef }: P
     const at = Number(element.dataset.card);
     const rowHeight = drawn[0]?.size ?? CARD_HEIGHT + GAP;
     const page = Math.floor((scrollRef.current?.clientHeight ?? rowHeight) / rowHeight);
-    const to = nextIndex(e.key, at, items.length, cols, { page, rtl: getComputedStyle(element).direction === "rtl", ctrl: e.ctrlKey });
+    const to = nextIndex(e.key, at, count, cols, { page, rtl: getComputedStyle(element).direction === "rtl", ctrl: e.ctrlKey });
     if (to === null) {
       if (e.key.startsWith("Arrow")) e.preventDefault();
       return;
@@ -108,9 +126,12 @@ export function GroupGrid<T>({ items, name, card, onOpen, onMenu, scrollRef }: P
           className="series-grid group-row"
           style={{ transform: `translateY(${row.start - offset}px)`, gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, paddingBottom: GAP }}
         >
-          {items.slice(row.index * cols, row.index * cols + cols).map((item, i) => {
+          {Array.from({ length: Math.max(0, Math.min(cols, count - row.index * cols)) }, (_, i) => {
             const index = row.index * cols + i;
-            const key = name(item);
+            const shown = item(index);
+            // (a row not come yet: its place, empty)
+            if (shown === undefined) return <span key={`waiting-${index}`} className="series-card" aria-hidden="true" />;
+            const key = name(shown);
             return (
               <button
                 key={key}
@@ -130,7 +151,7 @@ export function GroupGrid<T>({ items, name, card, onOpen, onMenu, scrollRef }: P
                     : undefined
                 }
               >
-                {card(item)}
+                {card(shown)}
               </button>
             );
           })}

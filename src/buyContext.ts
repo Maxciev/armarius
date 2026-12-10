@@ -7,9 +7,10 @@ export interface SeriesBuyInfo {
 }
 
 export interface BuyContextValue {
-  series: Map<string, SeriesBuyInfo>;
+  /** What is known of a series' books (its main authors, their language), asked of the index when a panel opens. */
+  series: (name: string) => Promise<SeriesBuyInfo>;
   preferredStore: string | null;
 }
 
 /** What the "Where to buy" panel needs about each series, shared from the app. */
-export const BuyContext = createContext<BuyContextValue>({ series: new Map(), preferredStore: null });
+export const BuyContext = createContext<BuyContextValue>({ series: () => Promise.resolve({ authors: [], language: null }), preferredStore: null });

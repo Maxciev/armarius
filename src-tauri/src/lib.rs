@@ -84,11 +84,11 @@ impl Drop for Running {
     }
 }
 
-/// The library imported earlier, or nothing on first launch. Asked `for_releases` (the window's
-/// opening), the books read are kept for `get_releases`, which then measures the release watch's
-/// results against them instead of reading the library a second time.
+/// The library imported earlier, or nothing on first launch: its folder, how many books it holds,
+/// whether its folder is watched. Not its books: the window asks the index for the numbers of
+/// what it shows (`library_ask`) and the lines of what it draws (`library_lines`).
 #[tauri::command]
-async fn get_library(app: AppHandle, for_releases: Option<bool>) -> AppResult<Option<Shared>> {
+async fn get_library(app: AppHandle) -> AppResult<Option<library::LibraryView>> {
     let data = data_dir(&app)?;
     allow_thumbs(&app, &data);
     let opened = data.clone();
@@ -99,35 +99,22 @@ async fn get_library(app: AppHandle, for_releases: Option<bool>) -> AppResult<Op
     if let Some(view) = view.as_mut() {
         view.watch = Some(if view.folder_reachable { watch_folder(&app, &data) } else { folder::watch::WatchState::not_watched(AppError::new("libraryUnreachable", &view.folder)) });
     }
-    let view = view.map(Arc::new);
-    if for_releases == Some(true) {
-        app.state::<BooksRead>().keep(view.clone());
-    }
-    Ok(view.map(Shared))
+    Ok(view)
 }
 
-/// A reading of the library kept for the release watch's results (see `get_releases`): the
-/// books the window was just sent, or the ones a check of the series is going through. Taken
-/// by the first `get_releases` after, so that the books are not held longer.
+/// The books read for the release watch (see `get_releases`, `check_releases`), kept from one to
+/// the next: the window asks the results, then starts a check, and the library is read once for
+/// both. Taken by the one after, so that the books are not held longer.
 #[derive(Default)]
-struct BooksRead(std::sync::Mutex<Option<Arc<library::LibraryView>>>);
+struct BooksRead(std::sync::Mutex<Option<Arc<Vec<calibre::Book>>>>);
 
 impl BooksRead {
-    fn keep(&self, view: Option<Arc<library::LibraryView>>) {
-        *self.0.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = view;
+    fn keep(&self, books: Option<Arc<Vec<calibre::Book>>>) {
+        *self.0.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = books;
     }
 
-    fn take(&self) -> Option<Arc<library::LibraryView>> {
+    fn take(&self) -> Option<Arc<Vec<calibre::Book>>> {
         self.0.lock().unwrap_or_else(std::sync::PoisonError::into_inner).take()
-    }
-}
-
-/// A library view kept by `BooksRead` as well as sent to the window: sent as the view itself.
-struct Shared(Arc<library::LibraryView>);
-
-impl Serialize for Shared {
-    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        self.0.serialize(serializer)
     }
 }
 
@@ -758,14 +745,6 @@ async fn duplicates_keep(app: AppHandle, keep: i64, others: Vec<i64>) -> AppResu
 
 // ---------------------------------------------------------------- Finding
 
-/// The books that answer what is typed and the filters, found in the index: every field of the
-/// cards is searched. The best answers come first when words were typed.
-#[tauri::command]
-async fn library_find(app: AppHandle, query: String, filters: folder::find::Filters) -> AppResult<folder::find::Found> {
-    let data = data_dir(&app)?;
-    tauri::async_runtime::spawn_blocking(move || folder::find::find(&data, Some(&library_folder(&data)?), &query, &filters, now_secs())).await.map_err(join_error)?
-}
-
 /// The books that answer what is typed and the filters, in an order: how many and their numbers,
 /// as bytes (`folder::find::Asked::to_bytes` says how they are laid out). The window asks for
 /// the lines of those it draws (`library_lines`). In the language the window says: the index is
@@ -787,6 +766,14 @@ async fn library_ask(app: AppHandle, question: folder::find::Question) -> AppRes
 async fn library_lines(app: AppHandle, ids: Vec<i64>) -> AppResult<Vec<folder::find::Line>> {
     let data = data_dir(&app)?;
     tauri::async_runtime::spawn_blocking(move || folder::find::lines(&data, Some(&library_folder(&data)?), &ids)).await.map_err(join_error)?
+}
+
+/// The numbers of the books with these uuids (a reading tab keeps the uuid of its book), each
+/// with its uuid; a uuid the library does not hold is left out.
+#[tauri::command]
+async fn library_numbers(app: AppHandle, uuids: Vec<String>) -> AppResult<Vec<(String, i64)>> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || folder::find::numbers_of(&data, &uuids)).await.map_err(join_error)?
 }
 
 /// The library's series, those found by what is typed, in an order: some rows of them.
@@ -983,8 +970,8 @@ struct ShelfView {
     marked_read: Vec<i64>,
     /// The latest software its maker publishes for this reader, when that can be known.
     latest_firmware: Option<String>,
-    /// The library as it is now, when books were marked.
-    view: Option<library::LibraryView>,
+    /// The books just marked read, as the library holds them now.
+    marked: Vec<calibre::Book>,
 }
 
 /// Everything a reader holds, tied to the library: which books are there (whoever put them),
@@ -1004,8 +991,9 @@ async fn device_shelf(app: AppHandle, root: String) -> AppResult<ShelfView> {
         let marked_read = device::shelf::sync_reading(&library, &data, &reader, &books, now_secs())?;
         device::shelf::remember(&library, &data, &reader, &books, now_secs())?;
         let latest_firmware = if reader.profile == "kobo" { device::shelf::latest_kobo_firmware(Path::new(&reader.root)) } else { None };
-        let view = if marked_read.is_empty() { None } else { library::load(&data)? };
-        Ok(ShelfView { books, marked_read, latest_firmware, view })
+        // (the window learns of the books marked as of any change: their lines, read again)
+        let marked = folder::index::books(&data, &marked_read)?;
+        Ok(ShelfView { books, marked_read, latest_firmware, marked })
     })
     .await
     .map_err(join_error)?
@@ -1197,12 +1185,14 @@ async fn convert_plans(app: AppHandle, root: String, books: Option<Vec<i64>>) ->
     let data = data_dir(&app)?;
     tauri::async_runtime::spawn_blocking(move || {
         let reader = device::at(&data, Path::new(&root))?;
-        let wanted: Option<HashSet<i64>> = books.map(|ids| ids.into_iter().collect());
-        let all = folder::index::load(&data)?;
+        // (only the books asked are read; all of them, with only what a plan needs of each)
+        let all = match books {
+            Some(ids) => folder::index::books(&data, &ids)?,
+            None => folder::index::slim(&data)?,
+        };
         let (held, elsewhere) = device::held(&reader);
         Ok(all
             .into_iter()
-            .filter(|b| wanted.as_ref().is_none_or(|w| w.contains(&b.id)))
             .filter_map(|b| {
                 let kept = b.uuid.as_deref().and_then(|id| device::kept_format(&reader, &held, &elsewhere, id));
                 let plan = convert::plan::plan(&reader.profile, &reader.formats, &b.formats, kept.as_deref());
@@ -1382,26 +1372,32 @@ struct WatchState {
     cancel: Arc<AtomicBool>,
 }
 
-/// What the release watch found, against the books as they are now: the reading of the library
-/// kept by the window's opening or by the check just over (`BooksRead`), else a reading of its
-/// own. Opening the library can mean reading its whole folder (the first opening after an
-/// update): never on the window's thread.
+/// What the release watch found, against the books as they are now: the books the check just
+/// over went through (`BooksRead`), else a reading of the library of its own. Asked `then_check`
+/// (the window's opening, which starts a check next), those books are kept for that check: the
+/// library is read once for both. Never on the window's thread.
 #[tauri::command]
-async fn get_releases(app: AppHandle, read: State<'_, BooksRead>) -> AppResult<releases::Store> {
-    releases_now(data_dir(&app)?, read.take()).await
+async fn get_releases(app: AppHandle, read: State<'_, BooksRead>, then_check: Option<bool>) -> AppResult<releases::Store> {
+    let (store, books) = releases_now(data_dir(&app)?, read.take()).await?;
+    if then_check == Some(true) {
+        read.keep(books);
+    }
+    Ok(store)
 }
 
-async fn releases_now(data: PathBuf, read: Option<Arc<library::LibraryView>>) -> AppResult<releases::Store> {
+/// The release watch's results measured against `kept`, or against every book of the library
+/// (the folder read first when it has to be, a reading under way waited for), with those books.
+async fn releases_now(data: PathBuf, kept: Option<Arc<Vec<calibre::Book>>>) -> AppResult<(releases::Store, Option<Arc<Vec<calibre::Book>>>)> {
     tauri::async_runtime::spawn_blocking(move || {
         let mut store = releases::load(&data);
-        let view = match read {
-            Some(view) => Some(view),
-            None => library::load(&data)?.map(Arc::new),
+        let books = match kept {
+            Some(books) => Some(books),
+            None => library::every_book(&data)?.map(Arc::new),
         };
-        if let Some(view) = view {
-            releases::refresh(&mut store, &view.books, releases::now());
+        if let Some(books) = &books {
+            releases::refresh(&mut store, books, releases::now());
         }
-        Ok(store)
+        Ok((store, books))
     })
     .await
     .map_err(join_error)?
@@ -1417,19 +1413,24 @@ fn check_releases(app: AppHandle, state: State<'_, WatchState>, force: bool, ser
     state.cancel.store(false, Ordering::SeqCst);
     let data = data_dir(&app)?;
     let cancel = state.cancel.clone();
+    // (the books the results were just measured against, when the window asked them first)
+    let kept = app.state::<BooksRead>().take();
     std::thread::spawn(move || {
         let _running = running;
         let outcome = (|| -> AppResult<()> {
-            let Some(view) = library::load(&data)? else {
-                return Ok(());
+            let books = match kept {
+                Some(books) => books,
+                None => match library::every_book(&data)? {
+                    Some(books) => Arc::new(books),
+                    None => return Ok(()),
+                },
             };
             // the results the window asks for once the check is over are measured against these
             // books, not against a reading of their own
-            let view = Arc::new(view);
-            app.state::<BooksRead>().keep(Some(view.clone()));
+            app.state::<BooksRead>().keep(Some(books.clone()));
             let current = settings::load_for_sources(&data);
             let only = series.map(|names| names.into_iter().collect::<HashSet<String>>());
-            let summary = releases::run(&data, &view.books, &current, force, only, &cancel, |event| {
+            let summary = releases::run(&data, &books, &current, force, only, &cancel, |event| {
                 let _ = app.emit("releases", &event);
             })?;
             // the check went to its end without Hardcover: say that its key was refused
@@ -1561,11 +1562,13 @@ async fn book_about_texts(app: AppHandle) -> AppResult<HashMap<i64, String>> {
 async fn find_series_online(app: AppHandle, name: String, language: String) -> AppResult<series_search::Found> {
     let data = data_dir(&app)?;
     tauri::async_runtime::spawn_blocking(move || {
-        let Some(view) = library::load(&data)? else {
+        if library::read_config(&data).and_then(|c| c.library_folder).is_none() {
             return Ok(series_search::Found::default());
-        };
+        }
+        // (the titles and authors of every book, the rest of them not read)
+        let books = folder::index::slim(&data)?;
         let token = settings::hardcover_token(&settings::load_for_sources(&data));
-        series_search::find(&releases::http::Http::new(), &name, &language, token.as_deref(), &view.books)
+        series_search::find(&releases::http::Http::new(), &name, &language, token.as_deref(), &books)
     })
     .await
     .map_err(join_error)?
@@ -1689,7 +1692,7 @@ pub fn run() {
             duplicates_find,
             duplicates_apart,
             duplicates_keep,
-            library_find,
+            library_numbers,
             library_ask,
             library_lines,
             library_series,
@@ -1842,8 +1845,10 @@ mod tests {
         // (the reading goes on to its end: every later step finds the gate open)
         drop(go_on);
         let view = opening.join().unwrap().unwrap().unwrap();
-        assert_eq!(view.books.iter().map(|b| (b.id, b.title.clone())).collect::<Vec<_>>(), before);
-        tauri::async_runtime::block_on(releases).unwrap();
+        assert_eq!(view.books, before.len());
+        let (_, books) = tauri::async_runtime::block_on(releases).unwrap();
+        // (measured against the books as the reading left them)
+        assert_eq!(books.unwrap().iter().map(|b| (b.id, b.title.clone())).collect::<Vec<_>>(), before);
         assert_eq!(library::tests::readings_started(&data), readings);
         crate::folder::index::close(&data);
         let _ = std::fs::remove_dir_all(&tmp);
@@ -1864,18 +1869,21 @@ mod tests {
         assert!(order.is_sorted_by_key(|step| ["books", "cards", "covers"].iter().position(|s| s == step)), "{order:?}");
         assert!(told.iter().all(|(_, n, total)| n <= total));
         assert_eq!((done.report.books, done.report.updated, done.report.thumbs_made), (30, 30, 30));
-        assert_eq!(done.view.books.iter().map(|b| (b.id, b.title.clone())).collect::<Vec<_>>(), books);
+        assert_eq!(done.view.books, books.len());
+        assert_eq!(crate::folder::index::load(&data).unwrap().iter().map(|b| (b.id, b.title.clone())).collect::<Vec<_>>(), books);
         crate::folder::index::close(&data);
         let _ = std::fs::remove_dir_all(&tmp);
     }
 
     #[test]
-    fn the_releases_are_measured_against_the_books_the_window_was_sent() {
+    fn the_releases_are_measured_against_the_books_the_check_went_through() {
         let (tmp, data, _) = library::tests::older_library("releases-kept", 3);
-        // the window's opening reads the library and keeps it for the releases
+        // the window's opening reads the library: its books are not kept, only counted
+        assert_eq!(library::load(&data).unwrap().unwrap().books, 3);
+        // a check of the series goes through the library and keeps its books for the results
         let read = BooksRead::default();
-        let view = Arc::new(library::load(&data).unwrap().unwrap());
-        read.keep(Some(view.clone()));
+        let books = Arc::new(library::every_book(&data).unwrap().unwrap());
+        read.keep(Some(books.clone()));
         let readings = library::tests::readings_started(&data);
         // a result kept from an earlier check, about a cycle none of these books is in
         let gone = releases::cycle_key("Gone", "Cycle");
@@ -1885,11 +1893,17 @@ mod tests {
 
         // the results come without a reading of the library of their own, measured against those
         // books (the cycle no book is in is gone), and the books are no longer held after
-        let store = tauri::async_runtime::block_on(releases_now(data.clone(), read.take())).unwrap();
+        let (store, measured) = tauri::async_runtime::block_on(releases_now(data.clone(), read.take())).unwrap();
         assert_eq!(library::tests::readings_started(&data), readings);
         assert!(store.units.is_empty());
         assert!(read.take().is_none());
-        assert_eq!(Arc::strong_count(&view), 1);
+        // (given back, for the check the window's opening starts next; dropped otherwise)
+        drop(measured);
+        assert_eq!(Arc::strong_count(&books), 1);
+        // with nothing kept, the results read the books themselves, from the index already read
+        let (_, read_again) = tauri::async_runtime::block_on(releases_now(data.clone(), None)).unwrap();
+        assert_eq!(read_again.unwrap().len(), 3);
+        assert_eq!(library::tests::readings_started(&data), readings);
         crate::folder::index::close(&data);
         let _ = std::fs::remove_dir_all(&tmp);
     }

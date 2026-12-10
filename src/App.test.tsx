@@ -3,13 +3,18 @@
 // (`testing/backend.ts`), clicked and typed in. Nothing here reads how `App.tsx` is built inside,
 // so these tests hold when its parts move into modules of their own.
 import "./testing/window";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "./i18n";
 import App from "./App";
 import "./testing/pages";
-import { Backend, madeUpBooks } from "./testing/backend";
+import { Backend, madeUpBooks, takeInstalled } from "./testing/backend";
+
+// (no test of the window asks a command that would send it every book: session 26 of the audit)
+afterEach(() => {
+  for (const backend of takeInstalled()) expect(backend.wholeAsked).toEqual([]);
+});
 
 /** Opens the window on the library and waits for its wall. */
 async function open(backend = new Backend()) {
@@ -77,9 +82,10 @@ describe("the window opens", () => {
     expect(container.querySelector(".empty-wall")).toBeNull();
     expect(cover("Book 001")).toBeTruthy();
     await waitFor(() => expect(backend.asked("check_releases")).toHaveLength(1));
-    expect(backend.asked("get_releases")).toHaveLength(1);
-    // (asked to keep its books for the results: the Rust side reads the library once)
-    expect(backend.asked("get_library")).toEqual([{ forReleases: true }]);
+    // (the results asked to keep their reading of the library for the check that follows: the Rust
+    // side reads it once; the library itself sends no book, session 26)
+    expect(backend.asked("get_releases")).toEqual([{ thenCheck: true }]);
+    expect(backend.asked("get_library")).toEqual([{}]);
     // the books changing (thumbnails made, a book marked read) start no other check of the series
     await act(() => backend.emit("thumbnails-made", { done: 25, total: 60 }));
     await act(() => backend.emit("library-changed", { whole: false, books: [{ ...backend.books[1], read: "read" }], gone: [] }));
@@ -117,7 +123,7 @@ describe("the window opens", () => {
       folderReachable: true,
       importedAt: 1,
       thumbsDir: "D:/Data/thumbs",
-      books: backend.books,
+      books: backend.books.length,
       loadMs: 1,
       indexRemade: { code: "indexRemade", detail: "index.damaged-20261208T101010Z.db" },
       watch: { watched: true },
@@ -641,7 +647,7 @@ describe("what is being done, in one place", () => {
 
   it("the folder: watched, or not and why, with “Read the folder again” beside it", async () => {
     const backend = new Backend();
-    backend.view = () => ({ folder: "D:/Books", folderReachable: true, importedAt: 1, thumbsDir: "D:/Data/thumbs", books: backend.books, loadMs: 1, watch: { watched: true } });
+    backend.view = () => ({ folder: "D:/Books", folderReachable: true, importedAt: 1, thumbsDir: "D:/Data/thumbs", books: backend.books.length, loadMs: 1, watch: { watched: true } });
     backend.answer("rescan_library", () => ({ view: backend.view(), report: scanned }));
     const { user } = await open(backend);
     expect(within(underWay()).getByText("Library folder watched")).toBeTruthy();
@@ -795,5 +801,167 @@ describe("the window shows what it asks", () => {
     expect(main.scrollTop).toBeGreaterThan(scrolled);
     expect(shift(rowOf(first)!)).toBeLessThanOrEqual(main.scrollTop);
     expect(shift(rowOf(first)!) + 400).toBeGreaterThan(main.scrollTop);
+  });
+});
+
+describe("each page asks its own question (session 26)", () => {
+  /** The lines asked so far, one number per line. */
+  const linesAsked = (backend: Backend) => backend.asked("library_lines").flatMap((args) => args.ids as number[]);
+  const lastGroup = (backend: Backend, cmd: string) => backend.asked(cmd).slice(-1)[0]?.question as { query: string; from: number; count: number } | undefined;
+
+  it("no command sends every book: not at opening, nor on any page", async () => {
+    const backend = new Backend(madeUpBooks(3000)).install();
+    const user = userEvent.setup();
+    render(<App />);
+    // what the library says of itself: how many books it has, not the books
+    expect(await screen.findByText(/^3,000 books · /)).toBeTruthy();
+    expect(backend.asked("get_library")).toHaveLength(1);
+    expect((backend.view() as { books: unknown }).books).toBe(3000);
+    for (const page of ["Series", "Authors", "Missing books", "To organize", "E-reader", "Library"]) {
+      await user.click(nav(page));
+      await act(async () => {
+        await new Promise((settled) => setTimeout(settled, 0));
+      });
+    }
+    await user.click(nav("Series"));
+    await user.click(await screen.findByRole("button", { name: /^The Salt Roads/ }));
+    expect(heading()).toBe("The Salt Roads");
+    // (a series' page asks its own books, by their numbers)
+    expect(backend.asked("library_ask").some((args) => (args.question as { filters: { series?: string } }).filters.series === "The Salt Roads")).toBe(true);
+    await user.click(nav("Authors"));
+    await user.click(await screen.findByRole("button", { name: /^Ada Lark/ }));
+    expect(heading()).toBe("Ada Lark");
+    expect(backend.asked("library_ask").some((args) => (args.question as { filters: { author?: string }; order: string }).filters.author === "Ada Lark")).toBe(true);
+    // no page asked the lines of every book, nor a command that sends them all
+    expect(backend.wholeAsked).toEqual([]);
+    expect(new Set(linesAsked(backend)).size).toBeLessThan(3000);
+    for (const args of backend.asked("library_lines")) expect((args.ids as number[]).length).toBeLessThanOrEqual(500);
+  });
+
+  it("the Series and the Authors pages ask a page of rows, and answer tag:fantasy", async () => {
+    const { user, backend } = await open();
+    await user.click(nav("Series"));
+    expect(await screen.findByRole("button", { name: /^Lanterns/ })).toBeTruthy();
+    expect(lastGroup(backend, "library_series")).toMatchObject({ query: "", from: 0 });
+    expect(lastGroup(backend, "library_series")!.count).toBeLessThan(1000);
+    await user.type(screen.getByRole("searchbox"), "tag:fantasy");
+    await waitFor(() => expect(lastGroup(backend, "library_series")?.query).toBe("tag:fantasy"));
+    // (the books tagged fantasy are of one series and one author)
+    await waitFor(() => expect(screen.queryByRole("button", { name: /^Lanterns/ })).toBeNull());
+    expect(screen.getByRole("button", { name: /^The Salt Roads/ })).toBeTruthy();
+
+    await user.click(nav("Authors"));
+    await user.clear(screen.getByRole("searchbox"));
+    expect(await screen.findByRole("button", { name: /^Bruno Vale/ })).toBeTruthy();
+    await user.type(screen.getByRole("searchbox"), "tag:fantasy");
+    await waitFor(() => expect(lastGroup(backend, "library_authors")?.query).toBe("tag:fantasy"));
+    await waitFor(() => expect(screen.queryByRole("button", { name: /^Bruno Vale/ })).toBeNull());
+    expect(screen.getByRole("button", { name: /^Ada Lark/ })).toBeTruthy();
+  });
+
+  it("the Series page asks again after each of the three events, and only what it shows", async () => {
+    const { user, backend } = await open();
+    await user.click(nav("Series"));
+    expect(await screen.findByRole("button", { name: /^Lanterns/ })).toBeTruthy();
+    const asked = () => backend.asked("library_series").length;
+
+    // books changed: a book put in a series the library did not have
+    let before = asked();
+    const first = backend.books[1];
+    const moved = { ...first, series: "The Glass Isles", seriesIndex: 1 };
+    backend.books = backend.books.map((b) => (b.id === first.id ? moved : b));
+    await act(() => backend.emit("library-changed", { whole: false, books: [moved], gone: [] }));
+    await waitFor(() => expect(asked()).toBeGreaterThan(before));
+    expect(await screen.findByRole("button", { name: /^The Glass Isles/ })).toBeTruthy();
+
+    // a book changed in what the series are not made of: not asked again
+    before = asked();
+    const titled = { ...backend.books[2], title: "Another Name" };
+    backend.books = backend.books.map((b) => (b.id === titled.id ? titled : b));
+    await act(() => backend.emit("library-changed", { whole: false, books: [titled], gone: [] }));
+    expect(asked()).toBe(before);
+
+    // books gone: the series that has no book left goes
+    before = asked();
+    backend.books = backend.books.filter((b) => b.id !== moved.id);
+    await act(() => backend.emit("library-changed", { whole: false, books: [], gone: [moved.id] }));
+    await waitFor(() => expect(asked()).toBeGreaterThan(before));
+    await waitFor(() => expect(screen.queryByRole("button", { name: /^The Glass Isles/ })).toBeNull());
+
+    // the whole library read again: the library, then the series, asked again
+    before = asked();
+    const libraries = backend.asked("get_library").length;
+    await act(() => backend.emit("library-changed", { whole: true, books: [], gone: [] }));
+    await waitFor(() => expect(backend.asked("get_library").length).toBeGreaterThan(libraries));
+    await waitFor(() => expect(asked()).toBeGreaterThan(before));
+  });
+
+  it("a series' page shows the books the index answers for it, and a book changed in it", async () => {
+    const { user, backend } = await open();
+    await user.click(nav("Series"));
+    await user.click(await screen.findByRole("button", { name: /^Lanterns/ }));
+    expect(heading()).toBe("Lanterns");
+    const question = backend.asked("library_ask").slice(-1)[0].question as { filters: { series?: string }; order: string };
+    expect(question).toMatchObject({ filters: { series: "Lanterns" }, order: "series" });
+    const one = backend.books.find((b) => b.series === "Lanterns")!;
+    expect(await screen.findAllByText(one.title)).not.toHaveLength(0);
+    const renamed = { ...one, title: "A Lantern Renamed" };
+    backend.books = backend.books.map((b) => (b.id === one.id ? renamed : b));
+    await act(() => backend.emit("library-changed", { whole: false, books: [renamed], gone: [] }));
+    expect(await screen.findAllByText("A Lantern Renamed")).not.toHaveLength(0);
+  });
+
+  it("the choosing of books to organize asks the index for the books not organized, and the lines of the rows shown", async () => {
+    const backend = new Backend(madeUpBooks(600).map((b) => ({ ...b, organized: b.id > 450 })));
+    const { user } = await open(backend);
+    await user.click(nav("To organize"));
+    await user.click(await screen.findByRole("button", { name: "Organize books of my library…" }));
+    // (the books never gone through, the last added first; the lines of the rows shown only)
+    await waitFor(() => expect(backend.asked("library_ask").some((args) => (args.question as { filters: { organized?: boolean } }).filters.organized === false)).toBe(true));
+    await waitFor(() => expect(screen.getAllByRole("checkbox").length).toBeGreaterThan(10));
+    const lines = backend.asked("library_lines").flatMap((args) => args.ids as number[]);
+    expect(new Set(lines).size).toBeLessThan(450);
+    expect(screen.getAllByRole("checkbox").length).toBeLessThanOrEqual(200);
+    // words typed: asked of the index
+    await user.type(screen.getByPlaceholderText("Title, author, series, tag, summary…"), "Lark");
+    await waitFor(() => expect(backend.asked("library_ask").some((args) => (args.question as { query: string }).query === "Lark")).toBe(true));
+  });
+
+  it("an e-reader plugged in marks its finished books read: their lines come with the answer, the library is not asked again", async () => {
+    const backend = new Backend();
+    const device = {
+      root: "E:/",
+      transport: "disk",
+      key: "K1",
+      name: "Kobo",
+      profile: "kobo",
+      recognised: "auto",
+      formats: ["EPUB"],
+      booksFolder: "",
+      firmware: null,
+      freeBytes: null,
+      totalBytes: null,
+      onDevice: [],
+    };
+    const second = backend.books[1];
+    expect(second.read).toBeUndefined();
+    backend
+      .answer("devices", () => [device])
+      .answer("device_shelf", () => {
+        backend.books = backend.books.map((b) => (b.id === second.id ? { ...b, read: "read" } : b));
+        return {
+          books: [{ path: "E:/a.epub", title: second.title, authors: second.authors, book: second.id, source: "armarius", read: { status: "read", percent: 100, date: null }, outdated: [] }],
+          markedRead: [second.id],
+          latestFirmware: null,
+          marked: [{ ...second, read: "read" }],
+        };
+      });
+    const { user } = await open(backend);
+    const libraries = backend.asked("get_library").length;
+    await user.click(nav("E-reader"));
+    expect(await screen.findByText("1 book finished on the e-reader is now marked as read in your library.")).toBeTruthy();
+    expect(backend.asked("get_library")).toHaveLength(libraries);
+    await user.click(nav("Library"));
+    expect(cover("Read" + second.title)).toBeTruthy();
   });
 });

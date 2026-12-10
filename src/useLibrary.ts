@@ -1,9 +1,9 @@
-// The library as the window holds it: asked at opening, asked again (a rescan, many books
-// written at once), changed one book at a time, and the covers made in the background shown as
-// they come. The answers are put in order by `libraryLine.ts`. What changed is told to what shows
-// it (`libraryEvents.ts`), and the lines the wall and the table draw are kept here (`lines.ts`).
-// (The whole library is still held for the pages session 26 of the audit moves to the index:
-// Series, Authors, a series' and an author's page, Missing books, E-readers, "To organize".)
+// The library as the window holds it: its folder and how many books it has, asked at opening and
+// again (a rescan, many books written at once); not its books, which each page asks of the index
+// (session 26 of the audit). The answers are put in order by `libraryLine.ts`. What changed (books
+// written one by one, a change from outside, the whole library read again) is told to what shows
+// it (`libraryEvents.ts`), which asks again; the lines the wall and the table draw are kept here
+// (`lines.ts`), and the covers made in the background are shown as they come.
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
@@ -31,14 +31,8 @@ export function useLibrary(fail: (error: unknown) => void) {
   }, []);
   // what changed, told to what shows it
   const [events] = useState(() => new LibraryEvents());
-  // the lines of the books drawn; from the books held when the index cannot be asked
+  // the lines of the books drawn, asked of the index
   const [lines] = useState(() => new Lines(askIndexLines));
-  useEffect(() => {
-    lines.fallBackOn((ids) => {
-      const wanted = new Set(ids);
-      return (libRef.current?.books ?? []).filter((b) => wanted.has(b.id));
-    });
-  }, [lines]);
   // whether the folder is watched: given with the library when it is opened or read again, and
   // sent again ("library-watch") each time it changes (see `folder/watch.rs`)
   const [watch, setWatch] = useState<WatchState | null>(null);
@@ -48,8 +42,8 @@ export function useLibrary(fail: (error: unknown) => void) {
   const again = useRef<() => Promise<unknown>>(async () => null);
   /** Shows the answer to a question for the whole library, unless a newer one is shown already. */
   const showLibrary = useCallback(
-    (asked: number, view: LibraryView, fresh = false): boolean => {
-      const shown = libLine.current.answer(asked, view, fresh);
+    (asked: number, view: LibraryView): boolean => {
+      const shown = libLine.current.answer(asked, view);
       if (shown) {
         setLib(shown);
         lines.clear();
@@ -65,31 +59,31 @@ export function useLibrary(fail: (error: unknown) => void) {
   const askLibrary = useCallback(() => libLine.current.ask(), []);
   /**
    * Books changed one by one (their cards as the commands give them back): their lines are those
-   * cards, and nothing else is asked; what shows them is told (see `libraryEvents.ts`).
+   * cards; what shows them is told (see `libraryEvents.ts`), with what each was when the window
+   * held its line (a book whose line it did not hold may have come: what counts books asks again).
    */
   const changeBooks = useCallback(
     (books: Book[], covers = false) => {
       if (!books.length) return;
       if (covers) for (const book of books) bumpThumb(book.id);
-      const current = libRef.current;
-      const wanted = new Set(books.map((b) => b.id));
       const was = new Map<number, Book>();
-      for (const book of current?.books ?? []) if (wanted.has(book.id)) was.set(book.id, book);
-      setLib(libLine.current.change(current, books));
+      for (const book of books) {
+        const line = lines.get(book.id);
+        if (line) was.set(book.id, line);
+      }
       lines.put(books);
       events.emit({ kind: "books", changes: books.map((now) => ({ was: was.get(now.id), now })) });
     },
-    [setLib, lines, events],
+    [lines, events],
   );
   /** Books that left the library. */
   const dropBooks = useCallback(
     (ids: number[]) => {
       if (!ids.length) return;
-      setLib(libLine.current.drop(libRef.current, ids));
       lines.drop(ids);
       events.emit({ kind: "gone", ids });
     },
-    [setLib, lines, events],
+    [lines, events],
   );
   const [status, setStatus] = useState<"loading" | "ready" | "empty">("loading");
   const [openMs, setOpenMs] = useState<number | null>(null);
@@ -149,9 +143,7 @@ export function useLibrary(fail: (error: unknown) => void) {
   );
   useEffect(() => {
     const asked = libLine.current.ask();
-    // (the books read are kept on the Rust side for the release watch's results, asked once they
-    // are shown: the library is read once at the opening, see `useWatch.ts`)
-    invoke<LibraryView | null>("get_library", { forReleases: true })
+    invoke<LibraryView | null>("get_library")
       .then((found) => {
         if (found) showLibrary(asked, found);
         setStatus(found ? "ready" : "empty");
