@@ -87,6 +87,18 @@ describe("the plain search, without the index", () => {
     expect(titles("nothing")).toEqual([]);
   });
 
+  it("finds a name typed joined or apart, as the index does", () => {
+    const lavinia = book("Lavinia", { authors: ["Ursula K. LeGuin"], series: "Dragon Lance" });
+    const all = [...books, lavinia];
+    const found = (query: string) => findLocally(all, query, {}, [], NOW).map((id) => all.find((b) => b.id === id)!.title);
+    for (const query of ["leguin", "le guin", "LeGuin", "k leguin", "Le-Guin", "author:leguin", "author:le-guin"]) expect(found(query), query).toEqual(["Les Dépossédés", "Lavinia"]);
+    expect(found('"le guin"')).toEqual(["Les Dépossédés"]);
+    expect(found("dragonlance")).toEqual(["Lavinia"]);
+    expect(found("series:dragonlance")).toEqual(["Lavinia"]);
+    expect(found("jrr")).toEqual(["The Hobbit"]);
+    expect(found("-leguin")).toEqual(["Mort", "The Hobbit", "Le Cœur cousu"]);
+  });
+
   it("finds by field", () => {
     expect(titles("tag:fantasy")).toEqual(["Mort", "The Hobbit"]);
     expect(titles("-tag:fantasy")).toEqual(["Les Dépossédés", "Le Cœur cousu"]);

@@ -3,7 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { useTranslation } from "react-i18next";
 import "./App.css";
 import type { Book, LibraryChanged, Settings } from "./types";
-import { NO_LANGUAGE, SORT_KEYS, errorMessage, isKeyError, seriesInfo, type LanguageCount, type SortKey, type ShelfBy } from "./library";
+import { NO_LANGUAGE, SORT_KEYS, authorNames, errorMessage, isKeyError, personOf, seriesInfo, type LanguageCount, type SortKey, type ShelfBy } from "./library";
 import { LanguageFilter } from "./components/LanguageFilter";
 import { asking, asksIndexOnly, filterCount, staysWithShelf, tidy, useFacets, useShelves, type Facets, type Filters, type Shelf } from "./finding";
 import { ORDER_COLUMNS, WALL_ORDERS, askIndex, useAsked, useBooksAsked, useGroupCounts } from "./asking";
@@ -523,6 +523,12 @@ function App() {
     : { order: shelfPage?.by === "cycle" ? "cycleIndex" : "reading", descending: false };
   const shelfFilters: Filters = shelfPage ? (shelfPage.by === "author" ? { author: shelfPage.name } : { cycle: shelfPage.name }) : {};
   const shelfIds = useBooksAsked(!!shelfPage, lib, shelfFilters, shelfOrder.order, shelfOrder.descending, i18n.language, events);
+  // (an author under the name the most of their books held give them, whichever way it was written where the page was asked)
+  const shelfHeld = useLinesOf(lines, shelfPage?.by === "author" ? (shelfIds ?? NO_IDS) : NO_IDS);
+  const shelfName = useMemo(
+    () => (!shelfPage ? "" : shelfPage.by === "author" ? (authorNames([...shelfHeld.values()]).get(personOf(shelfPage.name)) ?? shelfPage.name) : shelfPage.name),
+    [shelfPage, shelfHeld],
+  );
 
   // A series' page: its books asked of the index, by their numbers, then their lines, all of them
   // (the page shows the whole series: its cycles, its gaps).
@@ -1098,11 +1104,11 @@ function App() {
                             <button type="button" className="link" onClick={() => leaveTo({ kind: page.by === "author" ? "authors" : "library" })}>
                               {page.by === "author" ? t("nav.authors") : t("library.title")}
                             </button>{" "}
-                            {i18n.dir() === "rtl" ? "‹" : "›"} <bdi>{page.name}</bdi>
+                            {i18n.dir() === "rtl" ? "‹" : "›"} <bdi>{shelfName}</bdi>
                           </nav>
                           <header className="page-head">
                             <div>
-                              <h1 dir="auto">{page.name}</h1>
+                              <h1 dir="auto">{shelfName}</h1>
                               <p className="muted">
                                 {page.by === "cycle" ? `${t("sort.fields.cycle")} · ` : ""}
                                 {t("count.books", { count: shelfIds?.length ?? 0 })}
@@ -1111,7 +1117,7 @@ function App() {
                             <div className="head-actions">
                               {viewChips}
                               {shelfIds?.length ? (
-                                <button type="button" className="secondary" onClick={() => startSort([...shelfIds], page.name)}>
+                                <button type="button" className="secondary" onClick={() => startSort([...shelfIds], shelfName)}>
                                   {t("collect.theseBooks")}
                                 </button>
                               ) : null}

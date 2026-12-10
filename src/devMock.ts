@@ -4,6 +4,7 @@
 import { foundStandIn } from "./devFound";
 import { facetsLocally, findLocally, type Shelf, type ShelfSearch } from "./finding";
 import type { Book } from "./types";
+import { splitAuthors } from "./library";
 import { askedBytes, askLocally, authorsLocally, linesLocally, seriesLocally, type GroupQuestion, type Question } from "./questions";
 import type { KnownReader } from "./readers";
 
@@ -151,10 +152,12 @@ export function installDevMock() {
     }));
   };
   const libraryView = async () => {
-    const raw = (await readJson("/dev/library.json")) as { id: number }[] | null;
+    const raw = (await readJson("/dev/library.json")) as { id: number; authors?: string[] }[] | null;
     if (!raw || noLibrary || !libraryFolder) return null;
     const books = raw
       .filter((b) => !removedBooks.has(b.id))
+      // (two authors written in one name are two, as the index reads a card)
+      .map((b) => (b.authors ? { ...b, authors: splitAuthors(b.authors) } : b))
       // (the test library's thumbnails are named by number, as 0.4.0 named them)
       .map((b): { id: number; thumb?: string } => ({ thumb: `${b.id}.jpg`, ...b }))
       .map((b) => (readBooks.has(b.id) ? { ...b, read: "read" } : unreadBooks.has(b.id) ? { ...b, read: undefined } : b));

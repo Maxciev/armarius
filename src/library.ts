@@ -84,15 +84,82 @@ export function yearRange(first: string, last: string): string {
 
 /**
  * A series' page, from its books as the index answers them (`library_ask` with the series as a
- * filter, in the order of their numbers): its authors, the one with the most books first, and the
- * years of its first and last books.
+ * filter, in the order of their numbers): its authors (each once, whatever way their name is
+ * written, under the name the most of these books give them), the one with the most books first,
+ * and the years of its first and last books.
  */
 export function seriesInfo(name: string, books: Book[]): SeriesInfo {
+  const names = authorNames(books);
   const counts = new Map<string, number>();
-  for (const book of books) for (const a of book.authors) counts.set(a, (counts.get(a) ?? 0) + 1);
-  const authors = [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([a]) => a);
+  for (const book of books) for (const [person] of personsOf(book.authors)) counts.set(person, (counts.get(person) ?? 0) + 1);
+  const authors = [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([person]) => names.get(person) ?? person);
   const years = books.map(year).filter(Boolean).sort();
   return { name, books, authors, firstYear: years[0] ?? "", lastYear: years[years.length - 1] ?? "" };
+}
+
+/**
+ * Who an author is, whatever way their name is written: its letters and digits alone, in lower
+ * case and without accents. "Ursula K. le Guin", "Ursula K Le Guin" and "Ursula K. LeGuin" are
+ * one author, with one card among the authors and one place among a series' authors (`person` in
+ * `folder/find.rs` is the same, and says what is not done).
+ */
+export function personOf(name: string): string {
+  const letters = name
+    .normalize("NFKD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/[œæßøđł]/g, (letter) => TWO_LETTERS[letter])
+    .replace(/[^\p{L}\p{N}]/gu, "");
+  // (a name of nothing but signs is itself)
+  return letters || name.toLowerCase();
+}
+
+/**
+ * A book's authors with a name that holds several ("George R. R. Martin;Lisa Tuttle", "Ian
+ * Edginton/D'Israeli") made each of them, as `split_authors` in `calibre.rs` reads a card (the
+ * stand-in for development reads its books with it).
+ */
+export function splitAuthors(names: string[]): string[] {
+  return names
+    .flatMap((name) => name.split(/[;/]/))
+    .map((name) => name.trim())
+    .filter(Boolean);
+}
+
+/** Some authors, each once: who they are, and their name as it is written first. */
+export function personsOf(authors: string[]): [person: string, name: string][] {
+  if (authors.length === 1) return [[personOf(authors[0]), authors[0]]];
+  const seen = new Set<string>();
+  const out: [string, string][] = [];
+  for (const name of authors) {
+    const person = personOf(name);
+    if (seen.has(person)) continue;
+    seen.add(person);
+    out.push([person, name]);
+  }
+  return out;
+}
+
+/**
+ * The name each author of these books is shown under (by who they are, `personOf`): as the most
+ * of their books write it, the first in plain order of those as many books write.
+ */
+export function authorNames(books: Book[]): Map<string, string> {
+  const written = new Map<string, Map<string, number>>();
+  for (const book of books) {
+    for (const [person, name] of personsOf(book.authors)) {
+      let ways = written.get(person);
+      if (!ways) written.set(person, (ways = new Map()));
+      ways.set(name, (ways.get(name) ?? 0) + 1);
+    }
+  }
+  const names = new Map<string, string>();
+  for (const [person, ways] of written) {
+    let most: [string, number] | null = null;
+    for (const way of ways) if (!most || way[1] > most[1] || (way[1] === most[1] && way[0] < most[0])) most = way;
+    if (most) names.set(person, most[0]);
+  }
+  return names;
 }
 
 export type SortKey = "added" | "title" | "author" | "pubdate";

@@ -3050,6 +3050,52 @@
       }
     },
     {
+      "ids": [
+        5
+      ],
+      "question": {
+        "descending": false,
+        "filters": {},
+        "order": "title",
+        "query": "leguin",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        5
+      ],
+      "question": {
+        "descending": false,
+        "filters": {},
+        "order": "title",
+        "query": "le guin",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [],
+      "question": {
+        "descending": false,
+        "filters": {},
+        "order": "title",
+        "query": "dragon lance",
+        "relevance": false
+      }
+    },
+    {
+      "ids": [
+        2
+      ],
+      "question": {
+        "descending": false,
+        "filters": {},
+        "order": "title",
+        "query": "j r r tolkien",
+        "relevance": false
+      }
+    },
+    {
       "ids": [],
       "question": {
         "descending": false,
@@ -3199,6 +3245,29 @@
         "from": 0,
         "order": "name",
         "query": "gaiman"
+      }
+    },
+    {
+      "answer": {
+        "rows": [
+          {
+            "books": 1,
+            "firstYear": 1975,
+            "firsts": [
+              5
+            ],
+            "lastYear": 1975,
+            "name": "Ursula K. Le Guin",
+            "series": 0,
+            "sort": "Guin, Ursula K. Le"
+          }
+        ],
+        "total": 1
+      },
+      "question": {
+        "from": 0,
+        "order": "name",
+        "query": "k leguin"
       }
     },
     {
@@ -3690,6 +3759,29 @@
         "from": 0,
         "order": "size",
         "query": "gaiman"
+      }
+    },
+    {
+      "answer": {
+        "rows": [
+          {
+            "books": 1,
+            "firstYear": 1975,
+            "firsts": [
+              5
+            ],
+            "lastYear": 1975,
+            "name": "Ursula K. Le Guin",
+            "series": 0,
+            "sort": "Guin, Ursula K. Le"
+          }
+        ],
+        "total": 1
+      },
+      "question": {
+        "from": 0,
+        "order": "size",
+        "query": "k leguin"
       }
     },
     {
@@ -4201,9 +4293,9 @@
     },
     {
       "added": null,
-      "authorSort": "Gaiman, Neil",
+      "authorSort": "GAIMAN, Neil",
       "authors": [
-        "Neil Gaiman"
+        "Neil GAIMAN"
       ],
       "customSeries": [],
       "formats": [],
@@ -4638,9 +4730,9 @@
         },
         {
           "added": null,
-          "authorSort": "Gaiman, Neil",
+          "authorSort": "GAIMAN, Neil",
           "authors": [
-            "Neil Gaiman"
+            "Neil GAIMAN"
           ],
           "customSeries": [],
           "formats": [],
@@ -4967,6 +5059,17 @@
         "from": 0,
         "order": "name",
         "query": "gaiman"
+      }
+    },
+    {
+      "answer": {
+        "rows": [],
+        "total": 0
+      },
+      "question": {
+        "from": 0,
+        "order": "name",
+        "query": "k leguin"
       }
     },
     {
@@ -5379,6 +5482,17 @@
         "from": 0,
         "order": "size",
         "query": "gaiman"
+      }
+    },
+    {
+      "answer": {
+        "rows": [],
+        "total": 0
+      },
+      "question": {
+        "from": 0,
+        "order": "size",
+        "query": "k leguin"
       }
     },
     {

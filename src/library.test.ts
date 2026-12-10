@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Book } from "./types";
-import { NO_LANGUAGE, bookLanguageKeys, inLanguage, languageCounts, normalize, searchText, wideMatch } from "./library";
-import { askLocally } from "./questions";
+import { NO_LANGUAGE, authorNames, bookLanguageKeys, inLanguage, languageCounts, normalize, personOf, personsOf, searchText, seriesInfo, splitAuthors, wideMatch } from "./library";
+import { askLocally, authorsLocally } from "./questions";
 import type { Filters } from "./finding";
 
 let next = 1;
@@ -135,5 +135,81 @@ describe("the languages of the library", () => {
     expect(inLanguage(both, "en")).toBe(true);
     expect(inLanguage(both, "de")).toBe(false);
     expect(inLanguage(both, null)).toBe(true);
+  });
+});
+
+describe("one author, their name written in other ways", () => {
+  const books = [
+    book("Rocannon's World", { authors: ["Ursula K. le Guin"], authorSort: "Guin, Ursula K. le", series: "Hainish", seriesIndex: 1 }),
+    book("City of Illusions", { authors: ["Ursula K LeGuin"], authorSort: "LeGuin, Ursula K", series: "Hainish", seriesIndex: 3 }),
+    book("Planet of Exile", { authors: ["Ursula K. le Guin"], authorSort: "Guin, Ursula K. le", series: "Hainish", seriesIndex: 2 }),
+    book("Good Omens", { authors: ["Terry Pratchett", "Neil Gaiman", "NEIL GAIMAN"], authorSort: "Pratchett, Terry & Gaiman, Neil" }),
+    book("Émile", { authors: ["Jean-Jacques  Rousseau"], authorSort: "" }),
+    book("Emile", { authors: ["Jean Jacques Rousseau"], authorSort: "" }),
+    book("Excession", { authors: ["Iain M. Banks"], authorSort: "" }),
+    book("The Crow Road", { authors: ["Iain Banks"], authorSort: "" }),
+  ];
+
+  // (the list of authors as the stand-in answers it, as the index does: `author_list`)
+  const authorsOf = (all: Book[]) => authorsLocally(all, { query: "", order: "name", language: "en" }).rows;
+
+  it("is one author, under the name the most of their books give them", () => {
+    expect(authorsOf(books).map((a) => [a.name, a.sort, a.books, a.series])).toEqual([
+      // (named twice on the book: it is theirs once, under the name written first)
+      ["Neil Gaiman", "Gaiman, Neil", 1, 0],
+      ["Ursula K. le Guin", "Guin, Ursula K. le", 3, 1],
+      // (a book that gives no sort name is filed by its authors' names, as the index's column is: `columns`)
+      // a letter more is another name
+      ["Iain Banks", "Iain Banks", 1, 0],
+      ["Iain M. Banks", "Iain M. Banks", 1, 0],
+      // (a hyphen, a space more: one author; as many books each way: the first in plain order)
+      ["Jean Jacques Rousseau", "Jean Jacques Rousseau", 2, 0],
+      ["Terry Pratchett", "Pratchett, Terry", 1, 0],
+    ]);
+    expect(personsOf(["Neil Gaiman", "Terry Pratchett", "NEIL GAIMAN."])).toEqual([
+      ["neilgaiman", "Neil Gaiman"],
+      ["terrypratchett", "Terry Pratchett"],
+    ]);
+  });
+
+  it("is two when two are written in one name with ; or /", () => {
+    expect(splitAuthors(["George R. R. Martin;Lisa Tuttle", "Ian Edginton / D'Israeli", " ; "])).toEqual(["George R. R. Martin", "Lisa Tuttle", "Ian Edginton", "D'Israeli"]);
+    // (the comma parts a name turned round as well: kept)
+    expect(splitAuthors(["Martin, George R. R."])).toEqual(["Martin, George R. R."]);
+  });
+
+  it("is the letters of their name, as the index has them", () => {
+    // (the same names as `an_author_is_the_letters_of_their_name` in `folder/find.rs`)
+    for (const name of ["Ursula K. Le Guin", "Ursula K. le Guin", "Ursula K Le Guin", "Ursula K. LeGuin", "URSULA K. LE GUIN"]) expect(personOf(name)).toBe("ursulakleguin");
+    expect(personOf("R.A. Salvatore")).toBe(personOf("R. A. Salvatore"));
+    expect(personOf("George R. R. Martin")).toBe(personOf("George R R Martin"));
+    expect(personOf("Jean-Jacques Rousseau")).toBe(personOf("Jean Jacques Rousseau"));
+    expect(personOf("Stanisław Lem")).toBe(personOf("Stanislaw Lem"));
+    expect(personOf("J. R. R. トールキン")).toBe("jrrトールキン");
+    expect(personOf("Iain M. Banks")).not.toBe(personOf("Iain Banks"));
+    expect(personOf("Martin, George R. R.")).not.toBe(personOf("George R. R. Martin"));
+    // the price: a short first name and initials
+    expect(personOf("Ed Greenwood")).toBe(personOf("E. D. Greenwood"));
+    expect(personOf("…")).toBe("…");
+  });
+
+  it("takes the first in plain order of the names as many books write", () => {
+    const two = [book("A", { authors: ["jo walton"] }), book("B", { authors: ["Jo Walton"] })];
+    expect(authorsOf(two).map((a) => [a.name, a.books])).toEqual([["Jo Walton", 2]]);
+    expect([...authorNames(two.reverse())]).toEqual([["jowalton", "Jo Walton"]]);
+  });
+
+  it("has one place among a series' authors", () => {
+    expect(seriesInfo("Hainish", books.slice(0, 3)).authors).toEqual(["Ursula K. le Guin"]);
+  });
+
+  it("has their books whichever way the name is written", () => {
+    // (an author's shelf, as `App.tsx` asks it)
+    const shelf = (name: string) =>
+      askLocally(books, [], { query: "", filters: { author: name }, order: "reading", descending: false, relevance: false }).ids.map((id) => books.find((b) => b.id === id)!.title);
+    const titles = ["Rocannon's World", "Planet of Exile", "City of Illusions"];
+    expect(shelf("Ursula K. Le Guin")).toEqual(titles);
+    expect(shelf("Ursula K. le Guin")).toEqual(titles);
+    expect(shelf("Nobody Here")).toEqual([]);
   });
 });

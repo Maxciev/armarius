@@ -41,8 +41,8 @@ describe("the stand-ins answer as the index", () => {
   it("has questions of every kind to answer", () => {
     expect(books.length).toBe(11);
     expect(asked.length).toBeGreaterThan(70);
-    expect(series.length).toBe(26);
-    expect(authors.length).toBe(26);
+    expect(series.length).toBe(28);
+    expect(authors.length).toBe(28);
     expect(lines.length).toBe(3);
   });
 

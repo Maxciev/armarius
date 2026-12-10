@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import type { Book } from "./types";
+import { authorNames, personOf } from "./library";
 import { sayPut, type Filters, type Shelf, type Shelves } from "./finding";
 import type { Menu } from "./components/ContextMenu";
 import type { Point } from "./bookList";
@@ -156,10 +157,12 @@ export function useBookMenus({
   };
   const openAuthorMenu = async (name: string, at: Point) => {
     const books = await booksOfGroup({ author: name });
+    // (under the name the most of their books give them, whatever way it was written where the menu was asked)
+    const shown = authorNames(books).get(personOf(name)) ?? name;
     setMenu({
       at,
-      title: name,
-      items: groupMenu(t, books, !!editable, { open: () => openAuthor(name), setRead: actions.setRead, organize: (all) => organize(all, name), enhance: actions.enhance }),
+      title: shown,
+      items: groupMenu(t, books, !!editable, { open: () => openAuthor(shown), setRead: actions.setRead, organize: (all) => organize(all, shown), enhance: actions.enhance }),
     });
   };
   /** The menu of a shelf: open it, rename it, show it in the menu at the left, delete it. */
