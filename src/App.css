@@ -549,6 +549,13 @@ h2 {
   transform: translateY(-3px);
 }
 
+/* while the wall scrolls, the covers passing under a still pointer neither lift nor show their
+   round mark (`CoverGrid`): each would be drawn apart from its row for a moment, and the frames
+   would wait on the GPU for it */
+.cover-grid[data-scrolling] .book-card {
+  pointer-events: none;
+}
+
 .cover img {
   width: 100%;
   height: 100%;

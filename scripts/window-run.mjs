@@ -36,8 +36,9 @@
 //       - a scroll down the wall, then down the table (the table drawn from its button first): the
 //         frames that missed the screen's refresh, and the longest; the frames drawn over 50 ms
 //         late, and of those the ones where the page itself worked over 50 ms. A frame can be late
-//         with the page doing nothing: when the screen is slow to take frames (on 2026-12-10, frames of
-//         0.3 s were seen, the page idle, on a laptop's own 120 Hz screen used alone).
+//         with the page doing nothing: when the GPU is slow to take frames (on 2026-12-10, frames of
+//         0.1 to 0.5 s were seen, the page idle, while the processor was busy with other work: see
+//         docs/JOURNAL.md). The run marks a book read and unread in the library's folder itself.
 //       - the screen the window was on (its refresh, pixel ratio, size) and the GPU drawing it:
 //         compare only starts on the same screen.
 //       The table of figures (median, and the smallest and largest of the runs) is written to
@@ -785,7 +786,9 @@ function screensOf(results) {
   const seen = new Map();
   for (const r of Object.values(results).flat()) {
     const s = r.screen;
-    const key = s ? `${s.refresh.toFixed(1)} ms, ${s.dpr}×, ${s.width}×${s.height}; ${s.gpu}` : "not noted";
+    // (the refresh measured wavers by a few tenths of a millisecond: screens are told apart by their
+    // rate rounded to 5 Hz)
+    const key = s ? `${Math.round(1000 / s.refresh / 5) * 5} Hz, ${s.dpr}×, ${s.width}×${s.height}; ${s.gpu}` : "not noted";
     seen.set(key, (seen.get(key) ?? 0) + 1);
   }
   const list = [...seen].map(([key, n]) => `${key} (${n} start${n > 1 ? "s" : ""})`).join(" / ");
@@ -839,7 +842,7 @@ async function time(options) {
   const head = [
     `Armarius in its window, ${today()}: ${app}, ${runs} timed starts at each size after one not timed.`,
     `The screen refreshed every ${median(refresh).toFixed(1)} ms; a frame "missed the refresh" when it took more than one refresh and a half.`,
-    `Screens (refresh, pixel ratio, size; GPU): ${screensOf(results)}.`,
+    `Screens (refresh rate, pixel ratio, size; GPU): ${screensOf(results)}.`,
     `Words searched: ${Object.entries(results)
       .map(([n, rs]) => `${n}: ${[...new Set(rs.map((r) => r.word))].join(", ")}`)
       .join("; ")}.`,

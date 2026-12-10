@@ -136,4 +136,37 @@ describe("the wall of covers", () => {
     await vi.waitFor(() => expect(drawings.books.length).toBeGreaterThan(0));
     expect(drawings.books.filter((id) => before.has(id))).toEqual([]);
   });
+
+  it("does not let the covers take the pointer while it scrolls, and draws none again for it", () => {
+    vi.useFakeTimers();
+    try {
+      const { container } = render(<Wall />);
+      const wall = container.querySelector<HTMLElement>(".cover-grid")!;
+      const page = container.querySelector("main")!;
+      // (the wall drawn may scroll its page once, at once)
+      act(() => {
+        vi.advanceTimersByTime(200);
+      });
+      expect(wall.dataset.scrolling).toBeUndefined();
+      drawings.books = [];
+      // (the page scrolled by a few pixels at a time: no row comes into view, only the mark)
+      for (let i = 0; i < 5; i++) {
+        act(() => {
+          page.dispatchEvent(new Event("scroll"));
+        });
+        act(() => {
+          vi.advanceTimersByTime(100);
+        });
+        expect(wall.dataset.scrolling).toBe("");
+      }
+      expect(drawings.books).toEqual([]);
+      // a moment after the last scroll, the covers take it again
+      act(() => {
+        vi.advanceTimersByTime(200);
+      });
+      expect(wall.dataset.scrolling).toBeUndefined();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
