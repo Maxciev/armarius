@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type { Book, ConvertPlan, LibraryView, ReaderDevice, ReaderProfile, SendReport } from "../types";
-import { cycleOf, errorMessage, fmtBytes, normalize, shelfBooks, sortBooks, thumbUrl } from "../library";
+import { authorNames, cycleOf, errorMessage, fmtBytes, normalize, shelfBooks, sortBooks, thumbUrl } from "../library";
 import { heldCount, readerColor, readerLabel, type KnownReader, type ReaderBook } from "../readers";
 import { seriesText } from "../sorting";
 import { findLocally } from "../finding";
@@ -305,13 +305,10 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
   // the books the words typed find, by the library's plain search (the same rule as the palette's and the search's without the index)
   const words = useMemo(() => (lib && query.trim() ? new Set(findLocally(lib.books, query, {})) : null), [lib, query]);
   const names = useMemo(() => {
-    const authors = new Set<string>();
     const series = new Set<string>();
-    for (const b of lib?.books ?? []) {
-      for (const a of b.authors) authors.add(a);
-      if (b.series) series.add(b.series);
-    }
-    return { authors: [...authors], series: [...series] };
+    for (const b of lib?.books ?? []) if (b.series) series.add(b.series);
+    // (an author once, whatever the capitals of their name)
+    return { authors: [...authorNames(lib?.books ?? []).values()], series: [...series] };
   }, [lib]);
   /** The author or the series typed in full: its books are shown on both sides. */
   const focus = useMemo(() => {

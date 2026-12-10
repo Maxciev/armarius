@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import type { Book } from "./types";
-import type { AuthorInfo, SeriesInfo } from "./library";
+import { personOf, type AuthorInfo, type SeriesInfo } from "./library";
 import { sayPut, type Shelf, type Shelves } from "./finding";
 import type { Menu } from "./components/ContextMenu";
 import type { Point } from "./bookList";
@@ -157,11 +157,15 @@ export function useBookMenus({
     });
   };
   const openAuthorMenu = (name: string, at: Point) => {
-    const books = authors().find((a) => a.name === name)?.books ?? [];
+    // (whatever the capitals the name was written with where the menu was asked)
+    const person = personOf(name);
+    const author = authors().find((a) => personOf(a.name) === person);
+    const books = author?.books ?? [];
+    const shown = author?.name ?? name;
     setMenu({
       at,
-      title: name,
-      items: groupMenu(t, books, !!editable, { open: () => openAuthor(name), setRead: actions.setRead, organize: (all) => organize(all, name), enhance: actions.enhance }),
+      title: shown,
+      items: groupMenu(t, books, !!editable, { open: () => openAuthor(shown), setRead: actions.setRead, organize: (all) => organize(all, shown), enhance: actions.enhance }),
     });
   };
   /** The menu of a shelf: open it, rename it, show it in the menu at the left, delete it. */

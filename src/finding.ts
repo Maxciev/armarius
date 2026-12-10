@@ -175,6 +175,18 @@ export function holds(text: string, words: string, together = false): boolean {
   return words.split(" ").every((word) => text.includes(word));
 }
 
+/**
+ * Some names (a title, the authors, the series and the cycle) as the plain search reads them:
+ * normalized, then each without its spaces, so that "leguin" finds "Le Guin" (as `with_joined`
+ * in `folder/find.rs`; "le guin" found "LeGuin" already, inside a word).
+ */
+function withJoined(names: string[]): string {
+  const each = names.map(normalize).filter(Boolean);
+  const joined = each.filter((name) => name.includes(" ")).map((name) => name.replace(/ /g, ""));
+  // (apart from the names by a sign no word holds: words kept together are not found astride)
+  return joined.length ? `${each.join(" ")} | ${joined.join(" | ")}` : each.join(" ");
+}
+
 /** The fields the index alone knows: a book's line does not carry them. */
 const INDEX_ONLY = new Set(["publisher", "isbn", "id", "summary", "about"]);
 
@@ -205,15 +217,16 @@ function answers(book: Book, piece: Piece, now: number): boolean | null {
   const stars = book.rating ? book.rating / 2 : null;
   const published = year(book) ? Number(year(book)) : null;
   const has = (text: string) => holds(normalize(text), normalize(piece.value), piece.together);
+  const hasName = (names: string[]) => holds(withJoined(names), normalize(piece.value), piece.together);
   switch (piece.field) {
     case "title":
-      return has(book.title);
+      return hasName([book.title]);
     case "author":
     case "authors":
-      return has(book.authors.join(" "));
+      return hasName(book.authors);
     case "series":
     case "cycle":
-      return has([book.series ?? "", ...book.customSeries.map((c) => c.value)].join(" "));
+      return hasName([book.series ?? "", ...book.customSeries.map((c) => c.value)]);
     case "tag":
     case "tags":
       return has(book.tags.join(" "));
@@ -283,7 +296,8 @@ const WORDS = new WeakMap<Book, string>();
 function everywhereIn(book: Book): string {
   let words = WORDS.get(book);
   if (words === undefined) {
-    words = normalize([book.title, ...book.authors, book.series ?? "", ...book.customSeries.map((c) => c.value), ...book.tags, ...book.formats].join(" "));
+    const names = [book.title, ...book.authors, book.series ?? "", ...book.customSeries.map((c) => c.value)];
+    words = `${withJoined(names)} ${normalize([...book.tags, ...book.formats].join(" "))}`;
     WORDS.set(book, words);
   }
   return words;

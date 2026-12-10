@@ -27,7 +27,9 @@ use std::time::Instant;
 ///
 /// 2 (session 24): the labels' index holds the books (`labels_found`), and one letter has a
 /// prefix index of its own.
-pub(super) const SEARCH_VERSION: &str = "2";
+/// 3: the title, the authors and the series hold their words two by two joined as well
+/// (`joined`): "leguin" finds "Le Guin".
+pub(super) const SEARCH_VERSION: &str = "3";
 
 /// How much a word found in each column weighs, in the order of the `search` table's columns.
 const WEIGHTS: &str = "10.0, 6.0, 6.0, 3.0, 1.0, 1.0, 1.0, 0.5";
@@ -82,8 +84,14 @@ pub(super) fn prepare(conn: &Connection) -> AppResult<()> {
              added TEXT,
              rating INTEGER
          );
-         CREATE TABLE IF NOT EXISTS book_authors (book INTEGER NOT NULL, name TEXT NOT NULL, alone INTEGER NOT NULL);",
+         CREATE TABLE IF NOT EXISTS book_authors (book INTEGER NOT NULL, name TEXT NOT NULL, person TEXT NOT NULL DEFAULT '', alone INTEGER NOT NULL);",
     )?;
+    // Who each name is (`person`) came after, and its rule may change: an index made before, or by
+    // another rule, has it made again, and the rows of series and authors with it.
+    let persons_by: Option<String> = conn.query_row("SELECT value FROM meta WHERE key = 'persons'", [], |r| r.get(0)).ok();
+    if persons_by.as_deref() != Some(PERSONS_VERSION) {
+        make_persons(conn)?;
+    }
     conn.execute_batch(ORDER_INDEXES)?;
     // The series' rows came without their authors (an index made between sessions 23 and 24 of
     // version 0.7, never published): made again with them.
@@ -91,7 +99,8 @@ pub(super) fn prepare(conn: &Connection) -> AppResult<()> {
         conn.execute_batch("DROP TABLE series_rows; DELETE FROM meta WHERE key = 'grouped';")?;
     }
     conn.execute_batch(
-        "         -- each book's authors (an author once per book; `alone`: the book has no other), found by book
+        "         -- each book's authors (an author once per book, as the book writes their name; `person`: who
+         -- they are, see `person`; `alone`: the book has no other), found by book
          CREATE INDEX IF NOT EXISTS book_authors_book ON book_authors (book);
          -- the series and the authors, each a row kept as the books change (see `regroup`)
          CREATE TABLE IF NOT EXISTS series_rows (
@@ -105,7 +114,8 @@ pub(super) fn prepare(conn: &Connection) -> AppResult<()> {
          ) WITHOUT ROWID;
          CREATE INDEX IF NOT EXISTS series_rows_key ON series_rows (key);
          CREATE TABLE IF NOT EXISTS author_rows (
-             name TEXT PRIMARY KEY,
+             person TEXT PRIMARY KEY,
+             name TEXT NOT NULL,
              sort TEXT NOT NULL,
              key BLOB,
              books INTEGER NOT NULL,
@@ -157,7 +167,8 @@ pub(super) fn prepare(conn: &Connection) -> AppResult<()> {
 // ---------------------------------------------------------------- Order
 
 /// The indexes the lists are ordered and grouped on: one for each order (see `ordered`), a
-/// series' books by its name, an author's books by their name. Each takes its books in an order
+/// series' books by its name, an author's books by who they are (and the ways their name is
+/// written). Each takes its books in an order
 /// of its own, unlike the order they are written in: written book by book, at 100,000 books they
 /// made a reading of the whole folder last 70 % longer. A reading that writes every book takes
 /// them away first and makes them again at the end (`unindexed`, `indexed`).
@@ -170,7 +181,7 @@ const ORDER_INDEXES: &str = "
     CREATE INDEX IF NOT EXISTS order_cycle ON book_order (cycle_key, cycle_index, series_index, title_key, book);
     CREATE INDEX IF NOT EXISTS order_rating ON book_order (rating, author_key, series_key, series_index, title_key, book);
     CREATE INDEX IF NOT EXISTS order_in_series ON book_order (series, series_index, title_key, book);
-    CREATE INDEX IF NOT EXISTS book_authors_name ON book_authors (name);";
+    CREATE INDEX IF NOT EXISTS book_authors_person ON book_authors (person, name);";
 
 /// Takes away the indexes of `ORDER_INDEXES`, before every book is written (in the same write as
 /// `indexed`, which makes them again).
@@ -253,9 +264,9 @@ fn rekey(conn: &Connection, language: &str) -> AppResult<()> {
         }
     }
     indexed(conn)?;
-    for (table, column) in [("series_rows", "name"), ("author_rows", "sort")] {
-        let names: Vec<(String, String)> = conn.prepare(&format!("SELECT name, {column} FROM {table}"))?.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<Result<_, _>>()?;
-        let mut stmt = conn.prepare(&format!("UPDATE {table} SET key = ?2 WHERE name = ?1"))?;
+    for (table, row, column) in [("series_rows", "name", "name"), ("author_rows", "person", "sort")] {
+        let names: Vec<(String, String)> = conn.prepare(&format!("SELECT {row}, {column} FROM {table}"))?.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<Result<_, _>>()?;
+        let mut stmt = conn.prepare(&format!("UPDATE {table} SET key = ?2 WHERE {row} = ?1"))?;
         for (name, sorted_by) in names {
             stmt.execute(params![name, keys.key(&sorted_by)])?;
         }
@@ -316,69 +327,143 @@ pub fn in_order(data: &Path, name: &str, descending: bool) -> AppResult<Vec<i64>
 
 // ---------------------------------------------------------------- Series and authors
 
-/// The series and the authors one book is in, as the index holds it now.
+/// Changes when `person` does: the index then makes every author's again (`make_persons`).
+const PERSONS_VERSION: &str = "letters";
+
+/// Who an author is, whatever way their name is written: its letters and digits alone, in lower
+/// case and without accents, as the search folds them. "Ursula K. le Guin", "Ursula K. Le Guin",
+/// "Ursula K Le Guin" and "Ursula K. LeGuin" are one author; so are "R.A. Salvatore" and
+/// "R. A. Salvatore", "Jean-Jacques" and "Jean Jacques", "Stanisław" and "Stanislaw". One row in
+/// the list of authors, one place among a series' authors (`personOf` in `src/library.ts` is the
+/// same). The price: a short first name and initials are one ("Ed Greenwood", "E. D.
+/// Greenwood"). Not done: the order of the names ("Martin, George R. R."), where a comma can as
+/// well part two people ("R. A. Salvatore, Margaret Weis"); "To organize" mends those.
+pub fn person(name: &str) -> String {
+    let letters: String = fold(name).chars().filter(|c| c.is_alphanumeric()).collect();
+    // (a name of nothing but signs is itself)
+    if letters.is_empty() { name.to_lowercase() } else { letters }
+}
+
+/// A book's authors, each once, with who they are: an author the book names twice, in whatever
+/// way, is named as it names them first.
+fn persons(authors: &[String]) -> Vec<(&str, String)> {
+    let mut seen = BTreeSet::new();
+    authors.iter().map(|name| (name.as_str(), person(name))).filter(|(_, person)| seen.insert(person.clone())).collect()
+}
+
+/// Makes who each author is (`person`) again, from the names the index holds, for an index made
+/// before the column (it is given it) or by another rule; the rows of series and authors, which
+/// stand on it, are made again (`prepare` does, finding none). No card is read again. In one
+/// write: an index is never left with the column half made.
+fn make_persons(conn: &Connection) -> AppResult<()> {
+    let tx = conn.unchecked_transaction()?;
+    if tx.prepare("SELECT person FROM book_authors LIMIT 0").is_err() {
+        tx.execute_batch("ALTER TABLE book_authors ADD COLUMN person TEXT NOT NULL DEFAULT '';")?;
+    }
+    let names: Vec<String> = tx.prepare("SELECT DISTINCT name FROM book_authors")?.query_map([], |r| r.get(0))?.collect::<Result<_, _>>()?;
+    {
+        let mut put = tx.prepare("UPDATE book_authors SET person = ?2 WHERE name = ?1")?;
+        for name in names {
+            put.execute(params![name, person(&name)])?;
+        }
+    }
+    tx.execute_batch(
+        "-- (a book that named one author in two ways has them once)
+         DELETE FROM book_authors WHERE rowid NOT IN (SELECT min(rowid) FROM book_authors GROUP BY book, person);
+         DROP INDEX IF EXISTS book_authors_name;
+         DROP TABLE IF EXISTS series_rows;
+         DROP TABLE IF EXISTS author_rows;
+         DELETE FROM meta WHERE key = 'grouped';",
+    )?;
+    tx.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('persons', ?1)", [PERSONS_VERSION])?;
+    tx.commit()?;
+    Ok(())
+}
+
+/// The series and the authors (who they are, see `person`) one book is in, as the index holds it now.
 fn groups_of(conn: &Connection, id: i64) -> AppResult<(BTreeSet<String>, BTreeSet<String>)> {
     let series: BTreeSet<String> = conn.prepare_cached("SELECT series FROM book_order WHERE book = ?1 AND series IS NOT NULL")?.query_map([id], |r| r.get(0))?.collect::<Result<_, _>>()?;
-    let authors: BTreeSet<String> = conn.prepare_cached("SELECT name FROM book_authors WHERE book = ?1")?.query_map([id], |r| r.get(0))?.collect::<Result<_, _>>()?;
+    let authors: BTreeSet<String> = conn.prepare_cached("SELECT person FROM book_authors WHERE book = ?1")?.query_map([id], |r| r.get(0))?.collect::<Result<_, _>>()?;
     Ok((series, authors))
 }
 
 /// What the rows of some series hold, from their books (`{which}`: `series = ?1`, one series by
 /// its name; or `1`, every series). Its authors: the three with the most books in it, those with
-/// as many in the order of the first book of theirs (the window shows two, and "…" for more).
+/// as many in the order of the first book of theirs (the window shows two, and "…" for more);
+/// each under the name their row has (`author_rows`, made before the series').
 fn series_rows(which: &str) -> String {
     format!(
         "SELECT series, min(series_key), count(*), min(year), max(year),
              (SELECT json_group_array(book) FROM (SELECT o.book FROM book_order o WHERE o.series = f.series ORDER BY o.series_index, o.title_key, o.book LIMIT 3)),
-             (SELECT json_group_array(name) FROM (SELECT a.name FROM book_order o JOIN book_authors a ON a.book = o.book WHERE o.series = f.series
-                 GROUP BY a.name ORDER BY count(*) DESC, min(o.series_index), a.name LIMIT 3))
+             (SELECT json_group_array(name) FROM (SELECT r.name FROM book_order o JOIN book_authors a ON a.book = o.book JOIN author_rows r ON r.person = a.person WHERE o.series = f.series
+                 GROUP BY a.person ORDER BY count(*) DESC, min(o.series_index), r.name LIMIT 3))
          FROM book_order f WHERE series IS NOT NULL AND {which} GROUP BY series"
     )
 }
 
-/// What the rows of some authors hold, but their keys (`{which}`: `a.name = ?1`, one author; or
-/// `1`, every author). How an author is filed: as a book of theirs alone files them, the one with
-/// the highest number (`buildAuthors` in `src/library.ts` keeps the last one it meets).
+/// What the rows of some authors hold, but their keys (`{which}`: `a.person = ?1`, one author; or
+/// `1`, every author). An author's name: as the most of their books write it, the first in plain
+/// order of those as many books write. How an author is filed: as a book of theirs alone files
+/// them, the one with the highest number.
 fn author_rows(which: &str) -> String {
     format!(
-        "SELECT a.name, count(*), count(DISTINCT f.series), min(f.year), max(f.year),
-             (SELECT s.author_sort FROM book_authors b JOIN book_order s ON s.book = b.book WHERE b.name = a.name AND b.alone AND s.author_sort <> '' ORDER BY b.book DESC LIMIT 1),
-             (SELECT json_group_array(book) FROM (SELECT o.book FROM book_authors b JOIN book_order o ON o.book = b.book WHERE b.name = a.name
+        "SELECT a.person, (SELECT b.name FROM book_authors b WHERE b.person = a.person GROUP BY b.name ORDER BY count(*) DESC, b.name LIMIT 1),
+             count(*), count(DISTINCT f.series), min(f.year), max(f.year),
+             (SELECT s.author_sort FROM book_authors b JOIN book_order s ON s.book = b.book WHERE b.person = a.person AND b.alone AND s.author_sort <> '' ORDER BY b.book DESC LIMIT 1),
+             (SELECT json_group_array(book) FROM (SELECT o.book FROM book_authors b JOIN book_order o ON o.book = b.book WHERE b.person = a.person
                  ORDER BY o.series IS NULL, o.series_key, o.series_index, coalesce(o.published, '9999'), o.title_key, o.book LIMIT 3))
-         FROM book_authors a JOIN book_order f ON f.book = a.book WHERE {which} GROUP BY a.name"
+         FROM book_authors a JOIN book_order f ON f.book = a.book WHERE {which} GROUP BY a.person"
     )
 }
 
-/// Makes again the rows of these series and authors from their books (`None`: every one), after
-/// some books changed: a series or an author with no book left has no row.
+/// Makes again the rows of these series and authors (who they are, see `person`) from their
+/// books (`None`: every one), after some books changed: a series or an author with no book left
+/// has no row. The authors first: a series names its authors as their rows do, and the series of
+/// an author whose name is now written another way are made again with the others.
 fn regroup(conn: &Connection, series: Option<&BTreeSet<String>>, authors: Option<&BTreeSet<String>>) -> AppResult<()> {
     // (one statement for a name, another for all: a condition that can be either is not walked
     // through an index)
     let names = |set: Option<&BTreeSet<String>>| -> Vec<Option<String>> { set.map_or(vec![None], |set| set.iter().cloned().map(Some).collect()) };
-    for name in names(series) {
-        let (gone, which) = if name.is_some() { ("DELETE FROM series_rows WHERE name = ?1", "series = ?1") } else { ("DELETE FROM series_rows WHERE ?1 IS NULL", "?1 IS NULL") };
-        conn.prepare_cached(gone)?.execute([&name])?;
-        conn.prepare_cached(&format!("INSERT INTO series_rows (name, key, books, first_year, last_year, firsts, authors) {}", series_rows(which)))?.execute([&name])?;
-    }
+    let mut series = series.cloned();
     let keys = keys(conn);
-    type Row = (String, i64, i64, Option<i64>, Option<i64>, Option<String>, String);
-    for name in names(authors) {
-        let (gone, which) = if name.is_some() { ("DELETE FROM author_rows WHERE name = ?1", "a.name = ?1") } else { ("DELETE FROM author_rows WHERE ?1 IS NULL", "?1 IS NULL") };
-        conn.prepare_cached(gone)?.execute([&name])?;
-        let rows: Vec<Row> =
-            conn.prepare_cached(&author_rows(which))?.query_map([&name], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?, r.get(6)?)))?.collect::<Result<_, _>>()?;
+    type Row = (String, String, i64, i64, Option<i64>, Option<i64>, Option<String>, String);
+    for person in names(authors) {
+        let (gone, which) = if person.is_some() { ("DELETE FROM author_rows WHERE person = ?1", "a.person = ?1") } else { ("DELETE FROM author_rows WHERE ?1 IS NULL", "?1 IS NULL") };
+        let was: Option<String> = match &person {
+            Some(person) => conn.prepare_cached("SELECT name FROM author_rows WHERE person = ?1")?.query_row([person], |r| r.get(0)).ok(),
+            None => None,
+        };
+        conn.prepare_cached(gone)?.execute([&person])?;
+        let rows: Vec<Row> = conn
+            .prepare_cached(&author_rows(which))?
+            .query_map([&person], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?, r.get(6)?, r.get(7)?)))?
+            .collect::<Result<_, _>>()?;
+        if let (Some(person), Some(series)) = (&person, series.as_mut())
+            && was.as_deref() != rows.first().map(|row| row.1.as_str())
+        {
+            let theirs = conn
+                .prepare_cached("SELECT DISTINCT o.series FROM book_authors a JOIN book_order o ON o.book = a.book WHERE a.person = ?1 AND o.series IS NOT NULL")?
+                .query_map([person], |r| r.get::<_, String>(0))?
+                .collect::<Result<Vec<_>, _>>()?;
+            series.extend(theirs);
+        }
         let made: Vec<(String, Vec<u8>)> = rows
             .par_iter()
             .map(|row| {
-                let sort = row.5.clone().unwrap_or_else(|| order::last_name_first(&row.0));
+                let sort = row.6.clone().unwrap_or_else(|| order::last_name_first(&row.1));
                 let key = keys.key(&sort);
                 (sort, key)
             })
             .collect();
-        let mut put = conn.prepare_cached("INSERT INTO author_rows (name, sort, key, books, series, first_year, last_year, firsts) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)")?;
-        for ((name, books, series, first, last, _, firsts), (sort, key)) in rows.into_iter().zip(made) {
-            put.execute(params![name, sort, key, books, series, first, last, firsts])?;
+        let mut put = conn.prepare_cached("INSERT INTO author_rows (person, name, sort, key, books, series, first_year, last_year, firsts) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)")?;
+        for ((person, name, books, series, first, last, _, firsts), (sort, key)) in rows.into_iter().zip(made) {
+            put.execute(params![person, name, sort, key, books, series, first, last, firsts])?;
         }
+    }
+    for name in names(series.as_ref()) {
+        let (gone, which) = if name.is_some() { ("DELETE FROM series_rows WHERE name = ?1", "series = ?1") } else { ("DELETE FROM series_rows WHERE ?1 IS NULL", "?1 IS NULL") };
+        conn.prepare_cached(gone)?.execute([&name])?;
+        conn.prepare_cached(&format!("INSERT INTO series_rows (name, key, books, first_year, last_year, firsts, authors) {}", series_rows(which)))?.execute([&name])?;
     }
     Ok(())
 }
@@ -520,9 +605,9 @@ pub(super) fn write(conn: &Connection, id: i64, card: &Card, book: &Book, counts
     }
     conn.prepare_cached("INSERT INTO search (rowid, title, authors, series, tags, publisher, ids, formats, about) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)")?.execute(params![
         id,
-        fold(&card.title),
-        fold(&card.authors.join(" ; ")),
-        fold(&series.join(" ; ")),
+        with_joined(&[card.title.as_str()]),
+        with_joined(&book.authors.iter().map(String::as_str).collect::<Vec<_>>()),
+        with_joined(&series),
         fold(&card.tags.join(" ; ")),
         fold(card.publisher.as_deref().unwrap_or("")),
         fold(&ids.join(" ")),
@@ -574,9 +659,9 @@ pub(super) fn write(conn: &Connection, id: i64, card: &Card, book: &Book, counts
     }
     // (an author named twice on one book has it once, as in the window)
     let alone = book.authors.len() == 1;
-    let mut author = conn.prepare_cached("INSERT INTO book_authors (book, name, alone) VALUES (?1, ?2, ?3)")?;
-    for name in book.authors.iter().collect::<BTreeSet<_>>() {
-        author.execute(params![id, name, alone])?;
+    let mut author = conn.prepare_cached("INSERT INTO book_authors (book, name, person, alone) VALUES (?1, ?2, ?3, ?4)")?;
+    for (name, person) in persons(&book.authors) {
+        author.execute(params![id, name, person, alone])?;
     }
     if let Some((mut series, mut authors)) = was {
         count(conn, id, 1)?;
@@ -641,6 +726,28 @@ pub fn fold(text: &str) -> String {
         }
     }
     out
+}
+
+/// Each two words next to each other in a name, joined: "Ursula K. Le Guin" → "ursulak kle
+/// leguin". Kept in the search beside the words themselves, so that "leguin" finds "Le Guin" (and
+/// what is typed apart is looked for joined as well: `joined_or_apart`). Not with a character of a
+/// script written without spaces, which is a word of its own already, nor a number ("Sandman 10": a
+/// number of a volume, and the slips of the keyboard would be offered "sandman10" for "sandmen").
+fn joined(name: &str) -> Vec<String> {
+    let words = tokens(name);
+    words.windows(2).filter(|pair| !pair.iter().any(|w| w.chars().any(unspaced) || w.chars().all(|c| c.is_ascii_digit()))).map(|pair| pair.concat()).collect()
+}
+
+/// Some names (a title, the authors, the series and the cycle) as the search keeps them: their
+/// words folded, then those of each name two by two joined (`joined`).
+fn with_joined(names: &[&str]) -> String {
+    let mut text = fold(&names.join(" ; "));
+    let pairs: Vec<String> = names.iter().flat_map(|name| joined(name)).collect();
+    if !pairs.is_empty() {
+        text.push_str(" ; ");
+        text.push_str(&pairs.join(" "));
+    }
+    text
 }
 
 /// The words of a text, folded.
@@ -1102,9 +1209,62 @@ struct Matching {
     reader_by_hand: Option<String>,
 }
 
+/// The most words typed one after the other looked for two by two joined as well: the expression
+/// grows as the numbers of Fibonacci (8 words alone for 5, 13 for 6); a longer run is cut in runs
+/// of that many.
+const MOST_JOINED: usize = 6;
+
+/// The words wanted, each an expression the full-text table is asked: words typed alone one after
+/// the other, in one column, are looked for apart or two of them joined ("le guin" finds
+/// "LeGuin": `(le* AND guin*) OR leguin*`; the index keeps the names' words joined as well, so
+/// that "leguin" finds "Le Guin": `with_joined`).
+fn joined_or_apart(wanted: Vec<(String, Option<(&'static str, String)>)>) -> Vec<String> {
+    // either way, from the word `at` of a run
+    fn from(run: &[(&'static str, String, String)], at: usize) -> Option<String> {
+        if at >= run.len() {
+            return None;
+        }
+        let and = |first: String, rest: Option<String>| rest.map_or(first.clone(), |rest| format!("{first} AND {rest}"));
+        let apart = and(format!("({})", run[at].2), from(run, at + 1));
+        if at + 1 >= run.len() {
+            return Some(apart);
+        }
+        let pair = match_expr(run[at].0, &[format!("{}{}", run[at].1, run[at + 1].1)], true, &[]);
+        let together = and(pair, from(run, at + 2));
+        Some(format!("(({apart}) OR ({together}))"))
+    }
+    let mut out = Vec::new();
+    let mut run: Vec<(&'static str, String, String)> = Vec::new();
+    let flush = |run: &mut Vec<(&'static str, String, String)>, out: &mut Vec<String>| {
+        if run.len() == 1 {
+            out.push(run.remove(0).2);
+        } else if let Some(expr) = from(run, 0) {
+            out.push(expr);
+        }
+        run.clear();
+    };
+    for (expr, alone) in wanted {
+        match alone {
+            Some((column, word)) if run.last().is_none_or(|last| last.0 == column) && run.len() < MOST_JOINED => run.push((column, word, expr)),
+            Some((column, word)) => {
+                flush(&mut run, &mut out);
+                run.push((column, word, expr));
+            }
+            None => {
+                flush(&mut run, &mut out);
+                out.push(expr);
+            }
+        }
+    }
+    flush(&mut run, &mut out);
+    out
+}
+
 /// What is typed and the filters, as `find` and `ask` look for them.
 fn matching(conn: &Connection, library: Option<&Path>, query: &str, filters: &Filters, now: i64) -> AppResult<Matching> {
-    let mut wanted: Vec<String> = Vec::new();
+    // each word wanted: its expression, and, for a word typed alone, its column and itself (words
+    // typed one after the other are looked for joined as well: `joined_or_apart`)
+    let mut wanted: Vec<(String, Option<(&'static str, String)>)> = Vec::new();
     let mut conditions: Vec<Sql> = Vec::new();
     let mut corrected: Vec<Correction> = Vec::new();
     let mut looked = 0;
@@ -1127,6 +1287,10 @@ fn matching(conn: &Connection, library: Option<&Path>, query: &str, filters: &Fi
             continue;
         }
         let mut expr = match_expr(column, &words, !piece.quoted, &[]);
+        if !piece.quoted && words.len() > 1 && words.iter().all(|w| !w.chars().any(unspaced)) {
+            // ("Le-Guin", "K.LeGuin": the words of one piece, joined as well)
+            expr = format!("({expr} OR {})", match_expr(column, &[words.concat()], true, &[]));
+        }
         if !piece.negate && !piece.quoted && words.len() == 1 && looked < MOST_CORRECTED && forgivable(&words[0]) && !exists(conn, &expr) {
             looked += 1;
             let others = near(conn, column, &words[0]);
@@ -1138,9 +1302,11 @@ fn matching(conn: &Connection, library: Option<&Path>, query: &str, filters: &Fi
         if piece.negate {
             conditions.push(sql("f.book NOT IN (SELECT rowid FROM search WHERE search MATCH ?)", vec![expr.into()]));
         } else {
-            wanted.push(expr);
+            let alone = (!piece.quoted && words.len() == 1 && !words[0].chars().any(unspaced)).then(|| (column, words[0].clone()));
+            wanted.push((expr, alone));
         }
     }
+    let wanted = joined_or_apart(wanted);
     conditions.extend(filters.conditions(now));
     let mut conditions = labelled_together(conditions);
     // which reader holds a book: asked in SQL of the table the readers' files are kept in, made
@@ -1533,9 +1699,11 @@ fn group_words(query: &str) -> (Vec<(String, bool)>, String) {
 
 /// A name holds every word wanted and none of those not wanted (inside a word too, as the window
 /// looks for them).
+/// The spaces do not count: "leguin" finds "Le Guin" ("le guin" found "LeGuin" already).
 fn named_by(name: &str, words: &[(String, bool)]) -> bool {
-    let hay = tokens(name).join(" ");
-    words.iter().all(|(word, negate)| hay.contains(word.as_str()) != *negate)
+    let words_of = tokens(name);
+    let (hay, joined) = (words_of.join(" "), words_of.concat());
+    words.iter().all(|(word, negate)| (hay.contains(word.as_str()) || joined.contains(word.as_str())) != *negate)
 }
 
 /// The names (of series or authors) of the books a query finds: `{column}` of `{table}` (`book_order o`
@@ -1616,7 +1784,8 @@ pub fn series_list(data: &Path, library: Option<&Path>, question: &GroupQuestion
     })
 }
 
-/// The library's authors, each with their books, in an order, those found by what is typed.
+/// The library's authors, each with their books, in an order, those found by what is typed. An
+/// author is one whatever the capitals of their name (`person`).
 /// A word finds an author by their name (inside a word too, as the window looks); a field
 /// (`tag:fantasy`, `series:dune`, `year:1990`…) by their books.
 pub fn author_list(data: &Path, library: Option<&Path>, question: &GroupQuestion, now: i64) -> AppResult<Listed<AuthorLine>> {
@@ -1627,15 +1796,15 @@ pub fn author_list(data: &Path, library: Option<&Path>, question: &GroupQuestion
         return Err(AppError::new("searchNotReady", ""));
     }
     let (words, rest) = group_words(&question.query);
-    let by_books = if rest.is_empty() { None } else { Some(named_in(&conn, library, &rest, "book_authors a", "a.name", now)?) };
-    let wanted = |name: &str| (words.is_empty() || named_by(name, &words)) && by_books.as_ref().is_none_or(|names| names.contains(name));
+    let by_books = if rest.is_empty() { None } else { Some(named_in(&conn, library, &rest, "book_authors a", "a.person", now)?) };
+    let wanted = |person: &str, name: &str| (words.is_empty() || named_by(name, &words)) && by_books.as_ref().is_none_or(|persons| persons.contains(person));
     type Row = (String, String, i64, i64, Option<i64>, Option<i64>, String);
     // (the rest of a row is read only when its name is wanted)
     let rows: Vec<Row> = conn
-        .prepare_cached(&format!("SELECT name, sort, books, series, first_year, last_year, firsts FROM author_rows ORDER BY {order}"))?
+        .prepare_cached(&format!("SELECT person, name, sort, books, series, first_year, last_year, firsts FROM author_rows ORDER BY {order}"))?
         .query_map([], |r| {
-            let name: String = r.get(0)?;
-            Ok(if wanted(&name) { Some((name, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?, r.get(6)?)) } else { None })
+            let (person, name): (String, String) = (r.get(0)?, r.get(1)?);
+            Ok(if wanted(&person, &name) { Some((name, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?, r.get(6)?, r.get(7)?)) } else { None })
         })?
         .filter_map(Result::transpose)
         .collect::<Result<_, _>>()?;
@@ -1851,6 +2020,26 @@ mod tests {
     }
 
     #[test]
+    fn an_author_is_the_letters_of_their_name() {
+        // (the same names as `personOf`'s test in `src/library.test.ts`)
+        for name in ["Ursula K. Le Guin", "Ursula K. le Guin", "Ursula K Le Guin", "Ursula K. LeGuin", "URSULA K. LE GUIN"] {
+            assert_eq!(person(name), "ursulakleguin", "{name}");
+        }
+        assert_eq!(person("R.A. Salvatore"), person("R. A. Salvatore"));
+        assert_eq!(person("George R. R. Martin"), person("George R R Martin"));
+        assert_eq!(person("Jean-Jacques Rousseau"), person("Jean Jacques Rousseau"));
+        assert_eq!(person("Stanisław Lem"), person("Stanislaw Lem"));
+        assert_eq!(person("J. R. R. トールキン"), "jrrトールキン");
+        // what is not one: a letter more, and the order of the names
+        assert_ne!(person("Iain M. Banks"), person("Iain Banks"));
+        assert_ne!(person("Martin, George R. R."), person("George R. R. Martin"));
+        // the price: a short first name and initials
+        assert_eq!(person("Ed Greenwood"), person("E. D. Greenwood"));
+        assert_eq!(person("…"), "…");
+        assert_eq!(persons(&["Neil Gaiman".into(), "Terry Pratchett".into(), "NEIL GAIMAN.".into()]), [("Neil Gaiman", "neilgaiman".to_string()), ("Terry Pratchett", "terrypratchett".to_string())]);
+    }
+
+    #[test]
     fn folds_text() {
         assert_eq!(fold("Les Dépossédés"), "les depossedes");
         assert_eq!(fold("Le Cœur — ŁÓDŹ"), "le coeur — lodz");
@@ -1970,6 +2159,79 @@ mod tests {
     }
 
     #[test]
+    fn words_typed_joined_or_apart_find_the_same() {
+        let (tmp, library, data) = library("joined");
+        let all = Filters::default();
+        // a card that writes the name joined, beside "Ursula K. Le Guin"'s "Les Dépossédés"
+        put(&library, "Other/Lavinia", &|c| {
+            c.title = "Lavinia".into();
+            c.authors = vec!["Ursula K. LeGuin".into()];
+            c.series = Some(SeriesRef { name: "Dragon Lance".into(), index: Some(1.0) });
+        });
+        index::scan(&library, &data, |_, _| {}).unwrap();
+        let both = ["Lavinia", "Les Dépossédés"];
+        for query in ["leguin", "le guin", "Le Guin", "LeGuin", "k leguin", "k le guin", "ursula k. le guin", "Le-Guin", "author:leguin", "author:le-guin", "leg"] {
+            assert_eq!(sorted(titles(&data, query, &all)), both, "{query}");
+        }
+        // what is typed in quotes is kept as it is
+        assert_eq!(titles(&data, "\"le guin\"", &all), ["Les Dépossédés"]);
+        // a name of the series, a title, joined or apart
+        assert_eq!(titles(&data, "dragonlance", &all), ["Lavinia"]);
+        assert_eq!(titles(&data, "dragon lance", &all), ["Lavinia"]);
+        // left out, joined as well
+        assert_eq!(titles(&data, "-leguin", &all).len(), 4);
+        // two words joined are only next to each other in one name
+        assert_eq!(titles(&data, "guinlavinia", &all), Vec::<String>::new());
+        assert_eq!(titles(&data, "lavinia leguin", &all), ["Lavinia"]);
+        index::close(&data);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn two_authors_written_in_one_name_are_two() {
+        let (tmp, library, data) = library("apart");
+        put(&library, "Other/Songs", &|c| {
+            c.title = "Songs of the Dying Earth".into();
+            c.authors = vec!["George R. R. Martin;Lisa Tuttle".into(), "Ian Edginton / D'Israeli".into(), " ; ".into()];
+        });
+        index::scan(&library, &data, |_, _| {}).unwrap();
+        let book = index::load(&data).unwrap().into_iter().find(|b| b.title == "Songs of the Dying Earth").unwrap();
+        assert_eq!(book.authors, ["George R. R. Martin", "Lisa Tuttle", "Ian Edginton", "D'Israeli"]);
+        assert_eq!(book.author_sort, "Martin, George R. R. & Tuttle, Lisa & Edginton, Ian & D'Israeli");
+        let names = |query: &str| -> Vec<String> {
+            author_list(&data, Some(&library), &GroupQuestion { query: query.into(), order: "name".into(), ..Default::default() }, NOW).unwrap().rows.into_iter().map(|r| r.name).collect()
+        };
+        assert_eq!(names("tuttle"), ["Lisa Tuttle"]);
+        assert_eq!(names("george"), ["George R. R. Martin"]);
+        assert_eq!(names("israeli"), ["D'Israeli"]);
+        assert_eq!(titles(&data, "author:tuttle", &Filters::default()), ["Songs of the Dying Earth"]);
+        // (the card keeps them as they were written, until the book is changed)
+        assert_eq!(Card::read(&library.join("Other/Songs")).unwrap().authors[0], "George R. R. Martin;Lisa Tuttle");
+        assert_eq!(crate::calibre::split_authors(&["Martin, George R. R.".into()]), ["Martin, George R. R."]);
+        index::close(&data);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn the_words_two_by_two() {
+        assert_eq!(joined("Ursula K. Le Guin"), ["ursulak", "kle", "leguin"]);
+        assert_eq!(joined("Mort"), Vec::<String>::new());
+        // (a character of a script written without spaces is a word of its own already)
+        assert_eq!(joined("J. R. R. トールキン"), ["jr", "rr"]);
+        assert_eq!(with_joined(&["The Hobbit", "Le Guin"]), "the hobbit ; le guin ; thehobbit leguin");
+        assert_eq!(with_joined(&["Mort"]), "mort");
+        let words = |list: &[&str]| -> Vec<(String, Option<(&'static str, String)>)> { list.iter().map(|w| (format!("\"{w}\"*"), Some(("", w.to_string())))).collect() };
+        assert_eq!(joined_or_apart(words(&["le"])), ["\"le\"*"]);
+        assert_eq!(joined_or_apart(words(&["le", "guin"])), [r#"((("le"*) AND ("guin"*)) OR ("leguin"*))"#]);
+        // a word in a field, or left out, is not joined to its neighbours
+        let mut mixed = words(&["le"]);
+        mixed.push(("authors : \"guin\"*".into(), Some(("authors", "guin".into()))));
+        assert_eq!(joined_or_apart(mixed), ["\"le\"*", "authors : \"guin\"*"]);
+        // a long run is cut
+        assert_eq!(joined_or_apart(words(&["a", "b", "c", "d", "e", "f", "g"])).len(), 2);
+    }
+
+    #[test]
     fn filters_add_up() {
         let (tmp, _, data) = library("filters");
         let with = |change: &dyn Fn(&mut Filters)| {
@@ -2021,7 +2283,7 @@ mod tests {
         assert_eq!(titles(&data, "zzzzzzzz", &Filters::default()), Vec::<String>::new());
         // the first two letters swapped, found among the words of the second; a wrong first letter is not looked for
         assert_eq!(titles(&data, "otlkien", &Filters::default()), ["The Hobbit"]);
-        assert_eq!(titles(&data, "rolkien", &Filters::default()), Vec::<String>::new());
+        assert_eq!(titles(&data, "wolkien", &Filters::default()), Vec::<String>::new());
         // a paragraph pasted in: two words are looked for, not every one
         let found = find(&data, None, "tolkein prachett discwrold", &Filters::default(), 0).unwrap();
         assert_eq!(found.corrected.iter().map(|c| c.typed.as_str()).collect::<Vec<_>>(), ["tolkein", "prachett"]);
@@ -2249,6 +2511,8 @@ mod tests {
         });
         put(&library, "Neil Gaiman/Sandman 10", &|c| {
             c.title = "Sandman 10".into();
+            // (one author, their name written with other capitals on one of their books)
+            c.authors = vec!["Neil GAIMAN".into()];
             c.series = series("Sandman", 10.0);
             c.rating = Some(5.0);
         });
@@ -2292,7 +2556,7 @@ mod tests {
         serde_json::json!({
             "books": rows("SELECT o.book, title_sort, title_key, author_sort, author_key, series, series_key, series_index, cycle, cycle_key, cycle_index, published, o.added, o.rating, read FROM book_order o JOIN facts f ON f.book = o.book ORDER BY o.book"),
             "series": rows("SELECT name, key, books, first_year, last_year, firsts, authors FROM series_rows ORDER BY name"),
-            "authors": rows("SELECT name, sort, key, books, series, first_year, last_year, firsts FROM author_rows ORDER BY name"),
+            "authors": rows("SELECT name, sort, key, books, series, first_year, last_year, firsts FROM author_rows ORDER BY person"),
         })
     }
 
@@ -2330,6 +2594,18 @@ mod tests {
             })
             .collect();
         let range = |years: Vec<i64>| (years.iter().min().copied(), years.iter().max().copied());
+        // who a book's authors are (`person`), each once
+        let who = |b: &crate::calibre::Book| b.authors.iter().map(|name| person(name)).collect::<BTreeSet<_>>();
+        // the name each is shown under: as the most of their books write it, then the first in plain order
+        let mut written: std::collections::BTreeMap<String, std::collections::BTreeMap<&str, usize>> = Default::default();
+        for b in &books {
+            let mut seen = BTreeSet::new();
+            for name in b.authors.iter().filter(|name| seen.insert(person(name))) {
+                *written.entry(person(name)).or_default().entry(name).or_default() += 1;
+            }
+        }
+        let shown: std::collections::BTreeMap<String, String> =
+            written.into_iter().map(|(person, ways)| (person, ways.iter().max_by(|a, b| a.1.cmp(b.1).then(b.0.cmp(a.0))).unwrap().0.to_string())).collect();
         // the series: by their name as written, their books by number then title
         let mut by_series: std::collections::BTreeMap<String, Vec<&crate::calibre::Book>> = Default::default();
         for b in books.iter().filter(|b| none(b.series.as_deref()).is_some()) {
@@ -2342,24 +2618,24 @@ mod tests {
                 let (first, last) = range(own.iter().filter_map(|b| year(b)).collect());
                 let firsts = serde_json::to_string(&own.iter().take(3).map(|b| b.id).collect::<Vec<_>>()).unwrap();
                 // its authors: the most books first, then the first book of theirs, then the name
-                let mut counts: std::collections::BTreeMap<&String, (usize, f64)> = Default::default();
+                let mut counts: std::collections::BTreeMap<String, (usize, f64)> = Default::default();
                 for b in &own {
-                    for author in b.authors.iter().collect::<BTreeSet<_>>() {
-                        let count = counts.entry(author).or_insert((0, f64::MAX));
+                    for person in who(b) {
+                        let count = counts.entry(person).or_insert((0, f64::MAX));
                         *count = (count.0 + 1, count.1.min(b.series_index));
                     }
                 }
-                let mut authors: Vec<(&String, (usize, f64))> = counts.into_iter().collect();
+                let mut authors: Vec<(&String, (usize, f64))> = counts.iter().map(|(person, count)| (&shown[person], *count)).collect();
                 authors.sort_by(|(a, x), (b, y)| y.0.cmp(&x.0).then(x.1.total_cmp(&y.1)).then(a.cmp(b)));
                 let authors = serde_json::to_string(&authors.iter().take(3).map(|(name, _)| name).collect::<Vec<_>>()).unwrap();
                 serde_json::json!([name, hex(&name), own.len(), first, last, firsts, authors])
             })
             .collect();
-        // the authors, as `buildAuthors` makes them: books in reading order
+        // the authors, as `buildAuthors` makes them: by who they are, books in reading order
         let mut by_author: std::collections::BTreeMap<String, (Option<String>, Vec<&crate::calibre::Book>)> = Default::default();
         for b in &books {
-            for name in b.authors.iter().collect::<BTreeSet<_>>() {
-                let entry = by_author.entry(name.clone()).or_default();
+            for person in who(b) {
+                let entry = by_author.entry(person).or_default();
                 if b.authors.len() == 1 && !b.author_sort.is_empty() {
                     entry.0 = Some(b.author_sort.clone());
                 }
@@ -2377,7 +2653,8 @@ mod tests {
         };
         let authors: Vec<serde_json::Value> = by_author
             .into_iter()
-            .map(|(name, (sort, mut own))| {
+            .map(|(person, (sort, mut own))| {
+                let name = shown[&person].clone();
                 own.sort_by(reading);
                 let sort = sort.unwrap_or_else(|| order::last_name_first(&name));
                 let (first, last) = range(own.iter().filter_map(|b| year(b)).collect());
@@ -2432,6 +2709,31 @@ mod tests {
         index::scan(&library, &data, |_, _| {}).unwrap();
         check("a whole reading with nothing to do");
 
+        // one author whose name is written with other capitals on some books: one row, under the
+        // name the most of their books give them
+        let gaimans = || -> Vec<String> {
+            let rows = kept_groups(&data);
+            rows["authors"].as_array().unwrap().iter().map(|row| row[0].as_str().unwrap().to_string()).filter(|name| person(name) == "neilgaiman").collect()
+        };
+        let authors_of = |series: &str| kept_groups(&data)["series"].as_array().unwrap().iter().find(|row| row[0] == series).unwrap()[6].as_str().unwrap().to_string();
+        assert_eq!(gaimans(), ["Neil Gaiman"]);
+        assert_eq!(authors_of("Sandman"), r#"["Neil Gaiman"]"#);
+        // more of their books write it the other way (none of them in a series): the row is under
+        // that name, and so are the series they are in. (In a folder of another name: some
+        // systems take "Neil GAIMAN" for the folder "Neil Gaiman".)
+        let places: Vec<String> = ["Coraline", "Stardust", "Neverwhere"].iter().map(|title| format!("Capitals/{title}")).collect();
+        for place in &places {
+            put(&library, place, &|c| c.authors = vec!["Neil GAIMAN".into()]);
+        }
+        index::read_places(&library, &data, &places, &[]).unwrap();
+        check("an author's name written another way by the most of their books");
+        assert_eq!(gaimans(), ["Neil GAIMAN"]);
+        assert_eq!((authors_of("Sandman").as_str(), authors_of("sandman").as_str()), (r#"["Neil GAIMAN"]"#, r#"["Neil GAIMAN"]"#));
+        // one author named three times on a book, in three ways: the book is theirs once
+        put(&library, "Capitals/Twice", &|c| c.authors = vec!["Neil Gaiman".into(), "NEIL GAIMAN".into(), "Neil Gaïman.".into()]);
+        index::read_places(&library, &data, &["Capitals/Twice".into()], &[]).unwrap();
+        check("an author named twice on a book");
+
         // the reading after an update writes every book new
         rusqlite::Connection::open(index::index_path(&data)).unwrap().execute("UPDATE meta SET value = '5' WHERE key = 'version'", []).unwrap();
         let report = index::scan(&library, &data, |_, _| {}).unwrap();
@@ -2459,6 +2761,37 @@ mod tests {
         assert_eq!(kept_groups(&data), computed_groups(&data, "pl"));
         assert!(order_in(&data, "en").unwrap());
         check("back in English");
+
+        // an index made before who the authors are was kept (`person`): it is given the column,
+        // and the rows of series and authors are made again, without a card read again
+        index::close(&data);
+        rusqlite::Connection::open(index::index_path(&data))
+            .unwrap()
+            .execute_batch(
+                "DROP INDEX book_authors_person;
+                 ALTER TABLE book_authors DROP COLUMN person;
+                 DELETE FROM meta WHERE key = 'persons';
+                 CREATE INDEX book_authors_name ON book_authors (name);
+                 INSERT INTO book_authors (book, name, alone) SELECT book, 'NEIL GAIMAN', alone FROM book_authors WHERE name = 'Neil Gaiman' AND NOT alone;
+                 DROP TABLE author_rows;
+                 CREATE TABLE author_rows (name TEXT PRIMARY KEY, sort TEXT NOT NULL, key BLOB, books INTEGER NOT NULL, series INTEGER NOT NULL, first_year INTEGER, last_year INTEGER, firsts TEXT NOT NULL) WITHOUT ROWID;
+                 INSERT INTO author_rows (name, sort, books, series, firsts) VALUES ('Neil Gaiman', 'Gaiman, Neil', 3, 2, '[]'), ('Neil GAIMAN', 'GAIMAN, Neil', 1, 1, '[]');",
+            )
+            .unwrap();
+        assert!(!index::stale(&data));
+        check("an index made before the authors' persons");
+        // one whose persons were made by another rule (capitals alone): made again
+        index::close(&data);
+        rusqlite::Connection::open(index::index_path(&data))
+            .unwrap()
+            .execute_batch(
+                "INSERT INTO book_authors (book, name, person, alone) SELECT book, 'Neil  Gaiman.', '', alone FROM book_authors WHERE name = 'Neil Gaiman' AND NOT alone;
+                 UPDATE book_authors SET person = lower(name);
+                 UPDATE meta SET value = 'capitals' WHERE key = 'persons';",
+            )
+            .unwrap();
+        assert!(!index::stale(&data));
+        check("an index whose persons were made by another rule");
         index::close(&data);
         let _ = fs::remove_dir_all(&tmp);
     }
@@ -2904,7 +3237,15 @@ mod tests {
         assert_eq!(authors("j tag:fantasy", "name"), ["J. R. R. Tolkien", "J. R. R. トールキン"]);
         assert_eq!(authors("", "size")[0], "Terry Pratchett");
         let gaiman = author_list(&data, Some(&library), &group("gaiman", "name"), NOW).unwrap().rows.remove(0);
-        assert_eq!((gaiman.sort.as_str(), gaiman.books, gaiman.series), ("Gaiman, Neil", 3, 2));
+        // (one of his three books writes "Neil GAIMAN": one author, under the name the most give)
+        assert_eq!((gaiman.name.as_str(), gaiman.sort.as_str(), gaiman.books, gaiman.series), ("Neil Gaiman", "Gaiman, Neil", 3, 2));
+        assert_eq!(authors("GAIMAN", "name"), ["Neil Gaiman"]);
+        // the spaces do not count in a name typed
+        assert_eq!(authors("k leguin", "name"), ["Ursula K. Le Guin"]);
+        assert_eq!(authors("leguin -ursula", "name"), Vec::<String>::new());
+        assert_eq!(authors("series:sandman", "name"), ["Neil Gaiman"]);
+        let sandman = series_list(&data, Some(&library), &group("sandman 10", "name"), NOW).unwrap().rows.remove(0);
+        assert_eq!((sandman.name.as_str(), sandman.authors), ("Sandman", vec!["Neil Gaiman".to_string()]));
         // some rows of them
         let page = author_list(&data, Some(&library), &GroupQuestion { order: "name".into(), from: 2, count: Some(3), ..Default::default() }, NOW).unwrap();
         assert_eq!(page.total, 7);
@@ -2939,11 +3280,15 @@ mod tests {
             questions.push(Question { language: Some("ja".into()), ..question("", Filters::default(), order, true) });
         }
         questions.push(question("series:disc author:terry", Filters::default(), "series", false));
+        // (words typed joined or apart: the same books)
+        for query in ["leguin", "le guin", "dragon lance", "j r r tolkien"] {
+            questions.push(question(query, Filters::default(), "title", false));
+        }
         questions.push(question("nothing is called this", Filters::default(), "title", false));
         let asked: Vec<serde_json::Value> = questions.iter().map(|q| serde_json::json!({ "question": q, "ids": ask(&data, Some(&library), q, NOW).unwrap().ids })).collect();
         let mut groups: Vec<GroupQuestion> = Vec::new();
         for order in ["name", "size"] {
-            for query in ["", "sand", "death", "gaiman", "tag:humour", "-terry", "j tag:fantasy", "pratchett tag:fantasy", "nothing is called this"] {
+            for query in ["", "sand", "death", "gaiman", "k leguin", "tag:humour", "-terry", "j tag:fantasy", "pratchett tag:fantasy", "nothing is called this"] {
                 groups.push(GroupQuestion { query: query.into(), order: order.into(), ..Default::default() });
             }
             groups.push(GroupQuestion { order: order.into(), from: 1, count: Some(2), ..Default::default() });

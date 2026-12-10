@@ -30,8 +30,10 @@ export function AuthorsList({ lib, authors, query, onOpen, onMenu, scrollRef }: 
     const words = normalize(query).split(" ").filter(Boolean);
     const list = authors.filter((a) => {
       if (words.length === 0) return true;
+      // (the spaces do not count: "leguin" finds "Le Guin")
       const hay = normalize(a.name);
-      return words.every((w) => hay.includes(w));
+      const joined = hay.replace(/ /g, "");
+      return words.every((w) => hay.includes(w) || joined.includes(w));
     });
     return sortAuthors(list, order);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the language changes the order (collation): a dependency the rule cannot see
