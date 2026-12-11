@@ -463,8 +463,8 @@ pub fn apply_at(library: &Path, data: &Path, location: &index::Location, d: &Dec
     }
     let stamp = open.keep(now, jpeg.is_some())?;
     if let Some(jpeg) = &jpeg {
-        // the cover it replaces, when the user wanted it kept too (an enlarged one, say): in reserve
-        let earlier = choice.reserve.iter().any(|k| k == "current").then(|| fs::read(dir.join(COVER_FILE)).ok()).flatten();
+        // the cover it replaces is kept in reserve, unless the user agreed to let it go
+        let earlier = (!choice.drop_current).then(|| fs::read(dir.join(COVER_FILE)).ok()).flatten();
         write_cover(&dir, jpeg)?;
         if let Some(earlier) = earlier {
             save_spare(&dir, &earlier)?;
@@ -1103,7 +1103,8 @@ mod tests {
     #[test]
     fn keeps_covers_in_reserve_and_swaps_them() {
         let (tmp, lib, data) = library("spare");
-        let choice = BookChoice { status: "validated".into(), ..Default::default() };
+        // (the book's first cover let go on the user's word, for a reserve that starts empty)
+        let choice = BookChoice { status: "validated".into(), drop_current: true, ..Default::default() };
         let fetch = |_: &Cover| Ok(jpeg(40, 60, 200));
         let (_, book) = apply_decision(&lib, &data, &decision(), &choice, 1_795_429_800, &fetch).unwrap();
         let book = book.unwrap();
@@ -1131,19 +1132,19 @@ mod tests {
     }
 
     #[test]
-    fn keeps_the_replaced_cover_when_asked() {
+    fn keeps_the_replaced_cover_unless_told_to_let_it_go() {
         let fetch = |_: &Cover| Ok(jpeg(40, 60, 200));
-        // not asked: the cover replaced is only in the history
+        // the user agreed to let it go: the cover replaced is only in the history
         let (tmp, lib, data) = library("replaced-not-kept");
-        let choice = BookChoice { status: "validated".into(), cover: Some("apple-1".into()), ..Default::default() };
+        let choice = BookChoice { status: "validated".into(), cover: Some("apple-1".into()), drop_current: true, ..Default::default() };
         let book = apply_decision(&lib, &data, &decision(), &choice, 1_795_429_800, &fetch).unwrap().1.unwrap();
         assert!(spare_covers(&lib.join(&book.path)).is_empty());
         crate::folder::index::close(&data);
         let _ = fs::remove_dir_all(&tmp);
 
-        // asked ("current" in the reserve): the book's own cover stays next to it, in reserve
+        // nothing said: the book's own cover stays next to it, in reserve
         let (tmp, lib, data) = library("replaced-kept");
-        let choice = BookChoice { status: "validated".into(), cover: Some("apple-1".into()), reserve: vec!["current".into()], ..Default::default() };
+        let choice = BookChoice { status: "validated".into(), cover: Some("apple-1".into()), ..Default::default() };
         let book = apply_decision(&lib, &data, &decision(), &choice, 1_795_429_800, &fetch).unwrap().1.unwrap();
         let dir = lib.join(&book.path);
         assert_eq!(fs::read(dir.join(COVER_FILE)).unwrap(), jpeg(40, 60, 200));

@@ -108,6 +108,9 @@ export interface BookChoice {
   title: string | null;
   /** Other covers (their keys) to keep next to the book, in reserve. */
   reserve?: string[];
+  /** The user agreed to let the book's own cover go when another replaces it; otherwise it is
+   * kept in reserve. */
+  dropCurrent?: boolean;
   /** Values typed in place of the proposal's ("My choice"), field by field. */
   own?: OwnValues;
   appliedAt?: number | null;
