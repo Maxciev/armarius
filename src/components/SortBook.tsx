@@ -457,12 +457,7 @@ export function SortBook({ decision: d, choice, position, total, currentThumb, o
               // the book's own cover is kept when another one is chosen, unless the user unticks this
               currentThumb ? (
                 <label className="cover-reserve small">
-                  <input
-                    type="checkbox"
-                    checked={cover !== "current" && !draft.dropCurrent}
-                    disabled={cover === "current"}
-                    onChange={() => setDraft((c) => ({ ...c, dropCurrent: !c.dropCurrent }))}
-                  />
+                  <input type="checkbox" checked={cover !== "current" && !draft.dropCurrent} disabled={cover === "current"} onChange={() => setDraft((c) => ({ ...c, dropCurrent: !c.dropCurrent }))} />
                   {t("sort.coverReserve")}
                 </label>
               ) : null
