@@ -10,6 +10,8 @@ Brought up to date on 2026-12-08, after version 0.6.0: version 0.7 is cut into i
 
 Brought up to date on 2026-12-11, with version 0.7.0 published: the budgets of "Fast at any size" carry the figures of 0.6.0 and 0.7.0 timed in one series (the journal, "Version 0.7.0").
 
+Brought up to date the same day for what follows: version 0.8 is cut into its sessions (the audit, "The sessions of version 0.8"), and it takes from 0.9 what its new pages stand on: the named values of the stylesheet and the Library's head (the audit, "Review of 2026-12-11").
+
 ## The aim
 
 The best e-book library there is: **fast, simple, beautiful, and yours**.
@@ -78,8 +80,8 @@ Version 1.0 makes four promises: no book is lost and every failure is said; 100,
 
 | Version | The step | What it takes in |
 |---|---|---|
-| 0.8 | Everyday gestures | "Getting around"; "Finding"; "Acting on several books" |
-| 0.9 | Beautiful, and for everyone | "Simpler"; "Seen and reached by everyone"; the first screen offering a bookcase |
+| 0.8 | Everyday gestures | "Getting around"; "Finding"; "Acting on several books"; of "Simpler", the Library's head; of "Seen and reached by everyone", the named values; the first reading of the folder |
+| 0.9 | Beautiful, and for everyone | the rest of "Simpler" and of "Seen and reached by everyone"; the first screen offering a bookcase |
 | 1.0 | Three systems, tried for real | "macOS and Linux"; "Converting and covers"; "Before it is called 1.0"; the website and the trademark |
 
 ### Version 0.7: fast at 100,000
@@ -91,6 +93,17 @@ Nothing new is shown: the same pages and the same gestures, faster. Done when th
 3. **The index answers, the window shows** (sessions 23 to 26). The index gains columns and a key of order; one question takes the words, the filters and the order, and answers the numbers of the books in order; the wall and the table ask for the lines they draw; the Series and Authors pages ask a question of their own; what is sent whole today becomes "ask again". Everything version 0.8 adds (a home page, the wall grouped, several books edited) is written on this, which is why it comes first.
 
 Then the budgets in the workflow (27, **done** 2026-12-10) and the release (28, **done** 2026-12-11: the run made both ways, the update from 0.6.0 tried on copies, then the tag `v0.7.0` and the files of the build the maintainer tried put on armarius.app). What 0.7.0 leaves: the first reading of the folder at 100,000 books (12.2 minutes, budget 4 minutes), one letter typed on the line (246 ms, budget 250 ms), the progress of the first opening after an update shown for a third of its time. Beside the sessions, what the maintainer finds while using Armarius is put right as it comes, as in 0.6; a new field of work is not opened.
+
+### Version 0.8: everyday gestures
+
+What is done every week takes one gesture, and can be taken back. Done when a library can be kept with Armarius alone: several books edited at once, Ctrl+Z on any page, the wall grouped, a page of tags, a home page, two books made one, the folders renamed. Four parts; the sessions (29 to 41, and L) are in the [audit](AUDIT.md).
+
+1. **The ground** (sessions 29 to 32, together). What the window says wrongly at each start; the first reading of the folder, 12.2 minutes at 100,000 books for a budget of 4, and its progress said to the end; sizes, roundings and type from a few named values; the Library page out of `App.tsx`. The new pages are drawn once, on this.
+2. **Taken back, then done to many** (33 and 34). Ctrl+Z first, so that an edit of 300 books is one gesture one key takes back.
+3. **Seen another way** (35 to 37). The Library's head on one line, then the wall grouped; a page of tags; a home page.
+4. **Files and folders** (38 and 39). The books chosen sent, converted, dragged; two books made one, a format attached, every folder renamed.
+
+Then the run that makes the gestures (40) and the release, with the call for testers (41). Version 0.8 can be published after session 35, the rest as 0.8.1: to decide then. Linux is built beside it (L), so that what breaks there is known before 1.0.
 
 ### macOS and Linux
 
@@ -120,7 +133,6 @@ Done on 2026-12-02 (see the journal): every field searched, by field for those w
 - To try in the application's window on a real library: the first start after the update reads every card once more, to fill the search. Since 2026-12-03 the window no longer waits for it, one reading is made however many ask, and one that fails leaves the books the index had (see the journal); its progress and its failure are shown since "Fast in the window" (2026-12-03), tried with a stand-in only.
 - The wall grouped by series, author, tag or year; a Tags page.
 - Books dragged onto a shelf in the menu (with "Acting on several books"). Putting the books chosen on a shelf, or taking them off, is done (2026-12-03).
-- The Series and Authors pages still search names only.
 
 ### Acting on several books
 
@@ -136,8 +148,8 @@ Done on 2026-12-02 (see the journal): every field searched, by field for those w
 
 ### Simpler
 
-- The Library's head: seven groups of buttons, on two lines in a window 1,440 wide. Read and unread and the language go into "Filters"; one menu for the order, the same for the wall and the table. Shelves are in the menu and in the head: one place.
-- The menu says "To organize: 1,704" for a library of 1,704 books, at every opening: a debt nobody asked for. The count goes, or counts what the user set aside.
+- (0.8) The Library's head: seven groups of buttons, on two lines in a window 1,440 wide. Read and unread and the language go into "Filters"; one menu for the order, the same for the wall and the table. Shelves are in the menu and in the head: one place.
+- (0.8) The menu says "To organize: 1,704" for a library of 1,704 books, at every opening: a debt nobody asked for. The count goes, or counts what the user set aside.
 - Settings is one long page that opens on some thirty swatches: a list of its parts; "Soon" removed; importing a theme and "Make your own with your AI" under "Advanced"; each e-reader's colour on the E-readers page; Hardcover and the Google Books key together as "Sources".
 - A book's page: six buttons of the same weight, then six lines about the cover engine. "Read" and "Mark as read" first, the rest in a menu, the engine explained when it is asked for.
 - In the code: the Library page and the column leave `App.tsx`; one helper for what some sixty commands repeat in `lib.rs`.
@@ -147,11 +159,11 @@ Done on 2026-12-02 (see the journal): every field searched, by field for those w
 - A name on every button; arrows in the grids; the focus follows the page and stays inside a page laid over another.
 - The system's own settings are followed (`prefers-contrast`, forced colours), beside the switch in Settings.
 - On a wallpaper every text stands on a label, the line under the title and the notices included. On a wood too: in the column of the oak bookcase the counts and the small lines are hard to read on the grain.
-- Sizes, roundings and type from a few named values (26 sizes of text and 20 roundings today, see "All along"), before 1.0: the window gains as much as the themes do.
+- (0.8) Sizes, roundings and type from a few named values (26 sizes of text and 20 roundings today, see "All along"), before 1.0: the window gains as much as the themes do.
 - A little movement, a cover under the pointer and one page giving way to another, off when the system asks for less.
 - The other pages held to the Series page, the one that looks finished: one size of card, one line of facts. A book's page above all (six buttons alike, wide empty panels).
-- A message never lies over a page's title (it does on a book's page, 1,440 wide). The menu's entries all have an icon, or none (one of nine has one today).
-- The interface's typeface: the stylesheet asks for Inter, which is not shipped, so Windows shows Segoe UI and a Mac its own. To ship it, or to choose the system's.
+- (0.8) A message never lies over a page's title (it does on a book's page, 1,440 wide). The menu's entries all have an icon, or none (one of nine has one today).
+- (0.8) The interface's typeface: the stylesheet asks for Inter, which is not shipped, so Windows shows Segoe UI and a Mac its own. To ship it, or to choose the system's.
 - Narrow windows: the table, the Series page, a column that folds. At 820 wide the table's title, author and series are one letter each; to look at the smallest size the window allows (900).
 - Thumbnails sharp at the largest covers and on dense screens (two sizes instead of one).
 
