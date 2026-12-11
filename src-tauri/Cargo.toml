@@ -1,6 +1,6 @@
 [package]
 name = "armarius"
-version = "0.6.0"
+version = "0.7.0"
 description = "Armarius: a well-ordered digital library"
 authors = ["Maxime Cievet-Bonfils"]
 edition = "2024"
