@@ -8,7 +8,7 @@ Brought up to date on 2026-12-06 after a review of version 0.5.0 (the Rust, the 
 
 Brought up to date on 2026-12-08, after version 0.6.0: version 0.7 is cut into its sessions (the audit, "The sessions of version 0.7"), and what a look at the window found missing for a version 1.0 worth the name has its line under the step it belongs to (the audit, "Review of 2026-12-08").
 
-Brought up to date on 2026-12-11, with version 0.7.0 prepared: the budgets of "Fast at any size" carry the figures of 0.6.0 and 0.7.0 timed in one series (the journal, "Version 0.7.0").
+Brought up to date on 2026-12-11, with version 0.7.0 published: the budgets of "Fast at any size" carry the figures of 0.6.0 and 0.7.0 timed in one series (the journal, "Version 0.7.0").
 
 ## The aim
 
@@ -74,7 +74,7 @@ Before the first announcement. Nothing here shows on screen; all of it is what t
 
 ## Version 1.0: everyday use
 
-Version 1.0 makes four promises: no book is lost and every failure is said; 100,000 books feel like 1,000; an everyday thing takes one gesture; it runs on Windows, macOS and Linux, tried for real on each. Five steps lead to it, each one a version. The first, 0.6 ("Nothing is lost, everything is said"), was made on 2026-12-07 (the journal, "Version 0.6.0"; the sessions are in the [audit](AUDIT.md)); what it could not try is under "No book is ever lost" and in the audit's "What only the maintainer can try". The second, 0.7 ("Fast at 100,000"), was prepared on 2026-12-11 (the journal, "Version 0.7.0"): its budgets are under "Fast at any size", with what they leave. What serves none of the four waits for 1.x ("After 1.0", below).
+Version 1.0 makes four promises: no book is lost and every failure is said; 100,000 books feel like 1,000; an everyday thing takes one gesture; it runs on Windows, macOS and Linux, tried for real on each. Five steps lead to it, each one a version. The first, 0.6 ("Nothing is lost, everything is said"), was made on 2026-12-07 (the journal, "Version 0.6.0"; the sessions are in the [audit](AUDIT.md)); what it could not try is under "No book is ever lost" and in the audit's "What only the maintainer can try". The second, 0.7 ("Fast at 100,000"), was published on 2026-12-11 (the journal, "Version 0.7.0"): its budgets are under "Fast at any size", with what they leave. What serves none of the four waits for 1.x ("After 1.0", below).
 
 | Version | The step | What it takes in |
 |---|---|---|
@@ -90,7 +90,7 @@ Nothing new is shown: the same pages and the same gestures, faster. Done when th
 2. **Felt at any size** (sessions 21 and 22). The start: the frame at once, the page's head before the library has come, one language loaded and not seventeen, the pages loaded when asked for. The Rust side's small costs: one book added reads its own folders, the filters' lists, an index that cannot be opened made again. These serve a library of 2,000 books as much as one of 100,000.
 3. **The index answers, the window shows** (sessions 23 to 26). The index gains columns and a key of order; one question takes the words, the filters and the order, and answers the numbers of the books in order; the wall and the table ask for the lines they draw; the Series and Authors pages ask a question of their own; what is sent whole today becomes "ask again". Everything version 0.8 adds (a home page, the wall grouped, several books edited) is written on this, which is why it comes first.
 
-Then the budgets in the workflow (27, **done** 2026-12-10) and the release (28, **prepared** 2026-12-11: the version set, the run made both ways, the update from 0.6.0 tried on copies; not tagged nor published). What 0.7.0 leaves: the first reading of the folder at 100,000 books (12.2 minutes, budget 4 minutes), one letter typed on the line (246 ms, budget 250 ms), the progress of the first opening after an update shown for a third of its time. Beside the sessions, what the maintainer finds while using Armarius is put right as it comes, as in 0.6; a new field of work is not opened.
+Then the budgets in the workflow (27, **done** 2026-12-10) and the release (28, **done** 2026-12-11: the run made both ways, the update from 0.6.0 tried on copies, then the tag `v0.7.0` and the files of the build the maintainer tried put on armarius.app). What 0.7.0 leaves: the first reading of the folder at 100,000 books (12.2 minutes, budget 4 minutes), one letter typed on the line (246 ms, budget 250 ms), the progress of the first opening after an update shown for a third of its time. Beside the sessions, what the maintainer finds while using Armarius is put right as it comes, as in 0.6; a new field of work is not opened.
 
 ### macOS and Linux
 
