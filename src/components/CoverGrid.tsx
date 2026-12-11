@@ -7,6 +7,9 @@ import { useBookList, type BookListProps } from "../bookList";
 import { thumbUrl } from "../library";
 import { useLines, type LineSource } from "../lines";
 
+/** How long after the last scroll the covers take the pointer again. */
+const SCROLL_SETTLES_MS = 150;
+
 const GAP_X = 20;
 const GAP_Y = 28;
 const TEXT_HEIGHT = 58;
@@ -108,6 +111,30 @@ export function CoverGrid({ lib, ids, lines, scrollRef, onOpen, selection, onSel
   useLines(lines);
 
   useWheelZoom(scrollRef);
+
+  // While the wall scrolls, the covers do not take the pointer. A pointer held still over a
+  // scrolling wall passes over a cover at each frame, and each one lifts and shows its round mark
+  // (`:hover`): it is drawn apart from its row for that moment, then in it again. The window waits
+  // on the GPU for those drawings, the page itself idle: frames of 0.1 to 0.5 s, the most when the
+  // processor is busy elsewhere. Marked on the element itself, at each scroll: the wall is not
+  // drawn again for it.
+  useEffect(() => {
+    const scroller = scrollRef.current;
+    const box = boxRef.current;
+    if (!scroller || !box) return;
+    let settled: ReturnType<typeof setTimeout> | undefined;
+    const scrolled = () => {
+      box.dataset.scrolling = "";
+      clearTimeout(settled);
+      settled = setTimeout(() => delete box.dataset.scrolling, SCROLL_SETTLES_MS);
+    };
+    scroller.addEventListener("scroll", scrolled, { passive: true });
+    return () => {
+      scroller.removeEventListener("scroll", scrolled);
+      clearTimeout(settled);
+      delete box.dataset.scrolling;
+    };
+  }, [scrollRef]);
 
   useLayoutEffect(() => {
     const box = boxRef.current;
