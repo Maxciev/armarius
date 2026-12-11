@@ -624,7 +624,7 @@ The rules are those of the sessions before: one branch and one pull request each
 | 25 | The window shows what it asks (**done**, 2026-12-09) | `src/`, alone on it | 21, 24 |
 | 26 | Series, Authors and the rest from the index (**done**, 2026-12-10) | `src/`, `library.rs`, the commands of `lib.rs` that load the library | 25 |
 | 27 | The budgets in the workflow (**done**, 2026-12-10) | `.github/workflows/ci.yml`, `examples/measure.rs`, `scripts/first-file.mjs` (new) | 20, 26 |
-| 28 | Version 0.7 published (**prepared**, 2026-12-11) | the version, the documents | everything above merged |
+| 28 | Version 0.7 published (**done**, 2026-12-11) | the version, the documents | everything above merged |
 
 Sessions 20, 21 and 22 can run together. From 23 to 26 the sessions follow one another: they are one change, cut so that each pull request passes alone. If that change takes longer than the rest, what sessions 20 to 22 bring can be published by itself.
 
@@ -785,6 +785,8 @@ What only the maintainer can try before the tag, in the application's window, on
 4. **That build tried by the maintainer**: the list above, on the files of that run (`Armarius-signed`, `Armarius-macos`).
 5. **The tag and the publishing**: `git tag v0.7.0` on that commit of `main` and `git push origin v0.7.0` (the tag's own run of the workflow builds the same again; its files are not the ones published); then `node scripts/release.mjs publish 0.7.0 --run <id> --notes "<the notes of the journal>" --site D:/Armarius/armarius-site` (from a worktree the site is not the default `../armarius-site`), so that what is published is the build that was tried.
 6. **The website's page**: the line `v4Text` in `locales/en.json` and `locales/fr.json` (written in the journal), `node build.mjs` in `armarius-site`, `dist/` uploaded as usual.
+
+**Published on 2026-12-11**, the order above followed step by step, each on the maintainer's word in the session. (1) Pull request 68 merged, its jobs `checks` and `budgets` green: `main` at `5712685`. (2) The CI's run on that commit green, the job `macos` included (run 48842360595). (3) The release workflow run by hand on `main`, system "both": run 48844972087, the Windows installer signed and the Mac application signed. (4) That build tried by the maintainer on the real library: "Votre bibliothèque est prête : 1 836 livres, en 14 secondes"; the rest of the list above was not reported in the session. (5) The tag `v0.7.0` on `5712685`, pushed (its own run of the workflow, 48856440750, builds the same again; its files are not the ones published); then `publish 0.7.0 --run 48844972087` with the notes of the journal, run by the maintainer (the update key's password is theirs): the installer's code signature valid, the five files in `releases/0.7.0/`, `latest.json` and `downloads.json` at 0.7.0. (6) The website's line `v4Text` in English and French, `node build.mjs`, `dist/` uploaded by the maintainer; looked at online: `latest.json` and `downloads.json` at 0.7.0 with the notes, the installer, the disk image and the updater's archive served at the sizes of the files laid out, both pages with the new line. The website's change is commit `587bd67` of `armarius-site`, not pushed. Left from the list: the update on the synced folder, the updater itself from 0.6.0, a Mac.
 
 ### Two other ways, weighed
 
