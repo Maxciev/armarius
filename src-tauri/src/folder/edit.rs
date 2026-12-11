@@ -208,11 +208,16 @@ fn edited(card: &mut Card, edit: &Edit, title: &str, published: &Option<String>,
 }
 
 /// Gives the book a new cover (a JPEG already checked), saying where it comes from; the earlier
-/// cover is kept in the history.
+/// cover is kept in the history and in reserve next to the book, where the user still sees it and
+/// can put it back: a cover is never lost unasked.
 fn new_cover(library: &Path, data: &Path, id: i64, jpeg: &[u8], source: Message, now: i64) -> AppResult<Book> {
     let (location, mut open) = Open::book(library, data, id)?;
+    let earlier = fs::read(open.dir.join(COVER_FILE)).ok();
     open.keep(now, true)?;
     write_cover(&open.dir, jpeg)?;
+    if let Some(earlier) = earlier {
+        save_spare(&open.dir, &earlier)?;
+    }
     open.write(|card| {
         card.cover = Some(COVER_FILE.to_string());
         card.changed.insert("cover".into(), card::iso(now));
@@ -595,6 +600,32 @@ mod tests {
 
         undo(&library, &data, id).unwrap();
         assert_eq!(cover(&library, &data, id).unwrap(), before);
+        crate::folder::index::close(&data);
+        let _ = fs::remove_dir_all(tmp);
+    }
+
+    #[test]
+    fn a_cover_from_this_computer_keeps_the_earlier_one_in_reserve() {
+        let (tmp, library, data, id) = library("cover-file");
+        let before = cover(&library, &data, id).unwrap();
+        let picked = tmp.join("picked.png");
+        fs::write(&picked, png(60, 90)).unwrap();
+
+        set_cover(&library, &data, id, &picked, 1_795_429_800).unwrap();
+        assert_ne!(cover(&library, &data, id).unwrap(), before);
+        // both are there: the new one in use, the earlier one in reserve, to be put back at will
+        let kept = spares(&library, &data, id).unwrap();
+        assert_eq!(kept.len(), 1);
+        assert_eq!(spare_cover(&library, &data, id, &kept[0].name).unwrap(), before);
+
+        // a cover found online after it: the one from this computer goes into the reserve too
+        let jpeg = bookfile::to_jpeg(&png(50, 75)).unwrap();
+        let found = Cover { key: "apple:us:1".into(), w: 50, h: 75, kind: "apple".into(), full: "https://is1-ssl.mzstatic.com/x.jpg".into(), ..Default::default() };
+        let from_file = cover(&library, &data, id).unwrap();
+        set_cover_from(&library, &data, id, &found, 1_795_429_900, &|_| Ok(jpeg.clone())).unwrap();
+        let kept: Vec<Vec<u8>> = spares(&library, &data, id).unwrap().iter().map(|s| spare_cover(&library, &data, id, &s.name).unwrap()).collect();
+        assert_eq!(kept.len(), 2);
+        assert!(kept.contains(&before) && kept.contains(&from_file));
         crate::folder::index::close(&data);
         let _ = fs::remove_dir_all(tmp);
     }

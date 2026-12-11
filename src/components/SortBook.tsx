@@ -229,7 +229,7 @@ export function SortBook({ decision: d, choice, position, total, currentThumb, o
       setCoverError(e);
     }
   };
-  /** An image of this computer becomes the book's cover, as from the book's page; the one it replaces is kept in the history. */
+  /** An image of this computer becomes the book's cover, as from the book's page; the one it replaces is kept in reserve. */
   const [pickingFile, setPickingFile] = useState(false);
   const coverFromFile = async () => {
     if (bookId === undefined) return;
@@ -454,10 +454,10 @@ export function SortBook({ decision: d, choice, position, total, currentThumb, o
             onChoose={() => setDraft((c) => ({ ...c, cover: "current" }))}
             onView={() => setViewing("current")}
             after={
-              // the book's own cover (enlarged here, say) can be kept when another one is chosen
+              // the book's own cover is kept when another one is chosen, unless the user unticks this
               currentThumb ? (
                 <label className="cover-reserve small">
-                  <input type="checkbox" checked={cover !== "current" && reserve.includes("current")} disabled={cover === "current"} onChange={() => toggleReserve("current")} />
+                  <input type="checkbox" checked={cover !== "current" && !draft.dropCurrent} disabled={cover === "current"} onChange={() => setDraft((c) => ({ ...c, dropCurrent: !c.dropCurrent }))} />
                   {t("sort.coverReserve")}
                 </label>
               ) : null
