@@ -69,7 +69,7 @@ function EditDialog({ books, actions }: { books: readonly Book[]; actions: BookA
   // the keyboard: Escape closes, and Tab stays in the dialog while it is open
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
-    root.current?.querySelector<HTMLElement>("input, button")?.focus();
+    root.current?.querySelector<HTMLElement>(".edit-tag-new")?.focus();
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
@@ -245,7 +245,7 @@ function EditDialog({ books, actions }: { books: readonly Book[]; actions: BookA
             {t("book.cancel")}
           </button>
           <button type="submit" className="primary" disabled={!changing}>
-            {t("editMany.apply", { books: t("count.books", { count: changing }) })}
+            {t("editMany.apply", { books: t("count.books", { count: changing || books.length }) })}
           </button>
         </div>
       </form>

@@ -282,7 +282,7 @@ fn changed_by(card: &mut Card, change: &Change, at: usize, now: i64) -> Vec<&'st
         let name = tidy_text(&from.name);
         let start = if from.start.is_finite() { from.start } else { 1.0 };
         #[allow(clippy::cast_precision_loss)]
-        let series = (!name.is_empty()).then(|| SeriesRef { name, index: Some(start + at as f64) });
+        let series = (!name.is_empty()).then_some(SeriesRef { name, index: Some(start + at as f64) });
         if series != card.series {
             card.series = series;
             changed.push("series");
