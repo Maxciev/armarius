@@ -157,7 +157,10 @@
     "shelfName": "Nadaj półce nazwę.",
     "shelfSmart": "Inteligentna półka wypełnia się sama: nie można kłaść na niej książek ręcznie.",
     "searchNotReady": "Wyszukiwanie jest przygotowywane: biblioteka jest odczytywana jeszcze raz.",
-    "booksFailed": "Nie wykonano dla tych książek: {{detail}}"
+    "booksFailed": "Nie wykonano dla tych książek: {{detail}}",
+    "changedSince": "Zmienione od tego czasu: pozostawione bez zmian.",
+    "historyGone": "Jej wcześniejsza karta nie jest już przechowywana.",
+    "notInBin": "Nie udało się wyjąć z kosza ({{detail}})."
   },
   "missing": {
     "title": "Brakujące książki",
@@ -1340,7 +1343,9 @@
       "space": "Spacja",
       "delete": "Delete",
       "esc": "Esc"
-    }
+    },
+    "undo": "Cofnij ostatnią zmianę",
+    "redo": "Ponów to, co cofnięto"
   },
   "find": {
     "filters": "Filtry",
@@ -1413,7 +1418,9 @@
     "converting": "Konwersja do {{format}}",
     "of": "{{done}} z {{total}}",
     "seeBelow": "W toku: postęp i sposób zatrzymania są na dole menu.",
-    "opening": "Armarius czyta folder Twojej biblioteki. Postęp widać na dole menu."
+    "opening": "Armarius czyta folder Twojej biblioteki. Postęp widać na dole menu.",
+    "undoing": "Cofanie",
+    "redoing": "Ponawianie"
   },
   "said": {
     "title": "Komunikaty",
@@ -1462,5 +1469,32 @@
     "notCopied": "Nie udało się skopiować.",
     "settingNotSaved": "To ustawienie nie zostało zapisane.",
     "signInFailed": "Logowanie do Hardcover nie powiodło się."
+  },
+  "gesture": {
+    "edit": "Zmieniono: „{{name}}”",
+    "cover": "Nowa okładka: „{{name}}”",
+    "readOne": "Oznaczono jako przeczytaną: „{{name}}”",
+    "read": "Oznaczono jako przeczytane: {{books}}",
+    "unreadOne": "Oznaczono jako nieprzeczytaną: „{{name}}”",
+    "unread": "Oznaczono jako nieprzeczytane: {{books}}",
+    "removeOne": "Usunięto: „{{name}}”",
+    "remove": "Usunięto: {{books}}",
+    "shelfOn": "Odłożono na „{{name}}”: {{books}}",
+    "shelfOff": "Zdjęto z „{{name}}”: {{books}}",
+    "sent": "Wysłano do czytnika: {{books}}",
+    "converted": "Przekonwertowano do {{name}}",
+    "binEmptied": "Opróżniono kosz biblioteki",
+    "undo": "Cofnij",
+    "redo": "Ponów",
+    "undone": "Cofnięto — {{what}}",
+    "redone": "Ponowiono — {{what}}",
+    "nothing": "Nie ma czego cofnąć",
+    "nothingAgain": "Nie ma czego ponowić",
+    "kept": "{{what}} — tego nie można cofnąć",
+    "left": "Niektóre książki pozostawiono bez zmian: zmieniły się od tego czasu",
+    "stopped": "Zatrzymano. Ctrl+Z cofa resztę.",
+    "notStopped": "Nie udało się zatrzymać cofania",
+    "notUndone": "Nie udało się tego cofnąć",
+    "notRedone": "Nie udało się tego ponowić"
   }
 }

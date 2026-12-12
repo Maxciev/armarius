@@ -11,6 +11,7 @@ import { confirmFirst } from "./dialogs";
 import { enhanceMany } from "./components/EnhanceBar";
 import { errorMessage } from "./library";
 import { sayWhereItWent } from "./libraryBin";
+import { sayDone, sayWhat } from "./undo";
 
 /** How many failures are named one by one; the others are counted. */
 const NAMED = 10;
@@ -105,7 +106,11 @@ export function useBookActions({ changed, dropped, say, fail }: Options) {
     return {
       busy,
       /** Marks the books as read, or as not read. */
-      setRead: async (books: Book[], read: boolean) => (await toEach(books, read ? "read" : "unread")).count,
+      async setRead(books: Book[], read: boolean) {
+        const { count } = await toEach(books, read ? "read" : "unread");
+        if (count) await sayDone(sayWhat({ kind: read ? "read" : "unread", count, name: books.length === 1 ? books[0].title : "" }));
+        return count;
+      },
 
       /** Stops the books being marked or removed, after the one being done. */
       stop() {
@@ -120,7 +125,7 @@ export function useBookActions({ changed, dropped, say, fail }: Options) {
         const { count: removed, libraryBin } = await toEach(books, "remove");
         const one = removed === 1 && books.length === 1;
         // (all in the library's bin: the recycle bin is not named)
-        if (libraryBin < removed) say(one ? t("book.removed", { title: books[0].title }) : t("selection.removed", { count: removed }));
+        if (libraryBin < removed) await sayDone(one ? t("book.removed", { title: books[0].title }) : t("selection.removed", { count: removed }));
         if (libraryBin) sayWhereItWent("libraryBin", one ? { book: books[0].title } : { books: true });
         return removed;
       },

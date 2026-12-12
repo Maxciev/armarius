@@ -32,7 +32,8 @@
 //!   size, with no word, a word and a tag; the books of a series' page, an author's and a
 //!   cycle's (`find::ask` with their filter); ten books open in tabs found by their card's id
 //!   (`find::numbers_of`);
-//! - one book changed: its card written again, then `folder::index::refresh` timed;
+//! - one book changed: its card written again, then `folder::index::refresh` and the gesture noted
+//!   in the journal of Ctrl+Z (`folder::undo::record`) timed;
 //! - one book added: a file of a few bytes, through `folder::add::add` (the book taken away
 //!   again after each run, not timed);
 //! - the reading after an update: the index marked as made by an earlier version (which marks
@@ -54,7 +55,7 @@
 
 use armarius_lib::folder::card::Card;
 use armarius_lib::folder::find::{self, Filters};
-use armarius_lib::folder::{self, add, index};
+use armarius_lib::folder::{self, add, index, undo};
 use armarius_lib::library;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -549,6 +550,8 @@ fn main() {
     let dir = library_dir.join(&book.path);
     let original = fs::read(dir.join("book.json")).expect("the card");
     let mut n = 0;
+    // (the card written, kept for the gesture noted in the journal, as `edit::update_noted` notes it)
+    let written = std::cell::RefCell::new(None::<Card>);
     let (times, _) = timed(
         runs,
         || {
@@ -556,10 +559,16 @@ fn main() {
             let mut card = Card::read(&dir).expect("the card");
             card.title = format!("{} ({n})", book.title);
             card.write(&dir).expect("the card written");
+            *written.borrow_mut() = Some(card);
         },
-        || index::refresh(&library_dir, &data, book.id, &book.path).expect("refresh"),
+        || {
+            let now = index::refresh(&library_dir, &data, book.id, &book.path).expect("refresh");
+            let card = written.borrow_mut().take().expect("the card written");
+            let way = undo::Way::card(book.id, &card, "measured".into());
+            undo::record(&data, &library_dir, undo::What { kind: undo::Kind::Edit, count: 1, name: now.title }, vec![way], 0).expect("the gesture noted");
+        },
     );
-    table.push(Timing { key: "book-changed", name: "One book changed (`refresh`, after its card is written)".into(), times, note: String::new() });
+    table.push(Timing { key: "book-changed", name: "One book changed (`refresh` after its card is written, and its gesture noted for Ctrl+Z)".into(), times, note: String::new() });
     fs::write(dir.join("book.json"), &original).expect("the card put back");
     index::refresh(&library_dir, &data, book.id, &book.path).expect("refresh");
 

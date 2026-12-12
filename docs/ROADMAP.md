@@ -140,7 +140,6 @@ Done on 2026-12-02 (see the journal): every field searched, by field for those w
 - Merging two books that are the same one; attaching another format to a book.
 - A book dragged onto a shelf or onto the reader.
 - One action that renames every folder cleanly (`Author/Title`, without calibre's number).
-- Ctrl+Z takes back the last gesture, on any page: books marked, removed or put on a shelf, a card changed. Each book keeps its earlier cards; no key reaches them.
 
 ### The first opening, and what Armarius says
 

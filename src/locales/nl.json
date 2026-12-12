@@ -143,7 +143,10 @@
     "shelfName": "Geef de plank een naam.",
     "shelfSmart": "Een slimme plank vult zichzelf: je kunt er geen boeken met de hand op zetten.",
     "searchNotReady": "Het zoeken wordt voorbereid: de bibliotheek wordt één keer opnieuw gelezen.",
-    "booksFailed": "Niet gedaan voor deze boeken: {{detail}}"
+    "booksFailed": "Niet gedaan voor deze boeken: {{detail}}",
+    "changedSince": "Sindsdien gewijzigd: gelaten zoals het is.",
+    "historyGone": "De eerdere kaart wordt niet meer bewaard.",
+    "notInBin": "Kon niet uit de prullenbak worden gehaald ({{detail}})."
   },
   "missing": {
     "title": "Ontbrekende boeken",
@@ -1212,7 +1215,9 @@
       "space": "Spatie",
       "delete": "Delete",
       "esc": "Esc"
-    }
+    },
+    "undo": "Laatste wijziging ongedaan maken",
+    "redo": "Ongedaan gemaakte opnieuw doen"
   },
   "find": {
     "filters": "Filters",
@@ -1285,7 +1290,9 @@
     "converting": "Omzetten naar {{format}}",
     "of": "{{done}} van {{total}}",
     "seeBelow": "Bezig: hoe ver het is en hoe je het stopt, staat onderaan het menu.",
-    "opening": "Armarius leest je bibliotheekmap. Hoe ver het is, staat onderaan het menu."
+    "opening": "Armarius leest je bibliotheekmap. Hoe ver het is, staat onderaan het menu.",
+    "undoing": "Ongedaan maken",
+    "redoing": "Opnieuw doen"
   },
   "said": {
     "title": "Meldingen",
@@ -1334,5 +1341,32 @@
     "notCopied": "Kopiëren is niet gelukt.",
     "settingNotSaved": "Deze instelling is niet bewaard.",
     "signInFailed": "Aanmelden bij Hardcover is niet gelukt."
+  },
+  "gesture": {
+    "edit": "Bewerkt: ‘{{name}}’",
+    "cover": "Nieuwe omslag: ‘{{name}}’",
+    "readOne": "Als gelezen gemarkeerd: ‘{{name}}’",
+    "read": "Als gelezen gemarkeerd: {{books}}",
+    "unreadOne": "Als ongelezen gemarkeerd: ‘{{name}}’",
+    "unread": "Als ongelezen gemarkeerd: {{books}}",
+    "removeOne": "Verwijderd: ‘{{name}}’",
+    "remove": "Verwijderd: {{books}}",
+    "shelfOn": "Op ‘{{name}}’ gezet: {{books}}",
+    "shelfOff": "Van ‘{{name}}’ gehaald: {{books}}",
+    "sent": "Naar de e-reader gestuurd: {{books}}",
+    "converted": "Omgezet naar {{name}}",
+    "binEmptied": "Prullenbak van de bibliotheek geleegd",
+    "undo": "Ongedaan maken",
+    "redo": "Opnieuw",
+    "undone": "Ongedaan gemaakt — {{what}}",
+    "redone": "Opnieuw gedaan — {{what}}",
+    "nothing": "Niets om ongedaan te maken",
+    "nothingAgain": "Niets om opnieuw te doen",
+    "kept": "{{what}} — dit kan niet ongedaan worden gemaakt",
+    "left": "Sommige boeken zijn gelaten zoals ze waren: ze zijn sindsdien gewijzigd",
+    "stopped": "Gestopt. Ctrl+Z maakt de rest ongedaan.",
+    "notStopped": "Ongedaan maken kon niet worden gestopt",
+    "notUndone": "Dit kon niet ongedaan worden gemaakt",
+    "notRedone": "Dit kon niet opnieuw worden gedaan"
   }
 }

@@ -852,7 +852,7 @@ The rules are those of the sessions before: one branch and one pull request each
 | 30 | The first reading | `library.rs` (`make_thumb`), `folder/index.rs`, `examples/measure.rs` | nothing |
 | 31 | Named values (**done**, 2026-12-12) | `src/App.css`, alone on it | nothing |
 | 32 | The Library leaves `App.tsx` (**done**, 2026-12-12) | `src/App.tsx`, new files in `src/` | nothing |
-| 33 | Ctrl+Z | `folder/edit.rs`, a new `folder/undo.rs`, `lib.rs`, `src/gestures.ts`, the two stand-ins | 32 |
+| 33 | Ctrl+Z (**done**, 2026-12-12) | `folder/edit.rs`, a new `folder/undo.rs`, `lib.rs`, `src/gestures.ts`, the two stand-ins | 32 |
 | 34 | Several books edited at once | `folder/edit.rs`, `lib.rs`, `SelectionBar.tsx`, a new dialog | 33 |
 | 35 | The Library's head, and the wall grouped | `folder/find.rs`, the Library page, `FindControls.tsx`, `CoverGrid.tsx` | 31, 32 |
 | 36 | A page of tags | `folder/find.rs`, `folder/index.rs`, `GroupGrid.tsx`, a new page | 34, 35 |
@@ -929,6 +929,11 @@ Each book keeps its earlier cards (`history/`), a removed book is in a bin, a sh
 - Not taken back, and said so in the journal: a book sent to an e-reader, a conversion, a bin emptied.
 
 Done when: tests take back a card changed, 50 books marked read, a book removed, books put on a shelf, and refuse a card changed since; a book changed stays within its budget of 20 ms.
+
+**Done on 2026-12-12** (see the journal, "Ctrl+Z"), tried in a browser on the test library and not in the application's window. The journal is `src-tauri/src/folder/undo.rs`: one small file a gesture in the data folder (`<data>/gestures/`), the last fifty of every library opened on this computer, each naming its books and how each comes back. The ten tests of the done-when are there (a card changed, a cover with its card, 50 books marked read in one gesture, a book removed from the library's bin and one from the system's, books put on a shelf, a card changed since refused and said, a gesture stopped halfway, what is not taken back, the fifty kept); seven tests of the window in `src/undo.test.tsx`. A book changed at 100,000 books: **11.4 ms** before, **9.1 ms** after, the gesture noted (budget 20 ms); the workflow's ceiling (2.3 ms at 10,000 books) is not raised. **What session 34 stands on: how a command notes a gesture.**
+- A command that changes books calls each book's writer in its `_noted` form (`edit::update_noted`, `set_cover_noted`, `set_cover_from_noted`, `use_spare_noted`, `set_read_noted`, `remove_noted`), which pushes into a `Vec<undo::Way>` how that book comes back: the entry of `history/` the writer kept and the card as written (`Way::Card`), the mark of reading before (`Way::Reading`), the book's place in a bin (`Way::Bin`). A writer of its own does as they do: `Open::keep` gives the entry, then `undo::Way::card(id, &card, kept)` once the card is written.
+- Once every book is written, the command calls **once** `undo::record(data, library, What { kind, count, name }, ways, now)`; in `lib.rs`, `note_gesture` does it and notes a failure in the faults, never failing the gesture. One call is one entry, one Ctrl+Z, however many books: the edit of 300 books is one `record` with 300 ways, never one a book. Session 34 adds its `Kind` (say `EditMany`) and its message (`gesture.*` in the 17 languages, `sayWhat` in `src/undo.ts`); a book a gesture did not change gives no way.
+- The window says the gesture with `sayDone(text)` (`src/undo.ts`), which adds "Undo" for that gesture. A book taken back is changed in the window as the index answers it (`useTakingBack` in `App.tsx`; a book's page listens with `onTurned`). In the two stand-ins (`src/testing/backend.ts`, `src/devMock.ts`), a command that is a gesture is named in the list each keeps, so that Ctrl+Z puts back what it held before.
 
 ### 34. Several books edited at once
 

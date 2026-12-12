@@ -12,6 +12,7 @@ import { cycleOf, errorMessage, fmtBytes, IMAGE_EXTENSIONS, thumbUrl, type Shelf
 import { readableFormat } from "../reading";
 import { confirmFirst } from "../dialogs";
 import { say, sayFailed } from "../messages";
+import { onTurned, sayDone, sayWhat } from "../undo";
 import { sayWhereItWent } from "../libraryBin";
 import type { Shelves } from "../finding";
 import { BookShelves } from "./Shelves";
@@ -146,6 +147,8 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onChanged
       return null;
     }
   }, [id]);
+  // a gesture taken back by Ctrl+Z (or done again) that changed this book: shown as it is now
+  useEffect(() => onTurned((ids) => void (ids.includes(id) && load())), [id, load]);
   /** Reads the book again and tells the library, which changes this book alone. */
   const reload = useCallback(async () => {
     const found = await load();
@@ -219,7 +222,7 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onChanged
   }, [stamp]);
 
   /** Runs a change, then shows the book as it is now. */
-  const change = async (action: () => Promise<unknown>, done: string | null) => {
+  const change = async (action: () => Promise<unknown>, done: string | null, gesture = true) => {
     setBusy(true);
     setError(null);
     try {
@@ -227,7 +230,9 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onChanged
       await reload();
       loadSpares();
       setCoverStamp((n) => n + 1);
-      if (done) say(done, { about: details?.book.title });
+      // (a gesture of the journal is said with "Undo"; the book's own undo is not one)
+      if (done && gesture) await sayDone(done, { about: details?.book.title });
+      else if (done) say(done, { about: details?.book.title });
       return true;
     } catch (e) {
       setError(e);
@@ -443,11 +448,16 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onChanged
             <button type="button" className="secondary" onClick={() => revealItemInDir(details.folder).catch(setError)}>
               {t("book.openFolder")}
             </button>
-            <button type="button" className="secondary" onClick={() => change(() => invoke("book_set_read", { id, read: b.read !== "read" }), null)} disabled={busy}>
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => change(() => invoke("book_set_read", { id, read: b.read !== "read" }), sayWhat({ kind: b.read === "read" ? "unread" : "read", count: 1, name: b.title }))}
+              disabled={busy}
+            >
               {b.read === "read" ? t("book.markUnread") : t("book.markRead")}
             </button>
             {details.history > 0 ? (
-              <button type="button" className="secondary" onClick={() => change(() => invoke("book_undo", { id }), t("book.undone"))} disabled={busy}>
+              <button type="button" className="secondary" onClick={() => change(() => invoke("book_undo", { id }), t("book.undone"), false)} disabled={busy}>
                 {t("book.undo")}
               </button>
             ) : null}

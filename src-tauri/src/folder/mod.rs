@@ -36,6 +36,7 @@ pub mod ncnn;
 pub mod order;
 pub mod overlap;
 pub mod shelves;
+pub mod undo;
 pub mod watch;
 
 use crate::error::{AppError, AppResult};

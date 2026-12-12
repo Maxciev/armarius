@@ -9,6 +9,7 @@ use super::apply::{Fetch, save_spare, spare_covers, tidy, write_cover};
 use super::bin::{self, Gone};
 use super::card::{self, BookFile, COVER_FILE, Card, Open, Reading, SeriesRef, history};
 use super::index;
+use super::undo::Way;
 use crate::bookfile;
 use crate::calibre::Book;
 use crate::error::{AppError, AppResult};
@@ -124,6 +125,12 @@ pub(crate) fn tidy_date(raw: &Option<String>) -> AppResult<Option<String>> {
 /// Writes an edit made by hand into the book's card. Fields that did not change are left alone
 /// (with what they say about their source); a card that does not change is not rewritten.
 pub fn update(library: &Path, data: &Path, id: i64, edit: &Edit, now: i64) -> AppResult<Book> {
+    update_noted(library, data, id, edit, now, &mut Vec::new())
+}
+
+/// `update`, noting in `noted` how the change is taken back, for the journal of gestures
+/// (`undo.rs`): nothing when the card did not change.
+pub fn update_noted(library: &Path, data: &Path, id: i64, edit: &Edit, now: i64, noted: &mut Vec<Way>) -> AppResult<Book> {
     let title = tidy_text(&edit.title);
     if title.is_empty() {
         return Err(AppError::new("emptyTitle", ""));
@@ -136,8 +143,9 @@ pub fn update(library: &Path, data: &Path, id: i64, edit: &Edit, now: i64) -> Ap
     if edited(&mut open.card.clone(), edit, &title, &published, now).is_empty() {
         return Ok(index::view(id, &location.folder, &open.card, open.dir.join(COVER_FILE).is_file()));
     }
-    open.keep(now, false)?;
+    let kept = open.keep(now, false)?;
     let folder = tidy(library, &location.folder, &mut open, change)?;
+    noted.push(Way::card(id, &open.card, kept));
     index::refresh(library, data, id, &folder)
 }
 
@@ -210,10 +218,10 @@ fn edited(card: &mut Card, edit: &Edit, title: &str, published: &Option<String>,
 /// Gives the book a new cover (a JPEG already checked), saying where it comes from; the earlier
 /// cover is kept in the history and in reserve next to the book, where the user still sees it and
 /// can put it back: a cover is never lost unasked.
-fn new_cover(library: &Path, data: &Path, id: i64, jpeg: &[u8], source: Message, now: i64) -> AppResult<Book> {
+fn new_cover(library: &Path, data: &Path, id: i64, jpeg: &[u8], source: Message, now: i64, noted: &mut Vec<Way>) -> AppResult<Book> {
     let (location, mut open) = Open::book(library, data, id)?;
     let earlier = fs::read(open.dir.join(COVER_FILE)).ok();
-    open.keep(now, true)?;
+    let kept = open.keep(now, true)?;
     write_cover(&open.dir, jpeg)?;
     if let Some(earlier) = earlier {
         save_spare(&open.dir, &earlier)?;
@@ -223,17 +231,23 @@ fn new_cover(library: &Path, data: &Path, id: i64, jpeg: &[u8], source: Message,
         card.changed.insert("cover".into(), card::iso(now));
         card.sources.insert("cover".into(), vec![source.clone()]);
     })?;
+    noted.push(Way::card(id, &open.card, kept));
     index::refresh(library, data, id, &location.folder)
 }
 
 /// Gives the book the image in `image` (any format Armarius reads) as its cover.
 pub fn set_cover(library: &Path, data: &Path, id: i64, image: &Path, now: i64) -> AppResult<Book> {
+    set_cover_noted(library, data, id, image, now, &mut Vec::new())
+}
+
+/// `set_cover`, noting how it is taken back (see `update_noted`).
+pub fn set_cover_noted(library: &Path, data: &Path, id: i64, image: &Path, now: i64, noted: &mut Vec<Way>) -> AppResult<Book> {
     located(data, id)?;
     if fs::metadata(image).is_ok_and(|m| m.len() > MAX_IMAGE_BYTES) {
         return Err(AppError::new("badImage", image.display()));
     }
     let jpeg = fs::read(image).ok().and_then(|bytes| bookfile::to_jpeg(&bytes)).ok_or_else(|| AppError::new("badImage", image.display()))?;
-    new_cover(library, data, id, &jpeg, Message::new("manual"), now)
+    new_cover(library, data, id, &jpeg, Message::new("manual"), now, noted)
 }
 
 /// The covers the sources hold for one book.
@@ -267,10 +281,15 @@ pub fn search_covers(library: &Path, data: &Path, id: i64, net: &Net, asking: &d
 
 /// Gives the book a cover found by `search_covers`; the earlier cover is kept in the history.
 pub fn set_cover_from(library: &Path, data: &Path, id: i64, cover: &Cover, now: i64, fetch: Fetch) -> AppResult<Book> {
+    set_cover_from_noted(library, data, id, cover, now, fetch, &mut Vec::new())
+}
+
+/// `set_cover_from`, noting how it is taken back (see `update_noted`).
+pub fn set_cover_from_noted(library: &Path, data: &Path, id: i64, cover: &Cover, now: i64, fetch: Fetch, noted: &mut Vec<Way>) -> AppResult<Book> {
     located(data, id)?;
     // what can fail is done before the first write, and the download before the book is held
     let jpeg = fetch(cover)?;
-    new_cover(library, data, id, &jpeg, Message::new("coverOnline").with("kind", cover.kind.as_str()).with("url", cover.full.as_str()), now)
+    new_cover(library, data, id, &jpeg, Message::new("coverOnline").with("kind", cover.kind.as_str()).with("url", cover.full.as_str()), now, noted)
 }
 
 /// A cover kept in reserve for a book.
@@ -366,6 +385,11 @@ pub fn reserve_cover(library: &Path, data: &Path, id: i64, cover: &Cover, fetch:
 /// Puts a cover of the reserve in use: it becomes the book's cover, and the cover it replaces
 /// takes its place in the reserve. The earlier state is kept in the history as well.
 pub fn use_spare(library: &Path, data: &Path, id: i64, name: &str, now: i64) -> AppResult<Book> {
+    use_spare_noted(library, data, id, name, now, &mut Vec::new())
+}
+
+/// `use_spare`, noting how it is taken back (see `update_noted`).
+pub fn use_spare_noted(library: &Path, data: &Path, id: i64, name: &str, now: i64, noted: &mut Vec<Way>) -> AppResult<Book> {
     let (location, mut open) = Open::book(library, data, id)?;
     let dir = open.dir.clone();
     let spare = spare_file(&dir, name)?;
@@ -373,7 +397,7 @@ pub fn use_spare(library: &Path, data: &Path, id: i64, name: &str, now: i64) -> 
     let bytes = fs::read(&spare)?;
     let jpeg = if bytes.starts_with(&[0xFF, 0xD8]) { bytes } else { bookfile::to_jpeg(&bytes).ok_or_else(|| AppError::new("coverUnavailable", name))? };
     let earlier = fs::read(dir.join(COVER_FILE)).ok();
-    open.keep(now, true)?;
+    let kept = open.keep(now, true)?;
     write_cover(&dir, &jpeg)?;
     fs::remove_file(&spare)?;
     if let Some(earlier) = earlier {
@@ -384,16 +408,27 @@ pub fn use_spare(library: &Path, data: &Path, id: i64, name: &str, now: i64) -> 
         card.changed.insert("cover".into(), card::iso(now));
         card.sources.remove("cover");
     })?;
+    noted.push(Way::card(id, &open.card, kept));
     index::refresh(library, data, id, &location.folder)
 }
 
 /// Marks the book as read, or as not read, on the user's word.
 pub fn set_read(library: &Path, data: &Path, id: i64, read: bool, now: i64) -> AppResult<Book> {
+    set_read_noted(library, data, id, read, now, &mut Vec::new())
+}
+
+/// `set_read`, noting how it is taken back: the mark the card had before (no entry of
+/// `history/` is kept for a mark of reading, as before).
+pub fn set_read_noted(library: &Path, data: &Path, id: i64, read: bool, now: i64, noted: &mut Vec<Way>) -> AppResult<Book> {
     let (location, mut open) = Open::book(library, data, id)?;
-    open.write(|card| {
+    let before = open.card.clone();
+    let wrote = open.write(|card| {
         card.reading = read.then(|| Reading { status: "read".into(), percent: None, date: Some(card::iso(now)), source: None });
         card.changed.insert("reading".into(), card::iso(now));
     })?;
+    if wrote {
+        noted.push(Way::reading(id, &before, &open.card));
+    }
     index::refresh(library, data, id, &location.folder)
 }
 
@@ -433,6 +468,11 @@ pub fn remove(library: &Path, data: &Path, id: i64) -> AppResult<Gone> {
 /// Removes a book, its folder being offered first to `system` (the system's recycle bin, or a
 /// test's), then to the library's bin when `system` refuses it.
 pub(crate) fn remove_with(library: &Path, data: &Path, id: i64, system: &dyn Fn(&Path) -> Result<(), String>) -> AppResult<Gone> {
+    remove_noted(library, data, id, system, &mut Vec::new())
+}
+
+/// `remove_with`, noting how the book comes back: out of the library's bin, or the system's.
+pub(crate) fn remove_noted(library: &Path, data: &Path, id: i64, system: &dyn Fn(&Path) -> Result<(), String>, noted: &mut Vec<Way>) -> AppResult<Gone> {
     let location = located(data, id)?;
     let dir = library.join(&location.folder);
     // (no writer of the book is at work while its folder goes)
@@ -442,12 +482,13 @@ pub(crate) fn remove_with(library: &Path, data: &Path, id: i64, system: &dyn Fn(
     if location.folder.split('/').count() != 2 || !dir.join(card::CARD_FILE).is_file() {
         return Err(AppError::new("badCard", dir.display()));
     }
-    let title = card.map(|card| card.title).unwrap_or_default();
-    let gone = bin::away(library, &dir, bin::Kind::Book, &title, system).map_err(|e| AppError::new("trashFailed", e))?;
+    let (uuid, title) = card.map(|card| (card.id, card.title)).unwrap_or_default();
+    let (gone, entry) = bin::away_noted(library, &dir, None, bin::Kind::Book, &title, system).map_err(|e| AppError::new("trashFailed", e))?;
     if let Some(author) = dir.parent() {
         let _ = fs::remove_dir(author);
     }
     index::forget(data, id)?;
+    noted.push(Way::Bin { id, book: uuid, title, folder: location.folder, entry });
     Ok(gone)
 }
 
@@ -482,6 +523,9 @@ pub struct EachDone {
     pub failed: Vec<EachFailed>,
     /// True when it was stopped before the last book: the books after were not touched.
     pub stopped: bool,
+    /// How each book changed is taken back, for the journal of gestures (not sent to the window).
+    #[serde(skip)]
+    pub ways: Vec<Way>,
 }
 
 #[derive(Serialize, Debug)]
@@ -519,8 +563,8 @@ pub fn to_each(
             break;
         }
         let result = still_named(library, data, book).and_then(|()| match what {
-            ToEach::Read | ToEach::Unread => set_read(library, data, book.id, what == ToEach::Read, now).map(|book| Did::Changed(Box::new(book))),
-            ToEach::Remove => remove_with(library, data, book.id, system).map(Did::Removed),
+            ToEach::Read | ToEach::Unread => set_read_noted(library, data, book.id, what == ToEach::Read, now, &mut done.ways).map(|book| Did::Changed(Box::new(book))),
+            ToEach::Remove => remove_noted(library, data, book.id, system, &mut done.ways).map(Did::Removed),
         });
         match result {
             Ok(Did::Changed(now)) => done.changed.push(*now),
