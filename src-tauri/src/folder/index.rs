@@ -1310,6 +1310,53 @@ pub fn forget(data: &Path, id: i64) -> AppResult<()> {
     Ok(())
 }
 
+/// Marks the books about to change folders (`names::rename_all`) as cards to be read again, and
+/// gives back when each card was last written, for `moved`. Should Armarius be stopped before
+/// `moved`, the next opening finds rows marked (`stale`) and reads the folder, which finds each
+/// book where it is by its card's id: a folder renamed is never lost to the index.
+pub(crate) fn moving(data: &Path, ids: &[i64]) -> AppResult<Vec<(i64, i64)>> {
+    let mut conn = open(data)?;
+    let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    let mut times = Vec::with_capacity(ids.len());
+    {
+        let mut read = tx.prepare_cached("SELECT card_mtime FROM books WHERE id = ?1")?;
+        let mut mark = tx.prepare_cached("UPDATE books SET card_mtime = -1 WHERE id = ?1")?;
+        for id in ids {
+            if let Some(time) = read.query_row([id], |r| r.get::<_, i64>(0)).optional()? {
+                // (a row marked already, by a renaming cut before, stays marked: `moved` will not unmark it)
+                times.push((*id, time));
+                mark.execute([id])?;
+            }
+        }
+    }
+    tx.commit()?;
+    Ok(times)
+}
+
+/// The books renamed (id → its folder now) in one write, without reading their cards: their
+/// folder, its key and the line the window shows; then the marks `moving` set are taken away
+/// (`times`, as it gave them back), for the books renamed and for those that were not.
+pub(crate) fn moved(data: &Path, moves: &[(i64, String)], times: &[(i64, i64)]) -> AppResult<()> {
+    let mut conn = open(data)?;
+    let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    {
+        let mut view = tx.prepare_cached("SELECT view FROM books WHERE id = ?1")?;
+        let mut write = tx.prepare_cached("UPDATE books SET folder = ?2, folder_key = ?3, view = ?4 WHERE id = ?1")?;
+        for (id, folder) in moves {
+            let Some(json) = view.query_row([id], |r| r.get::<_, String>(0)).optional()? else { continue };
+            let mut line: serde_json::Value = serde_json::from_str(&json).map_err(|e| AppError::new("internal", e))?;
+            line["path"] = serde_json::Value::String(folder.clone());
+            write.execute(params![id, folder, names::key(folder), line.to_string()])?;
+        }
+        let mut unmark = tx.prepare_cached("UPDATE books SET card_mtime = ?2 WHERE id = ?1 AND card_mtime = -1")?;
+        for (id, time) in times {
+            unmark.execute(params![id, time])?;
+        }
+    }
+    tx.commit()?;
+    Ok(())
+}
+
 /// Updates one book's row after its card (or folder, or cover) was changed here.
 pub fn refresh(library: &Path, data: &Path, id: i64, folder: &str) -> AppResult<Book> {
     let dir = library.join(folder);

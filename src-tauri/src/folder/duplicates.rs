@@ -9,20 +9,21 @@
 //! Hyperion" sharing one, in a real library) for it to count only next to the title.
 //!
 //! Nothing is removed on Armarius's own word. The user keeps one; the formats it lacks are copied
-//! into it from the other, which then goes to the system's recycle bin, whole.
+//! into it from the other, its card takes what the user chose of the other's field by field
+//! (`merge.rs`), and the other then goes to the system's recycle bin, whole.
 
-use super::card::{self, BookFile, COVER_FILE, Card, Open};
-use super::create::copy_checked;
-use super::{edit, index, lock};
+use super::card::{self, COVER_FILE, Card};
+use super::index;
+use super::merge::{self, Picks};
+use super::undo::Way;
 use crate::calibre::Book;
 use crate::error::{AppError, AppResult};
 use crate::sorting::evidence::CoverSize;
 use crate::titles;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, AtomicU64};
 
 /// Pairs the user said are not the same book, kept with the library.
 const IGNORED_FILE: &str = ".armarius/not-duplicates.json";
@@ -313,156 +314,38 @@ pub struct Merged {
     pub book: Book,
     /// The formats the book kept received from the others.
     pub formats: Vec<String>,
-    /// How many books went to the recycle bin.
-    pub removed: usize,
+    /// The numbers of the books that went to the recycle bin.
+    pub gone: Vec<i64>,
     /// How many of them went to the library's bin, not the system's (the disk has none).
     pub library_bin: usize,
 }
 
-/// A name for a file that is free in this folder: the name itself, else "name (2).ext"…
-fn free_name(dir: &Path, name: &str) -> String {
-    if !dir.join(name).exists() {
-        return name.to_string();
-    }
-    let (stem, ext) = name.rsplit_once('.').map_or((name, String::new()), |(stem, ext)| (stem, format!(".{ext}")));
-    (2..).map(|n| format!("{stem} ({n}){ext}")).find(|candidate| !dir.join(candidate).exists()).expect("a free name")
+/// One of the books made one with the book kept, and what the user chose of its card.
+#[derive(Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct Other {
+    pub id: i64,
+    #[serde(default)]
+    pub picks: Picks,
 }
 
-/// Keeps one book of several taken for the same: it receives the formats it lacks and what its
-/// card does not say, then the others go to the system's recycle bin, whole (or to the library's
-/// own where the disk has none, as a book removed).
-pub fn merge(library: &Path, data: &Path, keep: i64, others: &[i64], now: i64) -> AppResult<Merged> {
-    merge_with(library, data, keep, others, now, &super::bin::system)
-}
-
-pub(crate) fn merge_with(library: &Path, data: &Path, keep: i64, others: &[i64], now: i64, system: &dyn Fn(&Path) -> Result<(), String>) -> AppResult<Merged> {
-    let place = |id: i64| index::by_id(data, id)?.ok_or_else(|| AppError::new("bookNotInLibrary", id));
-    if others.is_empty() || others.contains(&keep) {
+/// Keeps one book of several taken for the same: each other one is made one with it in turn
+/// (`merge::merge_noted`: it receives the formats it lacks, its card takes what the user chose
+/// field by field, and the other goes to the system's recycle bin, whole, or to the library's
+/// own where the disk has none). Each step is noted in `noted`: one gesture takes it all back.
+pub fn merge_noted(library: &Path, data: &Path, keep: i64, others: &[Other], now: i64, system: &dyn Fn(&Path) -> Result<(), String>, noted: &mut Vec<Way>) -> AppResult<Merged> {
+    if others.is_empty() || others.iter().any(|o| o.id == keep) {
         return Err(AppError::new("internal", "nothing to merge"));
     }
-    let kept = place(keep)?;
-    let dir = library.join(&kept.folder);
-    // every book of the merge is held to the end: none changes while it is read, copied or removed
-    let mut held = vec![lock::book(&Card::read(&dir)?.id)];
-    let mut places = Vec::new();
-    for id in others {
-        let location = place(*id)?;
-        held.push(lock::book(&Card::read(&library.join(&location.folder))?.id));
-        places.push((*id, location));
+    let mut done = Merged { book: index::books(data, &[keep])?.pop().ok_or_else(|| AppError::new("bookNotInLibrary", keep))?, formats: Vec::new(), gone: Vec::new(), library_bin: 0 };
+    for other in others {
+        let merged = merge::merge_noted(library, data, keep, other.id, &other.picks, now, system, noted)?;
+        done.formats.extend(merged.formats);
+        done.gone.push(merged.gone);
+        done.library_bin += usize::from(merged.bin == super::bin::Gone::LibraryBin);
+        done.book = merged.book;
     }
-    let _held = lock::hold(held);
-    let mut open = Open::at(&dir)?;
-    let card = open.card.clone();
-    // everything is read before anything is written
-    let mut sources = Vec::new();
-    for (id, location) in places {
-        let from = library.join(&location.folder);
-        sources.push((id, Card::read(&from)?, from));
-    }
-
-    let (cancel, copied) = (AtomicBool::new(false), AtomicU64::new(0));
-    let mut formats = Vec::new();
-    let mut written: Vec<PathBuf> = Vec::new();
-    let mut added: Vec<BookFile> = Vec::new();
-    let mut cover_taken = false;
-    let outcome = (|| -> AppResult<()> {
-        for (_, other, from) in &sources {
-            for file in &other.files {
-                if card.files.iter().chain(&added).any(|f| f.format.eq_ignore_ascii_case(&file.format)) {
-                    continue;
-                }
-                let name = free_name(&dir, &file.name);
-                let target = dir.join(&name);
-                let (sha256, size) = copy_checked(&from.join(&file.name), &target, &cancel, &copied).map_err(|e| AppError::new("duplicateCopyFailed", e))?;
-                written.push(target);
-                added.push(BookFile { name, format: file.format.to_uppercase(), size, sha256: Some(sha256), converted: None });
-                formats.push(file.format.to_uppercase());
-            }
-            if !dir.join(COVER_FILE).is_file() && from.join(COVER_FILE).is_file() {
-                // checked and on the disk like the files: the folder it comes from is about to go
-                copy_checked(&from.join(COVER_FILE), &dir.join(COVER_FILE), &cancel, &copied).map_err(|e| AppError::new("duplicateCopyFailed", e))?;
-                written.push(dir.join(COVER_FILE));
-                cover_taken = true;
-            }
-        }
-        Ok(())
-    })();
-    if let Err(e) = outcome {
-        // nothing half done: what was copied is taken back, and no book is removed
-        for path in &written {
-            let _ = fs::remove_file(path);
-        }
-        return Err(e);
-    }
-
-    // what the card kept does not say is taken from the others; what it says stays
-    let stamp = card::iso(now);
-    let fill = |card: &mut Card| {
-        let before = card.clone();
-        for file in &added {
-            if !card.files.iter().any(|f| f.name == file.name) {
-                card.files.push(file.clone());
-            }
-        }
-        for (_, other, _) in &sources {
-            let rank = |r: &Option<card::Reading>| r.as_ref().map_or(0, |r| if r.status == "read" { 2 } else { 1 });
-            if rank(&other.reading) > rank(&card.reading) {
-                card.reading = other.reading.clone();
-            }
-            if card.description.as_ref().is_none_or(|d| d.trim().is_empty()) {
-                card.description = other.description.clone();
-            }
-            card.series = card.series.take().or_else(|| other.series.clone());
-            card.cycle = card.cycle.take().or_else(|| other.cycle.clone());
-            card.published = card.published.take().or_else(|| other.published.clone());
-            card.publisher = card.publisher.take().or_else(|| other.publisher.clone());
-            card.rating = card.rating.or(other.rating);
-            if card.tags.is_empty() {
-                card.tags = other.tags.clone();
-            }
-            for (kind, value) in &other.identifiers {
-                card.identifiers.entry(kind.clone()).or_insert_with(|| value.clone());
-            }
-        }
-        if cover_taken {
-            card.cover = Some(COVER_FILE.to_string());
-        }
-        if *card != before {
-            for (field, differs) in [
-                ("files", card.files != before.files),
-                ("reading", card.reading != before.reading),
-                ("description", card.description != before.description),
-                ("series", card.series != before.series),
-                ("cycle", card.cycle != before.cycle),
-                ("published", card.published != before.published),
-                ("publisher", card.publisher != before.publisher),
-                ("rating", card.rating != before.rating),
-                ("tags", card.tags != before.tags),
-                ("identifiers", card.identifiers != before.identifiers),
-                ("cover", card.cover != before.cover),
-            ] {
-                if differs {
-                    card.changed.insert(field.into(), stamp.clone());
-                }
-            }
-        }
-    };
-    let mut merged = card.clone();
-    fill(&mut merged);
-    if merged != card {
-        open.keep(now, false)?;
-        open.write(fill)?;
-    }
-    let book = index::refresh(library, data, keep, &kept.folder)?;
-
-    let (mut removed, mut library_bin) = (0, 0);
-    for (id, _, _) in &sources {
-        if edit::remove_with(library, data, *id, system)? == super::bin::Gone::LibraryBin {
-            library_bin += 1;
-        }
-        removed += 1;
-    }
-    Ok(Merged { book, formats, removed, library_bin })
+    Ok(done)
 }
 
 #[cfg(test)]
@@ -470,6 +353,7 @@ mod tests {
     use super::*;
     use crate::bookfile::tests::{MORT_OPF, png, write_epub};
     use crate::folder::bin::{self, tests::folder_bytes};
+    use crate::folder::card::BookFile;
     use crate::folder::{self, add};
 
     #[test]
@@ -534,18 +418,21 @@ mod tests {
         // second goes to the library's bin (the system's refuses it: a disk without one)
         let before = folder_bytes(&dir);
         let refuses = |_: &Path| Err("this disk has no recycle bin".to_string());
-        let done = merge_with(&library, &data, first, &[second], 1_795_500_000, &refuses).unwrap();
-        assert_eq!((done.formats.clone(), done.removed, done.library_bin), (vec!["AZW3".to_string()], 1, 1));
+        let mut ways = Vec::new();
+        let done = merge_noted(&library, &data, first, &[Other { id: second, picks: Picks::default() }], 1_795_500_000, &refuses, &mut ways).unwrap();
+        assert_eq!((done.formats.clone(), done.gone.clone(), done.library_bin), (vec!["AZW3".to_string()], vec![second], 1));
+        // the formats brought, the card, the book removed: each taken back by Ctrl+Z
+        assert_eq!(ways.len(), 3);
         assert_eq!(done.book.formats, vec!["AZW3", "EPUB"]);
         assert_eq!(done.book.read.as_deref(), Some("read"));
         let kept = library.join(&index::by_id(&data, first).unwrap().unwrap().folder);
-        assert_eq!(fs::read(kept.join("Mort.azw3")).unwrap(), b"not a real book");
+        assert_eq!(fs::read(kept.join("Mort - Terry Pratchett.azw3")).unwrap(), b"not a real book");
         assert!(Card::read(&kept).unwrap().files.iter().any(|f| f.format == "AZW3" && f.sha256.is_some()));
         assert!(!dir.exists());
         assert!(index::by_id(&data, second).unwrap().is_none());
         assert!(find(&library, &data).unwrap().is_empty());
-        // one undo gives the card back as it was (the file received stays in the folder)
-        assert_eq!(edit::details(&library, &data, first).unwrap().history, 1);
+        // the card as it was is kept in its history
+        assert_eq!(crate::folder::edit::details(&library, &data, first).unwrap().history, 1);
 
         // the second is in the library's bin, whole, and comes back with its card
         let binned = bin::list(&library).unwrap();

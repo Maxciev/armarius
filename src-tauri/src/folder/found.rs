@@ -289,7 +289,7 @@ fn dated_by(field: &str) -> &str {
     }
 }
 
-fn when_changed<'a>(card: &'a Map<String, Value>, field: &str) -> Option<&'a str> {
+pub(super) fn when_changed<'a>(card: &'a Map<String, Value>, field: &str) -> Option<&'a str> {
     card.get("changed")?.get(dated_by(field))?.as_str()
 }
 
@@ -319,7 +319,7 @@ const ORDER: [&str; 19] = [
 
 /// The fields where the two cards differ, in the order a book's page has them, and how many are
 /// the same.
-fn compare(mine: &Map<String, Value>, theirs: &Map<String, Value>, base: Option<&Map<String, Value>>) -> (Vec<Field>, usize) {
+pub(super) fn compare(mine: &Map<String, Value>, theirs: &Map<String, Value>, base: Option<&Map<String, Value>>) -> (Vec<Field>, usize) {
     let mut names: Vec<&String> = mine.keys().collect();
     names.extend(theirs.keys().filter(|k| !mine.contains_key(*k)));
     names.sort_by_key(|name| (ORDER.iter().position(|o| o == name).unwrap_or(ORDER.len()), name.as_str()));
@@ -365,7 +365,7 @@ pub enum Keep {
 /// it, or that `picks` names; the others as they are. When each field was changed, and where its
 /// value comes from, follow the card each field was taken from. An error naming the fields both
 /// changed that `picks` does not settle.
-fn merged(mine: &Map<String, Value>, theirs: &Map<String, Value>, base: Option<&Map<String, Value>>, picks: &BTreeMap<String, Side>) -> AppResult<Map<String, Value>> {
+pub(super) fn merged(mine: &Map<String, Value>, theirs: &Map<String, Value>, base: Option<&Map<String, Value>>, picks: &BTreeMap<String, Side>) -> AppResult<Map<String, Value>> {
     let (fields, _) = compare(mine, theirs, base);
     let unsettled: Vec<&str> = fields.iter().filter(|f| f.changed_by.is_none() && !picks.contains_key(&f.name)).map(|f| f.name.as_str()).collect();
     if !unsettled.is_empty() {

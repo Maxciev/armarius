@@ -578,3 +578,84 @@ export interface AddedLeft {
   /** Where the folder went once its book was in; null when the adding failed and it stayed. */
   gone: Gone | null;
 }
+
+/** Which of two books a field, or the cover, is taken from when they are made one (`merge::Pick`). */
+export type MergeSide = "keep" | "other";
+
+/** A field the two books do not give alike (`merge::Choice`). */
+export interface MergeChoice {
+  name: string;
+  /** Its value in each card; absent where the card has none. */
+  keep?: unknown;
+  other?: unknown;
+  /** The side proposed: the one that has it, the one read, the one changed last. */
+  proposed: MergeSide;
+}
+
+/** Two books side by side, before they are made one (`books_compare`). */
+export interface MergeComparison {
+  keep: Book;
+  other: Book;
+  fields: MergeChoice[];
+  /** How many fields both give alike. */
+  same: number;
+  /** The formats the kept book receives (one it has already comes as a second file). */
+  formats: string[];
+  /** Both have a cover: which stays is chosen too. */
+  covers: boolean;
+  coverProposed: MergeSide;
+}
+
+/** What the user chose, for one of the books made one with the kept one (`merge::Picks`). */
+export interface MergePicks {
+  fields: Record<string, MergeSide>;
+  cover: MergeSide | null;
+}
+
+/** What making books one did (`books_merge`). */
+export interface MergeDone {
+  book: Book;
+  formats: string[];
+  /** The numbers of the books that went to the bin. */
+  gone: number[];
+  /** How many of them went to the library's bin, not the system's. */
+  libraryBin: number;
+}
+
+/** A file attached to a book (`book_attach`). */
+export interface AttachDone {
+  book: Book;
+  format: string;
+  /** It took the place of the book's file of that format, which went to the library's bin. */
+  replaced: boolean;
+}
+
+/** A folder the renaming moves, or cannot (`names::Move`). */
+export interface FolderMove {
+  id: number;
+  title: string;
+  from: string;
+  to: string;
+}
+
+/** A folder left as it is, and why: tooLong, sameName, inUse (`names::Cannot`). */
+export interface FolderLeft extends FolderMove {
+  why: "tooLong" | "sameName" | "inUse" | string;
+}
+
+/** What renaming every folder would do (`folders_rename_plan`). */
+export interface RenamePlan {
+  books: number;
+  folders: number;
+  examples: FolderMove[];
+  cannot: FolderLeft[];
+  /** The library is calibre's too (its `metadata.db` is there): calibre would no longer find the books moved. */
+  calibre: boolean;
+}
+
+/** What the renaming did (`folders_rename`). */
+export interface RenameDone {
+  renamed: number;
+  cannot: FolderLeft[];
+  stopped: boolean;
+}
