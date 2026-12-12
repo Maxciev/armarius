@@ -136,7 +136,10 @@
     "shelfName": "請為書架取個名稱。",
     "shelfSmart": "智慧書架會自動填滿，無法手動放書。",
     "searchNotReady": "正在準備搜尋：正在重新讀取書庫。",
-    "booksFailed": "以下書籍未完成：{{detail}}"
+    "booksFailed": "以下書籍未完成：{{detail}}",
+    "changedSince": "之後已變更：保持原樣。",
+    "historyGone": "它之前的卡片已不再保留。",
+    "notInBin": "無法從資源回收筒中取回（{{detail}}）。"
   },
   "missing": {
     "title": "缺少的書",
@@ -1148,7 +1151,9 @@
       "space": "Space",
       "delete": "Delete",
       "esc": "Esc"
-    }
+    },
+    "undo": "復原上一次變更",
+    "redo": "重做已復原的操作"
   },
   "find": {
     "filters": "篩選",
@@ -1221,7 +1226,9 @@
     "converting": "正在轉換為 {{format}}",
     "of": "{{done}} / {{total}}",
     "seeBelow": "進行中：進度和停止按鈕在選單底部。",
-    "opening": "Armarius 正在讀取你的書庫資料夾。進度顯示在選單底部。"
+    "opening": "Armarius 正在讀取你的書庫資料夾。進度顯示在選單底部。",
+    "undoing": "正在復原",
+    "redoing": "正在重做"
   },
   "said": {
     "title": "訊息",
@@ -1270,5 +1277,32 @@
     "notCopied": "無法複製。",
     "settingNotSaved": "此設定沒有儲存。",
     "signInFailed": "登入 Hardcover 沒有成功。"
+  },
+  "gesture": {
+    "edit": "已編輯：「{{name}}」",
+    "cover": "新封面：「{{name}}」",
+    "readOne": "已標示為已讀：「{{name}}」",
+    "read": "已標示為已讀：{{books}}",
+    "unreadOne": "已標示為未讀：「{{name}}」",
+    "unread": "已標示為未讀：{{books}}",
+    "removeOne": "已移除：「{{name}}」",
+    "remove": "已移除：{{books}}",
+    "shelfOn": "已放到「{{name}}」：{{books}}",
+    "shelfOff": "已從「{{name}}」取下：{{books}}",
+    "sent": "已傳送到閱讀器：{{books}}",
+    "converted": "已轉換為 {{name}}",
+    "binEmptied": "已清空書庫資源回收筒",
+    "undo": "復原",
+    "redo": "重做",
+    "undone": "已復原 — {{what}}",
+    "redone": "已重做 — {{what}}",
+    "nothing": "沒有可復原的操作",
+    "nothingAgain": "沒有可重做的操作",
+    "kept": "{{what}} — 此操作無法復原",
+    "left": "部分書籍保持原樣：之後已有變更",
+    "stopped": "已停止。按 Ctrl+Z 復原其餘部分。",
+    "notStopped": "無法停止復原",
+    "notUndone": "無法復原",
+    "notRedone": "無法重做"
   }
 }

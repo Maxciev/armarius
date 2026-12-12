@@ -82,6 +82,8 @@ export const SHORTCUTS: { group: string; list: Shortcut[] }[] = [
       { keys: [["Alt", "←"]], does: "shortcuts.back" },
       { keys: [["Alt", "→"]], does: "shortcuts.forward" },
       { keys: [["esc"]], does: "shortcuts.escape" },
+      { keys: [["ctrl", "Z"]], does: "shortcuts.undo" },
+      { keys: [["ctrl", "shift", "Z"]], does: "shortcuts.redo" },
     ],
   },
   {

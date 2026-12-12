@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import type { Book, LibraryView } from "../types";
 import type { Shelves } from "../finding";
 import { readingKey, type ReadingMemory } from "../reading";
-import { say } from "../messages";
+import { sayDone } from "../undo";
 import type { useLibrary } from "../useLibrary";
 import type { useReadingTabs } from "../useReadingTabs";
 import type { View } from "../view";
@@ -51,7 +51,7 @@ export function BookLayer({ lib, view, leaveTo, setView, setQuery, changeBooks, 
           }}
           onChanged={(book) => changeBooks([book], true)}
           onSaved={(title) => {
-            say(t("book.savedClosed", { title }));
+            void sayDone(t("book.savedClosed", { title }));
             leaveTo(view.back);
           }}
           onSort={(book) => startSort([book.id], book.title)}
@@ -59,7 +59,7 @@ export function BookLayer({ lib, view, leaveTo, setView, setQuery, changeBooks, 
           shelves={shelves}
           readAt={readAt}
           onRemoved={(title) => {
-            say(t("book.removed", { title }));
+            void sayDone(t("book.removed", { title }));
             dropBooks([view.id]);
             if (view.back.kind === "serie") setView({ kind: "library" });
             else leaveTo(view.back);

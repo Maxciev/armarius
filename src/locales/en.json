@@ -143,7 +143,10 @@
     "shelfName": "Give the shelf a name.",
     "shelfSmart": "A smart shelf fills by itself: books cannot be put on it by hand.",
     "searchNotReady": "The search is getting ready: the library is being read once more.",
-    "booksFailed": "Not done for these books: {{detail}}"
+    "booksFailed": "Not done for these books: {{detail}}",
+    "changedSince": "Changed since: left as it is.",
+    "historyGone": "Its earlier card is no longer kept.",
+    "notInBin": "It could not be taken out of the bin ({{detail}})."
   },
   "missing": {
     "title": "Missing books",
@@ -1212,7 +1215,9 @@
       "space": "Space",
       "delete": "Delete",
       "esc": "Esc"
-    }
+    },
+    "undo": "Undo the last change",
+    "redo": "Redo what was undone"
   },
   "find": {
     "filters": "Filters",
@@ -1285,7 +1290,9 @@
     "converting": "Converting into {{format}}",
     "of": "{{done}} of {{total}}",
     "seeBelow": "Under way: how far it is, and the way to stop it, are at the bottom of the menu.",
-    "opening": "Armarius is reading your library folder. How far it is shows at the bottom of the menu."
+    "opening": "Armarius is reading your library folder. How far it is shows at the bottom of the menu.",
+    "undoing": "Undoing",
+    "redoing": "Redoing"
   },
   "said": {
     "title": "Messages",
@@ -1334,5 +1341,32 @@
     "notCopied": "It could not be copied.",
     "settingNotSaved": "This setting was not saved.",
     "signInFailed": "Signing in to Hardcover did not work."
+  },
+  "gesture": {
+    "edit": "Edited: “{{name}}”",
+    "cover": "New cover: “{{name}}”",
+    "readOne": "Marked as read: “{{name}}”",
+    "read": "Marked as read: {{books}}",
+    "unreadOne": "Marked as not read: “{{name}}”",
+    "unread": "Marked as not read: {{books}}",
+    "removeOne": "Removed: “{{name}}”",
+    "remove": "Removed: {{books}}",
+    "shelfOn": "Put on “{{name}}”: {{books}}",
+    "shelfOff": "Taken off “{{name}}”: {{books}}",
+    "sent": "Sent to the e-reader: {{books}}",
+    "converted": "Converted into {{name}}",
+    "binEmptied": "The library’s bin emptied",
+    "undo": "Undo",
+    "redo": "Redo",
+    "undone": "Undone — {{what}}",
+    "redone": "Redone — {{what}}",
+    "nothing": "Nothing to undo",
+    "nothingAgain": "Nothing to redo",
+    "kept": "{{what}} — this cannot be undone",
+    "left": "Some books were left as they are: they changed since",
+    "stopped": "Stopped. Ctrl+Z undoes the rest.",
+    "notStopped": "Undoing could not be stopped",
+    "notUndone": "This could not be undone",
+    "notRedone": "This could not be redone"
   }
 }

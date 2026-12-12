@@ -158,12 +158,18 @@ pub(crate) fn away(library: &Path, path: &Path, kind: Kind, name: &str, system: 
 /// `away`, the note saying it was at `from` (a path in the library, with `/`) rather than where
 /// it is now: a folder set aside under another name before it goes.
 pub(crate) fn away_from(library: &Path, path: &Path, from: Option<&str>, kind: Kind, name: &str, system: &dyn Fn(&Path) -> Result<(), String>) -> Result<Gone, String> {
+    away_noted(library, path, from, kind, name, system).map(|(gone, _)| gone)
+}
+
+/// `away_from`, with the name of the entry it made in the library's bin (None: the system's bin
+/// took it), for the journal of gestures to put it back (`undo.rs`).
+pub(crate) fn away_noted(library: &Path, path: &Path, from: Option<&str>, kind: Kind, name: &str, system: &dyn Fn(&Path) -> Result<(), String>) -> Result<(Gone, Option<String>), String> {
     let why = match system(path) {
-        Ok(()) if !path.exists() => return Ok(Gone::SystemBin),
+        Ok(()) if !path.exists() => return Ok((Gone::SystemBin, None)),
         Ok(()) => "the recycle bin did not take it".to_string(),
         Err(why) => why,
     };
-    into_library_bin(library, path, from, kind, name, &why, now()).map(|_| Gone::LibraryBin).map_err(|e| format!("{why}; nor the library's bin: {e}"))
+    into_library_bin(library, path, from, kind, name, &why, now()).map(|entry| (Gone::LibraryBin, Some(entry))).map_err(|e| format!("{why}; nor the library's bin: {e}"))
 }
 
 fn now() -> i64 {

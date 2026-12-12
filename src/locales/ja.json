@@ -136,7 +136,10 @@
     "shelfName": "本棚に名前を付けてください。",
     "shelfSmart": "スマート本棚は自動で本が入るため、手動では本を入れられません。",
     "searchNotReady": "検索を準備しています。ライブラリをもう一度読み込んでいます。",
-    "booksFailed": "次の本では実行できませんでした：{{detail}}"
+    "booksFailed": "次の本では実行できませんでした：{{detail}}",
+    "changedSince": "その後に変更されたため、そのままにしました。",
+    "historyGone": "以前のカードはもう保存されていません。",
+    "notInBin": "ごみ箱から戻せませんでした（{{detail}}）。"
   },
   "missing": {
     "title": "未所持の本",
@@ -1148,7 +1151,9 @@
       "space": "Space",
       "delete": "Delete",
       "esc": "Esc"
-    }
+    },
+    "undo": "最後の変更を元に戻す",
+    "redo": "元に戻した操作をやり直す"
   },
   "find": {
     "filters": "フィルター",
@@ -1221,7 +1226,9 @@
     "converting": "{{format}} に変換しています",
     "of": "{{done}} / {{total}}",
     "seeBelow": "実行中：進み具合と停止ボタンはメニューの下にあります。",
-    "opening": "Armarius がライブラリのフォルダーを読み込んでいます。進み具合はメニューの下に表示されます。"
+    "opening": "Armarius がライブラリのフォルダーを読み込んでいます。進み具合はメニューの下に表示されます。",
+    "undoing": "元に戻しています",
+    "redoing": "やり直しています"
   },
   "said": {
     "title": "メッセージ",
@@ -1270,5 +1277,32 @@
     "notCopied": "コピーできませんでした。",
     "settingNotSaved": "この設定は保存されませんでした。",
     "signInFailed": "Hardcover へのサインインはうまくいきませんでした。"
+  },
+  "gesture": {
+    "edit": "編集しました：「{{name}}」",
+    "cover": "新しい表紙：「{{name}}」",
+    "readOne": "既読にしました：「{{name}}」",
+    "read": "既読にしました：{{books}}",
+    "unreadOne": "未読にしました：「{{name}}」",
+    "unread": "未読にしました：{{books}}",
+    "removeOne": "削除しました：「{{name}}」",
+    "remove": "削除しました：{{books}}",
+    "shelfOn": "「{{name}}」に入れました：{{books}}",
+    "shelfOff": "「{{name}}」から外しました：{{books}}",
+    "sent": "電子書籍リーダーに送りました：{{books}}",
+    "converted": "{{name}} に変換しました",
+    "binEmptied": "ライブラリのごみ箱を空にしました",
+    "undo": "元に戻す",
+    "redo": "やり直す",
+    "undone": "元に戻しました — {{what}}",
+    "redone": "やり直しました — {{what}}",
+    "nothing": "元に戻す操作はありません",
+    "nothingAgain": "やり直す操作はありません",
+    "kept": "{{what}} — これは元に戻せません",
+    "left": "一部の本はそのままにしました：その後に変更されています",
+    "stopped": "停止しました。Ctrl+Z で残りを元に戻せます。",
+    "notStopped": "元に戻す操作を停止できませんでした",
+    "notUndone": "元に戻せませんでした",
+    "notRedone": "やり直せませんでした"
   }
 }

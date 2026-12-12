@@ -136,7 +136,10 @@
     "shelfName": "책장에 이름을 지어 주세요.",
     "shelfSmart": "스마트 책장은 저절로 채워지므로 직접 책을 올릴 수 없습니다.",
     "searchNotReady": "검색을 준비하고 있습니다. 서재를 한 번 더 읽는 중입니다.",
-    "booksFailed": "다음 책에는 적용되지 않았습니다: {{detail}}"
+    "booksFailed": "다음 책에는 적용되지 않았습니다: {{detail}}",
+    "changedSince": "그 뒤에 바뀌어서 그대로 두었습니다.",
+    "historyGone": "이전 카드는 더 이상 보관되어 있지 않습니다.",
+    "notInBin": "휴지통에서 꺼낼 수 없었습니다 ({{detail}})."
   },
   "missing": {
     "title": "빠진 책",
@@ -1148,7 +1151,9 @@
       "space": "Space",
       "delete": "Delete",
       "esc": "Esc"
-    }
+    },
+    "undo": "마지막 변경 실행 취소",
+    "redo": "실행 취소한 것을 다시 실행"
   },
   "find": {
     "filters": "필터",
@@ -1221,7 +1226,9 @@
     "converting": "{{format}}(으)로 변환하는 중",
     "of": "{{total}} 중 {{done}}",
     "seeBelow": "진행 중: 진행 상황과 멈추는 방법은 메뉴 맨 아래에 있습니다.",
-    "opening": "Armarius가 서재 폴더를 읽고 있습니다. 진행 상황은 메뉴 맨 아래에 표시됩니다."
+    "opening": "Armarius가 서재 폴더를 읽고 있습니다. 진행 상황은 메뉴 맨 아래에 표시됩니다.",
+    "undoing": "실행 취소하는 중",
+    "redoing": "다시 실행하는 중"
   },
   "said": {
     "title": "메시지",
@@ -1270,5 +1277,32 @@
     "notCopied": "복사하지 못했습니다.",
     "settingNotSaved": "이 설정은 저장되지 않았습니다.",
     "signInFailed": "Hardcover 로그인이 되지 않았습니다."
+  },
+  "gesture": {
+    "edit": "편집함: “{{name}}”",
+    "cover": "새 표지: “{{name}}”",
+    "readOne": "읽음으로 표시함: “{{name}}”",
+    "read": "읽음으로 표시함: {{books}}",
+    "unreadOne": "읽지 않음으로 표시함: “{{name}}”",
+    "unread": "읽지 않음으로 표시함: {{books}}",
+    "removeOne": "삭제함: “{{name}}”",
+    "remove": "삭제함: {{books}}",
+    "shelfOn": "“{{name}}”에 넣음: {{books}}",
+    "shelfOff": "“{{name}}”에서 뺌: {{books}}",
+    "sent": "전자책 단말기로 보냄: {{books}}",
+    "converted": "{{name}}(으)로 변환함",
+    "binEmptied": "서재 휴지통을 비움",
+    "undo": "실행 취소",
+    "redo": "다시 실행",
+    "undone": "실행 취소함 — {{what}}",
+    "redone": "다시 실행함 — {{what}}",
+    "nothing": "실행 취소할 것이 없습니다",
+    "nothingAgain": "다시 실행할 것이 없습니다",
+    "kept": "{{what}} — 실행 취소할 수 없습니다",
+    "left": "일부 책은 그대로 두었습니다: 그 뒤에 바뀌었습니다",
+    "stopped": "중지했습니다. Ctrl+Z로 나머지를 실행 취소합니다.",
+    "notStopped": "실행 취소를 중지할 수 없었습니다",
+    "notUndone": "실행 취소할 수 없었습니다",
+    "notRedone": "다시 실행할 수 없었습니다"
   }
 }

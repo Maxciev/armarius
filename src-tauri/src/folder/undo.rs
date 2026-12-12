@@ -1,0 +1,838 @@
+//! The journal of gestures: what Ctrl+Z takes back, and Ctrl+Shift+Z does again.
+//!
+//! Each book keeps its earlier cards (`history/`), a book removed is in a bin, a shelf is a small
+//! file: this journal joins them under one key. It is kept on this computer, in the data folder,
+//! one small file per gesture, the last fifty:
+//!
+//! ```text
+//! <data>/gestures/<number>[-d][-u].json
+//! ```
+//!
+//! `-d`: something of the gesture is still done, and can be taken back; `-u`: something of it was
+//! taken back, and can be done again. The names alone say which gesture Ctrl+Z or Ctrl+Shift+Z
+//! takes, so that noting a gesture reads no other file and writes one.
+//!
+//! A gesture names each book it touched and how that book is taken back (a [`Way`]): a card put
+//! back from its `history/`, a mark of reading put back, a book out of the bin, books off a shelf
+//! or back on it. One gesture on 300 books is one entry, taken back whole. A book is taken back
+//! only if it is as the gesture left it: a card changed since (by hand, by a sync tool, by
+//! another computer) is left alone, and said. What cannot be taken back (a book sent to an
+//! e-reader, a conversion, a bin emptied) is noted too, so that Ctrl+Z says so instead of
+//! reaching past it in silence.
+//!
+//! How a command notes a gesture (session 34's write of several books is one):
+//! 1. its writers push a [`Way`] for each book they change (`edit::update_noted` and the other
+//!    `_noted` writers, or [`Way::card`] after an `Open::keep` and a write);
+//! 2. once done, the command calls [`record`] once with what it was ([`What`]) and all the ways.
+
+use super::apply::{tidy, write_cover};
+use super::card::{self, COVER_FILE, Card, Open, Reading, forget_entry, history};
+use super::{bin, edit, index, shelves};
+use crate::calibre::Book;
+use crate::error::{AppError, AppResult};
+use serde::{Deserialize, Serialize};
+use std::collections::HashSet;
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
+
+const DIR: &str = "gestures";
+
+/// How many gestures the journal keeps.
+pub const KEPT: usize = 50;
+
+/// One writer of the journal's files at a time.
+static JOURNAL: Mutex<()> = Mutex::new(());
+
+/// How one book (or one shelf) touched by a gesture is taken back, and done again.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(tag = "how", rename_all = "camelCase")]
+pub enum Way {
+    /// A card put back: the entry `kept` of the book's `history/` holds the card (and the cover,
+    /// when it changed) as it was; `seen` is the card as the gesture left it. Taking it back
+    /// keeps the card as it is in a new entry, so that doing it again is the same way back.
+    #[serde(rename_all = "camelCase")]
+    Card { id: i64, book: String, title: String, kept: String, seen: String },
+    /// A mark of reading put back (no entry of `history/` is kept for one).
+    #[serde(rename_all = "camelCase")]
+    Reading { id: i64, book: String, title: String, back: Option<Reading>, back_changed: Option<String>, seen: String },
+    /// A book removed: in the library's bin (`entry`), or the system's (None), from `folder`.
+    #[serde(rename_all = "camelCase")]
+    Bin { id: i64, book: String, title: String, folder: String, entry: Option<String> },
+    /// Books (their cards' ids) put on a shelf made by hand (`on`), or taken off it.
+    #[serde(rename_all = "camelCase")]
+    Shelf { shelf: String, name: String, books: Vec<String>, on: bool },
+}
+
+impl Way {
+    /// A card changed: `kept` is the entry the writer put in `history/`, `card` the card as written.
+    pub fn card(id: i64, card: &Card, kept: String) -> Way {
+        Way::Card { id, book: card.id.clone(), title: card.title.clone(), kept, seen: seen(card) }
+    }
+
+    /// A mark of reading changed, from the card `before` to the card `after`.
+    pub fn reading(id: i64, before: &Card, after: &Card) -> Way {
+        Way::Reading { id, book: after.id.clone(), title: after.title.clone(), back: before.reading.clone(), back_changed: before.changed.get("reading").cloned(), seen: seen(after) }
+    }
+
+    /// How many books it touches.
+    fn books(&self) -> usize {
+        match self {
+            Way::Shelf { books, .. } => books.len(),
+            _ => 1,
+        }
+    }
+}
+
+/// What a card is, in a few letters: the same card gives the same letters on every run and
+/// every version (FNV-1a over its bytes as Armarius writes them).
+pub fn seen(card: &Card) -> String {
+    let bytes = card::json_bytes(card).unwrap_or_default();
+    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+    for byte in bytes {
+        hash ^= u64::from(byte);
+        hash = hash.wrapping_mul(0x0100_0000_01b3);
+    }
+    format!("{hash:016x}")
+}
+
+/// What a gesture was, for what the window says of it.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum Kind {
+    Edit,
+    Cover,
+    Read,
+    Unread,
+    Remove,
+    ShelfOn,
+    ShelfOff,
+    /// Not taken back: books sent to an e-reader.
+    Sent,
+    /// Not taken back: a book converted into another format.
+    Converted,
+    /// Not taken back: the library's bin emptied.
+    BinEmptied,
+}
+
+impl Kind {
+    /// Whether a gesture of this kind can be taken back at all.
+    fn kept(self) -> bool {
+        matches!(self, Kind::Sent | Kind::Converted | Kind::BinEmptied)
+    }
+}
+
+/// A gesture, as the window says it: what it was, on how many books, and the book's title (or
+/// the shelf's, the reader's name) when it was about one.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct What {
+    pub kind: Kind,
+    pub count: usize,
+    pub name: String,
+}
+
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+enum State {
+    /// As the gesture left it: Ctrl+Z takes it back.
+    Done,
+    /// Taken back: Ctrl+Shift+Z does it again.
+    Undone,
+    /// Changed since (or gone): left alone, for good.
+    Left,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+struct Step {
+    way: Way,
+    state: State,
+}
+
+/// A gesture in the journal.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+struct Entry {
+    /// The library it was made in: a gesture of another library is never taken back here.
+    library: String,
+    /// When it was made.
+    at: String,
+    what: What,
+    steps: Vec<Step>,
+    /// A gesture that cannot be taken back, which Ctrl+Z already said and passed.
+    #[serde(default)]
+    passed: bool,
+}
+
+impl Entry {
+    fn done(&self) -> bool {
+        self.steps.iter().any(|s| s.state == State::Done) || (self.what.kind.kept() && !self.passed)
+    }
+
+    fn undone(&self) -> bool {
+        self.steps.iter().any(|s| s.state == State::Undone)
+    }
+
+    fn file_name(&self, number: u64) -> String {
+        format!("{number:010}{}{}.json", if self.done() { "-d" } else { "" }, if self.undone() { "-u" } else { "" })
+    }
+}
+
+/// A gesture's file, as its name says it.
+struct Named {
+    number: u64,
+    done: bool,
+    undone: bool,
+    path: PathBuf,
+}
+
+fn journal(data: &Path) -> PathBuf {
+    data.join(DIR)
+}
+
+/// The gestures of the journal, oldest first, by their files' names alone.
+fn named(data: &Path) -> Vec<Named> {
+    let mut out: Vec<Named> = fs::read_dir(journal(data))
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter_map(|found| {
+            let name = found.file_name().to_string_lossy().into_owned();
+            let stem = name.strip_suffix(".json")?;
+            let mut parts = stem.split('-');
+            let number = parts.next()?.parse().ok()?;
+            let flags: Vec<&str> = parts.collect();
+            Some(Named { number, done: flags.contains(&"d"), undone: flags.contains(&"u"), path: found.path() })
+        })
+        .collect();
+    out.sort_by_key(|n| n.number);
+    out
+}
+
+/// A gesture's file, read. One that cannot be read (cut while it was written) is taken away:
+/// the gesture loses its Ctrl+Z, and Ctrl+Z goes on to the one before.
+fn read_entry(path: &Path) -> Option<Entry> {
+    let entry = fs::read(path).ok().and_then(|bytes| serde_json::from_slice(&bytes).ok());
+    if entry.is_none() {
+        let _ = fs::remove_file(path);
+    }
+    entry
+}
+
+/// Writes the entry under the name its state calls for, and takes away the file it had.
+///
+/// Written as it is, not made sure on the disk first (`durable`): the journal is this computer's
+/// convenience, and a gesture whose file a cut leaves half written loses its Ctrl+Z, never a
+/// book. A book changed keeps its budget so (see `measure`'s "book-changed").
+fn write_entry(data: &Path, number: u64, entry: &Entry, was: Option<&Path>) -> AppResult<()> {
+    let path = journal(data).join(entry.file_name(number));
+    fs::write(&path, card::json_bytes(entry)?)?;
+    if let Some(was) = was.filter(|was| *was != path) {
+        let _ = fs::remove_file(was);
+    }
+    Ok(())
+}
+
+fn library_key(library: &Path) -> String {
+    library.to_string_lossy().into_owned()
+}
+
+/// Notes a gesture made in the library at `library`: what it was, and how each book it touched
+/// is taken back. Nothing is noted for a gesture that changed nothing (no way, and one that can
+/// be taken back). The gestures taken back wholly go (a new gesture is not done on top of them),
+/// and the oldest beyond `KEPT`. The gesture's number, or None.
+pub fn record(data: &Path, library: &Path, what: What, ways: Vec<Way>, now: i64) -> AppResult<Option<u64>> {
+    if ways.is_empty() && !what.kind.kept() {
+        return Ok(None);
+    }
+    let _turn = JOURNAL.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    fs::create_dir_all(journal(data))?;
+    let mut all = named(data);
+    let number = all.last().map_or(1, |n| n.number + 1);
+    all.retain(|n| {
+        let gone = n.undone && !n.done;
+        if gone {
+            let _ = fs::remove_file(&n.path);
+        }
+        !gone
+    });
+    let entry = Entry { library: library_key(library), at: card::iso(now), what, steps: ways.into_iter().map(|way| Step { way, state: State::Done }).collect(), passed: false };
+    write_entry(data, number, &entry, None)?;
+    for old in all.iter().take((all.len() + 1).saturating_sub(KEPT)) {
+        let _ = fs::remove_file(&old.path);
+    }
+    Ok(Some(number))
+}
+
+/// The newest gesture Ctrl+Z would take back, as the window offers it.
+#[derive(Serialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Last {
+    pub number: u64,
+    pub what: What,
+}
+
+/// The gesture Ctrl+Z would take back now (`back`), or Ctrl+Shift+Z do again; None when there is
+/// none in this library.
+pub fn last(data: &Path, library: &Path, back: bool) -> AppResult<Option<Last>> {
+    let Some(found) = named(data).into_iter().rev().find(|n| if back { n.done } else { n.undone }) else { return Ok(None) };
+    let Some(entry) = read_entry(&found.path) else { return Ok(None) };
+    Ok((entry.library == library_key(library)).then_some(Last { number: found.number, what: entry.what }))
+}
+
+/// A book left alone when its gesture was taken back, and why.
+#[derive(Serialize, Debug)]
+pub struct LeftAlone {
+    pub title: String,
+    #[serde(serialize_with = "crate::error::as_said")]
+    pub error: AppError,
+}
+
+/// What taking a gesture back, or doing it again, did.
+#[derive(Serialize, Debug, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct Turned {
+    /// The gesture: None when there was none to take back (or to do again).
+    pub number: Option<u64>,
+    pub what: Option<What>,
+    /// Books taken back (or done again).
+    pub count: usize,
+    /// The books as they are now, for the window (a book out of the bin has a new number).
+    pub changed: Vec<Book>,
+    /// Books that left the library (a removal done again).
+    pub gone: Vec<i64>,
+    /// A shelf changed: the window asks for the shelves again.
+    pub shelves: bool,
+    /// The books left alone, changed since the gesture (or gone).
+    pub left: Vec<LeftAlone>,
+    /// A gesture that cannot be taken back: said, and passed.
+    pub kept: bool,
+    /// Stopped before the last book: Ctrl+Z again takes back the rest.
+    pub stopped: bool,
+}
+
+/// What a step done or taken back changed.
+enum Effect {
+    Changed(Box<Book>),
+    Gone(i64),
+    Shelf,
+}
+
+/// What the system's recycle bin is asked to do: put back the folder that was at a path, or take
+/// a folder away (the real bin, or a test's).
+pub struct Bins<'a> {
+    pub take: &'a dyn Fn(&Path) -> Result<(), String>,
+    pub restore: &'a dyn Fn(&Path) -> Result<(), String>,
+}
+
+/// The real ones.
+pub const SYSTEM: Bins<'static> = Bins { take: &bin::system, restore: &from_system_bin };
+
+/// Takes back the gesture `number` (the newest one still done when None), `back`; or does again
+/// the gesture `number` (the newest one taken back when None). `cancel` stops it between two
+/// books; `progress` is told after each (books done, books in all).
+#[allow(clippy::too_many_arguments)]
+pub fn turn(library: &Path, data: &Path, number: Option<u64>, back: bool, now: i64, cancel: &AtomicBool, progress: &dyn Fn(usize, usize), bins: &Bins) -> AppResult<Turned> {
+    let (number, path, mut entry) = {
+        let _turn = JOURNAL.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let all = named(data);
+        let found = match number {
+            Some(number) => all.into_iter().find(|n| n.number == number && if back { n.done } else { n.undone }),
+            None => all.into_iter().rev().find(|n| if back { n.done } else { n.undone }),
+        };
+        let Some(found) = found else { return Ok(Turned::default()) };
+        let Some(entry) = read_entry(&found.path) else { return Ok(Turned::default()) };
+        (found.number, found.path.clone(), entry)
+    };
+    let mut turned = Turned { number: Some(number), what: Some(entry.what.clone()), ..Default::default() };
+    if entry.library != library_key(library) {
+        return Ok(Turned::default());
+    }
+    if entry.what.kind.kept() {
+        if back {
+            entry.passed = true;
+            turned.kept = true;
+            let _turn = JOURNAL.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+            write_entry(data, number, &entry, Some(&path))?;
+        }
+        return Ok(turned);
+    }
+    let from = if back { State::Done } else { State::Undone };
+    let total: usize = entry.steps.iter().filter(|s| s.state == from).map(|s| s.way.books()).sum();
+    let mut done = 0;
+    // taken back newest first, done again in the order it was done
+    let order: Vec<usize> = if back { (0..entry.steps.len()).rev().collect() } else { (0..entry.steps.len()).collect() };
+    for at in order {
+        if entry.steps[at].state != from {
+            continue;
+        }
+        if cancel.load(Ordering::SeqCst) {
+            turned.stopped = true;
+            break;
+        }
+        let way = entry.steps[at].way.clone();
+        done += way.books();
+        match turn_way(library, data, &way, back, now, bins) {
+            Ok((next, effects, left)) => {
+                entry.steps[at] = Step { way: next, state: if back { State::Undone } else { State::Done } };
+                turned.count += way.books() - left.len();
+                turned.left.extend(left);
+                for effect in effects {
+                    match effect {
+                        Effect::Changed(book) => turned.changed.push(*book),
+                        Effect::Gone(id) => turned.gone.push(id),
+                        Effect::Shelf => turned.shelves = true,
+                    }
+                }
+            }
+            Err(error) => {
+                entry.steps[at].state = State::Left;
+                turned.left.push(LeftAlone { title: title_of(&way), error });
+            }
+        }
+        progress(done, total);
+    }
+    let _turn = JOURNAL.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    // (the journal may have lost this file meanwhile: a gesture noted dropped it as too old)
+    if path.exists() {
+        write_entry(data, number, &entry, Some(&path))?;
+    }
+    Ok(turned)
+}
+
+fn title_of(way: &Way) -> String {
+    match way {
+        Way::Card { title, .. } | Way::Reading { title, .. } | Way::Bin { title, .. } => title.clone(),
+        Way::Shelf { name, .. } => name.clone(),
+    }
+}
+
+/// Takes one book back (`back`), or does it again. The way to turn it the other way next time,
+/// what changed, and (for a shelf) the books left alone.
+fn turn_way(library: &Path, data: &Path, way: &Way, back: bool, now: i64, bins: &Bins) -> AppResult<(Way, Vec<Effect>, Vec<LeftAlone>)> {
+    match way {
+        Way::Card { id, book, title: _, kept, seen } => {
+            let (next, book) = swap_card(library, data, *id, book, kept, seen, now)?;
+            Ok((next, vec![Effect::Changed(Box::new(book))], vec![]))
+        }
+        Way::Reading { id, book, title: _, back: mark, back_changed, seen } => {
+            let (location, mut open) = held(library, data, *id, book, seen)?;
+            let before = open.card.clone();
+            open.write(|card| {
+                card.reading = mark.clone();
+                match back_changed {
+                    Some(when) => card.changed.insert("reading".into(), when.clone()),
+                    None => card.changed.remove("reading"),
+                };
+            })?;
+            let next = Way::reading(*id, &before, &open.card);
+            drop(open);
+            Ok((next, vec![Effect::Changed(Box::new(index::refresh(library, data, *id, &location.folder)?))], vec![]))
+        }
+        Way::Bin { id, book, title, folder, entry } if back => {
+            let changed = match entry {
+                Some(entry) => bin::put_back(library, data, entry)?.changed,
+                None => {
+                    if let Some(author) = library.join(folder).parent() {
+                        fs::create_dir_all(author)?;
+                    }
+                    (bins.restore)(&library.join(folder)).map_err(|e| AppError::new("notInBin", e))?;
+                    index::read_places(library, data, std::slice::from_ref(folder), &[])?
+                }
+            };
+            let found = changed.books.into_iter().find(|b| b.uuid.as_deref() == Some(book.as_str())).ok_or_else(|| AppError::new("notInBin", title))?;
+            let next = Way::Bin { id: found.id, book: book.clone(), title: title.clone(), folder: found.path.clone(), entry: None };
+            let _ = id;
+            Ok((next, vec![Effect::Changed(Box::new(found))], vec![]))
+        }
+        Way::Bin { id, book, .. } => {
+            still_named(library, data, *id, book)?;
+            let mut noted = Vec::new();
+            edit::remove_noted(library, data, *id, bins.take, &mut noted)?;
+            let next = noted.pop().ok_or_else(|| AppError::new("internal", "a removal not noted"))?;
+            Ok((next, vec![Effect::Gone(*id)], vec![]))
+        }
+        Way::Shelf { shelf, name, books, on } => {
+            // back: what was put on comes off (and the other way round), for the books still as left
+            let target = if back { !on } else { *on };
+            let there: HashSet<String> = shelves::hand_books(library, shelf)?.into_iter().collect();
+            let ids = index::ids_by_uuid(data)?;
+            let mut moved = Vec::new();
+            let mut left = Vec::new();
+            for uuid in books {
+                match ids.get(uuid) {
+                    Some(id) if there.contains(uuid) != target => moved.push(*id),
+                    Some(_) => left.push(LeftAlone { title: name.clone(), error: AppError::new("changedSince", name) }),
+                    None => left.push(LeftAlone { title: name.clone(), error: AppError::new("bookNotInLibrary", name) }),
+                }
+            }
+            if !moved.is_empty() {
+                shelves::put(library, data, shelf, &moved, target, now)?;
+            }
+            Ok((way.clone(), vec![Effect::Shelf], left))
+        }
+    }
+}
+
+/// Whether the number `id` still names the book whose card's id is `book`.
+fn still_named(library: &Path, data: &Path, id: i64, book: &str) -> AppResult<index::Location> {
+    let location = index::by_id(data, id)?.ok_or_else(|| AppError::new("bookNotInLibrary", id))?;
+    match Card::read(&library.join(&location.folder)) {
+        Ok(card) if card.id == book => Ok(location),
+        _ => Err(AppError::new("bookNotInLibrary", id)),
+    }
+}
+
+/// The book held for writing, if it is still as the gesture left it: the same book, and a card
+/// that has not changed since (`seen`).
+fn held(library: &Path, data: &Path, id: i64, book: &str, seen_then: &str) -> AppResult<(index::Location, Open)> {
+    let (location, open) = Open::book(library, data, id)?;
+    if open.card.id != book {
+        return Err(AppError::new("bookNotInLibrary", id));
+    }
+    if seen(&open.card) != seen_then {
+        return Err(AppError::new("changedSince", &open.card.title));
+    }
+    Ok((location, open))
+}
+
+/// Puts back the card (and the cover) the entry `kept` of the book's `history/` holds, keeping
+/// the card as it is now in a new entry, which the next turn puts back in its turn.
+fn swap_card(library: &Path, data: &Path, id: i64, book: &str, kept: &str, seen_then: &str, now: i64) -> AppResult<(Way, Book)> {
+    let (location, mut open) = held(library, data, id, book, seen_then)?;
+    let dir = open.dir.clone();
+    let entry = history(&dir).into_iter().find(|e| e.stamp == kept).ok_or_else(|| AppError::new("historyGone", &open.card.title))?;
+    let before = Card::parse(&dir, &fs::read(&entry.card)?)?;
+    if before.id != open.card.id {
+        return Err(AppError::new("badCard", entry.card.display()));
+    }
+    let cover = entry.cover.as_deref().map(fs::read).transpose()?;
+    // (read before the new entry is kept: keeping it may take the oldest entries away)
+    let cover_now = dir.join(COVER_FILE).is_file();
+    let drop_cover = before.cover.is_none() && cover_now;
+    let again = open.keep(now, cover.is_some() || drop_cover)?;
+    if let Some(cover) = &cover {
+        write_cover(&dir, cover)?;
+    } else if drop_cover {
+        fs::remove_file(dir.join(COVER_FILE))?;
+    }
+    // who the book is and its files stay as they are now, whatever they were called then
+    let change = |card: &mut Card| {
+        *card = Card { format: card.format, id: card.id.clone(), files: card.files.clone(), renaming: card.renaming.clone(), ..before.clone() };
+    };
+    let folder = tidy(library, &location.folder, &mut open, change)?;
+    forget_entry(&library.join(&folder), kept);
+    let next = Way::card(id, &open.card, again);
+    drop(open);
+    Ok((next, index::refresh(library, data, id, &folder)?))
+}
+
+/// Puts back from the system's recycle bin the folder that was at `path` (the newest of that
+/// name). Where the system lets nothing be put back by a program (macOS), an error.
+pub fn from_system_bin(path: &Path) -> Result<(), String> {
+    #[cfg(any(windows, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+    {
+        let same = |a: &Path, b: &Path| {
+            let key = |p: &Path| p.to_string_lossy().trim_end_matches(['/', '\\']).replace('\\', "/");
+            if cfg!(windows) { key(a).to_lowercase() == key(b).to_lowercase() } else { key(a) == key(b) }
+        };
+        let (Some(parent), Some(name)) = (path.parent(), path.file_name()) else { return Err(format!("{} has no name", path.display())) };
+        if path.exists() {
+            return Err(format!("{} is taken", path.display()));
+        }
+        let item = trash::os_limited::list()
+            .map_err(|e| e.to_string())?
+            .into_iter()
+            .filter(|item| item.name == name && same(&item.original_parent, parent))
+            .max_by_key(|item| item.time_deleted)
+            .ok_or_else(|| "it is no longer in the recycle bin".to_string())?;
+        trash::os_limited::restore_all([item]).map_err(|e| e.to_string())
+    }
+    #[cfg(not(any(windows, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))))]
+    {
+        let _ = path;
+        Err("this system lets no program take a folder out of its bin".into())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::bookfile::tests::{MORT_OPF, png, write_epub};
+    use crate::folder::edit::{Chosen, ToEach};
+    use crate::folder::{self, add};
+
+    struct Place {
+        tmp: PathBuf,
+        library: PathBuf,
+        data: PathBuf,
+    }
+
+    impl Drop for Place {
+        fn drop(&mut self) {
+            crate::folder::index::close(&self.data);
+            let _ = fs::remove_dir_all(&self.tmp);
+        }
+    }
+
+    /// A library of `count` books (Mort, under other titles), and their numbers.
+    fn library(name: &str, count: usize) -> (Place, Vec<i64>) {
+        let tmp = std::env::temp_dir().join(format!("armarius-undo-{name}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let (library, data, inbox) = (tmp.join("library"), tmp.join("data"), tmp.join("inbox"));
+        fs::create_dir_all(&inbox).unwrap();
+        folder::open(&data, &library, 0).unwrap();
+        for n in 0..count {
+            let opf = MORT_OPF.replace("<dc:title>Mort</dc:title>", &format!("<dc:title>Mort {n}</dc:title>"));
+            write_epub(&inbox.join(format!("Mort {n}.epub")), &opf, Some(("images/the cover.png", &png(80, 120))));
+        }
+        let mut added = add::add(&library, &data, std::slice::from_ref(&inbox), 0, |_, _| {}).unwrap().added;
+        added.sort();
+        (Place { tmp, library, data }, added)
+    }
+
+    fn chosen(place: &Place, ids: &[i64]) -> Vec<Chosen> {
+        ids.iter().map(|id| Chosen { id: *id, uuid: edit::details(&place.library, &place.data, *id).unwrap().book.uuid.unwrap() }).collect()
+    }
+
+    fn quiet() -> (AtomicBool, impl Fn(usize, usize)) {
+        (AtomicBool::new(false), |_: usize, _: usize| {})
+    }
+
+    /// A system's bin that refuses: everything goes to the library's.
+    fn refusing() -> Bins<'static> {
+        Bins { take: &|_| Err("no bin here".into()), restore: &|_| Err("no bin here".into()) }
+    }
+
+    fn what(kind: Kind, count: usize) -> What {
+        What { kind, count, name: String::new() }
+    }
+
+    fn form(place: &Place, id: i64) -> edit::Edit {
+        let d = edit::details(&place.library, &place.data, id).unwrap();
+        edit::Edit {
+            title: d.book.title.clone(),
+            authors: d.book.authors.clone(),
+            tags: d.book.tags.clone(),
+            languages: d.book.languages.clone(),
+            published: d.book.pubdate.clone(),
+            publisher: d.publisher.clone(),
+            ..Default::default()
+        }
+    }
+
+    fn back(place: &Place) -> Turned {
+        let (cancel, progress) = quiet();
+        turn(&place.library, &place.data, None, true, 2_000_000_000, &cancel, &progress, &refusing()).unwrap()
+    }
+
+    fn again(place: &Place) -> Turned {
+        let (cancel, progress) = quiet();
+        turn(&place.library, &place.data, None, false, 2_000_000_100, &cancel, &progress, &refusing()).unwrap()
+    }
+
+    #[test]
+    fn takes_back_a_card_changed_and_does_it_again() {
+        let (place, ids) = library("card", 1);
+        let id = ids[0];
+        let mut ways = Vec::new();
+        let edit = edit::Edit { title: "Mortality".into(), tags: vec!["Death".into()], ..form(&place, id) };
+        edit::update_noted(&place.library, &place.data, id, &edit, 1_795_429_800, &mut ways).unwrap();
+        assert_eq!(ways.len(), 1);
+        record(&place.data, &place.library, What { kind: Kind::Edit, count: 1, name: "Mortality".into() }, ways, 1_795_429_800).unwrap();
+        assert_eq!(last(&place.data, &place.library, true).unwrap().unwrap().what.name, "Mortality");
+
+        let turned = back(&place);
+        assert_eq!((turned.count, turned.left.len()), (1, 0));
+        let now = edit::details(&place.library, &place.data, id).unwrap();
+        assert_eq!(now.book.title, "Mort 0");
+        assert!(now.book.tags.iter().all(|t| t != "Death"));
+        assert!(last(&place.data, &place.library, true).unwrap().is_none());
+
+        let turned = again(&place);
+        assert_eq!(turned.count, 1);
+        assert_eq!(edit::details(&place.library, &place.data, id).unwrap().book.title, "Mortality");
+        // and back once more: the way back is the same each time
+        back(&place);
+        assert_eq!(edit::details(&place.library, &place.data, id).unwrap().book.title, "Mort 0");
+    }
+
+    #[test]
+    fn a_cover_comes_back_with_its_card() {
+        let (place, ids) = library("cover", 1);
+        let id = ids[0];
+        let before = edit::cover(&place.library, &place.data, id).unwrap();
+        let picked = place.tmp.join("picked.png");
+        fs::write(&picked, png(60, 90)).unwrap();
+        let mut ways = Vec::new();
+        edit::set_cover_noted(&place.library, &place.data, id, &picked, 1_795_429_800, &mut ways).unwrap();
+        let new = edit::cover(&place.library, &place.data, id).unwrap();
+        record(&place.data, &place.library, what(Kind::Cover, 1), ways, 1_795_429_800).unwrap();
+        back(&place);
+        assert_eq!(edit::cover(&place.library, &place.data, id).unwrap(), before);
+        again(&place);
+        assert_eq!(edit::cover(&place.library, &place.data, id).unwrap(), new);
+    }
+
+    #[test]
+    fn refuses_a_card_changed_since_and_says_so() {
+        let (place, ids) = library("changed", 1);
+        let id = ids[0];
+        let mut ways = Vec::new();
+        edit::update_noted(&place.library, &place.data, id, &edit::Edit { title: "Mortality".into(), ..form(&place, id) }, 1_795_429_800, &mut ways).unwrap();
+        record(&place.data, &place.library, what(Kind::Edit, 1), ways, 1_795_429_800).unwrap();
+        // another program (a sync tool, another computer) changes the card since
+        let dir = place.library.join(index::by_id(&place.data, id).unwrap().unwrap().folder);
+        let mut card = Card::read(&dir).unwrap();
+        card.publisher = Some("Another house".into());
+        card.write(&dir).unwrap();
+
+        let turned = back(&place);
+        assert_eq!(turned.count, 0);
+        assert_eq!(turned.left.len(), 1);
+        assert_eq!(turned.left[0].error.code, "changedSince");
+        let now = edit::details(&place.library, &place.data, id).unwrap();
+        assert_eq!((now.book.title.as_str(), now.publisher.as_deref()), ("Mortality", Some("Another house")));
+        // left alone for good: nothing more to take back, nothing to do again
+        assert!(last(&place.data, &place.library, true).unwrap().is_none());
+        assert!(last(&place.data, &place.library, false).unwrap().is_none());
+    }
+
+    #[test]
+    fn fifty_books_marked_read_come_back_in_one_gesture() {
+        let (place, ids) = library("read", 50);
+        // one of them was read already, by an e-reader: it is that again once taken back
+        let mut ways = Vec::new();
+        edit::set_read_noted(&place.library, &place.data, ids[0], true, 1_795_000_000, &mut ways).unwrap();
+        let (cancel, progress) = quiet();
+        let done = edit::to_each(&place.library, &place.data, &chosen(&place, &ids), ToEach::Read, 1_795_429_800, &cancel, &progress, &|_| Err("no".into()));
+        assert_eq!((done.changed.len(), done.ways.len()), (50, 50));
+        record(&place.data, &place.library, what(Kind::Read, 50), done.ways, 1_795_429_800).unwrap();
+
+        let told = std::cell::RefCell::new(Vec::new());
+        let progress = |done: usize, total: usize| told.borrow_mut().push((done, total));
+        let turned = turn(&place.library, &place.data, None, true, 2_000_000_000, &cancel, &progress, &refusing()).unwrap();
+        assert_eq!((turned.count, turned.changed.len()), (50, 50));
+        assert_eq!(told.borrow().last(), Some(&(50, 50)));
+        let read: Vec<bool> = ids.iter().map(|id| edit::details(&place.library, &place.data, *id).unwrap().book.read.as_deref() == Some("read")).collect();
+        assert!(read[0], "the book read before stays read");
+        assert!(read[1..].iter().all(|r| !r));
+        again(&place);
+        assert!(ids.iter().all(|id| edit::details(&place.library, &place.data, *id).unwrap().book.read.as_deref() == Some("read")));
+    }
+
+    #[test]
+    fn stopped_halfway_the_rest_is_taken_back_next() {
+        let (place, ids) = library("stop", 4);
+        let (cancel, progress) = quiet();
+        let done = edit::to_each(&place.library, &place.data, &chosen(&place, &ids), ToEach::Read, 1_795_429_800, &cancel, &progress, &|_| Err("no".into()));
+        record(&place.data, &place.library, what(Kind::Read, 4), done.ways, 1_795_429_800).unwrap();
+        let stop = |done: usize, _: usize| {
+            if done == 2 {
+                cancel.store(true, Ordering::SeqCst);
+            }
+        };
+        let turned = turn(&place.library, &place.data, None, true, 2_000_000_000, &cancel, &stop, &refusing()).unwrap();
+        assert!(turned.stopped);
+        assert_eq!(turned.count, 2);
+        let unread = || ids.iter().filter(|id| edit::details(&place.library, &place.data, **id).unwrap().book.read.is_none()).count();
+        assert_eq!(unread(), 2);
+        cancel.store(false, Ordering::SeqCst);
+        assert_eq!(back(&place).count, 2);
+        assert_eq!(unread(), 4);
+    }
+
+    #[test]
+    fn a_book_removed_comes_back_from_the_bin() {
+        let (place, ids) = library("bin", 2);
+        let titles: Vec<String> = ids.iter().map(|id| edit::details(&place.library, &place.data, *id).unwrap().book.title).collect();
+        let (cancel, progress) = quiet();
+        let done = edit::to_each(&place.library, &place.data, &chosen(&place, &ids), ToEach::Remove, 1_795_429_800, &cancel, &progress, &|_| Err("no bin".into()));
+        assert_eq!(done.removed.len(), 2);
+        record(&place.data, &place.library, what(Kind::Remove, 2), done.ways, 1_795_429_800).unwrap();
+        assert_eq!(bin::list(&place.library).unwrap().len(), 2);
+
+        let turned = back(&place);
+        assert_eq!((turned.count, turned.changed.len()), (2, 2));
+        let mut back_titles: Vec<String> = turned.changed.iter().map(|b| b.title.clone()).collect();
+        back_titles.sort();
+        assert_eq!(back_titles, titles);
+        assert!(bin::list(&place.library).unwrap().is_empty());
+        // done again: removed again, by their new numbers
+        let turned = again(&place);
+        assert_eq!(turned.gone.len(), 2);
+        assert_eq!(bin::list(&place.library).unwrap().len(), 2);
+        assert_eq!(back(&place).count, 2);
+    }
+
+    #[test]
+    fn a_book_taken_from_the_systems_bin_comes_back() {
+        let (place, ids) = library("system-bin", 1);
+        let id = ids[0];
+        let elsewhere = place.tmp.join("system-bin");
+        fs::create_dir_all(&elsewhere).unwrap();
+        let take = |dir: &Path| fs::rename(dir, elsewhere.join("book")).map_err(|e| e.to_string());
+        let restore = |dir: &Path| fs::rename(elsewhere.join("book"), dir).map_err(|e| e.to_string());
+        let bins = Bins { take: &take, restore: &restore };
+        let mut ways = Vec::new();
+        edit::remove_noted(&place.library, &place.data, id, bins.take, &mut ways).unwrap();
+        assert!(matches!(&ways[0], Way::Bin { entry: None, .. }));
+        record(&place.data, &place.library, what(Kind::Remove, 1), ways, 1_795_429_800).unwrap();
+        let (cancel, progress) = quiet();
+        let turned = turn(&place.library, &place.data, None, true, 2_000_000_000, &cancel, &progress, &bins).unwrap();
+        assert_eq!(turned.count, 1);
+        assert_eq!(turned.changed[0].title, "Mort 0");
+    }
+
+    #[test]
+    fn books_put_on_a_shelf_come_off_and_only_those() {
+        let (place, ids) = library("shelf", 3);
+        let shelf = shelves::create(&place.library, &place.data, "Summer", None, &ids[..1], 0).unwrap();
+        let before: Vec<String> = shelves::hand_books(&place.library, &shelf.id).unwrap();
+        // put on: the first was there already, the two others come
+        let uuids: Vec<String> = chosen(&place, &ids).into_iter().map(|c| c.uuid).collect();
+        let added: Vec<String> = uuids.iter().filter(|u| !before.contains(u)).cloned().collect();
+        shelves::put(&place.library, &place.data, &shelf.id, &ids, true, 1).unwrap();
+        let way = Way::Shelf { shelf: shelf.id.clone(), name: "Summer".into(), books: added, on: true };
+        record(&place.data, &place.library, what(Kind::ShelfOn, 2), vec![way], 1).unwrap();
+
+        let turned = back(&place);
+        assert!(turned.shelves);
+        assert_eq!(turned.count, 2);
+        assert_eq!(shelves::hand_books(&place.library, &shelf.id).unwrap(), before);
+        again(&place);
+        assert_eq!(shelves::hand_books(&place.library, &shelf.id).unwrap().len(), 3);
+    }
+
+    #[test]
+    fn what_is_not_taken_back_is_said_and_passed() {
+        let (place, ids) = library("kept", 1);
+        let mut ways = Vec::new();
+        edit::set_read_noted(&place.library, &place.data, ids[0], true, 1_795_429_800, &mut ways).unwrap();
+        record(&place.data, &place.library, what(Kind::Read, 1), ways, 1_795_429_800).unwrap();
+        record(&place.data, &place.library, What { kind: Kind::Sent, count: 1, name: "Kobo".into() }, vec![], 1_795_429_900).unwrap();
+
+        let turned = back(&place);
+        assert!(turned.kept);
+        assert_eq!(turned.what.unwrap().kind, Kind::Sent);
+        assert_eq!(edit::details(&place.library, &place.data, ids[0]).unwrap().book.read.as_deref(), Some("read"));
+        // the next Ctrl+Z reaches the gesture before it
+        assert_eq!(back(&place).count, 1);
+        assert!(edit::details(&place.library, &place.data, ids[0]).unwrap().book.read.is_none());
+    }
+
+    #[test]
+    fn keeps_the_last_fifty_and_a_new_gesture_drops_what_was_taken_back() {
+        let (place, _) = library("fifty", 0);
+        for n in 0..60 {
+            record(&place.data, &place.library, What { kind: Kind::Sent, count: 1, name: format!("{n}") }, vec![], n).unwrap();
+        }
+        assert_eq!(named(&place.data).len(), KEPT);
+        assert_eq!(named(&place.data)[0].number, 11);
+        // nothing changed: nothing noted
+        assert_eq!(record(&place.data, &place.library, what(Kind::Edit, 1), vec![], 0).unwrap(), None);
+        // a gesture of another library is not taken back here
+        assert!(last(&place.data, Path::new("elsewhere"), true).unwrap().is_none());
+    }
+}
