@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import type { LibraryView, ReleaseStore, WatchEvent } from "./types";
+import type { LibraryView, ReleaseStore, RunSummary, WatchEvent } from "./types";
 import type { Listed } from "./questions";
 import { askIndex } from "./asking";
 import { releasesBySeries } from "./releases";
@@ -18,6 +18,20 @@ export interface WatchProgress {
   done: number;
   total: number;
   current: string;
+}
+
+/**
+ * What the window says at the end of a check, or null: the volumes it saw come out, and the
+ * series it could not check; nothing for a check that found nothing new, or that was stopped.
+ */
+export function whatTheCheckSays(summary: RunSummary): string | null {
+  if (summary.cancelled) return null;
+  const found = summary.found ?? 0;
+  if (!found && !summary.errors) return null;
+  const parts: string[] = [];
+  if (found) parts.push(i18n.t("watch.found", { n: found }));
+  if (summary.errors) parts.push(i18n.t("watch.summary", { checked: summary.checked, notFound: summary.notFound, errors: summary.errors }));
+  return parts.join(" · ");
 }
 
 export function useWatch(lib: LibraryView | null, events: LibraryEvents, fail: (error: unknown) => void) {
@@ -37,8 +51,8 @@ export function useWatch(lib: LibraryView | null, events: LibraryEvents, fail: (
         } else {
           setWatchRunning(false);
           setWatchProgress(null);
-          const { checked, notFound, errors } = event.summary;
-          say(i18n.t("watch.summary", { checked, notFound, errors }), { about: i18n.t("watch.title") });
+          const said = whatTheCheckSays(event.summary);
+          if (said) say(said, { about: i18n.t("watch.title") });
           invoke<ReleaseStore>("get_releases")
             .then(setReleases)
             .catch((e) => sayFailed(i18n.t("said.releasesNotRead"), e));
@@ -55,11 +69,13 @@ export function useWatch(lib: LibraryView | null, events: LibraryEvents, fail: (
     };
   }, [fail]);
 
+  // A check is under way from its first event to its end, not from the command's answer: that
+  // answer may come after the end of a check with nothing to do, and the window would then show
+  // a check under way that no longer is, with a Stop that stops nothing.
   const startWatch = useCallback(
     async (force: boolean, series?: string[]) => {
       try {
-        const started = await invoke<boolean>("check_releases", { force, series: series ?? null });
-        if (started) setWatchRunning(true);
+        await invoke<boolean>("check_releases", { force, series: series ?? null });
       } catch (e) {
         fail(e);
       }

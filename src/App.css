@@ -3196,13 +3196,9 @@ body.resizing-columns {
   z-index: 4;
   background: var(--bg);
 }
-/* what was just done, or could not be: said above everything for a while, closed by its cross or by itself */
+/* what was just done, or could not be: said for a while at the bottom of the page, where no
+   title and no button of the page's head is, closed by its cross or by itself */
 .toast {
-  position: absolute;
-  top: 14px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 8;
   display: flex;
   align-items: flex-start;
   gap: 12px;
@@ -3235,11 +3231,14 @@ body.resizing-columns {
   color: var(--error-ink);
   border-color: var(--error-ink);
 }
-/* (always there, even empty, so that what comes into it is read out; it lets clicks through) */
+/* (always there, even empty, so that what comes into it is read out; it lets clicks through.
+   Raised above the bar of the books chosen and the reader's foot when they are there: `Messages.tsx`) */
 .said-place {
   position: absolute;
-  inset: 0 0 auto;
+  inset: auto 0 14px;
   z-index: 8;
+  display: flex;
+  justify-content: center;
   pointer-events: none;
 }
 .said-place .toast {

@@ -512,8 +512,6 @@ function App() {
     const on = new Set(userShelf.books);
     return ordered.filter((id) => on.has(id));
   }, [userShelf, ordered]);
-  // books whose details were never validated in "To organize" (counted by the index)
-  const todoCount = facets ? facets.books - facets.organized : 0;
 
   // The books of an author (in reading order) or of a cycle (by its numbers), asked of the index;
   // in the table, in the column's order.
@@ -908,7 +906,7 @@ function App() {
                     <li className="nav-separator" role="separator" />
                     <li>
                       <button type="button" className={page.kind === "sort" ? "nav-item active" : "nav-item"} onClick={() => setView({ kind: "sort" })}>
-                        {t("nav.toSort")} <span className="count">{todoCount ? new Intl.NumberFormat(i18n.language).format(todoCount) : ""}</span>
+                        {t("nav.toSort")}
                       </button>
                     </li>
                     <li>
