@@ -850,7 +850,7 @@ The rules are those of the sessions before: one branch and one pull request each
 |---|---|---|---|
 | 29 | What the window says wrongly | `src/components/Messages.tsx`, `WatchBar.tsx`, `src/releases.ts`, `releases/mod.rs` | nothing |
 | 30 | The first reading | `library.rs` (`make_thumb`), `folder/index.rs`, `examples/measure.rs` | nothing |
-| 31 | Named values | `src/App.css`, alone on it | nothing |
+| 31 | Named values (**done**, 2026-12-12) | `src/App.css`, alone on it | nothing |
 | 32 | The Library leaves `App.tsx` | `src/App.tsx`, new files in `src/` | nothing |
 | 33 | Ctrl+Z | `folder/edit.rs`, a new `folder/undo.rs`, `lib.rs`, `src/gestures.ts`, the two stand-ins | 32 |
 | 34 | Several books edited at once | `folder/edit.rs`, `lib.rs`, `SelectionBar.tsx`, a new dialog | 33 |
