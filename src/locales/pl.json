@@ -1345,7 +1345,8 @@
       "esc": "Esc"
     },
     "undo": "Cofnij ostatnią zmianę",
-    "redo": "Ponów to, co cofnięto"
+    "redo": "Ponów to, co cofnięto",
+    "edit": "Edytuj wybrane książki"
   },
   "find": {
     "filters": "Filtry",
@@ -1420,7 +1421,8 @@
     "seeBelow": "W toku: postęp i sposób zatrzymania są na dole menu.",
     "opening": "Armarius czyta folder Twojej biblioteki. Postęp widać na dole menu.",
     "undoing": "Cofanie",
-    "redoing": "Ponawianie"
+    "redoing": "Ponawianie",
+    "editing": "Edycja książek"
   },
   "said": {
     "title": "Komunikaty",
@@ -1495,6 +1497,21 @@
     "stopped": "Zatrzymano. Ctrl+Z cofa resztę.",
     "notStopped": "Nie udało się zatrzymać cofania",
     "notUndone": "Nie udało się tego cofnąć",
-    "notRedone": "Nie udało się tego ponowić"
+    "notRedone": "Nie udało się tego ponowić",
+    "editMany": "Edytowano: {{books}}"
+  },
+  "editMany": {
+    "open": "Edytuj…",
+    "title": "Edytuj: {{books}}",
+    "titleOne": "Edytuj „{{name}}”",
+    "several": "Różne",
+    "addTag": "Dodaj tag",
+    "removeTag": "Usuń",
+    "keepTag": "Zostaw",
+    "none": "Brak",
+    "summary": "Zmieni się: {{books}} — {{fields}}",
+    "nothing": "Każda książka już taka jest",
+    "apply": "Zmień: {{books}}",
+    "notStopped": "Nie udało się zatrzymać edycji"
   }
 }

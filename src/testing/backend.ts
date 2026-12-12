@@ -18,6 +18,7 @@ import { emit as send } from "@tauri-apps/api/event";
 import { facetsLocally, findLocally, type Shelf, type ShelfSearch } from "../finding";
 import type { Book, LibraryView } from "../types";
 import type { KnownReader } from "../readers";
+import { applied, unchanged, type Change } from "../editBooks";
 import { askedBytes, askLocally, authorsLocally, linesLocally, seriesLocally, type GroupQuestion, type Question } from "../questions";
 
 export interface Call {
@@ -272,6 +273,19 @@ export class Backend {
         });
         return { changed, removed, libraryBin: this.noRecycleBin ? removed : [], failed: [], stopped: false };
       }
+      case "books_edit": {
+        // (in the order given, as `folder/edit.rs`: a series is numbered so)
+        const order = new Map((args.books as { id: number }[]).map((b, at) => [b.id, at]));
+        const changed: Book[] = [];
+        this.books = this.books.map((book) => {
+          const at = order.get(book.id);
+          if (at === undefined || unchanged(book, args.change as Change, at)) return book;
+          const now = applied(book, args.change as Change, at);
+          changed.push(now);
+          return now;
+        });
+        return { changed, removed: [], libraryBin: [], failed: [], stopped: false };
+      }
       case "check_releases":
       case "cancel_releases":
         return false;
@@ -311,6 +325,8 @@ export class Backend {
         return { kind: "remove", ids: [Number(args.id)] };
       case "books_to_each":
         return { kind: String(args.what), ids: (args.books as { id: number }[]).map((b) => b.id) };
+      case "books_edit":
+        return { kind: "editMany", ids: (args.books as { id: number }[]).map((b) => b.id) };
       case "shelf_put":
         return { kind: args.on ? "shelfOn" : "shelfOff", ids: (args.books as number[]) ?? [], shelf: String(args.id) };
     }

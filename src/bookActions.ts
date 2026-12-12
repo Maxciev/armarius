@@ -12,6 +12,8 @@ import { enhanceMany } from "./components/EnhanceBar";
 import { errorMessage } from "./library";
 import { sayWhereItWent } from "./libraryBin";
 import { sayDone, sayWhat } from "./undo";
+import { doing, over } from "./underWay";
+import type { Change } from "./editBooks";
 
 /** How many failures are named one by one; the others are counted. */
 const NAMED = 10;
@@ -42,8 +44,8 @@ export interface Progress {
   total: number;
 }
 
-/** What `books_to_each` does to each book. */
-type ToEach = "read" | "unread" | "remove";
+/** What `books_to_each` does to each book, or the change `books_edit` writes into each. */
+type ToEach = "read" | "unread" | "remove" | { change: Change };
 
 /** What `books_to_each` did. */
 interface EachDone {
@@ -74,9 +76,17 @@ export function useBookActions({ changed, dropped, say, fail }: Options) {
       // (one book is changed at once: no bar for it)
       const several = books.length > 1;
       if (several) setBusy({ done: 0, total: books.length });
-      const unlisten = several ? await listen<[number, number]>("books-each", (e) => setBusy({ done: e.payload[0], total: e.payload[1] })) : null;
+      // (an edit of several books is shown under "under way" too, with its Stop)
+      const editing = typeof what === "object";
+      const unlisten = several
+        ? await listen<[number, number]>("books-each", (e) => {
+            setBusy({ done: e.payload[0], total: e.payload[1] });
+            if (editing) doing({ kind: "editing", done: e.payload[0], total: e.payload[1] }, { run: () => invoke("cancel_books_to_each"), failed: "editMany.notStopped" });
+          })
+        : null;
       try {
-        const done = await invoke<EachDone>("books_to_each", { books: books.map((b) => ({ id: b.id, uuid: b.uuid ?? "" })), what });
+        const chosen = books.map((b) => ({ id: b.id, uuid: b.uuid ?? "" }));
+        const done = editing ? await invoke<EachDone>("books_edit", { books: chosen, change: what.change }) : await invoke<EachDone>("books_to_each", { books: chosen, what });
         changed(done.changed);
         dropped(done.removed);
         const byId = new Map(books.map((b) => [b.id, b]));
@@ -94,6 +104,7 @@ export function useBookActions({ changed, dropped, say, fail }: Options) {
         return { count: 0, libraryBin: 0 };
       } finally {
         unlisten?.();
+        if (editing) over("editing");
         running.current = false;
         setBusy(null);
       }
@@ -112,7 +123,17 @@ export function useBookActions({ changed, dropped, say, fail }: Options) {
         return count;
       },
 
-      /** Stops the books being marked or removed, after the one being done. */
+      /**
+       * Writes the same change into each book (the dialog of the books chosen), in their order: one
+       * gesture, said with "Undo". How many books changed.
+       */
+      async edit(books: Book[], change: Change) {
+        const { count } = await toEach(books, { change });
+        if (count) await sayDone(sayWhat({ kind: "editMany", count, name: count === 1 && books.length === 1 ? books[0].title : "" }));
+        return count;
+      },
+
+      /** Stops the books being marked, removed or edited, after the one being done. */
       stop() {
         invoke("cancel_books_to_each").catch(fail);
       },

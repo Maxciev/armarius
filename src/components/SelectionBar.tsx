@@ -7,6 +7,8 @@ interface Props {
   /** A change being made to the books chosen: how far it is. */
   busy: { done: number; total: number } | null;
   onRead: (read: boolean) => void;
+  /** Opens the dialog that edits the books chosen (see `editBooks.ts`). */
+  onEdit: () => void;
   onOrganize: () => void;
   onRemove: () => void;
   /** Stops the change being made, after the book being done. */
@@ -19,7 +21,7 @@ interface Props {
 }
 
 /** What can be done with the books chosen: shown at the foot of the page while some are. */
-export function SelectionBar({ count, busy, onRead, onOrganize, onRemove, onStop, shelves, onMore, onClear }: Props) {
+export function SelectionBar({ count, busy, onRead, onEdit, onOrganize, onRemove, onStop, shelves, onMore, onClear }: Props) {
   const { t, i18n } = useTranslation();
   const nf = new Intl.NumberFormat(i18n.language);
   return (
@@ -35,6 +37,9 @@ export function SelectionBar({ count, busy, onRead, onOrganize, onRemove, onStop
           </button>
         </>
       ) : null}
+      <button type="button" className="secondary" onClick={onEdit} disabled={!!busy} title={`${t("editMany.open")} (E)`}>
+        {t("editMany.open")}
+      </button>
       <button type="button" className="secondary" onClick={() => onRead(true)} disabled={!!busy}>
         {t("book.markRead")}
       </button>

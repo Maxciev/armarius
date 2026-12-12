@@ -25,6 +25,7 @@ import { CoverGrid, EmptyWall } from "./CoverGrid";
 import { BookTable } from "./BookTable";
 import { OpeningLine } from "./UnderWay";
 import { WithWords } from "./Pages";
+import { editBooks } from "../editBooks";
 
 /** What the lists of books take to let books be chosen and their menu opened. */
 export type ListProps = Omit<BookListProps, "awaited">;
@@ -314,6 +315,7 @@ export function ChoiceBar({ library: { chosenCount, chosenBooks, editable, selec
       count={chosenCount}
       busy={actions.busy}
       onRead={(read) => void chosenBooks().then((books) => actions.setRead(books, read))}
+      onEdit={() => void chosenBooks().then(editBooks)}
       onOrganize={() => void chosenBooks().then((books) => organize(books))}
       onRemove={() => void chosenBooks().then((books) => actions.remove(books))}
       onStop={actions.stop}

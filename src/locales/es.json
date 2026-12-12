@@ -1281,7 +1281,8 @@
       "esc": "Esc"
     },
     "undo": "Deshacer el último cambio",
-    "redo": "Rehacer lo deshecho"
+    "redo": "Rehacer lo deshecho",
+    "edit": "Editar los libros elegidos"
   },
   "find": {
     "filters": "Filtros",
@@ -1356,7 +1357,8 @@
     "seeBelow": "En curso: cuánto falta y la forma de detenerlo están al pie del menú.",
     "opening": "Armarius está leyendo la carpeta de su biblioteca. Cuánto falta se ve al pie del menú.",
     "undoing": "Deshaciendo",
-    "redoing": "Rehaciendo"
+    "redoing": "Rehaciendo",
+    "editing": "Editando libros"
   },
   "said": {
     "title": "Mensajes",
@@ -1431,6 +1433,21 @@
     "stopped": "Detenido. Ctrl+Z deshace el resto.",
     "notStopped": "No se pudo detener la acción de deshacer",
     "notUndone": "No se pudo deshacer",
-    "notRedone": "No se pudo rehacer"
+    "notRedone": "No se pudo rehacer",
+    "editMany": "Editados: {{books}}"
+  },
+  "editMany": {
+    "open": "Editar…",
+    "title": "Editar {{books}}",
+    "titleOne": "Editar «{{name}}»",
+    "several": "Varios",
+    "addTag": "Añadir una etiqueta",
+    "removeTag": "Quitar",
+    "keepTag": "Conservar",
+    "none": "Ninguno",
+    "summary": "Cambiarán {{books}}: {{fields}}",
+    "nothing": "Todos los libros ya están así",
+    "apply": "Cambiar {{books}}",
+    "notStopped": "No se pudo detener la edición"
   }
 }
