@@ -1,5 +1,5 @@
 // The pages the window loads when they are asked for (`App.tsx`: Settings, "To organize",
-// E-readers, Missing books, the reader, the dialog of the books chosen), taken in before the tests that draw the whole window.
+// E-readers, Missing books, the home page, the reader, the dialog of the books chosen), taken in before the tests that draw the whole window.
 // Their first reading would otherwise come during a test's wait, which a busy computer makes
 // longer than the wait. The window's own loading of them is the same: what it imports later is
 // there at once.
@@ -7,5 +7,6 @@ import "../components/SettingsPage";
 import "../components/SortPage";
 import "../components/ReaderPage";
 import "../components/MissingPage";
+import "../components/HomePage";
 import "../components/BookReader";
 import "../components/EditDialog";

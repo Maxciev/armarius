@@ -1,6 +1,7 @@
 {
   "nav": {
     "main": "Main navigation",
+    "home": "Home",
     "library": "Library",
     "series": "Series",
     "authors": "Authors",
@@ -9,6 +10,11 @@
     "duplicates": "Duplicates",
     "settings": "Settings",
     "reader": "E-reader"
+  },
+  "home": {
+    "reading": "Continue reading",
+    "newInSeries": "New in your series",
+    "all": "See all"
   },
   "search": {
     "label": "Search",
@@ -394,6 +400,12 @@
         "plain": "The image repeated as it is: only right if it was made to repeat.",
         "cover": "The image once, spread over the whole back; its edges may be cropped."
       }
+    },
+    "opening": "Opening page",
+    "openingWays": {
+      "reading": "Home when a book is being read",
+      "home": "Home",
+      "library": "Library"
     }
   },
   "buy": {

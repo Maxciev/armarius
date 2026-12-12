@@ -1,6 +1,7 @@
 {
   "nav": {
     "main": "主导航",
+    "home": "主页",
     "library": "书库",
     "series": "系列",
     "authors": "作者",
@@ -9,6 +10,11 @@
     "duplicates": "重复项",
     "settings": "设置",
     "reader": "电子书阅读器"
+  },
+  "home": {
+    "reading": "继续阅读",
+    "newInSeries": "系列新书",
+    "all": "查看全部"
   },
   "search": {
     "label": "搜索",
@@ -387,6 +393,12 @@
         "plain": "图片按原样重复：只适合本来就为重复而制作的图片。",
         "cover": "图片只用一次，铺满整个背景；边缘可能被裁掉。"
       }
+    },
+    "opening": "启动页面",
+    "openingWays": {
+      "reading": "有在读的书时显示主页",
+      "home": "主页",
+      "library": "书库"
     }
   },
   "buy": {

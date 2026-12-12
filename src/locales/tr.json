@@ -1,6 +1,7 @@
 {
   "nav": {
     "main": "Ana gezinme",
+    "home": "Ana sayfa",
     "library": "Kitaplık",
     "series": "Seriler",
     "authors": "Yazarlar",
@@ -9,6 +10,11 @@
     "duplicates": "Kopyalar",
     "settings": "Ayarlar",
     "reader": "E-kitap okuyucu"
+  },
+  "home": {
+    "reading": "Okumaya devam et",
+    "newInSeries": "Serilerinizde yeni",
+    "all": "Tümünü gör"
   },
   "search": {
     "label": "Ara",
@@ -394,6 +400,12 @@
         "plain": "Görsel olduğu gibi tekrarlanır: yalnızca tekrarlanmak için yapıldıysa uygundur.",
         "cover": "Görsel bir kez, tüm arka plana yayılır; kenarları kırpılabilir."
       }
+    },
+    "opening": "Açılış sayfası",
+    "openingWays": {
+      "reading": "Bir kitap okunurken ana sayfa",
+      "home": "Ana sayfa",
+      "library": "Kitaplık"
     }
   },
   "buy": {

@@ -42,7 +42,8 @@ import { BookLayer, ReadingLayer } from "./components/Layers";
 import { EditBooks } from "./components/EditBooks";
 import { editBooks } from "./editBooks";
 import { useGroupBooks, useReaders, useSettings } from "./useShared";
-import { MissingPage, Palette, Notices, PageFrame, ReaderPage, SettingsPage, SortPage, Welcome, WithWords, readAhead } from "./components/Pages";
+import { HomePage, MissingPage, Palette, Notices, PageFrame, ReaderPage, SettingsPage, SortPage, Welcome, WithWords, loadHomePage, readAhead } from "./components/Pages";
+import { useOpening } from "./useHomePage";
 
 // The window: which page is shown (the routing), the keys, and what every page shares (the library
 // held, the books being read, the look, the palette, the right-click menu). The Library page is
@@ -90,6 +91,7 @@ function App() {
     events,
     changeBooks,
   );
+  useOpening(reading, setViewOnly, loadHomePage);
   // the words typed: outside the window's state, so that a key draws the box alone (see `typed.ts`)
   const [typed] = useState(() => new Typed());
   const setQuery = typed.set;
@@ -289,7 +291,7 @@ function App() {
                         />
                       ) : status === "loading" ? (
                         <>
-                          <PageFrame title={page.kind === "settings" ? t("settings.title") : page.kind === "sort" ? t("sort.title") : t("library.title")} />
+                          <PageFrame title={page.kind === "settings" ? t("settings.title") : page.kind === "sort" ? t("sort.title") : page.kind === "home" ? t("nav.home") : t("library.title")} />
                           <OpeningNote />
                         </>
                       ) : page.kind === "settings" ? (
@@ -340,6 +342,10 @@ function App() {
                         </Suspense>
                       ) : !lib ? (
                         <Welcome adoption={adoption} onAdopt={startAdopt} />
+                      ) : page.kind === "home" ? (
+                        <Suspense fallback={<PageFrame title={t("nav.home")} />}>
+                          <HomePage {...{ lib, lines, events, reading, readingBooks, releases, setView, readBook, openBook }} onMenu={(book, at) => void openBookMenu(book, at, false)} />
+                        </Suspense>
                       ) : page.kind === "series" ? (
                         <WithWords>
                           {(words) => (

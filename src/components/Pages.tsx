@@ -25,6 +25,9 @@ const loadSettingsPage = () => import("./SettingsPage");
 const loadSortPage = () => import("./SortPage");
 const loadReaderPage = () => import("./ReaderPage");
 const loadMissingPage = () => import("./MissingPage");
+// (the home page too: when Armarius opens on it, its file is read as soon as that is known, with
+// the library, see `useOpening`)
+export const loadHomePage = () => import("./HomePage");
 // (the palette too, opened by Ctrl+K, and the dialog of the books chosen: read ahead with them)
 // (the palette once read: drawn at once from then on, as it was when it was in the first file)
 let paletteRead: typeof import("./Palette") | null = null;
@@ -33,12 +36,13 @@ export const SettingsPage = lazy(() => loadSettingsPage().then((m) => ({ default
 export const SortPage = lazy(() => loadSortPage().then((m) => ({ default: m.SortPage })));
 export const ReaderPage = lazy(() => loadReaderPage().then((m) => ({ default: m.ReaderPage })));
 export const MissingPage = lazy(() => loadMissingPage().then((m) => ({ default: m.MissingPage })));
+export const HomePage = lazy(() => loadHomePage().then((m) => ({ default: m.HomePage })));
 const PaletteLoaded = lazy(() => loadPalette().then((m) => ({ default: m.Palette })));
 
 /** Reads the pages loaded when asked, once the window is idle; returns what stops it. */
 export function readAhead(): () => void {
   const read = () => {
-    for (const load of [loadSettingsPage, loadSortPage, loadReaderPage, loadMissingPage, loadPalette, loadEditDialog])
+    for (const load of [loadSettingsPage, loadSortPage, loadReaderPage, loadMissingPage, loadHomePage, loadPalette, loadEditDialog])
       load().catch(() => {
         // (asked again when the page is)
       });
