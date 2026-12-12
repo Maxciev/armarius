@@ -182,6 +182,7 @@
     "never": "Je reeksen zijn nog niet gecontroleerd.",
     "checkNow": "Nu controleren",
     "summary": "{{checked, number}} gecontroleerd · {{notFound, number}} niet gevonden · {{errors, number}} fouten",
+    "found": "Nieuwe boeken in je reeksen: {{n, number}}",
     "noKey": "Zonder Hardcover-sleutel worden alleen ISFDB en Wikidata gebruikt en worden sommige reeksen niet gevonden.",
     "openSettings": "Sleutel toevoegen",
     "noSignIn": "Zonder Hardcover worden alleen ISFDB en Wikidata geraadpleegd en worden sommige reeksen niet gevonden.",

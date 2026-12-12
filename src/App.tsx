@@ -146,8 +146,6 @@ function App() {
   const { booksOfGroup, buyContext } = useGroupBooks(lines, i18n.language, settings?.preferredStore ?? null);
   // how many of each the sidebar and the library's head show: asked of the index
   const groupCounts = useGroupCounts(lib, events, i18n.language);
-  // books whose details were never validated in "To organize" (counted by the index)
-  const todoCount = facets ? facets.books - facets.organized : 0;
   // the book whose page is open, for where it was left in its reading
   const bookLine = useLinesOf(lines, view.kind === "book" ? [view.id] : NO_IDS);
   useEffect(() => {
@@ -262,7 +260,6 @@ function App() {
                 shelves={shelves.list}
                 onShelfMenu={openShelfMenu}
                 missingCount={missingCount}
-                todoCount={todoCount}
                 under={{ lib, watch, onReadAgain: () => void rescan(), readBusy: rescanning || adoption.running || status === "loading" }}
               />
 

@@ -196,6 +196,7 @@
     "never": "Ваши серии ещё не проверялись.",
     "checkNow": "Проверить сейчас",
     "summary": "Проверено: {{checked, number}} · не найдено: {{notFound, number}} · ошибок: {{errors, number}}",
+    "found": "Новые книги в ваших сериях: {{n, number}}",
     "noKey": "Без ключа Hardcover используются только ISFDB и Wikidata, и некоторые серии не будут найдены.",
     "openSettings": "Добавить ключ",
     "noSignIn": "Без Hardcover используются только ISFDB и Wikidata, и некоторые серии не будут найдены.",

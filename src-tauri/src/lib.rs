@@ -1555,6 +1555,13 @@ fn check_releases(app: AppHandle, state: State<'_, WatchState>, force: bool, ser
     let cancel = state.cancel.clone();
     // (the books the results were just measured against, when the window asked them first)
     let kept = app.state::<BooksRead>().take();
+    // A check asked for is under way at once, before the books are read. One started by itself
+    // shows nothing until a series is checked: with the watch "on request" none is due, and the
+    // window shows no check that does not happen. (The window takes this from the events, never
+    // from this command's answer, which may come after the check's end.)
+    if force || series.is_some() {
+        let _ = app.emit("releases", releases::Event::Progress { done: 0, total: 0, current: String::new() });
+    }
     std::thread::spawn(move || {
         let _running = running;
         let outcome = (|| -> AppResult<()> {
@@ -1562,7 +1569,11 @@ fn check_releases(app: AppHandle, state: State<'_, WatchState>, force: bool, ser
                 Some(books) => books,
                 None => match library::every_book(&data)? {
                     Some(books) => Arc::new(books),
-                    None => return Ok(()),
+                    None => {
+                        // (no library: the check is over, which the window is told)
+                        let _ = app.emit("releases", releases::Event::Done { summary: releases::RunSummary::default() });
+                        return Ok(());
+                    }
                 },
             };
             // the results the window asks for once the check is over are measured against these

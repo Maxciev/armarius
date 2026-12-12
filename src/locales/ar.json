@@ -210,6 +210,7 @@
     "never": "لم يُتحقق من سلاسلك بعد.",
     "checkNow": "تحقق الآن",
     "summary": "تم التحقق: {{checked, number}} · لم يُعثر عليها: {{notFound, number}} · أخطاء: {{errors, number}}",
+    "found": "كتب جديدة في سلاسلك: {{n, number}}",
     "noKey": "من دون مفتاح Hardcover يُستخدم ISFDB وWikidata وحدهما، ولن يُعثر على بعض السلاسل.",
     "openSettings": "إضافة مفتاح",
     "noSignIn": "بدون Hardcover يُستعلم من ISFDB وWikidata فقط، ولن يُعثر على بعض السلاسل.",

@@ -148,7 +148,6 @@ Done on 2026-12-02 (see the journal): every field searched, by field for those w
 ### Simpler
 
 - (0.8) The Library's head: seven groups of buttons, on two lines in a window 1,440 wide. Read and unread and the language go into "Filters"; one menu for the order, the same for the wall and the table. Shelves are in the menu and in the head: one place.
-- (0.8) The menu says "To organize: 1,704" for a library of 1,704 books, at every opening: a debt nobody asked for. The count goes, or counts what the user set aside.
 - Settings is one long page that opens on some thirty swatches: a list of its parts; "Soon" removed; importing a theme and "Make your own with your AI" under "Advanced"; each e-reader's colour on the E-readers page; Hardcover and the Google Books key together as "Sources".
 - A book's page: six buttons of the same weight, then six lines about the cover engine. "Read" and "Mark as read" first, the rest in a menu, the engine explained when it is asked for.
 - In the code: one helper for what some sixty commands repeat in `lib.rs`.
@@ -160,7 +159,7 @@ Done on 2026-12-02 (see the journal): every field searched, by field for those w
 - On a wallpaper every text stands on a label, the line under the title and the notices included. On a wood too: in the column of the oak bookcase the counts and the small lines are hard to read on the grain.
 - A little movement, a cover under the pointer and one page giving way to another, off when the system asks for less.
 - The other pages held to the Series page, the one that looks finished: one size of card, one line of facts. A book's page above all (six buttons alike, wide empty panels).
-- (0.8) A message never lies over a page's title (it does on a book's page, 1,440 wide). The menu's entries all have an icon, or none (one of nine has one today).
+- (0.8) The menu's entries all have an icon, or none (one of nine has one today).
 - The titles' typeface: the stylesheet asks for Literata, which is loaded inside the reader only, so the window's titles are in Georgia. To ship it to the window too, or to ask for Georgia by name.
 - Narrow windows: the table, the Series page, a column that folds. At 820 wide the table's title, author and series are one letter each; to look at the smallest size the window allows (900).
 - Thumbnails sharp at the largest covers and on dense screens (two sizes instead of one).

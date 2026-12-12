@@ -144,6 +144,8 @@ export interface RunSummary {
   notFound: number;
   errors: number;
   cancelled: boolean;
+  /** Volumes not owned this check saw for the first time, in series checked before. */
+  found?: number;
 }
 
 export interface ReleaseStore {

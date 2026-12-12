@@ -189,6 +189,7 @@
     "never": "Vos séries n’ont pas encore été vérifiées.",
     "checkNow": "Vérifier maintenant",
     "summary": "{{checked, number}} vérifiées · {{notFound, number}} introuvables · {{errors, number}} erreurs",
+    "found": "Nouveaux livres dans vos séries : {{n, number}}",
     "noKey": "Sans clé Hardcover, seuls ISFDB et Wikidata sont interrogés et certaines séries ne seront pas trouvées.",
     "openSettings": "Ajouter une clé",
     "noSignIn": "Sans Hardcover, seuls ISFDB et Wikidata sont interrogés et certaines séries ne seront pas trouvées.",

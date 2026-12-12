@@ -182,6 +182,7 @@
     "never": "Ihre Reihen wurden noch nicht geprüft.",
     "checkNow": "Jetzt prüfen",
     "summary": "{{checked, number}} geprüft · {{notFound, number}} nicht gefunden · {{errors, number}} Fehler",
+    "found": "Neue Bücher in Ihren Reihen: {{n, number}}",
     "noKey": "Ohne Hardcover-Schlüssel werden nur ISFDB und Wikidata abgefragt, und manche Reihen werden nicht gefunden.",
     "openSettings": "Schlüssel hinzufügen",
     "noSignIn": "Ohne Hardcover werden nur ISFDB und Wikidata abgefragt, und manche Reihen werden nicht gefunden.",

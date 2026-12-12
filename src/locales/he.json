@@ -196,6 +196,7 @@
     "never": "הסדרות שלכם עדיין לא נבדקו.",
     "checkNow": "בדיקה עכשיו",
     "summary": "נבדקו: {{checked, number}} · לא נמצאו: {{notFound, number}} · שגיאות: {{errors, number}}",
+    "found": "ספרים חדשים בסדרות שלך: {{n, number}}",
     "noKey": "בלי מפתח Hardcover משתמשים רק ב-ISFDB וב-Wikidata, וחלק מהסדרות לא יימצאו.",
     "openSettings": "הוספת מפתח",
     "noSignIn": "בלי Hardcover נעשה שימוש רק ב־ISFDB וב־Wikidata, וחלק מהסדרות לא יימצאו.",

@@ -17,6 +17,8 @@ interface Props {
 export function WatchBar({ store, settings, running, onCheck, onOpenSettings }: Props) {
   const { t } = useTranslation();
   const last = store?.lastRun;
+  // (no last check kept, but series checked: when the last of them was)
+  const checkedAt = Math.max(0, ...Object.values(store?.units ?? {}).map((unit) => unit.checkedAt));
   return (
     <section className="watch-bar" aria-label={t("watch.title")}>
       <div className="watch-state">
@@ -27,6 +29,8 @@ export function WatchBar({ store, settings, running, onCheck, onOpenSettings }: 
             <span>{t("watch.lastRun", { date: fmtDateTime(last.finishedAt || last.startedAt) })}</span>
             <span className="muted">{t("watch.summary", { checked: last.checked, notFound: last.notFound, errors: last.errors })}</span>
           </>
+        ) : checkedAt ? (
+          <span>{t("watch.lastRun", { date: fmtDateTime(checkedAt) })}</span>
         ) : (
           <span>{t("watch.never")}</span>
         )}

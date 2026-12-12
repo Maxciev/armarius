@@ -182,6 +182,7 @@
     "never": "Serileriniz henüz denetlenmedi.",
     "checkNow": "Şimdi denetle",
     "summary": "{{checked, number}} denetlendi · {{notFound, number}} bulunamadı · {{errors, number}} hata",
+    "found": "Serilerinizde yeni kitaplar: {{n, number}}",
     "noKey": "Hardcover anahtarı olmadan yalnızca ISFDB ve Wikidata kullanılır ve bazı seriler bulunamaz.",
     "openSettings": "Anahtar ekle",
     "noSignIn": "Hardcover olmadan yalnızca ISFDB ve Wikidata sorgulanır ve bazı seriler bulunamaz.",
