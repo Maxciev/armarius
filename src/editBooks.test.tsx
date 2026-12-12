@@ -61,6 +61,8 @@ describe("the dialog of the books chosen", () => {
     const { user, backend } = await open();
     await choose(user, "Book 001", "Book 008");
     await user.click(within(screen.getByRole("toolbar", { name: "Books chosen" })).getByRole("button", { name: "Edit…" }));
+    // (the dialog is a file of its own: its first drawing waits for it)
+    await screen.findByRole("dialog");
     expect(within(dialog()).getByRole("heading").textContent).toBe("Edit 8 books");
     // each of the four tags is on two of the eight books
     await user.click(within(dialog()).getByRole("button", { name: "fantasy, 2 books" }));
@@ -86,6 +88,7 @@ describe("the dialog of the books chosen", () => {
     const { user, backend } = await open();
     await choose(user, "Book 002", "Book 004");
     await user.keyboard("e");
+    await screen.findByRole("dialog");
     expect(within(dialog()).getByRole("heading").textContent).toBe("Edit 3 books");
     await user.type(within(dialog()).getByRole("textbox", { name: "Series" }), "The Moons");
     const number = within(dialog()).getByRole("textbox", { name: "Number" });
@@ -106,6 +109,7 @@ describe("the dialog of the books chosen", () => {
     const { user, backend } = await open();
     await user.pointer({ keys: "[MouseRight]", target: cover("Book 005") });
     await user.click(await screen.findByRole("menuitem", { name: /^Edit…/ }));
+    await screen.findByRole("dialog");
     expect(within(dialog()).getByRole("heading").textContent).toBe("Edit “Book 005”");
     // nothing changed yet: nothing to write
     expect(
@@ -124,6 +128,7 @@ describe("the dialog of the books chosen", () => {
     const { user, backend } = await open();
     await choose(user, "Book 001", "Book 002");
     await user.keyboard("e");
+    await screen.findByRole("dialog");
     await user.type(within(dialog()).getByRole("textbox", { name: "Add a tag" }), "classics{Enter}{Enter}");
     await waitFor(() => expect(backend.asked("books_edit")).toHaveLength(1));
     await new Promise((settled) => setTimeout(settled, 10));
@@ -136,6 +141,7 @@ describe("the dialog of the books chosen", () => {
     const { user } = await open();
     await choose(user, "Book 001", "Book 002");
     await user.keyboard("e");
+    await screen.findByRole("dialog");
     await user.click(within(dialog()).getByRole("radio", { name: "No rating" }));
     expect(within(dialog()).getByRole("status").textContent).toBe("Every book is like this already");
     expect(
@@ -149,6 +155,7 @@ describe("the dialog of the books chosen", () => {
     const { user, backend } = await open();
     await choose(user, "Book 001", "Book 008");
     await user.keyboard("e");
+    await screen.findByRole("dialog");
     await user.click(within(dialog()).getByRole("radio", { name: "★★★" }));
     const release = backend.hold("books_edit");
     await user.click(within(dialog()).getByRole("button", { name: "Change 8 books" }));
