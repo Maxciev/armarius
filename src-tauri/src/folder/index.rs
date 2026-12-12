@@ -406,7 +406,7 @@ pub(crate) struct Found {
 
 /// Every book folder of the library: `<Author>/<Title>/book.json`.
 pub(crate) fn book_folders(library: &Path) -> AppResult<Vec<Found>> {
-    Ok(listed_books(library)?.0.into_iter().map(|book| book.found).collect())
+    Ok(listed_books(library, &|_, _| {})?.0.into_iter().map(|book| book.found).collect())
 }
 
 /// A book's folder as one listing of it shows it.
@@ -432,8 +432,9 @@ enum Listing {
 /// Every book folder of the library, each listed once, and the folders where a book's would be
 /// that hold no card. Nothing is asked of a file apart: on a folder synced from the network
 /// (Google Drive's, say), each question about one file costs as much as the listing of a whole
-/// folder, and the listing says all that is needed.
-fn listed_books(library: &Path) -> AppResult<(Vec<Listed>, Vec<String>)> {
+/// folder, and the listing says all that is needed. `progress` is told how many of the authors'
+/// folders have been listed, out of how many: at the start, every `LISTED_EVERY`, at the end.
+fn listed_books(library: &Path, progress: &(dyn Fn(usize, usize) + Sync)) -> AppResult<(Vec<Listed>, Vec<String>)> {
     let mut authors: Vec<PathBuf> = Vec::new();
     for entry in fs::read_dir(library).map_err(|e| AppError::new("libraryUnreachable", format!("{}: {e}", library.display())))? {
         let entry = entry?;
@@ -444,6 +445,8 @@ fn listed_books(library: &Path) -> AppResult<(Vec<Listed>, Vec<String>)> {
             authors.push(entry.path());
         }
     }
+    let (listed_now, total) = (AtomicUsize::new(0), authors.len());
+    progress(0, total);
     let listed: Vec<Result<Listed, String>> = authors
         .par_iter()
         .flat_map_iter(|author| {
@@ -460,6 +463,10 @@ fn listed_books(library: &Path) -> AppResult<(Vec<Listed>, Vec<String>)> {
                         Listing::NoCard | Listing::Unlisted => {}
                     }
                 }
+            }
+            let n = listed_now.fetch_add(1, Ordering::Relaxed) + 1;
+            if n.is_multiple_of(LISTED_EVERY) || n == total {
+                progress(n, total);
             }
             out
         })
@@ -635,8 +642,12 @@ where
 /// it, they are made again once at the end.
 const FOLLOWED: usize = 500;
 
-/// How often the writing of the index says how far it has gone, in books.
-const WRITTEN_SAID: usize = 250;
+/// How often a reading of the folder says how far it is, in authors' folders listed, cards read
+/// and books written: often enough for the bar to move at 10,000 books, seldom enough that the
+/// telling costs nothing next to the work (at 100,000 books, some 700 + 4,000 + 400 times).
+const LISTED_EVERY: usize = 64;
+const READ_EVERY: usize = 25;
+const WRITTEN_EVERY: usize = 250;
 
 /// When a scan makes the thumbnails of the covers it found new or changed.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -648,10 +659,18 @@ pub enum Thumbs {
     Later,
 }
 
-/// `scan`, telling each step apart: "books" (the folders found, `done` is 0), "cards" (the cards
-/// read), "index" (the books written into the index, the last count said once it is written),
-/// "covers" (the thumbnails made). One scan of an index at a time: a second one waits for
-/// the first to end, and stops the thumbnails left by an earlier one being made.
+/// `scan`, telling each step apart, in this order (each with `done` of `total`):
+/// - "opening": the index opened, and what it knew read (both 0);
+/// - "folders": the authors' folders listed;
+/// - "books": the book folders found (`done` is 0);
+/// - "cards": the cards read;
+/// - "writing": the books written into the index (none when no card changed);
+/// - "order": the index put in order, the indexes of order made and the counts of the lists
+///   (both 0; when many books were written: every one anew, or more than `FOLLOWED`);
+/// - "covers": the thumbnails made.
+///
+/// One scan of an index at a time: a second one waits for the first to end, and stops the
+/// thumbnails left by an earlier one being made.
 pub fn scan_in_steps<F>(library: &Path, data: &Path, thumbs_when: Thumbs, progress: F) -> AppResult<ScanReport>
 where
     F: Fn(library::Progress) + Sync,
@@ -661,6 +680,7 @@ where
     let _alone = lock.lock().unwrap_or_else(PoisonError::into_inner);
     let started = Instant::now();
     let marker = read_marker(library).ok_or_else(|| AppError::new("notALibrary", library.display()))?;
+    progress(library::Progress { step: "opening", done: 0, total: 0 });
     let mut conn = open(data)?;
     let known: Option<String> = conn.query_row("SELECT value FROM meta WHERE key = 'library'", [], |r| r.get(0)).ok();
     // The index is of another library, or of none yet: start again, thumbnails included (a copy
@@ -686,7 +706,7 @@ where
     let mut used_ids: HashSet<i64> = rows.values().map(|r| r.id).collect();
     let mut next_id = used_ids.iter().copied().max().unwrap_or(0) + 1;
 
-    let (listed, no_card) = listed_books(library)?;
+    let (listed, no_card) = listed_books(library, &|done, total| progress(library::Progress { step: "folders", done, total }))?;
     progress(library::Progress { step: "books", done: 0, total: listed.len() });
     let (conflicts, unfinished) = strays(library, &listed, &no_card);
     let folders: Vec<Found> = listed.into_iter().map(|book| book.found).collect();
@@ -701,7 +721,7 @@ where
         .map(|f| {
             let card = Card::read(&library.join(&f.folder)).map_err(|e| e.detail);
             let n = cards_read.fetch_add(1, Ordering::Relaxed) + 1;
-            if n.is_multiple_of(25) || n == cards_total {
+            if n.is_multiple_of(READ_EVERY) || n == cards_total {
                 progress(library::Progress { step: "cards", done: n, total: cards_total });
             }
             (*f, card)
@@ -733,6 +753,11 @@ where
     // changed. Many: they are all made again once, at the end (a few hundred milliseconds at
     // 100,000 books, where following each would take longer).
     let counts = if !fresh && !anew && changed.len() + (rows.len() - seen.len()) <= FOLLOWED { find::Counts::Now } else { find::Counts::AtTheEnd };
+    // (the tables emptied first are part of the writing)
+    let to_write = read.len();
+    if to_write > 0 {
+        progress(library::Progress { step: "writing", done: 0, total: to_write });
+    }
     let tx = conn.transaction()?;
     if fresh || anew {
         tx.execute_batch("DELETE FROM books; DELETE FROM files;")?;
@@ -744,14 +769,9 @@ where
         tx.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('library', ?1)", [&marker.id])?;
     }
     let mut covers: Vec<(String, String, i64)> = Vec::new();
-    // The writing of the index is a step of its own, said as it goes: at 100,000 books it took
-    // 105 s that the window spent on the cards' last figure. Its last count is said once the
-    // indexes of order, the filters' counts and the write itself are done.
-    let to_write = read.len();
-    progress(library::Progress { step: "index", done: 0, total: to_write });
     for (n, (f, card)) in read.into_iter().enumerate() {
-        if n > 0 && n.is_multiple_of(WRITTEN_SAID) {
-            progress(library::Progress { step: "index", done: n, total: to_write });
+        if n > 0 && n.is_multiple_of(WRITTEN_EVERY) {
+            progress(library::Progress { step: "writing", done: n, total: to_write });
         }
         let card = match card {
             Ok(card) => card,
@@ -794,6 +814,15 @@ where
         write_files(&tx, id, &card)?;
         find::write(&tx, id, &card, &book, counts)?;
     }
+    if to_write > 0 {
+        progress(library::Progress { step: "writing", done: to_write, total: to_write });
+    }
+    // What is made once for every book, when many were written: the indexes of order, the counts
+    // of the filters' lists, the rows of series and authors (`find::forget_orphans`), until the
+    // write is done.
+    if fresh || anew || counts == find::Counts::AtTheEnd {
+        progress(library::Progress { step: "order", done: 0, total: 0 });
+    }
     if fresh || anew {
         find::indexed(&tx)?;
     }
@@ -822,7 +851,6 @@ where
     let strays = Strays { conflicts: report.conflicts.clone(), unfinished: report.unfinished.clone(), unreadable: report.unreadable.clone() };
     tx.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('found', ?1)", [serde_json::to_string(&strays).map_err(|e| AppError::new("internal", e))?])?;
     tx.commit()?;
-    progress(library::Progress { step: "index", done: to_write, total: to_write });
 
     if numbered_thumbs {
         drop_numbered_thumbs(data);
@@ -1077,6 +1105,35 @@ pub fn stale(data: &Path) -> bool {
         let read = conn.query_row("SELECT 1 FROM meta WHERE key = 'library'", [], |_| Ok(())).is_ok();
         !read || find::stale(&conn) || conn.query_row("SELECT EXISTS (SELECT 1 FROM books WHERE card_mtime < 0)", [], |r| r.get::<_, bool>(0)).unwrap_or(false)
     })
+}
+
+/// Whether the index was left by an earlier version, whose first opening by this one makes it
+/// ready (`declare`): asked before it is opened as `open` does, of a connection kept idle when
+/// there is one (each opening after the first: a connection opened for the question made an
+/// opening with nothing to do pass its ceiling of 0.5 ms in the workflow), else of the file read
+/// only. False when there is no index, or it cannot be read.
+pub fn of_an_earlier_version(data: &Path) -> bool {
+    // one question, prepared once for each connection: the index has a version, and it is not
+    // this version's (`current`)
+    let earlier = |conn: &Connection| {
+        conn.prepare_cached(
+            "SELECT EXISTS (SELECT 1 FROM meta WHERE key = 'version')
+                AND NOT ((SELECT value FROM meta WHERE key = 'version') IS ?1 AND (SELECT value FROM meta WHERE key = 'search') IS ?2)",
+        )
+        .and_then(|mut stmt| stmt.query_row([INDEX_VERSION, find::SEARCH_VERSION], |r| r.get::<_, bool>(0)))
+        .unwrap_or(false)
+    };
+    let kept = kept().get(data).cloned();
+    if let Some(kept) = kept {
+        let idle = kept.idle.lock().unwrap_or_else(PoisonError::into_inner).pop();
+        if let Some(conn) = idle {
+            // (given back to the idle ones when the question is answered)
+            let taken = Taken { conn: Some(conn), kept };
+            return earlier(&taken);
+        }
+    }
+    let path = index_path(data);
+    path.is_file() && Connection::open_with_flags(&path, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY | rusqlite::OpenFlags::SQLITE_OPEN_NO_MUTEX).is_ok_and(|conn| earlier(&conn))
 }
 
 /// The library's books, from the index. An index found damaged on the way is set aside, and the
@@ -1551,6 +1608,51 @@ mod tests {
     }
 
     #[test]
+    fn a_reading_counts_the_folders_listed_and_the_books_written_as_it_goes() {
+        // (the update from 0.6.0 tried on 2026-12-11: the listing and the writing of the index
+        // said nothing, for 14 s and 105 s at 100,000 books)
+        let tmp = std::env::temp_dir().join(format!("armarius-index-steps-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let (library, data) = (tmp.join("library"), tmp.join("data"));
+        ensure_marker(&library, 0).unwrap();
+        // 520 books, four to each of 130 authors' folders: past two counts of the writing, and
+        // of the listing
+        for n in 0..520 {
+            book(&library, &format!("Author {:03}/Book {n:03}", n / 4), &format!("card-{n}"), &format!("Book {n:03}"), None);
+        }
+        let steps = |thumbs: Thumbs| {
+            let told = Mutex::new(Vec::new());
+            scan_in_steps(&library, &data, thumbs, |p| told.lock().unwrap().push((p.step, p.done, p.total))).unwrap();
+            told.into_inner().unwrap()
+        };
+        let told = steps(Thumbs::Later);
+        // the listing every 64 authors' folders, the writing every 250 books, each from 0 to its end
+        for counted in [("folders", 64, 130), ("folders", 128, 130), ("writing", 250, 520), ("writing", 500, 520)] {
+            assert!(told.contains(&counted), "{counted:?} in {told:?}");
+        }
+        for (step, total) in [("folders", 130), ("cards", 520), ("writing", 520)] {
+            assert!(told.contains(&(step, 0, total)) && told.contains(&(step, total, total)), "{step} in {told:?}");
+        }
+        assert_eq!(told.first(), Some(&("opening", 0, 0)));
+        assert_eq!(told.last(), Some(&("order", 0, 0)));
+        // what telling costs: a few lines for each step, not one for each book
+        let of = |step: &str| told.iter().filter(|(s, _, _)| *s == step).count();
+        assert_eq!((of("folders"), of("writing")), (130 / LISTED_EVERY + 2, 520 / WRITTEN_EVERY + 2), "{told:?}");
+        assert!(told.iter().all(|(_, n, total)| n <= total));
+
+        // read again with nothing changed: nothing written, nothing put in order
+        let told = steps(Thumbs::Later);
+        assert!(!told.iter().any(|(step, _, _)| matches!(*step, "writing" | "order")), "{told:?}");
+        assert_eq!(told.last(), Some(&("cards", 0, 0)));
+        // one card changed: one book written, and its counts follow it (nothing made again for all)
+        book(&library, "Author 000/Book 000", "card-0", "Book 000, a longer title", None);
+        let told = steps(Thumbs::Later);
+        assert!(told.ends_with(&[("cards", 1, 1), ("writing", 0, 1), ("writing", 1, 1)]), "{told:?}");
+        close(&data);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
     fn a_reading_finds_conflict_copies_and_files_a_cut_left() {
         let tmp = std::env::temp_dir().join(format!("armarius-index-strays-{}", std::process::id()));
         let _ = fs::remove_dir_all(&tmp);
@@ -1719,63 +1821,6 @@ mod tests {
         fs::remove_dir_all(library.join("Ursula K. Le Guin/Rocannon")).unwrap();
         scan(&library, &data, |_, _| {}).unwrap();
         assert!(!thumbs.join(thumb_name("b")).exists());
-        close(&data);
-        let _ = fs::remove_dir_all(&tmp);
-    }
-
-    #[test]
-    fn the_progress_is_said_through_the_writing_of_the_index_to_its_end() {
-        let tmp = std::env::temp_dir().join(format!("armarius-index-steps-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&tmp);
-        let (library, data) = (tmp.join("library"), tmp.join("data"));
-        ensure_marker(&library, 0).unwrap();
-        let books = 2 * WRITTEN_SAID + 10;
-        for n in 0..books {
-            let folder = format!("Ursula K. Le Guin/Book {n}");
-            book(&library, &folder, &format!("card-{n}"), &format!("Book {n}"), None);
-            if n < 3 {
-                image::RgbImage::new(40, 60).save(library.join(&folder).join(COVER_FILE)).unwrap();
-            }
-        }
-        let said: Mutex<Vec<(&'static str, usize, usize)>> = Mutex::default();
-        let listen = |step: library::Progress| said.lock().unwrap().push((step.step, step.done, step.total));
-        // what each step said, in order, the steps by their last count
-        let steps = |said: &[(&'static str, usize, usize)]| {
-            let mut steps: Vec<(&'static str, usize, usize)> = Vec::new();
-            for &(step, done, total) in said {
-                match steps.last_mut() {
-                    Some(last) if last.0 == step => *last = (step, done, total),
-                    _ => steps.push((step, done, total)),
-                }
-            }
-            steps
-        };
-
-        // a first reading: the cards, then the index written, said as it goes and to its end, then the covers
-        scan_in_steps(&library, &data, Thumbs::Now, listen).unwrap();
-        let first = said.lock().unwrap().clone();
-        assert_eq!(steps(&first), vec![("books", 0, books), ("cards", books, books), ("index", books, books), ("covers", 3, 3)]);
-        let index: Vec<usize> = first.iter().filter(|s| s.0 == "index").map(|s| s.1).collect();
-        assert_eq!(index, vec![0, WRITTEN_SAID, 2 * WRITTEN_SAID, books]);
-        // the index's last count is said once it is written: the books are there to be asked
-        // (`scan_in_steps` holds the index until it ends; its count is read after)
-        assert_eq!(load(&data).unwrap().len(), books);
-
-        // the reading after an update, as the window meets it (the thumbnails after): the same steps
-        // but the covers, and nothing said of a book written twice
-        close(&data);
-        Connection::open(index_path(&data)).unwrap().execute("UPDATE meta SET value = '4' WHERE key = 'version'", []).unwrap();
-        said.lock().unwrap().clear();
-        let report = scan_in_steps(&library, &data, Thumbs::Later, listen).unwrap();
-        assert_eq!(report.updated, books);
-        assert_eq!(steps(&said.lock().unwrap()), vec![("books", 0, books), ("cards", books, books), ("index", books, books)]);
-
-        // `scan`, as the converter and the adding call it, is told the folders and the covers alone
-        let told: Mutex<Vec<(usize, usize)>> = Mutex::default();
-        fs::remove_file(library::thumbs_dir(&data).join(thumb_name("card-1"))).ok();
-        scan(&library, &data, |done, total| told.lock().unwrap().push((done, total))).unwrap();
-        assert_eq!(told.lock().unwrap().first(), Some(&(0, books)));
-        assert!(told.lock().unwrap().iter().skip(1).all(|&(_, total)| total <= 3));
         close(&data);
         let _ = fs::remove_dir_all(&tmp);
     }

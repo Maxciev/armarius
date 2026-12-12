@@ -600,8 +600,11 @@
     "rescanning": "正在讀取資料夾…",
     "readingBooks": "更新後正在重新讀取書庫資料夾：已找到 {{total, number}} 本書…",
     "readingCards": "正在讀取書籍卡片：{{done, number}} / {{total, number}}",
-    "readingIndex": "正在寫入索引：{{done, number}} / {{total, number}}",
     "readingCovers": "正在重新產生縮圖：{{done, number}} / {{total, number}}",
+    "readingOpening": "正在開啟書庫索引…",
+    "readingFolders": "正在查看作者資料夾：{{done, number}} / {{total, number}}",
+    "readingWriting": "正在寫入索引：{{done, number}} / {{total, number}}",
+    "readingOrder": "正在整理索引順序：書名、作者、系列…",
     "readingFailed": "無法重新讀取書庫資料夾（{{detail}}）。顯示的是 Armarius 已經知道的書；下次開啟時會再試一次。",
     "rescanDone_other": "資料夾中有 {{n}} 本書。新增：{{added}}，變更：{{updated}}，移除：{{removed}}。"
   },

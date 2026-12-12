@@ -600,8 +600,11 @@
     "rescanning": "フォルダーを読み込んでいます…",
     "readingBooks": "アップデート後、ライブラリのフォルダーを読み直しています：{{total, number}} 冊見つかりました…",
     "readingCards": "本のカードを読んでいます：{{done, number}} / {{total, number}}",
-    "readingIndex": "索引を書き込んでいます：{{done, number}} / {{total, number}}",
     "readingCovers": "サムネイルを作り直しています：{{done, number}} / {{total, number}}",
+    "readingOpening": "ライブラリの索引を開いています…",
+    "readingFolders": "著者のフォルダーを調べています：{{done, number}} / {{total, number}}",
+    "readingWriting": "索引を書き込んでいます：{{done, number}} / {{total, number}}",
+    "readingOrder": "索引を並べ替えています：タイトル、著者、シリーズ…",
     "readingFailed": "ライブラリのフォルダーを読み直せませんでした（{{detail}}）。表示されている本は Armarius がすでに知っていたものです。次に開くときにもう一度試します。",
     "rescanDone_other": "フォルダーには {{n}} 冊あります。追加：{{added}}、変更：{{updated}}、削除：{{removed}}。"
   },

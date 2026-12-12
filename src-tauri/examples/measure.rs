@@ -190,11 +190,11 @@ fn as_after_an_update(data: &Path) {
 }
 
 /// When each step of a reading of the folder was said (`index::scan_in_steps`'s progress): its
-/// first and its last report, in seconds from the start. What lies between two steps was said by
-/// none: the window showed the last figure of the step before.
+/// first and its last report, in seconds from the start, and whether it counts (a step said with no
+/// count, "order" say, is said until the next one begins).
 struct Steps {
     started: Instant,
-    said: Mutex<Vec<(&'static str, f64, f64)>>,
+    said: Mutex<Vec<(&'static str, f64, f64, bool)>>,
 }
 
 impl Steps {
@@ -202,41 +202,44 @@ impl Steps {
         Steps { started: Instant::now(), said: Mutex::default() }
     }
 
-    fn said(&self, step: &'static str) {
+    fn said(&self, step: &library::Progress) {
         let at = self.started.elapsed().as_secs_f64();
         let mut said = self.said.lock().expect("the steps");
         match said.last_mut() {
-            Some(last) if last.0 == step => last.2 = at,
-            _ => said.push((step, at, at)),
+            Some(last) if last.0 == step.step => last.2 = at,
+            _ => said.push((step.step, at, at, step.total > 0)),
         }
     }
 
-    /// When the wall could be shown, in seconds from the start: the index written (its last
-    /// count), or, for a reading that does not say that step, the first thumbnail said.
+    /// When the wall could be shown, in seconds from the start: the first thumbnail said, the
+    /// index written and put in order (the window shows the wall then, and makes them after).
     fn wall(&self) -> Option<f64> {
-        let said = self.said.lock().expect("the steps");
-        said.iter().find(|s| s.0 == "index").map(|s| s.2).or_else(|| said.iter().find(|s| s.0 == "covers").map(|s| s.1))
+        self.said.lock().expect("the steps").iter().find(|s| s.0 == "covers").map(|s| s.1)
     }
 
-    /// Each step's time, and each silence between two: "before 1.2 s · cards 40.2 s · unsaid
-    /// 105.0 s · covers 600.0 s"; a step said once (the folders found) is a moment, not a time.
+    /// Each step's time, and each silence: "cards 40.2 s · unsaid 1.0 s · writing 120.0 s · order
+    /// 20.0 s · covers 600.0 s". A step that counts lasts from its first count to its last; from
+    /// there to the next step the window shows its last count, said here as "unsaid". A step said
+    /// with no count lasts until the next one; one said with a count once alone (the folders found)
+    /// is a moment.
     fn shown(&self) -> String {
         let ended = self.started.elapsed().as_secs_f64();
         let said = self.said.lock().expect("the steps");
         let mut parts = Vec::new();
-        let mut at = 0.0;
-        for (i, (step, first, last)) in said.iter().enumerate() {
-            let silent = first - at;
-            if silent >= 0.05 {
-                parts.push(format!("{} {silent:.1} s", if i == 0 { "before" } else { "unsaid" }));
-            }
-            if last > first {
-                parts.push(format!("{step} {:.1} s", last - first));
-            }
-            at = *last;
+        if let Some(first) = said.first()
+            && first.1 >= 0.05
+        {
+            parts.push(format!("before {:.1} s", first.1));
         }
-        if ended - at >= 0.05 {
-            parts.push(format!("after {:.1} s", ended - at));
+        for (i, &(step, first, last, counts)) in said.iter().enumerate() {
+            let next = said.get(i + 1).map_or(ended, |s| s.1);
+            let (lasted, silent) = if counts { (last - first, next - last) } else { (next - first, 0.0) };
+            if lasted >= 0.05 {
+                parts.push(format!("{step} {lasted:.1} s"));
+            }
+            if silent >= 0.05 {
+                parts.push(format!("{} {silent:.1} s", if i + 1 == said.len() { "after" } else { "unsaid" }));
+            }
         }
         parts.join(" · ")
     }
@@ -246,7 +249,7 @@ impl Steps {
 /// its steps was said, and when the wall could have been shown (`Steps::wall`).
 fn read_in_steps(library: &Path, data: &Path) -> (index::ScanReport, String, Option<f64>) {
     let steps = Steps::new();
-    let report = index::scan_in_steps(library, data, index::Thumbs::Now, |step| steps.said(step.step)).expect("scan");
+    let report = index::scan_in_steps(library, data, index::Thumbs::Now, |step| steps.said(&step)).expect("scan");
     (report, steps.shown(), steps.wall())
 }
 
