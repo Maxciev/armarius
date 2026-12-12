@@ -24,7 +24,8 @@
   "count": {
     "books_other": "{{count, number}} 冊",
     "authors_other": "著者 {{count, number}} 人",
-    "series_other": "{{count, number}} シリーズ"
+    "series_other": "{{count, number}} シリーズ",
+    "folders_other": "{{count, number}} 個のフォルダー"
   },
   "library": {
     "title": "ライブラリ",
@@ -145,7 +146,12 @@
     "booksFailed": "次の本では実行できませんでした：{{detail}}",
     "changedSince": "その後に変更されたため、そのままにしました。",
     "historyGone": "以前のカードはもう保存されていません。",
-    "notInBin": "ごみ箱から戻せませんでした（{{detail}}）。"
+    "notInBin": "ごみ箱から戻せませんでした（{{detail}}）。",
+    "formatThere": "この本にはすでにこの形式のファイルがあります：{{detail}}",
+    "alreadyInBook": "このファイルはすでに本にあります：{{detail}}",
+    "notABookFile": "Armarius が知っている本のファイルではありません：{{detail}}",
+    "folderTaken": "その間に別のフォルダーがこの名前になりました：{{detail}}",
+    "renameFailed": "フォルダーの名前を変更できませんでした：{{detail}}"
   },
   "missing": {
     "title": "未所持の本",
@@ -925,13 +931,12 @@
     "whySummary": "あらすじがある",
     "keep": "選んだ本を残す",
     "keepNote": "ほかの本はコンピューターのごみ箱に移動します。残す本に足りない形式や情報は、その前にコピーされます。",
-    "confirm": "「{{title}}」はこの本を残しますか？残りはコンピューターのごみ箱に移動します。",
     "apart": "これらは重複ではありません",
-    "done": "「{{title}}」を残しました。残りはごみ箱にあります。",
     "doneFormats": "受け取った形式：{{formats}}。",
     "badgeOrganized": "整理済み",
     "badgeRead": "読了または読みかけ",
-    "added": "追加日：{{date}}"
+    "added": "追加日：{{date}}",
+    "merge": "1 冊にまとめる…"
   },
   "reading": {
     "read": "読む",
@@ -1242,7 +1247,8 @@
     "opening": "Armarius がライブラリのフォルダーを読み込んでいます。進み具合はメニューの下に表示されます。",
     "undoing": "元に戻しています",
     "redoing": "やり直しています",
-    "editing": "本を編集しています"
+    "editing": "本を編集しています",
+    "renaming": "フォルダーの名前を変更中"
   },
   "said": {
     "title": "メッセージ",
@@ -1318,7 +1324,10 @@
     "notStopped": "元に戻す操作を停止できませんでした",
     "notUndone": "元に戻せませんでした",
     "notRedone": "やり直せませんでした",
-    "editMany": "編集しました：{{books}}"
+    "editMany": "編集しました：{{books}}",
+    "merge": "1 冊にまとめました：「{{name}}」",
+    "attach": "ファイルを添付しました：「{{name}}」",
+    "rename": "名前を変更しました：{{folders}}"
   },
   "editMany": {
     "open": "編集…",
@@ -1333,5 +1342,39 @@
     "nothing": "どの本もすでにこのとおりです",
     "apply": "{{books}}を変更",
     "notStopped": "編集を停止できませんでした"
+  },
+  "merge": {
+    "open": "この 2 冊を 1 冊にまとめる…",
+    "title": "1 冊に：「{{title}}」",
+    "caption": "残す本と並べた「{{title}}」、項目ごと",
+    "kept": "残す本",
+    "other": "もう一方",
+    "formats": "受け取る形式：{{formats}}。",
+    "apply": "1 冊にまとめる",
+    "done": "1 冊になりました：「{{title}}」。"
+  },
+  "attach": {
+    "open": "ファイルを添付…",
+    "dialog": "この本にファイルを添付",
+    "replace": "「{{title}}」にはすでに {{format}} ファイルがあります。置き換えますか？ 前のファイルはライブラリのごみ箱に移ります。",
+    "done": "{{format}} を「{{title}}」に添付しました",
+    "replaced": "「{{title}}」の {{format}} を置き換えました。前のファイルはライブラリのごみ箱にあります"
+  },
+  "rename": {
+    "title": "著者/タイトル という名前のフォルダー",
+    "open": "すべてのフォルダーの名前を変更…",
+    "would": "{{books}} のうち {{folders}} が 著者/タイトル に変更されます。例：",
+    "nothing": "すべてのフォルダーはすでに 著者/タイトル という名前です。",
+    "cannot": "名前を変更できないもの：{{folders}}",
+    "whyTooLong": "名前が Windows には長すぎます",
+    "whySameName": "別の本が同じ名前になります",
+    "whyInUse": "プログラムが使用中です",
+    "more": "… (+{{n}})",
+    "calibre": "このライブラリは calibre のものでもあります。calibre は移動した本を見つけられなくなります。calibre のカタログはそのままです。",
+    "apply": "{{folders}} の名前を変更",
+    "none": "名前を変更したフォルダーはありません。",
+    "stopped": "停止しました。Ctrl+Z で変更済みのフォルダーを元に戻せます。",
+    "left": "そのままにしたもの：{{folders}}",
+    "notStopped": "名前の変更を停止できませんでした"
   }
 }

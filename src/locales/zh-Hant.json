@@ -24,7 +24,8 @@
   "count": {
     "books_other": "{{count, number}} 本書",
     "authors_other": "{{count, number}} 位作者",
-    "series_other": "{{count, number}} 個系列"
+    "series_other": "{{count, number}} 個系列",
+    "folders_other": "{{count, number}} 個資料夾"
   },
   "library": {
     "title": "書庫",
@@ -145,7 +146,12 @@
     "booksFailed": "以下書籍未完成：{{detail}}",
     "changedSince": "之後已變更：保持原樣。",
     "historyGone": "它之前的卡片已不再保留。",
-    "notInBin": "無法從資源回收筒中取回（{{detail}}）。"
+    "notInBin": "無法從資源回收筒中取回（{{detail}}）。",
+    "formatThere": "這本書已有這種格式的檔案：{{detail}}",
+    "alreadyInBook": "這個檔案已在書中：{{detail}}",
+    "notABookFile": "這不是 Armarius 認得的書籍檔案：{{detail}}",
+    "folderTaken": "期間另一個資料夾用了這個名稱：{{detail}}",
+    "renameFailed": "無法重新命名資料夾：{{detail}}"
   },
   "missing": {
     "title": "缺少的書",
@@ -925,13 +931,12 @@
     "whySummary": "有簡介",
     "keep": "保留所選的書",
     "keepNote": "其餘的會被移到電腦的資源回收筒。在此之前，會先把保留的那本書所缺少的格式和資訊複製進去。",
-    "confirm": "要保留「{{title}}」的這一本嗎？其餘的會被移到電腦的資源回收筒。",
     "apart": "這些不是重複項",
-    "done": "已保留「{{title}}」；其餘的已在資源回收筒中。",
     "doneFormats": "收到的格式：{{formats}}。",
     "badgeOrganized": "已整理",
     "badgeRead": "已讀或已開始閱讀",
-    "added": "新增於 {{date}}"
+    "added": "新增於 {{date}}",
+    "merge": "合為一本…"
   },
   "reading": {
     "read": "閱讀",
@@ -1242,7 +1247,8 @@
     "opening": "Armarius 正在讀取你的書庫資料夾。進度顯示在選單底部。",
     "undoing": "正在復原",
     "redoing": "正在重做",
-    "editing": "正在編輯書籍"
+    "editing": "正在編輯書籍",
+    "renaming": "正在重新命名資料夾"
   },
   "said": {
     "title": "訊息",
@@ -1318,7 +1324,10 @@
     "notStopped": "無法停止復原",
     "notUndone": "無法復原",
     "notRedone": "無法重做",
-    "editMany": "已編輯：{{books}}"
+    "editMany": "已編輯：{{books}}",
+    "merge": "已合為一本：「{{name}}」",
+    "attach": "已附加檔案：「{{name}}」",
+    "rename": "已重新命名：{{folders}}"
   },
   "editMany": {
     "open": "編輯…",
@@ -1333,5 +1342,39 @@
     "nothing": "每本書已經是這樣了",
     "apply": "變更{{books}}",
     "notStopped": "無法停止編輯"
+  },
+  "merge": {
+    "open": "把這兩本書合為一本…",
+    "title": "合為一本：「{{title}}」",
+    "caption": "「{{title}}」與保留的書並列，逐項對照",
+    "kept": "保留的書",
+    "other": "另一本",
+    "formats": "它將得到的格式：{{formats}}。",
+    "apply": "合為一本",
+    "done": "現在只有一本：「{{title}}」。"
+  },
+  "attach": {
+    "open": "附加檔案…",
+    "dialog": "為這本書附加檔案",
+    "replace": "「{{title}}」已有 {{format}} 檔案。要取代嗎？原來的檔案會移到書庫的資源回收筒。",
+    "done": "已將 {{format}} 附加到「{{title}}」",
+    "replaced": "已取代「{{title}}」中的 {{format}}；原來的檔案在書庫的資源回收筒中"
+  },
+  "rename": {
+    "title": "以 作者/書名 命名的資料夾",
+    "open": "重新命名所有資料夾…",
+    "would": "{{books}} 中有 {{folders}} 將重新命名為 作者/書名，例如：",
+    "nothing": "所有資料夾都已命名為 作者/書名。",
+    "cannot": "無法重新命名：{{folders}}",
+    "whyTooLong": "名稱對 Windows 來說太長",
+    "whySameName": "另一本書會得到同樣的名稱",
+    "whyInUse": "有程式正在使用它",
+    "more": "… (+{{n}})",
+    "calibre": "這個書庫也是 calibre 的書庫：calibre 將找不到被移動的書。它的目錄保持不變。",
+    "apply": "重新命名 {{folders}}",
+    "none": "沒有重新命名任何資料夾。",
+    "stopped": "已停止。按 Ctrl+Z 可還原已重新命名的資料夾。",
+    "left": "保持原樣：{{folders}}",
+    "notStopped": "無法停止重新命名"
   }
 }

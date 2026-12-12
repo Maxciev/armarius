@@ -39,6 +39,8 @@ export type Work =
   | { kind: "converting"; title: string; to: string; percent: number }
   /** The same change written into several books chosen (see `editBooks.ts`). */
   | { kind: "editing"; done: number; total: number }
+  /** Every folder of the library renamed Author/Title (see `components/RenameFolders.tsx`). */
+  | { kind: "renaming"; done: number; total: number }
   /** A gesture of several books taken back (`back`), or done again (see `undo.ts`). */
   | { kind: "undoing"; back: boolean; done: number; total: number };
 

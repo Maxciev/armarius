@@ -22,6 +22,16 @@
 //!
 //! By hand: `ARMARIUS_CUT_SEEDS=1-100 cargo test --lib cut_while_writing -- --nocapture`;
 //! `ARMARIUS_CUT_ROUNDS` sets how many cuts each library takes (3).
+//!
+//! Since session 39 the worker also makes two books one, attaches a file to a book (in place of
+//! one of its formats, now and then) and renames every folder `Author/Title`: the libraries start
+//! with their folders named as calibre names them (`Title (12)`). These take a few milliseconds
+//! at this size, too short for a kill drawn at random to fall in them often; so a second test
+//! (`a_merge_a_file_attached_and_a_renaming_cut_at_each_step`) cuts each of them at every step
+//! they have, one after the other (`folder::cut_point`, which ends the process there in a test
+//! build), and reads the library after each. After a cut in one of them, the index is looked at
+//! before anything reads the folder: a book's folder it names must hold that book, or the index
+//! must say it is to be read again (what a renaming cut halfway leaves).
 
 use crate::calibre::Book;
 use crate::error::AppError;
@@ -31,6 +41,7 @@ use crate::folder::card::{CARD_FILE, COVER_FILE, Card, HISTORY_DIR};
 use crate::folder::create::hash_file;
 use crate::folder::edit::{self, Edit};
 use crate::folder::index;
+use crate::folder::{merge, names};
 use crate::sorting::review::{self, BookChoice, ReviewBatch};
 use crate::sorting::{Batch, Cover, CurrentView, Decision, Proposed};
 use std::collections::{BTreeMap, BTreeSet};
@@ -50,8 +61,12 @@ const WITHIN_MS: u64 = 400;
 /// Books the library holds before the first cut.
 const FIRST_BOOKS: u64 = 8;
 
-/// Set for the worker only: `<root>|<seed>|<round>`.
+/// Set for the worker only: `<root>|<seed>|<round>`, or `<root>|<seed>|<round>|<op>` for a worker
+/// that does that one thing and is cut at the `ARMARIUS_CUT_AT`-th step of it.
 const WORKER: &str = "ARMARIUS_CUT_WORKER";
+const CUT_AT: &str = "ARMARIUS_CUT_AT";
+/// What session 39 added, cut at each of its steps: (what, how many steps it has at most).
+const STEPPED: [(&str, usize); 3] = [("merge", 6), ("attach", 8), ("rename", 4)];
 /// Seeds to run in place of `SEEDS`: `1-300`, or `5,17,42`.
 const SEEDS_ASKED: &str = "ARMARIUS_CUT_SEEDS";
 const ROUNDS_ASKED: &str = "ARMARIUS_CUT_ROUNDS";
@@ -280,6 +295,48 @@ fn remove_book(places: &Places, draw: &mut Draw, book: &Book) -> Result<(), AppE
     edit::remove_with(&places.library, &places.data, book.id, &|dir| fs::rename(dir, &target).map_err(|e| e.to_string())).map(|_| ())
 }
 
+/// Two books made one, the choices proposed taken: the other's folder goes to the bin beside the
+/// library, in one rename.
+fn merge_two(places: &Places, draw: &mut Draw, books: &[Book], now: i64) -> Result<(), AppError> {
+    if books.len() < 2 {
+        return Ok(());
+    }
+    let keep = draw.pick(books).id;
+    let others: Vec<&Book> = books.iter().filter(|b| b.id != keep).collect();
+    let other = draw.pick(&others).id;
+    fs::create_dir_all(&places.bin)?;
+    let target = places.bin.join(format!("{other}-{}", draw.below(1_000_000_000)));
+    let to_bin = |dir: &Path| fs::rename(dir, &target).map_err(|e| e.to_string());
+    merge::merge_noted(&places.library, &places.data, keep, other, &merge::Picks::default(), now, &to_bin, &mut Vec::new()).map(|_| ())
+}
+
+/// A file attached to a book: a PDF of 400 kilobytes, so that a kill can come in its copy; in
+/// place of the book's own PDF when it has one.
+fn attach_file(places: &Places, draw: &mut Draw, book: &Book, now: i64) -> Result<(), AppError> {
+    let staging = places.root.join("staging");
+    fs::create_dir_all(&staging)?;
+    let file = staging.join(format!("attached-{}.pdf", draw.below(1_000_000_000)));
+    let bytes: Vec<u8> = (0..50_000).flat_map(|_| draw.next().to_le_bytes()).collect();
+    fs::write(&file, bytes)?;
+    let replace = book.formats.iter().any(|f| f == "PDF");
+    merge::attach_noted(&places.library, &places.data, book.id, &file, replace, now, &mut Vec::new()).map(|_| ())
+}
+
+/// Every folder renamed `Author/Title`.
+fn rename_folders(places: &Places) -> Result<(), AppError> {
+    names::rename_all(&places.library, &places.data, &std::sync::atomic::AtomicBool::new(false), &|_, _| {}, &mut Vec::new()).map(|_| ())
+}
+
+/// Gives every book's folder the name calibre would give it (`Title (12)`), and reads the folder:
+/// what a library taken over from calibre in place looks like.
+fn name_as_calibre(places: &Places) {
+    for (n, book) in index::load(&places.data).unwrap().into_iter().enumerate() {
+        let (author, title) = book.path.split_once('/').unwrap();
+        fs::rename(places.library.join(&book.path), places.library.join(format!("{author}/{title} ({})", 100 + n))).unwrap();
+    }
+    index::scan(&places.library, &places.data, |_, _| {}).unwrap();
+}
+
 /// The second process: opens the library, as Armarius does at its start, then writes in it
 /// until it is killed. Run by `a_library_cut_while_it_is_written_opens_again` alone.
 #[test]
@@ -289,6 +346,28 @@ fn worker() {
     let mut parts = job.split('|');
     let (root, seed, round) = (PathBuf::from(parts.next().unwrap()), parts.next().unwrap().parse::<u64>().unwrap(), parts.next().unwrap().parse::<u64>().unwrap());
     let places = Places::at(&root);
+    if let Some(op) = parts.next() {
+        // one thing, cut at one of its steps (`folder::cut_point`); the journal says it began
+        let mut draw = Draw::new(seed);
+        let mut journal = Journal::open(&root);
+        let books = index::load(&places.data).unwrap();
+        journal.note(format!("{round} begin 0 {op}"));
+        fs::write(root.join(format!("ready-{round}")), b"").unwrap();
+        let now = 1_795_429_800 + 100_000 * round as i64;
+        let done = match op {
+            "merge" => merge_two(&places, &mut draw, &books, now),
+            "attach" => {
+                let book = draw.pick(&books).clone();
+                attach_file(&places, &mut draw, &book, now)
+            }
+            _ => rename_folders(&places),
+        };
+        journal.note(match done {
+            Ok(()) => format!("{round} end 0 {op}"),
+            Err(e) => format!("{round} failed 0 {op} {}: {}", e.code, e.detail),
+        });
+        return;
+    }
     let mut draw = Draw::new(seed.wrapping_mul(1_000).wrapping_add(round));
     let mut journal = Journal::open(&root);
     fs::write(root.join(format!("ready-{round}")), b"").unwrap();
@@ -308,12 +387,15 @@ fn worker() {
         let roll = draw.below(100);
         let op = match roll {
             _ if books.is_empty() => "add",
-            0..20 => "add",
-            20..50 => "change",
-            50..65 => "cover",
-            65..80 => "batch",
-            80..90 => "remove",
-            _ => "undo",
+            0..16 => "add",
+            16..40 => "change",
+            40..52 => "cover",
+            52..64 => "batch",
+            64..72 => "remove",
+            72..80 => "undo",
+            80..88 => "merge",
+            88..94 => "attach",
+            _ => "rename",
         };
         journal.note(format!("{round} begin {step} {op}"));
         let book = books.get(draw.below(books.len() as u64) as usize);
@@ -327,6 +409,9 @@ fn worker() {
             ("batch", _) => write_batch(&places, &mut draw, &books, now),
             ("remove", Some(book)) => remove_book(&places, &mut draw, book),
             ("undo", Some(book)) => edit::undo(&places.library, &places.data, book.id).map(|_| ()),
+            ("merge", _) => merge_two(&places, &mut draw, &books, now),
+            ("attach", Some(book)) => attach_file(&places, &mut draw, book, now),
+            ("rename", _) => rename_folders(&places),
             _ => Ok(()),
         };
         match done {
@@ -401,6 +486,67 @@ fn a_library_cut_while_it_is_written_opens_again() {
     assert!(faults.is_empty(), "{}", faults.join("\n"));
 }
 
+/// A merge, a file attached and a renaming, each cut at every step it has (`folder::cut_point`),
+/// each cut on what the one before left; the library read after each, as after a kill.
+#[test]
+fn a_merge_a_file_attached_and_a_renaming_cut_at_each_step() {
+    let mut tally = Tally::default();
+    let mut faults: Vec<String> = Vec::new();
+    for (op, steps) in STEPPED {
+        let root = super::scratch(&format!("cut-steps-{op}"));
+        let places = Places::at(&root);
+        let mut draw = Draw::new(39);
+        crate::folder::open(&places.data, &places.library, 0).unwrap();
+        let mut journal = Journal::open(&root);
+        add_books(&places, &mut draw, &mut journal, FIRST_BOOKS, 1_795_400_000).unwrap();
+        name_as_calibre(&places);
+        // (every book a PDF, so that a file attached takes the place of one)
+        if op == "attach" {
+            for book in index::load(&places.data).unwrap() {
+                let staging = root.join("staging");
+                fs::create_dir_all(&staging).unwrap();
+                let pdf = staging.join(format!("first-{}.pdf", book.id));
+                fs::write(&pdf, format!("the first PDF of {}", book.title)).unwrap();
+                merge::attach_noted(&places.library, &places.data, book.id, &pdf, false, 1_795_400_100, &mut Vec::new()).unwrap();
+            }
+        }
+        index::close(&places.data);
+        let mut seen: BTreeSet<String> = BTreeSet::new();
+        let mut cut_steps = 0;
+        for at in 1..=steps {
+            let round = at as u64;
+            let status = Command::new(std::env::current_exe().unwrap())
+                .args(["--exact", "outside_tests::cut_while_writing::worker", "--ignored", "--test-threads=1", "--quiet"])
+                .env(WORKER, format!("{}|{at}|{round}|{op}", root.display()))
+                .env(CUT_AT, at.to_string())
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(fs::File::create(root.join(format!("worker-{round}.txt"))).unwrap())
+                .status()
+                .unwrap();
+            let lines = fs::read_to_string(root.join("journal.txt")).unwrap();
+            // (a step it did not reach: the work ended before, whole)
+            if !status.success() {
+                cut_steps += 1;
+            }
+            let found = read_after_cut(&places, &lines, &mut seen, &mut tally, true);
+            faults.extend(found.into_iter().map(|fault| format!("{op} cut at its step {at}: {fault}")));
+            for line in lines.lines().filter(|l| l.starts_with(&format!("{round} failed"))) {
+                faults.push(format!("{op} cut at its step {at}: {line}"));
+            }
+            index::close(&places.data);
+        }
+        println!("{op}: cut at {cut_steps} of {steps} steps");
+        assert!(cut_steps >= 2, "{op} was cut at {cut_steps} steps only");
+        if faults.is_empty() {
+            let _ = fs::remove_dir_all(&root);
+        } else {
+            faults.push(format!("{op}: the library is left in {}", root.display()));
+        }
+    }
+    assert!(faults.is_empty(), "{}", faults.join("\n"));
+}
+
 /// One library of no value, made from `seed`, cut `rounds` times. Returns the faults found.
 fn cut_library(root: &Path, seed: u64, rounds: u64, tally: &mut Tally) -> Vec<String> {
     let places = Places::at(root);
@@ -408,6 +554,7 @@ fn cut_library(root: &Path, seed: u64, rounds: u64, tally: &mut Tally) -> Vec<St
     crate::folder::open(&places.data, &places.library, 0).unwrap();
     let mut journal = Journal::open(root);
     add_books(&places, &mut draw, &mut journal, FIRST_BOOKS, 1_795_400_000).unwrap();
+    name_as_calibre(&places);
     index::close(&places.data);
     let mut faults = Vec::new();
     // what an earlier cut left and the reading saw already: nothing takes it away
@@ -456,7 +603,7 @@ fn cut_library(root: &Path, seed: u64, rounds: u64, tally: &mut Tally) -> Vec<St
         for line in lines.lines().filter(|l| l.starts_with(&format!("{round} failed")) || (l.starts_with(&format!("{round} end open")) && l.contains("failed"))) {
             tally.failed_ops.push((seed, line.to_string()));
         }
-        let found = read_after_cut(&places, &lines, &mut seen, tally);
+        let found = read_after_cut(&places, &lines, &mut seen, tally, STEPPED.iter().any(|(op, _)| *op == during));
         faults.extend(found.into_iter().map(|fault| format!("round {round}, cut {} ms into {at}, during {during}: {fault}", delay.as_millis())));
         index::close(&places.data);
     }
@@ -544,8 +691,17 @@ fn whole_book(dir: &Path, name: &str, faults: &mut Vec<String>) -> Option<Card> 
 
 /// Reads the library a cut left, as Armarius would at its next start, and says what is wrong.
 /// What an earlier cut left and the reading found already (`seen`) is counted once.
-fn read_after_cut(places: &Places, journal: &str, seen: &mut BTreeSet<String>, tally: &mut Tally) -> Vec<String> {
+fn read_after_cut(places: &Places, journal: &str, seen: &mut BTreeSet<String>, tally: &mut Tally, index_first: bool) -> Vec<String> {
     let mut faults = Vec::new();
+    // as the next opening finds it: an index that names a folder not the book's is read again first
+    if index_first && !index::stale(&places.data) {
+        for book in index::load(&places.data).unwrap_or_default() {
+            let holds = Card::read(&places.library.join(&book.path)).is_ok_and(|card| Some(&card.id) == book.uuid.as_ref());
+            if !holds {
+                faults.push(format!("the index puts {} in {}, which does not hold it, and nothing marks it to be read again", book.title, book.path));
+            }
+        }
+    }
     // books' folders with no card: what an adding cut before its card leaves, as `Author/Title/`
     let mut no_card: BTreeSet<String> = BTreeSet::new();
     // what is on the disk, before anything reads it

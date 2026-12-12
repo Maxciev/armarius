@@ -1,7 +1,7 @@
 //! Times what Armarius does on a library of a given size, outside the window, and prints a table.
 //!
 //!   cargo run --release --example measure -- "<library>" "<work folder>" [--runs N] [--scan-runs N] [--only fast]
-//!                                            [--ceiling <measure>=<limit>]...
+//!                                            [--rename] [--ceiling <measure>=<limit>]...
 //!
 //! The library is one made by the example `make_library` (or any library made for the test: one
 //! of its cards is changed and put back). The work folder holds the data folder the measures use
@@ -40,6 +40,12 @@
 //!   spread over the library;
 //! - one book added: a file of a few bytes, through `folder::add::add` (the book taken away
 //!   again after each run, not timed);
+//! - with `--rename` only, since it moves the library's folders (give it a copy): every folder
+//!   renamed `Author/Title` (`folder::names::rename_all`) after the first 10,000 were given the
+//!   number calibre puts after a title (not timed, the folder read again then); what it would do
+//!   (`names::plan`) before; what the watcher reads after (`index::read_places` on every author's
+//!   folder, which finds nothing to read: the index was told); and the renaming taken back by
+//!   Ctrl+Z (`undo::turn`); three times at most, the library left as it was;
 //! - the reading after an update: the index marked as made by an earlier version (which marks
 //!   every card to be read again, as `open` in `folder/index.rs` does) and the thumbnails removed,
 //!   then `scan` again.
@@ -59,7 +65,7 @@
 
 use armarius_lib::folder::card::Card;
 use armarius_lib::folder::find::{self, Filters};
-use armarius_lib::folder::{self, add, edit, index, undo};
+use armarius_lib::folder::{self, add, edit, index, names, undo};
 use armarius_lib::library;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -67,7 +73,7 @@ use std::sync::Mutex;
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 /// The measures a ceiling can be put on, and what each one is.
-const CEILINGS: [(&str, &str); 44] = [
+const CEILINGS: [(&str, &str); 48] = [
     ("first-reading", "the first reading of the folder"),
     ("first-reading-wall", "the first reading of the folder to the wall shown, the thumbnails after"),
     ("opening", "an opening with nothing to do"),
@@ -108,6 +114,10 @@ const CEILINGS: [(&str, &str); 44] = [
     ("books-edited", "a thousand books given a tag, one gesture"),
     ("books-edited-back", "the thousand books' tag taken back by Ctrl+Z"),
     ("book-added", "one book added"),
+    ("folders-rename-plan", "what renaming every folder would do (with --rename)"),
+    ("folders-renamed", "every folder renamed Author/Title, 10,000 of them (with --rename)"),
+    ("folders-renamed-read", "what the watcher reads after the renaming (with --rename)"),
+    ("folders-renamed-back", "the renaming taken back by Ctrl+Z (with --rename)"),
     ("after-update", "the reading after an update"),
     ("opening-after-update", "the first opening after an update"),
     ("sent-per-book", "the bytes `get_library` sends per book (bytes, not milliseconds)"),
@@ -264,7 +274,7 @@ fn read_in_steps(library: &Path, data: &Path) -> (index::ScanReport, String, Opt
 const MEASURED_AUTHOR: &str = "Measured Author";
 
 fn usage() -> ! {
-    eprintln!("usage: measure <library> <work folder> [--runs N] [--scan-runs N] [--only fast] [--ceiling <measure>=<limit>]...");
+    eprintln!("usage: measure <library> <work folder> [--runs N] [--scan-runs N] [--only fast] [--rename] [--ceiling <measure>=<limit>]...");
     eprintln!("measures a ceiling can be put on:");
     for (key, what) in CEILINGS {
         eprintln!("  {key:<22} {what}");
@@ -291,8 +301,13 @@ fn main() {
     let (library_dir, work) = (PathBuf::from(&args[0]), PathBuf::from(&args[1]));
     let (mut runs, mut scan_runs, mut fast_only) = (11usize, 3usize, false);
     let mut ceilings: Vec<(&'static str, f64)> = Vec::new();
+    let mut rename = false;
     let mut rest = args[2..].iter();
     while let Some(flag) = rest.next() {
+        if flag == "--rename" {
+            rename = true;
+            continue;
+        }
         let value = rest.next().unwrap_or_else(|| usage());
         match flag.as_str() {
             "--runs" => runs = value.parse().unwrap_or_else(|_| usage()),
@@ -633,6 +648,66 @@ fn main() {
     take_away(k);
     let _ = fs::remove_dir_all(library_dir.join(MEASURED_AUTHOR));
     let _ = fs::remove_dir_all(&inbox);
+
+    // ------------------------------------------------ Every folder renamed
+    if rename {
+        let books_now = index::load(&data).expect("the books");
+        let authors: Vec<String> = {
+            let mut all: Vec<String> = books_now.iter().filter_map(|b| b.path.split_once('/').map(|(a, _)| a.to_string())).collect();
+            all.sort();
+            all.dedup();
+            all
+        };
+        let cancel = std::sync::atomic::AtomicBool::new(false);
+        let bins = undo::Bins { take: &|_| Err("not here".into()), restore: &|_| Err("not here".into()) };
+        let (mut planned, mut renamed, mut read, mut back) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+        let (mut count, mut cannot, mut found, mut stale, mut taken_back) = (0, 0, 0, false, 0);
+        for _ in 0..runs.min(3) {
+            // the number calibre puts after a title, given by hand, and the folder read (not timed); a
+            // book that could not take its name at the run before (two books would take one) is left
+            let named = index::load(&data).expect("the books");
+            let numbered: Vec<&armarius_lib::calibre::Book> = named.iter().filter(|b| b.path == names::wanted(&b.authors, &b.title)).take(10_000).collect();
+            for (n, book) in numbered.iter().enumerate() {
+                fs::rename(library_dir.join(&book.path), library_dir.join(format!("{} ({})", book.path, 1 + n))).unwrap_or_else(|e| panic!("{} numbered: {e}", book.path));
+            }
+            index::scan(&library_dir, &data, |_, _| {}).expect("the folder read");
+            let started = Instant::now();
+            let plan = names::plan(&library_dir, &data).expect("the plan");
+            planned.push(started.elapsed().as_secs_f64() * 1000.0);
+            cannot = plan.cannot.len();
+            let mut ways = Vec::new();
+            let started = Instant::now();
+            let done = names::rename_all(&library_dir, &data, &cancel, &|_, _| {}, &mut ways).expect("renamed");
+            renamed.push(started.elapsed().as_secs_f64() * 1000.0);
+            count = done.renamed;
+            undo::record(&data, &library_dir, undo::What { kind: undo::Kind::Rename, count, name: String::new() }, ways, now).expect("the gesture noted");
+            stale |= index::stale(&data);
+            let started = Instant::now();
+            found = index::read_places(&library_dir, &data, &[], &authors).expect("the places read").books.len();
+            read.push(started.elapsed().as_secs_f64() * 1000.0);
+            let started = Instant::now();
+            taken_back = undo::turn(&library_dir, &data, None, true, now, &cancel, &|_, _| {}, &bins).expect("taken back").count;
+            back.push(started.elapsed().as_secs_f64() * 1000.0);
+            // done again, not timed: the library as it was
+            undo::turn(&library_dir, &data, None, false, now, &cancel, &|_, _| {}, &bins).expect("done again");
+        }
+        table.push(Timing {
+            key: "folders-rename-plan",
+            name: "What renaming every folder would do (`names::plan`)".into(),
+            times: planned,
+            note: format!("{} books, {cannot} that cannot be renamed", books_now.len()),
+        });
+        let mut timing = Timing { key: "folders-renamed", name: "Every folder renamed `Author/Title` (`names::rename_all`, the gesture noted)".into(), times: renamed, note: String::new() };
+        timing.note = format!("{count} folders, {:.2} ms a folder; the index marked to be read: {stale}", timing.median() / count.max(1) as f64);
+        table.push(timing);
+        table.push(Timing {
+            key: "folders-renamed-read",
+            name: "…what the watcher reads after it (`read_places`, every author's folder)".into(),
+            times: read,
+            note: format!("{found} cards read, {} authors", authors.len()),
+        });
+        table.push(Timing { key: "folders-renamed-back", name: "…and taken back by Ctrl+Z (`undo::turn`)".into(), times: back, note: books_count(taken_back) });
+    }
 
     // ------------------------------------------------ The reading after an update
     if !fast_only {

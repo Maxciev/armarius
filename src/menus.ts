@@ -7,6 +7,7 @@ import type { MenuItem } from "./components/ContextMenu";
 import { readableFormat } from "./reading";
 import { keyName } from "./keys";
 import { editBooks } from "./editBooks";
+import { mergeTwo } from "./merge";
 
 export interface BookMenuActions {
   open: (book: Book) => void;
@@ -59,6 +60,7 @@ export function bookMenu(t: TFunction, { books, editable, choosable, chosen }: B
     if (!one || one.read !== "read") items.push({ key: "markRead", label: t("book.markRead"), onSelect: () => act.setRead(books, true) });
     if (!one || one.read === "read") items.push({ key: "markUnread", label: t("book.markUnread"), onSelect: () => act.setRead(books, false) });
     items.push({ key: "organize", label: t(one ? "collect.thisBook" : "collect.theseBooks"), onSelect: () => act.organize(books) });
+    if (books.length === 2) items.push({ key: "merge", label: t("merge.open"), onSelect: () => mergeTwo(books) });
     if (act.shelve) items.push({ key: "shelves", label: t("menu.shelves"), onSelect: () => act.shelve!(books) });
     if (act.takeOff) items.push({ key: "takeOff", label: t("menu.takeOff", { name: act.takeOff.name }), onSelect: () => act.takeOff!.run(books) });
     if (act.smartShelf) {

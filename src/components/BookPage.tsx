@@ -4,7 +4,7 @@ import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
-import type { Book, BookDetails, BookEdit, Gone, LibraryView, OwnCovers } from "../types";
+import { BOOK_EXTENSIONS, type AttachDone, type Book, type BookDetails, type BookEdit, type Gone, type LibraryView, type OwnCovers } from "../types";
 import { CoverTile, CoverViewer, type ViewCover } from "./CoverViewer";
 import { ConvertPanel } from "./ConvertPanel";
 import { CoverSharpen } from "./CoverSharpen";
@@ -14,6 +14,7 @@ import { confirmFirst } from "../dialogs";
 import { say, sayFailed } from "../messages";
 import { onTurned, sayDone, sayWhat } from "../undo";
 import { sayWhereItWent } from "../libraryBin";
+import { takeDrops } from "../dropOnto";
 import type { Shelves } from "../finding";
 import { BookShelves } from "./Shelves";
 import { coverLabel, fmtPubdate, LANGUAGE_CODES, languageName, renderMessage, renderSource, safeSummary, seriesText, summaryToText, textToSummary, type CoverSearch } from "../sorting";
@@ -135,6 +136,9 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onChanged
   const coverRun = useRef(0);
   // the cover changed (another one chosen, one of the reserve put in use): "Sharper cover" asks again what it can do
   const [coverStamp, setCoverStamp] = useState(0);
+  // files are being dropped on the page: they will be attached to the book
+  const page = useRef<HTMLDivElement>(null);
+  const [dropOn, setDropOn] = useState(false);
 
   /** Reads the book again; its details, or null when they cannot be read. */
   const load = useCallback(async (): Promise<BookDetails | null> => {
@@ -164,6 +168,46 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onChanged
     setCovers(null);
     load();
   }, [load]);
+
+  /**
+   * Attaches files to the book as new formats (`book_attach`), each one gesture said with "Undo".
+   * A format the book has already is replaced only once the user agreed: the earlier file goes to
+   * the library's bin.
+   */
+  const attach = useCallback(
+    async (paths: string[]) => {
+      const title = details?.book.title ?? "";
+      setBusy(true);
+      setError(null);
+      try {
+        for (const path of paths) {
+          let done: AttachDone;
+          try {
+            done = await invoke<AttachDone>("book_attach", { id, path, replace: false });
+          } catch (e) {
+            if (!(e && typeof e === "object" && "code" in e && e.code === "formatThere")) throw e;
+            const format = (path.split(".").pop() ?? "").toUpperCase();
+            if (!(await confirmFirst(t("attach.replace", { format, title })))) continue;
+            done = await invoke<AttachDone>("book_attach", { id, path, replace: true });
+          }
+          onChanged(done.book);
+          await sayDone(t(done.replaced ? "attach.replaced" : "attach.done", { format: done.format, title }), { about: title });
+        }
+      } catch (e) {
+        setError(e);
+      } finally {
+        await load();
+        setBusy(false);
+      }
+    },
+    [details?.book.title, id, load, onChanged, t],
+  );
+  // a file dropped on the page is attached to the book (`dropOnto.ts`; elsewhere the window adds it to the library)
+  const attachLatest = useRef(attach);
+  useEffect(() => {
+    attachLatest.current = attach;
+  }, [attach]);
+  useEffect(() => takeDrops({ at: () => page.current?.getBoundingClientRect() ?? null, over: setDropOn, take: (paths) => void attachLatest.current(paths) }), []);
 
   // the book's own covers: the one in use, with its size, and those kept in reserve
   const [own, setOwn] = useState<OwnCovers | null>(null);
@@ -268,6 +312,12 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onChanged
       setForm(null);
       onSaved(form.title.trim());
     }
+  };
+
+  const pickFiles = async () => {
+    const picked = await open({ multiple: true, title: t("attach.dialog"), filters: [{ name: t("add.fileType"), extensions: BOOK_EXTENSIONS }] });
+    const paths = Array.isArray(picked) ? picked : typeof picked === "string" ? [picked] : [];
+    if (paths.length) await attach(paths);
   };
 
   const pickCover = async () => {
@@ -387,7 +437,7 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onChanged
         </p>
       ) : null}
 
-      <div className="book-page">
+      <div className="book-page" ref={page} data-dropping={dropOn || undefined}>
         <aside className="book-side">
           {shownCover ? (
             <button type="button" className="cover-zoom" onClick={() => setViewing("current")} aria-label={t("cover.view")} title={t("cover.view")}>
@@ -671,6 +721,9 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onChanged
                     {f.converted ? ` · ${t("convert.from", { format: f.converted.from })}` : ""}
                   </span>
                 ))}
+                <button type="button" className="link small" onClick={pickFiles} disabled={busy}>
+                  {t("attach.open")}
+                </button>
                 <ConvertPanel id={id} title={details.book.title} files={details.files} disabled={busy} onDone={() => void reload()} />
               </dd>
               {Object.keys(details.identifiers).length ? (

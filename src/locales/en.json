@@ -27,7 +27,9 @@
     "authors_one": "{{count, number}} author",
     "authors_other": "{{count, number}} authors",
     "series_one": "{{count, number}} series",
-    "series_other": "{{count, number}} series"
+    "series_other": "{{count, number}} series",
+    "folders_one": "{{count, number}} folder",
+    "folders_other": "{{count, number}} folders"
   },
   "library": {
     "title": "Library",
@@ -152,7 +154,12 @@
     "booksFailed": "Not done for these books: {{detail}}",
     "changedSince": "Changed since: left as it is.",
     "historyGone": "Its earlier card is no longer kept.",
-    "notInBin": "It could not be taken out of the bin ({{detail}})."
+    "notInBin": "It could not be taken out of the bin ({{detail}}).",
+    "formatThere": "This book has a file of this format already: {{detail}}",
+    "alreadyInBook": "This file is in the book already: {{detail}}",
+    "notABookFile": "This is not a book file Armarius knows: {{detail}}",
+    "folderTaken": "Another folder has taken this name since: {{detail}}",
+    "renameFailed": "The folder could not be renamed: {{detail}}"
   },
   "missing": {
     "title": "Missing books",
@@ -979,13 +986,12 @@
     "whySummary": "it has a summary",
     "keep": "Keep the book chosen",
     "keepNote": "The others go to the computer's recycle bin. The formats and details the book you keep lacks are copied into it first.",
-    "confirm": "Keep this copy of “{{title}}”? The rest goes to the computer's recycle bin.",
     "apart": "These are not duplicates",
-    "done": "“{{title}}” kept; the rest is in the recycle bin.",
     "doneFormats": "Formats received: {{formats}}.",
     "badgeOrganized": "Organized",
     "badgeRead": "Read or begun",
-    "added": "Added on {{date}}"
+    "added": "Added on {{date}}",
+    "merge": "Make them one…"
   },
   "reading": {
     "read": "Read",
@@ -1306,7 +1312,8 @@
     "opening": "Armarius is reading your library folder. How far it is shows at the bottom of the menu.",
     "undoing": "Undoing",
     "redoing": "Redoing",
-    "editing": "Editing books"
+    "editing": "Editing books",
+    "renaming": "Renaming the folders"
   },
   "said": {
     "title": "Messages",
@@ -1382,7 +1389,10 @@
     "notStopped": "Undoing could not be stopped",
     "notUndone": "This could not be undone",
     "notRedone": "This could not be redone",
-    "editMany": "Edited: {{books}}"
+    "editMany": "Edited: {{books}}",
+    "merge": "Made one: “{{name}}”",
+    "attach": "File attached: “{{name}}”",
+    "rename": "Renamed: {{folders}}"
   },
   "editMany": {
     "open": "Edit…",
@@ -1397,5 +1407,39 @@
     "nothing": "Every book is like this already",
     "apply": "Change {{books}}",
     "notStopped": "The edit could not be stopped"
+  },
+  "merge": {
+    "open": "Make these two books one…",
+    "title": "One book: “{{title}}”",
+    "caption": "“{{title}}” beside the book kept, field by field",
+    "kept": "The book kept",
+    "other": "The other",
+    "formats": "Formats it receives: {{formats}}.",
+    "apply": "Make one",
+    "done": "One book now: “{{title}}”."
+  },
+  "attach": {
+    "open": "Attach a file…",
+    "dialog": "Attach a file to this book",
+    "replace": "“{{title}}” has a file in {{format}} already. Replace it? The earlier one goes to the library’s bin.",
+    "done": "{{format}} attached to “{{title}}”",
+    "replaced": "{{format}} replaced in “{{title}}”; the earlier file is in the library’s bin"
+  },
+  "rename": {
+    "title": "Folders named Author/Title",
+    "open": "Rename every folder…",
+    "would": "{{folders}} of {{books}} would be renamed Author/Title, for example:",
+    "nothing": "Every folder is already named Author/Title.",
+    "cannot": "{{folders}} cannot be renamed:",
+    "whyTooLong": "the name would be too long for Windows",
+    "whySameName": "another book would take the same name",
+    "whyInUse": "a program is using it",
+    "more": "… (+{{n}})",
+    "calibre": "This library is calibre’s too: calibre would no longer find the books moved. Its catalogue is left as it is.",
+    "apply": "Rename {{folders}}",
+    "none": "No folder was renamed.",
+    "stopped": "Stopped. Ctrl+Z puts back the folders already renamed.",
+    "left": "Left as they are: {{folders}}",
+    "notStopped": "The renaming could not be stopped"
   }
 }

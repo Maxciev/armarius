@@ -24,7 +24,8 @@
   "count": {
     "books_other": "책 {{count, number}}권",
     "authors_other": "저자 {{count, number}}명",
-    "series_other": "시리즈 {{count, number}}개"
+    "series_other": "시리즈 {{count, number}}개",
+    "folders_other": "폴더 {{count, number}}개"
   },
   "library": {
     "title": "서재",
@@ -145,7 +146,12 @@
     "booksFailed": "다음 책에는 적용되지 않았습니다: {{detail}}",
     "changedSince": "그 뒤에 바뀌어서 그대로 두었습니다.",
     "historyGone": "이전 카드는 더 이상 보관되어 있지 않습니다.",
-    "notInBin": "휴지통에서 꺼낼 수 없었습니다 ({{detail}})."
+    "notInBin": "휴지통에서 꺼낼 수 없었습니다 ({{detail}}).",
+    "formatThere": "이 책에는 이미 이 형식의 파일이 있습니다: {{detail}}",
+    "alreadyInBook": "이 파일은 이미 책에 있습니다: {{detail}}",
+    "notABookFile": "Armarius가 아는 책 파일이 아닙니다: {{detail}}",
+    "folderTaken": "그사이 다른 폴더가 이 이름을 가졌습니다: {{detail}}",
+    "renameFailed": "폴더 이름을 바꿀 수 없었습니다: {{detail}}"
   },
   "missing": {
     "title": "빠진 책",
@@ -925,13 +931,12 @@
     "whySummary": "줄거리가 있음",
     "keep": "선택한 책 남기기",
     "keepNote": "나머지는 컴퓨터의 휴지통으로 이동합니다. 남길 책에 없는 형식과 정보는 그 전에 먼저 복사됩니다.",
-    "confirm": "“{{title}}”의 이 책을 남길까요? 나머지는 컴퓨터의 휴지통으로 이동합니다.",
     "apart": "중복이 아닙니다",
-    "done": "“{{title}}”을(를) 남겼습니다. 나머지는 휴지통에 있습니다.",
     "doneFormats": "받은 형식: {{formats}}.",
     "badgeOrganized": "정리됨",
     "badgeRead": "읽었거나 읽기 시작함",
-    "added": "추가한 날짜: {{date}}"
+    "added": "추가한 날짜: {{date}}",
+    "merge": "한 권으로 합치기…"
   },
   "reading": {
     "read": "읽기",
@@ -1242,7 +1247,8 @@
     "opening": "Armarius가 서재 폴더를 읽고 있습니다. 진행 상황은 메뉴 맨 아래에 표시됩니다.",
     "undoing": "실행 취소하는 중",
     "redoing": "다시 실행하는 중",
-    "editing": "책 편집 중"
+    "editing": "책 편집 중",
+    "renaming": "폴더 이름 바꾸는 중"
   },
   "said": {
     "title": "메시지",
@@ -1318,7 +1324,10 @@
     "notStopped": "실행 취소를 중지할 수 없었습니다",
     "notUndone": "실행 취소할 수 없었습니다",
     "notRedone": "다시 실행할 수 없었습니다",
-    "editMany": "편집함: {{books}}"
+    "editMany": "편집함: {{books}}",
+    "merge": "한 권으로 합침: “{{name}}”",
+    "attach": "파일 첨부: “{{name}}”",
+    "rename": "이름 바꿈: {{folders}}"
   },
   "editMany": {
     "open": "편집…",
@@ -1333,5 +1342,39 @@
     "nothing": "모든 책이 이미 이렇습니다",
     "apply": "{{books}} 변경",
     "notStopped": "편집을 멈출 수 없었습니다"
+  },
+  "merge": {
+    "open": "이 두 책을 한 권으로 합치기…",
+    "title": "한 권으로: “{{title}}”",
+    "caption": "남길 책 옆의 “{{title}}”, 항목별로",
+    "kept": "남길 책",
+    "other": "다른 책",
+    "formats": "받게 될 형식: {{formats}}.",
+    "apply": "한 권으로 합치기",
+    "done": "이제 한 권: “{{title}}”."
+  },
+  "attach": {
+    "open": "파일 첨부…",
+    "dialog": "이 책에 파일 첨부",
+    "replace": "“{{title}}”에 이미 {{format}} 파일이 있습니다. 바꿀까요? 이전 파일은 서재 휴지통으로 갑니다.",
+    "done": "“{{title}}”에 {{format}} 첨부됨",
+    "replaced": "“{{title}}”의 {{format}}을(를) 바꿨습니다. 이전 파일은 서재 휴지통에 있습니다"
+  },
+  "rename": {
+    "title": "저자/제목 이름의 폴더",
+    "open": "모든 폴더 이름 바꾸기…",
+    "would": "{{books}} 중 {{folders}}의 이름이 저자/제목으로 바뀝니다. 예:",
+    "nothing": "모든 폴더 이름이 이미 저자/제목입니다.",
+    "cannot": "이름을 바꿀 수 없음: {{folders}}",
+    "whyTooLong": "이름이 Windows에서 쓰기에 너무 깁니다",
+    "whySameName": "다른 책이 같은 이름을 갖게 됩니다",
+    "whyInUse": "프로그램이 사용 중입니다",
+    "more": "… (+{{n}})",
+    "calibre": "이 서재는 calibre의 서재이기도 합니다. calibre는 옮겨진 책을 더 이상 찾지 못합니다. calibre의 카탈로그는 그대로 둡니다.",
+    "apply": "{{folders}} 이름 바꾸기",
+    "none": "이름이 바뀐 폴더가 없습니다.",
+    "stopped": "멈췄습니다. Ctrl+Z로 이미 바뀐 폴더를 되돌립니다.",
+    "left": "그대로 둔 폴더: {{folders}}",
+    "notStopped": "이름 바꾸기를 멈출 수 없었습니다"
   }
 }

@@ -27,7 +27,9 @@
     "authors_one": "{{count, number}} auteur",
     "authors_other": "{{count, number}} auteurs",
     "series_one": "{{count, number}} reeks",
-    "series_other": "{{count, number}} reeksen"
+    "series_other": "{{count, number}} reeksen",
+    "folders_one": "{{count, number}} map",
+    "folders_other": "{{count, number}} mappen"
   },
   "library": {
     "title": "Bibliotheek",
@@ -152,7 +154,12 @@
     "booksFailed": "Niet gedaan voor deze boeken: {{detail}}",
     "changedSince": "Sindsdien gewijzigd: gelaten zoals het is.",
     "historyGone": "De eerdere kaart wordt niet meer bewaard.",
-    "notInBin": "Kon niet uit de prullenbak worden gehaald ({{detail}})."
+    "notInBin": "Kon niet uit de prullenbak worden gehaald ({{detail}}).",
+    "formatThere": "Dit boek heeft al een bestand in dit formaat: {{detail}}",
+    "alreadyInBook": "Dit bestand zit al in het boek: {{detail}}",
+    "notABookFile": "Dit is geen boekbestand dat Armarius kent: {{detail}}",
+    "folderTaken": "Een andere map heeft deze naam intussen gekregen: {{detail}}",
+    "renameFailed": "De map kon niet hernoemd worden: {{detail}}"
   },
   "missing": {
     "title": "Ontbrekende boeken",
@@ -979,13 +986,12 @@
     "whySummary": "heeft een samenvatting",
     "keep": "Gekozen boek bewaren",
     "keepNote": "De andere gaan naar de prullenbak van de computer. De formaten en gegevens die het bewaarde boek mist, worden er eerst naartoe gekopieerd.",
-    "confirm": "Dit exemplaar van ‘{{title}}’ bewaren? De rest gaat naar de prullenbak van de computer.",
     "apart": "Dit zijn geen dubbele exemplaren",
-    "done": "‘{{title}}’ bewaard; de rest staat in de prullenbak.",
     "doneFormats": "Ontvangen formaten: {{formats}}.",
     "badgeOrganized": "Geordend",
     "badgeRead": "Gelezen of begonnen",
-    "added": "Toegevoegd op {{date}}"
+    "added": "Toegevoegd op {{date}}",
+    "merge": "Eén maken…"
   },
   "reading": {
     "read": "Lezen",
@@ -1306,7 +1312,8 @@
     "opening": "Armarius leest je bibliotheekmap. Hoe ver het is, staat onderaan het menu.",
     "undoing": "Ongedaan maken",
     "redoing": "Opnieuw doen",
-    "editing": "Boeken bewerken"
+    "editing": "Boeken bewerken",
+    "renaming": "Mappen hernoemen"
   },
   "said": {
     "title": "Meldingen",
@@ -1382,7 +1389,10 @@
     "notStopped": "Ongedaan maken kon niet worden gestopt",
     "notUndone": "Dit kon niet ongedaan worden gemaakt",
     "notRedone": "Dit kon niet opnieuw worden gedaan",
-    "editMany": "Bewerkt: {{books}}"
+    "editMany": "Bewerkt: {{books}}",
+    "merge": "Eén gemaakt: ‘{{name}}’",
+    "attach": "Bestand toegevoegd: ‘{{name}}’",
+    "rename": "Hernoemd: {{folders}}"
   },
   "editMany": {
     "open": "Bewerken…",
@@ -1397,5 +1407,39 @@
     "nothing": "Elk boek is al zo",
     "apply": "{{books}} wijzigen",
     "notStopped": "Het bewerken kon niet worden gestopt"
+  },
+  "merge": {
+    "open": "Van deze twee boeken één maken…",
+    "title": "Eén boek: ‘{{title}}’",
+    "caption": "‘{{title}}’ naast het behouden boek, veld voor veld",
+    "kept": "Het behouden boek",
+    "other": "Het andere",
+    "formats": "Formaten die het krijgt: {{formats}}.",
+    "apply": "Eén maken",
+    "done": "Nu één boek: ‘{{title}}’."
+  },
+  "attach": {
+    "open": "Bestand toevoegen…",
+    "dialog": "Een bestand aan dit boek toevoegen",
+    "replace": "‘{{title}}’ heeft al een {{format}}-bestand. Vervangen? Het vorige gaat naar de prullenbak van de bibliotheek.",
+    "done": "{{format}} toegevoegd aan ‘{{title}}’",
+    "replaced": "{{format}} vervangen in ‘{{title}}’; het vorige bestand staat in de prullenbak van de bibliotheek"
+  },
+  "rename": {
+    "title": "Mappen genaamd Auteur/Titel",
+    "open": "Alle mappen hernoemen…",
+    "would": "{{folders}} van {{books}} zouden Auteur/Titel heten, bijvoorbeeld:",
+    "nothing": "Alle mappen heten al Auteur/Titel.",
+    "cannot": "{{folders}} kunnen niet hernoemd worden:",
+    "whyTooLong": "de naam zou te lang zijn voor Windows",
+    "whySameName": "een ander boek zou dezelfde naam krijgen",
+    "whyInUse": "een programma gebruikt hem",
+    "more": "… (+{{n}})",
+    "calibre": "Deze bibliotheek is ook die van calibre: calibre zou de verplaatste boeken niet meer vinden. Zijn catalogus blijft zoals hij is.",
+    "apply": "{{folders}} hernoemen",
+    "none": "Er is geen map hernoemd.",
+    "stopped": "Gestopt. Ctrl+Z zet de al hernoemde mappen terug.",
+    "left": "Gelaten zoals ze zijn: {{folders}}",
+    "notStopped": "Het hernoemen kon niet gestopt worden"
   }
 }

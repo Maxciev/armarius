@@ -5047,3 +5047,57 @@ kbd.menu-keys {
 .convert-instead p {
   margin: 0 0 var(--space-3);
 }
+
+/* Two books made one: the comparison, field by field (session 39) */
+.merge-books {
+  width: min(760px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  display: grid;
+  gap: var(--space-7);
+  padding: var(--space-12);
+  box-shadow: var(--shadow-high);
+}
+.merge-books h2 {
+  margin: 0;
+  font-size: var(--text-xl);
+}
+.merge-books p {
+  margin: 0;
+}
+.merge-pick {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+.merge-pick:has(img, .book-nocover) {
+  align-items: flex-start;
+}
+.merge-pick input {
+  flex: none;
+}
+.merge-cover {
+  display: block;
+  width: 72px;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border-radius: var(--radius-s);
+}
+/* files dropped on a book's page: attached to that book */
+.book-page[data-dropping] {
+  outline: 2px dashed var(--accent);
+  outline-offset: var(--space-4);
+  border-radius: var(--radius-l);
+}
+
+/* Settings › My library: every folder renamed Author/Title (session 39) */
+.rename-examples {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: var(--space-2);
+}
+.rename-examples li {
+  overflow-wrap: anywhere;
+}

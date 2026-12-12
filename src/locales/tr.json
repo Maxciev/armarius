@@ -27,7 +27,9 @@
     "authors_one": "{{count, number}} yazar",
     "authors_other": "{{count, number}} yazar",
     "series_one": "{{count, number}} seri",
-    "series_other": "{{count, number}} seri"
+    "series_other": "{{count, number}} seri",
+    "folders_one": "{{count, number}} klasör",
+    "folders_other": "{{count, number}} klasör"
   },
   "library": {
     "title": "Kitaplık",
@@ -152,7 +154,12 @@
     "booksFailed": "Bu kitaplar için yapılamadı: {{detail}}",
     "changedSince": "O zamandan beri değişmiş: olduğu gibi bırakıldı.",
     "historyGone": "Önceki kartı artık saklanmıyor.",
-    "notInBin": "Çöp kutusundan çıkarılamadı ({{detail}})."
+    "notInBin": "Çöp kutusundan çıkarılamadı ({{detail}}).",
+    "formatThere": "Bu kitabın zaten bu biçimde bir dosyası var: {{detail}}",
+    "alreadyInBook": "Bu dosya zaten kitapta: {{detail}}",
+    "notABookFile": "Bu, Armarius’un tanıdığı bir kitap dosyası değil: {{detail}}",
+    "folderTaken": "Bu arada başka bir klasör bu adı aldı: {{detail}}",
+    "renameFailed": "Klasör yeniden adlandırılamadı: {{detail}}"
   },
   "missing": {
     "title": "Eksik kitaplar",
@@ -979,13 +986,12 @@
     "whySummary": "özeti var",
     "keep": "Seçilen kitabı tut",
     "keepNote": "Diğerleri bilgisayarın Geri Dönüşüm Kutusu’na gider. Tuttuğunuz kitapta eksik olan biçimler ve bilgiler önce ona kopyalanır.",
-    "confirm": "“{{title}}” kitabının bu kopyası tutulsun mu? Geri kalanı bilgisayarın Geri Dönüşüm Kutusu’na gider.",
     "apart": "Bunlar kopya değil",
-    "done": "“{{title}}” tutuldu; geri kalanı Geri Dönüşüm Kutusu’nda.",
     "doneFormats": "Alınan biçimler: {{formats}}.",
     "badgeOrganized": "Düzenlendi",
     "badgeRead": "Okundu ya da başlandı",
-    "added": "{{date}} tarihinde eklendi"
+    "added": "{{date}} tarihinde eklendi",
+    "merge": "Tek kitap yap…"
   },
   "reading": {
     "read": "Oku",
@@ -1306,7 +1312,8 @@
     "opening": "Armarius kitaplık klasörünüzü okuyor. Ne kadarının yapıldığı menünün altında görünür.",
     "undoing": "Geri alınıyor",
     "redoing": "Yineleniyor",
-    "editing": "Kitaplar düzenleniyor"
+    "editing": "Kitaplar düzenleniyor",
+    "renaming": "Klasörler yeniden adlandırılıyor"
   },
   "said": {
     "title": "İletiler",
@@ -1382,7 +1389,10 @@
     "notStopped": "Geri alma durdurulamadı",
     "notUndone": "Bu geri alınamadı",
     "notRedone": "Bu yinelenemedi",
-    "editMany": "Düzenlendi: {{books}}"
+    "editMany": "Düzenlendi: {{books}}",
+    "merge": "Tek kitap yapıldı: “{{name}}”",
+    "attach": "Dosya eklendi: “{{name}}”",
+    "rename": "Yeniden adlandırıldı: {{folders}}"
   },
   "editMany": {
     "open": "Düzenle…",
@@ -1397,5 +1407,39 @@
     "nothing": "Her kitap zaten böyle",
     "apply": "{{books}} değiştir",
     "notStopped": "Düzenleme durdurulamadı"
+  },
+  "merge": {
+    "open": "Bu iki kitabı tek kitap yap…",
+    "title": "Tek kitap: “{{title}}”",
+    "caption": "“{{title}}”, saklanan kitabın yanında, alan alan",
+    "kept": "Saklanan kitap",
+    "other": "Diğeri",
+    "formats": "Alacağı biçimler: {{formats}}.",
+    "apply": "Tek kitap yap",
+    "done": "Artık tek kitap: “{{title}}”."
+  },
+  "attach": {
+    "open": "Dosya ekle…",
+    "dialog": "Bu kitaba bir dosya ekle",
+    "replace": "“{{title}}” kitabının zaten bir {{format}} dosyası var. Değiştirilsin mi? Öncekisi kitaplığın çöp kutusuna gider.",
+    "done": "{{format}}, “{{title}}” kitabına eklendi",
+    "replaced": "“{{title}}” kitabında {{format}} değiştirildi; önceki dosya kitaplığın çöp kutusunda"
+  },
+  "rename": {
+    "title": "Yazar/Başlık adlı klasörler",
+    "open": "Tüm klasörleri yeniden adlandır…",
+    "would": "{{books}} için {{folders}} Yazar/Başlık olarak yeniden adlandırılacak, örneğin:",
+    "nothing": "Tüm klasörlerin adı zaten Yazar/Başlık.",
+    "cannot": "Yeniden adlandırılamayan: {{folders}}",
+    "whyTooLong": "ad Windows için fazla uzun olur",
+    "whySameName": "başka bir kitap aynı adı alır",
+    "whyInUse": "bir program onu kullanıyor",
+    "more": "… (+{{n}})",
+    "calibre": "Bu kitaplık calibre’ın da kitaplığı: calibre taşınan kitapları artık bulamaz. Kataloğu olduğu gibi bırakılır.",
+    "apply": "{{folders}} yeniden adlandır",
+    "none": "Hiçbir klasör yeniden adlandırılmadı.",
+    "stopped": "Durduruldu. Ctrl+Z zaten adı değişen klasörleri geri getirir.",
+    "left": "Olduğu gibi bırakılan: {{folders}}",
+    "notStopped": "Yeniden adlandırma durdurulamadı"
   }
 }

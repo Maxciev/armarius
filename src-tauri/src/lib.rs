@@ -807,16 +807,114 @@ async fn duplicates_apart(app: AppHandle, ids: Vec<i64>) -> AppResult<()> {
     tauri::async_runtime::spawn_blocking(move || folder::duplicates::set_apart(&library_folder(&data)?, &data, &ids)).await.map_err(join_error)?
 }
 
-/// Keeps one book of several taken for the same; the others go to the recycle bin.
+// ---------------------------------------------------------------- One book, its files, its folder
+
+/// Two books side by side, before they are made one: where their cards differ, field by field,
+/// with the choice Armarius would make (`folder/merge.rs`).
 #[tauri::command]
-async fn duplicates_keep(app: AppHandle, keep: i64, others: Vec<i64>) -> AppResult<folder::duplicates::Merged> {
+async fn books_compare(app: AppHandle, keep: i64, other: i64) -> AppResult<folder::merge::Comparison> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || folder::merge::compare(&library_folder(&data)?, &data, keep, other)).await.map_err(join_error)?
+}
+
+/// Makes the others one with the book kept: it receives the formats it lacks and, on its card,
+/// what the user chose of each other's field by field; the others go to the recycle bin (the
+/// library's where the disk has none). One gesture: Ctrl+Z takes it all back.
+#[tauri::command]
+async fn books_merge(app: AppHandle, keep: i64, others: Vec<folder::duplicates::Other>) -> AppResult<folder::duplicates::Merged> {
     let data = data_dir(&app)?;
     tauri::async_runtime::spawn_blocking(move || {
+        let library = library_folder(&data)?;
         let _held = folder::watch::hold();
-        folder::duplicates::merge(&library_folder(&data)?, &data, keep, &others, now_secs())
+        let mut ways = Vec::new();
+        let done = folder::duplicates::merge_noted(&library, &data, keep, &others, now_secs(), &folder::bin::system, &mut ways);
+        // (a merge stopped by a failure halfway keeps what it did, and its Ctrl+Z)
+        let name = done.as_ref().map(|d| d.book.title.clone()).unwrap_or_default();
+        note_gesture(&data, &library, folder::undo::Kind::Merge, others.len() + 1, &name, ways);
+        done
     })
     .await
     .map_err(join_error)?
+}
+
+/// Attaches a book file to a book as a format, copied into its folder (the file given stays where
+/// it is). A format the book has is replaced only when `replace` says so; else the error
+/// "formatThere", which the window asks about. One gesture.
+#[tauri::command]
+async fn book_attach(app: AppHandle, id: i64, path: String, replace: bool) -> AppResult<folder::merge::Attached> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let library = library_folder(&data)?;
+        let mut ways = Vec::new();
+        let done = folder::merge::attach_noted(&library, &data, id, Path::new(&path), replace, now_secs(), &mut ways)?;
+        note_gesture(&data, &library, folder::undo::Kind::Attach, 1, &done.book.title, ways);
+        Ok(done)
+    })
+    .await
+    .map_err(join_error)?
+}
+
+/// What renaming every folder `Author/Title` would do: how many, ten of them, those that cannot
+/// be renamed and why. Nothing is changed.
+#[tauri::command]
+async fn folders_rename_plan(app: AppHandle) -> AppResult<folder::names::Plan> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || folder::names::plan(&library_folder(&data)?, &data)).await.map_err(join_error)?
+}
+
+/// The renaming of every folder, so that it can be stopped.
+#[derive(Default)]
+struct RenameState {
+    cancel: std::sync::Mutex<Option<Arc<AtomicBool>>>,
+}
+
+/// Renames every folder `Author/Title` (`folder::names::rename_all`), the reading of the folder's
+/// changes held meanwhile; how far it is arrives as "folders-rename" events (folders done, in
+/// all). One gesture: Ctrl+Z gives each folder its earlier name again.
+#[tauri::command]
+async fn folders_rename(app: AppHandle, state: State<'_, RenameState>) -> AppResult<folder::names::Renamed> {
+    let cancel = Arc::new(AtomicBool::new(false));
+    {
+        let mut slot = state.cancel.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        if slot.is_some() {
+            return Err(AppError::new("alreadyRunning", ""));
+        }
+        *slot = Some(cancel.clone());
+    }
+    let emitter = app.clone();
+    let result = match data_dir(&app) {
+        Ok(data) => tauri::async_runtime::spawn_blocking(move || {
+            let library = library_folder(&data)?;
+            let _held = folder::watch::hold();
+            let told = std::sync::Mutex::new(std::time::Instant::now());
+            let progress = |done: usize, total: usize| {
+                let mut last = told.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+                if done == total || last.elapsed() >= std::time::Duration::from_millis(150) {
+                    *last = std::time::Instant::now();
+                    let _ = emitter.emit("folders-rename", (done, total));
+                }
+            };
+            let mut ways = Vec::new();
+            let done = folder::names::rename_all(&library, &data, &cancel, &progress, &mut ways);
+            let count = ways.len();
+            note_gesture(&data, &library, folder::undo::Kind::Rename, count, "", ways);
+            done
+        })
+        .await
+        .map_err(join_error)
+        .and_then(|r| r),
+        Err(e) => Err(e),
+    };
+    *state.cancel.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = None;
+    result
+}
+
+/// Stops the renaming of every folder, after the folder being renamed.
+#[tauri::command]
+fn cancel_folders_rename(state: State<'_, RenameState>) {
+    if let Some(cancel) = state.cancel.lock().unwrap_or_else(std::sync::PoisonError::into_inner).as_ref() {
+        cancel.store(true, Ordering::SeqCst);
+    }
 }
 
 // ---------------------------------------------------------------- Finding
@@ -1850,6 +1948,7 @@ pub fn run() {
         .manage(OverlapState::default())
         .manage(EachState::default())
         .manage(GestureState::default())
+        .manage(RenameState::default())
         .manage(OpenedState { files: std::sync::Mutex::new(book_arguments(std::env::args().skip(1))) })
         // (a command that panics on the window's thread answers it with a failure: see `faults::guarded`)
         .invoke_handler(faults::guarded(tauri::generate_handler![
@@ -1876,7 +1975,12 @@ pub fn run() {
             cancel_gesture_turn,
             duplicates_find,
             duplicates_apart,
-            duplicates_keep,
+            books_compare,
+            books_merge,
+            book_attach,
+            folders_rename_plan,
+            folders_rename,
+            cancel_folders_rename,
             library_numbers,
             library_ask,
             library_lines,
