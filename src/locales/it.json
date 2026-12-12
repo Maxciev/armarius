@@ -800,7 +800,15 @@
     "cbzInstead": "Questo PDF contiene solo immagini di pagine. Armarius può metterle così come sono in un CBZ, il file dei fumetti: un e-reader che apre i fumetti (un Kobo, un PocketBook, non un Kindle) le mostra una per schermata.",
     "makeCbz": "Crea un CBZ",
     "done": "Il file {{format}} è stato aggiunto al libro.",
-    "from": "da {{format}}"
+    "from": "da {{format}}",
+    "doneMany_one": "{{count, number}} libro convertito in {{format}}.",
+    "doneMany_many": "{{count, number}} libri convertiti in {{format}}.",
+    "doneMany_other": "{{count, number}} libri convertiti in {{format}}.",
+    "had_one": "{{count, number}} libro aveva già un file {{format}}.",
+    "had_many": "{{count, number}} libri avevano già un file {{format}}.",
+    "had_other": "{{count, number}} libri avevano già un file {{format}}.",
+    "hadOne": "Il libro ha già un file {{format}}.",
+    "allHad": "Hanno già tutti un file {{format}}"
   },
   "book": {
     "back": "Indietro",
@@ -1224,7 +1232,6 @@
     "working": "{{done}} di {{total}}…",
     "stop": "Interrompi",
     "stopped": "Interrotto: {{done, number}} libri su {{total, number}} sono stati trattati; gli altri non sono stati toccati.",
-    "organize": "Riordina…",
     "remove": "Rimuovi…",
     "more": "Altre azioni",
     "clear": "Non scegliere nulla",
@@ -1246,7 +1253,9 @@
     "shelves": "Metti su uno scaffale…",
     "takeOff": "Togli da «{{name}}»",
     "smartShelfNote": "Scaffale intelligente: segue la sua ricerca",
-    "noShelf": "Ancora nessuno scaffale fatto a mano"
+    "noShelf": "Ancora nessuno scaffale fatto a mano",
+    "convert": "Converti in…",
+    "sendTo": "Invia a {{name}}"
   },
   "palette": {
     "label": "Pagine e azioni",
@@ -1337,7 +1346,8 @@
     "updated": "Scaffale «{{name}}» aggiornato.",
     "removed": "Scaffale «{{name}}» eliminato.",
     "takenOff": "Tolto da «{{name}}».",
-    "notKnown": "Alcuni di questi libri non sono stati messi su «{{name}}»: l’indice della biblioteca non li conosce ancora. Rileggi la cartella, poi riprova."
+    "notKnown": "Alcuni di questi libri non sono stati messi su «{{name}}»: l’indice della biblioteca non li conosce ancora. Rileggi la cartella, poi riprova.",
+    "already": "Già su «{{name}}»."
   },
   "work": {
     "title": "In corso",

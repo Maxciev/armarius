@@ -759,7 +759,13 @@
     "cbzInstead": "Deze pdf bevat alleen afbeeldingen van pagina's. Armarius kan ze ongewijzigd in een CBZ zetten, het bestand voor strips: een e-reader die strips opent (een Kobo, een PocketBook, geen Kindle) toont ze één per scherm.",
     "makeCbz": "Maak een CBZ",
     "done": "Het {{format}}-bestand is aan het boek toegevoegd.",
-    "from": "uit {{format}}"
+    "from": "uit {{format}}",
+    "doneMany_one": "{{count, number}} boek omgezet naar {{format}}.",
+    "doneMany_other": "{{count, number}} boeken omgezet naar {{format}}.",
+    "had_one": "{{count, number}} boek had al een {{format}}-bestand.",
+    "had_other": "{{count, number}} boeken hadden al een {{format}}-bestand.",
+    "hadOne": "Het boek heeft al een {{format}}-bestand.",
+    "allHad": "Ze hebben allemaal al een {{format}}-bestand"
   },
   "book": {
     "back": "Terug",
@@ -1162,7 +1168,6 @@
     "working": "{{done}} van {{total}}…",
     "stop": "Stoppen",
     "stopped": "Gestopt: {{done, number}} van {{total, number}} boeken zijn verwerkt; de andere zijn niet aangeraakt.",
-    "organize": "Ordenen…",
     "remove": "Verwijderen…",
     "more": "Meer acties",
     "clear": "Niets kiezen",
@@ -1182,7 +1187,9 @@
     "shelves": "Op een plank zetten…",
     "takeOff": "Van ‘{{name}}’ halen",
     "smartShelfNote": "Slimme plank: volgt haar zoekopdracht",
-    "noShelf": "Nog geen zelfgemaakte plank"
+    "noShelf": "Nog geen zelfgemaakte plank",
+    "convert": "Omzetten naar…",
+    "sendTo": "Naar {{name}} sturen"
   },
   "palette": {
     "label": "Pagina’s en acties",
@@ -1273,7 +1280,8 @@
     "updated": "Plank ‘{{name}}’ bijgewerkt.",
     "removed": "Plank ‘{{name}}’ verwijderd.",
     "takenOff": "Van ‘{{name}}’ gehaald.",
-    "notKnown": "Sommige van deze boeken zijn niet op ‘{{name}}’ gezet: de index van de bibliotheek kent ze nog niet. Lees de map opnieuw in en probeer het dan opnieuw."
+    "notKnown": "Sommige van deze boeken zijn niet op ‘{{name}}’ gezet: de index van de bibliotheek kent ze nog niet. Lees de map opnieuw in en probeer het dan opnieuw.",
+    "already": "Staat al op ‘{{name}}’."
   },
   "work": {
     "title": "Bezig",

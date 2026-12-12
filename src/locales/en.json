@@ -759,7 +759,13 @@
     "cbzInstead": "This PDF holds only pictures of pages. Armarius can put them into a CBZ, the comic book file, as they are: an e-reader that opens comics (a Kobo, a PocketBook, not a Kindle) shows them one to a screen.",
     "makeCbz": "Make a CBZ",
     "done": "The {{format}} file was added to the book.",
-    "from": "from {{format}}"
+    "from": "from {{format}}",
+    "doneMany_one": "{{count, number}} book converted into {{format}}.",
+    "doneMany_other": "{{count, number}} books converted into {{format}}.",
+    "had_one": "{{count, number}} book had a {{format}} file already.",
+    "had_other": "{{count, number}} books had a {{format}} file already.",
+    "hadOne": "The book has a {{format}} file already.",
+    "allHad": "They all have a {{format}} file already"
   },
   "book": {
     "back": "Back",
@@ -1162,7 +1168,6 @@
     "working": "{{done}} of {{total}}…",
     "stop": "Stop",
     "stopped": "Stopped: {{done, number}} of {{total, number}} books were done; the others were not touched.",
-    "organize": "Organize…",
     "remove": "Remove…",
     "more": "More actions",
     "clear": "Choose none",
@@ -1182,7 +1187,9 @@
     "shelves": "Put on a shelf…",
     "takeOff": "Take off “{{name}}”",
     "smartShelfNote": "Smart shelf: it follows its search",
-    "noShelf": "No shelf made by hand yet"
+    "noShelf": "No shelf made by hand yet",
+    "convert": "Convert to…",
+    "sendTo": "Send to {{name}}"
   },
   "palette": {
     "label": "Pages and actions",
@@ -1273,7 +1280,8 @@
     "updated": "Shelf “{{name}}” updated.",
     "removed": "Shelf “{{name}}” deleted.",
     "takenOff": "Taken off “{{name}}”.",
-    "notKnown": "Some of these books were not put on “{{name}}”: the library’s index does not know them yet. Read the folder again, then try again."
+    "notKnown": "Some of these books were not put on “{{name}}”: the library’s index does not know them yet. Read the folder again, then try again.",
+    "already": "Already on “{{name}}”."
   },
   "work": {
     "title": "Under way",

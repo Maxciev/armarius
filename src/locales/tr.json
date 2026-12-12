@@ -759,7 +759,13 @@
     "cbzInstead": "Bu PDF yalnızca sayfa resimleri içeriyor. Armarius bunları olduğu gibi, çizgi roman dosyası olan bir CBZ'ye koyabilir: çizgi roman açan bir e-okuyucu (bir Kobo, bir PocketBook; Kindle değil) bunları ekran başına bir sayfa gösterir.",
     "makeCbz": "CBZ oluştur",
     "done": "{{format}} dosyası kitaba eklendi.",
-    "from": "{{format}} kaynaklı"
+    "from": "{{format}} kaynaklı",
+    "doneMany_one": "{{count, number}} kitap {{format}} biçimine dönüştürüldü.",
+    "doneMany_other": "{{count, number}} kitap {{format}} biçimine dönüştürüldü.",
+    "had_one": "{{count, number}} kitabın zaten bir {{format}} dosyası vardı.",
+    "had_other": "{{count, number}} kitabın zaten bir {{format}} dosyası vardı.",
+    "hadOne": "Kitabın zaten bir {{format}} dosyası var.",
+    "allHad": "Hepsinin zaten bir {{format}} dosyası var"
   },
   "book": {
     "back": "Geri",
@@ -1162,7 +1168,6 @@
     "working": "{{done}} / {{total}}…",
     "stop": "Durdur",
     "stopped": "Durduruldu: {{total, number}} kitaptan {{done, number}} tanesi işlendi; diğerlerine dokunulmadı.",
-    "organize": "Düzenle…",
     "remove": "Kaldır…",
     "more": "Diğer işlemler",
     "clear": "Seçimi kaldır",
@@ -1182,7 +1187,9 @@
     "shelves": "Bir rafa koy…",
     "takeOff": "“{{name}}” rafından al",
     "smartShelfNote": "Akıllı raf: kendi aramasını izler",
-    "noShelf": "Henüz elle yapılmış raf yok"
+    "noShelf": "Henüz elle yapılmış raf yok",
+    "convert": "Şuna dönüştür…",
+    "sendTo": "{{name}} cihazına gönder"
   },
   "palette": {
     "label": "Sayfalar ve işlemler",
@@ -1273,7 +1280,8 @@
     "updated": "“{{name}}” rafı güncellendi.",
     "removed": "“{{name}}” rafı silindi.",
     "takenOff": "“{{name}}” rafından alındı.",
-    "notKnown": "Bu kitapların bazıları “{{name}}” rafına konmadı: kütüphanenin dizini onları henüz tanımıyor. Klasörü yeniden okuyun, sonra tekrar deneyin."
+    "notKnown": "Bu kitapların bazıları “{{name}}” rafına konmadı: kütüphanenin dizini onları henüz tanımıyor. Klasörü yeniden okuyun, sonra tekrar deneyin.",
+    "already": "Zaten “{{name}}” rafında."
   },
   "work": {
     "title": "Sürüyor",

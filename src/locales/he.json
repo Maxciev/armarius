@@ -807,7 +807,15 @@
     "cbzInstead": "ב-PDF הזה יש רק תמונות של עמודים. Armarius יכול לשים אותן כפי שהן ב-CBZ, קובץ הקומיקס: קורא ספרים שפותח קומיקס (Kobo, PocketBook, לא Kindle) מציג אותן עמוד אחד בכל מסך.",
     "makeCbz": "יצירת CBZ",
     "done": "קובץ ה־{{format}} נוסף לספר.",
-    "from": "מ־{{format}}"
+    "from": "מ־{{format}}",
+    "doneMany_one": "ספר אחד הומר ל־{{format}}.",
+    "doneMany_two": "{{count, number}} ספרים הומרו ל־{{format}}.",
+    "doneMany_other": "{{count, number}} ספרים הומרו ל־{{format}}.",
+    "had_one": "לספר אחד כבר היה קובץ {{format}}.",
+    "had_two": "ל־{{count, number}} ספרים כבר היה קובץ {{format}}.",
+    "had_other": "ל־{{count, number}} ספרים כבר היה קובץ {{format}}.",
+    "hadOne": "לספר כבר יש קובץ {{format}}.",
+    "allHad": "לכולם כבר יש קובץ {{format}}"
   },
   "book": {
     "back": "חזרה",
@@ -1232,7 +1240,6 @@
     "working": "{{done}} מתוך {{total}}…",
     "stop": "עצירה",
     "stopped": "נעצר: טופלו {{done, number}} מתוך {{total, number}} ספרים; בשאר לא נגעו.",
-    "organize": "סידור…",
     "remove": "הסרה…",
     "more": "פעולות נוספות",
     "clear": "ביטול הבחירה",
@@ -1256,7 +1263,9 @@
     "shelves": "הנחה על מדף…",
     "takeOff": "הסרה מ“{{name}}”",
     "smartShelfNote": "מדף חכם: הוא עוקב אחר החיפוש שלו",
-    "noShelf": "עדיין אין מדף שנבנה ביד"
+    "noShelf": "עדיין אין מדף שנבנה ביד",
+    "convert": "המרה אל…",
+    "sendTo": "שליחה אל {{name}}"
   },
   "palette": {
     "label": "דפים ופעולות",
@@ -1347,7 +1356,8 @@
     "updated": "המדף “{{name}}” עודכן.",
     "removed": "המדף “{{name}}” נמחק.",
     "takenOff": "הוסר מ“{{name}}”.",
-    "notKnown": "חלק מהספרים האלה לא הונחו על “{{name}}”: האינדקס של הספרייה עוד לא מכיר אותם. קרא את התיקייה מחדש ונסה שוב."
+    "notKnown": "חלק מהספרים האלה לא הונחו על “{{name}}”: האינדקס של הספרייה עוד לא מכיר אותם. קרא את התיקייה מחדש ונסה שוב.",
+    "already": "כבר על „{{name}}”."
   },
   "work": {
     "title": "בביצוע",

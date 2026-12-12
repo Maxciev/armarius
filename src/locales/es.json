@@ -800,7 +800,15 @@
     "cbzInstead": "Este PDF solo contiene imágenes de páginas. Armarius puede ponerlas tal cual en un CBZ, el archivo de los cómics: un lector que abre cómics (un Kobo, un PocketBook, no un Kindle) las muestra una por pantalla.",
     "makeCbz": "Crear un CBZ",
     "done": "El archivo {{format}} se ha añadido al libro.",
-    "from": "desde {{format}}"
+    "from": "desde {{format}}",
+    "doneMany_one": "{{count, number}} libro convertido a {{format}}.",
+    "doneMany_many": "{{count, number}} libros convertidos a {{format}}.",
+    "doneMany_other": "{{count, number}} libros convertidos a {{format}}.",
+    "had_one": "{{count, number}} libro ya tenía un archivo {{format}}.",
+    "had_many": "{{count, number}} libros ya tenían un archivo {{format}}.",
+    "had_other": "{{count, number}} libros ya tenían un archivo {{format}}.",
+    "hadOne": "El libro ya tiene un archivo {{format}}.",
+    "allHad": "Todos tienen ya un archivo {{format}}"
   },
   "book": {
     "back": "Volver",
@@ -1224,7 +1232,6 @@
     "working": "{{done}} de {{total}}…",
     "stop": "Detener",
     "stopped": "Detenido: se han tratado {{done, number}} de {{total, number}} libros; los demás no se han tocado.",
-    "organize": "Ordenar…",
     "remove": "Quitar…",
     "more": "Más acciones",
     "clear": "No elegir ninguno",
@@ -1246,7 +1253,9 @@
     "shelves": "Poner en un estante…",
     "takeOff": "Quitar de «{{name}}»",
     "smartShelfNote": "Estante inteligente: sigue su búsqueda",
-    "noShelf": "Aún no hay estantes hechos a mano"
+    "noShelf": "Aún no hay estantes hechos a mano",
+    "convert": "Convertir a…",
+    "sendTo": "Enviar a {{name}}"
   },
   "palette": {
     "label": "Páginas y acciones",
@@ -1337,7 +1346,8 @@
     "updated": "Estante «{{name}}» actualizado.",
     "removed": "Estante «{{name}}» eliminado.",
     "takenOff": "Quitado de «{{name}}».",
-    "notKnown": "Algunos de estos libros no se pusieron en «{{name}}»: el índice de la biblioteca aún no los conoce. Vuelva a leer la carpeta e inténtelo de nuevo."
+    "notKnown": "Algunos de estos libros no se pusieron en «{{name}}»: el índice de la biblioteca aún no los conoce. Vuelva a leer la carpeta e inténtelo de nuevo.",
+    "already": "Ya está en «{{name}}»."
   },
   "work": {
     "title": "En curso",

@@ -4,6 +4,7 @@ import type { Book, LibraryView } from "../types";
 import { ReaderDots, readerInitial, readerLabel } from "../readers";
 import { cycleOf, fmtIndex, thumbUrl, year } from "../library";
 import { itemProps, menuPoint, type ListHandlers, type ListPlace, type Point } from "../bookList";
+import { dragBook } from "../dragging";
 
 interface Props {
   /** Where the thumbnail is; or `src`, the thumbnail's address already made. */
@@ -60,6 +61,9 @@ export const BookCard = memo(function BookCard({ lib, src: given, book, subtitle
           : undefined
       }
       {...item}
+      // (on the wall: dragged onto a shelf or the e-reader, in the menu's column)
+      draggable={item ? true : undefined}
+      onDragStart={item ? (e) => dragBook(e, book.id) : undefined}
       title={[
         book.title,
         book.authors.join(" & "),

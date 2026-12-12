@@ -13,6 +13,8 @@ import { Logo } from "./Logo";
 import { SearchTips } from "./FindControls";
 import { ShelvesNav } from "./Shelves";
 import { UnderWay } from "./UnderWay";
+import { dropProps, useDragged } from "../dragging";
+import { usePlugged } from "../plugged";
 import { SaidList } from "./Messages";
 
 /** The search box: a key draws it again, and nothing else (the question listens to the words, see `asking.ts`). */
@@ -50,8 +52,12 @@ interface Props {
 export function Sidebar({ lib, typed, searchRef, onSearch, page, setView, bookCount, groupCounts, shelves, onShelfMenu, missingCount, under }: Props) {
   const { t, i18n } = useTranslation();
   const number = new Intl.NumberFormat(i18n.language);
+  // books dragged from the wall or the table: the shelves made by hand and the reader plugged in take them
+  const dragged = useDragged();
+  const readers = usePlugged();
+  const reader = readers[0];
   return (
-    <nav className="sidebar" aria-label={t("nav.main")}>
+    <nav className={dragged ? "sidebar dropping" : "sidebar"} aria-label={t("nav.main")}>
       <div className="sidebar-scroll">
         <div className="brand">
           <Logo />
@@ -93,6 +99,7 @@ export function Sidebar({ lib, typed, searchRef, onSearch, page, setView, bookCo
             onAll={() => setView({ kind: "shelves" })}
             onOpen={(id) => setView({ kind: "userShelf", id })}
             onMenu={onShelfMenu}
+            dropOn={(shelf) => (shelf.search ? {} : dropProps(dragged, { kind: "shelf", shelf: shelf.id }))}
           />
           <li>
             <button type="button" className={page.kind === "missing" ? "nav-item active" : "nav-item"} onClick={() => setView({ kind: "missing" })} disabled={!lib}>
@@ -106,7 +113,13 @@ export function Sidebar({ lib, typed, searchRef, onSearch, page, setView, bookCo
             </button>
           </li>
           <li>
-            <button type="button" className={page.kind === "reader" ? "nav-item active" : "nav-item"} onClick={() => setView({ kind: "reader" })} disabled={!lib}>
+            <button
+              type="button"
+              className={page.kind === "reader" ? "nav-item active" : "nav-item"}
+              onClick={() => setView({ kind: "reader" })}
+              disabled={!lib}
+              {...(reader ? dropProps(dragged, { kind: "reader", reader }) : {})}
+            >
               {t("nav.reader")}
             </button>
           </li>

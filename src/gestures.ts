@@ -8,7 +8,11 @@ import { authorNames, personOf } from "./library";
 import { sayPut, type Filters, type Shelf, type Shelves } from "./finding";
 import type { Menu } from "./components/ContextMenu";
 import type { Point } from "./bookList";
-import type { useBookActions } from "./bookActions";
+import { CONVERTIBLE, type useBookActions } from "./bookActions";
+import { offerBooks, takeDrops } from "./dragging";
+import { pluggedSoon } from "./plugged";
+import { say } from "./messages";
+import { underWay } from "./underWay";
 import { bookMenu, groupMenu, shelfMenu, type BookMenuActions } from "./menus";
 import { confirmFirst } from "./dialogs";
 import { sayWhereItWent } from "./libraryBin";
@@ -39,6 +43,11 @@ export function useChoosing(listed: readonly number[] | null, page: object, edit
   };
   /** The books chosen, in the order shown, as an action needs them (looked up then, not at each drawing). */
   const chosenBooks = useCallback((): Promise<Book[]> => (listed && selection.ids.size ? booksOf(listed.filter((id) => selection.ids.has(id))) : Promise.resolve([])), [listed, selection, booksOf]);
+  // books dragged from this page: the one under the pointer, or those chosen (see `dragging.ts`)
+  useEffect(() => {
+    offerBooks(listed ? { editable, chosen: () => (selection.ids.size ? listed.filter((id) => selection.ids.has(id)) : []) } : null);
+  }, [listed, selection, editable]);
+  useEffect(() => () => offerBooks(null), []);
   return { selection, setSelection, chosenBooks, chosenCount: selection.ids.size, chooseAll };
 }
 
@@ -101,6 +110,23 @@ export function useBookMenus({
   const handShelf = userShelf && !userShelf.search ? userShelf : null;
   // a smart shelf: what it holds follows its search
   const smartShelf = userShelf?.search ? userShelf : null;
+  /** The formats the books can be converted into, in place of the menu it was opened from: those all have greyed. */
+  const openConvertMenu = (books: Book[], at: Point) => {
+    setMenu({
+      at,
+      title: t("menu.convert"),
+      items: CONVERTIBLE.map((to) => {
+        const all = books.every((b) => b.formats.some((f) => f.toUpperCase() === to));
+        return {
+          key: to,
+          label: to,
+          disabled: all,
+          note: all ? t(books.length === 1 ? "convert.hadOne" : "convert.allHad", { format: to }) : undefined,
+          onSelect: () => void actions.convert(books, to),
+        };
+      }),
+    });
+  };
   /** The shelves made by hand, in place of the menu it was opened from: ticked when the books are all on one. */
   const openShelvesMenu = (books: Book[], at: Point) => {
     const manual = shelves.list.filter((s) => !s.search);
@@ -134,13 +160,54 @@ export function useBookMenus({
   /** The menu of a book; of all the books chosen when it is one of them. */
   const openBookMenu = async (book: Book, at: Point, choosable = true) => {
     const chosen = choosable && selection.ids.has(book.id);
-    const books = chosen ? await chosenBooks() : [book];
+    const [books, readers] = await Promise.all([chosen ? chosenBooks() : Promise.resolve([book]), pluggedSoon()]);
     setMenu({
       at,
       title: books.length === 1 ? books[0].title : t("count.books", { count: books.length }),
-      items: bookMenu(t, { books, editable: !!editable, choosable: choosable && !!editable, chosen }, { ...menuActions, shelve: editable ? (all) => openShelvesMenu(all, at) : undefined }),
+      items: bookMenu(
+        t,
+        { books, editable: !!editable, choosable: choosable && !!editable, chosen },
+        {
+          ...menuActions,
+          shelve: editable ? (all) => openShelvesMenu(all, at) : undefined,
+          convert: editable ? (all) => openConvertMenu(all, at) : undefined,
+          converting: underWay("converting"),
+          send: readers.length
+            ? {
+                readers,
+                run: (all, reader) =>
+                  void actions.send(
+                    all.map((b) => b.id),
+                    reader,
+                  ),
+              }
+            : undefined,
+        },
+      ),
     });
   };
+  // books dropped on a shelf of the menu's column, or on the e-reader (see `dragging.ts`)
+  const drops = useRef({ shelves, actions, editable });
+  useEffect(() => {
+    drops.current = { shelves, actions, editable };
+  });
+  useEffect(() => {
+    takeDrops({
+      onShelf: (id, ids) => {
+        const { shelves, editable } = drops.current;
+        const shelf = shelves.list.find((s) => s.id === id);
+        if (!shelf || shelf.search || !editable) return;
+        // (all there already: nothing is done, and no "Undo" is offered for another gesture)
+        if (ids.every((b) => shelf.books.includes(b))) {
+          say(t("shelves.already", { count: ids.length, name: shelf.name }));
+          return;
+        }
+        void shelves.put(shelf.id, ids, true).then((done) => done && sayPut(done, ids, true));
+      },
+      onReader: (reader, ids) => void drops.current.actions.send(ids, reader),
+    });
+    return () => takeDrops(null);
+  }, [t]);
   const openSeriesMenu = async (name: string, at: Point) => {
     const books = await booksOfGroup({ series: name });
     setMenu({

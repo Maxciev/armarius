@@ -800,7 +800,15 @@
     "cbzInstead": "Ce PDF ne contient que des images de pages. Armarius peut les mettre dans un CBZ, le fichier des BD, telles qu’elles sont : une liseuse qui ouvre les BD (une Kobo, une PocketBook, pas une Kindle) les montre une par écran.",
     "makeCbz": "Faire un CBZ",
     "done": "Le fichier {{format}} a été ajouté au livre.",
-    "from": "depuis {{format}}"
+    "from": "depuis {{format}}",
+    "doneMany_one": "{{count, number}} livre converti en {{format}}.",
+    "doneMany_many": "{{count, number}} livres convertis en {{format}}.",
+    "doneMany_other": "{{count, number}} livres convertis en {{format}}.",
+    "had_one": "{{count, number}} livre avait déjà un fichier {{format}}.",
+    "had_many": "{{count, number}} livres avaient déjà un fichier {{format}}.",
+    "had_other": "{{count, number}} livres avaient déjà un fichier {{format}}.",
+    "hadOne": "Le livre a déjà un fichier {{format}}.",
+    "allHad": "Tous ont déjà un fichier {{format}}"
   },
   "book": {
     "back": "Retour",
@@ -1224,7 +1232,6 @@
     "working": "{{done}} sur {{total}}…",
     "stop": "Arrêter",
     "stopped": "Arrêté : {{done, number}} livres sur {{total, number}} ont été traités ; les autres n’ont pas été touchés.",
-    "organize": "Organiser…",
     "remove": "Retirer…",
     "more": "Autres actions",
     "clear": "Ne plus rien choisir",
@@ -1246,7 +1253,9 @@
     "shelves": "Mettre sur une étagère…",
     "takeOff": "Retirer de « {{name}} »",
     "smartShelfNote": "Étagère intelligente : elle suit sa recherche",
-    "noShelf": "Aucune étagère faite à la main"
+    "noShelf": "Aucune étagère faite à la main",
+    "convert": "Convertir en…",
+    "sendTo": "Envoyer sur {{name}}"
   },
   "palette": {
     "label": "Pages et actions",
@@ -1337,7 +1346,8 @@
     "updated": "Étagère « {{name}} » mise à jour.",
     "removed": "Étagère « {{name}} » supprimée.",
     "takenOff": "Retiré de « {{name}} ».",
-    "notKnown": "Certains de ces livres n’ont pas été mis sur « {{name}} » : l’index de la bibliothèque ne les connaît pas encore. Relisez le dossier, puis réessayez."
+    "notKnown": "Certains de ces livres n’ont pas été mis sur « {{name}} » : l’index de la bibliothèque ne les connaît pas encore. Relisez le dossier, puis réessayez.",
+    "already": "Déjà sur « {{name}} »."
   },
   "work": {
     "title": "En cours",

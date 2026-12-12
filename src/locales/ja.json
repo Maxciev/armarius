@@ -718,7 +718,11 @@
     "cbzInstead": "このPDFにはページの画像しかありません。Armariusはそれらをそのまま、マンガ用のファイルであるCBZにまとめられます。マンガを開ける電子書籍リーダー（Kobo、PocketBook。Kindleは不可）では1画面に1ページずつ表示されます。",
     "makeCbz": "CBZを作成",
     "done": "{{format}} ファイルを本に追加しました。",
-    "from": "{{format}} から"
+    "from": "{{format}} から",
+    "doneMany_other": "{{count, number}} 冊を {{format}} に変換しました。",
+    "had_other": "{{count, number}} 冊にはすでに {{format}} ファイルがありました。",
+    "hadOne": "この本にはすでに {{format}} ファイルがあります。",
+    "allHad": "すべてにすでに {{format}} ファイルがあります"
   },
   "book": {
     "back": "戻る",
@@ -1100,7 +1104,6 @@
     "working": "{{done}} / {{total}}…",
     "stop": "停止",
     "stopped": "停止しました：{{total, number}} 冊のうち {{done, number}} 冊を処理しました。残りには手を付けていません。",
-    "organize": "整理する…",
     "remove": "削除…",
     "more": "その他の操作",
     "clear": "選択を解除",
@@ -1118,7 +1121,9 @@
     "shelves": "本棚に入れる…",
     "takeOff": "「{{name}}」から外す",
     "smartShelfNote": "スマート本棚：検索条件に従います",
-    "noShelf": "手で作った本棚はまだありません"
+    "noShelf": "手で作った本棚はまだありません",
+    "convert": "変換…",
+    "sendTo": "{{name}} に送る"
   },
   "palette": {
     "label": "ページと操作",
@@ -1209,7 +1214,8 @@
     "updated": "本棚「{{name}}」を更新しました。",
     "removed": "本棚「{{name}}」を削除しました。",
     "takenOff": "「{{name}}」から外しました。",
-    "notKnown": "一部の本は「{{name}}」に入れられませんでした。ライブラリの索引がまだその本を知りません。フォルダーを再読み込みしてから、もう一度お試しください。"
+    "notKnown": "一部の本は「{{name}}」に入れられませんでした。ライブラリの索引がまだその本を知りません。フォルダーを再読み込みしてから、もう一度お試しください。",
+    "already": "すでに「{{name}}」にあります。"
   },
   "work": {
     "title": "実行中",

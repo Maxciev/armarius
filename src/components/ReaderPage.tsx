@@ -2,7 +2,6 @@ import { confirmFirst } from "../dialogs";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { invoke } from "@tauri-apps/api/core";
-import { listen } from "@tauri-apps/api/event";
 import type { Book, ConvertPlan, LibraryView, ReaderDevice, ReaderProfile, SendReport } from "../types";
 import { errorMessage, fmtBytes, normalize, thumbUrl } from "../library";
 import { heldCount, readerColor, readerLabel, type KnownReader, type ReaderBook } from "../readers";
@@ -10,8 +9,8 @@ import { seriesText } from "../sorting";
 import type { Filters } from "../finding";
 import { WALL_ORDERS, askIndex } from "../asking";
 import type { AuthorLine, Listed, SeriesLine } from "../questions";
-import { say, sayFailed } from "../messages";
-import { doing, over, type Work } from "../underWay";
+import { sayFailed } from "../messages";
+import { conversionsAsked, sendBooks } from "../sending";
 
 /** The orders the books to send can be listed in. */
 type ListOrder = "added" | "title" | "author" | "series" | "cycle";
@@ -448,63 +447,22 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
   /** Sends books to the reader: new ones, or ("refresh") the up-to-date copy of books already there. */
   const transfer = async (ids: number[], refreshCopies: boolean) => {
     if (!device || ids.length === 0) return;
-    // books the reader cannot open are converted first, once the user said so (a KEPUB for a Kobo,
-    // the same book in the Kobo's own format, is not asked about)
-    const planned = refreshCopies ? [] : ids.map((id) => plans.get(id)).filter((p): p is ConvertPlan & { kind: "convert" } => p?.kind === "convert");
-    const toConvert = planned.filter((p) => p.why === "unreadable" || p.why === "poor");
-    let convert = false;
-    if (toConvert.length) {
-      const formats = [...new Set(toConvert.map((p) => p.to))].join(", ");
-      convert = await confirmFirst(count("reader.convertConfirm", toConvert.length, { formats }));
-    }
-    // books that are only a PDF: the PDF as it is, or a flowing copy, as the user chooses
-    const pdfs = planned.filter((p) => p.why === "pages");
-    let convertPages = false;
-    if (pdfs.length) {
-      const formats = [...new Set(pdfs.map((p) => p.to))].join(", ");
-      // (a PDF of pictures of pages has no text to flow: on a reader that opens comics, it becomes a CBZ)
-      const comics = pdfs.some((p) => p.instead) ? ` ${t("reader.pdfComics")}` : "";
-      convertPages = await confirmFirst(count("reader.pdfConfirm", pdfs.length, { formats }) + comics, { yes: t("reader.pdfConvert", { formats }), no: t("reader.pdfKeep") });
-    }
+    // books the reader cannot open are converted first, once the user said so
+    const asked = refreshCopies ? { convert: false, convertPages: false } : await conversionsAsked(ids.flatMap((id) => plans.get(id) ?? []));
     setError(null);
     setReport(null);
-    // eslint-disable-next-line react-hooks/purity -- in the sending's handler, not while drawing
-    const startedAt = Date.now();
     // How far it is, and its Stop, are with what is being done (`underWay.ts`), on every page: the
     // sending goes on when this page is left, and says how it ended in the list of messages.
     const reader = readerLabel({ name: device.name, owner: readers.find((r) => r.key === device.key)?.owner }, t("reader.title"));
-    const stop = { run: () => invoke("cancel_device_send"), failed: "said.sendNotStopped" };
-    let shown: Work & { kind: "sending" } = { kind: "sending", reader, refresh: refreshCopies, done: 0, total: ids.length, title: "", converting: null, startedAt };
-    const show = (next: Partial<typeof shown>) => {
-      shown = { ...shown, ...next };
-      doing(shown, stop);
-    };
-    show({});
     setSending({ refresh: refreshCopies });
-    const unlisten = await listen<[number, number, string]>("device-send", (e) => show({ done: e.payload[0], total: e.payload[1], title: e.payload[2], converting: null }));
-    const unlistenConvert = await listen<[string, string, number]>("device-convert", (e) => show({ converting: { title: e.payload[0], to: e.payload[1], percent: e.payload[2] } }));
     try {
-      // "Update" lets the engine decide, book by book, what the reader needs (on a Kobo, mostly a word in its own database)
-      const result = refreshCopies
-        ? await invoke<SendReport>("device_refresh", { root: device.root })
-        : await invoke<SendReport>("device_send", { root: device.root, books: ids, convert, convertPages });
+      const result = await sendBooks({ device, reader, ids, refresh: refreshCopies, ...asked });
+      if (!result) return;
       setReport({ ...result, refresh: refreshCopies });
       setSentNow((current) => new Set([...current, ...result.sent]));
       setPicked((current) => new Set([...current].filter((id) => !result.sent.includes(id))));
-      if (result.sent.length)
-        say(refreshCopies ? count("reader.refreshed", result.sent.length) : t("reader.sent", { count: result.sent.length, n: nf.format(result.sent.length), size: fmtBytes(result.bytes) }), {
-          about: reader,
-        });
-      if (result.cancelled) say(t("reader.cancelled"), { about: reader });
-      const notSent = result.failed.length + result.noFormat.length;
-      if (notSent) sayFailed(t("said.booksNotSent", { n: nf.format(notSent) }), undefined, { about: reader });
       onReadersChanged();
-    } catch (e) {
-      sayFailed(t("said.sendFailed"), e, { about: reader });
     } finally {
-      unlisten();
-      unlistenConvert();
-      over("sending");
       setSending(null);
       refresh();
     }

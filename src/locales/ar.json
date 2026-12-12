@@ -923,7 +923,21 @@
     "cbzInstead": "لا يحوي ملف PDF هذا إلا صور صفحات. يستطيع Armarius وضعها كما هي في ملف CBZ، ملف القصص المصورة: القارئ الإلكتروني الذي يفتح القصص المصورة (Kobo أو PocketBook، لا Kindle) يعرضها صفحة في كل شاشة.",
     "makeCbz": "إنشاء ملف CBZ",
     "done": "أُضيف ملف {{format}} إلى الكتاب.",
-    "from": "من {{format}}"
+    "from": "من {{format}}",
+    "doneMany_zero": "لم يُحوَّل أي كتاب إلى {{format}}.",
+    "doneMany_one": "حُوِّل كتاب واحد إلى {{format}}.",
+    "doneMany_two": "حُوِّل كتابان إلى {{format}}.",
+    "doneMany_few": "حُوِّلت {{count, number}} كتب إلى {{format}}.",
+    "doneMany_many": "حُوِّل {{count, number}} كتابًا إلى {{format}}.",
+    "doneMany_other": "حُوِّل {{count, number}} كتاب إلى {{format}}.",
+    "had_zero": "لم يكن لأي كتاب ملف {{format}}.",
+    "had_one": "كان لكتاب واحد ملف {{format}} من قبل.",
+    "had_two": "كان لكتابين ملف {{format}} من قبل.",
+    "had_few": "كان لـ{{count, number}} كتب ملف {{format}} من قبل.",
+    "had_many": "كان لـ{{count, number}} كتابًا ملف {{format}} من قبل.",
+    "had_other": "كان لـ{{count, number}} كتاب ملف {{format}} من قبل.",
+    "hadOne": "للكتاب ملف {{format}} من قبل.",
+    "allHad": "لكلها ملف {{format}} من قبل"
   },
   "book": {
     "back": "رجوع",
@@ -1410,7 +1424,6 @@
     "working": "{{done}} من {{total}}…",
     "stop": "إيقاف",
     "stopped": "تم الإيقاف: عولج {{done, number}} من {{total, number}} كتابًا؛ ولم تُمسّ الكتب الأخرى.",
-    "organize": "ترتيب…",
     "remove": "إزالة…",
     "more": "إجراءات أخرى",
     "clear": "إلغاء الاختيار",
@@ -1438,7 +1451,9 @@
     "shelves": "وضع على رف…",
     "takeOff": "إزالة من «{{name}}»",
     "smartShelfNote": "رف ذكي: يتبع بحثه",
-    "noShelf": "لا يوجد رف مصنوع يدويًا بعد"
+    "noShelf": "لا يوجد رف مصنوع يدويًا بعد",
+    "convert": "تحويل إلى…",
+    "sendTo": "إرسال إلى {{name}}"
   },
   "palette": {
     "label": "الصفحات والإجراءات",
@@ -1529,7 +1544,8 @@
     "updated": "حُدِّث الرف «{{name}}».",
     "removed": "حُذف الرف «{{name}}».",
     "takenOff": "أُزيل من «{{name}}».",
-    "notKnown": "لم يوضع بعض هذه الكتب على «{{name}}»: فهرس المكتبة لا يعرفها بعد. أعد قراءة المجلد ثم حاول مرة أخرى."
+    "notKnown": "لم يوضع بعض هذه الكتب على «{{name}}»: فهرس المكتبة لا يعرفها بعد. أعد قراءة المجلد ثم حاول مرة أخرى.",
+    "already": "موجود من قبل على «{{name}}»."
   },
   "work": {
     "title": "قيد التنفيذ",

@@ -857,7 +857,7 @@ The rules are those of the sessions before: one branch and one pull request each
 | 35 | The Library's head, and the wall grouped | `folder/find.rs`, the Library page, `FindControls.tsx`, `CoverGrid.tsx` | 31, 32 |
 | 36 | A page of tags | `folder/find.rs`, `folder/index.rs`, `GroupGrid.tsx`, a new page | 34, 35 |
 | 37 | A home page | a new page, `src/App.tsx` (the menu), one question in `lib.rs` | 31, 32 |
-| 38 | Sent, converted, dragged | `SelectionBar.tsx`, `BookCard.tsx`, the menu, `convert/`, `UnderWay.tsx` | 34 |
+| 38 | Sent, converted, dragged (**done**, 2026-12-12) | `SelectionBar.tsx`, `BookCard.tsx`, the menu, `convert/`, `UnderWay.tsx` | 34 |
 | 39 | One book, its files, its folder | `folder/` (a new `merge.rs`, `names.rs`, `duplicates.rs`), `Duplicates.tsx`, `BookPage.tsx` | 33 |
 | 40 | The run makes the gestures | `scripts/window-run.mjs`, new test files | 34 to 39 |
 | 41 | Version 0.8 published | the version, the documents | everything above merged |
@@ -991,6 +991,8 @@ After 34 (the same bar).
 - With the keyboard the same is reached by the right-click menu; nothing is done by dragging alone.
 
 Done when: tests of the window drag three books onto a shelf and convert two; a real reader was not tried, and the journal says so.
+
+**Done on 2026-12-12** (see the journal, "Sent, converted, dragged"), tried in a browser on the test library and with the stand-ins; **no real e-reader was tried**. Converting several books is `convert::convert_each` and the command `convert_books`: one after the other, each as "Convert" on its page makes it, a book that has the format left alone, a Stop between two books or within one, one line under "under way" ("2 of 5 · 40 %"), one entry `Converted` in the journal of gestures, not taken back. Sending from the library and from the reader's page is one code, `src/sending.ts`; the readers plugged in are looked for when they matter (`src/plugged.ts`: while the bar is shown, a menu opened, a drag begun). Dragging is `src/dragging.ts`: a cover or a row, the book or the books chosen, onto a pinned shelf made by hand ("Undo") or onto "E-reader"; the column marks where they can go; the keyboard does the same from the right-click menu. What is dragged is kept out of the books' drawing: 0 changes in the wall and in the table while a drag begins and passes over a shelf (a `MutationObserver`, in the browser). The bar is one line at 1,280 wide in the 17 languages: "Organize…" and "Convert to…" joined "Mark as not read" in its "⋯". Tests: `src/sendConvertDrag.test.tsx` (three books dragged onto a shelf, two converted, the sending three ways), and in `convert/mod.rs`. Looked at in the light theme, the dark and the oak bookcase; dragged by hand in the light and the oak. **Not done**: a real reader; the application's window; the wall's frames timed during a drag (the browser pane was in the background); a drop onto a reader when several are plugged in goes to the first.
 
 ### 39. One book, its files, its folder
 

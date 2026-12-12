@@ -759,7 +759,13 @@
     "cbzInstead": "Dieses PDF enthält nur Bilder von Seiten. Armarius kann sie unverändert in ein CBZ legen, die Datei für Comics: Ein E-Reader, der Comics öffnet (ein Kobo, ein PocketBook, kein Kindle), zeigt sie eine pro Bildschirm.",
     "makeCbz": "CBZ erstellen",
     "done": "Die {{format}}-Datei wurde dem Buch hinzugefügt.",
-    "from": "aus {{format}}"
+    "from": "aus {{format}}",
+    "doneMany_one": "{{count, number}} Buch in {{format}} umgewandelt.",
+    "doneMany_other": "{{count, number}} Bücher in {{format}} umgewandelt.",
+    "had_one": "{{count, number}} Buch hatte schon eine {{format}}-Datei.",
+    "had_other": "{{count, number}} Bücher hatten schon eine {{format}}-Datei.",
+    "hadOne": "Das Buch hat schon eine {{format}}-Datei.",
+    "allHad": "Alle haben schon eine {{format}}-Datei"
   },
   "book": {
     "back": "Zurück",
@@ -1162,7 +1168,6 @@
     "working": "{{done}} von {{total}} …",
     "stop": "Anhalten",
     "stopped": "Angehalten: {{done, number}} von {{total, number}} Büchern wurden bearbeitet; die übrigen blieben unberührt.",
-    "organize": "Ordnen…",
     "remove": "Entfernen…",
     "more": "Weitere Aktionen",
     "clear": "Auswahl aufheben",
@@ -1182,7 +1187,9 @@
     "shelves": "In ein Regal stellen…",
     "takeOff": "Aus „{{name}}“ nehmen",
     "smartShelfNote": "Intelligentes Regal: folgt seiner Suche",
-    "noShelf": "Noch kein von Hand angelegtes Regal"
+    "noShelf": "Noch kein von Hand angelegtes Regal",
+    "convert": "Umwandeln in…",
+    "sendTo": "An {{name}} senden"
   },
   "palette": {
     "label": "Seiten und Aktionen",
@@ -1273,7 +1280,8 @@
     "updated": "Regal „{{name}}“ aktualisiert.",
     "removed": "Regal „{{name}}“ gelöscht.",
     "takenOff": "Aus „{{name}}“ genommen.",
-    "notKnown": "Einige dieser Bücher wurden nicht in „{{name}}“ gestellt: Der Index der Bibliothek kennt sie noch nicht. Lesen Sie den Ordner neu ein und versuchen Sie es dann erneut."
+    "notKnown": "Einige dieser Bücher wurden nicht in „{{name}}“ gestellt: Der Index der Bibliothek kennt sie noch nicht. Lesen Sie den Ordner neu ein und versuchen Sie es dann erneut.",
+    "already": "Schon in „{{name}}“."
   },
   "work": {
     "title": "In Arbeit",
