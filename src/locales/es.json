@@ -637,6 +637,7 @@
     "rescanning": "Leyendo la carpeta…",
     "readingBooks": "Leyendo de nuevo la carpeta de la biblioteca tras la actualización: {{total, number}} libros encontrados…",
     "readingCards": "Leyendo las fichas de los libros: {{done, number}} de {{total, number}}",
+    "readingIndex": "Escribiendo el índice: {{done, number}} de {{total, number}}",
     "readingCovers": "Creando de nuevo las miniaturas: {{done, number}} de {{total, number}}",
     "readingFailed": "No se pudo leer de nuevo la carpeta de la biblioteca ({{detail}}). Los libros mostrados son los que Armarius ya conocía; lo intentará de nuevo en la próxima apertura.",
     "rescanDone_one": "{{n}} libro en la carpeta. Añadidos: {{added}}, modificados: {{updated}}, quitados: {{removed}}.",

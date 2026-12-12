@@ -656,6 +656,7 @@
     "rescanning": "Чтение папки…",
     "readingBooks": "Папка библиотеки читается заново после обновления: найдено книг — {{total, number}}…",
     "readingCards": "Чтение карточек книг: {{done, number}} из {{total, number}}",
+    "readingIndex": "Запись индекса: {{done, number}} из {{total, number}}",
     "readingCovers": "Миниатюры создаются заново: {{done, number}} из {{total, number}}",
     "readingFailed": "Не удалось заново прочитать папку библиотеки ({{detail}}). Показаны книги, которые Armarius уже знал; он попробует снова при следующем открытии.",
     "rescanDone_one": "В папке {{n}} книга. Добавлено: {{added}}, изменено: {{updated}}, удалено: {{removed}}.",

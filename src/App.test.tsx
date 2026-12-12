@@ -107,6 +107,9 @@ describe("the window opens", () => {
     await act(() => backend.emit("library-reading", { step: "cards", done: 10, total: 24 }));
     // (with what is being done, at the bottom of the menu)
     expect(await within(underWay()).findByText("Reading the books’ cards: 10 of 24")).toBeTruthy();
+    // the cards read, the index written: a step of its own, said to its end
+    await act(() => backend.emit("library-reading", { step: "index", done: 24, total: 24 }));
+    expect(await within(underWay()).findByText("Writing the index: 24 of 24")).toBeTruthy();
     // the reading failed after the index held these books: they are shown, and the failure said
     // where the folder's state is, beside "Read the folder again"
     await act(async () => answer({ ...backend.view(), readingFailed: { code: "io", detail: "D:/Books/Ada Lark: access denied" } }));

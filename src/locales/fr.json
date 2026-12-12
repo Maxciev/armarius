@@ -637,6 +637,7 @@
     "rescanning": "Lecture du dossier…",
     "readingBooks": "Nouvelle lecture du dossier de la bibliothèque après la mise à jour : {{total, number}} livres trouvés…",
     "readingCards": "Lecture des fiches des livres : {{done, number}} sur {{total, number}}",
+    "readingIndex": "Écriture de l’index : {{done, number}} sur {{total, number}}",
     "readingCovers": "Nouvelles vignettes : {{done, number}} sur {{total, number}}",
     "readingFailed": "Le dossier de la bibliothèque n’a pas pu être relu ({{detail}}). Les livres affichés sont ceux qu’Armarius connaissait déjà ; il réessaiera à la prochaine ouverture.",
     "rescanDone_one": "{{n}} livre dans le dossier. Ajoutés : {{added}}, modifiés : {{updated}}, retirés : {{removed}}.",

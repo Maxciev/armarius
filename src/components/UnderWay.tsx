@@ -24,6 +24,9 @@ interface Line {
   stopping: boolean;
 }
 
+/** What each step of a reading of the folder is called, with its count. */
+const READING_STEP = { cards: "folder.readingCards", index: "folder.readingIndex", covers: "folder.readingCovers" } as const;
+
 /** A part of a whole, when both are known. */
 function part(done: number, total: number): number | undefined {
   return total > 0 ? Math.min(1, Math.max(0, done / total)) : undefined;
@@ -38,7 +41,7 @@ function lineOf(t: TFunction, language: string, work: Work): Omit<Line, "key" | 
       if (!p) return { what: t("work.reading") };
       return {
         what: t("work.reading"),
-        step: p.step === "books" ? t("folder.readingBooks", { total: p.total }) : t(p.step === "cards" ? "folder.readingCards" : "folder.readingCovers", { done: p.done, total: p.total }),
+        step: p.step === "books" ? t("folder.readingBooks", { total: p.total }) : t(READING_STEP[p.step], { done: p.done, total: p.total }),
         part: p.step === "books" ? undefined : part(p.done, p.total),
       };
     }

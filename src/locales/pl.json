@@ -656,6 +656,7 @@
     "rescanning": "Odczytywanie folderu…",
     "readingBooks": "Ponowne czytanie folderu biblioteki po aktualizacji: znaleziono {{total, number}} książek…",
     "readingCards": "Czytanie kart książek: {{done, number}} z {{total, number}}",
+    "readingIndex": "Zapisywanie indeksu: {{done, number}} z {{total, number}}",
     "readingCovers": "Ponowne tworzenie miniatur: {{done, number}} z {{total, number}}",
     "readingFailed": "Nie udało się ponownie odczytać folderu biblioteki ({{detail}}). Pokazane książki to te, które Armarius już znał; spróbuje ponownie przy następnym otwarciu.",
     "rescanDone_one": "{{n}} książka w folderze. Dodane: {{added}}, zmienione: {{updated}}, usunięte: {{removed}}.",

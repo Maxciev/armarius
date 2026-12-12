@@ -618,6 +618,7 @@
     "rescanning": "Ordner wird gelesen…",
     "readingBooks": "Der Bibliotheksordner wird nach dem Update neu gelesen: {{total, number}} Bücher gefunden…",
     "readingCards": "Die Karteikarten der Bücher werden gelesen: {{done, number}} von {{total, number}}",
+    "readingIndex": "Der Index wird geschrieben: {{done, number}} von {{total, number}}",
     "readingCovers": "Die Vorschaubilder werden neu erstellt: {{done, number}} von {{total, number}}",
     "readingFailed": "Der Bibliotheksordner konnte nicht neu gelesen werden ({{detail}}). Angezeigt werden die Bücher, die Armarius schon kannte; beim nächsten Öffnen wird es erneut versucht.",
     "rescanDone_one": "{{n}} Buch im Ordner. Hinzugefügt: {{added}}, geändert: {{updated}}, entfernt: {{removed}}.",

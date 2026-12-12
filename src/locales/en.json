@@ -618,6 +618,7 @@
     "rescanning": "Reading the folder…",
     "readingBooks": "Reading the library folder again after the update: {{total, number}} books found…",
     "readingCards": "Reading the books’ cards: {{done, number}} of {{total, number}}",
+    "readingIndex": "Writing the index: {{done, number}} of {{total, number}}",
     "readingCovers": "Making the thumbnails again: {{done, number}} of {{total, number}}",
     "readingFailed": "The library folder could not be read again ({{detail}}). The books shown are those Armarius already knew; it will try again at the next opening.",
     "rescanDone_one": "{{n}} book in the folder. Added: {{added}}, changed: {{updated}}, removed: {{removed}}.",

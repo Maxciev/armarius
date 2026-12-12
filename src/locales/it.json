@@ -637,6 +637,7 @@
     "rescanning": "Lettura della cartella…",
     "readingBooks": "Nuova lettura della cartella della biblioteca dopo l’aggiornamento: {{total, number}} libri trovati…",
     "readingCards": "Lettura delle schede dei libri: {{done, number}} di {{total, number}}",
+    "readingIndex": "Scrittura dell’indice: {{done, number}} di {{total, number}}",
     "readingCovers": "Nuove miniature: {{done, number}} di {{total, number}}",
     "readingFailed": "Non è stato possibile rileggere la cartella della biblioteca ({{detail}}). I libri mostrati sono quelli che Armarius conosceva già; riproverà alla prossima apertura.",
     "rescanDone_one": "{{n}} libro nella cartella. Aggiunti: {{added}}, modificati: {{updated}}, rimossi: {{removed}}.",
