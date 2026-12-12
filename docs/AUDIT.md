@@ -856,7 +856,7 @@ The rules are those of the sessions before: one branch and one pull request each
 | 34 | Several books edited at once (**done**, 2026-12-12) | `folder/edit.rs`, `lib.rs`, `SelectionBar.tsx`, a new dialog | 33 |
 | 35 | The Library's head, and the wall grouped | `folder/find.rs`, the Library page, `FindControls.tsx`, `CoverGrid.tsx` | 31, 32 |
 | 36 | A page of tags | `folder/find.rs`, `folder/index.rs`, `GroupGrid.tsx`, a new page | 34, 35 |
-| 37 | A home page | a new page, `src/App.tsx` (the menu), one question in `lib.rs` | 31, 32 |
+| 37 | A home page (**done**, 2026-12-12) | a new page, `src/App.tsx` (the menu), one question in `lib.rs` | 31, 32 |
 | 38 | Sent, converted, dragged | `SelectionBar.tsx`, `BookCard.tsx`, the menu, `convert/`, `UnderWay.tsx` | 34 |
 | 39 | One book, its files, its folder | `folder/` (a new `merge.rs`, `names.rs`, `duplicates.rs`), `Duplicates.tsx`, `BookPage.tsx` | 33 |
 | 40 | The run makes the gestures | `scripts/window-run.mjs`, new test files | 34 to 39 |
@@ -981,6 +981,8 @@ Done when: a page of tags is under 50 ms at 100,000 books; a tag on 5,000 books 
 - No statistics, no goals, no greeting: they are 1.x.
 
 Done when: the page is drawn within the start's budget (the first covers in 1.5 s at 100,000 books, `window-run`); it was looked at with no book being read, in the three themes.
+
+**Done on 2026-12-12** (see the journal, "A home page"), tried in a browser on the test library and timed in the application's window on the made-up library. The page is `src/components/HomePage.tsx`, its rows `src/useHomePage.ts`: "Recently added" and "To organize" are the wall's question to the index (no new question: nothing added to `lib.rs`), "New in your series" the release watch's store (the volumes not owned seen for the first time in the last 30 days), "Continue reading" the books open in the reader, kept on this computer (`reading.rs`), as the page's test and the journal say. **Nothing lets a book be set aside today**: "To organize" is the books never organized, the latest first, a dozen at most, after those "Recently added" shows, with one link to the page. Armarius opens on the home page while a book is being read, on the Library otherwise; Settings › Opening page chooses one or the other for good (kept on this computer). The page is loaded as the pages seldom opened are, and read at once when Armarius opens on it: the first file is 583.93 kB (594.83 on `main`), the start reading 3.6 kB more in all, in three files more. At 100,000 books, by `window-run time --home` (new), the first covers of the home page in **548 ms** (median of five), the Library's in 597 ms on `main` and 583 ms on this branch; the computer was busy with the other sessions. Looked at in the light theme, the dark and the oak bookcase, with three books being read and with none, at 1,280 and at 900 wide. **Not done**: a real library and its real reading; a Mac and Linux; the release watch's new volumes from a real check; the reading tabs' "Library", which keeps its name over the home page.
 
 ### 38. Sent, converted, dragged
 
