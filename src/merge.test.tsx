@@ -119,6 +119,6 @@ describe("every folder renamed", () => {
     await act(release);
     await waitFor(() => expect(screen.queryByText("Renaming the folders")).toBeNull());
     await waitFor(() => expect(said("Renamed: 24 folders")).toBe(true));
-    expect(backend.gestures.at(-1)?.what).toEqual({ kind: "rename", count: 24, name: "" });
+    expect(backend.gestures[backend.gestures.length - 1]?.what).toEqual({ kind: "rename", count: 24, name: "" });
   });
 });
