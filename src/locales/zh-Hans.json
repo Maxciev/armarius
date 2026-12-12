@@ -730,7 +730,11 @@
     "cbzInstead": "此 PDF 只含页面图片。Armarius 可以把它们原样放进 CBZ（漫画文件）：能打开漫画的阅读器（Kobo、PocketBook，Kindle 不行）会每屏显示一页。",
     "makeCbz": "生成 CBZ",
     "done": "{{format}} 文件已添加到这本书。",
-    "from": "由 {{format}} 转换"
+    "from": "由 {{format}} 转换",
+    "doneMany_other": "已将 {{count, number}} 本书转换为 {{format}}。",
+    "had_other": "{{count, number}} 本书已有 {{format}} 文件。",
+    "hadOne": "这本书已有 {{format}} 文件。",
+    "allHad": "全部已有 {{format}} 文件"
   },
   "book": {
     "back": "返回",
@@ -1112,7 +1116,6 @@
     "working": "{{done}} / {{total}}…",
     "stop": "停止",
     "stopped": "已停止：{{total, number}} 本书中已处理 {{done, number}} 本，其余未作改动。",
-    "organize": "整理…",
     "remove": "移除…",
     "more": "更多操作",
     "clear": "取消选择",
@@ -1130,7 +1133,9 @@
     "shelves": "放到书架上…",
     "takeOff": "从“{{name}}”取下",
     "smartShelfNote": "智能书架：内容随其搜索而定",
-    "noShelf": "还没有手动建立的书架"
+    "noShelf": "还没有手动建立的书架",
+    "convert": "转换为…",
+    "sendTo": "发送到 {{name}}"
   },
   "palette": {
     "label": "页面和操作",
@@ -1221,7 +1226,8 @@
     "updated": "已更新书架“{{name}}”。",
     "removed": "已删除书架“{{name}}”。",
     "takenOff": "已从“{{name}}”取下。",
-    "notKnown": "其中一些书没有放到“{{name}}”：书库的索引还不认识它们。请重新读取文件夹，然后再试一次。"
+    "notKnown": "其中一些书没有放到“{{name}}”：书库的索引还不认识它们。请重新读取文件夹，然后再试一次。",
+    "already": "已在“{{name}}”上。"
   },
   "work": {
     "title": "进行中",

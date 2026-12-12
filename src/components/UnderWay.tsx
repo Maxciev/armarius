@@ -82,13 +82,18 @@ function lineOf(t: TFunction, language: string, work: Work): Omit<Line, "key" | 
         part: part(work.done, work.total),
       };
     }
-    case "converting":
+    case "converting": {
+      const percent = new Intl.NumberFormat(language, { style: "percent", maximumFractionDigits: 0 }).format(work.percent / 100);
+      // several books: which one of how many, and how far it is
+      const several = work.total !== undefined && work.total > 1 ? work.total : 0;
+      const done = work.done ?? 0;
       return {
         what: t("work.converting", { format: work.to }),
         about: work.title,
-        step: new Intl.NumberFormat(language, { style: "percent", maximumFractionDigits: 0 }).format(work.percent / 100),
-        part: work.percent / 100,
+        step: several ? `${of(Math.min(done + 1, several), several)} · ${percent}` : percent,
+        part: several ? part(done + work.percent / 100, several) : work.percent / 100,
       };
+    }
     case "editing":
       return { what: t("work.editing"), step: of(work.done, work.total), part: part(work.done, work.total) };
     case "undoing":

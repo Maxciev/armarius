@@ -35,8 +35,8 @@ export type Work =
       converting: { title: string; to: string; percent: number } | null;
       startedAt: number;
     }
-  /** A book converted into another format. */
-  | { kind: "converting"; title: string; to: string; percent: number }
+  /** A book converted into another format; or several chosen, one after the other (`done` of `total` before the one named). */
+  | { kind: "converting"; title: string; to: string; percent: number; done?: number; total?: number }
   /** The same change written into several books chosen (see `editBooks.ts`). */
   | { kind: "editing"; done: number; total: number }
   /** A gesture of several books taken back (`back`), or done again (see `undo.ts`). */
@@ -94,6 +94,11 @@ export function stopJob(kind: Kind): void {
     set(jobs.map((j) => (j.work.kind === kind ? { ...j, stopping: false } : j)));
     sayFailed(i18n.t(failed), e);
   });
+}
+
+/** Whether a work of this kind is under way now. */
+export function underWay(kind: Kind): boolean {
+  return jobs.some((job) => job.work.kind === kind);
 }
 
 /** Forgets every work (for the tests, between two windows drawn). */

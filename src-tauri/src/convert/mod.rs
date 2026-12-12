@@ -25,6 +25,7 @@ use crate::bookfile;
 use crate::error::{AppError, AppResult};
 use crate::folder::card::{self, BookFile, COVER_FILE, Card, Converted};
 use crate::folder::create::copy_checked;
+use crate::folder::edit::{Chosen, EachFailed};
 use crate::folder::index;
 use book::{Book, Meta};
 use std::fs::{self, File};
@@ -209,6 +210,58 @@ pub fn convert(library: &Path, data: &Path, id: i64, from: Option<&str>, to: &st
     outcome
 }
 
+/// What converting several books did.
+#[derive(serde::Serialize, Debug, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct EachConverted {
+    /// The books given the format, as the index holds them now.
+    pub changed: Vec<crate::calibre::Book>,
+    /// The books that had the format already: left as they were.
+    pub had: Vec<i64>,
+    /// The books that could not be converted, and why.
+    pub failed: Vec<EachFailed>,
+    /// Stopped before the last book: the book being made then was not kept, those after not touched.
+    pub stopped: bool,
+}
+
+/// Converts the books chosen into `to`, one after the other, each from its best file, as
+/// `convert` does one. A book whose number no longer names the book chosen is not touched. Stopped
+/// by `cancel`, between two books or within one (which is then not kept). `progress` gives the
+/// books done before the one being made, how many there are, its title, and how far it is (0 to
+/// 100).
+#[allow(clippy::too_many_arguments)]
+pub fn convert_each(library: &Path, data: &Path, books: &[Chosen], to: &str, now: i64, cancel: &AtomicBool, progress: &dyn Fn(usize, usize, &str, f32)) -> EachConverted {
+    let mut done = EachConverted::default();
+    let mut made = Vec::new();
+    for (at, chosen) in books.iter().enumerate() {
+        if cancel.load(Ordering::SeqCst) {
+            done.stopped = true;
+            break;
+        }
+        let named = index::by_id(data, chosen.id).ok().flatten().and_then(|location| Card::read(&library.join(&location.folder)).ok()).filter(|card| card.id == chosen.uuid);
+        let Some(card) = named else {
+            done.failed.push(EachFailed { id: chosen.id, error: AppError::new("bookNotInLibrary", chosen.id) });
+            continue;
+        };
+        let title = card.title;
+        progress(at, books.len(), &title, 0.0);
+        match convert(library, data, chosen.id, None, to, now, cancel, &|percent| progress(at, books.len(), &title, percent)) {
+            Ok(_) => made.push(chosen.id),
+            Err(e) if e.code == "convertAlready" => done.had.push(chosen.id),
+            Err(e) if e.code == "cancelled" => {
+                done.stopped = true;
+                break;
+            }
+            Err(error) => done.failed.push(EachFailed { id: chosen.id, error }),
+        }
+    }
+    progress(made.len() + done.had.len() + done.failed.len(), books.len(), "", 100.0);
+    // (in the order they were chosen; a book the index cannot give keeps its old line in the
+    // window until the next answer)
+    done.changed = index::books(data, &made).unwrap_or_default();
+    done
+}
+
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
@@ -218,7 +271,13 @@ pub(crate) mod tests {
 
     /// An EPUB with a chapter of text in its spine.
     pub(crate) fn readable_epub(path: &Path) {
+        titled_epub(path, "Mort");
+    }
+
+    /// The same book under another title: another file, not a copy of the first.
+    fn titled_epub(path: &Path, title: &str) {
         let opf = MORT_OPF
+            .replace("<dc:title>Mort</dc:title>", &format!("<dc:title>{title}</dc:title>"))
             .replace(
                 "</manifest>",
                 "</manifest>
@@ -265,6 +324,50 @@ pub(crate) mod tests {
         fs::write(dir.join("Mort.azw3"), b"x").unwrap();
         assert_eq!(free_name(&dir, "Mort", "azw3"), "Mort (2).azw3");
         fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// Books chosen converted one after the other: one that has the format is left as it is, one
+    /// whose number names another book is not touched, the others are made in the order chosen;
+    /// stopped before it starts, none is.
+    #[test]
+    fn converts_the_books_chosen_one_after_the_other() {
+        let base = std::env::temp_dir().join(format!("armarius-convert-each-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        let (library, data, inbox) = (base.join("library"), base.join("data"), base.join("inbox"));
+        fs::create_dir_all(&inbox).unwrap();
+        folder::open(&data, &library, 0).unwrap();
+        let files: Vec<_> = ["Mort", "Sourcery", "Eric"]
+            .iter()
+            .map(|name| {
+                let dir = inbox.join(name);
+                fs::create_dir_all(&dir).unwrap();
+                let epub = dir.join(format!("{name}.epub"));
+                titled_epub(&epub, name);
+                epub
+            })
+            .collect();
+        let added = add::add(&library, &data, &files, 1_700_000_000, |_, _| {}).unwrap();
+        let chosen: Vec<Chosen> = added.books.iter().map(|b| Chosen { id: b.id, uuid: b.uuid.clone().unwrap() }).collect();
+        assert_eq!(chosen.len(), 3);
+        convert(&library, &data, chosen[0].id, None, "AZW3", 1_700_000_050, &AtomicBool::new(false), &|_| {}).unwrap();
+
+        // stopped before it starts: nothing is made
+        let stopped = convert_each(&library, &data, &chosen, "AZW3", 1_700_000_080, &AtomicBool::new(true), &|_, _, _, _| {});
+        assert!(stopped.stopped && stopped.changed.is_empty() && stopped.had.is_empty());
+
+        let mut asked = vec![chosen[0].clone(), Chosen { id: chosen[1].id, uuid: "another book".into() }, chosen[2].clone()];
+        asked.push(chosen[1].clone());
+        let told = std::cell::RefCell::new(Vec::new());
+        let done = convert_each(&library, &data, &asked, "AZW3", 1_700_000_100, &AtomicBool::new(false), &|at, total, title, _| told.borrow_mut().push((at, total, title.to_string())));
+        assert!(!done.stopped);
+        assert_eq!(done.had, vec![chosen[0].id]);
+        assert_eq!(done.failed.iter().map(|f| (f.id, f.error.code)).collect::<Vec<_>>(), vec![(chosen[1].id, "bookNotInLibrary")]);
+        assert_eq!(done.changed.iter().map(|b| b.id).collect::<Vec<_>>(), vec![chosen[2].id, chosen[1].id]);
+        assert!(done.changed.iter().all(|b| b.formats.iter().any(|f| f == "AZW3")), "{:?}", done.changed.iter().map(|b| &b.formats).collect::<Vec<_>>());
+        // each book is said with its place and its title, and the end with all of them counted
+        assert!(told.borrow().contains(&(2, 4, added.books[2].title.clone())));
+        assert_eq!(told.borrow().last(), Some(&(4, 4, String::new())));
+        let _ = fs::remove_dir_all(&base);
     }
 
     /// A real conversion into a scratch library: the new file is next to the old one, on the card

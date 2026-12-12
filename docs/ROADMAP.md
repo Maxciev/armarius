@@ -131,13 +131,10 @@ Done on 2026-12-02 (see the journal): every field searched, by field for those w
 
 - To try in the application's window on a real library: the first start after the update reads every card once more, to fill the search. Since 2026-12-03 the window no longer waits for it, one reading is made however many ask, and one that fails leaves the books the index had (see the journal); its progress and its failure are shown since "Fast in the window" (2026-12-03), tried with a stand-in only.
 - The wall grouped by series, author, tag or year; a Tags page.
-- Books dragged onto a shelf in the menu (with "Acting on several books"). Putting the books chosen on a shelf, or taking them off, is done (2026-12-03).
 
 ### Acting on several books
 
-- For all the books chosen: send to the reader, convert.
 - Merging two books that are the same one; attaching another format to a book.
-- A book dragged onto a shelf or onto the reader.
 - One action that renames every folder cleanly (`Author/Title`, without calibre's number).
 
 ### The first opening, and what Armarius says
@@ -179,7 +176,7 @@ Done on 2026-12-02 (see the journal): every field searched, by field for those w
 
 ### Converting and covers (carried over)
 
-- Conversion tried in the application's window and on a real reader; several books at once; a converted copy made again when its source or the card changes.
+- Conversion tried in the application's window and on a real reader; a converted copy made again when its source or the card changes.
 - Covers: an estimate of the time left, how many are worked on at once, one process for a whole batch, a smaller engine.
 
 ## After 1.0: everyday use, carried on

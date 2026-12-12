@@ -6,14 +6,20 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import { useTranslation } from "react-i18next";
-import type { Book, BookDetails } from "./types";
+import type { Book, BookDetails, ReaderDevice } from "./types";
 import { confirmFirst } from "./dialogs";
 import { enhanceMany } from "./components/EnhanceBar";
 import { errorMessage } from "./library";
 import { sayWhereItWent } from "./libraryBin";
+import { say as sayInList, sayFailed } from "./messages";
+import { readerLabel } from "./readers";
+import { sendChosen } from "./sending";
 import { sayDone, sayWhat } from "./undo";
 import { doing, over } from "./underWay";
 import type { Change } from "./editBooks";
+
+/** The formats several books can be converted into, as `convert/plan.rs` writes them. */
+export const CONVERTIBLE = ["EPUB", "KEPUB", "AZW3"] as const;
 
 /** How many failures are named one by one; the others are counted. */
 const NAMED = 10;
@@ -46,6 +52,15 @@ export interface Progress {
 
 /** What `books_to_each` does to each book, or the change `books_edit` writes into each. */
 type ToEach = "read" | "unread" | "remove" | { change: Change };
+
+/** What `convert_books` did. */
+interface EachConverted {
+  changed: Book[];
+  /** Those that had the format already, left as they were. */
+  had: number[];
+  failed: { id: number; error: { code: string; detail: string } }[];
+  stopped: boolean;
+}
 
 /** What `books_to_each` did. */
 interface EachDone {
@@ -133,6 +148,58 @@ export function useBookActions({ changed, dropped, say, fail }: Options) {
         return count;
       },
 
+      /**
+       * Converts the books into `to`, one after the other, each from its best file, kept in its
+       * folder beside it: one line under "under way", with its Stop. Not a gesture Ctrl+Z takes
+       * back. How many books were given the format.
+       */
+      async convert(books: Book[], to: string) {
+        if (!books.length) return 0;
+        const stop = { run: () => invoke("cancel_convert"), failed: "said.convertNotStopped" };
+        const total = books.length;
+        doing({ kind: "converting", title: books[0].title, to, percent: 0, done: 0, total }, stop);
+        const unlisten = await listen<[number, number, string, number]>("books-convert", (e) => {
+          const [done, all, title, percent] = e.payload;
+          if (title) doing({ kind: "converting", title, to, percent, done, total: all }, stop);
+        });
+        const one = total === 1 ? books[0].title : undefined;
+        try {
+          const done = await invoke<EachConverted>("convert_books", { books: books.map((b) => ({ id: b.id, uuid: b.uuid ?? "" })), to });
+          changed(done.changed);
+          const byId = new Map(books.map((b) => [b.id, b]));
+          const failed = done.failed.flatMap(({ id, error }) => {
+            const book = byId.get(id);
+            return book ? [{ book, error: error.code === "bookNotInLibrary" ? { ...error, detail: book.title } : error }] : [];
+          });
+          const made = done.changed.length;
+          // (one message: what was made, and what was left as it was)
+          const what = [
+            made ? (one ? t("convert.done", { format: to }) : t("convert.doneMany", { count: made, format: to })) : "",
+            done.had.length ? (one ? t("convert.hadOne", { format: to }) : t("convert.had", { count: done.had.length, format: to })) : "",
+          ].filter(Boolean);
+          if (what.length) sayInList(what.join(" "), { about: one });
+          if (failed.length) sayFailed(t("said.convertFailed", { format: to }), failures(failed, total), { about: one });
+          if (done.stopped) sayInList(t("selection.stopped", { done: made + done.had.length + done.failed.length, total }));
+          return made;
+        } catch (e) {
+          // (stopped by the user: nothing was made, and nothing failed)
+          if ((e as { code?: string } | null)?.code !== "cancelled") sayFailed(t("said.convertFailed", { format: to }), e, { about: one });
+          return 0;
+        } finally {
+          unlisten();
+          over("converting");
+        }
+      },
+
+      /**
+       * Sends the books to a reader plugged in, converting first what it cannot open once the user
+       * said so: under "under way", with its Stop. Not a gesture Ctrl+Z takes back.
+       */
+      async send(ids: number[], reader: ReaderDevice) {
+        const sent = await sendChosen(reader, readerLabel({ name: reader.name }, t("reader.title")), ids);
+        return sent?.sent.length ?? 0;
+      },
+
       /** Stops the books being marked, removed or edited, after the one being done. */
       stop() {
         invoke("cancel_books_to_each").catch(fail);
@@ -173,7 +240,7 @@ export function useBookActions({ changed, dropped, say, fail }: Options) {
         }
       },
     };
-  }, [busy, toEach, t, i18n.language, say, fail]);
+  }, [busy, toEach, t, i18n.language, say, fail, changed]);
 }
 
 export type BookActions = ReturnType<typeof useBookActions>;

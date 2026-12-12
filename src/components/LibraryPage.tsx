@@ -302,22 +302,27 @@ export function UserShelfPage({ shelf, shelves, readers, view, setView, openShel
 interface ChoiceProps {
   library: LibraryPageState;
   actions: ReturnType<typeof useBookActions>;
-  /** "Organize": the books in "To organize". */
-  organize: (books: Book[]) => void;
   openBookMenu: (book: Book, at: Point) => void;
   shelves: Shelves;
 }
 
 /** The books chosen on a wall or in a table: what is done to all of them at once. */
-export function ChoiceBar({ library: { chosenCount, chosenBooks, editable, selection, setSelection }, actions, organize, openBookMenu, shelves }: ChoiceProps) {
+export function ChoiceBar({ library: { chosenCount, chosenBooks, editable, selection, setSelection }, actions, openBookMenu, shelves }: ChoiceProps) {
   return (
     <SelectionBar
       count={chosenCount}
       busy={actions.busy}
       onRead={(read) => void chosenBooks().then((books) => actions.setRead(books, read))}
       onEdit={() => void chosenBooks().then(editBooks)}
-      onOrganize={() => void chosenBooks().then((books) => organize(books))}
       onRemove={() => void chosenBooks().then((books) => actions.remove(books))}
+      onSend={(reader) =>
+        void chosenBooks().then((books) =>
+          actions.send(
+            books.map((b) => b.id),
+            reader,
+          ),
+        )
+      }
       onStop={actions.stop}
       shelves={editable ? <BookShelves shelves={shelves} books={[...selection.ids]} up /> : undefined}
       onMore={(at) => {
