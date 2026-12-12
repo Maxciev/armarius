@@ -172,6 +172,7 @@
     "never": "シリーズはまだ確認されていません。",
     "checkNow": "今すぐ確認",
     "summary": "確認済み {{checked, number}} · 見つからない {{notFound, number}} · エラー {{errors, number}}",
+    "found": "シリーズの新刊: {{n, number}}",
     "noKey": "Hardcover のキーがない場合は ISFDB と Wikidata のみを使うため、一部のシリーズは見つかりません。",
     "openSettings": "キーを追加",
     "noSignIn": "Hardcover がないと ISFDB と Wikidata だけが使われ、見つからないシリーズがあります。",

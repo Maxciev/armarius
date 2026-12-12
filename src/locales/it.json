@@ -186,6 +186,7 @@
     "never": "Le tue serie non sono ancora state verificate.",
     "checkNow": "Verifica ora",
     "summary": "{{checked, number}} verificate · {{notFound, number}} non trovate · {{errors, number}} errori",
+    "found": "Nuovi libri nelle tue serie: {{n, number}}",
     "noKey": "Senza una chiave Hardcover si interrogano solo ISFDB e Wikidata, e alcune serie non saranno trovate.",
     "openSettings": "Aggiungi una chiave",
     "noSignIn": "Senza Hardcover vengono interrogati solo ISFDB e Wikidata, e alcune serie non saranno trovate.",

@@ -179,6 +179,7 @@
     "never": "Your series have not been checked yet.",
     "checkNow": "Check now",
     "summary": "{{checked, number}} checked · {{notFound, number}} not found · {{errors, number}} errors",
+    "found": "New books in your series: {{n, number}}",
     "noKey": "Without a Hardcover key, only ISFDB and Wikidata are asked, and some series will not be found.",
     "openSettings": "Add a key",
     "noSignIn": "Without Hardcover, only ISFDB and Wikidata are asked, and some series will not be found.",

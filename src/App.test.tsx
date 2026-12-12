@@ -36,6 +36,14 @@ function heading(): string {
   return screen.getAllByRole("heading", { level: 1 })[0].textContent ?? "";
 }
 
+/** The answer of a check of the series that begins: the Rust side says it is under way first. */
+function checking(backend: Backend) {
+  return () => {
+    void backend.emit("releases", { kind: "progress", done: 0, total: 5, current: "" });
+    return true;
+  };
+}
+
 /** The one place for what is being done, at the bottom of the menu. */
 function underWay(): HTMLElement {
   return screen.getByRole("region", { name: "Under way" });
@@ -502,7 +510,7 @@ describe("what happened, in one list", () => {
 
   it("a stop that fails is said, with what the system said", async () => {
     const backend = new Backend();
-    backend.answer("check_releases", () => true);
+    backend.answer("check_releases", checking(backend));
     backend.answer("cancel_releases", () => Promise.reject({ code: "io", detail: "the watch did not answer" }));
     const { user } = await open(backend);
     await user.click(nav("Missing books"));
@@ -515,7 +523,7 @@ describe("what happened, in one list", () => {
   it("the journal of faults is copied from the list, and shown in its folder", async () => {
     const journal = "2026-12-07 10:22:01Z 0.6.0 panic: the watch made to harm at src/lib.rs:1 (main)\n";
     const backend = new Backend();
-    backend.answer("check_releases", () => true);
+    backend.answer("check_releases", checking(backend));
     // (a command that panics answers with the code "panic": said, and pointed to the journal)
     backend.answer("cancel_releases", () => Promise.reject({ code: "panic", detail: "cancel_releases: the watch made to harm" }));
     backend.answer("faults_text", () => journal);
@@ -656,7 +664,7 @@ describe("what is being done, in one place", () => {
 
   it("a work stopped there is stopped, and says how it ended", async () => {
     const backend = new Backend();
-    backend.answer("check_releases", () => true);
+    backend.answer("check_releases", checking(backend));
     backend.answer("cancel_releases", () => true);
     const { user } = await open(backend);
     const place = underWay();
@@ -671,10 +679,48 @@ describe("what is being done, in one place", () => {
     expect(backend.asked("cancel_releases")).toHaveLength(1);
     expect(within(underWay()).getByRole("button", { name: "Stopping…: Checking for new releases" })).toHaveProperty("disabled", true);
 
-    // the Rust side stops and says so: the work goes, and how far it got is in the list
+    // the Rust side stops and says so: the work goes, and nothing more is said
     await act(() => backend.emit("releases", { kind: "done", summary: { startedAt: 1, finishedAt: 2, checked: 2, notFound: 0, errors: 0, cancelled: true } }));
     await waitFor(() => expect(within(underWay()).queryByText("Checking for new releases")).toBeNull());
-    expect(await screen.findByText("2 checked · 0 not found · 0 errors")).toBeTruthy();
+    // (stopped by the reader: nothing more to say)
+    expect(screen.queryByText(/2 checked/)).toBeNull();
+  });
+
+  it("with the watch on request, the start shows no check of the series and no message", async () => {
+    // (the audit, point 7 of session 28: "0 checked · 0 not found · 0 errors" over the page's
+    // title, and "Checking for new releases" with its Stop for good, at every start)
+    const backend = new Backend();
+    // nothing is due: the check is over before the command answers, as on the Rust side
+    backend.answer("check_releases", async () => {
+      await backend.emit("releases", { kind: "done", summary: { startedAt: 1, finishedAt: 1, checked: 0, notFound: 0, errors: 0, cancelled: false, found: 0 } });
+      return true;
+    });
+    const { container } = await open(backend);
+    await waitFor(() => expect(backend.asked("check_releases")).toHaveLength(1));
+    // (the window takes the command's answer in)
+    await act(() => new Promise((settled) => setTimeout(settled, 0)));
+    expect(within(underWay()).queryByText("Checking for new releases")).toBeNull();
+    expect(container.querySelector(".said-place")?.childElementCount).toBe(0);
+    expect(within(screen.getByRole("navigation", { name: "Main navigation" })).queryByRole("button", { name: /^Messages/ })).toBeNull();
+  });
+
+  it("a check that found nothing new says nothing; one that found books says how many, at the bottom of the page", async () => {
+    const backend = new Backend();
+    backend.answer("check_releases", checking(backend));
+    const { container } = await open(backend);
+    expect(await within(underWay()).findByText("Checking for new releases")).toBeTruthy();
+    const summary = { startedAt: 1, finishedAt: 2, checked: 5, notFound: 1, errors: 0, cancelled: false, found: 0 };
+    await act(() => backend.emit("releases", { kind: "done", summary }));
+    await waitFor(() => expect(within(underWay()).queryByText("Checking for new releases")).toBeNull());
+    expect(container.querySelector(".said-place")?.childElementCount).toBe(0);
+
+    await act(() => backend.emit("releases", { kind: "progress", done: 0, total: 5, current: "Lanterns" }));
+    await act(() => backend.emit("releases", { kind: "done", summary: { ...summary, found: 3 } }));
+    const said = await within(container.querySelector<HTMLElement>(".said-place")!).findByRole("status");
+    expect(said.textContent).toMatch(/New books in your series: 3/);
+    // a series that could not be checked is said with them
+    await act(() => backend.emit("releases", { kind: "done", summary: { ...summary, errors: 2 } }));
+    expect(await screen.findByText("5 checked · 1 not found · 2 errors")).toBeTruthy();
   });
 
   it("the folder: watched, or not and why, with “Read the folder again” beside it", async () => {

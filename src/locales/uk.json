@@ -193,6 +193,7 @@
     "never": "Ваші серії ще не перевірялися.",
     "checkNow": "Перевірити зараз",
     "summary": "Перевірено: {{checked, number}} · не знайдено: {{notFound, number}} · помилок: {{errors, number}}",
+    "found": "Нові книжки у ваших серіях: {{n, number}}",
     "noKey": "Без ключа Hardcover використовуються лише ISFDB і Wikidata, і деякі серії не буде знайдено.",
     "openSettings": "Додати ключ",
     "noSignIn": "Без Hardcover використовуються лише ISFDB і Wikidata, і деякі серії не буде знайдено.",

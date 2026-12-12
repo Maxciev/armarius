@@ -1,6 +1,6 @@
 // What happened, said in one place. Every page says something the same way: `say` for what was
 // done, `sayFailed` for what could not be. Each message is kept in a list for as long as the
-// window is open: the newest shows at the top of the page, the ones before stay within reach
+// window is open: the newest shows at the bottom of the page, the ones before stay within reach
 // (the button "Messages" at the bottom of the menu, `components/Messages.tsx`). Nothing is sent
 // anywhere and nothing is kept once the window closes.
 //
@@ -48,7 +48,7 @@ const KEPT = 100;
 interface State {
   /** Newest first. */
   list: Said[];
-  /** The message shown at the top of the page, if any. */
+  /** The message shown at the bottom of the page, if any. */
   shown: number | null;
   /** Failures said since the list was last looked at. */
   unseen: number;
@@ -87,7 +87,7 @@ export function sayFailed(text: string, error?: unknown, options: SayOptions = {
 }
 
 /**
- * What was said with this `once` may be said again (it worked since); still shown at the top of
+ * What was said with this `once` may be said again (it worked since); still shown at the bottom of
  * the page, it goes: it no longer holds.
  */
 export function sayAgain(once: string): void {
@@ -96,7 +96,7 @@ export function sayAgain(once: string): void {
   if (shown?.once === once) set({ ...state, shown: null });
 }
 
-/** The message at the top of the page goes (it stays in the list). */
+/** The message at the bottom of the page goes (it stays in the list). */
 export function putAway(id?: number): void {
   if (state.shown !== null && (id === undefined || state.shown === id)) set({ ...state, shown: null });
 }
