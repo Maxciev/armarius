@@ -1,6 +1,7 @@
 {
   "nav": {
     "main": "Hauptnavigation",
+    "home": "Start",
     "library": "Bibliothek",
     "series": "Reihen",
     "authors": "Autoren",
@@ -9,6 +10,11 @@
     "duplicates": "Dubletten",
     "settings": "Einstellungen",
     "reader": "E-Reader"
+  },
+  "home": {
+    "reading": "Weiterlesen",
+    "newInSeries": "Neu in deinen Reihen",
+    "all": "Alle ansehen"
   },
   "search": {
     "label": "Suchen",
@@ -394,6 +400,12 @@
         "plain": "Das Bild unverändert wiederholt: nur richtig, wenn es zum Wiederholen gemacht wurde.",
         "cover": "Das Bild ein einziges Mal, über die ganze Rückwand gespannt; seine Ränder können beschnitten werden."
       }
+    },
+    "opening": "Startseite beim Öffnen",
+    "openingWays": {
+      "reading": "Start, wenn ein Buch gelesen wird",
+      "home": "Start",
+      "library": "Bibliothek"
     }
   },
   "buy": {

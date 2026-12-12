@@ -46,6 +46,10 @@
 //       With --trace, the wall's scroll of each start is traced (every process: the page, the
 //       GPU's, the browser's) into <folder>/wall-<books>-<start>-<attempt>.json, some 150 MB
 //       each, for DevTools' performance panel ("Load profile").
+//       With --home, three books are open in the reader (the first start, not timed, opens them;
+//       the data folder's reading.json is put back as it was at the end): Armarius opens on its
+//       home page, and only the start is timed, to the home page's covers (written to
+//       <work>/window-home-<date>.md).
 //
 //   node scripts/window-run.mjs pages --work <folder> [--books 1000] [--out <folder>]
 //       The run through the whole application, for a release: every page opened one after the
@@ -58,7 +62,7 @@
 // folder are not removed: remove <work> when done.
 
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -76,7 +80,7 @@ function parse(argv) {
     const name = rest[i];
     if (!name.startsWith("--")) usage(`unexpected "${name}"`);
     const key = name.slice(2);
-    if (key === "small-covers") options[key] = true;
+    if (key === "small-covers" || key === "home") options[key] = true;
     else if (i + 1 < rest.length) options[key] = rest[++i];
     else usage(`${name} needs a value`);
   }
@@ -307,7 +311,11 @@ function probe() {
     });
   };
   W.drawnWhen(() => document.querySelector("header.page-head")).then((t) => (W.marks.head = t));
-  W.drawnWhen(() => W.coversOnScreen().some((img) => img.complete && img.naturalWidth > 0)).then((t) => (W.marks.firstCover = t));
+  // (and whether those covers were the home page's: a start that opens on it must not draw the wall first)
+  W.drawnWhen(() => W.coversOnScreen().some((img) => img.complete && img.naturalWidth > 0)).then((t) => {
+    W.marks.firstCover = t;
+    W.marks.firstOnHome = !!document.querySelector(".home-shelves");
+  });
   W.drawnWhen(() => {
     const covers = W.coversOnScreen();
     W.marks.coversCount = covers.length;
@@ -598,8 +606,27 @@ function framesOf(gaps, refresh) {
   return { frames: gaps.length, long: long.length, missed, over16, longest: Math.max(0, ...gaps) };
 }
 
-/** `trace`: { folder, name }, to trace the wall's scroll. */
-async function timedStart(app, place, port, trace = null) {
+/**
+ * Opens three books in the reader, as if they were being read (the books added last, at a place
+ * each): the next start opens on the home page. Through the page's own commands, in the data
+ * folder the run was given.
+ */
+async function openThreeBooks(page) {
+  const opened = await page.eval(`(async () => {
+    const invoke = window.__TAURI_INTERNALS__.invoke;
+    const bytes = await invoke("library_ask", { question: { query: "", filters: {}, order: "added", descending: true, relevance: false } });
+    const ids = Array.from(new Uint32Array(bytes, 12, 3));
+    const books = await invoke("library_lines", { ids });
+    const tabs = books.map((b) => b.uuid).filter(Boolean);
+    await invoke("reading_save_tabs", { tabs, active: null });
+    for (const [i, uuid] of tabs.entries()) await invoke("reading_save_place", { book: uuid, place: { format: "EPUB", fraction: 0.2 * (i + 1), at: "" } });
+    return tabs.length;
+  })()`);
+  if (opened !== 3) throw new Error(`three books could not be opened in the reader (${opened})`);
+}
+
+/** `trace`: { folder, name }, to trace the wall's scroll. `home`: the start opens on the home page, and only it is timed. */
+async function timedStart(app, place, port, trace = null, home = false) {
   const s = await start(app, place, port);
   const { page } = s;
   await untilLoaded(page);
@@ -657,6 +684,14 @@ async function timedStart(app, place, port, trace = null) {
     () => "?",
   );
   out.screen = { refresh: out.refresh, dpr, width, height, gpu };
+  if (home) {
+    if (!marks.firstOnHome || !(await page.eval(`!!document.querySelector(".home-shelves")`))) throw new Error("Armarius did not open on its home page, or drew the wall before it");
+    out.homeRows = await page.eval(`document.querySelectorAll(".home-row").length`);
+    out.errors = s.errors;
+    out.hidden = await page.eval(`${W}.hidden`);
+    await stop(s);
+    return out;
+  }
 
   // a word of a title on the screen, of six letters or more; its first letter
   const word = await page.eval(`(() => {
@@ -772,7 +807,16 @@ function tableOf(results) {
   const lines = [`| Median (smallest–largest) | ${sizes.map((n) => `${Number(n).toLocaleString("en")} books`).join(" | ")} |`, `|---|${sizes.map(() => "--:").join("|")}|`];
   for (const [name, read, show] of LINES) {
     const cells = sizes.map((n) => {
-      const values = results[n].map(read).filter((v) => Number.isFinite(v));
+      // (a start on the home page measures only the start: the rest reads as nothing)
+      const values = results[n]
+        .map((r) => {
+          try {
+            return read(r);
+          } catch {
+            return NaN;
+          }
+        })
+        .filter((v) => Number.isFinite(v));
       if (!values.length) return "—";
       return `${show(median(values))} (${show(Math.min(...values))}–${show(Math.max(...values))})`;
     });
@@ -800,16 +844,21 @@ async function time(options) {
   const app = resolve(options.app ?? DEFAULT_APP);
   const port = Number(options.port ?? 9232);
   const runs = Number(options.runs ?? 5);
+  const home = !!options.home;
   const results = {};
   const notes = [];
   for (const books of sizesOf(options, "1000,10000,100000")) {
     const place = libraryPlace(options.work, books);
     if (!existsSync(join(place.data, "config.json"))) usage(`no data folder for ${books} books: run "prepare" first`);
+    // what was being read, put back once the starts on the home page are done
+    const readingFile = join(place.data, "reading.json");
+    const readingBefore = home && existsSync(readingFile) ? readFileSync(readingFile) : null;
     // one start not timed: WebView2 makes its folder, and the files are in the system's cache
     console.log(`${books} books: a first start, not timed`);
     const first = await start(app, place, port);
     await untilLoaded(first.page);
     await first.page.eval(`${W}.drawnWhen(() => ${W}.marks.covers)`);
+    if (home) await openThreeBooks(first.page);
     await sleep(2000);
     await stop(first);
     results[books] = [];
@@ -818,7 +867,7 @@ async function time(options) {
       let result = null;
       for (let attempt = 1; !result && attempt <= 3; attempt++) {
         try {
-          result = await timedStart(app, place, port, options.trace ? { folder: resolve(options.trace), name: `wall-${books}-${i}-${attempt}` } : null);
+          result = await timedStart(app, place, port, options.trace ? { folder: resolve(options.trace), name: `wall-${books}-${i}-${attempt}` } : null, home);
           if (result.hidden) throw new Error("the window was hidden or minimized during the start");
         } catch (error) {
           result = null;
@@ -830,9 +879,14 @@ async function time(options) {
       }
       if (!result) throw new Error(`${books} books, start ${i}: three attempts failed`);
       results[books].push(result);
-      console.log(`head ${ms(result.head)}, covers ${ms(result.covers)}, letter ${ms(result.letter.drawn)}, word ${ms(result.typed.drawn)}, read ${ms(result.markRead.drawn)}`);
+      if (home) console.log(`head ${ms(result.head)}, first cover ${ms(result.firstCover)}, covers ${ms(result.covers)}, ${result.homeRows} rows`);
+      else console.log(`head ${ms(result.head)}, covers ${ms(result.covers)}, letter ${ms(result.letter.drawn)}, word ${ms(result.typed.drawn)}, read ${ms(result.markRead.drawn)}`);
       if (result.outside.length) notes.push(`${books} books, start ${i}: asked outside: ${result.outside.join(", ")}`);
       if (result.errors.length) notes.push(`${books} books, start ${i}: errors in the page: ${result.errors.join(" / ")}`);
+    }
+    if (home) {
+      if (readingBefore) writeFileSync(readingFile, readingBefore);
+      else rmSync(readingFile, { force: true });
     }
   }
   const table = tableOf(results);
@@ -840,7 +894,7 @@ async function time(options) {
     .flat()
     .map((r) => r.refresh);
   const head = [
-    `Armarius in its window, ${today()}: ${app}, ${runs} timed starts at each size after one not timed.`,
+    `Armarius in its window, ${today()}: ${app}, ${runs} timed starts at each size after one not timed${home ? ", opening on its home page (three books being read): only the start is timed, the covers being the home page's" : ""}.`,
     `The screen refreshed every ${median(refresh).toFixed(1)} ms; a frame "missed the refresh" when it took more than one refresh and a half.`,
     `Screens (refresh rate, pixel ratio, size; GPU): ${screensOf(results)}.`,
     `Words searched: ${Object.entries(results)
@@ -849,7 +903,7 @@ async function time(options) {
   ];
   const text = [...head, "", table, "", ...notes].join("\n");
   console.log(`\n${text}`);
-  const stem = join(resolve(options.work), `window-${today()}`);
+  const stem = join(resolve(options.work), `window-${home ? "home-" : ""}${today()}`);
   writeFileSync(`${stem}.md`, `${text}\n`);
   writeFileSync(`${stem}.json`, JSON.stringify(results, null, 2));
   console.log(`\nwritten: ${stem}.md and .json`);
@@ -882,6 +936,8 @@ async function pages(options) {
     kept.push(file);
     console.log(`  ${file}`);
   };
+  // (the menu: the home page, then the Library)
+  const LIBRARY = 2;
   const nav = (i) => page.clickOn(`.sidebar .nav > li:nth-child(${i}) > button.nav-item, .sidebar .nav > li:nth-child(${i}) button`);
   const items = await page.eval(`[...document.querySelectorAll(".sidebar .nav > li")].map((li) => li.querySelector("button")?.textContent.trim() ?? "")`);
   const slug = (text) =>
@@ -907,10 +963,10 @@ async function pages(options) {
   await page.clickOn(".cover-grid .book-card .cover");
   await picture("book");
   await page.key("Escape");
-  await nav(1);
-  // every other entry of the menu, and the first thing each page lists
-  for (let i = 2; i <= items.length; i++) {
-    if (!items[i - 1]) continue;
+  await nav(LIBRARY);
+  // every other entry of the menu (the home page first), and the first thing each page lists
+  for (let i = 1; i <= items.length; i++) {
+    if (!items[i - 1] || i === LIBRARY) continue;
     if (!(await nav(i))) continue;
     const name = slug(items[i - 1]) || `page-${i}`;
     await picture(name);
