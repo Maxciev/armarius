@@ -1,3 +1,11 @@
+/// The allocator of the whole program, the window's side and the examples' alike: mimalloc keeps
+/// what a thread frees for its next allocation. With the system's, each thumbnail took the buffers
+/// of its decoded cover from the system and gave them back (some 1.5 MB), which spent a third of
+/// the thumbnails' time in the system's own code, more as the process aged: at 100,000 books a
+/// reading after the first made its thumbnails three times slower than the first.
+#[global_allocator]
+static ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
 pub mod avif;
 pub mod bookfile;
 pub mod calibre;

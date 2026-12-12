@@ -651,7 +651,7 @@ const WRITTEN_EVERY: usize = 250;
 
 /// When a scan makes the thumbnails of the covers it found new or changed.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(crate) enum Thumbs {
+pub enum Thumbs {
     /// Before it ends.
     Now,
     /// After: the library opens first, without them (a library read from scratch waits for the
@@ -671,7 +671,7 @@ pub(crate) enum Thumbs {
 ///
 /// One scan of an index at a time: a second one waits for the first to end, and stops the
 /// thumbnails left by an earlier one being made.
-pub(crate) fn scan_in_steps<F>(library: &Path, data: &Path, thumbs_when: Thumbs, progress: F) -> AppResult<ScanReport>
+pub fn scan_in_steps<F>(library: &Path, data: &Path, thumbs_when: Thumbs, progress: F) -> AppResult<ScanReport>
 where
     F: Fn(library::Progress) + Sync,
 {
