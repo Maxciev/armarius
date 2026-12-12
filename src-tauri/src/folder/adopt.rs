@@ -51,7 +51,8 @@ pub struct Found {
 #[derive(Serialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct Progress {
-    /// "read", "cards", "index".
+    /// The adding's own steps, "read" and "cards" (the books given their card), then the reading
+    /// of the folder's (`reading`): "opening", "folders", "index", "writing", "order".
     pub step: &'static str,
     pub done: usize,
     pub total: usize,
@@ -191,12 +192,26 @@ fn finish<F: Fn(Progress) + Sync>(data: &Path, target: &Path, now: i64, progress
     library::write_config(data, &config)?;
     // the cards read into the index; the thumbnails are made once the library is open
     // (`library::load` sets them going)
-    index::scan_in_steps(target, data, index::Thumbs::Later, |step| {
-        if step.step == "cards" {
-            progress(Progress { step: "index", done: step.done, total: step.total });
-        }
-    })?;
+    index::scan_in_steps(target, data, index::Thumbs::Later, reading(progress))?;
     library::load(data)
+}
+
+/// The steps of the reading of the folder, as the adding tells them after its own ("read",
+/// "cards"): the index opened, the authors' folders listed, the cards read into the index
+/// ("index"), the books written into it, the index put in order. Not the folders found, said
+/// with the folders listed, nor the thumbnails, made once the library is open.
+fn reading<F: Fn(Progress) + Sync>(progress: &F) -> impl Fn(library::Progress) + Sync + '_ {
+    move |step| {
+        let told = match step.step {
+            "cards" => "index",
+            "opening" => "opening",
+            "folders" => "folders",
+            "writing" => "writing",
+            "order" => "order",
+            _ => return,
+        };
+        progress(Progress { step: told, done: step.done, total: step.total });
+    }
 }
 
 enum Outcome {
@@ -440,7 +455,7 @@ pub fn adopt<F: Fn(Progress) + Sync>(data: &Path, target: &Path, now: i64, cance
         "books" => adopt_books(data, target, now, cancel, &progress)?,
         "nothing" => return Err(AppError::new("targetNotEmpty", target.display())),
         kind => {
-            let view = super::open(data, target, now)?;
+            let view = super::open_reporting(data, target, now, &reading(&progress))?;
             Report { kind, books: view.books, kept: view.books, view: Some(view), ..Default::default() }
         }
     };
@@ -488,8 +503,21 @@ mod tests {
         assert_eq!((found.kind, found.books), ("calibre", 3));
         assert_eq!(listing(&library), before, "looking changes nothing");
 
-        let report = adopt(&data, &library, 1_795_429_800, &AtomicBool::new(false), |_| {}).unwrap();
+        let told = Mutex::new(Vec::new());
+        let report = adopt(&data, &library, 1_795_429_800, &AtomicBool::new(false), |p| told.lock().unwrap().push((p.step, p.done, p.total))).unwrap();
         assert_eq!((report.kind, report.books, report.kept, report.failed.len(), report.cancelled), ("calibre", 3, 0, 0, false));
+        // each step said, from the folder read to the index put in order: the cards given to the
+        // books, then the reading of the folder into the index, its writing counted to the end
+        // (until 2026-12-12, the bar stayed at the cards' last count while the index was written)
+        let told = told.into_inner().unwrap();
+        assert_eq!(told.first(), Some(&("read", 0, 0)));
+        for step in [("cards", 3, 3), ("opening", 0, 0), ("folders", 1, 1), ("index", 3, 3), ("writing", 0, 3), ("writing", 3, 3)] {
+            assert!(told.contains(&step), "{step:?} in {told:?}");
+        }
+        assert_eq!(told.last(), Some(&("order", 0, 0)));
+        let order: Vec<&str> = told.iter().map(|(step, _, _)| *step).collect();
+        let steps = ["read", "cards", "opening", "folders", "index", "writing", "order"];
+        assert!(order.is_sorted_by_key(|step| steps.iter().position(|s| s == step)), "{order:?}");
         assert_eq!(report.missing_files.len(), 1);
         let view = report.view.unwrap();
         assert_eq!(view.books, 3);
@@ -515,8 +543,14 @@ mod tests {
         let mut edited = card.clone();
         edited.title = "Sorted since".into();
         edited.write(&library.join(&first.path)).unwrap();
-        let again = adopt(&data, &library, 1_795_429_900, &AtomicBool::new(false), |_| {}).unwrap();
+        let told = Mutex::new(Vec::new());
+        let again = adopt(&data, &library, 1_795_429_900, &AtomicBool::new(false), |p| told.lock().unwrap().push((p.step, p.done, p.total))).unwrap();
         assert_eq!((again.kind, again.books), ("armarius", 3));
+        // an Armarius library taken again is read with its steps said too: the one card changed
+        // read and written, nothing put in order for all
+        let told = told.into_inner().unwrap();
+        assert_eq!(told.first(), Some(&("opening", 0, 0)));
+        assert!(told.ends_with(&[("index", 1, 1), ("writing", 0, 1), ("writing", 1, 1)]), "{told:?}");
         assert_eq!(Card::read(&library.join(&first.path)).unwrap().title, "Sorted since");
         crate::folder::index::close(&data);
         let _ = fs::remove_dir_all(tmp);

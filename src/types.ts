@@ -200,7 +200,12 @@ export interface LibraryFound {
 }
 
 export interface AdoptProgress {
-  step: "read" | "cards" | "index";
+  /**
+   * The adding's own steps, "read" and "cards" (the books given their card), then the reading of
+   * the folder's: "opening", "folders", "index" (the cards read into the index), "writing",
+   * "order" (as `ReadingProgress`'s).
+   */
+  step: "read" | "cards" | "opening" | "folders" | "index" | "writing" | "order";
   done: number;
   total: number;
 }

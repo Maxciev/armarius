@@ -1108,15 +1108,26 @@ pub fn stale(data: &Path) -> bool {
 }
 
 /// Whether the index was left by an earlier version, whose first opening by this one makes it
-/// ready (`declare`): asked of the file read only, before it is opened as `open` does. False when
-/// there is no index, or it cannot be read.
+/// ready (`declare`): asked before it is opened as `open` does, of a connection kept idle when
+/// there is one (each opening after the first: a connection opened for the question made an
+/// opening with nothing to do pass its ceiling of 0.5 ms in the workflow), else of the file read
+/// only. False when there is no index, or it cannot be read.
 pub fn of_an_earlier_version(data: &Path) -> bool {
     let path = index_path(data);
     if !path.is_file() {
         return false;
     }
-    Connection::open_with_flags(&path, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY | rusqlite::OpenFlags::SQLITE_OPEN_NO_MUTEX)
-        .is_ok_and(|conn| conn.query_row("SELECT 1 FROM meta WHERE key = 'version'", [], |_| Ok(())).is_ok() && !current(&conn))
+    let earlier = |conn: &Connection| conn.query_row("SELECT 1 FROM meta WHERE key = 'version'", [], |_| Ok(())).is_ok() && !current(conn);
+    let kept = kept().get(data).cloned();
+    if let Some(kept) = kept {
+        let idle = kept.idle.lock().unwrap_or_else(PoisonError::into_inner).pop();
+        if let Some(conn) = idle {
+            // (given back to the idle ones when the question is answered)
+            let taken = Taken { conn: Some(conn), kept };
+            return earlier(&taken);
+        }
+    }
+    Connection::open_with_flags(&path, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY | rusqlite::OpenFlags::SQLITE_OPEN_NO_MUTEX).is_ok_and(|conn| earlier(&conn))
 }
 
 /// The library's books, from the index. An index found damaged on the way is set aside, and the
