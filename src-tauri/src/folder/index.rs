@@ -1113,11 +1113,16 @@ pub fn stale(data: &Path) -> bool {
 /// opening with nothing to do pass its ceiling of 0.5 ms in the workflow), else of the file read
 /// only. False when there is no index, or it cannot be read.
 pub fn of_an_earlier_version(data: &Path) -> bool {
-    let path = index_path(data);
-    if !path.is_file() {
-        return false;
-    }
-    let earlier = |conn: &Connection| conn.query_row("SELECT 1 FROM meta WHERE key = 'version'", [], |_| Ok(())).is_ok() && !current(conn);
+    // one question, prepared once for each connection: the index has a version, and it is not
+    // this version's (`current`)
+    let earlier = |conn: &Connection| {
+        conn.prepare_cached(
+            "SELECT EXISTS (SELECT 1 FROM meta WHERE key = 'version')
+                AND NOT ((SELECT value FROM meta WHERE key = 'version') IS ?1 AND (SELECT value FROM meta WHERE key = 'search') IS ?2)",
+        )
+        .and_then(|mut stmt| stmt.query_row([INDEX_VERSION, find::SEARCH_VERSION], |r| r.get::<_, bool>(0)))
+        .unwrap_or(false)
+    };
     let kept = kept().get(data).cloned();
     if let Some(kept) = kept {
         let idle = kept.idle.lock().unwrap_or_else(PoisonError::into_inner).pop();
@@ -1127,7 +1132,8 @@ pub fn of_an_earlier_version(data: &Path) -> bool {
             return earlier(&taken);
         }
     }
-    Connection::open_with_flags(&path, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY | rusqlite::OpenFlags::SQLITE_OPEN_NO_MUTEX).is_ok_and(|conn| earlier(&conn))
+    let path = index_path(data);
+    path.is_file() && Connection::open_with_flags(&path, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY | rusqlite::OpenFlags::SQLITE_OPEN_NO_MUTEX).is_ok_and(|conn| earlier(&conn))
 }
 
 /// The library's books, from the index. An index found damaged on the way is set aside, and the
