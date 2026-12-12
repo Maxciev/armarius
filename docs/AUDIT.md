@@ -851,7 +851,7 @@ The rules are those of the sessions before: one branch and one pull request each
 | 29 | What the window says wrongly | `src/components/Messages.tsx`, `WatchBar.tsx`, `src/releases.ts`, `releases/mod.rs` | nothing |
 | 30 | The first reading | `library.rs` (`make_thumb`), `folder/index.rs`, `examples/measure.rs` | nothing |
 | 31 | Named values (**done**, 2026-12-12) | `src/App.css`, alone on it | nothing |
-| 32 | The Library leaves `App.tsx` | `src/App.tsx`, new files in `src/` | nothing |
+| 32 | The Library leaves `App.tsx` (**done**, 2026-12-12) | `src/App.tsx`, new files in `src/` | nothing |
 | 33 | Ctrl+Z | `folder/edit.rs`, a new `folder/undo.rs`, `lib.rs`, `src/gestures.ts`, the two stand-ins | 32 |
 | 34 | Several books edited at once | `folder/edit.rs`, `lib.rs`, `SelectionBar.tsx`, a new dialog | 33 |
 | 35 | The Library's head, and the wall grouped | `folder/find.rs`, the Library page, `FindControls.tsx`, `CoverGrid.tsx` | 31, 32 |
@@ -906,6 +906,15 @@ On `src/App.tsx`. Nothing changes on screen.
 - No behaviour changes: the tests of the window pass as they are, none loosened.
 
 Done when: `App.tsx` is under 500 lines; the tests pass unchanged; the first file of the build is no larger.
+
+**Done on 2026-12-12** (see the journal, "The Library leaves `App.tsx`"), tried in a browser on the test library and not in the application's window. `App.tsx` is 482 lines (1,372 before); no test file was touched, and the 396 pass. The first file is 585.68 kB (586.87 before, at `a9892dc`), and 586.77 kB with session 31 taken in (587.96 on `main` then): cut into components it was 591.19 kB, since the names that pass from one file to another are not shortened by the build, and the palette (Ctrl+K) left the first file to pay for them: a file of its own, read ahead with the pages loaded when asked, and drawn at once once read. Nothing else changes. **Which file holds what**, for the sessions after:
+- `src/App.tsx`: which page is drawn (the routing), the keys (`useWindowKeys`, the keys themselves in `gestures.ts`), the right-click menu's wiring (`useBookMenus`), and what every page is given. A new page (session 37) is a kind in `src/view.ts` and a branch of the routing here.
+- `src/components/LibraryPage.tsx`: the Library page drawn. Its head (`LibraryPage`: the counts, wall or table, the order, read and unread, the language, "Filters", the shelf a search makes, "Add books…") and the wall or the table under it; an author's or a cycle's books (`ShelfBooksPage`); a shelf's page (`UserShelfPage`); the bar of the books chosen (`ChoiceBar`). Session 35 redoes the head and groups the wall here.
+- `src/useLibraryPage.ts`: what the Library page holds: the order, the table's column, the filters (two kept on this device), wall or table, the question to the index and its answer, the books of a shelf's page, the books chosen. An order or a grouping added (session 35) is held here.
+- `src/components/Sidebar.tsx`: the menu's column (the search box, the pages and their counts, the shelves, what is under way, Settings). A page added to the menu (session 37) is a line here, and one in `src/components/Palette.tsx`, which holds what the palette offers.
+- `src/useNavigation.ts`: back and forward, the place a page comes back to, the keyboard on the book left; `src/view.ts`: the pages' kinds.
+- `src/components/Pages.tsx`: the pages loaded when asked and their reading ahead (the palette's too), the frame shown meanwhile, the welcome, the notices at the top of every page.
+- `src/components/Layers.tsx`: a book's page and the book being read, over the page; `src/useShared.ts`: the settings, the e-readers known, the books of a series or of an author ("Where to buy"); `src/useLook.ts`: the theme and Settings › Design; `src/useSeriesPage.ts`: a series' books.
 
 ### 33. Ctrl+Z
 
