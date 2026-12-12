@@ -12,6 +12,7 @@ import {
   contrast,
   isBack,
   readThemeFile,
+  shapeVars,
   themePrompt,
   themeTextures,
   themeVars,
@@ -175,6 +176,22 @@ describe("importing a theme", () => {
     if (!("theme" in read)) throw new Error("refused");
     expect(read.theme.texture?.sidebar).toBe("none");
     expect(JSON.stringify(read.theme)).not.toContain("script");
+  });
+
+  it("takes a shape, as far as it is understood, and sets the named values with it", () => {
+    const read = readThemeFile({ ...NIGHT_CITY, shape: { radius: [0, 2, 99], text: "mono", titles: "url(x)", size: 40 } });
+    if (!("theme" in read)) throw new Error("refused");
+    expect(read.theme.shape).toEqual({ radius: [0, 2, 24], text: "mono" });
+    const vars = themeVars(read.theme);
+    expect(vars["--radius-s"]).toBe("0px");
+    expect(vars["--radius-l"]).toBe("24px");
+    expect(vars["--font-ui"]).toContain("monospace");
+    expect(vars["--font-title"]).toBeUndefined();
+    // no shape, or one not understood: the stylesheet's own values
+    expect(shapeVars(undefined)).toEqual({});
+    const odd = readThemeFile({ ...NIGHT_CITY, shape: { radius: [1, 2], text: "comic" } });
+    expect("theme" in odd && odd.theme.shape).toBeUndefined();
+    expect(Object.keys(themeVars(BUILT_IN.oak)).some((name) => name.startsWith("--radius") || name.startsWith("--font"))).toBe(false);
   });
 
   it("gives the AI the user's own words", () => {
