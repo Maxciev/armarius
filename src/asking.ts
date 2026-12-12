@@ -3,13 +3,15 @@
 // order; the lines of the books drawn are asked apart (`lines.ts`). The window orders nothing.
 // While words are typed the best answers come first (`relevance`), until an order is chosen.
 // The other lists of books (a series' page, an author's or a cycle's shelf, a shelf of one's
-// own) ask the same question with a filter of their own (session 26).
+// own) ask the same question with a filter of their own (session 26). The wall grouped asks it
+// with its grouping (`library_groups`, session 35): the groups in order, each with its count, then
+// the books of each in turn.
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import type { Book, LibraryView } from "./types";
 import { SearchLine, asking, tidy, type Correction, type Filters } from "./finding";
-import { readAsked, type Asked, type GroupQuestion, type Listed, type Order, type Question } from "./questions";
+import { readAsked, readGrouped, type Asked, type GroupQuestion, type Grouped, type Grouping, type Listed, type Order, type Question } from "./questions";
 import type { Typed } from "./typed";
 import { GROUPED, newBooks, touches, useLibraryEvents, type LibraryEvent, type LibraryEvents } from "./libraryEvents";
 import { cycleOf, type SortKey } from "./library";
@@ -27,9 +29,38 @@ export async function askIndex(question: Question): Promise<Asked> {
   return readAsked(await invoke<ArrayBuffer>("library_ask", { question }));
 }
 
+/** Asks the index for the wall grouped. */
+export async function askGroups(question: Question, by: Grouping): Promise<Grouped> {
+  return readGrouped(await invoke<ArrayBuffer>("library_groups", { question, by }));
+}
+
+/** Each book once, in the order it first comes (a book with three tags is in three groups). */
+export function eachOnce(ids: readonly number[]): number[] {
+  let most = 0;
+  for (const id of ids) if (id > most) most = id;
+  const seen = new Uint8Array(most + 1);
+  const out: number[] = [];
+  for (const id of ids) {
+    if (seen[id]) continue;
+    seen[id] = 1;
+    out.push(id);
+  }
+  return out;
+}
+
+/** What a book is put in its groups by, in each grouping: when one of these changed, its groups may have. */
+export const GROUP_COLUMNS: Record<Grouping, (book: Book) => unknown> = {
+  series: (b) => b.series,
+  author: (b) => b.authors,
+  tag: (b) => b.tags,
+  year: (b) => b.pubdate,
+};
+
 export interface Answered {
-  /** The books' numbers, in order; null before the first answer. */
+  /** The books' numbers, in order (each once); null before the first answer. */
   ids: number[] | null;
+  /** The wall grouped: its groups and the books of each in turn (a book in two groups twice); null when not grouped. */
+  grouped: Grouped | null;
   /** In order of relevance. */
   ranked: boolean;
   corrected: Correction[];
@@ -50,16 +81,28 @@ export interface AskingOptions {
   /** The best answers first while words are typed (no order chosen since). */
   relevance: boolean;
   language: string;
+  /** The wall grouped by this (null: not grouped). */
+  by: Grouping | null;
   events: LibraryEvents;
-  /** The columns of the order asked, for a book changed: when they changed, the order may have. */
+  /** The columns of the order asked (and of the grouping), for a book changed: when they changed, the order may have. */
   orderOf: (book: Book) => unknown;
 }
 
-interface Kept {
-  key: string;
-  asked: Asked;
+/** What is asked: the question, and the grouping of the wall. */
+interface Asking {
   question: Question;
+  by: Grouping | null;
+}
+
+interface Answer {
+  asked: Asked;
+  grouped: Grouped | null;
   plain: boolean;
+}
+
+interface Kept extends Answer {
+  key: string;
+  question: Question;
 }
 
 /**
@@ -70,29 +113,31 @@ interface Kept {
  * the mark that an answer is awaited, once.
  */
 export function useAsked(options: AskingOptions): Answered {
-  const { lib, typed, filters, order, descending, relevance, language, events, orderOf } = options;
+  const { lib, typed, filters, order, descending, relevance, language, by, events, orderOf } = options;
   const [kept, setKept] = useState<Kept | null>(null);
   // (a ref, not a state: a key typed changes it without drawing the window again)
   const wanted = useRef<string | null>(null);
   const [pending, setPending] = useState(false);
   // what the questions need when they are asked, and their answers when they come
-  const now = useRef({ lib, filters, order, descending, relevance, language, orderOf });
+  const now = useRef({ lib, filters, order, descending, relevance, language, by, orderOf });
   useEffect(() => {
-    Object.assign(now.current, { lib, filters, order, descending, relevance, language, orderOf });
+    Object.assign(now.current, { lib, filters, order, descending, relevance, language, by, orderOf });
   });
-  const line = useRef<SearchLine<Question, { asked: Asked; plain: boolean }> | null>(null);
+  const line = useRef<SearchLine<Asking, Answer> | null>(null);
   line.current ??= new SearchLine(
-    async (question): Promise<{ asked: Asked; plain: boolean }> => {
+    async ({ question, by: grouping }): Promise<Answer> => {
       try {
-        return { asked: await askIndex(question), plain: false };
+        if (!grouping) return { asked: await askIndex(question), grouped: null, plain: false };
+        const grouped = await askGroups(question, grouping);
+        return { asked: { ids: eachOnce(grouped.ids), ranked: grouped.ranked, corrected: grouped.corrected }, grouped, plain: false };
       } catch {
         // (an index that cannot be searched yet, its reading having failed: nothing is answered
         // until the library is read again, which asks again)
-        return { asked: { ids: [], ranked: false, corrected: [] }, plain: true };
+        return { asked: { ids: [], ranked: false, corrected: [] }, grouped: null, plain: true };
       }
     },
     (key, answer) => {
-      setKept({ key, asked: answer.asked, plain: answer.plain, question: JSON.parse(key) as Question });
+      setKept({ key, ...answer, question: (JSON.parse(key) as Asking).question });
       setPending(wanted.current !== key);
     },
     () => {},
@@ -103,7 +148,7 @@ export function useAsked(options: AskingOptions): Answered {
    * the books changed, and its answer with them.
    */
   const ask = useRef((typing: boolean, again = false) => {
-    const { lib: current, filters: f, order: o, descending: d, relevance: r, language: l } = now.current;
+    const { lib: current, filters: f, order: o, descending: d, relevance: r, language: l, by: g } = now.current;
     if (!current) {
       line.current!.clear();
       wanted.current = null;
@@ -111,11 +156,12 @@ export function useAsked(options: AskingOptions): Answered {
     }
     const query = typed.get().trim();
     const question: Question = { query, filters: tidy(f), order: o, descending: d, relevance: r && query !== "", language: l };
-    const key = JSON.stringify(question);
+    const asking: Asking = { question, by: g };
+    const key = JSON.stringify(asking);
     if (key === wanted.current && !again) return;
     wanted.current = key;
     setPending(true);
-    line.current!.want(key, question, typing, query !== "");
+    line.current!.want(key, asking, typing, query !== "");
   });
   useEffect(() => () => line.current?.clear(), []);
   const filtersKey = JSON.stringify(tidy(filters));
@@ -123,7 +169,7 @@ export function useAsked(options: AskingOptions): Answered {
   // the order, the filters, the language, the library: asked at once
   useEffect(() => {
     ask.current(false);
-  }, [hasLib, filtersKey, order, descending, relevance, language]);
+  }, [hasLib, filtersKey, order, descending, relevance, language, by]);
   // the words: once the keys stop, unless put there at once
   useEffect(() => typed.listen((_, how) => ask.current(how === "typed")), [typed]);
   useLibraryEvents(events, (event) => {
@@ -131,8 +177,8 @@ export function useAsked(options: AskingOptions): Answered {
     if (newBooks(event) || asking(words, now.current.filters) || touches(event, now.current.orderOf)) ask.current(false, true);
   });
   return useMemo(() => {
-    if (!lib || !kept) return { ids: null, ranked: false, corrected: [], question: null, pending: !!lib, plain: false };
-    return { ids: kept.asked.ids, ranked: kept.asked.ranked, corrected: kept.asked.corrected, question: kept.question, pending, plain: kept.plain };
+    if (!lib || !kept) return { ids: null, grouped: null, ranked: false, corrected: [], question: null, pending: !!lib, plain: false };
+    return { ids: kept.asked.ids, grouped: kept.grouped, ranked: kept.asked.ranked, corrected: kept.asked.corrected, question: kept.question, pending, plain: kept.plain };
   }, [lib, kept, pending]);
 }
 

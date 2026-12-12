@@ -457,3 +457,116 @@ export function authorsLocally(books: Book[], question: GroupQuestion, now = Dat
     question,
   );
 }
+
+// ---------------------------------------------------------------- The wall grouped
+
+/** What the wall can be grouped by (session 35 of the audit). */
+export const GROUPINGS = ["series", "author", "tag", "year"] as const;
+export type Grouping = (typeof GROUPINGS)[number];
+
+/** One group of the wall: its name (null: the books with none, always last) and how many books it holds. */
+export interface Group {
+  name: string | null;
+  count: number;
+}
+
+/**
+ * The answer to a question grouped (`library_groups`): the groups in order, then the books of
+ * each in turn, each group's in the question's order. A book with three tags is in three groups,
+ * so `ids` holds it three times; `books` is how many books answer, each once.
+ */
+export interface Grouped {
+  groups: Group[];
+  ids: number[];
+  books: number;
+  ranked: boolean;
+  corrected: Correction[];
+}
+
+/** The version of the grouped answer's bytes (see `readGrouped`). */
+export const GROUPED_LAYOUT = 1;
+
+/**
+ * An answer to `library_groups`, from its bytes (all little-endian): the layout's version, how
+ * many groups, how many numbers, flags (1: ranked), each group's count, the books' numbers group
+ * after group, then JSON: the groups' names, how many books, the words corrected.
+ */
+export function readGrouped(bytes: ArrayBuffer): Grouped {
+  const head = new DataView(bytes);
+  const layout = head.getUint32(0, true);
+  if (layout !== GROUPED_LAYOUT) throw new Error(`answer of layout ${layout}, ${GROUPED_LAYOUT} expected`);
+  const g = head.getUint32(4, true);
+  const n = head.getUint32(8, true);
+  const ranked = (head.getUint32(12, true) & 1) === 1;
+  const counts = new Uint32Array(bytes, 16, g);
+  const ids = Array.from(new Uint32Array(bytes, 16 + 4 * g, n));
+  const tail = JSON.parse(new TextDecoder().decode(new Uint8Array(bytes, 16 + 4 * (g + n)))) as { names: (string | null)[]; books: number; corrected: Correction[] };
+  return { groups: tail.names.map((name, i) => ({ name, count: counts[i] })), ids, books: tail.books, ranked, corrected: tail.corrected };
+}
+
+/** A grouped answer as `library_groups` sends it: what the stand-ins answer. */
+export function groupedBytes(grouped: Grouped): ArrayBuffer {
+  const g = grouped.groups.length;
+  const n = grouped.ids.length;
+  const tail = new TextEncoder().encode(JSON.stringify({ names: grouped.groups.map((group) => group.name), books: grouped.books, corrected: grouped.corrected }));
+  const bytes = new ArrayBuffer(16 + 4 * (g + n) + tail.length);
+  const head = new DataView(bytes);
+  head.setUint32(0, GROUPED_LAYOUT, true);
+  head.setUint32(4, g, true);
+  head.setUint32(8, n, true);
+  head.setUint32(12, grouped.ranked ? 1 : 0, true);
+  new Uint32Array(bytes, 16, g).set(grouped.groups.map((group) => group.count));
+  new Uint32Array(bytes, 16 + 4 * g, n).set(grouped.ids);
+  new Uint8Array(bytes, 16 + 4 * (g + n)).set(tail);
+  return bytes;
+}
+
+/**
+ * A question grouped, answered from these books as `groups` in `find.rs` answers it: the books
+ * `askLocally` answers, in its order, each put in its groups (its series, each of its authors,
+ * each of its tags, its year); the series and the tags by name, the authors as the list of
+ * authors orders them, the years the newest first; the books in no group last.
+ */
+export function groupsLocally(books: Book[], readers: KnownReader[], question: Question, by: Grouping, now = Date.now()): Grouped {
+  const asked = askLocally(books, readers, question, now);
+  const byId = new Map(books.map((b) => [b.id, b]));
+  const names = authorNames(books);
+  const of = (book: Book): string[] => {
+    switch (by) {
+      case "series":
+        return book.series ? [book.series] : [];
+      case "author":
+        return personsOf(book.authors).map(([person]) => names.get(person) ?? person);
+      case "tag":
+        return [...new Set(book.tags.map((t) => t.trim()).filter(Boolean))];
+      case "year": {
+        const year = columns(book).year;
+        return year === null ? [] : [String(year)];
+      }
+    }
+  };
+  const groups = new Map<string, number[]>();
+  const none: number[] = [];
+  for (const id of asked.ids) {
+    const own = of(byId.get(id)!);
+    if (!own.length) none.push(id);
+    for (const name of own) {
+      const books = groups.get(name);
+      if (books) books.push(id);
+      else groups.set(name, [id]);
+    }
+  }
+  const c = collator(question.language);
+  // (the authors in the order of their list: by the name they are filed under)
+  const filed = by === "author" ? new Map(authorsLocally(books, { query: "", order: "name", language: question.language }, now).rows.map((row, at) => [row.name, at])) : null;
+  const order = (a: string, b: string): number =>
+    by === "year" ? Number(b) - Number(a) : filed ? (filed.get(a) ?? Infinity) - (filed.get(b) ?? Infinity) || plain(a, b) : c.compare(a, b) || plain(a, b);
+  const named = [...groups.keys()].sort(order);
+  const out: Group[] = named.map((name) => ({ name, count: groups.get(name)!.length }));
+  const ids = named.flatMap((name) => groups.get(name)!);
+  if (none.length) {
+    out.push({ name: null, count: none.length });
+    ids.push(...none);
+  }
+  return { groups: out, ids, books: asked.ids.length, ranked: asked.ranked, corrected: asked.corrected };
+}

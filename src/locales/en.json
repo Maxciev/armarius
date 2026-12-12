@@ -31,6 +31,26 @@
     "results_other": "{{count, number}} books for “{{query}}”",
     "noMatch": "No book matches.",
     "sortBy": "Sort by",
+    "groupBy": "Group by",
+    "group": {
+      "off": "None",
+      "tag": "Tag",
+      "year": "Year",
+      "without": {
+        "series": "No series",
+        "author": "No author",
+        "tag": "No tag",
+        "year": "No year"
+      }
+    },
+    "way": {
+      "newest": "Newest first",
+      "oldest": "Oldest first",
+      "az": "A to Z",
+      "za": "Z to A",
+      "highest": "Highest first",
+      "lowest": "Lowest first"
+    },
     "sort": {
       "added": "Recently added",
       "title": "Title",

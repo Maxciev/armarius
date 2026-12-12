@@ -12,6 +12,11 @@ import { Backend } from "./testing/backend";
 import {
   askedBytes,
   askLocally,
+  groupedBytes,
+  groupsLocally,
+  readGrouped,
+  type Grouped,
+  type Grouping,
   ORDERS,
   authorsLocally,
   linesLocally,
@@ -34,6 +39,7 @@ const asked = made.asked as unknown as { question: Question; ids: number[] }[];
 const series = made.series as unknown as { question: GroupQuestion; answer: Listed<SeriesLine> }[];
 const authors = made.authors as unknown as { question: GroupQuestion; answer: Listed<AuthorLine> }[];
 const lines = made.lines as unknown as { ids: number[]; lines: Line[] }[];
+const grouped = made.grouped as unknown as { question: Question; by: Grouping; answer: Grouped }[];
 
 afterEach(() => clearMocks());
 
@@ -44,12 +50,17 @@ describe("the stand-ins answer as the index", () => {
     expect(series.length).toBe(28);
     expect(authors.length).toBe(28);
     expect(lines.length).toBe(3);
+    expect(grouped.length).toBe(20);
   });
 
   it("the books of a list, in order", () => {
     for (const { question, ids } of asked) {
       expect({ question, ids: askLocally(books, readers, question, made.now).ids }).toEqual({ question, ids });
     }
+  });
+
+  it("the wall grouped", () => {
+    for (const { question, by, answer } of grouped) expect({ question, by, answer: groupsLocally(books, readers, question, by, made.now) }).toEqual({ question, by, answer });
   });
 
   it("the lines of some books", () => {
@@ -99,6 +110,21 @@ describe("the answer's bytes", () => {
       expect(readAsked(bytes)).toEqual(answer);
     }
     expect(askedBytes({ ids: Array.from({ length: 100_000 }, (_, n) => n + 1), ranked: false, corrected: [] }).byteLength).toBe(400_012);
+  });
+
+  it("reads the wall grouped as it was made", () => {
+    for (const { answer } of grouped) expect(readGrouped(groupedBytes(answer))).toEqual(answer);
+    const many: Grouped = {
+      groups: [
+        { name: "A", count: 2 },
+        { name: null, count: 1 },
+      ],
+      ids: [5, 70_000, 5],
+      books: 2,
+      ranked: true,
+      corrected: [{ typed: "x", used: ["y"] }],
+    };
+    expect(readGrouped(groupedBytes(many))).toEqual(many);
   });
 
   it("refuses a layout it does not know", () => {

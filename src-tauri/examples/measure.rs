@@ -25,6 +25,10 @@
 //! - the window's question (`folder::find::ask`, as `library_ask` asks it, its answer made
 //!   into bytes): each order, each way, with no word, a word, one letter and two filters (each a
 //!   row; a ceiling holds for the slowest of the twenty-six orders and ways);
+//! - the wall grouped (`folder::find::groups`, as `library_groups` asks it, its answer made into
+//!   bytes): by series, author, tag and year, in each of the wall's orders with no word, and by
+//!   title for one word (a ceiling holds for the slowest); and the first time, by title with no
+//!   word, nothing kept from the question before, as after a write to the index;
 //! - the lines of 300 books (`folder::find::lines`), one book whole (`folder::edit::details`,
 //!   what `book_details` answers for a book's page), the list of series and the list of
 //!   authors (`series_list`, `author_list`), with no word and with one;
@@ -63,7 +67,7 @@ use std::sync::Mutex;
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 /// The measures a ceiling can be put on, and what each one is.
-const CEILINGS: [(&str, &str); 42] = [
+const CEILINGS: [(&str, &str); 50] = [
     ("first-reading", "the first reading of the folder"),
     ("first-reading-wall", "the first reading of the folder to the wall shown, the thumbnails after"),
     ("opening", "an opening with nothing to do"),
@@ -84,6 +88,14 @@ const CEILINGS: [(&str, &str); 42] = [
     ("ask-word", "the window's question for one word, the slowest order"),
     ("ask-letter", "the window's question for one letter, the slowest order"),
     ("ask-two-filters", "the window's question with two filters, the slowest order"),
+    ("groups-series", "the wall grouped by series, the slowest of the wall's orders"),
+    ("groups-author", "the wall grouped by author, the slowest of the wall's orders"),
+    ("groups-tag", "the wall grouped by tag, the slowest of the wall's orders"),
+    ("groups-year", "the wall grouped by year, the slowest of the wall's orders"),
+    ("groups-series-first", "the wall grouped by series the first time, nothing kept (after a write to the index)"),
+    ("groups-author-first", "the wall grouped by author the first time, nothing kept (after a write to the index)"),
+    ("groups-tag-first", "the wall grouped by tag the first time, nothing kept (after a write to the index)"),
+    ("groups-year-first", "the wall grouped by year the first time, nothing kept (after a write to the index)"),
     ("lines", "the lines of 300 books"),
     ("book", "one book whole, for its page"),
     ("series-list", "the list of series"),
@@ -466,6 +478,49 @@ fn main() {
                     note: format!("{}, {} bytes", books_count((bytes.len() - 12) / 4), bytes.len()),
                 });
             }
+        }
+    }
+
+    // ------------------------------------------------ The wall grouped
+    // as `library_groups` asks it, the answer made into bytes, in each of the wall's orders with no
+    // word, and for one word (its books found by number, not read from an index whole)
+    for (key, first, by) in [
+        ("groups-series", "groups-series-first", "series"),
+        ("groups-author", "groups-author-first", "author"),
+        ("groups-tag", "groups-tag-first", "tag"),
+        ("groups-year", "groups-year-first", "year"),
+    ] {
+        // the first time: every book's groups read from the index, then kept for the next question
+        let question = find::Question { order: "title".into(), language: Some("en".into()), ..Default::default() };
+        let (times, grouped) = timed(runs, find::forget_groups, || {
+            let grouped = find::groups(&data, Some(&library_dir), &question, by, now).expect("groups");
+            grouped.to_bytes().expect("bytes");
+            grouped
+        });
+        table.push(Timing {
+            key: first,
+            name: format!("The wall grouped by {by} the first time, no word, by title up (`find::groups`, nothing kept)"),
+            times,
+            note: format!("{} groups, {} places for {}", grouped.groups.len(), grouped.ids.len(), books_count(grouped.books)),
+        });
+        for (order, descending, query) in [("added", true, ""), ("title", false, ""), ("author", false, ""), ("published", false, ""), ("title", false, word.as_str())] {
+            let question = find::Question { query: query.into(), order: order.into(), descending, language: Some("en".into()), ..Default::default() };
+            let (times, grouped) = timed(
+                runs,
+                || {},
+                || {
+                    let grouped = find::groups(&data, Some(&library_dir), &question, by, now).expect("groups");
+                    grouped.to_bytes().expect("bytes");
+                    grouped
+                },
+            );
+            let way = if descending { "down" } else { "up" };
+            table.push(Timing {
+                key,
+                name: format!("The wall grouped by {by}, {}, by {order} {way} (`find::groups`)", if query.is_empty() { "no word" } else { "one word" }),
+                times,
+                note: format!("{} groups, {} places for {}", grouped.groups.len(), grouped.ids.len(), books_count(grouped.books)),
+            });
         }
     }
 

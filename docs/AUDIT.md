@@ -854,7 +854,7 @@ The rules are those of the sessions before: one branch and one pull request each
 | 32 | The Library leaves `App.tsx` (**done**, 2026-12-12) | `src/App.tsx`, new files in `src/` | nothing |
 | 33 | Ctrl+Z (**done**, 2026-12-12) | `folder/edit.rs`, a new `folder/undo.rs`, `lib.rs`, `src/gestures.ts`, the two stand-ins | 32 |
 | 34 | Several books edited at once | `folder/edit.rs`, `lib.rs`, `SelectionBar.tsx`, a new dialog | 33 |
-| 35 | The Library's head, and the wall grouped | `folder/find.rs`, the Library page, `FindControls.tsx`, `CoverGrid.tsx` | 31, 32 |
+| 35 | The Library's head, and the wall grouped (**done**, 2026-12-12) | `folder/find.rs`, the Library page, `FindControls.tsx`, `CoverGrid.tsx` | 31, 32 |
 | 36 | A page of tags | `folder/find.rs`, `folder/index.rs`, `GroupGrid.tsx`, a new page | 34, 35 |
 | 37 | A home page | a new page, `src/App.tsx` (the menu), one question in `lib.rs` | 31, 32 |
 | 38 | Sent, converted, dragged | `SelectionBar.tsx`, `BookCard.tsx`, the menu, `convert/`, `UnderWay.tsx` | 34 |

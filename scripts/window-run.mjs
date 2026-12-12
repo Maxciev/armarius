@@ -21,7 +21,7 @@
 //       <work> is a folder made for it, nested (never a new folder at a disk's root): at 100,000
 //       books it holds some 80 GB with real covers.
 //
-//   node scripts/window-run.mjs time --work <folder> [--books 1000,10000,100000] [--runs 5] [--trace <folder>]
+//   node scripts/window-run.mjs time --work <folder> [--books 1000,10000,100000] [--runs 5] [--trace <folder>] [--group series|author|tag|year]
 //       Starts the application <runs> times on each library and times, each time:
 //       - from the start of the program to the page's head drawn, to the first cover, and to every
 //         cover of the first screen drawn; when the page itself began to load;
@@ -43,6 +43,8 @@
 //         compare only starts on the same screen.
 //       The table of figures (median, and the smallest and largest of the runs) is written to
 //       <work>/window-<date>.md, with every value in window-<date>.json.
+//       With --group, every start opens on the wall grouped that way (session 35): its scroll is
+//       the wall grouped's, its heads included; without it the wall is not grouped.
 //       With --trace, the wall's scroll of each start is traced (every process: the page, the
 //       GPU's, the browser's) into <folder>/wall-<books>-<start>-<attempt>.json, some 150 MB
 //       each, for DevTools' performance panel ("Load profile").
@@ -241,13 +243,19 @@ class Page {
   }
 }
 
+/** The wall's grouping at every start (`--group`), or none. */
+let GROUP = null;
+
 /** What the page is given before its own script runs: marks of what is drawn, and helpers. */
-function probe() {
+function probe(group) {
   /* global window, document, requestAnimationFrame */
   const W = (window.__windowRun = { marks: {}, longTasks: [], longFrames: [], keys: [], echoes: [] });
   // every start opens on the wall: the window remembers the table from one opening to the next,
   // and a run stopped while on the table would leave it there
   window.localStorage.removeItem("armarius.library.view");
+  // grouped as asked, or not grouped (the window remembers its grouping too)
+  if (group) window.localStorage.setItem("armarius.library.group", group);
+  else window.localStorage.removeItem("armarius.library.group");
   /** In a frame's callback: the moment that frame has been drawn (the task after its painting). */
   const drawnNow = () =>
     new Promise((done) => {
@@ -396,7 +404,7 @@ async function start(app, place, port) {
         // the probe must be there before (it is only given to a page whose Page domain is on)
         await Promise.all([
           page.send("Page.enable"),
-          page.send("Page.addScriptToEvaluateOnNewDocument", { source: `(${probe.toString()})()` }),
+          page.send("Page.addScriptToEvaluateOnNewDocument", { source: `(${probe.toString()})(${JSON.stringify(GROUP)})` }),
           page.send("Network.enable"),
           page.send("Runtime.enable"),
           page.send("Emulation.setFocusEmulationEnabled", { enabled: true }),
@@ -800,6 +808,8 @@ async function time(options) {
   const app = resolve(options.app ?? DEFAULT_APP);
   const port = Number(options.port ?? 9232);
   const runs = Number(options.runs ?? 5);
+  if (options.group && !["series", "author", "tag", "year"].includes(options.group)) usage(`--group: series, author, tag or year, not "${options.group}"`);
+  GROUP = options.group ?? null;
   const results = {};
   const notes = [];
   for (const books of sizesOf(options, "1000,10000,100000")) {
@@ -849,7 +859,7 @@ async function time(options) {
   ];
   const text = [...head, "", table, "", ...notes].join("\n");
   console.log(`\n${text}`);
-  const stem = join(resolve(options.work), `window-${today()}`);
+  const stem = join(resolve(options.work), `window-${today()}${GROUP ? `-${GROUP}` : ""}`);
   writeFileSync(`${stem}.md`, `${text}\n`);
   writeFileSync(`${stem}.json`, JSON.stringify(results, null, 2));
   console.log(`\nwritten: ${stem}.md and .json`);

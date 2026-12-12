@@ -5,7 +5,7 @@ import { foundStandIn } from "./devFound";
 import { facetsLocally, findLocally, type Shelf, type ShelfSearch } from "./finding";
 import type { Book } from "./types";
 import { splitAuthors } from "./library";
-import { askedBytes, askLocally, authorsLocally, linesLocally, seriesLocally, type GroupQuestion, type Question } from "./questions";
+import { askedBytes, askLocally, authorsLocally, groupedBytes, groupsLocally, linesLocally, seriesLocally, type GroupQuestion, type Grouping, type Question } from "./questions";
 import type { KnownReader } from "./readers";
 
 type Internals = {
@@ -727,6 +727,12 @@ export function installDevMock() {
           if (slow > 0) await new Promise((done) => window.setTimeout(done, slow));
           const books = ((await libraryView())?.books ?? []) as unknown as Book[];
           return askedBytes(askLocally(books, await knownReaders(), args?.question as Question));
+        }
+        case "library_groups": {
+          const slow = Number(new URLSearchParams(location.search).get("slowfind") ?? 0);
+          if (slow > 0) await new Promise((done) => window.setTimeout(done, slow));
+          const books = ((await libraryView())?.books ?? []) as unknown as Book[];
+          return groupedBytes(groupsLocally(books, await knownReaders(), args?.question as Question, args?.by as Grouping));
         }
         case "library_lines": {
           const books = ((await libraryView())?.books ?? []) as unknown as Book[];

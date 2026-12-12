@@ -35,6 +35,26 @@
     "results_other": "{{count, number}} libros para «{{query}}»",
     "noMatch": "Ningún libro coincide.",
     "sortBy": "Ordenar por",
+    "groupBy": "Agrupar por",
+    "group": {
+      "off": "Ninguno",
+      "tag": "Etiqueta",
+      "year": "Año",
+      "without": {
+        "series": "Sin serie",
+        "author": "Sin autor",
+        "tag": "Sin etiqueta",
+        "year": "Sin año"
+      }
+    },
+    "way": {
+      "newest": "Más recientes primero",
+      "oldest": "Más antiguos primero",
+      "az": "De la A a la Z",
+      "za": "De la Z a la A",
+      "highest": "Mejor valorados primero",
+      "lowest": "Peor valorados primero"
+    },
     "sort": {
       "added": "Añadidos recientemente",
       "title": "Título",

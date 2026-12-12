@@ -16,7 +16,7 @@ use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::ops::{Deref, DerefMut};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 use std::time::Instant;
 
@@ -58,6 +58,19 @@ fn kept() -> MutexGuard<'static, HashMap<PathBuf, Arc<Kept>>> {
 pub(super) struct Taken {
     conn: Option<Connection>,
     kept: Arc<Kept>,
+    /// The rows it had changed when taken (`Connection::total_changes`): given back having
+    /// changed more, it counts as a write (`writes`).
+    changes: u64,
+}
+
+/// How many times this process has written to an index (any index): a connection given back
+/// having changed rows, or an index closed. What is kept from an index between two requests (the
+/// wall's groups, `find::groups`) is kept for one count; another program writing to the same
+/// file is not counted.
+static WRITES: AtomicU64 = AtomicU64::new(0);
+
+pub(super) fn writes() -> u64 {
+    WRITES.load(Ordering::Acquire)
 }
 
 impl Deref for Taken {
@@ -76,6 +89,9 @@ impl DerefMut for Taken {
 impl Drop for Taken {
     fn drop(&mut self) {
         let Some(conn) = self.conn.take() else { return };
+        if conn.total_changes() != self.changes {
+            WRITES.fetch_add(1, Ordering::AcqRel);
+        }
         let mut idle = self.kept.idle.lock().unwrap_or_else(PoisonError::into_inner);
         // (one left in the middle of a transaction is not given to the next request: it is closed)
         if idle.len() < MOST_KEPT && conn.is_autocommit() {
@@ -119,7 +135,8 @@ fn take(data: &Path) -> AppResult<Taken> {
         declare(&conn)?;
         kept.declared.store(true, Ordering::Release);
     }
-    Ok(Taken { conn: Some(conn), kept })
+    let changes = conn.total_changes();
+    Ok(Taken { conn: Some(conn), kept, changes })
 }
 
 // ---------------------------------------------------------------- A damaged index
@@ -219,6 +236,7 @@ pub(crate) fn when_damaged(data: &Path, error: AppError) -> AppError {
 pub fn close(data: &Path) {
     // (closed once the list is let go of: the last connection writes the WAL back to the file)
     let gone = kept().remove(data);
+    WRITES.fetch_add(1, Ordering::AcqRel);
     drop(gone);
 }
 
@@ -1128,7 +1146,8 @@ pub fn of_an_earlier_version(data: &Path) -> bool {
         let idle = kept.idle.lock().unwrap_or_else(PoisonError::into_inner).pop();
         if let Some(conn) = idle {
             // (given back to the idle ones when the question is answered)
-            let taken = Taken { conn: Some(conn), kept };
+            let changes = conn.total_changes();
+            let taken = Taken { conn: Some(conn), kept, changes };
             return earlier(&taken);
         }
     }

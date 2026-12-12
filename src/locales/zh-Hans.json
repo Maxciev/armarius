@@ -27,6 +27,26 @@
     "results_other": "“{{query}}”的搜索结果：{{count, number}} 本书",
     "noMatch": "没有匹配的书。",
     "sortBy": "排序方式",
+    "groupBy": "分组方式",
+    "group": {
+      "off": "无",
+      "tag": "标签",
+      "year": "年份",
+      "without": {
+        "series": "无系列",
+        "author": "无作者",
+        "tag": "无标签",
+        "year": "无年份"
+      }
+    },
+    "way": {
+      "newest": "最新优先",
+      "oldest": "最早优先",
+      "az": "A 到 Z",
+      "za": "Z 到 A",
+      "highest": "评分最高优先",
+      "lowest": "评分最低优先"
+    },
     "sort": {
       "added": "最近添加",
       "title": "书名",

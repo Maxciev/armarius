@@ -27,6 +27,26 @@
     "results_other": "「{{query}}」の検索結果：{{count, number}} 冊",
     "noMatch": "一致する本はありません。",
     "sortBy": "並べ替え",
+    "groupBy": "グループ化",
+    "group": {
+      "off": "なし",
+      "tag": "タグ",
+      "year": "年",
+      "without": {
+        "series": "シリーズなし",
+        "author": "著者なし",
+        "tag": "タグなし",
+        "year": "年なし"
+      }
+    },
+    "way": {
+      "newest": "新しい順",
+      "oldest": "古い順",
+      "az": "A→Z",
+      "za": "Z→A",
+      "highest": "評価の高い順",
+      "lowest": "評価の低い順"
+    },
     "sort": {
       "added": "最近追加",
       "title": "タイトル",

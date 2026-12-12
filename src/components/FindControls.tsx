@@ -1,7 +1,7 @@
 import { useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import { NO_LANGUAGE, normalize } from "../library";
+import { NO_LANGUAGE, normalize, type LanguageCount } from "../library";
 import { languageName } from "../sorting";
 import { readerLabel, type KnownReader } from "../readers";
 import { NO_READER, filterCount, tidy, toggled, type Correction, type Count, type Facets, type Filters } from "../finding";
@@ -25,25 +25,40 @@ const ADDED = [7, 30, 365];
 /** How many values a long list shows at once (tags, publishers): the rest is found by typing. */
 const LIST_SHOWN = 60;
 
-/** The read and language filters have their own buttons beside the panel's. */
-const BESIDE: (keyof Filters)[] = ["read", "languages"];
+/** The marks of reading the panel offers, in their order. */
+const READING = ["unread", "reading", "read"] as const;
 
-function without(filters: Filters, keys: (keyof Filters)[]): Filters {
-  const out = { ...filters };
-  for (const key of keys) delete out[key];
-  return out;
-}
+/** How many languages are shown as buttons; more are a list found by typing. */
+const LANGUAGES_AS_CHIPS = 8;
 
 /** A list too long for chips (tags, publishers): what is chosen first, the rest found by typing. */
-function PickList({ label, placeholder, counts, chosen, onToggle }: { label: string; placeholder: string; counts: Count[]; chosen: string[]; onToggle: (value: string) => void }) {
+function PickList({
+  label,
+  placeholder,
+  counts,
+  chosen,
+  onToggle,
+  shown = (value) => value,
+}: {
+  label: string;
+  placeholder: string;
+  counts: Count[];
+  chosen: string[];
+  onToggle: (value: string) => void;
+  /** A value as it is read (a language's name for its code). */
+  shown?: (value: string) => string;
+}) {
   const { i18n } = useTranslation();
   const [typed, setTyped] = useState("");
   const number = new Intl.NumberFormat(i18n.language);
   const wanted = normalize(typed);
   const books = new Map(counts.map((c) => [c.value, c.books]));
   // what is chosen stays in sight, even a value no book carries any more
-  const others = counts.filter((c) => !chosen.includes(c.value) && (wanted === "" || normalize(c.value).includes(wanted)));
-  const rows = [...(wanted === "" ? chosen : chosen.filter((value) => normalize(value).includes(wanted))).map((value) => ({ value, books: books.get(value) ?? 0 })), ...others.slice(0, LIST_SHOWN)];
+  const others = counts.filter((c) => !chosen.includes(c.value) && (wanted === "" || normalize(shown(c.value)).includes(wanted)));
+  const rows = [
+    ...(wanted === "" ? chosen : chosen.filter((value) => normalize(shown(value)).includes(wanted))).map((value) => ({ value, books: books.get(value) ?? 0 })),
+    ...others.slice(0, LIST_SHOWN),
+  ];
   return (
     <section>
       <h3>{label}</h3>
@@ -52,7 +67,7 @@ function PickList({ label, placeholder, counts, chosen, onToggle }: { label: str
         {rows.map((row) => (
           <label key={row.value} className="filter-row">
             <input type="checkbox" checked={chosen.includes(row.value)} onChange={() => onToggle(row.value)} />
-            <bdi>{row.value}</bdi>
+            <bdi>{shown(row.value)}</bdi>
             <span className="muted">{number.format(row.books)}</span>
           </label>
         ))}
@@ -69,20 +84,25 @@ interface PanelProps {
   readers: KnownReader[];
   /** False for a library whose books cannot be organized (calibre's, only read). */
   organizable: boolean;
+  /** The languages of the library's books, the most books first. */
+  languages?: LanguageCount[];
+  /** At the foot of the panel: what is asked kept as a shelf. */
+  foot?: ReactNode;
 }
 
 /**
- * The "Filters" button of the library and its panel: tags, format, rating, year, date added,
- * organized or not, publisher, e-reader. What is chosen adds up.
+ * The "Filters" button of the library and its panel: read or not, the language, tags, format,
+ * rating, year, date added, organized or not, publisher, e-reader. What is chosen adds up; the
+ * button says how many are set.
  */
-export function FilterPanel({ facets, filters, onChange, readers, organizable }: PanelProps) {
+export function FilterPanel({ facets, filters, onChange, readers, organizable, languages = [], foot }: PanelProps) {
   const { t, i18n } = useTranslation();
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   useDismiss(open, () => setOpen(false), box);
   const number = new Intl.NumberFormat(i18n.language);
   const set = (change: Partial<Filters>) => onChange(tidy({ ...filters, ...change }));
-  const count = filterCount(without(filters, BESIDE));
+  const count = filterCount(filters);
   const year = (text: string) => {
     const value = Number.parseInt(text, 10);
     return Number.isFinite(value) ? value : undefined;
@@ -102,6 +122,40 @@ export function FilterPanel({ facets, filters, onChange, readers, organizable }:
       </button>
       {open && facets ? (
         <div className="filter-panel" {...OVER} role="dialog" aria-label={t("find.filters")}>
+          <section>
+            <h3>{t("book.readingLabel")}</h3>
+            <div className="chips">
+              {READING.map((mark) => chip(mark, filters.read === mark, mark === "reading" ? t("book.reading") : t(`library.${mark}`), () => set({ read: filters.read === mark ? undefined : mark })))}
+            </div>
+          </section>
+          {languages.length > 1 || filters.languages?.length ? (
+            languages.length > LANGUAGES_AS_CHIPS ? (
+              <PickList
+                label={t("library.language")}
+                placeholder={t("library.language")}
+                counts={languages.map((l) => ({ value: l.code, books: l.count }))}
+                chosen={filters.languages ?? []}
+                onToggle={(code) => set({ languages: toggled(filters.languages, code) })}
+                shown={(code) => languageLabel(code, t, i18n.language)}
+              />
+            ) : (
+              <section>
+                <h3>{t("library.language")}</h3>
+                <div className="chips">
+                  {languages.map((l) =>
+                    chip(
+                      l.code,
+                      !!filters.languages?.includes(l.code),
+                      <>
+                        {languageLabel(l.code, t, i18n.language)} <span className="muted">{number.format(l.count)}</span>
+                      </>,
+                      () => set({ languages: toggled(filters.languages, l.code) }),
+                    ),
+                  )}
+                </div>
+              </section>
+            )
+          ) : null}
           {facets.tags.length || filters.tags?.length ? (
             <PickList label={t("sort.fields.tags")} placeholder={t("find.tagsSearch")} counts={facets.tags} chosen={filters.tags ?? []} onToggle={(tag) => set({ tags: toggled(filters.tags, tag) })} />
           ) : null}
@@ -195,6 +249,7 @@ export function FilterPanel({ facets, filters, onChange, readers, organizable }:
               </div>
             </section>
           ) : null}
+          {foot}
           <div className="filter-foot">
             <button type="button" className="link" onClick={() => onChange({})} disabled={filterCount(filters) === 0}>
               {t("find.clear")}
