@@ -619,6 +619,10 @@
     "readingBooks": "Güncellemeden sonra kitaplık klasörü yeniden okunuyor: {{total, number}} kitap bulundu…",
     "readingCards": "Kitapların kartları okunuyor: {{done, number}} / {{total, number}}",
     "readingCovers": "Küçük resimler yeniden oluşturuluyor: {{done, number}} / {{total, number}}",
+    "readingOpening": "Kitaplık dizini açılıyor…",
+    "readingFolders": "Yazarların klasörleri taranıyor: {{done, number}} / {{total, number}}",
+    "readingWriting": "Dizin yazılıyor: {{done, number}} / {{total, number}}",
+    "readingOrder": "Dizin sıralanıyor: başlıklar, yazarlar, seriler…",
     "readingFailed": "Kitaplık klasörü yeniden okunamadı ({{detail}}). Gösterilen kitaplar Armarius’un zaten bildikleridir; bir sonraki açılışta yeniden denenecek.",
     "rescanDone_one": "Klasörde {{n}} kitap var. Eklenen: {{added}}, değişen: {{updated}}, kaldırılan: {{removed}}.",
     "rescanDone_other": "Klasörde {{n}} kitap var. Eklenen: {{added}}, değişen: {{updated}}, kaldırılan: {{removed}}."

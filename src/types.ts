@@ -90,8 +90,14 @@ export interface LibraryView {
 
 /** How far a reading of the folder made to open the library has gone ("library-reading" events). */
 export interface ReadingProgress {
-  /** "books": the folders found (`total`); "cards": the cards read; "covers": the thumbnails made. */
-  step: "books" | "cards" | "covers";
+  /**
+   * In this order: "opening": the index opened (and, after an update, made ready); "folders": the
+   * authors' folders looked through; "books": the folders found (`total`); "cards": the cards
+   * read; "writing": the books written into the index; "order": the index put in order (the lists
+   * of titles, authors and series); "covers": the thumbnails made. "opening" and "order" have no
+   * count.
+   */
+  step: "opening" | "folders" | "books" | "cards" | "writing" | "order" | "covers";
   done: number;
   total: number;
 }

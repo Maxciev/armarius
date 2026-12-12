@@ -6,7 +6,7 @@ import { useEffect, useRef } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import type { Book, LibraryView, WatchState } from "../types";
+import type { Book, LibraryView, ReadingProgress, WatchState } from "../types";
 import { errorMessage, fmtDuration } from "../library";
 import { enhancing, stopEnhancing, useEnhanceLine, type EnhanceLine } from "../enhancing";
 import { say, sayFailed } from "../messages";
@@ -29,6 +29,27 @@ function part(done: number, total: number): number | undefined {
   return total > 0 ? Math.min(1, Math.max(0, done / total)) : undefined;
 }
 
+/** Where a reading of the folder is, and how far: the steps without a count have no bar. */
+function readingStep(t: TFunction, p: ReadingProgress): { step: string; part?: number } {
+  const counted = { done: p.done, total: p.total };
+  switch (p.step) {
+    case "opening":
+      return { step: t("folder.readingOpening") };
+    case "folders":
+      return { step: t("folder.readingFolders", counted), part: part(p.done, p.total) };
+    case "books":
+      return { step: t("folder.readingBooks", { total: p.total }) };
+    case "cards":
+      return { step: t("folder.readingCards", counted), part: part(p.done, p.total) };
+    case "writing":
+      return { step: t("folder.readingWriting", counted), part: part(p.done, p.total) };
+    case "order":
+      return { step: t("folder.readingOrder") };
+    case "covers":
+      return { step: t("folder.readingCovers", counted), part: part(p.done, p.total) };
+  }
+}
+
 function lineOf(t: TFunction, language: string, work: Work): Omit<Line, "key" | "stop" | "stopping"> {
   const nf = new Intl.NumberFormat(language);
   const of = (done: number, total: number) => t("work.of", { done: nf.format(done), total: nf.format(total) });
@@ -36,11 +57,7 @@ function lineOf(t: TFunction, language: string, work: Work): Omit<Line, "key" | 
     case "reading": {
       const p = work.progress;
       if (!p) return { what: t("work.reading") };
-      return {
-        what: t("work.reading"),
-        step: p.step === "books" ? t("folder.readingBooks", { total: p.total }) : t(p.step === "cards" ? "folder.readingCards" : "folder.readingCovers", { done: p.done, total: p.total }),
-        part: p.step === "books" ? undefined : part(p.done, p.total),
-      };
+      return { what: t("work.reading"), ...readingStep(t, p) };
     }
     case "thumbnails":
       return { what: t("work.thumbnails"), step: of(work.done, work.total), part: part(work.done, work.total) };
