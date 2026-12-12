@@ -37,9 +37,11 @@ export function SelectionBar({ count, busy, onRead, onEdit, onOrganize, onRemove
           </button>
         </>
       ) : null}
-      <button type="button" className="secondary" onClick={onEdit} disabled={!!busy} title={`${t("editMany.open")} (E)`}>
-        {t("editMany.open")}
-      </button>
+      {busy ? null : (
+        <button type="button" className="secondary" onClick={onEdit} title={`${t("editMany.open")} (E)`}>
+          {t("editMany.open")}
+        </button>
+      )}
       <button type="button" className="secondary" onClick={() => onRead(true)} disabled={!!busy}>
         {t("book.markRead")}
       </button>

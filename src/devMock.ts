@@ -1161,6 +1161,9 @@ export function installDevMock() {
     if (!gesture) return answer(cmd, args);
     const before = snapshot();
     const result = await answer(cmd, args);
+    // (an edit of several books notes the books it changed, as the Rust side does: not those it left as they were, nor those after a Stop)
+    if (cmd === "books_edit") gesture.ids = (result as { changed: { id: number }[] }).changed.map((b) => b.id);
+    if (!gesture.ids.length) return result;
     // a gesture made drops those taken back; the journal keeps fifty
     gestures.splice(0, gestures.length, ...gestures.filter((g) => g.done).slice(-49));
     gestures.push({

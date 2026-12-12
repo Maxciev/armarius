@@ -384,7 +384,9 @@ export class Backend {
         const before = this.snapshot();
         const answered = own ? own(args) : this.ownAnswer(cmd, args);
         const note = <T>(result: T) => {
-          this.note(gesture, before);
+          // (an edit of several books notes the books it changed, as the Rust side does)
+          if (cmd === "books_edit") gesture.ids = (result as { changed: Book[] }).changed.map((b) => b.id);
+          if (gesture.ids.length) this.note(gesture, before);
           return result;
         };
         return answered instanceof Promise ? answered.then(note) : note(answered);

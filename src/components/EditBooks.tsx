@@ -126,7 +126,7 @@ function EditDialog({ books, actions }: { books: readonly Book[]; actions: BookA
         <h2 id="edit-books-title">{books.length === 1 ? t("editMany.titleOne", { name: books[0].title }) : t("editMany.title", { books: t("count.books", { count: books.length }) })}</h2>
         <div className="book-field book-field-wide">
           <span id="edit-books-tags">{t("book.formTags")}</span>
-          <div className="chips" role="group" aria-labelledby="edit-books-tags">
+          <div className="chips edit-tags" role="group" aria-labelledby="edit-books-tags">
             {tags.map(({ tag, count }) => {
               const away = removed.includes(tag);
               return (
@@ -155,21 +155,21 @@ function EditDialog({ books, actions }: { books: readonly Book[]; actions: BookA
                 <span aria-hidden="true">×</span>
               </button>
             ))}
-            <input
-              className="edit-tag-new"
-              dir="auto"
-              value={newTag}
-              placeholder={t("editMany.addTag")}
-              aria-label={t("editMany.addTag")}
-              onChange={(e) => setNewTag(e.currentTarget.value.replace(",", ""))}
-              onKeyDown={(e) => {
-                if ((e.key === "Enter" || e.key === ",") && pending) {
-                  e.preventDefault();
-                  addTag();
-                }
-              }}
-            />
           </div>
+          <input
+            className="edit-tag-new"
+            dir="auto"
+            value={newTag}
+            placeholder={t("editMany.addTag")}
+            aria-label={t("editMany.addTag")}
+            onChange={(e) => setNewTag(e.currentTarget.value.replace(",", ""))}
+            onKeyDown={(e) => {
+              if ((e.key === "Enter" || e.key === ",") && pending) {
+                e.preventDefault();
+                addTag();
+              }
+            }}
+          />
         </div>
         <div className="book-field book-field-wide">
           <span id="edit-books-series">{t("book.formSeries")}</span>

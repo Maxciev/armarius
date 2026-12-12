@@ -4206,12 +4206,13 @@ body.resizing-columns {
 .chip.now {
   border-color: var(--ink);
 }
+/* the tags of a few hundred books: the list scrolls, the field to add one stays in sight */
+.edit-tags {
+  max-height: 30vh;
+  overflow: auto;
+}
 .edit-books .edit-tag-new {
-  width: auto;
-  flex: 1;
-  min-width: 12ch;
-  padding: var(--space-2) var(--space-5);
-  border-radius: var(--radius-pill);
+  width: min(320px, 100%);
 }
 .edit-books-said {
   margin: 0;
