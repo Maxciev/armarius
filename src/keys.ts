@@ -95,6 +95,7 @@ export const SHORTCUTS: { group: string; list: Shortcut[] }[] = [
       { keys: [["shift", "← → ↑ ↓"]], does: "shortcuts.extend" },
       { keys: [["ctrl", "A"]], does: "shortcuts.all" },
       { keys: [["shift", "F10"]], does: "shortcuts.menu" },
+      { keys: [["E"]], does: "shortcuts.edit" },
       { keys: [["delete"]], does: "shortcuts.remove" },
     ],
   },

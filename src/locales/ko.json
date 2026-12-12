@@ -1,6 +1,7 @@
 {
   "nav": {
     "main": "주 메뉴",
+    "home": "홈",
     "library": "서재",
     "series": "시리즈",
     "authors": "저자",
@@ -9,6 +10,11 @@
     "duplicates": "중복",
     "settings": "설정",
     "reader": "전자책 단말기"
+  },
+  "home": {
+    "reading": "이어 읽기",
+    "newInSeries": "시리즈 신간",
+    "all": "모두 보기"
   },
   "search": {
     "label": "검색",
@@ -407,6 +413,12 @@
         "plain": "이미지를 그대로 반복합니다. 반복되도록 만든 이미지일 때만 알맞습니다.",
         "cover": "이미지를 한 번만, 배경 전체에 펼칩니다. 가장자리가 잘릴 수 있습니다."
       }
+    },
+    "opening": "시작 페이지",
+    "openingWays": {
+      "reading": "읽는 중인 책이 있으면 홈",
+      "home": "홈",
+      "library": "서재"
     }
   },
   "buy": {
@@ -738,7 +750,11 @@
     "cbzInstead": "이 PDF에는 페이지 그림만 있습니다. Armarius는 이를 그대로 만화용 파일인 CBZ에 담을 수 있습니다. 만화를 여는 전자책 단말기(Kobo, PocketBook. Kindle은 안 됨)는 한 화면에 한 쪽씩 보여 줍니다.",
     "makeCbz": "CBZ 만들기",
     "done": "{{format}} 파일을 책에 추가했습니다.",
-    "from": "{{format}}에서"
+    "from": "{{format}}에서",
+    "doneMany_other": "책 {{count, number}}권을 {{format}}(으)로 변환했습니다.",
+    "had_other": "책 {{count, number}}권에는 이미 {{format}} 파일이 있었습니다.",
+    "hadOne": "이 책에는 이미 {{format}} 파일이 있습니다.",
+    "allHad": "모두 이미 {{format}} 파일이 있습니다"
   },
   "book": {
     "back": "뒤로",
@@ -1120,7 +1136,6 @@
     "working": "{{done}} / {{total}}…",
     "stop": "중지",
     "stopped": "중지됨: {{total, number}}권 중 {{done, number}}권을 처리했습니다. 나머지는 그대로입니다.",
-    "organize": "정리하기…",
     "remove": "삭제…",
     "more": "다른 작업",
     "clear": "선택 해제",
@@ -1138,7 +1153,9 @@
     "shelves": "책장에 올리기…",
     "takeOff": "“{{name}}”에서 빼기",
     "smartShelfNote": "스마트 책장: 검색 조건을 따릅니다",
-    "noShelf": "직접 만든 책장이 아직 없습니다"
+    "noShelf": "직접 만든 책장이 아직 없습니다",
+    "convert": "변환…",
+    "sendTo": "{{name}}(으)로 보내기"
   },
   "palette": {
     "label": "페이지와 작업",
@@ -1173,7 +1190,8 @@
       "esc": "Esc"
     },
     "undo": "마지막 변경 실행 취소",
-    "redo": "실행 취소한 것을 다시 실행"
+    "redo": "실행 취소한 것을 다시 실행",
+    "edit": "선택한 책 편집"
   },
   "find": {
     "filters": "필터",
@@ -1228,7 +1246,8 @@
     "updated": "책장 “{{name}}”을(를) 업데이트했습니다.",
     "removed": "책장 “{{name}}”을(를) 삭제했습니다.",
     "takenOff": "“{{name}}”에서 뺐습니다.",
-    "notKnown": "이 책 중 일부는 “{{name}}”에 올리지 못했습니다. 라이브러리 색인이 아직 그 책을 모릅니다. 폴더를 다시 읽은 뒤 다시 시도하세요."
+    "notKnown": "이 책 중 일부는 “{{name}}”에 올리지 못했습니다. 라이브러리 색인이 아직 그 책을 모릅니다. 폴더를 다시 읽은 뒤 다시 시도하세요.",
+    "already": "이미 ‘{{name}}’에 있습니다."
   },
   "work": {
     "title": "진행 중",
@@ -1248,7 +1267,8 @@
     "seeBelow": "진행 중: 진행 상황과 멈추는 방법은 메뉴 맨 아래에 있습니다.",
     "opening": "Armarius가 서재 폴더를 읽고 있습니다. 진행 상황은 메뉴 맨 아래에 표시됩니다.",
     "undoing": "실행 취소하는 중",
-    "redoing": "다시 실행하는 중"
+    "redoing": "다시 실행하는 중",
+    "editing": "책 편집 중"
   },
   "said": {
     "title": "메시지",
@@ -1323,6 +1343,21 @@
     "stopped": "중지했습니다. Ctrl+Z로 나머지를 실행 취소합니다.",
     "notStopped": "실행 취소를 중지할 수 없었습니다",
     "notUndone": "실행 취소할 수 없었습니다",
-    "notRedone": "다시 실행할 수 없었습니다"
+    "notRedone": "다시 실행할 수 없었습니다",
+    "editMany": "편집함: {{books}}"
+  },
+  "editMany": {
+    "open": "편집…",
+    "title": "{{books}} 편집",
+    "titleOne": "“{{name}}” 편집",
+    "several": "여러 값",
+    "addTag": "태그 추가",
+    "removeTag": "빼기",
+    "keepTag": "유지",
+    "none": "없음",
+    "summary": "{{books}}이(가) 바뀝니다: {{fields}}",
+    "nothing": "모든 책이 이미 이렇습니다",
+    "apply": "{{books}} 변경",
+    "notStopped": "편집을 멈출 수 없었습니다"
   }
 }

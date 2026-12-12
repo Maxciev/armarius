@@ -1,6 +1,7 @@
 {
   "nav": {
     "main": "主要導覽",
+    "home": "首頁",
     "library": "書庫",
     "series": "系列",
     "authors": "作者",
@@ -9,6 +10,11 @@
     "duplicates": "重複項",
     "settings": "設定",
     "reader": "電子書閱讀器"
+  },
+  "home": {
+    "reading": "繼續閱讀",
+    "newInSeries": "系列新書",
+    "all": "查看全部"
   },
   "search": {
     "label": "搜尋",
@@ -407,6 +413,12 @@
         "plain": "圖片依原樣重複：只適合本來就為重複而製作的圖片。",
         "cover": "圖片只用一次，鋪滿整個背景；邊緣可能被裁掉。"
       }
+    },
+    "opening": "啟動頁面",
+    "openingWays": {
+      "reading": "有在讀的書時顯示首頁",
+      "home": "首頁",
+      "library": "書庫"
     }
   },
   "buy": {
@@ -738,7 +750,11 @@
     "cbzInstead": "此 PDF 只含頁面圖片。Armarius 可以把它們原樣放進 CBZ（漫畫檔案）：能開啟漫畫的閱讀器（Kobo、PocketBook，Kindle 不行）會每個畫面顯示一頁。",
     "makeCbz": "產生 CBZ",
     "done": "{{format}} 檔案已加入這本書。",
-    "from": "由 {{format}} 轉換"
+    "from": "由 {{format}} 轉換",
+    "doneMany_other": "已將 {{count, number}} 本書轉換為 {{format}}。",
+    "had_other": "{{count, number}} 本書已有 {{format}} 檔案。",
+    "hadOne": "這本書已有 {{format}} 檔案。",
+    "allHad": "全部已有 {{format}} 檔案"
   },
   "book": {
     "back": "返回",
@@ -1120,7 +1136,6 @@
     "working": "{{done}} / {{total}}…",
     "stop": "停止",
     "stopped": "已停止：{{total, number}} 本書中已處理 {{done, number}} 本，其餘未作更動。",
-    "organize": "整理…",
     "remove": "移除…",
     "more": "更多操作",
     "clear": "取消選取",
@@ -1138,7 +1153,9 @@
     "shelves": "放到書架上…",
     "takeOff": "從「{{name}}」取下",
     "smartShelfNote": "智慧書架：內容隨其搜尋而定",
-    "noShelf": "還沒有手動建立的書架"
+    "noShelf": "還沒有手動建立的書架",
+    "convert": "轉換為…",
+    "sendTo": "傳送到 {{name}}"
   },
   "palette": {
     "label": "頁面和操作",
@@ -1173,7 +1190,8 @@
       "esc": "Esc"
     },
     "undo": "復原上一次變更",
-    "redo": "重做已復原的操作"
+    "redo": "重做已復原的操作",
+    "edit": "編輯所選的書"
   },
   "find": {
     "filters": "篩選",
@@ -1228,7 +1246,8 @@
     "updated": "已更新書架「{{name}}」。",
     "removed": "已刪除書架「{{name}}」。",
     "takenOff": "已從「{{name}}」取下。",
-    "notKnown": "其中一些書沒有放到「{{name}}」：書庫的索引還不認識它們。請重新讀取資料夾，然後再試一次。"
+    "notKnown": "其中一些書沒有放到「{{name}}」：書庫的索引還不認識它們。請重新讀取資料夾，然後再試一次。",
+    "already": "已在「{{name}}」上。"
   },
   "work": {
     "title": "進行中",
@@ -1248,7 +1267,8 @@
     "seeBelow": "進行中：進度和停止按鈕在選單底部。",
     "opening": "Armarius 正在讀取你的書庫資料夾。進度顯示在選單底部。",
     "undoing": "正在復原",
-    "redoing": "正在重做"
+    "redoing": "正在重做",
+    "editing": "正在編輯書籍"
   },
   "said": {
     "title": "訊息",
@@ -1323,6 +1343,21 @@
     "stopped": "已停止。按 Ctrl+Z 復原其餘部分。",
     "notStopped": "無法停止復原",
     "notUndone": "無法復原",
-    "notRedone": "無法重做"
+    "notRedone": "無法重做",
+    "editMany": "已編輯：{{books}}"
+  },
+  "editMany": {
+    "open": "編輯…",
+    "title": "編輯{{books}}",
+    "titleOne": "編輯《{{name}}》",
+    "several": "多個",
+    "addTag": "新增標籤",
+    "removeTag": "移除",
+    "keepTag": "保留",
+    "none": "無",
+    "summary": "{{books}}將改變：{{fields}}",
+    "nothing": "每本書已經是這樣了",
+    "apply": "變更{{books}}",
+    "notStopped": "無法停止編輯"
   }
 }

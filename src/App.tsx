@@ -39,8 +39,11 @@ import { useLook } from "./useLook";
 import { ChoiceBar, LibraryPage, ShelfBooksPage, UserShelfPage, type ListProps } from "./components/LibraryPage";
 import { Sidebar } from "./components/Sidebar";
 import { BookLayer, ReadingLayer } from "./components/Layers";
+import { EditBooks } from "./components/EditBooks";
+import { editBooks } from "./editBooks";
 import { useGroupBooks, useReaders, useSettings } from "./useShared";
-import { MissingPage, Palette, Notices, PageFrame, ReaderPage, SettingsPage, SortPage, Welcome, WithWords, readAhead } from "./components/Pages";
+import { HomePage, MissingPage, Palette, Notices, PageFrame, ReaderPage, SettingsPage, SortPage, Welcome, WithWords, loadHomePage, readAhead } from "./components/Pages";
+import { useOpening } from "./useHomePage";
 
 // The window: which page is shown (the routing), the keys, and what every page shares (the library
 // held, the books being read, the look, the palette, the right-click menu). The Library page is
@@ -88,6 +91,7 @@ function App() {
     events,
     changeBooks,
   );
+  useOpening(reading, setViewOnly, loadHomePage);
   // the words typed: outside the window's state, so that a key draws the box alone (see `typed.ts`)
   const [typed] = useState(() => new Typed());
   const setQuery = typed.set;
@@ -215,6 +219,13 @@ function App() {
   /** What every page of books is given (see `components/LibraryPage.tsx`). */
   const books = { library, lines, listProps, scrollRef };
 
+  /** The books a key acts on: those chosen, or the one the keyboard is on. */
+  const keyedBooks = (target: EventTarget | null): Promise<Book[]> => {
+    if (!editable || !listed || view.kind === "book") return Promise.resolve([]);
+    const id = Number((target as HTMLElement | null)?.closest?.<HTMLElement>("[data-book]")?.dataset.book);
+    const one = id && listed.includes(id) ? lines.get(id) : undefined;
+    return chosenCount ? chosenBooks() : Promise.resolve(one ? [one] : []);
+  };
   // The keys that work wherever one is, and the mouse's back and forward buttons (see `gestures.ts`).
   useWindowKeys(
     {
@@ -222,14 +233,8 @@ function App() {
       ready: !!lib,
       chooseAll: () => view.kind !== "book" && chooseAll(),
       undo: (back) => void turnGesture(back),
-      /** Delete: the books chosen, or the one the keyboard is on. */
-      remove: (target) => {
-        if (!editable || !listed || view.kind === "book") return;
-        const id = Number((target as HTMLElement | null)?.closest?.<HTMLElement>("[data-book]")?.dataset.book);
-        const one = id && listed.includes(id) ? lines.get(id) : undefined;
-        const books = chosenCount ? chosenBooks() : Promise.resolve(one ? [one] : []);
-        void books.then((all) => all.length && actions.remove(all));
-      },
+      remove: (target) => void keyedBooks(target).then((all) => all.length && actions.remove(all)),
+      edit: (target) => void keyedBooks(target).then(editBooks),
       /** Escape: the book's page is closed (unless something is being typed in it), or no book is chosen any more. */
       escape: () => {
         if (view.kind === "book") {
@@ -286,7 +291,7 @@ function App() {
                         />
                       ) : status === "loading" ? (
                         <>
-                          <PageFrame title={page.kind === "settings" ? t("settings.title") : page.kind === "sort" ? t("sort.title") : t("library.title")} />
+                          <PageFrame title={page.kind === "settings" ? t("settings.title") : page.kind === "sort" ? t("sort.title") : page.kind === "home" ? t("nav.home") : t("library.title")} />
                           <OpeningNote />
                         </>
                       ) : page.kind === "settings" ? (
@@ -337,6 +342,10 @@ function App() {
                         </Suspense>
                       ) : !lib ? (
                         <Welcome adoption={adoption} onAdopt={startAdopt} />
+                      ) : page.kind === "home" ? (
+                        <Suspense fallback={<PageFrame title={t("nav.home")} />}>
+                          <HomePage {...{ lib, lines, events, reading, readingBooks, releases, setView, readBook, openBook }} onMenu={(book, at) => void openBookMenu(book, at, false)} />
+                        </Suspense>
                       ) : page.kind === "series" ? (
                         <WithWords>
                           {(words) => (
@@ -435,9 +444,7 @@ function App() {
                       })()}
                     />
                   ) : null}
-                  {listed && chosenCount && view.kind !== "book" && !readingBook ? (
-                    <ChoiceBar library={library} actions={actions} organize={organize} openBookMenu={openBookMenu} shelves={shelves} />
-                  ) : null}
+                  {listed && chosenCount && view.kind !== "book" && !readingBook ? <ChoiceBar library={library} actions={actions} openBookMenu={openBookMenu} shelves={shelves} /> : null}
                   <SaidNow />
                   {lib && reading && readingBook ? (
                     <ReadingLayer
@@ -454,6 +461,7 @@ function App() {
                 </div>
               </div>
               {menu ? <ContextMenu menu={menu} onClose={() => setMenu(null)} /> : null}
+              <EditBooks actions={actions} />
               {palette && lib ? (
                 // (the palette's file, read ahead once the library is shown: see `readAhead`)
                 <Suspense fallback={null}>

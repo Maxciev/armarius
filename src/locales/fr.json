@@ -1,6 +1,7 @@
 {
   "nav": {
     "main": "Navigation principale",
+    "home": "Accueil",
     "library": "Bibliothèque",
     "series": "Séries",
     "authors": "Auteurs",
@@ -9,6 +10,11 @@
     "duplicates": "Doublons",
     "settings": "Paramètres",
     "reader": "Liseuse"
+  },
+  "home": {
+    "reading": "Reprendre la lecture",
+    "newInSeries": "Nouveau dans vos séries",
+    "all": "Tout voir"
   },
   "search": {
     "label": "Rechercher",
@@ -421,6 +427,12 @@
         "plain": "L’image répétée telle quelle : à choisir seulement si elle a été faite pour se répéter.",
         "cover": "L’image une seule fois, étendue sur tout le fond ; ses bords peuvent être rognés."
       }
+    },
+    "opening": "Page d’ouverture",
+    "openingWays": {
+      "reading": "Accueil quand un livre est en cours",
+      "home": "Accueil",
+      "library": "Bibliothèque"
     }
   },
   "buy": {
@@ -820,7 +832,15 @@
     "cbzInstead": "Ce PDF ne contient que des images de pages. Armarius peut les mettre dans un CBZ, le fichier des BD, telles qu’elles sont : une liseuse qui ouvre les BD (une Kobo, une PocketBook, pas une Kindle) les montre une par écran.",
     "makeCbz": "Faire un CBZ",
     "done": "Le fichier {{format}} a été ajouté au livre.",
-    "from": "depuis {{format}}"
+    "from": "depuis {{format}}",
+    "doneMany_one": "{{count, number}} livre converti en {{format}}.",
+    "doneMany_many": "{{count, number}} livres convertis en {{format}}.",
+    "doneMany_other": "{{count, number}} livres convertis en {{format}}.",
+    "had_one": "{{count, number}} livre avait déjà un fichier {{format}}.",
+    "had_many": "{{count, number}} livres avaient déjà un fichier {{format}}.",
+    "had_other": "{{count, number}} livres avaient déjà un fichier {{format}}.",
+    "hadOne": "Le livre a déjà un fichier {{format}}.",
+    "allHad": "Tous ont déjà un fichier {{format}}"
   },
   "book": {
     "back": "Retour",
@@ -1244,7 +1264,6 @@
     "working": "{{done}} sur {{total}}…",
     "stop": "Arrêter",
     "stopped": "Arrêté : {{done, number}} livres sur {{total, number}} ont été traités ; les autres n’ont pas été touchés.",
-    "organize": "Organiser…",
     "remove": "Retirer…",
     "more": "Autres actions",
     "clear": "Ne plus rien choisir",
@@ -1266,7 +1285,9 @@
     "shelves": "Mettre sur une étagère…",
     "takeOff": "Retirer de « {{name}} »",
     "smartShelfNote": "Étagère intelligente : elle suit sa recherche",
-    "noShelf": "Aucune étagère faite à la main"
+    "noShelf": "Aucune étagère faite à la main",
+    "convert": "Convertir en…",
+    "sendTo": "Envoyer sur {{name}}"
   },
   "palette": {
     "label": "Pages et actions",
@@ -1301,7 +1322,8 @@
       "esc": "Échap"
     },
     "undo": "Annuler la dernière modification",
-    "redo": "Rétablir ce qui a été annulé"
+    "redo": "Rétablir ce qui a été annulé",
+    "edit": "Modifier les livres choisis"
   },
   "find": {
     "filters": "Filtres",
@@ -1356,7 +1378,8 @@
     "updated": "Étagère « {{name}} » mise à jour.",
     "removed": "Étagère « {{name}} » supprimée.",
     "takenOff": "Retiré de « {{name}} ».",
-    "notKnown": "Certains de ces livres n’ont pas été mis sur « {{name}} » : l’index de la bibliothèque ne les connaît pas encore. Relisez le dossier, puis réessayez."
+    "notKnown": "Certains de ces livres n’ont pas été mis sur « {{name}} » : l’index de la bibliothèque ne les connaît pas encore. Relisez le dossier, puis réessayez.",
+    "already": "Déjà sur « {{name}} »."
   },
   "work": {
     "title": "En cours",
@@ -1376,7 +1399,8 @@
     "seeBelow": "En cours : où cela en est, et le moyen de l’arrêter, sont en bas du menu.",
     "opening": "Armarius lit le dossier de votre bibliothèque. Où il en est s’affiche en bas du menu.",
     "undoing": "Annulation",
-    "redoing": "Rétablissement"
+    "redoing": "Rétablissement",
+    "editing": "Modification de livres"
   },
   "said": {
     "title": "Messages",
@@ -1451,6 +1475,21 @@
     "stopped": "Arrêté. Ctrl+Z annule le reste.",
     "notStopped": "L’annulation n’a pas pu être arrêtée",
     "notUndone": "Ceci n’a pas pu être annulé",
-    "notRedone": "Ceci n’a pas pu être rétabli"
+    "notRedone": "Ceci n’a pas pu être rétabli",
+    "editMany": "Modifiés : {{books}}"
+  },
+  "editMany": {
+    "open": "Modifier…",
+    "title": "Modifier {{books}}",
+    "titleOne": "Modifier « {{name}} »",
+    "several": "Plusieurs",
+    "addTag": "Ajouter une étiquette",
+    "removeTag": "Retirer",
+    "keepTag": "Garder",
+    "none": "Aucun",
+    "summary": "{{books}} vont changer : {{fields}}",
+    "nothing": "Chaque livre est déjà ainsi",
+    "apply": "Modifier {{books}}",
+    "notStopped": "La modification n’a pas pu être arrêtée"
   }
 }

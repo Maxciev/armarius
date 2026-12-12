@@ -1,6 +1,7 @@
 {
   "nav": {
     "main": "Hoofdnavigatie",
+    "home": "Start",
     "library": "Bibliotheek",
     "series": "Reeksen",
     "authors": "Auteurs",
@@ -9,6 +10,11 @@
     "duplicates": "Dubbele exemplaren",
     "settings": "Instellingen",
     "reader": "E-reader"
+  },
+  "home": {
+    "reading": "Verder lezen",
+    "newInSeries": "Nieuw in je reeksen",
+    "all": "Alles bekijken"
   },
   "search": {
     "label": "Zoeken",
@@ -414,6 +420,12 @@
         "plain": "De afbeelding herhaald zoals ze is: alleen goed als ze gemaakt is om te herhalen.",
         "cover": "De afbeelding één keer, over de hele achterwand gespreid; de randen kunnen worden afgesneden."
       }
+    },
+    "opening": "Pagina bij openen",
+    "openingWays": {
+      "reading": "Start als er een boek gelezen wordt",
+      "home": "Start",
+      "library": "Bibliotheek"
     }
   },
   "buy": {
@@ -779,7 +791,13 @@
     "cbzInstead": "Deze pdf bevat alleen afbeeldingen van pagina's. Armarius kan ze ongewijzigd in een CBZ zetten, het bestand voor strips: een e-reader die strips opent (een Kobo, een PocketBook, geen Kindle) toont ze één per scherm.",
     "makeCbz": "Maak een CBZ",
     "done": "Het {{format}}-bestand is aan het boek toegevoegd.",
-    "from": "uit {{format}}"
+    "from": "uit {{format}}",
+    "doneMany_one": "{{count, number}} boek omgezet naar {{format}}.",
+    "doneMany_other": "{{count, number}} boeken omgezet naar {{format}}.",
+    "had_one": "{{count, number}} boek had al een {{format}}-bestand.",
+    "had_other": "{{count, number}} boeken hadden al een {{format}}-bestand.",
+    "hadOne": "Het boek heeft al een {{format}}-bestand.",
+    "allHad": "Ze hebben allemaal al een {{format}}-bestand"
   },
   "book": {
     "back": "Terug",
@@ -1182,7 +1200,6 @@
     "working": "{{done}} van {{total}}…",
     "stop": "Stoppen",
     "stopped": "Gestopt: {{done, number}} van {{total, number}} boeken zijn verwerkt; de andere zijn niet aangeraakt.",
-    "organize": "Ordenen…",
     "remove": "Verwijderen…",
     "more": "Meer acties",
     "clear": "Niets kiezen",
@@ -1202,7 +1219,9 @@
     "shelves": "Op een plank zetten…",
     "takeOff": "Van ‘{{name}}’ halen",
     "smartShelfNote": "Slimme plank: volgt haar zoekopdracht",
-    "noShelf": "Nog geen zelfgemaakte plank"
+    "noShelf": "Nog geen zelfgemaakte plank",
+    "convert": "Omzetten naar…",
+    "sendTo": "Naar {{name}} sturen"
   },
   "palette": {
     "label": "Pagina’s en acties",
@@ -1237,7 +1256,8 @@
       "esc": "Esc"
     },
     "undo": "Laatste wijziging ongedaan maken",
-    "redo": "Ongedaan gemaakte opnieuw doen"
+    "redo": "Ongedaan gemaakte opnieuw doen",
+    "edit": "De gekozen boeken bewerken"
   },
   "find": {
     "filters": "Filters",
@@ -1292,7 +1312,8 @@
     "updated": "Plank ‘{{name}}’ bijgewerkt.",
     "removed": "Plank ‘{{name}}’ verwijderd.",
     "takenOff": "Van ‘{{name}}’ gehaald.",
-    "notKnown": "Sommige van deze boeken zijn niet op ‘{{name}}’ gezet: de index van de bibliotheek kent ze nog niet. Lees de map opnieuw in en probeer het dan opnieuw."
+    "notKnown": "Sommige van deze boeken zijn niet op ‘{{name}}’ gezet: de index van de bibliotheek kent ze nog niet. Lees de map opnieuw in en probeer het dan opnieuw.",
+    "already": "Staat al op ‘{{name}}’."
   },
   "work": {
     "title": "Bezig",
@@ -1312,7 +1333,8 @@
     "seeBelow": "Bezig: hoe ver het is en hoe je het stopt, staat onderaan het menu.",
     "opening": "Armarius leest je bibliotheekmap. Hoe ver het is, staat onderaan het menu.",
     "undoing": "Ongedaan maken",
-    "redoing": "Opnieuw doen"
+    "redoing": "Opnieuw doen",
+    "editing": "Boeken bewerken"
   },
   "said": {
     "title": "Meldingen",
@@ -1387,6 +1409,21 @@
     "stopped": "Gestopt. Ctrl+Z maakt de rest ongedaan.",
     "notStopped": "Ongedaan maken kon niet worden gestopt",
     "notUndone": "Dit kon niet ongedaan worden gemaakt",
-    "notRedone": "Dit kon niet opnieuw worden gedaan"
+    "notRedone": "Dit kon niet opnieuw worden gedaan",
+    "editMany": "Bewerkt: {{books}}"
+  },
+  "editMany": {
+    "open": "Bewerken…",
+    "title": "{{books}} bewerken",
+    "titleOne": "“{{name}}” bewerken",
+    "several": "Verschillend",
+    "addTag": "Een label toevoegen",
+    "removeTag": "Weghalen",
+    "keepTag": "Houden",
+    "none": "Geen",
+    "summary": "{{books}} veranderen: {{fields}}",
+    "nothing": "Elk boek is al zo",
+    "apply": "{{books}} wijzigen",
+    "notStopped": "Het bewerken kon niet worden gestopt"
   }
 }

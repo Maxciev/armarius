@@ -630,11 +630,17 @@ struct EachState {
     cancel: std::sync::Mutex<Option<Arc<AtomicBool>>>,
 }
 
-/// Marks the books chosen as read or not read, or removes them (their folders go to the recycle
-/// bin, or the library's), in one command that can be stopped between two books. How far it is arrives as
-/// "books-each" events (books done, books in all), a few times a second.
-#[tauri::command]
-async fn books_to_each(app: AppHandle, state: State<'_, EachState>, books: Vec<folder::edit::Chosen>, what: folder::edit::ToEach) -> AppResult<folder::edit::EachDone> {
+/// Runs a change of several books chosen in one command that can be stopped between two books
+/// (`cancel_books_to_each`; one such change runs at a time, whichever it is), then notes it as
+/// one gesture of `kind` in the journal: Ctrl+Z takes back every book it changed, or the part
+/// done when it was stopped. How far it is arrives as "books-each" events (books done, books in
+/// all), a few times a second.
+async fn several_books(
+    app: AppHandle,
+    state: State<'_, EachState>,
+    kind: folder::undo::Kind,
+    run: impl FnOnce(&Path, &Path, &AtomicBool, &dyn Fn(usize, usize)) -> folder::edit::EachDone + Send + 'static,
+) -> AppResult<folder::edit::EachDone> {
     let cancel = Arc::new(AtomicBool::new(false));
     {
         let mut slot = state.cancel.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
@@ -656,12 +662,7 @@ async fn books_to_each(app: AppHandle, state: State<'_, EachState>, books: Vec<f
                     let _ = emitter.emit("books-each", (done, total));
                 }
             };
-            let mut done = folder::edit::to_each(&library, &data, &books, what, now_secs(), &cancel, &progress, &folder::bin::system);
-            let kind = match what {
-                folder::edit::ToEach::Read => folder::undo::Kind::Read,
-                folder::edit::ToEach::Unread => folder::undo::Kind::Unread,
-                folder::edit::ToEach::Remove => folder::undo::Kind::Remove,
-            };
+            let mut done = run(&library, &data, &cancel, &progress);
             let name = done.changed.first().map(|b| b.title.clone()).unwrap_or_default();
             let ways = std::mem::take(&mut done.ways);
             let count = ways.len();
@@ -677,7 +678,27 @@ async fn books_to_each(app: AppHandle, state: State<'_, EachState>, books: Vec<f
     result
 }
 
-/// Stops the books being marked or removed, after the book being done.
+/// Marks the books chosen as read or not read, or removes them (their folders go to the recycle
+/// bin, or the library's): see `several_books`.
+#[tauri::command]
+async fn books_to_each(app: AppHandle, state: State<'_, EachState>, books: Vec<folder::edit::Chosen>, what: folder::edit::ToEach) -> AppResult<folder::edit::EachDone> {
+    let kind = match what {
+        folder::edit::ToEach::Read => folder::undo::Kind::Read,
+        folder::edit::ToEach::Unread => folder::undo::Kind::Unread,
+        folder::edit::ToEach::Remove => folder::undo::Kind::Remove,
+    };
+    several_books(app, state, kind, move |library, data, cancel, progress| folder::edit::to_each(library, data, &books, what, now_secs(), cancel, progress, &folder::bin::system)).await
+}
+
+/// Writes the same change into each of the books given, in their order (a series is numbered so),
+/// one write a book by the path of an edit by hand: the dialog of the books chosen, and a tag
+/// renamed on every book that has it. Stopped, noted and told as `several_books` says.
+#[tauri::command]
+async fn books_edit(app: AppHandle, state: State<'_, EachState>, books: Vec<folder::edit::Chosen>, change: folder::edit::Change) -> AppResult<folder::edit::EachDone> {
+    several_books(app, state, folder::undo::Kind::EditMany, move |library, data, cancel, progress| folder::edit::edit_each(library, data, &books, &change, now_secs(), cancel, progress)).await
+}
+
+/// Stops the books being marked, removed or edited, after the book being done.
 #[tauri::command]
 fn cancel_books_to_each(state: State<'_, EachState>) {
     if let Some(cancel) = state.cancel.lock().unwrap_or_else(std::sync::PoisonError::into_inner).as_ref() {
@@ -1406,6 +1427,36 @@ async fn convert_book(app: AppHandle, state: State<'_, ConvertState>, id: i64, f
     result?
 }
 
+/// Converts the books chosen into `to`, one after the other (see `convert::convert_each`); stopped
+/// by `cancel_convert`. Progress arrives as "books-convert" events (books done, total, title of the
+/// one being made, percent). One gesture in the journal, which is not taken back.
+#[tauri::command]
+async fn convert_books(app: AppHandle, state: State<'_, ConvertState>, books: Vec<folder::edit::Chosen>, to: String) -> AppResult<convert::EachConverted> {
+    let Some(running) = Running::start(&state.running) else {
+        return Err(AppError::new("alreadyRunning", ""));
+    };
+    state.cancel.store(false, Ordering::SeqCst);
+    let data = data_dir(&app)?;
+    let cancel = state.cancel.clone();
+    let emitter = app.clone();
+    let result = tauri::async_runtime::spawn_blocking(move || {
+        let _running = running;
+        let _held = folder::watch::hold();
+        let library = library_folder(&data)?;
+        let done = convert::convert_each(&library, &data, &books, &to, now_secs(), &cancel, &|at, total, title, percent| {
+            let _ = emitter.emit("books-convert", (at, total, title, percent));
+        });
+        // (not taken back: the journal says so when Ctrl+Z reaches it)
+        if !done.changed.is_empty() {
+            note_gesture(&data, &library, folder::undo::Kind::Converted, done.changed.len(), &to.to_uppercase(), vec![]);
+        }
+        Ok(done)
+    })
+    .await
+    .map_err(join_error);
+    result?
+}
+
 #[tauri::command]
 fn cancel_convert(state: State<'_, ConvertState>) {
     state.cancel.store(true, Ordering::SeqCst);
@@ -1862,6 +1913,7 @@ pub fn run() {
             book_undo,
             book_remove,
             books_to_each,
+            books_edit,
             cancel_books_to_each,
             gesture_last,
             gesture_turn,
@@ -1936,6 +1988,7 @@ pub fn run() {
             convert_plans,
             convert_offers,
             convert_book,
+            convert_books,
             cancel_convert,
             get_settings,
             set_hardcover_token,

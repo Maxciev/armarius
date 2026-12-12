@@ -1,6 +1,7 @@
 {
   "nav": {
     "main": "Hauptnavigation",
+    "home": "Start",
     "library": "Bibliothek",
     "series": "Reihen",
     "authors": "Autoren",
@@ -9,6 +10,11 @@
     "duplicates": "Dubletten",
     "settings": "Einstellungen",
     "reader": "E-Reader"
+  },
+  "home": {
+    "reading": "Weiterlesen",
+    "newInSeries": "Neu in deinen Reihen",
+    "all": "Alle ansehen"
   },
   "search": {
     "label": "Suchen",
@@ -414,6 +420,12 @@
         "plain": "Das Bild unverändert wiederholt: nur richtig, wenn es zum Wiederholen gemacht wurde.",
         "cover": "Das Bild ein einziges Mal, über die ganze Rückwand gespannt; seine Ränder können beschnitten werden."
       }
+    },
+    "opening": "Startseite beim Öffnen",
+    "openingWays": {
+      "reading": "Start, wenn ein Buch gelesen wird",
+      "home": "Start",
+      "library": "Bibliothek"
     }
   },
   "buy": {
@@ -779,7 +791,13 @@
     "cbzInstead": "Dieses PDF enthält nur Bilder von Seiten. Armarius kann sie unverändert in ein CBZ legen, die Datei für Comics: Ein E-Reader, der Comics öffnet (ein Kobo, ein PocketBook, kein Kindle), zeigt sie eine pro Bildschirm.",
     "makeCbz": "CBZ erstellen",
     "done": "Die {{format}}-Datei wurde dem Buch hinzugefügt.",
-    "from": "aus {{format}}"
+    "from": "aus {{format}}",
+    "doneMany_one": "{{count, number}} Buch in {{format}} umgewandelt.",
+    "doneMany_other": "{{count, number}} Bücher in {{format}} umgewandelt.",
+    "had_one": "{{count, number}} Buch hatte schon eine {{format}}-Datei.",
+    "had_other": "{{count, number}} Bücher hatten schon eine {{format}}-Datei.",
+    "hadOne": "Das Buch hat schon eine {{format}}-Datei.",
+    "allHad": "Alle haben schon eine {{format}}-Datei"
   },
   "book": {
     "back": "Zurück",
@@ -1182,7 +1200,6 @@
     "working": "{{done}} von {{total}} …",
     "stop": "Anhalten",
     "stopped": "Angehalten: {{done, number}} von {{total, number}} Büchern wurden bearbeitet; die übrigen blieben unberührt.",
-    "organize": "Ordnen…",
     "remove": "Entfernen…",
     "more": "Weitere Aktionen",
     "clear": "Auswahl aufheben",
@@ -1202,7 +1219,9 @@
     "shelves": "In ein Regal stellen…",
     "takeOff": "Aus „{{name}}“ nehmen",
     "smartShelfNote": "Intelligentes Regal: folgt seiner Suche",
-    "noShelf": "Noch kein von Hand angelegtes Regal"
+    "noShelf": "Noch kein von Hand angelegtes Regal",
+    "convert": "Umwandeln in…",
+    "sendTo": "An {{name}} senden"
   },
   "palette": {
     "label": "Seiten und Aktionen",
@@ -1237,7 +1256,8 @@
       "esc": "Esc"
     },
     "undo": "Letzte Änderung rückgängig machen",
-    "redo": "Rückgängig Gemachtes wiederherstellen"
+    "redo": "Rückgängig Gemachtes wiederherstellen",
+    "edit": "Die gewählten Bücher bearbeiten"
   },
   "find": {
     "filters": "Filter",
@@ -1292,7 +1312,8 @@
     "updated": "Regal „{{name}}“ aktualisiert.",
     "removed": "Regal „{{name}}“ gelöscht.",
     "takenOff": "Aus „{{name}}“ genommen.",
-    "notKnown": "Einige dieser Bücher wurden nicht in „{{name}}“ gestellt: Der Index der Bibliothek kennt sie noch nicht. Lesen Sie den Ordner neu ein und versuchen Sie es dann erneut."
+    "notKnown": "Einige dieser Bücher wurden nicht in „{{name}}“ gestellt: Der Index der Bibliothek kennt sie noch nicht. Lesen Sie den Ordner neu ein und versuchen Sie es dann erneut.",
+    "already": "Schon in „{{name}}“."
   },
   "work": {
     "title": "In Arbeit",
@@ -1312,7 +1333,8 @@
     "seeBelow": "In Arbeit: Wie weit es ist und wie es sich anhalten lässt, steht unten im Menü.",
     "opening": "Armarius liest Ihren Bibliotheksordner. Wie weit es ist, steht unten im Menü.",
     "undoing": "Wird rückgängig gemacht",
-    "redoing": "Wird wiederhergestellt"
+    "redoing": "Wird wiederhergestellt",
+    "editing": "Bücher werden bearbeitet"
   },
   "said": {
     "title": "Meldungen",
@@ -1387,6 +1409,21 @@
     "stopped": "Angehalten. Strg+Z macht den Rest rückgängig.",
     "notStopped": "Das Rückgängigmachen konnte nicht angehalten werden",
     "notUndone": "Das konnte nicht rückgängig gemacht werden",
-    "notRedone": "Das konnte nicht wiederhergestellt werden"
+    "notRedone": "Das konnte nicht wiederhergestellt werden",
+    "editMany": "Bearbeitet: {{books}}"
+  },
+  "editMany": {
+    "open": "Bearbeiten…",
+    "title": "{{books}} bearbeiten",
+    "titleOne": "„{{name}}“ bearbeiten",
+    "several": "Verschiedene",
+    "addTag": "Schlagwort hinzufügen",
+    "removeTag": "Entfernen",
+    "keepTag": "Behalten",
+    "none": "Keine",
+    "summary": "Ändert sich bei {{books}}: {{fields}}",
+    "nothing": "Jedes Buch ist bereits so",
+    "apply": "{{books}} ändern",
+    "notStopped": "Das Bearbeiten konnte nicht angehalten werden"
   }
 }

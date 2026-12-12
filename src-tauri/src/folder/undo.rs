@@ -102,6 +102,8 @@ pub fn seen(card: &Card) -> String {
 #[serde(rename_all = "camelCase")]
 pub enum Kind {
     Edit,
+    /// The same change written into several books chosen (`edit::edit_each`).
+    EditMany,
     Cover,
     Read,
     Unread,
@@ -834,5 +836,96 @@ mod tests {
         assert_eq!(record(&place.data, &place.library, what(Kind::Edit, 1), vec![], 0).unwrap(), None);
         // a gesture of another library is not taken back here
         assert!(last(&place.data, Path::new("elsewhere"), true).unwrap().is_none());
+    }
+
+    /// Session 34's change: a tag added and one taken, a series numbered from 1, the publisher.
+    fn change() -> edit::Change {
+        edit::Change {
+            tags_added: vec!["Death".into()],
+            tags_removed: vec!["Humour".into()],
+            series: Some(edit::SeriesFrom { name: "Discworld: Death".into(), start: 1.0 }),
+            publisher: Some("Corgi".into()),
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn several_books_edited_at_once_come_back_in_one_gesture() {
+        let (place, ids) = library("many", 5);
+        let before: Vec<edit::Details> = ids.iter().map(|id| edit::details(&place.library, &place.data, *id).unwrap()).collect();
+        let (cancel, progress) = quiet();
+        let done = edit::edit_each(&place.library, &place.data, &chosen(&place, &ids), &change(), 1_795_429_800, &cancel, &progress);
+        assert_eq!((done.changed.len(), done.ways.len(), done.failed.len(), done.stopped), (5, 5, 0, false));
+        for (n, id) in ids.iter().enumerate() {
+            let d = edit::details(&place.library, &place.data, *id).unwrap();
+            assert_eq!(d.book.tags, vec!["Fantasy".to_string(), "Death".to_string()]);
+            #[allow(clippy::cast_precision_loss)]
+            let number = (n + 1) as f64;
+            assert_eq!((d.book.series.as_deref(), d.book.series_index), (Some("Discworld: Death"), number));
+            assert_eq!(d.publisher.as_deref(), Some("Corgi"));
+            // the fields left alone are as they were, and one entry of `history/` was kept
+            assert_eq!((&d.book.title, &d.book.authors, &d.book.languages, d.book.rating), (&before[n].book.title, &before[n].book.authors, &before[n].book.languages, before[n].book.rating));
+            assert_eq!(d.history, before[n].history + 1);
+        }
+        record(&place.data, &place.library, what(Kind::EditMany, 5), done.ways, 1_795_429_800).unwrap();
+        assert_eq!(last(&place.data, &place.library, true).unwrap().map(|l| l.what.kind), Some(Kind::EditMany));
+
+        let turned = back(&place);
+        assert_eq!((turned.count, turned.changed.len(), turned.left.len()), (5, 5, 0));
+        for (n, id) in ids.iter().enumerate() {
+            let d = edit::details(&place.library, &place.data, *id).unwrap();
+            assert_eq!((&d.book.tags, &d.book.series, d.book.series_index, &d.publisher), (&before[n].book.tags, &before[n].book.series, before[n].book.series_index, &before[n].publisher));
+        }
+        assert_eq!(again(&place).count, 5);
+        assert!(ids.iter().all(|id| edit::details(&place.library, &place.data, *id).unwrap().publisher.as_deref() == Some("Corgi")));
+    }
+
+    #[test]
+    fn several_books_edited_stopped_halfway_the_half_done_is_taken_back() {
+        let (place, ids) = library("many-stop", 6);
+        let tagged = || ids.iter().filter(|id| edit::details(&place.library, &place.data, **id).unwrap().book.tags.contains(&"Death".to_string())).count();
+        let cancel = AtomicBool::new(false);
+        let stop = |done: usize, _: usize| {
+            if done == 3 {
+                cancel.store(true, Ordering::SeqCst);
+            }
+        };
+        let done = edit::edit_each(&place.library, &place.data, &chosen(&place, &ids), &change(), 1_795_429_800, &cancel, &stop);
+        // stopped between two books: three written, three not touched
+        assert!(done.stopped);
+        assert_eq!((done.changed.len(), done.ways.len()), (3, 3));
+        assert_eq!(tagged(), 3);
+        record(&place.data, &place.library, what(Kind::EditMany, 3), done.ways, 1_795_429_800).unwrap();
+        // one Ctrl+Z takes back the half done, and nothing else
+        let turned = back(&place);
+        assert_eq!((turned.count, turned.left.len(), turned.stopped), (3, 0, false));
+        assert_eq!(tagged(), 0);
+        assert!(ids.iter().all(|id| edit::details(&place.library, &place.data, *id).unwrap().publisher.as_deref() == Some("Gollancz")));
+        assert!(last(&place.data, &place.library, true).unwrap().is_none());
+    }
+
+    #[test]
+    fn a_field_left_alone_is_not_written() {
+        let (place, ids) = library("many-alone", 2);
+        let before = edit::details(&place.library, &place.data, ids[0]).unwrap();
+        let rated = edit::Change { rating: Some(4.0), ..Default::default() };
+        let (cancel, progress) = quiet();
+        let done = edit::edit_each(&place.library, &place.data, &chosen(&place, &ids), &rated, 1_795_429_800, &cancel, &progress);
+        assert_eq!(done.ways.len(), 2);
+        let after = edit::details(&place.library, &place.data, ids[0]).unwrap();
+        assert_eq!(after.book.rating, Some(8), "four stars, as the index counts them");
+        assert_eq!((&after.book.tags, &after.book.series, &after.publisher, &after.book.languages), (&before.book.tags, &before.book.series, &before.publisher, &before.book.languages));
+        let dir = place.library.join(index::by_id(&place.data, ids[0]).unwrap().unwrap().folder);
+        let card = Card::read(&dir).unwrap();
+        assert!(card.changed.contains_key("rating") && !card.changed.contains_key("tags") && !card.changed.contains_key("publisher"));
+        // a book that has the change already is not written again, and gives no way back
+        let done = edit::edit_each(&place.library, &place.data, &chosen(&place, &ids), &rated, 1_795_429_900, &cancel, &progress);
+        assert_eq!((done.changed.len(), done.ways.len(), done.failed.len()), (0, 0, 0));
+        assert_eq!(edit::details(&place.library, &place.data, ids[0]).unwrap().history, after.history);
+        // a series taken away, and authors left empty, which is not written
+        let out = edit::Change { series: Some(edit::SeriesFrom { name: " ".into(), start: 1.0 }), authors: Some(vec![String::new()]), ..Default::default() };
+        edit::edit_each(&place.library, &place.data, &chosen(&place, &ids), &out, 1_795_430_000, &cancel, &progress);
+        let d = edit::details(&place.library, &place.data, ids[1]).unwrap();
+        assert_eq!((d.book.series, d.book.authors), (None, before.book.authors.clone()));
     }
 }

@@ -256,6 +256,31 @@ button {
   font-weight: 600;
 }
 
+/* books dragged from the wall or the table: where they can be dropped, and where they are over */
+.sidebar.dropping .nav-item[data-drop] {
+  outline: 2px dashed var(--accent);
+  outline-offset: calc(-1 * var(--space-1));
+}
+.sidebar.dropping .nav-item[data-drop="over"] {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.sidebar.dropping .nav-item[data-drop="over"] .count {
+  color: inherit;
+}
+/* several books dragged: their count under the pointer (drawn once, out of sight, for the system to take) */
+.drag-books {
+  position: fixed;
+  inset-block-start: -100px;
+  inset-inline-start: 0;
+  padding: var(--space-2) var(--space-5);
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font: 600 var(--text-m) var(--font-ui);
+  white-space: nowrap;
+}
+
 .nav-item:disabled {
   color: var(--muted);
   cursor: default;
@@ -1178,6 +1203,59 @@ h2 {
 
 .gap-card .book-title {
   color: var(--muted);
+}
+
+/* ---------- The home page: rows of covers of one size, each on one line that scrolls sideways;
+   on a bookcase each row stands on its shelf (the wall's, `.cover-grid.shelves .cover-row`) */
+.cover-grid.home-shelves {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.home-row-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-8);
+  margin-bottom: var(--space-4);
+}
+
+.home-shelves .cover-row {
+  /* where the shelf runs: under the covers, below the room they lift into */
+  --cover-height: calc(var(--home-card) * 1.5 + var(--space-4));
+  position: relative;
+  display: block;
+}
+
+.home-covers {
+  display: flex;
+  gap: var(--space-10);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+  padding: var(--space-4) 0;
+}
+
+.home-covers > * {
+  flex: 0 0 var(--home-card);
+  scroll-snap-align: start;
+}
+
+.home-shelves.shelves .gap-cover {
+  margin-bottom: var(--space-20);
+}
+
+/* on a bookcase the scrollbar is the shelf's colour, and the rows stop at the right upright, as
+   the page's title does */
+.home-shelves.shelves .home-covers {
+  scrollbar-color: var(--shelf-edge) transparent;
+}
+
+:root[data-furniture="wood"] .home-shelves.shelves :is(.home-row-head, .home-covers),
+:root[data-furniture="metal"] .home-shelves.shelves :is(.home-row-head, .home-covers) {
+  margin-inline-end: calc(var(--case-depth) + var(--upright) - var(--case-pad) + 12px);
 }
 
 .settings p {
@@ -4181,6 +4259,77 @@ body.resizing-columns {
   padding: var(--space-12) var(--space-12);
   gap: var(--space-6);
   box-shadow: var(--shadow-high);
+}
+/* the dialog of the books chosen (`EditBooks.tsx`): the edit form of a book, a field left empty is left alone */
+.edit-books {
+  width: min(680px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-7) var(--space-10);
+  padding: var(--space-12);
+  box-shadow: var(--shadow-high);
+}
+.edit-books h2 {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: var(--text-xl);
+}
+.edit-books input::placeholder {
+  color: var(--muted);
+}
+.edit-books-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+.edit-books-row > input {
+  flex: 1;
+  min-width: 0;
+}
+.edit-books-number {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.edit-books .edit-books-number input {
+  width: 6ch;
+}
+.edit-tag {
+  padding: var(--space-2) var(--space-5);
+}
+.edit-tag-count {
+  color: var(--muted);
+  font-size: var(--text-s);
+}
+/* a tag to take away: struck through, not drawn as a choice made */
+.edit-tag[aria-pressed="true"] {
+  background: var(--surface);
+  border-color: var(--line-strong);
+  color: var(--muted);
+  font-weight: inherit;
+  text-decoration: line-through;
+}
+.edit-tag.added {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.chip.now {
+  border-color: var(--ink);
+}
+/* the tags of a few hundred books: the list scrolls, the field to add one stays in sight */
+.edit-tags {
+  max-height: 30vh;
+  overflow: auto;
+}
+.edit-books .edit-tag-new {
+  width: min(320px, 100%);
+}
+.edit-books-said {
+  margin: 0;
+  color: var(--muted);
+  min-height: 1lh;
 }
 .hang:focus {
   outline: none;

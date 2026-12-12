@@ -1,6 +1,7 @@
 {
   "nav": {
     "main": "主导航",
+    "home": "主页",
     "library": "书库",
     "series": "系列",
     "authors": "作者",
@@ -9,6 +10,11 @@
     "duplicates": "重复项",
     "settings": "设置",
     "reader": "电子书阅读器"
+  },
+  "home": {
+    "reading": "继续阅读",
+    "newInSeries": "系列新书",
+    "all": "查看全部"
   },
   "search": {
     "label": "搜索",
@@ -407,6 +413,12 @@
         "plain": "图片按原样重复：只适合本来就为重复而制作的图片。",
         "cover": "图片只用一次，铺满整个背景；边缘可能被裁掉。"
       }
+    },
+    "opening": "启动页面",
+    "openingWays": {
+      "reading": "有在读的书时显示主页",
+      "home": "主页",
+      "library": "书库"
     }
   },
   "buy": {
@@ -738,7 +750,11 @@
     "cbzInstead": "此 PDF 只含页面图片。Armarius 可以把它们原样放进 CBZ（漫画文件）：能打开漫画的阅读器（Kobo、PocketBook，Kindle 不行）会每屏显示一页。",
     "makeCbz": "生成 CBZ",
     "done": "{{format}} 文件已添加到这本书。",
-    "from": "由 {{format}} 转换"
+    "from": "由 {{format}} 转换",
+    "doneMany_other": "已将 {{count, number}} 本书转换为 {{format}}。",
+    "had_other": "{{count, number}} 本书已有 {{format}} 文件。",
+    "hadOne": "这本书已有 {{format}} 文件。",
+    "allHad": "全部已有 {{format}} 文件"
   },
   "book": {
     "back": "返回",
@@ -1120,7 +1136,6 @@
     "working": "{{done}} / {{total}}…",
     "stop": "停止",
     "stopped": "已停止：{{total, number}} 本书中已处理 {{done, number}} 本，其余未作改动。",
-    "organize": "整理…",
     "remove": "移除…",
     "more": "更多操作",
     "clear": "取消选择",
@@ -1138,7 +1153,9 @@
     "shelves": "放到书架上…",
     "takeOff": "从“{{name}}”取下",
     "smartShelfNote": "智能书架：内容随其搜索而定",
-    "noShelf": "还没有手动建立的书架"
+    "noShelf": "还没有手动建立的书架",
+    "convert": "转换为…",
+    "sendTo": "发送到 {{name}}"
   },
   "palette": {
     "label": "页面和操作",
@@ -1173,7 +1190,8 @@
       "esc": "Esc"
     },
     "undo": "撤销上一次更改",
-    "redo": "重做已撤销的操作"
+    "redo": "重做已撤销的操作",
+    "edit": "编辑所选的书"
   },
   "find": {
     "filters": "筛选",
@@ -1228,7 +1246,8 @@
     "updated": "已更新书架“{{name}}”。",
     "removed": "已删除书架“{{name}}”。",
     "takenOff": "已从“{{name}}”取下。",
-    "notKnown": "其中一些书没有放到“{{name}}”：书库的索引还不认识它们。请重新读取文件夹，然后再试一次。"
+    "notKnown": "其中一些书没有放到“{{name}}”：书库的索引还不认识它们。请重新读取文件夹，然后再试一次。",
+    "already": "已在“{{name}}”上。"
   },
   "work": {
     "title": "进行中",
@@ -1248,7 +1267,8 @@
     "seeBelow": "进行中：进度和停止按钮在菜单底部。",
     "opening": "Armarius 正在读取你的书库文件夹。进度显示在菜单底部。",
     "undoing": "正在撤销",
-    "redoing": "正在重做"
+    "redoing": "正在重做",
+    "editing": "正在编辑书籍"
   },
   "said": {
     "title": "消息",
@@ -1323,6 +1343,21 @@
     "stopped": "已停止。按 Ctrl+Z 撤销其余部分。",
     "notStopped": "无法停止撤销",
     "notUndone": "无法撤销",
-    "notRedone": "无法重做"
+    "notRedone": "无法重做",
+    "editMany": "已编辑：{{books}}"
+  },
+  "editMany": {
+    "open": "编辑…",
+    "title": "编辑{{books}}",
+    "titleOne": "编辑《{{name}}》",
+    "several": "多个",
+    "addTag": "添加标签",
+    "removeTag": "去掉",
+    "keepTag": "保留",
+    "none": "无",
+    "summary": "{{books}}将改变：{{fields}}",
+    "nothing": "每本书已经是这样了",
+    "apply": "更改{{books}}",
+    "notStopped": "无法停止编辑"
   }
 }

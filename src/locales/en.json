@@ -1,6 +1,7 @@
 {
   "nav": {
     "main": "Main navigation",
+    "home": "Home",
     "library": "Library",
     "series": "Series",
     "authors": "Authors",
@@ -9,6 +10,11 @@
     "duplicates": "Duplicates",
     "settings": "Settings",
     "reader": "E-reader"
+  },
+  "home": {
+    "reading": "Continue reading",
+    "newInSeries": "New in your series",
+    "all": "See all"
   },
   "search": {
     "label": "Search",
@@ -414,6 +420,12 @@
         "plain": "The image repeated as it is: only right if it was made to repeat.",
         "cover": "The image once, spread over the whole back; its edges may be cropped."
       }
+    },
+    "opening": "Opening page",
+    "openingWays": {
+      "reading": "Home when a book is being read",
+      "home": "Home",
+      "library": "Library"
     }
   },
   "buy": {
@@ -779,7 +791,13 @@
     "cbzInstead": "This PDF holds only pictures of pages. Armarius can put them into a CBZ, the comic book file, as they are: an e-reader that opens comics (a Kobo, a PocketBook, not a Kindle) shows them one to a screen.",
     "makeCbz": "Make a CBZ",
     "done": "The {{format}} file was added to the book.",
-    "from": "from {{format}}"
+    "from": "from {{format}}",
+    "doneMany_one": "{{count, number}} book converted into {{format}}.",
+    "doneMany_other": "{{count, number}} books converted into {{format}}.",
+    "had_one": "{{count, number}} book had a {{format}} file already.",
+    "had_other": "{{count, number}} books had a {{format}} file already.",
+    "hadOne": "The book has a {{format}} file already.",
+    "allHad": "They all have a {{format}} file already"
   },
   "book": {
     "back": "Back",
@@ -1182,7 +1200,6 @@
     "working": "{{done}} of {{total}}…",
     "stop": "Stop",
     "stopped": "Stopped: {{done, number}} of {{total, number}} books were done; the others were not touched.",
-    "organize": "Organize…",
     "remove": "Remove…",
     "more": "More actions",
     "clear": "Choose none",
@@ -1202,7 +1219,9 @@
     "shelves": "Put on a shelf…",
     "takeOff": "Take off “{{name}}”",
     "smartShelfNote": "Smart shelf: it follows its search",
-    "noShelf": "No shelf made by hand yet"
+    "noShelf": "No shelf made by hand yet",
+    "convert": "Convert to…",
+    "sendTo": "Send to {{name}}"
   },
   "palette": {
     "label": "Pages and actions",
@@ -1237,7 +1256,8 @@
       "esc": "Esc"
     },
     "undo": "Undo the last change",
-    "redo": "Redo what was undone"
+    "redo": "Redo what was undone",
+    "edit": "Edit the books chosen"
   },
   "find": {
     "filters": "Filters",
@@ -1292,7 +1312,8 @@
     "updated": "Shelf “{{name}}” updated.",
     "removed": "Shelf “{{name}}” deleted.",
     "takenOff": "Taken off “{{name}}”.",
-    "notKnown": "Some of these books were not put on “{{name}}”: the library’s index does not know them yet. Read the folder again, then try again."
+    "notKnown": "Some of these books were not put on “{{name}}”: the library’s index does not know them yet. Read the folder again, then try again.",
+    "already": "Already on “{{name}}”."
   },
   "work": {
     "title": "Under way",
@@ -1312,7 +1333,8 @@
     "seeBelow": "Under way: how far it is, and the way to stop it, are at the bottom of the menu.",
     "opening": "Armarius is reading your library folder. How far it is shows at the bottom of the menu.",
     "undoing": "Undoing",
-    "redoing": "Redoing"
+    "redoing": "Redoing",
+    "editing": "Editing books"
   },
   "said": {
     "title": "Messages",
@@ -1387,6 +1409,21 @@
     "stopped": "Stopped. Ctrl+Z undoes the rest.",
     "notStopped": "Undoing could not be stopped",
     "notUndone": "This could not be undone",
-    "notRedone": "This could not be redone"
+    "notRedone": "This could not be redone",
+    "editMany": "Edited: {{books}}"
+  },
+  "editMany": {
+    "open": "Edit…",
+    "title": "Edit {{books}}",
+    "titleOne": "Edit “{{name}}”",
+    "several": "Several",
+    "addTag": "Add a tag",
+    "removeTag": "Take away",
+    "keepTag": "Keep",
+    "none": "None",
+    "summary": "{{books}} will change: {{fields}}",
+    "nothing": "Every book is like this already",
+    "apply": "Change {{books}}",
+    "notStopped": "The edit could not be stopped"
   }
 }

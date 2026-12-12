@@ -1,6 +1,7 @@
 {
   "nav": {
     "main": "Nawigacja główna",
+    "home": "Start",
     "library": "Biblioteka",
     "series": "Serie",
     "authors": "Autorzy",
@@ -9,6 +10,11 @@
     "duplicates": "Duplikaty",
     "settings": "Ustawienia",
     "reader": "Czytnik"
+  },
+  "home": {
+    "reading": "Czytaj dalej",
+    "newInSeries": "Nowe w twoich seriach",
+    "all": "Zobacz wszystkie"
   },
   "search": {
     "label": "Szukaj",
@@ -428,6 +434,12 @@
         "plain": "Obraz powtórzony bez zmian: właściwe tylko wtedy, gdy przygotowano go do powtarzania.",
         "cover": "Obraz jeden raz, rozciągnięty na całe tło; jego krawędzie mogą zostać przycięte."
       }
+    },
+    "opening": "Strona po otwarciu",
+    "openingWays": {
+      "reading": "Start, gdy czytasz książkę",
+      "home": "Start",
+      "library": "Biblioteka"
     }
   },
   "buy": {
@@ -861,7 +873,17 @@
     "cbzInstead": "Ten PDF zawiera tylko obrazy stron. Armarius może umieścić je bez zmian w pliku CBZ, formacie komiksów: czytnik, który otwiera komiksy (Kobo, PocketBook, nie Kindle), pokazuje je po jednej na ekran.",
     "makeCbz": "Utwórz CBZ",
     "done": "Plik {{format}} został dodany do książki.",
-    "from": "z {{format}}"
+    "from": "z {{format}}",
+    "doneMany_one": "{{count, number}} książkę skonwertowano na {{format}}.",
+    "doneMany_few": "{{count, number}} książki skonwertowano na {{format}}.",
+    "doneMany_many": "{{count, number}} książek skonwertowano na {{format}}.",
+    "doneMany_other": "{{count, number}} książki skonwertowano na {{format}}.",
+    "had_one": "{{count, number}} książka miała już plik {{format}}.",
+    "had_few": "{{count, number}} książki miały już plik {{format}}.",
+    "had_many": "{{count, number}} książek miało już plik {{format}}.",
+    "had_other": "{{count, number}} książki miały już plik {{format}}.",
+    "hadOne": "Książka ma już plik {{format}}.",
+    "allHad": "Wszystkie mają już plik {{format}}"
   },
   "book": {
     "back": "Wstecz",
@@ -1306,7 +1328,6 @@
     "working": "{{done}} z {{total}}…",
     "stop": "Zatrzymaj",
     "stopped": "Zatrzymano: przetworzono {{done, number}} z {{total, number}} książek; pozostałych nie ruszono.",
-    "organize": "Uporządkuj…",
     "remove": "Usuń…",
     "more": "Więcej działań",
     "clear": "Odznacz wszystko",
@@ -1330,7 +1351,9 @@
     "shelves": "Połóż na półce…",
     "takeOff": "Zdejmij z „{{name}}”",
     "smartShelfNote": "Inteligentna półka: podąża za swoim wyszukiwaniem",
-    "noShelf": "Brak półek utworzonych ręcznie"
+    "noShelf": "Brak półek utworzonych ręcznie",
+    "convert": "Konwertuj na…",
+    "sendTo": "Wyślij na {{name}}"
   },
   "palette": {
     "label": "Strony i działania",
@@ -1365,7 +1388,8 @@
       "esc": "Esc"
     },
     "undo": "Cofnij ostatnią zmianę",
-    "redo": "Ponów to, co cofnięto"
+    "redo": "Ponów to, co cofnięto",
+    "edit": "Edytuj wybrane książki"
   },
   "find": {
     "filters": "Filtry",
@@ -1420,7 +1444,8 @@
     "updated": "Zaktualizowano półkę „{{name}}”.",
     "removed": "Usunięto półkę „{{name}}”.",
     "takenOff": "Zdjęto z „{{name}}”.",
-    "notKnown": "Niektóre z tych książek nie zostały położone na „{{name}}”: indeks biblioteki jeszcze ich nie zna. Wczytaj folder ponownie i spróbuj jeszcze raz."
+    "notKnown": "Niektóre z tych książek nie zostały położone na „{{name}}”: indeks biblioteki jeszcze ich nie zna. Wczytaj folder ponownie i spróbuj jeszcze raz.",
+    "already": "Już na „{{name}}”."
   },
   "work": {
     "title": "W toku",
@@ -1440,7 +1465,8 @@
     "seeBelow": "W toku: postęp i sposób zatrzymania są na dole menu.",
     "opening": "Armarius czyta folder Twojej biblioteki. Postęp widać na dole menu.",
     "undoing": "Cofanie",
-    "redoing": "Ponawianie"
+    "redoing": "Ponawianie",
+    "editing": "Edycja książek"
   },
   "said": {
     "title": "Komunikaty",
@@ -1515,6 +1541,21 @@
     "stopped": "Zatrzymano. Ctrl+Z cofa resztę.",
     "notStopped": "Nie udało się zatrzymać cofania",
     "notUndone": "Nie udało się tego cofnąć",
-    "notRedone": "Nie udało się tego ponowić"
+    "notRedone": "Nie udało się tego ponowić",
+    "editMany": "Edytowano: {{books}}"
+  },
+  "editMany": {
+    "open": "Edytuj…",
+    "title": "Edytuj: {{books}}",
+    "titleOne": "Edytuj „{{name}}”",
+    "several": "Różne",
+    "addTag": "Dodaj etykietę",
+    "removeTag": "Usuń",
+    "keepTag": "Zostaw",
+    "none": "Brak",
+    "summary": "Zmieni się: {{books}} — {{fields}}",
+    "nothing": "Każda książka już taka jest",
+    "apply": "Zmień: {{books}}",
+    "notStopped": "Nie udało się zatrzymać edycji"
   }
 }

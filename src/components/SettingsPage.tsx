@@ -11,6 +11,7 @@ import type { Updates } from "../updates";
 import { errorMessage } from "../library";
 import { say, sayFailed } from "../messages";
 import { LANGUAGES } from "../i18n";
+import { OPENINGS, keepOpening, readOpening } from "../useHomePage";
 import { addCustomTheme, composition, removeCustomTheme, storedCustomThemes, themeFile, type Theme } from "../theme";
 import { LEGACY_ID, keptWallpapers, removeWallpaper, wallpaperUrl, wallpapersReady } from "../wallpapers";
 import { WallpaperImport } from "./WallpaperImport";
@@ -348,6 +349,8 @@ export function SettingsPage({ settings, onChange, lib, updates, adoption, onAdo
         </label>
       </section>
 
+      <OpeningPage />
+
       <LibraryFolder lib={lib} adoption={adoption} onAdopt={onAdopt} rescan={rescan} onChanged={onLibraryChanged} />
 
       {settings?.hardcoverSignIn ? (
@@ -531,6 +534,34 @@ export function SettingsPage({ settings, onChange, lib, updates, adoption, onAdo
 }
 
 /** Whose reader it is, typed in place and saved when the field is left or Enter is pressed. */
+/** The page Armarius opens on: the home page while a book is being read, or one of the two for good (kept on this computer). */
+function OpeningPage() {
+  const { t } = useTranslation();
+  const [opening, setOpening] = useState(readOpening);
+  return (
+    <section className="panel settings" aria-labelledby="t-opening">
+      <h2 id="t-opening">{t("settings.opening")}</h2>
+      <div className="chips" role="radiogroup" aria-labelledby="t-opening">
+        {OPENINGS.map((way) => (
+          <button
+            key={way}
+            type="button"
+            role="radio"
+            className="chip"
+            aria-checked={opening === way}
+            onClick={() => {
+              keepOpening(way);
+              setOpening(way);
+            }}
+          >
+            {t(`settings.openingWays.${way}`)}
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 function OwnerField({ owner, onSave }: { owner: string; onSave: (owner: string) => void }) {
   const { t } = useTranslation();
   const [value, setValue] = useState(owner);
