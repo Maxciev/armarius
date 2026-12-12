@@ -722,7 +722,12 @@ async function timedStart(app, place, port, trace = null, home = false) {
   await sleep(500);
   const marked = async (read) => {
     const long = await page.eval(`${W}.longTasks.length`);
-    await page.clickOn(`.selection-bar button.secondary:not(.danger):nth-of-type(${read ? 1 : 2})`);
+    // "Mark as read" and "Mark as not read": the bar's first two plain buttons with no title ("Edit…",
+    // first since session 34, and "⋯" have one)
+    await page.eval(
+      `(() => { const plain = [...document.querySelectorAll(".selection-bar button.secondary:not(.danger)")].filter((b) => !b.title); document.querySelector("[data-run-read]")?.removeAttribute("data-run-read"); plain[${read ? 0 : 1}].dataset.runRead = ""; return 0; })()`,
+    );
+    await page.clickOn("[data-run-read]");
     const drawn = await page.eval(`${W}.drawnWhen(() => ${read ? "" : "!"}document.querySelector('[data-book="${id}"] .read-mark'))`);
     await sleep(2000);
     const { click, tasks } = await page.eval(`({ click: ${W}.lastClick, tasks: ${W}.longTasks.slice(${long}) })`);
