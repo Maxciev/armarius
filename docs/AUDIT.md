@@ -798,3 +798,220 @@ Both were put to the maintainer, who chose the whole plan above on 2026-12-08. T
 ### What 0.7 leaves to the versions after it
 
 So that no session takes them in: the wall grouped by series, author, tag or year, the home page, the Tags page, several books edited at once, Ctrl+Z (0.8: each asks the index a new question, on what session 24 made); a second size of thumbnail, the stylesheet's named values, the Library's head, a book's page, the messages over a title (0.9); Linux, the testers, the guide (1.0). Of "Checked at every change", the rules turned off and the tests of the table, a book's page, the reader, the settings and "To organize" still wait for a session of their own: session 25 rewrites the wall and the table, and brings their tests with it.
+
+## Review of 2026-12-11, on version 0.7.0
+
+Made to cut version 0.8 into its sessions and to say again what a version 1.0 still lacks, on `main` at `58de93c` (version 0.7.0).
+
+- Read: the roadmap and the README whole; this page from "Review of 2026-12-06" on; the journal's headings; the list of commands in `lib.rs`, `Question` and `ORDERS` in `folder/find.rs`, the sizes of the files.
+- Looked at: six of the 19 pictures the release's run kept of 0.7.0 (`window-run.mjs pages`, 1,000 made-up books, dark theme, 1,280 by 820): the wall, the table, a book's page, Series, "To organize", the first screen of Settings.
+- Not done: nothing was built, run or timed; no bookcase and no light theme looked at; no real library.
+
+### Where version 0.7 leaves Armarius
+
+- **Fast is done, but for the first day.** Every budget of the window holds at 100,000 books. What does not: the first reading of the folder (12.2 minutes for a budget of 4, covers the size of real ones) and the reading after an update (twice the first). It is the first thing a newcomer with a large library sees, and a tester is a newcomer.
+- **Simple is where 1.0 is furthest.** The Library's head holds thirteen controls on two lines at 1,280 wide, and version 0.8 as the roadmap has it adds one more ("group by"). A book's page has six buttons under the cover, five of one weight. Settings opens on some thirty swatches. The menu says "To organize: 508".
+- **Beautiful has no session before 0.9, and 0.8 draws three new things** (a home page, a Tags page, the editing of several books). Drawn on 30 sizes of text and 20 roundings, they would be drawn twice. The named values come first (session 31).
+- **One message tells an untruth on every page**: "Release watch: 0 checked · 0 not found · 0 errors" lies over the page's title while the bottom of the menu says the search is under way (point 7 of session 28's list, seen in every picture of 0.6.0 and 0.7.0).
+- **The code a session of 0.8 lands in**: `App.tsx` is 1,372 lines and holds the Library page; `App.css` 4,874; `lib.rs` 2,068 with 113 commands; `folder/find.rs` 3,632. Sessions that each add a page or a control to the Library would meet in `App.tsx`: the page leaves it first (session 32).
+- **Still one user.** The roadmap asks for testers "from version 0.8 on". No session can do that; session 41 writes the call, the maintainer sends it.
+- **What only hands can try keeps growing**: the fourteen points of "What only the maintainer can try" and the eight of session 28, of which one was reported done. Half a day of the maintainer on that list is worth more than any session below.
+
+### What a version 1.0 worth the name still lacks
+
+Beside what the roadmap lists under its steps. Each line says where it goes.
+
+| What | Why it counts | Where |
+|---|---|---|
+| Several books edited at once | the gesture every calibre user makes each week; without it Armarius is a second program, not the only one | 0.8, session 34 |
+| Ctrl+Z on any page | "simple" means a gesture can be tried without fear; each book already keeps its cards | 0.8, session 33, before 34 so that an edit of 300 books is taken back in one key |
+| The Library's head redone | every later control lands there | 0.8, session 35 (was 0.9) |
+| Named sizes, roundings and type | every new page stands on them | 0.8, session 31 (was 0.9) |
+| A first reading that takes minutes, with its progress said to the end | the first impression at 20,000 books and more | 0.8, session 30 |
+| Linux built at all | nothing builds it today; what breaks on WebKitGTK is not known, and 1.0 is the last moment to learn it | beside 0.8, session L, workflow files only |
+| The window seen on WebKit | the interface was drawn on WebView2 alone | 0.9, with a tester's Mac |
+| The light theme | "grey on grey" (review of 2026-12-08); the theme a newcomer sees first | 0.9 |
+| The place reached in a book kept with the library | "continue reading" on the home page will differ on each computer | said in session 37; 1.x as the roadmap has it |
+| Ten testers | each fault real use found, no reading had found | from 0.8's release, session 41 |
+
+Nothing new is proposed for 1.0 itself: its four promises stand. The reader's own gaps (searching in a book, highlights) stay in 1.x.
+
+## The sessions of version 0.8
+
+Written on 2026-12-11, on `main` at `58de93c` (version 0.7.0). Version 0.8 is the roadmap's third step to 1.0, "Everyday gestures". Each session is run by itself, on Opus, in its own branch, by someone who has read this page and the files named.
+
+The rules are those of the sessions before: one branch and one pull request each, the checks and the budgets of the workflow pass on the pull request, the roadmap loses its line, the journal gains its entry with what was not tried, this page's tables are brought up to date, each session brings the tests of what it writes, and "faster" gives the figure before and after. Three rules more:
+
+- **A new question to the index holds its budget**: under 50 ms at 100,000 books, measured by `measure` under a name added to `CEILINGS`. The made-up libraries of `D:/Armarius/work/s26/w/` are there for it; they are not deleted.
+- **A session that draws something looks at it**: in a browser on the test library, light, dark and the oak bookcase, and says in the journal which it looked at. From session 31 on, no new size of text and no new rounding: the named values, or the reason for a new one.
+- **Nothing a session adds needs a line of explanation on screen.** If it does, the gesture is not simple enough yet.
+
+| | Session | Touches | Starts after |
+|---|---|---|---|
+| 29 | What the window says wrongly | `src/components/Messages.tsx`, `WatchBar.tsx`, `src/releases.ts`, `releases/mod.rs` | nothing |
+| 30 | The first reading | `library.rs` (`make_thumb`), `folder/index.rs`, `examples/measure.rs` | nothing |
+| 31 | Named values (**done**, 2026-12-12) | `src/App.css`, alone on it | nothing |
+| 32 | The Library leaves `App.tsx` | `src/App.tsx`, new files in `src/` | nothing |
+| 33 | Ctrl+Z | `folder/edit.rs`, a new `folder/undo.rs`, `lib.rs`, `src/gestures.ts`, the two stand-ins | 32 |
+| 34 | Several books edited at once | `folder/edit.rs`, `lib.rs`, `SelectionBar.tsx`, a new dialog | 33 |
+| 35 | The Library's head, and the wall grouped | `folder/find.rs`, the Library page, `FindControls.tsx`, `CoverGrid.tsx` | 31, 32 |
+| 36 | A page of tags | `folder/find.rs`, `folder/index.rs`, `GroupGrid.tsx`, a new page | 34, 35 |
+| 37 | A home page | a new page, `src/App.tsx` (the menu), one question in `lib.rs` | 31, 32 |
+| 38 | Sent, converted, dragged | `SelectionBar.tsx`, `BookCard.tsx`, the menu, `convert/`, `UnderWay.tsx` | 34 |
+| 39 | One book, its files, its folder | `folder/` (a new `merge.rs`, `names.rs`, `duplicates.rs`), `Duplicates.tsx`, `BookPage.tsx` | 33 |
+| 40 | The run makes the gestures | `scripts/window-run.mjs`, new test files | 34 to 39 |
+| 41 | Version 0.8 published | the version, the documents | everything above merged |
+| L | Linux built | `.github/workflows/`, `scripts/release.mjs`, `src-tauri/tauri.conf.json` | nothing; any time |
+
+Sessions 29 to 32 and L can run together: no two touch one file. Then 33, 35 and 37 together (33 and 35 each add a command to `lib.rs`: the second merged takes `main` in). Then 34 and 39; then 36 and 38; then 40 and 41.
+
+**Where 0.8 can be published early.** After session 35, with 29 to 35 merged: undo, several books edited, the head redone and the wall grouped are what a tester feels first. Sessions 36 to 39 then make a 0.8.1 or join 0.9. To decide when 35 is merged, on how long 33 to 35 took.
+
+### 29. What the window says wrongly
+
+Small, and on files no other session touches. Three things a newcomer sees in the first minute.
+
+- The release watch's message: "0 checked · 0 not found · 0 errors" is shown while the search is under way, at every start. Find which is true (is a check running with the watch "on request"? does "Stop" stop something?), and show one of the two, never both. No message at all for a check that found nothing new.
+- A message never lies over a page's title or its buttons (`Messages.tsx`): a place of its own, at the bottom, clear of the menu's "under way".
+- "To organize: N" in the menu counts every book never organized, at every opening. The count goes from the menu; the page still says it.
+
+Done when: a test of the window starts with the watch on request and shows no message; the pictures of `pages` show no message over a title.
+
+### 30. The first reading
+
+Rust only. The budget 0.7.0 does not hold: 12.2 minutes at 100,000 books with covers the size of real ones, for 4.
+
+- A thumbnail is made without decoding the cover whole: a JPEG is decoded at an eighth or a quarter of its size when that is enough (the decoder's own scaling), other pictures as today. To measure first: what part of the 12.2 minutes is the thumbnails, what part the cards and the index.
+- The reading after an update, when every thumbnail is made again, takes no longer than the first (twice as long today).
+- The progress is said to the end: at 100,000 books the window shows "100,000 of 100,000" for 105 s while the index is written. That step has its own name and its own measure.
+- If 4 minutes cannot be held, the wall is shown as soon as the cards are read, the thumbnails coming after: say which was done.
+
+Done when: `measure` at 100,000 books (`--real-covers`) gives both readings before and after; a thumbnail made the new way is compared with one made the old way (same size, a difference no eye sees); a test follows the progress through the writing of the index.
+
+### 31. Named values
+
+On `src/App.css`, alone on it. Nothing is meant to look different; what differs is listed.
+
+- Sizes of text (30 today), roundings (20), spaces, transitions (4) and shadows become a few named values at the head of the stylesheet: some seven sizes of text, three roundings, one scale of spaces, two transitions. Each rule takes the nearest.
+- The interface's typeface is decided and written down: Inter shipped (as the reading typefaces are, from `@fontsource`), or the system's asked for by name. The stylesheet asks today for a typeface that is not there.
+- A theme can set these values, as it sets colours (`src/themes.ts`): the roadmap's "a theme can change shapes and letters".
+
+Done when: a test counts the sizes of text and the roundings outside the named values and finds none; the 19 pictures of `pages` before and after are put side by side and each difference is in the journal.
+
+### 32. The Library leaves `App.tsx`
+
+On `src/App.tsx`. Nothing changes on screen.
+
+- The Library page (its head, the wall, the table, the choice, a shelf's page) becomes a component of its own; the menu's column another. `App.tsx` keeps the pages' routing, the keys and what every page shares.
+- No behaviour changes: the tests of the window pass as they are, none loosened.
+
+Done when: `App.tsx` is under 500 lines; the tests pass unchanged; the first file of the build is no larger.
+
+### 33. Ctrl+Z
+
+Each book keeps its earlier cards (`history/`), a removed book is in a bin, a shelf remembers nothing. This session joins them under one key.
+
+- A journal of gestures, kept on this computer, the last fifty: each gesture names the books it touched and how each is taken back (a card put back, a book out of the bin, books off a shelf or back on it, a mark of reading).
+- One gesture on 300 books is one entry: Ctrl+Z takes all of it back, with its progress under "under way" when it is long, and a Stop.
+- Ctrl+Z on any page, when no text is being typed; Ctrl+Shift+Z does it again. The message after a gesture says what was done and offers "Undo".
+- A gesture is taken back only if the book is as the gesture left it: a card changed since (by hand, by a sync tool, by another computer) is left alone, and said.
+- Not taken back, and said so in the journal: a book sent to an e-reader, a conversion, a bin emptied.
+
+Done when: tests take back a card changed, 50 books marked read, a book removed, books put on a shelf, and refuse a card changed since; a book changed stays within its budget of 20 ms.
+
+### 34. Several books edited at once
+
+After 33, so that it can be taken back in one key.
+
+- For the books chosen, one dialog: tags added and removed (those the books have, with how many have each), series and number from a start, author, language, publisher, rating. A field left alone is not written.
+- Before writing, one line says what will change on how many books. Then one write per book, each through the same path as an edit by hand (the earlier card kept, one writer per book), the progress under "under way", a Stop between two books.
+- One gesture in the journal of session 33.
+- The right-click menu and the selection bar open it; so does a key (to choose: E, or F2).
+
+Done when: 1,000 books of the 100,000 are given a tag in a time the journal gives; a test stops it halfway and takes the half back; the dialog was looked at in the three themes.
+
+### 35. The Library's head, and the wall grouped
+
+The head is redone before a control is added to it.
+
+- One line at 1,280 wide: wall or table; one menu for the order (the same for both, each order both ways); "Group by"; "Filters", which takes in read and unread and the language, and says how many are set; "Add books…". Shelves are reached from the menu's column only.
+- The wall grouped by series, author, tag or year: each group has a head (its name, how many books) that stays at the top while its books scroll, and can be folded.
+- One question to the index answers the groups in order with each one's count, then the numbers as today. A book with three tags stands in three groups; a book with no series stands in "No series", last.
+- The table is not grouped.
+
+Done when: the groups' question is under 50 ms at 100,000 books for each of the four, by `measure`; the wall grouped scrolls with no frame over 50 ms in `window-run`; the head is one line at 1,280 and was looked at at 900.
+
+### 36. A page of tags
+
+After 34 and 35. Tags are the one field that has no page.
+
+- A Tags page in the menu, drawn as the Authors page: each tag with how many books and a few covers, searched and ordered from the index, 120 rows at a time.
+- A tag's page is the wall filtered on it.
+- A tag renamed, or two tags made one: it is session 34's write on every book that has it, one gesture, taken back in one key.
+
+Done when: a page of tags is under 50 ms at 100,000 books; a tag on 5,000 books is renamed and taken back in a test at 10,000.
+
+### 37. A home page
+
+- Four rows, each one line of covers that scrolls sideways, none shown when it is empty: continue reading (the books open in the reader, the last read first, with how far), recently added, new in my series (what the release watch found), set aside to organize.
+- Armarius opens on it when a book is being read, on the Library otherwise; a setting chooses one or the other for good.
+- Each row is one question the index already answers, but "being read", which is kept on this computer (`reading.rs`): said on the page's test and in the journal, since two computers will not agree until the place is kept with the library (1.x).
+- No statistics, no goals, no greeting: they are 1.x.
+
+Done when: the page is drawn within the start's budget (the first covers in 1.5 s at 100,000 books, `window-run`); it was looked at with no book being read, in the three themes.
+
+### 38. Sent, converted, dragged
+
+After 34 (the same bar).
+
+- The books chosen are sent to the e-reader plugged in (`device_send` takes several already) and converted to a format (one after the other, one entry under "under way", a Stop), from the selection bar and the right-click menu.
+- Books dragged, one or the chosen ones, onto a shelf or onto the e-reader in the menu's column: the column shows where they can be dropped, and a message says what was done, with "Undo" for a shelf.
+- With the keyboard the same is reached by the right-click menu; nothing is done by dragging alone.
+
+Done when: tests of the window drag three books onto a shelf and convert two; a real reader was not tried, and the journal says so.
+
+### 39. One book, its files, its folder
+
+Rust first. These move files: the rules of "No book is ever lost" hold (written through, the copy checked before the original goes, nothing deleted but to a bin).
+
+- Two books that are the same one are made one: the formats of both, the card chosen field by field (as two cards of a sync conflict are compared today), the other's folder to the bin. Offered from "Duplicates" and for two books chosen.
+- Another file attached to a book as a new format, by a button on its page and by dropping a file on it.
+- One action renames every folder as `Author/Title`, without calibre's number: first what it would do (how many folders, ten examples, what cannot be renamed and why), then the doing, with its progress and a Stop; the books keep their identity, their thumbnails and their place on each e-reader.
+
+Done when: the test that kills Armarius while it writes (`cut_while_writing`) covers a merge and a renaming and loses nothing; 10,000 folders are renamed in a time the journal gives, and the index does not read the library again.
+
+### 40. The run makes the gestures
+
+- `window-run.mjs pages` does what a person does at each release, on a copy of the made-up library: a book added, several chosen and edited, Ctrl+Z, the wall grouped, a tag renamed, a book read for a page, one converted, each with its picture.
+- The tests of the window that are still missing: the table's rows, a book's page.
+- The budgets of sessions 35 and 36 join the workflow's ceilings at 10,000 books, by the rule of ten runs.
+
+Done when: the run passes on `main` and fails on a branch made to break the undo.
+
+### 41. Version 0.8 published
+
+As session 28: the run both ways on the build to be published, against 0.7.0; the update from 0.7.0 tried on copies; the README and the website say what 0.8 brings; the order of the release, each step on the maintainer's word.
+
+One thing more: **the call for testers**, written in English and in French for the maintainer to send: what Armarius is, what a tester is asked (their library unlike the maintainer's: non-fiction, comics, PDFs, 20,000 books and more, a Mac, a Kindle), how to say what went wrong (Settings, "Write a message"; the journal of faults copied in).
+
+### L. Linux built
+
+Beside the version, any time: workflow files only.
+
+- The release workflow builds an AppImage and a `.deb` on Ubuntu, each with its updater signature; `release.mjs publish` lays them out, `latest.json` and `downloads.json` name them. Nothing is published: the files are kept as a trial, as the Mac's first were.
+- The Rust tests run on Linux at every push to `main`.
+- What cannot be built or tested there is listed (the cover engine's library, MTP, the recycle bin, the secure store), each with what it would take. That list is the Linux part of version 1.0.
+
+Done when: a run started by hand gives the two files; someone has started the AppImage, or the journal says no one has.
+
+### Three ways, weighed
+
+Put to the maintainer on 2026-12-11.
+
+- **The whole plan above**, published once: thirteen sessions and L. The longest, and the version that makes Armarius the only program a calibre user needs.
+- **Published after session 35, the rest as 0.8.1** (the way this page leans to): the same sessions in the same order. Testers get undo, the editing of several books and the new head a week sooner, and their first words come back while 36 to 39 are written.
+- **Gestures only, as the roadmap had it**: sessions 33 to 41 without 29 to 32, the head left to 0.9. Four sessions fewer now; the home page, the Tags page and the dialog are drawn on today's stylesheet and redrawn in 0.9, the first reading stays at 12 minutes for the testers, and the sessions meet in `App.tsx`.
+
+### What 0.8 leaves to the versions after it
+
+So that no session takes them in: a book's page and Settings redone, the light theme, the bookcase's labels, a second size of thumbnail, narrow windows, the keyboard and the screen readers (0.9); the window on WebKit, Linux published, the guide, "What is new", calibre's columns said at the first opening (1.0); columns to reorder, fields of one's own, a view for each shelf, the blocks of the home page chosen (after 1.0).

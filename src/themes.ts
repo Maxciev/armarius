@@ -41,6 +41,51 @@ export interface ThemeFile {
   wire?: string;
   /** A wallpaper of the user's own (an image kept on this device; never read from a theme file). */
   wallpaper?: { url: string; width: number; cover?: boolean };
+  /** Shapes and letters: the stylesheet's named values a theme may set beside its colours. */
+  shape?: ThemeShape;
+}
+
+/** The typefaces a theme may give the interface or its titles: those every system has, or Armarius ships. */
+export type Face = "system" | "serif" | "mono";
+export const FACES: Face[] = ["system", "serif", "mono"];
+const FACE_STACK: Record<Face, string> = {
+  system: `"Segoe UI", system-ui, -apple-system, "Helvetica Neue", sans-serif`,
+  serif: `"Literata", Georgia, "Times New Roman", serif`,
+  mono: `"Cascadia Mono", "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", ui-monospace, monospace`,
+};
+
+/** What a theme may change of the shapes (App.css, "The named values"); anything left out keeps the stylesheet's. */
+export interface ThemeShape {
+  /** The three roundings, small, medium and large, in pixels (0 to 24): 0, 0, 0 for square corners. */
+  radius?: [number, number, number];
+  /** The interface's typeface. */
+  text?: Face;
+  /** The titles' typeface. */
+  titles?: Face;
+}
+
+/** A theme file's shape, kept only as far as it is understood. */
+function readShape(raw: unknown): ThemeShape | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const given = raw as Record<string, unknown>;
+  const shape: ThemeShape = {};
+  const r = given.radius;
+  if (Array.isArray(r) && r.length === 3 && r.every((n) => typeof n === "number" && Number.isFinite(n))) {
+    shape.radius = r.map((n: number) => Math.round(Math.min(24, Math.max(0, n)))) as [number, number, number];
+  }
+  if (FACES.includes(given.text as Face)) shape.text = given.text as Face;
+  if (FACES.includes(given.titles as Face)) shape.titles = given.titles as Face;
+  return Object.keys(shape).length ? shape : undefined;
+}
+
+/** The named values a theme's shape sets (the stylesheet keeps the others). */
+export function shapeVars(shape: ThemeShape | undefined): Record<string, string> {
+  if (!shape) return {};
+  const vars: Record<string, string> = {};
+  if (shape.radius) [vars["--radius-s"], vars["--radius-m"], vars["--radius-l"]] = shape.radius.map((n) => `${n}px`);
+  if (shape.text) vars["--font-ui"] = FACE_STACK[shape.text];
+  if (shape.titles) vars["--font-title"] = FACE_STACK[shape.titles];
+  return vars;
 }
 
 export type Furniture = "wood" | "metal" | "paper" | "screen";
@@ -335,6 +380,7 @@ export function readThemeFile(raw: unknown): { theme: ThemeFile } | { problems: 
       shelf,
       bookcase: file.bookcase === true,
       furniture: file.bookcase === true ? "wood" : undefined,
+      shape: readShape(file.shape),
     },
   };
 }
@@ -466,6 +512,7 @@ export function themeVars(theme: ThemeFile, options: { accent?: string; highCont
     ...(shelf ? { "--shelf-top": shelf.top, "--shelf-front": shelf.front, "--shelf-edge": shelf.edge } : {}),
     "--upright-front": mix(c.sidebar, "#000000", 0.08),
     ...(theme.wire ? { "--wire": theme.wire } : {}),
+    ...shapeVars(theme.shape),
   };
 }
 
@@ -504,13 +551,14 @@ Exact format (every colour as "#rrggbb"):
     "pageGrain": "colour of the grain of the page"
   },
   "shelf": { "top": "#…", "front": "#…", "edge": "#…" },
-  "bookcase": false
+  "bookcase": false,
+  "shape": { "radius": [4, 8, 12], "text": "system", "titles": "serif" }
 }
-("dark" is true when the background is dark; "shelf" is the plank under each row of covers, its top, front and lower edge; "bookcase": true puts a shelf under every row, made of the column's wood when its texture is wood.)
+("dark" is true when the background is dark; "shelf" is the plank under each row of covers, its top, front and lower edge; "bookcase": true puts a shelf under every row, made of the column's wood when its texture is wood; "shape" is optional: the small, medium and large roundings in pixels, 0 to 24, and the typefaces of the text and of the titles, each "system", "serif" or "mono".)
 
 Rules:
 - Contrast: "ink" on "bg" at least 7:1, and on "surface" too (or "surfaceInk" on "surface" when given); "muted" on "bg" at least 4.5:1; "sidebarInk" on "sidebar" at least 7:1; "accentInk" on "accent" at least 4.5:1; "accent" on "bg" at least 3:1. Armarius refuses a theme below these.
 - Book covers are bright: keep the background and the column calm and not too saturated.
 - One accent colour only.
-- No URL, no image, no font: only these keys.`;
+- No URL, no image, no other font: only these keys.`;
 }

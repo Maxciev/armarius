@@ -29,6 +29,10 @@ pub struct BookChoice {
     /// Other covers (their keys) to keep next to the book, in reserve.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub reserve: Vec<String>,
+    /// The user agreed to let the book's own cover go when another one replaces it. Without that
+    /// word the cover replaced is kept in reserve: no cover is ever lost unasked.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub drop_current: bool,
     /// Values the user typed in place of the proposal's ("My choice"), field by field.
     #[serde(default, skip_serializing_if = "OwnValues::is_empty")]
     pub own: OwnValues,
