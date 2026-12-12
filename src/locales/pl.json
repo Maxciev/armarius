@@ -1,6 +1,7 @@
 {
   "nav": {
     "main": "Nawigacja główna",
+    "home": "Start",
     "library": "Biblioteka",
     "series": "Serie",
     "authors": "Autorzy",
@@ -9,6 +10,11 @@
     "duplicates": "Duplikaty",
     "settings": "Ustawienia",
     "reader": "Czytnik"
+  },
+  "home": {
+    "reading": "Czytaj dalej",
+    "newInSeries": "Nowe w twoich seriach",
+    "all": "Zobacz wszystkie"
   },
   "search": {
     "label": "Szukaj",
@@ -417,6 +423,12 @@
         "plain": "Obraz powtórzony bez zmian: właściwe tylko wtedy, gdy przygotowano go do powtarzania.",
         "cover": "Obraz jeden raz, rozciągnięty na całe tło; jego krawędzie mogą zostać przycięte."
       }
+    },
+    "opening": "Strona po otwarciu",
+    "openingWays": {
+      "reading": "Start, gdy czytasz książkę",
+      "home": "Start",
+      "library": "Biblioteka"
     }
   },
   "buy": {

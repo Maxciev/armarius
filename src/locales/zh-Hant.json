@@ -1,6 +1,7 @@
 {
   "nav": {
     "main": "主要導覽",
+    "home": "首頁",
     "library": "書庫",
     "series": "系列",
     "authors": "作者",
@@ -9,6 +10,11 @@
     "duplicates": "重複項",
     "settings": "設定",
     "reader": "電子書閱讀器"
+  },
+  "home": {
+    "reading": "繼續閱讀",
+    "newInSeries": "系列新書",
+    "all": "查看全部"
   },
   "search": {
     "label": "搜尋",
@@ -393,6 +399,12 @@
         "plain": "圖片依原樣重複：只適合本來就為重複而製作的圖片。",
         "cover": "圖片只用一次，鋪滿整個背景；邊緣可能被裁掉。"
       }
+    },
+    "opening": "啟動頁面",
+    "openingWays": {
+      "reading": "有在讀的書時顯示首頁",
+      "home": "首頁",
+      "library": "書庫"
     }
   },
   "buy": {

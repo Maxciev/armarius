@@ -1,6 +1,7 @@
 {
   "nav": {
     "main": "Navegação principal",
+    "home": "Início",
     "library": "Biblioteca",
     "series": "Séries",
     "authors": "Autores",
@@ -9,6 +10,11 @@
     "duplicates": "Duplicatas",
     "settings": "Configurações",
     "reader": "E-reader"
+  },
+  "home": {
+    "reading": "Continuar lendo",
+    "newInSeries": "Novidades nas suas séries",
+    "all": "Ver tudo"
   },
   "search": {
     "label": "Buscar",
@@ -409,6 +415,12 @@
         "plain": "A imagem repetida como está: só serve se ela foi feita para se repetir.",
         "cover": "A imagem uma única vez, estendida por todo o fundo; suas bordas podem ser cortadas."
       }
+    },
+    "opening": "Página ao abrir",
+    "openingWays": {
+      "reading": "Início quando há um livro em leitura",
+      "home": "Início",
+      "library": "Biblioteca"
     }
   },
   "buy": {

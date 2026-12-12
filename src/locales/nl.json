@@ -1,6 +1,7 @@
 {
   "nav": {
     "main": "Hoofdnavigatie",
+    "home": "Start",
     "library": "Bibliotheek",
     "series": "Reeksen",
     "authors": "Auteurs",
@@ -9,6 +10,11 @@
     "duplicates": "Dubbele exemplaren",
     "settings": "Instellingen",
     "reader": "E-reader"
+  },
+  "home": {
+    "reading": "Verder lezen",
+    "newInSeries": "Nieuw in je reeksen",
+    "all": "Alles bekijken"
   },
   "search": {
     "label": "Zoeken",
@@ -401,6 +407,12 @@
         "plain": "De afbeelding herhaald zoals ze is: alleen goed als ze gemaakt is om te herhalen.",
         "cover": "De afbeelding één keer, over de hele achterwand gespreid; de randen kunnen worden afgesneden."
       }
+    },
+    "opening": "Pagina bij openen",
+    "openingWays": {
+      "reading": "Start als er een boek gelezen wordt",
+      "home": "Start",
+      "library": "Bibliotheek"
     }
   },
   "buy": {

@@ -1,6 +1,7 @@
 {
   "nav": {
     "main": "Navigation principale",
+    "home": "Accueil",
     "library": "Bibliothèque",
     "series": "Séries",
     "authors": "Auteurs",
@@ -9,6 +10,11 @@
     "duplicates": "Doublons",
     "settings": "Paramètres",
     "reader": "Liseuse"
+  },
+  "home": {
+    "reading": "Reprendre la lecture",
+    "newInSeries": "Nouveau dans vos séries",
+    "all": "Tout voir"
   },
   "search": {
     "label": "Rechercher",
@@ -409,6 +415,12 @@
         "plain": "L’image répétée telle quelle : à choisir seulement si elle a été faite pour se répéter.",
         "cover": "L’image une seule fois, étendue sur tout le fond ; ses bords peuvent être rognés."
       }
+    },
+    "opening": "Page d’ouverture",
+    "openingWays": {
+      "reading": "Accueil quand un livre est en cours",
+      "home": "Accueil",
+      "library": "Bibliothèque"
     }
   },
   "buy": {

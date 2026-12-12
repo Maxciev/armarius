@@ -4,6 +4,8 @@ import type { ShelfBy } from "./library";
 import type { Stop as TrailStop } from "./stop";
 
 export type View =
+  /** The home page: the books being read, those added lately, new volumes of one's series, books to organize. */
+  | { kind: "home" }
   | { kind: "library" }
   | { kind: "series" }
   | { kind: "authors" }

@@ -1145,6 +1145,59 @@ h2 {
   color: var(--muted);
 }
 
+/* ---------- The home page: rows of covers of one size, each on one line that scrolls sideways;
+   on a bookcase each row stands on its shelf (the wall's, `.cover-grid.shelves .cover-row`) */
+.cover-grid.home-shelves {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.home-row-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-8);
+  margin-bottom: var(--space-4);
+}
+
+.home-shelves .cover-row {
+  /* where the shelf runs: under the covers, below the room they lift into */
+  --cover-height: calc(var(--home-card) * 1.5 + var(--space-4));
+  position: relative;
+  display: block;
+}
+
+.home-covers {
+  display: flex;
+  gap: var(--space-10);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+  padding: var(--space-4) 0;
+}
+
+.home-covers > * {
+  flex: 0 0 var(--home-card);
+  scroll-snap-align: start;
+}
+
+.home-shelves.shelves .gap-cover {
+  margin-bottom: var(--space-20);
+}
+
+/* on a bookcase the scrollbar is the shelf's colour, and the rows stop at the right upright, as
+   the page's title does */
+.home-shelves.shelves .home-covers {
+  scrollbar-color: var(--shelf-edge) transparent;
+}
+
+:root[data-furniture="wood"] .home-shelves.shelves :is(.home-row-head, .home-covers),
+:root[data-furniture="metal"] .home-shelves.shelves :is(.home-row-head, .home-covers) {
+  margin-inline-end: calc(var(--case-depth) + var(--upright) - var(--case-pad) + 12px);
+}
+
 .settings p {
   margin: 0;
 }

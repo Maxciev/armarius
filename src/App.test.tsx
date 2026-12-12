@@ -457,7 +457,10 @@ describe("the reader's frame", () => {
 
   it("finds the books left open when the window is opened again", async () => {
     const backend = new Backend().answer("reading_memory", () => ({ tabs: ["uuid-7", "uuid-9"], active: null }));
-    await open(backend);
+    backend.install();
+    render(<App />);
+    // (books being read: Armarius opens on the home page, see `home.test.tsx`)
+    expect(await screen.findByRole("heading", { level: 1, name: "Home" })).toBeTruthy();
     const tabs = await screen.findByRole("tablist", { name: "Open books" });
     expect(
       within(tabs)
