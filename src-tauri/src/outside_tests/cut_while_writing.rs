@@ -66,7 +66,7 @@ const FIRST_BOOKS: u64 = 8;
 const WORKER: &str = "ARMARIUS_CUT_WORKER";
 const CUT_AT: &str = "ARMARIUS_CUT_AT";
 /// What session 39 added, cut at each of its steps: (what, how many steps it has at most).
-const STEPPED: [(&str, usize); 3] = [("merge", 6), ("attach", 8), ("rename", 4)];
+const STEPPED: [(&str, usize); 3] = [("merge", 7), ("attach", 8), ("rename", 4)];
 /// Seeds to run in place of `SEEDS`: `1-300`, or `5,17,42`.
 const SEEDS_ASKED: &str = "ARMARIUS_CUT_SEEDS";
 const ROUNDS_ASKED: &str = "ARMARIUS_CUT_ROUNDS";

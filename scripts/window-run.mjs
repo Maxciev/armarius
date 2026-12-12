@@ -722,12 +722,18 @@ async function timedStart(app, place, port, trace = null, home = false) {
   await sleep(500);
   const marked = async (read) => {
     const long = await page.eval(`${W}.longTasks.length`);
-    // "Mark as read" and "Mark as not read": the bar's first two plain buttons with no title ("Edit…",
-    // first since session 34, and "⋯" have one)
-    await page.eval(
-      `(() => { const plain = [...document.querySelectorAll(".selection-bar button.secondary:not(.danger)")].filter((b) => !b.title); document.querySelector("[data-run-read]")?.removeAttribute("data-run-read"); plain[${read ? 0 : 1}].dataset.runRead = ""; return 0; })()`,
-    );
-    await page.clickOn("[data-run-read]");
+    // "Mark as read": the bar's first plain button with no title ("Edit…", first since session 34,
+    // and "⋯" have one); "Mark as not read", in the bar's "⋯" since session 38
+    if (read) {
+      await page.eval(
+        `(() => { const plain = [...document.querySelectorAll(".selection-bar button.secondary:not(.danger)")].filter((b) => !b.title); document.querySelector("[data-run-read]")?.removeAttribute("data-run-read"); plain[0].dataset.runRead = ""; return 0; })()`,
+      );
+      await page.clickOn("[data-run-read]");
+    } else {
+      await page.clickOn(".selection-bar button[aria-haspopup='menu'][title]");
+      await page.eval(`${W}.drawnWhen(() => document.querySelector('.context-menu [data-key="markUnread"]'))`);
+      await page.clickOn('.context-menu [data-key="markUnread"]');
+    }
     const drawn = await page.eval(`${W}.drawnWhen(() => ${read ? "" : "!"}document.querySelector('[data-book="${id}"] .read-mark'))`);
     await sleep(2000);
     const { click, tasks } = await page.eval(`({ click: ${W}.lastClick, tasks: ${W}.longTasks.slice(${long}) })`);

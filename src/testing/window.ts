@@ -17,6 +17,8 @@ import { cleanup } from "@testing-library/react";
 import { clearMocks } from "@tauri-apps/api/mocks";
 import { forgetAll } from "../messages";
 import { forgetJobs } from "../underWay";
+import { forgetPlugged } from "../plugged";
+import { dragEnded } from "../dragging";
 
 export const WINDOW = { width: 1000, height: 700 };
 
@@ -108,4 +110,6 @@ afterEach(async () => {
   // (what was said is kept by the window, not by the page drawn)
   forgetAll();
   forgetJobs();
+  forgetPlugged();
+  dragEnded();
 });

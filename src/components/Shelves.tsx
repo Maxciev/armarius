@@ -65,10 +65,12 @@ interface NavProps {
   onAll: () => void;
   onOpen: (id: string) => void;
   onMenu?: ShelfMenuOpener;
+  /** What a pinned shelf takes to be a place to drop books on, while books are dragged (see `dragging.ts`). */
+  dropOn?: (shelf: Shelf) => object;
 }
 
 /** In the menu: "Shelves", and under it the shelves pinned there. */
-export function ShelvesNav({ shelves, active, onAll, onOpen, onMenu }: NavProps) {
+export function ShelvesNav({ shelves, active, onAll, onOpen, onMenu, dropOn }: NavProps) {
   const { t, i18n } = useTranslation();
   const number = new Intl.NumberFormat(i18n.language);
   const pinned = shelves.filter((s) => s.pinned);
@@ -87,6 +89,7 @@ export function ShelvesNav({ shelves, active, onAll, onOpen, onMenu }: NavProps)
             onClick={() => onOpen(shelf.id)}
             onContextMenu={menuOn(shelf, onMenu)}
             title={shelf.name}
+            {...dropOn?.(shelf)}
           >
             <bdi>{shelf.name}</bdi> <span className="count">{number.format(shelf.books.length)}</span>
           </button>

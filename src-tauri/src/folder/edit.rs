@@ -595,7 +595,17 @@ pub(crate) fn remove_noted(library: &Path, data: &Path, id: i64, system: &dyn Fn
         return Err(AppError::new("badCard", dir.display()));
     }
     let (uuid, title) = card.map(|card| (card.id, card.title)).unwrap_or_default();
-    let (gone, entry) = bin::away_noted(library, &dir, None, bin::Kind::Book, &title, system).map_err(|e| AppError::new("trashFailed", e))?;
+    // the row marked to be read again before the folder goes, taken away after it: killed between
+    // the two, the next opening reads the folder again and drops the row (`cut_while_writing`)
+    let times = index::moving(data, &[id])?;
+    let (gone, entry) = match bin::away_noted(library, &dir, None, bin::Kind::Book, &title, system) {
+        Ok(away) => away,
+        Err(e) => {
+            index::moved(data, &[], &times)?;
+            return Err(AppError::new("trashFailed", e));
+        }
+    };
+    super::cut_point();
     if let Some(author) = dir.parent() {
         let _ = fs::remove_dir(author);
     }
