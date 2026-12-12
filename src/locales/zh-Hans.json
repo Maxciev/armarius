@@ -172,6 +172,7 @@
     "never": "尚未检查您的系列。",
     "checkNow": "立即检查",
     "summary": "已检查 {{checked, number}} · 未找到 {{notFound, number}} · 错误 {{errors, number}}",
+    "found": "你的系列中的新书：{{n, number}}",
     "noKey": "没有 Hardcover 密钥时只查询 ISFDB 和 Wikidata，部分系列将无法找到。",
     "openSettings": "添加密钥",
     "noSignIn": "没有 Hardcover 时只查询 ISFDB 和 Wikidata，有些系列将找不到。",

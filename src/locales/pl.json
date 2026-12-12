@@ -193,6 +193,7 @@
     "never": "Twoje serie nie zostały jeszcze sprawdzone.",
     "checkNow": "Sprawdź teraz",
     "summary": "Sprawdzono: {{checked, number}} · nie znaleziono: {{notFound, number}} · błędy: {{errors, number}}",
+    "found": "Nowe książki w Twoich seriach: {{n, number}}",
     "noKey": "Bez klucza Hardcover używane są tylko ISFDB i Wikidata, a niektóre serie nie zostaną znalezione.",
     "openSettings": "Dodaj klucz",
     "noSignIn": "Bez Hardcover odpytywane są tylko ISFDB i Wikidata, a niektóre serie nie zostaną znalezione.",

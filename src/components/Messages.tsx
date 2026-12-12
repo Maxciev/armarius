@@ -1,18 +1,56 @@
-// What happened, as the window shows it (see `messages.ts`): the newest message at the top of the
+// What happened, as the window shows it (see `messages.ts`): the newest message at the bottom of the
 // page, and the list of all of them behind the button "Messages" at the bottom of the menu.
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { putAway, seen, forgetAll, useSaid, type Next, type Said } from "../messages";
 import { OVER, useDismiss } from "../popover";
 
 /**
- * How long a message stays at the top of the page: longer for a failure. It stays in the list,
- * and a failure not seen there is counted on the button "Messages" (the top of the page must not
- * hide the reader's buttons for good).
+ * How long a message stays at the bottom of the page: longer for a failure. It stays in the list,
+ * and a failure not seen there is counted on the button "Messages" (a message must not hide what
+ * is under it for good).
  */
 const SHOWN_FOR = 15_000;
 const FAILURE_SHOWN_FOR = 45_000;
+
+/** What may sit at the bottom of the page, with buttons a message must not cover. */
+const AT_THE_BOTTOM = ":scope > .selection-bar, :scope > .reading-layer .reading-foot";
+
+/**
+ * How far above the bottom of the page a message must stand to clear what sits there (the bar of
+ * the books chosen, the reader's foot), followed as they come, go and change size; null when
+ * nothing is there. Measured, as the bar of the books chosen takes two lines in a narrow window.
+ */
+function useLift(place: RefObject<HTMLElement | null>, on: boolean): number | null {
+  const [lift, setLift] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    const page = place.current?.parentElement;
+    if (!on || !page) return;
+    const sized = new ResizeObserver(() => measure());
+    const measure = () => {
+      const bottom = page.getBoundingClientRect().bottom;
+      let top = bottom;
+      for (const there of page.querySelectorAll<HTMLElement>(AT_THE_BOTTOM)) top = Math.min(top, there.getBoundingClientRect().top);
+      setLift(top < bottom ? bottom - top : null);
+    };
+    const follow = () => {
+      sized.disconnect();
+      sized.observe(page);
+      page.querySelectorAll<HTMLElement>(AT_THE_BOTTOM).forEach((there) => sized.observe(there));
+      measure();
+    };
+    // (what comes and goes is a child of the page: the bar, the reader)
+    const came = new MutationObserver(follow);
+    came.observe(page, { childList: true });
+    follow();
+    return () => {
+      came.disconnect();
+      sized.disconnect();
+    };
+  }, [place, on]);
+  return lift;
+}
 
 function When({ at }: { at: number }) {
   const { i18n } = useTranslation();
@@ -52,13 +90,16 @@ function Body({ said, onNext }: { said: Said; onNext?: () => void }) {
 }
 
 /**
- * The newest message, at the top of the page: read out as it comes (`role="status"`, and
+ * The newest message, at the bottom of the page, clear of its title and its buttons, of the bar of
+ * the books chosen and of the reader's foot (`useLift`): read out as it comes (`role="status"`, and
  * `role="alert"` for a failure), and closed with its button.
  */
 export function SaidNow() {
   const { t } = useTranslation();
   const { list, shown } = useSaid();
   const said = shown === null ? undefined : list.find((m) => m.id === shown);
+  const place = useRef<HTMLDivElement>(null);
+  const lift = useLift(place, !!said);
   useEffect(() => {
     if (!said) return;
     const timer = window.setTimeout(() => putAway(said.id), said.failed ? FAILURE_SHOWN_FOR : SHOWN_FOR);
@@ -66,7 +107,7 @@ export function SaidNow() {
   }, [said]);
   // (the place is always there, so that what comes into it is read out)
   return (
-    <div className="said-place" aria-live="polite">
+    <div ref={place} className="said-place" aria-live="polite" style={said && lift !== null ? { bottom: lift + 10 } : undefined}>
       {said ? (
         <div key={said.id} className={said.failed ? "toast toast-failed" : "toast"} role={said.failed ? "alert" : "status"}>
           <Body said={said} onNext={() => putAway(said.id)} />

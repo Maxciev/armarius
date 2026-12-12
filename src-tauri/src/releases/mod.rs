@@ -132,6 +132,10 @@ pub struct RunSummary {
     pub not_found: usize,
     pub errors: usize,
     pub cancelled: bool,
+    /// Volumes not owned that this check saw for the first time, in series checked before: what
+    /// the window tells of (a check that found nothing new says nothing).
+    #[serde(default)]
+    pub found: usize,
     /// Hardcover refused the key (what it answered): the check went on without Hardcover.
     #[serde(default)]
     pub key_refused: Option<String>,
@@ -642,6 +646,11 @@ pub(crate) fn clean_date(raw: Option<String>) -> Option<String> {
 
 pub fn load(data: &Path) -> Store {
     let mut store: Store = fs::read_to_string(store_path(data)).ok().and_then(|text| serde_json::from_str(&text).ok()).unwrap_or_default();
+    // versions up to 0.7 kept as the last check one that checked nothing (nothing was due), and the
+    // window said "0 checked" of it: it is no check
+    if store.last_run.as_ref().is_some_and(|run| run.checked == 0) {
+        store.last_run = None;
+    }
     // results kept by an earlier version may hold something that is not a date
     for unit in store.units.values_mut() {
         for volume in &mut unit.volumes {
@@ -983,6 +992,7 @@ where
         if result.status == UnitStatus::NotFound {
             summary.not_found += 1;
         }
+        summary.found += came_now(&result, at);
         summary.checked += 1;
         done += 1;
         store.units.insert(unit.key.clone(), result.clone());
@@ -990,11 +1000,26 @@ where
         emit(Event::Unit { unit: result });
     }
     summary.finished_at = now();
-    store.last_run = Some(summary.clone());
-    save(data, &store)?;
-    emit(Event::Progress { done, total, current: String::new() });
+    // A check that checked nothing (nothing was due, or it was stopped before its first series)
+    // is not the last check: the one before stays, with what it said.
+    if summary.checked > 0 {
+        store.last_run = Some(summary.clone());
+        save(data, &store)?;
+    }
+    if total > 0 {
+        emit(Event::Progress { done, total, current: String::new() });
+    }
     emit(Event::Done { summary: summary.clone() });
     Ok(summary)
+}
+
+/// The volumes of this result not owned that its check saw for the first time, in a series
+/// checked before (on a first check every volume is seen for the first time: none is new).
+fn came_now(result: &UnitResult, at: u64) -> usize {
+    if result.status != UnitStatus::Ok {
+        return 0;
+    }
+    result.volumes.iter().filter(|v| v.status != VolumeStatus::Owned && !v.extra && v.first_seen >= at && v.first_seen > result.first_checked_at).count()
 }
 
 #[cfg(test)]
@@ -1282,6 +1307,72 @@ mod tests {
             pubdate: Some(pubdate.into()),
             ..Book::default()
         }
+    }
+
+    #[test]
+    fn a_check_with_nothing_due_says_nothing_and_keeps_the_last_one() {
+        let data = std::env::temp_dir().join(format!("armarius-releases-nothing-due-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&data);
+        fs::create_dir_all(&data).unwrap();
+        let before = RunSummary { started_at: 10, finished_at: 20, checked: 3, ..Default::default() };
+        save(&data, &Store { units: BTreeMap::new(), last_run: Some(before) }).unwrap();
+        let books = vec![book(1, "Mort", "Terry Pratchett", Some("Discworld"), 4.0, None, "1987-11-12")];
+        // the watch "on request": no series is due unless asked
+        let current = Settings { watch_frequency: settings::WatchFrequency::Off, ..Settings::default() };
+        let events = std::sync::Mutex::new(Vec::new());
+        let summary = run(&data, &books, &current, false, None, &Arc::new(AtomicBool::new(false)), |event| events.lock().unwrap().push(event)).unwrap();
+        assert_eq!((summary.checked, summary.found), (0, 0));
+        // no progress, which the window would show as a check under way: only its end
+        let events = events.into_inner().unwrap();
+        assert!(matches!(events.as_slice(), [Event::Done { summary }] if summary.checked == 0), "{events:?}");
+        // the last check is still the one that checked something
+        assert_eq!(load(&data).last_run.map(|r| r.checked), Some(3));
+        // one that checked nothing, as versions up to 0.7 kept it, is no last check
+        save(&data, &Store { units: BTreeMap::new(), last_run: Some(RunSummary { started_at: 30, finished_at: 30, ..Default::default() }) }).unwrap();
+        assert!(load(&data).last_run.is_none());
+        let _ = fs::remove_dir_all(&data);
+    }
+
+    #[test]
+    fn counts_the_volumes_seen_for_the_first_time() {
+        let volume = |title: &str, status, first_seen, extra| Volume {
+            position: 1.0,
+            title: title.into(),
+            date: None,
+            year: None,
+            url: None,
+            status,
+            owned_book_id: None,
+            first_seen,
+            extra,
+            publisher: None,
+            isbn: None,
+            authors: Vec::new(),
+        };
+        let result = |first_checked_at, volumes| UnitResult {
+            key: "discworld".into(),
+            series: "Discworld".into(),
+            cycle: None,
+            status: UnitStatus::Ok,
+            source: None,
+            source_name: None,
+            source_url: None,
+            error: None,
+            checked_at: 500,
+            first_checked_at,
+            by_cycle: false,
+            volumes,
+        };
+        let volumes = vec![
+            volume("Mort", VolumeStatus::Owned, 500, false),
+            volume("Missing since before", VolumeStatus::Missing, 100, false),
+            volume("Missing now", VolumeStatus::Missing, 500, false),
+            volume("Announced now", VolumeStatus::Upcoming, 500, false),
+            volume("A novella now", VolumeStatus::Missing, 500, true),
+        ];
+        assert_eq!(came_now(&result(100, volumes.clone()), 500), 2);
+        // a series checked for the first time: everything is seen for the first time, nothing is new
+        assert_eq!(came_now(&result(500, volumes), 500), 0);
     }
 
     fn with_authors(mut volume: RawVolume, authors: &[&str]) -> RawVolume {
