@@ -1,6 +1,7 @@
 {
   "nav": {
     "main": "Navigazione principale",
+    "home": "Home",
     "library": "Biblioteca",
     "series": "Serie",
     "authors": "Autori",
@@ -9,6 +10,11 @@
     "duplicates": "Doppioni",
     "settings": "Impostazioni",
     "reader": "E-reader"
+  },
+  "home": {
+    "reading": "Continua a leggere",
+    "newInSeries": "Novità nelle tue serie",
+    "all": "Vedi tutto"
   },
   "search": {
     "label": "Cerca",
@@ -401,6 +407,12 @@
         "plain": "L’immagine ripetuta così com’è: adatto solo se è stata fatta per ripetersi.",
         "cover": "L’immagine una sola volta, estesa su tutto lo sfondo; i bordi possono essere ritagliati."
       }
+    },
+    "opening": "Pagina all’apertura",
+    "openingWays": {
+      "reading": "Home quando un libro è in lettura",
+      "home": "Home",
+      "library": "Biblioteca"
     }
   },
   "buy": {

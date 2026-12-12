@@ -63,6 +63,11 @@ export function Sidebar({ lib, typed, searchRef, onSearch, page, setView, bookCo
 
         <ul className="nav">
           <li>
+            <button type="button" className={page.kind === "home" ? "nav-item active" : "nav-item"} onClick={() => setView({ kind: "home" })} disabled={!lib}>
+              {t("nav.home")}
+            </button>
+          </li>
+          <li>
             <button
               type="button"
               className={page.kind === "library" || (page.kind === "shelf" && page.by === "cycle") ? "nav-item active" : "nav-item"}

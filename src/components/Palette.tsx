@@ -36,9 +36,10 @@ interface Doers {
 /** The palette: every page and every action, by its name. */
 function paletteCommands(t: TFunction, { library, bookShown, setView, addBooks, searchRef, travel, rescan, startWatch }: Doers): Command[] {
   const { editable, listed, listAwaited, chooseAll, showAs, setSort, setByRelevance } = library;
-  const go = (kind: "library" | "series" | "authors" | "shelves" | "missing" | "sort" | "reader" | "settings", label: string): Command => ({ key: kind, label, run: () => setView({ kind }) });
+  const go = (kind: "home" | "library" | "series" | "authors" | "shelves" | "missing" | "sort" | "reader" | "settings", label: string): Command => ({ key: kind, label, run: () => setView({ kind }) });
   const ctrl = keyName(t, "ctrl");
   return [
+    go("home", t("nav.home")),
     go("library", t("nav.library")),
     go("series", t("nav.series")),
     go("authors", t("nav.authors")),
