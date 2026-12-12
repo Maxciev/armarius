@@ -601,6 +601,10 @@
     "readingBooks": "更新后正在重新读取书库文件夹：已找到 {{total, number}} 本书…",
     "readingCards": "正在读取书籍卡片：{{done, number}} / {{total, number}}",
     "readingCovers": "正在重新生成缩略图：{{done, number}} / {{total, number}}",
+    "readingOpening": "正在打开书库索引…",
+    "readingFolders": "正在查看作者文件夹：{{done, number}} / {{total, number}}",
+    "readingWriting": "正在写入索引：{{done, number}} / {{total, number}}",
+    "readingOrder": "正在整理索引顺序：书名、作者、系列…",
     "readingFailed": "无法重新读取书库文件夹（{{detail}}）。显示的是 Armarius 已经知道的书；下次打开时会再试一次。",
     "rescanDone_other": "文件夹中有 {{n}} 本书。新增：{{added}}，更改：{{updated}}，移除：{{removed}}。"
   },

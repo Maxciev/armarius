@@ -15,9 +15,16 @@ export interface Adoption {
 
 /** Where a folder taken as the library is, in words (shown with what is being done, `UnderWay.tsx`). */
 export function adoptionLabel(t: TFunction, language: string, p: AdoptProgress | null): string {
-  if (!p || p.step === "read" || !p.total) return t("welcome.stepRead");
-  // "index": the cards read into the index (the thumbnails are made once the library is open)
-  if (p.step === "index") return t("folder.readingCards", { done: p.done, total: p.total });
+  if (!p || p.step === "read") return t("welcome.stepRead");
+  // the reading of the folder into the index, in the words of the first opening after an
+  // update (the thumbnails are made once the library is open)
+  if (p.step === "opening") return t("folder.readingOpening");
+  if (p.step === "order") return t("folder.readingOrder");
+  if (!p.total) return t("welcome.stepRead");
+  const counted = { done: p.done, total: p.total };
+  if (p.step === "folders") return t("folder.readingFolders", counted);
+  if (p.step === "index") return t("folder.readingCards", counted);
+  if (p.step === "writing") return t("folder.readingWriting", counted);
   const nf = new Intl.NumberFormat(language);
   return t("welcome.stepCards", { done: nf.format(p.done), total: nf.format(p.total) });
 }

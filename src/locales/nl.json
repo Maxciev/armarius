@@ -620,6 +620,10 @@
     "readingBooks": "De bibliotheekmap wordt na de update opnieuw gelezen: {{total, number}} boeken gevonden…",
     "readingCards": "De kaarten van de boeken worden gelezen: {{done, number}} van {{total, number}}",
     "readingCovers": "De miniaturen worden opnieuw gemaakt: {{done, number}} van {{total, number}}",
+    "readingOpening": "De index van de bibliotheek wordt geopend…",
+    "readingFolders": "De mappen van de auteurs worden doorgelopen: {{done, number}} van {{total, number}}",
+    "readingWriting": "De index wordt geschreven: {{done, number}} van {{total, number}}",
+    "readingOrder": "De index wordt geordend: titels, auteurs, reeksen…",
     "readingFailed": "De bibliotheekmap kon niet opnieuw worden gelezen ({{detail}}). De getoonde boeken zijn die Armarius al kende; bij de volgende keer openen probeert het opnieuw.",
     "rescanDone_one": "{{n}} boek in de map. Toegevoegd: {{added}}, gewijzigd: {{updated}}, verwijderd: {{removed}}.",
     "rescanDone_other": "{{n}} boeken in de map. Toegevoegd: {{added}}, gewijzigd: {{updated}}, verwijderd: {{removed}}."

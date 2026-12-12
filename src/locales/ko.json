@@ -601,6 +601,10 @@
     "readingBooks": "업데이트 후 서재 폴더를 다시 읽는 중: 책 {{total, number}}권을 찾았습니다…",
     "readingCards": "책 카드를 읽는 중: {{total, number}}권 중 {{done, number}}권",
     "readingCovers": "미리보기 이미지를 다시 만드는 중: {{total, number}}개 중 {{done, number}}개",
+    "readingOpening": "서재 색인을 여는 중…",
+    "readingFolders": "저자 폴더를 살펴보는 중: {{total, number}}개 중 {{done, number}}개",
+    "readingWriting": "색인을 쓰는 중: {{total, number}}권 중 {{done, number}}권",
+    "readingOrder": "색인을 정리하는 중: 제목, 저자, 시리즈…",
     "readingFailed": "서재 폴더를 다시 읽지 못했습니다({{detail}}). 표시된 책은 Armarius가 이미 알고 있던 책입니다. 다음에 열 때 다시 시도합니다.",
     "rescanDone_other": "폴더에 책 {{n}}권이 있습니다. 추가: {{added}}, 변경: {{updated}}, 삭제: {{removed}}."
   },
