@@ -1872,12 +1872,14 @@ mod tests {
         let told = std::sync::Mutex::new(Vec::new());
         let done = rescan(&data, |step| told.lock().unwrap().push((step.step, step.done, step.total))).unwrap();
         let told = told.into_inner().unwrap();
-        // what the opening's reading sends the window: the folders found, the cards read, the covers made
+        // what the opening's reading sends the window: the folders found, the cards read, the index
+        // written, the covers made
         assert_eq!(told.first(), Some(&("books", 0, 30)));
         assert!(told.contains(&("cards", 0, 30)) && told.contains(&("cards", 30, 30)), "{told:?}");
+        assert!(told.contains(&("index", 0, 30)) && told.contains(&("index", 30, 30)), "{told:?}");
         assert_eq!(told.last(), Some(&("covers", 30, 30)));
         let order: Vec<&str> = told.iter().map(|(step, _, _)| *step).collect();
-        assert!(order.is_sorted_by_key(|step| ["books", "cards", "covers"].iter().position(|s| s == step)), "{order:?}");
+        assert!(order.is_sorted_by_key(|step| ["books", "cards", "index", "covers"].iter().position(|s| s == step)), "{order:?}");
         assert!(told.iter().all(|(_, n, total)| n <= total));
         assert_eq!((done.report.books, done.report.updated, done.report.thumbs_made), (30, 30, 30));
         assert_eq!(done.view.books, books.len());

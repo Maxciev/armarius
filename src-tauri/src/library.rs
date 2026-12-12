@@ -686,8 +686,9 @@ pub(crate) mod tests {
         // the reading said how far it had gone, each step in turn
         let steps = lock(&steps).clone();
         assert_eq!(steps.first(), Some(&("books", 0, 30)));
-        // … to the last card: the thumbnails are made once the library is open, without holding it
-        assert_eq!(steps.last(), Some(&("cards", 30, 30)));
+        assert!(steps.contains(&("cards", 30, 30)));
+        // … to the index written: the thumbnails are made once the library is open, without holding it
+        assert_eq!(steps.last(), Some(&("index", 30, 30)));
         assert!(!steps.iter().any(|(step, _, _)| *step == "covers"));
         index::wait_for_thumbs(&data);
         // the thumbnails named by number were 0.4.0's: gone, and made again under the card's name
