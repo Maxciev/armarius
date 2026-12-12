@@ -44,12 +44,10 @@ interface Props {
   shelves: Shelf[];
   onShelfMenu: (shelf: Shelf, at: Point) => void;
   missingCount: number;
-  /** Books never organized. */
-  todoCount: number;
   under: Parameters<typeof UnderWay>[0];
 }
 
-export function Sidebar({ lib, typed, searchRef, onSearch, page, setView, bookCount, groupCounts, shelves, onShelfMenu, missingCount, todoCount, under }: Props) {
+export function Sidebar({ lib, typed, searchRef, onSearch, page, setView, bookCount, groupCounts, shelves, onShelfMenu, missingCount, under }: Props) {
   const { t, i18n } = useTranslation();
   const number = new Intl.NumberFormat(i18n.language);
   return (
@@ -104,7 +102,7 @@ export function Sidebar({ lib, typed, searchRef, onSearch, page, setView, bookCo
           <li className="nav-separator" role="separator" />
           <li>
             <button type="button" className={page.kind === "sort" ? "nav-item active" : "nav-item"} onClick={() => setView({ kind: "sort" })}>
-              {t("nav.toSort")} <span className="count">{todoCount ? number.format(todoCount) : ""}</span>
+              {t("nav.toSort")}
             </button>
           </li>
           <li>
