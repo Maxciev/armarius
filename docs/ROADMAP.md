@@ -151,7 +151,7 @@ Done on 2026-12-02 (see the journal): every field searched, by field for those w
 - (0.8) The Library's head: seven groups of buttons, on two lines in a window 1,440 wide. Read and unread and the language go into "Filters"; one menu for the order, the same for the wall and the table. Shelves are in the menu and in the head: one place.
 - Settings is one long page that opens on some thirty swatches: a list of its parts; "Soon" removed; importing a theme and "Make your own with your AI" under "Advanced"; each e-reader's colour on the E-readers page; Hardcover and the Google Books key together as "Sources".
 - A book's page: six buttons of the same weight, then six lines about the cover engine. "Read" and "Mark as read" first, the rest in a menu, the engine explained when it is asked for.
-- In the code: the Library page and the column leave `App.tsx`; one helper for what some sixty commands repeat in `lib.rs`.
+- In the code: one helper for what some sixty commands repeat in `lib.rs`.
 
 ### Seen and reached by everyone
 
