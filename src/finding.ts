@@ -11,7 +11,8 @@ import type { Book, Gone, LibraryView } from "./types";
 import { bookLanguageKeys, languageCounts, normalize, personOf, year } from "./library";
 import { normalizeLanguage } from "./metadata/languages";
 import i18n from "i18next";
-import { say, sayFailed } from "./messages";
+import { sayFailed } from "./messages";
+import { sayDone } from "./undo";
 import type { KnownReader } from "./readers";
 import { newBooks, touches, useLibraryEvents, COUNTED, type LibraryEvents } from "./libraryEvents";
 
@@ -524,6 +525,8 @@ export interface Shelves {
   put: (id: string, books: number[], on: boolean) => Promise<Shelf | null>;
   /** Removes a shelf: where its file went (`false` when it could not be removed). */
   remove: (id: string) => Promise<Gone | false>;
+  /** Reads the shelves again (a gesture taken back changed one). */
+  reload: () => void;
 }
 
 /**
@@ -537,7 +540,7 @@ export interface Shelves {
  */
 export function sayPut(shelf: Shelf, asked: number[], on: boolean): void {
   const missed = on ? asked.filter((id) => !shelf.books.includes(id)).length : 0;
-  if (!missed || missed < asked.length) say(i18n.t(on ? "shelves.added" : "shelves.takenOff", { name: shelf.name }));
+  if (!missed || missed < asked.length) void sayDone(i18n.t(on ? "shelves.added" : "shelves.takenOff", { name: shelf.name }));
   if (missed) sayFailed(i18n.t("shelves.notKnown", { name: shelf.name }));
 }
 
@@ -553,8 +556,8 @@ export function useShelves(lib: LibraryView | null, events: LibraryEvents, onErr
     setList([]);
   }, [hasLib]);
   const smart = list.some((shelf) => !!shelf.search);
-  useLibraryEvents(events, (event) => {
-    if (!newBooks(event) && !smart) return;
+  /** Reads the shelves again; an answer older than a change made since is dropped. */
+  const reload = useCallback(() => {
     const mine = ++turn.current;
     invoke<Shelf[]>("shelves")
       .then((found) => {
@@ -563,6 +566,10 @@ export function useShelves(lib: LibraryView | null, events: LibraryEvents, onErr
       .catch((e) => {
         if (mine === turn.current) sayFailed(i18n.t("said.shelvesNotRead"), e);
       });
+  }, []);
+  useLibraryEvents(events, (event) => {
+    if (!newBooks(event) && !smart) return;
+    reload();
   });
   /** Runs a change and puts the shelf it gives back in its place in the list. */
   const settle = useCallback(
@@ -586,6 +593,7 @@ export function useShelves(lib: LibraryView | null, events: LibraryEvents, onErr
       create: (name, search, books) => settle("shelf_create", { name, search: search ? { query: search.query.trim(), filters: tidy(search.filters) } : null, books }),
       change: (id, change) => settle("shelf_change", { id, change: change.search ? { ...change, search: { query: change.search.query.trim(), filters: tidy(change.search.filters) } } : change }),
       put: (id, books, on) => settle("shelf_put", { id, books, on }),
+      reload,
       remove: async (id) => {
         try {
           // (null: it was gone already, which is as good)
@@ -599,6 +607,6 @@ export function useShelves(lib: LibraryView | null, events: LibraryEvents, onErr
         }
       },
     }),
-    [list, settle, onError],
+    [list, settle, onError, reload],
   );
 }

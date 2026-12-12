@@ -72,6 +72,8 @@ function lineOf(t: TFunction, language: string, work: Work): Omit<Line, "key" | 
         step: new Intl.NumberFormat(language, { style: "percent", maximumFractionDigits: 0 }).format(work.percent / 100),
         part: work.percent / 100,
       };
+    case "undoing":
+      return { what: t(work.back ? "work.undoing" : "work.redoing"), step: of(work.done, work.total), part: part(work.done, work.total) };
   }
 }
 

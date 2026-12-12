@@ -212,6 +212,12 @@ pub fn put(library: &Path, data: &Path, id: &str, books: &[i64], on: bool, now: 
     show(library, data, kept, now)
 }
 
+/// The books put by hand on a shelf (their cards' ids), as its file holds them now: what the
+/// journal of gestures looks at before books are put on it or taken off (`undo.rs`).
+pub fn hand_books(library: &Path, id: &str) -> AppResult<Vec<String>> {
+    read(library, id).map(|kept| kept.books)
+}
+
 /// Removes a shelf, as a book: its file goes to the system's recycle bin, or to the library's
 /// own where the disk has none. Its books stay in the library. Where it went; None when it was
 /// gone already.

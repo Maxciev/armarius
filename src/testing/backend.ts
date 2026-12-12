@@ -70,6 +70,22 @@ export function madeUpBooks(count = 24): Book[] {
   });
 }
 
+/** What the books and the shelves were, before or after a gesture. */
+interface Snapshot {
+  books: Book[];
+  shelves: Shelf[];
+}
+
+/** A gesture of the journal, as this stand-in keeps it. */
+export interface Gesture {
+  number: number;
+  what: { kind: string; count: number; name: string };
+  ids: number[];
+  before: Snapshot;
+  after: Snapshot;
+  done: boolean;
+}
+
 export class Backend {
   books: Book[];
   shelves: Shelf[] = [];
@@ -259,8 +275,79 @@ export class Backend {
       case "check_releases":
       case "cancel_releases":
         return false;
+      case "gesture_last": {
+        const found = this.lastGesture(!!args.back);
+        return found ? { number: found.number, what: found.what } : null;
+      }
+      case "gesture_turn":
+        return this.turnGesture(!!args.back, (args.number as number | null) ?? null);
+      case "cancel_gesture_turn":
+        return null;
     }
     return null;
+  }
+
+  // ---- The journal of gestures (`folder/undo.rs`), kept here as what the books and the shelves
+  // were before each gesture and after it.
+
+  /** The gestures made, oldest first: `done` until taken back. */
+  readonly gestures: Gesture[] = [];
+
+  private snapshot(): Snapshot {
+    return { books: this.books.map((b) => ({ ...b })), shelves: this.shelves.map((s) => ({ ...s, books: [...s.books] })) };
+  }
+
+  private gestureOf(cmd: string, args: Record<string, unknown>): { kind: string; ids: number[]; shelf?: string } | null {
+    switch (cmd) {
+      case "book_update":
+        return { kind: "edit", ids: [Number(args.id)] };
+      case "book_set_cover":
+      case "book_cover_from_web":
+      case "book_use_spare":
+        return { kind: "cover", ids: [Number(args.id)] };
+      case "book_set_read":
+        return { kind: args.read ? "read" : "unread", ids: [Number(args.id)] };
+      case "book_remove":
+        return { kind: "remove", ids: [Number(args.id)] };
+      case "books_to_each":
+        return { kind: String(args.what), ids: (args.books as { id: number }[]).map((b) => b.id) };
+      case "shelf_put":
+        return { kind: args.on ? "shelfOn" : "shelfOff", ids: (args.books as number[]) ?? [], shelf: String(args.id) };
+    }
+    return null;
+  }
+
+  private note(gesture: { kind: string; ids: number[]; shelf?: string }, before: Snapshot) {
+    const one = gesture.ids.length === 1 ? before.books.find((b) => b.id === gesture.ids[0]) : undefined;
+    const shelf = gesture.shelf ? before.shelves.find((s) => s.id === gesture.shelf) : undefined;
+    // a gesture made drops those taken back
+    const kept = this.gestures.filter((g) => g.done);
+    this.gestures.splice(0, this.gestures.length, ...kept);
+    this.gestures.push({
+      number: (this.gestures[this.gestures.length - 1]?.number ?? 0) + 1,
+      what: { kind: gesture.kind, count: gesture.ids.length, name: shelf?.name ?? one?.title ?? "" },
+      ids: gesture.ids,
+      before,
+      after: this.snapshot(),
+      done: true,
+    });
+  }
+
+  private lastGesture(back: boolean, number: number | null = null): Gesture | undefined {
+    return [...this.gestures].reverse().find((g) => (back ? g.done && (number === null || g.number === number) : !g.done));
+  }
+
+  private turnGesture(back: boolean, number: number | null) {
+    const none = { number: null, what: null, count: 0, changed: [], gone: [], shelves: false, left: [], kept: false, stopped: false };
+    const found = this.lastGesture(back, number);
+    if (!found) return none;
+    const to = back ? found.before : found.after;
+    this.books = to.books.map((b) => ({ ...b }));
+    this.shelves = to.shelves.map((s) => ({ ...s, books: [...s.books] }));
+    found.done = !back;
+    const changed = this.books.filter((b) => found.ids.includes(b.id));
+    const gone = found.ids.filter((id) => !this.books.some((b) => b.id === id));
+    return { ...none, number: found.number, what: found.what, count: found.ids.length, changed, gone, shelves: found.what.kind.startsWith("shelf") };
   }
 
   /** Puts this stand-in in place of Tauri, for the test that runs. */
@@ -276,7 +363,15 @@ export class Backend {
           throw { code: "internal", detail: `${cmd}: the window is sent no command's every book` };
         }
         const own = this.answers.get(cmd);
-        return own ? own(args) : this.ownAnswer(cmd, args);
+        const gesture = this.gestureOf(cmd, args);
+        if (!gesture) return own ? own(args) : this.ownAnswer(cmd, args);
+        const before = this.snapshot();
+        const answered = own ? own(args) : this.ownAnswer(cmd, args);
+        const note = <T>(result: T) => {
+          this.note(gesture, before);
+          return result;
+        };
+        return answered instanceof Promise ? answered.then(note) : note(answered);
       },
       { shouldMockEvents: true },
     );

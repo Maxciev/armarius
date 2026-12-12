@@ -196,6 +196,8 @@ export interface WindowKeys {
   chooseAll: () => boolean;
   remove: (target: EventTarget | null) => void;
   escape: () => void;
+  /** Ctrl+Z takes back the newest gesture (`back`), Ctrl+Shift+Z does it again (see `undo.ts`). */
+  undo: (back: boolean) => void;
 }
 
 /**
@@ -239,6 +241,11 @@ export function useWindowKeys(now: WindowKeys, live: RefObject<{ reading: boolea
         return;
       }
       if (typing(e.target) || e.altKey) return;
+      if (ctrl && letter === "z") {
+        e.preventDefault();
+        now.undo(!e.shiftKey);
+        return;
+      }
       if (ctrl && letter === "a") {
         if (now.chooseAll()) e.preventDefault();
       } else if (e.key === "Delete" && !ctrl) now.remove(e.target);

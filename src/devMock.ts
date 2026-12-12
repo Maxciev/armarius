@@ -1027,4 +1027,102 @@ export function installDevMock() {
     },
     unregisterCallback: () => {},
   };
+
+  // The journal of gestures (`folder/undo.rs`), as this page keeps it: each gesture keeps what the
+  // books, the bin and the shelves were before it and after it, and Ctrl+Z puts the first back
+  // (one book every 40 ms when there are several, to see it under "under way" and stop it).
+  type Snapshot = { read: Set<number>; unread: Set<number>; removed: Set<number>; edits: Map<number, { title: string; authors: string[] }>; shelves: Shelf[] };
+  const snapshot = (): Snapshot => ({
+    read: new Set(readBooks),
+    unread: new Set(unreadBooks),
+    removed: new Set(removedBooks),
+    edits: new Map(bookEdits),
+    shelves: keptShelves.map((s) => ({ ...s, books: [...s.books] })),
+  });
+  const restore = (s: Snapshot) => {
+    for (const [kept, now] of [
+      [s.read, readBooks],
+      [s.unread, unreadBooks],
+      [s.removed, removedBooks],
+    ] as const) {
+      now.clear();
+      for (const id of kept) now.add(id);
+    }
+    bookEdits.clear();
+    for (const [id, edit] of s.edits) bookEdits.set(id, edit);
+    keptShelves.splice(0, keptShelves.length, ...s.shelves.map((shelf) => ({ ...shelf, books: [...shelf.books] })));
+  };
+  type Gesture = { number: number; what: { kind: string; count: number; name: string }; ids: number[]; before: Snapshot; after: Snapshot; done: boolean };
+  const gestures: Gesture[] = [];
+  let turnStopped = false;
+  /** What a command does as a gesture of the journal, or null when it is none. */
+  const gestureOf = async (cmd: string, args: Record<string, unknown> = {}): Promise<{ kind: string; ids: number[]; name: string } | null> => {
+    const titleOf = async (id: number) => (((await libraryView())?.books ?? []) as { id: number; title: string }[]).find((b) => b.id === id)?.title ?? "";
+    const id = Number(args.id);
+    switch (cmd) {
+      case "book_update":
+        return { kind: "edit", ids: [id], name: (args.edit as { title: string }).title };
+      case "book_set_cover":
+      case "book_cover_from_web":
+      case "book_use_spare":
+        return { kind: "cover", ids: [id], name: await titleOf(id) };
+      case "book_set_read":
+        return { kind: args.read ? "read" : "unread", ids: [id], name: await titleOf(id) };
+      case "book_remove":
+        return { kind: "remove", ids: [id], name: await titleOf(id) };
+      case "books_to_each": {
+        const ids = (args.books as { id: number }[]).map((b) => b.id);
+        return { kind: String(args.what), ids, name: ids.length === 1 ? await titleOf(ids[0]) : "" };
+      }
+      case "shelf_put":
+        return { kind: args.on ? "shelfOn" : "shelfOff", ids: (args.books as number[]) ?? [], name: keptShelves.find((s) => s.id === args.id)?.name ?? "" };
+    }
+    return null;
+  };
+  const answer = w.__TAURI_INTERNALS__.invoke;
+  w.__TAURI_INTERNALS__.invoke = async (cmd, args) => {
+    if (cmd === "gesture_last") {
+      const found = args?.back ? [...gestures].reverse().find((g) => g.done) : [...gestures].reverse().find((g) => !g.done);
+      return found ? { number: found.number, what: found.what } : null;
+    }
+    if (cmd === "cancel_gesture_turn") {
+      turnStopped = true;
+      return null;
+    }
+    if (cmd === "gesture_turn") {
+      const back = !!args?.back;
+      const number = args?.number as number | null;
+      const found = back ? [...gestures].reverse().find((g) => g.done && (number === null || g.number === number)) : [...gestures].reverse().find((g) => !g.done);
+      const none = { number: null, what: null, count: 0, changed: [], gone: [], shelves: false, left: [], kept: false, stopped: false };
+      if (!found) return none;
+      turnStopped = false;
+      if (found.ids.length > 1)
+        for (const [at] of found.ids.entries()) {
+          await new Promise((done) => setTimeout(done, 40));
+          emit("gesture-turning", [at + 1, found.ids.length]);
+          if (turnStopped) break;
+        }
+      restore(back ? found.before : found.after);
+      found.done = !back;
+      const books = ((await libraryView())?.books ?? []) as { id: number }[];
+      const changed = books.filter((b) => found.ids.includes(b.id));
+      const gone = found.ids.filter((id) => !books.some((b) => b.id === id));
+      return { ...none, number: found.number, what: found.what, count: found.ids.length, changed, gone, shelves: found.what.kind.startsWith("shelf") };
+    }
+    const gesture = await gestureOf(cmd, args);
+    if (!gesture) return answer(cmd, args);
+    const before = snapshot();
+    const result = await answer(cmd, args);
+    // a gesture made drops those taken back; the journal keeps fifty
+    gestures.splice(0, gestures.length, ...gestures.filter((g) => g.done).slice(-49));
+    gestures.push({
+      number: (gestures[gestures.length - 1]?.number ?? 0) + 1,
+      what: { kind: gesture.kind, count: gesture.ids.length, name: gesture.name },
+      ids: gesture.ids,
+      before,
+      after: snapshot(),
+      done: true,
+    });
+    return result;
+  };
 }

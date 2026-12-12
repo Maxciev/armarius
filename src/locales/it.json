@@ -150,7 +150,10 @@
     "shelfName": "Dai un nome allo scaffale.",
     "shelfSmart": "Uno scaffale intelligente si riempie da solo: non ci si possono mettere libri a mano.",
     "searchNotReady": "La ricerca è in preparazione: la biblioteca viene riletta una volta.",
-    "booksFailed": "Non fatto per questi libri: {{detail}}"
+    "booksFailed": "Non fatto per questi libri: {{detail}}",
+    "changedSince": "Cambiato da allora: lasciato com’è.",
+    "historyGone": "La sua scheda precedente non è più conservata.",
+    "notInBin": "Impossibile toglierlo dal cestino ({{detail}})."
   },
   "missing": {
     "title": "Libri mancanti",
@@ -1271,7 +1274,9 @@
       "space": "Spazio",
       "delete": "Canc",
       "esc": "Esc"
-    }
+    },
+    "undo": "Annulla l’ultima modifica",
+    "redo": "Ripristina ciò che è stato annullato"
   },
   "find": {
     "filters": "Filtri",
@@ -1344,7 +1349,9 @@
     "converting": "Conversione in {{format}}",
     "of": "{{done}} di {{total}}",
     "seeBelow": "In corso: a che punto è, e il modo di fermarlo, sono in fondo al menu.",
-    "opening": "Armarius sta leggendo la cartella della tua biblioteca. A che punto è si vede in fondo al menu."
+    "opening": "Armarius sta leggendo la cartella della tua biblioteca. A che punto è si vede in fondo al menu.",
+    "undoing": "Annullamento",
+    "redoing": "Ripristino"
   },
   "said": {
     "title": "Messaggi",
@@ -1393,5 +1400,32 @@
     "notCopied": "Non è stato possibile copiare.",
     "settingNotSaved": "Questa impostazione non è stata salvata.",
     "signInFailed": "L’accesso a Hardcover non è riuscito."
+  },
+  "gesture": {
+    "edit": "Modificato: «{{name}}»",
+    "cover": "Nuova copertina: «{{name}}»",
+    "readOne": "Segnato come letto: «{{name}}»",
+    "read": "Segnati come letti: {{books}}",
+    "unreadOne": "Segnato come non letto: «{{name}}»",
+    "unread": "Segnati come non letti: {{books}}",
+    "removeOne": "Rimosso: «{{name}}»",
+    "remove": "Rimossi: {{books}}",
+    "shelfOn": "Messi su «{{name}}»: {{books}}",
+    "shelfOff": "Tolti da «{{name}}»: {{books}}",
+    "sent": "Inviati al lettore: {{books}}",
+    "converted": "Convertito in {{name}}",
+    "binEmptied": "Cestino della biblioteca svuotato",
+    "undo": "Annulla",
+    "redo": "Ripristina",
+    "undone": "Annullato — {{what}}",
+    "redone": "Ripristinato — {{what}}",
+    "nothing": "Niente da annullare",
+    "nothingAgain": "Niente da ripristinare",
+    "kept": "{{what}} — non si può annullare",
+    "left": "Alcuni libri sono stati lasciati com’erano: sono cambiati da allora",
+    "stopped": "Fermato. Ctrl+Z annulla il resto.",
+    "notStopped": "Non è stato possibile fermare l’annullamento",
+    "notUndone": "Non è stato possibile annullarlo",
+    "notRedone": "Non è stato possibile ripristinarlo"
   }
 }

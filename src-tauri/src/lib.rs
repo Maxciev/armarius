@@ -358,18 +358,45 @@ async fn book_cover(app: AppHandle, id: i64) -> AppResult<tauri::ipc::Response> 
     tauri::async_runtime::spawn_blocking(move || Ok(tauri::ipc::Response::new(folder::edit::cover(&library_folder(&data)?, &data, id)?))).await.map_err(join_error)?
 }
 
+/// Notes a gesture in the journal of gestures (`folder/undo.rs`), what Ctrl+Z takes back. A
+/// journal that cannot be written loses the gesture's Ctrl+Z, never the gesture: the fault is
+/// noted, and the command's answer stands.
+fn note_gesture(data: &Path, library: &Path, kind: folder::undo::Kind, count: usize, name: &str, ways: Vec<folder::undo::Way>) {
+    let what = folder::undo::What { kind, count, name: name.to_string() };
+    if let Err(fault) = folder::undo::record(data, library, what, ways, now_secs()) {
+        faults::note_error("gestures", &fault);
+    }
+}
+
+/// Runs a writer of one book that notes how its change is taken back, and notes it as a gesture
+/// of `kind`, named by the book's title.
+async fn one_gesture(
+    app: &AppHandle,
+    kind: folder::undo::Kind,
+    write: impl FnOnce(&Path, &Path, &mut Vec<folder::undo::Way>) -> AppResult<calibre::Book> + Send + 'static,
+) -> AppResult<calibre::Book> {
+    let data = data_dir(app)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let library = library_folder(&data)?;
+        let mut ways = Vec::new();
+        let book = write(&library, &data, &mut ways)?;
+        note_gesture(&data, &library, kind, 1, &book.title, ways);
+        Ok(book)
+    })
+    .await
+    .map_err(join_error)?
+}
+
 /// Writes an edit made by hand into the book's card; the earlier card is kept.
 #[tauri::command]
 async fn book_update(app: AppHandle, id: i64, edit: folder::edit::Edit) -> AppResult<calibre::Book> {
-    let data = data_dir(&app)?;
-    tauri::async_runtime::spawn_blocking(move || folder::edit::update(&library_folder(&data)?, &data, id, &edit, now_secs())).await.map_err(join_error)?
+    one_gesture(&app, folder::undo::Kind::Edit, move |library, data, ways| folder::edit::update_noted(library, data, id, &edit, now_secs(), ways)).await
 }
 
 /// Gives the book an image picked by the user as its cover; the earlier cover is kept.
 #[tauri::command]
 async fn book_set_cover(app: AppHandle, id: i64, path: String) -> AppResult<calibre::Book> {
-    let data = data_dir(&app)?;
-    tauri::async_runtime::spawn_blocking(move || folder::edit::set_cover(&library_folder(&data)?, &data, id, Path::new(&path), now_secs())).await.map_err(join_error)?
+    one_gesture(&app, folder::undo::Kind::Cover, move |library, data, ways| folder::edit::set_cover_noted(library, data, id, Path::new(&path), now_secs(), ways)).await
 }
 
 /// The file of an AVIF picture that waits to be decoded, for the window: an "avif-decode" event
@@ -525,8 +552,7 @@ fn cancel_book_cover_search(state: State<'_, CoverSearchState>) {
 /// Gives the book a cover found online; the earlier cover is kept.
 #[tauri::command]
 async fn book_cover_from_web(app: AppHandle, id: i64, cover: sorting::Cover) -> AppResult<calibre::Book> {
-    let data = data_dir(&app)?;
-    tauri::async_runtime::spawn_blocking(move || folder::edit::set_cover_from(&library_folder(&data)?, &data, id, &cover, now_secs(), &folder::apply::download_cover)).await.map_err(join_error)?
+    one_gesture(&app, folder::undo::Kind::Cover, move |library, data, ways| folder::edit::set_cover_from_noted(library, data, id, &cover, now_secs(), &folder::apply::download_cover, ways)).await
 }
 
 /// The covers a book has of its own: the one in use, and those kept in reserve.
@@ -553,15 +579,14 @@ async fn book_cover_reserve(app: AppHandle, id: i64, cover: sorting::Cover) -> A
 /// Makes a cover of the reserve the book's cover; the one it replaces goes into the reserve.
 #[tauri::command]
 async fn book_use_spare(app: AppHandle, id: i64, name: String) -> AppResult<calibre::Book> {
-    let data = data_dir(&app)?;
-    tauri::async_runtime::spawn_blocking(move || folder::edit::use_spare(&library_folder(&data)?, &data, id, &name, now_secs())).await.map_err(join_error)?
+    one_gesture(&app, folder::undo::Kind::Cover, move |library, data, ways| folder::edit::use_spare_noted(library, data, id, &name, now_secs(), ways)).await
 }
 
 /// Marks a book as read, or as not read.
 #[tauri::command]
 async fn book_set_read(app: AppHandle, id: i64, read: bool) -> AppResult<calibre::Book> {
-    let data = data_dir(&app)?;
-    tauri::async_runtime::spawn_blocking(move || folder::edit::set_read(&library_folder(&data)?, &data, id, read, now_secs())).await.map_err(join_error)?
+    let kind = if read { folder::undo::Kind::Read } else { folder::undo::Kind::Unread };
+    one_gesture(&app, kind, move |library, data, ways| folder::edit::set_read_noted(library, data, id, read, now_secs(), ways)).await
 }
 
 /// Undoes the last change made to the book.
@@ -576,7 +601,19 @@ async fn book_undo(app: AppHandle, id: i64) -> AppResult<calibre::Book> {
 #[tauri::command]
 async fn book_remove(app: AppHandle, id: i64) -> AppResult<folder::bin::Gone> {
     let data = data_dir(&app)?;
-    tauri::async_runtime::spawn_blocking(move || folder::edit::remove(&library_folder(&data)?, &data, id)).await.map_err(join_error)?
+    tauri::async_runtime::spawn_blocking(move || {
+        let library = library_folder(&data)?;
+        let mut ways = Vec::new();
+        let gone = folder::edit::remove_noted(&library, &data, id, &folder::bin::system, &mut ways)?;
+        let title = match ways.first() {
+            Some(folder::undo::Way::Bin { title, .. }) => title.clone(),
+            _ => String::new(),
+        };
+        note_gesture(&data, &library, folder::undo::Kind::Remove, 1, &title, ways);
+        Ok(gone)
+    })
+    .await
+    .map_err(join_error)?
 }
 
 /// Several books being marked or removed, so that the reader can stop it.
@@ -611,7 +648,17 @@ async fn books_to_each(app: AppHandle, state: State<'_, EachState>, books: Vec<f
                     let _ = emitter.emit("books-each", (done, total));
                 }
             };
-            Ok(folder::edit::to_each(&library, &data, &books, what, now_secs(), &cancel, &progress, &folder::bin::system))
+            let mut done = folder::edit::to_each(&library, &data, &books, what, now_secs(), &cancel, &progress, &folder::bin::system);
+            let kind = match what {
+                folder::edit::ToEach::Read => folder::undo::Kind::Read,
+                folder::edit::ToEach::Unread => folder::undo::Kind::Unread,
+                folder::edit::ToEach::Remove => folder::undo::Kind::Remove,
+            };
+            let name = done.changed.first().map(|b| b.title.clone()).unwrap_or_default();
+            let ways = std::mem::take(&mut done.ways);
+            let count = ways.len();
+            note_gesture(&data, &library, kind, count, if count == 1 { &name } else { "" }, ways);
+            Ok(done)
         })
         .await
         .map_err(join_error)
@@ -824,7 +871,22 @@ async fn shelf_change(app: AppHandle, id: String, change: folder::shelves::Chang
 #[tauri::command]
 async fn shelf_put(app: AppHandle, id: String, books: Vec<i64>, on: bool) -> AppResult<folder::shelves::Shelf> {
     let data = data_dir(&app)?;
-    tauri::async_runtime::spawn_blocking(move || folder::shelves::put(&library_folder(&data)?, &data, &id, &books, on, now_secs())).await.map_err(join_error)?
+    tauri::async_runtime::spawn_blocking(move || {
+        let library = library_folder(&data)?;
+        // the gesture is the books it moved: those already where they were put are not its own
+        let before: std::collections::HashSet<String> = folder::shelves::hand_books(&library, &id)?.into_iter().collect();
+        let shelf = folder::shelves::put(&library, &data, &id, &books, on, now_secs())?;
+        let after: std::collections::HashSet<String> = folder::shelves::hand_books(&library, &id)?.into_iter().collect();
+        let moved: Vec<String> = if on { after.difference(&before) } else { before.difference(&after) }.cloned().collect();
+        if !moved.is_empty() {
+            let count = moved.len();
+            let way = folder::undo::Way::Shelf { shelf: id.clone(), name: shelf.name.clone(), books: moved, on };
+            note_gesture(&data, &library, if on { folder::undo::Kind::ShelfOn } else { folder::undo::Kind::ShelfOff }, count, &shelf.name, vec![way]);
+        }
+        Ok(shelf)
+    })
+    .await
+    .map_err(join_error)?
 }
 
 /// Removes a shelf; its books stay in the library. Its file goes where a book's would: where it
@@ -857,7 +919,78 @@ async fn library_bin_put_back(app: AppHandle, entry: String) -> AppResult<folder
 #[tauri::command]
 async fn library_bin_empty(app: AppHandle, entries: Vec<String>) -> AppResult<usize> {
     let data = data_dir(&app)?;
-    tauri::async_runtime::spawn_blocking(move || folder::bin::empty(&library_folder(&data)?, &entries)).await.map_err(join_error)?
+    tauri::async_runtime::spawn_blocking(move || {
+        let library = library_folder(&data)?;
+        let gone = folder::bin::empty(&library, &entries)?;
+        // (not taken back: the journal says so when Ctrl+Z reaches it)
+        if gone > 0 {
+            note_gesture(&data, &library, folder::undo::Kind::BinEmptied, gone, "", vec![]);
+        }
+        Ok(gone)
+    })
+    .await
+    .map_err(join_error)?
+}
+
+// ---------------------------------------------------------------- Ctrl+Z
+
+/// A gesture being taken back or done again, so that the reader can stop it.
+#[derive(Default)]
+struct GestureState {
+    cancel: std::sync::Mutex<Option<Arc<AtomicBool>>>,
+}
+
+/// The gesture Ctrl+Z would take back now (`back`), or Ctrl+Shift+Z do again; None when there is
+/// none.
+#[tauri::command]
+async fn gesture_last(app: AppHandle, back: bool) -> AppResult<Option<folder::undo::Last>> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || folder::undo::last(&data, &library_folder(&data)?, back)).await.map_err(join_error)?
+}
+
+/// Takes back a gesture (`back`: the one numbered, else the newest still done), or does one
+/// again (the newest taken back). How far it is arrives as "gesture-turning" events (books done,
+/// books in all), a few times a second; it can be stopped between two books.
+#[tauri::command]
+async fn gesture_turn(app: AppHandle, state: State<'_, GestureState>, back: bool, number: Option<u64>) -> AppResult<folder::undo::Turned> {
+    let cancel = Arc::new(AtomicBool::new(false));
+    {
+        let mut slot = state.cancel.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        if slot.is_some() {
+            return Err(AppError::new("alreadyRunning", ""));
+        }
+        *slot = Some(cancel.clone());
+    }
+    let emitter = app.clone();
+    let result = match data_dir(&app) {
+        Ok(data) => tauri::async_runtime::spawn_blocking(move || {
+            let library = library_folder(&data)?;
+            let _held = folder::watch::hold();
+            let told = std::sync::Mutex::new(std::time::Instant::now());
+            let progress = |done: usize, total: usize| {
+                let mut last = told.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+                if done == total || last.elapsed() >= std::time::Duration::from_millis(150) {
+                    *last = std::time::Instant::now();
+                    let _ = emitter.emit("gesture-turning", (done, total));
+                }
+            };
+            folder::undo::turn(&library, &data, number, back, now_secs(), &cancel, &progress, &folder::undo::SYSTEM)
+        })
+        .await
+        .map_err(join_error)
+        .and_then(|r| r),
+        Err(e) => Err(e),
+    };
+    *state.cancel.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = None;
+    result
+}
+
+/// Stops the gesture being taken back, after the book being done: Ctrl+Z again takes back the rest.
+#[tauri::command]
+fn cancel_gesture_turn(state: State<'_, GestureState>) {
+    if let Some(cancel) = state.cancel.lock().unwrap_or_else(std::sync::PoisonError::into_inner).as_ref() {
+        cancel.store(true, Ordering::SeqCst);
+    }
 }
 
 // ---------------------------------------------------------------- What a reading found
@@ -1090,6 +1223,10 @@ async fn device_send(app: AppHandle, state: State<'_, SendState>, root: String, 
         )?;
         // the library remembers what it put on this reader
         let _ = device::shelf::remember_sent(&library, &data, &reader, &report.sent, now_secs());
+        // (not taken back: the journal says so when Ctrl+Z reaches it)
+        if !report.sent.is_empty() {
+            note_gesture(&data, &library, folder::undo::Kind::Sent, report.sent.len(), "", vec![]);
+        }
         Ok(report)
     })
     .await
@@ -1235,9 +1372,12 @@ async fn convert_book(app: AppHandle, state: State<'_, ConvertState>, id: i64, f
         // (what this writes in the folder is not read again by the watcher meanwhile)
         let _held = folder::watch::hold();
         let library = library_folder(&data)?;
-        convert::convert(&library, &data, id, from.as_deref(), &to, now_secs(), &cancel, &|percent| {
+        let done = convert::convert(&library, &data, id, from.as_deref(), &to, now_secs(), &cancel, &|percent| {
             let _ = emitter.emit("book-convert", (id, percent));
-        })
+        })?;
+        // (not taken back: the journal says so when Ctrl+Z reaches it)
+        note_gesture(&data, &library, folder::undo::Kind::Converted, 1, &to, vec![]);
+        Ok(done)
     })
     .await
     .map_err(join_error);
@@ -1669,6 +1809,7 @@ pub fn run() {
         .manage(EnhanceLine::default())
         .manage(OverlapState::default())
         .manage(EachState::default())
+        .manage(GestureState::default())
         .manage(OpenedState { files: std::sync::Mutex::new(book_arguments(std::env::args().skip(1))) })
         // (a command that panics on the window's thread answers it with a failure: see `faults::guarded`)
         .invoke_handler(faults::guarded(tauri::generate_handler![
@@ -1689,6 +1830,9 @@ pub fn run() {
             book_remove,
             books_to_each,
             cancel_books_to_each,
+            gesture_last,
+            gesture_turn,
+            cancel_gesture_turn,
             duplicates_find,
             duplicates_apart,
             duplicates_keep,

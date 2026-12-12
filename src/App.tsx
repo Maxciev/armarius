@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import "./App.css";
 import type { Book, LibraryChanged } from "./types";
@@ -27,6 +27,7 @@ import { useAdding } from "./useAdding";
 import { useReadingTabs } from "./useReadingTabs";
 import { useWatch } from "./useWatch";
 import { useBookMenus, useWindowKeys } from "./gestures";
+import { turnGesture, useTakingBack } from "./undo";
 import { say, sayAgain, sayFailed } from "./messages";
 import { whereSettingsAre } from "./folderFound";
 import { SaidNow } from "./components/Messages";
@@ -162,6 +163,9 @@ function App() {
 
   // ---- Everyday gestures: several books chosen (`useLibraryPage.ts`), the right click, the keyboard.
   const actions = useBookActions({ changed: changeBooks, dropped: dropBooks, say, fail });
+  // what a gesture taken back by Ctrl+Z changed (see `undo.ts`)
+  const reloadShelves = shelves.reload;
+  useTakingBack(useMemo(() => ({ changed: (books: Book[]) => changeBooks(books, true), dropped: dropBooks, shelves: reloadShelves }), [changeBooks, dropBooks, reloadShelves]));
   const organize = (books: Book[], name?: string) =>
     startSort(
       books.map((b) => b.id),
@@ -219,6 +223,7 @@ function App() {
       travel,
       ready: !!lib,
       chooseAll: () => view.kind !== "book" && chooseAll(),
+      undo: (back) => void turnGesture(back),
       /** Delete: the books chosen, or the one the keyboard is on. */
       remove: (target) => {
         if (!editable || !listed || view.kind === "book") return;

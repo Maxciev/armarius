@@ -36,7 +36,9 @@ export type Work =
       startedAt: number;
     }
   /** A book converted into another format. */
-  | { kind: "converting"; title: string; to: string; percent: number };
+  | { kind: "converting"; title: string; to: string; percent: number }
+  /** A gesture of several books taken back (`back`), or done again (see `undo.ts`). */
+  | { kind: "undoing"; back: boolean; done: number; total: number };
 
 export type Kind = Work["kind"];
 

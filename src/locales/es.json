@@ -150,7 +150,10 @@
     "shelfName": "Dé un nombre al estante.",
     "shelfSmart": "Un estante inteligente se llena solo: no se le pueden poner libros a mano.",
     "searchNotReady": "La búsqueda se está preparando: la biblioteca se lee una vez más.",
-    "booksFailed": "No se hizo para estos libros: {{detail}}"
+    "booksFailed": "No se hizo para estos libros: {{detail}}",
+    "changedSince": "Cambiado desde entonces: se deja como está.",
+    "historyGone": "Su ficha anterior ya no se guarda.",
+    "notInBin": "No se pudo sacar de la papelera ({{detail}})."
   },
   "missing": {
     "title": "Libros que faltan",
@@ -1271,7 +1274,9 @@
       "space": "Espacio",
       "delete": "Supr",
       "esc": "Esc"
-    }
+    },
+    "undo": "Deshacer el último cambio",
+    "redo": "Rehacer lo deshecho"
   },
   "find": {
     "filters": "Filtros",
@@ -1344,7 +1349,9 @@
     "converting": "Convirtiendo a {{format}}",
     "of": "{{done}} de {{total}}",
     "seeBelow": "En curso: cuánto falta y la forma de detenerlo están al pie del menú.",
-    "opening": "Armarius está leyendo la carpeta de su biblioteca. Cuánto falta se ve al pie del menú."
+    "opening": "Armarius está leyendo la carpeta de su biblioteca. Cuánto falta se ve al pie del menú.",
+    "undoing": "Deshaciendo",
+    "redoing": "Rehaciendo"
   },
   "said": {
     "title": "Mensajes",
@@ -1393,5 +1400,32 @@
     "notCopied": "No se pudo copiar.",
     "settingNotSaved": "Este ajuste no se guardó.",
     "signInFailed": "El inicio de sesión en Hardcover no funcionó."
+  },
+  "gesture": {
+    "edit": "Editado: «{{name}}»",
+    "cover": "Portada nueva: «{{name}}»",
+    "readOne": "Marcado como leído: «{{name}}»",
+    "read": "Marcados como leídos: {{books}}",
+    "unreadOne": "Marcado como no leído: «{{name}}»",
+    "unread": "Marcados como no leídos: {{books}}",
+    "removeOne": "Quitado: «{{name}}»",
+    "remove": "Quitados: {{books}}",
+    "shelfOn": "Puestos en «{{name}}»: {{books}}",
+    "shelfOff": "Quitados de «{{name}}»: {{books}}",
+    "sent": "Enviados al lector: {{books}}",
+    "converted": "Convertido a {{name}}",
+    "binEmptied": "Papelera de la biblioteca vaciada",
+    "undo": "Deshacer",
+    "redo": "Rehacer",
+    "undone": "Deshecho — {{what}}",
+    "redone": "Rehecho — {{what}}",
+    "nothing": "Nada que deshacer",
+    "nothingAgain": "Nada que rehacer",
+    "kept": "{{what}} — esto no se puede deshacer",
+    "left": "Algunos libros se dejaron como estaban: cambiaron desde entonces",
+    "stopped": "Detenido. Ctrl+Z deshace el resto.",
+    "notStopped": "No se pudo detener la acción de deshacer",
+    "notUndone": "No se pudo deshacer",
+    "notRedone": "No se pudo rehacer"
   }
 }

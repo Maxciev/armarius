@@ -143,7 +143,10 @@
     "shelfName": "Geben Sie dem Regal einen Namen.",
     "shelfSmart": "Ein intelligentes Regal füllt sich von selbst: Bücher lassen sich nicht von Hand hineinstellen.",
     "searchNotReady": "Die Suche wird vorbereitet: Die Bibliothek wird einmal neu gelesen.",
-    "booksFailed": "Für diese Bücher nicht erledigt: {{detail}}"
+    "booksFailed": "Für diese Bücher nicht erledigt: {{detail}}",
+    "changedSince": "Seitdem geändert: so gelassen.",
+    "historyGone": "Seine frühere Karteikarte wird nicht mehr aufbewahrt.",
+    "notInBin": "Konnte nicht aus dem Papierkorb geholt werden ({{detail}})."
   },
   "missing": {
     "title": "Fehlende Bücher",
@@ -1207,7 +1210,9 @@
       "space": "Leertaste",
       "delete": "Entf",
       "esc": "Esc"
-    }
+    },
+    "undo": "Letzte Änderung rückgängig machen",
+    "redo": "Rückgängig Gemachtes wiederherstellen"
   },
   "find": {
     "filters": "Filter",
@@ -1280,7 +1285,9 @@
     "converting": "Umwandlung in {{format}}",
     "of": "{{done}} von {{total}}",
     "seeBelow": "In Arbeit: Wie weit es ist und wie es sich anhalten lässt, steht unten im Menü.",
-    "opening": "Armarius liest Ihren Bibliotheksordner. Wie weit es ist, steht unten im Menü."
+    "opening": "Armarius liest Ihren Bibliotheksordner. Wie weit es ist, steht unten im Menü.",
+    "undoing": "Wird rückgängig gemacht",
+    "redoing": "Wird wiederhergestellt"
   },
   "said": {
     "title": "Meldungen",
@@ -1329,5 +1336,32 @@
     "notCopied": "Das Kopieren hat nicht funktioniert.",
     "settingNotSaved": "Diese Einstellung wurde nicht gespeichert.",
     "signInFailed": "Die Anmeldung bei Hardcover hat nicht funktioniert."
+  },
+  "gesture": {
+    "edit": "Bearbeitet: „{{name}}“",
+    "cover": "Neues Cover: „{{name}}“",
+    "readOne": "Als gelesen markiert: „{{name}}“",
+    "read": "Als gelesen markiert: {{books}}",
+    "unreadOne": "Als ungelesen markiert: „{{name}}“",
+    "unread": "Als ungelesen markiert: {{books}}",
+    "removeOne": "Entfernt: „{{name}}“",
+    "remove": "Entfernt: {{books}}",
+    "shelfOn": "Auf „{{name}}“ gestellt: {{books}}",
+    "shelfOff": "Von „{{name}}“ genommen: {{books}}",
+    "sent": "An den E-Reader gesendet: {{books}}",
+    "converted": "Umgewandelt in {{name}}",
+    "binEmptied": "Papierkorb der Bibliothek geleert",
+    "undo": "Rückgängig",
+    "redo": "Wiederherstellen",
+    "undone": "Rückgängig gemacht — {{what}}",
+    "redone": "Wiederhergestellt — {{what}}",
+    "nothing": "Nichts rückgängig zu machen",
+    "nothingAgain": "Nichts wiederherzustellen",
+    "kept": "{{what}} — lässt sich nicht rückgängig machen",
+    "left": "Einige Bücher wurden so gelassen: Sie haben sich seitdem geändert",
+    "stopped": "Angehalten. Strg+Z macht den Rest rückgängig.",
+    "notStopped": "Das Rückgängigmachen konnte nicht angehalten werden",
+    "notUndone": "Das konnte nicht rückgängig gemacht werden",
+    "notRedone": "Das konnte nicht wiederhergestellt werden"
   }
 }
