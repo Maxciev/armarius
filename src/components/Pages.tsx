@@ -1,0 +1,142 @@
+// What `App.tsx`'s routing draws besides the pages of books: the pages loaded when they are asked
+// for, the frame a page shows meanwhile, the welcome of a window with no library yet, and what
+// stands at the top of every page.
+
+import { lazy, useState, type ComponentProps, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+import { useTyped } from "../typed";
+import { LANGUAGES } from "../i18n";
+import type { useAdding } from "../useAdding";
+import type { useUpdates } from "../updates";
+import { LibraryChooser } from "./LibraryChooser";
+import { UpdateBanner } from "./UpdateNotice";
+import { AddResult } from "./AddResult";
+import { AdoptResult } from "./AdoptResult";
+
+// (the reader and its engine are only loaded when a book is opened)
+export const BookReader = lazy(() => import("./BookReader"));
+
+// The pages one goes to now and then are loaded when they are asked for, each a file of its own:
+// the window's first file is smaller, and opens sooner. Once the library is shown they are read
+// ahead, when the window has nothing else to do (see `readAhead`), so that going there is not
+// slower; a page asked before shows its head meanwhile (`PageFrame`).
+const loadSettingsPage = () => import("./SettingsPage");
+const loadSortPage = () => import("./SortPage");
+const loadReaderPage = () => import("./ReaderPage");
+const loadMissingPage = () => import("./MissingPage");
+// (the palette too, opened by Ctrl+K: read ahead with them)
+// (the palette once read: drawn at once from then on, as it was when it was in the first file)
+let paletteRead: typeof import("./Palette") | null = null;
+const loadPalette = () => import("./Palette").then((m) => (paletteRead = m));
+export const SettingsPage = lazy(() => loadSettingsPage().then((m) => ({ default: m.SettingsPage })));
+export const SortPage = lazy(() => loadSortPage().then((m) => ({ default: m.SortPage })));
+export const ReaderPage = lazy(() => loadReaderPage().then((m) => ({ default: m.ReaderPage })));
+export const MissingPage = lazy(() => loadMissingPage().then((m) => ({ default: m.MissingPage })));
+const PaletteLoaded = lazy(() => loadPalette().then((m) => ({ default: m.Palette })));
+
+/** Reads the pages loaded when asked, once the window is idle; returns what stops it. */
+export function readAhead(): () => void {
+  const read = () => {
+    for (const load of [loadSettingsPage, loadSortPage, loadReaderPage, loadMissingPage, loadPalette])
+      load().catch(() => {
+        // (asked again when the page is)
+      });
+  };
+  if (typeof window.requestIdleCallback === "function") {
+    const idle = window.requestIdleCallback(read, { timeout: 4000 });
+    return () => window.cancelIdleCallback(idle);
+  }
+  const timer = window.setTimeout(read, 1500);
+  return () => window.clearTimeout(timer);
+}
+
+/** A page while it is loaded, or while the library opens: its head, and nothing under it yet. */
+export function PageFrame({ title }: { title: string }) {
+  return (
+    <header className="page-head" aria-busy="true">
+      <div>
+        <h1>{title}</h1>
+      </div>
+    </header>
+  );
+}
+
+/** Draws with the words typed: the pages that list series, authors or volumes, drawn again at each key (the library's page is not). */
+export function WithWords({ children }: { children: (words: string) => ReactNode }) {
+  return <>{children(useTyped())}</>;
+}
+
+/** No library yet: the language, and the folder to choose or to make. */
+export function Welcome({ adoption, onAdopt }: Pick<ComponentProps<typeof LibraryChooser>, "adoption" | "onAdopt">) {
+  const { t, i18n } = useTranslation();
+  return (
+    <section className="empty welcome">
+      <label className="language welcome-language">
+        <span className="foot-label">{t("foot.language")}</span>
+        <select value={i18n.language} onChange={(e) => i18n.changeLanguage(e.currentTarget.value)}>
+          {LANGUAGES.map((l) => (
+            <option key={l.code} value={l.code} lang={l.code}>
+              {l.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <h1>{t("welcome.title")}</h1>
+      <p className="lead">{t("welcome.intro")}</p>
+      <LibraryChooser adoption={adoption} onAdopt={onAdopt} first />
+      <p className="welcome-tip">{t("welcome.backup")}</p>
+      <p className="muted">{t("welcome.none")}</p>
+    </section>
+  );
+}
+
+type Adding = ReturnType<typeof useAdding>;
+
+interface NoticesProps extends Pick<Adding, "dropping" | "added" | "setAdded" | "adopted" | "setAdopted"> {
+  updates: ReturnType<typeof useUpdates>;
+  /** "Organize": the books in "To organize". */
+  startSort: (ids: number[], name: string) => void;
+}
+
+/** What stands at the top of every page: books being dropped, a new version, books added, a folder taken in. */
+export function Notices({ dropping, added, setAdded, adopted, setAdopted, updates, startSort }: NoticesProps) {
+  const { t } = useTranslation();
+  // "Later": the new version is not offered again until Armarius starts again
+  const [updateLater, setUpdateLater] = useState(false);
+  return (
+    <>
+      {dropping ? (
+        <div className="drop-overlay" role="status">
+          <span>{t("add.dropHere")}</span>
+        </div>
+      ) : null}
+      {/* (what is being done, and the folder's state, are at the bottom of the menu: `UnderWay`) */}
+      {updateLater && updates.state.phase === "available" ? null : <UpdateBanner updates={updates} onLater={() => setUpdateLater(true)} />}
+      {added ? (
+        <AddResult
+          report={added}
+          onClose={() => setAdded(null)}
+          onOrganize={(ids) => {
+            setAdded(null);
+            startSort(ids, "");
+          }}
+        />
+      ) : null}
+      {adopted ? (
+        <AdoptResult
+          report={adopted}
+          onClose={() => setAdopted(null)}
+          onOrganize={() => {
+            setAdopted(null);
+            startSort([], "");
+          }}
+        />
+      ) : null}
+    </>
+  );
+}
+
+/** The palette (Ctrl+K): drawn at once once its file is read (`lazy` would wait for it the first time even then). */
+export function Palette(props: ComponentProps<typeof PaletteLoaded>) {
+  return paletteRead ? <paletteRead.Palette {...props} /> : <PaletteLoaded {...props} />;
+}

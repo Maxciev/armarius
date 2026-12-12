@@ -1,0 +1,109 @@
+// What lies over the page shown: a book's page (the page under it stays as it was), and the book
+// being read, in its tab.
+
+import { Suspense } from "react";
+import { useTranslation } from "react-i18next";
+import type { Book, LibraryView } from "../types";
+import type { Shelves } from "../finding";
+import { readingKey, type ReadingMemory } from "../reading";
+import { say } from "../messages";
+import type { useLibrary } from "../useLibrary";
+import type { useReadingTabs } from "../useReadingTabs";
+import type { View } from "../view";
+import { BookPage } from "./BookPage";
+import { ErrorBoundary } from "./ErrorBoundary";
+import { BookReader } from "./Pages";
+
+type Held = ReturnType<typeof useLibrary>;
+
+interface BookLayerProps {
+  lib: LibraryView;
+  view: Extract<View, { kind: "book" }>;
+  /** Leaves for the page this one was opened from. */
+  leaveTo: (target: View) => void;
+  setView: (view: View) => void;
+  setQuery: (words: string) => void;
+  changeBooks: Held["changeBooks"];
+  dropBooks: Held["dropBooks"];
+  /** "Organize": the book in "To organize". */
+  startSort: (ids: number[], name: string) => void;
+  readBook: (book: Book) => void;
+  shelves: Shelves;
+  /** Where the book was left in its reading. */
+  readAt: number | undefined;
+}
+
+/** A book's page, over the page it was opened from. */
+export function BookLayer({ lib, view, leaveTo, setView, setQuery, changeBooks, dropBooks, startSort, readBook, shelves, readAt }: BookLayerProps) {
+  const { t } = useTranslation();
+  return (
+    <div className="content book-layer">
+      <ErrorBoundary key={view.id} onBack={() => leaveTo(view.back)}>
+        <BookPage
+          lib={lib}
+          id={view.id}
+          onBack={() => leaveTo(view.back)}
+          onOpenSeries={(name, cycle) => setView({ kind: "serie", name, cycle })}
+          onOpenShelf={(by, name) => {
+            // the shelf is not a search result: the search box is emptied
+            setQuery("");
+            setView({ kind: "shelf", by, name });
+          }}
+          onChanged={(book) => changeBooks([book], true)}
+          onSaved={(title) => {
+            say(t("book.savedClosed", { title }));
+            leaveTo(view.back);
+          }}
+          onSort={(book) => startSort([book.id], book.title)}
+          onRead={readBook}
+          shelves={shelves}
+          readAt={readAt}
+          onRemoved={(title) => {
+            say(t("book.removed", { title }));
+            dropBooks([view.id]);
+            if (view.back.kind === "serie") setView({ kind: "library" });
+            else leaveTo(view.back);
+          }}
+        />
+      </ErrorBoundary>
+    </div>
+  );
+}
+
+type Tabs = ReturnType<typeof useReadingTabs>;
+
+interface ReadingLayerProps extends Pick<Tabs, "closeTab" | "saveLook" | "savePlace" | "bookChanged" | "readingWide" | "setReadingWide"> {
+  book: Book;
+  reading: ReadingMemory;
+}
+
+/** The book being read, over everything but the menu (and over the menu too, wide). */
+export function ReadingLayer({ book, reading, closeTab, saveLook, savePlace, bookChanged, readingWide, setReadingWide }: ReadingLayerProps) {
+  const { t } = useTranslation();
+  return (
+    <div className="reading-layer">
+      <ErrorBoundary key={readingKey(book)} onBack={() => closeTab(readingKey(book))}>
+        <Suspense
+          fallback={
+            <p className="reading-note" role="status">
+              {t("reading.opening")}
+            </p>
+          }
+        >
+          <BookReader
+            key={readingKey(book)}
+            book={book}
+            place={reading.places[readingKey(book)] ?? null}
+            look={reading.look}
+            onLook={saveLook}
+            onPlace={(place) => savePlace(readingKey(book), place)}
+            onBookChanged={bookChanged}
+            wide={readingWide}
+            onWide={setReadingWide}
+            onClose={() => closeTab(readingKey(book))}
+          />
+        </Suspense>
+      </ErrorBoundary>
+    </div>
+  );
+}
