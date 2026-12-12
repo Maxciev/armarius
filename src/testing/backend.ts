@@ -286,6 +286,45 @@ export class Backend {
         });
         return { changed, removed: [], libraryBin: [], failed: [], stopped: false };
       }
+      // One book, its files, its folder (`folder/merge.rs`, `folder/names.rs`)
+      case "books_compare": {
+        const keep = this.book(args.keep);
+        const other = this.book(args.other);
+        return {
+          keep,
+          other,
+          fields: keep.title === other.title ? [] : [{ name: "title", keep: keep.title, other: other.title, proposed: "keep" }],
+          same: 8,
+          formats: other.formats,
+          covers: keep.hasCover && other.hasCover,
+          coverProposed: "keep",
+        };
+      }
+      case "books_merge": {
+        const keep = this.book(args.keep);
+        const picks = args.others as { id: number; picks: { fields: Record<string, string> } }[];
+        const others = picks.map((o) => this.book(o.id));
+        const title = picks.some((o) => o.picks.fields.title === "other") ? others[0].title : keep.title;
+        const book: Book = { ...keep, title, formats: [...new Set([...keep.formats, ...others.flatMap((b) => b.formats)])] };
+        const gone = others.map((b) => b.id);
+        this.books = this.books.flatMap((b) => (b.id === keep.id ? [book] : gone.includes(b.id) ? [] : [b]));
+        return { book, formats: others.flatMap((b) => b.formats), gone, libraryBin: this.noRecycleBin ? gone.length : 0 };
+      }
+      case "book_attach": {
+        const book = this.book(args.id);
+        const format = (String(args.path).split(".").pop() ?? "").toUpperCase();
+        const there = book.formats.includes(format);
+        if (there && !args.replace) throw { code: "formatThere", detail: format };
+        const now: Book = there ? book : { ...book, formats: [...book.formats, format] };
+        this.books = this.books.map((b) => (b.id === book.id ? now : b));
+        return { book: now, format, replaced: there };
+      }
+      case "folders_rename_plan": {
+        const moves = this.books.map((b) => ({ id: b.id, title: b.title, from: `${b.path} (${b.id})`, to: b.path }));
+        return { books: this.books.length, folders: moves.length, examples: moves.slice(0, 10), cannot: [], calibre: false };
+      }
+      case "folders_rename":
+        return { renamed: this.books.length, cannot: [], stopped: false };
       case "check_releases":
       case "cancel_releases":
         return false;
@@ -329,12 +368,19 @@ export class Backend {
         return { kind: "editMany", ids: (args.books as { id: number }[]).map((b) => b.id) };
       case "shelf_put":
         return { kind: args.on ? "shelfOn" : "shelfOff", ids: (args.books as number[]) ?? [], shelf: String(args.id) };
+      case "books_merge":
+        return { kind: "merge", ids: [Number(args.keep), ...(args.others as { id: number }[]).map((o) => o.id)] };
+      case "book_attach":
+        return { kind: "attach", ids: [Number(args.id)] };
+      case "folders_rename":
+        return { kind: "rename", ids: this.books.map((b) => b.id) };
     }
     return null;
   }
 
   private note(gesture: { kind: string; ids: number[]; shelf?: string }, before: Snapshot) {
-    const one = gesture.ids.length === 1 ? before.books.find((b) => b.id === gesture.ids[0]) : undefined;
+    // (books made one are named by the one kept, as the Rust side names them)
+    const one = gesture.ids.length === 1 || gesture.kind === "merge" ? before.books.find((b) => b.id === gesture.ids[0]) : undefined;
     const shelf = gesture.shelf ? before.shelves.find((s) => s.id === gesture.shelf) : undefined;
     // a gesture made drops those taken back
     const kept = this.gestures.filter((g) => g.done);

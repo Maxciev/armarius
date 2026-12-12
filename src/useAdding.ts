@@ -8,6 +8,7 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { putAway, say, sayFailed } from "./messages";
 import { doing, over } from "./underWay";
 import { useTranslation } from "react-i18next";
+import { dropLeft, dropOver, dropTaken } from "./dropOnto";
 import { BOOK_EXTENSIONS, type AddReport, type AdoptProgress, type AdoptReport, type Book, type LibraryView } from "./types";
 import { bumpThumbs, fmtDuration, type SortKey } from "./library";
 import type { Filters } from "./finding";
@@ -152,11 +153,14 @@ export function useAdding({ lib, askLibrary, showLibrary, changeBooks, setStatus
         const { getCurrentWebview } = await import("@tauri-apps/api/webview");
         const unlisten = await getCurrentWebview().onDragDropEvent((event) => {
           const payload = event.payload;
-          if (payload.type === "enter" || payload.type === "over") setDropping(true);
-          else if (payload.type === "leave") setDropping(false);
-          else if (payload.type === "drop") {
+          // (on a book's page, files dropped on the book are attached to it: `dropOnto.ts`)
+          if (payload.type === "enter" || payload.type === "over") setDropping(!dropOver(payload.position));
+          else if (payload.type === "leave") {
+            dropLeft();
             setDropping(false);
-            addBooks(payload.paths);
+          } else if (payload.type === "drop") {
+            setDropping(false);
+            if (!dropTaken(payload.paths, payload.position)) addBooks(payload.paths);
           }
         });
         if (cancelled) unlisten();

@@ -21,7 +21,9 @@
     "authors_one": "{{count, number}} Autor",
     "authors_other": "{{count, number}} Autoren",
     "series_one": "{{count, number}} Reihe",
-    "series_other": "{{count, number}} Reihen"
+    "series_other": "{{count, number}} Reihen",
+    "folders_one": "{{count, number}} Ordner",
+    "folders_other": "{{count, number}} Ordner"
   },
   "library": {
     "title": "Bibliothek",
@@ -146,7 +148,12 @@
     "booksFailed": "Für diese Bücher nicht erledigt: {{detail}}",
     "changedSince": "Seitdem geändert: so gelassen.",
     "historyGone": "Seine frühere Karteikarte wird nicht mehr aufbewahrt.",
-    "notInBin": "Konnte nicht aus dem Papierkorb geholt werden ({{detail}})."
+    "notInBin": "Konnte nicht aus dem Papierkorb geholt werden ({{detail}}).",
+    "formatThere": "Dieses Buch hat schon eine Datei dieses Formats: {{detail}}",
+    "alreadyInBook": "Diese Datei ist schon im Buch: {{detail}}",
+    "notABookFile": "Das ist keine Buchdatei, die Armarius kennt: {{detail}}",
+    "folderTaken": "Ein anderer Ordner hat diesen Namen inzwischen: {{detail}}",
+    "renameFailed": "Der Ordner konnte nicht umbenannt werden: {{detail}}"
   },
   "missing": {
     "title": "Fehlende Bücher",
@@ -967,13 +974,12 @@
     "whySummary": "hat eine Zusammenfassung",
     "keep": "Gewähltes Buch behalten",
     "keepNote": "Die anderen kommen in den Papierkorb des Computers. Formate und Angaben, die dem behaltenen Buch fehlen, werden vorher hineinkopiert.",
-    "confirm": "Dieses Exemplar von „{{title}}“ behalten? Der Rest kommt in den Papierkorb des Computers.",
     "apart": "Das sind keine Dubletten",
-    "done": "„{{title}}“ behalten; der Rest liegt im Papierkorb.",
     "doneFormats": "Erhaltene Formate: {{formats}}.",
     "badgeOrganized": "Geordnet",
     "badgeRead": "Gelesen oder angefangen",
-    "added": "Hinzugefügt am {{date}}"
+    "added": "Hinzugefügt am {{date}}",
+    "merge": "Zu einem machen…"
   },
   "reading": {
     "read": "Lesen",
@@ -1294,7 +1300,8 @@
     "opening": "Armarius liest Ihren Bibliotheksordner. Wie weit es ist, steht unten im Menü.",
     "undoing": "Wird rückgängig gemacht",
     "redoing": "Wird wiederhergestellt",
-    "editing": "Bücher werden bearbeitet"
+    "editing": "Bücher werden bearbeitet",
+    "renaming": "Ordner werden umbenannt"
   },
   "said": {
     "title": "Meldungen",
@@ -1370,7 +1377,10 @@
     "notStopped": "Das Rückgängigmachen konnte nicht angehalten werden",
     "notUndone": "Das konnte nicht rückgängig gemacht werden",
     "notRedone": "Das konnte nicht wiederhergestellt werden",
-    "editMany": "Bearbeitet: {{books}}"
+    "editMany": "Bearbeitet: {{books}}",
+    "merge": "Zu einem gemacht: „{{name}}“",
+    "attach": "Datei angefügt: „{{name}}“",
+    "rename": "Umbenannt: {{folders}}"
   },
   "editMany": {
     "open": "Bearbeiten…",
@@ -1385,5 +1395,39 @@
     "nothing": "Jedes Buch ist bereits so",
     "apply": "{{books}} ändern",
     "notStopped": "Das Bearbeiten konnte nicht angehalten werden"
+  },
+  "merge": {
+    "open": "Diese zwei Bücher zu einem machen…",
+    "title": "Ein Buch: „{{title}}“",
+    "caption": "„{{title}}“ neben dem behaltenen Buch, Feld für Feld",
+    "kept": "Das behaltene Buch",
+    "other": "Das andere",
+    "formats": "Formate, die es erhält: {{formats}}.",
+    "apply": "Zu einem machen",
+    "done": "Jetzt ein Buch: „{{title}}“."
+  },
+  "attach": {
+    "open": "Datei anfügen…",
+    "dialog": "Eine Datei an dieses Buch anfügen",
+    "replace": "„{{title}}“ hat schon eine {{format}}-Datei. Ersetzen? Die bisherige kommt in den Papierkorb der Bibliothek.",
+    "done": "{{format}} an „{{title}}“ angefügt",
+    "replaced": "{{format}} in „{{title}}“ ersetzt; die bisherige Datei ist im Papierkorb der Bibliothek"
+  },
+  "rename": {
+    "title": "Ordner namens Autor/Titel",
+    "open": "Alle Ordner umbenennen…",
+    "would": "{{folders}} von {{books}} würden in Autor/Titel umbenannt, zum Beispiel:",
+    "nothing": "Alle Ordner heißen schon Autor/Titel.",
+    "cannot": "{{folders}} können nicht umbenannt werden:",
+    "whyTooLong": "der Name wäre für Windows zu lang",
+    "whySameName": "ein anderes Buch bekäme denselben Namen",
+    "whyInUse": "ein Programm verwendet ihn",
+    "more": "… (+{{n}})",
+    "calibre": "Diese Bibliothek gehört auch calibre: calibre fände die verschobenen Bücher nicht mehr. Sein Katalog bleibt, wie er ist.",
+    "apply": "{{folders}} umbenennen",
+    "none": "Kein Ordner wurde umbenannt.",
+    "stopped": "Angehalten. Strg+Z stellt die schon umbenannten Ordner wieder her.",
+    "left": "Gelassen, wie sie sind: {{folders}}",
+    "notStopped": "Das Umbenennen konnte nicht angehalten werden"
   }
 }

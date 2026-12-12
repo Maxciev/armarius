@@ -24,7 +24,10 @@
     "authors_other": "{{count, number}} autores",
     "series_one": "{{count, number}} serie",
     "series_many": "{{count, number}} series",
-    "series_other": "{{count, number}} series"
+    "series_other": "{{count, number}} series",
+    "folders_one": "{{count, number}} carpeta",
+    "folders_many": "{{count, number}} carpetas",
+    "folders_other": "{{count, number}} carpetas"
   },
   "library": {
     "title": "Biblioteca",
@@ -153,7 +156,12 @@
     "booksFailed": "No se hizo para estos libros: {{detail}}",
     "changedSince": "Cambiado desde entonces: se deja como está.",
     "historyGone": "Su ficha anterior ya no se guarda.",
-    "notInBin": "No se pudo sacar de la papelera ({{detail}})."
+    "notInBin": "No se pudo sacar de la papelera ({{detail}}).",
+    "formatThere": "Este libro ya tiene un archivo de este formato: {{detail}}",
+    "alreadyInBook": "Este archivo ya está en el libro: {{detail}}",
+    "notABookFile": "No es un archivo de libro que Armarius conozca: {{detail}}",
+    "folderTaken": "Otra carpeta tomó este nombre mientras tanto: {{detail}}",
+    "renameFailed": "No se pudo renombrar la carpeta: {{detail}}"
   },
   "missing": {
     "title": "Libros que faltan",
@@ -1021,13 +1029,12 @@
     "whySummary": "tiene resumen",
     "keep": "Conservar el libro elegido",
     "keepNote": "Los demás van a la papelera de reciclaje del ordenador. Antes se copian en el libro que conserva los formatos y los datos que le faltan.",
-    "confirm": "¿Conservar este ejemplar de «{{title}}»? El resto irá a la papelera de reciclaje del ordenador.",
     "apart": "No son duplicados",
-    "done": "«{{title}}» conservado; el resto está en la papelera de reciclaje.",
     "doneFormats": "Formatos recibidos: {{formats}}.",
     "badgeOrganized": "Ordenado",
     "badgeRead": "Leído o empezado",
-    "added": "Añadido el {{date}}"
+    "added": "Añadido el {{date}}",
+    "merge": "Hacer uno solo…"
   },
   "reading": {
     "read": "Leer",
@@ -1358,7 +1365,8 @@
     "opening": "Armarius está leyendo la carpeta de su biblioteca. Cuánto falta se ve al pie del menú.",
     "undoing": "Deshaciendo",
     "redoing": "Rehaciendo",
-    "editing": "Editando libros"
+    "editing": "Editando libros",
+    "renaming": "Renombrando las carpetas"
   },
   "said": {
     "title": "Mensajes",
@@ -1434,7 +1442,10 @@
     "notStopped": "No se pudo detener la acción de deshacer",
     "notUndone": "No se pudo deshacer",
     "notRedone": "No se pudo rehacer",
-    "editMany": "Editados: {{books}}"
+    "editMany": "Editados: {{books}}",
+    "merge": "Hechos uno: «{{name}}»",
+    "attach": "Archivo adjuntado: «{{name}}»",
+    "rename": "Renombradas: {{folders}}"
   },
   "editMany": {
     "open": "Editar…",
@@ -1449,5 +1460,39 @@
     "nothing": "Todos los libros ya están así",
     "apply": "Cambiar {{books}}",
     "notStopped": "No se pudo detener la edición"
+  },
+  "merge": {
+    "open": "Hacer de estos dos libros uno solo…",
+    "title": "Un solo libro: «{{title}}»",
+    "caption": "«{{title}}» junto al libro que se conserva, campo por campo",
+    "kept": "El libro que se conserva",
+    "other": "El otro",
+    "formats": "Formatos que recibe: {{formats}}.",
+    "apply": "Hacer uno solo",
+    "done": "Ahora un solo libro: «{{title}}»."
+  },
+  "attach": {
+    "open": "Adjuntar un archivo…",
+    "dialog": "Adjuntar un archivo a este libro",
+    "replace": "«{{title}}» ya tiene un archivo {{format}}. ¿Reemplazarlo? El anterior va a la papelera de la biblioteca.",
+    "done": "{{format}} adjuntado a «{{title}}»",
+    "replaced": "{{format}} reemplazado en «{{title}}»; el archivo anterior está en la papelera de la biblioteca"
+  },
+  "rename": {
+    "title": "Carpetas llamadas Autor/Título",
+    "open": "Renombrar todas las carpetas…",
+    "would": "Se renombrarían {{folders}} de {{books}} como Autor/Título, por ejemplo:",
+    "nothing": "Todas las carpetas ya se llaman Autor/Título.",
+    "cannot": "No se pueden renombrar {{folders}}:",
+    "whyTooLong": "el nombre sería demasiado largo para Windows",
+    "whySameName": "otro libro tomaría el mismo nombre",
+    "whyInUse": "un programa la está usando",
+    "more": "… (+{{n}})",
+    "calibre": "Esta biblioteca es también la de calibre: calibre ya no encontraría los libros movidos. Su catálogo se deja tal cual.",
+    "apply": "Renombrar {{folders}}",
+    "none": "No se renombró ninguna carpeta.",
+    "stopped": "Detenido. Ctrl+Z devuelve las carpetas ya renombradas.",
+    "left": "Dejadas como están: {{folders}}",
+    "notStopped": "No se pudo detener el cambio de nombres"
   }
 }

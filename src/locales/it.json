@@ -24,7 +24,10 @@
     "authors_other": "{{count, number}} autori",
     "series_one": "{{count, number}} serie",
     "series_many": "{{count, number}} serie",
-    "series_other": "{{count, number}} serie"
+    "series_other": "{{count, number}} serie",
+    "folders_one": "{{count, number}} cartella",
+    "folders_many": "{{count, number}} cartelle",
+    "folders_other": "{{count, number}} cartelle"
   },
   "library": {
     "title": "Biblioteca",
@@ -153,7 +156,12 @@
     "booksFailed": "Non fatto per questi libri: {{detail}}",
     "changedSince": "Cambiato da allora: lasciato com’è.",
     "historyGone": "La sua scheda precedente non è più conservata.",
-    "notInBin": "Impossibile toglierlo dal cestino ({{detail}})."
+    "notInBin": "Impossibile toglierlo dal cestino ({{detail}}).",
+    "formatThere": "Questo libro ha già un file di questo formato: {{detail}}",
+    "alreadyInBook": "Questo file è già nel libro: {{detail}}",
+    "notABookFile": "Non è un file di libro che Armarius conosce: {{detail}}",
+    "folderTaken": "Un’altra cartella ha preso questo nome nel frattempo: {{detail}}",
+    "renameFailed": "Non è stato possibile rinominare la cartella: {{detail}}"
   },
   "missing": {
     "title": "Libri mancanti",
@@ -1021,13 +1029,12 @@
     "whySummary": "ha un riassunto",
     "keep": "Tieni il libro scelto",
     "keepNote": "Gli altri finiscono nel cestino del computer. I formati e le informazioni che mancano al libro che tieni vi vengono copiati prima.",
-    "confirm": "Tenere questa copia di «{{title}}»? Il resto finisce nel cestino del computer.",
     "apart": "Non sono doppioni",
-    "done": "«{{title}}» tenuto; il resto è nel cestino.",
     "doneFormats": "Formati ricevuti: {{formats}}.",
     "badgeOrganized": "Riordinato",
     "badgeRead": "Letto o iniziato",
-    "added": "Aggiunto il {{date}}"
+    "added": "Aggiunto il {{date}}",
+    "merge": "Farne uno solo…"
   },
   "reading": {
     "read": "Leggi",
@@ -1358,7 +1365,8 @@
     "opening": "Armarius sta leggendo la cartella della tua biblioteca. A che punto è si vede in fondo al menu.",
     "undoing": "Annullamento",
     "redoing": "Ripristino",
-    "editing": "Modifica dei libri"
+    "editing": "Modifica dei libri",
+    "renaming": "Rinomina delle cartelle"
   },
   "said": {
     "title": "Messaggi",
@@ -1434,7 +1442,10 @@
     "notStopped": "Non è stato possibile fermare l’annullamento",
     "notUndone": "Non è stato possibile annullarlo",
     "notRedone": "Non è stato possibile ripristinarlo",
-    "editMany": "Modificati: {{books}}"
+    "editMany": "Modificati: {{books}}",
+    "merge": "Fatti uno: «{{name}}»",
+    "attach": "File allegato: «{{name}}»",
+    "rename": "Rinominate: {{folders}}"
   },
   "editMany": {
     "open": "Modifica…",
@@ -1449,5 +1460,39 @@
     "nothing": "Ogni libro è già così",
     "apply": "Modifica {{books}}",
     "notStopped": "Non è stato possibile fermare la modifica"
+  },
+  "merge": {
+    "open": "Fare di questi due libri uno solo…",
+    "title": "Un solo libro: «{{title}}»",
+    "caption": "«{{title}}» accanto al libro tenuto, campo per campo",
+    "kept": "Il libro tenuto",
+    "other": "L’altro",
+    "formats": "Formati che riceve: {{formats}}.",
+    "apply": "Farne uno solo",
+    "done": "Ora un solo libro: «{{title}}»."
+  },
+  "attach": {
+    "open": "Allega un file…",
+    "dialog": "Allega un file a questo libro",
+    "replace": "«{{title}}» ha già un file {{format}}. Sostituirlo? Quello di prima va nel cestino della biblioteca.",
+    "done": "{{format}} allegato a «{{title}}»",
+    "replaced": "{{format}} sostituito in «{{title}}»; il file di prima è nel cestino della biblioteca"
+  },
+  "rename": {
+    "title": "Cartelle chiamate Autore/Titolo",
+    "open": "Rinomina tutte le cartelle…",
+    "would": "{{folders}} su {{books}} verrebbero rinominate Autore/Titolo, per esempio:",
+    "nothing": "Tutte le cartelle si chiamano già Autore/Titolo.",
+    "cannot": "{{folders}} non si possono rinominare:",
+    "whyTooLong": "il nome sarebbe troppo lungo per Windows",
+    "whySameName": "un altro libro prenderebbe lo stesso nome",
+    "whyInUse": "un programma la sta usando",
+    "more": "… (+{{n}})",
+    "calibre": "Questa biblioteca è anche quella di calibre: calibre non troverebbe più i libri spostati. Il suo catalogo resta com’è.",
+    "apply": "Rinomina {{folders}}",
+    "none": "Nessuna cartella è stata rinominata.",
+    "stopped": "Fermato. Ctrl+Z rimette le cartelle già rinominate.",
+    "left": "Lasciate come sono: {{folders}}",
+    "notStopped": "Non è stato possibile fermare la rinomina"
   }
 }

@@ -40,6 +40,7 @@ import { ChoiceBar, LibraryPage, ShelfBooksPage, UserShelfPage, type ListProps }
 import { Sidebar } from "./components/Sidebar";
 import { BookLayer, ReadingLayer } from "./components/Layers";
 import { EditBooks } from "./components/EditBooks";
+import { MergeBooks } from "./components/MergeBooks";
 import { editBooks } from "./editBooks";
 import { useGroupBooks, useReaders, useSettings } from "./useShared";
 import { MissingPage, Palette, Notices, PageFrame, ReaderPage, SettingsPage, SortPage, Welcome, WithWords, readAhead } from "./components/Pages";
@@ -458,6 +459,7 @@ function App() {
               </div>
               {menu ? <ContextMenu menu={menu} onClose={() => setMenu(null)} /> : null}
               <EditBooks actions={actions} />
+              <MergeBooks lib={lib} actions={actions} />
               {palette && lib ? (
                 // (the palette's file, read ahead once the library is shown: see `readAhead`)
                 <Suspense fallback={null}>

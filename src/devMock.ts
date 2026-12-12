@@ -140,6 +140,8 @@ export function installDevMock() {
   const removedBooks = new Set<number>();
   // the books being marked or removed were told to stop
   let eachStopped = false;
+  // the renaming of every folder was told to stop
+  let renameStopped = false;
   let readerGone = false;
   const readerShelf = async () => {
     const books = ((await readJson("/dev/library.json")) as { id: number; title: string; authors: string[]; series: string | null }[] | null) ?? [];
@@ -859,9 +861,78 @@ export function installDevMock() {
         }
         case "cancel_overlaps":
           return null;
-        case "duplicates_keep":
-          for (const id of [Number(args?.keep), ...(args?.others as number[])]) duplicatesGone.add(id);
-          return { formats: ["AZW3"], removed: 1, libraryBin: 0 };
+        // One book, its files, its folder (session 39): two books compared and made one, a file
+        // attached, every folder renamed
+        case "books_compare": {
+          const books = ((await libraryView())?.books ?? []) as { id: number; title: string; authors: string[]; series?: string | null; formats: string[]; hasCover?: boolean }[];
+          const keep = books.find((b) => b.id === Number(args?.keep));
+          const other = books.find((b) => b.id === Number(args?.other));
+          if (!keep || !other) throw { code: "bookNotInLibrary", detail: String(args?.other) };
+          return {
+            keep,
+            other,
+            fields: [
+              { name: "title", keep: keep.title, other: `${other.title} (a novel)`, proposed: "keep" },
+              { name: "publisher", keep: "Gollancz", other: "Corgi", proposed: "other" },
+              { name: "published", keep: "1987-11-12", proposed: "keep" },
+              { name: "reading", other: { status: "read", date: "2026-03-02" }, proposed: "other" },
+              { name: "tags", keep: ["Fantasy", "Discworld"], other: ["Humour"], proposed: "keep" },
+            ],
+            same: 6,
+            formats: other.formats.length ? other.formats : ["AZW3"],
+            covers: !!keep.hasCover && !!other.hasCover,
+            coverProposed: "keep",
+          };
+        }
+        case "books_merge": {
+          const keep = Number(args?.keep);
+          const others = (args?.others as { id: number }[]).map((o) => o.id);
+          for (const id of [keep, ...others]) duplicatesGone.add(id);
+          for (const id of others) removedBooks.add(id);
+          const book = ((await libraryView())?.books as { id: number }[] | undefined)?.find((b) => b.id === keep);
+          return { book, formats: ["AZW3"], gone: others, libraryBin: 0 };
+        }
+        case "book_attach": {
+          const id = Number(args?.id);
+          const book = ((await libraryView())?.books as { id: number; formats: string[] }[] | undefined)?.find((b) => b.id === id);
+          if (!book) throw { code: "bookNotInLibrary", detail: String(id) };
+          const format = (String(args?.path).split(".").pop() ?? "").toUpperCase();
+          const there = book.formats.includes(format);
+          if (there && !args?.replace) throw { code: "formatThere", detail: format };
+          if (!there) manyEdits.set(id, { ...manyEdits.get(id), formats: [...book.formats, format] });
+          return { book: ((await libraryView())?.books as { id: number }[]).find((b) => b.id === id), format, replaced: there };
+        }
+        case "folders_rename_plan": {
+          const books = ((await libraryView())?.books ?? []) as { id: number; title: string; authors: string[] }[];
+          const move = (b: { id: number; title: string; authors: string[] }) => ({
+            id: b.id,
+            title: b.title,
+            from: `${b.authors[0] ?? "Unknown"}/${b.title} (${b.id})`,
+            to: `${b.authors[0] ?? "Unknown"}/${b.title}`,
+          });
+          const cannot = books.slice(0, 3).map((b, n) => ({ ...move(b), why: ["tooLong", "sameName", "inUse"][n] }));
+          const moving = books.slice(3);
+          return { books: books.length, folders: moving.length, examples: moving.slice(0, 10).map(move), cannot, calibre: true };
+        }
+        case "folders_rename": {
+          const books = ((await libraryView())?.books ?? []) as { id: number; title: string; authors: string[] }[];
+          const moving = books.slice(3);
+          renameStopped = false;
+          let done = 0;
+          for (; done < moving.length && !renameStopped; done += 10) {
+            emit("folders-rename", [done, moving.length]);
+            await new Promise((over) => setTimeout(over, 60));
+          }
+          const renamed = Math.min(done, moving.length);
+          return {
+            renamed,
+            cannot: books.slice(0, 1).map((b) => ({ id: b.id, title: b.title, from: `${b.authors[0]}/${b.title} (${b.id})`, to: `${b.authors[0]}/${b.title}`, why: "inUse" })),
+            stopped: renameStopped,
+          };
+        }
+        case "cancel_folders_rename":
+          renameStopped = true;
+          return null;
         case "book_own_covers": {
           const done = sharpened.has(Number(args?.id));
           return {
@@ -1124,6 +1195,12 @@ export function installDevMock() {
       }
       case "shelf_put":
         return { kind: args.on ? "shelfOn" : "shelfOff", ids: (args.books as number[]) ?? [], name: keptShelves.find((s) => s.id === args.id)?.name ?? "" };
+      case "books_merge":
+        return { kind: "merge", ids: [Number(args.keep), ...(args.others as { id: number }[]).map((o) => o.id)], name: await titleOf(Number(args.keep)) };
+      case "book_attach":
+        return { kind: "attach", ids: [id], name: await titleOf(id) };
+      case "folders_rename":
+        return { kind: "rename", ids: (((await libraryView())?.books ?? []) as { id: number }[]).slice(3).map((b) => b.id), name: "" };
     }
     return null;
   };

@@ -18,7 +18,8 @@
   "count": {
     "books_other": "{{count, number}} 本书",
     "authors_other": "{{count, number}} 位作者",
-    "series_other": "{{count, number}} 个系列"
+    "series_other": "{{count, number}} 个系列",
+    "folders_other": "{{count, number}} 个文件夹"
   },
   "library": {
     "title": "书库",
@@ -139,7 +140,12 @@
     "booksFailed": "以下书籍未完成：{{detail}}",
     "changedSince": "之后已更改：保持原样。",
     "historyGone": "它之前的卡片已不再保留。",
-    "notInBin": "无法从回收站中取回（{{detail}}）。"
+    "notInBin": "无法从回收站中取回（{{detail}}）。",
+    "formatThere": "这本书已有这种格式的文件：{{detail}}",
+    "alreadyInBook": "这个文件已在书中：{{detail}}",
+    "notABookFile": "这不是 Armarius 认识的书籍文件：{{detail}}",
+    "folderTaken": "期间另一个文件夹用了这个名称：{{detail}}",
+    "renameFailed": "无法重命名文件夹：{{detail}}"
   },
   "missing": {
     "title": "缺失的书",
@@ -913,13 +919,12 @@
     "whySummary": "有简介",
     "keep": "保留所选的书",
     "keepNote": "其余的会被移到电脑的回收站。在此之前，会先把保留的那本书所缺少的格式和信息复制进去。",
-    "confirm": "要保留“{{title}}”的这一本吗？其余的会被移到电脑的回收站。",
     "apart": "这些不是重复项",
-    "done": "已保留“{{title}}”；其余的已在回收站中。",
     "doneFormats": "收到的格式：{{formats}}。",
     "badgeOrganized": "已整理",
     "badgeRead": "已读或已开始阅读",
-    "added": "添加于 {{date}}"
+    "added": "添加于 {{date}}",
+    "merge": "合为一本…"
   },
   "reading": {
     "read": "阅读",
@@ -1230,7 +1235,8 @@
     "opening": "Armarius 正在读取你的书库文件夹。进度显示在菜单底部。",
     "undoing": "正在撤销",
     "redoing": "正在重做",
-    "editing": "正在编辑书籍"
+    "editing": "正在编辑书籍",
+    "renaming": "正在重命名文件夹"
   },
   "said": {
     "title": "消息",
@@ -1306,7 +1312,10 @@
     "notStopped": "无法停止撤销",
     "notUndone": "无法撤销",
     "notRedone": "无法重做",
-    "editMany": "已编辑：{{books}}"
+    "editMany": "已编辑：{{books}}",
+    "merge": "已合为一本：“{{name}}”",
+    "attach": "已附加文件：“{{name}}”",
+    "rename": "已重命名：{{folders}}"
   },
   "editMany": {
     "open": "编辑…",
@@ -1321,5 +1330,39 @@
     "nothing": "每本书已经是这样了",
     "apply": "更改{{books}}",
     "notStopped": "无法停止编辑"
+  },
+  "merge": {
+    "open": "把这两本书合为一本…",
+    "title": "合为一本：“{{title}}”",
+    "caption": "“{{title}}”与保留的书并列，逐项对照",
+    "kept": "保留的书",
+    "other": "另一本",
+    "formats": "它将得到的格式：{{formats}}。",
+    "apply": "合为一本",
+    "done": "现在只有一本：“{{title}}”。"
+  },
+  "attach": {
+    "open": "附加文件…",
+    "dialog": "为这本书附加文件",
+    "replace": "“{{title}}”已有 {{format}} 文件。要替换吗？原来的文件会移到书库的回收站。",
+    "done": "已将 {{format}} 附加到“{{title}}”",
+    "replaced": "已替换“{{title}}”中的 {{format}}；原来的文件在书库的回收站中"
+  },
+  "rename": {
+    "title": "以 作者/书名 命名的文件夹",
+    "open": "重命名所有文件夹…",
+    "would": "{{books}} 中有 {{folders}} 将重命名为 作者/书名，例如：",
+    "nothing": "所有文件夹都已命名为 作者/书名。",
+    "cannot": "无法重命名：{{folders}}",
+    "whyTooLong": "名称对 Windows 来说太长",
+    "whySameName": "另一本书会得到同样的名称",
+    "whyInUse": "有程序正在使用它",
+    "more": "… (+{{n}})",
+    "calibre": "这个书库也是 calibre 的书库：calibre 将找不到被移动的书。它的目录保持不变。",
+    "apply": "重命名 {{folders}}",
+    "none": "没有重命名任何文件夹。",
+    "stopped": "已停止。按 Ctrl+Z 可恢复已重命名的文件夹。",
+    "left": "保持原样：{{folders}}",
+    "notStopped": "无法停止重命名"
   }
 }

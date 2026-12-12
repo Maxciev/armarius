@@ -24,7 +24,10 @@
     "authors_other": "{{count, number}} autores",
     "series_one": "{{count, number}} série",
     "series_many": "{{count, number}} séries",
-    "series_other": "{{count, number}} séries"
+    "series_other": "{{count, number}} séries",
+    "folders_one": "{{count, number}} pasta",
+    "folders_many": "{{count, number}} pastas",
+    "folders_other": "{{count, number}} pastas"
   },
   "library": {
     "title": "Biblioteca",
@@ -153,7 +156,12 @@
     "booksFailed": "Não feito para estes livros: {{detail}}",
     "changedSince": "Alterado desde então: deixado como está.",
     "historyGone": "A ficha anterior não é mais guardada.",
-    "notInBin": "Não foi possível tirá-lo da lixeira ({{detail}})."
+    "notInBin": "Não foi possível tirá-lo da lixeira ({{detail}}).",
+    "formatThere": "Este livro já tem um arquivo deste formato: {{detail}}",
+    "alreadyInBook": "Este arquivo já está no livro: {{detail}}",
+    "notABookFile": "Este não é um arquivo de livro que o Armarius conheça: {{detail}}",
+    "folderTaken": "Outra pasta ficou com este nome nesse meio-tempo: {{detail}}",
+    "renameFailed": "Não foi possível renomear a pasta: {{detail}}"
   },
   "missing": {
     "title": "Livros que faltam",
@@ -1021,13 +1029,12 @@
     "whySummary": "tem resumo",
     "keep": "Manter o livro escolhido",
     "keepNote": "Os outros vão para a lixeira do computador. Antes disso, os formatos e as informações que faltam no livro mantido são copiados para ele.",
-    "confirm": "Manter este exemplar de “{{title}}”? O resto vai para a lixeira do computador.",
     "apart": "Não são duplicatas",
-    "done": "“{{title}}” mantido; o resto está na lixeira.",
     "doneFormats": "Formatos recebidos: {{formats}}.",
     "badgeOrganized": "Organizado",
     "badgeRead": "Lido ou começado",
-    "added": "Adicionado em {{date}}"
+    "added": "Adicionado em {{date}}",
+    "merge": "Fazer um só…"
   },
   "reading": {
     "read": "Ler",
@@ -1358,7 +1365,8 @@
     "opening": "O Armarius está lendo a pasta da sua biblioteca. O andamento aparece no pé do menu.",
     "undoing": "Desfazendo",
     "redoing": "Refazendo",
-    "editing": "Editando livros"
+    "editing": "Editando livros",
+    "renaming": "Renomeando as pastas"
   },
   "said": {
     "title": "Mensagens",
@@ -1434,7 +1442,10 @@
     "notStopped": "Não foi possível parar o desfazer",
     "notUndone": "Não foi possível desfazer",
     "notRedone": "Não foi possível refazer",
-    "editMany": "Editados: {{books}}"
+    "editMany": "Editados: {{books}}",
+    "merge": "Feitos um só: “{{name}}”",
+    "attach": "Arquivo anexado: “{{name}}”",
+    "rename": "Renomeadas: {{folders}}"
   },
   "editMany": {
     "open": "Editar…",
@@ -1449,5 +1460,39 @@
     "nothing": "Todos os livros já estão assim",
     "apply": "Alterar {{books}}",
     "notStopped": "Não foi possível parar a edição"
+  },
+  "merge": {
+    "open": "Fazer destes dois livros um só…",
+    "title": "Um só livro: “{{title}}”",
+    "caption": "“{{title}}” ao lado do livro mantido, campo por campo",
+    "kept": "O livro mantido",
+    "other": "O outro",
+    "formats": "Formatos que ele recebe: {{formats}}.",
+    "apply": "Fazer um só",
+    "done": "Agora um só livro: “{{title}}”."
+  },
+  "attach": {
+    "open": "Anexar um arquivo…",
+    "dialog": "Anexar um arquivo a este livro",
+    "replace": "“{{title}}” já tem um arquivo {{format}}. Substituí-lo? O anterior vai para a lixeira da biblioteca.",
+    "done": "{{format}} anexado a “{{title}}”",
+    "replaced": "{{format}} substituído em “{{title}}”; o arquivo anterior está na lixeira da biblioteca"
+  },
+  "rename": {
+    "title": "Pastas chamadas Autor/Título",
+    "open": "Renomear todas as pastas…",
+    "would": "{{folders}} de {{books}} seriam renomeadas Autor/Título, por exemplo:",
+    "nothing": "Todas as pastas já se chamam Autor/Título.",
+    "cannot": "{{folders}} não podem ser renomeadas:",
+    "whyTooLong": "o nome seria longo demais para o Windows",
+    "whySameName": "outro livro ficaria com o mesmo nome",
+    "whyInUse": "um programa a está usando",
+    "more": "… (+{{n}})",
+    "calibre": "Esta biblioteca também é do calibre: o calibre não encontraria mais os livros movidos. O catálogo dele fica como está.",
+    "apply": "Renomear {{folders}}",
+    "none": "Nenhuma pasta foi renomeada.",
+    "stopped": "Parado. Ctrl+Z devolve as pastas já renomeadas.",
+    "left": "Deixadas como estão: {{folders}}",
+    "notStopped": "Não foi possível parar a renomeação"
   }
 }

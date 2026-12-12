@@ -27,7 +27,11 @@
     "series_one": "{{count, number}} seria",
     "series_few": "{{count, number}} serie",
     "series_many": "{{count, number}} serii",
-    "series_other": "{{count, number}} serii"
+    "series_other": "{{count, number}} serii",
+    "folders_one": "{{count, number}} folder",
+    "folders_few": "{{count, number}} foldery",
+    "folders_many": "{{count, number}} folderów",
+    "folders_other": "{{count, number}} folderu"
   },
   "library": {
     "title": "Biblioteka",
@@ -160,7 +164,12 @@
     "booksFailed": "Nie wykonano dla tych książek: {{detail}}",
     "changedSince": "Zmienione od tego czasu: pozostawione bez zmian.",
     "historyGone": "Jej wcześniejsza karta nie jest już przechowywana.",
-    "notInBin": "Nie udało się wyjąć z kosza ({{detail}})."
+    "notInBin": "Nie udało się wyjąć z kosza ({{detail}}).",
+    "formatThere": "Ta książka ma już plik w tym formacie: {{detail}}",
+    "alreadyInBook": "Ten plik jest już w książce: {{detail}}",
+    "notABookFile": "To nie jest plik książki znany Armariusowi: {{detail}}",
+    "folderTaken": "Inny folder zajął w międzyczasie tę nazwę: {{detail}}",
+    "renameFailed": "Nie udało się zmienić nazwy folderu: {{detail}}"
   },
   "missing": {
     "title": "Brakujące książki",
@@ -1075,13 +1084,12 @@
     "whySummary": "ma opis",
     "keep": "Zachowaj wybraną książkę",
     "keepNote": "Pozostałe trafią do kosza na komputerze. Najpierw do zachowanej książki zostaną skopiowane formaty i dane, których jej brakuje.",
-    "confirm": "Zachować ten egzemplarz „{{title}}”? Reszta trafi do kosza na komputerze.",
     "apart": "To nie są duplikaty",
-    "done": "Zachowano „{{title}}”; reszta jest w koszu.",
     "doneFormats": "Otrzymane formaty: {{formats}}.",
     "badgeOrganized": "Uporządkowana",
     "badgeRead": "Przeczytana lub zaczęta",
-    "added": "Dodano {{date}}"
+    "added": "Dodano {{date}}",
+    "merge": "Zrób jedną…"
   },
   "reading": {
     "read": "Czytaj",
@@ -1422,7 +1430,8 @@
     "opening": "Armarius czyta folder Twojej biblioteki. Postęp widać na dole menu.",
     "undoing": "Cofanie",
     "redoing": "Ponawianie",
-    "editing": "Edycja książek"
+    "editing": "Edycja książek",
+    "renaming": "Zmiana nazw folderów"
   },
   "said": {
     "title": "Komunikaty",
@@ -1498,7 +1507,10 @@
     "notStopped": "Nie udało się zatrzymać cofania",
     "notUndone": "Nie udało się tego cofnąć",
     "notRedone": "Nie udało się tego ponowić",
-    "editMany": "Edytowano: {{books}}"
+    "editMany": "Edytowano: {{books}}",
+    "merge": "Połączono w jedną: „{{name}}”",
+    "attach": "Dołączono plik: „{{name}}”",
+    "rename": "Zmieniono nazwy: {{folders}}"
   },
   "editMany": {
     "open": "Edytuj…",
@@ -1513,5 +1525,39 @@
     "nothing": "Każda książka już taka jest",
     "apply": "Zmień: {{books}}",
     "notStopped": "Nie udało się zatrzymać edycji"
+  },
+  "merge": {
+    "open": "Zrób z tych dwóch książek jedną…",
+    "title": "Jedna książka: „{{title}}”",
+    "caption": "„{{title}}” obok zachowanej książki, pole po polu",
+    "kept": "Zachowana książka",
+    "other": "Druga",
+    "formats": "Formaty, które otrzyma: {{formats}}.",
+    "apply": "Zrób jedną",
+    "done": "Teraz jedna książka: „{{title}}”."
+  },
+  "attach": {
+    "open": "Dołącz plik…",
+    "dialog": "Dołącz plik do tej książki",
+    "replace": "„{{title}}” ma już plik {{format}}. Zastąpić go? Poprzedni trafi do kosza biblioteki.",
+    "done": "Dołączono {{format}} do „{{title}}”",
+    "replaced": "Zastąpiono {{format}} w „{{title}}”; poprzedni plik jest w koszu biblioteki"
+  },
+  "rename": {
+    "title": "Foldery nazwane Autor/Tytuł",
+    "open": "Zmień nazwy wszystkich folderów…",
+    "would": "Nazwę Autor/Tytuł dostałoby {{folders}} z {{books}}, na przykład:",
+    "nothing": "Wszystkie foldery mają już nazwę Autor/Tytuł.",
+    "cannot": "Nie można zmienić nazwy: {{folders}}",
+    "whyTooLong": "nazwa byłaby za długa dla Windows",
+    "whySameName": "inna książka dostałaby tę samą nazwę",
+    "whyInUse": "używa go jakiś program",
+    "more": "… (+{{n}})",
+    "calibre": "Ta biblioteka należy też do calibre: calibre nie znalazłby już przeniesionych książek. Jego katalog zostaje bez zmian.",
+    "apply": "Zmień nazwy: {{folders}}",
+    "none": "Nie zmieniono nazwy żadnego folderu.",
+    "stopped": "Zatrzymano. Ctrl+Z przywraca foldery, których nazwy już zmieniono.",
+    "left": "Pozostawione bez zmian: {{folders}}",
+    "notStopped": "Nie udało się zatrzymać zmiany nazw"
   }
 }

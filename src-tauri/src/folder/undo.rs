@@ -24,10 +24,16 @@
 //! 1. its writers push a [`Way`] for each book they change (`edit::update_noted` and the other
 //!    `_noted` writers, or [`Way::card`] after an `Open::keep` and a write);
 //! 2. once done, the command calls [`record`] once with what it was ([`What`]) and all the ways.
+//!
+//! Session 39 added three gestures on files and folders, each taken back here: two books made one
+//! (`merge.rs`: the formats brought in go to the library's bin, the card is put back, the other
+//! book comes out of the bin), a file attached as a format (it goes to the library's bin, or the
+//! file it replaced comes back), and every folder renamed (`names::rename_all`: each folder takes
+//! its earlier name again, where that name is still free).
 
 use super::apply::{tidy, write_cover};
-use super::card::{self, COVER_FILE, Card, Open, Reading, forget_entry, history};
-use super::{bin, edit, index, shelves};
+use super::card::{self, BookFile, COVER_FILE, Card, Open, Reading, forget_entry, history};
+use super::{bin, edit, index, names, shelves};
 use crate::calibre::Book;
 use crate::error::{AppError, AppResult};
 use serde::{Deserialize, Serialize};
@@ -63,6 +69,17 @@ pub enum Way {
     /// Books (their cards' ids) put on a shelf made by hand (`on`), or taken off it.
     #[serde(rename_all = "camelCase")]
     Shelf { shelf: String, name: String, books: Vec<String>, on: bool },
+    /// Files of a book that the gesture brought into it (`on`: a format attached, those a merge
+    /// brought) or took out of it (a format replaced). Out, a file is in the library's bin
+    /// (`entries`, one for each file of `files`, in that order); in, it is in the book's folder
+    /// and on its card (known there by its SHA-256, whatever its name). `back_changed` is when
+    /// the card said its files changed before the last turn. The rest of the card is not looked
+    /// at: a file brought in leaves, and one taken out comes back, whatever was changed since.
+    #[serde(rename_all = "camelCase")]
+    Files { id: i64, book: String, title: String, files: Vec<BookFile>, on: bool, entries: Vec<String>, back_changed: Option<String> },
+    /// A book's folder renamed (`from` → `to`, paths in the library).
+    #[serde(rename_all = "camelCase")]
+    Folder { id: i64, book: String, title: String, from: String, to: String },
 }
 
 impl Way {
@@ -116,6 +133,12 @@ pub enum Kind {
     Converted,
     /// Not taken back: the library's bin emptied.
     BinEmptied,
+    /// Two books made one (`merge.rs`).
+    Merge,
+    /// A file attached to a book as a format, or in place of one.
+    Attach,
+    /// Every folder of the library renamed `Author/Title` (`names::rename_all`).
+    Rename,
 }
 
 impl Kind {
@@ -405,7 +428,7 @@ pub fn turn(library: &Path, data: &Path, number: Option<u64>, back: bool, now: i
 
 fn title_of(way: &Way) -> String {
     match way {
-        Way::Card { title, .. } | Way::Reading { title, .. } | Way::Bin { title, .. } => title.clone(),
+        Way::Card { title, .. } | Way::Reading { title, .. } | Way::Bin { title, .. } | Way::Files { title, .. } | Way::Folder { title, .. } => title.clone(),
         Way::Shelf { name, .. } => name.clone(),
     }
 }
@@ -474,7 +497,75 @@ fn turn_way(library: &Path, data: &Path, way: &Way, back: bool, now: i64, bins: 
             }
             Ok((way.clone(), vec![Effect::Shelf], left))
         }
+        Way::Files { id, book, title, files, on, entries, back_changed } => {
+            let (location, mut open) = Open::book(library, data, *id)?;
+            if open.card.id != *book {
+                return Err(AppError::new("bookNotInLibrary", id));
+            }
+            let dir = open.dir.clone();
+            let changed_now = open.card.changed.get("files").cloned();
+            let present = if back { !on } else { *on };
+            let mut next_entries = Vec::new();
+            // the files as the card names them now (a renaming since may have changed their names)
+            let named: Vec<BookFile> = files.iter().map(|file| open.card.files.iter().find(|f| same_file(f, file)).cloned().unwrap_or_else(|| file.clone())).collect();
+            if present {
+                // out of the library's bin, back into the folder, then on the card
+                for (file, entry) in files.iter().zip(entries) {
+                    bin::take_out(library, entry, &dir.join(&file.name)).map_err(|e| AppError::new("notInBin", e))?;
+                }
+                open.write(|card| {
+                    for file in files {
+                        if !card.files.iter().any(|f| same_file(f, file)) {
+                            card.files.push(file.clone());
+                        }
+                    }
+                    set_changed(card, back_changed);
+                })?;
+            } else {
+                // off the card first (a cut then leaves a file the card does not name, never a
+                // card naming a file that is gone), then to the library's bin, to be put back
+                open.write(|card| {
+                    card.files.retain(|f| !files.iter().any(|file| same_file(f, file)));
+                    set_changed(card, back_changed);
+                })?;
+                let keep_here = |_: &Path| Err("kept in the library, to be put back".to_string());
+                for file in &named {
+                    let (_, entry) = bin::away_noted(library, &dir.join(&file.name), None, bin::Kind::File, title, &keep_here).map_err(|e| AppError::new("trashFailed", e))?;
+                    next_entries.push(entry.unwrap_or_default());
+                }
+            }
+            let next = Way::Files { id: *id, book: book.clone(), title: title.clone(), files: named, on: *on, entries: next_entries, back_changed: changed_now };
+            drop(open);
+            Ok((next, vec![Effect::Changed(Box::new(index::refresh(library, data, *id, &location.folder)?))], vec![]))
+        }
+        Way::Folder { id, book, title, from, to } => {
+            // back: from where the gesture put it to where it was; again, the other way
+            let (here, there) = if back { (to, from) } else { (from, to) };
+            let location = still_named(library, data, *id, book)?;
+            if names::key(&location.folder) != names::key(here) {
+                return Err(AppError::new("changedSince", title));
+            }
+            names::move_book(library, data, *id, book, &location.folder, there).map_err(|why| AppError::new(if why == names::SAME_NAME { "folderTaken" } else { "renameFailed" }, title))?;
+            let now_there = index::book_at(data, there)?.ok_or_else(|| AppError::new("bookNotInLibrary", title))?;
+            Ok((way.clone(), vec![Effect::Changed(Box::new(now_there))], vec![]))
+        }
     }
+}
+
+/// Two entries of a card's files that are one file: the same content, else the same name.
+fn same_file(a: &BookFile, b: &BookFile) -> bool {
+    match (&a.sha256, &b.sha256) {
+        (Some(x), Some(y)) => x == y,
+        _ => a.name == b.name,
+    }
+}
+
+/// Sets when the card says its files changed, or takes it away.
+fn set_changed(card: &mut Card, when: &Option<String>) {
+    match when {
+        Some(when) => card.changed.insert("files".into(), when.clone()),
+        None => card.changed.remove("files"),
+    };
 }
 
 /// Whether the number `id` still names the book whose card's id is `book`.

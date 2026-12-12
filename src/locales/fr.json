@@ -24,7 +24,10 @@
     "authors_other": "{{count, number}} auteurs",
     "series_one": "{{count, number}} série",
     "series_many": "{{count, number}} séries",
-    "series_other": "{{count, number}} séries"
+    "series_other": "{{count, number}} séries",
+    "folders_one": "{{count, number}} dossier",
+    "folders_many": "{{count, number}} dossiers",
+    "folders_other": "{{count, number}} dossiers"
   },
   "library": {
     "title": "Bibliothèque",
@@ -153,7 +156,12 @@
     "booksFailed": "Non fait pour ces livres : {{detail}}",
     "changedSince": "Modifié depuis : laissé tel quel.",
     "historyGone": "Sa fiche d’avant n’est plus gardée.",
-    "notInBin": "Impossible de le sortir de la corbeille ({{detail}})."
+    "notInBin": "Impossible de le sortir de la corbeille ({{detail}}).",
+    "formatThere": "Ce livre a déjà un fichier de ce format : {{detail}}",
+    "alreadyInBook": "Ce fichier est déjà dans le livre : {{detail}}",
+    "notABookFile": "Ce n’est pas un fichier de livre qu’Armarius connaît : {{detail}}",
+    "folderTaken": "Un autre dossier a pris ce nom entre-temps : {{detail}}",
+    "renameFailed": "Le dossier n’a pas pu être renommé : {{detail}}"
   },
   "missing": {
     "title": "Livres manquants",
@@ -1021,13 +1029,12 @@
     "whySummary": "il a un résumé",
     "keep": "Garder le livre choisi",
     "keepNote": "Les autres partent à la corbeille de l’ordinateur. Les formats et les informations qui manquent au livre gardé y sont d’abord copiés.",
-    "confirm": "Garder cet exemplaire de « {{title}} » ? Le reste part à la corbeille de l’ordinateur.",
     "apart": "Ce ne sont pas des doublons",
-    "done": "« {{title}} » gardé ; le reste est dans la corbeille.",
     "doneFormats": "Formats reçus : {{formats}}.",
     "badgeOrganized": "Organisé",
     "badgeRead": "Lu ou commencé",
-    "added": "Ajouté le {{date}}"
+    "added": "Ajouté le {{date}}",
+    "merge": "En faire un seul…"
   },
   "reading": {
     "read": "Lire",
@@ -1358,7 +1365,8 @@
     "opening": "Armarius lit le dossier de votre bibliothèque. Où il en est s’affiche en bas du menu.",
     "undoing": "Annulation",
     "redoing": "Rétablissement",
-    "editing": "Modification de livres"
+    "editing": "Modification de livres",
+    "renaming": "Renommage des dossiers"
   },
   "said": {
     "title": "Messages",
@@ -1434,7 +1442,10 @@
     "notStopped": "L’annulation n’a pas pu être arrêtée",
     "notUndone": "Ceci n’a pas pu être annulé",
     "notRedone": "Ceci n’a pas pu être rétabli",
-    "editMany": "Modifiés : {{books}}"
+    "editMany": "Modifiés : {{books}}",
+    "merge": "Réunis en un : « {{name}} »",
+    "attach": "Fichier joint : « {{name}} »",
+    "rename": "Renommés : {{folders}}"
   },
   "editMany": {
     "open": "Modifier…",
@@ -1449,5 +1460,39 @@
     "nothing": "Chaque livre est déjà ainsi",
     "apply": "Modifier {{books}}",
     "notStopped": "La modification n’a pas pu être arrêtée"
+  },
+  "merge": {
+    "open": "Faire de ces deux livres un seul…",
+    "title": "Un seul livre : « {{title}} »",
+    "caption": "« {{title}} » à côté du livre gardé, champ par champ",
+    "kept": "Le livre gardé",
+    "other": "L’autre",
+    "formats": "Formats qu’il reçoit : {{formats}}.",
+    "apply": "En faire un seul",
+    "done": "Un seul livre désormais : « {{title}} »."
+  },
+  "attach": {
+    "open": "Joindre un fichier…",
+    "dialog": "Joindre un fichier à ce livre",
+    "replace": "« {{title}} » a déjà un fichier {{format}}. Le remplacer ? L’ancien va dans la corbeille de la bibliothèque.",
+    "done": "{{format}} joint à « {{title}} »",
+    "replaced": "{{format}} remplacé dans « {{title}} » ; l’ancien fichier est dans la corbeille de la bibliothèque"
+  },
+  "rename": {
+    "title": "Dossiers nommés Auteur/Titre",
+    "open": "Renommer tous les dossiers…",
+    "would": "{{folders}} sur {{books}} seraient renommés Auteur/Titre, par exemple :",
+    "nothing": "Tous les dossiers sont déjà nommés Auteur/Titre.",
+    "cannot": "{{folders}} ne peuvent pas être renommés :",
+    "whyTooLong": "le nom serait trop long pour Windows",
+    "whySameName": "un autre livre prendrait le même nom",
+    "whyInUse": "un programme s’en sert",
+    "more": "… (+{{n}})",
+    "calibre": "Cette bibliothèque est aussi celle de calibre : calibre ne trouverait plus les livres déplacés. Son catalogue est laissé tel quel.",
+    "apply": "Renommer {{folders}}",
+    "none": "Aucun dossier n’a été renommé.",
+    "stopped": "Arrêté. Ctrl+Z remet les dossiers déjà renommés.",
+    "left": "Laissés tels quels : {{folders}}",
+    "notStopped": "Le renommage n’a pas pu être arrêté"
   }
 }
