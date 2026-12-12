@@ -28,6 +28,9 @@ image = { version = "0.25.10", default-features = false, features = ["jpeg", "pn
 # a JPEG decoded at a half, a quarter or an eighth of its size (the `image` crate's decoder cannot):
 # a thumbnail without the cover at its full size, a cover too large to decode whole read smaller
 jpeg-decoder = { version = "0.3.2", default-features = false }
+# the allocator of the whole program: the system's gave back and took again, at every thumbnail,
+# the buffers of a decoded cover, and spent as much time doing so as decoding (session 30)
+mimalloc = { version = "0.1.52", default-features = false }
 rayon = "1.12.0"
 tauri-plugin-dialog = "2"
 ureq = { version = "3.5.2", features = ["json"] }

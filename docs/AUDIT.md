@@ -849,7 +849,7 @@ The rules are those of the sessions before: one branch and one pull request each
 | | Session | Touches | Starts after |
 |---|---|---|---|
 | 29 | What the window says wrongly (**done**, 2026-12-12) | `src/components/Messages.tsx`, `WatchBar.tsx`, `src/releases.ts`, `releases/mod.rs` | nothing |
-| 30 | The first reading | `library.rs` (`make_thumb`), `folder/index.rs`, `examples/measure.rs` | nothing |
+| 30 | The first reading (**done**, 2026-12-12) | `library.rs` (`make_thumb`), `folder/index.rs`, `examples/measure.rs` | nothing |
 | 31 | Named values (**done**, 2026-12-12) | `src/App.css`, alone on it | nothing |
 | 32 | The Library leaves `App.tsx` (**done**, 2026-12-12) | `src/App.tsx`, new files in `src/` | nothing |
 | 33 | Ctrl+Z (**done**, 2026-12-12) | `folder/edit.rs`, a new `folder/undo.rs`, `lib.rs`, `src/gestures.ts`, the two stand-ins | 32 |
@@ -889,6 +889,8 @@ Rust only. The budget 0.7.0 does not hold: 12.2 minutes at 100,000 books with co
 - If 4 minutes cannot be held, the wall is shown as soon as the cards are read, the thumbnails coming after: say which was done.
 
 Done when: `measure` at 100,000 books (`--real-covers`) gives both readings before and after; a thumbnail made the new way is compared with one made the old way (same size, a difference no eye sees); a test follows the progress through the writing of the index.
+
+**Done on 2026-12-12** (see the journal, "The first reading"), measured with `measure` at 100,000 books, 0.7.0's reading then this branch's, one after the other. **Where the minutes went:** of 0.7.0's 717.5 s, the thumbnails 595.8 s (83 %), the cards 59.8 s, the index written 57.5 s, said by nothing. A thumbnail was already read at a quarter of its size since 2026-12-07 (the first point was written as if not): read whole then brought to the same size, it differs from the one read at a quarter by 0.76 in 255 on average, 3 at most where the colours change slowly (a test). What was found instead: on 24 threads a third of the thumbnails' time was spent in the system's own code, the buffers of each decoded cover taken from the system's allocator and given back; the allocator of the whole program is now **mimalloc** (outside the session's files: `Cargo.toml` and the head of `lib.rs`, the maintainer's to keep), and a cover is read into memory before it is decoded. **The figures:** the first reading **411.6 s** (717.5), its thumbnails 279.4 s (595.8); the wall shown once the cards are read and the index written, the thumbnails after, as the window has done since 2026-12-05, **132 s** (some 122 s), a new measure `first-reading-wall`: the budget of 4 minutes holds that way, not with the thumbnails (6.9 minutes). The reading after an update **807.3 s** (2,217.4): **still twice the first**. It is not that reading's own path (made first in a new process, its thumbnails take what the first reading's do), but the age of a process that made thumbnails before, which mimalloc takes mostly away, and the index written into the emptied one three times slower than into a new one at 100,000 books (267.6 s against 82.9 s). **The progress said to the end** is pull request 73's, merged meanwhile; this session's own step "index", with its sentence and test, was taken out for it, and the test that follows the progress through the writing is 73's. **Not done**: the reading after an update no longer than the first; the application's window, and the memory mimalloc keeps in it (`measure` held 1,093 MB at most against 718); a Mac and Linux.
 
 ### 31. Named values
 

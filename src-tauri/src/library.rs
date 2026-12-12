@@ -18,6 +18,10 @@ use std::time::Instant;
 /// Thumbnail height: enough to stay sharp on a high-density screen.
 const THUMB_HEIGHT: u32 = 360;
 const THUMB_QUALITY: u8 = 82;
+/// A cover up to this size is read into memory before it is decoded: the JPEG decoder takes it
+/// byte by byte, a fifth faster from memory than through a file (17 against 22 ms for a cover of
+/// 765 KB, session 30). A larger one is read from its file as it is decoded.
+const THUMB_READ_WHOLE: u64 = 32 << 20;
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
@@ -351,7 +355,14 @@ fn cover_seen(source: &Path) -> Option<String> {
 fn thumb_of(source: &Path) -> Result<image::DynamicImage, String> {
     #[cfg(test)]
     tests::decoded(source);
-    let image = crate::convert::bounds::cover_file_smaller(source, Some(THUMB_HEIGHT)).map_err(|e| e.to_string())?.image;
+    let small = fs::metadata(source).is_ok_and(|meta| meta.len() <= THUMB_READ_WHOLE);
+    let read = if small {
+        let bytes = fs::read(source).map_err(|e| format!("{}: {e}", source.display()))?;
+        crate::convert::bounds::cover_bytes_smaller(&bytes, Some(THUMB_HEIGHT))
+    } else {
+        crate::convert::bounds::cover_file_smaller(source, Some(THUMB_HEIGHT))
+    };
+    let image = read.map_err(|e| e.to_string())?.image;
     Ok(if image.height() > THUMB_HEIGHT {
         let width = ((image.width() as f64) * (THUMB_HEIGHT as f64) / (image.height() as f64)).round() as u32;
         image.resize_exact(width.max(1), THUMB_HEIGHT, FilterType::Triangle)
@@ -583,6 +594,48 @@ pub(crate) mod tests {
         // nothing left behind but the thumbnail
         let left: Vec<String> = fs::read_dir(&tmp).unwrap().map(|e| e.unwrap().file_name().to_string_lossy().into_owned()).collect();
         assert_eq!(left.len(), 2, "{left:?}");
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn a_thumbnail_read_at_a_quarter_is_the_one_read_whole_to_the_eye() {
+        use image::GenericImageView;
+        // a cover the size of real ones (`make_library --real-covers`: 1,466 × 2,200): colours
+        // that change slowly, edges sharp as letters, and a grain on every pixel
+        let tmp = std::env::temp_dir().join(format!("armarius-library-quarter-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        fs::create_dir_all(&tmp).unwrap();
+        let mut seed = 7u32;
+        let cover = image::RgbImage::from_fn(1_466, 2_200, |x, y| {
+            seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            let grain = (seed >> 24) as i32 % 24 - 12;
+            let letters = (x / 40 + y / 90).is_multiple_of(5) && (300..1_100).contains(&y);
+            let base = if letters { [240, 230, 200] } else { [(x * 255 / 1_466) as i32, 90, (y * 255 / 2_200) as i32] };
+            image::Rgb(base.map(|c| (c + grain).clamp(0, 255) as u8))
+        });
+        let path = tmp.join("cover.jpg");
+        let mut bytes = Vec::new();
+        JpegEncoder::new_with_quality(&mut bytes, 85).encode_image(&cover).unwrap();
+        fs::write(&path, &bytes).unwrap();
+
+        // the old way: decoded whole, then brought to the thumbnail's height
+        let whole = image::load_from_memory(&bytes).unwrap();
+        assert_eq!((whole.width(), whole.height()), (1_466, 2_200));
+        let old = whole.resize_exact(240, THUMB_HEIGHT, FilterType::Triangle).to_rgb8();
+        // the new way: read at a quarter (550 high, the smallest still above 360), as `make_thumb` does
+        let read = crate::convert::bounds::cover_file_smaller(&path, Some(THUMB_HEIGHT)).unwrap();
+        assert_eq!((read.image.width(), read.image.height()), (367, 550));
+        let new = thumb_of(&path).unwrap().to_rgb8();
+        assert_eq!(new.dimensions(), old.dimensions());
+        // the same to the eye: on average less than one step in 255 apart (one in 255 cannot be
+        // seen), and no pixel far off where colours change slowly
+        let apart: Vec<u32> = old.as_raw().iter().zip(new.as_raw()).map(|(a, b)| u32::from(a.abs_diff(*b))).collect();
+        let mean = f64::from(apart.iter().sum::<u32>()) / apart.len() as f64;
+        assert!(mean < 1.0, "on average {mean:.2} apart");
+        let sky = |image: &image::RgbImage| image.view(20, 250, 200, 100).to_image();
+        let (sky_old, sky_new) = (sky(&old), sky(&new));
+        let worst = sky_old.as_raw().iter().zip(sky_new.as_raw()).map(|(a, b)| a.abs_diff(*b)).max().unwrap();
+        assert!(worst <= 8, "{worst} apart at worst in the plain colours");
         let _ = fs::remove_dir_all(&tmp);
     }
 
