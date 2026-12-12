@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { say } from "../messages";
-import { sayWhereItWent } from "../libraryBin";
+import { mergeBooks } from "../merge";
 import { invoke } from "@tauri-apps/api/core";
 import type { Book, DuplicateGroup, DuplicateTwin, LibraryView } from "../types";
 import { errorMessage, fmtBytes, thumbUrl } from "../library";
 import { seriesText } from "../sorting";
 import { readableFormat } from "../reading";
-import { confirmFirst } from "../dialogs";
 import { CoverViewer, type ViewCover } from "./CoverViewer";
 import { newBooks, useLibraryEvents, type LibraryEvents } from "../libraryEvents";
 
@@ -29,8 +28,9 @@ const keyOf = (group: DuplicateGroup) => group.books.map((twin) => twin.book.id)
 
 /**
  * "Duplicates", inside "To organize": the books the library holds twice, side by side. The user
- * keeps one (it receives what it lacks from the others, which go to the recycle bin) or says
- * they are not the same book. Nothing is removed without the user's word.
+ * makes them one (the book chosen receives the others' formats and, field by field, what is
+ * chosen in the comparison; the others' folders go to the recycle bin) or says they are not the
+ * same book. Nothing is removed without the user's word.
  */
 export function Duplicates({ lib, events, onLibraryChanged, onRead }: Props) {
   const { t, i18n } = useTranslation();
@@ -73,18 +73,19 @@ export function Duplicates({ lib, events, onLibraryChanged, onRead }: Props) {
     }
   };
 
-  const keep = async (group: DuplicateGroup) => {
+  // (the comparison, field by field, is the dialog of books made one: `merge.ts`)
+  const keep = (group: DuplicateGroup) => {
     const id = picked[keyOf(group)] ?? group.keep;
     const kept = group.books.find((twin) => twin.book.id === id);
-    if (!kept || !(await confirmFirst(t("dup.confirm", { title: kept.book.title })))) return;
-    let libraryBin = 0;
-    await act(async () => {
-      const done = await invoke<{ formats: string[]; libraryBin: number }>("duplicates_keep", { keep: id, others: group.books.filter((twin) => twin.book.id !== id).map((twin) => twin.book.id) });
-      libraryBin = done.libraryBin;
-      onLibraryChanged();
-      return [t("dup.done", { title: kept.book.title }), done.formats.length ? t("dup.doneFormats", { formats: done.formats.join(", ") }) : ""].filter(Boolean).join(" ");
-    });
-    sayWhereItWent(libraryBin ? "libraryBin" : null, { copies: true });
+    if (!kept) return;
+    mergeBooks(
+      kept.book,
+      group.books.filter((twin) => twin.book.id !== id).map((twin) => twin.book),
+      () => {
+        onLibraryChanged();
+        void load();
+      },
+    );
   };
 
   const apart = (group: DuplicateGroup) =>
@@ -200,7 +201,7 @@ export function Duplicates({ lib, events, onLibraryChanged, onRead }: Props) {
                 {t("dup.apart")}
               </button>
               <button type="button" className="primary" onClick={() => keep(group)} disabled={busy}>
-                {t("dup.keep")}
+                {t("dup.merge")}
               </button>
             </div>
           </div>

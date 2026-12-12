@@ -311,6 +311,21 @@ pub fn put_back(library: &Path, data: &Path, entry: &str) -> AppResult<Back> {
     Ok(Back { kind: note.kind, place, changed })
 }
 
+/// Takes the thing an entry of the library's bin holds out to `to` (a file of a book brought back
+/// by Ctrl+Z, `undo.rs`), whatever its note says it was: the book may have been renamed since.
+/// An error, and nothing moved, when `to` is taken.
+pub(crate) fn take_out(library: &Path, entry: &str, to: &Path) -> Result<(), String> {
+    let at = entry_dir(library, entry).map_err(|e| e.detail)?;
+    let item = item(&at).ok_or_else(|| format!("{entry} holds nothing"))?;
+    if to.exists() {
+        return Err(format!("{} is taken", to.display()));
+    }
+    fs::rename(&item, to).map_err(|e| e.to_string())?;
+    let _ = fs::remove_file(at.join(NOTE_FILE));
+    let _ = fs::remove_dir(&at);
+    Ok(())
+}
+
 /// Deletes for good the entries named, which the window showed and the user agreed to lose.
 /// An entry no longer there is passed over. How many were deleted.
 pub fn empty(library: &Path, entries: &[String]) -> AppResult<usize> {

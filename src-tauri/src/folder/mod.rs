@@ -31,6 +31,7 @@ pub mod found;
 pub mod gather;
 pub mod index;
 pub mod lock;
+pub mod merge;
 pub mod names;
 pub mod ncnn;
 pub mod order;
@@ -146,6 +147,25 @@ pub fn set_history_kept(library: &Path, kept: usize) -> AppResult<usize> {
     card::write_json(&library.join(MARKER_FILE), &marker)?;
     Ok(kept)
 }
+
+/// A moment a writer of several steps (a merge, a renaming, a file attached) can be cut at, in
+/// the test that kills Armarius while it writes (`outside_tests/cut_while_writing.rs`): the
+/// process ends there, as abruptly as a kill, when it is the `ARMARIUS_CUT_AT`-th such moment it
+/// reaches. Nothing in the program itself.
+#[cfg(test)]
+pub(crate) fn cut_point() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    static REACHED: AtomicUsize = AtomicUsize::new(0);
+    if let Some(at) = std::env::var("ARMARIUS_CUT_AT").ok().and_then(|at| at.parse::<usize>().ok())
+        && REACHED.fetch_add(1, Ordering::SeqCst) + 1 == at
+    {
+        std::process::abort();
+    }
+}
+
+#[cfg(not(test))]
+#[inline(always)]
+pub(crate) fn cut_point() {}
 
 /// Milliseconds since 1970 of a file's last change, and its size; None when it does not exist.
 pub(crate) fn stat(path: &Path) -> Option<(i64, u64)> {

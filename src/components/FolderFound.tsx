@@ -34,7 +34,7 @@ function goneWords(gone: Gone | null): string {
 }
 
 /** The label of a card's field: the book page's own where it has one. */
-const FIELD_LABELS: Record<string, string> = {
+export const FIELD_LABELS: Record<string, string> = {
   title: "book.formTitle",
   authors: "book.formAuthors",
   series: "book.formSeries",
@@ -76,7 +76,7 @@ function valueText(name: string, value: unknown): string | null {
   return JSON.stringify(value);
 }
 
-function Value({ name, value }: { name: string; value: unknown }) {
+export function Value({ name, value }: { name: string; value: unknown }) {
   const { t } = useTranslation();
   const text = valueText(name, value);
   return text === null ? <span className="muted">{t("found.none")}</span> : <span className="found-value">{text}</span>;

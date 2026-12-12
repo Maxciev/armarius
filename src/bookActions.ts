@@ -6,7 +6,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import { useTranslation } from "react-i18next";
-import type { Book, BookDetails, ReaderDevice } from "./types";
+import type { Book, BookDetails, MergeDone, MergePicks, ReaderDevice } from "./types";
 import { confirmFirst } from "./dialogs";
 import { enhanceMany } from "./components/EnhanceBar";
 import { errorMessage } from "./library";
@@ -149,6 +149,30 @@ export function useBookActions({ changed, dropped, say, fail }: Options) {
       },
 
       /**
+       * Makes books that are the same one into one (`books_merge`): the kept book receives the
+       * others' formats and, field by field, what was chosen; the others' folders go to the bin.
+       * One gesture, said with "Undo".
+       */
+      async merge(keep: Book, others: { book: Book; picks: MergePicks }[], done?: () => void): Promise<MergeDone | null> {
+        if (running.current || !others.length) return null;
+        running.current = true;
+        try {
+          const merged = await invoke<MergeDone>("books_merge", { keep: keep.id, others: others.map(({ book, picks }) => ({ id: book.id, picks })) });
+          changed([merged.book]);
+          dropped(merged.gone);
+          await sayDone([t("merge.done", { title: merged.book.title }), merged.formats.length ? t("dup.doneFormats", { formats: merged.formats.join(", ") }) : ""].filter(Boolean).join(" "));
+          sayWhereItWent(merged.libraryBin ? "libraryBin" : null, { copies: true });
+          return merged;
+        } catch (e) {
+          fail(e);
+          return null;
+        } finally {
+          running.current = false;
+          done?.();
+        }
+      },
+
+      /**
        * Converts the books into `to`, one after the other, each from its best file, kept in its
        * folder beside it: one line under "under way", with its Stop. Not a gesture Ctrl+Z takes
        * back. How many books were given the format.
@@ -240,7 +264,7 @@ export function useBookActions({ changed, dropped, say, fail }: Options) {
         }
       },
     };
-  }, [busy, toEach, t, i18n.language, say, fail, changed]);
+  }, [busy, toEach, t, i18n.language, say, fail, changed, dropped]);
 }
 
 export type BookActions = ReturnType<typeof useBookActions>;

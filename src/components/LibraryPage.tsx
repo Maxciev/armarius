@@ -3,7 +3,7 @@
 // or not) or the table, a shelf's page (an author's or a cycle's books, a shelf the user made), and
 // the bar of the books chosen. What they show is held by `useLibraryPage.ts`; which page is drawn is `App.tsx`'s routing.
 
-import { useContext, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import { Suspense, useContext, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import type { Book, LibraryView } from "../types";
 import { asking, asksIndexOnly, filterCount, type Facets, type Shelf, type Shelves } from "../finding";
@@ -21,10 +21,11 @@ import type { View } from "../view";
 import { ActiveFilters, Corrections, FilterPanel } from "./FindControls";
 import { BookShelves, KeepSearch, ShelfPage } from "./Shelves";
 import { SelectionBar } from "./SelectionBar";
-import { CoverGrid, EmptyWall, GroupedWall } from "./CoverGrid";
+import { CoverGrid, EmptyWall } from "./CoverGrid";
+
 import { BookTable } from "./BookTable";
 import { OpeningLine } from "./UnderWay";
-import { WithWords } from "./Pages";
+import { GroupedWall, WithWords } from "./Pages";
 import { editBooks } from "../editBooks";
 
 /** What the lists of books take to let books be chosen and their menu opened. */
@@ -239,7 +240,12 @@ function GroupMenu({ library: { groupBy, setGroupBy } }: { library: LibraryPageS
 /** The wall (grouped, when its answer is) or the table, for books there are. */
 function WallOrTable({ ids, grouped, awaited, library, lib, lines, listProps, scrollRef }: Books & { ids: readonly number[]; grouped?: Grouped | null; awaited?: boolean }) {
   if (library.asTable) return <BookTable ids={ids} lines={lines} sort={library.tableSort} onSort={library.setTableSort} scrollRef={scrollRef} {...listProps} awaited={awaited} />;
-  if (grouped && library.groupBy) return <GroupedWall key={library.groupBy} lib={lib} grouped={grouped} by={library.groupBy} lines={lines} scrollRef={scrollRef} {...listProps} awaited={awaited} />;
+  if (grouped && library.groupBy)
+    return (
+      <Suspense fallback={<EmptyWall />}>
+        <GroupedWall key={library.groupBy} lib={lib} grouped={grouped} by={library.groupBy} lines={lines} scrollRef={scrollRef} {...listProps} awaited={awaited} />
+      </Suspense>
+    );
   return <CoverGrid lib={lib} ids={ids} lines={lines} scrollRef={scrollRef} {...listProps} awaited={awaited} />;
 }
 

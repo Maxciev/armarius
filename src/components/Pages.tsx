@@ -14,6 +14,10 @@ import { AddResult } from "./AddResult";
 import { AdoptResult } from "./AdoptResult";
 import { loadEditDialog } from "./EditBooks";
 
+// (the wall grouped, read when the wall is first grouped: session 35)
+export const loadGroupedWall = () => import("./GroupedWall");
+export const GroupedWall = lazy(() => loadGroupedWall().then((m) => ({ default: m.GroupedWall })));
+
 // (the reader and its engine are only loaded when a book is opened)
 export const BookReader = lazy(() => import("./BookReader"));
 
@@ -42,7 +46,7 @@ const PaletteLoaded = lazy(() => loadPalette().then((m) => ({ default: m.Palette
 /** Reads the pages loaded when asked, once the window is idle; returns what stops it. */
 export function readAhead(): () => void {
   const read = () => {
-    for (const load of [loadSettingsPage, loadSortPage, loadReaderPage, loadMissingPage, loadHomePage, loadPalette, loadEditDialog])
+    for (const load of [loadSettingsPage, loadSortPage, loadReaderPage, loadMissingPage, loadHomePage, loadPalette, loadEditDialog, loadGroupedWall])
       load().catch(() => {
         // (asked again when the page is)
       });
