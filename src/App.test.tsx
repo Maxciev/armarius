@@ -10,6 +10,7 @@ import "./i18n";
 import App from "./App";
 import "./testing/pages";
 import { Backend, madeUpBooks, takeInstalled } from "./testing/backend";
+import type { ReadingProgress } from "./types";
 
 // (no test of the window asks a command that would send it every book: session 26 of the audit)
 afterEach(() => {
@@ -122,6 +123,37 @@ describe("the window opens", () => {
     expect(within(underWay()).getByText(/access denied/)).toBeTruthy();
     expect(within(underWay()).getByRole("button", { name: "Read the folder again" })).toBeTruthy();
     expect(screen.queryByText(/Reading the books’ cards/)).toBeNull();
+  });
+
+  it("saying what the first reading after an update is doing at every step, the writing of the index included", async () => {
+    const backend = new Backend();
+    let answer: (view: unknown) => void = () => {};
+    backend.answer("get_library", () => new Promise((done) => (answer = done)));
+    backend.install();
+    render(<App />);
+    await waitFor(() => expect(backend.asked("get_library")).toHaveLength(1));
+    const bar = () => within(underWay()).getByRole("progressbar", { name: "Reading the library folder" }).getAttribute("value");
+    // each step as `scan_in_steps` tells it, in its order: what is said, and how far the bar is
+    // (none for the steps that have no count)
+    const steps: [ReadingProgress, string, number | null][] = [
+      [{ step: "opening", done: 0, total: 0 }, "Opening the library’s index…", null],
+      [{ step: "folders", done: 1200, total: 4500 }, "Looking through the authors’ folders: 1,200 of 4,500", 1200 / 4500],
+      [{ step: "books", done: 0, total: 10000 }, "Reading the library folder again after the update: 10,000 books found…", null],
+      [{ step: "cards", done: 2500, total: 10000 }, "Reading the books’ cards: 2,500 of 10,000", 0.25],
+      [{ step: "writing", done: 7500, total: 10000 }, "Writing the index: 7,500 of 10,000", 0.75],
+      [{ step: "order", done: 0, total: 0 }, "Putting the index in order: titles, authors, series…", null],
+    ];
+    for (const [progress, said, part] of steps) {
+      await act(() => backend.emit("library-reading", progress));
+      expect(within(underWay()).getByText(said)).toBeTruthy();
+      if (part === null) expect(bar()).toBeNull();
+      else expect(Number(bar())).toBeCloseTo(part);
+      // (where the library will be, the same line throughout)
+      expect(screen.getAllByText("Armarius is reading your library folder. How far it is shows at the bottom of the menu.").length).toBeGreaterThan(0);
+    }
+    await act(async () => answer(backend.view()));
+    expect(await screen.findByText(/^\d+ books · /)).toBeTruthy();
+    expect(screen.queryByText(/Putting the index in order/)).toBeNull();
   });
 
   it("saying so when the index could not be opened and was made again from the folder", async () => {

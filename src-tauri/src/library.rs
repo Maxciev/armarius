@@ -67,7 +67,7 @@ pub struct LibraryView {
 #[serde(rename_all = "camelCase")]
 pub struct Progress {
     /// How far a reading of the library folder has gone (see `folder::index::scan_in_steps`):
-    /// "books", "cards", "covers".
+    /// "opening", "folders", "books", "cards", "writing", "order", "covers".
     pub step: &'static str,
     pub done: usize,
     pub total: usize,
@@ -157,7 +157,11 @@ fn bring_up_to_date(folder: &Path, data: &Path, progress: &(dyn Fn(Progress) + S
         match all.get(data) {
             Some(reading) => (reading.clone(), false),
             None => {
-                if !needs_reading(data) {
+                // An index left by an earlier version is read whole, and not opened here to know
+                // it: its first opening by this version makes it ready (its tables of search taken
+                // away, every book marked to be read again: seconds at 100,000 books, which kept
+                // the window without a word), and the reading says so ("opening").
+                if !crate::folder::index::of_an_earlier_version(data) && !needs_reading(data) {
                     return Ok(());
                 }
                 let reading = Arc::new(Reading::default());
@@ -632,9 +636,11 @@ pub(crate) mod tests {
         assert!(!index::stale(&data));
         // the reading said how far it had gone, each step in turn
         let steps = lock(&steps).clone();
-        assert_eq!(steps.first(), Some(&("books", 0, 30)));
-        // … to the last card: the thumbnails are made once the library is open, without holding it
-        assert_eq!(steps.last(), Some(&("cards", 30, 30)));
+        assert_eq!(steps.first(), Some(&("opening", 0, 0)));
+        assert!(steps.contains(&("books", 0, 30)) && steps.contains(&("cards", 30, 30)), "{steps:?}");
+        // … to the index put in order: the thumbnails are made once the library is open, without
+        // holding it
+        assert_eq!(steps.last(), Some(&("order", 0, 0)));
         assert!(!steps.iter().any(|(step, _, _)| *step == "covers"));
         index::wait_for_thumbs(&data);
         // the thumbnails named by number were 0.4.0's: gone, and made again under the card's name
@@ -644,6 +650,40 @@ pub(crate) mod tests {
         // the index is up to date: opening it again reads nothing
         load_reporting(&data, &|_| panic!("read again")).unwrap();
         assert_eq!(readings_started(&data) - readings_before, 1);
+        crate::folder::index::close(&data);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn the_first_opening_after_an_update_says_what_it_does_from_its_start_to_its_end() {
+        // (the update from 0.6.0 tried on 2026-12-11: at 100,000 books, the first 14 s and the
+        // last 105 s said nothing)
+        let (tmp, data, before) = older_library("update-steps", 30);
+        // nothing asked of the index before: that it is of an earlier version is read from the file
+        assert!(index::of_an_earlier_version(&data));
+        let steps = Mutex::new(Vec::new());
+        let view = load_reporting(&data, &|step| lock(&steps).push((step.step, step.done, step.total))).unwrap().unwrap();
+        assert!(view.reading_failed.is_none());
+        assert_eq!(numbers(&view, &data), before);
+        let steps = steps.into_inner().unwrap();
+        // the index opened (and made ready for this version) is the first thing said, the index
+        // put in order the last; between them, the folders listed, the cards read and the books
+        // written, each counted to its end
+        assert_eq!(steps.first(), Some(&("opening", 0, 0)));
+        assert_eq!(steps.last(), Some(&("order", 0, 0)));
+        for counted in [("folders", 1), ("cards", 30), ("writing", 30)] {
+            assert!(steps.contains(&(counted.0, 0, counted.1)) && steps.contains(&(counted.0, counted.1, counted.1)), "{counted:?} in {steps:?}");
+        }
+        let order: Vec<&str> = steps.iter().map(|(step, _, _)| *step).collect();
+        let all = ["opening", "folders", "books", "cards", "writing", "order"];
+        assert!(order.is_sorted_by_key(|step| all.iter().position(|s| s == step)), "{order:?}");
+        assert!(!index::of_an_earlier_version(&data));
+        index::wait_for_thumbs(&data);
+
+        // an index of this version and up to date opens without a reading: nothing is said
+        load_reporting(&data, &|step| panic!("read again: {step:?}")).unwrap();
+        // nor of one that is not there
+        assert!(!index::of_an_earlier_version(&tmp.join("nowhere")));
         crate::folder::index::close(&data);
         let _ = fs::remove_dir_all(&tmp);
     }

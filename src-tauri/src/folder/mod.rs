@@ -117,6 +117,11 @@ pub fn ensure_marker(library: &Path, now: i64) -> AppResult<Marker> {
 /// Makes the Armarius library in `target` this device's library: one that exists already (made
 /// on another device, say), or a new, empty one when the folder is empty. No calibre needed.
 pub fn open(data: &Path, target: &Path, now: i64) -> AppResult<crate::library::LibraryView> {
+    open_reporting(data, target, now, &|_| {})
+}
+
+/// `open`, telling `progress` each step of the reading of the folder (`index::scan_in_steps`).
+pub(crate) fn open_reporting(data: &Path, target: &Path, now: i64, progress: &(dyn Fn(crate::library::Progress) + Sync)) -> AppResult<crate::library::LibraryView> {
     if read_marker(target).is_none() && !create::is_empty_folder(target) {
         return Err(AppError::new("targetNotEmpty", target.display()));
     }
@@ -127,7 +132,7 @@ pub fn open(data: &Path, target: &Path, now: i64) -> AppResult<crate::library::L
     config.library_folder = Some(target.to_string_lossy().into_owned());
     crate::library::write_config(data, &config)?;
     // (the thumbnails are made once the library is open: `library::load` sets them going)
-    index::scan_leaving_thumbs(target, data, |_, _| {})?;
+    index::scan_in_steps(target, data, index::Thumbs::Later, progress)?;
     crate::library::load(data)?.ok_or_else(|| AppError::new("noLibrary", ""))
 }
 

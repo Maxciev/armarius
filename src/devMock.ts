@@ -219,14 +219,24 @@ export function installDevMock() {
           const params = new URLSearchParams(location.search);
           if (params.has("reading") || params.has("readingfailed")) {
             const total = ((await readJson("/dev/library.json")) as unknown[] | null)?.length ?? 0;
-            emit("library-reading", { step: "books", done: 0, total });
-            await new Promise((done) => setTimeout(done, 800));
-            for (const step of ["cards", "covers"]) {
-              for (let done = 0; done <= total; done += Math.ceil(total / 8)) {
-                emit("library-reading", { step, done, total });
-                await new Promise((wait) => setTimeout(wait, 250));
+            const pause = (ms: number) => new Promise((wait) => setTimeout(wait, ms));
+            // each step in the order `scan_in_steps` tells them (the thumbnails come after the
+            // opening, as "thumbnails-made")
+            const counted = async (step: string, of: number) => {
+              for (let done = 0; done <= of; done += Math.max(1, Math.ceil(of / 8))) {
+                emit("library-reading", { step, done, total: of });
+                await pause(250);
               }
-            }
+            };
+            emit("library-reading", { step: "opening", done: 0, total: 0 });
+            await pause(600);
+            await counted("folders", Math.ceil(total / 2));
+            emit("library-reading", { step: "books", done: 0, total });
+            await pause(800);
+            await counted("cards", total);
+            await counted("writing", total);
+            emit("library-reading", { step: "order", done: 0, total: 0 });
+            await pause(800);
           }
           const view = sentView(await libraryView());
           return view && params.has("readingfailed") ? { ...view, readingFailed: { code: "io", detail: "D:/Books/Armarius/Pratchett, Terry/Mort: access denied" } } : view;
