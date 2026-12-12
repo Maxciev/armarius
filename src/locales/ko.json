@@ -730,7 +730,11 @@
     "cbzInstead": "이 PDF에는 페이지 그림만 있습니다. Armarius는 이를 그대로 만화용 파일인 CBZ에 담을 수 있습니다. 만화를 여는 전자책 단말기(Kobo, PocketBook. Kindle은 안 됨)는 한 화면에 한 쪽씩 보여 줍니다.",
     "makeCbz": "CBZ 만들기",
     "done": "{{format}} 파일을 책에 추가했습니다.",
-    "from": "{{format}}에서"
+    "from": "{{format}}에서",
+    "doneMany_other": "책 {{count, number}}권을 {{format}}(으)로 변환했습니다.",
+    "had_other": "책 {{count, number}}권에는 이미 {{format}} 파일이 있었습니다.",
+    "hadOne": "이 책에는 이미 {{format}} 파일이 있습니다.",
+    "allHad": "모두 이미 {{format}} 파일이 있습니다"
   },
   "book": {
     "back": "뒤로",
@@ -1112,7 +1116,6 @@
     "working": "{{done}} / {{total}}…",
     "stop": "중지",
     "stopped": "중지됨: {{total, number}}권 중 {{done, number}}권을 처리했습니다. 나머지는 그대로입니다.",
-    "organize": "정리하기…",
     "remove": "삭제…",
     "more": "다른 작업",
     "clear": "선택 해제",
@@ -1130,7 +1133,9 @@
     "shelves": "책장에 올리기…",
     "takeOff": "“{{name}}”에서 빼기",
     "smartShelfNote": "스마트 책장: 검색 조건을 따릅니다",
-    "noShelf": "직접 만든 책장이 아직 없습니다"
+    "noShelf": "직접 만든 책장이 아직 없습니다",
+    "convert": "변환…",
+    "sendTo": "{{name}}(으)로 보내기"
   },
   "palette": {
     "label": "페이지와 작업",
@@ -1221,7 +1226,8 @@
     "updated": "책장 “{{name}}”을(를) 업데이트했습니다.",
     "removed": "책장 “{{name}}”을(를) 삭제했습니다.",
     "takenOff": "“{{name}}”에서 뺐습니다.",
-    "notKnown": "이 책 중 일부는 “{{name}}”에 올리지 못했습니다. 라이브러리 색인이 아직 그 책을 모릅니다. 폴더를 다시 읽은 뒤 다시 시도하세요."
+    "notKnown": "이 책 중 일부는 “{{name}}”에 올리지 못했습니다. 라이브러리 색인이 아직 그 책을 모릅니다. 폴더를 다시 읽은 뒤 다시 시도하세요.",
+    "already": "이미 ‘{{name}}’에 있습니다."
   },
   "work": {
     "title": "진행 중",

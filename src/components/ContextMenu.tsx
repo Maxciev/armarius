@@ -118,6 +118,7 @@ export function ContextMenu({ menu, onClose }: { menu: Menu; onClose: () => void
       {menu.items.map((item) => (
         <button
           key={item.key}
+          data-key={item.key}
           type="button"
           role={item.checked === undefined ? "menuitem" : "menuitemcheckbox"}
           aria-checked={item.checked}

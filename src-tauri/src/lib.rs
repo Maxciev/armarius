@@ -1413,6 +1413,36 @@ async fn convert_book(app: AppHandle, state: State<'_, ConvertState>, id: i64, f
     result?
 }
 
+/// Converts the books chosen into `to`, one after the other (see `convert::convert_each`); stopped
+/// by `cancel_convert`. Progress arrives as "books-convert" events (books done, total, title of the
+/// one being made, percent). One gesture in the journal, which is not taken back.
+#[tauri::command]
+async fn convert_books(app: AppHandle, state: State<'_, ConvertState>, books: Vec<folder::edit::Chosen>, to: String) -> AppResult<convert::EachConverted> {
+    let Some(running) = Running::start(&state.running) else {
+        return Err(AppError::new("alreadyRunning", ""));
+    };
+    state.cancel.store(false, Ordering::SeqCst);
+    let data = data_dir(&app)?;
+    let cancel = state.cancel.clone();
+    let emitter = app.clone();
+    let result = tauri::async_runtime::spawn_blocking(move || {
+        let _running = running;
+        let _held = folder::watch::hold();
+        let library = library_folder(&data)?;
+        let done = convert::convert_each(&library, &data, &books, &to, now_secs(), &cancel, &|at, total, title, percent| {
+            let _ = emitter.emit("books-convert", (at, total, title, percent));
+        });
+        // (not taken back: the journal says so when Ctrl+Z reaches it)
+        if !done.changed.is_empty() {
+            note_gesture(&data, &library, folder::undo::Kind::Converted, done.changed.len(), &to.to_uppercase(), vec![]);
+        }
+        Ok(done)
+    })
+    .await
+    .map_err(join_error);
+    result?
+}
+
 #[tauri::command]
 fn cancel_convert(state: State<'_, ConvertState>) {
     state.cancel.store(true, Ordering::SeqCst);
@@ -1943,6 +1973,7 @@ pub fn run() {
             convert_plans,
             convert_offers,
             convert_book,
+            convert_books,
             cancel_convert,
             get_settings,
             set_hardcover_token,

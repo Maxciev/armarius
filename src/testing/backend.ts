@@ -16,7 +16,7 @@
 import { mockConvertFileSrc, mockIPC } from "@tauri-apps/api/mocks";
 import { emit as send } from "@tauri-apps/api/event";
 import { facetsLocally, findLocally, type Shelf, type ShelfSearch } from "../finding";
-import type { Book, LibraryView } from "../types";
+import type { Book, LibraryView, ReaderDevice } from "../types";
 import type { KnownReader } from "../readers";
 import { applied, unchanged, type Change } from "../editBooks";
 import { askedBytes, askLocally, authorsLocally, linesLocally, seriesLocally, type GroupQuestion, type Question } from "../questions";
@@ -92,6 +92,8 @@ export class Backend {
   shelves: Shelf[] = [];
   /** The e-readers the library knows (`readers_known`), none unless a test gives some. */
   readers: KnownReader[] = [];
+  /** The e-readers plugged in (`devices`), none unless a test plugs one in. */
+  plugged: ReaderDevice[] = [];
   /** The library is on a disk without a recycle bin: what is removed goes to the library's bin. */
   noRecycleBin = false;
   readonly calls: Call[] = [];
@@ -177,9 +179,33 @@ export class Backend {
         };
       case "readers_known":
         return [...this.readers];
+      case "devices":
+        return [...this.plugged];
+      case "convert_plans":
+        return [];
+      case "device_send": {
+        const books = (args.books as number[]) ?? [];
+        return { sent: books, bytes: books.length * 1e6, noFormat: [], converted: [], failed: [], cancelled: false };
+      }
+      case "convert_books": {
+        // one after the other, as `convert/mod.rs` does: those that have the format are left alone
+        const to = String(args.to);
+        const changed: Book[] = [];
+        const had: number[] = [];
+        for (const { id } of args.books as { id: number }[]) {
+          const book = this.book(id);
+          if (book.formats.includes(to)) {
+            had.push(id);
+            continue;
+          }
+          const now: Book = { ...book, formats: [...book.formats, to] };
+          this.books = this.books.map((b) => (b.id === id ? now : b));
+          changed.push(now);
+        }
+        return { changed, had, failed: [], stopped: false };
+      }
       case "opened_files":
       case "sort_batches":
-      case "devices":
       case "devices_stuck":
       case "devices_other":
       case "device_profiles":

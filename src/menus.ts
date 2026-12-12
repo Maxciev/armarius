@@ -1,7 +1,7 @@
 // What the right-click menus offer: on a book (or on the books chosen), a series, an author, a shelf.
 
 import type { TFunction } from "i18next";
-import type { Book } from "./types";
+import type { Book, ReaderDevice } from "./types";
 import type { Shelf } from "./finding";
 import type { MenuItem } from "./components/ContextMenu";
 import { readableFormat } from "./reading";
@@ -24,6 +24,12 @@ export interface BookMenuActions {
   chooseNone: () => void;
   /** Opens the list of the shelves made by hand, to put the books on one or take them off. */
   shelve?: (books: Book[]) => void;
+  /** The e-readers plugged in, each offered to send the books to (none plugged in: not offered). */
+  send?: { readers: readonly ReaderDevice[]; run: (books: Book[], reader: ReaderDevice) => void };
+  /** Opens the list of the formats the books can be converted into. */
+  convert?: (books: Book[]) => void;
+  /** A conversion is under way: another waits for it (one at a time). */
+  converting?: boolean;
   /** On the page of a shelf made by hand: takes the books off it. */
   takeOff?: { name: string; run: (books: Book[]) => void };
   /** On the page of a smart shelf: its books follow its search, none is taken off by hand; its search can be changed. */
@@ -65,10 +71,17 @@ export function bookMenu(t: TFunction, { books, editable, choosable, chosen }: B
       items.push({ key: "takeOff", label: t("menu.takeOff", { name: act.smartShelf.name }), note: t("menu.smartShelfNote"), disabled: true, onSelect: () => {} });
       items.push({ key: "openSearch", label: t("shelves.openSearch"), onSelect: act.smartShelf.openSearch });
     }
+    if (act.convert) items.push({ key: "convert", label: t("menu.convert"), disabled: act.converting, note: act.converting ? t("work.seeBelow") : undefined, onSelect: () => act.convert!(books) });
     items.push({ key: "enhance", label: t(one ? "book.enhance" : "enhance.batch"), disabled: !books.some((b) => b.hasCover), onSelect: () => act.enhance(books) });
     if (one) items.push({ key: "reveal", label: t("book.openFolder"), onSelect: () => act.reveal(one) });
     if (items[first]) items[first].separated = first > 0;
   }
+  // (sending changes nothing in the library: offered for a library that is only read, too)
+  const send = act.send;
+  if (send)
+    send.readers.forEach((reader, i) =>
+      items.push({ key: `send-${reader.root}`, label: t("menu.sendTo", { name: reader.name || t("reader.title") }), separated: i === 0 && items.length > 0, onSelect: () => send.run(books, reader) }),
+    );
   if (choosable) {
     const first = items.length;
     if (!chosen && one) items.push({ key: "choose", label: t("menu.choose"), keys: keyName(t, "space"), onSelect: () => act.choose(one) });

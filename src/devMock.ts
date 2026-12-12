@@ -121,6 +121,7 @@ export function installDevMock() {
   // "Convert": formats made by the pretend converter, by book
   const convertedFormats = new Map<number, { format: string; from: string }[]>();
   const WRITABLE = ["EPUB", "KEPUB", "AZW3"];
+  let convertStopped = false;
   const formatsOf = (book: { id: number; formats: string[] }) => [...book.formats, ...(convertedFormats.get(book.id) ?? []).map((c) => c.format)];
   const readingNotes = (): Record<string, unknown> => {
     try {
@@ -582,7 +583,9 @@ export function installDevMock() {
           const formats = args?.root === "E:\\" ? readerProfiles[0].formats : (readerProfiles.find((p) => p.id === readerFamily)?.formats ?? []);
           const target = formats.find((f) => WRITABLE.includes(f));
           const kobo = formats[0] === "KEPUB";
-          const books = (view?.books ?? []) as { id: number; title: string; formats: string[] }[];
+          // (the books asked, as the Rust side does; all of them when none is)
+          const asked = args?.books as number[] | undefined;
+          const books = ((view?.books ?? []) as { id: number; title: string; formats: string[] }[]).filter((b) => !asked || asked.includes(b.id));
           // a new book on a Kobo goes as a KEPUB, made by Armarius
           const better = kobo
             ? books
@@ -628,7 +631,41 @@ export function installDevMock() {
           convertedFormats.set(id, [...(convertedFormats.get(id) ?? []), made]);
           return { book: id, file: { name: `book.${made.format.toLowerCase()}`, format: made.format, size: 0.9e6, converted: { from: made.from, engine: "Armarius 0.1.0", date: "" } } };
         }
+        case "convert_books": {
+          // several books, one after the other: each with how far it is, a Stop between two
+          convertStopped = false;
+          const to = String(args?.to);
+          const chosen = (args?.books as { id: number }[]) ?? [];
+          const lines = linesLocally(
+            ((await libraryView())?.books ?? []) as unknown as Book[],
+            await knownReaders(),
+            chosen.map((b) => b.id),
+          );
+          const made: number[] = [];
+          const had: number[] = [];
+          let stopped = false;
+          for (const [at, line] of lines.entries()) {
+            if (convertStopped) {
+              stopped = true;
+              break;
+            }
+            if (formatsOf(line).some((f) => f.toUpperCase() === to)) {
+              had.push(line.id);
+              continue;
+            }
+            for (const percent of [0, 40, 80]) {
+              emit("books-convert", [at, lines.length, line.title, percent]);
+              await new Promise((done) => setTimeout(done, 250));
+            }
+            convertedFormats.set(line.id, [...(convertedFormats.get(line.id) ?? []), { format: to, from: line.formats[0] ?? "EPUB" }]);
+            made.push(line.id);
+          }
+          emit("books-convert", [made.length + had.length, lines.length, "", 100]);
+          const changed = lines.filter((l) => made.includes(l.id)).map((l) => ({ ...l, formats: formatsOf(l) }));
+          return { changed, had, failed: [], stopped };
+        }
         case "cancel_convert":
+          convertStopped = true;
           return null;
         case "devices_stuck":
           return new URLSearchParams(location.search).has("stuck") ? ["Kindle Scribe"] : [];
