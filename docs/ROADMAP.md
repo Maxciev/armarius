@@ -149,7 +149,6 @@ Done on 2026-12-02 (see the journal): every field searched, by field for those w
 ### Simpler
 
 - (0.8) The Library's head: seven groups of buttons, on two lines in a window 1,440 wide. Read and unread and the language go into "Filters"; one menu for the order, the same for the wall and the table. Shelves are in the menu and in the head: one place.
-- (0.8) The menu says "To organize: 1,704" for a library of 1,704 books, at every opening: a debt nobody asked for. The count goes, or counts what the user set aside.
 - Settings is one long page that opens on some thirty swatches: a list of its parts; "Soon" removed; importing a theme and "Make your own with your AI" under "Advanced"; each e-reader's colour on the E-readers page; Hardcover and the Google Books key together as "Sources".
 - A book's page: six buttons of the same weight, then six lines about the cover engine. "Read" and "Mark as read" first, the rest in a menu, the engine explained when it is asked for.
 - In the code: the Library page and the column leave `App.tsx`; one helper for what some sixty commands repeat in `lib.rs`.
@@ -162,7 +161,7 @@ Done on 2026-12-02 (see the journal): every field searched, by field for those w
 - (0.8) Sizes, roundings and type from a few named values (26 sizes of text and 20 roundings today, see "All along"), before 1.0: the window gains as much as the themes do.
 - A little movement, a cover under the pointer and one page giving way to another, off when the system asks for less.
 - The other pages held to the Series page, the one that looks finished: one size of card, one line of facts. A book's page above all (six buttons alike, wide empty panels).
-- (0.8) A message never lies over a page's title (it does on a book's page, 1,440 wide). The menu's entries all have an icon, or none (one of nine has one today).
+- (0.8) The menu's entries all have an icon, or none (one of nine has one today).
 - (0.8) The interface's typeface: the stylesheet asks for Inter, which is not shipped, so Windows shows Segoe UI and a Mac its own. To ship it, or to choose the system's.
 - Narrow windows: the table, the Series page, a column that folds. At 820 wide the table's title, author and series are one letter each; to look at the smallest size the window allows (900).
 - Thumbnails sharp at the largest covers and on dense screens (two sizes instead of one).

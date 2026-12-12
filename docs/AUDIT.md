@@ -848,7 +848,7 @@ The rules are those of the sessions before: one branch and one pull request each
 
 | | Session | Touches | Starts after |
 |---|---|---|---|
-| 29 | What the window says wrongly | `src/components/Messages.tsx`, `WatchBar.tsx`, `src/releases.ts`, `releases/mod.rs` | nothing |
+| 29 | What the window says wrongly (**done**, 2026-12-12) | `src/components/Messages.tsx`, `WatchBar.tsx`, `src/releases.ts`, `releases/mod.rs` | nothing |
 | 30 | The first reading | `library.rs` (`make_thumb`), `folder/index.rs`, `examples/measure.rs` | nothing |
 | 31 | Named values | `src/App.css`, alone on it | nothing |
 | 32 | The Library leaves `App.tsx` | `src/App.tsx`, new files in `src/` | nothing |
@@ -876,6 +876,8 @@ Small, and on files no other session touches. Three things a newcomer sees in th
 - "To organize: N" in the menu counts every book never organized, at every opening. The count goes from the menu; the page still says it.
 
 Done when: a test of the window starts with the watch on request and shows no message; the pictures of `pages` show no message over a title.
+
+**Done on 2026-12-12** (see the journal, "What the window says wrongly"). **Which was true: neither.** With the watch on request no series is due; the window still started a check at each opening, the Rust side ended it at once and kept it as the last check, and the window said its "0 checked" over the page's title; the command's answer came after that end, and the window took it for a check beginning, so "Checking for new releases" and its Stop stayed for good, stopping nothing. Now a check is under way from its events alone; one started by itself sends nothing until a series is checked, one asked for is under way at once; a check that checked nothing is not kept, and the one 0.7 kept is forgotten. The end of a check says the volumes seen for the first time in series checked before ("New books in your series: 3", counted by the Rust side, in the 17 languages), or the counts when series could not be checked; nothing else. The newest message is at the bottom of the page, centred, clear of the menu, raised above the bar of the books chosen and the reader's foot by their measured height (the bar takes two lines at 800 wide). "To organize" has no count in the menu; its page still gives it. Tests: the window starting with the watch on request shows no check under way and no message; the end of a check, said or not; the watch bar's states; on the Rust side, a check with nothing due and the new volumes counted. Looked at in a browser, light, dark and the oak bookcase; `pages` run on this branch's build for release at 1,000 books, five of its 19 pictures looked at, no message on any. In `App.css`, only the rules of `.toast` and `.said-place`. Outside the list of files: `useWatch.ts`, `check_releases` in `lib.rs`, `types.ts`. **Not done**: a real check of the series (seen from the stand-in only); a real library; a message on a book's page at 1,440 wide in the application's window; a Mac; fourteen of the 19 pictures not looked at one by one.
 
 ### 30. The first reading
 
