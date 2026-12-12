@@ -120,6 +120,18 @@ describe("the dialog of the books chosen", () => {
     expect(backend.asked("books_edit")).toEqual([]);
   });
 
+  it("applies with Enter in a field, and the key opens no book", async () => {
+    const { user, backend } = await open();
+    await choose(user, "Book 001", "Book 002");
+    await user.keyboard("e");
+    await user.type(within(dialog()).getByRole("textbox", { name: "Add a tag" }), "classics{Enter}{Enter}");
+    await waitFor(() => expect(backend.asked("books_edit")).toHaveLength(1));
+    await new Promise((settled) => setTimeout(settled, 10));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByRole("toolbar", { name: "Books chosen" })).toBeTruthy();
+    expect(backend.asked("book_details")).toEqual([]);
+  });
+
   it("says so when every book is like that already", async () => {
     const { user } = await open();
     await choose(user, "Book 001", "Book 002");

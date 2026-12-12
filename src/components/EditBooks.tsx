@@ -90,7 +90,8 @@ function EditDialog({ books, actions }: { books: readonly Book[]; actions: BookA
     document.addEventListener("keydown", key, true);
     return () => {
       document.removeEventListener("keydown", key, true);
-      before?.focus?.();
+      // (once the key that closed it is over: an Enter that applied the change would else open the book given the focus back)
+      setTimeout(() => before?.focus?.(), 0);
     };
   }, []);
 
