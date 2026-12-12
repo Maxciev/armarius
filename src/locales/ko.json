@@ -1153,7 +1153,8 @@
       "esc": "Esc"
     },
     "undo": "마지막 변경 실행 취소",
-    "redo": "실행 취소한 것을 다시 실행"
+    "redo": "실행 취소한 것을 다시 실행",
+    "edit": "선택한 책 편집"
   },
   "find": {
     "filters": "필터",
@@ -1228,7 +1229,8 @@
     "seeBelow": "진행 중: 진행 상황과 멈추는 방법은 메뉴 맨 아래에 있습니다.",
     "opening": "Armarius가 서재 폴더를 읽고 있습니다. 진행 상황은 메뉴 맨 아래에 표시됩니다.",
     "undoing": "실행 취소하는 중",
-    "redoing": "다시 실행하는 중"
+    "redoing": "다시 실행하는 중",
+    "editing": "책 편집 중"
   },
   "said": {
     "title": "메시지",
@@ -1303,6 +1305,21 @@
     "stopped": "중지했습니다. Ctrl+Z로 나머지를 실행 취소합니다.",
     "notStopped": "실행 취소를 중지할 수 없었습니다",
     "notUndone": "실행 취소할 수 없었습니다",
-    "notRedone": "다시 실행할 수 없었습니다"
+    "notRedone": "다시 실행할 수 없었습니다",
+    "editMany": "편집함: {{books}}"
+  },
+  "editMany": {
+    "open": "편집…",
+    "title": "{{books}} 편집",
+    "titleOne": "“{{name}}” 편집",
+    "several": "여러 값",
+    "addTag": "태그 추가",
+    "removeTag": "빼기",
+    "keepTag": "유지",
+    "none": "없음",
+    "summary": "{{books}}이(가) 바뀝니다: {{fields}}",
+    "nothing": "모든 책이 이미 이렇습니다",
+    "apply": "{{books}} 변경",
+    "notStopped": "편집을 멈출 수 없었습니다"
   }
 }

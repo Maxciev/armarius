@@ -1153,7 +1153,8 @@
       "esc": "Esc"
     },
     "undo": "復原上一次變更",
-    "redo": "重做已復原的操作"
+    "redo": "重做已復原的操作",
+    "edit": "編輯所選的書"
   },
   "find": {
     "filters": "篩選",
@@ -1228,7 +1229,8 @@
     "seeBelow": "進行中：進度和停止按鈕在選單底部。",
     "opening": "Armarius 正在讀取你的書庫資料夾。進度顯示在選單底部。",
     "undoing": "正在復原",
-    "redoing": "正在重做"
+    "redoing": "正在重做",
+    "editing": "正在編輯書籍"
   },
   "said": {
     "title": "訊息",
@@ -1303,6 +1305,21 @@
     "stopped": "已停止。按 Ctrl+Z 復原其餘部分。",
     "notStopped": "無法停止復原",
     "notUndone": "無法復原",
-    "notRedone": "無法重做"
+    "notRedone": "無法重做",
+    "editMany": "已編輯：{{books}}"
+  },
+  "editMany": {
+    "open": "編輯…",
+    "title": "編輯{{books}}",
+    "titleOne": "編輯《{{name}}》",
+    "several": "多個",
+    "addTag": "新增標籤",
+    "removeTag": "移除",
+    "keepTag": "保留",
+    "none": "無",
+    "summary": "{{books}}將改變：{{fields}}",
+    "nothing": "每本書已經是這樣了",
+    "apply": "變更{{books}}",
+    "notStopped": "無法停止編輯"
   }
 }

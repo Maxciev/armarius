@@ -1281,7 +1281,8 @@
       "esc": "Esc"
     },
     "undo": "Desfazer a última alteração",
-    "redo": "Refazer o que foi desfeito"
+    "redo": "Refazer o que foi desfeito",
+    "edit": "Editar os livros escolhidos"
   },
   "find": {
     "filters": "Filtros",
@@ -1356,7 +1357,8 @@
     "seeBelow": "Em andamento: quanto já foi feito, e como parar, ficam no pé do menu.",
     "opening": "O Armarius está lendo a pasta da sua biblioteca. O andamento aparece no pé do menu.",
     "undoing": "Desfazendo",
-    "redoing": "Refazendo"
+    "redoing": "Refazendo",
+    "editing": "Editando livros"
   },
   "said": {
     "title": "Mensagens",
@@ -1431,6 +1433,21 @@
     "stopped": "Parado. Ctrl+Z desfaz o resto.",
     "notStopped": "Não foi possível parar o desfazer",
     "notUndone": "Não foi possível desfazer",
-    "notRedone": "Não foi possível refazer"
+    "notRedone": "Não foi possível refazer",
+    "editMany": "Editados: {{books}}"
+  },
+  "editMany": {
+    "open": "Editar…",
+    "title": "Editar {{books}}",
+    "titleOne": "Editar “{{name}}”",
+    "several": "Vários",
+    "addTag": "Adicionar uma etiqueta",
+    "removeTag": "Tirar",
+    "keepTag": "Manter",
+    "none": "Nenhum",
+    "summary": "Vão mudar {{books}}: {{fields}}",
+    "nothing": "Todos os livros já estão assim",
+    "apply": "Alterar {{books}}",
+    "notStopped": "Não foi possível parar a edição"
   }
 }

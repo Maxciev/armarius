@@ -34,6 +34,10 @@
 //!   (`find::numbers_of`);
 //! - one book changed: its card written again, then `folder::index::refresh` and the gesture noted
 //!   in the journal of Ctrl+Z (`folder::undo::record`) timed;
+//! - a thousand books given a tag (`folder::edit::edit_each`, as the dialog of the books chosen
+//!   writes it: one write a book through the path of an edit by hand, then the gesture noted), and
+//!   that gesture taken back by Ctrl+Z (`folder::undo::turn`), three times at most; the books are
+//!   spread over the library;
 //! - one book added: a file of a few bytes, through `folder::add::add` (the book taken away
 //!   again after each run, not timed);
 //! - the reading after an update: the index marked as made by an earlier version (which marks
@@ -55,7 +59,7 @@
 
 use armarius_lib::folder::card::Card;
 use armarius_lib::folder::find::{self, Filters};
-use armarius_lib::folder::{self, add, index, undo};
+use armarius_lib::folder::{self, add, edit, index, undo};
 use armarius_lib::library;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -63,7 +67,7 @@ use std::sync::Mutex;
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 /// The measures a ceiling can be put on, and what each one is.
-const CEILINGS: [(&str, &str); 42] = [
+const CEILINGS: [(&str, &str); 44] = [
     ("first-reading", "the first reading of the folder"),
     ("first-reading-wall", "the first reading of the folder to the wall shown, the thumbnails after"),
     ("opening", "an opening with nothing to do"),
@@ -101,6 +105,8 @@ const CEILINGS: [(&str, &str); 42] = [
     ("ask-cycle", "the books of a cycle, for its page"),
     ("numbers", "ten books open in tabs, by their card's id"),
     ("book-changed", "one book changed"),
+    ("books-edited", "a thousand books given a tag, one gesture"),
+    ("books-edited-back", "the thousand books' tag taken back by Ctrl+Z"),
     ("book-added", "one book added"),
     ("after-update", "the reading after an update"),
     ("opening-after-update", "the first opening after an update"),
@@ -571,6 +577,32 @@ fn main() {
     table.push(Timing { key: "book-changed", name: "One book changed (`refresh` after its card is written, and its gesture noted for Ctrl+Z)".into(), times, note: String::new() });
     fs::write(dir.join("book.json"), &original).expect("the card put back");
     index::refresh(&library_dir, &data, book.id, &book.path).expect("refresh");
+
+    // ------------------------------------------------ A thousand books given a tag
+    // as the dialog of the books chosen writes it (`books_edit`), on books spread over the
+    // library, then taken back in one Ctrl+Z, which leaves every card as it was
+    let step = (books / 1000).max(1);
+    let chosen: Vec<edit::Chosen> = all.iter().step_by(step).take(1000).filter_map(|b| Some(edit::Chosen { id: b.id, uuid: b.uuid.clone()? })).collect();
+    let cancel = std::sync::atomic::AtomicBool::new(false);
+    let (mut edited, mut taken_back) = (Vec::new(), Vec::new());
+    let (mut changed, mut back) = (0, 0);
+    for m in 0..runs.min(3) {
+        let change = edit::Change { tags_added: vec![format!("Measured {m}")], ..Default::default() };
+        let started = Instant::now();
+        let mut done = edit::edit_each(&library_dir, &data, &chosen, &change, now, &cancel, &|_, _| {});
+        let ways = std::mem::take(&mut done.ways);
+        changed = ways.len();
+        undo::record(&data, &library_dir, undo::What { kind: undo::Kind::EditMany, count: changed, name: String::new() }, ways, now).expect("the gesture noted");
+        edited.push(started.elapsed().as_secs_f64() * 1000.0);
+        let bins = undo::Bins { take: &|_| Err("not here".into()), restore: &|_| Err("not here".into()) };
+        let started = Instant::now();
+        back = undo::turn(&library_dir, &data, None, true, now, &cancel, &|_, _| {}, &bins).expect("taken back").count;
+        taken_back.push(started.elapsed().as_secs_f64() * 1000.0);
+    }
+    let mut timing = Timing { key: "books-edited", name: "A thousand books given a tag (`edit::edit_each`, one write a book, the gesture noted)".into(), times: edited, note: String::new() };
+    timing.note = format!("{changed} of {} books chosen, {:.1} ms a book", chosen.len(), timing.median() / changed.max(1) as f64);
+    table.push(timing);
+    table.push(Timing { key: "books-edited-back", name: "…and taken back by Ctrl+Z (`undo::turn`)".into(), times: taken_back, note: books_count(back) });
 
     // ------------------------------------------------ One book added
     // A file of a few bytes, another at each run (the same bytes would be found a duplicate),

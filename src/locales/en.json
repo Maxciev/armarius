@@ -1217,7 +1217,8 @@
       "esc": "Esc"
     },
     "undo": "Undo the last change",
-    "redo": "Redo what was undone"
+    "redo": "Redo what was undone",
+    "edit": "Edit the books chosen"
   },
   "find": {
     "filters": "Filters",
@@ -1292,7 +1293,8 @@
     "seeBelow": "Under way: how far it is, and the way to stop it, are at the bottom of the menu.",
     "opening": "Armarius is reading your library folder. How far it is shows at the bottom of the menu.",
     "undoing": "Undoing",
-    "redoing": "Redoing"
+    "redoing": "Redoing",
+    "editing": "Editing books"
   },
   "said": {
     "title": "Messages",
@@ -1367,6 +1369,21 @@
     "stopped": "Stopped. Ctrl+Z undoes the rest.",
     "notStopped": "Undoing could not be stopped",
     "notUndone": "This could not be undone",
-    "notRedone": "This could not be redone"
+    "notRedone": "This could not be redone",
+    "editMany": "Edited: {{books}}"
+  },
+  "editMany": {
+    "open": "Edit…",
+    "title": "Edit {{books}}",
+    "titleOne": "Edit “{{name}}”",
+    "several": "Several",
+    "addTag": "Add a tag",
+    "removeTag": "Take away",
+    "keepTag": "Keep",
+    "none": "None",
+    "summary": "{{books}} will change: {{fields}}",
+    "nothing": "Every book is like this already",
+    "apply": "Change {{books}}",
+    "notStopped": "The edit could not be stopped"
   }
 }

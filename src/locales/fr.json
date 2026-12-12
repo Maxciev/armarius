@@ -1281,7 +1281,8 @@
       "esc": "Échap"
     },
     "undo": "Annuler la dernière modification",
-    "redo": "Rétablir ce qui a été annulé"
+    "redo": "Rétablir ce qui a été annulé",
+    "edit": "Modifier les livres choisis"
   },
   "find": {
     "filters": "Filtres",
@@ -1356,7 +1357,8 @@
     "seeBelow": "En cours : où cela en est, et le moyen de l’arrêter, sont en bas du menu.",
     "opening": "Armarius lit le dossier de votre bibliothèque. Où il en est s’affiche en bas du menu.",
     "undoing": "Annulation",
-    "redoing": "Rétablissement"
+    "redoing": "Rétablissement",
+    "editing": "Modification de livres"
   },
   "said": {
     "title": "Messages",
@@ -1431,6 +1433,21 @@
     "stopped": "Arrêté. Ctrl+Z annule le reste.",
     "notStopped": "L’annulation n’a pas pu être arrêtée",
     "notUndone": "Ceci n’a pas pu être annulé",
-    "notRedone": "Ceci n’a pas pu être rétabli"
+    "notRedone": "Ceci n’a pas pu être rétabli",
+    "editMany": "Modifiés : {{books}}"
+  },
+  "editMany": {
+    "open": "Modifier…",
+    "title": "Modifier {{books}}",
+    "titleOne": "Modifier « {{name}} »",
+    "several": "Plusieurs",
+    "addTag": "Ajouter une étiquette",
+    "removeTag": "Retirer",
+    "keepTag": "Garder",
+    "none": "Aucun",
+    "summary": "{{books}} vont changer : {{fields}}",
+    "nothing": "Chaque livre est déjà ainsi",
+    "apply": "Modifier {{books}}",
+    "notStopped": "La modification n’a pas pu être arrêtée"
   }
 }

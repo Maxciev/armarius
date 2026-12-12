@@ -6,6 +6,7 @@ import type { Shelf } from "./finding";
 import type { MenuItem } from "./components/ContextMenu";
 import { readableFormat } from "./reading";
 import { keyName } from "./keys";
+import { editBooks } from "./editBooks";
 
 export interface BookMenuActions {
   open: (book: Book) => void;
@@ -54,6 +55,7 @@ export function bookMenu(t: TFunction, { books, editable, choosable, chosen }: B
   if (editable) {
     const first = items.length;
     // (both when several books are chosen: some may be read and others not)
+    items.push({ key: "edit", label: t("editMany.open"), keys: "E", onSelect: () => editBooks(books) });
     if (!one || one.read !== "read") items.push({ key: "markRead", label: t("book.markRead"), onSelect: () => act.setRead(books, true) });
     if (!one || one.read === "read") items.push({ key: "markUnread", label: t("book.markUnread"), onSelect: () => act.setRead(books, false) });
     items.push({ key: "organize", label: t(one ? "collect.thisBook" : "collect.theseBooks"), onSelect: () => act.organize(books) });

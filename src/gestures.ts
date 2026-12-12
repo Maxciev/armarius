@@ -195,6 +195,8 @@ export interface WindowKeys {
   ready: boolean;
   chooseAll: () => boolean;
   remove: (target: EventTarget | null) => void;
+  /** E: the dialog of the books chosen, or of the book the keyboard is on (see `editBooks.ts`). */
+  edit: (target: EventTarget | null) => void;
   escape: () => void;
   /** Ctrl+Z takes back the newest gesture (`back`), Ctrl+Shift+Z does it again (see `undo.ts`). */
   undo: (back: boolean) => void;
@@ -249,7 +251,10 @@ export function useWindowKeys(now: WindowKeys, live: RefObject<{ reading: boolea
       if (ctrl && letter === "a") {
         if (now.chooseAll()) e.preventDefault();
       } else if (e.key === "Delete" && !ctrl) now.remove(e.target);
-      else if (e.key === "Escape") now.escape();
+      else if (letter === "e" && !ctrl && !e.shiftKey) {
+        e.preventDefault();
+        now.edit(e.target);
+      } else if (e.key === "Escape") now.escape();
     };
     // (the side buttons: what was over the page is seen when the button goes down)
     let overAtPress = false;

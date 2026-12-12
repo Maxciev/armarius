@@ -1217,7 +1217,8 @@
       "esc": "Esc"
     },
     "undo": "Laatste wijziging ongedaan maken",
-    "redo": "Ongedaan gemaakte opnieuw doen"
+    "redo": "Ongedaan gemaakte opnieuw doen",
+    "edit": "De gekozen boeken bewerken"
   },
   "find": {
     "filters": "Filters",
@@ -1292,7 +1293,8 @@
     "seeBelow": "Bezig: hoe ver het is en hoe je het stopt, staat onderaan het menu.",
     "opening": "Armarius leest je bibliotheekmap. Hoe ver het is, staat onderaan het menu.",
     "undoing": "Ongedaan maken",
-    "redoing": "Opnieuw doen"
+    "redoing": "Opnieuw doen",
+    "editing": "Boeken bewerken"
   },
   "said": {
     "title": "Meldingen",
@@ -1367,6 +1369,21 @@
     "stopped": "Gestopt. Ctrl+Z maakt de rest ongedaan.",
     "notStopped": "Ongedaan maken kon niet worden gestopt",
     "notUndone": "Dit kon niet ongedaan worden gemaakt",
-    "notRedone": "Dit kon niet opnieuw worden gedaan"
+    "notRedone": "Dit kon niet opnieuw worden gedaan",
+    "editMany": "Bewerkt: {{books}}"
+  },
+  "editMany": {
+    "open": "Bewerken…",
+    "title": "{{books}} bewerken",
+    "titleOne": "“{{name}}” bewerken",
+    "several": "Verschillend",
+    "addTag": "Een label toevoegen",
+    "removeTag": "Weghalen",
+    "keepTag": "Houden",
+    "none": "Geen",
+    "summary": "{{books}} veranderen: {{fields}}",
+    "nothing": "Elk boek is al zo",
+    "apply": "{{books}} wijzigen",
+    "notStopped": "Het bewerken kon niet worden gestopt"
   }
 }

@@ -1153,7 +1153,8 @@
       "esc": "Esc"
     },
     "undo": "最後の変更を元に戻す",
-    "redo": "元に戻した操作をやり直す"
+    "redo": "元に戻した操作をやり直す",
+    "edit": "選んだ本を編集"
   },
   "find": {
     "filters": "フィルター",
@@ -1228,7 +1229,8 @@
     "seeBelow": "実行中：進み具合と停止ボタンはメニューの下にあります。",
     "opening": "Armarius がライブラリのフォルダーを読み込んでいます。進み具合はメニューの下に表示されます。",
     "undoing": "元に戻しています",
-    "redoing": "やり直しています"
+    "redoing": "やり直しています",
+    "editing": "本を編集しています"
   },
   "said": {
     "title": "メッセージ",
@@ -1303,6 +1305,21 @@
     "stopped": "停止しました。Ctrl+Z で残りを元に戻せます。",
     "notStopped": "元に戻す操作を停止できませんでした",
     "notUndone": "元に戻せませんでした",
-    "notRedone": "やり直せませんでした"
+    "notRedone": "やり直せませんでした",
+    "editMany": "編集しました：{{books}}"
+  },
+  "editMany": {
+    "open": "編集…",
+    "title": "{{books}}を編集",
+    "titleOne": "「{{name}}」を編集",
+    "several": "複数",
+    "addTag": "タグを追加",
+    "removeTag": "外す",
+    "keepTag": "残す",
+    "none": "なし",
+    "summary": "{{books}}が変わります：{{fields}}",
+    "nothing": "どの本もすでにこのとおりです",
+    "apply": "{{books}}を変更",
+    "notStopped": "編集を停止できませんでした"
   }
 }

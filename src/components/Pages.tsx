@@ -12,6 +12,7 @@ import { LibraryChooser } from "./LibraryChooser";
 import { UpdateBanner } from "./UpdateNotice";
 import { AddResult } from "./AddResult";
 import { AdoptResult } from "./AdoptResult";
+import { loadEditDialog } from "./EditBooks";
 
 // (the reader and its engine are only loaded when a book is opened)
 export const BookReader = lazy(() => import("./BookReader"));
@@ -24,7 +25,7 @@ const loadSettingsPage = () => import("./SettingsPage");
 const loadSortPage = () => import("./SortPage");
 const loadReaderPage = () => import("./ReaderPage");
 const loadMissingPage = () => import("./MissingPage");
-// (the palette too, opened by Ctrl+K: read ahead with them)
+// (the palette too, opened by Ctrl+K, and the dialog of the books chosen: read ahead with them)
 // (the palette once read: drawn at once from then on, as it was when it was in the first file)
 let paletteRead: typeof import("./Palette") | null = null;
 const loadPalette = () => import("./Palette").then((m) => (paletteRead = m));
@@ -37,7 +38,7 @@ const PaletteLoaded = lazy(() => loadPalette().then((m) => ({ default: m.Palette
 /** Reads the pages loaded when asked, once the window is idle; returns what stops it. */
 export function readAhead(): () => void {
   const read = () => {
-    for (const load of [loadSettingsPage, loadSortPage, loadReaderPage, loadMissingPage, loadPalette])
+    for (const load of [loadSettingsPage, loadSortPage, loadReaderPage, loadMissingPage, loadPalette, loadEditDialog])
       load().catch(() => {
         // (asked again when the page is)
       });

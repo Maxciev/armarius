@@ -136,7 +136,7 @@ Done on 2026-12-02 (see the journal): every field searched, by field for those w
 
 ### Acting on several books
 
-- For all the books chosen: edit (tags added or removed, series, author, language, publisher, rating), send to the reader, convert.
+- For all the books chosen: send to the reader, convert.
 - Merging two books that are the same one; attaching another format to a book.
 - A book dragged onto a shelf or onto the reader.
 - One action that renames every folder cleanly (`Author/Title`, without calibre's number).

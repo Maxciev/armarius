@@ -136,15 +136,22 @@ pub fn update_noted(library: &Path, data: &Path, id: i64, edit: &Edit, now: i64,
         return Err(AppError::new("emptyTitle", ""));
     }
     let published = tidy_date(&edit.published)?;
+    write_noted(library, data, id, now, noted, |card| edited(card, edit, &title, &published, now))
+}
+
+/// The path of every change made by hand to a card: the book held (one writer at a time), the
+/// card as it is kept in `history/`, the change written (its folder renamed when its author or
+/// title changed), the way back noted, the index told. `change` puts the change into a card and
+/// says which fields changed; a card it does not change is not rewritten, and gives no way.
+fn write_noted(library: &Path, data: &Path, id: i64, now: i64, noted: &mut Vec<Way>, change: impl Fn(&mut Card) -> Vec<&'static str>) -> AppResult<Book> {
     let (location, mut open) = Open::book(library, data, id)?;
-    let change = |card: &mut Card| {
-        edited(card, edit, &title, &published, now);
-    };
-    if edited(&mut open.card.clone(), edit, &title, &published, now).is_empty() {
+    if change(&mut open.card.clone()).is_empty() {
         return Ok(index::view(id, &location.folder, &open.card, open.dir.join(COVER_FILE).is_file()));
     }
     let kept = open.keep(now, false)?;
-    let folder = tidy(library, &location.folder, &mut open, change)?;
+    let folder = tidy(library, &location.folder, &mut open, |card| {
+        change(card);
+    })?;
     noted.push(Way::card(id, &open.card, kept));
     index::refresh(library, data, id, &folder)
 }
@@ -203,16 +210,121 @@ fn edited(card: &mut Card, edit: &Edit, title: &str, published: &Option<String>,
             changed.push("description");
         }
     }
-    let rating = edit.rating.filter(|r| r.is_finite() && *r > 0.0).map(|r| (r.clamp(0.5, 5.0) * 2.0).round() / 2.0);
+    let rating = stars(edit.rating);
     if rating != card.rating {
         card.rating = rating;
         changed.push("rating");
     }
-    for field in &changed {
+    by_hand(card, &changed, now);
+    changed
+}
+
+/// Stars as a card keeps them: 0.5 to 5 by halves; None for 0 or none.
+fn stars(rating: Option<f64>) -> Option<f64> {
+    rating.filter(|r| r.is_finite() && *r > 0.0).map(|r| (r.clamp(0.5, 5.0) * 2.0).round() / 2.0)
+}
+
+/// Marks the fields as changed now, by hand.
+fn by_hand(card: &mut Card, changed: &[&'static str], now: i64) {
+    for field in changed {
         card.changed.insert(field.to_string(), card::iso(now));
         card.sources.insert(field.to_string(), vec![Message::new("manual")]);
     }
+}
+
+/// The same change for several books, as the dialog of the books chosen sends it: a field left
+/// alone (None, or no tag named) is not written.
+#[derive(Deserialize, Clone, Debug, Default, PartialEq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Change {
+    /// Tags given to each book that has them not yet (put after its own).
+    pub tags_added: Vec<String>,
+    /// Tags taken from each book that has them.
+    pub tags_removed: Vec<String>,
+    /// One series for all, each book numbered from `start` in the order the books are given; an
+    /// empty name takes the books out of their series.
+    pub series: Option<SeriesFrom>,
+    /// The authors, in order (an empty list is not written: a book keeps its own).
+    pub authors: Option<Vec<String>>,
+    /// The language's code; empty for none.
+    pub language: Option<String>,
+    /// Empty for none.
+    pub publisher: Option<String>,
+    /// Stars, 0 to 5 by halves; 0 for none.
+    pub rating: Option<f64>,
+}
+
+/// A series given to several books, numbered from `start` (the first book `start`, the next
+/// `start + 1`…).
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct SeriesFrom {
+    pub name: String,
+    pub start: f64,
+}
+
+/// Puts the change into the card of the book that comes `at`-th (from 0) among those changed;
+/// the fields that changed, each marked as changed now by hand.
+fn changed_by(card: &mut Card, change: &Change, at: usize, now: i64) -> Vec<&'static str> {
+    let mut changed: Vec<&'static str> = Vec::new();
+    let removed = tidy_list(&change.tags_removed);
+    let mut tags: Vec<String> = card.tags.iter().filter(|t| !removed.contains(&tidy_text(t))).cloned().collect();
+    for tag in tidy_list(&change.tags_added) {
+        if !tags.iter().any(|t| tidy_text(t) == tag) {
+            tags.push(tag);
+        }
+    }
+    if tags != card.tags {
+        card.tags = tags;
+        changed.push("tags");
+    }
+    if let Some(from) = &change.series {
+        let name = tidy_text(&from.name);
+        let start = if from.start.is_finite() { from.start } else { 1.0 };
+        #[allow(clippy::cast_precision_loss)]
+        let series = (!name.is_empty()).then_some(SeriesRef { name, index: Some(start + at as f64) });
+        if series != card.series {
+            card.series = series;
+            changed.push("series");
+        }
+    }
+    if let Some(authors) = change.authors.as_deref().map(tidy_list).filter(|a| !a.is_empty())
+        && authors != card.authors
+    {
+        card.authors = authors;
+        card.author_sort = Some(card::author_sort(&card.authors)).filter(|s| !s.is_empty());
+        changed.push("authors");
+    }
+    if let Some(language) = &change.language {
+        let languages = tidy_list(std::slice::from_ref(language));
+        if languages != card.languages {
+            card.languages = languages;
+            card.sort_title = Some(card::title_sort(&card.title, card.language()));
+            changed.push("languages");
+        }
+    }
+    if let Some(publisher) = &change.publisher {
+        let publisher = Some(tidy_text(publisher)).filter(|p| !p.is_empty());
+        if publisher != card.publisher {
+            card.publisher = publisher;
+            changed.push("publisher");
+        }
+    }
+    if let Some(rating) = change.rating {
+        let rating = stars(Some(rating));
+        if rating != card.rating {
+            card.rating = rating;
+            changed.push("rating");
+        }
+    }
+    by_hand(card, &changed, now);
     changed
+}
+
+/// Writes the change into one book's card, the `at`-th of those changed, by the path of an edit
+/// by hand (`write_noted`): the earlier card kept, the way back noted.
+pub fn change_noted(library: &Path, data: &Path, id: i64, change: &Change, at: usize, now: i64, noted: &mut Vec<Way>) -> AppResult<Book> {
+    write_noted(library, data, id, now, noted, |card| changed_by(card, change, at, now))
 }
 
 /// Gives the book a new cover (a JPEG already checked), saying where it comes from; the earlier
@@ -539,6 +651,8 @@ pub struct EachFailed {
 enum Did {
     Changed(Box<Book>),
     Removed(Gone),
+    /// Left as it was: the change was there already.
+    Left,
 }
 
 /// Does the same thing to each book chosen, in one command: each book is looked up again by its
@@ -556,18 +670,42 @@ pub fn to_each(
     progress: &dyn Fn(usize, usize),
     system: &dyn Fn(&Path) -> Result<(), String>,
 ) -> EachDone {
+    each(library, data, books, cancel, progress, |_, book, ways| match what {
+        ToEach::Read | ToEach::Unread => set_read_noted(library, data, book.id, what == ToEach::Read, now, ways).map(|book| Did::Changed(Box::new(book))),
+        ToEach::Remove => remove_noted(library, data, book.id, system, ways).map(Did::Removed),
+    })
+}
+
+/// Writes the same change into each book chosen (a series numbered in their order), one write a
+/// book by the path of an edit by hand, as `to_each` does: each looked up again just before, a
+/// failure stopping that book alone, `cancel` stopping it between two books. A book the change
+/// leaves as it was is not rewritten, and not counted as changed.
+pub fn edit_each(library: &Path, data: &Path, books: &[Chosen], change: &Change, now: i64, cancel: &std::sync::atomic::AtomicBool, progress: &dyn Fn(usize, usize)) -> EachDone {
+    each(library, data, books, cancel, progress, |at, book, ways| {
+        let before = ways.len();
+        change_noted(library, data, book.id, change, at, now, ways).map(|now| if ways.len() > before { Did::Changed(Box::new(now)) } else { Did::Left })
+    })
+}
+
+/// The books one after the other: `one` does the `at`-th, noting how it is taken back.
+fn each(
+    library: &Path,
+    data: &Path,
+    books: &[Chosen],
+    cancel: &std::sync::atomic::AtomicBool,
+    progress: &dyn Fn(usize, usize),
+    mut one: impl FnMut(usize, &Chosen, &mut Vec<Way>) -> AppResult<Did>,
+) -> EachDone {
     let mut done = EachDone::default();
     for (at, book) in books.iter().enumerate() {
         if cancel.load(std::sync::atomic::Ordering::SeqCst) {
             done.stopped = true;
             break;
         }
-        let result = still_named(library, data, book).and_then(|()| match what {
-            ToEach::Read | ToEach::Unread => set_read_noted(library, data, book.id, what == ToEach::Read, now, &mut done.ways).map(|book| Did::Changed(Box::new(book))),
-            ToEach::Remove => remove_noted(library, data, book.id, system, &mut done.ways).map(Did::Removed),
-        });
+        let result = still_named(library, data, book).and_then(|()| one(at, book, &mut done.ways));
         match result {
             Ok(Did::Changed(now)) => done.changed.push(*now),
+            Ok(Did::Left) => {}
             Ok(Did::Removed(gone)) => {
                 done.removed.push(book.id);
                 if gone == Gone::LibraryBin {

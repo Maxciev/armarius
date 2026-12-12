@@ -1217,7 +1217,8 @@
       "esc": "Esc"
     },
     "undo": "Son değişikliği geri al",
-    "redo": "Geri alınanı yinele"
+    "redo": "Geri alınanı yinele",
+    "edit": "Seçilen kitapları düzenle"
   },
   "find": {
     "filters": "Filtreler",
@@ -1292,7 +1293,8 @@
     "seeBelow": "Sürüyor: ne kadarının yapıldığı ve durdurma düğmesi menünün altında.",
     "opening": "Armarius kitaplık klasörünüzü okuyor. Ne kadarının yapıldığı menünün altında görünür.",
     "undoing": "Geri alınıyor",
-    "redoing": "Yineleniyor"
+    "redoing": "Yineleniyor",
+    "editing": "Kitaplar düzenleniyor"
   },
   "said": {
     "title": "İletiler",
@@ -1367,6 +1369,21 @@
     "stopped": "Durduruldu. Ctrl+Z kalanı geri alır.",
     "notStopped": "Geri alma durdurulamadı",
     "notUndone": "Bu geri alınamadı",
-    "notRedone": "Bu yinelenemedi"
+    "notRedone": "Bu yinelenemedi",
+    "editMany": "Düzenlendi: {{books}}"
+  },
+  "editMany": {
+    "open": "Düzenle…",
+    "title": "{{books}} düzenle",
+    "titleOne": "“{{name}}” düzenle",
+    "several": "Çeşitli",
+    "addTag": "Etiket ekle",
+    "removeTag": "Kaldır",
+    "keepTag": "Tut",
+    "none": "Yok",
+    "summary": "{{books}} değişecek: {{fields}}",
+    "nothing": "Her kitap zaten böyle",
+    "apply": "{{books}} değiştir",
+    "notStopped": "Düzenleme durdurulamadı"
   }
 }

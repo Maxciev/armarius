@@ -1153,7 +1153,8 @@
       "esc": "Esc"
     },
     "undo": "撤销上一次更改",
-    "redo": "重做已撤销的操作"
+    "redo": "重做已撤销的操作",
+    "edit": "编辑所选的书"
   },
   "find": {
     "filters": "筛选",
@@ -1228,7 +1229,8 @@
     "seeBelow": "进行中：进度和停止按钮在菜单底部。",
     "opening": "Armarius 正在读取你的书库文件夹。进度显示在菜单底部。",
     "undoing": "正在撤销",
-    "redoing": "正在重做"
+    "redoing": "正在重做",
+    "editing": "正在编辑书籍"
   },
   "said": {
     "title": "消息",
@@ -1303,6 +1305,21 @@
     "stopped": "已停止。按 Ctrl+Z 撤销其余部分。",
     "notStopped": "无法停止撤销",
     "notUndone": "无法撤销",
-    "notRedone": "无法重做"
+    "notRedone": "无法重做",
+    "editMany": "已编辑：{{books}}"
+  },
+  "editMany": {
+    "open": "编辑…",
+    "title": "编辑{{books}}",
+    "titleOne": "编辑《{{name}}》",
+    "several": "多个",
+    "addTag": "添加标签",
+    "removeTag": "去掉",
+    "keepTag": "保留",
+    "none": "无",
+    "summary": "{{books}}将改变：{{fields}}",
+    "nothing": "每本书已经是这样了",
+    "apply": "更改{{books}}",
+    "notStopped": "无法停止编辑"
   }
 }

@@ -1217,7 +1217,8 @@
       "esc": "Esc"
     },
     "undo": "Letzte Änderung rückgängig machen",
-    "redo": "Rückgängig Gemachtes wiederherstellen"
+    "redo": "Rückgängig Gemachtes wiederherstellen",
+    "edit": "Die gewählten Bücher bearbeiten"
   },
   "find": {
     "filters": "Filter",
@@ -1292,7 +1293,8 @@
     "seeBelow": "In Arbeit: Wie weit es ist und wie es sich anhalten lässt, steht unten im Menü.",
     "opening": "Armarius liest Ihren Bibliotheksordner. Wie weit es ist, steht unten im Menü.",
     "undoing": "Wird rückgängig gemacht",
-    "redoing": "Wird wiederhergestellt"
+    "redoing": "Wird wiederhergestellt",
+    "editing": "Bücher werden bearbeitet"
   },
   "said": {
     "title": "Meldungen",
@@ -1367,6 +1369,21 @@
     "stopped": "Angehalten. Strg+Z macht den Rest rückgängig.",
     "notStopped": "Das Rückgängigmachen konnte nicht angehalten werden",
     "notUndone": "Das konnte nicht rückgängig gemacht werden",
-    "notRedone": "Das konnte nicht wiederhergestellt werden"
+    "notRedone": "Das konnte nicht wiederhergestellt werden",
+    "editMany": "Bearbeitet: {{books}}"
+  },
+  "editMany": {
+    "open": "Bearbeiten…",
+    "title": "{{books}} bearbeiten",
+    "titleOne": "„{{name}}“ bearbeiten",
+    "several": "Verschiedene",
+    "addTag": "Schlagwort hinzufügen",
+    "removeTag": "Entfernen",
+    "keepTag": "Behalten",
+    "none": "Keine",
+    "summary": "Ändert sich bei {{books}}: {{fields}}",
+    "nothing": "Jedes Buch ist bereits so",
+    "apply": "{{books}} ändern",
+    "notStopped": "Das Bearbeiten konnte nicht angehalten werden"
   }
 }

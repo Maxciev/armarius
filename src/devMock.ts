@@ -7,6 +7,7 @@ import type { Book } from "./types";
 import { splitAuthors } from "./library";
 import { askedBytes, askLocally, authorsLocally, linesLocally, seriesLocally, type GroupQuestion, type Question } from "./questions";
 import type { KnownReader } from "./readers";
+import { applied, unchanged, type Change } from "./editBooks";
 
 type Internals = {
   invoke: (cmd: string, args?: Record<string, unknown>) => Promise<unknown>;
@@ -115,6 +116,8 @@ export function installDevMock() {
   // the pretend phone, once the user said to use it as a reader
   let phoneAllowed = false;
   const bookEdits = new Map<number, { title: string; authors: string[] }>();
+  // the books changed by the dialog of the books chosen (`books_edit`): their lines as changed
+  const manyEdits = new Map<number, Record<string, unknown>>();
   // "Convert": formats made by the pretend converter, by book
   const convertedFormats = new Map<number, { format: string; from: string }[]>();
   const WRITABLE = ["EPUB", "KEPUB", "AZW3"];
@@ -160,7 +163,8 @@ export function installDevMock() {
       .map((b) => (b.authors ? { ...b, authors: splitAuthors(b.authors) } : b))
       // (the test library's thumbnails are named by number, as 0.4.0 named them)
       .map((b): { id: number; thumb?: string } => ({ thumb: `${b.id}.jpg`, ...b }))
-      .map((b) => (readBooks.has(b.id) ? { ...b, read: "read" } : unreadBooks.has(b.id) ? { ...b, read: undefined } : b));
+      .map((b) => (readBooks.has(b.id) ? { ...b, read: "read" } : unreadBooks.has(b.id) ? { ...b, read: undefined } : b))
+      .map((b) => ({ ...b, ...manyEdits.get(b.id) }));
     // ?notwatched in the address: the system would not watch the folder
     const watch = new URLSearchParams(location.search).has("notwatched") ? { watched: false, notWatched: { code: "watchRefused", detail: "too many folders for inotify" } } : { watched: true };
     return {
@@ -435,6 +439,29 @@ export function installDevMock() {
           }
           const view = await libraryView();
           return { changed: ((view?.books ?? []) as { id: number }[]).filter((b) => changed.includes(b.id)), removed, libraryBin: [], failed: [], stopped };
+        }
+        case "books_edit": {
+          // (one book every 40 ms, as `books_to_each`: long enough to see it under "under way" and stop it)
+          const { books, change } = args as { books: { id: number }[]; change: Change };
+          const lines = new Map((((await libraryView())?.books ?? []) as Book[]).map((b) => [b.id, b]));
+          eachStopped = false;
+          const changed: Book[] = [];
+          let stopped = false;
+          for (const [at, { id }] of books.entries()) {
+            if (eachStopped) {
+              stopped = true;
+              break;
+            }
+            await new Promise((done) => setTimeout(done, 40));
+            const book = lines.get(id);
+            if (book && !unchanged(book, change, at)) {
+              const now = applied(book, change, at);
+              manyEdits.set(id, { ...manyEdits.get(id), tags: now.tags, series: now.series, seriesIndex: now.seriesIndex, authors: now.authors, languages: now.languages, rating: now.rating });
+              changed.push(now);
+            }
+            emit("books-each", [at + 1, books.length]);
+          }
+          return { changed, removed: [], libraryBin: [], failed: [], stopped };
         }
         case "cancel_books_to_each":
           eachStopped = true;
@@ -1041,12 +1068,20 @@ export function installDevMock() {
   // The journal of gestures (`folder/undo.rs`), as this page keeps it: each gesture keeps what the
   // books, the bin and the shelves were before it and after it, and Ctrl+Z puts the first back
   // (one book every 40 ms when there are several, to see it under "under way" and stop it).
-  type Snapshot = { read: Set<number>; unread: Set<number>; removed: Set<number>; edits: Map<number, { title: string; authors: string[] }>; shelves: Shelf[] };
+  type Snapshot = {
+    read: Set<number>;
+    unread: Set<number>;
+    removed: Set<number>;
+    edits: Map<number, { title: string; authors: string[] }>;
+    many: Map<number, Record<string, unknown>>;
+    shelves: Shelf[];
+  };
   const snapshot = (): Snapshot => ({
     read: new Set(readBooks),
     unread: new Set(unreadBooks),
     removed: new Set(removedBooks),
     edits: new Map(bookEdits),
+    many: new Map(manyEdits),
     shelves: keptShelves.map((s) => ({ ...s, books: [...s.books] })),
   });
   const restore = (s: Snapshot) => {
@@ -1060,6 +1095,8 @@ export function installDevMock() {
     }
     bookEdits.clear();
     for (const [id, edit] of s.edits) bookEdits.set(id, edit);
+    manyEdits.clear();
+    for (const [id, edit] of s.many) manyEdits.set(id, edit);
     keptShelves.splice(0, keptShelves.length, ...s.shelves.map((shelf) => ({ ...shelf, books: [...shelf.books] })));
   };
   type Gesture = { number: number; what: { kind: string; count: number; name: string }; ids: number[]; before: Snapshot; after: Snapshot; done: boolean };
@@ -1080,9 +1117,10 @@ export function installDevMock() {
         return { kind: args.read ? "read" : "unread", ids: [id], name: await titleOf(id) };
       case "book_remove":
         return { kind: "remove", ids: [id], name: await titleOf(id) };
-      case "books_to_each": {
+      case "books_to_each":
+      case "books_edit": {
         const ids = (args.books as { id: number }[]).map((b) => b.id);
-        return { kind: String(args.what), ids, name: ids.length === 1 ? await titleOf(ids[0]) : "" };
+        return { kind: cmd === "books_edit" ? "editMany" : String(args.what), ids, name: ids.length === 1 ? await titleOf(ids[0]) : "" };
       }
       case "shelf_put":
         return { kind: args.on ? "shelfOn" : "shelfOff", ids: (args.books as number[]) ?? [], name: keptShelves.find((s) => s.id === args.id)?.name ?? "" };
@@ -1123,6 +1161,9 @@ export function installDevMock() {
     if (!gesture) return answer(cmd, args);
     const before = snapshot();
     const result = await answer(cmd, args);
+    // (an edit of several books notes the books it changed, as the Rust side does: not those it left as they were, nor those after a Stop)
+    if (cmd === "books_edit") gesture.ids = (result as { changed: { id: number }[] }).changed.map((b) => b.id);
+    if (!gesture.ids.length) return result;
     // a gesture made drops those taken back; the journal keeps fifty
     gestures.splice(0, gestures.length, ...gestures.filter((g) => g.done).slice(-49));
     gestures.push({
