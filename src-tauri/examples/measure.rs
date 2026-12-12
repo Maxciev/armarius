@@ -9,7 +9,8 @@
 //! it, never Armarius's own.
 //!
 //! Each measure runs several times; the median and the worst are given. Measured, in this order:
-//! - the first reading of the folder: `folder::index::scan` on an empty index, thumbnails included;
+//! - the first reading of the folder: `folder::index::scan` on an empty index, thumbnails included,
+//!   with the time of each of its steps as the window is told them, and of each silence between;
 //! - an opening with nothing to do: `library::load`, as `get_library` calls it;
 //! - the index opened and asked whether it is up to date (`index::stale`), as every search is;
 //! - what `get_library` sends: the `LibraryView` serialized, its size and the time to make it;
@@ -55,6 +56,7 @@ use armarius_lib::folder::{self, add, index};
 use armarius_lib::library;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 /// The measures a ceiling can be put on, and what each one is.
@@ -184,6 +186,60 @@ fn as_after_an_update(data: &Path) {
     let _ = fs::remove_dir_all(library::thumbs_dir(data));
 }
 
+/// When each step of a reading of the folder was said (`index::scan_in_steps`'s progress): its
+/// first and its last report, in seconds from the start. What lies between two steps was said by
+/// none: the window showed the last figure of the step before.
+struct Steps {
+    started: Instant,
+    said: Mutex<Vec<(&'static str, f64, f64)>>,
+}
+
+impl Steps {
+    fn new() -> Self {
+        Steps { started: Instant::now(), said: Mutex::default() }
+    }
+
+    fn said(&self, step: &'static str) {
+        let at = self.started.elapsed().as_secs_f64();
+        let mut said = self.said.lock().expect("the steps");
+        match said.last_mut() {
+            Some(last) if last.0 == step => last.2 = at,
+            _ => said.push((step, at, at)),
+        }
+    }
+
+    /// Each step's time, and each silence between two: "before 1.2 s · cards 40.2 s · unsaid
+    /// 105.0 s · covers 600.0 s"; a step said once (the folders found) is a moment, not a time.
+    fn shown(&self) -> String {
+        let ended = self.started.elapsed().as_secs_f64();
+        let said = self.said.lock().expect("the steps");
+        let mut parts = Vec::new();
+        let mut at = 0.0;
+        for (i, (step, first, last)) in said.iter().enumerate() {
+            let silent = first - at;
+            if silent >= 0.05 {
+                parts.push(format!("{} {silent:.1} s", if i == 0 { "before" } else { "unsaid" }));
+            }
+            if last > first {
+                parts.push(format!("{step} {:.1} s", last - first));
+            }
+            at = *last;
+        }
+        if ended - at >= 0.05 {
+            parts.push(format!("after {:.1} s", ended - at));
+        }
+        parts.join(" · ")
+    }
+}
+
+/// A reading of the folder as `scan` makes it (the thumbnails made before it ends), and when each
+/// of its steps was said.
+fn read_in_steps(library: &Path, data: &Path) -> (index::ScanReport, String) {
+    let steps = Steps::new();
+    let report = index::scan_in_steps(library, data, index::Thumbs::Now, |step| steps.said(step.step)).expect("scan");
+    (report, steps.shown())
+}
+
 /// The author of the books `measure` adds (and takes away): a name no made-up library holds.
 const MEASURED_AUTHOR: &str = "Measured Author";
 
@@ -246,11 +302,13 @@ fn main() {
             let _ = fs::remove_dir_all(&data);
             assert!(!data.exists(), "the data folder could not be emptied");
         },
-        || index::scan(&library_dir, &data, |_, _| {}).expect("scan"),
+        || read_in_steps(&library_dir, &data),
     );
+    let (report, steps) = report;
     let books = report.books;
     println!("{} books; first reading: {} thumbnails made, {} unreadable", books, report.thumbs_made, report.unreadable.len());
-    table.push(Timing { key: "first-reading", name: "First reading of the folder (`scan`, empty index, thumbnails made)".into(), times, note: format!("{} thumbnails", report.thumbs_made) });
+    println!("First reading, its steps (the last run): {steps}");
+    table.push(Timing { key: "first-reading", name: "First reading of the folder (`scan`, empty index, thumbnails made)".into(), times, note: format!("{} thumbnails; {steps}", report.thumbs_made) });
     // Armarius's settings name the library, as `folder::open` writes them (its own reading,
     // which finds nothing to do, is not timed)
     folder::open(&data, &library_dir, now).expect("open");
@@ -511,12 +569,13 @@ fn main() {
 
     // ------------------------------------------------ The reading after an update
     if !fast_only {
-        let (times, report) = timed(scan_runs, || as_after_an_update(&data), || index::scan(&library_dir, &data, |_, _| {}).expect("scan"));
+        let (times, (report, steps)) = timed(scan_runs, || as_after_an_update(&data), || read_in_steps(&library_dir, &data));
+        println!("Reading after an update, its steps (the last run): {steps}");
         table.push(Timing {
             key: "after-update",
             name: "Reading after an update (every card read again, every thumbnail made again)".into(),
             times,
-            note: format!("{} cards, {} thumbnails", report.updated, report.thumbs_made),
+            note: format!("{} cards, {} thumbnails; {steps}", report.updated, report.thumbs_made),
         });
         // the same, as the window meets it: `library::load` finds the index stale and reads the folder
         let (times, _) = timed(scan_runs, || as_after_an_update(&data), || library::load(&data).expect("load"));
