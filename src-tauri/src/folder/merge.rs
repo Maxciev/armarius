@@ -99,6 +99,12 @@ pub struct Merged {
 /// kept), its cover (a choice of its own) and Armarius's own bookkeeping.
 const NOT_CHOSEN: [&str; 5] = ["id", "format", "files", "cover", "renaming"];
 
+/// The fields of a card that are Armarius's own record of the book, not what the user reads of it:
+/// not offered as a choice, and taken as the choice made before the user's says (`proposed`: the
+/// date added the earlier; when it was organized, and where it came from, the book that has one,
+/// else the one changed last).
+const NOT_ASKED: [&str; 3] = ["added", "organized", "origin"];
+
 fn fields_of(card: &Card) -> AppResult<Map<String, Value>> {
     match serde_json::to_value(card).map_err(|e| AppError::new("internal", e))? {
         Value::Object(fields) => Ok(fields),
@@ -154,8 +160,11 @@ fn proposed(name: &str, keep: &Map<String, Value>, other: &Map<String, Value>) -
 /// Where the cards differ, each with its choice made, and how many fields are the same.
 fn choices(keep: &Map<String, Value>, other: &Map<String, Value>) -> (Vec<Choice>, usize) {
     let (fields, same) = found::compare(keep, other, None);
-    let choices =
-        fields.into_iter().filter(|f| !NOT_CHOSEN.contains(&f.name.as_str())).map(|f| Choice { proposed: proposed(&f.name, keep, other), name: f.name, keep: f.original, other: f.copy }).collect();
+    let choices = fields
+        .into_iter()
+        .filter(|f| !NOT_CHOSEN.contains(&f.name.as_str()) && !NOT_ASKED.contains(&f.name.as_str()))
+        .map(|f| Choice { proposed: proposed(&f.name, keep, other), name: f.name, keep: f.original, other: f.copy })
+        .collect();
     (choices, same)
 }
 
@@ -285,7 +294,13 @@ pub fn merge_noted(library: &Path, data: &Path, keep: i64, other: i64, picks: &P
     let (fields, _) = found::compare(&mine, &other_fields, None);
     let mut sides: BTreeMap<String, Side> = BTreeMap::new();
     for field in &fields {
-        let pick = if NOT_CHOSEN.contains(&field.name.as_str()) { Pick::Keep } else { picks.fields.get(&field.name).copied().unwrap_or_else(|| proposed(&field.name, &mine, &other_fields)) };
+        let pick = if NOT_CHOSEN.contains(&field.name.as_str()) {
+            Pick::Keep
+        } else if NOT_ASKED.contains(&field.name.as_str()) {
+            proposed(&field.name, &mine, &other_fields)
+        } else {
+            picks.fields.get(&field.name).copied().unwrap_or_else(|| proposed(&field.name, &mine, &other_fields))
+        };
         sides.insert(field.name.clone(), if pick == Pick::Keep { Side::Original } else { Side::Copy });
     }
     let mut chosen: Card = serde_json::from_value(Value::Object(found::merged(&mine, &other_fields, None, &sides)?)).map_err(|e| AppError::new("internal", e))?;
@@ -315,7 +330,7 @@ pub fn merge_noted(library: &Path, data: &Path, keep: i64, other: i64, picks: &P
         // marked in the index first, so that a cut before the index is told reads it again)
         index::moving(data, &[keep])?;
         folder = tidy(library, &kept_at.folder, &mut open, |card| *card = whole(card))?;
-        noted.push(Way::card(keep, &open.card, kept));
+        noted.push(Way::card_moved(keep, &open.card, kept, &kept_at.folder, &folder));
         super::cut_point();
     }
     drop(open);
@@ -474,7 +489,15 @@ mod tests {
     #[test]
     fn two_books_made_one_field_by_field_and_taken_back() {
         let (place, first, second) = two_morts("one");
+        // the second added earlier, and organized: Armarius's own record, which differs
+        let second_at = place.library.join(index::by_id(&place.data, second).unwrap().unwrap().folder);
+        let mut card = Card::read(&second_at).unwrap();
+        card.added = Some("1960-01-01T00:00:00Z".into());
+        card.organized = Some("2026-10-17T07:29:58Z".into());
+        card.write(&second_at).unwrap();
         let compared = compare(&place.library, &place.data, first, second).unwrap();
+        // which is no choice offered: no field by its name, no date as the program writes it
+        assert!(compared.fields.iter().all(|f| !NOT_ASKED.contains(&f.name.as_str())));
         assert_eq!(compared.formats, vec!["AZW3"]);
         assert!(compared.covers);
         // the first's cover is the larger
@@ -491,8 +514,9 @@ mod tests {
         let first_before = folder_bytes(&first_dir);
         let second_folder = index::by_id(&place.data, second).unwrap().unwrap().folder;
         let second_before = folder_bytes(&place.library.join(&second_folder));
-        // the user takes the second's title, and the second's cover
-        let picks = Picks { fields: [("title".to_string(), Pick::Other)].into(), cover: Some(Pick::Other) };
+        // the user takes the second's title, and the second's cover (a pick of a field not
+        // offered is not followed)
+        let picks = Picks { fields: [("title".to_string(), Pick::Other), ("added".to_string(), Pick::Keep)].into(), cover: Some(Pick::Other) };
         let mut ways = Vec::new();
         let refuses = |_: &Path| Err("this disk has no recycle bin".to_string());
         let done = merge_noted(&place.library, &place.data, first, second, &picks, 1_795_500_000, &refuses, &mut ways).unwrap();
@@ -503,6 +527,8 @@ mod tests {
         let kept = place.library.join(&done.book.path);
         let card = Card::read(&kept).unwrap();
         assert_eq!(card.publisher.as_deref(), Some("Corgi"));
+        // the earlier date added, and organized as the one organized was
+        assert_eq!((card.added.as_deref(), card.organized.as_deref()), (Some("1960-01-01T00:00:00Z"), Some("2026-10-17T07:29:58Z")));
         let azw3 = card.files.iter().find(|f| f.format == "AZW3").unwrap();
         assert_eq!(fs::read(kept.join(&azw3.name)).unwrap(), b"not a real book");
         assert!(azw3.sha256.is_some());

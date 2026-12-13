@@ -31,7 +31,7 @@
 //! file it replaced comes back), and every folder renamed (`names::rename_all`: each folder takes
 //! its earlier name again, where that name is still free).
 
-use super::apply::{tidy, write_cover};
+use super::apply::{tidy_back, write_cover};
 use super::card::{self, BookFile, COVER_FILE, Card, Open, Reading, forget_entry, history};
 use super::{bin, edit, index, names, shelves};
 use crate::calibre::Book;
@@ -58,8 +58,19 @@ pub enum Way {
     /// A card put back: the entry `kept` of the book's `history/` holds the card (and the cover,
     /// when it changed) as it was; `seen` is the card as the gesture left it. Taking it back
     /// keeps the card as it is in a new entry, so that doing it again is the same way back.
+    /// `folder` is where the book's folder was before the card was written, when writing it
+    /// renamed the folder (a title changed, or calibre's number taken from `Title (901)`): taking
+    /// it back gives the folder that name again. (None in the gestures noted before 0.8.0.)
     #[serde(rename_all = "camelCase")]
-    Card { id: i64, book: String, title: String, kept: String, seen: String },
+    Card {
+        id: i64,
+        book: String,
+        title: String,
+        kept: String,
+        seen: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        folder: Option<String>,
+    },
     /// A mark of reading put back (no entry of `history/` is kept for one).
     #[serde(rename_all = "camelCase")]
     Reading { id: i64, book: String, title: String, back: Option<Reading>, back_changed: Option<String>, seen: String },
@@ -85,7 +96,14 @@ pub enum Way {
 impl Way {
     /// A card changed: `kept` is the entry the writer put in `history/`, `card` the card as written.
     pub fn card(id: i64, card: &Card, kept: String) -> Way {
-        Way::Card { id, book: card.id.clone(), title: card.title.clone(), kept, seen: seen(card) }
+        Way::Card { id, book: card.id.clone(), title: card.title.clone(), kept, seen: seen(card), folder: None }
+    }
+
+    /// A card changed whose writing moved the book's folder from `before` to `after`: taking it
+    /// back puts the folder back at `before`.
+    pub fn card_moved(id: i64, card: &Card, kept: String, before: &str, after: &str) -> Way {
+        let folder = (names::key(before) != names::key(after)).then(|| before.to_string());
+        Way::Card { id, book: card.id.clone(), title: card.title.clone(), kept, seen: seen(card), folder }
     }
 
     /// A mark of reading changed, from the card `before` to the card `after`.
@@ -440,8 +458,8 @@ fn title_of(way: &Way) -> String {
 /// what changed, and (for a shelf) the books left alone.
 fn turn_way(library: &Path, data: &Path, way: &Way, back: bool, now: i64, bins: &Bins) -> AppResult<(Way, Vec<Effect>, Vec<LeftAlone>)> {
     match way {
-        Way::Card { id, book, title: _, kept, seen } => {
-            let (next, book) = swap_card(library, data, *id, book, kept, seen, now)?;
+        Way::Card { id, book, title: _, kept, seen, folder } => {
+            let (next, book) = swap_card(library, data, *id, book, kept, seen, folder.as_deref(), now)?;
             Ok((next, vec![Effect::Changed(Box::new(book))], vec![]))
         }
         Way::Reading { id, book, title: _, back: mark, back_changed, seen } => {
@@ -594,8 +612,11 @@ fn held(library: &Path, data: &Path, id: i64, book: &str, seen_then: &str) -> Ap
 }
 
 /// Puts back the card (and the cover) the entry `kept` of the book's `history/` holds, keeping
-/// the card as it is now in a new entry, which the next turn puts back in its turn.
-fn swap_card(library: &Path, data: &Path, id: i64, book: &str, kept: &str, seen_then: &str, now: i64) -> AppResult<(Way, Book)> {
+/// the card as it is now in a new entry, which the next turn puts back in its turn. The folder
+/// goes back to `folder_then` when the gesture moved it from there (and that name is free), else
+/// is named as the card put back calls for.
+#[allow(clippy::too_many_arguments)]
+fn swap_card(library: &Path, data: &Path, id: i64, book: &str, kept: &str, seen_then: &str, folder_then: Option<&str>, now: i64) -> AppResult<(Way, Book)> {
     let (location, mut open) = held(library, data, id, book, seen_then)?;
     let dir = open.dir.clone();
     let entry = history(&dir).into_iter().find(|e| e.stamp == kept).ok_or_else(|| AppError::new("historyGone", &open.card.title))?;
@@ -617,9 +638,9 @@ fn swap_card(library: &Path, data: &Path, id: i64, book: &str, kept: &str, seen_
     let change = |card: &mut Card| {
         *card = Card { format: card.format, id: card.id.clone(), files: card.files.clone(), renaming: card.renaming.clone(), ..before.clone() };
     };
-    let folder = tidy(library, &location.folder, &mut open, change)?;
+    let folder = tidy_back(library, &location.folder, &mut open, change, folder_then)?;
     forget_entry(&library.join(&folder), kept);
-    let next = Way::card(id, &open.card, again);
+    let next = Way::card_moved(id, &open.card, again, &location.folder, &folder);
     drop(open);
     Ok((next, index::refresh(library, data, id, &folder)?))
 }
@@ -1016,6 +1037,50 @@ mod tests {
         }
         // a tag no book has: no book written
         assert_eq!(edit::rename_tag(&place.library, &place.data, "Nothing", "Something", 1_795_429_800, &cancel, &progress).unwrap().ways.len(), 0);
+    }
+
+    #[test]
+    fn a_folder_numbered_by_calibre_gets_its_number_back() {
+        let (place, ids) = library("calibre-number", 3);
+        let folder = |id: i64| index::by_id(&place.data, id).unwrap().unwrap().folder;
+        // the folders numbered as calibre numbers them: `Title (901)`
+        let mut numbered = Vec::new();
+        for (n, id) in ids.iter().enumerate() {
+            let from = folder(*id);
+            let to = format!("{from} ({})", 901 + n);
+            let uuid = edit::details(&place.library, &place.data, *id).unwrap().book.uuid.unwrap();
+            names::move_book(&place.library, &place.data, *id, &uuid, &from, &to).unwrap();
+            numbered.push(to);
+        }
+        let (cancel, progress) = quiet();
+
+        // a tag renamed writes every card, and takes calibre's number away from each folder…
+        let done = edit::rename_tag(&place.library, &place.data, "Humour", "Comedy", 1_795_429_800, &cancel, &progress).unwrap();
+        assert_eq!(done.changed.len(), 3);
+        let unnumbered: Vec<String> = ids.iter().map(|id| folder(*id)).collect();
+        assert!(unnumbered.iter().zip(&numbered).all(|(now, then)| now != then && !now.contains("(90")));
+        record(&place.data, &place.library, what(Kind::TagRenamed, 3), done.ways, 1_795_429_800).unwrap();
+
+        // … and Ctrl+Z gives it back, the index and the disk alike; Ctrl+Shift+Z takes it again
+        assert_eq!(back(&place).count, 3);
+        assert_eq!(ids.iter().map(|id| folder(*id)).collect::<Vec<_>>(), numbered);
+        assert!(numbered.iter().all(|f| place.library.join(f).join(card::CARD_FILE).is_file()));
+        assert!(unnumbered.iter().all(|f| !place.library.join(f).exists()));
+        assert_eq!(again(&place).count, 3);
+        assert_eq!(ids.iter().map(|id| folder(*id)).collect::<Vec<_>>(), unnumbered);
+        assert_eq!(back(&place).count, 3);
+        assert_eq!(ids.iter().map(|id| folder(*id)).collect::<Vec<_>>(), numbered);
+
+        // an edit by hand of one book: the same; its name taken meanwhile, it is named by its card
+        let id = ids[0];
+        let mut ways = Vec::new();
+        edit::update_noted(&place.library, &place.data, id, &edit::Edit { tags: vec!["Death".into()], ..form(&place, id) }, 1_795_429_900, &mut ways).unwrap();
+        record(&place.data, &place.library, what(Kind::Edit, 1), ways, 1_795_429_900).unwrap();
+        let edited = folder(id);
+        fs::create_dir_all(place.library.join(&numbered[0])).unwrap();
+        assert_eq!(back(&place).count, 1);
+        assert_eq!(folder(id), edited);
+        assert!(edit::details(&place.library, &place.data, id).unwrap().book.tags.iter().all(|t| t != "Death"));
     }
 
     #[test]

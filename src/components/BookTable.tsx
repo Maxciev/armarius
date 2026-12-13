@@ -6,7 +6,7 @@ import { cycleOf, fmtIndex } from "../library";
 import { fmtPubdate, languageName } from "../sorting";
 import { TABLE_COLUMNS, columnTemplate, moveEdge, storeColumns, storeWidths, storedColumns, storedWidths, type TableColumn, type TableSort, type TableWidths } from "../table";
 import { itemProps, useBookList, type BookListProps, type ListHandlers } from "../bookList";
-import { dragBook } from "../dragging";
+import { canDragBooks, dragBook } from "../dragging";
 import { useLines, type LineSource } from "../lines";
 
 const ROW_HEIGHT = 38;
@@ -144,8 +144,8 @@ const TableRow = memo(function TableRow({ book, index, top, stop, chosen, canCho
       className="book-table-row"
       style={style}
       {...item}
-      draggable
-      onDragStart={(e) => dragBook(e, book.id)}
+      draggable={canDragBooks() || undefined}
+      onDragStart={canDragBooks() ? (e) => dragBook(e, book.id) : undefined}
     >
       {columns.map((column) => (
         <span key={column} role="cell" className={NUMERIC.includes(column) ? "table-cell table-number ellipsis" : "table-cell ellipsis"}>

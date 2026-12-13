@@ -48,6 +48,11 @@ describe("two books made one", () => {
     await within(dialog).findByRole("table");
     // the book added first is the one kept; each field that differs is chosen
     expect(backend.asked("books_compare")).toEqual([{ keep: 1, other: 2 }]);
+    // every value in words: the identifiers by their kind, a date as the language writes a day
+    const table = within(dialog).getByRole("table");
+    expect(table.textContent).toContain("ISBN 9780552131063, Amazon B000OCXI3K");
+    expect(table.textContent).toContain("Nov 12, 1987");
+    expect(table.textContent).not.toMatch(/[{}]|T00:00|organized|origin/);
     await user.click(within(dialog).getByRole("radio", { name: "Book 002" }));
     await user.click(within(dialog).getByRole("button", { name: "Make one" }));
 

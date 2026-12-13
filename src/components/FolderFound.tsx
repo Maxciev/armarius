@@ -53,17 +53,32 @@ export const FIELD_LABELS: Record<string, string> = {
   cover: "found.fieldCover",
 };
 
+/** A date as the card writes it (`2026-10-17` or `2026-10-17T07:29:58Z`), as the language writes a day; null for any other text. */
+function dateText(text: string): string | null {
+  const day = /^(\d{4})-(\d{2})-(\d{2})(?:T[\d:.]+(?:Z|[+-]\d{2}:?\d{2})?)?$/.exec(text.trim());
+  if (!day) return null;
+  // (the day the card names, whatever the computer's time zone)
+  const when = new Date(Date.UTC(Number(day[1]), Number(day[2]) - 1, Number(day[3])));
+  return Number.isNaN(when.getTime()) ? null : when.toLocaleDateString(i18n.language, { dateStyle: "medium", timeZone: "UTC" });
+}
+
 /** A field's value, as words: a list joined, a series with its number, a summary without its markup. */
 function valueText(name: string, value: unknown): string | null {
   if (value === undefined || value === null || value === "") return null;
-  if (typeof value === "string") return name === "description" ? new DOMParser().parseFromString(value, "text/html").body.textContent?.trim() || value : value;
+  if (typeof value === "string" && name !== "description") return dateText(value) ?? value;
+  if (typeof value === "string") return new DOMParser().parseFromString(value, "text/html").body.textContent?.trim() || value;
+  // the identifiers, each by its kind: "ISBN 978…, Amazon B00…"
+  if (name === "identifiers" && typeof value === "object" && !Array.isArray(value)) {
+    const said = Object.entries(value as Record<string, unknown>).map(([kind, id]) => `${kind.length <= 4 ? kind.toUpperCase() : kind[0].toUpperCase() + kind.slice(1)} ${String(id)}`);
+    return said.length ? said.join(", ") : null;
+  }
   if (name === "rating" && typeof value === "number") return i18n.t("book.stars", { count: value, n: new Intl.NumberFormat(i18n.language).format(value) });
   if (typeof value === "number" || typeof value === "boolean") return String(value);
   // where the reader is: read, or being read, and since when
   if (name === "reading" && typeof value === "object" && value && "status" in value) {
     const { status, date } = value as { status: unknown; date?: unknown };
     const said = status === "read" ? i18n.t("book.read") : status === "reading" ? i18n.t("book.reading") : String(status);
-    return date ? `${said}, ${String(date)}` : said;
+    return date ? `${said}, ${dateText(String(date)) ?? String(date)}` : said;
   }
   if (Array.isArray(value)) {
     const items = value.map((item) => (item && typeof item === "object" && "name" in item ? String((item as { name: unknown }).name) : typeof item === "object" ? JSON.stringify(item) : String(item)));
