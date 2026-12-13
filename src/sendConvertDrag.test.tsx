@@ -13,6 +13,7 @@ import App from "./App";
 import "./testing/pages";
 import { Backend, madeUpBooks, takeInstalled } from "./testing/backend";
 import type { ReaderDevice } from "./types";
+import { allowDragging } from "./dragging";
 
 afterEach(() => {
   for (const backend of takeInstalled()) expect(backend.wholeAsked).toEqual([]);
@@ -153,6 +154,29 @@ describe("books dragged onto a shelf", () => {
     expect(shelfEntry().hasAttribute("data-drop")).toBe(false);
     fireEvent.drop(shelfEntry(), { dataTransfer: carrier() });
     expect(backend.asked("shelf_put")).toEqual([]);
+  });
+
+  it("in the application's window no cover nor row can be dragged", async () => {
+    // (Tauri takes the window's drops: a book dragged there fell nowhere, `dragging.ts`; the
+    // right-click menu's "Shelves" puts it on a shelf)
+    allowDragging(false);
+    try {
+      const { user, backend } = await open();
+      expect(cover("Book 001").hasAttribute("draggable")).toBe(false);
+      const dataTransfer = carrier();
+      fireEvent.dragStart(cover("Book 001"), { dataTransfer });
+      expect(menuColumn().classList.contains("dropping")).toBe(false);
+      expect(shelfEntry().hasAttribute("data-drop")).toBe(false);
+      expect(dataTransfer.data.size).toBe(0);
+      fireEvent.drop(shelfEntry(), { dataTransfer });
+      expect(backend.asked("shelf_put")).toEqual([]);
+      await user.click(screen.getByRole("radio", { name: "Table" }));
+      const rows = await screen.findAllByRole("row");
+      expect(rows.length).toBeGreaterThan(1);
+      expect(rows.some((row) => row.hasAttribute("draggable"))).toBe(false);
+    } finally {
+      allowDragging(true);
+    }
   });
 });
 

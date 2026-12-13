@@ -269,6 +269,13 @@ fn download_from(urls: &[String], cover: &Cover, limit: u64) -> AppResult<Vec<u8
 /// A file changes name only once a card naming it both ways is on the disk (see
 /// `Card::renaming`); the card is written again afterwards with the names the files have.
 pub fn tidy(library: &Path, folder: &str, open: &mut Open, change: impl Fn(&mut Card)) -> AppResult<String> {
+    tidy_back(library, folder, open, change, None)
+}
+
+/// As `tidy`, but the folder is given the name `back_to` when it is free (or is the folder
+/// already): Ctrl+Z putting a card back puts back the folder's name the gesture took away, a
+/// calibre number included (`Title (901)`). Taken, it is named as the card calls for.
+pub fn tidy_back(library: &Path, folder: &str, open: &mut Open, change: impl Fn(&mut Card), back_to: Option<&str>) -> AppResult<String> {
     let dir = library.join(folder);
     open.write(|card| {
         change(card);
@@ -307,19 +314,30 @@ pub fn tidy(library: &Path, folder: &str, open: &mut Open, change: impl Fn(&mut 
         card.renaming.clear();
     })?;
 
+    if back_to.is_some_and(|back| names::key(back) == names::key(folder)) {
+        return Ok(folder.to_string());
+    }
     let card = &open.card;
     let author = names::author_dir(&card.authors);
     let base = format!("{author}/{}", names::clean(&card.title, names::MAX_TITLE));
-    if names::key(&base) == names::key(folder) {
+    let free_back = back_to.filter(|back| !library.join(back).exists());
+    if free_back.is_none() && names::key(&base) == names::key(folder) {
         return Ok(folder.to_string());
     }
-    let mut wanted = base.clone();
-    let mut n = 2;
-    while library.join(&wanted).exists() {
-        wanted = format!("{base} ({n})");
-        n += 1;
-    }
-    if fs::create_dir_all(library.join(&author)).is_err() || fs::rename(&dir, library.join(&wanted)).is_err() {
+    let wanted = match free_back {
+        Some(back) => back.to_string(),
+        None => {
+            let mut wanted = base.clone();
+            let mut n = 2;
+            while library.join(&wanted).exists() {
+                wanted = format!("{base} ({n})");
+                n += 1;
+            }
+            wanted
+        }
+    };
+    let parent = Path::new(&wanted).parent().map_or_else(|| library.to_path_buf(), |p| library.join(p));
+    if fs::create_dir_all(parent).is_err() || fs::rename(&dir, library.join(&wanted)).is_err() {
         return Ok(folder.to_string());
     }
     // the author's folder, when this was its last book

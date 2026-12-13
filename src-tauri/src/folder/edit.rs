@@ -152,7 +152,7 @@ fn write_noted(library: &Path, data: &Path, id: i64, now: i64, noted: &mut Vec<W
     let folder = tidy(library, &location.folder, &mut open, |card| {
         change(card);
     })?;
-    noted.push(Way::card(id, &open.card, kept));
+    noted.push(Way::card_moved(id, &open.card, kept, &location.folder, &folder));
     index::refresh(library, data, id, &folder)
 }
 

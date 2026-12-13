@@ -356,7 +356,12 @@ export class Backend {
         return {
           keep,
           other,
-          fields: keep.title === other.title ? [] : [{ name: "title", keep: keep.title, other: other.title, proposed: "keep" }],
+          fields: [
+            ...(keep.title === other.title ? [] : [{ name: "title", keep: keep.title, other: other.title, proposed: "keep" }]),
+            // (as a card writes them: the window says them in words)
+            { name: "identifiers", keep: { isbn: "9780552131063" }, other: { isbn: "9780552131063", amazon: "B000OCXI3K" }, proposed: "keep" },
+            { name: "published", keep: "1987-11-12T00:00:00Z", other: null, proposed: "keep" },
+          ],
           same: 8,
           formats: other.formats,
           covers: keep.hasCover && other.hasCover,

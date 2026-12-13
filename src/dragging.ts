@@ -34,6 +34,25 @@ export interface Dragged {
   editable: boolean;
 }
 
+/**
+ * Whether books can be dragged at all. Not in the application's window, for now: Tauri takes the
+ * window's drops for itself (the files dragged from the system, `useAdding.ts`), so WebView2 gives
+ * the page no `drop` and a book dragged onto a shelf fell nowhere (found by session 40's run). The
+ * right-click menu and the bar's "Shelves" do the same. A drag of the window's own, made with the
+ * pointer's events, is version 0.8.1's.
+ */
+let dragging = true;
+
+/** Said once at the start (`main.tsx`): false in the application's window. */
+export function allowDragging(on: boolean): void {
+  dragging = on;
+}
+
+/** Whether a cover or a row can be dragged onto the menu's column. */
+export function canDragBooks(): boolean {
+  return dragging;
+}
+
 let source: Source | null = null;
 let targets: Targets | null = null;
 let dragged: Dragged | null = null;
