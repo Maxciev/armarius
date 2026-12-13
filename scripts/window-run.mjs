@@ -66,6 +66,8 @@
 //         system drops a file (Tauri's own drag-drop events, sent through the backend);
 //       - five books chosen (Ctrl and Shift and a click), E, a tag added to the five; Ctrl+Z takes
 //         it away, Ctrl+Shift+Z gives it back, Ctrl+Z again: each checked in the index;
+//       - the first tag of the page of tags renamed from its card's menu, then Ctrl+Z (its books
+//         asked of the index by the tag, before and after);
 //       - the wall grouped by series, by author, by tag, by year, then not grouped; home;
 //       - a shelf made and a book put on it, through the cover's menu: a cover dragged onto a shelf
 //         is not driven, since WebView2 starts no drag from the debugging port's mouse, and a real
@@ -1094,7 +1096,6 @@ async function pages(options) {
     numbered.push({ author: author.name, title, numbered: `${title} (${number})` });
   }
   const numberedNow = () => numbered.filter((n) => existsSync(join(copy.library, n.author, n.numbered))).length;
-  const plainNow = () => numbered.filter((n) => existsSync(join(copy.library, n.author, n.title))).length;
 
   const place = { data: copy.data, webview: copy.webview };
   const s = await start(app, place, port);
@@ -1355,6 +1356,44 @@ ConvertTo-Json -Compress @($out)`;
       throw new Error(`the second Ctrl+Z left the tag on the books: ${JSON.stringify(await tagsOf(chosen))}`);
   });
 
+  // a tag renamed (session 36): the first tag of the page of tags, from its card's menu, then
+  // Ctrl+Z; each checked in the index (its books asked by the tag, before and after)
+  await step("tag-renamed", "a tag renamed from the page of tags, then taken back by Ctrl+Z", async () => {
+    await page.eval(`(document.querySelectorAll(".said-place .toast-close").forEach((b) => b.click()), 0)`);
+    await page.key("Escape");
+    await nav("nav.tags");
+    if (!(await until(`document.querySelector(".group-grid .series-card .series-name")`))) throw new Error("the page of tags was not drawn");
+    await sleep(700);
+    const from = await page.eval(`document.querySelector(".group-grid .series-card .series-name").textContent.trim()`);
+    const to = `${from} (run 40)`;
+    const tagged = (name) =>
+      `${W}.invoke("library_ask", { question: { query: "", filters: { tags: [${JSON.stringify(name)}] }, order: "added", descending: true, relevance: false } }).then((b) => new DataView(b).getUint32(4, true))`;
+    const books = await page.eval(tagged(from));
+    const numberedBefore = numberedNow();
+    if (!books) throw new Error(`the index has no book tagged “${from}”`);
+    await page.clickOn(".group-grid .series-card", 0, "right");
+    if (!(await until(`document.querySelector('.context-menu [data-key="rename"]')`, 5000))) throw new Error("the tag's menu has no “rename”");
+    await press('.context-menu [data-key="rename"]');
+    if (!(await until(`document.querySelector(".rename-tag input")`, 5000))) throw new Error("the dialog of a tag renamed was not drawn");
+    await page.eval(`(document.querySelector(".rename-tag input").select(), 0)`);
+    await typeText(to);
+    if (!(await until(`!document.querySelector(".rename-tag button[type=submit]").disabled`, 20_000))) throw new Error("the dialog never said what the renaming would do");
+    await picture("gesture-tag-rename-dialog");
+    await press(".rename-tag button[type=submit]");
+    if (!(await until(`Promise.all([${tagged(from)}, ${tagged(to)}]).then(([a, b]) => a === 0 && b === ${books})`, 120_000)))
+      throw new Error(`the tag was not renamed on its ${books} books: ${JSON.stringify(await page.eval(`Promise.all([${tagged(from)}, ${tagged(to)}])`))}`);
+    await picture("gesture-tag-renamed");
+    await undoKey();
+    if (!(await until(`Promise.all([${tagged(from)}, ${tagged(to)}]).then(([a, b]) => a === ${books} && b === 0)`, 120_000)))
+      throw new Error(`Ctrl+Z did not give the tag its name back: ${JSON.stringify(await page.eval(`Promise.all([${tagged(from)}, ${tagged(to)}])`))}`);
+    await picture("gesture-tag-rename-undone");
+    await toLibrary();
+    // a card written gives its folder the name it calls for (`apply::tidy`): a folder numbered as
+    // calibre numbers it loses its number, and Ctrl+Z does not give it back (docs/JOURNAL.md, session 40)
+    const lost = numberedBefore - numberedNow();
+    return `“${from}”, ${books} books, renamed “${to}” and back${lost ? `; ${lost} of its books' folders numbered as calibre does lost their number, not given back by Ctrl+Z` : ""}`;
+  });
+
   const GROUP_KEYS = { series: "sort.fields.series", author: "library.sort.author", tag: "library.group.tag", year: "library.group.year" };
   for (const [by, key] of Object.entries(GROUP_KEYS)) {
     await step(`group-${by}`, `the wall grouped by ${by}`, async () => {
@@ -1475,28 +1514,32 @@ ConvertTo-Json -Compress @($out)`;
     await page.key("Escape");
     await toLibrary();
     await page.clickOn(".sidebar .settings-entry");
-    if (numberedNow() !== numbered.length) throw new Error(`${numbered.length - numberedNow()} of the folders numbered before the start are no longer there`);
+    // the folders still numbered: an earlier write of a card takes the number away (the tag renamed)
+    const still = numbered.filter((n) => existsSync(join(copy.library, n.author, n.numbered)));
+    if (!still.length) throw new Error("no folder numbered as calibre numbers them is left to rename");
+    const stillNumbered = () => still.filter((n) => existsSync(join(copy.library, n.author, n.numbered))).length;
+    const stillPlain = () => still.filter((n) => existsSync(join(copy.library, n.author, n.title))).length;
     await press("main.content button", "rename.open");
     if (!(await until(`${W}.find("main.content button", ${JSON.stringify(words.like("rename.apply"))}) || ${W}.find("main.content p", ${JSON.stringify(words.like("rename.nothing"))})`, 60_000)))
       throw new Error("the renaming showed no plan");
     await picture("gesture-rename-plan");
     await press("main.content button", "rename.apply");
     const renaming = Date.now();
-    while (plainNow() !== numbered.length && Date.now() - renaming < 120_000) {
+    while (stillPlain() !== still.length && Date.now() - renaming < 120_000) {
       answerDialogs();
       await sleep(300);
     }
     if (!(await until(`${W}.find(".said-place .toast", ${JSON.stringify(words.like("gesture.rename"))})`, 30_000)))
       throw new Error(`no message "${words.text("gesture.rename")}" after the renaming (shown: ${JSON.stringify(await page.eval(`${W}.toasts()`))})`);
-    if (plainNow() !== numbered.length) throw new Error(`${plainNow()} of the ${numbered.length} numbered folders are named Author/Title after the renaming`);
+    if (stillPlain() !== still.length) throw new Error(`${stillPlain()} of the ${still.length} numbered folders are named Author/Title after the renaming`);
     await picture("gesture-renamed");
     await undoKey();
     const back = Date.now();
-    while (numberedNow() !== numbered.length && Date.now() - back < 60_000) await sleep(300);
-    if (numberedNow() !== numbered.length) throw new Error(`Ctrl+Z put back ${numberedNow()} of the ${numbered.length} numbered folders`);
+    while (stillNumbered() !== still.length && Date.now() - back < 60_000) await sleep(300);
+    if (stillNumbered() !== still.length) throw new Error(`Ctrl+Z put back ${stillNumbered()} of the ${still.length} numbered folders`);
     await sleep(1000);
     await picture("gesture-rename-undone");
-    return `${numbered.length} folders, back`;
+    return `${still.length} folders, back${still.length < numbered.length ? ` (${numbered.length - still.length} of the ${numbered.length} numbered at the start had lost their number before)` : ""}`;
   });
 
   // ---- What the run saw, written beside the pictures
