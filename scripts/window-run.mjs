@@ -53,9 +53,33 @@
 //       home page, and only the start is timed, to the home page's covers (written to
 //       <work>/window-home-<date>.md).
 //
-//   node scripts/window-run.mjs pages --work <folder> [--books 1000] [--out <folder>]
-//       The run through the whole application, for a release: every page opened one after the
-//       other, and a picture kept of each (PNG, in <out>, by default <work>/pages-<date>).
+//   node scripts/window-run.mjs pages --work <folder> --from <libraries> [--books 1000] [--book <epub>] [--attach <file>] [--out <folder>]
+//       What a person does at each release, in the application built for release (session 40).
+//       The made-up library <from>/<books> (as `prepare` makes it: library/ and measure/data/) is
+//       first copied into <work>/pages-<date>/, with its data folder and a new WebView2 folder:
+//       <from> is only read, and the copy is kept. Twelve of its folders are renamed "Title (900+n)",
+//       as calibre names them, for the renaming. Then, one after the other, each with its picture
+//       (PNG, in <out>, by default the copy's folder):
+//       - every page opened (the wall, a cover's menu, the palette, the table, a book, home, series,
+//         authors, shelves, missing books, to sort, the reader, settings to their end);
+//       - a book added: <book> (default public/dev/books/sample.epub) dropped on the wall, as the
+//         system drops a file (Tauri's own drag-drop events, sent through the backend);
+//       - five books chosen (Ctrl and Shift and a click), E, a tag added to the five; Ctrl+Z takes
+//         it away, Ctrl+Shift+Z gives it back, Ctrl+Z again: each checked in the index;
+//       - the first tag of the page of tags renamed from its card's menu, then Ctrl+Z (its books
+//         asked of the index by the tag, before and after);
+//       - the wall grouped by series, by author, by tag, by year, then not grouped; home;
+//       - a shelf made and a book put on it, through the cover's menu: a cover dragged onto a shelf
+//         is not driven, since WebView2 starts no drag from the debugging port's mouse, and a real
+//         mouse's drag does not reach the page either (docs/AUDIT.md, session 40, "What the run
+//         found");
+//       - two books made one; <attach> (default public/dev/books/sample.azw3) dropped on the book
+//         added, to attach it; that book converted (KEPUB, else AZW3, MOBI, PDF); read, three
+//         pages turned; every folder renamed Author/Title, checked on disk, then Ctrl+Z, checked.
+//       The first step that fails takes the picture FAILED-<step>, writes why, and ends the run with
+//       the code 1. A question the system asks (a box of its own) is answered with its first button.
+//       <out>/run.md lists the steps, their times and what each found, the questions answered, the
+//       messages still shown at the end and the page's errors.
 //
 // Common options: --app <Armarius.exe> (default: the one `build` makes), --port N (9232).
 //
@@ -64,8 +88,8 @@
 // folder are not removed: remove <work> when done.
 
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { basename, dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -930,22 +954,158 @@ async function time(options) {
   console.log(`\nwritten: ${stem}.md and .json`);
 }
 
-// ---------------------------------------------------------------- Every page, a picture of each
+// ---------------------------------------------------------------- Every page, and the gestures of a release
 
+/**
+ * The words of the window, in its language, from its own files (`src/locales`): the run finds a
+ * button by what it says, in whatever language the window speaks. A key the language lacks is
+ * English's, as the window does.
+ */
+function wordsOf(language) {
+  const read = (name) => {
+    const file = join(ROOT, "src", "locales", `${name}.json`);
+    if (!existsSync(file)) return {};
+    const flat = {};
+    const walk = (node, prefix) => {
+      for (const [key, value] of Object.entries(node)) {
+        if (value && typeof value === "object") walk(value, `${prefix}${key}.`);
+        else flat[`${prefix}${key}`] = String(value);
+      }
+    };
+    walk(JSON.parse(readFileSync(file, "utf8")), "");
+    return flat;
+  };
+  const english = read("en");
+  const own = language && language !== "en" ? read(language) : {};
+  /** The text of a key, as written (its {{values}} left in). */
+  const text = (key) => {
+    for (const k of [key, `${key}_other`, `${key}_one`]) {
+      if (own[k] !== undefined) return own[k];
+      if (english[k] !== undefined) return english[k];
+    }
+    throw new Error(`no words for "${key}" in the window's files`);
+  };
+  /** A pattern for a text that begins with the key's words, its {{values}} matching anything. */
+  const like = (key) =>
+    `^${text(key)
+      .replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+      .replace(/\\\{\\\{[^}]*\\\}\\\}/g, ".+?")}`;
+  return { text, like };
+}
+
+/**
+ * What the page is given once loaded, for the gestures: the program's commands asked directly
+ * (to check what a gesture did, from the index), and files dropped onto the window as the system
+ * drops them: Tauri's own event, sent through the program to the page, which takes it as it takes
+ * a file dragged from the Explorer.
+ */
+function helpers() {
+  const W = window.__windowRun;
+  const internals = window.__TAURI_INTERNALS__;
+  W.invoke = (cmd, args) => internals.invoke(cmd, args);
+  /** Files dropped at (x, y) of the page: the system's drag entering, moving, then dropped. */
+  W.drop = async (paths, x, y) => {
+    const target = { kind: "Webview", label: internals.metadata?.currentWebview?.label ?? "main" };
+    const position = { x: Math.round(x * window.devicePixelRatio), y: Math.round(y * window.devicePixelRatio) };
+    const send = (event, payload) => internals.invoke("plugin:event|emit_to", { target, event, payload });
+    await send("tauri://drag-enter", { paths, position });
+    await new Promise((done) => setTimeout(done, 150));
+    await send("tauri://drag-over", { position });
+    await new Promise((done) => setTimeout(done, 300));
+    await send("tauri://drag-drop", { paths, position });
+  };
+  /** What an element says: its label, its title, or its text. */
+  const said = (e) => (e.getAttribute("aria-label") || e.textContent || e.getAttribute("title") || "").replace(/\s+/g, " ").trim();
+  /** The first element of `selector`, drawn, whose words match `pattern` (anywhere when no pattern). */
+  W.find = (selector, pattern, within) => {
+    const scope = within ? document.querySelector(within) : document;
+    if (!scope) return null;
+    const re = pattern ? new RegExp(pattern, "u") : null;
+    return (
+      [...scope.querySelectorAll(selector)].find((e) => {
+        const r = e.getBoundingClientRect();
+        return r.width > 0 && r.height > 0 && (!re || re.test(said(e)) || re.test((e.getAttribute("title") || "").trim()));
+      }) ?? null
+    );
+  };
+  /** Where to click an element: its middle, once scrolled into view. */
+  W.at = (e) => {
+    e.scrollIntoView({ block: "nearest" });
+    const r = e.getBoundingClientRect();
+    return [r.left + r.width / 2, r.top + r.height / 2];
+  };
+  /** The numbers of the books the wall shows, in its order. */
+  W.wall = () => [...document.querySelectorAll(".cover-grid .book-card[data-book]")].map((c) => Number(c.dataset.book));
+  /** How many books the library holds, from the index. */
+  W.count = async () => new DataView(await W.invoke("library_ask", { question: { query: "", filters: {}, order: "added", descending: true, relevance: false } })).getUint32(4, true);
+  /** The lines of these books, from the index. */
+  W.lines = (ids) => W.invoke("library_lines", { ids });
+  /** The messages shown at the bottom of the page. */
+  W.toasts = () => [...document.querySelectorAll(".said-place .toast")].map((e) => e.innerText.replace(/\s+/g, " ").trim());
+}
+
+/**
+ * The run through the whole application, for a release: every page, then the gestures of a
+ * release, on a copy of a made-up library. Each step checks what it did, through the window and
+ * the index; the first that fails stops the run with the code 1, its picture kept.
+ */
 async function pages(options) {
   if (!options.work) usage("--work is needed");
   const app = resolve(options.app ?? DEFAULT_APP);
   const port = Number(options.port ?? 9232);
   const books = sizesOf(options, "1000")[0];
-  const place = libraryPlace(options.work, books);
-  if (!existsSync(join(place.data, "config.json"))) usage(`no data folder for ${books} books: run "prepare --books ${books}" first`);
-  const out = resolve(options.out ?? join(options.work, `pages-${today()}`));
+  const from = libraryPlace(options.from ?? options.work, books);
+  if (!existsSync(join(from.data, "config.json"))) usage(`no data folder for ${books} books in ${options.from ?? options.work}: run "prepare --books ${books}" first`);
+  const book = resolve(options.book ?? join(ROOT, "public", "dev", "books", "sample.epub"));
+  const attached = resolve(options.attach ?? join(ROOT, "public", "dev", "books", "sample.azw3"));
+  for (const file of [book, attached]) if (!existsSync(file)) usage(`no file ${file}: give --book <an EPUB> and --attach <a file of another format>`);
+  const stamp = new Date().toISOString().slice(0, 19).replace(/[-:]/g, "").replace("T", "-");
+  const out = resolve(options.out ?? join(options.work, `pages-${stamp}`));
+  if (existsSync(out)) usage(`${out} is there already: the run makes its copy of the library in a new folder`);
+
+  // The copy: the library, its data folder (the index, the thumbnails) and a new folder for
+  // WebView2. The made-up library is only read; everything the gestures change is the copy's.
+  const copy = { library: join(out, "library"), data: join(out, "data"), webview: join(out, "webview") };
+  console.log(`copying ${from.library} into ${out}…`);
   mkdirSync(out, { recursive: true });
+  cpSync(from.library, copy.library, { recursive: true });
+  cpSync(from.data, copy.data, { recursive: true });
+  const config = JSON.parse(readFileSync(join(copy.data, "config.json"), "utf8"));
+  writeFileSync(join(copy.data, "config.json"), JSON.stringify({ ...config, libraryFolder: copy.library }, null, 2));
+  rmSync(join(copy.data, "gestures"), { recursive: true, force: true });
+  rmSync(join(copy.data, "reading.json"), { force: true });
+  // the files the gestures add, copied: adding a book moves its file into the library
+  const inbox = join(out, "inbox");
+  mkdirSync(inbox, { recursive: true });
+  const bookCopy = join(inbox, basename(book));
+  const attachCopy = join(inbox, basename(attached));
+  cpSync(book, bookCopy);
+  cpSync(attached, attachCopy);
+  // A dozen folders numbered as calibre numbers them (`Title (12)`), for the renaming to name
+  // `Author/Title` again: the made-up library's are named so already. Moved while Armarius is
+  // closed: its opening finds them where they are now, as it would after calibre.
+  const numbered = [];
+  for (const author of readdirSync(copy.library, { withFileTypes: true })) {
+    if (numbered.length >= 12) break;
+    if (!author.isDirectory()) continue;
+    const titles = readdirSync(join(copy.library, author.name), { withFileTypes: true }).filter((d) => d.isDirectory());
+    if (!titles.length) continue;
+    const title = titles[0].name;
+    const number = 900 + numbered.length;
+    renameSync(join(copy.library, author.name, title), join(copy.library, author.name, `${title} (${number})`));
+    numbered.push({ author: author.name, title, numbered: `${title} (${number})` });
+  }
+  const numberedNow = () => numbered.filter((n) => existsSync(join(copy.library, n.author, n.numbered))).length;
+
+  const place = { data: copy.data, webview: copy.webview };
   const s = await start(app, place, port);
   const { page } = s;
   await untilLoaded(page);
   await page.eval(`${W}.drawnWhen(() => ${W}.marks.covers)`);
   await sleep(1500);
+  await page.eval(`(${helpers.toString()})(), 0`);
+  const words = wordsOf(await page.eval(`document.documentElement.lang`));
+
   let n = 0;
   const kept = [];
   const picture = async (name) => {
@@ -953,57 +1113,457 @@ async function pages(options) {
     await page.eval(`${W}.drawnWhen(() => true)`);
     const shot = await page.send("Page.captureScreenshot", { format: "png" });
     const file = join(out, `${String(++n).padStart(2, "0")}-${name}.png`);
-    writeFileSync(file, Buffer.from(shot.data, "base64"));
+    const bytes = Buffer.from(shot.data, "base64");
+    writeFileSync(file, bytes);
     kept.push(file);
     console.log(`  ${file}`);
+    return bytes;
   };
-  // (the menu: the home page, then the Library)
-  const LIBRARY = 2;
-  const nav = (i) => page.clickOn(`.sidebar .nav > li:nth-child(${i}) > button.nav-item, .sidebar .nav > li:nth-child(${i}) button`);
-  const items = await page.eval(`[...document.querySelectorAll(".sidebar .nav > li")].map((li) => li.querySelector("button")?.textContent.trim() ?? "")`);
-  const slug = (text) =>
-    text
-      .normalize("NFD")
-      .replace(/\p{M}/gu, "")
-      .replace(/[\d\s,.]+$/, "")
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-|-$/g, "");
+  /** Waits until `expression` (in the page, awaited) is true; false after `timeout`. */
+  const until = async (expression, timeout = 15_000) => {
+    const started = Date.now();
+    let looked = Date.now();
+    while (Date.now() - started < timeout) {
+      if (await page.eval(`(async () => !!(await (${expression})))()`).catch(() => false)) return true;
+      if (Date.now() - looked > 2000) {
+        answerDialogs();
+        looked = Date.now();
+      }
+      await sleep(150);
+    }
+    return false;
+  };
+  /**
+   * A question the program asks in a box of the system (Yes or No: the page waits for it) is not
+   * the page's, and the debugging port cannot reach it: it is read and answered by its first
+   * button (Yes, OK) through Windows' UI Automation, and noted.
+   */
+  const dialogs = [];
+  const answerDialogs = () => {
+    const script = `
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+$A = [System.Windows.Automation.AutomationElement]
+$own = New-Object System.Windows.Automation.PropertyCondition($A::ProcessIdProperty, ${s.child.pid})
+$out = @()
+foreach ($w in $A::RootElement.FindAll([System.Windows.Automation.TreeScope]::Children, $own)) {
+  if ($w.Current.ClassName -ne '#32770') { continue }
+  $texts = $w.FindAll([System.Windows.Automation.TreeScope]::Descendants, (New-Object System.Windows.Automation.PropertyCondition($A::ControlTypeProperty, [System.Windows.Automation.ControlType]::Text))) | ForEach-Object { $_.Current.Name }
+  $buttons = @($w.FindAll([System.Windows.Automation.TreeScope]::Descendants, (New-Object System.Windows.Automation.PropertyCondition($A::ControlTypeProperty, [System.Windows.Automation.ControlType]::Button))))
+  if ($buttons.Count -eq 0) { continue }
+  $first = $buttons[0]
+  $first.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+  $out += @{ text = ($texts -join ' '); pressed = $first.Current.Name; buttons = ($buttons | ForEach-Object { $_.Current.Name }) -join ' / ' }
+}
+ConvertTo-Json -Compress @($out)`;
+    const answer = spawnSync("powershell", ["-NoProfile", "-Command", script], { encoding: "utf8" });
+    try {
+      const found = JSON.parse(answer.stdout || "[]");
+      for (const d of [].concat(found ?? [])) {
+        dialogs.push(d);
+        console.log(`\n  a question of the system, answered "${d.pressed}" (${d.buttons}): ${d.text}`);
+      }
+    } catch {
+      // nothing readable: no box
+    }
+  };
+  /** Clicks the first element of `selector` saying `key`'s words (any element of it with no key). */
+  const press = async (selector, key = null, { button = "left", modifiers = 0, within = null, words: pattern = null } = {}) => {
+    const like = pattern ?? (key ? words.like(key) : null);
+    const at = await page.eval(`(() => { const e = ${W}.find(${JSON.stringify(selector)}, ${JSON.stringify(like)}, ${JSON.stringify(within)}); return e ? ${W}.at(e) : null; })()`);
+    if (!at) throw new Error(`nothing to click: ${selector}${key ? ` saying "${words.text(key)}"` : ""}`);
+    await page.click(at[0], at[1], modifiers, button);
+    await sleep(300);
+  };
+  const typeText = async (text) => {
+    await page.send("Input.insertText", { text });
+    await sleep(200);
+  };
+  const ctrl = 2;
+  const shift = 8;
+  /** Ctrl+Z (or Ctrl+Shift+Z) on the page, no text being typed. */
+  const undoKey = async (again = false) => {
+    await page.eval(`(document.activeElement?.blur?.(), 0)`);
+    await page.key("z", { modifiers: ctrl | (again ? shift : 0) });
+  };
+  const nav = async (key) => press(".sidebar .nav-item, .sidebar .nav button", key);
+  const toLibrary = async () => {
+    await page.key("Escape");
+    await nav("nav.library");
+    if (!(await until(`document.querySelector(".cover-grid .book-card")`))) throw new Error("the Library's wall was not drawn");
+    await sleep(500);
+  };
+  /**
+   * Opens a cover's menu and chooses `key` in it. The cover is scrolled to first, and the wall's
+   * covers take no pointer while it scrolls: the click is made once the scroll is over.
+   */
+  const coverMenu = async (book, key) => {
+    await page.eval(`(document.querySelector('[data-book="${book}"] .cover').scrollIntoView({ block: "nearest" }), 0)`);
+    await sleep(700);
+    await page.clickOn(`[data-book="${book}"] .cover`, 0, "right");
+    if (!(await until(`document.querySelector('.context-menu [data-key="${key}"]')`, 5000)))
+      throw new Error(`the cover's menu has no "${key}": ${await page.eval(`[...document.querySelectorAll(".context-menu button")].map((b) => b.dataset.key).join(", ") || "no menu"`)}`);
+    await press(`.context-menu [data-key="${key}"]`);
+  };
+  const tagsOf = (ids) => page.eval(`${W}.lines(${JSON.stringify(ids)}).then((ls) => ls.map((l) => l.tags ?? []))`);
 
-  // the library: the wall, a cover's menu, the palette, the table, a book's page
-  await picture("library-wall");
-  await page.clickOn(".cover-grid .book-card .cover", 0, "right");
-  await picture("library-cover-menu");
-  await page.key("Escape");
-  await page.key("k", { modifiers: 2 });
-  await picture("palette");
-  await page.key("Escape");
-  await page.clickOn(`.head-actions [role="radiogroup"] button:nth-of-type(2)`);
-  await picture("library-table");
-  await page.clickOn(`.head-actions [role="radiogroup"] button:nth-of-type(1)`);
-  await page.clickOn(".cover-grid .book-card .cover");
-  await picture("book");
-  await page.key("Escape");
-  await nav(LIBRARY);
-  // every other entry of the menu (the home page first), and the first thing each page lists
-  for (let i = 1; i <= items.length; i++) {
-    if (!items[i - 1] || i === LIBRARY) continue;
-    if (!(await nav(i))) continue;
-    const name = slug(items[i - 1]) || `page-${i}`;
-    await picture(name);
-    if (await page.clickOn("main.content .series-card")) await picture(`${name}-one`);
+  const done = [];
+  let failed = null;
+  const step = async (name, what, run) => {
+    if (failed) return;
+    process.stdout.write(`${name}: ${what}… `);
+    const started = Date.now();
+    try {
+      const note = await run();
+      done.push({ name, what, ms: Date.now() - started, note: note ?? "" });
+      console.log(`ok${note ? ` (${note})` : ""}`);
+    } catch (error) {
+      failed = { name, what, error: error.message };
+      console.log(`FAILED: ${error.message}`);
+      await picture(`FAILED-${name}`).catch(() => {});
+    }
+  };
+
+  // ---- Every page, a picture of each (the tour 0.7.0 had)
+  await step("pages", "every page opened, a picture of each", async () => {
+    await toLibrary();
+    await picture("library-wall");
+    await page.clickOn(".cover-grid .book-card .cover", 0, "right");
+    await picture("library-cover-menu");
+    await page.key("Escape");
+    await page.key("k", { modifiers: ctrl });
+    await picture("palette");
+    await page.key("Escape");
+    await page.clickOn(`.head-actions [role="radiogroup"] button:nth-of-type(2)`);
+    if (!(await until(`document.querySelector(".book-table .book-table-row")`))) throw new Error("the table was not drawn");
+    await picture("library-table");
+    await page.clickOn(`.head-actions [role="radiogroup"] button:nth-of-type(1)`);
+    await page.clickOn(".cover-grid .book-card .cover");
+    if (!(await until(`document.querySelector(".book-page")`))) throw new Error("a book's page was not drawn");
+    await picture("book");
+    await page.key("Escape");
+    await toLibrary();
+    const items = await page.eval(`[...document.querySelectorAll(".sidebar .nav > li")].map((li) => li.querySelector("button")?.textContent.trim() ?? "")`);
+    const slug = (text) =>
+      text
+        .normalize("NFD")
+        .replace(/\p{M}/gu, "")
+        .replace(/[\d\s,.]+$/, "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "");
+    const libraryText = words.text("nav.library");
+    for (let i = 1; i <= items.length; i++) {
+      if (!items[i - 1] || items[i - 1].startsWith(libraryText)) continue;
+      if (!(await page.clickOn(`.sidebar .nav > li:nth-child(${i}) > button.nav-item, .sidebar .nav > li:nth-child(${i}) button`))) continue;
+      const name = slug(items[i - 1]) || `page-${i}`;
+      await picture(name);
+      if (await page.clickOn("main.content .series-card")) await picture(`${name}-one`);
+    }
+    await page.clickOn(".sidebar .settings-entry");
+    await sleep(500);
+    for (let screen = 1; screen <= 12; screen++) {
+      await picture(`settings-${screen}`);
+      const end = await page.eval(`(() => { const m = document.querySelector("main.content"); const before = m.scrollTop; m.scrollTop += m.clientHeight * 0.9; return m.scrollTop === before; })()`);
+      if (end) break;
+    }
+    return `${kept.length} pictures`;
+  });
+
+  // ---- The gestures
+  await step("home", "the home page", async () => {
+    await nav("nav.home");
+    if (!(await until(`document.querySelector(".home-shelves .home-row")`))) throw new Error("the home page drew no row");
+    await picture("gesture-home");
+    return `${await page.eval(`document.querySelectorAll(".home-row").length`)} rows`;
+  });
+
+  let before = 0;
+  let added = null;
+  let addedNote = "";
+  let flicker = "";
+  await step("add", "a book added: its file dropped onto the wall", async () => {
+    await toLibrary();
+    before = await page.eval(`${W}.count()`);
+    const all = `${W}.invoke("library_ask", { question: { query: "", filters: {}, order: "added", descending: true, relevance: false } }).then((bytes) => [...new Uint32Array(bytes, 12, new DataView(bytes).getUint32(4, true))])`;
+    const held = new Set(await page.eval(all));
+    const at = await page.eval(`${W}.at(document.querySelector("main.content"))`);
+    await page.eval(`${W}.drop([${JSON.stringify(bookCopy)}], ${at[0]}, ${at[1]})`);
+    // what the index and the wall say, every 100 ms for 8 s after the drop: each change noted
+    const seen = [];
+    const watched = Date.now();
+    while (Date.now() - watched < 8000) {
+      const [count, first] = await page.eval(`Promise.all([${W}.count(), ${W}.wall()[0]])`);
+      const t = ((Date.now() - watched) / 1000).toFixed(1);
+      if (!seen.length || seen.at(-1)[1] !== count || seen.at(-1)[2] !== first) seen.push([t, count, first]);
+      await sleep(100);
+    }
+    flicker = seen.map(([t, c, f]) => `${t} s: ${c} books, the wall's first ${f}`).join("; ");
+    if (!(await until(`${W}.count().then((n) => n === ${before + 1})`, 60_000))) throw new Error(`the library still holds ${await page.eval(`${W}.count()`)} books, not ${before + 1} (${flicker})`);
+    // the book the index holds now and did not before
+    const now = await page.eval(all);
+    const fresh = now.filter((id) => !held.has(id));
+    if (fresh.length !== 1)
+      throw new Error(
+        `the index holds ${fresh.length} books it did not hold before (after the drop: ${flicker}; ${held.size} numbers before, ${now.length} now, ${now.length - new Set(now).size} twice; the wall's first: ${JSON.stringify(await page.eval(`${W}.lines([${W}.wall()[0]]).then((l) => [l[0].id, l[0].title, l[0].added])`))}; the index's first: ${JSON.stringify(await page.eval(`${W}.lines([${now[0]}]).then((l) => [l[0].id, l[0].title, l[0].added])`))})`,
+      );
+    added = await page.eval(`${W}.lines([${fresh[0]}]).then((l) => l[0])`);
+    if (!added?.formats?.includes("EPUB")) throw new Error(`the book added has no EPUB (${added?.title}, ${added?.formats})`);
+    // the window shows the books added first; the index's order of adding, its place in it
+    const place = now.indexOf(fresh[0]);
+    if (!(await until(`${W}.wall()[0] === ${fresh[0]}`))) throw new Error(`the wall does not show the book added first (${await page.eval(`${W}.wall()[0]`)} against ${fresh[0]})`);
+    addedNote = `place ${place + 1} in the index's order "added, newest first"`;
+    await picture("gesture-added");
+    await page.key("Escape");
+    return `“${added.title}”, ${before + 1} books; ${addedNote}; after the drop: ${flicker}`;
+  });
+
+  let chosen = [];
+  const TAG = "run-forty";
+  await step("edit", "five books chosen, then edited at once (E): a tag added", async () => {
+    await page.eval(`(document.querySelectorAll(".said-place .toast-close").forEach((b) => b.click()), 0)`);
+    chosen = (await page.eval(`${W}.wall()`)).slice(1, 6);
+    if (chosen.length < 5) throw new Error("fewer than six books on the wall");
+    await page.clickOn(`[data-book="${chosen[0]}"] .cover`, ctrl);
+    await page.clickOn(`[data-book="${chosen[4]}"] .cover`, shift);
+    if (!(await until(`document.querySelector(".selection-bar .selection-count")?.textContent.includes("5")`)))
+      throw new Error(`the bar of the books chosen does not say 5: "${await page.eval(`document.querySelector(".selection-bar")?.textContent ?? "no bar"`)}"`);
+    await picture("gesture-chosen");
+    await page.eval(`(document.activeElement?.blur?.(), 0)`);
+    await page.key("e");
+    if (!(await until(`document.querySelector('[role="dialog"]')`))) throw new Error("the key E opened no dialog");
+    await press(`[role="dialog"] input`, "editMany.addTag");
+    await typeText(TAG);
+    await page.key("Enter");
+    await picture("gesture-edit-dialog");
+    await press(`[role="dialog"] button`, "editMany.apply");
+    if (!(await until(`${W}.lines(${JSON.stringify(chosen)}).then((ls) => ls.length === 5 && ls.every((l) => (l.tags ?? []).includes(${JSON.stringify(TAG)})))`, 30_000)))
+      throw new Error(`the five books do not all have the tag: ${JSON.stringify(await tagsOf(chosen))}`);
+    if (!(await until(`${W}.find(".said-place .toast button", ${JSON.stringify(words.like("gesture.undo"))})`))) throw new Error("no message with “Undo” after the edit");
+    await picture("gesture-edited");
+  });
+
+  await step("undo", "Ctrl+Z takes the edit back, Ctrl+Shift+Z does it again, Ctrl+Z once more", async () => {
+    await page.key("Escape");
+    await undoKey();
+    if (!(await until(`${W}.lines(${JSON.stringify(chosen)}).then((ls) => ls.every((l) => !(l.tags ?? []).includes(${JSON.stringify(TAG)})))`, 30_000)))
+      throw new Error(`Ctrl+Z left the tag on the books: ${JSON.stringify(await tagsOf(chosen))}`);
+    await picture("gesture-undone");
+    await undoKey(true);
+    if (!(await until(`${W}.lines(${JSON.stringify(chosen)}).then((ls) => ls.every((l) => (l.tags ?? []).includes(${JSON.stringify(TAG)})))`, 30_000)))
+      throw new Error(`Ctrl+Shift+Z did not give the tag back: ${JSON.stringify(await tagsOf(chosen))}`);
+    await undoKey();
+    if (!(await until(`${W}.lines(${JSON.stringify(chosen)}).then((ls) => ls.every((l) => !(l.tags ?? []).includes(${JSON.stringify(TAG)})))`, 30_000)))
+      throw new Error(`the second Ctrl+Z left the tag on the books: ${JSON.stringify(await tagsOf(chosen))}`);
+  });
+
+  // a tag renamed (session 36): the first tag of the page of tags, from its card's menu, then
+  // Ctrl+Z; each checked in the index (its books asked by the tag, before and after)
+  await step("tag-renamed", "a tag renamed from the page of tags, then taken back by Ctrl+Z", async () => {
+    await page.eval(`(document.querySelectorAll(".said-place .toast-close").forEach((b) => b.click()), 0)`);
+    await page.key("Escape");
+    await nav("nav.tags");
+    if (!(await until(`document.querySelector(".group-grid .series-card .series-name")`))) throw new Error("the page of tags was not drawn");
+    await sleep(700);
+    const from = await page.eval(`document.querySelector(".group-grid .series-card .series-name").textContent.trim()`);
+    const to = `${from} (run 40)`;
+    const tagged = (name) =>
+      `${W}.invoke("library_ask", { question: { query: "", filters: { tags: [${JSON.stringify(name)}] }, order: "added", descending: true, relevance: false } }).then((b) => new DataView(b).getUint32(4, true))`;
+    const books = await page.eval(tagged(from));
+    const numberedBefore = numberedNow();
+    if (!books) throw new Error(`the index has no book tagged “${from}”`);
+    await page.clickOn(".group-grid .series-card", 0, "right");
+    if (!(await until(`document.querySelector('.context-menu [data-key="rename"]')`, 5000))) throw new Error("the tag's menu has no “rename”");
+    await press('.context-menu [data-key="rename"]');
+    if (!(await until(`document.querySelector(".rename-tag input")`, 5000))) throw new Error("the dialog of a tag renamed was not drawn");
+    await page.eval(`(document.querySelector(".rename-tag input").select(), 0)`);
+    await typeText(to);
+    if (!(await until(`!document.querySelector(".rename-tag button[type=submit]").disabled`, 20_000))) throw new Error("the dialog never said what the renaming would do");
+    await picture("gesture-tag-rename-dialog");
+    await press(".rename-tag button[type=submit]");
+    if (!(await until(`Promise.all([${tagged(from)}, ${tagged(to)}]).then(([a, b]) => a === 0 && b === ${books})`, 120_000)))
+      throw new Error(`the tag was not renamed on its ${books} books: ${JSON.stringify(await page.eval(`Promise.all([${tagged(from)}, ${tagged(to)}])`))}`);
+    await picture("gesture-tag-renamed");
+    await undoKey();
+    if (!(await until(`Promise.all([${tagged(from)}, ${tagged(to)}]).then(([a, b]) => a === ${books} && b === 0)`, 120_000)))
+      throw new Error(`Ctrl+Z did not give the tag its name back: ${JSON.stringify(await page.eval(`Promise.all([${tagged(from)}, ${tagged(to)}])`))}`);
+    await picture("gesture-tag-rename-undone");
+    await toLibrary();
+    // a card written gives its folder the name it calls for (`apply::tidy`): a folder numbered as
+    // calibre numbers it loses its number, and Ctrl+Z does not give it back (docs/JOURNAL.md, session 40)
+    const lost = numberedBefore - numberedNow();
+    return `“${from}”, ${books} books, renamed “${to}” and back${lost ? `; ${lost} of its books' folders numbered as calibre does lost their number, not given back by Ctrl+Z` : ""}`;
+  });
+
+  const GROUP_KEYS = { series: "sort.fields.series", author: "library.sort.author", tag: "library.group.tag", year: "library.group.year" };
+  for (const [by, key] of Object.entries(GROUP_KEYS)) {
+    await step(`group-${by}`, `the wall grouped by ${by}`, async () => {
+      await page.eval(`(document.querySelectorAll(".said-place .toast-close").forEach((b) => b.click()), 0)`);
+      await press(".page-head .head-actions button", "library.groupBy");
+      await press(`[role="menuitemradio"]`, key);
+      if (!(await until(`document.querySelectorAll(".group-head .group-name").length > 0 && ${W}.coversOnScreen().length > 0`, 30_000))) throw new Error("no group's head on the wall");
+      const first = await page.eval(`document.querySelector(".group-head .group-name")?.textContent`);
+      await picture(`gesture-grouped-${by}`);
+      return `first group “${first}”`;
+    });
   }
-  // Settings, screen after screen
-  await page.clickOn(".sidebar .settings-entry");
-  await sleep(500);
-  for (let screen = 1; screen <= 12; screen++) {
-    await picture(`settings-${screen}`);
-    const end = await page.eval(`(() => { const m = document.querySelector("main.content"); const before = m.scrollTop; m.scrollTop += m.clientHeight * 0.9; return m.scrollTop === before; })()`);
-    if (end) break;
-  }
-  if (s.errors.length) console.log(`errors in the page: ${s.errors.join(" / ")}`);
+  await step("group-off", "the wall no longer grouped", async () => {
+    await press(".page-head .head-actions button", "library.groupBy");
+    await press(`[role="menuitemradio"]`, "library.group.off");
+    if (!(await until(`!document.querySelector(".group-head") && document.querySelector(".cover-grid .book-card")`))) throw new Error("the wall is still grouped");
+  });
+
+  const SHELF = "Run of session 40";
+  let dragged = null;
+  await step("shelf", "a shelf made, in the menu", async () => {
+    await nav("shelves.title");
+    await press(`input`, "shelves.name");
+    await typeText(SHELF);
+    await press("main.content form button", "shelves.create");
+    if (!(await until(`${W}.invoke("shelves").then((all) => all.some((s) => s.name === ${JSON.stringify(SHELF)}))`))) throw new Error("the shelf was not made");
+    const pinned = await page.eval(`${W}.invoke("shelves").then((all) => all.find((s) => s.name === ${JSON.stringify(SHELF)}).pinned)`);
+    if (!pinned) await press(".shelf-list li .shelf-actions button", "shelves.pinned");
+    if (!(await until(`${W}.find(".sidebar .nav-shelf", ${JSON.stringify(SHELF)})`))) throw new Error("the shelf is not in the menu");
+    await picture("gesture-shelf");
+  });
+
+  // Dragging a cover onto the shelf is not driven here: a drag given through the debugging port
+  // begins no drag in WebView2 (the page hears no `dragstart`), and with a real mouse the drop never
+  // reaches the page (docs/JOURNAL.md, "The run makes the gestures"). The book goes on the shelf by
+  // the way the keyboard has, the cover's menu, which session 38 gives as the same.
+  await step("shelve", "a book put on the shelf from its cover's menu (the drag is tried by hand)", async () => {
+    await toLibrary();
+    dragged = (await page.eval(`${W}.wall()`))[6];
+    await coverMenu(dragged, "shelves");
+    if (!(await until(`${W}.find(".context-menu [role^=menuitem]", ${JSON.stringify(SHELF)})`))) throw new Error("the list of shelves did not open");
+    await picture("gesture-shelve-menu");
+    await press(".context-menu [role^=menuitem]", null, { words: SHELF });
+    const onShelf = `${W}.invoke("shelves").then((all) => all.find((s) => s.name === ${JSON.stringify(SHELF)}).books.length)`;
+    if (!(await until(`${onShelf}.then((n) => n === 1)`))) throw new Error(`the shelf holds ${await page.eval(onShelf)} books, not 1`);
+    await page.key("Escape");
+    await picture("gesture-shelved");
+  });
+
+  let merged = null;
+  await step("merge", "two books chosen, made one", async () => {
+    await page.key("Escape");
+    await page.eval(`(document.querySelectorAll(".said-place .toast-close").forEach((b) => b.click()), 0)`);
+    const wall = await page.eval(`${W}.wall()`);
+    merged = [wall[8], wall[9]];
+    const countBefore = await page.eval(`${W}.count()`);
+    await page.clickOn(`[data-book="${merged[0]}"] .cover`, ctrl);
+    await page.clickOn(`[data-book="${merged[1]}"] .cover`, ctrl);
+    await coverMenu(merged[1], "merge");
+    if (!(await until(`document.querySelector('[role="dialog"].merge-books, .merge-books[role="dialog"]')`, 20_000))) throw new Error("the dialog of two books made one was not drawn");
+    if (!(await until(`!document.querySelector('[role="dialog"].merge-books button[type=submit]')?.disabled`, 20_000))) throw new Error("the two books were not compared");
+    await picture("gesture-merge-dialog");
+    await press(`[role="dialog"] button`, "merge.apply");
+    if (!(await until(`${W}.count().then((n) => n === ${countBefore - 1})`, 30_000))) throw new Error(`the library holds ${await page.eval(`${W}.count()`)} books, not ${countBefore - 1}`);
+    await sleep(500);
+    await picture("gesture-merged");
+    return `${countBefore - 1} books`;
+  });
+
+  await step("attach", "a file attached to the book added: dropped onto its page", async () => {
+    await page.key("Escape");
+    await page.eval(`(document.querySelectorAll(".said-place .toast-close").forEach((b) => b.click()), 0)`);
+    await page.clickOn(`[data-book="${added.id}"] .cover`);
+    if (!(await until(`document.querySelector(".book-page")`))) throw new Error("the book's page was not drawn");
+    await sleep(800);
+    const at = await page.eval(`${W}.at(document.querySelector(".book-page .book-main"))`);
+    await page.eval(`${W}.drop([${JSON.stringify(attachCopy)}], ${at[0]}, ${at[1]})`);
+    const format = extname(attached).slice(1).toUpperCase();
+    if (!(await until(`${W}.lines([${added.id}]).then((l) => l[0]?.formats?.includes(${JSON.stringify(format)}))`, 30_000)))
+      throw new Error(`the book has no ${format}: ${JSON.stringify(await page.eval(`${W}.lines([${added.id}]).then((l) => l[0]?.formats)`))}`);
+    await picture("gesture-attached");
+    return format;
+  });
+
+  await step("convert", "the book added converted, from its page", async () => {
+    const has = await page.eval(`${W}.lines([${added.id}]).then((l) => l[0].formats)`);
+    await press(".book-page .convert-panel summary");
+    const offered = await page.eval(`[...document.querySelectorAll(".book-page .convert-panel .pills button")].map((b) => b.textContent.trim())`);
+    const to = ["KEPUB", "AZW3", "MOBI", "PDF"].find((f) => offered.includes(f) && !has.includes(f)) ?? offered.find((f) => !has.includes(f));
+    if (!to) throw new Error(`no format to convert into (offered: ${offered.join(", ")}; the book has ${has.join(", ")})`);
+    await picture("gesture-convert-offered");
+    await press(".book-page .convert-panel .pills button", null, { words: `^${to}$` });
+    if (!(await until(`${W}.lines([${added.id}]).then((l) => l[0]?.formats?.includes(${JSON.stringify(to)}))`, 180_000))) throw new Error(`the book has no ${to} after three minutes`);
+    await sleep(800);
+    await picture("gesture-converted");
+    return `into ${to}`;
+  });
+
+  await step("read", "the book added read, a page turned", async () => {
+    await press(".book-page .book-read button");
+    if (!(await until(`document.querySelector(".reading-turn-right") || document.querySelector(".reading-note[role=alert]")`, 30_000))) throw new Error("the reader did not open the book");
+    if (await page.eval(`!!document.querySelector(".reading-note[role=alert]")`))
+      throw new Error(`the reader failed: ${await page.eval(`document.querySelector(".reading-note[role=alert]").textContent`)}`);
+    await sleep(1500);
+    const first = await picture("gesture-reading");
+    let turned = false;
+    for (let i = 0; i < 3 && !turned; i++) {
+      await press(".reading-turn-right");
+      await sleep(1200);
+      const next = Buffer.from((await page.send("Page.captureScreenshot", { format: "png" })).data, "base64");
+      turned = !next.equals(first);
+    }
+    if (!turned) throw new Error("the page shown did not change after turning it");
+    await picture("gesture-read-page-turned");
+  });
+
+  await step("rename", "every folder renamed Author/Title (Settings, My library), then taken back by Ctrl+Z", async () => {
+    await page.key("Escape");
+    await toLibrary();
+    await page.clickOn(".sidebar .settings-entry");
+    // the folders still numbered: an earlier write of a card takes the number away (the tag renamed)
+    const still = numbered.filter((n) => existsSync(join(copy.library, n.author, n.numbered)));
+    if (!still.length) throw new Error("no folder numbered as calibre numbers them is left to rename");
+    const stillNumbered = () => still.filter((n) => existsSync(join(copy.library, n.author, n.numbered))).length;
+    const stillPlain = () => still.filter((n) => existsSync(join(copy.library, n.author, n.title))).length;
+    await press("main.content button", "rename.open");
+    if (!(await until(`${W}.find("main.content button", ${JSON.stringify(words.like("rename.apply"))}) || ${W}.find("main.content p", ${JSON.stringify(words.like("rename.nothing"))})`, 60_000)))
+      throw new Error("the renaming showed no plan");
+    await picture("gesture-rename-plan");
+    await press("main.content button", "rename.apply");
+    const renaming = Date.now();
+    while (stillPlain() !== still.length && Date.now() - renaming < 120_000) {
+      answerDialogs();
+      await sleep(300);
+    }
+    if (!(await until(`${W}.find(".said-place .toast", ${JSON.stringify(words.like("gesture.rename"))})`, 30_000)))
+      throw new Error(`no message "${words.text("gesture.rename")}" after the renaming (shown: ${JSON.stringify(await page.eval(`${W}.toasts()`))})`);
+    if (stillPlain() !== still.length) throw new Error(`${stillPlain()} of the ${still.length} numbered folders are named Author/Title after the renaming`);
+    await picture("gesture-renamed");
+    await undoKey();
+    const back = Date.now();
+    while (stillNumbered() !== still.length && Date.now() - back < 60_000) await sleep(300);
+    if (stillNumbered() !== still.length) throw new Error(`Ctrl+Z put back ${stillNumbered()} of the ${still.length} numbered folders`);
+    await sleep(1000);
+    await picture("gesture-rename-undone");
+    return `${still.length} folders, back${still.length < numbered.length ? ` (${numbered.length - still.length} of the ${numbered.length} numbered at the start had lost their number before)` : ""}`;
+  });
+
+  // ---- What the run saw, written beside the pictures
+  const toasts = await page.eval(`${W}.toasts()`).catch(() => []);
   await stop(s);
-  console.log(`${kept.length} pictures in ${out}`);
+  const report = [
+    `# window-run pages, ${new Date().toISOString()}`,
+    "",
+    `${app}, on a copy of ${from.library} (${books} books): ${out}.`,
+    "",
+    ...done.map((d) => `- ${d.name}: ${d.what}, ${(d.ms / 1000).toFixed(1)} s${d.note ? ` (${d.note})` : ""}`),
+    ...(failed ? [`- **${failed.name}: FAILED**, ${failed.what}: ${failed.error}`] : []),
+    "",
+    `Questions of the system, answered by the run: ${dialogs.length ? dialogs.map((d) => `"${d.text}" → ${d.pressed}`).join("; ") : "none"}.`,
+    `Messages still shown at the end: ${toasts.length ? toasts.join(" / ") : "none"}.`,
+    `Errors in the page: ${s.errors.length ? s.errors.join(" / ") : "none"}.`,
+    `${kept.length} pictures.`,
+  ].join("\n");
+  writeFileSync(join(out, "run.md"), `${report}\n`);
+  console.log(`\n${report}\nwritten: ${join(out, "run.md")}`);
+  if (failed) {
+    console.error(`\nThe run FAILED at "${failed.name}": ${failed.error}`);
+    process.exit(1);
+  }
 }
 
 // ---------------------------------------------------------------- Main
