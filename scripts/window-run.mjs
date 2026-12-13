@@ -1527,7 +1527,9 @@ ConvertTo-Json -Compress @($out)`;
     // (a click at its place, read from the page, does not reach the button here: what is at that
     // point is written to the run, and the button is clicked by the page itself)
     const applyLike = JSON.stringify(words.like("rename.apply"));
-    const atApply = await page.eval(`(() => { const e = ${W}.find("main.content button", ${applyLike}); if (!e) return null; const [x, y] = ${W}.at(e); const there = document.elementFromPoint(x, y); return { x, y, there: there ? there.tagName + "." + there.className + " " + (there.textContent || "").slice(0, 40) : null, same: there === e || e.contains(there) }; })()`);
+    const atApply = await page.eval(
+      `(() => { const e = ${W}.find("main.content button", ${applyLike}); if (!e) return null; const [x, y] = ${W}.at(e); const there = document.elementFromPoint(x, y); return { x, y, there: there ? there.tagName + "." + there.className + " " + (there.textContent || "").slice(0, 40) : null, same: there === e || e.contains(there) }; })()`,
+    );
     if (!atApply) throw new Error("nothing to click: the renaming's button");
     console.log(`  rename: the button at ${Math.round(atApply.x)},${Math.round(atApply.y)}; there: ${atApply.there} (${atApply.same ? "the button" : "not the button"})`);
     await page.eval(`${W}.find("main.content button", ${applyLike}).click()`);
