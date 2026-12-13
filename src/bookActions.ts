@@ -17,6 +17,7 @@ import { sendChosen } from "./sending";
 import { sayDone, sayWhat } from "./undo";
 import { doing, over } from "./underWay";
 import type { Change } from "./editBooks";
+import { tidyName } from "./questions";
 
 /** The formats several books can be converted into, as `convert/plan.rs` writes them. */
 export const CONVERTIBLE = ["EPUB", "KEPUB", "AZW3"] as const;
@@ -146,6 +147,49 @@ export function useBookActions({ changed, dropped, say, fail }: Options) {
         const { count } = await toEach(books, { change });
         if (count) await sayDone(sayWhat({ kind: "editMany", count, name: count === 1 && books.length === 1 ? books[0].title : "" }));
         return count;
+      },
+
+      /**
+       * Renames a tag on every book that has it, or makes it one with the tag `to` names
+       * (`tag_rename`, the Tags page): one write a book, under "under way" with its Stop, one
+       * gesture said with "Undo". How many books changed.
+       */
+      async renameTag(from: string, to: string) {
+        if (running.current) return 0;
+        running.current = true;
+        let total = 0;
+        const unlisten = await listen<[number, number]>("books-each", (e) => {
+          total = e.payload[1];
+          doing({ kind: "editing", done: e.payload[0], total }, { run: () => invoke("cancel_books_to_each"), failed: "editMany.notStopped" });
+        });
+        try {
+          const done = await invoke<EachDone>("tag_rename", { from, to });
+          changed(done.changed);
+          const failed = done.failed;
+          if (failed.length)
+            fail(
+              failed.length === 1
+                ? failed[0].error
+                : {
+                    code: "booksFailed",
+                    detail: failed
+                      .slice(0, NAMED)
+                      .map(({ id, error }) => `${id} (${errorMessage(error)})`)
+                      .join("; "),
+                  },
+            );
+          const count = done.changed.length;
+          if (done.stopped) say(t("selection.stopped", { done: count + failed.length, total }));
+          if (count) await sayDone(sayWhat({ kind: "tagRenamed", count, name: tidyName(to) }));
+          return count;
+        } catch (e) {
+          fail(e);
+          return 0;
+        } finally {
+          unlisten();
+          over("editing");
+          running.current = false;
+        }
       },
 
       /**

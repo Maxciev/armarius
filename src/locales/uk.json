@@ -5,6 +5,7 @@
     "library": "Бібліотека",
     "series": "Серії",
     "authors": "Автори",
+    "tags": "Мітки",
     "toSort": "Упорядкувати",
     "missing": "Відсутні книги",
     "duplicates": "Дублікати",
@@ -30,6 +31,10 @@
     "authors_few": "{{count, number}} автори",
     "authors_many": "{{count, number}} авторів",
     "authors_other": "{{count, number}} автора",
+    "tags_one": "{{count, number}} мітка",
+    "tags_few": "{{count, number}} мітки",
+    "tags_many": "{{count, number}} міток",
+    "tags_other": "{{count, number}} мітки",
     "series_one": "{{count, number}} серія",
     "series_few": "{{count, number}} серії",
     "series_many": "{{count, number}} серій",
@@ -115,6 +120,20 @@
     "byCycle": "Читати за циклами",
     "byCycleHint": "Кожен цикл у своєму порядку. Номер — номер у серії.",
     "laneAlt": "{{title}}, № {{index}}"
+  },
+  "tags": {
+    "results_one": "{{count, number}} мітка за запитом «{{query}}»",
+    "results_few": "{{count, number}} мітки за запитом «{{query}}»",
+    "results_many": "{{count, number}} міток за запитом «{{query}}»",
+    "results_other": "{{count, number}} мітки за запитом «{{query}}»",
+    "sortAria": "Сортування міток",
+    "renameOpen": "Перейменувати…",
+    "renameTitle": "Перейменувати мітку «{{name}}»",
+    "newName": "Нова назва",
+    "willChange": "Зміниться: {{books}}",
+    "joins": "«{{name}}» вже мітка у {{has}}: дві мітки стануть однією. Зміниться: {{books}}.",
+    "rename": "Перейменувати",
+    "join": "Об’єднати"
   },
   "errors": {
     "notCalibreLibrary": "Каталог цієї бібліотеки не знайдено: файлу «metadata.db» немає в {{detail}}",
@@ -1552,6 +1571,7 @@
     "notUndone": "Не вдалося скасувати",
     "notRedone": "Не вдалося повторити",
     "editMany": "Змінено: {{books}}",
+    "tagRenamed": "Мітку перейменовано на «{{name}}»: {{books}}",
     "merge": "Об’єднано в одну: «{{name}}»",
     "attach": "Файл додано: «{{name}}»",
     "rename": "Перейменовано: {{folders}}"

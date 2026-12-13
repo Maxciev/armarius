@@ -1,7 +1,7 @@
 //! Times what Armarius does on a library of a given size, outside the window, and prints a table.
 //!
 //!   cargo run --release --example measure -- "<library>" "<work folder>" [--runs N] [--scan-runs N] [--only fast]
-//!                                            [--rename] [--ceiling <measure>=<limit>]...
+//!                                            [--rename] [--tag-rename] [--ceiling <measure>=<limit>]...
 //!
 //! The library is one made by the example `make_library` (or any library made for the test: one
 //! of its cards is changed and put back). The work folder holds the data folder the measures use
@@ -33,15 +33,17 @@
 //!   what `book_details` answers for a book's page), the list of series and the list of
 //!   authors (`series_list`, `author_list`), with no word and with one;
 //! - what the pages of session 26 ask: a page of 120 series and of 120 authors, by name and by
-//!   size, with no word, a word and a tag; the books of a series' page, an author's and a
-//!   cycle's (`find::ask` with their filter); ten books open in tabs found by their card's id
-//!   (`find::numbers_of`);
+//!   size, with no word, a word and a tag (and of 120 tags, session 36); the books of a series'
+//!   page, an author's and a cycle's (`find::ask` with their filter); ten books open in tabs found
+//!   by their card's id (`find::numbers_of`);
 //! - one book changed: its card written again, then `folder::index::refresh` and the gesture noted
 //!   in the journal of Ctrl+Z (`folder::undo::record`) timed;
 //! - a thousand books given a tag (`folder::edit::edit_each`, as the dialog of the books chosen
 //!   writes it: one write a book through the path of an edit by hand, then the gesture noted), and
 //!   that gesture taken back by Ctrl+Z (`folder::undo::turn`), three times at most; the books are
 //!   spread over the library;
+//! - with `--tag-rename` only, since it takes some minutes: a tag given to 5,000 books, renamed
+//!   as the Tags page renames it (`folder::edit::rename_tag`), and taken back by Ctrl+Z, once;
 //! - one book added: a file of a few bytes, through `folder::add::add` (the book taken away
 //!   again after each run, not timed);
 //! - with `--rename` only, since it moves the library's folders (give it a copy): every folder
@@ -77,7 +79,7 @@ use std::sync::Mutex;
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 /// The measures a ceiling can be put on, and what each one is.
-const CEILINGS: [(&str, &str); 56] = [
+const CEILINGS: [(&str, &str); 61] = [
     ("first-reading", "the first reading of the folder"),
     ("first-reading-wall", "the first reading of the folder to the wall shown, the thumbnails after"),
     ("opening", "an opening with nothing to do"),
@@ -118,6 +120,9 @@ const CEILINGS: [(&str, &str); 56] = [
     ("authors-page", "a page of 120 authors, the slower of the two orders"),
     ("authors-page-word", "a page of 120 authors for one word, the slower order"),
     ("authors-page-tag", "a page of 120 authors for the most common tag, the slower order"),
+    ("tags-page", "a page of 120 tags, the slower of the two orders"),
+    ("tags-page-word", "a page of 120 tags for one word, the slower order"),
+    ("tags-page-tag", "a page of 120 tags for the most common tag, the slower order"),
     ("ask-series", "the books of the largest series, for its page"),
     ("ask-author", "the books of the author with the most, for their page"),
     ("ask-cycle", "the books of a cycle, for its page"),
@@ -125,6 +130,8 @@ const CEILINGS: [(&str, &str); 56] = [
     ("book-changed", "one book changed"),
     ("books-edited", "a thousand books given a tag, one gesture"),
     ("books-edited-back", "the thousand books' tag taken back by Ctrl+Z"),
+    ("tag-renamed", "a tag on 5,000 books renamed, one gesture (with --tag-rename)"),
+    ("tag-renamed-back", "the renaming taken back by Ctrl+Z (with --tag-rename)"),
     ("book-added", "one book added"),
     ("folders-rename-plan", "what renaming every folder would do (with --rename)"),
     ("folders-renamed", "every folder renamed Author/Title, 10,000 of them (with --rename)"),
@@ -286,7 +293,7 @@ fn read_in_steps(library: &Path, data: &Path) -> (index::ScanReport, String, Opt
 const MEASURED_AUTHOR: &str = "Measured Author";
 
 fn usage() -> ! {
-    eprintln!("usage: measure <library> <work folder> [--runs N] [--scan-runs N] [--only fast] [--rename] [--ceiling <measure>=<limit>]...");
+    eprintln!("usage: measure <library> <work folder> [--runs N] [--scan-runs N] [--only fast] [--rename] [--tag-rename] [--ceiling <measure>=<limit>]...");
     eprintln!("measures a ceiling can be put on:");
     for (key, what) in CEILINGS {
         eprintln!("  {key:<22} {what}");
@@ -313,11 +320,15 @@ fn main() {
     let (library_dir, work) = (PathBuf::from(&args[0]), PathBuf::from(&args[1]));
     let (mut runs, mut scan_runs, mut fast_only) = (11usize, 3usize, false);
     let mut ceilings: Vec<(&'static str, f64)> = Vec::new();
-    let mut rename = false;
+    let (mut rename, mut tag_rename) = (false, false);
     let mut rest = args[2..].iter();
     while let Some(flag) = rest.next() {
         if flag == "--rename" {
             rename = true;
+            continue;
+        }
+        if flag == "--tag-rename" {
+            tag_rename = true;
             continue;
         }
         let value = rest.next().unwrap_or_else(|| usage());
@@ -434,6 +445,8 @@ fn main() {
     let facets = find::facets(&data).expect("facets");
     let tag = facets.tags.first().map(|c| c.value.clone()).expect("a tag");
     let tag_query = if tag.contains(' ') { format!("tag:\"{tag}\"") } else { format!("tag:{tag}") };
+    // (a word of it, its first letters: the Tags page finds a tag by its name, inside a word too)
+    let tag_word: String = find::fold(&tag).split_whitespace().next().unwrap_or_default().chars().take(4).collect();
 
     let queries: Vec<(&'static str, String, String)> = vec![
         ("search-letter", format!("Search, one letter (`{letter}`)"), letter.clone()),
@@ -570,13 +583,17 @@ fn main() {
     // (session 26: the Series and Authors pages ask 120 rows at a time, in both orders, with no
     // word, with a word, and with a tag)
     let page = |query: &str, order: &str| find::GroupQuestion { query: query.into(), order: order.into(), language: Some("en".into()), from: 0, count: Some(120) };
-    let lists: [(&'static str, &'static str, String, String); 6] = [
+    let lists: [(&'static str, &'static str, String, String); 9] = [
         ("series-page", "series", "no word".into(), String::new()),
         ("series-page-word", "series", format!("`{word}`"), word.clone()),
         ("series-page-tag", "series", format!("`{tag_query}`"), tag_query.clone()),
         ("authors-page", "authors", "no word".into(), String::new()),
         ("authors-page-word", "authors", format!("`{author}`"), author.clone()),
         ("authors-page-tag", "authors", format!("`{tag_query}`"), tag_query.clone()),
+        // (session 36: the Tags page, its word a part of the most common tag's name)
+        ("tags-page", "tags", "no word".into(), String::new()),
+        ("tags-page-word", "tags", format!("`{tag_word}`"), tag_word.clone()),
+        ("tags-page-tag", "tags", format!("`{tag_query}`"), tag_query.clone()),
     ];
     for (key, list, what, query) in lists {
         for order in ["name", "size"] {
@@ -584,17 +601,27 @@ fn main() {
             let (times, (total, sent)) = timed(
                 runs,
                 || {},
-                || {
-                    if list == "series" {
+                || match list {
+                    "series" => {
                         let listed = find::series_list(&data, Some(&library_dir), &question, now).expect("series");
                         (listed.total, serde_json::to_vec(&listed).expect("json").len())
-                    } else {
+                    }
+                    "authors" => {
                         let listed = find::author_list(&data, Some(&library_dir), &question, now).expect("authors");
+                        (listed.total, serde_json::to_vec(&listed).expect("json").len())
+                    }
+                    _ => {
+                        let listed = find::tag_list(&data, Some(&library_dir), &question, now).expect("tags");
                         (listed.total, serde_json::to_vec(&listed).expect("json").len())
                     }
                 },
             );
-            table.push(Timing { key, name: format!("A page of 120 {list}, {what}, by {order} (`find::{list}_list`, from 0)"), times, note: format!("{total} in all, {sent} bytes sent") });
+            let function = match list {
+                "series" => "series_list",
+                "authors" => "author_list",
+                _ => "tag_list",
+            };
+            table.push(Timing { key, name: format!("A page of 120 {list}, {what}, by {order} (`find::{function}`, from 0)"), times, note: format!("{total} in all, {sent} bytes sent") });
         }
     }
 
@@ -673,6 +700,48 @@ fn main() {
     timing.note = format!("{changed} of {} books chosen, {:.1} ms a book", chosen.len(), timing.median() / changed.max(1) as f64);
     table.push(timing);
     table.push(Timing { key: "books-edited-back", name: "…and taken back by Ctrl+Z (`undo::turn`)".into(), times: taken_back, note: books_count(back) });
+
+    // ------------------------------------------------ A tag on 5,000 books renamed (session 36)
+    // with `--tag-rename` only (some minutes at 10,000 books): a tag given to 5,000 books spread
+    // over the library, as the dialog of the books chosen gives it (not timed); then renamed as
+    // the Tags page renames it (`edit::rename_tag`: its books found in the index, each written,
+    // the gesture noted), and taken back by Ctrl+Z; then the tag given taken back too (not timed),
+    // which leaves every card as it was. Once each: a run is the time of 5,000 books written.
+    if tag_rename {
+        let step = (books / 5000).max(1);
+        let chosen: Vec<edit::Chosen> = all.iter().step_by(step).take(5000).filter_map(|b| Some(edit::Chosen { id: b.id, uuid: b.uuid.clone()? })).collect();
+        let bins = undo::Bins { take: &|_| Err("not here".into()), restore: &|_| Err("not here".into()) };
+        let (from, to) = ("Measured Tag", "Measured Tag Renamed");
+        let given = edit::Change { tags_added: vec![from.into()], ..Default::default() };
+        let mut done = edit::edit_each(&library_dir, &data, &chosen, &given, now, &cancel, &|_, _| {});
+        let ways = std::mem::take(&mut done.ways);
+        let tagged = ways.len();
+        undo::record(&data, &library_dir, undo::What { kind: undo::Kind::EditMany, count: tagged, name: String::new() }, ways, now).expect("the gesture noted");
+        let renaming = edit::tag_renaming(&data, from, to).expect("what it would do");
+        let started = Instant::now();
+        let mut done = edit::rename_tag(&library_dir, &data, from, to, now, &cancel, &|_, _| {}).expect("renamed");
+        let ways = std::mem::take(&mut done.ways);
+        let renamed = ways.len();
+        undo::record(&data, &library_dir, undo::What { kind: undo::Kind::TagRenamed, count: renamed, name: to.into() }, ways, now).expect("the gesture noted");
+        let renamed_ms = started.elapsed().as_secs_f64() * 1000.0;
+        let started = Instant::now();
+        let back = undo::turn(&library_dir, &data, None, true, now, &cancel, &|_, _| {}, &bins).expect("taken back").count;
+        let back_ms = started.elapsed().as_secs_f64() * 1000.0;
+        let left = find::tag_count(&data, from).expect("the count");
+        undo::turn(&library_dir, &data, None, true, now, &cancel, &|_, _| {}, &bins).expect("the tag given taken back");
+        table.push(Timing {
+            key: "tag-renamed",
+            name: "A tag on 5,000 books renamed (`edit::rename_tag`, one write a book, the gesture noted)".into(),
+            times: vec![renamed_ms],
+            note: format!("{renamed} of {} books with the tag, {:.1} ms a book", renaming.books, renamed_ms / renamed.max(1) as f64),
+        });
+        table.push(Timing {
+            key: "tag-renamed-back",
+            name: "…and taken back by Ctrl+Z (`undo::turn`)".into(),
+            times: vec![back_ms],
+            note: format!("{}, the tag on {left} books again", books_count(back)),
+        });
+    }
 
     // ------------------------------------------------ One book added
     // A file of a few bytes, another at each run (the same bytes would be found a duplicate),

@@ -42,7 +42,7 @@ interface Props {
   page: Page;
   setView: (view: View) => void;
   bookCount: number;
-  groupCounts: { series: number | null; authors: number | null };
+  groupCounts: { series: number | null; authors: number | null; tags: number | null };
   shelves: Shelf[];
   onShelfMenu: (shelf: Shelf, at: Point) => void;
   missingCount: number;
@@ -96,6 +96,11 @@ export function Sidebar({ lib, typed, searchRef, onSearch, page, setView, bookCo
               disabled={!lib}
             >
               {t("nav.authors")} <span className="count">{lib ? number.format(groupCounts.authors ?? 0) : ""}</span>
+            </button>
+          </li>
+          <li>
+            <button type="button" className={page.kind === "tags" ? "nav-item active" : "nav-item"} onClick={() => setView({ kind: "tags" })} disabled={!lib}>
+              {t("nav.tags")} <span className="count">{lib ? number.format(groupCounts.tags ?? 0) : ""}</span>
             </button>
           </li>
           <ShelvesNav

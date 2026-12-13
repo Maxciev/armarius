@@ -5,6 +5,7 @@
     "library": "Bibliotheek",
     "series": "Reeksen",
     "authors": "Auteurs",
+    "tags": "Labels",
     "toSort": "Te ordenen",
     "missing": "Ontbrekende boeken",
     "duplicates": "Dubbele exemplaren",
@@ -26,6 +27,8 @@
     "books_other": "{{count, number}} boeken",
     "authors_one": "{{count, number}} auteur",
     "authors_other": "{{count, number}} auteurs",
+    "tags_one": "{{count, number}} label",
+    "tags_other": "{{count, number}} labels",
     "series_one": "{{count, number}} reeks",
     "series_other": "{{count, number}} reeksen",
     "folders_one": "{{count, number}} map",
@@ -99,6 +102,18 @@
     "byCycle": "Lezen per cyclus",
     "byCycleHint": "Elke cyclus in zijn eigen volgorde. Het nummer is dat van de reeks.",
     "laneAlt": "{{title}}, nr. {{index}}"
+  },
+  "tags": {
+    "results_one": "{{count, number}} label voor ‘{{query}}’",
+    "results_other": "{{count, number}} labels voor ‘{{query}}’",
+    "sortAria": "Labels sorteren",
+    "renameOpen": "Naam wijzigen…",
+    "renameTitle": "Naam van label ‘{{name}}’ wijzigen",
+    "newName": "Nieuwe naam",
+    "willChange": "Wordt gewijzigd: {{books}}",
+    "joins": "‘{{name}}’ is al het label van {{has}}: de twee worden één. Wordt gewijzigd: {{books}}.",
+    "rename": "Naam wijzigen",
+    "join": "Samenvoegen"
   },
   "errors": {
     "notCalibreLibrary": "De catalogus van deze bibliotheek is niet gevonden: ‘metadata.db’ ontbreekt in {{detail}}",
@@ -1418,6 +1433,7 @@
     "notUndone": "Dit kon niet ongedaan worden gemaakt",
     "notRedone": "Dit kon niet opnieuw worden gedaan",
     "editMany": "Bewerkt: {{books}}",
+    "tagRenamed": "Label hernoemd tot ‘{{name}}’: {{books}}",
     "merge": "Eén gemaakt: ‘{{name}}’",
     "attach": "Bestand toegevoegd: ‘{{name}}’",
     "rename": "Hernoemd: {{folders}}"

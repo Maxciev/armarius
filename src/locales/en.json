@@ -5,6 +5,7 @@
     "library": "Library",
     "series": "Series",
     "authors": "Authors",
+    "tags": "Tags",
     "toSort": "To organize",
     "missing": "Missing books",
     "duplicates": "Duplicates",
@@ -26,6 +27,8 @@
     "books_other": "{{count, number}} books",
     "authors_one": "{{count, number}} author",
     "authors_other": "{{count, number}} authors",
+    "tags_one": "{{count, number}} tag",
+    "tags_other": "{{count, number}} tags",
     "series_one": "{{count, number}} series",
     "series_other": "{{count, number}} series",
     "folders_one": "{{count, number}} folder",
@@ -99,6 +102,18 @@
     "byCycle": "Read by cycle",
     "byCycleHint": "Each cycle in its own order. The number is the one in the series.",
     "laneAlt": "{{title}}, no. {{index}}"
+  },
+  "tags": {
+    "results_one": "{{count, number}} tag for “{{query}}”",
+    "results_other": "{{count, number}} tags for “{{query}}”",
+    "sortAria": "Sort tags",
+    "renameOpen": "Rename…",
+    "renameTitle": "Rename the tag “{{name}}”",
+    "newName": "New name",
+    "willChange": "{{books}} will change",
+    "joins": "“{{name}}” is the tag of {{has}} already: the two become one. {{books}} will change.",
+    "rename": "Rename",
+    "join": "Make one"
   },
   "errors": {
     "notCalibreLibrary": "The catalogue of this library was not found: “metadata.db” is missing in {{detail}}",
@@ -1418,6 +1433,7 @@
     "notUndone": "This could not be undone",
     "notRedone": "This could not be redone",
     "editMany": "Edited: {{books}}",
+    "tagRenamed": "Tag renamed “{{name}}”: {{books}}",
     "merge": "Made one: “{{name}}”",
     "attach": "File attached: “{{name}}”",
     "rename": "Renamed: {{folders}}"
