@@ -19,7 +19,7 @@ import { facetsLocally, findLocally, type Shelf, type ShelfSearch } from "../fin
 import type { Book, LibraryView, ReaderDevice } from "../types";
 import type { KnownReader } from "../readers";
 import { applied, unchanged, type Change } from "../editBooks";
-import { askedBytes, askLocally, authorsLocally, linesLocally, seriesLocally, type GroupQuestion, type Question } from "../questions";
+import { askedBytes, askLocally, authorsLocally, groupedBytes, groupsLocally, linesLocally, seriesLocally, type GroupQuestion, type Grouping, type Question } from "../questions";
 
 export interface Call {
   cmd: string;
@@ -222,6 +222,8 @@ export class Backend {
         return facetsLocally(this.books);
       case "library_ask":
         return askedBytes(askLocally(this.books, this.readers, args.question as Question));
+      case "library_groups":
+        return groupedBytes(groupsLocally(this.books, this.readers, args.question as Question, args.by as Grouping));
       case "library_lines":
         return linesLocally(this.books, this.readers, (args.ids as number[]) ?? []);
       case "library_series":

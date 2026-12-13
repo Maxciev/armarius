@@ -1,16 +1,16 @@
-// What the Library page holds: its order (the wall's, the table's column), its filters, the wall or
-// the table, the question to the index and its answer, the books of a shelf's page, and the books
-// chosen. Held by `App.tsx`, because more than the page changes it (back and forward bring part of
+// What the Library page holds: its order (one for the wall and the table, each order both ways),
+// its grouping (the wall's), its filters, the wall or the table, the question to the index and its
+// answer, the books of a shelf's page, and the books chosen. Held by `App.tsx`, because more than the page changes it (back and forward bring part of
 // it again, the palette chooses an order, books added show themselves, a shelf's search opens in
 // it); drawn by `components/LibraryPage.tsx`.
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Book, LibraryView } from "./types";
 import { NO_LANGUAGE, SORT_KEYS, authorNames, personOf, type LanguageCount, type SortKey } from "./library";
 import { staysWithShelf, tidy, type Facets, type Filters, type Shelves } from "./finding";
-import { ORDER_COLUMNS, WALL_ORDERS, useAsked, useBooksAsked } from "./asking";
-import type { Order } from "./questions";
-import { TABLE_ORDERS, storeSort, storedSort, type TableSort } from "./table";
+import { GROUP_COLUMNS, ORDER_COLUMNS, WALL_ORDERS, useAsked, useBooksAsked } from "./asking";
+import { GROUPINGS, ORDERS, type Grouping, type Order } from "./questions";
+import { TABLE_COLUMNS, TABLE_ORDERS, type TableColumn, type TableSort } from "./table";
 import { useLinesOf, type Lines } from "./lines";
 import type { LibraryEvents } from "./libraryEvents";
 import type { Typed } from "./typed";
@@ -18,9 +18,36 @@ import { remember, remembered } from "./keys";
 import { useChoosing } from "./gestures";
 import type { Page, View } from "./view";
 
-// the order of the library and two of its filters (read or not, the language), kept on this device
+// the order of the library, its grouping and two of its filters (read or not, the language), kept on this device
 const SORT_KEPT = "armarius.library.sort";
+const ORDER_KEPT = "armarius.library.order";
+const GROUP_KEPT = "armarius.library.group";
 const FILTERS_KEPT = "armarius.library.filters";
+
+/** The order of the library's books: one of the index's, either way. The wall and the table share it. */
+export interface LibraryOrder {
+  order: Order;
+  descending: boolean;
+}
+
+/**
+ * The order kept on this device. Before session 35 the wall and the table each kept their own:
+ * the wall's is taken, as the order shown most.
+ */
+function rememberedOrder(): LibraryOrder {
+  try {
+    const kept = JSON.parse(localStorage.getItem(ORDER_KEPT) ?? "null") as Partial<LibraryOrder> | null;
+    if (kept && ORDERS.includes(kept.order as Order) && kept.order !== "reading") return { order: kept.order as Order, descending: !!kept.descending };
+  } catch {
+    // the wall's order kept before, or the newest first
+  }
+  return WALL_ORDERS[remembered(SORT_KEPT, SORT_KEYS, "added")];
+}
+
+/** The table's column of an order (the table shows every order the menu offers). */
+export function columnOf(order: Order): TableColumn {
+  return TABLE_COLUMNS.find((column) => TABLE_ORDERS[column] === order) ?? "added";
+}
 
 /** The filters kept from one opening to the next: "read" and the language, nothing else. */
 function keptFilters(filters: Filters): Filters {
@@ -66,13 +93,24 @@ interface Options {
 }
 
 export function useLibraryPage({ lib, lines, events, typed, page, shelves, facets, serieGone, booksOf, language }: Options) {
-  const [sort, setSort] = useState<SortKey>(() => remembered(SORT_KEPT, SORT_KEYS, "added"));
-  // the table's column and its way (kept on this device); the table orders nothing, the question does
-  const [tableSort, setTableSortOnly] = useState<TableSort>(storedSort);
-  const setTableSort = (next: TableSort) => {
-    setTableSortOnly(next);
-    storeSort(next);
-  };
+  // the order, the same for the wall and the table (kept on this device); the window orders nothing, the question does
+  const [sort, setOrder] = useState<LibraryOrder>(rememberedOrder);
+  useEffect(() => remember(ORDER_KEPT, JSON.stringify(sort)), [sort]);
+  /** One of the wall's four orders, as the palette and the adding of books ask for it. */
+  // (the same function at every drawing: adding books holds it)
+  const setSort = useCallback((key: SortKey) => setOrder(WALL_ORDERS[key]), []);
+  // the table's column: the order's
+  const tableSort = useMemo<TableSort>(() => ({ column: columnOf(sort.order), descending: sort.descending }), [sort]);
+  const setTableSort = useCallback((next: TableSort) => setOrder({ order: TABLE_ORDERS[next.column], descending: next.descending }), []);
+  // the wall grouped by series, author, tag or year (kept on this device); the table is not grouped
+  const [groupBy, setGroupByOnly] = useState<Grouping | null>(() => {
+    const kept = remembered<Grouping | "">(GROUP_KEPT, [...GROUPINGS, ""], "");
+    return kept || null;
+  });
+  const setGroupBy = useCallback((next: Grouping | null) => {
+    setGroupByOnly(next);
+    remember(GROUP_KEPT, next);
+  }, []);
   // what narrows the library beside the words typed: read, language, tags, format, rating…
   const [filters, setFilters] = useState<Filters>(rememberedFilters);
   // words typed: the best answers first, until another order is chosen
@@ -81,7 +119,6 @@ export function useLibraryPage({ lib, lines, events, typed, page, shelves, facet
   const [fromShelf, setFromShelf] = useState<string | null>(null);
   // the shelf whose name is being typed again, on the page it was asked from (gone once another page is shown)
   const [renameShelf, setRenameShelf] = useState<{ id: string; view: View } | null>(null);
-  useEffect(() => remember(SORT_KEPT, sort), [sort]);
   // ("Update the shelf with this search" is offered only while the search is still that shelf's)
   useEffect(() => {
     const check = () => {
@@ -119,8 +156,15 @@ export function useLibraryPage({ lib, lines, events, typed, page, shelves, facet
   // answers the books' numbers in order (see `asking.ts`); the wall and the table ask for the
   // lines they draw (`lines.ts`). The shelves are kept with the library.
   const languageGroups = useMemo(() => languageGroupsOf(facets), [facets]);
-  // the order asked: the wall's, or the table's column
-  const asked = asTable ? { order: TABLE_ORDERS[tableSort.column], descending: tableSort.descending } : WALL_ORDERS[sort];
+  // the order asked, the same for the wall and the table; the wall's grouping
+  const asked = sort;
+  const by = asTable ? null : groupBy;
+  const orderOf = useMemo(() => {
+    const ordered = ORDER_COLUMNS[asked.order];
+    if (!by) return ordered;
+    const grouped = GROUP_COLUMNS[by];
+    return (book: Book) => [ordered(book), grouped(book)];
+  }, [asked.order, by]);
   const answer = useAsked({
     lib,
     typed,
@@ -130,8 +174,9 @@ export function useLibraryPage({ lib, lines, events, typed, page, shelves, facet
     // the best answers first, while words are typed and no other order was asked for (the table always has its column)
     relevance: byRelevance && !asTable,
     language,
+    by,
     events,
-    orderOf: ORDER_COLUMNS[asked.order],
+    orderOf,
   });
   const relevance = byRelevance && answer.ranked;
   // the words the books shown answer (not those being typed: they are asked once the keys stop)
@@ -159,9 +204,7 @@ export function useLibraryPage({ lib, lines, events, typed, page, shelves, facet
   // The books of an author (in reading order) or of a cycle (by its numbers), asked of the index;
   // in the table, in the column's order.
   const shelfPage = page.kind === "shelf" ? page : null;
-  const shelfOrder: { order: Order; descending: boolean } = asTable
-    ? { order: TABLE_ORDERS[tableSort.column], descending: tableSort.descending }
-    : { order: shelfPage?.by === "cycle" ? "cycleIndex" : "reading", descending: false };
+  const shelfOrder: LibraryOrder = asTable ? sort : { order: shelfPage?.by === "cycle" ? "cycleIndex" : "reading", descending: false };
   const shelfFilters: Filters = shelfPage ? (shelfPage.by === "author" ? { author: shelfPage.name } : { cycle: shelfPage.name }) : {};
   const shelfIds = useBooksAsked(!!shelfPage, lib, shelfFilters, shelfOrder.order, shelfOrder.descending, language, events);
   // (an author under the name the most of their books held give them, whichever way it was written where the page was asked)
@@ -192,8 +235,11 @@ export function useLibraryPage({ lib, lines, events, typed, page, shelves, facet
   return {
     sort,
     setSort,
+    setOrder,
     tableSort,
     setTableSort,
+    groupBy,
+    setGroupBy,
     filters,
     setFilters,
     byRelevance,

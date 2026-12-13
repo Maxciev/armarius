@@ -26,7 +26,7 @@ interface Props extends BookListProps {
 }
 
 /** How many covers a row of the wall holds, how wide each is, and how tall a row is. */
-function measure(width: number, minCard: number, shelves: boolean) {
+export function measure(width: number, minCard: number, shelves: boolean) {
   const cols = Math.max(1, Math.floor((width + GAP_X) / (minCard + GAP_X)));
   const cardWidth = width > 0 ? (width - (cols - 1) * GAP_X) / cols : minCard;
   const rowHeight = Math.round(cardWidth * 1.5 + TEXT_HEIGHT + GAP_Y + (shelves ? SHELF : 0));
@@ -34,7 +34,7 @@ function measure(width: number, minCard: number, shelves: boolean) {
 }
 
 /** A row of the wall, at its place: the books it holds, or none. */
-function rowStyle(top: number, cols: number, cardWidth: number) {
+export function rowStyle(top: number, cols: number, cardWidth: number) {
   return {
     transform: `translateY(${top}px)`,
     gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
@@ -48,7 +48,7 @@ function rowStyle(top: number, cols: number, cardWidth: number) {
  * The place of a book whose line has not come yet: a cover's shape, and nothing to read. It takes
  * the keyboard as a cover does (the arrows go through it), and nothing else.
  */
-const BookPlace = memo(function BookPlace({ index, tabStop }: { index: number; tabStop: boolean }) {
+export const BookPlace = memo(function BookPlace({ index, tabStop }: { index: number; tabStop: boolean }) {
   return (
     <div className="book-place" role="button" aria-disabled="true" data-index={index} tabIndex={tabStop ? 0 : -1} aria-busy="true">
       <span className="cover" />
@@ -97,27 +97,14 @@ export function EmptyWall() {
 }
 
 /**
- * Cover wall: only the visible rows are drawn, even with 100,000 books. It holds the books'
- * numbers; the lines of the rows drawn and of a screen ahead and behind are asked for, and a book
- * whose line has not come shows its place: the scroll never waits for them.
+ * While the wall scrolls, the covers do not take the pointer. A pointer held still over a
+ * scrolling wall passes over a cover at each frame, and each one lifts and shows its round mark
+ * (`:hover`): it is drawn apart from its row for that moment, then in it again. The window waits
+ * on the GPU for those drawings, the page itself idle: frames of 0.1 to 0.5 s, the most when the
+ * processor is busy elsewhere. Marked on the element itself, at each scroll: the wall is not
+ * drawn again for it.
  */
-export function CoverGrid({ lib, ids, lines, scrollRef, onOpen, selection, onSelection, onMenu, awaited, kept }: Props) {
-  const boxRef = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(0);
-  const [offset, setOffset] = useState(0);
-  const { design } = useContext(DesignContext);
-  const { density, shelves } = design;
-  const MIN_CARD = COVER_WIDTH[density];
-  useLines(lines);
-
-  useWheelZoom(scrollRef);
-
-  // While the wall scrolls, the covers do not take the pointer. A pointer held still over a
-  // scrolling wall passes over a cover at each frame, and each one lifts and shows its round mark
-  // (`:hover`): it is drawn apart from its row for that moment, then in it again. The window waits
-  // on the GPU for those drawings, the page itself idle: frames of 0.1 to 0.5 s, the most when the
-  // processor is busy elsewhere. Marked on the element itself, at each scroll: the wall is not
-  // drawn again for it.
+export function useScrolling(scrollRef: RefObject<HTMLElement | null>, boxRef: RefObject<HTMLElement | null>) {
   useEffect(() => {
     const scroller = scrollRef.current;
     const box = boxRef.current;
@@ -134,7 +121,25 @@ export function CoverGrid({ lib, ids, lines, scrollRef, onOpen, selection, onSel
       clearTimeout(settled);
       delete box.dataset.scrolling;
     };
-  }, [scrollRef]);
+  }, [scrollRef, boxRef]);
+}
+
+/**
+ * Cover wall: only the visible rows are drawn, even with 100,000 books. It holds the books'
+ * numbers; the lines of the rows drawn and of a screen ahead and behind are asked for, and a book
+ * whose line has not come shows its place: the scroll never waits for them.
+ */
+export function CoverGrid({ lib, ids, lines, scrollRef, onOpen, selection, onSelection, onMenu, awaited, kept }: Props) {
+  const boxRef = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
+  const [offset, setOffset] = useState(0);
+  const { design } = useContext(DesignContext);
+  const { density, shelves } = design;
+  const MIN_CARD = COVER_WIDTH[density];
+  useLines(lines);
+
+  useWheelZoom(scrollRef);
+  useScrolling(scrollRef, boxRef);
 
   useLayoutEffect(() => {
     const box = boxRef.current;

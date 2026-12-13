@@ -43,7 +43,9 @@ async function open(backend = withShelf()) {
   const user = userEvent.setup();
   render(<App />);
   await screen.findByText(/^\d+ books · /);
-  await user.click(screen.getByRole("button", { name: "Title" }));
+  // (in the order of titles: the head's one menu of orders)
+  await user.click(screen.getByRole("button", { name: /^Sort by:/ }));
+  await user.click(screen.getByRole("menuitemradio", { name: "Title" }));
   return { backend, user };
 }
 

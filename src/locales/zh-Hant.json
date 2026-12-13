@@ -34,6 +34,26 @@
     "results_other": "「{{query}}」的搜尋結果：{{count, number}} 本書",
     "noMatch": "沒有符合的書。",
     "sortBy": "排序方式",
+    "groupBy": "分組方式",
+    "group": {
+      "off": "無",
+      "tag": "標籤",
+      "year": "年份",
+      "without": {
+        "series": "無系列",
+        "author": "無作者",
+        "tag": "無標籤",
+        "year": "無年份"
+      }
+    },
+    "way": {
+      "newest": "最新優先",
+      "oldest": "最早優先",
+      "az": "A 到 Z",
+      "za": "Z 到 A",
+      "highest": "評分最高優先",
+      "lowest": "評分最低優先"
+    },
     "sort": {
       "added": "最近新增",
       "title": "書名",

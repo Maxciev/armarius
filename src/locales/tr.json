@@ -39,6 +39,26 @@
     "results_other": "“{{query}}” için {{count, number}} kitap",
     "noMatch": "Eşleşen kitap yok.",
     "sortBy": "Sıralama ölçütü",
+    "groupBy": "Grupla",
+    "group": {
+      "off": "Yok",
+      "tag": "Etiket",
+      "year": "Yıl",
+      "without": {
+        "series": "Serisiz",
+        "author": "Yazarsız",
+        "tag": "Etiketsiz",
+        "year": "Yılsız"
+      }
+    },
+    "way": {
+      "newest": "Önce en yeniler",
+      "oldest": "Önce en eskiler",
+      "az": "A'dan Z'ye",
+      "za": "Z'den A'ya",
+      "highest": "Önce en yüksek puanlılar",
+      "lowest": "Önce en düşük puanlılar"
+    },
     "sort": {
       "added": "Son eklenenler",
       "title": "Başlık",

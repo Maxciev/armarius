@@ -34,6 +34,26 @@
     "results_other": "“{{query}}” 검색 결과: 책 {{count, number}}권",
     "noMatch": "일치하는 책이 없습니다.",
     "sortBy": "정렬 기준",
+    "groupBy": "그룹 기준",
+    "group": {
+      "off": "없음",
+      "tag": "태그",
+      "year": "연도",
+      "without": {
+        "series": "시리즈 없음",
+        "author": "저자 없음",
+        "tag": "태그 없음",
+        "year": "연도 없음"
+      }
+    },
+    "way": {
+      "newest": "최신순",
+      "oldest": "오래된순",
+      "az": "가나다순",
+      "za": "가나다 역순",
+      "highest": "평점 높은순",
+      "lowest": "평점 낮은순"
+    },
     "sort": {
       "added": "최근 추가",
       "title": "제목",

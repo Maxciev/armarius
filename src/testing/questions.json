@@ -4439,6 +4439,932 @@
       "uuid": "Terry Pratchett-Guards"
     }
   ],
+  "grouped": [
+    {
+      "answer": {
+        "books": 11,
+        "corrected": [],
+        "groups": [
+          {
+            "count": 3,
+            "name": "Discworld"
+          },
+          {
+            "count": 1,
+            "name": "Sandman"
+          },
+          {
+            "count": 1,
+            "name": "sandman"
+          },
+          {
+            "count": 6,
+            "name": null
+          }
+        ],
+        "ids": [
+          9,
+          11,
+          4,
+          6,
+          7,
+          5,
+          10,
+          1,
+          8,
+          2,
+          3
+        ],
+        "ranked": false
+      },
+      "by": "series",
+      "question": {
+        "descending": false,
+        "filters": {},
+        "order": "title",
+        "query": "",
+        "relevance": false
+      }
+    },
+    {
+      "answer": {
+        "books": 11,
+        "corrected": [],
+        "groups": [
+          {
+            "count": 3,
+            "name": "Discworld"
+          },
+          {
+            "count": 1,
+            "name": "Sandman"
+          },
+          {
+            "count": 1,
+            "name": "sandman"
+          },
+          {
+            "count": 6,
+            "name": null
+          }
+        ],
+        "ids": [
+          11,
+          4,
+          9,
+          6,
+          7,
+          10,
+          5,
+          8,
+          3,
+          2,
+          1
+        ],
+        "ranked": false
+      },
+      "by": "series",
+      "question": {
+        "descending": true,
+        "filters": {},
+        "order": "added",
+        "query": "",
+        "relevance": false
+      }
+    },
+    {
+      "answer": {
+        "books": 4,
+        "corrected": [],
+        "groups": [
+          {
+            "count": 3,
+            "name": "Discworld"
+          },
+          {
+            "count": 1,
+            "name": null
+          }
+        ],
+        "ids": [
+          9,
+          4,
+          11,
+          10
+        ],
+        "ranked": false
+      },
+      "by": "series",
+      "question": {
+        "descending": false,
+        "filters": {},
+        "order": "published",
+        "query": "pratchett",
+        "relevance": false
+      }
+    },
+    {
+      "answer": {
+        "books": 2,
+        "corrected": [],
+        "groups": [
+          {
+            "count": 2,
+            "name": null
+          }
+        ],
+        "ids": [
+          3,
+          2
+        ],
+        "ranked": false
+      },
+      "by": "series",
+      "question": {
+        "descending": true,
+        "filters": {
+          "read": "unread",
+          "tags": [
+            "Fantasy"
+          ]
+        },
+        "order": "author",
+        "query": "",
+        "relevance": false
+      }
+    },
+    {
+      "answer": {
+        "books": 11,
+        "corrected": [],
+        "groups": [
+          {
+            "count": 3,
+            "name": "Discworld"
+          },
+          {
+            "count": 1,
+            "name": "Sandman"
+          },
+          {
+            "count": 1,
+            "name": "sandman"
+          },
+          {
+            "count": 6,
+            "name": null
+          }
+        ],
+        "ids": [
+          9,
+          4,
+          11,
+          6,
+          7,
+          5,
+          10,
+          1,
+          8,
+          2,
+          3
+        ],
+        "ranked": false
+      },
+      "by": "series",
+      "question": {
+        "descending": false,
+        "filters": {},
+        "language": "pl",
+        "order": "series",
+        "query": "",
+        "relevance": false
+      }
+    },
+    {
+      "answer": {
+        "books": 11,
+        "corrected": [],
+        "groups": [
+          {
+            "count": 3,
+            "name": "Neil Gaiman"
+          },
+          {
+            "count": 1,
+            "name": "Ursula K. Le Guin"
+          },
+          {
+            "count": 1,
+            "name": "Stanisław Lem"
+          },
+          {
+            "count": 1,
+            "name": "Carole Martinez"
+          },
+          {
+            "count": 4,
+            "name": "Terry Pratchett"
+          },
+          {
+            "count": 1,
+            "name": "J. R. R. Tolkien"
+          },
+          {
+            "count": 1,
+            "name": "J. R. R. トールキン"
+          }
+        ],
+        "ids": [
+          10,
+          7,
+          6,
+          5,
+          8,
+          1,
+          9,
+          10,
+          11,
+          4,
+          2,
+          3
+        ],
+        "ranked": false
+      },
+      "by": "author",
+      "question": {
+        "descending": false,
+        "filters": {},
+        "order": "title",
+        "query": "",
+        "relevance": false
+      }
+    },
+    {
+      "answer": {
+        "books": 11,
+        "corrected": [],
+        "groups": [
+          {
+            "count": 3,
+            "name": "Neil Gaiman"
+          },
+          {
+            "count": 1,
+            "name": "Ursula K. Le Guin"
+          },
+          {
+            "count": 1,
+            "name": "Stanisław Lem"
+          },
+          {
+            "count": 1,
+            "name": "Carole Martinez"
+          },
+          {
+            "count": 4,
+            "name": "Terry Pratchett"
+          },
+          {
+            "count": 1,
+            "name": "J. R. R. Tolkien"
+          },
+          {
+            "count": 1,
+            "name": "J. R. R. トールキン"
+          }
+        ],
+        "ids": [
+          10,
+          7,
+          6,
+          5,
+          8,
+          1,
+          11,
+          10,
+          4,
+          9,
+          2,
+          3
+        ],
+        "ranked": false
+      },
+      "by": "author",
+      "question": {
+        "descending": true,
+        "filters": {},
+        "order": "added",
+        "query": "",
+        "relevance": false
+      }
+    },
+    {
+      "answer": {
+        "books": 4,
+        "corrected": [],
+        "groups": [
+          {
+            "count": 1,
+            "name": "Neil Gaiman"
+          },
+          {
+            "count": 4,
+            "name": "Terry Pratchett"
+          }
+        ],
+        "ids": [
+          10,
+          9,
+          4,
+          11,
+          10
+        ],
+        "ranked": false
+      },
+      "by": "author",
+      "question": {
+        "descending": false,
+        "filters": {},
+        "order": "published",
+        "query": "pratchett",
+        "relevance": false
+      }
+    },
+    {
+      "answer": {
+        "books": 2,
+        "corrected": [],
+        "groups": [
+          {
+            "count": 1,
+            "name": "J. R. R. Tolkien"
+          },
+          {
+            "count": 1,
+            "name": "J. R. R. トールキン"
+          }
+        ],
+        "ids": [
+          2,
+          3
+        ],
+        "ranked": false
+      },
+      "by": "author",
+      "question": {
+        "descending": true,
+        "filters": {
+          "read": "unread",
+          "tags": [
+            "Fantasy"
+          ]
+        },
+        "order": "author",
+        "query": "",
+        "relevance": false
+      }
+    },
+    {
+      "answer": {
+        "books": 11,
+        "corrected": [],
+        "groups": [
+          {
+            "count": 3,
+            "name": "Neil Gaiman"
+          },
+          {
+            "count": 1,
+            "name": "Ursula K. Le Guin"
+          },
+          {
+            "count": 1,
+            "name": "Stanisław Lem"
+          },
+          {
+            "count": 1,
+            "name": "Carole Martinez"
+          },
+          {
+            "count": 4,
+            "name": "Terry Pratchett"
+          },
+          {
+            "count": 1,
+            "name": "J. R. R. Tolkien"
+          },
+          {
+            "count": 1,
+            "name": "J. R. R. トールキン"
+          }
+        ],
+        "ids": [
+          7,
+          6,
+          10,
+          5,
+          8,
+          1,
+          9,
+          4,
+          11,
+          10,
+          2,
+          3
+        ],
+        "ranked": false
+      },
+      "by": "author",
+      "question": {
+        "descending": false,
+        "filters": {},
+        "language": "pl",
+        "order": "series",
+        "query": "",
+        "relevance": false
+      }
+    },
+    {
+      "answer": {
+        "books": 11,
+        "corrected": [],
+        "groups": [
+          {
+            "count": 3,
+            "name": "Fantasy"
+          },
+          {
+            "count": 1,
+            "name": "Humour"
+          },
+          {
+            "count": 1,
+            "name": "Science-fiction"
+          },
+          {
+            "count": 7,
+            "name": null
+          }
+        ],
+        "ids": [
+          4,
+          2,
+          3,
+          4,
+          5,
+          9,
+          10,
+          11,
+          1,
+          7,
+          6,
+          8
+        ],
+        "ranked": false
+      },
+      "by": "tag",
+      "question": {
+        "descending": false,
+        "filters": {},
+        "order": "title",
+        "query": "",
+        "relevance": false
+      }
+    },
+    {
+      "answer": {
+        "books": 11,
+        "corrected": [],
+        "groups": [
+          {
+            "count": 3,
+            "name": "Fantasy"
+          },
+          {
+            "count": 1,
+            "name": "Humour"
+          },
+          {
+            "count": 1,
+            "name": "Science-fiction"
+          },
+          {
+            "count": 7,
+            "name": null
+          }
+        ],
+        "ids": [
+          4,
+          3,
+          2,
+          4,
+          5,
+          11,
+          10,
+          9,
+          8,
+          7,
+          6,
+          1
+        ],
+        "ranked": false
+      },
+      "by": "tag",
+      "question": {
+        "descending": true,
+        "filters": {},
+        "order": "added",
+        "query": "",
+        "relevance": false
+      }
+    },
+    {
+      "answer": {
+        "books": 4,
+        "corrected": [],
+        "groups": [
+          {
+            "count": 1,
+            "name": "Fantasy"
+          },
+          {
+            "count": 1,
+            "name": "Humour"
+          },
+          {
+            "count": 3,
+            "name": null
+          }
+        ],
+        "ids": [
+          4,
+          4,
+          9,
+          11,
+          10
+        ],
+        "ranked": false
+      },
+      "by": "tag",
+      "question": {
+        "descending": false,
+        "filters": {},
+        "order": "published",
+        "query": "pratchett",
+        "relevance": false
+      }
+    },
+    {
+      "answer": {
+        "books": 2,
+        "corrected": [],
+        "groups": [
+          {
+            "count": 2,
+            "name": "Fantasy"
+          }
+        ],
+        "ids": [
+          3,
+          2
+        ],
+        "ranked": false
+      },
+      "by": "tag",
+      "question": {
+        "descending": true,
+        "filters": {
+          "read": "unread",
+          "tags": [
+            "Fantasy"
+          ]
+        },
+        "order": "author",
+        "query": "",
+        "relevance": false
+      }
+    },
+    {
+      "answer": {
+        "books": 11,
+        "corrected": [],
+        "groups": [
+          {
+            "count": 3,
+            "name": "Fantasy"
+          },
+          {
+            "count": 1,
+            "name": "Humour"
+          },
+          {
+            "count": 1,
+            "name": "Science-fiction"
+          },
+          {
+            "count": 7,
+            "name": null
+          }
+        ],
+        "ids": [
+          4,
+          2,
+          3,
+          4,
+          5,
+          9,
+          11,
+          7,
+          6,
+          10,
+          1,
+          8
+        ],
+        "ranked": false
+      },
+      "by": "tag",
+      "question": {
+        "descending": false,
+        "filters": {},
+        "language": "pl",
+        "order": "series",
+        "query": "",
+        "relevance": false
+      }
+    },
+    {
+      "answer": {
+        "books": 11,
+        "corrected": [],
+        "groups": [
+          {
+            "count": 1,
+            "name": "2007"
+          },
+          {
+            "count": 1,
+            "name": "1990"
+          },
+          {
+            "count": 1,
+            "name": "1989"
+          },
+          {
+            "count": 1,
+            "name": "1987"
+          },
+          {
+            "count": 1,
+            "name": "1983"
+          },
+          {
+            "count": 1,
+            "name": "1975"
+          },
+          {
+            "count": 1,
+            "name": "1961"
+          },
+          {
+            "count": 1,
+            "name": "1937"
+          },
+          {
+            "count": 3,
+            "name": null
+          }
+        ],
+        "ids": [
+          1,
+          10,
+          11,
+          4,
+          9,
+          5,
+          8,
+          2,
+          7,
+          6,
+          3
+        ],
+        "ranked": false
+      },
+      "by": "year",
+      "question": {
+        "descending": false,
+        "filters": {},
+        "order": "title",
+        "query": "",
+        "relevance": false
+      }
+    },
+    {
+      "answer": {
+        "books": 11,
+        "corrected": [],
+        "groups": [
+          {
+            "count": 1,
+            "name": "2007"
+          },
+          {
+            "count": 1,
+            "name": "1990"
+          },
+          {
+            "count": 1,
+            "name": "1989"
+          },
+          {
+            "count": 1,
+            "name": "1987"
+          },
+          {
+            "count": 1,
+            "name": "1983"
+          },
+          {
+            "count": 1,
+            "name": "1975"
+          },
+          {
+            "count": 1,
+            "name": "1961"
+          },
+          {
+            "count": 1,
+            "name": "1937"
+          },
+          {
+            "count": 3,
+            "name": null
+          }
+        ],
+        "ids": [
+          1,
+          10,
+          11,
+          4,
+          9,
+          5,
+          8,
+          2,
+          7,
+          6,
+          3
+        ],
+        "ranked": false
+      },
+      "by": "year",
+      "question": {
+        "descending": true,
+        "filters": {},
+        "order": "added",
+        "query": "",
+        "relevance": false
+      }
+    },
+    {
+      "answer": {
+        "books": 4,
+        "corrected": [],
+        "groups": [
+          {
+            "count": 1,
+            "name": "1990"
+          },
+          {
+            "count": 1,
+            "name": "1989"
+          },
+          {
+            "count": 1,
+            "name": "1987"
+          },
+          {
+            "count": 1,
+            "name": "1983"
+          }
+        ],
+        "ids": [
+          10,
+          11,
+          4,
+          9
+        ],
+        "ranked": false
+      },
+      "by": "year",
+      "question": {
+        "descending": false,
+        "filters": {},
+        "order": "published",
+        "query": "pratchett",
+        "relevance": false
+      }
+    },
+    {
+      "answer": {
+        "books": 2,
+        "corrected": [],
+        "groups": [
+          {
+            "count": 1,
+            "name": "1937"
+          },
+          {
+            "count": 1,
+            "name": null
+          }
+        ],
+        "ids": [
+          2,
+          3
+        ],
+        "ranked": false
+      },
+      "by": "year",
+      "question": {
+        "descending": true,
+        "filters": {
+          "read": "unread",
+          "tags": [
+            "Fantasy"
+          ]
+        },
+        "order": "author",
+        "query": "",
+        "relevance": false
+      }
+    },
+    {
+      "answer": {
+        "books": 11,
+        "corrected": [],
+        "groups": [
+          {
+            "count": 1,
+            "name": "2007"
+          },
+          {
+            "count": 1,
+            "name": "1990"
+          },
+          {
+            "count": 1,
+            "name": "1989"
+          },
+          {
+            "count": 1,
+            "name": "1987"
+          },
+          {
+            "count": 1,
+            "name": "1983"
+          },
+          {
+            "count": 1,
+            "name": "1975"
+          },
+          {
+            "count": 1,
+            "name": "1961"
+          },
+          {
+            "count": 1,
+            "name": "1937"
+          },
+          {
+            "count": 3,
+            "name": null
+          }
+        ],
+        "ids": [
+          1,
+          10,
+          11,
+          4,
+          9,
+          5,
+          8,
+          2,
+          7,
+          6,
+          3
+        ],
+        "ranked": false
+      },
+      "by": "year",
+      "question": {
+        "descending": false,
+        "filters": {},
+        "language": "pl",
+        "order": "series",
+        "query": "",
+        "relevance": false
+      }
+    }
+  ],
   "lines": [
     {
       "ids": [],

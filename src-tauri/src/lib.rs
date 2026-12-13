@@ -935,6 +935,20 @@ async fn library_ask(app: AppHandle, question: folder::find::Question) -> AppRes
     .map_err(join_error)?
 }
 
+/// The books of the wall grouped (`by`: "series", "author", "tag" or "year"), for what is typed,
+/// the filters and an order: the groups in order with each one's count, then the books' numbers
+/// group after group, as bytes (see `Grouped::to_bytes`).
+#[tauri::command]
+async fn library_groups(app: AppHandle, question: folder::find::Question, by: String) -> AppResult<tauri::ipc::Response> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let grouped = folder::find::groups(&data, Some(&library_folder(&data)?), &question, &by, now_secs())?;
+        Ok(tauri::ipc::Response::new(grouped.to_bytes()?))
+    })
+    .await
+    .map_err(join_error)?
+}
+
 /// What the wall and the table draw of these books, in the order asked: a few hundred at a time.
 #[tauri::command]
 async fn library_lines(app: AppHandle, ids: Vec<i64>) -> AppResult<Vec<folder::find::Line>> {
@@ -2013,6 +2027,7 @@ pub fn run() {
             cancel_folders_rename,
             library_numbers,
             library_ask,
+            library_groups,
             library_lines,
             library_series,
             library_authors,

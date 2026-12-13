@@ -256,115 +256,56 @@ export function ShelfPage({ shelf, shelves, readers, count, controls, onBack, on
   );
 }
 
-interface MenuProps {
+interface KeepProps {
   shelves: Shelves;
   /** What is asked now (words, filters); null when nothing is. */
   search: ShelfSearch | null;
-  /** The books shown; null while the search's answer is awaited (the books shown are an older answer's). */
-  books: number[] | null;
   /** The smart shelf whose search was opened here, to change it. */
   from: Shelf | null;
 }
 
 /**
- * The "Shelves" button of the library: keeps what is asked as a smart shelf, or puts the books
- * shown on a shelf made by hand.
+ * At the foot of the library's "Filters": what is asked kept as a smart shelf, or given to the
+ * smart shelf it was opened from. Nothing while nothing is asked. (The shelves themselves are
+ * reached from the menu's column; the books shown are put on one by choosing them, Ctrl+A.)
  */
-export function ShelfMenu({ shelves, search, books, from }: MenuProps) {
+export function KeepSearch({ shelves, search, from }: KeepProps) {
   const { t } = useTranslation();
-  const [open, setOpen] = useState(false);
-  const [naming, setNaming] = useState<"smart" | "manual" | null>(null);
-  const box = useRef<HTMLDivElement>(null);
-  const close = () => {
-    setOpen(false);
-    setNaming(null);
-  };
-  useDismiss(open, close, box);
-  const manual = shelves.list.filter((s) => !s.search);
+  const [naming, setNaming] = useState(false);
+  if (!search) return null;
   const changed = shelfToUpdate(from, search);
   return (
-    <div className="chips shelf-menu-box" ref={box}>
-      <button type="button" className="chip" aria-haspopup="dialog" aria-expanded={open} onClick={() => (open ? close() : setOpen(true))}>
-        {t("shelves.title")}
-        <span aria-hidden="true">▾</span>
-      </button>
-      {open ? (
-        <div className="shelf-menu" {...OVER} role="dialog" aria-label={t("shelves.title")}>
-          {changed ? (
-            <button
-              type="button"
-              className="shelf-menu-item"
-              onClick={async () => {
-                const shelf = await shelves.change(changed.id, { search: search! });
-                if (shelf) say(t("shelves.updated", { name: shelf.name }));
-                close();
-              }}
-            >
-              {t("shelves.updateSearch", { name: changed.name })}
-            </button>
-          ) : null}
-          {search ? (
-            naming === "smart" ? (
-              <NameForm
-                action={t("shelves.create")}
-                onCancel={() => setNaming(null)}
-                onName={async (name) => {
-                  const shelf = await shelves.create(name, search, []);
-                  if (shelf) say(t("shelves.kept", { name: shelf.name }));
-                  close();
-                }}
-              />
-            ) : (
-              <button type="button" className="shelf-menu-item" onClick={() => setNaming("smart")}>
-                <span>
-                  <SmartMark /> {t("shelves.keepSearch")}
-                </span>
-              </button>
-            )
-          ) : (
-            <p className="muted small">{t("shelves.keepHint")}</p>
-          )}
-          {search && (books === null || books.length) ? (
-            <>
-              <h3>{t("shelves.putShown")}</h3>
-              {manual.map((shelf) => (
-                <button
-                  key={shelf.id}
-                  type="button"
-                  className="shelf-menu-item"
-                  disabled={!books}
-                  onClick={async () => {
-                    if (!books) return;
-                    const put = await shelves.put(shelf.id, books, true);
-                    if (put) sayPut(put, books, true);
-                    close();
-                  }}
-                >
-                  <bdi>{shelf.name}</bdi>
-                  <span className="muted">{t("count.books", { count: shelf.books.length })}</span>
-                </button>
-              ))}
-              {naming === "manual" ? (
-                <NameForm
-                  action={t("shelves.create")}
-                  onCancel={() => setNaming(null)}
-                  onName={async (name) => {
-                    if (!books) return;
-                    const shelf = await shelves.create(name, null, books);
-                    if (shelf) sayPut(shelf, books, true);
-                    close();
-                  }}
-                />
-              ) : (
-                <button type="button" className="shelf-menu-item" disabled={!books} onClick={() => setNaming("manual")}>
-                  {t("shelves.new")}
-                </button>
-              )}
-            </>
-          ) : null}
-        </div>
+    <section className="keep-search">
+      {changed ? (
+        <button
+          type="button"
+          className="shelf-menu-item"
+          onClick={async () => {
+            const shelf = await shelves.change(changed.id, { search });
+            if (shelf) say(t("shelves.updated", { name: shelf.name }));
+          }}
+        >
+          {t("shelves.updateSearch", { name: changed.name })}
+        </button>
       ) : null}
-    </div>
+      {naming ? (
+        <NameForm
+          action={t("shelves.create")}
+          onCancel={() => setNaming(false)}
+          onName={async (name) => {
+            const shelf = await shelves.create(name, search, []);
+            if (shelf) say(t("shelves.kept", { name: shelf.name }));
+            setNaming(false);
+          }}
+        />
+      ) : (
+        <button type="button" className="shelf-menu-item" onClick={() => setNaming(true)}>
+          <span>
+            <SmartMark /> {t("shelves.keepSearch")}
+          </span>
+        </button>
+      )}
+    </section>
   );
 }
 

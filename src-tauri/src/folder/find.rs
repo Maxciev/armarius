@@ -18,8 +18,9 @@ use rayon::prelude::*;
 use rusqlite::types::Value;
 use rusqlite::{Connection, params, params_from_iter};
 use serde::{Deserialize, Serialize};
-use std::collections::{BTreeSet, HashSet};
-use std::path::Path;
+use std::collections::{BTreeSet, HashMap, HashSet};
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::time::Instant;
 
 /// Changes when what is kept for searching does: the tables are then made again, and every card
@@ -1670,6 +1671,376 @@ fn put_in_order(conn: &Connection, parts: &[Ordered], books: &[i64]) -> AppResul
         }
     }
     Ok(ids)
+}
+
+// ---------------------------------------------------------------- The wall grouped
+
+/// What the wall can be grouped by: a book's series, each of its authors, each of its tags, the
+/// year it was published.
+pub const GROUPINGS: [&str; 4] = ["series", "author", "tag", "year"];
+
+/// One group of the wall: its name (None: the books that have none, always last) and how many
+/// of the books asked it holds.
+#[derive(Serialize, Clone, Debug, PartialEq)]
+pub struct Group {
+    pub name: Option<String>,
+    pub count: usize,
+}
+
+/// The answer to a question grouped (`groups`): the groups in order, then the books of each in
+/// turn, each group's in the order of the question. A book with three tags is in three groups,
+/// so `ids` holds it three times; `books` is how many books answer, each once.
+#[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Grouped {
+    pub groups: Vec<Group>,
+    pub ids: Vec<i64>,
+    pub books: usize,
+    pub ranked: bool,
+    pub corrected: Vec<Correction>,
+}
+
+/// The bytes' layout of a `Grouped` (see `Grouped::to_bytes`).
+pub const GROUPED_LAYOUT: u32 = 1;
+
+impl Grouped {
+    /// The answer as the window is sent it (`library_groups`), as `Asked::to_bytes` sends its
+    /// own: the numbers as bytes, the names as JSON. Every number little-endian:
+    ///
+    /// | Bytes | What |
+    /// |---|---|
+    /// | 0–3 | `GROUPED_LAYOUT`, the layout's version (1) |
+    /// | 4–7 | g, how many groups |
+    /// | 8–11 | n, how many numbers follow the counts (a book in two groups is there twice) |
+    /// | 12–15 | flags: 1 when each group's books are in order of relevance (`ranked`) |
+    /// | 16 to 16 + 4g | each group's count, in order |
+    /// | then 4n | the books' numbers, group after group |
+    /// | after | JSON: `{"names": [the g names, null for the books with none], "books": how many books, "corrected": […]}` |
+    pub fn to_bytes(&self) -> AppResult<Vec<u8>> {
+        let number = |n: usize| u32::try_from(n).map_err(|e| AppError::new("internal", e));
+        let mut out = Vec::with_capacity(16 + 4 * (self.groups.len() + self.ids.len()));
+        out.extend(GROUPED_LAYOUT.to_le_bytes());
+        out.extend(number(self.groups.len())?.to_le_bytes());
+        out.extend(number(self.ids.len())?.to_le_bytes());
+        out.extend(u32::from(self.ranked).to_le_bytes());
+        for group in &self.groups {
+            out.extend(number(group.count)?.to_le_bytes());
+        }
+        for id in &self.ids {
+            out.extend(u32::try_from(*id).map_err(|_| AppError::new("internal", format!("a book's number past 32 bits: {id}")))?.to_le_bytes());
+        }
+        let names: Vec<Option<&str>> = self.groups.iter().map(|g| g.name.as_deref()).collect();
+        out.extend(serde_json::to_vec(&serde_json::json!({ "names": names, "books": self.books, "corrected": self.corrected })).map_err(|e| AppError::new("internal", e))?);
+        Ok(out)
+    }
+}
+
+/// What each book answered stands in, for one grouping: (the group's name, the book) as the
+/// index holds them. With every book (`few` false) each is read from an index alone, its rows
+/// one group after the other (but the authors'); with a few, each book is found by its number.
+fn members_question(by: &str, few: bool) -> Option<&'static str> {
+    Some(match (by, few) {
+        ("series", false) => "SELECT o.series, o.book FROM book_order o WHERE o.series IS NOT NULL ORDER BY o.series",
+        ("series", true) => "SELECT o.series, o.book FROM json_each(?1) j CROSS JOIN book_order o ON o.book = j.value WHERE o.series IS NOT NULL",
+        ("author", false) => "SELECT a.person, a.book FROM book_authors a",
+        ("author", true) => "SELECT a.person, a.book FROM json_each(?1) j CROSS JOIN book_authors a ON a.book = j.value",
+        ("tag", false) => "SELECT l.value, l.book FROM labels l WHERE l.kind = 'tag' ORDER BY l.value",
+        // (`+l.kind`: each book's labels by number, not every tag's for each book)
+        ("tag", true) => "SELECT l.value, l.book FROM json_each(?1) j CROSS JOIN labels l ON l.book = j.value WHERE +l.kind = 'tag'",
+        ("year", false) => "SELECT f.year, f.book FROM facts f WHERE f.year IS NOT NULL ORDER BY f.year",
+        ("year", true) => "SELECT f.year, f.book FROM json_each(?1) j CROSS JOIN facts f ON f.book = j.value WHERE f.year IS NOT NULL",
+        _ => return None,
+    })
+}
+
+/// The books that answer a question, in groups (`GROUPINGS`): the groups in order, each one's
+/// books in the question's order, then those in no group ("No series", "No tag"…). The groups'
+/// order: a series, a tag by its name, an author as the list of authors orders them (by the name
+/// they are filed under), the years the newest first. A group no book answered is not one.
+///
+/// The books are those `ask` answers, in its order; each one's place in it puts the books of each
+/// group in that order. Nothing in the index is added for it: the series and the years are read
+/// from their index of order, the tags from the labels' index, the authors from the books' authors,
+/// and the names' keys of order from the rows of the series and of the authors.
+pub fn groups(data: &Path, library: Option<&Path>, question: &Question, by: &str, now: i64) -> AppResult<Grouped> {
+    if !GROUPINGS.contains(&by) {
+        return Err(AppError::new("unknownGrouping", by));
+    }
+    let asked = ask(data, library, question, now)?;
+    // (the members are made from every book, and kept: but for a few books, made from them alone)
+    let written = index::writes();
+    if let Some(members) = kept_members(data, by, written) {
+        return Ok(members.answer(asked));
+    }
+    let conn = index::open(data)?;
+    let library_books: usize = conn.query_row("SELECT books FROM facet_counts WHERE kind = 'all' AND value = 'books'", [], |r| r.get::<_, i64>(0)).unwrap_or(0).max(0) as usize;
+    if asked.ids.len() * WALKED_FROM < library_books {
+        return grouped(&conn, asked, by, true);
+    }
+    let members = Arc::new(Members::of(&conn, by)?);
+    drop(conn);
+    keep_members(data, by, written, members.clone());
+    Ok(members.answer(asked))
+}
+
+/// Every book's groups for one grouping, the groups in their order: what does not change from one
+/// question to the next. Read from every book as `grouped` reads them (the same order, the same
+/// names), then kept by book: book b's groups are `of[from[b]..from[b + 1]]`, each a place in
+/// `names`. An answer is then one pass over its books (`answer`): at 100,000 books, the tags'
+/// 264,098 rows are read once, not at every question (some 30 ms of the index alone).
+#[derive(Debug)]
+struct Members {
+    names: Vec<String>,
+    from: Vec<u32>,
+    of: Vec<u32>,
+}
+
+impl Members {
+    fn of(conn: &Connection, by: &str) -> AppResult<Members> {
+        let ids: Vec<i64> = conn.prepare_cached("SELECT o.book FROM book_order o ORDER BY o.book")?.query_map([], |r| r.get(0))?.collect::<Result<_, _>>()?;
+        let last = ids.last().map_or(0, |last| *last as usize);
+        let all = grouped(conn, Asked { ids, ranked: false, corrected: Vec::new() }, by, false)?;
+        let mut names = Vec::with_capacity(all.groups.len());
+        let mut counts = vec![0u32; last + 2];
+        let mut at = 0;
+        let mut pairs = Vec::with_capacity(all.ids.len());
+        for group in all.groups {
+            let books = &all.ids[at..at + group.count];
+            at += group.count;
+            let Some(name) = group.name else { continue };
+            for book in books {
+                counts[*book as usize] += 1;
+                pairs.push((*book as usize, names.len() as u32));
+            }
+            names.push(name);
+        }
+        // (counted by book, then each book's groups put in turn, in the groups' order)
+        let mut from = vec![0u32; last + 2];
+        for book in 0..=last {
+            from[book + 1] = from[book] + counts[book];
+        }
+        let mut cursor = from.clone();
+        let mut of = vec![0u32; pairs.len()];
+        for (book, group) in pairs {
+            of[cursor[book] as usize] = group;
+            cursor[book] += 1;
+        }
+        Ok(Members { names, from, of })
+    }
+
+    /// The books of an answer in their groups, as `grouped` puts them.
+    fn answer(&self, asked: Asked) -> Grouped {
+        let groups_of = |id: i64| -> &[u32] {
+            let book = id as usize;
+            match (self.from.get(book), self.from.get(book + 1)) {
+                (Some(from), Some(to)) => &self.of[*from as usize..*to as usize],
+                _ => &[],
+            }
+        };
+        let mut counts = vec![0usize; self.names.len()];
+        let mut none = 0;
+        for id in &asked.ids {
+            let groups = groups_of(*id);
+            none += usize::from(groups.is_empty());
+            for group in groups {
+                counts[*group as usize] += 1;
+            }
+        }
+        let mut start = vec![0usize; self.names.len()];
+        let mut next = 0;
+        for (group, count) in counts.iter().enumerate() {
+            start[group] = next;
+            next += count;
+        }
+        // (the books met in the answer's order: each group's in that order too)
+        let mut ids = vec![0i64; next + none];
+        let mut cursor = start;
+        let mut lone = next;
+        for id in &asked.ids {
+            let groups = groups_of(*id);
+            if groups.is_empty() {
+                ids[lone] = *id;
+                lone += 1;
+            }
+            for group in groups {
+                ids[cursor[*group as usize]] = *id;
+                cursor[*group as usize] += 1;
+            }
+        }
+        let mut groups: Vec<Group> = counts.iter().enumerate().filter(|(_, count)| **count > 0).map(|(group, count)| Group { name: Some(self.names[group].clone()), count: *count }).collect();
+        if none > 0 {
+            groups.push(Group { name: None, count: none });
+        }
+        Grouped { groups, ids, books: asked.ids.len(), ranked: asked.ranked, corrected: asked.corrected }
+    }
+}
+
+type KeptMembers = HashMap<(PathBuf, &'static str), (u64, Arc<Members>)>;
+
+fn members_kept() -> std::sync::MutexGuard<'static, KeptMembers> {
+    static KEPT: std::sync::OnceLock<std::sync::Mutex<KeptMembers>> = std::sync::OnceLock::new();
+    KEPT.get_or_init(Default::default).lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
+/// The members kept for this index and grouping, when nothing was written since they were read.
+fn kept_members(data: &Path, by: &str, written: u64) -> Option<Arc<Members>> {
+    let kept = members_kept();
+    kept.iter().find(|((path, grouping), (when, _))| path == data && *grouping == by && *when == written).map(|(_, (_, members))| members.clone())
+}
+
+/// Lets go of every grouping's members kept, as a write to the index does: `measure` times the
+/// first question grouped after one.
+pub fn forget_groups() {
+    members_kept().clear();
+}
+
+fn keep_members(data: &Path, by: &str, written: u64, members: Arc<Members>) {
+    let Some(grouping) = GROUPINGS.iter().find(|g| **g == by) else { return };
+    let mut kept = members_kept();
+    // (one index's at a time: the library open)
+    kept.retain(|(path, _), _| path == data);
+    kept.insert((data.to_path_buf(), grouping), (written, members));
+}
+
+/// A hasher for the groups' names (FNV-1a): many short names, hashed once a row, and none of them
+/// typed to harm it. The standard one made the authors' groups half again as long at 100,000 books.
+#[derive(Default)]
+struct NameHasher(u64);
+
+impl std::hash::Hasher for NameHasher {
+    fn finish(&self) -> u64 {
+        self.0
+    }
+
+    fn write(&mut self, bytes: &[u8]) {
+        let mut hash = if self.0 == 0 { 0xcbf2_9ce4_8422_2325 } else { self.0 };
+        for byte in bytes {
+            hash ^= u64::from(*byte);
+            hash = hash.wrapping_mul(0x0100_0000_01b3);
+        }
+        self.0 = hash;
+    }
+}
+
+type Names = std::collections::HashMap<Box<str>, u32, std::hash::BuildHasherDefault<NameHasher>>;
+
+/// The books of an answer put in groups, their group read from an index alone or, `few`, for
+/// each book by its number (see `groups`).
+fn grouped(conn: &Connection, asked: Asked, by: &str, few: bool) -> AppResult<Grouped> {
+    // each book's place in the answer, from 1 (0: not answered)
+    let mut place = vec![0u32; asked.ids.iter().max().map_or(0, |last| *last as usize + 1)];
+    for (at, id) in asked.ids.iter().enumerate() {
+        place[*id as usize] = at as u32 + 1;
+    }
+    // each group met, by its name (copied once, for a group not met before: a row's own is only
+    // looked at), and each (group, place) of the books answered
+    let mut found = Names::default();
+    let mut names: Vec<Box<str>> = Vec::new();
+    let mut pairs: Vec<(u32, u32)> = Vec::with_capacity(asked.ids.len());
+    let mut grouped = vec![false; asked.ids.len() + 1];
+    {
+        let text = members_question(by, few).ok_or_else(|| AppError::new("unknownGrouping", by))?;
+        let mut stmt = conn.prepare_cached(text)?;
+        let numbers = if few { serde_json::to_string(&asked.ids).map_err(|e| AppError::new("internal", e))? } else { String::new() };
+        let mut rows = if few { stmt.query([&numbers])? } else { stmt.query([])? };
+        // (the rows of one group come together but the authors': the last group is looked at first)
+        let mut last: Option<u32> = None;
+        let mut year = String::new();
+        while let Some(row) = rows.next()? {
+            let book: i64 = row.get(1)?;
+            let at = place.get(book as usize).copied().unwrap_or(0);
+            if at == 0 {
+                continue;
+            }
+            let value = row.get_ref(0)?;
+            let name: &str = match value {
+                rusqlite::types::ValueRef::Integer(n) => {
+                    year.clear();
+                    year.push_str(&n.to_string());
+                    &year
+                }
+                _ => value.as_str().map_err(|e| AppError::new("internal", e))?,
+            };
+            let group = match last.filter(|g| &*names[*g as usize] == name) {
+                Some(group) => group,
+                None => match found.get(name) {
+                    Some(group) => *group,
+                    None => {
+                        let group = names.len() as u32;
+                        names.push(name.into());
+                        found.insert(name.into(), group);
+                        group
+                    }
+                },
+            };
+            last = Some(group);
+            pairs.push((group, at));
+            grouped[at as usize] = true;
+        }
+    }
+    // the groups' order, and the name each is shown under (an author's, as their row has it)
+    let mut shown: Vec<Option<String>> = vec![None; names.len()];
+    let mut order: Vec<u32> = (0..names.len() as u32).collect();
+    match by {
+        // (the newest first)
+        "year" => order.sort_by_key(|g| std::cmp::Reverse(names[*g as usize].parse::<i64>().unwrap_or(0))),
+        "series" | "author" => {
+            // each group's rank in the list of series or of authors, read in its order from its
+            // index: nothing sorted, no key copied (a group with no row, which a reading of the
+            // folder would make, comes last, by name)
+            let mut rank = vec![u32::MAX; names.len()];
+            let text = if by == "series" { "SELECT name, name FROM series_rows ORDER BY key, name" } else { "SELECT person, name FROM author_rows ORDER BY key, name" };
+            let mut stmt = conn.prepare_cached(text)?;
+            let mut rows = stmt.query([])?;
+            let mut at = 0u32;
+            while let Some(row) = rows.next()? {
+                at += 1;
+                let Some(group) = row.get_ref(0)?.as_str().ok().and_then(|name| found.get(name)) else { continue };
+                rank[*group as usize] = at;
+                if by == "author" {
+                    shown[*group as usize] = Some(row.get(1)?);
+                }
+            }
+            order.sort_unstable_by(|a, b| rank[*a as usize].cmp(&rank[*b as usize]).then_with(|| names[*a as usize].cmp(&names[*b as usize])));
+        }
+        _ => {
+            let made = self::keys(conn);
+            let keys: Vec<Vec<u8>> = names.iter().map(|name| made.key(name)).collect();
+            order.sort_unstable_by(|a, b| keys[*a as usize].cmp(&keys[*b as usize]).then_with(|| names[*a as usize].cmp(&names[*b as usize])));
+        }
+    }
+    // the books of each group in turn, each group's in the answer's order: counted, put in their
+    // group's place, then each group's sorted by their place in the answer
+    let mut counts = vec![0usize; names.len()];
+    for (group, _) in &pairs {
+        counts[*group as usize] += 1;
+    }
+    let mut start = vec![0usize; names.len()];
+    let mut next = 0;
+    for group in &order {
+        start[*group as usize] = next;
+        next += counts[*group as usize];
+    }
+    let mut places = vec![0u32; pairs.len()];
+    let mut cursor = start.clone();
+    for (group, at) in pairs {
+        places[cursor[group as usize]] = at;
+        cursor[group as usize] += 1;
+    }
+    let mut groups = Vec::with_capacity(names.len() + 1);
+    for group in &order {
+        let (from, count) = (start[*group as usize], counts[*group as usize]);
+        places[from..from + count].sort_unstable();
+        let name = shown[*group as usize].take().unwrap_or_else(|| names[*group as usize].to_string());
+        groups.push(Group { name: Some(name), count });
+    }
+    let mut ids: Vec<i64> = places.iter().map(|at| asked.ids[*at as usize - 1]).collect();
+    let none: Vec<i64> = asked.ids.iter().enumerate().filter(|(at, _)| !grouped[at + 1]).map(|(_, id)| *id).collect();
+    if !none.is_empty() {
+        groups.push(Group { name: None, count: none.len() });
+        ids.extend(none);
+    }
+    Ok(Grouped { groups, ids, books: asked.ids.len(), ranked: asked.ranked, corrected: asked.corrected })
 }
 
 // ---------------------------------------------------------------- The lines of some books
@@ -3515,6 +3886,137 @@ mod tests {
         let _ = fs::remove_dir_all(&tmp);
     }
 
+    /// Each group of an answer grouped, by name, with its books' titles in the order they come.
+    fn group_titles(data: &Path, grouped: &Grouped) -> Vec<(Option<String>, Vec<String>)> {
+        let books = index::load(data).unwrap();
+        let title = |id: &i64| books.iter().find(|b| b.id == *id).unwrap().title.clone();
+        let mut at = 0;
+        grouped
+            .groups
+            .iter()
+            .map(|g| {
+                let titles = grouped.ids[at..at + g.count].iter().map(title).collect();
+                at += g.count;
+                (g.name.clone(), titles)
+            })
+            .collect()
+    }
+
+    #[test]
+    fn the_wall_is_grouped_by_series_author_tag_and_year() {
+        let (tmp, library, data) = grouped_library("grouped");
+        let by = |by: &str, q: &Question| groups(&data, Some(&library), q, by, NOW).unwrap();
+        let some = |name: &str| Some(name.to_string());
+        let questions = [
+            question("", Filters::default(), "title", false),
+            question("", Filters::default(), "added", true),
+            question("pratchett", Filters::default(), "published", false),
+            question("", serde_json::from_str(r#"{"tags":["Fantasy"]}"#).unwrap(), "author", true),
+            Question { relevance: true, ..question("sandman", Filters::default(), "title", false) },
+        ];
+        for q in &questions {
+            let asked = ask(&data, Some(&library), q, NOW).unwrap();
+            for grouping in GROUPINGS {
+                let grouped = by(grouping, q);
+                // every book answered is in a group, each group's books in the question's order, the books with none last
+                assert_eq!(grouped.books, asked.ids.len());
+                assert_eq!(grouped.ranked, asked.ranked);
+                assert_eq!(grouped.groups.iter().map(|g| g.count).sum::<usize>(), grouped.ids.len());
+                assert!(grouped.groups.iter().all(|g| g.count > 0));
+                assert!(grouped.groups.iter().rev().skip(1).all(|g| g.name.is_some()), "{grouping}: {:?}", grouped.groups);
+                let every: HashSet<i64> = grouped.ids.iter().copied().collect();
+                assert_eq!(every, asked.ids.iter().copied().collect::<HashSet<_>>());
+                let mut at = 0;
+                for g in &grouped.groups {
+                    let own = &grouped.ids[at..at + g.count];
+                    let in_order: Vec<i64> = asked.ids.iter().copied().filter(|id| own.contains(id)).collect();
+                    assert_eq!(own, in_order.as_slice(), "{grouping} {:?}", g.name);
+                    at += g.count;
+                }
+                // a book found by its number gives the groups an index read whole gives
+                let conn = index::open(&data).unwrap();
+                let few = grouped_for(&conn, &asked, grouping, true);
+                let all = grouped_for(&conn, &asked, grouping, false);
+                assert_eq!(few, all, "{grouping} {q:?}");
+                assert_eq!(all, grouped);
+                // and the members kept give it too
+                assert_eq!(Members::of(&conn, grouping).unwrap().answer(asked.clone()), all, "{grouping} {q:?}");
+            }
+        }
+        let all = question("", Filters::default(), "title", false);
+        // the series by name (a series written with other capitals is another), "no series" last
+        let series = group_titles(&data, &by("series", &all));
+        let names: Vec<Option<String>> = series.iter().map(|(name, _)| name.clone()).collect();
+        assert_eq!(names[..1], [some("Discworld")]);
+        assert!(names.contains(&some("Sandman")) && names.contains(&some("sandman")));
+        assert_eq!(names.last(), Some(&None));
+        assert_eq!(series[0].1.len(), 3);
+        assert!(series.last().unwrap().1.contains(&"Good Omens".to_string()));
+        // a book with two tags is in both; a book with none is in "no tag"
+        let tags = group_titles(&data, &by("tag", &all));
+        let of = |name: Option<String>| tags.iter().find(|(n, _)| *n == name).map(|(_, t)| t.clone()).unwrap_or_default();
+        assert!(of(some("Fantasy")).contains(&"Mort".to_string()) && of(some("Humour")).contains(&"Mort".to_string()));
+        assert!(of(None).contains(&"Le Cœur cousu".to_string()));
+        assert_eq!(tags.iter().filter_map(|(n, _)| n.clone()).collect::<Vec<_>>(), ["Fantasy", "Humour", "Science-fiction"]);
+        // an author's books under the name their row has, Good Omens under both its authors
+        let authors = group_titles(&data, &by("author", &all));
+        let gaiman = authors.iter().find(|(n, _)| n.as_deref().is_some_and(|n| n.to_lowercase() == "neil gaiman")).unwrap();
+        assert_eq!(gaiman.1.len(), 3, "{authors:?}");
+        assert!(gaiman.1.contains(&"Good Omens".to_string()));
+        let pratchett = authors.iter().find(|(n, _)| n.as_deref() == Some("Terry Pratchett")).unwrap();
+        assert!(pratchett.1.contains(&"Good Omens".to_string()));
+        // ordered as the list of authors orders them
+        let listed: Vec<String> = author_list(&data, Some(&library), &GroupQuestion { order: "name".into(), ..Default::default() }, NOW).unwrap().rows.into_iter().map(|r| r.name).collect();
+        assert_eq!(authors.iter().filter_map(|(n, _)| n.clone()).collect::<Vec<_>>(), listed);
+        // the years, the newest first
+        let years = group_titles(&data, &by("year", &all));
+        assert_eq!(years.iter().map(|(n, _)| n.clone()).collect::<Vec<_>>()[..3], [some("2007"), some("1990"), some("1989")]);
+        assert_eq!(years.last().map(|(n, _)| n.clone()), Some(None));
+        // every book's group read from an index alone, nothing sorted
+        let conn = index::open(&data).unwrap();
+        for grouping in GROUPINGS {
+            let text = format!("EXPLAIN QUERY PLAN {}", members_question(grouping, false).unwrap());
+            let plan: Vec<String> = conn.prepare(&text).unwrap().query_map([], |r| r.get::<_, String>(3)).unwrap().map(Result::unwrap).collect();
+            let plan = plan.join(" / ");
+            assert!(plan.contains("COVERING INDEX") && !plan.contains("TEMP B-TREE"), "{grouping}: {plan}");
+            // a few books: each found by its number
+            let text = format!("EXPLAIN QUERY PLAN {}", members_question(grouping, true).unwrap());
+            let plan: Vec<String> = conn.prepare(&text).unwrap().query_map(["[1]"], |r| r.get::<_, String>(3)).unwrap().map(Result::unwrap).collect();
+            let plan = plan.join(" / ");
+            assert!(!plan.contains("labels_found") && !["SCAN o", "SCAN a", "SCAN f", "SCAN l"].iter().any(|scan| plan.contains(scan)), "{grouping}: {plan}");
+        }
+        drop(conn);
+        // what is kept is read again once the index is written to (a tag given here by hand)
+        let before = by("tag", &all);
+        assert!(!before.groups.iter().any(|g| g.name.as_deref() == Some("Added by hand")));
+        index::open(&data).unwrap().execute("INSERT INTO labels (book, kind, value) SELECT book, 'tag', 'Added by hand' FROM book_order LIMIT 1", []).unwrap();
+        let after = by("tag", &all);
+        assert_eq!(after.groups.iter().find(|g| g.name.as_deref() == Some("Added by hand")).map(|g| g.count), Some(1));
+        // nothing answered: no group; a grouping not known: refused
+        let nothing = by("series", &question("nothing is called this", Filters::default(), "title", false));
+        assert!(nothing.groups.is_empty() && nothing.ids.is_empty());
+        assert_eq!(groups(&data, Some(&library), &all, "colour", NOW).unwrap_err().code, "unknownGrouping");
+        // the bytes: the counts, then the numbers, then the names
+        let grouped = by("series", &all);
+        let bytes = grouped.to_bytes().unwrap();
+        let word = |at: usize| u32::from_le_bytes(bytes[at..at + 4].try_into().unwrap()) as usize;
+        assert_eq!((word(0), word(4), word(8), word(12)), (GROUPED_LAYOUT as usize, grouped.groups.len(), grouped.ids.len(), 0));
+        assert_eq!(word(16), grouped.groups[0].count);
+        let numbers = 16 + 4 * grouped.groups.len();
+        assert_eq!(word(numbers) as i64, grouped.ids[0]);
+        let tail: serde_json::Value = serde_json::from_slice(&bytes[numbers + 4 * grouped.ids.len()..]).unwrap();
+        assert_eq!(tail["names"][0], "Discworld");
+        assert_eq!(tail["names"][grouped.groups.len() - 1], serde_json::Value::Null);
+        assert_eq!(tail["books"], grouped.books);
+        index::close(&data);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    /// An answer put in groups one way or the other.
+    fn grouped_for(conn: &Connection, asked: &Asked, by: &str, few: bool) -> Grouped {
+        grouped(conn, asked.clone(), by, few).unwrap()
+    }
+
     #[test]
     fn the_lists_of_series_and_authors_are_asked_a_page_at_a_time() {
         let (tmp, library, data) = grouped_library("groups-paged");
@@ -3604,6 +4106,16 @@ mod tests {
             groups.push(GroupQuestion { query: "tag:fantasy".into(), order: order.into(), from: 1, count: Some(5), ..Default::default() });
             groups.push(GroupQuestion { order: order.into(), language: Some("pl".into()), ..Default::default() });
         }
+        // the wall grouped (session 35 of version 0.8)
+        let mut walls: Vec<(Question, &str)> = Vec::new();
+        for by in GROUPINGS {
+            walls.push((question("", Filters::default(), "title", false), by));
+            walls.push((question("", Filters::default(), "added", true), by));
+            walls.push((question("pratchett", Filters::default(), "published", false), by));
+            walls.push((question("", filters(r#"{"tags":["Fantasy"],"read":"unread"}"#), "author", true), by));
+            walls.push((Question { language: Some("pl".into()), ..question("", Filters::default(), "series", false) }, by));
+        }
+        let grouped: Vec<serde_json::Value> = walls.iter().map(|(q, by)| serde_json::json!({ "question": q, "by": by, "answer": self::groups(&data, Some(&library), q, by, NOW).unwrap() })).collect();
         let series: Vec<serde_json::Value> = groups.iter().map(|q| serde_json::json!({ "question": q, "answer": series_list(&data, Some(&library), q, NOW).unwrap() })).collect();
         let authors: Vec<serde_json::Value> = groups.iter().map(|q| serde_json::json!({ "question": q, "answer": author_list(&data, Some(&library), q, NOW).unwrap() })).collect();
         let asked_lines: Vec<serde_json::Value> = [vec![], vec![id("Mort"), 9_999_999, id("The Hobbit"), id("Solaris")], books.iter().map(|b| b.id).collect()]
@@ -3619,6 +4131,7 @@ mod tests {
             "series": series,
             "authors": authors,
             "lines": asked_lines,
+            "grouped": grouped,
         });
         let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../src/testing/questions.json");
         if std::env::var_os("ARMARIUS_WRITE_QUESTIONS").is_some() {

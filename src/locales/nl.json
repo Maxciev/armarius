@@ -39,6 +39,26 @@
     "results_other": "{{count, number}} boeken voor ‘{{query}}’",
     "noMatch": "Geen boeken gevonden.",
     "sortBy": "Sorteren op",
+    "groupBy": "Groeperen op",
+    "group": {
+      "off": "Geen",
+      "tag": "Label",
+      "year": "Jaar",
+      "without": {
+        "series": "Geen reeks",
+        "author": "Geen auteur",
+        "tag": "Geen label",
+        "year": "Geen jaar"
+      }
+    },
+    "way": {
+      "newest": "Nieuwste eerst",
+      "oldest": "Oudste eerst",
+      "az": "A tot Z",
+      "za": "Z tot A",
+      "highest": "Hoogste eerst",
+      "lowest": "Laagste eerst"
+    },
     "sort": {
       "added": "Onlangs toegevoegd",
       "title": "Titel",

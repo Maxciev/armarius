@@ -57,6 +57,21 @@ function search(): HTMLInputElement {
   return screen.getByRole("searchbox", { name: "Search" }) as HTMLInputElement;
 }
 
+type User = ReturnType<typeof userEvent.setup>;
+
+/** The library in this order, from the head's one menu of orders. */
+async function orderBy(user: User, order: string) {
+  await user.click(screen.getByRole("button", { name: /^Sort by:/ }));
+  await user.click(screen.getByRole("menuitemradio", { name: order }));
+}
+
+/** The books read alone, from "Filters" (opened, then closed again). */
+async function onlyRead(user: User) {
+  await user.click(screen.getByRole("button", { name: /^Filters/ }));
+  await user.click(within(screen.getByRole("dialog", { name: "Filters" })).getByRole("button", { name: "Read" }));
+  await user.click(screen.getByRole("button", { name: /^Filters/ }));
+}
+
 /** Alt+Left, or Alt+Right: back and forward. */
 async function travel(user: ReturnType<typeof userEvent.setup>, back = true) {
   await user.keyboard(back ? "{Alt>}{ArrowLeft}{/Alt}" : "{Alt>}{ArrowRight}{/Alt}");
@@ -209,7 +224,7 @@ describe("going from page to page and back", () => {
   it("going back gives the search with its filters, as it was left", async () => {
     const { user } = await open();
     await user.type(search(), "Lark");
-    await user.click(screen.getByRole("button", { name: "Read", pressed: false }));
+    await onlyRead(user);
     await waitFor(() => expect(screen.getByText(/^\d+ books? for/)).toBeTruthy());
     const shown = screen.getByText(/^\d+ books? for/).textContent;
     await user.click(nav("Authors"));
@@ -217,7 +232,8 @@ describe("going from page to page and back", () => {
     await travel(user);
     expect(heading()).toBe("Library");
     expect(search().value).toBe("Lark");
-    expect(screen.getByRole("button", { name: "Read", pressed: true })).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: /^Filters/ }));
+    expect(within(screen.getByRole("dialog", { name: "Filters" })).getByRole("button", { name: "Read", pressed: true })).toBeTruthy();
     await waitFor(() => expect(screen.getByText(/^\d+ books? for/).textContent).toBe(shown));
   });
 
@@ -276,10 +292,61 @@ describe("the search", () => {
   });
 });
 
+describe("the wall grouped", () => {
+  /** The heads of the groups as read, each its name and how many books (the head kept at the top is not read twice). */
+  const heads = () => screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent?.replace(/^[▾▸◂]/, ""));
+
+  async function groupBy(user: User, by: string) {
+    await user.click(screen.getByRole("button", { name: /^Group by/ }));
+    await user.click(screen.getByRole("menuitemradio", { name: by }));
+  }
+
+  it("by series: each series with how many books, then the books with none, last; a group folds", async () => {
+    const { user, backend } = await open();
+    await groupBy(user, "Series");
+    await waitFor(() => expect(heads()).toEqual(["Lanterns4", "The Salt Roads4", "No series16"]));
+    expect(backend.asked("library_groups").slice(-1)[0]).toMatchObject({ by: "series" });
+    expect(screen.getByRole("button", { name: "Group by: Series" })).toBeTruthy();
+    expect(cover("Book 004")).toBeTruthy();
+
+    await user.click(screen.getByRole("button", { name: /^Lanterns/ }));
+    expect(screen.getByRole("button", { name: /^Lanterns/ }).getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("button", { name: /^Book 004/ })).toBeNull();
+    expect(cover("Book 001")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: /^Lanterns/ }));
+    expect(cover("Book 004")).toBeTruthy();
+  });
+
+  it("by tag: a book with two tags is drawn in both; the table is not grouped", async () => {
+    const books = madeUpBooks(6);
+    books[0].tags = ["fantasy", "history"];
+    const { user } = await open(new Backend(books));
+    await groupBy(user, "Tag");
+    await waitFor(() => expect(heads()).toEqual(["fantasy2", "history3", "mystery1", "poetry1"]));
+    expect(screen.getAllByRole("button", { name: /^(Read)?Book 001(?!\d)/ })).toHaveLength(2);
+    expect(screen.getByText(/^6 books · /)).toBeTruthy();
+
+    await user.click(screen.getByRole("radio", { name: "Table" }));
+    expect(screen.queryByRole("button", { name: /^Group by/ })).toBeNull();
+    expect(screen.queryAllByRole("heading", { level: 2 })).toEqual([]);
+  });
+
+  it("one order for the wall and the table, each both ways", async () => {
+    const { user } = await open();
+    await orderBy(user, "Title");
+    await user.click(screen.getByRole("button", { name: /^Sort by:/ }));
+    await user.click(screen.getByRole("menuitemradio", { name: "Z to A" }));
+    expect(screen.getByRole("button", { name: /^Sort by: Title, Z to A/ })).toBeTruthy();
+    await user.click(screen.getByRole("radio", { name: "Table" }));
+    expect(screen.getByRole("button", { name: /^Sort by: Title, Z to A/ })).toBeTruthy();
+    expect(screen.getByRole("columnheader", { name: /Title/ }).getAttribute("aria-sort")).toBe("descending");
+  });
+});
+
 describe("the wall with a choice", () => {
   it("Ctrl and Shift with a click choose books, Escape lets them go", async () => {
     const { user } = await open();
-    await user.click(screen.getByRole("button", { name: "Title" }));
+    await orderBy(user, "Title");
     await user.keyboard("{Control>}");
     await user.click(cover("Book 002"));
     await user.keyboard("{/Control}");
@@ -296,7 +363,7 @@ describe("the wall with a choice", () => {
   it("marks every book chosen in one command, which the bar can stop", async () => {
     // (the audit, "Everyday gestures": two commands per book, 40,000 for 20,000 books, and no way to stop)
     const { user, backend } = await open();
-    await user.click(screen.getByRole("button", { name: "Title" }));
+    await orderBy(user, "Title");
     await user.keyboard("{Control>}");
     for (const title of ["Book 002", "Book 003", "Book 004"]) await user.click(cover(title));
     await user.keyboard("{/Control}");
@@ -322,7 +389,7 @@ describe("the wall with a choice", () => {
     await user.click(document.body);
     await user.keyboard("{Control>}a{/Control}");
     expect(screen.getByText(`${backend.books.length} books chosen`)).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "Read", pressed: false }));
+    await onlyRead(user);
     const read = backend.books.filter((b) => b.read === "read").length;
     await waitFor(() => expect(screen.getByText(`${read} books chosen`)).toBeTruthy());
   });
@@ -346,7 +413,7 @@ describe("the wall with a choice", () => {
     // (the user says yes to the question)
     backend.answer("plugin:dialog|message", () => "Yes");
     const { user } = await open(backend);
-    await user.click(screen.getByRole("button", { name: "Title" }));
+    await orderBy(user, "Title");
     await user.pointer({ keys: "[MouseRight]", target: cover("Book 005") });
     await user.click(await screen.findByRole("menuitem", { name: /^Remove from the library/ }));
     expect(await screen.findByText(/The recycle bin did not take “Book 005”.*\.armarius\/bin/)).toBeTruthy();
@@ -358,7 +425,7 @@ describe("the wall with a choice", () => {
   it("one book marked read changes that book, and the library is not asked again", async () => {
     // (the audit: one book marked read read the whole library again, 432 s at 100,000 books)
     const { user, backend } = await open(new Backend(madeUpBooks(24).map((b) => ({ ...b, read: undefined }))));
-    await user.click(screen.getByRole("button", { name: "Title" }));
+    await orderBy(user, "Title");
     await user.pointer({ keys: "[MouseRight]", target: cover("Book 005") });
     await user.click(await screen.findByRole("menuitem", { name: "Mark as read" }));
     await waitFor(() => expect(within(cover("Book 005")).getByLabelText("Read")).toBeTruthy());
@@ -371,7 +438,7 @@ describe("the wall with a choice", () => {
 describe("a shelf", () => {
   it("is made from the books chosen, holds them, and a book is taken off it from its menu", async () => {
     const { user, backend } = await open();
-    await user.click(screen.getByRole("button", { name: "Title" }));
+    await orderBy(user, "Title");
     await user.keyboard("{Control>}");
     await user.click(cover("Book 001"));
     await user.click(cover("Book 002"));
@@ -400,9 +467,10 @@ describe("a smart shelf", () => {
     backend.shelves.push({ id: "shelf-1", name: "Lark's", search: { query: "Lark", filters: {} }, pinned: true, books: [], created: "2026-12-01T00:00:00Z" });
     const { user } = await open(backend);
     const offer = "Update “Lark's” with this search";
+    // (a search is kept as a shelf at the foot of "Filters")
     const shelvesMenu = async () => {
-      await user.click(within(document.querySelector<HTMLElement>("main.content")!).getByRole("button", { name: /^Shelves/ }));
-      return screen.getByRole("dialog", { name: "Shelves" });
+      await user.click(screen.getByRole("button", { name: /^Filters/ }));
+      return screen.getByRole("dialog", { name: "Filters" });
     };
 
     await user.click(await within(screen.getByRole("navigation", { name: "Main navigation" })).findByRole("button", { name: /^Lark's/ }));
@@ -430,7 +498,7 @@ describe("the reader's frame", () => {
     // (the reading engine itself is not drawn by jsdom: the book's file is refused, and the frame is what is tried)
     backend.answer("book_file", () => Promise.reject({ code: "bookFileMissing", detail: "EPUB" }));
     const { user, container } = await open(backend);
-    await user.click(screen.getByRole("button", { name: "Title" }));
+    await orderBy(user, "Title");
     await user.click(cover("Book 003"));
     await user.click(await within(container.querySelector<HTMLElement>(".book-layer")!).findByRole("button", { name: "Read" }));
 
@@ -494,7 +562,7 @@ describe("what happened, in one list", () => {
     backend.answer("book_file", () => Promise.reject({ code: "bookFileMissing", detail: "EPUB" }));
     backend.answer("reading_save_look", () => Promise.reject({ code: "io", detail: "disk full" }));
     const { user, container } = await open(backend);
-    await user.click(screen.getByRole("button", { name: "Title" }));
+    await orderBy(user, "Title");
     await user.click(cover("Book 003"));
     await user.click(await within(container.querySelector<HTMLElement>(".book-layer")!).findByRole("button", { name: "Read" }));
     const reader = container.querySelector<HTMLElement>(".reading-layer")!;
@@ -591,7 +659,7 @@ describe("what happened, in one list", () => {
     // (the index knows none of the books asked: the shelf comes back as it was)
     backend.answer("shelf_put", () => ({ ...backend.shelves[0], books: [] }));
     const { user } = await open(backend);
-    await user.click(screen.getByRole("button", { name: "Title" }));
+    await orderBy(user, "Title");
     await user.keyboard("{Control>}");
     await user.click(cover("Book 001"));
     await user.keyboard("{/Control}");
@@ -756,7 +824,7 @@ describe("what is being done, in one place", () => {
       return null;
     });
     const { user, container } = await open(backend);
-    await user.click(screen.getByRole("button", { name: "Title" }));
+    await orderBy(user, "Title");
     await user.click(cover("Book 003"));
     const book = container.querySelector<HTMLElement>(".book-layer")!;
     await user.click(await within(book).findByText("Convert"));
@@ -790,7 +858,7 @@ describe("the window shows what it asks", () => {
     // the lines of the covers drawn and of a screen ahead, not of the 600 books
     expect(linesAsked(backend).length).toBeGreaterThan(0);
     expect(linesAsked(backend).length).toBeLessThan(200);
-    await user.click(screen.getByRole("button", { name: "Title" }));
+    await orderBy(user, "Title");
     await waitFor(() => expect(cover("Book 001")).toBeTruthy());
     const before = linesAsked(backend).length;
 
@@ -847,7 +915,7 @@ describe("the window shows what it asks", () => {
     await waitFor(() => expect(last().query).toBe("Lark"));
     expect(last()).toMatchObject({ relevance: true, language: "en" });
     // (the stand-in ranks nothing: the order is chosen over words whose answer was not ranked)
-    await user.click(screen.getByRole("button", { name: "Author" }));
+    await orderBy(user, "Author");
     await waitFor(() => expect(last()).toMatchObject({ query: "Lark", order: "author", relevance: false, language: "en" }));
   });
 
