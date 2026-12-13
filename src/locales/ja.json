@@ -5,6 +5,7 @@
     "library": "ライブラリ",
     "series": "シリーズ",
     "authors": "著者",
+    "tags": "タグ",
     "toSort": "整理待ち",
     "missing": "未所持の本",
     "duplicates": "重複",
@@ -24,6 +25,7 @@
   "count": {
     "books_other": "{{count, number}} 冊",
     "authors_other": "著者 {{count, number}} 人",
+    "tags_other": "タグ {{count, number}} 件",
     "series_other": "{{count, number}} シリーズ",
     "folders_other": "{{count, number}} 個のフォルダー"
   },
@@ -91,6 +93,17 @@
     "byCycle": "サブシリーズ別に読む",
     "byCycleHint": "各サブシリーズはそれぞれの順番で並びます。番号はシリーズ内の番号です。",
     "laneAlt": "{{title}}（第 {{index}} 巻）"
+  },
+  "tags": {
+    "results_other": "「{{query}}」の検索結果：タグ {{count, number}} 件",
+    "sortAria": "タグの並べ替え",
+    "renameOpen": "名前を変更…",
+    "renameTitle": "タグ「{{name}}」の名前を変更",
+    "newName": "新しい名前",
+    "willChange": "変更される本：{{books}}",
+    "joins": "「{{name}}」はすでに {{has}} のタグです。2 つのタグは 1 つになります。変更される本：{{books}}。",
+    "rename": "名前を変更",
+    "join": "1 つにまとめる"
   },
   "errors": {
     "notCalibreLibrary": "このライブラリのカタログが見つかりません：{{detail}} に「metadata.db」がありません",
@@ -1351,6 +1364,7 @@
     "notUndone": "元に戻せませんでした",
     "notRedone": "やり直せませんでした",
     "editMany": "編集しました：{{books}}",
+    "tagRenamed": "タグ名を「{{name}}」に変更しました：{{books}}",
     "merge": "1 冊にまとめました：「{{name}}」",
     "attach": "ファイルを添付しました：「{{name}}」",
     "rename": "名前を変更しました：{{folders}}"

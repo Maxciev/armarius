@@ -5,6 +5,7 @@
     "library": "Библиотека",
     "series": "Серии",
     "authors": "Авторы",
+    "tags": "Метки",
     "toSort": "Навести порядок",
     "missing": "Недостающие книги",
     "duplicates": "Дубликаты",
@@ -30,6 +31,10 @@
     "authors_few": "{{count, number}} автора",
     "authors_many": "{{count, number}} авторов",
     "authors_other": "{{count, number}} автора",
+    "tags_one": "{{count, number}} метка",
+    "tags_few": "{{count, number}} метки",
+    "tags_many": "{{count, number}} меток",
+    "tags_other": "{{count, number}} метки",
     "series_one": "{{count, number}} серия",
     "series_few": "{{count, number}} серии",
     "series_many": "{{count, number}} серий",
@@ -115,6 +120,20 @@
     "byCycle": "Читать по циклам",
     "byCycleHint": "Каждый цикл в своём порядке. Номер — номер в серии.",
     "laneAlt": "{{title}}, № {{index}}"
+  },
+  "tags": {
+    "results_one": "{{count, number}} метка по запросу «{{query}}»",
+    "results_few": "{{count, number}} метки по запросу «{{query}}»",
+    "results_many": "{{count, number}} меток по запросу «{{query}}»",
+    "results_other": "{{count, number}} метки по запросу «{{query}}»",
+    "sortAria": "Сортировка меток",
+    "renameOpen": "Переименовать…",
+    "renameTitle": "Переименовать метку «{{name}}»",
+    "newName": "Новое имя",
+    "willChange": "Изменится: {{books}}",
+    "joins": "«{{name}}» уже метка у {{has}}: две метки станут одной. Изменится: {{books}}.",
+    "rename": "Переименовать",
+    "join": "Объединить"
   },
   "errors": {
     "notCalibreLibrary": "Каталог этой библиотеки не найден: файла «metadata.db» нет в {{detail}}",
@@ -1552,6 +1571,7 @@
     "notUndone": "Не удалось отменить",
     "notRedone": "Не удалось повторить",
     "editMany": "Изменено: {{books}}",
+    "tagRenamed": "Метка переименована в «{{name}}»: {{books}}",
     "merge": "Объединены в одну: «{{name}}»",
     "attach": "Файл добавлен: «{{name}}»",
     "rename": "Переименовано: {{folders}}"

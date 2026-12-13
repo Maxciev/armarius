@@ -5,7 +5,21 @@ import { foundStandIn } from "./devFound";
 import { facetsLocally, findLocally, type Shelf, type ShelfSearch } from "./finding";
 import type { Book } from "./types";
 import { splitAuthors } from "./library";
-import { askedBytes, askLocally, authorsLocally, groupedBytes, groupsLocally, linesLocally, seriesLocally, type GroupQuestion, type Grouping, type Question } from "./questions";
+import {
+  askedBytes,
+  askLocally,
+  authorsLocally,
+  groupedBytes,
+  groupsLocally,
+  linesLocally,
+  seriesLocally,
+  tagsLocally,
+  tagsRenamed,
+  tidyName,
+  type GroupQuestion,
+  type Grouping,
+  type Question,
+} from "./questions";
 import type { KnownReader } from "./readers";
 import { applied, unchanged, type Change } from "./editBooks";
 
@@ -466,6 +480,30 @@ export function installDevMock() {
           }
           return { changed, removed: [], libraryBin: [], failed: [], stopped };
         }
+        // a tag renamed, or made one with another (session 36): its books one every 5 ms, stopped as an edit is
+        case "tag_renaming":
+        case "tag_rename": {
+          const [from, to] = [tidyName(String(args?.from ?? "")), tidyName(String(args?.to ?? ""))];
+          if (!from || !to || from === to) throw { code: from === to ? "tagSame" : "tagEmpty", detail: to };
+          const all = ((await libraryView())?.books ?? []) as Book[];
+          const tagged = all.filter((b) => b.tags.includes(from));
+          if (cmd === "tag_renaming") return { books: tagged.length, joins: all.filter((b) => b.tags.includes(to)).length };
+          eachStopped = false;
+          const changed: Book[] = [];
+          let stopped = false;
+          for (const [at, book] of tagged.entries()) {
+            if (eachStopped) {
+              stopped = true;
+              break;
+            }
+            await new Promise((done) => setTimeout(done, 5));
+            const tags = tagsRenamed(book.tags, from, to) ?? book.tags;
+            manyEdits.set(book.id, { ...manyEdits.get(book.id), tags });
+            changed.push({ ...book, tags });
+            emit("books-each", [at + 1, tagged.length]);
+          }
+          return { changed, removed: [], libraryBin: [], failed: [], stopped };
+        }
         case "cancel_books_to_each":
           eachStopped = true;
           return null;
@@ -813,6 +851,8 @@ export function installDevMock() {
           return seriesLocally(((await libraryView())?.books ?? []) as unknown as Book[], args?.question as GroupQuestion);
         case "library_authors":
           return authorsLocally(((await libraryView())?.books ?? []) as unknown as Book[], args?.question as GroupQuestion);
+        case "library_tags":
+          return tagsLocally(((await libraryView())?.books ?? []) as unknown as Book[], args?.question as GroupQuestion);
         case "shelves":
           return Promise.all(keptShelves.map(shownShelf));
         case "shelf_create": {
@@ -1236,6 +1276,8 @@ export function installDevMock() {
         const ids = (args.books as { id: number }[]).map((b) => b.id);
         return { kind: cmd === "books_edit" ? "editMany" : String(args.what), ids, name: ids.length === 1 ? await titleOf(ids[0]) : "" };
       }
+      case "tag_rename":
+        return { kind: "tagRenamed", ids: [], name: tidyName(String(args.to)) };
       case "shelf_put":
         return { kind: args.on ? "shelfOn" : "shelfOff", ids: (args.books as number[]) ?? [], name: keptShelves.find((s) => s.id === args.id)?.name ?? "" };
       case "books_merge":
@@ -1282,7 +1324,7 @@ export function installDevMock() {
     const before = snapshot();
     const result = await answer(cmd, args);
     // (an edit of several books notes the books it changed, as the Rust side does: not those it left as they were, nor those after a Stop)
-    if (cmd === "books_edit") gesture.ids = (result as { changed: { id: number }[] }).changed.map((b) => b.id);
+    if (cmd === "books_edit" || cmd === "tag_rename") gesture.ids = (result as { changed: { id: number }[] }).changed.map((b) => b.id);
     if (!gesture.ids.length) return result;
     // a gesture made drops those taken back; the journal keeps fifty
     gestures.splice(0, gestures.length, ...gestures.filter((g) => g.done).slice(-49));

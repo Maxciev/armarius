@@ -1,4 +1,4 @@
-// What the right-click menus offer: on a book (or on the books chosen), a series, an author, a shelf.
+// What the right-click menus offer: on a book (or on the books chosen), a series, an author, a shelf, a tag.
 
 import type { TFunction } from "i18next";
 import type { Book, ReaderDevice } from "./types";
@@ -133,4 +133,18 @@ export function shelfMenu(t: TFunction, shelf: Shelf, act: ShelfMenuActions): Me
     { key: "pin", label: t("shelves.pinned"), checked: shelf.pinned, onSelect: () => act.pin(!shelf.pinned) },
     { key: "remove", label: t("shelves.remove"), danger: true, separated: true, onSelect: act.remove },
   ];
+}
+
+export interface TagMenuActions {
+  /** The Library, filtered on the tag. */
+  open: () => void;
+  /** Its name changed on every book that has it, or the tag made one with another. */
+  rename: () => void;
+}
+
+/** The menu of a tag, on the Tags page. */
+export function tagMenu(t: TFunction, editable: boolean, act: TagMenuActions): MenuItem[] {
+  const items: MenuItem[] = [{ key: "open", label: t("menu.open"), keys: keyName(t, "enter"), onSelect: act.open }];
+  if (editable) items.push({ key: "rename", label: t("tags.renameOpen"), keys: "F2", separated: true, onSelect: act.rename });
+  return items;
 }

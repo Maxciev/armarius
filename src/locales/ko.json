@@ -5,6 +5,7 @@
     "library": "서재",
     "series": "시리즈",
     "authors": "저자",
+    "tags": "태그",
     "toSort": "정리 대기",
     "missing": "빠진 책",
     "duplicates": "중복",
@@ -24,6 +25,7 @@
   "count": {
     "books_other": "책 {{count, number}}권",
     "authors_other": "저자 {{count, number}}명",
+    "tags_other": "태그 {{count, number}}개",
     "series_other": "시리즈 {{count, number}}개",
     "folders_other": "폴더 {{count, number}}개"
   },
@@ -91,6 +93,17 @@
     "byCycle": "하위 시리즈별로 읽기",
     "byCycleHint": "각 하위 시리즈는 고유한 순서로 정렬됩니다. 번호는 시리즈 내 번호입니다.",
     "laneAlt": "{{title}}, {{index}}권"
+  },
+  "tags": {
+    "results_other": "“{{query}}” 검색 결과: 태그 {{count, number}}개",
+    "sortAria": "태그 정렬",
+    "renameOpen": "이름 바꾸기…",
+    "renameTitle": "태그 “{{name}}” 이름 바꾸기",
+    "newName": "새 이름",
+    "willChange": "바뀌는 책: {{books}}",
+    "joins": "“{{name}}”은(는) 이미 {{has}}의 태그입니다. 두 태그가 하나가 됩니다. 바뀌는 책: {{books}}.",
+    "rename": "이름 바꾸기",
+    "join": "하나로 합치기"
   },
   "errors": {
     "notCalibreLibrary": "이 서재의 목록을 찾을 수 없습니다: {{detail}}에 “metadata.db”가 없습니다",
@@ -1351,6 +1364,7 @@
     "notUndone": "실행 취소할 수 없었습니다",
     "notRedone": "다시 실행할 수 없었습니다",
     "editMany": "편집함: {{books}}",
+    "tagRenamed": "태그 이름을 “{{name}}”(으)로 바꿈: {{books}}",
     "merge": "한 권으로 합침: “{{name}}”",
     "attach": "파일 첨부: “{{name}}”",
     "rename": "이름 바꿈: {{folders}}"

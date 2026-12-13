@@ -5,6 +5,7 @@
     "library": "Bibliothek",
     "series": "Reihen",
     "authors": "Autoren",
+    "tags": "Schlagwörter",
     "toSort": "Zu ordnen",
     "missing": "Fehlende Bücher",
     "duplicates": "Dubletten",
@@ -26,6 +27,8 @@
     "books_other": "{{count, number}} Bücher",
     "authors_one": "{{count, number}} Autor",
     "authors_other": "{{count, number}} Autoren",
+    "tags_one": "{{count, number}} Schlagwort",
+    "tags_other": "{{count, number}} Schlagwörter",
     "series_one": "{{count, number}} Reihe",
     "series_other": "{{count, number}} Reihen",
     "folders_one": "{{count, number}} Ordner",
@@ -99,6 +102,18 @@
     "byCycle": "Nach Zyklus lesen",
     "byCycleHint": "Jeder Zyklus in seiner eigenen Reihenfolge. Die Nummer ist die der Reihe.",
     "laneAlt": "{{title}}, Nr. {{index}}"
+  },
+  "tags": {
+    "results_one": "{{count, number}} Schlagwort für „{{query}}“",
+    "results_other": "{{count, number}} Schlagwörter für „{{query}}“",
+    "sortAria": "Schlagwörter sortieren",
+    "renameOpen": "Umbenennen…",
+    "renameTitle": "Schlagwort „{{name}}“ umbenennen",
+    "newName": "Neuer Name",
+    "willChange": "Wird geändert: {{books}}",
+    "joins": "„{{name}}“ ist schon das Schlagwort von {{has}}: Beide werden eins. Wird geändert: {{books}}.",
+    "rename": "Umbenennen",
+    "join": "Zusammenführen"
   },
   "errors": {
     "notCalibreLibrary": "Der Katalog dieser Bibliothek wurde nicht gefunden: „metadata.db“ fehlt in {{detail}}",
@@ -1418,6 +1433,7 @@
     "notUndone": "Das konnte nicht rückgängig gemacht werden",
     "notRedone": "Das konnte nicht wiederhergestellt werden",
     "editMany": "Bearbeitet: {{books}}",
+    "tagRenamed": "Schlagwort umbenannt in „{{name}}“: {{books}}",
     "merge": "Zu einem gemacht: „{{name}}“",
     "attach": "Datei angefügt: „{{name}}“",
     "rename": "Umbenannt: {{folders}}"

@@ -19,7 +19,21 @@ import { facetsLocally, findLocally, type Shelf, type ShelfSearch } from "../fin
 import type { Book, LibraryView, ReaderDevice } from "../types";
 import type { KnownReader } from "../readers";
 import { applied, unchanged, type Change } from "../editBooks";
-import { askedBytes, askLocally, authorsLocally, groupedBytes, groupsLocally, linesLocally, seriesLocally, type GroupQuestion, type Grouping, type Question } from "../questions";
+import {
+  askedBytes,
+  askLocally,
+  authorsLocally,
+  groupedBytes,
+  groupsLocally,
+  linesLocally,
+  seriesLocally,
+  tagsLocally,
+  tagsRenamed,
+  tidyName,
+  type GroupQuestion,
+  type Grouping,
+  type Question,
+} from "../questions";
 
 export interface Call {
   cmd: string;
@@ -230,6 +244,8 @@ export class Backend {
         return seriesLocally(this.books, args.question as GroupQuestion);
       case "library_authors":
         return authorsLocally(this.books, args.question as GroupQuestion);
+      case "library_tags":
+        return tagsLocally(this.books, args.question as GroupQuestion);
       case "shelves":
         return this.shelves.map((shelf) => this.shelfShown(shelf));
       case "shelf_create": {
@@ -314,6 +330,25 @@ export class Backend {
         });
         return { changed, removed: [], libraryBin: [], failed: [], stopped: false };
       }
+      // A tag renamed, or made one with another (session 36): on every book that has it
+      case "tag_renaming": {
+        const [from, to] = [tidyName(String(args.from)), tidyName(String(args.to))];
+        if (!from || !to || from === to) throw { code: from === to ? "tagSame" : "tagEmpty", detail: to };
+        return { books: this.books.filter((b) => b.tags.includes(from)).length, joins: this.books.filter((b) => b.tags.includes(to)).length };
+      }
+      case "tag_rename": {
+        const [from, to] = [tidyName(String(args.from)), tidyName(String(args.to))];
+        if (!from || !to || from === to) throw { code: from === to ? "tagSame" : "tagEmpty", detail: to };
+        const changed: Book[] = [];
+        this.books = this.books.map((book) => {
+          const tags = tagsRenamed(book.tags, from, to);
+          if (!tags) return book;
+          const now = { ...book, tags };
+          changed.push(now);
+          return now;
+        });
+        return { changed, removed: [], libraryBin: [], failed: [], stopped: false };
+      }
       // One book, its files, its folder (`folder/merge.rs`, `folder/names.rs`)
       case "books_compare": {
         const keep = this.book(args.keep);
@@ -378,7 +413,7 @@ export class Backend {
     return { books: this.books.map((b) => ({ ...b })), shelves: this.shelves.map((s) => ({ ...s, books: [...s.books] })) };
   }
 
-  private gestureOf(cmd: string, args: Record<string, unknown>): { kind: string; ids: number[]; shelf?: string } | null {
+  private gestureOf(cmd: string, args: Record<string, unknown>): { kind: string; ids: number[]; shelf?: string; name?: string } | null {
     switch (cmd) {
       case "book_update":
         return { kind: "edit", ids: [Number(args.id)] };
@@ -394,6 +429,8 @@ export class Backend {
         return { kind: String(args.what), ids: (args.books as { id: number }[]).map((b) => b.id) };
       case "books_edit":
         return { kind: "editMany", ids: (args.books as { id: number }[]).map((b) => b.id) };
+      case "tag_rename":
+        return { kind: "tagRenamed", ids: [], name: tidyName(String(args.to)) };
       case "shelf_put":
         return { kind: args.on ? "shelfOn" : "shelfOff", ids: (args.books as number[]) ?? [], shelf: String(args.id) };
       case "books_merge":
@@ -406,7 +443,7 @@ export class Backend {
     return null;
   }
 
-  private note(gesture: { kind: string; ids: number[]; shelf?: string }, before: Snapshot) {
+  private note(gesture: { kind: string; ids: number[]; shelf?: string; name?: string }, before: Snapshot) {
     // (books made one are named by the one kept, as the Rust side names them)
     const one = gesture.ids.length === 1 || gesture.kind === "merge" ? before.books.find((b) => b.id === gesture.ids[0]) : undefined;
     const shelf = gesture.shelf ? before.shelves.find((s) => s.id === gesture.shelf) : undefined;
@@ -415,7 +452,7 @@ export class Backend {
     this.gestures.splice(0, this.gestures.length, ...kept);
     this.gestures.push({
       number: (this.gestures[this.gestures.length - 1]?.number ?? 0) + 1,
-      what: { kind: gesture.kind, count: gesture.ids.length, name: shelf?.name ?? one?.title ?? "" },
+      what: { kind: gesture.kind, count: gesture.ids.length, name: gesture.name ?? shelf?.name ?? one?.title ?? "" },
       ids: gesture.ids,
       before,
       after: this.snapshot(),
@@ -459,7 +496,7 @@ export class Backend {
         const answered = own ? own(args) : this.ownAnswer(cmd, args);
         const note = <T>(result: T) => {
           // (an edit of several books notes the books it changed, as the Rust side does)
-          if (cmd === "books_edit") gesture.ids = (result as { changed: Book[] }).changed.map((b) => b.id);
+          if (cmd === "books_edit" || cmd === "tag_rename") gesture.ids = (result as { changed: Book[] }).changed.map((b) => b.id);
           if (gesture.ids.length) this.note(gesture, before);
           return result;
         };

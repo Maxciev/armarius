@@ -5,6 +5,7 @@
     "library": "Biblioteca",
     "series": "Series",
     "authors": "Autores",
+    "tags": "Etiquetas",
     "toSort": "Por ordenar",
     "missing": "Libros que faltan",
     "duplicates": "Duplicados",
@@ -28,6 +29,9 @@
     "authors_one": "{{count, number}} autor",
     "authors_many": "{{count, number}} autores",
     "authors_other": "{{count, number}} autores",
+    "tags_one": "{{count, number}} etiqueta",
+    "tags_many": "{{count, number}} etiquetas",
+    "tags_other": "{{count, number}} etiquetas",
     "series_one": "{{count, number}} serie",
     "series_many": "{{count, number}} series",
     "series_other": "{{count, number}} series",
@@ -107,6 +111,19 @@
     "byCycle": "Leer por ciclo",
     "byCycleHint": "Cada ciclo en su propio orden. El número es el de la serie.",
     "laneAlt": "{{title}}, n.º {{index}}"
+  },
+  "tags": {
+    "results_one": "{{count, number}} etiqueta para «{{query}}»",
+    "results_many": "{{count, number}} etiquetas para «{{query}}»",
+    "results_other": "{{count, number}} etiquetas para «{{query}}»",
+    "sortAria": "Ordenar las etiquetas",
+    "renameOpen": "Cambiar nombre…",
+    "renameTitle": "Cambiar el nombre de la etiqueta «{{name}}»",
+    "newName": "Nombre nuevo",
+    "willChange": "Cambiarán: {{books}}",
+    "joins": "«{{name}}» ya es la etiqueta de {{has}}: las dos serán una. Cambiarán: {{books}}.",
+    "rename": "Cambiar nombre",
+    "join": "Unirlas"
   },
   "errors": {
     "notCalibreLibrary": "No se encontró el catálogo de esta biblioteca: falta «metadata.db» en {{detail}}",
@@ -1485,6 +1502,7 @@
     "notUndone": "No se pudo deshacer",
     "notRedone": "No se pudo rehacer",
     "editMany": "Editados: {{books}}",
+    "tagRenamed": "Etiqueta renombrada «{{name}}»: {{books}}",
     "merge": "Hechos uno: «{{name}}»",
     "attach": "Archivo adjuntado: «{{name}}»",
     "rename": "Renombradas: {{folders}}"

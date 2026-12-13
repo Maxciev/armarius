@@ -5,6 +5,7 @@
     "library": "書庫",
     "series": "系列",
     "authors": "作者",
+    "tags": "標籤",
     "toSort": "待整理",
     "missing": "缺少的書",
     "duplicates": "重複項",
@@ -24,6 +25,7 @@
   "count": {
     "books_other": "{{count, number}} 本書",
     "authors_other": "{{count, number}} 位作者",
+    "tags_other": "{{count, number}} 個標籤",
     "series_other": "{{count, number}} 個系列",
     "folders_other": "{{count, number}} 個資料夾"
   },
@@ -91,6 +93,17 @@
     "byCycle": "依子系列閱讀",
     "byCycleHint": "每個子系列依其自身順序排列。編號為系列中的編號。",
     "laneAlt": "{{title}}，第 {{index}} 集"
+  },
+  "tags": {
+    "results_other": "「{{query}}」的搜尋結果：{{count, number}} 個標籤",
+    "sortAria": "標籤排序",
+    "renameOpen": "重新命名…",
+    "renameTitle": "重新命名標籤「{{name}}」",
+    "newName": "新名稱",
+    "willChange": "將變更：{{books}}",
+    "joins": "「{{name}}」已是 {{has}} 的標籤：兩個標籤將合為一個。將變更：{{books}}。",
+    "rename": "重新命名",
+    "join": "合為一個"
   },
   "errors": {
     "notCalibreLibrary": "找不到此書庫的資料庫：{{detail}} 中沒有「metadata.db」",
@@ -1351,6 +1364,7 @@
     "notUndone": "無法復原",
     "notRedone": "無法重做",
     "editMany": "已編輯：{{books}}",
+    "tagRenamed": "標籤已重新命名為「{{name}}」：{{books}}",
     "merge": "已合為一本：「{{name}}」",
     "attach": "已附加檔案：「{{name}}」",
     "rename": "已重新命名：{{folders}}"

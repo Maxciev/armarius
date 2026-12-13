@@ -5,6 +5,7 @@
     "library": "Bibliothèque",
     "series": "Séries",
     "authors": "Auteurs",
+    "tags": "Étiquettes",
     "toSort": "À organiser",
     "missing": "Livres manquants",
     "duplicates": "Doublons",
@@ -28,6 +29,9 @@
     "authors_one": "{{count, number}} auteur",
     "authors_many": "{{count, number}} auteurs",
     "authors_other": "{{count, number}} auteurs",
+    "tags_one": "{{count, number}} étiquette",
+    "tags_many": "{{count, number}} étiquettes",
+    "tags_other": "{{count, number}} étiquettes",
     "series_one": "{{count, number}} série",
     "series_many": "{{count, number}} séries",
     "series_other": "{{count, number}} séries",
@@ -107,6 +111,19 @@
     "byCycle": "Lire par cycle",
     "byCycleHint": "Chaque cycle dans son ordre. Le numéro est celui de la série.",
     "laneAlt": "{{title}}, n° {{index}}"
+  },
+  "tags": {
+    "results_one": "{{count, number}} étiquette pour « {{query}} »",
+    "results_many": "{{count, number}} étiquettes pour « {{query}} »",
+    "results_other": "{{count, number}} étiquettes pour « {{query}} »",
+    "sortAria": "Trier les étiquettes",
+    "renameOpen": "Renommer…",
+    "renameTitle": "Renommer l’étiquette « {{name}} »",
+    "newName": "Nouveau nom",
+    "willChange": "À modifier : {{books}}",
+    "joins": "« {{name}} » est déjà l’étiquette de {{has}} : les deux n’en feront qu’une. À modifier : {{books}}.",
+    "rename": "Renommer",
+    "join": "N’en faire qu’une"
   },
   "errors": {
     "notCalibreLibrary": "Le catalogue de cette bibliothèque est introuvable : « metadata.db » manque dans {{detail}}",
@@ -1485,6 +1502,7 @@
     "notUndone": "Ceci n’a pas pu être annulé",
     "notRedone": "Ceci n’a pas pu être rétabli",
     "editMany": "Modifiés : {{books}}",
+    "tagRenamed": "Étiquette renommée « {{name}} » : {{books}}",
     "merge": "Réunis en un : « {{name}} »",
     "attach": "Fichier joint : « {{name}} »",
     "rename": "Renommés : {{folders}}"

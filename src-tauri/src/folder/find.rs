@@ -2315,6 +2315,150 @@ pub fn author_list(data: &Path, library: Option<&Path>, question: &GroupQuestion
     })
 }
 
+// ---------------------------------------------------------------- The list of tags
+
+/// How many of a tag's last books are looked at for the three covers of its card (`tag_list`).
+const COVERS_LOOKED_AT: i64 = 24;
+
+/// One tag, as its list shows it.
+#[derive(Serialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct TagLine {
+    /// As the cards write it: a tag written with other capitals is another.
+    pub name: String,
+    pub books: i64,
+    /// Three of its books, the last the index was given first, those another card of the page
+    /// shows left for others (their covers: `lines`).
+    pub firsts: Vec<i64>,
+}
+
+/// The library's tags, each with how many books have it, in an order, those found by what is
+/// typed: a word by the tag's name (inside a word too, as on the Authors page), a field
+/// (`author:tolkien`, `year:1990`…) by its books, a tag of a book the field finds.
+///
+/// Nothing is added to the index for it: a tag's count is the filters' (`facet_counts`, kept as
+/// the books change), its books those of the labels' index (`labels_found`), and its key of order
+/// is made here, at each question, for every tag (a few hundred, a few thousand in the largest
+/// libraries: see the journal, "A page of tags"), as the wall grouped by tag makes its own. Only
+/// the page asked is read whole.
+pub fn tag_list(data: &Path, library: Option<&Path>, question: &GroupQuestion, now: i64) -> AppResult<Listed<TagLine>> {
+    let by_size = match question.order.as_str() {
+        "name" => false,
+        "size" => true,
+        other => return Err(AppError::new("unknownOrder", other)),
+    };
+    ordered_in(data, question.language.as_deref());
+    let conn = index::open(data)?;
+    if stale(&conn) {
+        return Err(AppError::new("searchNotReady", ""));
+    }
+    let mut tags: Vec<(String, i64)> =
+        conn.prepare_cached("SELECT value, books FROM facet_counts WHERE kind = 'tag' AND books > 0")?.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<Result<_, _>>()?;
+    let (words, rest) = group_words(&question.query);
+    if !rest.is_empty() {
+        let by_books = tags_named_in(&conn, data, library, &rest, now)?;
+        tags.retain(|(name, _)| by_books.contains(name));
+    }
+    if !words.is_empty() {
+        tags.retain(|(name, _)| named_by(name, &words));
+    }
+    let made = keys(&conn);
+    let mut keyed: Vec<(Vec<u8>, String, i64)> = tags.into_par_iter().map(|(name, books)| (made.key(&name), name, books)).collect();
+    if by_size {
+        keyed.par_sort_unstable_by(|a, b| b.2.cmp(&a.2).then_with(|| a.0.cmp(&b.0)).then_with(|| a.1.cmp(&b.1)));
+    } else {
+        keyed.par_sort_unstable_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
+    }
+    let total = keyed.len();
+    let page = keyed.into_iter().skip(question.from).take(question.count.unwrap_or(usize::MAX));
+    // three books of each, read backwards from the labels' index (no book sorted): the last given
+    // to the index not yet shown by a card before it on the page, among its last COVERS_LOOKED_AT
+    // (tags that share their books, "Science Fiction" and "Star Wars", would show the same covers)
+    let mut firsts = conn.prepare_cached("SELECT book FROM labels WHERE kind = 'tag' AND value = ?1 ORDER BY book DESC LIMIT ?2")?;
+    let mut shown: HashSet<i64> = HashSet::new();
+    let rows = page
+        .map(|(_, name, books)| {
+            let last: Vec<i64> = firsts.query_map(params![&name, COVERS_LOOKED_AT], |r| r.get(0))?.collect::<Result<_, _>>()?;
+            let mut chosen: Vec<i64> = last.iter().copied().filter(|book| !shown.contains(book)).take(3).collect();
+            // (too few books not shown yet: the last ones, shown or not)
+            for book in &last {
+                if chosen.len() >= 3.min(last.len()) {
+                    break;
+                }
+                if !chosen.contains(book) {
+                    chosen.push(*book);
+                }
+            }
+            shown.extend(&chosen);
+            Ok(TagLine { name, books, firsts: chosen })
+        })
+        .collect::<AppResult<_>>()?;
+    Ok(Listed { total, rows })
+}
+
+/// The tags of the books a query finds (see `named_in`): for many books, each one's tags as the wall
+/// grouped by tag keeps them (`Members`, read once until the index is written to); for a few, their
+/// labels read by their numbers.
+fn tags_named_in(conn: &Connection, data: &Path, library: Option<&Path>, query: &str, now: i64) -> AppResult<HashSet<String>> {
+    let written = index::writes();
+    let asked = matching(conn, library, query, &Filters::default(), now)?;
+    let ids = asked.ids(conn)?;
+    // (many books: each book's tags, as the wall grouped by tag keeps them, made and kept here if
+    // they are not; a few: their labels by number)
+    let members = match kept_members(data, "tag", written) {
+        Some(members) => Some(members),
+        None => {
+            let library_books: usize = conn.query_row("SELECT books FROM facet_counts WHERE kind = 'all' AND value = 'books'", [], |r| r.get::<_, i64>(0)).unwrap_or(0).max(0) as usize;
+            if ids.len() * WALKED_FROM < library_books {
+                None
+            } else {
+                let members = Arc::new(Members::of(conn, "tag")?);
+                keep_members(data, "tag", written, members.clone());
+                Some(members)
+            }
+        }
+    };
+    if let Some(members) = members {
+        let mut met = vec![false; members.names.len()];
+        for id in ids {
+            let book = id as usize;
+            if let (Some(from), Some(to)) = (members.from.get(book), members.from.get(book + 1)) {
+                for group in &members.of[*from as usize..*to as usize] {
+                    met[*group as usize] = true;
+                }
+            }
+        }
+        return Ok(members.names.iter().zip(met).filter(|(_, met)| *met).map(|(name, _)| name.clone()).collect());
+    }
+    let numbers = serde_json::to_string(&ids).map_err(|e| AppError::new("internal", e))?;
+    // (`+l.kind`: each book's labels by number, not every tag's for each book)
+    let mut stmt = conn.prepare_cached("SELECT l.value FROM json_each(?1) j CROSS JOIN labels l ON l.book = j.value WHERE +l.kind = 'tag'")?;
+    let mut names = HashSet::new();
+    let mut rows = stmt.query([&numbers])?;
+    while let Some(row) = rows.next()? {
+        // (a tag's name copied once, for the first of its books found)
+        let name = row.get_ref(0)?.as_str().map_err(|e| AppError::new("internal", e))?;
+        if !names.contains(name) {
+            names.insert(name.to_string());
+        }
+    }
+    Ok(names)
+}
+
+/// The books that have this tag, as the cards write it: each one's number and its card's id
+/// (what says the number still names that book when it is written), by number.
+pub fn tag_books(data: &Path, tag: &str) -> AppResult<Vec<(i64, String)>> {
+    let conn = index::open(data)?;
+    let mut stmt = conn.prepare_cached("SELECT b.id, b.uuid FROM labels l JOIN books b ON b.id = l.book WHERE l.kind = 'tag' AND l.value = ?1 ORDER BY l.book")?;
+    Ok(stmt.query_map([tag], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<Result<_, _>>()?)
+}
+
+/// How many books have this tag (0 for a tag no book has).
+pub fn tag_count(data: &Path, tag: &str) -> AppResult<i64> {
+    let conn = index::open(data)?;
+    Ok(conn.prepare_cached("SELECT books FROM facet_counts WHERE kind = 'tag' AND value = ?1")?.query_row([tag], |r| r.get(0)).unwrap_or(0).max(0))
+}
+
 /// The books' numbers of these reading keys (their cards' identities, `uuid`), each key with its
 /// book: what the reading tabs are kept by. A key the index does not hold has none.
 pub fn numbers_of(data: &Path, uuids: &[String]) -> AppResult<Vec<(String, i64)>> {
@@ -4015,6 +4159,53 @@ mod tests {
     /// An answer put in groups one way or the other.
     fn grouped_for(conn: &Connection, asked: &Asked, by: &str, few: bool) -> Grouped {
         grouped(conn, asked.clone(), by, few).unwrap()
+    }
+
+    #[test]
+    fn the_list_of_tags_is_asked_a_page_at_a_time() {
+        let (tmp, library, data) = library("tags-asked");
+        // (a tag written with other capitals is another)
+        put(&library, "Robin Hobb/Assassin", &|c| {
+            c.title = "Assassin's Apprentice".into();
+            c.tags = vec!["fantasy".into(), "Épique".into()];
+        });
+        index::scan(&library, &data, |_, _| {}).unwrap();
+        let ask = |query: &str, order: &str, from: usize, count: usize| -> (usize, Vec<String>) {
+            let question = GroupQuestion { query: query.into(), order: order.into(), language: Some("en".into()), from, count: Some(count) };
+            let listed = tag_list(&data, Some(&library), &question, NOW).unwrap();
+            (listed.total, listed.rows.into_iter().map(|r| r.name).collect())
+        };
+        let all = |query: &str, order: &str| ask(query, order, 0, 100).1;
+        assert_eq!(all("", "name"), ["Épique", "Fantasy", "fantasy", "Humour", "Science-fiction"]);
+        assert_eq!(all("", "size"), ["Fantasy", "Épique", "fantasy", "Humour", "Science-fiction"]);
+        // some rows of them, and how many in all
+        assert_eq!(ask("", "name", 1, 2), (5, vec!["Fantasy".to_string(), "fantasy".to_string()]));
+        assert_eq!(ask("", "size", 4, 10), (5, vec!["Science-fiction".to_string()]));
+        // a word by the tag's name, inside a word too, without accents or capitals; a word left out
+        assert_eq!(all("anta", "name"), ["Fantasy", "fantasy"]);
+        assert_eq!(all("epiq", "name"), ["Épique"]);
+        assert_eq!(all("-fantasy", "name"), ["Épique", "Humour", "Science-fiction"]);
+        // a field by the books: the tags of the books it finds
+        assert_eq!(all("author:tolkien", "name"), ["Fantasy"]);
+        assert_eq!(all("author:hobb", "size"), ["Épique", "fantasy"]);
+        assert_eq!(all("hum author:pratchett", "name"), ["Humour"]);
+        assert!(all("nothing is called this", "name").is_empty());
+        // each row: its count, and three of its books, the last given to the index first
+        let fantasy = tag_list(&data, Some(&library), &GroupQuestion { order: "size".into(), count: Some(1), ..Default::default() }, NOW).unwrap().rows.remove(0);
+        let books = tag_books(&data, "Fantasy").unwrap();
+        assert_eq!((fantasy.name.as_str(), fantasy.books, books.len()), ("Fantasy", 3, 3));
+        let mut last: Vec<i64> = books.iter().map(|(id, _)| *id).collect();
+        last.reverse();
+        assert_eq!(fantasy.firsts, last);
+        // (a card leaves the books a card before it shows to the cards after: "Fantasy" first, then
+        // "fantasy", whose one book it does not share, then "Humour", whose one book is Fantasy's)
+        let page = tag_list(&data, Some(&library), &GroupQuestion { order: "size".into(), count: Some(5), ..Default::default() }, NOW).unwrap();
+        assert!(page.rows.iter().all(|r| r.firsts.len() == usize::try_from(r.books).unwrap().min(3)));
+        assert_eq!(page.rows.iter().find(|r| r.name == "Humour").map(|r| r.firsts.len()), Some(1));
+        assert_eq!((tag_count(&data, "Fantasy").unwrap(), tag_count(&data, "fantasy").unwrap(), tag_count(&data, "Nothing").unwrap()), (3, 1, 0));
+        assert!(tag_list(&data, Some(&library), &GroupQuestion { order: "largest".into(), ..Default::default() }, NOW).is_err());
+        index::close(&data);
+        let _ = fs::remove_dir_all(&tmp);
     }
 
     #[test]

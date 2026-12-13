@@ -5,6 +5,7 @@
     "library": "Kitaplık",
     "series": "Seriler",
     "authors": "Yazarlar",
+    "tags": "Etiketler",
     "toSort": "Düzenlenecekler",
     "missing": "Eksik kitaplar",
     "duplicates": "Kopyalar",
@@ -26,6 +27,8 @@
     "books_other": "{{count, number}} kitap",
     "authors_one": "{{count, number}} yazar",
     "authors_other": "{{count, number}} yazar",
+    "tags_one": "{{count, number}} etiket",
+    "tags_other": "{{count, number}} etiket",
     "series_one": "{{count, number}} seri",
     "series_other": "{{count, number}} seri",
     "folders_one": "{{count, number}} klasör",
@@ -99,6 +102,18 @@
     "byCycle": "Döngüye göre oku",
     "byCycleHint": "Her döngü kendi sırasında. Numara, serideki numaradır.",
     "laneAlt": "{{title}}, {{index}}. kitap"
+  },
+  "tags": {
+    "results_one": "“{{query}}” için {{count, number}} etiket",
+    "results_other": "“{{query}}” için {{count, number}} etiket",
+    "sortAria": "Etiketleri sırala",
+    "renameOpen": "Yeniden adlandır…",
+    "renameTitle": "“{{name}}” etiketini yeniden adlandır",
+    "newName": "Yeni ad",
+    "willChange": "Değişecek: {{books}}",
+    "joins": "“{{name}}” zaten {{has}} etiketi: ikisi tek etiket olur. Değişecek: {{books}}.",
+    "rename": "Yeniden adlandır",
+    "join": "Birleştir"
   },
   "errors": {
     "notCalibreLibrary": "Bu kitaplığın kataloğu bulunamadı: {{detail}} içinde “metadata.db” yok",
@@ -1418,6 +1433,7 @@
     "notUndone": "Bu geri alınamadı",
     "notRedone": "Bu yinelenemedi",
     "editMany": "Düzenlendi: {{books}}",
+    "tagRenamed": "Etiketin yeni adı “{{name}}”: {{books}}",
     "merge": "Tek kitap yapıldı: “{{name}}”",
     "attach": "Dosya eklendi: “{{name}}”",
     "rename": "Yeniden adlandırıldı: {{folders}}"

@@ -5,6 +5,7 @@
     "library": "ספרייה",
     "series": "סדרות",
     "authors": "מחברים",
+    "tags": "תגיות",
     "toSort": "לסידור",
     "missing": "ספרים חסרים",
     "duplicates": "כפילויות",
@@ -30,6 +31,10 @@
     "authors_two": "שני מחברים",
     "authors_many": "{{count, number}} מחברים",
     "authors_other": "{{count, number}} מחברים",
+    "tags_one": "תגית אחת",
+    "tags_two": "שתי תגיות",
+    "tags_many": "{{count, number}} תגיות",
+    "tags_other": "{{count, number}} תגיות",
     "series_one": "סדרה אחת",
     "series_two": "שתי סדרות",
     "series_many": "{{count, number}} סדרות",
@@ -115,6 +120,20 @@
     "byCycle": "קריאה לפי תת-סדרה",
     "byCycleHint": "כל תת-סדרה בסדר משלה. המספר הוא המספר בסדרה.",
     "laneAlt": "{{title}}, מס׳ {{index}}"
+  },
+  "tags": {
+    "results_one": "תגית אחת עבור “{{query}}”",
+    "results_two": "שתי תגיות עבור “{{query}}”",
+    "results_many": "{{count, number}} תגיות עבור “{{query}}”",
+    "results_other": "{{count, number}} תגיות עבור “{{query}}”",
+    "sortAria": "מיון תגיות",
+    "renameOpen": "שינוי שם…",
+    "renameTitle": "שינוי שם התגית „{{name}}”",
+    "newName": "שם חדש",
+    "willChange": "ישתנו: {{books}}",
+    "joins": "„{{name}}” היא כבר התגית של {{has}}: שתי התגיות יהיו אחת. ישתנו: {{books}}.",
+    "rename": "שינוי שם",
+    "join": "איחוד"
   },
   "errors": {
     "notCalibreLibrary": "קטלוג הספרייה לא נמצא: הקובץ “metadata.db” חסר ב-{{detail}}",
@@ -1496,6 +1515,7 @@
     "notUndone": "לא ניתן היה לבטל",
     "notRedone": "לא ניתן היה לבצע מחדש",
     "editMany": "נערכו: {{books}}",
+    "tagRenamed": "שם התגית שונה ל„{{name}}”: {{books}}",
     "merge": "אוחדו לאחד: „{{name}}”",
     "attach": "קובץ צורף: „{{name}}”",
     "rename": "שונה שם: {{folders}}"
