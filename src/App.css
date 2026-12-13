@@ -4331,6 +4331,18 @@ body.resizing-columns {
   color: var(--muted);
   min-height: 1lh;
 }
+/* a tag renamed, or made one with another (`TagsPage.tsx`): its new name, then what it will do */
+.rename-tag {
+  width: min(480px, 100%);
+  display: grid;
+  gap: var(--space-7);
+  padding: var(--space-12);
+  box-shadow: var(--shadow-high);
+}
+.rename-tag h2 {
+  margin: 0;
+  font-size: var(--text-xl);
+}
 .hang:focus {
   outline: none;
 }

@@ -130,7 +130,6 @@ Everything under "Finding" stands on this.
 Done on 2026-12-02 (see the journal): every field searched, by field for those who want it, a wrong letter forgiven; filters that add up; shelves made by hand and smart shelves, kept with the library.
 
 - To try in the application's window on a real library: the first start after the update reads every card once more, to fill the search. Since 2026-12-03 the window no longer waits for it, one reading is made however many ask, and one that fails leaves the books the index had (see the journal); its progress and its failure are shown since "Fast in the window" (2026-12-03), tried with a stand-in only.
-- The wall grouped by series, author, tag or year; a Tags page.
 
 ### The first opening, and what Armarius says
 

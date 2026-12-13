@@ -43,7 +43,7 @@ import { EditBooks } from "./components/EditBooks";
 import { MergeBooks } from "./components/MergeBooks";
 import { editBooks } from "./editBooks";
 import { useGroupBooks, useReaders, useSettings } from "./useShared";
-import { HomePage, MissingPage, Palette, Notices, PageFrame, ReaderPage, SettingsPage, SortPage, Welcome, WithWords, loadHomePage, readAhead } from "./components/Pages";
+import { HomePage, MissingPage, Palette, Notices, PageFrame, ReaderPage, SettingsPage, SortPage, TagsPage, Welcome, WithWords, loadHomePage, readAhead } from "./components/Pages";
 import { useOpening } from "./useHomePage";
 
 // The window: which page is shown (the routing), the keys, and what every page shares (the library
@@ -367,6 +367,10 @@ function App() {
                             <AuthorsList lib={lib} lines={lines} events={events} query={words} onOpen={openAuthor} onMenu={(name, at) => void openAuthorMenu(name, at)} scrollRef={scrollRef} />
                           )}
                         </WithWords>
+                      ) : page.kind === "tags" ? (
+                        <Suspense fallback={<PageFrame title={t("nav.tags")} />}>
+                          <WithWords>{(words) => <TagsPage {...{ lib, lines, events, library, actions, setView, setMenu, scrollRef }} editable={!!editable} query={words} />}</WithWords>
+                        </Suspense>
                       ) : page.kind === "serie" && current ? (
                         <SeriesPage
                           lib={lib}

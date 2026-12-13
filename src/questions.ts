@@ -111,6 +111,21 @@ export interface AuthorLine {
   firsts: number[];
 }
 
+/** One tag, as the Tags page shows it (`library_tags`). */
+export interface TagLine {
+  /** As the cards write it: a tag written with other capitals is another. */
+  name: string;
+  books: number;
+  /** Three of its books, the last given to the index first. */
+  firsts: number[];
+}
+
+/** What renaming a tag would do (`tag_renaming`): the books that have it, and those that have the new name already (more than 0: the two become one). */
+export interface TagRenaming {
+  books: number;
+  joins: number;
+}
+
 /** Some rows of a list, and how many it has in all. */
 export interface Listed<T> {
   total: number;
@@ -456,6 +471,61 @@ export function authorsLocally(books: Book[], question: GroupQuestion, now = Dat
     rows.map(({ name, sort, books, series, firstYear, lastYear, firsts }): AuthorLine => ({ name, sort, books, series, firstYear, lastYear, firsts })),
     question,
   );
+}
+
+/**
+ * The tags of these books, as `tag_list` in `find.rs` answers: a tag as the cards write it, a word
+ * by its name, a field by its books; three books of each, the last given to the index first, those
+ * a card before it on the page shows left for others (among its last 24).
+ */
+export function tagsLocally(books: Book[], question: GroupQuestion, now = Date.now()): Listed<TagLine> {
+  const groups = new Map<string, number[]>();
+  for (const book of books) {
+    for (const tag of new Set(book.tags)) {
+      const own = groups.get(tag);
+      if (own) own.push(book.id);
+      else groups.set(tag, [book.id]);
+    }
+  }
+  let rows: TagLine[] = [...groups].map(([name, ids]) => ({ name, books: ids.length, firsts: [...ids].sort((a, b) => b - a).slice(0, 24) }));
+  if (question.query.trim()) {
+    const { words, rest } = groupWords(question.query);
+    const found = rest ? new Set(findLocally(books, rest, {}, [], now)) : null;
+    const byBooks = found ? new Set(books.filter((b) => found.has(b.id)).flatMap((b) => b.tags)) : null;
+    rows = rows.filter((row) => namedBy(row.name, words) && (!byBooks || byBooks.has(row.name)));
+  }
+  rows.sort(
+    groupOrder(
+      question,
+      (r) => r.name,
+      (r) => r.name,
+      (r) => r.books,
+    ),
+  );
+  const listed = page(rows, question);
+  const shown = new Set<number>();
+  for (const row of listed.rows) {
+    const fresh = row.firsts.filter((id) => !shown.has(id)).slice(0, 3);
+    const chosen = [...fresh, ...row.firsts.filter((id) => !fresh.includes(id))].slice(0, Math.min(3, row.firsts.length));
+    for (const id of chosen) shown.add(id);
+    row.firsts = chosen;
+  }
+  return listed;
+}
+
+/** A name as a card keeps it (`tidy_text` in `edit.rs`): no spaces at its ends, one between two words. */
+export const tidyName = (name: string): string => name.split(/\s+/).filter(Boolean).join(" ");
+
+/**
+ * A book's tags with `from` renamed `to` (or made one with it), as `changed_by` in `edit.rs`
+ * writes them: the new name in the old one's place, once. Null when the book has not `from`.
+ */
+export function tagsRenamed(tags: string[], from: string, to: string): string[] | null {
+  const at = tags.indexOf(from);
+  if (at < 0) return null;
+  const kept = tags.filter((tag) => tag !== from);
+  if (!kept.includes(to)) kept.splice(at, 0, to);
+  return kept;
 }
 
 // ---------------------------------------------------------------- The wall grouped

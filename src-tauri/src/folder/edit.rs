@@ -8,8 +8,8 @@
 use super::apply::{Fetch, save_spare, spare_covers, tidy, write_cover};
 use super::bin::{self, Gone};
 use super::card::{self, BookFile, COVER_FILE, Card, Open, Reading, SeriesRef, history};
-use super::index;
 use super::undo::Way;
+use super::{find, index};
 use crate::bookfile;
 use crate::calibre::Book;
 use crate::error::{AppError, AppResult};
@@ -268,10 +268,19 @@ pub struct SeriesFrom {
 fn changed_by(card: &mut Card, change: &Change, at: usize, now: i64) -> Vec<&'static str> {
     let mut changed: Vec<&'static str> = Vec::new();
     let removed = tidy_list(&change.tags_removed);
+    // (the tags added take the place of the first tag taken away, a tag renamed keeping its own;
+    // after the book's own when it had none of those taken away)
+    let mut place = card.tags.iter().position(|t| removed.contains(&tidy_text(t)));
     let mut tags: Vec<String> = card.tags.iter().filter(|t| !removed.contains(&tidy_text(t))).cloned().collect();
     for tag in tidy_list(&change.tags_added) {
         if !tags.iter().any(|t| tidy_text(t) == tag) {
-            tags.push(tag);
+            match place.as_mut() {
+                Some(place) => {
+                    tags.insert(*place, tag);
+                    *place += 1;
+                }
+                None => tags.push(tag),
+            }
         }
     }
     if tags != card.tags {
@@ -695,6 +704,47 @@ pub fn edit_each(library: &Path, data: &Path, books: &[Chosen], change: &Change,
         let before = ways.len();
         change_noted(library, data, book.id, change, at, now, ways).map(|now| if ways.len() > before { Did::Changed(Box::new(now)) } else { Did::Left })
     })
+}
+
+/// What renaming a tag would do, said before it is written.
+#[derive(Serialize, Debug, Clone, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct TagRenaming {
+    /// The books that have the tag: each is written, losing it.
+    pub books: i64,
+    /// How many books have the new name already (0 for a name no book has); more than 0, the
+    /// two tags are made one.
+    pub joins: i64,
+}
+
+/// The two names of a renaming, tidied as a card keeps them, or why they cannot be one.
+fn tag_names(from: &str, to: &str) -> AppResult<(String, String)> {
+    let (from, to) = (tidy_text(from), tidy_text(to));
+    if from.is_empty() || to.is_empty() {
+        return Err(AppError::new("tagEmpty", ""));
+    }
+    if from == to {
+        return Err(AppError::new("tagSame", to));
+    }
+    Ok((from, to))
+}
+
+/// What renaming the tag `from` to `to` would do; `to` may be the name of another tag, and the two
+/// are then made one.
+pub fn tag_renaming(data: &Path, from: &str, to: &str) -> AppResult<TagRenaming> {
+    let (from, to) = tag_names(from, to)?;
+    Ok(TagRenaming { books: find::tag_count(data, &from)?, joins: find::tag_count(data, &to)? })
+}
+
+/// Renames a tag on every book that has it, or makes it one with the tag of that name: the write
+/// of the books chosen (`edit_each`), on the books the index says have it, each losing `from` and
+/// given `to` in its place (a book that has both only loses `from`). Stopped and noted as
+/// `edit_each` is: the caller notes the ways as one gesture.
+pub fn rename_tag(library: &Path, data: &Path, from: &str, to: &str, now: i64, cancel: &std::sync::atomic::AtomicBool, progress: &dyn Fn(usize, usize)) -> AppResult<EachDone> {
+    let (from, to) = tag_names(from, to)?;
+    let books: Vec<Chosen> = find::tag_books(data, &from)?.into_iter().map(|(id, uuid)| Chosen { id, uuid }).collect();
+    let change = Change { tags_removed: vec![from], tags_added: vec![to], ..Default::default() };
+    Ok(edit_each(library, data, &books, &change, now, cancel, progress))
 }
 
 /// The books one after the other: `one` does the `at`-th, noting how it is taken back.

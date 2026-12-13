@@ -639,7 +639,8 @@ async fn several_books(
     app: AppHandle,
     state: State<'_, EachState>,
     kind: folder::undo::Kind,
-    run: impl FnOnce(&Path, &Path, &AtomicBool, &dyn Fn(usize, usize)) -> folder::edit::EachDone + Send + 'static,
+    name: Option<String>,
+    run: impl FnOnce(&Path, &Path, &AtomicBool, &dyn Fn(usize, usize)) -> AppResult<folder::edit::EachDone> + Send + 'static,
 ) -> AppResult<folder::edit::EachDone> {
     let cancel = Arc::new(AtomicBool::new(false));
     {
@@ -662,11 +663,12 @@ async fn several_books(
                     let _ = emitter.emit("books-each", (done, total));
                 }
             };
-            let mut done = run(&library, &data, &cancel, &progress);
-            let name = done.changed.first().map(|b| b.title.clone()).unwrap_or_default();
+            let mut done = run(&library, &data, &cancel, &progress)?;
+            let title = done.changed.first().map(|b| b.title.clone()).unwrap_or_default();
             let ways = std::mem::take(&mut done.ways);
             let count = ways.len();
-            note_gesture(&data, &library, kind, count, if count == 1 { &name } else { "" }, ways);
+            let named = name.unwrap_or_else(|| if count == 1 { title } else { String::new() });
+            note_gesture(&data, &library, kind, count, &named, ways);
             Ok(done)
         })
         .await
@@ -687,15 +689,34 @@ async fn books_to_each(app: AppHandle, state: State<'_, EachState>, books: Vec<f
         folder::edit::ToEach::Unread => folder::undo::Kind::Unread,
         folder::edit::ToEach::Remove => folder::undo::Kind::Remove,
     };
-    several_books(app, state, kind, move |library, data, cancel, progress| folder::edit::to_each(library, data, &books, what, now_secs(), cancel, progress, &folder::bin::system)).await
+    several_books(app, state, kind, None, move |library, data, cancel, progress| Ok(folder::edit::to_each(library, data, &books, what, now_secs(), cancel, progress, &folder::bin::system))).await
 }
 
 /// Writes the same change into each of the books given, in their order (a series is numbered so),
-/// one write a book by the path of an edit by hand: the dialog of the books chosen, and a tag
-/// renamed on every book that has it. Stopped, noted and told as `several_books` says.
+/// one write a book by the path of an edit by hand: the dialog of the books chosen. Stopped,
+/// noted and told as `several_books` says.
 #[tauri::command]
 async fn books_edit(app: AppHandle, state: State<'_, EachState>, books: Vec<folder::edit::Chosen>, change: folder::edit::Change) -> AppResult<folder::edit::EachDone> {
-    several_books(app, state, folder::undo::Kind::EditMany, move |library, data, cancel, progress| folder::edit::edit_each(library, data, &books, &change, now_secs(), cancel, progress)).await
+    several_books(app, state, folder::undo::Kind::EditMany, None, move |library, data, cancel, progress| Ok(folder::edit::edit_each(library, data, &books, &change, now_secs(), cancel, progress)))
+        .await
+}
+
+/// What renaming the tag `from` to `to` would do: how many books have it, and how many have the new
+/// name already (the two tags are then made one). Said before anything is written.
+#[tauri::command]
+async fn tag_renaming(app: AppHandle, from: String, to: String) -> AppResult<folder::edit::TagRenaming> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || folder::edit::tag_renaming(&data, &from, &to)).await.map_err(join_error)?
+}
+
+/// Renames a tag on every book that has it, or makes it one with the tag `to` names: one write a
+/// book by the path of an edit by hand, one gesture that Ctrl+Z takes back. Stopped, noted and
+/// told as `several_books` says.
+#[tauri::command]
+async fn tag_rename(app: AppHandle, state: State<'_, EachState>, from: String, to: String) -> AppResult<folder::edit::EachDone> {
+    let name = folder::edit::tidy_text(&to);
+    several_books(app, state, folder::undo::Kind::TagRenamed, Some(name), move |library, data, cancel, progress| folder::edit::rename_tag(library, data, &from, &to, now_secs(), cancel, progress))
+        .await
 }
 
 /// Stops the books being marked, removed or edited, after the book being done.
@@ -976,6 +997,13 @@ async fn library_series(app: AppHandle, question: folder::find::GroupQuestion) -
 async fn library_authors(app: AppHandle, question: folder::find::GroupQuestion) -> AppResult<folder::find::Listed<folder::find::AuthorLine>> {
     let data = data_dir(&app)?;
     tauri::async_runtime::spawn_blocking(move || folder::find::author_list(&data, Some(&library_folder(&data)?), &question, now_secs())).await.map_err(join_error)?
+}
+
+/// The library's tags, those found by what is typed, in an order: some rows of them.
+#[tauri::command]
+async fn library_tags(app: AppHandle, question: folder::find::GroupQuestion) -> AppResult<folder::find::Listed<folder::find::TagLine>> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || folder::find::tag_list(&data, Some(&library_folder(&data)?), &question, now_secs())).await.map_err(join_error)?
 }
 
 /// What the library holds that a filter can go by (tags, formats, languages, publishers, years),
@@ -2013,6 +2041,8 @@ pub fn run() {
             book_remove,
             books_to_each,
             books_edit,
+            tag_renaming,
+            tag_rename,
             cancel_books_to_each,
             gesture_last,
             gesture_turn,
@@ -2031,6 +2061,7 @@ pub fn run() {
             library_lines,
             library_series,
             library_authors,
+            library_tags,
             library_facets,
             shelves,
             shelf_create,

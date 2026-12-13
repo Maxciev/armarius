@@ -242,9 +242,18 @@ function changesList(event: LibraryEvent, question: Question): boolean {
   return touches(event, (b) => [ORDER_COLUMNS[question.order](b), filtered ? [GROUPED(b), b.read ?? null, b.tags, b.languages, b.formats, b.rating, b.organized ?? false, b.pubdate] : null]);
 }
 
-/** How many series and authors the library has: asked of the index, again when an event says they may have changed. */
-export function useGroupCounts(lib: LibraryView | null, events: LibraryEvents, language: string): { series: number | null; authors: number | null } {
-  const [counts, setCounts] = useState<{ series: number | null; authors: number | null }>({ series: null, authors: null });
+/** How many series, authors and tags the library has (the menu's column says them). */
+export interface GroupCounts {
+  series: number | null;
+  authors: number | null;
+  tags: number | null;
+}
+
+const NO_COUNTS: GroupCounts = { series: null, authors: null, tags: null };
+
+/** How many series, authors and tags the library has: asked of the index, again when an event says they may have changed. */
+export function useGroupCounts(lib: LibraryView | null, events: LibraryEvents, language: string): GroupCounts {
+  const [counts, setCounts] = useState<GroupCounts>(NO_COUNTS);
   const turn = useRef(0);
   const hasLib = !!lib;
   useEffect(() => {
@@ -252,10 +261,10 @@ export function useGroupCounts(lib: LibraryView | null, events: LibraryEvents, l
     // (what is out when the library goes is dropped; not when it comes: its first event has asked already)
     turn.current += 1;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- no library, nothing counted
-    setCounts({ series: null, authors: null });
+    setCounts(NO_COUNTS);
   }, [hasLib]);
   useLibraryEvents(events, (event) => {
-    if (!touches(event, GROUPED)) return;
+    if (!touches(event, (b) => [GROUPED(b), b.tags])) return;
     const mine = ++turn.current;
     const question: GroupQuestion = { query: "", order: "name", language, from: 0, count: 0 };
     // (a list that cannot be asked counts nothing)
@@ -264,8 +273,8 @@ export function useGroupCounts(lib: LibraryView | null, events: LibraryEvents, l
         (listed) => listed.total,
         () => null,
       );
-    Promise.all([total("library_series"), total("library_authors")]).then(([series, authors]) => {
-      if (mine === turn.current) setCounts({ series, authors });
+    Promise.all([total("library_series"), total("library_authors"), total("library_tags")]).then(([series, authors, tags]) => {
+      if (mine === turn.current) setCounts({ series, authors, tags });
     });
   });
   return counts;

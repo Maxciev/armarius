@@ -1,4 +1,4 @@
-// The grid of the Series and Authors pages: a card per series or per author, drawn only where
+// The grid of the Series, Authors and Tags pages: a card per series, per author or per tag, drawn only where
 // it can be seen, as the wall of covers is (a library of 100,000 books has tens of thousands of
 // authors). The rows come from the index a page at a time (`groupPages.ts`): a card whose row has
 // not come yet holds its place, empty. The arrows go from card to card, and Tab stops at one
@@ -28,10 +28,12 @@ interface Props<T> {
   onOpen: (name: string) => void;
   /** A right click, or the menu key. */
   onMenu?: (name: string, at: Point) => void;
+  /** F2 on a card: its name changed (a tag's). */
+  onRename?: (name: string) => void;
   scrollRef: RefObject<HTMLElement | null>;
 }
 
-export function GroupGrid<T>({ count, item, list, onDrawn, name, card, onOpen, onMenu, scrollRef }: Props<T>) {
+export function GroupGrid<T>({ count, item, list, onDrawn, name, card, onOpen, onMenu, onRename, scrollRef }: Props<T>) {
   const boxRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [offset, setOffset] = useState(0);
@@ -96,6 +98,15 @@ export function GroupGrid<T>({ count, item, list, onDrawn, name, card, onOpen, o
   }, [count, wantFrom, wantTo, onDrawn]);
 
   const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
+    // (F2 renames the card the keyboard is on, as in a file manager)
+    if (e.key === "F2" && onRename && !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
+      const at = Number((e.target as HTMLElement).closest<HTMLElement>("[data-card]")?.dataset.card);
+      const shown = Number.isInteger(at) ? item(at) : undefined;
+      if (shown === undefined) return;
+      e.preventDefault();
+      onRename(name(shown));
+      return;
+    }
     if (e.altKey || e.metaKey || e.shiftKey || (e.ctrlKey && e.key !== "Home" && e.key !== "End")) return;
     const element = (e.target as HTMLElement).closest<HTMLElement>("[data-card]");
     if (!element) return;

@@ -121,6 +121,9 @@ pub enum Kind {
     Edit,
     /// The same change written into several books chosen (`edit::edit_each`).
     EditMany,
+    /// A tag renamed, or made one with another, on every book that had it (`edit::rename_tag`);
+    /// the gesture's name is the tag's new one.
+    TagRenamed,
     Cover,
     Read,
     Unread,
@@ -654,7 +657,7 @@ mod tests {
     use super::*;
     use crate::bookfile::tests::{MORT_OPF, png, write_epub};
     use crate::folder::edit::{Chosen, ToEach};
-    use crate::folder::{self, add};
+    use crate::folder::{self, add, find};
 
     struct Place {
         tmp: PathBuf,
@@ -969,6 +972,50 @@ mod tests {
         }
         assert_eq!(again(&place).count, 5);
         assert!(ids.iter().all(|id| edit::details(&place.library, &place.data, *id).unwrap().publisher.as_deref() == Some("Corgi")));
+    }
+
+    #[test]
+    fn a_tag_renamed_and_two_made_one_come_back_in_one_gesture() {
+        let (place, ids) = library("tag-renamed", 4);
+        let tags = |id: i64| edit::details(&place.library, &place.data, id).unwrap().book.tags;
+        // (one book has its tags the other way round, one has another tag besides)
+        let mut ways = Vec::new();
+        edit::update_noted(&place.library, &place.data, ids[0], &edit::Edit { tags: vec!["Humour".into(), "Fantasy".into()], ..form(&place, ids[0]) }, 1_795_429_800, &mut ways).unwrap();
+        edit::update_noted(&place.library, &place.data, ids[3], &edit::Edit { tags: vec!["Fantasy".into(), "Death".into()], ..form(&place, ids[3]) }, 1_795_429_800, &mut ways).unwrap();
+        let before: Vec<Vec<String>> = ids.iter().map(|id| tags(*id)).collect();
+        assert_eq!(before, [vec!["Humour", "Fantasy"], vec!["Fantasy", "Humour"], vec!["Fantasy", "Humour"], vec!["Fantasy", "Death"]]);
+        let (cancel, progress) = quiet();
+
+        // renamed: said first, then each book given the new name in the old one's place
+        assert_eq!(edit::tag_renaming(&place.data, "Humour", " Comedy ").unwrap(), edit::TagRenaming { books: 3, joins: 0 });
+        let done = edit::rename_tag(&place.library, &place.data, "Humour", "Comedy", 1_795_429_800, &cancel, &progress).unwrap();
+        assert_eq!((done.changed.len(), done.ways.len(), done.failed.len(), done.stopped), (3, 3, 0, false));
+        assert_eq!(ids.iter().map(|id| tags(*id)).collect::<Vec<_>>(), [vec!["Comedy", "Fantasy"], vec!["Fantasy", "Comedy"], vec!["Fantasy", "Comedy"], vec!["Fantasy", "Death"]]);
+        assert_eq!((find::tag_count(&place.data, "Humour").unwrap(), find::tag_count(&place.data, "Comedy").unwrap()), (0, 3));
+        record(&place.data, &place.library, What { kind: Kind::TagRenamed, count: 3, name: "Comedy".into() }, done.ways, 1_795_429_800).unwrap();
+        // one Ctrl+Z takes it all back
+        let turned = back(&place);
+        assert_eq!((turned.count, turned.left.len(), turned.what.map(|w| w.kind)), (3, 0, Some(Kind::TagRenamed)));
+        assert_eq!(ids.iter().map(|id| tags(*id)).collect::<Vec<_>>(), before);
+
+        // made one: "Humour" renamed "Fantasy", which every book has already: each only loses "Humour"
+        assert_eq!(edit::tag_renaming(&place.data, "Humour", "Fantasy").unwrap(), edit::TagRenaming { books: 3, joins: 4 });
+        let done = edit::rename_tag(&place.library, &place.data, "Humour", "Fantasy", 1_795_429_800, &cancel, &progress).unwrap();
+        assert_eq!(done.changed.len(), 3);
+        assert!(ids[..3].iter().all(|id| tags(*id) == ["Fantasy"]));
+        assert_eq!((find::tag_count(&place.data, "Humour").unwrap(), find::tag_count(&place.data, "Fantasy").unwrap()), (0, 4));
+        record(&place.data, &place.library, What { kind: Kind::TagRenamed, count: 3, name: "Fantasy".into() }, done.ways, 1_795_429_800).unwrap();
+        assert_eq!(back(&place).count, 3);
+        assert_eq!(ids.iter().map(|id| tags(*id)).collect::<Vec<_>>(), before);
+        assert_eq!(find::tag_count(&place.data, "Humour").unwrap(), 3);
+
+        // no name, or the same one: nothing to do, and nothing written
+        for (from, to) in [("Humour", "  "), ("Humour", " Humour ")] {
+            assert!(edit::tag_renaming(&place.data, from, to).is_err());
+            assert!(edit::rename_tag(&place.library, &place.data, from, to, 1_795_429_800, &cancel, &progress).is_err());
+        }
+        // a tag no book has: no book written
+        assert_eq!(edit::rename_tag(&place.library, &place.data, "Nothing", "Something", 1_795_429_800, &cancel, &progress).unwrap().ways.len(), 0);
     }
 
     #[test]

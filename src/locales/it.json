@@ -5,6 +5,7 @@
     "library": "Biblioteca",
     "series": "Serie",
     "authors": "Autori",
+    "tags": "Etichette",
     "toSort": "Da riordinare",
     "missing": "Libri mancanti",
     "duplicates": "Doppioni",
@@ -28,6 +29,9 @@
     "authors_one": "{{count, number}} autore",
     "authors_many": "{{count, number}} autori",
     "authors_other": "{{count, number}} autori",
+    "tags_one": "{{count, number}} etichetta",
+    "tags_many": "{{count, number}} etichette",
+    "tags_other": "{{count, number}} etichette",
     "series_one": "{{count, number}} serie",
     "series_many": "{{count, number}} serie",
     "series_other": "{{count, number}} serie",
@@ -107,6 +111,19 @@
     "byCycle": "Leggi per ciclo",
     "byCycleHint": "Ogni ciclo nel proprio ordine. Il numero è quello della serie.",
     "laneAlt": "{{title}}, n. {{index}}"
+  },
+  "tags": {
+    "results_one": "{{count, number}} etichetta per «{{query}}»",
+    "results_many": "{{count, number}} etichette per «{{query}}»",
+    "results_other": "{{count, number}} etichette per «{{query}}»",
+    "sortAria": "Ordina le etichette",
+    "renameOpen": "Rinomina…",
+    "renameTitle": "Rinomina l’etichetta «{{name}}»",
+    "newName": "Nuovo nome",
+    "willChange": "Cambieranno: {{books}}",
+    "joins": "«{{name}}» è già l’etichetta di {{has}}: le due diventano una. Cambieranno: {{books}}.",
+    "rename": "Rinomina",
+    "join": "Unisci"
   },
   "errors": {
     "notCalibreLibrary": "Catalogo della biblioteca non trovato: «metadata.db» manca in {{detail}}",
@@ -1485,6 +1502,7 @@
     "notUndone": "Non è stato possibile annullarlo",
     "notRedone": "Non è stato possibile ripristinarlo",
     "editMany": "Modificati: {{books}}",
+    "tagRenamed": "Etichetta rinominata «{{name}}»: {{books}}",
     "merge": "Fatti uno: «{{name}}»",
     "attach": "File allegato: «{{name}}»",
     "rename": "Rinominate: {{folders}}"

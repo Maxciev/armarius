@@ -18,7 +18,7 @@ import { doing, over } from "./underWay";
 
 /** What a gesture was (`undo::What`). */
 export interface GestureWhat {
-  kind: "edit" | "editMany" | "cover" | "read" | "unread" | "remove" | "shelfOn" | "shelfOff" | "sent" | "converted" | "binEmptied" | "merge" | "attach" | "rename";
+  kind: "edit" | "editMany" | "tagRenamed" | "cover" | "read" | "unread" | "remove" | "shelfOn" | "shelfOff" | "sent" | "converted" | "binEmptied" | "merge" | "attach" | "rename";
   count: number;
   name: string;
 }
@@ -63,6 +63,8 @@ export function sayWhat(what: GestureWhat): string {
       return t("gesture.edit", { name: what.name });
     case "editMany":
       return one ? t("gesture.edit", { name: what.name }) : t("gesture.editMany", { books });
+    case "tagRenamed":
+      return t("gesture.tagRenamed", { name: what.name, books });
     case "cover":
       return t("gesture.cover", { name: what.name });
     case "read":

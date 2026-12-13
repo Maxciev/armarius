@@ -5,6 +5,7 @@
     "library": "Biblioteka",
     "series": "Serie",
     "authors": "Autorzy",
+    "tags": "Etykiety",
     "toSort": "Do uporządkowania",
     "missing": "Brakujące książki",
     "duplicates": "Duplikaty",
@@ -30,6 +31,10 @@
     "authors_few": "{{count, number}} autorów",
     "authors_many": "{{count, number}} autorów",
     "authors_other": "{{count, number}} autora",
+    "tags_one": "{{count, number}} etykieta",
+    "tags_few": "{{count, number}} etykiety",
+    "tags_many": "{{count, number}} etykiet",
+    "tags_other": "{{count, number}} etykiety",
     "series_one": "{{count, number}} seria",
     "series_few": "{{count, number}} serie",
     "series_many": "{{count, number}} serii",
@@ -115,6 +120,20 @@
     "byCycle": "Czytaj według cyklu",
     "byCycleHint": "Każdy cykl we własnej kolejności. Numer to numer w serii.",
     "laneAlt": "{{title}}, nr {{index}}"
+  },
+  "tags": {
+    "results_one": "{{count, number}} etykieta dla „{{query}}”",
+    "results_few": "{{count, number}} etykiety dla „{{query}}”",
+    "results_many": "{{count, number}} etykiet dla „{{query}}”",
+    "results_other": "{{count, number}} etykiety dla „{{query}}”",
+    "sortAria": "Sortuj etykiety",
+    "renameOpen": "Zmień nazwę…",
+    "renameTitle": "Zmień nazwę etykiety „{{name}}”",
+    "newName": "Nowa nazwa",
+    "willChange": "Zmienią się: {{books}}",
+    "joins": "„{{name}}” to już etykieta {{has}}: obie staną się jedną. Zmienią się: {{books}}.",
+    "rename": "Zmień nazwę",
+    "join": "Połącz"
   },
   "errors": {
     "notCalibreLibrary": "Nie znaleziono katalogu tej biblioteki: brak pliku „metadata.db” w {{detail}}",
@@ -1552,6 +1571,7 @@
     "notUndone": "Nie udało się tego cofnąć",
     "notRedone": "Nie udało się tego ponowić",
     "editMany": "Edytowano: {{books}}",
+    "tagRenamed": "Zmieniono nazwę etykiety na „{{name}}”: {{books}}",
     "merge": "Połączono w jedną: „{{name}}”",
     "attach": "Dołączono plik: „{{name}}”",
     "rename": "Zmieniono nazwy: {{folders}}"
