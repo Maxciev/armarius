@@ -14,6 +14,8 @@ Brought up to date the same day for what follows: version 0.8 is cut into its se
 
 Brought up to date on 2026-12-14, with version 0.8.0 prepared: the budgets of "Fast at any size" carry the figures of 0.7.0 and 0.8.0 timed in one series (the journal, "Version 0.8.0"), and what 0.8.0 leaves is the first thing of 0.8.1.
 
+Brought up to date on 2026-12-15, with version 0.8.0 published (the journal, "Version 0.8.0", its last point).
+
 ## The aim
 
 The best e-book library there is: **fast, simple, beautiful, and yours**.
@@ -78,7 +80,7 @@ Before the first announcement. Nothing here shows on screen; all of it is what t
 
 ## Version 1.0: everyday use
 
-Version 1.0 makes four promises: no book is lost and every failure is said; 100,000 books feel like 1,000; an everyday thing takes one gesture; it runs on Windows, macOS and Linux, tried for real on each. Five steps lead to it, each one a version. The first, 0.6 ("Nothing is lost, everything is said"), was made on 2026-12-07 (the journal, "Version 0.6.0"; the sessions are in the [audit](AUDIT.md)); what it could not try is under "No book is ever lost" and in the audit's "What only the maintainer can try". The second, 0.7 ("Fast at 100,000"), was published on 2026-12-11 (the journal, "Version 0.7.0"): its budgets are under "Fast at any size", with what they leave. The third, 0.8 ("Everyday gestures"), was prepared on 2026-12-14 (the journal, "Version 0.8.0"). What serves none of the four waits for 1.x ("After 1.0", below).
+Version 1.0 makes four promises: no book is lost and every failure is said; 100,000 books feel like 1,000; an everyday thing takes one gesture; it runs on Windows, macOS and Linux, tried for real on each. Five steps lead to it, each one a version. The first, 0.6 ("Nothing is lost, everything is said"), was made on 2026-12-07 (the journal, "Version 0.6.0"; the sessions are in the [audit](AUDIT.md)); what it could not try is under "No book is ever lost" and in the audit's "What only the maintainer can try". The second, 0.7 ("Fast at 100,000"), was published on 2026-12-11 (the journal, "Version 0.7.0"): its budgets are under "Fast at any size", with what they leave. The third, 0.8 ("Everyday gestures"), was published on 2026-12-15 (the journal, "Version 0.8.0"). What serves none of the four waits for 1.x ("After 1.0", below).
 
 | Version | The step | What it takes in |
 |---|---|---|
@@ -105,7 +107,7 @@ What is done every week takes one gesture, and can be taken back. Done when a li
 3. **Seen another way** (35 to 37). The Library's head on one line, then the wall grouped; a page of tags; a home page.
 4. **Files and folders** (38 and 39). The books chosen sent, converted, dragged; two books made one, a format attached, every folder renamed.
 
-Then the run that makes the gestures (40, **done** 2026-12-13: three faults found, settled before the version as the maintainer chose) and the release, with the call for testers (41, **prepared** 2026-12-14: the run made both ways, the update from 0.7.0 tried on copies, the call written for the maintainer to send). Every session from 29 to 40 was made before the version: it is published once, as the whole plan has it. Linux is built beside it (L), so that what breaks there is known before 1.0. What 0.8.0 leaves: one letter typed at 100,000 books (291 ms, budget 250 ms: does not hold); the program's memory at 100,000 books (some 400 MB once open, 25 MB for 0.7.0); a cover dragged onto a shelf or the e-reader in the application's window (the right-click menu does it); the first reading of the folder (7 minutes at 100,000 books, budget 4; the wall shown in 2.1 to 2.4), and the reading after an update 47 s longer than it; a folder calibre numbered loses its number at an edit, until Ctrl+Z.
+Then the run that makes the gestures (40, **done** 2026-12-13: three faults found, settled before the version as the maintainer chose) and the release, with the call for testers (41, **published** 2026-12-15: the run made both ways, the update from 0.7.0 tried on copies, the call written for the maintainer to send). Every session from 29 to 40 was made before the version: it is published once, as the whole plan has it. Linux is built beside it (L), so that what breaks there is known before 1.0. What 0.8.0 leaves: one letter typed at 100,000 books (291 ms, budget 250 ms: does not hold); the program's memory at 100,000 books (some 400 MB once open, 25 MB for 0.7.0); a cover dragged onto a shelf or the e-reader in the application's window (the right-click menu does it); the first reading of the folder (7 minutes at 100,000 books, budget 4; the wall shown in 2.1 to 2.4), and the reading after an update 47 s longer than it; a folder calibre numbered loses its number at an edit, until Ctrl+Z.
 
 ### Version 0.8.1: memory, and the drag
 
