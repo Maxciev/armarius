@@ -1198,6 +1198,34 @@ pub fn slim(data: &Path) -> AppResult<Vec<Book>> {
     read().map_err(|error| if error.code == "database" { when_damaged(data, error) } else { error })
 }
 
+/// Every book of the index with only what the release watch compares (`releases::WatchedBook`):
+/// read without the rest of each book, which a large library would hold in memory for nothing.
+pub fn watched(data: &Path) -> AppResult<Vec<crate::releases::WatchedBook>> {
+    let read = || -> AppResult<Vec<crate::releases::WatchedBook>> {
+        let conn = open(data)?;
+        let mut stmt = conn.prepare(
+            "SELECT id, json_extract(view, '$.title'), json_extract(view, '$.authors'), json_extract(view, '$.series'), json_extract(view, '$.seriesIndex'), \
+             json_extract(view, '$.customSeries[0].value'), json_extract(view, '$.customSeries[0].index'), json_extract(view, '$.languages[0]'), json_extract(view, '$.pubdate') \
+             FROM books ORDER BY id",
+        )?;
+        let rows = stmt.query_map([], |r| {
+            Ok(crate::releases::WatchedBook {
+                id: r.get(0)?,
+                title: r.get::<_, Option<String>>(1)?.unwrap_or_default(),
+                authors: r.get::<_, Option<String>>(2)?.and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default(),
+                series: r.get(3)?,
+                series_index: r.get::<_, Option<f64>>(4)?.unwrap_or_default(),
+                cycle: r.get(5)?,
+                cycle_index: r.get(6)?,
+                language: r.get(7)?,
+                year: crate::releases::year_of(r.get::<_, Option<String>>(8)?.as_deref()),
+            })
+        })?;
+        Ok(rows.collect::<Result<Vec<_>, _>>()?)
+    };
+    read().map_err(|error| if error.code == "database" { when_damaged(data, error) } else { error })
+}
+
 fn read_books(data: &Path) -> AppResult<Vec<Book>> {
     let conn = open(data)?;
     let mut stmt = conn.prepare("SELECT view FROM books ORDER BY id")?;
@@ -1714,6 +1742,44 @@ mod tests {
         book(&library, "Author 000/Book 000", "card-0", "Book 000, a longer title", None);
         let told = steps(Thumbs::Later);
         assert!(told.ends_with(&[("cards", 1, 1), ("writing", 0, 1), ("writing", 1, 1)]), "{told:?}");
+        close(&data);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn the_release_watch_reads_of_each_book_what_the_whole_book_says() {
+        let tmp = std::env::temp_dir().join(format!("armarius-index-watched-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let (library, data) = (tmp.join("library"), tmp.join("data"));
+        ensure_marker(&library, 0).unwrap();
+        let series = |name: &str, index: Option<f64>| Some(crate::folder::card::SeriesRef { name: name.into(), index });
+        let cards = [
+            // every field the watch compares
+            Card {
+                title: "Tales from Jabba's Palace".into(),
+                authors: vec!["Kevin J. Anderson".into(), "Someone Else".into()],
+                series: series("Star Wars Legends", Some(126.0)),
+                cycle: series("Star Wars Tales", Some(2.5)),
+                languages: vec!["eng".into(), "fra".into()],
+                published: Some("1996-01-01".into()),
+                ..Default::default()
+            },
+            // a series without its number, a cycle without its place, a date that is a year only
+            Card { title: "Mort".into(), authors: vec!["Terry Pratchett".into()], series: series("Discworld", None), cycle: series("Death", None), published: Some("1987".into()), ..Default::default() },
+            // none of them
+            Card { title: "Alone".into(), ..Default::default() },
+        ];
+        for (n, card) in cards.into_iter().enumerate() {
+            let dir = library.join(format!("Author/Book {n}"));
+            fs::create_dir_all(&dir).unwrap();
+            Card { format: CARD_FORMAT, id: format!("card-{n}"), ..card }.write(&dir).unwrap();
+        }
+        scan(&library, &data, |_, _| {}).unwrap();
+        let whole: Vec<crate::releases::WatchedBook> = load(&data).unwrap().iter().map(crate::releases::WatchedBook::from).collect();
+        assert_eq!(whole.len(), 3);
+        assert_eq!(watched(&data).unwrap(), whole);
+        let first = whole.iter().find(|b| b.title.starts_with("Tales")).unwrap();
+        assert_eq!((first.series_index, first.cycle.as_deref(), first.cycle_index, first.language.as_deref(), first.year), (126.0, Some("Star Wars Tales"), Some(2.5), Some("eng"), Some(1996)));
         close(&data);
         let _ = fs::remove_dir_all(&tmp);
     }

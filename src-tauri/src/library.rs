@@ -250,9 +250,19 @@ pub(crate) fn load_reporting(data: &Path, progress: &(dyn Fn(Progress) + Sync)) 
 }
 
 /// Every book of the library, once the folder is read when it has to be (a reading under way is
-/// waited for, not started again): what the release watch goes through, the one look at the
-/// whole library left. Nothing when no library was imported.
+/// waited for, not started again). Nothing when no library was imported.
 pub fn every_book(data: &Path) -> AppResult<Option<Vec<calibre::Book>>> {
+    read_up_to_date(data, crate::folder::index::load)
+}
+
+/// What the release watch compares of every book of the library (`releases::WatchedBook`), read
+/// as `every_book` reads the books: the one look at the whole library left, without the rest of
+/// each book.
+pub fn watched_books(data: &Path) -> AppResult<Option<Vec<crate::releases::WatchedBook>>> {
+    read_up_to_date(data, crate::folder::index::watched)
+}
+
+fn read_up_to_date<T>(data: &Path, read: fn(&Path) -> AppResult<T>) -> AppResult<Option<T>> {
     let Some(folder) = read_config(data).and_then(|config| config.library_folder) else {
         return Ok(None);
     };
@@ -260,7 +270,7 @@ pub fn every_book(data: &Path) -> AppResult<Option<Vec<calibre::Book>>> {
         // (a reading that fails leaves the books the index holds, as the opening shows them)
         let _ = bring_up_to_date(Path::new(&folder), data, &|_| {});
     }
-    Ok(Some(crate::folder::index::load(data)?))
+    Ok(Some(read(data)?))
 }
 
 /// Each book's summary as plain text (books without one left out), for the search of "To

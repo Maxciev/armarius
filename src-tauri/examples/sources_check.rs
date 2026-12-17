@@ -18,7 +18,7 @@ fn show(label: &str, catalog: &releases::Catalog) {
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let data = PathBuf::from(args.first().expect("usage: sources_check <data folder> <series>…"));
-    let books = library::every_book(&data).expect("library").expect("an imported library");
+    let books = library::watched_books(&data).expect("library").expect("an imported library");
     let token = settings::hardcover_token(&settings::load(&data));
     let (units, _) = releases::units(&books);
     let shelf = releases::Shelf::new(&books);
