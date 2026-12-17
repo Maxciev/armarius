@@ -1147,7 +1147,7 @@ Nine points noted by the maintainer on 2026-12-15 while using 0.8.0, on the real
 | 7 | "Change the cover…" is at the foot of the column, and the covers found show at the top right, out of sight | `BookPage.tsx:491` and `:571-580` | N2 |
 | 8 | No way to delete a cover, one kept in reserve above all | `folder/edit.rs:464-525` keeps and uses the covers in reserve, nothing removes one | N2 |
 | 9 | "My choice" in "What changes" is a tiny box, its text cut ("Imperial Gu…", "1.1") | the fields of one line in `SortBook.tsx:79-97` | N2 |
-| 10 | On the E-reader page, several books to send cannot be chosen at once: Shift and a click should choose the whole run of lines | each line is a box ticked alone (`toggle`, `ReaderPage.tsx:439`, `:894`), or all that are shown; the library's wall has the run already (`ranged`, `src/selection.ts:23`) | N4 |
+| 10 | On the E-reader page, several books to send cannot be chosen at once: Shift and a click should choose the whole run of lines | each line is a box ticked alone (`toggle`, `ReaderPage.tsx:439`, `:894`), or all that are shown; the library's wall has the run already (`ranged`, `src/selection.ts:23`) | N4 (**done**) |
 | 11 | On a book's page, no way to attach a file was found | it is there, the small link "Attach a file…" at the end of the line "Files", after the formats (`BookPage.tsx:724`), drawn as a link and unaligned with "Convert" | 42 (**done**) |
 | 12 | A picture (an AVIF cover) dropped on a book's page seemed to do nothing | a picture is not a book's file: `book_attach` refuses it (`notABookFile`, `folder/merge.rs`), and the refusal is shown at the top of the page (`BookPage.tsx:436`), out of sight when the page is scrolled | 42 (**done**) |
 
@@ -1193,7 +1193,7 @@ The rules:
 | N1 | Every word readable, in every theme (the maintainer's points 3 and 4) | `src/App.css`, `themes.ts`, a new test | 42 |
 | N2 | The books chosen, the covers, "My choice" (points 5 to 9) (**done**, 2026-12-17) | `SelectionBar.tsx`, `LibraryPage.tsx`, `App.tsx` (`startSort`), `SortCollect.tsx`, `SortBook.tsx`, `BookPage.tsx`, `folder/edit.rs`, `folder/undo.rs`, `lib.rs` | nothing |
 | N3 | The books shown while the library is taken in (point 1) | `folder/adopt.rs`, `lib.rs` (`library_adopt`), `useAdding.ts`, `useLibrary.ts`, `App.tsx` | nothing |
-| N4 | Several books chosen at once for the e-reader (point 10) | `ReaderPage.tsx`, `SortCollect.tsx` (its list), `src/selection.ts` | N2 |
+| N4 | Several books chosen at once for the e-reader (point 10) (**done**, 2026-12-17) | `ReaderPage.tsx`, `SortCollect.tsx` (its list), `src/selection.ts` | N2 |
 | 46 | Version 0.8.1 published | the version, the documents | 42 to 45, N1 to N4 |
 | 47 | The stylesheet cut by page | `src/App.css` into `src/styles/`, its import, `named.test.ts` | 42, 45, N1, N2 |
 | 48 | The look: light theme, buttons, menu, titles | `src/styles/` (values, controls, menu), `Sidebar.tsx`, new icons | 47 |
@@ -1308,6 +1308,13 @@ The maintainer's point 10.
 - The button at the foot says how many will be sent, as today.
 
 Done when: tests of the window choose a run of twenty lines, one across lines that cannot be sent, one upwards and one taken out; the number on the button follows. Sending twenty books to a real reader is the maintainer's to try.
+
+**Done on 2026-12-17** (see the journal, "Several books chosen at once"), with tests and tried in a browser on the test library, not in the application's window nor with a real reader.
+- **`ticked`** in `src/selection.ts`, beside `ranged`: a box alone, or with Shift every line from the last one clicked, in the order shown, drawn or not; the run is ticked, or taken out when the line clicked was ticked; a second Shift and a click redraws the run from what was ticked before it, so it grows and shrinks, as in a file manager. `src/useTicking.ts` gives it to the boxes of the three lists: the E-reader's books, its covers side by side (an author's or a series'), "To organize".
+- **Passed over**: the lines a reader cannot take, and beside an author the books already on it.
+- **The keyboard**: the arrows go from box to box (Left and Right too, for the covers); with Shift they draw the run from the last line clicked, or from where the keyboard is when none was; Shift and Space ticks the run as a click does.
+- **No text selected**: the rows are not selectable (`user-select: none` on `.reader-row`); a cover pressed with Shift keeps its press.
+- Nine tests of the window in `src/tickedRuns.test.tsx` (twenty lines, across three that cannot be sent, upwards, taken out, the keyboard, the sending, the covers, "To organize"), five of `ticked`. **Not done**: twenty books sent to a real reader (the maintainer's); the application's window; a screen reader.
 
 ### 46. Version 0.8.1 published
 

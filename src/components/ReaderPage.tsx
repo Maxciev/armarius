@@ -11,6 +11,7 @@ import { WALL_ORDERS, askIndex } from "../asking";
 import type { AuthorLine, Listed, SeriesLine } from "../questions";
 import { sayFailed } from "../messages";
 import { conversionsAsked, sendBooks } from "../sending";
+import { BOXES, useTicking } from "../useTicking";
 
 /** The orders the books to send can be listed in. */
 type ListOrder = "added" | "title" | "author" | "series" | "cycle";
@@ -436,13 +437,15 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
   const nf = new Intl.NumberFormat(i18n.language);
   const count = (key: string, n: number, more?: Record<string, unknown>) => t(key, { count: n, n: nf.format(n), ...more });
 
-  const toggle = (id: number) =>
-    setPicked((current) => {
-      const next = new Set(current);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
+  // A box ticked alone, or with Shift every line from the last one clicked (the arrows too): in the
+  // list, the lines not drawn yet are in the run; beside an author or a series, the covers.
+  const listTicking = useTicking(picked, setPicked, matching, readableId);
+  const comparedIds = useMemo(() => compared.map((b) => b.id), [compared]);
+  const sendable = (id: number) => {
+    const book = compared.find((b) => b.id === id);
+    return !!book && !onReader.has(id) && readable(book);
+  };
+  const compareTicking = useTicking(picked, setPicked, comparedIds, sendable);
 
   /** Sends books to the reader: new ones, or ("refresh") the up-to-date copy of books already there. */
   const transfer = async (ids: number[], refreshCopies: boolean) => {
@@ -570,7 +573,7 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
         aria-pressed={picked.has(book.id)}
         disabled={!ok || busy}
         title={ok && !conversion(book) ? book.title : formatNote(book)}
-        onClick={() => toggle(book.id)}
+        {...compareTicking.button(book.id)}
       >
         <span className="compare-cover">
           {image}
@@ -847,7 +850,9 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
                     <bdi>{readerLabel({ name: device.name, owner: readers.find((r) => r.key === device.key)?.owner }, t("reader.title"))}</bdi>{" "}
                     <span className="muted">· {nf.format(compared.filter((b) => onReader.has(b.id)).length)}</span>
                   </h3>
-                  <div className="compare-grid">{compared.map((b) => tile(b, "reader"))}</div>
+                  <div className="compare-grid" {...{ [BOXES]: "" }}>
+                    {compared.map((b) => tile(b, "reader"))}
+                  </div>
                 </div>
               </div>
               {strangers.length ? (
@@ -884,14 +889,14 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
                 ))}
               </div>
               {found?.key === foundKey && matching.length === 0 ? <p className="muted">{t("reader.nothing")}</p> : null}
-              <ul className="reader-list">
+              <ul className="reader-list" {...{ [BOXES]: "" }}>
                 {shown.map((book) => {
                   const ok = readable(book);
                   const thumb = lib ? thumbUrl(lib, book) : null;
                   return (
                     <li key={book.id}>
                       <label className={ok ? "reader-row" : "reader-row reader-row-off"}>
-                        <input type="checkbox" checked={picked.has(book.id)} disabled={!ok || busy} onChange={() => toggle(book.id)} />
+                        <input type="checkbox" checked={picked.has(book.id)} disabled={!ok || busy} {...listTicking.checkbox(book.id)} />
                         {thumb ? <img src={thumb} alt="" loading="lazy" /> : <span className="queue-noimg" aria-hidden="true" />}
                         <span className="queue-text">
                           <span className="ellipsis queue-title">

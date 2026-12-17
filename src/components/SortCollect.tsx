@@ -8,6 +8,7 @@ import { askIndex } from "../asking";
 import type { Filters } from "../finding";
 import { seriesText, type ReviewBatch } from "../sorting";
 import { sayFailed } from "../messages";
+import { BOXES, useTicking } from "../useTicking";
 
 /** Rows shown at once; the search narrows the list. */
 const MAX_ROWS = 200;
@@ -165,13 +166,8 @@ export function SortCollect({ lib, toOrganize, initial, onDone, onBack }: Props)
   const shown = held?.lib === lib ? shownIds.flatMap((id) => held.books.get(id) ?? []) : [];
   const nf = new Intl.NumberFormat(i18n.language);
 
-  const toggle = (id: number) =>
-    setPicked((current) => {
-      const next = new Set(current);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
+  // a box ticked alone, or with Shift every row from the last one clicked (the arrows too)
+  const ticking = useTicking(picked, setPicked, shownIds);
 
   const start = async () => {
     if (!picked.size) return;
@@ -318,13 +314,13 @@ export function SortCollect({ lib, toOrganize, initial, onDone, onBack }: Props)
           </div>
         ) : null}
         {offered && matching.length === 0 ? <p className="muted">{t("reader.nothing")}</p> : null}
-        <ul className="reader-list">
+        <ul className="reader-list" {...{ [BOXES]: "" }}>
           {shown.map((book) => {
             const thumb = thumbUrl(lib, book);
             return (
               <li key={book.id}>
                 <label className="reader-row">
-                  <input type="checkbox" checked={picked.has(book.id)} disabled={!!running} onChange={() => toggle(book.id)} />
+                  <input type="checkbox" checked={picked.has(book.id)} disabled={!!running} {...ticking.checkbox(book.id)} />
                   {thumb ? <img src={thumb} alt="" loading="lazy" /> : <span className="queue-noimg" aria-hidden="true" />}
                   <span className="queue-text">
                     <span className="ellipsis queue-title">
