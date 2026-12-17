@@ -68,7 +68,7 @@ function GroupHead({ name, count, by, folded, onFold, stuck }: { name: string | 
   const { t, i18n } = useTranslation();
   const label = name ?? t(`library.group.without.${by}`);
   return (
-    <h2 className={stuck ? "group-head group-head-stuck" : "group-head"}>
+    <h2 className={stuck ? "wall-group-head wall-group-head-stuck" : "wall-group-head"}>
       <button type="button" className="group-fold" aria-expanded={!folded} onClick={onFold} tabIndex={stuck ? -1 : undefined}>
         <span className="group-chevron" aria-hidden="true">
           {folded ? (i18n.dir() === "rtl" ? "◂" : "▸") : "▾"}
@@ -242,7 +242,7 @@ export function GroupedWall({ lib, grouped, by, lines, scrollRef, onOpen, select
         const group = grouped.groups[row.group];
         if (row.head)
           return (
-            <div key={`h${row.group}`} className="group-row" style={{ transform: `translateY(${item.start - offset}px)`, height: HEAD_HEIGHT }}>
+            <div key={`h${row.group}`} className="wall-group-row" style={{ transform: `translateY(${item.start - offset}px)`, height: HEAD_HEIGHT }}>
               <GroupHead name={group.name} count={group.count} by={by} folded={folded.has(groupKey(group.name))} onFold={() => fold(row.group, false)} />
             </div>
           );

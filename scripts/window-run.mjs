@@ -1406,8 +1406,8 @@ ConvertTo-Json -Compress @($out)`;
       await page.eval(`(document.querySelectorAll(".said-place .toast-close").forEach((b) => b.click()), 0)`);
       await press(".page-head .head-actions button", "library.groupBy");
       await press(`[role="menuitemradio"]`, key);
-      if (!(await until(`document.querySelectorAll(".group-head .group-name").length > 0 && ${W}.coversOnScreen().length > 0`, 30_000))) throw new Error("no group's head on the wall");
-      const first = await page.eval(`document.querySelector(".group-head .group-name")?.textContent`);
+      if (!(await until(`document.querySelectorAll(".wall-group-head .group-name").length > 0 && ${W}.coversOnScreen().length > 0`, 30_000))) throw new Error("no group's head on the wall");
+      const first = await page.eval(`document.querySelector(".wall-group-head .group-name")?.textContent`);
       await picture(`gesture-grouped-${by}`);
       return `first group “${first}”`;
     });
@@ -1415,7 +1415,7 @@ ConvertTo-Json -Compress @($out)`;
   await step("group-off", "the wall no longer grouped", async () => {
     await press(".page-head .head-actions button", "library.groupBy");
     await press(`[role="menuitemradio"]`, "library.group.off");
-    if (!(await until(`!document.querySelector(".group-head") && document.querySelector(".cover-grid .book-card")`))) throw new Error("the wall is still grouped");
+    if (!(await until(`!document.querySelector(".wall-group-head") && document.querySelector(".cover-grid .book-card")`))) throw new Error("the wall is still grouped");
   });
 
   const SHELF = "Run of session 40";

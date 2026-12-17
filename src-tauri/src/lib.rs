@@ -604,6 +604,29 @@ async fn book_use_spare(app: AppHandle, id: i64, name: String) -> AppResult<cali
     one_gesture(&app, folder::undo::Kind::Cover, move |library, data, ways| folder::edit::use_spare_noted(library, data, id, &name, now_secs(), ways)).await
 }
 
+/// A cover deleted: the book as it is now, and where the picture went.
+#[derive(serde::Serialize)]
+struct CoverDeleted {
+    book: calibre::Book,
+    gone: folder::bin::Gone,
+}
+
+/// Deletes the book's cover (`spare` None) or one of its reserve: the picture goes to the recycle
+/// bin, or to the library's own, and Ctrl+Z brings it back.
+#[tauri::command]
+async fn book_delete_cover(app: AppHandle, id: i64, spare: Option<String>) -> AppResult<CoverDeleted> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let library = library_folder(&data)?;
+        let mut ways = Vec::new();
+        let (book, gone) = folder::edit::delete_cover_noted(&library, &data, id, spare.as_deref(), now_secs(), &folder::bin::system, &mut ways)?;
+        note_gesture(&data, &library, folder::undo::Kind::CoverDeleted, 1, &book.title, ways);
+        Ok(CoverDeleted { book, gone })
+    })
+    .await
+    .map_err(join_error)?
+}
+
 /// Marks a book as read, or as not read.
 #[tauri::command]
 async fn book_set_read(app: AppHandle, id: i64, read: bool) -> AppResult<calibre::Book> {
@@ -2117,6 +2140,7 @@ pub fn run() {
             book_spare_cover,
             book_cover_reserve,
             book_use_spare,
+            book_delete_cover,
             devices,
             device_profiles,
             device_set_profile,

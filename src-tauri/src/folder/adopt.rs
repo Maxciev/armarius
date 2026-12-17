@@ -826,7 +826,7 @@ mod tests {
         // what was taken in is the library, said to be taken in part
         let view = report.view.unwrap();
         assert_eq!((view.books, view.taken_in_part, view.taking_in), (1, true, false));
-        assert_eq!(library::load(&data).unwrap().unwrap().taken_in_part, true);
+        assert!(library::load(&data).unwrap().unwrap().taken_in_part);
         // the folder is still what it was: three books to take in, the fourth kept
         let found = inspect(&library).unwrap();
         assert_eq!((found.kind, found.books), ("books", 4));

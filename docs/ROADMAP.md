@@ -86,20 +86,14 @@ What serves none of the four promises waits for 1.x. From 0.9's publication to 1
 
 ### Version 0.8.1: what 0.8.0 left
 
-Before testers are called (sessions 42 to 46, and N1 to N4). The ten points the maintainer noted on 0.8.0 come first (the audit, "What the maintainer found in 0.8.0"):
-
-- **Every word readable in every theme** (N1): the bar of the books chosen, the menus, the tabs, what cannot be pressed yet.
-- **The books chosen, the covers, "My choice"** (N2): "Organize…" in the bar and straight to the batch; the covers proposed in sight of the button; a cover deleted; fields that grow with their text.
-- **Several books chosen at once for the e-reader** (N4): Shift and a click takes the whole run of lines.
-- **The uprights of a bookcase down to the foot of the page** (42).
+Before testers are called (sessions 42 to 46, and N1 to N4). The ten points the maintainer noted on 0.8.0 came first (the audit, "What the maintainer found in 0.8.0"): sessions N1 to N4 and 42 have done them.
 
 Then what the review found:
 
-1. **What shows wrongly** (42). On the Series, Authors and Tags pages the cards of a row no longer start at the same height: a rule of the wall grouped has the same name as theirs, and was published so. And the small words the release's run found.
-2. **The search at once** (43). The first letter waits 200 ms before it is asked, at every size of library, though the index answers in 5 to 43 ms.
-3. **The program's memory** (44). At each start the whole library is read, for the release watch, which needs a few fields of it.
-4. **The drag in the window** (45), made with the pointer's events.
-5. Published (46).
+1. **The search at once** (43). The first letter waits 200 ms before it is asked, at every size of library, though the index answers in 5 to 43 ms.
+2. **The program's memory** (44). At each start the whole library is read, for the release watch, which needs a few fields of it.
+3. **The drag in the window** (45), made with the pointer's events.
+4. Published (46).
 
 ### Version 0.9: beautiful, and for everyone
 

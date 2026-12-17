@@ -8,6 +8,7 @@ import { askIndex } from "../asking";
 import type { Filters } from "../finding";
 import { seriesText, type ReviewBatch } from "../sorting";
 import { sayFailed } from "../messages";
+import { BOXES, useTicking } from "../useTicking";
 
 /** Rows shown at once; the search narrows the list. */
 const MAX_ROWS = 200;
@@ -32,7 +33,12 @@ interface Props {
   onBack: () => void;
 }
 
-/** Choosing books of the library, then asking the sources about them: the start of a batch. */
+/**
+ * Choosing books of the library, then asking the sources about them: the start of a batch. Books
+ * chosen elsewhere (the books chosen, a book's page, a series, the books just added) are asked
+ * about at once, with the progress and the Stop: the page that chooses books is shown when none
+ * was chosen, or when that asking was stopped or failed (the books ticked, to be asked again).
+ */
 export function SortCollect({ lib, toOrganize, initial, onDone, onBack }: Props) {
   const { t, i18n } = useTranslation();
   const today = useMemo(() => new Intl.DateTimeFormat(i18n.language, { dateStyle: "long" }).format(new Date()), [i18n.language]);
@@ -42,6 +48,9 @@ export function SortCollect({ lib, toOrganize, initial, onDone, onBack }: Props)
   const [running, setRunning] = useState<{ done: number; total: number; title: string } | null>(null);
   const [stopping, setStopping] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  // the books chosen elsewhere are being asked about: the choosing is not shown meanwhile
+  const [direct, setDirect] = useState(() => !!initial?.ids.length);
+  const startedDirect = useRef(false);
 
   // by default, only the books never gone through (unless books were chosen before coming here)
   const [todoOnly, setTodoOnly] = useState(() => !initial?.ids.length && (toOrganize ?? 0) > 0);
@@ -157,13 +166,8 @@ export function SortCollect({ lib, toOrganize, initial, onDone, onBack }: Props)
   const shown = held?.lib === lib ? shownIds.flatMap((id) => held.books.get(id) ?? []) : [];
   const nf = new Intl.NumberFormat(i18n.language);
 
-  const toggle = (id: number) =>
-    setPicked((current) => {
-      const next = new Set(current);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
+  // a box ticked alone, or with Shift every row from the last one clicked (the arrows too)
+  const ticking = useTicking(picked, setPicked, shownIds);
 
   const start = async () => {
     if (!picked.size) return;
@@ -177,11 +181,20 @@ export function SortCollect({ lib, toOrganize, initial, onDone, onBack }: Props)
       onDone(await invoke<ReviewBatch>("sort_collect", { name: name.trim() || t("collect.defaultName", { date: today }), books: [...picked] }));
     } catch (e) {
       setError(e);
+      // stopped or failed: the books stay ticked on the page that chooses them
+      setDirect(false);
     } finally {
       unlisten();
       setRunning(null);
     }
   };
+  // the books chosen elsewhere: asked about as the page opens (once, the second drawing of a test aside)
+  useEffect(() => {
+    if (!direct || startedDirect.current) return;
+    startedDirect.current = true;
+    void start();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as the page opens
+  }, []);
 
   const stop = () => {
     setStopping(true);
@@ -203,6 +216,38 @@ export function SortCollect({ lib, toOrganize, initial, onDone, onBack }: Props)
     if (found.matches.length === 0) return t("collect.onlineNone", { name: trimmed });
     return t("collect.onlineFound", { count: found.matches.length, n: nf.format(found.matches.length), name: found.sources[0]?.name ?? trimmed, sources });
   };
+
+  if (direct) {
+    const total = running?.total ?? picked.size;
+    return (
+      <>
+        <header className="page-head">
+          <div>
+            <button type="button" className="link small" onClick={onBack} disabled>
+              {t("collect.back")}
+            </button>
+            <h1>
+              <bdi>{name}</bdi>
+            </h1>
+          </div>
+        </header>
+        <section className="panel sort-intro collect-direct">
+          <p className="muted">{t("collect.duration")}</p>
+          <progress max={total} value={running?.done ?? 0} aria-label={t("collect.start", { count: total, n: nf.format(total) })} />
+          <div className="reader-actions">
+            <span className="small muted" role="status">
+              {running?.title ? t("collect.running", { done: nf.format(running.done), total: nf.format(running.total), title: running.title }) : ""}
+            </span>
+            <div>
+              <button type="button" className="secondary" onClick={stop} disabled={stopping}>
+                {stopping ? t("folder.stopping") : t("folder.stop")}
+              </button>
+            </div>
+          </div>
+        </section>
+      </>
+    );
+  }
 
   return (
     <>
@@ -269,13 +314,13 @@ export function SortCollect({ lib, toOrganize, initial, onDone, onBack }: Props)
           </div>
         ) : null}
         {offered && matching.length === 0 ? <p className="muted">{t("reader.nothing")}</p> : null}
-        <ul className="reader-list">
+        <ul className="reader-list" {...{ [BOXES]: "" }}>
           {shown.map((book) => {
             const thumb = thumbUrl(lib, book);
             return (
               <li key={book.id}>
                 <label className="reader-row">
-                  <input type="checkbox" checked={picked.has(book.id)} disabled={!!running} onChange={() => toggle(book.id)} />
+                  <input type="checkbox" checked={picked.has(book.id)} disabled={!!running} {...ticking.checkbox(book.id)} />
                   {thumb ? <img src={thumb} alt="" loading="lazy" /> : <span className="queue-noimg" aria-hidden="true" />}
                   <span className="queue-text">
                     <span className="ellipsis queue-title">

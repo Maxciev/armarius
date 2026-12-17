@@ -55,7 +55,9 @@ export function thumbUrl(lib: Pick<LibraryView, "thumbsDir" | "importedAt">, boo
 /** A file size in the current language: "3.7 GB", "850 MB". */
 export function fmtBytes(bytes: number): string {
   const [value, unit] = bytes >= 1e9 ? [bytes / 1e9, "gigabyte"] : bytes >= 1e6 ? [bytes / 1e6, "megabyte"] : [bytes / 1e3, "kilobyte"];
-  return new Intl.NumberFormat(i18n.language, { style: "unit", unit, maximumFractionDigits: value < 10 ? 1 : 0 }).format(value);
+  // (French puts a narrow space before the unit: beside a "1" it is not seen, "1Mo" beside "924 ko".
+  // The space that does not break, at its usual width, reads the same after every figure)
+  return new Intl.NumberFormat(i18n.language, { style: "unit", unit, maximumFractionDigits: value < 10 ? 1 : 0 }).format(value).replace(/\u202f/g, "\u00a0");
 }
 
 /** A duration in the current language: "45 sec", "3 min". */

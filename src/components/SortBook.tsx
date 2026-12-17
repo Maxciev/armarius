@@ -1,6 +1,6 @@
 import { CoverSharpen } from "./CoverSharpen";
 import { CoverTile, CoverViewer, type ViewCover } from "./CoverViewer";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type TextareaHTMLAttributes } from "react";
 import { useTranslation } from "react-i18next";
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
@@ -30,6 +30,49 @@ import {
 
 /** Which value a row of the table keeps: the book's, the proposal's, or one typed by hand. */
 type Pick = "current" | "proposed" | "own";
+
+/**
+ * A value of one line, in a box that grows with its text: a long title or series is read whole,
+ * on as many lines as it needs, never cut ("Imperial Gu…"). Enter adds no line, and a line break
+ * pasted becomes a space: the value stays one line.
+ */
+function GrowingLine({ value, onText, ...rest }: Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "onChange" | "value"> & { value: string; onText: (text: string) => void }) {
+  const box = useRef<HTMLTextAreaElement>(null);
+  // as tall as its lines (the borders counted): measured once the text is in, and again when the
+  // column's width changes
+  const fit = useCallback(() => {
+    const el = box.current;
+    if (!el) return;
+    el.style.height = "auto";
+    if (el.scrollHeight) el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`;
+  }, []);
+  useLayoutEffect(fit, [fit, value]);
+  useEffect(() => {
+    const el = box.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    let width = el.clientWidth;
+    const watch = new ResizeObserver(() => {
+      if (el.clientWidth === width) return;
+      width = el.clientWidth;
+      fit();
+    });
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [fit]);
+  return (
+    <textarea
+      {...rest}
+      ref={box}
+      rows={1}
+      className={rest.className ? `own-line ${rest.className}` : "own-line"}
+      value={value}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") e.preventDefault();
+      }}
+      onChange={(e) => onText(e.currentTarget.value.replace(/\s*[\r\n]+\s*/g, " "))}
+    />
+  );
+}
 
 interface Props {
   decision: Decision;
@@ -64,7 +107,7 @@ function OwnEditor({ field, label, input, error, onType }: { field: OwnKey; labe
   const errorId = `own-${field}-error`;
   const common = { dir: "auto" as const, "aria-label": label, "aria-invalid": error ? true : undefined, "aria-describedby": error ? errorId : undefined };
   return (
-    <div className="own-editor">
+    <div className="own-editor" id={`own-${field}-box`}>
       {field === "languages" ? (
         // the book's main language; the others it has are kept after it
         <select {...common} value={input.text} onChange={(e) => onType({ text: e.currentTarget.value })}>
@@ -81,7 +124,7 @@ function OwnEditor({ field, label, input, error, onType }: { field: OwnKey; labe
         <textarea {...common} rows={Math.max(2, input.text.split("\n").length)} value={input.text} placeholder={t("book.formAuthorsHint")} onChange={(e) => onType({ text: e.currentTarget.value })} />
       ) : field === "series" || field === "cycle" ? (
         <div className="own-series">
-          <input {...common} type="text" value={input.text} placeholder={t(field === "cycle" ? "sort.ownNoCycle" : "sort.ownNoSeries")} onChange={(e) => onType({ text: e.currentTarget.value })} />
+          <GrowingLine {...common} value={input.text} placeholder={t(field === "cycle" ? "sort.ownNoCycle" : "sort.ownNoSeries")} onText={(text) => onType({ text })} />
           <input
             type="text"
             inputMode="decimal"
@@ -94,13 +137,12 @@ function OwnEditor({ field, label, input, error, onType }: { field: OwnKey; labe
           />
         </div>
       ) : (
-        <input
+        <GrowingLine
           {...common}
-          type="text"
           value={input.text}
           placeholder={field === "pubdate" ? "1987-11" : field === "tags" ? t("book.formTagsHint") : undefined}
           title={field === "pubdate" ? t("book.formPublishedHint") : undefined}
-          onChange={(e) => onType({ text: e.currentTarget.value })}
+          onText={(text) => onType({ text })}
         />
       )}
       {error ? (
@@ -155,6 +197,13 @@ export function SortBook({ decision: d, choice, position, total, currentThumb, o
       }
       return o[key] ? o : { ...o, [key]: ownStart(d, key, before === "proposed", currentSummary) };
     });
+    // the box to type in, in sight (the table may be wider than the page) and with the focus
+    if (pick === "own" && before !== "own")
+      requestAnimationFrame(() => {
+        const box = document.getElementById(`own-${key}-box`)?.querySelector<HTMLElement>("textarea, input, select");
+        box?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+        box?.focus({ preventScroll: true });
+      });
     // the summary typed starts from the book's own, fetched when it is not yet
     if (pick === "own" && key === "comments" && before !== "proposed" && currentSummary === null && bookId !== undefined && !ownText.comments) {
       invoke<BookDetails>("book_details", { id: bookId })
@@ -447,7 +496,7 @@ export function SortBook({ decision: d, choice, position, total, currentThumb, o
             {d.covers.length ? ` · ${t("sort.coverFound", { count: d.covers.length, n: nf.format(d.covers.length) })}` : ""}
           </span>
         </div>
-        <div className="cover-grid" role="radiogroup" aria-labelledby="t-cover">
+        <div className="cover-choices" role="radiogroup" aria-labelledby="t-cover">
           <CoverTile
             thumb={currentThumb}
             checked={cover === "current"}
