@@ -2,7 +2,7 @@
 
 What comes next for Armarius, in the order it will be done. What works today is in the [README](../README.md); what was done, tried and decided so far, day by day, is in the [journal](JOURNAL.md); what each session of work has to do is in the [audit](AUDIT.md).
 
-Brought up to date on 2026-12-17, after version 0.8.0: the code, the pictures of the release and the window were looked at again (the audit, "Review of 2026-12-17"), what follows is cut into sessions, 42 to 57, with the nine points the maintainer noted on 0.8.0 first, N1 to N3 (the audit, "The sessions of version 0.9"), and the budgets became a table: the figures of the versions before are in the journal.
+Brought up to date on 2026-12-17, after version 0.8.0: the code, the pictures of the release and the window were looked at again (the audit, "Review of 2026-12-17"), what follows is cut into sessions, 42 to 57, with the ten points the maintainer noted on 0.8.0 first, N1 to N4 (the audit, "The sessions of version 0.9"), and the budgets became a table: the figures of the versions before are in the journal.
 
 ## The aim
 
@@ -78,7 +78,7 @@ Version 1.0 makes four promises: no book is lost and every failure is said; 100,
 | 0.6 | Nothing is lost, everything is said | published 2026-12-07 |
 | 0.7 | Fast at 100,000 | published 2026-12-11 |
 | 0.8 | Everyday gestures | published 2026-12-15 |
-| 0.8.1 | What 0.8.0 left: the search, the memory, the drag, what shows wrongly | sessions 42 to 46, N1 to N3 |
+| 0.8.1 | What 0.8.0 left: the search, the memory, the drag, what shows wrongly | sessions 42 to 46, N1 to N4 |
 | **0.9** | **Beautiful, and for everyone** | sessions 47 to 57 |
 | 1.0 | Three systems, tried for real | "macOS and Linux", "Before it is called 1.0", the website, the trademark |
 
@@ -86,11 +86,12 @@ What serves none of the four promises waits for 1.x. From 0.9's publication to 1
 
 ### Version 0.8.1: what 0.8.0 left
 
-Before testers are called (sessions 42 to 46, and N1 to N3). The nine points the maintainer noted on 0.8.0 come first (the audit, "What the maintainer found in 0.8.0"):
+Before testers are called (sessions 42 to 46, and N1 to N4). The ten points the maintainer noted on 0.8.0 come first (the audit, "What the maintainer found in 0.8.0"):
 
 - **Every word readable in every theme** (N1): the bar of the books chosen, the menus, the tabs, what cannot be pressed yet.
 - **The books chosen, the covers, "My choice"** (N2): "Organize…" in the bar and straight to the batch; the covers proposed in sight of the button; a cover deleted; fields that grow with their text.
 - **The books shown while the library is taken in** (N3).
+- **Several books chosen at once for the e-reader** (N4): Shift and a click takes the whole run of lines.
 - **The uprights of a bookcase down to the foot of the page** (42).
 
 Then what the review found:

@@ -1123,7 +1123,7 @@ Made to cut the way from 0.8 to 0.9 into its sessions, on `main` at `1a661c4` (v
 
 ### What the maintainer found in 0.8.0
 
-Nine points noted by the maintainer on 2026-12-15 while using 0.8.0, on the real library. **They come before the rest of 0.9**: each is in a session made before 0.8.1 is published. The causes were looked for in the code on 2026-12-17, nothing was run.
+Nine points noted by the maintainer on 2026-12-15 while using 0.8.0, on the real library, and a tenth on 2026-12-17. **They come before the rest of 0.9**: each is in a session made before 0.8.1 is published. The causes were looked for in the code on 2026-12-17, nothing was run.
 
 | | The point | What the code says | Session |
 |---|---|---|---|
@@ -1136,6 +1136,7 @@ Nine points noted by the maintainer on 2026-12-15 while using 0.8.0, on the real
 | 7 | "Change the cover…" is at the foot of the column, and the covers found show at the top right, out of sight | `BookPage.tsx:491` and `:571-580` | N2 |
 | 8 | No way to delete a cover, one kept in reserve above all | `folder/edit.rs:464-525` keeps and uses the covers in reserve, nothing removes one | N2 |
 | 9 | "My choice" in "What changes" is a tiny box, its text cut ("Imperial Gu…", "1.1") | the fields of one line in `SortBook.tsx:79-97` | N2 |
+| 10 | On the E-reader page, several books to send cannot be chosen at once: Shift and a click should choose the whole run of lines | each line is a box ticked alone (`toggle`, `ReaderPage.tsx:439`, `:894`), or all that are shown; the library's wall has the run already (`ranged`, `src/selection.ts:23`) | N4 |
 
 ### What a version 1.0 worth the name still lacks
 
@@ -1179,7 +1180,8 @@ The rules:
 | N1 | Every word readable, in every theme (the maintainer's points 3 and 4) | `src/App.css`, `themes.ts`, a new test | 42 |
 | N2 | The books chosen, the covers, "My choice" (points 5 to 9) | `SelectionBar.tsx`, `LibraryPage.tsx`, `App.tsx` (`startSort`), `SortCollect.tsx`, `SortBook.tsx`, `BookPage.tsx`, `folder/edit.rs`, `folder/undo.rs`, `lib.rs` | nothing |
 | N3 | The books shown while the library is taken in (point 1) | `folder/adopt.rs`, `lib.rs` (`library_adopt`), `useAdding.ts`, `useLibrary.ts`, `App.tsx` | nothing |
-| 46 | Version 0.8.1 published | the version, the documents | 42 to 45, N1 to N3 |
+| N4 | Several books chosen at once for the e-reader (point 10) | `ReaderPage.tsx`, `SortCollect.tsx` (its list), `src/selection.ts` | N2 |
+| 46 | Version 0.8.1 published | the version, the documents | 42 to 45, N1 to N4 |
 | 47 | The stylesheet cut by page | `src/App.css` into `src/styles/`, its import, `named.test.ts` | 42, 45, N1, N2 |
 | 48 | The look: light theme, buttons, menu, titles | `src/styles/` (values, controls, menu), `Sidebar.tsx`, new icons | 47 |
 | 49 | A book's page | `BookPage.tsx`, its styles | 48 |
@@ -1194,7 +1196,7 @@ The rules:
 | L | Linux built (described under version 0.8) | `.github/workflows/`, `release.mjs`, `tauri.conf.json` | nothing; any time |
 | R | The reader's three rough edges, on the maintainer's word only | `BookReader.tsx`, `Layers.tsx`, `reading.ts` | 48 |
 
-**The order**: 42, N2 and N3 first, with 43 and L beside them; then N1, 44 and 45; then 46; then 47 and 54; then 48 alone; then 49, 50, 51, 53, 55 and R; then 52; then 56; then 57. Pull requests open at once meet in the 17 languages and in the documents: the second merged takes `main` in and keeps both sides.
+**The order**: 42, N2 and N3 first, with 43 and L beside them; then N1, N4, 44 and 45; then 46; then 47 and 54; then 48 alone; then 49, 50, 51, 53, 55 and R; then 52; then 56; then 57. Pull requests open at once meet in the 17 languages and in the documents: the second merged takes `main` in and keeps both sides.
 
 ### 42. What 0.8.0 shows wrongly
 
@@ -1270,6 +1272,18 @@ The maintainer's point 1. A library of 1,838 books keeps its owner before a coun
 - The index is written by batches already: measure what showing them costs, and keep the first reading's time within 5 %.
 
 Done when: on a library of 2,000 and one of 10,000 books never opened, the first books are seen within 2 seconds of the click, the figure given before and after; a test of the window shows books while the taking in is under way, then stops it.
+
+### N4. Several books chosen at once for the e-reader
+
+The maintainer's point 10.
+
+- On the E-reader page, a click on a line chooses it, and Shift and a click chooses every line from the last one clicked to this one, in the order shown, as on the library's wall (`ranged`). When the line clicked is being taken out of the choice, the whole run is.
+- The lines a reader cannot take are passed over. Those far down the list, not drawn yet, are in the run.
+- The same in the two lists side by side of a series or an author, and in the list of books of "To organize", which has the same boxes.
+- With the keyboard: Shift and the arrows, Shift and Space. A click with Shift selects no text on the page.
+- The button at the foot says how many will be sent, as today.
+
+Done when: tests of the window choose a run of twenty lines, one across lines that cannot be sent, one upwards and one taken out; the number on the button follows. Sending twenty books to a real reader is the maintainer's to try.
 
 ### 46. Version 0.8.1 published
 
@@ -1396,7 +1410,7 @@ Done when: coming back to an open book shows its page in under 100 ms; the three
 
 Put to the maintainer on 2026-12-17, who chose **A** the same day.
 
-- **A. 0.8.1 first, then 0.9 whole** (**chosen**): 42 to 46 with N1 to N3, then 47 to 57, L beside them. Testers get a version without the faults above, and what they say comes before the pages are redrawn.
+- **A. 0.8.1 first, then 0.9 whole** (**chosen**): 42 to 46 with N1 to N4, then 47 to 57, L beside them. Testers get a version without the faults above, and what they say comes before the pages are redrawn.
 - **B. Straight to 0.9**: the same without 46. One release fewer to carry, but 0.8.0's uneven pages and its memory are what people see until then.
 - **C. A shorter 0.9**: 42 to 50, 53 and 57; "To organize", the first minute, the narrow windows, the sharp covers and the keyboard in a 0.9.1. The look reaches people sooner, "for everyone" is put off, and 1.0 is no nearer.
 
