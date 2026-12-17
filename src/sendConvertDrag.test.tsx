@@ -13,7 +13,6 @@ import App from "./App";
 import "./testing/pages";
 import { Backend, madeUpBooks, takeInstalled } from "./testing/backend";
 import type { ReaderDevice } from "./types";
-import { allowDragging } from "./dragging";
 
 afterEach(() => {
   for (const backend of takeInstalled()) expect(backend.wholeAsked).toEqual([]);
@@ -69,30 +68,27 @@ const menuColumn = () => screen.getByRole("navigation", { name: "Main navigation
 const shelfEntry = () => within(menuColumn()).getByRole("button", { name: /^Summer/ });
 const readerEntry = () => within(menuColumn()).getByRole("button", { name: "E-reader" });
 
-/** What the system's drag carries, as jsdom has none. */
-function carrier() {
-  const data = new Map<string, string>();
-  return {
-    data,
-    effectAllowed: "",
-    dropEffect: "",
-    setData: (kind: string, value: string) => data.set(kind, value),
-    getData: (kind: string) => data.get(kind) ?? "",
-    setDragImage: () => {},
-    types: [] as string[],
-  };
+/** The mouse at (x, y), its main button held (or not, `buttons` 0): what each of the pointer's events carries. */
+function mouse(x: number, y: number, buttons = 1) {
+  return { pointerId: 1, pointerType: "mouse", isPrimary: true, button: 0, buttons, clientX: x, clientY: y };
 }
 
-/** Drags from `from` and drops on `to`, as the system does: each step its event. */
-function dragOnto(from: HTMLElement, to: HTMLElement) {
-  const dataTransfer = carrier();
-  fireEvent.dragStart(from, { dataTransfer });
-  fireEvent.dragEnter(to, { dataTransfer });
-  fireEvent.dragOver(to, { dataTransfer });
-  fireEvent.drop(to, { dataTransfer });
-  fireEvent.dragEnd(from, { dataTransfer });
-  return dataTransfer;
+/** Presses `from` and moves the pointer far enough for a drag to begin (it is still held). */
+function grab(from: HTMLElement) {
+  fireEvent.pointerDown(from, mouse(100, 100));
+  fireEvent.pointerMove(from, mouse(103, 101));
+  fireEvent.pointerMove(from, mouse(120, 110));
 }
+
+/** Drags from `from` and lets go over `to`, as the mouse does: each step its event. */
+function dragOnto(from: HTMLElement, to: HTMLElement) {
+  grab(from);
+  fireEvent.pointerMove(to, mouse(20, 300));
+  fireEvent.pointerUp(to, mouse(20, 300, 0));
+}
+
+/** The picture under the pointer while books are dragged. */
+const picture = () => document.querySelector<HTMLElement>(".drag-picture");
 
 async function said(words: RegExp): Promise<HTMLElement> {
   let found: HTMLElement | undefined;
@@ -107,27 +103,35 @@ describe("books dragged onto a shelf", () => {
   it("three books chosen go on the shelf they are dropped on, said with Undo, and Ctrl+Z takes them off", async () => {
     const { user, backend } = await open();
     await choose(user, "Book 001", "Book 003");
-    const dataTransfer = carrier();
-    fireEvent.dragStart(cover("Book 002"), { dataTransfer });
+    // a press alone is not a drag: nothing is marked until the pointer has moved a few pixels
+    fireEvent.pointerDown(cover("Book 002"), mouse(100, 100));
+    fireEvent.pointerMove(cover("Book 002"), mouse(102, 101));
+    expect(menuColumn().classList.contains("dropping")).toBe(false);
+    expect(picture()).toBeNull();
+    fireEvent.pointerMove(cover("Book 002"), mouse(120, 110));
     // while they are dragged the column shows where they can go: the shelf made by hand; no reader is plugged in
     expect(menuColumn().classList.contains("dropping")).toBe(true);
     expect(shelfEntry().hasAttribute("data-drop")).toBe(true);
     expect(readerEntry().hasAttribute("data-drop")).toBe(false);
-    expect(dataTransfer.data.get("application/x-armarius-books")).toBe("1,2,3");
-    // (no text: a field the books are dropped on takes nothing)
-    expect(dataTransfer.data.has("text/plain")).toBe(false);
-    fireEvent.dragEnter(shelfEntry(), { dataTransfer });
+    // a picture follows the pointer, with the number of books
+    expect(picture()?.textContent).toBe("3 books");
+    expect(picture()?.style.transform).toBe("translate(120px, 110px)");
+    fireEvent.pointerMove(shelfEntry(), mouse(20, 300));
     expect(shelfEntry().dataset.drop).toBe("over");
-    fireEvent.dragOver(shelfEntry(), { dataTransfer });
-    fireEvent.drop(shelfEntry(), { dataTransfer });
+    expect(picture()?.style.transform).toBe("translate(20px, 300px)");
+    fireEvent.pointerUp(shelfEntry(), mouse(20, 300, 0));
+    // the click that follows the button let go is the drag's: the shelf's page is not opened
+    fireEvent.click(shelfEntry());
+    expect(shelfEntry().classList.contains("active")).toBe(false);
 
     await waitFor(() => expect(backend.shelves[0].books).toEqual([1, 2, 3]));
     expect(backend.asked("shelf_put")).toEqual([{ id: "shelf-1", books: [1, 2, 3], on: true }]);
     const message = await said(/Put on “Summer”\./);
     expect(within(message.closest(".toast") ?? message).getByRole("button", { name: "Undo" })).toBeTruthy();
-    // the drag is over: the column is as it was
+    // the drag is over: the column is as it was, the picture gone
     await waitFor(() => expect(menuColumn().classList.contains("dropping")).toBe(false));
     expect(shelfEntry().hasAttribute("data-drop")).toBe(false);
+    expect(picture()).toBeNull();
 
     await user.keyboard("{Control>}z{/Control}");
     await waitFor(() => expect(backend.shelves[0].books).toEqual([]));
@@ -150,33 +154,53 @@ describe("books dragged onto a shelf", () => {
     backend.shelves[0] = { ...backend.shelves[0], search: { query: "Lark", filters: {} } };
     const { user } = await open(backend);
     await choose(user, "Book 001", "Book 002");
-    fireEvent.dragStart(cover("Book 001"), { dataTransfer: carrier() });
+    grab(cover("Book 001"));
+    expect(menuColumn().classList.contains("dropping")).toBe(true);
     expect(shelfEntry().hasAttribute("data-drop")).toBe(false);
-    fireEvent.drop(shelfEntry(), { dataTransfer: carrier() });
+    fireEvent.pointerMove(shelfEntry(), mouse(20, 300));
+    fireEvent.pointerUp(shelfEntry(), mouse(20, 300, 0));
     expect(backend.asked("shelf_put")).toEqual([]);
   });
 
-  it("in the application's window no cover nor row can be dragged", async () => {
-    // (Tauri takes the window's drops: a book dragged there fell nowhere, `dragging.ts`; the
-    // right-click menu's "Shelves" puts it on a shelf)
-    allowDragging(false);
-    try {
-      const { user, backend } = await open();
-      expect(cover("Book 001").hasAttribute("draggable")).toBe(false);
-      const dataTransfer = carrier();
-      fireEvent.dragStart(cover("Book 001"), { dataTransfer });
-      expect(menuColumn().classList.contains("dropping")).toBe(false);
-      expect(shelfEntry().hasAttribute("data-drop")).toBe(false);
-      expect(dataTransfer.data.size).toBe(0);
-      fireEvent.drop(shelfEntry(), { dataTransfer });
-      expect(backend.asked("shelf_put")).toEqual([]);
-      await user.click(screen.getByRole("radio", { name: "Table" }));
-      const rows = await screen.findAllByRole("row");
-      expect(rows.length).toBeGreaterThan(1);
-      expect(rows.some((row) => row.hasAttribute("draggable"))).toBe(false);
-    } finally {
-      allowDragging(true);
-    }
+  it("Escape gives the drag up: nothing is put, the books chosen stay chosen", async () => {
+    const { user, backend } = await open();
+    await choose(user, "Book 001", "Book 003");
+    grab(cover("Book 002"));
+    fireEvent.pointerMove(shelfEntry(), mouse(20, 300));
+    expect(shelfEntry().dataset.drop).toBe("over");
+    await user.keyboard("{Escape}");
+    expect(menuColumn().classList.contains("dropping")).toBe(false);
+    expect(picture()).toBeNull();
+    expect(shelfEntry().dataset.drop).toBeFalsy();
+    fireEvent.pointerUp(shelfEntry(), mouse(20, 300, 0));
+    expect(backend.asked("shelf_put")).toEqual([]);
+    // (Escape gave up the drag alone: the bar of the three books chosen is still there)
+    expect(within(bar()).getByText(/3 books chosen/)).toBeTruthy();
+  });
+
+  it("a click stays a click: Ctrl and Shift still choose, a click opens the book", async () => {
+    const { user } = await open();
+    await choose(user, "Book 001", "Book 004");
+    expect(within(bar()).getByText(/4 books chosen/)).toBeTruthy();
+    expect(menuColumn().classList.contains("dropping")).toBe(false);
+    // (the hand trembling during a click does not make it a drag)
+    fireEvent.pointerDown(cover("Book 006"), mouse(100, 100));
+    fireEvent.pointerMove(cover("Book 006"), mouse(102, 102));
+    fireEvent.pointerUp(cover("Book 006"), mouse(102, 102, 0));
+    expect(menuColumn().classList.contains("dropping")).toBe(false);
+    await user.click(cover("Book 006"));
+    await screen.findByRole("heading", { name: "Book 006" });
+  });
+
+  it("a row of the table is dragged as a cover is", async () => {
+    const { user, backend } = await open();
+    await user.click(screen.getByRole("radio", { name: "Table" }));
+    const row = (await screen.findAllByRole("row")).find((r) => /Book 007/.test(r.textContent ?? ""))!;
+    grab(row);
+    expect(picture()?.textContent).toMatch(/Book 007/);
+    fireEvent.pointerMove(shelfEntry(), mouse(20, 300));
+    fireEvent.pointerUp(shelfEntry(), mouse(20, 300, 0));
+    await waitFor(() => expect(backend.shelves[0].books).toEqual([7]));
   });
 });
 
@@ -197,11 +221,10 @@ describe("books sent to the e-reader plugged in", () => {
     await waitFor(() => expect(backend.asked("device_send").slice(-1)[0]).toMatchObject({ books: [4] }));
 
     // dropped on the reader: the books chosen, the reader marked as a place to drop
-    const dataTransfer = carrier();
-    fireEvent.dragStart(cover("Book 001"), { dataTransfer });
+    grab(cover("Book 001"));
     await waitFor(() => expect(readerEntry().hasAttribute("data-drop")).toBe(true));
-    fireEvent.dragOver(readerEntry(), { dataTransfer });
-    fireEvent.drop(readerEntry(), { dataTransfer });
+    fireEvent.pointerMove(readerEntry(), mouse(20, 400));
+    fireEvent.pointerUp(readerEntry(), mouse(20, 400, 0));
     await waitFor(() => expect(backend.asked("device_send").slice(-1)[0]).toMatchObject({ books: [1, 2] }));
     // a sending is not a gesture Ctrl+Z takes back: none is noted
     expect(backend.gestures).toEqual([]);
