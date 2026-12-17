@@ -49,6 +49,9 @@
     "noMatch": "Nessun libro corrisponde.",
     "sortBy": "Ordina per",
     "groupBy": "Raggruppa per",
+    "sortByShown": "Ordina per: {{shown}}",
+    "sortByShownWay": "Ordina per: {{shown}}, {{way}}",
+    "groupByShown": "Raggruppa per: {{shown}}",
     "group": {
       "off": "Nessuno",
       "tag": "Etichetta",
@@ -1461,6 +1464,7 @@
     "sendFailed": "L’invio all’e-reader non ha funzionato.",
     "booksNotSent": "Libri non inviati all’e-reader: {{n}}.",
     "convertFailed": "Non è stato possibile convertire il libro in {{format}}.",
+    "fileNotAttached": "Non è stato possibile allegare il file a questo libro.",
     "coverNotEnhanced": "Non è stato possibile migliorare questa copertina.",
     "coversNotEnhanced": "Copertine che non è stato possibile migliorare: {{n}}.",
     "openedNotAdded": "Non è stato possibile accogliere i libri aperti con Armarius.",

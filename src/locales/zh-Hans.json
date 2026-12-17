@@ -37,6 +37,9 @@
     "noMatch": "没有匹配的书。",
     "sortBy": "排序方式",
     "groupBy": "分组方式",
+    "sortByShown": "排序方式：{{shown}}",
+    "sortByShownWay": "排序方式：{{shown}}，{{way}}",
+    "groupByShown": "分组方式：{{shown}}",
     "group": {
       "off": "无",
       "tag": "标签",
@@ -1323,6 +1326,7 @@
     "sendFailed": "发送到阅读器失败。",
     "booksNotSent": "未发送到阅读器的书：{{n}}",
     "convertFailed": "无法将这本书转换为 {{format}}。",
+    "fileNotAttached": "无法将文件附加到这本书。",
     "coverNotEnhanced": "无法让这张封面更清晰。",
     "coversNotEnhanced": "未能变清晰的封面：{{n}}",
     "openedNotAdded": "无法接收用 Armarius 打开的书。",

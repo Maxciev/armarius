@@ -3,7 +3,7 @@
 // those of the Series page: one size (the density chosen), one line of facts; on a bookcase each
 // row stands on its shelf.
 
-import { useContext, type CSSProperties, type ReactNode } from "react";
+import { useContext, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import type { Book, LibraryView, ReleaseStore } from "../types";
 import type { Point } from "../bookList";
@@ -32,8 +32,47 @@ interface Props {
   onMenu: (book: Book, at: Point) => void;
 }
 
+/** Which ends of a row of covers have more beyond them: a row scrolls sideways without a bar. */
+function useEnds(ref: RefObject<HTMLDivElement | null>) {
+  const [ends, setEnds] = useState({ before: false, after: false });
+  useLayoutEffect(() => {
+    const box = ref.current;
+    if (!box) return;
+    const update = () => {
+      // (scrollLeft runs below zero from right to left: what counts is how far from the start)
+      const from = Math.abs(box.scrollLeft);
+      const before = from > 1;
+      const after = from + box.clientWidth < box.scrollWidth - 1;
+      setEnds((was) => (was.before === before && was.after === after ? was : { before, after }));
+    };
+    update();
+    box.addEventListener("scroll", update, { passive: true });
+    const resized = new ResizeObserver(update);
+    resized.observe(box);
+    // (the covers come after the row: its width changes, not its box)
+    const changed = new MutationObserver(update);
+    changed.observe(box, { childList: true });
+    return () => {
+      box.removeEventListener("scroll", update);
+      resized.disconnect();
+      changed.disconnect();
+    };
+  }, [ref]);
+  return ends;
+}
+
 /** One row: its name, a link to its page when it has one, and its covers on one line. */
 function Row({ id, title, more, children }: { id: string; title: string; more?: ReactNode; children: ReactNode }) {
+  const coversRef = useRef<HTMLDivElement>(null);
+  const ends = useEnds(coversRef);
+  // the arrows, for the mouse: the keyboard goes from cover to cover, and each comes into sight
+  const turn = (way: 1 | -1) => {
+    const box = coversRef.current;
+    if (!box) return;
+    const rtl = getComputedStyle(box).direction === "rtl";
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    box.scrollBy({ left: way * (rtl ? -1 : 1) * box.clientWidth * 0.8, behavior: still ? "auto" : "smooth" });
+  };
   return (
     <section className="home-row" aria-labelledby={`home-${id}`}>
       <div className="home-row-head">
@@ -41,7 +80,19 @@ function Row({ id, title, more, children }: { id: string; title: string; more?: 
         {more}
       </div>
       <div className="cover-row">
-        <div className="home-covers">{children}</div>
+        <div ref={coversRef} className="home-covers">
+          {children}
+        </div>
+        {ends.before ? (
+          <button type="button" className="home-more home-more-before" tabIndex={-1} aria-hidden="true" onClick={() => turn(-1)}>
+            ‹
+          </button>
+        ) : null}
+        {ends.after ? (
+          <button type="button" className="home-more home-more-after" tabIndex={-1} aria-hidden="true" onClick={() => turn(1)}>
+            ›
+          </button>
+        ) : null}
       </div>
     </section>
   );

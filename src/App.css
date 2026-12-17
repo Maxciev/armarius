@@ -536,7 +536,7 @@ h2 {
 
 /* the wall grouped: each group's head (its name, how many books; a click folds it), and the head
    of the group in sight kept at the top of the page while its books scroll */
-.group-row {
+.wall-group-row {
   position: absolute;
   top: 0;
   inset-inline-start: 0;
@@ -545,7 +545,7 @@ h2 {
   align-items: flex-end;
   padding-bottom: var(--space-4);
 }
-.group-head {
+.wall-group-head {
   margin: 0;
   font-size: var(--text-l);
   font-weight: 600;
@@ -586,9 +586,6 @@ h2 {
   /* (at the page's very top, over its padding, where the covers would show above it) */
   top: calc(-1 * var(--space-16));
   z-index: 3;
-  /* (the wall is a grid, by a rule of the covers' dialog of the same name: not stretched to its height) */
-  grid-column: 1 / -1;
-  align-self: start;
   display: flex;
   align-items: flex-end;
   margin-inline: calc(-1 * var(--space-20));
@@ -1234,7 +1231,8 @@ h2 {
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scroll-snap-type: x proximity;
-  scrollbar-width: thin;
+  /* no bar under the covers: an arrow at each end where there is more to see */
+  scrollbar-width: none;
   padding: var(--space-4) 0;
 }
 
@@ -1247,15 +1245,47 @@ h2 {
   margin-bottom: var(--space-20);
 }
 
-/* on a bookcase the scrollbar is the shelf's colour, and the rows stop at the right upright, as
-   the page's title does */
-.home-shelves.shelves .home-covers {
-  scrollbar-color: var(--shelf-edge) transparent;
+/* the arrows, at the height of the covers' middle, over the first and the last seen */
+.home-more {
+  position: absolute;
+  z-index: 2;
+  top: calc(var(--space-4) + var(--home-card) * 0.75);
+  translate: 0 -50%;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  padding: 0 0 var(--space-1);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-round);
+  background: var(--surface);
+  color: var(--surface-ink, var(--ink));
+  box-shadow: var(--shadow);
+  font: inherit;
+  font-size: var(--text-xl);
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0.92;
+  transition: opacity var(--move);
+}
+.home-more:hover {
+  opacity: 1;
+}
+.home-more-before {
+  inset-inline-start: calc(-1 * var(--space-6));
+}
+.home-more-after {
+  inset-inline-end: calc(-1 * var(--space-6));
 }
 
+/* on a bookcase the rows stop at the right upright, as the page's title does */
 :root[data-furniture="wood"] .home-shelves.shelves :is(.home-row-head, .home-covers),
 :root[data-furniture="metal"] .home-shelves.shelves :is(.home-row-head, .home-covers) {
   margin-inline-end: calc(var(--case-depth) + var(--upright) - var(--case-pad) + 12px);
+}
+:root[data-furniture="wood"] .home-shelves.shelves .home-more-after,
+:root[data-furniture="metal"] .home-shelves.shelves .home-more-after {
+  inset-inline-end: calc(var(--case-depth) + var(--upright) - var(--case-pad) + 12px - var(--space-6));
 }
 
 .settings p {
@@ -1608,7 +1638,7 @@ h2 {
 .summary-preview p {
   margin: 0 0 var(--space-4);
 }
-.cover-grid {
+.cover-choices {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
   gap: var(--space-7);
@@ -1783,8 +1813,6 @@ h2 {
 }
 .viewer-what {
   min-width: 0;
-}
-.viewer-what {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -2414,12 +2442,12 @@ button.compare-tile {
   gap: var(--space-8);
   min-width: 0;
 }
-.book-title {
+.book-heading {
   display: grid;
   gap: var(--space-2);
   justify-items: start;
 }
-.book-title h1 {
+.book-heading h1 {
   margin: 0;
 }
 .book-authors {
@@ -2729,6 +2757,7 @@ body.resizing-columns {
 }
 .reader-color-name {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
   font-weight: 600;
@@ -2749,9 +2778,6 @@ body.resizing-columns {
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-m);
   padding: var(--space-2) var(--space-4);
-}
-.reader-color-name {
-  flex-wrap: wrap;
 }
 .swatches {
   display: flex;
@@ -3271,6 +3297,7 @@ body.resizing-columns {
   min-width: 3.2em;
   text-align: end;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 /* "Read", on a book's page and next to each of two books that look the same */
 .book-read {
@@ -3646,9 +3673,6 @@ body.resizing-columns {
 }
 .overlap-remove {
   color: var(--error-ink);
-}
-.reading-percent {
-  white-space: nowrap;
 }
 
 /* ---- Settings › Design (src/design.ts): each choice is an attribute on <html> ---- */
@@ -4029,7 +4053,13 @@ body.resizing-columns {
     var(--shadow),
     7px 3px 12px rgba(0, 0, 0, 0.32);
 }
-/* the uprights' inner faces, the whole height of the bookcase, behind the shelves */
+/* the uprights' inner faces, the whole height of the bookcase, behind the shelves: the wall reaches
+   the foot of the page however few its rows (one found by a search, the groups folded), and the
+   uprights go on through the page's margin under it */
+:root[data-furniture="wood"] .cover-grid.shelves,
+:root[data-furniture="metal"] .cover-grid.shelves {
+  flex-grow: 1;
+}
 :root[data-furniture="wood"] .cover-grid.shelves::before,
 :root[data-furniture="metal"] .cover-grid.shelves::before,
 :root[data-furniture="wood"] .cover-grid.shelves::after,
@@ -4038,7 +4068,7 @@ body.resizing-columns {
   position: absolute;
   /* up to the top of the page: the title and the buttons stand inside the bookcase too */
   top: -1000px;
-  bottom: -60px;
+  bottom: calc(-1 * var(--space-28));
   z-index: -1;
   pointer-events: none;
 }
@@ -4065,9 +4095,9 @@ body.resizing-columns {
     var(--upright-front);
   box-shadow: -8px 0 16px -8px rgba(0, 0, 0, 0.3);
 }
-/* the right upright stands a little way into the page: the title's buttons (and a banner) stop short of it */
-:root[data-furniture="wood"] .content:has(> .cover-grid.shelves) > :is(.page-head, .banner),
-:root[data-furniture="metal"] .content:has(> .cover-grid.shelves) > :is(.page-head, .banner) {
+/* the right upright stands a little way into the page: the title's buttons (a banner, the words of a bare bookcase) stop short of it */
+:root[data-furniture="wood"] .content:has(> .cover-grid.shelves) > :is(.page-head, .banner, p),
+:root[data-furniture="metal"] .content:has(> .cover-grid.shelves) > :is(.page-head, .banner, p) {
   margin-inline-end: calc(var(--case-depth) + var(--upright) - var(--case-pad) + 12px);
 }
 /* metal: a shelf of folded sheet steel, its lip catching the light; slotted uprights */
@@ -5145,15 +5175,20 @@ kbd.menu-keys {
   width: 1.3em;
 }
 
-/* ---- "Convert", under a book's files: a line of its own, in the accent, to be seen ---- */
-.convert-panel {
-  margin-top: var(--space-4);
-}
+/* ---- "Convert", beside a book's files and "Attach a file…": a button of the same shape, in the
+   accent, to be seen; opened, what it offers takes a line of its own under them ---- */
 .convert-panel summary {
   cursor: pointer;
   width: fit-content;
+  padding: var(--space-4) var(--space-6);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
   color: var(--accent);
   font-weight: 600;
+}
+.convert-panel[open] {
+  flex-basis: 100%;
 }
 .convert-panel[open] summary {
   margin-bottom: var(--space-3);

@@ -5,6 +5,7 @@ import i18n from "i18next";
 import { takeFoundWanted } from "../folderFound";
 import { fmtBytes } from "../library";
 import { say, sayFailed } from "../messages";
+import { languageName } from "../sorting";
 import { LIBRARY_BIN, type AddedLeft, type CardField, type Conflict, type Found, type Gone, type Keep, type LibraryChanged, type Seen, type Settled, type Side, type Unfinished } from "../types";
 
 interface Props {
@@ -63,7 +64,7 @@ function dateText(text: string): string | null {
 }
 
 /** A field's value, as words: a list joined, a series with its number, a summary without its markup. */
-function valueText(name: string, value: unknown): string | null {
+export function valueText(name: string, value: unknown): string | null {
   if (value === undefined || value === null || value === "") return null;
   if (typeof value === "string" && name !== "description") return dateText(value) ?? value;
   if (typeof value === "string") return new DOMParser().parseFromString(value, "text/html").body.textContent?.trim() || value;
@@ -80,6 +81,8 @@ function valueText(name: string, value: unknown): string | null {
     const said = status === "read" ? i18n.t("book.read") : status === "reading" ? i18n.t("book.reading") : String(status);
     return date ? `${said}, ${dateText(String(date)) ?? String(date)}` : said;
   }
+  // the languages by their names ("anglais", not "eng")
+  if (name === "languages" && Array.isArray(value)) return value.length ? value.map((code) => languageName(String(code))).join(", ") : null;
   if (Array.isArray(value)) {
     const items = value.map((item) => (item && typeof item === "object" && "name" in item ? String((item as { name: unknown }).name) : typeof item === "object" ? JSON.stringify(item) : String(item)));
     return items.length ? items.join(", ") : null;

@@ -67,6 +67,9 @@
     "noMatch": "لا يوجد كتاب مطابق.",
     "sortBy": "الترتيب حسب",
     "groupBy": "تجميع حسب",
+    "sortByShown": "الترتيب حسب: {{shown}}",
+    "sortByShownWay": "الترتيب حسب: {{shown}}، {{way}}",
+    "groupByShown": "تجميع حسب: {{shown}}",
     "group": {
       "off": "بلا",
       "tag": "وسم",
@@ -1668,6 +1671,7 @@
     "sendFailed": "لم ينجح الإرسال إلى القارئ الإلكتروني.",
     "booksNotSent": "كتب لم تُرسَل إلى القارئ الإلكتروني: {{n}}.",
     "convertFailed": "تعذّر تحويل الكتاب إلى {{format}}.",
+    "fileNotAttached": "تعذّر إرفاق الملف بهذا الكتاب.",
     "coverNotEnhanced": "تعذّر جعل هذا الغلاف أوضح.",
     "coversNotEnhanced": "أغلفة تعذّر جعلها أوضح: {{n}}.",
     "openedNotAdded": "تعذّر استقبال الكتب المفتوحة بـ Armarius.",

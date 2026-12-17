@@ -37,6 +37,9 @@
     "noMatch": "沒有符合的書。",
     "sortBy": "排序方式",
     "groupBy": "分組方式",
+    "sortByShown": "排序方式：{{shown}}",
+    "sortByShownWay": "排序方式：{{shown}}，{{way}}",
+    "groupByShown": "分組方式：{{shown}}",
     "group": {
       "off": "無",
       "tag": "標籤",
@@ -1323,6 +1326,7 @@
     "sendFailed": "傳送到閱讀器失敗。",
     "booksNotSent": "未傳送到閱讀器的書：{{n}}",
     "convertFailed": "無法將這本書轉換為 {{format}}。",
+    "fileNotAttached": "無法將檔案附加到這本書。",
     "coverNotEnhanced": "無法讓這張封面更清晰。",
     "coversNotEnhanced": "未能變清晰的封面：{{n}}",
     "openedNotAdded": "無法接收以 Armarius 開啟的書。",

@@ -1116,7 +1116,7 @@ Made to cut the way from 0.8 to 0.9 into its sessions, on `main` at `1a661c4` (v
 
 | Finding | Where | Session |
 |---|---|---|
-| **The cards of the Series page (the Authors and Tags pages use the same grid) no longer start at the same height in a row**: one whose name takes one line stands lower than one whose name takes two. `.group-row` is written twice: the wall grouped's, added by session 35, gives its `align-items: flex-end` to the grid's. Published in 0.8.0 **[seen]** | `src/App.css:539` and `:774`, `GroupedWall.tsx:245`, `GroupGrid.tsx:137` | 42 |
+| **The cards of the Series page (the Authors and Tags pages use the same grid) no longer start at the same height in a row**: one whose name takes one line stands lower than one whose name takes two. `.group-row` is written twice: the wall grouped's, added by session 35, gives its `align-items: flex-end` to the grid's. Published in 0.8.0 **[seen]** | `src/App.css:539` and `:774`, `GroupedWall.tsx:245`, `GroupGrid.tsx:137` | 42 (**done**) |
 | **The first letter typed waits 200 ms before the index is asked, at every size of library.** The wait follows how long answers take, but is the longest one before the first answer, and the list with no words does not count **[seen]**. The index answers in 5 to 43 ms at 100,000 books; "one letter" measured 229 ms at 1,000 books and 285 at 100,000 | `SearchLine.wait` in `src/finding.ts:417`, `TYPING_WAIT` at `:370` | 43 |
 | **The whole library is read into memory at each start, for the release watch**: `get_releases` calls `library::every_book`, every field of every book, then keeps it for `check_releases`, with the watch "on request" too **[seen]**. With the system's allocator the program holds 25 MB once open, with mimalloc 376 to 416: what this reading frees and mimalloc keeps is the likely cause **[thought]** | `src-tauri/src/lib.rs:1719-1750`, `library.rs:255`, `releases::refresh` | 44 |
 | A cover is drawn larger than its thumbnail on a dense screen: some 213 px tall at the usual size, so 426 of the pixels of a 2× screen (the maintainer's laptop), for a thumbnail of 360. Every cover of the wall is a little soft there **[seen]** | `THUMB_HEIGHT` in `library.rs:19` | 54 |
@@ -1130,7 +1130,7 @@ Made to cut the way from 0.8 to 0.9 into its sessions, on `main` at `1a661c4` (v
 | The focus kept inside a dialog is written five times | `EditDialog`, `MergeDialog`, `TagsPage`, `WallpaperImport`, `CoverViewer` | 56 |
 | The titles ask for Literata and are drawn in Georgia, which a Linux desktop seldom has. Literata's bold Latin file is 22 kB | `--font-title` in `App.css` | 48 |
 | Every session that draws writes in one stylesheet of 5,197 lines: two names met there unseen (this table's first line), and no two such sessions can run side by side | `src/App.css` | 47 |
-| Small words (the journal, "Version 0.8.0"): straight apostrophes in French, "Grouper par:" with no space, "1Mo" beside "924 ko", the languages as codes when two books are compared | `fr.json`, `FolderFound.tsx` | 42 |
+| Small words (the journal, "Version 0.8.0"): straight apostrophes in French, "Grouper par:" with no space, "1Mo" beside "924 ko", the languages as codes when two books are compared | `fr.json`, `FolderFound.tsx` | 42 (**done**) |
 
 ### What the maintainer found in 0.8.0
 
@@ -1139,7 +1139,7 @@ Nine points noted by the maintainer on 2026-12-15 while using 0.8.0, on the real
 | | The point | What the code says | Session |
 |---|---|---|---|
 | 1 | At the first opening the page stays on "Which folder is your library in?" until the last card is read (1,675 of 1,838): show the books as they are read | `library_adopt` answers once, at the end (`lib.rs:273`); only its progress is sent meanwhile | N3 |
-| 2 | On wood, when a search finds one row of books, the two uprights stop under that row: they should go down to the foot of the page | the uprights are drawn by the grid of covers, and end 60 px under it (`.cover-grid.shelves::before` and `::after`, `src/App.css:4005-4040`) | 42 |
+| 2 | On wood, when a search finds one row of books, the two uprights stop under that row: they should go down to the foot of the page | the uprights are drawn by the grid of covers, and end 60 px under it (`.cover-grid.shelves::before` and `::after`, `src/App.css:4005-4040`) | 42 (**done**) |
 | 3 | Dark text on a dark ground: "4 books chosen" in the bar of the books chosen; the head and the entries of its "…" menu | one cause for most of 3 and 4 **[thought]**: on a bookcase whose back is lined (leather, paint, wallpaper) the panels are of the wood and have an ink of their own, given by a list of class names (`src/App.css:3804-3830`). `.selection-bar` and `.context-menu` are not in the list, so they take the page's ink on the panel's ground | N1 |
 | 4 | Light text on a light ground: the same bar and the right-click menu; "Keep in reserve" and "Use this cover" while nothing is chosen; the size and the source under the cover chosen; "Skip", the alerts and "To check" of "To organize", its frame, "Set back to check", "Save my choices"; the tab of the book open; "Library folder watched" on the wood | as 3, and beside it: what cannot be pressed yet is drawn at 0.55 of its strength (`src/App.css:456`); the inks are chosen against a flat colour, not the grain | N1; the grain, 53 |
 | 5 | "Organize…" is only in the "…" of the bar of the books chosen: it should be a button of the bar | `SelectionBar.tsx`; session 38 put it there to keep the bar on one line | N2 |
@@ -1148,8 +1148,8 @@ Nine points noted by the maintainer on 2026-12-15 while using 0.8.0, on the real
 | 8 | No way to delete a cover, one kept in reserve above all | `folder/edit.rs:464-525` keeps and uses the covers in reserve, nothing removes one | N2 |
 | 9 | "My choice" in "What changes" is a tiny box, its text cut ("Imperial Gu…", "1.1") | the fields of one line in `SortBook.tsx:79-97` | N2 |
 | 10 | On the E-reader page, several books to send cannot be chosen at once: Shift and a click should choose the whole run of lines | each line is a box ticked alone (`toggle`, `ReaderPage.tsx:439`, `:894`), or all that are shown; the library's wall has the run already (`ranged`, `src/selection.ts:23`) | N4 |
-| 11 | On a book's page, no way to attach a file was found | it is there, the small link "Attach a file…" at the end of the line "Files", after the formats (`BookPage.tsx:724`), drawn as a link and unaligned with "Convert" | 42 |
-| 12 | A picture (an AVIF cover) dropped on a book's page seemed to do nothing | a picture is not a book's file: `book_attach` refuses it (`notABookFile`, `folder/merge.rs`), and the refusal is shown at the top of the page (`BookPage.tsx:436`), out of sight when the page is scrolled | 42 |
+| 11 | On a book's page, no way to attach a file was found | it is there, the small link "Attach a file…" at the end of the line "Files", after the formats (`BookPage.tsx:724`), drawn as a link and unaligned with "Convert" | 42 (**done**) |
+| 12 | A picture (an AVIF cover) dropped on a book's page seemed to do nothing | a picture is not a book's file: `book_attach` refuses it (`notABookFile`, `folder/merge.rs`), and the refusal is shown at the top of the page (`BookPage.tsx:436`), out of sight when the page is scrolled | 42 (**done**) |
 
 ### What a version 1.0 worth the name still lacks
 
@@ -1186,7 +1186,7 @@ The rules:
 
 | | Session | Touches | Starts after |
 |---|---|---|---|
-| 42 | What 0.8.0 shows wrongly (and the maintainer's point 2) | `src/App.css` (a few rules), `GroupedWall.tsx`, `HomePage.tsx`, `src/locales/`, `FolderFound.tsx` | nothing |
+| 42 | What 0.8.0 shows wrongly (and the maintainer's point 2) (**done**, 2026-12-17) | `src/App.css` (a few rules), `GroupedWall.tsx`, `HomePage.tsx`, `src/locales/`, `FolderFound.tsx` | nothing |
 | 43 | The search at once | `src/finding.ts` and its tests | nothing |
 | 44 | The program's memory | `releases/mod.rs`, `library.rs`, `folder/index.rs`, `lib.rs` (the watch) | nothing |
 | 45 | The drag in the window | `src/dragging.ts`, `BookCard.tsx`, `BookTable.tsx`, `Sidebar.tsx`, `main.tsx`, `window-run.mjs` | nothing |
@@ -1223,6 +1223,8 @@ Small things, seen by everyone.
 - **A book's page** (the maintainer's points 11 and 12): the link to attach a file seen where the formats are, without being told; a file refused there (a picture dropped) said where the eye is, the page scrolled or not. Session 49 redraws the page later; this is only what 0.8.1 needs.
 
 Done when: both tests fail on `main` and pass here; the pages were looked at before and after.
+
+**Done on 2026-12-17** (see the journal, "What 0.8.0 showed wrongly"), with tests and looked at in a browser on the test library, not in the application's window. **`src/oneName.test.ts`** reads the stylesheet's blocks at its top and fails when a class has two of its own; on `main` it finds seven. Put right: the wall grouped's `.wall-group-row` and `.wall-group-head` (the Series page's cards of a row start at one height again: 743 and 716 px on `main`, 716 and 716 here); the book page's title, `.book-heading`, whose `display: grid` undid the two lines the cards' titles are cut to (three lines on `main`); the covers proposed, `.cover-choices`, whose grid the wall took (`.group-stuck` no longer needs its two lines against it); three classes written twice in a row, made one. Listed with their reason: `.content` and `.cover-grid`, the bookcase's measures written beside its rules. **`src/french.test.ts`**: the curved apostrophe in `fr.json` (twelve strings), "Grouper par : Série" and "Trier par : …" as sentences of each language (three keys in the 17), "1 Mo" with the space of "924 ko" (`fmtBytes`: French's narrow space, unseen after a "1", made a plain one that does not break), the languages named in the comparison of two cards and of two books (`valueText`). Both tests fail on `main`. **The uprights** (point 2): on wood and metal the wall reaches the foot of the page and its uprights run through the margin under it; an empty shelf and a search that finds nothing draw the bookcase bare (`BareCase`). **The home page's rows** have no bar; a round arrow at each end with more beyond turns the row by most of its width (for the mouse: the keyboard goes from cover to cover). **A book's page** (points 11 and 12, added to this session on `main` while it ran, done once N2 was merged): "Attach a file…" is a button beside the formats, of the shape of "Convert" and on its line ("Convert" opened takes a line of its own); a file refused (a picture dropped) is said at the bottom of the window, seen however far the page is scrolled (`said.fileNotAttached` in the 17 languages, the system's words under it), no longer in the banner at the page's top. Its test of the window, in `src/merge.test.tsx`, fails with the banner. Looked at in light, dark, oak and steel, at 1,280 by 820 and 900 by 600, in English, French and German. **Not done**: the application's window (WebView2), a picture dropped on a book's page there included, and `window-run pages`, whose selectors of the wall grouped were renamed but not run; a real library; a Mac and Linux.
 
 ### 43. The search at once
 

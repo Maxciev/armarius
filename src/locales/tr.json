@@ -43,6 +43,9 @@
     "noMatch": "Eşleşen kitap yok.",
     "sortBy": "Sıralama ölçütü",
     "groupBy": "Grupla",
+    "sortByShown": "Sıralama ölçütü: {{shown}}",
+    "sortByShownWay": "Sıralama ölçütü: {{shown}}, {{way}}",
+    "groupByShown": "Grupla: {{shown}}",
     "group": {
       "off": "Yok",
       "tag": "Etiket",
@@ -1392,6 +1395,7 @@
     "sendFailed": "E-okuyucuya gönderme başarısız oldu.",
     "booksNotSent": "E-okuyucuya gönderilmeyen kitaplar: {{n}}.",
     "convertFailed": "Kitap {{format}} biçimine dönüştürülemedi.",
+    "fileNotAttached": "Dosya bu kitaba eklenemedi.",
     "coverNotEnhanced": "Bu kapak netleştirilemedi.",
     "coversNotEnhanced": "Netleştirilemeyen kapaklar: {{n}}.",
     "openedNotAdded": "Armarius ile açılan kitaplar alınamadı.",

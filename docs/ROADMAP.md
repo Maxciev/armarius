@@ -91,15 +91,13 @@ Before testers are called (sessions 42 to 46, and N1 to N4). The ten points the 
 - **Every word readable in every theme** (N1): the bar of the books chosen, the menus, the tabs, what cannot be pressed yet.
 - **The books shown while the library is taken in** (N3).
 - **Several books chosen at once for the e-reader** (N4): Shift and a click takes the whole run of lines.
-- **The uprights of a bookcase down to the foot of the page**; on a book's page, the link to attach a file seen, and a file refused said where the eye is (42).
 
 Then what the review found:
 
-1. **What shows wrongly** (42). On the Series, Authors and Tags pages the cards of a row no longer start at the same height: a rule of the wall grouped has the same name as theirs, and was published so. And the small words the release's run found.
-2. **The search at once** (43). The first letter waits 200 ms before it is asked, at every size of library, though the index answers in 5 to 43 ms.
-3. **The program's memory** (44). At each start the whole library is read, for the release watch, which needs a few fields of it.
-4. **The drag in the window** (45), made with the pointer's events.
-5. Published (46).
+1. **The search at once** (43). The first letter waits 200 ms before it is asked, at every size of library, though the index answers in 5 to 43 ms.
+2. **The program's memory** (44). At each start the whole library is read, for the release watch, which needs a few fields of it.
+3. **The drag in the window** (45), made with the pointer's events.
+4. Published (46).
 
 ### Version 0.9: beautiful, and for everyone
 

@@ -43,6 +43,9 @@
     "noMatch": "No book matches.",
     "sortBy": "Sort by",
     "groupBy": "Group by",
+    "sortByShown": "Sort by: {{shown}}",
+    "sortByShownWay": "Sort by: {{shown}}, {{way}}",
+    "groupByShown": "Group by: {{shown}}",
     "group": {
       "off": "None",
       "tag": "Tag",
@@ -1392,6 +1395,7 @@
     "sendFailed": "Sending to the e-reader did not work.",
     "booksNotSent": "Books not sent to the e-reader: {{n}}.",
     "convertFailed": "The book could not be converted into {{format}}.",
+    "fileNotAttached": "The file could not be attached to this book.",
     "coverNotEnhanced": "This cover could not be enhanced.",
     "coversNotEnhanced": "Covers that could not be enhanced: {{n}}.",
     "openedNotAdded": "The books opened with Armarius could not be taken in.",

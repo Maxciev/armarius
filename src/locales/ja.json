@@ -37,6 +37,9 @@
     "noMatch": "一致する本はありません。",
     "sortBy": "並べ替え",
     "groupBy": "グループ化",
+    "sortByShown": "並べ替え：{{shown}}",
+    "sortByShownWay": "並べ替え：{{shown}}、{{way}}",
+    "groupByShown": "グループ化：{{shown}}",
     "group": {
       "off": "なし",
       "tag": "タグ",
@@ -1323,6 +1326,7 @@
     "sendFailed": "電子書籍リーダーへの送信に失敗しました。",
     "booksNotSent": "電子書籍リーダーに送信されなかった本：{{n}}",
     "convertFailed": "本を {{format}} に変換できませんでした。",
+    "fileNotAttached": "ファイルをこの本に添付できませんでした。",
     "coverNotEnhanced": "この表紙を鮮明にできませんでした。",
     "coversNotEnhanced": "鮮明にできなかった表紙：{{n}}",
     "openedNotAdded": "Armarius で開いた本を受け取れませんでした。",
