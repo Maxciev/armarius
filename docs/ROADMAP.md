@@ -111,7 +111,7 @@ Then the run that makes the gestures (40, **done** 2026-12-13: three faults foun
 
 ### Version 0.8.1: memory, and the drag
 
-Before 0.9, from what 0.8.0 leaves and what the testers say first. **The program's memory**: why it holds some 400 MB once open at 100,000 books, when one start on another data folder held 38 MB, and why the system's allocator made the thumbnails twice as slow there (the journal, "Version 0.8.0", the allocator's hour); then the first reading's thumbnails. **The drag in the window**: a drag of the window's own, made with the pointer's events, since Tauri takes the window's drops for the files dragged from the Explorer. **One letter typed at 100,000 books** under 250 ms again. Then 0.9.
+Before 0.9, from what 0.8.0 leaves and what the testers say first. **The program's memory**: why it holds some 400 MB once open at 100,000 books, when one start on another data folder held 38 MB, and why the system's allocator made the thumbnails twice as slow there (the journal, "Version 0.8.0", the allocator's hour); then the first reading's thumbnails. **The drag in the window**: a drag of the window's own, made with the pointer's events, since Tauri takes the window's drops for the files dragged from the Explorer. **One letter typed at 100,000 books** under 250 ms again. **Two faults the maintainer found on 0.8.0** (the journal, "Version 0.8.0", its last point): the link to attach a file to a book is not seen on the book's page, and a file refused there (a picture dropped) is said at the top of the page, out of sight when it is scrolled. Once published, the list of the audit (section 41, "What to try once 0.8.1 is published"). Then 0.9.
 
 ### macOS and Linux
 
