@@ -92,7 +92,7 @@ Before testers are called (sessions 42 to 46, and N1 to N4). The ten points the 
 - **The books chosen, the covers, "My choice"** (N2): "Organize…" in the bar and straight to the batch; the covers proposed in sight of the button; a cover deleted; fields that grow with their text.
 - **The books shown while the library is taken in** (N3).
 - **Several books chosen at once for the e-reader** (N4): Shift and a click takes the whole run of lines.
-- **The uprights of a bookcase down to the foot of the page** (42).
+- **The uprights of a bookcase down to the foot of the page**; on a book's page, the link to attach a file seen, and a file refused said where the eye is (42).
 
 Then what the review found:
 

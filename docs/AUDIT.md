@@ -1062,6 +1062,17 @@ What only the maintainer can try before the tag, in the application's window, on
 
 **Published on 2026-12-15**, each step on the maintainer's word in the session. (1) Pull request 86 merged on 2026-12-14, its jobs `checks` and `budgets` green: `main` at `21e4b69`. (2) The CI's run on that commit (49306257818) green, the job `macos` included, at its fifth attempt: the first four were cancelled for want of a Mac at GitHub. (3) The release workflow run by hand on `main`: for Windows alone first (run 49349560392), then for both systems (run 49534920398), the Windows installer signed and the Mac application signed and notarized. (4) The Windows-only build installed by the maintainer after uninstalling 0.7.0, and found working; the list above was not tried before publishing, by the maintainer's choice. (5) `publish 0.8.0 --run 49534920398` with the notes of the journal, run by the maintainer (the update key's password is theirs): the installer's code signature valid, the five files in `releases/0.8.0/`, `latest.json` and `downloads.json` at 0.8.0. (6) The website's line `featuresLead` in English and French, `node build.mjs`, `dist/` uploaded by the maintainer; looked at online: the two files of the release as laid out, the five files served the same byte for byte, the two update signatures valid for the application's public key, both pages with the new line. The website's change is commit `545afc5` of `armarius-site`, pushed. (7) The tag `v0.8.0` on `21e4b69`, pushed after the publishing (its own run, 49576129804, builds the same again; its files are not the ones published). Left: the whole list above, now on the published version, the updater from 0.7.0 (12) and a Mac (11) among it.
 
+**Tried once published**, 2026-12-15 to 2026-12-17, by the maintainer, on the published 0.8.0 and the real library (the journal, "Version 0.8.0", its last point): (1) the update over an installed 0.7.0, (2), (3), (4), (5), (8), (9) with a real Kobo, (10) on a copy and (12) the updater on Windows, all as written. Not tried: (6), the adding having refused, rightly, the second copy made for it; (7), the link to attach a file not found and a picture dropped seemingly refused in silence; (11), a Mac.
+
+What to try once 0.8.1 is published, on its build, in the same way (each line says what to do, then what to look for):
+
+1. **The updater from 0.8.0.** Armarius 0.8.0 told of 0.8.1 at its start (or in Settings, if the check is "only on request"). Look for: the update installed, Armarius started again on 0.8.1, the library opened at once with the same books under the same covers, nothing read again.
+2. **Two books made one** (item 6 above, not tried on 0.8.0). On a copy of the library: two books chosen (Ctrl and a click), the right-click menu's "Make these two books one…": any two books will do. Look for: the comparison in words (no field name in English, no braces, dates as you write them), the formats of both kept, the other's folder in the library's bin; then Ctrl+Z, both books back.
+3. **A file attached** (item 7, not tried on 0.8.0). On a book's page, its link to attach a file, then a book's file (an EPUB, a PDF) dropped from the Explorer onto the page. Look for: the link found without being told where; the new format on the page and in the book's folder; a format the book has replaced only once you agreed, the earlier file in the library's bin; a picture dropped, the page scrolled down: the refusal seen where you are.
+4. **A cover dragged** (the drag of 0.8.1). A cover dragged onto a shelf in the menu's column, then onto the e-reader plugged in. Look for: the book on the shelf, "Undo" in the message and Ctrl+Z; the book sent, one line under way; a file dragged from the Explorer still added to the library or attached on a book's page, as before.
+5. **The memory.** The real library open, the wall scrolled to its end and back, then the Task Manager's "Memory" for Armarius. Look for: a figure near 0.7.0's, not some hundreds of megabytes; and say it, with the number of books.
+6. **A Mac** (item 11, not tried on 0.8.0). 0.8.0 updated by the application itself to 0.8.1, and the disk image on a Mac that never had Armarius. Look for: the update installing and starting again, the library and its covers; on the new Mac, the choice of a library and the first reading's progress.
+
 ### L. Linux built
 
 Beside the version, any time: workflow files only.
@@ -1123,7 +1134,7 @@ Made to cut the way from 0.8 to 0.9 into its sessions, on `main` at `1a661c4` (v
 
 ### What the maintainer found in 0.8.0
 
-Nine points noted by the maintainer on 2026-12-15 while using 0.8.0, on the real library, and a tenth on 2026-12-17. **They come before the rest of 0.9**: each is in a session made before 0.8.1 is published. The causes were looked for in the code on 2026-12-17, nothing was run.
+Nine points noted by the maintainer on 2026-12-15 while using 0.8.0, on the real library, a tenth on 2026-12-17, and two more the same day while trying the list of section 41 on the published version. **They come before the rest of 0.9**: each is in a session made before 0.8.1 is published. The causes were looked for in the code on 2026-12-17, nothing was run.
 
 | | The point | What the code says | Session |
 |---|---|---|---|
@@ -1137,6 +1148,8 @@ Nine points noted by the maintainer on 2026-12-15 while using 0.8.0, on the real
 | 8 | No way to delete a cover, one kept in reserve above all | `folder/edit.rs:464-525` keeps and uses the covers in reserve, nothing removes one | N2 |
 | 9 | "My choice" in "What changes" is a tiny box, its text cut ("Imperial Gu…", "1.1") | the fields of one line in `SortBook.tsx:79-97` | N2 |
 | 10 | On the E-reader page, several books to send cannot be chosen at once: Shift and a click should choose the whole run of lines | each line is a box ticked alone (`toggle`, `ReaderPage.tsx:439`, `:894`), or all that are shown; the library's wall has the run already (`ranged`, `src/selection.ts:23`) | N4 |
+| 11 | On a book's page, no way to attach a file was found | it is there, the small link "Attach a file…" at the end of the line "Files", after the formats (`BookPage.tsx:724`), drawn as a link and unaligned with "Convert" | 42 |
+| 12 | A picture (an AVIF cover) dropped on a book's page seemed to do nothing | a picture is not a book's file: `book_attach` refuses it (`notABookFile`, `folder/merge.rs`), and the refusal is shown at the top of the page (`BookPage.tsx:436`), out of sight when the page is scrolled | 42 |
 
 ### What a version 1.0 worth the name still lacks
 
@@ -1207,6 +1220,7 @@ Small things, seen by everyone.
 - French: the curved apostrophe everywhere (a test over `fr.json`), "Grouper par :" with its space (the colon belongs to each language's sentence, not to the code), "1 Mo" as "924 ko"; the languages by their names when two books are compared.
 - **The uprights of a bookcase go down to the foot of the page** however few rows there are, on wood and on metal (the maintainer's point 2): one row found by a search, an empty shelf, the wall grouped with its groups folded.
 - The home page's rows: no thick scroll bar under them; an arrow at each end where there is more to see.
+- **A book's page** (the maintainer's points 11 and 12): the link to attach a file seen where the formats are, without being told; a file refused there (a picture dropped) said where the eye is, the page scrolled or not. Session 49 redraws the page later; this is only what 0.8.1 needs.
 
 Done when: both tests fail on `main` and pass here; the pages were looked at before and after.
 
@@ -1289,7 +1303,7 @@ Done when: tests of the window choose a run of twenty lines, one across lines th
 
 As session 41, shorter: `window-run time` and `pages` on the build to be published, against 0.8.0; the notes in three lines; each step of the release on the maintainer's word. The call for testers (the journal, "Version 0.8.0") is brought up to date, since books can be dragged.
 
-**The update is seen working**: 0.8.0 installed on the maintainer's computer updates itself to 0.8.1, and opens on the same library. It is the first thing done once 0.8.1 is online, before the testers are called.
+**The update is seen working**: 0.8.0 installed on the maintainer's computer updates itself to 0.8.1, and opens on the same library. It is the first thing done once 0.8.1 is online, before the testers are called; then the maintainer's list of section 41, "What to try once 0.8.1 is published".
 
 ### 47. The stylesheet cut by page
 
