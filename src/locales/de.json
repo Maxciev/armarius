@@ -43,6 +43,9 @@
     "noMatch": "Kein Buch gefunden.",
     "sortBy": "Sortieren nach",
     "groupBy": "Gruppieren nach",
+    "sortByShown": "Sortieren nach: {{shown}}",
+    "sortByShownWay": "Sortieren nach: {{shown}}, {{way}}",
+    "groupByShown": "Gruppieren nach: {{shown}}",
     "group": {
       "off": "Keine",
       "tag": "Schlagwort",

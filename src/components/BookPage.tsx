@@ -550,7 +550,7 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onChanged
               </div>
             ) : null}
             {covers.found?.covers.length ? (
-              <div className="cover-grid" role="radiogroup" aria-labelledby="t-covers">
+              <div className="cover-choices" role="radiogroup" aria-labelledby="t-covers">
                 {covers.found.covers.map((c) => (
                   <CoverTile key={c.key} thumb={c.thumb} checked={covers.chosen === c.key} onChoose={() => setCovers({ ...covers, chosen: c.key })} onView={() => setViewing(c.key)}>
                     <span className="small">
@@ -640,7 +640,7 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onChanged
           </form>
         ) : (
           <main className="book-main">
-            <header className="book-title">
+            <header className="book-heading">
               <h1>
                 <bdi>{b.title}</bdi>
               </h1>

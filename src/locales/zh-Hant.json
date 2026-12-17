@@ -37,6 +37,9 @@
     "noMatch": "沒有符合的書。",
     "sortBy": "排序方式",
     "groupBy": "分組方式",
+    "sortByShown": "排序方式：{{shown}}",
+    "sortByShownWay": "排序方式：{{shown}}，{{way}}",
+    "groupByShown": "分組方式：{{shown}}",
     "group": {
       "off": "無",
       "tag": "標籤",

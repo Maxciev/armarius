@@ -43,6 +43,9 @@
     "noMatch": "Geen boeken gevonden.",
     "sortBy": "Sorteren op",
     "groupBy": "Groeperen op",
+    "sortByShown": "Sorteren op: {{shown}}",
+    "sortByShownWay": "Sorteren op: {{shown}}, {{way}}",
+    "groupByShown": "Groeperen op: {{shown}}",
     "group": {
       "off": "Geen",
       "tag": "Label",

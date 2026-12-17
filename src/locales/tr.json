@@ -43,6 +43,9 @@
     "noMatch": "Eşleşen kitap yok.",
     "sortBy": "Sıralama ölçütü",
     "groupBy": "Grupla",
+    "sortByShown": "Sıralama ölçütü: {{shown}}",
+    "sortByShownWay": "Sıralama ölçütü: {{shown}}, {{way}}",
+    "groupByShown": "Grupla: {{shown}}",
     "group": {
       "off": "Yok",
       "tag": "Etiket",

@@ -37,6 +37,9 @@
     "noMatch": "一致する本はありません。",
     "sortBy": "並べ替え",
     "groupBy": "グループ化",
+    "sortByShown": "並べ替え：{{shown}}",
+    "sortByShownWay": "並べ替え：{{shown}}、{{way}}",
+    "groupByShown": "グループ化：{{shown}}",
     "group": {
       "off": "なし",
       "tag": "タグ",

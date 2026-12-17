@@ -55,6 +55,9 @@
     "noMatch": "Brak pasujących książek.",
     "sortBy": "Sortuj według",
     "groupBy": "Grupuj według",
+    "sortByShown": "Sortuj według: {{shown}}",
+    "sortByShownWay": "Sortuj według: {{shown}}, {{way}}",
+    "groupByShown": "Grupuj według: {{shown}}",
     "group": {
       "off": "Brak",
       "tag": "Tag",

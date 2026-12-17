@@ -43,6 +43,9 @@
     "noMatch": "No book matches.",
     "sortBy": "Sort by",
     "groupBy": "Group by",
+    "sortByShown": "Sort by: {{shown}}",
+    "sortByShownWay": "Sort by: {{shown}}, {{way}}",
+    "groupByShown": "Group by: {{shown}}",
     "group": {
       "off": "None",
       "tag": "Tag",

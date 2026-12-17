@@ -49,6 +49,9 @@
     "noMatch": "Ningún libro coincide.",
     "sortBy": "Ordenar por",
     "groupBy": "Agrupar por",
+    "sortByShown": "Ordenar por: {{shown}}",
+    "sortByShownWay": "Ordenar por: {{shown}}, {{way}}",
+    "groupByShown": "Agrupar por: {{shown}}",
     "group": {
       "off": "Ninguno",
       "tag": "Etiqueta",

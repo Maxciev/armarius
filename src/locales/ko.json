@@ -37,6 +37,9 @@
     "noMatch": "일치하는 책이 없습니다.",
     "sortBy": "정렬 기준",
     "groupBy": "그룹 기준",
+    "sortByShown": "정렬 기준: {{shown}}",
+    "sortByShownWay": "정렬 기준: {{shown}}, {{way}}",
+    "groupByShown": "그룹 기준: {{shown}}",
     "group": {
       "off": "없음",
       "tag": "태그",

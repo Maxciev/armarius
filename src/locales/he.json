@@ -55,6 +55,9 @@
     "noMatch": "לא נמצא ספר תואם.",
     "sortBy": "מיון לפי",
     "groupBy": "קיבוץ לפי",
+    "sortByShown": "מיון לפי: {{shown}}",
+    "sortByShownWay": "מיון לפי: {{shown}}, {{way}}",
+    "groupByShown": "קיבוץ לפי: {{shown}}",
     "group": {
       "off": "ללא",
       "tag": "תגית",

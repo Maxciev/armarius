@@ -37,6 +37,9 @@
     "noMatch": "没有匹配的书。",
     "sortBy": "排序方式",
     "groupBy": "分组方式",
+    "sortByShown": "排序方式：{{shown}}",
+    "sortByShownWay": "排序方式：{{shown}}，{{way}}",
+    "groupByShown": "分组方式：{{shown}}",
     "group": {
       "off": "无",
       "tag": "标签",

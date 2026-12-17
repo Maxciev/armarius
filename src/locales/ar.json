@@ -67,6 +67,9 @@
     "noMatch": "لا يوجد كتاب مطابق.",
     "sortBy": "الترتيب حسب",
     "groupBy": "تجميع حسب",
+    "sortByShown": "الترتيب حسب: {{shown}}",
+    "sortByShownWay": "الترتيب حسب: {{shown}}، {{way}}",
+    "groupByShown": "تجميع حسب: {{shown}}",
     "group": {
       "off": "بلا",
       "tag": "وسم",

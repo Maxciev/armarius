@@ -55,6 +55,9 @@
     "noMatch": "Ничего не найдено.",
     "sortBy": "Сортировать по",
     "groupBy": "Группировать по",
+    "sortByShown": "Сортировать по: {{shown}}",
+    "sortByShownWay": "Сортировать по: {{shown}}, {{way}}",
+    "groupByShown": "Группировать по: {{shown}}",
     "group": {
       "off": "Нет",
       "tag": "Метка",

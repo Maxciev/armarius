@@ -447,7 +447,7 @@ export function SortBook({ decision: d, choice, position, total, currentThumb, o
             {d.covers.length ? ` · ${t("sort.coverFound", { count: d.covers.length, n: nf.format(d.covers.length) })}` : ""}
           </span>
         </div>
-        <div className="cover-grid" role="radiogroup" aria-labelledby="t-cover">
+        <div className="cover-choices" role="radiogroup" aria-labelledby="t-cover">
           <CoverTile
             thumb={currentThumb}
             checked={cover === "current"}

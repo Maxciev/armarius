@@ -21,7 +21,7 @@ import type { View } from "../view";
 import { ActiveFilters, Corrections, FilterPanel } from "./FindControls";
 import { BookShelves, KeepSearch, ShelfPage } from "./Shelves";
 import { SelectionBar } from "./SelectionBar";
-import { CoverGrid, EmptyWall } from "./CoverGrid";
+import { BareCase, CoverGrid, EmptyWall } from "./CoverGrid";
 
 import { BookTable } from "./BookTable";
 import { OpeningLine } from "./UnderWay";
@@ -147,7 +147,7 @@ function OrderMenu({ library: { relevance, sort, setOrder, setByRelevance }, wit
   };
   return (
     <HeadMenu
-      name={byRelevance ? `${t("library.sortBy")}: ${shown}` : `${t("library.sortBy")}: ${shown}, ${t(way)}`}
+      name={byRelevance ? t("library.sortByShown", { shown }) : t("library.sortByShownWay", { shown, way: t(way) })}
       shown={
         byRelevance ? (
           shown
@@ -215,7 +215,7 @@ const GROUP_LABELS: Record<Grouping, string> = {
 /** "Group by": the wall grouped by series, author, tag or year, or not grouped. */
 function GroupMenu({ library: { groupBy, setGroupBy } }: { library: LibraryPageState }) {
   const { t } = useTranslation();
-  const shown = groupBy ? `${t("library.groupBy")}: ${t(GROUP_LABELS[groupBy])}` : t("library.groupBy");
+  const shown = groupBy ? t("library.groupByShown", { shown: t(GROUP_LABELS[groupBy]) }) : t("library.groupBy");
   return (
     <HeadMenu name={shown} shown={shown}>
       {(close) => (
@@ -351,7 +351,10 @@ export function LibraryPage({ library, lib, loading, facets, readers, shelves, b
       ) : shownIds.length ? (
         <WallOrTable ids={shownIds} grouped={answer.grouped} awaited={answer.pending} library={library} lib={lib} {...books} />
       ) : (
-        <p className="muted">{bookCount === 0 ? t("add.emptyLibrary") : t("library.noMatch")}</p>
+        <>
+          <p className="muted">{bookCount === 0 ? t("add.emptyLibrary") : t("library.noMatch")}</p>
+          {asTable ? null : <BareCase />}
+        </>
       )}
     </>
   );
@@ -394,7 +397,14 @@ export function ShelfBooksPage({ page, leaveTo, startSort, ...books }: ShelfBook
           ) : null}
         </div>
       </header>
-      {!shelfIds ? null : shelfIds.length ? <WallOrTable ids={shelfIds} {...books} /> : <p className="muted">{t("library.noMatch")}</p>}
+      {!shelfIds ? null : shelfIds.length ? (
+        <WallOrTable ids={shelfIds} {...books} />
+      ) : (
+        <>
+          <p className="muted">{t("library.noMatch")}</p>
+          {books.library.asTable ? null : <BareCase />}
+        </>
+      )}
     </>
   );
 }
@@ -432,6 +442,7 @@ export function UserShelfPage({ shelf, shelves, readers, view, setView, openShel
       renaming={renameShelf?.id === shelf.id && renameShelf.view === view}
       onRenaming={(on) => setRenameShelf(on ? { id: shelf.id, view } : null)}
       onMenu={onMenu}
+      bare={library.asTable ? null : <BareCase />}
       onRemoved={(name) => {
         say(t("shelves.removed", { name }));
         setView({ kind: "shelves" });

@@ -58,6 +58,15 @@ export const BookPlace = memo(function BookPlace({ index, tabStop }: { index: nu
 });
 
 /**
+ * A bookcase with no book on it (an empty shelf, a search that finds nothing): its uprights alone,
+ * down to the foot of the page, as on a page of books.
+ */
+export function BareCase() {
+  const { design } = useContext(DesignContext);
+  return design.shelves ? <div className="cover-grid shelves" aria-hidden="true" /> : null;
+}
+
+/**
  * The wall while its books are awaited (the library opening): its rows as the books will stand
  * on them, empty (bare shelves, on a bookcase), as many as the page shows, and nothing to choose.
  */

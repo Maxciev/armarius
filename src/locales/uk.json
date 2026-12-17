@@ -55,6 +55,9 @@
     "noMatch": "Нічого не знайдено.",
     "sortBy": "Сортувати за",
     "groupBy": "Групувати за",
+    "sortByShown": "Сортувати за: {{shown}}",
+    "sortByShownWay": "Сортувати за: {{shown}}, {{way}}",
+    "groupByShown": "Групувати за: {{shown}}",
     "group": {
       "off": "Немає",
       "tag": "Мітка",
