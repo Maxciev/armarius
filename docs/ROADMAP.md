@@ -88,7 +88,6 @@ What serves none of the four promises waits for 1.x. From 0.9's publication to 1
 
 Before testers are called (sessions 42 to 46, and N1 to N4). The ten points the maintainer noted on 0.8.0 come first (the audit, "What the maintainer found in 0.8.0"):
 
-- **Every word readable in every theme** (N1): the bar of the books chosen, the menus, the tabs, what cannot be pressed yet.
 - **The books shown while the library is taken in** (N3).
 
 Then what the review found:
