@@ -2,7 +2,7 @@
 
 What is solid, what is weak and what is wrong in Armarius, and the work that follows from it. The order of the work is in the [roadmap](ROADMAP.md); what was done and why is in the [journal](JOURNAL.md).
 
-First made on 2026-12-02 on version 0.4.0 (the code, the tests, every page of the application). Brought up to date on 2026-12-03, after the four commits that followed it on `main` and the three branches written the same day. A review of version 0.5.0 was added on 2026-12-06 ("Review of 2026-12-06"), and one of version 0.6.0 on 2026-12-08, with the sessions of version 0.7 ("Review of 2026-12-08").
+First made on 2026-12-02 on version 0.4.0 (the code, the tests, every page of the application). Brought up to date on 2026-12-03, after the four commits that followed it on `main` and the three branches written the same day. A review of version 0.5.0 was added on 2026-12-06 ("Review of 2026-12-06"), and one of version 0.6.0 on 2026-12-08, with the sessions of version 0.7 ("Review of 2026-12-08"). The latest review is of version 0.8.0, on 2026-12-17, with the sessions to come; both are at the end of this page, and **a session that starts reads that part alone**.
 
 ## How this was checked
 
@@ -1083,3 +1083,268 @@ Put to the maintainer on 2026-12-11.
 ### What 0.8 leaves to the versions after it
 
 So that no session takes them in: a book's page and Settings redone, the light theme, the bookcase's labels, a second size of thumbnail, narrow windows, the keyboard and the screen readers (0.9); the window on WebKit, Linux published, the guide, "What is new", calibre's columns said at the first opening (1.0); columns to reorder, fields of one's own, a view for each shelf, the blocks of the home page chosen (after 1.0).
+
+## Review of 2026-12-17, on version 0.8.0
+
+Made to cut the way from 0.8 to 0.9 into its sessions, on `main` at `1a661c4` (version 0.8.0 published).
+
+- Read: the roadmap and the README whole; this page from "Review of 2026-12-06" on, in part; the journal from the run of session 40 on; the code of the places the findings below name.
+- Looked at: six of the 49 pictures the release's run kept of 0.8.0 (dark theme, 1,280 by 820, a screen of 2×); in a browser on the test library (1,704 books), the light theme's wall, book's page, home, Series, Tags, Missing books and first screen of Settings, the oak bookcase's wall, and at 900 by 600, the smallest window allowed, the oak wall and the light table.
+- Measured: contrasts, on a picture of the oak bookcase; the length of Settings; where the focus goes when a page is changed.
+- Not done: nothing was built for release, run in the application's window or timed, and no test was run. A newcomer's first screen, the review of a batch in "To organize" and the e-readers' page were not looked at. What is marked **[thought]** is a conclusion from the code that nothing has shown yet.
+
+### Where version 0.8 leaves Armarius
+
+- **What there is.** Nine versions in nineteen days; some 58,600 lines of Rust, 33,000 of interface and 5,200 of stylesheet, tests included; 126 commands; 452 tests of the Rust and 460 of the interface (the journal's last counts). A library can be kept with Armarius alone: this was 0.8's promise, and the run makes most of its gestures.
+- **Fast: nearly done.** Two figures stand out in the window, one letter typed and the program's memory, and both have a likely cause in plain sight (sessions 43 and 44). Nothing else of speed deserves a session before 1.0.
+- **Simple: the Library is, four places are not.** A book's page, Settings, "To organize" and the first minute were added to at each version and never redrawn.
+- **Beautiful: the named values are there, the look is not.** Session 31 was made so that nothing would look different. The light theme, the one a newcomer may see first, is white on cream with a black pill: its cards stand out from the page by 1.13 to 1, its column by 1.10.
+- **Still one user, and a list that only grows.** None of the twelve points of section 41 is marked as tried, the updater from an installed 0.7.0 among them. Testers are to be called on a version whose update no one has seen work.
+
+### Findings
+
+| Finding | Where | Session |
+|---|---|---|
+| **The cards of the Series page (the Authors and Tags pages use the same grid) no longer start at the same height in a row**: one whose name takes one line stands lower than one whose name takes two. `.group-row` is written twice: the wall grouped's, added by session 35, gives its `align-items: flex-end` to the grid's. Published in 0.8.0 **[seen]** | `src/App.css:539` and `:774`, `GroupedWall.tsx:245`, `GroupGrid.tsx:137` | 42 |
+| **The first letter typed waits 200 ms before the index is asked, at every size of library.** The wait follows how long answers take, but is the longest one before the first answer, and the list with no words does not count **[seen]**. The index answers in 5 to 43 ms at 100,000 books; "one letter" measured 229 ms at 1,000 books and 285 at 100,000 | `SearchLine.wait` in `src/finding.ts:417`, `TYPING_WAIT` at `:370` | 43 |
+| **The whole library is read into memory at each start, for the release watch**: `get_releases` calls `library::every_book`, every field of every book, then keeps it for `check_releases`, with the watch "on request" too **[seen]**. With the system's allocator the program holds 25 MB once open, with mimalloc 376 to 416: what this reading frees and mimalloc keeps is the likely cause **[thought]** | `src-tauri/src/lib.rs:1719-1750`, `library.rs:255`, `releases::refresh` | 44 |
+| A cover is drawn larger than its thumbnail on a dense screen: some 213 px tall at the usual size, so 426 of the pixels of a 2× screen (the maintainer's laptop), for a thumbnail of 360. Every cover of the wall is a little soft there **[seen]** | `THUMB_HEIGHT` in `library.rs:19` | 54 |
+| On the oak bookcase the small words are at 3.5 to 1 in the column (2.7 on the dark of the grain) and 2.8 to 1 under a shelf (2.3), for the 4.5 such text asks **[measured]**. `themes.ts` chooses its inks against a flat colour, not against the grain | `src/themes.ts:188-202` | 53 |
+| On the bookcase a book's title hangs under its shelf's board, on the back of the shelf below: it seems to belong to the books under it | the bookcase's rules, from `src/App.css:3960` | 53 |
+| At 900 by 600 the menu shows six of its nine pages, and nothing says the others are scrolled to; the Library's buttons take two lines; the table's title, author and series are one to four letters | `Sidebar.tsx`, `BookTable.tsx:29` | 55 |
+| Settings is 6,763 px long, eight windows, with 137 controls; the first screen is some thirty swatches | `SettingsPage.tsx` | 50 |
+| A book's page: "Edit" and "Read" are both drawn as the main button; "Attach a file…" and "Convert" sit unaligned in the facts; a tag does nothing when clicked, though each has its page since session 36; identifiers are raw ("isbn: 978…") | `BookPage.tsx:485-515`, `:724`, `:742` | 49 |
+| "To organize" offers everyone "a batch prepared outside Armarius (a folder containing “cand”)", which only the reference scripts make | `SortPage.tsx`, `sort.bridge` in the 17 languages | 51 |
+| When a page is changed from the menu the focus falls on the body: the keyboard starts again from the top **[seen]** | `App.tsx`, `useNavigation.ts` | 56 |
+| The focus kept inside a dialog is written five times | `EditDialog`, `MergeDialog`, `TagsPage`, `WallpaperImport`, `CoverViewer` | 56 |
+| The titles ask for Literata and are drawn in Georgia, which a Linux desktop seldom has. Literata's bold Latin file is 22 kB | `--font-title` in `App.css` | 48 |
+| Every session that draws writes in one stylesheet of 5,197 lines: two names met there unseen (this table's first line), and no two such sessions can run side by side | `src/App.css` | 47 |
+| Small words (the journal, "Version 0.8.0"): straight apostrophes in French, "Grouper par:" with no space, "1Mo" beside "924 ko", the languages as codes when two books are compared | `fr.json`, `FolderFound.tsx` | 42 |
+
+### What a version 1.0 worth the name still lacks
+
+Nothing is proposed beyond the four promises. What is missing to keep them, in the order it counts:
+
+| What | Why it counts | Where |
+|---|---|---|
+| The update seen working, on Windows and on a Mac | a version that cannot be replaced cannot be put right | the maintainer, now |
+| Ten testers with libraries unlike the maintainer's | every fault real use found, no reading had found | the maintainer, with 0.8.1 |
+| A look that is chosen, not inherited | "beautiful" has had no session of its own | 0.9, sessions 47 and 48 |
+| Four places made simple | a newcomer meets them all in the first hour | 0.9, sessions 49 to 52 |
+| The bookcase readable | it is what nothing else has, and it tires the eye today | 0.9, session 53 |
+| Linux, and the window seen on WebKit | two of the three systems promised; on neither has the window been looked at | L, any time; a tester's Mac |
+| A guide, "What is new", calibre's columns said | to come from calibre without fear | 1.0 |
+| The 17 languages read by those who speak them | first made by a machine | 1.0, as testers come |
+| A book that stays open in the reader | going to the library and back opens the book again | R, or 1.x |
+
+## The sessions of versions 0.8.1 and 0.9
+
+Written on 2026-12-17. **Each session is started by itself, on Opus 5.5, in its own branch**, with one sentence:
+
+> Read in `docs/AUDIT.md` the sections "Review of 2026-12-17" and "The sessions of versions 0.8.1 and 0.9", then do session N, following its rules and its "Done when".
+
+A session reads those two sections and the files it names, not the whole of this page nor of the journal, which are long.
+
+The rules:
+
+- One branch and one pull request each. The workflow passes, budgets included. What is written brings its tests.
+- The documents, at the end: this page's table and a "Done on" of ten lines at most under the session; the journal's entry, with what was not tried; the roadmap loses its line.
+- **"Faster" and "lighter" give the figure before and after**, in one series, on copies of the libraries of `D:/Armarius/work/s26/w/`, which are never written to nor deleted.
+- **A session that draws looks at what it drew**: light, dark and the oak bookcase, at 1,280 by 820 and at 900 by 600, in English and in German (long words). The pictures of the pull request come from a made-up library: `public/dev/` holds real covers.
+- **No new field of work, no setting more, no line of help on screen.** What needs one of them is not simple enough yet: say so and stop there.
+- A cause marked **[thought]** is tried before anything is built on it. If it is wrong, the session says so and looks for the true one.
+
+| | Session | Touches | Starts after |
+|---|---|---|---|
+| 42 | What 0.8.0 shows wrongly | `src/App.css` (a few rules), `GroupedWall.tsx`, `HomePage.tsx`, `src/locales/`, `FolderFound.tsx` | nothing |
+| 43 | The search at once | `src/finding.ts` and its tests | nothing |
+| 44 | The program's memory | `releases/mod.rs`, `library.rs`, `folder/index.rs`, `lib.rs` (the watch) | nothing |
+| 45 | The drag in the window | `src/dragging.ts`, `BookCard.tsx`, `BookTable.tsx`, `Sidebar.tsx`, `main.tsx`, `window-run.mjs` | nothing |
+| 46 | Version 0.8.1 published | the version, the documents | 42 to 45 |
+| 47 | The stylesheet cut by page | `src/App.css` into `src/styles/`, its import, `named.test.ts` | 42, 45 |
+| 48 | The look: light theme, buttons, menu, titles | `src/styles/` (values, controls, menu), `Sidebar.tsx`, new icons | 47 |
+| 49 | A book's page | `BookPage.tsx`, its styles | 48 |
+| 50 | Settings | `SettingsPage.tsx`, `ReaderPage.tsx` (the readers' colours), `Palette.tsx`, their styles | 48 |
+| 51 | "To organize" | `SortPage.tsx`, `SortCollect.tsx`, `SortBook.tsx`, their styles | 48 |
+| 52 | The first minute | `Pages.tsx` (`Welcome`), `LibraryChooser.tsx`, `AdoptResult.tsx`, the empty pages | 50, 53 |
+| 53 | The bookcase readable | `themes.ts`, `textures.ts`, the bookcase's styles | 48 |
+| 54 | Sharp covers | `library.rs`, `folder/index.rs`, `lib.rs`, `src/library.ts`, `BookCard.tsx` | 44, 45 |
+| 55 | Narrow windows | `Sidebar.tsx`, `BookTable.tsx`, `LibraryPage.tsx` (the head), their styles | 48 |
+| 56 | The keyboard, the screen readers, the movement | a new `Dialog.tsx` and the five dialogs, `App.tsx`, `useNavigation.ts` | 49 to 52, 55 |
+| 57 | Version 0.9 published | the version, the run, the documents | everything above |
+| L | Linux built (described under version 0.8) | `.github/workflows/`, `release.mjs`, `tauri.conf.json` | nothing; any time |
+| R | The reader's three rough edges, on the maintainer's word only | `BookReader.tsx`, `Layers.tsx`, `reading.ts` | 48 |
+
+**Side by side**: 42, 43, 44, 45 and L; then 46; then 47 and 54; then 48 alone; then 49, 50, 51, 53, 55 and R; then 52; then 56; then 57. Pull requests open at once meet in the 17 languages and in the documents: the second merged takes `main` in and keeps both sides.
+
+### 42. What 0.8.0 shows wrongly
+
+Small things, seen by everyone.
+
+- The wall grouped's `.group-row` and `.group-head` take names of their own; the cards of Series, Authors and Tags start at the same height in a row, and are of the same height.
+- A test reads the stylesheet and fails when one class is given two unrelated blocks outside the themes and the media queries. What else it finds is put right, or listed with its reason.
+- French: the curved apostrophe everywhere (a test over `fr.json`), "Grouper par :" with its space (the colon belongs to each language's sentence, not to the code), "1 Mo" as "924 ko"; the languages by their names when two books are compared.
+- The home page's rows: no thick scroll bar under them; an arrow at each end where there is more to see.
+
+Done when: both tests fail on `main` and pass here; the pages were looked at before and after.
+
+### 43. The search at once
+
+- The first letter is asked at once: one question is out at a time anyway, and a later key replaces what waits.
+- Then the wait follows the last answers more closely. Try once the answer's time against twice, and a longest wait of 80 ms against 200: keep the pair for which a word typed fast is no slower.
+- What may go wrong: the first letter finds most of the library, and may be the slowest answer to draw. Look at it in the window, not in the index's figures alone.
+
+Done when: `window-run time` gives before and after at the three sizes; one letter typed is under 150 ms at 1,000 and 10,000 books and under 200 at 100,000; a word's last key and each letter shown are no slower. The roadmap's budget becomes 200 ms.
+
+### 44. The program's memory
+
+To try first: with the opening's `get_releases` and `check_releases` made to read nothing, what does the program hold once open at 100,000 books? If it is not far under 394 MB, the cause is another: look for it (mimalloc's statistics, `MIMALLOC_SHOW_STATS=1`; the journal, "Version 0.8.0", "The allocator's hour") before writing anything.
+
+- The release watch reads of each book only the fields it compares, from the index, as `index::slim` does: not the summaries nor the rest. `releases::refresh` and `run` take that lighter book.
+- With the watch "on request" and no result kept, nothing is read at the start.
+- What is read is let go when the check is over (`BooksRead` keeps it for a question that may not come).
+- If mimalloc still keeps what a first reading freed, it is asked to give it back once the reading is over (`mi_collect`), and the reading is timed again.
+
+Done when: the program holds under 100 MB once open at 100,000 books, in five starts of five, and after a first reading too; the first reading is no slower; what the release watch finds is unchanged, by its tests.
+
+### 45. The drag in the window
+
+- A cover or a row is dragged with the pointer's events, not the page's `drag` and `drop`, which Tauri takes in the window: a small picture of the cover follows the pointer, with the number of books when there are several; the shelves and the reader that can take them are marked; a message says what was done, with "Undo" for a shelf.
+- It begins after a few pixels, so that a click stays a click, and Ctrl and Shift still choose; Escape gives it up; the menu scrolls when the pointer nears its end.
+- One code for the window, the browser and the tests: `allowDragging` goes. Files dragged from the Explorer still arrive as today.
+- Nothing but the picture and the menu is drawn while one drags.
+
+Done when: `window-run pages` drags a cover, then three books chosen, onto a shelf with the mouse in the application built for release; the scroll's figures are unchanged.
+
+### 46. Version 0.8.1 published
+
+As session 41, shorter: `window-run time` and `pages` on the build to be published, against 0.8.0; the notes in three lines; each step of the release on the maintainer's word. The call for testers (the journal, "Version 0.8.0") is brought up to date, since books can be dragged.
+
+**The update is seen working**: 0.8.0 installed on the maintainer's computer updates itself to 0.8.1, and opens on the same library. It is the first thing done once 0.8.1 is online, before the testers are called.
+
+### 47. The stylesheet cut by page
+
+Nothing changes on screen. `src/App.css` becomes some fifteen files in `src/styles/`: the named values, the themes, the controls (buttons, menus, fields), the menu's column, one for each page, the dialogs, the bookcase. They are read in the order the rules have today.
+
+Done when: the stylesheet built by `pnpm build` is the same as before byte for byte, or each difference is explained; `named.test.ts` and session 42's test read them all; a line at the head of each file says what it holds.
+
+### 48. The look
+
+The session that decides. **Two steps, with the maintainer between them.**
+
+1. *Proposed.* Three ways of drawing the light theme, its buttons and its menu, each as one page of HTML showing the Library, a book's page and Settings, in light and dark. Nothing in the application changes. The maintainer chooses one, or parts of each.
+2. *Done.* The one chosen, in the named values and the controls' styles, for every page at once.
+
+What each way must answer:
+
+- **Grounds**: a page, a card and the column told apart without a line around everything.
+- **Buttons of four kinds and no more**: the main thing of a page, once a page; a choice between two or three (covers or table), joined in one control; a menu; a quiet one for the rest. Today nearly all are pills of the same weight.
+- **The menu**: an icon for each entry, drawn as one family; the counts quieter; "Library folder watched" and "Read the folder again" shown only when there is something to say.
+- **The titles' typeface**, the same on the three systems: Literata shipped to the window, or another chosen here. Chinese, Japanese, Korean, Arabic and Hebrew keep the system's.
+
+Done when: the maintainer has chosen; the pages were looked at before and after, side by side; every small text is at 4.5 to 1 on its ground in light and dark, held by a test on the named values; the window's first file stays under 600 kB and the first covers within their budget.
+
+### 49. A book's page
+
+- Under the cover, "Read" alone as the main button, then "Mark as read" and, when a reader is plugged in, "Send to"; the rest in one menu "⋯" (change the cover, organize, shelves, show the folder, undo, remove). What is said of the cover engine goes inside "Change the cover…".
+- The facts read as a title page does: title, author, series and number, then one line (year, publisher, language); the rating, set with a click; the tags as links to their page. "Edit" is a quiet button.
+- The files in one place, each with its size and its menu; "Attach a file…" under them.
+- The summary without a frame, a long one folded; "Where this comes from" folded; identifiers by their names.
+- Under it all, the other volumes of the series as small covers, by the question the series' page asks.
+
+Done when: at 1,280 by 820 everything down to the summary's first lines is seen without scrolling; every action of today is at two clicks at most, in the tests; a book with nothing but a title looks finished too.
+
+### 50. Settings
+
+- A list of its parts at the side, one part shown at a time: Look; Library; E-readers; Sources (Hardcover, the Google Books key, the preferred store, new releases); Language and opening; About (updates, shortcuts, a message, the faults).
+- Look opens on eight looks ready made, each a small picture of the wall (light, dark, follow the system, and five bookcases); "Compose your own" opens the swatches; importing a theme and "Make your own with your AI" under "Advanced". Choosing one shows it at once.
+- Each reader's colour on the E-readers page. "Coming soon" goes.
+- The palette (Ctrl+K) finds each part by its name.
+
+Done when: no part is longer than two windows at 1,280 by 820; each setting of today is found, in a test that lists them; a link from another page ("Sign in", "See them") opens the right part.
+
+### 51. "To organize"
+
+What Armarius does that others do not, behind a page of explanations. Look first at the whole way, from the page to a batch written, on a copy of a library.
+
+- The page begins with what can be done, one line and one button each: books never organized, small covers, books twice in the library. What is at nought is not shown.
+- "Organize" proposes the next fifty, not the whole library, and lets one choose others; how long it will take is said once the first books have been looked up.
+- The review: what is certain is accepted in one gesture ("Accept the 41 certain"), what is doubtful is seen book by book, the keyboard going from one to the next. What counts as certain is written down and tested. Nothing is written before that gesture, as always.
+- "Open a batch folder…" is in the palette alone.
+
+Done when: from the page to fifty books written takes five clicks when nothing is doubtful, counted in a test of the window; the page says how to take it back, and it is taken back in the test.
+
+### 52. The first minute
+
+Seen as on a computer that never had Armarius: an empty data folder (`ARMARIUS_DATA_DIR`).
+
+- One page, three questions: where are your books (the folders likely to hold them proposed, calibre's first); what Armarius found and what it will do; which bookcase, among the looks of session 50, seen at once. The third can be passed.
+- The books are shown as they are read.
+- The empty pages (no shelf, no series, no tag, no e-reader) say in one sentence what comes there, with the one button that begins it.
+
+Done when: from the first start to the wall is three clicks for a calibre library, for a folder of loose files and for an empty folder; `window-run` has a run `first` that makes it, with its pictures.
+
+### 53. The bookcase readable
+
+What nothing else has. The words are what spoils it.
+
+- A title belongs to the book above it: on the front of the shelf as a label, or under the cover before the board. Try both and **show them to the maintainer before going on**.
+- The inks are chosen against the texture as it is drawn, its darkest and its lightest grain, not against one colour: 4.5 to 1 for every small text, or the text stands on a label. The same for each wood, metal, leather, paint and wallpaper, the user's own included.
+
+Done when: a test draws each material and measures the worst contrast of the column's small words and of the titles' lines; five bookcases were looked at on the wall, a book's page and Settings.
+
+### 54. Sharp covers
+
+- A second thumbnail, twice as tall (720), is made when a cover is drawn larger than its first one, not at the first reading, whose time does not change. It takes the first one's place without a flash.
+- They are kept within a limit of size, those not seen for longest going first; a cover changed takes both away.
+- What is asked of the disk while the wall scrolls is bounded: only what stops on the screen is made.
+
+Done when: on a screen of 2×, covers at each size of Settings are drawn from a picture at least as tall as they are, where the file's own cover allows it; the wall at 100,000 books scrolls with no frame over 50 ms late; the first reading and the first covers are no slower.
+
+### 55. Narrow windows
+
+From 900 by 600, the smallest allowed, up to 1,280.
+
+- Under some 1,100 wide the menu's column becomes its icons alone, its names under the pointer and for the screen reader; it opens over the page when asked. At 600 tall every page is reached without a scroll that nothing shows.
+- The Library's head on one line at 900: the least used go in a "⋯".
+- The table: the title never under 200 px, the author never under 120; the columns that do not fit leave in a fixed order, and come back; the user's own widths are kept.
+- A message never covers more than one row of covers.
+
+Done when: each page was looked at at 900 by 600, 1,100 and 1,280, in English, German and Arabic (right to left); a test of the table's columns at four widths.
+
+### 56. The keyboard, the screen readers, the movement
+
+- One `Dialog` for the five that keep the focus each their own way: the focus goes in, stays, comes back where it was; Escape closes; its title is said.
+- When a page is changed, the focus is at its head and its title is said; going back, on the book left.
+- The system's `prefers-contrast` and forced colours are followed; nothing is said by a colour alone (the dots of the readers).
+- A little movement, with the named transitions: a cover that becomes the book's page and back, a page giving way to another; none when the system asks for less, and none that makes a gesture wait.
+
+Done when: the run's gestures are made with the keyboard alone in a test of the window; Narrator was listened to on five pages, or the journal says it was not; a page comes as fast as before, by `window-run`.
+
+### 57. Version 0.9 published
+
+As session 41. `window-run pages` takes its pictures in the light theme, the dark and the oak bookcase, and at 900 by 600; each is looked at. The website's pictures are made again. The list of what only the maintainer can try is written anew, ten lines at most.
+
+### R. The reader's three rough edges
+
+Not in 0.9: the roadmap puts the reader in 1.x. Started on the maintainer's word only.
+
+- A book stays open, at its page, when one goes to the library and comes back.
+- The whole screen (F11).
+- Margins and the space between lines, beside the size of the text.
+
+Done when: coming back to an open book shows its page in under 100 ms; the three are in a test of the reader, which has none.
+
+### Three ways, weighed
+
+Put to the maintainer on 2026-12-17, who chose **A** the same day.
+
+- **A. 0.8.1 first, then 0.9 whole** (**chosen**): 42 to 46, then 47 to 57, L beside them. Testers get a version without the faults above, and what they say comes before the pages are redrawn.
+- **B. Straight to 0.9**: the same without 46. One release fewer to carry, but 0.8.0's uneven pages and its memory are what people see until then.
+- **C. A shorter 0.9**: 42 to 50, 53 and 57; "To organize", the first minute, the narrow windows, the sharp covers and the keyboard in a 0.9.1. The look reaches people sooner, "for everyone" is put off, and 1.0 is no nearer.
+
+R can be added to any of them. L ought to start now whichever is chosen: it is the part of 1.0 of which least is known.
+
+### What 0.9 leaves to the versions after it
+
+So that no session takes them in: the guide, "What is new", calibre's columns said, Linux published, the window put right on WebKit (1.0); the woods drawn again, one light for the whole bookcase, seasonal themes, what a cover shows under it (after 1.0); searching in a book, highlights, the place kept with the library (1.x).
