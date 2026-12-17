@@ -1,0 +1,536 @@
+// Every word readable, in every theme: each pair of ink and ground the stylesheet uses is measured
+// in every theme there is (light and dark, with and without high contrast; each column of a
+// bookcase with each kind of back; the terminal), and must reach 4.5 to 1, or 3 for what cannot be
+// pressed yet. The textures are not measured: their grain is session 53's; the flat colour under it is.
+//
+// The stylesheet is read as the browser would read it, without a page: each block is measured where
+// it may stand, on the page, on a panel, and (for the column's blocks) on the column. A block that
+// paints a panel's ground says its ink on the same block (`--ink: var(--surface-ink)` and the rest):
+// a ground and its ink go together, whatever the block's name.
+
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+import { COLUMN_ORDER, LEATHER_ORDER, PAINT_ORDER, TERMINAL, WALLPAPER_ORDER, composeTheme, themeVars, type Back, type ThemeFile } from "./themes";
+
+// ---------------------------------------------------------------- reading the stylesheet
+
+interface Rule {
+  selector: string;
+  decls: Record<string, string>;
+  line: number;
+  /** The media query it sits in, if any. */
+  media?: string;
+}
+
+/** Every block of a stylesheet with its declarations, those inside a media query included. */
+export function rulesOf(text: string): Rule[] {
+  const css = text.replace(/\/\*[\s\S]*?\*\//g, (comment) => comment.replace(/[^\n]/g, " "));
+  const rules: Rule[] = [];
+  const walk = (from: number, to: number, media?: string) => {
+    let start = from;
+    for (let i = from; i < to; i++) {
+      if (css[i] === ";" && css.slice(start, i).trim().startsWith("@")) {
+        start = i + 1;
+        continue;
+      }
+      if (css[i] !== "{") continue;
+      // the block's end
+      let depth = 1;
+      let j = i + 1;
+      for (; j < to && depth; j++) depth += css[j] === "{" ? 1 : css[j] === "}" ? -1 : 0;
+      const head = css.slice(start, i).trim();
+      const body = css.slice(i + 1, j - 1);
+      const line = css.slice(0, i).split("\n").length;
+      if (head.startsWith("@media") || head.startsWith("@supports") || head.startsWith("@container")) walk(i + 1, j - 1, head);
+      else if (!head.startsWith("@")) {
+        const decls: Record<string, string> = {};
+        for (const part of body.split(";")) {
+          const colon = part.indexOf(":");
+          if (colon > 0) decls[part.slice(0, colon).trim()] = part.slice(colon + 1).trim();
+        }
+        rules.push({ selector: head.replace(/\s+/g, " "), decls, line, media });
+      }
+      start = j;
+      i = j - 1;
+    }
+  };
+  walk(0, css.length);
+  return rules;
+}
+
+// ---------------------------------------------------------------- colours
+
+type Rgba = [number, number, number, number];
+
+const hex = (c: string): Rgba | null => {
+  const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(c.trim());
+  if (!m) return null;
+  const h = m[1].length === 3 ? [...m[1]].map((x) => x + x).join("") : m[1];
+  return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16), 1];
+};
+
+/** `a` laid over `b`. */
+const over = (a: Rgba, b: Rgba): Rgba => [0, 1, 2].map((i) => a[i] * a[3] + b[i] * (1 - a[3])).concat(1) as Rgba;
+
+const lum = ([r, g, b]: Rgba) => {
+  const f = (v: number) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+};
+const ratio = (a: Rgba, b: Rgba) => {
+  const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m);
+  return (x + 0.05) / (y + 0.05);
+};
+
+/** Split at the commas that are not inside brackets. */
+function args(s: string): string[] {
+  const out: string[] = [];
+  let depth = 0;
+  let from = 0;
+  for (let i = 0; i < s.length; i++) {
+    if (s[i] === "(") depth++;
+    else if (s[i] === ")") depth--;
+    else if (s[i] === "," && !depth) {
+      out.push(s.slice(from, i).trim());
+      from = i + 1;
+    }
+  }
+  out.push(s.slice(from).trim());
+  return out;
+}
+
+type Vars = Record<string, string>;
+
+/** A custom property's value with its own `var()` replaced, as the browser computes it on an element. */
+function substitute(value: string, vars: Vars, seen: string[] = []): string | null {
+  let out = "";
+  let i = 0;
+  while (i < value.length) {
+    const at = value.indexOf("var(", i);
+    if (at < 0) {
+      out += value.slice(i);
+      break;
+    }
+    out += value.slice(i, at);
+    let depth = 1;
+    let j = at + 4;
+    for (; j < value.length && depth; j++) depth += value[j] === "(" ? 1 : value[j] === ")" ? -1 : 0;
+    const [name, ...fallback] = args(value.slice(at + 4, j - 1));
+    let got: string | null = null;
+    if (vars[name] !== undefined && !seen.includes(name)) got = substitute(vars[name], vars, [...seen, name]);
+    if (got === null && fallback.length) got = substitute(fallback.join(","), vars, seen);
+    if (got === null) return null;
+    out += got;
+    i = j;
+  }
+  return out.trim();
+}
+
+/** A colour as written once its `var()` are replaced, or null when it is not one (an image, `none`). */
+function colour(value: string, ground: Rgba): Rgba | null {
+  const v = value.trim();
+  if (v === "transparent") return [0, 0, 0, 0];
+  const h = hex(v);
+  if (h) return h;
+  const rgba = /^rgba?\(([^)]*)\)$/.exec(v);
+  if (rgba) {
+    const n = rgba[1]
+      .split(/[\s,/]+/)
+      .filter(Boolean)
+      .map(Number);
+    return [n[0], n[1], n[2], n[3] ?? 1];
+  }
+  const mixed = /^color-mix\(in srgb,(.*)\)$/.exec(v);
+  if (mixed) {
+    const [a, b] = args(mixed[1]).map((part) => {
+      const share = /\s(\d+(?:\.\d+)?)%$/.exec(part);
+      return { c: colour(share ? part.slice(0, share.index) : part, ground), share: share ? Number(share[1]) / 100 : null };
+    });
+    if (!a.c || !b.c) return null;
+    const p = a.share ?? (b.share !== null ? 1 - b.share : 0.5);
+    // premultiplied, as color-mix does
+    const alpha = a.c[3] * p + b.c[3] * (1 - p);
+    if (!alpha) return [0, 0, 0, 0];
+    return [0, 1, 2].map((i) => (a.c![i] * a.c![3] * p + b.c![i] * b.c![3] * (1 - p)) / alpha).concat(alpha) as Rgba;
+  }
+  return null;
+}
+
+// ---------------------------------------------------------------- the themes
+
+const sheet = readFileSync(resolve(__dirname, "App.css"), "utf8");
+const RULES = rulesOf(sheet);
+
+/** The declarations of the blocks whose selector is exactly one of these, in the stylesheet's order. */
+const declsOf = (...selectors: string[]): Vars => Object.assign({}, ...RULES.filter((r) => !r.media && selectors.includes(r.selector)).map((r) => r.decls));
+
+interface Theme {
+  name: string;
+  /** The custom properties of <html>, computed. */
+  root: Vars;
+  skin: boolean;
+}
+
+/** <html>'s custom properties computed: each one's `var()` replaced by the others'. */
+function computed(declared: Vars): Vars {
+  const out: Vars = {};
+  for (const [name, value] of Object.entries(declared)) {
+    if (!name.startsWith("--")) continue;
+    const got = substitute(value, declared, [name]);
+    if (got !== null) out[name] = got;
+  }
+  return out;
+}
+
+function plain(dark: boolean, high: boolean, accent?: string): Theme {
+  const sel = [":root"];
+  if (dark) sel.push(':root[data-theme="dark"]');
+  if (high) sel.push(':root[data-contrast="high"]', ...(dark ? [':root[data-theme="dark"][data-contrast="high"]'] : []));
+  if (accent) sel.push(`:root[data-accent="${accent}"]`, ...(dark ? [`:root[data-theme="dark"][data-accent="${accent}"]`] : []));
+  return { name: `${dark ? "dark" : "light"}${high ? " high" : ""}${accent ? ` ${accent}` : ""}`, root: computed(declsOf(...sel)), skin: false };
+}
+
+function skinned(theme: ThemeFile, name: string, options: { accent?: string; highContrast?: boolean } = {}): Theme {
+  const base = declsOf(
+    ":root",
+    ...(theme.dark ? [':root[data-theme="dark"]'] : []),
+    ...(options.highContrast ? [':root[data-contrast="high"]', ...(theme.dark ? [':root[data-theme="dark"][data-contrast="high"]'] : [])] : []),
+  );
+  // the theme's colours are set on <html>'s style, over the stylesheet's
+  return { name: `${name}${options.highContrast ? " high" : ""}${options.accent ? ` ${options.accent}` : ""}`, root: computed({ ...base, ...themeVars(theme, options) }), skin: true };
+}
+
+const ACCENTS = ["blue", "burgundy", "amber", "violet", "teal", "graphite"];
+const BACKS: Back[] = ["same", ...LEATHER_ORDER, ...PAINT_ORDER.map((p) => `paint-${p}` as Back), ...WALLPAPER_ORDER.map((w) => `wall-${w}` as Back), "paint-#d9d2c3", "paint-#8a8a8a"];
+const OWN = [
+  { url: "", width: 200, average: "#2b3a55" },
+  { url: "", width: 200, average: "#e0c9a6" },
+];
+
+export const THEMES: Theme[] = [
+  ...[false, true].flatMap((dark) => [false, true].flatMap((high) => [undefined, ...ACCENTS].map((accent) => plain(dark, high, accent)))),
+  ...COLUMN_ORDER.flatMap((column) => [
+    ...BACKS.flatMap((back) => [false, true].map((high) => skinned(composeTheme(column, back), `${column}:${back}`, { highContrast: high }))),
+    ...OWN.map((own, i) => skinned(composeTheme(column, "wall-own", undefined, own), `${column}:own${i}`)),
+    ...ACCENTS.map((accent) => skinned(composeTheme(column, "same"), `${column}:same`, { accent })),
+  ]),
+  skinned(TERMINAL, "terminal"),
+];
+
+// ---------------------------------------------------------------- where a block may stand
+
+/** An element's custom properties: its parent's (kept as its prototype), with its own declarations computed on them. */
+function inherit(parent: Vars, own: Vars): Vars {
+  const mine = Object.entries(own).filter(([k]) => k.startsWith("--"));
+  if (!mine.length) return parent;
+  const declared: Vars = Object.assign(Object.create(parent), Object.fromEntries(mine));
+  const out: Vars = Object.create(parent);
+  for (const [name, value] of mine) {
+    // (a property that cannot be computed is unset: undefined hides the parent's)
+    out[name] = substitute(value, declared, [name]) ?? (undefined as unknown as string);
+  }
+  return out;
+}
+
+/** One step of a selector: its element and its classes (states, attributes and pseudo-elements set aside). */
+interface Step {
+  tag: string;
+  classes: string[];
+}
+
+/** A selector's alternatives (the commas at its top, and the parts of an `:is()` or `:where()` list), each as its steps. */
+export function stepsOf(selector: string): Step[][] {
+  // the theme's part (`:root[...]`) and a `:not(...)` say where, not what
+  const plainSel = selector
+    .replace(/:where\(:root[^)]*\)/g, "")
+    .replace(/:root(\[[^\]]*\]|:not\([^)]*\))*/g, "")
+    .replace(/:where\(:not\((?:[^()]|\([^)]*\))*\)\)/g, "")
+    .replace(/:not\((?:[^()]|\([^)]*\))*\)/g, "")
+    .replace(/::?[a-z-]+(\([^)]*\))?/g, (m) => (/^:(is|where)\(/.test(m) ? m : ""))
+    .replace(/\[[^\]]*\]/g, "");
+  const list = /:(?:is|where)\(([^()]*)\)/.exec(plainSel);
+  if (list) return args(list[1]).flatMap((part) => stepsOf(plainSel.slice(0, list.index) + part + plainSel.slice(list.index + list[0].length)));
+  return args(plainSel)
+    .map((alt) =>
+      alt
+        .split(/\s*[>+~]\s*|\s+/)
+        .filter(Boolean)
+        .map((step) => ({ tag: /^[a-z][a-z0-9]*/i.exec(step)?.[0] ?? "", classes: [...step.matchAll(/\.([\w-]+)/g)].map((m) => m[1]) })),
+    )
+    .filter((steps) => steps.length);
+}
+
+/** Whether `step` is (at least) `entry`: its element, and all its classes. */
+const isStep = (step: Step, entry: Step) => (!entry.tag || entry.tag === step.tag) && (entry.classes.length > 0 || !!entry.tag) && entry.classes.every((c) => step.classes.includes(c));
+
+/** The blocks that give a panel its inks (`--ink: var(--surface-ink)`), and what they name. */
+const PANEL_RULES = RULES.filter((r) => !r.media && r.decls["--ink"] === "var(--surface-ink)");
+/** What a panel declares: the panel's inks, its page, its words' ink. */
+const PANEL: Vars = Object.fromEntries(PANEL_RULES.flatMap((r) => Object.entries(r.decls)).filter(([k]) => k.startsWith("--") || k === "color"));
+
+function panelOf(steps: Step[], panels: Step[][]): "self" | "inside" | null {
+  for (const panel of panels) {
+    const tail = steps.slice(-panel.length);
+    if (tail.length === panel.length && tail.every((step, i) => isStep(step, panel[i]))) return "self";
+  }
+  for (const panel of panels) {
+    if (steps.slice(0, -1).some((step) => isStep(step, panel[panel.length - 1]))) return "inside";
+  }
+  return null;
+}
+
+/** The column's own classes (`Sidebar.tsx`, `UnderWay.tsx`): their blocks stand on the column only. */
+const COLUMN = /^(sidebar|brand|nav|nav-item|nav-shelf|nav-separator|settings-label|settings-entry|sidebar-bottom|sidebar-scroll|under-way|work|work-[\w-]+|said-list-box|said-unseen|search-tips)$/;
+
+/**
+ * Blocks that stand on a ground of their own, drawn by another block their selector does not
+ * name (the cover viewer's dark, the tabs' bar in the column's colour), by their first class.
+ * A block whose selector names such a ground (`.sort-actions .secondary`) is found by itself.
+ */
+const STANDS_ON: [RegExp, string][] = [
+  [/^viewer-/, "viewer"],
+  [/^tab(-[\w-]+)?$/, "tabs"],
+];
+
+/** Grounds of what is chosen, and the blocks drawn inside them (as well as elsewhere). */
+const CHOSEN: [RegExp, string][] = [
+  [/^(cover-choice|cover-pick|cover-made|cover-fixed|cover-zoom|muted|small|link)$/, ".cover-cell[data-chosen]"],
+  [/^(dup-facts|cover-zoom|book-nocover|muted|small|link)$/, ".dup-book[data-chosen]"],
+];
+
+interface Place {
+  name: string;
+  vars: Vars;
+  ground: Rgba;
+  /** The ink a block inherits there. */
+  ink: Rgba;
+}
+
+const at = (name: string, vars: Vars, groundValue: string, inkValue = "var(--ink)"): Place | null => {
+  const ground = colour(substitute(groundValue, vars) ?? "", [255, 255, 255, 1]);
+  const ink = ground && colour(substitute(inkValue, vars) ?? "", ground);
+  return ground && ink ? { name, vars, ground: over(ground, [255, 255, 255, 1]), ink } : null;
+};
+
+/** The blocks of one class that paint an opaque ground and say its ink: grounds others may stand on. */
+const GROUNDS: Record<string, Vars> = Object.fromEntries(
+  RULES.filter((r) => !r.media && /^\.[\w-]+$/.test(r.selector) && (r.decls.background ?? r.decls["background-color"]) && r.decls.color).map((r) => [r.selector.slice(1), r.decls]),
+);
+
+/** The ground a block stands on when it is one of those, or null. */
+function groundOf(theme: Theme, steps: Step[]): Place | null {
+  const first = steps[0]?.classes[0] ?? "";
+  const named =
+    STANDS_ON.find(([re]) => re.test(first))?.[1] ??
+    steps
+      .slice(0, -1)
+      .flatMap((s) => s.classes)
+      .find((c) => c in GROUNDS && c !== first);
+  const decls = named ? (GROUNDS[named] ?? declsOf(`.${named}`)) : null;
+  if (!named || !decls) return null;
+  const vars = inherit(theme.root, decls);
+  return at(named, vars, decls.background ?? decls["background-color"] ?? "var(--bg)", decls.color ?? "var(--ink)");
+}
+
+/** Where an alternative of a block may stand, in a theme, and the panel's declarations when it paints one. */
+function places(theme: Theme, steps: Step[], panels: Step[][]): { place: Place; own: Vars }[] {
+  const page = theme.root;
+  const keep = (list: { place: Place | null; own: Vars }[]) => list.filter((p): p is { place: Place; own: Vars } => !!p.place);
+  if (COLUMN.test(steps[0]?.classes[0] ?? "") || steps.some((s) => s.classes.includes("sidebar"))) {
+    const column = inherit(page, { ...declsOf(".sidebar"), ...(theme.skin ? declsOf(":root[data-skin] .sidebar") : {}) });
+    return keep([{ place: at("column", column, "var(--sidebar)"), own: {} }]);
+  }
+  const where = theme.skin ? panelOf(steps, panels) : null;
+  const own = groundOf(theme, steps);
+  if (own) return keep([{ place: own, own: where === "self" ? PANEL : {} }]);
+  // (a plain theme's panels have the page's inks)
+  const panel = theme.skin ? at("panel", inherit(page, PANEL), "var(--surface)") : at("panel", page, "var(--surface)");
+  if (where === "self") return keep([{ place: panel, own: {} }]);
+  if (where === "inside") return keep([{ place: panel, own: {} }]);
+  // and on the grounds of what is chosen, when it is drawn there
+  const chosen = CHOSEN.filter(([re]) => re.test(steps[0]?.classes[0] ?? "")).map(([, selector]) => {
+    const decls = declsOf(selector);
+    const base = theme.skin ? inherit(page, PANEL) : page;
+    return { place: at(selector, inherit(base, decls), decls.background, decls.color), own: {} };
+  });
+  return keep([{ place: at("page", page, "var(--bg)"), own: {} }, { place: panel, own: {} }, ...chosen]);
+}
+
+// ---------------------------------------------------------------- what is measured
+
+/** Blocks that carry no words, or whose words stand on a ground of their own, and why. */
+const NO_WORDS: Record<string, string> = {
+  ".cover": "a cover's frame, under its picture",
+  ".book-place .cover": "the place of a cover not drawn yet",
+  ".book-place-line": "the place of a title not drawn yet",
+  ".stack img,\n.stack-empty": "covers piled",
+  ".stack img, .stack-empty": "covers piled",
+  ".compare-cover": "a cover's frame, under its picture",
+  ".compare-ghost .compare-cover img, .compare-ghost .compare-noimg": "a cover, faded: the book proposed, not chosen",
+  ".compare-picked .compare-cover img, .compare-picked .compare-noimg": "a cover",
+  ".queue-item img, .queue-noimg": "a cover",
+  ".book-nocover": "the place of a cover a book does not have",
+  ".nav-separator": "a rule between the menu's parts",
+  ".col-resize::after": "the handle between two columns",
+  ".col-resize:hover::after, .col-resize:focus-visible::after": "the handle between two columns",
+  ".work-folder-ok .work-folder-state::before": "a dot beside the words, which say it",
+  '.cover-choice[aria-checked="true"] .cover-pick::before': "the round mark of the cover chosen, beside its words",
+  ".color-pick": "the colour field, unseen over its swatch",
+  ".pick:hover": "the circle to choose a book, on its cover: its mark is drawn in its own colours",
+  ".veil": "the shade behind a dialog: the words are on the dialog",
+  ".palette-layer": "the shade behind the palette: the words are on the palette",
+  ".reader-dot-initial": "a letter on the e-reader's own colour, chosen in Settings, white with a shadow (session 50)",
+  ".reading-turn:hover, .reading-turn:focus-visible": "the arrow at the edge of the book's page, on the book's own paper",
+  '.hang-preview[aria-busy="true"]': "a picture being drawn",
+};
+
+/** What cannot be pressed yet, or not yet again: 3 to 1. */
+const DISABLED = /:disabled|\[disabled\]|aria-disabled="true"|\[data-awaited\]/;
+
+interface Miss {
+  theme: string;
+  line: number;
+  selector: string;
+  place: string;
+  ratio: number;
+  min: number;
+}
+
+/** The contrast of a block's ink on its ground where it stands, and the least it owes. */
+function measure(rule: Rule, place: Place, own: Vars): { ratio: number; min: number } | null {
+  const d = { ...own, ...rule.decls };
+  const vars = inherit(place.vars, d);
+  const bgValue = d["background-color"] ?? d.background;
+  let ground = place.ground;
+  if (bgValue !== undefined) {
+    const v = substitute(bgValue, vars);
+    if (v === null) return null;
+    if (!/^(none|inherit|initial|unset)$/.test(v)) {
+      // a picture or a gradient is not measured here (the textures are session 53's)
+      const c = colour(v, place.ground);
+      if (!c) return null;
+      ground = over(c, place.ground);
+    }
+  }
+  const inkValue = d.color;
+  // the ink inherited (no colour said) is the one where it stands
+  let ink: Rgba | null = place.ink;
+  if (inkValue !== undefined && !/^(inherit|currentcolor)$/i.test(inkValue)) {
+    const v = substitute(inkValue, vars);
+    if (v === null) return null;
+    ink = colour(v, ground);
+  }
+  if (!ink || ink[3] === 0) return null;
+  let fg = over(ink, ground);
+  let bg = ground;
+  const opacity = d.opacity !== undefined ? Number(d.opacity) : 1;
+  if (opacity < 1) {
+    fg = over([fg[0], fg[1], fg[2], opacity], place.ground);
+    bg = over([bg[0], bg[1], bg[2], opacity], place.ground);
+  }
+  return { ratio: ratio(fg, bg), min: DISABLED.test(rule.selector) ? 3 : 4.5 };
+}
+
+/** The blocks measured: those that say an ink, a ground or a strength, outside the themes' own values. */
+function measured(rules: Rule[]): Rule[] {
+  return rules.filter((r) => {
+    if (/^:root(\[[^\]]*\]|:not\([^)]*\))*$/.test(r.selector) || r.selector in NO_WORDS) return false;
+    // the blocks that give a panel its inks: its ground is drawn by its own blocks
+    if (r.decls["--ink"] === "var(--surface-ink)" && !("background" in r.decls)) return false;
+    if (/::(selection|placeholder|-webkit)/.test(r.selector)) return false;
+    return "color" in r.decls || "background" in r.decls || "background-color" in r.decls || "opacity" in r.decls;
+  });
+}
+
+/** Whether a block applies in this theme (a rule of the themes, of the terminal, of the dark…). */
+function appliesIn(rule: Rule, theme: Theme): boolean {
+  const s = rule.selector;
+  if (/\[data-skin/.test(s) && !theme.skin) return false;
+  if (/\[data-skin="terminal"\]/.test(s) && theme.name !== "terminal") return false;
+  if (/:root:not\(\[data-theme="light"\]\)|\[data-theme="dark"\]/.test(s) || rule.media?.includes("prefers-color-scheme")) return false;
+  if (/\[data-contrast="high"\]/.test(s) && !theme.name.includes(" high")) return false;
+  return true;
+}
+
+function misses(rules: Rule[], themes: Theme[]): Miss[] {
+  const panels = rules.filter((r) => !r.media && r.decls["--ink"] === "var(--surface-ink)").flatMap((r) => stepsOf(r.selector));
+  const out: Miss[] = [];
+  for (const rule of measured(rules)) {
+    const alternatives = stepsOf(rule.selector);
+    for (const theme of themes) {
+      if (!appliesIn(rule, theme)) continue;
+      for (const steps of alternatives) {
+        for (const { place, own } of places(theme, steps, panels)) {
+          const got = measure(rule, place, own);
+          if (got && got.ratio < got.min - 0.005) out.push({ theme: theme.name, line: rule.line, selector: rule.selector, place: place.name, ratio: Math.round(got.ratio * 100) / 100, min: got.min });
+        }
+      }
+    }
+  }
+  return out;
+}
+
+/** The misses grouped by block and place: the worst theme, and how many themes miss. */
+function report(found: Miss[]): string[] {
+  const byRule = new Map<string, Miss[]>();
+  for (const m of found) {
+    const key = `${m.line} ${m.selector} (${m.place})`;
+    byRule.set(key, [...(byRule.get(key) ?? []), m]);
+  }
+  return [...byRule.entries()].map(([key, ms]) => {
+    const worst = ms.reduce((a, b) => (b.ratio < a.ratio ? b : a));
+    return `${key}: ${worst.ratio} in ${worst.theme} (needs ${worst.min}; ${new Set(ms.map((m) => m.theme)).size} themes)`;
+  });
+}
+
+describe("every word readable", () => {
+  it("reads a stylesheet's blocks, its selectors and its colours as the browser does", () => {
+    const rules = rulesOf(":root {\n  --a: #000;\n}\n@media (width > 1px) {\n  .x { color: var(--a, red); }\n}\n.y:hover { background: color-mix(in srgb, #ffffff 50%, transparent); }");
+    expect(rules.map((r) => [r.selector, r.line, r.media ?? ""])).toEqual([
+      [":root", 1, ""],
+      [".x", 5, "@media (width > 1px)"],
+      [".y:hover", 7, ""],
+    ]);
+    expect(substitute("var(--b, var(--a))", { "--a": "#123456" })).toBe("#123456");
+    expect(colour("color-mix(in srgb, #ffffff 50%, transparent)", [0, 0, 0, 1])).toEqual([255, 255, 255, 0.5]);
+    expect(stepsOf(":where(:root[data-skin]) :is(.chip, .language select):where(:not(.sidebar *))")).toEqual([
+      [{ tag: "", classes: ["chip"] }],
+      [
+        { tag: "", classes: ["language"] },
+        { tag: "select", classes: [] },
+      ],
+    ]);
+    expect(stepsOf(".context-menu button.danger:hover::before")).toEqual([
+      [
+        { tag: "", classes: ["context-menu"] },
+        { tag: "button", classes: ["danger"] },
+      ],
+    ]);
+  });
+
+  const leather =
+    ":root {\n  --bg: #1d3027;\n  --surface: #ecdcc6;\n  --ink: #f2ebe0;\n  --muted: #c8c0b0;\n  --surface-ink: #22180e;\n  --surface-muted: #5a4a3a;\n}\n:where(:root[data-skin]) :is(.held) {\n  --ink: var(--surface-ink);\n  --muted: var(--surface-muted);\n  --bg: var(--surface);\n  color: var(--ink);\n}\n";
+  const leatherTheme = (rules: Rule[]): Theme => ({ name: "leather", root: computed(rules[0].decls), skin: true });
+
+  it("finds a panel that takes the page's ink, as the bar of the books chosen did on leather", () => {
+    const rules = rulesOf(`${leather}.bar {\n  background: var(--surface);\n}\n.held {\n  background: var(--surface);\n}\n.held .count {\n  color: var(--muted);\n}\n`);
+    expect(misses(rules, [leatherTheme(rules)]).map((m) => `${m.selector} ${m.place}`)).toEqual([".bar page"]);
+  });
+
+  it("finds a word that cannot be pressed drawn too pale", () => {
+    const rules = rulesOf(`${leather}.go:disabled {\n  opacity: 0.4;\n}\n`);
+    expect(misses(rules, [leatherTheme(rules)]).map((m) => m.selector)).toContain(".go:disabled");
+  });
+
+  it("measures every pair of ink and ground of the stylesheet, in every theme", () => {
+    expect(THEMES.length).toBeGreaterThan(300);
+    expect(report(misses(RULES, THEMES))).toEqual([]);
+  }, 60_000);
+
+  it("gives the column's small words 4.5 to 1 on its colour", () => {
+    const low = THEMES.map((t) => ({ name: t.name, r: ratio(colour(t.root["--sidebar-muted"] ?? t.root["--muted"], [0, 0, 0, 1])!, colour(t.root["--sidebar"], [0, 0, 0, 1])!) }))
+      .filter((x) => x.r < 4.5)
+      .map((x) => `${x.name} ${x.r.toFixed(2)}`);
+    expect(low).toEqual([]);
+  });
+});

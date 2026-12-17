@@ -10,6 +10,7 @@ import {
   WALLPAPER_ORDER,
   composeTheme,
   contrast,
+  readingOn,
   isBack,
   readThemeFile,
   shapeVars,
@@ -122,7 +123,10 @@ describe("Armarius's own themes", () => {
 
   it("give way to the accent and the contrast the user chose", () => {
     expect(themeVars(BUILT_IN.walnut, { accent: "blue" })["--accent"]).toBe("#82b6ee");
-    expect(themeVars(BUILT_IN.oak, { accent: "blue" })["--accent"]).toBe("#1f5fa8");
+    // on the oak's mid tone the blue is darkened as much as words in it need (readable.test.ts)
+    const blue = themeVars(BUILT_IN.oak, { accent: "blue" })["--accent"];
+    expect(blue).toBe(readingOn("#1f5fa8", 4.5, BUILT_IN.oak.colors.bg));
+    expect(contrast(blue, BUILT_IN.oak.colors.bg)).toBeGreaterThanOrEqual(4.5);
     const strong = themeVars(BUILT_IN.walnut, { highContrast: true });
     expect(strong["--ink"]).toBe("#ffffff");
     expect(contrast(strong["--muted"], BUILT_IN.walnut.colors.bg)).toBeGreaterThan(contrast(BUILT_IN.walnut.colors.muted, BUILT_IN.walnut.colors.bg));
