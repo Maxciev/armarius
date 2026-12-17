@@ -225,7 +225,19 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onChanged
     setViewing(null);
     loadSpares();
   }, [loadSpares]);
+  // a cover deleted, then brought back by Ctrl+Z: the reserve is read again
+  useEffect(() => onTurned((ids) => void (ids.includes(id) && loadSpares())), [id, loadSpares]);
   const spares = own?.spares ?? [];
+
+  // the covers found open in sight of "Change the cover…", the page brought there, the focus with them
+  const coversPanel = useRef<HTMLElement>(null);
+  const coversOpen = covers !== null;
+  useEffect(() => {
+    if (!coversOpen) return;
+    const panel = coversPanel.current;
+    panel?.scrollIntoView?.({ block: "nearest" });
+    panel?.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
+  }, [coversOpen]);
 
   // a search still running when the page is left is stopped
   useEffect(
@@ -382,6 +394,15 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onChanged
     if (await change(() => invoke("book_use_spare", { id, name }), t("book.saved"))) loadSpares();
   };
 
+  /**
+   * Deletes the book's cover (`spare` null) or one of its reserve: it goes to the bin, said with
+   * "Undo". A book left without a cover takes none from its reserve unless asked.
+   */
+  const deleteCover = async (spare: string | null) => {
+    setViewing(null);
+    await change(() => invoke("book_delete_cover", { id, spare }), sayWhat({ kind: "coverDeleted", count: 1, name: b.title }));
+  };
+
   const remove = async () => {
     if (!(await confirmFirst(t("book.removeConfirm", { title: b.title })))) return;
     setBusy(true);
@@ -451,6 +472,16 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onChanged
               {coverSize(own.cover)} px{own.cover.enhancedFrom ? ` · ${t("cover.enhanced", { size: coverSize(own.cover.enhancedFrom) })}` : ""}
             </p>
           ) : null}
+          <div className="book-cover-actions">
+            <button type="button" className="secondary" onClick={searchCovers} disabled={busy || !!covers} aria-controls={covers ? "t-covers-panel" : undefined}>
+              {t("book.changeCover")}
+            </button>
+            {b.hasCover ? (
+              <button type="button" className="link small" onClick={() => deleteCover(null)} disabled={busy}>
+                {t("book.coverDelete")}
+              </button>
+            ) : null}
+          </div>
           {viewing !== null && viewCovers.length ? (
             <CoverViewer
               covers={viewCovers}
@@ -475,6 +506,15 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onChanged
                     <button type="button" className="secondary small" onClick={() => takeSpare(spare.name)} disabled={busy}>
                       {t("book.useSpare")}
                     </button>
+                    <button
+                      type="button"
+                      className="link small"
+                      onClick={() => deleteCover(spare.name)}
+                      disabled={busy}
+                      aria-label={`${t("cover.delete")} · ${nf.format(spare.w)} × ${nf.format(spare.h)}`}
+                    >
+                      {t("cover.delete")}
+                    </button>
                   </div>
                 ))}
               </div>
@@ -488,9 +528,6 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onChanged
             {readableFormat(b) ? null : <p className="muted small">{t("reading.cannot", { formats: b.formats.join(", ") })}</p>}
           </div>
           <div className="book-side-actions">
-            <button type="button" className="secondary" onClick={searchCovers} disabled={busy || !!covers}>
-              {t("book.changeCover")}
-            </button>
             <button type="button" className="secondary" onClick={() => onSort(b)} disabled={busy}>
               {t("collect.thisBook")}
             </button>
@@ -528,9 +565,11 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onChanged
         </aside>
 
         {covers ? (
-          <section className="panel book-covers" aria-labelledby="t-covers">
+          <section className="panel book-covers" id="t-covers-panel" aria-labelledby="t-covers" ref={coversPanel}>
             <div className="section-head">
-              <h2 id="t-covers">{t("sort.cover")}</h2>
+              <h2 id="t-covers" tabIndex={-1}>
+                {t("sort.cover")}
+              </h2>
               <span className="muted small" role="status">
                 {covers.searching
                   ? `${t("book.coverSearching")} ${covers.source}`

@@ -1546,8 +1546,10 @@ h2 {
   text-decoration: line-through;
   color: var(--muted);
 }
+/* "My choice" takes the room its text needs: the widest column, never under some 28 letters */
 .changes .col-own {
-  min-width: 160px;
+  width: 40%;
+  min-width: 28ch;
 }
 .own-editor {
   display: flex;
@@ -1568,13 +1570,27 @@ h2 {
   font-weight: normal;
   resize: vertical;
 }
+/* a value of one line on as many lines as it needs (`GrowingLine`) */
+.own-editor .own-line {
+  min-width: 0;
+  resize: none;
+  overflow: hidden;
+  overflow-wrap: break-word;
+}
+/* the name on the whole width, its number under it */
 .own-series {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-3);
 }
+.own-series .own-line {
+  flex: 1 1 100%;
+}
+/* "12.5" read whole, with room for the caret */
 .own-series .own-index {
-  flex: 0 0 64px;
-  width: 64px;
+  flex: 0 0 auto;
+  width: calc(6ch + 2 * var(--space-5));
+  min-width: calc(6ch + 2 * var(--space-5));
 }
 .own-editor [aria-invalid="true"] {
   border-color: var(--error-ink);
@@ -2381,6 +2397,17 @@ button.compare-tile {
   gap: var(--space-4);
   justify-items: stretch;
   max-width: 280px;
+}
+/* "Change the cover…" by the cover it changes, "Delete the cover" beside it */
+.book-cover-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-6);
+  max-width: 280px;
+}
+.book-cover-actions .secondary {
+  margin-top: 0;
 }
 .book-main {
   display: grid;

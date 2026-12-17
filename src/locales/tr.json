@@ -834,6 +834,7 @@
     "stars_other": "{{n}} yıldız",
     "edit": "Düzenle",
     "changeCover": "Kapağı değiştir…",
+    "coverDelete": "Kapağı sil",
     "coverDialog": "Kapak için bir resim seçin",
     "imageType": "Resimler",
     "coverSearching": "Kapaklar çevrimiçi aranıyor…",
@@ -1003,6 +1004,7 @@
     "choose": "Seç",
     "chosen": "Seçili",
     "inReserve": "Yedekte",
+    "delete": "Sil",
     "enhanced": "Netleştirildi: önce {{size}} px idi",
     "closer": "Yakından bak",
     "closeHint": "Geri dönmek için resme tıklayın."
@@ -1223,6 +1225,7 @@
     "stopped": "Durduruldu: {{total, number}} kitaptan {{done, number}} tanesi işlendi; diğerlerine dokunulmadı.",
     "remove": "Kaldır…",
     "more": "Diğer işlemler",
+    "organize": "Toparla…",
     "clear": "Seçimi kaldır",
     "all": "Tümünü seç",
     "removeConfirm_one": "Bu kitap kitaplığınızdan kaldırılsın mı? Klasörü, içindeki dosyalarla birlikte bilgisayarınızın Geri Dönüşüm Kutusu’na gider.",
@@ -1409,6 +1412,7 @@
   "gesture": {
     "edit": "Düzenlendi: “{{name}}”",
     "cover": "Yeni kapak: “{{name}}”",
+    "coverDeleted": "Kapak silindi: “{{name}}”",
     "readOne": "Okundu olarak işaretlendi: “{{name}}”",
     "read": "Okundu olarak işaretlendi: {{books}}",
     "unreadOne": "Okunmadı olarak işaretlendi: “{{name}}”",

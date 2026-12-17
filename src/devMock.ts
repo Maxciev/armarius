@@ -52,6 +52,8 @@ export function installDevMock() {
   const readerColors = new Map<string, string>();
   const readerOwners = new Map<string, string>();
   const sharpened = new Set<number>();
+  // the books whose cover in reserve was deleted (`book_delete_cover`)
+  const sparesGone = new Set<number>();
   const lineWaiting: { book: number; cover?: unknown; batch?: string }[] = [];
   const lineRunning = new Map<number, { percent: number; stopped: boolean }>();
   const lineDone: { book: number; before: { w: number; h: number }; after: { w: number; h: number }; batch?: string }[] = [];
@@ -1020,8 +1022,14 @@ export function installDevMock() {
           const done = sharpened.has(Number(args?.id));
           return {
             cover: done ? { w: 1467, h: 2200, enhancedFrom: { w: 600, h: 900 } } : { w: 600, h: 900 },
-            spares: done ? [{ name: "extras/cover-reserve.jpg", thumb: `${args?.id}.jpg`, w: 600, h: 900, version: 1 }] : [],
+            // (one cover in reserve for every book, until it is deleted: "Delete" can be seen)
+            spares: sparesGone.has(Number(args?.id)) ? [] : [{ name: "extras/cover-reserve.jpg", thumb: `${args?.id}.jpg`, w: 600, h: 900, version: 1 }],
           };
+        }
+        case "book_delete_cover": {
+          if (args?.spare) sparesGone.add(Number(args?.id));
+          const view = await libraryView();
+          return { book: (view?.books ?? []).find((b) => b.id === Number(args?.id)), gone: "systemBin" };
         }
         case "book_spare_cover":
           return (await fetch(`/dev/thumbs/${args?.id}.jpg`)).arrayBuffer();
@@ -1267,6 +1275,8 @@ export function installDevMock() {
       case "book_cover_from_web":
       case "book_use_spare":
         return { kind: "cover", ids: [id], name: await titleOf(id) };
+      case "book_delete_cover":
+        return { kind: "coverDeleted", ids: [id], name: await titleOf(id) };
       case "book_set_read":
         return { kind: args.read ? "read" : "unread", ids: [id], name: await titleOf(id) };
       case "book_remove":
