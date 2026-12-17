@@ -17,6 +17,13 @@
   --error-ink: #8f2119;
   --shadow: 0 3px 12px rgba(28, 27, 25, 0.18);
   color-scheme: light;
+  /* the inks of the column (a theme sets its own, themes.ts) and of the page, by name: a ground
+     drawn in the column's colour away from it, or in the page's on the column, takes them */
+  --sidebar-ink: var(--ink);
+  --sidebar-muted: var(--muted);
+  --sidebar-line: var(--line);
+  --page-ink: var(--ink);
+  --page-muted: var(--muted);
 
   /*
    * The named values: every size of text, rounding, space, transition and shadow of this sheet
@@ -395,8 +402,10 @@ h2 {
 }
 
 /* a choice that cannot be made yet (it needs something first): greyed, never a dead button */
+/* what cannot be pressed yet is still read: its words in the secondary ink, its edge in dashes */
 .chip:disabled {
-  opacity: 0.45;
+  border-style: dashed;
+  color: var(--muted);
   cursor: not-allowed;
 }
 
@@ -455,8 +464,12 @@ h2 {
 
 .primary:disabled,
 .secondary:disabled {
-  opacity: 0.55;
+  border: 1px dashed var(--muted);
+  color: var(--muted);
   cursor: default;
+}
+.primary:disabled {
+  background: transparent;
 }
 
 .link {
@@ -595,11 +608,8 @@ h2 {
 }
 /* on a bookcase the heads are labels, as the page's other words on the wood */
 :where(:root[data-skin]) .group-fold {
-  --ink: var(--surface-ink);
-  --muted: var(--surface-muted);
   border-color: var(--surface-line-strong);
   background: var(--surface);
-  color: var(--ink);
   box-shadow: var(--shadow-small);
 }
 :where(:root[data-skin]) .group-stuck {
@@ -616,7 +626,7 @@ h2 {
 /* the books shown answer an older search while the new answer is awaited: dimmed, after a
    moment, so that an answer that comes at once does not make the wall blink */
 :is(.cover-grid, .book-table)[data-awaited] {
-  opacity: 0.55;
+  opacity: 0.7;
   transition: opacity var(--move-late);
 }
 
@@ -888,7 +898,7 @@ h2 {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--line);
+  background: var(--surface-2);
   color: var(--muted);
   font-size: var(--text-s);
   font-weight: 600;
@@ -1413,7 +1423,10 @@ h2 {
   background: var(--surface-2);
 }
 .queue-item.active {
+  --ink: var(--sidebar-ink);
+  --muted: var(--sidebar-muted);
   background: var(--sidebar);
+  color: var(--ink);
 }
 .queue-item img,
 .queue-noimg {
@@ -1653,9 +1666,15 @@ h2 {
   border-radius: var(--radius-l);
   background: var(--surface);
 }
+/* a chosen ground has its own ink: the size and the source under the cover read on it */
 .cover-cell[data-chosen] {
+  --ink: var(--ok-ink);
+  --muted: var(--ok-ink);
+  --accent: var(--ok-ink);
+  --accent-ink: var(--ok-bg);
   border: 2px solid var(--accent);
   background: var(--ok-bg);
+  color: var(--ink);
   padding: var(--space-3);
 }
 .cover-zoom {
@@ -1754,6 +1773,7 @@ h2 {
 .viewer-bar [aria-pressed="true"] {
   border-color: var(--accent);
   background: var(--ok-bg);
+  color: var(--ok-ink);
 }
 .viewer-bar {
   display: flex;
@@ -1853,10 +1873,11 @@ h2 {
   display: flex;
   gap: var(--space-5);
 }
+/* (the bar's own ink, not the panel's a button takes on a bookcase) */
 .sort-actions .secondary {
   background: transparent;
-  color: var(--bg);
-  border-color: var(--muted);
+  color: inherit;
+  border-color: currentColor;
 }
 .sort-actions .primary {
   background: var(--bg);
@@ -2018,7 +2039,7 @@ button.compare-tile {
   opacity: 0.32;
 }
 .compare-ghost .small {
-  opacity: 0.6;
+  color: var(--muted);
 }
 .compare-ghost:disabled {
   cursor: default;
@@ -2382,7 +2403,7 @@ button.compare-tile {
 }
 .reader-row-off {
   cursor: default;
-  opacity: 0.6;
+  color: var(--muted);
 }
 .reader-actions {
   display: flex;
@@ -2907,8 +2928,13 @@ body.resizing-columns {
   background: var(--surface);
 }
 .dup-book[data-chosen] {
+  --ink: var(--ok-ink);
+  --muted: var(--ok-ink);
+  --accent: var(--ok-ink);
+  --accent-ink: var(--ok-bg);
   border: 2px solid var(--accent);
   background: var(--ok-bg);
+  color: var(--ink);
   padding: var(--space-5);
 }
 .dup-book .cover-zoom {
@@ -2963,7 +2989,12 @@ body.resizing-columns {
   min-height: 0;
   display: flex;
 }
+/* the tabs stand on the column's colour, with its inks; the tab open, on the page's, with the page's */
 .tabs {
+  --ink: var(--sidebar-ink);
+  --muted: var(--sidebar-muted);
+  --line: var(--sidebar-line);
+  color: var(--ink);
   flex: none;
   display: flex;
   align-items: flex-end;
@@ -2991,6 +3022,8 @@ body.resizing-columns {
   color: var(--ink);
 }
 .tab[data-active] {
+  --ink: var(--page-ink);
+  --muted: var(--page-muted);
   background: var(--bg);
   border-color: var(--line);
   color: var(--ink);
@@ -3044,7 +3077,7 @@ body.resizing-columns {
   color: var(--muted);
 }
 .tab-close:hover {
-  background: var(--line);
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
   color: var(--ink);
 }
 /* only the book: the menu and the tabs step aside */
@@ -3847,9 +3880,13 @@ body.resizing-columns {
 }
 
 /*
- * Panels, fields and buttons of an Armarius theme have their own ink: on a leather back they are
- * light wood with dark text, while the text standing on the leather is light. Inside them, the
- * "page" is the panel (so a pressed chip, ink on bg, stays readable). The column has its own rule.
+ * Panels, fields and buttons of an Armarius theme have their own inks: on a leather back they are
+ * light wood with dark text, while the text standing on the leather is light. A ground and its
+ * inks go together: everything that paints a panel's ground (--surface, --surface-2) is named
+ * here, and every ink drawn on it (the words, the secondary words, the accent, the states) is the
+ * panel's (themes.ts, `surfaceVars`). Inside them, the "page" is the panel (so a pressed chip, ink
+ * on bg, stays readable). `readable.test.ts` fails when a block paints a panel's ground and is not
+ * here. The column has its own rule.
  */
 /* (the weight of one class: above "button", below what a component says of a state, as a pressed chip) */
 :where(:root[data-skin])
@@ -3860,6 +3897,7 @@ body.resizing-columns {
     .secondary,
     .import-bar,
     .panel,
+    .empty,
     .series-card,
     .language select,
     .watch-bar,
@@ -3870,18 +3908,46 @@ body.resizing-columns {
     .cover-cell,
     .drop-overlay span,
     .book-table,
+    .book-table-head,
+    .book-table-row,
     .sort-ready,
     .owner-field input,
     .evening-hours input,
     .dup-book,
     .reading-panel,
-    .theme-prompt
+    .reading-toc-item,
+    .theme-prompt,
+    .group-fold,
+    .filter-panel,
+    .filter-row,
+    .shelf-menu,
+    .shelf-menu-item,
+    .selection-bar,
+    .context-menu,
+    .said-list,
+    .tips-panel,
+    .shelf-query,
+    .palette,
+    .palette-item,
+    .queue-item,
+    .edit-tag,
+    .convert-panel summary,
+    .lane-empty,
+    kbd
   ):where(:not(.sidebar *)) {
   --ink: var(--surface-ink);
   --muted: var(--surface-muted);
   --line: var(--surface-line);
   --line-strong: var(--surface-line-strong);
-  --bg: var(--surface);
+  --bg: var(--surface-page);
+  --accent: var(--surface-accent);
+  --accent-ink: var(--surface-accent-ink);
+  --ok-ink: var(--surface-ok-ink);
+  --ok-bg: var(--surface-ok-bg);
+  --warn-ink: var(--surface-warn-ink);
+  --warn-bg: var(--surface-warn-bg);
+  --error-ink: var(--surface-error-ink);
+  --error-bg: var(--surface-error-bg);
   color: var(--ink);
 }
 
@@ -4294,8 +4360,8 @@ body.resizing-columns {
   text-shadow: none;
 }
 .chip-remove:hover {
-  border-color: var(--danger, #b3261e);
-  color: var(--danger, #b3261e);
+  border-color: var(--error-ink);
+  color: var(--error-ink);
 }
 
 /* hanging one's own wallpaper: a window over the page, with a piece of bookcase to judge by */
@@ -4841,7 +4907,9 @@ body.resizing-columns {
 
 /* the books shown are an older answer's: nothing is put on a shelf until the new one is there */
 .shelf-menu-item:disabled {
-  opacity: 0.5;
+  outline: 1px dashed var(--line-strong);
+  outline-offset: -2px;
+  color: var(--muted);
   cursor: default;
   background: none;
 }
@@ -4859,16 +4927,6 @@ body.resizing-columns {
   inset-inline: 0;
   width: auto;
 }
-/* in a bookcase theme, the panels are paper like the other surfaces */
-:where(:root[data-skin]) :is(.filter-panel, .shelf-menu):where(:not(.sidebar *)) {
-  --ink: var(--surface-ink);
-  --muted: var(--surface-muted);
-  --line: var(--surface-line);
-  --line-strong: var(--surface-line-strong);
-  --bg: var(--surface);
-  color: var(--ink);
-}
-
 /* ---------- Everyday gestures: books chosen, the right-click menu, the palette, the shortcuts ---------- */
 /* the book the keyboard is on: its cover is ringed, on a bookcase as on a plain ground */
 .book-card:focus-visible {
@@ -5024,7 +5082,9 @@ body.resizing-columns {
   outline: none;
 }
 .context-menu button:disabled {
-  opacity: 0.45;
+  outline: 1px dashed var(--line-strong);
+  outline-offset: -2px;
+  color: var(--muted);
   cursor: default;
 }
 .context-menu .menu-label {
@@ -5130,7 +5190,7 @@ kbd.menu-keys {
   min-width: 0;
 }
 .palette-item[aria-selected="true"] {
-  background: var(--line);
+  background: color-mix(in srgb, var(--ink) 10%, var(--surface));
 }
 .palette-none {
   margin: 0;
