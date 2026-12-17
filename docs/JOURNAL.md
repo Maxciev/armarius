@@ -1948,6 +1948,17 @@ Session N2 of the audit: the maintainer's points 5 to 9 on 0.8.0 ([AUDIT.md](AUD
 - **Found and left.** The table "What changes" is wider than its panel at 1,280 in German already on `main` (695 px for 551: the field's name, the proposal's long words, the source): session 51's. On the oak bookcase the small links of the book's column, "Delete the cover" among them, are pale on the grain: N1's and 53's.
 - **Not tried.** The application's window; a real recycle bin, on Windows or elsewhere (the Rust tests use one of their own); a batch asked of the real sources; the pictures of the pull request.
 
+### Several books chosen at once (2026-12-17)
+
+Session N4 of the audit: the maintainer's point 10 on 0.8.0 ([AUDIT.md](AUDIT.md), "N4"). Tried in a browser on the test library (`public/dev/`), not in the application's window.
+
+- **The run.** `ticked` in `src/selection.ts`, beside the wall's `ranged`: a box ticked alone, or with Shift every line from the last one clicked to this one, in the order shown. The order is every line that matches, drawn or not (the E-reader's list draws 200 at a time). The run ticks, or takes out when the line clicked was ticked. A second Shift and a click redraws the run from what was ticked before it: it grows and shrinks, as in a file manager, and starts afresh once the boxes were changed otherwise (a box alone, "Clear", books sent).
+- **Where.** `src/useTicking.ts` gives it to the boxes of three lists: the E-reader's books to send, the covers side by side of an author or a series, and the books to organize (`SortCollect`). The lines a reader cannot take are passed over, and beside an author the books already on the reader.
+- **The keyboard.** The arrows go from box to box (Left and Right too, for the covers); with Shift they draw the run from the last line clicked, or from where the keyboard is when none was; Shift and Space ticks the run as a click does. A checkbox's change does not say Shift was held: the click that reaches it from its line does, in Chromium as in the tests.
+- **No text selected.** The rows of the lists are not selectable (`user-select: none` on `.reader-row`: a handler on the label was refused by the rules of accessibility); a cover pressed with Shift keeps its press. Seen in a browser: a run of six lines and four covers, nothing of the page selected.
+- **Tests.** Nine of the window in `src/tickedRuns.test.tsx`: a run of twenty lines, one across three books in DjVu, one upwards, one taken out, the keyboard, the run sent, the covers side by side, "To organize"; five of `ticked` in `src/selection.test.ts`. 486 tests of the interface pass; the first file 482.34 kB for 600.
+- **Not tried.** Twenty books sent to a real reader (the maintainer's); the application's window (WebView2); a screen reader; a Mac, where Shift and a click on a label is WebKit's to pass on to its box.
+
 ### Every word readable (2026-12-17)
 
 Session N1 of the audit: the maintainer's points 3 and 4 on 0.8.0 ([AUDIT.md](AUDIT.md), "N1"). Tried in a browser on the test library (`public/dev/`), not in the application's window.

@@ -89,7 +89,6 @@ What serves none of the four promises waits for 1.x. From 0.9's publication to 1
 Before testers are called (sessions 42 to 46, and N1 to N4). The ten points the maintainer noted on 0.8.0 come first (the audit, "What the maintainer found in 0.8.0"):
 
 - **The books shown while the library is taken in** (N3).
-- **Several books chosen at once for the e-reader** (N4): Shift and a click takes the whole run of lines.
 
 Then what the review found:
 
