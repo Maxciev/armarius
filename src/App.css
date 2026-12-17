@@ -2369,6 +2369,8 @@ button.compare-tile {
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-m);
   cursor: pointer;
+  /* (Shift and a click ticks a run of rows: it selects no text of the page) */
+  user-select: none;
 }
 .reader-row:hover {
   background: var(--bg);
