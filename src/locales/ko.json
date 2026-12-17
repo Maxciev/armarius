@@ -1326,6 +1326,7 @@
     "sendFailed": "전자책 단말기로 보내지 못했습니다.",
     "booksNotSent": "전자책 단말기로 보내지 못한 책: {{n}}",
     "convertFailed": "책을 {{format}}(으)로 변환하지 못했습니다.",
+    "fileNotAttached": "이 책에 파일을 첨부하지 못했습니다.",
     "coverNotEnhanced": "이 표지를 선명하게 만들지 못했습니다.",
     "coversNotEnhanced": "선명하게 만들지 못한 표지: {{n}}",
     "openedNotAdded": "Armarius로 연 책을 받아들이지 못했습니다.",

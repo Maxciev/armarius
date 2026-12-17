@@ -5175,15 +5175,20 @@ kbd.menu-keys {
   width: 1.3em;
 }
 
-/* ---- "Convert", under a book's files: a line of its own, in the accent, to be seen ---- */
-.convert-panel {
-  margin-top: var(--space-4);
-}
+/* ---- "Convert", beside a book's files and "Attach a file…": a button of the same shape, in the
+   accent, to be seen; opened, what it offers takes a line of its own under them ---- */
 .convert-panel summary {
   cursor: pointer;
   width: fit-content;
+  padding: var(--space-4) var(--space-6);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
   color: var(--accent);
   font-weight: 600;
+}
+.convert-panel[open] {
+  flex-basis: 100%;
 }
 .convert-panel[open] summary {
   margin-bottom: var(--space-3);

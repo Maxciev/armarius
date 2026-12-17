@@ -1464,6 +1464,7 @@
     "sendFailed": "L’envoi vers la liseuse n’a pas fonctionné.",
     "booksNotSent": "Livres non envoyés à la liseuse : {{n}}.",
     "convertFailed": "Le livre n’a pas pu être converti en {{format}}.",
+    "fileNotAttached": "Le fichier n’a pas pu être joint à ce livre.",
     "coverNotEnhanced": "Cette couverture n’a pas pu être améliorée.",
     "coversNotEnhanced": "Couvertures qui n’ont pas pu être améliorées : {{n}}.",
     "openedNotAdded": "Les livres ouverts avec Armarius n’ont pas pu être pris.",

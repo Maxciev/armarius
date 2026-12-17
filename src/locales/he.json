@@ -1477,6 +1477,7 @@
     "sendFailed": "השליחה לקורא האלקטרוני לא הצליחה.",
     "booksNotSent": "ספרים שלא נשלחו לקורא האלקטרוני: {{n}}.",
     "convertFailed": "לא ניתן היה להמיר את הספר ל־{{format}}.",
+    "fileNotAttached": "לא ניתן היה לצרף את הקובץ לספר הזה.",
     "coverNotEnhanced": "לא ניתן היה לחדד את הכריכה הזאת.",
     "coversNotEnhanced": "כריכות שלא ניתן היה לחדד: {{n}}.",
     "openedNotAdded": "לא ניתן היה לקבל את הספרים שנפתחו עם Armarius.",

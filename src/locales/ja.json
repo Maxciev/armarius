@@ -1326,6 +1326,7 @@
     "sendFailed": "電子書籍リーダーへの送信に失敗しました。",
     "booksNotSent": "電子書籍リーダーに送信されなかった本：{{n}}",
     "convertFailed": "本を {{format}} に変換できませんでした。",
+    "fileNotAttached": "ファイルをこの本に添付できませんでした。",
     "coverNotEnhanced": "この表紙を鮮明にできませんでした。",
     "coversNotEnhanced": "鮮明にできなかった表紙：{{n}}",
     "openedNotAdded": "Armarius で開いた本を受け取れませんでした。",

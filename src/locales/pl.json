@@ -1533,6 +1533,7 @@
     "sendFailed": "Wysyłanie na czytnik nie powiodło się.",
     "booksNotSent": "Książki niewysłane na czytnik: {{n}}.",
     "convertFailed": "Nie udało się przekonwertować książki do {{format}}.",
+    "fileNotAttached": "Nie udało się dołączyć pliku do tej książki.",
     "coverNotEnhanced": "Nie udało się wyostrzyć tej okładki.",
     "coversNotEnhanced": "Okładki, których nie udało się wyostrzyć: {{n}}.",
     "openedNotAdded": "Nie udało się przyjąć książek otwartych w Armariusie.",

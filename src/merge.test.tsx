@@ -105,6 +105,27 @@ describe("a file attached to a book", () => {
     await waitFor(() => expect(said("EPUB replaced in “Book 003”")).toBe(true));
     expect(backend.asked("book_attach").map((a) => a.replace)).toEqual([false, false, false, true]);
   });
+
+  it("says a file refused at the bottom of the window, where it is seen however far the page is scrolled", async () => {
+    // (the maintainer's point 12 on 0.8.0: a picture dropped on a book's page seemed to do nothing,
+    // its refusal shown at the top of the page, out of sight)
+    const backend = new Backend(madeUpBooks(24));
+    backend.answer("plugin:dialog|open", () => ["D:/Covers/cover.avif"]);
+    backend.answer("book_attach", () => {
+      throw { code: "notABookFile", detail: "D:/Covers/cover.avif" };
+    });
+    const { user, container } = await open(backend);
+    await user.click(cover("Book 003"));
+    const page = container.querySelector<HTMLElement>(".book-layer")!;
+    await user.click(await within(page).findByRole("button", { name: "Attach a file…" }));
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("The file could not be attached to this book.");
+    expect(alert.textContent).toContain("This is not a book file Armarius knows: D:/Covers/cover.avif");
+    expect(alert.closest(".book-layer")).toBeNull();
+    // not in the page's banner, at its top
+    expect(page.querySelector(".banner-error")).toBeNull();
+    expect(backend.books.find((b) => b.id === 3)?.formats).toEqual(["EPUB"]);
+  });
 });
 
 describe("every folder renamed", () => {

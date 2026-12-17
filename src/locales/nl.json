@@ -1395,6 +1395,7 @@
     "sendFailed": "Het verzenden naar de e-reader is niet gelukt.",
     "booksNotSent": "Boeken niet naar de e-reader verzonden: {{n}}.",
     "convertFailed": "Het boek kon niet naar {{format}} worden omgezet.",
+    "fileNotAttached": "Het bestand kon niet aan dit boek worden toegevoegd.",
     "coverNotEnhanced": "Deze omslag kon niet scherper worden gemaakt.",
     "coversNotEnhanced": "Omslagen die niet scherper konden worden gemaakt: {{n}}.",
     "openedNotAdded": "De met Armarius geopende boeken konden niet worden opgenomen.",

@@ -194,7 +194,9 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onChanged
           await sayDone(t(done.replaced ? "attach.replaced" : "attach.done", { format: done.format, title }), { about: title });
         }
       } catch (e) {
-        setError(e);
+        // said at the bottom of the window, where it is seen however far the page is scrolled (a
+        // picture dropped on the page is refused there: it is not a book's file)
+        sayFailed(t("said.fileNotAttached"), e, { about: title });
       } finally {
         await load();
         setBusy(false);
@@ -753,14 +755,15 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onChanged
                 </>
               ) : null}
               <dt>{t("book.files")}</dt>
-              <dd>
+              <dd className="book-files">
                 {details.files.map((f) => (
                   <span key={f.name} className="pill" title={f.converted ? `${f.name} — ${f.converted.engine}` : f.name}>
                     {f.format} · {fmtBytes(f.size)}
                     {f.converted ? ` · ${t("convert.from", { format: f.converted.from })}` : ""}
                   </span>
                 ))}
-                <button type="button" className="link small" onClick={pickFiles} disabled={busy}>
+                {/* (a button of its own beside the formats, as "Convert": seen without being told) */}
+                <button type="button" className="chip" onClick={pickFiles} disabled={busy}>
                   {t("attach.open")}
                 </button>
                 <ConvertPanel id={id} title={details.book.title} files={details.files} disabled={busy} onDone={() => void reload()} />

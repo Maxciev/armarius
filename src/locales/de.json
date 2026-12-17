@@ -1395,6 +1395,7 @@
     "sendFailed": "Das Senden an den E-Reader hat nicht funktioniert.",
     "booksNotSent": "Nicht an den E-Reader gesendete Bücher: {{n}}.",
     "convertFailed": "Das Buch konnte nicht in {{format}} umgewandelt werden.",
+    "fileNotAttached": "Die Datei konnte diesem Buch nicht hinzugefügt werden.",
     "coverNotEnhanced": "Dieses Cover konnte nicht geschärft werden.",
     "coversNotEnhanced": "Cover, die nicht geschärft werden konnten: {{n}}.",
     "openedNotAdded": "Die mit Armarius geöffneten Bücher konnten nicht übernommen werden.",

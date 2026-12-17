@@ -1326,6 +1326,7 @@
     "sendFailed": "傳送到閱讀器失敗。",
     "booksNotSent": "未傳送到閱讀器的書：{{n}}",
     "convertFailed": "無法將這本書轉換為 {{format}}。",
+    "fileNotAttached": "無法將檔案附加到這本書。",
     "coverNotEnhanced": "無法讓這張封面更清晰。",
     "coversNotEnhanced": "未能變清晰的封面：{{n}}",
     "openedNotAdded": "無法接收以 Armarius 開啟的書。",
