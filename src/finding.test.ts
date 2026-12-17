@@ -243,15 +243,71 @@ describe("the questions put to the index", () => {
     vi.useRealTimers();
   });
 
-  it("waits for the keys to stop before asking, and asks once", async () => {
+  it("asks the first key at once, then waits for the keys to stop and asks once", async () => {
     const { asked, line } = index();
-    for (const word of ["d", "dr", "dra", "drag", "drago", "dragon"]) {
-      line.want(word, word, true);
+    line.want("d", "d", true);
+    // (session 43: the first letter waited 200 ms, at every size of library)
+    expect(asked.map((q) => q.args)).toEqual(["d"]);
+    for (const word of ["dr", "dra", "drag", "drago", "dragon"]) {
       await vi.advanceTimersByTimeAsync(TYPING_WAIT / 2);
+      line.want(word, word, true);
     }
-    expect(asked).toEqual([]);
+    asked[0].answer([1]);
+    await settle();
+    expect(asked.map((q) => q.args)).toEqual(["d"]);
     await vi.advanceTimersByTimeAsync(TYPING_WAIT);
-    expect(asked.map((q) => q.args)).toEqual(["dragon"]);
+    expect(asked.map((q) => q.args)).toEqual(["d", "dragon"]);
+  });
+
+  it("asks at once the first key of words, whatever was asked before", async () => {
+    const { asked, line } = index();
+    // (each answer in 30 ms: a key after words waits 60)
+    const answerLast = async () => {
+      await vi.advanceTimersByTimeAsync(30);
+      asked[asked.length - 1].answer([]);
+      await settle();
+    };
+    // the list with no words, then a letter typed into the box
+    line.want("", "", false, false);
+    await answerLast();
+    line.want("x", "x", true);
+    expect(asked.map((q) => q.args)).toEqual(["", "x"]);
+    await answerLast();
+    // a key after words waits
+    line.want("xy", "xy", true);
+    expect(asked).toHaveLength(2);
+    expect(line.wait).toBe(60);
+    await vi.advanceTimersByTimeAsync(line.wait);
+    expect(asked.map((q) => q.args)).toEqual(["", "x", "xy"]);
+    await answerLast();
+    // the box emptied with a key (waits, as any key after words), then typed into again: the
+    // letter replaces what waits, at once
+    line.want("", "", true, false);
+    await vi.advanceTimersByTimeAsync(10);
+    line.want("z", "z", true);
+    expect(asked.map((q) => q.args)).toEqual(["", "x", "xy", "z"]);
+    await answerLast();
+    // after nothing was asked any more (no library), the next letter is a first one too
+    line.clear();
+    line.want("w", "w", true);
+    expect(asked.map((q) => q.args)).toEqual(["", "x", "xy", "z", "w"]);
+  });
+
+  it("asks a key typed while the first is out once that one is answered, and only the newest", async () => {
+    const { asked, shown, line } = index();
+    line.want("d", "d", true);
+    await vi.advanceTimersByTimeAsync(10);
+    line.want("dr", "dr", true);
+    line.want("dra", "dra", true);
+    // (no answer yet: the wait is the longest)
+    await vi.advanceTimersByTimeAsync(TYPING_WAIT);
+    expect(asked.map((q) => q.args)).toEqual(["d"]);
+    asked[0].answer([1]);
+    await settle();
+    expect(asked.map((q) => q.args)).toEqual(["d", "dra"]);
+    asked[1].answer([3]);
+    await settle();
+    expect(shown).toEqual([["dra", [3]]]);
   });
 
   it("asks a filter at once, without waiting", () => {

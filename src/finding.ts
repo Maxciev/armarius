@@ -364,10 +364,13 @@ export function facetsLocally(books: Book[]): Facets {
 // ---------------------------------------------------------------- In the window
 
 /**
- * The longest the search waits after a key before it asks: the time between two keys typed. It
- * waits that long while the answers are slow (a large library), and before the first answer.
+ * The longest the search waits after a key before it asks, while the answers are slow (a large
+ * library) or none has come yet. The first key of words is not waited for (see `SearchLine`).
  */
 export const TYPING_WAIT = 200;
+
+/** A key waits this many times what an answer takes, as the last answers said (`TYPING_WAIT` at most). */
+export const ANSWER_TIMES = 2;
 
 interface Timers {
   set: (run: () => void, ms: number) => unknown;
@@ -384,15 +387,17 @@ const WINDOW_TIMERS: Timers = {
 
 /**
  * What the search is asked, one question at a time. A word being typed is asked once the keys
- * stop for a moment (`wait`); anything else (a filter, the library changed) at once. One question
- * is out at a time: what is wanted meanwhile waits for its answer and is asked next, and an
- * answer to anything but what is wanted now is dropped, whatever order the answers come in.
+ * stop for a moment (`wait`), but its first key at once (the box had no words: a letter typed
+ * into it); anything else (a filter, the library changed) at once. One question is out at a time:
+ * what is wanted meanwhile waits for its answer and is asked next, and an answer to anything but
+ * what is wanted now is dropped, whatever order the answers come in. So the first key asked at
+ * once costs the next keys nothing: they wait as before, and the newest replaces what waits.
  *
  * The moment waited follows how long the answers take, timed here from the question to its
- * answer: twice that, `longest` at most. A small library answers in a few milliseconds, and each
- * key is asked nearly at once; a large one takes hundreds for a letter, and a word typed is asked
- * once its keys stop. A slow answer counts at once, a quick one by halves, so that one quick
- * answer between slow ones does not bring back a question at each key.
+ * answer: `ANSWER_TIMES` that, `longest` at most. A small library answers in a few milliseconds,
+ * and each key is asked nearly at once; a large one takes longer, and a word typed is asked once
+ * its keys stop. A slow answer counts at once, a quick one by halves, so that one quick answer
+ * between slow ones does not bring back a question at each key.
  */
 export class SearchLine<Args, Answer> {
   private wanted: { key: string; args: Args; timed: boolean } | null = null;
@@ -404,6 +409,8 @@ export class SearchLine<Args, Answer> {
    * answers `want` was told say nothing of how long words take.)
    */
   private takes: number | null = null;
+  /** Whether what was wanted last had words: a key typed then is not the first of its words. */
+  private words = false;
 
   constructor(
     private readonly ask: (args: Args) => Promise<Answer>,
@@ -415,18 +422,21 @@ export class SearchLine<Args, Answer> {
 
   /** How long a word being typed waits now after a key before it is asked. */
   get wait(): number {
-    return this.takes === null ? this.longest : Math.min(this.longest, Math.round(2 * this.takes));
+    return this.takes === null ? this.longest : Math.min(this.longest, Math.round(ANSWER_TIMES * this.takes));
   }
 
   /**
-   * What is asked now; `typing`: words being typed, asked once the keys stop. `timed`: false for a
-   * question whose answer says nothing of how long words take (the list with no words at all,
-   * answered in no time: counted, it would have every key asked).
+   * What is asked now; `typing`: words being typed, asked once the keys stop, the first key of
+   * words at once. `timed`: false for a question with no words (the list with no words at all,
+   * answered in no time: counted, it would have every key asked; and a key typed after it is the
+   * first of its words).
    */
   want(key: string, args: Args, typing: boolean, timed = true) {
+    const first = typing && !this.words;
+    this.words = timed;
     this.wanted = { key, args, timed };
     this.stopTimer();
-    const wait = typing ? this.wait : 0;
+    const wait = typing && !first ? this.wait : 0;
     if (wait > 0) this.timer = this.timers.set(() => this.go(), wait);
     else this.go();
   }
@@ -434,6 +444,7 @@ export class SearchLine<Args, Answer> {
   /** Nothing is asked any more: what is out is dropped when it comes. */
   clear() {
     this.wanted = null;
+    this.words = false;
     this.queued = false;
     this.stopTimer();
   }
