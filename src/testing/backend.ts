@@ -18,6 +18,7 @@ import { emit as send } from "@tauri-apps/api/event";
 import { facetsLocally, findLocally, type Shelf, type ShelfSearch } from "../finding";
 import type { Book, LibraryView, ReaderDevice } from "../types";
 import type { KnownReader } from "../readers";
+import type { ReviewBatch } from "../sorting";
 import { applied, unchanged, type Change } from "../editBooks";
 import {
   askedBytes,
@@ -85,6 +86,53 @@ export function madeUpBooks(count = 24): Book[] {
   });
 }
 
+/**
+ * The batch the sources would make of `books` (`sort_collect`): each proposed as it is, but for a
+ * title of 120 letters and a series numbered 12.5, which "My choice" must show whole.
+ */
+export function madeUpBatch(name: string, books: Book[]): ReviewBatch {
+  const longTitle = (title: string) => `${title}: ${"Imperial Guard of the Long Night ".repeat(4)}`.slice(0, 120);
+  return {
+    id: "batch-1",
+    name,
+    source: "app",
+    openedAt: 1,
+    libraryIds: true,
+    batch: {
+      minCoverHeight: 0,
+      cycleColumn: null,
+      books: books.map((b) => ({
+        id: b.id,
+        path: b.path,
+        current: {
+          title: b.title,
+          authors: b.authors,
+          series: b.series,
+          seriesIndex: b.series ? b.seriesIndex : null,
+          pubdate: b.pubdate,
+          commentsLen: 0,
+          cover: null,
+          formats: b.formats,
+          tags: b.tags,
+          languages: b.languages,
+        },
+        tagsReplace: false,
+        kind: null,
+        wookieepedia: null,
+        wookLinks: [],
+        proposed: { title: longTitle(b.title), authors: b.authors, series: "The Salt Roads", seriesIndex: 12.5, pubdate: b.pubdate, commentsHtml: null, languages: b.languages },
+        sources: {},
+        flags: [],
+        notes: [],
+        covers: [],
+        coverRecommended: null,
+        titleQuestion: null,
+      })),
+    },
+    choices: {},
+  };
+}
+
 /** What the books and the shelves were, before or after a gesture. */
 interface Snapshot {
   books: Book[];
@@ -110,6 +158,8 @@ export class Backend {
   plugged: ReaderDevice[] = [];
   /** The library is on a disk without a recycle bin: what is removed goes to the library's bin. */
   noRecycleBin = false;
+  /** The covers each book keeps in reserve (their names), none unless a test gives some. */
+  spares = new Map<number, string[]>();
   readonly calls: Call[] = [];
   /** The commands asked that would send every book (`WHOLE_LIBRARY`): none, in a window that works. */
   readonly wholeAsked: string[] = [];
@@ -287,8 +337,36 @@ export class Backend {
           folder: `D:/Books/${book.path}`,
         };
       }
-      case "book_own_covers":
-        return { cover: { w: 600, h: 900 }, spares: [] };
+      case "book_own_covers": {
+        const book = this.book(args.id);
+        const spares = (this.spares.get(book.id) ?? []).map((name, n) => ({ name, thumb: `D:/Data/thumbs/spare-${book.id}-${n}.jpg`, w: 400 + n, h: 600, version: 1 }));
+        return { cover: book.hasCover ? { w: 600, h: 900 } : null, spares };
+      }
+      case "book_delete_cover": {
+        const book = this.book(args.id);
+        const spare = args.spare as string | null;
+        if (spare) {
+          const kept = this.spares.get(book.id) ?? [];
+          if (!kept.includes(spare)) throw { code: "notFound", detail: spare };
+          this.spares.set(
+            book.id,
+            kept.filter((name) => name !== spare),
+          );
+          return { book, gone: "systemBin" };
+        }
+        if (!book.hasCover) throw { code: "notFound", detail: "cover.jpg" };
+        const changed: Book = { ...book, hasCover: false };
+        this.books = this.books.map((b) => (b.id === book.id ? changed : b));
+        return { book: changed, gone: "systemBin" };
+      }
+      // the sources asked about the books chosen (`sort_collect`): a batch of what they have now
+      case "sort_collect":
+        return madeUpBatch(
+          String(args.name),
+          (args.books as number[]).map((id) => this.book(id)),
+        );
+      case "cancel_sort_collect":
+        return null;
       case "convert_offers":
         return [];
       case "book_cover":
@@ -426,6 +504,8 @@ export class Backend {
       case "book_cover_from_web":
       case "book_use_spare":
         return { kind: "cover", ids: [Number(args.id)] };
+      case "book_delete_cover":
+        return { kind: "coverDeleted", ids: [Number(args.id)] };
       case "book_set_read":
         return { kind: args.read ? "read" : "unread", ids: [Number(args.id)] };
       case "book_remove":

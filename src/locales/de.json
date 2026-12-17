@@ -834,6 +834,7 @@
     "stars_other": "{{n}} Sterne",
     "edit": "Bearbeiten",
     "changeCover": "Cover ändern…",
+    "coverDelete": "Cover löschen",
     "coverDialog": "Bild für das Cover auswählen",
     "imageType": "Bilder",
     "coverSearching": "Cover werden online gesucht…",
@@ -1003,6 +1004,7 @@
     "choose": "Auswählen",
     "chosen": "Ausgewählt",
     "inReserve": "In Reserve",
+    "delete": "Löschen",
     "enhanced": "Geschärft: vorher {{size}} px",
     "closer": "Näher ansehen",
     "closeHint": "Klicken Sie auf das Bild, um zurückzugehen."
@@ -1223,6 +1225,7 @@
     "stopped": "Angehalten: {{done, number}} von {{total, number}} Büchern wurden bearbeitet; die übrigen blieben unberührt.",
     "remove": "Entfernen…",
     "more": "Weitere Aktionen",
+    "organize": "Ordnen…",
     "clear": "Auswahl aufheben",
     "all": "Alle auswählen",
     "removeConfirm_one": "Dieses Buch aus Ihrer Bibliothek entfernen? Sein Ordner kommt mit seinen Dateien in den Papierkorb Ihres Computers.",
@@ -1409,6 +1412,7 @@
   "gesture": {
     "edit": "Bearbeitet: „{{name}}“",
     "cover": "Neues Cover: „{{name}}“",
+    "coverDeleted": "Cover gelöscht: „{{name}}“",
     "readOne": "Als gelesen markiert: „{{name}}“",
     "read": "Als gelesen markiert: {{books}}",
     "unreadOne": "Als ungelesen markiert: „{{name}}“",

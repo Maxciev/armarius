@@ -928,6 +928,7 @@
     "stars_other": "{{n}} gwiazdki",
     "edit": "Edytuj",
     "changeCover": "Zmień okładkę…",
+    "coverDelete": "Usuń okładkę",
     "coverDialog": "Wybierz obraz na okładkę",
     "imageType": "Obrazy",
     "coverSearching": "Szukanie okładek w internecie…",
@@ -1119,6 +1120,7 @@
     "choose": "Wybierz",
     "chosen": "Wybrana",
     "inReserve": "W rezerwie",
+    "delete": "Usuń",
     "enhanced": "Wyostrzona: wcześniej miała {{size}} px",
     "closer": "Zobacz z bliska",
     "closeHint": "Kliknij obraz, aby wrócić."
@@ -1357,6 +1359,7 @@
     "stopped": "Zatrzymano: przetworzono {{done, number}} z {{total, number}} książek; pozostałych nie ruszono.",
     "remove": "Usuń…",
     "more": "Więcej działań",
+    "organize": "Uporządkuj…",
     "clear": "Odznacz wszystko",
     "all": "Wybierz wszystkie",
     "removeConfirm_one": "Usunąć tę książkę z Twojej biblioteki? Jej folder wraz z plikami trafi do kosza na Twoim komputerze.",
@@ -1547,6 +1550,7 @@
   "gesture": {
     "edit": "Zmieniono: „{{name}}”",
     "cover": "Nowa okładka: „{{name}}”",
+    "coverDeleted": "Okładka usunięta: „{{name}}”",
     "readOne": "Oznaczono jako przeczytaną: „{{name}}”",
     "read": "Oznaczono jako przeczytane: {{books}}",
     "unreadOne": "Oznaczono jako nieprzeczytaną: „{{name}}”",

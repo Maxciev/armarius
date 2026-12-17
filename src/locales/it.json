@@ -881,6 +881,7 @@
     "stars_other": "{{n}} stelle",
     "edit": "Modifica",
     "changeCover": "Cambia la copertina…",
+    "coverDelete": "Elimina la copertina",
     "coverDialog": "Scegli un’immagine per la copertina",
     "imageType": "Immagini",
     "coverSearching": "Ricerca di copertine online…",
@@ -1061,6 +1062,7 @@
     "choose": "Scegli",
     "chosen": "Scelta",
     "inReserve": "Di riserva",
+    "delete": "Elimina",
     "enhanced": "Più nitida: prima era {{size}} px",
     "closer": "Vedi più da vicino",
     "closeHint": "Fai clic sull’immagine per tornare indietro."
@@ -1290,6 +1292,7 @@
     "stopped": "Interrotto: {{done, number}} libri su {{total, number}} sono stati trattati; gli altri non sono stati toccati.",
     "remove": "Rimuovi…",
     "more": "Altre azioni",
+    "organize": "Riordina…",
     "clear": "Non scegliere nulla",
     "all": "Scegli tutti",
     "removeConfirm_one": "Rimuovere questo libro dalla tua biblioteca? La sua cartella, con i suoi file, finisce nel cestino del tuo computer.",
@@ -1478,6 +1481,7 @@
   "gesture": {
     "edit": "Modificato: «{{name}}»",
     "cover": "Nuova copertina: «{{name}}»",
+    "coverDeleted": "Copertina eliminata: «{{name}}»",
     "readOne": "Segnato come letto: «{{name}}»",
     "read": "Segnati come letti: {{books}}",
     "unreadOne": "Segnato come non letto: «{{name}}»",

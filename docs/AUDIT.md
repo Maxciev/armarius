@@ -1191,7 +1191,7 @@ The rules:
 | 44 | The program's memory | `releases/mod.rs`, `library.rs`, `folder/index.rs`, `lib.rs` (the watch) | nothing |
 | 45 | The drag in the window | `src/dragging.ts`, `BookCard.tsx`, `BookTable.tsx`, `Sidebar.tsx`, `main.tsx`, `window-run.mjs` | nothing |
 | N1 | Every word readable, in every theme (the maintainer's points 3 and 4) | `src/App.css`, `themes.ts`, a new test | 42 |
-| N2 | The books chosen, the covers, "My choice" (points 5 to 9) | `SelectionBar.tsx`, `LibraryPage.tsx`, `App.tsx` (`startSort`), `SortCollect.tsx`, `SortBook.tsx`, `BookPage.tsx`, `folder/edit.rs`, `folder/undo.rs`, `lib.rs` | nothing |
+| N2 | The books chosen, the covers, "My choice" (points 5 to 9) (**done**, 2026-12-17) | `SelectionBar.tsx`, `LibraryPage.tsx`, `App.tsx` (`startSort`), `SortCollect.tsx`, `SortBook.tsx`, `BookPage.tsx`, `folder/edit.rs`, `folder/undo.rs`, `lib.rs` | nothing |
 | N3 | The books shown while the library is taken in (point 1) | `folder/adopt.rs`, `lib.rs` (`library_adopt`), `useAdding.ts`, `useLibrary.ts`, `App.tsx` | nothing |
 | N4 | Several books chosen at once for the e-reader (point 10) | `ReaderPage.tsx`, `SortCollect.tsx` (its list), `src/selection.ts` | N2 |
 | 46 | Version 0.8.1 published | the version, the documents | 42 to 45, N1 to N4 |
@@ -1274,6 +1274,14 @@ The maintainer's points 5 to 9.
 - **"My choice" grows with its text**: the column wider, the fields on as many lines as they need, for the series and the cycle too; the number in a box where "12.5" is read whole.
 
 Done when: each of the five has its test of the window, and the cover deleted its test in Rust, taken back; the fields were looked at with a title of 120 letters at 1,280 and at 900 wide.
+
+**Done on 2026-12-17** (see the journal, "The books chosen, the covers"), with tests and looked at in a browser on the test library, not in the application's window.
+- **"Organize…"** is a button of the bar, after the shelves. Measured at 1,280 wide with two readers plugged in, the bar is one line in 15 languages; in Russian and Ukrainian it took two, so a bar that takes two lines leaves "Mark as read" to its "⋯", which lists it (`SelectionBar.tsx`). Turkish had the same word for "Edit…" and "Organize…": "Toparla…".
+- **Straight to the batch**: `SortCollect` asks the sources about books chosen elsewhere as it opens (the bar, a book's page, a series, the books just added), with its progress and Stop; stopped or failed, the page that chooses books shows them ticked, and the error.
+- **"Change the cover…"** stands under the cover and its size, "Delete the cover" beside it; the covers found are brought into view and their heading takes the focus.
+- **A cover deleted**: `edit::delete_cover_noted` and the command `book_delete_cover`, one gesture of the new kind `CoverDeleted`. The picture goes to the system's bin, or the library's. The book's own cover is kept in `history/` with its card first, so Ctrl+Z puts it back as for a cover changed. One of the reserve has a way back of its own, `Way::Spare`, out of either bin. Nothing is put in use from the reserve unasked. Two tests in `folder/undo.rs`.
+- **"My choice"**: a value of one line is a box that grows with its text (`GrowingLine`, measured again when the column's width changes); the column is 40 % of the table, at least 28 letters; a series' number is under its name, 6 letters wide; choosing "My choice" brings its box into view with the focus. Looked at with a title of 120 letters in German, at 1,280 and 900 wide.
+- Five tests of the window in `src/chosenCovers.test.tsx`. **Not done**: the application's window, a real recycle bin (the tests use one of their own), the pictures of the pull request at 900 wide in the three themes. **Found and left**: the table "What changes" is wider than its panel at 1,280 in German already on `main` (695 px for 551), session 51's; on the oak bookcase the small links of the book's column ("Delete the cover" among them) are pale on the grain, N1's and 53's.
 
 ### N3. The books shown while the library is taken in
 
