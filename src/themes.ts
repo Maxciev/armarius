@@ -458,15 +458,66 @@ export const ACCENT_VALUES: Record<string, [[string, string], [string, string]]>
   ],
 };
 
-/** The text of the panels and buttons: the theme's own when it has one, else the page's. */
+/**
+ * `colour` as near as it can stay to itself while reading at `min` on every one of `grounds`:
+ * moved toward black on light grounds, toward white on dark ones, as little as needed.
+ */
+export function readingOn(colour: string, min: number, ...grounds: string[]): string {
+  const pole = luminance(grounds[0]) < 0.18 ? "#ffffff" : "#000000";
+  for (let share = 0; share <= 1.0001; share += 0.04) {
+    const c = mix(colour, pole, Math.min(1, share));
+    if (grounds.every((g) => contrast(c, g) >= min)) return c;
+  }
+  return pole;
+}
+
+/** The palest secondary text that still reads at 4.5 to 1 on every one of `grounds`. */
+function mutedOn(ink: string, toward: string, ...grounds: string[]): string {
+  return [0.4, 0.34, 0.28, 0.22, 0.16, 0.1, 0.05].map((share) => mix(ink, toward, share)).find((m) => grounds.every((g) => contrast(m, g) >= 4.5)) ?? ink;
+}
+
+/** What says that something went well, needs a look, or failed (App.css's --ok-*, --warn-*, --error-*), as they read on `ground`. */
+const STATES = {
+  ok: ["#0a5c42", "#8fdcbf"],
+  warn: ["#8a4a00", "#f0bd78"],
+  error: ["#8f2119", "#f2a59e"],
+} as const;
+
+/**
+ * The states' inks and grounds made for one ground: each ink reads at 4.5 on the ground and on its
+ * own tinted ground (a chosen cover, an alert), whatever the theme's colours. `prefix` names them
+ * ("--" for the page, "--surface-" for the panels).
+ */
+function statesOn(ground: string, prefix: string): Record<string, string> {
+  const dark = luminance(ground) < 0.18;
+  const out: Record<string, string> = {};
+  for (const [state, [light, darkInk]] of Object.entries(STATES)) {
+    const first = readingOn(dark ? darkInk : light, 4.5, ground);
+    const tint = mix(ground, first, 0.16);
+    out[`${prefix}${state}-ink`] = readingOn(first, 4.5, ground, tint);
+    out[`${prefix}${state}-bg`] = tint;
+  }
+  return out;
+}
+
+/**
+ * The inks of the panels and buttons (App.css, "Panels…"): the theme's own when it has one, else
+ * the page's, each made to read on the panel's two grounds. A ground and its inks go together:
+ * whatever is drawn on a panel takes these.
+ */
 function surfaceVars(c: ThemeColors): Record<string, string> {
   const ink = c.surfaceInk ?? c.ink;
-  const muted = c.surfaceInk ? ([0.4, 0.34, 0.28, 0.22, 0.16, 0.1].map((share) => mix(ink, c.surface, share)).find((m) => contrast(m, c.surface) >= 4.5) ?? ink) : c.muted;
+  const grounds = [c.surface, c.surface2];
+  const accent = readingOn(c.accent, 4.5, ...grounds);
   return {
-    "--surface-ink": ink,
-    "--surface-muted": muted,
+    "--surface-ink": readingOn(ink, 7, ...grounds),
+    "--surface-muted": mutedOn(ink, c.surface, ...grounds),
     "--surface-line": c.surfaceInk ? mix(ink, c.surface, 0.85) : c.line,
     "--surface-line-strong": c.surfaceInk ? mix(ink, c.surface, 0.7) : c.lineStrong,
+    "--surface-page": c.surface,
+    "--surface-accent": accent,
+    "--surface-accent-ink": readable(accent, 4.5, c.accentInk, "#ffffff", "#141210"),
+    ...statesOn(c.surface, "--surface-"),
   };
 }
 
@@ -486,11 +537,16 @@ export function themeVars(theme: ThemeFile, options: { accent?: string; highCont
     c.line = mix(c.line, strong, 0.25);
     c.lineStrong = mix(c.lineStrong, strong, 0.35);
   }
+  // the accent is also an ink (a link, a count, a state): it reads on the page as words must,
+  // and the words on it read on it
+  c.accent = readingOn(c.accent, 4.5, c.bg);
+  c.accentInk = readable(c.accent, 4.5, c.accentInk, "#ffffff", "#141210");
   const shelf = theme.shelf;
   // The logo stands on the column, and the accent is chosen to read on the page: gold on a dark
   // wallpaper vanishes on a column of light oak. There it is the accent when it reads, else the
   // chosen accent's value for the other light, else the plain green or gold of a composed theme.
-  const sidebarAccent = readable(c.sidebar, 3, c.accent, ...(accent ? [accent[theme.dark ? 0 : 1][0]] : []), luminance(c.sidebar) < 0.18 ? "#d6b06a" : "#2f5a3a", c.sidebarInk);
+  const sidebarAccent = readable(c.sidebar, 4.5, c.accent, ...(accent ? [accent[theme.dark ? 0 : 1][0]] : []), luminance(c.sidebar) < 0.18 ? "#d6b06a" : "#2f5a3a", c.sidebarInk);
+  const sidebarSurface = mix(c.sidebar, "#ffffff", luminance(c.sidebar) < 0.18 ? 0.08 : 0.55);
   return {
     "--sidebar-accent": sidebarAccent,
     "--bg": c.bg,
@@ -498,9 +554,10 @@ export function themeVars(theme: ThemeFile, options: { accent?: string; highCont
     "--surface-2": c.surface2,
     "--sidebar": c.sidebar,
     "--sidebar-ink": c.sidebarInk,
-    "--sidebar-muted": mix(c.sidebarInk, c.sidebar, 0.36),
+    // the column's small words (the counts, "Library folder watched") read on its colour as on its fields
+    "--sidebar-muted": mutedOn(c.sidebarInk, c.sidebar, c.sidebar, sidebarSurface),
     "--sidebar-line": mix(c.sidebarInk, c.sidebar, 0.78),
-    "--sidebar-surface": mix(c.sidebar, "#ffffff", luminance(c.sidebar) < 0.18 ? 0.08 : 0.55),
+    "--sidebar-surface": sidebarSurface,
     "--sidebar-surface-2": mix(c.sidebar, "#ffffff", luminance(c.sidebar) < 0.18 ? 0.12 : 0.4),
     "--ink": c.ink,
     "--muted": c.muted,
@@ -508,6 +565,7 @@ export function themeVars(theme: ThemeFile, options: { accent?: string; highCont
     "--line-strong": c.lineStrong,
     "--accent": c.accent,
     "--accent-ink": c.accentInk,
+    ...statesOn(c.bg, "--"),
     ...surfaceVars(c),
     ...(shelf ? { "--shelf-top": shelf.top, "--shelf-front": shelf.front, "--shelf-edge": shelf.edge } : {}),
     "--upright-front": mix(c.sidebar, "#000000", 0.08),
