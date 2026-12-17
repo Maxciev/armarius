@@ -1121,6 +1121,22 @@ Made to cut the way from 0.8 to 0.9 into its sessions, on `main` at `1a661c4` (v
 | Every session that draws writes in one stylesheet of 5,197 lines: two names met there unseen (this table's first line), and no two such sessions can run side by side | `src/App.css` | 47 |
 | Small words (the journal, "Version 0.8.0"): straight apostrophes in French, "Grouper par:" with no space, "1Mo" beside "924 ko", the languages as codes when two books are compared | `fr.json`, `FolderFound.tsx` | 42 |
 
+### What the maintainer found in 0.8.0
+
+Nine points noted by the maintainer on 2026-12-15 while using 0.8.0, on the real library. **They come before the rest of 0.9**: each is in a session made before 0.8.1 is published. The causes were looked for in the code on 2026-12-17, nothing was run.
+
+| | The point | What the code says | Session |
+|---|---|---|---|
+| 1 | At the first opening the page stays on "Which folder is your library in?" until the last card is read (1,675 of 1,838): show the books as they are read | `library_adopt` answers once, at the end (`lib.rs:273`); only its progress is sent meanwhile | N3 |
+| 2 | On wood, when a search finds one row of books, the two uprights stop under that row: they should go down to the foot of the page | the uprights are drawn by the grid of covers, and end 60 px under it (`.cover-grid.shelves::before` and `::after`, `src/App.css:4005-4040`) | 42 |
+| 3 | Dark text on a dark ground: "4 books chosen" in the bar of the books chosen; the head and the entries of its "…" menu | one cause for most of 3 and 4 **[thought]**: on a bookcase whose back is lined (leather, paint, wallpaper) the panels are of the wood and have an ink of their own, given by a list of class names (`src/App.css:3804-3830`). `.selection-bar` and `.context-menu` are not in the list, so they take the page's ink on the panel's ground | N1 |
+| 4 | Light text on a light ground: the same bar and the right-click menu; "Keep in reserve" and "Use this cover" while nothing is chosen; the size and the source under the cover chosen; "Skip", the alerts and "To check" of "To organize", its frame, "Set back to check", "Save my choices"; the tab of the book open; "Library folder watched" on the wood | as 3, and beside it: what cannot be pressed yet is drawn at 0.55 of its strength (`src/App.css:456`); the inks are chosen against a flat colour, not the grain | N1; the grain, 53 |
+| 5 | "Organize…" is only in the "…" of the bar of the books chosen: it should be a button of the bar | `SelectionBar.tsx`; session 38 put it there to keep the bar on one line | N2 |
+| 6 | "Organize these books…" opens the page that chooses books, with the books already chosen: go straight to the batch | `startSort` (`App.tsx:138`) gives them to `SortCollect`, which waits for one more click | N2 |
+| 7 | "Change the cover…" is at the foot of the column, and the covers found show at the top right, out of sight | `BookPage.tsx:491` and `:571-580` | N2 |
+| 8 | No way to delete a cover, one kept in reserve above all | `folder/edit.rs:464-525` keeps and uses the covers in reserve, nothing removes one | N2 |
+| 9 | "My choice" in "What changes" is a tiny box, its text cut ("Imperial Gu…", "1.1") | the fields of one line in `SortBook.tsx:79-97` | N2 |
+
 ### What a version 1.0 worth the name still lacks
 
 Nothing is proposed beyond the four promises. What is missing to keep them, in the order it counts:
@@ -1156,12 +1172,15 @@ The rules:
 
 | | Session | Touches | Starts after |
 |---|---|---|---|
-| 42 | What 0.8.0 shows wrongly | `src/App.css` (a few rules), `GroupedWall.tsx`, `HomePage.tsx`, `src/locales/`, `FolderFound.tsx` | nothing |
+| 42 | What 0.8.0 shows wrongly (and the maintainer's point 2) | `src/App.css` (a few rules), `GroupedWall.tsx`, `HomePage.tsx`, `src/locales/`, `FolderFound.tsx` | nothing |
 | 43 | The search at once | `src/finding.ts` and its tests | nothing |
 | 44 | The program's memory | `releases/mod.rs`, `library.rs`, `folder/index.rs`, `lib.rs` (the watch) | nothing |
 | 45 | The drag in the window | `src/dragging.ts`, `BookCard.tsx`, `BookTable.tsx`, `Sidebar.tsx`, `main.tsx`, `window-run.mjs` | nothing |
-| 46 | Version 0.8.1 published | the version, the documents | 42 to 45 |
-| 47 | The stylesheet cut by page | `src/App.css` into `src/styles/`, its import, `named.test.ts` | 42, 45 |
+| N1 | Every word readable, in every theme (the maintainer's points 3 and 4) | `src/App.css`, `themes.ts`, a new test | 42 |
+| N2 | The books chosen, the covers, "My choice" (points 5 to 9) | `SelectionBar.tsx`, `LibraryPage.tsx`, `App.tsx` (`startSort`), `SortCollect.tsx`, `SortBook.tsx`, `BookPage.tsx`, `folder/edit.rs`, `folder/undo.rs`, `lib.rs` | nothing |
+| N3 | The books shown while the library is taken in (point 1) | `folder/adopt.rs`, `lib.rs` (`library_adopt`), `useAdding.ts`, `useLibrary.ts`, `App.tsx` | nothing |
+| 46 | Version 0.8.1 published | the version, the documents | 42 to 45, N1 to N3 |
+| 47 | The stylesheet cut by page | `src/App.css` into `src/styles/`, its import, `named.test.ts` | 42, 45, N1, N2 |
 | 48 | The look: light theme, buttons, menu, titles | `src/styles/` (values, controls, menu), `Sidebar.tsx`, new icons | 47 |
 | 49 | A book's page | `BookPage.tsx`, its styles | 48 |
 | 50 | Settings | `SettingsPage.tsx`, `ReaderPage.tsx` (the readers' colours), `Palette.tsx`, their styles | 48 |
@@ -1175,7 +1194,7 @@ The rules:
 | L | Linux built (described under version 0.8) | `.github/workflows/`, `release.mjs`, `tauri.conf.json` | nothing; any time |
 | R | The reader's three rough edges, on the maintainer's word only | `BookReader.tsx`, `Layers.tsx`, `reading.ts` | 48 |
 
-**Side by side**: 42, 43, 44, 45 and L; then 46; then 47 and 54; then 48 alone; then 49, 50, 51, 53, 55 and R; then 52; then 56; then 57. Pull requests open at once meet in the 17 languages and in the documents: the second merged takes `main` in and keeps both sides.
+**The order**: 42, N2 and N3 first, with 43 and L beside them; then N1, 44 and 45; then 46; then 47 and 54; then 48 alone; then 49, 50, 51, 53, 55 and R; then 52; then 56; then 57. Pull requests open at once meet in the 17 languages and in the documents: the second merged takes `main` in and keeps both sides.
 
 ### 42. What 0.8.0 shows wrongly
 
@@ -1184,6 +1203,7 @@ Small things, seen by everyone.
 - The wall grouped's `.group-row` and `.group-head` take names of their own; the cards of Series, Authors and Tags start at the same height in a row, and are of the same height.
 - A test reads the stylesheet and fails when one class is given two unrelated blocks outside the themes and the media queries. What else it finds is put right, or listed with its reason.
 - French: the curved apostrophe everywhere (a test over `fr.json`), "Grouper par :" with its space (the colon belongs to each language's sentence, not to the code), "1 Mo" as "924 ko"; the languages by their names when two books are compared.
+- **The uprights of a bookcase go down to the foot of the page** however few rows there are, on wood and on metal (the maintainer's point 2): one row found by a search, an empty shelf, the wall grouped with its groups folded.
 - The home page's rows: no thick scroll bar under them; an arrow at each end where there is more to see.
 
 Done when: both tests fail on `main` and pass here; the pages were looked at before and after.
@@ -1216,6 +1236,41 @@ Done when: the program holds under 100 MB once open at 100,000 books, in five st
 
 Done when: `window-run pages` drags a cover, then three books chosen, onto a shelf with the mouse in the application built for release; the scroll's figures are unchanged.
 
+### N1. Every word readable, in every theme
+
+The maintainer's points 3 and 4: words that cannot be read, in the version published. To see them first: each place of the two points, on a wood with a dark leather back, on a dark wood with a light paint, and in the two plain themes.
+
+- The cause, if it is the one above, is put right once and for all: a ground and its ink go together. What is drawn on a panel takes the panel's ink because it is on the panel, not because its name is in a list: the bar of the books chosen, the menus, the dialogs, the messages, the tabs, what a later session adds.
+- What cannot be pressed yet is still read: 3 to 1 at least, and not by its paleness alone.
+- What is chosen or on a coloured ground (the size and the source under a cover chosen, the alerts and the states of "To organize") has an ink made for that ground.
+- The column's small words on the grain are session 53's; "Library folder watched" is made readable here.
+
+Done when: a test goes through every theme there is (the plain ones, each column with each kind of back) and every pair of ink and ground the stylesheet uses, and fails under 4.5 to 1 (3 for what cannot be pressed); it fails on `main`; each place named in points 3 and 4 was looked at in four bookcases and the two plain themes.
+
+### N2. The books chosen, the covers, "My choice"
+
+The maintainer's points 5 to 9.
+
+- **"Organize…" is a button of the bar** of the books chosen. The bar stays on one line at 1,280 wide in the 17 languages: what is used less goes in its "…".
+- **"Organize these books…" goes straight to the batch**: the sources are asked about those books at once, with the progress and the Stop there are today. The same from a book's page, a series and the books just added. The page that chooses books is for when none was chosen.
+- **The covers proposed show where one asked for them**: "Change the cover…" stands by the cover, and what it finds opens in sight of it, the page brought there if need be, the focus with it.
+- **A cover can be deleted**: one kept in reserve, or the book's own. It goes to the bin as a book does (the library's own where the disk has none), and Ctrl+Z brings it back. A book whose cover is deleted takes one from its reserve only if asked.
+- **"My choice" grows with its text**: the column wider, the fields on as many lines as they need, for the series and the cycle too; the number in a box where "12.5" is read whole.
+
+Done when: each of the five has its test of the window, and the cover deleted its test in Rust, taken back; the fields were looked at with a title of 120 letters at 1,280 and at 900 wide.
+
+### N3. The books shown while the library is taken in
+
+The maintainer's point 1. A library of 1,838 books keeps its owner before a counter.
+
+- Once the folder is agreed to, the page goes to the Library, and the books come on the wall as their cards are read, those first read first. The progress is where every other work has its own, at the bottom of the menu, with its Stop.
+- What a book allows meanwhile is said simply: it can be opened and read; what would write in the folder waits, its buttons drawn so.
+- The books do not jump under the pointer: they are added after those shown; the order chosen is applied once, at the end, and the place on the page is kept.
+- Stopped, or Armarius closed in the middle: choosing the folder again goes on from there, as today.
+- The index is written by batches already: measure what showing them costs, and keep the first reading's time within 5 %.
+
+Done when: on a library of 2,000 and one of 10,000 books never opened, the first books are seen within 2 seconds of the click, the figure given before and after; a test of the window shows books while the taking in is under way, then stops it.
+
 ### 46. Version 0.8.1 published
 
 As session 41, shorter: `window-run time` and `pages` on the build to be published, against 0.8.0; the notes in three lines; each step of the release on the maintainer's word. The call for testers (the journal, "Version 0.8.0") is brought up to date, since books can be dragged.
@@ -1246,7 +1301,9 @@ Done when: the maintainer has chosen; the pages were looked at before and after,
 
 ### 49. A book's page
 
-- Under the cover, "Read" alone as the main button, then "Mark as read" and, when a reader is plugged in, "Send to"; the rest in one menu "⋯" (change the cover, organize, shelves, show the folder, undo, remove). What is said of the cover engine goes inside "Change the cover…".
+(What session N2 made of the covers is kept: "Change the cover…" by the cover, what it finds in sight, a cover deleted.)
+
+- Under the cover, "Read" alone as the main button, then "Mark as read" and, when a reader is plugged in, "Send to"; the rest in one menu "⋯" (organize, shelves, show the folder, undo, remove). What is said of the cover engine goes inside "Change the cover…".
 - The facts read as a title page does: title, author, series and number, then one line (year, publisher, language); the rating, set with a click; the tags as links to their page. "Edit" is a quiet button.
 - The files in one place, each with its size and its menu; "Attach a file…" under them.
 - The summary without a frame, a long one folded; "Where this comes from" folded; identifiers by their names.
@@ -1279,7 +1336,7 @@ Done when: from the page to fifty books written takes five clicks when nothing i
 Seen as on a computer that never had Armarius: an empty data folder (`ARMARIUS_DATA_DIR`).
 
 - One page, three questions: where are your books (the folders likely to hold them proposed, calibre's first); what Armarius found and what it will do; which bookcase, among the looks of session 50, seen at once. The third can be passed.
-- The books are shown as they are read.
+- The books are shown as they are read (session N3): the bookcase is chosen while they come.
 - The empty pages (no shelf, no series, no tag, no e-reader) say in one sentence what comes there, with the one button that begins it.
 
 Done when: from the first start to the wall is three clicks for a calibre library, for a folder of loose files and for an empty folder; `window-run` has a run `first` that makes it, with its pictures.
@@ -1289,7 +1346,7 @@ Done when: from the first start to the wall is three clicks for a calibre librar
 What nothing else has. The words are what spoils it.
 
 - A title belongs to the book above it: on the front of the shelf as a label, or under the cover before the board. Try both and **show them to the maintainer before going on**.
-- The inks are chosen against the texture as it is drawn, its darkest and its lightest grain, not against one colour: 4.5 to 1 for every small text, or the text stands on a label. The same for each wood, metal, leather, paint and wallpaper, the user's own included.
+- On what session N1 made (a ground and its ink together), the inks are chosen against the texture as it is drawn, its darkest and its lightest grain, not against one colour: 4.5 to 1 for every small text, or the text stands on a label. The same for each wood, metal, leather, paint and wallpaper, the user's own included.
 
 Done when: a test draws each material and measures the worst contrast of the column's small words and of the titles' lines; five bookcases were looked at on the wall, a book's page and Settings.
 
@@ -1339,7 +1396,7 @@ Done when: coming back to an open book shows its page in under 100 ms; the three
 
 Put to the maintainer on 2026-12-17, who chose **A** the same day.
 
-- **A. 0.8.1 first, then 0.9 whole** (**chosen**): 42 to 46, then 47 to 57, L beside them. Testers get a version without the faults above, and what they say comes before the pages are redrawn.
+- **A. 0.8.1 first, then 0.9 whole** (**chosen**): 42 to 46 with N1 to N3, then 47 to 57, L beside them. Testers get a version without the faults above, and what they say comes before the pages are redrawn.
 - **B. Straight to 0.9**: the same without 46. One release fewer to carry, but 0.8.0's uneven pages and its memory are what people see until then.
 - **C. A shorter 0.9**: 42 to 50, 53 and 57; "To organize", the first minute, the narrow windows, the sharp covers and the keyboard in a 0.9.1. The look reaches people sooner, "for everyone" is put off, and 1.0 is no nearer.
 
