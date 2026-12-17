@@ -129,7 +129,9 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onChanged
   const [details, setDetails] = useState<BookDetails | null>(null);
   const [cover, setCover] = useState<string | null>(null);
   const [form, setForm] = useState<Form | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [working, setBusy] = useState(false);
+  // (while the folder is being taken in, what would write in it waits: session N3 of the audit)
+  const busy = working || !!lib.takingIn;
   const [error, setError] = useState<unknown>(null);
   // "Change the cover": what the sources hold, and the one picked
   const [covers, setCovers] = useState<{ searching: boolean; source: string; found: CoverSearch | null; chosen: string | null } | null>(null);

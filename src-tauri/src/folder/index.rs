@@ -1445,6 +1445,17 @@ impl Changed {
 /// elsewhere is left out, as `scan` leaves it. The index of another library, or of none yet, is
 /// made again by `scan`.
 pub fn read_places(library: &Path, data: &Path, books: &[String], authors: &[String]) -> AppResult<Changed> {
+    read_places_in(library, data, books, authors, Thumbs::Now)
+}
+
+/// `read_places` for book folders only, leaving the thumbnails of their covers to be made apart:
+/// a folder being taken in reads each card into the index as it is written (`adopt`), and the
+/// thumbnails would hold the next cards back.
+pub fn read_places_leaving_thumbs(library: &Path, data: &Path, books: &[String]) -> AppResult<Changed> {
+    read_places_in(library, data, books, &[], Thumbs::Later)
+}
+
+fn read_places_in(library: &Path, data: &Path, books: &[String], authors: &[String], thumbs_when: Thumbs) -> AppResult<Changed> {
     let lock = scan_lock(data);
     let alone = lock.lock().unwrap_or_else(PoisonError::into_inner);
     let marker = read_marker(library).ok_or_else(|| AppError::new("notALibrary", library.display()))?;
@@ -1606,6 +1617,9 @@ pub fn read_places(library: &Path, data: &Path, books: &[String], authors: &[Str
         let _ = fs::remove_file(thumb_path(data, card_id));
     }
     changed.gone = gone.into_iter().map(|(id, _)| id).collect();
+    if thumbs_when == Thumbs::Later {
+        return Ok(changed);
+    }
     for (card_id, folder, cover_mtime, new_cover) in covers {
         let thumb = thumb_path(data, &card_id);
         match cover_mtime {

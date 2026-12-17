@@ -481,7 +481,13 @@ export class SearchLine<Args, Answer> {
     if (question === this.wanted) {
       this.wanted = null;
       tell();
-    } else if (this.queued && this.wanted) this.send(this.wanted);
+      return;
+    }
+    // the same question asked again meanwhile, the books having changed: this answer is shown
+    // until the next comes (a folder taken in changes them faster than an answer comes: else
+    // nothing would be shown before its end)
+    if (this.wanted && question.key === this.wanted.key) tell();
+    if (this.queued && this.wanted) this.send(this.wanted);
   }
 }
 

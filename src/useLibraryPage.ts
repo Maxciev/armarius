@@ -215,7 +215,8 @@ export function useLibraryPage({ lib, lines, events, typed, page, shelves, facet
   );
 
   // ---- The books chosen (see `gestures.ts`).
-  const editable = !!lib;
+  // (not while the folder is being taken in: what would write in it waits, session N3 of the audit)
+  const editable = !!lib && !lib.takingIn;
   // the numbers of the books of the page shown, in order, when it is a wall or a table of books
   const listed: readonly number[] | null = !lib
     ? null

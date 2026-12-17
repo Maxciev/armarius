@@ -86,6 +86,13 @@ export interface LibraryView {
   indexRemade?: { code: string; detail: string };
   /** Whether the folder is watched: given when the library is opened or read again. */
   watch?: WatchState;
+  /**
+   * The folder is being taken in (the library sent at the start of `library_adopt`): its books
+   * come as their cards are written, after those shown; what would write in it waits.
+   */
+  takingIn?: boolean;
+  /** The taking in of the folder stopped before its end (Armarius was closed meanwhile): choosing the folder again goes on. */
+  takenInPart?: boolean;
 }
 
 /** How far a reading of the folder made to open the library has gone ("library-reading" events). */

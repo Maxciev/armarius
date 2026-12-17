@@ -147,6 +147,8 @@ export function useLibrary(fail: (error: unknown) => void) {
       .then((found) => {
         if (found) showLibrary(asked, found);
         setStatus(found ? "ready" : "empty");
+        // a folder whose taking in was cut short (Armarius closed meanwhile): said, with how to go on
+        if (found?.takenInPart) say(i18n.t("welcome.stopped"));
         requestAnimationFrame(() => setOpenMs(Math.round(performance.now() - STARTED)));
         // what the last reading found that is no book, still to settle: said once, with the way there
         if (found?.folderReachable)

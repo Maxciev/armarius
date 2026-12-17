@@ -277,6 +277,29 @@ describe("the questions put to the index", () => {
     expect(line.awaiting).toBe(false);
   });
 
+  it("shows an answer to the same question asked again meanwhile, then the last (session N3)", async () => {
+    const { asked, shown, line } = index();
+    // (the books change faster than an answer comes: the same question, asked again each time)
+    line.want("all", "all", false);
+    line.want("all", "all", false);
+    line.want("all", "all", false);
+    asked[0].answer([1]);
+    await settle();
+    expect(shown).toEqual([["all", [1]]]);
+    expect(line.awaiting).toBe(true);
+    line.want("all", "all", false);
+    asked[1].answer([1, 2]);
+    await settle();
+    expect(shown).toEqual([
+      ["all", [1]],
+      ["all", [1, 2]],
+    ]);
+    asked[2].answer([1, 2, 3]);
+    await settle();
+    expect(shown[shown.length - 1]).toEqual(["all", [1, 2, 3]]);
+    expect(line.awaiting).toBe(false);
+  });
+
   it("never lets a late answer replace a newer one", async () => {
     const { asked, shown, line } = index();
     line.want("a", "a", false);
