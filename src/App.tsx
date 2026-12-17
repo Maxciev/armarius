@@ -449,7 +449,9 @@ function App() {
                       })()}
                     />
                   ) : null}
-                  {listed && chosenCount && view.kind !== "book" && !readingBook ? <ChoiceBar library={library} actions={actions} openBookMenu={openBookMenu} shelves={shelves} /> : null}
+                  {listed && chosenCount && view.kind !== "book" && !readingBook ? (
+                    <ChoiceBar library={library} actions={actions} openBookMenu={openBookMenu} shelves={shelves} organize={organize} />
+                  ) : null}
                   <SaidNow />
                   {lib && reading && readingBook ? (
                     <ReadingLayer

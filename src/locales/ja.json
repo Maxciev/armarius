@@ -790,6 +790,7 @@
     "stars_other": "星 {{n}} つ",
     "edit": "編集",
     "changeCover": "表紙を変更…",
+    "coverDelete": "表紙を削除",
     "coverDialog": "表紙にする画像を選択",
     "imageType": "画像",
     "coverSearching": "オンラインで表紙を検索中…",
@@ -948,6 +949,7 @@
     "choose": "選ぶ",
     "chosen": "選択中",
     "inReserve": "予備",
+    "delete": "削除",
     "enhanced": "鮮明にしました：元は {{size}} px",
     "closer": "近くで見る",
     "closeHint": "画像をクリックすると元に戻ります。"
@@ -1159,6 +1161,7 @@
     "stopped": "停止しました：{{total, number}} 冊のうち {{done, number}} 冊を処理しました。残りには手を付けていません。",
     "remove": "削除…",
     "more": "その他の操作",
+    "organize": "整理する…",
     "clear": "選択を解除",
     "all": "すべて選択",
     "removeConfirm_other": "これら {{count, number}} 冊をライブラリから削除しますか？本のフォルダーは、中のファイルごとコンピューターのごみ箱に移動します。",
@@ -1343,6 +1346,7 @@
   "gesture": {
     "edit": "編集しました：「{{name}}」",
     "cover": "新しい表紙：「{{name}}」",
+    "coverDeleted": "削除した表紙：「{{name}}」",
     "readOne": "既読にしました：「{{name}}」",
     "read": "既読にしました：{{books}}",
     "unreadOne": "未読にしました：「{{name}}」",

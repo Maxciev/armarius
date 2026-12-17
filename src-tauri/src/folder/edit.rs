@@ -533,6 +533,46 @@ pub fn use_spare_noted(library: &Path, data: &Path, id: i64, name: &str, now: i6
     index::refresh(library, data, id, &location.folder)
 }
 
+/// Deletes one of the book's covers: the one in use (`spare` None) or one kept in reserve (its
+/// name, as `spares` gives it). The picture goes to the system's recycle bin (`system`, the real
+/// one or a test's), or to the library's own where the disk has none, as a book does. A book whose
+/// own cover goes is left without one: a cover of its reserve is put in use only when asked.
+///
+/// How it is taken back is noted: the cover in use with its card, kept in `history/` (a card put
+/// back, as for a cover changed); one of the reserve as a file out of the bin (`Way::Spare`).
+/// The book as it is now, and where the picture went.
+pub fn delete_cover_noted(library: &Path, data: &Path, id: i64, spare: Option<&str>, now: i64, system: &dyn Fn(&Path) -> Result<(), String>, noted: &mut Vec<Way>) -> AppResult<(Book, Gone)> {
+    let (location, mut open) = Open::book(library, data, id)?;
+    let dir = open.dir.clone();
+    let title = open.card.title.clone();
+    let gone = match spare {
+        Some(name) => {
+            let path = spare_file(&dir, name)?;
+            let (gone, entry) = bin::away_noted(library, &path, None, bin::Kind::File, &title, system).map_err(|e| AppError::new("trashFailed", e))?;
+            noted.push(Way::Spare { id, book: open.card.id.clone(), title, name: name.to_string(), entry });
+            gone
+        }
+        None => {
+            let path = dir.join(COVER_FILE);
+            if !path.is_file() {
+                return Err(AppError::new("notFound", COVER_FILE));
+            }
+            // the card and its cover kept first: Ctrl+Z puts them back from there
+            let kept = open.keep(now, true)?;
+            let (gone, _) = bin::away_noted(library, &path, None, bin::Kind::File, &title, system).map_err(|e| AppError::new("trashFailed", e))?;
+            open.write(|card| {
+                card.cover = None;
+                card.changed.insert("cover".into(), card::iso(now));
+                card.sources.remove("cover");
+            })?;
+            noted.push(Way::card(id, &open.card, kept));
+            gone
+        }
+    };
+    drop(open);
+    Ok((index::refresh(library, data, id, &location.folder)?, gone))
+}
+
 /// Marks the book as read, or as not read, on the user's word.
 pub fn set_read(library: &Path, data: &Path, id: i64, read: bool, now: i64) -> AppResult<Book> {
     set_read_noted(library, data, id, read, now, &mut Vec::new())

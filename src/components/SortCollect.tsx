@@ -32,7 +32,12 @@ interface Props {
   onBack: () => void;
 }
 
-/** Choosing books of the library, then asking the sources about them: the start of a batch. */
+/**
+ * Choosing books of the library, then asking the sources about them: the start of a batch. Books
+ * chosen elsewhere (the books chosen, a book's page, a series, the books just added) are asked
+ * about at once, with the progress and the Stop: the page that chooses books is shown when none
+ * was chosen, or when that asking was stopped or failed (the books ticked, to be asked again).
+ */
 export function SortCollect({ lib, toOrganize, initial, onDone, onBack }: Props) {
   const { t, i18n } = useTranslation();
   const today = useMemo(() => new Intl.DateTimeFormat(i18n.language, { dateStyle: "long" }).format(new Date()), [i18n.language]);
@@ -42,6 +47,9 @@ export function SortCollect({ lib, toOrganize, initial, onDone, onBack }: Props)
   const [running, setRunning] = useState<{ done: number; total: number; title: string } | null>(null);
   const [stopping, setStopping] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  // the books chosen elsewhere are being asked about: the choosing is not shown meanwhile
+  const [direct, setDirect] = useState(() => !!initial?.ids.length);
+  const startedDirect = useRef(false);
 
   // by default, only the books never gone through (unless books were chosen before coming here)
   const [todoOnly, setTodoOnly] = useState(() => !initial?.ids.length && (toOrganize ?? 0) > 0);
@@ -177,11 +185,20 @@ export function SortCollect({ lib, toOrganize, initial, onDone, onBack }: Props)
       onDone(await invoke<ReviewBatch>("sort_collect", { name: name.trim() || t("collect.defaultName", { date: today }), books: [...picked] }));
     } catch (e) {
       setError(e);
+      // stopped or failed: the books stay ticked on the page that chooses them
+      setDirect(false);
     } finally {
       unlisten();
       setRunning(null);
     }
   };
+  // the books chosen elsewhere: asked about as the page opens (once, the second drawing of a test aside)
+  useEffect(() => {
+    if (!direct || startedDirect.current) return;
+    startedDirect.current = true;
+    void start();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as the page opens
+  }, []);
 
   const stop = () => {
     setStopping(true);
@@ -203,6 +220,38 @@ export function SortCollect({ lib, toOrganize, initial, onDone, onBack }: Props)
     if (found.matches.length === 0) return t("collect.onlineNone", { name: trimmed });
     return t("collect.onlineFound", { count: found.matches.length, n: nf.format(found.matches.length), name: found.sources[0]?.name ?? trimmed, sources });
   };
+
+  if (direct) {
+    const total = running?.total ?? picked.size;
+    return (
+      <>
+        <header className="page-head">
+          <div>
+            <button type="button" className="link small" onClick={onBack} disabled>
+              {t("collect.back")}
+            </button>
+            <h1>
+              <bdi>{name}</bdi>
+            </h1>
+          </div>
+        </header>
+        <section className="panel sort-intro collect-direct">
+          <p className="muted">{t("collect.duration")}</p>
+          <progress max={total} value={running?.done ?? 0} aria-label={t("collect.start", { count: total, n: nf.format(total) })} />
+          <div className="reader-actions">
+            <span className="small muted" role="status">
+              {running?.title ? t("collect.running", { done: nf.format(running.done), total: nf.format(running.total), title: running.title }) : ""}
+            </span>
+            <div>
+              <button type="button" className="secondary" onClick={stop} disabled={stopping}>
+                {stopping ? t("folder.stopping") : t("folder.stop")}
+              </button>
+            </div>
+          </div>
+        </section>
+      </>
+    );
+  }
 
   return (
     <>

@@ -790,6 +790,7 @@
     "stars_other": "별 {{n}}개",
     "edit": "편집",
     "changeCover": "표지 변경…",
+    "coverDelete": "표지 삭제",
     "coverDialog": "표지로 쓸 이미지 선택",
     "imageType": "이미지",
     "coverSearching": "온라인에서 표지 검색 중…",
@@ -948,6 +949,7 @@
     "choose": "선택",
     "chosen": "선택됨",
     "inReserve": "예비",
+    "delete": "삭제",
     "enhanced": "선명하게 만들었습니다: 이전 크기 {{size}}px",
     "closer": "가까이 보기",
     "closeHint": "그림을 클릭하면 돌아갑니다."
@@ -1159,6 +1161,7 @@
     "stopped": "중지됨: {{total, number}}권 중 {{done, number}}권을 처리했습니다. 나머지는 그대로입니다.",
     "remove": "삭제…",
     "more": "다른 작업",
+    "organize": "정리하기…",
     "clear": "선택 해제",
     "all": "모두 선택",
     "removeConfirm_other": "이 책 {{count, number}}권을 서재에서 삭제할까요? 책 폴더는 안에 든 파일과 함께 컴퓨터의 휴지통으로 이동합니다.",
@@ -1343,6 +1346,7 @@
   "gesture": {
     "edit": "편집함: “{{name}}”",
     "cover": "새 표지: “{{name}}”",
+    "coverDeleted": "삭제한 표지: “{{name}}”",
     "readOne": "읽음으로 표시함: “{{name}}”",
     "read": "읽음으로 표시함: {{books}}",
     "unreadOne": "읽지 않음으로 표시함: “{{name}}”",

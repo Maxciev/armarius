@@ -837,6 +837,7 @@
     "stars_other": "{{n}} sterren",
     "edit": "Bewerken",
     "changeCover": "Omslag wijzigen…",
+    "coverDelete": "Omslag verwijderen",
     "coverDialog": "Kies een afbeelding voor de omslag",
     "imageType": "Afbeeldingen",
     "coverSearching": "Online naar omslagen zoeken…",
@@ -1006,6 +1007,7 @@
     "choose": "Kiezen",
     "chosen": "Gekozen",
     "inReserve": "In reserve",
+    "delete": "Verwijderen",
     "enhanced": "Scherper gemaakt: eerst {{size}} px",
     "closer": "Van dichterbij bekijken",
     "closeHint": "Klik op de afbeelding om terug te gaan."
@@ -1226,6 +1228,7 @@
     "stopped": "Gestopt: {{done, number}} van {{total, number}} boeken zijn verwerkt; de andere zijn niet aangeraakt.",
     "remove": "Verwijderen…",
     "more": "Meer acties",
+    "organize": "Ordenen…",
     "clear": "Niets kiezen",
     "all": "Alles kiezen",
     "removeConfirm_one": "Dit boek uit je bibliotheek verwijderen? De map gaat met de bestanden naar de prullenbak van je computer.",
@@ -1412,6 +1415,7 @@
   "gesture": {
     "edit": "Bewerkt: ‘{{name}}’",
     "cover": "Nieuwe omslag: ‘{{name}}’",
+    "coverDeleted": "Omslag verwijderd: ‘{{name}}’",
     "readOne": "Als gelezen gemarkeerd: ‘{{name}}’",
     "read": "Als gelezen gemarkeerd: {{books}}",
     "unreadOne": "Als ongelezen gemarkeerd: ‘{{name}}’",

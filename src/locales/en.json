@@ -837,6 +837,7 @@
     "stars_other": "{{n}} stars",
     "edit": "Edit",
     "changeCover": "Change the cover…",
+    "coverDelete": "Delete the cover",
     "coverDialog": "Choose an image for the cover",
     "imageType": "Images",
     "coverSearching": "Searching for covers online…",
@@ -1006,6 +1007,7 @@
     "choose": "Choose",
     "chosen": "Chosen",
     "inReserve": "In reserve",
+    "delete": "Delete",
     "enhanced": "Quality improved: it was {{size}} px",
     "closer": "Closer view",
     "closeHint": "Click the picture to come back."
@@ -1226,6 +1228,7 @@
     "stopped": "Stopped: {{done, number}} of {{total, number}} books were done; the others were not touched.",
     "remove": "Remove…",
     "more": "More actions",
+    "organize": "Organize…",
     "clear": "Choose none",
     "all": "Choose all",
     "removeConfirm_one": "Remove this book from your library? Its folder, with its files, goes to the recycle bin of your computer.",
@@ -1412,6 +1415,7 @@
   "gesture": {
     "edit": "Edited: “{{name}}”",
     "cover": "New cover: “{{name}}”",
+    "coverDeleted": "Cover deleted: “{{name}}”",
     "readOne": "Marked as read: “{{name}}”",
     "read": "Marked as read: {{books}}",
     "unreadOne": "Marked as not read: “{{name}}”",

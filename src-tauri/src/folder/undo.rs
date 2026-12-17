@@ -91,6 +91,11 @@ pub enum Way {
     /// A book's folder renamed (`from` → `to`, paths in the library).
     #[serde(rename_all = "camelCase")]
     Folder { id: i64, book: String, title: String, from: String, to: String },
+    /// A cover of the book's reserve deleted (`name`, relative to the book's folder): in the
+    /// library's bin (`entry`), or the system's (None). Taken back, it comes out of the bin to
+    /// where it was; done again, it goes to the bin again.
+    #[serde(rename_all = "camelCase")]
+    Spare { id: i64, book: String, title: String, name: String, entry: Option<String> },
 }
 
 impl Way {
@@ -143,6 +148,8 @@ pub enum Kind {
     /// the gesture's name is the tag's new one.
     TagRenamed,
     Cover,
+    /// A cover deleted: the book's own, or one of its reserve (`edit::delete_cover_noted`).
+    CoverDeleted,
     Read,
     Unread,
     Remove,
@@ -449,7 +456,7 @@ pub fn turn(library: &Path, data: &Path, number: Option<u64>, back: bool, now: i
 
 fn title_of(way: &Way) -> String {
     match way {
-        Way::Card { title, .. } | Way::Reading { title, .. } | Way::Bin { title, .. } | Way::Files { title, .. } | Way::Folder { title, .. } => title.clone(),
+        Way::Card { title, .. } | Way::Reading { title, .. } | Way::Bin { title, .. } | Way::Files { title, .. } | Way::Folder { title, .. } | Way::Spare { title, .. } => title.clone(),
         Way::Shelf { name, .. } => name.clone(),
     }
 }
@@ -569,6 +576,33 @@ fn turn_way(library: &Path, data: &Path, way: &Way, back: bool, now: i64, bins: 
             names::move_book(library, data, *id, book, &location.folder, there).map_err(|why| AppError::new(if why == names::SAME_NAME { "folderTaken" } else { "renameFailed" }, title))?;
             let now_there = index::book_at(data, there)?.ok_or_else(|| AppError::new("bookNotInLibrary", title))?;
             Ok((way.clone(), vec![Effect::Changed(Box::new(now_there))], vec![]))
+        }
+        Way::Spare { id, book, title, name, entry } => {
+            let location = still_named(library, data, *id, book)?;
+            let dir = library.join(&location.folder);
+            // only ever a cover of the reserve, in the book's folder
+            let at = dir.join(name);
+            if name.contains("..") || at.parent().is_none_or(|parent| !parent.starts_with(&dir)) {
+                return Err(AppError::new("notFound", name));
+            }
+            let next_entry = if back {
+                // out of the bin, to where it was
+                if let Some(parent) = at.parent() {
+                    fs::create_dir_all(parent)?;
+                }
+                match entry {
+                    Some(entry) => bin::take_out(library, entry, &at).map_err(|e| AppError::new("notInBin", e))?,
+                    None => (bins.restore)(&at).map_err(|e| AppError::new("notInBin", e))?,
+                }
+                None
+            } else {
+                if !at.is_file() {
+                    return Err(AppError::new("changedSince", title));
+                }
+                bin::away_noted(library, &at, None, bin::Kind::File, title, bins.take).map_err(|e| AppError::new("trashFailed", e))?.1
+            };
+            let next = Way::Spare { id: *id, book: book.clone(), title: title.clone(), name: name.clone(), entry: next_entry };
+            Ok((next, vec![Effect::Changed(Box::new(index::refresh(library, data, *id, &location.folder)?))], vec![]))
         }
     }
 }
@@ -790,6 +824,75 @@ mod tests {
         assert_eq!(edit::cover(&place.library, &place.data, id).unwrap(), before);
         again(&place);
         assert_eq!(edit::cover(&place.library, &place.data, id).unwrap(), new);
+    }
+
+    #[test]
+    fn a_cover_deleted_goes_to_the_bin_and_comes_back() {
+        let (place, ids) = library("cover-deleted", 1);
+        let id = ids[0];
+        let before = edit::cover(&place.library, &place.data, id).unwrap();
+        let mut ways = Vec::new();
+        // a disk with no recycle bin: the cover goes to the library's
+        let (book, gone) = edit::delete_cover_noted(&place.library, &place.data, id, None, 1_795_429_800, &|_| Err("no bin".into()), &mut ways).unwrap();
+        assert_eq!(gone, bin::Gone::LibraryBin);
+        assert!(!book.has_cover);
+        assert!(edit::own_covers(&place.library, &place.data, id).unwrap().cover.is_none());
+        assert_eq!(bin::list(&place.library).unwrap().len(), 1);
+        // the reserve was empty, and nothing is put in use without being asked
+        assert!(edit::spares(&place.library, &place.data, id).unwrap().is_empty());
+        record(&place.data, &place.library, what(Kind::CoverDeleted, 1), ways, 1_795_429_800).unwrap();
+
+        let turned = back(&place);
+        assert_eq!((turned.count, turned.left.len()), (1, 0));
+        assert!(turned.changed[0].has_cover);
+        assert_eq!(edit::cover(&place.library, &place.data, id).unwrap(), before);
+        again(&place);
+        assert!(edit::own_covers(&place.library, &place.data, id).unwrap().cover.is_none());
+        back(&place);
+        assert_eq!(edit::cover(&place.library, &place.data, id).unwrap(), before);
+    }
+
+    #[test]
+    fn a_cover_of_the_reserve_deleted_comes_back_from_either_bin() {
+        let (place, ids) = library("spare-deleted", 1);
+        let id = ids[0];
+        let dir = place.library.join(index::by_id(&place.data, id).unwrap().unwrap().folder);
+        let spare = crate::bookfile::to_jpeg(&png(70, 100)).unwrap();
+        folder::apply::save_spare(&dir, &spare).unwrap();
+        let name = edit::spares(&place.library, &place.data, id).unwrap()[0].name.clone();
+        let cover = edit::cover(&place.library, &place.data, id).unwrap();
+
+        // the system's bin, a folder of the test's
+        let elsewhere = place.tmp.join("system-bin");
+        fs::create_dir_all(&elsewhere).unwrap();
+        let take = |path: &Path| fs::rename(path, elsewhere.join("spare")).map_err(|e| e.to_string());
+        let restore = |path: &Path| fs::rename(elsewhere.join("spare"), path).map_err(|e| e.to_string());
+        let bins = Bins { take: &take, restore: &restore };
+        let mut ways = Vec::new();
+        let (book, gone) = edit::delete_cover_noted(&place.library, &place.data, id, Some(&name), 1_795_429_800, bins.take, &mut ways).unwrap();
+        assert_eq!(gone, bin::Gone::SystemBin);
+        assert!(book.has_cover, "the cover in use is not touched");
+        assert!(matches!(&ways[0], Way::Spare { entry: None, .. }));
+        assert!(edit::spares(&place.library, &place.data, id).unwrap().is_empty());
+        record(&place.data, &place.library, what(Kind::CoverDeleted, 1), ways, 1_795_429_800).unwrap();
+
+        let (cancel, progress) = quiet();
+        let turned = turn(&place.library, &place.data, None, true, 2_000_000_000, &cancel, &progress, &bins).unwrap();
+        assert_eq!((turned.count, turned.left.len()), (1, 0));
+        assert_eq!(fs::read(dir.join(&name)).unwrap(), spare);
+        assert_eq!(edit::cover(&place.library, &place.data, id).unwrap(), cover);
+        // done again with a bin that refuses: into the library's, and back from there
+        let turned = again(&place);
+        assert_eq!(turned.count, 1);
+        assert!(!dir.join(&name).exists());
+        assert_eq!(bin::list(&place.library).unwrap().len(), 1);
+        back(&place);
+        assert_eq!(fs::read(dir.join(&name)).unwrap(), spare);
+        assert!(bin::list(&place.library).unwrap().is_empty());
+        // a name from outside the reserve is refused
+        let mut ways = Vec::new();
+        assert!(edit::delete_cover_noted(&place.library, &place.data, id, Some("../../elsewhere.jpg"), 1, bins.take, &mut ways).is_err());
+        assert!(ways.is_empty());
     }
 
     #[test]

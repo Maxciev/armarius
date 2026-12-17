@@ -884,6 +884,7 @@
     "stars_other": "{{n}} estrellas",
     "edit": "Editar",
     "changeCover": "Cambiar la portada…",
+    "coverDelete": "Eliminar la portada",
     "coverDialog": "Elija una imagen para la portada",
     "imageType": "Imágenes",
     "coverSearching": "Buscando portadas en línea…",
@@ -1064,6 +1065,7 @@
     "choose": "Elegir",
     "chosen": "Elegida",
     "inReserve": "En reserva",
+    "delete": "Eliminar",
     "enhanced": "Más nítida: antes medía {{size}} px",
     "closer": "Ver de cerca",
     "closeHint": "Haga clic en la imagen para volver."
@@ -1293,6 +1295,7 @@
     "stopped": "Detenido: se han tratado {{done, number}} de {{total, number}} libros; los demás no se han tocado.",
     "remove": "Quitar…",
     "more": "Más acciones",
+    "organize": "Ordenar…",
     "clear": "No elegir ninguno",
     "all": "Elegir todos",
     "removeConfirm_one": "¿Quitar este libro de su biblioteca? Su carpeta, con sus archivos, irá a la papelera de reciclaje de su ordenador.",
@@ -1481,6 +1484,7 @@
   "gesture": {
     "edit": "Editado: «{{name}}»",
     "cover": "Portada nueva: «{{name}}»",
+    "coverDeleted": "Portada eliminada: «{{name}}»",
     "readOne": "Marcado como leído: «{{name}}»",
     "read": "Marcados como leídos: {{books}}",
     "unreadOne": "Marcado como no leído: «{{name}}»",

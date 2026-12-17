@@ -1025,6 +1025,7 @@
     "stars_other": "{{n}} نجمة",
     "edit": "تعديل",
     "changeCover": "تغيير الغلاف…",
+    "coverDelete": "حذف الغلاف",
     "coverDialog": "اختر صورة للغلاف",
     "imageType": "صور",
     "coverSearching": "جارٍ البحث عن أغلفة على الإنترنت…",
@@ -1238,6 +1239,7 @@
     "choose": "اختيار",
     "chosen": "تم اختياره",
     "inReserve": "احتياطي",
+    "delete": "حذف",
     "enhanced": "صار أوضح: كان حجمه {{size}} px",
     "closer": "عرض عن قرب",
     "closeHint": "انقر على الصورة للعودة."
@@ -1494,6 +1496,7 @@
     "stopped": "تم الإيقاف: عولج {{done, number}} من {{total, number}} كتابًا؛ ولم تُمسّ الكتب الأخرى.",
     "remove": "إزالة…",
     "more": "إجراءات أخرى",
+    "organize": "ترتيب…",
     "clear": "إلغاء الاختيار",
     "all": "اختيار الكل",
     "removeConfirm_zero": "لا توجد كتب لإزالتها.",
@@ -1688,6 +1691,7 @@
   "gesture": {
     "edit": "عُدّل: «{{name}}»",
     "cover": "غلاف جديد: «{{name}}»",
+    "coverDeleted": "حُذف الغلاف: «{{name}}»",
     "readOne": "عُلّم كمقروء: «{{name}}»",
     "read": "عُلّمت كمقروءة: {{books}}",
     "unreadOne": "عُلّم كغير مقروء: «{{name}}»",
