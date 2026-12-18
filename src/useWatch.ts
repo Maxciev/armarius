@@ -95,11 +95,11 @@ export function useWatch(lib: LibraryView | null, events: LibraryEvents, fail: (
   useEffect(() => () => over("releases"), []);
 
   // Once the library is open: the results of the last checks, then the series that are due are
-  // checked, in the background, through the same reading of the library (kept on the Rust side
-  // from the one to the other: `thenCheck`). Checked again for another library, and when a series
-  // comes (books added, a book put in a series the library did not have), which is due at once;
-  // not at each other change of the books (a thumbnail made, a book marked read), as each check
-  // reads the whole library.
+  // checked, in the background (with the watch "on request" and no result yet, neither reads the
+  // library). Checked again for another library, and when a series comes (books added, a book put
+  // in a series the library did not have), which is due at once; not at each other change of the
+  // books (a thumbnail made, a book marked read), as each check reads what it compares of every
+  // book.
   const folder = lib?.folder ?? null;
   const [seriesCame, setSeriesCame] = useState(0);
   // how many series the library had when it was last read whole
@@ -143,10 +143,9 @@ export function useWatch(lib: LibraryView | null, events: LibraryEvents, fail: (
       return;
     }
     resultsAsked.current = true;
-    // (the books read for the results are kept for the check started next: one reading for both)
-    invoke<ReleaseStore>("get_releases", { thenCheck: true })
+    invoke<ReleaseStore>("get_releases")
       .then(setReleases, (e) => sayFailed(i18n.t("said.releasesNotRead"), e))
-      // (after: the check keeps its own reading for the results asked once it is over)
+      // (after: the check measures the results asked once it is over, and keeps them for that)
       .finally(() => void startWatch(false));
   }, [folder, seriesCame, startWatch]);
 

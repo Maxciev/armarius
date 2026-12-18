@@ -11,7 +11,7 @@ fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let data = PathBuf::from(args.first().expect("usage: missing_check <data folder> [series…]"));
     let only = &args[1..];
-    let books = library::every_book(&data).expect("library").expect("an imported library");
+    let books = library::watched_books(&data).expect("library").expect("an imported library");
     let mut store = releases::load(&data);
     let started = std::time::Instant::now();
     releases::refresh(&mut store, &books, releases::now());

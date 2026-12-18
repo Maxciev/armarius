@@ -30,6 +30,42 @@ pub(crate) const FORTHCOMING: &str = "forthcoming";
 
 // ---------------------------------------------------------------- Types
 
+/// Of a book of the library, what the watch compares and nothing else: read from the index alone
+/// (`folder::index::watched`), not the whole book, so that a large library is not held in memory
+/// for the watch.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct WatchedBook {
+    pub id: i64,
+    pub title: String,
+    pub authors: Vec<String>,
+    pub series: Option<String>,
+    pub series_index: f64,
+    /// The first of its custom series (calibre's #cycle): the cycle, or the saga, it is part of.
+    pub cycle: Option<String>,
+    /// Its place in that cycle.
+    pub cycle_index: Option<f64>,
+    /// The first of its languages (calibre's code).
+    pub language: Option<String>,
+    /// The year it was published.
+    pub year: Option<i32>,
+}
+
+impl From<&Book> for WatchedBook {
+    fn from(book: &Book) -> WatchedBook {
+        WatchedBook {
+            id: book.id,
+            title: book.title.clone(),
+            authors: book.authors.clone(),
+            series: book.series.clone(),
+            series_index: book.series_index,
+            cycle: book.custom_series.first().map(|c| c.value.clone()),
+            cycle_index: book.custom_series.first().and_then(|c| c.index),
+            language: book.languages.first().cloned(),
+            year: year_of(book.pubdate.as_deref()),
+        }
+    }
+}
+
 /// A book the user owns, as seen by the watch.
 #[derive(Clone, Debug)]
 pub struct OwnedBook {
@@ -254,7 +290,7 @@ pub struct Shelf {
 }
 
 impl Shelf {
-    pub fn new(books: &[Book]) -> Shelf {
+    pub fn new(books: &[WatchedBook]) -> Shelf {
         let mut shelf = Shelf::default();
         for book in books {
             let index = shelf.books.len();
@@ -284,11 +320,12 @@ impl Shelf {
 
 // ---------------------------------------------------------------- Units
 
-fn year_of(book: &Book) -> Option<i32> {
-    book.pubdate.as_deref().and_then(|d| d.get(..4)).and_then(|y| y.parse().ok())
+/// The year of a publication day (`YYYY-MM-DD`).
+pub fn year_of(pubdate: Option<&str>) -> Option<i32> {
+    pubdate.and_then(|d| d.get(..4)).and_then(|y| y.parse().ok())
 }
 
-fn main_authors(books: &[&Book]) -> Vec<String> {
+fn main_authors(books: &[&WatchedBook]) -> Vec<String> {
     let mut counts: HashMap<&str, usize> = HashMap::new();
     for book in books {
         for author in &book.authors {
@@ -300,10 +337,10 @@ fn main_authors(books: &[&Book]) -> Vec<String> {
     authors.into_iter().take(3).map(|(a, _)| a.to_string()).collect()
 }
 
-fn main_language(books: &[&Book]) -> String {
+fn main_language(books: &[&WatchedBook]) -> String {
     let mut counts: HashMap<String, usize> = HashMap::new();
     for book in books {
-        if let Some(code) = book.languages.first() {
+        if let Some(code) = &book.language {
             *counts.entry(code.clone()).or_default() += 1;
         }
     }
@@ -331,8 +368,8 @@ pub fn cycle_key(series: &str, cycle: &str) -> String {
     format!("c:{series}\u{1f}{cycle}")
 }
 
-fn as_owned(book: &Book, index: Option<f64>) -> OwnedBook {
-    OwnedBook { id: book.id, title: book.title.clone(), index, year: year_of(book), authors: book.authors.clone() }
+fn as_owned(book: &WatchedBook, index: Option<f64>) -> OwnedBook {
+    OwnedBook { id: book.id, title: book.title.clone(), index, year: book.year, authors: book.authors.clone() }
 }
 
 /// One unit per series, plus one per cycle (used only when the saga is too large).
@@ -340,9 +377,9 @@ fn as_owned(book: &Book, index: Option<f64>) -> OwnedBook {
 /// A cycle is a part of its series ("Darth Bane" in Star Wars Legends) only when all its
 /// books are in that series. A cycle spread over several series is the saga around them
 /// ("Forgotten Realms" around The Druidhome Trilogy, The Harpers…): it is no cycle to check.
-pub fn units(books: &[Book]) -> (Vec<WatchUnit>, HashMap<String, Vec<WatchUnit>>) {
-    let mut by_series: BTreeMap<&str, Vec<&Book>> = BTreeMap::new();
-    let mut by_surname: HashMap<String, Vec<&Book>> = HashMap::new();
+pub fn units(books: &[WatchedBook]) -> (Vec<WatchUnit>, HashMap<String, Vec<WatchUnit>>) {
+    let mut by_series: BTreeMap<&str, Vec<&WatchedBook>> = BTreeMap::new();
+    let mut by_surname: HashMap<String, Vec<&WatchedBook>> = HashMap::new();
     let mut cycle_series: HashMap<&str, HashSet<Option<&str>>> = HashMap::new();
     for book in books {
         if let Some(series) = &book.series {
@@ -351,8 +388,8 @@ pub fn units(books: &[Book]) -> (Vec<WatchUnit>, HashMap<String, Vec<WatchUnit>>
         for author in &book.authors {
             by_surname.entry(surname(author)).or_default().push(book);
         }
-        if let Some(cycle) = book.custom_series.first() {
-            cycle_series.entry(cycle.value.as_str()).or_default().insert(book.series.as_deref());
+        if let Some(cycle) = &book.cycle {
+            cycle_series.entry(cycle.as_str()).or_default().insert(book.series.as_deref());
         }
     }
     // The last names written a little differently ("Gemmel" for "Gemmell"), by their first letters.
@@ -362,7 +399,7 @@ pub fn units(books: &[Book]) -> (Vec<WatchUnit>, HashMap<String, Vec<WatchUnit>>
     }
     // The other books of the authors of the given books (all of them, not only the main
     // ones), outside those books.
-    let elsewhere = |inside: &[&Book]| -> Vec<OwnedBook> {
+    let elsewhere = |inside: &[&WatchedBook]| -> Vec<OwnedBook> {
         let ids: HashSet<i64> = inside.iter().map(|b| b.id).collect();
         let names: HashSet<String> = inside.iter().flat_map(|b| b.authors.iter().map(|a| surname(a))).collect();
         let mut seen = HashSet::new();
@@ -383,10 +420,10 @@ pub fn units(books: &[Book]) -> (Vec<WatchUnit>, HashMap<String, Vec<WatchUnit>>
         let owned = list.iter().map(|b| as_owned(b, Some(b.series_index))).collect();
         let mut sagas: HashMap<&str, usize> = HashMap::new();
         for book in &list {
-            if let Some(cycle) = book.custom_series.first()
-                && cycle_series.get(cycle.value.as_str()).map(|s| s.len() > 1).unwrap_or(false)
+            if let Some(cycle) = &book.cycle
+                && cycle_series.get(cycle.as_str()).map(|s| s.len() > 1).unwrap_or(false)
             {
-                *sagas.entry(cycle.value.as_str()).or_default() += 1;
+                *sagas.entry(cycle.as_str()).or_default() += 1;
             }
         }
         let saga = sagas.into_iter().filter(|(_, n)| n * 2 >= list.len()).max_by(|a, b| a.1.cmp(&b.1).then(b.0.cmp(a.0))).map(|(name, _)| name.to_string());
@@ -400,12 +437,12 @@ pub fn units(books: &[Book]) -> (Vec<WatchUnit>, HashMap<String, Vec<WatchUnit>>
             language: main_language(&list),
             owned,
         });
-        let mut by_cycle: BTreeMap<&str, Vec<&Book>> = BTreeMap::new();
+        let mut by_cycle: BTreeMap<&str, Vec<&WatchedBook>> = BTreeMap::new();
         for book in &list {
-            if let Some(cycle) = book.custom_series.first()
-                && cycle_series.get(cycle.value.as_str()).map(|s| s.len() == 1).unwrap_or(false)
+            if let Some(cycle) = &book.cycle
+                && cycle_series.get(cycle.as_str()).map(|s| s.len() == 1).unwrap_or(false)
             {
-                by_cycle.entry(cycle.value.as_str()).or_default().push(book);
+                by_cycle.entry(cycle.as_str()).or_default().push(book);
             }
         }
         let cycle_units = by_cycle
@@ -425,7 +462,7 @@ pub fn units(books: &[Book]) -> (Vec<WatchUnit>, HashMap<String, Vec<WatchUnit>>
                     elsewhere: around,
                     authors: main_authors(&cbooks),
                     language: main_language(&cbooks),
-                    owned: cbooks.iter().map(|b| as_owned(b, b.custom_series.first().and_then(|c| c.index))).collect(),
+                    owned: cbooks.iter().map(|b| as_owned(b, b.cycle_index)).collect(),
                 }
             })
             .collect::<Vec<_>>();
@@ -663,7 +700,7 @@ pub fn load(data: &Path) -> Store {
 /// The last results against the library as it is now, without asking the sources again: a
 /// book added or renamed since the check stops being missing, a volume whose day has come
 /// stops being upcoming, and the matching rules of this version apply to older results.
-pub fn refresh(store: &mut Store, books: &[Book], now: u64) {
+pub fn refresh(store: &mut Store, books: &[WatchedBook], now: u64) {
     let (series_units, cycles) = units(books);
     let shelf = Shelf::new(books);
     let all: HashMap<&str, &WatchUnit> = series_units.iter().chain(cycles.values().flatten()).map(|u| (u.key.as_str(), u)).collect();
@@ -892,7 +929,7 @@ fn failed(unit: &WatchUnit, previous: Option<&UnitResult>, error: &AppError, now
 
 /// Checks the series that are due (or all of them with `force`, or only those named in `only`).
 /// `cancel` stops the check, and cuts short the waits between two requests.
-pub fn run<F>(data: &Path, books: &[Book], settings: &Settings, force: bool, only: Option<HashSet<String>>, cancel: &Arc<AtomicBool>, emit: F) -> AppResult<RunSummary>
+pub fn run<F>(data: &Path, books: &[WatchedBook], settings: &Settings, force: bool, only: Option<HashSet<String>>, cancel: &Arc<AtomicBool>, emit: F) -> AppResult<RunSummary>
 where
     F: Fn(Event),
 {
@@ -1296,8 +1333,8 @@ mod tests {
         assert_eq!(summary, vec![(0.1, VolumeStatus::Missing, true), (1.0, VolumeStatus::Owned, false), (2.5, VolumeStatus::Missing, true), (2.6, VolumeStatus::Owned, true),]);
     }
 
-    fn book(id: i64, title: &str, author: &str, series: Option<&str>, index: f64, cycle: Option<(&str, f64)>, pubdate: &str) -> Book {
-        Book {
+    fn book(id: i64, title: &str, author: &str, series: Option<&str>, index: f64, cycle: Option<(&str, f64)>, pubdate: &str) -> WatchedBook {
+        WatchedBook::from(&Book {
             id,
             title: title.into(),
             authors: vec![author.into()],
@@ -1306,7 +1343,7 @@ mod tests {
             custom_series: cycle.map(|(value, index)| vec![crate::calibre::CustomSeries { label: "cycle".into(), name: "Cycle".into(), value: value.into(), index: Some(index) }]).unwrap_or_default(),
             pubdate: Some(pubdate.into()),
             ..Book::default()
-        }
+        })
     }
 
     #[test]

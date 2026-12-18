@@ -47,8 +47,8 @@ The budgets, at 100,000 made-up books on the maintainer's computer. The figures 
 |---|--:|--:|---|
 | The start, to the page's head / to the first covers | 1 s / 1.5 s | 0.50 / 0.64 s | holds |
 | A search answered by the index, whatever is typed | 50 ms | 43 ms at most | holds |
-| **One letter typed, to its list drawn** | 250 ms | **285 ms** | **does not**: 200 ms of it are a wait of our own (session 43) |
-| A word's last key, to its list drawn | 250 ms | 167 ms | holds |
+| One letter typed, to its list drawn | 200 ms | 285 ms | holds since session 43: 71 to 75 ms (the first letter is no longer waited for) |
+| A word's last key, to its list drawn | 250 ms | 167 ms | holds; 28 to 30 ms since session 43, whose run no longer counts its own 150 ms after the last key |
 | Each letter shown in the box | 33 ms | 12 ms | holds |
 | A book marked read, to its mark drawn | 100 ms | 104 ms | on the line |
 | A book changed, its gesture noted | 20 ms | 5.6 ms | holds |
@@ -56,7 +56,7 @@ The budgets, at 100,000 made-up books on the maintainer's computer. The figures 
 | The wall grouped / the first time after a change | 50 ms | 17 / 49 to 71 ms | holds, but the first time |
 | The wall and the table scrolled, frames over 50 ms late | none | none | holds |
 | The page's process, once open | 150 MB | 48 MB | holds |
-| **The program, the Rust side, once open** | 100 MB (new) | **394 MB** | **does not** (session 44) |
+| The program, the Rust side, once open | 100 MB (new) | 394 MB; 51 MB since session 44, 60 MB after a first reading | holds since session 44 |
 | The folder read for the first time: the wall shown | 4 min | 2.4 min | holds |
 | … every cover made too | 4 min | 7.0 min | does not; see below |
 | The reading after an update | no longer than the first | 1.1 times | does not, by 47 s |
@@ -90,10 +90,7 @@ Before testers are called (sessions 42 to 46, and N1 to N4). The ten points the 
 
 Then what the review found:
 
-1. **The search at once** (43). The first letter waits 200 ms before it is asked, at every size of library, though the index answers in 5 to 43 ms.
-2. **The program's memory** (44). At each start the whole library is read, for the release watch, which needs a few fields of it.
-3. **The drag in the window** (45), made with the pointer's events.
-4. Published (46).
+1. Published (46).
 
 ### Version 0.9: beautiful, and for everyone
 

@@ -106,9 +106,8 @@ describe("the window opens", () => {
     expect(container.querySelector(".empty-wall")).toBeNull();
     expect(cover("Book 001")).toBeTruthy();
     await waitFor(() => expect(backend.asked("check_releases")).toHaveLength(1));
-    // (the results asked to keep their reading of the library for the check that follows: the Rust
-    // side reads it once; the library itself sends no book, session 26)
-    expect(backend.asked("get_releases")).toEqual([{ thenCheck: true }]);
+    // (the results asked once, then the check; the library itself sends no book, session 26)
+    expect(backend.asked("get_releases")).toEqual([{}]);
     expect(backend.asked("get_library")).toEqual([{}]);
     // the books changing (thumbnails made, a book marked read) start no other check of the series
     await act(() => backend.emit("thumbnails-made", { done: 25, total: 60 }));
@@ -283,12 +282,21 @@ describe("the search", () => {
     expect(container.querySelectorAll(".book-card")).toHaveLength(clara.length);
   });
 
-  it("asks once for a word typed key by key", async () => {
+  it("asks the first letter at once, and a word typed while it is out once, after it", async () => {
+    // (session 43: the first letter waited 200 ms before it was asked)
     const { backend, user } = await open();
     const before = backend.asked("library_ask").length;
+    const release = backend.hold("library_ask");
     await user.type(search(), "lanterns");
+    const queries = () =>
+      backend
+        .asked("library_ask")
+        .slice(before)
+        .map((args) => (args.question as { query: string }).query);
+    expect(queries()).toEqual(["l"]);
+    await act(release);
     await waitFor(() => expect(screen.getByText(/^\d+ books? for/)).toBeTruthy());
-    expect(backend.asked("library_ask").length - before).toBe(1);
+    expect(queries()).toEqual(["l", "lanterns"]);
   });
 });
 
