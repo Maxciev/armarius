@@ -1142,6 +1142,29 @@ mod tests {
         assert_eq!(edit::rename_tag(&place.library, &place.data, "Nothing", "Something", 1_795_429_800, &cancel, &progress).unwrap().ways.len(), 0);
     }
 
+    /// `window-run pages` (session 45, the audit): five books edited at once, taken back, done
+    /// again and taken back, then a tag of every book renamed: the five were left with the old tag.
+    #[test]
+    fn a_tag_renamed_after_an_edit_taken_back_reaches_every_book() {
+        let (place, ids) = library("renamed-after-undo", 6);
+        let (cancel, progress) = quiet();
+        let five = chosen(&place, &ids[1..]);
+        let added = edit::Change { tags_added: vec!["run-forty".into()], ..Default::default() };
+        let done = edit::edit_each(&place.library, &place.data, &five, &added, 1_795_429_800, &cancel, &progress);
+        assert_eq!((done.changed.len(), done.failed.len()), (5, 0));
+        record(&place.data, &place.library, what(Kind::EditMany, 5), done.ways, 1_795_429_800).unwrap();
+        assert_eq!(back(&place).count, 5);
+        assert_eq!(again(&place).count, 5);
+        assert_eq!(back(&place).count, 5);
+        assert_eq!(find::tag_count(&place.data, "run-forty").unwrap(), 0);
+
+        assert_eq!(edit::tag_renaming(&place.data, "Humour", "Comedy").unwrap().books, 6);
+        let done = edit::rename_tag(&place.library, &place.data, "Humour", "Comedy", 2_000_000_200, &cancel, &progress).unwrap();
+        let failed: Vec<String> = done.failed.iter().map(|f| format!("{}: {:?}", f.id, f.error)).collect();
+        assert_eq!((done.changed.len(), failed), (6, Vec::<String>::new()));
+        assert_eq!((find::tag_count(&place.data, "Humour").unwrap(), find::tag_count(&place.data, "Comedy").unwrap()), (0, 6));
+    }
+
     #[test]
     fn a_folder_numbered_by_calibre_gets_its_number_back() {
         let (place, ids) = library("calibre-number", 3);

@@ -78,7 +78,7 @@ Version 1.0 makes four promises: no book is lost and every failure is said; 100,
 | 0.6 | Nothing is lost, everything is said | published 2026-12-07 |
 | 0.7 | Fast at 100,000 | published 2026-12-11 |
 | 0.8 | Everyday gestures | published 2026-12-15 |
-| 0.8.1 | What 0.8.0 left: the search, the memory, the drag, what shows wrongly | sessions 42 to 46, N1 to N4 |
+| 0.8.1 | What 0.8.0 left: the search, the memory, the drag, what shows wrongly | built locally 2026-12-18, to be published (46) |
 | **0.9** | **Beautiful, and for everyone** | sessions 47 to 57 |
 | 1.0 | Three systems, tried for real | "macOS and Linux", "Before it is called 1.0", the website, the trademark |
 
@@ -90,7 +90,7 @@ Before testers are called (sessions 42 to 46, and N1 to N4). The ten points the 
 
 Then what the review found:
 
-1. Published (46).
+1. Published (46). Built on the maintainer's computer on 2026-12-18 and not published, by the maintainer's decision: a Windows installer tried by hand first (the audit, "46"). Left: the release workflow, the tag, the publishing, the update from 0.8.0 seen working, the call for testers.
 
 ### Version 0.9: beautiful, and for everyone
 
@@ -101,7 +101,7 @@ No new field of work. The pages there are become as clear as the Series page and
 3. **The bookcase, and the covers** (53, 54). Every word readable on wood and wallpaper, the titles belonging to the book above them; covers sharp on a dense screen, which they are not today.
 4. **For everyone** (55, 56). Narrow windows; the keyboard, the screen readers, the system's contrast; a little movement.
 
-Then published (57). Beside it, at any time: Linux built (L), and the reader's three rough edges (R), if the maintainer wants them before 1.0.
+Then published (57). Beside it, the reader's three rough edges (R), if the maintainer wants them before 1.0. Linux built (L) is kept for the end, by the maintainer's decision (2026-12-18).
 
 ### macOS and Linux
 
