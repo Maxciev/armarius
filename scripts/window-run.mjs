@@ -53,7 +53,7 @@
 //       home page, and only the start is timed, to the home page's covers (written to
 //       <work>/window-home-<date>.md).
 //
-//   node scripts/window-run.mjs pages --work <folder> --from <libraries> [--books 1000] [--book <epub>] [--attach <file>] [--out <folder>]
+//   node scripts/window-run.mjs pages --work <folder> --from <libraries> [--books 1000] [--book <epub>] [--attach <file>] [--out <folder>] [--skip <step,…>]
 //       What a person does at each release, in the application built for release (session 40).
 //       The made-up library <from>/<books> (as `prepare` makes it: library/ and measure/data/) is
 //       first copied into <work>/pages-<date>/, with its data folder and a new WebView2 folder:
@@ -69,15 +69,15 @@
 //       - the first tag of the page of tags renamed from its card's menu, then Ctrl+Z (its books
 //         asked of the index by the tag, before and after);
 //       - the wall grouped by series, by author, by tag, by year, then not grouped; home;
-//       - a shelf made and a book put on it, through the cover's menu: a cover dragged onto a shelf
-//         is not driven, since WebView2 starts no drag from the debugging port's mouse, and a real
-//         mouse's drag does not reach the page either (docs/AUDIT.md, session 40, "What the run
-//         found");
+//       - a shelf made and a book put on it, through the cover's menu; then, with the mouse, a
+//         cover dragged onto it, then three books chosen (Ctrl, Shift and a click) dragged onto it:
+//         the picture under the pointer and the shelf marked are checked before the button is let
+//         go, the books on the shelf and the "Undo" after (session 45);
 //       - two books made one; <attach> (default public/dev/books/sample.azw3) dropped on the book
 //         added, to attach it; that book converted (KEPUB, else AZW3, MOBI, PDF); read, three
 //         pages turned; every folder renamed Author/Title, checked on disk, then Ctrl+Z, checked.
 //       The first step that fails takes the picture FAILED-<step>, writes why, and ends the run with
-//       the code 1. A question the system asks (a box of its own) is answered with its first button.
+//       the code 1. --skip names steps not to run (a fault already known), each said in run.md. A question the system asks (a box of its own) is answered with its first button.
 //       <out>/run.md lists the steps, their times and what each found, the questions answered, the
 //       messages still shown at the end and the page's errors.
 //
@@ -240,6 +240,26 @@ class Page {
     await this.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y, modifiers });
     await this.send("Input.dispatchMouseEvent", { type: "mousePressed", x, y, modifiers, button, clickCount: 1 });
     await this.send("Input.dispatchMouseEvent", { type: "mouseReleased", x, y, modifiers, button, clickCount: 1 });
+  }
+
+  /**
+   * The mouse pressed at `from`, moved to `to` in small steps with its button held, and let go
+   * there, as a hand drags (the page's own drag, made with the pointer's events: `dragging.ts`).
+   * `during` runs before the button is let go, the pointer over `to`.
+   */
+  async drag(from, to, during = null) {
+    const held = { button: "left", buttons: 1 };
+    await this.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: from[0], y: from[1] });
+    await this.send("Input.dispatchMouseEvent", { type: "mousePressed", x: from[0], y: from[1], clickCount: 1, ...held });
+    const steps = 16;
+    for (let i = 1; i <= steps; i++) {
+      const x = from[0] + ((to[0] - from[0]) * i) / steps;
+      const y = from[1] + ((to[1] - from[1]) * i) / steps;
+      await this.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y, ...held });
+      await new Promise((done) => setTimeout(done, 16));
+    }
+    if (during) await during();
+    await this.send("Input.dispatchMouseEvent", { type: "mouseReleased", x: to[0], y: to[1], clickCount: 1, ...held });
   }
 
   /** Clicks the middle of the first element `selector` finds; false when there is none. */
@@ -1209,8 +1229,15 @@ ConvertTo-Json -Compress @($out)`;
 
   const done = [];
   let failed = null;
+  // (steps given up by `--skip`, by their names: said in the run's list, not run)
+  const skipped = new Set((options.skip ?? "").split(",").filter(Boolean));
   const step = async (name, what, run) => {
     if (failed) return;
+    if (skipped.has(name)) {
+      done.push({ name, what, ms: 0, note: "skipped (--skip)" });
+      console.log(`${name}: ${what}… skipped (--skip)`);
+      return;
+    }
     process.stdout.write(`${name}: ${what}… `);
     const started = Date.now();
     try {
@@ -1427,11 +1454,10 @@ ConvertTo-Json -Compress @($out)`;
     await picture("gesture-shelf");
   });
 
-  // Dragging a cover onto the shelf is not driven here: a drag given through the debugging port
-  // begins no drag in WebView2 (the page hears no `dragstart`), and with a real mouse the drop never
-  // reaches the page (docs/JOURNAL.md, "The run makes the gestures"). The book goes on the shelf by
-  // the way the keyboard has, the cover's menu, which session 38 gives as the same.
-  await step("shelve", "a book put on the shelf from its cover's menu (the drag is tried by hand)", async () => {
+  // The book goes on the shelf by the way the keyboard has, the cover's menu; then by the mouse,
+  // a cover dragged onto the shelf, then three books chosen (session 45: the drag is the page's
+  // own, made with the pointer's events, which the debugging port's mouse gives as a hand does).
+  await step("shelve", "a book put on the shelf from its cover's menu", async () => {
     await toLibrary();
     dragged = (await page.eval(`${W}.wall()`))[6];
     await coverMenu(dragged, "shelves");
@@ -1442,6 +1468,63 @@ ConvertTo-Json -Compress @($out)`;
     if (!(await until(`${onShelf}.then((n) => n === 1)`))) throw new Error(`the shelf holds ${await page.eval(onShelf)} books, not 1`);
     await page.key("Escape");
     await picture("gesture-shelved");
+  });
+
+  const onShelf = `${W}.invoke("shelves").then((all) => all.find((s) => s.name === ${JSON.stringify(SHELF)}).books)`;
+  /**
+   * Drags the cover of `book` onto the shelf in the menu with the mouse; checks, the button still
+   * held, the picture under the pointer (`count` books) and the shelf marked as the place to drop.
+   */
+  const dragToShelf = async (book, count, name) => {
+    await page.eval(`(document.querySelectorAll(".said-place .toast-close").forEach((b) => b.click()), 0)`);
+    await page.eval(`(document.querySelector('[data-book="${book}"] .cover').scrollIntoView({ block: "center", behavior: "instant" }), 0)`);
+    // (the wall's covers take no pointer while it scrolls)
+    await sleep(700);
+    const from = await page.eval(`(() => { const r = document.querySelector('[data-book="${book}"] .cover').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
+    const to = await page.eval(`${W}.at(${W}.find(".sidebar .nav-shelf", ${JSON.stringify(SHELF)}))`);
+    let seen = null;
+    await page.drag(from, to, async () => {
+      seen = await page.eval(
+        `({ picture: document.querySelector(".drag-picture")?.textContent ?? null, image: !!document.querySelector(".drag-picture img"), over: ${W}.find(".sidebar .nav-shelf", ${JSON.stringify(SHELF)})?.dataset.drop ?? null, dropping: !!document.querySelector(".sidebar.dropping") })`,
+      );
+      await picture(name);
+    });
+    if (!seen.dropping) throw new Error("while the cover was dragged, the menu's column showed no place to drop on");
+    if (!seen.image) throw new Error("no picture of the cover under the pointer");
+    if (seen.over !== "over") throw new Error(`the shelf under the pointer is not marked (data-drop: ${JSON.stringify(seen.over)})`);
+    if (count > 1 && !new RegExp(`\\b${count}\\b`).test(seen.picture ?? "")) throw new Error(`the picture under the pointer does not say ${count} books: ${JSON.stringify(seen.picture)}`);
+    if (!(await until(`!document.querySelector(".drag-picture") && !document.querySelector(".sidebar.dropping")`, 5000)))
+      throw new Error("the picture or the places to drop on stayed once the books were dropped");
+    if (!(await until(`${W}.find(".said-place .toast button", ${JSON.stringify(words.like("gesture.undo"))})`))) throw new Error("no message with “Undo” after the drop");
+    return seen;
+  };
+
+  await step("drag", "a cover dragged onto the shelf with the mouse", async () => {
+    await toLibrary();
+    const book = (await page.eval(`${W}.wall()`))[7];
+    await dragToShelf(book, 1, "gesture-drag");
+    if (!(await until(`${onShelf}.then((b) => b.length === 2 && b.includes(${book}))`))) throw new Error(`the shelf holds ${JSON.stringify(await page.eval(onShelf))}, not ${dragged} and ${book}`);
+    // a click after the drag stays the page's: the book was not opened by the button let go
+    if (await page.eval(`!!document.querySelector(".book-page")`)) throw new Error("the button let go over the shelf opened a book");
+    await picture("gesture-dragged");
+    return `book ${book}`;
+  });
+
+  await step("drag-three", "three books chosen (Ctrl, then Shift and a click), dragged onto the shelf with the mouse", async () => {
+    const wall = await page.eval(`${W}.wall()`);
+    const three = wall.slice(10, 13);
+    await page.clickOn(`[data-book="${three[0]}"] .cover`, ctrl);
+    await page.clickOn(`[data-book="${three[2]}"] .cover`, shift);
+    if (!(await until(`document.querySelector(".selection-bar .selection-count")?.textContent.includes("3")`)))
+      throw new Error(`the bar of the books chosen does not say 3: "${await page.eval(`document.querySelector(".selection-bar")?.textContent ?? "no bar"`)}"`);
+    const seen = await dragToShelf(three[1], 3, "gesture-drag-three");
+    if (!(await until(`${onShelf}.then((b) => b.length === 5 && ${JSON.stringify(three)}.every((id) => b.includes(id)))`)))
+      throw new Error(`the shelf holds ${JSON.stringify(await page.eval(onShelf))}, not the three books too`);
+    // (the books chosen stay chosen once dropped)
+    if (!(await page.eval(`document.querySelector(".selection-bar .selection-count")?.textContent.includes("3")`))) throw new Error("the three books are no longer chosen after the drop");
+    await picture("gesture-dragged-three");
+    await page.key("Escape");
+    return `books ${three.join(", ")}; under the pointer “${seen.picture}”`;
   });
 
   let merged = null;
