@@ -990,6 +990,8 @@ pub fn resume_thumbs(library: &Path, data: &Path) {
     let _ = std::thread::Builder::new().name("thumbnails".into()).spawn(move || {
         let running = running;
         let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| make_thumbs(&library, &running.0, generation)));
+        // (the covers decoded on the way are not kept while the library stays open)
+        crate::give_back();
     });
 }
 
@@ -1765,7 +1767,14 @@ mod tests {
                 ..Default::default()
             },
             // a series without its number, a cycle without its place, a date that is a year only
-            Card { title: "Mort".into(), authors: vec!["Terry Pratchett".into()], series: series("Discworld", None), cycle: series("Death", None), published: Some("1987".into()), ..Default::default() },
+            Card {
+                title: "Mort".into(),
+                authors: vec!["Terry Pratchett".into()],
+                series: series("Discworld", None),
+                cycle: series("Death", None),
+                published: Some("1987".into()),
+                ..Default::default()
+            },
             // none of them
             Card { title: "Alone".into(), ..Default::default() },
         ];

@@ -6,6 +6,25 @@
 #[global_allocator]
 static ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc;
 
+/// Gives the system back what was freed and mimalloc keeps for the next allocations: after a large
+/// work done once, which would leave it held while the program stays open. The release watch's
+/// results measured against 100,000 books take some 240 MB on their way (the series and their
+/// authors' other books), and a first reading of the folder more: mimalloc kept them, and the
+/// program held 160 to 370 MB once open instead of 50 (session 44). mimalloc gives back only the
+/// pages of the thread that asks: this one at once, and each of rayon's threads, where the
+/// readings do most of their work, when it is free (this thread does not wait for them).
+pub(crate) fn give_back() {
+    fn collect() {
+        unsafe extern "C" {
+            fn mi_collect(force: bool);
+        }
+        // SAFETY: mimalloc's own function, which only gives back pages no allocation holds
+        unsafe { mi_collect(true) }
+    }
+    collect();
+    rayon::spawn_broadcast(|_| collect());
+}
+
 pub mod avif;
 pub mod bookfile;
 pub mod calibre;
@@ -110,35 +129,20 @@ async fn get_library(app: AppHandle) -> AppResult<Option<library::LibraryView>> 
     Ok(view)
 }
 
-/// What the release watch read (see `get_releases`, `check_releases`), kept from one command to
-/// the next so that the library is read once: the window asks the results, then starts a check,
-/// which goes through the same books; once the check is over the window asks the results again,
-/// which the check measured before its end. Taken by the one after. The books are let go with the
-/// check that went through them, never kept for a question that may not come.
+/// The release watch's results that a check measured against the books it went through, kept for
+/// the window, which asks them once told the check is over: the library is not read again for
+/// them. Taken by that question. Only the results are kept: the books read for them go with the
+/// thread that read them, and the memory with them (`give_back`).
 #[derive(Default)]
-struct BooksRead(std::sync::Mutex<Option<WatchRead>>);
+struct ResultsKept(std::sync::Mutex<Option<releases::Store>>);
 
-enum WatchRead {
-    /// The books the opening's results were measured against, for the check it starts next.
-    Books(Arc<Vec<releases::WatchedBook>>),
-    /// The results measured against the books of the check just over.
-    Results(releases::Store),
-}
-
-impl BooksRead {
-    fn keep(&self, read: Option<WatchRead>) {
-        *self.0.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = read;
+impl ResultsKept {
+    fn keep(&self, results: Option<releases::Store>) {
+        *self.0.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = results;
     }
 
-    fn take(&self) -> Option<WatchRead> {
+    fn take(&self) -> Option<releases::Store> {
         self.0.lock().unwrap_or_else(std::sync::PoisonError::into_inner).take()
-    }
-
-    fn take_books(&self) -> Option<Arc<Vec<releases::WatchedBook>>> {
-        match self.take() {
-            Some(WatchRead::Books(books)) => Some(books),
-            _ => None,
-        }
     }
 }
 
@@ -1751,38 +1755,31 @@ struct WatchState {
 }
 
 /// What the release watch found, against the books as they are now: the results the check just
-/// over measured against the books it went through (`BooksRead`), else a reading of the library
-/// of their own. Asked `then_check` (the window's opening, which starts a check next), the books
-/// read are kept for that check: the library is read once for both. Never on the window's thread.
+/// over measured against the books it went through (`ResultsKept`), else a reading of the library
+/// of their own. Never on the window's thread.
 #[tauri::command]
-async fn get_releases(app: AppHandle, read: State<'_, BooksRead>, then_check: Option<bool>) -> AppResult<releases::Store> {
-    let books = match read.take() {
-        Some(WatchRead::Results(store)) if then_check != Some(true) => return Ok(store),
-        Some(WatchRead::Books(books)) => Some(books),
-        _ => None,
-    };
-    let (store, books) = releases_now(data_dir(&app)?, books).await?;
-    if then_check == Some(true) {
-        read.keep(books.map(WatchRead::Books));
+async fn get_releases(app: AppHandle, kept: State<'_, ResultsKept>) -> AppResult<releases::Store> {
+    if let Some(store) = kept.take() {
+        return Ok(store);
     }
-    Ok(store)
+    releases_now(data_dir(&app)?).await
 }
 
-/// The release watch's results measured against `kept`, or against every book of the library
-/// (the folder read first when it has to be, a reading under way waited for), with those books.
-/// With no result kept there is nothing to measure, and nothing is read.
-async fn releases_now(data: PathBuf, kept: Option<Arc<Vec<releases::WatchedBook>>>) -> AppResult<(releases::Store, Option<Arc<Vec<releases::WatchedBook>>>)> {
+/// The release watch's results measured against what the watch compares of every book of the
+/// library (the folder read first when it has to be, a reading under way waited for). With no
+/// result kept there is nothing to measure, and nothing is read. What the measure took on its way
+/// is given back before the answer.
+async fn releases_now(data: PathBuf) -> AppResult<releases::Store> {
     tauri::async_runtime::spawn_blocking(move || {
         let mut store = releases::load(&data);
-        let books = match kept {
-            Some(books) => Some(books),
-            None if store.units.is_empty() => None,
-            None => library::watched_books(&data)?.map(Arc::new),
-        };
-        if let Some(books) = &books {
-            releases::refresh(&mut store, books, releases::now());
+        if store.units.is_empty() {
+            return Ok(store);
         }
-        Ok((store, books))
+        if let Some(books) = library::watched_books(&data)? {
+            releases::refresh(&mut store, &books, releases::now());
+        }
+        give_back();
+        Ok(store)
     })
     .await
     .map_err(join_error)?
@@ -1798,8 +1795,6 @@ fn check_releases(app: AppHandle, state: State<'_, WatchState>, force: bool, ser
     state.cancel.store(false, Ordering::SeqCst);
     let data = data_dir(&app)?;
     let cancel = state.cancel.clone();
-    // (the books the results were just measured against, when the window asked them first)
-    let kept = app.state::<BooksRead>().take_books();
     // A check asked for is under way at once, before the books are read. One started by itself
     // shows nothing until a series is checked: with the watch "on request" none is due, and the
     // window shows no check that does not happen. (The window takes this from the events, never
@@ -1812,32 +1807,35 @@ fn check_releases(app: AppHandle, state: State<'_, WatchState>, force: bool, ser
         let _running = running;
         let outcome = (|| -> AppResult<()> {
             let current = settings::load_for_sources(&data);
-            let books = match kept {
-                Some(books) => books,
+            let books = if !asked && current.watch_frequency.interval().is_none() && releases::load(&data).units.is_empty() {
                 // the watch "on request", not asked, with no result kept: no series is due and none
                 // is to be forgotten, so the library is not read for nothing
-                None if !asked && current.watch_frequency.interval().is_none() && releases::load(&data).units.is_empty() => Arc::new(Vec::new()),
-                None => match library::watched_books(&data)? {
-                    Some(books) => Arc::new(books),
+                Vec::new()
+            } else {
+                match library::watched_books(&data)? {
+                    Some(books) => books,
                     None => {
                         // (no library: the check is over, which the window is told)
                         let _ = app.emit("releases", releases::Event::Done { summary: releases::RunSummary::default() });
                         return Ok(());
                     }
-                },
+                }
             };
             let only = series.map(|names| names.into_iter().collect::<HashSet<String>>());
             let summary = releases::run(&data, &books, &current, force, only, &cancel, |event| {
                 // the results the window asks for once the check is over, measured against these
-                // books before it is told (they are saved by then): the books go with the check
+                // books before it is told (they are saved by then), so that it reads nothing again
                 if let releases::Event::Done { .. } = &event {
                     let mut store = releases::load(&data);
                     releases::refresh(&mut store, &books, releases::now());
-                    app.state::<BooksRead>().keep(Some(WatchRead::Results(store)));
+                    app.state::<ResultsKept>().keep(Some(store));
                 }
                 let _ = app.emit("releases", &event);
             })?;
+            // the books, and what the check took on its way, go with it (on this thread, which
+            // took them: mimalloc gives back a thread's own pages)
             drop(books);
+            give_back();
 
             // the check went to its end without Hardcover: say that its key was refused
             if let Some(detail) = summary.key_refused {
@@ -1852,8 +1850,8 @@ fn check_releases(app: AppHandle, state: State<'_, WatchState>, force: bool, ser
             Ok(())
         })();
         if let Err(error) = outcome {
-            // (the window asks for no results after a check that failed: the books are not held)
-            app.state::<BooksRead>().keep(None);
+            give_back();
+            app.state::<ResultsKept>().keep(None);
             faults::note_error("job", &AppError::new(error.code, format!("the releases' check: {}", error.detail)));
             let _ = app.emit("releases-error", error.said());
         }
@@ -2065,7 +2063,7 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(WatchState::default())
         .manage(FolderWatch::default())
-        .manage(BooksRead::default())
+        .manage(ResultsKept::default())
         .manage(SendState::default())
         .manage(ConvertState::default())
         .manage(CollectState::default())
@@ -2258,12 +2256,13 @@ mod tests {
         wait_begun.recv_timeout(std::time::Duration::from_secs(20)).unwrap();
         let readings = library::tests::readings_started(&data);
         // (a result kept from an earlier check, which the books are read to measure)
-        let unit = serde_json::json!({ "key": "s:Kept", "series": "Kept", "status": "ok", "checkedAt": 1, "firstCheckedAt": 1, "byCycle": false, "volumes": [] });
-        std::fs::write(data.join("releases.json"), serde_json::json!({ "units": { "s:Kept": unit } }).to_string()).unwrap();
+        let kept = releases::cycle_key("Kept", "Cycle");
+        let unit = serde_json::json!({ "key": kept, "series": "Kept", "cycle": "Cycle", "status": "ok", "checkedAt": 1, "firstCheckedAt": 1, "byCycle": false, "volumes": [] });
+        std::fs::write(data.join("releases.json"), serde_json::json!({ "units": { kept: unit } }).to_string()).unwrap();
 
         // … and asks for the releases at the same instant: the command returns at once, while the
         // folder is still being read, and its work waits for that reading instead of starting one
-        let mut releases = Box::pin(releases_now(data.clone(), None));
+        let mut releases = Box::pin(releases_now(data.clone()));
         assert!(matches!(releases.as_mut().poll(&mut Context::from_waker(Waker::noop())), Poll::Pending));
         assert!(library::tests::eventually(|| library::tests::waiting(&data) == 1));
         assert!(matches!(releases.as_mut().poll(&mut Context::from_waker(Waker::noop())), Poll::Pending));
@@ -2272,9 +2271,9 @@ mod tests {
         drop(go_on);
         let view = opening.join().unwrap().unwrap().unwrap();
         assert_eq!(view.books, before.len());
-        let (_, books) = tauri::async_runtime::block_on(releases).unwrap();
-        // (measured against the books as the reading left them)
-        assert_eq!(books.unwrap().iter().map(|b| (b.id, b.title.clone())).collect::<Vec<_>>(), before);
+        let store = tauri::async_runtime::block_on(releases).unwrap();
+        // (measured against the books as the reading left them: none is in the cycle kept)
+        assert!(store.units.is_empty());
         assert_eq!(library::tests::readings_started(&data), readings);
         crate::folder::index::close(&data);
         let _ = std::fs::remove_dir_all(&tmp);
@@ -2309,40 +2308,28 @@ mod tests {
     }
 
     #[test]
-    fn the_releases_are_measured_against_the_books_kept_and_read_only_to_measure_something() {
+    fn the_releases_are_read_only_to_measure_something_and_kept_once_for_the_window() {
         let (tmp, data, _) = library::tests::older_library("releases-kept", 3);
         // the window's opening reads the library: its books are not kept, only counted
         assert_eq!(library::load(&data).unwrap().unwrap().books, 3);
-        // no result kept yet: nothing to measure, and the library is not read for it
-        let (store, read_for_nothing) = tauri::async_runtime::block_on(releases_now(data.clone(), None)).unwrap();
-        assert!(store.units.is_empty() && read_for_nothing.is_none());
-        // the opening's results keep the books they read for the check it starts next, which
-        // takes them; results kept by a check are not books
-        let read = BooksRead::default();
-        let books = Arc::new(library::watched_books(&data).unwrap().unwrap());
-        read.keep(Some(WatchRead::Results(releases::Store::default())));
-        assert!(read.take_books().is_none() && read.take().is_none());
-        read.keep(Some(WatchRead::Books(books.clone())));
         let readings = library::tests::readings_started(&data);
-        // a result kept from an earlier check, about a cycle none of these books is in
+        // no result kept yet: nothing to measure
+        assert!(tauri::async_runtime::block_on(releases_now(data.clone())).unwrap().units.is_empty());
+        // a result kept from an earlier check, about a cycle none of these books is in: the books
+        // are read, from the index already read, and the cycle is gone from the results
         let gone = releases::cycle_key("Gone", "Cycle");
         let unit = serde_json::json!({ "key": gone, "series": "Gone", "cycle": "Cycle", "status": "ok", "checkedAt": 1, "firstCheckedAt": 1, "byCycle": false, "volumes": [] });
         std::fs::write(data.join("releases.json"), serde_json::json!({ "units": { gone.clone(): unit } }).to_string()).unwrap();
         assert!(releases::load(&data).units.contains_key(&gone));
-
-        // the results come without a reading of the library of their own, measured against those
-        // books (the cycle no book is in is gone), and the books are no longer held after
-        let (store, measured) = tauri::async_runtime::block_on(releases_now(data.clone(), read.take_books())).unwrap();
+        assert!(tauri::async_runtime::block_on(releases_now(data.clone())).unwrap().units.is_empty());
         assert_eq!(library::tests::readings_started(&data), readings);
-        assert!(store.units.is_empty());
-        assert!(read.take().is_none());
-        // (given back, for the check the window's opening starts next; dropped otherwise)
-        drop(measured);
-        assert_eq!(Arc::strong_count(&books), 1);
-        // with nothing kept, the results read the books themselves, from the index already read
-        let (_, read_again) = tauri::async_runtime::block_on(releases_now(data.clone(), None)).unwrap();
-        assert_eq!(read_again.unwrap().len(), 3);
-        assert_eq!(library::tests::readings_started(&data), readings);
+        // the results a check measured are given to the window's next question, once
+        let kept = ResultsKept::default();
+        let mut measured = releases::Store::default();
+        measured.units.insert(gone.clone(), releases::load(&data).units[&gone].clone());
+        kept.keep(Some(measured));
+        assert!(kept.take().unwrap().units.contains_key(&gone));
+        assert!(kept.take().is_none());
         crate::folder::index::close(&data);
         let _ = std::fs::remove_dir_all(&tmp);
     }

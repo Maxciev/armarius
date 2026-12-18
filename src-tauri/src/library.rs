@@ -200,6 +200,8 @@ fn bring_up_to_date(folder: &Path, data: &Path, progress: &(dyn Fn(Progress) + S
         Ok(read) => read.map(|_| ()),
         Err(_) => Err(AppError::new("internal", "the reading of the library folder stopped")),
     };
+    // (what the reading took on its way is not kept while the library stays open)
+    crate::give_back();
     leading.outcome = Some(outcome.clone());
     outcome
 }
