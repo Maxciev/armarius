@@ -369,8 +369,12 @@ export function facetsLocally(books: Book[]): Facets {
  */
 export const TYPING_WAIT = 200;
 
-/** A key waits this many times what an answer takes, as the last answers said (`TYPING_WAIT` at most). */
-export const ANSWER_TIMES = 2;
+/**
+ * A key waits this many times what an answer takes, as the last answers said (`TYPING_WAIT` at
+ * most). Once since session 43, which timed it in the window: twice had a word typed fast drawn
+ * later at 100,000 books, and the first letter too.
+ */
+export const ANSWER_TIMES = 1;
 
 interface Timers {
   set: (run: () => void, ms: number) => unknown;

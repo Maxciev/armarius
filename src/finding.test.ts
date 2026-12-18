@@ -261,7 +261,7 @@ describe("the questions put to the index", () => {
 
   it("asks at once the first key of words, whatever was asked before", async () => {
     const { asked, line } = index();
-    // (each answer in 30 ms: a key after words waits 60)
+    // (each answer in 30 ms: a key after words waits as long)
     const answerLast = async () => {
       await vi.advanceTimersByTimeAsync(30);
       asked[asked.length - 1].answer([]);
@@ -276,7 +276,7 @@ describe("the questions put to the index", () => {
     // a key after words waits
     line.want("xy", "xy", true);
     expect(asked).toHaveLength(2);
-    expect(line.wait).toBe(60);
+    expect(line.wait).toBe(30);
     await vi.advanceTimersByTimeAsync(line.wait);
     expect(asked.map((q) => q.args)).toEqual(["", "x", "xy"]);
     await answerLast();
@@ -413,10 +413,11 @@ describe("the questions put to the index", () => {
       asked[asked.length - 1].answer([]);
       await settle();
     };
+    // (a key waits as long as an answer takes: session 43 timed twice that in the window, slower)
     await answerIn(5);
-    expect(line.wait).toBe(10);
+    expect(line.wait).toBe(5);
     await answerIn(80);
-    expect(line.wait).toBe(160);
+    expect(line.wait).toBe(80);
     await answerIn(400);
     expect(line.wait).toBe(TYPING_WAIT);
     await answerIn(4);
@@ -426,7 +427,7 @@ describe("the questions put to the index", () => {
     await answerIn(4);
     await answerIn(4);
     // 202, 103, 53.5, 28.75: the keys are asked sooner again
-    expect(line.wait).toBe(58);
+    expect(line.wait).toBe(29);
   });
 
   it("does not count the answers it is told say nothing of words", async () => {
