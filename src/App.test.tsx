@@ -282,12 +282,21 @@ describe("the search", () => {
     expect(container.querySelectorAll(".book-card")).toHaveLength(clara.length);
   });
 
-  it("asks once for a word typed key by key", async () => {
+  it("asks the first letter at once, and a word typed while it is out once, after it", async () => {
+    // (session 43: the first letter waited 200 ms before it was asked)
     const { backend, user } = await open();
     const before = backend.asked("library_ask").length;
+    const release = backend.hold("library_ask");
     await user.type(search(), "lanterns");
+    const queries = () =>
+      backend
+        .asked("library_ask")
+        .slice(before)
+        .map((args) => (args.question as { query: string }).query);
+    expect(queries()).toEqual(["l"]);
+    await act(release);
     await waitFor(() => expect(screen.getByText(/^\d+ books? for/)).toBeTruthy());
-    expect(backend.asked("library_ask").length - before).toBe(1);
+    expect(queries()).toEqual(["l", "lanterns"]);
   });
 });
 

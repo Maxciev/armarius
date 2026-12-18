@@ -1117,7 +1117,7 @@ Made to cut the way from 0.8 to 0.9 into its sessions, on `main` at `1a661c4` (v
 | Finding | Where | Session |
 |---|---|---|
 | **The cards of the Series page (the Authors and Tags pages use the same grid) no longer start at the same height in a row**: one whose name takes one line stands lower than one whose name takes two. `.group-row` is written twice: the wall grouped's, added by session 35, gives its `align-items: flex-end` to the grid's. Published in 0.8.0 **[seen]** | `src/App.css:539` and `:774`, `GroupedWall.tsx:245`, `GroupGrid.tsx:137` | 42 (**done**) |
-| **The first letter typed waits 200 ms before the index is asked, at every size of library.** The wait follows how long answers take, but is the longest one before the first answer, and the list with no words does not count **[seen]**. The index answers in 5 to 43 ms at 100,000 books; "one letter" measured 229 ms at 1,000 books and 285 at 100,000 | `SearchLine.wait` in `src/finding.ts:417`, `TYPING_WAIT` at `:370` | 43 |
+| **The first letter typed waits 200 ms before the index is asked, at every size of library.** The wait follows how long answers take, but is the longest one before the first answer, and the list with no words does not count **[seen]**. The index answers in 5 to 43 ms at 100,000 books; "one letter" measured 229 ms at 1,000 books and 285 at 100,000 | `SearchLine.wait` in `src/finding.ts:417`, `TYPING_WAIT` at `:370` | 43 (**done**) |
 | **The whole library is read into memory at each start, for the release watch**: `get_releases` calls `library::every_book`, every field of every book, then keeps it for `check_releases`, with the watch "on request" too **[seen]**. With the system's allocator the program holds 25 MB once open, with mimalloc 376 to 416: what this reading frees and mimalloc keeps is the likely cause **[thought]** | `src-tauri/src/lib.rs:1719-1750`, `library.rs:255`, `releases::refresh` | 44 (**done**: the cause was the measure kept by mimalloc, not the books) |
 | A cover is drawn larger than its thumbnail on a dense screen: some 213 px tall at the usual size, so 426 of the pixels of a 2× screen (the maintainer's laptop), for a thumbnail of 360. Every cover of the wall is a little soft there **[seen]** | `THUMB_HEIGHT` in `library.rs:19` | 54 |
 | On the oak bookcase the small words are at 3.5 to 1 in the column (2.7 on the dark of the grain) and 2.8 to 1 under a shelf (2.3), for the 4.5 such text asks **[measured]**. `themes.ts` chooses its inks against a flat colour, not against the grain | `src/themes.ts:188-202` | 53 |
@@ -1187,7 +1187,7 @@ The rules:
 | | Session | Touches | Starts after |
 |---|---|---|---|
 | 42 | What 0.8.0 shows wrongly (and the maintainer's point 2) (**done**, 2026-12-17) | `src/App.css` (a few rules), `GroupedWall.tsx`, `HomePage.tsx`, `src/locales/`, `FolderFound.tsx` | nothing |
-| 43 | The search at once | `src/finding.ts` and its tests | nothing |
+| 43 | The search at once (**done**, 2026-12-18) | `src/finding.ts` and its tests | nothing |
 | 44 | The program's memory (**done**, 2026-12-18) | `releases/mod.rs`, `library.rs`, `folder/index.rs`, `lib.rs` (the watch) | nothing |
 | 45 | The drag in the window (**done**, 2026-12-17) | `src/dragging.ts`, `BookCard.tsx`, `BookTable.tsx`, `Sidebar.tsx`, `main.tsx`, `window-run.mjs` | nothing |
 | N1 | Every word readable, in every theme (the maintainer's points 3 and 4) (**done**, 2026-12-17) | `src/App.css`, `themes.ts`, a new test | 42 |
@@ -1233,6 +1233,8 @@ Done when: both tests fail on `main` and pass here; the pages were looked at bef
 - What may go wrong: the first letter finds most of the library, and may be the slowest answer to draw. Look at it in the window, not in the index's figures alone.
 
 Done when: `window-run time` gives before and after at the three sizes; one letter typed is under 150 ms at 1,000 and 10,000 books and under 200 at 100,000; a word's last key and each letter shown are no slower. The roadmap's budget becomes 200 ms.
+
+**Done on 2026-12-18** (see the journal, "The search at once"), timed in the application's window built for release, on copies of the libraries of `s26/w/`. **The first key of words is asked at once** (`SearchLine.want`: a letter typed into a box that had none); the next keys wait as before, behind the one question out, the newest replacing what waits. **A key waits once what an answer takes, not twice**, 200 ms at most: of the four pairs tried (once or twice, 80 or 200 ms), at 100,000 books, twice drew a word typed fast at 44 ms (41 before) and once at 30; 80 ms was no faster than 200. Medians of two series (B, then C in the other order), before → after: **one letter** 228–229 → 28–32 ms at 1,000 books, 231–237 → 34–40 at 10,000, 288–292 → 71–85 at 100,000; **a word's last key** 31–33 → 25–31, 29–32 → 24–27, 41–43 → 28; **each letter shown** 14–16 → 15 ms, the same within the spread, but 1.2 ms more at 10,000 books in both series (a sixth of a frame). Three tests in `src/finding.test.ts` fail on `main`. **Not asked, done**: `window-run` began to watch for a word's list 150 ms after its last key, so a word could not be timed under some 170 ms ("167 ms" in the roadmap); it watches from before the first key. **Not tried**: a real library; a person typing (the run types at 150 ms a key); a Mac and Linux.
 
 ### 44. The program's memory
 
