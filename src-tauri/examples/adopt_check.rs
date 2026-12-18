@@ -51,12 +51,19 @@ fn main() {
 
     let last = AtomicUsize::new(0);
     let started = Instant::now();
-    let report = adopt::adopt(&data, &target, now, &AtomicBool::new(false), |p| {
-        let step = p.done * 10 / p.total.max(1);
-        if p.step == "cards" && last.swap(step, Ordering::Relaxed) != step {
-            println!("  {} / {} books, {:.0} s", p.done, p.total, started.elapsed().as_secs_f64());
-        }
-    })
+    let report = adopt::adopt(
+        &data,
+        &target,
+        now,
+        &AtomicBool::new(false),
+        |p| {
+            let step = p.done * 10 / p.total.max(1);
+            if p.step == "cards" && last.swap(step, Ordering::Relaxed) != step {
+                println!("  {} / {} books, {:.0} s", p.done, p.total, started.elapsed().as_secs_f64());
+            }
+        },
+        |_| {},
+    )
     .expect("adopt");
     println!(
         "taken in {:.1} s: {} books ({} already had a card), {} moved, {} missing files, {} failed, {} copies left aside",

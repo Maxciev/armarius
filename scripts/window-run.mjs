@@ -81,6 +81,11 @@
 //       <out>/run.md lists the steps, their times and what each found, the questions answered, the
 //       messages still shown at the end and the page's errors.
 //
+//   node scripts/window-run.mjs adopt --work <folder> [--runs 3]
+//       A folder of books never opened (<folder>/books, made by the example adopt_time) taken in
+//       at the first opening, <runs> times: from the click on "Use this folder", the time to the
+//       first book drawn and to the end (session N3 of the audit). See `adopt` below.
+//
 // Common options: --app <Armarius.exe> (default: the one `build` makes), --port N (9232).
 //
 // While it runs, the window must stay on the screen, uncovered: a hidden WebView2 slows its
@@ -115,7 +120,7 @@ function parse(argv) {
 
 function usage(why) {
   if (why) console.error(why);
-  console.error("usage: node scripts/window-run.mjs build | prepare | time | pages  (the head of this file says how)");
+  console.error("usage: node scripts/window-run.mjs build | prepare | time | pages | adopt  (the head of this file says how)");
   process.exit(2);
 }
 
@@ -1660,6 +1665,106 @@ ConvertTo-Json -Compress @($out)`;
   }
 }
 
+// ---------------------------------------------------------------- A folder taken in
+
+/**
+ * A folder of books never opened taken in at the first opening (session N3 of the audit): the
+ * folder made by `cargo run --release --example adopt_time -- prepare`, cleared before each run as
+ * that example clears it (its cards, `armarius.json`, `.armarius/`), opened with a new data folder
+ * and a new WebView2 folder. The system's folder picker is answered by the page (the dialog's
+ * command gives the folder), then "Use this folder" is clicked: from that click, the time to the
+ * first book drawn on the wall and to the end (what was done said). Then the window is closed.
+ */
+async function adopt(options) {
+  if (!options.work) usage("--work is needed");
+  const app = resolve(options.app ?? DEFAULT_APP);
+  const port = Number(options.port ?? 9232);
+  const runs = Number(options.runs ?? 3);
+  const folder = resolve(options.work, "books");
+  // (the example's mark is a book file too, a TXT: taken in, it is moved into Unknown/adopt-time;
+  // it is put back before each run, so that each finds the folder as it was made)
+  const moved = join(folder, "Unknown", "adopt-time");
+  const putBack = () => {
+    if (!existsSync(join(moved, "adopt-time.txt"))) return;
+    renameSync(join(moved, "adopt-time.txt"), join(folder, "adopt-time.txt"));
+    rmSync(moved, { recursive: true, force: true });
+    if (!readdirSync(join(folder, "Unknown")).length) rmSync(join(folder, "Unknown"), { recursive: true });
+  };
+  putBack();
+  if (!existsSync(join(folder, "adopt-time.txt"))) usage(`${folder} was not made by the example adopt_time: nothing is cleared nor taken in`);
+  const clear = (dir) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) clear(path);
+      else if (entry.name === "book.json") rmSync(path);
+    }
+  };
+  const results = [];
+  for (let n = 1; n <= runs; n++) {
+    putBack();
+    clear(folder);
+    rmSync(join(folder, "armarius.json"), { force: true });
+    rmSync(join(folder, ".armarius"), { recursive: true, force: true });
+    const place = { data: join(resolve(options.work), "window-data"), webview: join(resolve(options.work), "window-webview") };
+    rmSync(place.data, { recursive: true, force: true });
+    rmSync(place.webview, { recursive: true, force: true });
+    mkdirSync(place.data, { recursive: true });
+    writeFileSync(join(place.data, "settings.json"), JSON.stringify({ watchFrequency: "off" }));
+    const s = await start(app, place, port);
+    const { page } = s;
+    await untilLoaded(page);
+    const until = async (expression, timeout = 600_000) => {
+      const started = Date.now();
+      while (Date.now() - started < timeout) {
+        if (await page.eval(`!!(${expression})`).catch(() => false)) return true;
+        await sleep(50);
+      }
+      const shown = await page.eval(`document.querySelector("main")?.innerText.slice(0, 300)`).catch(() => "?");
+      throw new Error(`never: ${expression}; the page shows: ${shown}`);
+    };
+    await until(`document.querySelector(".folder-actions button")`, 60_000);
+    // the folder picker of the system, answered in the page: the window's `invoke` cannot be
+    // replaced, but its call is a request to ipc.localhost, made by the page's `fetch`
+    await page.eval(`(() => {
+      const fetched = window.fetch.bind(window);
+      window.fetch = (url, init) =>
+        String(url).includes("plugin%3Adialog%7Copen")
+          ? Promise.resolve(new Response(JSON.stringify(${JSON.stringify(folder)}), { headers: { "Content-Type": "application/json", "Tauri-Response": "ok" } }))
+          : fetched(url, init);
+    })()`);
+    await page.eval(`document.querySelector(".folder-actions button").click()`);
+    await until(`document.querySelector(".folder-plan") && document.querySelector(".folder-actions button.primary")`, 120_000);
+    // what is drawn, timed in the page from the click
+    await page.eval(`(() => {
+      const t = (window.__adopt = { first: null, end: null, clicked: null });
+      const look = () => {
+        if (t.clicked === null) return;
+        const now = performance.now() - t.clicked;
+        if (t.first === null && document.querySelector(".book-card")) t.first = now;
+        if (t.end === null && document.querySelector(".add-result")) t.end = now;
+      };
+      new MutationObserver(look).observe(document.body, { subtree: true, childList: true });
+      document.querySelector(".folder-actions button.primary").addEventListener("click", () => (t.clicked = performance.now()), { capture: true });
+    })()`);
+    await page.clickOn(".folder-actions button.primary");
+    await until(`window.__adopt.end !== null`);
+    const t = await page.eval(`window.__adopt`);
+    const counted = await page.eval(`document.querySelector(".add-result")?.textContent ?? ""`);
+    // (ADOPT_DEBUG: the window's calls after the click, when asked and how long they took)
+    if (process.env.ADOPT_DEBUG)
+      console.log(
+        await page.eval(`performance.getEntriesByType("resource").filter((e) => e.startTime > window.__adopt.clicked && e.name.includes("ipc.localhost")).slice(0, 60)
+          .map((e) => decodeURIComponent(e.name.split("/").pop()) + " " + Math.round(e.startTime - window.__adopt.clicked) + "+" + Math.round(e.duration)).join("\\n")`),
+      );
+    console.log(`run ${n}: first book drawn ${(t.first / 1000).toFixed(2)} s after the click, the end ${(t.end / 1000).toFixed(2)} s: ${counted.slice(0, 80)}`);
+    results.push(t);
+    if (s.errors.length) console.log(`  the page's errors: ${s.errors.join(" | ")}`);
+    await stop(s);
+  }
+  const median = (values) => values.sort((a, b) => a - b)[Math.floor(values.length / 2)];
+  console.log(`median of ${runs}: first book drawn ${(median(results.map((r) => r.first)) / 1000).toFixed(2)} s, the end ${(median(results.map((r) => r.end)) / 1000).toFixed(2)} s`);
+}
+
 // ---------------------------------------------------------------- Main
 
 if (process.platform !== "win32") usage("Windows only: WebKit, the window of macOS and Linux, has no debugging port to drive it by.");
@@ -1668,4 +1773,5 @@ if (command === "build") build();
 else if (command === "prepare") prepare(options);
 else if (command === "time") await time(options);
 else if (command === "pages") await pages(options);
+else if (command === "adopt") await adopt(options);
 else usage();

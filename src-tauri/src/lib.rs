@@ -288,7 +288,9 @@ async fn library_inspect(target: String) -> AppResult<folder::adopt::Found> {
 
 /// Makes the folder this device's library, where it is: cards are written next to the books of
 /// a calibre library, loose book files get a folder of their own. Nothing is copied or deleted.
-/// Progress arrives as "library-adopt" events.
+/// Progress arrives as "library-adopt" events; the library, before its first card is written, as
+/// a "library-adopt-view" event, and its books as they are taken in as "library-changed" events,
+/// as changes from outside do (session N3 of the audit).
 #[tauri::command]
 async fn library_adopt(app: AppHandle, state: State<'_, AdoptState>, target: String) -> AppResult<folder::adopt::Report> {
     let Some(running) = Running::start(&state.running) else {
@@ -303,9 +305,21 @@ async fn library_adopt(app: AppHandle, state: State<'_, AdoptState>, target: Str
         let _running = running;
         // (what this writes in the folder is not read again by the watcher meanwhile)
         let _held = folder::watch::hold();
-        folder::adopt::adopt(&data, Path::new(&target), now_secs(), &cancel, |p| {
-            let _ = emitter.emit("library-adopt", p);
-        })
+        folder::adopt::adopt(
+            &data,
+            Path::new(&target),
+            now_secs(),
+            &cancel,
+            |p| {
+                let _ = emitter.emit("library-adopt", p);
+            },
+            |came| {
+                let _ = match came {
+                    folder::adopt::Came::Library(view) => emitter.emit("library-adopt-view", view),
+                    folder::adopt::Came::Books(books) => emitter.emit("library-changed", folder::index::Changed { books, ..Default::default() }),
+                };
+            },
+        )
     })
     .await
     .map_err(join_error);

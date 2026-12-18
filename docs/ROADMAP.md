@@ -86,9 +86,7 @@ What serves none of the four promises waits for 1.x. From 0.9's publication to 1
 
 ### Version 0.8.1: what 0.8.0 left
 
-Before testers are called (sessions 42 to 46, and N1 to N4). The ten points the maintainer noted on 0.8.0 come first (the audit, "What the maintainer found in 0.8.0"):
-
-- **The books shown while the library is taken in** (N3).
+Before testers are called (sessions 42 to 46, and N1 to N4). The ten points the maintainer noted on 0.8.0 came first (the audit, "What the maintainer found in 0.8.0"): sessions N1 to N4 and 42 have done them.
 
 Then what the review found:
 

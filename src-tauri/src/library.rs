@@ -65,6 +65,14 @@ pub struct LibraryView {
     /// "Read the library again", absent from the views other commands send back.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub watch: Option<crate::folder::watch::WatchState>,
+    /// The folder is being taken in: the library is sent before its first card is written, and
+    /// its books come as they are taken in (`folder::adopt`). Set by the taking in alone.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub taking_in: bool,
+    /// The taking in of the folder stopped before its end (stopped, or Armarius closed in the
+    /// middle): the library holds what was taken in, and the folder chosen again goes on.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub taken_in_part: bool,
 }
 
 #[derive(Serialize, Clone, Debug)]
@@ -220,7 +228,9 @@ pub(crate) fn load_reporting(data: &Path, progress: &(dyn Fn(Progress) + Sync)) 
         return Ok(None);
     };
     let started = Instant::now();
-    let reachable = crate::folder::read_marker(Path::new(&folder)).is_some();
+    let marker = crate::folder::read_marker(Path::new(&folder));
+    let reachable = marker.is_some();
+    let taken_in_part = marker.as_ref().is_some_and(|m| crate::folder::adopt::taking_in(m).is_some());
     // A reading that fails does not keep the library shut: the books the index holds are shown,
     // and the failure with them.
     let reading_failed = if reachable { bring_up_to_date(Path::new(&folder), data, progress).err() } else { None };
@@ -248,6 +258,8 @@ pub(crate) fn load_reporting(data: &Path, progress: &(dyn Fn(Progress) + Sync)) 
         reading_failed,
         index_remade,
         watch: None,
+        taking_in: false,
+        taken_in_part,
     }))
 }
 

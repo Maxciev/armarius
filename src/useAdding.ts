@@ -49,27 +49,51 @@ export function useAdding({ lib, askLibrary, showLibrary, changeBooks, setStatus
       setAdopted(null);
       setAdoption({ running: true, progress: null, report: null });
       const unlisten = await listen<AdoptProgress>("library-adopt", (e) => setAdoption((a) => (a.running ? { ...a, progress: e.payload } : a)));
-      const asked = askLibrary();
+      // (another library: every page asks again for what it shows, from the top of the Library)
+      const toLibrary = (view: LibraryView) => {
+        if (!showLibrary(askLibrary(), view)) return false;
+        bumpThumbs();
+        setStatus("ready");
+        setQuery("");
+        setFilters({});
+        setView({ kind: "library" });
+        return true;
+      };
+      // A folder of books or a calibre library: the library is sent before its first card is
+      // written, and its books come as they are taken in ("library-changed", as from the
+      // watcher), after those shown (session N3 of the audit).
+      let shown = false;
+      const unlistenView = await listen<LibraryView>("library-adopt-view", (e) => {
+        shown = toLibrary(e.payload) || shown;
+      });
       try {
         const report = await invoke<AdoptReport>("library_adopt", { target });
         setAdoption({ ...NO_ADOPTION, report });
         // (what was done is shown at length by `AdoptResult`; the list keeps the sentence)
-        if (!report.view) say(t("welcome.stopped"));
+        if (report.cancelled) say(t("welcome.stopped"));
         else say(t("welcome.done", { count: report.books, n: new Intl.NumberFormat(i18n.language).format(report.books), duration: fmtDuration(report.seconds) }));
-        // (another library: every page asks again for what it shows)
-        if (report.view && showLibrary(asked, report.view)) {
-          bumpThumbs();
-          setStatus("ready");
-          setQuery("");
-          setFilters({});
-          setView({ kind: "library" });
-          setAdopted(report);
+        // the library as it is now: the order chosen applied once, the page where it is
+        if (report.view) {
+          // (the covers drawn meanwhile came with their books: none is drawn again)
+          if (shown ? showLibrary(askLibrary(), report.view) : toLibrary(report.view)) {
+            // (stopped: what was taken in is on the wall, and the sentence says how to go on)
+            if (!report.cancelled) setAdopted(report);
+          }
         }
       } catch (e) {
         setAdoption(NO_ADOPTION);
         fail(e);
+        // (the library shown meanwhile is asked again: what was taken in stays in it)
+        if (shown) {
+          const asked = askLibrary();
+          void invoke<LibraryView | null>("get_library").then(
+            (found) => found && showLibrary(asked, found),
+            () => {},
+          );
+        }
       } finally {
         unlisten();
+        unlistenView();
       }
     },
     [showLibrary, setView, askLibrary, fail, setStatus, setQuery, setFilters, t, i18n],

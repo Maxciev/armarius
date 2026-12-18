@@ -34,6 +34,35 @@ export async function askGroups(question: Question, by: Grouping): Promise<Group
   return readGrouped(await invoke<ArrayBuffer>("library_groups", { question, by }));
 }
 
+/**
+ * The books of a new answer, while a folder is being taken in (session N3 of the audit): those
+ * shown stay where they are, those that came are put after them, in the order they came; those
+ * gone are taken out. The order asked is applied once, at the end.
+ */
+export function grownIds(shown: readonly number[], now: readonly number[]): number[] {
+  const held = new Set(now);
+  const was = new Set(shown);
+  return [...shown.filter((id) => held.has(id)), ...now.filter((id) => !was.has(id))];
+}
+
+/** `grownIds` for the wall grouped: each group where it was, its new books after its own; new groups after them all. */
+export function grownGroups(shown: Grouped, now: Grouped): Grouped {
+  const booksOf = (answer: Grouped) => {
+    const of = new Map<string | null, number[]>();
+    let at = 0;
+    for (const group of answer.groups) {
+      of.set(group.name, answer.ids.slice(at, at + group.count));
+      at += group.count;
+    }
+    return of;
+  };
+  const before = booksOf(shown);
+  const after = booksOf(now);
+  const names = [...shown.groups.map((g) => g.name).filter((name) => after.has(name)), ...now.groups.map((g) => g.name).filter((name) => !before.has(name))];
+  const groups = names.map((name) => ({ name, ids: grownIds(before.get(name) ?? [], after.get(name)!) }));
+  return { ...now, groups: groups.map(({ name, ids }) => ({ name, count: ids.length })), ids: groups.flatMap((g) => g.ids) };
+}
+
 /** Each book once, in the order it first comes (a book with three tags is in three groups). */
 export function eachOnce(ids: readonly number[]): number[] {
   let most = 0;
@@ -137,7 +166,16 @@ export function useAsked(options: AskingOptions): Answered {
       }
     },
     (key, answer) => {
-      setKept({ key, ...answer, question: (JSON.parse(key) as Asking).question });
+      // a folder being taken in: the books that came go after those shown (see `grownIds`)
+      const growing = !!now.current.lib?.takingIn;
+      setKept((shown) => {
+        if (!growing || !shown || shown.key !== key || shown.plain || answer.plain) return { key, ...answer, question: (JSON.parse(key) as Asking).question };
+        if (answer.grouped && shown.grouped) {
+          const grouped = grownGroups(shown.grouped, answer.grouped);
+          return { ...shown, grouped, asked: { ...answer.asked, ids: eachOnce(grouped.ids) } };
+        }
+        return { ...shown, asked: { ...answer.asked, ids: grownIds(shown.asked.ids, answer.asked.ids) } };
+      });
       setPending(wanted.current !== key);
     },
     () => {},

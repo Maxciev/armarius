@@ -83,7 +83,7 @@ export function LibraryChooser({ adoption, onAdopt, first }: Props) {
           {errorMessage(error)}
         </p>
       ) : null}
-      {adoption.report && !adoption.report.view ? (
+      {adoption.report?.cancelled ? (
         <p className="banner" role="status">
           {t("welcome.stopped")}
         </p>

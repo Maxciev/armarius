@@ -10,7 +10,7 @@ import "./i18n";
 import App from "./App";
 import "./testing/pages";
 import { Backend, madeUpBooks, takeInstalled } from "./testing/backend";
-import type { ReadingProgress } from "./types";
+import type { Book, ReadingProgress } from "./types";
 
 // (no test of the window asks a command that would send it every book: session 26 of the audit)
 afterEach(() => {
@@ -763,6 +763,67 @@ describe("what is being done, in one place", () => {
     await waitFor(() => expect(within(underWay()).queryByText("Checking for new releases")).toBeNull());
     // (stopped by the reader: nothing more to say)
     expect(screen.queryByText(/2 checked/)).toBeNull();
+  });
+
+  it("a folder taken in shows its books as they come, after those shown, writes nothing meanwhile, and stops (session N3 of the audit)", async () => {
+    // a calibre library of 24 books, chosen at the first opening
+    const all = madeUpBooks(24);
+    const backend = new Backend([]);
+    backend.answer("get_library", () => null);
+    backend.answer("plugin:dialog|open", () => "D:/Calibre Library");
+    backend.answer("library_inspect", () => ({ target: "D:/Calibre Library", kind: "calibre", books: 24, files: 30, bytes: 1e8, toMove: 0 }));
+    let adopted: (report: unknown) => void = () => {};
+    backend.answer("library_adopt", () => new Promise((done) => (adopted = done)));
+    backend.answer("cancel_library_adopt", () => null);
+    backend.install();
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(await screen.findByRole("button", { name: "Choose the folder…" }));
+    await user.click(await screen.findByRole("button", { name: "Use this folder" }));
+    await waitFor(() => expect(backend.asked("library_adopt")).toHaveLength(1));
+
+    // the library is sent before its first card is written: the page goes to the Library
+    await act(() => backend.emit("library-adopt", { step: "cards", done: 0, total: 24 }));
+    await act(() => backend.emit("library-adopt-view", { ...backend.view(), books: 0, takingIn: true }));
+    expect(await screen.findByRole("heading", { level: 1, name: /Library/ })).toBeTruthy();
+    // the books come as their cards are written, those first read first
+    const came = async (books: Book[], done: number) => {
+      backend.books.push(...books);
+      await act(() => backend.emit("library-changed", { whole: false, books, gone: [] }));
+      await act(() => backend.emit("library-adopt", { step: "cards", done, total: 24 }));
+    };
+    await came(all.slice(0, 6), 6);
+    await waitFor(() => expect(screen.getAllByRole("button", { name: /^(Read)?Book 00\d/ })).toHaveLength(6));
+    const shown = () => screen.getAllByRole("button", { name: /^(Read)?Book \d{3}/ }).map((b) => b.getAttribute("aria-label") ?? b.textContent ?? "");
+    const first = shown();
+    // the next ones go after them, though the order chosen (most recently added) would put
+    // some before: nothing moves under the pointer
+    await came(all.slice(6, 12), 12);
+    await waitFor(() => expect(shown()).toHaveLength(12));
+    expect(shown().slice(0, 6)).toEqual(first);
+    // how far it is, and its Stop, are at the bottom of the menu
+    expect(within(underWay()).getByText("Books listed: 12 of 24")).toBeTruthy();
+
+    // a book can be opened and read; what would write in the folder waits, its buttons drawn so
+    await user.click(cover("Book 003"));
+    expect(await screen.findByRole("button", { name: "Read" })).toHaveProperty("disabled", false);
+    expect(screen.getByRole("button", { name: "Edit" })).toHaveProperty("disabled", true);
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Edit" })).toBeNull());
+
+    // stopped: what was taken in stays, the order chosen applied once, and how to go on is said
+    await user.click(within(underWay()).getByRole("button", { name: "Stop: Taking in a library" }));
+    expect(backend.asked("cancel_library_adopt")).toHaveLength(1);
+    await act(async () =>
+      adopted({ kind: "calibre", books: 12, kept: 0, moved: 0, missingFiles: [], failed: [], duplicates: [], cancelled: true, seconds: 3, view: { ...backend.view(), takenInPart: true } }),
+    );
+    await waitFor(() => expect(within(underWay()).queryByText("Taking in a library")).toBeNull());
+    expect(screen.getAllByText("Stopped. Nothing is lost: choose the same folder again to continue.").length).toBeGreaterThan(0);
+    const ordered = backend.books.slice().sort((a, b) => (b.added ?? "").localeCompare(a.added ?? "") || b.id - a.id);
+    await waitFor(() => expect(shown()[0]).toMatch(new RegExp(ordered[0].title)));
+    // the books can be written again
+    await user.click(cover("Book 003"));
+    expect(await screen.findByRole("button", { name: "Edit" })).toHaveProperty("disabled", false);
   });
 
   it("with the watch on request, the start shows no check of the series and no message", async () => {
