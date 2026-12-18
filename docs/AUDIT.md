@@ -861,7 +861,7 @@ The rules are those of the sessions before: one branch and one pull request each
 | 39 | One book, its files, its folder (**done**, 2026-12-12) | `folder/` (a new `merge.rs`, `names.rs`, `duplicates.rs`), `Duplicates.tsx`, `BookPage.tsx` | 33 |
 | 40 | The run makes the gestures (**done**, 2026-12-13) | `scripts/window-run.mjs`, new test files | 34 to 39 |
 | 41 | Version 0.8 published (**published**, 2026-12-15) | the version, the documents | everything above merged |
-| L | Linux built | `.github/workflows/`, `scripts/release.mjs`, `src-tauri/tauri.conf.json` | nothing; any time |
+| L | Linux built | `.github/workflows/`, `scripts/release.mjs`, `src-tauri/tauri.conf.json` | kept for the end, by the maintainer's decision (2026-12-18) |
 
 Sessions 29 to 32 and L can run together: no two touch one file. Then 33, 35 and 37 together (33 and 35 each add a command to `lib.rs`: the second merged takes `main` in). Then 34 and 39; then 36 and 38; then 40 and 41.
 
@@ -1064,18 +1064,19 @@ What only the maintainer can try before the tag, in the application's window, on
 
 **Tried once published**, 2026-12-15 to 2026-12-17, by the maintainer, on the published 0.8.0 and the real library (the journal, "Version 0.8.0", its last point): (1) the update over an installed 0.7.0, (2), (3), (4), (5), (8), (9) with a real Kobo, (10) on a copy and (12) the updater on Windows, all as written. Not tried: (6), the adding having refused, rightly, the second copy made for it; (7), the link to attach a file not found and a picture dropped seemingly refused in silence; (11), a Mac.
 
-What to try once 0.8.1 is published, on its build, in the same way (each line says what to do, then what to look for):
+What to try on 0.8.1, in the same way (each line says what to do, then what to look for). Since 2026-12-18 the first 0.8.1 is a build made on the maintainer's computer and installed by hand (session 46, below): points 1 and 6 wait for the version published; the others can be tried on that build. Copy the data folder first (`%APPDATA%\app.armarius`).
 
-1. **The updater from 0.8.0.** Armarius 0.8.0 told of 0.8.1 at its start (or in Settings, if the check is "only on request"). Look for: the update installed, Armarius started again on 0.8.1, the library opened at once with the same books under the same covers, nothing read again.
-2. **Two books made one** (item 6 above, not tried on 0.8.0). On a copy of the library: two books chosen (Ctrl and a click), the right-click menu's "Make these two books one…": any two books will do. Look for: the comparison in words (no field name in English, no braces, dates as you write them), the formats of both kept, the other's folder in the library's bin; then Ctrl+Z, both books back.
-3. **A file attached** (item 7, not tried on 0.8.0). On a book's page, its link to attach a file, then a book's file (an EPUB, a PDF) dropped from the Explorer onto the page. Look for: the link found without being told where; the new format on the page and in the book's folder; a format the book has replaced only once you agreed, the earlier file in the library's bin; a picture dropped, the page scrolled down: the refusal seen where you are.
+1. **The updater from 0.8.0** (only once 0.8.1 is published: the build of session 46 has no update signature and is not on armarius.app). Armarius 0.8.0 told of 0.8.1 at its start (or in Settings, if the check is "only on request"). Look for: the update installed, Armarius started again on 0.8.1, the library opened at once with the same books under the same covers, nothing read again. **On the build installed by hand**, instead: installed over 0.8.0 (its installer, without uninstalling), Settings › Updates says "Version 0.8.1"; the library opens at once with the same books under the same covers, and the bottom of the menu does not say the folder is read again.
+2. **Two books made one** (item 6 above, not tried on 0.8.0). On a copy of the library: two books chosen (Ctrl and a click), the right-click menu's "Make these two books one…": any two books will do. Look for: the comparison in words (no field name in English, no braces, dates as you write them, the languages by their names), the formats of both kept, the other's folder in the library's bin; then Ctrl+Z, both books back.
+3. **A file attached** (item 7, not tried on 0.8.0). On a book's page, the button "Attach a file…" beside the formats, then a book's file (an EPUB, a PDF) dropped from the Explorer onto the page. Look for: the button found without being told where; the new format on the page and in the book's folder; a format the book has replaced only once you agreed, the earlier file in the library's bin; a picture dropped, the page scrolled down: the refusal said at the bottom of the window.
 4. **A cover dragged** (the drag of 0.8.1). A cover dragged onto a shelf in the menu's column, then onto the e-reader plugged in. Look for: the book on the shelf, "Undo" in the message and Ctrl+Z; the book sent, one line under way; a file dragged from the Explorer still added to the library or attached on a book's page, as before.
 5. **The memory.** The real library open, the wall scrolled to its end and back, then the Task Manager's "Memory" for Armarius. Look for: a figure near 0.7.0's, not some hundreds of megabytes; and say it, with the number of books.
-6. **A Mac** (item 11, not tried on 0.8.0). 0.8.0 updated by the application itself to 0.8.1, and the disk image on a Mac that never had Armarius. Look for: the update installing and starting again, the library and its covers; on the new Mac, the choice of a library and the first reading's progress.
+6. **A Mac** (item 11, not tried on 0.8.0; only once 0.8.1 is published: session 46 built nothing for the Mac). 0.8.0 updated by the application itself to 0.8.1, and the disk image on a Mac that never had Armarius. Look for: the update installing and starting again, the library and its covers; on the new Mac, the choice of a library and the first reading's progress.
+7. **What the maintainer noted on 0.8.0** (the review of 2026-12-17, points 1 to 12), each where it was seen: the first opening of a library that shows its books as they are read (on a copy of the folder, opened as another library); the uprights of the bookcase down to the foot of the page; every word readable on a lined bookcase; "Organize…" on the bar, going straight to the batch; "Change the cover…" by the cover and a cover deleted, then Ctrl+Z; "My choice" whole; Shift and a click on the E-reader page.
 
 ### L. Linux built
 
-Beside the version, any time: workflow files only.
+Workflow files only. **Kept for the end, by the maintainer's decision** (2026-12-18): after 0.9, not beside the other sessions.
 
 - The release workflow builds an AppImage and a `.deb` on Ubuntu, each with its updater signature; `release.mjs publish` lays them out, `latest.json` and `downloads.json` name them. Nothing is published: the files are kept as a trial, as the Mac's first were.
 - The Rust tests run on Linux at every push to `main`.
@@ -1157,12 +1158,12 @@ Nothing is proposed beyond the four promises. What is missing to keep them, in t
 
 | What | Why it counts | Where |
 |---|---|---|
-| The update seen working, on Windows and on a Mac | a version that cannot be replaced cannot be put right | the maintainer, now |
+| The update seen working, on Windows and on a Mac | a version that cannot be replaced cannot be put right | the maintainer, once 0.8.1 is published (it was built locally only, 2026-12-18) |
 | Ten testers with libraries unlike the maintainer's | every fault real use found, no reading had found | the maintainer, with 0.8.1 |
 | A look that is chosen, not inherited | "beautiful" has had no session of its own | 0.9, sessions 47 and 48 |
 | Four places made simple | a newcomer meets them all in the first hour | 0.9, sessions 49 to 52 |
 | The bookcase readable | it is what nothing else has, and it tires the eye today | 0.9, session 53 |
-| Linux, and the window seen on WebKit | two of the three systems promised; on neither has the window been looked at | L, any time; a tester's Mac |
+| Linux, and the window seen on WebKit | two of the three systems promised; on neither has the window been looked at | L, kept for the end by the maintainer's decision; a tester's Mac |
 | A guide, "What is new", calibre's columns said | to come from calibre without fear | 1.0 |
 | The 17 languages read by those who speak them | first made by a machine | 1.0, as testers come |
 | A book that stays open in the reader | going to the library and back opens the book again | R, or 1.x |
@@ -1194,7 +1195,7 @@ The rules:
 | N2 | The books chosen, the covers, "My choice" (points 5 to 9) (**done**, 2026-12-17) | `SelectionBar.tsx`, `LibraryPage.tsx`, `App.tsx` (`startSort`), `SortCollect.tsx`, `SortBook.tsx`, `BookPage.tsx`, `folder/edit.rs`, `folder/undo.rs`, `lib.rs` | nothing |
 | N3 | The books shown while the library is taken in (point 1) (**done**, 2026-12-17) | `folder/adopt.rs`, `lib.rs` (`library_adopt`), `useAdding.ts`, `useLibrary.ts`, `App.tsx` | nothing |
 | N4 | Several books chosen at once for the e-reader (point 10) (**done**, 2026-12-17) | `ReaderPage.tsx`, `SortCollect.tsx` (its list), `src/selection.ts` | N2 |
-| 46 | Version 0.8.1 published | the version, the documents | 42 to 45, N1 to N4 |
+| 46 | Version 0.8.1 published (**built locally**, 2026-12-18; publishing waits for the maintainer) | the version, the documents | 42 to 45, N1 to N4 |
 | 47 | The stylesheet cut by page | `src/App.css` into `src/styles/`, its import, `named.test.ts` | 42, 45, N1, N2 |
 | 48 | The look: light theme, buttons, menu, titles | `src/styles/` (values, controls, menu), `Sidebar.tsx`, new icons | 47 |
 | 49 | A book's page | `BookPage.tsx`, its styles | 48 |
@@ -1206,10 +1207,10 @@ The rules:
 | 55 | Narrow windows | `Sidebar.tsx`, `BookTable.tsx`, `LibraryPage.tsx` (the head), their styles | 48 |
 | 56 | The keyboard, the screen readers, the movement | a new `Dialog.tsx` and the five dialogs, `App.tsx`, `useNavigation.ts` | 49 to 52, 55 |
 | 57 | Version 0.9 published | the version, the run, the documents | everything above |
-| L | Linux built (described under version 0.8) | `.github/workflows/`, `release.mjs`, `tauri.conf.json` | nothing; any time |
+| L | Linux built (described under version 0.8) | `.github/workflows/`, `release.mjs`, `tauri.conf.json` | kept for the end, by the maintainer's decision (2026-12-18) |
 | R | The reader's three rough edges, on the maintainer's word only | `BookReader.tsx`, `Layers.tsx`, `reading.ts` | 48 |
 
-**The order**: 42, N2 and N3 first, with 43 and L beside them; then N1, N4, 44 and 45; then 46; then 47 and 54; then 48 alone; then 49, 50, 51, 53, 55 and R; then 52; then 56; then 57. Pull requests open at once meet in the 17 languages and in the documents: the second merged takes `main` in and keeps both sides.
+**The order**: 42, N2 and N3 first, with 43 beside them; then N1, N4, 44 and 45; then 46; then 47 and 54; then 48 alone; then 49, 50, 51, 53, 55 and R; then 52; then 56; then 57; L last, by the maintainer's decision (2026-12-18). Pull requests open at once meet in the 17 languages and in the documents: the second merged takes `main` in and keeps both sides.
 
 ### 42. What 0.8.0 shows wrongly
 
@@ -1329,7 +1330,9 @@ Done when: tests of the window choose a run of twenty lines, one across lines th
 
 As session 41, shorter: `window-run time` and `pages` on the build to be published, against 0.8.0; the notes in three lines; each step of the release on the maintainer's word. The call for testers (the journal, "Version 0.8.0") is brought up to date, since books can be dragged.
 
-**The update is seen working**: 0.8.0 installed on the maintainer's computer updates itself to 0.8.1, and opens on the same library. It is the first thing done once 0.8.1 is online, before the testers are called; then the maintainer's list of section 41, "What to try once 0.8.1 is published".
+**The update is seen working**: 0.8.0 installed on the maintainer's computer updates itself to 0.8.1, and opens on the same library. It is the first thing done once 0.8.1 is online, before the testers are called; then the maintainer's list of section 41, "What to try on 0.8.1".
+
+**Built locally on 2026-12-18, not published**, by the maintainer's decision of that day: a Windows installer of 0.8.1 to install and try by hand before 0.9 (see the journal, "Version 0.8.1, built here"). The version is 0.8.1 in the four files (`release.mjs prepare`, no tag); the installer made by `release.mjs build` (NSIS, the cover engine inside, **no update signature and no code signature**: Windows warns before installing it), from the pull request's head, kept beside the earlier builds in `D:/Armarius/work/s46/` (its name, size and SHA-256 in the pull request). Timed in the window against 0.8.0 (session 41's build of the same code as the tag), one after the other on the same copies of `s26/w/`, five starts each: one letter 221 → 27 ms at 1,000 books, 232 → 33 at 10,000, 272 → 51 at 100,000; the program once open 29.6 → 19.9 MB, 58.3 → 23.7, 374.3 → 52.2; the start, a word's last key, a book marked read and the scrolls the same or a little better. `pages` passes on 0.8.1 (53 pictures, each looked at; the drag of a cover and of three books included) and, three times, the tag renamed on its 317 books: **session 45's five books that kept the old tag were not seen again**, nor in a test of the Rust (`a_tag_renamed_after_an_edit_taken_back_reaches_every_book`), so the cause was not found and nothing was changed. Its last step, every folder renamed, failed once in three on 0.8.1 and once on 0.8.0, the click on "Rename 12 folders" doing nothing, as session 41 saw. **Left for the day 0.8.1 is published**, each on the maintainer's word: the pull request merged, the release workflow run on `main` (Windows and the Mac, signed), the tag `v0.8.1`, `release.mjs publish 0.8.1 --run <id>` with the notes in three lines, the website, **the update from an installed 0.8.0 seen working**, then the call for testers brought up to date (books can be dragged).
 
 ### 47. The stylesheet cut by page
 
