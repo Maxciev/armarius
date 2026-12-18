@@ -12,6 +12,7 @@ use std::io::Write;
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let books: Vec<Book> = serde_json::from_str(&std::fs::read_to_string(args.first().expect("usage: isfdb_check <library.json> [releases.json] [series…]")).expect("library")).expect("books");
+    let books: Vec<releases::WatchedBook> = books.iter().map(releases::WatchedBook::from).collect();
     let before: Value = args.get(1).and_then(|p| std::fs::read_to_string(p).ok()).and_then(|t| serde_json::from_str(&t).ok()).unwrap_or(Value::Null);
     let only: Vec<&String> = args.iter().skip(2).collect();
     let (units, cycles) = releases::units(&books);

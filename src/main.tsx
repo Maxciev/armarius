@@ -6,7 +6,6 @@ import { languageReady } from "./i18n";
 import App from "./App";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { installDevMock } from "./devMock";
-import { allowDragging } from "./dragging";
 import { applyTheme, storedTheme } from "./theme";
 import { applyDesign, storedDesign } from "./design";
 import { decodeAvifWhenAsked } from "./avif";
@@ -17,9 +16,6 @@ import { forgetEarlyFrame } from "./frame";
 forgetEarlyFrame();
 applyTheme(storedTheme());
 applyDesign(storedDesign());
-
-// (books are not dragged onto the menu's column in the application's window: `dragging.ts`)
-allowDragging(!("__TAURI_INTERNALS__" in window));
 
 if (import.meta.env.DEV) installDevMock();
 
