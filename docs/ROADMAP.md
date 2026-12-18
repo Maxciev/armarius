@@ -93,8 +93,7 @@ Before testers are called (sessions 42 to 46, and N1 to N4). The ten points the 
 Then what the review found:
 
 1. **The search at once** (43). The first letter waits 200 ms before it is asked, at every size of library, though the index answers in 5 to 43 ms.
-2. **The drag in the window** (45), made with the pointer's events.
-3. Published (46).
+2. Published (46).
 
 ### Version 0.9: beautiful, and for everyone
 
