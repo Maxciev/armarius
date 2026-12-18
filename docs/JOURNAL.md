@@ -2005,3 +2005,29 @@ Session 44 of the audit ([AUDIT.md](AUDIT.md), "44"): the program held 394 MB on
 - **Checked.** `cargo test --lib` on the watch and the index (57, among them `the_release_watch_reads_of_each_book_what_the_whole_book_says`: the index's fields equal the whole book's, a cycle without its place, a year alone, a book with none), `the_releases_are_read_only_to_measure_something_and_kept_once_for_the_window`, `pnpm vitest` on `App.test.tsx`, `pnpm typecheck`.
 - **Not tried.** A watch set to check by itself (each start then reads and gives back; not timed), a real library, the first reading repeated (once each in each series), a Mac and Linux. With mimalloc v3 the giving back may differ.
 - **Kept**: `D:/Armarius/work/s44/` (the four builds timed, the copy `w/100000/`, the four data folders of the first readings under `first/`, each with its thumbnails, the series' scripts, logs and tables, the tools). `s26/w/` was only read. The maintainer decides what goes.
+
+### The search at once (2026-12-18)
+
+Session 43 of the audit ([AUDIT.md](AUDIT.md), "43"): the first letter typed waited 200 ms before the index was asked, at every size of library. Timed in the application's window, built for release.
+
+- **The change.** `SearchLine.want` (`src/finding.ts`) asks at once a key typed into a box that had no words (`words`, what was wanted last; the list with no words and `clear` reset it). The keys after it wait as before: one question is out at a time, and the newest key replaces what waits, so the first letter asked at once costs the word nothing. A key waits `ANSWER_TIMES` (1, was 2) times what the last answers took, `TYPING_WAIT` (200 ms) at most. Three tests fail on `main`: the first key asked at once, again after the box emptied or the library gone, and a key typed while the first is out asked once that one is answered.
+- **The pair chosen.** Five builds, one after the other from this branch (before, and the four pairs: once or twice what an answer takes, 80 or 200 ms at most), each `window-run.mjs build`, kept in `D:/Armarius/work/s43/`. At 100,000 books (series A100, 2026-12-18 11:06–11:22), medians of five starts: one letter 284 ms before, 88 (twice, 200), 75 (once, 200), 89 (twice, 80), 84 (once, 80); a word's last key 41 ms before, 44, 30, 44, 30. Twice asks less often and draws the word later; 80 ms changes nothing once an answer has come. Kept: once, 200 ms.
+- **Before and after**, two series of `window-run time` (five starts at each size after one not timed), B (before, once, twice; 11:22–11:50) and C in the other order (11:50–13:09), medians (smallest–largest):
+
+  | | 1,000 books | 10,000 books | 100,000 books |
+  |---|--:|--:|--:|
+  | One letter, before (B / C) | 228 / 229 ms | 231 / 237 ms | 292 / 288 ms |
+  | One letter, after | 28 (25–31) / 32 (22–84) ms | 34 (33–46) / 40 (32–120) ms | 71 (60–85) / 85 (68–179) ms |
+  | A word's last key, before | 31 / 33 ms | 29 / 32 ms | 43 / 41 ms |
+  | A word's last key, after | 25 / 31 ms | 24 / 27 ms | 28 / 28 ms |
+  | Each letter shown, before | 13.9 / 15.5 ms | 13.9 / 14.1 ms | 14.2 / 14.4 ms |
+  | Each letter shown, after | 14.6 / 14.7 ms | 15.1 / 15.4 ms | 14.2 / 14.1 ms |
+
+  Each letter shown is the same within the spread of the starts (before's largest are 17 to 24 ms), but 1.2 ms more at 10,000 books in both series: the lists drawn while the word is typed, most likely, a sixth of a frame at 120 Hz. The budget of 33 ms holds.
+- **The run's own wait.** `typeAndWait` (`scripts/window-run.mjs`) began to watch for a word's list after the 150 ms it waits after the last key: a list drawn sooner was timed at some 170 ms (every build gave 172 to 176 in series A, and 0.8.0's "167 ms"). It watches from before the first key. The figures of the word above are with it; series A's are not kept for the word.
+- **Conditions.** The laptop's screen, 120 Hz, 2×, the window 1,280 × 820, the Radeon 890M, plugged in; but two starts of "before" at 1,000 books in C at 60 Hz (their letters like the others'). Every 15 s the series looked for a `rustc`, a build, or an Armarius not its own: none in B, C and A100; a run with one would have been done again. Done again: C's "twice" and "once", whose runs stopped (a start that hung 40 min at 10,000 books, most likely the screen asleep; the other at once). Thrown away: A100's runs of 09:59–10:02, when session 44's window started beside this one; series A at 1,000 and 10,000 books (other sessions compiling, the load at 40 to 96 %), whose letters agree with B and C. Load seen during B and C: up to 91 %, at moments (12:55, a merge of this branch during C's "once" at 1,000 and 10,000 books; 13:02, the maintainer at the computer).
+- **A test of the window changed.** "Asks once for a word typed key by key" (`src/App.test.tsx`) held only because the first letter waited 200 ms: the stand-in answers at once, so each key after it is asked, as in a small library. It now holds the first answer and checks that the word is two questions, its first letter and itself.
+- **Checked**: `pnpm test` (495), `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, the first file 482.24 kB for 600. No Rust changed: `cargo test` was not run.
+- **Copies.** `D:/Armarius/work/s43/w/` holds copies of the three libraries: books and covers as hard links (nothing the run does writes them), `book.json` and the data folders copied with their dates (copied without them, every book looked changed and 100,000 were read again at the first start). `s26/w/` was only read.
+- **Not tried**: a real library; a person typing, faster or slower than 150 ms a key; a Mac and Linux.
+- **Kept**: `D:/Armarius/work/s43/` (the five builds, the copies `w/`, every run's log, table and `.json` under `results/`, the scripts). The maintainer decides what goes.

@@ -549,14 +549,16 @@ const HEAD_TEXT = `document.querySelector("header.page-head p[aria-live]")?.text
 
 async function typeAndWait(page, query, before, gap) {
   await page.eval(`(${W}.keys = [], ${W}.echoes = [], 0)`);
+  // (session 43: watched from before the first key, so that the wait after the last key is not counted)
+  await page.eval(
+    `(${W}.wordDrawn = ${W}.drawnWhen(() => document.querySelector(".search input")?.value === ${JSON.stringify(query)} && !document.querySelector("[data-awaited]") && (${HEAD_TEXT}) !== ${JSON.stringify(before)} && (${HEAD_TEXT}).includes(${JSON.stringify(query)})), 0)`,
+  );
   for (const letter of query) {
     await page.key(letter);
     if (gap) await sleep(gap);
   }
   // the list for the whole word: no list awaited, and the line under the title changed
-  const drawn = await page.eval(
-    `${W}.drawnWhen(() => document.querySelector(".search input")?.value === ${JSON.stringify(query)} && !document.querySelector("[data-awaited]") && (${HEAD_TEXT}) !== ${JSON.stringify(before)} && (${HEAD_TEXT}).includes(${JSON.stringify(query)}))`,
-  );
+  const drawn = await page.eval(`${W}.wordDrawn`);
   await sleep(300);
   const { keys, echoes } = await page.eval(`({ keys: ${W}.keys, echoes: ${W}.echoes })`);
   return { drawn: drawn - keys[keys.length - 1], fromFirst: drawn - keys[0], echoWorst: Math.max(...echoes) };
