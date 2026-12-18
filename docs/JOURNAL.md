@@ -1993,6 +1993,7 @@ Session 45 of the audit ([AUDIT.md](AUDIT.md), "45. The drag in the window"). In
   The two series of `main` differ from each other as much as from this session's; the page's own work is never over 50 ms in any of the three. The wall at 10,000 books missed 61 frames after against 27 and 52 before: within what the same build gives from one series to the next on a computer this busy. The covers and rows have one handler more (`onPointerDown`), drawn nothing more while the wall scrolls.
 - **Looked at** in a browser on the test library: a real mouse's drag of a cover and of a row onto a shelf, three books chosen, Escape; dark and light at 1,280 by 820, oak at 900 by 600; English and German ("3 Bücher"). In the window built for release, the pictures of `pages` (dark, French).
 - **Not tried.** A real hand's drag in the window built for release (the debugging port's mouse is not a hand on a touchpad); the reader as the place dropped on in the window (none plugged in); a pen; a screen reader (the picture is hidden from it: the right-click menu remains the way of the keyboard); a Mac and Linux.
+
 ### The program's memory (2026-12-18)
 
 Session 44 of the audit ([AUDIT.md](AUDIT.md), "44"): the program held 394 MB once open at 100,000 books in 0.8.0, for a budget of 100.
