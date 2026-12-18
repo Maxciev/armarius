@@ -56,7 +56,7 @@ The budgets, at 100,000 made-up books on the maintainer's computer. The figures 
 | The wall grouped / the first time after a change | 50 ms | 17 / 49 to 71 ms | holds, but the first time |
 | The wall and the table scrolled, frames over 50 ms late | none | none | holds |
 | The page's process, once open | 150 MB | 48 MB | holds |
-| **The program, the Rust side, once open** | 100 MB (new) | **394 MB** | **does not** (session 44) |
+| The program, the Rust side, once open | 100 MB (new) | 394 MB; 51 MB since session 44, 60 MB after a first reading | holds since session 44 |
 | The folder read for the first time: the wall shown | 4 min | 2.4 min | holds |
 | … every cover made too | 4 min | 7.0 min | does not; see below |
 | The reading after an update | no longer than the first | 1.1 times | does not, by 47 s |
@@ -93,8 +93,7 @@ Before testers are called (sessions 42 to 46, and N1 to N4). The ten points the 
 Then what the review found:
 
 1. **The search at once** (43). The first letter waits 200 ms before it is asked, at every size of library, though the index answers in 5 to 43 ms.
-2. **The program's memory** (44). At each start the whole library is read, for the release watch, which needs a few fields of it.
-3. Published (46).
+2. Published (46).
 
 ### Version 0.9: beautiful, and for everyone
 
