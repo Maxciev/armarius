@@ -957,7 +957,8 @@
     "cycleNumber": "N. nel ciclo",
     "added": "Aggiunto",
     "formats": "Formati",
-    "resize": "Trascina per cambiare la larghezza di «{{column}}» (doppio clic: larghezze abituali)"
+    "resize": "Trascina per cambiare la larghezza di «{{column}}» (doppio clic: larghezze abituali)",
+    "away": "Ora non c’è spazio nella tabella: torna quando la finestra è più larga"
   },
   "collect": {
     "open": "Riordina libri della mia biblioteca…",
