@@ -1276,8 +1276,6 @@
   },
   "work": {
     "title": "进行中",
-    "watched": "正在监视书库文件夹",
-    "watchedHint": "在 Armarius 之外向文件夹添加、修改或移除的书会自动显示。",
     "watchFailing": "无法读取书库文件夹中的变化；Armarius 稍后会再试",
     "reading": "正在读取书库文件夹",
     "thumbnails": "正在生成缩略图",

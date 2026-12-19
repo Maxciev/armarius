@@ -2,6 +2,9 @@
 import "./oldNames";
 import React from "react";
 import ReactDOM from "react-dom/client";
+// the titles' typeface, the same on every system: Literata at 600, each script's file read only
+// when its letters show (22 kB for Latin); Chinese, Japanese, Korean, Arabic and Hebrew keep the system's
+import "@fontsource/literata/600.css";
 import { languageReady } from "./i18n";
 import App from "./App";
 import { ErrorBoundary } from "./components/ErrorBoundary";

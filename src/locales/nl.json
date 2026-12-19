@@ -1345,8 +1345,6 @@
   },
   "work": {
     "title": "Bezig",
-    "watched": "Bibliotheekmap wordt gevolgd",
-    "watchedHint": "Een boek dat buiten Armarius in de map wordt toegevoegd, gewijzigd of verwijderd, verschijnt vanzelf.",
     "watchFailing": "Wat er in de bibliotheekmap veranderde, kon niet worden gelezen; Armarius probeert het zo opnieuw",
     "reading": "De bibliotheekmap wordt gelezen",
     "thumbnails": "Miniaturen worden gemaakt",

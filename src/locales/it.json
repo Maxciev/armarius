@@ -1414,8 +1414,6 @@
   },
   "work": {
     "title": "In corso",
-    "watched": "Cartella della biblioteca sorvegliata",
-    "watchedHint": "Un libro aggiunto, cambiato o tolto dalla cartella fuori da Armarius compare da solo.",
     "watchFailing": "Non è stato possibile leggere ciò che è cambiato nella cartella della biblioteca; Armarius riproverà a breve",
     "reading": "Lettura della cartella della biblioteca",
     "thumbnails": "Creazione delle miniature",

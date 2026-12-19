@@ -1276,8 +1276,6 @@
   },
   "work": {
     "title": "進行中",
-    "watched": "正在監看書庫資料夾",
-    "watchedHint": "在 Armarius 之外向資料夾新增、修改或移除的書會自動顯示。",
     "watchFailing": "無法讀取書庫資料夾中的變化；Armarius 稍後會再試",
     "reading": "正在讀取書庫資料夾",
     "thumbnails": "正在產生縮圖",

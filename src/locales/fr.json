@@ -1414,8 +1414,6 @@
   },
   "work": {
     "title": "En cours",
-    "watched": "Dossier de la bibliothèque surveillé",
-    "watchedHint": "Un livre ajouté, modifié ou retiré du dossier hors d’Armarius apparaît de lui-même.",
     "watchFailing": "Ce qui a changé dans le dossier de la bibliothèque n’a pas pu être lu ; Armarius réessaie sous peu",
     "reading": "Lecture du dossier de la bibliothèque",
     "thumbnails": "Fabrication des vignettes",

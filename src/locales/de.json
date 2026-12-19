@@ -1345,8 +1345,6 @@
   },
   "work": {
     "title": "In Arbeit",
-    "watched": "Bibliotheksordner wird überwacht",
-    "watchedHint": "Ein Buch, das außerhalb von Armarius im Ordner hinzugefügt, geändert oder entfernt wird, erscheint von selbst.",
     "watchFailing": "Was sich im Bibliotheksordner geändert hat, konnte nicht gelesen werden; Armarius versucht es gleich noch einmal",
     "reading": "Der Bibliotheksordner wird gelesen",
     "thumbnails": "Vorschaubilder werden erstellt",

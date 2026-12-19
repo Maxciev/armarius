@@ -1483,8 +1483,6 @@
   },
   "work": {
     "title": "W toku",
-    "watched": "Folder biblioteki jest obserwowany",
-    "watchedHint": "Książka dodana, zmieniona lub usunięta z folderu poza Armarius pojawia się sama.",
     "watchFailing": "Nie udało się odczytać zmian w folderze biblioteki; Armarius wkrótce spróbuje ponownie",
     "reading": "Czytanie folderu biblioteki",
     "thumbnails": "Tworzenie miniatur",

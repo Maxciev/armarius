@@ -20,7 +20,7 @@
   --accent-ink: #ffffff;
 }
 :root[data-accent="teal"] {
-  --accent: #0f6f78;
+  --accent: #0d6871;
   --accent-ink: #ffffff;
 }
 :root[data-accent="graphite"] {

@@ -129,7 +129,7 @@
   border-radius: var(--radius-s);
   overflow: hidden;
   background: var(--line);
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-cover);
   transition: transform var(--move);
 }
 
