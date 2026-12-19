@@ -1124,7 +1124,7 @@ Made to cut the way from 0.8 to 0.9 into its sessions, on `main` at `1a661c4` (v
 | On the oak bookcase the small words are at 3.5 to 1 in the column (2.7 on the dark of the grain) and 2.8 to 1 under a shelf (2.3), for the 4.5 such text asks **[measured]**. `themes.ts` chooses its inks against a flat colour, not against the grain | `src/themes.ts:188-202` | 53 |
 | On the bookcase a book's title hangs under its shelf's board, on the back of the shelf below: it seems to belong to the books under it | the bookcase's rules, from `src/App.css:3960` | 53 |
 | At 900 by 600 the menu shows six of its nine pages, and nothing says the others are scrolled to; the Library's buttons take two lines; the table's title, author and series are one to four letters | `Sidebar.tsx`, `BookTable.tsx:29` | 55 |
-| Settings is 6,763 px long, eight windows, with 137 controls; the first screen is some thirty swatches | `SettingsPage.tsx` | 50 |
+| Settings is 6,763 px long, eight windows, with 137 controls; the first screen is some thirty swatches | `SettingsPage.tsx` | 50 (**done**) |
 | A book's page: "Edit" and "Read" are both drawn as the main button; "Attach a file…" and "Convert" sit unaligned in the facts; a tag does nothing when clicked, though each has its page since session 36; identifiers are raw ("isbn: 978…") | `BookPage.tsx:485-515`, `:724`, `:742` | 49 |
 | "To organize" offers everyone "a batch prepared outside Armarius (a folder containing “cand”)", which only the reference scripts make | `SortPage.tsx`, `sort.bridge` in the 17 languages | 51 |
 | When a page is changed from the menu the focus falls on the body: the keyboard starts again from the top **[seen]** | `App.tsx`, `useNavigation.ts` | 56 |
@@ -1200,7 +1200,7 @@ The rules:
 | 47 | The stylesheet cut by page (**done**, 2026-12-19) | `src/App.css` into `src/styles/`, its import, `named.test.ts` | 42, 45, N1, N2 |
 | 48 | The look: light theme, buttons, menu, titles (**done**, 2026-12-19: way A, "the sheet") | `src/styles/` (values, controls, menu), `Sidebar.tsx`, new icons | 47 |
 | 49 | A book's page | `BookPage.tsx`, its styles | 48 |
-| 50 | Settings | `SettingsPage.tsx`, `ReaderPage.tsx` (the readers' colours), `Palette.tsx`, their styles | 48 |
+| 50 | Settings (**done**, 2026-12-19) | `SettingsPage.tsx`, `ReaderPage.tsx` (the readers' colours), `Palette.tsx`, their styles | 48 |
 | 51 | "To organize" | `SortPage.tsx`, `SortCollect.tsx`, `SortBook.tsx`, their styles | 48 |
 | 52 | The first minute | `Pages.tsx` (`Welcome`), `LibraryChooser.tsx`, `AdoptResult.tsx`, the empty pages | 50, 53 |
 | 53 | The bookcase readable | `themes.ts`, `textures.ts`, the bookcase's styles | 48 |
@@ -1387,6 +1387,8 @@ Done when: at 1,280 by 820 everything down to the summary's first lines is seen 
 - The palette (Ctrl+K) finds each part by its name.
 
 Done when: no part is longer than two windows at 1,280 by 820; each setting of today is found, in a test that lists them; a link from another page ("Sign in", "See them") opens the right part.
+
+**Done on 2026-12-19** (see the journal, "Settings, one part at a time"). **Six parts**, listed at the side (in a row above the part under 1,000 px wide), one shown at a time, each a stop of "back" (`{ kind: "settings", part }` in `view.ts`): Look; My library (the menu's "Library" has that name already); E-readers; Sources (Hardcover, Google Books, the preferred store, the release watch); Language and opening; About (updates, a message, the journal of faults, now offered here too, the shortcuts). **Look** opens on eight looks, each a small picture of the wall: light, dark, follow the system, and five of the bookcases made with the app (light oak, cream paper, walnut, steel, English green leather); one chosen is shown at once. "Compose your bookcase" opens the materials (by itself when the bookcase shown is one composed there); the terminal, the themes imported, "Import a theme…" and "Make your own with your AI" are under "Advanced". "Coming soon" is gone. **The readers' colours** are Settings › E-readers, and the E-reader page leads there ("Each reader's colour", beside the plugged reader and under the readers known). **The links**: a key refused, the release watch's "Sign in" or "Add a key" → Sources; "See them" and "Choose my library" → My library; the palette names each part ("Settings › Sources"), its shortcuts open About. **Measured** in a browser on the test library (1,704 books, nothing found to settle), the page's height in windows at 1,280 by 820: Look 1.25, My library 1.23, E-readers 0.98, Sources 1.35, Language and opening 0.98, About 1.61; in German at most 1.71 (About); the whole page was 6,763 px, some 8.3 windows. **Not met in one case**: with the made-up findings of `devFound.ts` (three copies left by a sync tool and the rest), My library is 3.8 windows: that list is what there is to settle, as long as it is. **Held** by `src/settings.test.tsx` (new): every setting of today in its part and in no other, back from one part to the one before, the eight looks, three links. **Not done**: the application's window; a real library; a Mac and Linux; the other twelve languages looked at.
 
 ### 51. "To organize"
 

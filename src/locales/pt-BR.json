@@ -280,17 +280,11 @@
     "gbooksHint": "Opcional, usada por “Para organizar”. Sem chave, o Google Books quase sempre se recusa a responder. Uma chave pessoal gratuita do Google remove esse limite. Ela fica neste computador e só é enviada ao Google.",
     "keysVault": "Suas chaves ficam guardadas no cofre seguro do sistema (Gerenciador de Credenciais do Windows, Chaves do macOS, o chaveiro no Linux), que as criptografa.",
     "keysFile": "Este sistema não tem um cofre seguro: suas chaves ficam no arquivo de ajustes do Armarius, sem criptografia.",
-    "design": "Design",
-    "theme": "Tema",
     "readerColors": "Cor de cada leitor",
     "readerColorsHint": "Cada leitor digital marca com um ponto as capas dos livros que contém. Cada um na família escolhe a cor do seu.",
     "readerColorsNone": "Ainda não há nenhum leitor: conecte um e ele aparecerá aqui.",
     "readerColorAuto": "Automático",
     "colorNumber": "Cor {{number}}",
-    "comingSoon": "Em breve",
-    "comingFont": "Fonte e tamanho do texto dos livros",
-    "comingThemes": "Temas feitos para o Armarius, e o seu, feito com a sua IA",
-    "comingSeasons": "Temas sazonais (Natal, Halloween…), oferecidos na hora certa",
     "keyChecking": "Verificando a chave com o {{source}}…",
     "keyAccepted": "O {{source}} aceita esta chave.",
     "signInHint": "Opcional. O Hardcover traz séries mais completas e datas de lançamento. Ao entrar, o Hardcover abre no seu navegador: você aprova lá e volta. Nada para copiar.",
@@ -341,7 +335,6 @@
     "size": "Tamanho da interface",
     "sizePercent": "{{size}}%",
     "contrast": "Contraste reforçado",
-    "themes": "Seus temas importados",
     "themeLight": "Claro",
     "themeDark": "Escuro",
     "importTheme": "Importar um tema…",
@@ -461,7 +454,16 @@
       "reading": "Início quando há um livro em leitura",
       "home": "Início",
       "library": "Biblioteca"
-    }
+    },
+    "parts": {
+      "look": "Aparência",
+      "library": "Minha biblioteca",
+      "readers": "E-readers",
+      "sources": "Fontes",
+      "language": "Idioma e abertura",
+      "about": "Sobre"
+    },
+    "advanced": "Avançado"
   },
   "buy": {
     "open": "Onde comprar",

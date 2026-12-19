@@ -114,8 +114,9 @@ function App() {
   // Back and forward: the pages gone through, each as it was left (see `useNavigation.ts`).
   const { live, kept, setView, travel, leaveTo, onSearch } = useNavigation({ view, setViewOnly, page, typed, library, scrollRef, showTab, reading: !!readingBook, shelves: shelves.list, lib, events });
   useEffect(() => {
-    toSettings.current = () => setView({ kind: "settings" });
-    whereSettingsAre(() => setView({ kind: "settings" }));
+    // (a key refused leads to Sources; what a reading found, to "My library")
+    toSettings.current = () => setView({ kind: "settings", part: "sources" });
+    whereSettingsAre(() => setView({ kind: "settings", part: "library" }));
   }, [setView]);
   const updates = useUpdates();
   // the e-readers this library knows, and what each held when last seen (see `useShared.ts`)
@@ -298,6 +299,8 @@ function App() {
                       ) : page.kind === "settings" ? (
                         <Suspense fallback={<PageFrame title={t("settings.title")} />}>
                           <SettingsPage
+                            part={page.part}
+                            onPart={(part) => setView({ kind: "settings", part })}
                             settings={settings}
                             onChange={(next) => {
                               setSettings(next);
@@ -321,7 +324,7 @@ function App() {
                         </Suspense>
                       ) : page.kind === "reader" ? (
                         <Suspense fallback={<PageFrame title={t("reader.title")} />}>
-                          <ReaderPage lib={lib} readers={readers} onOpenSettings={() => setView({ kind: "settings" })} onBooksChanged={changeBooks} onReadersChanged={loadReaders} />
+                          <ReaderPage lib={lib} readers={readers} onOpenSettings={(part) => setView({ kind: "settings", part })} onBooksChanged={changeBooks} onReadersChanged={loadReaders} />
                         </Suspense>
                       ) : page.kind === "sort" ? (
                         <Suspense fallback={<PageFrame title={t("sort.title")} />}>
@@ -330,7 +333,7 @@ function App() {
                             toOrganize={facets ? facets.books - facets.organized : null}
                             events={events}
                             onLibraryChanged={reloadLibrary}
-                            onOpenSettings={() => setView({ kind: "settings" })}
+                            onOpenSettings={() => setView({ kind: "settings", part: "library" })}
                             preset={sortPreset}
                             onPresetUsed={() => setSortPreset(null)}
                             onRead={readBook}
@@ -419,7 +422,7 @@ function App() {
                                 settings={settings}
                                 running={watchRunning}
                                 onCheck={() => startWatch(true)}
-                                onOpenSettings={() => setView({ kind: "settings" })}
+                                onOpenSettings={() => setView({ kind: "settings", part: "sources" })}
                                 onOpenSeries={(name) => setView({ kind: "serie", name })}
                               />
                             )}

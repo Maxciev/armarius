@@ -132,6 +132,7 @@ describe("every folder renamed", () => {
   it("says first what it would do, then does it under way, with a Stop, as one gesture", async () => {
     const { user, backend } = await open();
     await user.click(screen.getByRole("button", { name: "Settings" }));
+    await user.click(await screen.findByRole("button", { name: "My library" }));
     await user.click(await screen.findByRole("button", { name: "Rename every folder…" }));
     const would = await screen.findByText("24 folders of 24 books would be renamed Author/Title, for example:");
     // ten examples, nothing changed yet

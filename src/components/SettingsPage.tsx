@@ -1,21 +1,24 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import type { LibraryChanged, LibraryView, ScanReport, Settings, WatchFrequency } from "../types";
+import { SETTINGS_PARTS, type SettingsPart } from "../view";
 import { LibraryFolder } from "./LibraryFolder";
 import type { Adoption } from "./LibraryChooser";
 import { UpdateSettings } from "./UpdateNotice";
 import type { Updates } from "../updates";
 import { errorMessage } from "../library";
 import { say, sayFailed } from "../messages";
+import { faultActions } from "../faults";
 import { LANGUAGES } from "../i18n";
 import { OPENINGS, keepOpening, readOpening } from "../useHomePage";
 import { addCustomTheme, composition, removeCustomTheme, storedCustomThemes, themeFile, type Theme } from "../theme";
 import { LEGACY_ID, keptWallpapers, removeWallpaper, wallpaperUrl, wallpapersReady } from "../wallpapers";
 import { WallpaperImport } from "./WallpaperImport";
 import {
+  BUILT_IN,
   BUILT_IN_ORDER,
   COLUMN_ORDER,
   COLUMNS,
@@ -24,6 +27,7 @@ import {
   PAINT_ORDER,
   PAINTS,
   PRESETS,
+  TERMINAL,
   WALLPAPER_ORDER,
   wallColour,
   readThemeFile,
@@ -42,6 +46,9 @@ import { READER_COLORS, autoReaderColor, readerColor, readerInitial, type KnownR
 import { Shortcuts } from "./Shortcuts";
 
 interface Props {
+  /** The part shown (Look when none is asked for). */
+  part?: SettingsPart;
+  onPart: (part: SettingsPart) => void;
   settings: Settings | null;
   onChange: (settings: Settings) => void;
   lib: LibraryView | null;
@@ -55,26 +62,618 @@ interface Props {
   onTheme: (theme: Theme) => void;
   design: Design;
   onDesign: (design: Design) => void;
-  /** How long the library took to open, shown at the bottom. */
+  /** How long the library took to open, shown at the bottom of About. */
   openMs: number | null;
   /** The e-readers the library knows, each with the colour of its mark. */
   readers: KnownReader[];
   onReadersChanged: () => void;
 }
 
-const THEMES: [Theme, string][] = [
-  ["light", "theme.toLight"],
-  ["dark", "theme.toDark"],
-  ["system", "theme.system"],
-  ["terminal", "theme.terminal"],
-];
+/**
+ * Settings: a list of its parts at the side, one part shown at a time. Each part is a stop of
+ * "back" (`View`), so that a link from another page opens the part it is about.
+ */
+export function SettingsPage({
+  part = "look",
+  onPart,
+  settings,
+  onChange,
+  lib,
+  updates,
+  adoption,
+  onAdopt,
+  rescan,
+  onLibraryChanged,
+  theme,
+  onTheme,
+  design,
+  onDesign,
+  openMs,
+  readers,
+  onReadersChanged,
+}: Props) {
+  const { t } = useTranslation();
+  let shown: ReactNode;
+  switch (part) {
+    case "look":
+      shown = <LookPart theme={theme} onTheme={onTheme} design={design} onDesign={onDesign} />;
+      break;
+    case "library":
+      shown = <LibraryFolder lib={lib} adoption={adoption} onAdopt={onAdopt} rescan={rescan} onChanged={onLibraryChanged} />;
+      break;
+    case "readers":
+      shown = <ReadersPart readers={readers} onReadersChanged={onReadersChanged} />;
+      break;
+    case "sources":
+      shown = <SourcesPart settings={settings} onChange={onChange} />;
+      break;
+    case "language":
+      shown = <LanguagePart />;
+      break;
+    case "about":
+      shown = <AboutPart updates={updates} openMs={lib ? openMs : null} />;
+      break;
+  }
+  return (
+    <>
+      <header className="page-head">
+        <h1>{t("settings.title")}</h1>
+      </header>
+      <div className="settings-layout">
+        <nav className="panel settings-parts" aria-label={t("settings.title")}>
+          <ul>
+            {SETTINGS_PARTS.map((p) => (
+              <li key={p}>
+                <button type="button" aria-current={p === part ? "page" : undefined} onClick={() => onPart(p)}>
+                  {t(`settings.parts.${p}`)}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <div className="settings-part">{shown}</div>
+      </div>
+    </>
+  );
+}
+
+// ---------------------------------------------------------------- Look
+
+/** The eight looks ready made: the plain light and dark, the system's, and five bookcases. */
+const LOOKS: Theme[] = ["light", "dark", "system", "oak", "paper", "walnut", "steel", "english"];
+
+/** The plain themes' sheet, desk and accent (`styles/01-values.css`, `02-base.css`), for their small picture. */
+function plainFile(dark: boolean): ThemeFile {
+  const colors = dark
+    ? {
+        bg: "#1f1d1a",
+        surface: "#292622",
+        surface2: "#34302b",
+        sidebar: "#131210",
+        sidebarInk: "#eee8de",
+        ink: "#eee8de",
+        muted: "#ada597",
+        line: "#34302b",
+        lineStrong: "#4a453d",
+        accent: "#74d0aa",
+        accentInk: "#0d261c",
+      }
+    : {
+        bg: "#fffdf9",
+        surface: "#f5f0e8",
+        surface2: "#ece5d9",
+        sidebar: "#e7e0d3",
+        sidebarInk: "#1f1c17",
+        ink: "#1f1c17",
+        muted: "#5f584d",
+        line: "#ebe4d8",
+        lineStrong: "#d6cdbe",
+        accent: "#1c5b45",
+        accentInk: "#ffffff",
+      };
+  return { armariusTheme: 1, name: "", dark, colors };
+}
+const PLAIN = { light: plainFile(false), dark: plainFile(true) };
+
+/** Whether a look is the one shown: a bookcase ready made is also its own composition. */
+function isLook(theme: Theme, look: Theme): boolean {
+  if (theme === look) return true;
+  if (!(BUILT_IN_ORDER as string[]).includes(look)) return false;
+  const composed = composition(theme);
+  const preset = PRESETS[look as BuiltInTheme];
+  return !!composed && composed[0] === preset[0] && composed[1] === preset[1];
+}
+
+function LookPart({ theme, onTheme, design, onDesign }: { theme: Theme; onTheme: (theme: Theme) => void; design: Design; onDesign: (design: Design) => void }) {
+  const { t } = useTranslation();
+  // opened by itself, once, when the bookcase shown is one composed there (and not closed under the hand
+  // when what is composed there turns out to be one of the looks ready made)
+  const [composing] = useState(() => !!composition(theme) && !LOOKS.some((look) => isLook(theme, look)));
+  const lookName = (look: Theme) =>
+    look === "light"
+      ? t("theme.toLight")
+      : look === "dark"
+        ? t("theme.toDark")
+        : look === "system"
+          ? t("theme.system")
+          : look === "paper"
+            ? t("settings.materials.cream")
+            : look === "english"
+              ? t("settings.leathers.green")
+              : t(`settings.materials.${look}`);
+  return (
+    <section className="panel settings" aria-labelledby="t-look">
+      <h2 id="t-look">{t("settings.parts.look")}</h2>
+      <div className="theme-gallery looks" role="radiogroup" aria-labelledby="t-look">
+        {LOOKS.map((look, i) => (
+          <button key={look} type="button" role="radio" className="theme-card" aria-checked={isLook(theme, look)} onClick={() => onTheme(look)}>
+            {look === "system" ? (
+              <span className="theme-sample-split" aria-hidden="true">
+                <ThemeSample file={PLAIN.light} order={i} />
+                <ThemeSample file={PLAIN.dark} order={i} />
+              </span>
+            ) : (
+              <ThemeSample file={look === "light" || look === "dark" ? PLAIN[look] : BUILT_IN[look as BuiltInTheme]} order={i} />
+            )}
+            <span className="theme-card-name">{lookName(look)}</span>
+          </button>
+        ))}
+      </div>
+      <details className="look-more" open={composing}>
+        <summary>{t("settings.compose")}</summary>
+        <BookcaseComposer theme={theme} onTheme={onTheme} />
+      </details>
+      <AdvancedLooks theme={theme} onTheme={onTheme} />
+
+      <h3 id="t-accent" className="settings-sub">
+        {t("settings.accent")}
+      </h3>
+      <div className="swatches" role="radiogroup" aria-labelledby="t-accent">
+        {ACCENTS.map((accent) => (
+          <button
+            key={accent}
+            type="button"
+            role="radio"
+            className="swatch"
+            // the first is "the theme's own": it shows that theme's accent, not always a green
+            style={{ background: accent === "theme" ? (themeFile(theme)?.colors.accent ?? ACCENT_SWATCH.theme) : ACCENT_SWATCH[accent] }}
+            aria-checked={design.accent === accent}
+            aria-label={t(`settings.accents.${accent}`)}
+            title={t(`settings.accents.${accent}`)}
+            onClick={() => onDesign({ ...design, accent })}
+          />
+        ))}
+      </div>
+
+      <h3 id="t-covers" className="settings-sub">
+        {t("settings.covers")}
+      </h3>
+      <div className="chips" role="radiogroup" aria-labelledby="t-covers">
+        {DENSITIES.map((density) => (
+          <button key={density} type="button" role="radio" className="chip" aria-checked={design.density === density} onClick={() => onDesign({ ...design, density })}>
+            {t(`settings.density.${density}`)}
+          </button>
+        ))}
+      </div>
+      <label className="check">
+        <input type="checkbox" checked={design.shelves} onChange={(e) => onDesign({ ...design, shelves: e.currentTarget.checked })} /> {t("settings.shelves")}
+      </label>
+      <p className="muted small">{t("settings.coversHint")}</p>
+
+      <h3 id="t-evening" className="settings-sub">
+        {t("settings.evening")}
+      </h3>
+      <p className="muted">{t("settings.eveningHint")}</p>
+      <div className="chips" role="radiogroup" aria-labelledby="t-evening">
+        {EVENING_MODES.map((mode) => (
+          <button key={mode} type="button" role="radio" className="chip" aria-checked={design.evening.mode === mode} onClick={() => onDesign({ ...design, evening: { ...design.evening, mode } })}>
+            {t(`settings.eveningMode.${mode}`)}
+          </button>
+        ))}
+      </div>
+      {design.evening.mode === "scheduled" ? (
+        <p className="evening-hours">
+          <label>
+            {t("settings.eveningFrom")}{" "}
+            <input type="time" value={design.evening.from} onChange={(e) => e.currentTarget.value && onDesign({ ...design, evening: { ...design.evening, from: e.currentTarget.value } })} />
+          </label>{" "}
+          <label>
+            {t("settings.eveningTo")}{" "}
+            <input type="time" value={design.evening.to} onChange={(e) => e.currentTarget.value && onDesign({ ...design, evening: { ...design.evening, to: e.currentTarget.value } })} />
+          </label>
+        </p>
+      ) : null}
+
+      <h3 id="t-access" className="settings-sub">
+        {t("settings.access")}
+      </h3>
+      <div className="chips" role="radiogroup" aria-label={t("settings.size")}>
+        <span className="muted small">{t("settings.size")}</span>
+        {UI_SIZES.map((size) => (
+          <button key={size} type="button" role="radio" className="chip" aria-checked={design.size === size} onClick={() => onDesign({ ...design, size })}>
+            {t("settings.sizePercent", { size })}
+          </button>
+        ))}
+      </div>
+      <label className="check">
+        <input type="checkbox" checked={design.highContrast} onChange={(e) => onDesign({ ...design, highContrast: e.currentTarget.checked })} /> {t("settings.contrast")}
+      </label>
+    </section>
+  );
+}
+
+/** A theme in small: its column, its page with a few books, its accent (the materials come a moment later). */
+function ThemeSample({ file, order }: { file: ThemeFile; order: number }) {
+  const [textures, setTextures] = useState<Record<string, string>>({});
+  useEffect(() => {
+    // one after another, so that opening Settings does not stall
+    const timer = window.setTimeout(() => setTextures(themeTextures(file, 0.5)), 40 + order * 25);
+    return () => window.clearTimeout(timer);
+  }, [file, order]);
+  const books = ["#7a3b2e", "#2f4f6f", "#c9a24a", "#3d5c3a"];
+  const layer = (name: string, color: string) => (textures[name] && textures[name] !== "none" ? `${textures[name]}, ${color}` : color);
+  return (
+    <span className="theme-sample" aria-hidden="true">
+      <span style={{ background: layer("--sidebar-texture", file.colors.sidebar) }} />
+      <span style={{ background: layer("--bg-texture", file.colors.bg) }}>
+        {books.map((color) => (
+          <i key={color} style={{ background: color, height: 30 }} />
+        ))}
+        <b style={{ background: file.colors.accent }} />
+      </span>
+    </span>
+  );
+}
+
+/** Under "Advanced": the terminal, the user's own themes, importing one, making one with an AI. */
+function AdvancedLooks({ theme, onTheme }: { theme: Theme; onTheme: (theme: Theme) => void }) {
+  const { t } = useTranslation();
+  const [custom, setCustom] = useState(storedCustomThemes);
+  const [copied, setCopied] = useState(false);
+  const picker = useRef<HTMLInputElement>(null);
+  const prompt = themePrompt(t("settings.themePromptDescribe"));
+  // opened by itself, once, when the theme shown is one of those it holds
+  const [opened] = useState(() => theme === "terminal" || theme.startsWith("custom:"));
+
+  const importFile = async (picked: File | undefined) => {
+    if (!picked) return;
+    let raw: unknown;
+    try {
+      // (an AI may wrap its answer in a code fence: what is between the braces is the theme)
+      const text = await picked.text();
+      raw = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
+    } catch {
+      sayFailed(t("settings.themeBadFile"), undefined, { about: picked.name });
+      return;
+    }
+    const read = readThemeFile(raw);
+    if ("problems" in read) {
+      const contrast = read.problems.flatMap((p) => (p.kind === "contrast" ? [t("settings.themeTooLow", { what: t(`settings.contrastChecks.${p.check}`), ratio: p.ratio, min: p.min })] : []));
+      sayFailed(contrast.length ? t("settings.themeRefused", { reasons: contrast.join(" ; ") }) : t("settings.themeBadFile"), undefined, { about: picked.name });
+      return;
+    }
+    const id = addCustomTheme(read.theme);
+    setCustom(storedCustomThemes());
+    onTheme(`custom:${id}`);
+    say(t("settings.themeImported", { name: read.theme.name }));
+  };
+
+  const remove = (id: string) => {
+    removeCustomTheme(id);
+    setCustom(storedCustomThemes());
+    if (theme === `custom:${id}`) onTheme("system");
+  };
+
+  const card = (value: Theme, file: ThemeFile, name: string, order: number, removable?: string) => (
+    <div key={value} style={{ position: "relative" }}>
+      <button type="button" role="radio" className="theme-card" aria-checked={theme === value} onClick={() => onTheme(value)}>
+        <ThemeSample file={file} order={order} />
+        <span className="theme-card-name">{name}</span>
+        <span className="theme-card-kind">{t(file.dark ? "settings.themeDark" : "settings.themeLight")}</span>
+      </button>
+      {removable ? (
+        <button type="button" className="theme-remove" aria-label={t("settings.themeRemove", { name })} title={t("settings.themeRemove", { name })} onClick={() => remove(removable)}>
+          ×
+        </button>
+      ) : null}
+    </div>
+  );
+
+  return (
+    <details className="look-more" open={opened}>
+      <summary>{t("settings.advanced")}</summary>
+      <div className="theme-gallery" role="radiogroup" aria-label={t("settings.advanced")}>
+        {card("terminal", TERMINAL, t("theme.terminal"), 0)}
+        {custom.map((c, i) => card(`custom:${c.id}`, c.file, c.file.name, i + 1, c.id))}
+      </div>
+      <div className="folder-actions">
+        <button type="button" className="secondary" onClick={() => picker.current?.click()}>
+          {t("settings.importTheme")}
+        </button>
+        <input
+          ref={picker}
+          type="file"
+          accept=".json,application/json,text/plain"
+          hidden
+          onChange={(e) => {
+            void importFile(e.currentTarget.files?.[0]);
+            e.currentTarget.value = "";
+          }}
+        />
+      </div>
+      <details className="theme-ai">
+        <summary>{t("settings.themeAi")}</summary>
+        <p className="muted">{t("settings.themeAiHint")}</p>
+        <pre className="theme-prompt">{prompt}</pre>
+        <div className="folder-actions">
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => {
+              navigator.clipboard.writeText(prompt).then(
+                () => setCopied(true),
+                (e) => sayFailed(t("said.notCopied"), e),
+              );
+            }}
+          >
+            {copied ? t("settings.themeAiCopied") : t("settings.themeAiCopy")}
+          </button>
+        </div>
+      </details>
+    </details>
+  );
+}
+
+/**
+ * Compose one's bookcase: the column's material, then the back. Metal and paper keep their own;
+ * a wooden bookcase can be lined with the same wood, a leather, a wall paint (or one's own colour)
+ * or a wallpaper (or one's own images, each hung through WallpaperImport and kept on this device).
+ */
+function BookcaseComposer({ theme, onTheme }: { theme: Theme; onTheme: (theme: Theme) => void }) {
+  const { t } = useTranslation();
+  const chosen = composition(theme) ?? ((BUILT_IN_ORDER as string[]).includes(theme) ? PRESETS[theme as BuiltInTheme] : null);
+  const [column, back] = chosen ?? ["oak", "same"];
+  const [kept, setKept] = useState(keptWallpapers);
+  // the image a wallpaper is being hung from (the window of WallpaperImport is open)
+  const [hanging, setHanging] = useState<File | null>(null);
+  // the kept wallpapers' images are read a moment after the page opens: their samples follow
+  const [, setRead] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    void wallpapersReady().then(() => alive && setRead(true));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  const ownId = /^wall-own(?:-(.+))?$/.exec(back);
+  const hungId = ownId ? (ownId[1] ?? LEGACY_ID) : null;
+  const wallPicker = useRef<HTMLInputElement>(null);
+  const ownPaint = /^paint-(#[0-9a-f]{6})$/i.exec(back)?.[1] ?? null;
+  // small samples of each material, drawn once
+  const samples = useMemo(() => {
+    const out: Record<string, string> = {};
+    for (const id of COLUMN_ORDER) {
+      const c = COLUMNS[id];
+      const kind = c.family === "wood" ? "wood" : c.family === "metal" ? "brushed" : "paper";
+      out[id] = `${drawTexture(kind, c.base, c.grain, c.strength, { scale: 0.2 })}, ${c.base}`;
+    }
+    for (const id of LEATHER_ORDER) out[id] = `${drawTexture("leather", LEATHERS[id].base, LEATHERS[id].grain, 0.7, { scale: 0.2 })}, ${LEATHERS[id].base}`;
+    for (const id of PAINT_ORDER) out[`paint-${id}`] = wallColour(PAINTS[id]);
+    for (const id of WALLPAPER_ORDER) out[`wall-${id}`] = drawWallpaper(id, { scale: 0.5 }).replace(/ 0 0 \/ \d+px \d+px$/, " center / 44px 44px");
+    return out;
+  }, []);
+  const choose = (c: ColumnMaterial, b: Back) => onTheme(`compose:${c}:${COLUMNS[c].family === "wood" ? b : "same"}`);
+  const pick = (key: string, label: string, pressed: boolean, onClick: () => void, sample?: string) => (
+    <button key={key} type="button" role="radio" className="chip material" aria-checked={pressed} onClick={onClick}>
+      <i style={{ background: sample ?? samples[key] ?? COLUMNS[column].base }} aria-hidden="true" />
+      {label}
+    </button>
+  );
+  const families = ["wood", "metal", "paper"] as const;
+  const wood = COLUMNS[column].family === "wood";
+
+  const takeDown = (id: string) => {
+    // the back it lined goes back to the bookcase's own wood
+    if (chosen && hungId === id) choose(column, "same");
+    void removeWallpaper(id).then(() => setKept(keptWallpapers()));
+  };
+
+  return (
+    <div className="composer">
+      <p className="muted">{t("settings.composeHint")}</p>
+      <div className="composer-row">
+        <span className="foot-label" id="t-column">
+          {t("settings.column")}
+        </span>
+        <div className="chips" role="radiogroup" aria-labelledby="t-column">
+          {families.map((family) => (
+            <span key={family} className="composer-family">
+              <span className="muted small">{t(`settings.families.${family}`)}</span>
+              {COLUMN_ORDER.filter((id) => COLUMNS[id].family === family).map((id) => pick(id, t(`settings.materials.${id}`), !!chosen && column === id, () => choose(id, back)))}
+            </span>
+          ))}
+        </div>
+      </div>
+      <div className="composer-row">
+        <span className="foot-label" id="t-back">
+          {t("settings.back")}
+        </span>
+        <div className="chips" role="radiogroup" aria-labelledby="t-back">
+          <span className="composer-family">{pick(column, t(`settings.sameMaterial.${COLUMNS[column].family}`), !!chosen && back === "same", () => choose(column, "same"))}</span>
+          {wood ? (
+            <>
+              <span className="composer-family">
+                <span className="muted small">{t("settings.orLeather")}</span>
+                {LEATHER_ORDER.map((id) => pick(id, t(`settings.leathers.${id}`), !!chosen && back === id, () => choose(column, id)))}
+              </span>
+              <span className="composer-family">
+                <span className="muted small">{t("settings.orPaint")}</span>
+                {PAINT_ORDER.map((id) => pick(`paint-${id}`, t(`settings.paints.${id}`), !!chosen && back === `paint-${id}`, () => choose(column, `paint-${id}`)))}
+                {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-to-interactive-role -- one of the paints' radios, and the label of the colour picker it holds */}
+                <label className="chip material" aria-checked={!!ownPaint} role="radio">
+                  <i style={{ background: ownPaint ? wallColour(ownPaint) : "conic-gradient(#b4583a, #d9a441, #9aab8f, #1e5a62, #7a1f2b, #b4583a)" }} aria-hidden="true" />
+                  {t("settings.paintOwn")}
+                  <input type="color" className="color-pick" value={ownPaint ?? "#9aab8f"} onChange={(e) => choose(column, `paint-${e.currentTarget.value.toLowerCase()}`)} />
+                </label>
+              </span>
+              <span className="composer-family">
+                <span className="muted small">{t("settings.orWallpaper")}</span>
+                {WALLPAPER_ORDER.map((id) => pick(`wall-${id}`, t(`settings.wallpapers.${id}`), !!chosen && back === `wall-${id}`, () => choose(column, `wall-${id}`)))}
+                {kept.map((w) => {
+                  const url = wallpaperUrl(w.id);
+                  const name = w.name || t("settings.wallpapers.own");
+                  return (
+                    <span key={w.id} className="kept-wallpaper">
+                      {pick(`wall-own-${w.id}`, name, !!chosen && hungId === w.id, () => choose(column, `wall-own-${w.id}`), url ? `url("${url}") center / cover, ${w.average}` : w.average)}
+                      <button type="button" className="chip-remove" aria-label={t("settings.wallpaperRemove", { name })} title={t("settings.wallpaperRemove", { name })} onClick={() => takeDown(w.id)}>
+                        ×
+                      </button>
+                    </span>
+                  );
+                })}
+                <button type="button" className="chip" onClick={() => wallPicker.current?.click()}>
+                  {t("settings.wallpaperImport")}
+                </button>
+                <input
+                  ref={wallPicker}
+                  type="file"
+                  accept="image/*"
+                  hidden
+                  onChange={(e) => {
+                    setHanging(e.currentTarget.files?.[0] ?? null);
+                    e.currentTarget.value = "";
+                  }}
+                />
+              </span>
+            </>
+          ) : null}
+        </div>
+      </div>
+      {hanging ? (
+        <WallpaperImport
+          file={hanging}
+          onClose={() => setHanging(null)}
+          onKept={(w) => {
+            setHanging(null);
+            setKept(keptWallpapers());
+            choose(column, `wall-own-${w.id}`);
+          }}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- E-readers
+
+/** Each e-reader the library knows: whose it is, and the colour of the dot it puts on the covers it holds. */
+function ReadersPart({ readers, onReadersChanged }: { readers: KnownReader[]; onReadersChanged: () => void }) {
+  const { t } = useTranslation();
+  const notSaved = (e: unknown) => sayFailed(t("said.settingNotSaved"), e);
+
+  /** Each one in the family picks the colour of their own reader (null: the one the app gives). */
+  const setReaderColor = async (key: string, color: string | null) => {
+    try {
+      await invoke("reader_set_color", { key, color });
+      onReadersChanged();
+    } catch (e) {
+      notSaved(e);
+    }
+  };
+
+  /** Whose reader it is: a first name, saved when the field is left. */
+  const setReaderOwner = async (key: string, owner: string) => {
+    try {
+      await invoke("reader_set_owner", { key, owner });
+      onReadersChanged();
+    } catch (e) {
+      notSaved(e);
+    }
+  };
+
+  return (
+    <section className="panel settings" aria-labelledby="t-reader-colors">
+      <h2 id="t-reader-colors">{t("settings.readerColors")}</h2>
+      <p className="muted">{t("settings.readerColorsHint")}</p>
+      {readers.length === 0 ? (
+        <p className="muted">{t("settings.readerColorsNone")}</p>
+      ) : (
+        <ul className="reader-colors">
+          {readers.map((reader) => {
+            const current = readerColor(readers, reader.key);
+            const nameId = `reader-color-${reader.key}`;
+            return (
+              <li key={reader.key}>
+                <span className="reader-color-name">
+                  <span className={reader.owner ? "reader-dot reader-dot-initial" : "reader-dot reader-dot-big"} style={{ background: current }} aria-hidden="true">
+                    {readerInitial(reader.owner)}
+                  </span>{" "}
+                  <bdi id={nameId}>{reader.name || t("reader.familyOther")}</bdi>
+                  <OwnerField owner={reader.owner ?? ""} onSave={(owner) => setReaderOwner(reader.key, owner)} />
+                </span>
+                <div className="swatches" role="radiogroup" aria-labelledby={nameId}>
+                  {READER_COLORS.map((color, i) => (
+                    <button
+                      key={color}
+                      type="button"
+                      role="radio"
+                      className="swatch"
+                      style={{ background: color }}
+                      aria-checked={reader.color === color}
+                      aria-label={t("settings.colorNumber", { number: i + 1 })}
+                      title={t("settings.colorNumber", { number: i + 1 })}
+                      onClick={() => setReaderColor(reader.key, color)}
+                    />
+                  ))}
+                  <button type="button" role="radio" className="chip chip-small" aria-checked={!reader.color} onClick={() => setReaderColor(reader.key, null)}>
+                    <span className="reader-dot" style={{ background: autoReaderColor(readers, reader.key) }} aria-hidden="true" />
+                    {t("settings.readerColorAuto")}
+                  </button>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+/** Whose reader it is, typed in place and saved when the field is left or Enter is pressed. */
+function OwnerField({ owner, onSave }: { owner: string; onSave: (owner: string) => void }) {
+  const { t } = useTranslation();
+  const [value, setValue] = useState(owner);
+  const save = () => {
+    if (value.trim() !== owner) onSave(value.trim());
+  };
+  return (
+    <label className="owner-field">
+      <span className="muted small">{t("settings.readerOwner")}</span>
+      <input
+        type="text"
+        value={value}
+        maxLength={40}
+        autoComplete="off"
+        placeholder={t("settings.readerOwnerPlaceholder")}
+        onChange={(e) => setValue(e.currentTarget.value)}
+        onBlur={save}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") e.currentTarget.blur();
+        }}
+      />
+    </label>
+  );
+}
+
+// ---------------------------------------------------------------- Sources
 
 const FREQUENCIES: WatchFrequency[] = ["daily", "weekly", "monthly", "off"];
 
-export function SettingsPage({ settings, onChange, lib, updates, adoption, onAdopt, rescan, onLibraryChanged, theme, onTheme, design, onDesign, openMs, readers, onReadersChanged }: Props) {
-  const { t, i18n } = useTranslation();
+/** Where Armarius asks about books: Hardcover, Google Books' key, the preferred store, the release watch. */
+function SourcesPart({ settings, onChange }: { settings: Settings | null; onChange: (settings: Settings) => void }) {
+  const { t } = useTranslation();
   const [token, setToken] = useState("");
-  const [copied, setCopied] = useState(false);
+  const [googleKey, setGoogleKey] = useState("");
   // the source whose key just saved is being asked about it
   const [checking, setChecking] = useState<string | null>(null);
   /** Asks the source at once whether it takes the key, rather than finding out at the next search; says its answer. */
@@ -96,7 +695,6 @@ export function SettingsPage({ settings, onChange, lib, updates, adoption, onAdo
     ) : null;
   /** What could not be changed here is said (see `messages.ts`). */
   const notSaved = (e: unknown) => sayFailed(t("said.settingNotSaved"), e);
-  const [googleKey, setGoogleKey] = useState("");
 
   const saveGoogle = async (value: string | null) => {
     try {
@@ -160,26 +758,6 @@ export function SettingsPage({ settings, onChange, lib, updates, adoption, onAdo
     }
   };
 
-  /** Each one in the family picks the colour of their own reader (null: the one the app gives). */
-  const setReaderColor = async (key: string, color: string | null) => {
-    try {
-      await invoke("reader_set_color", { key, color });
-      onReadersChanged();
-    } catch (e) {
-      notSaved(e);
-    }
-  };
-
-  /** Whose reader it is: a first name, saved when the field is left. */
-  const setReaderOwner = async (key: string, owner: string) => {
-    try {
-      await invoke("reader_set_owner", { key, owner });
-      onReadersChanged();
-    } catch (e) {
-      notSaved(e);
-    }
-  };
-
   const setFrequency = async (frequency: WatchFrequency) => {
     try {
       onChange(await invoke<Settings>("set_watch_frequency", { frequency }));
@@ -190,169 +768,6 @@ export function SettingsPage({ settings, onChange, lib, updates, adoption, onAdo
 
   return (
     <>
-      <header className="page-head">
-        <h1>{t("settings.title")}</h1>
-      </header>
-
-      <section className="panel settings" aria-labelledby="t-design">
-        <h2 id="t-design">{t("settings.design")}</h2>
-        <h3 id="t-theme" className="settings-sub">
-          {t("settings.theme")}
-        </h3>
-        <div className="chips" role="radiogroup" aria-labelledby="t-theme">
-          {THEMES.map(([value, label]) => (
-            <button key={value} type="button" role="radio" className="chip" aria-checked={theme === value} onClick={() => onTheme(value)}>
-              {t(label)}
-            </button>
-          ))}
-        </div>
-        <ThemeGallery theme={theme} onTheme={onTheme} />
-
-        <h3 id="t-accent" className="settings-sub">
-          {t("settings.accent")}
-        </h3>
-        <div className="swatches" role="radiogroup" aria-labelledby="t-accent">
-          {ACCENTS.map((accent) => (
-            <button
-              key={accent}
-              type="button"
-              role="radio"
-              className="swatch"
-              // the first is "the theme's own": it shows that theme's accent, not always a green
-              style={{ background: accent === "theme" ? (themeFile(theme)?.colors.accent ?? ACCENT_SWATCH.theme) : ACCENT_SWATCH[accent] }}
-              aria-checked={design.accent === accent}
-              aria-label={t(`settings.accents.${accent}`)}
-              title={t(`settings.accents.${accent}`)}
-              onClick={() => onDesign({ ...design, accent })}
-            />
-          ))}
-        </div>
-
-        <h3 id="t-covers" className="settings-sub">
-          {t("settings.covers")}
-        </h3>
-        <div className="chips" role="radiogroup" aria-labelledby="t-covers">
-          {DENSITIES.map((density) => (
-            <button key={density} type="button" role="radio" className="chip" aria-checked={design.density === density} onClick={() => onDesign({ ...design, density })}>
-              {t(`settings.density.${density}`)}
-            </button>
-          ))}
-        </div>
-        <label className="check">
-          <input type="checkbox" checked={design.shelves} onChange={(e) => onDesign({ ...design, shelves: e.currentTarget.checked })} /> {t("settings.shelves")}
-        </label>
-        <p className="muted small">{t("settings.coversHint")}</p>
-
-        <h3 id="t-evening" className="settings-sub">
-          {t("settings.evening")}
-        </h3>
-        <p className="muted">{t("settings.eveningHint")}</p>
-        <div className="chips" role="radiogroup" aria-labelledby="t-evening">
-          {EVENING_MODES.map((mode) => (
-            <button key={mode} type="button" role="radio" className="chip" aria-checked={design.evening.mode === mode} onClick={() => onDesign({ ...design, evening: { ...design.evening, mode } })}>
-              {t(`settings.eveningMode.${mode}`)}
-            </button>
-          ))}
-        </div>
-        {design.evening.mode === "scheduled" ? (
-          <p className="evening-hours">
-            <label>
-              {t("settings.eveningFrom")}{" "}
-              <input type="time" value={design.evening.from} onChange={(e) => e.currentTarget.value && onDesign({ ...design, evening: { ...design.evening, from: e.currentTarget.value } })} />
-            </label>{" "}
-            <label>
-              {t("settings.eveningTo")}{" "}
-              <input type="time" value={design.evening.to} onChange={(e) => e.currentTarget.value && onDesign({ ...design, evening: { ...design.evening, to: e.currentTarget.value } })} />
-            </label>
-          </p>
-        ) : null}
-
-        <h3 id="t-access" className="settings-sub">
-          {t("settings.access")}
-        </h3>
-        <div className="chips" role="radiogroup" aria-label={t("settings.size")}>
-          <span className="muted small">{t("settings.size")}</span>
-          {UI_SIZES.map((size) => (
-            <button key={size} type="button" role="radio" className="chip" aria-checked={design.size === size} onClick={() => onDesign({ ...design, size })}>
-              {t("settings.sizePercent", { size })}
-            </button>
-          ))}
-        </div>
-        <label className="check">
-          <input type="checkbox" checked={design.highContrast} onChange={(e) => onDesign({ ...design, highContrast: e.currentTarget.checked })} /> {t("settings.contrast")}
-        </label>
-
-        <h3 id="t-reader-colors" className="settings-sub">
-          {t("settings.readerColors")}
-        </h3>
-        <p className="muted">{t("settings.readerColorsHint")}</p>
-        {readers.length === 0 ? (
-          <p className="muted">{t("settings.readerColorsNone")}</p>
-        ) : (
-          <ul className="reader-colors">
-            {readers.map((reader) => {
-              const current = readerColor(readers, reader.key);
-              const nameId = `reader-color-${reader.key}`;
-              return (
-                <li key={reader.key}>
-                  <span className="reader-color-name">
-                    <span className={reader.owner ? "reader-dot reader-dot-initial" : "reader-dot reader-dot-big"} style={{ background: current }} aria-hidden="true">
-                      {readerInitial(reader.owner)}
-                    </span>{" "}
-                    <bdi id={nameId}>{reader.name || t("reader.familyOther")}</bdi>
-                    <OwnerField owner={reader.owner ?? ""} onSave={(owner) => setReaderOwner(reader.key, owner)} />
-                  </span>
-                  <div className="swatches" role="radiogroup" aria-labelledby={nameId}>
-                    {READER_COLORS.map((color, i) => (
-                      <button
-                        key={color}
-                        type="button"
-                        role="radio"
-                        className="swatch"
-                        style={{ background: color }}
-                        aria-checked={reader.color === color}
-                        aria-label={t("settings.colorNumber", { number: i + 1 })}
-                        title={t("settings.colorNumber", { number: i + 1 })}
-                        onClick={() => setReaderColor(reader.key, color)}
-                      />
-                    ))}
-                    <button type="button" role="radio" className="chip chip-small" aria-checked={!reader.color} onClick={() => setReaderColor(reader.key, null)}>
-                      <span className="reader-dot" style={{ background: autoReaderColor(readers, reader.key) }} aria-hidden="true" />
-                      {t("settings.readerColorAuto")}
-                    </button>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-
-        <h3 className="settings-sub">{t("settings.comingSoon")}</h3>
-        <ul className="coming-soon">
-          <li>{t("settings.comingFont")}</li>
-          <li>{t("settings.comingThemes")}</li>
-          <li>{t("settings.comingSeasons")}</li>
-        </ul>
-      </section>
-
-      <section className="panel settings" aria-labelledby="t-language">
-        <h2 id="t-language">{t("foot.language")}</h2>
-        <label className="language">
-          <span className="sr-only">{t("foot.language")}</span>
-          <select value={i18n.language} onChange={(e) => i18n.changeLanguage(e.currentTarget.value)}>
-            {LANGUAGES.map((l) => (
-              <option key={l.code} value={l.code} lang={l.code}>
-                {l.name}
-              </option>
-            ))}
-          </select>
-        </label>
-      </section>
-
-      <OpeningPage />
-
-      <LibraryFolder lib={lib} adoption={adoption} onAdopt={onAdopt} rescan={rescan} onChanged={onLibraryChanged} />
-
       {settings?.hardcoverSignIn ? (
         // Armarius is registered at Hardcover: the reader signs in there, with no key to copy
         <section className="panel settings" aria-labelledby="t-hardcover">
@@ -502,11 +917,64 @@ export function SettingsPage({ settings, onChange, lib, updates, adoption, onAdo
           ))}
         </div>
       </section>
+    </>
+  );
+}
 
-      <Shortcuts />
+// ---------------------------------------------------------------- Language and opening
 
+function LanguagePart() {
+  const { t, i18n } = useTranslation();
+  const [opening, setOpening] = useState(readOpening);
+  return (
+    <>
+      <section className="panel settings" aria-labelledby="t-language">
+        <h2 id="t-language">{t("foot.language")}</h2>
+        <label className="language">
+          <span className="sr-only">{t("foot.language")}</span>
+          <select value={i18n.language} onChange={(e) => i18n.changeLanguage(e.currentTarget.value)}>
+            {LANGUAGES.map((l) => (
+              <option key={l.code} value={l.code} lang={l.code}>
+                {l.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      </section>
+      {/* the page Armarius opens on: the home page while a book is being read, or one of the two for good (kept on this computer) */}
+      <section className="panel settings" aria-labelledby="t-opening">
+        <h2 id="t-opening">{t("settings.opening")}</h2>
+        <div className="chips" role="radiogroup" aria-labelledby="t-opening">
+          {OPENINGS.map((way) => (
+            <button
+              key={way}
+              type="button"
+              role="radio"
+              className="chip"
+              aria-checked={opening === way}
+              onClick={() => {
+                keepOpening(way);
+                setOpening(way);
+              }}
+            >
+              {t(`settings.openingWays.${way}`)}
+            </button>
+          ))}
+        </div>
+      </section>
+    </>
+  );
+}
+
+// ---------------------------------------------------------------- About
+
+/** The updates, the keyboard shortcuts, a message to write, the journal of faults. */
+function AboutPart({ updates, openMs }: { updates: Updates; openMs: number | null }) {
+  const { t } = useTranslation();
+  const [copied, setCopied] = useState(false);
+  return (
+    <>
       <UpdateSettings updates={updates} />
-
       <section className="panel settings" aria-labelledby="t-report">
         <h2 id="t-report">{t("settings.report")}</h2>
         <p className="muted">{t("settings.reportHint", { address: CONTACT })}</p>
@@ -527,331 +995,16 @@ export function SettingsPage({ settings, onChange, lib, updates, adoption, onAdo
             {copied ? t("settings.reportCopied") : t("settings.reportCopy")}
           </button>
         </div>
-      </section>
-      {openMs !== null && lib ? <p className="muted small">{t("foot.openedIn", { ms: openMs })}</p> : null}
-    </>
-  );
-}
-
-/** Whose reader it is, typed in place and saved when the field is left or Enter is pressed. */
-/** The page Armarius opens on: the home page while a book is being read, or one of the two for good (kept on this computer). */
-function OpeningPage() {
-  const { t } = useTranslation();
-  const [opening, setOpening] = useState(readOpening);
-  return (
-    <section className="panel settings" aria-labelledby="t-opening">
-      <h2 id="t-opening">{t("settings.opening")}</h2>
-      <div className="chips" role="radiogroup" aria-labelledby="t-opening">
-        {OPENINGS.map((way) => (
-          <button
-            key={way}
-            type="button"
-            role="radio"
-            className="chip"
-            aria-checked={opening === way}
-            onClick={() => {
-              keepOpening(way);
-              setOpening(way);
-            }}
-          >
-            {t(`settings.openingWays.${way}`)}
-          </button>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-function OwnerField({ owner, onSave }: { owner: string; onSave: (owner: string) => void }) {
-  const { t } = useTranslation();
-  const [value, setValue] = useState(owner);
-  const save = () => {
-    if (value.trim() !== owner) onSave(value.trim());
-  };
-  return (
-    <label className="owner-field">
-      <span className="muted small">{t("settings.readerOwner")}</span>
-      <input
-        type="text"
-        value={value}
-        maxLength={40}
-        autoComplete="off"
-        placeholder={t("settings.readerOwnerPlaceholder")}
-        onChange={(e) => setValue(e.currentTarget.value)}
-        onBlur={save}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") e.currentTarget.blur();
-        }}
-      />
-    </label>
-  );
-}
-
-/** A theme in small: its column, its page with a few books, its accent (the materials come a moment later). */
-function ThemeSample({ file, order }: { file: ThemeFile; order: number }) {
-  const [textures, setTextures] = useState<Record<string, string>>({});
-  useEffect(() => {
-    // one after another, so that opening Settings does not stall
-    const timer = window.setTimeout(() => setTextures(themeTextures(file, 0.5)), 40 + order * 25);
-    return () => window.clearTimeout(timer);
-  }, [file, order]);
-  const books = ["#7a3b2e", "#2f4f6f", "#c9a24a", "#3d5c3a"];
-  const layer = (name: string, color: string) => (textures[name] && textures[name] !== "none" ? `${textures[name]}, ${color}` : color);
-  return (
-    <span className="theme-sample" aria-hidden="true">
-      <span style={{ background: layer("--sidebar-texture", file.colors.sidebar) }} />
-      <span style={{ background: layer("--bg-texture", file.colors.bg) }}>
-        {books.map((color) => (
-          <i key={color} style={{ background: color, height: 30 }} />
-        ))}
-        <b style={{ background: file.colors.accent }} />
-      </span>
-    </span>
-  );
-}
-
-/** Composing one's bookcase, and the user's own themes: importing one, making one with an AI. */
-function ThemeGallery({ theme, onTheme }: { theme: Theme; onTheme: (theme: Theme) => void }) {
-  const { t } = useTranslation();
-  const [custom, setCustom] = useState(storedCustomThemes);
-  const [copied, setCopied] = useState(false);
-  const picker = useRef<HTMLInputElement>(null);
-  const prompt = themePrompt(t("settings.themePromptDescribe"));
-
-  const importFile = async (picked: File | undefined) => {
-    if (!picked) return;
-    let raw: unknown;
-    try {
-      // (an AI may wrap its answer in a code fence: what is between the braces is the theme)
-      const text = await picked.text();
-      raw = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
-    } catch {
-      sayFailed(t("settings.themeBadFile"), undefined, { about: picked.name });
-      return;
-    }
-    const read = readThemeFile(raw);
-    if ("problems" in read) {
-      const contrast = read.problems.flatMap((p) => (p.kind === "contrast" ? [t("settings.themeTooLow", { what: t(`settings.contrastChecks.${p.check}`), ratio: p.ratio, min: p.min })] : []));
-      sayFailed(contrast.length ? t("settings.themeRefused", { reasons: contrast.join(" ; ") }) : t("settings.themeBadFile"), undefined, { about: picked.name });
-      return;
-    }
-    const id = addCustomTheme(read.theme);
-    setCustom(storedCustomThemes());
-    onTheme(`custom:${id}`);
-    say(t("settings.themeImported", { name: read.theme.name }));
-  };
-
-  const remove = (id: string) => {
-    removeCustomTheme(id);
-    setCustom(storedCustomThemes());
-    if (theme === `custom:${id}`) onTheme("system");
-  };
-
-  const card = (value: Theme, file: ThemeFile, name: string, order: number, removable?: string) => (
-    <div key={value} style={{ position: "relative" }}>
-      <button type="button" role="radio" className="theme-card" aria-checked={theme === value} onClick={() => onTheme(value)}>
-        <ThemeSample file={file} order={order} />
-        <span className="theme-card-name">{name}</span>
-        <span className="theme-card-kind">{t(file.dark ? "settings.themeDark" : "settings.themeLight")}</span>
-      </button>
-      {removable ? (
-        <button type="button" className="theme-remove" aria-label={t("settings.themeRemove", { name })} title={t("settings.themeRemove", { name })} onClick={() => remove(removable)}>
-          ×
-        </button>
-      ) : null}
-    </div>
-  );
-
-  return (
-    <>
-      <BookcaseComposer theme={theme} onTheme={onTheme} />
-      {custom.length ? (
-        <>
-          <h3 id="t-themes" className="settings-sub">
-            {t("settings.themes")}
-          </h3>
-          <div className="theme-gallery" role="radiogroup" aria-labelledby="t-themes">
-            {custom.map((c, i) => card(`custom:${c.id}`, c.file, c.file.name, i, c.id))}
-          </div>
-        </>
-      ) : null}
-      <div className="folder-actions">
-        <button type="button" className="secondary" onClick={() => picker.current?.click()}>
-          {t("settings.importTheme")}
-        </button>
-        <input
-          ref={picker}
-          type="file"
-          accept=".json,application/json,text/plain"
-          hidden
-          onChange={(e) => {
-            void importFile(e.currentTarget.files?.[0]);
-            e.currentTarget.value = "";
-          }}
-        />
-      </div>
-      <details className="theme-ai">
-        <summary>{t("settings.themeAi")}</summary>
-        <p className="muted">{t("settings.themeAiHint")}</p>
-        <pre className="theme-prompt">{prompt}</pre>
         <div className="folder-actions">
-          <button
-            type="button"
-            className="secondary"
-            onClick={() => {
-              navigator.clipboard.writeText(prompt).then(
-                () => setCopied(true),
-                (e) => sayFailed(t("said.notCopied"), e),
-              );
-            }}
-          >
-            {copied ? t("settings.themeAiCopied") : t("settings.themeAiCopy")}
-          </button>
-        </div>
-      </details>
-    </>
-  );
-}
-
-/**
- * Compose one's bookcase: the column's material, then the back. Metal and paper keep their own;
- * a wooden bookcase can be lined with the same wood, a leather, a wall paint (or one's own colour)
- * or a wallpaper (or one's own images, each hung through WallpaperImport and kept on this device).
- */
-function BookcaseComposer({ theme, onTheme }: { theme: Theme; onTheme: (theme: Theme) => void }) {
-  const { t } = useTranslation();
-  const chosen = composition(theme) ?? ((BUILT_IN_ORDER as string[]).includes(theme) ? PRESETS[theme as BuiltInTheme] : null);
-  const [column, back] = chosen ?? ["oak", "same"];
-  const [kept, setKept] = useState(keptWallpapers);
-  // the image a wallpaper is being hung from (the window of WallpaperImport is open)
-  const [hanging, setHanging] = useState<File | null>(null);
-  // the kept wallpapers' images are read a moment after the page opens: their samples follow
-  const [, setRead] = useState(false);
-  useEffect(() => {
-    let alive = true;
-    void wallpapersReady().then(() => alive && setRead(true));
-    return () => {
-      alive = false;
-    };
-  }, []);
-  const ownId = /^wall-own(?:-(.+))?$/.exec(back);
-  const hungId = ownId ? (ownId[1] ?? LEGACY_ID) : null;
-  const wallPicker = useRef<HTMLInputElement>(null);
-  const ownPaint = /^paint-(#[0-9a-f]{6})$/i.exec(back)?.[1] ?? null;
-  // small samples of each material, drawn once
-  const samples = useMemo(() => {
-    const out: Record<string, string> = {};
-    for (const id of COLUMN_ORDER) {
-      const c = COLUMNS[id];
-      const kind = c.family === "wood" ? "wood" : c.family === "metal" ? "brushed" : "paper";
-      out[id] = `${drawTexture(kind, c.base, c.grain, c.strength, { scale: 0.2 })}, ${c.base}`;
-    }
-    for (const id of LEATHER_ORDER) out[id] = `${drawTexture("leather", LEATHERS[id].base, LEATHERS[id].grain, 0.7, { scale: 0.2 })}, ${LEATHERS[id].base}`;
-    for (const id of PAINT_ORDER) out[`paint-${id}`] = wallColour(PAINTS[id]);
-    for (const id of WALLPAPER_ORDER) out[`wall-${id}`] = drawWallpaper(id, { scale: 0.5 }).replace(/ 0 0 \/ \d+px \d+px$/, " center / 44px 44px");
-    return out;
-  }, []);
-  const choose = (c: ColumnMaterial, b: Back) => onTheme(`compose:${c}:${COLUMNS[c].family === "wood" ? b : "same"}`);
-  const pick = (key: string, label: string, pressed: boolean, onClick: () => void, sample?: string) => (
-    <button key={key} type="button" role="radio" className="chip material" aria-checked={pressed} onClick={onClick}>
-      <i style={{ background: sample ?? samples[key] ?? COLUMNS[column].base }} aria-hidden="true" />
-      {label}
-    </button>
-  );
-  const families = ["wood", "metal", "paper"] as const;
-  const wood = COLUMNS[column].family === "wood";
-
-  const takeDown = (id: string) => {
-    // the back it lined goes back to the bookcase's own wood
-    if (chosen && hungId === id) choose(column, "same");
-    void removeWallpaper(id).then(() => setKept(keptWallpapers()));
-  };
-
-  return (
-    <div className="composer">
-      <h3 id="t-compose" className="settings-sub">
-        {t("settings.compose")}
-      </h3>
-      <p className="muted">{t("settings.composeHint")}</p>
-      <div className="composer-row">
-        <span className="foot-label" id="t-column">
-          {t("settings.column")}
-        </span>
-        <div className="chips" role="radiogroup" aria-labelledby="t-column">
-          {families.map((family) => (
-            <span key={family} className="composer-family">
-              <span className="muted small">{t(`settings.families.${family}`)}</span>
-              {COLUMN_ORDER.filter((id) => COLUMNS[id].family === family).map((id) => pick(id, t(`settings.materials.${id}`), !!chosen && column === id, () => choose(id, back)))}
-            </span>
+          {faultActions(t).map((action) => (
+            <button key={action.label} type="button" className="secondary" onClick={action.run}>
+              {action.label}
+            </button>
           ))}
         </div>
-      </div>
-      <div className="composer-row">
-        <span className="foot-label" id="t-back">
-          {t("settings.back")}
-        </span>
-        <div className="chips" role="radiogroup" aria-labelledby="t-back">
-          <span className="composer-family">{pick(column, t(`settings.sameMaterial.${COLUMNS[column].family}`), !!chosen && back === "same", () => choose(column, "same"))}</span>
-          {wood ? (
-            <>
-              <span className="composer-family">
-                <span className="muted small">{t("settings.orLeather")}</span>
-                {LEATHER_ORDER.map((id) => pick(id, t(`settings.leathers.${id}`), !!chosen && back === id, () => choose(column, id)))}
-              </span>
-              <span className="composer-family">
-                <span className="muted small">{t("settings.orPaint")}</span>
-                {PAINT_ORDER.map((id) => pick(`paint-${id}`, t(`settings.paints.${id}`), !!chosen && back === `paint-${id}`, () => choose(column, `paint-${id}`)))}
-                {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-to-interactive-role -- one of the paints' radios, and the label of the colour picker it holds */}
-                <label className="chip material" aria-checked={!!ownPaint} role="radio">
-                  <i style={{ background: ownPaint ? wallColour(ownPaint) : "conic-gradient(#b4583a, #d9a441, #9aab8f, #1e5a62, #7a1f2b, #b4583a)" }} aria-hidden="true" />
-                  {t("settings.paintOwn")}
-                  <input type="color" className="color-pick" value={ownPaint ?? "#9aab8f"} onChange={(e) => choose(column, `paint-${e.currentTarget.value.toLowerCase()}`)} />
-                </label>
-              </span>
-              <span className="composer-family">
-                <span className="muted small">{t("settings.orWallpaper")}</span>
-                {WALLPAPER_ORDER.map((id) => pick(`wall-${id}`, t(`settings.wallpapers.${id}`), !!chosen && back === `wall-${id}`, () => choose(column, `wall-${id}`)))}
-                {kept.map((w) => {
-                  const url = wallpaperUrl(w.id);
-                  const name = w.name || t("settings.wallpapers.own");
-                  return (
-                    <span key={w.id} className="kept-wallpaper">
-                      {pick(`wall-own-${w.id}`, name, !!chosen && hungId === w.id, () => choose(column, `wall-own-${w.id}`), url ? `url("${url}") center / cover, ${w.average}` : w.average)}
-                      <button type="button" className="chip-remove" aria-label={t("settings.wallpaperRemove", { name })} title={t("settings.wallpaperRemove", { name })} onClick={() => takeDown(w.id)}>
-                        ×
-                      </button>
-                    </span>
-                  );
-                })}
-                <button type="button" className="chip" onClick={() => wallPicker.current?.click()}>
-                  {t("settings.wallpaperImport")}
-                </button>
-                <input
-                  ref={wallPicker}
-                  type="file"
-                  accept="image/*"
-                  hidden
-                  onChange={(e) => {
-                    setHanging(e.currentTarget.files?.[0] ?? null);
-                    e.currentTarget.value = "";
-                  }}
-                />
-              </span>
-            </>
-          ) : null}
-        </div>
-      </div>
-      {hanging ? (
-        <WallpaperImport
-          file={hanging}
-          onClose={() => setHanging(null)}
-          onKept={(w) => {
-            setHanging(null);
-            setKept(keptWallpapers());
-            choose(column, `wall-own-${w.id}`);
-          }}
-        />
-      ) : null}
-    </div>
+      </section>
+      <Shortcuts />
+      {openMs !== null ? <p className="muted small">{t("foot.openedIn", { ms: openMs })}</p> : null}
+    </>
   );
 }

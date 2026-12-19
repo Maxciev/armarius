@@ -270,17 +270,11 @@
     "gbooksHint": "Optioneel, gebruikt door ‘Te ordenen’. Zonder sleutel weigert Google Books meestal te antwoorden. Een gratis persoonlijke sleutel van Google heft die limiet op. Hij blijft op deze computer en wordt alleen naar Google gestuurd.",
     "keysVault": "Je sleutels worden bewaard in de beveiligde opslag van je systeem (Windows Referentiebeheer, macOS Sleutelhanger, de sleutelbos op Linux), die ze versleutelt.",
     "keysFile": "Dit systeem heeft geen beveiligde opslag: je sleutels worden onversleuteld bewaard in het instellingenbestand van Armarius.",
-    "design": "Vormgeving",
-    "theme": "Thema",
     "readerColors": "Kleur van elke e-reader",
     "readerColorsHint": "Elke e-reader markeert de omslagen van de boeken die erop staan met een stip. Iedereen in het gezin kiest de kleur van de eigen e-reader.",
     "readerColorsNone": "Nog geen e-reader: sluit er een aan en hij verschijnt hier.",
     "readerColorAuto": "Automatisch",
     "colorNumber": "Kleur {{number}}",
-    "comingSoon": "Binnenkort",
-    "comingFont": "Lettertype en -grootte van de boeken",
-    "comingThemes": "Thema’s gemaakt voor Armarius, en je eigen thema, gemaakt met je AI",
-    "comingSeasons": "Seizoensthema’s (Kerstmis, Halloween…), aangeboden wanneer het zover is",
     "keyChecking": "Sleutel controleren bij {{source}}…",
     "keyAccepted": "{{source}} accepteert deze sleutel.",
     "signInHint": "Optioneel. Hardcover geeft vollediger reeksen en verschijningsdata. Aanmelden opent Hardcover in uw browser: daar geeft u toestemming en komt u terug. Niets te kopiëren.",
@@ -331,7 +325,6 @@
     "size": "Grootte van de interface",
     "sizePercent": "{{size}}%",
     "contrast": "Meer contrast",
-    "themes": "Je geïmporteerde thema's",
     "themeLight": "Licht",
     "themeDark": "Donker",
     "importTheme": "Thema importeren…",
@@ -451,7 +444,16 @@
       "reading": "Start als er een boek gelezen wordt",
       "home": "Start",
       "library": "Bibliotheek"
-    }
+    },
+    "parts": {
+      "look": "Uiterlijk",
+      "library": "Mijn bibliotheek",
+      "readers": "E-readers",
+      "sources": "Bronnen",
+      "language": "Taal en opstarten",
+      "about": "Over"
+    },
+    "advanced": "Geavanceerd"
   },
   "buy": {
     "open": "Waar te koop",

@@ -270,17 +270,11 @@
     "gbooksHint": "İsteğe bağlı, “Düzenlenecekler” tarafından kullanılır. Anahtar olmadan Google Books çoğu zaman yanıt vermeyi reddeder. Google’dan alınan ücretsiz kişisel bir anahtar bu sınırı kaldırır. Bu bilgisayarda kalır ve yalnızca Google’a gönderilir.",
     "keysVault": "Anahtarlarınız sisteminizin güvenli deposunda saklanır (Windows Kimlik Bilgileri Yöneticisi, macOS Anahtar Zinciri, Linux’ta anahtarlık); depo onları şifreler.",
     "keysFile": "Bu sistemde güvenli bir depo yok: anahtarlarınız Armarius’un ayarlar dosyasında şifrelenmeden saklanır.",
-    "design": "Tasarım",
-    "theme": "Tema",
     "readerColors": "Her okuyucunun rengi",
     "readerColorsHint": "Her e-okuyucu, içindeki kitapların kapaklarını bir noktayla işaretler. Ailedeki herkes kendi okuyucusunun rengini seçer.",
     "readerColorsNone": "Henüz e-okuyucu yok: birini takın, burada görünecek.",
     "readerColorAuto": "Otomatik",
     "colorNumber": "Renk {{number}}",
-    "comingSoon": "Yakında",
-    "comingFont": "Kitap metninin yazı tipi ve boyutu",
-    "comingThemes": "Armarius için yapılmış temalar ve yapay zekânızla yaptığınız kendi temanız",
-    "comingSeasons": "Mevsim temaları (Noel, Cadılar Bayramı…), zamanı geldiğinde sunulur",
     "keyChecking": "Anahtar {{source}} ile doğrulanıyor…",
     "keyAccepted": "{{source}} bu anahtarı kabul ediyor.",
     "signInHint": "İsteğe bağlı. Hardcover daha eksiksiz seriler ve çıkış tarihleri sağlar. Oturum açmak Hardcover’ı tarayıcınızda açar: orada onay verir ve geri dönersiniz. Kopyalanacak bir şey yok.",
@@ -331,7 +325,6 @@
     "size": "Arayüz boyutu",
     "sizePercent": "%{{size}}",
     "contrast": "Yüksek karşıtlık",
-    "themes": "İçe aktardığınız temalar",
     "themeLight": "Açık",
     "themeDark": "Koyu",
     "importTheme": "Tema içe aktar…",
@@ -451,7 +444,16 @@
       "reading": "Bir kitap okunurken ana sayfa",
       "home": "Ana sayfa",
       "library": "Kitaplık"
-    }
+    },
+    "parts": {
+      "look": "Görünüm",
+      "library": "Kitaplığım",
+      "readers": "E-kitap okuyucular",
+      "sources": "Kaynaklar",
+      "language": "Dil ve açılış",
+      "about": "Hakkında"
+    },
+    "advanced": "Gelişmiş"
   },
   "buy": {
     "open": "Nereden alınır",

@@ -10,6 +10,7 @@ import type { Filters } from "../finding";
 import { WALL_ORDERS, askIndex } from "../asking";
 import type { AuthorLine, Listed, SeriesLine } from "../questions";
 import { sayFailed } from "../messages";
+import type { SettingsPart } from "../view";
 import { conversionsAsked, sendBooks } from "../sending";
 import { BOXES, useTicking } from "../useTicking";
 
@@ -40,7 +41,8 @@ interface Props {
   lib: LibraryView | null;
   /** The readers the library knows (for their colours, and to list them when none is plugged in). */
   readers: KnownReader[];
-  onOpenSettings: () => void;
+  /** Opens a part of Settings: "My library" when there is none, the readers' colours. */
+  onOpenSettings: (part: SettingsPart) => void;
   /** Books were marked read: those books as they are now (the rest of the library is as it was). */
   onBooksChanged: (books: Book[]) => void;
   /** What a reader holds changed: the dots on the covers are worked out again. */
@@ -523,7 +525,7 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
         </header>
         <div className="banner sort-write">
           <span>{t("reader.needLibrary")}</span>
-          <button type="button" className="secondary" onClick={onOpenSettings}>
+          <button type="button" className="secondary" onClick={() => onOpenSettings("library")}>
             {t("folder.bannerAction")}
           </button>
         </div>
@@ -634,6 +636,11 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
                 {t("reader.firmware", { version: device.firmware })} {latest ? (newer(latest, device.firmware) ? t("reader.firmwareOld", { version: latest }) : t("reader.firmwareCurrent")) : ""}
               </p>
             ) : null}
+            <div>
+              <button type="button" className="link small" onClick={() => onOpenSettings("readers")}>
+                {t("settings.readerColors")}
+              </button>
+            </div>
             {device.recognised === "auto" ? null : (
               <label className="book-field reader-family">
                 <span>{t("reader.family")}</span>
@@ -702,7 +709,12 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
       {!device && readers.length ? (
         <section className="panel settings" aria-labelledby="t-known">
           <h2 id="t-known">{t("reader.known")}</h2>
-          <p className="muted">{t("reader.dotsHint")}</p>
+          <p className="muted">
+            {t("reader.dotsHint")}{" "}
+            <button type="button" className="link" onClick={() => onOpenSettings("readers")}>
+              {t("settings.readerColors")}
+            </button>
+          </p>
           <ul className="reader-known">
             {readers.map((r) => (
               <li key={r.key}>

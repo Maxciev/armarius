@@ -1,4 +1,4 @@
-/* A batch not written yet, Settings › Design (the theme, the readers' colours), the language chooser, the covers in reserve, long lists, Duplicates. */
+/* A batch not written yet, Settings (its list of parts, Look, the readers' colours), the language chooser, the covers in reserve, long lists, Duplicates. */
 
 /* a batch whose validated books are not written into the library yet */
 .batch-unwritten {
@@ -26,7 +26,81 @@
   font: inherit;
 }
 
-/* Settings › Design: the theme, each reader's colour, what is coming */
+/* Settings: the list of its parts at the side, one part shown beside it */
+.settings-layout {
+  display: grid;
+  grid-template-columns: minmax(10rem, 13rem) minmax(0, 1fr);
+  gap: var(--space-12);
+  align-items: start;
+}
+.settings-parts {
+  position: sticky;
+  top: 0;
+  padding: var(--space-4);
+}
+.settings-parts ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-1);
+}
+.settings-parts button {
+  width: 100%;
+  text-align: start;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-m);
+  padding: var(--space-4) var(--space-6);
+  min-height: 36px;
+  cursor: pointer;
+}
+.settings-parts button:hover {
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+.settings-parts button[aria-current="page"] {
+  background: var(--bg);
+  box-shadow: var(--shadow-lift);
+  font-weight: 600;
+}
+.settings-parts button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.settings-part {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  min-width: 0;
+}
+/* a narrow window: the parts in a row above the part shown */
+@media (max-width: 1000px) {
+  .settings-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .settings-parts {
+    position: static;
+  }
+  .settings-parts ul {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .settings-parts button {
+    width: auto;
+    min-height: 32px;
+  }
+}
+
+/* Settings › Look: what opens under the looks ready made (composing one's bookcase, "Advanced") */
+.look-more > summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: var(--space-3) 0;
+}
+.look-more[open] {
+  display: grid;
+  gap: var(--space-6);
+}
 .settings-sub {
   margin: var(--space-3) 0 0;
   font-size: var(--text);
@@ -117,11 +191,6 @@
 .chip-small {
   padding: var(--space-2) var(--space-5);
   font-size: var(--text-m);
-}
-.coming-soon {
-  margin: 0;
-  padding-inline-start: var(--space-10);
-  color: var(--muted);
 }
 
 /* the language chooser, in Settings and on the first screen */
