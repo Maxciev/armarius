@@ -24,7 +24,7 @@ function menuOn(shelf: Shelf, onMenu?: ShelfMenuOpener) {
 }
 
 /** A name typed for a shelf (a new one, or one renamed). */
-function NameForm({ initial = "", action, onName, onCancel, focus = true }: { initial?: string; action: string; onName: (name: string) => void; onCancel?: () => void; focus?: boolean }) {
+export function NameForm({ initial = "", action, onName, onCancel, focus = true }: { initial?: string; action: string; onName: (name: string) => void; onCancel?: () => void; focus?: boolean }) {
   const { t } = useTranslation();
   const [name, setName] = useState(initial);
   return (

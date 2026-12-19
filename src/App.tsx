@@ -443,6 +443,10 @@ function App() {
                       startSort={startSort}
                       readBook={readBook}
                       shelves={shelves}
+                      library={library}
+                      send={(ids, reader) => void actions.send(ids, reader)}
+                      lines={lines}
+                      events={events}
                       readAt={(() => {
                         const shown = bookLine.get(view.id);
                         return shown ? reading?.places[readingKey(shown)]?.fraction : undefined;

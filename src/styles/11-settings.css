@@ -21,10 +21,6 @@
   margin: 0;
   padding-inline-start: var(--space-10);
 }
-.book-authors .link,
-.book-facts .link {
-  font: inherit;
-}
 
 /* Settings › Design: the theme, each reader's colour, what is coming */
 .settings-sub {
