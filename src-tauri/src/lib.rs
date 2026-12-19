@@ -14,15 +14,17 @@ static ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc;
 /// pages of the thread that asks: this one at once, and each of rayon's threads, where the
 /// readings do most of their work, when it is free (this thread does not wait for them).
 pub(crate) fn give_back() {
-    fn collect() {
-        unsafe extern "C" {
-            fn mi_collect(force: bool);
-        }
-        // SAFETY: mimalloc's own function, which only gives back pages no allocation holds
-        unsafe { mi_collect(true) }
+    give_back_here();
+    rayon::spawn_broadcast(|_| give_back_here());
+}
+
+/// `give_back`, of this thread's pages alone.
+pub(crate) fn give_back_here() {
+    unsafe extern "C" {
+        fn mi_collect(force: bool);
     }
-    collect();
-    rayon::spawn_broadcast(|_| collect());
+    // SAFETY: mimalloc's own function, which only gives back pages no allocation holds
+    unsafe { mi_collect(true) }
 }
 
 pub mod avif;

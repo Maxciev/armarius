@@ -426,13 +426,18 @@ fn thumb_of(source: &Path, height: u32) -> Result<(image::DynamicImage, u32), St
 /// The folder of the sharp thumbnails, in the thumbnails' folder.
 const SHARP_DIR: &str = "sharp";
 /// A sharp thumbnail is made at the height its cover is drawn, in pixels of the screen, rounded up
-/// to a step of this: one asked again a little taller is not made again.
-const SHARP_STEP: u32 = 180;
+/// to a step of this: one asked again a little taller (a window widened a little) is not made
+/// again. Small, for what is decoded and kept by the window grows as the square of it: at the usual
+/// size on a 2× screen, a cover drawn 418 pixels tall is made 420 tall, not 540 (40 % fewer pixels).
+const SHARP_STEP: u32 = 60;
+/// How many sharp thumbnails are made at once: each decodes a cover, some 3 MB at a half of its
+/// size, and two keep a screen of covers under a second while leaving the rest of the computer be.
+const SHARP_AT_ONCE: usize = 2;
 /// Nor taller than this (three times the first thumbnail): the tallest cover the wall draws, at
-/// the largest size of Settings in a window of 1,280 pixels on a 2× screen, is some 930.
+/// the largest size of Settings in a window of 1,280 pixels on a 2× screen, is 898 (`window-run sharp`); one with fewer columns, wider, more.
 const SHARP_MOST: u32 = 1080;
 /// What the sharp thumbnails may take on the disk, together: past it, those not seen for longest
-/// go first (some 3,000 covers drawn 720 pixels tall).
+/// go first (some 6,000 covers at the usual size on a 2× screen, at some 40 kB each).
 const SHARP_KEPT: u64 = 256 << 20;
 /// A sharp thumbnail seen is dated again (the order in which they go) no more often than this.
 const SHARP_SEEN_AGAIN: std::time::Duration = std::time::Duration::from_secs(3600);
@@ -470,30 +475,42 @@ pub fn sharp_height(drawn: u32) -> u32 {
 pub fn sharp_thumbs(library: &Path, data: &Path, asks: &[SharpAsk], still: &(dyn Fn() -> bool + Sync)) -> AppResult<Vec<Sharp>> {
     use rayon::prelude::*;
     use std::sync::atomic::{AtomicBool, Ordering};
+    static MAKERS: OnceLock<Option<rayon::ThreadPool>> = OnceLock::new();
+    let makers = MAKERS.get_or_init(|| rayon::ThreadPoolBuilder::new().num_threads(SHARP_AT_ONCE).thread_name(|n| format!("sharp-{n}")).build().ok());
     let places = crate::folder::index::cover_places(data, &asks.iter().map(|a| a.id).collect::<Vec<_>>())?;
     let thumbs = thumbs_dir(data);
     let made = AtomicBool::new(false);
-    let answers = asks
-        .par_iter()
-        .map(|ask| {
-            let none = Sharp { id: ask.id, height: Some(0), path: None };
-            let wanted = sharp_height(ask.height);
-            let Some((folder, card_id)) = places.get(&ask.id).filter(|_| wanted > 0) else { return none };
-            let thumb = thumbs.join(crate::folder::index::thumb_name(card_id));
-            let target = sharp_of(&thumb);
-            match sharp_one(&library.join(folder).join(crate::folder::card::COVER_FILE), &thumb, &target, wanted, still) {
-                Some((height, fresh)) => {
-                    if fresh {
-                        made.store(true, Ordering::Relaxed);
+    let each = || {
+        asks.par_iter()
+            .map(|ask| {
+                let none = Sharp { id: ask.id, height: Some(0), path: None };
+                let wanted = sharp_height(ask.height);
+                let Some((folder, card_id)) = places.get(&ask.id).filter(|_| wanted > 0) else { return none };
+                let thumb = thumbs.join(crate::folder::index::thumb_name(card_id));
+                let target = sharp_of(&thumb);
+                match sharp_one(&library.join(folder).join(crate::folder::card::COVER_FILE), &thumb, &target, wanted, still) {
+                    Some((height, fresh)) => {
+                        if fresh {
+                            made.store(true, Ordering::Relaxed);
+                        }
+                        Sharp { id: ask.id, height: Some(height), path: (height > 0).then(|| target.to_string_lossy().into_owned()) }
                     }
-                    Sharp { id: ask.id, height: Some(height), path: (height > 0).then(|| target.to_string_lossy().into_owned()) }
+                    None => Sharp { id: ask.id, height: None, path: None },
                 }
-                None => Sharp { id: ask.id, height: None, path: None },
-            }
-        })
-        .collect();
+            })
+            .collect::<Vec<_>>()
+    };
+    let answers = match makers {
+        Some(makers) => makers.install(each),
+        None => each(),
+    };
     if made.into_inner() {
         keep_within(&thumbs.join(SHARP_DIR), SHARP_KEPT);
+        // (what the covers were decoded in goes back to the system: kept by mimalloc, the program
+        // held some 250 MB after a wall of 1,000 covers made sharp, instead of 70)
+        if let Some(makers) = makers {
+            makers.broadcast(|_| crate::give_back_here());
+        }
     }
     Ok(answers)
 }
@@ -1021,11 +1038,12 @@ pub(crate) mod tests {
     fn the_height_of_a_sharp_thumbnail_follows_the_cover_drawn() {
         assert_eq!(sharp_height(0), 0);
         assert_eq!(sharp_height(360), 0);
-        assert_eq!(sharp_height(361), 540);
-        // the usual size on a screen of 2× (198 pixels of the page), the largest at 1,280 pixels
-        assert_eq!(sharp_height(396), 540);
+        assert_eq!(sharp_height(361), 420);
+        // the usual size on a screen of 2× (209 pixels of the page), the largest in a window of 1,280
+        assert_eq!(sharp_height(418), 420);
         assert_eq!(sharp_height(720), 720);
-        assert_eq!(sharp_height(930), 1080);
+        assert_eq!(sharp_height(898), 900);
+        assert_eq!(sharp_height(1030), 1080);
         assert_eq!(sharp_height(5000), 1080);
     }
 
@@ -1043,20 +1061,20 @@ pub(crate) mod tests {
         assert_eq!(heights(&sharp_thumbs(&library, &data, &[ask(tall, 300), ask(small, 360)], &always).unwrap()), [Some(0), Some(0)]);
         assert!(!thumbs_dir(&data).join(SHARP_DIR).exists());
 
-        // drawn 400 pixels tall: 540; a cover of 300 pixels allows nothing sharper; one of 900
+        // drawn 400 pixels tall: 420; a cover of 300 pixels allows nothing sharper; one of 900
         // drawn 1,000 tall is made 900 tall
         let decoded = times_decoded(&cover(0));
         let answers = sharp_thumbs(&library, &data, &[ask(tall, 400), ask(small, 400), ask(square, 1000)], &always).unwrap();
-        assert_eq!(heights(&answers), [Some(540), Some(0), Some(900)]);
+        assert_eq!(heights(&answers), [Some(420), Some(0), Some(900)]);
         assert_eq!(answers[1].path, None);
         let sharp = PathBuf::from(answers[0].path.as_ref().unwrap());
         assert_eq!(sharp, thumbs_dir(&data).join(SHARP_DIR).join(index::thumb_name("card-0")));
-        assert_eq!(image::image_dimensions(&sharp).unwrap(), (180, 540));
+        assert_eq!(image::image_dimensions(&sharp).unwrap(), (140, 420));
         assert_eq!(times_decoded(&cover(0)), decoded + 1);
 
         // asked again, a little taller, or as tall as the cover allows: given as it is
         let decoded = (times_decoded(&cover(0)), times_decoded(&cover(2)));
-        assert_eq!(heights(&sharp_thumbs(&library, &data, &[ask(tall, 500), ask(square, 1080)], &always).unwrap()), [Some(540), Some(900)]);
+        assert_eq!(heights(&sharp_thumbs(&library, &data, &[ask(tall, 410), ask(square, 1080)], &always).unwrap()), [Some(420), Some(900)]);
         assert_eq!((times_decoded(&cover(0)), times_decoded(&cover(2))), decoded);
 
         // drawn taller: made again, taller
