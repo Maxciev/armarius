@@ -850,7 +850,7 @@ where
         tx.execute("DELETE FROM books WHERE id = ?1", [row.id])?;
         tx.execute("DELETE FROM files WHERE book = ?1", [row.id])?;
         find::forget(&tx, row.id, counts)?;
-        let _ = fs::remove_file(thumb_path(data, &row.uuid));
+        library::remove_thumb(&thumb_path(data, &row.uuid));
     }
     report.removed = gone.len();
     // What a book left behind when it was taken out by halves (a crash in the middle, or an earlier
@@ -1320,6 +1320,20 @@ pub fn by_id(data: &Path, id: i64) -> AppResult<Option<Location>> {
     }
 }
 
+/// Where the covers of these books are: index id → (folder relative to the library, card's id,
+/// which names the thumbnail). A book without a cover is left out.
+pub fn cover_places(data: &Path, ids: &[i64]) -> AppResult<HashMap<i64, (String, String)>> {
+    let conn = open(data)?;
+    let mut stmt = conn.prepare_cached("SELECT folder, uuid FROM books WHERE id = ?1 AND cover_mtime IS NOT NULL")?;
+    let mut out = HashMap::new();
+    for &id in ids {
+        if let Some(place) = stmt.query_row([id], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))).optional()? {
+            out.insert(id, place);
+        }
+    }
+    Ok(out)
+}
+
 /// When each book's card was last written, as the index saw it: index id → time.
 pub fn card_times(data: &Path) -> AppResult<HashMap<i64, i64>> {
     let conn = open(data)?;
@@ -1354,7 +1368,7 @@ pub fn forget(data: &Path, id: i64) -> AppResult<()> {
     find::forget(&tx, id, find::Counts::Now)?;
     tx.commit()?;
     if let Some(card_id) = card_id {
-        let _ = fs::remove_file(thumb_path(data, &card_id));
+        library::remove_thumb(&thumb_path(data, &card_id));
     }
     Ok(())
 }
@@ -1433,10 +1447,11 @@ pub fn refresh(library: &Path, data: &Path, id: i64, folder: &str) -> AppResult<
     match cover_mtime {
         Some(mtime) if !thumb_is_current(data, &card.id, mtime) => {
             fs::create_dir_all(library::thumbs_dir(data))?;
+            library::remove_sharp(&thumb);
             let _ = library::make_thumb(&dir.join(COVER_FILE), &thumb);
         }
         None => {
-            let _ = fs::remove_file(thumb);
+            library::remove_thumb(&thumb);
         }
         _ => {}
     }
@@ -1644,7 +1659,7 @@ fn read_places_in(library: &Path, data: &Path, books: &[String], authors: &[Stri
     drop(alone);
 
     for (_, card_id) in &gone {
-        let _ = fs::remove_file(thumb_path(data, card_id));
+        library::remove_thumb(&thumb_path(data, card_id));
     }
     changed.gone = gone.into_iter().map(|(id, _)| id).collect();
     if thumbs_when == Thumbs::Later {
@@ -1655,10 +1670,11 @@ fn read_places_in(library: &Path, data: &Path, books: &[String], authors: &[Stri
         match cover_mtime {
             Some(mtime) if new_cover || !thumb_is_current(data, &card_id, mtime) => {
                 fs::create_dir_all(library::thumbs_dir(data))?;
+                library::remove_sharp(&thumb);
                 let _ = library::make_thumb(&library.join(folder).join(COVER_FILE), &thumb);
             }
             None => {
-                let _ = fs::remove_file(thumb);
+                library::remove_thumb(&thumb);
             }
             _ => {}
         }

@@ -14,15 +14,17 @@ static ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc;
 /// pages of the thread that asks: this one at once, and each of rayon's threads, where the
 /// readings do most of their work, when it is free (this thread does not wait for them).
 pub(crate) fn give_back() {
-    fn collect() {
-        unsafe extern "C" {
-            fn mi_collect(force: bool);
-        }
-        // SAFETY: mimalloc's own function, which only gives back pages no allocation holds
-        unsafe { mi_collect(true) }
+    give_back_here();
+    rayon::spawn_broadcast(|_| give_back_here());
+}
+
+/// `give_back`, of this thread's pages alone.
+pub(crate) fn give_back_here() {
+    unsafe extern "C" {
+        fn mi_collect(force: bool);
     }
-    collect();
-    rayon::spawn_broadcast(|_| collect());
+    // SAFETY: mimalloc's own function, which only gives back pages no allocation holds
+    unsafe { mi_collect(true) }
 }
 
 pub mod avif;
@@ -52,7 +54,7 @@ use serde::Serialize;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use tauri::{AppHandle, Emitter, Manager, State};
 
 /// Armarius's data folder. The ARMARIUS_DATA_DIR variable selects another one
@@ -66,7 +68,10 @@ fn data_dir(app: &AppHandle) -> AppResult<PathBuf> {
 
 /// Lets the interface display the thumbnails of this folder, and only those.
 fn allow_thumbs(app: &AppHandle, data: &Path) {
-    let _ = app.asset_protocol_scope().allow_directory(library::thumbs_dir(data), false);
+    let scope = app.asset_protocol_scope();
+    let _ = scope.allow_directory(library::thumbs_dir(data), false);
+    // (and the sharp thumbnails, in their folder within it)
+    let _ = scope.allow_directory(library::sharp_dir(data), false);
 }
 
 fn join_error(e: impl std::fmt::Display) -> AppError {
@@ -398,6 +403,17 @@ async fn book_details(app: AppHandle, id: i64) -> AppResult<folder::edit::Detail
 async fn book_cover(app: AppHandle, id: i64) -> AppResult<tauri::ipc::Response> {
     let data = data_dir(&app)?;
     tauri::async_runtime::spawn_blocking(move || Ok(tauri::ipc::Response::new(folder::edit::cover(&library_folder(&data)?, &data, id)?))).await.map_err(join_error)?
+}
+
+/// The sharp thumbnails of the covers the window draws taller than their first thumbnail, asked
+/// once the wall stopped (see `library::sharp_thumbs`). A question supersedes the one before: what
+/// that one had still to make is not made (its books are answered `height: null`).
+#[tauri::command]
+async fn covers_sharp(app: AppHandle, asks: Vec<library::SharpAsk>) -> AppResult<Vec<library::Sharp>> {
+    static ASKED: AtomicU64 = AtomicU64::new(0);
+    let this = ASKED.fetch_add(1, Ordering::SeqCst) + 1;
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || library::sharp_thumbs(&library_folder(&data)?, &data, &asks, &|| ASKED.load(Ordering::SeqCst) == this)).await.map_err(join_error)?
 }
 
 /// Notes a gesture in the journal of gestures (`folder/undo.rs`), what Ctrl+Z takes back. A
@@ -2101,6 +2117,7 @@ pub fn run() {
             opened_files,
             book_details,
             book_cover,
+            covers_sharp,
             book_update,
             book_set_cover,
             avif_picture,

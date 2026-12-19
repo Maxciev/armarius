@@ -1,10 +1,11 @@
-import { memo, useContext, useState } from "react";
+import { memo, useContext, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Book, LibraryView } from "../types";
 import { ReaderDots, readerInitial, readerLabel } from "../readers";
 import { cycleOf, fmtIndex, thumbUrl, year } from "../library";
 import { itemProps, menuPoint, type ListHandlers, type ListPlace, type Point } from "../bookList";
 import { pressBook } from "../dragging";
+import { useSharp } from "../sharp";
 
 interface Props {
   /** Where the thumbnail is; or `src`, the thumbnail's address already made. */
@@ -39,10 +40,14 @@ export function defaultSubtitle(book: Book): string {
  */
 export const BookCard = memo(function BookCard({ lib, src: given, book, subtitle, badge, dotColor, onOpen, onMenu, index, tabStop, chosen, handlers, pickable }: Props) {
   const { t } = useTranslation();
-  const src = given !== undefined ? given : lib ? thumbUrl(lib, book) : null;
   // a thumbnail not made yet (they are made after the library opens) shows the title until its
-  // address changes, once it is made
+  // address changes, once it is made; a sharp picture that cannot be shown leaves the first one
   const [failed, setFailed] = useState<string | null>(null);
+  const plain = given !== undefined ? given : lib ? thumbUrl(lib, book) : null;
+  // drawn taller than its thumbnail (a screen of 2×, a large size): a sharp picture in its place, once made
+  const coverRef = useRef<HTMLSpanElement>(null);
+  const sharp = useSharp(coverRef, book.id, plain);
+  const src = sharp && failed !== sharp ? sharp : plain;
   const item = handlers && index !== undefined ? itemProps(book, { index, stop: !!tabStop, chosen: !!chosen } satisfies ListPlace, handlers) : undefined;
   const cycle = cycleOf(book);
   // the e-readers that hold this book, each with its colour
@@ -73,7 +78,7 @@ export const BookCard = memo(function BookCard({ lib, src: given, book, subtitle
         .filter(Boolean)
         .join("\n")}
     >
-      <span className="cover">
+      <span className="cover" ref={coverRef}>
         {src && failed !== src ? <img src={src} alt="" loading="lazy" decoding="async" draggable={false} onError={() => setFailed(src)} /> : <span className="cover-missing">{book.title}</span>}
         {badge ? <span className="badge">{badge}</span> : null}
         {pickable ? (
