@@ -126,7 +126,6 @@ Done in the code, checked in a browser or on made-up libraries (the journal has 
 
 ### Simpler (0.9)
 
-- Settings: a list of its parts, one shown at a time; looks ready made before the swatches; importing a theme and "Make your own with your AI" under "Advanced" (50).
 - The first minute: where are your books, what Armarius found, which bookcase (52).
 
 ### Seen and reached by everyone (0.9)

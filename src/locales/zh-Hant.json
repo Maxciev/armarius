@@ -260,17 +260,11 @@
     "gbooksHint": "選用，由「待整理」使用。沒有金鑰時，Google Books 多半拒絕回應。Google 提供的免費個人金鑰可解除此限制。金鑰保存在這台電腦上，只會傳送給 Google。",
     "keysVault": "您的金鑰保存在系統的安全儲存區中（Windows 認證管理員、macOS 鑰匙圈、Linux 金鑰圈），並由系統加密。",
     "keysFile": "此系統沒有安全儲存區：您的金鑰以未加密的方式保存在 Armarius 的設定檔中。",
-    "design": "外觀",
-    "theme": "主題",
     "readerColors": "每台閱讀器的顏色",
     "readerColorsHint": "每台電子閱讀器都會在它所含書籍的封面上標一個圓點。家裡每個人都可以為自己的閱讀器選顏色。",
     "readerColorsNone": "還沒有閱讀器：連接一台，它就會出現在這裡。",
     "readerColorAuto": "自動",
     "colorNumber": "顏色 {{number}}",
-    "comingSoon": "即將推出",
-    "comingFont": "書籍內文的字型和字級",
-    "comingThemes": "為 Armarius 製作的主題，以及用你的 AI 製作的專屬主題",
-    "comingSeasons": "節日主題（聖誕、萬聖節……），時候到了再提供",
     "keyChecking": "正在向 {{source}} 驗證金鑰…",
     "keyAccepted": "{{source}} 接受此金鑰。",
     "signInHint": "選用。Hardcover 能提供更完整的系列和出版日期。登入時會在瀏覽器中開啟 Hardcover：在那裡同意後返回即可，不必複製任何內容。",
@@ -321,7 +315,6 @@
     "size": "介面大小",
     "sizePercent": "{{size}}%",
     "contrast": "高對比",
-    "themes": "你匯入的主題",
     "themeLight": "淺色",
     "themeDark": "深色",
     "importTheme": "匯入主題…",
@@ -441,7 +434,16 @@
       "reading": "有在讀的書時顯示首頁",
       "home": "首頁",
       "library": "書庫"
-    }
+    },
+    "parts": {
+      "look": "外觀",
+      "library": "我的書庫",
+      "readers": "電子書閱讀器",
+      "sources": "來源",
+      "language": "語言與啟動",
+      "about": "關於"
+    },
+    "advanced": "進階"
   },
   "buy": {
     "open": "在哪裡購買",

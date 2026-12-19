@@ -260,17 +260,11 @@
     "gbooksHint": "任意です。「整理待ち」で使われます。キーがないと、Google Books はほとんどの場合応答を拒否します。Google の無料の個人用キーでこの制限がなくなります。キーはこのコンピューターに保存され、Google にのみ送信されます。",
     "keysVault": "キーはシステムの安全な保管場所（Windows の資格情報マネージャー、macOS のキーチェーン、Linux のキーリング）に暗号化して保存されます。",
     "keysFile": "このシステムには安全な保管場所がないため、キーは Armarius の設定ファイルに暗号化されずに保存されます。",
-    "design": "デザイン",
-    "theme": "テーマ",
     "readerColors": "各リーダーの色",
     "readerColorsHint": "各電子書籍リーダーは、入っている本の表紙に点で印を付けます。家族それぞれが自分のリーダーの色を選べます。",
     "readerColorsNone": "まだリーダーがありません。接続するとここに表示されます。",
     "readerColorAuto": "自動",
     "colorNumber": "色 {{number}}",
-    "comingSoon": "近日公開",
-    "comingFont": "本文のフォントとサイズ",
-    "comingThemes": "Armarius 用のテーマと、あなたの AI で作る独自のテーマ",
-    "comingSeasons": "季節のテーマ（クリスマス、ハロウィンなど）、その時期にご提案",
     "keyChecking": "{{source}} にキーを確認しています…",
     "keyAccepted": "{{source}} はこのキーを受け付けました。",
     "signInHint": "任意です。Hardcover を使うと、シリーズがより完全になり、発売日もわかります。サインインするとブラウザーで Hardcover が開きます。そこで許可して戻るだけで、コピーするものはありません。",
@@ -321,7 +315,6 @@
     "size": "画面の大きさ",
     "sizePercent": "{{size}}%",
     "contrast": "高コントラスト",
-    "themes": "読み込んだテーマ",
     "themeLight": "ライト",
     "themeDark": "ダーク",
     "importTheme": "テーマを読み込む…",
@@ -441,7 +434,16 @@
       "reading": "読書中の本があればホーム",
       "home": "ホーム",
       "library": "ライブラリ"
-    }
+    },
+    "parts": {
+      "look": "外観",
+      "library": "マイライブラリ",
+      "readers": "電子書籍リーダー",
+      "sources": "情報源",
+      "language": "言語と起動",
+      "about": "このアプリについて"
+    },
+    "advanced": "詳細"
   },
   "buy": {
     "open": "購入先",
