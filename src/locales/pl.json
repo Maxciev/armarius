@@ -1004,7 +1004,8 @@
     "cycleNumber": "Nr w cyklu",
     "added": "Dodano",
     "formats": "Formaty",
-    "resize": "Przeciągnij, aby zmienić szerokość kolumny „{{column}}” (dwuklik: zwykłe szerokości)"
+    "resize": "Przeciągnij, aby zmienić szerokość kolumny „{{column}}” (dwuklik: zwykłe szerokości)",
+    "away": "Teraz brak miejsca w tabeli: wróci, gdy okno będzie szersze"
   },
   "collect": {
     "open": "Uporządkuj książki z mojej biblioteki…",

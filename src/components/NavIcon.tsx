@@ -2,6 +2,8 @@
 // 24), one colour (the text's, or the accent's for the page open). Each is the entry's sign only:
 // hidden from screen readers, the entry's words name it.
 
+import type { ButtonHTMLAttributes, ReactNode } from "react";
+
 const PATHS = {
   home: (
     <>
@@ -92,5 +94,26 @@ export function NavIcon({ name }: { name: NavIconName }) {
     <svg className="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       {PATHS[name]}
     </svg>
+  );
+}
+
+/**
+ * One page of the menu: its sign, its name, how many it holds. In the narrow column (`narrow.ts`)
+ * the name and the count are for the screen reader, and the name is shown under the pointer.
+ */
+export function NavEntry({
+  active,
+  rail,
+  icon,
+  name,
+  count,
+  className = "nav-item",
+  ...button
+}: { active: boolean; rail: boolean; icon: NavIconName; name: ReactNode; count?: ReactNode } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, "name">) {
+  return (
+    <button type="button" className={active ? `${className} active` : className} title={rail && typeof name === "string" ? name : undefined} {...button}>
+      <NavIcon name={icon} />
+      <span className="nav-name">{name}</span> <span className="count">{count}</span>
+    </button>
   );
 }
