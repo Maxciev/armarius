@@ -18,6 +18,8 @@ interface Props {
   onLibraryChanged: () => void;
   /** Opens a book in Armarius's reader: the surest way to tell two books apart. */
   onRead: (book: Book) => void;
+  /** How many cases were found: the page says it in its first lines. */
+  onFound?: (cases: number) => void;
 }
 
 const REASONS: Record<string, string> = { sameFile: "dup.reasonSameFile", sameTitleAuthor: "dup.reasonSameTitleAuthor", sameIsbn: "dup.reasonSameIsbn" };
@@ -32,7 +34,7 @@ const keyOf = (group: DuplicateGroup) => group.books.map((twin) => twin.book.id)
  * chosen in the comparison; the others' folders go to the recycle bin) or says they are not the
  * same book. Nothing is removed without the user's word.
  */
-export function Duplicates({ lib, events, onLibraryChanged, onRead }: Props) {
+export function Duplicates({ lib, events, onLibraryChanged, onRead, onFound }: Props) {
   const { t, i18n } = useTranslation();
   const [groups, setGroups] = useState<DuplicateGroup[] | null>(null);
   // case → the book the user chose to keep, when it is not the one proposed
@@ -44,11 +46,15 @@ export function Duplicates({ lib, events, onLibraryChanged, onRead }: Props) {
 
   const load = useCallback(async () => {
     try {
-      setGroups(await invoke<DuplicateGroup[]>("duplicates_find"));
+      const found = (await invoke<DuplicateGroup[] | null>("duplicates_find")) ?? [];
+      setGroups(found);
+      onFound?.(found.length);
     } catch (e) {
       setError(e);
       setGroups([]);
+      onFound?.(0);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the page gives a new `onFound` at each drawing, which does the same
   }, []);
   // (looked for again when the library is read again, and when books come or go)
   useEffect(() => {
@@ -111,10 +117,14 @@ export function Duplicates({ lib, events, onLibraryChanged, onRead }: Props) {
       full: () => invoke<ArrayBuffer>("book_cover", { id: twin.book.id }),
     }));
 
+  // none found: nothing is shown (what is at nought is not, on "To organize")
+  if (!error && !groups?.length) return null;
   return (
     <section className="panel" aria-labelledby="t-duplicates">
       <div className="section-head">
-        <h2 id="t-duplicates">{t("nav.duplicates")}</h2>
+        <h2 id="t-duplicates" tabIndex={-1}>
+          {t("nav.duplicates")}
+        </h2>
         {groups?.length ? <span className="muted small">{t("dup.count", { count: groups.length, n: nf.format(groups.length) })}</span> : null}
       </div>
       <p className="muted">{t("dup.intro")}</p>
@@ -123,7 +133,6 @@ export function Duplicates({ lib, events, onLibraryChanged, onRead }: Props) {
           {errorMessage(error)}
         </p>
       ) : null}
-      {groups && groups.length === 0 && !error ? <p>{t("dup.none")}</p> : null}
       {groups?.map((group) => {
         const key = keyOf(group);
         const chosen = picked[key] ?? group.keep;

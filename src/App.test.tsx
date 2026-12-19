@@ -1135,7 +1135,7 @@ describe("each page asks its own question (session 26)", () => {
     const backend = new Backend(madeUpBooks(600).map((b) => ({ ...b, organized: b.id > 450 })));
     const { user } = await open(backend);
     await user.click(nav("To organize"));
-    await user.click(await screen.findByRole("button", { name: "Organize books of my library…" }));
+    await user.click(await screen.findByRole("button", { name: "Organize…" }));
     // (the books never gone through, the last added first; the lines of the rows shown only)
     await waitFor(() => expect(backend.asked("library_ask").some((args) => (args.question as { filters: { organized?: boolean } }).filters.organized === false)).toBe(true));
     await waitFor(() => expect(screen.getAllByRole("checkbox").length).toBeGreaterThan(10));

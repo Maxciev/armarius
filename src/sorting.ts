@@ -553,6 +553,27 @@ export function chosenCover(d: Decision, choice: BookChoice): string {
   return choice.cover ?? d.coverRecommended ?? "current";
 }
 
+/**
+ * The engine's alerts that only say what the sources did not have (no summary, no better cover):
+ * the book is left as it is there, and nothing in what is proposed is in doubt. Every other alert
+ * ("please check", "choose it yourself", and any the engine adds later) makes a book doubtful.
+ */
+export const SAID_ONLY: readonly string[] = ["noSummary", "noSummaryInLanguage", "noBetterCover", "noHdBest", "noHdSmall", "wookCoversOnly", "wookHd"];
+
+/**
+ * A book of a batch is certain, and accepted with the others in one gesture ("Accept the 41
+ * certain"), when it is still to check, no question of its title is left open, and every alert
+ * the engine raised about it only says what the sources did not have (`SAID_ONLY`). What the
+ * user chose for it already (a cover, a value typed) is kept. A book whose number in the library
+ * is lost (`placed`) is never certain: it cannot be written.
+ */
+export function isCertain(batch: ReviewBatch, d: Decision): boolean {
+  if (choiceOf(batch, d.id).status !== "pending") return false;
+  if (batch.inLibrary && batch.inLibrary[String(d.id)] === undefined) return false;
+  if (d.titleQuestion && !d.titleQuestion.decided) return false;
+  return d.flags.every((f) => SAID_ONLY.includes(f.code));
+}
+
 /** Fields that change, in a few words, for the list of books. */
 export function changeSummary(t: TFunction, d: Decision): string {
   const keys = fieldRows(t, d)

@@ -1126,7 +1126,7 @@ Made to cut the way from 0.8 to 0.9 into its sessions, on `main` at `1a661c4` (v
 | At 900 by 600 the menu shows six of its nine pages, and nothing says the others are scrolled to; the Library's buttons take two lines; the table's title, author and series are one to four letters | `Sidebar.tsx`, `BookTable.tsx:29` | 55 (**done**) |
 | Settings is 6,763 px long, eight windows, with 137 controls; the first screen is some thirty swatches | `SettingsPage.tsx` | 50 |
 | A book's page: "Edit" and "Read" are both drawn as the main button; "Attach a file…" and "Convert" sit unaligned in the facts; a tag does nothing when clicked, though each has its page since session 36; identifiers are raw ("isbn: 978…") | `BookPage.tsx:485-515`, `:724`, `:742` | 49 |
-| "To organize" offers everyone "a batch prepared outside Armarius (a folder containing “cand”)", which only the reference scripts make | `SortPage.tsx`, `sort.bridge` in the 17 languages | 51 |
+| "To organize" offers everyone "a batch prepared outside Armarius (a folder containing “cand”)", which only the reference scripts make | `SortPage.tsx`, `sort.bridge` in the 17 languages | 51 (**done**) |
 | When a page is changed from the menu the focus falls on the body: the keyboard starts again from the top **[seen]** | `App.tsx`, `useNavigation.ts` | 56 |
 | The focus kept inside a dialog is written five times | `EditDialog`, `MergeDialog`, `TagsPage`, `WallpaperImport`, `CoverViewer` | 56 |
 | The titles ask for Literata and are drawn in Georgia, which a Linux desktop seldom has. Literata's bold Latin file is 22 kB | `--font-title` in `src/styles/01-values.css` (`App.css` until session 47) | 48 (**done**) |
@@ -1201,7 +1201,7 @@ The rules:
 | 48 | The look: light theme, buttons, menu, titles (**done**, 2026-12-19: way A, "the sheet") | `src/styles/` (values, controls, menu), `Sidebar.tsx`, new icons | 47 |
 | 49 | A book's page | `BookPage.tsx`, its styles | 48 |
 | 50 | Settings | `SettingsPage.tsx`, `ReaderPage.tsx` (the readers' colours), `Palette.tsx`, their styles | 48 |
-| 51 | "To organize" | `SortPage.tsx`, `SortCollect.tsx`, `SortBook.tsx`, their styles | 48 |
+| 51 | "To organize" (**done**, 2026-12-19) | `SortPage.tsx`, `SortCollect.tsx`, `SortBook.tsx`, their styles | 48 |
 | 52 | The first minute | `Pages.tsx` (`Welcome`), `LibraryChooser.tsx`, `AdoptResult.tsx`, the empty pages | 50, 53 |
 | 53 | The bookcase readable (**done**, 2026-12-19: the title under the cover, before the board) | `themes.ts`, `textures.ts`, the bookcase's styles | 48 |
 | 54 | Sharp covers (**done**, 2026-12-19) | `library.rs`, `folder/index.rs`, `lib.rs`, `src/library.ts`, `BookCard.tsx` | 44, 45 |
@@ -1398,6 +1398,8 @@ What Armarius does that others do not, behind a page of explanations. Look first
 - "Open a batch folder…" is in the palette alone.
 
 Done when: from the page to fifty books written takes five clicks when nothing is doubtful, counted in a test of the window; the page says how to take it back, and it is taken back in the test.
+
+**Done on 2026-12-19** (see the journal, "To organize"). **The page** is a panel of what can be done, one line and one button each: the books never organized ("Organize…"), the small covers ("Enhance these 14 covers"), the duplicates ("See them", to the list below); a line at nought is not drawn, and when all are, one sentence says every book is organized. The page's explanations, the bridge to the reference scripts and "Open a batch folder…" are gone; that one is in the palette alone ("To organize › Open a batch folder…"). **Organize** ticks the next fifty of the books not organized (the last added first, `NEXT` in `SortCollect.tsx`), the others a tick away; its button stands at the top. Once three books are looked up the time left is said ("About 4 minutes left"). **What is certain** is written in `isCertain` (`sorting.ts`): still to check, still in the library, no title question open, and no alert but those that only say what is missing (`SAID_ONLY`: no summary, no better cover, no HD scan…); five tests hold it. "Accept the 45 certain books" validates them in one gesture; they are marked "Certain" in the queue; nothing is written before "Write". The arrows, Home and End go from one book to the next in the queue. "Write" is shown once a book is validated. **Taken back**: the banner of a batch written says the earlier cards and covers are kept and offers "Take the 50 books back", which takes each back as "Revert" does (`sort_revert`, book by book: no new command, and not a Ctrl+Z gesture). **Counted** in `src/organize.test.tsx` (new, six tests): from the page to fifty books written is **four clicks**, then the fifty taken back. **N2's table** "What changes" has four columns, the source under the proposed value, the column "your own" only while typing: 747 → 558 px in its 558 in German at 1,280. Looked at in light, dark and oak, 1,280 × 820 and 900 × 600, English and German, in a browser (`D:/Armarius/work/s51/pictures/`). **Not done**: the application's window; a real batch looked up (the time left not seen live); Arabic and the CJK languages looked at.
 
 ### 52. The first minute
 
