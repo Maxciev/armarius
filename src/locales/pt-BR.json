@@ -1414,8 +1414,6 @@
   },
   "work": {
     "title": "Em andamento",
-    "watched": "Pasta da biblioteca vigiada",
-    "watchedHint": "Um livro adicionado, alterado ou removido da pasta fora do Armarius aparece sozinho.",
     "watchFailing": "Não foi possível ler o que mudou na pasta da biblioteca; o Armarius tentará de novo em breve",
     "reading": "Lendo a pasta da biblioteca",
     "thumbnails": "Criando as miniaturas",

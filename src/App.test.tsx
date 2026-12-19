@@ -692,11 +692,12 @@ describe("what is being done, in one place", () => {
     const addDone = backend.hold("library_add");
     const { user, container } = await open(backend);
 
-    // the folder read again by hand, from the one place: shown at once, before the Rust side
-    // says how far it is (before, nothing showed until it ended)
-    await user.click(within(underWay()).getByRole("button", { name: "Read the folder again" }));
+    // the folder read again by hand (from the palette: a folder watched as it should be says
+    // nothing in the menu), shown at once in the one place, before the Rust side says how far it
+    // is (before, nothing showed until it ended)
+    await user.keyboard("{Control>}k{/Control}");
+    await user.click(await screen.findByRole("option", { name: /Read the folder again/ }));
     expect(within(underWay()).getByText("Reading the library folder")).toBeTruthy();
-    expect(within(underWay()).getByRole("button", { name: "Read the folder again" })).toHaveProperty("disabled", true);
     expect(within(underWay()).getByRole("progressbar", { name: "Reading the library folder" }).getAttribute("value")).toBeNull();
     // then its bar moves as the opening's does ("library-reading", sent by `rescan_library`)
     await act(() => backend.emit("library-reading", { step: "cards", done: 6, total: 24 }));
@@ -863,17 +864,18 @@ describe("what is being done, in one place", () => {
     expect(await screen.findByText("5 checked · 1 not found · 2 errors")).toBeTruthy();
   });
 
-  it("the folder: watched, or not and why, with “Read the folder again” beside it", async () => {
+  it("the folder: nothing said while it is watched; when it is not, why, with “Read the folder again” beside it", async () => {
     const backend = new Backend();
     backend.view = () => ({ folder: "D:/Books", folderReachable: true, importedAt: 1, thumbsDir: "D:/Data/thumbs", books: backend.books.length, loadMs: 1, watch: { watched: true } });
     backend.answer("rescan_library", () => ({ view: backend.view(), report: scanned }));
     const { user } = await open(backend);
-    expect(within(underWay()).getByText("Library folder watched")).toBeTruthy();
+    // watched as it should be: nothing to say, so nothing in the menu
+    expect(within(underWay()).queryByRole("status")).toBeNull();
+    expect(within(underWay()).queryByRole("button", { name: "Read the folder again" })).toBeNull();
 
     // the system stops watching it: said where it was, and read out
     await act(() => backend.emit("library-watch", { watched: false, notWatched: { code: "watchRefused", detail: "too many folders" } }));
     const place = underWay();
-    expect(within(place).queryByText("Library folder watched")).toBeNull();
     // (its own line is read out when it changes)
     expect(within(place).getByRole("status").textContent).toMatch(/cannot be watched.*too many folders/);
 

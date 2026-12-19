@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "re
 import { useTranslation } from "react-i18next";
 import { putAway, seen, forgetAll, useSaid, type Next, type Said } from "../messages";
 import { OVER, useDismiss } from "../popover";
+import { NavIcon } from "./NavIcon";
 
 /**
  * How long a message stays at the bottom of the page: longer for a failure. It stays in the list,
@@ -149,6 +150,7 @@ export function SaidList({ actions = [] }: { actions?: Next[] }) {
   return (
     <div className="said-list-box" ref={box}>
       <button ref={button} type="button" className="nav-item said-button" aria-expanded={open} aria-controls="said-list" onClick={() => (open ? close() : setOpen(true))}>
+        <NavIcon name="messages" />
         <span>{t("said.title")}</span>{" "}
         {unseen ? (
           <span className="said-unseen" title={t("said.unseen", { n: unseen })}>

@@ -1345,8 +1345,6 @@
   },
   "work": {
     "title": "Under way",
-    "watched": "Library folder watched",
-    "watchedHint": "A book added, changed or removed in the folder from outside Armarius shows by itself.",
     "watchFailing": "What changed in the library folder could not be read; Armarius will try again shortly",
     "reading": "Reading the library folder",
     "thumbnails": "Making the thumbnails",

@@ -1,6 +1,8 @@
 // What is being done in the background, as the window shows it (see `underWay.ts`): at the bottom
 // of the menu, the same on every page. One thing being done takes one line; several make a list.
-// Under them, the library folder: watched, or not and why, with "Read the folder again".
+// Under them, the library folder, only when there is something to say of it (out of reach, its
+// reading failed, not watched), with "Read the folder again" beside it. A folder watched as it
+// should be says nothing here: "Read the folder again" is then in the palette and in Settings.
 
 import { useEffect, useRef } from "react";
 import { invoke } from "@tauri-apps/api/core";
@@ -146,15 +148,15 @@ function useCoversSaid(line: EnhanceLine) {
   }, [busy, line, t, i18n.language]);
 }
 
-/** The library folder: is it watched, can it be reached, did its reading fail, was the index made again. */
-function folderState(t: TFunction, lib: LibraryView, watch: WatchState | null): { text: string; tone: "ok" | "warn" | "error"; hint?: string } | null {
+/** What there is to say of the library folder (out of reach, its reading failed, the index made again, not watched): nothing when all is well. */
+function folderState(t: TFunction, lib: LibraryView, watch: WatchState | null): { text: string; tone: "warn" | "error" } | null {
   if (!lib.folderReachable) return { text: t("folder.unreachable"), tone: "error" };
   if (lib.readingFailed) return { text: t("folder.readingFailed", { detail: errorMessage(lib.readingFailed) }), tone: "error" };
   if (lib.indexRemade) return { text: errorMessage(lib.indexRemade), tone: "warn" };
   if (!watch) return null;
   if (watch.notWatched) return { text: errorMessage(watch.notWatched), tone: "warn" };
   if (watch.readingFailed) return { text: `${t("work.watchFailing")} (${errorMessage(watch.readingFailed)})`, tone: "warn" };
-  return watch.watched ? { text: t("work.watched"), tone: "ok", hint: t("work.watchedHint") } : null;
+  return null;
 }
 
 interface Props {
@@ -191,8 +193,9 @@ export function UnderWay({ lib, watch, onReadAgain, readBusy }: Props) {
   const told = lines.length ? `${t("work.title")}: ${lines.map((l) => l.what).join(", ")}` : "";
 
   if (!lib && !lines.length) return null;
+  // (with nothing to say the place stays, for what will be read out in it, but draws nothing)
   return (
-    <section className="under-way" aria-label={t("work.title")}>
+    <section className={lines.length || folder ? "under-way" : "under-way under-way-quiet"} aria-label={t("work.title")}>
       <p className="sr-only" aria-live="polite">
         {told}
       </p>
@@ -230,13 +233,11 @@ export function UnderWay({ lib, watch, onReadAgain, readBusy }: Props) {
           ))}
         </ul>
       ) : null}
-      {lib ? (
-        <div className={folder ? `work-folder work-folder-${folder.tone}` : "work-folder"}>
-          {folder ? (
-            <span className="work-folder-state" role="status" title={folder.hint}>
-              {folder.text}
-            </span>
-          ) : null}
+      {lib && folder ? (
+        <div className={`work-folder work-folder-${folder.tone}`}>
+          <span className="work-folder-state" role="status">
+            {folder.text}
+          </span>
           <button type="button" className="link work-read-again" onClick={onReadAgain} disabled={readBusy}>
             {t("foot.rescan")}
           </button>

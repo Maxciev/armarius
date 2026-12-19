@@ -22,7 +22,12 @@
 
 .sidebar-bottom {
   padding: var(--space-4) var(--space-8) var(--space-6);
-  border-top: 1px solid var(--line-strong);
+}
+
+/* in the plain themes what stands out of the column (the search box, the page open) is of the
+   sheet: the page open is a tab of it */
+:root:not([data-skin]) .sidebar {
+  --surface: var(--bg);
 }
 
 .brand {
@@ -46,10 +51,14 @@
   align-items: center;
   gap: var(--space-4);
   background: var(--surface);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-l);
-  padding: var(--space-5) var(--space-6);
+  border: 1px solid transparent;
+  border-radius: var(--radius-m);
+  padding: var(--space-4) var(--space-6);
   color: var(--muted);
+}
+/* (on wood, metal or paper the box keeps its edge) */
+:root[data-skin] .search {
+  border-color: var(--line-strong);
 }
 
 .search:focus-within {
@@ -77,7 +86,7 @@
 .nav-item {
   width: 100%;
   display: flex;
-  justify-content: space-between;
+  gap: var(--space-5);
   align-items: center;
   text-align: start;
   background: transparent;
@@ -94,7 +103,17 @@
 
 .nav-item.active {
   background: var(--surface);
+  box-shadow: var(--shadow-lift);
   font-weight: 600;
+}
+
+/* each entry's sign: in the column's quieter ink, in the accent for the page open */
+.nav-icon {
+  flex: none;
+  color: var(--muted);
+}
+.nav-item.active .nav-icon {
+  color: var(--sidebar-accent, var(--accent));
 }
 
 /* books dragged from the wall or the table: where they can be dropped, and where they are over */
@@ -152,9 +171,13 @@
   cursor: default;
 }
 
+/* how many: after the words, small and quiet, the figures of one width */
 .count {
+  margin-inline-start: auto;
   color: var(--muted);
-  font-weight: 500;
+  font-size: var(--text-s);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
 }
 
 .foot-label {
@@ -187,6 +210,6 @@
 
 .nav-separator {
   height: 1px;
-  margin: var(--space-4) var(--space-4);
+  margin: var(--space-4) var(--space-6);
   background: var(--line-strong);
 }

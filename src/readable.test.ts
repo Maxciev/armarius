@@ -372,7 +372,6 @@ const NO_WORDS: Record<string, string> = {
   ".nav-separator": "a rule between the menu's parts",
   ".col-resize::after": "the handle between two columns",
   ".col-resize:hover::after, .col-resize:focus-visible::after": "the handle between two columns",
-  ".work-folder-ok .work-folder-state::before": "a dot beside the words, which say it",
   '.cover-choice[aria-checked="true"] .cover-pick::before': "the round mark of the cover chosen, beside its words",
   ".color-pick": "the colour field, unseen over its swatch",
   ".pick:hover": "the circle to choose a book, on its cover: its mark is drawn in its own colours",
@@ -444,7 +443,10 @@ function measured(rules: Rule[]): Rule[] {
 /** Whether a block applies in this theme (a rule of the themes, of the terminal, of the dark…). */
 function appliesIn(rule: Rule, theme: Theme): boolean {
   const s = rule.selector;
-  if (/\[data-skin/.test(s) && !theme.skin) return false;
+  // (a block of the plain themes only, as the sheet and its column: not on a bookcase)
+  const plainOnly = /:root:not\(\[data-skin\]\)/.test(s);
+  if (plainOnly && theme.skin) return false;
+  if (!plainOnly && /\[data-skin/.test(s) && !theme.skin) return false;
   if (/\[data-skin="terminal"\]/.test(s) && theme.name !== "terminal") return false;
   if (/:root:not\(\[data-theme="light"\]\)|\[data-theme="dark"\]/.test(s) || rule.media?.includes("prefers-color-scheme")) return false;
   if (/\[data-contrast="high"\]/.test(s) && !theme.name.includes(" high")) return false;

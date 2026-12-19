@@ -1276,8 +1276,6 @@
   },
   "work": {
     "title": "진행 중",
-    "watched": "서재 폴더 감시 중",
-    "watchedHint": "Armarius 밖에서 폴더에 추가·변경·삭제된 책은 저절로 나타납니다.",
     "watchFailing": "서재 폴더에서 바뀐 내용을 읽지 못했습니다. Armarius가 곧 다시 시도합니다",
     "reading": "서재 폴더를 읽는 중",
     "thumbnails": "미리보기 이미지를 만드는 중",

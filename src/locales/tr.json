@@ -1345,8 +1345,6 @@
   },
   "work": {
     "title": "Sürüyor",
-    "watched": "Kitaplık klasörü izleniyor",
-    "watchedHint": "Klasöre Armarius dışından eklenen, değiştirilen ya da kaldırılan bir kitap kendiliğinden görünür.",
     "watchFailing": "Kitaplık klasöründe değişenler okunamadı; Armarius birazdan yeniden deneyecek",
     "reading": "Kitaplık klasörü okunuyor",
     "thumbnails": "Küçük resimler hazırlanıyor",

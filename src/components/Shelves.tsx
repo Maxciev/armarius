@@ -8,6 +8,7 @@ import { confirmFirst } from "../dialogs";
 import { OVER, useDismiss } from "../popover";
 import { ActiveFilters } from "./FindControls";
 import { menuPoint, type Point } from "../bookList";
+import { NavIcon } from "./NavIcon";
 
 /** A right click (or the menu key) on a shelf's name: its menu. */
 export type ShelfMenuOpener = (shelf: Shelf, at: Point) => void;
@@ -80,6 +81,7 @@ export function ShelvesNav({ shelves, active, onAll, onOpen, onMenu, dropOn, dro
     <>
       <li>
         <button type="button" className={active === "all" || (active !== null && !pinned.some((s) => s.id === active)) ? "nav-item active" : "nav-item"} onClick={onAll} {...dropOnAll}>
+          <NavIcon name="shelves" />
           {t("shelves.title")} <span className="count">{shelves.length ? number.format(shelves.length) : ""}</span>
         </button>
       </li>
@@ -93,6 +95,7 @@ export function ShelvesNav({ shelves, active, onAll, onOpen, onMenu, dropOn, dro
             title={shelf.name}
             {...dropOn?.(shelf)}
           >
+            <NavIcon name="shelf" />
             <bdi>{shelf.name}</bdi> <span className="count">{number.format(shelf.books.length)}</span>
           </button>
         </li>

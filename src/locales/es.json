@@ -1414,8 +1414,6 @@
   },
   "work": {
     "title": "En curso",
-    "watched": "Carpeta de la biblioteca vigilada",
-    "watchedHint": "Un libro añadido, cambiado o quitado de la carpeta fuera de Armarius aparece solo.",
     "watchFailing": "No se pudo leer lo que cambió en la carpeta de la biblioteca; Armarius lo volverá a intentar en breve",
     "reading": "Leyendo la carpeta de la biblioteca",
     "thumbnails": "Creando las miniaturas",

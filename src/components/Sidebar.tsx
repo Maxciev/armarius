@@ -10,6 +10,7 @@ import { useTyped, type Typed } from "../typed";
 import type { View, Page } from "../view";
 import { faultActions } from "../faults";
 import { Logo } from "./Logo";
+import { NavIcon } from "./NavIcon";
 import { SearchTips } from "./FindControls";
 import { ShelvesNav } from "./Shelves";
 import { UnderWay } from "./UnderWay";
@@ -70,6 +71,7 @@ export function Sidebar({ lib, typed, searchRef, onSearch, page, setView, bookCo
         <ul className="nav">
           <li>
             <button type="button" className={page.kind === "home" ? "nav-item active" : "nav-item"} onClick={() => setView({ kind: "home" })} disabled={!lib}>
+              <NavIcon name="home" />
               {t("nav.home")}
             </button>
           </li>
@@ -80,11 +82,13 @@ export function Sidebar({ lib, typed, searchRef, onSearch, page, setView, bookCo
               onClick={() => setView({ kind: "library" })}
               disabled={!lib}
             >
+              <NavIcon name="library" />
               {t("nav.library")} <span className="count">{lib ? number.format(bookCount) : ""}</span>
             </button>
           </li>
           <li>
             <button type="button" className={page.kind === "series" || page.kind === "serie" ? "nav-item active" : "nav-item"} onClick={() => setView({ kind: "series" })} disabled={!lib}>
+              <NavIcon name="series" />
               {t("nav.series")} <span className="count">{lib ? number.format(groupCounts.series ?? 0) : ""}</span>
             </button>
           </li>
@@ -95,11 +99,13 @@ export function Sidebar({ lib, typed, searchRef, onSearch, page, setView, bookCo
               onClick={() => setView({ kind: "authors" })}
               disabled={!lib}
             >
+              <NavIcon name="authors" />
               {t("nav.authors")} <span className="count">{lib ? number.format(groupCounts.authors ?? 0) : ""}</span>
             </button>
           </li>
           <li>
             <button type="button" className={page.kind === "tags" ? "nav-item active" : "nav-item"} onClick={() => setView({ kind: "tags" })} disabled={!lib}>
+              <NavIcon name="tags" />
               {t("nav.tags")} <span className="count">{lib ? number.format(groupCounts.tags ?? 0) : ""}</span>
             </button>
           </li>
@@ -115,12 +121,14 @@ export function Sidebar({ lib, typed, searchRef, onSearch, page, setView, bookCo
           />
           <li>
             <button type="button" className={page.kind === "missing" ? "nav-item active" : "nav-item"} onClick={() => setView({ kind: "missing" })} disabled={!lib}>
+              <NavIcon name="missing" />
               {t("nav.missing")} <span className="count">{lib && missingCount ? number.format(missingCount) : ""}</span>
             </button>
           </li>
           <li className="nav-separator" role="separator" />
           <li>
             <button type="button" className={page.kind === "sort" ? "nav-item active" : "nav-item"} onClick={() => setView({ kind: "sort" })}>
+              <NavIcon name="organize" />
               {t("nav.toSort")}
             </button>
           </li>
@@ -132,6 +140,7 @@ export function Sidebar({ lib, typed, searchRef, onSearch, page, setView, bookCo
               disabled={!lib}
               {...(reader ? dropProps(dragged, { kind: "reader", reader }) : {})}
             >
+              <NavIcon name="reader" />
               {t("nav.reader")}
             </button>
           </li>
@@ -143,10 +152,7 @@ export function Sidebar({ lib, typed, searchRef, onSearch, page, setView, bookCo
         {/* settings sit at the bottom left, where people look for them */}
         <button type="button" className={page.kind === "settings" ? "nav-item settings-entry active" : "nav-item settings-entry"} onClick={() => setView({ kind: "settings" })}>
           <span className="settings-label">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="3" />
-              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
-            </svg>
+            <NavIcon name="settings" />
             {t("nav.settings")}
           </span>
         </button>
