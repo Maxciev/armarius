@@ -1129,8 +1129,8 @@ Made to cut the way from 0.8 to 0.9 into its sessions, on `main` at `1a661c4` (v
 | "To organize" offers everyone "a batch prepared outside Armarius (a folder containing “cand”)", which only the reference scripts make | `SortPage.tsx`, `sort.bridge` in the 17 languages | 51 |
 | When a page is changed from the menu the focus falls on the body: the keyboard starts again from the top **[seen]** | `App.tsx`, `useNavigation.ts` | 56 |
 | The focus kept inside a dialog is written five times | `EditDialog`, `MergeDialog`, `TagsPage`, `WallpaperImport`, `CoverViewer` | 56 |
-| The titles ask for Literata and are drawn in Georgia, which a Linux desktop seldom has. Literata's bold Latin file is 22 kB | `--font-title` in `App.css` | 48 |
-| Every session that draws writes in one stylesheet of 5,197 lines: two names met there unseen (this table's first line), and no two such sessions can run side by side | `src/App.css` | 47 |
+| The titles ask for Literata and are drawn in Georgia, which a Linux desktop seldom has. Literata's bold Latin file is 22 kB | `--font-title` in `src/styles/01-values.css` (`App.css` until session 47) | 48 |
+| Every session that draws writes in one stylesheet of 5,197 lines: two names met there unseen (this table's first line), and no two such sessions can run side by side | `src/App.css` | 47 (**done**) |
 | Small words (the journal, "Version 0.8.0"): straight apostrophes in French, "Grouper par:" with no space, "1Mo" beside "924 ko", the languages as codes when two books are compared | `fr.json`, `FolderFound.tsx` | 42 (**done**) |
 
 ### What the maintainer found in 0.8.0
@@ -1197,7 +1197,7 @@ The rules:
 | N4 | Several books chosen at once for the e-reader (point 10) (**done**, 2026-12-17) | `ReaderPage.tsx`, `SortCollect.tsx` (its list), `src/selection.ts` | N2 |
 | 46 | Version 0.8.1 published (**built locally**, 2026-12-18; publishing waits for the maintainer) | the version, the documents | 42 to 45, N1 to N4 |
 | 46b | The drag and the memory of the 0.8.1 built here (the maintainer's trial of 2026-12-18) (**done**, 2026-12-19; built locally again) | `tauri.conf.json`, `dragging.ts`, `gestures.ts`, `Sidebar.tsx`, `Shelves.tsx`, `src/locales/`, `window-run.mjs` | 46 |
-| 47 | The stylesheet cut by page | `src/App.css` into `src/styles/`, its import, `named.test.ts` | 42, 45, N1, N2 |
+| 47 | The stylesheet cut by page (**done**, 2026-12-19) | `src/App.css` into `src/styles/`, its import, `named.test.ts` | 42, 45, N1, N2 |
 | 48 | The look: light theme, buttons, menu, titles | `src/styles/` (values, controls, menu), `Sidebar.tsx`, new icons | 47 |
 | 49 | A book's page | `BookPage.tsx`, its styles | 48 |
 | 50 | Settings | `SettingsPage.tsx`, `ReaderPage.tsx` (the readers' colours), `Palette.tsx`, their styles | 48 |
@@ -1346,6 +1346,8 @@ The maintainer tried the first build of session 46 on 2026-12-18, on the real li
 Nothing changes on screen. `src/App.css` becomes some fifteen files in `src/styles/`: the named values, the themes, the controls (buttons, menus, fields), the menu's column, one for each page, the dialogs, the bookcase. They are read in the order the rules have today.
 
 Done when: the stylesheet built by `pnpm build` is the same as before byte for byte, or each difference is explained; `named.test.ts` and session 42's test read them all; a line at the head of each file says what it holds.
+
+**Done on 2026-12-19** (see the journal, "The stylesheet cut by page"). `src/App.css` (5,346 lines by then) is **eighteen files in `src/styles/`**, `01-values.css` to `18-gestures.css`, each a run of its lines in their order, so that no rule moved against another; `src/styles/index.css` imports them in that order and `App.tsx` imports it. The rules were written by version, not by page: a page whose rules lie in two places (a book's page, Settings) has two files, each head line saying what it holds. **The stylesheet built is the same byte for byte**: `index--WPrH87B.css`, 85,857 bytes, before and after (the head lines are comments, and the blank lines between files are not written). The source differs from the old file only by the head lines and one blank line at each cut. **Read them all**, through `src/testing/stylesheet.ts` (the files in `index.css`'s order): `named.test.ts`, `oneName.test.ts` (which tells a class's two blocks as "file:line", and finds one met across two files), `readable.test.ts` and `tickedRuns.test.tsx`. A new `src/styles.test.ts`: every file of `src/styles/` imported once, each with its head line. **Not done**: the pages looked at (the built stylesheet being the same, nothing could change on screen); the window built for release.
 
 ### 48. The look
 

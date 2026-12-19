@@ -1,0 +1,242 @@
+/* A batch not written yet, Settings › Design (the theme, the readers' colours), the language chooser, the covers in reserve, long lists, Duplicates. */
+
+/* a batch whose validated books are not written into the library yet */
+.batch-unwritten {
+  color: var(--accent);
+  font-weight: 600;
+}
+.sort-ready {
+  display: grid;
+  gap: var(--space-4);
+  margin-block-end: var(--space-6);
+  padding: var(--space-6);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-l);
+  background: var(--surface-2);
+}
+.sort-ready p {
+  margin: 0;
+}
+.sort-warnings {
+  margin: 0;
+  padding-inline-start: var(--space-10);
+}
+.book-authors .link,
+.book-facts .link {
+  font: inherit;
+}
+
+/* Settings › Design: the theme, each reader's colour, what is coming */
+.settings-sub {
+  margin: var(--space-3) 0 0;
+  font-size: var(--text);
+}
+.reader-colors {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-6);
+}
+.reader-colors li {
+  display: grid;
+  gap: var(--space-3);
+}
+.reader-color-name {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  font-weight: 600;
+}
+.owner-field {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-inline-start: var(--space-5);
+  font-weight: 400;
+}
+.owner-field input {
+  width: 9rem;
+  font: inherit;
+  font-size: var(--text-m);
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-m);
+  padding: var(--space-2) var(--space-4);
+}
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+.swatch {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: var(--radius-round);
+  border: 2px solid var(--surface);
+  box-shadow: 0 0 0 1px var(--line-strong);
+  cursor: pointer;
+}
+.swatch[aria-checked="true"] {
+  box-shadow: 0 0 0 2px var(--ink);
+}
+.swatch:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.settings .check input {
+  accent-color: var(--accent);
+}
+.settings .check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  cursor: pointer;
+}
+.evening-hours {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-7);
+}
+.evening-hours input {
+  font: inherit;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-m);
+  padding: var(--space-2) var(--space-3);
+}
+.chips > .muted {
+  align-self: center;
+  margin-inline-end: var(--space-2);
+}
+.chip-small {
+  padding: var(--space-2) var(--space-5);
+  font-size: var(--text-m);
+}
+.coming-soon {
+  margin: 0;
+  padding-inline-start: var(--space-10);
+  color: var(--muted);
+}
+
+/* the language chooser, in Settings and on the first screen */
+.settings .language,
+.welcome-language {
+  max-width: 260px;
+}
+
+/* the box that keeps a cover found online in reserve */
+.cover-reserve {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--muted);
+}
+.sort-timing {
+  margin: 0;
+}
+/* the covers in reserve, on the book's page */
+.book-spares {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+}
+.book-spare {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: 120px;
+}
+.book-spare .cover-zoom {
+  width: 100%;
+}
+.book-spare img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border-radius: var(--radius-s);
+}
+/* a long list stays light: rows off screen are not drawn */
+.reader-list > li {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 56px;
+}
+
+/* "Duplicates": the books taken for the same one, side by side */
+.dup-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  margin-top: var(--space-8);
+  padding-top: var(--space-8);
+  border-top: 1px solid var(--line);
+}
+.dup-why {
+  margin: 0;
+}
+.dup-books {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: var(--space-7);
+}
+.dup-book {
+  display: flex;
+  gap: var(--space-7);
+  padding: var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-l);
+  background: var(--surface);
+}
+.dup-book[data-chosen] {
+  --ink: var(--ok-ink);
+  --muted: var(--ok-ink);
+  --accent: var(--ok-ink);
+  --accent-ink: var(--ok-bg);
+  border: 2px solid var(--accent);
+  background: var(--ok-bg);
+  color: var(--ink);
+  padding: var(--space-5);
+}
+.dup-book .cover-zoom {
+  align-self: flex-start;
+}
+.dup-book .cover-zoom img,
+.dup-book > .book-nocover {
+  display: block;
+  flex: none;
+  width: 96px;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border-radius: var(--radius-s);
+}
+.dup-facts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.dup-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.dup-keep {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+  font-weight: 600;
+  cursor: pointer;
+}
+.dup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-5);
+}

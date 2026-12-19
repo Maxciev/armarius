@@ -8,9 +8,8 @@
 // paints a panel's ground says its ink on the same block (`--ink: var(--surface-ink)` and the rest):
 // a ground and its ink go together, whatever the block's name.
 
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { stylesheet } from "./testing/stylesheet";
 import { COLUMN_ORDER, LEATHER_ORDER, PAINT_ORDER, TERMINAL, WALLPAPER_ORDER, composeTheme, themeVars, type Back, type ThemeFile } from "./themes";
 
 // ---------------------------------------------------------------- reading the stylesheet
@@ -158,7 +157,7 @@ function colour(value: string, ground: Rgba): Rgba | null {
 
 // ---------------------------------------------------------------- the themes
 
-const sheet = readFileSync(resolve(__dirname, "App.css"), "utf8");
+const sheet = stylesheet();
 const RULES = rulesOf(sheet);
 
 /** The declarations of the blocks whose selector is exactly one of these, in the stylesheet's order. */

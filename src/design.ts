@@ -1,5 +1,5 @@
 // Settings › Design: how the app looks on this device (kept here, like the theme).
-// Each choice is shown by an attribute on <html> that App.css reads, except the size,
+// Each choice is shown by an attribute on <html> that the stylesheet reads (`styles/14-design.css`), except the size,
 // which zooms the whole window.
 
 import { createContext, useContext, useEffect, useRef, type RefObject } from "react";

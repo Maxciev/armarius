@@ -1,11 +1,11 @@
 // The stylesheet's sizes of text, roundings, spaces and transitions are its named values
-// (App.css, "The named values"): this counts those that are not, and finds none.
+// (`src/styles/01-values.css`): this counts those that are not, in every file of `src/styles/`,
+// and finds none.
 
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { stylesheet } from "./testing/stylesheet";
 
-const css = readFileSync(resolve(__dirname, "App.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+const css = stylesheet().replace(/\/\*[\s\S]*?\*\//g, "");
 
 /** Every declaration of these properties, as "property: value" (a value over several lines made one). */
 function declarations(property: RegExp): string[] {

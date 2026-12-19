@@ -1,0 +1,342 @@
+/* Settings › Design's choices on <html> (accent, contrast, density, evening, shelves), the themes' column and controls, the gallery of themes. */
+
+/* ---- Settings › Design (src/design.ts): each choice is an attribute on <html> ---- */
+
+/* Accent: the colour of buttons and links, the light theme's first, then the dark one's. */
+:root[data-accent="blue"] {
+  --accent: #1f5fa8;
+  --accent-ink: #ffffff;
+}
+:root[data-accent="burgundy"] {
+  --accent: #8e2c3a;
+  --accent-ink: #ffffff;
+}
+:root[data-accent="amber"] {
+  --accent: #9a4d0e;
+  --accent-ink: #ffffff;
+}
+:root[data-accent="violet"] {
+  --accent: #5d3f9e;
+  --accent-ink: #ffffff;
+}
+:root[data-accent="teal"] {
+  --accent: #0f6f78;
+  --accent-ink: #ffffff;
+}
+:root[data-accent="graphite"] {
+  --accent: #3d3a35;
+  --accent-ink: #ffffff;
+}
+:root[data-theme="dark"][data-accent="blue"] {
+  --accent: #82b6ee;
+  --accent-ink: #0d1b2b;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"])[data-accent="blue"] {
+    --accent: #82b6ee;
+    --accent-ink: #0d1b2b;
+  }
+}
+:root[data-theme="dark"][data-accent="burgundy"] {
+  --accent: #ec97a3;
+  --accent-ink: #2b0f15;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"])[data-accent="burgundy"] {
+    --accent: #ec97a3;
+    --accent-ink: #2b0f15;
+  }
+}
+:root[data-theme="dark"][data-accent="amber"] {
+  --accent: #f2a865;
+  --accent-ink: #2b1605;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"])[data-accent="amber"] {
+    --accent: #f2a865;
+    --accent-ink: #2b1605;
+  }
+}
+:root[data-theme="dark"][data-accent="violet"] {
+  --accent: #b7a2ec;
+  --accent-ink: #1d1433;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"])[data-accent="violet"] {
+    --accent: #b7a2ec;
+    --accent-ink: #1d1433;
+  }
+}
+:root[data-theme="dark"][data-accent="teal"] {
+  --accent: #6fd0d9;
+  --accent-ink: #0a2427;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"])[data-accent="teal"] {
+    --accent: #6fd0d9;
+    --accent-ink: #0a2427;
+  }
+}
+:root[data-theme="dark"][data-accent="graphite"] {
+  --accent: #d3cec5;
+  --accent-ink: #1c1b19;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"])[data-accent="graphite"] {
+    --accent: #d3cec5;
+    --accent-ink: #1c1b19;
+  }
+}
+
+/* High contrast: darker text and lines (light), brighter ones (dark), a stronger focus ring. */
+:root[data-contrast="high"] {
+  --ink: #000000;
+  --muted: #3a3731;
+  --line: #a59d90;
+  --line-strong: #6f685d;
+}
+:root[data-theme="dark"][data-contrast="high"] {
+  --ink: #ffffff;
+  --muted: #dcd7cd;
+  --line: #6a645a;
+  --line-strong: #948d81;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"])[data-contrast="high"] {
+    --ink: #ffffff;
+    --muted: #dcd7cd;
+    --line: #6a645a;
+    --line-strong: #948d81;
+  }
+}
+:root[data-contrast="high"] :focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* Density: the smallest width of a cover in the grids drawn by CSS (the wall computes its own). */
+:root[data-density="xsmall"] {
+  --cover-min: 84px;
+}
+:root[data-density="small"] {
+  --cover-min: 100px;
+}
+:root[data-density="large"] {
+  --cover-min: 176px;
+}
+:root[data-density="xlarge"] {
+  --cover-min: 236px;
+}
+
+/* Evening: a warm veil over everything, which also dims it; clicks go through. */
+:root[data-evening="on"] body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  pointer-events: none;
+  background: rgba(255, 138, 40, 0.16);
+  mix-blend-mode: multiply;
+}
+
+/* Shelves: the covers of the wall stand on a wooden plank, oak in light, walnut in dark
+   (an Armarius theme brings its own, on <html>). */
+:root {
+  --shelf-top: #d8b682;
+  --shelf-front: #b4874f;
+  --shelf-edge: #8c6236;
+}
+:root[data-theme="dark"] {
+  --shelf-top: #7a5536;
+  --shelf-front: #5a3b23;
+  --shelf-edge: #3f2716;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --shelf-top: #7a5536;
+    --shelf-front: #5a3b23;
+    --shelf-edge: #3f2716;
+  }
+}
+
+/* An Armarius theme: the column has its own ink, on its wood, paper or metal. */
+:root[data-skin] .sidebar {
+  --ink: var(--sidebar-ink);
+  --muted: var(--sidebar-muted);
+  --line: var(--sidebar-line);
+  --line-strong: var(--sidebar-line);
+  /* its fields and buttons are of the column too, not of the page (a leather back stays behind) */
+  --surface: var(--sidebar-surface);
+  --surface-2: var(--sidebar-surface-2);
+  color: var(--ink);
+}
+
+/*
+ * Panels, fields and buttons of an Armarius theme have their own inks: on a leather back they are
+ * light wood with dark text, while the text standing on the leather is light. A ground and its
+ * inks go together: everything that paints a panel's ground (--surface, --surface-2) is named
+ * here, and every ink drawn on it (the words, the secondary words, the accent, the states) is the
+ * panel's (themes.ts, `surfaceVars`). Inside them, the "page" is the panel (so a pressed chip, ink
+ * on bg, stays readable). `readable.test.ts` fails when a block paints a panel's ground and is not
+ * here. The column has its own rule.
+ */
+/* (the weight of one class: above "button", below what a component says of a state, as a pressed chip) */
+:where(:root[data-skin])
+  :is(
+    .search,
+    .chip,
+    .pill,
+    .secondary,
+    .import-bar,
+    .panel,
+    .empty,
+    .series-card,
+    .language select,
+    .watch-bar,
+    .buy-panel,
+    .store,
+    .key-form input,
+    .summary-preview,
+    .cover-cell,
+    .drop-overlay span,
+    .book-table,
+    .book-table-head,
+    .book-table-row,
+    .sort-ready,
+    .owner-field input,
+    .evening-hours input,
+    .dup-book,
+    .reading-panel,
+    .reading-toc-item,
+    .theme-prompt,
+    .group-fold,
+    .filter-panel,
+    .filter-row,
+    .shelf-menu,
+    .shelf-menu-item,
+    .selection-bar,
+    .context-menu,
+    .said-list,
+    .tips-panel,
+    .shelf-query,
+    .palette,
+    .palette-item,
+    .queue-item,
+    .edit-tag,
+    .convert-panel summary,
+    .lane-empty,
+    kbd
+  ):where(:not(.sidebar *)) {
+  --ink: var(--surface-ink);
+  --muted: var(--surface-muted);
+  --line: var(--surface-line);
+  --line-strong: var(--surface-line-strong);
+  --bg: var(--surface-page);
+  --accent: var(--surface-accent);
+  --accent-ink: var(--surface-accent-ink);
+  --ok-ink: var(--surface-ok-ink);
+  --ok-bg: var(--surface-ok-bg);
+  --warn-ink: var(--surface-warn-ink);
+  --warn-bg: var(--surface-warn-bg);
+  --error-ink: var(--surface-error-ink);
+  --error-bg: var(--surface-error-bg);
+  color: var(--ink);
+}
+
+/* Settings › Design: the gallery of themes */
+.theme-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--space-6);
+}
+.theme-card {
+  position: relative;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: var(--radius-l);
+  background: none;
+  cursor: pointer;
+  text-align: start;
+  color: var(--ink);
+}
+.theme-card[aria-checked="true"] {
+  border-color: var(--accent);
+}
+.theme-card:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.theme-sample {
+  display: grid;
+  grid-template-columns: 34% 1fr;
+  height: 64px;
+  border-radius: var(--radius-m);
+  overflow: hidden;
+  box-shadow: 0 0 0 1px var(--line-strong);
+}
+.theme-sample > span {
+  display: flex;
+  align-items: flex-end;
+  padding: var(--space-3);
+  gap: var(--space-2);
+  min-width: 0;
+}
+.theme-sample i {
+  display: block;
+  width: 9px;
+  border-radius: var(--radius-s);
+}
+.theme-sample b {
+  margin-inline-start: auto;
+  align-self: center;
+  flex: none;
+  width: 18px;
+  height: 10px;
+  border-radius: var(--radius-s);
+}
+.theme-card-name {
+  padding: var(--space-3) var(--space-2) var(--space-1);
+  font-size: var(--text-m);
+  font-weight: 600;
+}
+.theme-card-kind {
+  padding: 0 var(--space-2) var(--space-2);
+  font-size: var(--text-s);
+  color: var(--muted);
+}
+.theme-remove {
+  position: absolute;
+  top: 4px;
+  inset-inline-end: 4px;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-round);
+  border: 0;
+  background: rgba(0, 0, 0, 0.55);
+  color: #ffffff;
+  cursor: pointer;
+  line-height: 1;
+}
+.theme-ai summary {
+  cursor: pointer;
+  font-weight: 600;
+  margin: var(--space-3) 0;
+}
+.theme-ai[open] {
+  display: grid;
+  gap: var(--space-4);
+}
+.theme-prompt {
+  white-space: pre-wrap;
+  max-height: 16rem;
+  overflow: auto;
+  margin: 0;
+  padding: var(--space-5) var(--space-6);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-m);
+  background: var(--surface-2);
+  font: var(--text-s)/1.5 var(--font-mono);
+}

@@ -1,0 +1,117 @@
+/* The home page's rows of covers, their arrows, and right-to-left languages. */
+
+/* ---------- The home page: rows of covers of one size, each on one line that scrolls sideways;
+   on a bookcase each row stands on its shelf (the wall's, `.cover-grid.shelves .cover-row`) */
+.cover-grid.home-shelves {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.home-row-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-8);
+  margin-bottom: var(--space-4);
+}
+
+.home-shelves .cover-row {
+  /* where the shelf runs: under the covers, below the room they lift into */
+  --cover-height: calc(var(--home-card) * 1.5 + var(--space-4));
+  position: relative;
+  display: block;
+}
+
+.home-covers {
+  display: flex;
+  gap: var(--space-10);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  /* no bar under the covers: an arrow at each end where there is more to see */
+  scrollbar-width: none;
+  padding: var(--space-4) 0;
+}
+
+.home-covers > * {
+  flex: 0 0 var(--home-card);
+  scroll-snap-align: start;
+}
+
+.home-shelves.shelves .gap-cover {
+  margin-bottom: var(--space-20);
+}
+
+/* the arrows, at the height of the covers' middle, over the first and the last seen */
+.home-more {
+  position: absolute;
+  z-index: 2;
+  top: calc(var(--space-4) + var(--home-card) * 0.75);
+  translate: 0 -50%;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  padding: 0 0 var(--space-1);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-round);
+  background: var(--surface);
+  color: var(--surface-ink, var(--ink));
+  box-shadow: var(--shadow);
+  font: inherit;
+  font-size: var(--text-xl);
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0.92;
+  transition: opacity var(--move);
+}
+.home-more:hover {
+  opacity: 1;
+}
+.home-more-before {
+  inset-inline-start: calc(-1 * var(--space-6));
+}
+.home-more-after {
+  inset-inline-end: calc(-1 * var(--space-6));
+}
+
+/* on a bookcase the rows stop at the right upright, as the page's title does */
+:root[data-furniture="wood"] .home-shelves.shelves :is(.home-row-head, .home-covers),
+:root[data-furniture="metal"] .home-shelves.shelves :is(.home-row-head, .home-covers) {
+  margin-inline-end: calc(var(--case-depth) + var(--upright) - var(--case-pad) + 12px);
+}
+:root[data-furniture="wood"] .home-shelves.shelves .home-more-after,
+:root[data-furniture="metal"] .home-shelves.shelves .home-more-after {
+  inset-inline-end: calc(var(--case-depth) + var(--upright) - var(--case-pad) + 12px - var(--space-6));
+}
+
+.settings p {
+  margin: 0;
+}
+
+.key-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-5);
+}
+
+.key-form input {
+  flex: 1 1 280px;
+  font: inherit;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-l);
+  padding: var(--space-5) var(--space-6);
+}
+
+.key-form .secondary {
+  margin-top: 0;
+}
+
+/* Right-to-left languages (Arabic, Hebrew): the layout mirrors itself through logical
+   properties; only the tilt of stacked covers needs flipping. */
+[dir="rtl"] {
+  --dir: -1;
+}

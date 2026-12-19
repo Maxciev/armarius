@@ -1,7 +1,7 @@
 // The boxes of a list ticked one by one or by runs (session N4 of the audit): Shift and a click,
 // Shift and the arrows, Shift and Space, as on the library's wall. Used by the e-reader's books to
 // send (the list, and the covers side by side) and by the books to organize. A click with Shift
-// selects no text: the rows are not selectable (`.reader-row` in `App.css`), a cover's button
+// selects no text: the rows are not selectable (`.reader-row` in `styles/09-readers.css`), a cover's button
 // keeps its press.
 import { useRef, type Dispatch, type KeyboardEvent, type MouseEvent, type SetStateAction } from "react";
 import { NO_RUN, ticked, type Run } from "./selection";
