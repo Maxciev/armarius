@@ -1271,7 +1271,8 @@
     "removed": "已刪除書架「{{name}}」。",
     "takenOff": "已從「{{name}}」取下。",
     "notKnown": "其中一些書沒有放到「{{name}}」：書庫的索引還不認識它們。請重新讀取資料夾，然後再試一次。",
-    "already": "已在「{{name}}」上。"
+    "already": "已在「{{name}}」上。",
+    "smartTakesNone": "「{{name}}」是智慧書架：它收納其搜尋找到的書，無法把書放上去。"
   },
   "work": {
     "title": "進行中",

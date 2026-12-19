@@ -1478,7 +1478,8 @@
     "removed": "Usunięto półkę „{{name}}”.",
     "takenOff": "Zdjęto z „{{name}}”.",
     "notKnown": "Niektóre z tych książek nie zostały położone na „{{name}}”: indeks biblioteki jeszcze ich nie zna. Wczytaj folder ponownie i spróbuj jeszcze raz.",
-    "already": "Już na „{{name}}”."
+    "already": "Już na „{{name}}”.",
+    "smartTakesNone": "„{{name}}” to inteligentna półka: zawiera to, co znajduje jej wyszukiwanie, i nie można na niej położyć książki."
   },
   "work": {
     "title": "W toku",

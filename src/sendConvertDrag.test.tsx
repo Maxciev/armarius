@@ -149,7 +149,26 @@ describe("books dragged onto a shelf", () => {
     expect(backend.asked("shelf_put")).toHaveLength(1);
   });
 
-  it("a smart shelf takes no book dropped on it", async () => {
+  it("a pointer captured by the cover pressed (a pen's) still drops on the shelf it is over", async () => {
+    const { backend } = await open();
+    // every event of a captured pointer goes to the cover pressed: where it is says what is under it
+    const at = document.elementFromPoint;
+    document.elementFromPoint = (x: number, y: number) => (x === 20 && y === 300 ? shelfEntry() : cover("Book 004"));
+    try {
+      const pressed = cover("Book 004");
+      fireEvent.pointerDown(pressed, { ...mouse(100, 100), pointerType: "pen" });
+      fireEvent.pointerMove(pressed, { ...mouse(120, 110), pointerType: "pen" });
+      fireEvent.pointerMove(pressed, { ...mouse(20, 300), pointerType: "pen" });
+      expect(shelfEntry().dataset.drop).toBe("over");
+      fireEvent.pointerUp(pressed, { ...mouse(20, 300, 0), pointerType: "pen" });
+    } finally {
+      document.elementFromPoint = at;
+    }
+    await waitFor(() => expect(backend.shelves[0].books).toEqual([4]));
+    await said(/Put on “Summer”\./);
+  });
+
+  it("a smart shelf takes no book dropped on it, and says why", async () => {
     const backend = withShelf();
     backend.shelves[0] = { ...backend.shelves[0], search: { query: "Lark", filters: {} } };
     const { user } = await open(backend);
@@ -159,7 +178,33 @@ describe("books dragged onto a shelf", () => {
     expect(shelfEntry().hasAttribute("data-drop")).toBe(false);
     fireEvent.pointerMove(shelfEntry(), mouse(20, 300));
     fireEvent.pointerUp(shelfEntry(), mouse(20, 300, 0));
+    // (let go there in silence, a drop looked like a fault: version 0.8.1 tried on 2026-12-18)
+    await said(/“Summer” is a smart shelf: it holds what its search finds/);
     expect(backend.asked("shelf_put")).toEqual([]);
+  });
+
+  it('books let go on "Shelves" are offered the shelves made by hand, there', async () => {
+    const backend = withShelf();
+    backend.shelves.push({ id: "shelf-2", name: "Winter", search: null, pinned: false, books: [], created: "2026-12-12T00:00:00Z" });
+    const { user } = await open(backend);
+    const all = within(menuColumn()).getByRole("button", { name: /^Shelves/ });
+    grab(cover("Book 006"));
+    // marked as a place to drop on, as the shelves are
+    expect(all.hasAttribute("data-drop")).toBe(true);
+    fireEvent.pointerMove(all, mouse(20, 250));
+    expect(all.dataset.drop).toBe("over");
+    fireEvent.pointerUp(all, mouse(20, 250, 0));
+    fireEvent.click(all);
+    // the shelves page is not opened: the shelves are offered, the one not in the menu too
+    const menu = await screen.findByRole("menu");
+    expect(
+      within(menu)
+        .getAllByRole("menuitemcheckbox")
+        .map((item) => item.textContent),
+    ).toEqual(["Summer", "Winter"]);
+    await user.click(within(menu).getByRole("menuitemcheckbox", { name: "Winter" }));
+    await waitFor(() => expect(backend.shelves[1].books).toEqual([6]));
+    await said(/Put on “Winter”./);
   });
 
   it("Escape gives the drag up: nothing is put, the books chosen stay chosen", async () => {

@@ -1409,7 +1409,8 @@
     "removed": "Estante «{{name}}» eliminado.",
     "takenOff": "Quitado de «{{name}}».",
     "notKnown": "Algunos de estos libros no se pusieron en «{{name}}»: el índice de la biblioteca aún no los conoce. Vuelva a leer la carpeta e inténtelo de nuevo.",
-    "already": "Ya está en «{{name}}»."
+    "already": "Ya está en «{{name}}».",
+    "smartTakesNone": "«{{name}}» es una estantería inteligente: contiene lo que encuentra su búsqueda y no se le puede añadir ningún libro."
   },
   "work": {
     "title": "En curso",

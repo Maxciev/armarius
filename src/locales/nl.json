@@ -1340,7 +1340,8 @@
     "removed": "Plank ‘{{name}}’ verwijderd.",
     "takenOff": "Van ‘{{name}}’ gehaald.",
     "notKnown": "Sommige van deze boeken zijn niet op ‘{{name}}’ gezet: de index van de bibliotheek kent ze nog niet. Lees de map opnieuw in en probeer het dan opnieuw.",
-    "already": "Staat al op ‘{{name}}’."
+    "already": "Staat al op ‘{{name}}’.",
+    "smartTakesNone": "‘{{name}}’ is een slimme plank: die bevat wat de zoekopdracht vindt, en je kunt er geen boek op zetten."
   },
   "work": {
     "title": "Bezig",
