@@ -386,14 +386,14 @@ export function SortBook({ decision: d, choice, position, total, currentThumb, o
       <section className="panel" aria-labelledby="t-changes">
         <h3 id="t-changes">{t("sort.changes")}</h3>
         <div className="changes-scroll">
-          <table className="changes">
+          {/* (four columns, the source under the value it gave: the table fits its panel at 1,280 wide in German too) */}
+          <table className={Object.keys(ownText).length ? "changes typing" : "changes"}>
             <thead>
               <tr>
                 <th scope="col">{t("sort.field")}</th>
                 <th scope="col">{t("sort.currentCol")}</th>
                 <th scope="col">{t("sort.proposedCol")}</th>
                 <th scope="col">{t("sort.ownCol")}</th>
-                <th scope="col">{t("sort.source")}</th>
               </tr>
             </thead>
             <tbody>
@@ -427,6 +427,12 @@ export function SortBook({ decision: d, choice, position, total, currentThumb, o
                         {r.changed ? radio("proposed", t("sort.proposedCol")) : null}
                         <bdi>{r.changed ? r.proposed || t("sort.none") : t("sort.unchanged")}</bdi>
                       </label>
+                      {r.source ? (
+                        <span className="change-source small">
+                          <span className="sr-only">{t("sort.source")} </span>
+                          <bdi>{r.source}</bdi>
+                        </span>
+                      ) : null}
                       {r.key === "comments" && p.commentsHtml ? (
                         <>
                           {" "}
@@ -454,9 +460,6 @@ export function SortBook({ decision: d, choice, position, total, currentThumb, o
                           ) : null}
                         </>
                       ) : null}
-                    </td>
-                    <td className="small">
-                      <bdi>{r.source}</bdi>
                     </td>
                   </tr>
                 );

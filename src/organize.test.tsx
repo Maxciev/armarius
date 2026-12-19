@@ -1,0 +1,173 @@
+// @vitest-environment jsdom
+// "To organize" (session 51 of the audit): the page begins with what can be done, one line and
+// one button each, and shows nothing at nought; "Organize…" proposes the next fifty books never
+// organized; the certain are accepted in one gesture, the doubtful seen one by one with the
+// keyboard; from the page to fifty books written is five clicks at most when nothing is doubtful,
+// and what was written is taken back from where it was said. "Open a batch folder…" is in the
+// palette alone. Drawn whole on the stand-in for Tauri (`testing/backend.ts`); what writing a
+// batch and taking it back do on the disk is the Rust side's (`folder/apply.rs`).
+import "./testing/window";
+import { afterEach, describe, expect, it } from "vitest";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import "./i18n";
+import App from "./App";
+import "./testing/pages";
+import { Backend, madeUpBatch, madeUpBooks, takeInstalled } from "./testing/backend";
+import type { Book } from "./types";
+
+afterEach(() => {
+  for (const backend of takeInstalled()) expect(backend.wholeAsked).toEqual([]);
+});
+
+const menuColumn = () => screen.getByRole("navigation", { name: "Main navigation" });
+const boxes = () => [...document.querySelectorAll<HTMLInputElement>(".reader-list input[type=checkbox]")];
+const ticked = () => boxes().filter((b) => b.checked);
+const queue = () => screen.getByRole("complementary", { name: "Books of the batch" });
+
+/** The window on "To organize". */
+async function openPage(backend: Backend) {
+  backend.install();
+  const user = userEvent.setup();
+  render(<App />);
+  await screen.findByText(/^\d+ books · /);
+  await user.click(within(menuColumn()).getByRole("button", { name: /^To organize/ }));
+  await screen.findByRole("heading", { level: 1, name: "To organize" });
+  return user;
+}
+
+describe("the page of “To organize”", () => {
+  it("begins with what can be done, one line and one button each, and nothing at nought", async () => {
+    const backend = new Backend(madeUpBooks(12));
+    backend.smallCovers = [2, 5, 7];
+    await openPage(backend);
+    await waitFor(() => expect(document.querySelectorAll(".sort-task")).toHaveLength(2));
+    const [organize, covers] = [...document.querySelectorAll<HTMLElement>(".sort-task")];
+    expect(organize.textContent).toContain("12 books of your library have not been organized yet.");
+    expect(
+      within(organize)
+        .getAllByRole("button")
+        .map((b) => b.textContent),
+    ).toEqual(["Organize…"]);
+    expect(covers.textContent).toContain("3 covers are not in high definition.");
+    expect(within(covers).getAllByRole("button")).toHaveLength(1);
+    // no book twice: neither its line nor its section; no page of explanations, no batch folder
+    expect(screen.queryByRole("heading", { name: "Duplicates" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Open a batch folder…" })).toBeNull();
+    expect(screen.queryByText(/prepared outside Armarius/)).toBeNull();
+  });
+
+  it("says how many books seem to be there twice, and its button brings their section into sight", async () => {
+    const backend = new Backend(madeUpBooks(6));
+    const twin = (book: Book) => ({ book, files: [{ format: "EPUB", size: 1e6 }], hasDescription: false });
+    backend.answer("duplicates_find", () => [{ books: [twin(backend.books[0]), twin(backend.books[1])], reasons: ["sameTitleAuthor"], cautions: [], keep: 1, keepWhy: [] }]);
+    const user = await openPage(backend);
+    const line = await waitFor(() => [...document.querySelectorAll<HTMLElement>(".sort-task")].find((l) => l.textContent?.includes("1 duplicate to look at"))!);
+    await user.click(within(line).getByRole("button", { name: "See them" }));
+    expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Duplicates" }));
+  });
+
+  it("says when every book is organized, and offers nothing to do", async () => {
+    const backend = new Backend(madeUpBooks(6).map((b): Book => ({ ...b, organized: true })));
+    await openPage(backend);
+    expect(await screen.findByText("Every book of your library has been organized.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Organize…" })).toBeNull();
+  });
+
+  it("has “Open a batch folder…” in the palette, which opens the batch on this page", async () => {
+    const backend = new Backend(madeUpBooks(8));
+    backend.answer("plugin:dialog|open", () => "D:/Batches/one");
+    backend.answer("sort_open_batch", () => madeUpBatch("From the scripts", backend.books.slice(0, 2)));
+    const user = await openPage(backend);
+    await user.keyboard("{Control>}k{/Control}");
+    await user.click(await screen.findByRole("option", { name: /Open a batch folder…/ }));
+    await waitFor(() => expect(backend.asked("sort_open_batch")).toEqual([{ folder: "D:/Batches/one" }]));
+    expect(await screen.findByRole("heading", { level: 1, name: "From the scripts" })).toBeTruthy();
+  });
+});
+
+describe("organizing fifty books", () => {
+  it("takes four clicks from the page to fifty books written, and the page takes them back", async () => {
+    const backend = new Backend(madeUpBooks(60));
+    const user = await openPage(backend);
+    let clicks = 0;
+    const click = async (element: HTMLElement) => {
+      clicks++;
+      await user.click(element);
+    };
+
+    // 1. "Organize…": the next fifty never organized, ticked
+    await click(await screen.findByRole("button", { name: "Organize…" }));
+    await screen.findByRole("heading", { name: "Books to organize" });
+    await waitFor(() => expect(ticked()).toHaveLength(50));
+    // 2. the sources asked about them
+    await click(screen.getByRole("button", { name: "Search the sources for 50 books" }));
+    await waitFor(() => expect(backend.asked("sort_collect")).toHaveLength(1));
+    const asked = backend.asked("sort_collect")[0].books as number[];
+    expect(asked).toHaveLength(50);
+    // 3. every certain book accepted in one gesture: nothing written yet
+    await click(await screen.findByRole("button", { name: "Accept the 50 certain books" }));
+    await waitFor(() => expect(backend.asked("sort_set_choice")).toHaveLength(50));
+    expect(backend.asked("sort_apply")).toEqual([]);
+    expect(backend.books.filter((b) => b.organized)).toEqual([]);
+    // 4. written
+    await click(screen.getAllByRole("button", { name: "Write 50 validated books" })[0]);
+    await waitFor(() => expect(backend.asked("sort_apply")).toHaveLength(1));
+    expect(clicks).toBeLessThanOrEqual(5);
+    expect(
+      backend.books
+        .filter((b) => b.organized)
+        .map((b) => b.id)
+        .sort((a, b) => a - b),
+    ).toEqual([...asked].sort((a, b) => a - b));
+
+    // the page says it can be taken back, where it was done, and takes it back
+    const said = await screen.findByText("50 books written into your library. Their earlier cards and covers are kept: they can be taken back.");
+    await user.click(within(said.closest(".banner") as HTMLElement).getByRole("button", { name: "Take the 50 books back" }));
+    expect(await screen.findByText("50 books put back as they were.")).toBeTruthy();
+    expect((backend.asked("sort_revert").map((a) => a.book) as number[]).sort((a, b) => a - b)).toEqual([...asked].sort((a, b) => a - b));
+    expect(backend.books.filter((b) => b.organized)).toEqual([]);
+    expect(backend.books.every((b) => b.title === `Book ${String(b.id).padStart(3, "0")}`)).toBe(true);
+    // back to check in the batch: they can be accepted again
+    expect(await screen.findByRole("button", { name: "Accept the 50 certain books" })).toBeTruthy();
+  });
+
+  it("accepts only the certain; the doubtful are seen one by one, the keyboard going from one to the next", async () => {
+    const backend = new Backend(madeUpBooks(5));
+    backend.answer("sort_collect", (args) => {
+      const batch = madeUpBatch(
+        String(args.name),
+        (args.books as number[]).map((id) => backend.books.find((b) => b.id === id)!),
+      );
+      const [first, second, third] = batch.batch.books;
+      // a date to check, a title asked about, an alert that only says no summary was found
+      first.flags = [{ code: "hcDateDiffers", params: { year: "1990", hcYear: "1991" } }];
+      second.titleQuestion = { reason: { code: "text", params: { text: "Two titles" } }, options: [], decided: false };
+      third.flags = [{ code: "noSummary" }];
+      backend.batch = batch;
+      return batch;
+    });
+    const user = await openPage(backend);
+    await user.click(await screen.findByRole("button", { name: "Organize…" }));
+    await waitFor(() => expect(ticked()).toHaveLength(5));
+    await user.click(screen.getByRole("button", { name: "Search the sources for 5 books" }));
+    await user.click(await screen.findByRole("button", { name: "Accept the 3 certain books" }));
+    await waitFor(() => expect(backend.asked("sort_set_choice")).toHaveLength(3));
+    const [first, second] = backend.batch!.batch.books;
+    expect(backend.asked("sort_set_choice").map((a) => a.book)).not.toContain(first.id);
+    expect(backend.asked("sort_set_choice").map((a) => a.book)).not.toContain(second.id);
+    expect(screen.queryByRole("button", { name: /^Accept the/ })).toBeNull();
+
+    // the two doubtful left to check, the first of them open
+    const items = () => within(queue()).getAllByRole("button", { name: /Book 00/ });
+    await waitFor(() => expect(items()).toHaveLength(2));
+    expect(items()[0].getAttribute("aria-current")).toBe("true");
+    items()[0].focus();
+    await user.keyboard("{ArrowDown}");
+    expect(items()[1].getAttribute("aria-current")).toBe("true");
+    expect(document.activeElement).toBe(items()[1]);
+    await user.keyboard("{ArrowUp}");
+    expect(items()[0].getAttribute("aria-current")).toBe("true");
+    expect(document.activeElement).toBe(items()[0]);
+  });
+});

@@ -139,6 +139,8 @@ function App() {
     setSortPreset({ ids, name });
     setView({ kind: "sort" });
   };
+  // "Open a batch folder…", chosen in the palette: "To organize" asks for the folder as it opens
+  const [askBatchFolder, setAskBatchFolder] = useState(false);
   // the palette (the books chosen and the menu of a right click are in `gestures.ts`)
   const [palette, setPalette] = useState(false);
   // the theme and Settings › Design (see `useLook.ts`)
@@ -333,6 +335,8 @@ function App() {
                             onOpenSettings={() => setView({ kind: "settings" })}
                             preset={sortPreset}
                             onPresetUsed={() => setSortPreset(null)}
+                            askFolder={askBatchFolder}
+                            onFolderAsked={() => setAskBatchFolder(false)}
                             onRead={readBook}
                             onOpenBook={openBook}
                             onBookRemoved={(title) => {
@@ -482,6 +486,10 @@ function App() {
                     travel={travel}
                     rescan={() => void rescan()}
                     startWatch={(force) => void startWatch(force)}
+                    openBatchFolder={() => {
+                      setAskBatchFolder(true);
+                      setView({ kind: "sort" });
+                    }}
                     shelves={shelves.list}
                     onBook={openBook}
                     onAuthor={openAuthor}
