@@ -290,17 +290,11 @@
     "gbooksHint": "Opcjonalny, używany przez „Do uporządkowania”. Bez klucza Google Books najczęściej odmawia odpowiedzi. Bezpłatny osobisty klucz od Google znosi to ograniczenie. Zostaje na tym komputerze i jest wysyłany tylko do Google.",
     "keysVault": "Twoje klucze są przechowywane w bezpiecznym magazynie systemu (Menedżer poświadczeń Windows, Pęk kluczy macOS, pęk kluczy w Linuksie), który je szyfruje.",
     "keysFile": "Ten system nie ma bezpiecznego magazynu: klucze są przechowywane w pliku ustawień Armarius, bez szyfrowania.",
-    "design": "Wygląd",
-    "theme": "Motyw",
     "readerColors": "Kolor każdego czytnika",
     "readerColorsHint": "Każdy czytnik oznacza kropką okładki książek, które zawiera. Każdy w rodzinie wybiera kolor swojego.",
     "readerColorsNone": "Nie ma jeszcze czytnika: podłącz jeden, a pojawi się tutaj.",
     "readerColorAuto": "Automatycznie",
     "colorNumber": "Kolor {{number}}",
-    "comingSoon": "Wkrótce",
-    "comingFont": "Krój i rozmiar tekstu książek",
-    "comingThemes": "Motywy stworzone dla Armarius oraz Twój własny, zrobiony z Twoją AI",
-    "comingSeasons": "Motywy sezonowe (Boże Narodzenie, Halloween…), proponowane we właściwym czasie",
     "keyChecking": "Sprawdzanie klucza w {{source}}…",
     "keyAccepted": "{{source}} akceptuje ten klucz.",
     "signInHint": "Opcjonalne. Hardcover podaje pełniejsze serie i daty premier. Logowanie otwiera Hardcover w przeglądarce: tam wyrażasz zgodę i wracasz. Niczego nie trzeba kopiować.",
@@ -351,7 +345,6 @@
     "size": "Rozmiar interfejsu",
     "sizePercent": "{{size}}%",
     "contrast": "Wyższy kontrast",
-    "themes": "Twoje zaimportowane motywy",
     "themeLight": "Jasny",
     "themeDark": "Ciemny",
     "importTheme": "Importuj motyw…",
@@ -471,7 +464,16 @@
       "reading": "Start, gdy czytasz książkę",
       "home": "Start",
       "library": "Biblioteka"
-    }
+    },
+    "parts": {
+      "look": "Wygląd",
+      "library": "Moja biblioteka",
+      "readers": "Czytniki",
+      "sources": "Źródła",
+      "language": "Język i start",
+      "about": "O programie"
+    },
+    "advanced": "Zaawansowane"
   },
   "buy": {
     "open": "Gdzie kupić",

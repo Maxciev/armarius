@@ -296,6 +296,16 @@
   height: 10px;
   border-radius: var(--radius-s);
 }
+/* "Follow the system": the light theme's sample, the dark one's over its lower half, cut on the slant */
+.theme-sample-split {
+  display: grid;
+}
+.theme-sample-split > .theme-sample {
+  grid-area: 1 / 1;
+}
+.theme-sample-split > .theme-sample + .theme-sample {
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+}
 .theme-card-name {
   padding: var(--space-3) var(--space-2) var(--space-1);
   font-size: var(--text-m);

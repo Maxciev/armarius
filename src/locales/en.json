@@ -270,17 +270,11 @@
     "gbooksHint": "Optional, used by “To organize”. Without a key, Google Books mostly refuses to answer. A free personal key from Google lifts that limit. It stays on this computer and is only sent to Google.",
     "keysVault": "Your keys are kept in your system’s secure store (Windows Credential Manager, macOS Keychain, the keyring on Linux), which encrypts them.",
     "keysFile": "This system has no secure store: your keys are kept in Armarius’s settings file, not encrypted.",
-    "design": "Design",
-    "theme": "Theme",
     "readerColors": "Each reader’s colour",
     "readerColorsHint": "Each e-reader marks the covers of the books it holds with a dot. Everyone in the family picks the colour of their own.",
     "readerColorsNone": "No e-reader yet: plug one in and it will show here.",
     "readerColorAuto": "Automatic",
     "colorNumber": "Colour {{number}}",
-    "comingSoon": "Coming soon",
-    "comingFont": "Typeface and size of the books’ text",
-    "comingThemes": "Themes made for Armarius, and your own, made with your AI",
-    "comingSeasons": "Seasonal themes (Christmas, Halloween…), offered when the time comes",
     "keyChecking": "Checking the key with {{source}}…",
     "keyAccepted": "{{source}} accepts this key.",
     "signInHint": "Optional. Hardcover gives more complete series and release dates. Signing in opens Hardcover in your browser: you approve there and come back. Nothing to copy.",
@@ -331,7 +325,6 @@
     "size": "Interface size",
     "sizePercent": "{{size}}%",
     "contrast": "Higher contrast",
-    "themes": "Your imported themes",
     "themeLight": "Light",
     "themeDark": "Dark",
     "importTheme": "Import a theme…",
@@ -451,7 +444,16 @@
       "reading": "Home when a book is being read",
       "home": "Home",
       "library": "Library"
-    }
+    },
+    "parts": {
+      "look": "Look",
+      "library": "My library",
+      "readers": "E-readers",
+      "sources": "Sources",
+      "language": "Language and opening",
+      "about": "About"
+    },
+    "advanced": "Advanced"
   },
   "buy": {
     "open": "Where to buy",

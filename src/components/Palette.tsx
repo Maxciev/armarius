@@ -12,7 +12,7 @@ import type { Shelf } from "../finding";
 import { askIndex } from "../asking";
 import type { AuthorLine, Listed, SeriesLine } from "../questions";
 import { keyName } from "../keys";
-import type { View } from "../view";
+import { SETTINGS_PARTS, type View } from "../view";
 import type { LibraryPageState } from "../useLibraryPage";
 import { CommandPalette, type Command } from "./CommandPalette";
 
@@ -55,6 +55,8 @@ function paletteCommands(t: TFunction, { library, bookShown, setView, addBooks, 
     go("sort", t("nav.toSort")),
     go("reader", t("nav.reader")),
     go("settings", t("nav.settings")),
+    // each part of Settings by its name
+    ...SETTINGS_PARTS.map((part) => ({ key: `settings-${part}`, label: `${t("nav.settings")} › ${t(`settings.parts.${part}`)}`, run: () => setView({ kind: "settings", part }) })),
     ...(addBooks ? [{ key: "add", label: t("add.button"), run: addBooks }] : []),
     { key: "search", label: t("search.label"), keys: `${ctrl}+F`, run: () => searchRef.current?.focus() },
     { key: "back", label: t("shortcuts.back"), keys: "Alt+←", run: () => travel(-1) },
@@ -80,7 +82,7 @@ function paletteCommands(t: TFunction, { library, bookShown, setView, addBooks, 
       key: "shortcuts",
       label: t("shortcuts.title"),
       run: () => {
-        setView({ kind: "settings" });
+        setView({ kind: "settings", part: "about" });
         // (once the page is drawn)
         window.setTimeout(() => document.getElementById("shortcuts")?.scrollIntoView({ block: "start" }), 80);
       },

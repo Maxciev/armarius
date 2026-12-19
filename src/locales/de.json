@@ -270,17 +270,11 @@
     "gbooksHint": "Optional, wird von „Zu ordnen“ verwendet. Ohne Schlüssel verweigert Google Books meist die Antwort. Ein kostenloser persönlicher Schlüssel von Google hebt diese Grenze auf. Er bleibt auf diesem Computer und wird nur an Google gesendet.",
     "keysVault": "Ihre Schlüssel werden im sicheren Speicher Ihres Systems aufbewahrt (Windows-Anmeldeinformationsverwaltung, macOS-Schlüsselbund, Schlüsselbund unter Linux), der sie verschlüsselt.",
     "keysFile": "Dieses System hat keinen sicheren Speicher: Ihre Schlüssel werden unverschlüsselt in der Einstellungsdatei von Armarius aufbewahrt.",
-    "design": "Design",
-    "theme": "Design-Thema",
     "readerColors": "Farbe jedes Lesegeräts",
     "readerColorsHint": "Jedes Lesegerät markiert die Cover der Bücher, die es enthält, mit einem Punkt. Jeder in der Familie wählt die Farbe seines eigenen.",
     "readerColorsNone": "Noch kein Lesegerät: Schließen Sie eines an, dann erscheint es hier.",
     "readerColorAuto": "Automatisch",
     "colorNumber": "Farbe {{number}}",
-    "comingSoon": "Demnächst",
-    "comingFont": "Schriftart und -größe der Bücher",
-    "comingThemes": "Für Armarius gemachte Themen und Ihr eigenes, mit Ihrer KI erstellt",
-    "comingSeasons": "Saisonale Themen (Weihnachten, Halloween…), zur passenden Zeit angeboten",
     "keyChecking": "Schlüssel wird bei {{source}} geprüft…",
     "keyAccepted": "{{source}} akzeptiert diesen Schlüssel.",
     "signInHint": "Optional. Hardcover liefert vollständigere Reihen und Erscheinungstermine. Die Anmeldung öffnet Hardcover in Ihrem Browser: Sie stimmen dort zu und kommen zurück. Nichts zu kopieren.",
@@ -331,7 +325,6 @@
     "size": "Größe der Oberfläche",
     "sizePercent": "{{size}} %",
     "contrast": "Höherer Kontrast",
-    "themes": "Ihre importierten Designs",
     "themeLight": "Hell",
     "themeDark": "Dunkel",
     "importTheme": "Thema importieren…",
@@ -451,7 +444,16 @@
       "reading": "Start, wenn ein Buch gelesen wird",
       "home": "Start",
       "library": "Bibliothek"
-    }
+    },
+    "parts": {
+      "look": "Aussehen",
+      "library": "Meine Bibliothek",
+      "readers": "E-Reader",
+      "sources": "Quellen",
+      "language": "Sprache und Start",
+      "about": "Über Armarius"
+    },
+    "advanced": "Erweitert"
   },
   "buy": {
     "open": "Wo kaufen",

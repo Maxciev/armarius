@@ -280,17 +280,11 @@
     "gbooksHint": "Facultatif, utilisé par « À organiser ». Sans clé, Google Books refuse le plus souvent de répondre. Une clé personnelle gratuite de Google lève cette limite. Elle reste sur cet ordinateur et n’est envoyée qu’à Google.",
     "keysVault": "Vos clés sont gardées dans le coffre de votre système (Gestionnaire d’identification de Windows, Trousseau de macOS, trousseau sous Linux), qui les chiffre.",
     "keysFile": "Ce système n’a pas de coffre : vos clés sont gardées dans le fichier de paramètres d’Armarius, sans chiffrement.",
-    "design": "Design",
-    "theme": "Thème",
     "readerColors": "Couleur de chaque liseuse",
     "readerColorsHint": "Chaque liseuse marque d’une pastille les couvertures des livres qu’elle contient. Chacun dans la famille choisit la couleur de la sienne.",
     "readerColorsNone": "Aucune liseuse pour l’instant : branchez-en une, elle apparaîtra ici.",
     "readerColorAuto": "Automatique",
     "colorNumber": "Couleur {{number}}",
-    "comingSoon": "Bientôt",
-    "comingFont": "Police et taille du texte des livres",
-    "comingThemes": "Thèmes faits pour Armarius, et le vôtre, fait avec votre IA",
-    "comingSeasons": "Thèmes de saison (Noël, Halloween…), proposés le moment venu",
     "keyChecking": "Vérification de la clé auprès de {{source}}…",
     "keyAccepted": "{{source}} accepte cette clé.",
     "signInHint": "Facultatif. Hardcover donne des séries plus complètes et les dates de sortie. La connexion ouvre Hardcover dans votre navigateur : vous y donnez votre accord, puis vous revenez. Rien à copier.",
@@ -341,7 +335,6 @@
     "size": "Taille de l’interface",
     "sizePercent": "{{size}} %",
     "contrast": "Contraste renforcé",
-    "themes": "Vos thèmes importés",
     "themeLight": "Clair",
     "themeDark": "Sombre",
     "importTheme": "Importer un thème…",
@@ -461,7 +454,16 @@
       "reading": "Accueil quand un livre est en cours",
       "home": "Accueil",
       "library": "Bibliothèque"
-    }
+    },
+    "parts": {
+      "look": "Apparence",
+      "library": "Ma bibliothèque",
+      "readers": "Liseuses",
+      "sources": "Sources",
+      "language": "Langue et ouverture",
+      "about": "À propos"
+    },
+    "advanced": "Avancé"
   },
   "buy": {
     "open": "Où l’acheter",

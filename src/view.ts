@@ -20,8 +20,13 @@ export type View =
   | { kind: "missing" }
   | { kind: "sort" }
   | { kind: "reader" }
-  | { kind: "settings" }
+  /** Settings, one part at a time (Look when none is asked for). */
+  | { kind: "settings"; part?: SettingsPart }
   | { kind: "book"; id: number; back: View };
+
+/** The parts of Settings, in the order of its list. */
+export const SETTINGS_PARTS = ["look", "library", "readers", "sources", "language", "about"] as const;
+export type SettingsPart = (typeof SETTINGS_PARTS)[number];
 
 /** A page under a book's page: every page but a book's. */
 export type Page = Exclude<View, { kind: "book" }>;
@@ -31,7 +36,14 @@ export type Stop = TrailStop<View>;
 
 /** Two views of the same page have the same key. */
 export function viewKey(view: View): string {
-  return [view.kind, "id" in view ? view.id : "", "by" in view ? view.by : "", "name" in view ? view.name : "", "cycle" in view ? (view.cycle ?? "") : ""].join("|");
+  return [
+    view.kind,
+    view.kind === "settings" ? (view.part ?? "look") : "",
+    "id" in view ? view.id : "",
+    "by" in view ? view.by : "",
+    "name" in view ? view.name : "",
+    "cycle" in view ? (view.cycle ?? "") : "",
+  ].join("|");
 }
 
 /** True while a book's card is being typed in, or its covers chosen: nothing may close its page. */
