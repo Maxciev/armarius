@@ -101,7 +101,7 @@ No new field of work. The pages there are become as clear as the Series page and
 1. **One look, chosen once** (48, done). The light theme, the buttons and the menu redrawn, in the stylesheet cut by page (`src/styles/`, session 47). The maintainer chose on pictures (2026-12-19) the page as a sheet of paper laid on a desk; everything after stands on it.
 2. **The four places that are not simple** (49 to 52). A book's page (done, session 49), Settings, "To organize", the first minute.
 3. **The bookcase, and the covers** (53, 54). Every word readable on wood and wallpaper, the titles belonging to the book above them; covers sharp on a dense screen (done, session 54).
-4. **For everyone** (55, 56). Narrow windows; the keyboard, the screen readers, the system's contrast; a little movement.
+4. **For everyone** (55, 56). Narrow windows (done, session 55); the keyboard, the screen readers, the system's contrast; a little movement.
 
 Then published (57). Beside it, the reader's three rough edges (R), if the maintainer wants them before 1.0. Linux built (L) is kept for the end, by the maintainer's decision (2026-12-18).
 
@@ -134,7 +134,6 @@ Done in the code, checked in a browser or on made-up libraries (the journal has 
 
 - The light theme, four kinds of buttons, a menu with its icons, one typeface for the titles on the three systems (48).
 - Every small text at 4.5 to 1, on the plain themes (48), on wood, leather and wallpaper (53); a title that belongs to the book above it (53).
-- Narrow windows, from 900 by 600 (55).
 - The focus follows the page and stays inside a dialog; `prefers-contrast` and forced colours followed; a little movement, off when the system asks for less (56).
 
 ### Before it is called 1.0

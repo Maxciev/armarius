@@ -8,7 +8,8 @@ import { confirmFirst } from "../dialogs";
 import { OVER, useDismiss } from "../popover";
 import { ActiveFilters } from "./FindControls";
 import { menuPoint, type Point } from "../bookList";
-import { NavIcon } from "./NavIcon";
+import { NavEntry } from "./NavIcon";
+import { useInRail } from "../narrow";
 
 /** A right click (or the menu key) on a shelf's name: its menu. */
 export type ShelfMenuOpener = (shelf: Shelf, at: Point) => void;
@@ -77,27 +78,35 @@ export function ShelvesNav({ shelves, active, onAll, onOpen, onMenu, dropOn, dro
   const { t, i18n } = useTranslation();
   const number = new Intl.NumberFormat(i18n.language);
   const pinned = shelves.filter((s) => s.pinned);
+  // (in the narrow column, the signs alone: see `narrow.ts`)
+  const rail = useInRail();
   return (
     <>
       <li>
-        <button type="button" className={active === "all" || (active !== null && !pinned.some((s) => s.id === active)) ? "nav-item active" : "nav-item"} onClick={onAll} {...dropOnAll}>
-          <NavIcon name="shelves" />
-          {t("shelves.title")} <span className="count">{shelves.length ? number.format(shelves.length) : ""}</span>
-        </button>
+        <NavEntry
+          rail={rail}
+          icon="shelves"
+          name={t("shelves.title")}
+          count={shelves.length ? number.format(shelves.length) : ""}
+          active={active === "all" || (active !== null && !pinned.some((s) => s.id === active))}
+          onClick={onAll}
+          {...dropOnAll}
+        />
       </li>
       {pinned.map((shelf) => (
         <li key={shelf.id}>
-          <button
-            type="button"
-            className={active === shelf.id ? "nav-item nav-shelf active" : "nav-item nav-shelf"}
+          <NavEntry
+            rail={rail}
+            icon="shelf"
+            className="nav-item nav-shelf"
+            name={<bdi>{shelf.name}</bdi>}
+            count={number.format(shelf.books.length)}
+            active={active === shelf.id}
             onClick={() => onOpen(shelf.id)}
             onContextMenu={menuOn(shelf, onMenu)}
             title={shelf.name}
             {...dropOn?.(shelf)}
-          >
-            <NavIcon name="shelf" />
-            <bdi>{shelf.name}</bdi> <span className="count">{number.format(shelf.books.length)}</span>
-          </button>
+          />
         </li>
       ))}
     </>

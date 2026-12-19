@@ -1,7 +1,8 @@
 // The menu's column: the search box and its tips, the pages with how many each holds, the
-// shelves, what is under way, what was said, and Settings at the bottom.
+// shelves, what is under way, what was said, and Settings at the bottom. In a narrow window it is
+// its icons alone, and opens over the page when asked (see `narrow.ts`).
 
-import type { RefObject } from "react";
+import { useRef, useState, type FocusEvent, type KeyboardEvent, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import type { LibraryView } from "../types";
 import type { Shelf } from "../finding";
@@ -10,25 +11,37 @@ import { useTyped, type Typed } from "../typed";
 import type { View, Page } from "../view";
 import { faultActions } from "../faults";
 import { Logo } from "./Logo";
-import { NavIcon } from "./NavIcon";
+import { NavEntry } from "./NavIcon";
 import { SearchTips } from "./FindControls";
 import { ShelvesNav } from "./Shelves";
 import { UnderWay } from "./UnderWay";
 import { dropProps, useDragged } from "../dragging";
 import { usePlugged } from "../plugged";
 import { SaidList } from "./Messages";
+import { useDismiss } from "../popover";
+import { RailContext, useMoreShown, useRail } from "../narrow";
 
 /** The search box: a key draws it again, and nothing else (the question listens to the words, see `asking.ts`). */
-function SearchBox({ typed, searchRef, label, placeholder }: { typed: Typed; searchRef: RefObject<HTMLInputElement | null>; label: string; placeholder: string }) {
+function SearchBox({ typed, searchRef, label, placeholder, onFocus }: { typed: Typed; searchRef: RefObject<HTMLInputElement | null>; label: string; placeholder: string; onFocus: () => void }) {
   const words = useTyped();
   return (
-    <label className="search">
+    // (in the narrow column, its sign alone: marked while words are in it)
+    <label className={words.trim() ? "search searching" : "search"}>
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
         <circle cx="11" cy="11" r="7" />
         <path d="M20 20l-3.5-3.5" />
       </svg>
       <span className="sr-only">{label}</span>
-      <input ref={searchRef} type="search" dir="auto" placeholder={placeholder} aria-keyshortcuts="Control+F /" value={words} onChange={(e) => typed.set(e.currentTarget.value, "typed")} />
+      <input
+        ref={searchRef}
+        type="search"
+        dir="auto"
+        placeholder={placeholder}
+        aria-keyshortcuts="Control+F /"
+        value={words}
+        onFocus={onFocus}
+        onChange={(e) => typed.set(e.currentTarget.value, "typed")}
+      />
     </label>
   );
 }
@@ -50,113 +63,148 @@ interface Props {
   under: Parameters<typeof UnderWay>[0];
 }
 
-export function Sidebar({ lib, typed, searchRef, onSearch, page, setView, bookCount, groupCounts, shelves, onShelfMenu, missingCount, under }: Props) {
+export function Sidebar({ lib, typed, searchRef, onSearch, page, setView: goTo, bookCount, groupCounts, shelves, onShelfMenu, missingCount, under }: Props) {
   const { t, i18n } = useTranslation();
   const number = new Intl.NumberFormat(i18n.language);
   // books dragged from the wall or the table: the shelves made by hand and the reader plugged in take them
   const dragged = useDragged();
   const readers = usePlugged();
   const reader = readers[0];
+  // a narrow window: the column is its icons, and opens over the page when asked
+  const narrow = useRail();
+  const [opened, setOpened] = useState(false);
+  const open = narrow && opened;
+  const rail = narrow && !open;
+  const nav = useRef<HTMLElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
+  useMoreShown(scroller);
+  const close = () => setOpened(false);
+  useDismiss(open, close, nav);
+  // a page chosen: the column opened over the page gives it back
+  const setView = (view: View) => {
+    close();
+    goTo(view);
+  };
+  // the focus gone elsewhere (a click on the page, Tab past Settings): the same
+  const left = (e: FocusEvent<HTMLElement>) => {
+    if (open && !nav.current?.contains(e.relatedTarget as Node | null)) close();
+  };
+  const escape = (e: KeyboardEvent<HTMLElement>) => {
+    if (open && e.key === "Escape") {
+      // (not the page's Escape too, which would let go of the books chosen)
+      e.stopPropagation();
+      close();
+    }
+  };
+  const count = (n: number | null | undefined) => (lib ? number.format(n ?? 0) : "");
+  const className = ["sidebar", dragged ? "dropping" : "", narrow ? "rail" : "", open ? "open" : ""].filter(Boolean).join(" ");
   return (
-    <nav className={dragged ? "sidebar dropping" : "sidebar"} aria-label={t("nav.main")}>
-      <div className="sidebar-scroll">
-        <div className="brand">
-          <Logo />
-          <span>Armarius</span>
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- Escape closes the column opened over the page, from whichever of its controls has the focus
+    <nav ref={nav} className={className} aria-label={t("nav.main")} onBlur={left} onKeyDown={escape}>
+      <RailContext.Provider value={rail}>
+        <div ref={scroller} className="sidebar-scroll">
+          {narrow ? (
+            // the narrow column's head opens it over the page, and closes it
+            <button type="button" className="brand brand-button" aria-expanded={open} aria-label={t("nav.main")} title={rail ? t("nav.main") : undefined} onClick={() => setOpened(!open)}>
+              <Logo />
+              <span className="nav-name">Armarius</span>
+            </button>
+          ) : (
+            <div className="brand">
+              <Logo />
+              <span>Armarius</span>
+            </div>
+          )}
+
+          {lib ? <SearchBox typed={typed} searchRef={searchRef} label={t("search.label")} placeholder={t("search.placeholder")} onFocus={() => narrow && setOpened(true)} /> : null}
+          {lib && !rail ? <SearchTips onTry={onSearch} /> : null}
+
+          <ul className="nav">
+            <li>
+              <NavEntry rail={rail} icon="home" name={t("nav.home")} active={page.kind === "home"} onClick={() => setView({ kind: "home" })} disabled={!lib} />
+            </li>
+            <li>
+              <NavEntry
+                rail={rail}
+                icon="library"
+                name={t("nav.library")}
+                count={count(bookCount)}
+                active={page.kind === "library" || (page.kind === "shelf" && page.by === "cycle")}
+                onClick={() => setView({ kind: "library" })}
+                disabled={!lib}
+              />
+            </li>
+            <li>
+              <NavEntry
+                rail={rail}
+                icon="series"
+                name={t("nav.series")}
+                count={count(groupCounts.series)}
+                active={page.kind === "series" || page.kind === "serie"}
+                onClick={() => setView({ kind: "series" })}
+                disabled={!lib}
+              />
+            </li>
+            <li>
+              <NavEntry
+                rail={rail}
+                icon="authors"
+                name={t("nav.authors")}
+                count={count(groupCounts.authors)}
+                active={page.kind === "authors" || (page.kind === "shelf" && page.by === "author")}
+                onClick={() => setView({ kind: "authors" })}
+                disabled={!lib}
+              />
+            </li>
+            <li>
+              <NavEntry rail={rail} icon="tags" name={t("nav.tags")} count={count(groupCounts.tags)} active={page.kind === "tags"} onClick={() => setView({ kind: "tags" })} disabled={!lib} />
+            </li>
+            <ShelvesNav
+              shelves={shelves}
+              active={page.kind === "shelves" ? "all" : page.kind === "userShelf" ? page.id : null}
+              onAll={() => setView({ kind: "shelves" })}
+              onOpen={(id) => setView({ kind: "userShelf", id })}
+              onMenu={onShelfMenu}
+              // (a smart shelf takes no book: not marked, it says why when they are let go on it)
+              dropOn={(shelf) => dropProps(dragged, { kind: "shelf", shelf: shelf.id }, !shelf.search)}
+              dropOnAll={shelves.some((shelf) => !shelf.search) ? dropProps(dragged, { kind: "shelves" }) : undefined}
+            />
+            <li>
+              <NavEntry
+                rail={rail}
+                icon="missing"
+                name={t("nav.missing")}
+                count={lib && missingCount ? number.format(missingCount) : ""}
+                active={page.kind === "missing"}
+                onClick={() => setView({ kind: "missing" })}
+                disabled={!lib}
+              />
+            </li>
+            <li className="nav-separator" role="separator" />
+            <li>
+              <NavEntry rail={rail} icon="organize" name={t("nav.toSort")} active={page.kind === "sort"} onClick={() => setView({ kind: "sort" })} />
+            </li>
+            <li>
+              <NavEntry
+                rail={rail}
+                icon="reader"
+                name={t("nav.reader")}
+                active={page.kind === "reader"}
+                onClick={() => setView({ kind: "reader" })}
+                disabled={!lib}
+                {...(reader ? dropProps(dragged, { kind: "reader", reader }) : {})}
+              />
+            </li>
+          </ul>
         </div>
-
-        {lib ? <SearchBox typed={typed} searchRef={searchRef} label={t("search.label")} placeholder={t("search.placeholder")} /> : null}
-        {lib ? <SearchTips onTry={onSearch} /> : null}
-
-        <ul className="nav">
-          <li>
-            <button type="button" className={page.kind === "home" ? "nav-item active" : "nav-item"} onClick={() => setView({ kind: "home" })} disabled={!lib}>
-              <NavIcon name="home" />
-              {t("nav.home")}
-            </button>
-          </li>
-          <li>
-            <button
-              type="button"
-              className={page.kind === "library" || (page.kind === "shelf" && page.by === "cycle") ? "nav-item active" : "nav-item"}
-              onClick={() => setView({ kind: "library" })}
-              disabled={!lib}
-            >
-              <NavIcon name="library" />
-              {t("nav.library")} <span className="count">{lib ? number.format(bookCount) : ""}</span>
-            </button>
-          </li>
-          <li>
-            <button type="button" className={page.kind === "series" || page.kind === "serie" ? "nav-item active" : "nav-item"} onClick={() => setView({ kind: "series" })} disabled={!lib}>
-              <NavIcon name="series" />
-              {t("nav.series")} <span className="count">{lib ? number.format(groupCounts.series ?? 0) : ""}</span>
-            </button>
-          </li>
-          <li>
-            <button
-              type="button"
-              className={page.kind === "authors" || (page.kind === "shelf" && page.by === "author") ? "nav-item active" : "nav-item"}
-              onClick={() => setView({ kind: "authors" })}
-              disabled={!lib}
-            >
-              <NavIcon name="authors" />
-              {t("nav.authors")} <span className="count">{lib ? number.format(groupCounts.authors ?? 0) : ""}</span>
-            </button>
-          </li>
-          <li>
-            <button type="button" className={page.kind === "tags" ? "nav-item active" : "nav-item"} onClick={() => setView({ kind: "tags" })} disabled={!lib}>
-              <NavIcon name="tags" />
-              {t("nav.tags")} <span className="count">{lib ? number.format(groupCounts.tags ?? 0) : ""}</span>
-            </button>
-          </li>
-          <ShelvesNav
-            shelves={shelves}
-            active={page.kind === "shelves" ? "all" : page.kind === "userShelf" ? page.id : null}
-            onAll={() => setView({ kind: "shelves" })}
-            onOpen={(id) => setView({ kind: "userShelf", id })}
-            onMenu={onShelfMenu}
-            // (a smart shelf takes no book: not marked, it says why when they are let go on it)
-            dropOn={(shelf) => dropProps(dragged, { kind: "shelf", shelf: shelf.id }, !shelf.search)}
-            dropOnAll={shelves.some((shelf) => !shelf.search) ? dropProps(dragged, { kind: "shelves" }) : undefined}
-          />
-          <li>
-            <button type="button" className={page.kind === "missing" ? "nav-item active" : "nav-item"} onClick={() => setView({ kind: "missing" })} disabled={!lib}>
-              <NavIcon name="missing" />
-              {t("nav.missing")} <span className="count">{lib && missingCount ? number.format(missingCount) : ""}</span>
-            </button>
-          </li>
-          <li className="nav-separator" role="separator" />
-          <li>
-            <button type="button" className={page.kind === "sort" ? "nav-item active" : "nav-item"} onClick={() => setView({ kind: "sort" })}>
-              <NavIcon name="organize" />
-              {t("nav.toSort")}
-            </button>
-          </li>
-          <li>
-            <button
-              type="button"
-              className={page.kind === "reader" ? "nav-item active" : "nav-item"}
-              onClick={() => setView({ kind: "reader" })}
-              disabled={!lib}
-              {...(reader ? dropProps(dragged, { kind: "reader", reader }) : {})}
-            >
-              <NavIcon name="reader" />
-              {t("nav.reader")}
-            </button>
-          </li>
-        </ul>
-      </div>
-      <UnderWay {...under} />
-      <div className="sidebar-bottom">
-        <SaidList actions={faultActions(t)} />
-        {/* settings sit at the bottom left, where people look for them */}
-        <button type="button" className={page.kind === "settings" ? "nav-item settings-entry active" : "nav-item settings-entry"} onClick={() => setView({ kind: "settings" })}>
-          <span className="settings-label">
-            <NavIcon name="settings" />
-            {t("nav.settings")}
-          </span>
-        </button>
-      </div>
+        {/* (in the narrow column what is under way is its bars alone: a click shows the rest) */}
+        <UnderWay {...under} onShowAll={rail ? () => setOpened(true) : undefined} />
+        <div className="sidebar-bottom">
+          <SaidList actions={faultActions(t)} />
+          {/* settings sit at the bottom left, where people look for them */}
+          <NavEntry rail={rail} icon="settings" name={t("nav.settings")} className="nav-item settings-entry" active={page.kind === "settings"} onClick={() => setView({ kind: "settings" })} />
+        </div>
+      </RailContext.Provider>
     </nav>
   );
 }

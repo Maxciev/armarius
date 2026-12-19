@@ -910,7 +910,8 @@
     "cycleNumber": "Cycle no.",
     "added": "Added",
     "formats": "Formats",
-    "resize": "Drag to change the width of “{{column}}” (double-click: usual widths)"
+    "resize": "Drag to change the width of “{{column}}” (double-click: usual widths)",
+    "away": "No room in the table now: it comes back when the window is wider"
   },
   "collect": {
     "open": "Organize books of my library…",

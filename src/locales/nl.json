@@ -910,7 +910,8 @@
     "cycleNumber": "Nr. in de cyclus",
     "added": "Toegevoegd",
     "formats": "Formaten",
-    "resize": "Sleep om de breedte van ‘{{column}}’ te wijzigen (dubbelklik: gewone breedtes)"
+    "resize": "Sleep om de breedte van ‘{{column}}’ te wijzigen (dubbelklik: gewone breedtes)",
+    "away": "Nu geen ruimte in de tabel: komt terug als het venster breder is"
   },
   "collect": {
     "open": "Boeken uit mijn bibliotheek ordenen…",

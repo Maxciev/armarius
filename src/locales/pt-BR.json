@@ -957,7 +957,8 @@
     "cycleNumber": "N.º no ciclo",
     "added": "Adicionado",
     "formats": "Formatos",
-    "resize": "Arraste para mudar a largura de “{{column}}” (clique duplo: larguras habituais)"
+    "resize": "Arraste para mudar a largura de “{{column}}” (clique duplo: larguras habituais)",
+    "away": "Sem espaço na tabela agora: volta quando a janela for mais larga"
   },
   "collect": {
     "open": "Organizar livros da minha biblioteca…",

@@ -466,6 +466,10 @@ span.book-tag {
   gap: var(--space-3);
   cursor: pointer;
 }
+/* a column chosen that the table is too narrow for now (session 55): ticked, in the quieter ink */
+.table-columns-list .table-column-away {
+  color: var(--muted);
+}
 .book-table {
   border: 1px solid var(--line);
   border-radius: var(--radius-l);
