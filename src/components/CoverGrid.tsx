@@ -12,7 +12,8 @@ const SCROLL_SETTLES_MS = 150;
 
 const GAP_X = 20;
 const GAP_Y = 28;
-const TEXT_HEIGHT = 58;
+/** A card's title and series; on a bookcase the shelf runs under them (`--shelf-under`, `styles/15-bookcase.css`). */
+export const TEXT_HEIGHT = 58;
 /** Room taken by the shelf under the covers, when they stand on shelves. */
 const SHELF = 40;
 

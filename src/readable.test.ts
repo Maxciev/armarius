@@ -1,7 +1,8 @@
 // Every word readable, in every theme: each pair of ink and ground the stylesheet uses is measured
 // in every theme there is (light and dark, with and without high contrast; each column of a
 // bookcase with each kind of back; the terminal), and must reach 4.5 to 1, or 3 for what cannot be
-// pressed yet. The textures are not measured: their grain is session 53's; the flat colour under it is.
+// pressed yet. The flat colour under a texture is measured here; its grain, darkest and lightest, in
+// `grain.test.ts`.
 //
 // The stylesheet is read as the browser would read it, without a page: each block is measured where
 // it may stand, on the page, on a panel, and (for the column's blocks) on the column. A block that
@@ -527,6 +528,29 @@ describe("every word readable", () => {
     expect(THEMES.length).toBeGreaterThan(300);
     expect(report(misses(RULES, THEMES))).toEqual([]);
   }, 60_000);
+
+  it("names in the panels' rule only what stands on a panel's ground", () => {
+    // a block named there takes the panel's inks: if its own block paints nothing (a quiet button,
+    // words alone since session 48), those inks fall on the page's back, dark wood ink on leather
+    const panels = RULES.filter((r) => !r.media && r.decls["--ink"] === "var(--surface-ink)").flatMap((r) => stepsOf(r.selector));
+    // (rows that are drawn only inside a panel, whose ground they show)
+    const inside: Record<string, string> = {
+      "book-table-row": ".book-table",
+      "reading-toc-item": ".reading-panel",
+      "shelf-menu-item": ".shelf-menu",
+      "queue-item": ".panel.sort-queue",
+    };
+    const transparent = (r: Rule) => /^(transparent|none)$/.test(r.decls.background ?? r.decls["background-color"] ?? "");
+    const paints = (r: Rule) => !transparent(r) && !!(r.decls.background ?? r.decls["background-color"]);
+    const bare = panels
+      .filter((steps) => steps.length === 1 && steps[0].classes.length === 1)
+      .map((steps) => steps[0].classes[0])
+      .filter((name) => !(name in inside))
+      .filter((name) => RULES.some((r) => !r.media && r.selector === `.${name}` && transparent(r)))
+      // painted again on a bookcase by a block of its own
+      .filter((name) => !RULES.some((r) => !r.media && /\[data-skin\]/.test(r.selector) && r.selector.endsWith(`.${name}`) && paints(r)));
+    expect(bare).toEqual([]);
+  });
 
   it("gives the column's small words 4.5 to 1 on its colour", () => {
     const low = THEMES.map((t) => ({ name: t.name, r: ratio(colour(t.root["--sidebar-muted"] ?? t.root["--muted"], [0, 0, 0, 1])!, colour(t.root["--sidebar"], [0, 0, 0, 1])!) }))
