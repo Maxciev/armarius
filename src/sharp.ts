@@ -34,6 +34,8 @@ interface Drawn {
   box: HTMLElement;
   id: number;
   plain: string;
+  /** The sharp picture it shows, or null: its first thumbnail. */
+  shown: string | null;
   show: (url: string | null) => void;
 }
 
@@ -101,9 +103,9 @@ export async function sharpen(): Promise<void> {
     }
     const k = known.get(card.plain);
     if (k && (k.height >= tall || k.utmost)) {
-      // (decoded again first, if it was let go: a cover drawn again sharpens, it does not flash)
-      if (k.url) void decoded(k.url).then((ok) => ok && card.show(k.url));
-      else card.show(null);
+      // (decoded first: a cover that showed its first thumbnail sharpens, it does not flash)
+      if (k.url && card.shown !== k.url) void decoded(k.url).then((ok) => ok && card.show(k.url));
+      else if (!k.url) card.show(null);
       continue;
     }
     asks.set(card.id, { height: tall, plain: card.plain });
@@ -140,12 +142,23 @@ export function forgetSharp() {
  * thumbnail's address.
  */
 export function useSharp(box: RefObject<HTMLElement | null>, id: number, plain: string | null): string | null {
-  const [sharp, setSharp] = useState<{ plain: string | null; url: string | null }>({ plain, url: null });
+  // (a cover made sharp already, drawn again as the wall scrolls back, comes sharp at once: its
+  // first thumbnail is not decoded again beside it)
+  const [sharp, setSharp] = useState<{ plain: string | null; url: string | null }>(() => ({ plain, url: plain ? (known.get(plain)?.url ?? null) : null }));
   useEffect(() => {
     const el = box.current;
     if (!el || !plain) return;
     listen();
-    const card: Drawn = { box: el, id, plain, show: (url) => setSharp((now) => (now.plain === plain && now.url === url ? now : { plain, url })) };
+    const card: Drawn = {
+      box: el,
+      id,
+      plain,
+      shown: known.get(plain)?.url ?? null,
+      show: (url) => {
+        card.shown = url;
+        setSharp((now) => (now.plain === plain && now.url === url ? now : { plain, url }));
+      },
+    };
     drawn.add(card);
     later();
     return () => {
@@ -153,5 +166,5 @@ export function useSharp(box: RefObject<HTMLElement | null>, id: number, plain: 
     };
   }, [box, id, plain]);
   // (a first thumbnail changed, its cover with it: the sharp one of the old cover is not shown)
-  return sharp.plain === plain ? sharp.url : null;
+  return sharp.plain === plain ? sharp.url : plain ? (known.get(plain)?.url ?? null) : null;
 }

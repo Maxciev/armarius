@@ -65,9 +65,10 @@ describe("sharp covers", () => {
     expect(sharp).toBe(sharpUrl(PLAIN, "C:\\data\\thumbs\\sharp\\card-7.jpg", 540));
     // (the first one's version kept: a cover changed is asked for again)
     expect(sharp).toMatch(/\?v=1-0&h=540$/);
-    // known: shown at once when drawn again, not asked again
+    // known: drawn again (the wall scrolled back), it comes sharp at once, and is not asked again
     cleanup();
     const again = render(<BookCard src={PLAIN} book={book} />);
+    expect(img(again.container)).toBe(sharp);
     await act(sharpen);
     expect(asked).toHaveLength(1);
     expect(img(again.container)).toBe(sharp);
