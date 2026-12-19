@@ -234,7 +234,7 @@ Only a Kobo (as a disk) and an Android phone (MTP, over Windows) have been used 
 
 Themes, the bookcase, wallpapers, the accent, the size of covers and of the interface are there. Still to come:
 
-- **The bookcase**: the woods drawn again; a painted back with the relief and the sheen of paint; one light for the whole bookcase (from the upper left today; to decide: from the left, or from behind the reader) and every shadow checked against it; the two uprights kept on every page and the shelves on the Library page only, every width checked so that nothing runs over the wood.
+- **The bookcase**: the woods drawn again; a painted back with the relief and the sheen of paint; one light for the whole bookcase (from the upper left today; to decide: from the left, or from behind the reader) and every shadow checked against it; the two uprights kept on every page and the shelves on the Library page only, every width checked so that nothing runs over the wood. Perhaps, on the wooden shelves, the place of the title left to the user (noted by the maintainer, 2026-12-19): under the cover, before the board, as since session 53 (the handsomer, but the book seems to float above the shelf), or on a label on the front of the board (the book stands on the shelf, the title on one line).
 - **The accent**: colours that go with each leather and each paint.
 - **Light and dark**: the two plain themes made more elegant and more inviting.
 - **Themes**: a better prompt for "Make your own with your AI" (the themes it gives are not handsome yet), typefaces for the interface, seasonal themes offered and never forced, the application's icon matching the theme.
