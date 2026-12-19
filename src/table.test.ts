@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Book } from "./types";
-import { MIN_COLUMN, TABLE_ORDERS, columnTemplate, moveEdge, type TableColumn } from "./table";
+import { DEFAULT_COLUMNS, LEAVING, MIN_COLUMN, ROOM, TABLE_COLUMNS, TABLE_ORDERS, columnTemplate, fitting, floorOf, moveEdge, type TableColumn } from "./table";
 import { askLocally } from "./questions";
 
 let next = 1;
@@ -125,6 +125,48 @@ describe("column widths", () => {
     const fallback = { title: "2fr", authors: "1fr" } as Record<TableColumn, string>;
     const shares = { title: 260, authors: 190 } as Record<TableColumn, number>;
     expect(columnTemplate(["title", "authors"], {}, fallback, shares)).toBe("2fr 1fr");
-    expect(columnTemplate(["title", "authors"], { title: 400.4 }, fallback, shares)).toBe(`minmax(${MIN_COLUMN}px, 400fr) minmax(${MIN_COLUMN}px, 190fr)`);
+    // (the title and the author keep their floors, whatever the widths given)
+    expect(columnTemplate(["title", "authors", "series"], { title: 400.4 }, fallback, { ...shares, series: 200 })).toBe(`minmax(200px, 400fr) minmax(120px, 190fr) minmax(${MIN_COLUMN}px, 200fr)`);
+  });
+
+  it("never narrows the title under 200 pixels nor the author under 120 by dragging an edge", () => {
+    const floors = (["title", "authors", "series"] as TableColumn[]).map(floorOf);
+    // widening the author: the series gives what it has above its own least
+    expect(moveEdge([260, 190, 200], 1, 500, floors)).toEqual([260, 342, MIN_COLUMN]);
+    // narrowing the title: it stops at 200
+    expect(moveEdge([260, 190, 200], 0, -500, floors)).toEqual([200, 250, 200]);
+    // widening the title: the author gives down to 120, then the series
+    expect(moveEdge([260, 190, 200], 0, 500, floors)).toEqual([482, 120, MIN_COLUMN]);
+  });
+});
+
+describe("the columns a narrow table shows (session 55 of the audit)", () => {
+  it("shows the columns that fit at four widths, in a fixed order of leaving, and brings them back", () => {
+    // the window of 1,280: the table some 930 pixels wide, every usual column
+    expect(fitting(DEFAULT_COLUMNS, 930)).toEqual(DEFAULT_COLUMNS);
+    // 900 by 600, the menu narrow: some 730
+    expect(fitting(DEFAULT_COLUMNS, 730)).toEqual(["title", "authors", "series", "seriesIndex", "published", "formats"]);
+    // narrower still: the series stays longest after the title and the author
+    expect(fitting(DEFAULT_COLUMNS, 500)).toEqual(["title", "authors", "series"]);
+    // too narrow even for them: the title and the author never leave
+    expect(fitting(DEFAULT_COLUMNS, 250)).toEqual(["title", "authors"]);
+    // every column chosen, at 1,100: the least needed leave first
+    expect(fitting(TABLE_COLUMNS, 1100)).toEqual(["title", "authors", "series", "seriesIndex", "cycle", "cycleIndex", "published", "added", "formats"]);
+    expect(fitting(TABLE_COLUMNS, 1400)).toEqual(TABLE_COLUMNS);
+  });
+
+  it("keeps the user's choice: a column away is still chosen, and the width not known yet shows all", () => {
+    const chosen: TableColumn[] = ["title", "authors", "tags", "rating"];
+    expect(fitting(chosen, 330)).toEqual(["title", "authors"]);
+    expect(chosen).toEqual(["title", "authors", "tags", "rating"]);
+    expect(fitting(chosen, 420)).toEqual(["title", "authors", "tags"]);
+    expect(fitting(chosen, 0)).toEqual(chosen);
+  });
+
+  it("lets every column but the title and the author leave, and never shows them narrower than their floor", () => {
+    expect(TABLE_COLUMNS.filter((c) => !LEAVING.includes(c))).toEqual(["title", "authors"]);
+    expect(ROOM.title).toBeGreaterThanOrEqual(200);
+    expect(ROOM.authors).toBeGreaterThanOrEqual(120);
+    expect([floorOf("title"), floorOf("authors"), floorOf("series")]).toEqual([200, 120, MIN_COLUMN]);
   });
 });

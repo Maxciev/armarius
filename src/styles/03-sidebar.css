@@ -189,12 +189,6 @@
   align-self: flex-start;
 }
 
-.settings-label {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-5);
-}
-
 .soon {
   font-size: var(--text-xs);
   color: var(--muted);
@@ -212,4 +206,138 @@
   height: 1px;
   margin: var(--space-4) var(--space-6);
   background: var(--line-strong);
+}
+
+/* ---------- Short and narrow windows (session 55, `narrow.ts`) ---------- */
+
+/* what the column holds and does not show, faded at the edge where more is: it can be scrolled to */
+.sidebar-scroll[data-more="below"] {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent);
+}
+.sidebar-scroll[data-more="above"] {
+  -webkit-mask-image: linear-gradient(to top, #000 calc(100% - 40px), transparent);
+  mask-image: linear-gradient(to top, #000 calc(100% - 40px), transparent);
+}
+.sidebar-scroll[data-more="above below"] {
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 40px, #000 calc(100% - 40px), transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 40px, #000 calc(100% - 40px), transparent);
+}
+
+/* a short window: the entries closer, so that the nine pages and Settings fit in 600 pixels */
+@media (max-height: 720px) {
+  .sidebar-scroll {
+    padding-block-start: var(--space-8);
+    gap: var(--space-6);
+  }
+  .nav-item {
+    min-height: 34px;
+    padding-block: var(--space-3);
+  }
+  .nav-separator {
+    margin-block: var(--space-2);
+  }
+}
+
+/* a narrow window: the column is its signs alone, the names under the pointer and for the screen
+   reader; its head opens it over the page, without moving the page */
+.sidebar.rail {
+  --rail: 60px;
+  flex-basis: var(--rail);
+  position: relative;
+  z-index: 40;
+}
+.sidebar.rail .sidebar-scroll {
+  padding-inline: var(--space-4);
+}
+.sidebar.rail .sidebar-bottom {
+  padding-inline: var(--space-4);
+}
+.sidebar.rail.open {
+  flex-basis: 248px;
+  margin-inline-end: calc(var(--rail) - 248px);
+  box-shadow: var(--shadow);
+}
+.brand-button {
+  min-height: 40px;
+  border: 0;
+  border-radius: var(--radius-m);
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+.brand-button:hover {
+  background: color-mix(in srgb, var(--surface) 55%, transparent);
+}
+.brand-button .nav-name {
+  color: var(--ink);
+  font-family: var(--font-title);
+  font-size: var(--text-xxl);
+  font-weight: 600;
+}
+.sidebar.rail:not(.open) :is(.nav-name, .count) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+.sidebar.rail:not(.open) :is(.nav-item, .brand-button) {
+  justify-content: center;
+  padding-inline: 0;
+}
+.sidebar.rail:not(.open) .nav-separator {
+  margin-inline: var(--space-4);
+}
+/* the search box, its sign alone: the words go in once it opens the column (a click, Ctrl+F);
+   marked while words are in it, the books shown being their answer */
+.sidebar.rail:not(.open) .search {
+  position: relative;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0;
+  cursor: pointer;
+}
+.sidebar.rail:not(.open) .search input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+.sidebar.rail:not(.open) .search.searching {
+  color: var(--sidebar-accent, var(--accent));
+  border-color: currentColor;
+}
+/* the messages not seen yet: a small count on the sign */
+.sidebar.rail:not(.open) .said-button {
+  position: relative;
+}
+.sidebar.rail:not(.open) .said-unseen {
+  position: absolute;
+  inset-block-start: 2px;
+  inset-inline-end: 2px;
+}
+/* what is under way: its bars alone, and the folder's trouble as a line of its colour; a click
+   on them opens the column, where they are said */
+.sidebar.rail:not(.open) .under-way {
+  position: relative;
+  padding: var(--space-4) var(--space-5);
+}
+.sidebar.rail:not(.open) .under-way-quiet {
+  padding: 0;
+}
+.sidebar.rail:not(.open) .under-way :is(.work-title, .work-head, .work-about, .work-step, .work-folder-state, .work-read-again) {
+  display: none;
+}
+.sidebar.rail:not(.open) .work-folder {
+  min-height: 6px;
+  padding: 0;
+}
+.under-way-open {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
 }
