@@ -93,6 +93,11 @@ pub fn thumbs_dir(data: &Path) -> PathBuf {
     data.join("thumbs")
 }
 
+/// The folder of the sharp thumbnails (see `sharp_thumbs`).
+pub fn sharp_dir(data: &Path) -> PathBuf {
+    thumbs_dir(data).join(SHARP_DIR)
+}
+
 /// Where a thumbnail's sharp one is (see `sharp_thumbs`): in `sharp/`, beside it, of the same name.
 pub(crate) fn sharp_of(thumb: &Path) -> PathBuf {
     thumb.with_file_name(SHARP_DIR).join(thumb.file_name().unwrap_or_default())

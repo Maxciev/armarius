@@ -66,7 +66,10 @@ fn data_dir(app: &AppHandle) -> AppResult<PathBuf> {
 
 /// Lets the interface display the thumbnails of this folder, and only those.
 fn allow_thumbs(app: &AppHandle, data: &Path) {
-    let _ = app.asset_protocol_scope().allow_directory(library::thumbs_dir(data), false);
+    let scope = app.asset_protocol_scope();
+    let _ = scope.allow_directory(library::thumbs_dir(data), false);
+    // (and the sharp thumbnails, in their folder within it)
+    let _ = scope.allow_directory(library::sharp_dir(data), false);
 }
 
 fn join_error(e: impl std::fmt::Display) -> AppError {
