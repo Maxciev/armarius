@@ -9,7 +9,7 @@ const STYLES = resolve(__dirname, "../styles");
 /** The files of the stylesheet, each with its text, in the order they are read. */
 export function styleFiles(): { name: string; text: string }[] {
   const index = readFileSync(resolve(STYLES, "index.css"), "utf8");
-  const names = [...index.matchAll(/^@import "\.\/([^"]+)";$/gm)].map((match) => match[1]);
+  const names = [...index.matchAll(/^@import "\.\/([^"]+)";\r?$/gm)].map((match) => match[1]);
   if (!names.length) throw new Error("src/styles/index.css imports nothing");
   return names.map((name) => ({ name, text: readFileSync(resolve(STYLES, name), "utf8") }));
 }

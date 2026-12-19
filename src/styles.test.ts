@@ -18,6 +18,6 @@ describe("the stylesheet's files", () => {
   });
 
   it("each say on their first line what they hold", () => {
-    for (const { name, text } of files) expect(text.split("\n")[0], name).toMatch(/^\/\* \S.* \*\/$/);
+    for (const { name, text } of files) expect(text.split(/\r?\n/)[0], name).toMatch(/^\/\* \S.* \*\/$/);
   });
 });
