@@ -2103,3 +2103,15 @@ Session "46b" of the audit ([AUDIT.md](AUDIT.md), "46b"), started by the maintai
 - **The installer**, `node scripts/release.mjs build` as session 46 did (NSIS, the cover engine inside, no update signature, no code signature), the version still 0.8.1: `D:/Armarius/work/s46/installer/Armarius_0.8.1_x64-setup-2-drag-memory.exe`, beside the first (`Armarius_0.8.1_x64-setup.exe`, from `0e35c7e`); its commit, size and SHA-256 in the pull request and in `installer-2.commit` beside it. Not installed here; Armarius installed on this computer and `%APPDATA%\app.armarius` were not touched.
 - **Not tried**: a touchpad, and a real hand on the mouse (SendInput comes through the system as a mouse does, not from a device); the drag on the real library and its shelves; the e-reader as the place dropped on; a pen's drag made possible (`touch-action: none` on the covers would take the finger's scroll of the wall away on a touch screen); the memory on the real library and with `pages`; at 10,000 books on the 2× screen; scrolling back over covers let go, timed; a Mac and Linux (the argument is WebView2's alone: WebKit's memory after the wall was not measured).
 - **Kept**: `D:/Armarius/work/v081fix/` (the two builds of this branch, the copies `w/`, `results/` with every table and `.json`, the series' script and logs, `tools/copy.mjs`). `s26/w/` was only read. The maintainer decides what goes.
+- **Tried by the maintainer on 2026-12-19**, the second installer installed by hand over the first, the real library of 1,846 books. **The memory**, the wall scrolled to its end and back, the Task Manager's group, the first build → the second:
+
+  | | First build | Second build |
+  |---|--:|--:|
+  | The group | 1,629 MB | **798** |
+  | WebView2's GPU process | 1,253 | **449** |
+  | The page's process | 194 | 185 |
+  | The program | 134 | 121 |
+  | WebView2's manager | 33 | 29 |
+  | The rest (network, storage, Crashpad) | 15 | 16 |
+
+  As estimated (700 to 800 MB, the GPU process near 400), and **still over the roadmap's 700 MB**. The program was writing to the disk when the figures were read (47 MB/s), so its 121 MB may not be its figure at rest; why it holds more than the 20 to 52 MB of the made-up libraries is still not looked into. **The drag works**: a cover, then several books chosen, onto a shelf made by hand, "Undo" and Ctrl+Z, Escape; books let go on "Shelves" open the menu at the pointer; a cover dragged onto the e-reader plugged in. Which of the silent cases put right was the maintainer's is not known. **Also good on this build**: the covers neither flicker nor lag when the wall is scrolled back fast; a file dragged from the Explorer; the twelve points of "What the maintainer found in 0.8.0" (twenty books sent to the real reader among them); a file attached; a tag renamed after an edit undone. **Not tried**: two books made one; the update from 0.8.0 and a Mac, which wait for the version published.
