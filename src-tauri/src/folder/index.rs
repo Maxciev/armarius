@@ -882,7 +882,7 @@ where
         // What is to be made again goes now: `make_thumbs` makes what has no thumbnail as recent
         // as its cover.
         for (card_id, _, _) in &todo {
-            library::remove_thumb(&thumbs.join(thumb_name(card_id)));
+            let _ = fs::remove_file(thumbs.join(thumb_name(card_id)));
         }
         if !todo.is_empty() {
             conn.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('thumbs', 'later')", [])?;
@@ -1447,6 +1447,7 @@ pub fn refresh(library: &Path, data: &Path, id: i64, folder: &str) -> AppResult<
     match cover_mtime {
         Some(mtime) if !thumb_is_current(data, &card.id, mtime) => {
             fs::create_dir_all(library::thumbs_dir(data))?;
+            library::remove_sharp(&thumb);
             let _ = library::make_thumb(&dir.join(COVER_FILE), &thumb);
         }
         None => {
@@ -1669,6 +1670,7 @@ fn read_places_in(library: &Path, data: &Path, books: &[String], authors: &[Stri
         match cover_mtime {
             Some(mtime) if new_cover || !thumb_is_current(data, &card_id, mtime) => {
                 fs::create_dir_all(library::thumbs_dir(data))?;
+                library::remove_sharp(&thumb);
                 let _ = library::make_thumb(&library.join(folder).join(COVER_FILE), &thumb);
             }
             None => {

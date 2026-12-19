@@ -106,6 +106,13 @@ pub(crate) fn sharp_of(thumb: &Path) -> PathBuf {
 /// Takes a cover's thumbnail away, its sharp one with it.
 pub(crate) fn remove_thumb(thumb: &Path) {
     let _ = fs::remove_file(thumb);
+    remove_sharp(thumb);
+}
+
+/// Takes a thumbnail's sharp one away: where one book's cover changed. Where many thumbnails are
+/// made (a reading of the folder), they are not looked for, at some 70 µs each on Windows: one
+/// older than its first thumbnail is never given (`sharp_one`), and is made again when asked.
+pub(crate) fn remove_sharp(thumb: &Path) {
     let _ = fs::remove_file(sharp_of(thumb));
 }
 
@@ -350,8 +357,6 @@ pub(crate) fn copy_database(library: &Path, data: &Path) -> AppResult<()> {
 /// beside where its thumbnail would be (`.failed`: its path, size and date), and is not decoded
 /// again until its file changes.
 pub(crate) fn make_thumb(source: &Path, target: &Path) -> Result<(), String> {
-    // (a thumbnail made again takes its sharp one away: that is made again when it is asked)
-    let _ = fs::remove_file(sharp_of(target));
     let failed = failed_mark(target);
     let seen = cover_seen(source);
     if let Some(seen) = &seen
@@ -1065,12 +1070,28 @@ pub(crate) mod tests {
         assert_eq!(heights(&sharp_thumbs(&library, &data, &[ask(tall, 700)], &always).unwrap()), [Some(720)]);
         assert_eq!(times_decoded(&cover(0)), decoded + 1);
 
-        // the first thumbnail made again takes the sharp one away; taken away, both go
-        make_thumb(&cover(0), &thumbs_dir(&data).join(index::thumb_name("card-0"))).unwrap();
-        assert!(!sharp.exists());
+        // (the cover dated back, as a cover is: given as it is again)
+        fs::File::options().write(true).open(cover(0)).unwrap().set_modified(std::time::SystemTime::now() - Duration::from_secs(3600)).unwrap();
+        let decoded = times_decoded(&cover(0));
+        assert_eq!(heights(&sharp_thumbs(&library, &data, &[ask(tall, 700)], &always).unwrap()), [Some(720)]);
+        assert_eq!(times_decoded(&cover(0)), decoded);
+
+        // its first thumbnail made again (a reading of the folder): the sharp one, older, is not
+        // given, but made again
+        let first = thumbs_dir(&data).join(index::thumb_name("card-0"));
+        make_thumb(&cover(0), &first).unwrap();
+        assert_eq!(heights(&sharp_thumbs(&library, &data, &[ask(tall, 700)], &always).unwrap()), [Some(720)]);
+        assert_eq!(times_decoded(&cover(0)), decoded + 2);
+
+        // one book's cover changed: its sharp thumbnail goes with the first
+        fs::File::options().write(true).open(cover(0)).unwrap().set_modified(std::time::SystemTime::now() + Duration::from_secs(120)).unwrap();
+        index::refresh(&library, &data, tall, "Ursula K. Le Guin/Book 0").unwrap();
+        assert!(first.is_file() && !sharp.exists());
+
+        // a thumbnail taken away (a book gone, its cover taken away): both go
         sharp_thumbs(&library, &data, &[ask(tall, 700)], &always).unwrap();
         assert!(sharp.exists());
-        remove_thumb(&thumbs_dir(&data).join(index::thumb_name("card-0")));
+        remove_thumb(&first);
         assert!(!sharp.exists());
         // (and with no first thumbnail, none is made: asked again later)
         assert_eq!(heights(&sharp_thumbs(&library, &data, &[ask(tall, 700)], &always).unwrap()), [None]);
