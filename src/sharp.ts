@@ -117,6 +117,8 @@ export async function sharpen(): Promise<void> {
   } catch {
     return;
   }
+  // (no answer to read: a window that does not make them)
+  if (!Array.isArray(answers)) return;
   await Promise.all(
     answers.map(async (answer) => {
       const asked = asks.get(answer.id);

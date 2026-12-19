@@ -57,7 +57,7 @@ The budgets, at 100,000 made-up books on the maintainer's computer. The figures 
 | The wall and the table scrolled, frames over 50 ms late | none | none | holds |
 | The page's process, once open | 150 MB | 48 MB | holds |
 | The program, the Rust side, once open | 100 MB (new) | 394 MB; 51 MB since session 44, 60 MB after a first reading | holds since session 44 |
-| The program and WebView2, the whole wall scrolled (the Task Manager's group; `window-run memory`) | 700 MB (new) | 953 MB at 1,000 books, 1,178 at 10,000 (1,560 seen on the real library of 1,846) | holds since session 46b on a 1× screen: 445 and 632 MB; 605 at 1,000 books on a 2× screen (the real library there likely some 750: to be measured) |
+| The program and WebView2, the whole wall scrolled (the Task Manager's group; `window-run memory`) | 700 MB (new) | 953 MB at 1,000 books, 1,178 at 10,000 (1,560 seen on the real library of 1,846) | holds since session 46b on a 1× screen: 445 and 632 MB; 605 at 1,000 books on a 2× screen (the real library there: 798, the maintainer's Task Manager); on a 2× screen the sharp covers of session 54 add some 60 MB at the wall's end and 100 back at its top, at 1,000 books each looked at, nearly nothing scrolled through fast |
 | The folder read for the first time: the wall shown | 4 min | 2.4 min | holds |
 | … every cover made too | 4 min | 7.0 min | does not; see below |
 | The reading after an update | no longer than the first | 1.1 times | does not, by 47 s |
@@ -99,7 +99,7 @@ No new field of work. The pages there are become as clear as the Series page and
 
 1. **One look, chosen once** (48). The light theme, the buttons and the menu redrawn, in the stylesheet cut by page (`src/styles/`, session 47). The maintainer chooses on pictures; everything after stands on it.
 2. **The four places that are not simple** (49 to 52). A book's page, Settings, "To organize", the first minute.
-3. **The bookcase, and the covers** (53, 54). Every word readable on wood and wallpaper, the titles belonging to the book above them; covers sharp on a dense screen, which they are not today.
+3. **The bookcase, and the covers** (53, 54). Every word readable on wood and wallpaper, the titles belonging to the book above them; covers sharp on a dense screen (done, session 54).
 4. **For everyone** (55, 56). Narrow windows; the keyboard, the screen readers, the system's contrast; a little movement.
 
 Then published (57). Beside it, the reader's three rough edges (R), if the maintainer wants them before 1.0. Linux built (L) is kept for the end, by the maintainer's decision (2026-12-18).
@@ -126,7 +126,6 @@ Done in the code, checked in a browser or on made-up libraries (the journal has 
 
 - The light theme, four kinds of buttons, a menu with its icons, one typeface for the titles on the three systems (48).
 - Every small text at 4.5 to 1, on the plain themes (48), on wood, leather and wallpaper (53); a title that belongs to the book above it (53).
-- Covers sharp on dense screens and at the largest size (54).
 - Narrow windows, from 900 by 600 (55).
 - The focus follows the page and stays inside a dialog; `prefers-contrast` and forced colours followed; a little movement, off when the system asks for less (56).
 
