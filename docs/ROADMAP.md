@@ -81,6 +81,7 @@ Version 1.0 makes four promises: no book is lost and every failure is said; 100,
 | 0.8 | Everyday gestures | published 2026-12-15 |
 | 0.8.1 | What 0.8.0 left: the search, the memory, the drag, what shows wrongly | built locally 2026-12-18, to be published (46) |
 | **0.9** | **Beautiful, and for everyone** | sessions 47 to 57 |
+| 0.9.1 | What the maintainer noted for after 0.9: the reader's books seen, more themes, a connector for an assistant | noted 2026-12-19, not cut into sessions |
 | 1.0 | Three systems, tried for real | "macOS and Linux", "Before it is called 1.0", the website, the trademark |
 
 What serves none of the four promises waits for 1.x. From 0.9's publication to 1.0, nothing new is drawn: only faults, the two other systems, and the guide.
@@ -103,6 +104,14 @@ No new field of work. The pages there are become as clear as the Series page and
 4. **For everyone** (55, 56). Narrow windows; the keyboard, the screen readers, the system's contrast; a little movement.
 
 Then published (57). Beside it, the reader's three rough edges (R), if the maintainer wants them before 1.0. Linux built (L) is kept for the end, by the maintainer's decision (2026-12-18).
+
+### Version 0.9.1: noted by the maintainer
+
+Three points noted on 2026-12-19, to do after 0.9 is published. Not cut into sessions yet, and nothing measured or drawn. The second and the third draw something new, which the line above ("from 0.9's publication to 1.0, nothing new is drawn") does not allow: to decide when they are cut, whether that line gives way or they wait.
+
+1. **What is on the reader, seen.** When a reader is plugged in, its page counts ("739 of the 750 books on the reader come from the library") and does not show the books. The 11 others can only be met one author at a time, and removed one by one from there (`ReaderPage.tsx`, `strangers`, `removeFromReader`). Wanted: the reader's contents as a wall or a table, on the principle of the Library page, with a way to show only the books the library does not have, to choose several and to remove them from the reader or leave them, asked first.
+2. **More themes ready made.** For example: a light terminal (the terminal there is dark), a neon city in the manner of Cyberpunk 2077, a light grid in the manner of Tron, a school of wizards in the manner of Harry Potter, a reading room in the manner of the Bibliothèque nationale de France. To decide first: the names they carry, these five being marks or institutions of others (`TRADEMARKS.md` covers Armarius's own only). Goes with "Themes" under "All along: making it yours".
+3. **A connector for an assistant (MCP)**, for Claude and ChatGPT, with two uses: organizing books with the AI's help, and making a theme to measure (what "Make your own with your AI" does today by a prompt copied by hand). This brings forward "Every action is a tool" from "Later: opening up", and its rules hold: the AI proposes, the user validates, a book's text is never sent without the user's word, and Armarius never needs it.
 
 ### macOS and Linux
 
