@@ -127,7 +127,6 @@ Done in the code, checked in a browser or on made-up libraries (the journal has 
 ### Simpler (0.9)
 
 - A book's page: one main button, the rest in a menu; the facts as a title page has them (session 49).
-- "To organize": what can be done, in figures; what is certain accepted in one gesture (51).
 - The first minute: where are your books, what Armarius found, which bookcase (52).
 
 ### Seen and reached by everyone (0.9)

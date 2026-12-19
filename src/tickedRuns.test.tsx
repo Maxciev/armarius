@@ -200,9 +200,12 @@ describe("the books to organize", () => {
     render(<App />);
     await screen.findByText(/^\d+ books · /);
     await user.click(within(menuColumn()).getByRole("button", { name: /^To organize/ }));
-    await user.click(await screen.findByRole("button", { name: "Organize books of my library…" }));
+    await user.click(await screen.findByRole("button", { name: "Organize…" }));
     await screen.findByRole("heading", { name: "Books to organize" });
     await waitFor(() => expect(boxes().length).toBeGreaterThanOrEqual(25));
+    // (the next fifty never organized come ticked: here the forty of the library)
+    await waitFor(() => expect(ticked()).toHaveLength(40));
+    await user.click(screen.getByRole("button", { name: "Untick all" }));
     await user.click(line(4));
     await shiftClick(user, line(23));
     expect(ticked()).toEqual(span(4, 23));

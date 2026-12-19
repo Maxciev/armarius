@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
@@ -10,11 +10,11 @@ import { Overlaps } from "./Overlaps";
 import { confirmFirst } from "../dialogs";
 import { inOrder } from "../inOrder";
 import { fmtDateTime } from "../releases";
-import { changeSummary, choiceOf, chosenCover, renderMessage, type BatchOutcome, type BatchSummary, type BookChoice, type ReviewBatch } from "../sorting";
-import { useEnhanceLine } from "../enhancing";
+import { changeSummary, choiceOf, chosenCover, isCertain, renderMessage, type BatchOutcome, type BatchSummary, type BookChoice, type ReviewBatch } from "../sorting";
+import { enhancing, useEnhanceLine } from "../enhancing";
 import { sayFailed } from "../messages";
 import { SMALL_BELOW } from "./CoverSharpen";
-import { SmallCovers, enhanceMany } from "./EnhanceBar";
+import { enhanceMany } from "./EnhanceBar";
 import { SortBook } from "./SortBook";
 import { SortCollect } from "./SortCollect";
 import type { LibraryEvents } from "../libraryEvents";
@@ -37,16 +37,63 @@ interface Props {
   onOpenBook: (book: Book) => void;
   /** A book was removed from the library: say so, and show the library as it is now. */
   onBookRemoved: (title: string) => void;
+  /** "Open a batch folder…" was chosen in the palette: the folder is asked for as the page opens. */
+  askFolder: boolean;
+  onFolderAsked: () => void;
 }
 
 type Filter = "pending" | "validated" | "all";
 
-export function SortPage({ lib, toOrganize, events, onLibraryChanged, onOpenSettings, preset, onPresetUsed, onRead, onOpenBook, onBookRemoved }: Props) {
+/**
+ * The covers of the library that are not in high definition, counted as the page opens, and the
+ * way to enhance them all in the background.
+ */
+function useSmallCovers(lib: LibraryView | null) {
+  const { t, i18n } = useTranslation();
+  const line = useEnhanceLine();
+  const [found, setFound] = useState<number[] | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  useEffect(() => {
+    if (!lib) return;
+    let live = true;
+    invoke<number[] | null>("enhance_small_covers").then(
+      (ids) => live && setFound(ids ?? []),
+      // (not counted: the line is not shown, the rest of the page is)
+      () => {},
+    );
+    return () => {
+      live = false;
+    };
+  }, [lib]);
+  const all = async () => {
+    const nf = new Intl.NumberFormat(i18n.language);
+    if (!found?.length || !(await confirmFirst(t("enhance.confirm", { count: found.length, n: nf.format(found.length) })))) return;
+    setError(null);
+    try {
+      const added = await enhanceMany(
+        t,
+        found.map((book) => ({ book })),
+      );
+      if (added === null) return;
+      setNote(added ? t("enhance.queued", { count: added, n: nf.format(added) }) : t("enhance.noneSmall"));
+      setFound(null);
+    } catch (e) {
+      setError(e);
+    }
+  };
+  return { found, note, error, all, busy: enhancing(line) };
+}
+
+export function SortPage({ lib, toOrganize, events, onLibraryChanged, onOpenSettings, preset, onPresetUsed, onRead, onOpenBook, onBookRemoved, askFolder, onFolderAsked }: Props) {
   const { t, i18n } = useTranslation();
   const [batches, setBatches] = useState<BatchSummary[] | null>(null);
   const [batch, setBatch] = useState<ReviewBatch | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  // how many books seem to be in the library twice (the cases `Duplicates` found)
+  const [twice, setTwice] = useState(0);
+  const small = useSmallCovers(lib);
   // choosing books of the library to ask the sources about
   const [collecting, setCollecting] = useState(!!preset);
   useEffect(() => {
@@ -83,6 +130,15 @@ export function SortPage({ lib, toOrganize, events, onLibraryChanged, onOpenSett
       setBusy(false);
     }
   };
+
+  // "Open a batch folder…" is in the palette alone: it brings here and asks for the folder
+  useEffect(() => {
+    if (!askFolder) return;
+    onFolderAsked();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the system's dialog, asked for from the palette
+    void openFolder();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once each time the palette asks
+  }, [askFolder]);
 
   const openBatch = async (id: string) => {
     setError(null);
@@ -147,40 +203,90 @@ export function SortPage({ lib, toOrganize, events, onLibraryChanged, onOpenSett
 
   const nf = new Intl.NumberFormat(i18n.language);
   const todo = toOrganize ?? 0;
+  // what can be done, one line and one button each; what is at nought is not shown
+  const tasks: { key: string; text: string; action: ReactNode }[] = [];
+  if (lib && todo)
+    tasks.push({
+      key: "organize",
+      text: t("sort.todo", { count: todo, n: nf.format(todo) }),
+      action: (
+        <button type="button" className="primary" onClick={() => setCollecting(true)} disabled={busy}>
+          {t("sort.organize")}
+        </button>
+      ),
+    });
+  if (lib && small.found?.length)
+    tasks.push({
+      key: "covers",
+      text: t("enhance.found", { count: small.found.length, n: nf.format(small.found.length) }),
+      action: (
+        <button type="button" className="secondary" onClick={small.all} disabled={small.busy}>
+          {t("enhance.all", { count: small.found.length, n: nf.format(small.found.length) })}
+        </button>
+      ),
+    });
+  if (lib && twice)
+    tasks.push({
+      key: "twice",
+      text: t("dup.count", { count: twice, n: nf.format(twice) }),
+      action: (
+        <button
+          type="button"
+          className="secondary"
+          onClick={() => {
+            const heading = document.getElementById("t-duplicates");
+            heading?.scrollIntoView?.({ block: "start" });
+            heading?.focus({ preventScroll: true });
+          }}
+        >
+          {t("sort.seeThem")}
+        </button>
+      ),
+    });
   return (
     <>
       <header className="page-head">
         <h1>{t("sort.title")}</h1>
       </header>
       {banner}
-      <section className="panel sort-intro">
-        <p>{t("sort.intro")}</p>
-        {lib ? (
-          <>
-            <p>
-              <strong>{todo ? t("sort.todo", { count: todo, n: nf.format(todo) }) : t("sort.todoNone")}</strong>
-            </p>
-            <div>
-              <button type="button" className="primary" onClick={() => setCollecting(true)} disabled={busy}>
-                {t("collect.open")}
-              </button>
-            </div>
-          </>
-        ) : (
-          <div className="banner sort-write">
-            <span>{t("collect.needLibrary")}</span>
-            <button type="button" className="secondary" onClick={onOpenSettings}>
-              {t("folder.bannerAction")}
-            </button>
-          </div>
-        )}
-        <p className="muted">{t("sort.bridge")}</p>
-        <div>
-          <button type="button" className="secondary" onClick={openFolder} disabled={busy}>
-            {busy ? t("sort.opening") : t("sort.openBatch")}
+      {small.error ? (
+        <p className="banner banner-error" role="alert">
+          {errorMessage(small.error)}
+        </p>
+      ) : null}
+      {small.note ? (
+        <p className="banner banner-ok" role="status">
+          {small.note}
+        </p>
+      ) : null}
+      {busy ? (
+        <p className="muted small" role="status">
+          {t("sort.opening")}
+        </p>
+      ) : null}
+      {lib ? (
+        <section className="panel sort-tasks" aria-label={t("sort.title")}>
+          {tasks.length ? (
+            <ul>
+              {tasks.map((task) => (
+                <li key={task.key} className="sort-task">
+                  <span>{task.text}</span>
+                  {task.action}
+                </li>
+              ))}
+            </ul>
+          ) : toOrganize !== null ? (
+            <p>{t("sort.todoNone")}</p>
+          ) : null}
+        </section>
+      ) : (
+        <div className="banner sort-write">
+          <span>{t("collect.needLibrary")}</span>
+          <button type="button" className="secondary" onClick={onOpenSettings}>
+            {t("folder.bannerAction")}
           </button>
         </div>
-      </section>
+      )}
       {batches && batches.length > 0 ? (
         <section className="panel" aria-labelledby="t-batches">
           <h2 id="t-batches">{t("sort.batches")}</h2>
@@ -210,8 +316,7 @@ export function SortPage({ lib, toOrganize, events, onLibraryChanged, onOpenSett
           </ul>
         </section>
       ) : null}
-      {lib ? <SmallCovers /> : null}
-      {lib ? <Duplicates lib={lib} events={events} onLibraryChanged={onLibraryChanged} onRead={onRead} /> : null}
+      {lib ? <Duplicates lib={lib} events={events} onLibraryChanged={onLibraryChanged} onRead={onRead} onFound={setTwice} /> : null}
       {lib ? <Overlaps lib={lib} events={events} onRead={onRead} onOpenBook={onOpenBook} onRemoved={onBookRemoved} /> : null}
     </>
   );
@@ -299,6 +404,7 @@ function BatchView({ lib, batch, onChange, onBack, onLibraryChanged, onOpenSetti
   const apply = async (): Promise<boolean> => {
     setError(null);
     setOutcome(null);
+    setTakenBack(null);
     setApplying({ done: 0, total: counts.validated });
     const unlisten = await listen<[number, number]>("sort-apply", (e) => setApplying({ done: e.payload[0], total: e.payload[1] }));
     try {
@@ -325,6 +431,67 @@ function BatchView({ lib, batch, onChange, onBack, onLibraryChanged, onOpenSetti
       if (!(await apply())) return;
     }
     onBack();
+  };
+
+  /**
+   * Every book that is certain (`isCertain`) validated in one gesture, as proposed and with what
+   * was already chosen for it kept. Nothing is written yet: "Write" does.
+   */
+  const certain = books.filter((d) => isCertain(batch, d));
+  const [accepting, setAccepting] = useState(false);
+  const acceptCertain = async () => {
+    setError(null);
+    setAccepting(true);
+    let next = batch;
+    try {
+      for (const d of certain) {
+        const choice: BookChoice = { ...choiceOf(next, d.id), status: "validated" };
+        await choices(() => invoke("sort_set_choice", { id: batch.id, book: d.id, choice }));
+        next = { ...next, choices: { ...next.choices, [String(d.id)]: choice } };
+      }
+    } catch (e) {
+      setError(e);
+    } finally {
+      // (those accepted before a failure stay so)
+      onChange(next);
+      setAccepting(false);
+      // the doubtful books are seen next, from the first
+      const doubtful = books.find((d) => choiceOf(next, d.id).status === "pending");
+      if (doubtful) setCurrent(doubtful.id);
+    }
+  };
+
+  /**
+   * The books just written, put back as they were, each by the entry of its `history/` the batch
+   * made (`sort_revert`): what was changed in them since stays. They are to check again.
+   */
+  const [takingBack, setTakingBack] = useState<{ done: number; total: number } | null>(null);
+  const [takenBack, setTakenBack] = useState<{ back: number; failed: BatchOutcome["failed"] } | null>(null);
+  const takeBack = async (written: number[]) => {
+    setError(null);
+    setTakenBack(null);
+    const failed: BatchOutcome["failed"] = [];
+    let back = 0;
+    setTakingBack({ done: 0, total: written.length });
+    for (const [n, id] of written.entries()) {
+      try {
+        await invoke("sort_revert", { id: batch.id, book: id });
+        back++;
+      } catch (e) {
+        const { code, detail } = (e ?? {}) as { code?: string; detail?: string };
+        failed.push({ book: id, title: books.find((d) => d.id === id)?.proposed.title ?? "", code: code ?? "internal", detail: detail ?? String(e) });
+      }
+      setTakingBack({ done: n + 1, total: written.length });
+    }
+    setTakingBack(null);
+    setOutcome(null);
+    setTakenBack({ back, failed });
+    try {
+      await reload();
+    } catch (e) {
+      setError(e);
+    }
+    if (back) onLibraryChanged();
   };
 
   const revert = async (id: number) => {
@@ -401,10 +568,27 @@ function BatchView({ lib, batch, onChange, onBack, onLibraryChanged, onOpenSetti
       </header>
       {canWrite ? (
         <div className="banner sort-write">
-          <span>{applying ? t("sort.applying", { done: nf.format(applying.done), total: nf.format(applying.total) }) : t("sort.noteWrite")}</span>
-          <button type="button" className="primary" onClick={apply} disabled={!!applying || counts.validated === 0}>
-            {t("sort.apply", { count: counts.validated, n: nf.format(counts.validated) })}
-          </button>
+          <span>
+            {applying
+              ? t("sort.applying", { done: nf.format(applying.done), total: nf.format(applying.total) })
+              : takingBack
+                ? t("sort.takingBack", { done: nf.format(takingBack.done), total: nf.format(takingBack.total) })
+                : t("sort.noteWrite")}
+          </span>
+          <span className="sort-write-actions">
+            {/* the certain accepted in one gesture: the page's main button while there are some */}
+            {certain.length ? (
+              <button type="button" className="primary" onClick={acceptCertain} disabled={accepting || !!applying || !!takingBack}>
+                {t("sort.acceptCertain", { count: certain.length, n: nf.format(certain.length) })}
+              </button>
+            ) : null}
+            {/* (nothing to write: no button, the sentence beside says what writes) */}
+            {counts.validated === 0 ? null : (
+              <button type="button" className={certain.length ? "secondary" : "primary"} onClick={apply} disabled={accepting || !!applying || !!takingBack}>
+                {t("sort.apply", { count: counts.validated, n: nf.format(counts.validated) })}
+              </button>
+            )}
+          </span>
         </div>
       ) : (
         <div className="banner sort-write">
@@ -436,9 +620,30 @@ function BatchView({ lib, batch, onChange, onBack, onLibraryChanged, onOpenSetti
         </div>
       ) : null}
       {outcome && outcome.applied.length ? (
+        // how to take it back, said where it was done
+        <div className="banner banner-ok sort-written" role="status">
+          <span>{t("sort.applied", { count: outcome.applied.length, n: nf.format(outcome.applied.length) })}</span>
+          <button type="button" className="secondary" onClick={() => takeBack(outcome.applied.map((w) => w.book))} disabled={!!takingBack || !!applying}>
+            {t("sort.takeBack", { count: outcome.applied.length, n: nf.format(outcome.applied.length) })}
+          </button>
+        </div>
+      ) : null}
+      {takenBack && takenBack.back ? (
         <p className="banner banner-ok" role="status">
-          {t("sort.applied", { count: outcome.applied.length, n: nf.format(outcome.applied.length) })}
+          {t("sort.takenBack", { count: takenBack.back, n: nf.format(takenBack.back) })}
         </p>
+      ) : null}
+      {takenBack && takenBack.failed.length ? (
+        <div className="banner banner-error" role="alert">
+          <p>{t("sort.takeBackFailed", { count: takenBack.failed.length, n: nf.format(takenBack.failed.length) })}</p>
+          <ul>
+            {takenBack.failed.map((f) => (
+              <li key={f.book}>
+                <bdi>{f.title}</bdi> — {errorMessage(f)}
+              </li>
+            ))}
+          </ul>
+        </div>
       ) : null}
       {outcome && outcome.failed.length ? (
         <div className="banner banner-error" role="alert">
@@ -477,13 +682,35 @@ function BatchView({ lib, batch, onChange, onBack, onLibraryChanged, onOpenSetti
               </button>
             </div>
           ) : null}
-          <ul>
+          {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the arrows of its buttons, caught once for the list */}
+          <ul
+            onKeyDown={(e) => {
+              // the keyboard goes from one book to the next (the doubtful ones, once the certain are accepted)
+              const keys: Record<string, (at: number) => number> = { ArrowDown: (at) => at + 1, ArrowUp: (at) => at - 1, Home: () => 0, End: () => shown.length - 1 };
+              const move = keys[e.key];
+              if (!move || !shown.length || e.altKey || e.ctrlKey || e.metaKey) return;
+              e.preventDefault();
+              const at = shown.findIndex((b) => b.id === decision?.id);
+              const next = shown[Math.max(0, Math.min(shown.length - 1, move(at)))];
+              setCurrent(next.id);
+              e.currentTarget.querySelector<HTMLElement>(`[data-book="${next.id}"]`)?.focus();
+            }}
+          >
             {shown.map((b) => {
               const thumb = thumbOf(b.id);
               const s = status(b.id);
+              const sure = s === "pending" && isCertain(batch, b);
               return (
                 <li key={b.id}>
-                  <button type="button" className={b.id === decision?.id ? "queue-item active" : "queue-item"} aria-current={b.id === decision?.id} onClick={() => setCurrent(b.id)}>
+                  <button
+                    type="button"
+                    data-book={b.id}
+                    className={b.id === decision?.id ? "queue-item active" : "queue-item"}
+                    aria-current={b.id === decision?.id}
+                    // one stop of Tab in the list: the arrows go within it
+                    tabIndex={b.id === decision?.id || (!shown.some((x) => x.id === decision?.id) && b === shown[0]) ? 0 : -1}
+                    onClick={() => setCurrent(b.id)}
+                  >
                     {thumb ? <img src={thumb} alt="" loading="lazy" /> : <span className="queue-noimg" aria-hidden="true" />}
                     <span className="queue-text">
                       <span className="ellipsis queue-title">
@@ -491,8 +718,8 @@ function BatchView({ lib, batch, onChange, onBack, onLibraryChanged, onOpenSetti
                       </span>
                       <span className="ellipsis muted small">{changeSummary(t, b)}</span>
                     </span>
-                    <span className={`queue-status status-${s}`}>
-                      {s === "pending" && b.flags.length ? t("sort.flagCount", { count: b.flags.length, n: nf.format(b.flags.length) }) : t(`sort.status.${s}`)}
+                    <span className={`queue-status status-${sure ? "certain" : s}`}>
+                      {sure ? t("sort.status.certain") : s === "pending" && b.flags.length ? t("sort.flagCount", { count: b.flags.length, n: nf.format(b.flags.length) }) : t(`sort.status.${s}`)}
                     </span>
                   </button>
                 </li>

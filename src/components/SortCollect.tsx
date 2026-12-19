@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type { Book, LibraryView } from "../types";
@@ -12,6 +13,23 @@ import { BOXES, useTicking } from "../useTicking";
 
 /** Rows shown at once; the search narrows the list. */
 const MAX_ROWS = 200;
+
+/** How many books "Organize" proposes at once, ticked: the next never organized. */
+export const NEXT = 50;
+
+/** Books looked up before the time left is said: the first ones say how fast the sources answer. */
+const BEFORE_SAYING = 3;
+
+/**
+ * The time left, said once the first books have been looked up: what they took, for each book
+ * still to come (several are asked at once, which the time per book already holds).
+ */
+function timeLeft(t: TFunction, language: string, started: number, now: number, done: number, total: number): string {
+  if (done < Math.min(BEFORE_SAYING, total) || done >= total) return "";
+  const minutes = Math.ceil((((now - started) / done) * (total - done)) / 60000);
+  if (minutes <= 1) return t("collect.leftSoon");
+  return t("collect.left", { duration: new Intl.NumberFormat(language, { style: "unit", unit: "minute", unitDisplay: "long" }).format(minutes) });
+}
 
 /** What "Look for it online" found (`find_series_online`). */
 interface OnlineFound {
@@ -45,7 +63,7 @@ export function SortCollect({ lib, toOrganize, initial, onDone, onBack }: Props)
   const [name, setName] = useState(() => initial?.name || t("collect.defaultName", { date: today }));
   const [query, setQuery] = useState("");
   const [picked, setPicked] = useState<Set<number>>(() => new Set(initial?.ids ?? []));
-  const [running, setRunning] = useState<{ done: number; total: number; title: string } | null>(null);
+  const [running, setRunning] = useState<{ done: number; total: number; title: string; left: string } | null>(null);
   const [stopping, setStopping] = useState(false);
   const [error, setError] = useState<unknown>(null);
   // the books chosen elsewhere are being asked about: the choosing is not shown meanwhile
@@ -62,10 +80,19 @@ export function SortCollect({ lib, toOrganize, initial, onDone, onBack }: Props)
   // tags). The summaries and the sources widen the search below.
   const filters: Filters = useMemo(() => (todoOnly ? { organized: false } : {}), [todoOnly]);
   const [offered, setOffered] = useState<{ todoOnly: boolean; ids: number[] } | null>(null);
+  // "Organize" proposes the next fifty never organized, ticked, when no book was chosen before
+  const proposed = useRef(!!initial?.ids.length);
   useEffect(() => {
     let live = true;
     askIndex({ query: "", filters, order: "added", descending: true, relevance: false, language: i18n.language }).then(
-      (asked) => live && setOffered({ todoOnly, ids: asked.ids }),
+      (asked) => {
+        if (!live) return;
+        setOffered({ todoOnly, ids: asked.ids });
+        if (!proposed.current && todoOnly) {
+          proposed.current = true;
+          setPicked((was) => (was.size ? was : new Set(asked.ids.slice(0, NEXT))));
+        }
+      },
       (e) => live && setError(e),
     );
     return () => {
@@ -173,10 +200,14 @@ export function SortCollect({ lib, toOrganize, initial, onDone, onBack }: Props)
     if (!picked.size) return;
     setError(null);
     setStopping(false);
-    setRunning({ done: 0, total: picked.size, title: "" });
+    setRunning({ done: 0, total: picked.size, title: "", left: "" });
+    const started = Date.now();
     // Several books are asked about at once: the line counts those finished and names the one
     // that last moved ("" when a book has just finished: the name shown stays).
-    const unlisten = await listen<[number, number, string]>("sort-collect", (e) => setRunning((was) => ({ done: e.payload[0], total: e.payload[1], title: e.payload[2] || was?.title || "" })));
+    const unlisten = await listen<[number, number, string]>("sort-collect", (e) => {
+      const [done, total, title] = e.payload;
+      setRunning((was) => ({ done, total, title: title || was?.title || "", left: timeLeft(t, i18n.language, started, Date.now(), done, total) }));
+    });
     try {
       onDone(await invoke<ReviewBatch>("sort_collect", { name: name.trim() || t("collect.defaultName", { date: today }), books: [...picked] }));
     } catch (e) {
@@ -232,11 +263,11 @@ export function SortCollect({ lib, toOrganize, initial, onDone, onBack }: Props)
           </div>
         </header>
         <section className="panel sort-intro collect-direct">
-          <p className="muted">{t("collect.duration")}</p>
           <progress max={total} value={running?.done ?? 0} aria-label={t("collect.start", { count: total, n: nf.format(total) })} />
           <div className="reader-actions">
             <span className="small muted" role="status">
               {running?.title ? t("collect.running", { done: nf.format(running.done), total: nf.format(running.total), title: running.title }) : ""}
+              {running?.left ? ` · ${running.left}` : ""}
             </span>
             <div>
               <button type="button" className="secondary" onClick={stop} disabled={stopping}>
@@ -265,13 +296,28 @@ export function SortCollect({ lib, toOrganize, initial, onDone, onBack }: Props)
         </p>
       ) : null}
       <section className="panel sort-intro">
-        <p>{t("collect.intro")}</p>
         <p className="muted">{t("collect.limits")}</p>
-        <p className="muted">{t("collect.duration")}</p>
         <label className="book-field reader-family">
           <span>{t("collect.name")}</span>
           <input type="text" dir="auto" value={name} onChange={(e) => setName(e.currentTarget.value)} disabled={!!running} />
         </label>
+        {/* the main button in sight as the page opens, above the list of up to 200 rows */}
+        <div className="reader-actions collect-actions">
+          <span className="small muted" role="status">
+            {running && running.title ? t("collect.running", { done: nf.format(running.done), total: nf.format(running.total), title: running.title }) : ""}
+            {running?.left ? ` · ${running.left}` : ""}
+          </span>
+          <div>
+            {running ? (
+              <button type="button" className="secondary" onClick={stop} disabled={stopping}>
+                {stopping ? t("folder.stopping") : t("folder.stop")}
+              </button>
+            ) : null}
+            <button type="button" className="primary" onClick={start} disabled={!!running || picked.size === 0}>
+              {t("collect.start", { count: picked.size, n: nf.format(picked.size) })}
+            </button>
+          </div>
+        </div>
       </section>
 
       <section className="panel reader-pick" aria-labelledby="t-collect-pick">
@@ -336,21 +382,6 @@ export function SortCollect({ lib, toOrganize, initial, onDone, onBack }: Props)
           })}
         </ul>
         {matching.length > shown.length ? <p className="muted small">{t("reader.more", { count: matching.length - shown.length, n: nf.format(matching.length - shown.length) })}</p> : null}
-        <div className="reader-actions">
-          <span className="small muted" role="status">
-            {running && running.title ? t("collect.running", { done: nf.format(running.done), total: nf.format(running.total), title: running.title }) : ""}
-          </span>
-          <div>
-            {running ? (
-              <button type="button" className="secondary" onClick={stop} disabled={stopping}>
-                {stopping ? t("folder.stopping") : t("folder.stop")}
-              </button>
-            ) : null}
-            <button type="button" className="primary" onClick={start} disabled={!!running || picked.size === 0}>
-              {t("collect.start", { count: picked.size, n: nf.format(picked.size) })}
-            </button>
-          </div>
-        </div>
       </section>
     </>
   );

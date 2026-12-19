@@ -18,7 +18,7 @@ import { emit as send } from "@tauri-apps/api/event";
 import { facetsLocally, findLocally, type Shelf, type ShelfSearch } from "../finding";
 import type { Book, LibraryView, ReaderDevice } from "../types";
 import type { KnownReader } from "../readers";
-import type { ReviewBatch } from "../sorting";
+import type { BookChoice, ReviewBatch } from "../sorting";
 import { applied, unchanged, type Change } from "../editBooks";
 import {
   askedBytes,
@@ -160,6 +160,10 @@ export class Backend {
   noRecycleBin = false;
   /** The covers each book keeps in reserve (their names), none unless a test gives some. */
   spares = new Map<number, string[]>();
+  /** The batch the sources made last (`sort_collect`), with the choices made in it. */
+  batch: ReviewBatch | null = null;
+  /** The covers of the library that are not in high definition (`enhance_small_covers`): none unless a test gives some. */
+  smallCovers: number[] = [];
   readonly calls: Call[] = [];
   /** The commands asked that would send every book (`WHOLE_LIBRARY`): none, in a window that works. */
   readonly wholeAsked: string[] = [];
@@ -361,10 +365,45 @@ export class Backend {
       }
       // the sources asked about the books chosen (`sort_collect`): a batch of what they have now
       case "sort_collect":
-        return madeUpBatch(
+        this.batch = madeUpBatch(
           String(args.name),
           (args.books as number[]).map((id) => this.book(id)),
         );
+        return this.batch;
+      case "sort_batch":
+        if (!this.batch || this.batch.id !== args.id) throw { code: "notFound", detail: String(args.id) };
+        return { ...this.batch, choices: { ...this.batch.choices } };
+      case "sort_set_choice":
+        if (!this.batch) throw { code: "notFound", detail: String(args.id) };
+        this.batch.choices[String(args.book)] = args.choice as BookChoice;
+        return null;
+      // the validated books written (`folder/apply.rs`): each as proposed, and organized
+      case "sort_apply": {
+        if (!this.batch) throw { code: "notFound", detail: String(args.id) };
+        const applied = [];
+        for (const d of this.batch.batch.books) {
+          const choice = this.batch.choices[String(d.id)];
+          if (choice?.status !== "validated") continue;
+          this.batch.choices[String(d.id)] = { ...choice, status: "applied", appliedAt: 1, history: `h-${d.id}` };
+          this.books = this.books.map((b) => (b.id === d.id ? { ...b, title: d.proposed.title, series: d.proposed.series, seriesIndex: d.proposed.seriesIndex ?? 1, organized: true } : b));
+          applied.push({ book: d.id, fields: ["title", "series"], cover: false, folder: d.path });
+        }
+        return { applied, failed: [] };
+      }
+      // one book of the batch put back as it was before it was written (`revert_in_batch`)
+      case "sort_revert": {
+        const choice = this.batch?.choices[String(args.book)];
+        const d = this.batch?.batch.books.find((x) => x.id === Number(args.book));
+        if (!this.batch || !choice || !d || choice.status !== "applied") throw { code: "nothingToUndo", detail: String(args.book) };
+        this.batch.choices[String(d.id)] = { ...choice, status: "pending", appliedAt: null, history: undefined };
+        const back: Book = { ...this.book(d.id), title: d.current.title, series: d.current.series, seriesIndex: d.current.seriesIndex ?? 1, organized: false };
+        this.books = this.books.map((b) => (b.id === d.id ? back : b));
+        return back;
+      }
+      case "enhance_small_covers":
+        return [...this.smallCovers];
+      case "duplicates_find":
+        return [];
       case "cancel_sort_collect":
         return null;
       case "convert_offers":

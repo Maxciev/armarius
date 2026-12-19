@@ -31,10 +31,12 @@ interface Doers {
   travel: (by: -1 | 1) => void;
   rescan: () => void;
   startWatch: (force: boolean) => void;
+  /** "Open a batch folder…" (a batch prepared by the reference scripts): in the palette alone. */
+  openBatchFolder: () => void;
 }
 
 /** The palette: every page and every action, by its name. */
-function paletteCommands(t: TFunction, { library, bookShown, setView, addBooks, searchRef, travel, rescan, startWatch }: Doers): Command[] {
+function paletteCommands(t: TFunction, { library, bookShown, setView, addBooks, searchRef, travel, rescan, startWatch, openBatchFolder }: Doers): Command[] {
   const { editable, listed, listAwaited, chooseAll, showAs, setSort, setByRelevance } = library;
   const go = (kind: "home" | "library" | "series" | "authors" | "tags" | "shelves" | "missing" | "sort" | "reader" | "settings", label: string): Command => ({
     key: kind,
@@ -75,6 +77,7 @@ function paletteCommands(t: TFunction, { library, bookShown, setView, addBooks, 
     })),
     { key: "rescan", label: t("foot.rescan"), run: rescan },
     { key: "watch", label: `${t("watch.title")} › ${t("watch.checkNow")}`, run: () => startWatch(true) },
+    { key: "batch-folder", label: `${t("nav.toSort")} › ${t("sort.openBatch")}`, run: openBatchFolder },
     {
       key: "shortcuts",
       label: t("shortcuts.title"),
