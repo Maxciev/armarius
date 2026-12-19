@@ -86,7 +86,7 @@
 //       at the first opening, <runs> times: from the click on "Use this folder", the time to the
 //       first book drawn and to the end (session N3 of the audit). See `adopt` below.
 //
-//   node scripts/window-run.mjs memory --work <folder> [--books 1000] [--runs 3] [--step 150] [--dump 1]
+//   node scripts/window-run.mjs memory --work <folder> [--books 1000] [--runs 3] [--step 150] [--dump 1] [--at <x,y>]
 //       What the program and its WebView2 processes hold (private working sets: the Task
 //       Manager's "Memory" of the group Armarius is their sum) once open, once the whole wall
 //       was scrolled to its end a screen at a time, each screen's covers drawn before the next
@@ -95,7 +95,8 @@
 //       <work>/memory-<date>.md and .json. On a copy: nothing is written in the library.
 //       With --dump, Chromium's own account of each process once open and at the end, by
 //       allocator (memory-infra: cc, partition_alloc, blink_gc, gpu, skia…; DUMP_DEPTH=2 or 3 for
-//       their parts). (Version 0.8.1: 1,560 MB after the wall of 1,846 books, most of it the GPU's
+//       their parts). --at moves the window to that point of the screen once open, as `drag` does
+//       (the covers of a 2× screen are drawn twice as large each way). (Version 0.8.1: 1,560 MB after the wall of 1,846 books, most of it the GPU's
 //       cache of covers drawn, which `time` measures only once open.)
 //
 //   node scripts/window-run.mjs drag --work <folder> [--books 1000] [--at <x,y>] [--device pen]
@@ -2085,6 +2086,7 @@ async function memory(options) {
       const { page } = s;
       await untilLoaded(page);
       await page.eval(`${W}.drawnWhen(() => ${W}.marks.covers)`);
+      if (options.at) await onScreen(s, page, options.at.split(",").map(Number));
       await page.send("Performance.enable");
       const at = async (label) => {
         await sleep(3000);
@@ -2093,7 +2095,7 @@ async function memory(options) {
         const images = await page.eval(`document.querySelectorAll(".cover-grid img").length`);
         return { label, ...m, jsHeap: metrics.JSHeapUsedSize, images };
       };
-      const run = { open: await at("open") };
+      const run = { open: await at("open"), window: await page.eval(`[devicePixelRatio, innerWidth, innerHeight].join(" ")`) };
       if (options.dump) run.open.dump = await memoryDump(s.browser);
       // the wall scrolled to its end a screen at a time, as fast as its covers come
       const scrollTo = async (end) => {
@@ -2122,7 +2124,7 @@ async function memory(options) {
         `${r.label}: program ${mb(r.program)} MB, WebView2 ${mb(r.webview)} (${Object.entries(r.kinds)
           .map(([k, v]) => `${k} ${mb(v)}`)
           .join(", ")}), all ${mb(r.program + r.webview)}, JS heap ${mb(r.jsHeap)}`;
-      const text = `${books} books, start ${i} (down ${(run.down / 1000).toFixed(0)} s, up ${(run.up / 1000).toFixed(0)} s):\n  ${[run.open, run.end, run.top, run.later].map(one).join("\n  ")}`;
+      const text = `${books} books, start ${i} (window ${run.window}: pixel ratio, width, height; down ${(run.down / 1000).toFixed(0)} s, up ${(run.up / 1000).toFixed(0)} s):\n  ${[run.open, run.end, run.top, run.later].map(one).join("\n  ")}`;
       console.log(text);
       lines.push(text);
       if (run.end.dump) {

@@ -57,7 +57,7 @@ The budgets, at 100,000 made-up books on the maintainer's computer. The figures 
 | The wall and the table scrolled, frames over 50 ms late | none | none | holds |
 | The page's process, once open | 150 MB | 48 MB | holds |
 | The program, the Rust side, once open | 100 MB (new) | 394 MB; 51 MB since session 44, 60 MB after a first reading | holds since session 44 |
-| The program and WebView2, the whole wall scrolled (the Task Manager's group; `window-run memory`) | 700 MB (new) | 953 MB at 1,000 books, 1,178 at 10,000 (1,560 seen on the real library of 1,846) | holds since session 46b: 445 and 632 MB |
+| The program and WebView2, the whole wall scrolled (the Task Manager's group; `window-run memory`) | 700 MB (new) | 953 MB at 1,000 books, 1,178 at 10,000 (1,560 seen on the real library of 1,846) | holds since session 46b on a 1× screen: 445 and 632 MB; 605 at 1,000 books on a 2× screen (the real library there likely some 750: to be measured) |
 | The folder read for the first time: the wall shown | 4 min | 2.4 min | holds |
 | … every cover made too | 4 min | 7.0 min | does not; see below |
 | The reading after an update | no longer than the first | 1.1 times | does not, by 47 s |
