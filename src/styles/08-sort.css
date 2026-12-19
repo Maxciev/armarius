@@ -11,6 +11,53 @@
   margin: 0;
   max-width: 70ch;
 }
+/* the page's first lines: what can be done, one line and one button each */
+.sort-tasks ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.sort-tasks p {
+  margin: 0;
+}
+.sort-task {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4) var(--space-8);
+  padding: var(--space-5) 0;
+}
+.sort-task + .sort-task {
+  border-block-start: 1px solid var(--line);
+}
+.sort-task > span {
+  flex: 1 1 280px;
+  max-width: 70ch;
+}
+/* the choosing of books: its main button under the batch's name, the whole width */
+.collect-actions {
+  align-self: stretch;
+}
+.collect-actions > span:empty {
+  display: none;
+}
+.sort-write-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-5);
+}
+/* written, and the way to take it back beside what says so */
+.sort-written {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4) var(--space-8);
+}
+.sort-written .secondary {
+  color: inherit;
+}
 .batch-list {
   list-style: none;
   margin: 0;
@@ -213,8 +260,19 @@
 }
 .changes {
   width: 100%;
-  min-width: 640px;
   border-collapse: collapse;
+}
+.changes td {
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+/* where the proposed value comes from, under it */
+.change-source {
+  display: block;
+  margin-block-start: var(--space-2);
+  margin-inline-start: calc(16px + var(--space-4));
+  font-weight: 400;
+  color: var(--muted);
 }
 .changes th,
 .changes td {
@@ -241,6 +299,11 @@
   font-weight: 600;
   white-space: nowrap;
 }
+/* (a value being typed takes its room: a long field's name is cut into syllables) */
+.changes.typing tbody th {
+  white-space: normal;
+  hyphens: auto;
+}
 /* each value can be clicked to be the one kept: the book's, the proposal's, or one typed */
 .changes label.keep {
   display: inline-flex;
@@ -262,8 +325,8 @@
   text-decoration: line-through;
   color: var(--muted);
 }
-/* "My choice" takes the room its text needs: the widest column, never under some 28 letters */
-.changes .col-own {
+/* "My choice" takes the room its text needs once a value is typed: the widest column, never under some 28 letters */
+.changes.typing .col-own {
   width: 40%;
   min-width: 28ch;
 }

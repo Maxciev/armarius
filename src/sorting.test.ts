@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { TFunction } from "i18next";
-import { fieldRows, fmtPubdate, ownStart, ownTextOf, parseOwn, safeSummary, type Decision } from "./sorting";
+import { fieldRows, fmtPubdate, isCertain, ownStart, ownTextOf, parseOwn, safeSummary, type Decision, type ReviewBatch } from "./sorting";
 
 const t = ((key: string, opts?: Record<string, unknown>) => (opts && "series" in opts ? `${opts.series} #${opts.index}` : key)) as unknown as TFunction;
 
@@ -116,5 +116,51 @@ describe("sorting helpers", () => {
     expect(parseOwn({ languages: { text: "fra", others: ["fra", "eng"] } }).own.languages).toEqual(["fra", "eng"]);
     expect(parseOwn({ languages: { text: "" } }).errors).toEqual({ languages: "sort.ownRequired" });
     expect(ownTextOf({ languages: ["deu", "eng"] }).languages).toEqual({ text: "deu", others: ["eng"] });
+  });
+});
+
+describe("what counts as certain (session 51)", () => {
+  const batchOf = (d: Decision, over: Partial<ReviewBatch> = {}): ReviewBatch => ({
+    id: "b",
+    name: "b",
+    source: "app",
+    openedAt: 0,
+    batch: { minCoverHeight: 0, cycleColumn: null, books: [d] },
+    choices: {},
+    ...over,
+  });
+  const flagged = (...codes: string[]) => ({ ...decision(), flags: codes.map((code) => ({ code })) });
+
+  it("is a book still to check, with no alert", () => {
+    expect(isCertain(batchOf(decision()), decision())).toBe(true);
+  });
+
+  it("stays certain when an alert only says what the sources did not have", () => {
+    const d = flagged("noSummary", "noBetterCover", "noHdBest", "noHdSmall", "noSummaryInLanguage", "wookCoversOnly", "wookHd");
+    expect(isCertain(batchOf(d), d)).toBe(true);
+  });
+
+  it("is doubtful when an alert asks to check or to choose, or is one not known here", () => {
+    for (const code of ["hcDateDiffers", "noGenre", "languageUnknown", "omnibus", "tagsUnsure", "hdScansOnly", "notInIsfdb", "aNewOne"]) {
+      const d = flagged("noSummary", code);
+      expect(isCertain(batchOf(d), d)).toBe(false);
+    }
+  });
+
+  it("is doubtful while a question of its title is open", () => {
+    const question = { reason: { code: "text" }, options: [], decided: false };
+    const open = { ...decision(), titleQuestion: question };
+    expect(isCertain(batchOf(open), open)).toBe(false);
+    const decided = { ...decision(), titleQuestion: { ...question, decided: true } };
+    expect(isCertain(batchOf(decided), decided)).toBe(true);
+  });
+
+  it("is not a book already decided, written, or no longer in the library", () => {
+    const d = decision();
+    for (const status of ["validated", "skipped", "applied"] as const) {
+      expect(isCertain(batchOf(d, { choices: { "1": { status, refused: [], cover: null, title: null } } }), d)).toBe(false);
+    }
+    expect(isCertain(batchOf(d, { libraryIds: true, inLibrary: {} }), d)).toBe(false);
+    expect(isCertain(batchOf(d, { libraryIds: true, inLibrary: { "1": 7 } }), d)).toBe(true);
   });
 });
