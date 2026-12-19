@@ -1,6 +1,6 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import "./App.css";
+import "./styles/index.css";
 import type { Book, LibraryChanged } from "./types";
 import { errorMessage, isKeyError } from "./library";
 import { tidy, useFacets, useShelves, type Shelf } from "./finding";

@@ -1,0 +1,522 @@
+/* The e-readers' page, a new version of Armarius, choosing the library's folder, My library (its last reading, its bin, history/), adding books. */
+
+/* ---- E-readers: who holds a book, what was read, the side-by-side view ---- */
+.reader-dot {
+  display: inline-block;
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: var(--radius-round);
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.85);
+}
+/* a reader someone owns: their initial in its dot, for colours that look alike */
+.reader-dot-initial {
+  width: 15px;
+  height: 15px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  line-height: 1;
+  text-shadow: 0 0 2px rgba(0, 0, 0, 0.55);
+  vertical-align: middle;
+}
+.reader-dot-big {
+  width: 12px;
+  height: 12px;
+  box-shadow: none;
+}
+.reader-dots {
+  position: absolute;
+  inset-inline-start: 6px;
+  bottom: 6px;
+  display: flex;
+  gap: var(--space-2);
+}
+.read-mark {
+  position: absolute;
+  inset-inline-end: 6px;
+  top: 6px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-l);
+  background: rgba(28, 27, 25, 0.86);
+  color: #ffffff;
+  font-size: var(--text-s);
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.reader-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-7);
+  margin: var(--space-2) 0 0;
+}
+.reader-legend .reader-dot {
+  box-shadow: none;
+}
+.reader-known {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-6);
+}
+.reader-known li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--space-6);
+}
+.reader-outdated {
+  margin: var(--space-4) 0 0;
+  padding-inline-start: var(--space-10);
+  max-height: 14rem;
+  overflow: auto;
+}
+.compare {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-10);
+}
+.compare-side {
+  min-width: 0;
+  padding: var(--space-6);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-l);
+  background: var(--bg);
+}
+.compare-side h3 {
+  margin: 0 0 var(--space-6);
+  font-size: var(--text-l);
+}
+.compare-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: var(--space-5);
+}
+.compare-tile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: start;
+}
+button.compare-tile {
+  cursor: pointer;
+}
+.compare-cover {
+  position: relative;
+  display: block;
+  aspect-ratio: 2 / 3;
+  border-radius: var(--radius-s);
+  overflow: hidden;
+  background: var(--surface);
+}
+.compare-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.compare-noimg {
+  display: block;
+  padding: var(--space-3);
+  font-size: var(--text-xs);
+  overflow: hidden;
+}
+/* in the library only: greyed, until it is chosen */
+.compare-ghost .compare-cover img,
+.compare-ghost .compare-noimg {
+  filter: grayscale(1);
+  opacity: 0.32;
+}
+.compare-ghost .small {
+  color: var(--muted);
+}
+.compare-ghost:disabled {
+  cursor: default;
+}
+.compare-picked .compare-cover {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.compare-picked .compare-cover img,
+.compare-picked .compare-noimg {
+  filter: none;
+  opacity: 0.75;
+}
+.compare-plus {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--title);
+  font-weight: 700;
+  color: var(--accent);
+}
+.compare-ghost:disabled .compare-plus {
+  display: none;
+}
+@media (max-width: 760px) {
+  .compare {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---- A new version of Armarius ---- */
+.update-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-5) var(--space-8);
+  border: 1px solid var(--accent);
+}
+.update-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-7);
+}
+.update-notes p {
+  white-space: pre-wrap;
+  margin: var(--space-4) 0 0;
+}
+
+/* ---- Choosing the library's folder (first opening, and Settings) ---- */
+.welcome {
+  max-width: 720px;
+  gap: var(--space-8);
+}
+.welcome h1 {
+  margin: 0;
+}
+.welcome .lead {
+  margin: 0;
+}
+.welcome-tip {
+  margin: 0;
+  padding: var(--space-6) var(--space-7);
+  border-inline-start: 3px solid var(--accent);
+  border-radius: var(--radius-m);
+  background: var(--bg);
+}
+.chooser {
+  display: grid;
+  gap: var(--space-6);
+  width: 100%;
+}
+.folder-rule {
+  width: 100%;
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: var(--space-3) 0;
+}
+
+/* ---- My library (Armarius's own library folder) ---- */
+.folder-points {
+  margin: 0;
+  padding-inline-start: var(--space-10);
+  display: grid;
+  gap: var(--space-3);
+}
+.folder-path {
+  margin: 0;
+  padding: var(--space-4) var(--space-6);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--bg);
+  font-family: var(--font-mono);
+  font-size: var(--text);
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+.folder-inline-path {
+  overflow-wrap: anywhere;
+}
+.folder-plan {
+  display: grid;
+  gap: var(--space-4);
+}
+.folder-plan p {
+  margin: 0;
+}
+.folder-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-5);
+}
+.folder-progress {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: var(--space-4) var(--space-8);
+}
+.folder-progress span {
+  grid-column: 1 / -1;
+}
+.folder-progress progress {
+  width: 100%;
+}
+.folder-problems {
+  margin: 0;
+  padding-inline-start: var(--space-10);
+  font-size: var(--text);
+  max-height: 12rem;
+  overflow: auto;
+}
+
+/* ---- My library: what the last reading found, the library's bin, history/ ---- */
+.found {
+  display: grid;
+  gap: var(--space-5);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--line);
+}
+.found h3,
+.found h4,
+.found h5,
+.found p {
+  margin: 0;
+}
+.found h3:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.found h4 {
+  font-size: var(--text-l);
+}
+.found h5 {
+  font-size: var(--text);
+  overflow-wrap: anywhere;
+}
+.found-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: var(--space-6);
+}
+.found-item {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-6) var(--space-6);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--bg);
+}
+.found-table-wrap {
+  overflow-x: auto;
+}
+.found-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text);
+}
+.found-table th,
+.found-table td {
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--line);
+  text-align: start;
+  vertical-align: top;
+  overflow-wrap: break-word;
+}
+.found-table thead th {
+  font-weight: 600;
+}
+.found-table tbody th {
+  font-weight: 500;
+  white-space: nowrap;
+}
+.found-when {
+  display: block;
+  font-weight: 400;
+  font-size: var(--text-m);
+}
+.found-value {
+  display: -webkit-box;
+  -webkit-line-clamp: 6;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.found-pick {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+.found-pick legend {
+  padding: 0;
+  font-size: var(--text-m);
+  color: var(--muted);
+}
+.found-files {
+  margin: 0;
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-2) var(--space-6);
+  font-size: var(--text);
+}
+.found-files dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.bin-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-6);
+  padding: var(--space-4) var(--space-6);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--bg);
+  overflow-wrap: anywhere;
+}
+.bin-item > div {
+  min-width: 0;
+}
+.bin-item button {
+  flex: none;
+  overflow-wrap: normal;
+}
+.history-kept {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-5);
+}
+.sort-write {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-5) var(--space-8);
+}
+.sort-write ul {
+  margin: var(--space-2) 0 0;
+  padding-inline-start: var(--space-10);
+}
+
+/* ---- Adding books ---- */
+.head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-5) var(--space-8);
+}
+.drop-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: var(--space-16);
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  pointer-events: none;
+}
+.drop-overlay span {
+  padding: var(--space-12) var(--space-16);
+  border: 2px dashed var(--accent);
+  border-radius: var(--radius-l);
+  background: var(--surface);
+  font-family: var(--font-title);
+  font-size: var(--text-xxl);
+  text-align: center;
+}
+.add-result {
+  display: grid;
+  gap: var(--space-3);
+}
+.add-result p {
+  margin: 0;
+}
+.add-result ul {
+  margin: 0;
+  padding-inline-start: var(--space-10);
+  max-height: 10rem;
+  overflow: auto;
+  font-size: var(--text);
+}
+.add-result-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-8);
+}
+
+/* ---- E-reader ---- */
+.reader-pick {
+  display: grid;
+  gap: var(--space-6);
+}
+.reader-search {
+  max-width: 28rem;
+}
+/* "Look for it online", under the search of "To organize" */
+.collect-online {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-3) var(--space-6);
+  margin: var(--space-5) 0;
+}
+.collect-online p {
+  margin: 0;
+}
+.reader-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-1);
+  max-height: 55vh;
+  overflow: auto;
+}
+.reader-row {
+  display: grid;
+  grid-template-columns: auto 34px 1fr auto;
+  align-items: center;
+  gap: var(--space-6);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-m);
+  cursor: pointer;
+  /* (Shift and a click ticks a run of rows: it selects no text of the page) */
+  user-select: none;
+}
+.reader-row:hover {
+  background: var(--bg);
+}
+.reader-row img,
+.reader-row .queue-noimg {
+  width: 34px;
+  height: 50px;
+  object-fit: cover;
+  border-radius: var(--radius-s);
+}
+.reader-row-off {
+  cursor: default;
+  color: var(--muted);
+}
+.reader-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-5) var(--space-8);
+}
+.reader-actions > div {
+  display: flex;
+  gap: var(--space-5);
+}

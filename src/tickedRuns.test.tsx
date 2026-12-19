@@ -6,8 +6,7 @@
 // The same beside an author's books, and in the list of books to organize. Drawn whole on the
 // stand-in for Tauri (`testing/backend.ts`): no real e-reader is sent anything here.
 import "./testing/window";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { stylesheet } from "./testing/stylesheet";
 import { afterEach, describe, expect, it } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -120,7 +119,7 @@ describe("the books to send to the e-reader", () => {
 
   it("selects no text of the page with Shift and a click", () => {
     // (jsdom draws no stylesheet: the rule itself is read)
-    const css = readFileSync(resolve(__dirname, "App.css"), "utf8");
+    const css = stylesheet();
     const row = css.match(/^\.reader-row \{([^}]*)\}/m)?.[1] ?? "";
     expect(row).toMatch(/user-select: none;/);
   });

@@ -3,9 +3,8 @@
 // page's). Only the blocks at the top are read: the themes (`:root[...] .x`), the media queries and
 // what is said of a class inside another are its variations, not a second thing.
 
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { styleFiles } from "./testing/stylesheet";
 
 /** The selectors of the blocks at the top of a stylesheet, with the line each starts on. */
 function topBlocks(text: string): { selector: string; line: number }[] {
@@ -36,6 +35,17 @@ function twice(text: string): Record<string, number[]> {
   return Object.fromEntries(Object.entries(seen).filter(([, lines]) => lines.length > 1));
 }
 
+/** The same over the stylesheet's files, taken together: each block told as "file:line". */
+function twiceIn(files: { name: string; text: string }[]): Record<string, string[]> {
+  const seen: Record<string, string[]> = {};
+  for (const { name, text } of files) {
+    for (const { selector, line } of topBlocks(text)) {
+      if (/^\.[a-zA-Z0-9_-]+$/.test(selector)) (seen[selector] ??= []).push(`${name}:${line}`);
+    }
+  }
+  return Object.fromEntries(Object.entries(seen).filter(([, where]) => where.length > 1));
+}
+
 /** Classes whose second block is meant, and why. */
 const MEANT: Record<string, string> = {
   // the bookcase's measures, written beside the bookcase's rules that use them
@@ -49,11 +59,19 @@ describe("one name, one thing", () => {
     expect(twice(css)).toEqual({ ".a": [1, 12] });
   });
 
+  it("finds it across two files of the stylesheet", () => {
+    const files = [
+      { name: "1.css", text: "/* one */\n.a {\n  color: red;\n}\n" },
+      { name: "2.css", text: ".b {}\n.a {\n  top: 0;\n}\n" },
+    ];
+    expect(twiceIn(files)).toEqual({ ".a": ["1.css:2", "2.css:2"] });
+  });
+
   it("gives each class of the stylesheet one block, but those meant", () => {
-    const css = readFileSync(resolve(__dirname, "App.css"), "utf8");
-    const found = Object.keys(twice(css)).filter((name) => !(name in MEANT));
-    expect(found, JSON.stringify(twice(css))).toEqual([]);
+    const blocks = twiceIn(styleFiles());
+    const found = Object.keys(blocks).filter((name) => !(name in MEANT));
+    expect(found, JSON.stringify(blocks)).toEqual([]);
     // (a class meant twice and given one block again leaves the list)
-    expect(Object.keys(MEANT).filter((name) => !(name in twice(css)))).toEqual([]);
+    expect(Object.keys(MEANT).filter((name) => !(name in blocks))).toEqual([]);
   });
 });

@@ -1,0 +1,84 @@
+/* Dark (the system's or the user's choice), then the page itself: html, body, buttons, the text only screen readers read, the window's frame. */
+
+/* Dark: when the system asks for it, unless the user chose light… */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #171614;
+    --sidebar: #1f1d1a;
+    --surface: #24221e;
+    --surface-2: #2b2925;
+    --ink: #ece9e3;
+    --muted: #a6a197;
+    --line: #35322d;
+    --line-strong: #47433c;
+    --accent: #5fc9a3;
+    --accent-ink: #10231c;
+    --ok-bg: #1b3229;
+    --ok-ink: #8fdcbf;
+    --warn-bg: #3a2c16;
+    --warn-ink: #f0bd78;
+    --error-bg: #3d1f1c;
+    --error-ink: #f2a59e;
+    --shadow: 0 3px 12px rgba(0, 0, 0, 0.45);
+    color-scheme: dark;
+  }
+}
+
+/* …or when the user chose dark, whatever the system says. */
+:root[data-theme="dark"] {
+  --bg: #171614;
+  --sidebar: #1f1d1a;
+  --surface: #24221e;
+  --surface-2: #2b2925;
+  --ink: #ece9e3;
+  --muted: #a6a197;
+  --line: #35322d;
+  --line-strong: #47433c;
+  --accent: #5fc9a3;
+  --accent-ink: #10231c;
+  --ok-bg: #1b3229;
+  --ok-ink: #8fdcbf;
+  --warn-bg: #3a2c16;
+  --warn-ink: #f0bd78;
+  --error-bg: #3d1f1c;
+  --error-ink: #f2a59e;
+  --shadow: 0 3px 12px rgba(0, 0, 0, 0.45);
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--bg-texture, none), var(--bg);
+  color: var(--ink);
+  font: var(--text)/1.45 var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.app {
+  display: flex;
+  height: 100%;
+}

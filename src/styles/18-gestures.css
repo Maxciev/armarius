@@ -1,0 +1,392 @@
+/* Everyday gestures: books chosen, the bar at the foot, the right-click menu, the palette, the shortcuts; then Convert, two books made one, files dropped, folders renamed. */
+
+/* ---------- Everyday gestures: books chosen, the right-click menu, the palette, the shortcuts ---------- */
+/* the book the keyboard is on: its cover is ringed, on a bookcase as on a plain ground */
+.book-card:focus-visible {
+  outline: none;
+}
+.book-card:focus-visible .cover {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+/* a book chosen: its cover ringed in the accent, and its round mark filled */
+.book-card[data-chosen] .cover {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.book-card[data-chosen]:focus-visible .cover {
+  outline-width: 5px;
+}
+/* the round mark on a cover: a click on it chooses the book. Seen under the pointer, and on
+   every cover once a book is chosen */
+.pick {
+  position: absolute;
+  inset-inline-start: 6px;
+  top: 6px;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-round);
+  border: 2px solid #ffffff;
+  background: rgba(28, 27, 25, 0.5);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
+  color: transparent;
+  font-size: var(--text-m);
+  font-weight: 700;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity var(--move);
+}
+.book-card:hover .pick,
+.book-card:focus-visible .pick,
+.cover-grid[data-choosing] .pick {
+  opacity: 1;
+}
+.pick:hover {
+  background: rgba(28, 27, 25, 0.8);
+}
+.book-card[data-chosen] .pick {
+  opacity: 1;
+  background: var(--accent);
+  border-color: var(--accent-ink);
+  color: var(--accent-ink);
+}
+.book-table-row[data-chosen] {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+[dir="rtl"] .book-table-row[data-chosen] {
+  box-shadow: inset -3px 0 0 var(--accent);
+}
+.book-table-row[data-chosen]:hover,
+.book-table-row[data-chosen]:focus-visible {
+  background: color-mix(in srgb, var(--accent) 28%, transparent);
+}
+.book-table-row:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+
+/* what can be done with the books chosen: at the foot of the page, over the wall */
+.selection-bar {
+  position: absolute;
+  bottom: 18px;
+  inset-inline: 16px;
+  width: fit-content;
+  margin-inline: auto;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5) var(--space-4) var(--space-10);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-l);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+.selection-bar .secondary {
+  margin-top: 0;
+  padding: var(--space-4) var(--space-6);
+}
+.selection-count {
+  margin-inline-end: var(--space-3);
+  white-space: nowrap;
+}
+.selection-bar progress {
+  width: 90px;
+}
+.secondary.danger {
+  color: var(--error-ink);
+}
+
+/* the menu of a right click */
+.context-menu {
+  position: fixed;
+  z-index: 300;
+  display: flex;
+  flex-direction: column;
+  min-width: 15rem;
+  max-width: min(24rem, calc(100vw - 16px));
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+  padding: var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-l);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+  text-shadow: none;
+}
+.context-menu-title {
+  flex: none;
+  padding: var(--space-3) var(--space-5) var(--space-4);
+  margin-bottom: var(--space-2);
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: var(--text-s);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.context-menu button {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+  padding: var(--space-4) var(--space-5);
+  border: 0;
+  border-radius: var(--radius-m);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.context-menu button:hover:not(:disabled),
+.context-menu button:focus-visible {
+  background: var(--line);
+  outline: none;
+}
+.context-menu button:disabled {
+  outline: 1px dashed var(--line-strong);
+  outline-offset: -2px;
+  color: var(--muted);
+  cursor: default;
+}
+.context-menu .menu-label {
+  display: inline-flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.context-menu .menu-note {
+  color: var(--muted);
+  font-size: var(--text-s);
+}
+.context-menu button.danger {
+  color: var(--error-ink);
+}
+/* a line between two groups of entries */
+.context-menu button.separated {
+  position: relative;
+  margin-top: var(--space-5);
+}
+.context-menu button.separated::before {
+  content: "";
+  position: absolute;
+  inset-inline: 4px;
+  top: -5px;
+  border-top: 1px solid var(--line);
+  pointer-events: none;
+}
+kbd {
+  display: inline-block;
+  min-width: 1.6em;
+  padding: 1px var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-bottom-width: 2px;
+  border-radius: var(--radius-m);
+  background: var(--surface-2);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-s);
+  text-align: center;
+  white-space: nowrap;
+}
+kbd.menu-keys {
+  flex: none;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--muted);
+}
+
+/* the palette: every page and every action, typed in */
+.palette-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 250;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 12vh var(--space-8) var(--space-8);
+  background: rgba(0, 0, 0, 0.32);
+}
+.palette {
+  display: flex;
+  flex-direction: column;
+  width: min(640px, 100%);
+  max-height: 70vh;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-l);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-high);
+  overflow: hidden;
+  text-shadow: none;
+}
+.palette input {
+  flex: none;
+  padding: var(--space-8) var(--space-10);
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: var(--text-xl);
+  outline: none;
+}
+.palette-list {
+  overflow-y: auto;
+  padding: var(--space-3);
+}
+.palette-item {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-6);
+  padding: var(--space-5) var(--space-6);
+  border-radius: var(--radius-m);
+  cursor: pointer;
+}
+.palette-item > :first-child {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.palette-item .muted {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.palette-item[aria-selected="true"] {
+  background: color-mix(in srgb, var(--ink) 10%, var(--surface));
+}
+.palette-none {
+  margin: 0;
+  padding: var(--space-7) var(--space-6);
+}
+
+/* Settings: the list of shortcuts */
+.shortcuts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: var(--space-3) var(--space-14);
+  margin: var(--space-4) 0 var(--space-7);
+}
+.shortcuts > div {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-6);
+}
+.shortcuts dt {
+  flex: none;
+  min-width: 8.5rem;
+  white-space: nowrap;
+}
+.shortcuts dd {
+  margin: 0;
+}
+
+/* ---------- The gestures joined to Finding: shelves for the books chosen ---------- */
+/* in the bar at the foot of the page, the menu of the shelves opens upward */
+.selection-bar .book-shelves {
+  display: inline-grid;
+}
+.shelf-menu-up .shelf-menu {
+  inset-block-start: auto;
+  inset-block-end: calc(100% + 8px);
+  inset-inline: auto 0;
+  width: min(21rem, 86vw);
+}
+/* a shelf in the right-click menu: ticked when the books are all on it */
+.menu-check {
+  display: inline-block;
+  width: 1.3em;
+}
+
+/* ---- "Convert", beside a book's files and "Attach a file…": a button of the same shape, in the
+   accent, to be seen; opened, what it offers takes a line of its own under them ---- */
+.convert-panel summary {
+  cursor: pointer;
+  width: fit-content;
+  padding: var(--space-4) var(--space-6);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--accent);
+  font-weight: 600;
+}
+.convert-panel[open] {
+  flex-basis: 100%;
+}
+.convert-panel[open] summary {
+  margin-bottom: var(--space-3);
+}
+.convert-panel .pills {
+  margin-top: var(--space-3);
+}
+/* (a PDF of pictures of pages: a CBZ offered instead) */
+.convert-instead {
+  margin: var(--space-3) 0;
+}
+.convert-instead p {
+  margin: 0 0 var(--space-3);
+}
+
+/* Two books made one: the comparison, field by field (session 39) */
+.merge-books {
+  width: min(760px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  display: grid;
+  gap: var(--space-7);
+  padding: var(--space-12);
+  box-shadow: var(--shadow-high);
+}
+.merge-books h2 {
+  margin: 0;
+  font-size: var(--text-xl);
+}
+.merge-books p {
+  margin: 0;
+}
+.merge-pick {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+.merge-pick:has(img, .book-nocover) {
+  align-items: flex-start;
+}
+.merge-pick input {
+  flex: none;
+}
+.merge-cover {
+  display: block;
+  width: 72px;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border-radius: var(--radius-s);
+}
+/* files dropped on a book's page: attached to that book */
+.book-page[data-dropping] {
+  outline: 2px dashed var(--accent);
+  outline-offset: var(--space-4);
+  border-radius: var(--radius-l);
+}
+
+/* Settings › My library: every folder renamed Author/Title (session 39) */
+.rename-examples {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: var(--space-2);
+}
+.rename-examples li {
+  overflow-wrap: anywhere;
+}

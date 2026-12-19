@@ -1,0 +1,378 @@
+/* Reading: the tabs above the window, the book, the strips that turn the page, "Read". */
+
+/* ---------- Reading: the tabs above the window ---------- */
+.workspace {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.workspace-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+/* the tabs stand on the column's colour, with its inks; the tab open, on the page's, with the page's */
+.tabs {
+  --ink: var(--sidebar-ink);
+  --muted: var(--sidebar-muted);
+  --line: var(--sidebar-line);
+  color: var(--ink);
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-5) 0;
+  background: var(--sidebar);
+  border-bottom: 1px solid var(--line);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tab {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 250px;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  border-radius: var(--radius-m) var(--radius-m) 0 0;
+  color: var(--muted);
+}
+.tab:first-child {
+  flex: none;
+}
+.tab:hover {
+  color: var(--ink);
+}
+.tab[data-active] {
+  --ink: var(--page-ink);
+  --muted: var(--page-muted);
+  background: var(--bg);
+  border-color: var(--line);
+  color: var(--ink);
+  margin-bottom: -1px;
+  padding-bottom: 1px;
+}
+.tab-open {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-4) var(--space-6);
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font-weight: 600;
+}
+.tab-open:not(:only-child) {
+  padding-inline-end: var(--space-2);
+}
+.tab-open img {
+  flex: none;
+  width: 16px;
+  height: 24px;
+  object-fit: cover;
+  border-radius: var(--radius-s);
+}
+.tab-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tab-progress {
+  flex: none;
+  font-size: var(--text-s);
+  font-weight: 400;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.tab-close {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin-inline-end: var(--space-3);
+  border: 0;
+  border-radius: var(--radius-round);
+  background: none;
+  cursor: pointer;
+  font-size: var(--text-l);
+  line-height: 1;
+  color: var(--muted);
+}
+.tab-close:hover {
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+  color: var(--ink);
+}
+/* only the book: the menu and the tabs step aside */
+.app.reading-wide .sidebar,
+.app.reading-wide .tabs {
+  display: none;
+}
+
+/* ---------- Reading: the book ---------- */
+.reading-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--bg);
+}
+.reading-layer > .crash {
+  margin: var(--space-16) var(--space-20);
+}
+.reading {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.reading-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  padding: var(--space-4) var(--space-7);
+  border-bottom: 1px solid var(--line);
+}
+.reading-tools {
+  flex: none;
+  display: flex;
+  gap: var(--space-4);
+}
+.reading-bar .secondary {
+  margin-top: 0;
+  padding: var(--space-3) var(--space-6);
+  border-radius: var(--radius-m);
+}
+.reading-bar .secondary[aria-pressed="true"] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--bg);
+}
+.reading-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/*
+ * The paper. An e-ink screen is neither white nor smooth: a light warm grey with a fine grain,
+ * and an ink that is a very dark grey. The grain is drawn here, behind the page; the page of the
+ * book has no background of its own and is laid over it like ink (multiply), so that a picture
+ * on a white ground takes the colour of the paper too.
+ */
+.reading-stage {
+  --paper: #e3e1d9;
+  --paper-ink: #22211f;
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  color: var(--paper-ink);
+  background-color: var(--paper);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.17 0 0 0 -0.03'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23g)'/%3E%3C/svg%3E");
+}
+.reading-stage[data-paper="cream"] {
+  --paper: #eee4cf;
+  --paper-ink: #33291b;
+}
+.reading-stage[data-paper="night"] {
+  --paper: #1a1917;
+  --paper-ink: #b9b5ab;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0.1 0 0 0 -0.02'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23g)'/%3E%3C/svg%3E");
+}
+.reading-page {
+  position: absolute;
+  inset: 0;
+}
+.reading-page foliate-view {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.reading-stage:not([data-paper="night"], [data-fixed]) foliate-view::part(filter) {
+  mix-blend-mode: multiply;
+}
+/*
+ * A PDF's pages are drawn on white: laid over the paper like ink, as a book's pages are. At night
+ * the page is turned over (black ground, white text; the hue turned back, so that pictures keep
+ * their colours) and dimmed to the ink's grey, then laid over the dark paper so that its black
+ * ground is the paper.
+ */
+.reading-stage[data-format="pdf"]:not([data-paper="night"]) foliate-view::part(filter) {
+  mix-blend-mode: multiply;
+}
+.reading-stage[data-format="pdf"][data-paper="night"] foliate-view::part(filter) {
+  filter: invert(1) hue-rotate(180deg) brightness(0.73);
+  mix-blend-mode: screen;
+}
+.reading-note {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  margin: 0;
+  padding: var(--space-12);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  text-align: center;
+}
+.reading-note p {
+  margin: 0;
+  max-width: 560px;
+}
+/* a thin strip on each side turns the page; it only shows under the pointer */
+.reading-turn {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 2;
+  width: clamp(28px, 4%, 64px);
+  border: 0;
+  background: none;
+  color: var(--paper-ink);
+  font-size: var(--title);
+  cursor: pointer;
+  opacity: 0;
+}
+.reading-turn:hover,
+.reading-turn:focus-visible {
+  opacity: 0.5;
+}
+.reading-turn-left {
+  left: 0;
+}
+.reading-turn-right {
+  right: 0;
+}
+.reading-shade {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: rgba(0, 0, 0, 0.14);
+}
+.reading-panel {
+  position: absolute;
+  z-index: 4;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+}
+.reading-contents {
+  top: 0;
+  bottom: 0;
+  inset-inline-start: 0;
+  width: min(380px, 86%);
+  padding: var(--space-5);
+  overflow-y: auto;
+  border-width: 0;
+  border-inline-end-width: 1px;
+}
+.reading-look {
+  top: 8px;
+  inset-inline-end: 12px;
+  width: min(330px, calc(100% - 24px));
+  padding: var(--space-7);
+  border-radius: var(--radius-l);
+  display: grid;
+  gap: var(--space-7);
+}
+.reading-choice {
+  display: grid;
+  gap: var(--space-3);
+}
+.reading-size {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+}
+.reading-size .secondary {
+  margin-top: 0;
+  padding: var(--space-3) var(--space-7);
+}
+.reading-size > span {
+  min-width: 4em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.reading-toc {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.reading-toc-sub {
+  padding-inline-start: var(--space-8);
+}
+.reading-toc-item {
+  display: block;
+  width: 100%;
+  padding: var(--space-4) var(--space-5);
+  border: 0;
+  border-radius: var(--radius-m);
+  background: none;
+  text-align: start;
+  cursor: pointer;
+}
+.reading-toc-item:hover {
+  background: var(--surface-2);
+}
+.reading-toc-item[aria-current] {
+  background: var(--surface-2);
+  font-weight: 600;
+}
+.reading-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-7);
+  padding: var(--space-3) var(--space-8);
+  border-top: 1px solid var(--line);
+}
+.reading-chapter {
+  flex: 0 1 32%;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.reading-progress {
+  flex: 1;
+  min-width: 80px;
+  accent-color: var(--muted);
+}
+.reading-percent {
+  flex: none;
+  min-width: 3.2em;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* "Read", on a book's page and next to each of two books that look the same */
+.book-read {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 280px;
+}
+.book-read p {
+  margin: 0;
+}
+.dup-read {
+  justify-self: start;
+  align-self: flex-start;
+  font-size: var(--text);
+  font-weight: 600;
+}
+.dup-read:disabled {
+  color: var(--muted);
+  cursor: default;
+}
