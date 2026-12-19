@@ -48,6 +48,8 @@
 //       With --trace, the wall's scroll of each start is traced (every process: the page, the
 //       GPU's, the browser's) into <folder>/wall-<books>-<start>-<attempt>.json, some 150 MB
 //       each, for DevTools' performance panel ("Load profile").
+//       With --at <x,y>, the window is moved there once its first screen is drawn (another screen,
+//       another scale): the start is timed where it opened, the rest where it was moved to.
 //       With --home, three books are open in the reader (the first start, not timed, opens them;
 //       the data folder's reading.json is put back as it was at the end): Armarius opens on its
 //       home page, and only the start is timed, to the home page's covers (written to
@@ -98,6 +100,14 @@
 //       their parts). --at moves the window to that point of the screen once open, as `drag` does
 //       (the covers of a 2× screen are drawn twice as large each way). (Version 0.8.1: 1,560 MB after the wall of 1,846 books, most of it the GPU's
 //       cache of covers drawn, which `time` measures only once open.)
+//
+//   node scripts/window-run.mjs sharp --work <folder> [--books 1000] [--at <x,y>]
+//       Sharp covers (session 54): at each size of Settings (the wall's density), then a screen
+//       further down, the page left still until its covers are made sharp, every cover in sight is
+//       measured: how tall it is drawn, in pixels of the screen, and how tall the picture drawn in
+//       it is. Written to <work>/sharp-<date>.md. --at moves the window there first (a 2× screen:
+//       at 1× every cover is drawn from its first thumbnail). The density is put back to
+//       "medium" at the end.
 //
 //   node scripts/window-run.mjs drag --work <folder> [--books 1000] [--at <x,y>] [--device pen]
 //       A cover, then three books chosen, dragged onto a shelf of the menu's column with the
@@ -324,6 +334,8 @@ class Page {
 
 /** The wall's grouping at every start (`--group`), or none. */
 let GROUP = null;
+/** Where `time` moves the window once open (--at), or null. */
+let AT = null;
 
 /** What the page is given before its own script runs: marks of what is drawn, and helpers. */
 function probe(group) {
@@ -751,6 +763,7 @@ async function timedStart(app, place, port, trace = null, home = false) {
     out.libraryShown = marks.firstCover - asked[1];
   }
   out.outside = [...s.outside];
+  if (AT) await onScreen(s, page, AT);
   // the memory, once open and quiet
   await sleep(3000);
   const memory = memoryOf(s.child.pid);
@@ -944,6 +957,7 @@ async function time(options) {
   const runs = Number(options.runs ?? 5);
   if (options.group && !["series", "author", "tag", "year"].includes(options.group)) usage(`--group: series, author, tag or year, not "${options.group}"`);
   GROUP = options.group ?? null;
+  AT = options.at ? options.at.split(",").map(Number) : null;
   const home = !!options.home;
   const results = {};
   const notes = [];
@@ -2092,8 +2106,8 @@ async function memory(options) {
         await sleep(3000);
         const m = memoryOf(s.child.pid);
         const metrics = Object.fromEntries((await page.send("Performance.getMetrics")).metrics.map((x) => [x.name, x.value]));
-        const images = await page.eval(`document.querySelectorAll(".cover-grid img").length`);
-        return { label, ...m, jsHeap: metrics.JSHeapUsedSize, images };
+        const [images, sharp] = await page.eval(`(() => { const all = [...document.querySelectorAll(".cover-grid img")]; return [all.length, all.filter((i) => /h=\\d+$/.test(i.src)).length]; })()`);
+        return { label, ...m, jsHeap: metrics.JSHeapUsedSize, images, sharp };
       };
       const run = { open: await at("open"), window: await page.eval(`[devicePixelRatio, innerWidth, innerHeight].join(" ")`) };
       if (options.dump) run.open.dump = await memoryDump(s.browser);
@@ -2121,7 +2135,7 @@ async function memory(options) {
       results[books].push(run);
       const mb = (b) => (b / 1e6).toFixed(1);
       const one = (r) =>
-        `${r.label}: program ${mb(r.program)} MB, WebView2 ${mb(r.webview)} (${Object.entries(r.kinds)
+        `${r.label} (${r.images} covers drawn, ${r.sharp} sharp): program ${mb(r.program)} MB, WebView2 ${mb(r.webview)} (${Object.entries(r.kinds)
           .map(([k, v]) => `${k} ${mb(v)}`)
           .join(", ")}), all ${mb(r.program + r.webview)}, JS heap ${mb(r.jsHeap)}`;
       const text = `${books} books, start ${i} (window ${run.window}: pixel ratio, width, height; down ${(run.down / 1000).toFixed(0)} s, up ${(run.up / 1000).toFixed(0)} s):\n  ${[run.open, run.end, run.top, run.later].map(one).join("\n  ")}`;
@@ -2161,6 +2175,72 @@ async function memory(options) {
   console.log(`\n${table.join("\n")}\nwritten: ${stem}.md and .json`);
 }
 
+/**
+ * Sharp covers (session 54): at each size of Settings, every cover in sight drawn from a picture at
+ * least as tall as it is drawn, in pixels of the screen, once the page was left still.
+ */
+async function sharpCheck(options) {
+  if (!options.work) usage("--work is needed");
+  const app = resolve(options.app ?? DEFAULT_APP);
+  const port = Number(options.port ?? 9232);
+  const books = sizesOf(options, "1000")[0];
+  const place = libraryPlace(options.work, books);
+  const s = await start(app, place, port);
+  const { page } = s;
+  const lines = [];
+  const rows = [
+    "| Size | Where | Pixel ratio | Covers in sight | Drawn (px of the screen) | From a picture at least as tall | Sharp pictures | Shorter (picture / drawn) |",
+    "|---|---|--:|--:|--:|--:|--:|---|",
+  ];
+  try {
+    await untilLoaded(page);
+    await page.eval(`${W}.drawnWhen(() => ${W}.marks.covers)`);
+    if (options.at) await onScreen(s, page, options.at.split(",").map(Number));
+    const measure = () =>
+      page.eval(`(() => {
+        const dpr = devicePixelRatio;
+        const seen = [...document.querySelectorAll(".cover-grid .cover img")].filter((i) => { const r = i.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight && i.complete; });
+        const each = seen.map((i) => ({ drawn: Math.ceil(i.parentElement.offsetHeight * dpr), natural: i.naturalHeight, sharp: /h=\\d+$/.test(i.src) }));
+        return { dpr, each };
+      })()`);
+    for (const density of ["xsmall", "small", "medium", "large", "xlarge"]) {
+      await page.eval(
+        `(() => { const k = "armarius.design"; const d = JSON.parse(localStorage.getItem(k) ?? "{}") ?? {}; localStorage.setItem(k, JSON.stringify({ ...d, density: "${density}" })); location.reload(); })()`,
+      );
+      await sleep(500);
+      await untilLoaded(page);
+      await page.eval(`${W}.drawnWhen(() => ${W}.marks.covers)`);
+      for (const where of ["top", "a screen down"]) {
+        if (where !== "top") await page.eval(`(document.querySelector("main.content").scrollTop += document.querySelector("main.content").clientHeight, 0)`);
+        // (still: the sharp pictures are asked 250 ms after the last scroll, then made)
+        await sleep(4000);
+        const { dpr, each } = await measure();
+        const tall = each.filter((c) => c.natural >= c.drawn);
+        const short = each.filter((c) => c.natural < c.drawn).map((c) => `${c.natural}/${c.drawn}`);
+        const drawn = [...new Set(each.map((c) => c.drawn))].join(", ");
+        rows.push(`| ${density} | ${where} | ${dpr} | ${each.length} | ${drawn} | ${tall.length} | ${each.filter((c) => c.sharp).length} | ${short.join(" ") || "none"} |`);
+        console.log(rows[rows.length - 1]);
+      }
+    }
+    if (s.errors.length) lines.push(`errors in the page: ${s.errors.join(" / ")}`);
+  } finally {
+    await page
+      .eval(`(() => { const k = "armarius.design"; const d = JSON.parse(localStorage.getItem(k) ?? "{}") ?? {}; delete d.density; localStorage.setItem(k, JSON.stringify(d)); })()`)
+      .catch(() => {});
+    await stop(s);
+  }
+  const text = [
+    `Sharp covers, ${today()}: ${app}, ${books} books. Every cover in sight once the page was left still 4 s; "drawn": its height in pixels of the screen; "shorter": the picture drawn in it is less tall.`,
+    "",
+    ...rows,
+    "",
+    ...lines,
+  ].join("\n");
+  const file = join(resolve(options.work), `sharp-${today()}.md`);
+  writeFileSync(file, `${text}\n`);
+  console.log(`written: ${file}`);
+}
+
 // ---------------------------------------------------------------- Main
 
 if (process.platform !== "win32") usage("Windows only: WebKit, the window of macOS and Linux, has no debugging port to drive it by.");
@@ -2173,4 +2253,5 @@ else if (command === "pages") await pages(options);
 else if (command === "adopt") await adopt(options);
 else if (command === "memory") await memory(options);
 else if (command === "drag") await drag(options);
+else if (command === "sharp") await sharpCheck(options);
 else usage();

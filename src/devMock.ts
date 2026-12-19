@@ -342,6 +342,9 @@ export function installDevMock() {
         }
         case "book_cover":
           return (await fetch(`/dev/thumbs/${args?.id}.jpg`)).arrayBuffer();
+        case "covers_sharp":
+          // (the developer's thumbnails are the only pictures: none sharper)
+          return (args?.asks as { id: number }[]).map((a) => ({ id: a.id, height: 0, path: null }));
         case "book_update": {
           const edit = args?.edit as { title: string; authors: string[] };
           bookEdits.set(Number(args?.id), { title: edit.title, authors: edit.authors });

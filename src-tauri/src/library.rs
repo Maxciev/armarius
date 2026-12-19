@@ -93,6 +93,17 @@ pub fn thumbs_dir(data: &Path) -> PathBuf {
     data.join("thumbs")
 }
 
+/// Where a thumbnail's sharp one is (see `sharp_thumbs`): in `sharp/`, beside it, of the same name.
+pub(crate) fn sharp_of(thumb: &Path) -> PathBuf {
+    thumb.with_file_name(SHARP_DIR).join(thumb.file_name().unwrap_or_default())
+}
+
+/// Takes a cover's thumbnail away, its sharp one with it.
+pub(crate) fn remove_thumb(thumb: &Path) {
+    let _ = fs::remove_file(thumb);
+    let _ = fs::remove_file(sharp_of(thumb));
+}
+
 fn config_path(data: &Path) -> PathBuf {
     data.join("config.json")
 }
@@ -334,6 +345,8 @@ pub(crate) fn copy_database(library: &Path, data: &Path) -> AppResult<()> {
 /// beside where its thumbnail would be (`.failed`: its path, size and date), and is not decoded
 /// again until its file changes.
 pub(crate) fn make_thumb(source: &Path, target: &Path) -> Result<(), String> {
+    // (a thumbnail made again takes its sharp one away: that is made again when it is asked)
+    let _ = fs::remove_file(sharp_of(target));
     let failed = failed_mark(target);
     let seen = cover_seen(source);
     if let Some(seen) = &seen
@@ -341,8 +354,8 @@ pub(crate) fn make_thumb(source: &Path, target: &Path) -> Result<(), String> {
     {
         return Err(format!("{}: could not be read before, and has not changed since", source.display()));
     }
-    let image = match thumb_of(source) {
-        Ok(image) => image,
+    let image = match thumb_of(source, THUMB_HEIGHT) {
+        Ok((image, _)) => image,
         Err(e) => {
             // (a cover that is not there is not noted: it may come)
             if let Some(seen) = &seen {
@@ -375,24 +388,166 @@ fn cover_seen(source: &Path) -> Option<String> {
     ))
 }
 
-/// The thumbnail's picture: the cover decoded no larger than needed, brought to its height.
-fn thumb_of(source: &Path) -> Result<image::DynamicImage, String> {
+/// A thumbnail's picture: the cover decoded no larger than needed, brought down to `height` (never
+/// up); with the cover's own height in full.
+fn thumb_of(source: &Path, height: u32) -> Result<(image::DynamicImage, u32), String> {
     #[cfg(test)]
     tests::decoded(source);
     let small = fs::metadata(source).is_ok_and(|meta| meta.len() <= THUMB_READ_WHOLE);
     let read = if small {
         let bytes = fs::read(source).map_err(|e| format!("{}: {e}", source.display()))?;
-        crate::convert::bounds::cover_bytes_smaller(&bytes, Some(THUMB_HEIGHT))
+        crate::convert::bounds::cover_bytes_smaller(&bytes, Some(height))
     } else {
-        crate::convert::bounds::cover_file_smaller(source, Some(THUMB_HEIGHT))
+        crate::convert::bounds::cover_file_smaller(source, Some(height))
     };
-    let image = read.map_err(|e| e.to_string())?.image;
-    Ok(if image.height() > THUMB_HEIGHT {
-        let width = ((image.width() as f64) * (THUMB_HEIGHT as f64) / (image.height() as f64)).round() as u32;
-        image.resize_exact(width.max(1), THUMB_HEIGHT, FilterType::Triangle)
+    let read = read.map_err(|e| e.to_string())?;
+    let image = read.image;
+    let image = if image.height() > height {
+        let width = ((image.width() as f64) * (height as f64) / (image.height() as f64)).round() as u32;
+        image.resize_exact(width.max(1), height, FilterType::Triangle)
     } else {
         image
-    })
+    };
+    Ok((image, read.full.1))
+}
+
+// ---------------------------------------------------------------- Sharp thumbnails
+
+/// The folder of the sharp thumbnails, in the thumbnails' folder.
+const SHARP_DIR: &str = "sharp";
+/// A sharp thumbnail is made at the height its cover is drawn, in pixels of the screen, rounded up
+/// to a step of this: one asked again a little taller is not made again.
+const SHARP_STEP: u32 = 180;
+/// Nor taller than this (three times the first thumbnail): the tallest cover the wall draws, at
+/// the largest size of Settings in a window of 1,280 pixels on a 2× screen, is some 930.
+const SHARP_MOST: u32 = 1080;
+/// What the sharp thumbnails may take on the disk, together: past it, those not seen for longest
+/// go first (some 3,000 covers drawn 720 pixels tall).
+const SHARP_KEPT: u64 = 256 << 20;
+/// A sharp thumbnail seen is dated again (the order in which they go) no more often than this.
+const SHARP_SEEN_AGAIN: std::time::Duration = std::time::Duration::from_secs(3600);
+
+/// A sharp thumbnail asked for: the book, and the height its cover is drawn, in pixels of the screen.
+#[derive(Deserialize, Clone, Debug)]
+pub struct SharpAsk {
+    pub id: i64,
+    pub height: u32,
+}
+
+/// What there is for a book asked: the height of its sharp thumbnail, 0 when its cover is no
+/// taller than its first thumbnail (or has none, or cannot be read), None when it was not made
+/// (the question no longer stood); and where it is.
+#[derive(Serialize, Clone, Debug, PartialEq)]
+pub struct Sharp {
+    pub id: i64,
+    pub height: Option<u32>,
+    pub path: Option<String>,
+}
+
+/// The height a sharp thumbnail is made at, for a cover drawn `drawn` pixels tall: rounded up to
+/// `SHARP_STEP`, at most `SHARP_MOST`. 0 when the first thumbnail is tall enough.
+pub fn sharp_height(drawn: u32) -> u32 {
+    if drawn <= THUMB_HEIGHT { 0 } else { drawn.div_ceil(SHARP_STEP).saturating_mul(SHARP_STEP).min(SHARP_MOST) }
+}
+
+/// The sharp thumbnails of covers drawn taller than their first one (360 pixels): on a screen of
+/// 2×, every cover of the wall. Made when asked, from the cover, at the height it is drawn
+/// (`sharp_height`), never taller than the cover itself; one already made, as recent as its cover
+/// and its first thumbnail and tall enough, is given as it is. They are kept in `thumbs/sharp/`,
+/// within `SHARP_KEPT`: those not seen for longest go first. A cover changed takes its sharp
+/// thumbnail away with its first one (`make_thumb`, `remove_thumb`). `still` says whether the
+/// question still stands: once it does not (the wall moved on), nothing more is made.
+pub fn sharp_thumbs(library: &Path, data: &Path, asks: &[SharpAsk], still: &(dyn Fn() -> bool + Sync)) -> AppResult<Vec<Sharp>> {
+    use rayon::prelude::*;
+    use std::sync::atomic::{AtomicBool, Ordering};
+    let places = crate::folder::index::cover_places(data, &asks.iter().map(|a| a.id).collect::<Vec<_>>())?;
+    let thumbs = thumbs_dir(data);
+    let made = AtomicBool::new(false);
+    let answers = asks
+        .par_iter()
+        .map(|ask| {
+            let none = Sharp { id: ask.id, height: Some(0), path: None };
+            let wanted = sharp_height(ask.height);
+            let Some((folder, card_id)) = places.get(&ask.id).filter(|_| wanted > 0) else { return none };
+            let thumb = thumbs.join(crate::folder::index::thumb_name(card_id));
+            let target = sharp_of(&thumb);
+            match sharp_one(&library.join(folder).join(crate::folder::card::COVER_FILE), &thumb, &target, wanted, still) {
+                Some((height, fresh)) => {
+                    if fresh {
+                        made.store(true, Ordering::Relaxed);
+                    }
+                    Sharp { id: ask.id, height: Some(height), path: (height > 0).then(|| target.to_string_lossy().into_owned()) }
+                }
+                None => Sharp { id: ask.id, height: None, path: None },
+            }
+        })
+        .collect();
+    if made.into_inner() {
+        keep_within(&thumbs.join(SHARP_DIR), SHARP_KEPT);
+    }
+    Ok(answers)
+}
+
+/// One sharp thumbnail: its height, and whether it was made now; None when it was not made, the
+/// question no longer standing. A height of 0: the cover allows nothing sharper than the first
+/// thumbnail, or has none.
+fn sharp_one(source: &Path, thumb: &Path, target: &Path, wanted: u32, still: &(dyn Fn() -> bool + Sync)) -> Option<(u32, bool)> {
+    let modified = |path: &Path| fs::metadata(path).and_then(|m| m.modified()).ok();
+    let Some(cover) = modified(source) else { return Some((0, false)) };
+    // (a first thumbnail not made yet: asked again once it is)
+    let first = modified(thumb)?;
+    if let Some(sharp) = modified(target).filter(|&sharp| sharp >= cover && sharp >= first)
+        && let Ok((_, height)) = image::image_dimensions(target)
+        // tall enough, or as tall as the cover allows
+        && (height >= wanted || image::image_dimensions(source).is_ok_and(|(_, full)| height >= full))
+    {
+        if sharp.elapsed().is_ok_and(|age| age > SHARP_SEEN_AGAIN) {
+            let _ = fs::File::options().write(true).open(target).and_then(|f| f.set_modified(std::time::SystemTime::now()));
+        }
+        return Some((height, false));
+    }
+    if !still() {
+        return None;
+    }
+    // (a cover its first thumbnail could not be made from is not decoded again)
+    if failed_mark(thumb).exists() {
+        return Some((0, false));
+    }
+    fs::create_dir_all(target.parent()?).ok()?;
+    match thumb_of(source, wanted) {
+        Ok((image, full)) if full > THUMB_HEIGHT => Some(write_thumb(&image, target).map_or((0, false), |()| (image.height(), true))),
+        _ => {
+            let _ = fs::remove_file(target);
+            Some((0, false))
+        }
+    }
+}
+
+/// Keeps the pictures of a folder within `most` bytes together: past it, the oldest (by the date of
+/// their file) go until they take nine tenths of it.
+fn keep_within(folder: &Path, most: u64) {
+    let Ok(entries) = fs::read_dir(folder) else { return };
+    let mut files: Vec<(std::time::SystemTime, u64, PathBuf)> = entries
+        .flatten()
+        .filter(|e| e.path().extension().is_some_and(|x| x == "jpg"))
+        .filter_map(|e| {
+            let meta = e.metadata().ok()?;
+            Some((meta.modified().ok()?, meta.len(), e.path()))
+        })
+        .collect();
+    let mut total: u64 = files.iter().map(|f| f.1).sum();
+    if total <= most {
+        return;
+    }
+    files.sort_by_key(|f| f.0);
+    for (_, len, path) in files {
+        if total <= most / 10 * 9 {
+            break;
+        }
+        if fs::remove_file(&path).is_ok() {
+            total -= len;
+        }
+    }
 }
 
 /// Writes a thumbnail through a temporary file of its own: two makers of one thumbnail at once
@@ -649,7 +804,7 @@ pub(crate) mod tests {
         // the new way: read at a quarter (550 high, the smallest still above 360), as `make_thumb` does
         let read = crate::convert::bounds::cover_file_smaller(&path, Some(THUMB_HEIGHT)).unwrap();
         assert_eq!((read.image.width(), read.image.height()), (367, 550));
-        let new = thumb_of(&path).unwrap().to_rgb8();
+        let new = thumb_of(&path, THUMB_HEIGHT).unwrap().0.to_rgb8();
         assert_eq!(new.dimensions(), old.dimensions());
         // the same to the eye: on average less than one step in 255 apart (one in 255 cannot be
         // seen), and no pixel far off where colours change slowly
@@ -820,6 +975,138 @@ pub(crate) mod tests {
         assert_eq!(second.reading_failed.as_ref().map(|e| e.code), Some("internal"));
         assert_eq!((numbers(&first, &data), numbers(&second, &data)), (before.clone(), before));
         crate::folder::index::close(&data);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    /// A library of three books whose covers are 400 × 1,200, 200 × 300 and 600 × 900 pixels,
+    /// opened, its first thumbnails made. Gives it, with the books' numbers by title.
+    fn library_of_three_covers(name: &str) -> (PathBuf, PathBuf, PathBuf, HashMap<String, i64>) {
+        let tmp = std::env::temp_dir().join(format!("armarius-sharp-{name}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let (library, data) = (tmp.join("library"), tmp.join("data"));
+        crate::folder::ensure_marker(&library, 0).unwrap();
+        for (n, (w, h)) in [(400, 1200), (200, 300), (600, 900)].into_iter().enumerate() {
+            let dir = library.join("Ursula K. Le Guin").join(format!("Book {n}"));
+            fs::create_dir_all(&dir).unwrap();
+            Card { format: CARD_FORMAT, id: format!("card-{n}"), title: format!("Book {n}"), authors: vec!["Ursula K. Le Guin".into()], ..Default::default() }.write(&dir).unwrap();
+            image::RgbImage::from_fn(w, h, |x, y| image::Rgb([(x % 256) as u8, (y % 256) as u8, 90])).save(dir.join(crate::folder::card::COVER_FILE)).unwrap();
+        }
+        fs::create_dir_all(&data).unwrap();
+        write_config(&data, &Config { calibre_library: String::new(), imported_at: 0, library_folder: Some(library.to_string_lossy().into_owned()) }).unwrap();
+        load(&data).unwrap().unwrap();
+        index::wait_for_thumbs(&data);
+        let ids = index::load(&data).unwrap().into_iter().map(|b| (b.title.clone(), b.id)).collect();
+        (tmp, library, data, ids)
+    }
+
+    fn ask(id: i64, height: u32) -> SharpAsk {
+        SharpAsk { id, height }
+    }
+
+    fn heights(answers: &[Sharp]) -> Vec<Option<u32>> {
+        answers.iter().map(|a| a.height).collect()
+    }
+
+    #[test]
+    fn the_height_of_a_sharp_thumbnail_follows_the_cover_drawn() {
+        assert_eq!(sharp_height(0), 0);
+        assert_eq!(sharp_height(360), 0);
+        assert_eq!(sharp_height(361), 540);
+        // the usual size on a screen of 2× (198 pixels of the page), the largest at 1,280 pixels
+        assert_eq!(sharp_height(396), 540);
+        assert_eq!(sharp_height(720), 720);
+        assert_eq!(sharp_height(930), 1080);
+        assert_eq!(sharp_height(5000), 1080);
+    }
+
+    /// Covers drawn taller than their first thumbnail get a sharp one, as tall as they are drawn
+    /// (rounded up) and as their cover allows; made once, then given as it is; made again taller
+    /// when drawn taller, and when the cover changed.
+    #[test]
+    fn a_sharp_thumbnail_is_made_once_as_tall_as_the_cover_is_drawn() {
+        let (tmp, library, data, ids) = library_of_three_covers("made");
+        let (tall, small, square) = (ids["Book 0"], ids["Book 1"], ids["Book 2"]);
+        let cover = |n: usize| library.join(format!("Ursula K. Le Guin/Book {n}/cover.jpg"));
+        let always = || true;
+
+        // drawn no taller than the first thumbnail: nothing to make
+        assert_eq!(heights(&sharp_thumbs(&library, &data, &[ask(tall, 300), ask(small, 360)], &always).unwrap()), [Some(0), Some(0)]);
+        assert!(!thumbs_dir(&data).join(SHARP_DIR).exists());
+
+        // drawn 400 pixels tall: 540; a cover of 300 pixels allows nothing sharper; one of 900
+        // drawn 1,000 tall is made 900 tall
+        let decoded = times_decoded(&cover(0));
+        let answers = sharp_thumbs(&library, &data, &[ask(tall, 400), ask(small, 400), ask(square, 1000)], &always).unwrap();
+        assert_eq!(heights(&answers), [Some(540), Some(0), Some(900)]);
+        assert_eq!(answers[1].path, None);
+        let sharp = PathBuf::from(answers[0].path.as_ref().unwrap());
+        assert_eq!(sharp, thumbs_dir(&data).join(SHARP_DIR).join(index::thumb_name("card-0")));
+        assert_eq!(image::image_dimensions(&sharp).unwrap(), (180, 540));
+        assert_eq!(times_decoded(&cover(0)), decoded + 1);
+
+        // asked again, a little taller, or as tall as the cover allows: given as it is
+        let decoded = (times_decoded(&cover(0)), times_decoded(&cover(2)));
+        assert_eq!(heights(&sharp_thumbs(&library, &data, &[ask(tall, 500), ask(square, 1080)], &always).unwrap()), [Some(540), Some(900)]);
+        assert_eq!((times_decoded(&cover(0)), times_decoded(&cover(2))), decoded);
+
+        // drawn taller: made again, taller
+        assert_eq!(heights(&sharp_thumbs(&library, &data, &[ask(tall, 700)], &always).unwrap()), [Some(720)]);
+        assert_eq!(image::image_dimensions(&sharp).unwrap(), (240, 720));
+
+        // a cover newer than its sharp thumbnail: made again
+        let decoded = times_decoded(&cover(0));
+        let later = std::time::SystemTime::now() + Duration::from_secs(60);
+        fs::File::options().write(true).open(cover(0)).unwrap().set_modified(later).unwrap();
+        assert_eq!(heights(&sharp_thumbs(&library, &data, &[ask(tall, 700)], &always).unwrap()), [Some(720)]);
+        assert_eq!(times_decoded(&cover(0)), decoded + 1);
+
+        // the first thumbnail made again takes the sharp one away; taken away, both go
+        make_thumb(&cover(0), &thumbs_dir(&data).join(index::thumb_name("card-0"))).unwrap();
+        assert!(!sharp.exists());
+        sharp_thumbs(&library, &data, &[ask(tall, 700)], &always).unwrap();
+        assert!(sharp.exists());
+        remove_thumb(&thumbs_dir(&data).join(index::thumb_name("card-0")));
+        assert!(!sharp.exists());
+        // (and with no first thumbnail, none is made: asked again later)
+        assert_eq!(heights(&sharp_thumbs(&library, &data, &[ask(tall, 700)], &always).unwrap()), [None]);
+        index::close(&data);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    /// A question that no longer stands makes nothing more; what was made already is given.
+    #[test]
+    fn a_question_superseded_makes_nothing_more() {
+        let (tmp, library, data, ids) = library_of_three_covers("superseded");
+        let (tall, square) = (ids["Book 0"], ids["Book 2"]);
+        sharp_thumbs(&library, &data, &[ask(tall, 700)], &|| true).unwrap();
+        let answers = sharp_thumbs(&library, &data, &[ask(tall, 700), ask(square, 700)], &|| false).unwrap();
+        assert_eq!(heights(&answers), [Some(720), None]);
+        assert!(!thumbs_dir(&data).join(SHARP_DIR).join(index::thumb_name("card-2")).exists());
+        index::close(&data);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    /// Past their limit, the sharp thumbnails seen longest ago go, until nine tenths of it is left.
+    #[test]
+    fn sharp_thumbnails_are_kept_within_their_limit_the_oldest_going_first() {
+        let tmp = std::env::temp_dir().join(format!("armarius-sharp-kept-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        fs::create_dir_all(&tmp).unwrap();
+        let start = std::time::SystemTime::now() - Duration::from_secs(1000);
+        for n in 0..10u64 {
+            let file = tmp.join(format!("{n}.jpg"));
+            fs::write(&file, vec![0u8; 100]).unwrap();
+            fs::File::options().write(true).open(&file).unwrap().set_modified(start + Duration::from_secs(n * 10)).unwrap();
+        }
+        // (what is not a picture is not counted, nor taken)
+        fs::write(tmp.join("other.txt"), vec![0u8; 5000]).unwrap();
+        keep_within(&tmp, 1000);
+        assert_eq!(fs::read_dir(&tmp).unwrap().count(), 11);
+        keep_within(&tmp, 950);
+        let mut left: Vec<String> = fs::read_dir(&tmp).unwrap().map(|e| e.unwrap().file_name().to_string_lossy().into_owned()).collect();
+        left.sort();
+        // 1,000 bytes past 950: down to 855 or less, the two oldest going
+        assert_eq!(left, ["2.jpg", "3.jpg", "4.jpg", "5.jpg", "6.jpg", "7.jpg", "8.jpg", "9.jpg", "other.txt"]);
         let _ = fs::remove_dir_all(&tmp);
     }
 }
