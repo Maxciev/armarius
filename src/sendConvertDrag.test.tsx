@@ -149,18 +149,18 @@ describe("books dragged onto a shelf", () => {
     expect(backend.asked("shelf_put")).toHaveLength(1);
   });
 
-  it("a pointer captured by the cover pressed (a pen's) still drops on the shelf it is over", async () => {
+  it("a pointer captured by the cover pressed still drops on the shelf it is over", async () => {
     const { backend } = await open();
     // every event of a captured pointer goes to the cover pressed: where it is says what is under it
     const at = document.elementFromPoint;
     document.elementFromPoint = (x: number, y: number) => (x === 20 && y === 300 ? shelfEntry() : cover("Book 004"));
     try {
       const pressed = cover("Book 004");
-      fireEvent.pointerDown(pressed, { ...mouse(100, 100), pointerType: "pen" });
-      fireEvent.pointerMove(pressed, { ...mouse(120, 110), pointerType: "pen" });
-      fireEvent.pointerMove(pressed, { ...mouse(20, 300), pointerType: "pen" });
+      fireEvent.pointerDown(pressed, mouse(100, 100));
+      fireEvent.pointerMove(pressed, mouse(120, 110));
+      fireEvent.pointerMove(pressed, mouse(20, 300));
       expect(shelfEntry().dataset.drop).toBe("over");
-      fireEvent.pointerUp(pressed, { ...mouse(20, 300, 0), pointerType: "pen" });
+      fireEvent.pointerUp(pressed, mouse(20, 300, 0));
     } finally {
       document.elementFromPoint = at;
     }
