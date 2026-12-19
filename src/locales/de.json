@@ -1340,7 +1340,8 @@
     "removed": "Regal „{{name}}“ gelöscht.",
     "takenOff": "Aus „{{name}}“ genommen.",
     "notKnown": "Einige dieser Bücher wurden nicht in „{{name}}“ gestellt: Der Index der Bibliothek kennt sie noch nicht. Lesen Sie den Ordner neu ein und versuchen Sie es dann erneut.",
-    "already": "Schon in „{{name}}“."
+    "already": "Schon in „{{name}}“.",
+    "smartTakesNone": "„{{name}}“ ist ein intelligentes Regal: Es enthält, was seine Suche findet, und man kann kein Buch hineinstellen."
   },
   "work": {
     "title": "In Arbeit",

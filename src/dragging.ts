@@ -37,8 +37,11 @@ interface Source {
 
 /** What a drop does: set by the window once, with what it can do to the books. */
 export interface Targets {
+  /** On a shelf: put there, or said why not (a smart shelf takes none). */
   onShelf: (shelf: string, ids: number[]) => void;
   onReader: (reader: ReaderDevice, ids: number[]) => void;
+  /** On "Shelves", the entry of all the shelves: the shelves made by hand offered where the books were let go. */
+  onShelves: (ids: number[], at: { x: number; y: number }) => void;
 }
 
 /** The books being dragged, and whether they can be put on a shelf. */
@@ -74,13 +77,13 @@ export function draggedNow(): Dragged | null {
 }
 
 /** Where books can be dropped. */
-export type DropPlace = { kind: "shelf"; shelf: string } | { kind: "reader"; reader: ReaderDevice };
+export type DropPlace = { kind: "shelf"; shelf: string } | { kind: "reader"; reader: ReaderDevice } | { kind: "shelves" };
 
 /** The places to drop on drawn now, by the key their entry carries (`data-drop-key`). */
 const places = new Map<string, DropPlace>();
 
 function keyOf(place: DropPlace): string {
-  return place.kind === "shelf" ? `shelf:${place.shelf}` : "reader";
+  return place.kind === "shelf" ? `shelf:${place.shelf}` : place.kind;
 }
 
 // ---------------------------------------------------------------- The press and the drag
@@ -181,8 +184,17 @@ function moved(e: PointerEvent) {
   e.preventDefault();
   now.picture.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`;
   now.at = [e.clientX, e.clientY];
-  mark(now, entryAt(e.target));
+  mark(now, entryAt(under(e)));
   scrollColumn(now, e.clientX, e.clientY);
+}
+
+/**
+ * What is under the pointer, by where it is, not by the event's target: a pointer captured (a
+ * pen's, or one an element took) sends every event to the element pressed, the cover, whatever
+ * it is over. The picture that follows the pointer takes no pointer: it is not found.
+ */
+function under(e: PointerEvent): EventTarget | null {
+  return document.elementFromPoint?.(e.clientX, e.clientY) ?? e.target;
 }
 
 /** The entry that takes the books, of what is under the pointer, if any. */
@@ -230,9 +242,9 @@ function released(e: PointerEvent) {
   if (!now.picture) return stop();
   // the click that follows the button let go is the drag's, not a click on what is under it
   swallowClick();
-  const entry = entryAt(e.target) ?? now.over;
+  const entry = entryAt(under(e)) ?? now.over;
   const place = entry ? places.get(entry.dataset.dropKey ?? "") : undefined;
-  if (place) dropOn(place);
+  if (place) dropOn(place, { x: e.clientX, y: e.clientY });
   stop();
 }
 
@@ -297,11 +309,12 @@ export function canDrop(now: Dragged | null, place: DropPlace): boolean {
 }
 
 /** Drops the books dragged there: what the window does with them says what was done. */
-export function dropOn(place: DropPlace): boolean {
+export function dropOn(place: DropPlace, at: { x: number; y: number } = { x: 0, y: 0 }): boolean {
   const now = dragged;
   if (!now || !targets || !canDrop(now, place)) return false;
   set(null);
   if (place.kind === "shelf") targets.onShelf(place.shelf, now.ids);
+  else if (place.kind === "shelves") targets.onShelves(now.ids, at);
   else targets.onReader(place.reader, now.ids);
   return true;
 }
@@ -309,11 +322,12 @@ export function dropOn(place: DropPlace): boolean {
 /**
  * What an entry of the menu's column takes to be a place to drop on, while books are dragged:
  * marked as one (`data-drop`), and as the one under the pointer (`data-drop="over"`, set by the
- * drag itself, not by a drawing).
+ * drag itself, not by a drawing). With `marked` false, a place that takes no book but says why
+ * when they are let go on it (a smart shelf): not marked, so that nothing there is let go in silence.
  */
-export function dropProps(now: Dragged | null, place: DropPlace) {
+export function dropProps(now: Dragged | null, place: DropPlace, marked = true) {
   if (!canDrop(now, place)) return {};
   const key = keyOf(place);
   places.set(key, place);
-  return { "data-drop": "", "data-drop-key": key };
+  return marked ? { "data-drop": "", "data-drop-key": key } : { "data-drop-key": key };
 }

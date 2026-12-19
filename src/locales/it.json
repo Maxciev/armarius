@@ -1409,7 +1409,8 @@
     "removed": "Scaffale «{{name}}» eliminato.",
     "takenOff": "Tolto da «{{name}}».",
     "notKnown": "Alcuni di questi libri non sono stati messi su «{{name}}»: l’indice della biblioteca non li conosce ancora. Rileggi la cartella, poi riprova.",
-    "already": "Già su «{{name}}»."
+    "already": "Già su «{{name}}».",
+    "smartTakesNone": "«{{name}}» è uno scaffale intelligente: contiene ciò che trova la sua ricerca e non vi si può mettere alcun libro."
   },
   "work": {
     "title": "In corso",

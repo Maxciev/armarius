@@ -1340,7 +1340,8 @@
     "removed": "Shelf “{{name}}” deleted.",
     "takenOff": "Taken off “{{name}}”.",
     "notKnown": "Some of these books were not put on “{{name}}”: the library’s index does not know them yet. Read the folder again, then try again.",
-    "already": "Already on “{{name}}”."
+    "already": "Already on “{{name}}”.",
+    "smartTakesNone": "“{{name}}” is a smart shelf: it holds what its search finds, and no book can be put on it."
   },
   "work": {
     "title": "Under way",

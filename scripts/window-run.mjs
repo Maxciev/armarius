@@ -86,7 +86,33 @@
 //       at the first opening, <runs> times: from the click on "Use this folder", the time to the
 //       first book drawn and to the end (session N3 of the audit). See `adopt` below.
 //
-// Common options: --app <Armarius.exe> (default: the one `build` makes), --port N (9232).
+//   node scripts/window-run.mjs memory --work <folder> [--books 1000] [--runs 3] [--step 150] [--dump 1] [--at <x,y>]
+//       What the program and its WebView2 processes hold (private working sets: the Task
+//       Manager's "Memory" of the group Armarius is their sum) once open, once the whole wall
+//       was scrolled to its end a screen at a time, each screen's covers drawn before the next
+//       (every cover drawn once, as a person looking through the library), back at its top, and
+//       30 s later; by process: the program, WebView2's GPU process, the page's. Written to
+//       <work>/memory-<date>.md and .json. On a copy: nothing is written in the library.
+//       With --dump, Chromium's own account of each process once open and at the end, by
+//       allocator (memory-infra: cc, partition_alloc, blink_gc, gpu, skia…; DUMP_DEPTH=2 or 3 for
+//       their parts). --at moves the window to that point of the screen once open, as `drag` does
+//       (the covers of a 2× screen are drawn twice as large each way). (Version 0.8.1: 1,560 MB after the wall of 1,846 books, most of it the GPU's
+//       cache of covers drawn, which `time` measures only once open.)
+//
+//   node scripts/window-run.mjs drag --work <folder> [--books 1000] [--at <x,y>] [--device pen]
+//       A cover, then three books chosen, dragged onto a shelf of the menu's column with the
+//       system's own mouse (SendInput: through the system and the window's messages, as a hand's
+//       mouse, not the debugging port's), the button held over the shelf a moment: the picture and
+//       the shelf marked are checked, then the books on the shelf, and what the page saw of the
+//       pointer is written. The shelf "Dragged by the system's mouse" is made in <work>'s library
+//       (a copy). --at moves the window to that point of the screen first (another screen, another
+//       scale). --device pen: a pen injected as the system's own (InjectSyntheticPointerInput),
+//       whose contact the cover pressed captures. The mouse is the computer's own while it runs,
+//       some ten seconds: touch nothing. A press is refused where Armarius's window is not under
+//       the point.
+//
+// Common options: --app <Armarius.exe> (default: the one `build` makes), --port N (9232),
+// --browser-args "<arguments>" added to WebView2's after the debugging port (to try one).
 //
 // While it runs, the window must stay on the screen, uncovered: a hidden WebView2 slows its
 // frames down. Use nothing else on the computer, as for any measure. The libraries and the work
@@ -120,7 +146,7 @@ function parse(argv) {
 
 function usage(why) {
   if (why) console.error(why);
-  console.error("usage: node scripts/window-run.mjs build | prepare | time | pages | adopt  (the head of this file says how)");
+  console.error("usage: node scripts/window-run.mjs build | prepare | time | pages | adopt | memory | drag  (the head of this file says how)");
   process.exit(2);
 }
 
@@ -420,6 +446,8 @@ function probe(group) {
 /** Starts the application and attaches to its page before the page's own script runs. */
 /** The application started last, stopped if the run ends on a failure. */
 let running = null;
+/** Arguments added to WebView2's, after the debugging port (`--browser-args`, to try one). */
+let BROWSER_ARGS = "";
 process.on("exit", () => running && spawnSync("taskkill", ["/PID", String(running.pid), "/T", "/F"], { stdio: "ignore" }));
 
 async function start(app, place, port) {
@@ -429,7 +457,7 @@ async function start(app, place, port) {
       ...process.env,
       ARMARIUS_DATA_DIR: place.data,
       WEBVIEW2_USER_DATA_FOLDER: place.webview,
-      WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port}`,
+      WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port}${BROWSER_ARGS ? ` ${BROWSER_ARGS}` : ""}`,
     },
     stdio: "ignore",
   });
@@ -1765,13 +1793,384 @@ async function adopt(options) {
   console.log(`median of ${runs}: first book drawn ${(median(results.map((r) => r.first)) / 1000).toFixed(2)} s, the end ${(median(results.map((r) => r.end)) / 1000).toFixed(2)} s`);
 }
 
+// ---------------------------------------------------------------- The system's own mouse
+
+/** The Win32 calls the system's mouse needs, for PowerShell's Add-Type. */
+const WIN32 = `
+Add-Type -TypeDefinition @"
+using System; using System.Runtime.InteropServices;
+public static class M {
+  [StructLayout(LayoutKind.Sequential)] public struct MI { public int dx, dy; public uint data, flags, time; public IntPtr extra; }
+  [StructLayout(LayoutKind.Explicit)] public struct IN { [FieldOffset(0)] public uint type; [FieldOffset(8)] public MI mi; }
+  [StructLayout(LayoutKind.Sequential)] public struct P { public int x, y; }
+  [DllImport("user32.dll", SetLastError = true)] public static extern uint SendInput(uint n, IN[] i, int size);
+  [DllImport("user32.dll")] public static extern int GetSystemMetrics(int i);
+  [DllImport("user32.dll")] public static extern bool SetProcessDpiAwarenessContext(IntPtr v);
+  [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr h, ref P p);
+  [DllImport("user32.dll")] public static extern IntPtr WindowFromPoint(P p);
+  [DllImport("user32.dll")] public static extern IntPtr GetAncestor(IntPtr h, uint flags);
+  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool BringWindowToTop(IntPtr h);
+  [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, IntPtr pid);
+  [DllImport("kernel32.dll")] public static extern uint GetCurrentThreadId();
+  [DllImport("user32.dll")] public static extern bool AttachThreadInput(uint a, uint b, bool on);
+  [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
+  [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int ht, uint flags);
+  /** The window brought to the front (the input of the window in front borrowed for it). */
+  public static bool Front(IntPtr h) {
+    ShowWindow(h, 9);
+    uint mine = GetCurrentThreadId(), theirs = GetWindowThreadProcessId(GetForegroundWindow(), IntPtr.Zero);
+    if (theirs != mine) AttachThreadInput(mine, theirs, true);
+    BringWindowToTop(h); SetForegroundWindow(h);
+    if (theirs != mine) AttachThreadInput(mine, theirs, false);
+    System.Threading.Thread.Sleep(300);
+    return GetForegroundWindow() == h;
+  }
+  /** Whether the point of the screen is in the window h (or a window inside it: WebView2's). */
+  public static bool Inside(IntPtr h, int x, int y) {
+    var p = new P(); p.x = x; p.y = y;
+    return GetAncestor(WindowFromPoint(p), 2) == h;
+  }
+  // A pen, injected as the system's own (Windows 10 1809 and later): its contact, unlike a mouse's
+  // button, is captured by the element it touches first (the pointer's implicit capture).
+  [StructLayout(LayoutKind.Explicit, Size = 128)] public struct PEN {
+    [FieldOffset(0)] public uint type;
+    [FieldOffset(8)] public uint pointerType; [FieldOffset(12)] public uint pointerId; [FieldOffset(16)] public uint frameId; [FieldOffset(20)] public uint pointerFlags;
+    [FieldOffset(32)] public IntPtr hwndTarget; [FieldOffset(40)] public int x; [FieldOffset(44)] public int y;
+    [FieldOffset(104)] public uint penFlags; [FieldOffset(108)] public uint penMask; [FieldOffset(112)] public uint pressure;
+  }
+  [DllImport("user32.dll", SetLastError = true)] public static extern IntPtr CreateSyntheticPointerDevice(uint type, uint count, uint mode);
+  [DllImport("user32.dll", SetLastError = true)] public static extern bool InjectSyntheticPointerInput(IntPtr device, PEN[] info, uint count);
+  static IntPtr pen = IntPtr.Zero; static uint frame = 0;
+  public static void Pen(IntPtr h, int x, int y, string what) {
+    if (what == "down" && !Inside(h, x, y)) throw new Exception("the point " + x + "," + y + " is not in Armarius's window: nothing touched");
+    if (pen == IntPtr.Zero) pen = CreateSyntheticPointerDevice(3, 1, 1);
+    if (pen == IntPtr.Zero) throw new Exception("no pen could be made: " + Marshal.GetLastWin32Error());
+    var i = new PEN[1]; i[0].type = 3; i[0].pointerType = 3; i[0].pointerId = 0; i[0].frameId = ++frame;
+    // INRANGE 0x2, INCONTACT 0x4, FIRSTBUTTON 0x10, PRIMARY 0x2000, DOWN 0x10000, UPDATE 0x20000, UP 0x40000
+    i[0].pointerFlags = what == "down" ? 0x2u | 0x4 | 0x10000 : what == "up" ? 0x2u | 0x40000 : what == "hover" ? 0x2u | 0x20000 : what == "away" ? 0x20000u : 0x2u | 0x4 | 0x20000;
+    i[0].x = x; i[0].y = y; i[0].penMask = 1; i[0].pressure = (what == "down" || what == "move") ? 512u : 0u;
+    if (!InjectSyntheticPointerInput(pen, i, 1)) throw new Exception("the pen refused: " + Marshal.GetLastWin32Error());
+  }
+  public static void At(IntPtr h, int x, int y, uint extra) {
+    // (a press only where the window is: never on another program; a release anywhere, so that no button stays held)
+    if (extra == 0x0002 && !Inside(h, x, y)) throw new Exception("the point " + x + "," + y + " is not in Armarius's window: nothing pressed");
+    // (absolute, on the whole desktop: 0 to 65535 across the virtual screen)
+    int vx = GetSystemMetrics(76), vy = GetSystemMetrics(77), vw = GetSystemMetrics(78), vh = GetSystemMetrics(79);
+    var i = new IN[1]; i[0].type = 0;
+    i[0].mi.dx = (int)Math.Round((x - vx) * 65535.0 / (vw - 1)); i[0].mi.dy = (int)Math.Round((y - vy) * 65535.0 / (vh - 1));
+    i[0].mi.flags = 0x0001 | 0x8000 | 0x4000 | extra;
+    if (SendInput(1, i, Marshal.SizeOf(typeof(IN))) != 1) throw new Exception("SendInput refused: " + Marshal.GetLastWin32Error());
+  }
+}
+"@
+[void][M]::SetProcessDpiAwarenessContext([IntPtr]-4)
+`;
+
+function powershell(script) {
+  const out = spawnSync("powershell", ["-NoProfile", "-Command", `$ErrorActionPreference = "Stop"\n${WIN32}\n${script}`], { encoding: "utf8" });
+  if (out.status !== 0) throw new Error(`the system's mouse: ${out.stderr.trim().split("\n")[0]}`);
+  return out.stdout.trim();
+}
+
+/**
+ * The system's mouse (SendInput, as a hand's mouse comes to the window: through the system and
+ * the window's own messages, not through the debugging port), in the window `hwnd`, brought to
+ * the front first. `moves` are points of the screen in physical pixels, each [x, y, what], what:
+ * "move", "down", "up"; `gap` the milliseconds between two. A press outside the window is
+ * refused, so that a window put in front of it by the person is never clicked.
+ */
+function systemMouse(hwnd, moves, gap = 12) {
+  powershell(`$h = [IntPtr]${hwnd}
+if (-not [M]::Front($h)) { throw "Armarius's window could not be brought to the front" }
+${moves.map(([x, y, what]) => `[M]::At($h, ${Math.round(x)}, ${Math.round(y)}, ${what === "down" ? "0x0002" : what === "up" ? "0x0004" : "0"}); Start-Sleep -Milliseconds ${gap}`).join("\n")}`);
+}
+
+/**
+ * A pen's stroke, injected as the system's own, in one PowerShell (the pen lives as long as it):
+ * hover over the first point, touch, move along `moves`, stay `hold` ms on the last point, lift.
+ * Resolves once lifted; `held` resolves when it stays on the last point, to look meanwhile.
+ */
+function systemPen(hwnd, moves, hold = 1500, gap = 12) {
+  const [first, ...rest] = moves;
+  const script = `${WIN32}\n$ErrorActionPreference = "Stop"\n$h = [IntPtr]${hwnd}
+if (-not [M]::Front($h)) { throw "Armarius's window could not be brought to the front" }
+[M]::Pen($h, ${Math.round(first[0])}, ${Math.round(first[1])}, "hover"); Start-Sleep -Milliseconds 100
+[M]::Pen($h, ${Math.round(first[0])}, ${Math.round(first[1])}, "down"); Start-Sleep -Milliseconds ${gap}
+${rest.map(([x, y]) => `[M]::Pen($h, ${Math.round(x)}, ${Math.round(y)}, "move"); Start-Sleep -Milliseconds ${gap}`).join("\n")}
+"held"
+${Array.from({ length: Math.ceil(hold / 50) }, () => `[M]::Pen($h, ${Math.round(moves.at(-1)[0])}, ${Math.round(moves.at(-1)[1])}, "move"); Start-Sleep -Milliseconds 50`).join("\n")}
+[M]::Pen($h, ${Math.round(moves.at(-1)[0])}, ${Math.round(moves.at(-1)[1])}, "up"); Start-Sleep -Milliseconds 50
+[M]::Pen($h, ${Math.round(moves.at(-1)[0])}, ${Math.round(moves.at(-1)[1])}, "away")`;
+  const child = spawn("powershell", ["-NoProfile", "-Command", script], { stdio: ["ignore", "pipe", "pipe"] });
+  let errors = "";
+  child.stderr.on("data", (d) => (errors += d));
+  const held = new Promise((done) => child.stdout.on("data", (d) => String(d).includes("held") && done()));
+  const lifted = new Promise((done, failed) => child.on("exit", (code) => (code === 0 ? done() : failed(new Error(`the pen: ${errors.trim().split("\n")[0]}`)))));
+  return { held: Promise.race([held, lifted]), lifted };
+}
+
+/** The window of the program, and where the page's point (x, y), in CSS pixels, is on the screen in physical pixels. */
+async function onScreen(session, page, moveTo = null) {
+  const [hwnd, left, top] = powershell(`$h = (Get-Process -Id ${session.child.pid}).MainWindowHandle
+${moveTo ? `[void][M]::SetWindowPos($h, [IntPtr]::Zero, ${moveTo[0]}, ${moveTo[1]}, 0, 0, 0x0015); Start-Sleep -Milliseconds 1500` : ""}
+$p = New-Object M+P
+[void][M]::ClientToScreen($h, [ref]$p)
+"$($h.ToInt64()) $($p.x) $($p.y)"`)
+    .split(/\s+/)
+    .map(Number);
+  const dpr = await page.eval(`devicePixelRatio`);
+  return { hwnd, at: ([x, y]) => [left + x * dpr, top + y * dpr] };
+}
+
+/**
+ * A cover dragged onto a shelf of the menu's column with the system's own mouse (SendInput), in
+ * the application built for release: what a hand does, as near as a program can come (the fault
+ * of 0.8.1 the debugging port's mouse did not show). Then three books chosen. The shelf
+ * "Dragged by the system's mouse" is made in the library first (it is a copy).
+ */
+async function drag(options) {
+  if (!options.work) usage("--work is needed");
+  const app = resolve(options.app ?? DEFAULT_APP);
+  const port = Number(options.port ?? 9232);
+  const books = sizesOf(options, "1000")[0];
+  const place = libraryPlace(options.work, books);
+  const s = await start(app, place, port);
+  const { page } = s;
+  const report = [];
+  try {
+    await untilLoaded(page);
+    await page.eval(`${W}.drawnWhen(() => ${W}.marks.covers)`);
+    await page.eval(`(${helpers.toString()})()`);
+    const SHELF = "Dragged by the system's mouse";
+    const shelf = await page.eval(`${W}.invoke("shelves").then(async (all) => {
+      const had = all.find((s) => s.name === ${JSON.stringify(SHELF)});
+      const s = had ?? (await ${W}.invoke("shelf_create", { name: ${JSON.stringify(SHELF)}, search: null, books: [] }));
+      if (!s.pinned) await ${W}.invoke("shelf_change", { id: s.id, change: { pinned: true } });
+      if (s.books.length) await ${W}.invoke("shelf_put", { id: s.id, books: s.books, on: false });
+      return s.id;
+    })`);
+    // the window reads its shelves again when it is shown again: open it anew
+    await stop(s);
+    const t = await start(app, place, port);
+    Object.assign(s, t);
+    const p = t.page;
+    await untilLoaded(p);
+    await p.eval(`${W}.drawnWhen(() => ${W}.marks.covers)`);
+    await p.eval(`(${helpers.toString()})()`);
+    if (!(await p.eval(`${W}.drawnWhen(() => ${W}.find(".sidebar .nav-shelf", ${JSON.stringify(SHELF)}), 10000).then(() => true, () => false)`))) throw new Error("the shelf is not in the menu");
+    const { hwnd, at: screen } = await onScreen(t, p, options.at ? options.at.split(",").map(Number) : null);
+    console.log(`the window: ${await p.eval(`[devicePixelRatio, innerWidth, innerHeight].join(" ")`)} (pixel ratio, width, height)`);
+    const onShelf = `${W}.invoke("shelves").then((all) => all.find((s) => s.id === ${JSON.stringify(shelf)}).books)`;
+    // (what the page saw of the pointer, to say where a drag that fails stopped)
+    await p.eval(`(() => {
+      const seen = (window.__seen = []);
+      for (const type of ["pointerdown", "pointermove", "pointerup", "pointercancel", "gotpointercapture", "lostpointercapture", "mousedown", "mouseup", "click", "dragstart", "selectstart", "blur"])
+        window.addEventListener(type, (e) => { const last = seen[seen.length - 1]; if (type === "pointermove" && last?.type === "pointermove") { last.n++; return; } seen.push({ type, n: 1, target: e.target?.className?.toString?.().slice(0, 40) ?? String(e.target), buttons: (e.pointerType ? e.pointerType[0] : "") + e.buttons, at: Math.round(e.timeStamp) }); }, true);
+    })()`);
+    const one = async (book, count) => {
+      await p.eval(`(document.querySelector('[data-book="${book}"] .cover').scrollIntoView({ block: "center", behavior: "instant" }), window.__seen.length = 0, 0)`);
+      await sleep(700);
+      const from = screen(await p.eval(`(() => { const r = document.querySelector('[data-book="${book}"] .cover').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`));
+      const to = screen(await p.eval(`${W}.at(${W}.find(".sidebar .nav-shelf", ${JSON.stringify(SHELF)}))`));
+      const path = [
+        [...from, "move"],
+        [...from, "down"],
+      ];
+      for (let i = 1; i <= 30; i++) path.push([from[0] + ((to[0] - from[0]) * i) / 30, from[1] + ((to[1] - from[1]) * i) / 30, "move"]);
+      const look = () =>
+        p.eval(
+          `({ picture: document.querySelector(".drag-picture")?.textContent ?? null, image: !!document.querySelector(".drag-picture img"), over: ${W}.find(".sidebar .nav-shelf", ${JSON.stringify(SHELF)})?.dataset.drop ?? null, dropping: !!document.querySelector(".sidebar.dropping") })`,
+        );
+      let held;
+      if (options.device === "pen") {
+        const stroke = systemPen(
+          hwnd,
+          path.filter(([, , what]) => what !== "down").map(([x, y]) => [x, y]),
+        );
+        await stroke.held;
+        await sleep(300);
+        held = await look();
+        await stroke.lifted;
+      } else {
+        systemMouse(hwnd, path);
+        await sleep(200);
+        held = await look();
+        systemMouse(hwnd, [[...to, "up"]]);
+      }
+      await sleep(1200);
+      const after = await p.eval(onShelf);
+      const seen = await p.eval(`window.__seen.map((e) => e.type + (e.n > 1 ? "×" + e.n : "") + "(" + e.target + "," + e.buttons + ")").join(" ")`);
+      return { book, count, held, onShelf: after, seen };
+    };
+    const book = (await p.eval(`${W}.wall()`))[7];
+    report.push(await one(book, 1));
+    const three = (await p.eval(`${W}.wall()`)).slice(10, 13);
+    await p.clickOn(`[data-book="${three[0]}"] .cover`, 2);
+    await p.clickOn(`[data-book="${three[2]}"] .cover`, 8);
+    report.push(await one(three[1], 3));
+    await p.key("Escape");
+  } finally {
+    await stop(s);
+  }
+  let failed = false;
+  for (const r of report) {
+    const dropped = r.count === 1 ? r.onShelf.includes(r.book) : r.onShelf.length >= 4;
+    if (!dropped) failed = true;
+    console.log(
+      `${r.count === 1 ? "a cover" : "three books"} (book ${r.book}): ${dropped ? "DROPPED on the shelf" : "NOT on the shelf"}; held over the shelf: ${JSON.stringify(r.held)}; the shelf holds ${JSON.stringify(r.onShelf)}\n  the page saw: ${r.seen}`,
+    );
+  }
+  if (failed) process.exit(1);
+}
+
+// ---------------------------------------------------------------- The memory, the whole wall scrolled
+
+/**
+ * What the program and its WebView2 processes hold once open, once the whole wall was scrolled to
+ * its end (every cover drawn once, as a person looking through the library), back at its top,
+ * and a while later. The Task Manager's "Memory" of Armarius is the sum of these processes'
+ * private working sets: it shows them as one group.
+ */
+/**
+ * Chromium's own account of each WebView2 process's memory (memory-infra), by its allocators at
+ * their first level (malloc, partition_alloc, blink_gc, v8, discardable, gpu, cc…), in bytes:
+ * where a process's memory goes, which its working set does not say.
+ */
+async function memoryDump(browser) {
+  const events = [];
+  let complete;
+  const done = new Promise((resolved) => (complete = resolved));
+  browser.on((message) => {
+    if (message.method === "Tracing.dataCollected") events.push(...message.params.value);
+    else if (message.method === "Tracing.tracingComplete") complete();
+  });
+  await browser.send("Tracing.start", {
+    transferMode: "ReportEvents",
+    traceConfig: { includedCategories: ["disabled-by-default-memory-infra"], memoryDumpConfig: { triggers: [] } },
+  });
+  await browser.send("Tracing.requestMemoryDump", { levelOfDetail: "detailed" });
+  await browser.send("Tracing.end");
+  await done;
+  const names = {};
+  for (const e of events) if (e.ph === "M" && e.name === "process_name") names[e.pid] = e.args.name;
+  const out = {};
+  for (const e of events) {
+    const allocators = e.ph === "v" ? e.args?.dumps?.allocators : null;
+    if (!allocators) continue;
+    const sizes = (out[`${names[e.pid] ?? "?"} ${e.pid}`] ??= {});
+    for (const [name, dump] of Object.entries(allocators)) {
+      if (name.split("/").length > Number(process.env.DUMP_DEPTH ?? 1)) continue;
+      const size = dump.attrs?.size?.value;
+      if (size) sizes[name] = Math.max(sizes[name] ?? 0, parseInt(size, 16));
+    }
+  }
+  return out;
+}
+
+async function memory(options) {
+  if (!options.work) usage("--work is needed");
+  const app = resolve(options.app ?? DEFAULT_APP);
+  const port = Number(options.port ?? 9232);
+  const runs = Number(options.runs ?? 3);
+  const step = Number(options.step ?? 150);
+  const results = {};
+  const lines = [];
+  for (const books of sizesOf(options, "1000")) {
+    const place = libraryPlace(options.work, books);
+    if (!existsSync(join(place.data, "config.json"))) usage(`no data folder for ${books} books: run "prepare" first`);
+    results[books] = [];
+    for (let i = 1; i <= runs; i++) {
+      const s = await start(app, place, port);
+      const { page } = s;
+      await untilLoaded(page);
+      await page.eval(`${W}.drawnWhen(() => ${W}.marks.covers)`);
+      if (options.at) await onScreen(s, page, options.at.split(",").map(Number));
+      await page.send("Performance.enable");
+      const at = async (label) => {
+        await sleep(3000);
+        const m = memoryOf(s.child.pid);
+        const metrics = Object.fromEntries((await page.send("Performance.getMetrics")).metrics.map((x) => [x.name, x.value]));
+        const images = await page.eval(`document.querySelectorAll(".cover-grid img").length`);
+        return { label, ...m, jsHeap: metrics.JSHeapUsedSize, images };
+      };
+      const run = { open: await at("open"), window: await page.eval(`[devicePixelRatio, innerWidth, innerHeight].join(" ")`) };
+      if (options.dump) run.open.dump = await memoryDump(s.browser);
+      // the wall scrolled to its end a screen at a time, as fast as its covers come
+      const scrollTo = async (end) => {
+        const started = Date.now();
+        for (;;) {
+          const [top, height, max] = await page.eval(`(() => { const c = document.querySelector("main.content"); return [c.scrollTop, c.clientHeight, c.scrollHeight - c.clientHeight]; })()`);
+          if (end ? top >= max - 1 : top <= 0) break;
+          await page.eval(`(document.querySelector("main.content").scrollTop += ${end ? "" : "-"}${Math.round(height * 0.8)}, 0)`);
+          await sleep(step);
+          // (the covers of the screen drawn before the next: each is decoded once, as for a person)
+          await page.eval(`${W}.drawnWhen(() => [...document.querySelectorAll(".cover-grid img")].every((i) => i.complete))`);
+          if (Date.now() - started > 20 * 60_000) throw new Error("the wall took over 20 minutes to scroll");
+        }
+        return Date.now() - started;
+      };
+      run.down = await scrollTo(true);
+      run.end = await at("end");
+      if (options.dump) run.end.dump = await memoryDump(s.browser);
+      run.up = await scrollTo(false);
+      run.top = await at("top");
+      await sleep(27_000);
+      run.later = await at("30 s later");
+      results[books].push(run);
+      const mb = (b) => (b / 1e6).toFixed(1);
+      const one = (r) =>
+        `${r.label}: program ${mb(r.program)} MB, WebView2 ${mb(r.webview)} (${Object.entries(r.kinds)
+          .map(([k, v]) => `${k} ${mb(v)}`)
+          .join(", ")}), all ${mb(r.program + r.webview)}, JS heap ${mb(r.jsHeap)}`;
+      const text = `${books} books, start ${i} (window ${run.window}: pixel ratio, width, height; down ${(run.down / 1000).toFixed(0)} s, up ${(run.up / 1000).toFixed(0)} s):\n  ${[run.open, run.end, run.top, run.later].map(one).join("\n  ")}`;
+      console.log(text);
+      lines.push(text);
+      if (run.end.dump) {
+        const dump = Object.entries(run.end.dump)
+          .map(
+            ([p, sizes]) =>
+              `  ${p}: ${Object.entries(sizes)
+                .sort((a, b) => b[1] - a[1])
+                .filter(([, v]) => v > 1e6)
+                .map(([k, v]) => `${k} ${mb(v)}`)
+                .join(", ")}`,
+          )
+          .join("\n");
+        console.log(`  at the end, by allocator (MB):\n${dump}`);
+        lines.push(`  at the end, by allocator (MB):\n${dump}`);
+      }
+      if (s.errors.length) lines.push(`  errors in the page: ${s.errors.join(" / ")}`);
+      await stop(s);
+    }
+  }
+  const median = (values) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
+  const table = ["| Books | When | The program | WebView2 | … its GPU process | … the page's | All (the Task Manager's group) |", "|---|---|---|---|---|---|---|"];
+  for (const [books, rs] of Object.entries(results))
+    for (const when of ["open", "end", "top", "later"]) {
+      const pick = (f) => `${(median(rs.map((r) => f(r[when]))) / 1e6).toFixed(0)} MB`;
+      table.push(
+        `| ${books} | ${rs[0][when].label} | ${pick((r) => r.program)} | ${pick((r) => r.webview)} | ${pick((r) => r.kinds["gpu-process"] ?? 0)} | ${pick((r) => r.kinds.renderer ?? 0)} | ${pick((r) => r.program + r.webview)} |`,
+      );
+    }
+  const text = [`Armarius's memory, the wall scrolled to its end and back, ${today()}: ${app}, ${runs} starts at each size (medians; private working sets).`, "", ...table, "", ...lines].join("\n");
+  const stem = join(resolve(options.work), `memory-${today()}`);
+  writeFileSync(`${stem}.md`, `${text}\n`);
+  writeFileSync(`${stem}.json`, JSON.stringify(results, null, 2));
+  console.log(`\n${table.join("\n")}\nwritten: ${stem}.md and .json`);
+}
+
 // ---------------------------------------------------------------- Main
 
 if (process.platform !== "win32") usage("Windows only: WebKit, the window of macOS and Linux, has no debugging port to drive it by.");
 const { command, options } = parse(process.argv.slice(2));
+BROWSER_ARGS = options["browser-args"] ?? "";
 if (command === "build") build();
 else if (command === "prepare") prepare(options);
 else if (command === "time") await time(options);
 else if (command === "pages") await pages(options);
 else if (command === "adopt") await adopt(options);
+else if (command === "memory") await memory(options);
+else if (command === "drag") await drag(options);
 else usage();

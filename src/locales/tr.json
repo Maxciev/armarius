@@ -1340,7 +1340,8 @@
     "removed": "“{{name}}” rafı silindi.",
     "takenOff": "“{{name}}” rafından alındı.",
     "notKnown": "Bu kitapların bazıları “{{name}}” rafına konmadı: kütüphanenin dizini onları henüz tanımıyor. Klasörü yeniden okuyun, sonra tekrar deneyin.",
-    "already": "Zaten “{{name}}” rafında."
+    "already": "Zaten “{{name}}” rafında.",
+    "smartTakesNone": "“{{name}}” akıllı bir raf: aramasının bulduklarını tutar, üzerine kitap konamaz."
   },
   "work": {
     "title": "Sürüyor",

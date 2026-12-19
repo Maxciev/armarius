@@ -1409,7 +1409,8 @@
     "removed": "Étagère « {{name}} » supprimée.",
     "takenOff": "Retiré de « {{name}} ».",
     "notKnown": "Certains de ces livres n’ont pas été mis sur « {{name}} » : l’index de la bibliothèque ne les connaît pas encore. Relisez le dossier, puis réessayez.",
-    "already": "Déjà sur « {{name}} »."
+    "already": "Déjà sur « {{name}} ».",
+    "smartTakesNone": "« {{name}} » est une étagère intelligente : elle tient ce que trouve sa recherche, on ne peut pas y mettre de livre."
   },
   "work": {
     "title": "En cours",

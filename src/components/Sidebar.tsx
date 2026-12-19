@@ -109,7 +109,9 @@ export function Sidebar({ lib, typed, searchRef, onSearch, page, setView, bookCo
             onAll={() => setView({ kind: "shelves" })}
             onOpen={(id) => setView({ kind: "userShelf", id })}
             onMenu={onShelfMenu}
-            dropOn={(shelf) => (shelf.search ? {} : dropProps(dragged, { kind: "shelf", shelf: shelf.id }))}
+            // (a smart shelf takes no book: not marked, it says why when they are let go on it)
+            dropOn={(shelf) => dropProps(dragged, { kind: "shelf", shelf: shelf.id }, !shelf.search)}
+            dropOnAll={shelves.some((shelf) => !shelf.search) ? dropProps(dragged, { kind: "shelves" }) : undefined}
           />
           <li>
             <button type="button" className={page.kind === "missing" ? "nav-item active" : "nav-item"} onClick={() => setView({ kind: "missing" })} disabled={!lib}>

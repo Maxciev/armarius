@@ -101,7 +101,7 @@ export function useBookMenus({
   const { t } = useTranslation();
   const [menu, setMenu] = useState<Menu | null>(null);
   /** Puts the books on a shelf made by hand, or takes them off it, and says so. */
-  const putOnShelf = async (shelf: Shelf, books: Book[], on: boolean) => {
+  const putOnShelf = async (shelf: Shelf, books: readonly Pick<Book, "id">[], on: boolean) => {
     const ids = books.map((b) => b.id);
     const done = await shelves.put(shelf.id, ids, on);
     if (done) sayPut(done, ids, on);
@@ -128,7 +128,7 @@ export function useBookMenus({
     });
   };
   /** The shelves made by hand, in place of the menu it was opened from: ticked when the books are all on one. */
-  const openShelvesMenu = (books: Book[], at: Point) => {
+  const openShelvesMenu = (books: readonly Pick<Book, "id">[], at: Point) => {
     const manual = shelves.list.filter((s) => !s.search);
     setMenu({
       at,
@@ -187,16 +187,21 @@ export function useBookMenus({
     });
   };
   // books dropped on a shelf of the menu's column, or on the e-reader (see `dragging.ts`)
-  const drops = useRef({ shelves, actions, editable });
+  const drops = useRef({ shelves, actions, editable, openShelvesMenu });
   useEffect(() => {
-    drops.current = { shelves, actions, editable };
+    drops.current = { shelves, actions, editable, openShelvesMenu };
   });
   useEffect(() => {
     takeDrops({
       onShelf: (id, ids) => {
         const { shelves, editable } = drops.current;
         const shelf = shelves.list.find((s) => s.id === id);
-        if (!shelf || shelf.search || !editable) return;
+        if (!shelf || !editable) return;
+        // (a smart shelf holds what its search finds: said, so that a drop there is not taken for a fault)
+        if (shelf.search) {
+          say(t("shelves.smartTakesNone", { name: shelf.name }));
+          return;
+        }
         // (all there already: nothing is done, and no "Undo" is offered for another gesture)
         if (ids.every((b) => shelf.books.includes(b))) {
           say(t("shelves.already", { count: ids.length, name: shelf.name }));
@@ -205,6 +210,13 @@ export function useBookMenus({
         void shelves.put(shelf.id, ids, true).then((done) => done && sayPut(done, ids, true));
       },
       onReader: (reader, ids) => void drops.current.actions.send(ids, reader),
+      onShelves: (ids, at) => {
+        if (drops.current.editable)
+          drops.current.openShelvesMenu(
+            ids.map((id) => ({ id })),
+            at,
+          );
+      },
     });
     return () => takeDrops(null);
   }, [t]);
