@@ -3,7 +3,7 @@
 // the same kind of file: named colours, a texture for the column and the page, the shelves'
 // colours. Base light and dark stay in the stylesheet (`styles/01-values.css`, `02-base.css`); a theme paints over them, on <html>.
 
-import { drawTexture, drawWallpaper, WALLPAPER_GROUND, type WallpaperPattern } from "./textures";
+import { drawTexture, drawWallpaper, grainExtremes, WALLPAPER_GROUND, type WallpaperPattern } from "./textures";
 
 export type Texture = "none" | "wood" | "paper" | "brushed" | "leather" | "paint" | WallpaperPattern;
 export const TEXTURES: Texture[] = ["none", "wood", "paper", "brushed", "leather", "paint", "stripes", "floral", "leopard"];
@@ -390,11 +390,52 @@ export function readThemeFile(raw: unknown): { theme: ThemeFile } | { problems: 
 /** How far each material goes from its base toward its grain, when the file does not say. */
 const STRENGTH: Record<Exclude<Texture, "none">, number> = { wood: 0.7, paper: 0.3, brushed: 0.4, leather: 0.6, paint: 0.16, stripes: 1, floral: 1, leopard: 1 };
 
+/** What a word on a texture needs: 4.5 to 1 on its flat colour and on its darkest and lightest grain. */
+const ON_GRAIN = 4.5;
+
+/**
+ * How strongly a material is drawn under words: as the theme asks, unless no ink at all (black nor
+ * white) would read at 4.5 on its grain, the cherry's column for one. Then the grain is softened
+ * just enough, rather than leave its small words unreadable.
+ */
+function drawnStrength(material: Exclude<Texture, "none" | WallpaperPattern>, base: string, grain: string, strength: number, page: boolean): number {
+  const reads = (s: number) => {
+    const grounds = [base, ...grainExtremes(material, base, grain, s, { seed: page ? 3 : 0 })];
+    return ["#000000", "#ffffff"].some((ink) => grounds.every((g) => contrast(ink, g) >= ON_GRAIN + 0.02));
+  };
+  let s = strength;
+  while (s > 0.05 && !reads(s)) s -= 0.02;
+  return s;
+}
+
 /** A texture as a CSS background layer, or "none". The page gets less of it than the column unless told. */
 export function textureImage(kind: Texture | undefined, base: string, grain: string, strength?: number, page = false, scale?: number): string {
   if (!kind || kind === "none") return "none";
   if (PATTERNS.includes(kind)) return drawWallpaper(kind as WallpaperPattern, { scale });
-  return drawTexture(kind as Exclude<Texture, "none" | WallpaperPattern>, base, grain, strength ?? (page ? STRENGTH[kind] * 0.6 : STRENGTH[kind]), { scale, seed: page ? 3 : 0 });
+  const material = kind as Exclude<Texture, "none" | WallpaperPattern>;
+  return drawTexture(material, base, grain, drawnStrength(material, base, grain, strength ?? (page ? STRENGTH[material] * 0.6 : STRENGTH[material]), page), { scale, seed: page ? 3 : 0 });
+}
+
+/** A texture's darkest and lightest grain, as `textureImage` draws it (none for a flat colour or a wallpaper). */
+function grainOf(kind: Texture | undefined, base: string, grain: string, strength: number | undefined, page: boolean): string[] {
+  if (!kind || kind === "none" || PATTERNS.includes(kind)) return [];
+  const material = kind as Exclude<Texture, "none" | WallpaperPattern>;
+  const drawn = drawnStrength(material, base, grain, strength ?? (page ? STRENGTH[material] * 0.6 : STRENGTH[material]), page);
+  return grainExtremes(material, base, grain, drawn, { seed: page ? 3 : 0 });
+}
+
+/**
+ * What the words of the page and of the column stand on: the flat colour, and the darkest and
+ * lightest grain of the texture drawn over it. On a busy wallpaper (the user's own too) the words
+ * stand on labels of its ground (`styles/16-dialogs.css`): the flat colour is what they read on.
+ */
+export function themeGrounds(theme: ThemeFile): { page: string[]; column: string[] } {
+  const c = theme.colors;
+  const t = theme.texture ?? {};
+  return {
+    page: theme.wallpaper ? [c.bg] : [c.bg, ...grainOf(t.page, c.bg, t.pageGrain ?? c.line, t.pageStrength, true)],
+    column: [c.sidebar, ...grainOf(t.sidebar, c.sidebar, t.sidebarGrain ?? c.line, t.sidebarStrength, false)],
+  };
 }
 
 /** One's own wallpaper as a background layer: its tile repeated from the top left corner, or the picture once over the whole back. */
@@ -471,6 +512,16 @@ export function readingOn(colour: string, min: number, ...grounds: string[]): st
   return pole;
 }
 
+/** `colour` moved as little as it must to read at `min` on `grounds`, and at 4.5 on `grain` too. */
+function readingOnGrain(colour: string, min: number, grounds: string[], grain: string[]): string {
+  const pole = luminance(grounds[0]) < 0.18 ? "#ffffff" : "#000000";
+  for (let share = 0; share <= 1.0001; share += 0.04) {
+    const c = mix(colour, pole, Math.min(1, share));
+    if (grounds.every((g) => contrast(c, g) >= min) && grain.every((g) => contrast(c, g) >= ON_GRAIN)) return c;
+  }
+  return pole;
+}
+
 /** The palest secondary text that still reads at 4.5 to 1 on every one of `grounds`. */
 function mutedOn(ink: string, toward: string, ...grounds: string[]): string {
   return [0.4, 0.34, 0.28, 0.22, 0.16, 0.1, 0.05].map((share) => mix(ink, toward, share)).find((m) => grounds.every((g) => contrast(m, g) >= 4.5)) ?? ink;
@@ -488,13 +539,13 @@ const STATES = {
  * own tinted ground (a chosen cover, an alert), whatever the theme's colours. `prefix` names them
  * ("--" for the page, "--surface-" for the panels).
  */
-function statesOn(ground: string, prefix: string): Record<string, string> {
+function statesOn(ground: string, prefix: string, grain: string[] = []): Record<string, string> {
   const dark = luminance(ground) < 0.18;
   const out: Record<string, string> = {};
   for (const [state, [light, darkInk]] of Object.entries(STATES)) {
-    const first = readingOn(dark ? darkInk : light, 4.5, ground);
+    const first = readingOn(dark ? darkInk : light, 4.5, ground, ...grain);
     const tint = mix(ground, first, 0.16);
-    out[`${prefix}${state}-ink`] = readingOn(first, 4.5, ground, tint);
+    out[`${prefix}${state}-ink`] = readingOn(first, 4.5, ground, tint, ...grain);
     out[`${prefix}${state}-bg`] = tint;
   }
   return out;
@@ -537,15 +588,24 @@ export function themeVars(theme: ThemeFile, options: { accent?: string; highCont
     c.line = mix(c.line, strong, 0.25);
     c.lineStrong = mix(c.lineStrong, strong, 0.35);
   }
+  // the words of the page and of the column stand on a texture: they read on its flat colour, and
+  // at 4.5 on its darkest and its lightest grain (`themeGrounds`)
+  const grounds = themeGrounds(theme);
+  const pageGrain = grounds.page.slice(1);
+  const columnGrain = grounds.column.slice(1);
+  c.ink = readingOnGrain(c.ink, 7, [c.bg], pageGrain);
+  c.muted = readingOnGrain(c.muted, 4.5, [c.bg], pageGrain);
+  c.sidebarInk = readingOnGrain(c.sidebarInk, 7, [c.sidebar], columnGrain);
   // the accent is also an ink (a link, a count, a state): it reads on the page as words must,
   // and the words on it read on it
-  c.accent = readingOn(c.accent, 4.5, c.bg);
+  c.accent = readingOnGrain(c.accent, 4.5, [c.bg], pageGrain);
   c.accentInk = readable(c.accent, 4.5, c.accentInk, "#ffffff", "#141210");
   const shelf = theme.shelf;
   // The logo stands on the column, and the accent is chosen to read on the page: gold on a dark
   // wallpaper vanishes on a column of light oak. There it is the accent when it reads, else the
   // chosen accent's value for the other light, else the plain green or gold of a composed theme.
-  const sidebarAccent = readable(c.sidebar, 4.5, c.accent, ...(accent ? [accent[theme.dark ? 0 : 1][0]] : []), luminance(c.sidebar) < 0.18 ? "#d6b06a" : "#2f5a3a", c.sidebarInk);
+  const sidebarAccent =
+    [c.accent, ...(accent ? [accent[theme.dark ? 0 : 1][0]] : []), luminance(c.sidebar) < 0.18 ? "#d6b06a" : "#2f5a3a"].find((a) => grounds.column.every((g) => contrast(a, g) >= 4.5)) ?? c.sidebarInk;
   const sidebarSurface = mix(c.sidebar, "#ffffff", luminance(c.sidebar) < 0.18 ? 0.08 : 0.55);
   return {
     "--sidebar-accent": sidebarAccent,
@@ -555,7 +615,7 @@ export function themeVars(theme: ThemeFile, options: { accent?: string; highCont
     "--sidebar": c.sidebar,
     "--sidebar-ink": c.sidebarInk,
     // the column's small words (the counts, "Library folder watched") read on its colour as on its fields
-    "--sidebar-muted": mutedOn(c.sidebarInk, c.sidebar, c.sidebar, sidebarSurface),
+    "--sidebar-muted": mutedOn(c.sidebarInk, c.sidebar, c.sidebar, sidebarSurface, ...columnGrain),
     "--sidebar-line": mix(c.sidebarInk, c.sidebar, 0.78),
     "--sidebar-surface": sidebarSurface,
     "--sidebar-surface-2": mix(c.sidebar, "#ffffff", luminance(c.sidebar) < 0.18 ? 0.12 : 0.4),
@@ -565,7 +625,7 @@ export function themeVars(theme: ThemeFile, options: { accent?: string; highCont
     "--line-strong": c.lineStrong,
     "--accent": c.accent,
     "--accent-ink": c.accentInk,
-    ...statesOn(c.bg, "--"),
+    ...statesOn(c.bg, "--", pageGrain),
     ...surfaceVars(c),
     ...(shelf ? { "--shelf-top": shelf.top, "--shelf-front": shelf.front, "--shelf-edge": shelf.edge } : {}),
     "--upright-front": mix(c.sidebar, "#000000", 0.08),

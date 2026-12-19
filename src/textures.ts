@@ -201,6 +201,70 @@ export function woodGrainReady(): Promise<void> {
   return grainLoading;
 }
 
+// ---------------------------------------------------------------- the grain's darkest and lightest
+
+/**
+ * The oak photograph's grey, one CSS pixel at a time (its 2 × 2 pixels averaged): 1 % of the tile is
+ * darker than the first, 1 % lighter than the second (measured on `assets/oak-grain.jpg`, 2026-12-19;
+ * `grain.test.ts` measures it again where a canvas can read the file).
+ */
+export const OAK_GREY: readonly [number, number] = [44, 196];
+
+/** The colour a texture gives a point of shade `s` (-1, toward the light, to 1, the grain's colour). */
+function shadeColour(b: number[], g: number[], light: number[], s: number): number[] {
+  return b.map((c, i) => (s >= 0 ? c + (g[i] - c) * Math.min(1, s) : c + (light[i] - c) * Math.min(1, -s)));
+}
+
+/** The light side of a base: toward white on a light base, only a little on a dark one. */
+function lightOf(b: number[]): number[] {
+  const lum = (0.2126 * b[0] + 0.7152 * b[1] + 0.0722 * b[2]) / 255;
+  return b.map((c) => c + (255 - c) * (lum > 0.4 ? 0.55 : 0.22));
+}
+
+const hex = (rgb: number[]) =>
+  `#${rgb
+    .map((c) =>
+      Math.round(Math.max(0, Math.min(255, c)))
+        .toString(16)
+        .padStart(2, "0"),
+    )
+    .join("")}`;
+const extremes = new Map<string, [string, string]>();
+
+/**
+ * What a word standing on a texture may stand on: the colour of its darkest grain and of its
+ * lightest, leaving out the rarest 1 % at each end (a pore, a scratch), as `drawTexture` draws them.
+ * Wood is the photograph's grain (whichever way it runs); the other materials are their shader,
+ * sampled over the tile.
+ */
+export function grainExtremes(material: Material, base: string, grain: string, strength: number, options: { seed?: number } = {}): [string, string] {
+  const key = [material, base, grain, strength.toFixed(3), options.seed ?? 0].join("|");
+  const kept = extremes.get(key);
+  if (kept) return kept;
+  const b = channels(base);
+  const g = channels(grain);
+  const light = lightOf(b);
+  let low: number;
+  let high: number;
+  if (material === "wood") {
+    // as drawTexture maps the photograph's grey: darker than mid-grey toward the grain
+    [high, low] = OAK_GREY.map((grey) => ((128 - grey) / 128) * strength * 1.15);
+  } else {
+    const seed = 7 + (options.seed ?? 0);
+    const shade = material === "paper" ? paperShader(seed) : material === "brushed" ? brushedShader(seed) : material === "paint" ? paintShader(seed) : leatherShader(seed);
+    // a grid over the tile, its points some two CSS pixels apart
+    const n = 160;
+    const shades = new Float32Array(n * n);
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) shades[y * n + x] = shade((x + 0.5) / n, (y + 0.5) / n) * strength;
+    shades.sort();
+    low = shades[Math.floor(shades.length * 0.01)];
+    high = shades[Math.ceil(shades.length * 0.99) - 1];
+  }
+  const found: [string, string] = [hex(shadeColour(b, g, light, high)), hex(shadeColour(b, g, light, low))];
+  extremes.set(key, found);
+  return found;
+}
+
 // ---------------------------------------------------------------- drawing and keeping
 
 /** The size of one tile, in CSS pixels, for each material. */
@@ -240,9 +304,7 @@ export function drawTexture(material: Material, base: string, grain: string, str
             : leatherShader(seed);
   const b = channels(base);
   const g = channels(grain);
-  // the light side: toward white on a light base, only a little on a dark one
-  const lum = (0.2126 * b[0] + 0.7152 * b[1] + 0.0722 * b[2]) / 255;
-  const light = b.map((c) => c + (255 - c) * (lum > 0.4 ? 0.55 : 0.22));
+  const light = lightOf(b);
   let image: ImageData;
   if (photo) {
     // the photograph's grain lies along x; a standing board turns it a quarter. The seed moves
