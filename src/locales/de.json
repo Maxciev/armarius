@@ -912,7 +912,8 @@
     "cycleNumber": "Nr. im Zyklus",
     "added": "Hinzugefügt",
     "formats": "Formate",
-    "resize": "Ziehen, um die Breite von „{{column}}“ zu ändern (Doppelklick: übliche Breiten)"
+    "resize": "Ziehen, um die Breite von „{{column}}“ zu ändern (Doppelklick: übliche Breiten)",
+    "away": "Gerade kein Platz in der Tabelle: kommt zurück, wenn das Fenster breiter ist"
   },
   "collect": {
     "open": "Bücher meiner Bibliothek ordnen…",

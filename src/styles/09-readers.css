@@ -416,6 +416,18 @@ button.compare-tile {
   justify-content: flex-end;
   gap: var(--space-5) var(--space-8);
 }
+/* the Library's: one line, as wide as the head at most; what it has no room for goes in a "⋯"
+   (`useFolded`, session 55) */
+.head-actions.one-line {
+  flex-wrap: nowrap;
+  /* (from the start: a line too long overflows at its end, where it is measured) */
+  justify-content: flex-start;
+  min-width: 0;
+  max-width: 100%;
+}
+.head-actions.one-line > * {
+  flex: none;
+}
 .drop-overlay {
   position: fixed;
   inset: 0;

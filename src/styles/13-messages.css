@@ -147,12 +147,16 @@
 .said-place .toast {
   pointer-events: auto;
 }
-/* one message: what it was about, the sentence, what the system said, what to do next */
+/* one message: what it was about, the sentence, what the system said, what to do next. Never
+   taller than a row of covers at their smallest (a cover of 84 by 126 and its title): a long one
+   scrolls, and is whole in the list of messages */
 .said-body {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
   min-width: 0;
+  max-height: 8rem;
+  overflow-y: auto;
 }
 .said-about {
   font-weight: 600;
