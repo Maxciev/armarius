@@ -85,13 +85,60 @@ export type TableWidths = Partial<Record<TableColumn, number>>;
 /** The narrowest a column can be made, in pixels. */
 export const MIN_COLUMN = 48;
 
+/** The narrowest the title and the author are ever drawn, in pixels, whatever the window and the widths given. */
+export const FLOORS: Partial<Record<TableColumn, number>> = { title: 200, authors: 120 };
+
+/** The narrowest a column can be made, in pixels: its floor, or `MIN_COLUMN`. */
+export function floorOf(column: TableColumn): number {
+  return FLOORS[column] ?? MIN_COLUMN;
+}
+
+/**
+ * The room each column needs to be read, in pixels: a table narrower than what its columns need
+ * shows fewer of them (`fitting`). The fixed columns as wide as they are drawn; a name, about a
+ * dozen letters.
+ */
+export const ROOM: Record<TableColumn, number> = {
+  title: 200,
+  authors: 120,
+  series: 100,
+  seriesIndex: 88,
+  cycle: 100,
+  cycleIndex: 88,
+  published: 120,
+  added: 112,
+  languages: 96,
+  tags: 100,
+  formats: 96,
+  rating: 80,
+};
+
+/** The order in which the columns leave a table too narrow for them, the first first. The title and the author never leave. */
+export const LEAVING: TableColumn[] = ["rating", "tags", "languages", "cycleIndex", "cycle", "added", "formats", "published", "seriesIndex", "series"];
+
+/**
+ * The columns chosen that a table `width` pixels wide shows: those that do not fit leave in the
+ * order of `LEAVING`, and come back in the reverse order as it widens. The choice itself is
+ * not changed: a column away is still chosen. A width not known yet (0) shows them all.
+ */
+export function fitting(columns: TableColumn[], width: number): TableColumn[] {
+  if (!(width > 0)) return columns;
+  let shown = columns;
+  const need = () => shown.reduce((sum, column) => sum + ROOM[column], 0);
+  for (const column of LEAVING) {
+    if (need() <= width) break;
+    shown = shown.filter((c) => c !== column);
+  }
+  return shown;
+}
+
 /**
  * Moves the edge after column `at` by `delta` pixels, the table keeping its width. Widening takes
  * the room from the columns after the edge, the nearest first; narrowing gives it to the next
- * column, the columns before the edge narrowing in turn, the nearest first. None goes below
- * `MIN_COLUMN`.
+ * column, the columns before the edge narrowing in turn, the nearest first. None goes below its
+ * floor (`floors`, one for each column; else `MIN_COLUMN`).
  */
-export function moveEdge(widths: number[], at: number, delta: number): number[] {
+export function moveEdge(widths: number[], at: number, delta: number, floors?: number[]): number[] {
   if (at < 0 || at >= widths.length - 1 || delta === 0) return widths;
   const next = [...widths];
   // the columns that give room, nearest first, and the one that receives it
@@ -105,7 +152,7 @@ export function moveEdge(widths: number[], at: number, delta: number): number[] 
   const taker = delta > 0 ? at : at + 1;
   let left = Math.abs(delta);
   for (const i of givers) {
-    const spare = Math.max(next[i] - MIN_COLUMN, 0);
+    const spare = Math.max(next[i] - (floors?.[i] ?? MIN_COLUMN), 0);
     const taken = Math.min(spare, left);
     next[i] -= taken;
     next[taker] += taken;
@@ -120,7 +167,7 @@ export function columnTemplate(columns: TableColumn[], widths: TableWidths, fall
   const resized = columns.some((c) => widths[c]);
   if (!resized) return columns.map((c) => fallback[c]).join(" ");
   // a column shown since the others were resized takes its usual share, on the same scale
-  return columns.map((c) => `minmax(${MIN_COLUMN}px, ${Math.round(widths[c] ?? fallbackShare[c])}fr)`).join(" ");
+  return columns.map((c) => `minmax(${floorOf(c)}px, ${Math.round(widths[c] ?? fallbackShare[c])}fr)`).join(" ");
 }
 
 export function storedWidths(): TableWidths {

@@ -971,7 +971,8 @@
     "cycleNumber": "N° cycle",
     "added": "Ajouté le",
     "formats": "Formats",
-    "resize": "Glisser pour changer la largeur de « {{column}} » (double-clic : largeurs d’origine)"
+    "resize": "Glisser pour changer la largeur de « {{column}} » (double-clic : largeurs d’origine)",
+    "away": "Pas de place dans le tableau pour l’instant : elle revient quand la fenêtre est plus large"
   },
   "collect": {
     "title": "Organiser des livres de ma bibliothèque",

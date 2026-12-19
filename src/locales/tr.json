@@ -920,7 +920,8 @@
     "cycleNumber": "Döngü no.",
     "added": "Eklenme",
     "formats": "Biçimler",
-    "resize": "“{{column}}” sütununun genişliğini değiştirmek için sürükleyin (çift tıklama: olağan genişlikler)"
+    "resize": "“{{column}}” sütununun genişliğini değiştirmek için sürükleyin (çift tıklama: olağan genişlikler)",
+    "away": "Şu an tabloda yer yok: pencere genişleyince geri gelir"
   },
   "collect": {
     "title": "Kitaplığımdaki kitapları düzenle",

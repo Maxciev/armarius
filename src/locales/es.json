@@ -971,7 +971,8 @@
     "cycleNumber": "N.º en el ciclo",
     "added": "Añadido",
     "formats": "Formatos",
-    "resize": "Arrastre para cambiar el ancho de «{{column}}» (doble clic: anchos habituales)"
+    "resize": "Arrastre para cambiar el ancho de «{{column}}» (doble clic: anchos habituales)",
+    "away": "No cabe ahora en la tabla: vuelve cuando la ventana es más ancha"
   },
   "collect": {
     "title": "Ordenar libros de mi biblioteca",

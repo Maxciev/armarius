@@ -2,7 +2,7 @@
 // The table's rows (session 40 of the audit), drawn from `<App />` on the stand-in for Tauri: each
 // row is its own book's line, in the order the index gives, a column's head orders them both
 // ways, a row is chosen as a cover is, and opens its book.
-import "./testing/window";
+import { WINDOW } from "./testing/window";
 import { afterEach, describe, expect, it } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -118,5 +118,29 @@ describe("the table's rows", () => {
     expect(screen.queryByRole("toolbar", { name: "Books chosen" })).toBeNull();
     await user.click(rows()[2]);
     expect(await screen.findByRole("heading", { level: 1, name: "Book 003" })).toBeTruthy();
+  });
+});
+
+describe("the table in a narrow window (session 55 of the audit)", () => {
+  it("shows the columns that fit, the others still chosen; they come back when the table is drawn wider", async () => {
+    const usual = WINDOW.width;
+    WINDOW.width = 600;
+    try {
+      const { user } = await openTable(new Backend(madeUpBooks(12)));
+      const heads = () => screen.getAllByRole("columnheader").map((head) => (head.textContent ?? "").replace(/[▲▼\s]+$/u, ""));
+      expect(heads()).toEqual(["Title", "Authors", "Series", "Series no."]);
+      // the columns away are still ticked in the list, in the quieter ink
+      await user.click(screen.getByText("Columns"));
+      const cycle = screen.getByRole("checkbox", { name: "Cycle" }) as HTMLInputElement;
+      expect(cycle.checked).toBe(true);
+      expect(cycle.closest("label")?.className).toBe("table-column-away");
+      // the same columns, drawn again at a usual width: every one chosen is there
+      WINDOW.width = usual;
+      await user.click(screen.getByRole("radio", { name: "Covers" }));
+      await user.click(screen.getByRole("radio", { name: "Table" }));
+      await waitFor(() => expect(heads()).toEqual(["Title", "Authors", "Series", "Series no.", "Cycle", "Cycle no.", "First published", "Formats"]));
+    } finally {
+      WINDOW.width = usual;
+    }
   });
 });

@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { putAway, seen, forgetAll, useSaid, type Next, type Said } from "../messages";
 import { OVER, useDismiss } from "../popover";
 import { NavIcon } from "./NavIcon";
+import { useInRail } from "../narrow";
 
 /**
  * How long a message stays at the bottom of the page: longer for a failure. It stays in the list,
@@ -128,6 +129,8 @@ export function SaidNow() {
 export function SaidList({ actions = [] }: { actions?: Next[] }) {
   const { t } = useTranslation();
   const { list, unseen } = useSaid();
+  // (in the narrow column, its sign alone, its name under the pointer: see `narrow.ts`)
+  const rail = useInRail();
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -149,9 +152,17 @@ export function SaidList({ actions = [] }: { actions?: Next[] }) {
   if (!list.length && !open) return null;
   return (
     <div className="said-list-box" ref={box}>
-      <button ref={button} type="button" className="nav-item said-button" aria-expanded={open} aria-controls="said-list" onClick={() => (open ? close() : setOpen(true))}>
+      <button
+        ref={button}
+        type="button"
+        className="nav-item said-button"
+        aria-expanded={open}
+        aria-controls="said-list"
+        title={rail ? t("said.title") : undefined}
+        onClick={() => (open ? close() : setOpen(true))}
+      >
         <NavIcon name="messages" />
-        <span>{t("said.title")}</span>{" "}
+        <span className="nav-name">{t("said.title")}</span>{" "}
         {unseen ? (
           <span className="said-unseen" title={t("said.unseen", { n: unseen })}>
             <span aria-hidden="true">{unseen}</span>

@@ -4,7 +4,7 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import type { Book } from "../types";
 import { cycleOf, fmtIndex } from "../library";
 import { fmtPubdate, languageName } from "../sorting";
-import { TABLE_COLUMNS, columnTemplate, moveEdge, storeColumns, storeWidths, storedColumns, storedWidths, type TableColumn, type TableSort, type TableWidths } from "../table";
+import { TABLE_COLUMNS, columnTemplate, fitting, floorOf, moveEdge, storeColumns, storeWidths, storedColumns, storedWidths, type TableColumn, type TableSort, type TableWidths } from "../table";
 import { itemProps, useBookList, type BookListProps, type ListHandlers } from "../bookList";
 import { pressBook } from "../dragging";
 import { useLines, type LineSource } from "../lines";
@@ -27,8 +27,9 @@ const LABELS: Record<TableColumn, string> = {
   rating: "book.rating",
 };
 const WIDTHS: Record<TableColumn, string> = {
-  title: "minmax(0, 2fr)",
-  authors: "minmax(0, 1.5fr)",
+  // (the title and the author never narrower than their floor, `FLOORS`)
+  title: "minmax(200px, 2fr)",
+  authors: "minmax(120px, 1.5fr)",
   series: "minmax(0, 1.6fr)",
   seriesIndex: "5.5rem",
   cycle: "minmax(0, 1.4fr)",
@@ -163,7 +164,20 @@ const TableRow = memo(function TableRow({ book, index, top, stop, chosen, canCho
  */
 export function BookTable({ ids, lines, scrollRef, sort, onSort, onOpen, selection, onSelection, onMenu, awaited, kept }: Props) {
   const { t, i18n } = useTranslation();
-  const [columns, setColumns] = useState<TableColumn[]>(storedColumns);
+  // the columns chosen, and those of them the table's width has room for (the others come back as it widens)
+  const [chosen, setColumns] = useState<TableColumn[]>(storedColumns);
+  const tableRef = useRef<HTMLDivElement>(null);
+  const [room, setRoom] = useState(0);
+  useLayoutEffect(() => {
+    const table = tableRef.current;
+    if (!table) return;
+    const update = () => setRoom(table.clientWidth);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(table);
+    return () => observer.disconnect();
+  }, []);
+  const columns = useMemo(() => fitting(chosen, room), [chosen, room]);
   const [widths, setWidths] = useState<TableWidths>(storedWidths);
   useLines(lines);
   const boxRef = useRef<HTMLDivElement>(null);
@@ -229,7 +243,7 @@ export function BookTable({ ids, lines, scrollRef, sort, onSort, onOpen, selecti
   const sortOn = (column: TableColumn) => onSort({ column, descending: sort.column === column ? !sort.descending : false });
 
   const toggle = (column: TableColumn) => {
-    const next = TABLE_COLUMNS.filter((c) => (c === column ? !columns.includes(c) : columns.includes(c)));
+    const next = TABLE_COLUMNS.filter((c) => (c === column ? !chosen.includes(c) : chosen.includes(c)));
     if (!next.length) return;
     setColumns(next);
     storeColumns(next);
@@ -254,7 +268,7 @@ export function BookTable({ ids, lines, scrollRef, sort, onSort, onOpen, selecti
     const delta = (e.clientX - d.x) * (d.rtl ? -1 : 1);
     // the hand trembling during a click is not a drag
     if (!d.last && Math.abs(delta) < 3) return;
-    d.last = withWidths(moveEdge(d.start, d.at, delta));
+    d.last = withWidths(moveEdge(d.start, d.at, delta, columns.map(floorOf)));
     setWidths(d.last);
   };
   const endDrag = () => {
@@ -270,7 +284,7 @@ export function BookTable({ ids, lines, scrollRef, sort, onSort, onOpen, selecti
     const step = e.key === "ArrowRight" ? KEY_STEP : e.key === "ArrowLeft" ? -KEY_STEP : 0;
     if (!step) return;
     e.preventDefault();
-    const next = withWidths(moveEdge(measured(), at, rtl() ? -step : step));
+    const next = withWidths(moveEdge(measured(), at, rtl() ? -step : step, columns.map(floorOf)));
     setWidths(next);
     storeWidths(next);
   };
@@ -294,14 +308,18 @@ export function BookTable({ ids, lines, scrollRef, sort, onSort, onOpen, selecti
       <details className="table-columns">
         <summary>{t("table.columns")}</summary>
         <div className="table-columns-list">
-          {TABLE_COLUMNS.map((column) => (
-            <label key={column}>
-              <input type="checkbox" checked={columns.includes(column)} disabled={columns.length === 1 && columns.includes(column)} onChange={() => toggle(column)} /> {t(LABELS[column])}
-            </label>
-          ))}
+          {TABLE_COLUMNS.map((column) => {
+            // (chosen, but the table is too narrow for it now: it comes back as the window widens)
+            const away = chosen.includes(column) && !columns.includes(column);
+            return (
+              <label key={column} className={away ? "table-column-away" : undefined} title={away ? t("table.away") : undefined}>
+                <input type="checkbox" checked={chosen.includes(column)} disabled={chosen.length === 1 && chosen.includes(column)} onChange={() => toggle(column)} /> {t(LABELS[column])}
+              </label>
+            );
+          })}
         </div>
       </details>
-      <div className="book-table" role="table" aria-rowcount={ids.length + 1} data-awaited={awaited || undefined} aria-busy={awaited || undefined}>
+      <div ref={tableRef} className="book-table" role="table" aria-rowcount={ids.length + 1} data-awaited={awaited || undefined} aria-busy={awaited || undefined}>
         <div ref={headRef} className="book-table-head" role="row" style={{ gridTemplateColumns: template }}>
           {columns.map((column, i) => {
             const label = t(LABELS[column]);

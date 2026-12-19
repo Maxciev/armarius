@@ -167,6 +167,8 @@ interface Props {
   onReadAgain: () => void;
   /** Reading the folder again cannot be asked now (the folder is being read or taken in). */
   readBusy: boolean;
+  /** In the narrow menu, where only the bars are drawn: shows the whole column (see `narrow.ts`). */
+  onShowAll?: () => void;
 }
 
 /**
@@ -174,7 +176,7 @@ interface Props {
  * Stop where it can be stopped. Read out when a work begins or ends (not at each step: the bars
  * and the steps are not live), and when the folder's state changes.
  */
-export function UnderWay({ lib, watch, onReadAgain, readBusy }: Props) {
+export function UnderWay({ lib, watch, onReadAgain, readBusy, onShowAll }: Props) {
   const { t, i18n } = useTranslation();
   const jobs = useJobs();
   const covers = useEnhanceLine();
@@ -242,6 +244,10 @@ export function UnderWay({ lib, watch, onReadAgain, readBusy }: Props) {
             {t("foot.rescan")}
           </button>
         </div>
+      ) : null}
+      {onShowAll && (lines.length || folder) ? (
+        // (the narrow column draws the bars alone: a click on them shows what they are)
+        <button type="button" className="under-way-open" aria-label={told || folder?.text} title={told || folder?.text} onClick={onShowAll} />
       ) : null}
     </section>
   );

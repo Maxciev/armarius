@@ -1,9 +1,10 @@
 // The Library page, and the pages that show books as it does: its head (how many books; on one
-// line, wall or table, the order, "Group by", "Filters", "Add books…"), the wall of covers (grouped
-// or not) or the table, a shelf's page (an author's or a cycle's books, a shelf the user made), and
+// line, wall or table, the order, "Group by" (in a "⋯" when the line is too narrow for it),
+// "Filters", "Add books…"), the wall of covers (grouped or not) or the table, a shelf's page (an
+// author's or a cycle's books, a shelf the user made), and
 // the bar of the books chosen. What they show is held by `useLibraryPage.ts`; which page is drawn is `App.tsx`'s routing.
 
-import { Suspense, useContext, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import { Suspense, useContext, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import type { Book, LibraryView } from "../types";
 import { asking, asksIndexOnly, filterCount, type Facets, type Shelf, type Shelves } from "../finding";
@@ -89,7 +90,7 @@ function waysOf(order: Order): { down: string; up: string; usualDown: boolean } 
  * A button of the head that opens a short menu of choices, each ticked when it is the one in
  * use; a choice made closes it. Arrows go from one choice to the next.
  */
-function HeadMenu({ name, shown, pressed, children }: { name: string; shown: ReactNode; pressed?: boolean; children: (close: () => void) => ReactNode }) {
+function HeadMenu({ name, shown, pressed, fold, children }: { name: string; shown: ReactNode; pressed?: boolean; fold?: "away" | "more"; children: (close: () => void) => ReactNode }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   useDismiss(open, () => setOpen(false), box);
@@ -101,10 +102,10 @@ function HeadMenu({ name, shown, pressed, children }: { name: string; shown: Rea
     items[(at + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length]?.focus();
   };
   return (
-    <div className="chips head-menu-box" ref={box}>
+    <div className="chips head-menu-box" ref={box} data-fold={fold}>
       <button type="button" className="chip" aria-label={name} aria-pressed={pressed} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
         {shown}
-        <span aria-hidden="true">▾</span>
+        {fold === "more" ? null : <span aria-hidden="true">▾</span>}
       </button>
       {open ? (
         // eslint-disable-next-line jsx-a11y/interactive-supports-focus -- its items take the keyboard, the menu itself does not
@@ -212,14 +213,18 @@ const GROUP_LABELS: Record<Grouping, string> = {
   year: "library.group.year",
 };
 
-/** "Group by": the wall grouped by series, author, tag or year, or not grouped. */
-function GroupMenu({ library: { groupBy, setGroupBy } }: { library: LibraryPageState }) {
+/**
+ * "Group by": the wall grouped by series, author, tag or year, or not grouped. When the head is
+ * too narrow for it (`useFolded`), the same choices in a "⋯", pressed while the wall is grouped.
+ */
+function GroupMenu({ library: { groupBy, setGroupBy }, folded = false }: { library: LibraryPageState; folded?: boolean }) {
   const { t } = useTranslation();
   const shown = groupBy ? t("library.groupByShown", { shown: t(GROUP_LABELS[groupBy]) }) : t("library.groupBy");
   return (
-    <HeadMenu name={shown} shown={shown}>
+    <HeadMenu name={folded ? `${t("selection.more")}: ${shown}` : shown} shown={folded ? "⋯" : shown} pressed={folded ? !!groupBy : undefined} fold={folded ? "more" : "away"}>
       {(close) => (
-        <>
+        <div role="group" aria-label={t("library.groupBy")}>
+          {folded ? <h3 aria-hidden="true">{t("library.groupBy")}</h3> : null}
           {[null, ...GROUPINGS].map((by) => (
             <MenuChoice
               key={by ?? "none"}
@@ -231,10 +236,41 @@ function GroupMenu({ library: { groupBy, setGroupBy } }: { library: LibraryPageS
               }}
             />
           ))}
-        </>
+        </div>
       )}
     </HeadMenu>
   );
+}
+
+/**
+ * Whether the head's controls go on one line only with "Group by" in a "⋯". They are drawn on one
+ * line (`one-line`, as wide as the head at most): "Group by" folds when the line overflows, and
+ * comes back when the line with it, as wide as it was last seen, fits in the head again. Measured
+ * again when the window, the language or what a control says changes size.
+ */
+function useFolded(head: RefObject<HTMLElement | null>, actions: RefObject<HTMLElement | null>, shown: boolean): boolean {
+  const [folded, setFolded] = useState(false);
+  // how wide "Group by" was when last seen
+  const wide = useRef(0);
+  useLayoutEffect(() => {
+    const box = actions.current;
+    const room = head.current;
+    if (!box || !room) return;
+    const measure = () => {
+      const group = [...box.children].find((item): item is HTMLElement => item instanceof HTMLElement && item.dataset.fold !== undefined);
+      if (!group) return;
+      if (group.dataset.fold === "away") {
+        wide.current = group.offsetWidth;
+        if (box.scrollWidth > box.clientWidth + 1) setFolded(true);
+      } else if (box.scrollWidth - group.offsetWidth + wide.current <= room.clientWidth) setFolded(false);
+    };
+    measure();
+    const sizes = new ResizeObserver(measure);
+    sizes.observe(room);
+    for (const item of box.children) sizes.observe(item);
+    return () => sizes.disconnect();
+  }, [head, actions, shown, folded]);
+  return folded;
 }
 
 /** The wall (grouped, when its answer is) or the table, for books there are. */
@@ -268,6 +304,9 @@ interface LibraryProps extends Omit<Books, "lib"> {
 export function LibraryPage({ library, lib, loading, facets, readers, shelves, bookCount, groupCounts, addBooks, canAdd, ...books }: LibraryProps) {
   const { t } = useTranslation();
   const { asTable, answer, query, filters, setFilters, shownIds, languageGroups, fromShelf } = library;
+  const head = useRef<HTMLElement>(null);
+  const actions = useRef<HTMLDivElement>(null);
+  const folded = useFolded(head, actions, !loading && !!lib);
   if (loading || !lib)
     return (
       <>
@@ -290,7 +329,7 @@ export function LibraryPage({ library, lib, loading, facets, readers, shelves, b
     );
   return (
     <>
-      <header className="page-head">
+      <header className="page-head" ref={head}>
         <div>
           <h1>{t("library.title")}</h1>
           <p className="muted" aria-live="polite">
@@ -320,10 +359,10 @@ export function LibraryPage({ library, lib, loading, facets, readers, shelves, b
             </p>
           ) : null}
         </div>
-        <div className="head-actions">
+        <div className="head-actions one-line" ref={actions}>
           <ViewChips library={library} />
           <OrderMenu library={library} withRelevance={answer.ranked && !asTable} />
-          {asTable ? null : <GroupMenu library={library} />}
+          {asTable ? null : <GroupMenu library={library} folded={folded} />}
           <FilterPanel
             facets={facets}
             filters={filters}
