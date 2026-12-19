@@ -1,0 +1,220 @@
+/* The dialog of the books chosen, the tags (taken away, many, renamed), the wallpaper's frame, a busy wallpaper's halo, the labels under the covers. */
+
+/* the dialog of the books chosen (`EditBooks.tsx`): the edit form of a book, a field left empty is left alone */
+.edit-books {
+  width: min(680px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-7) var(--space-10);
+  padding: var(--space-12);
+  box-shadow: var(--shadow-high);
+}
+.edit-books h2 {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: var(--text-xl);
+}
+.edit-books input::placeholder {
+  color: var(--muted);
+}
+.edit-books-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+.edit-books-row > input {
+  flex: 1;
+  min-width: 0;
+}
+.edit-books-number {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.edit-books .edit-books-number input {
+  width: 6ch;
+}
+.edit-tag {
+  padding: var(--space-2) var(--space-5);
+}
+.edit-tag-count {
+  color: var(--muted);
+  font-size: var(--text-s);
+}
+/* a tag to take away: struck through, not drawn as a choice made */
+.edit-tag[aria-pressed="true"] {
+  background: var(--surface);
+  border-color: var(--line-strong);
+  color: var(--muted);
+  font-weight: inherit;
+  text-decoration: line-through;
+}
+.edit-tag.added {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.chip.now {
+  border-color: var(--ink);
+}
+/* the tags of a few hundred books: the list scrolls, the field to add one stays in sight */
+.edit-tags {
+  max-height: 30vh;
+  overflow: auto;
+}
+.edit-books .edit-tag-new {
+  width: min(320px, 100%);
+}
+.edit-books-said {
+  margin: 0;
+  color: var(--muted);
+  min-height: 1lh;
+}
+/* a tag renamed, or made one with another (`TagsPage.tsx`): its new name, then what it will do */
+.rename-tag {
+  width: min(480px, 100%);
+  display: grid;
+  gap: var(--space-7);
+  padding: var(--space-12);
+  box-shadow: var(--shadow-high);
+}
+.rename-tag h2 {
+  margin: 0;
+  font-size: var(--text-xl);
+}
+.hang:focus {
+  outline: none;
+}
+.hang h2 {
+  margin: 0;
+  font-size: var(--text-xl);
+}
+.hang .banner {
+  margin: 0;
+}
+/* the back, at the size it will have in the library: two shelves and their books give the scale */
+.hang-preview {
+  height: 360px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  border-radius: var(--radius-l);
+  border: 1px solid var(--line-strong);
+  background-color: var(--surface2);
+  overflow: hidden;
+}
+.hang-preview[aria-busy="true"] {
+  opacity: 0.5;
+}
+.hang-shelf {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-12);
+  padding: 0 var(--space-14);
+  border-bottom: 12px solid var(--shelf-front, #b4874f);
+  box-shadow:
+    0 1px 0 var(--shelf-edge, #8c6236),
+    0 8px 12px rgba(0, 0, 0, 0.35);
+}
+.hang-shelf:nth-child(even) {
+  justify-content: flex-end;
+}
+.hang-shelf i {
+  width: 82px;
+  flex: none;
+  border-radius: var(--radius-s) var(--radius-s) var(--radius-s) var(--radius-s);
+  box-shadow:
+    inset 3px 0 0 rgba(255, 255, 255, 0.12),
+    2px 0 6px rgba(0, 0, 0, 0.4);
+}
+.hang-row {
+  display: grid;
+  grid-template-columns: 7rem 1fr;
+  gap: var(--space-5);
+  align-items: center;
+}
+.hang-hint {
+  margin: -4px 0 0;
+  padding-inline-start: calc(7rem + 10px);
+}
+.hang-size {
+  width: 100%;
+  accent-color: var(--accent);
+}
+/* the image itself, to draw a frame on: the part of it that is the paper alone */
+.hang-crop {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  flex: none;
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: var(--radius-l);
+  border: 1px solid var(--line-strong);
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}
+.hang-crop img {
+  display: block;
+  max-width: 100%;
+  max-height: 420px;
+  pointer-events: none;
+}
+.hang-crop-frame {
+  position: absolute;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+}
+.hang-crop-actions {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-5);
+}
+.hang-crop-tip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-6);
+  margin-top: -4px;
+}
+.hang-crop-tip .chip {
+  flex: none;
+}
+.hang-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-5);
+}
+.hang-actions .secondary {
+  margin-top: 0;
+}
+
+/* a wallpaper is busy: the text standing on it gets a soft halo of its ground */
+:root[data-back="pattern"] main {
+  text-shadow:
+    0 0 3px var(--bg),
+    0 0 7px var(--bg),
+    0 0 12px var(--bg);
+}
+:root[data-back="pattern"] main :is(.chip, .secondary, .primary, .panel, .search, .pill, .import-bar, .watch-bar, .cover-cell, .book-table, .dup-book) {
+  text-shadow: none;
+}
+/* under each cover, its title and series on a small label of the ground, like a card on a shelf */
+:root[data-back="pattern"] .book-card :is(.book-title, .book-sub) {
+  padding: var(--space-1) var(--space-4);
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  backdrop-filter: blur(2px);
+}
+:root[data-back="pattern"] .book-card .book-title {
+  padding-top: var(--space-3);
+  border-radius: var(--radius-s) var(--radius-s) 0 0;
+}
+:root[data-back="pattern"] .book-card .book-sub {
+  margin-top: -8px;
+  padding-bottom: var(--space-3);
+  border-radius: 0 0 var(--radius-s) var(--radius-s);
+}

@@ -1,7 +1,7 @@
 // Armarius's themes: composed from a column and a back (eight ready-made), and those people import (a small JSON file,
 // often made by their own AI from the prompt in Settings). Every theme, built in or imported, is
 // the same kind of file: named colours, a texture for the column and the page, the shelves'
-// colours. Base light and dark stay in App.css; a theme paints over them, on <html>.
+// colours. Base light and dark stay in the stylesheet (`styles/01-values.css`, `02-base.css`); a theme paints over them, on <html>.
 
 import { drawTexture, drawWallpaper, WALLPAPER_GROUND, type WallpaperPattern } from "./textures";
 
@@ -54,7 +54,7 @@ const FACE_STACK: Record<Face, string> = {
   mono: `"Cascadia Mono", "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", ui-monospace, monospace`,
 };
 
-/** What a theme may change of the shapes (App.css, "The named values"); anything left out keeps the stylesheet's. */
+/** What a theme may change of the shapes (`styles/01-values.css`); anything left out keeps the stylesheet's. */
 export interface ThemeShape {
   /** The three roundings, small, medium and large, in pixels (0 to 24): 0, 0, 0 for square corners. */
   radius?: [number, number, number];
@@ -266,7 +266,7 @@ function liningOf(back: Back, own?: OwnWallpaper | null): { bg: string; page: Te
   return { bg: WALLPAPER_GROUND[pattern], page: pattern, grain: WALLPAPER_GROUND[pattern], strength: 1 };
 }
 
-/** Whether the back is busy (a wallpaper): the text standing on it gets a soft halo (App.css). */
+/** Whether the back is busy (a wallpaper): the text standing on it gets a soft halo (`styles/16-dialogs.css`). */
 export function patterned(theme: ThemeFile): boolean {
   return !!theme.wallpaper || PATTERNS.includes(theme.texture?.page ?? "none");
 }
@@ -274,7 +274,7 @@ export function patterned(theme: ThemeFile): boolean {
 // ---------------------------------------------------------------- the terminal, for those who code
 
 /**
- * White and green phosphor on black: no furniture, everything in monospace (App.css). The main
+ * White and green phosphor on black: no furniture, everything in monospace (`styles/15-bookcase.css`). The main
  * text is white, the secondary text and the accent green: the colours the first, all-green
  * version took under "higher contrast", which is how the maintainer saw it and liked it.
  */
@@ -413,7 +413,7 @@ export function themeTextures(theme: ThemeFile, scale?: number): Record<string, 
   };
   // the shelves: a plank of the column's wood (the page's when the column is not wood), grain along it
   const wood = t.sidebar === "wood" ? t.sidebarGrain : t.page === "wood" ? t.pageGrain : undefined;
-  // the furniture's pieces, as images the bookcase sizes itself (App.css): the shelves' front and
+  // the furniture's pieces, as images the bookcase sizes itself (`styles/15-bookcase.css`): the shelves' front and
   // top (grain along them), and the uprights' inner faces
   const metal = theme.furniture === "metal";
   if (theme.shelf && (wood || metal)) {
@@ -430,7 +430,7 @@ export function themeTextures(theme: ThemeFile, scale?: number): Record<string, 
 
 // ---------------------------------------------------------------- what <html> gets
 
-/** The user's accent, when not the theme's own: [light, dark] value and ink (same as App.css). */
+/** The user's accent, when not the theme's own: [light, dark] value and ink (same as `styles/14-design.css`). */
 export const ACCENT_VALUES: Record<string, [[string, string], [string, string]]> = {
   blue: [
     ["#1f5fa8", "#ffffff"],
@@ -476,7 +476,7 @@ function mutedOn(ink: string, toward: string, ...grounds: string[]): string {
   return [0.4, 0.34, 0.28, 0.22, 0.16, 0.1, 0.05].map((share) => mix(ink, toward, share)).find((m) => grounds.every((g) => contrast(m, g) >= 4.5)) ?? ink;
 }
 
-/** What says that something went well, needs a look, or failed (App.css's --ok-*, --warn-*, --error-*), as they read on `ground`. */
+/** What says that something went well, needs a look, or failed (the stylesheet's --ok-*, --warn-*, --error-*), as they read on `ground`. */
 const STATES = {
   ok: ["#0a5c42", "#8fdcbf"],
   warn: ["#8a4a00", "#f0bd78"],
@@ -501,7 +501,7 @@ function statesOn(ground: string, prefix: string): Record<string, string> {
 }
 
 /**
- * The inks of the panels and buttons (App.css, "Panels…"): the theme's own when it has one, else
+ * The inks of the panels and buttons (`styles/14-design.css`, "Panels…"): the theme's own when it has one, else
  * the page's, each made to read on the panel's two grounds. A ground and its inks go together:
  * whatever is drawn on a panel takes these.
  */

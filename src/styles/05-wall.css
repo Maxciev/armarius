@@ -1,0 +1,388 @@
+/* The wall of covers (grouped, while it opens, while it scrolls, books not come yet), then the Series, Authors and Tags pages. */
+
+/* ---------- Covers ---------- */
+.cover-grid {
+  position: relative;
+  flex: none;
+}
+
+.cover-row {
+  position: absolute;
+  top: 0;
+  inset-inline-start: 0;
+  width: 100%;
+  display: grid;
+}
+
+/* the wall grouped: each group's head (its name, how many books; a click folds it), and the head
+   of the group in sight kept at the top of the page while its books scroll */
+.wall-group-row {
+  position: absolute;
+  top: 0;
+  inset-inline-start: 0;
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  padding-bottom: var(--space-4);
+}
+.wall-group-head {
+  margin: 0;
+  font-size: var(--text-l);
+  font-weight: 600;
+  min-width: 0;
+}
+.group-fold {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-4);
+  max-width: 100%;
+  padding: var(--space-2) var(--space-5);
+  border: 1px solid transparent;
+  border-radius: var(--radius-m);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.group-fold:hover {
+  background: var(--surface-2);
+}
+.group-chevron,
+.group-count {
+  color: var(--muted);
+}
+.group-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.group-count {
+  font-size: var(--text-s);
+  font-weight: 400;
+}
+.group-stuck {
+  position: sticky;
+  /* (at the page's very top, over its padding, where the covers would show above it) */
+  top: calc(-1 * var(--space-16));
+  z-index: 3;
+  display: flex;
+  align-items: flex-end;
+  margin-inline: calc(-1 * var(--space-20));
+  padding: var(--space-16) var(--space-20) var(--space-4);
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+}
+/* on a bookcase the heads are labels, as the page's other words on the wood */
+:where(:root[data-skin]) .group-fold {
+  border-color: var(--surface-line-strong);
+  background: var(--surface);
+  box-shadow: var(--shadow-small);
+}
+:where(:root[data-skin]) .group-stuck {
+  border-bottom: none;
+  background: none;
+}
+
+/* the wall while the library opens: its rows, empty, no lower than the page (their shelves still
+   run out to the bookcase's uprights, on either side) */
+.empty-wall {
+  overflow-y: clip;
+}
+
+/* the books shown answer an older search while the new answer is awaited: dimmed, after a
+   moment, so that an answer that comes at once does not make the wall blink */
+:is(.cover-grid, .book-table)[data-awaited] {
+  opacity: 0.7;
+  transition: opacity var(--move-late);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.cover-grid, .book-table)[data-awaited] {
+    transition: none;
+  }
+}
+
+.book-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--cover-min, 132px), 1fr));
+  gap: var(--space-14) var(--space-10);
+}
+
+.book-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: start;
+  cursor: pointer;
+  min-width: 0;
+}
+
+.cover {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  border-radius: var(--radius-s);
+  overflow: hidden;
+  background: var(--line);
+  box-shadow: var(--shadow);
+  transition: transform var(--move);
+}
+
+.book-card:hover .cover,
+.book-card:focus-visible .cover {
+  transform: translateY(-3px);
+}
+
+/* while the wall scrolls, the covers passing under a still pointer neither lift nor show their
+   round mark (`CoverGrid`): each would be drawn apart from its row for a moment, and the frames
+   would wait on the GPU for it */
+.cover-grid[data-scrolling] .book-card {
+  pointer-events: none;
+}
+
+.cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.cover-missing {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-6);
+  text-align: center;
+  font-family: var(--font-title);
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.badge {
+  position: absolute;
+  inset-inline-start: 6px;
+  top: 6px;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-l);
+  background: rgba(28, 27, 25, 0.86);
+  color: #ffffff;
+  font-size: var(--text-s);
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.book-title {
+  font-weight: 600;
+  font-size: var(--text-m);
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* a book whose line has not come yet: a cover's shape and a line's, dimmed (session 25: the wall
+   holds the books' numbers and asks their lines as it scrolls, it never waits for them) */
+.book-place {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.book-place .cover {
+  box-shadow: none;
+  opacity: 0.5;
+}
+
+.book-place-line {
+  display: block;
+  width: 70%;
+  height: 0.8em;
+  border-radius: var(--radius-s);
+  background: var(--line);
+  opacity: 0.5;
+}
+
+.book-sub {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--muted);
+  font-size: var(--text-s);
+  margin-top: -4px;
+  min-width: 0;
+}
+
+.ellipsis {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------- Series ---------- */
+.series-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--space-10);
+}
+
+/* the Series and Authors pages: only the rows in view are drawn (see GroupGrid.tsx) */
+.group-grid {
+  position: relative;
+  flex: none;
+}
+
+.group-row {
+  position: absolute;
+  top: 0;
+  inset-inline-start: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.series-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  text-align: start;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-l);
+  padding: var(--space-8);
+  cursor: pointer;
+  min-width: 0;
+}
+
+.series-card:hover {
+  border-color: var(--line-strong);
+}
+
+.series-card .muted {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.series-name {
+  font-family: var(--font-title);
+  font-size: var(--text-xl);
+  font-weight: 600;
+  margin-top: var(--space-3);
+}
+
+.stack {
+  position: relative;
+  height: calc(var(--stack-w, 96px) * 1.5);
+}
+
+.stack img,
+.stack-empty {
+  position: absolute;
+  top: 0;
+  width: var(--stack-w, 96px);
+  height: calc(var(--stack-w, 96px) * 1.5);
+  object-fit: cover;
+  border-radius: var(--radius-s);
+  box-shadow: var(--shadow);
+  background: var(--line);
+}
+
+.stack-1 {
+  inset-inline-start: calc(var(--stack-w, 96px) * 0.52);
+  transform: rotate(calc(-1deg * var(--dir, 1))) scale(0.92);
+  transform-origin: bottom;
+}
+
+.stack-2 {
+  inset-inline-start: var(--stack-w, 96px);
+  transform: rotate(calc(5deg * var(--dir, 1))) scale(0.86);
+  transform-origin: bottom;
+}
+
+.stack-0 {
+  inset-inline-start: 0;
+}
+
+.lanes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-7);
+  margin-top: var(--space-4);
+}
+
+.lane {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+  padding-bottom: var(--space-7);
+  border-bottom: 1px solid var(--line);
+}
+
+.lane:last-child {
+  border-bottom: 0;
+}
+
+.lane-name {
+  flex: 0 0 200px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  font-weight: 600;
+}
+
+.lane-books {
+  flex: 1 1 400px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-5);
+}
+
+.lane-books img,
+.lane-empty {
+  width: 46px;
+  height: 69px;
+  object-fit: cover;
+  border-radius: var(--radius-s);
+  box-shadow: var(--shadow-small);
+}
+
+.lane-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: var(--text-s);
+  font-weight: 600;
+}
+
+.language {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.language select {
+  font: inherit;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-m);
+  padding: var(--space-4) var(--space-4);
+}

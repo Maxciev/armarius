@@ -1,0 +1,357 @@
+/* Covers enhanced in the background, books found in others, a book's page over the page it came from, the messages, the work under way, the folder watched. */
+
+/* ---------- Covers enhanced in the background ---------- */
+.enhance-bar {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-7);
+}
+.enhance-bar progress {
+  flex: 1 1 200px;
+  width: auto;
+}
+.enhance-bar .secondary {
+  margin-top: 0;
+  padding: var(--space-3) var(--space-6);
+}
+.book-enhance-free {
+  grid-column: 1 / -1;
+}
+.sort-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-7);
+}
+.sort-tools .secondary {
+  margin-top: 0;
+}
+/* the summary the book has and the one proposed, side by side, each in full */
+.summary-pair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+}
+.summary-pair .summary-preview {
+  flex: 1 1 320px;
+  margin-top: var(--space-6);
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+}
+
+/* ---------- Books found in others ---------- */
+.overlap-group {
+  display: grid;
+  gap: var(--space-5);
+}
+.overlap-whole {
+  display: flex;
+  gap: var(--space-7);
+  align-items: flex-start;
+}
+.overlap-cover {
+  flex: none;
+  width: 64px;
+  height: 96px;
+  object-fit: cover;
+  border-radius: var(--radius-s);
+}
+.overlap-cover-small {
+  width: 40px;
+  height: 60px;
+}
+.overlap-text {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.overlap-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-7);
+}
+.overlap-links .link:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+.overlap-parts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-5);
+}
+.overlap-parts li {
+  display: flex;
+  gap: var(--space-6);
+  align-items: flex-start;
+  padding: var(--space-5) var(--space-6);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-l);
+}
+
+/* ---------- A book's page, over the page it was opened from ---------- */
+.book-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  background: var(--bg);
+}
+/* what was just done, or could not be: said for a while at the bottom of the page, where no
+   title and no button of the page's head is, closed by its cross or by itself */
+.toast {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-6);
+  max-width: min(640px, calc(100% - 32px));
+  padding: var(--space-5) var(--space-6) var(--space-5) var(--space-8);
+  border-radius: var(--radius-l);
+  background: var(--ok-bg);
+  color: var(--ok-ink);
+  border: 1px solid var(--ok-ink);
+  box-shadow: var(--shadow);
+}
+.toast-close {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: var(--radius-round);
+  background: none;
+  color: inherit;
+  font-size: var(--text-xl);
+  line-height: 1;
+  cursor: pointer;
+}
+.toast-close:hover {
+  background: rgba(127, 127, 127, 0.25);
+}
+/* a failure, in the colours of an error (it stays longer, see `Messages.tsx`) */
+.toast.toast-failed {
+  background: var(--error-bg);
+  color: var(--error-ink);
+  border-color: var(--error-ink);
+}
+/* (always there, even empty, so that what comes into it is read out; it lets clicks through.
+   Raised above the bar of the books chosen and the reader's foot when they are there: `Messages.tsx`) */
+.said-place {
+  position: absolute;
+  inset: auto 0 var(--space-7);
+  z-index: 8;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+.said-place .toast {
+  pointer-events: auto;
+}
+/* one message: what it was about, the sentence, what the system said, what to do next */
+.said-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.said-about {
+  font-weight: 600;
+}
+.said-detail {
+  font-size: var(--text-m);
+  opacity: 0.85;
+  overflow-wrap: anywhere;
+}
+.said-next {
+  align-self: flex-start;
+  color: inherit;
+  text-decoration: underline;
+}
+/* what is being done in the background, at the bottom of the menu (`UnderWay.tsx`): one line for
+   one work, a list for several, and the library folder's state under them */
+.under-way {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5) var(--space-8) var(--space-4);
+  border-top: 1px solid var(--line-strong);
+  font-size: var(--text-m);
+}
+.work-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  /* (a heading for the reader of the screen, in the column's own type) */
+  font: inherit;
+  font-weight: 600;
+}
+.work-count {
+  min-width: 20px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-l);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--text-s);
+  line-height: 20px;
+  text-align: center;
+}
+.work-list {
+  display: grid;
+  gap: var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.work {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.work-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.work-what {
+  font-weight: 600;
+  min-width: 0;
+}
+.work-about,
+.work-step {
+  color: var(--muted);
+}
+/* (a title on one line; where the work is, whole) */
+.work-about {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.work-step {
+  overflow-wrap: anywhere;
+}
+.under-way .work-stop {
+  flex: none;
+  padding: var(--space-2) var(--space-5);
+  font-size: var(--text-s);
+}
+.work progress {
+  width: 100%;
+  height: 6px;
+  accent-color: var(--sidebar-accent, var(--accent));
+}
+/* the folder: a quiet line when it is watched, a coloured one when it is not as it should be */
+.work-folder {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-4);
+}
+.work-folder-state {
+  flex: 1 1 100%;
+  overflow-wrap: anywhere;
+}
+.work-folder-ok .work-folder-state {
+  color: var(--muted);
+}
+.work-folder-ok .work-folder-state::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-inline-end: var(--space-3);
+  border-radius: var(--radius-round);
+  background: var(--ok-ink);
+  vertical-align: 1px;
+}
+.work-folder-warn,
+.work-folder-error {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-m);
+}
+.work-folder-warn {
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+}
+.work-folder-error {
+  background: var(--error-bg);
+  color: var(--error-ink);
+}
+.under-way .work-read-again {
+  font-size: var(--text-s);
+  color: inherit;
+}
+/* the list of every message, opened from the button at the bottom of the menu */
+.said-list-box {
+  position: relative;
+  margin-bottom: var(--space-2);
+}
+.said-unseen {
+  min-width: 20px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-l);
+  background: var(--error-ink);
+  color: var(--error-bg);
+  font-size: var(--text-s);
+  font-weight: 600;
+  line-height: 20px;
+  text-align: center;
+}
+.said-list {
+  position: absolute;
+  inset-block-end: calc(100% + 6px);
+  inset-inline-start: 0;
+  z-index: 30;
+  display: grid;
+  gap: var(--space-5);
+  width: min(28rem, 86vw);
+  max-height: min(70vh, 36rem);
+  overflow-y: auto;
+  padding: var(--space-7);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-l);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+.said-list h2 {
+  margin: 0;
+  font-size: var(--text-l);
+}
+.said-list h2:focus {
+  outline: none;
+}
+.said-list ol {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.said-item {
+  display: flex;
+  gap: var(--space-5);
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-m);
+  background: var(--ok-bg);
+  color: var(--ok-ink);
+}
+.said-item-failed {
+  background: var(--error-bg);
+  color: var(--error-ink);
+}
+.said-time {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
+}
+.said-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  justify-content: flex-end;
+}
+.overlap-remove {
+  color: var(--error-ink);
+}

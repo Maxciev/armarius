@@ -1,0 +1,319 @@
+/* A book's page (its cover, "Change the cover…", its facts), a page that failed, light and dark, then the library as a table. */
+
+/* ---- One book ---- */
+.book-page {
+  display: grid;
+  grid-template-columns: minmax(180px, 280px) minmax(0, 1fr);
+  gap: var(--space-12) var(--space-16);
+  align-items: start;
+}
+@media (max-width: 760px) {
+  .book-page {
+    grid-template-columns: 1fr;
+  }
+}
+.book-side {
+  display: grid;
+  gap: var(--space-6);
+}
+.book-big-cover {
+  width: 100%;
+  max-width: 280px;
+  aspect-ratio: 2 / 3;
+  object-fit: contain;
+  object-position: top;
+  border-radius: var(--radius-m);
+}
+.book-side-actions {
+  display: grid;
+  gap: var(--space-4);
+  justify-items: stretch;
+  max-width: 280px;
+}
+/* "Change the cover…" by the cover it changes, "Delete the cover" beside it */
+.book-cover-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-6);
+  max-width: 280px;
+}
+.book-cover-actions .secondary {
+  margin-top: 0;
+}
+.book-main {
+  display: grid;
+  gap: var(--space-8);
+  min-width: 0;
+}
+.book-heading {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+.book-heading h1 {
+  margin: 0;
+}
+.book-authors {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-xl);
+}
+.book-facts {
+  margin: 0;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-3) var(--space-10);
+}
+.book-facts dt {
+  color: var(--muted);
+}
+.book-facts dd {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+}
+.book-identifiers {
+  font-size: var(--text);
+  overflow-wrap: anywhere;
+}
+.book-summary p {
+  margin: 0 0 var(--space-6);
+}
+.book-sources {
+  margin: 0;
+  padding-inline-start: var(--space-10);
+}
+.book-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-7) var(--space-10);
+}
+.book-field {
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+}
+.book-field-wide,
+.book-form-actions {
+  grid-column: 1 / -1;
+}
+.book-field input,
+.book-field textarea,
+.book-field select {
+  width: 100%;
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-m);
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+}
+.book-field textarea {
+  resize: vertical;
+}
+.book-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-5);
+}
+
+.book-covers {
+  display: grid;
+  gap: var(--space-7);
+  align-content: start;
+}
+.book-covers .section-head {
+  margin: 0;
+}
+.book-covers .section-head h2 {
+  margin: 0;
+}
+.book-covers-progress {
+  width: 100%;
+}
+.book-enhance {
+  display: grid;
+  gap: var(--space-5);
+  justify-items: start;
+  padding-top: var(--space-7);
+  border-top: 1px solid var(--line);
+}
+.book-enhance p {
+  margin: 0;
+}
+.book-enhance-run {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: var(--space-3) var(--space-7);
+  width: 100%;
+}
+.book-enhance-run progress {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+
+/* ---- A page that failed ---- */
+.crash {
+  display: grid;
+  gap: var(--space-6);
+  margin: var(--space-16) auto;
+  max-width: 40rem;
+}
+.crash h2,
+.crash p {
+  margin: 0;
+}
+
+/* ---- Light / dark ---- */
+.theme-switch {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+.theme-switch .secondary {
+  width: 100%;
+}
+.reader-family {
+  max-width: 28rem;
+}
+
+/* ---- The library as a table ---- */
+.table-columns {
+  margin-block-end: var(--space-5);
+}
+.table-columns summary {
+  cursor: pointer;
+  color: var(--muted);
+  width: fit-content;
+}
+.table-columns-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-10);
+  padding-block: var(--space-5) var(--space-2);
+}
+.table-columns-list label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  cursor: pointer;
+}
+.book-table {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-l);
+  background: var(--surface);
+}
+.book-table-head {
+  display: grid;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--line-strong);
+  border-radius: var(--radius-l) var(--radius-l) 0 0;
+}
+.table-head-cell {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+.table-head-cell > .table-cell {
+  flex: 1;
+}
+/* the edge between two columns: dragged to change their widths */
+.col-resize {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: -5px;
+  z-index: 1;
+  width: 10px;
+  cursor: col-resize;
+  touch-action: none;
+}
+.col-resize::after {
+  content: "";
+  position: absolute;
+  inset-block: 25%;
+  inset-inline-start: 4px;
+  width: 2px;
+  border-radius: var(--radius-s);
+  background: var(--line-strong);
+}
+.col-resize:hover::after,
+.col-resize:focus-visible::after {
+  inset-block: 0;
+  background: var(--accent);
+}
+.col-resize:focus-visible {
+  outline: none;
+}
+body.resizing-columns {
+  cursor: col-resize;
+  user-select: none;
+}
+.book-table-head .table-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--text);
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+}
+.book-table-head .table-cell:hover,
+.table-head-cell[aria-sort="ascending"] .table-cell,
+.table-head-cell[aria-sort="descending"] .table-cell {
+  color: var(--ink);
+}
+.table-arrow {
+  font-size: var(--text-xs);
+  color: var(--accent);
+}
+.book-table-body {
+  position: relative;
+}
+.book-table-row {
+  display: grid;
+  align-items: center;
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.book-table-row:hover,
+.book-table-row:focus-visible {
+  background: var(--surface-2);
+}
+/* a row whose line has not come yet: its place, ruled as the others */
+.book-table-place {
+  display: grid;
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  width: 100%;
+  border-bottom: 1px solid var(--line);
+}
+.table-cell {
+  padding: var(--space-4);
+  min-width: 0;
+}
+.book-table .table-number {
+  justify-content: flex-end;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}

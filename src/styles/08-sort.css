@@ -1,0 +1,572 @@
+/* "To organize": the batch, the list, "What changes" and "My choice", the covers proposed and shown in large, its bar. */
+
+/* ------------------------------------------------------------------ To sort */
+.sort-intro {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-5);
+}
+.sort-intro p {
+  margin: 0;
+  max-width: 70ch;
+}
+.batch-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.batch-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-6);
+  padding: var(--space-5) 0;
+  border-block-end: 1px solid var(--line);
+}
+.batch-main {
+  flex: 1 1 260px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.batch-name {
+  font-weight: 600;
+}
+.sort-head {
+  align-items: flex-end;
+}
+.sort-head h1 {
+  margin: var(--space-1) 0 0;
+}
+.sort-head p {
+  margin: var(--space-1) 0 0;
+}
+.sort-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+.sort-layout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-10);
+}
+.sort-queue {
+  flex: 0 1 300px;
+  min-width: 240px;
+  position: sticky;
+  top: 0;
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+  padding: var(--space-6);
+}
+/* a narrow window: the list goes above the book, and no longer follows the scrolling over it */
+@media (max-width: 1170px) {
+  .sort-queue {
+    position: static;
+    flex-basis: 100%;
+    max-height: 260px;
+  }
+}
+.sort-queue ul {
+  list-style: none;
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.queue-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  padding: var(--space-3) var(--space-4);
+  border: 0;
+  border-radius: var(--radius-l);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.queue-item:hover {
+  background: var(--surface-2);
+}
+.queue-item.active {
+  --ink: var(--sidebar-ink);
+  --muted: var(--sidebar-muted);
+  background: var(--sidebar);
+  color: var(--ink);
+}
+.queue-item img,
+.queue-noimg {
+  flex: none;
+  width: 32px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: var(--radius-s);
+  background: var(--surface-2);
+}
+.queue-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.queue-title {
+  font-weight: 600;
+}
+.queue-status {
+  flex: none;
+  font-size: var(--text-s);
+  font-weight: 600;
+  color: var(--muted);
+}
+.queue-status.status-validated {
+  color: var(--ok-ink);
+}
+.queue-status.status-pending {
+  color: var(--warn-ink);
+}
+.sort-book {
+  flex: 999 1 560px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+.sort-book h3 {
+  margin: 0 0 var(--space-5);
+  font-family: var(--font-title);
+  font-size: var(--text-xl);
+  font-weight: 600;
+}
+.book-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-10);
+  align-items: flex-start;
+}
+.book-cover {
+  flex: none;
+  width: 120px;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border-radius: var(--radius-m);
+  box-shadow: var(--shadow);
+}
+.book-nocover {
+  display: block;
+  background: var(--surface-2);
+  border: 1px dashed var(--line-strong);
+}
+.book-head-text {
+  flex: 1 1 300px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.book-head-text h2 {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: var(--title);
+  font-weight: 600;
+}
+.book-head-text p {
+  margin: 0;
+}
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.sort-flags {
+  background: var(--warn-bg);
+  border-color: transparent;
+  color: var(--warn-ink);
+}
+.sort-flags ul,
+.sort-notes {
+  margin: 0;
+  padding-inline-start: var(--space-10);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.title-options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.title-option {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-4);
+  cursor: pointer;
+}
+.changes-scroll {
+  overflow-x: auto;
+}
+.changes {
+  width: 100%;
+  min-width: 640px;
+  border-collapse: collapse;
+}
+.changes th,
+.changes td {
+  padding: var(--space-5) var(--space-4);
+  border-block-end: 1px solid var(--line);
+  text-align: start;
+  vertical-align: top;
+}
+.changes thead th {
+  font-size: var(--text-s);
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.changes input[type="radio"] {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: var(--space-1) 0 0;
+  accent-color: var(--accent);
+}
+.changes tbody th {
+  font-weight: 600;
+  white-space: nowrap;
+}
+/* each value can be clicked to be the one kept: the book's, the proposal's, or one typed */
+.changes label.keep {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+  cursor: pointer;
+}
+.changes .col-current,
+.changes tr.same .col-proposed {
+  color: var(--muted);
+}
+.changes tr.changed .col-proposed,
+.changes tr.refused .col-current {
+  font-weight: 600;
+  color: inherit;
+}
+.changes tr.refused .col-proposed,
+.changes tr.own:not(.same) .col-proposed {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+/* "My choice" takes the room its text needs: the widest column, never under some 28 letters */
+.changes .col-own {
+  width: 40%;
+  min-width: 28ch;
+}
+.own-editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+.own-editor input,
+.own-editor textarea,
+.own-editor select {
+  width: 100%;
+  font: inherit;
+  font-weight: 600;
+}
+/* a summary is read as text, not as one value */
+.own-editor .own-summary {
+  min-width: 28ch;
+  font-weight: normal;
+  resize: vertical;
+}
+/* a value of one line on as many lines as it needs (`GrowingLine`) */
+.own-editor .own-line {
+  min-width: 0;
+  resize: none;
+  overflow: hidden;
+  overflow-wrap: break-word;
+}
+/* the name on the whole width, its number under it */
+.own-series {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.own-series .own-line {
+  flex: 1 1 100%;
+}
+/* "12.5" read whole, with room for the caret */
+.own-series .own-index {
+  flex: 0 0 auto;
+  width: calc(6ch + 2 * var(--space-5));
+  min-width: calc(6ch + 2 * var(--space-5));
+}
+.own-editor [aria-invalid="true"] {
+  border-color: var(--error-ink);
+}
+.own-error {
+  color: var(--error-ink);
+}
+.summary-preview {
+  margin-top: var(--space-6);
+  padding: var(--space-6) var(--space-8);
+  border-radius: var(--radius-l);
+  background: var(--surface-2);
+  max-width: 75ch;
+}
+.summary-preview p {
+  margin: 0 0 var(--space-4);
+}
+.cover-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  gap: var(--space-7);
+}
+/* a cover among others: its picture opens it in large, the words under it choose it */
+.cover-cell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-l);
+  background: var(--surface);
+}
+/* a chosen ground has its own ink: the size and the source under the cover read on it */
+.cover-cell[data-chosen] {
+  --ink: var(--ok-ink);
+  --muted: var(--ok-ink);
+  --accent: var(--ok-ink);
+  --accent-ink: var(--ok-bg);
+  border: 2px solid var(--accent);
+  background: var(--ok-bg);
+  color: var(--ink);
+  padding: var(--space-3);
+}
+.cover-zoom {
+  display: block;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-m);
+  background: none;
+  line-height: 0;
+  cursor: zoom-in;
+}
+.cover-zoom:disabled {
+  cursor: default;
+}
+.cover-zoom:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.cover-zoom:hover:not(:disabled) img {
+  filter: brightness(1.07);
+}
+.cover-cell .cover-zoom {
+  width: 100%;
+}
+.cover-cell .cover-zoom img,
+.cover-cell .cover-zoom .book-nocover {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border-radius: var(--radius-s);
+}
+.cover-choice {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-1);
+  border: 0;
+  border-radius: var(--radius-m);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.cover-fixed {
+  cursor: default;
+}
+.cover-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--accent);
+  font-size: var(--text-m);
+  font-weight: 600;
+}
+.cover-pick::before {
+  content: "";
+  box-sizing: border-box;
+  width: 13px;
+  height: 13px;
+  border: 2px solid var(--accent);
+  border-radius: var(--radius-round);
+}
+.cover-choice[aria-checked="true"] .cover-pick::before {
+  background: var(--accent);
+  box-shadow: inset 0 0 0 2px var(--ok-bg);
+}
+.cover-choice:hover .cover-pick {
+  text-decoration: underline;
+}
+.cover-made {
+  color: var(--accent);
+}
+.book-side > .cover-zoom {
+  width: 100%;
+  max-width: 280px;
+}
+.book-cover-size {
+  margin: 0;
+}
+
+/* covers in large, over the whole window */
+.viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  background: #12110f;
+  color: #f1ede6;
+}
+.viewer-bar [aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--ok-bg);
+  color: var(--ok-ink);
+}
+.viewer-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  padding: var(--space-5) var(--space-8);
+}
+.viewer-hint {
+  flex: 1;
+  color: #bdb7ab;
+  text-align: center;
+}
+.viewer-panes {
+  display: flex;
+  flex: 1;
+  gap: var(--space-8);
+  min-height: 0;
+  padding: 0 var(--space-8);
+}
+.viewer-pane {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+  margin: 0;
+  padding-bottom: var(--space-6);
+}
+.viewer-frame {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: var(--radius-m);
+  cursor: pointer;
+}
+.viewer-frame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: center / contain no-repeat;
+}
+.viewer-zoomed {
+  overflow: auto;
+}
+.viewer-caption {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.viewer-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-6);
+  min-height: 36px;
+}
+.viewer-what {
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: var(--space-5);
+}
+.viewer-count {
+  color: #bdb7ab;
+}
+.viewer-step {
+  min-width: 40px;
+  font-size: var(--text-xxl);
+  line-height: 1;
+}
+[dir="rtl"] .viewer-step span {
+  display: inline-block;
+  transform: scaleX(-1);
+}
+.cover-links {
+  margin: var(--space-6) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.sort-actions {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-6);
+  padding: var(--space-7) var(--space-10);
+  border-radius: var(--radius-l);
+  background: var(--ink);
+  color: var(--bg);
+}
+.sort-actions > div {
+  display: flex;
+  gap: var(--space-5);
+}
+/* (the bar's own ink, not the panel's a button takes on a bookcase) */
+.sort-actions .secondary {
+  background: transparent;
+  color: inherit;
+  border-color: currentColor;
+}
+.sort-actions .primary {
+  background: var(--bg);
+  color: var(--ink);
+}
+.small {
+  font-size: var(--text-s);
+}
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
+}
+.section-head h3 {
+  margin: 0;
+}

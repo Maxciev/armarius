@@ -1,0 +1,86 @@
+/* The named values: the light theme's colours, the typefaces, the sizes of text, the roundings, the spaces, the movements. */
+
+:root {
+  --bg: #f4f1ec;
+  --sidebar: #ebe6de;
+  --surface: #ffffff;
+  --surface-2: #f7f4ef;
+  --ink: #1c1b19;
+  --muted: #6b675f;
+  --line: #e3ded5;
+  --line-strong: #d5cec2;
+  --accent: #0b6e4f;
+  --accent-ink: #ffffff;
+  --ok-bg: #e3f1ec;
+  --ok-ink: #0a5c42;
+  --warn-bg: #fbefdc;
+  --warn-ink: #8a4a00;
+  --error-bg: #f8e4e2;
+  --error-ink: #8f2119;
+  --shadow: 0 3px 12px rgba(28, 27, 25, 0.18);
+  color-scheme: light;
+  /* the inks of the column (a theme sets its own, themes.ts) and of the page, by name: a ground
+     drawn in the column's colour away from it, or in the page's on the column, takes them */
+  --sidebar-ink: var(--ink);
+  --sidebar-muted: var(--muted);
+  --sidebar-line: var(--line);
+  --page-ink: var(--ink);
+  --page-muted: var(--muted);
+
+  /*
+   * The named values: every size of text, rounding, space, transition and shadow of this sheet
+   * is one of these (src/named.test.ts counts those that are not). A theme can set them, as it
+   * sets its colours (themes.ts, "shape"). A rule takes the nearest; a new value needs a reason.
+   */
+
+  /* The interface's typeface is the system's own, asked for by name: Segoe UI on Windows,
+     San Francisco on a Mac, the desktop's on Linux. Nothing to ship, every script of the 17
+     languages covered. The titles ask for Literata, but it is loaded inside the reader only
+     (readingPage.ts): in the window they are in Georgia, unless Literata is installed. */
+  --font-ui: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", sans-serif;
+  --font-title: "Literata", Georgia, "Times New Roman", serif;
+  --font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+
+  /* seven sizes of text, and two of titles */
+  --text-xs: 11px; /* a small label: "new", "soon" */
+  --text-s: 12px; /* the lines under a title, a badge, a count */
+  --text-m: 13px; /* a book's facts, a menu's notes */
+  --text: 14px; /* the text of the window */
+  --text-l: 16px; /* a lead under a page's title */
+  --text-xl: 18px; /* a card's title */
+  --text-xxl: 22px; /* a section's title */
+  --title: 26px; /* a book's title on its page */
+  --title-page: 36px; /* a page's title */
+
+  /* three roundings, and the two shapes that are not sizes */
+  --radius-s: 4px; /* covers, small marks */
+  --radius-m: 8px; /* buttons, fields, menus */
+  --radius-l: 12px; /* panels, cards, dialogs */
+  --radius-pill: 999px;
+  --radius-round: 50%;
+
+  /* the spaces: one scale, in steps of 2 pixels (--space-n is n × 2px) */
+  --space-1: 2px;
+  --space-2: 4px;
+  --space-3: 6px;
+  --space-4: 8px;
+  --space-5: 10px;
+  --space-6: 12px;
+  --space-7: 14px;
+  --space-8: 16px;
+  --space-10: 20px;
+  --space-12: 24px;
+  --space-14: 28px;
+  --space-16: 32px;
+  --space-20: 40px;
+  --space-28: 56px;
+
+  /* two transitions: at once, and after a moment (what shows under the pointer only if it stays) */
+  --move: 0.15s ease;
+  --move-late: 0.15s ease 0.3s;
+
+  /* the shadows of what stands above the page (--shadow, set with the colours, for menus and
+     panels), of a small thing on the page, and of a dialog; the bookcase's own are drawn with it */
+  --shadow-small: 0 1px 4px rgba(28, 27, 25, 0.25);
+  --shadow-high: 0 20px 60px rgba(0, 0, 0, 0.45);
+}
