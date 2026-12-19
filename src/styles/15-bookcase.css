@@ -16,6 +16,10 @@
 .cover-grid {
   --shelf-depth-h: 16px; /* the top of a shelf, seen from above */
   --shelf-front-h: 26px;
+  /* a book's title and series stand under its cover, before the board: they belong to the book
+     above them, not to the row below. The room they take is `TEXT_HEIGHT` (CoverGrid.tsx), with
+     the card's gap */
+  --shelf-under: calc(58px + var(--space-4));
 }
 .cover-grid.shelves {
   isolation: isolate;
@@ -25,8 +29,8 @@
   position: absolute;
   inset-inline-start: calc(-1 * var(--case-pad));
   inset-inline-end: calc(var(--upright) - var(--case-pad));
-  /* the covers stand a little behind the shelf's front edge */
-  top: calc(var(--cover-height) - var(--shelf-depth-h) + 5px);
+  /* its top just under the cover's title and series (two lines of title and one of series) */
+  top: calc(var(--cover-height) + var(--shelf-under));
   height: calc(var(--shelf-depth-h) + var(--shelf-front-h));
   clip-path: polygon(var(--case-depth) 0, calc(100% - var(--case-depth)) 0, 100% var(--shelf-depth-h), 100% 100%, 0 100%, 0 var(--shelf-depth-h));
   background:
@@ -56,13 +60,14 @@
   z-index: -1;
   inset-inline-start: calc(-1 * var(--case-pad));
   inset-inline-end: calc(var(--upright) - var(--case-pad));
-  top: calc(var(--cover-height) + 5px + var(--shelf-front-h));
+  top: calc(var(--cover-height) + var(--shelf-under) + var(--shelf-depth-h) + var(--shelf-front-h));
   height: 60px;
   background: linear-gradient(to bottom, rgba(0, 0, 0, 0.46), rgba(0, 0, 0, 0.16) 30%, rgba(0, 0, 0, 0));
   pointer-events: none;
 }
-.cover-grid.shelves .book-card .cover {
-  margin-bottom: var(--space-20);
+/* the shelf's room, under the words (the home page's rows grow by it) */
+.cover-grid.shelves .book-card {
+  padding-bottom: var(--space-20);
 }
 /* the covers cast their shadow away from the light, on the back and on the shelf */
 :root[data-furniture="wood"] .cover-grid.shelves .book-card .cover,
@@ -137,15 +142,12 @@
     linear-gradient(var(--shelf-front), var(--shelf-front)) 0 var(--shelf-depth-h) / 100% 100% no-repeat,
     var(--shelf-top);
 }
-/* on steel the covers stand further back, and the polished top mirrors them faintly */
+/* on steel the shelf's lip is thin: it stands a little lower under the words */
 :root[data-furniture="metal"] .cover-grid.shelves .cover-row::before {
-  top: calc(var(--cover-height) - var(--shelf-depth-h) + 11px);
-}
-:root[data-furniture="metal"] .cover-grid.shelves .book-card .cover {
-  -webkit-box-reflect: below 0 linear-gradient(to bottom, rgba(255, 255, 255, 0) calc(100% - 11px), rgba(255, 255, 255, 0.32));
+  top: calc(var(--cover-height) + var(--shelf-under) + 6px);
 }
 :root[data-furniture="metal"] .cover-grid.shelves .cover-row::after {
-  top: calc(var(--cover-height) + 11px + var(--shelf-front-h));
+  top: calc(var(--cover-height) + var(--shelf-under) + 6px + var(--shelf-depth-h) + var(--shelf-front-h));
   height: 34px;
   background: linear-gradient(to bottom, rgba(0, 0, 0, 0.36), rgba(0, 0, 0, 0));
 }
@@ -166,7 +168,7 @@
 /* paper: no furniture, a printer's rule under each row, thick and thin, in the theme's red (its accent) */
 :root[data-furniture="paper"] .cover-grid.shelves .cover-row::before {
   inset-inline: 0;
-  top: calc(var(--cover-height) + 12px);
+  top: calc(var(--cover-height) + var(--shelf-under) + 6px);
   height: 5px;
   clip-path: none;
   background: linear-gradient(to bottom, var(--accent) 0 2px, rgba(0, 0, 0, 0) 2px 3px, var(--accent) 3px 4px, rgba(0, 0, 0, 0) 4px);
