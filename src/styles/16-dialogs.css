@@ -200,7 +200,7 @@
     0 0 7px var(--bg),
     0 0 12px var(--bg);
 }
-:root[data-back="pattern"] main :is(.chip, .secondary, .primary, .panel, .search, .pill, .import-bar, .watch-bar, .cover-cell, .book-table, .dup-book) {
+:root[data-back="pattern"] main :is(.chip, .primary, .panel, .search, .pill, .import-bar, .watch-bar, .cover-cell, .book-table, .dup-book, .convert-panel summary) {
   text-shadow: none;
 }
 /* under each cover, its title and series on a small label of the ground, like a card on a shelf */
