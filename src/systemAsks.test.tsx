@@ -64,14 +64,13 @@ describe("the system's contrast", () => {
 describe("the movement", () => {
   it("is in the named transition, and none when the system asks for less", () => {
     for (const [rule, name] of [
-      ["main.content > \\*", "page-in"],
       ["\\.book-layer", "book-open"],
       ["\\.book-card\\[data-back\\] \\.cover", "book-back"],
     ]) {
       expect(css, name).toMatch(new RegExp(`${rule} \\{[^}]*animation: ${name} var\\(--move\\)`));
     }
     const still = [...css.matchAll(/@media \(prefers-reduced-motion: reduce\) \{([\s\S]*?\n)\}/g)].map((m) => m[1]).join("\n");
-    for (const rule of ["main.content > *", ".book-layer", ".book-card[data-back] .cover"]) expect(still, rule).toContain(rule);
+    for (const rule of [".book-layer", ".book-card[data-back] .cover"]) expect(still, rule).toContain(rule);
   });
 });
 

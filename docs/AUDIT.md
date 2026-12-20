@@ -1127,8 +1127,8 @@ Made to cut the way from 0.8 to 0.9 into its sessions, on `main` at `1a661c4` (v
 | Settings is 6,763 px long, eight windows, with 137 controls; the first screen is some thirty swatches | `SettingsPage.tsx` | 50 (**done**) |
 | A book's page: "Edit" and "Read" are both drawn as the main button; "Attach a file…" and "Convert" sit unaligned in the facts; a tag does nothing when clicked, though each has its page since session 36; identifiers are raw ("isbn: 978…") | `BookPage.tsx:485-515`, `:724`, `:742` | 49 (**done**) |
 | "To organize" offers everyone "a batch prepared outside Armarius (a folder containing “cand”)", which only the reference scripts make | `SortPage.tsx`, `sort.bridge` in the 17 languages | 51 (**done**) |
-| When a page is changed from the menu the focus falls on the body: the keyboard starts again from the top **[seen]** | `App.tsx`, `useNavigation.ts` | 56 |
-| The focus kept inside a dialog is written five times | `EditDialog`, `MergeDialog`, `TagsPage`, `WallpaperImport`, `CoverViewer` | 56 |
+| When a page is changed from the menu the focus falls on the body: the keyboard starts again from the top **[seen]** | `App.tsx`, `useNavigation.ts` | 56 (**done**) |
+| The focus kept inside a dialog is written five times | `EditDialog`, `MergeDialog`, `TagsPage`, `WallpaperImport`, `CoverViewer` | 56 (**done**) |
 | The titles ask for Literata and are drawn in Georgia, which a Linux desktop seldom has. Literata's bold Latin file is 22 kB | `--font-title` in `src/styles/01-values.css` (`App.css` until session 47) | 48 (**done**) |
 | Every session that draws writes in one stylesheet of 5,197 lines: two names met there unseen (this table's first line), and no two such sessions can run side by side | `src/App.css` | 47 (**done**) |
 | Small words (the journal, "Version 0.8.0"): straight apostrophes in French, "Grouper par:" with no space, "1Mo" beside "924 ko", the languages as codes when two books are compared | `fr.json`, `FolderFound.tsx` | 42 (**done**) |
@@ -1206,7 +1206,7 @@ The rules:
 | 53 | The bookcase readable (**done**, 2026-12-19: the title under the cover, before the board) | `themes.ts`, `textures.ts`, the bookcase's styles | 48 |
 | 54 | Sharp covers (**done**, 2026-12-19) | `library.rs`, `folder/index.rs`, `lib.rs`, `src/library.ts`, `BookCard.tsx` | 44, 45 |
 | 55 | Narrow windows (**done**, 2026-12-19) | `Sidebar.tsx`, `BookTable.tsx`, `LibraryPage.tsx` (the head), their styles | 48 |
-| 56 | The keyboard, the screen readers, the movement | a new `Dialog.tsx` and the five dialogs, `App.tsx`, `useNavigation.ts` | 49 to 52, 55 |
+| 56 | The keyboard, the screen readers, the movement (**done**, 2026-12-20) | a new `Dialog.tsx` and the five dialogs, `App.tsx`, `useNavigation.ts` | 49 to 52, 55 |
 | 57 | Version 0.9 published | the version, the run, the documents | everything above |
 | L | Linux built (described under version 0.8) | `.github/workflows/`, `release.mjs`, `tauri.conf.json` | kept for the end, by the maintainer's decision (2026-12-18) |
 | R | The reader's three rough edges, on the maintainer's word only (given on 2026-12-20) (**done**, 2026-12-20) | `BookReader.tsx`, `Layers.tsx`, `reading.ts` | 48 |
@@ -1460,6 +1460,8 @@ Done when: each page was looked at at 900 by 600, 1,100 and 1,280, in English, G
 - A little movement, with the named transitions: a cover that becomes the book's page and back, a page giving way to another; none when the system asks for less, and none that makes a gesture wait.
 
 Done when: the run's gestures are made with the keyboard alone in a test of the window; Narrator was listened to on five pages, or the journal says it was not; a page comes as fast as before, by `window-run`.
+
+**Done on 2026-12-20** (see the journal, "The keyboard, the screen readers, the movement"). **One dialog**, `Dialog.tsx` (`useDialog` under it): the focus goes in, round with Tab, back to its opener; Escape closes it alone; named by its title. `EditDialog`, `MergeDialog`, the tag's renaming, `WallpaperImport` and `CoverViewer` use it; the context menu, the palette and "Filters" keep theirs (menus, a combo box). **The page changed** (`pageFocus.ts`): the focus on its title once drawn, back from a book on its cover, a book's tab on the reader's title; never taken from the search box. Found on the way: "Sort by" and "Group by" opened by the keyboard gave the focus to nothing. **The system's contrast**: `prefers-contrast: more` and forced colours set the high contrast (Settings' box unchanged); under forced colours what a ground said is said by a line in the system's colours. **The readers' dots** each carry a letter of their own (`readerLetters`), and a cover says its readers to a screen reader. **The movement**: a book's page grows from its cover and goes back to it, none under reduced motion; **a page giving way to another was left out**, as it cost the Library a frame of 8.3 ms in the window. **Held**: `keyboard.test.tsx` (the run's gestures with the keyboard alone, in `<App />` drawn by jsdom, which is the test of the window taken), `dialog.test.tsx`, `systemAsks.test.tsx`. **Timed** (`window-run time`, four lines added, 1,000 books, 2×, `main` before and after): the start, Series, the Library, a book's page and back as before. **Narrator was not listened to**, on any page; forced colours not seen drawn; the application's own window not driven by the keyboard; Arabic, Hebrew, a Mac and Linux not tried.
 
 ### 57. Version 0.9 published
 

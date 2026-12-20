@@ -107,19 +107,15 @@ button {
   margin-block-start: 0;
 }
 
-/* ---- The movement (session 56): a page giving way to another, a cover becoming its book's page
-   and the book's page going back to its cover. Each in the named transition, played as the new
-   one is drawn: nothing waits for it, and every control can be pressed at once. None when the
-   system asks for less. */
+/* ---- The movement (session 56): a cover becoming its book's page and the book's page going back
+   to its cover, in the named transition, played as the new one is drawn: nothing waits for it, and
+   every control can be pressed at once. None when the system asks for less. A page fading in as
+   another gave way was tried and left out: in the window built for release it cost the Library a
+   frame (the journal, 2026-12-20). */
 /* a page's title given the keyboard when the page came (pageFocus.ts): ringed a little apart */
 h1[tabindex="-1"]:focus-visible {
   outline-offset: var(--space-2);
   border-radius: var(--radius-s);
-}
-@keyframes page-in {
-  from {
-    opacity: 0.4;
-  }
 }
 @keyframes book-open {
   from {
@@ -132,15 +128,11 @@ h1[tabindex="-1"]:focus-visible {
     transform: scale(1.06);
   }
 }
-main.content > * {
-  animation: page-in var(--move);
-}
 /* (.book-layer's own is with its block, in 13-messages.css) */
 .book-card[data-back] .cover {
   animation: book-back var(--move);
 }
 @media (prefers-reduced-motion: reduce) {
-  main.content > *,
   .book-layer,
   .book-card[data-back] .cover {
     animation: none;
