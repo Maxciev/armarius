@@ -1158,8 +1158,8 @@ Nothing is proposed beyond the four promises. What is missing to keep them, in t
 
 | What | Why it counts | Where |
 |---|---|---|
-| The update seen working, on Windows and on a Mac | a version that cannot be replaced cannot be put right | the maintainer, once 0.8.1 is published (it was built locally only, 2026-12-18) |
-| Ten testers with libraries unlike the maintainer's | every fault real use found, no reading had found | the maintainer, with 0.8.1 |
+| The update seen working, on Windows and on a Mac | a version that cannot be replaced cannot be put right | the maintainer, once 0.9.0 is published (0.8.1 and 0.9.0 were built locally only, 2026-12-18 and 2026-12-20; 0.8.1 will not be published on its own) |
+| Ten testers with libraries unlike the maintainer's | every fault real use found, no reading had found | the maintainer, with 0.9.0 |
 | A look that is chosen, not inherited | "beautiful" has had no session of its own | 0.9, sessions 47 and 48 |
 | Four places made simple | a newcomer meets them all in the first hour | 0.9, sessions 49 to 52 |
 | The bookcase readable | it is what nothing else has, and it tires the eye today | 0.9, session 53 |
@@ -1207,7 +1207,7 @@ The rules:
 | 54 | Sharp covers (**done**, 2026-12-19) | `library.rs`, `folder/index.rs`, `lib.rs`, `src/library.ts`, `BookCard.tsx` | 44, 45 |
 | 55 | Narrow windows (**done**, 2026-12-19) | `Sidebar.tsx`, `BookTable.tsx`, `LibraryPage.tsx` (the head), their styles | 48 |
 | 56 | The keyboard, the screen readers, the movement (**done**, 2026-12-20) | a new `Dialog.tsx` and the five dialogs, `App.tsx`, `useNavigation.ts` | 49 to 52, 55 |
-| 57 | Version 0.9 published | the version, the run, the documents | everything above |
+| 57 | Version 0.9 published (**built locally**, 2026-12-20; publishing waits for the maintainer) | the version, the run, the documents | everything above |
 | L | Linux built (described under version 0.8) | `.github/workflows/`, `release.mjs`, `tauri.conf.json` | kept for the end, by the maintainer's decision (2026-12-18) |
 | R | The reader's three rough edges, on the maintainer's word only (given on 2026-12-20) (**done**, 2026-12-20) | `BookReader.tsx`, `Layers.tsx`, `reading.ts` | 48 |
 
@@ -1466,6 +1466,23 @@ Done when: the run's gestures are made with the keyboard alone in a test of the 
 ### 57. Version 0.9 published
 
 As session 41. `window-run pages` takes its pictures in the light theme, the dark and the oak bookcase, and at 900 by 600; each is looked at. The website's pictures are made again. The list of what only the maintainer can try is written anew, ten lines at most.
+
+**Built locally on 2026-12-20, not published**, by the maintainer's decision of that day (see the journal, "Version 0.9.0, built here"). The version is 0.9.0 in the four files (`release.mjs prepare`, no tag). 0.8.1 was never published: 0.9.0 is what 0.8.0's users will be offered, with all 0.8.1 brought. `window-run pages` brought to 0.9 (Settings in parts, a format converted from its file's "⋯", the renaming in "My library") and given `--theme` and `--size`. It passes in light and dark (53 pictures each) and at 900 by 600 (the pages and four gestures; the edit at once, two books made one and the wall grouped do not pass there, the run's Ctrl+click choosing no book at that size), the two drag steps left out in all: the debugging port's drag hung the first light run. **On the oak bookcase the port gives no picture and takes no press** (session 52's block; here the page's and the column's textures together, neither alone): the run stops at its second step, and the oak's 21 pages were taken in the window by clicks made in the page, pictured by PrintWindow. The drag with the system's mouse (`window-run drag`) was refused, Windows not bringing the window to the front while the computer was in use. Every picture looked at: nothing new wrong; five small things noted in the journal (a book added said twice, the conversion's message over the reader, a Shift+click at 900 that selects words, "(2)" in the comparison, two lines on a book's page at 900), none mended. The website's 20 pictures made again (light and dark, English and French), in `armarius-site` on a branch, not pushed. The installer: `D:/Armarius/work/s57/installer/` (its name, size, SHA-256 and commit in the pull request). **Not done**: `time`, `memory` and `measure` against 0.8.0; the update from 0.8.0; Narrator; a real library; a Mac and Linux.
+
+What only the maintainer can try on 0.9.0, installed by hand over the 0.8.1 of session 46b (its installer, without uninstalling); copy `%APPDATA%\app.armarius` first. Each line says what to do, then what to look for.
+
+1. **The update over 0.8.1, then over 0.8.0** (on the other computer, or after reinstalling 0.8.0): Settings › About says "Version 0.9.0"; the library opens at once, same books, same covers, nothing read again (the bottom of the menu says nothing of it).
+2. **The memory**: the real library, the wall to its end and back, the Task Manager's group (0.8.1: 798 MB, the budget 700; sharp covers may add some). Say the group and Armarius's own line.
+3. **The look**: light, dark and light oak on the real library at 2×; the window narrowed to its smallest (900 by 600): the menu as icons, the Library's head on one line, the table readable.
+4. **The first minute**, on a copy of the calibre library opened as another library (Settings › My library, "Choose another folder…"): it is proposed or found at once, the books shown as they come, a bookcase chosen meanwhile.
+5. **"To organize" for real**: a batch fetched from the internet on ten books, "Accept the N certain", one book's "My choice", then "Take the books back".
+6. **Two books made one** (never tried by hand): two books chosen, the right-click menu's "Make these two books one…", the comparison in words, then Ctrl+Z.
+7. **A cover dragged** onto a shelf and onto the e-reader, with the mouse and with the touchpad (the debugging port's drag hung here; the system's mouse was refused here).
+8. **The reader**: three books open, the library and back (each at its page at once), F11 and Escape, margins and line spacing.
+9. **The keyboard and the screen**: Tab through the Library, E on five books chosen, Escape; Narrator on five pages; Windows' contrast theme (forced colours) on: every word and every chosen state seen.
+10. **Once published**: 0.8.0 installed updates itself to 0.9.0 (at its start, or Settings), and a Mac (0.8.0 updated, and the disk image on a Mac that never had Armarius).
+
+**Left to publish**, each on the maintainer's word: the release workflow run by hand on `main` (Windows and the Mac, signed and notarized); that build tried; the tag `v0.9.0` on that commit; `node scripts/release.mjs publish 0.9.0 --run <id> --notes "…"` with the notes of the journal (the update key's password is the maintainer's); the branch `v0.9-shots` of `armarius-site` merged, the website's line, `node build.mjs`, `dist/` uploaded; the update from 0.8.0 seen working; the call for testers brought up to date and sent.
 
 ### R. The reader's three rough edges
 

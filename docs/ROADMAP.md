@@ -79,8 +79,8 @@ Version 1.0 makes four promises: no book is lost and every failure is said; 100,
 | 0.6 | Nothing is lost, everything is said | published 2026-12-07 |
 | 0.7 | Fast at 100,000 | published 2026-12-11 |
 | 0.8 | Everyday gestures | published 2026-12-15 |
-| 0.8.1 | What 0.8.0 left: the search, the memory, the drag, what shows wrongly | built locally 2026-12-18, to be published (46) |
-| **0.9** | **Beautiful, and for everyone** | sessions 47 to 57 |
+| 0.8.1 | What 0.8.0 left: the search, the memory, the drag, what shows wrongly | built locally 2026-12-18, not published on its own: comes with 0.9.0 (46) |
+| **0.9** | **Beautiful, and for everyone** | built locally 2026-12-20, to be published (57) |
 | 0.9.1 | What the maintainer noted for after 0.9: the reader's books seen, more themes, a connector for an assistant | noted 2026-12-19, not cut into sessions |
 | 1.0 | Three systems, tried for real | "macOS and Linux", "Before it is called 1.0", the website, the trademark |
 
@@ -92,7 +92,7 @@ Before testers are called (sessions 42 to 46, and N1 to N4). The ten points the 
 
 Then what the review found:
 
-1. Published (46). Built on the maintainer's computer on 2026-12-18 and not published, by the maintainer's decision: a Windows installer tried by hand first (the audit, "46"). Left: the release workflow, the tag, the publishing, the update from 0.8.0 seen working, the call for testers.
+1. To be published with 0.9.0 (46, 57). Built on the maintainer's computer on 2026-12-18 and tried by hand, never published on its own: 0.9.0 is the first version 0.8.0's users are offered (the audit, "46" and "57").
 
 ### Version 0.9: beautiful, and for everyone
 
@@ -103,7 +103,7 @@ No new field of work. The pages there are become as clear as the Series page and
 3. **The bookcase, and the covers** (53, 54, done). Every word readable on wood and wallpaper, its inks chosen against the grain as it is drawn, the titles under the cover and before the board (done, session 53); covers sharp on a dense screen (done, session 54).
 4. **For everyone** (55, 56, done). Narrow windows (done, session 55); the keyboard, the screen readers, the system's contrast, a little movement (done, session 56; Narrator not listened to).
 
-Then published (57). Beside it, the reader's three rough edges (R, done on 2026-12-20 on the maintainer's word: a book stays open, F11, margins and line spacing). Linux built (L) is kept for the end, by the maintainer's decision (2026-12-18).
+Then published (57): built on the maintainer's computer on 2026-12-20, a Windows installer to try by hand first; left, on the maintainer's word: the release workflow, the tag, the publishing, the website, the update from 0.8.0 seen working, the call for testers (the audit, "57"). Beside it, the reader's three rough edges (R, done on 2026-12-20 on the maintainer's word: a book stays open, F11, margins and line spacing). Linux built (L) is kept for the end, by the maintainer's decision (2026-12-18).
 
 ### Version 0.9.1: noted by the maintainer
 

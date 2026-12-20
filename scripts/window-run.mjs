@@ -57,7 +57,7 @@
 //       home page, and only the start is timed, to the home page's covers (written to
 //       <work>/window-home-<date>.md).
 //
-//   node scripts/window-run.mjs pages --work <folder> --from <libraries> [--books 1000] [--book <epub>] [--attach <file>] [--out <folder>] [--skip <step,…>]
+//   node scripts/window-run.mjs pages --work <folder> --from <libraries> [--books 1000] [--book <epub>] [--attach <file>] [--out <folder>] [--skip <step,…>] [--theme <t>] [--size <w>x<h>]
 //       What a person does at each release, in the application built for release (session 40).
 //       The made-up library <from>/<books> (as `prepare` makes it: library/ and measure/data/) is
 //       first copied into <work>/pages-<date>/, with its data folder and a new WebView2 folder:
@@ -82,6 +82,9 @@
 //         pages turned; every folder renamed Author/Title, checked on disk, then Ctrl+Z, checked.
 //       The first step that fails takes the picture FAILED-<step>, writes why, and ends the run with
 //       the code 1. --skip names steps not to run (a fault already known), each said in run.md. A question the system asks (a box of its own) is answered with its first button.
+//       --theme light|dark|oak (or any theme's own name, "compose:walnut:green") opens every start
+//       in that theme; --size 900x600 makes the window that many CSS pixels inside once open
+//       (session 57: the pictures of a release in the three looks and at the smallest size).
 //       <out>/run.md lists the steps, their times and what each found, the questions answered, the
 //       messages still shown at the end and the page's errors.
 //
@@ -151,6 +154,8 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const TAURI = join(ROOT, "src-tauri");
 const IDENTIFIER = "app.armarius.window-run";
 const DEFAULT_APP = join(TAURI, "target", "release", "Armarius.exe");
+/** The names `pages --theme` takes for the looks a release is seen in (any other is given to the window as it is). */
+const THEMES = { light: "light", dark: "dark", oak: "compose:oak:same" };
 
 // ---------------------------------------------------------------- Arguments
 
@@ -350,9 +355,11 @@ class Page {
 let GROUP = null;
 /** Where `time` moves the window once open (--at), or null. */
 let AT = null;
+/** The theme every start opens in (`pages --theme`), or null: the one the data folder's window kept. */
+let THEME = null;
 
 /** What the page is given before its own script runs: marks of what is drawn, and helpers. */
-function probe(group) {
+function probe(group, theme) {
   /* global window, document, requestAnimationFrame */
   const W = (window.__windowRun = { marks: {}, longTasks: [], longFrames: [], keys: [], echoes: [] });
   // every start opens on the wall: the window remembers the table from one opening to the next,
@@ -361,6 +368,8 @@ function probe(group) {
   // grouped as asked, or not grouped (the window remembers its grouping too)
   if (group) window.localStorage.setItem("armarius.library.group", group);
   else window.localStorage.removeItem("armarius.library.group");
+  // the theme asked for the run (`pages --theme`), before the page reads it
+  if (theme) window.localStorage.setItem("armarius.theme", theme);
   /** In a frame's callback: the moment that frame has been drawn (the task after its painting). */
   const drawnNow = () =>
     new Promise((done) => {
@@ -516,7 +525,7 @@ async function start(app, place, port) {
         // the probe must be there before (it is only given to a page whose Page domain is on)
         await Promise.all([
           page.send("Page.enable"),
-          page.send("Page.addScriptToEvaluateOnNewDocument", { source: `(${probe.toString()})(${JSON.stringify(GROUP)})` }),
+          page.send("Page.addScriptToEvaluateOnNewDocument", { source: `(${probe.toString()})(${JSON.stringify(GROUP)}, ${JSON.stringify(THEME)})` }),
           page.send("Network.enable"),
           page.send("Runtime.enable"),
           page.send("Emulation.setFocusEmulationEnabled", { enabled: true }),
@@ -1168,6 +1177,9 @@ async function pages(options) {
   const book = resolve(options.book ?? join(ROOT, "public", "dev", "books", "sample.epub"));
   const attached = resolve(options.attach ?? join(ROOT, "public", "dev", "books", "sample.azw3"));
   for (const file of [book, attached]) if (!existsSync(file)) usage(`no file ${file}: give --book <an EPUB> and --attach <a file of another format>`);
+  THEME = options.theme ? (THEMES[options.theme] ?? options.theme) : null;
+  const size = options.size ? options.size.split(/[x×,]/).map(Number) : null;
+  if (size && (size.length !== 2 || size.some((v) => !(v > 0)))) usage("--size is <width>x<height>, in CSS pixels: 900x600");
   const stamp = new Date().toISOString().slice(0, 19).replace(/[-:]/g, "").replace("T", "-");
   const out = resolve(options.out ?? join(options.work, `pages-${stamp}`));
   if (existsSync(out)) usage(`${out} is there already: the run makes its copy of the library in a new folder`);
@@ -1211,19 +1223,27 @@ async function pages(options) {
   const { page } = s;
   await untilLoaded(page);
   await page.eval(`${W}.drawnWhen(() => ${W}.marks.covers)`);
+  const laidOut = size ? await sizeWindow(s, page, size) : await page.eval(`[innerWidth, innerHeight].join(" × ")`);
+  console.log(`the window: ${laidOut} CSS pixels, theme ${THEME ?? "as the data folder kept it"}`);
   await sleep(1500);
   await page.eval(`(${helpers.toString()})(), 0`);
   const words = wordsOf(await page.eval(`document.documentElement.lang`));
 
   let n = 0;
+  let printed = 0;
   const kept = [];
   const picture = async (name) => {
     await sleep(900);
     await page.eval(`${W}.drawnWhen(() => true)`);
-    const shot = await page.send("Page.captureScreenshot", { format: "png" });
     const file = join(out, `${String(++n).padStart(2, "0")}-${name}.png`);
-    const bytes = Buffer.from(shot.data, "base64");
-    writeFileSync(file, bytes);
+    // On a bookcase of wood the debugging port's picture may never come (session 52): the
+    // window's own, by PrintWindow, then.
+    const shot = await Promise.race([page.send("Page.captureScreenshot", { format: "png" }), sleep(10_000).then(() => null)]);
+    if (!shot) {
+      windowPicture(s.child.pid, file);
+      printed++;
+    } else writeFileSync(file, Buffer.from(shot.data, "base64"));
+    const bytes = readFileSync(file);
     kept.push(file);
     console.log(`  ${file}`);
     return bytes;
@@ -1377,10 +1397,17 @@ ConvertTo-Json -Compress @($out)`;
     }
     await page.clickOn(".sidebar .settings-entry");
     await sleep(500);
-    for (let screen = 1; screen <= 12; screen++) {
-      await picture(`settings-${screen}`);
-      const end = await page.eval(`(() => { const m = document.querySelector("main.content"); const before = m.scrollTop; m.scrollTop += m.clientHeight * 0.9; return m.scrollTop === before; })()`);
-      if (end) break;
+    // each of Settings' parts (session 50), each to its end
+    const parts = await page.eval(`document.querySelectorAll(".settings-parts button").length`);
+    for (let part = 1; part <= Math.max(parts, 1); part++) {
+      if (parts) await page.clickOn(`.settings-parts li:nth-child(${part}) button`);
+      await sleep(400);
+      await page.eval(`(document.querySelector("main.content").scrollTop = 0, 0)`);
+      for (let screen = 1; screen <= 6; screen++) {
+        await picture(`settings-${part}-${screen}`);
+        const end = await page.eval(`(() => { const m = document.querySelector("main.content"); const before = m.scrollTop; m.scrollTop += m.clientHeight * 0.9; return m.scrollTop === before; })()`);
+        if (end) break;
+      }
     }
     return `${kept.length} pictures`;
   });
@@ -1652,12 +1679,20 @@ ConvertTo-Json -Compress @($out)`;
 
   await step("convert", "the book added converted, from its page", async () => {
     const has = await page.eval(`${W}.lines([${added.id}]).then((l) => l[0].formats)`);
-    await press(".book-page .convert-panel summary");
-    const offered = await page.eval(`[...document.querySelectorAll(".book-page .convert-panel .pills button")].map((b) => b.textContent.trim())`);
+    // (since session 49 a format is converted from its file's "⋯" on the book's page: its menu
+    // offers "Convert into …", one entry a format)
+    const from = has.includes("EPUB") ? "EPUB" : has[0];
+    const more = await page.eval(
+      `(() => { const row = [...document.querySelectorAll(".book-page .book-file")].find((r) => r.querySelector(".book-file-format")?.textContent.trim() === ${JSON.stringify(from)}); const b = row?.querySelector(".book-more"); return b ? ${W}.at(b) : null; })()`,
+    );
+    if (!more) throw new Error(`no "⋯" beside the ${from} file on the book's page`);
+    await page.click(more[0], more[1]);
+    await sleep(400);
+    const offered = await page.eval(`[...document.querySelectorAll(".context-menu button[data-key^='convert-']")].filter((b) => !b.disabled).map((b) => b.dataset.key.slice(8))`);
     const to = ["KEPUB", "AZW3", "MOBI", "PDF"].find((f) => offered.includes(f) && !has.includes(f)) ?? offered.find((f) => !has.includes(f));
     if (!to) throw new Error(`no format to convert into (offered: ${offered.join(", ")}; the book has ${has.join(", ")})`);
     await picture("gesture-convert-offered");
-    await press(".book-page .convert-panel .pills button", null, { words: `^${to}$` });
+    await press(`.context-menu button[data-key="convert-${to}"]`);
     if (!(await until(`${W}.lines([${added.id}]).then((l) => l[0]?.formats?.includes(${JSON.stringify(to)}))`, 180_000))) throw new Error(`the book has no ${to} after three minutes`);
     await sleep(800);
     await picture("gesture-converted");
@@ -1675,7 +1710,7 @@ ConvertTo-Json -Compress @($out)`;
     for (let i = 0; i < 3 && !turned; i++) {
       await press(".reading-turn-right");
       await sleep(1200);
-      const next = Buffer.from((await page.send("Page.captureScreenshot", { format: "png" })).data, "base64");
+      const next = await picture(`gesture-read-turn-${i + 1}`);
       turned = !next.equals(first);
     }
     if (!turned) throw new Error("the page shown did not change after turning it");
@@ -1686,6 +1721,8 @@ ConvertTo-Json -Compress @($out)`;
     await page.key("Escape");
     await toLibrary();
     await page.clickOn(".sidebar .settings-entry");
+    // (Settings in parts since session 50: the renaming is in "My library")
+    await press(".settings-parts button", "settings.parts.library");
     // the folders still numbered: an earlier write of a card takes the number away (the tag renamed)
     const still = numbered.filter((n) => existsSync(join(copy.library, n.author, n.numbered)));
     if (!still.length) throw new Error("no folder numbered as calibre numbers them is left to rename");
@@ -1729,6 +1766,7 @@ ConvertTo-Json -Compress @($out)`;
     `# window-run pages, ${new Date().toISOString()}`,
     "",
     `${app}, on a copy of ${from.library} (${books} books): ${out}.`,
+    `The window: ${laidOut} CSS pixels; the theme: ${THEME ?? "as the data folder kept it"}.`,
     "",
     ...done.map((d) => `- ${d.name}: ${d.what}, ${(d.ms / 1000).toFixed(1)} s${d.note ? ` (${d.note})` : ""}`),
     ...(failed ? [`- **${failed.name}: FAILED**, ${failed.what}: ${failed.error}`] : []),
@@ -1736,7 +1774,7 @@ ConvertTo-Json -Compress @($out)`;
     `Questions of the system, answered by the run: ${dialogs.length ? dialogs.map((d) => `"${d.text}" → ${d.pressed}`).join("; ") : "none"}.`,
     `Messages still shown at the end: ${toasts.length ? toasts.join(" / ") : "none"}.`,
     `Errors in the page: ${s.errors.length ? s.errors.join(" / ") : "none"}.`,
-    `${kept.length} pictures.`,
+    `${kept.length} pictures${printed ? `, ${printed} of them taken by PrintWindow (the debugging port gave none in 10 s)` : ""}.`,
   ].join("\n");
   writeFileSync(join(out, "run.md"), `${report}\n`);
   console.log(`\n${report}\nwritten: ${join(out, "run.md")}`);
@@ -2114,6 +2152,9 @@ public static class M {
   [StructLayout(LayoutKind.Sequential)] public struct MI { public int dx, dy; public uint data, flags, time; public IntPtr extra; }
   [StructLayout(LayoutKind.Explicit)] public struct IN { [FieldOffset(0)] public uint type; [FieldOffset(8)] public MI mi; }
   [StructLayout(LayoutKind.Sequential)] public struct P { public int x, y; }
+  [StructLayout(LayoutKind.Sequential)] public struct R { public int l, t, r, b; }
+  [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out R r);
+  [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr h, out R r);
   [DllImport("user32.dll", SetLastError = true)] public static extern uint SendInput(uint n, IN[] i, int size);
   [DllImport("user32.dll")] public static extern int GetSystemMetrics(int i);
   [DllImport("user32.dll")] public static extern bool SetProcessDpiAwarenessContext(IntPtr v);
@@ -2234,6 +2275,22 @@ ${Array.from({ length: Math.ceil(hold / 50) }, () => `[M]::Pen($h, ${Math.round(
   const held = new Promise((done) => child.stdout.on("data", (d) => String(d).includes("held") && done()));
   const lifted = new Promise((done, failed) => child.on("exit", (code) => (code === 0 ? done() : failed(new Error(`the pen: ${errors.trim().split("\n")[0]}`)))));
   return { held: Promise.race([held, lifted]), lifted };
+}
+
+/**
+ * The window made `width` by `height` CSS pixels inside (`pages --size`): its frame and the
+ * screen's scale counted, so that the page is laid out at that size whatever the screen. Gives
+ * what the page then says of itself.
+ */
+async function sizeWindow(session, page, [width, height]) {
+  const dpr = await page.eval(`devicePixelRatio`);
+  powershell(`$h = (Get-Process -Id ${session.child.pid}).MainWindowHandle
+$w = New-Object M+R; $c = New-Object M+R
+[void][M]::GetWindowRect($h, [ref]$w); [void][M]::GetClientRect($h, [ref]$c)
+$fw = ($w.r - $w.l) - ($c.r - $c.l); $fh = ($w.b - $w.t) - ($c.b - $c.t)
+[void][M]::SetWindowPos($h, [IntPtr]::Zero, 0, 0, [int](${width} * ${dpr}) + $fw, [int](${height} * ${dpr}) + $fh, 0x0016)
+Start-Sleep -Milliseconds 1200`);
+  return page.eval(`[innerWidth, innerHeight].join(" × ")`);
 }
 
 /** The window of the program, and where the page's point (x, y), in CSS pixels, is on the screen in physical pixels. */
