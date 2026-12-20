@@ -1148,7 +1148,9 @@
     "failed": "Nie udało się zainstalować aktualizacji: {{detail}}",
     "checkFailed": "Armarius nie mógł poszukać nowej wersji: {{detail}}",
     "notes": "Co się zmienia",
-    "notYet": "Aktualizacje pojawią się tutaj, gdy Armarius zostanie opublikowany."
+    "notYet": "Aktualizacje pojawią się tutaj, gdy Armarius zostanie opublikowany.",
+    "newTitle": "Co nowego w Armarius {{version}}",
+    "newAgain": "Co nowego w wersji {{version}}"
   },
   "cover": {
     "view": "Zobacz w powiększeniu",

@@ -13,6 +13,8 @@ import { SeriesList } from "./components/SeriesList";
 import { AuthorsList } from "./components/AuthorsList";
 import { SeriesPage } from "./components/SeriesPage";
 import { useUpdates } from "./updates";
+import { useWhatIsNew } from "./whatIsNew";
+import { WhatIsNewCard } from "./components/WhatIsNew";
 import { ReaderDots } from "./readers";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { DesignContext } from "./design";
@@ -124,6 +126,8 @@ function App() {
     whereSettingsAre(() => setView({ kind: "settings", part: "library" }));
   }, [setView]);
   const updates = useUpdates();
+  // what this version brings, once after an update (see `whatIsNew.ts`)
+  const whatIsNew = useWhatIsNew(updates.info?.version ?? null, status);
   // the e-readers this library knows, and what each held when last seen (see `useShared.ts`)
   const { readers, loadReaders, readerDots } = useReaders(lib?.folder ?? null);
   // books to sort chosen from a book's page or a series
@@ -504,7 +508,7 @@ function App() {
                   {listed && chosenCount && view.kind !== "book" && !readingBook ? (
                     <ChoiceBar library={library} actions={actions} openBookMenu={openBookMenu} shelves={shelves} organize={organize} />
                   ) : null}
-                  <SaidNow />
+                  <SaidNow first={whatIsNew.shown && updates.info ? <WhatIsNewCard version={updates.info.version} onClose={whatIsNew.close} /> : null} />
                   {lib && reading
                     ? keptBooks.map((book) => (
                         <ReadingLayer

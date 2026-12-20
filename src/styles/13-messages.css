@@ -145,11 +145,49 @@
   inset: auto 0 var(--space-7);
   z-index: 8;
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
   pointer-events: none;
 }
-.said-place .toast {
+.said-place .toast,
+.said-place .whats-new {
   pointer-events: auto;
+}
+/* what a version brings, once after an update (`WhatIsNew.tsx`): in the messages' place, on the
+   page's own ground rather than a message's colour, until its cross closes it. A small window
+   scrolls its lines */
+.whats-new {
+  display: grid;
+  gap: var(--space-4);
+  width: min(640px, calc(100% - 32px));
+  max-height: min(24rem, 50vh);
+  overflow-y: auto;
+  padding: var(--space-6) var(--space-6) var(--space-6) var(--space-8);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-l);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+.whats-new-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-6);
+}
+.whats-new h2 {
+  margin: 0;
+  font-size: var(--text-l);
+}
+.whats-new-lines {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding-inline-start: var(--space-8);
+}
+.whats-new-again .whats-new-lines {
+  margin-top: var(--space-4);
 }
 /* one message: what it was about, the sentence, what the system said, what to do next. Never
    taller than a row of covers at their smallest (a cover of 84 by 126 and its title): a long one
