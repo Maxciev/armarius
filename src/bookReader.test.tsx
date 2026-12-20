@@ -19,6 +19,7 @@ import App from "./App";
 import "./testing/pages";
 import { Backend, takeInstalled } from "./testing/backend";
 import { KEPT_OPEN } from "./useReadingTabs";
+import { stylesheet } from "./testing/stylesheet";
 
 /** What the stand-in engine was asked, for every book opened. */
 const engine = vi.hoisted(() => ({
@@ -280,5 +281,56 @@ describe("margins and the space between lines", () => {
     expect(view.renderer.attributes.get("margin")).toBe("24px");
     expect(view.renderer.attributes.get("max-inline-size")).toBe("806px");
     expect(view.renderer.styles).toMatch(/line-height: 1\.35;/);
+  });
+});
+
+describe("the panels in a low window (session 57b)", () => {
+  /** The declarations of a rule of the stylesheet, by its selector alone, comments left out. */
+  function rule(selector: string): string {
+    const css = stylesheet().replace(/\/\*[\s\S]*?\*\//g, "");
+    const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const found = css.match(new RegExp(`(?:^|})\\s*${escaped}\\s*\\{([^}]*)\\}`));
+    expect(found, selector).toBeTruthy();
+    return found![1];
+  }
+
+  it("scroll inside the stage whatever its height: neither is taller than the stage", () => {
+    // the display: from 8 px under the bar, at most the stage's height less 16 px, the rest scrolled
+    const look = rule(".reading-look");
+    expect(look).toMatch(/max-height:\s*calc\(100% - 16px\)/);
+    expect(look).toMatch(/overflow-y:\s*auto/);
+    expect(look).toMatch(/top:\s*8px/);
+    // the contents: the whole height of the stage, scrolled
+    const contents = rule(".reading-contents");
+    expect(contents).toMatch(/top:\s*0/);
+    expect(contents).toMatch(/bottom:\s*0/);
+    expect(contents).toMatch(/overflow-y:\s*auto/);
+    // and the stage they are drawn in is the box they are measured against
+    expect(rule(".reading-stage")).toMatch(/position:\s*relative/);
+  });
+
+  it("take the focus when opened: the keys scroll them instead of turning the page; Escape gives the focus back", async () => {
+    const { user, container } = await reading();
+    const layer = container.querySelector<HTMLElement>(".reading-layer")!;
+    const display = within(layer).getByRole("button", { name: "Display" });
+    display.focus();
+    await user.keyboard("{Enter}");
+    const panel = within(layer).getByRole("group", { name: "Display" });
+    await waitFor(() => expect(document.activeElement).toBe(panel));
+
+    await user.keyboard("{ArrowDown}{PageDown}{ArrowRight} ");
+    expect(engine.turned).toEqual([]);
+    // Tab goes through its choices
+    await user.tab();
+    expect(panel.contains(document.activeElement)).toBe(true);
+    await user.keyboard("{ArrowDown}");
+    expect(engine.turned).toEqual([]);
+
+    await user.keyboard("{Escape}");
+    expect(within(layer).queryByRole("group", { name: "Display" })).toBeNull();
+    expect(document.activeElement).toBe(display);
+    // the panel closed, the keys turn the page again
+    await user.keyboard("{ArrowDown}");
+    expect(engine.turned).toEqual(["next"]);
   });
 });

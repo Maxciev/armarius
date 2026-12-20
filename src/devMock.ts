@@ -114,6 +114,8 @@ export function installDevMock() {
   } | null = null;
   let sortOpened = false;
   let sortCollected: { name: string; libraryIds: boolean } | null = null;
+  // "Stop" pressed while the sources are asked (`cancel_sort_collect`)
+  let collectStopped = false;
   const loadSortBatch = async () => {
     if (!sortBatch) sortBatch = (await readJson("/dev/sort-batch.json")) as typeof sortBatch;
     return sortBatch;
@@ -1116,7 +1118,15 @@ export function installDevMock() {
           return null;
         }
         case "sort_collect": {
-          await new Promise((done) => setTimeout(done, 1500));
+          // each book looked up in half a second, said as the Rust side says it (long enough to
+          // leave the page for the Library and come back while it goes on)
+          const asked = (args?.books as number[] | undefined) ?? [];
+          collectStopped = false;
+          for (let done = 1; done <= asked.length; done++) {
+            await new Promise((later) => setTimeout(later, 500));
+            if (collectStopped) throw { code: "cancelled", detail: "" };
+            emit("sort-collect", [done, asked.length, `Book ${asked[done - 1]}`]);
+          }
           sortOpened = true;
           const made = structuredClone(await loadSortBatch());
           if (made) {
@@ -1147,6 +1157,7 @@ export function installDevMock() {
           return made;
         }
         case "cancel_sort_collect":
+          collectStopped = true;
           return null;
         // one book in five has a summary naming Krynn
         case "book_about_texts": {

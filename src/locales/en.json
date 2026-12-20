@@ -911,7 +911,7 @@
     "toLight": "Light theme",
     "toDark": "Dark theme",
     "system": "Follow the system",
-    "terminal": "Terminal"
+    "terminal": "Terminal theme"
   },
   "table": {
     "columns": "Columns",
@@ -994,7 +994,7 @@
     "kindCalibre": "calibre library",
     "kindArmarius": "Armarius library",
     "kindBooks": "Book files",
-    "whichLook": "Which bookcase?"
+    "whichLook": "Which theme?"
   },
   "empty": {
     "library": "Your books will stand here: add them, or drop files or folders onto this window.",

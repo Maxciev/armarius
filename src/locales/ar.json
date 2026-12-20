@@ -1115,7 +1115,7 @@
     "toLight": "المظهر الفاتح",
     "toDark": "المظهر الداكن",
     "system": "اتباع النظام",
-    "terminal": "الطرفية"
+    "terminal": "المظهر الطرفي"
   },
   "table": {
     "columns": "الأعمدة",
@@ -1242,7 +1242,7 @@
     "kindCalibre": "مكتبة calibre",
     "kindArmarius": "مكتبة Armarius",
     "kindBooks": "ملفات كتب",
-    "whichLook": "أيّ خزانة كتب؟"
+    "whichLook": "أيّ مظهر؟"
   },
   "empty": {
     "library": "ستقف كتبك هنا: أضِفها، أو أفلِت ملفات أو مجلدات على هذه النافذة.",

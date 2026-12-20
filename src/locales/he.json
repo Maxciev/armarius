@@ -972,7 +972,7 @@
     "toLight": "ערכת נושא בהירה",
     "toDark": "ערכת נושא כהה",
     "system": "לפי המערכת",
-    "terminal": "מסוף"
+    "terminal": "ערכת נושא מסוף"
   },
   "table": {
     "columns": "עמודות",
@@ -1066,7 +1066,7 @@
     "kindCalibre": "ספריית calibre",
     "kindArmarius": "ספריית Armarius",
     "kindBooks": "קובצי ספרים",
-    "whichLook": "איזה ארון ספרים?"
+    "whichLook": "איזו ערכת נושא?"
   },
   "empty": {
     "library": "כאן יעמדו הספרים שלך: הוסף אותם, או גרור קבצים או תיקיות אל החלון הזה.",

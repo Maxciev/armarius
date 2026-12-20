@@ -860,7 +860,7 @@
     "toLight": "밝은 테마",
     "toDark": "어두운 테마",
     "system": "시스템 설정 따르기",
-    "terminal": "터미널"
+    "terminal": "터미널 테마"
   },
   "table": {
     "columns": "열",
@@ -932,7 +932,7 @@
     "kindCalibre": "calibre 서재",
     "kindArmarius": "Armarius 서재",
     "kindBooks": "책 파일",
-    "whichLook": "어떤 책장으로 할까요?"
+    "whichLook": "어떤 테마로 할까요?"
   },
   "empty": {
     "library": "여기에 책이 꽂힙니다. 책을 추가하거나 파일이나 폴더를 이 창에 끌어다 놓으세요.",

@@ -171,3 +171,72 @@ describe("organizing fifty books", () => {
     expect(document.activeElement).toBe(items()[0]);
   });
 });
+
+describe("the sources asked about a batch, the page left and come back to (session 57b)", () => {
+  /** The progress of the asking, as the page shows it: the bar's value and the line under it. */
+  const progress = () => {
+    const bar = document.querySelector<HTMLProgressElement>(".collect-direct progress");
+    return { value: bar?.value ?? null, max: bar?.max ?? null, said: document.querySelector(".collect-direct [role=status]")?.textContent ?? null };
+  };
+
+  it("goes on while the Library is shown: coming back shows where it is and the time left, then the batch it ended with", async () => {
+    const backend = new Backend(madeUpBooks(12));
+    const answer = backend.hold("sort_collect");
+    const user = await openPage(backend);
+    await user.click(await screen.findByRole("button", { name: "Organize…" }));
+    await waitFor(() => expect(ticked()).toHaveLength(12));
+    await user.click(screen.getByRole("button", { name: "Search the sources for 12 books" }));
+    await waitFor(() => expect(backend.asked("sort_collect")).toHaveLength(1));
+    await backend.emit("sort-collect", [4, 12, "Book 004"]);
+    await waitFor(() => expect(progress()).toEqual({ value: 4, max: 12, said: "Done: 4 of 12 · Book 004 · Less than a minute left" }));
+
+    // the Library shown: the asking goes on meanwhile
+    await user.click(within(menuColumn()).getByRole("button", { name: /^Library/ }));
+    await screen.findByRole("heading", { level: 1, name: "Library" });
+    expect(document.querySelector(".collect-direct")).toBeNull();
+    await backend.emit("sort-collect", [7, 12, "Book 007"]);
+
+    // come back to: where it is now, with the time left and the Stop; not asked a second time
+    await user.click(within(menuColumn()).getByRole("button", { name: /^To organize/ }));
+    await waitFor(() => expect(progress()).toEqual({ value: 7, max: 12, said: "Done: 7 of 12 · Book 007 · Less than a minute left" }));
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toMatch(/^Batch of /);
+    expect(screen.getByRole("button", { name: "Stop" })).toBeTruthy();
+    expect(backend.asked("sort_collect")).toHaveLength(1);
+
+    // left again; it ends meanwhile: coming back opens the batch it made
+    await user.click(within(menuColumn()).getByRole("button", { name: /^Library/ }));
+    await screen.findByRole("heading", { level: 1, name: "Library" });
+    await answer();
+    await user.click(within(menuColumn()).getByRole("button", { name: /^To organize/ }));
+    expect(await screen.findByRole("button", { name: "Accept the 12 certain books" })).toBeTruthy();
+    expect(document.querySelector(".collect-direct")).toBeNull();
+    expect(backend.asked("sort_collect")).toHaveLength(1);
+  });
+
+  it("asked from the books chosen elsewhere, is not asked again when the page is come back to", async () => {
+    const backend = new Backend(madeUpBooks(6));
+    const answer = backend.hold("sort_collect");
+    backend.install();
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByText(/^\d+ books · /);
+    // two books chosen on the wall, organized from the bar of the books chosen
+    const cards = await screen.findAllByRole("button", { name: /^(Read)?Book 00\d/ });
+    await user.keyboard("{Control>}");
+    await user.click(cards[0]);
+    await user.click(cards[1]);
+    await user.keyboard("{/Control}");
+    await user.click(within(screen.getByRole("toolbar", { name: "Books chosen" })).getByRole("button", { name: "Organize…" }));
+    await waitFor(() => expect(backend.asked("sort_collect")).toHaveLength(1));
+    await waitFor(() => expect(progress().max).toBe(2));
+
+    await user.click(within(menuColumn()).getByRole("button", { name: /^Library/ }));
+    await screen.findByRole("heading", { level: 1, name: "Library" });
+    await user.click(within(menuColumn()).getByRole("button", { name: /^To organize/ }));
+    await waitFor(() => expect(progress().max).toBe(2));
+    expect(backend.asked("sort_collect")).toHaveLength(1);
+    await answer();
+    expect(await screen.findByRole("button", { name: "Accept the 2 certain books" })).toBeTruthy();
+    expect(backend.asked("sort_collect")).toHaveLength(1);
+  });
+});

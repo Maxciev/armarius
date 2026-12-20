@@ -1,14 +1,16 @@
-// The eight looks ready made, each a small picture of the wall: Settings › Look opens on them
-// (session 50), and the first minute asks which one while the books come (session 52).
+// The three themes, each a small picture of the wall, and "follow the system" after them, quieter:
+// Settings › Look opens on them, the bookcase composed under them (session 57b; session 50 had
+// eight looks, five of them bookcases), and the first minute asks which one while the books come
+// (session 52).
 
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { composition, type Theme } from "../theme";
-import { BUILT_IN, BUILT_IN_ORDER, PRESETS, themeTextures, type BuiltInTheme, type ThemeFile } from "../themes";
+import { BUILT_IN, BUILT_IN_ORDER, PRESETS, TERMINAL, themeTextures, type BuiltInTheme, type ThemeFile } from "../themes";
 
-/** The eight looks ready made: the plain light and dark, the system's, and five bookcases. */
-export const LOOKS: Theme[] = ["light", "dark", "system", "oak", "paper", "walnut", "steel", "english"];
+/** The three themes, in the maintainer's order ("follow the system" comes after them, apart). */
+export const THEMES: Theme[] = ["light", "dark", "terminal"];
 
 /** The plain themes' sheet, desk and accent (`styles/01-values.css`, `02-base.css`), for their small picture. */
 function plainFile(dark: boolean): ThemeFile {
@@ -58,33 +60,37 @@ export function lookName(t: TFunction, look: Theme): string {
     ? t("theme.toLight")
     : look === "dark"
       ? t("theme.toDark")
-      : look === "system"
-        ? t("theme.system")
-        : look === "paper"
-          ? t("settings.materials.cream")
-          : look === "english"
-            ? t("settings.leathers.green")
-            : t(`settings.materials.${look}`);
+      : look === "terminal"
+        ? t("theme.terminal")
+        : look === "system"
+          ? t("theme.system")
+          : look === "paper"
+            ? t("settings.materials.cream")
+            : look === "english"
+              ? t("settings.leathers.green")
+              : t(`settings.materials.${look}`);
 }
 
-/** The eight looks, one chosen: shown at once. */
+/** A theme's small picture: the plain ones drawn from their values, the terminal from its file. */
+function themeSampleFile(look: Theme): ThemeFile {
+  return look === "light" || look === "dark" ? PLAIN[look] : look === "terminal" ? TERMINAL : BUILT_IN[look as BuiltInTheme];
+}
+
+/** The three themes, then "follow the system" on a line of its own, smaller; one chosen: shown at once. */
 export function LookGallery({ theme, onTheme, labelledBy }: { theme: Theme; onTheme: (theme: Theme) => void; labelledBy: string }) {
   const { t } = useTranslation();
   return (
     <div className="theme-gallery looks" role="radiogroup" aria-labelledby={labelledBy}>
-      {LOOKS.map((look, i) => (
+      {THEMES.map((look, i) => (
         <button key={look} type="button" role="radio" className="theme-card" aria-checked={isLook(theme, look)} onClick={() => onTheme(look)}>
-          {look === "system" ? (
-            <span className="theme-sample-split" aria-hidden="true">
-              <ThemeSample file={PLAIN.light} order={i} />
-              <ThemeSample file={PLAIN.dark} order={i} />
-            </span>
-          ) : (
-            <ThemeSample file={look === "light" || look === "dark" ? PLAIN[look] : BUILT_IN[look as BuiltInTheme]} order={i} />
-          )}
+          <ThemeSample file={themeSampleFile(look)} order={i} />
           <span className="theme-card-name">{lookName(t, look)}</span>
         </button>
       ))}
+      <button type="button" role="radio" className="chip look-system" aria-checked={theme === "system"} onClick={() => onTheme("system")}>
+        <i className="look-system-mark" aria-hidden="true" />
+        {lookName(t, "system")}
+      </button>
     </div>
   );
 }

@@ -84,6 +84,9 @@ export function BookReader({ book, place, look, onLook, onPlace, onBookChanged, 
   /** The whole screen is taken (F11); with the menu hidden or not before it, to be put back. */
   const [full, setFull] = useState<{ wideBefore: boolean } | null>(null);
   const host = useRef<HTMLDivElement>(null);
+  /** The panel open (the contents or the display), and the button that opened it, for the keyboard. */
+  const panelBox = useRef<HTMLElement | null>(null);
+  const panelOpener = useRef<HTMLButtonElement | null>(null);
   const stage = useRef<HTMLDivElement>(null);
   const view = useRef<FoliateView | null>(null);
   const started = useRef(place);
@@ -147,10 +150,16 @@ export function BookReader({ book, place, look, onLook, onPlace, onBookChanged, 
     // (the space bar presses the button it is on)
     if (e.key === " " && e.target instanceof HTMLElement && e.target.closest("button, a")) return;
     if (e.key === "Escape") {
-      if (panel) setPanel(null);
-      else if (full) toggleFull();
+      if (panel) {
+        setPanel(null);
+        // (the focus was in the panel: it goes back to the button that opened it)
+        if (document.activeElement?.closest(".reading-panel")) panelOpener.current?.focus();
+      } else if (full) toggleFull();
       else if (wide) onWide(false);
       else return;
+    } else if (e.target instanceof Element && e.target.closest(".reading-panel")) {
+      // (in a panel the arrows, the page keys and the space bar scroll it, as anywhere else)
+      return;
     } else if (e.key === "ArrowLeft") side("left");
     else if (e.key === "ArrowRight") side("right");
     else if (e.key === "PageDown" || e.key === "ArrowDown" || (e.key === " " && !e.shiftKey)) turn(1);
@@ -193,6 +202,10 @@ export function BookReader({ book, place, look, onLook, onPlace, onBookChanged, 
   const latest = useRef({ onKey, onWheel, onPageClick, onPlace, onBookChanged, mark });
   // eslint-disable-next-line react-hooks/refs -- the latest handlers, for the listeners set up once: written at each drawing on purpose
   latest.current = { onKey, onWheel, onPageClick, onPlace, onBookChanged, mark };
+  // a panel opened takes the focus, so that the keyboard scrolls it and goes through it at once
+  useEffect(() => {
+    if (panel) panelBox.current?.focus({ preventScroll: true });
+  }, [panel]);
   const lookNow = useRef(look);
   // eslint-disable-next-line react-hooks/refs -- the latest look, for the book's frame set up once: written at each drawing on purpose
   lookNow.current = look;
@@ -395,7 +408,16 @@ export function BookReader({ book, place, look, onLook, onPlace, onBookChanged, 
     <div className="reading">
       <header className="reading-bar">
         <div className="reading-tools">
-          <button type="button" className="secondary" aria-pressed={panel === "contents"} onClick={() => setPanel((open) => (open === "contents" ? null : "contents"))} disabled={status !== "ready"}>
+          <button
+            type="button"
+            className="secondary"
+            aria-pressed={panel === "contents"}
+            onClick={(e) => {
+              panelOpener.current = e.currentTarget;
+              setPanel((open) => (open === "contents" ? null : "contents"));
+            }}
+            disabled={status !== "ready"}
+          >
             {t("reading.contents")}
           </button>
           {canBack ? (
@@ -416,7 +438,15 @@ export function BookReader({ book, place, look, onLook, onPlace, onBookChanged, 
           ) : null}
         </p>
         <div className="reading-tools">
-          <button type="button" className="secondary" aria-pressed={panel === "look"} onClick={() => setPanel((open) => (open === "look" ? null : "look"))}>
+          <button
+            type="button"
+            className="secondary"
+            aria-pressed={panel === "look"}
+            onClick={(e) => {
+              panelOpener.current = e.currentTarget;
+              setPanel((open) => (open === "look" ? null : "look"));
+            }}
+          >
             {t("reading.look")}
           </button>
           {full ? null : (
@@ -476,12 +506,12 @@ export function BookReader({ book, place, look, onLook, onPlace, onBookChanged, 
         {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- the shade under a panel: a click there closes it, Escape does from the keyboard */}
         {panel ? <div className="reading-shade" onClick={() => setPanel(null)} /> : null}
         {panel === "contents" ? (
-          <nav className="reading-panel reading-contents" aria-label={t("reading.contents")}>
+          <nav className="reading-panel reading-contents" aria-label={t("reading.contents")} tabIndex={-1} ref={(element) => void (panelBox.current = element)}>
             {toc.length ? contents(toc, 0) : <p className="muted">{t("reading.noContents")}</p>}
           </nav>
         ) : null}
         {panel === "look" ? (
-          <div className="reading-panel reading-look" role="group" aria-label={t("reading.look")}>
+          <div className="reading-panel reading-look" role="group" aria-label={t("reading.look")} tabIndex={-1} ref={(element) => void (panelBox.current = element)}>
             <div className="reading-choice">
               <span className="foot-label">{t("reading.paper")}</span>
               <div className="chips" role="radiogroup" aria-label={t("reading.paper")}>

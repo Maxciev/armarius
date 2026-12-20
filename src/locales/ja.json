@@ -860,7 +860,7 @@
     "toLight": "ライトテーマ",
     "toDark": "ダークテーマ",
     "system": "システムに合わせる",
-    "terminal": "ターミナル"
+    "terminal": "ターミナルテーマ"
   },
   "table": {
     "columns": "列",
@@ -932,7 +932,7 @@
     "kindCalibre": "calibre のライブラリ",
     "kindArmarius": "Armarius のライブラリ",
     "kindBooks": "本のファイル",
-    "whichLook": "どの本棚にしますか？"
+    "whichLook": "どのテーマにしますか？"
   },
   "empty": {
     "library": "ここに本が並びます。本を追加するか、ファイルやフォルダーをこのウィンドウにドロップしてください。",
