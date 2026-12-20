@@ -1091,7 +1091,20 @@
     "pageOfChapter": "Bu bölümde sayfa {{page}} / {{total}}",
     "pageNumbers": "Sayfa numaraları",
     "numbersBook": "Kitapta",
-    "numbersChapter": "Bölümde"
+    "numbersChapter": "Bölümde",
+    "fullScreen": "Tam ekran",
+    "margins": "Kenar boşlukları",
+    "marginsOf": {
+      "narrow": "Dar",
+      "usual": "Normal",
+      "wide": "Geniş"
+    },
+    "spacing": "Satır aralığı",
+    "spacingOf": {
+      "tight": "Sık",
+      "usual": "Normal",
+      "loose": "Geniş"
+    }
   },
   "enhance": {
     "waiting": "Sırasını bekliyor…",
@@ -1384,6 +1397,7 @@
     "placeNotSaved": "Bu kitapta varılan yer kaydedilmedi: bir dahaki sefere başka bir yerde açılabilir.",
     "tabsNotSaved": "Açık kitaplar kaydedilmedi: sekmeleri bir dahaki sefere olmayabilir.",
     "lookNotSaved": "Sayfanın görünümü kaydedilmedi: bir dahaki sefere öncekisi olabilir.",
+    "fullScreenRefused": "Tam ekrana geçilemedi: pencere olduğu gibi kalıyor.",
     "memoryNotRead": "Okunmakta olan geri okunamadı: geçen sefer açık olan kitaplar sekmelerde değil.",
     "pageNotTurned": "Sayfa çevrilemedi.",
     "notReached": "Kitapta bu yere gidilemedi.",

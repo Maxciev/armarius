@@ -1,0 +1,284 @@
+// @vitest-environment jsdom
+// The reader (session R of the audit): its three rough edges, in the whole window drawn on the
+// stand-in for Tauri. The reading engine (foliate-js) lays pages out in frames, which jsdom does
+// not draw: it is replaced by a stand-in that notes what it is asked (the book opened, the page
+// turned, the margins and the styles given) and says where it is, as the engine does.
+//
+// - A book left for the library stays open, at its page: coming back to its tab shows it at once,
+//   with nothing read again; it hears no key meanwhile; past three, the one shown longest ago closes.
+// - F11 takes the whole screen, the menu and the tabs hidden; F11 or Escape gives the window back,
+//   as does leaving the book.
+// - Margins and the space between lines, beside the size of the text: chosen, kept, and given to
+//   the engine.
+import "./testing/window";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import "./i18n";
+import App from "./App";
+import "./testing/pages";
+import { Backend, takeInstalled } from "./testing/backend";
+import { KEPT_OPEN } from "./useReadingTabs";
+
+/** What the stand-in engine was asked, for every book opened. */
+const engine = vi.hoisted(() => ({
+  opened: 0,
+  turned: [] as string[],
+}));
+
+vi.mock("./vendor/foliate-js/view.js", () => ({
+  makeBook: async () => ({ toc: [{ label: "One", href: "one.xhtml" }], dir: "ltr", sections: [] }),
+}));
+
+/** The renderer inside the view: its attributes are the layout asked; `styles`, the page's styles. */
+class Renderer extends EventTarget {
+  attributes = new Map<string, string>();
+  styles = "";
+  pages = 10;
+  page = 1;
+  setAttribute(name: string, value: string) {
+    this.attributes.set(name, value);
+  }
+  setStyles(styles: string) {
+    this.styles = styles;
+  }
+}
+
+/** `<foliate-view>`, as `BookReader` uses it. */
+class FakeView extends HTMLElement {
+  renderer = new Renderer();
+  history = Object.assign(new EventTarget(), { canGoBack: false, back() {} });
+  isFixedLayout = false;
+  lastLocation: unknown = null;
+  async open() {
+    engine.opened += 1;
+  }
+  private at(fraction: number) {
+    this.lastLocation = { fraction };
+    this.dispatchEvent(new CustomEvent("relocate", { detail: { fraction, cfi: `epubcfi(/6/${Math.round(fraction * 100)})`, tocItem: { label: "One", href: "one.xhtml" } } }));
+  }
+  async init({ lastLocation }: { lastLocation?: string | null }) {
+    this.at(lastLocation ? 0.4 : 0);
+  }
+  async goToFraction(fraction: number) {
+    this.at(fraction);
+  }
+  async goTo() {}
+  async next() {
+    engine.turned.push("next");
+  }
+  async prev() {
+    engine.turned.push("prev");
+  }
+  close() {}
+}
+if (!customElements.get("foliate-view")) customElements.define("foliate-view", FakeView);
+
+/** The whole screen, as a browser gives it (jsdom has none): what is asked, and whether it is taken. */
+let fullElement: Element | null = null;
+const requestFullscreen = vi.fn(async () => {
+  fullElement = document.documentElement;
+});
+const exitFullscreen = vi.fn(async () => {
+  fullElement = null;
+});
+
+beforeEach(() => {
+  engine.opened = 0;
+  engine.turned = [];
+  fullElement = null;
+  requestFullscreen.mockClear();
+  exitFullscreen.mockClear();
+  Object.defineProperty(document, "fullscreenElement", { configurable: true, get: () => fullElement });
+  Object.defineProperty(document, "exitFullscreen", { configurable: true, value: exitFullscreen });
+  Object.defineProperty(HTMLElement.prototype, "requestFullscreen", { configurable: true, value: requestFullscreen });
+});
+
+afterEach(() => {
+  for (const backend of takeInstalled()) expect(backend.wholeAsked).toEqual([]);
+});
+
+/** Armarius opened on a book being read (Book 003, at 40 %), with the other books given open too. */
+async function reading(tabs = ["uuid-3"], look: Record<string, unknown> = {}) {
+  const backend = new Backend().answer("reading_memory", () => ({
+    tabs,
+    active: tabs[0],
+    places: Object.fromEntries(tabs.map((tab) => [tab, { format: "EPUB", cfi: "epubcfi(/6/40)", fraction: 0.4 }])),
+    look,
+  }));
+  backend.answer("book_file", () => new ArrayBuffer(8));
+  backend.install();
+  const user = userEvent.setup();
+  const { container } = render(<App />);
+  const tablist = await screen.findByRole("tablist", { name: "Open books" });
+  const layer = await shownLayer(container);
+  await within(layer).findByRole("button", { name: "Next page" });
+  return { backend, user, container, tablist };
+}
+
+/** The book shown, the only layer that is not kept away. */
+async function shownLayer(container: HTMLElement): Promise<HTMLElement> {
+  let layer: HTMLElement | null = null;
+  await waitFor(() => {
+    layer = container.querySelector<HTMLElement>(".reading-layer:not([data-away])");
+    expect(layer).toBeTruthy();
+  });
+  return layer!;
+}
+
+/** The place in the book, as the foot of the book shown says it. */
+function shownPercent(container: HTMLElement): string {
+  return container.querySelector(".reading-layer:not([data-away]) .reading-percent")?.textContent ?? "";
+}
+
+function viewOf(layer: Element): FakeView {
+  const view = layer.querySelector("foliate-view");
+  expect(view).toBeInstanceOf(FakeView);
+  return view as FakeView;
+}
+
+describe("a book left for the library", () => {
+  it("is shown again at its page in under 100 ms, nothing read again; meanwhile it hears no key", async () => {
+    const { backend, user, container, tablist } = await reading();
+    const layer = container.querySelector<HTMLElement>(".reading-layer")!;
+    const view = viewOf(layer);
+    expect(backend.asked("book_file")).toHaveLength(1);
+    expect(shownPercent(container)).toMatch(/^40\s?%$/);
+
+    await user.click(within(tablist).getByRole("tab", { name: "Library" }));
+    // still there, laid out as it was, but unseen and out of reach
+    expect(layer.isConnected).toBe(true);
+    expect(layer.hasAttribute("data-away")).toBe(true);
+    expect(layer.hasAttribute("inert")).toBe(true);
+    expect(container.querySelector("main.content")?.hasAttribute("inert")).toBe(false);
+    await user.keyboard("{ArrowRight}{PageDown} ");
+    expect(engine.turned).toEqual([]);
+
+    const started = performance.now();
+    await user.click(within(tablist).getByRole("tab", { name: /^Book 003/ }));
+    const shown = await shownLayer(container);
+    const took = performance.now() - started;
+    expect(shown).toBe(layer);
+    expect(viewOf(shown)).toBe(view);
+    expect(within(shown).queryByText("Opening the book…")).toBeNull();
+    expect(shownPercent(container)).toMatch(/^40\s?%$/);
+    expect(took).toBeLessThan(100);
+    // the file was not read again, nor the book opened again
+    expect(backend.asked("book_file")).toHaveLength(1);
+    expect(engine.opened).toBe(1);
+
+    // and it hears the keys again
+    await user.keyboard("{ArrowRight}");
+    expect(engine.turned).toEqual(["next"]);
+  });
+
+  it(`stays open with the ${KEPT_OPEN - 1} others shown last; one more closes the one shown longest ago`, async () => {
+    const tabs = ["uuid-3", "uuid-5", "uuid-7", "uuid-9"];
+    const { backend, user, container, tablist } = await reading(tabs);
+    for (const name of ["Book 005", "Book 007"]) {
+      await user.click(within(tablist).getByRole("tab", { name: new RegExp(`^${name}`) }));
+      await within(await shownLayer(container)).findByRole("button", { name: "Next page" });
+    }
+    expect(container.querySelectorAll(".reading-layer")).toHaveLength(3);
+    await user.click(within(tablist).getByRole("tab", { name: /^Book 009/ }));
+    await within(await shownLayer(container)).findByRole("button", { name: "Next page" });
+    expect(container.querySelectorAll(".reading-layer")).toHaveLength(KEPT_OPEN);
+    expect(backend.asked("book_file").map((asked) => asked.id)).toEqual([3, 5, 7, 9]);
+
+    // Book 005 is still open; Book 003, shown longest ago, is opened again from its file
+    await user.click(within(tablist).getByRole("tab", { name: /^Book 005/ }));
+    await within(await shownLayer(container)).findByRole("button", { name: "Next page" });
+    expect(backend.asked("book_file").map((asked) => asked.id)).toEqual([3, 5, 7, 9]);
+    await user.click(within(tablist).getByRole("tab", { name: /^Book 003/ }));
+    await within(await shownLayer(container)).findByRole("button", { name: "Next page" });
+    expect(backend.asked("book_file").map((asked) => asked.id)).toEqual([3, 5, 7, 9, 3]);
+
+    // a tab closed closes its book
+    await user.click(screen.getByRole("button", { name: "Close “Book 003”" }));
+    await waitFor(() => expect(container.querySelectorAll(".reading-layer")).toHaveLength(2));
+  });
+});
+
+describe("the whole screen", () => {
+  it("F11 takes it, the menu and the tabs hidden; F11 gives the window back as it was", async () => {
+    const { user, container } = await reading();
+    const app = container.querySelector(".app")!;
+    const button = () => within(container.querySelector<HTMLElement>(".reading-layer")!).getByRole("button", { name: "Full screen" });
+    expect(app.classList.contains("reading-wide")).toBe(false);
+
+    await user.keyboard("{F11}");
+    expect(requestFullscreen).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(app.classList.contains("reading-wide")).toBe(true));
+    expect(button().getAttribute("aria-pressed")).toBe("true");
+    // (no "Show the menu" while the whole screen is taken: F11 or Escape gives it back)
+    expect(screen.queryByRole("button", { name: "Show the menu" })).toBeNull();
+
+    await user.keyboard("{F11}");
+    expect(exitFullscreen).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(app.classList.contains("reading-wide")).toBe(false));
+    expect(button().getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("Escape gives it back, the menu as it was before; so does leaving the book for the library", async () => {
+    const { user, container, tablist } = await reading();
+    const app = container.querySelector(".app")!;
+    // the menu hidden first: Escape from the whole screen leaves it hidden
+    await user.click(screen.getByRole("button", { name: "Hide the menu" }));
+    await user.click(screen.getByRole("button", { name: "Full screen" }));
+    expect(requestFullscreen).toHaveBeenCalledTimes(1);
+    await user.keyboard("{Escape}");
+    expect(exitFullscreen).toHaveBeenCalledTimes(1);
+    expect(app.classList.contains("reading-wide")).toBe(true);
+    await user.click(screen.getByRole("button", { name: "Show the menu" }));
+
+    await user.keyboard("{F11}");
+    expect(requestFullscreen).toHaveBeenCalledTimes(2);
+    await user.click(within(tablist).getByRole("tab", { name: "Library" }));
+    await waitFor(() => expect(exitFullscreen).toHaveBeenCalledTimes(2));
+    expect(app.classList.contains("reading-wide")).toBe(false);
+    // F11 on the library is not the reader's
+    await user.keyboard("{F11}");
+    expect(requestFullscreen).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("margins and the space between lines", () => {
+  it("are chosen beside the size of the text, kept, and given to the engine", async () => {
+    const { backend, user, container } = await reading();
+    const layer = container.querySelector<HTMLElement>(".reading-layer")!;
+    const view = viewOf(layer);
+    // the usual ones, as before
+    expect(view.renderer.attributes.get("gap")).toBe("6%");
+    expect(view.renderer.attributes.get("margin")).toBe("40px");
+    expect(view.renderer.attributes.get("max-inline-size")).toBe("616px");
+    expect(view.renderer.styles).toMatch(/line-height: 1\.55;/);
+
+    await user.click(within(layer).getByRole("button", { name: "Display" }));
+    const margins = within(layer).getByRole("radiogroup", { name: "Margins" });
+    const spacing = within(layer).getByRole("radiogroup", { name: "Line spacing" });
+    expect(within(margins).getByRole("radio", { name: "Usual" }).getAttribute("aria-checked")).toBe("true");
+    // (after the size of the text, before the typeface)
+    const labels = [...layer.querySelectorAll(".reading-look .foot-label")].map((label) => label.textContent);
+    expect(labels.slice(0, 5)).toEqual(["Paper", "Text size", "Margins", "Line spacing", "Typeface"]);
+
+    await user.click(within(margins).getByRole("radio", { name: "Wide" }));
+    await waitFor(() => expect(view.renderer.attributes.get("gap")).toBe("10%"));
+    expect(view.renderer.attributes.get("margin")).toBe("64px");
+    expect(view.renderer.attributes.get("max-inline-size")).toBe("528px");
+    expect(backend.asked("reading_save_look").slice(-1)[0].look).toMatchObject({ margins: "wide", spacing: "usual", size: 110 });
+
+    await user.click(within(spacing).getByRole("radio", { name: "Loose" }));
+    await waitFor(() => expect(view.renderer.styles).toMatch(/line-height: 1\.8;/));
+    expect(backend.asked("reading_save_look").slice(-1)[0].look).toMatchObject({ margins: "wide", spacing: "loose" });
+    expect(within(spacing).getByRole("radio", { name: "Loose" }).getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("kept from before are those the book opens with", async () => {
+    const { container } = await reading(["uuid-3"], { paper: "cream", size: 130, margins: "narrow", spacing: "tight" });
+    const view = viewOf(container.querySelector(".reading-layer")!);
+    expect(view.renderer.attributes.get("gap")).toBe("3%");
+    expect(view.renderer.attributes.get("margin")).toBe("24px");
+    expect(view.renderer.attributes.get("max-inline-size")).toBe("806px");
+    expect(view.renderer.styles).toMatch(/line-height: 1\.35;/);
+  });
+});

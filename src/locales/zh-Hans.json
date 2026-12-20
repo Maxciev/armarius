@@ -1028,7 +1028,20 @@
     "pageOfChapter": "本章第 {{page}} 页，共 {{total}} 页",
     "pageNumbers": "页码",
     "numbersBook": "全书",
-    "numbersChapter": "本章"
+    "numbersChapter": "本章",
+    "fullScreen": "全屏",
+    "margins": "页边距",
+    "marginsOf": {
+      "narrow": "窄",
+      "usual": "标准",
+      "wide": "宽"
+    },
+    "spacing": "行距",
+    "spacingOf": {
+      "tight": "紧凑",
+      "usual": "标准",
+      "loose": "宽松"
+    }
   },
   "enhance": {
     "waiting": "正在排队等候…",
@@ -1311,6 +1324,7 @@
     "placeNotSaved": "这本书读到的位置没有保存：下次可能会在别处打开。",
     "tabsNotSaved": "打开的书没有保存：下次它们的标签页可能会缺失。",
     "lookNotSaved": "页面外观没有保存：下次可能还是之前的外观。",
+    "fullScreenRefused": "无法进入全屏：窗口保持原样。",
     "memoryNotRead": "无法读回正在阅读的内容：上次打开的书不在标签页中。",
     "pageNotTurned": "无法翻页。",
     "notReached": "无法到达书中的这个位置。",

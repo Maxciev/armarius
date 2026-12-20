@@ -1166,7 +1166,7 @@ Nothing is proposed beyond the four promises. What is missing to keep them, in t
 | Linux, and the window seen on WebKit | two of the three systems promised; on neither has the window been looked at | L, kept for the end by the maintainer's decision; a tester's Mac |
 | A guide, "What is new", calibre's columns said | to come from calibre without fear | 1.0 |
 | The 17 languages read by those who speak them | first made by a machine | 1.0, as testers come |
-| A book that stays open in the reader | going to the library and back opens the book again | R, or 1.x |
+| A book that stays open in the reader | going to the library and back opens the book again | R (**done**, 2026-12-20) |
 
 ## The sessions of versions 0.8.1 and 0.9
 
@@ -1209,7 +1209,7 @@ The rules:
 | 56 | The keyboard, the screen readers, the movement | a new `Dialog.tsx` and the five dialogs, `App.tsx`, `useNavigation.ts` | 49 to 52, 55 |
 | 57 | Version 0.9 published | the version, the run, the documents | everything above |
 | L | Linux built (described under version 0.8) | `.github/workflows/`, `release.mjs`, `tauri.conf.json` | kept for the end, by the maintainer's decision (2026-12-18) |
-| R | The reader's three rough edges, on the maintainer's word only | `BookReader.tsx`, `Layers.tsx`, `reading.ts` | 48 |
+| R | The reader's three rough edges, on the maintainer's word only (given on 2026-12-20) (**done**, 2026-12-20) | `BookReader.tsx`, `Layers.tsx`, `reading.ts` | 48 |
 
 **The order**: 42, N2 and N3 first, with 43 beside them; then N1, N4, 44 and 45; then 46; then 47 and 54; then 48 alone; then 49, 50, 51, 53, 55 and R; then 52; then 56; then 57; L last, by the maintainer's decision (2026-12-18). Pull requests open at once meet in the 17 languages and in the documents: the second merged takes `main` in and keeps both sides.
 
@@ -1472,6 +1472,8 @@ Not in 0.9: the roadmap puts the reader in 1.x. Started on the maintainer's word
 - Margins and the space between lines, beside the size of the text.
 
 Done when: coming back to an open book shows its page in under 100 ms; the three are in a test of the reader, which has none.
+
+**Done on 2026-12-20**, on the maintainer's word given that day (see the journal, "The reader's three rough edges"). **The book stays open**: the book shown and the two shown before it (`KEPT_OPEN`, `useReadingTabs.ts`) stay laid out when the library or another tab is shown, hidden (`.reading-layer[data-away]`: unseen, clipped, `inert`, not `display: none`, which would lay the pages out again) and deaf to the keys; a fourth closes the one shown longest ago, opened again from its file when next shown. **Measured** in a browser (`pnpm dev`, the sample EPUB of `public/dev/`, 1,280 × 820), from the click on the book's tab to its page drawn, two frames included, seven times each, two series: `main` 90–117 ms (median 101), now 19–31 (median 30). **F11** (or "Full screen" in the bar) takes the whole screen, the menu and the tabs hidden; F11 or Escape gives the window back as it was, and so does leaving the book (`setFullscreen`, one permission more: `core:window:allow-set-fullscreen`). **Margins** (narrow, usual, wide: the engine's gap, margin and line's length) and **line spacing** (1.35, 1.55, 1.8) under the size of the text, kept with the look. **Held** by `src/bookReader.test.tsx` (new, six tests, the engine stood in for). **Not done**: the application's own window (F11 and the time there not seen), a large book, a Mac and Linux.
 
 ### Three ways, weighed
 

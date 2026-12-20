@@ -1,5 +1,6 @@
 // Reading a book inside Armarius: which books can be read here, what is remembered from one
-// opening to the next, and how a page is dressed (paper, ink, size of the text).
+// opening to the next, and how a page is dressed (paper, ink, size of the text, margins, the space
+// between lines).
 
 import type { Book } from "./types";
 
@@ -12,6 +13,10 @@ export interface ReadingPlace {
 }
 
 export type Paper = "eink" | "cream" | "night";
+/** The white around the text: at the sides, above and under it. */
+export type Margins = "narrow" | "usual" | "wide";
+/** The space between the lines of a paragraph. */
+export type Spacing = "tight" | "usual" | "loose";
 /** The book's own typeface, or one of seven chosen among those of printed books. */
 export type ReadingFont = "book" | "garamond" | "baskerville" | "caslon" | "crimson" | "sourceSerif" | "literata" | "atkinson";
 
@@ -25,6 +30,8 @@ export interface ReadingLook {
   pages: 1 | 2;
   /** Page numbers: through the whole book, or inside the chapter being read. */
   numbers: "book" | "chapter";
+  margins: Margins;
+  spacing: Spacing;
 }
 
 export interface ReadingMemory {
@@ -35,6 +42,8 @@ export interface ReadingMemory {
 }
 
 export const PAPERS: Paper[] = ["eink", "cream", "night"];
+export const MARGINS: Margins[] = ["narrow", "usual", "wide"];
+export const SPACINGS: Spacing[] = ["tight", "usual", "loose"];
 export const FONTS: ReadingFont[] = ["book", "garamond", "baskerville", "caslon", "crimson", "sourceSerif", "literata", "atkinson"];
 
 /**
@@ -59,7 +68,7 @@ const OLD_FONTS: Record<string, ReadingFont> = { serif: "literata", sans: "atkin
 export const SIZE_MIN = 70;
 export const SIZE_MAX = 220;
 export const SIZE_STEP = 10;
-export const DEFAULT_LOOK: ReadingLook = { paper: "eink", size: 110, font: "book", pages: 1, numbers: "book" };
+export const DEFAULT_LOOK: ReadingLook = { paper: "eink", size: 110, font: "book", pages: 1, numbers: "book", margins: "usual", spacing: "usual" };
 
 /** What was remembered, whatever its age: anything missing or odd takes its usual value. */
 export function readLook(raw: unknown): ReadingLook {
@@ -71,6 +80,8 @@ export function readLook(raw: unknown): ReadingLook {
     font: FONTS.includes(given.font as ReadingFont) ? (given.font as ReadingFont) : (OLD_FONTS[given.font as string] ?? DEFAULT_LOOK.font),
     pages: given.pages === 2 ? 2 : 1,
     numbers: given.numbers === "chapter" ? "chapter" : "book",
+    margins: MARGINS.includes(given.margins as Margins) ? (given.margins as Margins) : DEFAULT_LOOK.margins,
+    spacing: SPACINGS.includes(given.spacing as Spacing) ? (given.spacing as Spacing) : DEFAULT_LOOK.spacing,
   };
 }
 

@@ -12,6 +12,13 @@ import { sayAgain, sayFailed } from "./messages";
 import { useLinesOf, type Lines } from "./lines";
 import { newBooks, useLibraryEvents, type LibraryEvents } from "./libraryEvents";
 
+/**
+ * Books kept open, at their page, when another tab or the library is shown: the one shown and the
+ * last two shown before it. Coming back to one shows its page at once; one more is closed (opened
+ * again from its file when it is next shown), so that ten tabs do not hold ten books.
+ */
+export const KEPT_OPEN = 3;
+
 /** The reading's notes (the tabs, the places, the look) are written in the order they change. */
 const readingNotes = inOrder();
 
@@ -108,6 +115,21 @@ export function useReadingTabs(lib: LibraryView | null, libRef: RefObject<Librar
   }, [tabsKey, lib, reading]);
   const readingBooks = reading ? reading.tabs.map(bookOfKey).filter((b): b is Book => !!b) : [];
   const readingBook = reading?.active ? bookOfKey(reading.active) : undefined;
+  // the tabs shown, the last first (the one shown now is always kept)
+  const [lastShown, setLastShown] = useState<string[]>([]);
+  const active = reading?.active ?? null;
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the tab shown goes to the front of the books kept open
+    if (active) setLastShown((keys) => (keys[0] === active ? keys : [active, ...keys.filter((key) => key !== active)].slice(0, KEPT_OPEN)));
+  }, [active]);
+  const keptKeys = [...(active ? [active] : []), ...lastShown.filter((key) => key !== active)].filter((key) => reading?.tabs.includes(key)).slice(0, KEPT_OPEN);
+  // (in the order of the tabs, so that a book shown again is not moved, and so not laid out again)
+  const keptBooks = reading
+    ? reading.tabs
+        .filter((key) => keptKeys.includes(key))
+        .map(bookOfKey)
+        .filter((b): b is Book => !!b)
+    : [];
   const readingProgress = useMemo(() => Object.fromEntries(Object.entries(reading?.places ?? {}).map(([key, place]) => [key, place.fraction])), [reading]);
 
   /** Opens a book in a tab, at the page where it was left. */
@@ -141,5 +163,5 @@ export function useReadingTabs(lib: LibraryView | null, libRef: RefObject<Librar
     if (!readingBook) setReadingWide(false);
   }, [readingBook]);
 
-  return { reading, readingWide, setReadingWide, showTab, readingBooks, readingBook, readingProgress, readBook, closeTab, savePlace, saveLook, bookChanged };
+  return { reading, readingWide, setReadingWide, showTab, readingBooks, readingBook, keptBooks, readingProgress, readBook, closeTab, savePlace, saveLook, bookChanged };
 }
