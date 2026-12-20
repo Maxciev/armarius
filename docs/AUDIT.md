@@ -2,7 +2,7 @@
 
 What is solid, what is weak and what is wrong in Armarius, and the work that follows from it. The order of the work is in the [roadmap](ROADMAP.md); what was done and why is in the [journal](JOURNAL.md).
 
-First made on 2026-12-02 on version 0.4.0 (the code, the tests, every page of the application). Brought up to date on 2026-12-03, after the four commits that followed it on `main` and the three branches written the same day. A review of version 0.5.0 was added on 2026-12-06 ("Review of 2026-12-06"), and one of version 0.6.0 on 2026-12-08, with the sessions of version 0.7 ("Review of 2026-12-08"). The latest review is of version 0.8.0, on 2026-12-17, with the sessions to come; both are at the end of this page, and **a session that starts reads that part alone**.
+First made on 2026-12-02 on version 0.4.0 (the code, the tests, every page of the application). Brought up to date on 2026-12-03, after the four commits that followed it on `main` and the three branches written the same day. A review of version 0.5.0 was added on 2026-12-06 ("Review of 2026-12-06"), and one of version 0.6.0 on 2026-12-08, with the sessions of version 0.7 ("Review of 2026-12-08"). A review of version 0.8.0 followed on 2026-12-17, with the sessions of versions 0.8.1 and 0.9. The latest review is of version 0.9.0, on 2026-12-20, with the sessions of version 1.0; both are at the end of this page, and **a session that starts reads that part alone**.
 
 ## How this was checked
 
@@ -1531,3 +1531,323 @@ R can be added to any of them. L ought to start now whichever is chosen: it is t
 ### What 0.9 leaves to the versions after it
 
 So that no session takes them in: the guide, "What is new", calibre's columns said, Linux published, the window put right on WebKit (1.0); the woods drawn again, one light for the whole bookcase, seasonal themes, what a cover shows under it (after 1.0); searching in a book, highlights, the place kept with the library (1.x).
+
+## Review of 2026-12-20, on version 0.9.0
+
+Made to cut the way from 0.9 to 1.0 into its sessions, on `main` at `bd422f2` (version 0.9.0, published that day).
+
+- Read: the roadmap whole; this page from "Review of 2026-12-17" on, whole, with "What only the maintainer can try" and section 41; the journal's entry "Version 0.9.0 published".
+- Looked at: eleven of the pictures 0.9.0's run kept (`D:/Armarius/work/s57/`, a made-up library of 1,000 books, in French). Light: the wall, the home page, Series, Missing books, the E-reader, the dialog of several books, a book being read. Dark: a book's page. The light oak bookcase: the wall and a book's page. At 900 by 600: the table.
+- Counted in the code: the places where an ESLint rule is turned off, the tests set aside, the words about licences in `en.json`, the jobs of the two workflows, what the window is allowed (`tauri.conf.json`, `capabilities/`).
+- Not done: nothing was built, run or timed, and no test was run; the code was not read again beyond the places named below; the real library, a Mac and Linux were not looked at. What is marked **[thought]** is a conclusion that nothing has shown yet.
+
+### Where version 0.9 leaves Armarius
+
+- **What there is.** Ten versions in twenty-two days, 58 sessions. 0.9.0 is published for Windows (signed) and the Mac (notarized), and an installed 0.8.0 updated itself to it on the maintainer's computer the same evening: the first update seen working since 0.7.0's.
+- **Fast: holds, but for one figure a person can see.** Every budget of the window holds at 100,000 books. The Task Manager's group is over its own on a dense screen: 835 MB on the real library for 700. The first reading's covers (7.0 minutes for 4) still wait for the maintainer's word on what the budget is.
+- **Simple: the four places are redrawn.** What is left is at the edges: someone coming from calibre is not told what is not taken in, an update says nothing of what it brings, and what is on an e-reader is counted, not shown.
+- **Beautiful: the plain themes are one look; the bookcase has fallen behind it.** Session 48 redrew light and dark and left the bookcase its grounds; session 53 made its words readable. Its buttons and its pages are still of the look before, and since session 57b a newcomer no longer meets it unless they compose one. A few small things differ from page to page (below).
+- **For everyone: the keyboard is held by a test; the rest was not seen.** Narrator was not listened to. Thirteen of the 17 languages were not looked at on any page drawn since 0.8, Hebrew on none at all.
+- **Three systems: one.** The Mac application is built and notarized at each release and nobody has opened 0.9.0 on a Mac. Linux is not built. The window has never been looked at on WebKit, the engine of both.
+- **Still one user.** The call for testers is written and not sent. Every fault real use found, no reading and no test had found: the date of 1.0 is set by other people's weeks with Armarius, not by the number of sessions left. Some twenty sessions lead to it, a few days of work at the pace kept so far; the wait for testers is the long part, and it starts the day the call is sent.
+
+### Findings
+
+| Finding | Where | Session |
+|---|---|---|
+| **The window's group is over its budget on a dense screen**: 835 MB on the real library at 2× (the first 0.9.0 built), for 700; sharp covers add 60 to 100 MB at 1,000 books when each screen is looked at **[measured]**, sessions 46b and 54. What grows is the page's process, Chromium's decoded images, some 18 kB a book past 1,000 **[thought]** | `BookCard.tsx`, `src/library.ts`, the sharp thumbnails, `tauri.conf.json` (WebView2's arguments) | 59 |
+| **The release's run does not pass whole.** On a bookcase the debugging port gives no picture and takes no press (the page's and the column's textures together): the oak's 21 pages were pictured by hand. At 900 by 600 its Ctrl+click chooses no book; its two drags hang; "Rename 12 folders" does nothing once in three, on 0.8.0 too (sessions 46 and 57). Whether a person's click can be lost the same way, and whether the two textures cost the page frames, is not known | `scripts/window-run.mjs`, and the application where a cause is its own | 60 |
+| **On a bookcase the controls are of the look before session 48** **[seen]**: "Covers" and "Table" are two chips each with its line where the plain themes have one track; every chip has a line round it; a book's page is one flat ground, "Attach a file…" on a tint and "Change the cover…" on none; the main button is navy on light oak where the plain themes' is the accent | the bookcase's styles in `src/styles/`, `themes.ts` | 61 |
+| **One choice, two drawings, in the plain themes** **[seen]**: the Series page's "Largest" and "Name" are two chips, the one chosen with a line round it; the Library's "Covers" and "Table" are the track session 48 defined | `GroupGrid.tsx` (Series, Authors, Tags), `04-controls.css` | 61 |
+| **The rating is set two ways** **[seen]**: five stars and a click on a book's page; six chips ("No rating", ★ to ★★★★★) on two lines in the dialog of several books | `EditDialog.tsx` | 61 |
+| **The scroll bar is the system's**, grey, with its arrows, in every theme: it cuts the sheet's rounded corner and stands pale on the wood **[seen]** | `src/styles/` | 61 |
+| The empty Missing books page says it twice ("Your series have not been checked yet." in the panel, "Not checked yet." under it); "Columns" and "Where this comes from" open by the browser's own triangle **[seen]** | `MissingPage`, `BookTable.tsx`, `BookPage.tsx` | 61 |
+| **Thirteen languages were not looked at** on the pages drawn since 0.8 (the "Not done" of sessions 49 to 57d): English and German were, by each session that drew, French by the run, Arabic once (55); Hebrew on no page at all; Chinese, Japanese, Korean, Arabic and Hebrew keep the system's typeface for the titles, not looked at either. Nothing says which of the 17 a speaker has read | `src/locales/`, `src/styles/` | 62 |
+| calibre's custom columns other than a series are not read, and nothing says so to someone whose library has them **[seen]** | `src-tauri/src/calibre.rs:130-137`, the plan of the first opening | 63 |
+| Nothing shows what an update brought once it is installed: the release's notes are in the banner that offers the update, folded, and nowhere after the new version has started **[seen]** | `UpdateNotice.tsx:79`, `src/updates.ts` | 64 |
+| **What is on an e-reader is counted, not shown** (the maintainer's first point of 2026-12-19): the books the library does not have are met one author at a time and removed one by one | `ReaderPage.tsx` (`strangers`, `removeFromReader`) | 65 |
+| **Nothing in the application names what it ships with nor their licences**: the reader's engine (foliate-js), pdf.js, seven typefaces, the cover engine's model and ncnn, the Rust crates. No word of it in `en.json`, no file of it in the installer **[seen]**. Several of these licences ask that their notice go with the program | Settings › About, the bundle | 66 |
+| 82 places where an ESLint rule is turned off (72 on 2026-12-17) **[counted]**; no test takes a batch from the collecting to the writing; the run organizes no book and sends none to a reader | `src/`, `src-tauri/src/sorting/`, `window-run.mjs` | 67, 60 |
+| **On WebKit the reader's frames allow scripts** (`allow-same-origin allow-scripts`, the engine's way round a WebKit fault), where WebView2's allow none **[seen]**. The window's rules (`script-src 'self'`) ought to stop a book's own script there, and nothing has tried it **[thought]**. It is to be tried, with a book made for it, before a Mac or a Linux version is called 1.0 | `src/vendor/foliate-js/paginator.js:4`, `fixed-layout.js:4`, `tauri.conf.json` | 69 |
+| The release workflow builds no Linux; `window-run` drives WebView2 only; the budgets run on Windows alone; the Mac's job tests the Rust and measures nothing **[seen]** | `.github/workflows/`, `scripts/` | L, 69 to 71 |
+| The website is one page, in English and French: no guide, nothing for Linux, no word of which readers and systems were tried **[seen]** | `armarius-site` | 74 |
+
+Looked for and found sound: the plurals of Russian, Ukrainian, Polish and Arabic (146 forms of "few" and "many" each, for the 146 of "one" and "other" English has); the Mac's Command key (`metaKey` read in fifteen places); what the window is allowed (seven permissions, no access to files or to a shell from the page).
+
+### What only the maintainer can do
+
+Brought together from this page ("What only the maintainer can try", sections 41 and 57) and the roadmap. None needs a session; most can begin today.
+
+1. **Send the call for testers** (the journal, "Version 0.8.0"), brought up to date: version 0.9, books can be dragged, the first minute proposes the folder. Wanted: a Mac, Linux, a Kindle, comics, PDFs, 20,000 books and more, and readers of the languages. Everything else waits on this.
+2. **A Mac**: 0.8.0 updated by itself to 0.9.0, and the disk image opened on a Mac that never had Armarius.
+3. **Decisions**: the way to 1.0 ("Three ways, weighed" below: **C, chosen on 2026-12-20**); the first reading's budget said of the wall shown (2.4 minutes for 4), proposed since 2026-12-17; the bookcase's titles under the cover, as session 53 took without an answer, or on a label; the names of the five themes and the bookcase's light, once sessions T and W have shown them.
+4. **Session 57d's six points**, on the fourth installer or on the 0.9.0 published, if not done yet; "To organize" on a real batch of ten books; a cover dragged with the touchpad.
+5. **Narrator** on five pages, and Windows' contrast theme: every word and every chosen state seen.
+6. **Before 1.0, done or said not done**: the power cut on a library of no value; a book added from a USB stick with "move"; two computers and a sync tool; a real Kindle.
+7. **The trademark** filed (INPI, word mark ARMARIUS, classes 9 and 42).
+
+Proposed as closed, nothing being left to try them on: points 1 and 2 of "What only the maintainer can try" (an index and a batch left by 0.4.0), no installation of 0.4.0 remaining.
+
+### What a version 1.0 worth the name still lacks
+
+The four promises, and what each still asks:
+
+| Promise | What is missing | Where |
+|---|---|---|
+| No book is lost, every failure is said | the power cut and a sync tool tried, or said not to have been; a book's own script tried on WebKit | the maintainer; 69 |
+| 100,000 books feel like 1,000 | the window's group within 700 MB on a dense screen; the budgets measured on a Mac and on Linux; the first reading's budget decided | 59; 71, L; the maintainer |
+| An everyday thing takes one gesture | coming from calibre, said; what an update brings, said; an e-reader's books seen; the bookcase's controls and a few small things made one look; the 17 languages looked at | 61 to 65 |
+| (beside them, by the maintainer's choice of way C) | five themes ready made; the woods drawn again, under one light | T, W |
+| Windows, macOS and Linux, tried for real | Linux built; the window looked at on WebKit; someone on each who installs, uses and updates | L, 69 to 71; the testers |
+| (under all four) | the run passing whole; the licences shown; a guide; a review of what the window is allowed, before the freeze | 60, 66, 74, 73 |
+
+**Version 1.0 is published when**: the run passes whole in three themes and two sizes; every budget holds on Windows at 100,000 books, and at 10,000 in the workflow on the Mac and on Linux; on each of the three systems someone other than the maintainer has installed it, used it a week and updated it; five testers at least have written back, and each fault of theirs that loses, hides or misnames a book is closed with its test; seven days have passed on the last 0.9 with no such fault found; the guide is online; what was not tried is written where a user reads it (which e-readers, which languages, which systems).
+
+## The sessions of version 1.0
+
+Written on 2026-12-20. **Each session is started by itself, on Opus 5.5, in its own branch**, with one sentence:
+
+> Read in `docs/AUDIT.md` the sections "Review of 2026-12-20" and "The sessions of version 1.0", then do session N, following its rules and its "Done when".
+
+A session reads those two sections and the files it names, not the whole of this page nor of the journal, which are long.
+
+The rules:
+
+- **One branch, one pull request, merged by the session.** The work is committed; the pull request is opened; `gh pr merge --auto --merge --match-head-commit <sha>` asks GitHub to merge it once `checks` and `budgets` are green (`main` is protected: no push to it, the maintainer's included). **The session then waits for the workflow** (`gh pr checks <number> --watch`) and ends only when the pull request is merged: a check that fails is put right in the same session, pushed and waited for again. No session ends on a pull request left open and red. The three sessions that publish (68, 72, 76) do not ask for the automatic merge: each of their steps waits for the maintainer's word.
+- What is written brings its tests. A fault a tester found gets the test that fails on `main` first.
+- The documents, at the end: this page's table and a "Done on" of ten lines at most under the session; the journal's entry, with what was not tried; the roadmap loses its line. Pull requests open at once meet in these documents and in the 17 languages: the second merged takes `main` in and keeps both sides.
+- **"Faster" and "lighter" give the figure before and after**, in one series, on copies of the libraries of `D:/Armarius/work/s26/w/`, which are never written to nor deleted.
+- **A session that draws looks at what it drew**: light, dark and the light oak bookcase, at 1,280 by 820 and at 900 by 600, in English and in German. The pictures of the pull request come from a made-up library: `public/dev/` holds real covers.
+- **No new field of work, no setting more, no line of help on screen.** Three sessions draw something new, by the maintainer's notes of 2026-12-19 and their choice of way C: 65, T and W. **From 0.9.2 on nothing new is drawn at all**: faults, the three systems, the guide.
+- A cause marked **[thought]** is tried before anything is built on it. If it is wrong, the session says so and looks for the true one.
+- On the maintainer's computer a plain `cargo test` runs out of page file: `cargo test --lib --bins -j 6`, then `cargo build --examples -j 3`.
+
+| | Session | Touches | Starts after |
+|---|---|---|---|
+| 59 | The window's memory on a dense screen | `BookCard.tsx`, `src/library.ts`, the sharp thumbnails (`library.rs`, `lib.rs`), `tauri.conf.json`, `window-run.mjs` (`memory`) | nothing |
+| 60 | The run, whole | `scripts/window-run.mjs`; the application where a cause is its own | nothing |
+| 61 | One look, the bookcase included | `src/styles/` (controls, the bookcase, the scroll bars), `themes.ts`, `GroupGrid.tsx`, `EditDialog.tsx`, the Missing books page | nothing |
+| 62 | Every language looked at | `src/locales/`, `src/styles/`, `window-run.mjs` (a run `words`), Settings › Language | 60, 61, 63, 64, 65, T |
+| 63 | Coming from calibre, said | `calibre.rs`, `folder/adopt.rs` (the plan), `AdoptResult.tsx`, Settings › My library, `src/locales/` | nothing |
+| 64 | "What is new" | `src/updates.ts`, `UpdateNotice.tsx`, a new `WhatIsNew.tsx`, Settings › About, `release.mjs`, `src/locales/` | nothing |
+| 65 | An e-reader's books, seen | `ReaderPage.tsx`, its styles, `src/selection.ts`, `device/` (what a reader holds), `src/locales/` | nothing |
+| 66 | Licences and notices | a new script, Settings › About, the bundle (`tauri.conf.json`), the workflow | nothing |
+| 67 | The tests still missing | new test files; `src/` where a rule is turned off | 61, 65 |
+| T | Five themes ready made | `themes.ts`, `textures.ts`, `Looks.tsx`, Settings › Look, the themes' styles, `src/locales/` | 61 |
+| W | The woods drawn again, under one light | `textures.ts`, `themes.ts`, the bookcase's styles, `scripts/oak-grain.py`, the textures' files | 60, 61 |
+| 68 | Version 0.9.1 published | the version, the run, the documents | 59 to 67, T and W |
+| L | Linux built (described under version 0.8) | `.github/workflows/`, `release.mjs`, `tauri.conf.json` | 68; alone, by the maintainer's decision (2026-12-18) |
+| 69 | The window on WebKit | `.github/workflows/`, a new run for Linux, `src/styles/`, the reader's frames | L |
+| 70 | Linux, what it lacks | `src-tauri/` (the cover engine, the bin, the secure store, MTP), the bundle's files for Linux | L |
+| 71 | The Mac, measured and whole | the workflow's job `macos`, `release.yml`, the bundle's files for macOS, the cover engine | L |
+| 72 | Version 0.9.2 published, on three systems | the version, the documents, `release.mjs`, `armarius-site` (the downloads) | 69 to 71 |
+| 73 | The review before the freeze (not Opus: the model that audits) | this page; nothing else | 72 |
+| 74 | The guide | `armarius-site`; Settings › About (one link) | 68 |
+| 75 | What the testers found (as many sessions as there are lists: 75a, 75b…) | what each list names | each on a list given by the maintainer |
+| 76 | Version 1.0 published | the version, the README, the roadmap, the documents | everything above, and "Version 1.0 is published when" |
+
+**The order**: 59, 60, 61, 63, 64, 65 and 66 can run side by side (they meet in the 17 languages and in the documents only); then T and W (they meet in `themes.ts` and `textures.ts`: the second merged takes `main` in), with 67 beside them; then 62; then 68. Then L alone; then 69, 70 and 71 (they meet in the workflow's files); then 72. 74 can be written any time after 68. 73 after 72; 75 whenever the maintainer has a list; 76 last.
+
+### 59. The window's memory on a dense screen
+
+The one budget of speed that does not hold where a person looks: the Task Manager.
+
+- To try first, on a 2× screen, at 1,000 and 10,000 books with real covers (`window-run memory`, each screen looked at 1.5 s, to the wall's end and back): which process holds what, with the sharp covers and without them. If the page's process is not what grows, the cause is another: look for it before writing anything.
+- Leads, each tried alone and its figure given: a cover that leaves the screen gives its sharp picture back and keeps the first thumbnail; fewer rows kept drawn beyond the screen; the pictures' addresses let go when their cover is; the bound on WebView2's GPU process (64 MB today) tried lower and higher.
+- Nothing is paid in the scroll: its frames over 50 ms late stay at none.
+
+Done when: the group is under 700 MB at 1,000 and at 10,000 books on a 2× screen, the wall scrolled to its end and back with each screen looked at, in five runs of five; covers are still drawn from a picture as tall as they are once the page is still (`window-run sharp`); the scroll's figures are unchanged. The real library is the maintainer's to say.
+
+### 60. The run, whole
+
+`window-run pages` is what stands for a person before each release, and on 0.9.0 it did not pass whole.
+
+- **A bookcase**: find why the debugging port gives no picture and takes no press once the page's and the column's textures are both drawn. If the page is busy drawing them, it is a fault of the application: measure its frames on the light oak against the light theme (`window-run time`), and put it right there.
+- **"Rename N folders"** that does nothing once in three: find whether the click is lost by the run or by the page (a button drawn before it can be pressed, a dialog that takes the focus late). If a person's click can be lost, it is put right in the page, with its test.
+- The Ctrl+click at 900 by 600 that falls on the bar of the books chosen; the two drags that hang (the system's own mouse, `window-run drag`, was refused while the computer was in use).
+- **Two gestures more**: a book organized from the collecting to "Write" and taken back, the sources stood in for by a server on the computer; a book sent to an e-reader made from a folder.
+- `--lang`, for session 62.
+
+Done when: `pages` passes three times in a row, no step left out, in light, dark and light oak, at 1,280 by 820 and at 900 by 600, on the application built for release; each cause found is written down, each not found is said.
+
+### 61. One look, the bookcase included
+
+What the pictures of 0.9.0 show (the findings above). Nothing new is drawn: what is there is brought to what session 48 chose.
+
+- **On a bookcase**: the four kinds of buttons as in the plain themes (the track for a choice, the chip that opens a menu on a tint, the quiet button, the main one in the accent), their inks still chosen against the grain (`grain.test.ts` holds). A book's page, Settings and "To organize" on a bookcase: a ground that belongs to it, looked at beside the sheet. The main button's colour on each wood is chosen, not inherited: say which and why.
+- **One choice, one drawing**: "Largest" and "Name" on Series, Authors and Tags are the track.
+- **The rating** in the dialog of several books is the five stars of a book's page, with "no change" and "none" beside them.
+- **The scroll bars** are the theme's: thin, without arrows, inside the sheet's rounded corner, readable on wood; the system's own under forced colours.
+- The empty Missing books page says it once; the two triangles are the application's own sign.
+- Then every page of the run, side by side in light, dark and light oak, for whatever else is of two looks: listed, and put right if it is a rule or two, left with its picture if it is more.
+
+Done when: a test reads the stylesheet and fails when a control of one of the four kinds is drawn outside its rule on a bookcase; `readable.test.ts`, `grain.test.ts` and `look.test.ts` pass; the pages were looked at before and after, the pictures in the pull request; the first file stays under 600 kB.
+
+### 62. Every language looked at
+
+Seventeen languages are offered and four were looked at.
+
+- A run `words` (with `--lang` of session 60, or in a browser on the made-up library): every page and every dialog, in each of the 17 languages, at 1,280 by 820 and at 900 by 600; it lists each text cut where nothing says it is cut, each box its text runs out of, each string still in English, each `{{…}}` left bare.
+- What it finds is put right in the styles (a box that grows, a line that folds) before any word is shortened.
+- **Right to left**: Arabic and Hebrew, every page: the menu's column, the arrows of the home page's rows, the reader's bar, the table.
+- **Chinese, Japanese and Korean**: the titles in the system's typeface, their weight and their line's height beside the Latin ones.
+- **Said plainly**: Settings › Language marks a language no speaker has read yet ("translated by a machine, not yet read by a speaker"), from a list in the code that the maintainer shortens as readers come. English and French are read.
+
+Done when: the run lists nothing in the 17 languages at both sizes, or each thing left is named with its reason; a test holds the list of the languages read; the pictures of Arabic, Hebrew, Japanese and Russian are in the pull request.
+
+### 63. Coming from calibre, said
+
+- `calibre.rs` lists the library's custom columns (their names, their kinds, how many books have a value), beside the series' ones it reads already.
+- The first opening's plan says it in one sentence, with the names: these columns are not taken in; they stay, untouched, in calibre's own file. Nothing when there is none.
+- Settings › My library says the same for as long as the library is one taken from calibre.
+- The guide's page (session 74) says the rest.
+
+Done when: a test on a calibre library made for it (three columns of three kinds) reads their names and counts; a test of the window shows the sentence, and none for a library without columns; the first reading is no slower.
+
+### 64. "What is new"
+
+- The first start after an update shows, once, what the version brings: three to eight lines, where the messages are, with a way to close it and to read it again in Settings › About. Never at the first installation.
+- The lines are the release's own notes: `release.mjs prepare` takes them from one file of the repository, which `publish` also sends to `latest.json`, so they are written once.
+- In English and French as the notes are today; the other languages show the English lines until someone writes theirs. Say so in the "Done on".
+- Nothing is fetched to show it: the notes ship in the application.
+
+Done when: a test of the window starts on a data folder left by the version before and sees the lines once, then not at the next start; a first installation sees none; `release.mjs` fails when the version has no notes.
+
+### 65. An e-reader's books, seen
+
+The maintainer's first point of 2026-12-19, and the one thing drawn anew before 1.0.
+
+- When a reader is plugged in, its page shows what it holds as the Library's table does (title, author, series, format, size, whether the library has the book), in the order chosen, only the rows in sight drawn.
+- One choice above it: all, or only the books the library does not have.
+- Several chosen as everywhere else (`ticked`, Shift and a click, the keyboard), then two gestures: "Add to the library" (the file is copied, as a book added from a reader is today) and "Remove from the reader…", which says how many books and that they are not in the library before anything is removed.
+- What the page does today (sending, what changed since, an author's books side by side) stays where it is.
+
+Done when: tests of the window show a reader of 750 books of which 11 are not the library's, choose the 11, add three and remove eight after the question; the list of a reader of 5,000 books is drawn in under 200 ms; a reader that cannot be written to says so instead of offering to remove.
+
+### 66. Licences and notices
+
+- A script gathers what ships and under what licence: the vendored reader's engine, the npm packages of the window's bundle, the typefaces, the Rust crates of the program, the cover engine, its model and its library. It writes one file, shipped beside the program.
+- Settings › About: "Licences" opens it, and says in one line that Armarius is free software (GPL-3.0) with the address of its source.
+- The workflow fails when a dependency has no entry, or a licence that cannot go with the GPL.
+
+Done when: the file is in the Windows installer and the Mac application; the test of the workflow fails with a made-up package of an unknown licence; the first file stays under 600 kB (the list is not in the window's first file).
+
+### 67. The tests still missing
+
+What "Checked at every change" has listed since 0.7.
+
+- A batch from the collecting to the writing, in Rust, the sources stood in for by a server on the computer: collected, arbitrated, validated, written, taken back.
+- The e-readers' page, in a test of the window: a reader plugged in, books sent, the sending stopped, a reader unplugged in the middle.
+- The 82 places where an ESLint rule is turned off, one by one: put right, or left with one line that says why.
+- Left for after 1.0, and said so in the roadmap: one helper for what some sixty commands repeat in `lib.rs`, and the longest functions cut (`arbitrate`, the AZW3 writer). They change nothing a user sees and could break what works.
+
+Done when: both tests fail when the code they hold is broken on purpose (said in the pull request); the count of rules turned off is given before and after, each one left with its reason.
+
+### T. Five themes ready made
+
+The maintainer's second point of 2026-12-19, in 0.9.1 by their choice of way C.
+
+- Five themes, each whole (grounds, inks, accent, the typeface of the titles where it has one, a wallpaper or a texture where it needs one): a light terminal (the terminal there is dark), a neon city, a grid of light, a school of magic, a reading room.
+- **Under names of Armarius's own, and drawn as its own.** The manners they come from are marks or institutions of others: no name, no sign, no typeface and no picture of theirs. The names are chosen here, in the 17 languages, and written in the "Done on" for the maintainer to change.
+- Each is a theme in the format a theme is imported in, shipped with the application: what the five need and the format lacks is added to the format, so that a theme made by someone else can do as much.
+- Settings › Look shows them after light, dark and the terminal, each as a small picture of the wall, one chosen shown at once. The first minute keeps its four.
+- Each holds what every theme holds: every word at 4.5 to 1 (`readable.test.ts`, `look.test.ts`), the four kinds of buttons, the focus seen, high contrast, a book's page and the reader's bars looked at.
+
+Done when: the five pass the tests of the themes there are; each was looked at on the wall, a book's page, Settings and a book being read, at 1,280 by 820 and at 900 by 600, the pictures in the pull request; the first file stays under 600 kB and the first covers within their budget, a theme's pictures read only when it is chosen.
+
+### W. The woods drawn again, under one light
+
+What nothing else has, made worth choosing. The roadmap's "The bookcase", its first and third lines.
+
+- **The woods drawn again**: each wood's grain, its board's edge and its upright, finer and without a repeat the eye catches on a wide screen; looked at beside the ones there are, at 1× and at 2×.
+- **One light for the whole bookcase.** It comes from the upper left today, and not everywhere. Taken here: the upper left, everywhere, as the smaller change; the other way the roadmap names (from behind the reader) is drawn once, on the oak, for the maintainer to see, and left out. Every shadow of the bookcase (the boards, the uprights, the covers, the panels) falls with it.
+- The inks stay chosen against the grain as it is now drawn (`grainExtremes`, session 53): measured again for each wood.
+- Nothing is paid for it: the textures' weight is given before and after; the first frame, the first covers and the wall's scroll at 100,000 books on the light oak keep their figures (`window-run time`), and the window's group its budget (session 59).
+- Left where they are, for after 1.0: a painted back with the relief of paint, the uprights kept on every page, the title's place left to the user.
+
+Done when: `grain.test.ts` passes on every wood as drawn; a test reads the bookcase's shadows and fails when one falls against the light; five bookcases were looked at on the wall, a book's page and Settings, before and after side by side, the pictures in the pull request; the figures of the start and of the scroll are given before and after.
+
+### 68. Version 0.9.1 published
+
+As session 57, each step on the maintainer's word: `window-run time`, `memory` and `pages` on the build to be published, against 0.9.0, `pages` in one of the five new themes too; the notes written once (session 64) and seen by an installed 0.9.0 that updates itself; the website's line. The list of what only the maintainer can try is written anew, ten lines at most. The call for testers is brought up to date if it has not been sent.
+
+### L. Linux built
+
+As described under version 0.8 ("L. Linux built"), started alone once 0.9.1 is published. Two things more: the budgets at 10,000 books run on Ubuntu at every push to `main`, as the Rust tests do; the AppImage is started in the workflow (a screen made for it), and a picture of its first page is kept, so that the window has been seen once on WebKit before session 69 begins.
+
+### 69. The window on WebKit
+
+Nobody has looked at Armarius in the engine two of its three systems use.
+
+- A run for Linux, in the workflow, through the WebDriver that Tauri gives WebKitGTK (`tauri-driver`): the nine pages, a book's page, Settings' six parts, a book being read, "To organize", in light, dark and light oak, at 1,280 by 820 and at 900 by 600, on the made-up library of 1,000 books. The pictures are kept by the run and looked at, each beside WebView2's.
+- What differs is put right in the styles, each with what it was: what WebKit does not know or draws otherwise (container queries, `color-mix`, the scroll bars, the typefaces, the drag by the pointer's events, the covers' addresses).
+- **A book's own script**: an EPUB made for it (a script in a chapter, another in a picture's attribute, one that calls the application's commands) is opened in the reader on WebKit. Nothing of it may run. If something does, it is the session's first fix, and it says so at the head of its pull request.
+- The same pages on the Mac's WebKit where the workflow can (the page in a WebKit browser on GitHub's Mac, with the stand-in), or said not done.
+
+Done when: the run's pictures are in the pull request's run for the three themes at both sizes; each difference is put right or listed; the EPUB's test is in the workflow and passes on Linux.
+
+### 70. Linux, what it lacks
+
+From the list session L wrote. For each: done, or said in the guide as not there yet.
+
+- The cover engine's library beside the program; the bin (the desktop's own, else the library's); the secure store (the Secret Service, else the file, said); "Open with" for the book formats; the update of an AppImage; a `.deb` that names what it needs.
+- E-readers: seen as a disk first; over MTP only if it is a matter of rules to install, and said how.
+- The folder watched past the system's limit says so (session 17 wrote the message; it is tried here).
+
+Done when: each line of L's list is closed or carried to the guide; the tests that can run on Ubuntu run in the workflow.
+
+### 71. The Mac, measured and whole
+
+- The job `macos` measures the budgets at 10,000 books beside its tests, and says the figures.
+- The cover engine on a Mac: built or fetched, its checksum checked, one cover made sharp in the job, or said why it cannot be there.
+- "Open with" for the book formats; the application's menu (About, Settings… with its key, Quit; Edit, so that copying and pasting work in a field); the shortcuts shown with ⌘ where Windows says Ctrl.
+- What only a Mac in someone's hands can show is listed for the tester, ten lines at most: the update, the secure store's question, an e-reader plugged in and ejected, MTP held by the system.
+
+Done when: the job is green with the budgets in it; the disk image of a run started by hand holds the engine and the formats; the list is in the journal.
+
+### 72. Version 0.9.2 published, on three systems
+
+As session 68. Linux as a trial: the AppImage and the `.deb` on the download page, said to be new and by whom tried. From here nothing new is drawn.
+
+### 73. The review before the freeze
+
+Not a session of work: a review as this one, by the model that audits, on 0.9.2 and on what the testers wrote. Its three parts:
+
+- **What the window is allowed**: each of the commands that takes a path, checked against the library's and the data's folders; the covers' and the books' addresses the page may ask for; the window's rules; the update's key; and each address Armarius writes to on the network, against what the README's "Privacy" says.
+- **The code written since 0.8**, read by one that did not write it.
+- **Every picture of the run**, in the three themes and at both sizes, and the Linux ones.
+
+It writes the faults' sessions (75) and the list of 1.0's notes. Nothing else changes.
+
+### 74. The guide
+
+In `armarius-site`, in English and French, with pictures taken by the run. Its merge follows that repository's own way; the website is put online by the maintainer.
+
+- Four pages: your first library; coming from calibre (what is taken in, what stays in calibre's file, how to go back); an e-reader; what the folder holds (a book's folder, its card, `history/`, the bin, what uninstalling leaves).
+- One page of what was tried and what was not: the systems, the e-readers, the languages.
+- The downloads for three systems.
+- In the application, one link: Settings › About, "The guide".
+
+Done when: the pages are built by `node build.mjs` and read at 400 px wide and at 1,280; each gesture a page tells was made in 0.9.1 as it tells it.
+
+### 75. What the testers found
+
+One session for each list the maintainer gives (75a, 75b…), ten points at most each. Each point: seen again first, on a library made for it; a test that fails on `main`; the fix; what was not tried. A point that asks for something new is not done: it goes to the roadmap, after 1.0.
+
+### 76. Version 1.0 published
+
+When "Version 1.0 is published when" holds, and on the maintainer's word. The README says what 1.0 is and on what it was tried; the roadmap's "Version 1.0" goes to the journal and "After 1.0" becomes "Now"; the budgets are measured one last time on the three systems; the notes say, beside what is new, what was not tried.
+
+### Three ways, weighed
+
+Put to the maintainer on 2026-12-20, who chose **C** the same day.
+
+- **A. Three short versions**: 0.9.1, finished (59 to 68); 0.9.2, three systems (L, 69 to 72); 1.0 (73 to 76). The testers are called now, on 0.9.0, and each version they get answers what they wrote. Of the maintainer's three points of 2026-12-19, the e-reader's books are in (65); the themes and the connector for an assistant open 1.1.
+- **B. Straight to 1.0**: L, 63, 64, 66, 69, 71, 74 and 76; some eight sessions, a week. The name comes sooner, on a version one person has used: the memory stays over its budget, thirteen languages stay unseen, the bookcase keeps its older buttons, and what the first testers find is found in 1.0.
+- **C. A, and more to look at** (**chosen**): A, with two sessions more in 0.9.1 (T and W): the five themes of 2026-12-19 under names of Armarius's own (a light terminal, a neon city, a grid of light, a school of magic, a reading room), and the bookcase's woods drawn again under one light. Handsomer on the day; a week more, and two sessions that draw while testers are writing about what is there.
+
+The connector for an assistant (MCP) waits for 1.1 in all three: it is a new field of work and a door into every command, which the review of session 73 would have to go through again. If the maintainer wants it before 1.0, it is a session of its own after 73, and 1.0 waits one version more.
+
+### What 1.0 leaves to the versions after it
+
+So that no session takes them in: the connector for an assistant (1.1); a painted back with its relief, the uprights on every page, the title's place left to the user, what a cover shows under it, columns to reorder, fields of one's own (after 1.0, "everyday use, carried on"); a notification for a new volume, the affiliate programmes, "simulate" and one's own rules in "To organize", the covers' time left (carried over since 0.5, set after 1.0 by this review unless the maintainer says otherwise); one helper for the commands of `lib.rs` and the longest functions cut; a pen's drag; searching in a book, highlights, the place kept with the library (1.x).

@@ -2,7 +2,7 @@
 
 What comes next for Armarius, in the order it will be done. What works today is in the [README](../README.md); what was done, tried and decided so far, day by day, is in the [journal](JOURNAL.md); what each session of work has to do is in the [audit](AUDIT.md).
 
-Brought up to date on 2026-12-17, after version 0.8.0: the code, the pictures of the release and the window were looked at again (the audit, "Review of 2026-12-17"), what follows is cut into sessions, 42 to 57, with the ten points the maintainer noted on 0.8.0 first, N1 to N4 (the audit, "The sessions of version 0.9"), and the budgets became a table: the figures of the versions before are in the journal.
+Brought up to date on 2026-12-20, after version 0.9.0 was published: the roadmap, the audit and the pictures of the release were looked at again (the audit, "Review of 2026-12-20"), and the way to 1.0 is cut into sessions, 59 to 76 with T, W and L (the audit, "The sessions of version 1.0"). What versions 0.8.1 and 0.9 did is in the journal.
 
 ## The aim
 
@@ -37,7 +37,8 @@ Written through, one writer per book, one identity per book, a bin where the dis
 
 - The workflow (`.github/workflows/ci.yml`) runs on every pull request merged with `main`: layout, lint, types, the tests of the interface and of the Rust, clippy, the window's first file (600 kB at most) and the budgets at 10,000 books. On a Mac at each push to `main` only.
 - Before each release, by hand, on Windows: `scripts/window-run.mjs time` (the budgets in the window) and `pages` (every page and every gesture, each with its picture).
-- Left: tests of the reader, the settings, the e-readers' page and "To organize"; a batch from the collecting to the writing; in the run, a book organized and a book sent to an e-reader; the 72 places in `src/` where an ESLint rule is turned off, put right one by one; one helper for what some sixty commands repeat in `lib.rs`; the longest functions cut (`arbitrate`, the AZW3 writer).
+- Left for 0.9.1: the run passing whole, on a bookcase too, with a book organized and a book sent to an e-reader (60); a batch from the collecting to the writing, the e-readers' page, the 82 places in `src/` where an ESLint rule is turned off (67).
+- Left for after 1.0: one helper for what some sixty commands repeat in `lib.rs`; the longest functions cut (`arbitrate`, the AZW3 writer).
 
 ### Fast at any size
 
@@ -62,6 +63,8 @@ The budgets, at 100,000 made-up books on the maintainer's computer. The figures 
 | … every cover made too | 4 min | 7.0 min | does not; see below |
 | The reading after an update | no longer than the first | 1.1 times | does not, by 47 s |
 
+- **The window's group on a dense screen** is the one budget a person can see that does not hold: 835 MB on the maintainer's library, for 700. Session 59.
+- A book marked read is on its line (104 ms for 100), and the wall grouped is over its own the first time after a change: both are measured again when 0.9.1 is published (68), and get a session only if they do not hold then.
 - **The first reading's budget, to decide.** The wall is shown, and can be used, in 2.4 minutes; the covers come after. Proposed: the budget is the wall shown, and no session is spent on the rest before 1.0. Until the maintainer says so, the line above stands as "does not".
 - The first frame has the theme's colours and not its textures, nor the size of the interface: they come with the script.
 
@@ -72,87 +75,102 @@ The budgets, at 100,000 made-up books on the maintainer's computer. The figures 
 
 ## Version 1.0: everyday use
 
-Version 1.0 makes four promises: no book is lost and every failure is said; 100,000 books feel like 1,000; an everyday thing takes one gesture; it runs on Windows, macOS and Linux, tried for real on each. Five steps lead to it, each one a version:
+Version 1.0 makes four promises: no book is lost and every failure is said; 100,000 books feel like 1,000; an everyday thing takes one gesture; it runs on Windows, macOS and Linux, tried for real on each. The steps that lead to it, each one a version:
 
 | Version | The step | |
 |---|---|---|
 | 0.6 | Nothing is lost, everything is said | published 2026-12-07 |
 | 0.7 | Fast at 100,000 | published 2026-12-11 |
 | 0.8 | Everyday gestures | published 2026-12-15 |
-| 0.8.1 | What 0.8.0 left: the search, the memory, the drag, what shows wrongly | built locally 2026-12-18, not published on its own: comes with 0.9.0 (46) |
-| **0.9** | **Beautiful, and for everyone** | built locally 2026-12-20, to be published (57) |
-| 0.9.1 | What the maintainer noted for after 0.9: the reader's books seen, more themes, a connector for an assistant | noted 2026-12-19, not cut into sessions |
-| 1.0 | Three systems, tried for real | "macOS and Linux", "Before it is called 1.0", the website, the trademark |
+| 0.9 | Beautiful, and for everyone (with 0.8.1, never published on its own) | published 2026-12-20 |
+| **0.9.1** | **Finished**: what 0.9.0 leaves where people look, five themes, the woods drawn again | sessions 59 to 68, T and W |
+| 0.9.2 | Three systems: Linux built, the window seen on WebKit, the Mac measured | sessions L and 69 to 72 |
+| 1.0 | Tried by others, said plainly, published | sessions 73 to 76, and the testers' weeks |
 
-What serves none of the four promises waits for 1.x. From 0.9's publication to 1.0, nothing new is drawn: only faults, the two other systems, and the guide.
+What serves none of the four promises waits for 1.x. Three things are drawn anew before 1.0, all in 0.9.1: an e-reader's books (65), five themes ready made (T) and the bookcase's woods under one light (W); from 0.9.2 on, nothing: only faults, the three systems, and the guide.
 
-### Version 0.8.1: what 0.8.0 left
+This is way C of three the audit weighed ("Three ways, weighed"), chosen by the maintainer on 2026-12-20. Some twenty sessions; the long part is not theirs but the testers' weeks, which begin the day the call is sent.
 
-Before testers are called (sessions 42 to 46, and N1 to N4). The ten points the maintainer noted on 0.8.0 came first (the audit, "What the maintainer found in 0.8.0"): sessions N1 to N4 and 42 have done them.
+### Version 0.9.1: finished
 
-Then what the review found:
+What 0.9.0 leaves, where people look. The sessions are in the [audit](AUDIT.md); seven of them can run side by side.
 
-1. To be published with 0.9.0 (46, 57). Built on the maintainer's computer on 2026-12-18 and tried by hand, never published on its own: 0.9.0 is the first version 0.8.0's users are offered (the audit, "46" and "57").
+1. **Fast where it is seen**: the window's group within 700 MB on a dense screen (59).
+2. **The run, whole**: every page and every gesture, on a bookcase too, three times in a row, with a book organized and a book sent to an e-reader (60).
+3. **One look, the bookcase included**: its buttons brought to those of the plain themes, one drawing for one choice, the rating set one way, scroll bars of the theme (61).
+4. **Every language looked at**, the 17, right to left included; those no speaker has read say so (62).
+5. **Three things said or shown**: what is not taken in from calibre (63); what an update brought (64); what is on an e-reader, as a list one can choose in (65).
+6. **Under it**: the licences of what ships, shown (66); the tests still missing (67).
+7. **More to look at**: five themes ready made, under names of Armarius's own (T); the woods drawn again, every shadow under one light (W).
 
-### Version 0.9: beautiful, and for everyone
+Then published (68), on the maintainer's word.
 
-No new field of work. The pages there are become as clear as the Series page and as handsome as the bookcase promises, in a window of any size, with or without a mouse. Done when a person who has never seen Armarius chooses a bookcase, opens their books and finds their way without reading a line of help. Four parts; the sessions are in the [audit](AUDIT.md).
+### Version 0.9.2: three systems
 
-1. **One look, chosen once** (48, done). The light theme, the buttons and the menu redrawn, in the stylesheet cut by page (`src/styles/`, session 47). The maintainer chose on pictures (2026-12-19) the page as a sheet of paper laid on a desk; everything after stands on it.
-2. **The four places that are not simple** (49 to 52, done). A book's page (session 49), Settings (50), "To organize" (51), the first minute (52).
-3. **The bookcase, and the covers** (53, 54, done). Every word readable on wood and wallpaper, its inks chosen against the grain as it is drawn, the titles under the cover and before the board (done, session 53); covers sharp on a dense screen (done, session 54).
-4. **For everyone** (55, 56, done). Narrow windows (done, session 55); the keyboard, the screen readers, the system's contrast, a little movement (done, session 56; Narrator not listened to).
+1. **Linux built** (L, alone, by the maintainer's decision): an AppImage and a `.deb`, the tests and the budgets on Ubuntu, the application started once in the workflow.
+2. **The window on WebKit** (69): every page pictured on Linux and put right; a book's own script tried in the reader there.
+3. **Linux, what it lacks** (70) and **the Mac, measured and whole** (71): the cover engine, the bin, the secure store, "Open with", the menu, the budgets in the workflow.
 
-Then published (57): built on the maintainer's computer on 2026-12-20, a Windows installer to try by hand first; tried by the maintainer that day, twenty points passed and three mended (57b: the reader's display panel scrolls, Settings › Look opens on three themes with the bookcase composed under them, "To organize" shows a batch at work when come back to), a second installer built; then nothing scrolls sideways at 900 px (a third), and on the trial of the third, six small things mended (57d: a book added said once, a message no longer left over the reader, a Shift+click that never selects words, the comparison of two books without its count in brackets, a book's page at 900 px on one line, the review of a batch passing from two columns to one with nothing over anything), a fourth installer built; left, on the maintainer's word: the release workflow, the tag, the publishing, the website, the update from 0.8.0 seen working, the call for testers (the audit, "57"). Beside it, the reader's three rough edges (R, done on 2026-12-20 on the maintainer's word: a book stays open, F11, margins and line spacing). Linux built (L) is kept for the end, by the maintainer's decision (2026-12-18).
+Then published (72), Linux as a trial. From here nothing new is drawn.
 
-### Version 0.9.1: noted by the maintainer
+### Version 1.0: tried by others, said plainly
 
-Three points noted on 2026-12-19, to do after 0.9 is published. Not cut into sessions yet, and nothing measured or drawn. The second and the third draw something new, which the line above ("from 0.9's publication to 1.0, nothing new is drawn") does not allow: to decide when they are cut, whether that line gives way or they wait.
+1. **A review before the freeze** (73): what the window is allowed, the code written since 0.8, every picture of the run.
+2. **A guide** on the website (74): the first library, coming from calibre, an e-reader, what the folder holds; what was tried and what was not.
+3. **What the testers found** (75), one session a list.
+4. **Published** (76) when: the run passes whole; every budget holds, on the Mac and on Linux too; on each system someone other than the maintainer has installed it, used it a week and updated it; five testers at least have written back and their faults that lose, hide or misname a book are closed; seven days have passed on the last 0.9 without one more.
 
-1. **What is on the reader, seen.** When a reader is plugged in, its page counts ("739 of the 750 books on the reader come from the library") and does not show the books. The 11 others can only be met one author at a time, and removed one by one from there (`ReaderPage.tsx`, `strangers`, `removeFromReader`). Wanted: the reader's contents as a wall or a table, on the principle of the Library page, with a way to show only the books the library does not have, to choose several and to remove them from the reader or leave them, asked first.
-2. **More themes ready made.** For example: a light terminal (the terminal there is dark), a neon city in the manner of Cyberpunk 2077, a light grid in the manner of Tron, a school of wizards in the manner of Harry Potter, a reading room in the manner of the Bibliothèque nationale de France. To decide first: the names they carry, these five being marks or institutions of others (`TRADEMARKS.md` covers Armarius's own only). Goes with "Themes" under "All along: making it yours".
-3. **A connector for an assistant (MCP)**, for Claude and ChatGPT, with two uses: organizing books with the AI's help, and making a theme to measure (what "Make your own with your AI" does today by a prompt copied by hand). This brings forward "Every action is a tool" from "Later: opening up", and its rules hold: the AI proposes, the user validates, a book's text is never sent without the user's word, and Armarius never needs it.
+### What only the maintainer can do
+
+None needs a session; most can begin today (the audit, "What only the maintainer can do").
+
+- **Send the call for testers**, brought up to date. Everything else waits on it.
+- A Mac: 0.8.0 updated to 0.9.0, and the disk image on a Mac that never had Armarius.
+- To decide: the first reading's budget; the bookcase's titles under the cover or on a label; the names of the five themes and the bookcase's light, once T and W have shown them.
+- Narrator on five pages, and Windows' contrast theme.
+- Done or said not done before 1.0: the power cut, a USB stick with "move", two computers and a sync tool, a real Kindle.
+- The trademark filed (INPI, word mark ARMARIUS, classes 9 and 42); the website brought up to date with it.
+
+### Noted by the maintainer on 2026-12-19
+
+Three points for after 0.9. Where each goes, in the way chosen on 2026-12-20:
+
+1. **What is on the reader, seen**: in 0.9.1, session 65. It is an everyday gesture and it is drawn on the Library's table.
+2. **More themes ready made** (a light terminal, a neon city, a grid of light, a school of magic, a reading room): in 0.9.1, session T, under names of Armarius's own, the manners they come from being marks or institutions of others.
+3. **A connector for an assistant (MCP)**, to organize books and to make a theme to measure: 1.1. It is a new field of work and a door into every command; its rules are those of "Every action is a tool" below.
 
 ### macOS and Linux
 
-- macOS: the release workflow builds one application for Apple silicon and Intel, its disk image and the updater's archive (2026-12-04, see the journal); the Rust is tested on a Mac at every push to `main` (since 2026-12-10, not on pull requests: GitHub's Macs were too often missing). Signed with Alder'Hand's Developer ID and notarized by Apple since 2026-12-05 (version 0.5.0). Left: a first tester on a real Mac; an update from one version to the next. Version 0.5.1 (2026-12-07) was for Windows alone; version 0.6.0 brings the Mac application again, and 0.5.0 to 0.6.0 is the first update a Mac will make. Version 0.7.0's tag builds the Mac application too; its update from 0.6.0 makes the index again (some 3 minutes at 100,000 books on Windows), not tried on a Mac.
-- Linux: an AppImage and a `.deb` built the same way, each with its updater signature.
-- The cover engine on both (ncnn's macOS and Linux libraries beside the program).
-- To try on each: a library opened in place, organizing, reading, converting, a reader plugged in and ejected, "Open with", the secure store, an update from one version to the next. The interface on WebKit, which is not the engine it was drawn on.
+- macOS: built, signed with Alder'Hand's Developer ID and notarized at each release since 0.5.0, one application for Apple silicon and Intel; the Rust is tested on a Mac at every push to `main`. Nobody has opened 0.9.0 on a Mac. Left: the budgets measured there, the cover engine, "Open with", the menu (71); a tester's Mac for the update, the secure store, an e-reader plugged in.
+- Linux: not built yet. An AppImage and a `.deb`, each with its updater signature, the tests and the budgets on Ubuntu (L); the cover engine, the bin, the secure store, "Open with" (70).
+- The interface on WebKit, which is not the engine it was drawn on: pictured on Linux in the workflow and put right (69).
+- To try on each, by someone who uses it: a library opened in place, organizing, reading, converting, a reader plugged in and ejected, an update from one version to the next.
 
 ### To try in the application's window
 
-Done in the code, checked in a browser or on made-up libraries (the journal has each): Alt+Left, the mouse's side buttons and the menu key; the search on a real library; the folder watched (books put back from the recycle bin, a folder moved out and back, a synced folder, a network share, a disk unplugged; on a Mac).
-
-### Seen and reached by everyone (0.9)
-
-- The light theme, four kinds of buttons, a menu with its icons, one typeface for the titles on the three systems (48).
-- Every small text at 4.5 to 1, on the plain themes (48), on wood, leather and wallpaper (53, done); a title that belongs to the book above it (53, done).
-- The focus follows the page and stays inside a dialog; `prefers-contrast` and forced colours followed; a little movement, off when the system asks for less (56, done; a screen reader still to be listened to).
+Done in the code, checked in a browser or on made-up libraries (the journal has each): Alt+Left, the mouse's side buttons and the menu key; the folder watched (books put back from the recycle bin, a folder moved out and back, a synced folder, a network share, a disk unplugged; on a Mac); a book converted, on a real reader.
 
 ### Before it is called 1.0
 
-- **Other people.** One person uses Armarius every day and one has a Mac. Some ten testers whose libraries are unlike the maintainer's (see "How the work is ordered", 3): each fault real use found so far, no reading and no test had found.
-- **The update seen working**, by the updater itself, on Windows and on a Mac.
-- **A guide**, a few pages on the website: the first library, coming from calibre, an e-reader, what the folder holds. "What is new", shown once after an update.
-- **Coming from calibre**: custom columns other than a series are not read (`calibre.rs`). The first opening says which ones a library has, and that they stay untouched in calibre's own file ("Fields of one's own" is after 1.0).
-- **The 17 languages** read by someone who speaks them, or said not to have been.
-- What "What only the maintainer can try" lists in the audit, done or said as not done: the power cut, two computers and a sync tool, a real Mac, a Kindle.
-
-### Missing books, buying, organizing (carried over)
-
-- A notification when a new volume appears; more sources for the watch.
-- Affiliate programmes, labelled, that can be turned off, with the disclosure shown first; a longer, sourced list of DRM-free publishers, per country.
-- "To organize": an estimate of the time a large batch will take, a "simulate" step before writing, the user's own rules (series names, tags) as settings, a whole cycle renumbered at once.
-
-### Converting and covers (carried over)
-
-- Conversion tried in the application's window and on a real reader; a converted copy made again when its source or the card changes.
-- Covers: an estimate of the time left, how many are worked on at once, one process for a whole batch, a smaller engine.
+- **Other people.** One person uses Armarius every day and one has a Mac. Some ten testers whose libraries are unlike the maintainer's (see "How the work is ordered", 3), five at least who have written back: each fault real use found so far, no reading and no test had found.
+- **The update seen working** by the updater itself: on Windows it was, from 0.8.0 to 0.9.0 (2026-12-20); on a Mac and on Linux it has not been.
+- **The 17 languages** read by someone who speaks them, or said not to have been, in Settings (62).
+- **Said where a user reads it**: which systems, which e-readers and which languages were tried, and which were not (74).
+- What "What only the maintainer can do" lists above, done or said as not done.
 
 ## After 1.0: everyday use, carried on
 
-Set after version 1.0 on 2026-12-06: none of this is needed for its four promises.
+Set after version 1.0 on 2026-12-06: none of this is needed for its four promises. Version 1.1 opens with the third point the maintainer noted on 2026-12-19: a connector for an assistant.
+
+### Missing books, buying, organizing (carried over)
+
+Carried over since 0.5 and set here on 2026-12-20, proposed: none is in a session before 1.0.
+
+- A notification when a new volume appears; more sources for the watch.
+- Affiliate programmes, labelled, that can be turned off, with the disclosure shown first; a longer, sourced list of DRM-free publishers, per country.
+- "To organize": a "simulate" step before writing, the user's own rules (series names, tags) as settings, a whole cycle renumbered at once.
+- A converted copy made again when its source or the card changes.
+- Covers: an estimate of the time left, how many are worked on at once, one process for a whole batch, a smaller engine.
 
 ### Adding
 
@@ -228,7 +246,7 @@ Only a Kobo (as a disk) and an Android phone (MTP, over Windows) have been used 
 
 Themes, the bookcase, wallpapers, the accent, the size of covers and of the interface are there. Still to come:
 
-- **The bookcase**: the woods drawn again; a painted back with the relief and the sheen of paint; one light for the whole bookcase (from the upper left today; to decide: from the left, or from behind the reader) and every shadow checked against it; the two uprights kept on every page and the shelves on the Library page only, every width checked so that nothing runs over the wood. Perhaps, on the wooden shelves, the place of the title left to the user (noted by the maintainer, 2026-12-19): under the cover, before the board, as since session 53 (the handsomer, but the book seems to float above the shelf), or on a label on the front of the board (the book stands on the shelf, the title on one line).
+- **The bookcase**: the woods drawn again, and one light for the whole bookcase with every shadow checked against it (0.9.1, session W: from the upper left; to decide after it: or from behind the reader); a painted back with the relief and the sheen of paint; the two uprights kept on every page and the shelves on the Library page only, every width checked so that nothing runs over the wood. Perhaps, on the wooden shelves, the place of the title left to the user (noted by the maintainer, 2026-12-19): under the cover, before the board, as since session 53 (the handsomer, but the book seems to float above the shelf), or on a label on the front of the board (the book stands on the shelf, the title on one line).
 - **The accent**: colours that go with each leather and each paint.
 - **Light and dark**: the two plain themes made more elegant and more inviting.
 - **Themes**: a better prompt for "Make your own with your AI" (the themes it gives are not handsome yet), typefaces for the interface, seasonal themes offered and never forced, the application's icon matching the theme.
