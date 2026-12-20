@@ -68,6 +68,8 @@ Releases are served from [armarius.app](https://armarius.app), where the app loo
 
 Both systems are built on GitHub and code-signed there in the name of Alder'Hand, Armarius's publisher: the Windows installer with [Azure Artifact Signing](https://learn.microsoft.com/azure/artifact-signing/), the Mac application (one for Apple silicon and Intel) with Apple's Developer ID certificate, then notarized by Apple. The update signature is made on the maintainer's computer.
 
+The release's notes are written first, once, in [`src/whatIsNew.json`](src/whatIsNew.json): three to eight lines in English and as many in French (and in any other language). The app shows them once after the update and in Settings › About; `publish` puts the English lines in `latest.json`. `prepare` and `publish` refuse a version that has none; `node scripts/release.mjs notes 0.2.1` shows them as they will be published.
+
 ```powershell
 node scripts/release.mjs prepare 0.2.1
 git commit -am "Release 0.2.1"
@@ -79,7 +81,7 @@ Pushing the tag starts the [release workflow](.github/workflows/release.yml): it
 
 ```powershell
 $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = "…"
-node scripts/release.mjs publish 0.2.1 --notes "What changed"
+node scripts/release.mjs publish 0.2.1
 ```
 
 The script downloads the signed installer and the Mac application (with the [GitHub CLI](https://cli.github.com)), checks the installer's code signature (the Mac's was checked by the Mac that built it), signs both for the updater and lays them out in the website's repository (`../armarius-site/releases/`, or `--site <path>`) with `latest.json` and `downloads.json`. A system built later joins a release already laid out: `publish 0.2.1 --only macos --run <id>`, with the number of a run started by hand (Actions → Release → Run workflow). It uploads and commits nothing. `node scripts/release.mjs 0.2.1` still builds everything locally, without code signing.

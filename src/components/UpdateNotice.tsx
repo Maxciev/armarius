@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { Updates } from "../updates";
+import { WhatIsNewAgain } from "./WhatIsNew";
 
 /** What is said while an update is found, downloaded and installed; null when there is nothing to say. */
 function Progress({ updates }: { updates: Updates }) {
@@ -70,6 +71,7 @@ export function UpdateSettings({ updates }: { updates: Updates }) {
     <section className="panel settings" aria-labelledby="t-update">
       <h2 id="t-update">{t("update.title")}</h2>
       {info ? <p>{t("update.current", { version: info.version })}</p> : null}
+      {info ? <WhatIsNewAgain version={info.version} /> : null}
       <p className="muted">{info && !info.updates ? t("update.notYet") : t("update.auto")}</p>
       {state.phase === "available" ? (
         <>

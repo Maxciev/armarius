@@ -1,4 +1,12 @@
 {
+  "licences": {
+    "title": "授權條款",
+    "free": "Armarius 是自由軟體，採用 GPL 第 3 版（GPL-3.0）授權。原始碼：",
+    "show": "檢視授權條款",
+    "reading": "正在讀取…",
+    "close": "關閉",
+    "notRead": "無法讀取授權條款"
+  },
   "nav": {
     "main": "主要導覽",
     "home": "首頁",
@@ -770,6 +778,33 @@
     "pdfComics": "只含頁面圖片的 PDF（漫畫、掃描檔）沒有可重排的文字：改為產生 CBZ，頁面保持原樣，每個畫面一頁。",
     "ofOwner": "{{owner}}的{{device}}"
   },
+  "readerBooks": {
+    "title": "電子書閱讀器上的書",
+    "all": "全部",
+    "strangers": "不在書庫中",
+    "inLibrary": "在書庫中",
+    "yes": "是",
+    "no": "否",
+    "format": "格式",
+    "size": "大小",
+    "empty": "Armarius 在這台電子書閱讀器上找不到書。",
+    "noStranger": "這台電子書閱讀器上的每本書都在書庫中。",
+    "add_other": "將 {{n}} 本書加入書庫",
+    "addNone": "加入書庫",
+    "adding": "正在加入書庫…",
+    "remove_other": "從電子書閱讀器中移除 {{n}} 本書…",
+    "removeNone": "從電子書閱讀器中移除…",
+    "removing": "正在從電子書閱讀器中移除…",
+    "ask_other": "要從 {{reader}} 中移除這 {{n}} 本書嗎？",
+    "askNoneMine_other": "書庫中沒有它們：從電子書閱讀器中移除後，這台電腦上將不再有它們。",
+    "askSomeMine_other": "其中 {{n}} 本不在書庫中：從電子書閱讀器中移除後，這台電腦上將不再有它們。其餘的在書庫中。",
+    "askAllMine_other": "它們都在書庫中，會留在那裡。",
+    "forGood": "電子書閱讀器沒有資源回收筒：此操作無法復原。",
+    "removeYes": "從電子書閱讀器中移除",
+    "removed_other": "已從電子書閱讀器中移除 {{n}} 本書。",
+    "notRemoved_other": "有 {{n}} 本書無法移除：",
+    "readOnly": "無法寫入這台電子書閱讀器：不能從中移除任何書。"
+  },
   "convert": {
     "pagesWarning": "{{format}} 檔案包含的是頁面而非文字：保留前請檢查結果。",
     "cbzInstead": "此 PDF 只含頁面圖片。Armarius 可以把它們原樣放進 CBZ（漫畫檔案）：能開啟漫畫的閱讀器（Kobo、PocketBook，Kindle 不行）會每個畫面顯示一頁。",
@@ -909,6 +944,8 @@
     "foundCalibre_other": "這是一個 由其他程式管理的書庫：{{n}} 本書。",
     "calibrePlan": "Armarius 會在每本書旁邊加入一個小檔案，也就是這本書的記錄。您的書、書的封面以及 其他程式自己的檔案都原封不動地留在原處。",
     "calibreAfter": "從此以後，請只用 Armarius 管理這個書庫：之後其他程式所做的變更，Armarius 是看不到的。",
+    "calibreColumnName": "「{{name}}」",
+    "calibreColumns_other": "calibre 的欄位{{names}}不會匯入：它們原樣保留在 calibre 自己的檔案中。",
     "foundBooks_other": "在此資料夾中找到 {{n}} 本書。",
     "booksMove_other": "{{n}} 本書會各自移到此資料夾內專屬的資料夾中（先依作者，再依書名）。不會複製或刪除任何東西，不是書的檔案也不會被更動。",
     "booksStay": "每本書都已有自己的資料夾：Armarius 只會在旁邊加入它的記錄。",
@@ -957,7 +994,9 @@
     "failed": "無法安裝更新：{{detail}}",
     "checkFailed": "Armarius 無法尋找新版本：{{detail}}",
     "notes": "更新內容",
-    "notYet": "Armarius 發布後，更新會出現在這裡。"
+    "notYet": "Armarius 發布後，更新會出現在這裡。",
+    "newTitle": "Armarius {{version}} 新功能",
+    "newAgain": "版本 {{version}} 新功能"
   },
   "cover": {
     "view": "放大檢視",
@@ -1410,6 +1449,7 @@
     "removeTag": "移除",
     "keepTag": "保留",
     "none": "無",
+    "noChange": "不變更",
     "summary": "{{books}}將改變：{{fields}}",
     "nothing": "每本書已經是這樣了",
     "apply": "變更{{books}}",

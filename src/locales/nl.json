@@ -1,4 +1,12 @@
 {
+  "licences": {
+    "title": "Licenties",
+    "free": "Armarius is vrije software, onder de GPL, versie 3 (GPL-3.0). De broncode:",
+    "show": "Licenties tonen",
+    "reading": "Bezig met lezen…",
+    "close": "Sluiten",
+    "notRead": "De licenties konden niet worden gelezen"
+  },
   "nav": {
     "main": "Hoofdnavigatie",
     "home": "Start",
@@ -818,6 +826,41 @@
     "pdfComics": "Een pdf met alleen afbeeldingen van pagina's (een strip, een scan) heeft geen tekst om te laten doorlopen: die wordt in plaats daarvan een CBZ, met de pagina's zoals ze zijn, één per scherm.",
     "ofOwner": "{{device}} van {{owner}}"
   },
+  "readerBooks": {
+    "title": "Op de e-reader",
+    "all": "Alle",
+    "strangers": "Niet in de bibliotheek",
+    "inLibrary": "In de bibliotheek",
+    "yes": "Ja",
+    "no": "Nee",
+    "format": "Formaat",
+    "size": "Grootte",
+    "empty": "Armarius vindt geen boek op deze e-reader.",
+    "noStranger": "Elk boek op deze e-reader staat in de bibliotheek.",
+    "add_one": "{{n}} boek aan de bibliotheek toevoegen",
+    "add_other": "{{n}} boeken aan de bibliotheek toevoegen",
+    "addNone": "Aan de bibliotheek toevoegen",
+    "adding": "Wordt aan de bibliotheek toegevoegd…",
+    "remove_one": "{{n}} boek van de e-reader verwijderen…",
+    "remove_other": "{{n}} boeken van de e-reader verwijderen…",
+    "removeNone": "Van de e-reader verwijderen…",
+    "removing": "Wordt van de e-reader verwijderd…",
+    "ask_one": "Dit boek van {{reader}} verwijderen?",
+    "ask_other": "Deze {{n}} boeken van {{reader}} verwijderen?",
+    "askNoneMine_one": "De bibliotheek heeft het niet: eenmaal van de e-reader verwijderd, staat het nergens meer op deze computer.",
+    "askNoneMine_other": "De bibliotheek heeft er geen van: eenmaal van de e-reader verwijderd, staan ze nergens meer op deze computer.",
+    "askSomeMine_one": "{{n}} ervan staat niet in de bibliotheek: eenmaal van de e-reader verwijderd, staat het nergens meer op deze computer. De bibliotheek heeft de andere.",
+    "askSomeMine_other": "{{n}} ervan staan niet in de bibliotheek: eenmaal van de e-reader verwijderd, staan ze nergens meer op deze computer. De bibliotheek heeft de andere.",
+    "askAllMine_one": "De bibliotheek heeft het: het blijft daar.",
+    "askAllMine_other": "De bibliotheek heeft ze allemaal: ze blijven daar.",
+    "forGood": "Een e-reader heeft geen prullenbak: dit kan niet ongedaan worden gemaakt.",
+    "removeYes": "Van de e-reader verwijderen",
+    "removed_one": "{{n}} boek van de e-reader verwijderd.",
+    "removed_other": "{{n}} boeken van de e-reader verwijderd.",
+    "notRemoved_one": "{{n}} boek kon niet worden verwijderd:",
+    "notRemoved_other": "{{n}} boeken konden niet worden verwijderd:",
+    "readOnly": "Op deze e-reader kan niet worden geschreven: er kan geen boek van worden verwijderd."
+  },
   "convert": {
     "pagesWarning": "Een {{format}}-bestand bevat pagina's in plaats van tekst: controleer het resultaat voordat u het houdt.",
     "cbzInstead": "Deze pdf bevat alleen afbeeldingen van pagina's. Armarius kan ze ongewijzigd in een CBZ zetten, het bestand voor strips: een e-reader die strips opent (een Kobo, een PocketBook, geen Kindle) toont ze één per scherm.",
@@ -963,6 +1006,9 @@
     "foundCalibre_other": "Dit is een bibliotheek uit een ander programma: {{n}} boeken.",
     "calibrePlan": "Armarius zet naast elk boek een klein bestand, de beschrijving van het boek. Je boeken, hun omslagen en de eigen bestanden van het andere programma blijven precies waar ze zijn.",
     "calibreAfter": "Gebruik vanaf dan alleen Armarius om deze bibliotheek te beheren: wat het andere programma daarna wijzigt, ziet Armarius niet.",
+    "calibreColumnName": "‘{{name}}’",
+    "calibreColumns_one": "De calibre-kolom {{names}} wordt niet overgenomen: die blijft onaangeroerd in het eigen bestand van calibre.",
+    "calibreColumns_other": "De calibre-kolommen {{names}} worden niet overgenomen: ze blijven onaangeroerd in het eigen bestand van calibre.",
     "foundBooks_one": "{{n}} boek gevonden in deze map.",
     "foundBooks_other": "{{n}} boeken gevonden in deze map.",
     "booksMove_one": "{{n}} boek wordt naar een eigen map verplaatst (auteur, dan titel) binnen deze map. Er wordt niets gekopieerd of verwijderd, en bestanden die geen boeken zijn, blijven onaangeroerd.",
@@ -1019,7 +1065,9 @@
     "failed": "De update kon niet worden geïnstalleerd: {{detail}}",
     "checkFailed": "Armarius kon niet naar een nieuwe versie zoeken: {{detail}}",
     "notes": "Wat er verandert",
-    "notYet": "Updates verschijnen hier zodra Armarius is gepubliceerd."
+    "notYet": "Updates verschijnen hier zodra Armarius is gepubliceerd.",
+    "newTitle": "Nieuw in Armarius {{version}}",
+    "newAgain": "Nieuw in versie {{version}}"
   },
   "cover": {
     "view": "Groter bekijken",
@@ -1483,6 +1531,7 @@
     "removeTag": "Weghalen",
     "keepTag": "Houden",
     "none": "Geen",
+    "noChange": "Ongewijzigd",
     "summary": "{{books}} veranderen: {{fields}}",
     "nothing": "Elk boek is al zo",
     "apply": "{{books}} wijzigen",

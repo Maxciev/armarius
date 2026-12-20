@@ -267,7 +267,8 @@
   gap: var(--space-3);
   text-align: start;
   background: var(--surface);
-  border: 1px solid var(--line);
+  /* (a card is the tint, no line round it, on the sheet as on the wood: its edge shows under the pointer) */
+  border: 1px solid transparent;
   border-radius: var(--radius-l);
   padding: var(--space-8);
   cursor: pointer;

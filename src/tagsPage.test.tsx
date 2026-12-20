@@ -64,7 +64,7 @@ describe("the Tags page", () => {
     await waitFor(() => expect(cards()).toEqual(["fantasy", "history", "mystery", "poetry"]));
     expect(card("history").textContent).toContain("6 books");
     expect(within(screen.getByRole("navigation")).getByRole("button", { name: /^Tags/ }).textContent).toBe("Tags 4");
-    await user.click(screen.getByRole("button", { name: "Name" }));
+    await user.click(screen.getByRole("radio", { name: "Name" }));
     await waitFor(() => expect(backend.asked("library_tags").some((a) => (a as { question: { order: string } }).question.order === "name")).toBe(true));
     await user.type(screen.getByRole("searchbox"), "hist");
     await screen.findByText("1 tag for “hist”");

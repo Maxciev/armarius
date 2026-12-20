@@ -6,6 +6,7 @@ import "./testing/window";
 import { afterEach, describe, expect, it } from "vitest";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import i18n from "i18next";
 import "./i18n";
 import App from "./App";
 import "./testing/pages";
@@ -188,5 +189,62 @@ describe("the empty pages say what comes there, with the one button that begins 
     await waitFor(() => expect(backend.asked("devices").length).toBeGreaterThan(asked));
     expect(await screen.findByText(/^Recognised: Kobo/)).toBeTruthy();
     await act(async () => {});
+  });
+});
+
+describe("coming from calibre, said (session 63 of the audit)", () => {
+  const COLUMNS = [
+    { label: "shelves", name: "Shelves", kind: "text", books: 3 },
+    { label: "read_on", name: "Read on", kind: "datetime", books: 1 },
+    { label: "owned", name: "Owned on paper", kind: "bool", books: 2 },
+  ];
+  const SENTENCE = "calibre’s columns “Shelves”, “Read on”, and “Owned on paper” are not taken in: they stay, untouched, in calibre’s own file.";
+
+  /** Settings › My library, opened from the menu. */
+  async function myLibrary(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(screen.getByRole("button", { name: "Settings" }));
+    await user.click(await screen.findByRole("button", { name: "My library" }));
+    await screen.findByRole("heading", { name: "My library" });
+  }
+
+  it("names the columns that stay in calibre's file, in the plan and in Settings › My library", async () => {
+    const { backend, user } = firstStart({ target: "C:/Users/Reader/Calibre Library", kind: "calibre", books: 6, columns: COLUMNS }, madeUpBooks(6));
+    backend.answer("calibre_columns", () => COLUMNS);
+    await user.click(await screen.findByRole("button", { name: "Choose the folder…" }));
+    expect(await screen.findByText("This is a library kept by another program: 6 books.")).toBeTruthy();
+    // the sentence comes after what Armarius does, before the word on what comes after
+    const said = screen.getByText(SENTENCE);
+    expect(said.previousElementSibling?.textContent).toMatch(/^Armarius adds a small file/);
+    expect(said.nextElementSibling?.textContent).toMatch(/^From then on, use only Armarius/);
+
+    await user.click(screen.getByRole("button", { name: "Use this folder" }));
+    await onTheWall();
+    await myLibrary(user);
+    expect(await screen.findByText(SENTENCE)).toBeTruthy();
+    expect(backend.asked("calibre_columns").length).toBeGreaterThan(0);
+  });
+
+  it("one column is said in the singular, in German as well", async () => {
+    const one = [COLUMNS[1]];
+    const { backend, user } = firstStart({ target: "C:/Users/Reader/Calibre Library", kind: "calibre", books: 6, columns: one }, madeUpBooks(6));
+    backend.answer("calibre_columns", () => one);
+    await user.click(await screen.findByRole("button", { name: "Choose the folder…" }));
+    expect(await screen.findByText("calibre’s column “Read on” is not taken in: it stays, untouched, in calibre’s own file.")).toBeTruthy();
+    await act(() => i18n.changeLanguage("de"));
+    expect(await screen.findByText("Die calibre-Spalte „Read on“ wird nicht übernommen: Sie bleibt unverändert in calibres eigener Datei.")).toBeTruthy();
+    await act(() => i18n.changeLanguage("en"));
+  });
+
+  it("says nothing of a library without columns of its own, nor of one that is not calibre's", async () => {
+    const { backend, user } = firstStart({ target: "C:/Users/Reader/Calibre Library", kind: "calibre", books: 6, columns: [] }, madeUpBooks(6));
+    backend.answer("calibre_columns", () => []);
+    await user.click(await screen.findByRole("button", { name: "Choose the folder…" }));
+    expect(await screen.findByText("This is a library kept by another program: 6 books.")).toBeTruthy();
+    expect(screen.queryByText(/not taken in/)).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Use this folder" }));
+    await onTheWall();
+    await myLibrary(user);
+    await waitFor(() => expect(backend.asked("calibre_columns").length).toBeGreaterThan(0));
+    expect(screen.queryByText(/not taken in/)).toBeNull();
   });
 });

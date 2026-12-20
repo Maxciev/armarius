@@ -14,13 +14,18 @@ export interface Point {
   y: number;
 }
 
-export interface BookListProps {
-  onOpen: (book: Book) => void;
+/** What a list's rows have: a number (a book of the library's, or a line of another list). */
+export interface Numbered {
+  id: number;
+}
+
+export interface BookListProps<R extends Numbered = Book> {
+  onOpen: (book: R) => void;
   /** The books chosen; without it books cannot be chosen (a library that is only read). */
   selection?: Selection;
   onSelection?: (next: Selection) => void;
   /** A right click, or the menu key, on a book. */
-  onMenu?: (book: Book, at: Point) => void;
+  onMenu?: (book: R, at: Point) => void;
   /** The books shown answer an older search: the new answer is awaited (marked, for the eye and for a screen reader). */
   awaited?: boolean;
   /** Where the list was left, kept as the number of the book at its top (see `KeptPlace`). */
@@ -66,7 +71,7 @@ export class KeptPlace {
   }
 }
 
-interface Options extends BookListProps {
+interface Options<R extends Numbered> extends BookListProps<R> {
   /** The books' numbers, in the order they are shown. */
   ids: readonly number[];
   /** What holds the items. */
@@ -82,9 +87,9 @@ interface Options extends BookListProps {
  * What a click and a right click on an item do. The same object from one drawing to the next,
  * so that an item drawn again for nothing can be skipped (`BookCard` is memoized).
  */
-export interface ListHandlers {
-  click: (book: Book, e: MouseEvent<HTMLElement>) => void;
-  menu?: (book: Book, e: MouseEvent<HTMLElement>) => void;
+export interface ListHandlers<R extends Numbered = Book> {
+  click: (book: R, e: MouseEvent<HTMLElement>) => void;
+  menu?: (book: R, e: MouseEvent<HTMLElement>) => void;
 }
 
 /** Where an item stands in the list: its place, whether Tab stops at it, whether it is chosen. */
@@ -95,7 +100,7 @@ export interface ListPlace {
 }
 
 /** What an item's button takes, from its place and the list's handlers. */
-export function itemProps(book: Book, place: ListPlace, on: ListHandlers) {
+export function itemProps<R extends Numbered>(book: R, place: ListPlace, on: ListHandlers<R>) {
   const menu = on.menu;
   return {
     "data-index": place.index,
@@ -143,7 +148,7 @@ export function gridArrows(e: KeyboardEvent<HTMLElement>) {
   items[to].focus();
 }
 
-export function useBookList({ ids, box, cols, page, reveal, onOpen, selection, onSelection, onMenu }: Options) {
+export function useBookList<R extends Numbered = Book>({ ids, box, cols, page, reveal, onOpen, selection, onSelection, onMenu }: Options<R>) {
   // the book the keyboard is on: the only one Tab stops at
   const [cursor, setCursor] = useState<number | null>(null);
   // the item that takes the keyboard once it is drawn
@@ -215,7 +220,7 @@ export function useBookList({ ids, box, cols, page, reveal, onOpen, selection, o
   // eslint-disable-next-line react-hooks/refs -- the latest handlers, for the listeners set up once: written at each drawing on purpose
   latest.current = { canChoose, choose, onOpen, onMenu };
   const hasMenu = !!onMenu;
-  const handlers = useMemo<ListHandlers>(
+  const handlers = useMemo<ListHandlers<R>>(
     () => ({
       click: (book, e) => {
         const now = latest.current;

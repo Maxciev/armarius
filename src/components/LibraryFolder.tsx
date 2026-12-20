@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { LibraryChanged, LibraryView, ScanReport } from "../types";
+import { CalibreColumnsKept } from "./CalibreColumns";
 import { FolderFound } from "./FolderFound";
 import { HistoryKept } from "./HistoryKept";
 import { LibraryBinPanel } from "./LibraryBinPanel";
@@ -55,7 +56,7 @@ export function LibraryFolder({ lib, adoption, onAdopt, rescan, onChanged, onShe
       <p className="folder-path" dir="ltr">
         {lib.folder}
       </p>
-      {lib.folderReachable ? null : <p className="banner banner-error">{t("folder.unreachable")}</p>}
+      {lib.folderReachable ? <CalibreColumnsKept folder={lib.folder} /> : <p className="banner banner-error">{t("folder.unreachable")}</p>}
       <p className="muted">{t("folder.rescanHint")}</p>
       {/* (a folder out of reach may be back: reading it again is how it is found, and watched again;
           how far the reading is, and what it found, are with what is being done and in the messages) */}

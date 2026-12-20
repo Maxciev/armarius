@@ -96,10 +96,8 @@ This is way C of three the audit weighed ("Three ways, weighed"), chosen by the 
 What 0.9.0 leaves, where people look. The sessions are in the [audit](AUDIT.md); seven of them can run side by side.
 
 1. **Fast where it is seen**: the window's group within 700 MB on a dense screen (59).
-3. **One look, the bookcase included**: its buttons brought to those of the plain themes, one drawing for one choice, the rating set one way, scroll bars of the theme (61).
 4. **Every language looked at**, the 17, right to left included; those no speaker has read say so (62).
-5. **Three things said or shown**: what is not taken in from calibre (63); what an update brought (64); what is on an e-reader, as a list one can choose in (65).
-6. **Under it**: the licences of what ships, shown (66); the tests still missing (67).
+6. **Under it**: the tests still missing (67).
 7. **More to look at**: five themes ready made, under names of Armarius's own (T); the woods drawn again, every shadow under one light (W).
 
 Then published (68), on the maintainer's word.

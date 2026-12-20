@@ -119,7 +119,7 @@ describe("the dialog of the books chosen", () => {
         .getByRole("button", { name: /^Change/ })
         .hasAttribute("disabled"),
     ).toBe(true);
-    await user.click(within(dialog()).getByRole("radio", { name: "★★★★★" }));
+    await user.click(within(dialog()).getByRole("radio", { name: "5 stars" }));
     expect(within(dialog()).getByRole("status").textContent).toBe("1 book will change: My rating");
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -153,12 +153,30 @@ describe("the dialog of the books chosen", () => {
     ).toBe(true);
   });
 
+  it("sets the rating by the five stars of a book's page, with No change and No rating beside them", async () => {
+    const { user } = await open();
+    await choose(user, "Book 001", "Book 003");
+    await user.keyboard("e");
+    await screen.findByRole("dialog");
+    const rating = within(dialog()).getByRole("radiogroup", { name: "My rating" });
+    const radios = within(rating).getAllByRole("radio");
+    // one way to set it, as on a book's page: no row of chips of stars
+    expect(radios.map((r) => r.getAttribute("aria-label") ?? r.textContent)).toEqual(["No change", "1 star", "2 stars", "3 stars", "4 stars", "5 stars", "No rating"]);
+    expect(within(rating).getByRole("radio", { name: "No change" }).getAttribute("aria-checked")).toBe("true");
+    await user.click(within(rating).getByRole("radio", { name: "4 stars" }));
+    expect(within(rating).getByRole("radio", { name: "4 stars" }).getAttribute("aria-checked")).toBe("true");
+    expect(within(dialog()).getByRole("status").textContent).toBe("3 books will change: My rating");
+    // and back to leaving it alone
+    await user.click(within(rating).getByRole("radio", { name: "No change" }));
+    expect(within(dialog()).getByRole("status").textContent?.trim()).toBe("");
+  });
+
   it("shows a long edit under way, with a Stop", async () => {
     const { user, backend } = await open();
     await choose(user, "Book 001", "Book 008");
     await user.keyboard("e");
     await screen.findByRole("dialog");
-    await user.click(within(dialog()).getByRole("radio", { name: "★★★" }));
+    await user.click(within(dialog()).getByRole("radio", { name: "3 stars" }));
     const release = backend.hold("books_edit");
     await user.click(within(dialog()).getByRole("button", { name: "Change 8 books" }));
     await act(() => backend.emit("books-each", [120, 300]));
