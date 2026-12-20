@@ -909,6 +909,8 @@
     "foundCalibre_other": "這是一個 由其他程式管理的書庫：{{n}} 本書。",
     "calibrePlan": "Armarius 會在每本書旁邊加入一個小檔案，也就是這本書的記錄。您的書、書的封面以及 其他程式自己的檔案都原封不動地留在原處。",
     "calibreAfter": "從此以後，請只用 Armarius 管理這個書庫：之後其他程式所做的變更，Armarius 是看不到的。",
+    "calibreColumnName": "「{{name}}」",
+    "calibreColumns_other": "calibre 的欄位{{names}}不會匯入：它們原樣保留在 calibre 自己的檔案中。",
     "foundBooks_other": "在此資料夾中找到 {{n}} 本書。",
     "booksMove_other": "{{n}} 本書會各自移到此資料夾內專屬的資料夾中（先依作者，再依書名）。不會複製或刪除任何東西，不是書的檔案也不會被更動。",
     "booksStay": "每本書都已有自己的資料夾：Armarius 只會在旁邊加入它的記錄。",

@@ -98,7 +98,7 @@ What 0.9.0 leaves, where people look. The sessions are in the [audit](AUDIT.md);
 1. **Fast where it is seen**: the window's group within 700 MB on a dense screen (59).
 2. **The run, whole**: every page and every gesture, on a bookcase too, three times in a row, with a book organized and a book sent to an e-reader (60).
 4. **Every language looked at**, the 17, right to left included; those no speaker has read say so (62).
-5. **Three things said or shown**: what is not taken in from calibre (63); what an update brought (64); what is on an e-reader, as a list one can choose in (65).
+5. **Two things said or shown**: what an update brought (64); what is on an e-reader, as a list one can choose in (65).
 6. **Under it**: the licences of what ships, shown (66); the tests still missing (67).
 7. **More to look at**: five themes ready made, under names of Armarius's own (T); the woods drawn again, every shadow under one light (W).
 

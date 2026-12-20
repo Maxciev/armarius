@@ -121,3 +121,75 @@ fn a_calibre_library_taken_in_keeps_its_authors_and_series_of_its_own() {
     crate::folder::index::close(&root.join("data"));
     let _ = fs::remove_dir_all(&root);
 }
+
+#[test]
+fn the_columns_calibre_keeps_and_armarius_does_not_take_in_are_named_and_counted() {
+    // session 63: the first opening's plan, and Settings › My library, name the columns of the
+    // user's own that stay in calibre's file (`calibre::columns_left`, `adopt::calibre_columns`)
+    let root = scratch("calibre-columns");
+    let library = root.join("Calibre Library");
+    calibre_library(&library);
+    Connection::open(library.join("metadata.db"))
+        .unwrap()
+        .execute_batch(
+            "-- calibre's own table has these two fields besides
+             ALTER TABLE custom_columns ADD COLUMN mark_for_delete BOOL DEFAULT 0;
+             ALTER TABLE custom_columns ADD COLUMN normalized BOOL DEFAULT 1;
+             -- tags of the user's own, shared by several books: values and their links
+             INSERT INTO custom_columns (id, label, name, datatype) VALUES (2, 'shelves', 'Shelves', 'text');
+             CREATE TABLE custom_column_2 (id INTEGER PRIMARY KEY, value TEXT);
+             CREATE TABLE books_custom_column_2_link (id INTEGER PRIMARY KEY, book INTEGER, value INTEGER);
+             INSERT INTO custom_column_2 VALUES (1, 'Bedside'), (2, 'Lent');
+             INSERT INTO books_custom_column_2_link (book, value) VALUES (7, 1), (7, 2), (8, 1), (9, 2);
+             -- a date each book has its own of, kept beside the book
+             INSERT INTO custom_columns (id, label, name, datatype, normalized) VALUES (3, 'read_on', 'Read on', 'datetime', 0);
+             CREATE TABLE custom_column_3 (id INTEGER PRIMARY KEY, book INTEGER, value TIMESTAMP);
+             INSERT INTO custom_column_3 (book, value) VALUES (7, '2024-03-01 00:00:00+00:00');
+             -- yes or no
+             INSERT INTO custom_columns (id, label, name, datatype, normalized) VALUES (4, 'owned', 'Owned on paper', 'bool', 0);
+             CREATE TABLE custom_column_4 (id INTEGER PRIMARY KEY, book INTEGER, value BOOL);
+             INSERT INTO custom_column_4 (book, value) VALUES (7, 1), (9, 0);
+             -- worked out from the others: no table, nothing counted
+             INSERT INTO custom_columns (id, label, name, datatype, normalized) VALUES (5, 'shown', 'Shown as', 'composite', 0);
+             -- left out: a column no book has a value in, one calibre is deleting, a series (read)
+             INSERT INTO custom_columns (id, label, name, datatype, normalized) VALUES (6, 'notes', 'Notes', 'comments', 0);
+             CREATE TABLE custom_column_6 (id INTEGER PRIMARY KEY, book INTEGER, value TEXT);
+             INSERT INTO custom_columns (id, label, name, datatype, mark_for_delete) VALUES (7, 'gone', 'Gone', 'text', 1);
+             CREATE TABLE custom_column_7 (id INTEGER PRIMARY KEY, value TEXT);
+             CREATE TABLE books_custom_column_7_link (id INTEGER PRIMARY KEY, book INTEGER, value INTEGER);
+             INSERT INTO custom_column_7 VALUES (1, 'x');
+             INSERT INTO books_custom_column_7_link (book, value) VALUES (7, 1);
+             INSERT INTO custom_columns (id, label, name, datatype) VALUES (1, 'cycle', 'Cycle', 'series');
+             CREATE TABLE custom_column_1 (id INTEGER PRIMARY KEY, value TEXT);
+             CREATE TABLE books_custom_column_1_link (id INTEGER PRIMARY KEY, book INTEGER, value INTEGER, extra REAL);
+             INSERT INTO custom_column_1 VALUES (1, 'Death');
+             INSERT INTO books_custom_column_1_link (book, value, extra) VALUES (7, 1, 1.0);",
+        )
+        .unwrap();
+    let db = library.join("metadata.db");
+    let before = fs::read(&db).unwrap();
+    let said = |columns: Vec<calibre::Column>| columns.into_iter().map(|c| (c.label, c.name, c.kind, c.books)).collect::<Vec<_>>();
+    let expected = vec![
+        ("shelves".to_string(), "Shelves".to_string(), "text".to_string(), Some(3)),
+        ("read_on".to_string(), "Read on".to_string(), "datetime".to_string(), Some(1)),
+        ("owned".to_string(), "Owned on paper".to_string(), "bool".to_string(), Some(2)),
+        ("shown".to_string(), "Shown as".to_string(), "composite".to_string(), None),
+    ];
+    assert_eq!(said(calibre::columns_left(&calibre::open_read_only(&db).unwrap())), expected);
+    // the plan of the folder chosen, and what Settings asks once it is the library
+    let found = crate::folder::adopt::inspect(&library).unwrap();
+    assert_eq!((found.kind, found.books), ("calibre", 3));
+    assert_eq!(said(found.columns), expected);
+    assert_eq!(said(crate::folder::adopt::calibre_columns(&library)), expected);
+    // calibre's database is only read
+    assert_eq!(fs::read(&db).unwrap(), before);
+
+    // a calibre library without columns of its own (an older calibre's table too), a folder
+    // without calibre: nothing to say
+    let plain = root.join("Plain");
+    calibre_library(&plain);
+    assert!(crate::folder::adopt::inspect(&plain).unwrap().columns.is_empty());
+    assert!(crate::folder::adopt::calibre_columns(&plain).is_empty());
+    assert!(crate::folder::adopt::calibre_columns(&root.join("data")).is_empty());
+    let _ = fs::remove_dir_all(&root);
+}

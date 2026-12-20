@@ -5,6 +5,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
 import type { AdoptProgress, AdoptReport, LibraryFound, LibraryProposed } from "../types";
 import { errorMessage } from "../library";
+import { CalibreColumnsSaid } from "./CalibreColumns";
 
 /** Taking a folder as the library runs in the background: its state lives in the app. */
 export interface Adoption {
@@ -145,6 +146,7 @@ export function LibraryChooser({ adoption, onAdopt, first }: Props) {
                 <strong>{count("welcome.foundCalibre", found.books)}</strong>
               </p>
               <p>{t("welcome.calibrePlan")}</p>
+              <CalibreColumnsSaid columns={found.columns} />
               <p className="muted">{t("welcome.calibreAfter")}</p>
             </>
           ) : found.kind === "books" ? (

@@ -29,6 +29,22 @@ pub struct CustomSeries {
     pub index: Option<f64>,
 }
 
+/// A calibre custom column Armarius does not take in: any kind but "series" (`CustomSeries`),
+/// which is read. Its values stay in calibre's own file, untouched (session 63 of the audit).
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Column {
+    /// The name calibre looks it up by, without its `#`.
+    pub label: String,
+    /// The name calibre shows.
+    pub name: String,
+    /// calibre's kind: text, comments, int, float, bool, datetime, rating, enumeration, composite.
+    pub kind: String,
+    /// How many books have a value in it; absent for a column calibre works out from the others
+    /// (composite), which holds none.
+    pub books: Option<usize>,
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct Book {
@@ -94,6 +110,42 @@ fn multi(conn: &Connection, sql: &str) -> AppResult<HashMap<i64, Vec<String>>> {
 
 fn table_exists(conn: &Connection, name: &str) -> bool {
     conn.query_row("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?1", [name], |_| Ok(())).is_ok()
+}
+
+fn has_column(conn: &Connection, table: &str, column: &str) -> bool {
+    conn.prepare(&format!("SELECT {column} FROM {table} LIMIT 0")).is_ok()
+}
+
+/// The library's custom columns that are not taken in (`Column`), in calibre's order: every kind
+/// but "series", leaving out those no book has a value in and those calibre is deleting. Nothing
+/// when the library has none, or a database too old to say.
+pub fn columns_left(conn: &Connection) -> Vec<Column> {
+    let deleting = if has_column(conn, "custom_columns", "mark_for_delete") { " AND NOT mark_for_delete" } else { "" };
+    let sql = format!("SELECT id, label, name, datatype FROM custom_columns WHERE datatype <> 'series'{deleting} ORDER BY id");
+    let Ok(mut stmt) = conn.prepare(&sql) else { return Vec::new() };
+    let Ok(rows) = stmt.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?, r.get::<_, String>(2)?, r.get::<_, String>(3)?))) else {
+        return Vec::new();
+    };
+    let count = |sql: String| conn.query_row(&sql, [], |r| r.get::<_, i64>(0)).map(|n| n.max(0) as usize).unwrap_or(0);
+    rows.flatten()
+        .map(|(id, label, name, kind)| {
+            // values shared by several books have a table of links; a value of each book's own is
+            // kept beside the book; a worked out column has no table at all
+            let link = format!("books_custom_column_{id}_link");
+            let values = format!("custom_column_{id}");
+            let books = if kind == "composite" {
+                None
+            } else if table_exists(conn, &link) {
+                Some(count(format!("SELECT count(DISTINCT book) FROM {link}")))
+            } else if has_column(conn, &values, "book") {
+                Some(count(format!("SELECT count(DISTINCT book) FROM {values} WHERE value IS NOT NULL")))
+            } else {
+                Some(0)
+            };
+            Column { label, name, kind, books }
+        })
+        .filter(|column| column.books != Some(0))
+        .collect()
 }
 
 pub fn read_books(db: &Path) -> AppResult<Vec<Book>> {
