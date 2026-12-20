@@ -581,3 +581,27 @@ button.compare-tile {
   display: flex;
   gap: var(--space-5);
 }
+
+/* ---- What a reader holds (session 65): the Library's table, in a box of its own that scrolls, as
+   the list of books to send does; the page goes on below it */
+.reader-books {
+  display: grid;
+  gap: var(--space-6);
+}
+.reader-books-scroll {
+  position: relative;
+  max-height: 60vh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: var(--radius-l);
+}
+.reader-books-scroll .table-columns {
+  margin-block-end: var(--space-3);
+}
+/* a book the library does not have: its "No" in the full ink and heavier, the "Yes" of the others quiet */
+.reader-stranger {
+  font-weight: 600;
+}
+.reader-books-gestures {
+  flex-wrap: wrap;
+}

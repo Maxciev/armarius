@@ -1,11 +1,26 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import type { Book } from "../types";
 import { cycleOf, fmtIndex } from "../library";
 import { fmtPubdate, languageName } from "../sorting";
-import { TABLE_COLUMNS, columnTemplate, fitting, floorOf, moveEdge, storeColumns, storeWidths, storedColumns, storedWidths, type TableColumn, type TableSort, type TableWidths } from "../table";
-import { itemProps, useBookList, type BookListProps, type ListHandlers } from "../bookList";
+import {
+  LIBRARY_TABLE,
+  columnTemplate,
+  fitting,
+  floorIn,
+  moveEdge,
+  storeColumns,
+  storeWidths,
+  storedColumns,
+  storedWidths,
+  type ColumnSet,
+  type TableColumn,
+  type TableSort,
+  type TableWidths,
+} from "../table";
+import { itemProps, useBookList, type BookListProps, type ListHandlers, type Numbered } from "../bookList";
 import { pressBook } from "../dragging";
 import { useLines, type LineSource } from "../lines";
 
@@ -61,20 +76,46 @@ const NUMERIC: TableColumn[] = ["seriesIndex", "cycleIndex"];
 /** How far an arrow key moves a column's edge, in pixels. */
 const KEY_STEP = 16;
 
-interface Props extends BookListProps {
+/** What a cell may need to say what it shows: the words, dates and numbers of the language chosen. */
+export interface CellWords {
+  t: TFunction;
+  dateAdded: Intl.DateTimeFormat;
+  numbers: Intl.NumberFormat;
+}
+
+/**
+ * What a table drawn by `BookTable` shows: its columns (`ColumnSet`), the label and the width of
+ * each, those whose values are numbers (set to the end of their cell), what a cell shows of a row,
+ * and what pressing a row begins (dragging a book of the library). The library's table is
+ * `LIBRARY_LOOK`; an e-reader's books are another (`ReaderPage.tsx`).
+ */
+export interface TableLook<R extends Numbered, C extends string> {
+  set: ColumnSet<C>;
+  labels: Record<C, string>;
+  widths: Record<C, string>;
+  /** About the width of each column in pixels on a usual window: the share a column takes when it is shown again after others were resized. */
+  shares: Record<C, number>;
+  numeric: readonly C[];
+  cell: (row: R, column: C, words: CellWords) => ReactNode;
+  press?: (e: PointerEvent<HTMLElement>, id: number) => void;
+}
+
+interface Props<R extends Numbered, C extends string> extends BookListProps<R> {
   /** The books' numbers, in the order of the column chosen (the question's: the table orders nothing). */
   ids: readonly number[];
   /** Their lines: asked for as the table scrolls, a place drawn for each until it comes. */
-  lines: LineSource;
+  lines: LineSource<R>;
   scrollRef: RefObject<HTMLElement | null>;
   /** The column the books are in the order of, and which way. */
-  sort: TableSort;
+  sort: TableSort<C>;
   /** A column's head clicked: its order is asked (a second click turns it round). */
-  onSort: (sort: TableSort) => void;
+  onSort: (sort: TableSort<C>) => void;
+  /** What the table shows: the library's columns when none is given. */
+  look?: TableLook<R, C>;
 }
 
 /** What one cell shows of a book. */
-function cell(book: Book, column: TableColumn, dateAdded: Intl.DateTimeFormat): ReactNode {
+function cell(book: Book, column: TableColumn, { dateAdded }: CellWords): ReactNode {
   const cycle = cycleOf(book);
   switch (column) {
     case "title":
@@ -106,18 +147,22 @@ function cell(book: Book, column: TableColumn, dateAdded: Intl.DateTimeFormat): 
   }
 }
 
-interface RowProps {
+/** The library's table. */
+export const LIBRARY_LOOK: TableLook<Book, TableColumn> = { set: LIBRARY_TABLE, labels: LABELS, widths: WIDTHS, shares: SHARES, numeric: NUMERIC, cell, press: pressBook };
+
+interface RowProps<R extends Numbered, C extends string> {
   /** The book's line; absent while it has not come (its place is drawn). */
-  book: Book | undefined;
+  book: R | undefined;
   index: number;
   top: number;
   stop: boolean;
   chosen: boolean;
   canChoose: boolean;
-  columns: TableColumn[];
+  columns: C[];
   template: string;
-  dateAdded: Intl.DateTimeFormat;
-  handlers: ListHandlers;
+  words: CellWords;
+  look: TableLook<R, C>;
+  handlers: ListHandlers<R>;
 }
 
 /**
@@ -125,7 +170,7 @@ interface RowProps {
  * a key typed elsewhere does not draw every row again (its props are plain values, and the
  * table's handlers, columns and formats stay the same objects).
  */
-const TableRow = memo(function TableRow({ book, index, top, stop, chosen, canChoose, columns, template, dateAdded, handlers }: RowProps) {
+const TableRow = memo(function TableRow<R extends Numbered, C extends string>({ book, index, top, stop, chosen, canChoose, columns, template, words, look, handlers }: RowProps<R, C>) {
   const style = { transform: `translateY(${top}px)`, gridTemplateColumns: template, height: ROW_HEIGHT };
   if (!book)
     return (
@@ -145,27 +190,41 @@ const TableRow = memo(function TableRow({ book, index, top, stop, chosen, canCho
       className="book-table-row"
       style={style}
       {...item}
-      // (dragged onto a shelf or the e-reader, in the menu's column, see `dragging.ts`)
-      onPointerDown={(e) => pressBook(e, book.id)}
+      // (a book of the library is dragged onto a shelf or the e-reader, in the menu's column, see `dragging.ts`)
+      onPointerDown={look.press ? (e) => look.press!(e, book.id) : undefined}
     >
       {columns.map((column) => (
-        <span key={column} role="cell" className={NUMERIC.includes(column) ? "table-cell table-number ellipsis" : "table-cell ellipsis"}>
-          <bdi>{cell(book, column, dateAdded)}</bdi>
+        <span key={column} role="cell" className={look.numeric.includes(column) ? "table-cell table-number ellipsis" : "table-cell ellipsis"}>
+          <bdi>{look.cell(book, column, words)}</bdi>
         </span>
       ))}
     </button>
   );
-});
+}) as <R extends Numbered, C extends string>(props: RowProps<R, C>) => ReactNode;
 
 /**
  * The library as a table: columns to choose, any column to put the books in order by (the
  * question's order: the table orders nothing); only visible rows are drawn, and the lines of a
  * screen ahead and behind are asked for.
  */
-export function BookTable({ ids, lines, scrollRef, sort, onSort, onOpen, selection, onSelection, onMenu, awaited, kept }: Props) {
+export function BookTable<R extends Numbered = Book, C extends string = TableColumn>({
+  ids,
+  lines,
+  scrollRef,
+  sort,
+  onSort,
+  onOpen,
+  selection,
+  onSelection,
+  onMenu,
+  awaited,
+  kept,
+  look = LIBRARY_LOOK as unknown as TableLook<R, C>,
+}: Props<R, C>) {
   const { t, i18n } = useTranslation();
+  const { set, labels, shares } = look;
   // the columns chosen, and those of them the table's width has room for (the others come back as it widens)
-  const [chosen, setColumns] = useState<TableColumn[]>(storedColumns);
+  const [chosen, setColumns] = useState<C[]>(() => storedColumns(set));
   const tableRef = useRef<HTMLDivElement>(null);
   const [room, setRoom] = useState(0);
   useLayoutEffect(() => {
@@ -177,14 +236,14 @@ export function BookTable({ ids, lines, scrollRef, sort, onSort, onOpen, selecti
     observer.observe(table);
     return () => observer.disconnect();
   }, []);
-  const columns = useMemo(() => fitting(chosen, room), [chosen, room]);
-  const [widths, setWidths] = useState<TableWidths>(storedWidths);
+  const columns = useMemo(() => fitting(chosen, room, set), [chosen, room, set]);
+  const [widths, setWidths] = useState<TableWidths<C>>(() => storedWidths(set));
   useLines(lines);
   const boxRef = useRef<HTMLDivElement>(null);
   const headRef = useRef<HTMLDivElement>(null);
   const [offset, setOffset] = useState(0);
   // the edge being dragged: where the pointer started, and the widths of the columns then
-  const drag = useRef<{ at: number; x: number; start: number[]; rtl: boolean; last?: TableWidths } | null>(null);
+  const drag = useRef<{ at: number; x: number; start: number[]; rtl: boolean; last?: TableWidths<C> } | null>(null);
 
   useLayoutEffect(() => {
     const box = boxRef.current;
@@ -205,7 +264,7 @@ export function BookTable({ ids, lines, scrollRef, sort, onSort, onOpen, selecti
     scrollMargin: offset,
   });
 
-  const list = useBookList({
+  const list = useBookList<R>({
     ids,
     box: boxRef,
     cols: 1,
@@ -240,19 +299,20 @@ export function BookTable({ ids, lines, scrollRef, sort, onSort, onOpen, selecti
   });
 
   // a second click on the same column turns it round
-  const sortOn = (column: TableColumn) => onSort({ column, descending: sort.column === column ? !sort.descending : false });
+  const sortOn = (column: C) => onSort({ column, descending: sort.column === column ? !sort.descending : false });
 
-  const toggle = (column: TableColumn) => {
-    const next = TABLE_COLUMNS.filter((c) => (c === column ? !chosen.includes(c) : chosen.includes(c)));
+  const toggle = (column: C) => {
+    const next = set.all.filter((c) => (c === column ? !chosen.includes(c) : chosen.includes(c)));
     if (!next.length) return;
     setColumns(next);
-    storeColumns(next);
+    storeColumns(next, set);
   };
 
   /** The columns as wide as they are on screen now, in pixels. */
   const measured = (): number[] => [...(headRef.current?.children ?? [])].map((cell) => cell.getBoundingClientRect().width);
   const rtl = () => !!headRef.current && getComputedStyle(headRef.current).direction === "rtl";
-  const withWidths = (px: number[]): TableWidths => ({ ...widths, ...Object.fromEntries(columns.map((c, i) => [c, px[i]])) });
+  const withWidths = (px: number[]): TableWidths<C> => ({ ...widths, ...Object.fromEntries(columns.map((c, i) => [c, px[i]])) });
+  const floors = () => columns.map((c) => floorIn(c, set));
 
   const startDrag = (at: number, e: PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return;
@@ -268,7 +328,7 @@ export function BookTable({ ids, lines, scrollRef, sort, onSort, onOpen, selecti
     const delta = (e.clientX - d.x) * (d.rtl ? -1 : 1);
     // the hand trembling during a click is not a drag
     if (!d.last && Math.abs(delta) < 3) return;
-    d.last = withWidths(moveEdge(d.start, d.at, delta, columns.map(floorOf)));
+    d.last = withWidths(moveEdge(d.start, d.at, delta, floors()));
     setWidths(d.last);
   };
   const endDrag = () => {
@@ -277,43 +337,44 @@ export function BookTable({ ids, lines, scrollRef, sort, onSort, onOpen, selecti
     drag.current = null;
     document.body.classList.remove("resizing-columns");
     // a click that moved nothing (half of a double click, say) keeps nothing
-    if (d.last) storeWidths(d.last);
+    if (d.last) storeWidths(d.last, set);
   };
   /** The arrow keys move a focused edge too. */
   const keyEdge = (at: number, e: KeyboardEvent<HTMLDivElement>) => {
     const step = e.key === "ArrowRight" ? KEY_STEP : e.key === "ArrowLeft" ? -KEY_STEP : 0;
     if (!step) return;
     e.preventDefault();
-    const next = withWidths(moveEdge(measured(), at, rtl() ? -step : step, columns.map(floorOf)));
+    const next = withWidths(moveEdge(measured(), at, rtl() ? -step : step, floors()));
     setWidths(next);
-    storeWidths(next);
+    storeWidths(next, set);
   };
   /** A double click on an edge gives every column its usual width again. */
   const resetWidths = () => {
     setWidths({});
-    storeWidths({});
+    storeWidths({}, set);
   };
   /** The part of the table's width a resized column takes, in percent (for screen readers). */
-  const share = (column: TableColumn): number | undefined => {
+  const share = (column: C): number | undefined => {
     const own = widths[column];
     if (!own) return undefined;
-    const total = columns.reduce((sum, c) => sum + (widths[c] ?? SHARES[c]), 0);
+    const total = columns.reduce((sum, c) => sum + (widths[c] ?? shares[c]), 0);
     return Math.round((own / total) * 100);
   };
 
-  const dateAdded = useMemo(() => new Intl.DateTimeFormat(i18n.language, { dateStyle: "medium" }), [i18n.language]);
-  const template = columnTemplate(columns, widths, WIDTHS, SHARES);
+  // (the same object while the language stays: the rows are not drawn again for it)
+  const words = useMemo<CellWords>(() => ({ t, dateAdded: new Intl.DateTimeFormat(i18n.language, { dateStyle: "medium" }), numbers: new Intl.NumberFormat(i18n.language) }), [t, i18n.language]);
+  const template = columnTemplate(columns, widths, look.widths, shares, set);
   return (
     <>
       <details className="table-columns">
         <summary>{t("table.columns")}</summary>
         <div className="table-columns-list">
-          {TABLE_COLUMNS.map((column) => {
+          {set.all.map((column) => {
             // (chosen, but the table is too narrow for it now: it comes back as the window widens)
             const away = chosen.includes(column) && !columns.includes(column);
             return (
               <label key={column} className={away ? "table-column-away" : undefined} title={away ? t("table.away") : undefined}>
-                <input type="checkbox" checked={chosen.includes(column)} disabled={chosen.length === 1 && chosen.includes(column)} onChange={() => toggle(column)} /> {t(LABELS[column])}
+                <input type="checkbox" checked={chosen.includes(column)} disabled={chosen.length === 1 && chosen.includes(column)} onChange={() => toggle(column)} /> {t(labels[column] as string)}
               </label>
             );
           })}
@@ -322,11 +383,11 @@ export function BookTable({ ids, lines, scrollRef, sort, onSort, onOpen, selecti
       <div ref={tableRef} className="book-table" role="table" aria-rowcount={ids.length + 1} data-awaited={awaited || undefined} aria-busy={awaited || undefined}>
         <div ref={headRef} className="book-table-head" role="row" style={{ gridTemplateColumns: template }}>
           {columns.map((column, i) => {
-            const label = t(LABELS[column]);
+            const label = t(labels[column] as string);
             const percent = share(column);
             return (
               <div key={column} role="columnheader" className="table-head-cell" aria-sort={sort.column === column ? (sort.descending ? "descending" : "ascending") : "none"}>
-                <button type="button" className={NUMERIC.includes(column) ? "table-cell table-number" : "table-cell"} title={label} onClick={() => sortOn(column)}>
+                <button type="button" className={look.numeric.includes(column) ? "table-cell table-number" : "table-cell"} title={label} onClick={() => sortOn(column)}>
                   <span className="ellipsis">{label}</span>
                   <span aria-hidden="true" className="table-arrow">
                     {sort.column === column ? (sort.descending ? "▼" : "▲") : ""}
@@ -385,7 +446,8 @@ export function BookTable({ ids, lines, scrollRef, sort, onSort, onOpen, selecti
                 canChoose={list.canChoose}
                 columns={columns}
                 template={template}
-                dateAdded={dateAdded}
+                words={words}
+                look={look}
                 handlers={list.handlers}
               />
             );

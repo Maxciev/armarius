@@ -174,10 +174,15 @@ export function installDevMock() {
   // the renaming of every folder was told to stop
   let renameStopped = false;
   let readerGone = false;
+  // books put on the reader by hand that the library does not have (session 65): eleven, or with
+  // ?reader5000 in the address enough for a reader of 5,000 books; those added to the library or
+  // removed from the reader since the page was loaded
+  const strangersAdded = new Map<string, number>();
+  const strangersRemoved = new Set<string>();
   const readerShelf = async () => {
-    const books = ((await readJson("/dev/library.json")) as { id: number; title: string; authors: string[]; series: string | null }[] | null) ?? [];
+    const books = ((await readJson("/dev/library.json")) as { id: number; title: string; authors: string[]; series: string | null; seriesIndex?: number }[] | null) ?? [];
     const held = books.filter((b) => b.id % 3 !== 0 || readerBooks.includes(b.id));
-    return held.map((b, n) => ({
+    const mine = held.map((b, n) => ({
       path: `${b.authors[0]}/${b.title}.epub`,
       title: n % 9 === 0 ? `${b.title} [${(n % 7) + 1}]` : b.title,
       authors: b.authors,
@@ -185,7 +190,32 @@ export function installDevMock() {
       source: readerBooks.includes(b.id) ? "armarius" : "calibre",
       read: n % 11 === 0 ? { status: "read", percent: 100, date: "2026-11-11T21:28:11Z" } : n % 29 === 0 ? { status: "reading", percent: 40, date: "2026-11-20T21:28:11Z" } : null,
       outdated: n % 9 === 0 ? ["title"] : n % 40 === 0 ? ["cover"] : [],
+      series: b.series,
+      seriesIndex: b.series ? (b.seriesIndex ?? null) : null,
+      format: n % 13 === 0 ? "KEPUB" : "EPUB",
+      size: 300_000 + ((b.id * 7919) % 2_400_000),
     }));
+    const many = new URLSearchParams(location.search).has("reader5000") ? Math.max(11, 5000 - mine.length) : 11;
+    const names = ["Ilse Brandt", "Tomás Ferreira", "Yuki Aoyama", "Marguerite Lenoir", "Oskar Lind"];
+    const strangers = Array.from({ length: many }, (_, n) => {
+      const author = names[n % names.length];
+      const title = ["Winter Harbour", "The Glass Orchard", "Salt and Ember", "A Map of Quiet Rooms", "Northern Letters", "The Last Ferry"][n % 6] + (n >= 6 ? ` ${Math.floor(n / 6) + 1}` : "");
+      const path = `${author}/${title}.${n % 4 === 3 ? "pdf" : "epub"}`;
+      return {
+        path,
+        title,
+        authors: [author],
+        book: strangersAdded.get(path) ?? null,
+        source: "other",
+        read: n % 5 === 0 ? { status: "reading", percent: 20, date: "2026-12-01T20:00:00Z" } : null,
+        outdated: [],
+        series: n % 3 === 0 ? "Tidewater" : null,
+        seriesIndex: n % 3 === 0 ? Math.floor(n / 3) + 1 : null,
+        format: n % 4 === 3 ? "PDF" : "EPUB",
+        size: 180_000 + ((n * 104_729) % 9_000_000),
+      };
+    }).filter((b) => !strangersRemoved.has(b.path));
+    return [...mine, ...strangers];
   };
   const libraryView = async () => {
     const raw = (await readJson("/dev/library.json")) as { id: number; authors?: string[] }[] | null;
@@ -214,7 +244,7 @@ export function installDevMock() {
   const sentView = (view: Awaited<ReturnType<typeof libraryView>>) => (view ? { ...view, books: view.books.length } : null);
   // the e-readers this library knows, and what each held when last seen
   const knownReaders = async (): Promise<KnownReader[]> => {
-    const books = (await readerShelf()).map((b) => b.book);
+    const books = (await readerShelf()).flatMap((b) => (b.book === null ? [] : [b.book]));
     const known = [
       { key: "A1-KOBOeReader", name: "Kobo Libra 2", profile: "kobo", seenAt: "2026-11-23T20:47:04Z", books },
       { key: "C3-Kindle", name: "Kindle", profile: "kindle", seenAt: "2026-08-02T10:00:00Z", books: books.filter((_, n) => n % 5 === 0) },
@@ -547,10 +577,11 @@ export function installDevMock() {
         case "device_shelf": {
           await new Promise((done) => setTimeout(done, 900));
           const books = await readerShelf();
-          const finished = books.filter((b) => b.read?.status === "read" && !readBooks.has(b.book)).map((b) => b.book);
+          const finished = books.flatMap((b) => (b.book !== null && b.read?.status === "read" && !readBooks.has(b.book) ? [b.book] : []));
           for (const id of finished) readBooks.add(id);
           const marked = finished.length ? linesLocally(((await libraryView())?.books ?? []) as unknown as Book[], await knownReaders(), finished) : [];
-          return { books, markedRead: finished, latestFirmware: "4.38.23648", marked };
+          // ?readonly in the address: a reader whose disk refuses to be written to
+          return { books, markedRead: finished, latestFirmware: "4.38.23648", marked, writable: !new URLSearchParams(location.search).has("readonly") };
         }
         case "readers_known":
           return knownReaders();
@@ -777,6 +808,19 @@ export function installDevMock() {
           const books = (args?.books as number[]) ?? [];
           readerBooks = [...new Set([...readerBooks, ...books])];
           return { sent: books, bytes: books.length * 1.4e6, noFormat: [], converted: args?.convert || args?.convertPages ? books.slice(0, 1) : [], failed: [], cancelled: false };
+        }
+        case "device_remove_books": {
+          await new Promise((done) => setTimeout(done, 600));
+          const paths = (args?.paths as string[]) ?? [];
+          for (const path of paths) strangersRemoved.add(path);
+          return { removed: paths, failed: [] };
+        }
+        case "device_add_books": {
+          await new Promise((done) => setTimeout(done, 900));
+          const paths = (args?.paths as string[]) ?? [];
+          // (made the library's for the reader read again; the library shown is not changed here)
+          paths.forEach((path, n) => strangersAdded.set(path, 90_000 + strangersAdded.size + n));
+          return { report: { added: paths.map((path) => strangersAdded.get(path)), duplicates: [], failed: [], ignored: 0, moved: 0, left: [], books: [] }, missing: [] };
         }
         case "device_remove":
         case "cancel_device_send":
@@ -1216,6 +1260,9 @@ export function installDevMock() {
         case "plugin:dialog|message": {
           // a question of the application (see dialogs.ts), asked with the browser's own box
           const yes = window.confirm(String(args?.message));
+          // (buttons of its own: the label of the one pressed, as the plugin answers)
+          const own = (args?.buttons as { OkCancelCustom?: [string, string] } | undefined)?.OkCancelCustom;
+          if (own) return yes ? own[0] : own[1];
           return args?.buttons === "YesNo" ? (yes ? "Yes" : "No") : yes ? "Ok" : "Cancel";
         }
         case "plugin:dialog|open": {

@@ -15,9 +15,9 @@ import type { Book } from "./types";
 export const LINES_KEPT = 2000;
 
 /** Where lines come from: the index, or the books a page already holds. */
-export interface LineSource {
+export interface LineSource<R = Book> {
   /** The line of a book, when it is there. */
-  get(id: number): Book | undefined;
+  get(id: number): R | undefined;
   /** These lines are wanted soon (drawn, or a screen away): asked when they are not there. `who`: the list that wants them. */
   need(ids: readonly number[], who?: string): void;
   subscribe(listener: () => void): () => void;
@@ -26,7 +26,7 @@ export interface LineSource {
 }
 
 /** The lines of a list the page holds whole (a series, an author's books): nothing to ask. */
-export function heldLines(books: readonly Book[]): LineSource {
+export function heldLines<R extends { id: number } = Book>(books: readonly R[]): LineSource<R> {
   const byId = new Map(books.map((b) => [b.id, b]));
   return { get: (id) => byId.get(id), need: () => {}, subscribe: () => () => {}, version: () => 0 };
 }
@@ -194,7 +194,7 @@ export class Lines implements LineSource {
 }
 
 /** Draws again when a line comes or changes. */
-export function useLines(source: LineSource): number {
+export function useLines(source: LineSource<unknown>): number {
   return useSyncExternalStore(source.subscribe, source.version);
 }
 

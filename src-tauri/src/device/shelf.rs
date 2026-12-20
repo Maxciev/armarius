@@ -21,8 +21,10 @@
 
 use super::store::{self, Store};
 use super::{Device, kindle, koreader, manifest_on};
+use crate::bookfile;
 use crate::calibre::Book;
 use crate::error::{AppError, AppResult};
+use crate::folder::add::{self, AddReport};
 use crate::folder::card::{self, Card, Open, Reading, write_json};
 use crate::folder::index;
 use crate::titles;
@@ -66,9 +68,35 @@ pub struct ReaderBook {
     /// What the reader does not say as the library does: "title", "authors", "series", "cover",
     /// "summary" (the reader has none), "read" (read in the library, not begun on the reader).
     pub outdated: Vec<&'static str>,
+    /// The series and the number in it, as the reader's lists say, else as the library does.
+    pub series: Option<String>,
+    pub series_index: Option<f64>,
+    /// "EPUB", "KEPUB", "AZW3"…, from the file's name; empty for a name Armarius does not know.
+    pub format: String,
+    /// The file's size in bytes, when the reader says it.
+    pub size: Option<u64>,
     /// The reader's own database knows this file (a Kobo that has taken the book in).
     #[serde(skip)]
     pub in_database: bool,
+}
+
+impl ReaderBook {
+    /// A book found on the reader, before its format and size are looked at.
+    fn found(path: String, title: String, authors: Vec<String>, book: Option<i64>, source: &'static str, series: Option<(String, Option<f64>)>) -> Self {
+        let (series, series_index) = split_series(series);
+        ReaderBook { path, title, authors, book, source, read: None, rating: None, outdated: Vec::new(), series, series_index, format: String::new(), size: None, in_database: false }
+    }
+
+    /// Takes the series another list gives, when none was known.
+    fn take_series(&mut self, series: Option<(String, Option<f64>)>) {
+        if self.series.is_none() {
+            (self.series, self.series_index) = split_series(series);
+        }
+    }
+}
+
+fn split_series(series: Option<(String, Option<f64>)>) -> (Option<String>, Option<f64>) {
+    series.map_or((None, None), |(name, index)| (Some(name), index))
 }
 
 // ---------------------------------------------------------------- calibre's list
@@ -267,22 +295,131 @@ fn kobo_differences(book: &Book, row: &KoboRow, authors: &[String]) -> Vec<&'sta
     out
 }
 
-fn modified_iso(store: &Store, path: &str) -> Option<String> {
-    store.stat(path)?.modified.map(card::iso)
-}
-
 /// Removes one book from the reader, for good (a reader has no recycle bin). Only a file the
 /// reader's own lists name can be removed, never a path given from outside.
 pub fn remove_book(library: &Path, data: &Path, device: &Device, path: &str) -> AppResult<()> {
     let store = Store::of(device)?;
     let book = shelf(library, data, device)?.into_iter().find(|b| b.path == path).ok_or_else(|| AppError::new("notFound", path))?;
+    remove_one(&store, device, &book)
+}
+
+/// One book that could not be removed from the reader, or added from it.
+#[derive(Serialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct NotDone {
+    pub path: String,
+    pub code: String,
+    pub detail: String,
+}
+
+/// What became of the books asked to leave the reader.
+#[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Removed {
+    pub removed: Vec<String>,
+    pub failed: Vec<NotDone>,
+}
+
+/// Removes several books from the reader, for good, each as `remove_book` does: the reader's
+/// lists are read once, a file they do not name is not removed, and one that fails does not stop
+/// the others. Asked only once the user has said yes to how many and which (the window's question).
+pub fn remove_books(library: &Path, data: &Path, device: &Device, paths: &[String]) -> AppResult<Removed> {
+    let store = Store::of(device)?;
+    let held: HashMap<String, ReaderBook> = shelf(library, data, device)?.into_iter().map(|b| (b.path.clone(), b)).collect();
+    let mut report = Removed::default();
+    for path in paths {
+        let done = held.get(path).ok_or_else(|| AppError::new("notFound", path)).and_then(|book| remove_one(&store, device, book));
+        match done {
+            Ok(()) => report.removed.push(path.clone()),
+            // the reader stopped answering: the books after this one are not asked of it
+            Err(e) if e.code == "readerStalled" => {
+                report.failed.extend(paths.iter().skip(report.removed.len() + report.failed.len()).map(|p| NotDone { path: p.clone(), code: e.code.to_string(), detail: e.detail.clone() }));
+                break;
+            }
+            Err(e) => report.failed.push(NotDone { path: path.clone(), code: e.code.to_string(), detail: e.detail }),
+        }
+    }
+    Ok(report)
+}
+
+/// The file of a book of the reader on the computer's disk: where it is on a reader that is a
+/// disk, never outside it (a path with `..`, a link that leads elsewhere, is not found).
+fn on_disk(root: &Path, book: &ReaderBook) -> AppResult<PathBuf> {
+    let file = root.join(&book.path);
+    let inside = fs::canonicalize(&file).ok().zip(fs::canonicalize(root).ok()).is_some_and(|(file, root)| file.starts_with(root));
+    if !inside || !file.is_file() {
+        return Err(AppError::new("notFound", &book.path));
+    }
+    Ok(file)
+}
+
+/// Adds books of the reader to the library: their files are copied, as a book added from a
+/// reader always is (`add::add`, which takes nothing away). Only a file the reader's lists name is
+/// taken. A reader that is not a disk gives its files to a folder of the computer's own first,
+/// which goes once they are in the library. `progress` is told how far the adding is.
+pub fn add_books<F: Fn(usize, usize)>(library: &Path, data: &Path, device: &Device, paths: &[String], now: i64, progress: F) -> AppResult<(AddReport, Vec<NotDone>)> {
+    let store = Store::of(device)?;
+    let held: HashMap<String, ReaderBook> = shelf(library, data, device)?.into_iter().map(|b| (b.path.clone(), b)).collect();
+    let mut missing = Vec::new();
+    let mut files = Vec::new();
+    // (each file of an MTP reader in a folder of its own: two books of one name stay two)
+    let staging = store.disk().is_none().then(|| std::env::temp_dir().join(format!("armarius-from-reader-{}", uuid::Uuid::new_v4())));
+    for (n, path) in paths.iter().enumerate() {
+        let not_done = |e: AppError| NotDone { path: path.clone(), code: e.code.to_string(), detail: e.detail };
+        let Some(book) = held.get(path) else {
+            missing.push(not_done(AppError::new("notFound", path)));
+            continue;
+        };
+        let file = match (store.disk(), &staging) {
+            (Some(root), _) => on_disk(root, book),
+            (None, Some(folder)) => {
+                let name = Path::new(&book.path).file_name().map(|n| n.to_os_string()).unwrap_or_else(|| "book".into());
+                let copy = folder.join(n.to_string()).join(name);
+                store
+                    .read(&book.path)
+                    .ok_or_else(|| AppError::new("notFound", path))
+                    .and_then(|bytes| fs::create_dir_all(copy.parent().unwrap_or(folder)).and_then(|_| fs::write(&copy, bytes)).map_err(|e| AppError::new("readerWrite", e)))
+                    .map(|_| copy)
+            }
+            (None, None) => Err(AppError::new("notFound", path)),
+        };
+        match file {
+            Ok(file) => files.push(file),
+            Err(e) => missing.push(not_done(e)),
+        }
+    }
+    let report = if files.is_empty() { Ok(AddReport::default()) } else { add::add(library, data, &files, now, progress) };
+    if let Some(folder) = staging {
+        let _ = fs::remove_dir_all(folder);
+    }
+    Ok((report?, missing))
+}
+
+/// Whether the reader takes files: a reader that is a disk is asked to keep a file of nothing,
+/// taken away at once (a card whose lock is pushed, a disk the system mounted read-only refuse
+/// it). A reader that speaks MTP is taken as one that does: it says it when a file is refused.
+pub fn writable(device: &Device) -> bool {
+    match Store::of(device) {
+        Ok(store) => match store.disk() {
+            Some(root) => {
+                let probe = root.join(format!(".armarius-write-test-{}", uuid::Uuid::new_v4()));
+                let made = fs::OpenOptions::new().write(true).create_new(true).open(&probe).is_ok();
+                if made {
+                    let _ = fs::remove_file(&probe);
+                }
+                made
+            }
+            None => true,
+        },
+        Err(_) => false,
+    }
+}
+
+fn remove_one(store: &Store, device: &Device, book: &ReaderBook) -> AppResult<()> {
+    let path = book.path.as_str();
     // (the store never goes out of the reader: a path with `..` is not found)
     if let Some(root) = store.disk() {
-        let file = root.join(&book.path);
-        let inside = fs::canonicalize(&file).ok().zip(fs::canonicalize(root).ok()).is_some_and(|(file, root)| file.starts_with(root));
-        if !inside {
-            return Err(AppError::new("notFound", path));
-        }
+        on_disk(root, book)?;
     }
     if !store.is_file(&book.path) {
         return Err(AppError::new("notFound", path));
@@ -290,13 +427,13 @@ pub fn remove_book(library: &Path, data: &Path, device: &Device, path: &str) -> 
     // a Kindle's cover picture of the book goes with it: named in Armarius's list, else after
     // what the file says
     let thumbnail = (device.profile == "kindle")
-        .then(|| manifest_on(&store, device).books.into_values().find(|s| s.path == book.path).and_then(|s| s.thumbnail).or_else(|| kindle::thumbnail_name(&store.read(&book.path)?)));
+        .then(|| manifest_on(store, device).books.into_values().find(|s| s.path == book.path).and_then(|s| s.thumbnail).or_else(|| kindle::thumbnail_name(&store.read(&book.path)?)));
     store.remove_file(&book.path).map_err(|e| store::write_error(if e == super::mtp::STALLED { e } else { format!("{}: {e}", book.path) }))?;
     if let Some(name) = thumbnail.flatten() {
-        kindle::remove(&store, &name);
+        kindle::remove(store, &name);
     }
     if device.profile == "kindle" {
-        kindle::remove_pages(&store, &book.path);
+        kindle::remove_pages(store, &book.path);
     }
     // an author's folder left empty goes too; the reader's own lists forget the file by themselves
     store.remove_dir_if_empty(store::parent(&book.path));
@@ -317,7 +454,7 @@ pub fn shelf(library: &Path, data: &Path, device: &Device) -> AppResult<Vec<Read
     for (uuid, sent) in manifest_on(&store, device).books {
         let book = known.by_uuid.get(&uuid).copied();
         let authors = book.and_then(|id| known.books.get(&id)).map(|b| b.authors.clone()).unwrap_or_default();
-        found.insert(at(&sent.path), ReaderBook { path: sent.path, title: sent.title, authors, book, source: "armarius", read: None, rating: None, outdated: Vec::new(), in_database: false });
+        found.insert(at(&sent.path), ReaderBook::found(sent.path, sent.title, authors, book, "armarius", None));
     }
     // calibre's
     for entry in calibre_list(&store) {
@@ -326,7 +463,7 @@ pub fn shelf(library: &Path, data: &Path, device: &Device) -> AppResult<Vec<Read
         }
         let book = known.by_uuid.get(&entry.uuid).copied().or_else(|| known.named(&entry.title, &entry.authors));
         let outdated = book.and_then(|id| known.books.get(&id)).map(|b| differences(b, &entry.title, &entry.authors, &entry.series, false)).unwrap_or_default();
-        found.insert(at(&entry.path), ReaderBook { path: entry.path, title: entry.title, authors: entry.authors, book, source: "calibre", read: None, rating: None, outdated, in_database: false });
+        found.insert(at(&entry.path), ReaderBook { outdated, ..ReaderBook::found(entry.path, entry.title, entry.authors, book, "calibre", entry.series) });
     }
     // the reader's own word: what it shows, and what was read
     // (a Kobo is always a disk)
@@ -341,13 +478,15 @@ pub fn shelf(library: &Path, data: &Path, device: &Device) -> AppResult<Vec<Read
                     }
                     seen.in_database = true;
                     seen.read = further(seen.read.take(), row.read);
+                    seen.take_series(row.series.clone());
                 }
                 // (the reader's database still names a file removed since, until the reader looks again)
                 None if !store.is_file(&row.path) => {}
                 None => {
                     let book = known.named(&row.title, &authors);
                     let outdated = book.and_then(|id| known.books.get(&id)).map(|b| kobo_differences(b, &row, &authors)).unwrap_or_default();
-                    found.insert(at(&row.path), ReaderBook { path: row.path, title: row.title, authors, book, source: "other", read: row.read, rating: None, outdated, in_database: true });
+                    let series = row.series.clone();
+                    found.insert(at(&row.path), ReaderBook { read: row.read, outdated, in_database: true, ..ReaderBook::found(row.path, row.title, authors, book, "other", series) });
                 }
             }
         }
@@ -359,25 +498,28 @@ pub fn shelf(library: &Path, data: &Path, device: &Device) -> AppResult<Vec<Read
             Some(seen) => {
                 seen.read = further(seen.read.take(), side.read);
                 seen.rating = seen.rating.or(side.rating);
+                seen.take_series(side.series);
             }
             None => {
                 let book = known.named(&side.title, &side.authors);
                 // nothing is said out of date: on most readers "Update" would send a second copy
                 // beside this one, which KOReader would take for another book
-                found.insert(
-                    at(&side.path),
-                    ReaderBook { path: side.path, title: side.title, authors: side.authors, book, source: "other", read: side.read, rating: side.rating, outdated: Vec::new(), in_database: false },
-                );
+                found.insert(at(&side.path), ReaderBook { read: side.read, rating: side.rating, ..ReaderBook::found(side.path, side.title, side.authors, book, "other", side.series) });
             }
         }
     }
 
+    // each file's format and size; the library's series for a book the reader names without one;
     // a cover changed in the library after the copy was made
     let mut books: Vec<ReaderBook> = found.into_values().collect();
     books.par_iter_mut().for_each(|entry| {
+        entry.format = bookfile::format_of(Path::new(&entry.path)).map(|(format, _)| format).unwrap_or_default();
+        let stat = store.stat(&entry.path);
+        entry.size = stat.as_ref().map(|s| s.size);
         let Some(book) = entry.book.and_then(|id| known.books.get(&id)) else { return };
+        entry.take_series(book.series.clone().map(|name| (name, Some(book.series_index))));
         let Ok(card) = Card::read(&library.join(&book.path)) else { return };
-        if let (Some(changed), Some(copied)) = (card.changed.get("cover"), modified_iso(&store, &entry.path))
+        if let (Some(changed), Some(copied)) = (card.changed.get("cover"), stat.and_then(|s| s.modified).map(card::iso))
             && *changed > copied
         {
             entry.outdated.push("cover");

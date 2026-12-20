@@ -1384,6 +1384,8 @@ struct ShelfView {
     latest_firmware: Option<String>,
     /// The books just marked read, as the library holds them now.
     marked: Vec<calibre::Book>,
+    /// The reader takes files: books can be removed from it (see `shelf::writable`).
+    writable: bool,
 }
 
 /// Everything a reader holds, tied to the library: which books are there (whoever put them),
@@ -1405,7 +1407,8 @@ async fn device_shelf(app: AppHandle, root: String) -> AppResult<ShelfView> {
         let latest_firmware = if reader.profile == "kobo" { device::shelf::latest_kobo_firmware(Path::new(&reader.root)) } else { None };
         // (the window learns of the books marked as of any change: their lines, read again)
         let marked = folder::index::books(&data, &marked_read)?;
-        Ok(ShelfView { books, marked_read, latest_firmware, marked })
+        let writable = device::shelf::writable(&reader);
+        Ok(ShelfView { books, marked_read, latest_firmware, marked, writable })
     })
     .await
     .map_err(join_error)?
@@ -1443,6 +1446,45 @@ async fn device_remove(app: AppHandle, root: String, path: String) -> AppResult<
     tauri::async_runtime::spawn_blocking(move || {
         let reader = device::at(&data, Path::new(&root))?;
         device::shelf::remove_book(&library_folder(&data)?, &data, &reader, &path)
+    })
+    .await
+    .map_err(join_error)?
+}
+
+/// Removes several books from a reader, for good (the window asked the user first, saying how many
+/// and which are not in the library); the library is not touched.
+#[tauri::command]
+async fn device_remove_books(app: AppHandle, root: String, paths: Vec<String>) -> AppResult<device::shelf::Removed> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let reader = device::at(&data, Path::new(&root))?;
+        device::shelf::remove_books(&library_folder(&data)?, &data, &reader, &paths)
+    })
+    .await
+    .map_err(join_error)?
+}
+
+/// What adding books from a reader did: the library's report, and the files the reader did not give.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct AddedFromReader {
+    report: folder::add::AddReport,
+    missing: Vec<device::shelf::NotDone>,
+}
+
+/// Adds books of a reader to the library: their files are copied, the reader keeps them.
+#[tauri::command]
+async fn device_add_books(app: AppHandle, root: String, paths: Vec<String>) -> AppResult<AddedFromReader> {
+    let data = data_dir(&app)?;
+    let emitter = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let reader = device::at(&data, Path::new(&root))?;
+        // (what this writes in the folder is not read again by the watcher meanwhile)
+        let _held = folder::watch::hold();
+        let (report, missing) = device::shelf::add_books(&library_folder(&data)?, &data, &reader, &paths, now_secs(), |done, total| {
+            let _ = emitter.emit("library-add", (done, total));
+        })?;
+        Ok(AddedFromReader { report, missing })
     })
     .await
     .map_err(join_error)?
@@ -2239,6 +2281,8 @@ pub fn run() {
             device_shelf,
             device_eject,
             device_remove,
+            device_remove_books,
+            device_add_books,
             device_refresh,
             readers_known,
             reader_forget,
