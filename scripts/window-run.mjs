@@ -5,11 +5,12 @@
 // What it depends on: Node 24 (its own WebSocket and fetch speak to the port), the Rust toolchain
 // and pnpm, as for building Armarius. No package is added.
 //
-//   node scripts/window-run.mjs build
+//   node scripts/window-run.mjs build [--identifier <id>]
 //       Builds the application for release (`tauri build --no-bundle`), under an identifier of its
 //       own, app.armarius.window-run: an Armarius started for release hands itself over to one
 //       already running (the single-instance plugin, which finds it by its identifier), and
 //       would give the run to the reader's own window. Nothing else differs from the release.
+//       --identifier gives another (a second run beside the first, from another worktree).
 //       The program is src-tauri/target/release/Armarius.exe; the next ordinary build replaces it.
 //
 //   node scripts/window-run.mjs prepare --work <folder> [--books 1000,10000,100000] [--small-covers]
@@ -21,7 +22,7 @@
 //       <work> is a folder made for it, nested (never a new folder at a disk's root): at 100,000
 //       books it holds some 80 GB with real covers.
 //
-//   node scripts/window-run.mjs time --work <folder> [--books 1000,10000,100000] [--runs 5] [--trace <folder>] [--group series|author|tag|year]
+//   node scripts/window-run.mjs time --work <folder> [--books 1000,10000,100000] [--runs 5] [--trace <folder>] [--group series|author|tag|year] [--theme <t>]
 //       Starts the application <runs> times on each library and times, each time:
 //       - from the start of the program to the page's head drawn, to the first cover, and to every
 //         cover of the first screen drawn; when the page itself began to load;
@@ -46,7 +47,9 @@
 //       The table of figures (median, and the smallest and largest of the runs) is written to
 //       <work>/window-<date>.md, with every value in window-<date>.json.
 //       With --group, every start opens on the wall grouped that way (session 35): its scroll is
-//       the wall grouped's, its heads included; without it the wall is not grouped.
+//       the wall grouped's, its heads included; without it the wall is not grouped. With --theme
+//       (as for `pages`: light, dark, oak or a theme's own name), every start opens in that theme
+//       (session 60: the frames of the light oak against the light theme's).
 //       With --trace, the wall's scroll of each start is traced (every process: the page, the
 //       GPU's, the browser's) into <folder>/wall-<books>-<start>-<attempt>.json, some 150 MB
 //       each, for DevTools' performance panel ("Load profile").
@@ -79,7 +82,17 @@
 //         go, the books on the shelf and the "Undo" after (session 45);
 //       - two books made one; <attach> (default public/dev/books/sample.azw3) dropped on the book
 //         added, to attach it; that book converted (KEPUB, else AZW3, MOBI, PDF); read, three
-//         pages turned; every folder renamed Author/Title, checked on disk, then Ctrl+Z, checked.
+//         pages turned; every folder renamed Author/Title, checked on disk, then Ctrl+Z, checked;
+//       - a book organized (session 60): from its cover's menu, the sources asked, validated,
+//         written, then taken back, each checked in the index. The sources are stood in for by a
+//         server of the run on this computer (Armarius started with ARMARIUS_SOURCES_AT): Open
+//         Library finds the book, first published in 1901, the others nothing; the run looks for
+//         that date written, then for the book as it was;
+//       - a book sent to an e-reader: a folder of the copy standing for a Kobo (ARMARIUS_DEVICE_DIR,
+//         its folder ".kobo"), the book sent from its cover's menu, its file looked for there, then
+//         the E-reader page.
+//       What the program asks of the sources goes to that server for the whole run; the check for
+//       an update (the updater plugin, its own client) still asks armarius.app.
 //       The first step that fails takes the picture FAILED-<step>, writes why, and ends the run with
 //       the code 1. --skip names steps not to run (a fault already known), each said in run.md. A question the system asks (a box of its own) is answered with its first button.
 //       --theme light|dark|oak (or any theme's own name, "compose:walnut:green") opens every start
@@ -139,14 +152,20 @@
 //       the point.
 //
 // Common options: --app <Armarius.exe> (default: the one `build` makes), --port N (9232),
-// --browser-args "<arguments>" added to WebView2's after the debugging port (to try one).
+// --browser-args "<arguments>" added to WebView2's after the debugging port (to try one),
+// --lang <code> (one of src/locales/: en, fr, de, ar, he, ja…) every start in that language, as
+// Settings › Language keeps it (session 60, for session 62's run of every language).
+//
+// Two runs at once on one computer (two sessions): each its own --port, its own --work, and its
+// own build, made with `build --identifier <id>` (the single-instance plugin would hand the second
+// start to the first window), given by --app.
 //
 // While it runs, the window must stay on the screen, uncovered: a hidden WebView2 slows its
 // frames down. Use nothing else on the computer, as for any measure. The libraries and the work
 // folder are not removed: remove <work> when done.
 
 import { spawn, spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -203,10 +222,10 @@ const today = () => new Date().toISOString().slice(0, 10);
 
 // ---------------------------------------------------------------- build and prepare
 
-function build() {
+function build(options) {
   const config = join(TAURI, "target", "window-run.tauri.json");
   mkdirSync(dirname(config), { recursive: true });
-  writeFileSync(config, JSON.stringify({ identifier: IDENTIFIER }));
+  writeFileSync(config, JSON.stringify({ identifier: options.identifier ?? IDENTIFIER }));
   // (pnpm is a .cmd on Windows, run through the shell: one line, the path quoted)
   run(`pnpm tauri build --no-bundle --config "${config}"`, [], { shell: true });
   console.log(`built: ${DEFAULT_APP}`);
@@ -361,9 +380,11 @@ let GROUP = null;
 let AT = null;
 /** The theme every start opens in (`pages --theme`), or null: the one the data folder's window kept. */
 let THEME = null;
+/** The language every start opens in (`--lang`, one of src/locales/), or null: the one the window kept, else the system's. */
+let LANG = null;
 
 /** What the page is given before its own script runs: marks of what is drawn, and helpers. */
-function probe(group, theme) {
+function probe(group, theme, lang) {
   /* global window, document, requestAnimationFrame */
   const W = (window.__windowRun = { marks: {}, longTasks: [], longFrames: [], keys: [], echoes: [] });
   // every start opens on the wall: the window remembers the table from one opening to the next,
@@ -374,6 +395,8 @@ function probe(group, theme) {
   else window.localStorage.removeItem("armarius.library.group");
   // the theme asked for the run (`pages --theme`), before the page reads it
   if (theme) window.localStorage.setItem("armarius.theme", theme);
+  // and the language asked (`--lang`), as Settings › Language keeps it
+  if (lang) window.localStorage.setItem("armarius.language", lang);
   /** In a frame's callback: the moment that frame has been drawn (the task after its painting). */
   const drawnNow = () =>
     new Promise((done) => {
@@ -529,14 +552,14 @@ async function start(app, place, port) {
         // the probe must be there before (it is only given to a page whose Page domain is on)
         await Promise.all([
           page.send("Page.enable"),
-          page.send("Page.addScriptToEvaluateOnNewDocument", { source: `(${probe.toString()})(${JSON.stringify(GROUP)}, ${JSON.stringify(THEME)})` }),
+          page.send("Page.addScriptToEvaluateOnNewDocument", { source: `(${probe.toString()})(${JSON.stringify(GROUP)}, ${JSON.stringify(THEME)}, ${JSON.stringify(LANG)})` }),
           page.send("Network.enable"),
           page.send("Runtime.enable"),
           page.send("Emulation.setFocusEmulationEnabled", { enabled: true }),
           page.send("Runtime.runIfWaitingForDebugger"),
         ]);
         await page.send("Page.bringToFront").catch(() => {});
-        done({ page, lateUrl: url.startsWith("http") ? url : null });
+        done({ page, lateUrl: url.startsWith("http") ? url : null, targetId: message.params.targetInfo.targetId });
       }
       const p = message.params ?? {};
       if (message.method === "Network.requestWillBeSent") {
@@ -557,8 +580,8 @@ async function start(app, place, port) {
     });
   });
   await browser.send("Target.setAutoAttach", { autoAttach: true, waitForDebuggerOnStart: true, flatten: true });
-  const { page, lateUrl } = await attached;
-  return { child, browser, page, started, portOpened, network, outside, errors, lateUrl, exited: () => exited };
+  const { page, lateUrl, targetId } = await attached;
+  return { child, browser, page, port, targetId, started, portOpened, network, outside, errors, lateUrl, exited: () => exited };
 }
 
 /** Waits until the page holds the application, not the blank page WebView2 begins with. */
@@ -573,6 +596,7 @@ async function untilLoaded(page) {
 
 async function stop(session) {
   session.browser.close();
+  session.shots?.port?.close();
   const pid = session.child.pid;
   // as the window's close button does (WM_CLOSE), then by force
   spawnSync("taskkill", ["/PID", String(pid)], { stdio: "ignore" });
@@ -1010,6 +1034,7 @@ async function time(options) {
   if (options.group && !["series", "author", "tag", "year"].includes(options.group)) usage(`--group: series, author, tag or year, not "${options.group}"`);
   GROUP = options.group ?? null;
   AT = options.at ? options.at.split(",").map(Number) : null;
+  THEME = options.theme ? (THEMES[options.theme] ?? options.theme) : null;
   const home = !!options.home;
   const results = {};
   const notes = [];
@@ -1060,7 +1085,7 @@ async function time(options) {
     .flat()
     .map((r) => r.refresh);
   const head = [
-    `Armarius in its window, ${today()}: ${app}, ${runs} timed starts at each size after one not timed${home ? ", opening on its home page (three books being read): only the start is timed, the covers being the home page's" : ""}.`,
+    `Armarius in its window, ${today()}: ${app}${THEME ? `, theme ${THEME}` : ""}, ${runs} timed starts at each size after one not timed${home ? ", opening on its home page (three books being read): only the start is timed, the covers being the home page's" : ""}.`,
     `The screen refreshed every ${median(refresh).toFixed(1)} ms; a frame "missed the refresh" when it took more than one refresh and a half.`,
     `Screens (refresh rate, pixel ratio, size; GPU): ${screensOf(results)}.`,
     `Words searched: ${Object.entries(results)
@@ -1069,7 +1094,7 @@ async function time(options) {
   ];
   const text = [...head, "", table, "", ...notes].join("\n");
   console.log(`\n${text}`);
-  const stem = join(resolve(options.work), `window-${home ? "home-" : ""}${today()}${GROUP ? `-${GROUP}` : ""}`);
+  const stem = join(resolve(options.work), `window-${home ? "home-" : ""}${today()}${GROUP ? `-${GROUP}` : ""}${options.theme ? `-${options.theme.replace(/[^a-z0-9]+/gi, "-")}` : ""}`);
   writeFileSync(`${stem}.md`, `${text}\n`);
   writeFileSync(`${stem}.json`, JSON.stringify(results, null, 2));
   console.log(`\nwritten: ${stem}.md and .json`);
@@ -1167,6 +1192,40 @@ function helpers() {
 }
 
 /**
+ * A server on this computer standing for the sources "To organize" asks (session 60): Armarius,
+ * started with `ARMARIUS_SOURCES_AT`, sends it every request it would send to the internet,
+ * `https://openlibrary.org/search.json?…` as `/openlibrary.org/search.json?…`. Open Library
+ * finds the book asked by its title and author, first published in 1901, with one subject; every
+ * other source finds nothing (Apple's store and Google Books an empty list, the rest "not found").
+ * So a book organized gets one change from the sources, its date, which the run looks for written
+ * and then taken back. Every request is noted.
+ */
+async function sourcesStandIn() {
+  const { createServer } = await import("node:http");
+  const asked = [];
+  const server = createServer((request, response) => {
+    const url = new URL(request.url, "http://stand-in");
+    const [, host, ...rest] = url.pathname.split("/");
+    const path = `/${rest.join("/")}`;
+    asked.push(`${host}${path}`);
+    const json = (status, body) => {
+      response.writeHead(status, { "Content-Type": "application/json" });
+      response.end(JSON.stringify(body));
+    };
+    if (host === "openlibrary.org" && path === "/search.json") {
+      const title = url.searchParams.get("title") ?? "";
+      const author = url.searchParams.get("author") ?? "";
+      json(200, { numFound: 1, docs: [{ key: "/works/OL1W", title, author_name: [author], first_publish_year: 1901, edition_count: 1, subject: ["Fiction"] }] });
+    } else if (host === "openlibrary.org" && path.endsWith("/editions.json")) json(200, { entries: [] });
+    else if (host === "itunes.apple.com") json(200, { resultCount: 0, results: [] });
+    else if (host === "www.googleapis.com") json(200, { totalItems: 0 });
+    else json(404, { error: "not found (the run's stand-in for the sources)" });
+  });
+  await new Promise((done) => server.listen(0, "127.0.0.1", done));
+  return { url: `http://127.0.0.1:${server.address().port}`, asked, close: () => server.close() };
+}
+
+/**
  * The run through the whole application, for a release: every page, then the gestures of a
  * release, on a copy of a made-up library. Each step checks what it did, through the window and
  * the index; the first that fails stops the run with the code 1, its picture kept.
@@ -1222,7 +1281,12 @@ async function pages(options) {
   }
   const numberedNow = () => numbered.filter((n) => existsSync(join(copy.library, n.author, n.numbered))).length;
 
-  const place = { data: copy.data, webview: copy.webview };
+  // the sources stood in for by a server of the run, and a folder standing for an e-reader (a
+  // Kobo: its folder ".kobo"), for the two gestures of session 60
+  const sources = await sourcesStandIn();
+  const reader = join(out, "reader");
+  mkdirSync(join(reader, ".kobo"), { recursive: true });
+  const place = { data: copy.data, webview: copy.webview, env: { ARMARIUS_SOURCES_AT: sources.url, ARMARIUS_DEVICE_DIR: reader } };
   const s = await start(app, place, port);
   const { page } = s;
   await untilLoaded(page);
@@ -1240,13 +1304,8 @@ async function pages(options) {
     await sleep(900);
     await page.eval(`${W}.drawnWhen(() => true)`);
     const file = join(out, `${String(++n).padStart(2, "0")}-${name}.png`);
-    // On a bookcase of wood the debugging port's picture may never come (session 52): the
-    // window's own, by PrintWindow, then.
-    const shot = await Promise.race([page.send("Page.captureScreenshot", { format: "png" }), sleep(10_000).then(() => null)]);
-    if (!shot) {
-      windowPicture(s.child.pid, file);
-      printed++;
-    } else writeFileSync(file, Buffer.from(shot.data, "base64"));
+    // (on a bookcase the debugging port gives no picture: the window's own then, see `windowShot`)
+    if ((await windowShot(s, file)) === "window") printed++;
     const bytes = readFileSync(file);
     kept.push(file);
     console.log(`  ${file}`);
@@ -1326,8 +1385,8 @@ ConvertTo-Json -Compress @($out)`;
     await sleep(500);
   };
   /**
-   * Opens a cover's menu and chooses `key` in it. The cover is scrolled to first, and the wall's
-   * covers take no pointer while it scrolls: the click is made once the scroll is over.
+   * Opens a cover's menu and chooses `key` in it. The cover is scrolled to first, and the click is
+   * made once the scroll is over (where the cover then stands).
    */
   const coverMenu = async (book, key) => {
     await page.eval(`(document.querySelector('[data-book="${book}"] .cover').scrollIntoView({ block: "nearest" }), 0)`);
@@ -1541,11 +1600,14 @@ ConvertTo-Json -Compress @($out)`;
     return `“${from}”, ${books} books, renamed “${to}” and back${lost ? `; ${lost} of its books' folders numbered as calibre does lost their number, not given back by Ctrl+Z` : ""}`;
   });
 
+  // "Group by", or the head's "⋯" it folds into when the line is too narrow for it (session 55: at
+  // 900 by 600), named "More actions: Group by"
+  const groupButton = `^(?:${words.like("selection.more").slice(1)}: )?${words.like("library.groupBy").slice(1)}`;
   const GROUP_KEYS = { series: "sort.fields.series", author: "library.sort.author", tag: "library.group.tag", year: "library.group.year" };
   for (const [by, key] of Object.entries(GROUP_KEYS)) {
     await step(`group-${by}`, `the wall grouped by ${by}`, async () => {
       await page.eval(`(document.querySelectorAll(".said-place .toast-close").forEach((b) => b.click()), 0)`);
-      await press(".page-head .head-actions button", "library.groupBy");
+      await press(".page-head .head-actions button", null, { words: groupButton });
       await press(`[role="menuitemradio"]`, key);
       if (!(await until(`document.querySelectorAll(".wall-group-head .group-name").length > 0 && ${W}.coversOnScreen().length > 0`, 30_000))) throw new Error("no group's head on the wall");
       const first = await page.eval(`document.querySelector(".wall-group-head .group-name")?.textContent`);
@@ -1554,7 +1616,7 @@ ConvertTo-Json -Compress @($out)`;
     });
   }
   await step("group-off", "the wall no longer grouped", async () => {
-    await press(".page-head .head-actions button", "library.groupBy");
+    await press(".page-head .head-actions button", null, { words: groupButton });
     await press(`[role="menuitemradio"]`, "library.group.off");
     if (!(await until(`!document.querySelector(".wall-group-head") && document.querySelector(".cover-grid .book-card")`))) throw new Error("the wall is still grouped");
   });
@@ -1597,7 +1659,7 @@ ConvertTo-Json -Compress @($out)`;
   const dragToShelf = async (book, count, name) => {
     await page.eval(`(document.querySelectorAll(".said-place .toast-close").forEach((b) => b.click()), 0)`);
     await page.eval(`(document.querySelector('[data-book="${book}"] .cover').scrollIntoView({ block: "center", behavior: "instant" }), 0)`);
-    // (the wall's covers take no pointer while it scrolls)
+    // (the cover's place read once the scroll is over)
     await sleep(700);
     const from = await page.eval(`(() => { const r = document.querySelector('[data-book="${book}"] .cover').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
     const to = await page.eval(`${W}.at(${W}.find(".sidebar .nav-shelf", ${JSON.stringify(SHELF)}))`);
@@ -1736,16 +1798,20 @@ ConvertTo-Json -Compress @($out)`;
     if (!(await until(`${W}.find("main.content button", ${JSON.stringify(words.like("rename.apply"))}) || ${W}.find("main.content p", ${JSON.stringify(words.like("rename.nothing"))})`, 60_000)))
       throw new Error("the renaming showed no plan");
     await picture("gesture-rename-plan");
-    // (a click at its place, read from the page, does not reach the button here: what is at that
-    // point is written to the run, and the button is clicked by the page itself)
+    // The button pressed at its place, as a hand presses it (sessions 46 and 57 saw this press do
+    // nothing once in three, and clicked the button from the page instead): what the page received
+    // is noted, and a press that set nothing going is said, with it.
     const applyLike = JSON.stringify(words.like("rename.apply"));
-    const atApply = await page.eval(
-      `(() => { const e = ${W}.find("main.content button", ${applyLike}); if (!e) return null; const [x, y] = ${W}.at(e); const there = document.elementFromPoint(x, y); return { x, y, there: there ? there.tagName + "." + there.className + " " + (there.textContent || "").slice(0, 40) : null, same: there === e || e.contains(there) }; })()`,
+    await page.eval(
+      `(${W}.received = [], ["pointerdown", "mousedown", "pointerup", "mouseup", "click"].forEach((type) => document.addEventListener(type, (e) => ${W}.received.push(type + " on " + (e.target.closest?.("button")?.textContent.trim().slice(0, 30) || e.target.tagName)), { capture: true, once: true })), 0)`,
     );
-    if (!atApply) throw new Error("nothing to click: the renaming's button");
-    console.log(`  rename: the button at ${Math.round(atApply.x)},${Math.round(atApply.y)}; there: ${atApply.there} (${atApply.same ? "the button" : "not the button"})`);
-    await page.eval(`${W}.find("main.content button", ${applyLike}).click()`);
+    await press("main.content button", "rename.apply");
     const renaming = Date.now();
+    // (the renaming says it is under way at once: its button is disabled, the bar of work below)
+    const started = await until(`!${W}.find("main.content button", ${applyLike}) || ${W}.find("main.content button", ${applyLike}).disabled`, 5000);
+    if (!started && stillPlain() === 0)
+      throw new Error(`the press on “${words.text("rename.apply")}” set nothing going; the page received: ${(await page.eval(`${W}.received.join(", ")`)) || "nothing"}`);
+    const received = await page.eval(`${W}.received.join(", ")`);
     while (stillPlain() !== still.length && Date.now() - renaming < 120_000) {
       answerDialogs();
       await sleep(300);
@@ -1760,12 +1826,118 @@ ConvertTo-Json -Compress @($out)`;
     if (stillNumbered() !== still.length) throw new Error(`Ctrl+Z put back ${stillNumbered()} of the ${still.length} numbered folders`);
     await sleep(1000);
     await picture("gesture-rename-undone");
-    return `${still.length} folders, back${still.length < numbered.length ? ` (${numbered.length - still.length} of the ${numbered.length} numbered at the start had lost their number before)` : ""}`;
+    return `${still.length} folders, back${still.length < numbered.length ? ` (${numbered.length - still.length} of the ${numbered.length} numbered at the start had lost their number before)` : ""}; the press: ${received}`;
+  });
+
+  // A book organized (session 60): from its cover's menu to the sources asked (the run's server
+  // standing for them), validated, written, then taken back; what the index says of it checked
+  // at each step. A book of the wall in English, so that Open Library's year is taken.
+  const fieldsOf = (l) => ({
+    title: l.title,
+    authors: l.authors,
+    series: l.series,
+    seriesIndex: l.seriesIndex,
+    tags: l.tags,
+    languages: l.languages,
+    pubdate: l.pubdate?.slice(0, 10) ?? null,
+    comments: l.hasComments,
+  });
+  const differences = (a, b) => Object.keys(a).filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k]));
+  await step("organize", "a book organized: the sources asked (a server of the run standing for them), validated, written, then taken back", async () => {
+    await page.key("Escape");
+    await toLibrary();
+    await page.eval(`(document.querySelectorAll(".said-place .toast-close").forEach((b) => b.click()), 0)`);
+    const wall = await page.eval(`${W}.wall()`);
+    const lines = await page.eval(`${W}.lines(${JSON.stringify(wall.slice(0, 60))})`);
+    const book = lines.find((l) => l.id !== added?.id && !merged?.includes(l.id) && l.languages?.some((x) => /^en/.test(x)) && !l.pubdate?.startsWith("1901")) ?? lines[20];
+    const before = fieldsOf(book);
+    sources.asked.length = 0;
+    await coverMenu(book.id, "organize");
+    // a book chosen before coming is asked about at once (`SortCollect`, `direct`): the button
+    // "Search the sources for 1 book" is pressed only if the page offers it instead
+    const reviewed = `${W}.find("main.content button", ${JSON.stringify(words.like("sort.validate"))}) || ${W}.find("main.content button", ${JSON.stringify(words.like("sort.acceptCertain_one"))})`;
+    const offer = `${W}.find("main.content button.primary", ${JSON.stringify(words.like("collect.start_one"))})`;
+    await until(`!!(${reviewed}) || !!(${offer}) || !!document.querySelector("main.content progress")`, 15_000);
+    if (await page.eval(`!(${reviewed}) && !!(${offer})`)) await press("main.content button.primary", "collect.start_one");
+    // the sources asked, one service at a time with each one's pause: some ten seconds
+    if (!(await until(reviewed, 180_000))) throw new Error(`the book was not brought to the review (the server was asked: ${sources.asked.join(", ") || "nothing"})`);
+    if (!sources.asked.length) throw new Error("the review came with no source asked: the sources were not stood in for");
+    await picture("gesture-organize-review");
+    const certain = await page.eval(`!!${W}.find("main.content button", ${JSON.stringify(words.like("sort.acceptCertain_one"))})`);
+    await press("main.content button", certain ? "sort.acceptCertain_one" : "sort.validate");
+    if (!(await until(`${W}.find("main.content button", ${JSON.stringify(words.like("sort.apply_one"))})`))) throw new Error("no “Write 1 validated book” once the book was validated");
+    await press("main.content button", "sort.apply_one");
+    if (!(await until(`${W}.find("main.content button", ${JSON.stringify(words.like("sort.takeBack_one"))})`, 60_000))) throw new Error("no “Take 1 book back” once the book was written");
+    const written = fieldsOf(await page.eval(`${W}.lines([${book.id}]).then((l) => l[0])`));
+    const changed = differences(before, written);
+    if (written.pubdate !== "1901-01-01")
+      throw new Error(`the date Open Library gave was not written: ${JSON.stringify(written.pubdate)} (was ${JSON.stringify(before.pubdate)}; changed: ${changed.join(", ") || "nothing"})`);
+    await picture("gesture-organized");
+    await press("main.content button", "sort.takeBack_one");
+    const back = `${W}.lines([${book.id}]).then((l) => JSON.stringify((${fieldsOf.toString()})(l[0])) === ${JSON.stringify(JSON.stringify(before))})`;
+    if (!(await until(back, 60_000)))
+      throw new Error(`the book is not as it was once taken back: ${differences(before, fieldsOf(await page.eval(`${W}.lines([${book.id}]).then((l) => l[0])`))).join(", ")} differ`);
+    await picture("gesture-organize-taken-back");
+    const hosts = [...new Set(sources.asked.map((a) => a.split("/")[0]))];
+    return `“${book.title}”: ${sources.asked.length} requests to the server (${hosts.join(", ")}); ${certain ? "certain, accepted" : "validated"}; written: ${changed.map((k) => `${k} ${JSON.stringify(before[k])} → ${JSON.stringify(written[k])}`).join(", ")}; taken back`;
+  });
+
+  // A book sent to an e-reader (session 60): a folder standing for a Kobo, given to Armarius as
+  // the reader plugged in (ARMARIUS_DEVICE_DIR); the book sent from its cover's menu, its file
+  // looked for in the folder, then the E-reader page.
+  const filesIn = (folder) =>
+    existsSync(folder)
+      ? readdirSync(folder, { recursive: true, withFileTypes: true })
+          .filter((e) => e.isFile())
+          .map((e) => join(e.parentPath ?? e.path, e.name))
+      : [];
+  await step("send", "a book sent to an e-reader made from a folder", async () => {
+    await page.key("Escape");
+    await toLibrary();
+    await page.eval(`(document.querySelectorAll(".said-place .toast-close").forEach((b) => b.click()), 0)`);
+    const wall = await page.eval(`${W}.wall()`);
+    const lines = await page.eval(`${W}.lines(${JSON.stringify(wall.slice(0, 40))})`);
+    // the book added by the run, a real EPUB converted to KEPUB by then (the made-up library's
+    // files are a few bytes standing for a book): what a Kobo is sent is then made for it
+    const own = added ? await page.eval(`${W}.lines([${added.id}]).then((l) => l[0])`) : null;
+    const book =
+      (own && (await page.eval(`!!document.querySelector('[data-book="${own.id}"] .cover')`)) ? own : null) ??
+      lines.find((l) => l.formats?.includes("EPUB") && l.id !== added?.id) ??
+      lines.find((l) => l.formats?.length);
+    if (!book) throw new Error("no book of the wall has a file to send");
+    const held = new Set(filesIn(reader));
+    await page.eval(`(document.querySelector('[data-book="${book.id}"] .cover').scrollIntoView({ block: "nearest" }), 0)`);
+    await sleep(700);
+    await page.clickOn(`[data-book="${book.id}"] .cover`, 0, "right");
+    if (!(await until(`document.querySelector('.context-menu [data-key^="send-"]')`, 10_000)))
+      throw new Error(`the cover's menu offers no reader to send to: ${await page.eval(`[...document.querySelectorAll(".context-menu button")].map((b) => b.dataset.key).join(", ") || "no menu"`)}`);
+    await picture("gesture-send-menu");
+    await press('.context-menu [data-key^="send-"]');
+    const sent = () => filesIn(reader).filter((f) => !held.has(f) && !f.includes(`${join(reader, ".kobo")}`));
+    const waited = Date.now();
+    while (!sent().length && Date.now() - waited < 120_000) {
+      answerDialogs();
+      await sleep(500);
+    }
+    if (!sent().length) throw new Error(`no file came into the reader's folder in two minutes (messages: ${JSON.stringify(await page.eval(`${W}.toasts()`))})`);
+    await sleep(1500);
+    await picture("gesture-sent");
+    await nav("nav.reader");
+    // the page counts what the reader holds (its list below is of the books not on it yet)
+    const holds = words.text("reader.holds_one").replace("{{n}}", "1").replace("{{mine}}", "1");
+    if (!(await until(`document.querySelector("main.content")?.textContent.includes(${JSON.stringify(holds)})`, 30_000)))
+      throw new Error(`the E-reader page does not say “${holds}”: ${await page.eval(`document.querySelector("main.content")?.textContent.slice(0, 300)`)}`);
+    await picture("gesture-sent-reader");
+    const size = sent().reduce((n, f) => n + statSync(f).size, 0);
+    return `“${book.title}” (${book.formats.join(", ")}; ${Math.round(size / 1024)} kB sent) → ${sent()
+      .map((f) => f.slice(reader.length + 1))
+      .join(", ")}`;
   });
 
   // ---- What the run saw, written beside the pictures
   const toasts = await page.eval(`${W}.toasts()`).catch(() => []);
   await stop(s);
+  sources.close();
   const report = [
     `# window-run pages, ${new Date().toISOString()}`,
     "",
@@ -1778,7 +1950,7 @@ ConvertTo-Json -Compress @($out)`;
     `Questions of the system, answered by the run: ${dialogs.length ? dialogs.map((d) => `"${d.text}" → ${d.pressed}`).join("; ") : "none"}.`,
     `Messages still shown at the end: ${toasts.length ? toasts.join(" / ") : "none"}.`,
     `Errors in the page: ${s.errors.length ? s.errors.join(" / ") : "none"}.`,
-    `${kept.length} pictures${printed ? `, ${printed} of them taken by PrintWindow (the debugging port gave none in 10 s)` : ""}.`,
+    `${kept.length} pictures${printed ? `, ${printed} of them taken by PrintWindow (the debugging port gave none in time: see \`windowShot\`)` : ""}.`,
   ].join("\n");
   writeFileSync(join(out, "run.md"), `${report}\n`);
   console.log(`\n${report}\nwritten: ${join(out, "run.md")}`);
@@ -2224,10 +2396,49 @@ public static class M {
 [void][M]::SetProcessDpiAwarenessContext([IntPtr]-4)
 `;
 
+/**
+ * A picture of the window into `file` (PNG), and how it was taken: "port" or "window".
+ *
+ * The debugging port's own picture (`Page.captureScreenshot`) waits for a frame drawn for it. On a
+ * bookcase it never comes (session 60: on a page that draws the wood's pictures, any picture more
+ * put in it, a cover dragged in the light theme among them), while the window draws every change
+ * and the page does nothing. And while the picture is awaited, the connection that asked for it
+ * answers nothing more after a second or so, on any of its sessions: not a press of the mouse, not
+ * a question, not a session detached. The run's connection stopped there, at its first picture,
+ * every time it ran on a bookcase until 0.9.0. So the picture is asked on a connection of its own
+ * to the page, closed if it does not answer in time (which frees the window: a new connection is
+ * answered), the next one asked on a new connection and for less long; and the window's picture is
+ * taken by the system then (PrintWindow), as drawn.
+ */
+async function windowShot(s, file) {
+  s.shots ??= { port: null, patience: 10_000, hung: 0 };
+  const shots = s.shots;
+  if (!shots.port) {
+    shots.port = new Port(`ws://127.0.0.1:${s.port}/devtools/page/${s.targetId}`);
+    await shots.port.opened;
+  }
+  const shot = await Promise.race([shots.port.send("Page.captureScreenshot", { format: "png" }).catch(() => null), sleep(shots.patience).then(() => null)]);
+  if (shot) {
+    writeFileSync(file, Buffer.from(shot.data, "base64"));
+    shots.patience = 10_000;
+    return "port";
+  }
+  shots.port.close();
+  shots.port = null;
+  shots.patience = 3000;
+  shots.hung++;
+  windowPicture(s.child.pid, file);
+  return "window";
+}
+
 /** The window of the process `pid` as the system draws it (PrintWindow, covered or not), saved as a PNG. */
 function windowPicture(pid, file) {
+  // (the PowerShell made aware of the screen's scale: else it reads the window's size in pixels of
+  // a 1× screen while the window draws in the screen's own, and keeps its top left quarter on a 2×
+  // screen, as the pictures of the oak taken this way by session 57 were)
   powershell(`Add-Type -AssemblyName System.Drawing
-Add-Type -Name P -Namespace Y -MemberDefinition '[DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr dc, uint f); [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr h, out RECT r); public struct RECT { public int L, T, R, B; }'
+Add-Type -Name P -Namespace Y -MemberDefinition '[DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr dc, uint f); [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr h, out RECT r); [DllImport("user32.dll")] public static extern bool SetProcessDPIAware(); public struct RECT { public int L, T, R, B; }'
+[void][Y.P]::SetProcessDPIAware()
 $h = (Get-Process -Id ${pid}).MainWindowHandle
 $r = New-Object Y.P+RECT; [void][Y.P]::GetClientRect($h, [ref]$r)
 $b = New-Object System.Drawing.Bitmap ($r.R - $r.L), ($r.B - $r.T)
@@ -2618,7 +2829,14 @@ async function sharpCheck(options) {
 if (process.platform !== "win32") usage("Windows only: WebKit, the window of macOS and Linux, has no debugging port to drive it by.");
 const { command, options } = parse(process.argv.slice(2));
 BROWSER_ARGS = options["browser-args"] ?? "";
-if (command === "build") build();
+if (options.lang) {
+  const languages = readdirSync(join(ROOT, "src", "locales"))
+    .filter((f) => f.endsWith(".json"))
+    .map((f) => f.slice(0, -5));
+  if (!languages.includes(options.lang)) usage(`--lang is one of ${languages.join(", ")}`);
+  LANG = options.lang;
+}
+if (command === "build") build(options);
 else if (command === "prepare") prepare(options);
 else if (command === "time") await time(options);
 else if (command === "pages") await pages(options);
