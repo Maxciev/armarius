@@ -311,6 +311,14 @@ async fn library_inspect(target: String) -> AppResult<folder::adopt::Found> {
     tauri::async_runtime::spawn_blocking(move || folder::adopt::inspect(Path::new(&target))).await.map_err(join_error)?
 }
 
+/// The custom columns of calibre's that the library does not take in, for as long as calibre's
+/// database is in its folder (Settings › My library); none otherwise. Nothing is changed.
+#[tauri::command]
+async fn calibre_columns(app: AppHandle) -> AppResult<Vec<calibre::Column>> {
+    let data = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || Ok(folder::adopt::calibre_columns(&library_folder(&data)?))).await.map_err(join_error)?
+}
+
 /// The folders likely to hold a library, proposed at the first opening: calibre's first, then
 /// the folders of books and the Armarius libraries near the user's own folders. Nothing is changed.
 #[tauri::command]
@@ -2202,6 +2210,7 @@ pub fn run() {
             book_mark_reading,
             app_info,
             library_inspect,
+            calibre_columns,
             library_proposed,
             library_adopt,
             cancel_library_adopt,

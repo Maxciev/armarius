@@ -917,6 +917,8 @@
     "foundCalibre_other": "这是一个 由其他程序管理的书库：{{n}} 本书。",
     "calibrePlan": "Armarius 会在每本书旁边添加一个小文件，也就是这本书的记录。您的书、书的封面以及 其他程序自己的文件都原封不动地留在原处。",
     "calibreAfter": "从此以后，请只用 Armarius 来管理这个书库：之后其他程序所做的更改，Armarius 是看不到的。",
+    "calibreColumnName": "“{{name}}”",
+    "calibreColumns_other": "calibre 的列{{names}}不会导入：它们原样保留在 calibre 自己的文件中。",
     "foundBooks_other": "在此文件夹中找到 {{n}} 本书。",
     "booksMove_other": "{{n}} 本书会各自移到此文件夹内属于自己的文件夹中（先按作者，再按书名）。不会复制或删除任何东西，不是书的文件也不会被改动。",
     "booksStay": "每本书都已有自己的文件夹：Armarius 只会在旁边添加它的记录。",
