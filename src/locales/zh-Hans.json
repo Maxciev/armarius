@@ -1,4 +1,12 @@
 {
+  "licences": {
+    "title": "许可证",
+    "free": "Armarius 是自由软件，采用 GPL 第 3 版（GPL-3.0）许可。源代码：",
+    "show": "查看许可证",
+    "reading": "正在读取…",
+    "close": "关闭",
+    "notRead": "无法读取许可证"
+  },
   "nav": {
     "main": "主导航",
     "home": "主页",

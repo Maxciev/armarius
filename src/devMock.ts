@@ -271,6 +271,9 @@ export function installDevMock() {
         // ?update in the address: a new version is waiting
         case "app_info":
           return { version: "0.1.0", updates: new URLSearchParams(location.search).has("update") };
+        // the file the program reads beside itself (scripts/licences.mjs writes it)
+        case "licences_text":
+          return (await import("../src-tauri/LICENCES.txt?raw")).default;
         case "plugin:updater|check":
           await new Promise((done) => setTimeout(done, 600));
           return new URLSearchParams(location.search).has("update")

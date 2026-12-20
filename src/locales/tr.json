@@ -1,4 +1,12 @@
 {
+  "licences": {
+    "title": "Lisanslar",
+    "free": "Armarius, GPL sürüm 3 (GPL-3.0) altında özgür bir yazılımdır. Kaynak kodu:",
+    "show": "Lisansları göster",
+    "reading": "Okunuyor…",
+    "close": "Kapat",
+    "notRead": "Lisanslar okunamadı"
+  },
   "nav": {
     "main": "Ana gezinme",
     "home": "Ana sayfa",

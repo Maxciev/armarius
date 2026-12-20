@@ -233,6 +233,26 @@ fn open_faults_folder(app: AppHandle) -> AppResult<()> {
     shown.map_err(AppError::io)
 }
 
+/// What Armarius ships with and under what licence: `LICENCES.txt`, written by
+/// `scripts/licences.mjs`, read from the program's resources (beside it on Windows, in
+/// `Contents/Resources` on a Mac), or from the source tree while developing. Settings › About.
+#[tauri::command]
+async fn licences_text<R: tauri::Runtime>(app: AppHandle<R>) -> AppResult<String> {
+    let mut places = Vec::new();
+    if let Ok(dir) = app.path().resource_dir() {
+        places.push(dir.join("LICENCES.txt"));
+    }
+    if cfg!(any(debug_assertions, test)) {
+        places.push(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("LICENCES.txt"));
+    }
+    tauri::async_runtime::spawn_blocking(move || {
+        let file = places.iter().find(|p| p.is_file()).ok_or_else(|| AppError::io("LICENCES.txt is not beside the program"))?;
+        std::fs::read_to_string(file).map_err(AppError::from)
+    })
+    .await
+    .map_err(join_error)?
+}
+
 // ---------------------------------------------------------------- Armarius's own library
 
 /// What the configuration says of the library.
@@ -2120,6 +2140,7 @@ pub fn run() {
             get_library,
             faults_text,
             open_faults_folder,
+            licences_text,
             rescan_library,
             library_add_look,
             library_add,
@@ -2453,6 +2474,16 @@ mod tests {
         let journal = faults::read(&turn.data);
         let line = journal.lines().find(|l| l.contains(" command: ")).expect("the failure is in the journal");
         assert!(line.ends_with(&format!(" {} command: coverUnavailable: https://nowhere.invalid/cover.jpg", env!("CARGO_PKG_VERSION"))), "{line}");
+    }
+
+    #[test]
+    fn the_licences_are_given_to_the_window() {
+        let (_app, window) = window_with(tauri::test::mock_builder().invoke_handler(tauri::generate_handler![licences_text]));
+        let text = ask(&window, "licences_text", serde_json::json!({})).expect("LICENCES.txt is read");
+        let text = text.as_str().expect("a text");
+        assert!(text.starts_with("Armarius: licences and notices"), "{}", &text[..80.min(text.len())]);
+        // the program's own licence, and a crate it is compiled with
+        assert!(text.contains("GNU GENERAL PUBLIC LICENSE") && text.contains("- rusqlite "));
     }
 
     #[test]
