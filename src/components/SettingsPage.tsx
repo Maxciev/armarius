@@ -42,6 +42,7 @@ import { CONTACT, reportProblem } from "../report";
 import { ACCENTS, ACCENT_SWATCH, DENSITIES, EVENING_MODES, UI_SIZES, type Design } from "../design";
 import { READER_COLORS, autoReaderColor, readerColor, readerInitial, type KnownReader } from "../readers";
 import { Shortcuts } from "./Shortcuts";
+import { Licences } from "./Licences";
 
 interface Props {
   /** The part shown (Look when none is asked for). */
@@ -871,7 +872,7 @@ function LanguagePart() {
 
 // ---------------------------------------------------------------- About
 
-/** The updates, the keyboard shortcuts, a message to write, the journal of faults. */
+/** The updates, the keyboard shortcuts, a message to write, the journal of faults, the licences. */
 function AboutPart({ updates, openMs }: { updates: Updates; openMs: number | null }) {
   const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
@@ -907,6 +908,7 @@ function AboutPart({ updates, openMs }: { updates: Updates; openMs: number | nul
         </div>
       </section>
       <Shortcuts />
+      <Licences />
       {openMs !== null ? <p className="muted small">{t("foot.openedIn", { ms: openMs })}</p> : null}
     </>
   );

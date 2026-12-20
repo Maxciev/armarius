@@ -1,4 +1,12 @@
 {
+  "licences": {
+    "title": "라이선스",
+    "free": "Armarius는 GPL 버전 3(GPL-3.0)에 따른 자유 소프트웨어입니다. 소스 코드:",
+    "show": "라이선스 보기",
+    "reading": "읽는 중…",
+    "close": "닫기",
+    "notRead": "라이선스를 읽을 수 없습니다"
+  },
   "nav": {
     "main": "주 메뉴",
     "home": "홈",
