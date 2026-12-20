@@ -85,6 +85,8 @@ pub struct Found {
     pub bytes: u64,
     /// For "books": the books that will be moved into a folder of their own.
     pub to_move: usize,
+    /// For "calibre": its custom columns that are not taken in (`calibre::columns_left`).
+    pub columns: Vec<calibre::Column>,
 }
 
 #[derive(Serialize, Clone, Debug)]
@@ -179,26 +181,40 @@ fn loose_books(target: &Path) -> Vec<Loose> {
         .collect()
 }
 
-/// How many books and files calibre lists. Its database is read from a copy put aside: opening
-/// the original, even to read, can make the database engine write files next to it.
-pub(crate) fn calibre_counts(target: &Path) -> (usize, usize, u64) {
+/// What calibre's database in the folder says (`read`), or `none` without one. It is read from a
+/// copy put aside: opening the original, even to read, can make the database engine write files
+/// next to it.
+fn on_a_copy<T>(target: &Path, none: T, read: impl FnOnce(&rusqlite::Connection) -> T) -> T {
     let copy = std::env::temp_dir().join(format!("armarius-look-{}-{}.db", std::process::id(), uuid::Uuid::new_v4()));
     let wal = PathBuf::from(format!("{}-wal", copy.display()));
     if fs::copy(target.join("metadata.db"), &copy).is_err() {
-        return (0, 0, 0);
+        return none;
     }
     if target.join("metadata.db-wal").is_file() {
         let _ = fs::copy(target.join("metadata.db-wal"), &wal);
     }
-    let counts = read_counts(&copy);
+    let said = match calibre::open_read_only(&copy) {
+        Ok(conn) => read(&conn),
+        Err(_) => none,
+    };
     for leftover in [copy.clone(), wal, PathBuf::from(format!("{}-shm", copy.display()))] {
         let _ = fs::remove_file(leftover);
     }
-    counts
+    said
 }
 
-fn read_counts(db: &Path) -> (usize, usize, u64) {
-    let Ok(conn) = calibre::open_read_only(db) else { return (0, 0, 0) };
+/// How many books and files calibre lists.
+pub(crate) fn calibre_counts(target: &Path) -> (usize, usize, u64) {
+    on_a_copy(target, (0, 0, 0), read_counts)
+}
+
+/// The custom columns of the calibre library in the folder that are not taken in
+/// (`calibre::columns_left`); none when the folder holds no calibre database.
+pub fn calibre_columns(target: &Path) -> Vec<calibre::Column> {
+    on_a_copy(target, Vec::new(), calibre::columns_left)
+}
+
+fn read_counts(conn: &rusqlite::Connection) -> (usize, usize, u64) {
     let books = conn.query_row("SELECT count(*) FROM books", [], |r| r.get::<_, i64>(0)).unwrap_or(0);
     let (files, bytes) = conn.query_row("SELECT count(*), coalesce(sum(uncompressed_size), 0) FROM data", [], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?))).unwrap_or((0, 0));
     (books.max(0) as usize, files.max(0) as usize, bytes.max(0) as u64)
@@ -229,12 +245,12 @@ fn no_book(target: &Path) -> &'static str {
 
 /// Says what the folder holds, without changing anything.
 pub fn inspect(target: &Path) -> AppResult<Found> {
-    let found = |kind, books, files, bytes, to_move| Found { target: target.to_string_lossy().into_owned(), kind, books, files, bytes, to_move };
+    let found = |kind, books, files, bytes, to_move| Found { target: target.to_string_lossy().into_owned(), kind, books, files, bytes, to_move, columns: Vec::new() };
     match kind_of(target) {
         "armarius" => return Ok(found("armarius", index::book_folders(target)?.len(), 0, 0, 0)),
         "calibre" => {
-            let (books, files, bytes) = calibre_counts(target);
-            return Ok(found("calibre", books, files, bytes, 0));
+            let ((books, files, bytes), columns) = on_a_copy(target, ((0, 0, 0), Vec::new()), |conn| (read_counts(conn), calibre::columns_left(conn)));
+            return Ok(Found { columns, ..found("calibre", books, files, bytes, 0) });
         }
         "empty" => return Ok(found("empty", 0, 0, 0, 0)),
         _ => {}

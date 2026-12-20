@@ -936,6 +936,8 @@
     "foundCalibre_other": "다른 프로그램으로 관리하던 서재입니다. 책 {{n}}권이 있습니다.",
     "calibrePlan": "Armarius는 책마다 그 옆에 작은 파일, 즉 그 책의 정보 카드를 추가합니다. 책과 표지, 다른 프로그램 자체의 파일은 지금 있는 자리에 그대로 남습니다.",
     "calibreAfter": "그 뒤로는 이 서재를 Armarius로만 관리하세요. 이후에 다른 프로그램이 바꾼 내용은 Armarius가 알 수 없습니다.",
+    "calibreColumnName": "‘{{name}}’",
+    "calibreColumns_other": "calibre의 열 {{names}}은(는) 가져오지 않습니다. calibre 자체 파일에 그대로 남아 있습니다.",
     "foundBooks_other": "이 폴더에서 책 {{n}}권을 찾았습니다.",
     "booksMove_other": "책 {{n}}권이 이 폴더 안에서 각각 자기만의 폴더(저자, 그 아래 제목)로 이동합니다. 아무것도 복사되거나 삭제되지 않으며, 책이 아닌 파일은 건드리지 않습니다.",
     "booksStay": "모든 책에 이미 자기만의 폴더가 있습니다. Armarius는 그 옆에 정보 카드만 추가합니다.",

@@ -30,6 +30,16 @@ type Internals = {
   unregisterCallback: (id: number) => void;
 };
 
+/** calibre's columns not taken in (session 63); ?columns=none in the address: a library without any. */
+function calibreColumns() {
+  if (new URLSearchParams(location.search).get("columns") === "none") return [];
+  return [
+    { label: "shelves", name: "Shelves", kind: "text", books: 412 },
+    { label: "read_on", name: "Read on", kind: "datetime", books: 187 },
+    { label: "owned", name: "Owned on paper", kind: "bool", books: 96 },
+  ];
+}
+
 async function readJson(path: string): Promise<unknown | null> {
   // ?emptylib in the address: a library with no book yet (its empty pages, session 52)
   if (path === "/dev/library.json" && new URLSearchParams(location.search).has("emptylib")) return [];
@@ -333,8 +343,11 @@ export function installDevMock() {
           // ?found=books|empty|nothing|armarius in the address shows the other answers
           const kind = new URLSearchParams(location.search).get("found") ?? "calibre";
           const some = kind === "empty" || kind === "nothing" ? 0 : kind === "books" ? 312 : books;
-          return { target: String(args?.target), kind, books: some, files: some + 112, bytes: 4.33e9, toMove: kind === "books" ? 297 : 0 };
+          const columns = kind === "calibre" ? calibreColumns() : [];
+          return { target: String(args?.target), kind, books: some, files: some + 112, bytes: 4.33e9, toMove: kind === "books" ? 297 : 0, columns };
         }
+        case "calibre_columns":
+          return calibreColumns();
         case "library_adopt": {
           await new Promise((done) => setTimeout(done, 1500));
           libraryFolder = String(args?.target);
