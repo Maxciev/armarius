@@ -128,8 +128,9 @@ export function BookReader({ book, place, look, onLook, onPlace, onBookChanged, 
     if (!was) onWide(true);
     else onWide(was.wideBefore);
     wholeScreen(!was).catch((e) => {
-      // (the system refused: the window stays as it is)
+      // (the system refused: the window stays as it is, the menu as it was)
       setFull(null);
+      if (!was) onWide(wide);
       sayFailed(t("said.fullScreenRefused"), e, { once: "reading.full" });
     });
   };
