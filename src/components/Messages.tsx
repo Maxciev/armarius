@@ -1,7 +1,7 @@
 // What happened, as the window shows it (see `messages.ts`): the newest message at the bottom of the
 // page, and the list of all of them behind the button "Messages" at the bottom of the menu.
 
-import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { putAway, seen, forgetAll, useSaid, type Next, type Said } from "../messages";
 import { OVER, useDismiss } from "../popover";
@@ -103,14 +103,15 @@ function Body({ said, onNext }: { said: Said; onNext?: () => void }) {
 /**
  * The newest message, at the bottom of the page, clear of its title and its buttons, of the bar of
  * the books chosen and of the reader's foot (`useLift`): read out as it comes (`role="status"`, and
- * `role="alert"` for a failure), and closed with its button.
+ * `role="alert"` for a failure), and closed with its button. `first`, when there is one, stands
+ * above it in the same place, until it is closed (what a version brings: `WhatIsNew.tsx`).
  */
-export function SaidNow() {
+export function SaidNow({ first }: { first?: ReactNode }) {
   const { t } = useTranslation();
   const { list, shown } = useSaid();
   const said = shown === null ? undefined : list.find((m) => m.id === shown);
   const place = useRef<HTMLDivElement>(null);
-  const lift = useLift(place, !!said);
+  const lift = useLift(place, !!said || !!first);
   useEffect(() => {
     if (!said) return;
     const timer = window.setTimeout(() => putAway(said.id), said.failed ? FAILURE_SHOWN_FOR : SHOWN_FOR);
@@ -118,7 +119,8 @@ export function SaidNow() {
   }, [said]);
   // (the place is always there, so that what comes into it is read out)
   return (
-    <div ref={place} className="said-place" aria-live="polite" style={said && lift !== null ? { bottom: lift + 10 } : undefined}>
+    <div ref={place} className="said-place" aria-live="polite" style={(said || first) && lift !== null ? { bottom: lift + 10 } : undefined}>
+      {first}
       {said ? (
         <div key={said.id} className={said.failed ? "toast toast-failed" : "toast"} role={said.failed ? "alert" : "status"}>
           <Body said={said} onNext={() => putAway(said.id)} />

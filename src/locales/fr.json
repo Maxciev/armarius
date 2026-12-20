@@ -1128,7 +1128,9 @@
     "failed": "La mise à jour n’a pas pu être installée : {{detail}}",
     "checkFailed": "Armarius n’a pas pu chercher de nouvelle version : {{detail}}",
     "notes": "Ce qui change",
-    "notYet": "Les mises à jour arriveront ici quand Armarius sera publié."
+    "notYet": "Les mises à jour arriveront ici quand Armarius sera publié.",
+    "newTitle": "Les nouveautés d’Armarius {{version}}",
+    "newAgain": "Les nouveautés de la version {{version}}"
   },
   "cover": {
     "view": "Voir en grand",

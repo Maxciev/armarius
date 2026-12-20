@@ -986,7 +986,9 @@
     "failed": "업데이트를 설치하지 못했습니다: {{detail}}",
     "checkFailed": "Armarius가 새 버전을 확인하지 못했습니다: {{detail}}",
     "notes": "달라지는 점",
-    "notYet": "Armarius가 공개되면 업데이트가 여기에 표시됩니다."
+    "notYet": "Armarius가 공개되면 업데이트가 여기에 표시됩니다.",
+    "newTitle": "Armarius {{version}}의 새로운 점",
+    "newAgain": "버전 {{version}}의 새로운 점"
   },
   "cover": {
     "view": "크게 보기",
