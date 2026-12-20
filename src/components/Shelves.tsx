@@ -10,6 +10,7 @@ import { ActiveFilters } from "./FindControls";
 import { menuPoint, type Point } from "../bookList";
 import { NavEntry } from "./NavIcon";
 import { useInRail } from "../narrow";
+import { Beginning } from "./Beginning";
 
 /** A right click (or the menu key) on a shelf's name: its menu. */
 export type ShelfMenuOpener = (shelf: Shelf, at: Point) => void;
@@ -135,9 +136,11 @@ export function ShelvesPage({ shelves, onOpen, onMenu }: ListProps) {
       <header className="page-head">
         <div>
           <h1>{t("shelves.title")}</h1>
-          <p className="muted">{t("shelves.intro")}</p>
+          {shelves.list.length ? <p className="muted">{t("shelves.intro")}</p> : null}
         </div>
       </header>
+      {/* (no shelf yet: what comes here, in one sentence, over the box that makes the first) */}
+      {shelves.list.length ? null : <Beginning said={t("empty.shelves")} />}
       <NameForm
         key={made}
         focus={false}
@@ -170,10 +173,8 @@ export function ShelvesPage({ shelves, onOpen, onMenu }: ListProps) {
             </li>
           ))}
         </ul>
-      ) : (
-        <p className="muted">{t("shelves.empty")}</p>
-      )}
-      <p className="muted small">{t("shelves.smartHow")}</p>
+      ) : null}
+      {shelves.list.length ? <p className="muted small">{t("shelves.smartHow")}</p> : null}
     </>
   );
 }

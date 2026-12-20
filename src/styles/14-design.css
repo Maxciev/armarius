@@ -317,6 +317,34 @@
   font-size: var(--text-s);
   color: var(--muted);
 }
+/* the first minute's third question, at the head of the wall while the books come (session 52):
+   the eight looks smaller, on one or two lines */
+.first-look {
+  margin-bottom: var(--space-8);
+  padding: var(--space-6) var(--space-8);
+  gap: var(--space-4);
+}
+.first-look-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-6);
+}
+.first-look-head h2 {
+  margin: 0;
+  font-size: var(--text-xl);
+}
+/* (the eight on one line down to the narrowest window, 900 wide: the wall is seen under them) */
+.first-look .theme-gallery {
+  grid-template-columns: repeat(auto-fit, minmax(76px, 1fr));
+  gap: var(--space-4);
+}
+.first-look .theme-sample {
+  height: 40px;
+}
+.first-look .theme-card-name {
+  font-size: var(--text-s);
+}
 .theme-remove {
   position: absolute;
   top: 4px;

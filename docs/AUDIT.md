@@ -1202,7 +1202,7 @@ The rules:
 | 49 | A book's page (**done**, 2026-12-19) | `BookPage.tsx`, its styles | 48 |
 | 50 | Settings (**done**, 2026-12-19) | `SettingsPage.tsx`, `ReaderPage.tsx` (the readers' colours), `Palette.tsx`, their styles | 48 |
 | 51 | "To organize" (**done**, 2026-12-19) | `SortPage.tsx`, `SortCollect.tsx`, `SortBook.tsx`, their styles | 48 |
-| 52 | The first minute | `Pages.tsx` (`Welcome`), `LibraryChooser.tsx`, `AdoptResult.tsx`, the empty pages | 50, 53 |
+| 52 | The first minute (**done**, 2026-12-20) | `Pages.tsx` (`Welcome`), `LibraryChooser.tsx`, `AdoptResult.tsx`, the empty pages | 50, 53 |
 | 53 | The bookcase readable (**done**, 2026-12-19: the title under the cover, before the board) | `themes.ts`, `textures.ts`, the bookcase's styles | 48 |
 | 54 | Sharp covers (**done**, 2026-12-19) | `library.rs`, `folder/index.rs`, `lib.rs`, `src/library.ts`, `BookCard.tsx` | 44, 45 |
 | 55 | Narrow windows (**done**, 2026-12-19) | `Sidebar.tsx`, `BookTable.tsx`, `LibraryPage.tsx` (the head), their styles | 48 |
@@ -1415,6 +1415,8 @@ Seen as on a computer that never had Armarius: an empty data folder (`ARMARIUS_D
 - The empty pages (no shelf, no series, no tag, no e-reader) say in one sentence what comes there, with the one button that begins it.
 
 Done when: from the first start to the wall is three clicks for a calibre library, for a folder of loose files and for an empty folder; `window-run` has a run `first` that makes it, with its pictures.
+
+**Done on 2026-12-20** (see the journal, "The first minute"). **Where are your books**: the welcome page proposes the folders found on this computer (`library_proposed`, `folder/proposed.rs`): calibre's own libraries first (its `global.py.json`, by use), then Armarius libraries, then folders of book files near the user's own (Documents, the home, the synced folders), five at most, each with its kind and count; "Choose another folder…" is the quieter button then. **What it found** is the plan as before. **Which bookcase** is a panel at the head of the wall while the books come (N3 takes the page there at "Use this folder"): the eight looks of session 50 (`Looks.tsx`, taken out of Settings), one chosen shown at once; "Close" passes it. **The empty pages** (the Library, Series, Authors, Tags, Shelves, the E-reader) say in one sentence what comes there (`Beginning.tsx`), with the one button that begins it: "Add books…", "Organize my library" when there are books, "Search again" for the reader. **Counted**: `window-run first` on 200 made-up books, three clicks each (calibre proposed, loose files through the dialog, an empty folder), the first book drawn 0.22 s after "Use this folder"; `src/firstMinute.test.tsx` the same in the test window. **Not done**: a real calibre on a real computer; a Mac and Linux (calibre's settings are looked for there, not tried); the other fifteen languages looked at.
 
 ### 53. The bookcase readable
 

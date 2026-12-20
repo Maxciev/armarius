@@ -31,6 +31,8 @@ type Internals = {
 };
 
 async function readJson(path: string): Promise<unknown | null> {
+  // ?emptylib in the address: a library with no book yet (its empty pages, session 52)
+  if (path === "/dev/library.json" && new URLSearchParams(location.search).has("emptylib")) return [];
   const res = await fetch(path);
   return res.ok ? res.json() : null;
 }
@@ -286,6 +288,14 @@ export function installDevMock() {
         case "plugin:process|restart":
           location.search = "?folder";
           return null;
+        // the folders likely to hold a library, at the first opening (?welcome in the address)
+        case "library_proposed": {
+          const books = ((await readJson("/dev/library.json")) as unknown[] | null)?.length ?? 0;
+          return [
+            { target: "C:\\Users\\Reader\\Calibre Library", kind: "calibre", books },
+            { target: "C:\\Users\\Reader\\Documents\\eBooks", kind: "books", books: null },
+          ];
+        }
         case "library_inspect": {
           const books = ((await readJson("/dev/library.json")) as unknown[] | null)?.length ?? 0;
           // ?found=books|empty|nothing|armarius in the address shows the other answers

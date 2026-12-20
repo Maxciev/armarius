@@ -747,7 +747,6 @@
     "ignored_other": "{{n}} altri file in queste cartelle non sono libri e sono stati lasciati da parte.",
     "close": "Chiudi",
     "dropHere": "Rilascia qui i tuoi libri: vengono spostati nella tua biblioteca",
-    "emptyLibrary": "La tua biblioteca è vuota. Aggiungi libri con il pulsante qui sopra, oppure trascina file o cartelle su questa finestra.",
     "moved": "I file originali non sono più dov’erano: ora sono nella tua biblioteca, ciascuno al suo posto. Una copia resta nel cestino del computer, se il disco ne ha uno.",
     "left_one": "{{n}} file originale è rimasto dov’era:",
     "left_many": "{{n}} file originali sono rimasti dov’erano:",
@@ -762,8 +761,6 @@
   "reader": {
     "title": "E-reader",
     "needLibrary": "Per inviare libri a un e-reader, crea prima la tua biblioteca Armarius.",
-    "none": "Nessun e-reader trovato.",
-    "howTo": "Collega il tuo e-reader con il suo cavo USB. Se lo chiede, accetta la connessione sul suo schermo («Connetti» su un Kobo). Compare qui dopo qualche secondo.",
     "searchAgain": "Cerca di nuovo",
     "free": "{{free}} liberi su {{total}}",
     "pick": "Libri da inviare",
@@ -1054,7 +1051,20 @@
     "duplicates_other": "{{n}} file sono copie di altri libri e sono stati lasciati dov’erano:",
     "change": "Per usare un’altra cartella come biblioteca, sceglila qui. La cartella attuale non viene modificata.",
     "next": "Passo successivo: riordinare la tua biblioteca. Per ogni libro, Armarius cerca dati puliti (titolo, autore, serie, riassunto, copertina) e te li propone. Nulla viene modificato senza il tuo consenso.",
-    "organize": "Riordina la mia biblioteca"
+    "organize": "Riordina la mia biblioteca",
+    "proposed": "Trovate su questo computer",
+    "kindCalibre": "Biblioteca di calibre",
+    "kindArmarius": "Biblioteca di Armarius",
+    "kindBooks": "File di libri",
+    "whichLook": "Quale libreria?"
+  },
+  "empty": {
+    "library": "Qui staranno i tuoi libri: aggiungili, o trascina file o cartelle su questa finestra.",
+    "series": "Qui compariranno le tue serie: organizzare i libri trova la serie di ciascuno.",
+    "authors": "Qui compariranno gli autori dei tuoi libri, ciascuno con i suoi libri.",
+    "tags": "Qui compariranno le tue etichette: organizzare i libri ne propone alcune, e puoi aggiungere le tue.",
+    "shelves": "Qui compariranno i tuoi scaffali: danne un nome a uno, poi mettici i libri che scegli.",
+    "reader": "Collega il tuo e-reader con il cavo USB e accetta la connessione sul suo schermo se la chiede: ciò che contiene comparirà qui."
   },
   "update": {
     "title": "Aggiornamenti",
@@ -1423,7 +1433,6 @@
     "rename": "Rinomina",
     "remove": "Elimina lo scaffale",
     "removeConfirm": "Eliminare lo scaffale «{{name}}»? I suoi libri restano nella biblioteca.",
-    "empty": "Ancora nessuno scaffale.",
     "emptyShelf": "Ancora nessun libro su questo scaffale. Mettine uno dalla sua pagina («Scaffali») o diversi dalla biblioteca dopo una ricerca.",
     "openSearch": "Modifica la ricerca",
     "added": "Messo su «{{name}}».",

@@ -747,7 +747,6 @@
     "ignored_other": "{{n}} archivos más de estas carpetas no son libros y se dejaron fuera.",
     "close": "Cerrar",
     "dropHere": "Suelte aquí sus libros: se mueven a su biblioteca",
-    "emptyLibrary": "Su biblioteca está vacía. Añada libros con el botón de arriba, o suelte archivos o carpetas en esta ventana.",
     "moved": "Los archivos originales ya no están donde estaban: ahora están en su biblioteca, cada uno en su sitio. Queda una copia en la papelera de reciclaje del ordenador, si el disco tiene una.",
     "left_one": "{{n}} archivo original sigue donde estaba:",
     "left_many": "{{n}} archivos originales siguen donde estaban:",
@@ -762,8 +761,6 @@
   "reader": {
     "title": "Lector electrónico",
     "needLibrary": "Para enviar libros a un lector electrónico, cree primero su biblioteca de Armarius.",
-    "none": "No se ha encontrado ningún lector electrónico.",
-    "howTo": "Conecte su lector electrónico con su cable USB. Si se lo pide, acepte la conexión en su pantalla («Conectar» en un Kobo). Aparecerá aquí unos segundos más tarde.",
     "searchAgain": "Buscar de nuevo",
     "free": "{{free}} libres de {{total}}",
     "pick": "Libros para enviar",
@@ -1054,7 +1051,20 @@
     "duplicates_other": "{{n}} archivos son copias de otros libros y se dejaron donde estaban:",
     "change": "Para usar otra carpeta como biblioteca, elíjala aquí. La carpeta actual no se modifica.",
     "next": "Paso siguiente: ordenar su biblioteca. Para cada libro, Armarius busca datos limpios (título, autor, serie, resumen, portada) y se los propone. No se cambia nada sin su aprobación.",
-    "organize": "Ordenar mi biblioteca"
+    "organize": "Ordenar mi biblioteca",
+    "proposed": "Encontradas en este ordenador",
+    "kindCalibre": "Biblioteca de calibre",
+    "kindArmarius": "Biblioteca de Armarius",
+    "kindBooks": "Archivos de libros",
+    "whichLook": "¿Qué estantería?"
+  },
+  "empty": {
+    "library": "Aquí estarán tus libros: añádelos, o suelta archivos o carpetas sobre esta ventana.",
+    "series": "Aquí aparecerán tus series: al organizar tus libros se encuentra la serie de cada uno.",
+    "authors": "Aquí aparecerán los autores de tus libros, cada uno con sus libros.",
+    "tags": "Aquí aparecerán tus etiquetas: al organizar tus libros se proponen algunas, y puedes añadir las tuyas.",
+    "shelves": "Aquí aparecerán tus estantes: ponle nombre a uno y coloca en él los libros que elijas.",
+    "reader": "Conecta tu lector con su cable USB y acepta la conexión en su pantalla si lo pide: lo que contiene aparecerá aquí."
   },
   "update": {
     "title": "Actualizaciones",
@@ -1423,7 +1433,6 @@
     "rename": "Cambiar nombre",
     "remove": "Eliminar el estante",
     "removeConfirm": "¿Eliminar el estante «{{name}}»? Sus libros siguen en la biblioteca.",
-    "empty": "Aún no hay estantes.",
     "emptyShelf": "Aún no hay libros en este estante. Ponga uno desde su página («Estantes») o varios desde la biblioteca tras una búsqueda.",
     "openSearch": "Cambiar la búsqueda",
     "added": "Puesto en «{{name}}».",

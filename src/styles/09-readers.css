@@ -256,6 +256,50 @@ button.compare-tile {
   flex-wrap: wrap;
   gap: var(--space-5);
 }
+/* the folders likely to hold the library, at the first opening (session 52): one click says what is in it */
+.proposed {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-4);
+}
+.proposed-folder {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-1) var(--space-6);
+  padding: var(--space-5) var(--space-7);
+  border: 2px solid transparent;
+  border-radius: var(--radius-m);
+  background: var(--bg);
+  color: var(--ink);
+  text-align: start;
+  cursor: pointer;
+}
+.proposed-folder:hover {
+  border-color: var(--line-strong);
+}
+.proposed-folder[aria-pressed="true"] {
+  border-color: var(--accent);
+}
+.proposed-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.proposed-kind {
+  color: var(--muted);
+  font-size: var(--text-s);
+  align-self: center;
+}
+.proposed-path {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-s);
+  overflow-wrap: anywhere;
+  text-align: start;
+}
 .folder-progress {
   display: grid;
   grid-template-columns: 1fr auto;

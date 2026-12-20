@@ -716,7 +716,6 @@
     "ignored_other": "{{n}} weitere Dateien in diesen Ordnern sind keine Bücher und wurden ausgelassen.",
     "close": "Schließen",
     "dropHere": "Legen Sie Ihre Bücher hier ab: Die Bücher werden in Ihre Bibliothek verschoben",
-    "emptyLibrary": "Ihre Bibliothek ist leer. Fügen Sie Bücher mit der Schaltfläche oben hinzu, oder ziehen Sie Dateien oder Ordner auf dieses Fenster.",
     "moved": "Die Originaldateien liegen nicht mehr an ihrem bisherigen Ort, sondern jetzt in Ihrer Bibliothek, jede an ihrem Platz. Eine Kopie bleibt im Papierkorb des Computers, sofern das Laufwerk einen hat.",
     "left_one": "{{n}} Originaldatei liegt noch an ihrem bisherigen Ort:",
     "left_other": "{{n}} Originaldateien liegen noch an ihrem bisherigen Ort:",
@@ -729,8 +728,6 @@
   "reader": {
     "title": "E-Reader",
     "needLibrary": "Um Bücher an einen E-Reader zu senden, legen Sie zuerst Ihre Armarius-Bibliothek an.",
-    "none": "Kein E-Reader gefunden.",
-    "howTo": "Schließen Sie Ihren E-Reader mit seinem USB-Kabel an. Wenn er danach fragt, bestätigen Sie die Verbindung auf seinem Bildschirm („Verbinden“ auf einem Kobo). Wenige Sekunden später erscheint er hier.",
     "searchAgain": "Erneut suchen",
     "free": "{{free}} frei von {{total}}",
     "pick": "Bücher zum Senden",
@@ -992,7 +989,20 @@
     "duplicates_other": "{{n}} Dateien sind Kopien anderer Bücher und wurden an ihrem Platz belassen:",
     "change": "Um einen anderen Ordner als Bibliothek zu verwenden, wählen Sie ihn hier aus. Der aktuelle Ordner wird nicht verändert.",
     "next": "Nächster Schritt: Ihre Bibliothek ordnen. Für jedes Buch sucht Armarius saubere Angaben (Titel, Autor, Reihe, Zusammenfassung, Cover) und schlägt sie Ihnen vor. Nichts wird ohne Ihre Zustimmung geändert.",
-    "organize": "Meine Bibliothek ordnen"
+    "organize": "Meine Bibliothek ordnen",
+    "proposed": "Auf diesem Computer gefunden",
+    "kindCalibre": "calibre-Bibliothek",
+    "kindArmarius": "Armarius-Bibliothek",
+    "kindBooks": "Buchdateien",
+    "whichLook": "Welches Bücherregal?"
+  },
+  "empty": {
+    "library": "Hier stehen bald Ihre Bücher: Fügen Sie sie hinzu, oder ziehen Sie Dateien oder Ordner auf dieses Fenster.",
+    "series": "Hier erscheinen Ihre Reihen: Beim Ordnen Ihrer Bücher wird die Reihe jedes Buches gefunden.",
+    "authors": "Hier erscheinen die Autoren Ihrer Bücher, jeder mit seinen Büchern.",
+    "tags": "Hier erscheinen Ihre Schlagwörter: Beim Ordnen Ihrer Bücher werden welche vorgeschlagen, und Sie können eigene hinzufügen.",
+    "shelves": "Hier erscheinen Ihre Regale: Geben Sie einem einen Namen und stellen Sie die Bücher Ihrer Wahl hinein.",
+    "reader": "Schließen Sie Ihren E-Reader mit seinem USB-Kabel an und bestätigen Sie die Verbindung auf seinem Bildschirm, falls er fragt: Was er enthält, erscheint dann hier."
   },
   "update": {
     "title": "Updates",
@@ -1350,7 +1360,6 @@
     "rename": "Umbenennen",
     "remove": "Regal löschen",
     "removeConfirm": "Regal „{{name}}“ löschen? Seine Bücher bleiben in der Bibliothek.",
-    "empty": "Noch kein Regal.",
     "emptyShelf": "Noch kein Buch in diesem Regal. Stellen Sie eines von seiner Seite aus hinein („Regale“) oder mehrere aus der Bibliothek nach einer Suche.",
     "openSearch": "Suche ändern",
     "added": "In „{{name}}“ gestellt.",

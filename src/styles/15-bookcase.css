@@ -119,8 +119,8 @@
   box-shadow: -8px 0 16px -8px rgba(0, 0, 0, 0.3);
 }
 /* the right upright stands a little way into the page: the title's buttons (a banner, the words of a bare bookcase) stop short of it */
-:root[data-furniture="wood"] .content:has(> .cover-grid.shelves) > :is(.page-head, .banner, p),
-:root[data-furniture="metal"] .content:has(> .cover-grid.shelves) > :is(.page-head, .banner, p) {
+:root[data-furniture="wood"] .content:has(> .cover-grid.shelves) > :is(.page-head, .banner, p, .first-look, .beginning),
+:root[data-furniture="metal"] .content:has(> .cover-grid.shelves) > :is(.page-head, .banner, p, .first-look, .beginning) {
   margin-inline-end: calc(var(--case-depth) + var(--upright) - var(--case-pad) + 12px);
 }
 /* metal: a shelf of folded sheet steel, its lip catching the light; slotted uprights */

@@ -88,6 +88,18 @@
 //       at the first opening, <runs> times: from the click on "Use this folder", the time to the
 //       first book drawn and to the end (session N3 of the audit). See `adopt` below.
 //
+//   node scripts/window-run.mjs first --work <folder> [--from <libraries>] [--books 200] [--out <folder>]
+//       The first minute (session 52 of the audit), as on a computer that never had Armarius: an
+//       empty data folder each time, three starts. From the made-up library <from>/1000/library
+//       (only read), a calibre library and a folder of loose book files of <books> books are made
+//       in <out> (by default <work>/first-<date>); each start takes a copy in: the calibre library,
+//       proposed because calibre's settings name it (CALIBRE_CONFIG_DIRECTORY, a folder of the
+//       run's), then the loose files and an empty folder, chosen in the system's dialog (answered
+//       in the page). Each time: the clicks from the first screen to the wall (the folder, “Use
+//       this folder”, a bookcase chosen while the books come), the first book drawn and the end
+//       after “Use this folder”, a picture at each step; <out>/first.md. More than three clicks,
+//       or a step that never comes, ends the run with the code 1.
+//
 //   node scripts/window-run.mjs memory --work <folder> [--books 1000] [--runs 3] [--step 150] [--dump 1] [--at <x,y>]
 //       What the program and its WebView2 processes hold (private working sets: the Task
 //       Manager's "Memory" of the group Armarius is their sum) once open, once the whole wall
@@ -156,7 +168,7 @@ function parse(argv) {
 
 function usage(why) {
   if (why) console.error(why);
-  console.error("usage: node scripts/window-run.mjs build | prepare | time | pages | adopt | memory | drag  (the head of this file says how)");
+  console.error("usage: node scripts/window-run.mjs build | prepare | time | pages | adopt | first | memory | drag | sharp  (the head of this file says how)");
   process.exit(2);
 }
 
@@ -467,6 +479,7 @@ async function start(app, place, port) {
   const child = spawn(app, [], {
     env: {
       ...process.env,
+      ...place.env,
       ARMARIUS_DATA_DIR: place.data,
       WEBVIEW2_USER_DATA_FOLDER: place.webview,
       WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port}${BROWSER_ARGS ? ` ${BROWSER_ARGS}` : ""}`,
@@ -1807,6 +1820,264 @@ async function adopt(options) {
   console.log(`median of ${runs}: first book drawn ${(median(results.map((r) => r.first)) / 1000).toFixed(2)} s, the end ${(median(results.map((r) => r.end)) / 1000).toFixed(2)} s`);
 }
 
+// ---------------------------------------------------------------- The first minute
+
+/**
+ * A calibre library made from the first `count` books of a made-up library (`make_library`): each
+ * book's file and cover in `Author/Title (id)`, as calibre keeps them, and its catalogue
+ * (`metadata.db`, the tables Armarius reads). The made-up library is only read.
+ */
+async function calibreFrom(made, to, count) {
+  const { DatabaseSync } = await import("node:sqlite");
+  mkdirSync(to, { recursive: true });
+  const db = new DatabaseSync(join(to, "metadata.db"));
+  db.exec(`CREATE TABLE books (id INTEGER PRIMARY KEY, title TEXT, sort TEXT, author_sort TEXT, series_index REAL, pubdate TEXT, timestamp TEXT, has_cover BOOL, path TEXT, uuid TEXT);
+    CREATE TABLE authors (id INTEGER PRIMARY KEY, name TEXT);
+    CREATE TABLE books_authors_link (id INTEGER PRIMARY KEY, book INTEGER, author INTEGER);
+    CREATE TABLE tags (id INTEGER PRIMARY KEY, name TEXT);
+    CREATE TABLE books_tags_link (id INTEGER PRIMARY KEY, book INTEGER, tag INTEGER);
+    CREATE TABLE languages (id INTEGER PRIMARY KEY, lang_code TEXT);
+    CREATE TABLE books_languages_link (id INTEGER PRIMARY KEY, book INTEGER, lang_code INTEGER, item_order INTEGER);
+    CREATE TABLE data (id INTEGER PRIMARY KEY, book INTEGER, format TEXT, uncompressed_size INTEGER, name TEXT);
+    CREATE TABLE series (id INTEGER PRIMARY KEY, name TEXT);
+    CREATE TABLE books_series_link (id INTEGER PRIMARY KEY, book INTEGER, series INTEGER);
+    CREATE TABLE ratings (id INTEGER PRIMARY KEY, rating INTEGER);
+    CREATE TABLE books_ratings_link (id INTEGER PRIMARY KEY, book INTEGER, rating INTEGER);
+    CREATE TABLE comments (id INTEGER PRIMARY KEY, book INTEGER, text TEXT);
+    CREATE TABLE publishers (id INTEGER PRIMARY KEY, name TEXT);
+    CREATE TABLE books_publishers_link (id INTEGER PRIMARY KEY, book INTEGER, publisher INTEGER);
+    CREATE TABLE identifiers (id INTEGER PRIMARY KEY, book INTEGER, type TEXT, val TEXT);
+    CREATE TABLE custom_columns (id INTEGER PRIMARY KEY, label TEXT, name TEXT, datatype TEXT);
+    CREATE TABLE library_id (id INTEGER PRIMARY KEY, uuid TEXT);
+    INSERT INTO library_id (uuid) VALUES ('window-run-first');`);
+  const authors = new Map();
+  const seriesIds = new Map();
+  let id = 0;
+  for (const author of readdirSync(made, { withFileTypes: true })
+    .filter((d) => d.isDirectory())
+    .map((d) => d.name)
+    .sort()) {
+    for (const title of readdirSync(join(made, author), { withFileTypes: true })
+      .filter((d) => d.isDirectory())
+      .map((d) => d.name)
+      .sort()) {
+      if (id >= count) break;
+      const from = join(made, author, title);
+      const card = JSON.parse(readFileSync(join(from, "book.json"), "utf8"));
+      const book = readdirSync(from).find((f) => /\.(epub|azw3|mobi|pdf)$/i.test(f));
+      if (!book) continue;
+      id++;
+      const folder = `${author}/${title} (${id})`;
+      mkdirSync(join(to, folder), { recursive: true });
+      const name = `${title} - ${author}`;
+      cpSync(join(from, book), join(to, folder, `${name}${extname(book)}`));
+      const cover = existsSync(join(from, "cover.jpg"));
+      if (cover) cpSync(join(from, "cover.jpg"), join(to, folder, "cover.jpg"));
+      db.prepare("INSERT INTO books VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").run(
+        id,
+        card.title,
+        card.sortTitle ?? card.title,
+        card.authorSort ?? author,
+        card.series?.index ?? 1,
+        card.published ? `${card.published}T00:00:00+00:00` : null,
+        "2026-01-01 00:00:00+00:00",
+        cover ? 1 : 0,
+        folder,
+        card.id,
+      );
+      for (const who of card.authors ?? [author]) {
+        if (!authors.has(who)) {
+          authors.set(who, authors.size + 1);
+          db.prepare("INSERT INTO authors VALUES (?, ?)").run(authors.get(who), who);
+        }
+        db.prepare("INSERT INTO books_authors_link (book, author) VALUES (?, ?)").run(id, authors.get(who));
+      }
+      if (card.series?.name) {
+        if (!seriesIds.has(card.series.name)) {
+          seriesIds.set(card.series.name, seriesIds.size + 1);
+          db.prepare("INSERT INTO series VALUES (?, ?)").run(seriesIds.get(card.series.name), card.series.name);
+        }
+        db.prepare("INSERT INTO books_series_link (book, series) VALUES (?, ?)").run(id, seriesIds.get(card.series.name));
+      }
+      db.prepare("INSERT INTO data (book, format, uncompressed_size, name) VALUES (?, ?, ?, ?)").run(id, extname(book).slice(1).toUpperCase(), readFileSync(join(from, book)).length, name);
+    }
+  }
+  db.close();
+  return id;
+}
+
+/** The book files of the first `count` books of a made-up library, all in one folder, loose. */
+function looseFrom(made, to, count) {
+  mkdirSync(to, { recursive: true });
+  let n = 0;
+  for (const author of readdirSync(made, { withFileTypes: true })
+    .filter((d) => d.isDirectory())
+    .map((d) => d.name)
+    .sort()) {
+    for (const title of readdirSync(join(made, author), { withFileTypes: true })
+      .filter((d) => d.isDirectory())
+      .map((d) => d.name)
+      .sort()) {
+      if (n >= count) return n;
+      const book = readdirSync(join(made, author, title)).find((f) => /\.(epub|azw3|mobi|pdf)$/i.test(f));
+      if (!book) continue;
+      cpSync(join(made, author, title, book), join(to, book));
+      n++;
+    }
+  }
+  return n;
+}
+
+/**
+ * The first minute (session 52 of the audit): Armarius started as on a computer that never had
+ * it (an empty data folder, a new WebView2 folder), three times: on a calibre library, which it
+ * proposes (calibre's settings name it: CALIBRE_CONFIG_DIRECTORY), on a folder of loose book files
+ * and on an empty folder, both chosen in the system's dialog (answered in the page). Each time
+ * the clicks to the wall are counted, the third being a bookcase chosen while the books come, and
+ * a picture is taken at each step. Written to <out>/first.md.
+ */
+async function first(options) {
+  if (!options.work) usage("--work is needed");
+  const app = resolve(options.app ?? DEFAULT_APP);
+  const port = Number(options.port ?? 9232);
+  const count = Number(options.books ?? 200);
+  const made = join(libraryPlace(options.from ?? options.work, 1000).library);
+  if (!existsSync(made)) usage(`no made-up library at ${made}: give --from <libraries> (as \`prepare\` makes them, 1000/library in it)`);
+  const stamp = new Date().toISOString().slice(0, 19).replace(/[-:]/g, "").replace("T", "-");
+  const out = resolve(options.out ?? join(options.work, `first-${stamp}`));
+  if (existsSync(out)) usage(`${out} is there already`);
+  mkdirSync(out, { recursive: true });
+  const sources = { calibre: join(out, "sources", "Calibre Library"), loose: join(out, "sources", "loose"), empty: join(out, "sources", "empty") };
+  console.log(`making a calibre library and a folder of loose files from ${made}…`);
+  const counted = { calibre: await calibreFrom(made, sources.calibre, count), loose: looseFrom(made, sources.loose, count), empty: 0 };
+  mkdirSync(sources.empty, { recursive: true });
+
+  const lines = [
+    "# The first minute",
+    "",
+    `${new Date().toISOString()}, ${app}`,
+    "",
+    "| Folder | Clicks to the wall | Proposed | First book drawn after “Use this folder” | The end | What the wall shows |",
+    "|---|--:|---|--:|--:|---|",
+  ];
+  let failed = false;
+  for (const kind of ["calibre", "loose", "empty"]) {
+    // each run on its own copy: the folder taken in is written to
+    const run = join(out, kind);
+    const folder = join(run, kind === "calibre" ? "Calibre Library" : kind);
+    cpSync(sources[kind], folder, { recursive: true });
+    const calibreConfig = join(run, "calibre-settings");
+    mkdirSync(calibreConfig, { recursive: true });
+    writeFileSync(join(calibreConfig, "global.py.json"), JSON.stringify(kind === "calibre" ? { library_path: folder } : {}));
+    const place = { data: join(run, "data"), webview: join(run, "webview"), env: { CALIBRE_CONFIG_DIRECTORY: calibreConfig } };
+    mkdirSync(place.data, { recursive: true });
+    // (the series of a made-up library are not checked on the internet)
+    writeFileSync(join(place.data, "settings.json"), JSON.stringify({ watchFrequency: "off" }));
+    const s = await start(app, place, port);
+    const { page } = s;
+    let n = 0;
+    const pictures = [];
+    const picture = async (name) => {
+      await sleep(700);
+      // (taken by the system, the window as it is drawn on the screen: the debugging port's picture
+      // waits for a frame the window, on a bookcase, never hands it, while it draws it well)
+      const file = join(out, `${kind}-${++n}-${name}.png`);
+      try {
+        windowPicture(s.child.pid, file);
+        console.log(`  ${file}`);
+      } catch (e) {
+        pictures.push(`${basename(file)} not taken: ${e.message}`);
+      }
+    };
+    const until = async (expression, timeout = 120_000) => {
+      const started = Date.now();
+      while (Date.now() - started < timeout) {
+        if (await page.eval(`!!(${expression})`).catch(() => false)) return;
+        await sleep(50);
+      }
+      const shown = await page.eval(`document.querySelector("main")?.innerText.slice(0, 300)`).catch(() => "?");
+      throw new Error(`never: ${expression}; the page shows: ${shown}`);
+    };
+    let clicks = 0;
+    const click = async (selector) => {
+      clicks++;
+      if (!(await page.clickOn(selector))) throw new Error(`nothing to click: ${selector}`);
+    };
+    try {
+      await untilLoaded(page);
+      await until(`document.querySelector(".chooser .folder-actions button")`, 60_000);
+      // the proposals come a moment after the page
+      await sleep(1500);
+      const proposed = await page.eval(`[...document.querySelectorAll(".proposed-folder .proposed-path")].map((e) => e.textContent)`);
+      await picture("welcome");
+      if (kind === "calibre") {
+        const at = proposed.indexOf(folder);
+        if (at < 0) throw new Error(`the calibre library was not proposed (${proposed.join(", ") || "nothing"})`);
+        // 1. the folder proposed
+        await click(`.proposed li:nth-child(${at + 1}) .proposed-folder`);
+      } else {
+        // the system's dialog, answered in the page (see \`adopt\`)
+        await page.eval(`(() => {
+          const fetched = window.fetch.bind(window);
+          window.fetch = (url, init) =>
+            String(url).includes("plugin%3Adialog%7Copen")
+              ? Promise.resolve(new Response(JSON.stringify(${JSON.stringify(folder)}), { headers: { "Content-Type": "application/json", "Tauri-Response": "ok" } }))
+              : fetched(url, init);
+        })()`);
+        // 1. "Choose the folder…" (or "Choose another folder…" when folders are proposed)
+        await click(`.chooser .folder-actions button:last-child`);
+      }
+      await until(`document.querySelector(".folder-plan") && document.querySelector(".folder-actions button.primary")`);
+      await picture("found");
+      // 2. "Use this folder", timed in the page from the click
+      await page.eval(`(() => {
+        const t = (window.__first = { first: null, end: null, clicked: null });
+        const look = () => {
+          if (t.clicked === null) return;
+          const now = performance.now() - t.clicked;
+          if (t.first === null && document.querySelector(".book-card")) t.first = now;
+          if (t.end === null && document.querySelector(".add-result")) t.end = now;
+        };
+        new MutationObserver(look).observe(document.body, { subtree: true, childList: true });
+        document.querySelector(".folder-actions button.primary").addEventListener("click", () => (t.clicked = performance.now()), { capture: true });
+      })()`);
+      await click(".folder-actions button.primary");
+      await until(`document.querySelector(".first-look .theme-card")`);
+      await picture("which-bookcase");
+      // 3. a bookcase, chosen while the books come: light oak, the fourth (clicked in the page: the
+      // debugging port's mouse waits for the answer of a frame, which the window, once on a
+      // bookcase, does not give it; the window itself draws on)
+      clicks++;
+      if (!(await page.eval(`(() => { const e = document.querySelector(".first-look .theme-card:nth-child(4)"); e?.click(); return !!e; })()`))) throw new Error("no bookcase to choose");
+      await until(`document.documentElement.dataset.skin`, 10_000);
+      await until(`window.__first.end !== null`, 600_000);
+      await picture("the-wall");
+      const t = await page.eval(`window.__first`);
+      const wall = await page.eval(
+        `document.querySelector(".beginning") ? "“" + document.querySelector(".beginning p").textContent + "”" : document.querySelectorAll(".cover-grid .book-card[data-book]").length + " covers in sight"`,
+      );
+      const seconds = (ms) => (ms === null ? "—" : `${(ms / 1000).toFixed(2)} s`);
+      lines.push(
+        `| ${kind} (${counted[kind]} books) | ${clicks} | ${proposed.length ? proposed.map((p) => (p === folder ? `**${basename(p)}**` : basename(p))).join(", ") : "nothing"} | ${seconds(t.first)} | ${seconds(t.end)} | ${wall} |`,
+      );
+      console.log(`${kind}: ${clicks} clicks to the wall; ${wall}`);
+      if (clicks > 3) failed = true;
+    } catch (e) {
+      failed = true;
+      await picture("FAILED").catch(() => {});
+      lines.push(`| ${kind} | — | — | — | — | FAILED: ${String(e.message ?? e).replace(/\|/g, "/")} |`);
+      console.error(`${kind}: ${e.message ?? e}`);
+    }
+    if (s.errors.length) lines.push("", `The page's errors (${kind}): ${s.errors.join(" | ")}`, "");
+    if (pictures.length) lines.push("", ...pictures.map((p) => `- ${p}`), "");
+    await stop(s);
+  }
+  lines.push("", "Clicks counted from the first screen: the folder (proposed, or the system's dialog), “Use this folder”, a bookcase. The dialog itself is answered in the page.");
+  writeFileSync(join(out, "first.md"), `${lines.join("\n")}\n`);
+  console.log(`written: ${join(out, "first.md")}`);
+  if (failed) process.exit(1);
+}
+
 // ---------------------------------------------------------------- The system's own mouse
 
 /** The Win32 calls the system's mouse needs, for PowerShell's Add-Type. */
@@ -1881,6 +2152,20 @@ public static class M {
 "@
 [void][M]::SetProcessDpiAwarenessContext([IntPtr]-4)
 `;
+
+/** The window of the process `pid` as the system draws it (PrintWindow, covered or not), saved as a PNG. */
+function windowPicture(pid, file) {
+  powershell(`Add-Type -AssemblyName System.Drawing
+Add-Type -Name P -Namespace Y -MemberDefinition '[DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr dc, uint f); [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr h, out RECT r); public struct RECT { public int L, T, R, B; }'
+$h = (Get-Process -Id ${pid}).MainWindowHandle
+$r = New-Object Y.P+RECT; [void][Y.P]::GetClientRect($h, [ref]$r)
+$b = New-Object System.Drawing.Bitmap ($r.R - $r.L), ($r.B - $r.T)
+$g = [System.Drawing.Graphics]::FromImage($b); $dc = $g.GetHdc()
+# 1 the client area only, 2 drawn in full (WebView2 included)
+$ok = [Y.P]::PrintWindow($h, $dc, 3); $g.ReleaseHdc($dc)
+if (-not $ok) { throw "PrintWindow refused" }
+$b.Save('${file.replace(/'/g, "''")}', [System.Drawing.Imaging.ImageFormat]::Png)`);
+}
 
 function powershell(script) {
   const out = spawnSync("powershell", ["-NoProfile", "-Command", `$ErrorActionPreference = "Stop"\n${WIN32}\n${script}`], { encoding: "utf8" });
@@ -2251,6 +2536,7 @@ else if (command === "prepare") prepare(options);
 else if (command === "time") await time(options);
 else if (command === "pages") await pages(options);
 else if (command === "adopt") await adopt(options);
+else if (command === "first") await first(options);
 else if (command === "memory") await memory(options);
 else if (command === "drag") await drag(options);
 else if (command === "sharp") await sharpCheck(options);

@@ -181,7 +181,7 @@ fn loose_books(target: &Path) -> Vec<Loose> {
 
 /// How many books and files calibre lists. Its database is read from a copy put aside: opening
 /// the original, even to read, can make the database engine write files next to it.
-fn calibre_counts(target: &Path) -> (usize, usize, u64) {
+pub(crate) fn calibre_counts(target: &Path) -> (usize, usize, u64) {
     let copy = std::env::temp_dir().join(format!("armarius-look-{}-{}.db", std::process::id(), uuid::Uuid::new_v4()));
     let wal = PathBuf::from(format!("{}-wal", copy.display()));
     if fs::copy(target.join("metadata.db"), &copy).is_err() {

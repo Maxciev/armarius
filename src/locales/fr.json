@@ -747,7 +747,6 @@
     "ignored_other": "{{n}} autres fichiers de ces dossiers ne sont pas des livres et ont été laissés de côté.",
     "close": "Fermer",
     "dropHere": "Déposez vos livres ici : ils sont déplacés dans votre bibliothèque",
-    "emptyLibrary": "Votre bibliothèque est vide. Ajoutez des livres avec le bouton ci-dessus, ou déposez des fichiers ou des dossiers sur cette fenêtre.",
     "moved": "Les fichiers d’origine ne sont plus à leur ancien emplacement : ils sont maintenant dans votre bibliothèque, chacun rangé à sa place. Une copie reste dans la corbeille de l’ordinateur, quand le disque en a une.",
     "left_one": "{{n}} fichier d’origine est resté où il était :",
     "left_many": "{{n}} fichiers d’origine sont restés où ils étaient :",
@@ -762,8 +761,6 @@
   "reader": {
     "title": "Liseuse",
     "needLibrary": "Pour envoyer des livres vers une liseuse, créez d’abord votre bibliothèque Armarius.",
-    "none": "Aucune liseuse trouvée.",
-    "howTo": "Branchez votre liseuse avec son câble USB. Si elle le demande, acceptez la connexion sur son écran (« Connecter » sur une Kobo). Elle apparaît ici quelques secondes plus tard.",
     "searchAgain": "Chercher à nouveau",
     "free": "{{free}} libres sur {{total}}",
     "pick": "Livres à envoyer",
@@ -1054,7 +1051,20 @@
     "duplicates_other": "{{n}} fichiers sont des copies d’autres livres et ont été laissés où ils étaient :",
     "change": "Pour utiliser un autre dossier comme bibliothèque, choisissez-le ici. Le dossier actuel n’est pas modifié.",
     "next": "Étape suivante : organiser votre bibliothèque. Pour chaque livre, Armarius cherche des métadonnées propres (titre, auteur, série, résumé, couverture) et vous les propose. Rien n’est modifié sans votre accord.",
-    "organize": "Organiser ma bibliothèque"
+    "organize": "Organiser ma bibliothèque",
+    "proposed": "Trouvés sur cet ordinateur",
+    "kindCalibre": "Bibliothèque calibre",
+    "kindArmarius": "Bibliothèque Armarius",
+    "kindBooks": "Fichiers de livres",
+    "whichLook": "Quelle bibliothèque ?"
+  },
+  "empty": {
+    "library": "Vos livres se rangeront ici : ajoutez-les, ou déposez des fichiers ou des dossiers sur cette fenêtre.",
+    "series": "Vos séries viendront ici : organiser vos livres trouve la série de chacun.",
+    "authors": "Les auteurs de vos livres viendront ici, chacun avec ses livres.",
+    "tags": "Vos étiquettes viendront ici : organiser vos livres en propose, et vous pouvez ajouter les vôtres.",
+    "shelves": "Vos étagères viendront ici : nommez-en une, puis posez-y les livres que vous choisissez.",
+    "reader": "Branchez votre liseuse avec son câble USB, et acceptez la connexion sur son écran si elle le demande : ce qu’elle contient viendra ici."
   },
   "update": {
     "title": "Mises à jour",
@@ -1423,7 +1433,6 @@
     "rename": "Renommer",
     "remove": "Supprimer l’étagère",
     "removeConfirm": "Supprimer l’étagère « {{name}} » ? Ses livres restent dans la bibliothèque.",
-    "empty": "Aucune étagère pour l’instant.",
     "emptyShelf": "Aucun livre sur cette étagère pour l’instant. Mettez-en un depuis sa page (« Étagères »), ou plusieurs depuis la bibliothèque après une recherche.",
     "openSearch": "Modifier la recherche",
     "added": "Mis sur « {{name}} ».",

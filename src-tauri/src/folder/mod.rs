@@ -36,6 +36,7 @@ pub mod names;
 pub mod ncnn;
 pub mod order;
 pub mod overlap;
+pub mod proposed;
 pub mod shelves;
 pub mod undo;
 pub mod watch;
@@ -65,7 +66,7 @@ pub struct Marker {
 }
 
 /// What the builds named Librarian wrote in a library: their marker and their own folder.
-const OLD_MARKER_FILE: &str = "librarian.json";
+pub(crate) const OLD_MARKER_FILE: &str = "librarian.json";
 const OLD_OWN_DIR: &str = ".librarian";
 /// Armarius's own small files in a library (readers, books that are not duplicates).
 const OWN_DIR: &str = ".armarius";

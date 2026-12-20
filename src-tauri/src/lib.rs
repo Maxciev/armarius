@@ -291,6 +291,15 @@ async fn library_inspect(target: String) -> AppResult<folder::adopt::Found> {
     tauri::async_runtime::spawn_blocking(move || folder::adopt::inspect(Path::new(&target))).await.map_err(join_error)?
 }
 
+/// The folders likely to hold a library, proposed at the first opening: calibre's first, then
+/// the folders of books and the Armarius libraries near the user's own folders. Nothing is changed.
+#[tauri::command]
+async fn library_proposed(app: AppHandle) -> AppResult<Vec<folder::proposed::Proposed>> {
+    let path = app.path();
+    let places = folder::proposed::Places::of_this_computer(path.home_dir().ok(), path.document_dir().ok(), path.config_dir().ok());
+    tauri::async_runtime::spawn_blocking(move || folder::proposed::proposed(&places)).await.map_err(join_error)
+}
+
 /// Makes the folder this device's library, where it is: cards are written next to the books of
 /// a calibre library, loose book files get a folder of their own. Nothing is copied or deleted.
 /// Progress arrives as "library-adopt" events; the library, before its first card is written, as
@@ -2172,6 +2181,7 @@ pub fn run() {
             book_mark_reading,
             app_info,
             library_inspect,
+            library_proposed,
             library_adopt,
             cancel_library_adopt,
             book_cover_search,
