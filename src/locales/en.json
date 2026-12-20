@@ -1180,7 +1180,7 @@
     "fromThat": "that one’s",
     "bothChanged": "Both changed {{field}}: keep",
     "none": "none",
-    "same": "The other fields are the same in both ({{n}}).",
+    "same": "The other fields are the same in both.",
     "keepBothNeeds": "Both cards changed this: {{fields}}. Choose which value to keep before keeping both changes.",
     "keepThis": "Keep this one",
     "keepThat": "Keep that one",

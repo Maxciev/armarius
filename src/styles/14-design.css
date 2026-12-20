@@ -144,7 +144,8 @@
   [role="dialog"],
   .context-menu,
   .toast,
-  .selection-bar {
+  .selection-bar,
+  .sort-actions {
     border: 1px solid CanvasText;
   }
   .read-mark,
@@ -257,6 +258,7 @@
     .shelf-menu,
     .shelf-menu-item,
     .selection-bar,
+    .sort-actions,
     .context-menu,
     .said-list,
     .tips-panel,

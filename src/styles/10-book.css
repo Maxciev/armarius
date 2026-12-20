@@ -12,9 +12,11 @@
   gap: var(--space-12) var(--space-20);
   align-items: start;
 }
+/* (200: "Changer la couverture…", "Marquer comme non lu", "Als ungelesen markieren" on one line;
+   at 160 each took two) */
 @media (max-width: 1000px) {
   .book-page {
-    grid-template-columns: 160px minmax(0, 1fr);
+    grid-template-columns: 200px minmax(0, 1fr);
     gap: var(--space-10) var(--space-12);
   }
 }
@@ -550,6 +552,8 @@ body.resizing-columns {
   position: relative;
 }
 .book-table-row {
+  /* (as a card: Shift and a click choose rows, they select no words) */
+  user-select: none;
   display: grid;
   align-items: center;
   position: absolute;

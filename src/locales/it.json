@@ -1250,7 +1250,7 @@
     "fromThat": "dell’altra",
     "bothChanged": "Entrambe hanno cambiato {{field}}: tieni",
     "none": "nessuno",
-    "same": "Gli altri campi sono uguali in entrambe ({{n}}).",
+    "same": "Gli altri campi sono uguali in entrambe.",
     "keepBothNeeds": "Entrambe le schede hanno cambiato questo: {{fields}}. Scegli quale valore tenere prima di tenere entrambe le modifiche.",
     "keepThis": "Tieni questa",
     "keepThat": "Tieni l’altra",

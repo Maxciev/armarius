@@ -71,6 +71,8 @@
 
 /* what can be done with the books chosen: at the foot of the page, over the wall */
 .selection-bar {
+  /* (pressed with Shift or Ctrl held, as the books are chosen: its words are not selected) */
+  user-select: none;
   position: absolute;
   bottom: 18px;
   inset-inline: 16px;

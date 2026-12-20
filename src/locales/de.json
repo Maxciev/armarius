@@ -1180,7 +1180,7 @@
     "fromThat": "von der anderen",
     "bothChanged": "Beide haben {{field}} geändert: behalten",
     "none": "keiner",
-    "same": "Die übrigen Felder sind in beiden gleich ({{n}}).",
+    "same": "Die übrigen Felder sind in beiden gleich.",
     "keepBothNeeds": "Beide Karten haben dies geändert: {{fields}}. Wählen Sie, welchen Wert Sie behalten möchten, bevor Sie beide Änderungen behalten.",
     "keepThis": "Diese behalten",
     "keepThat": "Die andere behalten",

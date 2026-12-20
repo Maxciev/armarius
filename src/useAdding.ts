@@ -30,9 +30,11 @@ interface Options {
   setFilters: (filters: Filters) => void;
   setSort: (sort: SortKey) => void;
   setView: (view: { kind: "library" }) => void;
+  /** "Organize these books", offered with the message of books added: them in "To organize". */
+  organize: (books: number[]) => void;
 }
 
-export function useAdding({ lib, askLibrary, showLibrary, changeBooks, setStatus, fail, setQuery, setFilters, setSort, setView }: Options) {
+export function useAdding({ lib, askLibrary, showLibrary, changeBooks, setStatus, fail, setQuery, setFilters, setSort, setView, organize }: Options) {
   const { t, i18n } = useTranslation();
   const [adoption, setAdoption] = useState<Adoption>(NO_ADOPTION);
   // what taking a folder as the library did, shown until closed
@@ -143,10 +145,18 @@ export function useAdding({ lib, askLibrary, showLibrary, changeBooks, setStatus
       const unlisten = await listen<[number, number]>("library-add", (e) => setAdding({ done: e.payload[0], total: e.payload[1] }));
       try {
         const report = await invoke<AddReport>("library_add", { paths: files });
-        setAdded(report);
-        // (what was done is shown at length by `AddResult`; the list keeps the sentence)
         const n = report.added.length;
-        say(n ? t("add.done", { count: n, n: new Intl.NumberFormat(i18n.language).format(n) }) : t("add.none"));
+        const done = n ? t("add.done", { count: n, n: new Intl.NumberFormat(i18n.language).format(n) }) : t("add.none");
+        if (report.failed.length || report.duplicates.length || report.left.length || report.ignored) {
+          // files to name (refused, already there, left where they were): said at length at the
+          // top of the page by `AddResult`; the list keeps the sentence, not shown a second time
+          setAdded(report);
+          say(done);
+          putAway();
+        } else {
+          // all went well: one message, with what to do next (a banner said it too, until closed)
+          say(report.moved ? `${done} ${t("add.moved")}` : done, n ? { next: { label: t("add.organize"), run: () => organize(report.added) } } : {});
+        }
         // the books added join the library shown, their covers with them
         changeBooks(report.books, true);
         if (report.added.length) {
@@ -163,7 +173,7 @@ export function useAdding({ lib, askLibrary, showLibrary, changeBooks, setStatus
         setAdding(null);
       }
     },
-    [t, i18n, changeBooks, setView, fail, setQuery, setFilters, setSort],
+    [t, i18n, changeBooks, setView, fail, setQuery, setFilters, setSort, organize],
   );
 
   // Files or folders dropped onto the window are added to the library.

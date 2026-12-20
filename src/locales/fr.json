@@ -1250,7 +1250,7 @@
     "fromThat": "celle-là",
     "bothChanged": "Les deux ont changé {{field}} : garder",
     "none": "aucun",
-    "same": "Les autres champs sont les mêmes dans les deux ({{n}}).",
+    "same": "Les autres champs sont les mêmes dans les deux.",
     "keepBothNeeds": "Les deux fiches ont changé ceci : {{fields}}. Choisissez la valeur à garder avant de garder les deux changements.",
     "keepThis": "Garder celle-ci",
     "keepThat": "Garder celle-là",

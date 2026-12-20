@@ -1180,7 +1180,7 @@
     "fromThat": "şunun",
     "bothChanged": "İkisi de {{field}} alanını değiştirdi: tut",
     "none": "yok",
-    "same": "Diğer alanlar ikisinde de aynı ({{n}}).",
+    "same": "Diğer alanlar ikisinde de aynı.",
     "keepBothNeeds": "İki kart da şunları değiştirdi: {{fields}}. İki değişikliği de tutmadan önce hangi değerin kalacağını seçin.",
     "keepThis": "Bunu tut",
     "keepThat": "Şunu tut",

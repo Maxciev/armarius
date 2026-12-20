@@ -8,7 +8,7 @@ import type { Book, LibraryView } from "./types";
 import { readMemory, readableFormat, readingKey, type ReadingLook, type ReadingMemory, type ReadingPlace } from "./reading";
 import { inOrder } from "./inOrder";
 import i18n from "i18next";
-import { sayAgain, sayFailed } from "./messages";
+import { putAway, sayAgain, sayFailed } from "./messages";
 import { useLinesOf, type Lines } from "./lines";
 import { newBooks, useLibraryEvents, type LibraryEvents } from "./libraryEvents";
 
@@ -121,6 +121,9 @@ export function useReadingTabs(lib: LibraryView | null, libRef: RefObject<Librar
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the tab shown goes to the front of the books kept open
     if (active) setLastShown((keys) => (keys[0] === active ? keys : [active, ...keys.filter((key) => key !== active)].slice(0, KEPT_OPEN)));
+    // a book shown is read: what was said on another page ("The KEPUB file was added to the book")
+    // leaves the bottom of its page for the list, where it stays (what the reader says comes after)
+    if (active) putAway();
   }, [active]);
   const keptKeys = [...(active ? [active] : []), ...lastShown.filter((key) => key !== active)].filter((key) => reading?.tabs.includes(key)).slice(0, KEPT_OPEN);
   // (in the order of the tabs, so that a book shown again is not moved, and so not laid out again)

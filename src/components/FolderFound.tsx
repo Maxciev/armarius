@@ -194,7 +194,7 @@ function CardConflict({ conflict, busy, settle, labelledBy }: { conflict: Confli
           </tbody>
         </table>
       </div>
-      {conflict.same ? <p className="muted">{t("found.same", { n: conflict.same })}</p> : null}
+      {conflict.same ? <p className="muted">{t("found.same")}</p> : null}
       {unpicked.length ? (
         <p className="muted" id={`${id}-needs`}>
           {t("found.keepBothNeeds", { fields: unpicked.map(label).join(", ") })}
