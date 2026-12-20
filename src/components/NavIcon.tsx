@@ -111,7 +111,7 @@ export function NavEntry({
   ...button
 }: { active: boolean; rail: boolean; icon: NavIconName; name: ReactNode; count?: ReactNode } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, "name">) {
   return (
-    <button type="button" className={active ? `${className} active` : className} title={rail && typeof name === "string" ? name : undefined} {...button}>
+    <button type="button" className={active ? `${className} active` : className} title={rail && typeof name === "string" ? name : undefined} data-page={icon} {...button}>
       <NavIcon name={icon} />
       <span className="nav-name">{name}</span> <span className="count">{count}</span>
     </button>

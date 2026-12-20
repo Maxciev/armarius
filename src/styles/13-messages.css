@@ -98,6 +98,10 @@
   inset: 0;
   z-index: 4;
   background: var(--bg);
+  /* it grows from the cover pressed (Layers.tsx sets where it is), else from the middle of the
+     page: see "The movement" in 02-base.css */
+  transform-origin: var(--from-x, 50%) var(--from-y, 30%);
+  animation: book-open var(--move);
 }
 /* what was just done, or could not be: said for a while at the bottom of the page, where no
    title and no button of the page's head is, closed by its cross or by itself */

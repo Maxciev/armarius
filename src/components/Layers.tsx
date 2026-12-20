@@ -1,7 +1,7 @@
 // What lies over the page shown: a book's page (the page under it stays as it was), and the book
 // being read, in its tab.
 
-import { Suspense } from "react";
+import { Suspense, useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { Book, LibraryView } from "../types";
 import type { Shelves } from "../finding";
@@ -47,8 +47,21 @@ interface BookLayerProps {
 export function BookLayer({ lib, view, leaveTo, setView, setQuery, changeBooks, dropBooks, startSort, readBook, shelves, readAt, library, send, lines, events }: BookLayerProps) {
   const { t } = useTranslation();
   const openTag = useTagOpening(library, setView);
+  // the page grows from the cover pressed (see "The movement" in 02-base.css)
+  const layer = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const element = layer.current;
+    const pressed = document.activeElement?.closest(".book-card");
+    const cover = (pressed?.closest("main.content") ? pressed : document.querySelector(`main.content [data-book="${view.id}"]`))?.querySelector(".cover");
+    if (!element || !cover) return;
+    const [from, to] = [cover.getBoundingClientRect(), element.getBoundingClientRect()];
+    element.style.setProperty("--from-x", `${from.left + from.width / 2 - to.left}px`);
+    element.style.setProperty("--from-y", `${from.top + from.height / 2 - to.top}px`);
+    // (once: the page opened from it, another volume of the series grows from the middle)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   return (
-    <div className="content book-layer">
+    <div className="content book-layer" ref={layer}>
       <ErrorBoundary key={view.id} onBack={() => leaveTo(view.back)}>
         <BookPage
           lib={lib}

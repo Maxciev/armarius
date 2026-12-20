@@ -1,5 +1,4 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { invoke } from "@tauri-apps/api/core";
 import { useTranslation } from "react-i18next";
 import type { BookActions } from "../bookActions";
@@ -7,6 +6,7 @@ import type { LibraryView, MergeComparison, MergePicks, MergeSide } from "../typ
 import { closeMerge, type Merging } from "../merge";
 import { errorMessage, thumbUrl } from "../library";
 import { FIELD_LABELS, Value } from "./FolderFound";
+import { Dialog } from "./Dialog";
 
 const SIDES: MergeSide[] = ["keep", "other"];
 
@@ -95,32 +95,6 @@ export default function MergeDialog({ lib, merging, actions }: { lib: LibraryVie
     };
   }, [keep.id, others]);
 
-  // the keyboard: Escape closes, and Tab stays in the dialog while it is open
-  useEffect(() => {
-    const before = document.activeElement as HTMLElement | null;
-    const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        e.stopPropagation();
-        closeMerge();
-      } else if (e.key === "Tab" && root.current) {
-        const stops = [...root.current.querySelectorAll<HTMLElement>("button:not([disabled]), input:not([disabled])")];
-        const [first, last] = [stops[0], stops[stops.length - 1]];
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault();
-          last?.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault();
-          first?.focus();
-        }
-      }
-    };
-    document.addEventListener("keydown", key, true);
-    return () => {
-      document.removeEventListener("keydown", key, true);
-      setTimeout(() => before?.focus?.(), 0);
-    };
-  }, []);
   useEffect(() => {
     if (compared) root.current?.querySelector<HTMLElement>("button[type=submit]")?.focus();
   }, [compared]);
@@ -135,39 +109,35 @@ export default function MergeDialog({ lib, merging, actions }: { lib: LibraryVie
     );
   };
 
-  return createPortal(
-    // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- a click beside the dialog closes it, Escape does from the keyboard
-    <div className="veil" onMouseDown={(e) => e.target === e.currentTarget && closeMerge()}>
-      <form
-        className="panel merge-books"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="merge-books-title"
-        ref={root}
-        onSubmit={(e) => {
-          e.preventDefault();
-          apply();
-        }}
-      >
-        <h2 id="merge-books-title">{t("merge.title", { title: keep.title })}</h2>
-        {error ? (
-          <p className="banner banner-error" role="alert">
-            {errorMessage(error)}
-          </p>
-        ) : null}
-        {compared?.map((c) => (
-          <Compared key={c.other.id} lib={lib} compared={c} picks={picks[c.other.id] ?? { fields: {}, cover: null }} setPicks={(p) => setPicks((all) => ({ ...all, [c.other.id]: p }))} />
-        ))}
-        <div className="book-form-actions">
-          <button type="button" className="secondary" onClick={closeMerge}>
-            {t("book.cancel")}
-          </button>
-          <button type="submit" className="primary" disabled={!compared}>
-            {t("merge.apply")}
-          </button>
-        </div>
-      </form>
-    </div>,
-    document.body,
+  return (
+    <Dialog
+      as="form"
+      className="panel merge-books"
+      labelledBy="merge-books-title"
+      boxRef={root}
+      onClose={closeMerge}
+      onSubmit={(e) => {
+        e.preventDefault();
+        apply();
+      }}
+    >
+      <h2 id="merge-books-title">{t("merge.title", { title: keep.title })}</h2>
+      {error ? (
+        <p className="banner banner-error" role="alert">
+          {errorMessage(error)}
+        </p>
+      ) : null}
+      {compared?.map((c) => (
+        <Compared key={c.other.id} lib={lib} compared={c} picks={picks[c.other.id] ?? { fields: {}, cover: null }} setPicks={(p) => setPicks((all) => ({ ...all, [c.other.id]: p }))} />
+      ))}
+      <div className="book-form-actions">
+        <button type="button" className="secondary" onClick={closeMerge}>
+          {t("book.cancel")}
+        </button>
+        <button type="submit" className="primary" disabled={!compared}>
+          {t("merge.apply")}
+        </button>
+      </div>
+    </Dialog>
   );
 }

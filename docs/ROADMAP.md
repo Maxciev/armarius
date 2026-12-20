@@ -101,7 +101,7 @@ No new field of work. The pages there are become as clear as the Series page and
 1. **One look, chosen once** (48, done). The light theme, the buttons and the menu redrawn, in the stylesheet cut by page (`src/styles/`, session 47). The maintainer chose on pictures (2026-12-19) the page as a sheet of paper laid on a desk; everything after stands on it.
 2. **The four places that are not simple** (49 to 52, done). A book's page (session 49), Settings (50), "To organize" (51), the first minute (52).
 3. **The bookcase, and the covers** (53, 54, done). Every word readable on wood and wallpaper, its inks chosen against the grain as it is drawn, the titles under the cover and before the board (done, session 53); covers sharp on a dense screen (done, session 54).
-4. **For everyone** (55, 56). Narrow windows (done, session 55); the keyboard, the screen readers, the system's contrast; a little movement.
+4. **For everyone** (55, 56, done). Narrow windows (done, session 55); the keyboard, the screen readers, the system's contrast, a little movement (done, session 56; Narrator not listened to).
 
 Then published (57). Beside it, the reader's three rough edges (R, done on 2026-12-20 on the maintainer's word: a book stays open, F11, margins and line spacing). Linux built (L) is kept for the end, by the maintainer's decision (2026-12-18).
 
@@ -128,7 +128,7 @@ Done in the code, checked in a browser or on made-up libraries (the journal has 
 
 - The light theme, four kinds of buttons, a menu with its icons, one typeface for the titles on the three systems (48).
 - Every small text at 4.5 to 1, on the plain themes (48), on wood, leather and wallpaper (53, done); a title that belongs to the book above it (53, done).
-- The focus follows the page and stays inside a dialog; `prefers-contrast` and forced colours followed; a little movement, off when the system asks for less (56).
+- The focus follows the page and stays inside a dialog; `prefers-contrast` and forced colours followed; a little movement, off when the system asks for less (56, done; a screen reader still to be listened to).
 
 ### Before it is called 1.0
 
