@@ -9,9 +9,8 @@ import type { TFunction } from "i18next";
 import { composition, type Theme } from "../theme";
 import { BUILT_IN, BUILT_IN_ORDER, PRESETS, TERMINAL, themeTextures, type BuiltInTheme, type ThemeFile } from "../themes";
 
-/** The three themes, in the maintainer's order, then the system's. */
+/** The three themes, in the maintainer's order ("follow the system" comes after them, apart). */
 export const THEMES: Theme[] = ["light", "dark", "terminal"];
-export const LOOKS: Theme[] = [...THEMES, "system"];
 
 /** The plain themes' sheet, desk and accent (`styles/01-values.css`, `02-base.css`), for their small picture. */
 function plainFile(dark: boolean): ThemeFile {
