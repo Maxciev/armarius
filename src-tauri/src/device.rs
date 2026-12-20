@@ -1607,4 +1607,73 @@ mod tests {
         drop(plugged);
         let _ = fs::remove_dir_all(&tmp);
     }
+
+    /// What a reader holds, seen (session 65 of the audit): each book with its series, format and
+    /// size; several of those the library does not have added to it (copied: the reader keeps
+    /// them) and several removed, a file the reader's lists do not name never; the reader made of
+    /// a folder, no real one written to.
+    #[test]
+    fn adds_and_removes_the_books_the_library_does_not_have() {
+        let tmp = std::env::temp_dir().join(format!("armarius-strangers-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let (library, data, inbox, reader) = (tmp.join("library"), tmp.join("data"), tmp.join("inbox"), tmp.join("READER"));
+        fs::create_dir_all(&inbox).unwrap();
+        fs::create_dir_all(reader.join("Documents")).unwrap();
+        folder::open(&data, &library, 0).unwrap();
+        write_epub(&inbox.join("Mort.epub"), MORT_OPF, None);
+        let mort = add::add(&library, &data, std::slice::from_ref(&inbox), 0, |_, _| {}).unwrap().books.remove(0);
+        let device = inspect(&disk(&reader, "MY READER", true), None).unwrap();
+
+        // the library's Mort, sent by calibre without its series, and eleven books it does not have
+        fs::copy(inbox.join("Mort.epub"), reader.join("Documents/Mort.epub")).unwrap();
+        let mut list = vec![serde_json::json!({ "lpath": "Documents/Mort.epub", "uuid": mort.uuid, "title": "Mort", "authors": ["Terry Pratchett"] })];
+        let stranger = |n: usize| format!("Documents/Stranger {n} - Somebody.epub");
+        for n in 1..=11 {
+            fs::write(reader.join(stranger(n)), format!("the stranger {n}, {}", "x".repeat(n))).unwrap();
+            list.push(serde_json::json!({ "lpath": stranger(n), "uuid": format!("elsewhere-{n}"), "title": format!("Stranger {n}"), "authors": ["Somebody"], "series": "Strangers", "series_index": n as f64 }));
+        }
+        fs::write(reader.join("metadata.calibre"), serde_json::to_vec(&list).unwrap()).unwrap();
+
+        let books = shelf::shelf(&library, &data, &device).unwrap();
+        assert_eq!((books.len(), books.iter().filter(|b| b.book.is_none()).count()), (12, 11));
+        let first = books.iter().find(|b| b.path == stranger(1)).unwrap();
+        assert_eq!((first.series.as_deref(), first.series_index, first.format.as_str()), (Some("Strangers"), Some(1.0), "EPUB"));
+        assert_eq!(first.size, Some(fs::metadata(reader.join(stranger(1))).unwrap().len()));
+        // a book the reader's list names without a series has the library's
+        let held = books.iter().find(|b| b.book == Some(mort.id)).unwrap();
+        assert_eq!((held.series.as_deref(), held.series_index), (Some("Discworld"), Some(4.0)));
+        assert!(shelf::writable(&device));
+        assert_eq!(fs::read_dir(&reader).unwrap().count(), 2, "the test of writing leaves nothing");
+
+        // three added: copied into the library, still on the reader, and the library's now
+        let three: Vec<String> = (1..=3).map(stranger).collect();
+        let (report, missing) = shelf::add_books(&library, &data, &device, &[three.clone(), vec!["../library/armarius.json".into()]].concat(), 0, |_, _| {}).unwrap();
+        assert_eq!((report.added.len(), report.moved, report.left.len()), (3, 0, 0), "{report:?}");
+        assert_eq!(missing.iter().map(|m| (m.path.as_str(), m.code.as_str())).collect::<Vec<_>>(), vec![("../library/armarius.json", "notFound")]);
+        assert!(three.iter().all(|p| reader.join(p).is_file()));
+        let books = shelf::shelf(&library, &data, &device).unwrap();
+        assert_eq!(books.iter().filter(|b| b.book.is_none()).count(), 8);
+
+        // the eight others removed; a path the reader's lists do not name is not
+        let eight: Vec<String> = (4..=11).map(stranger).collect();
+        let removed = shelf::remove_books(&library, &data, &device, &[eight.clone(), vec!["../library/armarius.json".into()]].concat()).unwrap();
+        assert_eq!(removed.removed, eight);
+        assert_eq!(removed.failed.iter().map(|m| m.code.as_str()).collect::<Vec<_>>(), vec!["notFound"]);
+        assert!(eight.iter().all(|p| !reader.join(p).exists()) && library.join("armarius.json").is_file());
+        let books = shelf::shelf(&library, &data, &device).unwrap();
+        assert_eq!((books.len(), books.iter().all(|b| b.book.is_some())), (4, true));
+
+        // a reader whose disk refuses to be written to says so
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::set_permissions(&reader, fs::Permissions::from_mode(0o555)).unwrap();
+            // (as root everything can be written: the test then says nothing)
+            if fs::File::create(reader.join("probe")).is_err() {
+                assert!(!shelf::writable(&device));
+            }
+            fs::set_permissions(&reader, fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        let _ = fs::remove_dir_all(&tmp);
+    }
 }

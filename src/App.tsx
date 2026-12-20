@@ -342,7 +342,14 @@ function App() {
                         </Suspense>
                       ) : page.kind === "reader" ? (
                         <Suspense fallback={<PageFrame title={t("reader.title")} />}>
-                          <ReaderPage lib={lib} readers={readers} onOpenSettings={(part) => setView({ kind: "settings", part })} onBooksChanged={changeBooks} onReadersChanged={loadReaders} />
+                          <ReaderPage
+                            lib={lib}
+                            readers={readers}
+                            onOpenSettings={(part) => setView({ kind: "settings", part })}
+                            onBooksChanged={changeBooks}
+                            onReadersChanged={loadReaders}
+                            onBooksAdded={(added) => changeBooks(added, true)}
+                          />
                         </Suspense>
                       ) : page.kind === "sort" ? (
                         <Suspense fallback={<PageFrame title={t("sort.title")} />}>

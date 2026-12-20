@@ -8,9 +8,24 @@ export const TABLE_COLUMNS: TableColumn[] = ["title", "authors", "series", "seri
 
 export const DEFAULT_COLUMNS: TableColumn[] = ["title", "authors", "series", "seriesIndex", "cycle", "cycleIndex", "published", "formats"];
 
-export interface TableSort {
-  column: TableColumn;
+export interface TableSort<C extends string = TableColumn> {
+  column: C;
   descending: boolean;
+}
+
+/**
+ * A table's columns, for the library's table and any other drawn by `BookTable` (an e-reader's
+ * books, session 65): every column in the order shown, those shown at first, the room each needs,
+ * the order they leave a narrow table in, the narrowest each is drawn, and where the columns
+ * chosen and their widths are kept on this device.
+ */
+export interface ColumnSet<C extends string> {
+  all: readonly C[];
+  defaults: readonly C[];
+  room: Record<C, number>;
+  leaving: readonly C[];
+  floors: Partial<Record<C, number>>;
+  keys: { columns: string; widths: string };
 }
 
 export const DEFAULT_SORT: TableSort = { column: "added", descending: true };
@@ -35,23 +50,23 @@ const COLUMNS_KEY = "armarius.table.columns";
 const SORT_KEY = "armarius.table.sort";
 const WIDTHS_KEY = "armarius.table.widths";
 
-/** The columns the user chose to show, on this device. */
-export function storedColumns(): TableColumn[] {
+/** The columns the user chose to show, on this device (of the library's table, or of `set`'s). */
+export function storedColumns<C extends string = TableColumn>(set: ColumnSet<C> = library<C>()): C[] {
   try {
-    const stored = JSON.parse(localStorage.getItem(COLUMNS_KEY) ?? "null") as unknown;
+    const stored = JSON.parse(localStorage.getItem(set.keys.columns) ?? "null") as unknown;
     if (Array.isArray(stored)) {
-      const known = TABLE_COLUMNS.filter((column) => stored.includes(column));
+      const known = set.all.filter((column) => stored.includes(column));
       if (known.length) return known;
     }
   } catch {
     // the default columns will do
   }
-  return DEFAULT_COLUMNS;
+  return [...set.defaults];
 }
 
-export function storeColumns(columns: TableColumn[]) {
+export function storeColumns<C extends string = TableColumn>(columns: C[], set: ColumnSet<C> = library<C>()) {
   try {
-    localStorage.setItem(COLUMNS_KEY, JSON.stringify(columns));
+    localStorage.setItem(set.keys.columns, JSON.stringify(columns));
   } catch {
     // kept until the window closes
   }
@@ -80,7 +95,7 @@ export function storeSort(sort: TableSort) {
  * (the width each one had in pixels then): the table keeps its proportions when the window
  * changes size. Empty until a column is resized.
  */
-export type TableWidths = Partial<Record<TableColumn, number>>;
+export type TableWidths<C extends string = TableColumn> = Partial<Record<C, number>>;
 
 /** The narrowest a column can be made, in pixels. */
 export const MIN_COLUMN = 48;
@@ -90,7 +105,12 @@ export const FLOORS: Partial<Record<TableColumn, number>> = { title: 200, author
 
 /** The narrowest a column can be made, in pixels: its floor, or `MIN_COLUMN`. */
 export function floorOf(column: TableColumn): number {
-  return FLOORS[column] ?? MIN_COLUMN;
+  return floorIn(column, LIBRARY_TABLE);
+}
+
+/** The narrowest a column of `set`'s table can be made, in pixels. */
+export function floorIn<C extends string>(column: C, set: Pick<ColumnSet<C>, "floors">): number {
+  return set.floors[column] ?? MIN_COLUMN;
 }
 
 /**
@@ -121,11 +141,11 @@ export const LEAVING: TableColumn[] = ["rating", "tags", "languages", "cycleInde
  * order of `LEAVING`, and come back in the reverse order as it widens. The choice itself is
  * not changed: a column away is still chosen. A width not known yet (0) shows them all.
  */
-export function fitting(columns: TableColumn[], width: number): TableColumn[] {
+export function fitting<C extends string = TableColumn>(columns: C[], width: number, set: Pick<ColumnSet<C>, "room" | "leaving"> = library<C>()): C[] {
   if (!(width > 0)) return columns;
   let shown = columns;
-  const need = () => shown.reduce((sum, column) => sum + ROOM[column], 0);
-  for (const column of LEAVING) {
+  const need = () => shown.reduce((sum, column) => sum + set.room[column], 0);
+  for (const column of set.leaving) {
     if (need() <= width) break;
     shown = shown.filter((c) => c !== column);
   }
@@ -163,19 +183,25 @@ export function moveEdge(widths: number[], at: number, delta: number, floors?: n
 }
 
 /** The grid's columns: the widths given by the user where there are some, else `fallback`. */
-export function columnTemplate(columns: TableColumn[], widths: TableWidths, fallback: Record<TableColumn, string>, fallbackShare: Record<TableColumn, number>): string {
+export function columnTemplate<C extends string = TableColumn>(
+  columns: C[],
+  widths: TableWidths<C>,
+  fallback: Record<C, string>,
+  fallbackShare: Record<C, number>,
+  set: Pick<ColumnSet<C>, "floors"> = library<C>(),
+): string {
   const resized = columns.some((c) => widths[c]);
   if (!resized) return columns.map((c) => fallback[c]).join(" ");
   // a column shown since the others were resized takes its usual share, on the same scale
-  return columns.map((c) => `minmax(${floorOf(c)}px, ${Math.round(widths[c] ?? fallbackShare[c])}fr)`).join(" ");
+  return columns.map((c) => `minmax(${floorIn(c, set)}px, ${Math.round(widths[c] ?? fallbackShare[c])}fr)`).join(" ");
 }
 
-export function storedWidths(): TableWidths {
+export function storedWidths<C extends string = TableColumn>(set: ColumnSet<C> = library<C>()): TableWidths<C> {
   try {
-    const stored = JSON.parse(localStorage.getItem(WIDTHS_KEY) ?? "null") as Record<string, unknown> | null;
+    const stored = JSON.parse(localStorage.getItem(set.keys.widths) ?? "null") as Record<string, unknown> | null;
     if (stored && typeof stored === "object") {
-      const out: TableWidths = {};
-      for (const column of TABLE_COLUMNS) {
+      const out: TableWidths<C> = {};
+      for (const column of set.all) {
         const value = stored[column];
         if (typeof value === "number" && Number.isFinite(value) && value > 0) out[column] = value;
       }
@@ -187,11 +213,26 @@ export function storedWidths(): TableWidths {
   return {};
 }
 
-export function storeWidths(widths: TableWidths) {
+export function storeWidths<C extends string = TableColumn>(widths: TableWidths<C>, set: ColumnSet<C> = library<C>()) {
   try {
-    if (Object.keys(widths).length) localStorage.setItem(WIDTHS_KEY, JSON.stringify(widths));
-    else localStorage.removeItem(WIDTHS_KEY);
+    if (Object.keys(widths).length) localStorage.setItem(set.keys.widths, JSON.stringify(widths));
+    else localStorage.removeItem(set.keys.widths);
   } catch {
     // kept until the window closes
   }
+}
+
+/** The library's table: its columns, their room and floors, where its choices are kept. */
+export const LIBRARY_TABLE: ColumnSet<TableColumn> = {
+  all: TABLE_COLUMNS,
+  defaults: DEFAULT_COLUMNS,
+  room: ROOM,
+  leaving: LEAVING,
+  floors: FLOORS,
+  keys: { columns: COLUMNS_KEY, widths: WIDTHS_KEY },
+};
+
+/** The library's table, where a function is called without a set (the library's own calls). */
+function library<C extends string>(): ColumnSet<C> {
+  return LIBRARY_TABLE as unknown as ColumnSet<C>;
 }
