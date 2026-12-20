@@ -30,6 +30,99 @@ export interface ReaderBook {
   rating?: number;
   /** What the library changed since this copy was made. */
   outdated: ("title" | "authors" | "series" | "cover")[];
+  /** Its series and the number in it, as the reader's lists say, else as the library does. */
+  series?: string | null;
+  seriesIndex?: number | null;
+  /** "EPUB", "KEPUB", "AZW3"…, from the file's name; empty when Armarius does not know it. */
+  format?: string;
+  /** The file's size in bytes, when the reader says it. */
+  size?: number | null;
+}
+
+// ---- What a reader holds, seen as a table (session 65 of the audit)
+
+/** The columns of the table of a reader's books. */
+export type ReaderColumn = "title" | "authors" | "series" | "format" | "size" | "library";
+
+/** One row of that table: a book of the reader, by a number that stays its own while the page is open. */
+export interface ReaderRow {
+  id: number;
+  path: string;
+  title: string;
+  authors: string[];
+  series: string | null;
+  seriesIndex: number | null;
+  format: string;
+  size: number | null;
+  /** The library has this book. */
+  mine: boolean;
+}
+
+/** The rows of a reader's books; `number` gives each file its number (the same for the same file). */
+export function readerRows(books: readonly ReaderBook[], number: (path: string) => number): ReaderRow[] {
+  return books.map((b) => ({
+    id: number(b.path),
+    path: b.path,
+    title: b.title,
+    authors: b.authors,
+    series: b.series ?? null,
+    seriesIndex: b.series ? (b.seriesIndex ?? null) : null,
+    format: b.format ?? "",
+    size: b.size ?? null,
+    mine: b.book !== null,
+  }));
+}
+
+/**
+ * The rows in the order of a column, in the language's own order for words ("Book 2" before
+ * "Book 10"); the title, then the path, part the rows a column holds alike. An empty value comes
+ * last whichever way the column is turned. "In the library": the books it does not have first.
+ */
+export function sortedRows(rows: readonly ReaderRow[], column: ReaderColumn, descending: boolean, language: string): ReaderRow[] {
+  const words = new Intl.Collator(language, { numeric: true, sensitivity: "base" });
+  const text = (row: ReaderRow): string => {
+    switch (column) {
+      case "title":
+        return row.title;
+      case "authors":
+        return row.authors.join(", ");
+      case "series":
+        return row.series ?? "";
+      case "format":
+        return row.format;
+      default:
+        return "";
+    }
+  };
+  const compare = (a: ReaderRow, b: ReaderRow): number => {
+    if (column === "size") return (a.size ?? -1) - (b.size ?? -1);
+    if (column === "library") return Number(a.mine) - Number(b.mine);
+    const [x, y] = [text(a), text(b)];
+    const by = words.compare(x, y);
+    return by || (column === "series" ? (a.seriesIndex ?? 0) - (b.seriesIndex ?? 0) : 0);
+  };
+  const empty = (row: ReaderRow) => (column === "size" ? row.size === null : column === "library" ? false : !text(row));
+  return [...rows].sort((a, b) => {
+    if (empty(a) !== empty(b)) return empty(a) ? 1 : -1;
+    const by = compare(a, b) * (descending ? -1 : 1);
+    return by || words.compare(a.title, b.title) || (a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
+  });
+}
+
+/**
+ * The question asked before books are removed from a reader, as the keys of its sentences: how
+ * many, and which of them the library does not have (removed from the reader, they are nowhere
+ * on this computer). Nothing is removed before the answer.
+ */
+export function removeQuestion(rows: readonly ReaderRow[]): { key: string; count: number; strangers: number; kept: number }[] {
+  const strangers = rows.filter((r) => !r.mine).length;
+  const kept = rows.length - strangers;
+  const parts = [{ key: "readerBooks.ask", count: rows.length, strangers, kept }];
+  if (strangers === rows.length) parts.push({ key: "readerBooks.askNoneMine", count: rows.length, strangers, kept });
+  else if (strangers > 0) parts.push({ key: "readerBooks.askSomeMine", count: strangers, strangers, kept });
+  else parts.push({ key: "readerBooks.askAllMine", count: rows.length, strangers, kept });
+  parts.push({ key: "readerBooks.forGood", count: rows.length, strangers, kept });
+  return parts;
 }
 
 /** The mark of a reader on the cover of a book it holds. */

@@ -14,6 +14,7 @@ import type { SettingsPart } from "../view";
 import { conversionsAsked, sendBooks } from "../sending";
 import { BOXES, useTicking } from "../useTicking";
 import { Beginning } from "./Beginning";
+import { ReaderBooks } from "./ReaderBooks";
 
 /** The orders the books to send can be listed in. */
 type ListOrder = "added" | "title" | "author" | "series" | "cycle";
@@ -36,6 +37,8 @@ interface Shelf {
   latestFirmware: string | null;
   /** The books just marked read, as the library holds them now. */
   marked: Book[];
+  /** The reader takes files: books can be removed from it (absent: it does). */
+  writable?: boolean;
 }
 
 interface Props {
@@ -48,6 +51,8 @@ interface Props {
   onBooksChanged: (books: Book[]) => void;
   /** What a reader holds changed: the dots on the covers are worked out again. */
   onReadersChanged: () => void;
+  /** Books of the reader were added to the library: they join the library shown. */
+  onBooksAdded: (books: Book[]) => void;
 }
 
 /** "4.38.23852" is newer than "4.31.19086". */
@@ -99,7 +104,7 @@ const CHANGED_LABELS: Record<string, string> = {
   read: "book.read",
 };
 
-export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onReadersChanged }: Props) {
+export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onReadersChanged, onBooksAdded }: Props) {
   const { t, i18n } = useTranslation();
   const [devices, setDevices] = useState<ReaderDevice[] | null>(null);
   const [profiles, setProfiles] = useState<ReaderProfile[]>([]);
@@ -815,6 +820,27 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
             </div>
           )}
         </section>
+      ) : null}
+
+      {device && shelf && reading !== "shown" ? (
+        <ReaderBooks
+          root={device.root}
+          readerName={readerLabel({ name: device.name, owner: readers.find((r) => r.key === device.key)?.owner }, t("reader.title"))}
+          books={shelf.books}
+          writable={shelf.writable !== false}
+          busy={busy || !!reading}
+          onAdded={(books) => {
+            if (books.length) onBooksAdded(books);
+            // (the books added are the library's now: the reader is read again, out of sight)
+            void readShelf(device.key, device.root, true);
+          }}
+          onRemoved={(paths) => {
+            const gone = new Set(paths);
+            setShelf((current) => (current ? { ...current, books: current.books.filter((b) => !gone.has(b.path)) } : current));
+            void refresh();
+            onReadersChanged();
+          }}
+        />
       ) : null}
 
       {device ? (
