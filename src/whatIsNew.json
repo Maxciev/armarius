@@ -1,0 +1,24 @@
+{
+  "0.9.0": {
+    "en": [
+      "Beautiful, and for everyone: the pages redrawn, as clear in a small window as in a large one, with or without a mouse.",
+      "A new look: the page laid like a sheet of paper on a desk, four kinds of buttons, a menu with its icons, one typeface for the titles. On the bookcases every word is readable, the titles under their book.",
+      "A book's page, Settings (in six parts: three themes, light, dark and terminal, and your own bookcase composed under them), \"To organize\" and the first minute redrawn: Armarius proposes the folder your books are in, and you choose a theme while they come in.",
+      "Covers sharp on a dense screen. Narrow windows: the menu becomes icons, the Library's head stays on one line.",
+      "The keyboard and screen readers: the focus follows the page and stays in a dialog; the system's contrast and forced colours are followed; a little movement, none when the system asks for less.",
+      "The reader: a book stays open at its page when you go to the library and back; F11 for the whole screen; margins and line spacing.",
+      "From 0.8.1, never published on its own: typing in the search answers at once; Armarius holds much less memory; covers can be dragged onto a shelf or an e-reader; the ten points noted on 0.8.0 put right.",
+      "Nothing to wait for after this update from 0.8: the index and the covers are kept; the sharper covers are made as each is first shown."
+    ],
+    "fr": [
+      "Beau, et pour tous : les pages redessinées, aussi claires dans une petite fenêtre que dans une grande, avec ou sans souris.",
+      "Un nouvel aspect : la page posée comme une feuille sur un bureau, quatre sortes de boutons, un menu avec ses icônes, une seule police pour les titres. Sur les bibliothèques en bois, chaque mot se lit, les titres sous leur livre.",
+      "La page d'un livre, les Paramètres (en six parties : trois thèmes, clair, sombre et terminal, et votre meuble composé dessous), « À organiser » et la première minute redessinés : Armarius propose le dossier où sont vos livres, et vous choisissez un thème pendant qu'ils arrivent.",
+      "Des couvertures nettes sur un écran dense. Les fenêtres étroites : le menu devient des icônes, la tête de la Bibliothèque reste sur une ligne.",
+      "Le clavier et les lecteurs d'écran : le focus suit la page et reste dans une boîte de dialogue ; le contraste du système et les couleurs forcées sont suivis ; un peu de mouvement, aucun quand le système en demande moins.",
+      "La liseuse intégrée : un livre reste ouvert à sa page quand on va à la bibliothèque et qu'on revient ; F11 pour tout l'écran ; marges et interligne.",
+      "De la 0.8.1, jamais publiée seule : la recherche répond à chaque touche ; Armarius tient bien moins de mémoire ; on glisse une couverture sur une étagère ou une liseuse ; les dix points relevés sur la 0.8.0 corrigés.",
+      "Rien à attendre après cette mise à jour depuis la 0.8 : l'index et les couvertures sont gardés ; les couvertures plus nettes se font à leur premier affichage."
+    ]
+  }
+}

@@ -5,13 +5,23 @@
 // the Developer ID certificate, then notarized by Apple (so that macOS opens it without a
 // warning). The update signature is made here, with the maintainer's key.
 //
+// The release's notes are written once, in src/whatIsNew.json: three to eight lines a version, in
+// English, and in each other language someone wrote them in (French at least, as many lines). The
+// application shows them once after the update ("What is new", src/whatIsNew.ts) and in
+// Settings › About; publish sends the English lines to latest.json, which the banner offering the
+// update shows. A version with no notes there is refused by prepare, publish and the former way.
+//
 //   node scripts/release.mjs prepare <version>
-//       Sets <version> in package.json, src-tauri/tauri.conf.json, src-tauri/Cargo.toml and
-//       src-tauri/Cargo.lock, and says how to commit, tag and push: pushing the tag vX.Y.Z starts
+//       Checks that src/whatIsNew.json has the notes of <version>, then sets <version> in
+//       package.json, src-tauri/tauri.conf.json, src-tauri/Cargo.toml and src-tauri/Cargo.lock,
+//       and says how to commit, tag and push: pushing the tag vX.Y.Z starts
 //       .github/workflows/release.yml, which builds and signs the installer.
 //
-//   node scripts/release.mjs publish <version> [--notes "What changed"] [--site <path>]
-//                                             [--only windows|macos] [--run <id>]
+//   node scripts/release.mjs notes <version>
+//       Writes the notes of <version> as latest.json will hold them, to read them before
+//       publishing. Changes nothing.
+//
+//   node scripts/release.mjs publish <version> [--site <path>] [--only windows|macos] [--run <id>]
 //       Downloads what the workflow kept for the tag v<version> (with the GitHub CLI, gh): the
 //       signed Windows installer, whose code signature is checked here, and the notarized Mac
 //       application when the run built one (its signature was checked on the Mac that built it).
@@ -34,7 +44,7 @@
 //       On a Mac, after `build` and after Apple's ticket is attached to the application: packs
 //       the application into the archive the updater downloads.
 //
-//   node scripts/release.mjs <version> [--notes "…"] [--site <path>]
+//   node scripts/release.mjs <version> [--site <path>]
 //       The former way, without code signing: sets the version, builds here, signs for the
 //       updater and lays the release out. Windows warns about such an installer.
 //
@@ -77,14 +87,15 @@ for (let i = 2; i < process.argv.length; i++) {
   if (a.startsWith("--")) options[a] = process.argv[++i];
   else positional.push(a);
 }
-const COMMANDS = ["prepare", "publish", "build", "pack"];
+const COMMANDS = ["prepare", "notes", "publish", "build", "pack"];
 const command = COMMANDS.includes(positional[0]) ? positional[0] : "local";
 const version = command === "local" ? positional[0] : positional[1];
-const notes = options["--notes"] ?? "";
 const site = resolve(options["--site"] ?? join(ROOT, "..", "armarius-site"));
 const configOverride = options["--config"]; // for tests only: a JSON merged into tauri.conf.json at build time
+const notesFile = resolve(options["--notes-file"] ?? join(ROOT, "src", "whatIsNew.json")); // another file: for tests only
 const only = options["--only"];
 const runId = options["--run"];
+if ("--notes" in options) fail("--notes is gone: the notes are written once, in src/whatIsNew.json (node scripts/release.mjs notes <version> shows them)");
 if (only !== undefined && !SYSTEMS.includes(only)) fail(`--only takes ${SYSTEMS.join(" or ")}`);
 if (runId !== undefined && !/^\d+$/.test(runId)) fail("--run takes the number of a run of the workflow (see gh run list --workflow release.yml)");
 
@@ -102,6 +113,36 @@ function needVersion() {
 function needSite() {
   if (!existsSync(join(site, "build.mjs"))) fail(`no website found at ${site} (use --site <path>)`);
 }
+
+// ---------- the release's notes ----------
+/** The languages a version's notes must be in, besides any other someone wrote. */
+const NOTES_LANGUAGES = ["en", "fr"];
+const NOTES_LINES = [3, 8];
+/**
+ * The notes of version `v`, by language, from src/whatIsNew.json; fails when they are not there,
+ * or not three to eight lines in English and as many in each other language.
+ */
+function notesOf(v) {
+  const name = notesFile.slice(ROOT.length + 1) || notesFile;
+  let all;
+  try {
+    all = JSON.parse(readFileSync(notesFile, "utf8"));
+  } catch (e) {
+    fail(`${name} could not be read: ${e.message}`);
+  }
+  const of = all?.[v];
+  if (!of || typeof of !== "object") fail(`no notes for ${v} in ${name}: write its lines there first (in English and French, ${NOTES_LINES.join(" to ")} lines)`);
+  for (const language of NOTES_LANGUAGES) if (!Array.isArray(of[language])) fail(`the notes of ${v} in ${name} have no "${language}" lines`);
+  const [fewest, most] = NOTES_LINES;
+  if (of.en.length < fewest || of.en.length > most) fail(`the notes of ${v} in ${name} have ${of.en.length} English lines: ${fewest} to ${most}`);
+  for (const [language, lines] of Object.entries(of)) {
+    if (!Array.isArray(lines) || lines.length !== of.en.length) fail(`the notes of ${v} in ${name}: "${language}" has not as many lines as "en" (${of.en.length})`);
+    if (lines.some((line) => typeof line !== "string" || !line.trim())) fail(`the notes of ${v} in ${name}: "${language}" has an empty line`);
+  }
+  return of;
+}
+/** What latest.json says of the version: its English lines, one a line (as 0.9.0 published them). */
+const updateNotes = (v) => notesOf(v).en.join("\n");
 
 // ---------- the version, in the places that hold it ----------
 function setVersion(file, pattern, replacement) {
@@ -328,7 +369,7 @@ function downloadsBefore(file, v, pieces) {
  * before would install itself again at each start. `signedBy`: who signed the code, written in
  * downloads.json for the website.
  */
-function layOut(v, pieces, signedBy = null) {
+function layOut(v, pieces, notes, signedBy = null) {
   const out = join(site, "releases");
   const versionDir = join(out, v);
   mkdirSync(versionDir, { recursive: true });
@@ -336,7 +377,7 @@ function layOut(v, pieces, signedBy = null) {
   const latest = sameVersion(join(out, "latest.json"), v, { version: v, notes: "", pub_date: now.toISOString().replace(/\.\d{3}Z$/, "Z"), platforms: {} });
   const before = downloadsBefore(join(out, "downloads.json"), v, pieces);
   const downloads = sameVersion(join(out, "downloads.json"), v, { version: v, date: now.toISOString().slice(0, 10), files: before });
-  if (notes) latest.notes = notes;
+  latest.notes = notes;
   const path = (name) => `/releases/${v}/${name}`;
   const keep = (file, name) => copyFileSync(file, join(versionDir, name));
   const size = (name) => statSync(join(versionDir, name)).size;
@@ -376,6 +417,7 @@ Next, in ${site}: node build.mjs, and upload dist/ with FileZilla.`);
 // ---------- commands ----------
 if (command === "prepare") {
   needVersion();
+  notesOf(version);
   setVersions();
   console.log(`
 Version ${version} set in package.json, tauri.conf.json, Cargo.toml and Cargo.lock.
@@ -384,7 +426,11 @@ Next:
   git tag v${version}
   git push origin main v${version}
 GitHub then builds the installer and signs it (Actions → Release). When the build is green:
-  node scripts/release.mjs publish ${version} --notes "What changed"`);
+  node scripts/release.mjs publish ${version}
+Its notes, from src/whatIsNew.json: node scripts/release.mjs notes ${version}`);
+} else if (command === "notes") {
+  needVersion();
+  console.log(updateNotes(version));
 } else if (command === "build") {
   if (process.platform === "darwin") buildMac(readConf().version);
   else buildInstaller(readConf().version);
@@ -396,6 +442,7 @@ GitHub then builds the installer and signs it (Actions → Release). When the bu
   needSite();
   const wanted = only ? [only] : SYSTEMS;
   if (wanted.includes("windows") && process.platform !== "win32") fail("publish checks the installer's code signature with Windows: run it on Windows");
+  const notes = updateNotes(version);
   const env = updateKeyEnv();
   const run = releaseRun(version);
   // Without --only, Windows must be there and the Mac joins when the run built it.
@@ -429,18 +476,19 @@ GitHub then builds the installer and signs it (Actions → Release). When the bu
       updateSign(update, env);
       pieces.macos = { image, update, signature: `${update}.sig` };
     }
-    layOut(version, pieces, "Alder'Hand");
+    layOut(version, pieces, notes, "Alder'Hand");
   } finally {
     rmSync(work, { recursive: true, force: true });
   }
 } else {
   needVersion();
   needSite();
+  const notes = updateNotes(version);
   const env = updateKeyEnv();
   setVersions();
   const installer = buildInstaller(version, { env, updaterArtifacts: true });
   const signatureFile = `${installer}.sig`;
   if (!existsSync(signatureFile)) fail(`no update signature next to the installer (${signatureFile})`);
-  layOut(version, { windows: { installer, signature: signatureFile } });
+  layOut(version, { windows: { installer, signature: signatureFile } }, notes);
   console.log("This installer has no code signature: Windows warns before installing it.");
 }

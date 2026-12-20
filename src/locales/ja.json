@@ -957,7 +957,9 @@
     "failed": "アップデートをインストールできませんでした：{{detail}}",
     "checkFailed": "Armarius は新しいバージョンを確認できませんでした：{{detail}}",
     "notes": "変更点",
-    "notYet": "Armarius が公開されると、アップデートはここに表示されます。"
+    "notYet": "Armarius が公開されると、アップデートはここに表示されます。",
+    "newTitle": "Armarius {{version}} の新機能",
+    "newAgain": "バージョン {{version}} の新機能"
   },
   "cover": {
     "view": "大きく表示",

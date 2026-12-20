@@ -957,7 +957,9 @@
     "failed": "未能安装更新：{{detail}}",
     "checkFailed": "Armarius 未能查找新版本：{{detail}}",
     "notes": "更新内容",
-    "notYet": "Armarius 发布后，更新会出现在这里。"
+    "notYet": "Armarius 发布后，更新会出现在这里。",
+    "newTitle": "Armarius {{version}} 新功能",
+    "newAgain": "版本 {{version}} 新功能"
   },
   "cover": {
     "view": "放大查看",
