@@ -860,7 +860,7 @@
     "toLight": "淺色主題",
     "toDark": "深色主題",
     "system": "跟隨系統",
-    "terminal": "終端機"
+    "terminal": "終端機主題"
   },
   "table": {
     "columns": "欄位",
@@ -932,7 +932,7 @@
     "kindCalibre": "calibre 書庫",
     "kindArmarius": "Armarius 書庫",
     "kindBooks": "圖書檔案",
-    "whichLook": "選哪個書櫃？"
+    "whichLook": "選哪個主題？"
   },
   "empty": {
     "library": "你的書將擺在這裡：加入圖書，或把檔案、資料夾拖到這個視窗上。",

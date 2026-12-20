@@ -1013,7 +1013,7 @@
     "toLight": "Jasny motyw",
     "toDark": "Ciemny motyw",
     "system": "Jak w systemie",
-    "terminal": "Terminal"
+    "terminal": "Motyw terminala"
   },
   "table": {
     "columns": "Kolumny",
@@ -1118,7 +1118,7 @@
     "kindCalibre": "Biblioteka calibre",
     "kindArmarius": "Biblioteka Armarius",
     "kindBooks": "Pliki książek",
-    "whichLook": "Który regał?"
+    "whichLook": "Który motyw?"
   },
   "empty": {
     "library": "Tu staną Twoje książki: dodaj je albo upuść pliki lub foldery na to okno.",

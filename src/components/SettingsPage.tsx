@@ -17,7 +17,7 @@ import { OPENINGS, keepOpening, readOpening } from "../useHomePage";
 import { addCustomTheme, composition, removeCustomTheme, storedCustomThemes, themeFile, type Theme } from "../theme";
 import { LEGACY_ID, keptWallpapers, removeWallpaper, wallpaperUrl, wallpapersReady } from "../wallpapers";
 import { WallpaperImport } from "./WallpaperImport";
-import { LOOKS, LookGallery, ThemeSample, isLook } from "./Looks";
+import { LookGallery, ThemeSample } from "./Looks";
 import {
   BUILT_IN_ORDER,
   COLUMN_ORDER,
@@ -27,7 +27,6 @@ import {
   PAINT_ORDER,
   PAINTS,
   PRESETS,
-  TERMINAL,
   WALLPAPER_ORDER,
   wallColour,
   readThemeFile,
@@ -140,17 +139,15 @@ export function SettingsPage({
 
 function LookPart({ theme, onTheme, design, onDesign }: { theme: Theme; onTheme: (theme: Theme) => void; design: Design; onDesign: (design: Design) => void }) {
   const { t } = useTranslation();
-  // opened by itself, once, when the bookcase shown is one composed there (and not closed under the hand
-  // when what is composed there turns out to be one of the looks ready made)
-  const [composing] = useState(() => !!composition(theme) && !LOOKS.some((look) => isLook(theme, look)));
   return (
     <section className="panel settings" aria-labelledby="t-look">
       <h2 id="t-look">{t("settings.parts.look")}</h2>
       <LookGallery theme={theme} onTheme={onTheme} labelledBy="t-look" />
-      <details className="look-more" open={composing}>
-        <summary>{t("settings.compose")}</summary>
-        <BookcaseComposer theme={theme} onTheme={onTheme} />
-      </details>
+      {/* (shown, not folded: the bookcases ready made of session 50 are composed here, light oak and the rest) */}
+      <h3 id="t-compose" className="settings-sub">
+        {t("settings.compose")}
+      </h3>
+      <BookcaseComposer theme={theme} onTheme={onTheme} />
       <AdvancedLooks theme={theme} onTheme={onTheme} />
 
       <h3 id="t-accent" className="settings-sub">
@@ -230,7 +227,7 @@ function LookPart({ theme, onTheme, design, onDesign }: { theme: Theme; onTheme:
   );
 }
 
-/** Under "Advanced": the terminal, the user's own themes, importing one, making one with an AI. */
+/** Under "Advanced": the user's own themes, importing one, making one with an AI (the terminal is at the head since session 57b). */
 function AdvancedLooks({ theme, onTheme }: { theme: Theme; onTheme: (theme: Theme) => void }) {
   const { t } = useTranslation();
   const [custom, setCustom] = useState(storedCustomThemes);
@@ -238,7 +235,7 @@ function AdvancedLooks({ theme, onTheme }: { theme: Theme; onTheme: (theme: Them
   const picker = useRef<HTMLInputElement>(null);
   const prompt = themePrompt(t("settings.themePromptDescribe"));
   // opened by itself, once, when the theme shown is one of those it holds
-  const [opened] = useState(() => theme === "terminal" || theme.startsWith("custom:"));
+  const [opened] = useState(() => theme.startsWith("custom:"));
 
   const importFile = async (picked: File | undefined) => {
     if (!picked) return;
@@ -287,10 +284,11 @@ function AdvancedLooks({ theme, onTheme }: { theme: Theme; onTheme: (theme: Them
   return (
     <details className="look-more" open={opened}>
       <summary>{t("settings.advanced")}</summary>
-      <div className="theme-gallery" role="radiogroup" aria-label={t("settings.advanced")}>
-        {card("terminal", TERMINAL, t("theme.terminal"), 0)}
-        {custom.map((c, i) => card(`custom:${c.id}`, c.file, c.file.name, i + 1, c.id))}
-      </div>
+      {custom.length ? (
+        <div className="theme-gallery" role="radiogroup" aria-label={t("settings.advanced")}>
+          {custom.map((c, i) => card(`custom:${c.id}`, c.file, c.file.name, i, c.id))}
+        </div>
+      ) : null}
       <div className="folder-actions">
         <button type="button" className="secondary" onClick={() => picker.current?.click()}>
           {t("settings.importTheme")}

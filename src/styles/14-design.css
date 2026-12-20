@@ -340,16 +340,6 @@
   height: 10px;
   border-radius: var(--radius-s);
 }
-/* "Follow the system": the light theme's sample, the dark one's over its lower half, cut on the slant */
-.theme-sample-split {
-  display: grid;
-}
-.theme-sample-split > .theme-sample {
-  grid-area: 1 / 1;
-}
-.theme-sample-split > .theme-sample + .theme-sample {
-  clip-path: polygon(100% 0, 100% 100%, 0 100%);
-}
 .theme-card-name {
   padding: var(--space-3) var(--space-2) var(--space-1);
   font-size: var(--text-m);
@@ -360,8 +350,21 @@
   font-size: var(--text-s);
   color: var(--muted);
 }
+/* "Follow the system", after the three themes (session 57b): quieter, a chip on a line of its own,
+   its mark the light theme's sheet and the dark one's cut on the slant */
+.looks .look-system {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+.look-system-mark {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #fffdf9 50%, #1f1d1a 50%);
+  box-shadow: 0 0 0 1px var(--line-strong);
+}
 /* the first minute's third question, at the head of the wall while the books come (session 52):
-   the eight looks smaller, on one or two lines */
+   the three themes smaller, on one line, "follow the system" under them */
 .first-look {
   margin-bottom: var(--space-8);
   padding: var(--space-6) var(--space-8);
@@ -379,7 +382,7 @@
 }
 /* (the eight on one line down to the narrowest window, 900 wide: the wall is seen under them) */
 .first-look .theme-gallery {
-  grid-template-columns: repeat(auto-fit, minmax(76px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(96px, 150px));
   gap: var(--space-4);
 }
 .first-look .theme-sample {

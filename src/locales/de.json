@@ -911,7 +911,7 @@
     "toLight": "Helles Design",
     "toDark": "Dunkles Design",
     "system": "Dem System folgen",
-    "terminal": "Terminal"
+    "terminal": "Terminal-Design"
   },
   "table": {
     "columns": "Spalten",
@@ -994,7 +994,7 @@
     "kindCalibre": "calibre-Bibliothek",
     "kindArmarius": "Armarius-Bibliothek",
     "kindBooks": "Buchdateien",
-    "whichLook": "Welches Bücherregal?"
+    "whichLook": "Welches Design?"
   },
   "empty": {
     "library": "Hier stehen bald Ihre Bücher: Fügen Sie sie hinzu, oder ziehen Sie Dateien oder Ordner auf dieses Fenster.",

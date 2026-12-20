@@ -860,7 +860,7 @@
     "toLight": "浅色主题",
     "toDark": "深色主题",
     "system": "跟随系统",
-    "terminal": "终端"
+    "terminal": "终端主题"
   },
   "table": {
     "columns": "列",
@@ -932,7 +932,7 @@
     "kindCalibre": "calibre 书库",
     "kindArmarius": "Armarius 书库",
     "kindBooks": "图书文件",
-    "whichLook": "选哪个书柜？"
+    "whichLook": "选哪个主题？"
   },
   "empty": {
     "library": "你的书将摆在这里：添加图书，或把文件、文件夹拖到这个窗口上。",

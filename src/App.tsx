@@ -139,7 +139,7 @@ function App() {
     setSort,
     setView,
   });
-  // the first minute's third question, which bookcase, asked while the books of the library chosen come
+  // the first minute's third question, which theme, asked while the books of the library chosen come
   const [firstLook, setFirstLook] = useState(false);
   // books to sort chosen from a book's page or a series
   const [sortPreset, setSortPreset] = useState<{ ids: number[]; name: string } | null>(null);

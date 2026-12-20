@@ -1,6 +1,7 @@
-// The first minute's third question (session 52 of the audit): which bookcase, asked at the head
-// of the wall while the books of the library just chosen come, each look shown at once. It can be
-// passed: Settings › Look has the same eight.
+// The first minute's third question (session 52 of the audit): which theme, asked at the head of
+// the wall while the books of the library just chosen come, each shown at once. It can be passed:
+// Settings › Look opens on the same three (and "follow the system"), the bookcase composed under
+// them (session 57b; until then this asked "which bookcase?" among eight looks).
 
 import { useTranslation } from "react-i18next";
 import type { Theme } from "../theme";

@@ -911,7 +911,7 @@
     "toLight": "Licht thema",
     "toDark": "Donker thema",
     "system": "Het systeem volgen",
-    "terminal": "Terminal"
+    "terminal": "Terminalthema"
   },
   "table": {
     "columns": "Kolommen",
@@ -994,7 +994,7 @@
     "kindCalibre": "calibre-bibliotheek",
     "kindArmarius": "Armarius-bibliotheek",
     "kindBooks": "Boekbestanden",
-    "whichLook": "Welke boekenkast?"
+    "whichLook": "Welk thema?"
   },
   "empty": {
     "library": "Hier komen je boeken te staan: voeg ze toe, of sleep bestanden of mappen naar dit venster.",

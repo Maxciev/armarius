@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 // Settings, one part at a time (session 50 of the audit): every setting there was before is found
 // in its part, and nowhere else; the links of other pages open the part they are about; Look
-// opens on the looks ready made, and one chosen is shown at once.
+// opens on the three themes (session 57b: light, dark, terminal, then "follow the system"), the
+// bookcase composed under them, and one chosen is shown at once.
 import "./testing/window";
 import { afterEach, describe, expect, it } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
@@ -46,12 +47,13 @@ function shownPart(): string | null {
 /** Every setting of today, by the part it is in: what finds it on the page. */
 const EVERY_SETTING: Record<string, { name: string; find: () => HTMLElement | null }[]> = {
   Look: [
-    { name: "the looks ready made", find: () => screen.queryByRole("radiogroup", { name: "Look" }) },
-    { name: "composing one's bookcase", find: () => screen.queryByText("Compose your bookcase") },
+    { name: "the themes", find: () => screen.queryByRole("radiogroup", { name: "Look" }) },
+    { name: "the terminal", find: () => screen.queryByRole("radio", { name: "Terminal theme" }) },
+    { name: "following the system", find: () => screen.queryByRole("radio", { name: "Follow the system" }) },
+    { name: "composing one's bookcase", find: () => screen.queryByRole("heading", { name: "Compose your bookcase" }) },
     { name: "its column", find: () => screen.queryByRole("radiogroup", { name: "Column" }) },
     { name: "its back", find: () => screen.queryByRole("radiogroup", { name: "Back" }) },
-    { name: "Advanced", find: () => screen.queryByRole("radiogroup", { name: "Advanced" }) },
-    { name: "the terminal", find: () => screen.queryByRole("radio", { name: /^Terminal/ }) },
+    { name: "Advanced", find: () => screen.queryByText("Advanced") },
     { name: "importing a theme", find: () => screen.queryByRole("button", { name: "Import a theme…" }) },
     { name: "a theme made with an AI", find: () => screen.queryByText("Make your own theme with your AI") },
     { name: "the accent", find: () => screen.queryByRole("radiogroup", { name: "Accent colour" }) },
@@ -130,7 +132,7 @@ describe("Settings, one part at a time", () => {
     await waitFor(() => expect(shownPart()).toBe("Sources"));
   });
 
-  it("opens on eight looks ready made, and shows the one chosen at once", async () => {
+  it("opens on the three themes, then following the system; the one chosen is shown at once", async () => {
     const { user } = await open();
     await user.click(nav("Settings"));
     await screen.findByRole("navigation", { name: "Settings" });
@@ -139,40 +141,63 @@ describe("Settings, one part at a time", () => {
       within(looks)
         .getAllByRole("radio")
         .map((r) => r.textContent),
-    ).toEqual(["Light theme", "Dark theme", "Follow the system", "Light oak", "Cream paper", "Walnut", "Steel", "English green leather"]);
-    await user.click(within(looks).getByRole("radio", { name: "Walnut" }));
-    expect(within(looks).getByRole("radio", { name: "Walnut" }).getAttribute("aria-checked")).toBe("true");
-    await waitFor(() => expect(localStorage.getItem("armarius.theme")).toBe("walnut"));
+    ).toEqual(["Light theme", "Dark theme", "Terminal theme", "Follow the system"]);
+    // (the five bookcases of session 50 are no longer one-click looks)
+    for (const bookcase of ["Light oak", "Cream paper", "Walnut", "Steel", "English green leather"]) expect(within(looks).queryByRole("radio", { name: bookcase })).toBeNull();
+    await user.click(within(looks).getByRole("radio", { name: "Terminal theme" }));
+    expect(within(looks).getByRole("radio", { name: "Terminal theme" }).getAttribute("aria-checked")).toBe("true");
+    await waitFor(() => expect(localStorage.getItem("armarius.theme")).toBe("terminal"));
     expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
     await user.click(within(looks).getByRole("radio", { name: "Light theme" }));
     await waitFor(() => expect(document.documentElement.getAttribute("data-theme")).toBe("light"));
-    // a bookcase composed as one ready made is that one, and what composes it stays open
-    const composer = screen.getByText("Compose your bookcase").closest("details")!;
-    await user.click(screen.getByText("Compose your bookcase"));
-    expect(composer.open).toBe(true);
-    await user.click(within(screen.getByRole("radiogroup", { name: "Column" })).getByRole("radio", { name: "Steel" }));
-    expect(within(looks).getByRole("radio", { name: "Steel" }).getAttribute("aria-checked")).toBe("true");
-    expect(composer.open).toBe(true);
+    await user.click(within(looks).getByRole("radio", { name: "Follow the system" }));
+    // ("follow the system" is kept as no theme at all)
+    await waitFor(() => expect(localStorage.getItem("armarius.theme")).toBeNull());
+    expect(within(looks).getByRole("radio", { name: "Follow the system" }).getAttribute("aria-checked")).toBe("true");
+    // the terminal is no longer under "Advanced", which holds the rest
+    expect(screen.getAllByRole("radio", { name: "Terminal theme" })).toHaveLength(1);
   });
 });
 
 describe("composing one's bookcase", () => {
-  it("is open when the bookcase shown was composed there, and stays open when it becomes one ready made", async () => {
-    localStorage.setItem("armarius.theme", "compose:birch:navy");
+  it("is shown under the themes, not folded away: a material chosen is the bookcase shown, no theme chosen then", async () => {
     const { user } = await open();
     await user.click(nav("Settings"));
     await screen.findByRole("navigation", { name: "Settings" });
-    const composer = screen.getByText("Compose your bookcase").closest("details")!;
-    expect(composer.open).toBe(true);
-    expect(within(screen.getByRole("radiogroup", { name: "Look" })).queryByRole("radio", { checked: true })).toBeNull();
+    const heading = screen.getByRole("heading", { name: "Compose your bookcase" });
+    expect(heading.closest("details")).toBeNull();
+    // under the themes
+    const looks = screen.getByRole("radiogroup", { name: "Look" });
+    expect(looks.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     await user.click(within(screen.getByRole("radiogroup", { name: "Column" })).getByRole("radio", { name: "Walnut" }));
-    await user.click(within(screen.getByRole("radiogroup", { name: "Back" })).getByRole("radio", { name: "The same wood" }));
-    expect(
-      within(screen.getByRole("radiogroup", { name: "Look" }))
-        .getByRole("radio", { name: "Walnut" })
-        .getAttribute("aria-checked"),
-    ).toBe("true");
-    expect(composer.open).toBe(true);
+    await waitFor(() => expect(localStorage.getItem("armarius.theme")).toBe("compose:walnut:same"));
+    expect(within(looks).queryByRole("radio", { checked: true })).toBeNull();
+    expect(within(screen.getByRole("radiogroup", { name: "Column" })).getByRole("radio", { name: "Walnut" }).getAttribute("aria-checked")).toBe("true");
+  });
+
+  it.each([
+    ["oak", "Light oak"],
+    ["paper", "Cream paper"],
+    ["walnut", "Walnut"],
+    ["steel", "Steel"],
+  ])("keeps the bookcase chosen before (%s): shown, its column chosen in the composer", async (theme, column) => {
+    localStorage.setItem("armarius.theme", theme);
+    const { user } = await open();
+    expect(document.documentElement.getAttribute("data-skin")).toBeTruthy();
+    await user.click(nav("Settings"));
+    await screen.findByRole("navigation", { name: "Settings" });
+    expect(localStorage.getItem("armarius.theme")).toBe(theme);
+    expect(within(screen.getByRole("radiogroup", { name: "Look" })).queryByRole("radio", { checked: true })).toBeNull();
+    expect(within(screen.getByRole("radiogroup", { name: "Column" })).getByRole("radio", { name: column }).getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("keeps the English green leather chosen before: its back chosen in the composer", async () => {
+    localStorage.setItem("armarius.theme", "english");
+    const { user } = await open();
+    await user.click(nav("Settings"));
+    await screen.findByRole("navigation", { name: "Settings" });
+    expect(localStorage.getItem("armarius.theme")).toBe("english");
+    expect(within(screen.getByRole("radiogroup", { name: "Back" })).getByRole("radio", { name: "English green leather" }).getAttribute("aria-checked")).toBe("true");
   });
 });
 

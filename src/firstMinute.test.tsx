@@ -55,12 +55,17 @@ async function onTheWall() {
   expect(await screen.findByRole("heading", { level: 1, name: "Library" })).toBeTruthy();
 }
 
-/** The third question, at the head of the wall: a bookcase chosen, shown at once. */
-async function chooseOak(click: (e: Element) => Promise<void>) {
-  const question = await screen.findByRole("region", { name: "Which bookcase?" });
-  await click(within(question).getByRole("radio", { name: "Light oak" }));
-  expect(within(question).getByRole("radio", { name: "Light oak" }).getAttribute("aria-checked")).toBe("true");
-  expect(localStorage.getItem("armarius.theme")).toBe("oak");
+/** The third question, at the head of the wall: a theme chosen, shown at once (the three of Settings › Look, session 57b). */
+async function chooseTheme(click: (e: Element) => Promise<void>) {
+  const question = await screen.findByRole("region", { name: "Which theme?" });
+  expect(
+    within(question)
+      .getAllByRole("radio")
+      .map((r) => r.textContent),
+  ).toEqual(["Light theme", "Dark theme", "Terminal theme", "Follow the system"]);
+  await click(within(question).getByRole("radio", { name: "Terminal theme" }));
+  expect(within(question).getByRole("radio", { name: "Terminal theme" }).getAttribute("aria-checked")).toBe("true");
+  expect(localStorage.getItem("armarius.theme")).toBe("terminal");
 }
 
 describe("the first minute: from the first start to the wall in three clicks", () => {
@@ -85,13 +90,13 @@ describe("the first minute: from the first start to the wall in three clicks", (
     await click(screen.getByRole("button", { name: "Use this folder" }));
     await onTheWall();
     await waitFor(() => expect(screen.getAllByRole("button", { name: /^(Read)?Book 00\d/ })).toHaveLength(6));
-    // 3. the bookcase, chosen while they come
-    await chooseOak(click);
+    // 3. the theme, chosen while they come
+    await chooseTheme(click);
     expect(clicks()).toBe(3);
     expect(backend.asked("plugin:dialog|open")).toHaveLength(0);
     // the question can be closed: Settings › Look has the same looks
-    await userEvent.click(within(screen.getByRole("region", { name: "Which bookcase?" })).getByRole("button", { name: "Close" }));
-    expect(screen.queryByRole("region", { name: "Which bookcase?" })).toBeNull();
+    await userEvent.click(within(screen.getByRole("region", { name: "Which theme?" })).getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("region", { name: "Which theme?" })).toBeNull();
   });
 
   it("a folder of loose files, chosen in the system's dialog", async () => {
@@ -104,7 +109,7 @@ describe("the first minute: from the first start to the wall in three clicks", (
     expect(await screen.findByText("4 books found in this folder.")).toBeTruthy();
     await click(screen.getByRole("button", { name: "Use this folder" }));
     await onTheWall();
-    await chooseOak(click);
+    await chooseTheme(click);
     expect(clicks()).toBe(3);
     expect(backend.asked("library_adopt")).toEqual([{ target: "D:/Downloads/books" }]);
   });
@@ -115,7 +120,7 @@ describe("the first minute: from the first start to the wall in three clicks", (
     expect(await screen.findByText("This folder is empty: a new library starts here.")).toBeTruthy();
     await click(screen.getByRole("button", { name: "Use this folder" }));
     await onTheWall();
-    await chooseOak(click);
+    await chooseTheme(click);
     expect(clicks()).toBe(3);
     expect(await screen.findByText("Your books will stand here: add them, or drop files or folders onto this window.")).toBeTruthy();
     // one "Add books…" on the page, under the sentence

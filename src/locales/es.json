@@ -962,7 +962,7 @@
     "toLight": "Tema claro",
     "toDark": "Tema oscuro",
     "system": "Seguir el sistema",
-    "terminal": "Terminal"
+    "terminal": "Tema terminal"
   },
   "table": {
     "columns": "Columnas",
@@ -1056,7 +1056,7 @@
     "kindCalibre": "Biblioteca de calibre",
     "kindArmarius": "Biblioteca de Armarius",
     "kindBooks": "Archivos de libros",
-    "whichLook": "¿Qué estantería?"
+    "whichLook": "¿Qué tema?"
   },
   "empty": {
     "library": "Aquí estarán tus libros: añádelos, o suelta archivos o carpetas sobre esta ventana.",

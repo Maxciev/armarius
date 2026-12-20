@@ -101,7 +101,7 @@
 //       proposed because calibre's settings name it (CALIBRE_CONFIG_DIRECTORY, a folder of the
 //       run's), then the loose files and an empty folder, chosen in the system's dialog (answered
 //       in the page). Each time: the clicks from the first screen to the wall (the folder, “Use
-//       this folder”, a bookcase chosen while the books come), the first book drawn and the end
+//       this folder”, a theme chosen while the books come), the first book drawn and the end
 //       after “Use this folder”, a picture at each step; <out>/first.md. More than three clicks,
 //       or a step that never comes, ends the run with the code 1.
 //
@@ -2107,13 +2107,13 @@ async function first(options) {
       })()`);
       await click(".folder-actions button.primary");
       await until(`document.querySelector(".first-look .theme-card")`);
-      await picture("which-bookcase");
-      // 3. a bookcase, chosen while the books come: light oak, the fourth (clicked in the page: the
-      // debugging port's mouse waits for the answer of a frame, which the window, once on a
-      // bookcase, does not give it; the window itself draws on)
+      await picture("which-theme");
+      // 3. a theme, chosen while the books come: the terminal, the third (since session 57b the
+      // bookcases are composed in Settings; clicked in the page, as the bookcase was: the debugging
+      // port's mouse waits for the answer of a frame, which the window, on a bookcase, did not give)
       clicks++;
-      if (!(await page.eval(`(() => { const e = document.querySelector(".first-look .theme-card:nth-child(4)"); e?.click(); return !!e; })()`))) throw new Error("no bookcase to choose");
-      await until(`document.documentElement.dataset.skin`, 10_000);
+      if (!(await page.eval(`(() => { const e = document.querySelector(".first-look .theme-card:nth-child(3)"); e?.click(); return !!e; })()`))) throw new Error("no theme to choose");
+      await until(`localStorage.getItem("armarius.theme") === "terminal"`, 10_000);
       await until(`window.__first.end !== null`, 600_000);
       await picture("the-wall");
       const t = await page.eval(`window.__first`);
@@ -2136,7 +2136,7 @@ async function first(options) {
     if (pictures.length) lines.push("", ...pictures.map((p) => `- ${p}`), "");
     await stop(s);
   }
-  lines.push("", "Clicks counted from the first screen: the folder (proposed, or the system's dialog), “Use this folder”, a bookcase. The dialog itself is answered in the page.");
+  lines.push("", "Clicks counted from the first screen: the folder (proposed, or the system's dialog), “Use this folder”, a theme. The dialog itself is answered in the page.");
   writeFileSync(join(out, "first.md"), `${lines.join("\n")}\n`);
   console.log(`written: ${join(out, "first.md")}`);
   if (failed) process.exit(1);

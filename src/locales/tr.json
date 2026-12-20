@@ -911,7 +911,7 @@
     "toLight": "Açık tema",
     "toDark": "Koyu tema",
     "system": "Sistemi izle",
-    "terminal": "Terminal"
+    "terminal": "Terminal teması"
   },
   "table": {
     "columns": "Sütunlar",
@@ -994,7 +994,7 @@
     "kindCalibre": "calibre kitaplığı",
     "kindArmarius": "Armarius kitaplığı",
     "kindBooks": "Kitap dosyaları",
-    "whichLook": "Hangi kitaplık?"
+    "whichLook": "Hangi tema?"
   },
   "empty": {
     "library": "Kitaplarınız burada duracak: onları ekleyin ya da dosya veya klasörleri bu pencereye bırakın.",
