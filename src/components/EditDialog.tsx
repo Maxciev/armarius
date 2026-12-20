@@ -4,6 +4,7 @@ import type { Book } from "../types";
 import type { BookActions } from "../bookActions";
 import { LANGUAGE_CODES, languageName } from "../sorting";
 import { Dialog } from "./Dialog";
+import { StarsChoice } from "./StarsChoice";
 import { NO_CHANGE, closeEditBooks, fieldsOf, shared, tagCounts, unchanged, type Change } from "../editBooks";
 
 /** Splits authors typed on one line: "A & B". */
@@ -178,22 +179,9 @@ export default function EditDialog({ books, actions }: { books: readonly Book[];
           </button>
         </div>
       </div>
-      <div className="book-field">
+      <div className="book-field book-field-wide">
         <span id="edit-books-rating">{t("book.rating")}</span>
-        <div className="chips" role="radiogroup" aria-labelledby="edit-books-rating">
-          {[0, 1, 2, 3, 4, 5].map((n) => (
-            <button
-              key={n}
-              type="button"
-              role="radio"
-              className={rating === null && same.rating !== null && Math.round(same.rating / 2) === n ? "chip now" : "chip"}
-              aria-checked={rating === n}
-              onClick={() => setRating(rating === n ? null : n)}
-            >
-              {n === 0 ? t("book.formRatingNone") : "★".repeat(n)}
-            </button>
-          ))}
-        </div>
+        <StarsChoice value={rating} onChange={setRating} labelledBy="edit-books-rating" unchanged now={same.rating === null ? null : Math.round(same.rating / 2)} />
       </div>
       <p className="edit-books-said book-field-wide" role="status">
         {!fields.length

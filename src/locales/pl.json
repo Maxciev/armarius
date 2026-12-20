@@ -1629,6 +1629,7 @@
     "removeTag": "Usuń",
     "keepTag": "Zostaw",
     "none": "Brak",
+    "noChange": "Bez zmian",
     "summary": "Zmieni się: {{books}} — {{fields}}",
     "nothing": "Każda książka już taka jest",
     "apply": "Zmień: {{books}}",

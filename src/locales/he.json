@@ -1569,6 +1569,7 @@
     "removeTag": "הסרה",
     "keepTag": "השארה",
     "none": "ללא",
+    "noChange": "ללא שינוי",
     "summary": "ישתנו {{books}}: {{fields}}",
     "nothing": "כל ספר כבר כך",
     "apply": "שינוי {{books}}",

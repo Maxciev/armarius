@@ -1556,6 +1556,7 @@
     "removeTag": "Retirer",
     "keepTag": "Garder",
     "none": "Aucun",
+    "noChange": "Sans changement",
     "summary": "{{books}} vont changer : {{fields}}",
     "nothing": "Chaque livre est déjà ainsi",
     "apply": "Modifier {{books}}",

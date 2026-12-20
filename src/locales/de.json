@@ -1483,6 +1483,7 @@
     "removeTag": "Entfernen",
     "keepTag": "Behalten",
     "none": "Keine",
+    "noChange": "Unverändert",
     "summary": "Ändert sich bei {{books}}: {{fields}}",
     "nothing": "Jedes Buch ist bereits so",
     "apply": "{{books}} ändern",

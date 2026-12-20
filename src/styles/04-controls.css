@@ -8,6 +8,11 @@
  * - a menu: a `.chip` that opens one (`aria-haspopup`), on the tint, with its chevron;
  * - the rest, quiet: `.secondary`, words alone, the tint under the pointer.
  * A `.chip` alone is a thing turned on or off (a filter); `.link` is words that go somewhere.
+ *
+ * They are the same on every theme (session 61): the plain themes and the bookcases differ only by
+ * the grounds they give them, the plain themes a shade of the ink over the sheet, a bookcase its
+ * panels' tint (themes.ts, `surfaceVars`), which stands on the wood as a label does. Nothing here is
+ * drawn for one theme, one material or one back: `controls.test.ts` fails on such a rule.
  */
 
 /* ---------- Content ---------- */
@@ -76,14 +81,15 @@ h2 {
   padding: var(--space-4) var(--space-6);
   border-radius: var(--radius-m);
   border: 1px solid transparent;
-  background: var(--surface);
+  /* (on a bookcase a shade of its ink over the panels' tint: a label on the wood, and still a chip
+     inside a panel or a dialog, whose ground is that tint; no line round it) */
+  background: color-mix(in srgb, var(--ink) 6%, var(--surface));
   cursor: pointer;
 }
-/* (on a bookcase a chip keeps its edge, as it had: its ground is the panel's) */
-:root[data-skin] .chip:not([aria-pressed="true"], [aria-checked="true"]) {
-  border-color: var(--line-strong);
+.chip:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ink) 11%, var(--surface));
 }
-/* (in the plain themes a chip is a shade of the ink over whatever it stands on: the sheet, a panel) */
+/* (in the plain themes a shade of the ink over whatever it stands on: the sheet, a panel) */
 :root:not([data-skin]) .chip {
   background: color-mix(in srgb, var(--ink) 6%, transparent);
 }
@@ -108,27 +114,37 @@ h2 {
 
 /* a choice between two to four chips: one track, the one chosen lifted out of it, of the sheet (a longer
    list of choices stays a row of chips, the one chosen edged in the ink) */
-/* (the track is drawn in the plain themes; on a bookcase the chips stand on the wood, as they did) */
-:root:not([data-skin]) .chips[role="radiogroup"]:not(:has(> :not(.chip), > :nth-child(5))) {
+.chips[role="radiogroup"]:not(:has(> :not(.chip), > :nth-child(5))) {
   gap: var(--space-1);
   padding: var(--space-2);
   border-radius: calc(var(--radius-m) + 2px);
   width: fit-content;
   max-width: 100%;
+}
+/* (the track: in the plain themes the ink at 8 % over the sheet or a panel; on a bookcase the panels'
+   stronger tint, with the panels' inks, the one chosen lifted out of it in the tint) */
+:root:not([data-skin]) .chips[role="radiogroup"]:not(:has(> :not(.chip), > :nth-child(5))) {
   background: color-mix(in srgb, var(--ink) 8%, transparent);
 }
-:root:not([data-skin]) .chips[role="radiogroup"]:not(:has(> :not(.chip), > :nth-child(5))) > .chip {
+:where(:root[data-skin]) .chips[role="radiogroup"]:not(:has(> :not(.chip), > :nth-child(5))):where(:not(.sidebar *)) {
+  --ink: var(--surface-ink);
+  --muted: var(--surface-muted);
+  --bg: var(--surface-page);
+  color: var(--ink);
+  background: var(--surface-2);
+}
+.chips[role="radiogroup"]:not(:has(> :not(.chip), > :nth-child(5))) > .chip {
   padding-block: var(--space-3);
   border-color: transparent;
   border-radius: calc(var(--radius-m) - 1px);
   background: transparent;
   color: var(--muted);
 }
-:root:not([data-skin]) .chips[role="radiogroup"]:not(:has(> :not(.chip), > :nth-child(5))) > .chip:hover:not(:disabled) {
+.chips[role="radiogroup"]:not(:has(> :not(.chip), > :nth-child(5))) > .chip:hover:not(:disabled) {
   background: transparent;
   color: var(--ink);
 }
-:root:not([data-skin]) .chips[role="radiogroup"]:not(:has(> :not(.chip), > :nth-child(5))) > .chip[aria-checked="true"] {
+.chips[role="radiogroup"]:not(:has(> :not(.chip), > :nth-child(5))) > .chip[aria-checked="true"] {
   border-color: transparent;
   background: var(--bg);
   box-shadow: var(--shadow-lift);
@@ -168,10 +184,12 @@ h2 {
   cursor: pointer;
 }
 
+/* (where a bookcase has panels, the accent as it reads on them: the main button stands on the wood as
+   a label does, its words on it; themes.ts, `surfaceVars`) */
 .primary {
   border: 0;
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--surface-accent, var(--accent));
+  color: var(--surface-accent-ink, var(--accent-ink));
 }
 .primary:hover:not(:disabled) {
   filter: brightness(1.08);
@@ -269,4 +287,26 @@ h2 {
 .beginning p {
   margin: 0;
   font-size: var(--text-l);
+}
+
+/* what folds open (a <details>): the application's own sign before its words, the one the wall's
+   groups fold by (`GroupedWall.tsx`), not the browser's triangle (session 61) */
+summary {
+  list-style: none;
+  cursor: pointer;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+summary::before {
+  content: "\25b8";
+  display: inline-block;
+  width: 1.2em;
+  color: var(--muted);
+}
+[dir="rtl"] summary::before {
+  content: "\25c2";
+}
+details[open] > summary::before {
+  content: "\25be";
 }

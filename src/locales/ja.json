@@ -1410,6 +1410,7 @@
     "removeTag": "外す",
     "keepTag": "残す",
     "none": "なし",
+    "noChange": "変更しない",
     "summary": "{{books}}が変わります：{{fields}}",
     "nothing": "どの本もすでにこのとおりです",
     "apply": "{{books}}を変更",
