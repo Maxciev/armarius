@@ -43,6 +43,12 @@ async function openBook(title: string, backend?: Backend) {
 
 const idOf = (backend: Backend, title: string) => backend.books.find((b) => b.title === title)!.id;
 
+/** "Organize this book…", in the menu "⋯" of a book's page (session 49). */
+async function organizeFromPage(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(within(document.querySelector<HTMLElement>(".book-side")!).getByRole("button", { name: "More actions" }));
+  await user.click(await screen.findByRole("menuitem", { name: "Organize this book…" }));
+}
+
 describe("the books chosen, organized", () => {
   it("has “Organize…” in the bar, which asks the sources about them at once", async () => {
     const { backend, user } = await open();
@@ -72,7 +78,7 @@ describe("the books chosen, organized", () => {
       refuse({ code: "cancelled", detail: "" });
       return null;
     });
-    await user.click(screen.getByRole("button", { name: "Organize this book…" }));
+    await organizeFromPage(user);
     await waitFor(() => expect(backend.asked("sort_collect")).toEqual([{ name: "Book 007", books: [idOf(backend, "Book 007")] }]));
     expect(screen.getByRole("heading", { level: 1, name: "Book 007" })).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Stop" }));
@@ -90,10 +96,10 @@ describe("a book's covers", () => {
     const { user } = await openBook("Book 002");
     const side = document.querySelector(".book-page .book-side")!;
     const change = within(side as HTMLElement).getByRole("button", { name: "Change the cover…" });
-    // right under the cover and its size, before "Read" and the rest of the column
+    // right under the cover, before "Read" and the rest of the column
     const read = within(side as HTMLElement).getByRole("button", { name: "Read" });
     expect(change.compareDocumentPosition(read) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(change.closest(".book-cover-actions")?.previousElementSibling?.className).toContain("book-cover-size");
+    expect(change.previousElementSibling?.className).toContain("cover-zoom");
     await user.click(change);
     const heading = await screen.findByRole("heading", { level: 2, name: "Cover" });
     await waitFor(() => expect(document.activeElement).toBe(heading));
@@ -105,6 +111,8 @@ describe("a book's covers", () => {
     const id = idOf(backend, "Book 002");
     backend.spares.set(id, ["extras/cover-reserve.jpg", "extras/cover-reserve-2.jpg"]);
     const { user } = await openBook("Book 002", backend);
+    // (the reserve, and deleting the cover, are with what changes it: session 49)
+    await user.click(screen.getByRole("button", { name: "Change the cover…" }));
     const spares = await screen.findByRole("heading", { name: "Covers in reserve" });
     const box = spares.parentElement!;
     await waitFor(() => expect(within(box).getAllByRole("button", { name: /^Delete · / })).toHaveLength(2));
@@ -130,7 +138,7 @@ describe("a book's covers", () => {
 describe("“My choice”", () => {
   it("shows a title of 120 letters and the number 12.5 whole", async () => {
     const { user } = await openBook("Book 004");
-    await user.click(screen.getByRole("button", { name: "Organize this book…" }));
+    await organizeFromPage(user);
     const own = await screen.findByRole("radio", { name: "Title · My choice" });
     await user.click(own);
     const title = screen.getByRole("textbox", { name: "Title" }) as HTMLTextAreaElement;

@@ -1125,7 +1125,7 @@ Made to cut the way from 0.8 to 0.9 into its sessions, on `main` at `1a661c4` (v
 | On the bookcase a book's title hangs under its shelf's board, on the back of the shelf below: it seems to belong to the books under it | the bookcase's rules, from `src/App.css:3960` | 53 (**done**) |
 | At 900 by 600 the menu shows six of its nine pages, and nothing says the others are scrolled to; the Library's buttons take two lines; the table's title, author and series are one to four letters | `Sidebar.tsx`, `BookTable.tsx:29` | 55 (**done**) |
 | Settings is 6,763 px long, eight windows, with 137 controls; the first screen is some thirty swatches | `SettingsPage.tsx` | 50 (**done**) |
-| A book's page: "Edit" and "Read" are both drawn as the main button; "Attach a file…" and "Convert" sit unaligned in the facts; a tag does nothing when clicked, though each has its page since session 36; identifiers are raw ("isbn: 978…") | `BookPage.tsx:485-515`, `:724`, `:742` | 49 |
+| A book's page: "Edit" and "Read" are both drawn as the main button; "Attach a file…" and "Convert" sit unaligned in the facts; a tag does nothing when clicked, though each has its page since session 36; identifiers are raw ("isbn: 978…") | `BookPage.tsx:485-515`, `:724`, `:742` | 49 (**done**) |
 | "To organize" offers everyone "a batch prepared outside Armarius (a folder containing “cand”)", which only the reference scripts make | `SortPage.tsx`, `sort.bridge` in the 17 languages | 51 (**done**) |
 | When a page is changed from the menu the focus falls on the body: the keyboard starts again from the top **[seen]** | `App.tsx`, `useNavigation.ts` | 56 |
 | The focus kept inside a dialog is written five times | `EditDialog`, `MergeDialog`, `TagsPage`, `WallpaperImport`, `CoverViewer` | 56 |
@@ -1199,7 +1199,7 @@ The rules:
 | 46b | The drag and the memory of the 0.8.1 built here (the maintainer's trial of 2026-12-18) (**done**, 2026-12-19; built locally again) | `tauri.conf.json`, `dragging.ts`, `gestures.ts`, `Sidebar.tsx`, `Shelves.tsx`, `src/locales/`, `window-run.mjs` | 46 |
 | 47 | The stylesheet cut by page (**done**, 2026-12-19) | `src/App.css` into `src/styles/`, its import, `named.test.ts` | 42, 45, N1, N2 |
 | 48 | The look: light theme, buttons, menu, titles (**done**, 2026-12-19: way A, "the sheet") | `src/styles/` (values, controls, menu), `Sidebar.tsx`, new icons | 47 |
-| 49 | A book's page | `BookPage.tsx`, its styles | 48 |
+| 49 | A book's page (**done**, 2026-12-19) | `BookPage.tsx`, its styles | 48 |
 | 50 | Settings (**done**, 2026-12-19) | `SettingsPage.tsx`, `ReaderPage.tsx` (the readers' colours), `Palette.tsx`, their styles | 48 |
 | 51 | "To organize" (**done**, 2026-12-19) | `SortPage.tsx`, `SortCollect.tsx`, `SortBook.tsx`, their styles | 48 |
 | 52 | The first minute | `Pages.tsx` (`Welcome`), `LibraryChooser.tsx`, `AdoptResult.tsx`, the empty pages | 50, 53 |
@@ -1378,6 +1378,9 @@ Done when: the maintainer has chosen; the pages were looked at before and after,
 - Under it all, the other volumes of the series as small covers, by the question the series' page asks.
 
 Done when: at 1,280 by 820 everything down to the summary's first lines is seen without scrolling; every action of today is at two clicks at most, in the tests; a book with nothing but a title looks finished too.
+
+**Done on 2026-12-19** (see the journal, "A book's page"). **Under the cover** "Change the cover…", then "Read" (the page's one main button) beside "⋯", then "Mark as read" and, while a reader is plugged in, "Send to" (several readers: a menu). "⋯" holds "Organize this book…", the shelves made by hand (ticked) and "New shelf…", "Show the book's folder", "Undo the last change", "Remove from the library…". **The facts** as a title page: the title with "Edit" quiet at its right, the authors, the series and its number, one line (year · publisher · language), five stars set with a click (the star set takes the rating away; the rest of the card is sent back as it was), the tags as chips opening their page (the Library filtered on the tag). **The files** in one list, each with its size and a "⋯" (show the file in its folder, "Convert to …" from that file: the panel "Convert" is gone), "Attach a file…" under them. **The summary** without a frame, folded past 700 letters ("Read on"); "Where this comes from" folded, with the identifiers by their names (ISBN, Goodreads…) and the date added. **The other volumes** of the series as small covers (the series' own question of the index), the book open marked; one opened keeps "back". **The covers**: the reserve, "Delete the cover" and what is said of the cover engine are inside "Change the cover…". A book with no cover has a plain binding with its title.
+**Done when, measured**: at 1,280 by 820 the summary's second line ends at 516 px of 810 (light, dark) and 506 of 820 (oak), in English and German; every action of 0.9's page reached in at most two clicks, in `bookPage.test.tsx` ("every action of the page, at two clicks at most"); a book with nothing but a title, in the same file. The first file 484.82 → 489.00 kB. **Not done**: the application's window (looked at in a browser on a made-up library only); a long summary seen folded on screen (held by a test); Chinese, Japanese, Korean, Arabic, Hebrew.
 
 ### 50. Settings
 

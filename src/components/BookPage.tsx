@@ -1,23 +1,72 @@
-import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
-import { BOOK_EXTENSIONS, type AttachDone, type Book, type BookDetails, type BookEdit, type Gone, type LibraryView, type OwnCovers } from "../types";
+import { BOOK_EXTENSIONS, type AttachDone, type Book, type BookDetails, type BookEdit, type BookFile, type Gone, type LibraryView, type OwnCovers, type ReaderDevice } from "../types";
 import { CoverTile, CoverViewer, type ViewCover } from "./CoverViewer";
-import { ConvertPanel } from "./ConvertPanel";
 import { CoverSharpen } from "./CoverSharpen";
-import { cycleOf, errorMessage, fmtBytes, IMAGE_EXTENSIONS, thumbUrl, type ShelfBy } from "../library";
+import { ContextMenu, type Menu, type MenuItem } from "./ContextMenu";
+import { cycleOf, errorMessage, fmtBytes, fmtIndex, IMAGE_EXTENSIONS, thumbUrl, year, type ShelfBy } from "../library";
 import { readableFormat } from "../reading";
 import { confirmFirst } from "../dialogs";
 import { say, sayFailed } from "../messages";
 import { onTurned, sayDone, sayWhat } from "../undo";
 import { sayWhereItWent } from "../libraryBin";
 import { takeDrops } from "../dropOnto";
-import type { Shelves } from "../finding";
-import { BookShelves } from "./Shelves";
-import { coverLabel, fmtPubdate, LANGUAGE_CODES, languageName, renderMessage, renderSource, safeSummary, seriesText, summaryToText, textToSummary, type CoverSearch } from "../sorting";
+import { sayPut, type Shelves } from "../finding";
+import { NameForm } from "./Shelves";
+import { usePlugged } from "../plugged";
+import { PAGE_FORMATS, useConvert } from "../useConvert";
+import { useBooksAsked } from "../asking";
+import { useLinesOf, type LineSource } from "../lines";
+import type { LibraryEvents } from "../libraryEvents";
+import { coverLabel, LANGUAGE_CODES, languageName, renderMessage, renderSource, safeSummary, seriesText, summaryToText, textToSummary, type CoverSearch } from "../sorting";
+
+/**
+ * Identifiers as their owners name them ("ISBN", "Goodreads"), not as the card keys them
+ * ("isbn: 978…"). A kind not listed is shown with its first letter raised.
+ */
+const IDENTIFIER_NAMES: Record<string, string> = {
+  isbn: "ISBN",
+  isbn10: "ISBN-10",
+  isbn13: "ISBN-13",
+  issn: "ISSN",
+  asin: "ASIN",
+  mobi_asin: "ASIN",
+  amazon: "Amazon",
+  goodreads: "Goodreads",
+  google: "Google Books",
+  openlibrary: "Open Library",
+  olid: "Open Library",
+  oclc: "OCLC",
+  lccn: "LCCN",
+  doi: "DOI",
+  bnf: "BnF",
+  ark: "BnF (ARK)",
+  isfdb: "ISFDB",
+  babelio: "Babelio",
+  noosfere: "nooSFere",
+  wikidata: "Wikidata",
+  uri: "URI",
+  url: "URL",
+};
+
+/** An identifier's kind, named. */
+export function identifierName(kind: string): string {
+  const known = IDENTIFIER_NAMES[kind.toLowerCase()];
+  return known ?? (kind ? kind[0].toUpperCase() + kind.slice(1) : kind);
+}
+
+/** A summary longer than this, in letters, is folded: its first lines, and "Read on". */
+const SUMMARY_FOLDED_OVER = 700;
+
+/** Where a menu opened by a button opens: under it. */
+function under(e: MouseEvent<HTMLElement>): Menu["at"] {
+  const box = e.currentTarget.getBoundingClientRect();
+  return { x: box.left, y: box.bottom };
+}
 
 /** Card field → the label it has elsewhere in the interface. */
 const FIELD_LABELS: Record<string, string> = {
@@ -55,6 +104,15 @@ interface Props {
   readAt?: number;
   /** The library's shelves, where it keeps some: the book is put on them from here. */
   shelves?: Shelves;
+  /** Opens a tag's page: the Library, filtered on it. */
+  onOpenTag?: (name: string) => void;
+  /** Opens the page of another book (a volume of the same series). */
+  onOpenBook?: (id: number) => void;
+  /** Sends the book to an e-reader plugged in. */
+  onSend?: (reader: ReaderDevice) => void;
+  /** Where the lines of the other volumes of the series come from, and what tells when they change. */
+  lines?: LineSource;
+  events?: LibraryEvents;
 }
 
 interface Form {
@@ -93,6 +151,9 @@ function toForm(d: BookDetails): Form {
   };
 }
 
+/** No file: what a page not read yet converts. */
+const NO_FILES: readonly BookFile[] = [];
+
 function number(text: string): number | null {
   const n = Number(text.trim().replace(",", "."));
   return text.trim() && Number.isFinite(n) ? n : null;
@@ -124,7 +185,7 @@ function toEdit(form: Form, d: BookDetails): BookEdit {
   };
 }
 
-export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onChanged, onSaved, onRemoved, onSort, onRead, readAt, shelves }: Props) {
+export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onChanged, onSaved, onRemoved, onSort, onRead, readAt, shelves, onOpenTag, onOpenBook, onSend, lines, events }: Props) {
   const { t, i18n } = useTranslation();
   const [details, setDetails] = useState<BookDetails | null>(null);
   const [cover, setCover] = useState<string | null>(null);
@@ -281,6 +342,16 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onChanged
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the stamp names the book, its version and its cover: fetched again when one changes
   }, [stamp]);
 
+  // the menu "⋯" of the book, or of one of its files, when one is open
+  const [menu, setMenu] = useState<Menu | null>(null);
+  // a shelf being named, from "New shelf…" of the menu
+  const [naming, setNaming] = useState(false);
+  // a long summary, unfolded
+  const [wholeSummary, setWholeSummary] = useState(false);
+  // (looked for while the page is shown: plugging a reader in is enough for "Send to")
+  const readers = usePlugged(true);
+  const convert = useConvert(id, details?.book.title ?? "", details?.files ?? NO_FILES, () => void reload());
+
   /** Runs a change, then shows the book as it is now. */
   const change = async (action: () => Promise<unknown>, done: string | null, gesture = true) => {
     setBusy(true);
@@ -421,6 +492,70 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onChanged
     }
   };
 
+  /**
+   * The rating set with a click on its stars; the star already set takes it away. The rest of the
+   * card is sent back as it is (its authors and tags as lists: a tag holding a comma stays whole).
+   */
+  const rate = (n: number) => {
+    const rating = n === Math.round(stars) ? 0 : n;
+    const edit: BookEdit = { ...toEdit(toForm(details), details), authors: b.authors, tags: b.tags, rating: rating || null };
+    void change(() => invoke("book_update", { id, edit }), t("book.saved"));
+  };
+
+  const setRead = () => change(() => invoke("book_set_read", { id, read: b.read !== "read" }), sayWhat({ kind: b.read === "read" ? "unread" : "read", count: 1, name: b.title }));
+
+  /** The book's menu "⋯": what is done less often than reading it. */
+  const bookMenu = (): MenuItem[] => {
+    const items: MenuItem[] = [{ key: "organize", label: t("collect.thisBook"), disabled: busy, onSelect: () => onSort(b) }];
+    if (shelves) {
+      const manual = shelves.list.filter((s) => !s.search);
+      manual.forEach((shelf, i) => {
+        const on = shelf.books.includes(id);
+        items.push({
+          key: `shelf-${shelf.id}`,
+          label: shelf.name,
+          checked: on,
+          separated: i === 0,
+          onSelect: () =>
+            void shelves.put(shelf.id, [id], !on).then((done) => {
+              if (done) sayPut(done, [id], !on);
+            }),
+        });
+      });
+      items.push({ key: "newShelf", label: t("shelves.new"), separated: manual.length === 0, onSelect: () => setNaming(true) });
+    }
+    items.push({ key: "folder", label: t("book.openFolder"), separated: true, onSelect: () => void revealItemInDir(details.folder).catch(setError) });
+    if (details.history > 0) items.push({ key: "undo", label: t("book.undo"), disabled: busy, onSelect: () => void change(() => invoke("book_undo", { id }), t("book.undone"), false) });
+    items.push({ key: "remove", label: t("book.remove"), danger: true, separated: true, disabled: busy, onSelect: () => void remove() });
+    return items;
+  };
+
+  /** A file's menu: where it lies, and what it can be converted into. */
+  const fileMenu = (f: BookFile): MenuItem[] => {
+    const sep = details.folder.includes("\\") ? "\\" : "/";
+    const items: MenuItem[] = [{ key: "show", label: t("book.showFile"), onSelect: () => void revealItemInDir(`${details.folder}${sep}${f.name}`).catch(setError) }];
+    convert.offers
+      .filter(([from]) => from === f.format)
+      .forEach(([from, to], i) =>
+        items.push({
+          key: `convert-${to}`,
+          label: t("book.convertTo", { format: to }),
+          separated: i === 0,
+          disabled: busy || convert.running,
+          // (pages rebuilt into text are to be checked; a PDF of pictures makes a CBZ as it is)
+          note: convert.running
+            ? t("work.seeBelow")
+            : to === "CBZ" && convert.pictures
+              ? t("convert.cbzInstead")
+              : PAGE_FORMATS.includes(from) && to !== "CBZ"
+                ? t("convert.pagesWarning", { format: from })
+                : undefined,
+          onSelect: () => void convert.run(from, to),
+        }),
+      );
+    return items;
+  };
+
   const field = (key: keyof Form, label: string, hint?: string, wide?: boolean) => (
     <label className={wide ? "book-field book-field-wide" : "book-field"}>
       <span>{label}</span>
@@ -450,6 +585,10 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onChanged
     ...spares.map((s) => ({ key: `spare:${s.name}`, label: t("cover.inReserve"), w: s.w, h: s.h, thumb: spareThumb(s), full: () => invoke<ArrayBuffer>("book_spare_cover", { id, name: s.name }) })),
     ...(covers?.found?.covers ?? []).map((c) => ({ key: c.key, label: coverLabel(t, c), w: c.w, h: c.h, thumb: c.thumb, full: c.full, choosable: true })),
   ];
+  // the line under the title, as a title page has it: the year, the publisher, the language
+  const edition = [year(b), details.publisher ?? "", b.languages.map(languageName).join(", ")].filter(Boolean);
+  const identifiers = Object.entries(details.identifiers);
+  const longSummary = !!details.description && summaryToText(details.description).length > SUMMARY_FOLDED_OVER;
 
   return (
     <>
@@ -469,23 +608,21 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onChanged
               <img className="book-big-cover" src={shownCover} alt="" />
             </button>
           ) : (
-            <div className="book-big-cover book-nocover" aria-hidden="true" />
+            // a book without a cover: a plain one, its title on it, as a cloth binding
+            <div className="book-big-cover book-nocover book-plain-cover" aria-hidden="true">
+              <span className="book-plain-title" dir="auto">
+                {b.title}
+              </span>
+              {b.authors[0] ? (
+                <span className="book-plain-author" dir="auto">
+                  {b.authors[0]}
+                </span>
+              ) : null}
+            </div>
           )}
-          {own?.cover ? (
-            <p className="muted small book-cover-size">
-              {coverSize(own.cover)} px{own.cover.enhancedFrom ? ` · ${t("cover.enhanced", { size: coverSize(own.cover.enhancedFrom) })}` : ""}
-            </p>
-          ) : null}
-          <div className="book-cover-actions">
-            <button type="button" className="secondary" onClick={searchCovers} disabled={busy || !!covers} aria-controls={covers ? "t-covers-panel" : undefined}>
-              {t("book.changeCover")}
-            </button>
-            {b.hasCover ? (
-              <button type="button" className="link small" onClick={() => deleteCover(null)} disabled={busy}>
-                {t("book.coverDelete")}
-              </button>
-            ) : null}
-          </div>
+          <button type="button" className="secondary book-change-cover" onClick={searchCovers} disabled={busy || !!covers} aria-controls={covers ? "t-covers-panel" : undefined}>
+            {t("book.changeCover")}
+          </button>
           {viewing !== null && viewCovers.length ? (
             <CoverViewer
               covers={viewCovers}
@@ -495,81 +632,57 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onChanged
               onClose={() => setViewing(null)}
             />
           ) : null}
-          {spares.length ? (
-            <div className="book-spare-box">
-              <h3 className="small">{t("book.spareCovers")}</h3>
-              <div className="book-spares">
-                {spares.map((spare) => (
-                  <div key={spare.name} className="book-spare">
-                    <button type="button" className="cover-zoom" onClick={() => setViewing(`spare:${spare.name}`)} aria-label={t("cover.view")} title={t("cover.view")}>
-                      <img src={spareThumb(spare)} alt="" />
-                    </button>
-                    <span className="muted small">
-                      {nf.format(spare.w)} × {nf.format(spare.h)}
-                    </span>
-                    <button type="button" className="secondary small" onClick={() => takeSpare(spare.name)} disabled={busy}>
-                      {t("book.useSpare")}
-                    </button>
-                    <button
-                      type="button"
-                      className="link small"
-                      onClick={() => deleteCover(spare.name)}
-                      disabled={busy}
-                      aria-label={`${t("cover.delete")} · ${nf.format(spare.w)} × ${nf.format(spare.h)}`}
-                    >
-                      {t("cover.delete")}
-                    </button>
-                  </div>
-                ))}
-              </div>
-              <p className="muted small">{t("book.spareHint")}</p>
+          <div className="book-do">
+            <div className="book-read">
+              <button type="button" className="primary" onClick={() => onRead(b)} disabled={!readableFormat(b)}>
+                {readAt && readAt > 0 && readAt < 1 ? t("reading.resume", { percent: new Intl.NumberFormat(i18n.language, { style: "percent" }).format(readAt) }) : t("reading.read")}
+              </button>
+              <button
+                type="button"
+                className="chip book-more"
+                aria-haspopup="menu"
+                aria-label={t("selection.more")}
+                title={t("selection.more")}
+                onClick={(e) => setMenu({ at: under(e), title: b.title, items: bookMenu() })}
+              >
+                <span aria-hidden="true">⋯</span>
+              </button>
             </div>
-          ) : null}
-          <div className="book-read">
-            <button type="button" className="primary" onClick={() => onRead(b)} disabled={!readableFormat(b)}>
-              {readAt && readAt > 0 && readAt < 1 ? t("reading.resume", { percent: new Intl.NumberFormat(i18n.language, { style: "percent" }).format(readAt) }) : t("reading.read")}
-            </button>
-            {readableFormat(b) ? null : <p className="muted small">{t("reading.cannot", { formats: b.formats.join(", ") })}</p>}
-          </div>
-          <div className="book-side-actions">
-            <button type="button" className="secondary" onClick={() => onSort(b)} disabled={busy}>
-              {t("collect.thisBook")}
-            </button>
-            {shelves ? <BookShelves shelves={shelves} books={[id]} /> : null}
-            <button type="button" className="secondary" onClick={() => revealItemInDir(details.folder).catch(setError)}>
-              {t("book.openFolder")}
-            </button>
-            <button
-              type="button"
-              className="secondary"
-              onClick={() => change(() => invoke("book_set_read", { id, read: b.read !== "read" }), sayWhat({ kind: b.read === "read" ? "unread" : "read", count: 1, name: b.title }))}
-              disabled={busy}
-            >
+            {readableFormat(b) ? null : <p className="muted small">{t("reading.cannot", { formats: b.formats.join(", ") || "—" })}</p>}
+            <button type="button" className="secondary" onClick={setRead} disabled={busy}>
               {b.read === "read" ? t("book.markUnread") : t("book.markRead")}
             </button>
-            {details.history > 0 ? (
-              <button type="button" className="secondary" onClick={() => change(() => invoke("book_undo", { id }), t("book.undone"), false)} disabled={busy}>
-                {t("book.undo")}
+            {readers.length && onSend ? (
+              <button
+                type="button"
+                className="secondary"
+                aria-haspopup={readers.length > 1 ? "menu" : undefined}
+                onClick={(e) =>
+                  readers.length === 1
+                    ? onSend(readers[0])
+                    : setMenu({ at: under(e), title: t("menu.sendTo", { name: "…" }), items: readers.map((r) => ({ key: r.root, label: r.name || t("reader.title"), onSelect: () => onSend(r) })) })
+                }
+              >
+                {t("menu.sendTo", { name: readers.length === 1 ? readers[0].name || t("reader.title") : "…" })}
               </button>
             ) : null}
-            <button type="button" className="link small" onClick={remove} disabled={busy}>
-              {t("book.remove")}
-            </button>
+            {naming && shelves ? (
+              <NameForm
+                action={t("shelves.create")}
+                onCancel={() => setNaming(false)}
+                onName={async (name) => {
+                  const shelf = await shelves.create(name, null, [id]);
+                  if (shelf) sayPut(shelf, [id], true);
+                  setNaming(false);
+                }}
+              />
+            ) : null}
           </div>
-          <CoverSharpen
-            id={id}
-            disabled={busy}
-            stamp={coverStamp}
-            onDone={() => {
-              // the cover as it was is in reserve now
-              void reload();
-              loadSpares();
-            }}
-          />
+          {menu ? <ContextMenu menu={menu} onClose={() => setMenu(null)} /> : null}
         </aside>
 
         {covers ? (
-          <section className="panel book-covers" id="t-covers-panel" aria-labelledby="t-covers" ref={coversPanel}>
+          <section className="book-covers" id="t-covers-panel" aria-labelledby="t-covers" ref={coversPanel}>
             <div className="section-head">
               <h2 id="t-covers" tabIndex={-1}>
                 {t("sort.cover")}
@@ -578,8 +691,11 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onChanged
                 {covers.searching
                   ? `${t("book.coverSearching")} ${covers.source}`
                   : covers.found?.current
-                    ? t("sort.coverCurrentSize", { size: `${nf.format(covers.found.current.w)} × ${nf.format(covers.found.current.h)}` })
-                    : ""}
+                    ? t("sort.coverCurrentSize", { size: coverSize(covers.found.current) })
+                    : own?.cover
+                      ? t("sort.coverCurrentSize", { size: coverSize(own.cover) })
+                      : ""}
+                {own?.cover?.enhancedFrom ? ` · ${t("cover.enhanced", { size: coverSize(own.cover.enhancedFrom) })}` : ""}
               </span>
             </div>
             {covers.searching ? <progress className="book-covers-progress" /> : null}
@@ -614,6 +730,12 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onChanged
               <button type="button" className="secondary" onClick={pickCover} disabled={busy}>
                 {t("book.coverFromFile")}
               </button>
+              {b.hasCover ? (
+                <button type="button" className="secondary danger" onClick={() => deleteCover(null)} disabled={busy}>
+                  {t("book.coverDelete")}
+                </button>
+              ) : null}
+              <span className="book-form-gap" />
               <button type="button" className="secondary" onClick={closeCovers} disabled={busy}>
                 {t("book.cancel")}
               </button>
@@ -624,6 +746,47 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onChanged
                 {t("book.coverUse")}
               </button>
             </div>
+            {spares.length ? (
+              <div className="book-spare-box">
+                <h3 className="small">{t("book.spareCovers")}</h3>
+                <div className="book-spares">
+                  {spares.map((spare) => (
+                    <div key={spare.name} className="book-spare">
+                      <button type="button" className="cover-zoom" onClick={() => setViewing(`spare:${spare.name}`)} aria-label={t("cover.view")} title={t("cover.view")}>
+                        <img src={spareThumb(spare)} alt="" />
+                      </button>
+                      <span className="muted small">
+                        {nf.format(spare.w)} × {nf.format(spare.h)}
+                      </span>
+                      <button type="button" className="secondary small" onClick={() => takeSpare(spare.name)} disabled={busy}>
+                        {t("book.useSpare")}
+                      </button>
+                      <button
+                        type="button"
+                        className="link small"
+                        onClick={() => deleteCover(spare.name)}
+                        disabled={busy}
+                        aria-label={`${t("cover.delete")} · ${nf.format(spare.w)} × ${nf.format(spare.h)}`}
+                      >
+                        {t("cover.delete")}
+                      </button>
+                    </div>
+                  ))}
+                </div>
+                <p className="muted small">{t("book.spareHint")}</p>
+              </div>
+            ) : null}
+            {/* what is said of the cover engine: here, where covers are chosen */}
+            <CoverSharpen
+              id={id}
+              disabled={busy}
+              stamp={coverStamp}
+              onDone={() => {
+                // the cover as it was is in reserve now
+                void reload();
+                loadSpares();
+              }}
+            />
           </section>
         ) : form ? (
           <form
@@ -684,136 +847,248 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onChanged
         ) : (
           <main className="book-main">
             <header className="book-heading">
-              <h1>
-                <bdi>{b.title}</bdi>
-              </h1>
-              <p className="book-authors">
-                {b.authors.map((author, i) => (
-                  <Fragment key={author}>
-                    {i ? ", " : ""}
-                    <button type="button" className="link" onClick={() => onOpenShelf("author", author)}>
-                      <bdi>{author}</bdi>
-                    </button>
-                  </Fragment>
-                ))}
-              </p>
-              <button type="button" className="primary" onClick={() => setForm(toForm(details))} disabled={busy}>
-                {t("book.edit")}
-              </button>
-            </header>
-            <dl className="book-facts">
-              {b.series ? (
-                <>
-                  <dt>{t("sort.fields.series")}</dt>
-                  <dd>
+              <div className="book-title-line">
+                <h1>
+                  <bdi>{b.title}</bdi>
+                </h1>
+                <button type="button" className="secondary book-edit" onClick={() => setForm(toForm(details))} disabled={busy}>
+                  {t("book.edit")}
+                </button>
+              </div>
+              {b.authors.length ? (
+                <p className="book-authors">
+                  {b.authors.map((author, i) => (
+                    <Fragment key={author}>
+                      {i ? ", " : ""}
+                      <button type="button" className="link" onClick={() => onOpenShelf("author", author)}>
+                        <bdi>{author}</bdi>
+                      </button>
+                    </Fragment>
+                  ))}
+                </p>
+              ) : null}
+              {b.series || cycle ? (
+                <p className="book-series">
+                  {b.series ? (
                     <button type="button" className="link" onClick={() => onOpenSeries(b.series!)}>
                       <bdi>{seriesText(t, b.series, b.seriesIndex)}</bdi>
                     </button>
-                  </dd>
-                </>
-              ) : null}
-              {cycle ? (
-                <>
-                  <dt>{t("sort.fields.cycle")}</dt>
-                  <dd>
+                  ) : null}
+                  {b.series && cycle ? <span aria-hidden="true"> · </span> : null}
+                  {cycle ? (
                     <button type="button" className="link" onClick={() => (b.series ? onOpenSeries(b.series, cycle.value) : onOpenShelf("cycle", cycle.value))}>
                       <bdi>{seriesText(t, cycle.value, cycle.index)}</bdi>
                     </button>
-                  </dd>
-                </>
+                  ) : null}
+                </p>
               ) : null}
-              {b.pubdate ? (
-                <>
-                  <dt>{t("sort.fields.pubdate")}</dt>
-                  <dd>{fmtPubdate(b.pubdate)}</dd>
-                </>
+              {edition.length ? (
+                <p className="book-edition">
+                  {edition.map((part, i) => (
+                    <Fragment key={i}>
+                      {i ? <span aria-hidden="true"> · </span> : null}
+                      <bdi>{part}</bdi>
+                    </Fragment>
+                  ))}
+                </p>
               ) : null}
-              {details.publisher ? (
-                <>
-                  <dt>{t("book.publisher")}</dt>
-                  <dd>
-                    <bdi>{details.publisher}</bdi>
-                  </dd>
-                </>
-              ) : null}
-              {b.languages.length ? (
-                <>
-                  <dt>{t("sort.fields.languages")}</dt>
-                  <dd>{b.languages.map(languageName).join(", ")}</dd>
-                </>
-              ) : null}
-              {stars ? (
-                <>
-                  <dt>{t("book.rating")}</dt>
-                  <dd>
-                    <span aria-hidden="true">{"★".repeat(Math.round(stars))}</span> <span className="muted">{t("book.stars", { count: stars, n: nf.format(stars) })}</span>
-                  </dd>
-                </>
-              ) : null}
-              {b.read ? (
-                <>
-                  <dt>{t("book.readingLabel")}</dt>
-                  <dd>{b.read === "read" ? `✓ ${t("book.read")}` : t("book.reading")}</dd>
-                </>
-              ) : null}
-              <dt>{t("book.files")}</dt>
-              <dd className="book-files">
-                {details.files.map((f) => (
-                  <span key={f.name} className="pill" title={f.converted ? `${f.name} — ${f.converted.engine}` : f.name}>
-                    {f.format} · {fmtBytes(f.size)}
-                    {f.converted ? ` · ${t("convert.from", { format: f.converted.from })}` : ""}
-                  </span>
-                ))}
-                {/* (a button of its own beside the formats, as "Convert": seen without being told) */}
-                <button type="button" className="chip" onClick={pickFiles} disabled={busy}>
-                  {t("attach.open")}
-                </button>
-                <ConvertPanel id={id} title={details.book.title} files={details.files} disabled={busy} onDone={() => void reload()} />
-              </dd>
-              {Object.keys(details.identifiers).length ? (
-                <>
-                  <dt>{t("book.identifiers")}</dt>
-                  <dd dir="ltr" className="book-identifiers">
-                    {Object.entries(details.identifiers)
-                      .map(([kind, value]) => `${kind}: ${value}`)
-                      .join(" · ")}
-                  </dd>
-                </>
-              ) : null}
-            </dl>
-            {b.tags.length ? (
-              <div className="pills">
-                {b.tags.map((tag) => (
-                  <span key={tag} className="pill">
-                    <bdi>{tag}</bdi>
-                  </span>
+              <div className="book-rating" role="radiogroup" aria-label={t("book.rating")}>
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    role="radio"
+                    className="book-star"
+                    aria-checked={Math.round(stars) === n}
+                    aria-label={t("book.stars", { count: n, n: nf.format(n) })}
+                    title={t("book.stars", { count: n, n: nf.format(n) })}
+                    data-on={n <= Math.round(stars) || undefined}
+                    onClick={() => rate(n)}
+                    disabled={busy}
+                  >
+                    <span aria-hidden="true">{n <= Math.round(stars) ? "★" : "☆"}</span>
+                  </button>
                 ))}
               </div>
-            ) : null}
-            <section className="panel" aria-labelledby="t-summary">
-              <h2 id="t-summary">{t("sort.fields.comments")}</h2>
-              {details.description ? (
-                <div className="book-summary" dir="auto" dangerouslySetInnerHTML={{ __html: safeSummary(details.description) }} />
-              ) : (
-                <p className="muted">{t("book.noSummary")}</p>
-              )}
-            </section>
-            {sources.length ? (
-              <section className="panel" aria-labelledby="t-sources">
-                <h2 id="t-sources">{t("book.sources")}</h2>
-                <ul className="book-sources">
-                  {sources.map(([name, source]) => (
-                    <li key={name}>
-                      <span>{t(FIELD_LABELS[name])}</span> <span className="muted">— {renderSource(t, source)}</span>
+              {b.tags.length ? (
+                <ul className="book-tags" aria-label={t("sort.fields.tags")}>
+                  {b.tags.map((tag) => (
+                    <li key={tag}>
+                      {onOpenTag ? (
+                        <button type="button" className="chip book-tag" onClick={() => onOpenTag(tag)}>
+                          <bdi>{tag}</bdi>
+                        </button>
+                      ) : (
+                        <span className="chip book-tag">
+                          <bdi>{tag}</bdi>
+                        </span>
+                      )}
                     </li>
                   ))}
                 </ul>
+              ) : null}
+            </header>
+
+            <section className="book-files" aria-labelledby="t-files">
+              <h2 id="t-files" className="book-part-head">
+                {t("book.files")}
+              </h2>
+              {details.files.length ? (
+                <ul className="book-file-list">
+                  {details.files.map((f) => (
+                    <li key={f.name} className="book-file" title={f.converted ? `${f.name} — ${f.converted.engine}` : f.name}>
+                      <strong className="book-file-format">{f.format}</strong>
+                      <span className="book-file-size">{fmtBytes(f.size)}</span>
+                      <span className="muted small book-file-from">{f.converted ? t("convert.from", { format: f.converted.from }) : ""}</span>
+                      <button
+                        type="button"
+                        className="chip book-more"
+                        aria-haspopup="menu"
+                        aria-label={`${t("selection.more")} · ${f.format}`}
+                        title={t("selection.more")}
+                        onClick={(e) => setMenu({ at: under(e), title: `${f.format} · ${fmtBytes(f.size)}`, items: fileMenu(f) })}
+                      >
+                        <span aria-hidden="true">⋯</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              <button type="button" className="secondary book-attach" onClick={pickFiles} disabled={busy}>
+                {t("attach.open")}
+              </button>
+            </section>
+
+            {details.description ? (
+              <section className="book-summary-part" aria-labelledby="t-summary">
+                <h2 id="t-summary" className="book-part-head">
+                  {t("sort.fields.comments")}
+                </h2>
+                <div
+                  id="t-summary-text"
+                  className="book-summary"
+                  data-folded={(longSummary && !wholeSummary) || undefined}
+                  dir="auto"
+                  dangerouslySetInnerHTML={{ __html: safeSummary(details.description) }}
+                />
+                {longSummary ? (
+                  <button type="button" className="link small book-summary-more" aria-expanded={wholeSummary} aria-controls="t-summary-text" onClick={() => setWholeSummary((w) => !w)}>
+                    {wholeSummary ? t("book.summaryLess") : t("book.summaryMore")}
+                  </button>
+                ) : null}
               </section>
             ) : null}
-            {addedOn ? <p className="muted small">{t("book.added", { date: addedOn })}</p> : null}
+
+            {sources.length || identifiers.length || addedOn ? (
+              <details className="book-about">
+                <summary>{t("book.sources")}</summary>
+                {sources.length ? (
+                  <ul className="book-sources">
+                    {sources.map(([name, source]) => (
+                      <li key={name}>
+                        <span>{t(FIELD_LABELS[name])}</span> <span className="muted">— {renderSource(t, source)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+                {identifiers.length ? (
+                  <dl className="book-identifiers">
+                    {identifiers.map(([kind, value]) => (
+                      <Fragment key={kind}>
+                        <dt>{identifierName(kind)}</dt>
+                        <dd dir="ltr">{value}</dd>
+                      </Fragment>
+                    ))}
+                  </dl>
+                ) : null}
+                {addedOn ? <p className="muted small">{t("book.added", { date: addedOn })}</p> : null}
+              </details>
+            ) : null}
+
+            {b.series && lines && events ? <SeriesVolumes lib={lib} series={b.series} book={b} lines={lines} events={events} onOpenBook={onOpenBook} onOpenSeries={onOpenSeries} /> : null}
           </main>
         )}
       </div>
     </>
   );
 }
+
+/**
+ * The other volumes of the book's series, as small covers, in the series' order: the question the
+ * series' page asks of the index (`useSeriesPage.ts`). Shown when the library holds more than this one.
+ */
+function SeriesVolumes({
+  lib,
+  series,
+  book,
+  lines,
+  events,
+  onOpenBook,
+  onOpenSeries,
+}: {
+  lib: LibraryView;
+  series: string;
+  book: Book;
+  lines: LineSource;
+  events: LibraryEvents;
+  onOpenBook?: (id: number) => void;
+  onOpenSeries: (name: string) => void;
+}) {
+  const { i18n } = useTranslation();
+  const ids = useBooksAsked(true, lib, { series }, "series", false, i18n.language, events);
+  const shown = useLinesOf(lines, ids ?? NO_IDS);
+  useEffect(() => {
+    if (ids?.length) lines.need(ids, "volumes");
+  });
+  if (!ids || ids.length < 2) return null;
+  return (
+    <section className="book-volumes" aria-labelledby="t-volumes">
+      <h2 id="t-volumes" className="book-part-head">
+        <button type="button" className="link" onClick={() => onOpenSeries(series)}>
+          <bdi>{series}</bdi>
+        </button>
+      </h2>
+      <ol className="book-volume-list">
+        {ids.map((volumeId) => {
+          const volume = volumeId === book.id ? book : shown.get(volumeId);
+          const thumb = volume ? thumbUrl(lib, volume) : null;
+          const number = volume ? fmtIndex(volume.seriesIndex) : "";
+          const here = volumeId === book.id;
+          const face = thumb ? (
+            <img src={thumb} alt="" loading="lazy" />
+          ) : (
+            <span className="book-volume-plain" dir="auto">
+              {volume?.title ?? ""}
+            </span>
+          );
+          return (
+            <li key={volumeId} className="book-volume" data-here={here || undefined}>
+              {here ? (
+                <span className="book-volume-cover" aria-current="page" title={volume?.title}>
+                  {face}
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  className="book-volume-cover"
+                  onClick={() => onOpenBook?.(volumeId)}
+                  disabled={!onOpenBook}
+                  title={volume?.title}
+                  aria-label={volume ? `${number ? `${number}. ` : ""}${volume.title}` : "…"}
+                >
+                  {face}
+                </button>
+              )}
+              <span className="small muted book-volume-number" aria-hidden="true">
+                {number}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}
+
+/** No book: what a series not asked yet holds. */
+const NO_IDS: readonly number[] = [];

@@ -898,8 +898,9 @@ describe("what is being done, in one place", () => {
     await orderBy(user, "Title");
     await user.click(cover("Book 003"));
     const book = container.querySelector<HTMLElement>(".book-layer")!;
-    await user.click(await within(book).findByText("Convert"));
-    await user.click(within(book).getByRole("button", { name: "AZW3" }));
+    // (in the menu of the file it is made from: session 49)
+    await user.click(await within(book).findByRole("button", { name: "More actions · EPUB" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Convert to AZW3" }));
     await act(() => backend.emit("book-convert", [3, 40]));
     expect(within(underWay()).getByText("Converting into AZW3")).toBeTruthy();
     expect(within(underWay()).getByText("Book 003")).toBeTruthy();

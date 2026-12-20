@@ -10,6 +10,10 @@ import { sayDone } from "../undo";
 import type { useLibrary } from "../useLibrary";
 import type { useReadingTabs } from "../useReadingTabs";
 import type { View } from "../view";
+import type { ReaderDevice } from "../types";
+import type { LineSource } from "../lines";
+import type { LibraryEvents } from "../libraryEvents";
+import { useTagOpening, type TagOpening } from "../useTagsPage";
 import { BookPage } from "./BookPage";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { BookReader } from "./Pages";
@@ -31,11 +35,18 @@ interface BookLayerProps {
   shelves: Shelves;
   /** Where the book was left in its reading. */
   readAt: number | undefined;
+  /** What a tag opened sets on the Library page. */
+  library: TagOpening;
+  /** Sends books to an e-reader plugged in. */
+  send: (ids: number[], reader: ReaderDevice) => void;
+  lines: LineSource;
+  events: LibraryEvents;
 }
 
 /** A book's page, over the page it was opened from. */
-export function BookLayer({ lib, view, leaveTo, setView, setQuery, changeBooks, dropBooks, startSort, readBook, shelves, readAt }: BookLayerProps) {
+export function BookLayer({ lib, view, leaveTo, setView, setQuery, changeBooks, dropBooks, startSort, readBook, shelves, readAt, library, send, lines, events }: BookLayerProps) {
   const { t } = useTranslation();
+  const openTag = useTagOpening(library, setView);
   return (
     <div className="content book-layer">
       <ErrorBoundary key={view.id} onBack={() => leaveTo(view.back)}>
@@ -58,6 +69,12 @@ export function BookLayer({ lib, view, leaveTo, setView, setQuery, changeBooks, 
           onRead={readBook}
           shelves={shelves}
           readAt={readAt}
+          onOpenTag={openTag}
+          // (another volume of the series: "back" still leads where this page was opened from)
+          onOpenBook={(id) => setView({ kind: "book", id, back: view.back })}
+          onSend={(reader) => send([view.id], reader)}
+          lines={lines}
+          events={events}
           onRemoved={(title) => {
             void sayDone(t("book.removed", { title }));
             dropBooks([view.id]);

@@ -222,7 +222,8 @@
     .palette-item,
     .queue-item,
     .edit-tag,
-    .convert-panel summary,
+    .book-plain-cover,
+    .book-volume-plain,
     .lane-empty,
     kbd
   ):where(:not(.sidebar *)) {

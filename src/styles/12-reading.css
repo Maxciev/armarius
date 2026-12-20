@@ -357,15 +357,7 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-/* "Read", on a book's page and next to each of two books that look the same */
-.book-read {
-  display: grid;
-  gap: var(--space-3);
-  max-width: 280px;
-}
-.book-read p {
-  margin: 0;
-}
+/* "Read" next to each of two books that look the same */
 .dup-read {
   justify-self: start;
   align-self: flex-start;

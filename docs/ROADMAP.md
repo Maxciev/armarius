@@ -99,7 +99,7 @@ Then what the review found:
 No new field of work. The pages there are become as clear as the Series page and as handsome as the bookcase promises, in a window of any size, with or without a mouse. Done when a person who has never seen Armarius chooses a bookcase, opens their books and finds their way without reading a line of help. Four parts; the sessions are in the [audit](AUDIT.md).
 
 1. **One look, chosen once** (48, done). The light theme, the buttons and the menu redrawn, in the stylesheet cut by page (`src/styles/`, session 47). The maintainer chose on pictures (2026-12-19) the page as a sheet of paper laid on a desk; everything after stands on it.
-2. **The four places that are not simple** (49 to 52). A book's page, Settings, "To organize", the first minute.
+2. **The four places that are not simple** (49 to 52). A book's page (done, session 49), Settings, "To organize", the first minute.
 3. **The bookcase, and the covers** (53, 54, done). Every word readable on wood and wallpaper, its inks chosen against the grain as it is drawn, the titles under the cover and before the board (done, session 53); covers sharp on a dense screen (done, session 54).
 4. **For everyone** (55, 56). Narrow windows (done, session 55); the keyboard, the screen readers, the system's contrast; a little movement.
 
@@ -126,7 +126,6 @@ Done in the code, checked in a browser or on made-up libraries (the journal has 
 
 ### Simpler (0.9)
 
-- A book's page: one main button, the rest in a menu; the facts as a title page has them (session 49).
 - The first minute: where are your books, what Armarius found, which bookcase (52).
 
 ### Seen and reached by everyone (0.9)

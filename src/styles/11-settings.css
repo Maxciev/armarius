@@ -21,10 +21,6 @@
   margin: 0;
   padding-inline-start: var(--space-10);
 }
-.book-authors .link,
-.book-facts .link {
-  font: inherit;
-}
 
 /* Settings: the list of its parts at the side, one part shown beside it */
 .settings-layout {

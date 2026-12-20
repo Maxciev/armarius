@@ -1,90 +1,349 @@
 /* A book's page (its cover, "Change the cover…", its facts), a page that failed, light and dark, then the library as a table. */
 
-/* ---- One book ---- */
+/* ---- One book (session 49: drawn again) ----
+   At the left the cover, what changes it, and what is done with the book: "Read" the main
+   button, "Mark as read", "Send to" while a reader is plugged in, the rest in "⋯". At the right
+   the book as a title page reads: title, author, series, one line (year, publisher, language),
+   the rating set with a click, the tags; then its files, its summary, where it comes from
+   (folded), and the other volumes of its series. */
 .book-page {
   display: grid;
-  grid-template-columns: minmax(180px, 280px) minmax(0, 1fr);
-  gap: var(--space-12) var(--space-16);
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: var(--space-12) var(--space-20);
   align-items: start;
 }
-@media (max-width: 760px) {
+@media (max-width: 1000px) {
   .book-page {
-    grid-template-columns: 1fr;
+    grid-template-columns: 160px minmax(0, 1fr);
+    gap: var(--space-10) var(--space-12);
   }
 }
 .book-side {
   display: grid;
-  gap: var(--space-6);
-}
-.book-big-cover {
-  width: 100%;
-  max-width: 280px;
-  aspect-ratio: 2 / 3;
-  object-fit: contain;
-  object-position: top;
-  border-radius: var(--radius-m);
-}
-.book-side-actions {
-  display: grid;
   gap: var(--space-4);
-  justify-items: stretch;
-  max-width: 280px;
-}
-/* "Change the cover…" by the cover it changes, "Delete the cover" beside it */
-.book-cover-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3) var(--space-6);
-  max-width: 280px;
-}
-.book-cover-actions .secondary {
-  margin-top: 0;
-}
-.book-main {
-  display: grid;
-  gap: var(--space-8);
   min-width: 0;
 }
-.book-heading {
+.book-side > .cover-zoom {
+  width: 100%;
+}
+.book-big-cover {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-s);
+  box-shadow: var(--shadow-cover);
+}
+/* a book without a cover: a plain binding, its title on it */
+.book-plain-cover {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-6);
+  aspect-ratio: 2 / 3;
+  padding: var(--space-10) var(--space-8);
+  border: 0;
+  background: var(--surface-2);
+  color: var(--ink);
+  text-align: center;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.book-plain-title {
+  font-family: var(--font-title);
+  font-size: var(--text-xl);
+  font-weight: 600;
+  line-height: 1.25;
+}
+.book-plain-author {
+  color: var(--muted);
+  font-size: var(--text-m);
+}
+.book-change-cover {
+  justify-self: center;
+  margin-top: 0;
+  font-size: var(--text-m);
+}
+.book-do {
   display: grid;
   gap: var(--space-2);
-  justify-items: start;
+  margin-top: var(--space-4);
 }
-.book-heading h1 {
+.book-do > .secondary {
+  margin-top: 0;
+  text-align: start;
+}
+.book-do p {
   margin: 0;
 }
-.book-authors {
-  margin: 0 0 var(--space-3);
-  font-size: var(--text-xl);
+.book-read {
+  display: flex;
+  gap: var(--space-3);
 }
-.book-facts {
-  margin: 0;
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  gap: var(--space-3) var(--space-10);
+.book-read .primary {
+  flex: 1;
+  min-width: 0;
 }
-.book-facts dt {
-  color: var(--muted);
+.book-more {
+  flex: none;
+  justify-content: center;
+  padding-inline: var(--space-5);
+  font-weight: 600;
 }
-.book-facts dd {
-  margin: 0;
+.book-do .shelf-name {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-3);
-  align-items: center;
 }
-.book-identifiers {
-  font-size: var(--text);
+.book-do .shelf-name input {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
+.book-main {
+  display: grid;
+  gap: var(--space-14);
+  min-width: 0;
+  align-content: start;
+}
+.book-heading {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+}
+.book-title-line {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-8);
+  width: 100%;
+}
+.book-title-line h1 {
+  margin: 0;
+  font-size: var(--title);
   overflow-wrap: anywhere;
+}
+.book-edit {
+  flex: none;
+  margin-top: var(--space-1);
+}
+.book-authors {
+  margin: 0;
+  font-size: var(--text-xl);
+}
+.book-series {
+  margin: 0;
+  font-size: var(--text-l);
+}
+.book-authors .link,
+.book-series .link {
+  font: inherit;
+}
+.book-edition {
+  margin: 0;
+  color: var(--muted);
+}
+/* the rating: five stars, set with a click (the one set takes it away) */
+.book-rating {
+  display: flex;
+  margin-inline-start: calc(-1 * var(--space-2));
+}
+.book-star {
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-s);
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--text-xl);
+  line-height: 1.2;
+  cursor: pointer;
+}
+.book-star[data-on] {
+  color: var(--accent);
+}
+.book-star:disabled {
+  cursor: default;
+}
+.book-star:focus-visible {
+  outline: 2px solid var(--accent);
+}
+.book-tags {
+  list-style: none;
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.book-tag {
+  padding: var(--space-1) var(--space-5);
+  font-size: var(--text-m);
+}
+span.book-tag {
+  cursor: default;
+}
+
+/* a part of the page: its files, its summary, the series */
+.book-part-head {
+  margin: 0 0 var(--space-4);
+  font-family: var(--font-ui);
+  font-size: var(--text-m);
+  font-weight: 600;
+  color: var(--muted);
+}
+.book-files {
+  display: grid;
+  justify-items: start;
+}
+.book-file-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: min(100%, 30rem);
+}
+.book-file {
+  display: grid;
+  grid-template-columns: 5.5em 6em minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-6);
+  padding-block: var(--space-2);
+  border-bottom: 1px solid var(--line);
+}
+.book-file-size {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.book-file-from {
+  margin: 0;
+}
+.book-file .book-more {
+  padding-block: var(--space-1);
+}
+.book-attach {
+  margin-top: var(--space-3);
+  margin-inline-start: calc(-1 * var(--space-5));
+}
+
+.book-summary-part {
+  display: grid;
+  justify-items: start;
+}
+.book-summary {
+  max-width: 42rem;
+  line-height: 1.55;
 }
 .book-summary p {
   margin: 0 0 var(--space-6);
+}
+.book-summary > :last-child {
+  margin-bottom: 0;
+}
+/* a long summary folded: its first lines, fading */
+.book-summary[data-folded] {
+  max-height: 9lh;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, #000 65%, transparent);
+  mask-image: linear-gradient(to bottom, #000 65%, transparent);
+}
+.book-summary-more {
+  margin-top: var(--space-3);
+}
+
+.book-about > summary {
+  width: fit-content;
+  color: var(--muted);
+  cursor: pointer;
+}
+.book-about[open] {
+  display: grid;
+  gap: var(--space-6);
 }
 .book-sources {
   margin: 0;
   padding-inline-start: var(--space-10);
 }
+.book-identifiers {
+  margin: 0;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-2) var(--space-10);
+}
+.book-identifiers dt {
+  color: var(--muted);
+}
+.book-identifiers dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* the other volumes of the series, small */
+.book-volume-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8) var(--space-6);
+}
+.book-volume {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  width: 64px;
+}
+.book-volume-cover {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-s);
+  background: none;
+  line-height: 0;
+  cursor: pointer;
+}
+.book-volume-cover img,
+.book-volume-plain {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border-radius: var(--radius-s);
+  box-shadow: var(--shadow-small);
+}
+.book-volume-cover:hover img {
+  filter: brightness(1.07);
+}
+.book-volume-cover:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.book-volume-plain {
+  display: flex;
+  align-items: center;
+  padding: var(--space-2);
+  background: var(--surface-2);
+  color: var(--ink);
+  font-size: var(--text-xs);
+  line-height: 1.2;
+  text-align: center;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+/* the book whose page this is, among them */
+.book-volume[data-here] .book-volume-cover {
+  cursor: default;
+}
+.book-volume[data-here] img,
+.book-volume[data-here] .book-volume-plain {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.book-volume-number {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* typing the card by hand ("Edit"), and choosing a cover */
 .book-form {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -115,12 +374,18 @@
 }
 .book-form-actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--space-5);
+}
+/* (what acts on the cover in use at the start, what is chosen at the end) */
+.book-form-gap {
+  flex: 1;
 }
 
 .book-covers {
   display: grid;
+  min-width: 0;
   gap: var(--space-7);
   align-content: start;
 }

@@ -488,13 +488,6 @@
 .cover-made {
   color: var(--accent);
 }
-.book-side > .cover-zoom {
-  width: 100%;
-  max-width: 280px;
-}
-.book-cover-size {
-  margin: 0;
-}
 
 /* covers in large, over the whole window */
 .viewer {
