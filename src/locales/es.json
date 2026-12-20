@@ -1,4 +1,12 @@
 {
+  "licences": {
+    "title": "Licencias",
+    "free": "Armarius es software libre, bajo la GPL, versión 3 (GPL-3.0). Su código fuente:",
+    "show": "Ver las licencias",
+    "reading": "Leyendo…",
+    "close": "Cerrar",
+    "notRead": "No se pudieron leer las licencias"
+  },
   "nav": {
     "main": "Navegación principal",
     "home": "Inicio",
