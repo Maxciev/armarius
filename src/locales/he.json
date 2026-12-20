@@ -1103,7 +1103,9 @@
     "failed": "לא ניתן היה להתקין את העדכון: {{detail}}",
     "checkFailed": "Armarius לא הצליח לחפש גרסה חדשה: {{detail}}",
     "notes": "מה משתנה",
-    "notYet": "העדכונים יופיעו כאן כאשר Armarius יפורסם."
+    "notYet": "העדכונים יופיעו כאן כאשר Armarius יפורסם.",
+    "newTitle": "מה חדש ב-Armarius {{version}}",
+    "newAgain": "מה חדש בגרסה {{version}}"
   },
   "cover": {
     "view": "הצגה בגדול",

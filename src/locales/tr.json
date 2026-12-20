@@ -1030,7 +1030,9 @@
     "failed": "Güncelleme yüklenemedi: {{detail}}",
     "checkFailed": "Armarius yeni bir sürüm olup olmadığına bakamadı: {{detail}}",
     "notes": "Neler değişiyor",
-    "notYet": "Armarius yayımlandığında güncellemeler burada görünecek."
+    "notYet": "Armarius yayımlandığında güncellemeler burada görünecek.",
+    "newTitle": "Armarius {{version}} ile gelen yenilikler",
+    "newAgain": "{{version}} sürümündeki yenilikler"
   },
   "cover": {
     "view": "Daha büyük gör",

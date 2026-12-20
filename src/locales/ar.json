@@ -1282,7 +1282,9 @@
     "failed": "تعذّر تثبيت التحديث: {{detail}}",
     "checkFailed": "تعذّر على Armarius البحث عن إصدار جديد: {{detail}}",
     "notes": "ما الذي يتغيّر",
-    "notYet": "ستظهر التحديثات هنا عند نشر Armarius."
+    "notYet": "ستظهر التحديثات هنا عند نشر Armarius.",
+    "newTitle": "ما الجديد في Armarius {{version}}",
+    "newAgain": "ما الجديد في الإصدار {{version}}"
   },
   "cover": {
     "view": "عرض بحجم أكبر",
