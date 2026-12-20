@@ -359,7 +359,7 @@
 .look-system-mark {
   width: 14px;
   height: 14px;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: linear-gradient(135deg, #fffdf9 50%, #1f1d1a 50%);
   box-shadow: 0 0 0 1px var(--line-strong);
 }

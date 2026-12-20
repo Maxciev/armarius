@@ -408,10 +408,16 @@ export function BookReader({ book, place, look, onLook, onPlace, onBookChanged, 
     <div className="reading">
       <header className="reading-bar">
         <div className="reading-tools">
-          <button type="button" className="secondary" aria-pressed={panel === "contents"} onClick={(e) => {
+          <button
+            type="button"
+            className="secondary"
+            aria-pressed={panel === "contents"}
+            onClick={(e) => {
               panelOpener.current = e.currentTarget;
               setPanel((open) => (open === "contents" ? null : "contents"));
-            }} disabled={status !== "ready"}>
+            }}
+            disabled={status !== "ready"}
+          >
             {t("reading.contents")}
           </button>
           {canBack ? (
@@ -432,10 +438,15 @@ export function BookReader({ book, place, look, onLook, onPlace, onBookChanged, 
           ) : null}
         </p>
         <div className="reading-tools">
-          <button type="button" className="secondary" aria-pressed={panel === "look"} onClick={(e) => {
+          <button
+            type="button"
+            className="secondary"
+            aria-pressed={panel === "look"}
+            onClick={(e) => {
               panelOpener.current = e.currentTarget;
               setPanel((open) => (open === "look" ? null : "look"));
-            }}>
+            }}
+          >
             {t("reading.look")}
           </button>
           {full ? null : (

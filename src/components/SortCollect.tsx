@@ -2,12 +2,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { invoke } from "@tauri-apps/api/core";
-import { listen } from "@tauri-apps/api/event";
 import type { Book, LibraryView } from "../types";
 import { errorMessage, normalize, searchText, thumbUrl, wideMatch, type SearchText } from "../library";
 import { askIndex } from "../asking";
 import type { Filters } from "../finding";
-import { seriesText, type ReviewBatch } from "../sorting";
+import { seriesText } from "../sorting";
+import { collecting, startCollect, stopCollect, takeEnded, useCollecting } from "../collecting";
 import { sayFailed } from "../messages";
 import { BOXES, useTicking } from "../useTicking";
 
@@ -47,7 +47,6 @@ interface Props {
   toOrganize: number | null;
   /** Books already chosen elsewhere (a book's page, a series), and the batch's name. */
   initial?: { ids: number[]; name: string } | null;
-  onDone: (batch: ReviewBatch) => void;
   onBack: () => void;
 }
 
@@ -56,15 +55,18 @@ interface Props {
  * chosen elsewhere (the books chosen, a book's page, a series, the books just added) are asked
  * about at once, with the progress and the Stop: the page that chooses books is shown when none
  * was chosen, or when that asking was stopped or failed (the books ticked, to be asked again).
+ * The asking itself is kept outside the page (`collecting.ts`): left for the Library and come
+ * back to, the page shows it where it is; the batch it ends with is opened by `SortPage`.
  */
-export function SortCollect({ lib, toOrganize, initial, onDone, onBack }: Props) {
+export function SortCollect({ lib, toOrganize, initial, onBack }: Props) {
   const { t, i18n } = useTranslation();
   const today = useMemo(() => new Intl.DateTimeFormat(i18n.language, { dateStyle: "long" }).format(new Date()), [i18n.language]);
   const [name, setName] = useState(() => initial?.name || t("collect.defaultName", { date: today }));
   const [query, setQuery] = useState("");
   const [picked, setPicked] = useState<Set<number>>(() => new Set(initial?.ids ?? []));
-  const [running, setRunning] = useState<{ done: number; total: number; title: string; left: string } | null>(null);
-  const [stopping, setStopping] = useState(false);
+  const { run, ended } = useCollecting();
+  const running = run ? { done: run.done, total: run.total, title: run.title, left: timeLeft(t, i18n.language, run.started, run.at, run.done, run.total) } : null;
+  const stopping = !!run?.stopping;
   const [error, setError] = useState<unknown>(null);
   // the books chosen elsewhere are being asked about: the choosing is not shown meanwhile
   const [direct, setDirect] = useState(() => !!initial?.ids.length);
@@ -196,43 +198,37 @@ export function SortCollect({ lib, toOrganize, initial, onDone, onBack }: Props)
   // a box ticked alone, or with Shift every row from the last one clicked (the arrows too)
   const ticking = useTicking(picked, setPicked, shownIds);
 
-  const start = async () => {
+  const start = () => {
     if (!picked.size) return;
     setError(null);
-    setStopping(false);
-    setRunning({ done: 0, total: picked.size, title: "", left: "" });
-    const started = Date.now();
-    // Several books are asked about at once: the line counts those finished and names the one
-    // that last moved ("" when a book has just finished: the name shown stays).
-    const unlisten = await listen<[number, number, string]>("sort-collect", (e) => {
-      const [done, total, title] = e.payload;
-      setRunning((was) => ({ done, total, title: title || was?.title || "", left: timeLeft(t, i18n.language, started, Date.now(), done, total) }));
-    });
-    try {
-      onDone(await invoke<ReviewBatch>("sort_collect", { name: name.trim() || t("collect.defaultName", { date: today }), books: [...picked] }));
-    } catch (e) {
-      setError(e);
-      // stopped or failed: the books stay ticked on the page that chooses them
-      setDirect(false);
-    } finally {
-      unlisten();
-      setRunning(null);
-    }
+    void startCollect(name.trim() || t("collect.defaultName", { date: today }), [...picked]);
   };
-  // the books chosen elsewhere: asked about as the page opens (once, the second drawing of a test aside)
+  // the books chosen elsewhere: asked about as the page opens (once, the second drawing of a test
+  // aside; not again when the page is come back to while they are, or once they were)
   useEffect(() => {
     if (!direct || startedDirect.current) return;
     startedDirect.current = true;
-    void start();
+    if (collecting().run || collecting().ended) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the asking starts as the page opens
+    start();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as the page opens
   }, []);
+  // stopped or failed (here, or while the page was left): the books stay ticked on the page that
+  // chooses them, the reason above them
+  useEffect(() => {
+    if (!ended || !("error" in ended)) return;
+    const taken = takeEnded();
+    if (!taken || !("error" in taken)) return;
+    /* eslint-disable react-hooks/set-state-in-effect -- how the asking ended, kept outside the page, taken in once */
+    setError(taken.error);
+    setPicked(new Set(taken.ids));
+    setName(taken.name);
+    setDirect(false);
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, [ended]);
 
   const stop = () => {
-    setStopping(true);
-    invoke("cancel_sort_collect").catch((e) => {
-      setStopping(false);
-      sayFailed(t("said.collectNotStopped"), e);
-    });
+    stopCollect().catch((e: unknown) => sayFailed(t("said.collectNotStopped"), e));
   };
 
   const reason = (book: Book) => {
@@ -248,7 +244,9 @@ export function SortCollect({ lib, toOrganize, initial, onDone, onBack }: Props)
     return t("collect.onlineFound", { count: found.matches.length, n: nf.format(found.matches.length), name: found.sources[0]?.name ?? trimmed, sources });
   };
 
-  if (direct) {
+  // the books being asked about: their progress, whether they were chosen here or elsewhere, and
+  // when the page is come back to from another
+  if (direct || run) {
     const total = running?.total ?? picked.size;
     return (
       <>
@@ -258,7 +256,7 @@ export function SortCollect({ lib, toOrganize, initial, onDone, onBack }: Props)
               {t("collect.back")}
             </button>
             <h1>
-              <bdi>{name}</bdi>
+              <bdi>{run?.name ?? name}</bdi>
             </h1>
           </div>
         </header>
@@ -301,18 +299,11 @@ export function SortCollect({ lib, toOrganize, initial, onDone, onBack }: Props)
           <span>{t("collect.name")}</span>
           <input type="text" dir="auto" value={name} onChange={(e) => setName(e.currentTarget.value)} disabled={!!running} />
         </label>
-        {/* the main button in sight as the page opens, above the list of up to 200 rows */}
+        {/* the main button in sight as the page opens, above the list of up to 200 rows (once
+            pressed, the page shows the asking's progress instead, above) */}
         <div className="reader-actions collect-actions">
-          <span className="small muted" role="status">
-            {running && running.title ? t("collect.running", { done: nf.format(running.done), total: nf.format(running.total), title: running.title }) : ""}
-            {running?.left ? ` · ${running.left}` : ""}
-          </span>
+          <span />
           <div>
-            {running ? (
-              <button type="button" className="secondary" onClick={stop} disabled={stopping}>
-                {stopping ? t("folder.stopping") : t("folder.stop")}
-              </button>
-            ) : null}
             <button type="button" className="primary" onClick={start} disabled={!!running || picked.size === 0}>
               {t("collect.start", { count: picked.size, n: nf.format(picked.size) })}
             </button>

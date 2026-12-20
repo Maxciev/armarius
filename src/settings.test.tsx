@@ -172,7 +172,11 @@ describe("composing one's bookcase", () => {
     await user.click(within(screen.getByRole("radiogroup", { name: "Column" })).getByRole("radio", { name: "Walnut" }));
     await waitFor(() => expect(localStorage.getItem("armarius.theme")).toBe("compose:walnut:same"));
     expect(within(looks).queryByRole("radio", { checked: true })).toBeNull();
-    expect(within(screen.getByRole("radiogroup", { name: "Column" })).getByRole("radio", { name: "Walnut" }).getAttribute("aria-checked")).toBe("true");
+    expect(
+      within(screen.getByRole("radiogroup", { name: "Column" }))
+        .getByRole("radio", { name: "Walnut" })
+        .getAttribute("aria-checked"),
+    ).toBe("true");
   });
 
   it.each([
@@ -188,7 +192,11 @@ describe("composing one's bookcase", () => {
     await screen.findByRole("navigation", { name: "Settings" });
     expect(localStorage.getItem("armarius.theme")).toBe(theme);
     expect(within(screen.getByRole("radiogroup", { name: "Look" })).queryByRole("radio", { checked: true })).toBeNull();
-    expect(within(screen.getByRole("radiogroup", { name: "Column" })).getByRole("radio", { name: column }).getAttribute("aria-checked")).toBe("true");
+    expect(
+      within(screen.getByRole("radiogroup", { name: "Column" }))
+        .getByRole("radio", { name: column })
+        .getAttribute("aria-checked"),
+    ).toBe("true");
   });
 
   it("keeps the English green leather chosen before: its back chosen in the composer", async () => {
@@ -197,7 +205,11 @@ describe("composing one's bookcase", () => {
     await user.click(nav("Settings"));
     await screen.findByRole("navigation", { name: "Settings" });
     expect(localStorage.getItem("armarius.theme")).toBe("english");
-    expect(within(screen.getByRole("radiogroup", { name: "Back" })).getByRole("radio", { name: "English green leather" }).getAttribute("aria-checked")).toBe("true");
+    expect(
+      within(screen.getByRole("radiogroup", { name: "Back" }))
+        .getByRole("radio", { name: "English green leather" })
+        .getAttribute("aria-checked"),
+    ).toBe("true");
   });
 });
 

@@ -17,6 +17,7 @@ import { SMALL_BELOW } from "./CoverSharpen";
 import { enhanceMany } from "./EnhanceBar";
 import { SortBook } from "./SortBook";
 import { SortCollect } from "./SortCollect";
+import { takeEnded, useCollecting } from "../collecting";
 import type { LibraryEvents } from "../libraryEvents";
 
 interface Props {
@@ -96,6 +97,8 @@ export function SortPage({ lib, toOrganize, events, onLibraryChanged, onOpenSett
   const small = useSmallCovers(lib);
   // choosing books of the library to ask the sources about
   const [collecting, setCollecting] = useState(!!preset);
+  // the sources being asked (kept outside the page: it goes on when the page is left), or how it ended
+  const asking = useCollecting();
   useEffect(() => {
     if (preset) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- a batch asked for from elsewhere opens the choosing
@@ -116,6 +119,19 @@ export function SortPage({ lib, toOrganize, events, onLibraryChanged, onOpenSett
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the batches are read when the page opens
     refresh();
   }, [refresh]);
+
+  // the asking ended with a batch, here or while the page was left: it is opened
+  useEffect(() => {
+    if (!asking.ended || !("batch" in asking.ended)) return;
+    const taken = takeEnded();
+    if (!taken || !("batch" in taken)) return;
+    /* eslint-disable react-hooks/set-state-in-effect -- the batch made, kept outside the page, taken in once */
+    setCollecting(false);
+    setBatch(taken.batch);
+    /* eslint-enable react-hooks/set-state-in-effect */
+    onPresetUsed();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once each time an asking ends
+  }, [asking.ended]);
 
   const openFolder = async () => {
     const folder = await open({ directory: true, title: t("sort.openBatch") });
@@ -181,7 +197,9 @@ export function SortPage({ lib, toOrganize, events, onLibraryChanged, onOpenSett
     );
   }
 
-  if (collecting && lib) {
+  // (the page come back to while the sources are asked, or after the asking was stopped or failed:
+  // the progress, or the books ticked again with the reason)
+  if ((collecting || asking.run || (asking.ended && "error" in asking.ended)) && lib) {
     return (
       <SortCollect
         key={preset ? preset.ids.join(",") : "free"}
@@ -191,11 +209,6 @@ export function SortPage({ lib, toOrganize, events, onLibraryChanged, onOpenSett
         onBack={() => {
           setCollecting(false);
           onPresetUsed();
-        }}
-        onDone={(created) => {
-          setCollecting(false);
-          onPresetUsed();
-          setBatch(created);
         }}
       />
     );

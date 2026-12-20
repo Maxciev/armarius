@@ -64,12 +64,12 @@ export function lookName(t: TFunction, look: Theme): string {
       : look === "terminal"
         ? t("theme.terminal")
         : look === "system"
-        ? t("theme.system")
-        : look === "paper"
-          ? t("settings.materials.cream")
-          : look === "english"
-            ? t("settings.leathers.green")
-            : t(`settings.materials.${look}`);
+          ? t("theme.system")
+          : look === "paper"
+            ? t("settings.materials.cream")
+            : look === "english"
+              ? t("settings.leathers.green")
+              : t(`settings.materials.${look}`);
 }
 
 /** A theme's small picture: the plain ones drawn from their values, the terminal from its file. */
