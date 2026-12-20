@@ -90,6 +90,7 @@ const EVERY_SETTING: Record<string, { name: string; find: () => HTMLElement | nu
     { name: "the journal of faults", find: () => screen.queryByRole("button", { name: "Copy the journal of faults" }) },
     { name: "its folder", find: () => screen.queryByRole("button", { name: "Open its folder" }) },
     { name: "the shortcuts", find: () => screen.queryByRole("heading", { name: "Keyboard shortcuts" }) },
+    { name: "the licences", find: () => screen.queryByRole("button", { name: "Show the licences" }) },
   ],
 };
 
@@ -121,6 +122,30 @@ describe("Settings, one part at a time", () => {
     // "Coming soon" is gone
     expect(screen.queryByText("Coming soon")).toBeNull();
   }, 20_000);
+
+  it("shows the licences, and says Armarius's own with the address of its source", async () => {
+    const backend = new Backend().answer("licences_text", () => "Armarius: licences and notices\n\n- react 19.3.1: MIT [1]\n");
+    const { user } = await open(backend);
+    await user.click(nav("Settings"));
+    await user.click(within(parts()).getByRole("button", { name: "About" }));
+    expect(screen.getByText(/Armarius is free software, under the GPL, version 3 \(GPL-3\.0\)/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "github.com/Maxciev/armarius" })).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Show the licences" }));
+    const dialog = await screen.findByRole("dialog", { name: "Licences" });
+    await within(dialog).findByText(/- react 19\.3\.1: MIT/);
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog", { name: "Licences" })).toBeNull();
+  });
+
+  it("says so when the licences cannot be read", async () => {
+    const backend = new Backend().answer("licences_text", () => Promise.reject({ code: "io", detail: "LICENCES.txt is not beside the program" }));
+    const { user } = await open(backend);
+    await user.click(nav("Settings"));
+    await user.click(within(parts()).getByRole("button", { name: "About" }));
+    await user.click(screen.getByRole("button", { name: "Show the licences" }));
+    expect(await screen.findByText("The licences could not be read")).toBeTruthy();
+    expect(screen.queryByRole("dialog", { name: "Licences" })).toBeNull();
+  });
 
   it("goes back from one part to the one before", async () => {
     const { user } = await open();

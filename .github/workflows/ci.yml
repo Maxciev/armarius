@@ -1,6 +1,7 @@
 # Checks every change: the interface's types, tests, lint and layout (ESLint, Prettier), the Rust's
-# layout (rustfmt), tests and clippy, and the examples; the size of the window's first file; and,
-# at 10,000 books, the budgets of speed that need no window (the job `budgets`).
+# layout (rustfmt), tests and clippy, and the examples; the size of the window's first file; the
+# licences of what ships (scripts/licences.mjs); and, at 10,000 books, the budgets of speed that
+# need no window (the job `budgets`).
 #
 # Runs on every push, and on every pull request. A pull request is checked as GitHub merges it
 # with the branch it goes into (`refs/pull/N/merge`), so what is checked there is what `main` will
@@ -105,6 +106,14 @@ jobs:
         run: |
           pnpm exec vite build
           node scripts/first-file.mjs --ceiling 600
+
+      # What ships and under what licence (scripts/licences.mjs, session 66): fails when
+      # src-tauri/LICENCES.txt, which the installer and the Mac application carry, is not the one
+      # the script writes from the lockfiles today (a dependency added, removed or updated without
+      # it), or when a licence is unknown or cannot go with the GPL. The licences set apart for the
+      # maintainer (the typefaces' OFL, the root certificates' CDLA) are said in the log.
+      - name: Licences
+        run: node scripts/licences.mjs --check
 
       # The library and the program only: the examples are tools run by hand against real
       # libraries and readers, and linking all of them at once has run a computer out of memory.

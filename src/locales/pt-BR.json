@@ -1,4 +1,12 @@
 {
+  "licences": {
+    "title": "Licenças",
+    "free": "O Armarius é software livre, sob a GPL, versão 3 (GPL-3.0). O código-fonte:",
+    "show": "Ver as licenças",
+    "reading": "Lendo…",
+    "close": "Fechar",
+    "notRead": "Não foi possível ler as licenças"
+  },
   "nav": {
     "main": "Navegação principal",
     "home": "Início",
