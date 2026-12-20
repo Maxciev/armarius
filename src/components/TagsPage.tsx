@@ -6,8 +6,7 @@
 // from the card's menu and by F2, said before it is written. A file of its own, loaded when the
 // page is first asked for.
 
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
-import { createPortal } from "react-dom";
+import { useEffect, useState, type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { invoke } from "@tauri-apps/api/core";
 import type { LibraryView } from "../types";
@@ -18,6 +17,7 @@ import type { LineSource } from "../lines";
 import type { LibraryEvents } from "../libraryEvents";
 import { tidyName, type TagLine, type TagRenaming } from "../questions";
 import type { Menu } from "./ContextMenu";
+import { Dialog } from "./Dialog";
 import { GroupGrid } from "./GroupGrid";
 import { CardStack, useCardCovers } from "./SeriesList";
 import { remember, remembered } from "../keys";
@@ -129,7 +129,6 @@ export function TagsPage({ lib, lines, events, query, library, actions, setView,
  */
 function RenameTag({ name, books, onClose, onRename }: { name: string; books: number; onClose: () => void; onRename: (to: string) => void }) {
   const { t } = useTranslation();
-  const root = useRef<HTMLFormElement>(null);
   const [to, setTo] = useState(name);
   const wanted = tidyName(to);
   const same = !wanted || wanted === tidyName(name);
@@ -152,66 +151,36 @@ function RenameTag({ name, books, onClose, onRename }: { name: string; books: nu
   const renaming = said && said.to === wanted && !same ? said.renaming : null;
   const changing = t("count.books", { count: renaming?.books ?? books });
 
-  // the keyboard: Escape closes, Tab stays in the dialog, the name chosen whole to be typed over
-  useEffect(() => {
-    const before = document.activeElement as HTMLElement | null;
-    root.current?.querySelector<HTMLInputElement>("input")?.select();
-    const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
+  return (
+    // (the name chosen whole, to be typed over)
+    <Dialog
+      as="form"
+      className="panel rename-tag"
+      labelledBy="rename-tag-title"
+      first="input"
+      selectText
+      onClose={onClose}
+      onSubmit={(e) => {
         e.preventDefault();
-        e.stopPropagation();
-        onClose();
-      } else if (e.key === "Tab" && root.current) {
-        const stops = [...root.current.querySelectorAll<HTMLElement>("button:not([disabled]), input")];
-        const [first, last] = [stops[0], stops[stops.length - 1]];
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault();
-          last?.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault();
-          first?.focus();
-        }
-      }
-    };
-    document.addEventListener("keydown", key, true);
-    return () => {
-      document.removeEventListener("keydown", key, true);
-      setTimeout(() => before?.focus?.(), 0);
-    };
-  }, [onClose]);
-
-  return createPortal(
-    // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- a click beside the dialog closes it, Escape does from the keyboard
-    <div className="veil" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <form
-        className="panel rename-tag"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="rename-tag-title"
-        ref={root}
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (renaming?.books) onRename(wanted);
-        }}
-      >
-        <h2 id="rename-tag-title">{t("tags.renameTitle", { name })}</h2>
-        <label className="book-field">
-          <span>{t("tags.newName")}</span>
-          <input dir="auto" value={to} spellCheck={false} onChange={(e) => setTo(e.currentTarget.value)} />
-        </label>
-        <p className="edit-books-said" role="status">
-          {same || !renaming ? " " : renaming.joins ? t("tags.joins", { name: wanted, has: t("count.books", { count: renaming.joins }), books: changing }) : t("tags.willChange", { books: changing })}
-        </p>
-        <div className="book-form-actions">
-          <button type="button" className="secondary" onClick={onClose}>
-            {t("book.cancel")}
-          </button>
-          <button type="submit" className="primary" disabled={!renaming?.books}>
-            {renaming?.joins ? t("tags.join") : t("tags.rename")}
-          </button>
-        </div>
-      </form>
-    </div>,
-    document.body,
+        if (renaming?.books) onRename(wanted);
+      }}
+    >
+      <h2 id="rename-tag-title">{t("tags.renameTitle", { name })}</h2>
+      <label className="book-field">
+        <span>{t("tags.newName")}</span>
+        <input dir="auto" value={to} spellCheck={false} onChange={(e) => setTo(e.currentTarget.value)} />
+      </label>
+      <p className="edit-books-said" role="status">
+        {same || !renaming ? " " : renaming.joins ? t("tags.joins", { name: wanted, has: t("count.books", { count: renaming.joins }), books: changing }) : t("tags.willChange", { books: changing })}
+      </p>
+      <div className="book-form-actions">
+        <button type="button" className="secondary" onClick={onClose}>
+          {t("book.cancel")}
+        </button>
+        <button type="submit" className="primary" disabled={!renaming?.books}>
+          {renaming?.joins ? t("tags.join") : t("tags.rename")}
+        </button>
+      </div>
+    </Dialog>
   );
 }

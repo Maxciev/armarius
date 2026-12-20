@@ -113,6 +113,49 @@
   outline: 3px solid var(--ink);
   outline-offset: 2px;
 }
+/* (the system asking for more contrast sets it too: design.ts) */
+
+/* Forced colours (Windows's contrast themes): the system paints every ground and ink in its own
+   few colours, and drops the shadows. What a ground or a shadow alone said is said by a line:
+   what is pressed, chosen or shown is ringed in the system's colour for a choice; the dialogs and
+   the marks on a cover keep an edge; the readers' dots keep their colours (their letter says
+   which reader too, see BookCard.tsx). */
+@media (forced-colors: active) {
+  :focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+  .book-card:focus-visible .cover {
+    outline-color: CanvasText;
+  }
+  .book-card[data-chosen] .cover,
+  .book-table-row[data-chosen] {
+    outline: 3px solid Highlight;
+    outline-offset: 2px;
+  }
+  .chip[aria-pressed="true"],
+  .chip[aria-checked="true"],
+  .nav-item.active,
+  .settings-parts [aria-current="page"],
+  [role="tab"][aria-selected="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  [role="dialog"],
+  .context-menu,
+  .toast,
+  .selection-bar {
+    border: 1px solid CanvasText;
+  }
+  .read-mark,
+  .badge,
+  .pick {
+    border: 1px solid CanvasText;
+  }
+  .reader-dot {
+    forced-color-adjust: none;
+  }
+}
 
 /* Density: the smallest width of a cover in the grids drawn by CSS (the wall computes its own). */
 :root[data-density="xsmall"] {

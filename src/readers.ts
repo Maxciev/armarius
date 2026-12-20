@@ -46,7 +46,11 @@ export function readerLabel(reader: { name: string; owner?: string | null }, fal
   return reader.owner ? i18n.t("reader.ofOwner", { owner: reader.owner, device }) : device;
 }
 
-/** The letter shown in a reader's dot: its owner's initial (helps when two colours look alike). */
+/**
+ * The letter shown in a reader's dot: its owner's initial, else its own name's (given that way,
+ * `owner || name`). A dot never says its reader by its colour alone: two colours may look alike,
+ * or be the same to someone, and the system's contrast themes take colours away.
+ */
 export function readerInitial(owner?: string | null): string {
   return owner ? (Array.from(owner.trim())[0]?.toLocaleUpperCase() ?? "") : "";
 }

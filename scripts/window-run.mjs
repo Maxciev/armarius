@@ -33,6 +33,8 @@
 //         the list drawn, and each key to its letter shown in the box;
 //       - a book marked read (a cover chosen, "Mark as read") to its mark drawn on the wall, and
 //         to the end of the last long task it set going; then marked unread again;
+//       - Series then the Library opened from the menu, a book's page opened from its cover and
+//         left by Escape: each to what it shows drawn;
 //       - a scroll down the wall, then down the table (the table drawn from its button first): the
 //         frames that missed the screen's refresh, and the longest; the frames drawn over 50 ms
 //         late, and of those the ones where the page itself worked over 50 ms. A frame can be late
@@ -873,6 +875,26 @@ async function timedStart(app, place, port, trace = null, home = false) {
   await page.clickOn(`.head-actions [role="radiogroup"] button:nth-of-type(1)`);
   await page.eval(`${W}.drawnWhen(() => document.querySelector(".cover-grid"))`);
   await sleep(500);
+
+  // a page opened from the menu, and a book's page opened from its cover then left by Escape,
+  // to what each shows drawn (session 56: the focus moved and the movement make nothing wait)
+  const opened = async (press, drawn) => {
+    await page.eval(`(${W}.lastClick = 0, ${W}.keys.length = 0, 0)`);
+    await press();
+    const when = await page.eval(`${W}.drawnWhen(() => ${drawn})`);
+    const from = await page.eval(`${W}.lastClick || ${W}.keys[0]`);
+    await sleep(800);
+    return when - from;
+  };
+  // (the menu's entries by their sign; a build before session 56, by their place: home, library, series)
+  await page.eval(
+    `(["home", "library", "series"].forEach((name, at) => { const e = document.querySelector('.sidebar [data-page="' + name + '"]') ?? document.querySelectorAll(".sidebar .nav-item")[at]; e?.setAttribute("data-run-page", name); }), 0)`,
+  );
+  out.pageSeries = await opened(() => page.clickOn('[data-run-page="series"]'), `document.querySelector("main.content .group-grid .series-card .series-name")`);
+  out.pageLibrary = await opened(() => page.clickOn('[data-run-page="library"]'), `${W}.coversOnScreen().some((img) => img.complete && img.naturalWidth > 0)`);
+  const shown = await page.eval(`document.querySelector(".cover-grid .book-card")?.dataset.book`);
+  out.bookPage = await opened(() => page.clickOn(`[data-book="${shown}"] .cover`), `document.querySelector(".book-layer h1")`);
+  out.bookLeft = await opened(() => page.key("Escape"), `!document.querySelector(".book-layer") && document.querySelector('.cover-grid [data-book="${shown}"]')`);
   out.errors = s.errors;
   out.hidden = await page.eval(`${W}.hidden`);
   await stop(s);
@@ -919,6 +941,10 @@ const LINES = [
   ["… frames drawn over 50 ms after the page needed them (its work, and its wait for the screen)", (r) => r.wallScroll.longFrames, count],
   ["… … of which the page's own work passed 50 ms (scripts, style, layout, long tasks)", (r) => r.wallScroll.workFrames, count],
   ["The table drawn, from its button", (r) => r.tableShown, ms],
+  ["Series opened from the menu, to its first card drawn", (r) => r.pageSeries, ms],
+  ["The Library opened from the menu, to a cover drawn", (r) => r.pageLibrary, ms],
+  ["A book's page, from the click on its cover to its title drawn", (r) => r.bookPage, ms],
+  ["… left by Escape, to the wall drawn", (r) => r.bookLeft, ms],
   ["Table scrolled the same way: frames longer than 16.7 ms", (r) => r.tableScroll.over16, count],
   ["… frames that missed the screen's refresh", (r) => r.tableScroll.long, count],
   ["… the longest frame", (r) => r.tableScroll.longest, ms],

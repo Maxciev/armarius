@@ -4,7 +4,7 @@
 // author's or a cycle's books, a shelf the user made), and
 // the bar of the books chosen. What they show is held by `useLibraryPage.ts`; which page is drawn is `App.tsx`'s routing.
 
-import { Suspense, useContext, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import { Suspense, useContext, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import type { Book, LibraryView } from "../types";
 import { asking, asksIndexOnly, filterCount, type Facets, type Shelf, type Shelves } from "../finding";
@@ -95,6 +95,18 @@ function HeadMenu({ name, shown, pressed, fold, children }: { name: string; show
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   useDismiss(open, () => setOpen(false), box);
+  // the keyboard goes into the menu opened, on the choice in use; back on its button once closed
+  // (unless a click elsewhere took it there)
+  useEffect(() => {
+    if (!open) return;
+    const menu = box.current?.querySelector<HTMLElement>('[role="menu"]');
+    (menu?.querySelector<HTMLElement>('[aria-checked="true"]') ?? menu?.querySelector<HTMLElement>('[role^="menuitem"]'))?.focus({ preventScroll: true });
+    const button = box.current?.querySelector<HTMLElement>("button[aria-haspopup]");
+    return () => {
+      const now = document.activeElement;
+      if (!now || now === document.body || !now.isConnected) button?.focus({ preventScroll: true });
+    };
+  }, [open]);
   const arrows = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
     const items = [...e.currentTarget.querySelectorAll<HTMLElement>('[role^="menuitem"]')];
@@ -353,8 +365,8 @@ export function LibraryPage({ library, lib, loading, facets, readers, shelves, b
             <p className="muted small reader-legend" title={t("reader.dotsHint")}>
               {readers.map((r) => (
                 <span key={r.key}>
-                  <span className={r.owner ? "reader-dot reader-dot-initial" : "reader-dot"} style={{ background: readerColor(readers, r.key) }} aria-hidden="true">
-                    {readerInitial(r.owner)}
+                  <span className="reader-dot reader-dot-initial" style={{ background: readerColor(readers, r.key) }} aria-hidden="true">
+                    {readerInitial(r.owner || r.name)}
                   </span>{" "}
                   <bdi>{readerLabel(r)}</bdi>
                 </span>

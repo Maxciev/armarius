@@ -160,18 +160,6 @@ export function useNavigation({ view, setViewOnly, page, typed, library, scrollR
   // another library: the pages of the one before lead nowhere
   useEffect(() => trail.restart(), [libraryKey, trail]);
 
-  // Coming back from a book's page, the keyboard is on that book again.
-  const bookLeft = useRef<number | null>(null);
-  useEffect(() => {
-    if (view.kind === "book") {
-      bookLeft.current = view.id;
-      return;
-    }
-    const id = bookLeft.current;
-    bookLeft.current = null;
-    if (id !== null) scrollRef.current?.querySelector<HTMLElement>(`[data-book="${id}"]`)?.focus({ preventScroll: true });
-  }, [view, scrollRef]);
-
   // Words typed, or put in the box by a tip: the next words are answered by relevance again once
   // the box is emptied, and words typed on a page that lists no books of the search lead to one that does.
   // (set below, once the window is drawn: no word is typed before)

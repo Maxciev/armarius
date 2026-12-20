@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { applyTheme, storedTheme, themeFile, type Theme } from "./theme";
-import { applyDesign, saveDesign, storedDesign, type Design } from "./design";
+import { MORE_CONTRAST, applyDesign, saveDesign, storedDesign, type Design } from "./design";
 
 export function useLook() {
   const [theme, setTheme] = useState<Theme>(storedTheme);
@@ -30,6 +30,14 @@ export function useLook() {
     () => ({ design: furniture ? { ...design, shelves: furniture !== "screen" } : design, choose: (next: Design) => chooseDesign({ ...next, shelves: design.shelves }) }),
     [design, furniture],
   );
+  // the system asking for more contrast, or no longer: shown at once
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
+    const query = window.matchMedia(MORE_CONTRAST);
+    const changed = () => applyDesign(design);
+    query.addEventListener("change", changed);
+    return () => query.removeEventListener("change", changed);
+  }, [design]);
   // the evening colours come and go with the clock
   useEffect(() => {
     if (design.evening.mode !== "scheduled") return;

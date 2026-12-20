@@ -35,6 +35,7 @@ import { cardBusy, type Page, type View } from "./view";
 import { useLibraryPage } from "./useLibraryPage";
 import { useSeriesPage } from "./useSeriesPage";
 import { useNavigation } from "./useNavigation";
+import { usePageFocus } from "./pageFocus";
 import { useLook } from "./useLook";
 import { ChoiceBar, LibraryPage, ShelfBooksPage, UserShelfPage, type ListProps } from "./components/LibraryPage";
 import { Sidebar } from "./components/Sidebar";
@@ -115,6 +116,8 @@ function App() {
   const { setSort, setFilters, setByRelevance, setFromShelf, setRenameShelf, userShelf, editable, listed, selection, setSelection, chosenBooks, chosenCount, chooseAll } = library;
   // Back and forward: the pages gone through, each as it was left (see `useNavigation.ts`).
   const { live, kept, setView, travel, leaveTo, onSearch } = useNavigation({ view, setViewOnly, page, typed, library, scrollRef, showTab, reading: !!readingBook, shelves: shelves.list, lib, events });
+  // the keyboard at the head of the page come to, or on the book left (see `pageFocus.ts`)
+  usePageFocus(view, readingBook ? { key: readingKey(readingBook), id: readingBook.id } : null, scrollRef);
   useEffect(() => {
     // (a key refused leads to Sources; what a reading found, to "My library")
     toSettings.current = () => setView({ kind: "settings", part: "sources" });

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { sayFailed } from "../messages";
+import { Dialog } from "./Dialog";
 
 /** One cover that can be looked at in large. */
 export interface ViewCover {
@@ -47,7 +48,6 @@ export function CoverViewer({ covers, start, chosen, onChoose, onClose }: Props)
   const [failed, setFailed] = useState<Record<string, boolean>>({});
   const asked = useRef(new Set<string>());
   const made = useRef<string[]>([]);
-  const root = useRef<HTMLDivElement>(null);
   const frames = useRef<(HTMLDivElement | null)[]>([null, null]);
   const following = useRef(false);
 
@@ -97,42 +97,16 @@ export function CoverViewer({ covers, start, chosen, onChoose, onClose }: Props)
     setRight(other);
   };
 
-  // the keyboard: Escape closes, the arrows go from one cover to the next
-  const keys = useRef({ step, onClose });
-  // eslint-disable-next-line react-hooks/refs -- the latest handlers, for the listeners set up once: written at each drawing on purpose
-  keys.current = { step, onClose };
+  // the keyboard: the arrows go from one cover to the next (Escape and Tab are the dialog's)
   const comparing = right !== null;
-  useEffect(() => {
-    const before = document.activeElement as HTMLElement | null;
-    root.current?.querySelector<HTMLElement>("[data-first]")?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        keys.current.onClose();
-      } else if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
-        e.preventDefault();
-        const forward = (e.key === "ArrowRight") !== (document.documentElement.dir === "rtl");
-        // side by side, the first picture is the one compared to: the arrows change the other
-        keys.current.step(root.current?.dataset.comparing ? 1 : 0, forward ? 1 : -1);
-      } else if (e.key === "Tab" && root.current) {
-        // the keyboard stays in the viewer while it is open
-        const stops = [...root.current.querySelectorAll<HTMLElement>("button:not([disabled])")];
-        const [first, last] = [stops[0], stops[stops.length - 1]];
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault();
-          last?.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault();
-          first?.focus();
-        }
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      before?.focus?.();
-    };
-  }, []);
+  const arrows = (e: KeyboardEvent) => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return false;
+    e.preventDefault();
+    const forward = (e.key === "ArrowRight") !== (document.documentElement.dir === "rtl");
+    // side by side, the first picture is the one compared to: the arrows change the other
+    step(comparing ? 1 : 0, forward ? 1 : -1);
+    return true;
+  };
 
   // enlarged: the middle of the picture first
   useLayoutEffect(() => {
@@ -158,7 +132,7 @@ export function CoverViewer({ covers, start, chosen, onChoose, onClose }: Props)
   };
 
   return (
-    <div className="viewer" role="dialog" aria-modal="true" aria-label={t("cover.view")} ref={root} data-comparing={comparing || undefined}>
+    <Dialog className="viewer" veil={false} label={t("cover.view")} first="[data-first]" onKey={arrows} onClose={onClose} data-comparing={comparing || undefined}>
       <div className="viewer-bar">
         {covers.length > 1 ? (
           <button type="button" className="secondary" aria-pressed={comparing} onClick={compare}>
@@ -242,7 +216,7 @@ export function CoverViewer({ covers, start, chosen, onChoose, onClose }: Props)
           ) : null,
         )}
       </div>
-    </div>
+    </Dialog>
   );
 }
 

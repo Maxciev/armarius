@@ -114,8 +114,15 @@ async function applySize(size: UiSize) {
   }
 }
 
-/** Shows the choices (the evening as it should be now). */
+/** The system asks for more contrast (Windows's contrast themes, a Mac's "Increase contrast"). */
+export const MORE_CONTRAST = "(prefers-contrast: more), (forced-colors: active)";
+export function systemAsksContrast(): boolean {
+  return typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia(MORE_CONTRAST).matches;
+}
+
+/** Shows the choices (the evening as it should be now). High contrast is the user's choice, or the system's. */
 export function applyDesign(design: Design, now = new Date()) {
+  const highContrast = design.highContrast || systemAsksContrast();
   const root = document.documentElement.dataset;
   const set = (name: string, value: string | null) => {
     if (value === null) delete root[name];
@@ -124,9 +131,9 @@ export function applyDesign(design: Design, now = new Date()) {
   set("accent", design.accent === "theme" ? null : design.accent);
   set("density", design.density === "medium" ? null : design.density);
   set("evening", eveningActive(design.evening, now) ? "on" : null);
-  set("contrast", design.highContrast ? "high" : null);
+  set("contrast", highContrast ? "high" : null);
   // an Armarius theme sets its colours itself: it is told the accent and contrast chosen
-  themeOptions({ accent: design.accent === "theme" ? undefined : design.accent, highContrast: design.highContrast });
+  themeOptions({ accent: design.accent === "theme" ? undefined : design.accent, highContrast });
   void applySize(design.size);
 }
 

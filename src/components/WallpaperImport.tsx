@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
-import { createPortal } from "react-dom";
+import { Dialog } from "./Dialog";
 import { useTranslation } from "react-i18next";
 import { tileSize } from "../wallpaperFit";
 import { COVER_MIN, hangModes, hangWallpaper, keepHung, readWallpaper, type HangMode, type HungWallpaper, type KeptWallpaper, type WallpaperReading, type Zone } from "../wallpapers";
@@ -66,7 +66,6 @@ function CropBox({ url, zone, onZone, label }: { url: string; zone: Zone | null;
  */
 export function WallpaperImport({ file, onKept, onClose }: Props) {
   const { t } = useTranslation();
-  const root = useRef<HTMLDivElement>(null);
   const [reading, setReading] = useState<WallpaperReading | "bad" | null>(null);
   const [mode, setMode] = useState<HangMode>("match");
   const [hung, setHung] = useState<HungWallpaper | null>(null);
@@ -130,36 +129,6 @@ export function WallpaperImport({ file, onKept, onClose }: Props) {
     };
   }, [reading, mode]);
 
-  // the keyboard: Escape closes, and Tab stays in the window while it is open
-  const close = useRef(onClose);
-  // eslint-disable-next-line react-hooks/refs -- the latest `onClose`, for the listeners set up once: written at each drawing on purpose
-  close.current = onClose;
-  useEffect(() => {
-    const before = document.activeElement as HTMLElement | null;
-    root.current?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        close.current();
-      } else if (e.key === "Tab" && root.current) {
-        const stops = [...root.current.querySelectorAll<HTMLElement>("button:not([disabled]), input:not([disabled])")];
-        const [first, last] = [stops[0], stops[stops.length - 1]];
-        if (e.shiftKey && (document.activeElement === first || document.activeElement === root.current)) {
-          e.preventDefault();
-          last?.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault();
-          first?.focus();
-        }
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      before?.focus?.();
-    };
-  }, []);
-
   const read = reading && reading !== "bad" ? reading : null;
   const width = hung && hung.mode !== "cover" ? (hung.tile.width / hung.scale) * size : 0;
   const back = !hung ? undefined : hung.mode === "cover" ? `url("${hung.url}") center / cover no-repeat` : `url("${hung.url}") 0 0 / ${width}px auto`;
@@ -181,109 +150,105 @@ export function WallpaperImport({ file, onKept, onClose }: Props) {
     else setNotKept(true);
   };
 
-  return createPortal(
-    // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- a click beside the window closes it, Escape does from the keyboard
-    <div className="veil" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="panel hang" role="dialog" aria-modal="true" aria-labelledby="hang-title" ref={root} tabIndex={-1}>
-        <h2 id="hang-title">{t("settings.hang.title")}</h2>
-        {reading === "bad" ? (
-          <p className="banner banner-error" role="alert">
-            {t("settings.wallpaperBad")}
-          </p>
-        ) : cropping ? (
-          <>
-            <p className="muted small">{t("settings.hang.cropHint")}</p>
-            <CropBox url={image} zone={frame} onZone={setFrame} label={t("settings.hang.crop")} />
-            <div className="hang-crop-actions">
-              <button type="button" className="chip" onClick={() => crop(null)}>
-                {t("settings.hang.cropAll")}
-              </button>
-              <button type="button" className="chip" aria-pressed={!!framed} disabled={!framed} onClick={() => crop(framed)}>
-                {t("settings.hang.cropKeep")}
-              </button>
-            </div>
-          </>
-        ) : !read ? (
-          <p className="muted" role="status">
-            {t("settings.hang.reading")}
-          </p>
-        ) : (
-          <>
-            <p className={read.found === "straight" || read.found === "drop" || read.found === "ready" || read.found === "drawing" ? "banner banner-ok" : "banner"} role="status">
-              {t(`settings.hang.found.${read.found}`)}
-            </p>
-            <div className="hang-crop-tip">
-              <span className="muted small">{t("settings.hang.cropTip")}</span>
-              <button
-                type="button"
-                className="chip"
-                onClick={() => {
-                  setFrame(zone);
-                  setCropping(true);
-                }}
-              >
-                {t("settings.hang.crop")}
-              </button>
-            </div>
-            <div className="hang-preview" style={{ background: back }} aria-busy={!hung} role="img" aria-label={t("settings.hang.preview")}>
-              {SHELVES.map((books, row) => (
-                <div className="hang-shelf" key={row} aria-hidden="true">
-                  {books.map((colour, i) => (
-                    <i key={colour} style={{ background: colour, height: 118 + ((i * 7 + row * 5) % 4) * 6 }} />
-                  ))}
-                </div>
-              ))}
-            </div>
-            <div className="hang-row">
-              <span className="foot-label" id="hang-how">
-                {t("settings.hang.how")}
-              </span>
-              <div className="chips" role="radiogroup" aria-labelledby="hang-how">
-                {hangModes(read).map((m) => {
-                  const small = m === "cover" && !read.covers;
-                  return (
-                    <button
-                      key={m}
-                      type="button"
-                      role="radio"
-                      className="chip"
-                      aria-checked={mode === m}
-                      disabled={small}
-                      title={small ? t("settings.hang.coverSmall", { min: COVER_MIN }) : undefined}
-                      onClick={() => setMode(m)}
-                    >
-                      {t(`settings.hang.modes.${m}`)}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-            <p className="muted small hang-hint">{t(`settings.hang.hints.${mode}`)}</p>
-            {mode !== "cover" ? (
-              <label className="hang-row">
-                <span className="foot-label">{t("settings.hang.size")}</span>
-                <input type="range" className="hang-size" min={0.05} max={1.5} step={0.01} value={size} onChange={(e) => setSize(Number(e.currentTarget.value))} />
-              </label>
-            ) : null}
-            {notKept ? (
-              <p className="banner banner-error" role="alert">
-                {t("settings.hang.notKept")}
-              </p>
-            ) : null}
-          </>
-        )}
-        <div className="hang-actions">
-          <button type="button" className="secondary" onClick={onClose}>
-            {t("book.cancel")}
-          </button>
-          {read && !cropping ? (
-            <button type="button" className="primary" disabled={!hung || keeping} onClick={() => void keep()}>
-              {t("settings.hang.hang")}
+  return (
+    <Dialog className="panel hang" labelledBy="hang-title" onClose={onClose}>
+      <h2 id="hang-title">{t("settings.hang.title")}</h2>
+      {reading === "bad" ? (
+        <p className="banner banner-error" role="alert">
+          {t("settings.wallpaperBad")}
+        </p>
+      ) : cropping ? (
+        <>
+          <p className="muted small">{t("settings.hang.cropHint")}</p>
+          <CropBox url={image} zone={frame} onZone={setFrame} label={t("settings.hang.crop")} />
+          <div className="hang-crop-actions">
+            <button type="button" className="chip" onClick={() => crop(null)}>
+              {t("settings.hang.cropAll")}
             </button>
+            <button type="button" className="chip" aria-pressed={!!framed} disabled={!framed} onClick={() => crop(framed)}>
+              {t("settings.hang.cropKeep")}
+            </button>
+          </div>
+        </>
+      ) : !read ? (
+        <p className="muted" role="status">
+          {t("settings.hang.reading")}
+        </p>
+      ) : (
+        <>
+          <p className={read.found === "straight" || read.found === "drop" || read.found === "ready" || read.found === "drawing" ? "banner banner-ok" : "banner"} role="status">
+            {t(`settings.hang.found.${read.found}`)}
+          </p>
+          <div className="hang-crop-tip">
+            <span className="muted small">{t("settings.hang.cropTip")}</span>
+            <button
+              type="button"
+              className="chip"
+              onClick={() => {
+                setFrame(zone);
+                setCropping(true);
+              }}
+            >
+              {t("settings.hang.crop")}
+            </button>
+          </div>
+          <div className="hang-preview" style={{ background: back }} aria-busy={!hung} role="img" aria-label={t("settings.hang.preview")}>
+            {SHELVES.map((books, row) => (
+              <div className="hang-shelf" key={row} aria-hidden="true">
+                {books.map((colour, i) => (
+                  <i key={colour} style={{ background: colour, height: 118 + ((i * 7 + row * 5) % 4) * 6 }} />
+                ))}
+              </div>
+            ))}
+          </div>
+          <div className="hang-row">
+            <span className="foot-label" id="hang-how">
+              {t("settings.hang.how")}
+            </span>
+            <div className="chips" role="radiogroup" aria-labelledby="hang-how">
+              {hangModes(read).map((m) => {
+                const small = m === "cover" && !read.covers;
+                return (
+                  <button
+                    key={m}
+                    type="button"
+                    role="radio"
+                    className="chip"
+                    aria-checked={mode === m}
+                    disabled={small}
+                    title={small ? t("settings.hang.coverSmall", { min: COVER_MIN }) : undefined}
+                    onClick={() => setMode(m)}
+                  >
+                    {t(`settings.hang.modes.${m}`)}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <p className="muted small hang-hint">{t(`settings.hang.hints.${mode}`)}</p>
+          {mode !== "cover" ? (
+            <label className="hang-row">
+              <span className="foot-label">{t("settings.hang.size")}</span>
+              <input type="range" className="hang-size" min={0.05} max={1.5} step={0.01} value={size} onChange={(e) => setSize(Number(e.currentTarget.value))} />
+            </label>
           ) : null}
-        </div>
+          {notKept ? (
+            <p className="banner banner-error" role="alert">
+              {t("settings.hang.notKept")}
+            </p>
+          ) : null}
+        </>
+      )}
+      <div className="hang-actions">
+        <button type="button" className="secondary" onClick={onClose}>
+          {t("book.cancel")}
+        </button>
+        {read && !cropping ? (
+          <button type="button" className="primary" disabled={!hung || keeping} onClick={() => void keep()}>
+            {t("settings.hang.hang")}
+          </button>
+        ) : null}
       </div>
-    </div>,
-    document.body,
+    </Dialog>
   );
 }
