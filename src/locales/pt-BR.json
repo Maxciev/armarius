@@ -1164,7 +1164,20 @@
     "pageOfChapter": "Página {{page}} de {{total}} neste capítulo",
     "pageNumbers": "Números de página",
     "numbersBook": "No livro",
-    "numbersChapter": "No capítulo"
+    "numbersChapter": "No capítulo",
+    "fullScreen": "Tela cheia",
+    "margins": "Margens",
+    "marginsOf": {
+      "narrow": "Estreitas",
+      "usual": "Normais",
+      "wide": "Largas"
+    },
+    "spacing": "Entrelinhas",
+    "spacingOf": {
+      "tight": "Apertado",
+      "usual": "Normal",
+      "loose": "Espaçado"
+    }
   },
   "enhance": {
     "waiting": "Aguardando a vez…",
@@ -1466,6 +1479,7 @@
     "placeNotSaved": "O ponto alcançado neste livro não foi salvo: da próxima vez ele pode abrir em outro lugar.",
     "tabsNotSaved": "Os livros abertos não foram salvos: suas abas podem faltar da próxima vez.",
     "lookNotSaved": "A aparência da página não foi salva: da próxima vez pode ser a anterior.",
+    "fullScreenRefused": "Não foi possível entrar em tela cheia: a janela continua como estava.",
     "memoryNotRead": "O que estava sendo lido não pôde ser recuperado: os livros abertos da última vez não estão em abas.",
     "pageNotTurned": "Não foi possível virar a página.",
     "notReached": "Não foi possível chegar a este ponto do livro.",

@@ -1101,7 +1101,20 @@
     "pageOfChapter": "Pagina {{page}} van {{total}} in dit hoofdstuk",
     "pageNumbers": "Paginanummers",
     "numbersBook": "In het boek",
-    "numbersChapter": "In het hoofdstuk"
+    "numbersChapter": "In het hoofdstuk",
+    "fullScreen": "Volledig scherm",
+    "margins": "Marges",
+    "marginsOf": {
+      "narrow": "Smal",
+      "usual": "Normaal",
+      "wide": "Breed"
+    },
+    "spacing": "Regelafstand",
+    "spacingOf": {
+      "tight": "Krap",
+      "usual": "Normaal",
+      "loose": "Ruim"
+    }
   },
   "enhance": {
     "waiting": "Wacht op zijn beurt…",
@@ -1393,6 +1406,7 @@
     "placeNotSaved": "De bereikte plek in dit boek is niet bewaard: het kan de volgende keer ergens anders openen.",
     "tabsNotSaved": "De open boeken zijn niet bewaard: hun tabbladen kunnen de volgende keer ontbreken.",
     "lookNotSaved": "Het uiterlijk van de pagina is niet bewaard: de volgende keer kan het het vorige zijn.",
+    "fullScreenRefused": "Volledig scherm lukte niet: het venster blijft zoals het was.",
     "memoryNotRead": "Wat er gelezen werd, kon niet worden teruggelezen: de boeken die de vorige keer open waren, staan niet in tabbladen.",
     "pageNotTurned": "De pagina kon niet worden omgeslagen.",
     "notReached": "Deze plek in het boek kon niet worden bereikt.",

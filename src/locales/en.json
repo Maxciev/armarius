@@ -1101,7 +1101,20 @@
     "pageOfChapter": "Page {{page}} of {{total}} in this chapter",
     "pageNumbers": "Page numbers",
     "numbersBook": "In the book",
-    "numbersChapter": "In the chapter"
+    "numbersChapter": "In the chapter",
+    "fullScreen": "Full screen",
+    "margins": "Margins",
+    "marginsOf": {
+      "narrow": "Narrow",
+      "usual": "Usual",
+      "wide": "Wide"
+    },
+    "spacing": "Line spacing",
+    "spacingOf": {
+      "tight": "Tight",
+      "usual": "Usual",
+      "loose": "Loose"
+    }
   },
   "enhance": {
     "waiting": "Waiting for its turn…",
@@ -1393,6 +1406,7 @@
     "placeNotSaved": "The place reached in this book was not saved: it may open elsewhere next time.",
     "tabsNotSaved": "The open books were not saved: their tabs may be missing next time.",
     "lookNotSaved": "The look of the page was not saved: it may be the one before next time.",
+    "fullScreenRefused": "The whole screen could not be taken: the window stays as it was.",
     "memoryNotRead": "What was being read could not be read back: the books open last time are not in tabs.",
     "pageNotTurned": "The page could not be turned.",
     "notReached": "This place in the book could not be reached.",

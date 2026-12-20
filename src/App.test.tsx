@@ -518,9 +518,10 @@ describe("the reader's frame", () => {
 
     expect(container.querySelector(".reading-layer")).toBeTruthy();
 
-    // the library's tab shows the page the book was opened from, its own page here
+    // the library's tab shows the page the book was opened from, its own page here; the book
+    // stays open behind it, unseen (see `bookReader.test.tsx`)
     await user.click(within(tabs).getByRole("tab", { name: "Library" }));
-    expect(container.querySelector(".reading-layer")).toBeNull();
+    expect(container.querySelector(".reading-layer")?.hasAttribute("data-away")).toBe(true);
     expect(within(container.querySelector<HTMLElement>(".book-layer")!).getByRole("button", { name: "Edit" })).toBeTruthy();
     expect(within(tabs).getByRole("tab", { name: "Book 003", selected: false })).toBeTruthy();
 

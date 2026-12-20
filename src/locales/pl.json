@@ -1227,7 +1227,20 @@
     "pageOfChapter": "Strona {{page}} z {{total}} w tym rozdziale",
     "pageNumbers": "Numery stron",
     "numbersBook": "W książce",
-    "numbersChapter": "W rozdziale"
+    "numbersChapter": "W rozdziale",
+    "fullScreen": "Pełny ekran",
+    "margins": "Marginesy",
+    "marginsOf": {
+      "narrow": "Wąskie",
+      "usual": "Zwykłe",
+      "wide": "Szerokie"
+    },
+    "spacing": "Interlinia",
+    "spacingOf": {
+      "tight": "Ciasna",
+      "usual": "Zwykła",
+      "loose": "Luźna"
+    }
   },
   "enhance": {
     "waiting": "Czeka na swoją kolej…",
@@ -1539,6 +1552,7 @@
     "placeNotSaved": "Miejsce osiągnięte w tej książce nie zostało zapisane: następnym razem może się otworzyć gdzie indziej.",
     "tabsNotSaved": "Otwarte książki nie zostały zapisane: następnym razem może brakować ich kart.",
     "lookNotSaved": "Wygląd strony nie został zapisany: następnym razem może być poprzedni.",
+    "fullScreenRefused": "Nie udało się włączyć pełnego ekranu: okno pozostaje bez zmian.",
     "memoryNotRead": "Nie udało się odczytać tego, co było czytane: książki otwarte ostatnio nie są w kartach.",
     "pageNotTurned": "Nie udało się przewrócić strony.",
     "notReached": "Nie udało się dotrzeć do tego miejsca w książce.",

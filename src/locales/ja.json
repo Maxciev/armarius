@@ -1038,7 +1038,20 @@
     "pageOfChapter": "この章の {{page}} / {{total}} ページ",
     "pageNumbers": "ページ番号",
     "numbersBook": "本全体",
-    "numbersChapter": "章ごと"
+    "numbersChapter": "章ごと",
+    "fullScreen": "全画面",
+    "margins": "余白",
+    "marginsOf": {
+      "narrow": "狭い",
+      "usual": "標準",
+      "wide": "広い"
+    },
+    "spacing": "行間",
+    "spacingOf": {
+      "tight": "狭い",
+      "usual": "標準",
+      "loose": "広い"
+    }
   },
   "enhance": {
     "waiting": "順番を待っています…",
@@ -1320,6 +1333,7 @@
     "placeNotSaved": "この本の読んだ位置を保存できませんでした。次回は別の場所で開くかもしれません。",
     "tabsNotSaved": "開いている本を保存できませんでした。次回はタブがないかもしれません。",
     "lookNotSaved": "ページの表示を保存できませんでした。次回は以前の表示かもしれません。",
+    "fullScreenRefused": "全画面にできませんでした。ウィンドウはそのままです。",
     "memoryNotRead": "読んでいたものを読み込めませんでした。前回開いていた本はタブにありません。",
     "pageNotTurned": "ページをめくれませんでした。",
     "notReached": "本のこの場所に移動できませんでした。",

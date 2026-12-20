@@ -103,7 +103,7 @@ No new field of work. The pages there are become as clear as the Series page and
 3. **The bookcase, and the covers** (53, 54, done). Every word readable on wood and wallpaper, its inks chosen against the grain as it is drawn, the titles under the cover and before the board (done, session 53); covers sharp on a dense screen (done, session 54).
 4. **For everyone** (55, 56). Narrow windows (done, session 55); the keyboard, the screen readers, the system's contrast; a little movement.
 
-Then published (57). Beside it, the reader's three rough edges (R), if the maintainer wants them before 1.0. Linux built (L) is kept for the end, by the maintainer's decision (2026-12-18).
+Then published (57). Beside it, the reader's three rough edges (R, done on 2026-12-20 on the maintainer's word: a book stays open, F11, margins and line spacing). Linux built (L) is kept for the end, by the maintainer's decision (2026-12-18).
 
 ### Version 0.9.1: noted by the maintainer
 
@@ -187,8 +187,7 @@ Only a Kobo (as a disk) and an Android phone (MTP, over Windows) have been used 
 
 - Searching inside a book, highlights, notes and bookmarks. foliate's modules for searching and for drawing over the text are already in the repository, not yet used.
 - Highlights and notes kept with the library: one file per book in its folder (`notes.json`), by place and by text, so that they survive a new file of the same book.
-- Footnotes shown in place; a dictionary; a scrolled view; margins, line spacing and justification; a typeface of one's own; real full screen.
-- A book stays open when one goes to another tab and comes back.
+- Footnotes shown in place; a dictionary; a scrolled view; justification; a typeface of one's own.
 - CBR. Comics and manga: two pages, right to left, the page fitted to the window. A PDF made larger (Ctrl and the wheel) or fitted to the width. (An EPUB of pages that does not say so, a comic passed through calibre, is read one page a screen since 2026-12-07; an AZW3 of the same kind is not yet.)
 - Reading aloud.
 - The place reached is kept with the library, not on one computer.

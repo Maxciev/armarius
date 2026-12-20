@@ -1164,7 +1164,20 @@
     "pageOfChapter": "Pagina {{page}} di {{total}} in questo capitolo",
     "pageNumbers": "Numeri di pagina",
     "numbersBook": "Nel libro",
-    "numbersChapter": "Nel capitolo"
+    "numbersChapter": "Nel capitolo",
+    "fullScreen": "Schermo intero",
+    "margins": "Margini",
+    "marginsOf": {
+      "narrow": "Stretti",
+      "usual": "Normali",
+      "wide": "Larghi"
+    },
+    "spacing": "Interlinea",
+    "spacingOf": {
+      "tight": "Stretta",
+      "usual": "Normale",
+      "loose": "Ampia"
+    }
   },
   "enhance": {
     "waiting": "In attesa del suo turno…",
@@ -1466,6 +1479,7 @@
     "placeNotSaved": "Il punto raggiunto in questo libro non è stato salvato: la prossima volta potrebbe aprirsi altrove.",
     "tabsNotSaved": "I libri aperti non sono stati salvati: le loro schede potrebbero mancare la prossima volta.",
     "lookNotSaved": "L’aspetto della pagina non è stato salvato: la prossima volta potrebbe essere quello precedente.",
+    "fullScreenRefused": "Impossibile passare a schermo intero: la finestra resta com’era.",
     "memoryNotRead": "Ciò che si stava leggendo non è stato riletto: i libri aperti l’ultima volta non sono nelle schede.",
     "pageNotTurned": "Non è stato possibile voltare la pagina.",
     "notReached": "Non è stato possibile raggiungere questo punto del libro.",
