@@ -76,8 +76,8 @@ if (!customElements.get("foliate-view")) customElements.define("foliate-view", F
 
 /** The whole screen, as a browser gives it (jsdom has none): what is asked, and whether it is taken. */
 let fullElement: Element | null = null;
-const requestFullscreen = vi.fn(async function (this: Element) {
-  fullElement = this;
+const requestFullscreen = vi.fn(async () => {
+  fullElement = document.documentElement;
 });
 const exitFullscreen = vi.fn(async () => {
   fullElement = null;

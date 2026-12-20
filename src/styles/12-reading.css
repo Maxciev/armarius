@@ -128,7 +128,8 @@
  */
 .reading-layer[data-away] {
   visibility: hidden;
-  opacity: 0;
+  /* (and what inside it says "visible" of its own, as the engine's header does) */
+  clip-path: inset(50%);
   pointer-events: none;
 }
 .reading-layer > .crash {
