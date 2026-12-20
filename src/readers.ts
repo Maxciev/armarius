@@ -38,6 +38,8 @@ export interface ReaderDot {
   name: string;
   color: string;
   owner?: string | null;
+  /** The letter in its dot (see `readerLetters`). */
+  letter: string;
 }
 
 /** A reader as people call it: "Léa's Kobo Libra 2" when someone owns it, else its own name. */
@@ -46,13 +48,30 @@ export function readerLabel(reader: { name: string; owner?: string | null }, fal
   return reader.owner ? i18n.t("reader.ofOwner", { owner: reader.owner, device }) : device;
 }
 
-/**
- * The letter shown in a reader's dot: its owner's initial, else its own name's (given that way,
- * `owner || name`). A dot never says its reader by its colour alone: two colours may look alike,
- * or be the same to someone, and the system's contrast themes take colours away.
- */
+/** The letter shown in a reader's dot in Settings: its owner's initial (helps when two colours look alike). */
 export function readerInitial(owner?: string | null): string {
   return owner ? (Array.from(owner.trim())[0]?.toLocaleUpperCase() ?? "") : "";
+}
+
+/**
+ * The letter in each reader's dot on a cover and in the library's key: a dot never says its
+ * reader by its colour alone (two colours may look alike, or be one to someone, and the system's
+ * contrast themes take colours away). Its owner's initial, else its name's; one another reader
+ * has already: the first letter of a word of its owner's name or its own, else any of their
+ * letters, not taken (a Kobo "K", the Kindle beside it "I").
+ */
+export function readerLetters(readers: readonly Pick<KnownReader, "key" | "name" | "owner">[]): Map<string, string> {
+  const taken = new Set<string>();
+  const out = new Map<string, string>();
+  for (const reader of readers) {
+    const words = [reader.owner ?? "", reader.name].join(" ").trim();
+    const letters = (text: string) => Array.from(text.toLocaleUpperCase()).filter((c) => /\p{L}|\p{N}/u.test(c));
+    const initials = words.split(/\s+/).flatMap((w) => letters(w).slice(0, 1));
+    const letter = [...initials, ...letters(words)].find((c) => !taken.has(c)) ?? initials[0] ?? "";
+    taken.add(letter);
+    out.set(reader.key, letter);
+  }
+  return out;
 }
 
 /** The colours a reader's owner can choose from: those of the cycles, and four more. */
@@ -72,8 +91,9 @@ export function readerColor(readers: KnownReader[], key: string): string {
 /** Book → the readers that hold it. */
 export function dotsByBook(readers: KnownReader[]): Map<number, ReaderDot[]> {
   const out = new Map<number, ReaderDot[]>();
+  const letters = readerLetters(readers);
   for (const reader of readers) {
-    const dot = { key: reader.key, name: reader.name, color: readerColor(readers, reader.key), owner: reader.owner };
+    const dot = { key: reader.key, name: reader.name, color: readerColor(readers, reader.key), owner: reader.owner, letter: letters.get(reader.key) ?? "" };
     for (const book of reader.books) {
       const dots = out.get(book);
       if (dots) dots.push(dot);

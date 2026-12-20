@@ -1,7 +1,7 @@
 import { memo, useContext, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Book, LibraryView } from "../types";
-import { ReaderDots, readerInitial, readerLabel } from "../readers";
+import { ReaderDots, readerLabel } from "../readers";
 import { cycleOf, fmtIndex, thumbUrl, year } from "../library";
 import { itemProps, menuPoint, type ListHandlers, type ListPlace, type Point } from "../bookList";
 import { pressBook } from "../dragging";
@@ -92,11 +92,11 @@ export const BookCard = memo(function BookCard({ lib, src: given, book, subtitle
           </span>
         ) : null}
         {dots ? (
-          // (each dot says its reader by a letter too, not by its colour alone: see `readerInitial`)
+          // (each dot says its reader by a letter too, not by its colour alone: see `readerLetters`)
           <span className="reader-dots" aria-hidden="true">
             {dots.map((d) => (
               <span key={d.key} className="reader-dot reader-dot-initial" style={{ background: d.color }}>
-                {readerInitial(d.owner || d.name)}
+                {d.letter}
               </span>
             ))}
           </span>
@@ -106,7 +106,7 @@ export const BookCard = memo(function BookCard({ lib, src: given, book, subtitle
         {book.title}
       </span>
       {item?.["data-chosen"] ? <span className="sr-only">{t("selection.chosen")}</span> : null}
-      {dots ? <span className="sr-only">{`${t("reader.onReader")}: ${dots.map((d) => readerLabel(d)).join(", ")}`}</span> : null}
+      {dots ? <span className="sr-only">{dots.map((d) => t("find.onReader", { name: readerLabel(d) })).join(", ")}</span> : null}
       <span className="book-sub">
         {dotColor ? <span className="dot" style={{ background: dotColor }} aria-hidden="true" /> : null}
         <span className="ellipsis" dir="auto">

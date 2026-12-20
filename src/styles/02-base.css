@@ -111,6 +111,11 @@ button {
    and the book's page going back to its cover. Each in the named transition, played as the new
    one is drawn: nothing waits for it, and every control can be pressed at once. None when the
    system asks for less. */
+/* a page's title given the keyboard when the page came (pageFocus.ts): ringed a little apart */
+h1[tabindex="-1"]:focus-visible {
+  outline-offset: var(--space-2);
+  border-radius: var(--radius-s);
+}
 @keyframes page-in {
   from {
     opacity: 0.4;

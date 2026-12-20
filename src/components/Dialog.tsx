@@ -43,10 +43,15 @@ export function useDialog(
   useEffect(() => {
     latest.current = { onClose, onKey };
   });
+  // what had the focus before the dialog opened
+  const opener = useRef<HTMLElement | null>(null);
   useEffect(() => {
     const me = {};
     open.push(me);
-    const before = document.activeElement as HTMLElement | null;
+    const at = document.activeElement as HTMLElement | null;
+    // (set up again with the focus already inside, as React does in development: the opener stays)
+    if (!opener.current || !root.current?.contains(at)) opener.current = at;
+    const before = opener.current;
     const element = root.current;
     const target = first ? element?.querySelector<HTMLElement>(first) : element;
     (target ?? element)?.focus({ preventScroll: true });

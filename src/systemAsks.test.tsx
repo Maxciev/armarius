@@ -7,7 +7,7 @@ import { render, screen } from "@testing-library/react";
 import "./i18n";
 import { DEFAULT_DESIGN, applyDesign } from "./design";
 import { BookCard } from "./components/BookCard";
-import { ReaderDots } from "./readers";
+import { ReaderDots, readerLetters } from "./readers";
 import { madeUpBooks } from "./testing/backend";
 import { stylesheet } from "./testing/stylesheet";
 
@@ -76,14 +76,24 @@ describe("the movement", () => {
 });
 
 describe("the e-readers' dots on a cover", () => {
+  it("each reader has a letter of its own: its owner's initial, else its name's, else another", () => {
+    const letters = readerLetters([
+      { key: "kobo", name: "Kobo Libra 2", owner: null },
+      { key: "kindle", name: "Kindle", owner: null },
+      { key: "lea", name: "Kobo Clara", owner: "Léa" },
+      { key: "luc", name: "PocketBook", owner: "Luc" },
+    ]);
+    expect([...letters.values()]).toEqual(["K", "I", "L", "P"]);
+  });
+
   it("each says its reader by a letter, and the screen reader by its name", () => {
     const [book] = madeUpBooks(1);
     const dots = new Map([
       [
         book.id,
         [
-          { key: "a", name: "Kobo Clara", color: "#3949ab", owner: "Léa" },
-          { key: "b", name: "Kindle", color: "#3949ab", owner: null },
+          { key: "a", name: "Kobo Clara", color: "#3949ab", owner: "Léa", letter: "L" },
+          { key: "b", name: "Kindle", color: "#3949ab", owner: null, letter: "K" },
         ],
       ],
     ]);
@@ -94,6 +104,6 @@ describe("the e-readers' dots on a cover", () => {
     );
     // two readers of the same colour, told apart by their letters
     expect([...container.querySelectorAll(".reader-dot")].map((d) => d.textContent)).toEqual(["L", "K"]);
-    expect(screen.getByRole("button").textContent).toContain("On the e-reader: Léa’s Kobo Clara, Kindle");
+    expect(screen.getByRole("button").textContent).toContain("On Léa’s Kobo Clara, On Kindle");
   });
 });
