@@ -3,7 +3,7 @@
 // list of the typefaces' files it holds (readingFonts.ts) is long, and the window's first file
 // does without it.
 
-import { FONT_FACES, type Paper, type ReadingLook } from "./reading";
+import { FONT_FACES, type Margins, type Paper, type ReadingLook, type Spacing } from "./reading";
 import { READING_FONT_FACES } from "./readingFonts";
 
 /** The typefaces' @font-face rules, with addresses that hold inside a book's own pages too. */
@@ -15,6 +15,21 @@ export function fontFaces(base = typeof location === "undefined" ? "http://local
 }
 
 // ---------------------------------------------------------------- The page
+
+/**
+ * The white around the text, as the engine lays it out: `gap` is the space between two columns,
+ * half of it at each side of the page; `margin`, above and under the text; `line`, the longest
+ * line, in pixels for each percent of the size of the text (so that a line holds about as many
+ * words at every size). Wide margins also shorten the line, as a printed page's do.
+ */
+export const MARGIN_LAYOUT: Record<Margins, { gap: string; margin: string; line: number }> = {
+  narrow: { gap: "3%", margin: "24px", line: 6.2 },
+  usual: { gap: "6%", margin: "40px", line: 5.6 },
+  wide: { gap: "10%", margin: "64px", line: 4.8 },
+};
+
+/** The height of a line of a paragraph, in times the size of its letters. */
+export const LINE_HEIGHT: Record<Spacing, number> = { tight: 1.35, usual: 1.55, loose: 1.8 };
 
 /** Ink and paper, as an e-ink screen shows them: never pure black on pure white. */
 export const PAPER_INK: Record<Paper, { ink: string; link: string; scheme: "light" | "dark" }> = {
@@ -53,7 +68,7 @@ export function pageStyles(look: ReadingLook): string {
     a:any-link { color: ${link} !important; text-decoration: underline; text-decoration-thickness: from-font; text-underline-offset: 0.15em; }
     ${forced}
     p, li, blockquote, dd {
-      line-height: 1.55;
+      line-height: ${LINE_HEIGHT[look.spacing]};
       text-align: justify;
       -webkit-hyphens: auto;
       hyphens: auto;

@@ -121,6 +121,16 @@
   min-height: 0;
   background: var(--bg);
 }
+/*
+ * A book kept open while the library (or another tab) is shown: laid out as it was, so that it is
+ * there at once when its tab is chosen again, but unseen and let through by the pointer. Not
+ * `display: none`, which would lay its pages out again at nothing wide, then again on its return.
+ */
+.reading-layer[data-away] {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
 .reading-layer > .crash {
   margin: var(--space-16) var(--space-20);
 }

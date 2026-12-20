@@ -1028,7 +1028,20 @@
     "pageOfChapter": "이 장의 {{total}}페이지 중 {{page}}페이지",
     "pageNumbers": "페이지 번호",
     "numbersBook": "책 전체",
-    "numbersChapter": "장별"
+    "numbersChapter": "장별",
+    "fullScreen": "전체 화면",
+    "margins": "여백",
+    "marginsOf": {
+      "narrow": "좁게",
+      "usual": "보통",
+      "wide": "넓게"
+    },
+    "spacing": "줄 간격",
+    "spacingOf": {
+      "tight": "좁게",
+      "usual": "보통",
+      "loose": "넓게"
+    }
   },
   "enhance": {
     "waiting": "차례를 기다리는 중…",
@@ -1311,6 +1324,7 @@
     "placeNotSaved": "이 책에서 읽은 위치를 저장하지 못했습니다. 다음에는 다른 곳에서 열릴 수 있습니다.",
     "tabsNotSaved": "열린 책을 저장하지 못했습니다. 다음에는 탭이 없을 수 있습니다.",
     "lookNotSaved": "페이지 모양을 저장하지 못했습니다. 다음에는 이전 모양일 수 있습니다.",
+    "fullScreenRefused": "전체 화면으로 전환할 수 없습니다. 창은 그대로입니다.",
     "memoryNotRead": "읽던 것을 다시 불러오지 못했습니다. 지난번에 열었던 책이 탭에 없습니다.",
     "pageNotTurned": "페이지를 넘기지 못했습니다.",
     "notReached": "책의 이 위치로 이동하지 못했습니다.",

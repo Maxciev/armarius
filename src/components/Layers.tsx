@@ -92,13 +92,19 @@ type Tabs = ReturnType<typeof useReadingTabs>;
 interface ReadingLayerProps extends Pick<Tabs, "closeTab" | "saveLook" | "savePlace" | "bookChanged" | "readingWide" | "setReadingWide"> {
   book: Book;
   reading: ReadingMemory;
+  /** Its tab is the one shown; a book kept open behind is hidden, at its page (see `keptBooks`). */
+  shown: boolean;
 }
 
-/** The book being read, over everything but the menu (and over the menu too, wide). */
-export function ReadingLayer({ book, reading, closeTab, saveLook, savePlace, bookChanged, readingWide, setReadingWide }: ReadingLayerProps) {
+/**
+ * The book being read, over everything but the menu (and over the menu too, wide). A book left
+ * for the library stays laid out where it was, unseen and out of reach of the pointer and the
+ * keyboard (`inert`): shown again, it is there at once.
+ */
+export function ReadingLayer({ book, reading, closeTab, saveLook, savePlace, bookChanged, readingWide, setReadingWide, shown }: ReadingLayerProps) {
   const { t } = useTranslation();
   return (
-    <div className="reading-layer">
+    <div className="reading-layer" data-away={shown ? undefined : ""} inert={!shown} aria-hidden={shown ? undefined : true}>
       <ErrorBoundary key={readingKey(book)} onBack={() => closeTab(readingKey(book))}>
         <Suspense
           fallback={
@@ -118,6 +124,7 @@ export function ReadingLayer({ book, reading, closeTab, saveLook, savePlace, boo
             wide={readingWide}
             onWide={setReadingWide}
             onClose={() => closeTab(readingKey(book))}
+            shown={shown}
           />
         </Suspense>
       </ErrorBoundary>

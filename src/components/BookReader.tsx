@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { invoke } from "@tauri-apps/api/core";
+import { invoke, isTauri } from "@tauri-apps/api/core";
 import type { Book } from "../types";
 import type { Relocation, TocItem, View as FoliateView } from "../vendor/foliate-js/view.js";
 import { errorMessage } from "../library";
 import { readAsPages } from "../pageBook";
 import { sayAgain, sayFailed } from "../messages";
-import { FONTS, FONT_FACES, PAPERS, SIZE_MAX, SIZE_MIN, SIZE_STEP, guardBook, readableFormat, readingFileName, type ReadingLook, type ReadingPlace } from "../reading";
-import { fontFaces, pageStyles } from "../readingPage";
+import { FONTS, FONT_FACES, MARGINS, PAPERS, SIZE_MAX, SIZE_MIN, SIZE_STEP, SPACINGS, guardBook, readableFormat, readingFileName, type ReadingLook, type ReadingPlace } from "../reading";
+import { MARGIN_LAYOUT, fontFaces, pageStyles } from "../readingPage";
 
 interface Props {
   book: Book;
@@ -23,6 +23,11 @@ interface Props {
   wide: boolean;
   onWide: (wide: boolean) => void;
   onClose: () => void;
+  /**
+   * The book's tab is the one shown. A book left for the library (or another tab) stays open,
+   * hidden, at its page: coming back shows it at once, with nothing read again.
+   */
+  shown: boolean;
 }
 
 /**
@@ -38,6 +43,21 @@ const TURNS_TO_COUNT = 10;
  */
 const PLACES_A_PAGE = 1.8;
 
+/**
+ * The whole screen, or the window again: the window itself in Armarius, the page in a browser
+ * (while developing). Says whether the whole screen is taken.
+ */
+async function wholeScreen(on: boolean): Promise<boolean> {
+  if (isTauri()) {
+    const { getCurrentWindow } = await import("@tauri-apps/api/window");
+    await getCurrentWindow().setFullscreen(on);
+    return on;
+  }
+  if (on && !document.fullscreenElement) await document.documentElement.requestFullscreen?.();
+  if (!on && document.fullscreenElement) await document.exitFullscreen?.();
+  return on;
+}
+
 const typing = (target: EventTarget | null) => target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
 
 /**
@@ -45,7 +65,7 @@ const typing = (target: EventTarget | null) => target instanceof HTMLElement && 
  * screen. The place reached is remembered at every page; nothing in the library changes, except
  * the card's "reading / read" once the book is really being read.
  */
-export function BookReader({ book, place, look, onLook, onPlace, onBookChanged, wide, onWide, onClose }: Props) {
+export function BookReader({ book, place, look, onLook, onPlace, onBookChanged, wide, onWide, onClose, shown: showing }: Props) {
   const { t, i18n } = useTranslation();
   const [format] = useState(() => readableFormat(book, place?.format));
   const [status, setStatus] = useState<"opening" | "ready" | "failed">("opening");
@@ -61,6 +81,8 @@ export function BookReader({ book, place, look, onLook, onPlace, onBookChanged, 
   const [seek, setSeek] = useState<number | null>(null);
   const [panel, setPanel] = useState<"contents" | "look" | null>(null);
   const [canBack, setCanBack] = useState(false);
+  /** The whole screen is taken (F11); with the menu hidden or not before it, to be put back. */
+  const [full, setFull] = useState<{ wideBefore: boolean } | null>(null);
   const host = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const view = useRef<FoliateView | null>(null);
@@ -99,12 +121,33 @@ export function BookReader({ book, place, look, onLook, onPlace, onBookChanged, 
       .catch((e) => sayFailed(t("said.readingNotMarked"), e, { once: "reading.mark", about: book.title }));
   };
 
+  /** F11: the whole screen, the menu and the tabs hidden; F11 or Escape again: the window as it was. */
+  const toggleFull = () => {
+    const was = full;
+    setFull(was ? null : { wideBefore: wide });
+    if (!was) onWide(true);
+    else onWide(was.wideBefore);
+    wholeScreen(!was).catch((e) => {
+      // (the system refused: the window stays as it is)
+      setFull(null);
+      sayFailed(t("said.fullScreenRefused"), e, { once: "reading.full" });
+    });
+  };
+
   const onKey = (e: KeyboardEvent) => {
+    // (a book kept open behind the library hears nothing)
+    if (!showing) return;
+    if (e.key === "F11" && !e.ctrlKey && !e.altKey && !e.metaKey) {
+      e.preventDefault();
+      toggleFull();
+      return;
+    }
     if (e.ctrlKey || e.altKey || e.metaKey || typing(e.target)) return;
     // (the space bar presses the button it is on)
     if (e.key === " " && e.target instanceof HTMLElement && e.target.closest("button, a")) return;
     if (e.key === "Escape") {
       if (panel) setPanel(null);
+      else if (full) toggleFull();
       else if (wide) onWide(false);
       else return;
     } else if (e.key === "ArrowLeft") side("left");
@@ -157,9 +200,10 @@ export function BookReader({ book, place, look, onLook, onPlace, onBookChanged, 
   const dress = (shown: FoliateView, with_: ReadingLook) => {
     const renderer = shown.renderer;
     renderer.setAttribute("max-column-count", String(with_.pages));
-    renderer.setAttribute("max-inline-size", `${Math.round(5.6 * with_.size)}px`);
-    renderer.setAttribute("gap", "6%");
-    renderer.setAttribute("margin", "40px");
+    const white = MARGIN_LAYOUT[with_.margins];
+    renderer.setAttribute("max-inline-size", `${Math.round(white.line * with_.size)}px`);
+    renderer.setAttribute("gap", white.gap);
+    renderer.setAttribute("margin", white.margin);
     renderer.setStyles?.(pageStyles(with_));
   };
 
@@ -263,6 +307,34 @@ export function BookReader({ book, place, look, onLook, onPlace, onBookChanged, 
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the book and its format do not change while the tab is open
   }, [book.id, format]);
 
+  // the whole screen is left with the book: when another tab or the library is shown, or the tab closed
+  const fullNow = useRef(full);
+  // eslint-disable-next-line react-hooks/refs -- the latest state, for the clean-up when the tab closes
+  fullNow.current = full;
+  useEffect(() => {
+    if (!showing && fullNow.current) {
+      setFull(null);
+      void wholeScreen(false).catch(() => {});
+    }
+  }, [showing]);
+  useEffect(
+    () => () => {
+      if (fullNow.current) void wholeScreen(false).catch(() => {});
+    },
+    [],
+  );
+  // a browser's own way out of the whole screen (Escape, while developing) is followed
+  useEffect(() => {
+    const left = () => {
+      if (!document.fullscreenElement && fullNow.current && !isTauri()) {
+        onWide(fullNow.current.wideBefore);
+        setFull(null);
+      }
+    };
+    document.addEventListener("fullscreenchange", left);
+    return () => document.removeEventListener("fullscreenchange", left);
+  }, [onWide]);
+
   // the look chosen applies at once, and to every book
   useEffect(() => {
     if (status === "ready" && view.current) dress(view.current, look);
@@ -346,8 +418,13 @@ export function BookReader({ book, place, look, onLook, onPlace, onBookChanged, 
           <button type="button" className="secondary" aria-pressed={panel === "look"} onClick={() => setPanel((open) => (open === "look" ? null : "look"))}>
             {t("reading.look")}
           </button>
-          <button type="button" className="secondary" aria-pressed={wide} onClick={() => onWide(!wide)}>
-            {wide ? t("reading.showMenu") : t("reading.hideMenu")}
+          {full ? null : (
+            <button type="button" className="secondary" aria-pressed={wide} onClick={() => onWide(!wide)}>
+              {wide ? t("reading.showMenu") : t("reading.hideMenu")}
+            </button>
+          )}
+          <button type="button" className="secondary" aria-pressed={!!full} aria-keyshortcuts="F11" title={`${t("reading.fullScreen")} (F11)`} onClick={toggleFull}>
+            {t("reading.fullScreen")}
           </button>
         </div>
       </header>
@@ -444,6 +521,26 @@ export function BookReader({ book, place, look, onLook, onPlace, onBookChanged, 
                     </button>
                   </div>
                   <span className="muted small">{t("reading.sizeWheel")}</span>
+                </div>
+                <div className="reading-choice">
+                  <span className="foot-label">{t("reading.margins")}</span>
+                  <div className="chips" role="radiogroup" aria-label={t("reading.margins")}>
+                    {MARGINS.map((margins) => (
+                      <button key={margins} type="button" role="radio" className="chip" aria-checked={look.margins === margins} onClick={() => onLook({ ...look, margins })}>
+                        {t(`reading.marginsOf.${margins}`)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="reading-choice">
+                  <span className="foot-label">{t("reading.spacing")}</span>
+                  <div className="chips" role="radiogroup" aria-label={t("reading.spacing")}>
+                    {SPACINGS.map((spacing) => (
+                      <button key={spacing} type="button" role="radio" className="chip" aria-checked={look.spacing === spacing} onClick={() => onLook({ ...look, spacing })}>
+                        {t(`reading.spacingOf.${spacing}`)}
+                      </button>
+                    ))}
+                  </div>
                 </div>
                 <div className="reading-choice">
                   <span className="foot-label">{t("reading.font")}</span>

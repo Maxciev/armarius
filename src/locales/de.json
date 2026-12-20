@@ -1091,7 +1091,20 @@
     "pageOfChapter": "Seite {{page}} von {{total}} in diesem Kapitel",
     "pageNumbers": "Seitenzahlen",
     "numbersBook": "Im Buch",
-    "numbersChapter": "Im Kapitel"
+    "numbersChapter": "Im Kapitel",
+    "fullScreen": "Vollbild",
+    "margins": "Ränder",
+    "marginsOf": {
+      "narrow": "Schmal",
+      "usual": "Normal",
+      "wide": "Breit"
+    },
+    "spacing": "Zeilenabstand",
+    "spacingOf": {
+      "tight": "Eng",
+      "usual": "Normal",
+      "loose": "Weit"
+    }
   },
   "enhance": {
     "waiting": "Wartet, bis es an der Reihe ist…",
@@ -1384,6 +1397,7 @@
     "placeNotSaved": "Die erreichte Stelle in diesem Buch wurde nicht gespeichert: Es öffnet sich nächstes Mal vielleicht woanders.",
     "tabsNotSaved": "Die geöffneten Bücher wurden nicht gespeichert: Ihre Tabs fehlen nächstes Mal vielleicht.",
     "lookNotSaved": "Das Aussehen der Seite wurde nicht gespeichert: Nächstes Mal ist es vielleicht das vorherige.",
+    "fullScreenRefused": "Der Vollbildmodus konnte nicht aktiviert werden: Das Fenster bleibt, wie es war.",
     "memoryNotRead": "Was gerade gelesen wurde, konnte nicht wieder eingelesen werden: Die zuletzt geöffneten Bücher sind nicht in Tabs.",
     "pageNotTurned": "Die Seite konnte nicht umgeblättert werden.",
     "notReached": "Diese Stelle im Buch konnte nicht erreicht werden.",

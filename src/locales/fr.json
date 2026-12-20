@@ -1154,7 +1154,20 @@
     "pageOfChapter": "Page {{page}} sur {{total}} dans ce chapitre",
     "pageNumbers": "Numéros de page",
     "numbersBook": "Dans le livre",
-    "numbersChapter": "Dans le chapitre"
+    "numbersChapter": "Dans le chapitre",
+    "fullScreen": "Plein écran",
+    "margins": "Marges",
+    "marginsOf": {
+      "narrow": "Étroites",
+      "usual": "Normales",
+      "wide": "Larges"
+    },
+    "spacing": "Interligne",
+    "spacingOf": {
+      "tight": "Serré",
+      "usual": "Normal",
+      "loose": "Aéré"
+    }
   },
   "enhance": {
     "waiting": "En attente de son tour…",
@@ -1457,6 +1470,7 @@
     "placeNotSaved": "L’endroit atteint dans ce livre n’a pas été enregistré : il pourrait s’ouvrir ailleurs la prochaine fois.",
     "tabsNotSaved": "Les livres ouverts n’ont pas été enregistrés : leurs onglets pourraient manquer la prochaine fois.",
     "lookNotSaved": "L’apparence de la page n’a pas été enregistrée : ce pourrait être la précédente la prochaine fois.",
+    "fullScreenRefused": "Le plein écran n’a pas pu être pris : la fenêtre reste telle qu’elle était.",
     "memoryNotRead": "Ce qui était en lecture n’a pas pu être relu : les livres ouverts la dernière fois ne sont pas dans les onglets.",
     "pageNotTurned": "La page n’a pas pu être tournée.",
     "notReached": "Cet endroit du livre n’a pas pu être atteint.",

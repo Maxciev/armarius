@@ -85,7 +85,7 @@ function App() {
   // while the book is looked at, and is there again, at the same place, on the way back.
   const page: Page = view.kind === "book" ? (view.back as Page) : view;
   // Reading: the books open in tabs, the place reached in each, the look of the page (see `useReadingTabs.ts`).
-  const { reading, readingWide, setReadingWide, showTab, readingBooks, readingBook, readingProgress, readBook, closeTab, savePlace, saveLook, bookChanged } = useReadingTabs(
+  const { reading, readingWide, setReadingWide, showTab, readingBooks, readingBook, keptBooks, readingProgress, readBook, closeTab, savePlace, saveLook, bookChanged } = useReadingTabs(
     lib,
     libRef,
     lines,
@@ -464,18 +464,22 @@ function App() {
                     <ChoiceBar library={library} actions={actions} openBookMenu={openBookMenu} shelves={shelves} organize={organize} />
                   ) : null}
                   <SaidNow />
-                  {lib && reading && readingBook ? (
-                    <ReadingLayer
-                      book={readingBook}
-                      reading={reading}
-                      closeTab={closeTab}
-                      saveLook={saveLook}
-                      savePlace={savePlace}
-                      bookChanged={bookChanged}
-                      readingWide={readingWide}
-                      setReadingWide={setReadingWide}
-                    />
-                  ) : null}
+                  {lib && reading
+                    ? keptBooks.map((book) => (
+                        <ReadingLayer
+                          key={readingKey(book)}
+                          book={book}
+                          reading={reading}
+                          closeTab={closeTab}
+                          saveLook={saveLook}
+                          savePlace={savePlace}
+                          bookChanged={bookChanged}
+                          readingWide={readingWide}
+                          setReadingWide={setReadingWide}
+                          shown={!!readingBook && readingKey(readingBook) === readingKey(book)}
+                        />
+                      ))
+                    : null}
                 </div>
               </div>
               {menu ? <ContextMenu menu={menu} onClose={() => setMenu(null)} /> : null}
