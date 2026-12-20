@@ -102,6 +102,13 @@ export function itemProps(book: Book, place: ListPlace, on: ListHandlers) {
     "data-book": book.id,
     "data-chosen": place.chosen || undefined,
     tabIndex: place.stop ? 0 : -1,
+    // Shift (or Ctrl) and a click choose books: the press must not begin a selection of words,
+    // nor stretch one begun before to here (the cards' titles between were selected, session 57)
+    onMouseDown: (e: MouseEvent<HTMLElement>) => {
+      if (e.button !== 0 || !(e.shiftKey || e.ctrlKey || e.metaKey)) return;
+      e.preventDefault();
+      e.currentTarget.focus({ preventScroll: true });
+    },
     onClick: (e: MouseEvent<HTMLElement>) => on.click(book, e),
     onContextMenu: menu ? (e: MouseEvent<HTMLElement>) => menu(book, e) : undefined,
   };

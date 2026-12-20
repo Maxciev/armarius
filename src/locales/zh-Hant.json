@@ -1110,7 +1110,7 @@
     "fromThat": "那一份的",
     "bothChanged": "兩份都變更了{{field}}，保留：",
     "none": "無",
-    "same": "其餘項目在兩份中相同（{{n}} 項）。",
+    "same": "其餘項目在兩份中相同。",
     "keepBothNeeds": "兩張卡片都變更了這些項目：{{fields}}。請先選擇要保留的值，再保留兩處變更。",
     "keepThis": "保留這一份",
     "keepThat": "保留那一份",

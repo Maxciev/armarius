@@ -322,10 +322,14 @@ class Page {
     await this.send("Input.dispatchMouseEvent", { type: "mouseReleased", x: to[0], y: to[1], clickCount: 1, ...held });
   }
 
-  /** Clicks the middle of the first element `selector` finds; false when there is none. */
+  /**
+   * Clicks the middle of the first element `selector` finds, scrolled into view, and to the middle
+   * of the view when something lies over that point (at 900 by 600 the bar of the books chosen
+   * covered the cover the Shift+click aimed at); false when there is none.
+   */
   async clickOn(selector, modifiers = 0, button = "left") {
     const at = await this.eval(
-      `(() => { const e = document.querySelector(${JSON.stringify(selector)}); if (!e) return null; e.scrollIntoView({ block: "nearest" }); const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`,
+      `(() => { const e = document.querySelector(${JSON.stringify(selector)}); if (!e) return null; e.scrollIntoView({ block: "nearest" }); let r = e.getBoundingClientRect(); if (!e.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2))) { e.scrollIntoView({ block: "center", behavior: "instant" }); r = e.getBoundingClientRect(); } return [r.left + r.width / 2, r.top + r.height / 2]; })()`,
     );
     if (!at) return false;
     await this.click(at[0], at[1], modifiers, button);

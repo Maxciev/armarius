@@ -69,9 +69,7 @@ function Compared({ lib, compared, picks, setPicks }: { lib: LibraryView | null;
           </tbody>
         </table>
       </div>
-      <p className="muted small">
-        {[compared.same ? t("found.same", { n: compared.same }) : "", compared.formats.length ? t("merge.formats", { formats: compared.formats.join(", ") }) : ""].filter(Boolean).join(" ")}
-      </p>
+      <p className="muted small">{[compared.same ? t("found.same") : "", compared.formats.length ? t("merge.formats", { formats: compared.formats.join(", ") }) : ""].filter(Boolean).join(" ")}</p>
     </>
   );
 }

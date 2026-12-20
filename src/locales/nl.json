@@ -1180,7 +1180,7 @@
     "fromThat": "van de andere",
     "bothChanged": "Beide wijzigden {{field}}: bewaar",
     "none": "geen",
-    "same": "De andere velden zijn in beide hetzelfde ({{n}}).",
+    "same": "De andere velden zijn in beide hetzelfde.",
     "keepBothNeeds": "Beide kaarten wijzigden dit: {{fields}}. Kies welke waarde je wilt bewaren voordat je beide wijzigingen bewaart.",
     "keepThis": "Deze bewaren",
     "keepThat": "De andere bewaren",

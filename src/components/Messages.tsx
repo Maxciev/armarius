@@ -17,7 +17,7 @@ const SHOWN_FOR = 15_000;
 const FAILURE_SHOWN_FOR = 45_000;
 
 /** What may sit at the bottom of the page, with buttons a message must not cover. */
-const AT_THE_BOTTOM = ":scope > .selection-bar, :scope > .reading-layer .reading-foot";
+const AT_THE_BOTTOM = ":scope > .selection-bar, :scope > .reading-layer:not([data-away]) .reading-foot";
 
 /**
  * How far above the bottom of the page a message must stand to clear what sits there (the bar of
@@ -42,12 +42,21 @@ function useLift(place: RefObject<HTMLElement | null>, on: boolean): number | nu
       page.querySelectorAll<HTMLElement>(AT_THE_BOTTOM).forEach((there) => sized.observe(there));
       measure();
     };
-    // (what comes and goes is a child of the page: the bar, the reader)
-    const came = new MutationObserver(follow);
+    // (what comes and goes is a child of the page: the bar, the reader; and inside a reader, its
+    // foot, drawn once the book is open, after the layer came, and the layer hidden or shown)
+    const inside = new MutationObserver(follow);
+    const layers = () =>
+      page.querySelectorAll(":scope > .reading-layer").forEach((layer) => inside.observe(layer, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-away"] }));
+    const came = new MutationObserver(() => {
+      layers();
+      follow();
+    });
     came.observe(page, { childList: true });
+    layers();
     follow();
     return () => {
       came.disconnect();
+      inside.disconnect();
       sized.disconnect();
     };
   }, [place, on]);

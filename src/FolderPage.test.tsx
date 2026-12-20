@@ -67,7 +67,7 @@ describe("My library shows what the last reading found", () => {
     expect(within(within(table).getByRole("row", { name: /^Tags / })).getByText("Epic Fantasy, Fantasy, Magic, Heist")).toBeTruthy();
     // the summary without its markup
     expect(within(table).getByText("For a thousand years the ash fell and no flowers bloomed.")).toBeTruthy();
-    expect(within(card).getByText("The other fields are the same in both (11).")).toBeTruthy();
+    expect(within(card).getByText("The other fields are the same in both.")).toBeTruthy();
 
     // both changed the summary and the rating: "keep both" waits for a choice of each
     const both = within(card).getByRole("button", { name: "Keep both changes" }) as HTMLButtonElement;

@@ -126,6 +126,16 @@ function App() {
   const updates = useUpdates();
   // the e-readers this library knows, and what each held when last seen (see `useShared.ts`)
   const { readers, loadReaders, readerDots } = useReaders(lib?.folder ?? null);
+  // books to sort chosen from a book's page or a series
+  const [sortPreset, setSortPreset] = useState<{ ids: number[]; name: string } | null>(null);
+  const startSort = useCallback(
+    (ids: number[], name: string) => {
+      setSortPreset({ ids, name });
+      setView({ kind: "sort" });
+    },
+    [setView],
+  );
+  const organizeAdded = useCallback((ids: number[]) => startSort(ids, ""), [startSort]);
   // books coming into the library (see `useAdding.ts`)
   const { adoption, adopted, setAdopted, added, setAdded, dropping, startAdopt, addBooks, canAdd } = useAdding({
     lib,
@@ -138,15 +148,10 @@ function App() {
     setFilters,
     setSort,
     setView,
+    organize: organizeAdded,
   });
   // the first minute's third question, which theme, asked while the books of the library chosen come
   const [firstLook, setFirstLook] = useState(false);
-  // books to sort chosen from a book's page or a series
-  const [sortPreset, setSortPreset] = useState<{ ids: number[]; name: string } | null>(null);
-  const startSort = (ids: number[], name: string) => {
-    setSortPreset({ ids, name });
-    setView({ kind: "sort" });
-  };
   // "Open a batch folder…", chosen in the palette: "To organize" asks for the folder as it opens
   const [askBatchFolder, setAskBatchFolder] = useState(false);
   // the palette (the books chosen and the menu of a right click are in `gestures.ts`)

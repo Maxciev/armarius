@@ -94,23 +94,31 @@
   flex-wrap: wrap;
   gap: var(--space-4);
 }
+/*
+ * The queue beside the book, or above it: one rule decides, measured on the layout itself (a
+ * container query), two columns while the book keeps 560 px, else one. Before, the columns went
+ * under each other by wrapping (under some 880 px of layout) while the queue stopped following the
+ * scrolling only in a window under 1,170 px: in between, the queue, sticky, lay over the book
+ * (`sixFixes.test.ts` holds the two together).
+ */
 .sort-layout {
+  container-type: inline-size;
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
   gap: var(--space-10);
 }
 .sort-queue {
-  flex: 0 1 300px;
-  min-width: 240px;
+  flex: 0 0 300px;
+  min-width: 0;
   position: sticky;
   top: 0;
   max-height: calc(100vh - 40px);
   overflow-y: auto;
   padding: var(--space-6);
 }
-/* a narrow window: the list goes above the book, and no longer follows the scrolling over it */
-@media (max-width: 1170px) {
+/* one column (300 + the gap of 20 + 560): the list above the book, no longer following the scrolling */
+@container (width < 880px) {
   .sort-queue {
     position: static;
     flex-basis: 100%;
@@ -179,7 +187,8 @@
   color: var(--warn-ink);
 }
 .sort-book {
-  flex: 999 1 560px;
+  /* (what is left beside the queue: only the queue's own width makes the line wrap) */
+  flex: 1 1 0;
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -594,23 +603,21 @@
   justify-content: space-between;
   gap: var(--space-6);
   padding: var(--space-7) var(--space-10);
+  /* a panel raised over the page, as the bar of the books chosen: it was the page's ink turned
+     into a ground (from before the themes), a white slab in the dark and terminal themes */
+  border: 1px solid var(--line-strong);
   border-radius: var(--radius-l);
-  background: var(--ink);
-  color: var(--bg);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow);
 }
 .sort-actions > div {
   display: flex;
   gap: var(--space-5);
 }
-/* (the bar's own ink, not the panel's a button takes on a bookcase) */
 .sort-actions .secondary {
-  background: transparent;
-  color: inherit;
-  border-color: currentColor;
-}
-.sort-actions .primary {
-  background: var(--bg);
-  color: var(--ink);
+  margin-top: 0;
+  border-color: var(--line-strong);
 }
 .small {
   font-size: var(--text-s);

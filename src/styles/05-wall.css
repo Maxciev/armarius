@@ -110,6 +110,9 @@
 }
 
 .book-card {
+  /* (its words are not for selecting: Shift and a click choose books, they do not stretch a
+     selection of words over the cards, as session 57 saw at 900 px) */
+  user-select: none;
   display: flex;
   flex-direction: column;
   gap: var(--space-4);

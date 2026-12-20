@@ -1320,7 +1320,7 @@
     "fromThat": "z tamtej",
     "bothChanged": "Obie zmieniły pole {{field}}: zachowaj",
     "none": "brak",
-    "same": "Pozostałe pola są w obu takie same ({{n}}).",
+    "same": "Pozostałe pola są w obu takie same.",
     "keepBothNeeds": "Obie karty zmieniły to: {{fields}}. Wybierz wartość do zachowania, zanim zachowasz obie zmiany.",
     "keepThis": "Zachowaj tę",
     "keepThat": "Zachowaj tamtą",

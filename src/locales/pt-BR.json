@@ -1250,7 +1250,7 @@
     "fromThat": "da outra",
     "bothChanged": "As duas alteraram {{field}}: manter",
     "none": "nenhum",
-    "same": "Os outros campos são iguais nas duas ({{n}}).",
+    "same": "Os outros campos são iguais nas duas.",
     "keepBothNeeds": "As duas fichas alteraram isto: {{fields}}. Escolha qual valor manter antes de manter as duas alterações.",
     "keepThis": "Manter esta",
     "keepThat": "Manter a outra",

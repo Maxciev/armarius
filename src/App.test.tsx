@@ -368,6 +368,27 @@ describe("the wall with a choice", () => {
     expect(screen.queryByRole("toolbar", { name: "Books chosen" })).toBeNull();
   });
 
+  it("a click with Shift, or Ctrl, chooses and never selects the words of the covers", async () => {
+    // (session 57: at 900 px, a Shift+click with no book chosen stretched a selection of words
+    // over four cards instead of choosing them; the press itself is what a browser selects with)
+    const { user } = await open();
+    await orderBy(user, "Title");
+    const card = cover("Book 004");
+    // the press of a choosing click is kept from the browser, and the focus is on the cover
+    expect(fireEvent.mouseDown(card, { button: 0, shiftKey: true })).toBe(false);
+    expect(document.activeElement).toBe(card);
+    expect(fireEvent.mouseDown(card, { button: 0, ctrlKey: true })).toBe(false);
+    // a plain press, and the right button, are left as they are
+    expect(fireEvent.mouseDown(card, { button: 0 })).toBe(true);
+    expect(fireEvent.mouseDown(card, { button: 2, shiftKey: true })).toBe(true);
+    // with no book chosen, Shift and a click choose the book
+    await user.keyboard("{Shift>}");
+    await user.click(card);
+    await user.keyboard("{/Shift}");
+    expect(screen.getByText("1 book chosen")).toBeTruthy();
+    expect(document.getSelection()?.toString()).toBe("");
+  });
+
   it("marks every book chosen in one command, which the bar can stop", async () => {
     // (the audit, "Everyday gestures": two commands per book, 40,000 for 20,000 books, and no way to stop)
     const { user, backend } = await open();
@@ -661,6 +682,60 @@ describe("what happened, in one list", () => {
     expect(document.activeElement).toBe(nav("Messages"));
   });
 
+  it("books added are said once, with what to do next; files to name are said at the top alone", async () => {
+    // (session 57 saw "1 book added…" twice: a banner at the head of every page until closed, and the message)
+    const backend = new Backend();
+    backend.answer("plugin:dialog|open", () => ["D:/New/a.epub", "D:/New/b.epub"]);
+    backend.answer("library_add_look", () => ({ books: 2, folders: 0 }));
+    backend.answer("library_add", () => ({ added: [1, 2], duplicates: [], failed: [], ignored: 0, moved: 2, left: [], books: backend.books.slice(0, 2) }));
+    const { user, container } = await open(backend);
+    await user.click(screen.getByRole("button", { name: "Add books…" }));
+    await waitFor(() => expect(container.querySelector(".toast .said-text")?.textContent).toMatch(/^2 books added to your library\. The original files are no longer where they were/));
+    // no banner at the head of the page
+    expect(container.querySelector(".add-result")).toBeNull();
+    // "Organize these books", from the message: the two asked about in "To organize", at once
+    await user.click(within(container.querySelector<HTMLElement>(".toast")!).getByRole("button", { name: "Organize these books" }));
+    await waitFor(() => expect(backend.asked("sort_collect")).toHaveLength(1));
+    expect(backend.asked("sort_collect")[0].books).toEqual([1, 2]);
+    expect(container.querySelector(".toast")).toBeNull();
+
+    // a file already there: the banner names it, and the message is in the list, not shown twice
+    backend.answer("library_add", () => ({
+      added: [3],
+      duplicates: [{ file: "D:/New/b.epub", detail: "Book 002" }],
+      failed: [],
+      ignored: 0,
+      moved: 1,
+      left: [],
+      books: backend.books.slice(2, 3),
+    }));
+    await user.click(nav("Library"));
+    await user.click(screen.getByRole("button", { name: "Add books…" }));
+    const banner = await waitFor(() => container.querySelector<HTMLElement>(".add-result")!);
+    expect(banner.textContent).toMatch(/1 book added to your library/);
+    expect(banner.textContent).toMatch(/b\.epub: already there as “Book 002”/);
+    expect(container.querySelector(".toast")).toBeNull();
+    const list = await messages(user);
+    expect(within(list).getByText("1 book added to your library.")).toBeTruthy();
+  });
+
+  it("a message said on another page leaves the bottom of the page when a book is shown to be read", async () => {
+    // (session 57: "The KEPUB file was added to the book" stayed over the reader, on its foot)
+    const { user, container } = await open();
+    await user.click(nav("Shelves"));
+    await user.type(screen.getByRole("textbox", { name: "Name of the shelf" }), "Summer{Enter}");
+    await screen.findByText("Shelf “Summer” created.");
+    await user.click(nav("Library"));
+    await orderBy(user, "Title");
+    await user.click(cover("Book 003"));
+    expect(screen.getByText("Shelf “Summer” created.")).toBeTruthy();
+    await user.click(await within(container.querySelector<HTMLElement>(".book-layer")!).findByRole("button", { name: "Read" }));
+    await waitFor(() => expect(container.querySelector(".reading-layer:not([data-away])")).toBeTruthy());
+    await waitFor(() => expect(container.querySelector(".toast")).toBeNull());
+    const list = await messages(user);
+    expect(within(list).getByText("Shelf “Summer” created.")).toBeTruthy();
+  });
+
   it("“Put on” is not said for a book the index does not know", async () => {
     // (the audit, "Finding": a book the index does not know was said to be put on the shelf all the same)
     const backend = new Backend();
@@ -740,7 +815,10 @@ describe("what is being done, in one place", () => {
     const said = within(list)
       .getAllByRole("listitem")
       .map((item) => item.querySelector(".said-text")?.textContent);
-    expect(said).toEqual(["24 books in the folder. Added: 1, changed: 2, removed: 0.", "3 books added to your library."]);
+    expect(said).toEqual([
+      "24 books in the folder. Added: 1, changed: 2, removed: 0.",
+      "3 books added to your library. The original files are no longer where they were: they are now in your library, each in its place. A copy stays in the computer’s recycle bin, when the disk has one.",
+    ]);
   });
 
   it("a work stopped there is stopped, and says how it ended", async () => {
