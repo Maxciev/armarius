@@ -434,6 +434,10 @@ export function settle(groups, problems, apartSeen) {
 
 /** The whole file, from the entries settled. */
 export function render(groups) {
+  // in the order they are written, whatever order they were found in (a build's modules come in
+  // no set order): the texts' numbers follow it
+  const byName = (a, b) => a.name.localeCompare(b.name, "en") || String(a.version).localeCompare(String(b.version), "en");
+  for (const group of groups) group.entries.sort(byName);
   const texts = new Map(); // hash -> { n, text, users }
   for (const group of groups) {
     for (const e of group.entries) {
@@ -471,7 +475,7 @@ export function render(groups) {
     line();
     line(group.title);
     line();
-    for (const e of [...group.entries].sort((a, b) => a.name.localeCompare(b.name, "en") || String(a.version).localeCompare(String(b.version), "en"))) {
+    for (const e of group.entries) {
       const choice = e.chosen.join(" AND ") !== e.licence ? ` -> ${e.chosen.join(" AND ")}` : "";
       const head = [e.name, e.version].filter(Boolean).join(" ");
       line(`- ${head}: ${e.licence}${choice} [${e.refs.join(", ")}]${e.systems ? ` (${e.systems} only)` : ""}`);
@@ -516,7 +520,13 @@ async function main() {
   for (const [id, names] of Object.entries(apartSeen)) console.log(`licences: set apart, ${id} (${APART[id].why}): ${[...names].join(", ")}`);
   if (check) {
     const current = existsSync(OUT) ? readFileSync(OUT, "utf8").replace(/\r\n/g, "\n") : "";
-    if (current !== text) problems.push(`${relative(ROOT, OUT).split(sep).join("/")} is not the one this script writes: a dependency changed. Run node scripts/licences.mjs and commit the file.`);
+    if (current !== text) {
+      const [was, now] = [current.split("\n"), text.split("\n")];
+      const at = now.findIndex((l, i) => l !== was[i]);
+      problems.push(
+        `${relative(ROOT, OUT).split(sep).join("/")} is not the one this script writes: a dependency changed. Run node scripts/licences.mjs and commit the file. First line that differs, ${at + 1}: "${was[at] ?? ""}" in the file, "${now[at] ?? ""}" now.`,
+      );
+    }
   } else if (!problems.length) {
     writeFileSync(OUT, text);
     console.log(`licences: written to ${relative(ROOT, OUT)}`);
