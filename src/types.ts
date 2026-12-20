@@ -206,6 +206,18 @@ export interface LibraryFound {
   bytes: number;
   /** For "books": the books that will be moved into a folder of their own. */
   toMove: number;
+  /** For "calibre": its custom columns that are not taken in (`calibre::columns_left`). */
+  columns?: CalibreColumn[];
+}
+
+/** A custom column of calibre's that Armarius does not take in: its values stay in calibre's file. */
+export interface CalibreColumn {
+  label: string;
+  name: string;
+  /** calibre's kind: text, comments, int, float, bool, datetime, rating, enumeration, composite. */
+  kind: string;
+  /** How many books have a value in it; none for a column calibre works out (composite). */
+  books: number | null;
 }
 
 /** A folder likely to hold a library, proposed at the first opening (`library_proposed`). */
