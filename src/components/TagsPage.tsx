@@ -6,7 +6,7 @@
 // from the card's menu and by F2, said before it is written. A file of its own, loaded when the
 // page is first asked for.
 
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { invoke } from "@tauri-apps/api/core";
@@ -39,6 +39,8 @@ interface Props {
   /** Whether the books can be written (not while the library is read). */
   editable: boolean;
   scrollRef: RefObject<HTMLElement | null>;
+  /** What the page says while it has nothing and nothing is typed (`Beginning`). */
+  empty?: ReactNode;
 }
 
 type Order = "size" | "name";
@@ -47,7 +49,7 @@ const ORDERS: Order[] = ["size", "name"];
 const KEPT = "armarius.tags.order";
 
 /** The library by tag: each with how many books have it, and three of their covers. */
-export function TagsPage({ lib, lines, events, query, library, actions, setView, setMenu, editable, scrollRef }: Props) {
+export function TagsPage({ lib, lines, events, query, library, actions, setView, setMenu, editable, scrollRef, empty }: Props) {
   const { t, i18n } = useTranslation();
   const [order, setOrder] = useState<Order>(() => remembered(KEPT, ORDERS, "size"));
   useEffect(() => remember(KEPT, order), [order]);
@@ -84,7 +86,7 @@ export function TagsPage({ lib, lines, events, query, library, actions, setView,
           </button>
         </div>
       </header>
-      {pages.total === 0 ? <p className="muted">{t("library.noMatch")}</p> : null}
+      {pages.total === 0 ? query.trim() ? <p className="muted">{t("library.noMatch")}</p> : empty : null}
       <GroupGrid
         count={total}
         item={(index) => pages.get(index)}

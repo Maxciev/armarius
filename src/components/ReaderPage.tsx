@@ -13,6 +13,7 @@ import { sayFailed } from "../messages";
 import type { SettingsPart } from "../view";
 import { conversionsAsked, sendBooks } from "../sending";
 import { BOXES, useTicking } from "../useTicking";
+import { Beginning } from "./Beginning";
 
 /** The orders the books to send can be listed in. */
 type ListOrder = "added" | "title" | "author" | "series" | "cycle";
@@ -146,6 +147,8 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
   const [others, setOthers] = useState<ReaderDevice[]>([]);
   // devices plugged in that stopped answering: to be unplugged and plugged in again
   const [stuck, setStuck] = useState<string[]>([]);
+  // "Search again" pressed and still no reader: which ones are known, and those that are not a disk, are said
+  const [searched, setSearched] = useState(false);
 
   const refresh = useCallback(async () => {
     invoke<ReaderDevice[]>("devices_other")
@@ -682,15 +685,22 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
           </>
         ) : (
           <>
-            <h2>{devices === null ? t("reader.searchAgain") : t("reader.none")}</h2>
-            <p>{t("reader.howTo")}</p>
-            <p className="muted">{t("reader.kinds")}</p>
-            <p className="muted">{t("reader.notADisk")}</p>
-            <div>
-              <button type="button" className="secondary" onClick={refresh}>
-                {t("reader.searchAgain")}
-              </button>
-            </div>
+            <Beginning
+              said={t("empty.reader")}
+              action={{
+                label: t("reader.searchAgain"),
+                run: () => {
+                  setSearched(true);
+                  void refresh();
+                },
+              }}
+            />
+            {searched ? (
+              <>
+                <p className="muted">{t("reader.kinds")}</p>
+                <p className="muted">{t("reader.notADisk")}</p>
+              </>
+            ) : null}
           </>
         )}
         {stuck.map((name) => (

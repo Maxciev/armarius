@@ -716,7 +716,6 @@
     "ignored_other": "{{n}} other files in these folders are not books and were left out.",
     "close": "Close",
     "dropHere": "Drop your books here: they are moved into your library",
-    "emptyLibrary": "Your library is empty. Add books with the button above, or drop files or folders onto this window.",
     "moved": "The original files are no longer where they were: they are now in your library, each in its place. A copy stays in the computer’s recycle bin, when the disk has one.",
     "left_one": "{{n}} original file is still where it was:",
     "left_other": "{{n}} original files are still where they were:",
@@ -729,8 +728,6 @@
   "reader": {
     "title": "E-reader",
     "needLibrary": "To send books to an e-reader, first create your Armarius library.",
-    "none": "No e-reader found.",
-    "howTo": "Plug in your e-reader with its USB cable. If it asks, accept the connection on its screen (“Connect” on a Kobo). It appears here a few seconds later.",
     "searchAgain": "Search again",
     "free": "{{free}} free of {{total}}",
     "pick": "Books to send",
@@ -992,7 +989,20 @@
     "duplicates_other": "{{n}} files are copies of other books and were left where they were:",
     "change": "To use another folder as your library, choose it here. The current folder is not modified.",
     "next": "Next step: organize your library. For each book, Armarius looks for clean details (title, author, series, summary, cover) and proposes them to you. Nothing is changed without your approval.",
-    "organize": "Organize my library"
+    "organize": "Organize my library",
+    "proposed": "Found on this computer",
+    "kindCalibre": "calibre library",
+    "kindArmarius": "Armarius library",
+    "kindBooks": "Book files",
+    "whichLook": "Which bookcase?"
+  },
+  "empty": {
+    "library": "Your books will stand here: add them, or drop files or folders onto this window.",
+    "series": "Your series will come here: organizing your books finds the series each one belongs to.",
+    "authors": "The authors of your books will come here, each with their books.",
+    "tags": "Your tags will come here: organizing your books proposes some, and you can add your own.",
+    "shelves": "Your shelves will come here: name one, then put on it the books you choose.",
+    "reader": "Plug in your e-reader with its USB cable, and accept the connection on its screen if it asks: what it holds will come here."
   },
   "update": {
     "title": "Updates",
@@ -1337,7 +1347,6 @@
     "rename": "Rename",
     "remove": "Delete the shelf",
     "removeConfirm": "Delete the shelf “{{name}}”? Its books stay in the library.",
-    "empty": "No shelf yet.",
     "emptyShelf": "No book on this shelf yet. Put one on it from its page (“Shelves”), or several from the library after a search.",
     "openSearch": "Change the search",
     "added": "Put on “{{name}}”.",

@@ -716,7 +716,6 @@
     "ignored_other": "{{n}} andere bestanden in deze mappen zijn geen boeken en zijn overgeslagen.",
     "close": "Sluiten",
     "dropHere": "Laat je boeken hier los: ze worden naar je bibliotheek verplaatst",
-    "emptyLibrary": "Je bibliotheek is leeg. Voeg boeken toe met de knop hierboven, of sleep bestanden of mappen naar dit venster.",
     "moved": "De oorspronkelijke bestanden staan niet meer waar ze stonden: ze staan nu in je bibliotheek, elk op zijn plaats. Een kopie blijft in de prullenbak van de computer, als de schijf er een heeft.",
     "left_one": "{{n}} oorspronkelijk bestand staat nog waar het stond:",
     "left_other": "{{n}} oorspronkelijke bestanden staan nog waar ze stonden:",
@@ -729,8 +728,6 @@
   "reader": {
     "title": "E-reader",
     "needLibrary": "Maak eerst je Armarius-bibliotheek aan om boeken naar een e-reader te versturen.",
-    "none": "Geen e-reader gevonden.",
-    "howTo": "Sluit je e-reader aan met zijn USB-kabel. Als hij erom vraagt, accepteer dan de verbinding op zijn scherm (‘Verbinden’ op een Kobo). Een paar seconden later verschijnt hij hier.",
     "searchAgain": "Opnieuw zoeken",
     "free": "{{free}} vrij van {{total}}",
     "pick": "Te versturen boeken",
@@ -992,7 +989,20 @@
     "duplicates_other": "{{n}} bestanden zijn kopieën van andere boeken en zijn gelaten waar ze stonden:",
     "change": "Wil je een andere map als bibliotheek gebruiken, kies die dan hier. De huidige map wordt niet gewijzigd.",
     "next": "Volgende stap: je bibliotheek ordenen. Voor elk boek zoekt Armarius nette gegevens (titel, auteur, reeks, samenvatting, omslag) en stelt ze aan je voor. Er wordt niets gewijzigd zonder jouw goedkeuring.",
-    "organize": "Mijn bibliotheek ordenen"
+    "organize": "Mijn bibliotheek ordenen",
+    "proposed": "Gevonden op deze computer",
+    "kindCalibre": "calibre-bibliotheek",
+    "kindArmarius": "Armarius-bibliotheek",
+    "kindBooks": "Boekbestanden",
+    "whichLook": "Welke boekenkast?"
+  },
+  "empty": {
+    "library": "Hier komen je boeken te staan: voeg ze toe, of sleep bestanden of mappen naar dit venster.",
+    "series": "Hier komen je reeksen: bij het ordenen van je boeken wordt de reeks van elk boek gevonden.",
+    "authors": "Hier komen de auteurs van je boeken, elk met hun boeken.",
+    "tags": "Hier komen je labels: bij het ordenen van je boeken worden er enkele voorgesteld, en je kunt je eigen labels toevoegen.",
+    "shelves": "Hier komen je planken: geef er een een naam en zet er de boeken op die je kiest.",
+    "reader": "Sluit je e-reader aan met de USB-kabel en accepteer de verbinding op het scherm als daarom gevraagd wordt: wat erop staat, komt hier."
   },
   "update": {
     "title": "Updates",
@@ -1337,7 +1347,6 @@
     "rename": "Naam wijzigen",
     "remove": "Plank verwijderen",
     "removeConfirm": "Plank ‘{{name}}’ verwijderen? De boeken blijven in de bibliotheek.",
-    "empty": "Nog geen planken.",
     "emptyShelf": "Nog geen boeken op deze plank. Zet er een op vanaf de pagina van het boek (‘Planken’), of meerdere vanuit de bibliotheek na een zoekopdracht.",
     "openSearch": "Zoekopdracht wijzigen",
     "added": "Op ‘{{name}}’ gezet.",

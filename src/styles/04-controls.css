@@ -257,3 +257,16 @@ h2 {
   max-width: 640px;
   align-items: flex-start;
 }
+/* an empty page: what comes there, in one sentence, and the button that begins it (session 52) */
+.beginning {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-6);
+  max-width: 560px;
+  padding: var(--space-8) 0;
+}
+.beginning p {
+  margin: 0;
+  font-size: var(--text-l);
+}

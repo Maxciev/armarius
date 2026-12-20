@@ -44,6 +44,8 @@ import { MergeBooks } from "./components/MergeBooks";
 import { editBooks } from "./editBooks";
 import { useGroupBooks, useReaders, useSettings } from "./useShared";
 import { HomePage, MissingPage, Palette, Notices, PageFrame, ReaderPage, SettingsPage, SortPage, TagsPage, Welcome, WithWords, loadHomePage, readAhead } from "./components/Pages";
+import { FirstLook } from "./components/FirstLook";
+import { Beginning } from "./components/Beginning";
 import { useOpening } from "./useHomePage";
 
 // The window: which page is shown (the routing), the keys, and what every page shares (the library
@@ -134,6 +136,8 @@ function App() {
     setSort,
     setView,
   });
+  // the first minute's third question, which bookcase, asked while the books of the library chosen come
+  const [firstLook, setFirstLook] = useState(false);
   // books to sort chosen from a book's page or a series
   const [sortPreset, setSortPreset] = useState<{ ids: number[]; name: string } | null>(null);
   const startSort = (ids: number[], name: string) => {
@@ -218,6 +222,8 @@ function App() {
       if (page.kind === "userShelf" && page.id === shelf.id) setView({ kind: "shelves" });
     },
   });
+  /** What begins the pages of series, authors and tags while they are empty: books, or their organizing. */
+  const beginning = bookCount === 0 ? { label: t("add.button"), run: () => void addBooks(), disabled: !canAdd } : { label: t("welcome.organize"), run: () => startSort([], "") };
   /** What the lists of books take to let books be chosen and their menu opened. */
   const listProps: ListProps = { onOpen: openBook, selection: editable ? selection : undefined, onSelection: setSelection, onMenu: openBookMenu, kept };
   /** What every page of books is given (see `components/LibraryPage.tsx`). */
@@ -278,6 +284,8 @@ function App() {
                 ) : null}
                 <div className="workspace-body">
                   <main className="content" ref={scrollRef} inert={!!readingBook || view.kind === "book"}>
+                    {/* (above what is said of the taking in: the report that comes at its end does not move the looks under the pointer) */}
+                    {firstLook && lib && page.kind === "library" ? <FirstLook theme={theme} onTheme={chooseTheme} onClose={() => setFirstLook(false)} /> : null}
                     <Notices dropping={dropping} added={added} setAdded={setAdded} adopted={adopted} setAdopted={setAdopted} updates={updates} startSort={startSort} />
                     <ErrorBoundary key={`${page.kind}-${"name" in page ? page.name : "id" in page ? page.id : ""}`} onBack={page.kind === "library" ? undefined : () => setView({ kind: "library" })}>
                       {status === "loading" && page.kind === "library" ? (
@@ -349,7 +357,13 @@ function App() {
                           />
                         </Suspense>
                       ) : !lib ? (
-                        <Welcome adoption={adoption} onAdopt={startAdopt} />
+                        <Welcome
+                          adoption={adoption}
+                          onAdopt={(target) => {
+                            setFirstLook(true);
+                            void startAdopt(target);
+                          }}
+                        />
                       ) : page.kind === "home" ? (
                         <Suspense fallback={<PageFrame title={t("nav.home")} />}>
                           <HomePage {...{ lib, lines, events, reading, readingBooks, releases, setView, readBook, openBook }} onMenu={(book, at) => void openBookMenu(book, at, false)} />
@@ -365,18 +379,37 @@ function App() {
                               onOpen={(name) => setView({ kind: "serie", name })}
                               onMenu={(name, at) => void openSeriesMenu(name, at)}
                               scrollRef={scrollRef}
+                              empty={<Beginning said={t("empty.series")} action={beginning} />}
                             />
                           )}
                         </WithWords>
                       ) : page.kind === "authors" ? (
                         <WithWords>
                           {(words) => (
-                            <AuthorsList lib={lib} lines={lines} events={events} query={words} onOpen={openAuthor} onMenu={(name, at) => void openAuthorMenu(name, at)} scrollRef={scrollRef} />
+                            <AuthorsList
+                              lib={lib}
+                              lines={lines}
+                              events={events}
+                              query={words}
+                              onOpen={openAuthor}
+                              onMenu={(name, at) => void openAuthorMenu(name, at)}
+                              scrollRef={scrollRef}
+                              empty={<Beginning said={t("empty.authors")} action={beginning} />}
+                            />
                           )}
                         </WithWords>
                       ) : page.kind === "tags" ? (
                         <Suspense fallback={<PageFrame title={t("nav.tags")} />}>
-                          <WithWords>{(words) => <TagsPage {...{ lib, lines, events, library, actions, setView, setMenu, scrollRef }} editable={!!editable} query={words} />}</WithWords>
+                          <WithWords>
+                            {(words) => (
+                              <TagsPage
+                                {...{ lib, lines, events, library, actions, setView, setMenu, scrollRef }}
+                                editable={!!editable}
+                                query={words}
+                                empty={<Beginning said={t("empty.tags")} action={beginning} />}
+                              />
+                            )}
+                          </WithWords>
                         </Suspense>
                       ) : page.kind === "serie" && current ? (
                         <SeriesPage

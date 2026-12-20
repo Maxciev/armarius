@@ -778,7 +778,6 @@
     "ignored_other": "{{n}} innego pliku w tych folderach nie jest książką i zostało pominięte.",
     "close": "Zamknij",
     "dropHere": "Upuść tutaj swoje książki: zostaną przeniesione do Twojej biblioteki",
-    "emptyLibrary": "Twoja biblioteka jest pusta. Dodaj książki przyciskiem powyżej albo upuść pliki lub foldery na to okno.",
     "moved": "Oryginalnych plików nie ma już tam, gdzie były: są teraz w Twojej bibliotece, każdy na swoim miejscu. Kopia zostaje w koszu komputera, jeśli dysk go ma.",
     "left_one": "{{n}} oryginalny plik został tam, gdzie był:",
     "left_few": "{{n}} oryginalne pliki zostały tam, gdzie były:",
@@ -795,8 +794,6 @@
   "reader": {
     "title": "Czytnik",
     "needLibrary": "Aby wysyłać książki na czytnik, najpierw utwórz swoją bibliotekę Armarius.",
-    "none": "Nie znaleziono czytnika.",
-    "howTo": "Podłącz swój czytnik jego kablem USB. Jeśli o to zapyta, zaakceptuj połączenie na jego ekranie („Połącz” na Kobo). Po kilku sekundach pojawi się tutaj.",
     "searchAgain": "Szukaj ponownie",
     "free": "Wolne {{free}} z {{total}}",
     "pick": "Książki do wysłania",
@@ -1116,7 +1113,20 @@
     "duplicates_other": "{{n}} pliku jest kopiami innych książek i zostało pozostawione na swoim miejscu:",
     "change": "Aby używać innego folderu jako biblioteki, wybierz go tutaj. Obecny folder nie jest zmieniany.",
     "next": "Następny krok: uporządkowanie Twojej biblioteki. Dla każdej książki Armarius szuka uporządkowanych danych (tytuł, autor, seria, opis, okładka) i Ci je proponuje. Nic nie zostanie zmienione bez Twojej zgody.",
-    "organize": "Uporządkuj moją bibliotekę"
+    "organize": "Uporządkuj moją bibliotekę",
+    "proposed": "Znalezione na tym komputerze",
+    "kindCalibre": "Biblioteka calibre",
+    "kindArmarius": "Biblioteka Armarius",
+    "kindBooks": "Pliki książek",
+    "whichLook": "Który regał?"
+  },
+  "empty": {
+    "library": "Tu staną Twoje książki: dodaj je albo upuść pliki lub foldery na to okno.",
+    "series": "Tu pojawią się Twoje serie: porządkowanie książek znajduje serię każdej z nich.",
+    "authors": "Tu pojawią się autorzy Twoich książek, każdy ze swoimi książkami.",
+    "tags": "Tu pojawią się Twoje etykiety: porządkowanie książek proponuje kilka, a Ty możesz dodać własne.",
+    "shelves": "Tu pojawią się Twoje półki: nazwij jedną, a potem odłóż na nią wybrane książki.",
+    "reader": "Podłącz czytnik kablem USB i zaakceptuj połączenie na jego ekranie, jeśli o to poprosi: jego zawartość pojawi się tutaj."
   },
   "update": {
     "title": "Aktualizacje",
@@ -1483,7 +1493,6 @@
     "rename": "Zmień nazwę",
     "remove": "Usuń półkę",
     "removeConfirm": "Usunąć półkę „{{name}}”? Jej książki zostają w bibliotece.",
-    "empty": "Nie ma jeszcze żadnej półki.",
     "emptyShelf": "Na tej półce nie ma jeszcze książek. Połóż jedną z jej strony („Półki”) albo kilka z biblioteki po wyszukiwaniu.",
     "openSearch": "Zmień wyszukiwanie",
     "added": "Położono na „{{name}}”.",

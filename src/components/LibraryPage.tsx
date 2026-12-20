@@ -27,6 +27,7 @@ import { BareCase, CoverGrid, EmptyWall } from "./CoverGrid";
 import { BookTable } from "./BookTable";
 import { OpeningLine } from "./UnderWay";
 import { GroupedWall, WithWords } from "./Pages";
+import { Beginning } from "./Beginning";
 import { editBooks } from "../editBooks";
 
 /** What the lists of books take to let books be chosen and their menu opened. */
@@ -307,6 +308,8 @@ export function LibraryPage({ library, lib, loading, facets, readers, shelves, b
   const head = useRef<HTMLElement>(null);
   const actions = useRef<HTMLDivElement>(null);
   const folded = useFolded(head, actions, !loading && !!lib);
+  // an empty library says what comes there, with its button "Add books…" (not twice on the page)
+  const bare = bookCount === 0 && !!lib && !lib.takingIn;
   if (loading || !lib)
     return (
       <>
@@ -377,9 +380,11 @@ export function LibraryPage({ library, lib, loading, facets, readers, shelves, b
               </WithWords>
             }
           />
-          <button type="button" className="primary" onClick={() => addBooks()} disabled={!canAdd}>
-            {t("add.button")}
-          </button>
+          {bare ? null : (
+            <button type="button" className="primary" onClick={() => addBooks()} disabled={!canAdd}>
+              {t("add.button")}
+            </button>
+          )}
         </div>
       </header>
       {!shownIds ? (
@@ -391,7 +396,7 @@ export function LibraryPage({ library, lib, loading, facets, readers, shelves, b
         <WallOrTable ids={shownIds} grouped={answer.grouped} awaited={answer.pending} library={library} lib={lib} {...books} />
       ) : (
         <>
-          <p className="muted">{bookCount === 0 ? t("add.emptyLibrary") : t("library.noMatch")}</p>
+          {bare ? <Beginning said={t("empty.library")} action={{ label: t("add.button"), run: () => addBooks(), disabled: !canAdd }} /> : <p className="muted">{t("library.noMatch")}</p>}
           {asTable ? null : <BareCase />}
         </>
       )}

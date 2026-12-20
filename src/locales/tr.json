@@ -716,7 +716,6 @@
     "ignored_other": "Bu klasörlerdeki diğer {{n}} dosya kitap olmadığı için atlandı.",
     "close": "Kapat",
     "dropHere": "Kitaplarınızı buraya bırakın: kitaplığınıza taşınırlar",
-    "emptyLibrary": "Kitaplığınız boş. Yukarıdaki düğmeyle kitap ekleyin veya dosyaları ya da klasörleri bu pencereye bırakın.",
     "moved": "Özgün dosyalar artık eski yerlerinde değil: şimdi kitaplığınızda, her biri kendi yerinde. Diskin bir Geri Dönüşüm Kutusu varsa, bilgisayarın Geri Dönüşüm Kutusu’nda bir kopya kalır.",
     "left_one": "{{n}} özgün dosya hâlâ eski yerinde:",
     "left_other": "{{n}} özgün dosya hâlâ eski yerinde:",
@@ -729,8 +728,6 @@
   "reader": {
     "title": "E-kitap okuyucu",
     "needLibrary": "Bir e-kitap okuyucuya kitap göndermek için önce Armarius kitaplığınızı oluşturun.",
-    "none": "E-kitap okuyucu bulunamadı.",
-    "howTo": "E-kitap okuyucunuzu kendi USB kablosuyla takın. Sorarsa, ekranında bağlantıyı kabul edin (Kobo’da “Bağlan”). Birkaç saniye sonra burada görünür.",
     "searchAgain": "Yeniden ara",
     "free": "{{free}} boş (toplam {{total}})",
     "pick": "Gönderilecek kitaplar",
@@ -992,7 +989,20 @@
     "duplicates_other": "{{n}} dosya başka kitapların kopyası ve oldukları yerde bırakıldı:",
     "change": "Kitaplığınız olarak başka bir klasör kullanmak için onu buradan seçin. Şu anki klasör değiştirilmez.",
     "next": "Sonraki adım: kitaplığınızı düzenlemek. Armarius her kitap için temiz bilgiler (başlık, yazar, seri, özet, kapak) arar ve bunları size önerir. Onayınız olmadan hiçbir şey değiştirilmez.",
-    "organize": "Kitaplığımı düzenle"
+    "organize": "Kitaplığımı düzenle",
+    "proposed": "Bu bilgisayarda bulunanlar",
+    "kindCalibre": "calibre kitaplığı",
+    "kindArmarius": "Armarius kitaplığı",
+    "kindBooks": "Kitap dosyaları",
+    "whichLook": "Hangi kitaplık?"
+  },
+  "empty": {
+    "library": "Kitaplarınız burada duracak: onları ekleyin ya da dosya veya klasörleri bu pencereye bırakın.",
+    "series": "Serileriniz burada görünecek: kitaplarınızı düzenlemek her birinin serisini bulur.",
+    "authors": "Kitaplarınızın yazarları burada, her biri kendi kitaplarıyla görünecek.",
+    "tags": "Etiketleriniz burada görünecek: kitaplarınızı düzenlemek bazılarını önerir, kendi etiketlerinizi de ekleyebilirsiniz.",
+    "shelves": "Raflarınız burada görünecek: birine ad verin, sonra seçtiğiniz kitapları üzerine koyun.",
+    "reader": "E-okuyucunuzu USB kablosuyla bağlayın ve sorarsa ekranında bağlantıyı onaylayın: içindekiler burada görünecek."
   },
   "update": {
     "title": "Güncellemeler",
@@ -1337,7 +1347,6 @@
     "rename": "Yeniden adlandır",
     "remove": "Rafı sil",
     "removeConfirm": "“{{name}}” rafı silinsin mi? Kitapları kitaplıkta kalır.",
-    "empty": "Henüz raf yok.",
     "emptyShelf": "Bu rafta henüz kitap yok. Bir kitabı kendi sayfasından (“Raflar”) ya da bir aramadan sonra kitaplıktan birkaç kitabı rafa koyun.",
     "openSearch": "Aramayı değiştir",
     "added": "“{{name}}” rafına kondu.",

@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
-import type { AdoptProgress, AdoptReport, LibraryFound } from "../types";
+import type { AdoptProgress, AdoptReport, LibraryFound, LibraryProposed } from "../types";
 import { errorMessage } from "../library";
 
 /** Taking a folder as the library runs in the background: its state lives in the app. */
@@ -36,9 +36,21 @@ interface Props {
   first: boolean;
 }
 
+/** The last part of a path: the folder's own name. */
+function folderName(path: string): string {
+  return (
+    path
+      .replace(/[\\/]+$/, "")
+      .split(/[\\/]/)
+      .pop() || path
+  );
+}
+
 /**
  * Choosing the folder of the library: Armarius says what it found there and what it will do,
- * and only then, on the user's word, takes the folder as its library.
+ * and only then, on the user's word, takes the folder as its library. At the first opening the
+ * folders likely to hold one are proposed, calibre's first (session 52 of the audit): one click
+ * says what is in it.
  */
 export function LibraryChooser({ adoption, onAdopt, first }: Props) {
   const { t, i18n } = useTranslation();
@@ -47,6 +59,21 @@ export function LibraryChooser({ adoption, onAdopt, first }: Props) {
   const [error, setError] = useState<unknown>(null);
   const nf = new Intl.NumberFormat(i18n.language);
   const count = (key: string, n: number) => t(key, { count: n, n: nf.format(n) });
+  // the folders likely to hold the library: at the first opening only
+  const [proposed, setProposed] = useState<LibraryProposed[]>([]);
+  useEffect(() => {
+    if (!first) return;
+    let gone = false;
+    invoke<LibraryProposed[] | null>("library_proposed").then(
+      (found) => !gone && setProposed(found ?? []),
+      () => {
+        // (nothing proposed: the folder is chosen as before)
+      },
+    );
+    return () => {
+      gone = true;
+    };
+  }, [first]);
 
   const look = async (target: string) => {
     setError(null);
@@ -76,8 +103,27 @@ export function LibraryChooser({ adoption, onAdopt, first }: Props) {
   }
 
   const usable = !!found && found.kind !== "nothing";
+  const kindOf = (p: LibraryProposed) =>
+    p.kind === "calibre" ? `${t("welcome.kindCalibre")} · ${t("count.books", { count: p.books ?? 0 })}` : p.kind === "armarius" ? t("welcome.kindArmarius") : t("welcome.kindBooks");
   return (
     <div className="chooser">
+      {proposed.length ? (
+        <ul className="proposed" aria-label={t("welcome.proposed")}>
+          {proposed.map((p) => (
+            <li key={p.target}>
+              <button type="button" className="proposed-folder" aria-pressed={found?.target === p.target} onClick={() => void look(p.target)} disabled={looking}>
+                <span className="proposed-name">
+                  <bdi>{folderName(p.target)}</bdi>
+                </span>
+                <span className="proposed-kind">{kindOf(p)}</span>
+                <span className="proposed-path" dir="ltr">
+                  {p.target}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
       {error ? (
         <p className="banner banner-error" role="alert">
           {errorMessage(error)}
@@ -127,8 +173,8 @@ export function LibraryChooser({ adoption, onAdopt, first }: Props) {
             {t("welcome.use")}
           </button>
         ) : null}
-        <button type="button" className={usable || !first ? "secondary" : "primary"} onClick={choose} disabled={looking}>
-          {looking ? t("welcome.looking") : found || !first ? t("welcome.chooseAnother") : t("welcome.choose")}
+        <button type="button" className={usable || !first || proposed.length ? "secondary" : "primary"} onClick={choose} disabled={looking}>
+          {looking ? t("welcome.looking") : found || !first || proposed.length ? t("welcome.chooseAnother") : t("welcome.choose")}
         </button>
       </div>
     </div>

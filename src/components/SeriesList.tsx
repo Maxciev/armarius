@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type RefObject } from "react";
+import { useCallback, useEffect, useState, type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import type { LibraryView } from "../types";
 import { thumbUrl, yearRange } from "../library";
@@ -20,6 +20,8 @@ interface Props {
   /** A right click, or the menu key. */
   onMenu?: (name: string, at: Point) => void;
   scrollRef: RefObject<HTMLElement | null>;
+  /** What the page says while it has nothing and nothing is typed (`Beginning`). */
+  empty?: ReactNode;
 }
 
 type Order = "size" | "name";
@@ -74,7 +76,7 @@ export function CardStack({ lib, lines, ids }: { lib: LibraryView; lines: LineSo
 
 const yearText = (year: number | null) => (year === null ? "" : String(year));
 
-export function SeriesList({ lib, lines, events, query, onOpen, onMenu, scrollRef }: Props) {
+export function SeriesList({ lib, lines, events, query, onOpen, onMenu, scrollRef, empty }: Props) {
   const { t, i18n } = useTranslation();
   const [order, setOrder] = useState<Order>(() => remembered(KEPT, ORDERS, "size"));
   useEffect(() => remember(KEPT, order), [order]);
@@ -99,6 +101,7 @@ export function SeriesList({ lib, lines, events, query, onOpen, onMenu, scrollRe
           </button>
         </div>
       </header>
+      {pages.total === 0 ? query.trim() ? <p className="muted">{t("library.noMatch")}</p> : empty : null}
       <GroupGrid
         count={total}
         item={(index) => pages.get(index)}

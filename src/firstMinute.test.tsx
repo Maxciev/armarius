@@ -1,0 +1,187 @@
+// @vitest-environment jsdom
+// The first minute (session 52 of the audit), seen as on a computer that never had Armarius: from
+// the first start to the wall in three clicks, for a calibre library, a folder of loose files and
+// an empty folder; and the empty pages, each a sentence and the button that begins it.
+import "./testing/window";
+import { afterEach, describe, expect, it } from "vitest";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import "./i18n";
+import App from "./App";
+import "./testing/pages";
+import { Backend, madeUpBooks, takeInstalled } from "./testing/backend";
+import type { Book, LibraryFound } from "./types";
+
+afterEach(() => {
+  for (const backend of takeInstalled()) expect(backend.wholeAsked).toEqual([]);
+  localStorage.clear();
+});
+
+const REPORT = { kept: 0, moved: 0, missingFiles: [], failed: [], duplicates: [], cancelled: false, seconds: 4 };
+
+/**
+ * A window with no library yet, on a computer where `proposed` are the folders found; the folder
+ * chosen holds `found`, and is taken in as the Rust side does: the library sent first, then its
+ * books, then the report.
+ */
+function firstStart(found: Omit<LibraryFound, "files" | "bytes" | "toMove">, books: Book[], proposed: unknown[] = []) {
+  const backend = new Backend([]);
+  let library = false;
+  backend.answer("get_library", () => (library ? backend.view() : null));
+  backend.answer("library_proposed", () => proposed);
+  backend.answer("plugin:dialog|open", () => found.target);
+  backend.answer("library_inspect", () => ({ files: found.books, bytes: 1e6, toMove: 0, ...found }));
+  backend.answer("library_adopt", async () => {
+    library = true;
+    await backend.emit("library-adopt-view", { ...backend.view(), takingIn: true });
+    backend.books.push(...books);
+    await backend.emit("library-changed", { whole: false, books, gone: [] });
+    return { kind: found.kind, books: books.length, view: backend.view(), ...REPORT };
+  });
+  backend.install();
+  const user = userEvent.setup();
+  // every click counted, from the first start
+  let clicks = 0;
+  const click = async (element: Element) => {
+    clicks++;
+    await user.click(element);
+  };
+  render(<App />);
+  return { backend, user, click, clicks: () => clicks };
+}
+
+/** The wall shown, with the library's head. */
+async function onTheWall() {
+  expect(await screen.findByRole("heading", { level: 1, name: "Library" })).toBeTruthy();
+}
+
+/** The third question, at the head of the wall: a bookcase chosen, shown at once. */
+async function chooseOak(click: (e: Element) => Promise<void>) {
+  const question = await screen.findByRole("region", { name: "Which bookcase?" });
+  await click(within(question).getByRole("radio", { name: "Light oak" }));
+  expect(within(question).getByRole("radio", { name: "Light oak" }).getAttribute("aria-checked")).toBe("true");
+  expect(localStorage.getItem("armarius.theme")).toBe("oak");
+}
+
+describe("the first minute: from the first start to the wall in three clicks", () => {
+  it("a calibre library, proposed first among the folders found", async () => {
+    const books = madeUpBooks(6);
+    const { backend, click, clicks } = firstStart({ target: "C:/Users/Reader/Calibre Library", kind: "calibre", books: 6 }, books, [
+      { target: "C:/Users/Reader/Calibre Library", kind: "calibre", books: 6 },
+      { target: "C:/Users/Reader/Documents/eBooks", kind: "books", books: null },
+    ]);
+    const proposed = await screen.findByRole("list", { name: "Found on this computer" });
+    const folders = within(proposed).getAllByRole("button");
+    expect(folders.map((f) => f.textContent)).toEqual(["Calibre Librarycalibre library · 6 booksC:/Users/Reader/Calibre Library", "eBooksBook filesC:/Users/Reader/Documents/eBooks"]);
+    // (the system's dialog is still there, quieter)
+    expect(screen.getByRole("button", { name: "Choose another folder…" }).className).toBe("secondary");
+
+    // 1. the folder: what Armarius found, and what it will do
+    await click(folders[0]);
+    expect(await screen.findByText("This is a library kept by another program: 6 books.")).toBeTruthy();
+    expect(folders[0].getAttribute("aria-pressed")).toBe("true");
+    expect(backend.asked("library_inspect")).toEqual([{ target: "C:/Users/Reader/Calibre Library" }]);
+    // 2. taken in: the wall, its books coming
+    await click(screen.getByRole("button", { name: "Use this folder" }));
+    await onTheWall();
+    await waitFor(() => expect(screen.getAllByRole("button", { name: /^(Read)?Book 00\d/ })).toHaveLength(6));
+    // 3. the bookcase, chosen while they come
+    await chooseOak(click);
+    expect(clicks()).toBe(3);
+    expect(backend.asked("plugin:dialog|open")).toHaveLength(0);
+    // the question can be closed: Settings › Look has the same looks
+    await userEvent.click(within(screen.getByRole("region", { name: "Which bookcase?" })).getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("region", { name: "Which bookcase?" })).toBeNull();
+  });
+
+  it("a folder of loose files, chosen in the system's dialog", async () => {
+    const { backend, click, clicks } = firstStart({ target: "D:/Downloads/books", kind: "books", books: 4 }, madeUpBooks(4));
+    // nothing proposed: the folder is chosen in the system's dialog, the page's one main button
+    const choose = await screen.findByRole("button", { name: "Choose the folder…" });
+    expect(choose.className).toBe("primary");
+    expect(screen.queryByRole("list", { name: "Found on this computer" })).toBeNull();
+    await click(choose);
+    expect(await screen.findByText("4 books found in this folder.")).toBeTruthy();
+    await click(screen.getByRole("button", { name: "Use this folder" }));
+    await onTheWall();
+    await chooseOak(click);
+    expect(clicks()).toBe(3);
+    expect(backend.asked("library_adopt")).toEqual([{ target: "D:/Downloads/books" }]);
+  });
+
+  it("an empty folder: the wall says what comes there, with its one button", async () => {
+    const { backend, click, clicks } = firstStart({ target: "D:/My library", kind: "empty", books: 0 }, []);
+    await click(await screen.findByRole("button", { name: "Choose the folder…" }));
+    expect(await screen.findByText("This folder is empty: a new library starts here.")).toBeTruthy();
+    await click(screen.getByRole("button", { name: "Use this folder" }));
+    await onTheWall();
+    await chooseOak(click);
+    expect(clicks()).toBe(3);
+    expect(await screen.findByText("Your books will stand here: add them, or drop files or folders onto this window.")).toBeTruthy();
+    // one "Add books…" on the page, under the sentence
+    const add = screen.getAllByRole("button", { name: "Add books…" });
+    expect(add).toHaveLength(1);
+    expect(add[0].closest(".beginning")).toBeTruthy();
+    expect(backend.asked("library_adopt")).toHaveLength(1);
+  });
+});
+
+describe("the empty pages say what comes there, with the one button that begins it", () => {
+  /** The window open on a library of these books. */
+  async function opened(books: Book[]) {
+    const backend = new Backend(books);
+    backend.answer("devices", () => []);
+    backend.install();
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByRole("heading", { level: 1, name: "Library" });
+    const go = async (name: string) => {
+      await user.click(within(screen.getByRole("navigation", { name: "Main navigation" })).getByRole("button", { name: new RegExp(`^${name}\\b`) }));
+    };
+    return { backend, user, go };
+  }
+
+  it("in an empty library: series, authors and tags lead to adding books; shelves to the box that makes one", async () => {
+    const { backend, user, go } = await opened([]);
+    for (const [page, said] of [
+      ["Series", "Your series will come here: organizing your books finds the series each one belongs to."],
+      ["Authors", "The authors of your books will come here, each with their books."],
+      ["Tags", "Your tags will come here: organizing your books proposes some, and you can add your own."],
+    ]) {
+      await go(page);
+      const sentence = await screen.findByText(said);
+      expect(within(sentence.closest(".beginning") as HTMLElement).getByRole("button", { name: "Add books…" })).toBeTruthy();
+    }
+    await user.click(screen.getByRole("button", { name: "Add books…" }));
+    await waitFor(() => expect(backend.asked("plugin:dialog|open")).toHaveLength(1));
+
+    await go("Shelves");
+    expect(await screen.findByText("Your shelves will come here: name one, then put on it the books you choose.")).toBeTruthy();
+    // (what a shelf and a smart shelf are is said once there are shelves)
+    expect(screen.queryByText(/A smart shelf keeps a search/)).toBeNull();
+    expect(screen.getByRole("textbox", { name: "Name of the shelf" })).toBeTruthy();
+  });
+
+  it("with books but no series nor tag: organizing begins them", async () => {
+    const books = madeUpBooks(6).map((b) => ({ ...b, series: null, tags: [] }));
+    const { go } = await opened(books);
+    await go("Series");
+    const sentence = await screen.findByText("Your series will come here: organizing your books finds the series each one belongs to.");
+    await userEvent.click(within(sentence.closest(".beginning") as HTMLElement).getByRole("button", { name: "Organize my library" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "To organize" })).toBeTruthy();
+    await go("Tags");
+    expect(await screen.findByText("Your tags will come here: organizing your books proposes some, and you can add your own.")).toBeTruthy();
+  });
+
+  it("no e-reader: one sentence and “Search again”; which readers work is said once searched again", async () => {
+    const { backend, user, go } = await opened(madeUpBooks(3));
+    await go("E-reader");
+    const sentence = await screen.findByText(/^Plug in your e-reader with its USB cable/);
+    expect(screen.queryByText(/^Recognised: Kobo/)).toBeNull();
+    const asked = backend.asked("devices").length;
+    await user.click(within(sentence.closest(".beginning") as HTMLElement).getByRole("button", { name: "Search again" }));
+    await waitFor(() => expect(backend.asked("devices").length).toBeGreaterThan(asked));
+    expect(await screen.findByText(/^Recognised: Kobo/)).toBeTruthy();
+    await act(async () => {});
+  });
+});

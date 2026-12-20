@@ -208,6 +208,22 @@ export interface LibraryFound {
   toMove: number;
 }
 
+/** A folder likely to hold a library, proposed at the first opening (`library_proposed`). */
+export interface LibraryProposed {
+  target: string;
+  kind: "calibre" | "armarius" | "books";
+  /** How many books calibre lists in it; none when not counted. */
+  books: number | null;
+}
+
+/** A folder likely to hold a library, proposed at the first opening (`library_proposed`). */
+export interface LibraryProposed {
+  target: string;
+  kind: "calibre" | "armarius" | "books";
+  /** How many books calibre lists in it; none when not counted. */
+  books: number | null;
+}
+
 export interface AdoptProgress {
   /**
    * The adding's own steps, "read" and "cards" (the books given their card), then the reading of

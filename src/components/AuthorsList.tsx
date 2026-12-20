@@ -1,4 +1,4 @@
-import { useEffect, useState, type RefObject } from "react";
+import { useEffect, useState, type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import type { LibraryView } from "../types";
 import type { Point } from "../bookList";
@@ -20,6 +20,8 @@ interface Props {
   /** A right click, or the menu key. */
   onMenu?: (name: string, at: Point) => void;
   scrollRef: RefObject<HTMLElement | null>;
+  /** What the page says while it has nothing and nothing is typed (`Beginning`). */
+  empty?: ReactNode;
 }
 
 type Order = "size" | "name";
@@ -28,7 +30,7 @@ const ORDERS: Order[] = ["size", "name"];
 const KEPT = "armarius.authors.order";
 
 /** The library by author: each one with a few of their covers. */
-export function AuthorsList({ lib, lines, events, query, onOpen, onMenu, scrollRef }: Props) {
+export function AuthorsList({ lib, lines, events, query, onOpen, onMenu, scrollRef, empty }: Props) {
   const { t, i18n } = useTranslation();
   const [order, setOrder] = useState<Order>(() => remembered(KEPT, ORDERS, "name"));
   useEffect(() => remember(KEPT, order), [order]);
@@ -53,7 +55,7 @@ export function AuthorsList({ lib, lines, events, query, onOpen, onMenu, scrollR
           </button>
         </div>
       </header>
-      {pages.total === 0 ? <p className="muted">{t("library.noMatch")}</p> : null}
+      {pages.total === 0 ? query.trim() ? <p className="muted">{t("library.noMatch")}</p> : empty : null}
       <GroupGrid
         count={total}
         item={(index) => pages.get(index)}

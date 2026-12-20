@@ -17,8 +17,8 @@ import { OPENINGS, keepOpening, readOpening } from "../useHomePage";
 import { addCustomTheme, composition, removeCustomTheme, storedCustomThemes, themeFile, type Theme } from "../theme";
 import { LEGACY_ID, keptWallpapers, removeWallpaper, wallpaperUrl, wallpapersReady } from "../wallpapers";
 import { WallpaperImport } from "./WallpaperImport";
+import { LOOKS, LookGallery, ThemeSample, isLook } from "./Looks";
 import {
-  BUILT_IN,
   BUILT_IN_ORDER,
   COLUMN_ORDER,
   COLUMNS,
@@ -32,7 +32,6 @@ import {
   wallColour,
   readThemeFile,
   themePrompt,
-  themeTextures,
   type Back,
   type BuiltInTheme,
   type ColumnMaterial,
@@ -139,86 +138,15 @@ export function SettingsPage({
 
 // ---------------------------------------------------------------- Look
 
-/** The eight looks ready made: the plain light and dark, the system's, and five bookcases. */
-const LOOKS: Theme[] = ["light", "dark", "system", "oak", "paper", "walnut", "steel", "english"];
-
-/** The plain themes' sheet, desk and accent (`styles/01-values.css`, `02-base.css`), for their small picture. */
-function plainFile(dark: boolean): ThemeFile {
-  const colors = dark
-    ? {
-        bg: "#1f1d1a",
-        surface: "#292622",
-        surface2: "#34302b",
-        sidebar: "#131210",
-        sidebarInk: "#eee8de",
-        ink: "#eee8de",
-        muted: "#ada597",
-        line: "#34302b",
-        lineStrong: "#4a453d",
-        accent: "#74d0aa",
-        accentInk: "#0d261c",
-      }
-    : {
-        bg: "#fffdf9",
-        surface: "#f5f0e8",
-        surface2: "#ece5d9",
-        sidebar: "#e7e0d3",
-        sidebarInk: "#1f1c17",
-        ink: "#1f1c17",
-        muted: "#5f584d",
-        line: "#ebe4d8",
-        lineStrong: "#d6cdbe",
-        accent: "#1c5b45",
-        accentInk: "#ffffff",
-      };
-  return { armariusTheme: 1, name: "", dark, colors };
-}
-const PLAIN = { light: plainFile(false), dark: plainFile(true) };
-
-/** Whether a look is the one shown: a bookcase ready made is also its own composition. */
-function isLook(theme: Theme, look: Theme): boolean {
-  if (theme === look) return true;
-  if (!(BUILT_IN_ORDER as string[]).includes(look)) return false;
-  const composed = composition(theme);
-  const preset = PRESETS[look as BuiltInTheme];
-  return !!composed && composed[0] === preset[0] && composed[1] === preset[1];
-}
-
 function LookPart({ theme, onTheme, design, onDesign }: { theme: Theme; onTheme: (theme: Theme) => void; design: Design; onDesign: (design: Design) => void }) {
   const { t } = useTranslation();
   // opened by itself, once, when the bookcase shown is one composed there (and not closed under the hand
   // when what is composed there turns out to be one of the looks ready made)
   const [composing] = useState(() => !!composition(theme) && !LOOKS.some((look) => isLook(theme, look)));
-  const lookName = (look: Theme) =>
-    look === "light"
-      ? t("theme.toLight")
-      : look === "dark"
-        ? t("theme.toDark")
-        : look === "system"
-          ? t("theme.system")
-          : look === "paper"
-            ? t("settings.materials.cream")
-            : look === "english"
-              ? t("settings.leathers.green")
-              : t(`settings.materials.${look}`);
   return (
     <section className="panel settings" aria-labelledby="t-look">
       <h2 id="t-look">{t("settings.parts.look")}</h2>
-      <div className="theme-gallery looks" role="radiogroup" aria-labelledby="t-look">
-        {LOOKS.map((look, i) => (
-          <button key={look} type="button" role="radio" className="theme-card" aria-checked={isLook(theme, look)} onClick={() => onTheme(look)}>
-            {look === "system" ? (
-              <span className="theme-sample-split" aria-hidden="true">
-                <ThemeSample file={PLAIN.light} order={i} />
-                <ThemeSample file={PLAIN.dark} order={i} />
-              </span>
-            ) : (
-              <ThemeSample file={look === "light" || look === "dark" ? PLAIN[look] : BUILT_IN[look as BuiltInTheme]} order={i} />
-            )}
-            <span className="theme-card-name">{lookName(look)}</span>
-          </button>
-        ))}
-      </div>
+      <LookGallery theme={theme} onTheme={onTheme} labelledBy="t-look" />
       <details className="look-more" open={composing}>
         <summary>{t("settings.compose")}</summary>
         <BookcaseComposer theme={theme} onTheme={onTheme} />
@@ -299,29 +227,6 @@ function LookPart({ theme, onTheme, design, onDesign }: { theme: Theme; onTheme:
         <input type="checkbox" checked={design.highContrast} onChange={(e) => onDesign({ ...design, highContrast: e.currentTarget.checked })} /> {t("settings.contrast")}
       </label>
     </section>
-  );
-}
-
-/** A theme in small: its column, its page with a few books, its accent (the materials come a moment later). */
-function ThemeSample({ file, order }: { file: ThemeFile; order: number }) {
-  const [textures, setTextures] = useState<Record<string, string>>({});
-  useEffect(() => {
-    // one after another, so that opening Settings does not stall
-    const timer = window.setTimeout(() => setTextures(themeTextures(file, 0.5)), 40 + order * 25);
-    return () => window.clearTimeout(timer);
-  }, [file, order]);
-  const books = ["#7a3b2e", "#2f4f6f", "#c9a24a", "#3d5c3a"];
-  const layer = (name: string, color: string) => (textures[name] && textures[name] !== "none" ? `${textures[name]}, ${color}` : color);
-  return (
-    <span className="theme-sample" aria-hidden="true">
-      <span style={{ background: layer("--sidebar-texture", file.colors.sidebar) }} />
-      <span style={{ background: layer("--bg-texture", file.colors.bg) }}>
-        {books.map((color) => (
-          <i key={color} style={{ background: color, height: 30 }} />
-        ))}
-        <b style={{ background: file.colors.accent }} />
-      </span>
-    </span>
   );
 }
 
