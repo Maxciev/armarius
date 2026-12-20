@@ -24,6 +24,9 @@
 }
 
 .home-covers {
+  /* (the box of what is placed inside its covers, the words for the screen reader among them: else
+     they are placed against the shelf, past the row's end, and the page scrolls sideways) */
+  position: relative;
   display: flex;
   gap: var(--space-10);
   overflow-x: auto;

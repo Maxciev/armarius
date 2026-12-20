@@ -29,6 +29,7 @@ import { OpeningLine } from "./UnderWay";
 import { GroupedWall, WithWords } from "./Pages";
 import { Beginning } from "./Beginning";
 import { editBooks } from "../editBooks";
+import { headLayout, type HeadLayout } from "../headLine";
 
 /** What the lists of books take to let books be chosen and their menu opened. */
 export type ListProps = Omit<BookListProps, "awaited">;
@@ -256,34 +257,44 @@ function GroupMenu({ library: { groupBy, setGroupBy }, folded = false }: { libra
 }
 
 /**
- * Whether the head's controls go on one line only with "Group by" in a "⋯". They are drawn on one
- * line (`one-line`, as wide as the head at most): "Group by" folds when the line overflows, and
- * comes back when the line with it, as wide as it was last seen, fits in the head again. Measured
- * again when the window, the language or what a control says changes size.
+ * How the head's controls are drawn (`headLine.ts`): on one line (`one-line`, as wide as the head
+ * at most); "Group by" folds into a "⋯" when the line overflows, and comes back when the line with
+ * it, as wide as it was last seen, fits in the head again; when even the line folded is too long,
+ * on two rows (`data-wrap`). Measured again when the window, the language, the text's size or what
+ * a control says changes size.
  */
-function useFolded(head: RefObject<HTMLElement | null>, actions: RefObject<HTMLElement | null>, shown: boolean): boolean {
-  const [folded, setFolded] = useState(false);
-  // how wide "Group by" was when last seen
+function useHeadLayout(head: RefObject<HTMLElement | null>, actions: RefObject<HTMLElement | null>, shown: boolean): HeadLayout {
+  const [layout, setLayout] = useState<HeadLayout>({ folded: false, wrapped: false });
+  // how wide "Group by" was when last seen whole
   const wide = useRef(0);
   useLayoutEffect(() => {
     const box = actions.current;
     const room = head.current;
     if (!box || !room) return;
     const measure = () => {
-      const group = [...box.children].find((item): item is HTMLElement => item instanceof HTMLElement && item.dataset.fold !== undefined);
-      if (!group) return;
-      if (group.dataset.fold === "away") {
-        wide.current = group.offsetWidth;
-        if (box.scrollWidth > box.clientWidth + 1) setFolded(true);
-      } else if (box.scrollWidth - group.offsetWidth + wide.current <= room.clientWidth) setFolded(false);
+      const items = [...box.children].filter((item): item is HTMLElement => item instanceof HTMLElement);
+      const at = items.findIndex((item) => item.dataset.fold !== undefined);
+      const fold = at < 0 ? null : (items[at].dataset.fold as "away" | "more");
+      if (fold === "away") wide.current = items[at].offsetWidth;
+      const style = getComputedStyle(room);
+      const next = headLayout({
+        overflows: box.scrollWidth > box.clientWidth + 1,
+        wrapped: box.dataset.wrap !== undefined,
+        widths: items.map((item) => item.offsetWidth),
+        gap: parseFloat(getComputedStyle(box).columnGap) || 0,
+        room: room.clientWidth - (parseFloat(style.paddingLeft) || 0) - (parseFloat(style.paddingRight) || 0),
+        group: fold ? { at, fold } : null,
+        wide: wide.current,
+      });
+      setLayout((was) => (was.folded === next.folded && was.wrapped === next.wrapped ? was : next));
     };
     measure();
     const sizes = new ResizeObserver(measure);
     sizes.observe(room);
     for (const item of box.children) sizes.observe(item);
     return () => sizes.disconnect();
-  }, [head, actions, shown, folded]);
-  return folded;
+  }, [head, actions, shown, layout.folded, layout.wrapped]);
+  return layout;
 }
 
 /** The wall (grouped, when its answer is) or the table, for books there are. */
@@ -319,7 +330,7 @@ export function LibraryPage({ library, lib, loading, facets, readers, shelves, b
   const { asTable, answer, query, filters, setFilters, shownIds, languageGroups, fromShelf } = library;
   const head = useRef<HTMLElement>(null);
   const actions = useRef<HTMLDivElement>(null);
-  const folded = useFolded(head, actions, !loading && !!lib);
+  const { folded, wrapped } = useHeadLayout(head, actions, !loading && !!lib);
   // an empty library says what comes there, with its button "Add books…" (not twice on the page)
   const bare = bookCount === 0 && !!lib && !lib.takingIn;
   if (loading || !lib)
@@ -374,7 +385,7 @@ export function LibraryPage({ library, lib, loading, facets, readers, shelves, b
             </p>
           ) : null}
         </div>
-        <div className="head-actions one-line" ref={actions}>
+        <div className="head-actions one-line" ref={actions} data-wrap={wrapped || undefined}>
           <ViewChips library={library} />
           <OrderMenu library={library} withRelevance={answer.ranked && !asTable} />
           {asTable ? null : <GroupMenu library={library} folded={folded} />}

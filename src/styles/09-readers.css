@@ -472,6 +472,11 @@ button.compare-tile {
 .head-actions.one-line > * {
   flex: none;
 }
+/* (even with "Group by" folded the line is too long for the head: two rows rather than past the
+   page's edge, `headLine.ts`) */
+.head-actions.one-line[data-wrap] {
+  flex-wrap: wrap;
+}
 .drop-overlay {
   position: fixed;
   inset: 0;
