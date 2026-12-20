@@ -77,11 +77,11 @@ export function TagsPage({ lib, lines, events, query, library, actions, setView,
           <h1>{t("nav.tags")}</h1>
           <p className="muted">{pages.total === null ? " " : query ? t("tags.results", { count: total, query }) : t("count.tags", { count: total })}</p>
         </div>
-        <div className="chips" role="group" aria-label={t("tags.sortAria")}>
-          <button type="button" className="chip" aria-pressed={order === "size"} onClick={() => setOrder("size")}>
+        <div className="chips" role="radiogroup" aria-label={t("tags.sortAria")}>
+          <button type="button" role="radio" className="chip" aria-checked={order === "size"} onClick={() => setOrder("size")}>
             {t("series.largest")}
           </button>
-          <button type="button" className="chip" aria-pressed={order === "name"} onClick={() => setOrder("name")}>
+          <button type="button" role="radio" className="chip" aria-checked={order === "name"} onClick={() => setOrder("name")}>
             {t("series.name")}
           </button>
         </div>

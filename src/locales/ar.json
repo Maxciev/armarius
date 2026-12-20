@@ -1859,6 +1859,7 @@
     "removeTag": "إزالة",
     "keepTag": "إبقاء",
     "none": "لا شيء",
+    "noChange": "دون تغيير",
     "summary": "سيتغيّر {{books}}: {{fields}}",
     "nothing": "كل كتاب هكذا أصلًا",
     "apply": "تغيير {{books}}",

@@ -1531,6 +1531,7 @@
     "removeTag": "Weghalen",
     "keepTag": "Houden",
     "none": "Geen",
+    "noChange": "Ongewijzigd",
     "summary": "{{books}} veranderen: {{fields}}",
     "nothing": "Elk boek is al zo",
     "apply": "{{books}} wijzigen",

@@ -621,6 +621,13 @@ describe("what happened, in one list", () => {
     expect(within(list).getByText(/The release watch could not be stopped/)).toBeTruthy();
   });
 
+  it("the Missing books page not checked yet says so once (session 61)", async () => {
+    const { user } = await open(new Backend());
+    await user.click(nav("Missing books"));
+    expect(await screen.findByText("Your series have not been checked yet.")).toBeTruthy();
+    expect(screen.queryByText("Not checked yet.")).toBeNull();
+  });
+
   it("the journal of faults is copied from the list, and shown in its folder", async () => {
     const journal = "2026-12-07 10:22:01Z 0.6.0 panic: the watch made to harm at src/lib.rs:1 (main)\n";
     const backend = new Backend();

@@ -92,9 +92,8 @@ export function MissingPage(props: Props) {
       </header>
       <WatchBar {...props} />
 
-      {!checkedAnything ? (
-        <p className="muted">{t("missing.notChecked")}</p>
-      ) : (
+      {/* (nothing checked yet: the bar above says so, once) */}
+      {!checkedAnything ? null : (
         <>
           {recent.length ? (
             <section className="panel" aria-labelledby="t-recent">

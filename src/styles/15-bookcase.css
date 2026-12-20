@@ -337,3 +337,10 @@
   gap: var(--space-6);
   box-shadow: var(--shadow-high);
 }
+
+/* a book's page is a layer over the wall: on a bookcase it stands on the same back as the wall,
+   Settings and "To organize" do (their panels the tint on it), not on one flat colour (session 61).
+   A busy wallpaper keeps the flat ground: the page's long words would need labels on it. */
+:root[data-skin]:not([data-back="pattern"]) .book-layer {
+  background: var(--bg-texture, none), var(--bg);
+}

@@ -1449,6 +1449,7 @@
     "removeTag": "빼기",
     "keepTag": "유지",
     "none": "없음",
+    "noChange": "변경 안 함",
     "summary": "{{books}}이(가) 바뀝니다: {{fields}}",
     "nothing": "모든 책이 이미 이렇습니다",
     "apply": "{{books}} 변경",

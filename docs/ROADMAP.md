@@ -97,7 +97,6 @@ What 0.9.0 leaves, where people look. The sessions are in the [audit](AUDIT.md);
 
 1. **Fast where it is seen**: the window's group within 700 MB on a dense screen (59).
 2. **The run, whole**: every page and every gesture, on a bookcase too, three times in a row, with a book organized and a book sent to an e-reader (60).
-3. **One look, the bookcase included**: its buttons brought to those of the plain themes, one drawing for one choice, the rating set one way, scroll bars of the theme (61).
 4. **Every language looked at**, the 17, right to left included; those no speaker has read say so (62).
 6. **Under it**: the tests still missing (67).
 7. **More to look at**: five themes ready made, under names of Armarius's own (T); the woods drawn again, every shadow under one light (W).

@@ -169,6 +169,21 @@
 .book-star:focus-visible {
   outline: 2px solid var(--accent);
 }
+/* the same five stars in the forms that edit one book or several (`StarsChoice.tsx`), "None" beside
+   them and, for several books, "No change" before them; the stars the books have now, quieter, while
+   nothing is changed */
+.stars-choice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.stars-choice .book-rating {
+  margin-inline-start: 0;
+}
+.book-star[data-now] {
+  color: var(--muted);
+}
 .book-tags {
   list-style: none;
   margin: var(--space-3) 0 0;

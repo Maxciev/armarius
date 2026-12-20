@@ -1613,6 +1613,7 @@
     "removeTag": "Togli",
     "keepTag": "Tieni",
     "none": "Nessuno",
+    "noChange": "Nessuna modifica",
     "summary": "Cambieranno {{books}}: {{fields}}",
     "nothing": "Ogni libro è già così",
     "apply": "Modifica {{books}}",

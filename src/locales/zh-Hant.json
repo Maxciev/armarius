@@ -1449,6 +1449,7 @@
     "removeTag": "移除",
     "keepTag": "保留",
     "none": "無",
+    "noChange": "不變更",
     "summary": "{{books}}將改變：{{fields}}",
     "nothing": "每本書已經是這樣了",
     "apply": "變更{{books}}",

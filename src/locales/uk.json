@@ -1695,6 +1695,7 @@
     "removeTag": "Прибрати",
     "keepTag": "Залишити",
     "none": "Немає",
+    "noChange": "Без змін",
     "summary": "Зміниться: {{books}} — {{fields}}",
     "nothing": "Усі книжки вже такі",
     "apply": "Змінити: {{books}}",

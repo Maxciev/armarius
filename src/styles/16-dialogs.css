@@ -55,9 +55,6 @@
   border-color: var(--accent);
   color: var(--accent);
 }
-.chip.now {
-  border-color: var(--ink);
-}
 /* the tags of a few hundred books: the list scrolls, the field to add one stays in sight */
 .edit-tags {
   max-height: 30vh;

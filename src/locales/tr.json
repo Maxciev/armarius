@@ -1531,6 +1531,7 @@
     "removeTag": "Kaldır",
     "keepTag": "Tut",
     "none": "Yok",
+    "noChange": "Değişiklik yok",
     "summary": "{{books}} değişecek: {{fields}}",
     "nothing": "Her kitap zaten böyle",
     "apply": "{{books}} değiştir",

@@ -1531,6 +1531,7 @@
     "removeTag": "Take away",
     "keepTag": "Keep",
     "none": "None",
+    "noChange": "No change",
     "summary": "{{books}} will change: {{fields}}",
     "nothing": "Every book is like this already",
     "apply": "Change {{books}}",
