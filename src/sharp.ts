@@ -41,13 +41,19 @@ interface Drawn {
 
 const drawn = new Set<Drawn>();
 const known = new Map<string, Known>();
+/** How many times a cover's sharp picture was lost, its file gone (`sharpLost`), by its first thumbnail's address. */
+const lost = new Map<string, number>();
 let still: ReturnType<typeof setTimeout> | undefined;
 let listening = false;
 
-/** The sharp picture's address: its file's, with the first one's version (a cover changed asks again). */
+/**
+ * The sharp picture's address: its file's, with the first one's version (a cover changed asks
+ * again), and how many times it was lost (one made anew is not the one that failed).
+ */
 export function sharpUrl(plain: string, path: string, height: number): string {
   const version = plain.includes("?") ? plain.slice(plain.indexOf("?") + 1) : "";
-  return `${convertFileSrc(path)}?${version ? `${version}&` : ""}h=${height}`;
+  const again = lost.get(plain);
+  return `${convertFileSrc(path)}?${version ? `${version}&` : ""}${again ? `r=${again}&` : ""}h=${height}`;
 }
 
 /** How tall a box is drawn, in pixels of the screen. */
@@ -103,8 +109,9 @@ export async function sharpen(): Promise<void> {
     }
     const k = known.get(card.plain);
     if (k && (k.height >= tall || k.utmost)) {
-      // (decoded first: a cover that showed its first thumbnail sharpens, it does not flash)
-      if (k.url && card.shown !== k.url) void decoded(k.url).then((ok) => ok && card.show(k.url));
+      // (decoded first: a cover that showed its first thumbnail sharpens, it does not flash; one
+      // that cannot be decoded any more has lost its file, and is asked for again)
+      if (k.url && card.shown !== k.url) void decoded(k.url).then((ok) => (ok ? card.show(k.url) : sharpLost(card.plain, k.url!)));
       else if (!k.url) card.show(null);
       continue;
     }
@@ -131,10 +138,27 @@ export async function sharpen(): Promise<void> {
   );
 }
 
+/**
+ * A sharp picture that cannot be shown: its file is gone (the sharp thumbnails are kept within a
+ * limit on the disk, those not seen for longest going first, and the wall of 10,000 books looked
+ * through takes more than it). Its covers show their first thumbnail, and it is asked for again
+ * once the page is still: the window makes it anew, under an address of its own (the one that
+ * failed is not taken from the browser's memory). False when it is not the one known (nothing done).
+ */
+export function sharpLost(plain: string, url: string): boolean {
+  if (known.get(plain)?.url !== url) return false;
+  known.delete(plain);
+  lost.set(plain, (lost.get(plain) ?? 0) + 1);
+  for (const card of drawn) if (card.plain === plain) card.show(null);
+  later();
+  return true;
+}
+
 /** Forgets every sharp picture known, and every cover drawn: for the tests. */
 export function forgetSharp() {
   drawn.clear();
   known.clear();
+  lost.clear();
   clearTimeout(still);
 }
 
