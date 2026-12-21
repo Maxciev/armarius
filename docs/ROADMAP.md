@@ -82,11 +82,11 @@ Version 1.0 makes four promises: no book is lost and every failure is said; 100,
 | 0.7 | Fast at 100,000 | published 2026-12-11 |
 | 0.8 | Everyday gestures | published 2026-12-15 |
 | 0.9 | Beautiful, and for everyone (with 0.8.1, never published on its own) | published 2026-12-20 |
-| **0.9.1** | **Finished**: what 0.9.0 leaves where people look, five themes, the woods drawn again | sessions 59 to 68, T and W |
+| **0.9.1** | **Finished**: what 0.9.0 leaves where people look, themes ready made, the woods drawn again | sessions 59 to 68, T and W |
 | 0.9.2 | Three systems: Linux built, the window seen on WebKit, the Mac measured | sessions L and 69 to 72 |
 | 1.0 | Tried by others, said plainly, published | sessions 73 to 76, and the testers' weeks |
 
-What serves none of the four promises waits for 1.x. Three things are drawn anew before 1.0, all in 0.9.1: an e-reader's books (65), five themes ready made (T) and the bookcase's woods under one light (W); from 0.9.2 on, nothing: only faults, the three systems, and the guide.
+What serves none of the four promises waits for 1.x. Three things are drawn anew before 1.0, all in 0.9.1: an e-reader's books (65), themes ready made (T) and the bookcase's woods under one light (W); from 0.9.2 on, nothing: only faults, the three systems, and the guide.
 
 This is way C of three the audit weighed ("Three ways, weighed"), chosen by the maintainer on 2026-12-20. Some twenty sessions; the long part is not theirs but the testers' weeks, which begin the day the call is sent.
 
@@ -115,7 +115,7 @@ None needs a session; most can begin today (the audit, "What only the maintainer
 
 - **Send the call for testers**, brought up to date. Everything else waits on it.
 - A Mac: 0.8.0 updated to 0.9.0, and the disk image on a Mac that never had Armarius.
-- To decide: the first reading's budget; the bookcase's titles under the cover or on a label; the names of the four themes left (Printout, Neon quarter, Grimoire, Under the lamp: shown, theirs to change; The Grid is named) and the bookcase's light, once W has shown it.
+- To decide: the first reading's budget; the bookcase's titles under the cover or on a label. (Decided on 2026-12-21: the themes are The Grid, Night City, the light terminal and Grimoire, the reading room taken out; the bookcase's light stays at the upper left.)
 - Narrator on five pages, and Windows' contrast theme.
 - Done or said not done before 1.0: the power cut, a USB stick with "move", two computers and a sync tool, a real Kindle.
 - The trademark filed (INPI, word mark ARMARIUS, classes 9 and 42); the website brought up to date with it.
@@ -125,7 +125,7 @@ None needs a session; most can begin today (the audit, "What only the maintainer
 Three points for after 0.9. Where each goes, in the way chosen on 2026-12-20:
 
 1. **What is on the reader, seen**: in 0.9.1, session 65. It is an everyday gesture and it is drawn on the Library's table.
-2. **More themes ready made**: done on 2026-12-21 (session T): Printout, Neon quarter, Lines of light, Grimoire, Under the lamp. Two were drawn again the same day, each as a dress for the whole window: Lines of light, now The Grid, and Neon quarter.
+2. **More themes ready made**: done on 2026-12-21 (session T): Printout, Neon quarter, Lines of light, Grimoire, Under the lamp. Two were drawn again the same day, each as a dress for the whole window: Lines of light, now The Grid, and Neon quarter, named Night City by the maintainer; Printout is now the light terminal, and Under the lamp is taken out (session 68).
 3. **A connector for an assistant (MCP)**, to organize books and to make a theme to measure: 1.1. It is a new field of work and a door into every command; its rules are those of "Every action is a tool" below.
 
 ### Seen by session 67, to put right

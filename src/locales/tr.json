@@ -958,11 +958,10 @@
     "terminal": "Terminal teması",
     "darkColumn": "Koyu sütun",
     "ready": {
-      "printout": "Çıktı kâğıdı",
-      "neon": "Neon mahallesi",
+      "printout": "Açık terminal teması",
+      "neon": "Night City",
       "lines": "The Grid",
-      "grimoire": "Büyü kitabı",
-      "lamp": "Lambanın altında"
+      "grimoire": "Büyü kitabı"
     }
   },
   "table": {

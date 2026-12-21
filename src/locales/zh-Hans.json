@@ -899,11 +899,10 @@
     "terminal": "终端主题",
     "darkColumn": "深色侧栏",
     "ready": {
-      "printout": "打印稿",
-      "neon": "霓虹街区",
+      "printout": "浅色终端主题",
+      "neon": "Night City",
       "lines": "The Grid",
-      "grimoire": "魔法书",
-      "lamp": "灯下"
+      "grimoire": "魔法书"
     }
   },
   "table": {

@@ -2,7 +2,7 @@
 
 /*
  * Each is asked for by an attribute on <html> that says what the file says (theme.ts, `markRoot`),
- * never by a theme's name: a theme someone else made has them as the five of `readyMade/` do. The
+ * never by a theme's name: a theme someone else made has them as the four of `readyMade/` do. The
  * buttons take nothing here: they are one look on every theme (04-controls.css).
  */
 

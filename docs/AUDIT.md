@@ -1628,9 +1628,9 @@ The rules:
 | 60 | The run, whole (**done**, 2026-12-20) | `scripts/window-run.mjs`; the application where a cause is its own | nothing |
 | 61 | One look, the bookcase included (**done**, 2026-12-20) | `src/styles/` (controls, the bookcase, the scroll bars), `themes.ts`, `GroupGrid.tsx`, `EditDialog.tsx`, the Missing books page | nothing |
 | 62 | Every language looked at (**done**, 2026-12-21) | `src/locales/`, `src/styles/`, `window-run.mjs` (a run `words`), Settings › Language | 60, 61, 63, 64, 65, T |
-| 63 | Coming from calibre, said | `calibre.rs`, `folder/adopt.rs` (the plan), `AdoptResult.tsx`, Settings › My library, `src/locales/` | nothing |
+| 63 | Coming from calibre, said (**done**, 2026-12-20) | `calibre.rs`, `folder/adopt.rs` (the plan), `AdoptResult.tsx`, Settings › My library, `src/locales/` | nothing |
 | 64 | "What is new" (**done**, 2026-12-20) | `src/updates.ts`, `UpdateNotice.tsx`, a new `WhatIsNew.tsx`, Settings › About, `release.mjs`, `src/locales/` | nothing |
-| 65 | An e-reader's books, seen | `ReaderPage.tsx`, its styles, `src/selection.ts`, `device/` (what a reader holds), `src/locales/` | nothing |
+| 65 | An e-reader's books, seen (**done**, 2026-12-20) | `ReaderPage.tsx`, its styles, `src/selection.ts`, `device/` (what a reader holds), `src/locales/` | nothing |
 | 66 | Licences and notices (**done**, 2026-12-20) | a new script, Settings › About, the bundle (`tauri.conf.json`), the workflow | nothing |
 | 67 | The tests still missing (**done**, 2026-12-21) | new test files; `src/` where a rule is turned off | 61, 65 |
 | T | Five themes ready made (**done**, 2026-12-21) | `themes.ts`, `textures.ts`, `Looks.tsx`, Settings › Look, the themes' styles, `src/locales/` | 61 |
@@ -1845,6 +1845,21 @@ Asked for by the maintainer on 2026-12-21, after session T: a theme should give 
 ### 68. Version 0.9.1 published
 
 As session 57, each step on the maintainer's word: `window-run time`, `memory` and `pages` on the build to be published, against 0.9.0, `pages` in one of the five new themes too; the notes written once (session 64) and seen by an installed 0.9.0 that updates itself; the website's line. The list of what only the maintainer can try is written anew, ten lines at most. The call for testers is brought up to date if it has not been sent.
+
+**Built on 2026-12-21, not published**: the journal, "Version 0.9.1, built here". What only the maintainer can try, on their own library, with the installer built here:
+
+1. The update over 0.9.0: "What is new in Armarius 0.9.1" shows once, in French, and is found again in Settings › About; the same books and covers, nothing read again.
+2. The Grid and Night City with real covers: the wall, the table, a book's page, a menu, Settings, a book read, a cover dragged onto a shelf, a batch in "To organize"; in Night City, the column made dark and kept after a restart.
+3. The light terminal and Grimoire at a glance; whether the names suit.
+4. The six woods with real covers: no line between two boards, shelves that differ, titles readable, no jolt when scrolling fast.
+5. The memory: the whole wall scrolled down and back, the group's total in the Task Manager (835 MB on 0.9.0; the budget is 700), and in which theme.
+6. The question before a removal, drawn by the window: Cancel is ready, Enter and Escape take nothing away; then a book removed for good, and Ctrl+Z.
+7. The e-reader plugged in: its table of books, one added to the library, one deleted from the e-reader, and what the question says.
+8. A copy of a calibre library with columns of its own: the sentence that names them.
+9. A cover clicked just after scrolling opens at once; a cover dragged onto a shelf in light and in dark, with the mouse and with the touchpad.
+10. To decide: the light on the bookcase, from the upper left as built, or from behind the reader.
+
+**Tried by the maintainer the same day**, on the real library, with the installer of `292f696`: 1 to 4, 6, 7, 9 and 10 good (the e-reader's table takes a moment to load; the light stays as built); 8 later; **5 not**: 1,123 MB on one pass over the wall, 934 on the other. Asked for: Neon quarter named Night City, Printout named the light terminal, Under the lamp taken out, the black ring of the dark theme mended, and the button of Night City's column given to light and dark, and to the two terminals. All five are in the next build.
 
 ### L. Linux built
 

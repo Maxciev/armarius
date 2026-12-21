@@ -958,11 +958,10 @@
     "terminal": "Terminalthema",
     "darkColumn": "Donkere kolom",
     "ready": {
-      "printout": "Kettingpapier",
-      "neon": "Neonwijk",
+      "printout": "Licht terminalthema",
+      "neon": "Night City",
       "lines": "The Grid",
-      "grimoire": "Toverboek",
-      "lamp": "Onder de lamp"
+      "grimoire": "Toverboek"
     }
   },
   "table": {

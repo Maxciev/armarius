@@ -118,7 +118,7 @@
 //       after “Use this folder”, a picture at each step; <out>/first.md. More than three clicks,
 //       or a step that never comes, ends the run with the code 1.
 //
-//   node scripts/window-run.mjs memory --work <folder> [--books 1000] [--runs 3] [--step 150] [--dump 1] [--at <x,y>] [--no-sharp] [--gc] [--theme <t>]
+//   node scripts/window-run.mjs memory --work <folder> [--books 1000] [--runs 3] [--step 150] [--dump 1] [--at <x,y>] [--size 1440x860] [--themes] [--no-sharp] [--gc] [--theme <t>]
 //       What the program and its WebView2 processes hold (private working sets: the Task
 //       Manager's "Memory" of the group Armarius is their sum) once open, once the whole wall
 //       was scrolled to its end a screen at a time, each screen's covers drawn before the next
@@ -131,6 +131,12 @@
 //       (the covers of a 2× screen are drawn twice as large each way). (Version 0.8.1: 1,560 MB after the wall of 1,846 books, most of it the GPU's
 //       cache of covers drawn, which `time` measures only once open.)
 //       --step 1500 looks at each screen 1.5 s (session 59's measure: each screen's covers made sharp).
+//       The highest the group reached on the way is said too, read about once a second (session 68:
+//       the Task Manager looked at while the wall moves says that figure, not the one at rest).
+//       --size makes the window that many CSS pixels inside, as `pages` does.
+//       --themes looks first at every theme of Settings › Look and every material of the bookcase,
+//       one after the other, then comes back to the first and to the wall (session 68: what each
+//       leaves behind is held while the wall scrolls).
 //       The page's Network domain stays off: on, DevTools keeps the body of every cover loaded in the
 //       page's process, which a person's window does not (session 59: it was most of what the page's
 //       process seemed to gain since session 46b). --no-sharp: no sharp cover asked (`covers_sharp`
@@ -191,6 +197,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { ownReader } from "./own-reader.mjs";
 import { wordsInBrowser, wordsInWindow } from "./words.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -209,7 +216,7 @@ function parse(argv) {
     const name = rest[i];
     if (!name.startsWith("--")) usage(`unexpected "${name}"`);
     const key = name.slice(2);
-    if (key === "small-covers" || key === "home" || key === "no-sharp" || key === "gc") options[key] = true;
+    if (key === "small-covers" || key === "home" || key === "no-sharp" || key === "gc" || key === "themes") options[key] = true;
     else if (i + 1 < rest.length) options[key] = rest[++i];
     else usage(`${name} needs a value`);
   }
@@ -685,7 +692,34 @@ $perf = Get-CimInstance Win32_PerfFormattedData_PerfProc_Process | Select-Object
       kinds[kind] = (kinds[kind] ?? 0) + bytes;
     }
   }
-  return { program, webview, kinds, processes: tree.size };
+  return { program, webview, kinds, processes: tree.size, ids: [...tree] };
+}
+
+/** Reads what the group holds about once a second until told to stop; gives the highest, by process kind. */
+function watchMemory({ ids }, pid) {
+  const script = `
+$ids = @(${ids.join(",")})
+while ($true) {
+  $m = Get-CimInstance Win32_PerfFormattedData_PerfProc_Process | Where-Object { $ids -contains $_.IDProcess } | ForEach-Object { "$($_.IDProcess):$($_.WorkingSetPrivate)" }
+  $m -join " "
+  Start-Sleep -Milliseconds 400
+}`;
+  const child = spawn("powershell", ["-NoProfile", "-Command", script], { stdio: ["ignore", "pipe", "ignore"] });
+  let said = "";
+  child.stdout.on("data", (d) => (said += d));
+  return () => {
+    child.kill();
+    const reads = said
+      .split(/\r?\n/)
+      .slice(0, -1)
+      .map((line) => line.split(" ").map((x) => x.split(":").map(Number)))
+      .map((each) => ({
+        all: each.reduce((sum, [, bytes]) => sum + bytes, 0),
+        program: each.find(([id]) => id === pid)?.[1] ?? 0,
+        largest: Math.max(...each.filter(([id]) => id !== pid).map(([, bytes]) => bytes)),
+      }));
+    return { reads: reads.length, highest: reads.reduce((a, b) => (b.all > a.all ? b : a), { all: 0, program: 0, largest: 0 }) };
+  };
 }
 
 // ---------------------------------------------------------------- One timed start
@@ -1727,11 +1761,26 @@ ConvertTo-Json -Compress @($out)`;
     const from = await page.eval(`(() => { const r = document.querySelector('[data-book="${book}"] .cover').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
     const to = await page.eval(`${W}.at(${W}.find(".sidebar .nav-shelf", ${JSON.stringify(SHELF)}))`);
     let seen = null;
+    // (what gives a drag up while the button is held, `dragging.ts`: another program brought to the
+    // front, or the computer's own mouse moved over the window, its button not held. The picture
+    // below may take ten seconds, and a person may be at the computer: session 68)
+    await page.eval(`(() => {
+      const gaveUp = (window.__gaveUp = []);
+      const note = (e) => { if (e.type !== "pointermove" || !(e.buttons & 1)) gaveUp.push(e.type + (e.type === "pointermove" ? " with no button held at " + Math.round(e.clientX) + "," + Math.round(e.clientY) : "")); };
+      window.__noteGaveUp?.();
+      for (const type of ["blur", "pointercancel", "pointermove"]) window.addEventListener(type, note, true);
+      window.__noteGaveUp = () => { for (const type of ["blur", "pointercancel", "pointermove"]) window.removeEventListener(type, note, true); };
+    })()`);
+    let gaveUp = "";
     await page.drag(from, to, async () => {
+      await page.eval(`(window.__gaveUp.length = 0, 0)`);
       seen = await page.eval(
         `({ picture: document.querySelector(".drag-picture")?.textContent ?? null, image: !!document.querySelector(".drag-picture img"), over: ${W}.find(".sidebar .nav-shelf", ${JSON.stringify(SHELF)})?.dataset.drop ?? null, dropping: !!document.querySelector(".sidebar.dropping") })`,
       );
       await picture(name);
+      gaveUp = await page.eval(
+        `(window.__noteGaveUp(), document.querySelector(".drag-picture") ? "" : \`; the drag was given up while the button was held, before it was let go: \${[...new Set(window.__gaveUp)].slice(0, 4).join("; ") || "nothing seen"}\`)`,
+      );
     });
     if (!seen.dropping) throw new Error("while the cover was dragged, the menu's column showed no place to drop on");
     if (!seen.image) throw new Error("no picture of the cover under the pointer");
@@ -1739,7 +1788,7 @@ ConvertTo-Json -Compress @($out)`;
     if (count > 1 && !new RegExp(`\\b${count}\\b`).test(seen.picture ?? "")) throw new Error(`the picture under the pointer does not say ${count} books: ${JSON.stringify(seen.picture)}`);
     if (!(await until(`!document.querySelector(".drag-picture") && !document.querySelector(".sidebar.dropping")`, 5000)))
       throw new Error("the picture or the places to drop on stayed once the books were dropped");
-    if (!(await until(`${W}.find(".said-place .toast button", ${JSON.stringify(words.like("gesture.undo"))})`))) throw new Error("no message with “Undo” after the drop");
+    if (!(await until(`${W}.find(".said-place .toast button", ${JSON.stringify(words.like("gesture.undo"))})`))) throw new Error(`no message with “Undo” after the drop${gaveUp}`);
     return seen;
   };
 
@@ -1975,7 +2024,10 @@ ConvertTo-Json -Compress @($out)`;
     if (!(await until(`document.querySelector('.context-menu [data-key^="send-"]')`, 10_000)))
       throw new Error(`the cover's menu offers no reader to send to: ${await page.eval(`[...document.querySelectorAll(".context-menu button")].map((b) => b.dataset.key).join(", ") || "no menu"`)}`);
     await picture("gesture-send-menu");
-    await press('.context-menu [data-key^="send-"]');
+    // (the run's own folder, or nothing: an e-reader really plugged in is in this menu too)
+    const places = await page.eval(`[...document.querySelectorAll('.context-menu [data-key^="send-"]')].map((b) => ({ key: b.dataset.key, label: b.textContent }))`);
+    const place = ownReader(places, reader);
+    await press(`.context-menu [data-key="${place.replace(/[\\"]/g, "\\$&")}"]`);
     const sent = () => filesIn(reader).filter((f) => !held.has(f) && !f.includes(`${join(reader, ".kobo")}`));
     const waited = Date.now();
     while (!sent().length && Date.now() - waited < 120_000) {
@@ -2729,6 +2781,35 @@ async function memoryDump(browser) {
   return out;
 }
 
+/** Settings › Look: each theme, then each material of the bookcase, shown a second; then the theme there was, and the wall. */
+async function everyLook(page) {
+  const click = (selector, i = 0) => page.eval(`(document.querySelectorAll(${JSON.stringify(selector)})[${i}]?.click(), 0)`);
+  const count = (selector) => page.eval(`document.querySelectorAll(${JSON.stringify(selector)}).length`);
+  await click(".sidebar .settings-entry");
+  await page.eval(`${W}.drawnWhen(() => document.querySelector(".composer .chip.material"))`);
+  const cards = ".looks .theme-card";
+  const first = await page.eval(`[...document.querySelectorAll("${cards}")].findIndex((c) => c.getAttribute("aria-checked") === "true")`);
+  const materials = ".composer button.chip.material";
+  let seen = 0;
+  for (let i = 0; i < (await count(cards)); i++, seen++) {
+    await click(cards, i);
+    await sleep(1000);
+  }
+  // (the first is a wood: the backs that follow are offered on a wood alone)
+  const columns = await count(".composer .composer-row:first-of-type button.chip.material");
+  const order = [...Array(await count(materials)).keys()].sort((a, b) => (a < columns ? 0 : 1) - (b < columns ? 0 : 1));
+  for (const i of [...order.filter((i) => i < columns), 0, ...order.filter((i) => i >= columns)]) {
+    await click(materials, i);
+    await sleep(1000);
+    seen++;
+  }
+  if (first >= 0) await click(cards, first);
+  await sleep(1000);
+  await click('.sidebar [data-page="library"], .sidebar .nav > li:nth-child(2) button');
+  await page.eval(`${W}.drawnWhen(() => document.querySelector(".cover-grid img")?.complete)`);
+  return seen;
+}
+
 async function memory(options) {
   if (!options.work) usage("--work is needed");
   const app = resolve(options.app ?? DEFAULT_APP);
@@ -2750,6 +2831,7 @@ async function memory(options) {
       await untilLoaded(page);
       await page.eval(`${W}.drawnWhen(() => ${W}.marks.covers)`);
       if (options.at) await onScreen(s, page, options.at.split(",").map(Number));
+      if (options.size) await sizeWindow(s, page, options.size.split(/[x×,]/).map(Number));
       await page.send("Performance.enable");
       const at = async (label) => {
         await sleep(3000);
@@ -2774,11 +2856,18 @@ async function memory(options) {
         }
         return Date.now() - started;
       };
+      if (options.themes) {
+        run.seen = await everyLook(page);
+        run.themes = await at("every theme and material seen");
+      }
+      const watched = watchMemory(run.themes ?? run.open, s.child.pid);
       run.down = await scrollTo(true);
       run.end = await at("end");
       if (options.dump) run.end.dump = await memoryDump(s.browser);
       run.up = await scrollTo(false);
       run.top = await at("top");
+      // (the few seconds after it too: the drawings grow once the wall stops)
+      run.peak = watched();
       await sleep(27_000);
       run.later = await at("30 s later");
       // (--gc: then a whole collection of the page's garbage, V8's and Blink's: what is only
@@ -2794,7 +2883,9 @@ async function memory(options) {
         `${r.label} (${r.images} covers drawn, ${r.sharp} sharp): program ${mb(r.program)} MB, WebView2 ${mb(r.webview)} (${Object.entries(r.kinds)
           .map(([k, v]) => `${k} ${mb(v)}`)
           .join(", ")}), all ${mb(r.program + r.webview)}, JS heap ${mb(r.jsHeap)}`;
-      const text = `${books} books, start ${i} (window ${run.window}: pixel ratio, width, height; down ${(run.down / 1000).toFixed(0)} s, up ${(run.up / 1000).toFixed(0)} s):\n  ${[run.open, run.end, run.top, run.later, run.gc].filter(Boolean).map(one).join("\n  ")}`;
+      const { reads, highest } = run.peak;
+      const peak = `the highest on the way, of ${reads} readings: all ${mb(highest.all)} MB (program ${mb(highest.program)}, the largest of WebView2's ${mb(highest.largest)})`;
+      const text = `${books} books, start ${i} (window ${run.window}: pixel ratio, width, height; down ${(run.down / 1000).toFixed(0)} s, up ${(run.up / 1000).toFixed(0)} s):\n  ${[...[run.open, run.themes, run.end, run.top, run.later, run.gc].filter(Boolean).map(one), peak].join("\n  ")}`;
       console.log(text);
       lines.push(text);
       for (const [when, dumped] of [
@@ -2822,7 +2913,7 @@ async function memory(options) {
   const median = (values) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
   const table = ["| Books | When | The program | WebView2 | … its GPU process | … the page's | All (the Task Manager's group) |", "|---|---|---|---|---|---|---|"];
   for (const [books, rs] of Object.entries(results))
-    for (const when of ["open", "end", "top", "later", "gc"].filter((w) => rs[0][w])) {
+    for (const when of ["open", "themes", "end", "top", "later", "gc"].filter((w) => rs[0][w])) {
       const pick = (f) => `${(median(rs.map((r) => f(r[when]))) / 1e6).toFixed(0)} MB`;
       table.push(
         `| ${books} | ${rs[0][when].label} | ${pick((r) => r.program)} | ${pick((r) => r.webview)} | ${pick((r) => r.kinds["gpu-process"] ?? 0)} | ${pick((r) => r.kinds.renderer ?? 0)} | ${pick((r) => r.program + r.webview)} |`,

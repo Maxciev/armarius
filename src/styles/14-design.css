@@ -286,6 +286,7 @@
   --warn-bg: var(--surface-warn-bg);
   --error-ink: var(--surface-error-ink);
   --error-bg: var(--surface-error-bg);
+  color-scheme: var(--surface-scheme);
   color: var(--ink);
 }
 

@@ -2,7 +2,7 @@
 // or one of Armarius's themes, or one the user imported. A theme from themes.ts paints its
 // colours and textures over the light or dark base it belongs to.
 
-import { woodGrainReady } from "./textures";
+import { releaseTextures, woodGrainReady } from "./textures";
 import {
   BUILT_IN,
   BUILT_IN_ORDER,
@@ -25,7 +25,7 @@ import { wallpaperOfBack, wallpapersReady } from "./wallpapers";
 import { frameShown, keepFrame } from "./frame";
 import { isReadyMade, readyMade, type ReadyMade } from "./readyMade";
 
-/** Plain light or dark, the terminal, one of the five of `readyMade/`, a ready-made bookcase, a bookcase composed in Design ("compose:oak:green"), or an imported one. */
+/** Plain light or dark, the terminal, one of the four of `readyMade/`, a ready-made bookcase, a bookcase composed in Design ("compose:oak:green"), or an imported one. */
 export type Theme = "system" | "light" | "dark" | "terminal" | ReadyMade | BuiltInTheme | `compose:${string}` | `custom:${string}`;
 
 const KEY = "armarius.theme";
@@ -130,6 +130,11 @@ export function effectiveTheme(theme: Theme): "light" | "dark" {
   return theme === "system" ? (systemIsDark() ? "dark" : "light") : theme === "dark" ? "dark" : "light";
 }
 
+/** Light and dark of one look: the button at the column's foot goes from one to the other. */
+const PAIRS: Partial<Record<Theme, Theme>> = { light: "dark", dark: "light", terminal: "printout", printout: "terminal" };
+/** The theme shown, in its other shade (none where a look has one alone). Following the system: the one the system does not show. */
+export const otherShade = (theme: Theme): Theme | null => PAIRS[theme === "system" ? effectiveTheme(theme) : theme] ?? null;
+
 const COLUMN_KEY = "armarius.darkColumn";
 let darkColumn: boolean | null = null;
 /** Whether the user has the column dark, in a theme that has it both ways (`darkColumn`). */
@@ -196,6 +201,15 @@ function markRoot(root: HTMLElement, file: ThemeFile | null) {
   }
 }
 
+/** The textures the window wears; those of the theme before are let go a moment after it is left (its last frame drawn). */
+let worn: string[] = [];
+let releasing: ReturnType<typeof setTimeout> | undefined;
+function wear(textures: Record<string, string>) {
+  worn = Object.values(textures);
+  clearTimeout(releasing);
+  releasing = setTimeout(() => releaseTextures(worn), 1000);
+}
+
 function paint() {
   const root = document.documentElement;
   for (const name of painted) root.style.removeProperty(name);
@@ -208,6 +222,7 @@ function paint() {
   if (file?.dress === "street") void import("./stamp").then((m) => m.keepStamp());
   if (file) bringFaces(file);
   if (!file) {
+    wear({});
     delete root.dataset.skin;
     delete root.dataset.furniture;
     delete root.dataset.back;
@@ -235,7 +250,10 @@ function paint() {
   // at once, the textures right after (the theme is read again: the wallpaper's image is there now)
   const wood = woodOf(file);
   void Promise.all([wood ? woodGrainReady(wood) : null, file.wallpaper ? wallpapersReady() : null]).then(() => {
-    if (turn === painting) set(themeTextures(themeFile(shownTheme) ?? file));
+    if (turn !== painting) return;
+    const textures = themeTextures(themeFile(shownTheme) ?? file);
+    set(textures);
+    wear(textures);
   });
 }
 

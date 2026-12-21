@@ -239,11 +239,12 @@
 :root[data-dress="grid"] .nav-item:not(.nav-shelf) .nav-name {
   margin-inline-start: var(--space-3);
 }
-:root[data-dress="grid"] .nav-item:hover:not(:disabled) {
+/* (not the entry books are held over: it has its own ground and ink, `03-sidebar.css`) */
+:root[data-dress="grid"] .nav-item:hover:not(:disabled, [data-drop="over"]) {
   border-color: color-mix(in srgb, var(--grid-edge) 70%, transparent);
   background: color-mix(in srgb, var(--grid-glow) 10%, var(--sidebar));
 }
-:root[data-dress="grid"] .nav-item.active {
+:root[data-dress="grid"] .nav-item.active:not([data-drop="over"]) {
   border-color: var(--grid-edge);
   background: color-mix(in srgb, var(--grid-glow) 22%, var(--sidebar));
   box-shadow:
@@ -288,7 +289,7 @@
   flex: 1 0 100%;
   margin-top: calc(-1 * var(--space-2));
 }
-/* the light that runs once along the rule as the page opens */
+/* the light that runs once along the rule as the page opens: to the rule's end and no farther (past it, the page had a bar to scroll sideways for as long as it ran), from right to left where the language is */
 :root[data-dress="grid"] .page-head {
   position: relative;
 }
@@ -313,11 +314,11 @@
 @keyframes grid-run {
   from {
     opacity: 1;
-    translate: 0 0;
+    inset-inline-start: 0;
   }
   to {
     opacity: 0;
-    translate: min(70vw, 1100px) 0;
+    inset-inline-start: calc(100% - 140px);
   }
 }
 @keyframes grid-light {
@@ -422,14 +423,17 @@
   background: color-mix(in srgb, var(--surface) 88%, transparent);
   box-shadow: var(--grid-frame);
 }
-/* a panel's title is its band: the title at the start, a drawn mark at the end */
+/* a panel's title is its band: the title at the start, a drawn mark at the end. It is drawn over the panel's own padding, as wide as it is (wider, a dialog had a bar to scroll sideways) */
+:root[data-dress="grid"] :is(.edit-books, .merge-books, .rename-tag, .hang) {
+  --panel-pad: var(--space-12);
+}
 :root[data-dress="grid"] .panel > h2:first-child {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-8);
-  margin: calc(-1 * var(--space-16)) calc(-1 * var(--space-16)) 0;
-  padding: var(--space-5) var(--space-16);
+  margin: calc(-1 * var(--panel-pad, var(--space-16))) calc(-1 * var(--panel-pad, var(--space-16))) 0;
+  padding: var(--space-5) var(--panel-pad, var(--space-16));
   border-bottom: 1px solid var(--grid-edge);
   background: linear-gradient(to right, color-mix(in srgb, var(--grid-glow) 26%, transparent), transparent 70%);
 }

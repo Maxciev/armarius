@@ -701,6 +701,9 @@ function surfaceVars(c: ThemeColors, chosen: string): Record<string, string> {
     "--surface-line": c.surfaceInk ? mix(ink, c.surface, 0.85) : c.line,
     "--surface-line-strong": c.surfaceInk ? mix(ink, c.surface, 0.7) : c.lineStrong,
     "--surface-page": c.surface,
+    // (what the system draws on them, a round to choose or a list: on Grimoire's pale paper the
+    // ones not chosen were filled with black, as if they were)
+    "--surface-scheme": luminance(c.surface) < 0.18 ? "dark" : "light",
     "--surface-accent": accent,
     "--surface-accent-ink": readable(accent, 4.5, c.accentInk, "#ffffff", "#141210"),
     ...statesOn(c.surface, "--surface-"),
