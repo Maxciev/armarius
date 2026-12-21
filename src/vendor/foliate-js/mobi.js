@@ -667,9 +667,18 @@ function rawBytesToString(uint8Array) {
     return result
 }
 
+// Armarius: a section passes by the book's `transformTarget` before it is shown, as an EPUB's
+// pages do, for `guardBook` (src/reading.ts) to take out what could run
+const pageAsShown = async (book, data, type) => {
+    const event = new CustomEvent('data', { detail: { data, type } })
+    book.transformTarget.dispatchEvent(event)
+    return new Blob([await event.detail.data], { type })
+}
+
 class MOBI6 {
     parser = new DOMParser()
     serializer = new XMLSerializer()
+    transformTarget = new EventTarget() // Armarius
     #resourceCache = new Map()
     #textCache = new Map()
     #cache = new Map()
@@ -865,7 +874,7 @@ class MOBI6 {
 
         await this.replaceResources(doc)
         const result = this.serializer.serializeToString(doc)
-        const url = URL.createObjectURL(new Blob([result], { type: this.#type }))
+        const url = URL.createObjectURL(await pageAsShown(this, result, this.#type)) // Armarius
         this.#cache.set(section, url)
         return url
     }
@@ -1184,8 +1193,8 @@ class KF8 {
             for (const el of doc.querySelectorAll(`img[src="${url}"]`))
                 el.replaceWith(node)
         }
-        const url = URL.createObjectURL(
-            new Blob([this.serializer.serializeToString(doc)], { type: this.#type }))
+        const url = URL.createObjectURL( // Armarius
+            await pageAsShown(this, this.serializer.serializeToString(doc), this.#type))
         this.#cache.set(section, url)
         return url
     }

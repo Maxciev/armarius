@@ -35,7 +35,7 @@ import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "no
 import { createServer } from "node:http";
 import { dirname, extname, join, normalize, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { FIRST_LINE, MADE_BY_A_BOOK, PRESSED, hostileEpub, hostileMobi, hostilePage, leaves } from "./hostile-books.mjs";
+import { FIRST_LINE, MADE_BY_A_BOOK, PRESSED, hostileEpub, hostileAzw3, hostileMobi, hostilePage, leaves } from "./hostile-books.mjs";
 import { bookPage, copyLibrary, everyBook, givenWords, helped, keep, tour, writeBook } from "./look.mjs";
 import { sourcesStandIn } from "./sources-stand-in.mjs";
 import { dataWords, madeUpDev, madeUpEpub, press, typed, wall } from "./words.mjs";
@@ -462,11 +462,14 @@ async function book(options) {
     const own = [`${await page.eval(`location.protocol + "//" + location.host`)}/frame.js`];
     const epubs = all.filter((b) => b.formats.includes("EPUB"));
     const mobi = all.find((b) => b.formats.includes("MOBI") && !b.formats.some((f) => ["EPUB", "KEPUB", "AZW3"].includes(f)));
-    if (!mobi) throw new Error("no book of the made-up library has a MOBI and nothing read before it");
+    const azw3 = all.find((b) => b.formats.includes("AZW3") && !b.formats.some((f) => ["EPUB", "KEPUB"].includes(f)));
+    if (!mobi || !azw3) throw new Error("no book of the made-up library has a MOBI, or an AZW3, and nothing read before it");
     const made = [
       { name: "an EPUB", line: epubs[0], format: "EPUB", bytes: hostileEpub({ own }) },
       { name: "an EPUB laid out in advance", line: epubs[1], format: "EPUB", bytes: hostileEpub({ own, fixed: true }) },
+      { name: "an EPUB whose page says it is XML", line: epubs[2], format: "EPUB", bytes: hostileEpub({ own, type: "application/xml" }) },
       { name: "a MOBI", line: mobi, format: "MOBI", bytes: hostileMobi({ own }) },
+      { name: "an AZW3", line: azw3, format: "AZW3", bytes: hostileAzw3() },
     ];
     for (const { line, format, bytes } of made) writeBook(place.library, line, format, bytes);
     await misbehave(page, {

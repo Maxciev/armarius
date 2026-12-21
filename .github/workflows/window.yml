@@ -32,7 +32,7 @@ on:
       - "scripts/webkit-run.mjs"
       - "scripts/look.mjs"
       - "scripts/words.mjs"
-      - "scripts/hostile-books.mjs"
+      - "scripts/hostile*"
       - "scripts/sources-stand-in.mjs"
       - ".github/workflows/window.yml"
   pull_request:

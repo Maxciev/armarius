@@ -46,7 +46,7 @@ const STATES = [
   // (the batch made at the start of the tour; the stand-in of a browser has one of its own)
   {
     name: "review",
-    does: [sign("organize"), `(await __words.at(".batch-row button, .sort-tasks .primary")).click()`, `await __words.at(".sort-queue .queue-item")`],
+    does: [sign("organize"), `(await __words.at(".batch-row button")).click()`, `await __words.at(".sort-queue .queue-item")`],
     stands: begins("batch"),
     tall: true,
   },

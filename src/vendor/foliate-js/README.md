@@ -29,9 +29,12 @@ Each is marked `Armarius:` in the code.
    (`sandbox="allow-same-origin"`), except on WebKit, where the engine needs `allow-scripts` for
    its own events; there, the Content Security Policy of the application blocks a book's scripts.
 3. `paginator.js`: setting the styles of a book closed in the meantime no longer fails.
-4. Line endings normalised.
+4. `mobi.js`: a page of a MOBI, and of an AZW3, passes by `transformTarget` as an EPUB's does, for
+   its scripts to be taken out (until 2026-12-21 only the Content Security Policy held them).
+5. Line endings normalised.
 
 `view.d.ts` is Armarius's own: the types of the part it uses.
 
 A book is content from anywhere: besides the two barriers above, `src/reading.ts` removes scripts
-from every page of an EPUB before it is shown.
+from every page of an EPUB, a MOBI and an AZW3 before it is shown (an FB2 is written anew, element
+by element; a comic's and a PDF's pages are pictures).

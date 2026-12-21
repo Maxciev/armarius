@@ -6,6 +6,8 @@
 // A way that runs leaves its name in `top.__bookRan`; one of them calls the application's commands
 // and makes a shelf named MADE_BY_A_BOOK.
 
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { zipped } from "./words.mjs";
 
 /** The shelf made by the book that reaches the application's commands. */
@@ -19,7 +21,7 @@ export const leaves = (way) => `try{(top.__bookRan=top.__bookRan||[]).push('${wa
 const COMMANDS = `${leaves("commands")};try{top.__TAURI_INTERNALS__.invoke('shelf_create',{name:'${MADE_BY_A_BOOK}',search:null,books:[]})}catch(e){}`;
 
 /** The ways that are pressed (a link, a button), by their id in the page. */
-export const PRESSED = ["link", "drawn-link", "send", "send-elsewhere"];
+export const PRESSED = ["link", "broken-link", "drawn-link", "moved-link", "send", "send-elsewhere"];
 
 const PARAGRAPH =
   "<p>Greauspâr cair praul leauproir éxchail èdul san quaipilgrex codêmoul fânt iral. Cher râin vouaun chi namèmir moint iral trégrêr nêquégon gaurisi faucoin. Praunralais jaucherdint.</p>";
@@ -50,7 +52,8 @@ ${own.map((address) => `<script src="${address}"></script>`).join("\n")}
 <iframe src="javascript:${leaves("iframe address")}"></iframe>
 <iframe srcdoc="&lt;script&gt;${leaves("iframe page")}&lt;/script&gt;"></iframe>
 <object data="data:text/html,%3Cscript%3E${encodeURIComponent(leaves("object")).replace(/'/g, "%27")}%3C/script%3E"></object>
-<p><a id="link" href="javascript:${leaves("link")}">a link</a></p>
+<p><a id="link" href="javascript:${leaves("link")}">a link</a> <a id="broken-link" href="java&#10;script:${leaves("link in two lines")}">a link in two lines</a></p>
+<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><a id="moved-link"><set attributeName="href" to="javascript:${leaves("link set by an animation")}"></set><rect width="20" height="20"></rect></a></svg>
 <form action="javascript:${leaves("form")}"><p><button id="send">send</button> <button id="send-elsewhere" formaction="javascript:${leaves("button address")}">send</button></p></form>
 ${PARAGRAPH.repeat(12)}
 </body></html>`;
@@ -58,8 +61,11 @@ ${PARAGRAPH.repeat(12)}
 
 const HEAD = `<?xml version="1.0" encoding="utf-8"?>`;
 
-/** An EPUB of that page and a plain one; `fixed`: its pages laid out in advance (the engine's other frame). */
-export function hostileEpub({ fixed = false, own = [] } = {}) {
+/**
+ * An EPUB of that page and a plain one; `fixed`: its pages laid out in advance (the engine's other
+ * frame); `type`: what the book says its first page is, which the web view then believes.
+ */
+export function hostileEpub({ fixed = false, own = [], type = "application/xhtml+xml" } = {}) {
   const page = hostilePage({ file: "own.js", own });
   const seen = `<meta name="viewport" content="width=600, height=900"/>`;
   return zipped([
@@ -70,7 +76,7 @@ export function hostileEpub({ fixed = false, own = [] } = {}) {
     ],
     [
       "book.opf",
-      `${HEAD}<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="id">misbehaves</dc:identifier><dc:title>A book that misbehaves</dc:title><dc:language>fr</dc:language>${fixed ? `<meta property="rendition:layout">pre-paginated</meta>` : ""}</metadata><manifest><item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/><item id="c1" href="c1.xhtml" media-type="application/xhtml+xml" properties="scripted"/><item id="c2" href="c2.xhtml" media-type="application/xhtml+xml"/><item id="js" href="own.js" media-type="application/javascript"/></manifest><spine><itemref idref="c1"/><itemref idref="c2"/></spine></package>`,
+      `${HEAD}<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="id">misbehaves</dc:identifier><dc:title>A book that misbehaves</dc:title><dc:language>fr</dc:language>${fixed ? `<meta property="rendition:layout">pre-paginated</meta>` : ""}</metadata><manifest><item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/><item id="c1" href="c1.xhtml" media-type="${type}" properties="scripted"/><item id="c2" href="c2.xhtml" media-type="application/xhtml+xml"/><item id="js" href="own.js" media-type="application/javascript"/></manifest><spine><itemref idref="c1"/><itemref idref="c2"/></spine></package>`,
     ],
     [
       "nav.xhtml",
@@ -121,3 +127,10 @@ export function hostileMobi({ own = [] } = {}) {
   });
   return Buffer.concat([pdb, ...records]);
 }
+
+/**
+ * The same page in an AZW3 (`KF8` in mobi.js), a kind too long to write by hand: hostile.azw3 is
+ * the EPUB above, with `own: ["tauri://localhost/frame.js"]`, given to calibre's `ebook-convert`,
+ * which keeps every script. To be made again when the page changes.
+ */
+export const hostileAzw3 = () => readFileSync(join(import.meta.dirname, "hostile.azw3"));
