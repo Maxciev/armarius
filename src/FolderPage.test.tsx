@@ -10,6 +10,7 @@ import userEvent from "@testing-library/user-event";
 import "./i18n";
 import App from "./App";
 import "./testing/pages";
+import { answer, questionAsked } from "./testing/question";
 import { Backend, takeInstalled } from "./testing/backend";
 import { foundStandIn } from "./devFound";
 
@@ -128,16 +129,12 @@ describe("My library shows what the last reading found", () => {
     await waitFor(() => expect(within(bin).queryByText("Mort")).toBeNull());
 
     // the question first: nothing goes while it is not answered yes
-    let question = "";
-    backend.answer("plugin:dialog|message", (args) => {
-      question = String(args.message);
-      return "No";
-    });
     await user.click(within(bin).getByRole("button", { name: "Empty the bin…" }));
-    await waitFor(() => expect(question).toBe("Delete for good everything the library’s bin holds? Books: 1, shelves: 1, other files: 0. They cannot be put back afterwards."));
+    expect((await questionAsked()).says).toBe("Delete for good everything the library’s bin holds? Books: 1, shelves: 1, other files: 0. They cannot be put back afterwards.");
+    await answer(user, "Cancel");
     expect(backend.asked("library_bin_empty")).toEqual([]);
-    backend.answer("plugin:dialog|message", () => "Yes");
     await user.click(within(bin).getByRole("button", { name: "Empty the bin…" }));
+    await answer(user, "Delete");
     // what was shown, and nothing else
     await waitFor(() => expect(backend.asked("library_bin_empty")).toEqual([{ entries: ["20261204T090000Z-5e6f7a8b", "20261203T120000Z-9c0d1e2f"] }]));
     expect(await within(bin).findByText("It holds nothing.")).toBeTruthy();

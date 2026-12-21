@@ -315,6 +315,8 @@ export function installDevMock() {
         // the file the program reads beside itself (scripts/licences.mjs writes it)
         case "licences_text":
           return (await import("../src-tauri/LICENCES.txt?raw")).default;
+        case "plugin:app|version":
+          return "0.9.0";
         case "plugin:updater|check":
           await new Promise((done) => setTimeout(done, 600));
           return new URLSearchParams(location.search).has("update")
@@ -1267,8 +1269,8 @@ export function installDevMock() {
         }
         case "plugin:dialog|open": {
           // the browser cannot pick a file or a folder: pretend one was chosen
-          const options = args?.options as { multiple?: boolean } | undefined;
-          return options?.multiple ? ["C:/Users/me/Downloads/books"] : "C:/test/work-pratchett";
+          const options = args?.options as { multiple?: boolean; filters?: unknown[] } | undefined;
+          return options?.multiple ? [options.filters ? "C:/Users/me/Downloads/book.mobi" : "C:/Users/me/Downloads/books"] : "C:/test/work-pratchett";
         }
         // "Check now": ten series checked one after the other, which "Stop" stops
         case "check_releases": {

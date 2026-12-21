@@ -124,6 +124,8 @@ interface Theme {
   /** The custom properties of <html>, computed. */
   root: Vars;
   skin: boolean;
+  /** The dress its file asks for (`data-dress`), whose rules are measured in it alone. */
+  dress?: string;
 }
 
 /** <html>'s custom properties computed: each one's `var()` replaced by the others'. */
@@ -151,8 +153,14 @@ function skinned(theme: ThemeFile, name: string, options: { accent?: string; hig
     ...(theme.dark ? [':root[data-theme="dark"]'] : []),
     ...(options.highContrast ? [':root[data-contrast="high"]', ...(theme.dark ? [':root[data-theme="dark"][data-contrast="high"]'] : [])] : []),
   );
+  const dress = theme.dress ? declsOf(`:root[data-dress="${theme.dress}"]`) : {};
   // the theme's colours are set on <html>'s style, over the stylesheet's
-  return { name: `${name}${options.highContrast ? " high" : ""}${options.accent ? ` ${options.accent}` : ""}`, root: computed({ ...base, ...themeVars(theme, options) }), skin: true };
+  return {
+    name: `${name}${options.highContrast ? " high" : ""}${options.accent ? ` ${options.accent}` : ""}`,
+    root: computed({ ...base, ...dress, ...themeVars(theme, options) }),
+    skin: true,
+    dress: theme.dress,
+  };
 }
 
 const ACCENTS = ["blue", "burgundy", "amber", "violet", "teal", "graphite"];
@@ -171,6 +179,13 @@ export const THEMES: Theme[] = [
   ]),
   skinned(TERMINAL, "terminal"),
   ...READY_MADE_ORDER.flatMap((id) => [false, true].flatMap((highContrast) => [undefined, ...ACCENTS].map((accent) => skinned(readyMade(id), id, { highContrast, accent })))),
+  // (a theme that has its column both ways, the darker one)
+  ...READY_MADE_ORDER.flatMap((id) => {
+    const theme = readyMade(id);
+    if (!theme.darkColumn) return [];
+    const dark = { ...theme, colors: { ...theme.colors, ...theme.darkColumn } };
+    return [false, true].map((highContrast) => skinned(dark, `${id} dark column`, { highContrast }));
+  }),
 ];
 
 // ---------------------------------------------------------------- where a block may stand
@@ -337,6 +352,13 @@ const NO_WORDS: Record<string, string> = {
   ".cover-grid[data-scrolling]:not([data-choosing]) .book-card:hover:not(:focus-visible, [data-chosen]) .pick":
     "the circle to choose a book, held back while the wall scrolls: no word in it (session 60)",
   ".veil": "the shade behind a dialog: the words are on the dialog",
+  ':root[data-dress="grid"] .veil': "the shade behind a dialog: the words are on the dialog",
+  ':root[data-dress="grid"] .nav-item:not(.nav-shelf)::before': "the hexagon round an entry's sign",
+  ':root[data-dress="grid"] .nav-item.active::before': "the hexagon round an entry's sign",
+  ':root[data-dress="grid"] .brand::after, :root[data-dress="grid"] .page-head::after': "the rule drawn under a title",
+  ':root[data-dress="grid"] input:is([type="checkbox"], [type="radio"]):is(:checked, :indeterminate[type="checkbox"])': "a box ticked: its words are beside it",
+  ':root[data-dress="street"] .sidebar::after': "the bitten edge of the column",
+  ':root[data-dress="street"] .sidebar:not(.rail) .sidebar-scroll::after': "the circuit drawn at the column's foot",
   ".palette-layer": "the shade behind the palette: the words are on the palette",
   ".reader-dot-initial": "a letter on the e-reader's own colour, chosen in Settings, white with a shadow (session 50)",
   ".reading-turn:hover, .reading-turn:focus-visible": "the arrow at the edge of the book's page, on the book's own paper",
@@ -408,6 +430,8 @@ function appliesIn(rule: Rule, theme: Theme): boolean {
   const plainOnly = /:root:not\(\[data-skin\]\)/.test(s);
   if (plainOnly && theme.skin) return false;
   if (!plainOnly && /\[data-skin/.test(s) && !theme.skin) return false;
+  const dress = /\[data-dress="([\w-]+)"\]/.exec(s)?.[1];
+  if (dress && dress !== theme.dress) return false;
   if (/\[data-skin="terminal"\]/.test(s) && theme.name !== "terminal") return false;
   if (/:root:not\(\[data-theme="light"\]\)|\[data-theme="dark"\]/.test(s) || rule.media?.includes("prefers-color-scheme")) return false;
   if (/\[data-contrast="high"\]/.test(s) && !theme.name.includes(" high")) return false;

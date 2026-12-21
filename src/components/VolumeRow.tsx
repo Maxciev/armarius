@@ -27,8 +27,8 @@ export function VolumeRow({ unit, volume, series, onOpenSeries }: Props) {
           {fmtIndex(volume.position)}
         </span>
         <span className="volume-main">
-          <span className="volume-title" dir="auto">
-            {volume.title}
+          <span className="volume-title">
+            <bdi>{volume.title}</bdi>
             {isNew(unit, volume) ? <span className="tag-new">{t("missing.newTag")}</span> : null}
           </span>
           <span className="volume-meta">

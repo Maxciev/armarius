@@ -447,6 +447,7 @@
         "cover": "Görsel bir kez, tüm arka plana yayılır; kenarları kırpılabilir."
       }
     },
+    "languageUnread": "Bir makine tarafından çevrildi, bu dili konuşan biri henüz okumadı.",
     "opening": "Açılış sayfası",
     "openingWays": {
       "reading": "Bir kitap okunurken ana sayfa",
@@ -955,10 +956,11 @@
     "toDark": "Koyu tema",
     "system": "Sistemi izle",
     "terminal": "Terminal teması",
+    "darkColumn": "Koyu sütun",
     "ready": {
       "printout": "Çıktı kâğıdı",
       "neon": "Neon mahallesi",
-      "lines": "Işık çizgileri",
+      "lines": "The Grid",
       "grimoire": "Büyü kitabı",
       "lamp": "Lambanın altında"
     }

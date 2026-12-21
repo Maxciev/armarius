@@ -447,6 +447,7 @@
         "cover": "De afbeelding één keer, over de hele achterwand gespreid; de randen kunnen worden afgesneden."
       }
     },
+    "languageUnread": "Vertaald door een machine, nog niet gelezen door iemand die de taal spreekt.",
     "opening": "Pagina bij openen",
     "openingWays": {
       "reading": "Start als er een boek gelezen wordt",
@@ -955,10 +956,11 @@
     "toDark": "Donker thema",
     "system": "Het systeem volgen",
     "terminal": "Terminalthema",
+    "darkColumn": "Donkere kolom",
     "ready": {
       "printout": "Kettingpapier",
       "neon": "Neonwijk",
-      "lines": "Lichtlijnen",
+      "lines": "The Grid",
       "grimoire": "Toverboek",
       "lamp": "Onder de lamp"
     }

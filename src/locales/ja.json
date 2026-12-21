@@ -437,6 +437,7 @@
         "cover": "画像を1回だけ、背景全体に広げます。端が切れることがあります。"
       }
     },
+    "languageUnread": "機械による翻訳です。この言語を話す人はまだ読んでいません。",
     "opening": "起動時のページ",
     "openingWays": {
       "reading": "読書中の本があればホーム",
@@ -896,10 +897,11 @@
     "toDark": "ダークテーマ",
     "system": "システムに合わせる",
     "terminal": "ターミナルテーマ",
+    "darkColumn": "サイドバーを暗くする",
     "ready": {
       "printout": "連続用紙",
       "neon": "ネオン街",
-      "lines": "光の線",
+      "lines": "The Grid",
       "grimoire": "魔導書",
       "lamp": "ランプの下"
     }

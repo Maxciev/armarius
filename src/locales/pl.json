@@ -467,6 +467,7 @@
         "cover": "Obraz jeden raz, rozciągnięty na całe tło; jego krawędzie mogą zostać przycięte."
       }
     },
+    "languageUnread": "Przetłumaczone przez maszynę, jeszcze nieprzeczytane przez osobę znającą ten język.",
     "opening": "Strona po otwarciu",
     "openingWays": {
       "reading": "Start, gdy czytasz książkę",
@@ -1073,10 +1074,11 @@
     "toDark": "Ciemny motyw",
     "system": "Jak w systemie",
     "terminal": "Motyw terminala",
+    "darkColumn": "Ciemna kolumna",
     "ready": {
       "printout": "Wydruk",
       "neon": "Neonowa dzielnica",
-      "lines": "Linie światła",
+      "lines": "The Grid",
       "grimoire": "Grymuar",
       "lamp": "Pod lampą"
     }

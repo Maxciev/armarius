@@ -1562,7 +1562,7 @@ Made to cut the way from 0.9 to 1.0 into its sessions, on `main` at `bd422f2` (v
 | **The rating is set two ways** **[seen]**: five stars and a click on a book's page; six chips ("No rating", ★ to ★★★★★) on two lines in the dialog of several books | `EditDialog.tsx` | 61 |
 | **The scroll bar is the system's**, grey, with its arrows, in every theme: it cuts the sheet's rounded corner and stands pale on the wood **[seen]** | `src/styles/` | 61 |
 | The empty Missing books page says it twice ("Your series have not been checked yet." in the panel, "Not checked yet." under it); "Columns" and "Where this comes from" open by the browser's own triangle **[seen]** | `MissingPage`, `BookTable.tsx`, `BookPage.tsx` | 61 |
-| **Thirteen languages were not looked at** on the pages drawn since 0.8 (the "Not done" of sessions 49 to 57d): English and German were, by each session that drew, French by the run, Arabic once (55); Hebrew on no page at all; Chinese, Japanese, Korean, Arabic and Hebrew keep the system's typeface for the titles, not looked at either. Nothing says which of the 17 a speaker has read | `src/locales/`, `src/styles/` | 62 |
+| **Thirteen languages were not looked at** on the pages drawn since 0.8 (the "Not done" of sessions 49 to 57d): English and German were, by each session that drew, French by the run, Arabic once (55); Hebrew on no page at all; Chinese, Japanese, Korean, Arabic and Hebrew keep the system's typeface for the titles, not looked at either. Nothing says which of the 17 a speaker has read | `src/locales/`, `src/styles/` | 62 (**done**) |
 | calibre's custom columns other than a series are not read, and nothing says so to someone whose library has them **[seen]** | `src-tauri/src/calibre.rs:130-137`, the plan of the first opening | 63 (**done**) |
 | Nothing shows what an update brought once it is installed: the release's notes are in the banner that offers the update, folded, and nowhere after the new version has started **[seen]** | `UpdateNotice.tsx:79`, `src/updates.ts` | 64 |
 | **What is on an e-reader is counted, not shown** (the maintainer's first point of 2026-12-19): the books the library does not have are met one author at a time and removed one by one | `ReaderPage.tsx` (`strangers`, `removeFromReader`) | 65 (**done**) |
@@ -1627,7 +1627,7 @@ The rules:
 | 59 | The window's memory on a dense screen (**done**, 2026-12-21) | `BookCard.tsx`, `src/library.ts`, the sharp thumbnails (`library.rs`, `lib.rs`), `tauri.conf.json`, `window-run.mjs` (`memory`) | nothing |
 | 60 | The run, whole (**done**, 2026-12-20) | `scripts/window-run.mjs`; the application where a cause is its own | nothing |
 | 61 | One look, the bookcase included (**done**, 2026-12-20) | `src/styles/` (controls, the bookcase, the scroll bars), `themes.ts`, `GroupGrid.tsx`, `EditDialog.tsx`, the Missing books page | nothing |
-| 62 | Every language looked at | `src/locales/`, `src/styles/`, `window-run.mjs` (a run `words`), Settings › Language | 60, 61, 63, 64, 65, T |
+| 62 | Every language looked at (**done**, 2026-12-21) | `src/locales/`, `src/styles/`, `window-run.mjs` (a run `words`), Settings › Language | 60, 61, 63, 64, 65, T |
 | 63 | Coming from calibre, said | `calibre.rs`, `folder/adopt.rs` (the plan), `AdoptResult.tsx`, Settings › My library, `src/locales/` | nothing |
 | 64 | "What is new" (**done**, 2026-12-20) | `src/updates.ts`, `UpdateNotice.tsx`, a new `WhatIsNew.tsx`, Settings › About, `release.mjs`, `src/locales/` | nothing |
 | 65 | An e-reader's books, seen | `ReaderPage.tsx`, its styles, `src/selection.ts`, `device/` (what a reader holds), `src/locales/` | nothing |
@@ -1708,6 +1708,16 @@ Seventeen languages are offered and four were looked at.
 
 Done when: the run lists nothing in the 17 languages at both sizes, or each thing left is named with its reason; a test holds the list of the languages read; the pictures of Arabic, Hebrew, Japanese and Russian are in the pull request.
 
+**Done on 2026-12-21** (see the journal, "Every language looked at").
+- **The run** `window-run words` (`scripts/words.mjs`): in a browser on the made-up library, every state its presses reach; in the application's own window, 26 pages. **It lists nothing**: 222 states, 17 languages, both sizes.
+- **Not reached, and why**: two states (after "Install and restart" the page reloads; "Organize these books" after "Add books…"). 436 strings no state shows (failures, first times, plural forms) were said in the message box only.
+- **Put right in the styles**; no string reworded. German keeps the capitals of its nouns in the queue of a batch.
+- **Right to left**: titles in Latin letters on the right side and cut at their end, series and numbers read in their order, "What is new" in its card.
+- **Chinese, Japanese, Korean, Arabic, Hebrew**: the titles in the interface's typeface, no longer a `serif`.
+- **Settings › Language** marks 15 languages (`READ_BY_A_SPEAKER`, `src/languages.ts`); `languages.test.tsx` holds the list.
+- **The smaller change**: a list of fields too long takes two lines and is whole under the pointer; "What is new" stays in English where nobody wrote its lines.
+- **Pictures** in `D:/Armarius/work/s62/pictures/`. **Not done**: a speaker's reading, a Mac and Linux, a library with titles in Arabic or Hebrew.
+
 ### 63. Coming from calibre, said
 
 - `calibre.rs` lists the library's custom columns (their names, their kinds, how many books have a value), beside the series' ones it reads already.
@@ -1786,7 +1796,7 @@ The maintainer's second point of 2026-12-19, in 0.9.1 by their choice of way C.
 Done when: the five pass the tests of the themes there are; each was looked at on the wall, a book's page, Settings and a book being read, at 1,280 by 820 and at 900 by 600, the pictures in the pull request; the first file stays under 600 kB and the first covers within their budget, a theme's pictures read only when it is chosen.
 
 **Done on 2026-12-21** (see the journal, "Five themes ready made").
-- **The five, their names the maintainer's to change** (`theme.ready.*`, in the 17 languages): **Printout** (*Listing*; the light terminal: continuous paper, green bars, its holes, a prompt before the titles), **Neon quarter** (*Quartier des néons*; the city at night, titles and covers lit in pink), **Lines of light** (*Lignes de lumière*; a floor of lines under a horizon, a line of light for a shelf), **Grimoire** (*Grimoire*; the school of magic: a night sky, an astrolabe, parchment panels), **Under the lamp** (*Sous la lampe*; the reading room: arched windows, lamps, the bookcase's walnut).
+- **The five, their names the maintainer's to change** (`theme.ready.*`, in the 17 languages): **Printout** (*Listing*; the light terminal: continuous paper, green bars, its holes, a prompt before the titles), **Neon quarter** (*Quartier des néons*; the city at night, titles and covers lit in pink; drawn again the same day in yellow and blue, a dress for the whole window: see the journal, "Neon quarter, drawn again"), **Lines of light** (*Lignes de lumière*; a floor of lines under a horizon, a line of light for a shelf), **Grimoire** (*Grimoire*; the school of magic: a night sky, an astrolabe, parchment panels), **Under the lamp** (*Sous la lampe*; the reading room: arched windows, lamps, the bookcase's walnut).
 - **Each is a theme file** (`src/readyMade/*.json`: 3 kB of text loaded with the design; the drawing and the typeface made or read only when the theme is worn, or shown in Settings), read by `readThemeFile` as any imported one. **Added to the format**, and told to the assistant in "Make your own with your AI": `scene` (a drawing of five kinds and its two colours), `marks` (`prompt`, `glow`), the furniture `light`, three typefaces for the titles that the reader ships already (EB Garamond, Libre Caslon Text, Atkinson Hyperlegible Next), `colors.surfaceAccent` (the main button on panels of another tint).
 - **The scenes are SVG drawn by `src/scenes.ts`**: no picture fetched, no typeface added, `LICENCES.txt` unchanged. Every colour of a scene is measured as a ground, and softened until the words on it read at 4.5 to 1.
 - **Settings › Look** shows the eight in one gallery; the first minute keeps its four. Under forced colours the small pictures keep their colours and the look worn is ringed (neither was, for the first three either).
@@ -1820,6 +1830,17 @@ Done when: `grain.test.ts` passes on every wood as drawn; a test reads the bookc
 - **Not done**: a Mac and Linux; a real 1× or very wide screen (drawn by the browser only); `window-run pages`; an imported theme, and "Under the lamp", cannot name their wood (drawn in oak); the figures again once session T was merged in.
 
 **The woods taken up again the same day, at the maintainer's request** (see the journal, "Wood as a photograph shows it"): the grain worked out above was too even and every shelf like the next. The six woods are now made of two of the maintainer's photographs, a door and a desk, recoloured, **with their word that these pixels ship**; the column is one board and the back one sheet, with no line between boards; ten different shelves, a row always keeping its own; birch, cherry, mahogany and ebony without knots. The light is unchanged. The files weigh 2,393 kB for 866, one of some 400 read for a theme. The first cover comes some 130 ms later than with session W's (first screen's covers at 0.85 to 1.2 s, budget 1.5); the scroll and the memory are the same. What is said above of the grain, of the boards and of the weight is of the first version.
+
+### G. The Grid, a theme that changes the whole window
+
+Asked for by the maintainer on 2026-12-21, after session T: a theme should give the feeling of another program, as the terminal does.
+
+**Done on 2026-12-21** (see the journal, "The Grid, a theme that changes the whole window").
+
+- "Lines of light" is now **The Grid** (the maintainer's name), drawn again on every surface: `src/styles/20-grid.css`, `src/circuit.ts`, two typefaces of its own.
+- **Added to the theme format**: `dress` (a whole dress for the window), `paper` (what books are read on until another is chosen), the scene `circuit`, the faces `michroma` and `oxanium`.
+- **The four kinds of buttons** still have one rule each; a dress changes them through named values.
+- **Not done**: the application's own window, a Mac and Linux, real covers. The main button has no edge under forced colours, in every theme: seen, left.
 
 ### 68. Version 0.9.1 published
 

@@ -193,11 +193,18 @@ const TableRow = memo(function TableRow<R extends Numbered, C extends string>({ 
       // (a book of the library is dragged onto a shelf or the e-reader, in the menu's column, see `dragging.ts`)
       onPointerDown={look.press ? (e) => look.press!(e, book.id) : undefined}
     >
-      {columns.map((column) => (
-        <span key={column} role="cell" className={look.numeric.includes(column) ? "table-cell table-number ellipsis" : "table-cell ellipsis"}>
-          <bdi>{look.cell(book, column, words)}</bdi>
-        </span>
-      ))}
+      {columns.map((column) =>
+        look.numeric.includes(column) ? (
+          <span key={column} role="cell" className="table-cell table-number ellipsis">
+            <bdi>{look.cell(book, column, words)}</bdi>
+          </span>
+        ) : (
+          // (read its own way: a title too long loses its end, never its beginning)
+          <span key={column} role="cell" className="table-cell ellipsis" dir="auto">
+            {look.cell(book, column, words)}
+          </span>
+        ),
+      )}
     </button>
   );
 }) as <R extends Numbered, C extends string>(props: RowProps<R, C>) => ReactNode;

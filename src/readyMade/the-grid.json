@@ -1,0 +1,24 @@
+{
+  "armariusTheme": 1,
+  "name": "The Grid",
+  "dark": true,
+  "colors": {
+    "bg": "#02070b",
+    "surface": "#06131b",
+    "surface2": "#0b2330",
+    "sidebar": "#030a10",
+    "sidebarInk": "#eafcff",
+    "ink": "#eafcff",
+    "muted": "#a6d3e1",
+    "line": "#123c4c",
+    "lineStrong": "#3493b4",
+    "accent": "#7fe7ff",
+    "accentInk": "#01161d"
+  },
+  "furniture": "light",
+  "scene": { "kind": "circuit", "line": "#0d3040", "light": "#19516a" },
+  "marks": { "glow": "#22c4f2" },
+  "shape": { "radius": [2, 8, 14], "text": "oxanium", "titles": "michroma" },
+  "dress": "grid",
+  "paper": "night"
+}

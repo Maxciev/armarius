@@ -5,7 +5,7 @@
 import { readThemeFile, type ThemeFile } from "../themes";
 import printout from "./printout.json";
 import neon from "./neon-quarter.json";
-import lines from "./lines-of-light.json";
+import lines from "./the-grid.json";
 import grimoire from "./grimoire.json";
 import lamp from "./under-the-lamp.json";
 

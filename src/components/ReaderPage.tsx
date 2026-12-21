@@ -476,7 +476,7 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
 
   /** Removes from the reader a book the library does not have. */
   const removeFromReader = async (book: ReaderBook) => {
-    if (!device || !(await confirmFirst(t("reader.removeConfirm", { title: book.title })))) return;
+    if (!device || !(await confirmFirst(t("reader.removeConfirm", { title: book.title }), { yes: t("reader.remove"), no: t("book.cancel"), danger: true }))) return;
     setError(null);
     try {
       await invoke("device_remove", { root: device.root, path: book.path });
@@ -940,12 +940,10 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
                         <input type="checkbox" checked={picked.has(book.id)} disabled={!ok || busy} {...listTicking.checkbox(book.id)} />
                         {thumb ? <img src={thumb} alt="" loading="lazy" /> : <span className="queue-noimg" aria-hidden="true" />}
                         <span className="queue-text">
-                          <span className="ellipsis queue-title">
-                            <bdi>{book.title}</bdi>
+                          <span className="ellipsis queue-title" dir="auto">
+                            {book.title}
                           </span>
-                          <span className="ellipsis muted small">
-                            <bdi>{formatNote(book)}</bdi>
-                          </span>
+                          <span className="ellipsis muted small">{formatNote(book)}</span>
                         </span>
                         {onReader.has(book.id) ? <span className="pill pill-ok">{t("reader.onReader")}</span> : null}
                       </label>

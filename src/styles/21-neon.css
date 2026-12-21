@@ -1,0 +1,621 @@
+/* The dress "street" (themes.ts, `dress`): flat slabs of the accent with dark words on them, frames with their corners cut and their edge broken into two colours, hatching, bars in segments. */
+
+/*
+ * The neon quarter's, and any theme's that names it. Everything here is drawn from the theme's own
+ * colours: the accent (its yellow), the glow of its marks (its blue, `--ice` here), the column's
+ * ground and ink. Red is kept for what takes away or failed.
+ *
+ * - Corners are cut by `corner-shape: bevel`: the edge, the shadow and the ring of the focus follow
+ *   the cut (an engine without it rounds the corner).
+ * - The four kinds of buttons are drawn by their own rules (04-controls.css): this gives them their
+ *   shape by the named values, nothing else.
+ * - What is only drawn (the bars, the hatching, the small codes) is said to nobody: no word in it.
+ * - Forced colours: none of it but the shapes; the system draws the rest.
+ */
+:root[data-dress="street"] {
+  --ice: var(--glow, var(--line-strong));
+  --ice-dim: color-mix(in srgb, var(--ice) 45%, var(--bg));
+  --cut: 16px;
+  --cut-s: 9px;
+  /* (the panels' stronger tint, for what the column opens over the page) */
+  --panel-2: var(--surface-2);
+  --radius-pill: 0px;
+  --title-page: 42px;
+  --control-face: var(--font-title);
+  --control-case: uppercase;
+  --control-tracking: 0.03em;
+  --control-radius: 0 0 var(--cut-s) 0;
+  --control-corner: bevel;
+  --chip-edge: var(--ice-dim);
+  --primary-glow: -4px 0 0 var(--ice);
+  /* a thing chosen in a track or in a list: underlined in the accent, not lifted */
+  --shadow-lift: inset 0 -2px 0 var(--accent);
+  --shadow: 8px 8px 0 rgb(0 0 0 / 0.55);
+  --shadow-high: 12px 12px 0 rgb(0 0 0 / 0.55), 0 0 0 100vmax rgb(0 0 0 / 0.25);
+  --shadow-small: none;
+  --shadow-cover: 0 0 0 1px var(--ice-dim);
+  /* the marks drawn in several places: hatching, a run of bars, the broken edge of a frame (a
+     length of the accent, then a thin line of the blue) */
+  --bars:
+    linear-gradient(currentcolor, currentcolor) 0 0 / 3px 100%, linear-gradient(currentcolor, currentcolor) 5px 0 / 1px 100%, linear-gradient(currentcolor, currentcolor) 9px 0 / 5px 100%,
+    linear-gradient(currentcolor, currentcolor) 16px 0 / 2px 100%, linear-gradient(currentcolor, currentcolor) 20px 0 / 1px 100%, linear-gradient(currentcolor, currentcolor) 23px 0 / 4px 100%,
+    linear-gradient(currentcolor, currentcolor) 30px 0 / 1px 100%, linear-gradient(currentcolor, currentcolor) 33px 0 / 2px 100%, linear-gradient(currentcolor, currentcolor) 38px 0 / 6px 100%,
+    linear-gradient(currentcolor, currentcolor) 46px 0 / 1px 100%, linear-gradient(currentcolor, currentcolor) 49px 0 / 3px 100%;
+}
+
+@media not (forced-colors: active) {
+  /* what failed and what takes away: the one red there is; what went well, in the blue */
+  :root[data-dress="street"] body {
+    --error-ink: #ff6a5e;
+    --surface-error-ink: #ff6a5e;
+    --error-bg: #2a0d0e;
+    --surface-error-bg: #2a0d0e;
+    --ok-ink: #5fe9f8;
+    --surface-ok-ink: #5fe9f8;
+    --ok-bg: #0b2730;
+    --surface-ok-bg: #0b2730;
+    --surface-muted: var(--muted);
+    --warn-ink: #ffc940;
+    --surface-warn-ink: #ffc940;
+    --warn-bg: #2a2306;
+    --surface-warn-bg: #2a2306;
+    caret-color: var(--accent);
+  }
+  :root[data-dress="street"] ::selection {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+  :where(:root[data-dress="street"]) :focus-visible {
+    outline: 2px solid var(--ice);
+    outline-offset: 2px;
+  }
+  :root[data-dress="street"] ::-webkit-scrollbar-thumb {
+    border-width: 4px;
+    border-radius: 0;
+    background-color: var(--ice-dim);
+  }
+  :root[data-dress="street"] ::-webkit-scrollbar-thumb:hover {
+    background-color: var(--accent);
+  }
+
+  /* ---- the column: a slab of the theme's yellow, bitten along its edge ---- */
+  :root[data-dress="street"] .sidebar {
+    --accent: var(--sidebar-ink);
+    --accent-ink: var(--sidebar);
+    --sidebar-accent: var(--sidebar-ink);
+    --ice-dim: var(--sidebar-ink);
+    --muted: color-mix(in srgb, var(--sidebar-ink) 80%, var(--sidebar));
+    position: relative;
+    border-inline-end: 0;
+  }
+  :root[data-dress="street"] .sidebar::after {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    width: 10px;
+    pointer-events: none;
+    background: var(--bg);
+    clip-path: polygon(
+      100% 0,
+      70% 0,
+      70% 92px,
+      0 102px,
+      0 176px,
+      70% 186px,
+      70% 46%,
+      20% calc(46% + 5px),
+      20% calc(46% + 60px),
+      70% calc(46% + 65px),
+      70% calc(100% - 150px),
+      0 calc(100% - 140px),
+      0 calc(100% - 96px),
+      70% calc(100% - 86px),
+      70% 100%,
+      100% 100%
+    );
+  }
+  [dir="rtl"][data-dress="street"] .sidebar::after {
+    transform: scaleX(-1);
+  }
+  :root[data-dress="street"] .brand {
+    position: relative;
+  }
+  :root[data-dress="street"] :is(.brand span, .brand-button .nav-name) {
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+  }
+  /* (a run of bars at the end of the name's line) */
+  :root[data-dress="street"] .sidebar:not(.rail) .brand::after {
+    content: "";
+    flex: none;
+    width: 34px;
+    height: 20px;
+    margin-inline-start: auto;
+    margin-inline-end: var(--space-3);
+    background: var(--bars);
+    background-repeat: no-repeat;
+    opacity: 0.85;
+  }
+  /* (what the entries leave free at the column's foot: traces that end in rings; no word stands on them) */
+  :root[data-dress="street"] .sidebar:not(.rail) .sidebar-scroll::after {
+    content: "";
+    flex: 1 1 0;
+    min-height: 0;
+    margin: 0 calc(-1 * var(--space-8)) calc(-1 * var(--space-8));
+    background: var(--sidebar-ink);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='248' height='130' fill='none' stroke='black' stroke-width='2.2'%3E%3Cpath d='M14 130L14 84L40 58L40 22M27 130L27 89L53 63L53 40M40 130L40 94L66 68L66 12M53 130L53 99L79 73L79 34M170 130L170 92L194 68L194 44M183 130L183 97L207 73L207 14M196 130L196 102L220 78L220 32'/%3E%3Ccircle cx='40' cy='17' r='4.5'/%3E%3Ccircle cx='53' cy='35' r='4.5'/%3E%3Ccircle cx='66' cy='7' r='4.5'/%3E%3Ccircle cx='79' cy='29' r='4.5'/%3E%3Ccircle cx='194' cy='39' r='4.5'/%3E%3Ccircle cx='207' cy='9' r='4.5'/%3E%3Ccircle cx='220' cy='27' r='4.5'/%3E%3Crect x='100' y='92' width='4' height='30' stroke='none' fill='black'/%3E%3Crect x='106' y='92' width='1' height='30' stroke='none' fill='black'/%3E%3Crect x='109' y='92' width='2' height='30' stroke='none' fill='black'/%3E%3Crect x='114' y='92' width='6' height='30' stroke='none' fill='black'/%3E%3Crect x='122' y='92' width='1' height='30' stroke='none' fill='black'/%3E%3Crect x='125' y='92' width='3' height='30' stroke='none' fill='black'/%3E%3Crect x='131' y='92' width='1' height='30' stroke='none' fill='black'/%3E%3Crect x='134' y='92' width='5' height='30' stroke='none' fill='black'/%3E%3Crect x='141' y='92' width='1' height='30' stroke='none' fill='black'/%3E%3Crect x='144' y='92' width='3' height='30' stroke='none' fill='black'/%3E%3C/svg%3E")
+      left bottom no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='248' height='130' fill='none' stroke='black' stroke-width='2.2'%3E%3Cpath d='M14 130L14 84L40 58L40 22M27 130L27 89L53 63L53 40M40 130L40 94L66 68L66 12M53 130L53 99L79 73L79 34M170 130L170 92L194 68L194 44M183 130L183 97L207 73L207 14M196 130L196 102L220 78L220 32'/%3E%3Ccircle cx='40' cy='17' r='4.5'/%3E%3Ccircle cx='53' cy='35' r='4.5'/%3E%3Ccircle cx='66' cy='7' r='4.5'/%3E%3Ccircle cx='79' cy='29' r='4.5'/%3E%3Ccircle cx='194' cy='39' r='4.5'/%3E%3Ccircle cx='207' cy='9' r='4.5'/%3E%3Ccircle cx='220' cy='27' r='4.5'/%3E%3Crect x='100' y='92' width='4' height='30' stroke='none' fill='black'/%3E%3Crect x='106' y='92' width='1' height='30' stroke='none' fill='black'/%3E%3Crect x='109' y='92' width='2' height='30' stroke='none' fill='black'/%3E%3Crect x='114' y='92' width='6' height='30' stroke='none' fill='black'/%3E%3Crect x='122' y='92' width='1' height='30' stroke='none' fill='black'/%3E%3Crect x='125' y='92' width='3' height='30' stroke='none' fill='black'/%3E%3Crect x='131' y='92' width='1' height='30' stroke='none' fill='black'/%3E%3Crect x='134' y='92' width='5' height='30' stroke='none' fill='black'/%3E%3Crect x='141' y='92' width='1' height='30' stroke='none' fill='black'/%3E%3Crect x='144' y='92' width='3' height='30' stroke='none' fill='black'/%3E%3C/svg%3E")
+      left bottom no-repeat;
+  }
+  @media (max-height: 760px) {
+    :root[data-dress="street"] .sidebar:not(.rail) .sidebar-scroll::after {
+      display: none;
+    }
+  }
+  :root[data-dress="street"] .nav-icon {
+    stroke-width: 2;
+    stroke-linecap: square;
+    stroke-linejoin: miter;
+    color: inherit;
+  }
+  :root[data-dress="street"] .nav-icon rect {
+    rx: 0;
+  }
+  :root[data-dress="street"] .nav-item {
+    border-radius: 0 0 var(--cut-s) 0;
+    corner-shape: bevel;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+  :root[data-dress="street"] .nav-shelf {
+    text-transform: none;
+    letter-spacing: normal;
+  }
+  :root[data-dress="street"] .sidebar .count {
+    font-weight: 600;
+    color: inherit;
+  }
+  :root[data-dress="street"] .nav-item:hover:not(:disabled, .active) {
+    background: color-mix(in srgb, var(--sidebar-ink) 13%, transparent);
+    box-shadow: inset 4px 0 0 var(--sidebar-ink);
+  }
+  :root[data-dress="street"] .sidebar .nav-item.active {
+    background: var(--sidebar-ink);
+    color: var(--sidebar);
+    font-weight: 700;
+    box-shadow: inset 5px 0 0 var(--ice);
+  }
+  :root[data-dress="street"] .sidebar .nav-item.active .nav-icon {
+    color: inherit;
+  }
+  :root[data-dress="street"] .nav-separator {
+    height: 8px;
+    margin-inline: 0;
+    background: repeating-linear-gradient(-55deg, var(--sidebar-ink) 0 6px, transparent 6px 12px);
+  }
+  :root[data-dress="street"] .sidebar :focus-visible {
+    outline-color: var(--sidebar-ink);
+  }
+  /* the search box and what the column opens: of the page, dark on the slab */
+  :root[data-dress="street"] .sidebar :is(.search, .tips-panel, .said-list, .work-count) {
+    --ink: var(--page-ink);
+    --muted: var(--page-muted);
+    --surface: var(--surface-page);
+    --surface-2: var(--panel-2);
+    --line: var(--surface-line);
+    --line-strong: var(--surface-line-strong);
+    --accent: var(--surface-accent);
+    --accent-ink: var(--surface-accent-ink);
+    --sidebar-accent: var(--surface-accent);
+    --ice-dim: color-mix(in srgb, var(--ice) 45%, var(--bg));
+    background: var(--surface);
+    color: var(--ink);
+  }
+  :root[data-dress="street"] .search {
+    border: 0;
+    border-radius: 0 0 var(--cut-s) 0;
+    corner-shape: bevel;
+  }
+  :root[data-dress="street"] .search svg {
+    color: var(--accent);
+  }
+  :root[data-dress="street"] .search:focus-within {
+    box-shadow: -4px 0 0 var(--ice);
+  }
+  :root[data-dress="street"] .said-unseen {
+    background: var(--sidebar-ink);
+    color: var(--sidebar);
+  }
+
+  /* ---- the page's title, and the broken line under the page's head ---- */
+  :root[data-dress="street"] main h1 {
+    font-weight: 700;
+    letter-spacing: 0;
+    text-shadow: none;
+  }
+  :root[data-dress="street"] .page-head h1 {
+    width: fit-content;
+    color: var(--accent);
+    text-transform: uppercase;
+    text-shadow: 3px 0 0 color-mix(in srgb, var(--ice) 75%, transparent);
+    animation: street-glitch 0.32s steps(1) 1;
+  }
+  @keyframes street-glitch {
+    0% {
+      transform: translateX(-7px) skewX(-8deg);
+      text-shadow:
+        9px 0 0 var(--ice),
+        -5px 0 0 color-mix(in srgb, var(--accent) 45%, transparent);
+    }
+    30% {
+      transform: translateX(5px);
+      text-shadow: -8px 0 0 var(--ice);
+    }
+    55% {
+      transform: translateX(-2px) skewX(4deg);
+      text-shadow: 6px 0 0 var(--ice);
+    }
+    80% {
+      transform: none;
+      text-shadow: 3px 0 0 color-mix(in srgb, var(--ice) 75%, transparent);
+    }
+  }
+  :root[data-dress="street"] .page-head {
+    position: relative;
+  }
+  /* (over the line's end, the version that runs and the day: `stamp.ts`. The version is in Settings
+     too, in words) */
+  :root[data-dress="street"] .page-head::before {
+    content: var(--stamp, "") / "";
+    position: absolute;
+    inset-block-start: -16px;
+    inset-inline-end: 0;
+    color: var(--muted);
+    font-size: var(--text-xs);
+    letter-spacing: 0.12em;
+  }
+  :root[data-dress="street"] .page-head::after {
+    content: "";
+    flex: 0 0 100%;
+    height: 9px;
+    background:
+      linear-gradient(var(--accent), var(--accent)) 0 0 / 132px 5px no-repeat,
+      linear-gradient(var(--accent), var(--accent)) 140px 0 / 22px 5px no-repeat,
+      linear-gradient(var(--accent), var(--accent)) 168px 0 / 8px 5px no-repeat,
+      repeating-linear-gradient(-55deg, var(--ice) 0 3px, transparent 3px 8px) right 0 / 96px 9px no-repeat,
+      linear-gradient(var(--ice-dim), var(--ice-dim)) 184px 2px / calc(100% - 288px) 1px no-repeat;
+  }
+
+  :root[data-dress="street"] h2 {
+    font-weight: 700;
+  }
+  /* the heads of the home page's rows: three strokes before them */
+  :root[data-dress="street"] .home-row-head h2 {
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    font-size: var(--text-xl);
+  }
+  :root[data-dress="street"] .home-more {
+    border-radius: var(--cut-s);
+    corner-shape: bevel;
+  }
+  :root[data-dress="street"] .home-row-head h2::before {
+    content: "";
+    display: inline-block;
+    width: 30px;
+    height: 0.72em;
+    margin-inline-end: var(--space-5);
+    background: repeating-linear-gradient(-68deg, var(--accent) 0 5px, transparent 5px 10px);
+  }
+
+  /* ---- the covers: a thin frame, a corner in the accent, the opposite one cut ---- */
+  :root[data-dress="street"] .cover::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      linear-gradient(135deg, transparent calc(100% - 13px), var(--ice) calc(100% - 13px) calc(100% - 11px), var(--bg) calc(100% - 11px)) right bottom / 26px 26px no-repeat,
+      linear-gradient(var(--accent), var(--accent)) 0 0 / 26px 3px no-repeat,
+      linear-gradient(var(--accent), var(--accent)) 0 0 / 3px 26px no-repeat;
+  }
+  :root[data-dress="street"] .cover {
+    box-shadow: var(--shadow-cover);
+  }
+  :root[data-dress="street"] .book-card:hover .cover {
+    box-shadow:
+      0 0 0 2px var(--accent),
+      -7px 0 0 0 var(--ice);
+  }
+  :root[data-dress="street"] .cover-grid:not([data-scrolling]) .book-card:hover .cover {
+    animation: street-shift 0.24s steps(1) 1;
+  }
+  @keyframes street-shift {
+    0% {
+      box-shadow:
+        0 0 0 2px var(--ice),
+        12px 0 0 0 var(--accent);
+    }
+    40% {
+      box-shadow:
+        0 0 0 2px var(--accent),
+        -13px 0 0 0 var(--ice);
+    }
+    75% {
+      box-shadow:
+        0 0 0 2px var(--accent),
+        5px 0 0 0 var(--ice);
+    }
+  }
+  :root[data-dress="street"] .cover-grid[data-scrolling] .book-card:hover:not(:focus-visible) .cover {
+    box-shadow: var(--shadow-cover);
+  }
+  :root[data-dress="street"] .book-card:hover .book-title {
+    color: var(--accent);
+  }
+  :root[data-dress="street"] .book-card[data-chosen] .cover {
+    outline: 4px solid var(--accent);
+    outline-offset: 0;
+    box-shadow: -10px 0 0 0 var(--ice);
+  }
+  :root[data-dress="street"] :is(.pick, .badge, .read-mark) {
+    border-radius: 0 0 var(--radius-m) 0;
+    corner-shape: bevel;
+  }
+  :root[data-dress="street"] :is(.badge, .read-mark) {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+  :root[data-dress="street"] .cover-missing {
+    background: repeating-linear-gradient(-55deg, var(--surface-page) 0 10px, var(--panel-2) 10px 20px);
+  }
+
+  /* the line under each row: a length of the accent, a thin line, a notch, bars at its end */
+  :root[data-dress="street"] .cover-grid.shelves .cover-row::before {
+    height: 12px;
+    box-shadow: none;
+    background:
+      linear-gradient(var(--accent), var(--accent)) 0 0 / 74px 5px no-repeat,
+      linear-gradient(var(--accent), var(--accent)) 80px 0 / 12px 5px no-repeat,
+      linear-gradient(var(--ice), var(--ice)) 98px 2px / calc(100% - 238px) 1px no-repeat,
+      repeating-linear-gradient(to right, var(--ice) 0 8px, transparent 8px 12px) right 0 / 132px 5px no-repeat;
+  }
+
+  /* ---- panels, cards: a frame with one corner cut, its edge broken ---- */
+  :root[data-dress="street"] :is(.panel, .import-bar, .series-card, .watch-bar, .book-table, .dup-book) {
+    border: 1px solid var(--ice-dim);
+    border-radius: 0 0 var(--cut) 0;
+    corner-shape: bevel;
+    background-image: linear-gradient(var(--accent), var(--accent)), linear-gradient(var(--accent), var(--accent)), linear-gradient(var(--ice), var(--ice));
+    background-position:
+      0 0,
+      70px 0,
+      right 0;
+    background-size:
+      64px 4px,
+      10px 4px,
+      34px 4px;
+    background-repeat: no-repeat;
+  }
+  :root[data-dress="street"] .series-card:hover {
+    border-color: var(--accent);
+  }
+  /* a panel's title: a slab of the accent, dark words */
+  :root[data-dress="street"] :is(.panel > h2, .panel-head h2, .section-head h2, .edit-books h2, .said-list h2, .whats-new h2) {
+    align-self: flex-start;
+    justify-self: start;
+    width: fit-content;
+    padding: var(--space-1) var(--space-10) var(--space-1) var(--space-5);
+    border-radius: 0 0 var(--cut) 0;
+    corner-shape: bevel;
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-size: var(--text-xl);
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+  }
+  :root[data-dress="street"] :is(.settings-sub, .book-part-head, .filter-panel h3, .shelf-menu h3) {
+    display: flex;
+    align-items: center;
+    gap: var(--space-5);
+    color: var(--ice);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  :root[data-dress="street"] :is(.settings-sub, .book-part-head)::after {
+    content: "";
+    flex: 1;
+    height: 5px;
+    background:
+      linear-gradient(var(--ice-dim), var(--ice-dim)) 0 2px / 100% 1px no-repeat,
+      repeating-linear-gradient(to right, var(--ice-dim) 0 5px, transparent 5px 8px) right / 44px 5px no-repeat;
+  }
+
+  /* ---- Settings: its parts ---- */
+  :root[data-dress="street"] .settings-parts button {
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    font-weight: 600;
+    border-radius: 0 0 var(--cut-s) 0;
+    corner-shape: bevel;
+  }
+  :root[data-dress="street"] .settings-parts button[aria-current="page"] {
+    background: var(--accent);
+    color: var(--accent-ink);
+    box-shadow: -4px 0 0 var(--ice);
+  }
+
+  /* ---- fields ---- */
+  :root[data-dress="street"] :is(select, textarea, input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"])):not(.sidebar *, .palette input) {
+    border: 1px solid var(--ice-dim);
+    border-inline-start: 4px solid var(--ice);
+    border-radius: 0;
+  }
+  :root[data-dress="street"] :is(select, textarea, input):focus-visible:not(.sidebar *) {
+    border-color: var(--accent);
+  }
+  :root[data-dress="street"] :is([type="checkbox"], [type="radio"], [type="range"]) {
+    accent-color: var(--accent);
+  }
+
+  /* ---- bars of progress: in segments ---- */
+  :root[data-dress="street"] progress {
+    appearance: none;
+    height: 10px;
+    border: 0;
+    background: repeating-linear-gradient(to right, color-mix(in srgb, currentcolor 26%, transparent) 0 7px, transparent 7px 10px);
+  }
+  :root[data-dress="street"] progress::-webkit-progress-bar {
+    background: transparent;
+  }
+  :root[data-dress="street"] progress::-webkit-progress-value {
+    background: repeating-linear-gradient(to right, var(--accent) 0 7px, transparent 7px 10px);
+  }
+  /* (how far is not known: the hatching goes by) */
+  :root[data-dress="street"] progress:indeterminate {
+    background: repeating-linear-gradient(-55deg, var(--accent) 0 7px, transparent 7px 14px) 0 0 / 200% 100%;
+    animation: street-hatch 1.4s linear infinite;
+  }
+  @keyframes street-hatch {
+    to {
+      background-position-x: 34.2px;
+    }
+  }
+
+  /* ---- what opens over the page: menus, the palette, dialogs, messages ---- */
+  :root[data-dress="street"] :is(.context-menu, .shelf-menu, .filter-panel, .said-list, .tips-panel, .palette, .selection-bar, .whats-new, .reading-look) {
+    border: 1px solid var(--ice);
+    border-top: 4px solid var(--accent);
+    border-radius: 0 0 var(--cut) 0;
+    corner-shape: bevel;
+  }
+  :root[data-dress="street"] .context-menu-title {
+    color: var(--ice);
+    letter-spacing: 0.03em;
+  }
+  :root[data-dress="street"] .context-menu button:hover:not(:disabled),
+  :root[data-dress="street"] .context-menu button:focus-visible,
+  :root[data-dress="street"] .shelf-menu-item:hover:not(:disabled),
+  :root[data-dress="street"] .palette-item[aria-selected="true"] {
+    --muted: var(--accent-ink);
+    background: var(--accent);
+    color: var(--accent-ink);
+    box-shadow: -4px 0 0 var(--ice);
+  }
+  :root[data-dress="street"] .context-menu button.danger:hover:not(:disabled),
+  :root[data-dress="street"] .context-menu button.danger:focus-visible {
+    --muted: var(--accent-ink);
+    background: var(--error-ink);
+    color: var(--accent-ink);
+    box-shadow: none;
+  }
+  /* (its keys said beside it take its ink) */
+  :root[data-dress="street"] .context-menu button:is(:hover, :focus-visible):not(:disabled) kbd {
+    color: inherit;
+  }
+  :root[data-dress="street"] kbd {
+    border-radius: 0;
+  }
+  :root[data-dress="street"] .veil {
+    background: repeating-linear-gradient(to bottom, rgb(0 0 0 / 0.78) 0 2px, rgb(0 0 0 / 0.66) 2px 4px);
+  }
+  :root[data-dress="street"] .veil > .panel {
+    border: 2px solid var(--accent);
+    border-radius: 0 var(--cut) 0 var(--cut);
+    background-image: repeating-linear-gradient(-55deg, var(--accent) 0 8px, transparent 8px 16px);
+    background-position: 0 0;
+    background-size: 100% 8px;
+  }
+  /* a question that takes something away: its frame, its title and its yes in the red */
+  :root[data-dress="street"] .confirming[data-danger] {
+    --accent: var(--error-ink);
+    --surface-accent: var(--error-ink);
+    --ice: var(--error-ink);
+  }
+  /* (the bar beside the yes takes room) */
+  :root[data-dress="street"] .confirming-answers {
+    column-gap: var(--space-8);
+  }
+  :root[data-dress="street"] .confirming h2 {
+    padding-inline-end: var(--space-12);
+    text-transform: none;
+  }
+  :root[data-dress="street"] .toast {
+    border-width: 1px;
+    border-inline-start: 12px solid;
+    border-radius: 0 0 var(--cut) 0;
+    corner-shape: bevel;
+  }
+
+  /* ---- a book's page ---- */
+  :root[data-dress="street"] .book-layer {
+    animation-name: street-open;
+  }
+  @keyframes street-open {
+    from {
+      opacity: 0;
+      transform: translateX(14px);
+      clip-path: polygon(0 0, 100% 0, 100% 30%, 96% 30%, 96% 60%, 100% 60%, 100% 100%, 0 100%);
+    }
+  }
+  :root[data-dress="street"] .book-title-line h1 {
+    color: var(--accent);
+  }
+  :root[data-dress="street"] .book-side > .cover-zoom {
+    position: relative;
+    padding: var(--space-4);
+    background:
+      linear-gradient(var(--accent), var(--accent)) 0 0 / 40px 4px no-repeat,
+      linear-gradient(var(--accent), var(--accent)) 0 0 / 4px 40px no-repeat,
+      linear-gradient(var(--accent), var(--accent)) right bottom / 40px 4px no-repeat,
+      linear-gradient(var(--accent), var(--accent)) right bottom / 4px 40px no-repeat,
+      linear-gradient(var(--ice), var(--ice)) right 0 / 16px 2px no-repeat,
+      linear-gradient(var(--ice), var(--ice)) right 0 / 2px 16px no-repeat,
+      linear-gradient(var(--ice), var(--ice)) 0 100% / 16px 2px no-repeat,
+      linear-gradient(var(--ice), var(--ice)) 0 100% / 2px 16px no-repeat;
+  }
+
+  /* ---- reading: the tabs on the slab, the bars ---- */
+  :root[data-dress="street"] .tab {
+    border-radius: 0 var(--cut-s) 0 0;
+    corner-shape: bevel;
+  }
+  :root[data-dress="street"] .tab[data-active] {
+    border-color: transparent;
+    box-shadow: inset 0 3px 0 var(--ice);
+  }
+  :root[data-dress="street"] .reading-bar {
+    border-bottom: 3px solid var(--accent);
+  }
+  :root[data-dress="street"] .reading-foot {
+    border-top: 1px solid var(--ice);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :root[data-dress="street"] .page-head h1,
+    :root[data-dress="street"] .book-layer,
+    :root[data-dress="street"] .cover-grid:not([data-scrolling]) .book-card:hover .cover,
+    :root[data-dress="street"] progress:indeterminate {
+      animation: none;
+    }
+  }
+}
+
+/* (a sign drawn in SVG keeps the theme's colour there: the yellow of the page open is lost on white) */
+@media (forced-colors: active) {
+  :root[data-dress="street"] .nav-icon {
+    color: CanvasText;
+  }
+}
+
+/* (the letters of Arabic are joined: nothing this dress sets apart is set apart there) */
+:root[data-dress="street"]:is(:lang(ar)) {
+  --control-tracking: normal;
+}
+:root[data-dress="street"]:lang(ar) * {
+  letter-spacing: normal !important;
+}

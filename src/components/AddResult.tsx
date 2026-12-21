@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { isolated } from "../languages";
 import type { AddReport } from "../types";
 
 /** The last part of a path: the file's own name. */
@@ -35,7 +36,7 @@ export function AddResult({ report, onClose, onOrganize }: { report: AddReport; 
           <ul>
             {report.left.slice(0, 100).map((l, i) => (
               <li key={i}>
-                <bdi>{l.reason === "reader" ? t("add.leftReader", { file: fileName(l.file) }) : t("add.leftFailed", { file: fileName(l.file), detail: l.detail })}</bdi>
+                {l.reason === "reader" ? t("add.leftReader", { file: isolated(fileName(l.file)) }) : t("add.leftFailed", { file: isolated(fileName(l.file)), detail: isolated(l.detail) })}
               </li>
             ))}
           </ul>
@@ -46,9 +47,7 @@ export function AddResult({ report, onClose, onOrganize }: { report: AddReport; 
           <p>{count("add.duplicates", report.duplicates.length)}</p>
           <ul>
             {report.duplicates.slice(0, 100).map((d, i) => (
-              <li key={i}>
-                <bdi>{t("add.duplicateOf", { file: fileName(d.file), title: d.detail })}</bdi>
-              </li>
+              <li key={i}>{t("add.duplicateOf", { file: isolated(fileName(d.file)), title: isolated(d.detail) })}</li>
             ))}
           </ul>
         </>

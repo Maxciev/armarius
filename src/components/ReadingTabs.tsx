@@ -45,8 +45,8 @@ export function ReadingTabs({ lib, books, active, progress, onSelect, onClose }:
           >
             <button type="button" role="tab" aria-selected={active === key} className="tab-open" onClick={() => onSelect(key)} title={book.title}>
               {thumb ? <img src={thumb} alt="" /> : null}
-              <span className="tab-title">
-                <bdi>{book.title}</bdi>
+              <span className="tab-title" dir="auto">
+                {book.title}
               </span>
               {read !== undefined && read > 0 ? <span className="tab-progress">{percent.format(read)}</span> : null}
             </button>

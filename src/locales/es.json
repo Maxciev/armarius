@@ -457,6 +457,7 @@
         "cover": "La imagen una sola vez, extendida por todo el fondo; sus bordes pueden quedar recortados."
       }
     },
+    "languageUnread": "Traducido por una máquina; aún no lo ha leído ningún hablante.",
     "opening": "Página al abrir",
     "openingWays": {
       "reading": "Inicio cuando hay un libro en lectura",
@@ -1014,10 +1015,11 @@
     "toDark": "Tema oscuro",
     "system": "Seguir el sistema",
     "terminal": "Tema terminal",
+    "darkColumn": "Columna oscura",
     "ready": {
       "printout": "Listado",
       "neon": "Barrio de neón",
-      "lines": "Líneas de luz",
+      "lines": "The Grid",
       "grimoire": "Grimorio",
       "lamp": "Bajo la lámpara"
     }

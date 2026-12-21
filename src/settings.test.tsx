@@ -123,6 +123,21 @@ describe("Settings, one part at a time", () => {
     expect(screen.queryByText("Coming soon")).toBeNull();
   }, 20_000);
 
+  // (session 62)
+  it("says that no speaker has read the language chosen, unless one has", async () => {
+    const { user } = await open();
+    await user.click(nav("Settings"));
+    await user.click(within(parts()).getByRole("button", { name: "Language and opening" }));
+    expect(screen.queryByText("Translated by a machine, not yet read by a speaker.")).toBeNull();
+    await user.selectOptions(screen.getByRole("combobox", { name: "Language" }), "de");
+    expect(await screen.findByText(/^Von einer Maschine übersetzt/)).toBeTruthy();
+    await user.selectOptions(screen.getByRole("combobox", { name: "Sprache" }), "fr");
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Langue" })).toBeTruthy());
+    expect(screen.queryByText(/machine/)).toBeNull();
+    await user.selectOptions(screen.getByRole("combobox", { name: "Langue" }), "en");
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Language" })).toBeTruthy());
+  });
+
   it("shows the licences, and says Armarius's own with the address of its source", async () => {
     const backend = new Backend().answer("licences_text", () => "Armarius: licences and notices\n\n- react 19.3.1: MIT [1]\n");
     const { user } = await open(backend);
@@ -166,7 +181,7 @@ describe("Settings, one part at a time", () => {
       within(looks)
         .getAllByRole("radio")
         .map((r) => r.textContent),
-    ).toEqual(["Light theme", "Dark theme", "Terminal theme", "Printout", "Neon quarter", "Lines of light", "Grimoire", "Under the lamp", "Follow the system"]);
+    ).toEqual(["Light theme", "Dark theme", "Terminal theme", "Printout", "Neon quarter", "The Grid", "Grimoire", "Under the lamp", "Follow the system"]);
     // (the five bookcases of session 50 are no longer one-click looks)
     for (const bookcase of ["Light oak", "Cream paper", "Walnut", "Steel", "English green leather"]) expect(within(looks).queryByRole("radio", { name: bookcase })).toBeNull();
     await user.click(within(looks).getByRole("radio", { name: "Terminal theme" }));
@@ -176,7 +191,19 @@ describe("Settings, one part at a time", () => {
     // one of the five: kept by its name, its colours and what its file adds on <html>
     await user.click(within(looks).getByRole("radio", { name: "Neon quarter" }));
     await waitFor(() => expect(localStorage.getItem("armarius.theme")).toBe("neon"));
-    expect({ ...document.documentElement.dataset }).toMatchObject({ skin: "neon", theme: "dark", furniture: "light", scene: "skyline", glow: "on" });
+    expect({ ...document.documentElement.dataset }).toMatchObject({ skin: "neon", theme: "dark", furniture: "light", scene: "traces", glow: "on", dress: "street" });
+    // its column, light or dark by the button at its foot: kept, and the page's own colours as they were
+    const column = () => document.documentElement.style.getPropertyValue("--sidebar");
+    const shade = screen.getByRole("button", { name: "Dark column" });
+    const [loud, page] = [column(), document.documentElement.style.getPropertyValue("--bg")];
+    expect(shade.getAttribute("aria-pressed")).toBe("false");
+    await user.click(shade);
+    expect(shade.getAttribute("aria-pressed")).toBe("true");
+    expect(column()).not.toBe(loud);
+    expect(document.documentElement.style.getPropertyValue("--bg")).toBe(page);
+    expect(localStorage.getItem("armarius.darkColumn")).toBe("on");
+    await user.click(shade);
+    expect([column(), localStorage.getItem("armarius.darkColumn")]).toEqual([loud, null]);
     // and nothing of it left on the next
     await user.click(within(looks).getByRole("radio", { name: "Light theme" }));
     for (const name of ["skin", "furniture", "scene", "glow", "prompt"]) expect(document.documentElement.dataset[name], name).toBeUndefined();

@@ -1,11 +1,11 @@
 // What lies over the page shown: a book's page (the page under it stays as it was), and the book
 // being read, in its tab.
 
-import { Suspense, useLayoutEffect, useRef } from "react";
+import { Suspense, useLayoutEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { Book, LibraryView } from "../types";
 import type { Shelves } from "../finding";
-import { readingKey, type ReadingMemory } from "../reading";
+import { lookKept, lookUnder, readingKey, type Paper, type ReadingMemory } from "../reading";
 import { sayDone } from "../undo";
 import type { useLibrary } from "../useLibrary";
 import type { useReadingTabs } from "../useReadingTabs";
@@ -104,6 +104,8 @@ type Tabs = ReturnType<typeof useReadingTabs>;
 interface ReadingLayerProps extends Pick<Tabs, "closeTab" | "saveLook" | "savePlace" | "bookChanged" | "readingWide" | "setReadingWide"> {
   book: Book;
   reading: ReadingMemory;
+  /** The paper the theme worn brings (`ThemeFile.paper`), if it brings one. */
+  paper?: Paper;
   /** Its tab is the one shown; a book kept open behind is hidden, at its page (see `keptBooks`). */
   shown: boolean;
 }
@@ -113,8 +115,10 @@ interface ReadingLayerProps extends Pick<Tabs, "closeTab" | "saveLook" | "savePl
  * for the library stays laid out where it was, unseen and out of reach of the pointer and the
  * keyboard (`inert`): shown again, it is there at once.
  */
-export function ReadingLayer({ book, reading, closeTab, saveLook, savePlace, bookChanged, readingWide, setReadingWide, shown }: ReadingLayerProps) {
+export function ReadingLayer({ book, reading, paper, closeTab, saveLook, savePlace, bookChanged, readingWide, setReadingWide, shown }: ReadingLayerProps) {
   const { t } = useTranslation();
+  // (the same object from one drawing to the next: the page is laid out again when it changes)
+  const look = useMemo(() => lookUnder(reading.look, paper), [reading.look, paper]);
   return (
     <div className="reading-layer" data-away={shown ? undefined : ""} inert={!shown} aria-hidden={shown ? undefined : true}>
       <ErrorBoundary key={readingKey(book)} onBack={() => closeTab(readingKey(book))}>
@@ -129,8 +133,8 @@ export function ReadingLayer({ book, reading, closeTab, saveLook, savePlace, boo
             key={readingKey(book)}
             book={book}
             place={reading.places[readingKey(book)] ?? null}
-            look={reading.look}
-            onLook={saveLook}
+            look={look}
+            onLook={(chosen) => saveLook(lookKept(reading.look, chosen, paper))}
             onPlace={(place) => savePlace(readingKey(book), place)}
             onBookChanged={bookChanged}
             wide={readingWide}

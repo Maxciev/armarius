@@ -447,6 +447,7 @@
         "cover": "The image once, spread over the whole back; its edges may be cropped."
       }
     },
+    "languageUnread": "Translated by a machine, not yet read by a speaker.",
     "opening": "Opening page",
     "openingWays": {
       "reading": "Home when a book is being read",
@@ -955,10 +956,11 @@
     "toDark": "Dark theme",
     "system": "Follow the system",
     "terminal": "Terminal theme",
+    "darkColumn": "Dark column",
     "ready": {
       "printout": "Printout",
       "neon": "Neon quarter",
-      "lines": "Lines of light",
+      "lines": "The Grid",
       "grimoire": "Grimoire",
       "lamp": "Under the lamp"
     }

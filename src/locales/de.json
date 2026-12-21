@@ -447,6 +447,7 @@
         "cover": "Das Bild ein einziges Mal, über die ganze Rückwand gespannt; seine Ränder können beschnitten werden."
       }
     },
+    "languageUnread": "Von einer Maschine übersetzt, noch von niemandem gelesen, der die Sprache spricht.",
     "opening": "Startseite beim Öffnen",
     "openingWays": {
       "reading": "Start, wenn ein Buch gelesen wird",
@@ -955,10 +956,11 @@
     "toDark": "Dunkles Design",
     "system": "Dem System folgen",
     "terminal": "Terminal-Design",
+    "darkColumn": "Dunkle Seitenleiste",
     "ready": {
       "printout": "Endlospapier",
       "neon": "Neonviertel",
-      "lines": "Lichtlinien",
+      "lines": "The Grid",
       "grimoire": "Zauberbuch",
       "lamp": "Unter der Lampe"
     }

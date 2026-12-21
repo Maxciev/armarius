@@ -12,6 +12,7 @@ import userEvent from "@testing-library/user-event";
 import "./i18n";
 import App from "./App";
 import "./testing/pages";
+import { answer } from "./testing/question";
 import { Backend, madeUpBooks, takeInstalled } from "./testing/backend";
 import type { Book, ReaderDevice } from "./types";
 
@@ -205,7 +206,6 @@ describe("every action of the page, at two clicks at most", () => {
         folder: "D:/Books/Bruno Vale/Book 2",
       };
     });
-    backend.answer("plugin:dialog|message", () => "No");
     const { user } = await openBook("Book 002", backend);
     const clicks = async (...path: (() => HTMLElement | Promise<HTMLElement>)[]) => {
       expect(path.length).toBeLessThanOrEqual(2);
@@ -238,7 +238,8 @@ describe("every action of the page, at two clicks at most", () => {
     await waitFor(() => expect(backend.asked("book_undo")).toEqual([{ id }]));
     // removed: asked first
     await clicks(moreButton, item("Remove from the library…"));
-    await waitFor(() => expect(backend.asked("plugin:dialog|message")).toHaveLength(1));
+    await answer(user, "Cancel");
+    expect(backend.asked("book_remove")).toEqual([]);
     // a file: shown in its folder, converted
     await clicks(button("More actions · EPUB"), item("Show the file in its folder"));
     await waitFor(() => expect(backend.asked("plugin:opener|reveal_item_in_dir").slice(-1)).toEqual([{ paths: ["D:/Books/Bruno Vale/Book 2/Book 002.epub"] }]));

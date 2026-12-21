@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Book } from "./types";
-import { DEFAULT_LOOK, FONT_FACES, readLook, readMemory, readableFormat, readingFileName, readingKey } from "./reading";
+import { DEFAULT_LOOK, FONT_FACES, lookKept, lookUnder, readLook, readMemory, readableFormat, readingFileName, readingKey } from "./reading";
 import { fontFaces, pageStyles } from "./readingPage";
 
 const book = (formats: string[], uuid: string | null = "u-1"): Book => ({
@@ -96,6 +96,23 @@ describe("what is remembered from one opening to the next", () => {
     expect(readLook({ numbers: "chapter" }).numbers).toBe("chapter");
     expect(readLook({ size: 1 }).size).toBe(70);
     expect(readLook({ size: Number.NaN }).size).toBe(DEFAULT_LOOK.size);
+    expect(readLook({ themePaper: "cream" }).themePaper).toBe("cream");
+    expect(readLook({ themePaper: "pink" })).not.toHaveProperty("themePaper");
+  });
+
+  it("reads on the paper a theme brings until another is chosen, and keeps the other themes' own", () => {
+    const cream = { ...DEFAULT_LOOK, paper: "cream" as const };
+    expect(lookUnder(cream).paper).toBe("cream");
+    expect(lookUnder(cream, "night").paper).toBe("night");
+    // another setting changed there chooses no paper
+    const larger = lookKept(cream, { ...lookUnder(cream, "night"), size: 150 }, "night");
+    expect(larger).toEqual({ ...cream, size: 150 });
+    // a paper chosen there is kept for there alone
+    const chosen = lookKept(larger, { ...lookUnder(larger, "night"), paper: "eink" }, "night");
+    expect(lookUnder(chosen, "night").paper).toBe("eink");
+    expect(lookUnder(chosen).paper).toBe("cream");
+    // and under the other themes, theirs changes alone
+    expect(lookUnder(lookKept(chosen, { ...chosen, paper: "night" }), "night").paper).toBe("eink");
   });
 });
 

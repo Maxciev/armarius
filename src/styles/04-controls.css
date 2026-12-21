@@ -13,7 +13,23 @@
  * the grounds they give them, the plain themes a shade of the ink over the sheet, a bookcase its
  * panels' tint (themes.ts, `surfaceVars`), which stands on the wood as a label does. Nothing here is
  * drawn for one theme, one material or one back: `controls.test.ts` fails on such a rule.
+ *
+ * A theme's dress (themes.ts, "dress") changes their shape through named values it sets on <html>,
+ * and never by a rule of its own: the four kinds stay four, each still one rule. Unset, each is
+ * worth what is written beside it where it is used (not on <html>: a panel has an ink and a ground
+ * of its own). They are: --control-corner, -face, -case, -tracking, -size, -radius; --chip-edge,
+ * --chip-glow, and once turned on --chip-on-edge, --chip-on-glow; --track-on, --track-on-glow, the
+ * one chosen on a track; --primary-glow; --quiet-edge.
  */
+:is(.chip, .primary, .secondary, .chips[role="radiogroup"]) {
+  corner-shape: var(--control-corner, round);
+}
+:is(.chip, .primary, .secondary) {
+  font-family: var(--control-face, inherit);
+  font-size: var(--control-size, inherit);
+  letter-spacing: var(--control-tracking, normal);
+  text-transform: var(--control-case, none);
+}
 
 /* ---------- Content ---------- */
 .content {
@@ -39,6 +55,11 @@ h1 {
   font-size: var(--title-page);
   letter-spacing: -0.3px;
   line-height: 1.15;
+}
+
+/* (the letters of Arabic join: set apart or drawn closer, the line that joins them breaks) */
+:root:lang(ar) :is(h1, h3, th) {
+  letter-spacing: normal;
 }
 
 h2 {
@@ -79,8 +100,9 @@ h2 {
   align-items: center;
   gap: var(--space-4);
   padding: var(--space-4) var(--space-6);
-  border-radius: var(--radius-m);
-  border: 1px solid transparent;
+  border-radius: var(--control-radius, var(--radius-m));
+  border: 1px solid var(--chip-edge, transparent);
+  box-shadow: var(--chip-glow, none);
   /* (on a bookcase a shade of its ink over the panels' tint: a label on the wood, and still a chip
      inside a panel or a dialog, whose ground is that tint; no line round it) */
   background: color-mix(in srgb, var(--ink) 6%, var(--surface));
@@ -108,7 +130,8 @@ h2 {
 /* a thing turned on: its edge in the ink, its words bolder */
 .chip[aria-pressed="true"],
 .chip[aria-checked="true"] {
-  border-color: var(--ink);
+  border-color: var(--chip-on-edge, var(--ink));
+  box-shadow: var(--chip-on-glow, none);
   font-weight: 600;
 }
 
@@ -146,8 +169,8 @@ h2 {
 }
 .chips[role="radiogroup"]:not(:has(> :not(.chip), > :nth-child(5))) > .chip[aria-checked="true"] {
   border-color: transparent;
-  background: var(--bg);
-  box-shadow: var(--shadow-lift);
+  background: var(--track-on, var(--bg));
+  box-shadow: var(--track-on-glow, var(--shadow-lift));
   color: var(--ink);
 }
 
@@ -180,7 +203,7 @@ h2 {
 .secondary {
   font-weight: 600;
   padding: var(--space-5) var(--space-8);
-  border-radius: var(--radius-m);
+  border-radius: var(--control-radius, var(--radius-m));
   cursor: pointer;
 }
 
@@ -188,6 +211,7 @@ h2 {
    a label does, its words on it; themes.ts, `surfaceVars`) */
 .primary {
   border: 0;
+  box-shadow: var(--primary-glow, none);
   background: var(--surface-accent, var(--accent));
   color: var(--surface-accent-ink, var(--accent-ink));
 }
@@ -197,7 +221,7 @@ h2 {
 
 /* the rest: words alone; under the pointer, the tint */
 .secondary {
-  border: 1px solid transparent;
+  border: 1px solid var(--quiet-edge, transparent);
   background: transparent;
   margin-top: var(--space-3);
   padding-inline: var(--space-5);
@@ -214,6 +238,7 @@ h2 {
 }
 .primary:disabled {
   background: transparent;
+  box-shadow: none;
 }
 
 .link {

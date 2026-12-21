@@ -437,6 +437,7 @@
         "cover": "이미지를 한 번만, 배경 전체에 펼칩니다. 가장자리가 잘릴 수 있습니다."
       }
     },
+    "languageUnread": "기계가 번역했으며, 이 언어를 쓰는 사람이 아직 읽어 보지 않았습니다.",
     "opening": "시작 페이지",
     "openingWays": {
       "reading": "읽는 중인 책이 있으면 홈",
@@ -896,10 +897,11 @@
     "toDark": "어두운 테마",
     "system": "시스템 설정 따르기",
     "terminal": "터미널 테마",
+    "darkColumn": "어두운 사이드바",
     "ready": {
       "printout": "연속 용지",
       "neon": "네온 거리",
-      "lines": "빛의 선",
+      "lines": "The Grid",
       "grimoire": "마법서",
       "lamp": "등불 아래"
     }
