@@ -118,7 +118,7 @@
 //       after “Use this folder”, a picture at each step; <out>/first.md. More than three clicks,
 //       or a step that never comes, ends the run with the code 1.
 //
-//   node scripts/window-run.mjs memory --work <folder> [--books 1000] [--runs 3] [--step 150] [--dump 1] [--at <x,y>] [--no-sharp] [--gc] [--theme <t>]
+//   node scripts/window-run.mjs memory --work <folder> [--books 1000] [--runs 3] [--step 150] [--dump 1] [--at <x,y>] [--size 1440x860] [--no-sharp] [--gc] [--theme <t>]
 //       What the program and its WebView2 processes hold (private working sets: the Task
 //       Manager's "Memory" of the group Armarius is their sum) once open, once the whole wall
 //       was scrolled to its end a screen at a time, each screen's covers drawn before the next
@@ -131,6 +131,9 @@
 //       (the covers of a 2× screen are drawn twice as large each way). (Version 0.8.1: 1,560 MB after the wall of 1,846 books, most of it the GPU's
 //       cache of covers drawn, which `time` measures only once open.)
 //       --step 1500 looks at each screen 1.5 s (session 59's measure: each screen's covers made sharp).
+//       The highest the group reached on the way is said too, read about once a second (session 68:
+//       the Task Manager looked at while the wall moves says that figure, not the one at rest).
+//       --size makes the window that many CSS pixels inside, as `pages` does.
 //       The page's Network domain stays off: on, DevTools keeps the body of every cover loaded in the
 //       page's process, which a person's window does not (session 59: it was most of what the page's
 //       process seemed to gain since session 46b). --no-sharp: no sharp cover asked (`covers_sharp`
@@ -685,7 +688,34 @@ $perf = Get-CimInstance Win32_PerfFormattedData_PerfProc_Process | Select-Object
       kinds[kind] = (kinds[kind] ?? 0) + bytes;
     }
   }
-  return { program, webview, kinds, processes: tree.size };
+  return { program, webview, kinds, processes: tree.size, ids: [...tree] };
+}
+
+/** Reads what the group holds about once a second until told to stop; gives the highest, by process kind. */
+function watchMemory({ ids }, pid) {
+  const script = `
+$ids = @(${ids.join(",")})
+while ($true) {
+  $m = Get-CimInstance Win32_PerfFormattedData_PerfProc_Process | Where-Object { $ids -contains $_.IDProcess } | ForEach-Object { "$($_.IDProcess):$($_.WorkingSetPrivate)" }
+  $m -join " "
+  Start-Sleep -Milliseconds 400
+}`;
+  const child = spawn("powershell", ["-NoProfile", "-Command", script], { stdio: ["ignore", "pipe", "ignore"] });
+  let said = "";
+  child.stdout.on("data", (d) => (said += d));
+  return () => {
+    child.kill();
+    const reads = said
+      .split(/\r?\n/)
+      .slice(0, -1)
+      .map((line) => line.split(" ").map((x) => x.split(":").map(Number)))
+      .map((each) => ({
+        all: each.reduce((sum, [, bytes]) => sum + bytes, 0),
+        program: each.find(([id]) => id === pid)?.[1] ?? 0,
+        largest: Math.max(...each.filter(([id]) => id !== pid).map(([, bytes]) => bytes)),
+      }));
+    return { reads: reads.length, highest: reads.reduce((a, b) => (b.all > a.all ? b : a), { all: 0, program: 0, largest: 0 }) };
+  };
 }
 
 // ---------------------------------------------------------------- One timed start
@@ -2765,6 +2795,7 @@ async function memory(options) {
       await untilLoaded(page);
       await page.eval(`${W}.drawnWhen(() => ${W}.marks.covers)`);
       if (options.at) await onScreen(s, page, options.at.split(",").map(Number));
+      if (options.size) await sizeWindow(s, page, options.size.split(/[x×,]/).map(Number));
       await page.send("Performance.enable");
       const at = async (label) => {
         await sleep(3000);
@@ -2789,11 +2820,14 @@ async function memory(options) {
         }
         return Date.now() - started;
       };
+      const watched = watchMemory(run.open, s.child.pid);
       run.down = await scrollTo(true);
       run.end = await at("end");
       if (options.dump) run.end.dump = await memoryDump(s.browser);
       run.up = await scrollTo(false);
       run.top = await at("top");
+      // (the few seconds after it too: the drawings grow once the wall stops)
+      run.peak = watched();
       await sleep(27_000);
       run.later = await at("30 s later");
       // (--gc: then a whole collection of the page's garbage, V8's and Blink's: what is only
@@ -2809,7 +2843,9 @@ async function memory(options) {
         `${r.label} (${r.images} covers drawn, ${r.sharp} sharp): program ${mb(r.program)} MB, WebView2 ${mb(r.webview)} (${Object.entries(r.kinds)
           .map(([k, v]) => `${k} ${mb(v)}`)
           .join(", ")}), all ${mb(r.program + r.webview)}, JS heap ${mb(r.jsHeap)}`;
-      const text = `${books} books, start ${i} (window ${run.window}: pixel ratio, width, height; down ${(run.down / 1000).toFixed(0)} s, up ${(run.up / 1000).toFixed(0)} s):\n  ${[run.open, run.end, run.top, run.later, run.gc].filter(Boolean).map(one).join("\n  ")}`;
+      const { reads, highest } = run.peak;
+      const peak = `the highest on the way, of ${reads} readings: all ${mb(highest.all)} MB (program ${mb(highest.program)}, the largest of WebView2's ${mb(highest.largest)})`;
+      const text = `${books} books, start ${i} (window ${run.window}: pixel ratio, width, height; down ${(run.down / 1000).toFixed(0)} s, up ${(run.up / 1000).toFixed(0)} s):\n  ${[...[run.open, run.end, run.top, run.later, run.gc].filter(Boolean).map(one), peak].join("\n  ")}`;
       console.log(text);
       lines.push(text);
       for (const [when, dumped] of [

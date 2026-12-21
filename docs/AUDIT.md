@@ -1849,8 +1849,8 @@ As session 57, each step on the maintainer's word: `window-run time`, `memory` a
 **Built on 2026-12-21, not published**: the journal, "Version 0.9.1, built here". What only the maintainer can try, on their own library, with the installer built here:
 
 1. The update over 0.9.0: "What is new in Armarius 0.9.1" shows once, in French, and is found again in Settings › About; the same books and covers, nothing read again.
-2. The Grid and Neon quarter with real covers: the wall, the table, a book's page, a menu, Settings, a book read, a cover dragged onto a shelf, a batch in "To organize"; in Neon quarter, the column made dark and kept after a restart.
-3. Printout, Grimoire and Under the lamp at a glance; whether the five names suit.
+2. The Grid and Night City with real covers: the wall, the table, a book's page, a menu, Settings, a book read, a cover dragged onto a shelf, a batch in "To organize"; in Night City, the column made dark and kept after a restart.
+3. The light terminal and Grimoire at a glance; whether the names suit.
 4. The six woods with real covers: no line between two boards, shelves that differ, titles readable, no jolt when scrolling fast.
 5. The memory: the whole wall scrolled down and back, the group's total in the Task Manager (835 MB on 0.9.0; the budget is 700), and in which theme.
 6. The question before a removal, drawn by the window: Cancel is ready, Enter and Escape take nothing away; then a book removed for good, and Ctrl+Z.
@@ -1858,6 +1858,8 @@ As session 57, each step on the maintainer's word: `window-run time`, `memory` a
 8. A copy of a calibre library with columns of its own: the sentence that names them.
 9. A cover clicked just after scrolling opens at once; a cover dragged onto a shelf in light and in dark, with the mouse and with the touchpad.
 10. To decide: the light on the bookcase, from the upper left as built, or from behind the reader.
+
+**Tried by the maintainer the same day**, on the real library, with the installer of `292f696`: 1 to 4, 6, 7, 9 and 10 good (the e-reader's table takes a moment to load; the light stays as built); 8 later; **5 not**: 1,123 MB on one pass over the wall, 934 on the other. Asked for: Neon quarter named Night City, Printout named the light terminal, Under the lamp taken out, the black ring of the dark theme mended, and the button of Night City's column given to light and dark, and to the two terminals. All five are in the next build.
 
 ### L. Linux built
 
