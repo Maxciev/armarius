@@ -255,7 +255,7 @@ export function useBookMenus({
         rename: () => openShelf(shelf.id, true),
         pin: (pinned) => void shelves.change(shelf.id, { pinned }),
         remove: async () => {
-          if (!(await confirmFirst(t("shelves.removeConfirm", { name: shelf.name })))) return;
+          if (!(await confirmFirst(t("shelves.removeConfirm", { name: shelf.name }), { yes: t("shelves.remove"), no: t("book.cancel"), danger: true }))) return;
           const gone = await shelves.remove(shelf.id);
           if (!gone) return;
           shelfRemoved(shelf);

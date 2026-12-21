@@ -126,7 +126,7 @@ export function ShelvesPage({ shelves, onOpen, onMenu }: ListProps) {
   // (the form is made again once a shelf is created: its box is emptied)
   const [made, setMade] = useState(0);
   const remove = async (shelf: Shelf) => {
-    if (!(await confirmFirst(t("shelves.removeConfirm", { name: shelf.name })))) return;
+    if (!(await confirmFirst(t("shelves.removeConfirm", { name: shelf.name }), { yes: t("shelves.remove"), no: t("book.cancel"), danger: true }))) return;
     const gone = await shelves.remove(shelf.id);
     if (gone === "systemBin") say(t("shelves.removed", { name: shelf.name }));
     sayWhereItWent(gone, { shelf: shelf.name });
@@ -205,7 +205,7 @@ interface PageProps {
 export function ShelfPage({ shelf, shelves, readers, count, controls, onBack, onOpenSearch, onRemoved, renaming, onRenaming: setRenaming, onMenu, children, bare }: PageProps) {
   const { t, i18n } = useTranslation();
   const remove = async () => {
-    if (!(await confirmFirst(t("shelves.removeConfirm", { name: shelf.name })))) return;
+    if (!(await confirmFirst(t("shelves.removeConfirm", { name: shelf.name }), { yes: t("shelves.remove"), no: t("book.cancel"), danger: true }))) return;
     const gone = await shelves.remove(shelf.id);
     if (!gone) return;
     onRemoved(shelf.name);

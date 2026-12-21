@@ -94,7 +94,7 @@
 //       What the program asks of the sources goes to that server for the whole run; the check for
 //       an update (the updater plugin, its own client) still asks armarius.app.
 //       The first step that fails takes the picture FAILED-<step>, writes why, and ends the run with
-//       the code 1. --skip names steps not to run (a fault already known), each said in run.md. A question the system asks (a box of its own) is answered with its first button.
+//       the code 1. --skip names steps not to run (a fault already known), each said in run.md. A question asked before something that cannot be taken back is answered yes.
 //       --theme light|dark|oak (or any theme's own name, "compose:walnut:green") opens every start
 //       in that theme; --size 900x600 makes the window that many CSS pixels inside once open
 //       (session 57: the pictures of a release in the three looks and at the smallest size).
@@ -1369,7 +1369,7 @@ async function pages(options) {
     while (Date.now() - started < timeout) {
       if (await page.eval(`(async () => !!(await (${expression})))()`).catch(() => false)) return true;
       if (Date.now() - looked > 2000) {
-        answerDialogs();
+        await answerDialogs();
         looked = Date.now();
       }
       await sleep(150);
@@ -1382,7 +1382,19 @@ async function pages(options) {
    * button (Yes, OK) through Windows' UI Automation, and noted.
    */
   const dialogs = [];
-  const answerDialogs = () => {
+  const answerDialogs = async () => {
+    // (since the window draws its questions itself, `Confirming.tsx`, its yes pressed there; the
+    // system's box is left for a window that draws nothing)
+    const own = await page
+      .eval(
+        `(() => { const box = document.querySelector(".confirming"); if (!box) return null; const yes = box.querySelector("[data-yes]"); const said = { text: [...box.querySelectorAll("h2, p")].map((p) => p.textContent).join(" "), pressed: yes.textContent, buttons: [...box.querySelectorAll("button")].map((b) => b.textContent).join(" / ") }; yes.click(); return said; })()`,
+      )
+      .catch(() => null);
+    if (own) {
+      dialogs.push(own);
+      console.log(`\n  a question of the window, answered "${own.pressed}" (${own.buttons}): ${own.text}`);
+      return;
+    }
     const script = `
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 $A = [System.Windows.Automation.AutomationElement]
@@ -1864,7 +1876,7 @@ ConvertTo-Json -Compress @($out)`;
       throw new Error(`the press on “${words.text("rename.apply")}” set nothing going; the page received: ${(await page.eval(`${W}.received.join(", ")`)) || "nothing"}`);
     const received = await page.eval(`${W}.received.join(", ")`);
     while (stillPlain() !== still.length && Date.now() - renaming < 120_000) {
-      answerDialogs();
+      await answerDialogs();
       await sleep(300);
     }
     if (!(await until(`${W}.find(".said-place .toast", ${JSON.stringify(words.like("gesture.rename"))})`, 30_000)))
@@ -1967,7 +1979,7 @@ ConvertTo-Json -Compress @($out)`;
     const sent = () => filesIn(reader).filter((f) => !held.has(f) && !f.includes(`${join(reader, ".kobo")}`));
     const waited = Date.now();
     while (!sent().length && Date.now() - waited < 120_000) {
-      answerDialogs();
+      await answerDialogs();
       await sleep(500);
     }
     if (!sent().length) throw new Error(`no file came into the reader's folder in two minutes (messages: ${JSON.stringify(await page.eval(`${W}.toasts()`))})`);

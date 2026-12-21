@@ -475,7 +475,7 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onChanged
   };
 
   const remove = async () => {
-    if (!(await confirmFirst(t("book.removeConfirm", { title: b.title })))) return;
+    if (!(await confirmFirst(t("book.removeConfirm", { title: b.title }), { yes: t("settings.remove"), no: t("book.cancel"), danger: true }))) return;
     setBusy(true);
     setError(null);
     try {

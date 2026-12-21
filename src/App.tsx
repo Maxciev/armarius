@@ -43,6 +43,7 @@ import { themeFile } from "./theme";
 import { ConsoleStrip } from "./components/ConsoleStrip";
 import { ChoiceBar, LibraryPage, ShelfBooksPage, UserShelfPage, type ListProps } from "./components/LibraryPage";
 import { Sidebar } from "./components/Sidebar";
+import { Confirming } from "./components/Confirming";
 import { BookLayer, ReadingLayer } from "./components/Layers";
 import { EditBooks } from "./components/EditBooks";
 import { MergeBooks } from "./components/MergeBooks";
@@ -567,6 +568,7 @@ function App() {
                 </Suspense>
               ) : null}
             </div>
+            <Confirming />
           </BuyContext.Provider>
         </ReaderDots.Provider>
       </DesignContext.Provider>

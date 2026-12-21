@@ -179,6 +179,13 @@ export const THEMES: Theme[] = [
   ]),
   skinned(TERMINAL, "terminal"),
   ...READY_MADE_ORDER.flatMap((id) => [false, true].flatMap((highContrast) => [undefined, ...ACCENTS].map((accent) => skinned(readyMade(id), id, { highContrast, accent })))),
+  // (a theme that has its column both ways, the darker one)
+  ...READY_MADE_ORDER.flatMap((id) => {
+    const theme = readyMade(id);
+    if (!theme.darkColumn) return [];
+    const dark = { ...theme, colors: { ...theme.colors, ...theme.darkColumn } };
+    return [false, true].map((highContrast) => skinned(dark, `${id} dark column`, { highContrast }));
+  }),
 ];
 
 // ---------------------------------------------------------------- where a block may stand
@@ -350,6 +357,8 @@ const NO_WORDS: Record<string, string> = {
   ':root[data-dress="grid"] .nav-item.active::before': "the hexagon round an entry's sign",
   ':root[data-dress="grid"] .brand::after, :root[data-dress="grid"] .page-head::after': "the rule drawn under a title",
   ':root[data-dress="grid"] input:is([type="checkbox"], [type="radio"]):is(:checked, :indeterminate[type="checkbox"])': "a box ticked: its words are beside it",
+  ':root[data-dress="street"] .sidebar::after': "the bitten edge of the column",
+  ':root[data-dress="street"] .sidebar:not(.rail) .sidebar-scroll::after': "the circuit drawn at the column's foot",
   ".palette-layer": "the shade behind the palette: the words are on the palette",
   ".reader-dot-initial": "a letter on the e-reader's own colour, chosen in Settings, white with a shadow (session 50)",
   ".reading-turn:hover, .reading-turn:focus-visible": "the arrow at the edge of the book's page, on the book's own paper",

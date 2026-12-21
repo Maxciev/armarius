@@ -1015,6 +1015,7 @@
     "toDark": "Tema oscuro",
     "system": "Seguir el sistema",
     "terminal": "Tema terminal",
+    "darkColumn": "Columna oscura",
     "ready": {
       "printout": "Listado",
       "neon": "Barrio de neón",

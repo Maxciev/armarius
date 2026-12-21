@@ -125,7 +125,7 @@ None needs a session; most can begin today (the audit, "What only the maintainer
 Three points for after 0.9. Where each goes, in the way chosen on 2026-12-20:
 
 1. **What is on the reader, seen**: in 0.9.1, session 65. It is an everyday gesture and it is drawn on the Library's table.
-2. **More themes ready made**: done on 2026-12-21 (session T): Printout, Neon quarter, Lines of light, Grimoire, Under the lamp. The third was drawn again the same day, for the whole window, as The Grid.
+2. **More themes ready made**: done on 2026-12-21 (session T): Printout, Neon quarter, Lines of light, Grimoire, Under the lamp. Two were drawn again the same day, each as a dress for the whole window: Lines of light, now The Grid, and Neon quarter.
 3. **A connector for an assistant (MCP)**, to organize books and to make a theme to measure: 1.1. It is a new field of work and a door into every command; its rules are those of "Every action is a tool" below.
 
 ### Seen by session 67, to put right

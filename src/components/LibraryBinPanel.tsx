@@ -54,7 +54,7 @@ export function LibraryBinPanel({ asked, onChanged, onShelvesChanged }: Props) {
     const count = (kind: Binned["kind"]) => nf.format(binned.filter((b) => b.kind === kind).length);
     // what is deleted is what was shown and counted in the question, and nothing else
     const entries = binned.map((b) => b.entry);
-    if (!(await confirmFirst(t("bin.confirm", { books: count("book"), shelves: count("shelf"), files: count("file") })))) return;
+    if (!(await confirmFirst(t("bin.confirm", { books: count("book"), shelves: count("shelf"), files: count("file") }), { yes: t("cover.delete"), no: t("book.cancel"), danger: true }))) return;
     setBusy(true);
     try {
       const gone = await invoke<number>("library_bin_empty", { entries });

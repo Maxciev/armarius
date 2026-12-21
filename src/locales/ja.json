@@ -897,6 +897,7 @@
     "toDark": "ダークテーマ",
     "system": "システムに合わせる",
     "terminal": "ターミナルテーマ",
+    "darkColumn": "サイドバーを暗くする",
     "ready": {
       "printout": "連続用紙",
       "neon": "ネオン街",

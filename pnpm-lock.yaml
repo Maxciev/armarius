@@ -11,6 +11,9 @@ importers:
       '@fontsource/atkinson-hyperlegible-next':
         specifier: ^5.3.0
         version: 5.3.0
+      '@fontsource/chakra-petch':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@fontsource/crimson-pro':
         specifier: ^5.3.0
         version: 5.3.0
@@ -265,6 +268,9 @@ packages:
 
   '@fontsource/atkinson-hyperlegible-next@5.3.0':
     resolution: {integrity: sha512-8p1tHVoPDo6oYwSO3sMw5snGwFwSf3TmeSF9Gcj792GXdsg6oqvhoItbj6Hj/XZIk0Xs+Cwu6pkLBAl3Q5HrwA==}
+
+  '@fontsource/chakra-petch@5.3.1':
+    resolution: {integrity: sha512-iaiiswPq+z+jp4eNJBheTqhEnU3ykOHTqHBVYqk/g1qOJBfWAFdzTR7d1iFGmL38ZEFdNIPw7PbYkADYdwb7UA==}
 
   '@fontsource/crimson-pro@5.3.0':
     resolution: {integrity: sha512-PXQH0NGma2wwskZAySBH+s/ezAYBwyDH0I4oRURBu9u81nNUCm5DcNCJaUS9H0UR1y8qlslLfVRU6mnDBpffrA==}
@@ -2156,6 +2162,8 @@ snapshots:
   '@exodus/bytes@1.16.0': {}
 
   '@fontsource/atkinson-hyperlegible-next@5.3.0': {}
+
+  '@fontsource/chakra-petch@5.3.1': {}
 
   '@fontsource/crimson-pro@5.3.0': {}
 

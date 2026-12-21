@@ -262,6 +262,23 @@
 .sidebar.rail .sidebar-scroll {
   padding-inline: var(--space-4);
 }
+/* Settings, and beside it, in a theme that has its column light and dark, what turns it */
+.settings-row {
+  display: flex;
+  gap: var(--space-2);
+}
+.sidebar.rail:not(.open) .settings-row {
+  flex-direction: column;
+}
+.nav-item.column-shade {
+  flex: none;
+  width: 40px;
+  justify-content: center;
+  padding-inline: 0;
+}
+.sidebar.rail:not(.open) .column-shade {
+  width: 100%;
+}
 .sidebar.rail .sidebar-bottom {
   padding-inline: var(--space-4);
 }
