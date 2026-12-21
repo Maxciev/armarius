@@ -1555,7 +1555,7 @@ Made to cut the way from 0.9 to 1.0 into its sessions, on `main` at `bd422f2` (v
 
 | Finding | Where | Session |
 |---|---|---|
-| **The window's group is over its budget on a dense screen**: 835 MB on the real library at 2× (the first 0.9.0 built), for 700; sharp covers add 60 to 100 MB at 1,000 books when each screen is looked at **[measured]**, sessions 46b and 54. What grows is the page's process, Chromium's decoded images, some 18 kB a book past 1,000 **[thought]** | `BookCard.tsx`, `src/library.ts`, the sharp thumbnails, `tauri.conf.json` (WebView2's arguments) | 59 |
+| **The window's group is over its budget on a dense screen**: 835 MB on the real library at 2× (the first 0.9.0 built), for 700; sharp covers add 60 to 100 MB at 1,000 books when each screen is looked at **[measured]**, sessions 46b and 54. What grows is the page's process, Chromium's decoded images, some 18 kB a book past 1,000 **[thought]**. *Session 59 (2026-12-21): the thought was wrong; what the page's process gained was mostly the measure's own (DevTools keeping every cover's bytes); the GPU's bound brought to 32 MB, the group under 700 MB at 1,000 and 10,000 books on the 2× screen. The real library is the maintainer's to say* | `BookCard.tsx`, `src/library.ts`, the sharp thumbnails, `tauri.conf.json` (WebView2's arguments) | 59 |
 | **The release's run does not pass whole.** On a bookcase the debugging port gives no picture and takes no press (the page's and the column's textures together): the oak's 21 pages were pictured by hand. At 900 by 600 its Ctrl+click chooses no book; its two drags hang; "Rename 12 folders" does nothing once in three, on 0.8.0 too (sessions 46 and 57). Whether a person's click can be lost the same way, and whether the two textures cost the page frames, is not known | `scripts/window-run.mjs`, and the application where a cause is its own | 60 |
 | **On a bookcase the controls are of the look before session 48** **[seen]**: "Covers" and "Table" are two chips each with its line where the plain themes have one track; every chip has a line round it; a book's page is one flat ground, "Attach a file…" on a tint and "Change the cover…" on none; the main button is navy on light oak where the plain themes' is the accent | the bookcase's styles in `src/styles/`, `themes.ts` | 61 |
 | **One choice, two drawings, in the plain themes** **[seen]**: the Series page's "Largest" and "Name" are two chips, the one chosen with a line round it; the Library's "Covers" and "Table" are the track session 48 defined | `GroupGrid.tsx` (Series, Authors, Tags), `04-controls.css` | 61 |
@@ -1595,7 +1595,7 @@ The four promises, and what each still asks:
 | Promise | What is missing | Where |
 |---|---|---|
 | No book is lost, every failure is said | the power cut and a sync tool tried, or said not to have been; a book's own script tried on WebKit | the maintainer; 69 |
-| 100,000 books feel like 1,000 | the window's group within 700 MB on a dense screen; the budgets measured on a Mac and on Linux; the first reading's budget decided | 59; 71, L; the maintainer |
+| 100,000 books feel like 1,000 | the window's group within 700 MB on a dense screen (on the made-up libraries since session 59; on the real library, the maintainer's word); the budgets measured on a Mac and on Linux; the first reading's budget decided | 59; 71, L; the maintainer |
 | An everyday thing takes one gesture | coming from calibre, said; what an update brings, said; an e-reader's books seen; the bookcase's controls and a few small things made one look; the 17 languages looked at | 61 to 65 |
 | (beside them, by the maintainer's choice of way C) | five themes ready made; the woods drawn again, under one light | T, W |
 | Windows, macOS and Linux, tried for real | Linux built; the window looked at on WebKit; someone on each who installs, uses and updates | L, 69 to 71; the testers |
@@ -1624,7 +1624,7 @@ The rules:
 
 | | Session | Touches | Starts after |
 |---|---|---|---|
-| 59 | The window's memory on a dense screen | `BookCard.tsx`, `src/library.ts`, the sharp thumbnails (`library.rs`, `lib.rs`), `tauri.conf.json`, `window-run.mjs` (`memory`) | nothing |
+| 59 | The window's memory on a dense screen (**done**, 2026-12-21) | `BookCard.tsx`, `src/library.ts`, the sharp thumbnails (`library.rs`, `lib.rs`), `tauri.conf.json`, `window-run.mjs` (`memory`) | nothing |
 | 60 | The run, whole | `scripts/window-run.mjs`; the application where a cause is its own | nothing |
 | 61 | One look, the bookcase included | `src/styles/` (controls, the bookcase, the scroll bars), `themes.ts`, `GroupGrid.tsx`, `EditDialog.tsx`, the Missing books page | nothing |
 | 62 | Every language looked at | `src/locales/`, `src/styles/`, `window-run.mjs` (a run `words`), Settings › Language | 60, 61, 63, 64, 65, T |
@@ -1657,6 +1657,15 @@ The one budget of speed that does not hold where a person looks: the Task Manage
 - Nothing is paid in the scroll: its frames over 50 ms late stay at none.
 
 Done when: the group is under 700 MB at 1,000 and at 10,000 books on a 2× screen, the wall scrolled to its end and back with each screen looked at, in five runs of five; covers are still drawn from a picture as tall as they are once the page is still (`window-run sharp`); the scroll's figures are unchanged. The real library is the maintainer's to say.
+
+**Done on 2026-12-21** (see the journal, "The window's memory on a dense screen"), on this laptop's 2× screen, in the window built for release, while five other sessions built on the same computer.
+
+- **The trial first, and the thought wrong.** At 1,000 books the page's process grew 43 → 193 MB, at 10,000 to 384 (the group 917), with the sharp covers or without them (646 and 635 MB at 1,000). Chromium's own account put it in partition_alloc's "buffer", not in decoded images; a garbage collection and memory pressure freed none of it; a second pass down the wall added as much again. It was **the measure's own**: with the page's Network domain on, DevTools keeps the body of every cover loaded (some 40 kB each; `data:` pictures leave nothing, `blob:` and `asset:` alike). With it off, 1,950 pictures leave nothing, and the page's process holds 54 MB at 1,000 books, 93 at 10,000. `window-run memory` starts the page without it.
+- **The group, measured right**: 508 MB at 1,000 books, 636 at 10,000, back at the wall's top; the GPU process is most of it (370 and 458).
+- **The leads, each alone** (1,000 books, two starts, back at the top): as it was 480 to 485; the sharp picture given back when a cover leaves the screen 446 to 462; one row drawn beyond the screen instead of three 478 to 485; the addresses let go: nothing to let go, a cover's address is a file's, not an object's; **the GPU's bound at 32 MB 408 to 426**, at 128 656; Skia Graphite turned off 445 to 451. **Taken: the bound at 32** (`tauri.conf.json`). Not taken: the sharp picture given back (a cover would come back soft, for 20 MB), Graphite off (another drawing engine, not looked at).
+- **Before and after**, alternately, medians of five starts at 1,000 books: 504 → 418 MB back at the top (494–517 → 405–439), 473 → 390 at the end; at 10,000 books TEN_LINE. The scroll unchanged (`time`, 1,000 and 100,000 books, before, after, before: frames over 50 ms late 0 each time); `sharp`: every cover in sight drawn from a picture at least as tall, before and after.
+- **Found on the way**: past 10,000 books looked through, the sharp thumbnails of the first are taken off the disk by their limit (256 MB), and those covers stayed soft for good; a sharp picture that cannot be shown is now asked for again (`sharpLost`, two tests that fail on `main`).
+- **Not done**: the real library (the maintainer's 835 MB is not explained by the made-up libraries: what else was open, the bookcase's textures, real covers?); TEN_NOT; a 1× screen; a Mac and Linux.
 
 ### 60. The run, whole
 
