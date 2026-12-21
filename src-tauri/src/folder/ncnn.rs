@@ -3,7 +3,8 @@
 //!
 //! ncnn uses the graphics card when there is one it can use (through Vulkan, which it looks for
 //! itself: a computer without it is no error), and the processor otherwise. The model is built
-//! into Armarius; the library is a file beside it (`engine/ncnn.dll` on Windows), loaded when a
+//! into Armarius; the library is a file beside it (`engine/ncnn.dll` on Windows, `libncnn.so` on
+//! Linux), loaded when a
 //! cover is enlarged, so that Armarius starts and works the same without it.
 //!
 //! This runs in a separate process (`armarius --enhance-worker`, see `worker`): a graphics
@@ -34,14 +35,15 @@ pub const LIBRARY: &str = if cfg!(windows) {
     "libncnn.so"
 };
 
-/// Where Armarius keeps the library: an `engine` folder beside the program (Windows, Linux), in
-/// the application's resources (macOS), or in the source tree while developing.
+/// Where Armarius keeps the library: an `engine` folder beside the program (Windows), in the
+/// application's resources (macOS), in `lib/Armarius` (Linux, the package as the AppImage), or in
+/// the source tree while developing.
 pub fn bundled() -> Option<PathBuf> {
     let mut places = Vec::new();
     if let Some(dir) = std::env::current_exe().ok().and_then(|exe| exe.parent().map(Path::to_path_buf)) {
         places.push(dir.join("engine"));
         places.push(dir.join("..").join("Resources").join("engine"));
-        places.push(dir.join("..").join("lib").join("armarius").join("engine"));
+        places.push(dir.join("..").join("lib").join("Armarius").join("engine"));
     }
     if cfg!(any(debug_assertions, test)) {
         places.push(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("engine"));
@@ -289,7 +291,8 @@ impl Drop for Upscaler {
 /// The argument that makes Armarius enlarge one image and quit, instead of opening its window.
 pub const WORKER: &str = "--enhance-worker";
 
-/// `armarius --enhance-worker <library> <input> <output> <auto|cpu>`: writes the input image
+/// `armarius --enhance-worker <library> <input> <output> <auto|cpu>` (the library "": the one
+/// that ships with Armarius, `bundled`): writes the input image
 /// four times as large to the output (a PNG file), telling how far it is on its error output as
 /// `realesrgan-ncnn-vulkan` does ("12.50%"), and where it runs ("[gpu]" or "[cpu]"). None when
 /// Armarius was not started for this; otherwise the exit code.
@@ -304,7 +307,8 @@ pub fn worker(args: &[OsString]) -> Option<i32> {
     let device = if device == "cpu" { Device::Processor } else { Device::Auto };
     let outcome = (|| -> AppResult<()> {
         let image = crate::convert::bounds::cover_file(Path::new(input)).map_err(failed)?.to_rgb8();
-        let upscaler = Upscaler::new(Path::new(library), device)?;
+        let library = if library.is_empty() { bundled().ok_or_else(|| failed(format!("no {LIBRARY} beside Armarius")))? } else { PathBuf::from(library) };
+        let upscaler = Upscaler::new(&library, device)?;
         eprintln!("[{}] ncnn {}", if upscaler.on_gpu() { "gpu" } else { "cpu" }, upscaler.version());
         let big = upscaler.upscale(&image, &AtomicBool::new(false), &|p| eprintln!("{p:.2}%"))?;
         big.save_with_format(output, image::ImageFormat::Png).map_err(failed)?;

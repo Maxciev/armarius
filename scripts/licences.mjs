@@ -18,7 +18,7 @@
 //   build it, nor the macros run while compiling), each with its licence files from Cargo's own
 //   copy of the crate; and the Rust standard library;
 // - the cover engine in src-tauri/engine: the model built into the program and the ncnn library
-//   beside it (Windows), with their licence files.
+//   beside it (Windows, Linux), with their licence files.
 //
 // A licence is named by its SPDX expression, as the package says it. Where it offers a choice
 // ("MIT OR Apache-2.0") the first one of PREFERRED is used and only its texts are given. Each text
@@ -400,13 +400,13 @@ function engine() {
       files: file("Real-ESRGAN-LICENSE.txt"),
     },
     {
-      name: "ncnn, the library that runs it (engine/ncnn.dll)",
+      name: "ncnn, the library that runs it (engine/ncnn.dll, engine/libncnn.so)",
       version: "20261020",
       licence: "BSD-3-Clause",
       address: "https://github.com/Tencent/ncnn",
       authors: ["Tencent"],
       files: file("ncnn-LICENSE.txt"),
-      systems: "Windows",
+      systems: "Windows and Linux",
     },
   ];
 }
@@ -470,6 +470,13 @@ export function render(groups) {
   line("Armarius ships with the works listed below, each under its own licence. Where a work offers");
   line("a choice of licences, the one Armarius uses is named after an arrow, and its text is given.");
   line("The numbers in brackets are those of the texts, in part 2; each text is written once.");
+  line();
+  // (what the AppImage takes from the computer that builds it is not in the lockfiles)
+  line("The AppImage for Linux also carries libraries of the system it was built on, Ubuntu 22.04");
+  line("(WebKitGTK, GTK and what they need, most under the LGPL; GCC's libgomp under the GPL with");
+  line("GCC's exception), as Ubuntu publishes them. Their notices are in it, in usr/share/doc: the");
+  line("file unpacks itself when started with --appimage-extract. Their source is Ubuntu's:");
+  line("https://packages.ubuntu.com/jammy/");
   line();
   line("This file is written by scripts/licences.mjs: do not edit it by hand.");
   line();

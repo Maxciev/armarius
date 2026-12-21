@@ -96,11 +96,11 @@ What 0.9.0 left, where people look: the sessions 59 to 67, T and W of the [audit
 
 ### Version 0.9.2: three systems
 
-Linux is built since 2026-12-21 (L): an AppImage and a `.deb`, kept by the workflow and published nowhere; what it lacks is listed in the [audit](AUDIT.md), under "L".
+Linux is built since 2026-12-21 (L): an AppImage and a `.deb`, kept by the workflow and published nowhere. What it lacked was closed the same day (70), or is written for the guide in the [audit](AUDIT.md), under "70".
 
 The window has been seen on WebKit since 2026-12-21 (69): every page pictured on Linux at each change and put right, and nothing of a book's own script runs there.
 
-1. **Linux, what it lacks** (70) and **the Mac, measured and whole** (71): the cover engine, the bin, the secure store, "Open with", the menu, the budgets in the workflow.
+1. **The Mac, measured and whole** (71): the cover engine, "Open with", the menu, the budgets in the workflow.
 
 Then published (72), Linux as a trial. From here nothing new is drawn.
 
@@ -140,7 +140,7 @@ Two faults the tests of session 67 showed on 2026-12-21, set aside by the mainta
 ### macOS and Linux
 
 - macOS: built, signed with Alder'Hand's Developer ID and notarized at each release since 0.5.0, one application for Apple silicon and Intel; the Rust is tested on a Mac at every push to `main`. Nobody has opened 0.9.0 on a Mac. Left: the budgets measured there, the cover engine, "Open with", the menu (71); a tester's Mac for the update, the secure store, an e-reader plugged in.
-- Linux: built by the release workflow, an AppImage and a `.deb`, each started there on Ubuntu; the Rust tests and the budgets run on Ubuntu at every push to `main`. Nobody has started it on a computer of their own. Left: the cover engine, "Open with", the update, an e-reader, and what else the audit lists (70); published as a trial with 0.9.2 (72).
+- Linux: built by the release workflow, an AppImage and a `.deb`, each started there on Ubuntu; the Rust tests and the budgets run on Ubuntu at every push to `main`. The cover engine, "Open with", the update and the bin are tried there too (70). Nobody has started it on a computer of their own: what only a person can try is in the audit, under "70"; published as a trial with 0.9.2 (72). ARM computers: not built.
 - The interface on WebKit, which is not the engine it was drawn on: pictured on Linux in the workflow and put right (69, done). Nobody has looked at it on a computer of their own.
 - To try on each, by someone who uses it: a library opened in place, organizing, reading, converting, a reader plugged in and ejected, an update from one version to the next.
 
@@ -151,7 +151,7 @@ Done in the code, checked in a browser or on made-up libraries (the journal has 
 ### Before it is called 1.0
 
 - **Other people.** One person uses Armarius every day and one has a Mac. Some ten testers whose libraries are unlike the maintainer's (see "How the work is ordered", 3), five at least who have written back: each fault real use found so far, no reading and no test had found.
-- **The update seen working** by the updater itself: on Windows it was, from 0.8.0 to 0.9.0 (2026-12-20); on a Mac and on Linux it has not been.
+- **The update seen working** by the updater itself: on Windows it was, from 0.8.0 to 0.9.0 (2026-12-20); on Linux in the workflow only, for both files (2026-12-21); on a Mac it has not been.
 - **The 17 languages** read by someone who speaks them: English and French are; Settings says of the fifteen others that no speaker has read them yet, until one has.
 - **Said where a user reads it**: which systems, which e-readers and which languages were tried, and which were not (74).
 - What "What only the maintainer can do" lists above, done or said as not done.
@@ -189,7 +189,7 @@ Version 1.0 says which readers were tried and which were not, and does not wait 
 Only a Kobo (as a disk) and an Android phone (MTP, over Windows) have been used with Armarius so far.
 
 - On the real device: a Kindle as a disk and over MTP (sending, its cover pictures, its page numbers), a Boox, the latest Nook, a Supernote, a tolino, a PocketBook or Vivlio, a Bookeen, a Sony reader; KOReader on a real reader; the eject button.
-- On macOS (the system's `ptpcamerad` can hold an MTP device) and Linux (udev rules).
+- On macOS (the system's `ptpcamerad` can hold an MTP device) and Linux (its rules and the file manager's hold are said since session 70, tried on a made-up device only).
 - Not handled yet: the old Sony readers (PRS-300 to 950), the cover thumbnails the first Nook wants, a Kindle's cover picture for KFX files, calibre's other ways of making page numbers.
 
 ### Converting and sources, the rest
