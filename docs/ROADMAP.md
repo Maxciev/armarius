@@ -36,7 +36,7 @@ Written through, one writer per book, one identity per book, a bin where the dis
 ### Checked at every change
 
 - The workflow (`.github/workflows/ci.yml`) runs on every pull request merged with `main`: layout, lint, types, the tests of the interface and of the Rust, clippy, the window's first file (600 kB at most) and the budgets at 10,000 books. On a Mac at each push to `main` only.
-- Before each release, by hand, on Windows: `scripts/window-run.mjs time` (the budgets in the window) and `pages` (every page and every gesture, each with its picture, a book organized and one sent to an e-reader among them; it passed whole on a bookcase too, in session 60).
+- Before each release, by hand, on Windows: `scripts/window-run.mjs time` (the budgets in the window) and `pages` (every page and every gesture, each with its picture, a book organized and one sent to an e-reader among them; it passed whole on a bookcase too, in session 60). `words` when words or styles changed: every page, dialog and message in the 17 languages, in a browser over a dev server (the journal, "Every language looked at").
 - Left for after 1.0: one helper for what some sixty commands repeat in `lib.rs`; the longest functions cut (`arbitrate`, the AZW3 writer). They change nothing a user sees and could break what works.
 
 ### Fast at any size
@@ -92,11 +92,7 @@ This is way C of three the audit weighed ("Three ways, weighed"), chosen by the 
 
 ### Version 0.9.1: finished
 
-What 0.9.0 leaves, where people look. The sessions are in the [audit](AUDIT.md); seven of them can run side by side.
-
-4. **Every language looked at**, the 17, right to left included; those no speaker has read say so (62).
-
-Then published (68), on the maintainer's word.
+What 0.9.0 left, where people look: the sessions 59 to 67, T and W of the [audit](AUDIT.md), done on 2026-12-20 and 21. To be published (68), on the maintainer's word.
 
 ### Version 0.9.2: three systems
 
@@ -147,7 +143,7 @@ Done in the code, checked in a browser or on made-up libraries (the journal has 
 
 - **Other people.** One person uses Armarius every day and one has a Mac. Some ten testers whose libraries are unlike the maintainer's (see "How the work is ordered", 3), five at least who have written back: each fault real use found so far, no reading and no test had found.
 - **The update seen working** by the updater itself: on Windows it was, from 0.8.0 to 0.9.0 (2026-12-20); on a Mac and on Linux it has not been.
-- **The 17 languages** read by someone who speaks them, or said not to have been, in Settings (62).
+- **The 17 languages** read by someone who speaks them: English and French are; Settings says of the fifteen others that no speaker has read them yet, until one has.
 - **Said where a user reads it**: which systems, which e-readers and which languages were tried, and which were not (74).
 - What "What only the maintainer can do" lists above, done or said as not done.
 

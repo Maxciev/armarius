@@ -583,9 +583,11 @@ export function isCertain(batch: ReviewBatch, d: Decision): boolean {
 
 /** Fields that change, in a few words, for the list of books. */
 export function changeSummary(t: TFunction, d: Decision): string {
+  // (inside a list, a small letter; German keeps its nouns capital)
+  const within = (name: string) => (i18n.language === "de" ? name : name.toLocaleLowerCase(i18n.language));
   const keys = fieldRows(t, d)
     .filter((r) => r.changed)
-    .map((r) => t(`sort.fields.${r.key}`).toLocaleLowerCase(i18n.language));
-  if (d.coverRecommended) keys.push(t("sort.cover").toLocaleLowerCase(i18n.language));
+    .map((r) => within(t(`sort.fields.${r.key}`)));
+  if (d.coverRecommended) keys.push(within(t("sort.cover")));
   return keys.length ? list(keys) : t("sort.nothingChanges");
 }

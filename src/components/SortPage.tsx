@@ -730,7 +730,9 @@ function BatchView({ lib, batch, onChange, onBack, onLibraryChanged, onOpenSetti
                       <span className="ellipsis queue-title" dir="auto">
                         {b.proposed.title}
                       </span>
-                      <span className="ellipsis muted small">{changeSummary(t, b)}</span>
+                      <span className="ellipsis muted small" title={changeSummary(t, b)}>
+                        {changeSummary(t, b)}
+                      </span>
                     </span>
                     <span className={`queue-status status-${sure ? "certain" : s}`}>
                       {sure ? t("sort.status.certain") : s === "pending" && b.flags.length ? t("sort.flagCount", { count: b.flags.length, n: nf.format(b.flags.length) }) : t(`sort.status.${s}`)}

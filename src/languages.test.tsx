@@ -7,7 +7,7 @@ import { act, render, screen } from "@testing-library/react";
 import i18n from "./i18n";
 import { AddResult } from "./components/AddResult";
 import { READ_BY_A_SPEAKER, SUPPORTED, isolated } from "./languages";
-import { seriesText } from "./sorting";
+import { changeSummary, seriesText, type Decision } from "./sorting";
 import { FACES, shapeVars } from "./themes";
 import { stylesheet } from "./testing/stylesheet";
 import type { AddReport } from "./types";
@@ -67,5 +67,15 @@ describe("the titles", () => {
       expect(stack).not.toMatch(/Times|(^|, )serif/);
       expect(stack).toMatch(/system-ui|monospace/);
     }
+  });
+});
+
+describe("a list of fields", () => {
+  it("keeps the capitals of German nouns, and small letters elsewhere", async () => {
+    const book = { title: "Mort", authors: [], series: "Discworld", seriesIndex: 4, cycle: null, cycleIndex: null, pubdate: "1987-01-01", comments: "", tags: [], languages: [] };
+    const changed = { id: 1, current: book, proposed: { ...book, title: "Mort!" }, coverRecommended: "x", sources: {}, flags: [], notes: [] } as unknown as Decision;
+    expect(changeSummary(i18n.t, changed)).toMatch(/^title.*cover$/);
+    await i18n.changeLanguage("de");
+    expect(changeSummary(i18n.t, changed)).toMatch(/^Titel.*Cover$/);
   });
 });

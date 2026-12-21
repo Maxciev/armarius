@@ -444,7 +444,11 @@ export function lookAtWords(given) {
       for (const e of [top, ...top.querySelectorAll("*")]) {
         if (e.scrollWidth <= e.clientWidth + 1 || !e.clientWidth) continue;
         // (the home page's rows of covers are made to be scrolled sideways, by their own arrows)
-        if (/auto|scroll/.test(styleOf(e).overflowX) && e.checkVisibility() && !e.matches(".home-covers")) say("sideways", e, "", `${e.scrollWidth - e.clientWidth} px`);
+        if (/auto|scroll/.test(styleOf(e).overflowX) && e.checkVisibility() && !e.matches(".home-covers")) {
+          const far = (one) => Math.max(boxOf(one).right - boxOf(e).right, boxOf(e).left - boxOf(one).left);
+          const widest = [...e.querySelectorAll("*")].reduce((most, one) => (!most || far(one) > far(most) ? one : most), null);
+          say("sideways", e, "", `${e.scrollWidth - e.clientWidth} px${widest && far(widest) > 0 ? `, ${place(widest)}` : ""}`);
+        }
       }
     }
     return found;
@@ -855,6 +859,8 @@ const several = (selector, count) => `await __words.at(${JSON.stringify(selector
 /** A file given to a field of the page, as its picker gives it. */
 const given = (selector, from) =>
   `await (async () => { const e = await __words.at(${JSON.stringify(selector)}); const blob = await (await fetch(${JSON.stringify(from)})).blob(); const all = new DataTransfer(); all.items.add(new File([blob], ${JSON.stringify(from.split("/").pop())}, { type: blob.type })); e.files = all.files; e.dispatchEvent(new Event("change", { bubbles: true })); })()`;
+/** (a dialog's code is read the first time it is opened) */
+const dialog = `await __words.at('[role="dialog"]')`;
 const wall = page("library");
 const menuOf = (selector) => `(await __words.at(${JSON.stringify(selector)})).dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 420, clientY: 260, button: 2 }))`;
 const typed = (selector, text) =>
@@ -879,8 +885,8 @@ export const BEGINNINGS = [
   { name: "chosen-menu", does: [wall, ticked, menuOf("[data-book] .cover")] },
   { name: "book", does: [wall, press("[data-book]")] },
   { name: "reading", does: [wall, press("[data-book]"), press(".book-layer .primary")] },
-  { name: "edit-several", does: [wall, ticked, press(".selection-bar button")] },
-  { name: "merge", does: [wall, several("[data-book] .pick", 2), menuOf("[data-book] .cover"), press('.context-menu [data-key="merge"]')] },
+  { name: "edit-several", does: [wall, ticked, press(".selection-bar button"), dialog] },
+  { name: "merge", does: [wall, several("[data-book] .pick", 2), menuOf("[data-book] .cover"), press('.context-menu [data-key="merge"]'), dialog] },
   { name: "home", keeps: { "armarius.dev.reading": "tabs" }, does: [page("home")] },
   { name: "series", does: [page("series")] },
   { name: "series-one", does: [page("series"), press("main .series-card")] },
@@ -1049,10 +1055,16 @@ export async function wordsInBrowser(options, { Port, Page, sleep, root }) {
     // (closed with the worker, else the pages of a long run fill the computer's memory)
     const close = () => link.send("Target.disposeBrowserContext", { browserContextId }).catch(() => {});
     let whenLoaded = () => {};
+    let now = "";
     link.on((m) => {
       if (m.sessionId !== sessionId) return;
       if (m.method === "Page.loadEventFired") whenLoaded();
-      if (m.method === "Runtime.exceptionThrown") errors.add(m.params.exceptionDetails.exception?.description?.slice(0, 300) ?? m.params.exceptionDetails.text);
+      if (m.method === "Runtime.exceptionThrown") {
+        const { exception, text } = m.params.exceptionDetails;
+        // (what a command answers is an object: its code and its detail)
+        const parts = exception?.preview?.properties?.map((one) => `${one.name}: ${one.value}`).join(", ");
+        errors.add(`${parts ?? exception?.description?.slice(0, 300) ?? text} (${now})`);
+      }
     });
     await page.send("Page.enable");
     await page.send("Runtime.enable");
@@ -1149,7 +1161,7 @@ export async function wordsInBrowser(options, { Port, Page, sleep, root }) {
               await __words.still(60, 400);
               found = __words.look(lang);
             }
-            for (const f of found) if (!/div\.toast|said-(list|item|body)/.test(f.where)) all.push({ ...f, lang });
+            for (const f of found) if (!/div[.]toast|said-(list|item|body)/.test(f.where)) all.push({ ...f, lang });
           }
           return all;
         })()`);
@@ -1273,6 +1285,7 @@ export async function wordsInBrowser(options, { Port, Page, sleep, root }) {
         continue;
       }
       busy++;
+      now = job.state;
       // (a page that never answers again is named, not waited for)
       const limit = job.messages ? 180_000 : 90_000;
       try {
