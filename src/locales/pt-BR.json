@@ -270,6 +270,7 @@
     "remove": "Remover",
     "watch": "Buscar lançamentos",
     "watchHint": "As séries com um livro anunciado são verificadas todos os dias, a menos que a verificação esteja desligada.",
+    "guide": "O guia",
     "report": "Um problema, uma ideia?",
     "reportHint": "Escreva para {{address}}: uma mensagem se abre no seu programa de e-mail, com a versão do Armarius já indicada. Nada é enviado até que você envie.",
     "reportWrite": "Escrever uma mensagem",

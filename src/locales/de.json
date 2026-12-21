@@ -260,6 +260,7 @@
     "remove": "Entfernen",
     "watch": "Nach Neuerscheinungen suchen",
     "watchHint": "Reihen mit einem angekündigten Buch werden täglich geprüft, außer die Prüfung ist ausgeschaltet.",
+    "guide": "Das Handbuch",
     "report": "Ein Problem, eine Idee?",
     "reportHint": "Schreiben Sie an {{address}}: In Ihrem E-Mail-Programm öffnet sich eine Nachricht, in der die Version von Armarius schon steht. Nichts wird gesendet, bevor Sie es senden.",
     "reportWrite": "Nachricht schreiben",

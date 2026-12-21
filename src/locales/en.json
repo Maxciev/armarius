@@ -260,6 +260,7 @@
     "remove": "Remove",
     "watch": "Check for new releases",
     "watchHint": "Series with an announced book are checked every day, unless checks are off.",
+    "guide": "The guide",
     "report": "A problem, an idea?",
     "reportHint": "Write to {{address}}: a message opens in your mail program, with the version of Armarius already written. Nothing is sent until you send it.",
     "reportWrite": "Write a message",
