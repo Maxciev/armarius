@@ -31,8 +31,8 @@
 //       (what the website's download box shows).
 //       --only publishes one system: the other one's lines in the two files are kept when they
 //       are of this version, so a Mac build made later joins a release already laid out.
-//       Linux (an AppImage and a Debian package) is laid out with --only linux alone: it is a
-//       trial, published with version 0.9.2 at the earliest (docs/AUDIT.md, session 72).
+//       Linux (an AppImage and a Debian package) is laid out with the two others from version
+//       0.9.2 on, as a trial (docs/AUDIT.md, session 72); for an older one, with --only linux alone.
 //       A system this release does not bring keeps, on the website, the download of the release
 //       before (downloads.json, with its own version); the updater is told nothing for it.
 //       --run takes the files from that run of the workflow instead of the tag's (a build
@@ -57,22 +57,19 @@
 // uploaded, committed or pushed by this script.
 
 import { execFileSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { appImageName, debName, installerName, layOut, macImageName, macUpdateName, SYSTEMS, usualSystems } from "./lay-out.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const SITE_URL = "https://armarius.app";
 const WORKFLOW = "release.yml";
 const SIGNED_ARTIFACT = "Armarius-signed";
 /** What the workflow keeps of a Mac build signed with the Developer ID and notarized. */
 const MAC_ARTIFACT = "Armarius-macos";
 /** What it keeps for Linux: the AppImage and the Debian package. */
 const LINUX_ARTIFACT = "Armarius-linux";
-const SYSTEMS = ["windows", "macos", "linux"];
-/** Published without being asked for by name. Linux is not: it is a trial until version 0.9.2. */
-const USUAL = ["windows", "macos"];
 /** The publisher written in Armarius's code signing certificates (Azure Artifact Signing). */
 const SIGNER = "CN=Alder'Hand";
 const BUNDLE_DIR = join(ROOT, "src-tauri/target/release/bundle/nsis");
@@ -107,13 +104,6 @@ if ("--notes" in options) fail("--notes is gone: the notes are written once, in 
 if (only !== undefined && !SYSTEMS.includes(only)) fail(`--only takes ${SYSTEMS.join(" or ")}`);
 if (runId !== undefined && !/^\d+$/.test(runId)) fail("--run takes the number of a run of the workflow (see gh run list --workflow release.yml)");
 
-const installerName = (v) => `Armarius_${v}_x64-setup.exe`;
-const macImageName = (v) => `Armarius_${v}_universal.dmg`;
-/** The application alone, packed: what the updater downloads on a Mac. */
-const macUpdateName = (v) => `Armarius_${v}_universal.app.tar.gz`;
-/** For Linux: the file that runs as it is, which the updater replaces, and the Debian package. */
-const appImageName = (v) => `Armarius_${v}_amd64.AppImage`;
-const debName = (v) => `Armarius_${v}_amd64.deb`;
 const readConf = () => JSON.parse(readFileSync(join(ROOT, "src-tauri/tauri.conf.json"), "utf8"));
 
 function needVersion() {
@@ -379,116 +369,6 @@ function downloadLinux(v, run, into) {
   return { appImage, deb };
 }
 
-// ---------- lay out the release ----------
-/** What a file of the release says today, when it is of this version; a new one otherwise. */
-function sameVersion(file, v, fresh) {
-  if (existsSync(file)) {
-    try {
-      const said = JSON.parse(readFileSync(file, "utf8"));
-      if (said.version === v) return said;
-    } catch {
-      // unreadable: written again
-    }
-  }
-  return fresh;
-}
-/**
- * The downloads of the release before, for the systems this one does not bring: each keeps its
- * file, marked with its own version and date, so that the website still offers it (a release for
- * Windows alone leaves the Mac application of the release before in its place). A file that is no
- * longer in the site is not kept.
- */
-function downloadsBefore(file, v, pieces) {
-  let before;
-  try {
-    before = JSON.parse(readFileSync(file, "utf8"));
-  } catch {
-    return {};
-  }
-  if (!before?.version || before.version === v) return {};
-  const kept = {};
-  for (const [system, download] of Object.entries(before.files ?? {})) {
-    if (pieces[system] || !download?.url) continue;
-    if (!existsSync(join(site, download.url))) {
-      console.log(`The ${system} download of ${before.version} is no longer in ${site}: the website will not offer it.`);
-      continue;
-    }
-    // its own version, when it was already kept from an earlier release
-    kept[system] = { version: before.version, date: before.date, ...download };
-  }
-  return kept;
-}
-
-/**
- * `pieces`: per system, the files to publish. Windows: { installer, signature }. macOS: { image,
- * update, signature } (the disk image a person downloads, the archive the updater downloads and
- * its signature). Linux: { appImage, appImageSignature, deb, debSignature } (each is what a person
- * downloads and what the updater does). A system that is not in `pieces` keeps its lines when the files are already of
- * this version. When they are of the release before, the website keeps that system's download
- * (downloads.json), and the updater is told nothing for it (latest.json): that file has one
- * version for every system, and an application told of this version with the files of the one
- * before would install itself again at each start. `signedBy`: who signed the code, written in
- * downloads.json for the website.
- */
-function layOut(v, pieces, notes, signedBy = null) {
-  const out = join(site, "releases");
-  const versionDir = join(out, v);
-  mkdirSync(versionDir, { recursive: true });
-  const now = new Date();
-  const latest = sameVersion(join(out, "latest.json"), v, { version: v, notes: "", pub_date: now.toISOString().replace(/\.\d{3}Z$/, "Z"), platforms: {} });
-  const before = downloadsBefore(join(out, "downloads.json"), v, pieces);
-  const downloads = sameVersion(join(out, "downloads.json"), v, { version: v, date: now.toISOString().slice(0, 10), files: before });
-  latest.notes = notes;
-  const path = (name) => `/releases/${v}/${name}`;
-  const keep = (file, name) => copyFileSync(file, join(versionDir, name));
-  const size = (name) => statSync(join(versionDir, name)).size;
-
-  if (pieces.windows) {
-    const name = installerName(v);
-    keep(pieces.windows.installer, name);
-    keep(pieces.windows.signature, `${name}.sig`);
-    latest.platforms["windows-x86_64"] = { signature: readFileSync(pieces.windows.signature, "utf8").trim(), url: `${SITE_URL}${path(name)}` };
-    downloads.files.windows = { url: path(name), size: size(name) };
-  }
-  if (pieces.macos) {
-    const image = macImageName(v);
-    const update = macUpdateName(v);
-    keep(pieces.macos.image, image);
-    keep(pieces.macos.update, update);
-    keep(pieces.macos.signature, `${update}.sig`);
-    // one application for both kinds of Mac
-    const entry = { signature: readFileSync(pieces.macos.signature, "utf8").trim(), url: `${SITE_URL}${path(update)}` };
-    latest.platforms["darwin-aarch64"] = entry;
-    latest.platforms["darwin-x86_64"] = entry;
-    downloads.files.macos = { url: path(image), size: size(image) };
-  }
-  if (pieces.linux) {
-    const { appImage, appImageSignature, deb, debSignature } = pieces.linux;
-    const entry = (file, signature, name) => {
-      keep(file, name);
-      keep(signature, `${name}.sig`);
-      return { signature: readFileSync(signature, "utf8").trim(), url: `${SITE_URL}${path(name)}` };
-    };
-    // The updater asks for the kind it was installed as, then for the system alone.
-    latest.platforms["linux-x86_64-appimage"] = entry(appImage, appImageSignature, appImageName(v));
-    latest.platforms["linux-x86_64-deb"] = entry(deb, debSignature, debName(v));
-    latest.platforms["linux-x86_64"] = latest.platforms["linux-x86_64-appimage"];
-    downloads.files.linux = { url: path(appImageName(v)), size: size(appImageName(v)), deb: { url: path(debName(v)), size: size(debName(v)) } };
-  }
-  // (Linux's files carry no publisher's signature: alone, they are signed by no one)
-  if (signedBy && (pieces.windows || pieces.macos)) downloads.signedBy = signedBy;
-
-  writeFileSync(join(out, "latest.json"), JSON.stringify(latest, null, 2) + "\n");
-  writeFileSync(join(out, "downloads.json"), JSON.stringify(downloads, null, 2) + "\n");
-
-  console.log(`
-Armarius ${v} is ready in ${versionDir} (${Object.keys(downloads.files)
-    .map((system) => (downloads.files[system].version ? `${system} stays at ${downloads.files[system].version}` : system))
-    .join(", ")})
-  latest.json and downloads.json written in ${out}
-Next, in ${site}: node build.mjs, and upload dist/ with FileZilla.`);
-}
-
 // ---------- commands ----------
 if (command === "prepare") {
   needVersion();
@@ -516,18 +396,18 @@ Its notes, from src/whatIsNew.json: node scripts/release.mjs notes ${version}`);
 } else if (command === "publish") {
   needVersion();
   needSite();
-  const wanted = only ? [only] : USUAL;
+  const wanted = only ? [only] : usualSystems(version);
   if (wanted.includes("windows") && process.platform !== "win32") fail("publish checks the installer's code signature with Windows: run it on Windows");
   const notes = updateNotes(version);
   const env = updateKeyEnv();
   const run = releaseRun(version);
-  // Without --only, Windows must be there and the Mac joins when the run built it.
+  // Without --only, Windows must be there; the Mac and Linux join when the run built them.
   const pieces = {};
   for (const system of wanted) {
     const why = unavailable(run, system);
     if (!why) pieces[system] = true;
     else if (only || system === "windows") fail(`${why}: ${run.url}`);
-    else console.log(`No Mac application in this release: ${why}. It can join later: node scripts/release.mjs publish ${version} --only macos --run <id>`);
+    else console.log(`Nothing for ${system} in this release: ${why}. It can join later: node scripts/release.mjs publish ${version} --only ${system} --run <id>`);
   }
   const work = join(tmpdir(), `armarius-publish-${process.pid}`);
   rmSync(work, { recursive: true, force: true });
@@ -559,7 +439,7 @@ Its notes, from src/whatIsNew.json: node scripts/release.mjs notes ${version}`);
       updateSign(deb, env);
       pieces.linux = { appImage, appImageSignature: `${appImage}.sig`, deb, debSignature: `${deb}.sig` };
     }
-    layOut(version, pieces, notes, "Alder'Hand");
+    layOut(site, version, pieces, notes, "Alder'Hand");
   } finally {
     rmSync(work, { recursive: true, force: true });
   }
@@ -572,6 +452,6 @@ Its notes, from src/whatIsNew.json: node scripts/release.mjs notes ${version}`);
   const installer = buildInstaller(version, { env, updaterArtifacts: true });
   const signatureFile = `${installer}.sig`;
   if (!existsSync(signatureFile)) fail(`no update signature next to the installer (${signatureFile})`);
-  layOut(version, { windows: { installer, signature: signatureFile } }, notes);
+  layOut(site, version, { windows: { installer, signature: signatureFile } }, notes);
   console.log("This installer has no code signature: Windows warns before installing it.");
 }
