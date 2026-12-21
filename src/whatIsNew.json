@@ -1,4 +1,24 @@
 {
+  "0.9.1": {
+    "en": [
+      "Five themes ready made, in Settings › Look: Printout, Neon quarter, Lines of light, Grimoire and Under the lamp.",
+      "The bookcases: each wood drawn again with a grain of its own, under one light; the buttons and a book's page as clear there as in the plain themes.",
+      "An e-reader's books, all shown in a table: add to the library the ones it does not have, or remove several from the e-reader at once.",
+      "Coming from calibre: Armarius names the custom columns it does not take in. They stay, untouched, in calibre's own file.",
+      "The 17 languages gone through page by page: words no longer cut, Arabic and Hebrew the right way round. Settings › Language and opening says which ones no speaker has read yet.",
+      "Less memory held on a dense screen; a click made just after scrolling is no longer lost.",
+      "What an update brings is shown once, here, and stays in Settings › About, beside the licences of everything Armarius ships with."
+    ],
+    "fr": [
+      "Cinq thèmes tout faits, dans Paramètres › Apparence : Listing, Quartier des néons, Lignes de lumière, Grimoire et Sous la lampe.",
+      "Les bibliothèques en bois : chaque bois redessiné avec son propre veinage, sous une seule lumière ; les boutons et la page d'un livre y sont aussi clairs que dans les thèmes simples.",
+      "Les livres d'une liseuse, tous montrés dans un tableau : ajoutez à la bibliothèque ceux qu'elle n'a pas, ou retirez-en plusieurs de la liseuse d'un coup.",
+      "En venant de calibre : Armarius nomme les colonnes personnalisées qu'il ne reprend pas. Elles restent, intactes, dans le fichier de calibre.",
+      "Les 17 langues parcourues page par page : plus de mots coupés, l'arabe et l'hébreu dans le bon sens. Paramètres › Langue et ouverture dit lesquelles n'ont pas encore été relues par quelqu'un qui les parle.",
+      "Moins de mémoire tenue sur un écran dense ; un clic fait juste après un défilement n'est plus perdu.",
+      "Ce qu'apporte une mise à jour est montré une fois, ici, et reste dans Paramètres › À propos, à côté des licences de tout ce qu'Armarius embarque."
+    ]
+  },
   "0.9.0": {
     "en": [
       "Beautiful, and for everyone: the pages redrawn, as clear in a small window as in a large one, with or without a mouse.",

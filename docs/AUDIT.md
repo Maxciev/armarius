@@ -1628,9 +1628,9 @@ The rules:
 | 60 | The run, whole (**done**, 2026-12-20) | `scripts/window-run.mjs`; the application where a cause is its own | nothing |
 | 61 | One look, the bookcase included (**done**, 2026-12-20) | `src/styles/` (controls, the bookcase, the scroll bars), `themes.ts`, `GroupGrid.tsx`, `EditDialog.tsx`, the Missing books page | nothing |
 | 62 | Every language looked at (**done**, 2026-12-21) | `src/locales/`, `src/styles/`, `window-run.mjs` (a run `words`), Settings › Language | 60, 61, 63, 64, 65, T |
-| 63 | Coming from calibre, said | `calibre.rs`, `folder/adopt.rs` (the plan), `AdoptResult.tsx`, Settings › My library, `src/locales/` | nothing |
+| 63 | Coming from calibre, said (**done**, 2026-12-20) | `calibre.rs`, `folder/adopt.rs` (the plan), `AdoptResult.tsx`, Settings › My library, `src/locales/` | nothing |
 | 64 | "What is new" (**done**, 2026-12-20) | `src/updates.ts`, `UpdateNotice.tsx`, a new `WhatIsNew.tsx`, Settings › About, `release.mjs`, `src/locales/` | nothing |
-| 65 | An e-reader's books, seen | `ReaderPage.tsx`, its styles, `src/selection.ts`, `device/` (what a reader holds), `src/locales/` | nothing |
+| 65 | An e-reader's books, seen (**done**, 2026-12-20) | `ReaderPage.tsx`, its styles, `src/selection.ts`, `device/` (what a reader holds), `src/locales/` | nothing |
 | 66 | Licences and notices (**done**, 2026-12-20) | a new script, Settings › About, the bundle (`tauri.conf.json`), the workflow | nothing |
 | 67 | The tests still missing (**done**, 2026-12-21) | new test files; `src/` where a rule is turned off | 61, 65 |
 | T | Five themes ready made (**done**, 2026-12-21) | `themes.ts`, `textures.ts`, `Looks.tsx`, Settings › Look, the themes' styles, `src/locales/` | 61 |
