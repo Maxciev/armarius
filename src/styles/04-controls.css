@@ -57,6 +57,11 @@ h1 {
   line-height: 1.15;
 }
 
+/* (the letters of Arabic join: set apart or drawn closer, the line that joins them breaks) */
+:root:lang(ar) :is(h1, h3, th) {
+  letter-spacing: normal;
+}
+
 h2 {
   font-size: var(--text-xxl);
 }

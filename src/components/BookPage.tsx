@@ -385,6 +385,8 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onChanged
   const b: Book = details.book;
   const cycle = cycleOf(b);
   const nf = new Intl.NumberFormat(i18n.language);
+  // ("EPUB · 1.2 MB", a menu’s title: read from the right where the page is)
+  const rtl = i18n.dir() === "rtl" ? "\u200f" : "";
   const stars = (b.rating ?? 0) / 2;
 
   const save = async () => {
@@ -934,7 +936,7 @@ export function BookPage({ lib, id, onBack, onOpenSeries, onOpenShelf, onChanged
                         aria-haspopup="menu"
                         aria-label={`${t("selection.more")} · ${f.format}`}
                         title={t("selection.more")}
-                        onClick={(e) => setMenu({ at: under(e), title: `${f.format} · ${fmtBytes(f.size)}`, items: fileMenu(f) })}
+                        onClick={(e) => setMenu({ at: under(e), title: `${rtl}${f.format} · ${fmtBytes(f.size)}`, items: fileMenu(f) })}
                       >
                         <span aria-hidden="true">⋯</span>
                       </button>

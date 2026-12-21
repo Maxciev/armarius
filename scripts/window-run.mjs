@@ -94,7 +94,7 @@
 //       What the program asks of the sources goes to that server for the whole run; the check for
 //       an update (the updater plugin, its own client) still asks armarius.app.
 //       The first step that fails takes the picture FAILED-<step>, writes why, and ends the run with
-//       the code 1. --skip names steps not to run (a fault already known), each said in run.md. A question the system asks (a box of its own) is answered with its first button.
+//       the code 1. --skip names steps not to run (a fault already known), each said in run.md. A question asked before something that cannot be taken back is answered yes.
 //       --theme light|dark|oak (or any theme's own name, "compose:walnut:green") opens every start
 //       in that theme; --size 900x600 makes the window that many CSS pixels inside once open
 //       (session 57: the pictures of a release in the three looks and at the smallest size).
@@ -158,6 +158,22 @@
 //       some ten seconds: touch nothing. A press is refused where Armarius's window is not under
 //       the point.
 //
+//   node scripts/window-run.mjs words --url <address of `pnpm dev`> --work <folder> [--from <libraries>] [--langs ar,he] [--only <states>] [--again no] [--pictures ar,he,ja,ru] [--theme <t>] [--ways <file>] [--workers 10]
+//       Every language looked at (session 62), in a headless Edge on the browser's stand-in for the
+//       Rust side: every control pressed once, each page, menu, dialog and message it opens looked
+//       at in each of the 17 languages, at 1,280 by 820 and at 900 by 600. Listed: a text cut where
+//       nothing says it, one that runs out of its box, two one over the other, a word cut in two, a
+//       string still in English, a {{…}} left bare, a line of Arabic or Hebrew set to the left; and
+//       the interface's strings never seen on the way. Before looking, the run finds a made-up fault
+//       of each kind, or stops. Without a library in public/dev, one is made from <from>/1000/library,
+//       which is only read. The states found are kept in <work>/ways.json (removed to press
+//       everything again), so that a run after a correction only looks. Written to <out>/words.md
+//       and words.json. See scripts/words.mjs.
+//
+//   node scripts/window-run.mjs words --work <folder> --from <libraries> [--out <folder>] [--langs ar,he] [--pictures ar,he]
+//       The same look in the application's own window, on a copy of <from>/1000: each language
+//       chosen in Settings › Language, then every page, menu and dialog that changes nothing.
+//
 // Common options: --app <Armarius.exe> (default: the one `build` makes), --port N (9232),
 // --browser-args "<arguments>" added to WebView2's after the debugging port (to try one),
 // --lang <code> (one of src/locales/: en, fr, de, ar, he, ja…) every start in that language, as
@@ -175,6 +191,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { wordsInBrowser, wordsInWindow } from "./words.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const TAURI = join(ROOT, "src-tauri");
@@ -201,7 +218,7 @@ function parse(argv) {
 
 function usage(why) {
   if (why) console.error(why);
-  console.error("usage: node scripts/window-run.mjs build | prepare | time | pages | adopt | first | memory | drag | sharp  (the head of this file says how)");
+  console.error("usage: node scripts/window-run.mjs build | prepare | time | pages | adopt | first | memory | drag | sharp | words  (the head of this file says how)");
   process.exit(2);
 }
 
@@ -1352,7 +1369,7 @@ async function pages(options) {
     while (Date.now() - started < timeout) {
       if (await page.eval(`(async () => !!(await (${expression})))()`).catch(() => false)) return true;
       if (Date.now() - looked > 2000) {
-        answerDialogs();
+        await answerDialogs();
         looked = Date.now();
       }
       await sleep(150);
@@ -1365,7 +1382,19 @@ async function pages(options) {
    * button (Yes, OK) through Windows' UI Automation, and noted.
    */
   const dialogs = [];
-  const answerDialogs = () => {
+  const answerDialogs = async () => {
+    // (since the window draws its questions itself, `Confirming.tsx`, its yes pressed there; the
+    // system's box is left for a window that draws nothing)
+    const own = await page
+      .eval(
+        `(() => { const box = document.querySelector(".confirming"); if (!box) return null; const yes = box.querySelector("[data-yes]"); const said = { text: [...box.querySelectorAll("h2, p")].map((p) => p.textContent).join(" "), pressed: yes.textContent, buttons: [...box.querySelectorAll("button")].map((b) => b.textContent).join(" / ") }; yes.click(); return said; })()`,
+      )
+      .catch(() => null);
+    if (own) {
+      dialogs.push(own);
+      console.log(`\n  a question of the window, answered "${own.pressed}" (${own.buttons}): ${own.text}`);
+      return;
+    }
     const script = `
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 $A = [System.Windows.Automation.AutomationElement]
@@ -1847,7 +1876,7 @@ ConvertTo-Json -Compress @($out)`;
       throw new Error(`the press on “${words.text("rename.apply")}” set nothing going; the page received: ${(await page.eval(`${W}.received.join(", ")`)) || "nothing"}`);
     const received = await page.eval(`${W}.received.join(", ")`);
     while (stillPlain() !== still.length && Date.now() - renaming < 120_000) {
-      answerDialogs();
+      await answerDialogs();
       await sleep(300);
     }
     if (!(await until(`${W}.find(".said-place .toast", ${JSON.stringify(words.like("gesture.rename"))})`, 30_000)))
@@ -1950,7 +1979,7 @@ ConvertTo-Json -Compress @($out)`;
     const sent = () => filesIn(reader).filter((f) => !held.has(f) && !f.includes(`${join(reader, ".kobo")}`));
     const waited = Date.now();
     while (!sent().length && Date.now() - waited < 120_000) {
-      answerDialogs();
+      await answerDialogs();
       await sleep(500);
     }
     if (!sent().length) throw new Error(`no file came into the reader's folder in two minutes (messages: ${JSON.stringify(await page.eval(`${W}.toasts()`))})`);
@@ -2893,4 +2922,14 @@ else if (command === "first") await first(options);
 else if (command === "memory") await memory(options);
 else if (command === "drag") await drag(options);
 else if (command === "sharp") await sharpCheck(options);
-else usage();
+else if (command === "words") {
+  if (!options.work && !options.out) usage("--work is needed");
+  if (options.url) await wordsInBrowser(options, { Port, Page, sleep, root: ROOT });
+  else {
+    if (!options.work) usage("--work is needed");
+    NETWORK = false;
+    const from = libraryPlace(options.from ?? options.work, 1000);
+    if (!existsSync(join(from.data, "config.json"))) usage(`no data folder for 1000 books in ${options.from ?? options.work}: run "prepare --books 1000" first`);
+    await wordsInWindow(options, { start, stop, untilLoaded, sizeWindow, sleep, root: ROOT, app: resolve(options.app ?? DEFAULT_APP), port: Number(options.port ?? 9232), from });
+  }
+} else usage();

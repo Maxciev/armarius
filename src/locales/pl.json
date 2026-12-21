@@ -467,6 +467,7 @@
         "cover": "Obraz jeden raz, rozciągnięty na całe tło; jego krawędzie mogą zostać przycięte."
       }
     },
+    "languageUnread": "Przetłumaczone przez maszynę, jeszcze nieprzeczytane przez osobę znającą ten język.",
     "opening": "Strona po otwarciu",
     "openingWays": {
       "reading": "Start, gdy czytasz książkę",

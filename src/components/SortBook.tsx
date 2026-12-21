@@ -325,9 +325,7 @@ export function SortBook({ decision: d, choice, position, total, currentThumb, o
           <h2 id="t-book">
             <bdi>{title}</bdi>
           </h2>
-          <p>
-            <bdi>{subtitle}</bdi>
-          </p>
+          <p>{subtitle}</p>
           <div className="pills">
             {d.current.formats.map((f) => (
               <span key={f} className="pill">
@@ -344,9 +342,7 @@ export function SortBook({ decision: d, choice, position, total, currentThumb, o
           <h3 id="t-flags">{t("sort.alerts")}</h3>
           <ul>
             {d.flags.map((f, i) => (
-              <li key={i}>
-                <bdi>{renderMessage(t, f)}</bdi>
-              </li>
+              <li key={i}>{renderMessage(t, f)}</li>
             ))}
           </ul>
         </section>
@@ -355,9 +351,7 @@ export function SortBook({ decision: d, choice, position, total, currentThumb, o
       {d.titleQuestion ? (
         <section className="panel" aria-labelledby="t-titleq">
           <h3 id="t-titleq">{t("sort.titleQuestion")}</h3>
-          <p className="muted">
-            <bdi>{renderMessage(t, d.titleQuestion.reason)}</bdi>
-          </p>
+          <p className="muted">{renderMessage(t, d.titleQuestion.reason)}</p>
           <div className="title-options" role="radiogroup" aria-labelledby="t-titleq">
             {d.titleQuestion.options.map((o) => (
               <label key={o.title} className="title-option">
@@ -430,7 +424,7 @@ export function SortBook({ decision: d, choice, position, total, currentThumb, o
                       {r.source ? (
                         <span className="change-source small">
                           <span className="sr-only">{t("sort.source")} </span>
-                          <bdi>{r.source}</bdi>
+                          {r.source}
                         </span>
                       ) : null}
                       {r.key === "comments" && p.commentsHtml ? (
@@ -624,7 +618,7 @@ export function SortBook({ decision: d, choice, position, total, currentThumb, o
           <ul className="sort-notes">
             {d.notes.map((n, i) => (
               <li key={i} className="muted">
-                <bdi>{renderMessage(t, n)}</bdi>
+                {renderMessage(t, n)}
               </li>
             ))}
           </ul>

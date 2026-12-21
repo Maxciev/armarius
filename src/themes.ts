@@ -73,13 +73,14 @@ export interface ThemeMarks {
 /** The typefaces a theme may give the interface or its titles: those every system has, or Armarius ships. */
 export type Face = "system" | "serif" | "mono" | "garamond" | "caslon" | "hyperlegible" | "chakra";
 export const FACES: Face[] = ["system", "serif", "mono", "garamond", "caslon", "hyperlegible", "chakra"];
+// (each ends with the system's own, which draws Chinese, Japanese, Korean, Arabic and Hebrew)
 const FACE_STACK: Record<Face, string> = {
   system: `"Segoe UI", system-ui, -apple-system, "Helvetica Neue", sans-serif`,
-  serif: `"Literata", Georgia, "Times New Roman", serif`,
+  serif: `"Literata", Georgia, "Segoe UI", system-ui, -apple-system, "Helvetica Neue", sans-serif`,
   mono: `"Cascadia Mono", "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", ui-monospace, monospace`,
   // (of the typefaces shipped for reading: read when a theme that has them is chosen, `facesOf`)
-  garamond: `"EB Garamond", "Literata", Georgia, "Times New Roman", serif`,
-  caslon: `"Libre Caslon Text", "Literata", Georgia, "Times New Roman", serif`,
+  garamond: `"EB Garamond", "Literata", Georgia, "Segoe UI", system-ui, -apple-system, "Helvetica Neue", sans-serif`,
+  caslon: `"Libre Caslon Text", "Literata", Georgia, "Segoe UI", system-ui, -apple-system, "Helvetica Neue", sans-serif`,
   hyperlegible: `"Atkinson Hyperlegible Next", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", sans-serif`,
   // (a technical face, its corners cut: Latin and Vietnamese. Greek and Cyrillic go to the squarest the
   // system has, the other scripts to its own. Read when a theme that has it is chosen, `displayFonts.ts`)

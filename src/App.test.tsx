@@ -721,7 +721,7 @@ describe("what happened, in one list", () => {
     await user.click(screen.getByRole("button", { name: "Add books…" }));
     const banner = await waitFor(() => container.querySelector<HTMLElement>(".add-result")!);
     expect(banner.textContent).toMatch(/1 book added to your library/);
-    expect(banner.textContent).toMatch(/b\.epub: already there as “Book 002”/);
+    expect(banner.textContent).toMatch(/b\.epub\u2069: already there as “\u2068Book 002\u2069”/);
     expect(container.querySelector(".toast")).toBeNull();
     const list = await messages(user);
     expect(within(list).getByText("1 book added to your library.")).toBeTruthy();

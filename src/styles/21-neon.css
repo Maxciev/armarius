@@ -604,3 +604,15 @@
     }
   }
 }
+
+/* (a sign drawn in SVG keeps the theme's colour there: the yellow of the page open is lost on white) */
+@media (forced-colors: active) {
+  :root[data-dress="street"] .nav-icon {
+    color: CanvasText;
+  }
+}
+
+/* (the letters of Arabic are joined: nothing this dress sets apart is set apart there) */
+:root[data-dress="street"]:lang(ar) * {
+  letter-spacing: normal !important;
+}

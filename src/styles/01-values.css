@@ -47,10 +47,10 @@
   /* The interface's typeface is the system's own, asked for by name: Segoe UI on Windows,
      San Francisco on a Mac, the desktop's on Linux. Nothing to ship, every script of the 17
      languages covered. The titles are in Literata at 600, shipped (main.tsx): the same on the
-     three systems; Chinese, Japanese, Korean, Arabic and Hebrew, which it does not draw, keep
-     the system's. */
+     three systems; Chinese, Japanese, Korean, Arabic and Hebrew, which it does not draw, take
+     the interface's (no "Times New Roman" nor serif here: they draw these in a book's typeface). */
   --font-ui: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", sans-serif;
-  --font-title: "Literata", Georgia, "Times New Roman", serif;
+  --font-title: "Literata", Georgia, "Segoe UI", system-ui, -apple-system, "Helvetica Neue", sans-serif;
   --font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
 
   /* seven sizes of text, and two of titles */

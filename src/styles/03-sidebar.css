@@ -72,6 +72,18 @@
   font: inherit;
   color: var(--ink);
   width: 100%;
+  text-overflow: ellipsis;
+}
+/* (what can be searched, said in full in every language: "Название, автор, серия…") */
+.sidebar .search {
+  gap: var(--space-3);
+  padding-inline: var(--space-4);
+}
+.search input::placeholder {
+  font-size: var(--text-m);
+}
+:root:lang(ja) .search input::placeholder {
+  font-size: var(--text-s);
 }
 
 .nav {

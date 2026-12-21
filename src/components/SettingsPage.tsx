@@ -13,6 +13,7 @@ import { errorMessage } from "../library";
 import { say, sayFailed } from "../messages";
 import { faultActions } from "../faults";
 import { LANGUAGES } from "../i18n";
+import { READ_BY_A_SPEAKER } from "../languages";
 import { OPENINGS, keepOpening, readOpening } from "../useHomePage";
 import { addCustomTheme, composition, removeCustomTheme, storedCustomThemes, themeFile, type Theme } from "../theme";
 import { LEGACY_ID, keptWallpapers, removeWallpaper, wallpaperUrl, wallpapersReady } from "../wallpapers";
@@ -844,6 +845,7 @@ function LanguagePart() {
             ))}
           </select>
         </label>
+        {READ_BY_A_SPEAKER.includes(i18n.language) ? null : <p className="muted">{t("settings.languageUnread")}</p>}
       </section>
       {/* the page Armarius opens on: the home page while a book is being read, or one of the two for good (kept on this computer) */}
       <section className="panel settings" aria-labelledby="t-opening">
