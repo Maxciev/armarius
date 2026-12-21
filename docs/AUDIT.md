@@ -1861,6 +1861,18 @@ As session 57, each step on the maintainer's word: `window-run time`, `memory` a
 
 **Tried by the maintainer the same day**, on the real library, with the installer of `292f696`: 1 to 4, 6, 7, 9 and 10 good (the e-reader's table takes a moment to load; the light stays as built); 8 later; **5 not**: 1,123 MB on one pass over the wall, 934 on the other. Asked for: Neon quarter named Night City, Printout named the light terminal, Under the lamp taken out, the black ring of the dark theme mended, and the button of Night City's column given to light and dark, and to the two terminals. All five are in the next build.
 
+**Done on 2026-12-21, but for the publishing** (the journal, "Version 0.9.1, built here"): the code is in `main` (pull request 135, `500dc36`), measured against 0.9.0 and looked at; nothing is tagged, signed or published. A run had sent a made-up book to the maintainer's own Kobo, twice: one file, `Armarius/Brandon Sanderson/1- The Final Empire - Brandon Sanderson.kepub.epub`, and two lines in `Armarius/armarius.json`. The maintainer took it off by hand (deleting the file is enough: Armarius forgets the lines of a file that is gone); the run now refuses when a real e-reader is plugged in.
+
+**What is left, by the maintainer's hand, in this order:**
+
+1. Try the last installer, `D:\Armarius\work\s68\installer\` (its list beside it): the memory first. Say whether the name "Night City", also a city of the Cyberpunk games, stays.
+2. The tag, on the code that was checked, not on what `main` has become: `git tag v0.9.1 500dc36`, then `git push origin v0.9.1`. This starts the signed builds, for Windows and the Mac.
+3. The build's number: `gh run list --workflow release.yml --limit 1`. Wait for it to be green (some 30 minutes).
+4. Try its Windows installer: `gh run download <run> -n Armarius-signed -D D:\Armarius\work\s68\signed`.
+5. Sign for the updater and lay out the website: `& "D:\Armarius\work\s68\release\publish-0.9.1.ps1" -Run <run>` (it asks for the update key's password; if this session's worktree is gone, add `-Repo` and a checkout of `v0.9.1`). The website's line (`featuresLead`) is proposed in the journal: to be put in `locales/en.json` and `fr.json` before.
+6. Upload the whole of `D:\Armarius\armarius-site\dist` with FileZilla: from then on 0.9.0 offers the update.
+7. Look: armarius.app shows 0.9.1, and an installed 0.9.0 updates itself. Then the call for testers, in the journal.
+
 ### L. Linux built
 
 As described under version 0.8 ("L. Linux built"), started alone once 0.9.1 is published. Two things more: the budgets at 10,000 books run on Ubuntu at every push to `main`, as the Rust tests do; the AppImage is started in the workflow (a screen made for it), and a picture of its first page is kept, so that the window has been seen once on WebKit before session 69 begins.

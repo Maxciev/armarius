@@ -50,20 +50,20 @@ The budgets, at 100,000 made-up books on the maintainer's computer. The figures 
 | One letter typed, to its list drawn | 200 ms | 285 ms | holds since session 43: 71 to 75 ms (the first letter is no longer waited for) |
 | A word's last key, to its list drawn | 250 ms | 167 ms | holds; 28 to 30 ms since session 43, whose run no longer counts its own 150 ms after the last key |
 | Each letter shown in the box | 33 ms | 12 ms | holds |
-| A book marked read, to its mark drawn | 100 ms | 104 ms | on the line |
+| A book marked read, to its mark drawn | 100 ms | 104 ms | holds in 0.9.1: 64 to 78 ms |
 | A book changed, its gesture noted | 20 ms | 5.6 ms | holds |
 | A page of series, authors or tags | 50 ms | 32 ms at most | holds |
 | The wall grouped / the first time after a change | 50 ms | 17 / 49 to 71 ms | holds, but the first time |
 | The wall and the table scrolled, frames over 50 ms late | none | none | holds |
 | The page's process, once open | 150 MB | 48 MB | holds |
 | The program, the Rust side, once open | 100 MB (new) | 394 MB; 51 MB since session 44, 60 MB after a first reading | holds since session 44 |
-| The program and WebView2, the whole wall scrolled (the Task Manager's group; `window-run memory`) | 700 MB (new) | 953 MB at 1,000 books, 1,178 at 10,000 (1,560 seen on the real library of 1,846) | holds since session 46b on a 1× screen: 445 and 632 MB; 605 at 1,000 books on a 2× screen (the real library there: 798, the maintainer's Task Manager; 834.6 on the first 0.9.0 built here, 2026-12-20, over the budget); on a 2× screen the sharp covers of session 54 add some 60 MB at the wall's end and 100 back at its top, at 1,000 books each looked at, nearly nothing scrolled through fast; **since session 59 on the 2× screen too**: 418 MB at 1,000 books, 468 at 10,000, each screen looked at (measured without the copies DevTools kept of every cover, which had swollen the figures since session 46b; the real library: the maintainer's word) |
+| The program and WebView2, the whole wall scrolled (the Task Manager's group; `window-run memory`) | 700 MB (new) | 953 MB at 1,000 books, 1,178 at 10,000 (1,560 seen on the real library of 1,846) | holds since session 46b on a 1× screen: 445 and 632 MB; 605 at 1,000 books on a 2× screen (the real library there: 798, the maintainer's Task Manager; 834.6 on the first 0.9.0 built here, 2026-12-20, over the budget); on a 2× screen the sharp covers of session 54 add some 60 MB at the wall's end and 100 back at its top, at 1,000 books each looked at, nearly nothing scrolled through fast; **since session 59 on the 2× screen too**: 418 MB at 1,000 books, 468 at 10,000, each screen looked at (measured without the copies DevTools kept of every cover, which had swollen the figures since session 46b; the real library: the maintainer's word). **In a window as large as the laptop's screen (session 68), at rest yes, 387 to 471 MB; for a moment no**: up to 719 in light oak and 795 in The Grid, given back within 30 s |
 | The folder read for the first time: the wall shown | 4 min | 2.4 min | holds |
 | … every cover made too | 4 min | 7.0 min | does not; see below |
 | The reading after an update | no longer than the first | 1.1 times | does not, by 47 s |
 
-- **The window's group on a dense screen** holds on the made-up libraries since session 59 (the GPU's bound at 32 MB): whether it holds on the maintainer's library, where it was 835 MB, is theirs to say.
-- A book marked read is on its line (104 ms for 100), and the wall grouped is over its own the first time after a change: both are measured again when 0.9.1 is published (68), and get a session only if they do not hold then.
+- **The window's group on a dense screen** holds at rest on the made-up libraries, not at its highest: up to 795 MB for a moment as the wall scrolls (session 68), the GPU process's, as in 0.9.0. The maintainer read 1,123 and 934 MB on their library with a build that kept every theme's textures, since mended: they say what it is now.
+- A book marked read holds: 75 to 78 ms in light in 0.9.1, 64 to 71 in light oak. The wall grouped is over its own the first time after a change; it was not timed for 0.9.1, `window-run time` not doing it.
 - **The first reading's budget, to decide.** The wall is shown, and can be used, in 2.4 minutes; the covers come after. Proposed: the budget is the wall shown, and no session is spent on the rest before 1.0. Until the maintainer says so, the line above stands as "does not".
 - The first frame has the theme's colours and not its textures, nor the size of the interface: they come with the script.
 
@@ -92,7 +92,7 @@ This is way C of three the audit weighed ("Three ways, weighed"), chosen by the 
 
 ### Version 0.9.1: finished
 
-What 0.9.0 left, where people look: the sessions 59 to 67, T and W of the [audit](AUDIT.md), done on 2026-12-20 and 21. To be published (68), on the maintainer's word.
+What 0.9.0 left, where people look: the sessions 59 to 67, T and W of the [audit](AUDIT.md), done on 2026-12-20 and 21. Merged on 2026-12-21; to be published (68), on the maintainer's word: the steps are in the audit, "68".
 
 ### Version 0.9.2: three systems
 
