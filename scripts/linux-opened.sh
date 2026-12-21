@@ -25,8 +25,8 @@ window() { python3 "$here/linux-window.py" "$@"; }
 desktop-file-validate /usr/share/applications/Armarius.desktop
 cat /usr/share/applications/Armarius.desktop
 for format in epub kepub kepub.epub mobi azw azw3 kfx fb2 lit djvu cbz cbr; do
-  touch "$work/none.$format"
-  # (by its name alone: the files made here are empty)
+  echo "nothing" > "$work/none.$format"
+  # (by its name alone: there is no book in the files made here)
   type=$(gio info -a standard::fast-content-type "$work/none.$format" | sed -n 's/.*fast-content-type: //p')
   opens=$(xdg-mime query default "$type")
   echo ".$format is $type, opened with ${opens:-nothing}"

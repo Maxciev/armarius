@@ -2184,6 +2184,38 @@ fn programs_of_the_computer() {
     }
 }
 
+/// What an AppImage set in its own environment, taken out of it: for each variable that names a
+/// folder of `appdir`, what is left of it once those folders are gone, or nothing.
+#[cfg(any(target_os = "linux", test))]
+fn without_the_appimage(variables: impl IntoIterator<Item = (String, String)>, appdir: &str) -> Vec<(String, Option<String>)> {
+    let own = |folder: &str| folder.strip_prefix(appdir).is_some_and(|rest| rest.is_empty() || rest.starts_with('/'));
+    variables
+        .into_iter()
+        .filter(|(_, value)| value.split(':').any(own))
+        .map(|(name, value)| {
+            let left: Vec<&str> = value.split(':').filter(|folder| !folder.is_empty() && !own(folder)).collect();
+            (name, (!left.is_empty()).then(|| left.join(":")))
+        })
+        .collect()
+}
+
+/// Before Armarius starts again after its update: the new AppImage is started by this one, and
+/// must not be given this one's libraries. The first thing it runs is the computer's own `env`,
+/// which on Ubuntu 26.04 then refused to start: the update was in place, and Armarius was gone
+/// (seen in the workflow, 2026-12-21).
+#[cfg(target_os = "linux")]
+fn leave_the_appimage() {
+    let Ok(appdir) = std::env::var("APPDIR") else { return };
+    let variables = std::env::vars_os().filter_map(|(name, value)| Some((name.into_string().ok()?, value.into_string().ok()?)));
+    for (name, left) in without_the_appimage(variables, &appdir) {
+        // SAFETY: called as the program ends, its windows closed and its work stopped.
+        match left {
+            Some(left) => unsafe { std::env::set_var(name, left) },
+            None => unsafe { std::env::remove_var(name) },
+        }
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 // (only registered outside development: see `run`)
 #[cfg(debug_assertions)]
@@ -2404,6 +2436,11 @@ pub fn run() {
                     let _ = app.emit("open-files", ());
                 }
             }
+            // (what starts Armarius again, when it is to be, comes right after this event)
+            #[cfg(target_os = "linux")]
+            if matches!(event, tauri::RunEvent::Exit) {
+                leave_the_appimage();
+            }
             #[cfg(not(target_os = "macos"))]
             let _ = (app, event);
         });
@@ -2417,6 +2454,24 @@ mod tests {
     use std::future::Future;
     use std::sync::mpsc;
     use std::task::{Context, Poll, Waker};
+
+    /// The variables as AppImage's tools set them (its `AppRun`), the computer's own put after.
+    #[test]
+    fn a_program_started_by_the_appimage_is_given_none_of_its_folders() {
+        let appdir = "/tmp/.mount_ArmariogFGpf";
+        let set = [
+            ("PATH", "/tmp/.mount_ArmariogFGpf/usr/bin/:/tmp/.mount_ArmariogFGpf/sbin/:/usr/local/bin:/usr/bin"),
+            ("LD_LIBRARY_PATH", "/tmp/.mount_ArmariogFGpf/usr/lib/:/tmp/.mount_ArmariogFGpf/lib64/:"),
+            ("GTK_PATH", "/tmp/.mount_ArmariogFGpf//usr/lib/gtk-3.0:/usr/lib64/gtk-3.0"),
+            ("APPDIR", appdir),
+            ("APPIMAGE", "/home/ada/Armarius.AppImage"),
+            ("HOME", "/home/ada"),
+            ("ELSEWHERE", "/tmp/.mount_ArmariogFGpf2/usr:/x"),
+        ];
+        let left = super::without_the_appimage(set.map(|(name, value)| (name.to_string(), value.to_string())), appdir);
+        let said: Vec<(&str, Option<&str>)> = left.iter().map(|(name, value)| (name.as_str(), value.as_deref())).collect();
+        assert_eq!(said, [("PATH", Some("/usr/local/bin:/usr/bin")), ("LD_LIBRARY_PATH", None), ("GTK_PATH", Some("/usr/lib64/gtk-3.0")), ("APPDIR", None)]);
+    }
 
     #[test]
     fn what_takes_too_long_is_told_after_and_what_does_not_is_given_at_once() {
