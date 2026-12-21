@@ -5,7 +5,7 @@ import { ReaderDots, readerLabel } from "../readers";
 import { cycleOf, fmtIndex, thumbUrl, year } from "../library";
 import { itemProps, menuPoint, type ListHandlers, type ListPlace, type Point } from "../bookList";
 import { pressBook } from "../dragging";
-import { useSharp } from "../sharp";
+import { sharpLost, useSharp } from "../sharp";
 
 interface Props {
   /** Where the thumbnail is; or `src`, the thumbnail's address already made. */
@@ -41,7 +41,8 @@ export function defaultSubtitle(book: Book): string {
 export const BookCard = memo(function BookCard({ lib, src: given, book, subtitle, badge, dotColor, onOpen, onMenu, index, tabStop, chosen, handlers, pickable }: Props) {
   const { t } = useTranslation();
   // a thumbnail not made yet (they are made after the library opens) shows the title until its
-  // address changes, once it is made; a sharp picture that cannot be shown leaves the first one
+  // address changes, once it is made; a sharp picture that cannot be shown leaves the first one,
+  // and is asked for again (its file gone: see `sharpLost`)
   const [failed, setFailed] = useState<string | null>(null);
   const plain = given !== undefined ? given : lib ? thumbUrl(lib, book) : null;
   // drawn taller than its thumbnail (a screen of 2×, a large size): a sharp picture in its place, once made
@@ -79,7 +80,11 @@ export const BookCard = memo(function BookCard({ lib, src: given, book, subtitle
         .join("\n")}
     >
       <span className="cover" ref={coverRef}>
-        {src && failed !== src ? <img src={src} alt="" loading="lazy" decoding="async" draggable={false} onError={() => setFailed(src)} /> : <span className="cover-missing">{book.title}</span>}
+        {src && failed !== src ? (
+          <img src={src} alt="" loading="lazy" decoding="async" draggable={false} onError={() => (src === sharp && plain && sharpLost(plain, src)) || setFailed(src)} />
+        ) : (
+          <span className="cover-missing">{book.title}</span>
+        )}
         {badge ? <span className="badge">{badge}</span> : null}
         {pickable ? (
           <span className="pick" data-pick="" aria-hidden="true">

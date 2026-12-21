@@ -58,12 +58,12 @@ The budgets, at 100,000 made-up books on the maintainer's computer. The figures 
 | The wall and the table scrolled, frames over 50 ms late | none | none | holds |
 | The page's process, once open | 150 MB | 48 MB | holds |
 | The program, the Rust side, once open | 100 MB (new) | 394 MB; 51 MB since session 44, 60 MB after a first reading | holds since session 44 |
-| The program and WebView2, the whole wall scrolled (the Task Manager's group; `window-run memory`) | 700 MB (new) | 953 MB at 1,000 books, 1,178 at 10,000 (1,560 seen on the real library of 1,846) | holds since session 46b on a 1× screen: 445 and 632 MB; 605 at 1,000 books on a 2× screen (the real library there: 798, the maintainer's Task Manager; 834.6 on the first 0.9.0 built here, 2026-12-20, over the budget); on a 2× screen the sharp covers of session 54 add some 60 MB at the wall's end and 100 back at its top, at 1,000 books each looked at, nearly nothing scrolled through fast |
+| The program and WebView2, the whole wall scrolled (the Task Manager's group; `window-run memory`) | 700 MB (new) | 953 MB at 1,000 books, 1,178 at 10,000 (1,560 seen on the real library of 1,846) | holds since session 46b on a 1× screen: 445 and 632 MB; 605 at 1,000 books on a 2× screen (the real library there: 798, the maintainer's Task Manager; 834.6 on the first 0.9.0 built here, 2026-12-20, over the budget); on a 2× screen the sharp covers of session 54 add some 60 MB at the wall's end and 100 back at its top, at 1,000 books each looked at, nearly nothing scrolled through fast; **since session 59 on the 2× screen too**: 418 MB at 1,000 books, 468 at 10,000, each screen looked at (measured without the copies DevTools kept of every cover, which had swollen the figures since session 46b; the real library: the maintainer's word) |
 | The folder read for the first time: the wall shown | 4 min | 2.4 min | holds |
 | … every cover made too | 4 min | 7.0 min | does not; see below |
 | The reading after an update | no longer than the first | 1.1 times | does not, by 47 s |
 
-- **The window's group on a dense screen** is the one budget a person can see that does not hold: 835 MB on the maintainer's library, for 700. Session 59.
+- **The window's group on a dense screen** holds on the made-up libraries since session 59 (the GPU's bound at 32 MB): whether it holds on the maintainer's library, where it was 835 MB, is theirs to say.
 - A book marked read is on its line (104 ms for 100), and the wall grouped is over its own the first time after a change: both are measured again when 0.9.1 is published (68), and get a session only if they do not hold then.
 - **The first reading's budget, to decide.** The wall is shown, and can be used, in 2.4 minutes; the covers come after. Proposed: the budget is the wall shown, and no session is spent on the rest before 1.0. Until the maintainer says so, the line above stands as "does not".
 - The first frame has the theme's colours and not its textures, nor the size of the interface: they come with the script.
@@ -95,7 +95,6 @@ This is way C of three the audit weighed ("Three ways, weighed"), chosen by the 
 
 What 0.9.0 leaves, where people look. The sessions are in the [audit](AUDIT.md); seven of them can run side by side.
 
-1. **Fast where it is seen**: the window's group within 700 MB on a dense screen (59).
 4. **Every language looked at**, the 17, right to left included; those no speaker has read say so (62).
 6. **Under it**: the tests still missing (67).
 7. **More to look at**: five themes ready made, under names of Armarius's own (T); the woods drawn again, every shadow under one light (W).

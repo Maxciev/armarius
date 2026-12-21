@@ -118,7 +118,7 @@
 //       after “Use this folder”, a picture at each step; <out>/first.md. More than three clicks,
 //       or a step that never comes, ends the run with the code 1.
 //
-//   node scripts/window-run.mjs memory --work <folder> [--books 1000] [--runs 3] [--step 150] [--dump 1] [--at <x,y>]
+//   node scripts/window-run.mjs memory --work <folder> [--books 1000] [--runs 3] [--step 150] [--dump 1] [--at <x,y>] [--no-sharp] [--gc]
 //       What the program and its WebView2 processes hold (private working sets: the Task
 //       Manager's "Memory" of the group Armarius is their sum) once open, once the whole wall
 //       was scrolled to its end a screen at a time, each screen's covers drawn before the next
@@ -130,6 +130,12 @@
 //       their parts). --at moves the window to that point of the screen once open, as `drag` does
 //       (the covers of a 2× screen are drawn twice as large each way). (Version 0.8.1: 1,560 MB after the wall of 1,846 books, most of it the GPU's
 //       cache of covers drawn, which `time` measures only once open.)
+//       --step 1500 looks at each screen 1.5 s (session 59's measure: each screen's covers made sharp).
+//       The page's Network domain stays off: on, DevTools keeps the body of every cover loaded in the
+//       page's process, which a person's window does not (session 59: it was most of what the page's
+//       process seemed to gain since session 46b). --no-sharp: no sharp cover asked (`covers_sharp`
+//       answers nothing). --gc: 30 s later, the page's garbage collected (V8's and Blink's), and
+//       measured again: what is only garbage not yet collected goes, what something holds stays.
 //
 //   node scripts/window-run.mjs sharp --work <folder> [--books 1000] [--at <x,y>]
 //       Sharp covers (session 54): at each size of Settings (the wall's density), then a screen
@@ -185,7 +191,7 @@ function parse(argv) {
     const name = rest[i];
     if (!name.startsWith("--")) usage(`unexpected "${name}"`);
     const key = name.slice(2);
-    if (key === "small-covers" || key === "home") options[key] = true;
+    if (key === "small-covers" || key === "home" || key === "no-sharp" || key === "gc") options[key] = true;
     else if (i + 1 < rest.length) options[key] = rest[++i];
     else usage(`${name} needs a value`);
   }
@@ -380,13 +386,22 @@ let GROUP = null;
 let AT = null;
 /** The theme every start opens in (`pages --theme`), or null: the one the data folder's window kept. */
 let THEME = null;
+/** `memory --no-sharp`: the page asks for no sharp cover (session 59's trial, with them and without). */
+let NO_SHARP = false;
+/**
+ * Whether the page's Network domain is on (the bytes and hosts of `time`). `memory` turns it off:
+ * with it on, DevTools keeps the body of every response for `Network.getResponseBody`, every cover
+ * the wall loads among them, in the page's own process (partition_alloc's "buffer", some 40 kB a
+ * cover, up to some 200 MB), which a person's window, no DevTools attached, does not (session 59).
+ */
+let NETWORK = true;
 /** The language every start opens in (`--lang`, one of src/locales/), or null: the one the window kept, else the system's. */
 let LANG = null;
 /** The version being run (`tauri.conf.json`), marked as seen before the page reads it. */
 const VERSION = JSON.parse(readFileSync(join(ROOT, "src-tauri", "tauri.conf.json"), "utf8")).version ?? null;
 
 /** What the page is given before its own script runs: marks of what is drawn, and helpers. */
-function probe(group, theme, lang, version) {
+function probe(group, theme, lang, version, noSharp) {
   /* global window, document, requestAnimationFrame */
   const W = (window.__windowRun = { marks: {}, longTasks: [], longFrames: [], keys: [], echoes: [] });
   // every start opens on the wall: the window remembers the table from one opening to the next,
@@ -402,6 +417,17 @@ function probe(group, theme, lang, version) {
   // this version already seen: a run's fresh WebView2 folder beside a library would otherwise
   // count as an update, and "What is new" would open over the wall (`whatIsNew.ts`)
   if (version) window.localStorage.setItem("armarius.version.seen", version);
+  // no sharp cover asked (`memory --no-sharp`): `covers_sharp` answers nothing, as in a window that
+  // makes none. Wrapped once Tauri's own script has set its bridge, before the page's script runs
+  if (noSharp) {
+    const wrap = () => {
+      const bridge = window.__TAURI_INTERNALS__;
+      if (!bridge?.invoke) return void setTimeout(wrap, 0);
+      const invoke = bridge.invoke.bind(bridge);
+      bridge.invoke = (command, args, options) => (command === "covers_sharp" ? Promise.resolve([]) : invoke(command, args, options));
+    };
+    wrap();
+  }
   /** In a frame's callback: the moment that frame has been drawn (the task after its painting). */
   const drawnNow = () =>
     new Promise((done) => {
@@ -558,9 +584,9 @@ async function start(app, place, port) {
         await Promise.all([
           page.send("Page.enable"),
           page.send("Page.addScriptToEvaluateOnNewDocument", {
-            source: `(${probe.toString()})(${JSON.stringify(GROUP)}, ${JSON.stringify(THEME)}, ${JSON.stringify(LANG)}, ${JSON.stringify(VERSION)})`,
+            source: `(${probe.toString()})(${JSON.stringify(GROUP)}, ${JSON.stringify(THEME)}, ${JSON.stringify(LANG)}, ${JSON.stringify(VERSION)}, ${NO_SHARP})`,
           }),
-          page.send("Network.enable"),
+          NETWORK ? page.send("Network.enable") : null,
           page.send("Runtime.enable"),
           page.send("Emulation.setFocusEmulationEnabled", { enabled: true }),
           page.send("Runtime.runIfWaitingForDebugger"),
@@ -2679,6 +2705,8 @@ async function memory(options) {
   const port = Number(options.port ?? 9232);
   const runs = Number(options.runs ?? 3);
   const step = Number(options.step ?? 150);
+  NO_SHARP = !!options["no-sharp"];
+  NETWORK = false;
   const results = {};
   const lines = [];
   for (const books of sizesOf(options, "1000")) {
@@ -2711,7 +2739,7 @@ async function memory(options) {
           await sleep(step);
           // (the covers of the screen drawn before the next: each is decoded once, as for a person)
           await page.eval(`${W}.drawnWhen(() => [...document.querySelectorAll(".cover-grid img")].every((i) => i.complete))`);
-          if (Date.now() - started > 20 * 60_000) throw new Error("the wall took over 20 minutes to scroll");
+          if (Date.now() - started > 45 * 60_000) throw new Error("the wall took over 45 minutes to scroll");
         }
         return Date.now() - started;
       };
@@ -2722,17 +2750,28 @@ async function memory(options) {
       run.top = await at("top");
       await sleep(27_000);
       run.later = await at("30 s later");
+      // (--gc: then a whole collection of the page's garbage, V8's and Blink's: what is only
+      // garbage not yet collected is given back, what something still holds is not)
+      if (options.gc) {
+        await page.send("HeapProfiler.collectGarbage");
+        run.gc = await at("after a garbage collection");
+        if (options.dump) run.gc.dump = await memoryDump(s.browser);
+      }
       results[books].push(run);
       const mb = (b) => (b / 1e6).toFixed(1);
       const one = (r) =>
         `${r.label} (${r.images} covers drawn, ${r.sharp} sharp): program ${mb(r.program)} MB, WebView2 ${mb(r.webview)} (${Object.entries(r.kinds)
           .map(([k, v]) => `${k} ${mb(v)}`)
           .join(", ")}), all ${mb(r.program + r.webview)}, JS heap ${mb(r.jsHeap)}`;
-      const text = `${books} books, start ${i} (window ${run.window}: pixel ratio, width, height; down ${(run.down / 1000).toFixed(0)} s, up ${(run.up / 1000).toFixed(0)} s):\n  ${[run.open, run.end, run.top, run.later].map(one).join("\n  ")}`;
+      const text = `${books} books, start ${i} (window ${run.window}: pixel ratio, width, height; down ${(run.down / 1000).toFixed(0)} s, up ${(run.up / 1000).toFixed(0)} s):\n  ${[run.open, run.end, run.top, run.later, run.gc].filter(Boolean).map(one).join("\n  ")}`;
       console.log(text);
       lines.push(text);
-      if (run.end.dump) {
-        const dump = Object.entries(run.end.dump)
+      for (const [when, dumped] of [
+        ["the end", run.end.dump],
+        ["after the collection", run.gc?.dump],
+      ]) {
+        if (!dumped) continue;
+        const dump = Object.entries(dumped)
           .map(
             ([p, sizes]) =>
               `  ${p}: ${Object.entries(sizes)
@@ -2742,8 +2781,8 @@ async function memory(options) {
                 .join(", ")}`,
           )
           .join("\n");
-        console.log(`  at the end, by allocator (MB):\n${dump}`);
-        lines.push(`  at the end, by allocator (MB):\n${dump}`);
+        console.log(`  ${when}, by allocator (MB):\n${dump}`);
+        lines.push(`  ${when}, by allocator (MB):\n${dump}`);
       }
       if (s.errors.length) lines.push(`  errors in the page: ${s.errors.join(" / ")}`);
       await stop(s);
@@ -2752,7 +2791,7 @@ async function memory(options) {
   const median = (values) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
   const table = ["| Books | When | The program | WebView2 | … its GPU process | … the page's | All (the Task Manager's group) |", "|---|---|---|---|---|---|---|"];
   for (const [books, rs] of Object.entries(results))
-    for (const when of ["open", "end", "top", "later"]) {
+    for (const when of ["open", "end", "top", "later", "gc"].filter((w) => rs[0][w])) {
       const pick = (f) => `${(median(rs.map((r) => f(r[when]))) / 1e6).toFixed(0)} MB`;
       table.push(
         `| ${books} | ${rs[0][when].label} | ${pick((r) => r.program)} | ${pick((r) => r.webview)} | ${pick((r) => r.kinds["gpu-process"] ?? 0)} | ${pick((r) => r.kinds.renderer ?? 0)} | ${pick((r) => r.program + r.webview)} |`,

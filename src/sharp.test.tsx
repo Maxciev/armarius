@@ -2,7 +2,7 @@
 // Sharp covers (sharp.ts): a cover drawn taller than its first thumbnail asks for a sharp one,
 // once the page is still and only when in sight, and shows it once decoded.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, render } from "@testing-library/react";
+import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { clearMocks, mockConvertFileSrc, mockIPC } from "@tauri-apps/api/mocks";
 import { BookCard } from "./components/BookCard";
 import "./i18n";
@@ -127,6 +127,50 @@ describe("sharp covers", () => {
     expect(img(container)).toMatch(/h=540$/);
     rerender(<BookCard src={`${PLAIN}.1`} book={book} />);
     expect(img(container)).toBe(`${PLAIN}.1`);
+  });
+
+  it("a sharp picture whose file is gone is asked for again, and shown under an address of its own", async () => {
+    // (session 59: past 10,000 books looked through, the sharp thumbnails of the first are taken
+    // off the disk by their limit; back at the top, those covers stayed soft for good)
+    const asked = backend(() => 540);
+    screen(2, 198);
+    render(<BookCard src={PLAIN} book={book} />);
+    await act(sharpen);
+    const first = sharpUrl(PLAIN, "C:\\data\\thumbs\\sharp\\card-7.jpg", 540);
+    cleanup();
+    // drawn again (the wall scrolled back): the sharp picture known, at once; its file is gone
+    const again = render(<BookCard src={PLAIN} book={book} />);
+    expect(img(again.container)).toBe(first);
+    fireEvent.error(again.container.querySelector("img")!);
+    expect(img(again.container)).toBe(PLAIN);
+    await act(sharpen);
+    expect(asked).toHaveLength(2);
+    expect(img(again.container)).toMatch(/\?v=1-0&r=1&h=540$/);
+  });
+
+  it("a sharp picture that cannot be decoded any more is asked for again", async () => {
+    const asked = backend(() => 540);
+    screen(2, 198);
+    const { container } = render(<BookCard src={PLAIN} book={book} />);
+    await act(sharpen);
+    expect(img(container)).toMatch(/h=540$/);
+    // a smaller size of Settings: the first thumbnail; then the usual one, the file gone meanwhile
+    screen(2, 150);
+    await act(sharpen);
+    expect(img(container)).toBe(PLAIN);
+    screen(2, 198);
+    const decode = vi.fn((url: string) => (url.includes("r=") ? Promise.resolve() : Promise.reject(new Error("gone"))));
+    Object.defineProperty(HTMLImageElement.prototype, "decode", {
+      configurable: true,
+      value(this: HTMLImageElement) {
+        return decode(this.src);
+      },
+    });
+    await act(sharpen);
+    expect(img(container)).toBe(PLAIN);
+    await act(sharpen);
+    expect(asked).toHaveLength(2);
+    expect(img(container)).toMatch(/r=1&h=540$/);
   });
 
   it("nothing is asked while the page scrolls: only once it has been still a moment", async () => {
