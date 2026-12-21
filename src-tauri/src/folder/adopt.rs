@@ -17,6 +17,12 @@
 //! was written are read into the index a batch at a time, beside the writing of the next cards
 //! (`show_as_taken`). Until the end the library's marker says the taking in is under way
 //! (`TAKING_IN`): stopped, or Armarius closed in the middle, the folder chosen again goes on.
+//!
+//! A book that cannot be taken in (another program holds its file, say) is left where it was,
+//! and the marker lists its files (`LEFT`): the folder's page names them, and takes them in, by
+//! the same way, as soon as they can be read (`take_in_left`). The window asks that page at each
+//! start: such a book comes by itself, with no gesture (session 75a of the audit; until then it
+//! lay where it was for good, the folder "an Armarius library" with nothing more to take in).
 
 use super::add::{card_from_file, group};
 use super::card::{self, BookFile, CARD_FILE, COVER_FILE, Card};
@@ -32,9 +38,9 @@ use serde::Serialize;
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender, TryRecvError};
+use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 /// How deep a folder is searched for books.
@@ -60,6 +66,76 @@ fn mark_taking_in(target: &Path, kind: Option<&str>) -> AppResult<()> {
         None => marker.extra.remove(TAKING_IN),
     };
     card::write_json(&target.join(super::MARKER_FILE), &marker)
+}
+
+/// The field of the library's marker that lists the files of the books a taking in could not
+/// take in, left where they were: paths in the library, with `/`. Taken away once none is left.
+pub const LEFT: &str = "left";
+
+fn left_in(marker: &Marker) -> Vec<String> {
+    marker.extra.get(LEFT).and_then(|left| left.as_array()).map(|left| left.iter().filter_map(|path| path.as_str().map(str::to_string)).collect()).unwrap_or_default()
+}
+
+/// Says in the library's marker which files are left (none: the field goes).
+fn mark_left(target: &Path, left: &[String]) -> AppResult<()> {
+    let Some(mut marker) = read_marker(target) else { return Ok(()) };
+    if left_in(&marker) == left {
+        return Ok(());
+    }
+    if left.is_empty() {
+        marker.extra.remove(LEFT);
+    } else {
+        marker.extra.insert(LEFT.into(), left.to_vec().into());
+    }
+    card::write_json(&target.join(super::MARKER_FILE), &marker)
+}
+
+/// A file's path in the library, with `/`.
+fn in_library(target: &Path, file: &Path) -> Option<String> {
+    file.strip_prefix(target).ok().map(|rel| rel.to_string_lossy().replace('\\', "/"))
+}
+
+/// A path the marker lists, as a file of the library: never one that leads out of it, nor into
+/// a hidden folder (Armarius's own, a sync tool's).
+fn from_library(target: &Path, path: &str) -> Option<PathBuf> {
+    let parts: Vec<&str> = path.split('/').collect();
+    parts.iter().all(|part| !part.is_empty() && !part.starts_with('.') && !part.contains(['\\', ':'])).then(|| parts.iter().fold(target.to_path_buf(), |at, part| at.join(part)))
+}
+
+/// The folders being taken in, in this Armarius: the folder chosen (`adopt`), or what a taking in
+/// left, taken in afterwards (`take_in_left`). One at a time for each folder: two at once would
+/// move the same file twice.
+static TAKING: Mutex<Vec<PathBuf>> = Mutex::new(Vec::new());
+
+/// A folder held for its taking in; let go when this is dropped.
+struct Taking(PathBuf);
+
+impl Taking {
+    /// The folder held, or None when another holds it.
+    fn hold(target: &Path) -> Option<Taking> {
+        let mut held = TAKING.lock().unwrap_or_else(PoisonError::into_inner);
+        if held.iter().any(|t| t == target) {
+            return None;
+        }
+        held.push(target.to_path_buf());
+        Some(Taking(target.to_path_buf()))
+    }
+
+    /// The folder held, once the one that holds it lets it go (`take_in_left` is short).
+    fn wait(target: &Path) -> Taking {
+        loop {
+            if let Some(held) = Taking::hold(target) {
+                return held;
+            }
+            std::thread::sleep(Duration::from_millis(50));
+        }
+    }
+}
+
+impl Drop for Taking {
+    fn drop(&mut self) {
+        TAKING.lock().unwrap_or_else(PoisonError::into_inner).retain(|t| t != &self.0);
+    }
 }
 
 /// What the window is sent while a folder is taken in, beside how far it is (`Progress`).
@@ -293,10 +369,12 @@ fn begin(data: &Path, target: &Path, now: i64, kind: &str, came: &(dyn Fn(Came) 
 
 /// Reads the library into the index (what was read already, beside the cards, is not read again)
 /// and gives it as the window shows it. Taken in to the end, the marker no longer says it is
-/// under way.
-fn finish<F: Fn(Progress) + Sync>(data: &Path, target: &Path, now: i64, cancelled: bool, progress: &F) -> AppResult<Option<LibraryView>> {
+/// under way, and lists the files of the books that could not be taken in (`left`), which wait
+/// to be (`take_in_left`). Stopped, it says nothing more: the folder chosen again lists them all.
+fn finish<F: Fn(Progress) + Sync>(data: &Path, target: &Path, now: i64, cancelled: bool, left: &[String], progress: &F) -> AppResult<Option<LibraryView>> {
     if !cancelled {
         mark_taking_in(target, None)?;
+        mark_left(target, left)?;
     }
     point(data, target, now)?;
     // the cards read into the index; the thumbnails are made once the library is open
@@ -458,15 +536,28 @@ fn adopt_calibre<F: Fn(Progress) + Sync>(data: &Path, target: &Path, now: i64, c
     let (mut missing_files, mut failed) = problems.into_inner().expect("problems");
     missing_files.sort_by_key(|p| p.book);
     failed.sort_by_key(|p| p.book);
-    // (stopped: what was taken in is the library, until the folder is taken again)
-    let view = finish(data, target, now, cancelled, progress)?;
-    Ok(Report { kind: "calibre", books: total - failed.len(), kept: kept.into_inner(), missing_files, failed, cancelled, view, ..Default::default() })
+    // (stopped: what was taken in is the library, until the folder is taken again. A book that
+    // failed has its folder still, with no card: the folder's page names it, and adds it)
+    let view = finish(data, target, now, cancelled, &[], progress)?;
+    // (the books gone through, not every book calibre lists: stopped half way, it says what it
+    // took in; session 75a of the audit)
+    let books = done.into_inner().saturating_sub(failed.len());
+    Ok(Report { kind: "calibre", books, kept: kept.into_inner(), missing_files, failed, cancelled, view, ..Default::default() })
 }
 
 /// Takes in one book found among the files of the folder. Returns whether it was moved, and its
 /// folder (relative to the library), or None when every one of its files is the copy of a book
-/// already taken in.
-fn card_loose_book(target: &Path, book: &Loose, known: &mut HashMap<String, String>, taken: &mut HashSet<String>, now: i64, duplicates: &mut Vec<Problem>) -> Result<Option<(bool, String)>, Problem> {
+/// already taken in. A file of the book that cannot join it is left where it was and said in
+/// `left` (session 75a of the audit; until then it was skipped without a word).
+fn card_loose_book(
+    target: &Path,
+    book: &Loose,
+    known: &mut HashMap<String, String>,
+    taken: &mut HashSet<String>,
+    now: i64,
+    duplicates: &mut Vec<Problem>,
+    left: &mut Vec<Problem>,
+) -> Result<Option<(bool, String)>, Problem> {
     let problem = |file: &Path, detail: String| Problem { book: 0, title: file.display().to_string(), detail };
     // the same bytes as a file already taken in: the copy is left where it is
     let mut fresh: Vec<(&PathBuf, String, u64)> = Vec::new();
@@ -505,13 +596,59 @@ fn card_loose_book(target: &Path, book: &Loose, known: &mut HashMap<String, Stri
     };
     taken.insert(names::key(&folder));
     let dir = target.join(&folder);
+    // (a folder made here, and the author's, are taken away again if the book is not written)
+    let made = [dir.parent().filter(|author| !author.exists()).map(Path::to_path_buf), (!dir.exists()).then(|| dir.clone())];
     fs::create_dir_all(&dir).map_err(|e| problem(&dir, e.to_string()))?;
+    let written = write_loose_book(target, &dir, moved, card, &meta, &fresh, left, &problem);
+    match written {
+        Ok(title) => {
+            // the files the card names are known; one left where it was is not
+            for (file, hash, _) in fresh {
+                if !left.iter().any(|l| Path::new(&l.title) == file.as_path()) {
+                    known.insert(hash, title.clone());
+                }
+            }
+            Ok(Some((moved, folder)))
+        }
+        Err(problem) => {
+            // nothing of the book's left in the folder made for it (a cover written, at most):
+            // the folder goes, so that the book can have its name when it is taken in later. A
+            // card written, whose file could not be moved, keeps it: its move is finished later
+            if !dir.join(CARD_FILE).exists() {
+                if made[1].is_some() {
+                    let _ = fs::remove_file(dir.join(COVER_FILE));
+                }
+                for made in made.iter().rev().flatten() {
+                    let _ = fs::remove_dir(made);
+                }
+            }
+            Err(problem)
+        }
+    }
+}
+
+/// Writes the card of a loose book in its folder (`dir`), from its files not yet in the library
+/// (`fresh`), and moves them there when the book is `moved`. Returns its title.
+#[allow(clippy::too_many_arguments)]
+fn write_loose_book(
+    target: &Path,
+    dir: &Path,
+    moved: bool,
+    mut card: Card,
+    meta: &bookfile::FileMeta,
+    fresh: &[(&PathBuf, String, u64)],
+    left: &mut Vec<Problem>,
+    problem: &dyn Fn(&Path, String) -> Problem,
+) -> Result<String, Problem> {
     let stem = names::file_stem(&card.authors, &card.title);
-    for (file, hash, size) in &fresh {
+    for (file, hash, size) in fresh {
         let Some((format, extension)) = bookfile::format_of(file) else { continue };
         // a book that stays in its folder keeps the names of its files
         let name = if moved { format!("{stem}.{extension}") } else { file.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default() };
         if card.files.iter().any(|f| f.name == name) {
+            // a second file of the book that would take the same name (`Book.epub` beside
+            // `book.EPUB`, where the disk tells capitals from small letters): left where it was
+            left.push(problem(file, format!("{name}: the book has a file of this name already")));
             continue;
         }
         if moved {
@@ -533,18 +670,54 @@ fn card_loose_book(target: &Path, book: &Loose, known: &mut HashMap<String, Stri
     if cover.is_file() {
         card.cover = Some(COVER_FILE.to_string());
     }
-    card.write(&dir).map_err(|e| problem(&dir.join(CARD_FILE), e.detail))?;
+    card.write(dir).map_err(|e| problem(&dir.join(CARD_FILE), e.detail))?;
     if !card.renaming.is_empty() {
         for (new, old) in &card.renaming {
             fs::rename(dir.join(old), dir.join(new)).map_err(|e| problem(&dir.join(old), e.to_string()))?;
         }
         card.renaming.clear();
-        card.write(&dir).map_err(|e| problem(&dir.join(CARD_FILE), e.detail))?;
+        card.write(dir).map_err(|e| problem(&dir.join(CARD_FILE), e.detail))?;
     }
-    for (_, hash, _) in fresh {
-        known.insert(hash, card.title.clone());
+    Ok(card.title)
+}
+
+/// Finishes the moves a run left half done, stopped between a book's card and the move of its
+/// file (the card says where the file comes from: `Card::renaming`): the file is then no longer
+/// taken for a loose book. Until session 75a of the audit this came after the loose books were
+/// listed, and the book whose move it finished was said to have failed.
+fn finish_moves(target: &Path, folders: &[index::Found]) {
+    for found in folders {
+        let dir = target.join(&found.folder);
+        if Card::read(&dir).is_ok_and(|card| !card.renaming.is_empty()) {
+            let _ = card::Open::at(&dir);
+        }
     }
-    Ok(Some((moved, folder)))
+}
+
+/// The books' folders taken, and the files their cards name, by their bytes (→ the book's title).
+fn known_of(target: &Path, folders: &[index::Found]) -> (HashMap<String, String>, HashSet<String>) {
+    let (mut known, mut taken) = (HashMap::new(), HashSet::new());
+    for found in folders {
+        taken.insert(names::key(&found.folder));
+        if let Ok(card) = Card::read(&target.join(&found.folder)) {
+            for file in &card.files {
+                if let Some(hash) = &file.sha256 {
+                    known.insert(hash.clone(), card.title.clone());
+                }
+            }
+        }
+    }
+    (known, taken)
+}
+
+/// The paths in the library of what a taking in leaves: the files of the books that failed,
+/// still there, and the files left by a book (`left`), without one twice, in order.
+fn left_paths(target: &Path, failed: &[&Loose], left: &[Problem]) -> Vec<String> {
+    let files = failed.iter().flat_map(|book| book.files.iter().cloned()).chain(left.iter().map(|l| PathBuf::from(&l.title)));
+    let mut paths: Vec<String> = files.filter(|file| file.is_file()).filter_map(|file| in_library(target, &file)).collect();
+    paths.sort();
+    paths.dedup();
+    paths
 }
 
 /// Removes the folders the moved books left empty (never one that still holds something).
@@ -561,34 +734,31 @@ fn remove_emptied(target: &Path, dirs: &HashSet<PathBuf>) {
     }
 }
 
-/// Takes in the books found among the files of the folder (`loose_books`, listed once).
-fn adopt_books<F: Fn(Progress) + Sync>(data: &Path, target: &Path, now: i64, cancel: &AtomicBool, progress: &F, came: &(dyn Fn(Came) + Sync), books: Vec<Loose>) -> AppResult<Report> {
+/// Takes in the books found among the files of the folder (`loose_books`, listed once), its
+/// books' folders already listed (`folders`: what an earlier, stopped run took in).
+#[allow(clippy::too_many_arguments)]
+fn adopt_books<F: Fn(Progress) + Sync>(
+    data: &Path,
+    target: &Path,
+    now: i64,
+    cancel: &AtomicBool,
+    progress: &F,
+    came: &(dyn Fn(Came) + Sync),
+    books: Vec<Loose>,
+    folders: Vec<index::Found>,
+) -> AppResult<Report> {
     ensure_marker(target, now)?;
     let mut report = Report { kind: "books", ..Default::default() };
     // what an earlier, stopped run already took in; meanwhile, the library is shown (`begin`)
-    let mut known: HashMap<String, String> = HashMap::new();
-    let mut taken: HashSet<String> = HashSet::new();
-    std::thread::scope(|scope| -> AppResult<()> {
+    let (mut known, mut taken) = std::thread::scope(|scope| -> AppResult<_> {
         let shown = scope.spawn(|| begin(data, target, now, "books", came));
-        for found in index::book_folders(target)? {
-            taken.insert(names::key(&found.folder));
-            let dir = target.join(&found.folder);
-            // a file the run before was moving when it stopped (its card says from where) is moved now
-            if Card::read(&dir).is_ok_and(|card| !card.renaming.is_empty()) {
-                let _ = card::Open::at(&dir);
-            }
-            if let Ok(card) = Card::read(&dir) {
-                for file in &card.files {
-                    if let Some(hash) = &file.sha256 {
-                        known.insert(hash.clone(), card.title.clone());
-                    }
-                }
-            }
-        }
-        shown.join().map_err(|_| AppError::new("internal", "the library could not be shown"))?
+        let known = known_of(target, &folders);
+        shown.join().map_err(|_| AppError::new("internal", "the library could not be shown"))??;
+        Ok(known)
     })?;
     let total = books.len();
     let mut emptied: HashSet<PathBuf> = HashSet::new();
+    let (mut failed, mut left): (Vec<&Loose>, Vec<Problem>) = (Vec::new(), Vec::new());
     progress(Progress { step: "cards", done: 0, total });
     taking_in_shown(target, data, came, |written| {
         for (n, book) in books.iter().enumerate() {
@@ -600,7 +770,7 @@ fn adopt_books<F: Fn(Progress) + Sync>(data: &Path, target: &Path, now: i64, can
                 report.kept += 1;
                 report.books += 1;
             } else {
-                match card_loose_book(target, book, &mut known, &mut taken, now, &mut report.duplicates) {
+                match card_loose_book(target, book, &mut known, &mut taken, now, &mut report.duplicates, &mut left) {
                     Ok(None) => {}
                     Ok(Some((moved, folder))) => {
                         report.books += 1;
@@ -610,16 +780,111 @@ fn adopt_books<F: Fn(Progress) + Sync>(data: &Path, target: &Path, now: i64, can
                         }
                         let _ = written.send(folder);
                     }
-                    Err(problem) => report.failed.push(problem),
+                    Err(problem) => {
+                        report.failed.push(problem);
+                        failed.push(book);
+                    }
                 }
             }
             progress(Progress { step: "cards", done: n + 1, total });
         }
     });
     remove_emptied(target, &emptied);
+    // what could not be taken in: said, and listed in the marker, to be taken in later
+    let left_files = left_paths(target, &failed, &left);
+    report.failed.extend(left);
     // (stopped: what was taken in is the library, until the folder is taken again)
-    report.view = finish(data, target, now, report.cancelled, progress)?;
+    report.view = finish(data, target, now, report.cancelled, &left_files, progress)?;
     Ok(report)
+}
+
+/// A file of a book a taking in could not take in, still where it was (`take_in_left`).
+#[derive(Clone, Debug, PartialEq)]
+pub struct LeftFile {
+    /// Its path in the library, with `/`.
+    pub path: String,
+    /// Why it is still there, as the system says it; empty when it was not tried this time.
+    pub why: String,
+}
+
+/// Takes in, by the taking in's own way, the books a taking in could not take in (`LEFT`) whose
+/// files can be read now, and says which files are still left, and why. The folder's page asks
+/// this (`found::found`), and the window asks that page at each start: a book whose file another
+/// program held is taken in by the first start after it was let go, with no gesture (session 75a
+/// of the audit). The window is told of it by the watching of the folder, as of any book that
+/// comes. Nothing is done while a taking in runs or was stopped (it lists them itself), nor
+/// while another asks the same: they are said as they are.
+pub fn take_in_left(target: &Path, now: i64) -> Vec<LeftFile> {
+    let untried = |paths: Vec<String>| paths.into_iter().map(|path| LeftFile { path, why: String::new() }).collect();
+    let Some(marker) = read_marker(target) else { return Vec::new() };
+    let left = left_in(&marker);
+    if left.is_empty() {
+        return Vec::new();
+    }
+    let Some(_taking) = Taking::hold(target) else { return untried(left) };
+    if taking_in(&marker).is_some() {
+        return untried(left);
+    }
+    left_taken_in(target, now, left)
+}
+
+/// `take_in_left`, the lock held: the files `left` lists.
+fn left_taken_in(target: &Path, now: i64, left: Vec<String>) -> Vec<LeftFile> {
+    let mut still: Vec<LeftFile> = Vec::new();
+    let mut readable: Vec<PathBuf> = Vec::new();
+    // (a file gone since, moved or removed by hand, is no longer left)
+    for (path, file) in left.into_iter().filter_map(|path| from_library(target, &path).filter(|file| file.is_file()).map(|file| (path, file))) {
+        match fs::File::open(&file) {
+            Ok(_) => readable.push(file),
+            Err(e) => still.push(LeftFile { path, why: e.to_string() }),
+        }
+    }
+    if !readable.is_empty() {
+        match index::book_folders(target) {
+            Err(e) => still.extend(readable.iter().filter_map(|file| in_library(target, file)).map(|path| LeftFile { path, why: e.detail.clone() })),
+            Ok(folders) => {
+                // a file whose move a run left half done goes into its book first
+                finish_moves(target, &folders);
+                let (mut known, mut taken) = known_of(target, &folders);
+                let (mut duplicates, mut problems, mut emptied) = (Vec::new(), Vec::new(), HashSet::new());
+                for book in loose_of(target, group(readable.into_iter().filter(|file| file.is_file()).collect())) {
+                    match card_loose_book(target, &book, &mut known, &mut taken, now, &mut duplicates, &mut problems) {
+                        Ok(Some((true, _))) => emptied.extend(book.files.iter().filter_map(|f| f.parent().map(Path::to_path_buf))),
+                        // (taken in where it was; or the copy of a book now in the library, which
+                        // is left where it is, as the taking in leaves copies)
+                        Ok(_) => {}
+                        Err(problem) => problems.extend(book.files.iter().map(|file| Problem { title: file.display().to_string(), ..problem.clone() })),
+                    }
+                }
+                remove_emptied(target, &emptied);
+                for problem in problems {
+                    if let Some(path) = in_library(target, Path::new(&problem.title)).filter(|_| Path::new(&problem.title).is_file()) {
+                        still.push(LeftFile { path, why: problem.detail });
+                    }
+                }
+            }
+        }
+    }
+    still.sort_by(|a, b| a.path.cmp(&b.path));
+    still.dedup_by(|a, b| a.path == b.path);
+    let paths: Vec<String> = still.iter().map(|l| l.path.clone()).collect();
+    let _ = mark_left(target, &paths);
+    still
+}
+
+/// The books of files a taking in left, as `loose_books` would make them: one alone in an
+/// `<Author>/<Title>` folder with no card stays there.
+fn loose_of(target: &Path, groups: Vec<Vec<PathBuf>>) -> Vec<Loose> {
+    groups
+        .into_iter()
+        .map(|files| {
+            let dir = files[0].parent().map(Path::to_path_buf).unwrap_or_default();
+            let parts: Vec<String> = dir.strip_prefix(target).map(|r| r.components().map(|c| c.as_os_str().to_string_lossy().into_owned()).collect()).unwrap_or_default();
+            let books_there = || fs::read_dir(&dir).map(|d| d.flatten().filter(|e| e.file_type().is_ok_and(|t| t.is_file()) && bookfile::format_of(&e.path()).is_some()).count()).unwrap_or(0);
+            let alone = parts.len() == 2 && !dir.join(CARD_FILE).exists() && books_there() == files.len();
+            Loose { carded: false, own_folder: alone.then(|| parts.join("/")), files }
+        })
+        .collect()
 }
 
 /// Makes `target` this device's library, whatever it holds: an Armarius library is opened, an
@@ -631,11 +896,16 @@ fn adopt_books<F: Fn(Progress) + Sync>(data: &Path, target: &Path, now: i64, can
 /// holds what was taken in, and the report says so (`cancelled`).
 pub fn adopt<F: Fn(Progress) + Sync>(data: &Path, target: &Path, now: i64, cancel: &AtomicBool, progress: F, came: impl Fn(Came) + Sync) -> AppResult<Report> {
     let started = Instant::now();
+    let _taking = Taking::wait(target);
     // (what the folder is, said without counting: its files are listed once, by the taking in)
     let mut kind = kind_of(target);
-    let mut loose = Vec::new();
+    let (mut loose, mut folders) = (Vec::new(), Vec::new());
     if kind == "books" {
         progress(Progress { step: "read", done: 0, total: 0 });
+        // the moves a stopped run left half done, finished before the loose books are listed:
+        // the file of such a book is in its folder then, not loose
+        folders = index::book_folders(target)?;
+        finish_moves(target, &folders);
         loose = loose_books(target);
         if loose.is_empty() {
             kind = no_book(target);
@@ -643,13 +913,17 @@ pub fn adopt<F: Fn(Progress) + Sync>(data: &Path, target: &Path, now: i64, cance
     }
     let mut report = match kind {
         "calibre" => adopt_calibre(data, target, now, cancel, &progress, &came)?,
-        "books" => adopt_books(data, target, now, cancel, &progress, &came, loose)?,
+        "books" => adopt_books(data, target, now, cancel, &progress, &came, loose, folders)?,
         "nothing" => return Err(AppError::new("targetNotEmpty", target.display())),
         kind => {
             // (a taking in stopped once every book had its card: over now)
             mark_taking_in(target, None)?;
+            // what an earlier taking in could not take in: taken in now if it can be, else said again
+            let left = read_marker(target).map(|marker| left_in(&marker)).unwrap_or_default();
+            let left = if left.is_empty() { Vec::new() } else { left_taken_in(target, now, left) };
+            let failed = left.into_iter().map(|l| Problem { book: 0, title: from_library(target, &l.path).unwrap_or_default().display().to_string(), detail: l.why }).collect();
             let view = super::open_reporting(data, target, now, &reading(&progress))?;
-            Report { kind, books: view.books, kept: view.books, view: Some(view), ..Default::default() }
+            Report { kind, books: view.books, kept: view.books, failed, view: Some(view), ..Default::default() }
         }
     };
     report.seconds = started.elapsed().as_secs_f64();
@@ -858,9 +1132,161 @@ mod tests {
         let stopped = adopt(&data, &calibre, 1_795_430_000, &AtomicBool::new(true), |_| {}, |_| {}).unwrap();
         assert!(stopped.cancelled && stopped.view.is_some_and(|v| v.books == 0 && v.taken_in_part));
         assert_eq!(inspect(&calibre).unwrap().kind, "calibre");
+        // (it says what it took in: none, not every book calibre lists; session 75a)
+        assert_eq!(stopped.books, 0);
         let again = adopt(&data, &calibre, 1_795_430_100, &AtomicBool::new(false), |_| {}, |_| {}).unwrap();
         assert_eq!((again.kind, again.books, again.view.map(|v| v.books)), ("calibre", 3, Some(3)));
         assert_eq!(inspect(&calibre).unwrap().kind, "armarius");
+        crate::folder::index::close(&data);
+        let _ = fs::remove_dir_all(tmp);
+    }
+
+    const NOW: i64 = 1_795_429_800;
+
+    /// A file another program holds so that nothing else reads it, until this is dropped. (On
+    /// Windows a file opened sharing nothing; elsewhere a file no one may read.)
+    struct Refused {
+        #[cfg(unix)]
+        path: PathBuf,
+        #[cfg(windows)]
+        _held: fs::File,
+    }
+
+    fn refuse(path: &Path) -> Refused {
+        #[cfg(windows)]
+        {
+            use std::os::windows::fs::OpenOptionsExt;
+            Refused { _held: fs::OpenOptions::new().read(true).share_mode(0).open(path).unwrap() }
+        }
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::set_permissions(path, fs::Permissions::from_mode(0o000)).unwrap();
+            Refused { path: path.to_path_buf() }
+        }
+    }
+
+    impl Drop for Refused {
+        fn drop(&mut self) {
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                let _ = fs::set_permissions(&self.path, fs::Permissions::from_mode(0o644));
+            }
+        }
+    }
+
+    /// What the folder's page names as left by a taking in: the paths of its files.
+    fn left_on_the_page(library: &Path, data: &Path) -> Vec<String> {
+        let found = serde_json::to_value(crate::folder::found::found(library, data).unwrap()).unwrap();
+        found["left"].as_array().map(|left| left.iter().filter_map(|seen| seen["path"].as_str().map(str::to_string)).collect()).unwrap_or_default()
+    }
+
+    fn titles(library: &Path, data: &Path) -> Vec<String> {
+        crate::folder::index::scan(library, data, |_, _| {}).unwrap();
+        let mut titles: Vec<String> = crate::folder::index::load(data).unwrap().into_iter().map(|b| b.title).collect();
+        titles.sort();
+        titles
+    }
+
+    /// The review's second trial (session 75a): of two loose books, one held open by another
+    /// program while the folder was taken in. Until then it lay at the library's root for good:
+    /// the folder was "an Armarius library", read again it found nothing, taken again it said
+    /// "kept 1, failed none". Now it is named on the folder's page, said again when the folder is
+    /// chosen again, and taken in once it can be read, by the next start, with no gesture.
+    #[test]
+    fn a_book_that_failed_is_named_then_taken_in_once_it_can_be_read() {
+        let tmp = tmp("failed");
+        let (library, data) = (tmp.join("My books"), tmp.join("data"));
+        fs::create_dir_all(&library).unwrap();
+        write_epub(&library.join("taken.epub"), MORT_OPF, None);
+        let held = library.join("held.epub");
+        write_epub(&held, &MORT_OPF.replace("Mort", "Sourcery"), None);
+        let refused = refuse(&held);
+        let report = adopt(&data, &library, NOW, &AtomicBool::new(false), |_| {}, |_| {}).unwrap();
+        assert_eq!((report.kind, report.books, report.failed.len()), ("books", 1, 1));
+        assert!(report.failed[0].title.ends_with("held.epub"), "{:?}", report.failed);
+
+        // while it cannot be read: named on the folder's page, where it was, and said again when
+        // the folder is chosen again
+        assert_eq!(left_on_the_page(&library, &data), vec!["held.epub"]);
+        assert!(held.is_file());
+        let again = adopt(&data, &library, NOW + 60, &AtomicBool::new(false), |_| {}, |_| {}).unwrap();
+        assert_eq!((again.kind, again.books, again.failed.len()), ("armarius", 1, 1), "{:?}", again.failed);
+        assert_eq!(titles(&library, &data), vec!["Mort"]);
+
+        // let go: the next start asks the folder's page, which takes it in, its file moved into a
+        // folder of its own as the taking in would have
+        drop(refused);
+        assert_eq!(left_on_the_page(&library, &data), Vec::<String>::new());
+        assert!(!held.exists());
+        assert!(library.join("Terry Pratchett/Sourcery/Sourcery - Terry Pratchett.epub").is_file());
+        assert_eq!(titles(&library, &data), vec!["Mort", "Sourcery"]);
+        // and the marker no longer lists anything
+        assert_eq!(read_marker(&library).unwrap().extra.get(LEFT), None);
+        crate::folder::index::close(&data);
+        let _ = fs::remove_dir_all(tmp);
+    }
+
+    /// A taking in stopped between a book's card and the move of its file, chosen again: the move
+    /// is finished first, then the loose books listed. Until session 75a they were listed first,
+    /// and the book whose move was just finished was said to have failed (its file "not found").
+    #[test]
+    fn a_taking_in_resumed_counts_the_move_it_finishes_once_and_fails_nothing() {
+        let tmp = tmp("resumed");
+        let (library, data) = (tmp.join("My books"), tmp.join("data"));
+        fs::create_dir_all(&library).unwrap();
+        let loose = library.join("download.epub");
+        write_epub(&loose, MORT_OPF, None);
+        crate::folder::ensure_marker(&library, NOW).unwrap();
+        mark_taking_in(&library, Some("books")).unwrap();
+        // the card written, saying where its file comes from; the file not moved yet
+        let dir = library.join("Terry Pratchett/Mort");
+        fs::create_dir_all(&dir).unwrap();
+        let (sha256, size) = hash_file(&loose).unwrap();
+        let mut card = card_from_file(&bookfile::read(&loose), NOW);
+        card.files.push(BookFile { name: "Mort - Terry Pratchett.epub".into(), format: "EPUB".into(), size, sha256: Some(sha256), converted: None });
+        card.renaming.insert("Mort - Terry Pratchett.epub".into(), "../../download.epub".into());
+        card.write(&dir).unwrap();
+
+        let report = adopt(&data, &library, NOW, &AtomicBool::new(false), |_| {}, |_| {}).unwrap();
+        assert_eq!((report.kind, report.books, report.kept, report.failed.len()), ("books", 1, 1, 0), "{:?}", report.failed);
+        assert!(dir.join("Mort - Terry Pratchett.epub").is_file() && !loose.exists());
+        assert_eq!(report.view.unwrap().books, 1);
+        crate::folder::index::close(&data);
+        let _ = fs::remove_dir_all(tmp);
+    }
+
+    /// Two files of one book that would take the same name in its folder (`Book.epub` and
+    /// `book.EPUB` side by side, where the disk tells capitals from small letters): the second is
+    /// left where it was and said, not skipped in silence; nor is it counted among the files
+    /// taken in, so its copy elsewhere is not "the copy of another book" (session 75a).
+    #[test]
+    fn a_second_file_of_the_same_name_and_kind_is_said_not_skipped() {
+        let tmp = tmp("same-name");
+        let (library, data) = (tmp.join("My books"), tmp.join("data"));
+        for folder in ["a", "b", "c"] {
+            fs::create_dir_all(library.join(folder)).unwrap();
+        }
+        write_epub(&library.join("a/Book.epub"), MORT_OPF, None);
+        let second = library.join("b/book.EPUB");
+        write_epub(&second, &MORT_OPF.replace("Death", "Death and his apprentice"), None);
+        fs::copy(&second, library.join("c/copy.epub")).unwrap();
+        // (one book of two files, as `group` makes one of `Book.epub` and `book.EPUB` side by
+        // side: this disk may not hold both in one folder)
+        let books = vec![
+            Loose { files: vec![library.join("a/Book.epub"), second.clone()], own_folder: None, carded: false },
+            Loose { files: vec![library.join("c/copy.epub")], own_folder: None, carded: false },
+        ];
+        crate::folder::ensure_marker(&library, NOW).unwrap();
+        let report = adopt_books(&data, &library, NOW, &AtomicBool::new(false), &|_| {}, &|_| {}, books, Vec::new()).unwrap();
+        assert!(second.is_file(), "left where it was");
+        assert_eq!(report.failed.len(), 1, "{:?}", report.failed);
+        assert!(report.failed[0].title.ends_with("book.EPUB"), "{:?}", report.failed);
+        assert!(report.duplicates.is_empty(), "{:?}", report.duplicates);
+        // the book has one file, and its copy elsewhere is a book of its own
+        assert_eq!(Card::read(&library.join("Terry Pratchett/Mort")).unwrap().files.len(), 1);
+        assert_eq!(report.books, 2);
         crate::folder::index::close(&data);
         let _ = fs::remove_dir_all(tmp);
     }
