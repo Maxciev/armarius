@@ -1733,7 +1733,7 @@ The rules:
 | 75b | What a book and the page may ask, and the README's "Privacy" | `tauri.conf.json` (the rules), `src/reading.ts`, `src/sorting.ts`, `sorting/review.rs`, `hostile-books.mjs`, `webkit-run.mjs` (the hostile books), `README.md` ("Privacy") | 73 |
 | 75c | What counts as an e-reader, and the runs' guard | `device.rs`, `device/shelf.rs`, `ReaderPage.tsx`, `ReaderBooks.tsx`, `own-reader.mjs`, `guide.mjs`, `window-run.mjs` (the e-reader) | 73 |
 | 75d | Gestures, and taking them back | `folder/undo.rs`, `folder/apply.rs`, `src/undo.ts`, `bookActions.ts`, `dropOnto.ts`, `App.tsx`, `BookPage.tsx`, `EditDialog.tsx`, `bookReader.test.tsx` | 73 |
-| 75e | What is published, and the keys | `scripts/release.mjs`, `release.yml`, `vault.rs`, `settings.rs` | 73 |
+| 75e | What is published, and the keys (**done**, 2026-12-21) | `scripts/release.mjs`, `release.yml`, `vault.rs`, `settings.rs` | 73 |
 | 75f | What the pictures show | `src/styles/`, `HistoryKept.tsx` | 73 |
 | 75g | The words | `src/locales/`, `AuthorsList.tsx`, `folder/edit.rs` | 75a to 75e |
 | 75h | Version 0.9.3 (as 72 was) | the version, the run, the documents | 75a to 75g, and the maintainer's word |
@@ -2194,6 +2194,17 @@ Touches `scripts/release.mjs` and its test, `.github/workflows/release.yml`, `sr
 6. `save_with` judges each key by itself **[read]**. Where: `settings.rs:159-163`. Done: a test.
 
 Done when: points 1, 4 and 5 have their tests, failing on `main`; `node --test scripts/release.test.mjs` passes.
+
+**Done on 2026-12-21** (the journal, "What is published, and the keys"). Nothing tagged, signed or published; no secret asked; the update's key not read.
+
+1. **`publish` takes the run the push of `v<version>` started, and no other**: its event, its tag and its commit, against what GitHub says the tag is; any other run (by hand on `main`, by hand on the tag, a tag moved) is refused, saying which differs, before the password and any download. Six tests with a stand-in for gh, all six failing on `main`; one goes to the end with a key made for it and thrown away. The file runs under `node --test` (it failed there on `main`: it was vitest's alone) and vitest. **The steps change** at 3 (sections 68 and 72): "the run of that tag", `--branch v<version> --event push`; a Mac that joins later is the tag's run again (`gh run rerun <id> --failed`), no longer a run by hand.
+2. **Weighed** (the journal): from Windows, the run, its tag and commit (point 1) and the artifact's digest, which is GitHub's word on GitHub's file; an attestation would say where each file was built, a new piece, left to "What 1.0 leaves". Not from Windows: Apple's signature and ticket, that a file holds what the tag's source says (no build is reproducible).
+3. Every action of `release.yml` named by its commit; `id-token` for `windows` alone. Started by hand on this branch (run 50911485580, `4ded4dd`): the eleven jobs green, the three systems built and started, only trial files kept (`Armarius-windows-trial`, `Armarius-macos-trial`), nothing signed.
+4. **A data folder of its own has keys of its own**: with `ARMARIUS_DATA_DIR`, the store is `Armarius (<folder>)` and the names "Armarius" and "Librarian" are not opened (a test that records each name opened). The review's third trial again, on a window built for release with the fix (`D:/Armarius/work/s75e/trial-keys.mjs`): no key, no account, the store answering under its own name; the store's three entries named "Armarius" the same before and after, none added. **The maintainer's Armarius still signed in**: theirs to look at (Settings › Sources). A portable copy (README, "To run the app on another data folder") now keeps keys of its own: the README's line is 75b's file, left.
+5. **A key removed stays removed**: refused by the store, its name is kept in `settings.json` (`removedKeys`), never taken back from the store, and let go of there when it answers; signing out the same. A test, failing on `main`.
+6. **`save_with` judges each key by itself**, and a key the store refused no longer writes the others into the file (it did on `main`). A test, failing on `main`.
+
+No sentence added: **none for 75g**. Outside the four files, one word in `examples/vault_check.rs` (the store's name is a `String`). The roadmap had no line of 75e's; it gains the maintainer's two settings (question 2, written there box by box).
 
 #### 75f. What the pictures show
 
