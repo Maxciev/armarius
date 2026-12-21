@@ -1829,6 +1829,8 @@ Done when: `grain.test.ts` passes on every wood as drawn; a test reads the bookc
 - **Looked at** before and after, side by side: `D:/Armarius/work/sW/pictures/beside/` (61 pictures: five bookcases, and ebony and steel, on the wall, a book's page and Settings, 1× and 2×; 2,560 wide; the oak at 900 by 600, in German and in Arabic; light and dark, unchanged).
 - **Not done**: a Mac and Linux; a real 1× or very wide screen (drawn by the browser only); `window-run pages`; an imported theme, and "Under the lamp", cannot name their wood (drawn in oak); the figures again once session T was merged in.
 
+**The woods taken up again the same day, at the maintainer's request** (see the journal, "Wood as a photograph shows it"): the grain worked out above was too even and every shelf like the next. The six woods are now made of two of the maintainer's photographs, a door and a desk, recoloured, **with their word that these pixels ship**; the column is one board and the back one sheet, with no line between boards; ten different shelves, a row always keeping its own; birch, cherry, mahogany and ebony without knots. The light is unchanged. The files weigh 2,393 kB for 866, one of some 400 read for a theme. The first cover comes some 130 ms later than with session W's (first screen's covers at 0.85 to 1.2 s, budget 1.5); the scroll and the memory are the same. What is said above of the grain, of the boards and of the weight is of the first version.
+
 ### G. The Grid, a theme that changes the whole window
 
 Asked for by the maintainer on 2026-12-21, after session T: a theme should give the feeling of another program, as the terminal does.

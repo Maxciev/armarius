@@ -593,9 +593,10 @@ export function themeTextures(theme: ThemeFile, scale?: number): Record<string, 
     const grain = wood ?? t.sidebarGrain ?? c.line;
     const strength = wood ? 0.7 : 0.42;
     const url = (layer: string) => (layer === "none" ? "none" : layer.slice(0, layer.indexOf('")') + 2));
-    out["--plank"] = url(drawTexture(kind, theme.shelf.front, grain, strength, { along: "horizontal", scale, wood: own }));
-    out["--plank-top"] = url(drawTexture(kind, theme.shelf.top, grain, strength * 0.85, { along: "horizontal", scale, seed: 3, wood: own }));
-    // (a wooden one is the column's own first board: the same picture, not one more)
+    out["--plank"] = url(drawTexture(kind, theme.shelf.front, grain, strength, { along: "horizontal", scale, wood: own, top: wood ? theme.shelf.top : undefined }));
+    // (a wooden shelf's top is in the same picture as its front: one plank)
+    if (metal) out["--plank-top"] = url(drawTexture(kind, theme.shelf.top, grain, strength * 0.85, { along: "horizontal", scale, seed: 3, wood: own }));
+    // (a wooden one is the column's own board: the same picture, not one more)
     out["--side"] = own && t.sidebar === "wood" ? url(out["--sidebar-texture"]) : url(drawTexture(kind, c.sidebar, grain, strength, { scale, seed: 5, wood: own }));
   }
   return out;

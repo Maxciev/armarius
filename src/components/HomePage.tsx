@@ -14,6 +14,7 @@ import type { View } from "../view";
 import { fmtIndex, thumbUrl } from "../library";
 import { COVER_WIDTH, DesignContext } from "../design";
 import { BookCard } from "./BookCard";
+import { shelfStyle } from "./CoverGrid";
 import { useHomePage, type AskedRow } from "../useHomePage";
 
 interface Props {
@@ -61,8 +62,11 @@ function useEnds(ref: RefObject<HTMLDivElement | null>) {
   return ends;
 }
 
+/** The rows of the page, in their order: each keeps its own shelf, whichever of the others are there. */
+const ROWS = ["reading", "added", "new", "organize"] as const;
+
 /** One row: its name, a link to its page when it has one, and its covers on one line. */
-function Row({ id, title, more, children }: { id: string; title: string; more?: ReactNode; children: ReactNode }) {
+function Row({ id, title, more, children }: { id: (typeof ROWS)[number]; title: string; more?: ReactNode; children: ReactNode }) {
   const coversRef = useRef<HTMLDivElement>(null);
   const ends = useEnds(coversRef);
   // the arrows, for the mouse: the keyboard goes from cover to cover, and each comes into sight
@@ -74,7 +78,7 @@ function Row({ id, title, more, children }: { id: string; title: string; more?: 
     box.scrollBy({ left: way * (rtl ? -1 : 1) * box.clientWidth * 0.8, behavior: still ? "auto" : "smooth" });
   };
   return (
-    <section className="home-row" aria-labelledby={`home-${id}`}>
+    <section className="home-row" aria-labelledby={`home-${id}`} style={shelfStyle(ROWS.indexOf(id))}>
       <div className="home-row-head">
         <h2 id={`home-${id}`}>{title}</h2>
         {more}

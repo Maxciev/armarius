@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
 import { READY_MADE_ORDER, readyMade } from "./readyMade";
-import { WOOD_GREY, grainExtremes, type Wood } from "./textures";
+import { SHELVES, WOOD_GREY, grainExtremes, shelfOf, type Wood } from "./textures";
 import {
   ACCENT_VALUES,
   BUILT_IN,
@@ -120,26 +120,43 @@ describe("the bookcase readable", () => {
     }
     for (const wood of Object.keys(WOOD_GREY) as Wood[]) {
       const image = await canvas.loadImage(readFileSync(new URL(`./assets/wood-${wood}.webp`, import.meta.url)));
-      const c = canvas.createCanvas(image.width, image.height);
+      // the wood that stands, the column's 512 and the back's 1,280, 2,048 long (no word stands on the shelves, below it)
+      const [width, height] = [2048, 512 + 1280];
+      expect([image.width, image.height], wood).toEqual([2560, height + SHELVES * 88]);
+      const c = canvas.createCanvas(width, height);
       const context = c.getContext("2d");
       context.drawImage(image, 0, 0);
-      const data = context.getImageData(0, 0, image.width, image.height).data;
+      const data = context.getImageData(0, 0, width, height).data;
+      const grey = (i: number) => 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2];
       // how many CSS pixels (the mean of 2 × 2) are of each grey
       const count = new Uint32Array(256);
-      for (let y = 0; y + 1 < image.height; y += 2)
-        for (let x = 0; x + 1 < image.width; x += 2) {
-          const i = (y * image.width + x) * 4;
-          const j = i + image.width * 4;
-          count[Math.round((data[i] + data[i + 4] + data[j] + data[j + 4]) / 4)]++;
+      for (let y = 0; y < height; y += 2)
+        for (let x = 0; x < width; x += 2) {
+          const i = (y * width + x) * 4;
+          const j = i + width * 4;
+          count[Math.round((grey(i) + grey(i + 4) + grey(j) + grey(j + 4)) / 4)]++;
         }
       const at = (p: number) => {
-        let left = (image.width * image.height * p) / 4;
+        let left = (width * height * p) / 4;
         return count.findIndex((n) => (left -= n) < 0);
       };
       expect(Math.abs(at(0.01) - WOOD_GREY[wood][0]), wood).toBeLessThanOrEqual(3);
       expect(Math.abs(at(0.99) - WOOD_GREY[wood][1]), wood).toBeLessThanOrEqual(3);
       // the middle of the wood is its flat colour: what is chosen against it is chosen against the wood
       expect(Math.abs(at(0.5) - 128), wood).toBeLessThanOrEqual(3);
+    }
+  });
+
+  it("gives each row its own shelf, none like those near it", () => {
+    const rows = Array.from({ length: 2000 }, (_, row) => shelfOf(row));
+    // the same one each time the wall comes back to it
+    expect(rows).toEqual(rows.map((_, row) => shelfOf(row)));
+    expect(new Set(rows.map((r) => r.strip)).size).toBe(SHELVES);
+    for (let row = 0; row < rows.length; row++) for (let d = 1; d <= 5 && row + d < rows.length; d++) expect(rows[row + d].strip, `rows ${row} and ${row + d}`).not.toBe(rows[row].strip);
+    // no step at which the wall repeats itself
+    for (let step = 1; step <= 200; step++) {
+      const same = rows.filter((r, i) => i + step < rows.length && r.strip === rows[i + step].strip).length;
+      expect(same / (rows.length - step), `every ${step} rows`).toBeLessThan(0.4);
     }
   });
 
@@ -157,10 +174,11 @@ describe("the bookcase readable", () => {
   });
 
   it("softens a grain no ink can read on, rather than leave its words unreadable", () => {
-    // the cherry's column: at its own strength not even black reads at 4.5 on its darkest grain
+    // the cherry's column, its grain asked as strong as it goes: not even black reads at 4.5 on its darkest
     const cherry = composeTheme("cherry", "same");
+    cherry.texture!.sidebarStrength = 1;
     const [, ...grain] = themeGrounds(cherry).column;
     expect(Math.min(...grain.map((g) => contrast("#000000", g)))).toBeGreaterThanOrEqual(4.5);
-    expect(Math.min(...grainExtremes("wood", cherry.colors.sidebar, "#743617", 0.7, { wood: "cherry" }).map((g) => contrast("#000000", g)))).toBeLessThan(4.5);
+    expect(Math.min(...grainExtremes("wood", cherry.colors.sidebar, "#743617", 1, { wood: "cherry" }).map((g) => contrast("#000000", g)))).toBeLessThan(4.5);
   });
 });
