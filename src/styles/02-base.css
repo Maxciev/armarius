@@ -76,8 +76,14 @@
     ::placeholder {
       color: var(--muted);
     }
+    /* (for a list no other rule dresses: the system's own is of 11 px, in a white line when dark) */
     :where(select) {
-      padding-inline-start: var(--space-2);
+      padding: var(--space-1) var(--space-2);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-s);
+      background-color: transparent;
+      color: inherit;
+      font: inherit;
     }
     /* (one element more than a field's own rule, `.book-field select`) */
     html:root select {
