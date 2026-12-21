@@ -47,19 +47,6 @@
 .cover-grid.shelves {
   isolation: isolate;
 }
-/* (the home page's rows are not the wall's: their pieces of board are named here) */
-.home-row:nth-child(4n + 2) {
-  --cut: -337px;
-  --strip: 1;
-}
-.home-row:nth-child(4n + 3) {
-  --cut: -701px;
-  --strip: 2;
-}
-.home-row:nth-child(4n) {
-  --cut: -193px;
-  --strip: 3;
-}
 .cover-grid.shelves .cover-row::before {
   content: "";
   position: absolute;
@@ -76,23 +63,22 @@
        right end only in its corner */
     linear-gradient(to bottom, rgba(0, 0, 0, 0.44), rgba(0, 0, 0, 0.16) 45%, rgba(0, 0, 0, 0) 85%) 0 0 / 100% var(--shelf-depth-h) no-repeat,
     linear-gradient(to right, rgba(0, 0, 0, 0.42), rgba(0, 0, 0, 0.12) 60px, rgba(0, 0, 0, 0) 120px, rgba(0, 0, 0, 0) calc(100% - 44px), rgba(0, 0, 0, 0.1)) 0 0 / 100% var(--shelf-depth-h) no-repeat,
-    /* the front: its upper edge rounded over, catching the light, its face, its lower edge turning away */
+    /* the front, a sawn edge: its upper corner eased and lit, its face flat, its lower corner turning away */
     linear-gradient(
         to bottom,
-        rgba(255, 255, 255, 0.3) 0 1px,
-        rgba(255, 255, 255, 0.12) 1.5px,
-        rgba(255, 255, 255, 0.03) 5px,
-        rgba(0, 0, 0, 0) 50%,
-        rgba(0, 0, 0, 0.1) calc(100% - 5px),
-        rgba(0, 0, 0, 0.26) calc(100% - 2px),
-        rgba(0, 0, 0, 0.52)
+        rgba(255, 255, 255, 0.4) 0 1px,
+        rgba(255, 255, 255, 0.12) 2px,
+        rgba(255, 255, 255, 0.02) 4px,
+        rgba(0, 0, 0, 0.02) 50%,
+        rgba(0, 0, 0, 0.09) calc(100% - 4px),
+        rgba(0, 0, 0, 0.2) calc(100% - 2px),
+        rgba(0, 0, 0, 0.5)
       )
       0 var(--shelf-depth-h) / 100% var(--shelf-front-h) no-repeat,
-    /* the boards: a strip of the plank for each shelf's front (the content box), another for its top,
-       clear of the plank's own edges; `rowStyle` says which, so that no two shelves near are alike */
-    var(--plank, none) var(--cut, 0px) calc(-3px - var(--strip, 0) * 31px) / 1024px 128px repeat-x content-box,
+    /* the shelf: one of the wood's ten (`shelfOf` says which, and where it is cut), its top and its
+       front from one plank, the grain going over the edge */ var(--plank, none) var(--cut, 0px)
+      calc(-1px - var(--strip, 0) * 44px) / 1280px 440px repeat-x,
     linear-gradient(var(--shelf-front), var(--shelf-front)) content-box,
-    var(--plank-top, none) calc(var(--cut, 0px) - 380px) calc(-40px - var(--strip, 0) * 17px) / 1024px 128px repeat-x,
     var(--shelf-top);
 }
 /* the shadow a shelf casts on the back below it (under the titles, not over them) */
@@ -137,7 +123,7 @@
   width: var(--case-depth);
   background:
     linear-gradient(to right, rgba(0, 0, 0, 0.16) 0 1px, rgba(0, 0, 0, 0.32) 2px, rgba(0, 0, 0, 0.44) 70%, rgba(0, 0, 0, 0.6) calc(100% - 1px), rgba(0, 0, 0, 0.78)),
-    var(--side, none) -20px 0 / 96px 1024px repeat-y,
+    var(--side, none) -60px 0 / 192px 1024px repeat-y,
     var(--upright-front);
   box-shadow: 18px 0 28px -8px rgba(0, 0, 0, 0.44);
 }
@@ -159,7 +145,7 @@
       rgba(0, 0, 0, 0.34) calc(100% - 1px),
       rgba(0, 0, 0, 0.5)
     ),
-    var(--side, none) right -330px / 96px 1024px repeat-y,
+    var(--side, none) right -330px / 192px 1024px repeat-y,
     var(--upright-front);
 }
 /* the right upright stands a little way into the page: the title's buttons (a banner, the words of a bare bookcase) stop short of it */

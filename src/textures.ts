@@ -186,13 +186,23 @@ function leatherShader(seed: number): Shader {
 /** The woods that have a grain of their own. */
 export type Wood = "oak" | "birch" | "cherry" | "walnut" | "mahogany" | "ebony";
 
-// Each wood's file (scripts/wood-grain.py) holds four boards side by side, their fibres down, in
-// grey around mid-grey: the theme tints them with its own colours. Only the wood shown is read.
-// Until it has loaded, or where there are no images (tests), the drawn shader stands in.
+// Each wood's file (scripts/wood-grain.py) holds its boards as photographed, in grey around mid-grey
+// with a little of their own colour: the theme tints them with its own. Above, the wood that stands,
+// lying on its left side: the column's one board, then the back, with no line between two boards;
+// below, the shelves, each a top and a front cut from one plank. Only the wood shown is read. Until it has loaded, or where there are no images (tests),
+// the drawn shader stands in.
 const GRAIN_URL: Record<Wood, string> = { oak: oakUrl, birch: birchUrl, cherry: cherryUrl, walnut: walnutUrl, mahogany: mahoganyUrl, ebony: ebonyUrl };
-/** One board, in CSS pixels: across the grain × along it (the file is twice that, each way). */
-const BOARD: [number, number] = [128, 1024];
-const BOARDS = 4;
+/** The wood that stands, in CSS pixels: across the grain, the column's board and the back; along it, both (the file is twice that, each way). */
+const COLUMN = 256;
+const BACK = 640;
+const ALONG = 1024;
+/** How far up the back is to be moved for its left side to go on from its own right one (scripts/wood-grain.py). */
+const BACK_STEP = 389;
+/** One shelf's piece, in CSS pixels, a pixel more above and under it, and where its front begins (`styles/15-bookcase.css`). */
+const SHELF_PIECE: [number, number] = [1280, 44];
+const SHELF_FRONT = 17;
+/** How many shelves a wood has, no two from one plank. */
+export const SHELVES = 10;
 const grains = new Map<Wood, HTMLImageElement>();
 const grainsLoading = new Map<Wood, Promise<void>>();
 
@@ -205,7 +215,8 @@ export function woodGrainReady(wood: Wood): Promise<void> {
       const image = new Image();
       image.onload = () => {
         grains.set(wood, image);
-        resolve();
+        // (decoded beside the page, not while it draws)
+        void Promise.resolve(image.decode?.()).then(resolve, resolve);
       };
       image.onerror = () => resolve();
       image.src = GRAIN_URL[wood];
@@ -216,102 +227,157 @@ export function woodGrainReady(wood: Wood): Promise<void> {
 }
 
 /**
- * A wood's greys, one CSS pixel at a time (its 2 × 2 pixels averaged): 1 % of the boards is darker
+ * The greys of a wood's standing boards, one CSS pixel at a time (its 2 × 2 pixels averaged): 1 % of them is darker
  * than the first, 1 % lighter than the second (said by scripts/wood-grain.py as it draws them;
  * `grain.test.ts` measures them again where a canvas can read the files).
  */
 export const WOOD_GREY: Record<Wood, readonly [number, number]> = {
-  oak: [52, 191],
-  birch: [53, 191],
-  cherry: [44, 194],
-  walnut: [38, 195],
-  mahogany: [52, 194],
-  ebony: [37, 196],
+  oak: [62, 171],
+  birch: [62, 178],
+  cherry: [61, 179],
+  walnut: [61, 178],
+  mahogany: [66, 175],
+  ebony: [63, 188],
 };
 
 /** The shade a wood's grey stands for: darker than mid-grey toward the grain, lighter toward the light. */
 const woodShade = (grey: number, strength: number) => ((128 - grey) / 128) * strength * 1.15;
 
-/** A wood's boards at one resolution, as rows of greys written from the last to the first (a BMP's order). */
-interface Sheet {
-  key: string;
-  width: number;
-  height: number;
-  boards: Uint8Array[];
-  /** The last board laid along the shelves. */
-  plank: Uint8Array;
+/** The colour of a wood's grey; the darkest ones (a knot's heart, a crack) go on toward black, past the grain's colour. */
+function woodColour(b: number[], g: number[], light: number[], grey: number, strength: number): number[] {
+  const deep = 1 - 0.75 * Math.max(0, (52 - grey) / 52);
+  return shadeColour(b, g, light, woodShade(grey, strength)).map((c) => c * deep);
 }
-// one theme draws all its wood in one go: the greys are kept until it is done, no longer
-let sheet: Sheet | null = null;
 
-function sheetOf(wood: Wood, image: HTMLImageElement, ratio: number): Sheet | null {
-  const key = `${wood}|${ratio}`;
-  if (sheet?.key === key) return sheet;
-  // (a BMP's rows are whole groups of four pixels)
-  const width = Math.max(4, Math.round((BOARD[0] * ratio) / 4) * 4);
-  const height = Math.max(4, Math.round((BOARD[1] * ratio) / 4) * 4);
-  const canvas = document.createElement("canvas");
-  canvas.width = width * BOARDS;
-  canvas.height = height;
-  const context = canvas.getContext("2d", { willReadFrequently: true });
-  if (!context) return null;
-  context.imageSmoothingQuality = "high";
-  context.drawImage(image, 0, 0, canvas.width, height);
-  const data = context.getImageData(0, 0, canvas.width, height).data;
-  const boards = Array.from({ length: BOARDS }, () => new Uint8Array(width * height));
-  for (let y = 0; y < height; y++) {
-    const to = (height - 1 - y) * width;
-    for (let k = 0; k < BOARDS; k++) for (let x = 0, from = (y * canvas.width + k * width) * 4; x < width; x++, from += 4) boards[k][to + x] = data[from];
-  }
-  const last = boards[BOARDS - 1];
-  const plank = new Uint8Array(width * height);
-  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) plank[x * height + y] = last[y * width + x];
-  sheet = { key, width, height, boards, plank };
-  setTimeout(() => (sheet = null), 0);
-  return sheet;
-}
+/** How many times stronger than it is a pixel's own colour is written in the files (COLOUR in scripts/wood-grain.py). */
+const COLOUR = 2;
 
 /**
- * A picture in 256 shades (an 8-bit BMP), as an address: its pixels are the wood's greys as they are,
- * and its palette is the tint. Nothing is worked out for each pixel, nothing is encoded, and the
- * page holds no text of its picture.
+ * Pixels of a wood's file as a picture (a 24-bit BMP), as an address: read in `data` (RGBA) from `start`,
+ * `right` further for the next pixel of a row, `down` for the next row. Each row takes the colours
+ * `tintOf` gives for its greys, each pixel its own small difference of colour. Nothing is encoded, and
+ * the page holds no text of its picture.
  */
-function tinted(greys: Uint8Array, width: number, height: number, b: number[], g: number[], light: number[], strength: number): string {
-  const head = new DataView(new ArrayBuffer(54 + 1024));
+function tinted(width: number, height: number, data: Uint8ClampedArray, start: number, right: number, down: number, tintOf: (y: number) => Float32Array): string {
+  const row = Math.ceil((width * 3) / 4) * 4;
+  const file = new Uint8Array(54 + row * height);
+  const head = new DataView(file.buffer);
   head.setUint16(0, 0x424d); // "BM"
-  head.setUint32(2, head.byteLength + greys.length, true);
-  head.setUint32(10, head.byteLength, true);
+  head.setUint32(2, file.length, true);
+  head.setUint32(10, 54, true);
   head.setUint32(14, 40, true);
   head.setInt32(18, width, true);
   head.setInt32(22, height, true);
   head.setUint16(26, 1, true);
-  head.setUint16(28, 8, true);
-  head.setUint32(34, greys.length, true);
-  head.setUint32(46, 256, true);
-  for (let grey = 0; grey < 256; grey++) {
-    const [red, green, blue] = shadeColour(b, g, light, woodShade(grey, strength)).map(Math.round);
-    head.setUint32(54 + grey * 4, ((blue << 24) | (green << 16) | (red << 8)) >>> 0);
+  head.setUint16(28, 24, true);
+  head.setUint32(34, row * height, true);
+  const share = 1 / (128 * COLOUR);
+  for (let y = 0; y < height; y++) {
+    const tint = tintOf(y);
+    let from = start + y * down;
+    // (a BMP's rows go from the last to the first)
+    let to = 54 + (height - 1 - y) * row;
+    for (let x = 0; x < width; x++, from += right, to += 3) {
+      const red = data[from];
+      const green = data[from + 1];
+      const blue = data[from + 2];
+      // (54, 183 and 19 of 256: a colour's lightness)
+      const grey = (red * 54 + green * 183 + blue * 19 + 128) >> 8;
+      const at = grey * 3;
+      const b = tint[at + 2] * (1 + (blue - grey) * share);
+      const g = tint[at + 1] * (1 + (green - grey) * share);
+      const r = tint[at] * (1 + (red - grey) * share);
+      file[to] = b > 255 ? 255 : b;
+      file[to + 1] = g > 255 ? 255 : g;
+      file[to + 2] = r > 255 ? 255 : r;
+    }
   }
-  return `url("${URL.createObjectURL(new Blob([head, greys as Uint8Array<ArrayBuffer>], { type: "image/bmp" }))}")`;
+  return `url("${URL.createObjectURL(new Blob([file], { type: "image/bmp" }))}")`;
 }
 
-/** How far to the right boards are laid one by one, no two alike side by side; beyond (a wall of screens) one repeats. */
+/** The colours of a wood's 256 greys, tinted (red, green, blue, one grey after the other; half a step added: they are cut to whole numbers). */
+function tints(base: string, grain: string, strength: number): Float32Array {
+  const b = channels(base);
+  const g = channels(grain);
+  const light = lightOf(b);
+  const out = new Float32Array(256 * 3);
+  for (let grey = 0; grey < 256; grey++)
+    out.set(
+      woodColour(b, g, light, grey, strength).map((c) => c + 0.5),
+      grey * 3,
+    );
+  return out;
+}
+
+/** A wood's file at one resolution, as pixels (RGBA). */
+interface Sheet {
+  key: string;
+  ratio: number;
+  width: number;
+  data: Uint8ClampedArray;
+}
+// one theme draws all its wood in one go: the file is decoded once, its pixels kept until it is done, no longer
+let sheet: Sheet | null = null;
+
+function sheetOf(wood: Wood, image: HTMLImageElement, asked: number): Sheet | null {
+  const key = `${wood}|${asked}`;
+  if (sheet?.key === key) return sheet;
+  // (an eighth at the finest: every board is then a whole number of pixels)
+  const ratio = Math.max(1, Math.ceil(asked * 8)) / 8;
+  const canvas = document.createElement("canvas");
+  canvas.width = SHELF_PIECE[0] * ratio;
+  canvas.height = (COLUMN + BACK + SHELVES * SHELF_PIECE[1]) * ratio;
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+  if (!context) return null;
+  context.imageSmoothingQuality = "high";
+  context.drawImage(image, 0, 0, canvas.width, canvas.height);
+  sheet = { key, ratio, width: canvas.width, data: context.getImageData(0, 0, canvas.width, canvas.height).data };
+  setTimeout(() => (sheet = null), 0);
+  return sheet;
+}
+
+/** Wood that stands, `from` so far down the file and `across` wide, tinted: its length, which lies in the file, goes down, its upper side to the left. */
+function standing({ data, ratio, width }: Sheet, from: number, across: number, tint: Float32Array): string {
+  return tinted(across * ratio, ALONG * ratio, data, from * ratio * width * 4, width * 4, 4, () => tint);
+}
+
+/** All the shelves, one under the other, tinted: each one's top in `top`'s colours, its front in `front`'s. */
+function shelvesOf({ data, ratio, width }: Sheet, top: Float32Array, front: Float32Array): string {
+  const tall = SHELF_PIECE[1] * ratio;
+  return tinted(width, SHELVES * tall, data, (COLUMN + BACK) * ratio * width * 4, 4, width * 4, (y) => (y % tall < SHELF_FRONT * ratio ? top : front));
+}
+
+/**
+ * The shelf of a row, by its place on the wall: which of the wood's shelves, and where along it it is
+ * cut. The shelves are dealt five by five, one half of them then the other, each hand in an order of
+ * its own: one comes back after six rows at the soonest, at no step the eye could follow, and cut
+ * elsewhere. The same row always has the same shelf, however the wall scrolls.
+ */
+export function shelfOf(row: number): { strip: number; cut: number } {
+  const half = SHELVES / 2;
+  const hand = Math.floor(row / half);
+  let s = (hand + 1) * 2654435761;
+  const random = () => ((s = Math.imul(s ^ (s >>> 15), 2246822519) ^ 0x9e3779b9), (s ^= s >>> 13), (s >>> 0) / 4294967296);
+  const order = Array.from({ length: half }, (_, i) => i);
+  for (let i = half - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  return { strip: (hand % 2) * half + order[row % half], cut: Math.round((row * 0.618034 * SHELF_PIECE[0]) % SHELF_PIECE[0]) };
+}
+
+/** How far to the right the back is laid by sheets at different heights; beyond (a wall of screens) one repeats. */
 const LAID = 3840;
 
 /**
- * Boards standing side by side as CSS layers: the few boards of `which`, each used many times and never
- * at the same height, so that no arch comes back on a line, nor at a step the eye could follow.
+ * The back as CSS layers: its one sheet laid beside itself, each time further up by `BACK_STEP`, where
+ * its left side goes on from the right side of the one before. No join shows, nor the same arch on a line.
  */
-function standing(urls: string[], from: number, to: number): string {
-  const [w, h] = BOARD;
+function laidBack(url: string): string {
+  const [w, h] = [BACK, ALONG];
   const layers: string[] = [];
-  let turn = 0;
-  for (let i = 0; from + i * w < to; i++) {
-    // through the boards in order, one skipped now and then
-    if (i % urls.length === 0 && i > 0) turn += urls.length > 2 ? 1 : 0;
-    layers.push(`${urls[(i + turn) % urls.length]} ${from + i * w}px ${-((i * 389 + turn * 151) % h)}px / ${w}px ${h}px repeat-y`);
-  }
-  return [...layers, `${urls[urls.length - 1]} 0 0 / ${w}px ${h}px`].join(", ");
+  for (let i = 0; i * w < LAID; i++) layers.push(`${url} ${i * w}px ${-((i * BACK_STEP) % h)}px / ${w}px ${h}px repeat-y`);
+  return [...layers, `${url} 0 0 / ${w}px ${h}px`].join(", ");
 }
 
 // ---------------------------------------------------------------- the grain's darkest and lightest
@@ -353,7 +419,9 @@ export function grainExtremes(material: Material, base: string, grain: string, s
   let low: number;
   let high: number;
   if (material === "wood") {
-    [high, low] = WOOD_GREY[options.wood ?? "oak"].map((grey) => woodShade(grey, strength));
+    const found = WOOD_GREY[options.wood ?? "oak"].map((grey) => hex(woodColour(b, g, light, grey, strength))) as [string, string];
+    extremes.set(key, found);
+    return found;
   } else {
     const seed = 7 + (options.seed ?? 0);
     const shade = material === "paper" ? paperShader(seed) : material === "brushed" ? brushedShader(seed) : material === "paint" ? paintShader(seed) : leatherShader(seed);
@@ -379,50 +447,40 @@ const cache = new Map<string, string>();
 /**
  * A texture as a CSS image (with its size), or "none" where there is no canvas (tests).
  * `strength` scales how far the shade goes from the base toward the grain colour.
- * A wood whose grain is loaded (`wood`, `woodGrainReady`) is drawn from its boards: standing from the
- * left edge of what they cover, the column's two boards or the four of a page (`page`), or, along a
- * shelf, one board lying (its address, `styles/15-bookcase.css` places it).
+ * A wood whose grain is loaded (`wood`, `woodGrainReady`) is drawn from its file: standing, the
+ * column's one board or a page's back (`page`), or, lying, all its shelves one under the other, their tops in the colour `top` (their address,
+ * `styles/15-bookcase.css` places them and `shelfOf` says whose is which).
  */
 export function drawTexture(
   material: Material,
   base: string,
   grain: string,
   strength: number,
-  options: { along?: "vertical" | "horizontal"; scale?: number; seed?: number; wood?: Wood; page?: boolean } = {},
+  options: { along?: "vertical" | "horizontal"; scale?: number; seed?: number; wood?: Wood; page?: boolean; top?: string } = {},
 ): string {
   const along = options.along ?? "vertical";
   const [w0, h0] = material === "wood" && along === "horizontal" ? [TILE.wood[1], 120] : TILE[material];
   const ratio = options.scale ?? Math.min(2, Math.max(1, typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1));
   const image0 = material === "wood" && options.wood ? grains.get(options.wood) : undefined;
-  const key = [material, image0 ? options.wood : "drawn", base, grain, strength.toFixed(3), along, ratio, options.seed ?? 0, options.page ?? ""].join("|");
+  const key = [material, image0 ? options.wood : "drawn", base, grain, strength.toFixed(3), along, ratio, options.seed ?? 0, options.page ?? "", options.top ?? ""].join("|");
   const kept = cache.get(key);
   if (kept) return kept;
   if (typeof document === "undefined") return "none";
-  const b = channels(base);
-  const g = channels(grain);
-  const light = lightOf(b);
   const boards = image0 && options.wood ? sheetOf(options.wood, image0, ratio) : null;
   if (boards) {
-    const { width, height } = boards;
-    const tint = (greys: Uint8Array, w: number, h: number) => tinted(greys, w, h, b, g, light, strength);
-    const css =
-      along === "horizontal"
-        ? tint(boards.plank, height, width)
-        : options.page
-          ? standing(
-              [2, 3, 0, 1].map((k) => tint(boards.boards[k], width, height)),
-              0,
-              LAID,
-            )
-          : // the column is 248 pixels wide: its two boards end with it
-            standing(
-              [1, 0].map((k) => tint(boards.boards[k], width, height)),
-              -8,
-              248,
-            );
+    const tint = tints(base, grain, strength);
+    let css: string;
+    // each shelf's top in its own colour, its front in the other
+    if (along === "horizontal") css = shelvesOf(boards, tints(options.top ?? base, grain, strength * 0.85), tint);
+    else if (options.page) css = laidBack(standing(boards, COLUMN, BACK, tint));
+    // (the column is 248 pixels wide: its board is hardly wider)
+    else css = `${standing(boards, 0, COLUMN, tint)} -4px 0 / ${COLUMN}px ${ALONG}px`;
     cache.set(key, css);
     return css;
   }
+  const b = channels(base);
+  const g = channels(grain);
+  const light = lightOf(b);
   const canvas = document.createElement("canvas");
   const width = Math.round(w0 * ratio);
   const height = Math.round(h0 * ratio);
