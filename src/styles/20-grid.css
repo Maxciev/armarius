@@ -284,6 +284,12 @@
   padding-inline: 0;
 }
 
+/* where the keyboard is: the light itself (the system's own ring is black here, on black) */
+:where(:root[data-dress="grid"]) :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 /* ---------- The page's head ---------- */
 :root[data-dress="grid"] .page-head::after {
   flex: 1 0 100%;
@@ -423,14 +429,17 @@
   background: color-mix(in srgb, var(--surface) 88%, transparent);
   box-shadow: var(--grid-frame);
 }
-/* a panel's title is its band: the title at the start, a drawn mark at the end */
+/* a panel's title is its band: the title at the start, a drawn mark at the end. It is drawn over the panel's own padding, as wide as it is (wider, a dialog had a bar to scroll sideways) */
+:root[data-dress="grid"] :is(.edit-books, .merge-books, .rename-tag, .hang) {
+  --panel-pad: var(--space-12);
+}
 :root[data-dress="grid"] .panel > h2:first-child {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-8);
-  margin: calc(-1 * var(--space-16)) calc(-1 * var(--space-16)) 0;
-  padding: var(--space-5) var(--space-16);
+  margin: calc(-1 * var(--panel-pad, var(--space-16))) calc(-1 * var(--panel-pad, var(--space-16))) 0;
+  padding: var(--space-5) var(--panel-pad, var(--space-16));
   border-bottom: 1px solid var(--grid-edge);
   background: linear-gradient(to right, color-mix(in srgb, var(--grid-glow) 26%, transparent), transparent 70%);
 }
