@@ -45,7 +45,7 @@ See the [roadmap](docs/ROADMAP.md) for what comes next, the [journal](docs/JOURN
 
 ## Development
 
-Requirements: [Node.js](https://nodejs.org) and [pnpm](https://pnpm.io), [Rust](https://rustup.rs), and on Windows the Visual Studio C++ build tools (see the [Tauri prerequisites](https://tauri.app/start/prerequisites/)).
+Requirements: [Node.js](https://nodejs.org) and [pnpm](https://pnpm.io), [Rust](https://rustup.rs), on Windows the Visual Studio C++ build tools, and on Linux WebKitGTK and a few libraries (see the [Tauri prerequisites](https://tauri.app/start/prerequisites/)).
 
 ```sh
 pnpm install
@@ -66,7 +66,7 @@ To run the app on another data folder (tests, portable use), set `ARMARIUS_DATA_
 
 Releases are served from [armarius.app](https://armarius.app), where the app looks for updates (`/releases/latest.json`). Updates are signed: the public key goes in `plugins.updater.pubkey` of `src-tauri/tauri.conf.json`, the private key stays with the maintainer (by default `~/.tauri/armarius.key`, never in this repository).
 
-Both systems are built on GitHub and code-signed there in the name of Alder'Hand, Armarius's publisher: the Windows installer with [Azure Artifact Signing](https://learn.microsoft.com/azure/artifact-signing/), the Mac application (one for Apple silicon and Intel) with Apple's Developer ID certificate, then notarized by Apple. The update signature is made on the maintainer's computer.
+The Windows and Mac versions are built on GitHub and code-signed there in the name of Alder'Hand, Armarius's publisher: the Windows installer with [Azure Artifact Signing](https://learn.microsoft.com/azure/artifact-signing/), the Mac application (one for Apple silicon and Intel) with Apple's Developer ID certificate, then notarized by Apple. The update signature is made on the maintainer's computer.
 
 The release's notes are written first, once, in [`src/whatIsNew.json`](src/whatIsNew.json): three to eight lines in English and as many in French (and in any other language). The app shows them once after the update and in Settings › About; `publish` puts the English lines in `latest.json`. `prepare` and `publish` refuse a version that has none; `node scripts/release.mjs notes 0.2.1` shows them as they will be published.
 
@@ -85,6 +85,8 @@ node scripts/release.mjs publish 0.2.1
 ```
 
 The script downloads the signed installer and the Mac application (with the [GitHub CLI](https://cli.github.com)), checks the installer's code signature (the Mac's was checked by the Mac that built it), signs both for the updater and lays them out in the website's repository (`../armarius-site/releases/`, or `--site <path>`) with `latest.json` and `downloads.json`. A system built later joins a release already laid out: `publish 0.2.1 --only macos --run <id>`, with the number of a run started by hand (Actions → Release → Run workflow). It uploads and commits nothing. `node scripts/release.mjs 0.2.1` still builds everything locally, without code signing.
+
+The same workflow builds Linux (`Armarius-linux`: an AppImage and a `.deb`, for x86-64), starts each on another Ubuntu and keeps a picture of its first page (`Armarius-linux-first-page`). That part needs no secret: it can be started by hand on any branch (Actions → Release → Run workflow, `linux`). Linux is a trial so far: `publish` lays it out only when asked, with `--only linux`.
 
 A release for Windows alone: name its tag in the condition of the job `macos` of the workflow before tagging, so that the tag builds no Mac application, then `publish 0.2.1 --only windows`. The website keeps offering the Mac application of the release before, with its own version (`downloads.json`). `latest.json` says nothing for a Mac: an Armarius on a Mac is told of no new version at start, and "Check for updates" in its settings answers that the search failed, until a release brings a Mac application again.
 
