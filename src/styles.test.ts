@@ -92,6 +92,7 @@ describe("the stylesheet's files", () => {
     expect(body("html:root select")).toMatch(/appearance: none;[\s\S]*background-image: ?\s*linear-gradient/);
     expect(body("    ::placeholder")).toContain("var(--muted)");
     expect(body("    ::-webkit-search-cancel-button")).toContain("appearance: none");
+    expect(body('input:is([type="checkbox"], [type="radio"])')).toContain("appearance: none");
     // before the dark themes' own ring, which weighs the same and must win
     expect(text.indexOf(block)).toBeLessThan(text.indexOf(':where(:root[data-theme="dark"]) :focus-visible'));
   });
