@@ -1,15 +1,15 @@
 // Puts the ncnn library, which runs the cover engine (src-tauri/src/folder/ncnn.rs), in
 // src-tauri/engine/, from Tencent's release page, checked against the SHA-256 written here.
-// The model is in the repository; the library (19 MB) is not.
+// The model is in the repository; the library (19 MB, 24 on a Mac) is not.
 //
 // On Windows the library is taken as it is. For a Mac, Tencent publishes it only to be linked into
 // a program (a static library, for Apple silicon and Intel at once, with LLVM's OpenMP beside
 // it): it is made here into one that can be loaded, by the compiler of Apple's command line tools,
 // with nothing changed in it. Its functions are hidden there from whoever loads it: each one that
 // ncnn.rs calls is given a second name that is not ("armarius_ncnn_net_create"), which only goes
-// to the first. It has no Vulkan: the graphics
-// card would need MoltenVK beside it, another library, and the processor makes a cover sharp in
-// about a second (docs/JOURNAL.md, "The Mac, measured and whole").
+// to the first. It has no Vulkan: the graphics card would need MoltenVK beside it, another library,
+// and the processor makes a cover of 400 × 600 sharp in some two seconds on GitHub's Macs
+// (docs/JOURNAL.md, "The Mac, measured and whole").
 //
 //   node scripts/fetch-engine.mjs
 //

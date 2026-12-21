@@ -102,7 +102,7 @@ echo "== The window"
 export ARMARIUS_DATA_DIR="$work/data"
 mkdir -p "$work/library" "$ARMARIUS_DATA_DIR"
 echo '{"app":"Armarius","format":1,"id":"5f0c3f0e-7c1d-4d53-9d3c-6b1f0f6f7a71","createdAt":"2026-01-01T00:00:00Z"}' > "$work/library/armarius.json"
-echo "{\"libraryFolder\":\"$work/library\"}" > "$ARMARIUS_DATA_DIR/config.json"
+echo "{\"importedAt\":1,\"libraryFolder\":\"$work/library\"}" > "$ARMARIUS_DATA_DIR/config.json"
 echo '{"watchFrequency":"off"}' > "$ARMARIUS_DATA_DIR/settings.json"
 "$program" > "$work/said.txt" 2>&1 &
 armarius=$!

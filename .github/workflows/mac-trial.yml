@@ -1,0 +1,27 @@
+# For a trial of scripts/mac-started.sh on a disk image already built; not to be merged.
+name: Mac trial
+on:
+  push:
+    branches: [claude/v1-s71-mac-measured-whole-f978a6]
+    paths: [scripts/mac-started.sh, .github/workflows/mac-trial.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  started:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v7
+        with:
+          name: Armarius-macos-trial
+          path: files
+          run-id: 50842852102
+          github-token: ${{ github.token }}
+      - run: bash scripts/mac-started.sh files/*.dmg pictures
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: started
+          path: pictures
