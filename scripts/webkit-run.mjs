@@ -598,7 +598,8 @@ async function book(options) {
     const made = [
       { name: "an EPUB", line: epubs[0], format: "EPUB", bytes: hostileEpub({ own }), inside: true },
       { name: "an EPUB laid out in advance", line: epubs[1], format: "EPUB", bytes: hostileEpub({ own, fixed: true }), inside: true },
-      { name: "an EPUB whose page says it is XML", line: epubs[2], format: "EPUB", bytes: hostileEpub({ own, type: "application/xml" }), inside: true },
+      // (the engine makes the files a page names `blob:` addresses only in a page of HTML, XHTML or SVG: in this one the book's picture is never found)
+      { name: "an EPUB whose page says it is XML", line: epubs[2], format: "EPUB", bytes: hostileEpub({ own, type: "application/xml" }), inside: false },
       { name: "a MOBI", line: mobi, format: "MOBI", bytes: hostileMobi({ own }), inside: false },
       { name: "an AZW3", line: azw3, format: "AZW3", bytes: hostileAzw3(), inside: true },
     ];
