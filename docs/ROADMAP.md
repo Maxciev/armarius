@@ -35,7 +35,7 @@ Written through, one writer per book, one identity per book, a bin where the dis
 
 ### Checked at every change
 
-- The workflow (`.github/workflows/ci.yml`) runs on every pull request merged with `main`: layout, lint, types, the tests of the interface and of the Rust, clippy, the window's first file (600 kB at most) and the budgets at 10,000 books. On a Mac at each push to `main` only.
+- The workflow (`.github/workflows/ci.yml`) runs on every pull request merged with `main`: layout, lint, types, the tests of the interface and of the Rust, clippy, the window's first file (600 kB at most) and the budgets at 10,000 books. On a Mac and on Ubuntu, the Rust and the budgets, at each push to `main` only.
 - Before each release, by hand, on Windows: `scripts/window-run.mjs time` (the budgets in the window) and `pages` (every page and every gesture, each with its picture, a book organized and one sent to an e-reader among them; it passed whole on a bookcase too, in session 60). `words` when words or styles changed: every page, dialog and message in the 17 languages, in a browser over a dev server (the journal, "Every language looked at").
 - Left for after 1.0: one helper for what some sixty commands repeat in `lib.rs`; the longest functions cut (`arbitrate`, the AZW3 writer). They change nothing a user sees and could break what works.
 
@@ -99,7 +99,9 @@ What 0.9.0 left, where people look: the sessions 59 to 67, T and W of the [audit
 Linux is built since 2026-12-21 (L): an AppImage and a `.deb`, kept by the workflow and published nowhere; what it lacks is listed in the [audit](AUDIT.md), under "L".
 
 1. **The window on WebKit** (69): every page pictured on Linux and put right; a book's own script tried in the reader there.
-2. **Linux, what it lacks** (70) and **the Mac, measured and whole** (71): the cover engine, the bin, the secure store, "Open with", the menu, the budgets in the workflow.
+2. **Linux, what it lacks** (70): the cover engine, the bin, the secure store, "Open with".
+
+The Mac is measured and whole since 2026-12-21 (71): the budgets, the cover engine, "Open with", the menu, the shortcuts, each tried on GitHub's Macs at every push to `main` or by the release workflow.
 
 Then published (72), Linux as a trial. From here nothing new is drawn.
 
@@ -138,7 +140,7 @@ Two faults the tests of session 67 showed on 2026-12-21, set aside by the mainta
 
 ### macOS and Linux
 
-- macOS: built, signed with Alder'Hand's Developer ID and notarized at each release since 0.5.0, one application for Apple silicon and Intel; the Rust is tested on a Mac at every push to `main`. Nobody has opened 0.9.0 on a Mac. Left: the budgets measured there, the cover engine, "Open with", the menu (71); a tester's Mac for the update, the secure store, an e-reader plugged in.
+- macOS: built, signed with Alder'Hand's Developer ID and notarized at each release since 0.5.0, one application for Apple silicon and Intel; the Rust is tested on a Mac at every push to `main`. Nobody has opened 0.9.0 on a Mac. The budgets are measured there too, and the release workflow starts the application on another Mac: the cover engine, "Open with", the menu and its keys (71). Left: the ten things only a Mac in someone's hands can show (the [journal](JOURNAL.md), "The Mac, measured and whole").
 - Linux: built by the release workflow, an AppImage and a `.deb`, each started there on Ubuntu; the Rust tests and the budgets run on Ubuntu at every push to `main`. Nobody has started it on a computer of their own. Left: the cover engine, "Open with", the update, an e-reader, and what else the audit lists (70); published as a trial with 0.9.2 (72).
 - The interface on WebKit, which is not the engine it was drawn on: pictured on Linux in the workflow and put right (69).
 - To try on each, by someone who uses it: a library opened in place, organizing, reading, converting, a reader plugged in and ejected, an update from one version to the next.
