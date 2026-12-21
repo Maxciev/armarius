@@ -50,7 +50,7 @@ const STATES = [
     stands: begins("batch"),
     tall: true,
   },
-  { name: "reader", does: begins("reader") },
+  { name: "reader", does: [...begins("reader"), `await __words.at("main.content .panel")`], tall: true },
   ...[1, 2, 3, 4, 5, 6].map((n) => ({ name: `settings-${n}`, does: [sign("settings"), part(n)], tall: true })),
 ];
 /** The book being read, opened last: its tab stays over the pages until it is closed. */

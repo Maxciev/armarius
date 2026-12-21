@@ -335,3 +335,32 @@ summary::before {
 details[open] > summary::before {
   content: "\25be";
 }
+
+/*
+ * A list to choose from, on WebKit (Linux and the Mac): it draws the system's own button there, grey
+ * and white with an arrow of its own, whatever ground and ink the page gives it (seen in session L).
+ * Drawn here as WebView2 draws it from the same rules: the field's ground, and a chevron in its ink.
+ * (`corner-shape` is Chromium's alone: what has it draws its lists as asked.)
+ */
+@supports not (corner-shape: round) {
+  @media not (forced-colors: active) {
+    html:root select {
+      --chevron: 5px;
+      appearance: none;
+      padding-inline-end: 28px;
+      background-image:
+        linear-gradient(45deg, transparent calc(50% - 0.7px), currentcolor calc(50% - 0.7px) calc(50% + 0.7px), transparent calc(50% + 0.7px)),
+        linear-gradient(-45deg, transparent calc(50% - 0.7px), currentcolor calc(50% - 0.7px) calc(50% + 0.7px), transparent calc(50% + 0.7px));
+      background-repeat: no-repeat;
+      background-size: var(--chevron) var(--chevron);
+      background-position:
+        right calc(8px + var(--chevron)) center,
+        right 8px center;
+    }
+    html[dir="rtl"]:root select {
+      background-position:
+        left 8px center,
+        left calc(8px + var(--chevron)) center;
+    }
+  }
+}

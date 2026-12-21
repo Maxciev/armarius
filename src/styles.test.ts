@@ -82,4 +82,13 @@ describe("the stylesheet's files", () => {
     for (const root of ['\\[data-theme="dark"\\]', ":not\\(\\[data-theme\\]\\)"])
       expect(text).toMatch(new RegExp(`:where\\(:root${root}\\) :focus-visible\\s*\\{\\s*outline: 2px solid var\\(--accent\\)`));
   });
+
+  // (session 69: WebKit draws the system's grey button for a list, whatever its ground is, until it
+  // is told not to)
+  it("draw the lists to choose from themselves where the web view would not", () => {
+    const text = stylesheet().replace(/\/\*[\s\S]*?\*\//g, "");
+    const there = /@supports not \(corner-shape: round\) \{\s*@media not \(forced-colors: active\) \{\s*html:root select \{([^}]*)\}/.exec(text)?.[1] ?? "";
+    expect(there).toMatch(/appearance\s*:\s*none/);
+    expect(there).toMatch(/background-image\s*:\s*linear-gradient/);
+  });
 });
