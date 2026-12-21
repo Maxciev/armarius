@@ -123,6 +123,21 @@ describe("Settings, one part at a time", () => {
     expect(screen.queryByText("Coming soon")).toBeNull();
   }, 20_000);
 
+  // (session 62)
+  it("says that no speaker has read the language chosen, unless one has", async () => {
+    const { user } = await open();
+    await user.click(nav("Settings"));
+    await user.click(within(parts()).getByRole("button", { name: "Language and opening" }));
+    expect(screen.queryByText("Translated by a machine, not yet read by a speaker.")).toBeNull();
+    await user.selectOptions(screen.getByRole("combobox", { name: "Language" }), "de");
+    expect(await screen.findByText(/^Von einer Maschine übersetzt/)).toBeTruthy();
+    await user.selectOptions(screen.getByRole("combobox", { name: "Sprache" }), "fr");
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Langue" })).toBeTruthy());
+    expect(screen.queryByText(/machine/)).toBeNull();
+    await user.selectOptions(screen.getByRole("combobox", { name: "Langue" }), "en");
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Language" })).toBeTruthy());
+  });
+
   it("shows the licences, and says Armarius's own with the address of its source", async () => {
     const backend = new Backend().answer("licences_text", () => "Armarius: licences and notices\n\n- react 19.3.1: MIT [1]\n");
     const { user } = await open(backend);

@@ -1267,8 +1267,8 @@ export function installDevMock() {
         }
         case "plugin:dialog|open": {
           // the browser cannot pick a file or a folder: pretend one was chosen
-          const options = args?.options as { multiple?: boolean } | undefined;
-          return options?.multiple ? ["C:/Users/me/Downloads/books"] : "C:/test/work-pratchett";
+          const options = args?.options as { multiple?: boolean; filters?: unknown[] } | undefined;
+          return options?.multiple ? [options.filters ? "C:/Users/me/Downloads/book.mobi" : "C:/Users/me/Downloads/books"] : "C:/test/work-pratchett";
         }
         // "Check now": ten series checked one after the other, which "Stop" stops
         case "check_releases": {

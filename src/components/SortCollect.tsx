@@ -363,9 +363,7 @@ export function SortCollect({ lib, toOrganize, initial, onBack }: Props) {
                     <span className="ellipsis queue-title">
                       <bdi>{book.title}</bdi>
                     </span>
-                    <span className="ellipsis muted small">
-                      <bdi>{details(book)}</bdi>
-                    </span>
+                    <span className="ellipsis muted small">{details(book)}</span>
                   </span>
                 </label>
               </li>

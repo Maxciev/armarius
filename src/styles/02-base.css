@@ -56,6 +56,15 @@
   box-sizing: border-box;
 }
 
+/* A title, a path or a key read the other way stays on the page's side, among the lines about it. */
+:where(span[dir="auto"], h1[dir="auto"], bdi, .context-menu-title, :is(p, dt, dd)[dir="ltr"]) {
+  text-align: match-parent;
+}
+/* A field still empty: its example is in the interface's language, and read its way. */
+[dir="rtl"] input[dir="auto"]:placeholder-shown {
+  direction: rtl;
+}
+
 html,
 body,
 #root {

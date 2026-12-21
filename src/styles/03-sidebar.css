@@ -72,6 +72,11 @@
   font: inherit;
   color: var(--ink);
   width: 100%;
+  text-overflow: ellipsis;
+}
+/* (what can be searched, said in full in every language) */
+.search input::placeholder {
+  font-size: var(--text-m);
 }
 
 .nav {

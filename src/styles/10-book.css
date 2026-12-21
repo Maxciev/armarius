@@ -461,6 +461,10 @@ span.book-tag {
 .reader-family {
   max-width: 28rem;
 }
+/* (the batch's name holds the day it is made: a field as wide as it may be) */
+.sort-intro .reader-family {
+  width: 100%;
+}
 
 /* ---- The library as a table ---- */
 .table-columns {

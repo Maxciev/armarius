@@ -1,6 +1,7 @@
 // The "To sort" page: types of the engine's proposals and helpers to show them.
 import type { TFunction } from "i18next";
 import i18n from "i18next";
+import { isolated } from "./languages";
 import { normalizeLanguage } from "./metadata/languages";
 
 export interface Message {
@@ -400,7 +401,8 @@ export function renderMessage(t: TFunction, msg: Message): string {
   const p: Record<string, unknown> = { ...(msg.params ?? {}) };
   switch (msg.code) {
     case "text":
-      return String(p.text ?? "");
+      // (words of someone's own, in whatever language: apart from the line they are in)
+      return i18n.dir() === "rtl" ? isolated(String(p.text ?? "")) : String(p.text ?? "");
     case "tagsVote": {
       const tags = (p.tags as { tag: string; sources: string[] }[]) ?? [];
       p.list = tags.map((x) => `${x.tag} (${list(x.sources.map((s) => TAG_SOURCES[s] ?? t("sort.currentTags")))})`).join("; ");
@@ -446,7 +448,12 @@ function fmtIndex(n: number | null | undefined): string {
 
 export function seriesText(t: TFunction, name: string | null | undefined, index: number | null | undefined): string {
   if (!name) return "";
-  return index === null || index === undefined ? name : t("sort.seriesNumber", { series: name, index: fmtIndex(index) });
+  if (index === null || index === undefined) return name;
+  const number = fmtIndex(index);
+  if (i18n.dir() !== "rtl") return t("sort.seriesNumber", { series: name, index: number });
+  // a language written from the right: a name in Latin letters would turn the line round, so the
+  // line says its way first (U+200F, drawn as nothing), and the name is set apart in it
+  return `\u200f${t("sort.seriesNumber", { series: isolated(name), index: number })}`;
 }
 
 export type FieldKey = "title" | "authors" | "series" | "cycle" | "pubdate" | "comments" | "tags" | "languages";

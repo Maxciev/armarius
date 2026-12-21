@@ -943,9 +943,7 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
                           <span className="ellipsis queue-title">
                             <bdi>{book.title}</bdi>
                           </span>
-                          <span className="ellipsis muted small">
-                            <bdi>{formatNote(book)}</bdi>
-                          </span>
+                          <span className="ellipsis muted small">{formatNote(book)}</span>
                         </span>
                         {onReader.has(book.id) ? <span className="pill pill-ok">{t("reader.onReader")}</span> : null}
                       </label>

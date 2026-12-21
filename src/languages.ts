@@ -23,6 +23,19 @@ export type LanguageCode = (typeof LANGUAGES)[number]["code"];
 
 export const SUPPORTED: readonly string[] = LANGUAGES.map((l) => l.code);
 
+/**
+ * The languages whose every string a speaker has read. The others were translated by a machine:
+ * Settings › Language says so under the one chosen. A language read by a speaker is added here
+ * (and in languages.test.ts), and its line goes.
+ */
+export const READ_BY_A_SPEAKER: readonly string[] = ["en", "fr"];
+
+/**
+ * A name put in a sentence, whatever way each is written: a sentence in Arabic about a title in
+ * French keeps its own order (the marks of Unicode, U+2068 and U+2069, are drawn as nothing).
+ */
+export const isolated = (name: string) => `\u2068${name}\u2069`;
+
 /** Maps a system language tag (zh-TW, pt-PT, fr-BE…) to a supported interface language. */
 export function matchLanguage(tag: string): string | null {
   const lower = tag.toLowerCase();
