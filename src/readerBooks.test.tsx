@@ -220,6 +220,24 @@ describe("an e-reader's books", () => {
     expect(chosen()).toHaveLength(3);
   });
 
+  it("removes only the rows shown: the rows a filter hides are neither counted in the question nor removed", async () => {
+    // (session 73 reported they stayed ticked; read in session 75c: what is chosen is what is shown)
+    const { backend, user } = await openReader();
+    await user.click(within(section()).getByRole("button", { name: "Tick the books shown" }));
+    expect(within(section()).getByRole("button", { name: "Remove 750 books from the e-reader…" })).toBeTruthy();
+    await user.click(within(section()).getByRole("radio", { name: "Not in the library 11" }));
+    await waitFor(() => expect(rows()).toHaveLength(11));
+    await user.click(within(section()).getByRole("button", { name: "Remove 11 books from the e-reader…" }));
+    expect((await questionAsked()).says).toMatch(/^Remove these 11 books from Kobo Libra 2\? The library has none of them/);
+    await answer(user, "Remove from the e-reader");
+    await waitFor(() => expect(backend.asked("device_remove_books")).toHaveLength(1));
+    expect(backend.asked("device_remove_books")[0]).toEqual({ root: "E:\\", paths: Array.from({ length: 11 }, (_, n) => `Zoe Quill/Stranger ${String(n + 1).padStart(2, "0")}.epub`) });
+    // the library's 739 are still there, and no longer chosen
+    await user.click(within(section()).getByRole("radio", { name: "All 739" }));
+    await waitFor(() => expect(rows().length).toBeGreaterThan(10));
+    expect(chosen()).toHaveLength(0);
+  });
+
   it("says a reader that cannot be written to instead of offering to remove", async () => {
     await openReader(plugged(false));
     expect(within(section()).getByText("This e-reader cannot be written to: no book can be removed from it.")).toBeTruthy();

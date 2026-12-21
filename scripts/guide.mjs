@@ -21,7 +21,7 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, write
 import { join, relative, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { fileName, makeBooks } from "./guide-books.mjs";
-import { ownReader } from "./own-reader.mjs";
+import { ownReader, readerAlone } from "./own-reader.mjs";
 
 const EDGE = "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe";
 const CALIBREDB = "C:/Program Files/Calibre2/calibredb.exe";
@@ -520,15 +520,29 @@ export async function guide(options, tools) {
         await until(`document.querySelector('.context-menu [data-key^="send-"]')`, "the menu offers no reader");
         const places = await page.eval(`[...document.querySelectorAll('.context-menu [data-key^="send-"]')].map((b) => ({ key: b.dataset.key, label: b.textContent }))`);
         const place = ownReader(places, plugged);
+        // asked again before each press of the E-reader page that sends, adds or removes: the page
+        // falls back on the first reader found, and Armarius must find the run's folder alone
+        const alone = async () =>
+          readerAlone(
+            await page.eval(
+              `(async () => ({ devices: await ${W}.invoke("devices"), others: await ${W}.invoke("devices_other"), shown: document.querySelector('main.content p.muted > span[dir="ltr"]')?.textContent ?? null }))()`,
+            ),
+            plugged,
+          );
         await picture("reader-menu", [`[data-book="${first.id}"]`, ".context-menu"], { pad: 16 });
         await press(`.context-menu [data-key="${place.replace(/[\\"]/g, "\\$&")}"]`);
-        // (Armarius writes a small file of its own on the reader, armarius.json)
-        const own = () => filesOf(reader).filter((f) => !f.startsWith(".kobo") && !f.endsWith("armarius.json"));
+        // (Armarius writes a small file of its own on the reader, armarius.json; each file it writes
+        // there, that one and the books, is first written whole under a name ending in ".part",
+        // `durable.rs`, which the run once counted as a book: the count is taken when none is left
+        // and it has stayed the same three times)
+        const own = () => filesOf(reader).filter((f) => !f.startsWith(".kobo") && !f.endsWith("armarius.json") && !f.endsWith(".part"));
+        const writing = () => filesOf(reader).some((f) => f.endsWith(".part"));
         const sent = async (n) => {
-          for (let i = 0; i < 300 && own().length < n; i++) {
+          for (let i = 0, steady = 0; i < 300 && steady < 3; i++) {
             // (a Kobo is sent a KEPUB: the question of the conversion is answered yes, as the page says)
             await page.eval(`document.querySelector(".confirming [data-yes]")?.click(), 0`);
             await sleep(200);
+            steady = own().length === n && !writing() ? steady + 1 : 0;
           }
           must(own().length === n, `the reader holds ${own().join(", ")}`);
         };
@@ -552,6 +566,7 @@ export async function guide(options, tools) {
         }
         await page.eval(`(document.querySelector(".reader-pick .reader-actions").scrollIntoView({ block: "end" }), 0)`);
         await picture("reader-send", ".reader-pick", { pad: 10, tall: 640 });
+        await alone();
         await press(".reader-pick button.primary", null);
         await sent(5);
         await sleep(1500);
@@ -562,6 +577,7 @@ export async function guide(options, tools) {
         await page.clickOn(".reader-books .book-table-row");
         await sleep(300);
         await picture("reader-stranger", ".reader-books");
+        await alone();
         await press(".reader-books button", "readerBooks.add_one");
         await until(`document.querySelector(".reader-books .banner-ok")`, "not added");
         note(`added from the reader: ${await page.eval(`document.querySelector(".reader-books .banner").textContent`)}`);
@@ -575,9 +591,11 @@ export async function guide(options, tools) {
         await press(".reader-books .link", "reader.clear").catch(() => {});
         await page.clickOn("#guide-row");
         await sleep(300);
+        await alone();
         await press(".reader-books button.danger", null);
         await until(`document.querySelector(".confirming")`, "no question before the removal");
         await picture("reader-remove", ".confirming", { pad: 24 });
+        await alone();
         await page.clickOn(".confirming [data-yes]");
         for (let i = 0; i < 100 && own().length > 4; i++) await sleep(100);
         must(!own().includes(fileName(stranger)), "still on the reader");
