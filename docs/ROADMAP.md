@@ -2,7 +2,7 @@
 
 What comes next for Armarius, in the order it will be done. What works today is in the [README](../README.md); what was done, tried and decided so far, day by day, is in the [journal](JOURNAL.md); what each session of work has to do is in the [audit](AUDIT.md).
 
-Brought up to date on 2026-12-20, after version 0.9.0 was published: the roadmap, the audit and the pictures of the release were looked at again (the audit, "Review of 2026-12-20"), and the way to 1.0 is cut into sessions, 59 to 76 with T, W and L (the audit, "The sessions of version 1.0"). What versions 0.8.1 and 0.9 did is in the journal.
+Brought up to date on 2026-12-21, version 0.9.2 being built and not yet published. On 2026-12-20, after version 0.9.0: the roadmap, the audit and the pictures of the release were looked at again (the audit, "Review of 2026-12-20"), and the way to 1.0 is cut into sessions, 59 to 76 with T, W and L (the audit, "The sessions of version 1.0"). What versions 0.8.1 and 0.9 did is in the journal.
 
 ## The aim
 
@@ -50,20 +50,21 @@ The budgets, at 100,000 made-up books on the maintainer's computer. The figures 
 | One letter typed, to its list drawn | 200 ms | 285 ms | holds since session 43: 71 to 75 ms (the first letter is no longer waited for) |
 | A word's last key, to its list drawn | 250 ms | 167 ms | holds; 28 to 30 ms since session 43, whose run no longer counts its own 150 ms after the last key |
 | Each letter shown in the box | 33 ms | 12 ms | holds |
-| A book marked read, to its mark drawn | 100 ms | 104 ms | holds in 0.9.1: 64 to 78 ms |
+| A book marked read, to its mark drawn | 100 ms | 104 ms | holds since 0.9.1; 64 to 77 ms in 0.9.2 |
 | A book changed, its gesture noted | 20 ms | 5.6 ms | holds |
 | A page of series, authors or tags | 50 ms | 32 ms at most | holds |
 | The wall grouped / the first time after a change | 50 ms | 17 / 49 to 71 ms | holds, but the first time |
 | The wall and the table scrolled, frames over 50 ms late | none | none | holds |
 | The page's process, once open | 150 MB | 48 MB | holds |
 | The program, the Rust side, once open | 100 MB (new) | 394 MB; 51 MB since session 44, 60 MB after a first reading | holds since session 44 |
-| The program and WebView2, the whole wall scrolled (the Task Manager's group; `window-run memory`) | 700 MB (new) | 953 MB at 1,000 books, 1,178 at 10,000 (1,560 seen on the real library of 1,846) | holds since session 46b on a 1× screen: 445 and 632 MB; 605 at 1,000 books on a 2× screen (the real library there: 798, the maintainer's Task Manager; 834.6 on the first 0.9.0 built here, 2026-12-20, over the budget); on a 2× screen the sharp covers of session 54 add some 60 MB at the wall's end and 100 back at its top, at 1,000 books each looked at, nearly nothing scrolled through fast; **since session 59 on the 2× screen too**: 418 MB at 1,000 books, 468 at 10,000, each screen looked at (measured without the copies DevTools kept of every cover, which had swollen the figures since session 46b; the real library: the maintainer's word). **In a window as large as the laptop's screen (session 68), at rest yes, 387 to 471 MB; for a moment no**: up to 719 in light oak and 795 in The Grid, given back within 30 s |
+| The program and WebView2, the whole wall scrolled (the Task Manager's group; `window-run memory`) | 700 MB (new) | 953 MB at 1,000 books, 1,178 at 10,000 (1,560 seen on the real library of 1,846) | holds since session 46b on a 1× screen: 445 and 632 MB; 605 at 1,000 books on a 2× screen (the real library there: 798, the maintainer's Task Manager; 834.6 on the first 0.9.0 built here, 2026-12-20, over the budget); on a 2× screen the sharp covers of session 54 add some 60 MB at the wall's end and 100 back at its top, at 1,000 books each looked at, nearly nothing scrolled through fast; **since session 59 on the 2× screen too**: 418 MB at 1,000 books, 468 at 10,000, each screen looked at (measured without the copies DevTools kept of every cover, which had swollen the figures since session 46b; the real library: the maintainer's word). **In a window as large as the laptop's screen (session 68), at rest yes, 387 to 471 MB; for a moment no**: up to 732 in light oak and 759 to 796 in The Grid (0.9.1 and 0.9.2 alike), given back within 30 s |
 | The folder read for the first time: the wall shown | 4 min | 2.4 min | holds |
 | … every cover made too | 4 min | 7.0 min | does not; see below |
 | The reading after an update | no longer than the first | 1.1 times | does not, by 47 s |
 
-- **The window's group on a dense screen** holds at rest on the made-up libraries, not at its highest: up to 795 MB for a moment as the wall scrolls (session 68), the GPU process's, as in 0.9.0. The maintainer read 1,123 and 934 MB on their library with a build that kept every theme's textures, since mended: they say what it is now.
-- A book marked read holds: 75 to 78 ms in light in 0.9.1, 64 to 71 in light oak. The wall grouped is over its own the first time after a change; it was not timed for 0.9.1, `window-run time` not doing it.
+- **The window's group on a dense screen** holds at rest on the made-up libraries, not at its highest: up to 796 MB for a moment as the wall scrolls, the GPU process's, in 0.9.0, 0.9.1 and 0.9.2 alike (session 72: 383 MB at rest in light, 425 in light oak, 466 in The Grid). The maintainer read 1,123 and 934 MB on their library with a build that kept every theme's textures, since mended: they say what it is now.
+- A book marked read holds: 64 to 73 ms in light in 0.9.2, 68 to 77 in light oak. The wall grouped is over its own the first time after a change; it was not timed for 0.9.1 nor 0.9.2, `window-run time` not doing it.
+- **At 10,000 books, on the three systems**, the seventeen ceilings of the workflow hold for 0.9.2; the figures side by side are in the journal, "Version 0.9.2, built here".
 - **The first reading's budget, to decide.** The wall is shown, and can be used, in 2.4 minutes; the covers come after. Proposed: the budget is the wall shown, and no session is spent on the rest before 1.0. Until the maintainer says so, the line above stands as "does not".
 - The first frame has the theme's colours and not its textures, nor the size of the interface: they come with the script.
 
@@ -82,27 +83,17 @@ Version 1.0 makes four promises: no book is lost and every failure is said; 100,
 | 0.7 | Fast at 100,000 | published 2026-12-11 |
 | 0.8 | Everyday gestures | published 2026-12-15 |
 | 0.9 | Beautiful, and for everyone (with 0.8.1, never published on its own) | published 2026-12-20 |
-| **0.9.1** | **Finished**: what 0.9.0 leaves where people look, themes ready made, the woods drawn again | sessions 59 to 68, T and W |
-| 0.9.2 | Three systems: Linux built, the window seen on WebKit, the Mac measured | sessions L and 69 to 72 |
+| 0.9.1 | Finished: what 0.9.0 leaves where people look, themes ready made, the woods drawn again | done 2026-12-21, never published on its own: 0.9.2 holds it |
+| **0.9.2** | **Three systems**: Linux built, the window seen on WebKit, the Mac measured | built and measured 2026-12-21; to be published by the maintainer |
 | 1.0 | Tried by others, said plainly, published | sessions 73 to 76, and the testers' weeks |
 
 What serves none of the four promises waits for 1.x. Three things are drawn anew before 1.0, all in 0.9.1: an e-reader's books (65), themes ready made (T) and the bookcase's woods under one light (W); from 0.9.2 on, nothing: only faults and the three systems.
 
 This is way C of three the audit weighed ("Three ways, weighed"), chosen by the maintainer on 2026-12-20. Some twenty sessions; the long part is not theirs but the testers' weeks, which begin the day the call is sent.
 
-### Version 0.9.1: finished
+### Version 0.9.2: to be published
 
-What 0.9.0 left, where people look: the sessions 59 to 67, T and W of the [audit](AUDIT.md), done on 2026-12-20 and 21. Merged on 2026-12-21; to be published (68), on the maintainer's word: the steps are in the audit, "68".
-
-### Version 0.9.2: three systems
-
-Linux is built since 2026-12-21 (L): an AppImage and a `.deb`, kept by the workflow and published nowhere. What it lacked was closed the same day (70), or is written for the guide in the [audit](AUDIT.md), under "70".
-
-The window has been seen on WebKit since 2026-12-21 (69): every page pictured on Linux at each change and put right, and nothing of a book's own script runs there.
-
-The Mac is measured and whole since the same day (71): the budgets, the cover engine, "Open with", the menu, the shortcuts, each tried on GitHub's Macs at every push to `main` or by the release workflow.
-
-Then published (72), Linux as a trial. From here nothing new is drawn.
+Built, measured and tried on 2026-12-21 (session 72), with all that 0.9.1 held, on Windows, the Mac and, as a trial, Linux. The steps are the maintainer's: in the [audit](AUDIT.md), under "72", with the ten things only they can try. From here nothing new is drawn.
 
 ### Version 1.0: tried by others, said plainly
 
@@ -114,9 +105,9 @@ Then published (72), Linux as a trial. From here nothing new is drawn.
 
 None needs a session; most can begin today (the audit, "What only the maintainer can do").
 
-- **Send the website** with its guide (session 74): `git pull` in `D:/Armarius/armarius-site`, `node build.mjs`, the whole of `dist/` by SFTP; with 0.9.1 or after it, and before the version whose Settings › About links to it.
-- **Send the call for testers**, brought up to date. Everything else waits on it.
-- A Mac: 0.8.0 updated to 0.9.0, and the disk image on a Mac that never had Armarius.
+- **Publish 0.9.2**, by the seven steps of the audit ("72"): the tag, the update signed, the website sent with its guide.
+- **Send the call for testers**, once 0.9.2 is there: its text is in the journal, "Version 0.9.2, built here". Everything else waits on it.
+- A Mac: 0.9.0 updated to 0.9.2, and the disk image on a Mac that never had Armarius. A computer with Linux: either file.
 - To decide: the first reading's budget; the bookcase's titles under the cover or on a label. (Decided on 2026-12-21: the themes are The Grid, Night City, the light terminal and Grimoire, the reading room taken out; the bookcase's light stays at the upper left.)
 - Narrator on five pages, and Windows' contrast theme.
 - Done or said not done before 1.0: the power cut, a USB stick with "move", two computers and a sync tool, a real Kindle.
@@ -139,8 +130,8 @@ Two faults the tests of session 67 showed on 2026-12-21, set aside by the mainta
 
 ### macOS and Linux
 
-- macOS: built, signed with Alder'Hand's Developer ID and notarized at each release since 0.5.0, one application for Apple silicon and Intel; the Rust is tested on a Mac at every push to `main`. Nobody has opened 0.9.0 on a Mac. The budgets are measured there too, and the release workflow starts the application on another Mac: the cover engine, "Open with", the menu and its keys (71). Left: the ten things only a Mac in someone's hands can show (the [journal](JOURNAL.md), "The Mac, measured and whole").
-- Linux: built by the release workflow, an AppImage and a `.deb`, each started there on Ubuntu; the Rust tests and the budgets run on Ubuntu at every push to `main`. The cover engine, "Open with", the update and the bin are tried there too (70). Nobody has started it on a computer of their own: what only a person can try is in the audit, under "70"; published as a trial with 0.9.2 (72). ARM computers: not built.
+- macOS: built, signed with Alder'Hand's Developer ID and notarized at each release since 0.5.0, one application for Apple silicon and Intel; the Rust is tested on a Mac at every push to `main`. Nobody has opened 0.9.0 or a later one on a Mac. The budgets are measured there too, and the release workflow starts the application on another Mac: the cover engine, "Open with", the menu and its keys (71). Left: the ten things only a Mac in someone's hands can show (the [journal](JOURNAL.md), "The Mac, measured and whole").
+- Linux: built by the release workflow, an AppImage and a `.deb`, each started there on Ubuntu; the Rust tests and the budgets run on Ubuntu at every push to `main`. The cover engine, "Open with", the update and the bin are tried there too (70). Nobody has started it on a computer of their own: what only a person can try is in the audit, under "70"; it goes out as a trial with 0.9.2. ARM computers: not built.
 - The interface on WebKit, which is not the engine it was drawn on: pictured on Linux in the workflow and put right (69, done). Nobody has looked at it on a computer of their own.
 - To try on each, by someone who uses it: a library opened in place, organizing, reading, converting, a reader plugged in and ejected, an update from one version to the next.
 
