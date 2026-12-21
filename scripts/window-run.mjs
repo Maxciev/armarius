@@ -382,9 +382,11 @@ let AT = null;
 let THEME = null;
 /** The language every start opens in (`--lang`, one of src/locales/), or null: the one the window kept, else the system's. */
 let LANG = null;
+/** The version being run (`tauri.conf.json`), marked as seen before the page reads it. */
+const VERSION = JSON.parse(readFileSync(join(ROOT, "src-tauri", "tauri.conf.json"), "utf8")).version ?? null;
 
 /** What the page is given before its own script runs: marks of what is drawn, and helpers. */
-function probe(group, theme, lang) {
+function probe(group, theme, lang, version) {
   /* global window, document, requestAnimationFrame */
   const W = (window.__windowRun = { marks: {}, longTasks: [], longFrames: [], keys: [], echoes: [] });
   // every start opens on the wall: the window remembers the table from one opening to the next,
@@ -397,6 +399,9 @@ function probe(group, theme, lang) {
   if (theme) window.localStorage.setItem("armarius.theme", theme);
   // and the language asked (`--lang`), as Settings › Language keeps it
   if (lang) window.localStorage.setItem("armarius.language", lang);
+  // this version already seen: a run's fresh WebView2 folder beside a library would otherwise
+  // count as an update, and "What is new" would open over the wall (`whatIsNew.ts`)
+  if (version) window.localStorage.setItem("armarius.version.seen", version);
   /** In a frame's callback: the moment that frame has been drawn (the task after its painting). */
   const drawnNow = () =>
     new Promise((done) => {
@@ -552,7 +557,9 @@ async function start(app, place, port) {
         // the probe must be there before (it is only given to a page whose Page domain is on)
         await Promise.all([
           page.send("Page.enable"),
-          page.send("Page.addScriptToEvaluateOnNewDocument", { source: `(${probe.toString()})(${JSON.stringify(GROUP)}, ${JSON.stringify(THEME)}, ${JSON.stringify(LANG)})` }),
+          page.send("Page.addScriptToEvaluateOnNewDocument", {
+            source: `(${probe.toString()})(${JSON.stringify(GROUP)}, ${JSON.stringify(THEME)}, ${JSON.stringify(LANG)}, ${JSON.stringify(VERSION)})`,
+          }),
           page.send("Network.enable"),
           page.send("Runtime.enable"),
           page.send("Emulation.setFocusEmulationEnabled", { enabled: true }),
