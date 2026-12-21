@@ -2,7 +2,7 @@
 
 A well-ordered digital library: accurate, sourced metadata, series in reading order, missing books and new releases, high-resolution covers. Nothing is written without your approval.
 
-> Early access, on Windows today; macOS and Linux come with version 1.0. Website: [armarius.app](https://armarius.app).
+> Early access, on Windows and macOS; on Linux, a trial from version 0.9.2 on. Website: [armarius.app](https://armarius.app).
 
 ## Principles
 
@@ -77,16 +77,16 @@ git tag v0.2.1
 git push origin main v0.2.1
 ```
 
-Pushing the tag starts the [release workflow](.github/workflows/release.yml): it builds and signs the Windows installer (kept as the artifact `Armarius-signed`) and the Mac application (`Armarius-macos`: the disk image and the archive the updater downloads). Only that workflow can sign, in the GitHub environment `release` (tags `v*` and the branch `main`): Azure trusts it without any stored password, and Apple's certificate and notarization key are secrets of that environment (the workflow's first lines name them). Without the certificate the Mac application is signed ad hoc and kept as `Armarius-macos-trial`, to try and never to publish. When the run is green:
+Pushing the tag starts the [release workflow](.github/workflows/release.yml): it builds and signs the Windows installer (kept as the artifact `Armarius-signed`) and the Mac application (`Armarius-macos`: the disk image and the archive the updater downloads). Only that workflow can sign, in the GitHub environment `release` (tags `v*` and the branch `main`): Azure trusts it without any stored password, and Apple's certificate and notarization key are secrets of that environment (the workflow's first lines name them). Started by hand on another branch, it signs nothing and keeps an installer and a Mac application to try, never to publish (`Armarius-windows-trial`, `Armarius-macos-trial`). When the run is green:
 
 ```powershell
 $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = "…"
 node scripts/release.mjs publish 0.2.1
 ```
 
-The script downloads the signed installer and the Mac application (with the [GitHub CLI](https://cli.github.com)), checks the installer's code signature (the Mac's was checked by the Mac that built it), signs both for the updater and lays them out in the website's repository (`../armarius-site/releases/`, or `--site <path>`) with `latest.json` and `downloads.json`. A system built later joins a release already laid out: `publish 0.2.1 --only macos --run <id>`, with the number of a run started by hand (Actions → Release → Run workflow). It uploads and commits nothing. `node scripts/release.mjs 0.2.1` still builds everything locally, without code signing.
+The script downloads the signed installer, the Mac application and the two files for Linux (with the [GitHub CLI](https://cli.github.com)), checks the installer's code signature (the Mac's was checked by the Mac that built it), signs them all for the updater and lays them out in the website's repository (`../armarius-site/releases/`, or `--site <path>`) with `latest.json` and `downloads.json`. A system built later joins a release already laid out: `publish 0.2.1 --only macos --run <id>`, with the number of a run started by hand (Actions → Release → Run workflow). It uploads and commits nothing. `node scripts/release.mjs 0.2.1` still builds everything locally, without code signing.
 
-The same workflow builds Linux (`Armarius-linux`: an AppImage and a `.deb`, for x86-64), starts each on another Ubuntu and keeps a picture of its first page (`Armarius-linux-first-page`), with what a book opened from the desktop gives. Started by hand, it also updates an older Armarius made for the trial, and starts the AppImage on Debian, Fedora and openSUSE. That part needs no secret: it can be started by hand on any branch (Actions → Release → Run workflow, `linux`). Linux is a trial so far: `publish` lays it out only when asked, with `--only linux`.
+The same workflow builds Linux (`Armarius-linux`: an AppImage and a `.deb`, for x86-64), starts each on another Ubuntu and keeps a picture of its first page (`Armarius-linux-first-page`), with what a book opened from the desktop gives. Started by hand, it also updates an older Armarius made for the trial, and starts the AppImage on Debian, Fedora and openSUSE. That part needs no secret: it can be started by hand on any branch (Actions → Release → Run workflow, `linux`). Linux is a trial, laid out by `publish` with the two others since version 0.9.2.
 
 A release for Windows alone: name its tag in the condition of the job `macos` of the workflow before tagging, so that the tag builds no Mac application, then `publish 0.2.1 --only windows`. The website keeps offering the Mac application of the release before, with its own version (`downloads.json`). `latest.json` says nothing for a Mac: an Armarius on a Mac is told of no new version at start, and "Check for updates" in its settings answers that the search failed, until a release brings a Mac application again.
 

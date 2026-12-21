@@ -8,8 +8,8 @@
 # `node scripts/release.mjs publish X.Y.Z` downloads, signs for the updater (that key never
 # leaves the maintainer's computer) and lays out for armarius.app.
 # The two files for Linux are kept as "Armarius-linux", and a picture of the first page of each,
-# started on a screen made for it, as "Armarius-linux-first-page": a trial, which `publish` takes
-# only when asked (`--only linux`). Started there too: the cover engine, a book opened from the
+# started on a screen made for it, as "Armarius-linux-first-page": a trial, which `publish` lays
+# out with the two others from version 0.9.2 on. Started there too: the cover engine, a book opened from the
 # desktop; and, in a run by hand alone, an update of each file from an older number, and the
 # AppImage on other systems than Ubuntu.
 # It can also be run by hand (Actions → Release → Run workflow), for all systems or one, to try
@@ -20,8 +20,9 @@
 #
 # The jobs "windows" and "macos" run in the GitHub environment "release" (allowed for the tags v*
 # and the branch main): nothing else can sign. Those for Linux need nothing of it. Started by hand
-# from another branch, "macos" stays out of it, sees none of its secrets, and builds an application
-# for trying ("Armarius-macos-trial", see below).
+# from another branch, the two stay out of it, see none of its secrets, and build an installer and an
+# application for trying ("Armarius-windows-trial", unsigned, and "Armarius-macos-trial", see below),
+# which `publish` does not take.
 #
 # Windows needs no password: Azure trusts the environment's token through a federated credential
 # of the Entra application armarius-github, which holds the role "Artifact Signing Certificate
@@ -76,8 +77,11 @@ jobs:
   windows:
     if: github.event_name == 'push' || inputs.system == 'all' || inputs.system == 'windows'
     runs-on: windows-latest
-    environment: release
+    environment: ${{ (github.ref_type == 'tag' || github.ref == 'refs/heads/main') && 'release' || '' }}
     timeout-minutes: 90
+    env:
+      # Only the environment "release" can sign: anywhere else the installer is a trial.
+      SIGNED: ${{ (github.ref_type == 'tag' || github.ref == 'refs/heads/main') && 'yes' || 'no' }}
     steps:
       - uses: actions/checkout@v5
 
@@ -123,6 +127,7 @@ jobs:
         run: node scripts/release.mjs build
 
       - name: Sign in to Azure
+        if: env.SIGNED == 'yes'
         uses: azure/login@v2
         with:
           client-id: ${{ secrets.AZURE_CLIENT_ID }}
@@ -130,6 +135,7 @@ jobs:
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
       - name: Sign the installer
+        if: env.SIGNED == 'yes'
         uses: azure/artifact-signing-action@v2
         with:
           endpoint: ${{ env.SIGNING_ENDPOINT }}
@@ -143,6 +149,7 @@ jobs:
           description-url: https://armarius.app
 
       - name: Check the signature
+        if: env.SIGNED == 'yes'
         shell: pwsh
         run: |
           $file = "src-tauri/target/release/bundle/nsis/Armarius_${{ steps.version.outputs.version }}_x64-setup.exe"
@@ -151,10 +158,10 @@ jobs:
           if (-not $signature.TimeStamperCertificate) { Write-Error "The signature has no timestamp"; exit 1 }
           Write-Host "Signed by $($signature.SignerCertificate.Subject)"
 
-      - name: Keep the signed installer
+      - name: Keep the installer
         uses: actions/upload-artifact@v7
         with:
-          name: Armarius-signed
+          name: ${{ env.SIGNED == 'yes' && 'Armarius-signed' || 'Armarius-windows-trial' }}
           path: src-tauri/target/release/bundle/nsis/Armarius_${{ steps.version.outputs.version }}_x64-setup.exe
           if-no-files-found: error
 
