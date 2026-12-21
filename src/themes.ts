@@ -3,6 +3,7 @@
 // the same kind of file: named colours, a texture for the column and the page, the shelves'
 // colours. Base light and dark stay in the stylesheet (`styles/01-values.css`, `02-base.css`); a theme paints over them, on <html>.
 
+import { PAPERS, type Paper } from "./reading";
 import { drawTexture, drawWallpaper, grainExtremes, WALLPAPER_GROUND, type WallpaperPattern, type Wood } from "./textures";
 import { SCENES, sceneColours, sceneLayer, type Scene, type SceneKind } from "./scenes";
 
@@ -50,7 +51,17 @@ export interface ThemeFile {
   scene?: Scene;
   /** What a theme adds to the page's titles and to the covers (`styles/19-themes.css`). */
   marks?: ThemeMarks;
+  /** The whole application dressed: its frames, its column, its controls' shape, its marks. */
+  dress?: Dress;
+  /** The paper a book is read on while the theme is worn, until another is chosen (`reading.ts`, `lookUnder`). */
+  paper?: Paper;
+  /** The column in a darker manner: the user goes from one to the other by a button at its foot. */
+  darkColumn?: { sidebar: string; sidebarInk: string };
 }
+
+/** The dresses there are, each a file of rules under `:root[data-dress="…"]`: "grid" (`styles/20-grid.css`), "street" (`styles/21-neon.css`). */
+export type Dress = "grid" | "street";
+export const DRESSES: Dress[] = ["grid", "street"];
 
 export interface ThemeMarks {
   /** A prompt before the page's title and a cursor after it. */
@@ -60,8 +71,8 @@ export interface ThemeMarks {
 }
 
 /** The typefaces a theme may give the interface or its titles: those every system has, or Armarius ships. */
-export type Face = "system" | "serif" | "mono" | "garamond" | "caslon" | "hyperlegible";
-export const FACES: Face[] = ["system", "serif", "mono", "garamond", "caslon", "hyperlegible"];
+export type Face = "system" | "serif" | "mono" | "garamond" | "caslon" | "hyperlegible" | "chakra";
+export const FACES: Face[] = ["system", "serif", "mono", "garamond", "caslon", "hyperlegible", "chakra"];
 const FACE_STACK: Record<Face, string> = {
   system: `"Segoe UI", system-ui, -apple-system, "Helvetica Neue", sans-serif`,
   serif: `"Literata", Georgia, "Times New Roman", serif`,
@@ -70,12 +81,20 @@ const FACE_STACK: Record<Face, string> = {
   garamond: `"EB Garamond", "Literata", Georgia, "Times New Roman", serif`,
   caslon: `"Libre Caslon Text", "Literata", Georgia, "Times New Roman", serif`,
   hyperlegible: `"Atkinson Hyperlegible Next", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", sans-serif`,
+  // (a technical face, its corners cut: Latin and Vietnamese. Greek and Cyrillic go to the squarest the
+  // system has, the other scripts to its own. Read when a theme that has it is chosen, `displayFonts.ts`)
+  chakra: `"Chakra Petch", Bahnschrift, "DIN Alternate", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", sans-serif`,
 };
-const READING_FACES: Partial<Record<Face, string>> = { garamond: "EB Garamond", caslon: "Libre Caslon Text", hyperlegible: "Atkinson Hyperlegible Next" };
+const SHIPPED_FACES: Partial<Record<Face, string>> = {
+  garamond: "EB Garamond",
+  caslon: "Libre Caslon Text",
+  hyperlegible: "Atkinson Hyperlegible Next",
+  chakra: "Chakra Petch",
+};
 
-/** The families among the reading typefaces a theme writes in: their files are read when it is shown (theme.ts). */
+/** The families among the typefaces shipped that a theme writes in: their files are read when it is shown (theme.ts). */
 export function facesOf(theme: ThemeFile): string[] {
-  return [...new Set([theme.shape?.text, theme.shape?.titles].flatMap((face) => (face && READING_FACES[face]) || []))];
+  return [...new Set([theme.shape?.text, theme.shape?.titles].flatMap((face) => (face && SHIPPED_FACES[face]) || []))];
 }
 
 /** What a theme may change of the shapes (`styles/01-values.css`); anything left out keeps the stylesheet's. */
@@ -423,8 +442,18 @@ export function readThemeFile(raw: unknown): { theme: ThemeFile } | { problems: 
       shape: readShape(file.shape),
       ...readScene(file.scene),
       ...readMarks(file.marks),
+      ...(DRESSES.includes(file.dress as Dress) ? { dress: file.dress as Dress } : {}),
+      ...(PAPERS.includes(file.paper as Paper) ? { paper: file.paper as Paper } : {}),
+      ...readDarkColumn(file.darkColumn),
     },
   };
+}
+
+/** A theme file's other column: two colours, left out when one cannot be read on the other. */
+function readDarkColumn(value: unknown): Pick<ThemeFile, "darkColumn"> {
+  const { sidebar, sidebarInk } = (value && typeof value === "object" ? value : {}) as Record<string, unknown>;
+  if (typeof sidebar !== "string" || typeof sidebarInk !== "string" || !COLOR.test(sidebar) || !COLOR.test(sidebarInk) || contrast(sidebarInk, sidebar) < 7) return {};
+  return { darkColumn: { sidebar: sidebar.toLowerCase(), sidebarInk: sidebarInk.toLowerCase() } };
 }
 
 /** A theme file's scene: one of those there are, in two colours ("light" may be left out). */
@@ -774,11 +803,14 @@ Exact format (every colour as "#rrggbb"):
   "shelf": { "top": "#…", "front": "#…", "edge": "#…" },
   "bookcase": false,
   "furniture": "paper | light | screen",
-  "scene": { "kind": "bars | skyline | horizon | sky | arcade", "line": "#…", "light": "#…" },
+  "scene": { "kind": "bars | skyline | horizon | sky | arcade | traces", "line": "#…", "light": "#…" },
   "marks": { "prompt": false, "glow": "#…" },
+  "dress": "street",
+  "paper": "night",
+  "darkColumn": { "sidebar": "#…", "sidebarInk": "#…" },
   "shape": { "radius": [4, 8, 12], "text": "system", "titles": "serif" }
 }
-("dark" is true when the background is dark; "shelf" is the plank under each row of covers, its top, front and lower edge; "bookcase": true puts a shelf under every row, made of the column's wood when its texture is wood; "shape" is optional: the small, medium and large roundings in pixels, 0 to 24, and the typefaces of the text and of the titles, each "system", "serif", "mono", "garamond", "caslon" or "hyperlegible". Also optional, leave out what the theme does not need: "furniture" is what a row of covers stands on when it is not a bookcase, a printer's double rule, a line of light, or nothing ("screen"); "scene" is a drawing behind the page in the place of its texture: "bars", the pale bands of listing paper; "skyline", a city at night by the water; "horizon", a ruled floor running to the horizon; "sky", an old chart of the stars; "arcade", a wall of tall arched windows; "line" is its colour and "light" what shines in it, both close to "bg", since words stand on them; "marks": "prompt" puts a prompt and a cursor round the page's title, "glow" is the colour the titles and the covers shine in, for a dark theme.)
+("dark" is true when the background is dark; "shelf" is the plank under each row of covers, its top, front and lower edge; "bookcase": true puts a shelf under every row, made of the column's wood when its texture is wood; "shape" is optional: the small, medium and large roundings in pixels, 0 to 24, and the typefaces of the text and of the titles, each "system", "serif", "mono", "garamond", "caslon", "hyperlegible" or "chakra" (technical, its corners cut). Also optional, leave out what the theme does not need: "furniture" is what a row of covers stands on when it is not a bookcase, a printer's double rule, a line of light, or nothing ("screen"); "scene" is a drawing behind the page in the place of its texture: "bars", the pale bands of listing paper; "skyline", a city at night by the water; "horizon", a ruled floor running to the horizon; "sky", an old chart of the stars; "arcade", a wall of tall arched windows; "traces", the back of a circuit board, its traces and its plates; "line" is its colour and "light" what shines in it, both close to "bg", since words stand on them; "marks": "prompt" puts a prompt and a cursor round the page's title, "glow" is the colour the titles and the covers shine in, for a dark theme; "dress": "street" draws the whole window as a street terminal (a flat column, cut corners, broken rules, hatchings), for a very dark theme with one loud accent; "darkColumn" is a second, darker column the user may turn to, "sidebarInk" on "sidebar" at least 7:1, for a theme whose column is loud; "paper" is what books are read on until the reader chooses: "eink", "cream" or "night".)
 
 Rules:
 - Contrast: "ink" on "bg" at least 7:1, and on "surface" too (or "surfaceInk" on "surface" when given); "muted" on "bg" at least 4.5:1; "sidebarInk" on "sidebar" at least 7:1; "accentInk" on "accent" at least 4.5:1; "accent" on "bg" at least 3:1. Armarius refuses a theme below these.

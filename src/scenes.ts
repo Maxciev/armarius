@@ -9,9 +9,10 @@
 
 // (themes.ts reads this file too: only a function is taken from it, when a scene is drawn)
 import { mix } from "./themes";
+import { traces } from "./traces";
 
-export type SceneKind = "bars" | "skyline" | "horizon" | "sky" | "arcade";
-export const SCENES: SceneKind[] = ["bars", "skyline", "horizon", "sky", "arcade"];
+export type SceneKind = "bars" | "skyline" | "horizon" | "sky" | "arcade" | "traces";
+export const SCENES: SceneKind[] = ["bars", "skyline", "horizon", "sky", "arcade", "traces"];
 
 /** What a theme file says of its scene: what is drawn, and its two colours (the ground is the page's). */
 export interface Scene {
@@ -264,7 +265,7 @@ const url = (picture: string) => `url("data:image/svg+xml,${encodeURIComponent(p
 function pictures(scene: Scene, bg: string): string[] {
   const { kind, line, light } = scene;
   if (kind === "bars") return [svg(20, 32, holes(bg, line)), svg(64, 64, bars(bg, line))];
-  const draw = { skyline, horizon, sky, arcade }[kind];
+  const draw = { skyline, horizon, sky, arcade, traces }[kind];
   return [svg(W, H, draw(bg, line, light), ` preserveAspectRatio="xMaxYMax slice"`)];
 }
 

@@ -176,7 +176,19 @@ describe("Settings, one part at a time", () => {
     // one of the five: kept by its name, its colours and what its file adds on <html>
     await user.click(within(looks).getByRole("radio", { name: "Neon quarter" }));
     await waitFor(() => expect(localStorage.getItem("armarius.theme")).toBe("neon"));
-    expect({ ...document.documentElement.dataset }).toMatchObject({ skin: "neon", theme: "dark", furniture: "light", scene: "skyline", glow: "on" });
+    expect({ ...document.documentElement.dataset }).toMatchObject({ skin: "neon", theme: "dark", furniture: "light", scene: "traces", glow: "on", dress: "street" });
+    // its column, light or dark by the button at its foot: kept, and the page's own colours as they were
+    const column = () => document.documentElement.style.getPropertyValue("--sidebar");
+    const shade = screen.getByRole("button", { name: "Dark column" });
+    const [loud, page] = [column(), document.documentElement.style.getPropertyValue("--bg")];
+    expect(shade.getAttribute("aria-pressed")).toBe("false");
+    await user.click(shade);
+    expect(shade.getAttribute("aria-pressed")).toBe("true");
+    expect(column()).not.toBe(loud);
+    expect(document.documentElement.style.getPropertyValue("--bg")).toBe(page);
+    expect(localStorage.getItem("armarius.darkColumn")).toBe("on");
+    await user.click(shade);
+    expect([column(), localStorage.getItem("armarius.darkColumn")]).toEqual([loud, null]);
     // and nothing of it left on the next
     await user.click(within(looks).getByRole("radio", { name: "Light theme" }));
     for (const name of ["skin", "furniture", "scene", "glow", "prompt"]) expect(document.documentElement.dataset[name], name).toBeUndefined();

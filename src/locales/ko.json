@@ -896,6 +896,7 @@
     "toDark": "어두운 테마",
     "system": "시스템 설정 따르기",
     "terminal": "터미널 테마",
+    "darkColumn": "어두운 사이드바",
     "ready": {
       "printout": "연속 용지",
       "neon": "네온 거리",

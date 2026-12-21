@@ -3,20 +3,23 @@
   "name": "Neon quarter",
   "dark": true,
   "colors": {
-    "bg": "#120c24",
-    "surface": "#1d1538",
-    "surface2": "#2a1f4d",
-    "sidebar": "#0b0718",
-    "sidebarInk": "#f6f0ff",
-    "ink": "#f6f0ff",
-    "muted": "#d0c5ec",
-    "line": "#33275a",
-    "lineStrong": "#65509f",
-    "accent": "#ff7ac0",
-    "accentInk": "#2a0519"
+    "bg": "#06080c",
+    "surface": "#0c1218",
+    "surface2": "#14212b",
+    "sidebar": "#fcee0a",
+    "sidebarInk": "#0a0a04",
+    "ink": "#eefcff",
+    "muted": "#7fd3e3",
+    "line": "#17343f",
+    "lineStrong": "#1f8ca3",
+    "accent": "#fcee0a",
+    "accentInk": "#0a0a04"
   },
   "furniture": "light",
-  "scene": { "kind": "skyline", "line": "#92266d", "light": "#1a5a66" },
-  "marks": { "glow": "#ff4fae" },
-  "shape": { "radius": [4, 10, 14], "text": "system", "titles": "hyperlegible" }
+  "scene": { "kind": "traces", "line": "#0e3a48", "light": "#4d4906" },
+  "marks": { "glow": "#1fe0f5" },
+  "shape": { "radius": [0, 0, 0], "text": "chakra", "titles": "chakra" },
+  "dress": "street",
+  "paper": "night",
+  "darkColumn": { "sidebar": "#0b0c05", "sidebarInk": "#fcee0a" }
 }

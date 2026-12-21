@@ -13,6 +13,7 @@ import userEvent from "@testing-library/user-event";
 import "./i18n";
 import App from "./App";
 import "./testing/pages";
+import { answer, questionAsked } from "./testing/question";
 import { Backend, madeUpBooks, takeInstalled } from "./testing/backend";
 import { ReaderBooks } from "./components/ReaderBooks";
 import type { Book, ReaderDevice } from "./types";
@@ -176,20 +177,17 @@ describe("an e-reader's books", () => {
     // the eight others: the question first, and nothing removed while it is not answered
     await user.click(within(section()).getByRole("button", { name: "Tick the books shown" }));
     expect(chosen()).toHaveLength(8);
-    backend.answer("plugin:dialog|message", () => "Remove from the e-reader");
-    const answer = backend.hold("plugin:dialog|message");
     await user.click(within(section()).getByRole("button", { name: "Remove 8 books from the e-reader…" }));
-    await waitFor(() => expect(backend.asked("plugin:dialog|message")).toHaveLength(1));
-    const asked = backend.asked("plugin:dialog|message")[0];
-    expect(asked.buttons).toEqual({ OkCancelCustom: ["Remove from the e-reader", "Cancel"] });
-    expect(asked.message).toBe(
-      "Remove these 8 books from Kobo Libra 2?\n\n" +
-        "The library has none of them: once removed from the e-reader, they are nowhere on this computer.\n\n" +
+    const asked = await questionAsked();
+    expect(asked.buttons).toEqual(["Cancel", "Remove from the e-reader"]);
+    expect(asked.says).toBe(
+      "Remove these 8 books from Kobo Libra 2? " +
+        "The library has none of them: once removed from the e-reader, they are nowhere on this computer. " +
         "An e-reader has no recycle bin: this cannot be undone.",
     );
     expect(backend.asked("device_remove_books")).toEqual([]);
     expect(rows()).toHaveLength(8);
-    await answer();
+    await answer(user, "Remove from the e-reader");
     await waitFor(() => expect(backend.asked("device_remove_books")).toHaveLength(1));
     expect(backend.asked("device_remove_books")[0]).toEqual({ root: "E:\\", paths: Array.from({ length: 8 }, (_, n) => `Zoe Quill/Stranger ${String(n + 4).padStart(2, "0")}.epub`) });
     expect(await within(section()).findByText("8 books removed from the e-reader.")).toBeTruthy();
@@ -209,18 +207,13 @@ describe("an e-reader's books", () => {
     ]);
     // only the one the library does not have can be added
     expect(within(section()).getByRole("button", { name: "Add 1 book to the library" })).toBeTruthy();
-    let question = "";
-    backend.answer("plugin:dialog|message", (args) => {
-      question = String(args.message);
-      return "Cancel";
-    });
     await user.click(within(section()).getByRole("button", { name: "Remove 3 books from the e-reader…" }));
-    await waitFor(() => expect(question).not.toBe(""));
-    expect(question).toBe(
-      "Remove these 3 books from Kobo Libra 2?\n\n" +
-        "1 of them is not in the library: once removed from the e-reader, it is nowhere on this computer. The library has the others.\n\n" +
+    expect((await questionAsked()).says).toBe(
+      "Remove these 3 books from Kobo Libra 2? " +
+        "1 of them is not in the library: once removed from the e-reader, it is nowhere on this computer. The library has the others. " +
         "An e-reader has no recycle bin: this cannot be undone.",
     );
+    await answer(user, "Cancel");
     // answered no: nothing asked of the reader, the rows still chosen
     await new Promise((settled) => setTimeout(settled, 50));
     expect(backend.asked("device_remove_books")).toEqual([]);

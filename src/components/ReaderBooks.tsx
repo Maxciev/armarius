@@ -148,7 +148,7 @@ export function ReaderBooks({ root, readerName, books, writable, busy, onAdded, 
     const question = removeQuestion(leaving)
       .map((part) => t(part.key, { count: part.count, n: nf.format(part.count), reader: readerName }))
       .join("\n\n");
-    if (!(await confirmFirst(question, { yes: t("readerBooks.removeYes"), no: t("book.cancel") }))) return;
+    if (!(await confirmFirst(question, { yes: t("readerBooks.removeYes"), no: t("book.cancel"), danger: true }))) return;
     setSaid(null);
     setWorking("removing");
     try {

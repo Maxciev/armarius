@@ -955,6 +955,7 @@
     "toDark": "Dark theme",
     "system": "Follow the system",
     "terminal": "Terminal theme",
+    "darkColumn": "Dark column",
     "ready": {
       "printout": "Printout",
       "neon": "Neon quarter",

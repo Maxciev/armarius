@@ -102,8 +102,13 @@ export function storedTheme(): Theme {
   }
 }
 
-/** The theme file a choice stands for (none for the plain light, dark and system's). */
+/** The theme file a choice stands for (none for the plain light, dark and system's), its column as the user has it. */
 export function themeFile(theme: Theme): ThemeFile | null {
+  const file = fileOf(theme);
+  return file?.darkColumn && columnDark() ? { ...file, colors: { ...file.colors, ...file.darkColumn } } : file;
+}
+
+function fileOf(theme: Theme): ThemeFile | null {
   if (theme === "terminal") return TERMINAL;
   if (isReadyMade(theme)) return readyMade(theme);
   if (isBuiltIn(theme)) return BUILT_IN[theme];
@@ -125,6 +130,39 @@ export function effectiveTheme(theme: Theme): "light" | "dark" {
   return theme === "system" ? (systemIsDark() ? "dark" : "light") : theme === "dark" ? "dark" : "light";
 }
 
+const COLUMN_KEY = "armarius.darkColumn";
+let darkColumn: boolean | null = null;
+/** Whether the user has the column dark, in a theme that has it both ways (`darkColumn`). */
+function columnDark(): boolean {
+  if (darkColumn === null) {
+    try {
+      darkColumn = localStorage.getItem(COLUMN_KEY) === "on";
+    } catch {
+      darkColumn = false;
+    }
+  }
+  return darkColumn;
+}
+
+const watchers = new Set<() => void>();
+/** What the column's button shows: "light" or "dark", or nothing where the theme has one column alone. */
+export const columnShown = (): "light" | "dark" | null => (fileOf(shownTheme)?.darkColumn ? (columnDark() ? "dark" : "light") : null);
+export function watchColumn(watch: () => void): () => void {
+  watchers.add(watch);
+  return () => void watchers.delete(watch);
+}
+/** The column from one to the other, kept on this device. */
+export function turnColumn() {
+  darkColumn = !columnDark();
+  try {
+    if (darkColumn) localStorage.setItem(COLUMN_KEY, "on");
+    else localStorage.removeItem(COLUMN_KEY);
+  } catch {
+    // the choice simply lasts until the window closes
+  }
+  paint();
+}
+
 // what is painted now: the theme, and the design choices a theme must follow (accent, contrast)
 let shownTheme: Theme = "system";
 let shownOptions: { accent?: string; highContrast?: boolean } = {};
@@ -138,10 +176,10 @@ function bringFaces(file: ThemeFile) {
   const missing = facesOf(file).filter((family) => !facesHere.has(family));
   if (!missing.length) return;
   for (const family of missing) facesHere.add(family);
-  void import("./readingPage").then(
-    ({ fontFaces }) => {
+  void Promise.all([import("./readingPage"), import("./displayFonts")]).then(
+    ([{ fontFaces }, { displayFaces }]) => {
       const style = document.createElement("style");
-      style.textContent = fontFaces(undefined, missing);
+      style.textContent = [fontFaces(undefined, missing), displayFaces(missing)].join("\n");
       document.head.append(style);
     },
     // (the titles keep the next typeface of their list; asked for again at the next theme)
@@ -151,7 +189,7 @@ function bringFaces(file: ThemeFile) {
 
 /** What the stylesheet draws for a theme's scene and marks (`styles/19-themes.css`), by name on <html>. */
 function markRoot(root: HTMLElement, file: ThemeFile | null) {
-  const marks = { scene: file?.scene?.kind, prompt: file?.marks?.prompt ? "on" : undefined, glow: file?.marks?.glow ? "on" : undefined };
+  const marks = { scene: file?.scene?.kind, prompt: file?.marks?.prompt ? "on" : undefined, glow: file?.marks?.glow ? "on" : undefined, dress: file?.dress };
   for (const [name, value] of Object.entries(marks)) {
     if (value) root.dataset[name] = value;
     else delete root.dataset[name];
@@ -165,6 +203,9 @@ function paint() {
   const turn = ++painting;
   const file = themeFile(shownTheme);
   markRoot(root, file);
+  watchers.forEach((watch) => watch());
+  // (the day and the version, which this dress writes over a page's title)
+  if (file?.dress === "street") void import("./stamp").then((m) => m.keepStamp());
   if (file) bringFaces(file);
   if (!file) {
     delete root.dataset.skin;

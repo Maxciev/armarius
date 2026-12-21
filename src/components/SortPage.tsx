@@ -167,7 +167,7 @@ export function SortPage({ lib, toOrganize, events, onLibraryChanged, onOpenSett
   };
 
   const forget = async (b: BatchSummary) => {
-    if (!(await confirmFirst(t("sort.forgetConfirm", { name: b.name })))) return;
+    if (!(await confirmFirst(t("sort.forgetConfirm", { name: b.name }), { yes: t("sort.forget"), no: t("book.cancel"), danger: true }))) return;
     try {
       await invoke("sort_remove_batch", { id: b.id });
       refresh();

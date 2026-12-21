@@ -9,6 +9,7 @@ import userEvent from "@testing-library/user-event";
 import "./i18n";
 import App from "./App";
 import "./testing/pages";
+import { answer } from "./testing/question";
 import { Backend, madeUpBooks, takeInstalled } from "./testing/backend";
 import type { Book, ReadingProgress } from "./types";
 
@@ -439,12 +440,12 @@ describe("the wall with a choice", () => {
     // (session 15: on a network share or a USB stick, the book goes to `.armarius/bin`, and the window says so)
     const backend = new Backend();
     backend.noRecycleBin = true;
-    // (the user says yes to the question)
-    backend.answer("plugin:dialog|message", () => "Yes");
     const { user } = await open(backend);
     await orderBy(user, "Title");
     await user.pointer({ keys: "[MouseRight]", target: cover("Book 005") });
     await user.click(await screen.findByRole("menuitem", { name: /^Remove from the library/ }));
+    // (the user says yes to the question)
+    await answer(user, "Remove");
     expect(await screen.findByText(/The recycle bin did not take “Book 005”.*\.armarius\/bin/)).toBeTruthy();
     // (the recycle bin, which did not take it, is not named as where it went)
     expect(screen.queryByText(/was removed from your library/)).toBeNull();

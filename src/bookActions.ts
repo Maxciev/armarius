@@ -277,7 +277,7 @@ export function useBookActions({ changed, dropped, say, fail }: Options) {
       async remove(books: Book[]): Promise<number> {
         if (!books.length || running.current) return 0;
         const question = books.length === 1 ? t("book.removeConfirm", { title: books[0].title }) : t("selection.removeConfirm", { count: books.length });
-        if (!(await confirmFirst(question))) return 0;
+        if (!(await confirmFirst(question, { yes: t("settings.remove"), no: t("book.cancel"), danger: true }))) return 0;
         const { count: removed, libraryBin } = await toEach(books, "remove");
         const one = removed === 1 && books.length === 1;
         // (all in the library's bin: the recycle bin is not named)

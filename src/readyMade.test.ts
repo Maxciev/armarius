@@ -131,9 +131,18 @@ describe("what the format gained for them", () => {
     expect(own({ bookcase: true, furniture: "light" }).furniture).toBe("wood");
   });
 
+  it("has a second column only when its words can be read on it", () => {
+    const [sidebar, sidebarInk] = ["#0B0C05", "#FCEE0A"];
+    expect(own({ darkColumn: { sidebar, sidebarInk } }).darkColumn).toEqual({ sidebar: "#0b0c05", sidebarInk: "#fcee0a" });
+    for (const darkColumn of [{ sidebar }, { sidebar, sidebarInk: "#333333" }, { sidebar: "url(x)", sidebarInk }, "yes"]) expect(own({ darkColumn })).not.toHaveProperty("darkColumn");
+    expect(own({ dress: "url(x)", paper: "pink" })).not.toHaveProperty("dress");
+    expect(own({ paper: "pink" })).not.toHaveProperty("paper");
+    expect(own({ paper: "night" }).paper).toBe("night");
+  });
+
   it("is told to one's own AI", () => {
     const prompt = themePrompt("x");
     for (const kind of SCENES) expect(prompt, kind).toContain(`"${kind}"`);
-    for (const word of ["surfaceAccent", "furniture", "marks", "prompt", "glow", "garamond", "caslon", "hyperlegible"]) expect(prompt, word).toContain(word);
+    for (const word of ["surfaceAccent", "furniture", "marks", "prompt", "glow", "garamond", "caslon", "hyperlegible", "chakra", "street", "darkColumn", "paper"]) expect(prompt, word).toContain(word);
   });
 });

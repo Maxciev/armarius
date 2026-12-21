@@ -90,7 +90,7 @@ export function Overlaps({ lib, events, onRead, onOpenBook, onRemoved }: Props) 
   /** Removes a book from the library, once the user said yes: its folder goes to the recycle bin. */
   const [removing, setRemoving] = useState<number | null>(null);
   const remove = async (book: Book) => {
-    if (!(await confirmFirst(t("book.removeConfirm", { title: book.title })))) return;
+    if (!(await confirmFirst(t("book.removeConfirm", { title: book.title }), { yes: t("settings.remove"), no: t("book.cancel"), danger: true }))) return;
     setError(null);
     setRemoving(book.id);
     try {

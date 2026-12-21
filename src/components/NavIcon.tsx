@@ -79,6 +79,12 @@ const PATHS = {
       <path d="M8 9.5h8M8 12.5h5" />
     </>
   ),
+  column: (
+    <>
+      <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z" />
+      <path d="M12 3l8 4.5v9L12 21z" fill="currentColor" />
+    </>
+  ),
   settings: (
     <>
       <circle cx="12" cy="12" r="2.6" />
