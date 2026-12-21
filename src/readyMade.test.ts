@@ -121,6 +121,18 @@ describe("what the format gained for them", () => {
     expect(readThemeFile(JSON.parse(JSON.stringify(theme)))).toEqual({ theme });
   });
 
+  it("has the system draw a panel's rounds and lists for that panel, pale paper in a dark theme", () => {
+    expect(readyMade("grimoire").dark).toBe(true);
+    expect(themeVars(readyMade("grimoire"))["--surface-scheme"]).toBe("light");
+    expect(themeVars(readyMade("neon"))["--surface-scheme"]).toBe("dark");
+    expect(themeVars(readyMade("printout"))["--surface-scheme"]).toBe("light");
+    const panels = styleFiles()
+      .flatMap((sheet) => rulesOf(sheet.text))
+      .filter((rule) => rule.decls["color-scheme"] === "var(--surface-scheme)");
+    expect(panels).toHaveLength(1);
+    expect(panels[0].selector).toContain(".panel,");
+  });
+
   it("drops what it does not know", () => {
     const theme = own({ furniture: "wood", scene: { kind: "url(x)", line: "#112233" }, marks: { prompt: "yes", glow: "red" } });
     expect(theme.furniture).toBeUndefined();
