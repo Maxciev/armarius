@@ -42,7 +42,14 @@ const STATES = [
   { name: "tags", does: begins("tags") },
   { name: "shelves", does: begins("shelves") },
   { name: "missing", does: begins("missing") },
-  { name: "organize", does: begins("organize"), tall: true },
+  { name: "organize", does: [sign("organize"), `await __words.at(".sort-tasks")`], tall: true },
+  // (the batch made at the start of the tour; the stand-in of a browser has one of its own)
+  {
+    name: "review",
+    does: [sign("organize"), `(await __words.at(".batch-row button, .sort-tasks .primary")).click()`, `await __words.at(".sort-queue .queue-item")`],
+    stands: begins("batch"),
+    tall: true,
+  },
   { name: "reader", does: begins("reader") },
   ...[1, 2, 3, 4, 5, 6].map((n) => ({ name: `settings-${n}`, does: [sign("settings"), part(n)], tall: true })),
 ];
@@ -121,13 +128,32 @@ function unknownStyles() {
     let piece = "";
     let quote = "";
     let depth = 0;
+    // (a typeface's own block is not a rule: `CSS.supports` knows none of its words)
+    let face = false;
+    /** A list of selectors cut at its commas, those inside brackets left alone. */
+    const each = (list) => {
+      const out = [""];
+      let deep = 0;
+      for (const c of list) {
+        if ("([".includes(c)) deep++;
+        if (")]".includes(c)) deep--;
+        if (c === "," && !deep) out.push("");
+        else out[out.length - 1] += c;
+      }
+      return out.map((one) => one.trim());
+    };
     const said = (end) => {
       const text = piece.trim();
       piece = "";
+      if (face) {
+        face = end !== "}";
+        return;
+      }
       if (!text) return;
       if (end === "{") {
+        face = text.startsWith("@font-face");
         if (text.startsWith("@")) return;
-        for (const one of text.split(/,(?![^(]*\))/)) if (!/^(from|to|[\d.]+%)$/.test(one.trim()) && !CSS.supports(`selector(${one.trim()})`)) found.add(`selector ${one.trim()}`);
+        for (const one of each(text)) if (!/^(from|to|[\d.]+%)$/.test(one) && !CSS.supports(`selector(${one})`)) found.add(`selector ${one}`);
         return;
       }
       const [, name, value] = text.match(/^([-\w]+)\s*:\s*([^]*)$/) ?? [];
@@ -195,7 +221,7 @@ export async function tour(page, options, { out, place, sources, sleep, data = n
     const books = await everyBook(page);
     read = books.find((b) => b.formats.includes("EPUB"));
     writeBook(place.library, read, "EPUB", madeUpEpub(read.title));
-    if (sources && states.some((s) => s.name === "organize")) {
+    if (sources && states.some((s) => s.name === "review")) {
       const sorted = books.find((b) => b.id !== read.id && b.languages.some((l) => l.startsWith("en")));
       await step([...bookPage(sorted.id, sorted.title).slice(0, 2), `await __words.at('[data-book="${sorted.id}"] .cover')`].join(";"));
       await step(menuOf(`[data-book="${sorted.id}"] .cover`));
@@ -240,7 +266,7 @@ export async function tour(page, options, { out, place, sources, sleep, data = n
           }
         };
         for (const state of states) {
-          await opened(state.name, state.does, async () => {
+          await opened(state.name, (place ? null : state.stands) ?? state.does, async () => {
             if (state.tall)
               for (let screen = 2; screen <= 6; screen++) {
                 const end = await page.eval(

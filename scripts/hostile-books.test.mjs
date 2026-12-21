@@ -1,5 +1,6 @@
 // The books that misbehave (session 69) are only a trial if they are really read: the page is well
 // formed, and the reader's cleaning, given it, leaves the words and nothing that runs.
+/* global DOMParser */
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import { cleanMarkup } from "../src/reading";

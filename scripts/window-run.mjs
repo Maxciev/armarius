@@ -223,7 +223,7 @@ function parse(argv) {
     const name = rest[i];
     if (!name.startsWith("--")) usage(`unexpected "${name}"`);
     const key = name.slice(2);
-    if (key === "small-covers" || key === "home" || key === "no-sharp" || key === "gc" || key === "themes") options[key] = true;
+    if (key === "small-covers" || key === "home" || key === "no-sharp" || key === "gc" || (key === "themes" && (rest[i + 1] ?? "--").startsWith("--"))) options[key] = true;
     else if (i + 1 < rest.length) options[key] = rest[++i];
     else usage(`${name} needs a value`);
   }
