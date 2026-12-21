@@ -1,4 +1,4 @@
-# TEMPORARY (session 69's trial): the scripts of window.yml on what an earlier run built.
+# TEMPORARY (session 69's trial)
 name: Window again
 on:
   push:
@@ -10,41 +10,51 @@ concurrency:
   group: window-again-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  mac:
-    runs-on: ${{ matrix.on }}
+  site:
+    runs-on: ubuntu-latest
     timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: gh run download 50841343272 -n built -D "$RUNNER_TEMP" && tar -xf "$RUNNER_TEMP/built.tar" -C "$RUNNER_TEMP"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: |
+          pnpm install --frozen-lockfile
+          node scripts/webkit-run.mjs stand-in --from "$RUNNER_TEMP/libraries"
+          NODE_ENV=development pnpm exec vite build --mode development --outDir "$RUNNER_TEMP/site"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: site
+          path: ${{ runner.temp }}/site
+          compression-level: 1
+  mac:
+    needs: site
+    runs-on: ${{ matrix.on }}
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
         on: [macos-latest, macos-15]
     steps:
       - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v7
+        with:
+          name: site
+          path: ${{ runner.temp }}/site
       - run: |
           sudo safaridriver --enable
-          node scripts/mac-try.mjs "$RUNNER_TEMP/try"
+          node scripts/mac-try.mjs "$RUNNER_TEMP/site" "$RUNNER_TEMP/try"
+      - if: always()
+        run: node scripts/webkit-run.mjs page --site "$RUNNER_TEMP/site" --out "$RUNNER_TEMP/try/tour" --themes light --sizes 1280x820 --only "wall$|book$|settings|palette"
       - if: always()
         uses: actions/upload-artifact@v7
         with:
           name: try-${{ matrix.on }}
           path: ${{ runner.temp }}/try
-  linux:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v5
-      - run: |
-          sudo rm -f /etc/apt/sources.list.d/*microsoft*
-          sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-0 webkitgtk-webdriver xvfb dbus xdotool imagemagick libxdo3 libayatana-appindicator3-1
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 24
-      - run: gh run download 50841343272 -n built -D "$RUNNER_TEMP" && tar -xf "$RUNNER_TEMP/built.tar" -C "$RUNNER_TEMP" && sudo mv "$RUNNER_TEMP/tauri-driver" /usr/local/bin/
-        env:
-          GH_TOKEN: ${{ github.token }}
-      - run: dbus-run-session -- xvfb-run -a -s "-screen 0 1280x820x24" node scripts/webkit-run.mjs hands --app "$RUNNER_TEMP/Armarius" --from "$RUNNER_TEMP/libraries" --out "$RUNNER_TEMP/window" --work "$RUNNER_TEMP/work"
-      - if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: window-again
-          path: ${{ runner.temp }}/window
