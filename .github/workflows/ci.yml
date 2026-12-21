@@ -32,7 +32,7 @@
 #   why it is worth it.
 #   On Ubuntu (`linux-budgets`, session L) the same ceilings hold by the same rule: the slowest of
 #   ten runs' medians there is under half of each (a search for a word 0.3 ms, the tightest; a book
-#   changed 0.84; a tag renamed 22.9 s), so there is one list for both, `CEILINGS`.
+#   changed 0.84; a tag renamed 31.1 s), so there is one list for both, `CEILINGS`.
 # - The first file: 600 kB (586.56 on 2026-12-10), Vite's warning limit too (`vite.config.ts`). A
 #   build is the same size at every run: 13 kB of margin lets the usual additions in and stops a
 #   library or a page joining the first file. Raised with `chunkSizeWarningLimit`, when what grows
