@@ -5,14 +5,15 @@
 // bookcase composed under them, and one chosen is shown at once.
 import "./testing/window";
 import { afterEach, describe, expect, it } from "vitest";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import "./i18n";
+import i18n from "./i18n";
 import App from "./App";
 import "./testing/pages";
 import { Backend, takeInstalled } from "./testing/backend";
 
-afterEach(() => {
+afterEach(async () => {
+  await act(() => i18n.changeLanguage("en"));
   for (const backend of takeInstalled()) expect(backend.wholeAsked).toEqual([]);
   localStorage.clear();
 });
@@ -85,6 +86,7 @@ const EVERY_SETTING: Record<string, { name: string; find: () => HTMLElement | nu
   ],
   About: [
     { name: "the updates", find: () => screen.queryByRole("heading", { name: "Updates" }) },
+    { name: "the guide", find: () => screen.queryByRole("button", { name: "The guide armarius.app/guide" }) },
     { name: "a message", find: () => screen.queryByRole("button", { name: "Write a message" }) },
     { name: "the address copied", find: () => screen.queryByRole("button", { name: "Copy the address" }) },
     { name: "the journal of faults", find: () => screen.queryByRole("button", { name: "Copy the journal of faults" }) },
@@ -136,6 +138,22 @@ describe("Settings, one part at a time", () => {
     expect(screen.queryByText(/machine/)).toBeNull();
     await user.selectOptions(screen.getByRole("combobox", { name: "Langue" }), "en");
     await waitFor(() => expect(screen.getByRole("heading", { name: "Language" })).toBeTruthy());
+  });
+
+  // (session 74)
+  it("opens the guide on the website, in French when the window is, in English otherwise", async () => {
+    const { backend, user } = await open();
+    const opened = () => backend.asked("plugin:opener|open_url").map((asked) => asked.url);
+    await user.click(nav("Settings"));
+    await user.click(within(parts()).getByRole("button", { name: "About" }));
+    await user.click(screen.getByRole("button", { name: "The guide armarius.app/guide" }));
+    await waitFor(() => expect(opened()).toEqual(["https://armarius.app/guide/"]));
+    await act(() => i18n.changeLanguage("de"));
+    await user.click(screen.getByRole("button", { name: "Das Handbuch armarius.app/guide" }));
+    await waitFor(() => expect(opened()).toEqual(["https://armarius.app/guide/", "https://armarius.app/guide/"]));
+    await act(() => i18n.changeLanguage("fr"));
+    await user.click(screen.getByRole("button", { name: "Le guide armarius.app/fr/guide" }));
+    await waitFor(() => expect(opened()).toEqual(["https://armarius.app/guide/", "https://armarius.app/guide/", "https://armarius.app/fr/guide/"]));
   });
 
   it("shows the licences, and says Armarius's own with the address of its source", async () => {
