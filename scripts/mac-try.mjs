@@ -1,0 +1,32 @@
+// TEMPORARY: why Safari draws nothing new on GitHub's Mac
+import { spawn, spawnSync } from "node:child_process";
+import { createServer } from "node:http";
+import { mkdirSync, writeFileSync } from "node:fs";
+const out = process.argv[2];
+mkdirSync(out, { recursive: true });
+const sleep = (ms) => new Promise((d) => setTimeout(d, ms));
+const server = createServer((q, r) => r.writeHead(200, { "Content-Type": "text/html" }).end(`<body style="background:#cde"><h1 id=n>0</h1><script>let f=0;const g=()=>{window.f=++f;requestAnimationFrame(g)};g();setInterval(()=>n.textContent=Date.now(),200)</script>`)).listen(8123);
+const base = "http://127.0.0.1:4470";
+spawn("safaridriver", ["-p", "4470"], { stdio: "inherit" });
+await sleep(2000);
+const ask = async (method, path, body) => (await (await fetch(base + path, { method, body: method === "POST" ? JSON.stringify(body ?? {}) : undefined })).json()).value;
+const { sessionId } = await ask("POST", "/session", { capabilities: { alwaysMatch: { browserName: "safari" } } });
+const S = `/session/${sessionId}`;
+await ask("POST", `${S}/url`, { url: "http://127.0.0.1:8123/" });
+const run = (p, a) => { const r = spawnSync(p, a, { encoding: "utf8", timeout: 20000 }); console.log(`  ${p} ${a.join(" ").slice(0, 90)}: ${r.status} ${(r.stdout + r.stderr).trim().slice(0, 300)}`); };
+const look = async (name) => {
+  const js = (script) => ask("POST", `${S}/execute/sync`, { script, args: [] });
+  const one = await js("return window.f"); await sleep(1000);
+  console.log(name, JSON.stringify(await js("return [document.visibilityState, document.hasFocus(), screen.width, screen.height, outerWidth, outerHeight, window.f]")), "frames in 1 s from", one);
+  writeFileSync(`${out}/${name}-driver.png`, Buffer.from(await ask("GET", `${S}/screenshot`), "base64"));
+  run("screencapture", ["-x", `${out}/${name}-screen.png`]);
+};
+await look("0-as-it-is");
+await ask("POST", `${S}/window/rect`, { x: 0, y: 0, width: 1280, height: 900 }); await look("1-rect");
+spawn("caffeinate", ["-dimsu"], { stdio: "ignore" }); await sleep(1500); await look("2-caffeinate");
+await ask("POST", `${S}/window`, { handle: await ask("GET", `${S}/window`) }); await look("3-window");
+run("osascript", ["-e", 'tell application "System Events" to get name of every process whose visible is true']);
+run("osascript", ["-e", 'tell application "Safari" to activate']); await sleep(1500); await look("4-activate");
+run("open", ["-a", "Safari"]); await sleep(1500); await look("5-open");
+await ask("DELETE", S); server.close();
+process.exit(0);

@@ -3,7 +3,6 @@ name: Window again
 on:
   push:
     branches: ["claude/s69-again"]
-    paths: [".github/workflows/window-again.yml", "scripts/**"]
 permissions:
   contents: read
   actions: read
@@ -11,15 +10,26 @@ concurrency:
   group: window-again-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  linux:
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+  mac:
+    runs-on: ${{ matrix.on }}
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
-        what:
-          - "book"
-          - "hands"
+        on: [macos-latest, macos-15]
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          sudo safaridriver --enable
+          node scripts/mac-try.mjs "$RUNNER_TEMP/try"
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: try-${{ matrix.on }}
+          path: ${{ runner.temp }}/try
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
       - run: |
@@ -32,13 +42,9 @@ jobs:
       - run: gh run download 50841343272 -n built -D "$RUNNER_TEMP" && tar -xf "$RUNNER_TEMP/built.tar" -C "$RUNNER_TEMP" && sudo mv "$RUNNER_TEMP/tauri-driver" /usr/local/bin/
         env:
           GH_TOKEN: ${{ github.token }}
-      - env:
-          WHAT: ${{ matrix.what }}
-        run: |
-          set -f
-          dbus-run-session -- xvfb-run -a -s "-screen 0 1280x820x24" node scripts/webkit-run.mjs $WHAT --app "$RUNNER_TEMP/Armarius" --from "$RUNNER_TEMP/libraries" --out "$RUNNER_TEMP/window/${{ strategy.job-index }}" --work "$RUNNER_TEMP/work"
+      - run: dbus-run-session -- xvfb-run -a -s "-screen 0 1280x820x24" node scripts/webkit-run.mjs hands --app "$RUNNER_TEMP/Armarius" --from "$RUNNER_TEMP/libraries" --out "$RUNNER_TEMP/window" --work "$RUNNER_TEMP/work"
       - if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: window-again-${{ strategy.job-index }}
+          name: window-again
           path: ${{ runner.temp }}/window

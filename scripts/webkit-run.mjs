@@ -340,14 +340,6 @@ async function hands(options) {
     const latin = books.find((b) => /^[a-z]{6}/i.test(b.title));
     await does(page, [wall, `await __words.at("[data-book] .cover img")`]);
 
-    await gesture("a cover's menu", async () => {
-      await driver.click(await middle("[data-book] .cover"), "right");
-      await until("the menu", `document.querySelector(".context-menu [data-key]")`);
-    });
-    await gesture("the menu left by Escape", async () => {
-      await page.key("Escape");
-      await until("the menu gone", `!document.querySelector(".context-menu")`);
-    });
     await gesture("a book opened by a click, left by Escape", async () => {
       await driver.click(await middle("[data-book] .cover"));
       await until("the book's page", `document.querySelector(".book-page")`);
@@ -399,6 +391,16 @@ async function hands(options) {
           );
         },
       );
+    });
+    // (after the drag: once the right button was pressed, WebKitGTK's driver says it is held at every
+    // gesture that follows, and a drag then never ends)
+    await gesture("a cover's menu", async () => {
+      await driver.click(await middle("[data-book] .cover"), "right");
+      await until("the menu", `document.querySelector(".context-menu [data-key]")`);
+    });
+    await gesture("the menu left by Escape", async () => {
+      await page.key("Escape");
+      await until("the menu gone", `!document.querySelector(".context-menu")`);
     });
     await gesture("a book read, its pages turned by the keyboard, a click and the wheel", async () => {
       await read(page, line);
