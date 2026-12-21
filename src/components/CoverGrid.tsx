@@ -42,6 +42,9 @@ export function rowStyle(top: number, cols: number, cardWidth: number) {
     columnGap: GAP_X,
     // where the shelf runs: just under the covers
     ["--cover-height" as string]: `${Math.round(cardWidth * 1.5)}px`,
+    // each shelf is another piece of the board: where along it, and which strip of it
+    ["--cut" as string]: `${-(Math.round(top * 1.618) % 1024)}px`,
+    ["--strip" as string]: String(Math.floor(top / 97) % 4),
   };
 }
 

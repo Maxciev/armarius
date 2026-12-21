@@ -1,6 +1,6 @@
 // The bookcase readable (session 53): the words standing on a texture are measured against the
 // texture as it is drawn, its darkest and its lightest grain, not against one flat colour. Each
-// material is drawn (its shader sampled over the tile, the oak's photograph by its measured greys),
+// material is drawn (its shader sampled over the tile, each wood's boards by their measured greys),
 // in every bookcase there is, with each accent and with high contrast, and the worst contrast of the
 // column's small words and of the titles' lines under the covers must reach 4.5 to 1.
 
@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
 import { READY_MADE_ORDER, readyMade } from "./readyMade";
-import { OAK_GREY, grainExtremes } from "./textures";
+import { WOOD_GREY, grainExtremes, type Wood } from "./textures";
 import {
   ACCENT_VALUES,
   BUILT_IN,
@@ -91,7 +91,7 @@ function worst(theme: ThemeFile, options: { accent?: string; highContrast?: bool
 describe("the bookcase readable", () => {
   it("draws each material and finds its darkest and lightest grain", () => {
     // oak: the column's darker grain is darker than its flat colour, its lighter grain lighter
-    const [dark, light] = grainExtremes("wood", "#d8b98d", "#8a5a2c", 0.75);
+    const [dark, light] = grainExtremes("wood", "#d8b98d", "#8a5a2c", 0.75, { wood: "oak" });
     expect(contrast(dark, "#ffffff")).toBeGreaterThan(contrast("#d8b98d", "#ffffff"));
     expect(contrast(light, "#000000")).toBeGreaterThan(contrast("#d8b98d", "#000000"));
     for (const material of ["paper", "brushed", "leather", "paint"] as const) {
@@ -102,7 +102,7 @@ describe("the bookcase readable", () => {
     expect(grainExtremes("leather", "#808080", "#202020", 0)).toEqual(["#808080", "#808080"]);
   });
 
-  it("measures the oak's photograph as the constants say, where a canvas can read it", async () => {
+  it("measures each wood's boards as the constants say, where a canvas can read them", async () => {
     interface Picture {
       width: number;
       height: number;
@@ -118,22 +118,29 @@ describe("the bookcase readable", () => {
     } catch {
       return; // no canvas on this machine: the constants stand as measured
     }
-    const image = await canvas.loadImage(readFileSync(new URL("./assets/oak-grain.jpg", import.meta.url)));
-    const c = canvas.createCanvas(image.width, image.height);
-    const context = c.getContext("2d");
-    context.drawImage(image, 0, 0);
-    const data = context.getImageData(0, 0, image.width, image.height).data;
-    const greys: number[] = [];
-    for (let y = 0; y + 1 < image.height; y += 2)
-      for (let x = 0; x + 1 < image.width; x += 2) {
-        const i = (y * image.width + x) * 4;
-        const j = i + image.width * 4;
-        greys.push(Math.round((data[i] + data[i + 4] + data[j] + data[j + 4]) / 4));
-      }
-    greys.sort((a, b) => a - b);
-    const at = (p: number) => greys[Math.floor(greys.length * p)];
-    expect(Math.abs(at(0.01) - OAK_GREY[0])).toBeLessThanOrEqual(3);
-    expect(Math.abs(at(0.99) - OAK_GREY[1])).toBeLessThanOrEqual(3);
+    for (const wood of Object.keys(WOOD_GREY) as Wood[]) {
+      const image = await canvas.loadImage(readFileSync(new URL(`./assets/wood-${wood}.webp`, import.meta.url)));
+      const c = canvas.createCanvas(image.width, image.height);
+      const context = c.getContext("2d");
+      context.drawImage(image, 0, 0);
+      const data = context.getImageData(0, 0, image.width, image.height).data;
+      // how many CSS pixels (the mean of 2 × 2) are of each grey
+      const count = new Uint32Array(256);
+      for (let y = 0; y + 1 < image.height; y += 2)
+        for (let x = 0; x + 1 < image.width; x += 2) {
+          const i = (y * image.width + x) * 4;
+          const j = i + image.width * 4;
+          count[Math.round((data[i] + data[i + 4] + data[j] + data[j + 4]) / 4)]++;
+        }
+      const at = (p: number) => {
+        let left = (image.width * image.height * p) / 4;
+        return count.findIndex((n) => (left -= n) < 0);
+      };
+      expect(Math.abs(at(0.01) - WOOD_GREY[wood][0]), wood).toBeLessThanOrEqual(3);
+      expect(Math.abs(at(0.99) - WOOD_GREY[wood][1]), wood).toBeLessThanOrEqual(3);
+      // the middle of the wood is its flat colour: what is chosen against it is chosen against the wood
+      expect(Math.abs(at(0.5) - 128), wood).toBeLessThanOrEqual(3);
+    }
   });
 
   it("gives the titles' lines and the column's small words 4.5 to 1 on the grain, in every bookcase", () => {
@@ -154,6 +161,6 @@ describe("the bookcase readable", () => {
     const cherry = composeTheme("cherry", "same");
     const [, ...grain] = themeGrounds(cherry).column;
     expect(Math.min(...grain.map((g) => contrast("#000000", g)))).toBeGreaterThanOrEqual(4.5);
-    expect(Math.min(...grainExtremes("wood", cherry.colors.sidebar, "#743617", 0.7).map((g) => contrast("#000000", g)))).toBeLessThan(4.5);
+    expect(Math.min(...grainExtremes("wood", cherry.colors.sidebar, "#743617", 0.7, { wood: "cherry" }).map((g) => contrast("#000000", g)))).toBeLessThan(4.5);
   });
 });

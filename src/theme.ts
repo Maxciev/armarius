@@ -15,6 +15,7 @@ import {
   readThemeFile,
   themeTextures,
   themeVars,
+  woodOf,
   type Back,
   type BuiltInTheme,
   type ColumnMaterial,
@@ -191,7 +192,8 @@ function paint() {
   keepFrame(frameShown(false));
   // the materials take a moment to draw, one's own wallpaper a moment to read: the colours show
   // at once, the textures right after (the theme is read again: the wallpaper's image is there now)
-  void Promise.all([woodGrainReady(), file.wallpaper ? wallpapersReady() : null]).then(() => {
+  const wood = woodOf(file);
+  void Promise.all([wood ? woodGrainReady(wood) : null, file.wallpaper ? wallpapersReady() : null]).then(() => {
     if (turn === painting) set(themeTextures(themeFile(shownTheme) ?? file));
   });
 }

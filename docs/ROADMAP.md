@@ -95,7 +95,6 @@ This is way C of three the audit weighed ("Three ways, weighed"), chosen by the 
 What 0.9.0 leaves, where people look. The sessions are in the [audit](AUDIT.md); seven of them can run side by side.
 
 4. **Every language looked at**, the 17, right to left included; those no speaker has read say so (62).
-7. **More to look at**: the woods drawn again, every shadow under one light (W).
 
 Then published (68), on the maintainer's word.
 
@@ -240,7 +239,7 @@ Only a Kobo (as a disk) and an Android phone (MTP, over Windows) have been used 
 
 Themes, the bookcase, wallpapers, the accent, the size of covers and of the interface are there. Still to come:
 
-- **The bookcase**: the woods drawn again, and one light for the whole bookcase with every shadow checked against it (0.9.1, session W: from the upper left; to decide after it: or from behind the reader); a painted back with the relief and the sheen of paint; the two uprights kept on every page and the shelves on the Library page only, every width checked so that nothing runs over the wood. Perhaps, on the wooden shelves, the place of the title left to the user (noted by the maintainer, 2026-12-19): under the cover, before the board, as since session 53 (the handsomer, but the book seems to float above the shelf), or on a label on the front of the board (the book stands on the shelf, the title on one line).
+- **The bookcase**: its light, from the upper left since session W, or from behind the reader (drawn once, to decide); a painted back with the relief and the sheen of paint; the two uprights kept on every page and the shelves on the Library page only, every width checked so that nothing runs over the wood. Perhaps, on the wooden shelves, the place of the title left to the user (noted by the maintainer, 2026-12-19): under the cover, before the board, as since session 53 (the handsomer, but the book seems to float above the shelf), or on a label on the front of the board (the book stands on the shelf, the title on one line).
 - **The accent**: colours that go with each leather and each paint.
 - **Light and dark**: the two plain themes made more elegant and more inviting.
 - **Themes**: a better prompt for "Make your own with your AI" (the themes it gives are not handsome yet), typefaces for the interface, seasonal themes offered and never forced, the application's icon matching the theme.

@@ -118,7 +118,7 @@
 //       after “Use this folder”, a picture at each step; <out>/first.md. More than three clicks,
 //       or a step that never comes, ends the run with the code 1.
 //
-//   node scripts/window-run.mjs memory --work <folder> [--books 1000] [--runs 3] [--step 150] [--dump 1] [--at <x,y>] [--no-sharp] [--gc]
+//   node scripts/window-run.mjs memory --work <folder> [--books 1000] [--runs 3] [--step 150] [--dump 1] [--at <x,y>] [--no-sharp] [--gc] [--theme <t>]
 //       What the program and its WebView2 processes hold (private working sets: the Task
 //       Manager's "Memory" of the group Armarius is their sum) once open, once the whole wall
 //       was scrolled to its end a screen at a time, each screen's covers drawn before the next
@@ -136,6 +136,7 @@
 //       process seemed to gain since session 46b). --no-sharp: no sharp cover asked (`covers_sharp`
 //       answers nothing). --gc: 30 s later, the page's garbage collected (V8's and Blink's), and
 //       measured again: what is only garbage not yet collected goes, what something holds stays.
+//       --theme, as for `time`: a bookcase's textures weigh in the group too (session W).
 //
 //   node scripts/window-run.mjs sharp --work <folder> [--books 1000] [--at <x,y>]
 //       Sharp covers (session 54): at each size of Settings (the wall's density), then a screen
@@ -2724,6 +2725,7 @@ async function memory(options) {
   const step = Number(options.step ?? 150);
   NO_SHARP = !!options["no-sharp"];
   NETWORK = false;
+  THEME = options.theme ? (THEMES[options.theme] ?? options.theme) : null;
   const results = {};
   const lines = [];
   for (const books of sizesOf(options, "1000")) {
