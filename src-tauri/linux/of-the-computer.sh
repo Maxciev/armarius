@@ -28,5 +28,7 @@ if [ -n "$APPDIR" ]; then
     without "$list"
   done
 fi
-unset APPDIR APPIMAGE ARGV0 OWD
+# (an AppImage's program works from a folder inside it)
+cd "${HOME:-/}" 2> /dev/null || cd /
+unset APPDIR APPIMAGE ARGV0 OWD OLDPWD
 exec "$name" "$@"
