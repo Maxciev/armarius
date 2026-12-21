@@ -480,6 +480,8 @@ export interface ReaderDevice {
   root: string;
   /** "mtp": a reader that is not a disk (recent Kindles, Android readers and phones): nothing to eject. */
   transport: "disk" | "mtp";
+  /** A disk of the computer, used as an e-reader on the user's word: nothing to eject. */
+  fixed?: boolean;
   /** What tells this disk from another: used to remember the brand the user gave it. */
   key: string;
   name: string;

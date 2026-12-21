@@ -56,6 +56,14 @@ interface Props {
   onBooksAdded: (books: Book[]) => void;
 }
 
+/**
+ * A reader that is a disk the system can eject: not one that speaks MTP (nothing to eject), nor a
+ * disk of the computer used as a reader on the user's word (it is not unplugged).
+ */
+function ejectable(device: ReaderDevice | null): boolean {
+  return !!device && device.transport !== "mtp" && !device.fixed;
+}
+
 /** "4.38.23852" is newer than "4.31.19086". */
 function newer(candidate: string, current: string): boolean {
   const parts = (text: string) => text.split(".").map((n) => Number(n) || 0);
@@ -117,7 +125,8 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
   // a transfer under way: how far it is, when it began, and whether it refreshes books already there
   // a sending running from this page (how far it is: `underWay.ts`)
   const [sending, setSending] = useState<{ refresh: boolean } | null>(null);
-  const [report, setReport] = useState<(SendReport & { refresh: boolean }) | null>(null);
+  // (`root`: the reader the books were sent to, which may be gone by the time the report is read)
+  const [report, setReport] = useState<(SendReport & { refresh: boolean; root: string }) | null>(null);
   const [error, setError] = useState<unknown>(null);
   // what the reader holds: read once when it is plugged in, and again on request
   const [shelf, setShelf] = useState<Shelf | null>(() => kept?.shelf ?? null);
@@ -469,7 +478,7 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
     try {
       const result = await sendBooks({ device, reader, ids, refresh: refreshCopies, ...asked });
       if (!result) return;
-      setReport({ ...result, refresh: refreshCopies });
+      setReport({ ...result, refresh: refreshCopies, root: device.root });
       setSentNow((current) => new Set([...current, ...result.sent]));
       setPicked((current) => new Set([...current].filter((id) => !result.sent.includes(id))));
       onReadersChanged();
@@ -627,11 +636,11 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
                 <span className="reader-dot reader-dot-big" style={{ background: readerColor(readers, device.key) }} aria-hidden="true" />{" "}
                 <bdi>{readerLabel({ name: device.name, owner: readers.find((r) => r.key === device.key)?.owner }, t("reader.familyOther"))}</bdi>
               </h2>
-              {device.transport === "mtp" ? null : (
+              {ejectable(device) ? (
                 <button type="button" className="secondary" onClick={eject} disabled={busy || !!reading}>
                   {ejecting ? t("reader.ejecting") : t("reader.eject")}
                 </button>
-              )}
+              ) : null}
             </div>
             <p className="muted">
               {device.transport === "mtp" ? t("reader.mtp") : <span dir="ltr">{device.root}</span>}
@@ -660,7 +669,8 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
                 <span className="muted small">{device.recognised === "chosen" ? t("reader.chosenHint") : t(device.transport === "mtp" ? "reader.unknownHintMtp" : "reader.unknownHint")}</span>
               </label>
             )}
-            {device.transport === "mtp" && device.recognised !== "auto" ? (
+            {/* a device used on the user's word: an MTP device not recognised, a disk of the computer */}
+            {device.fixed || (device.transport === "mtp" && device.recognised !== "auto") ? (
               <div>
                 <button type="button" className="link small" onClick={() => allow(device.key, false)} disabled={busy}>
                   {t("reader.stopUsing")}
@@ -758,7 +768,8 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
           ) : null}
           {report.converted.length ? <p>{count("reader.converted", report.converted.length)}</p> : null}
           {report.cancelled ? <p>{t("reader.cancelled")}</p> : null}
-          {report.sent.length ? <p>{t(device?.transport === "mtp" ? "reader.sentNoteMtp" : "reader.sentNote")}</p> : null}
+          {/* "eject it before unplugging" only of a reader still there that can be ejected: one unplugged meanwhile is gone already */}
+          {report.sent.length ? <p>{t(device?.root === report.root && ejectable(device) ? "reader.sentNote" : "reader.sentNoteMtp")}</p> : null}
           {report.failed.length ? (
             <>
               <p>{count("reader.failed", report.failed.length)}</p>
