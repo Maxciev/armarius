@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
+import { useLatest } from "./latest";
 import type { Book } from "./types";
 import { authorNames, personOf } from "./library";
 import { sayPut, type Filters, type Shelf, type Shelves } from "./finding";
@@ -286,9 +287,7 @@ export interface WindowKeys {
  * whether a book is being read (it has its own keys); `searchRef` is the library's search field.
  */
 export function useWindowKeys(now: WindowKeys, live: RefObject<{ reading: boolean }>, searchRef: RefObject<HTMLInputElement | null>, setPalette: (open: boolean) => void) {
-  const keys = useRef(now);
-  // eslint-disable-next-line react-hooks/refs -- the latest handlers, for the listeners set up once: written at each drawing on purpose
-  keys.current = now;
+  const keys = useLatest(now);
   useEffect(() => {
     // Whether something was laid over the page when the key or the button was pressed, seen
     // before anything else hears it: a panel that closes itself on that same Escape or click
@@ -357,5 +356,5 @@ export function useWindowKeys(now: WindowKeys, live: RefObject<{ reading: boolea
       window.removeEventListener("mousedown", mouse);
       window.removeEventListener("mouseup", mouse);
     };
-  }, [live, searchRef, setPalette]);
+  }, [keys, live, searchRef, setPalette]);
 }

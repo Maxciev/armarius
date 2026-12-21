@@ -96,7 +96,6 @@ export function usePageFocus(view: View, reading: { key: string; id: number } | 
       return;
     }
     return focusWhenThere(() => headOf(view, scrollRef));
-    // (the view is read when its key changes: the same page drawn again moves nothing)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the view is read when its key changes: the same page drawn again moves nothing
   }, [key, readingKey, scrollRef]);
 }

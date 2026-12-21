@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
+import { useLatest } from "../latest";
 import type { Book, LibraryView } from "../types";
 import { errorMessage, thumbUrl } from "../library";
 import { Duplicates } from "./Duplicates";
@@ -121,6 +122,7 @@ export function SortPage({ lib, toOrganize, events, onLibraryChanged, onOpenSett
   }, [refresh]);
 
   // the asking ended with a batch, here or while the page was left: it is opened
+  const presetUsed = useLatest(onPresetUsed);
   useEffect(() => {
     if (!asking.ended || !("batch" in asking.ended)) return;
     const taken = takeEnded();
@@ -129,9 +131,8 @@ export function SortPage({ lib, toOrganize, events, onLibraryChanged, onOpenSett
     setCollecting(false);
     setBatch(taken.batch);
     /* eslint-enable react-hooks/set-state-in-effect */
-    onPresetUsed();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once each time an asking ends
-  }, [asking.ended]);
+    presetUsed.current();
+  }, [asking.ended, presetUsed]);
 
   const openFolder = async () => {
     const folder = await open({ directory: true, title: t("sort.openBatch") });
@@ -382,11 +383,11 @@ function BatchView({ lib, batch, onChange, onBack, onLibraryChanged, onOpenSetti
   const line = useEnhanceLine();
   const madeHere = line.done.filter((d) => d.batch === batch.id).length;
   const madeSeen = useRef(madeHere);
+  const reloadNow = useLatest(reload);
   useEffect(() => {
-    if (madeHere > madeSeen.current) reload().catch((e) => sayFailed(t("said.batchNotRead"), e));
+    if (madeHere > madeSeen.current) reloadNow.current().catch((e) => sayFailed(t("said.batchNotRead"), e));
     madeSeen.current = madeHere;
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- read again when a cover is made: `reload` is new at each drawing
-  }, [madeHere]);
+  }, [madeHere, reloadNow, t]);
 
   /**
    * Every cover of the batch that is small, enhanced in the background: the book's own cover

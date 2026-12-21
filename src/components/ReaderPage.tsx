@@ -1,3 +1,4 @@
+import { useLatest } from "../latest";
 import { confirmFirst } from "../dialogs";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -128,9 +129,7 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
   const shelfLib = useRef<LibraryView | null>(kept?.lib ?? null);
   // what was kept was read against another library: read again, out of sight
   const stale = useRef(!!kept && kept.lib !== lib);
-  const libNow = useRef(lib);
-  // eslint-disable-next-line react-hooks/refs -- the library now, for answers that come later: written at each drawing on purpose
-  libNow.current = lib;
+  const libNow = useLatest(lib);
   // books put on the reader since its contents were read
   const [sentNow, setSentNow] = useState<Set<number>>(() => kept?.sentNow ?? new Set());
 
@@ -224,7 +223,7 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
         if (shelfOf.current === key) setReading(null);
       }
     },
-    [onBooksChanged, onReadersChanged],
+    [onBooksChanged, onReadersChanged, libNow],
   );
 
   useEffect(() => {
@@ -255,12 +254,9 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
 
   // what each book needs on this reader; asked again when the library changes (a book converted)
   // and when the user names the reader's family, which decides its formats
+  if ((!deviceRoot || !canSend) && plans.size) setPlans(new Map());
   useEffect(() => {
-    if (!deviceRoot || !canSend) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- no reader, nothing to plan
-      setPlans(new Map());
-      return;
-    }
+    if (!deviceRoot || !canSend) return;
     let current = true;
     invoke<ConvertPlan[]>("convert_plans", { root: deviceRoot })
       .then((found) => current && setPlans(new Map(found.map((p) => [p.book, p]))))
@@ -373,12 +369,9 @@ export function ReaderPage({ lib, readers, onOpenSettings, onBooksChanged, onRea
   // the books of that author (in reading order) or of that series (by their numbers), asked of the index
   const [compared, setCompared] = useState<Book[]>([]);
   const focusKey = focus ? `${focus.kind}\n${focus.name}` : null;
+  if ((!focus || !lib) && compared.length) setCompared([]);
   useEffect(() => {
-    if (!focus || !lib) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- nothing typed in full, nothing compared
-      setCompared([]);
-      return;
-    }
+    if (!focus || !lib) return;
     let live = true;
     const filters: Filters = focus.kind === "author" ? { author: focus.name } : { series: focus.name };
     askIndex({ query: "", filters, order: focus.kind === "author" ? "reading" : "series", descending: false, relevance: false, language: i18n.language })

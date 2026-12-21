@@ -161,10 +161,8 @@ export function useReadingTabs(lib: LibraryView | null, libRef: RefObject<Librar
   }, []);
   /** A book's card changed while it was read ("reading", "read"): the library shows it. */
   const bookChanged = useCallback((book: Book) => changeBooks([book]), [changeBooks]);
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- no book read, no page taken wide
-    if (!readingBook) setReadingWide(false);
-  }, [readingBook]);
+  // (no book read, no page taken wide)
+  if (!readingBook && readingWide) setReadingWide(false);
 
   return { reading, readingWide, setReadingWide, showTab, readingBooks, readingBook, keptBooks, readingProgress, readBook, closeTab, savePlace, saveLook, bookChanged };
 }
