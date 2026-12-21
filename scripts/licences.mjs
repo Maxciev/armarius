@@ -1,5 +1,5 @@
 // Writes src-tauri/LICENCES.txt: what Armarius ships with, and under what licence. The file goes
-// into the installer and the Mac application beside the program (`bundle.resources` in
+// into the installer, the Mac application and the two files for Linux, beside the program (`bundle.resources` in
 // tauri.conf.json), and Settings › About opens it.
 //
 //   node scripts/licences.mjs           writes the file
@@ -13,7 +13,7 @@
 //   nowhere), each traced to its package in node_modules and that package's package.json and
 //   licence files; and what vite.config.ts copies from pdf.js beside them (its fonts, its decoders);
 // - the reader's engine, copied in src/vendor/foliate-js, as its README says;
-// - the program: the Rust crates `cargo metadata` gives for Windows and the two Macs, from
+// - the program: the Rust crates `cargo metadata` gives for Windows, the two Macs and Linux, from
 //   Cargo.lock, through the dependencies that are compiled into the program (not those used to
 //   build it, nor the macros run while compiling), each with its licence files from Cargo's own
 //   copy of the crate; and the Rust standard library;
@@ -43,7 +43,9 @@ const TARGETS = [
   ["x86_64-pc-windows-msvc", "Windows"],
   ["aarch64-apple-darwin", "macOS"],
   ["x86_64-apple-darwin", "macOS"],
+  ["x86_64-unknown-linux-gnu", "Linux"],
 ];
+const SYSTEMS = new Set(TARGETS.map(([, system]) => system));
 
 /** Licences the FSF lists as compatible with the GPL, version 3 (and an exception that adds rights). */
 export const GPL_COMPATIBLE = new Set([
@@ -380,7 +382,7 @@ function crates() {
     address: p.repository ?? p.homepage ?? "",
     authors: p.authors ?? [],
     dir: dirname(p.manifest_path),
-    systems: systems.size === 2 ? "" : [...systems][0],
+    systems: systems.size === SYSTEMS.size ? "" : [...systems].join(" and "),
     note: p.name === "libsqlite3-sys" ? "with SQLite, which is in the public domain" : p.name === "libmimalloc-sys" ? "with mimalloc, by Microsoft (MIT)" : "",
   }));
 }

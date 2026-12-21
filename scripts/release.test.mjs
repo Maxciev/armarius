@@ -58,6 +58,17 @@ describe("release.mjs, the notes", () => {
     expect(said).not.toMatch(/password|signing key|gh /);
   });
 
+  it("publishes one system when asked, Linux among them, and no other name", () => {
+    const site = join(work, "site");
+    mkdirSync(site, { recursive: true });
+    writeFileSync(join(site, "build.mjs"), "");
+    // (it goes past the system's name, and stops at the notes, before the key and GitHub)
+    expect(release("publish", "9.9.9", "--only", "linux", "--site", site).said).toMatch(/no notes for 9\.9\.9/);
+    const { code, said } = release("publish", "9.9.9", "--only", "beos", "--site", site);
+    expect(code).toBe(1);
+    expect(said).toMatch(/--only takes windows or macos or linux/);
+  });
+
   it("refuses --notes: the notes are written once", () => {
     const { code, said } = release("publish", "0.9.0", "--notes", "What changed");
     expect(code).toBe(1);

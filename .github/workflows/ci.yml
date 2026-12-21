@@ -9,9 +9,10 @@
 # same branch runs on its own beside it: the repository is public, so both cost nothing.
 # It builds no installer and signs nothing: that is the release workflow's work.
 #
-# The whole of it on Windows. On macOS, the Rust only (tests, clippy, examples), and only on a push
-# to `main` or when started by hand (see the job): the interface's checks say the same on every
-# system, and what WebKit draws is tried by hand. Linux joins with its build.
+# The whole of it on Windows. On macOS and on Linux, the Rust only (tests, clippy, examples), and
+# only on a push to `main` or when started by hand (see the jobs): the interface's checks say the
+# same on every system, and what WebKit draws is looked at apart (the release workflow keeps a
+# picture of the first page on Linux). The budgets are measured on Linux too, on the same pushes.
 #
 # The ceilings (docs/JOURNAL.md, "The budgets in the workflow", has the figures they come from):
 # - `budgets`: each at twice the slowest median of ten runs on GitHub's Windows runners, rounded
@@ -29,6 +30,9 @@
 #   the job, which runs beside `checks`. A ceiling is raised only with
 #   the figures of ten runs again, written in the journal with what made the measure slower and
 #   why it is worth it.
+#   On Ubuntu (`linux-budgets`, session L) the same ceilings hold by the same rule: the slowest of
+#   ten runs' medians there is under half of each (a search for a word 0.3 ms, the tightest; a book
+#   changed 0.84; a tag renamed 31.1 s), so there is one list for both, `CEILINGS`.
 # - The first file: 600 kB (586.56 on 2026-12-10), Vite's warning limit too (`vite.config.ts`). A
 #   build is the same size at every run: 13 kB of margin lets the usual additions in and stops a
 #   library or a page joining the first file. Raised with `chunkSizeWarningLimit`, when what grows
@@ -54,6 +58,28 @@ permissions:
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
+
+# The budgets' ceilings, for the jobs `budgets` (Windows) and `linux-budgets`: see "The ceilings"
+# above.
+env:
+  CEILINGS: >-
+    --ceiling search-word=0.7
+    --ceiling opening=0.5
+    --ceiling sent=10000
+    --ceiling book-changed=2.3
+    --ceiling groups-series=2.7
+    --ceiling groups-author=3.6
+    --ceiling groups-tag=2.8
+    --ceiling groups-year=2.8
+    --ceiling groups-series-first=14.2
+    --ceiling groups-author-first=17.7
+    --ceiling groups-tag-first=20.3
+    --ceiling groups-year-first=12.5
+    --ceiling tags-page=3.4
+    --ceiling tags-page-word=1.2
+    --ceiling tags-page-tag=4.6
+    --ceiling tag-renamed=81500
+    --ceiling tag-renamed-back=82300
 
 jobs:
   checks:
@@ -164,23 +190,7 @@ jobs:
         shell: bash
         run: >
           src-tauri/target/release/examples/measure "$RUNNER_TEMP/library" "$RUNNER_TEMP/measure" --only fast --tag-rename
-          --ceiling search-word=0.7
-          --ceiling opening=0.5
-          --ceiling sent=10000
-          --ceiling book-changed=2.3
-          --ceiling groups-series=2.7
-          --ceiling groups-author=3.6
-          --ceiling groups-tag=2.8
-          --ceiling groups-year=2.8
-          --ceiling groups-series-first=14.2
-          --ceiling groups-author-first=17.7
-          --ceiling groups-tag-first=20.3
-          --ceiling groups-year-first=12.5
-          --ceiling tags-page=3.4
-          --ceiling tags-page-word=1.2
-          --ceiling tags-page-tag=4.6
-          --ceiling tag-renamed=81500
-          --ceiling tag-renamed-back=82300
+          $CEILINGS
           | tee -a "$GITHUB_STEP_SUMMARY"
 
   # The same Rust on a Mac (Apple silicon): what is written for "not Windows" is compiled and
@@ -215,3 +225,73 @@ jobs:
       - name: Rust, examples
         working-directory: src-tauri
         run: cargo check --examples
+
+  # The same Rust on Linux (Ubuntu), as on the Mac: on a push to `main` and when started by hand.
+  # The packages are those Tauri asks for to build (https://tauri.app/start/prerequisites/). What
+  # these tests cannot reach on Linux is listed in docs/AUDIT.md, under session L.
+  linux:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: What Tauri needs to build on Linux
+        run: |
+          sudo rm -f /etc/apt/sources.list.d/*microsoft* # not used here, and refused now and then
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev libssl-dev libayatana-appindicator3-dev
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Rust, tests
+        working-directory: src-tauri
+        run: cargo test --lib --bins
+
+      - name: Rust, clippy
+        working-directory: src-tauri
+        run: cargo clippy --lib --bins --tests -- -D warnings
+
+      - name: Rust, examples
+        working-directory: src-tauri
+        run: cargo check --examples
+
+  # The same budgets on Linux, under the same ceilings, at the same pushes as its tests.
+  linux-budgets:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: What Tauri needs to build on Linux
+        run: |
+          sudo rm -f /etc/apt/sources.list.d/*microsoft* # not used here, and refused now and then
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev libssl-dev libayatana-appindicator3-dev
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Build make_library and measure (release)
+        working-directory: src-tauri
+        run: cargo build --release --example make_library --example measure
+
+      - name: A made-up library of 10,000 books
+        run: src-tauri/target/release/examples/make_library "$RUNNER_TEMP/library" 10000
+
+      - name: Budgets, measured at 10,000 books
+        shell: bash
+        run: >
+          src-tauri/target/release/examples/measure "$RUNNER_TEMP/library" "$RUNNER_TEMP/measure" --only fast --tag-rename
+          $CEILINGS
+          | tee -a "$GITHUB_STEP_SUMMARY"

@@ -185,7 +185,9 @@ mod tests {
         assert_eq!(fs::read(&to).unwrap(), b"new");
         assert_eq!(names(&dir), ["a"]);
         // a name the system's short form cannot hold (long, and not in Latin letters)
-        let long = dir.join(format!("{}.epub", "日本語の本".repeat(30)));
+        // (Linux holds a name to 255 bytes, three for each of these letters, the part's end counted;
+        // Windows and macOS to 255 characters)
+        let long = dir.join(format!("{}.epub", "日本語の本".repeat(if cfg!(target_os = "linux") { 14 } else { 30 })));
         write(&long, b"book").unwrap();
         assert_eq!(fs::read(&long).unwrap(), b"book");
         assert!(rename(&dir.join("absent.part"), &to).is_err());
