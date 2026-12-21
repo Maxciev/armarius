@@ -1,6 +1,6 @@
 // Every word readable, in every theme: each pair of ink and ground the stylesheet uses is measured
 // in every theme there is (light and dark, with and without high contrast; each column of a
-// bookcase with each kind of back; the terminal), and must reach 4.5 to 1, or 3 for what cannot be
+// bookcase with each kind of back; the terminal; the five of `readyMade/`), and must reach 4.5 to 1, or 3 for what cannot be
 // pressed yet. The flat colour under a texture is measured here; its grain, darkest and lightest, in
 // `grain.test.ts`.
 //
@@ -11,6 +11,7 @@
 
 import { describe, expect, it } from "vitest";
 import { rulesOf, stylesheet, type Rule } from "./testing/stylesheet";
+import { READY_MADE_ORDER, readyMade } from "./readyMade";
 import { COLUMN_ORDER, LEATHER_ORDER, PAINT_ORDER, TERMINAL, WALLPAPER_ORDER, composeTheme, themeVars, type Back, type ThemeFile } from "./themes";
 
 // ---------------------------------------------------------------- colours
@@ -169,6 +170,7 @@ export const THEMES: Theme[] = [
     ...ACCENTS.map((accent) => skinned(composeTheme(column, "same"), `${column}:same`, { accent })),
   ]),
   skinned(TERMINAL, "terminal"),
+  ...READY_MADE_ORDER.flatMap((id) => [false, true].flatMap((highContrast) => [undefined, ...ACCENTS].map((accent) => skinned(readyMade(id), id, { highContrast, accent })))),
 ];
 
 // ---------------------------------------------------------------- where a block may stand
@@ -330,6 +332,7 @@ const NO_WORDS: Record<string, string> = {
   ".col-resize:hover::after, .col-resize:focus-visible::after": "the handle between two columns",
   '.cover-choice[aria-checked="true"] .cover-pick::before': "the round mark of the cover chosen, beside its words",
   ".color-pick": "the colour field, unseen over its swatch",
+  ':root[data-furniture="light"] .cover-grid.shelves .cover-row::before': "the line of light under a row of covers",
   ".pick:hover": "the circle to choose a book, on its cover: its mark is drawn in its own colours",
   ".cover-grid[data-scrolling]:not([data-choosing]) .book-card:hover:not(:focus-visible, [data-chosen]) .pick":
     "the circle to choose a book, held back while the wall scrolls: no word in it (session 60)",

@@ -43,8 +43,8 @@ function fall(shadow: string): [number, number] | null {
 
 const declared = (body: string, name: RegExp) => [...body.matchAll(new RegExp(`(?:^|;)\\s*(${name.source})\\s*:\\s*([^;]+)`, "g"))].map(([, property, value]) => ({ property, value }));
 
-/** Whether a rule is drawn on a bookcase of wood or of metal: not those of a plain theme, of paper, of the terminal. */
-const onBookcase = (rule: Rule) => !/:not\(\[data-skin\]\)|data-furniture="(?:paper|screen)"|data-skin="terminal"/.test(rule.selector);
+/** Whether a rule is drawn on a bookcase of wood or of metal: not those of a plain theme, of paper, of a line of light, of the terminal. */
+const onBookcase = (rule: Rule) => !/:not\(\[data-skin\]\)|data-furniture="(?:paper|screen|light)"|data-skin="terminal"/.test(rule.selector);
 const isBookcases = (rule: Rule) => /data-furniture="wood"/.test(rule.selector);
 
 describe("one light for the whole bookcase", () => {

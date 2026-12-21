@@ -7,10 +7,13 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { composition, type Theme } from "../theme";
+import { READY_MADE_ORDER, isReadyMade, readyMade } from "../readyMade";
 import { BUILT_IN, BUILT_IN_ORDER, PRESETS, TERMINAL, themeTextures, type BuiltInTheme, type ThemeFile } from "../themes";
 
 /** The three themes, in the maintainer's order ("follow the system" comes after them, apart). */
 export const THEMES: Theme[] = ["light", "dark", "terminal"];
+/** Those of Settings › Look: the three, then the five of `readyMade/` (session T). The first minute keeps the three. */
+export const ALL_THEMES: Theme[] = [...THEMES, ...READY_MADE_ORDER];
 
 /** The plain themes' sheet, desk and accent (`styles/01-values.css`, `02-base.css`), for their small picture. */
 function plainFile(dark: boolean): ThemeFile {
@@ -56,6 +59,7 @@ export function isLook(theme: Theme, look: Theme): boolean {
 
 /** A look's name, in the words of Settings. */
 export function lookName(t: TFunction, look: Theme): string {
+  if (isReadyMade(look)) return t(`theme.ready.${look}`);
   return look === "light"
     ? t("theme.toLight")
     : look === "dark"
@@ -73,15 +77,16 @@ export function lookName(t: TFunction, look: Theme): string {
 
 /** A theme's small picture: the plain ones drawn from their values, the terminal from its file. */
 function themeSampleFile(look: Theme): ThemeFile {
+  if (isReadyMade(look)) return readyMade(look);
   return look === "light" || look === "dark" ? PLAIN[look] : look === "terminal" ? TERMINAL : BUILT_IN[look as BuiltInTheme];
 }
 
-/** The three themes, then "follow the system" on a line of its own, smaller; one chosen: shown at once. */
-export function LookGallery({ theme, onTheme, labelledBy }: { theme: Theme; onTheme: (theme: Theme) => void; labelledBy: string }) {
+/** The themes, then "follow the system" on a line of its own, smaller; one chosen: shown at once. */
+export function LookGallery({ looks = THEMES, theme, onTheme, labelledBy }: { looks?: Theme[]; theme: Theme; onTheme: (theme: Theme) => void; labelledBy: string }) {
   const { t } = useTranslation();
   return (
     <div className="theme-gallery looks" role="radiogroup" aria-labelledby={labelledBy}>
-      {THEMES.map((look, i) => (
+      {looks.map((look, i) => (
         <button key={look} type="button" role="radio" className="theme-card" aria-checked={isLook(theme, look)} onClick={() => onTheme(look)}>
           <ThemeSample file={themeSampleFile(look)} order={i} />
           <span className="theme-card-name">{lookName(t, look)}</span>

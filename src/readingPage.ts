@@ -6,12 +6,14 @@
 import { FONT_FACES, type Margins, type Paper, type ReadingLook, type Spacing } from "./reading";
 import { READING_FONT_FACES } from "./readingFonts";
 
-/** The typefaces' @font-face rules, with addresses that hold inside a book's own pages too. */
-export function fontFaces(base = typeof location === "undefined" ? "http://localhost/" : location.href): string {
-  return READING_FONT_FACES.map(
-    ([family, weight, italic, range, url]) =>
-      `@font-face { font-family: "${family}"; font-style: ${italic ? "italic" : "normal"}; font-weight: ${weight}; font-display: swap; src: url("${new URL(url, base).href}") format("woff2"); unicode-range: ${range}; }`,
-  ).join("\n");
+/** The typefaces' @font-face rules (or those of some families only), with addresses that hold inside a book's own pages too. */
+export function fontFaces(base = typeof location === "undefined" ? "http://localhost/" : location.href, families?: string[]): string {
+  return READING_FONT_FACES.filter(([family]) => !families || families.includes(family))
+    .map(
+      ([family, weight, italic, range, url]) =>
+        `@font-face { font-family: "${family}"; font-style: ${italic ? "italic" : "normal"}; font-weight: ${weight}; font-display: swap; src: url("${new URL(url, base).href}") format("woff2"); unicode-range: ${range}; }`,
+    )
+    .join("\n");
 }
 
 // ---------------------------------------------------------------- The page

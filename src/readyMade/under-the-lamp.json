@@ -1,0 +1,23 @@
+{
+  "armariusTheme": 1,
+  "name": "Under the lamp",
+  "dark": false,
+  "colors": {
+    "bg": "#ebe4d2",
+    "surface": "#f9f4e8",
+    "surface2": "#e6ddc8",
+    "sidebar": "#4b2d1b",
+    "sidebarInk": "#f7eddb",
+    "ink": "#201a11",
+    "muted": "#52483a",
+    "line": "#d8cdb5",
+    "lineStrong": "#b3a588",
+    "accent": "#1c573f",
+    "accentInk": "#ffffff"
+  },
+  "texture": { "sidebar": "wood", "sidebarGrain": "#190b04", "sidebarStrength": 0.8 },
+  "shelf": { "top": "#7b5435", "front": "#573722", "edge": "#2b190e" },
+  "bookcase": true,
+  "scene": { "kind": "arcade", "line": "#d6cbb1", "light": "#fbf6e4" },
+  "shape": { "radius": [3, 6, 10], "text": "system", "titles": "caslon" }
+}

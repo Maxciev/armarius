@@ -9,6 +9,7 @@ import {
   COLUMNS,
   TERMINAL,
   composeTheme,
+  facesOf,
   isBack,
   patterned,
   readThemeFile,
@@ -22,9 +23,10 @@ import {
 } from "./themes";
 import { wallpaperOfBack, wallpapersReady } from "./wallpapers";
 import { frameShown, keepFrame } from "./frame";
+import { isReadyMade, readyMade, type ReadyMade } from "./readyMade";
 
-/** Plain light or dark, a ready-made theme, a bookcase composed in Design ("compose:oak:green"), or an imported one. */
-export type Theme = "system" | "light" | "dark" | "terminal" | BuiltInTheme | `compose:${string}` | `custom:${string}`;
+/** Plain light or dark, the terminal, one of the five of `readyMade/`, a ready-made bookcase, a bookcase composed in Design ("compose:oak:green"), or an imported one. */
+export type Theme = "system" | "light" | "dark" | "terminal" | ReadyMade | BuiltInTheme | `compose:${string}` | `custom:${string}`;
 
 const KEY = "armarius.theme";
 const CUSTOM_KEY = "armarius.customThemes";
@@ -91,7 +93,7 @@ export function storedTheme(): Theme {
   try {
     const value = localStorage.getItem(KEY);
     if (value === "light" || value === "dark" || value === "terminal") return value;
-    if (value && isBuiltIn(value)) return value;
+    if (value && (isBuiltIn(value) || isReadyMade(value))) return value;
     if (value && composition(value as Theme)) return value as Theme;
     if (value?.startsWith("custom:") && storedCustomThemes().some((t) => `custom:${t.id}` === value)) return value as Theme;
     return "system";
@@ -103,6 +105,7 @@ export function storedTheme(): Theme {
 /** The theme file a choice stands for (none for the plain light, dark and system's). */
 export function themeFile(theme: Theme): ThemeFile | null {
   if (theme === "terminal") return TERMINAL;
+  if (isReadyMade(theme)) return readyMade(theme);
   if (isBuiltIn(theme)) return BUILT_IN[theme];
   const composed = composition(theme);
   if (composed) return composeTheme(composed[0], composed[1], `${composed[0]}:${composed[1]}`, wallpaperOfBack(composed[1]));
@@ -128,12 +131,41 @@ let shownOptions: { accent?: string; highContrast?: boolean } = {};
 let painted: string[] = [];
 let painting = 0;
 
+// the reading typefaces a theme writes its titles in, among those shipped: their rules are added
+// when such a theme is first shown, and the browser reads the files its letters need
+const facesHere = new Set<string>();
+function bringFaces(file: ThemeFile) {
+  const missing = facesOf(file).filter((family) => !facesHere.has(family));
+  if (!missing.length) return;
+  for (const family of missing) facesHere.add(family);
+  void import("./readingPage").then(
+    ({ fontFaces }) => {
+      const style = document.createElement("style");
+      style.textContent = fontFaces(undefined, missing);
+      document.head.append(style);
+    },
+    // (the titles keep the next typeface of their list; asked for again at the next theme)
+    () => missing.forEach((family) => facesHere.delete(family)),
+  );
+}
+
+/** What the stylesheet draws for a theme's scene and marks (`styles/19-themes.css`), by name on <html>. */
+function markRoot(root: HTMLElement, file: ThemeFile | null) {
+  const marks = { scene: file?.scene?.kind, prompt: file?.marks?.prompt ? "on" : undefined, glow: file?.marks?.glow ? "on" : undefined };
+  for (const [name, value] of Object.entries(marks)) {
+    if (value) root.dataset[name] = value;
+    else delete root.dataset[name];
+  }
+}
+
 function paint() {
   const root = document.documentElement;
   for (const name of painted) root.style.removeProperty(name);
   painted = [];
   const turn = ++painting;
   const file = themeFile(shownTheme);
+  markRoot(root, file);
+  if (file) bringFaces(file);
   if (!file) {
     delete root.dataset.skin;
     delete root.dataset.furniture;

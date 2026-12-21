@@ -1633,7 +1633,7 @@ The rules:
 | 65 | An e-reader's books, seen | `ReaderPage.tsx`, its styles, `src/selection.ts`, `device/` (what a reader holds), `src/locales/` | nothing |
 | 66 | Licences and notices (**done**, 2026-12-20) | a new script, Settings › About, the bundle (`tauri.conf.json`), the workflow | nothing |
 | 67 | The tests still missing (**done**, 2026-12-21) | new test files; `src/` where a rule is turned off | 61, 65 |
-| T | Five themes ready made | `themes.ts`, `textures.ts`, `Looks.tsx`, Settings › Look, the themes' styles, `src/locales/` | 61 |
+| T | Five themes ready made (**done**, 2026-12-21) | `themes.ts`, `textures.ts`, `Looks.tsx`, Settings › Look, the themes' styles, `src/locales/` | 61 |
 | W | The woods drawn again, under one light (**done**, 2026-12-21) | `textures.ts`, `themes.ts`, the bookcase's styles, `scripts/oak-grain.py`, the textures' files | 60, 61 |
 | 68 | Version 0.9.1 published | the version, the run, the documents | 59 to 67, T and W |
 | L | Linux built (described under version 0.8) | `.github/workflows/`, `release.mjs`, `tauri.conf.json` | 68; alone, by the maintainer's decision (2026-12-18) |
@@ -1785,6 +1785,16 @@ The maintainer's second point of 2026-12-19, in 0.9.1 by their choice of way C.
 
 Done when: the five pass the tests of the themes there are; each was looked at on the wall, a book's page, Settings and a book being read, at 1,280 by 820 and at 900 by 600, the pictures in the pull request; the first file stays under 600 kB and the first covers within their budget, a theme's pictures read only when it is chosen.
 
+**Done on 2026-12-21** (see the journal, "Five themes ready made").
+- **The five, their names the maintainer's to change** (`theme.ready.*`, in the 17 languages): **Printout** (*Listing*; the light terminal: continuous paper, green bars, its holes, a prompt before the titles), **Neon quarter** (*Quartier des néons*; the city at night, titles and covers lit in pink), **Lines of light** (*Lignes de lumière*; a floor of lines under a horizon, a line of light for a shelf), **Grimoire** (*Grimoire*; the school of magic: a night sky, an astrolabe, parchment panels), **Under the lamp** (*Sous la lampe*; the reading room: arched windows, lamps, the bookcase's walnut).
+- **Each is a theme file** (`src/readyMade/*.json`: 3 kB of text loaded with the design; the drawing and the typeface made or read only when the theme is worn, or shown in Settings), read by `readThemeFile` as any imported one. **Added to the format**, and told to the assistant in "Make your own with your AI": `scene` (a drawing of five kinds and its two colours), `marks` (`prompt`, `glow`), the furniture `light`, three typefaces for the titles that the reader ships already (EB Garamond, Libre Caslon Text, Atkinson Hyperlegible Next), `colors.surfaceAccent` (the main button on panels of another tint).
+- **The scenes are SVG drawn by `src/scenes.ts`**: no picture fetched, no typeface added, `LICENCES.txt` unchanged. Every colour of a scene is measured as a ground, and softened until the words on it read at 4.5 to 1.
+- **Settings › Look** shows the eight in one gallery; the first minute keeps its four. Under forced colours the small pictures keep their colours and the look worn is ringed (neither was, for the first three either).
+- **Choices taken, the smaller each time**: the five are not offered to "Follow the system"; the Grimoire has no picture of a creature or a crest; the scene stays still when the wall scrolls.
+- **Held**: `readyMade.test.ts` (new), and the five in `readable` (with every accent, high contrast), `grain` and `settings`. First file 498.28 kB (502.30 before). The first screen's covers, in the window at 1,000 books: 746, 751 and 577 ms in the neon, the heaviest, against 623, 575 and 589 in light (three series of three starts each; budget 1.5 s); no frame over 50 ms late in either.
+- **Looked at**: 98 pictures in `D:/Armarius/work/sT/pictures/` (the four pages at both sizes, English and German; high contrast; forced colours; Arabic).
+- **Not done**: a Mac and Linux; real covers; the names read by a speaker; right to left, the listing's holes stay on the right. Seen and left: under forced colours the column's icons keep the theme's grey, light and dark themes included.
+
 ### W. The woods drawn again, under one light
 
 What nothing else has, made worth choosing. The roadmap's "The bookcase", its first and third lines.
@@ -1807,7 +1817,7 @@ Done when: `grain.test.ts` passes on every wood as drawn; a test reads the bookc
 - **The weight**: read for a theme 405 kB → 77 to 214 (oak 164); shipped 405 → 866 kB, the six; decoded on a 2× screen 29.4 → 16.8 MB.
 - **The figures**, light oak, release builds taken alternately, medians: at 100,000 books, the page's head 663 → 492 ms, the first cover 811 → 624, every cover of the first screen 811 → 637; at 1,000 books 707 → 491, 846 → 602, 858 → 608. The wall scrolled at 100,000: no frame over 50 ms late before or after, the longest 29 → 20 ms. The window's group at 1,000 books, at its highest of three runs: 587 → 566 MB, under its 700.
 - **Looked at** before and after, side by side: `D:/Armarius/work/sW/pictures/beside/` (61 pictures: five bookcases, and ebony and steel, on the wall, a book's page and Settings, 1× and 2×; 2,560 wide; the oak at 900 by 600, in German and in Arabic; light and dark, unchanged).
-- **Not done**: a Mac and Linux; a real 1× or very wide screen (drawn by the browser only); `window-run pages`; an imported theme cannot name its wood (it is drawn in oak).
+- **Not done**: a Mac and Linux; a real 1× or very wide screen (drawn by the browser only); `window-run pages`; an imported theme, and "Under the lamp", cannot name their wood (drawn in oak); the figures again once session T was merged in.
 
 ### 68. Version 0.9.1 published
 

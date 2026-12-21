@@ -895,7 +895,14 @@
     "toLight": "ライトテーマ",
     "toDark": "ダークテーマ",
     "system": "システムに合わせる",
-    "terminal": "ターミナルテーマ"
+    "terminal": "ターミナルテーマ",
+    "ready": {
+      "printout": "連続用紙",
+      "neon": "ネオン街",
+      "lines": "光の線",
+      "grimoire": "魔導書",
+      "lamp": "ランプの下"
+    }
   },
   "table": {
     "columns": "列",

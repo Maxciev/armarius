@@ -4,6 +4,7 @@
 // colours. Base light and dark stay in the stylesheet (`styles/01-values.css`, `02-base.css`); a theme paints over them, on <html>.
 
 import { drawTexture, drawWallpaper, grainExtremes, WALLPAPER_GROUND, type WallpaperPattern, type Wood } from "./textures";
+import { SCENES, sceneColours, sceneLayer, type Scene, type SceneKind } from "./scenes";
 
 export type Texture = "none" | "wood" | "paper" | "brushed" | "leather" | "paint" | WallpaperPattern;
 export const TEXTURES: Texture[] = ["none", "wood", "paper", "brushed", "leather", "paint", "stripes", "floral", "leopard"];
@@ -23,6 +24,8 @@ export interface ThemeColors {
   accentInk: string;
   /** Text on the panels and buttons, when it differs from the page's (light wood on a leather back). */
   surfaceInk?: string;
+  /** The accent on the panels and the main button, when it differs from the page's (an ink on parchment, gold on the night). */
+  surfaceAccent?: string;
 }
 
 /** A theme file, as imported (and as the built-in themes are written). */
@@ -43,16 +46,37 @@ export interface ThemeFile {
   wallpaper?: { url: string; width: number; cover?: boolean };
   /** Shapes and letters: the stylesheet's named values a theme may set beside its colours. */
   shape?: ThemeShape;
+  /** A drawing behind the page, in the place of its texture (`scenes.ts`). */
+  scene?: Scene;
+  /** What a theme adds to the page's titles and to the covers (`styles/19-themes.css`). */
+  marks?: ThemeMarks;
+}
+
+export interface ThemeMarks {
+  /** A prompt before the page's title and a cursor after it. */
+  prompt?: boolean;
+  /** The colour the titles and the covers shine in, as a lit sign does. */
+  glow?: string;
 }
 
 /** The typefaces a theme may give the interface or its titles: those every system has, or Armarius ships. */
-export type Face = "system" | "serif" | "mono";
-export const FACES: Face[] = ["system", "serif", "mono"];
+export type Face = "system" | "serif" | "mono" | "garamond" | "caslon" | "hyperlegible";
+export const FACES: Face[] = ["system", "serif", "mono", "garamond", "caslon", "hyperlegible"];
 const FACE_STACK: Record<Face, string> = {
   system: `"Segoe UI", system-ui, -apple-system, "Helvetica Neue", sans-serif`,
   serif: `"Literata", Georgia, "Times New Roman", serif`,
   mono: `"Cascadia Mono", "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", ui-monospace, monospace`,
+  // (of the typefaces shipped for reading: read when a theme that has them is chosen, `facesOf`)
+  garamond: `"EB Garamond", "Literata", Georgia, "Times New Roman", serif`,
+  caslon: `"Libre Caslon Text", "Literata", Georgia, "Times New Roman", serif`,
+  hyperlegible: `"Atkinson Hyperlegible Next", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", sans-serif`,
 };
+const READING_FACES: Partial<Record<Face, string>> = { garamond: "EB Garamond", caslon: "Libre Caslon Text", hyperlegible: "Atkinson Hyperlegible Next" };
+
+/** The families among the reading typefaces a theme writes in: their files are read when it is shown (theme.ts). */
+export function facesOf(theme: ThemeFile): string[] {
+  return [...new Set([theme.shape?.text, theme.shape?.titles].flatMap((face) => (face && READING_FACES[face]) || []))];
+}
 
 /** What a theme may change of the shapes (`styles/01-values.css`); anything left out keeps the stylesheet's. */
 export interface ThemeShape {
@@ -88,7 +112,9 @@ export function shapeVars(shape: ThemeShape | undefined): Record<string, string>
   return vars;
 }
 
-export type Furniture = "wood" | "metal" | "paper" | "screen";
+export type Furniture = "wood" | "metal" | "paper" | "screen" | "light";
+/** The furniture a theme file may name (a wooden bookcase is its "bookcase", as before): a printer's rule under each row, a line of light, or nothing. */
+const FILE_FURNITURE: Furniture[] = ["paper", "light", "screen"];
 
 /** The wood a theme is made of, whose grain is then drawn; an imported one's is oak. None: no wood in it. */
 export function woodOf(theme: ThemeFile): Wood | null {
@@ -358,6 +384,7 @@ export function readThemeFile(raw: unknown): { theme: ThemeFile } | { problems: 
     else problems.push({ kind: "format", detail: key });
   }
   if (typeof given.surfaceInk === "string" && COLOR.test(given.surfaceInk)) colors.surfaceInk = given.surfaceInk.toLowerCase();
+  if (typeof given.surfaceAccent === "string" && COLOR.test(given.surfaceAccent)) colors.surfaceAccent = given.surfaceAccent.toLowerCase();
   if (problems.length) return { problems };
   for (const check of CONTRAST_CHECKS) {
     const fg = check.key === "inkSurface" ? (colors.surfaceInk ?? colors.ink) : colors[check.fg]!;
@@ -392,10 +419,31 @@ export function readThemeFile(raw: unknown): { theme: ThemeFile } | { problems: 
       },
       shelf,
       bookcase: file.bookcase === true,
-      furniture: file.bookcase === true ? "wood" : undefined,
+      furniture: file.bookcase === true ? "wood" : FILE_FURNITURE.find((f) => f === file.furniture),
       shape: readShape(file.shape),
+      ...readScene(file.scene),
+      ...readMarks(file.marks),
     },
   };
+}
+
+/** A theme file's scene: one of those there are, in two colours ("light" may be left out). */
+function readScene(raw: unknown): { scene?: Scene } {
+  const given = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const colour = (value: unknown) => (typeof value === "string" && COLOR.test(value) ? value.toLowerCase() : undefined);
+  const line = colour(given.line);
+  if (!line || !SCENES.includes(given.kind as SceneKind)) return {};
+  return { scene: { kind: given.kind as SceneKind, line, light: colour(given.light) ?? line } };
+}
+
+/** A theme file's marks, kept only as far as they are understood. */
+function readMarks(raw: unknown): { marks?: ThemeMarks } {
+  const given = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const marks: ThemeMarks = {
+    ...(given.prompt === true ? { prompt: true } : {}),
+    ...(typeof given.glow === "string" && COLOR.test(given.glow) ? { glow: given.glow.toLowerCase() } : {}),
+  };
+  return Object.keys(marks).length ? { marks } : {};
 }
 
 // ---------------------------------------------------------------- textures
@@ -442,6 +490,27 @@ function grainOf(kind: Texture | undefined, base: string, grain: string, strengt
   return grainExtremes(material, base, grain, drawn, { seed: page ? 3 : 0, wood });
 }
 
+const scenes = new Map<string, Scene>();
+
+/**
+ * A theme's scene as it is drawn under words: in its own colours, unless the theme's text or its
+ * secondary text would not read at 4.5 on one of them. Then the whole of it goes toward the page's
+ * colour, just enough.
+ */
+export function drawnScene(theme: ThemeFile): Scene | null {
+  if (!theme.scene) return null;
+  const { bg, ink, muted } = theme.colors;
+  const { kind, line, light } = theme.scene;
+  const key = [kind, bg, ink, muted, line, light].join("|");
+  let drawn = scenes.get(key);
+  for (let share = 0; !drawn; share += 0.05) {
+    const scene = { kind, line: mix(line, bg, Math.min(1, share)), light: mix(light, bg, Math.min(1, share)) };
+    if (share >= 1 || sceneColours(scene, bg).every((g) => contrast(ink, g) >= ON_GRAIN && contrast(muted, g) >= ON_GRAIN)) drawn = scene;
+  }
+  scenes.set(key, drawn);
+  return drawn;
+}
+
 /**
  * What the words of the page and of the column stand on: the flat colour, and the darkest and
  * lightest grain of the texture drawn over it. On a busy wallpaper (the user's own too) the words
@@ -451,8 +520,10 @@ export function themeGrounds(theme: ThemeFile): { page: string[]; column: string
   const c = theme.colors;
   const t = theme.texture ?? {};
   const wood = woodOf(theme) ?? undefined;
+  const scene = drawnScene(theme);
   return {
-    page: theme.wallpaper ? [c.bg] : [c.bg, ...grainOf(t.page, c.bg, t.pageGrain ?? c.line, t.pageStrength, true, wood)],
+    // (a scene: every colour it is drawn in)
+    page: scene ? [c.bg, ...sceneColours(scene, c.bg)] : theme.wallpaper ? [c.bg] : [c.bg, ...grainOf(t.page, c.bg, t.pageGrain ?? c.line, t.pageStrength, true, wood)],
     column: [c.sidebar, ...grainOf(t.sidebar, c.sidebar, t.sidebarGrain ?? c.line, t.sidebarStrength, false, wood)],
   };
 }
@@ -468,9 +539,14 @@ export function themeTextures(theme: ThemeFile, scale?: number): Record<string, 
   const c = theme.colors;
   const t = theme.texture ?? {};
   const own = woodOf(theme) ?? undefined;
+  const scene = drawnScene(theme);
   const out: Record<string, string> = {
     "--sidebar-texture": textureImage(t.sidebar, c.sidebar, t.sidebarGrain ?? c.line, t.sidebarStrength, false, scale, own),
-    "--bg-texture": theme.wallpaper ? ownWallpaperLayer(theme.wallpaper) : textureImage(t.page, c.bg, t.pageGrain ?? c.line, t.pageStrength, true, scale, own),
+    "--bg-texture": scene
+      ? sceneLayer(scene, c.bg, scale !== undefined)
+      : theme.wallpaper
+        ? ownWallpaperLayer(theme.wallpaper)
+        : textureImage(t.page, c.bg, t.pageGrain ?? c.line, t.pageStrength, true, scale, own),
   };
   // the shelves: a plank of the column's wood (the page's when the column is not wood), grain along it
   const wood = t.sidebar === "wood" ? t.sidebarGrain : t.page === "wood" ? t.pageGrain : undefined;
@@ -651,10 +727,11 @@ export function themeVars(theme: ThemeFile, options: { accent?: string; highCont
     "--accent": c.accent,
     "--accent-ink": c.accentInk,
     ...statesOn(c.bg, "--", pageGrain),
-    ...surfaceVars(c, chosenAccent),
+    ...surfaceVars(c, (accent ? undefined : c.surfaceAccent) ?? chosenAccent),
     ...(shelf ? { "--shelf-top": shelf.top, "--shelf-front": shelf.front, "--shelf-edge": shelf.edge } : {}),
     "--upright-front": mix(c.sidebar, "#000000", 0.08),
     ...(theme.wire ? { "--wire": theme.wire } : {}),
+    ...(theme.marks?.glow ? { "--glow": theme.marks.glow } : {}),
     ...shapeVars(theme.shape),
   };
 }
@@ -685,7 +762,8 @@ Exact format (every colour as "#rrggbb"):
     "lineStrong": "borders of buttons and fields",
     "accent": "main buttons, links, the active choice",
     "accentInk": "text on the accent",
-    "surfaceInk": "optional: text on panels and buttons, when it must differ from ink"
+    "surfaceInk": "optional: text on panels and buttons, when it must differ from ink",
+    "surfaceAccent": "optional: the accent on panels and the main button, when it must differ from accent"
   },
   "texture": {
     "sidebar": "none | wood | paper | brushed | leather",
@@ -695,9 +773,12 @@ Exact format (every colour as "#rrggbb"):
   },
   "shelf": { "top": "#…", "front": "#…", "edge": "#…" },
   "bookcase": false,
+  "furniture": "paper | light | screen",
+  "scene": { "kind": "bars | skyline | horizon | sky | arcade", "line": "#…", "light": "#…" },
+  "marks": { "prompt": false, "glow": "#…" },
   "shape": { "radius": [4, 8, 12], "text": "system", "titles": "serif" }
 }
-("dark" is true when the background is dark; "shelf" is the plank under each row of covers, its top, front and lower edge; "bookcase": true puts a shelf under every row, made of the column's wood when its texture is wood; "shape" is optional: the small, medium and large roundings in pixels, 0 to 24, and the typefaces of the text and of the titles, each "system", "serif" or "mono".)
+("dark" is true when the background is dark; "shelf" is the plank under each row of covers, its top, front and lower edge; "bookcase": true puts a shelf under every row, made of the column's wood when its texture is wood; "shape" is optional: the small, medium and large roundings in pixels, 0 to 24, and the typefaces of the text and of the titles, each "system", "serif", "mono", "garamond", "caslon" or "hyperlegible". Also optional, leave out what the theme does not need: "furniture" is what a row of covers stands on when it is not a bookcase, a printer's double rule, a line of light, or nothing ("screen"); "scene" is a drawing behind the page in the place of its texture: "bars", the pale bands of listing paper; "skyline", a city at night by the water; "horizon", a ruled floor running to the horizon; "sky", an old chart of the stars; "arcade", a wall of tall arched windows; "line" is its colour and "light" what shines in it, both close to "bg", since words stand on them; "marks": "prompt" puts a prompt and a cursor round the page's title, "glow" is the colour the titles and the covers shine in, for a dark theme.)
 
 Rules:
 - Contrast: "ink" on "bg" at least 7:1, and on "surface" too (or "surfaceInk" on "surface" when given); "muted" on "bg" at least 4.5:1; "sidebarInk" on "sidebar" at least 7:1; "accentInk" on "accent" at least 4.5:1; "accent" on "bg" at least 3:1. Armarius refuses a theme below these.

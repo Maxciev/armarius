@@ -7,6 +7,7 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
+import { READY_MADE_ORDER, readyMade } from "./readyMade";
 import { WOOD_GREY, grainExtremes, type Wood } from "./textures";
 import {
   ACCENT_VALUES,
@@ -64,6 +65,8 @@ function themes(): { name: string; theme: ThemeFile }[] {
     for (const back of BACKS) out.push({ name: `${column}:${back}`, theme: composeTheme(column, back, undefined, back === "wall-own-a1" ? { url: "", width: 300, average: "#7d6b55" } : null) });
   for (const [id, theme] of Object.entries(BUILT_IN)) out.push({ name: id, theme });
   out.push({ name: "terminal", theme: TERMINAL });
+  // (their words stand on their scene too: every colour it is drawn in, `themeGrounds`)
+  for (const id of READY_MADE_ORDER) out.push({ name: id, theme: readyMade(id) });
   if ("theme" in IMPORTED) out.push({ name: "imported", theme: IMPORTED.theme });
   return out;
 }
