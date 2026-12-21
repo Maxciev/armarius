@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  The book formats a Linux desktop does not know by name: with the package, in
+  /usr/share/mime/packages, where the system reads it by itself. The others (EPUB, MOBI, AZW3,
+  FB2, DjVu, CBZ, CBR) are in the system's own list. The types are named in tauri.linux.conf.json.
+-->
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-kobo-epub+zip">
+    <comment>Kobo e-book</comment>
+    <sub-class-of type="application/epub+zip"/>
+    <glob pattern="*.kepub"/>
+  </mime-type>
+  <mime-type type="application/vnd.amazon.ebook">
+    <comment>Kindle e-book</comment>
+    <glob pattern="*.azw"/>
+  </mime-type>
+  <mime-type type="application/x-ms-reader">
+    <comment>Microsoft Reader e-book</comment>
+    <glob pattern="*.lit"/>
+  </mime-type>
+</mime-info>

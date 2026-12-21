@@ -15,6 +15,10 @@
 //! or ejected. A device that refuses to be opened (another kind of USB device, an Android phone
 //! still locked) is tried again a little later, not on every look.
 //!
+//! On Linux a device may be there and refuse: the system lets an ordinary user open it only once
+//! told that it is a reader (the rules that come with libmtp), and a desktop's file manager that
+//! has opened it keeps it to itself. Both are said (`refused`), with what to do.
+//!
 //! A device can stop answering in the middle of a call (an Android phone does, after a transfer
 //! cut short) and Windows' MTP stack then waits for ever. No call is waited for longer than the
 //! device stays silent: past `CALL_LIMIT` without an answer, or without taking any more of a file
@@ -23,6 +27,7 @@
 use futures::executor::block_on;
 use futures::future::{Either, select};
 use mtp_rs::{MtpDevice, MtpDeviceInfo, NewObjectInfo, ObjectHandle, ObjectInfo, Storage, UtcOffset};
+use serde::Serialize;
 use std::collections::HashMap;
 use std::future::Future;
 use std::io::Read;
@@ -94,11 +99,19 @@ struct Stuck {
     conn: Option<Arc<Conn>>,
 }
 
+/// A device plugged in that the user can do something about, and what is in the way.
+#[derive(Serialize, Clone, Debug, PartialEq)]
+pub struct Refused {
+    pub name: String,
+    /// "denied": the system does not let this user open it. "held": another program has it open.
+    pub why: &'static str,
+}
+
 #[derive(Default)]
 struct Registry {
     open: Vec<Arc<Conn>>,
-    /// USB locations that refused to be opened, and when.
-    refused: HashMap<u64, Instant>,
+    /// USB locations that refused to be opened, when, and why when it is worth saying.
+    refused: HashMap<u64, (Instant, Option<Refused>)>,
     stuck: Vec<Stuck>,
 }
 
@@ -115,6 +128,18 @@ fn text(e: impl std::fmt::Display) -> String {
     e.to_string()
 }
 
+/// Why a device was not opened, when the user can do something about it. (Not on Windows, whose
+/// own MTP stack opens the devices for every program.)
+fn in_the_way(e: &mtp_rs::Error) -> Option<&'static str> {
+    match e {
+        _ if cfg!(windows) => None,
+        // (what to do is Linux's: elsewhere no rule of the user's is in the way)
+        e if e.is_permission_denied() => cfg!(target_os = "linux").then_some("denied"),
+        e if e.is_exclusive_access() => Some("held"),
+        _ => None,
+    }
+}
+
 /// "Pixel 11 Pro XL" with its maker when the model does not say it.
 fn label(maker: &str, model: &str) -> String {
     match (maker.trim(), model.trim()) {
@@ -123,6 +148,12 @@ fn label(maker: &str, model: &str) -> String {
         (maker, model) if model.to_lowercase().contains(&maker.to_lowercase()) => model.to_string(),
         (maker, model) => format!("{maker} {model}"),
     }
+}
+
+/// The name a device gives on the USB bus, before it is opened.
+fn name(info: &MtpDeviceInfo) -> String {
+    let name = label(info.manufacturer.as_deref().unwrap_or(""), info.product.as_deref().unwrap_or(""));
+    if name.is_empty() { format!("USB {:04x}:{:04x}", info.vendor_id, info.product_id) } else { name }
 }
 
 /// What `work` gives, unless it takes longer than `limit`: it is then left to finish on its own.
@@ -176,14 +207,15 @@ fn entry(o: &ObjectInfo) -> Entry {
     Entry { name: o.filename.clone(), is_dir: o.is_folder(), size: o.size, modified: o.modified.and_then(|m| m.to_unix_seconds_with_fallback(local_offset())) }
 }
 
-/// Opens the device at this USB location, if it is an MTP device ready to be used.
-fn open(info: &mtp_rs::MtpDeviceInfo) -> Result<Conn, String> {
+/// Opens the device at this USB location, if it is an MTP device ready to be used; else what is in
+/// the way (`in_the_way`).
+fn open(info: &mtp_rs::MtpDeviceInfo) -> Result<Conn, Option<&'static str>> {
     // by its place on the bus: on Windows the USB serial number is not always the one Windows'
     // MTP stack knows the device by (a Pixel's differs)
-    let device = block_on(MtpDevice::open_by_location(info.location_id)).map_err(text)?;
-    let storages = block_on(device.storages()).map_err(text)?;
+    let device = block_on(MtpDevice::open_by_location(info.location_id)).map_err(|e| in_the_way(&e))?;
+    let storages = block_on(device.storages()).map_err(|e| in_the_way(&e))?;
     // (an Android device shows no storage until it is unlocked and set to "File transfer")
-    let storage = storages.into_iter().find(|s| s.info().is_writable).ok_or("no storage that can be written to")?;
+    let storage = storages.into_iter().find(|s| s.info().is_writable).ok_or(None)?;
     let d = device.device_info();
     let serial =
         [d.serial_number.trim(), info.serial_number.as_deref().unwrap_or("").trim()].into_iter().find(|s| !s.is_empty()).map(str::to_string).unwrap_or_else(|| format!("{:x}", info.location_id));
@@ -216,7 +248,7 @@ fn plugged_within(open_limit: Duration) -> Vec<Arc<Conn>> {
     let mut reg = lock();
     // a device unplugged is forgotten
     reg.open.retain(|c| listed.iter().any(|l| l.location_id == c.location && l.vendor_id == c.vendor_id && l.product_id == c.product_id));
-    reg.refused.retain(|location, when| listed.iter().any(|l| l.location_id == *location) && when.elapsed() < RETRY_AFTER);
+    reg.refused.retain(|location, (when, _)| listed.iter().any(|l| l.location_id == *location) && when.elapsed() < RETRY_AFTER);
     // one that stopped answering too, on a thread of its own (letting it go may wait)
     let (gone, stuck): (Vec<Stuck>, Vec<Stuck>) = std::mem::take(&mut reg.stuck).into_iter().partition(|s| !listed.iter().any(|l| l.location_id == s.location));
     reg.stuck = stuck;
@@ -231,13 +263,10 @@ fn plugged_within(open_limit: Duration) -> Vec<Arc<Conn>> {
         let asked: MtpDeviceInfo = info.clone();
         match within(open_limit, move || open(&asked)) {
             Some(Ok(conn)) => reg.open.push(Arc::new(conn)),
-            Some(Err(_)) => {
-                reg.refused.insert(location, Instant::now());
+            Some(Err(why)) => {
+                reg.refused.insert(location, (Instant::now(), why.map(|why| Refused { name: name(info), why })));
             }
-            None => {
-                let name = label(info.manufacturer.as_deref().unwrap_or(""), info.product.as_deref().unwrap_or(""));
-                reg.stuck.push(Stuck { location, name, conn: None });
-            }
+            None => reg.stuck.push(Stuck { location, name: name(info), conn: None }),
         }
     }
     reg.open.clone()
@@ -247,6 +276,13 @@ fn plugged_within(open_limit: Duration) -> Vec<Arc<Conn>> {
 /// plugged in again.
 pub fn stuck() -> Vec<String> {
     lock().stuck.iter().map(|s| s.name.clone()).collect()
+}
+
+/// The devices plugged in that could not be opened, and why.
+pub fn refused() -> Vec<Refused> {
+    let mut all: Vec<Refused> = lock().refused.values().filter_map(|(_, why)| why.clone()).collect();
+    all.sort_by(|a, b| a.name.cmp(&b.name));
+    all
 }
 
 /// The device whose root is `root` (`mtp:<serial>`), if it is still open.
@@ -262,7 +298,7 @@ pub fn release(root: &str) {
     if let Some(at) = reg.open.iter().position(|c| root.strip_prefix(PREFIX) == Some(c.serial.as_str())) {
         let conn = reg.open.remove(at);
         // not opened again at once: the user is about to unplug it
-        reg.refused.insert(conn.location, Instant::now());
+        reg.refused.insert(conn.location, (Instant::now(), None));
     }
 }
 

@@ -39,6 +39,8 @@ pub mod folder;
 pub mod hardcover_auth;
 pub mod library;
 pub mod migrate;
+#[cfg(any(target_os = "linux", test))]
+pub mod mounts;
 pub mod net;
 pub mod reading;
 pub mod releases;
@@ -129,9 +131,47 @@ async fn get_library(app: AppHandle) -> AppResult<Option<library::LibraryView>> 
         faults::note_error("reading", failed);
     }
     if let Some(view) = view.as_mut() {
-        view.watch = Some(if view.folder_reachable { watch_folder(&app, &data) } else { folder::watch::WatchState::not_watched(AppError::new("libraryUnreachable", &view.folder)) });
+        view.watch = if view.folder_reachable { start_watching(&app, &data).await? } else { Some(folder::watch::WatchState::not_watched(AppError::new("libraryUnreachable", &view.folder))) };
     }
     Ok(view)
+}
+
+/// How long the opening of the library waits for its watching to start.
+const WATCH_WAIT: std::time::Duration = std::time::Duration::from_millis(500);
+
+/// Watches the library folder (`watch_folder`) out of the way of the window: Linux is told each
+/// folder one by one, which takes half a minute for 100,000 books on a computer just started. A
+/// start that takes longer than `WATCH_WAIT` gives nothing here, and its end is told to the window
+/// ("library-watch").
+async fn start_watching(app: &AppHandle, data: &Path) -> AppResult<Option<folder::watch::WatchState>> {
+    let (app, data) = (app.clone(), data.to_path_buf());
+    let emitter = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        in_time(
+            WATCH_WAIT,
+            "library-watch-start",
+            move || watch_folder(&app, &data),
+            move |state| {
+                let _ = emitter.emit("library-watch", state);
+            },
+        )
+    })
+    .await
+    .map_err(join_error)
+}
+
+/// What `work` gives, when it is done within `wait`; else nothing, and `late` is given it once it
+/// is. One of the two, never both.
+fn in_time<T: Send + 'static>(wait: std::time::Duration, name: &str, work: impl FnOnce() -> T + Send + 'static, late: impl FnOnce(T) + Send + 'static) -> Option<T> {
+    // (with no room in the channel, what is sent has been taken, or comes back)
+    let (send, done) = std::sync::mpsc::sync_channel(0);
+    let started = std::thread::Builder::new().name(name.into()).spawn(move || {
+        if let Err(std::sync::mpsc::SendError(given)) = send.send(work()) {
+            late(given);
+        }
+    });
+    started.ok()?;
+    done.recv_timeout(wait).ok()
 }
 
 /// The release watch's results that a check measured against the books it went through, kept for
@@ -286,7 +326,7 @@ async fn rescan_library(app: AppHandle) -> AppResult<Rescan> {
     .await
     .map_err(join_error)??;
     // (a folder that came back, a disk plugged in again, is watched again)
-    rescan.view.watch = Some(watch_folder(&app, &data));
+    rescan.view.watch = start_watching(&app, &data).await?;
     Ok(rescan)
 }
 
@@ -1602,6 +1642,13 @@ async fn devices_stuck() -> AppResult<Vec<String>> {
     tauri::async_runtime::spawn_blocking(device::stuck).await.map_err(join_error)
 }
 
+/// The devices plugged in that could not be opened, and why: the system does not let the user open
+/// them, or another program holds them (Linux, macOS). Off the window's thread, as above.
+#[tauri::command]
+async fn devices_refused() -> AppResult<Vec<device::mtp::Refused>> {
+    tauri::async_runtime::spawn_blocking(device::mtp::refused).await.map_err(join_error)
+}
+
 /// Uses a device that may not be an e-reader as one, or stops using it as one.
 #[tauri::command]
 async fn device_allow(app: AppHandle, key: String, allowed: bool) -> AppResult<()> {
@@ -2117,6 +2164,26 @@ async fn sort_revert(app: AppHandle, id: String, book: i64) -> AppResult<calibre
     tauri::async_runtime::spawn_blocking(move || folder::apply::revert_in_batch(&library_folder(&data)?, &data, &id, book)).await.map_err(join_error)?
 }
 
+/// In an AppImage, what Armarius starts (the browser for an address, the desktop's own ejecting) is
+/// started as the computer has it, without the AppImage's own libraries: by the files of a folder
+/// put first in `PATH`, which say why (`src-tauri/linux/of-the-computer.sh`). To be called before
+/// any thread.
+#[cfg(target_os = "linux")]
+fn programs_of_the_computer() {
+    let Some(appdir) = std::env::var_os("APPDIR").map(PathBuf::from) else {
+        return;
+    };
+    let programs = appdir.join("usr/lib/Armarius/of-the-computer");
+    if !programs.is_dir() {
+        return;
+    }
+    let path = std::env::var_os("PATH").unwrap_or_default();
+    if let Ok(path) = std::env::join_paths(std::iter::once(programs).chain(std::env::split_paths(&path))) {
+        // SAFETY: no other thread runs yet: this is called first in `run`.
+        unsafe { std::env::set_var("PATH", path) };
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 // (only registered outside development: see `run`)
 #[cfg(debug_assertions)]
@@ -2125,6 +2192,8 @@ use tauri_plugin_single_instance as _;
 pub fn run() {
     // a panic, wherever it happens from now on, is written in the journal of faults
     faults::watch_panics();
+    #[cfg(target_os = "linux")]
+    programs_of_the_computer();
     // before any window: the data of the builds named Librarian moves to Armarius's folders
     migrate::move_old_data();
     let builder = tauri::Builder::default();
@@ -2276,6 +2345,7 @@ pub fn run() {
             device_set_profile,
             devices_other,
             devices_stuck,
+            devices_refused,
             device_allow,
             device_send,
             device_shelf,
@@ -2347,6 +2417,23 @@ mod tests {
     use std::future::Future;
     use std::sync::mpsc;
     use std::task::{Context, Poll, Waker};
+
+    #[test]
+    fn what_takes_too_long_is_told_after_and_what_does_not_is_given_at_once() {
+        use std::time::Duration;
+        let (late, told) = mpsc::channel();
+        let tell = late.clone();
+        assert_eq!(in_time(Duration::from_secs(20), "quick", || 1, move |n| tell.send(n).unwrap()), Some(1));
+        let (go_on, gate) = mpsc::channel::<()>();
+        let work = move || {
+            let _ = gate.recv();
+            2
+        };
+        assert_eq!(in_time(Duration::from_millis(50), "slow", work, move |n| late.send(n).unwrap()), None);
+        assert!(told.try_recv().is_err(), "nothing told before it is done, nor of the quick one");
+        go_on.send(()).unwrap();
+        assert_eq!(told.recv_timeout(Duration::from_secs(20)), Ok(2));
+    }
 
     #[test]
     fn the_releases_do_not_hold_the_window_while_the_folder_is_read() {

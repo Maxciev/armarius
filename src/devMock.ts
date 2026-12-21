@@ -776,6 +776,13 @@ export function installDevMock() {
           return null;
         case "devices_stuck":
           return new URLSearchParams(location.search).has("stuck") ? ["Kindle Scribe"] : [];
+        case "devices_refused":
+          return new URLSearchParams(location.search).has("refused")
+            ? [
+                { name: "Kindle Scribe", why: "denied" },
+                { name: "Supernote", why: "held" },
+              ]
+            : [];
         case "devices_other":
           return phoneAllowed
             ? []

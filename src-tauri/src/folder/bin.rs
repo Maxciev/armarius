@@ -18,6 +18,12 @@
 //! On a network share, Windows does not refuse: asked to recycle a file there, it deletes it for
 //! good and says it was done (tried on `\\localhost\C$` with the `trash` crate 5.4.0). So the
 //! system's bin is asked only on a disk known to have one (`system`).
+//!
+//! On Linux the desktop's bin is on the same disk as the book, or is not used: the user's own for
+//! the books on the disk of their folder, the disk's (`.Trash-1000`) elsewhere. On a disk whose
+//! first folder the user may not write to, the `trash` crate would copy the book, whole, into the
+//! user's own bin, and could not put it back from there. A folder of another computer has none
+//! either: the desktops do not show what is in it.
 
 use super::{card, index};
 use crate::error::{AppError, AppResult};
@@ -142,8 +148,51 @@ pub fn has_system_bin(path: &Path) -> bool {
     unsafe { GetDriveTypeW(root.as_ptr()) == FIXED }
 }
 
+/// The same on Linux: the user's own bin when `path` is on its disk, else the disk's own, made as
+/// the desktops make it when it is not there yet (an error to make it says there is none).
+#[cfg(target_os = "linux")]
+pub fn has_system_bin(path: &Path) -> bool {
+    use crate::mounts;
+    use std::os::unix::fs::{DirBuilderExt, MetadataExt};
+    let Ok(real) = fs::canonicalize(path) else {
+        return false;
+    };
+    let mounts = mounts::all();
+    // (a system that does not say what is mounted: the crate answers itself)
+    let Some(disk) = mounts::holding(&mounts, &real) else {
+        return true;
+    };
+    if disk.is_network() {
+        return false;
+    }
+    let on = |path: &Path| fs::metadata(path).map(|m| m.dev()).ok();
+    // the user's own bin, or the nearest folder above it that is there
+    let data = std::env::var_os("XDG_DATA_HOME").filter(|d| !d.is_empty()).map(PathBuf::from);
+    let data = data.or_else(|| Some(PathBuf::from(std::env::var_os("HOME").filter(|h| !h.is_empty())?).join(".local").join("share")));
+    if let Some(bin) = data.map(|data| data.join("Trash"))
+        && let Some(near) = bin.ancestors().find_map(|near| fs::canonicalize(near).ok())
+        && mounts::holding(&mounts, &near).is_some_and(|m| m.at == disk.at)
+        && on(&near) == on(&real)
+    {
+        return true;
+    }
+    // the disk's: one rename away only when the book is not on a disk within it
+    if on(&disk.at) != on(&real) {
+        return false;
+    }
+    let Some(user) = fs::metadata("/proc/self").ok().map(|m| m.uid()) else {
+        return false;
+    };
+    if disk.at.join(".Trash").join(user.to_string()).is_dir() {
+        return true;
+    }
+    let own = disk.at.join(format!(".Trash-{user}"));
+    let made = |dir: &Path| fs::DirBuilder::new().recursive(true).mode(0o700).create(dir).is_ok();
+    made(&own) && made(&own.join("files")) && made(&own.join("info"))
+}
+
 /// Elsewhere the `trash` crate answers itself: an error when the disk has no bin it can use.
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "linux")))]
 pub fn has_system_bin(_path: &Path) -> bool {
     true
 }
@@ -364,6 +413,39 @@ pub(crate) mod tests {
         let mut out = BTreeMap::new();
         walk(dir, "", &mut out);
         out
+    }
+
+    /// The desktop's bin on several disks, mounted by the workflow (`ci.yml`, "Rust, on a real
+    /// Linux"): the user's own disk, another they may write to at its top, another where a folder
+    /// alone is theirs, a folder of another computer. A book taken to a bin is put back from it.
+    #[cfg(target_os = "linux")]
+    #[test]
+    #[ignore = "needs the disks the workflow mounts, named in ARMARIUS_DISKS"]
+    fn the_desktops_bin_on_several_disks() {
+        let disks = std::env::var("ARMARIUS_DISKS").expect("ARMARIUS_DISKS: own=<folder>:open=…:closed=…:network=…");
+        let disks: Vec<(&str, &Path)> = disks.split(':').map(|d| d.split_once('=').unwrap()).map(|(kind, at)| (kind, Path::new(at))).collect();
+        assert_eq!(disks.iter().map(|d| d.0).collect::<Vec<_>>(), ["own", "open", "closed", "network"]);
+        for (kind, at) in disks {
+            let dir = at.join("Ada Quill").join("Lanterns");
+            fs::create_dir_all(&dir).unwrap();
+            fs::write(dir.join("Lanterns.epub"), b"a book").unwrap();
+            let has = has_system_bin(&dir);
+            assert_eq!(has, matches!(kind, "own" | "open"), "{kind}");
+            if has {
+                system(&dir).unwrap();
+                assert!(!dir.exists(), "{kind}: taken");
+                assert_eq!(
+                    at.join(format!(".Trash-{}", fs::metadata("/proc/self").map(|m| std::os::unix::fs::MetadataExt::uid(&m)).unwrap())).exists(),
+                    kind == "open",
+                    "{kind}: the bin of its own disk"
+                );
+                super::super::undo::from_system_bin(&dir).unwrap();
+                assert_eq!(fs::read(dir.join("Lanterns.epub")).unwrap(), b"a book", "{kind}: put back");
+            } else {
+                assert!(system(&dir).is_err() && dir.is_dir(), "{kind}: left to the library's own bin");
+            }
+            fs::remove_dir_all(at.join("Ada Quill")).unwrap();
+        }
     }
 
     #[test]

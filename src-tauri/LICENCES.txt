@@ -1021,7 +1021,7 @@ The program: the Rust crates compiled into it
 
 The cover engine (src-tauri/engine)
 
-- ncnn, the library that runs it (engine/ncnn.dll) 20261020: BSD-3-Clause [235] (Windows only)
+- ncnn, the library that runs it (engine/ncnn.dll, engine/libncnn.so) 20261020: BSD-3-Clause [235] (Windows and Linux only)
   https://github.com/Tencent/ncnn
 - Real-ESRGAN's model realesr-animevideov3, built into the program: BSD-3-Clause [236]
   https://github.com/xinntao/Real-ESRGAN
@@ -9945,7 +9945,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-[235] ncnn-LICENSE.txt, for: ncnn, the library that runs it (engine/ncnn.dll) 20261020
+[235] ncnn-LICENSE.txt, for: ncnn, the library that runs it (engine/ncnn.dll, engine/libncnn.so) 20261020
 
 Tencent is pleased to support the open source community by making ncnn available.
 Copyright (C) 2017 Tencent.  All rights reserved.

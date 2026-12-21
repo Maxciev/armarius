@@ -227,8 +227,10 @@ jobs:
         run: cargo check --examples
 
   # The same Rust on Linux (Ubuntu), as on the Mac: on a push to `main` and when started by hand.
-  # The packages are those Tauri asks for to build (https://tauri.app/start/prerequisites/). What
-  # these tests cannot reach on Linux is listed in docs/AUDIT.md, under session L.
+  # The packages are those Tauri asks for to build (https://tauri.app/start/prerequisites/). Then
+  # what only a real Linux has: disks mounted, a limit to the folders watched, a desktop's keyring,
+  # the cover engine's library (session 70). What no runner can show (an e-reader in someone's
+  # hands, a graphics card) is listed in docs/AUDIT.md, under session 70.
   linux:
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
@@ -261,6 +263,58 @@ jobs:
       - name: Rust, examples
         working-directory: src-tauri
         run: cargo check --examples
+
+      # Disks made for it: one the user may write to at its top; one where a single folder is
+      # theirs; a folder shared by this computer with itself (SMB); a small one with a Kobo's folder.
+      - name: Rust, on a real Linux, the disks
+        working-directory: src-tauri
+        run: |
+          sudo apt-get install -y samba cifs-utils dosfstools > /dev/null
+          sudo mkdir -p /mnt/open /mnt/closed /mnt/network /srv/shared "/media/armarius/KOBO eReader"
+          for disk in open closed; do truncate -s 64M "$RUNNER_TEMP/$disk.img"; mkfs.ext4 -q "$RUNNER_TEMP/$disk.img"; sudo mount -o loop "$RUNNER_TEMP/$disk.img" "/mnt/$disk"; done
+          sudo mkdir /mnt/closed/books
+          sudo chown "$USER" /mnt/open /mnt/closed/books /srv/shared
+          printf '[global]\nmap to guest = Bad User\n[shared]\npath = /srv/shared\nguest ok = yes\nread only = no\nforce user = %s\n' "$USER" | sudo tee /etc/samba/smb.conf > /dev/null
+          sudo systemctl restart smbd
+          sudo mount -t cifs //127.0.0.1/shared /mnt/network -o "guest,uid=$(id -u),gid=$(id -g)"
+          truncate -s 64M "$RUNNER_TEMP/reader.img"
+          mkfs.vfat -n KOBOEREADER -i 70A00070 "$RUNNER_TEMP/reader.img" > /dev/null
+          sudo mount -o "loop,uid=$(id -u)" "$RUNNER_TEMP/reader.img" "/media/armarius/KOBO eReader"
+          mkdir "/media/armarius/KOBO eReader/.kobo"
+          mkdir -p "$HOME/armarius-books"
+          ARMARIUS_DISKS="own=$HOME/armarius-books:open=/mnt/open:closed=/mnt/closed/books:network=/mnt/network" cargo test --lib the_desktops_bin_on_several_disks -- --ignored --nocapture
+          cargo test --lib a_reader_is_told_from_the_other_disks -- --ignored --nocapture
+
+      - name: Rust, on a real Linux, more folders than the system watches
+        working-directory: src-tauri
+        run: |
+          usual=$(sysctl -n fs.inotify.max_user_watches)
+          sudo sysctl fs.inotify.max_user_watches=300
+          cargo test --lib a_library_past_the_systems_limit -- --ignored --nocapture
+          sudo sysctl "fs.inotify.max_user_watches=$usual"
+
+      # Open; then locked, with nobody to give its password; then no keyring at all.
+      - name: Rust, on a real Linux, the keyring
+        working-directory: src-tauri
+        run: |
+          sudo apt-get install -y gnome-keyring dbus-x11 libsecret-tools > /dev/null
+          cat > "$RUNNER_TEMP/keyring.sh" <<'IN'
+          set -e
+          printf pass | gnome-keyring-daemon --unlock --components=secrets
+          ARMARIUS_KEYRING=open cargo test --lib the_desktops_keyring -- --ignored --nocapture
+          printf 'not a real one' | secret-tool store --label="a test" service "Armarius (a test)" username "a key"
+          dbus-send --session --print-reply --dest=org.freedesktop.secrets /org/freedesktop/secrets org.freedesktop.Secret.Service.Lock array:objpath:/org/freedesktop/secrets/collection/login
+          ARMARIUS_KEYRING=locked cargo test --lib the_desktops_keyring -- --ignored --nocapture
+          IN
+          timeout 300 dbus-run-session -- bash "$RUNNER_TEMP/keyring.sh"
+          env -u DBUS_SESSION_BUS_ADDRESS XDG_RUNTIME_DIR=/nowhere ARMARIUS_KEYRING=absent cargo test --lib the_desktops_keyring -- --ignored --nocapture
+
+      # On the processor: a runner has no graphics card.
+      - name: Rust, on a real Linux, the cover engine
+        working-directory: src-tauri
+        run: |
+          node ../scripts/fetch-engine.mjs
+          cargo test --lib ncnn_on_both -- --ignored --nocapture
 
   # The same budgets on Linux, under the same ceilings, at the same pushes as its tests.
   linux-budgets:

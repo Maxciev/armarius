@@ -59,6 +59,7 @@ fn main() {
             }
             println!("others: {:?}", device::others(&data).iter().map(|d| (&d.name, &d.root)).collect::<Vec<_>>());
             println!("stuck: {:?}", device::stuck());
+            println!("refused: {:?}", device::mtp::refused());
         }
         "eject" => println!("eject {}: {:?}", args[1], device::eject::eject(Path::new(&args[1]))),
         other => panic!("{other}?"),

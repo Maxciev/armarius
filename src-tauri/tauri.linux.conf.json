@@ -1,0 +1,131 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "bundle": {
+    "category": "Productivity",
+    "linux": {
+      "deb": {
+        "depends": [
+          "libgomp1",
+          "xdg-utils"
+        ],
+        "recommends": [
+          "libmtp-common",
+          "libmtp-runtime",
+          "desktop-file-utils"
+        ],
+        "files": {
+          "/usr/share/mime/packages/armarius.xml": "linux/armarius.xml"
+        }
+      },
+      "appimage": {
+        "files": {
+          "/usr/lib/Armarius/of-the-computer/xdg-open": "linux/of-the-computer.sh",
+          "/usr/lib/Armarius/of-the-computer/gio": "linux/of-the-computer.sh",
+          "/usr/lib/Armarius/of-the-computer/udisksctl": "linux/of-the-computer.sh"
+        }
+      }
+    },
+    "fileAssociations": [
+      {
+        "ext": [
+          "epub"
+        ],
+        "name": "EPUB",
+        "description": "EPUB",
+        "role": "Viewer",
+        "mimeType": "application/epub+zip"
+      },
+      {
+        "ext": [
+          "kepub"
+        ],
+        "name": "Kobo EPUB",
+        "description": "Kobo EPUB",
+        "role": "Viewer",
+        "mimeType": "application/x-kobo-epub+zip"
+      },
+      {
+        "ext": [
+          "mobi"
+        ],
+        "name": "MOBI",
+        "description": "MOBI",
+        "role": "Viewer",
+        "mimeType": "application/x-mobipocket-ebook"
+      },
+      {
+        "ext": [
+          "azw"
+        ],
+        "name": "AZW",
+        "description": "AZW",
+        "role": "Viewer",
+        "mimeType": "application/vnd.amazon.ebook"
+      },
+      {
+        "ext": [
+          "azw3",
+          "kfx"
+        ],
+        "name": "AZW3, KFX",
+        "description": "AZW3, KFX",
+        "role": "Viewer",
+        "mimeType": "application/vnd.amazon.mobi8-ebook"
+      },
+      {
+        "ext": [
+          "fb2"
+        ],
+        "name": "FictionBook",
+        "description": "FictionBook",
+        "role": "Viewer",
+        "mimeType": "application/x-fictionbook+xml"
+      },
+      {
+        "ext": [
+          "lit"
+        ],
+        "name": "LIT",
+        "description": "LIT",
+        "role": "Viewer",
+        "mimeType": "application/x-ms-reader"
+      },
+      {
+        "ext": [
+          "djvu"
+        ],
+        "name": "DjVu",
+        "description": "DjVu",
+        "role": "Viewer",
+        "mimeType": "image/vnd.djvu"
+      },
+      {
+        "ext": [
+          "djvu"
+        ],
+        "name": "DjVu, several pages",
+        "description": "DjVu, several pages",
+        "role": "Viewer",
+        "mimeType": "image/vnd.djvu+multipage"
+      },
+      {
+        "ext": [
+          "cbz"
+        ],
+        "name": "CBZ",
+        "description": "CBZ",
+        "role": "Viewer",
+        "mimeType": "application/vnd.comicbook+zip"
+      },
+      {
+        "ext": [
+          "cbr"
+        ],
+        "name": "CBR",
+        "description": "CBR",
+        "role": "Viewer",
+        "mimeType": "application/vnd.comicbook-rar"
+      }
+    ]
+  }
+}

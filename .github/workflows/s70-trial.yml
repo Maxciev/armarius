@@ -28,80 +28,13 @@ jobs:
         env:
           CARGO_PROFILE_RELEASE_LTO: "off"
           CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
-        run: cargo build --release --example s70_probe --example make_library --example mtp_check --example vault_check
+        run: cargo build --release --example s70_probe --example mtp_check
       - uses: actions/upload-artifact@v7
         with:
           name: probes
           path: |
             src-tauri/target/release/examples/s70_probe
-            src-tauri/target/release/examples/make_library
             src-tauri/target/release/examples/mtp_check
-            src-tauri/target/release/examples/vault_check
-      - name: The system
-        run: |
-          head -3 /etc/os-release; uname -r; id
-          sysctl fs.inotify; free -m
-          ls /lib/modules/$(uname -r)/kernel/drivers/usb | head -40; ls /dev/kvm
-          cat /proc/self/mountinfo
-          for m in media mnt run/media; do ls -la /$m || true; done
-      - name: The watching, 1 000 books
-        run: |
-          p=src-tauri/target/release/examples
-          $p/make_library "$RUNNER_TEMP/l1000" 1000 | tail -3
-          $p/s70_probe watch "$RUNNER_TEMP/l1000" "$RUNNER_TEMP/d1" 2>&1 | head -60
-          find "$RUNNER_TEMP/l1000" -type d | wc -l
-      - name: The watching past the limit
-        run: |
-          before=$(sysctl -n fs.inotify.max_user_watches)
-          sudo sysctl fs.inotify.max_user_watches=300
-          src-tauri/target/release/examples/s70_probe watch "$RUNNER_TEMP/l1000" "$RUNNER_TEMP/d1" || true
-          sudo sysctl fs.inotify.max_user_watches=$before
-      - name: The bin on several disks
-        if: always()
-        run: |
-          p=src-tauri/target/release/examples/s70_probe
-          sudo mkdir -p /mnt/rootdisk /mnt/share /srv/shared
-          dd if=/dev/zero of=$RUNNER_TEMP/disk.img bs=1M count=64 status=none
-          mkfs.ext4 -q $RUNNER_TEMP/disk.img
-          sudo mount -o loop $RUNNER_TEMP/disk.img /mnt/rootdisk
-          sudo mkdir /mnt/rootdisk/books; sudo chown $USER /mnt/rootdisk/books
-          $p bin "$HOME/s70" /mnt/rootdisk/books || true
-          ls -la /mnt/rootdisk ~/.local/share/Trash/files || true
-          sudo apt-get install -y samba cifs-utils > /dev/null
-          sudo chown $USER /srv/shared
-          printf '[global]\nmap to guest = Bad User\n[shared]\npath = /srv/shared\nguest ok = yes\nread only = no\nforce user = %s\n' $USER | sudo tee /etc/samba/smb.conf > /dev/null
-          sudo systemctl restart smbd
-          sudo mount -t cifs //127.0.0.1/shared /mnt/share -o guest,uid=$(id -u),gid=$(id -g) && $p bin /mnt/share || true
-          ls -la /srv/shared || true
-          grep -E "cifs|loop" /proc/self/mountinfo
-      - name: The disks seen
-        if: always()
-        run: src-tauri/target/release/examples/s70_probe readers
-      - name: The keyring, open, locked, absent
-        if: always()
-        run: |
-          sudo apt-get install -y gnome-keyring libsecret-tools dbus-x11 > /dev/null
-          cat > $RUNNER_TEMP/keyring.sh <<'IN'
-          v=src-tauri/target/release/examples/vault_check
-          echo "== open"; echo -n "pass" | gnome-keyring-daemon --unlock --components=secrets; sleep 1
-          time $v
-          echo -n kept | secret-tool store --label=x service "Armarius (store check)" username throwaway target default || true
-          echo "== locked"
-          dbus-send --session --print-reply --dest=org.freedesktop.secrets /org/freedesktop/secrets org.freedesktop.Secret.Service.Lock array:objpath:/org/freedesktop/secrets/collection/login
-          time timeout 60 $v; echo "code $?"
-          IN
-          timeout 200 dbus-run-session -- bash $RUNNER_TEMP/keyring.sh || true
-          echo "== no bus"; env -u DBUS_SESSION_BUS_ADDRESS XDG_RUNTIME_DIR=/nowhere timeout 60 src-tauri/target/release/examples/vault_check || true
-      - name: The watching, 100 000 books
-        if: always()
-        run: |
-          p=src-tauri/target/release/examples
-          time $p/make_library "$RUNNER_TEMP/l100k" 100000 | tail -2
-          find "$RUNNER_TEMP/l100k" -type d | wc -l
-          sudo sysctl fs.inotify.max_user_watches=1000000
-          sync; echo 3 | sudo tee /proc/sys/vm/drop_caches
-          $p/s70_probe watch "$RUNNER_TEMP/l100k" "$RUNNER_TEMP/d2" 2>&1 | head -5
-          $p/s70_probe watch "$RUNNER_TEMP/l100k" "$RUNNER_TEMP/d2" 2>&1 | head -5
 
   machine:
     needs: probe
@@ -139,13 +72,16 @@ jobs:
           say 'sudo apt-get update > /dev/null; sudo apt-get install -y libwebkit2gtk-4.1-0 libgtk-3-0 udisks2 usbutils gvfs gvfs-backends gvfs-fuse libmtp-runtime dbus-user-session > /dev/null; dpkg -l | grep -i "libmtp\|gvfs" | cut -c1-90'
           scp -q -i key -P 2222 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null probes/* reader@127.0.0.1:
           say 'lsusb; ls -la /dev/bus/usb/*/*; lsblk -o NAME,RM,HOTPLUG,TRAN,LABEL,MOUNTPOINT'
-          echo "== an ordinary user, no rule applied by hand"
-          say './mtp_check; ./s70_probe readers' || true
-          echo "== the device open to everyone"
-          say 'sudo chmod a+rw /dev/bus/usb/*/*; ./mtp_check -- --write; ./s70_probe readers' || true
-          ls -laR device
+          say 'echo "polkit.addRule(function(){return polkit.Result.YES;});" | sudo tee /etc/polkit-1/rules.d/00.rules > /dev/null; sudo systemctl restart polkit'
+          echo "== an ordinary user, the rules not read yet"
+          say './s70_probe readers' || true
+          echo "== the rules read"
+          say 'sudo udevadm control --reload; sudo udevadm trigger --action=add --subsystem-match=usb; sleep 3; for d in /dev/bus/usb/*/*; do udevadm info $d | grep -i "mtp\|TAGS\|DEVNAME\|GPHOTO"; done; ls -la /dev/bus/usb/*/*; grep -rl "" /usr/lib/udev/rules.d | grep -i mtp; dpkg -S 69-libmtp.rules; cat /usr/lib/udev/rules.d/69-libmtp.rules | tail -12; sudo loginctl list-sessions; ./s70_probe readers' || true
           echo "== held by the file manager"
-          say 'systemctl --user start gvfs-daemon gvfs-mtp-volume-monitor; sleep 2; gio mount -li | head -60; gio mount -d $(ls -1 /dev/bus/usb/*/* | tail -1); for u in $(gio mount -li | sed -n "s/.*activation_root=\(mtp:[^ ]*\).*/\1/p" | sort -u); do echo "mounting $u"; timeout 20 gio mount "$u"; done; gio mount -l; ./s70_probe readers; ./mtp_check' || true
-          echo "== the stick, mounted by udisks"
-          say 'sudo udisksctl mount -b /dev/disk/by-label/KOBOeReader; cat /proc/self/mountinfo | tail -3; ls -la /media /run/media /media/* ; for d in /sys/dev/block/$(lsblk -no MAJ:MIN /dev/disk/by-label/KOBOeReader | tr -d " "); do readlink -f $d; done; ./s70_probe readers' || true
-          say 'for r in $(findmnt -rno TARGET -S LABEL=KOBOeReader); do gio mount --eject $r; echo "gio: $?"; umount $r; echo "umount: $?"; udisksctl unmount -b /dev/disk/by-label/KOBOeReader --no-user-interaction; echo "udisksctl: $?"; done; findmnt | grep -i kobo' || true
+          say 'sudo chmod a+rw /dev/bus/usb/*/*; systemctl --user start gvfs-daemon gvfs-mtp-volume-monitor gvfs-udisks2-volume-monitor; sleep 3; gio mount -li | grep -i -A12 "mtp"; for u in $(gio mount -li | sed -n "s/.*activation_root=\(mtp:[^ ]*\).*/\1/p" | sort -u); do echo "mounting $u"; timeout 20 gio mount "$u"; done; gio mount -l | grep -i mtp; ./s70_probe readers; echo "-- let go"; for u in $(gio mount -li | sed -n "s/.*default_location=\(mtp:[^ ]*\).*/\1/p" | sort -u); do gio mount -u "$u"; done; sleep 1; ./s70_probe readers' || true
+          echo "== the stick, mounted by the user, ejected through gio"
+          say 'udisksctl mount -b /dev/disk/by-label/KOBOeReader; ./s70_probe readers; ./s70_probe eject /run/media/reader/KOBOeReader; grep KOBO /proc/self/mountinfo; lsblk | tail -5' || true
+          echo "== in use"
+          say 'udisksctl mount -b /dev/disk/by-label/KOBOeReader; cd /run/media/reader/KOBOeReader && ~/s70_probe eject /run/media/reader/KOBOeReader; cd; grep KOBO /proc/self/mountinfo' || true
+          echo "== without gio"
+          say 'mkdir -p bin; for p in udisksctl umount; do ln -sf $(command -v $p) bin/; done; PATH=$HOME/bin ./s70_probe eject /run/media/reader/KOBOeReader; grep KOBO /proc/self/mountinfo; lsblk | tail -5' || true

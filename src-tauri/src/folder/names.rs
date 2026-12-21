@@ -26,12 +26,29 @@ pub const MAX_TITLE: usize = 60;
 const MAX_FILE_TITLE: usize = 50;
 const MAX_FILE_AUTHOR: usize = 30;
 
+/// The same names in bytes, on every system: Linux holds a name to 255 bytes, where Windows and
+/// macOS count its characters, and a library goes from one to the other. A letter is one byte in
+/// English, two in Russian, Greek, Arabic or Hebrew, three in Chinese, Japanese or Korean, four
+/// for the rarest. What Armarius puts after a name counts too: a number (` (2)`) or what the
+/// system's bin adds (`.trashinfo`) after a folder's…
+const MAX_BYTES: usize = 230;
+/// … a number, the extension (`.kepub.epub`) and what a file being written ends with
+/// (`.1234567-12345.part`, see `durable`) after a file's: `Title - Author` is 213 bytes at most.
+const MAX_FILE_TITLE_BYTES: usize = 130;
+const MAX_FILE_AUTHOR_BYTES: usize = 80;
+
 const RESERVED: [&str; 22] =
     ["con", "prn", "aux", "nul", "com1", "com2", "com3", "com4", "com5", "com6", "com7", "com8", "com9", "lpt1", "lpt2", "lpt3", "lpt4", "lpt5", "lpt6", "lpt7", "lpt8", "lpt9"];
 
 /// One path component: no character a file system or a sync service refuses, no trailing dot or
-/// space, never empty. Letters of every script are kept as they are.
+/// space, never empty. Letters of every script are kept as they are. At most `max` characters, and
+/// no more bytes than Linux holds a name to (`MAX_BYTES`).
 pub fn clean(text: &str, max: usize) -> String {
+    clean_within(text, max, MAX_BYTES)
+}
+
+/// `clean`, in at most `bytes` bytes (in UTF-8), never cut inside a letter.
+fn clean_within(text: &str, max: usize, bytes: usize) -> String {
     let mut out = String::new();
     let mut space = false;
     for c in text.nfc() {
@@ -51,7 +68,15 @@ pub fn clean(text: &str, max: usize) -> String {
         }
         out.push(c);
     }
-    let mut out: String = out.chars().take(max).collect();
+    let mut held = 0;
+    let mut out: String = out
+        .chars()
+        .take(max)
+        .take_while(|c| {
+            held += c.len_utf8();
+            held <= bytes
+        })
+        .collect();
     while out.ends_with(['.', ' ']) {
         out.pop();
     }
@@ -92,9 +117,9 @@ pub fn book_dir(authors: &[String], title: &str, taken: &HashSet<String>) -> Str
 
 /// A book file's name without its extension: `Title - Author`.
 pub fn file_stem(authors: &[String], title: &str) -> String {
-    let title = clean(title, MAX_FILE_TITLE);
+    let title = clean_within(title, MAX_FILE_TITLE, MAX_FILE_TITLE_BYTES);
     match authors.first() {
-        Some(author) if !author.trim().is_empty() => format!("{title} - {}", clean(author, MAX_FILE_AUTHOR)),
+        Some(author) if !author.trim().is_empty() => format!("{title} - {}", clean_within(author, MAX_FILE_AUTHOR, MAX_FILE_AUTHOR_BYTES)),
         _ => title,
     }
 }
@@ -384,6 +409,62 @@ mod tests {
         assert_eq!(book_dir(&authors, "MORT", &taken), "Terry Pratchett/MORT (2)");
         assert_eq!(file_stem(&authors, "Mort"), "Mort - Terry Pratchett");
         assert_eq!(file_stem(&[], "Mort"), "Mort");
+    }
+
+    /// Linux holds a name to 255 bytes: the longest names Armarius gives, in the scripts whose
+    /// letters take the most, with all that is put after them. Before session 70 of the audit, a
+    /// file being written had some 265 bytes in Japanese, and Linux refused it.
+    #[test]
+    fn a_name_is_held_to_what_linux_takes() {
+        // (1 to 4 bytes a letter)
+        for letter in ["a", "é", "д", "ש", "ع", "語", "책", "𠮷"] {
+            let (authors, title) = (vec![letter.repeat(300)], letter.repeat(300));
+            let stem = file_stem(&authors, &title);
+            // the longest number a program has on Linux, and more files than a session writes
+            let writing = format!("{stem} (99).kepub.epub.4194304-9999999{}", crate::durable::PART);
+            assert!(writing.len() <= 255, "{letter}: {} bytes", writing.len());
+            for part in wanted(&authors, &title).split('/') {
+                assert!(format!("{part} (999).2.trashinfo").len() <= 255, "{letter}: {} bytes", part.len());
+            }
+            // enough is left to tell a book by
+            assert!(stem.chars().count() >= 32 + 3 + 20, "{letter}: {stem}");
+        }
+        // nothing changes for the names that fit: English, French, Russian at their longest
+        for letter in ["a", "é", "д"] {
+            assert_eq!(file_stem(&[letter.repeat(300)], &letter.repeat(300)), format!("{} - {}", letter.repeat(MAX_FILE_TITLE), letter.repeat(MAX_FILE_AUTHOR)));
+        }
+        // never inside a letter, and no space left at the cut
+        assert_eq!(clean_within("日本語", 60, 7), "日本");
+        assert_eq!(clean_within("日本 語", 60, 8), "日本");
+    }
+
+    /// The same on the disk: a book whose title and author are the longest, in Japanese, comes in,
+    /// changes its title, and its folder and its file take the new name.
+    #[test]
+    fn a_book_of_the_longest_japanese_name_is_written_and_renamed() {
+        let tmp = std::env::temp_dir().join(format!("armarius-bytes-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let (library, data, inbox) = (tmp.join("library"), tmp.join("data"), tmp.join("inbox"));
+        fs::create_dir_all(&inbox).unwrap();
+        crate::folder::open(&data, &library, 0).unwrap();
+        let opf =
+            crate::bookfile::tests::MORT_OPF.replace("<dc:title>Mort</dc:title>", &format!("<dc:title>{}</dc:title>", "銀河英雄伝説".repeat(12))).replace("Terry Pratchett", &"田中芳樹".repeat(12));
+        crate::bookfile::tests::write_epub(&inbox.join("a.epub"), &opf, None);
+        let report = crate::folder::add::add(&library, &data, std::slice::from_ref(&inbox), 0, |_, _| {}).unwrap();
+        assert_eq!(report.added.len(), 1, "{report:?}");
+        let book = index::load(&data).unwrap().remove(0);
+        assert_eq!(book.title.chars().count(), 72);
+        let files = |folder: &str| fs::read_dir(library.join(folder)).unwrap().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).filter(|n| n.ends_with(".epub")).collect::<Vec<_>>();
+        assert_eq!(files(&book.path), [format!("{}.epub", file_stem(&book.authors, &book.title))]);
+        // the title changed
+        let mut open = crate::folder::card::Open::at(&library.join(&book.path)).unwrap();
+        let title = "책".repeat(80);
+        let folder = crate::folder::apply::tidy(&library, &book.path, &mut open, |card| card.title = title.clone()).unwrap();
+        drop(open);
+        assert_eq!(folder, wanted(&book.authors, &title));
+        assert_eq!(files(&folder), [format!("{}.epub", file_stem(&book.authors, &title))]);
+        index::close(&data);
+        let _ = fs::remove_dir_all(&tmp);
     }
 
     /// A library whose books are in folders named as calibre names them (`Title (12)`), as a

@@ -2,3 +2,5 @@
 src-tauri/engine/** -text
 # saved ISFDB pages for the release watch's tests: kept byte for byte (Windows-1252)
 src-tauri/src/releases/isfdb_pages/** -text
+# run by Linux as they are
+*.sh text eol=lf
