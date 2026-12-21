@@ -8,7 +8,13 @@
 //! On Linux the store may be there and locked (a session opened without a password): each
 //! question put to it then asks the user for its password. Who does not give it is asked once, not
 //! at each question (`OnceRefused`): until Armarius is started again, it is as if there were none.
+//!
+//! A data folder chosen with `ARMARIUS_DATA_DIR` (a run, a trial, a portable copy) has a store of
+//! its own, named after that folder (`names`): such a window never sees, changes nor removes the
+//! keys of the user's own Armarius.
 
+use std::ffi::OsStr;
+use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 /// A place where secrets are kept by name.
@@ -22,12 +28,12 @@ pub trait Vault {
 
 /// The system's store, under a service name ("Armarius").
 pub struct System {
-    pub service: &'static str,
+    pub service: String,
 }
 
 impl System {
     fn entry(&self, name: &str) -> Result<keyring::Entry, String> {
-        keyring::Entry::new(self.service, name).map_err(|e| e.to_string())
+        keyring::Entry::new(&self.service, name).map_err(|e| e.to_string())
     }
 }
 
@@ -67,6 +73,20 @@ impl Vault for Unavailable {
 
     fn remove(&self, _: &str) -> Result<(), String> {
         Err("no secure store".into())
+    }
+}
+
+impl<V: Vault + ?Sized> Vault for Box<V> {
+    fn get(&self, name: &str) -> Result<Option<String>, String> {
+        (**self).get(name)
+    }
+
+    fn set(&self, name: &str, value: &str) -> Result<(), String> {
+        (**self).set(name, value)
+    }
+
+    fn remove(&self, name: &str) -> Result<(), String> {
+        (**self).remove(name)
     }
 }
 
@@ -142,10 +162,37 @@ impl<N: Vault, B: Vault> Vault for Renamed<N, B> {
     }
 }
 
-/// The store Armarius's keys live in (the builds named Librarian kept them under that name).
+/// The names the keys are kept under in the system's store: the service now, and the one the
+/// builds named Librarian used, whose keys move to it.
+#[derive(Debug, PartialEq, Eq)]
+pub struct Names {
+    pub now: String,
+    pub before: Option<String>,
+}
+
+/// The names of the store for this data folder: "Armarius" for the user's own (`ARMARIUS_DATA_DIR`
+/// not set, read as `lib.rs`'s `data_dir` reads it), and one of its own for a folder chosen with
+/// it, with no name before: nothing is taken from the user's own store, nor removed from it.
+pub fn names(data_dir: Option<&OsStr>) -> Names {
+    match data_dir.filter(|dir| !dir.is_empty()) {
+        Some(dir) => Names { now: format!("Armarius ({})", Path::new(dir).display()), before: None },
+        None => Names { now: "Armarius".into(), before: Some("Librarian".into()) },
+    }
+}
+
+/// The store under these names, each opened with `open`; no name before is no store there.
+pub fn opened<V: Vault + 'static>(names: Names, open: impl Fn(String) -> V) -> Renamed<V, Box<dyn Vault>> {
+    let before: Box<dyn Vault> = match names.before {
+        Some(name) => Box::new(open(name)),
+        None => Box::new(Unavailable),
+    };
+    Renamed { now: open(names.now), before }
+}
+
+/// The store Armarius's keys live in, for the data folder this window was given.
 #[cfg(not(test))]
 pub fn keys() -> Box<dyn Vault> {
-    let keys = Renamed { now: System { service: "Armarius" }, before: System { service: "Librarian" } };
+    let keys = opened(names(std::env::var_os("ARMARIUS_DATA_DIR").as_deref()), |service| System { service });
     #[cfg(target_os = "linux")]
     let keys = {
         static REFUSED: AtomicBool = AtomicBool::new(false);
@@ -199,7 +246,7 @@ pub mod tests {
     fn the_desktops_keyring() {
         let state = std::env::var("ARMARIUS_KEYRING").expect("ARMARIUS_KEYRING");
         let refused = AtomicBool::new(false);
-        let vault = OnceRefused { vault: System { service: "Armarius (a test)" }, refused: &refused };
+        let vault = OnceRefused { vault: System { service: "Armarius (a test)".into() }, refused: &refused };
         if state == "open" {
             vault.set("a key", "not a real one").unwrap();
             assert_eq!(vault.get("a key").unwrap().as_deref(), Some("not a real one"));
@@ -277,5 +324,40 @@ pub mod tests {
         // no old store at all (a system without one) is not an error
         let vault = Renamed { now: memory(&[]), before: Unavailable };
         assert_eq!(vault.get("hardcover").unwrap(), None);
+    }
+
+    /// The review of 2026-12-21: a window started on a data folder of its own found the keys of the
+    /// user's own Armarius, the store being named "Armarius" whatever the folder.
+    #[test]
+    fn a_data_folder_of_its_own_has_keys_of_its_own() {
+        // the user's own Armarius: its name, and the keys of the builds named Librarian
+        assert_eq!(names(None), Names { now: "Armarius".into(), before: Some("Librarian".into()) });
+        assert_eq!(names(Some(OsStr::new(""))), names(None), "an empty variable is no data folder, as lib.rs's data_dir reads it");
+        // a data folder chosen with ARMARIUS_DATA_DIR: a name of its own, and none before
+        let folder = r"D:\Armarius\work\a run\data";
+        let own = names(Some(OsStr::new(folder)));
+        assert_eq!(own, Names { now: format!("Armarius ({folder})"), before: None });
+        assert_ne!(names(Some(OsStr::new("D:/one"))).now, names(Some(OsStr::new("D:/two"))).now, "two folders, two stores");
+
+        // what is opened, read, written and removed there never names the user's own store
+        let seen = Mutex::new(Vec::new());
+        let vault = opened(own, |service| {
+            seen.lock().unwrap().push(service);
+            Memory::default()
+        });
+        assert_eq!(vault.get("hardcover"), Ok(None));
+        vault.set("google-books", "not a real one").unwrap();
+        assert_eq!(vault.get("google-books").unwrap().as_deref(), Some("not a real one"));
+        vault.remove("google-books").unwrap();
+        vault.remove("hardcover-session").unwrap();
+        assert_eq!(seen.into_inner().unwrap(), vec![format!("Armarius ({folder})")]);
+
+        // the user's own opens both, as before
+        let seen = Mutex::new(Vec::new());
+        let _ = opened(names(None), |service| {
+            seen.lock().unwrap().push(service);
+            Memory::default()
+        });
+        assert_eq!(seen.into_inner().unwrap(), vec!["Librarian".to_string(), "Armarius".to_string()]);
     }
 }

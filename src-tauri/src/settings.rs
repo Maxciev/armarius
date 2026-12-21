@@ -60,6 +60,10 @@ pub struct Settings {
     /// use as one.
     #[serde(default, skip_serializing_if = "std::collections::BTreeSet::is_empty")]
     pub mtp_readers: std::collections::BTreeSet<String>,
+    /// The names of the keys the user removed while the secure store refused to let them go:
+    /// never taken from the store again, and removed from it as soon as it answers.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeSet::is_empty")]
+    pub removed_keys: std::collections::BTreeSet<String>,
 }
 
 /// What the interface may see: never the key itself.
@@ -122,8 +126,14 @@ pub fn load(data: &Path) -> Settings {
 
 pub fn load_with(data: &Path, vault: &dyn Vault) -> Settings {
     let mut settings = load_file(data);
-    let mut moved = false;
+    // a key the user removed while the store refused: let go of now, if the store answers
+    let before = settings.removed_keys.len();
+    settings.removed_keys.retain(|name| vault.remove(name).is_err());
+    let mut moved = settings.removed_keys.len() != before;
     for (name, field) in [(HARDCOVER, &mut settings.hardcover_token), (GOOGLE_BOOKS, &mut settings.google_books_key)] {
+        if settings.removed_keys.contains(name) {
+            continue; // and never taken back from it
+        }
         // a key still in the file (saved by an earlier version) moves to the secure store
         if let Some(value) = field.clone().filter(|v| !v.trim().is_empty()) {
             if vault.set(name, value.trim()).is_err() {
@@ -136,17 +146,29 @@ pub fn load_with(data: &Path, vault: &dyn Vault) -> Settings {
         }
     }
     // the connection to Hardcover follows the same rule
-    if let Some(session) = &settings.hardcover_session {
-        moved |= vault.set(HARDCOVER_SESSION, &serde_json::to_string(session).expect("session serialize")).is_ok();
-    }
-    if let Ok(found) = vault.get(HARDCOVER_SESSION) {
-        settings.hardcover_session = found.and_then(|text| serde_json::from_str(&text).ok());
+    if !settings.removed_keys.contains(HARDCOVER_SESSION) {
+        if let Some(session) = &settings.hardcover_session {
+            moved |= vault.set(HARDCOVER_SESSION, &serde_json::to_string(session).expect("session serialize")).is_ok();
+        }
+        if let Ok(found) = vault.get(HARDCOVER_SESSION) {
+            settings.hardcover_session = found.and_then(|text| serde_json::from_str(&text).ok());
+        }
     }
     if moved {
-        // the file no longer holds what the store now keeps
+        // the file no longer holds what the store now keeps, nor the names it has let go of
         let _ = save_with(data, &settings, vault);
     }
     settings
+}
+
+/// After a key was saved or removed in the store (`stored`): a removal the store refused is
+/// remembered, so that the key does not come back from it; a key given anew is the user's again.
+fn note_removal(settings: &mut Settings, name: &str, removing: bool, stored: &Result<(), String>) {
+    if removing && stored.is_err() {
+        settings.removed_keys.insert(name.to_string());
+    } else {
+        settings.removed_keys.remove(name);
+    }
 }
 
 /// Saves the settings. The keys are not written to the file when the system has a secure store.
@@ -154,11 +176,17 @@ pub fn save(data: &Path, settings: &Settings) -> AppResult<()> {
     save_with(data, settings, vault::keys().as_ref())
 }
 
+/// Each key leaves the file only when the store holds it, as it is: one the store refused (or a
+/// system without a store) stays in the file, whatever the store does with the others.
 pub fn save_with(data: &Path, settings: &Settings, vault: &dyn Vault) -> AppResult<()> {
     let mut out = settings.clone();
-    if vault.get(HARDCOVER).is_ok() {
-        out.hardcover_token = None;
-        out.google_books_key = None;
+    let kept = |name: &str| vault.get(name).ok().flatten();
+    for (name, field) in [(HARDCOVER, &mut out.hardcover_token), (GOOGLE_BOOKS, &mut out.google_books_key)] {
+        if field.as_deref().is_some_and(|value| kept(name).as_deref() == Some(value.trim())) {
+            *field = None;
+        }
+    }
+    if out.hardcover_session.as_ref().is_some_and(|session| kept(HARDCOVER_SESSION).and_then(|text| serde_json::from_str::<Session>(&text).ok()).as_ref() == Some(session)) {
         out.hardcover_session = None;
     }
     write_file(data, &out)
@@ -178,13 +206,12 @@ pub fn set_secret_with(data: &Path, secret: Secret, value: Option<String>, vault
         None => vault.remove(name),
     };
     let mut settings = load_with(data, vault);
+    note_removal(&mut settings, name, value.is_none(), &stored);
     match secret {
         Secret::Hardcover => settings.hardcover_token = value,
         Secret::GoogleBooks => settings.google_books_key = value,
     }
-    if stored.is_err() {
-        write_file(data, &settings)?;
-    }
+    save_with(data, &settings, vault)?;
     Ok(settings)
 }
 
@@ -200,10 +227,9 @@ pub fn set_session_with(data: &Path, session: Option<Session>, vault: &dyn Vault
         None => vault.remove(HARDCOVER_SESSION),
     };
     let mut settings = load_with(data, vault);
+    note_removal(&mut settings, HARDCOVER_SESSION, session.is_none(), &stored);
     settings.hardcover_session = session;
-    if stored.is_err() {
-        write_file(data, &settings)?;
-    }
+    save_with(data, &settings, vault)?;
     Ok(settings)
 }
 
@@ -360,6 +386,99 @@ mod tests {
         assert_eq!(load_with(&data, &Unavailable).hardcover_session, Some(session));
         assert_eq!(set_session_with(&data, None, &Unavailable).unwrap().hardcover_session, None);
         assert_eq!(load_with(&data, &Unavailable).hardcover_session, None);
+        let _ = fs::remove_dir_all(&data);
+    }
+
+    /// A store that keeps its keys in `inner` but refuses some questions: to remove anything
+    /// (`removing`), or to keep the keys named in `setting`.
+    struct Refusing<'a> {
+        inner: &'a Memory,
+        removing: bool,
+        setting: &'a [&'a str],
+    }
+
+    impl Vault for Refusing<'_> {
+        fn get(&self, name: &str) -> Result<Option<String>, String> {
+            self.inner.get(name)
+        }
+
+        fn set(&self, name: &str, value: &str) -> Result<(), String> {
+            if self.setting.contains(&name) {
+                return Err("refused".into());
+            }
+            self.inner.set(name, value)
+        }
+
+        fn remove(&self, name: &str) -> Result<(), String> {
+            if self.removing {
+                return Err("refused".into());
+            }
+            self.inner.remove(name)
+        }
+    }
+
+    /// The review of 2026-12-21: a key removed while the store refused was written out of the file,
+    /// "done" was answered, and the store, still holding it, gave it back at the next start.
+    #[test]
+    fn a_key_removed_while_the_store_refuses_stays_removed() {
+        let data = folder("removed");
+        let store = Memory::default();
+        let session = Session { access_token: "hc_at_1".into(), refresh_token: Some("hc_rt_1".into()), expires_at: 5_000, username: Some("reader".into()), ended: false };
+        set_secret_with(&data, Secret::Hardcover, Some("hc-key".into()), &store).unwrap();
+        set_secret_with(&data, Secret::GoogleBooks, Some("g-key".into()), &store).unwrap();
+        set_session_with(&data, Some(session.clone()), &store).unwrap();
+
+        // removed, and signed out, while the store refuses to remove anything
+        let refusing = Refusing { inner: &store, removing: true, setting: &[] };
+        let settings = set_secret_with(&data, Secret::Hardcover, None, &refusing).unwrap();
+        assert_eq!(settings.hardcover_token, None);
+        assert_eq!(set_session_with(&data, None, &refusing).unwrap().hardcover_session, None);
+        assert!(store.get(HARDCOVER).unwrap().is_some(), "the store still holds it");
+        // nothing comes back, while it refuses nor once it answers again (the next start)
+        let again = load_with(&data, &refusing);
+        assert_eq!((again.hardcover_token, again.hardcover_session, again.google_books_key.as_deref()), (None, None, Some("g-key")));
+        let next_start = load_with(&data, &store);
+        assert_eq!((next_start.hardcover_token, next_start.hardcover_session, next_start.google_books_key.as_deref()), (None, None, Some("g-key")));
+        // and the store has let it go once it could
+        assert_eq!((store.get(HARDCOVER).unwrap(), store.get(HARDCOVER_SESSION).unwrap()), (None, None));
+        assert!(!fs::read_to_string(path(&data)).unwrap().contains("hc_"));
+
+        // a store that refuses every question (locked) forgets it too
+        set_secret_with(&data, Secret::GoogleBooks, Some("g-key-2".into()), &store).unwrap();
+        set_secret_with(&data, Secret::GoogleBooks, None, &Unavailable).unwrap();
+        assert_eq!(load_with(&data, &store).google_books_key, None);
+        // a key given afterwards is taken, and kept where the store is
+        let settings = set_secret_with(&data, Secret::Hardcover, Some("hc-key-2".into()), &store).unwrap();
+        assert_eq!(settings.hardcover_token.as_deref(), Some("hc-key-2"));
+        assert_eq!(load_with(&data, &store).hardcover_token.as_deref(), Some("hc-key-2"));
+        assert!(!fs::read_to_string(path(&data)).unwrap().contains("hc-key"));
+        let _ = fs::remove_dir_all(&data);
+    }
+
+    /// The review of 2026-12-21: `save_with` took a store that kept the Hardcover key for one that
+    /// kept all three, and wrote out of the file a key the store had refused.
+    #[test]
+    fn save_with_judges_each_key_by_itself() {
+        let data = folder("each");
+        let store = Memory::default();
+        set_secret_with(&data, Secret::Hardcover, Some("hc-key".into()), &store).unwrap();
+        // the store keeps Hardcover's key, and refuses Google's: that one stays in the file
+        let refusing = Refusing { inner: &store, removing: false, setting: &[GOOGLE_BOOKS] };
+        let settings = set_secret_with(&data, Secret::GoogleBooks, Some("g-key".into()), &refusing).unwrap();
+        assert_eq!((settings.hardcover_token.as_deref(), settings.google_books_key.as_deref()), (Some("hc-key"), Some("g-key")));
+        let file = fs::read_to_string(path(&data)).unwrap();
+        assert!(file.contains("g-key") && !file.contains("hc-key"), "only the key the store refused is in the file");
+        // saving anything else keeps it there, and still keeps the other out
+        let mut changed = load_with(&data, &refusing);
+        changed.preferred_store = Some("kobo".into());
+        save_with(&data, &changed, &refusing).unwrap();
+        let file = fs::read_to_string(path(&data)).unwrap();
+        assert!(file.contains("g-key") && !file.contains("hc-key") && file.contains("kobo"));
+        assert_eq!(load_with(&data, &refusing).google_books_key.as_deref(), Some("g-key"));
+        // once the store takes it, it leaves the file
+        assert_eq!(load_with(&data, &store).google_books_key.as_deref(), Some("g-key"));
+        assert_eq!(store.get(GOOGLE_BOOKS).unwrap().as_deref(), Some("g-key"));
+        assert!(!fs::read_to_string(path(&data)).unwrap().contains("g-key"));
         let _ = fs::remove_dir_all(&data);
     }
 

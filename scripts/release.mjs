@@ -35,8 +35,11 @@
 //       0.9.2 on, as a trial (docs/AUDIT.md, session 72); for an older one, with --only linux alone.
 //       A system this release does not bring keeps, on the website, the download of the release
 //       before (downloads.json, with its own version); the updater is told nothing for it.
-//       --run takes the files from that run of the workflow instead of the tag's (a build
-//       started by hand on main, of the same version).
+//       The run must be the one the push of the tag started, and have built the commit the tag
+//       names on GitHub: any other (a build started by hand, on main or elsewhere) is refused
+//       before anything is downloaded or signed. --run names it, when the tag has more than one
+//       (the latest is taken otherwise); its failed jobs can be run again (gh run rerun <id> --failed),
+//       which keeps it the tag's run.
 //
 //   node scripts/release.mjs build
 //       Builds the version in tauri.conf.json, without the update signature: what the workflow
@@ -192,7 +195,8 @@ function updateKeyEnv() {
 }
 /** Writes <file>.sig, the signature the updater checks. */
 function updateSign(file, env) {
-  execFileSync("pnpm", ["tauri", "signer", "sign", `"${file}"`], { cwd: ROOT, env, stdio: "pipe", shell });
+  // (quoted for the shell, which Windows alone needs to start pnpm)
+  execFileSync("pnpm", ["tauri", "signer", "sign", shell ? `"${file}"` : file], { cwd: ROOT, env, stdio: "pipe", shell });
 }
 
 // ---------- build ----------
@@ -309,25 +313,48 @@ function codeSignature(file) {
 }
 
 // ---------- the signed installer, from GitHub ----------
-function gh(args) {
+/**
+ * gh, the GitHub CLI. ARMARIUS_GH_STANDIN names a script that answers in its place: for the tests
+ * only (scripts/release.test.mjs), which must never ask the real repository.
+ */
+function gh(args, { orElse } = {}) {
+  const standIn = process.env.ARMARIUS_GH_STANDIN;
   try {
-    return execFileSync("gh", args, { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+    return execFileSync(standIn ? process.execPath : "gh", standIn ? [standIn, ...args] : args, { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
   } catch (e) {
     if (e.code === "ENOENT") fail("the GitHub CLI (gh) is needed: https://cli.github.com, then gh auth login");
-    fail(`gh ${args.join(" ")}: ${`${e.stderr ?? ""}`.trim() || e.message}`);
+    const said = `${e.stderr ?? ""}`.trim() || e.message;
+    if (orElse) fail(orElse(said));
+    fail(`gh ${args.join(" ")}: ${said}`);
   }
 }
-/** The run of the workflow the files come from: the tag's, or the one named with --run. */
+const short = (sha) => `${sha ?? "?"}`.slice(0, 7);
+/**
+ * The run of the workflow the files come from: the run the push of the tag v<version> started, or
+ * the one named with --run, which must be that same kind of run. Its files are signed for the
+ * updater on its word: a run started by hand (on main, which signs too, or on any branch), or one
+ * that built another commit than the tag's, is refused before anything is downloaded or signed.
+ */
 function releaseRun(v) {
+  const tag = `v${v}`;
   let id = runId;
   if (!id) {
-    const tag = `v${v}`;
-    const runs = JSON.parse(gh(["run", "list", "--workflow", WORKFLOW, "--branch", tag, "--limit", "1", "--json", "databaseId"]));
-    if (!runs.length) fail(`no run of ${WORKFLOW} for the tag ${tag}: push it first (git push origin ${tag})`);
+    const runs = JSON.parse(gh(["run", "list", "--workflow", WORKFLOW, "--branch", tag, "--event", "push", "--limit", "1", "--json", "databaseId"]));
+    if (!runs.length) fail(`no run of ${WORKFLOW} started by the push of the tag ${tag}: push it first (git push origin ${tag})`);
     id = String(runs[0].databaseId);
   }
-  const run = JSON.parse(gh(["run", "view", id, "--json", "databaseId,status,url,workflowName,jobs"]));
+  const run = JSON.parse(gh(["run", "view", id, "--json", "databaseId,status,url,workflowName,jobs,event,headBranch,headSha"]));
   if (run.workflowName !== "Release") fail(`run ${id} is a run of "${run.workflowName}", not of the release workflow: ${run.url}`);
+  // what GitHub says the tag is now (an annotated tag is followed to its commit)
+  const commit = gh(["api", `repos/{owner}/{repo}/commits/refs/tags/${tag}`, "--jq", ".sha"], {
+    orElse: (said) => `the tag ${tag} is not on GitHub (${said}): push it first (git push origin ${tag})`,
+  }).trim();
+  const differs = [];
+  if (run.event !== "push") differs.push(`it was started by ${run.event === "workflow_dispatch" ? "hand" : `"${run.event}"`}, not by the push of the tag`);
+  if (run.headBranch !== tag) differs.push(`it built ${run.headBranch}, not the tag ${tag}`);
+  if (run.headSha !== commit) differs.push(`it built the commit ${short(run.headSha)}, and the tag ${tag} is the commit ${short(commit)}`);
+  if (differs.length) fail(`run ${id} is not the run of the tag ${tag}: ${differs.join("; ")}. Nothing was downloaded nor signed: ${run.url}`);
+  console.log(`Run ${id}: the push of the tag ${tag}, commit ${short(commit)}.`);
   if (run.status !== "completed") fail(`the build is not finished (${run.status}): ${run.url}`);
   const kept = gh(["api", `repos/{owner}/{repo}/actions/runs/${id}/artifacts`, "--jq", ".artifacts[].name"])
     .split(/\r?\n/)
@@ -399,15 +426,19 @@ Its notes, from src/whatIsNew.json: node scripts/release.mjs notes ${version}`);
   const wanted = only ? [only] : usualSystems(version);
   if (wanted.includes("windows") && process.platform !== "win32") fail("publish checks the installer's code signature with Windows: run it on Windows");
   const notes = updateNotes(version);
-  const env = updateKeyEnv();
+  // The run first: one that is not the tag's is refused before the key's password is asked.
   const run = releaseRun(version);
+  const env = updateKeyEnv();
   // Without --only, Windows must be there; the Mac and Linux join when the run built them.
   const pieces = {};
   for (const system of wanted) {
     const why = unavailable(run, system);
     if (!why) pieces[system] = true;
     else if (only || system === "windows") fail(`${why}: ${run.url}`);
-    else console.log(`Nothing for ${system} in this release: ${why}. It can join later: node scripts/release.mjs publish ${version} --only ${system} --run <id>`);
+    else
+      console.log(
+        `Nothing for ${system} in this release: ${why}. It can join later: gh run rerun ${run.databaseId} --failed, then node scripts/release.mjs publish ${version} --only ${system} --run ${run.databaseId}`,
+      );
   }
   const work = join(tmpdir(), `armarius-publish-${process.pid}`);
   rmSync(work, { recursive: true, force: true });
