@@ -1928,7 +1928,7 @@ Done when: the job is green with the budgets in it; the disk image of a run star
 **Done on 2026-12-21** (see the journal, "The Mac, measured and whole", which has the tester's list), on GitHub's Macs only.
 
 - **The budgets**: the job `macos` holds the 17 at 10,000 books, under ceilings of its own (`MAC_CEILINGS`, from eleven runs): GitHub's Macs are at times twice slower than its Windows computers.
-- **The cover engine**: ncnn's static library for macOS, its checksum checked, made into `libncnn.dylib` for both kinds of Mac (`fetch-engine.mjs`); on the processor, no Vulkan; one cover made sharp in the job in 2.2 s.
+- **The cover engine**: ncnn's static library for macOS, its checksum checked, made into `libncnn.dylib` for both kinds of Mac (`fetch-engine.mjs`); on the processor, no Vulkan; one cover made sharp in the job in 2 to 3 s.
 - **The disk image** of a run by hand holds the library, its licences and the eleven formats; the new job `macos-started` starts it on another Mac: macOS offers Armarius for each format, the menu and its keys work, a field copies and pastes, pictures kept.
 - **The menu** in the 17 languages (`macMenu.ts`); ⌘, ⌥ and ⌫ shown and heard on a Mac, Windows and Linux held as they were (`mac.test.tsx`).
 - **Not asked, done**: ⌘ and the wheel, ⌫ to remove, Ctrl and a click left to the menu, ⌥ and the arrows left to a field.

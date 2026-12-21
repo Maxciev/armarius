@@ -8,7 +8,7 @@
 // with nothing changed in it. Its functions are hidden there from whoever loads it: each one that
 // ncnn.rs calls is given a second name that is not ("armarius_ncnn_net_create"), which only goes
 // to the first. It has no Vulkan: the graphics card would need MoltenVK beside it, another library,
-// and the processor makes a cover of 400 × 600 sharp in some two seconds on GitHub's Macs
+// and the processor makes a cover of 400 × 600 sharp in two or three seconds on GitHub's Macs
 // (docs/JOURNAL.md, "The Mac, measured and whole").
 //
 //   node scripts/fetch-engine.mjs
