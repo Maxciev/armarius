@@ -72,6 +72,7 @@ const BUNDLE_DIR = join(ROOT, "src-tauri/target/release/bundle/nsis");
 /** One application for Apple silicon and Intel. */
 const MAC_TARGET = "universal-apple-darwin";
 const MAC_BUNDLE_DIR = join(ROOT, "src-tauri/target", MAC_TARGET, "release/bundle");
+const LINUX_BUNDLE_DIR = join(ROOT, "src-tauri/target/release/bundle");
 const shell = process.platform === "win32";
 
 function fail(message) {
@@ -103,6 +104,9 @@ const installerName = (v) => `Armarius_${v}_x64-setup.exe`;
 const macImageName = (v) => `Armarius_${v}_universal.dmg`;
 /** The application alone, packed: what the updater downloads on a Mac. */
 const macUpdateName = (v) => `Armarius_${v}_universal.app.tar.gz`;
+/** For Linux: the file that runs as it is, which the updater replaces, and the Debian package. */
+const appImageName = (v) => `Armarius_${v}_amd64.AppImage`;
+const debName = (v) => `Armarius_${v}_amd64.deb`;
 const readConf = () => JSON.parse(readFileSync(join(ROOT, "src-tauri/tauri.conf.json"), "utf8"));
 
 function needVersion() {
@@ -234,6 +238,14 @@ function buildMac(v) {
   const image = join(MAC_BUNDLE_DIR, "dmg", macImageName(v));
   if (!existsSync(image)) fail(`disk image not found in ${join(MAC_BUNDLE_DIR, "dmg")}`);
   return image;
+}
+/** On Linux: the AppImage and the package for Debian and Ubuntu. */
+function buildLinux(v) {
+  console.log(`Building Armarius ${v} for Linux…`);
+  execFileSync("pnpm", ["tauri", "build", "--bundles", "appimage,deb"], { cwd: ROOT, stdio: "inherit" });
+  const files = [join(LINUX_BUNDLE_DIR, "appimage", appImageName(v)), join(LINUX_BUNDLE_DIR, "deb", debName(v))];
+  for (const file of files) if (!existsSync(file)) fail(`not built: ${file}`);
+  return files;
 }
 /**
  * On a Mac: the archive of the application that the updater downloads, which installs the
@@ -433,6 +445,7 @@ Its notes, from src/whatIsNew.json: node scripts/release.mjs notes ${version}`);
   console.log(updateNotes(version));
 } else if (command === "build") {
   if (process.platform === "darwin") buildMac(readConf().version);
+  else if (process.platform === "linux") buildLinux(readConf().version);
   else buildInstaller(readConf().version);
 } else if (command === "pack") {
   if (process.platform !== "darwin") fail("pack is for the Mac application: run it on a Mac");

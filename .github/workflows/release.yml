@@ -43,8 +43,8 @@ on:
       system:
         description: Which system to build
         type: choice
-        options: [both, windows, macos]
-        default: both
+        options: [all, windows, macos, linux]
+        default: all
 
 permissions:
   contents: read
@@ -65,7 +65,7 @@ env:
 
 jobs:
   windows:
-    if: github.event_name == 'push' || inputs.system != 'macos'
+    if: github.event_name == 'push' || inputs.system == 'all' || inputs.system == 'windows'
     runs-on: windows-latest
     environment: release
     timeout-minutes: 90
@@ -152,7 +152,7 @@ jobs:
   macos:
     # A tag named here is a release for Windows alone, and builds no Mac application: 0.5.1 (the
     # Mac application stays at 0.5.0 until 0.6).
-    if: (github.event_name == 'push' && !contains(fromJSON('["v0.5.1"]'), github.ref_name)) || (github.event_name == 'workflow_dispatch' && inputs.system != 'windows')
+    if: (github.event_name == 'push' && !contains(fromJSON('["v0.5.1"]'), github.ref_name)) || (github.event_name == 'workflow_dispatch' && (inputs.system == 'all' || inputs.system == 'macos'))
     runs-on: macos-latest
     environment: release
     # Apple's answer is waited for, up to three hours.
@@ -305,3 +305,118 @@ jobs:
             ${{ env.BUNDLE }}/dmg/Armarius_${{ steps.version.outputs.version }}_universal.dmg
             ${{ env.BUNDLE }}/dmg/Armarius_${{ steps.version.outputs.version }}_universal.app.tar.gz
           if-no-files-found: error
+
+  # Linux, for computers of the usual kind (x86-64): an AppImage, one file that runs as it is, and
+  # a package for Debian and Ubuntu. Nothing signs them here: Linux asks for no publisher's
+  # signature, and the updater's is made with the others, on the maintainer's computer. So this job
+  # is outside the environment "release", needs none of its secrets, and can be started by hand
+  # from any branch.
+  # Built on the oldest Ubuntu GitHub offers: a program built on a system runs on it and on the
+  # later ones, not on an older one (its C library).
+  linux:
+    if: github.event_name == 'push' || inputs.system == 'all' || inputs.system == 'linux'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Version
+        id: version
+        run: |
+          conf=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          if [ "${{ github.ref_type }}" = "tag" ] && [ "$conf" != "${GITHUB_REF_NAME#v}" ]; then
+            echo "::error::The tag says ${GITHUB_REF_NAME#v} but src-tauri/tauri.conf.json says $conf; run node scripts/release.mjs prepare ${GITHUB_REF_NAME#v} and commit first."
+            exit 1
+          fi
+          echo "version=$conf" >> "$GITHUB_OUTPUT"
+
+      # As Tauri asks (https://tauri.app/start/prerequisites/); xdg-utils: its xdg-open goes into
+      # the AppImage, to open an address or a folder.
+      - name: What Tauri needs to build on Linux
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev libssl-dev libayatana-appindicator3-dev patchelf xdg-utils
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Build the AppImage and the package
+        run: node scripts/release.mjs build
+
+      - name: What is in them
+        run: |
+          cd src-tauri/target/release/bundle
+          ls -l appimage/*.AppImage deb/*.deb
+          dpkg-deb --info deb/*.deb
+          dpkg-deb --contents deb/*.deb
+          cd appimage
+          ./*.AppImage --appimage-extract > /dev/null
+          find squashfs-root -maxdepth 4 | sort | head -200
+          cat squashfs-root/*.desktop
+          ls squashfs-root/usr/share/doc | head -200
+
+      - name: Keep the AppImage and the package
+        uses: actions/upload-artifact@v7
+        with:
+          name: Armarius-linux
+          path: |
+            src-tauri/target/release/bundle/appimage/Armarius_${{ steps.version.outputs.version }}_amd64.AppImage
+            src-tauri/target/release/bundle/deb/Armarius_${{ steps.version.outputs.version }}_amd64.deb
+          if-no-files-found: error
+
+  # The two files on another Ubuntu than the one that built them, with nothing of what building
+  # asks for: the AppImage started as it is, the package installed, each on a screen made for it,
+  # and a picture of the first page of each kept.
+  linux-started:
+    needs: linux
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: Armarius-linux
+          path: files
+
+      - name: A screen, and what takes its picture
+        run: |
+          head -2 /etc/os-release
+          mkdir pictures
+          chmod +x files/appimage/*.AppImage
+          sudo apt-get update
+          sudo apt-get install -y xvfb dbus imagemagick
+
+      - name: The AppImage
+        run: bash scripts/linux-started.sh files/appimage/*.AppImage pictures/appimage.png
+
+      - name: The package
+        if: always()
+        run: |
+          sudo apt-get install -y ./files/deb/*.deb
+          bash scripts/linux-started.sh Armarius pictures/deb.png
+
+      - name: Keep the pictures
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: Armarius-linux-first-page
+          path: pictures

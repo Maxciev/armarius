@@ -215,3 +215,74 @@ jobs:
       - name: Rust, examples
         working-directory: src-tauri
         run: cargo check --examples
+
+  # The same Rust on Linux (Ubuntu), as on the Mac: on a push to `main` and when started by hand.
+  # The packages are those Tauri asks for to build (https://tauri.app/start/prerequisites/).
+  linux:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: What Tauri needs to build on Linux
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev libssl-dev libayatana-appindicator3-dev
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Rust, tests
+        working-directory: src-tauri
+        run: cargo test --lib --bins --no-fail-fast
+
+      - name: Rust, clippy
+        if: always()
+        working-directory: src-tauri
+        run: cargo clippy --lib --bins --tests -- -D warnings
+
+      - name: Rust, examples
+        if: always()
+        working-directory: src-tauri
+        run: cargo check --examples
+
+  linux-budgets:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        run: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: What Tauri needs to build on Linux
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev libssl-dev libayatana-appindicator3-dev
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Build make_library and measure (release)
+        working-directory: src-tauri
+        run: cargo build --release --example make_library --example measure
+
+      - name: A made-up library of 10,000 books
+        run: src-tauri/target/release/examples/make_library "$RUNNER_TEMP/library" 10000
+
+      - name: Budgets, measured at 10,000 books
+        shell: bash
+        run: >
+          src-tauri/target/release/examples/measure "$RUNNER_TEMP/library" "$RUNNER_TEMP/measure" --only fast --tag-rename
+          | tee -a "$GITHUB_STEP_SUMMARY"
